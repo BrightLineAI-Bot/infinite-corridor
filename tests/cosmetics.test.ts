@@ -92,7 +92,7 @@ test('the caches are deterministic by seed and site, rare, placed after generati
 
 test('existing journeys are not regenerated: the caches come after generation, and the open world only gives one to ground never seen', () => {
   const game = read('../src/game.ts');
-  assert.match(game, /generatePinnedDungeon\(this\.save, loadingId[\s\S]{0,2000}addTornPage\(this\.map,this\.save,this\.areaId\(\)\);[^\n]*addCrossingCache\(this\.map,this\.save,this\.areaId\(\)\)/, 'after the pinned generation, beside the Torn Pages');
+  assert.match(game, /this\.placeSeedHunt\(\);[^\n]*\n[^\n]*addCrossingCache\(this\.map, this\.save, this\.areaId\(\)\)/, 'the very last object laid in a crossing (wardrobe-cache-last.test.ts checks it moves nothing)');
   assert.match(game, /addSectionCache\(this\.map,this\.save,this\.rx,this\.ry,!this\.save\.atlas\?\.\[`\$\{this\.rx\},\$\{this\.ry\}`\]\)/);
   const at = game.indexOf('addSectionCache('), atlas = game.indexOf('const atlas = (this.save.atlas ||= {}), key = `${this.rx},${this.ry}`'); assert.ok(at > 0 && atlas > at, 'read before this load records the section');
   let rx = 0, ry = 0; out: for (rx = 2; rx < 60; rx++) for (ry = 0; ry < 60; ry++) if (cacheInSection('WORLD', rx, ry)) break out;
@@ -263,14 +263,4 @@ test('Wraithsteel: in the caches\' pool, found and counted; adding it moves no c
   grantAllCosmetics(s, 'wraithsteel'); s.equipment.primary = typeItem('verge-cleaver');
   assert.equal(stdWeaponLook(s).bar, COSMETICS.find((c) => c.id === 'wraithsteel:verge-cleaver')!.std.bar);
   s.equipment.primary = typeItem('quandrix-staff'); assert.ok(quandrixStaffColors(stdWeaponLook(s).staff)); wearSkin(s, 'quandrix-staff', ''); assert.equal(quandrixStaffColors(stdWeaponLook(s).staff), null);
-});
-
-// Pre-publish review (2026-11-28): a crossing cache is laid last, after the thread relic, margin, Surveyor's link and the
-// Second Wayfarer's footprints, so it takes a spot around them and moves none of them in an existing journey's crossing.
-test('a crossing cache is laid after every other post-generation object, so it moves none of them', () => {
-  const game = fs.readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
-  const line = game.split('\n').find((l) => l.includes('addCrossingCache(this.map,this.save,this.areaId())'))!;
-  const at = (s: string) => { const i = line.indexOf(s); assert.ok(i >= 0, s); return i; };
-  const cache = at('addCrossingCache(this.map,this.save,this.areaId())');
-  for (const before of ['addTornPage(', 'addThreadRelic(', 'addMargin(', 'addSurveyorLink(', 'addSecondFootprints(']) assert.ok(at(before) < cache, `${before} comes first`);
 });
