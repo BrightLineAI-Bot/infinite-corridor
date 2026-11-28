@@ -25,7 +25,7 @@ import { closeViewSurfacePick } from "./close-view.ts"; // roof decks: the aimed
 import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL } from "./close-view.ts"; // Close View (2026-11-06): interiors from behind the Wayfarer
 import { renderTimings } from "./renderer.ts";
 import { createProbe, createDodgeWatch, PROBE } from "./diagnostic-probe.ts";
-import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDungeonDoors, sectionTerrainCacheStats, greatTreeKnown, greatTreeProbe, pentagonSensed, restedWaystones, WAYSTONE_WARP } from "./game.ts";
+import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDungeonDoors, sectionTerrainCacheStats, greatTreeKnown, greatTreeProbe, pentagonSensed, restedWaystones, WAYSTONE_WARP, CROSSING_SIGIL } from "./game.ts";
 import { IMBUE, imbueAmount, ESSENCE_WALK, essenceExempt, FIST_CALLOUT, fistStatusLevel } from "./brawler-spells.ts"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
 import { sectionAtlasColor } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
@@ -2319,13 +2319,14 @@ function updateMapTravelButton() {
   const travel = $("#mapTravel"), selected = mapView.selected,
     checkpoint = save.checkpoints?.[selectedWayglassKey()] || (selected && save.checkpoints?.[`${selected.rx},${selected.ry}`]);
   const sigil = game.area === "dungeon" || sigilAtlas || !!game.rite; // CROSSING_SIGIL: out of anywhere, inside or out; the Rite of Ascendancy seals Wayglass travel, so its way out is the sigil
-  const stone = selectedWaystone(); // Waystone warp: only where Wayglass travel answers
-  travel.textContent = stone ? (game.area === "dungeon" || !!game.rite ? `${stone.label} · from outside only` : `Travel to ${stone.label}`) : sigil
+  const way = game.sigilWayOut(), left = save.consumables.crossingSigil || 0; // CROSSING_SIGIL (Tim, 2026-11-28): from inside, out to the front door only; no Wayglass is chosen
+  const stone = way ? null : selectedWaystone(); // Waystone warp: only where Wayglass travel answers; a sigil never targets one
+  travel.textContent = way ? CROSSING_SIGIL.messages.burn(way.where, left) : stone ? (sigil ? `${stone.label} · not by a Crossing Sigil` : `Travel to ${stone.label}`) : sigil
     ? `Use Crossing Sigil ×${save.consumables.crossingSigil || 0} → ${checkpoint ? checkpoint.name || "Wayglass" : game.area === "dungeon" ? "dungeon entrance" : save.activeCheckpoint?.name || "active Wayglass"}` // release 449
     : checkpoint
       ? `Travel to ${checkpoint.name || "Wayglass"}`
       : "Return to active checkpoint";
-  travel.disabled = stone ? game.area === "dungeon" || !!game.rite : sigil && !(save.consumables.crossingSigil > 0);
+  travel.disabled = way ? !(left > 0) : stone ? sigil : sigil && !(left > 0);
   $("#mapHome").disabled = game.area === "dungeon" || !!game.rite; // ASCENDANCY.messages.sealed
   $("#mapHome").textContent = `Return to ${homeName(save)}`; // release 371
   // Release 541 (Tim: "I'm not seeing the option to set a listener town as my home... in the atlas"): the section you tapped,
@@ -2400,7 +2401,7 @@ function showMapDetail(rx, ry) {
   return true;
 }
 // Release 449: the Atlas opened from the Crossing Sigil: the corridor view, the Wayglass list ready, the sigil on the button.
-function openSigilAtlas(){openMap();sigilAtlas=true;mapMode="atlas";updateMapModeUI();drawMap();updateMapTravelButton();$("#mapDetail").textContent="Choose a Wayglass (tap its section or pick it from the list), then press Use Crossing Sigil.";}
+function openSigilAtlas(){openMap();sigilAtlas=true;mapMode="atlas";updateMapModeUI();drawMap();updateMapTravelButton();const way=game.sigilWayOut();$("#mapDetail").textContent=way?`${CROSSING_SIGIL.messages.inside(way.where)} Press Burn a Crossing Sigil.`:"Choose a Wayglass (tap its section or pick it from the list), then press Use Crossing Sigil.";} // CROSSING_SIGIL: from inside, the front door only
 function openMap() {
   atlasOpenedAt = performance.now(); sigilAtlas = false;
   closeViewLookSet(game, false, true); // a menu ends Look mode (a talk or a shop does not)
@@ -2631,7 +2632,7 @@ function openPack(tab) {
   }
   { // Release 291 (Tim: "I don't see crossing sigils in the supplies menu anymore"): they are listed again.
     const row = document.createElement("div"), title = document.createElement("strong"), text = document.createElement("p");
-    row.className = "item consumable"; title.textContent = `Crossing Sigil ×${save.consumables.crossingSigil || 0}`; text.textContent = "A sure way out of anywhere: a dungeon, a labyrinth, the Pentagon, a boss fight, the Rite (that attempt is lost), and across the corridor. Choose a Wayglass in the Atlas, then press Use Crossing Sigil (with none chosen: out at the way in, or in the open world to your active Wayglass).";
+    row.className = "item consumable"; title.textContent = `Crossing Sigil ×${save.consumables.crossingSigil || 0}`; text.textContent = "A sure way out of anywhere. Inside a dungeon, a labyrinth, the Deep, a building or the Pentagon it takes you out to the front door (a Pentagon's outer gate) and no farther, even from a boss fight. In the open world it takes you to the Wayglass you choose in the Atlas (none chosen: your active Wayglass), even from the Rite (that attempt is lost). It never reaches a Waystone.";
     // Release 449 (Tim: "Crossing sigil is still not something I can use"): Use opens the Atlas, ready to choose where it takes you.
     const use = uiButton("Use", () => { panel.close(); openSigilAtlas(); }); // CROSSING_SIGIL: anywhere
     use.disabled = !(save.consumables.crossingSigil > 0);
@@ -3291,7 +3292,8 @@ $("#mapUnstick").onclick = () => {
 };
 $("#mapTravel").onclick = () => {
   if (performance.now() - atlasOpenedAt < 500) return;
-  const key = selectedWayglassKey(), stone = selectedWaystone();
+  const key = selectedWayglassKey(), stone = game.sigilWayOut() ? null : selectedWaystone(); // inside: the sigil, whatever is picked
+  if (stone && (sigilAtlas || game.rite)) { $("#mapDetail").textContent = CROSSING_SIGIL.messages.waystone; return; } // a Crossing Sigil never targets a Waystone
   if (stone) { const warped = game.travelToWaystone(stone.key); persist(); if (warped) resume(); else { $("#mapDetail").textContent = game.message; drawMap(); } return; } // Waystone warp: refused wherever Wayglass travel is (game.ts WAYSTONE_WARP)
   const travelled=game.area === "dungeon" || sigilAtlas || game.rite
     ? game.useCrossingSigil(save.checkpoints?.[key] ? key : null) // release 449: on to the chosen Wayglass (CROSSING_SIGIL: from anywhere)
