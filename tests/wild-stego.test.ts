@@ -65,7 +65,7 @@ test('registry: a huge unique world beast of land and sea, twelve moves, its own
   const def = MONSTER_PACK.wildStego, B = WORLD_BEASTS.wildStego;
   assert.deepEqual(validateMonster(def), []); assert.ok(PACK_KINDS.includes('wildStego')); assert.equal(def.render, 'wildStego'); assert.ok(def.unique && !def.noEcho && ECHOES.wildStego);
   assert.equal(ATTACKS.length, 12); for (const id of ATTACKS) assert.ok(ATTACK_MODULES[id] && SETUP[id], id);
-  assert.equal(WORLD_BEAST_IDS.at(-3), 'wildStego', 'listed last but for the Spinosaurus (2026-11-12): every older beast rolls as it did'); assert.equal(B.kind, 'wildStego'); assert.ok(BEAST_APERTURE.wildStego); assert.ok(PLACEMENT.bigBeasts.includes('wildStego')); assert.ok(BOSS_POISE.wildStego);
+  assert.equal(WORLD_BEAST_IDS.at(-4), 'wildStego', 'listed last but for the Spinosaurus (2026-11-12): every older beast rolls as it did'); assert.equal(B.kind, 'wildStego'); assert.ok(BEAST_APERTURE.wildStego); assert.ok(PLACEMENT.bigBeasts.includes('wildStego')); assert.ok(BOSS_POISE.wildStego);
   const e = createCombatant('wildStego', 0, 0, true, []); assert.ok(e.scale > 1.8); assert.deepEqual([e.stegoPose, e.stegoAir, e.stegoRoll, e.stegoSwim, e.stegoTail, e.stegoTree, e.stegoPlates, e.stegoClimb], [null, 0, 0, 0, 'whole', null, 1, 0]);
   assert.equal(STEGO.baitSeconds, 30);
 });
@@ -178,7 +178,7 @@ const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_
 function onlyStego(s) { ensureWorldBeasts(s); for (const id of WORLD_BEAST_IDS) s.worldBeasts[id].cooldown = id === 'wildStego' ? 0 : 1e9; s.perception = { ...(s.perception || {}), aperture: 1e6 }; s.beastGap = { fresh: 6, recent: [] }; }
 test('overworld and sea: it claims wild sections now and then, standing on land or on open ocean', () => {
   const s = freshSave(); s.seed = 'STEGO-ROAM'; onlyStego(s); let land = 0, sea = 0;
-  for (let i = 0; i < 400 && (!land || !sea); i++) { const rx = 7 + i, ry = 3, ocean = i % 2 === 1, m = sectionMap(ocean ? 'ocean' : 'grass'); s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.wildStego.active = null;
+  for (let i = 0; i < 400 && (!land || !sea); i++) { const rx = 1007 + i, ry = 3, ocean = i % 2 === 1, m = sectionMap(ocean ? 'ocean' : 'grass'); s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.wildStego.active = null;
     const q = worldBeastFor(s, m, rx, ry); if (!q) continue; assert.equal(q.kind, 'wildStego'); assert.equal(q.worldBeast, 'wildStego'); const t = m.tiles[q.y * 32 + q.x]; if (ocean) { assert.equal(t.kind, 'ocean'); sea++; } else land++; }
   assert.ok(land && sea, `${land} on land, ${sea} at sea`);
   const near = freshSave(); near.seed = 'STEGO-ROAM'; onlyStego(near); for (let i = 0; i < 60; i++) { near.beastGap = { fresh: 6, recent: [] }; assert.equal(worldBeastFor(near, sectionMap(), 1, 2), null, 'never near home'); }

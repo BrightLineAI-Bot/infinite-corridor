@@ -90,10 +90,10 @@ export const PACHY = {
   // foe back `push` tiles and lands a blow.
   clash: { shoves: 3, every: .55, push: .6 },
   text: {
-    armor: "Plates slam shut over its hide with a grinding of gears: the Pachycephalosaurus is armored, a machine of itself!",
+    armor: "Plates slam shut over its hide with a grinding of gears: the Pachydomus is armored, a machine of itself!",
     armorOff: "Its plating clanks open and falls away.",
-    fossil: "Its flesh splits and sloughs off! The Pachycephalosaurus fights on as bare fossil bone.",
-    burst: "The odd rock cracks open: it was the Pachycephalosaurus, and it is hungry!",
+    fossil: "Its flesh splits and sloughs off! The Pachydomus fights on as bare fossil bone.",
+    burst: "The odd rock cracks open: it was the Pachydomus, and it is hungry!",
     daze: "The dome rings your skull: you are dazed!",
   },
 };
@@ -112,8 +112,10 @@ export const PACHY_ATTACKS = {
   pachyClash: { id: "pachyClash", name: "Head Clash", range: [0, 3.6], cooldown: 9, windup: .6, active: 1.8, recover: .7, damage: .6, duel: true, tags: ["melee", "duel"], text: "The dino duel only: it locks heads with its foe and shoves, and shoves again." },
 };
 // Its vitals against the Wayfarer: the same profile shape as a world beast's row (world-beasts.ts beastProfileVitals), at the
-// Spinosaurus's level. It is no roaming world beast (no hunt, tries, retreat or bounty): a big-room or ambush foe of that ground.
-export const PACHY_PROFILE = { name: "The Pachycephalosaurus", hitsToKill: 54, hpPerLevel: 25, damageShare: .21, speed: 1.15, attackGap: .26, staggerResistance: .95 };
+// Spinosaurus's level. A big-room or ambush one has no hunt (no tries, retreat or bounty); since 2026-11-28 it also roams as a world
+// beast (world-beasts.ts WORLD_BEASTS.pachy, its numbers from this profile), with the hunt the other world beasts have.
+// Its player-facing name is "the Pachydomus" (Tim, 2026-11-28: easier to say); its ids, kind and save keys stay `pachy`.
+export const PACHY_PROFILE = { name: "The Pachydomus", hitsToKill: 54, hpPerLevel: 25, damageShare: .21, speed: 1.15, attackGap: .26, staggerResistance: .95 };
 // Big rooms (as the Wild Stegosaurus's, wild-stego.ts): a great building's floor or an adventure Pentagon's chamber first generated
 // from this version on (pinned on the floor's own history as `pachyRooms` by game.ts generatePinnedDungeon) may hold one in its biggest
 // open square, unless a stego, Spinosaurus or Earth Apatosaurus already holds that room. At `disguised` of them it lies as a rock.

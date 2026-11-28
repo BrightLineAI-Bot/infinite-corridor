@@ -2,6 +2,7 @@ import { mealLure } from "./meals.ts";
 import { ensureDragonLava } from "./crimson-dragon.ts";
 import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.ts";
 import { ASTRAL_PROFILE } from "./astral-worm.ts";
+import { PACHY_PROFILE, PACHY_KIND } from "./pachy.ts";
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -183,8 +184,42 @@ export const WORLD_BEASTS = {
     slain: "The Earth Apatosaurus sways, its neck sinking slow as a falling tree, and lies down for good. The sprout on its head closes.",
     gone: "The Earth Apatosaurus has had enough of you, and walks on to plant somewhere else.",
   },
+  // The Pachydomus (Tim, 2026-11-28: "it can share the other world beasts' roaming abilities; it was too narrow"; pachy.ts, the
+  // Pachycephalosaurus). Listed last, so it claims only sections no older beast claimed and every older beast's roll is as it was. It
+  // roams the land only (never the sea), walks home to the deep woods and is never seen passing; it is still met in big rooms
+  // (PACHY_ROOMS) and as the odd rock (PACHY_AMBUSH). Its vitals are PACHY_PROFILE's (at the Spinosaurus's level). Its chance is the room
+  // left under encounter-pacing's combined bound (the fifteen older rows sum to .334 against .3357): far rarer than the Apatosaurus.
+  pachy: {
+    kind: PACHY_KIND, name: PACHY_PROFILE.name, chance: .009 /* the Earth Apatosaurus's rarity; inner ring ×DINO_ROAMING.inner */, minDepth: 6, cooldownSlain: 26, cooldownEscaped: 30,
+    hitsToKill: PACHY_PROFILE.hitsToKill, hpPerLevel: PACHY_PROFILE.hpPerLevel, damageShare: PACHY_PROFILE.damageShare, speed: PACHY_PROFILE.speed, attackGap: PACHY_PROFILE.attackGap, staggerResistance: PACHY_PROFILE.staggerResistance, rewardMarks: 200, rewardPerLevel: 20,
+    home: "forest", retreatMoves: "walk",
+    flee: "The Pachydomus knocks its dome on the ground once, hoots, and trots off toward the deep woods to find something easier to eat.",
+    homeLine: "The Pachydomus slips in among the trees and lies down, and from here it is one more odd grey rock.",
+    arrive: "The rocks here are cracked open and the ground is pocked with deep round dents, as if something had been hammering it with its head. Something knocks, and knocks again. The Pachydomus is here, and it is hungry.",
+    slain: "The Pachydomus staggers, its dome drops, and it lies down for good, as still as the rock it liked to be.",
+    gone: "The Pachydomus has knocked you about enough, and wanders off after other meat. In time it will lie in wait somewhere else.",
+  },
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
+// The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
+// more common, they can share the regular world beast cadence"). For the `kinds`, a section's claim chance is its row's `chance` times
+// `inner` inside the far realms' line (far-realms.ts farDistance from Ember Refuge below FAR_REALMS.start, the line BEAST_HOMELANDS
+// uses), and `far` at or beyond it: the regular world-beast cadence (.025, the Briar Stag's). Far out the combined per-section chance
+// stays under encounter-pacing's bound (.27 after ENCOUNTER.chanceScale, raised from .235 with Tim's approval, 2026-11-28: the twelve
+// other rows sum to .285, so four at .025 make .2695). Their roll is drawn at `resolution` steps (the others' at 1000), so the inner chances stay exact.
+// Every other beast's roll is unchanged, and the dinosaurs are listed last, so none of them takes a section from an older beast.
+export const DINO_ROAMING = { inner: .1, far: .025, kinds: ["wildStego", "spinoRex", "earthApato", "pachy"], resolution: 1e6 };
+export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
+// The chance beast `id` claims section (rx, ry) when free (before encounterChance).
+export function beastClaimChance(id, rx, ry) {
+  const B = WORLD_BEASTS[id]; if (!B) return 0; if (!isDinoRoamer(id)) return B.chance;
+  return farDistance(Number(rx) || 0, Number(ry) || 0) >= FAR_REALMS.start ? DINO_ROAMING.far : B.chance * DINO_ROAMING.inner;
+}
+// Its roll for that section in that cycle, in [0, 1): claimed when below beastClaimChance × encounterChance.
+export function beastClaimRoll(save, id, cycle, rx, ry) {
+  const h = hashSeed(`${save.seed}:world-beast:${id}:v1:${cycle}:${rx}:${ry}`), n = isDinoRoamer(id) ? DINO_ROAMING.resolution : 1000;
+  return (h % n) / n;
+}
 // Beasts that keep to a homeland (release 760; Tim, 2026-11-05: "The Doom Chaser should still just remain in the Stillworks. That's
 // just his place"), refined the same day: "the Doom Chaser can appear only in the Pentagon [Stillworks] - but if you go out past one
 // thousand he can appear as a normal world boss, and then if you kill him past a thousand you'll get the quest for his home territory
@@ -518,7 +553,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -590,7 +625,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -621,7 +656,7 @@ export function worldBeastFor(save, map, rx, ry) {
     if (q.cooldown > 0) { q.cooldown--; continue; }
     if (here || held || Math.abs(rx) + Math.abs(ry) < B.minDepth || !beastUnlocked(save, id) || !encounterReady(save)) continue; // release 261: the buffer between meetings (273: and the Aperture)
     if (!beastRoamsAt(id, rx, ry)) continue; // BEAST_HOMELANDS: the Doom Chaser claims no section inside his `beyond` (listed last, so no other beast's roll moves); beyond it he rolls as before release 760
-    if ((hashSeed(`${save.seed}:world-beast:${id}:v1:${q.cycle}:${rx}:${ry}`) % 1000) / 1000 >= B.chance * encounterChance(save)) continue;
+    if (beastClaimRoll(save, id, q.cycle, rx, ry) >= beastClaimChance(id, rx, ry) * encounterChance(save)) continue; // DINO_ROAMING: the dinosaurs by ring; every other beast's roll as it was
     q.active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true;
   }
   if (!here) return null;
@@ -650,7 +685,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)

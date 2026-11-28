@@ -1326,7 +1326,7 @@ export const LINER_NOTES = [
     story: "The dark coming up like a tide. A heavy choir and cello over timpani, a low lute turning underneath, the melody rising a step at a time like water filling a room." },
   { id: "revenantsReturn", beast: "The Gate Revenants", title: "The Revenants Return", moment: "The Gate Revenants' hunt and horde", feel: "urgent", menace: "overt",
     story: "The dead come back through the gate, wave on wave. A grim, relentless march in Phrygian: horns and a choir, a frame drum that never breaks step." },
-  { id: "skullDrum", beast: "The Pachycephalosaurus", title: "The Skull Drum", moment: "The Pachycephalosaurus lowering its dome to charge", feel: "urgent", menace: "overt",
+  { id: "skullDrum", beast: "The Pachycephalosaurus", title: "The Skull Drum", moment: "The Pachydomus lowering its dome to charge", feel: "urgent", menace: "overt",
     story: "A thick skull used as a drum. Timpani and toms pound out a head-butting rhythm that charges, stops dead and slams again, a low horn bellows over a cello, and the music drops away for a beat before each blow lands." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
