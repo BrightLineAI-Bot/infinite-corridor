@@ -8,7 +8,7 @@ import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.ts"; // Aeri
 import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
-import { stdWeaponLook, STD_PLAIN } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight } from "./weapon-arts.ts"; // the cosmetics plan, step 2
+import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { drawStegoTail, drawStegoBait } from "./stego-bait.ts"; // the Stego Bait (Tim, 2026-11-12)
 import { shakeOffset } from "./spino-rex.ts";
 import { drawBleedIcon } from "./bleed.ts";
@@ -137,21 +137,30 @@ const salvageX = (facing, from, len) => facing === "left" ? -from - len : from; 
 let STD_SALVAGE = false; // set around the Wayfarer's own sprite draw when her primary wears the Jitte (cosmetics.ts)
 let STD_LOOK = STD_PLAIN, STD_PIKE = false; // the same: the primary's look (cosmetics.ts stdWeaponLook: the bar's colour), and the Cinder Pike drawn in hand in place of the bar
 let STD_BODY = "male"; // the same: the Wayfarer's body (journey-start.ts WAYFARER_BODY)
+let STD_ARMOUR = null; // the same: a body skin's Standard View marks (cosmetics.ts bodyLook().std; null: none)
+// The Crystalline armour in Standard View (cosmetics step 4): crystal forearms and hands down the sides of the body and a small
+// crystal mark on each shoulder, inside the sprite's own outline (the silhouette is unchanged). Body units, per body: the
+// torso's outer edge `x`, the forearm's width and span, the hand below it, the shoulder mark and its prism glint.
+// The lower legs and feet (Tim, 2026-11-28: "the feet and up to the shins... like it's made of ice"): the sprite's feet rects
+// (`feet`: [left x, right x, y, width, height], each body's own) redrawn in crystal with a lit edge and a pale sole.
+export const STD_CRYSTAL_ARMOUR = Object.freeze({ male: Object.freeze({ x: .22, top: -.57, feet: Object.freeze([-.2, .07, -.08, .13, .12]) }), female: Object.freeze({ x: .185, top: -.48, feet: Object.freeze([-.18, .055, -.08, .125, .12]) }), sole: .03, // top: the shoulder mark (hers just under her head, drawn after it)
+  arm: Object.freeze([.06, -.40, .20]), lit: .022, hand: .06, shoulder: Object.freeze([.1, .045]), glint: .035 });
 // The Wardrobe's Standard View preview (wardrobe.ts): the Wayfarer's own sprite alone, facing the viewer and standing still, drawn
 // by actor() with the three globals above set as the game sets them around its own draw, and restored after (even if the draw
 // throws), so the game's drawing never sees the preview's values. `x`, `y` in tiles of `s` device pixels, as actor() takes them.
 export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.activeWeaponSlot === "secondary") { // tool: the tool in hand (no staff drawn)
-  const handsFree = STD_HANDS_FREE, salvage = STD_SALVAGE, body = STD_BODY, look = STD_LOOK, pike = STD_PIKE, q = save?.equipment?.primary;
+  const handsFree = STD_HANDS_FREE, salvage = STD_SALVAGE, body = STD_BODY, look = STD_LOOK, pike = STD_PIKE, armour = STD_ARMOUR, q = save?.equipment?.primary;
   try {
     const L = stdWeaponLook(save);
-    STD_HANDS_FREE = false; STD_SALVAGE = L.jitte; STD_LOOK = L; STD_PIKE = !tool && L.type === "cinder-pike"; STD_BODY = wayfarerBody(save);
+    STD_HANDS_FREE = false; STD_SALVAGE = L.jitte; STD_LOOK = L; STD_PIKE = !tool && L.type === "cinder-pike"; STD_BODY = wayfarerBody(save); STD_ARMOUR = bodyLook(save).std;
     actor(ctx, x, y, s, "player", "down", 0, "idle");
     if (!tool && isQuandrixStaff(q)) drawQuandrixStaff(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, quandrixStaffColors(L.staff));
     if (STD_PIKE) drawCinderPikeStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, L.pike);
-  } finally { STD_HANDS_FREE = handsFree; STD_SALVAGE = salvage; STD_BODY = body; STD_LOOK = look; STD_PIKE = pike; }
+  } finally { STD_HANDS_FREE = handsFree; STD_SALVAGE = salvage; STD_BODY = body; STD_LOOK = look; STD_PIKE = pike; STD_ARMOUR = armour; }
 }
 // For tests: the three sprite globals as they stand now.
 export const wayfarerSpriteGlobals = () => ({ handsFree: STD_HANDS_FREE, salvage: STD_SALVAGE, body: STD_BODY });
+export const wayfarerArmourGlobal = () => STD_ARMOUR; // for tests: the body skin's marks as they stand now (cosmetics step 4)
 // The female Wayfarer in Standard View (Tim, 2026-11-25): a slimmer frame and smaller head, and a small white braid brought
 // forward over the shoulder that is not holding the weapon, hanging down the front to the chest. A few rects, no new cost.
 // Tim (2026-11-26): a gentle hip curve (`hips`, a pixel wider each side than the torso, from below the waist to its foot), the feet
@@ -1907,11 +1916,19 @@ function actor(
     }
   }
   if (kind === "player") {
+    const armourMarks = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, Q = STD_BODY === "female" ? A.female : A.male, X = Q.x; // a body skin's marks (cosmetics.ts), inside the outline
+      for (const side of [-1, 1]) { const x0 = side < 0 ? -X : X - A.arm[0], sx = side < 0 ? -X : X - A.shoulder[0];
+        rect(C.arm, x0, A.arm[1], A.arm[0], A.arm[2]); rect(C.armLit, side < 0 ? x0 : x0 + A.arm[0] - A.lit, A.arm[1] + A.arm[2] * .2, A.lit, A.arm[2] * .6); rect(C.hand, x0, A.arm[1] + A.arm[2], A.arm[0], A.hand);
+        rect(C.shoulder, sx, Q.top, A.shoulder[0], A.shoulder[1]); rect(C.prism, side < 0 ? sx + A.shoulder[0] - A.glint : sx, Q.top, A.glint, A.shoulder[1]); }
+    };
+    const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
+      for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
+    };
     if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
-      rect(p[1], ...F.torso); rect(p[1], ...F.hips);
+      rect(p[1], ...F.torso); rect(p[1], ...F.hips); if (STD_ARMOUR) armourMarks(); // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
       rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]);
-      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]);
+      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (STD_ARMOUR) armourLegs();
       if (facing === "up") { for (const [x, y, w, h] of B.back) rect(B.hair, side > 0 ? x : -x - w, y, w, h); } // from behind: from the nape out over the shoulder
       if (facing !== "up") { rect(B.hair, bx, B.top - B.plait * .5, B.width, B.plait * .5); B.plaits.forEach((y, i) => rect(i & 1 ? B.shade : B.hair, bx + (i & 1 ? B.width * .15 : 0), B.top + y, B.width * (i & 1 ? .7 : 1), B.plait)); rect(B.tie, bx + B.width * .1, B.top + B.tieAt, B.width * .8, B.tieH); rect(B.hair, bx + B.width * .2, B.top + B.tieAt + B.tieH, B.width * .6, B.tuft); }
     } else {
@@ -1922,6 +1939,7 @@ function actor(
     rect(p[2], 0.04, -0.66, 0.04, 0.04);
     rect("#24231f", -0.2, -0.08, 0.13, 0.12);
     rect("#24231f", 0.07, -0.08, 0.13, 0.12);
+    if (STD_ARMOUR) { armourMarks(); armourLegs(); }
     }
     if (STD_HANDS_FREE) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast */ }
     else if (STD_SALVAGE) { // the Jitte (a Salvage Blade skin, cosmetics.ts): its hook snapped; rects only, no allocation
@@ -3408,7 +3426,7 @@ export function render(ctx, g, w, h, now) {
       if (mech && !suited) drawSubmersible(ctx, p.x, p.y - (lift + mechLift) / s, s, p.facing, now, "back", 0, false, g.mechBoosting);
       const subHidden = g.area === "overworld" && g.save.boat?.aboard && g._subDive > 0; if (subHidden) { ctx.save(); ctx.globalAlpha = .12; } // release 311: under the surface
       const aerialK = kd || suited || mech || seatInfo ? 0 : aerialCastStd(g, now); // Aerial Step's cast: lean and arms swept back
-      const handsFree = !kd && !suited && !mech && aerialHandsFreeStd(g, now); STD_HANDS_FREE = handsFree; STD_LOOK = stdWeaponLook(g.save); STD_SALVAGE = STD_LOOK.jitte; STD_PIKE = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && STD_LOOK.type === "cinder-pike" && !javelinInFlight(g); STD_BODY = wayfarerBody(g.save); // cosmetics.ts: the primary's look (memoised per type and skin) and whether the pike is in hand // AERIAL_HANDS_FREE: the weapon put away for the cast
+      const handsFree = !kd && !suited && !mech && aerialHandsFreeStd(g, now); STD_HANDS_FREE = handsFree; STD_LOOK = stdWeaponLook(g.save); STD_SALVAGE = STD_LOOK.jitte; STD_PIKE = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && STD_LOOK.type === "cinder-pike" && !javelinInFlight(g); STD_BODY = wayfarerBody(g.save); STD_ARMOUR = mech || g.save.magicSkills?.active?.id === "ember-form" ? null : bodyLook(g.save).std; /* a body skin's marks, hidden while a form replaces the body (as in Close View) */ // cosmetics.ts: the primary's look (memoised per type and skin) and whether the pike is in hand // AERIAL_HANDS_FREE: the weapon put away for the cast
       const rushLean = (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g)) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0); // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
       if (aerialK > 0 && p.facing === "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // facing the camera, the arms go behind the body
       if (rushLean) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(rushLean); ctx.translate(-fx, -fy); }
@@ -3422,7 +3440,7 @@ export function render(ctx, g, w, h, now) {
         p.facing,
         Math.floor(p.walkPhase || 0),
         now < (p.attackUntil || 0) ? "attack" : "walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)), // Dome Rush's Earth Golem: larger
-      ); STD_HANDS_FREE = false; STD_SALVAGE = false; const pikeInHand = STD_PIKE; STD_PIKE = false; STD_LOOK = STD_PLAIN; STD_BODY = "male";
+      ); STD_HANDS_FREE = false; STD_SALVAGE = false; const pikeInHand = STD_PIKE; STD_PIKE = false; STD_LOOK = STD_PLAIN; STD_BODY = "male"; STD_ARMOUR = null;
       if (!suited && !mech && golemOn(p, now)) drawPachyGolem(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, golemScale(p, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)), (p.echoGolemUntil - now) / (PACHY_ECHO.seconds * 1000), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // its rocky plates and its time (pachy-render.ts)
       if (!suited && !mech) drawPachyDazeStars(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, pachyDazeLeft(p, now), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Pachycephalosaurus's daze: stars over her head (pachy-render.ts)
       if (aerialK > 0 && p.facing !== "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // inside the lean

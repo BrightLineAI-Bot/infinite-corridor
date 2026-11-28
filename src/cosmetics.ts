@@ -38,7 +38,11 @@ export const COSMETIC_TYPES = Object.freeze([
   ['blunderbuss', 'Blunderbuss', 'secondary', 'secondary-blunderbuss'],
   ['carbine', 'Carbine', 'secondary', 'secondary-carbine'],
 ].map(([id, name, slot, item]) => Object.freeze({ id, name, slot, item: Object.freeze({ id: item, name, slot }) })));
-const TYPE_BY_ID = Object.freeze(Object.fromEntries(COSMETIC_TYPES.map((t) => [t.id, t])));
+// The body (cosmetics step 4, Tim 2026-11-28): one more worn slot, `armour`, for skins of the Wayfarer's whole body, worn over
+// whatever armour is equipped (the armour item does not change the look, so it is the body's appearance alone). Not a weapon or
+// tool type: nothing is equipped for it and nothing is tried on; the Wardrobe shows it as its own Armour row.
+export const COSMETIC_BODY_TYPES = Object.freeze([Object.freeze({ id: 'armour', name: 'Armour', slot: 'body', item: null })]);
+const TYPE_BY_ID = Object.freeze(Object.fromEntries([...COSMETIC_TYPES, ...COSMETIC_BODY_TYPES].map((t) => [t.id, t])));
 export const cosmeticType = (id) => (Object.hasOwn(TYPE_BY_ID, id) ? TYPE_BY_ID[id] : null);
 
 // How rare each skin is, and where its caches lie. `dungeon`: an ordinary crossing `minDepth` or more sections from Ember Refuge
@@ -85,6 +89,16 @@ export const COSMETICS = Object.freeze([
   // Wraithsteel (Tim's cosmetics plan, step 3): one for each type, after the step-2 skins (table order is the caches' pick order).
   ...COSMETIC_TYPES.map((t) => Object.freeze({ id: `wraithsteel:${t.id}`, name: `Wraithsteel ${t.name}`, set: 'wraithsteel', type: t.id, rarity: 'rare',
     close: Object.freeze({ palette: 'wraithsteel', shape: null }), std: setStd(WRAITH_STD, t.id) })),
+  // ---- the armour skins (steps 4 and 5): the body's own slot, `veryRare` ----
+  // Crystalline armour (step 4, Tim 2026-11-28: "their forearms should merge into crystal... other kind of crystal coupits on
+  // there... maintain the similar svelte profile"). `close.kit`: the Close View overlay drawn in place of the standard kit
+  // (close-view-player-forms.ts CLOSE_VIEW_CRYSTAL_KIT: the pack kept, crystal at the collarbones, shoulders, elbows and hips,
+  // crystal greaves; no more triangles than the standard kit); `close.shade`: the hero shader's body look (close-view-hero-gl.ts:
+  // 1 the forearms and hands crystal from the elbow, merging by their skin weights, and a faint crystalline sheen elsewhere).
+  // `std.armour`: the Standard View marks (renderer.ts: crystal forearms, hands and shoulder marks inside the sprite's outline).
+  Object.freeze({ id: 'crystalline:armour', name: 'Crystalline armour', set: 'crystalline', type: 'armour', rarity: 'veryRare',
+    close: Object.freeze({ kit: 'crystal', shade: 1 }),
+    std: Object.freeze({ armour: Object.freeze({ arm: '#8fc7e6', armLit: '#c9ecfb', hand: '#e6f7ff', shoulder: '#d6f1fc', prism: '#f1ddf6', edge: '#5d8fb0' }) }) }),
 ]);
 const SKIN_BY_ID = Object.freeze(Object.fromEntries(COSMETICS.map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
@@ -133,6 +147,16 @@ export function wearSkin(save, type, id) {
 }
 export const wornSkin = (save, type) => { const id = save?.wayfarer?.cosmetics?.worn?.[type]; return typeof id === 'string' && cosmetic(id)?.type === type ? id : ''; };
 // "N of M found" (the Wardrobe).
+// The body's look (Close View and Standard View read it each frame): { skin, kit, shade, std }, one frozen object per skin, so a
+// lookup costs nothing after the first. BODY_PLAIN: no body skin (the standard kit, the shader's own palette, the plain sprite).
+export const BODY_PLAIN = Object.freeze({ skin: '', kit: '', shade: 0, std: null });
+const BODY_LOOKS = new Map();
+export function bodyLook(save) {
+  const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
+  let look = BODY_LOOKS.get(skin);
+  if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null }); BODY_LOOKS.set(skin, look); }
+  return look;
+}
 export function cosmeticsFound(save) { let n = 0; for (const s of COSMETICS) if (ownsSkin(save, s.id)) n++; return { found: n, total: COSMETICS.length }; }
 // The Proving Ground's hook (scratch saves only): every skin owned, and `set` (a COSMETIC_SETS id, optional) worn on every type it has.
 export function grantAllCosmetics(save, set = '') {
@@ -245,5 +269,5 @@ export function openWardrobeCache(save, o) {
   if (!skin) return { ok: true, first: true, ...cosmeticsFound(save), message: 'A Wardrobe cache. It is empty: you have found every skin it could hold.' };
   grantSkin(save, skin.id);
   const n = cosmeticsFound(save), type = cosmeticType(skin.type);
-  return { ok: true, first: true, skin, ...n, message: `A Wardrobe cache: ${skin.name.startsWith('the ') ? skin.name : `the ${skin.name}`}, a look for the ${type.name}. Wear it from Pack → Wardrobe. (${n.found} of ${n.total} found.)` };
+  return { ok: true, first: true, skin, ...n, message: `A Wardrobe cache: ${skin.name.startsWith('the ') ? skin.name : `the ${skin.name}`}, a look for the ${type.slot === 'body' ? 'Wayfarer' : type.name}. Wear it from Pack → Wardrobe. (${n.found} of ${n.total} found.)` };
 }
