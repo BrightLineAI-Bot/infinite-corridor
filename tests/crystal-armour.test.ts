@@ -9,7 +9,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { COSMETICS, COSMETIC_RARITY, COSMETIC_BODY_TYPES, cosmetic, grantSkin, wearSkin, wornSkin, bodyLook, BODY_PLAIN, cacheInCrossing, cacheInSection, cacheSkin, openWardrobeCache, grantAllCosmetics } from '../src/cosmetics.ts';
 import { CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_ARMOR } from '../src/close-view-player-forms.ts';
 import { decodeCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero, HERO_BODY_TRIANGLES, HERO_BODY_KITS } from '../src/close-view-hero.ts';
-import { HERO_CRYSTAL, heroForearmWeights, HERO_VERTEX_BODY, HERO_FRAGMENT_BODY, drawHeroGL } from '../src/close-view-hero-gl.ts';
+import { HERO_CRYSTAL, heroForearmWeights, heroShinWeights, heroCrystalWeights, HERO_VERTEX_BODY, HERO_FRAGMENT_BODY, drawHeroGL } from '../src/close-view-hero-gl.ts';
 import { HERO_KIT_MAX_TRIANGLES, writeCloseViewHeroKit, MODEL_FLOATS } from '../src/close-view-models.ts';
 import { drawWayfarerSprite, wayfarerArmourGlobal, STD_CRYSTAL_ARMOUR } from '../src/renderer.ts';
 import { createWardrobePose, poseWardrobe, wardrobeArmourRows, wardrobeSkinRows, wardrobeTryOn } from '../src/wardrobe.ts';
@@ -108,6 +108,28 @@ test('the crystal forearms are exactly the forearm and hand skin, and follow the
         assert.ok(best < .12, `${a.body || 'male'} ${action?.kind || 'idle'}: elbow crystal on the forearm (${best.toFixed(3)})`); }
     }
     assert.ok(checked > 1000);
+  }
+});
+
+test('the crystal shins and feet: from the knee down, blended by the leg\'s own skin weights, following the leg bones through every action, for both bodies', () => {
+  const W = heroShinWeights(male); let above = 0, full = 0;
+  for (let v = 0; v < male.vertexCount; v++) { const m = male.meta.meshes.find((q: any) => v >= q.firstVertex && v < q.firstVertex + q.vertexCount); if (m.skin < 0) continue; if (W[v] > 0 && male.arrays.positions[v * 3 + 1] > .9) above++; if (W[v] > .99) full++; }
+  assert.equal(above, 0, 'nothing above the knee (bind y > .9) turns to crystal'); assert.ok(full > 150, `the shins and feet (${full})`);
+  const L = (n: string) => NODE(n), legs = [[L('LowerLeg.L'), L('Foot.L')], [L('LowerLeg.R'), L('Foot.R')]];
+  for (const a of [male, female]) {
+    const w = heroShinWeights(a), c = heroCrystalWeights(a), f0 = heroForearmWeights(a);
+    for (let v = 0; v < a.vertexCount; v++) assert.equal(c[v], Math.max(f0[v], w[v]), 'packed: max(forearm, shin)');
+    assert.equal(heroCrystalWeights(a), c, 'baked once');
+    const s = createHeroPoseState(a), f = createHeroFrame(a); let checked = 0;
+    const skinned = new Uint8Array(a.vertexCount); for (const m of a.meta.meshes) if (m.skin >= 0) skinned.fill(1, m.firstVertex, m.firstVertex + m.vertexCount);
+    for (const action of ACTIONS) for (const k of [0, 1, 2]) {
+      assert.ok(sampleCloseViewHero(a, s, input({ nowMs: 1e5 + k * 137, speed: k === 1 ? 2.4 : 0, gaitPhase: k * .33, action }), f));
+      const g = s.global, seg = legs.map(([e, h]) => [[g[e * 16 + 12], g[e * 16 + 13], g[e * 16 + 14]], [g[h * 16 + 12], g[h * 16 + 13], g[h * 16 + 14]]]);
+      const dist = (p: number[], [A, B]: number[][]) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = Math.max(-.1, Math.min(1.3, ((p[0] - A[0]) * d[0] + (p[1] - A[1]) * d[1] + (p[2] - A[2]) * d[2]) / q)); return Math.hypot(p[0] - A[0] - d[0] * t, p[1] - A[1] - d[1] * t, p[2] - A[2] - d[2] * t); };
+      for (let v = 0; v < a.vertexCount; v++) { if (!skinned[v] || !(w[v] >= .5)) continue; const p = [s.vertices[v * 6], s.vertices[v * 6 + 1], s.vertices[v * 6 + 2]], d = Math.min(dist(p, seg[0]), dist(p, seg[1]));
+        assert.ok(d < .3, `${a.body || 'male'} ${action?.kind || 'idle'}: crystal vertex ${v} on its lower leg (${d.toFixed(3)})`); checked++; }
+    }
+    assert.ok(checked > 3000);
   }
 });
 

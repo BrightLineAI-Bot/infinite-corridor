@@ -4,7 +4,7 @@ in vec3 a_pos; in vec3 a_nrm; in vec2 a_uv; in float a_layer; in float a_class;
 out vec3 v_pos; out vec3 v_nrm; out vec2 v_uv; out float v_depth; out float v_crystal;
 flat out int v_layer; flat out int v_class;
 uniform vec3 u_offset; // zero for the hero; a Shadow Boxing afterimage's place relative to it
-// a_class carries the palette class and, in its fraction, the vertex's forearm weight (HERO_CRYSTAL; zero on every other vertex)
+// a_class carries the palette class and, in its fraction, the vertex's crystal weight (HERO_CRYSTAL: forearms and shins; zero elsewhere)
 void main() { float d; vec3 p=a_pos+u_offset; gl_Position=project(p,d); v_depth=d; v_pos=p; v_nrm=a_nrm; v_uv=a_uv; v_layer=int(a_layer+.5); int k=int(a_class+.5); v_class=k; v_crystal=clamp((a_class-float(k))/.4,0.0,1.0); } // .4: HERO_CRYSTAL.step
 `;
 export const HERO_FRAGMENT_BODY = `
@@ -15,8 +15,8 @@ uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; unif
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
 uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
-// Crystalline armour (cosmetics step 4): from the elbow down (v_crystal, the forearm and hand skin weights, so the crystal merges
-// in smoothly where the skin blends from the upper arm) pale prismatic crystal over the source's painted shading, each flat
+// Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
+// weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
 // facet leaning to a pale tint and catching the light; elsewhere only a faint cool crystalline sheen and glint.
 vec3 crystalBody(vec3 result, vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), lean=clamp(abs(g_facet.x+g_facet.y)*.7,0.0,1.0);
@@ -68,18 +68,34 @@ void main() {
   outColor=vec4(finish(atmos(c,v_pos,v_depth,dif)),1.0);
 }
 `;
-// The forearm weights the crystal reads (cosmetics step 4): per vertex, the share of its skin influence on the forearm and hand
-// bones (`nodes`: their names in the source rig), so it is 1 from the elbow down, 0 above it and on every unskinned mesh, and
-// blends where the skin blends. Baked once per asset (setup only, cached) into the fraction of the static palette class, `step`
-// a whole weight (below .5, so the class still rounds to itself).
-export const HERO_CRYSTAL = Object.freeze({ nodes: /^(LowerArm|Fist\d?|Thumb\d)\.[LR]$/, step: .4 });
-const FOREARM = new WeakMap();
-export function heroForearmWeights(asset) {
-  let out = FOREARM.get(asset); if (out) return out;
+// The crystal's weights (cosmetics step 4): per vertex, the share of its skin influence on the bones a crystal region names, so
+// it is 1 inside the region, 0 outside it and blends where the skin blends (the elbow, the knee). `forearm`: the LowerArm, Fist
+// and Thumb bones (from the elbow down); `shin` (Tim, 2026-11-28: "the feet and up to the shins... like it's made of ice"): the
+// LowerLeg and Foot bones, and the rigid laces tied to the feet (an unskinned mesh counts whole when its own node is named).
+// Packing (one static float, `a_class`, unchanged layout): palette class + `step` * crystal, crystal = max(forearm, shin) in
+// [0, 1]; `step` (.4) keeps the fraction below .5, so the class still rounds to itself. The shader reads it back as v_crystal.
+// Baked once per asset (setup only, cached per asset and region).
+export const HERO_CRYSTAL = Object.freeze({ nodes: /^(LowerArm|Fist\d?|Thumb\d)\.[LR]$/, shin: /^(LowerLeg|Foot|Toe\w*|Shoelace)\.[LR]$/, step: .4 });
+const REGION = new Map();
+function regionWeights(asset, re) {
+  let byAsset = REGION.get(re); if (!byAsset) { byAsset = new WeakMap(); REGION.set(re, byAsset); }
+  let out = byAsset.get(asset); if (out) return out;
   const a = asset.arrays, nodes = asset.meta.nodes; out = new Float32Array(asset.vertexCount);
-  for (const m of asset.meta.meshes) { if (!(m.skin >= 0)) continue; const joints = asset.skins[m.skin].joints;
-    for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { let w = 0; for (let k = 0; k < 4; k++) { const j = joints[a.joints[v * 4 + k]]; if (a.weights[v * 4 + k] > 0 && HERO_CRYSTAL.nodes.test(nodes[j]?.name || '')) w += a.weights[v * 4 + k]; } out[v] = Math.min(1, w); } }
-  FOREARM.set(asset, out); return out;
+  for (const m of asset.meta.meshes) {
+    if (!(m.skin >= 0)) { if (re.test(nodes[m.node]?.name || '')) out.fill(1, m.firstVertex, m.firstVertex + m.vertexCount); continue; }
+    const joints = asset.skins[m.skin].joints;
+    for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { let w = 0; for (let k = 0; k < 4; k++) { const j = joints[a.joints[v * 4 + k]]; if (a.weights[v * 4 + k] > 0 && re.test(nodes[j]?.name || '')) w += a.weights[v * 4 + k]; } out[v] = Math.min(1, w); } }
+  byAsset.set(asset, out); return out;
+}
+export const heroForearmWeights = (asset) => regionWeights(asset, HERO_CRYSTAL.nodes);
+export const heroShinWeights = (asset) => regionWeights(asset, HERO_CRYSTAL.shin);
+const CRYSTAL = new WeakMap();
+// The packed crystal weight per vertex: max(forearm, shin). Cached per asset.
+export function heroCrystalWeights(asset) {
+  let out = CRYSTAL.get(asset); if (out) return out;
+  const f = heroForearmWeights(asset), l = heroShinWeights(asset); out = new Float32Array(asset.vertexCount);
+  for (let v = 0; v < out.length; v++) out[v] = Math.max(f[v], l[v]);
+  CRYSTAL.set(asset, out); return out;
 }
 export function createHeroGL(gl, compile, vertexCommon, fragmentCommon) {
   return { program: compile(gl, vertexCommon + HERO_VERTEX_BODY, fragmentCommon + HERO_FRAGMENT_BODY), asset: null, vao: null, dynamic: null, static: null, indices: null, texture: null, ready: false, failed: false, uploadBytes: 0 };
@@ -106,8 +122,8 @@ export function prepareHeroGL(gl, s, asset) {
     const attr=(name,size,stride,offset)=>{const k=a[name]; if(k!==undefined&&k>=0){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,size,gl.FLOAT,false,stride,offset);}};
     attr('a_pos',3,24,0); attr('a_nrm',3,24,12);
     const data=new Float32Array(asset.vertexCount*4);
-    const forearm=heroForearmWeights(asset);
-    for(let i=0;i<asset.vertexCount;i++){data[i*4]=asset.arrays.uvs[i*2];data[i*4+1]=asset.arrays.uvs[i*2+1];data[i*4+2]=asset.arrays.materialLayers[i];data[i*4+3]=asset.arrays.paletteClasses[i]+forearm[i]*HERO_CRYSTAL.step;}
+    const crystal=heroCrystalWeights(asset);
+    for(let i=0;i<asset.vertexCount;i++){data[i*4]=asset.arrays.uvs[i*2];data[i*4+1]=asset.arrays.uvs[i*2+1];data[i*4+2]=asset.arrays.materialLayers[i];data[i*4+3]=asset.arrays.paletteClasses[i]+crystal[i]*HERO_CRYSTAL.step;}
     gl.bindBuffer(gl.ARRAY_BUFFER,s.static);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);attr('a_uv',2,16,0);attr('a_layer',1,16,8);attr('a_class',1,16,12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,s.indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,asset.arrays.indices,gl.STATIC_DRAW);
     if(!reuse){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,s.texture);
