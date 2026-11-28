@@ -244,16 +244,16 @@ test('Wraithsteel: every skin inside its cap, baked once, near-black iron with a
 });
 
 test('Wraithsteel: in the caches\' pool, found and counted; adding it moves no cache', () => {
-  // every one of the 31 comes out of rare caches, no duplicates; then empty
+  // every rare skin (31) comes out of rare caches, then the Crystalline armour (any unowned skin once the rare pool is empty); no duplicates
   const t = journey('WRAITH'), seen = new Set<string>();
   for (let i = 0; i < COSMETICS.length; i++) seen.add(openWardrobeCache(t, { kind: 'wardrobeCache', site: `w${i}`, rarity: 'rare' }).skin.id);
-  assert.equal(seen.size, 31); for (const c of COSMETICS.filter((q) => q.set === 'wraithsteel')) assert.ok(seen.has(c.id), `${c.id} drops`);
-  assert.deepEqual(cosmeticsFound(t), { found: 31, total: 31 });
+  assert.equal(seen.size, 32); for (const c of COSMETICS.filter((q) => q.set === 'wraithsteel')) assert.ok(seen.has(c.id), `${c.id} drops`);
+  assert.deepEqual(cosmeticsFound(t), { found: 32, total: 32 });
   // the pool of an unopened cache holds Wraithsteel, and the choice is deterministic by seed and site
   const s = journey('WRAITH'); let hit = '';
   for (let i = 0; i < 200 && !hit; i++) { const k = cacheSkin(s, `site${i}`, 'rare')!; if (k.set === 'wraithsteel') hit = `site${i}`; }
   assert.ok(hit, 'a cache can give Wraithsteel'); assert.equal(cacheSkin(journey('WRAITH'), hit, 'rare')!.id, cacheSkin(s, hit, 'rare')!.id);
-  const one = openWardrobeCache(s, { kind: 'wardrobeCache', site: hit, rarity: 'rare' }); assert.equal(one.skin.set, 'wraithsteel'); assert.match(one.message, /Wraithsteel .*1 of 31 found/);
+  const one = openWardrobeCache(s, { kind: 'wardrobeCache', site: hit, rarity: 'rare' }); assert.equal(one.skin.set, 'wraithsteel'); assert.match(one.message, /Wraithsteel .*1 of 32 found/);
   // placement reads only the rarities in use (rare was already), so which crossings and sections hold caches is unchanged
   assert.equal(WARDROBE_CACHE.key, 'wardrobe-cache:v1');
   const ids = []; for (let rx = -10; rx <= 10; rx++) for (let ry = -10; ry <= 10; ry++) ids.push(`dungeon:S:g4:${rx}:${ry}:keep`);
