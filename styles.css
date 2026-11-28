@@ -1313,3 +1313,15 @@ body.proving-ground .now-playing { display: none !important; }
 .wardrobe-item small { font-size: .66rem; color: #a99572; text-transform: uppercase; letter-spacing: .08em; }
 .wardrobe-item[aria-current] { cursor: default; }
 .wardrobe-hands[hidden] { display: none; }
+/* Cosmetics step 2: the angle buttons, the form toggle and the Skins list (a row a weapon or tool type; locked skins are a "?"). */
+.wardrobe-angles { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: center; }
+.wardrobe-angles[hidden], .wardrobe-forms[hidden] { display: none; }
+.wardrobe-angles button, .wardrobe-skin { min-height: 44px; padding: .35rem .6rem; font-size: .76rem; }
+.wardrobe-angles button[aria-pressed="true"], .wardrobe-skin[aria-pressed="true"] { border-color: #e2c04f; color: #f6e3a6; background: #e2c04f1f; box-shadow: inset 0 0 0 1px #e2c04f; }
+.wardrobe-skins { display: grid; gap: .3rem; border-top: 1px solid #8e744744; padding-top: .45rem; }
+.wardrobe-skins-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.wardrobe-skins-head h3 { margin: 0; font-size: .85rem; }
+.wardrobe-skin-row { display: grid; gap: .2rem; }
+.wardrobe-skin-type { font-size: .74rem; color: #cfc3a8; }
+.wardrobe-skin-list { display: flex; flex-wrap: wrap; gap: .3rem; }
+.wardrobe-skin.locked { min-width: 44px; color: #6f6a60; border-style: dashed; background: repeating-linear-gradient(135deg, #ffffff08 0 6px, #0000 6px 12px); cursor: default; }

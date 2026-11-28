@@ -515,8 +515,9 @@ export function drawQuandrix(ctx, game, toScreen, s, t, capture = null) {
 }
 // The staff in the Wayfarer's hand in the standard view: a dark shaft with a wrapped grip and a lit crystal head, held upright
 // at the side the Wayfarer faces, tipped toward the aim while a hand is cast. (cx, cy): the sprite's centre in pixels.
-export function drawQuandrixStaff(ctx, cx, cy, s, facing, attacking, aim = null) {
-  const C = QUANDRIX.colors, side = facing === "left" ? -1 : 1, hx = cx + side * s * .26, hy = cy + s * .12;
+// `colors`: a skin's full colour set (cosmetics-render.ts quandrixStaffColors; null: the staff's own, unchanged).
+export function drawQuandrixStaff(ctx, cx, cy, s, facing, attacking, aim = null, colors = null) {
+  const C = colors || QUANDRIX.colors, side = facing === "left" ? -1 : 1, hx = cx + side * s * .26, hy = cy + s * .12;
   const tilt = attacking ? Math.atan2(aim?.y ?? 0, aim?.x ?? side) + Math.PI / 2 : side * .18, L = s * QUANDRIX.view.staff;
   ctx.save(); ctx.translate(hx, hy); ctx.rotate(attacking ? Math.max(-1.2, Math.min(1.2, tilt > Math.PI ? tilt - Math.PI * 2 : tilt)) : tilt);
   ctx.lineCap = "round"; ctx.strokeStyle = "#1d1626"; ctx.lineWidth = Math.max(3, s * .1); ctx.beginPath(); ctx.moveTo(0, L * .32); ctx.lineTo(0, -L * .62); ctx.stroke();

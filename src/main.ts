@@ -7,7 +7,7 @@ import { swingIndicator, drawSwingSweep } from "./melee-swing.ts"; // the weight
 import { BLEED } from "./bleed.ts"; // the bleed status line
 import { subGate, droneGate, setMechMode, MECH_POWER } from "./vehicle-gates.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts"; // release 393; 541: preset gear
-import { mountWardrobe } from "./wardrobe.ts"; // Pack → Wardrobe: the Wayfarer's live preview and quick swap
+import { mountWardrobe } from "./wardrobe.ts"; import { closeViewPlayerForm } from "./close-view-player-presentation.ts"; // the Wardrobe shows an active form // Pack → Wardrobe: the Wayfarer's live preview and quick swap
 import { FRACTURED } from "./fractured.ts"; // release 651: Fractured mode
 import { SLING, ensureSling, toSling, fromSling, equipFromSling } from "./sling.ts"; // release 543
 import { surveyorChainPath, surveyorComplete, SURVEYOR, SURVEYOR_NOTES } from "./surveyor.ts"; // release 551; 559
@@ -2445,7 +2445,7 @@ function openPack(tab) {
   if (packTab === "wardrobe") try{ // its own small preview canvas and context, drawn only while this tab is open
     wardrobe = mountWardrobe(body, { save, fists: () => !!game.fistsEquipped?.(), reduceMotion: () => !!(settings.reduceMotion || settings.safeMode || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches), sling: () => ensureSling(save),
       equip: { carried: (i) => equipCarried(i), slung: (i) => equipSlung(i) },
-      swapPreset: () => swapPresetNow(), note: (text) => { game.message = text; } });
+      swapPreset: () => swapPresetNow(), note: (text) => { game.message = text; }, form: () => closeViewPlayerForm(game), persist: () => persistSoon() });
   }catch(error){closeWardrobe();packSectionFailed("Wardrobe",error)}
   if (packTab === "wayfarer") try{
   const heading = document.createElement("h2"),
