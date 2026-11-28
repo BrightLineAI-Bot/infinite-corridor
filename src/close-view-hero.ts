@@ -1371,12 +1371,29 @@ function wraithCoatFit(asset,state){
   for(let r=0;r+1<C.rows.length;r++){const y0=C.rows[r][0],y1=C.rows[r+1][0];
     for(let pass=0;pass<2;pass++)for(const v of skinned){const py=P[v*3+1];if(py>=y0||py<=y1||Math.abs(P[v*3])>.6)continue;const t=(y0-py)/(y0-y1),cz=centre[r]+(centre[r+1]-centre[r])*t,dx=P[v*3],dz=P[v*3+2]-cz,a=Math.atan2(dx,dz)*180/Math.PI,need=Math.hypot(dx,dz)+F.gap[r]+(F.gap[r+1]-F.gap[r])*t;
       C.columns.forEach((deg,k)=>{if(Math.abs(((a-deg)%360+540)%360-180)>F.sector)return;const have=R[r][k]*(1-t)+R[r+1][k]*t;if(have>=need)return;if(t<F.pivot)R[r][k]+=(need-have)/(1-t);else R[r+1][k]+=(need-have)/t;});}}
-  // the cape's row (index rows.length): the back at its height, its gap off the skin, on the cape's columns only
-  {const K=C.cape,slice=[];let z0=Infinity,z1=-Infinity;for(const v of skinned){if(Math.abs(P[v*3+1]-K.y)>F.band||Math.abs(P[v*3])>.6)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
-    const cz=slice.length?(z0+z1)/2:0;centre.push(cz);R.push(C.columns.map(deg=>{if(deg<K.from||deg>K.to)return 0;let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}return far+K.gap;}));}
-  out=new Map();
-  for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)continue;
-    out.set(part,part.vertices.map(v=>{const a=C.columns[v[6]]*Math.PI/180,r=R[v[7]][v[6]];return[Math.sin(a)*r,v[1],centre[v[7]]+Math.cos(a)*r];}));}
+  // the cloak (CLOSE_VIEW_WRAITH_ARMOR.coat.cloak): its top is the hood's drape ring exactly as this body draws it (her head is
+  // smaller: the hood's fitted points); its shoulder-blade row stands `gap` off the back (arms left out), clears the skin between
+  // it and the neck and the waist, and bulges a little past the straight line from the neck to the waist, so the back falls in
+  // one convex curve from the hood to the coat
+  const K=C.cloak,M=C.rows.length,dist=(x,z,cz)=>Math.hypot(x,z-cz),wrap=d=>((d%360)+540)%360-180,hood=CLOSE_VIEW_WRAITH_KIT.find(p=>p.node===3),hoodAt=state.overlayParts?.get(hood),top=K.top.map((deg,i)=>{
+    if(typeof deg!=='number'){if(!state.sculpt)return[deg[0],deg[1],deg[2]];const q=new Float64Array(3);sculptHeroPoint(state.sculpt,deg[0],deg[1],deg[2]*state.proportions.depth/HERO_PROPORTIONS.depth,q);return[q[0],q[1],q[2]];} // a shoulder point (her shoulders: through her sculpt)
+    const D=CLOSE_VIEW_WRAITH_ARMOR.hood.drape.ring,a=deg*Math.PI/180,x=Math.sin(a)*D[1],z=D[3]+Math.cos(a)*D[2],at=hood.vertices.findIndex(v=>Math.abs(v[0]-x)<1e-9&&Math.abs(v[1]-D[0])<1e-9&&Math.abs(v[2]-z)<1e-9);
+    return at>=0&&hoodAt?hoodAt[at]:[x,D[0],z];});
+  {const slice=[];let z0=Infinity,z1=-Infinity;for(const v of skinned){if(Math.abs(P[v*3+1]-K.mid.y)>F.band||Math.abs(P[v*3])>K.mid.maxX)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
+    const cz=slice.length?(z0+z1)/2:0,mid=K.mid.angles.map(deg=>{let far=0;for(const v of slice){if(Math.abs(wrap(Math.atan2(P[v*3],P[v*3+2]-cz)*180/Math.PI-deg))<=K.mid.sector)far=Math.max(far,dist(P[v*3],P[v*3+2],cz));}return far>0?far+K.mid.gap:0;}); // a side with no back skin in reach (the arms are left out): the line from the neck to the waist, below
+    const ks=K.columns.map(d=>C.columns.indexOf(d));
+    K.mid.angles.forEach((deg,i)=>{const a=deg*Math.PI/180,s=Math.sin(a),c=Math.cos(a),k=ks[i],wa=C.columns[k]*Math.PI/180,waist=[Math.sin(wa)*R[0][k],C.rows[0][0],centre[0]+Math.cos(wa)*R[0][k]],y0=top[i][1],y1=waist[1],ym=K.mid.y;
+      // skin between the rows: the shoulder-blade row moves out until the lines to the neck and to the waist clear it
+      for(const v of skinned){const py=P[v*3+1];if(py>=y0||py<=y1||Math.abs(P[v*3])>K.mid.maxX)continue;if(Math.abs(wrap(Math.atan2(P[v*3],P[v*3+2]-cz)*180/Math.PI-deg))>K.mid.sector)continue;
+        const upper=py>ym,t=upper?(y0-py)/(y0-ym):(ym-py)/(ym-y1),end=upper?top[i]:waist,endR=s*(end[0])+c*(end[2]-cz),need=dist(P[v*3],P[v*3+2],cz)+K.mid.gap*.6;
+        const have=upper?endR*(1-t)+mid[i]*t:mid[i]*(1-t)+endR*t,w=upper?t:1-t;if(have<need&&w>.2)mid[i]+=(need-have)/w;}
+      // and a gentle convex curve: past the straight line from the neck to the waist by `bulge`
+      const t=(y0-ym)/(y0-y1),line=(s*top[i][0]+c*(top[i][2]-cz))*(1-t)+(s*waist[0]+c*(waist[2]-cz))*t;mid[i]=Math.max(mid[i],line+K.mid.bulge);});
+    out=new Map();
+    for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)continue;
+      out.set(part,part.vertices.map(v=>{const k=v[6],r=v[7];if(r===M+1)return top[ks.indexOf(k)];
+        if(r===M){const i=ks.indexOf(k),a=K.mid.angles[i]*Math.PI/180;return[Math.sin(a)*mid[i],K.mid.y,cz+Math.cos(a)*mid[i]];}
+        const a=C.columns[k]*Math.PI/180,rr=R[r][k];return[Math.sin(a)*rr,v[1],centre[r]+Math.cos(a)*rr];}));}}
   COAT_FIT.set(fit,out);return out;
 }
 // A two-bone part's matrix offsets and weights for a skin, built once (the first time the part is drawn with that skin): per
@@ -1389,14 +1406,15 @@ function overlayBlend(part,skin){let B=OVERLAY_BLEND.get(part);if(B&&B.skin===sk
 // The coat's grid point of each wraith-kit vertex (row * columns + column; -1 off the coat), built once at load, and the scratch
 // its normals are summed in (no allocation per frame). The coat's strips are drawn first in the kit, so its vertices lead.
 const COAT_GRID=(()=>{const N=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,out=[];for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)break;for(const v of part.vertices)out.push(v[7]*N+v[6]);}return Int16Array.from(out);})();
-const COAT_LEVEL_BELOW=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,COAT_LEVEL_FROM=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length; // grid row 0 and the cape's row
-const COAT_NORMALS=new Float32Array(CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*(CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length+1)*3); // and the cape's row
+const COAT_LEVEL_BELOW=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length; // grid row 0
+const COAT_CLOAK_FROM=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length,COAT_CLOAK_TILT=.2; // the cloak's rows; how far up their normals may lean (tan)
+const COAT_NORMALS=new Float32Array(CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*(CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length+2)*3); // and the cloak's two rows
 function smoothCoatNormals(dst){
   const G=COAT_GRID,S=COAT_NORMALS;S.fill(0);
   for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6;S[g]+=dst[o+3];S[g+1]+=dst[o+4];S[g+2]+=dst[o+5];}
-  // the waist row and the cape's top never face up (the overhead light would make a pale streak down the back): their normals
-  // are tilted level, so the cape takes the coat's dark-to-mid tone; the rim stays at the outline
-  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=G[i]<COAT_LEVEL_BELOW||G[i]>=COAT_LEVEL_FROM?Math.min(0,S[g+2]):S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
+  // the waist row never faces up (the overhead light would make a pale streak across the back): its normals are tilted level;
+  // the cloak above it keeps its curve and folds, its normals leaning up no more than COAT_CLOAK_TILT, so no pale streak
+  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=G[i]<COAT_LEVEL_BELOW?Math.min(0,S[g+2]):G[i]>=COAT_CLOAK_FROM?Math.min(S[g+2],COAT_CLOAK_TILT*Math.sqrt(x*x+y*y)):S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
 }
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
   const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
