@@ -200,8 +200,8 @@ for(const [side,thigh,shin] of [[1,30,29],[-1,32,31]]){
 // The Crystalline armour skin (cosmetics.ts 'crystalline:armour', cosmetics step 4, Tim 2026-11-28): drawn in place of the
 // standard kit while the skin is worn, never on the suit. Slender, not bulky: the iron breastplate and thigh plates give way to
 // small crystal growths at the collarbones, the tops of the shoulders, the elbows (where the forearms turn to crystal: the hero
-// shader, close-view-hero-gl.ts) and the outer hips; the greaves are the same shells in crystal; the pack, its lantern and its
-// straps stay (the straps now end on the chest, with no plate under them). No more triangles than the standard kit
+// shader, close-view-hero-gl.ts) and the outer hips, and crystal knee cops where the shins turn to crystal (the greaves are gone,
+// so the crystal shins show); the pack, its lantern and its straps stay (the straps now end on the chest, with no plate under them). No more triangles than the standard kit
 // (CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES), so it is drawn by the same loop at the same cost.
 // Each growth is a few-faced point (or a two-ended point lying along the collarbone) whose base sinks into the body, one bone a
 // piece like the rest of the kit, so it follows the body's own skinning; one face of each point is the crystal's inner light.
@@ -241,8 +241,8 @@ const crystalKit=[];
     for(const [centre,axis,inner,outer,radius,n] of C.collar.bars)bar(C.collar.bone,mirror(centre,side),mirror(axis,side),inner,outer,radius,n);
   }
   {const [root,dir,length,radius,n]=C.collar.sternum;point(C.collar.bone,root,dir,length,radius,n,Math.PI/4);}
-  // the greaves and knee cops: the standard kit's shells, in crystal
-  for(const p of [...kit.slice(14,17),...kit.slice(19,22)])crystalKit.push({...p,color:p.color===KIT.plate?K.blue:p.vertices.length===12?K.pale:K.deep,vertices:p.vertices});
+  // the knee cops, in crystal (Tim, 2026-11-28: the shins and feet are crystal themselves now, the hero shader's; no greaves over them)
+  for(const p of [kit[16],kit[21]])crystalKit.push({...p,color:K.pale,vertices:p.vertices});
 }
 // The Wraith armour skin (cosmetics.ts 'wraithsteel:armour', cosmetics step 5, Tim 2026-11-28: "a flowing black cloak and robe
 // and hood... It doesn't have to be super flowing. But it covers their whole body... You can still see their weapons and arms").

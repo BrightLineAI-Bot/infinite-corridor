@@ -11,7 +11,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { COSMETICS, COSMETIC_SETS, cosmetic, grantSkin, wearSkin, wornSkin, bodyLook, BODY_PLAIN, cacheSkin, openWardrobeCache, grantAllCosmetics } from '../src/cosmetics.ts';
 import { CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR } from '../src/close-view-player-forms.ts';
 import { decodeCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero, HERO_BODY_TRIANGLES, HERO_BODY_KITS, HERO_HOODED_KITS } from '../src/close-view-hero.ts';
-import { HERO_CRYSTAL, heroForearmWeights, heroHandWeights, heroClassFractions, HERO_VERTEX_BODY, HERO_FRAGMENT_BODY, drawHeroGL } from '../src/close-view-hero-gl.ts';
+import { HERO_CRYSTAL, heroForearmWeights, heroCrystalWeights, heroHandWeights, heroClassFractions, HERO_VERTEX_BODY, HERO_FRAGMENT_BODY, drawHeroGL } from '../src/close-view-hero-gl.ts';
 import { HERO_KIT_MAX_TRIANGLES, writeCloseViewHeroKit, MODEL_FLOATS } from '../src/close-view-models.ts';
 import { drawWayfarerSprite, wayfarerArmourGlobal, STD_WRAITH, STD_FEMALE } from '../src/renderer.ts';
 import { createWardrobePose, poseWardrobe, wardrobeArmourRows, wardrobeWear } from '../src/wardrobe.ts';
@@ -121,12 +121,12 @@ test('baked once: the kit at load, her fit per pose state, the hand weights per 
 
 test('the shader: the body near-black but the hands (the hand weights decode exactly), the face dark in the hood, the eyes faint; off on the suit', () => {
   for (const a of [male, female]) {
-    const F = heroForearmWeights(a), H = heroHandWeights(a), C = heroClassFractions(a);
+    const F = heroCrystalWeights(a), H = heroHandWeights(a), C = heroClassFractions(a); // the crystal (forearms and shins) and the hands
     for (let v = 0; v < a.vertexCount; v++) {
       const cls = a.arrays.paletteClasses[v], value = Math.fround(cls + C[v]), k = Math.floor(value + .5), frac = (value - k) / HERO_CRYSTAL.step;
       assert.equal(k, cls, 'the class rounds to itself');
       const crystal = Math.min(1, Math.max(0, frac)), hand = Math.floor((frac * HERO_CRYSTAL.grid % 1) * (HERO_CRYSTAL.hand + 1)) / HERO_CRYSTAL.hand;
-      assert.ok(Math.abs(crystal - F[v]) <= 1 / HERO_CRYSTAL.grid, `forearm ${v}`); assert.equal(hand, Math.round(H[v] * HERO_CRYSTAL.hand) / HERO_CRYSTAL.hand, `hand ${v}`);
+      assert.ok(Math.abs(crystal - F[v]) <= 1 / HERO_CRYSTAL.grid, `crystal ${v}`); assert.equal(hand, Math.round(H[v] * HERO_CRYSTAL.hand) / HERO_CRYSTAL.hand, `hand ${v}`);
     }
     // the hands are the Fist and Thumb bones' skin only: none of it above the wrist
     let above = 0; for (let v = 0; v < a.vertexCount; v++) if (H[v] >= .5 && Math.abs(a.arrays.positions[v * 3]) < 1.08) above++; assert.equal(above, 0);

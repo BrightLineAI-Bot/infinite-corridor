@@ -141,7 +141,9 @@ let STD_ARMOUR = null; // the same: a body skin's Standard View marks (cosmetics
 // The Crystalline armour in Standard View (cosmetics step 4): crystal forearms and hands down the sides of the body and a small
 // crystal mark on each shoulder, inside the sprite's own outline (the silhouette is unchanged). Body units, per body: the
 // torso's outer edge `x`, the forearm's width and span, the hand below it, the shoulder mark and its prism glint.
-export const STD_CRYSTAL_ARMOUR = Object.freeze({ male: Object.freeze({ x: .22, top: -.57 }), female: Object.freeze({ x: .185, top: -.48 }), // top: the shoulder mark (hers just under her head, drawn after it)
+// The lower legs and feet (Tim, 2026-11-28: "the feet and up to the shins... like it's made of ice"): the sprite's feet rects
+// (`feet`: [left x, right x, y, width, height], each body's own) redrawn in crystal with a lit edge and a pale sole.
+export const STD_CRYSTAL_ARMOUR = Object.freeze({ male: Object.freeze({ x: .22, top: -.57, feet: Object.freeze([-.2, .07, -.08, .13, .12]) }), female: Object.freeze({ x: .185, top: -.48, feet: Object.freeze([-.18, .055, -.08, .125, .12]) }), sole: .03, // top: the shoulder mark (hers just under her head, drawn after it)
   arm: Object.freeze([.06, -.40, .20]), lit: .022, hand: .06, shoulder: Object.freeze([.1, .045]), glint: .035 });
 // The Wraith armour in Standard View (cosmetics step 5): the body drawn as a near-black hooded robe in place of the plain sprite
 // (no braid), with a faint cool rim down its sides and round the hood, two fold lines, the sleeves ending in a cuff over a pale
@@ -1946,12 +1948,15 @@ function actor(
         rect(C.arm, x0, A.arm[1], A.arm[0], A.arm[2]); rect(C.armLit, side < 0 ? x0 : x0 + A.arm[0] - A.lit, A.arm[1] + A.arm[2] * .2, A.lit, A.arm[2] * .6); rect(C.hand, x0, A.arm[1] + A.arm[2], A.arm[0], A.hand);
         rect(C.shoulder, sx, Q.top, A.shoulder[0], A.shoulder[1]); rect(C.prism, side < 0 ? sx + A.shoulder[0] - A.glint : sx, Q.top, A.glint, A.shoulder[1]); }
     };
+    const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
+      for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
+    };
     if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
     else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
       rect(p[1], ...F.torso); rect(p[1], ...F.hips); if (STD_ARMOUR) armourMarks(); // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
       rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]);
-      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]);
+      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (STD_ARMOUR) armourLegs();
       if (facing === "up") { for (const [x, y, w, h] of B.back) rect(B.hair, side > 0 ? x : -x - w, y, w, h); } // from behind: from the nape out over the shoulder
       if (facing !== "up") { rect(B.hair, bx, B.top - B.plait * .5, B.width, B.plait * .5); B.plaits.forEach((y, i) => rect(i & 1 ? B.shade : B.hair, bx + (i & 1 ? B.width * .15 : 0), B.top + y, B.width * (i & 1 ? .7 : 1), B.plait)); rect(B.tie, bx + B.width * .1, B.top + B.tieAt, B.width * .8, B.tieH); rect(B.hair, bx + B.width * .2, B.top + B.tieAt + B.tieH, B.width * .6, B.tuft); }
     } else {
@@ -1962,7 +1967,7 @@ function actor(
     rect(p[2], 0.04, -0.66, 0.04, 0.04);
     rect("#24231f", -0.2, -0.08, 0.13, 0.12);
     rect("#24231f", 0.07, -0.08, 0.13, 0.12);
-    if (STD_ARMOUR) armourMarks();
+    if (STD_ARMOUR) { armourMarks(); armourLegs(); }
     }
     if (STD_HANDS_FREE) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast */ }
     else if (STD_SALVAGE) { // the Jitte (a Salvage Blade skin, cosmetics.ts): its hook snapped; rects only, no allocation
