@@ -28,9 +28,9 @@ const ACTIONS = [null, { kind: 'melee', profile: 'melee', phase: .4, durationMs:
   { kind: 'ranged', profile: 'emitter', phase: .5, durationMs: 300 }, { kind: 'cast', profile: 'cast', phase: .5, durationMs: 400 }, { kind: 'dodge', phase: .4, durationMs: 260, moveX: 1, moveY: 0, poseMs: 1000 },
   { kind: 'jump', phase: .5, durationMs: 420 }, { kind: 'hit', profile: 'hurt', phase: .3, durationMs: 300 }, { kind: 'drink', profile: 'potion', phase: .5, durationMs: 600 }];
 const NODE = (name: string) => male.meta.nodes.findIndex((n: any) => n.name === name);
-// The kit's parts in drawn order: a coat strip between each pair of neighbouring columns, the back cape, the hood shell, its point.
-const STRIPS = CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length - 1, HOOD_PART = STRIPS + 1; // the coat's strips, the back cape, the hood
-const PARTS = (() => { let o = 0; return CLOSE_VIEW_WRAITH_KIT.map((p, i) => { const r = { part: p, first: o, count: p.vertices.length, kind: i < STRIPS ? 'skirt' : i === STRIPS ? 'cape' : 'hood' }; o += p.vertices.length; return r; }); })();
+// The kit's parts in drawn order: a coat strip between each pair of neighbouring columns, the back cloak, the hood shell, its point.
+const STRIPS = CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length - 1, HOOD_PART = STRIPS + 1; // the coat's strips, the back cloak, the hood
+const PARTS = (() => { let o = 0; return CLOSE_VIEW_WRAITH_KIT.map((p, i) => { const r = { part: p, first: o, count: p.vertices.length, kind: i < STRIPS ? 'skirt' : i === STRIPS ? 'cloak' : 'hood' }; o += p.vertices.length; return r; }); })();
 const kitPoint = (f: any, v: number) => [f.kitPositionsNormals[v * 6], f.kitPositionsNormals[v * 6 + 1], f.kitPositionsNormals[v * 6 + 2]];
 // The frame's model -> world placement (a rotation, a scale and an offset), fitted from the posed body itself.
 function placement(a: any, s: any, f: any) {
@@ -79,7 +79,7 @@ test('budgets: the wraith kit within the standard kit\'s triangles and the kit r
   assert.ok(CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, `${CLOSE_VIEW_WRAITH_KIT_TRIANGLES}`); assert.equal(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, 132); assert.ok(CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES <= 132);
   assert.equal(HERO_KIT_MAX_TRIANGLES, 136); assert.equal(HERO_BODY_TRIANGLES, 3328, 'the hero detail cap is not raised');
   assert.equal(male.indexCount / 3, 3170); assert.equal(female.indexCount / 3, 3276);
-  assert.equal(PARTS.map((p) => p.kind).join(','), [...Array(STRIPS).fill('skirt'), 'cape', 'hood', 'hood'].join(','));
+  assert.equal(PARTS.map((p) => p.kind).join(','), [...Array(STRIPS).fill('skirt'), 'cloak', 'hood', 'hood'].join(','));
   for (const a of [male, female]) {
     const s = createHeroPoseState(a), f = createHeroFrame(a); assert.ok(sampleCloseViewHero(a, s, input(), f));
     assert.equal(f.kitSet, 'wraith'); assert.equal(f.kitVertexCount, CLOSE_VIEW_WRAITH_KIT_TRIANGLES * 3); assert.equal(f.bodyShade, 2);
@@ -231,6 +231,37 @@ test('hands and held gear stay outside the robe: the hands are drawn in their ow
       for (const m of action?.kind === 'ranged' ? [f.rightSocket, f.leftSocket] : [f.rightSocket]) assert.ok(outside([m[12], m[13], m[14]]), `${a.body || 'male'} ${action?.kind || 'idle'} ${k}: the held gear outside the robe`);
     }
     assert.ok(checked > 1000);
+  }
+});
+
+test('the cloak (Tim, 2026-11-29): one piece from the hood to the coat, no seam, over the shoulders, and off the arms as they swing', () => {
+  const CL = PARTS[STRIPS], K = CLOSE_VIEW_WRAITH_ARMOR.coat.cloak, M = CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length;
+  assert.equal(CL.kind, 'cloak'); assert.equal(CL.count / 3, (K.columns.length - 1) * 4, 'two bands of quads');
+  assert.ok(CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= 136, `${CLOSE_VIEW_WRAITH_KIT_TRIANGLES} within the kit reservation`);
+  const arm = /^(Shoulder|UpperArm|LowerArm|Fist\d?|Thumb\d)\.[LR]$/;
+  for (const a of [male, female]) {
+    const s = createHeroPoseState(a), f = createHeroFrame(a), sk = a.skins[0], armV: number[] = [];
+    for (const m of a.meta.meshes) if (m.skin >= 0 && m.name === 'RogueBody') for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { let w = 0; for (let k = 0; k < 4; k++) if (arm.test(a.meta.nodes[sk.joints[a.arrays.joints[v * 4 + k]]].name)) w += a.arrays.weights[v * 4 + k]; if (w >= .5) armV.push(v); }
+    let checked = 0;
+    for (const action of ACTIONS) for (const k of [0, 1, 2]) {
+      assert.ok(sampleCloseViewHero(a, s, input({ nowMs: 1e5 + k * 137, speed: k === 1 ? 2.4 : 0, gaitPhase: k * .33, action }), f));
+      // its waist row is the coat's own (the same points: no step or seam), its top the hood's drape round the neck and the shoulder points
+      const at = (i: number) => kitPoint(f, CL.first + i), key = (q: number[]) => q.map((x) => x.toFixed(5)).join();
+      const coat = new Set<string>(); for (let p = 0; p < STRIPS; p++) for (let i = 0; i < PARTS[p].count; i++) if (PARTS[p].part.vertices[i][7] === 0) coat.add(key(kitPoint(f, PARTS[p].first + i)));
+      const hood = new Set<string>(); for (let i = 0; i < PARTS[HOOD_PART].count; i++) if (PARTS[HOOD_PART].part.vertices[i][3] === 24) hood.add(key(kitPoint(f, PARTS[HOOD_PART].first + i)));
+      for (let i = 0; i < CL.count; i++) { const r = CL.part.vertices[i][7], ang = K.top[K.columns.indexOf(CLOSE_VIEW_WRAITH_ARMOR.coat.columns[CL.part.vertices[i][6]])];
+        if (r === 0) assert.ok(coat.has(key(at(i))), 'the cloak meets the coat at its own waist points');
+        if (r === M + 1 && typeof ang === 'number') assert.ok(hood.has(key(at(i))), 'the cloak hangs from the hood\'s own drape'); }
+      // off the arms: no arm vertex pokes out behind the cloak (a ray from it straight forward, toward the body, meets no cloak triangle)
+      const tris: number[][][] = []; for (let t = 0; t < CL.count; t += 3) tris.push([0, 1, 2].map((j) => at(t + j)));
+      const fwd = [Math.cos(.4), Math.sin(.4), 0]; // the hero faces (cos yaw, sin yaw) in world x, y (input yaw .4)
+      const hit = (o: number[], d: number[], A: number[], B: number[], C: number[]) => { const e1 = B.map((x, k) => x - A[k]), e2 = C.map((x, k) => x - A[k]), p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-12) return false;
+        const t0 = o.map((x, k) => x - A[k]), u = (t0[0] * p[0] + t0[1] * p[1] + t0[2] * p[2]) / det; if (u < 0 || u > 1) return false; const q = [t0[1] * e1[2] - t0[2] * e1[1], t0[2] * e1[0] - t0[0] * e1[2], t0[0] * e1[1] - t0[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (v < 0 || u + v > 1) return false; return (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 0; };
+      let inside = 0; for (const v of armV) { const o = [f.positionsNormals[v * 6], f.positionsNormals[v * 6 + 1], f.positionsNormals[v * 6 + 2]]; if (tris.some(([A, B, C]) => hit(o, fwd, A, B, C))) inside++; }
+      if (process.env.CLOAK_DEBUG) console.log(a.body || 'male', action?.kind, action?.profile, k, inside, armV.length);
+      assert.ok(inside <= armV.length * .03, `${a.body || 'male'} ${action?.kind || 'idle'} ${k}: the arms off the cloak (${inside} of ${armV.length} arm vertices out behind it)`); checked++;
+    }
+    assert.ok(checked > 30);
   }
 });
 
