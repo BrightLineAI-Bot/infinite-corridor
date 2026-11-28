@@ -15,12 +15,12 @@
 // The two bodies share the bone hierarchy; each has its own bind fit (CLOAK_FIT, MORPH_FIT: the same names and parents with
 // each body's joint positions), and the pose switches fit with the form. The reflections and the worms keep their billboards
 // (close-view-beasts.ts). Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1084-63d231dd5b0b";
-import { MORPH_FORM } from "./listener-morph.js?v=r1084-63d231dd5b0b";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1104-7d110867219e";
+import { MORPH_FORM } from "./listener-morph.js?v=r1104-7d110867219e";
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 export const LISTENER_RIG = Object.freeze({
   closeViewScale: 1.25, // as every Close View beast (presentation only)
@@ -497,10 +497,7 @@ export function sampleListener(tr, e, env) {
   const yaw = tr.yaw + (reduce ? 0 : tr.spin), cf = Math.cos(yaw), sf = Math.sin(yaw);
   // blend between poses
   const key = dead ? 'death' : `${form}:${ACT.phase}:${e.pack?.seq ?? ''}`;
-  if (tr.key === '' || !(gapMs <= G.blendMs) || jumped) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < KN; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, KN, now, gapMs, G.blendMs, jumped, ACT_BLEND.hardReset);
   Wv.set(tr.shown);
   // the blow lands: a small jolt through the body
   if (ACT.contact && !tr.contactWas) tr.strikeAt = now; tr.contactWas = ACT.contact;

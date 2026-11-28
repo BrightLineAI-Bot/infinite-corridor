@@ -4,9 +4,9 @@
 // fragments (about 20, differing by Reading) listed in the Reciter's Tome; a Reading whose fragments are all found is
 // mastered. Lines a player has heard are remembered (one bitset per voice), so nobody repeats a line until
 // that voice is exhausted. Pure data and rules: no DOM, no randomness beyond the seeded `pick` passed in.
-import { RECITATIONS } from "./recitations.js?v=r1084-63d231dd5b0b";
-import { hashSeed } from "./random.js?v=r1084-63d231dd5b0b";
-import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1084-63d231dd5b0b";
+import { RECITATIONS } from "./recitations.js?v=r1104-7d110867219e";
+import { hashSeed } from "./random.js?v=r1104-7d110867219e";
+import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1104-7d110867219e";
 
 export const LORE_VERSION = 1;
 // Distance bands, in sections from the origin (|rx| + |ry|).
@@ -191,6 +191,7 @@ export const ARCANA_REGIONS = {
     mirror: { toward: "e", from: 36, to: 80 },
     washing: { toward: "se", from: 12, to: 30 }, // the Washing at Sallowby (story version 6, 2026-11-21): between the Fevered Stairs and the Clear Country
     turves: { toward: "nw", from: 22, to: 48 }, // the Turves of Scarrow Moss (story version 8, 2026-11-26): between the Long Table and the Ash Orchards; to 48 straight-line so the whole home lies inside the far band (70 walked) even on the diagonal
+    ribbons: { toward: "sw", from: 72, to: 110 }, // the Midwife's Ribbons (story version 9, 2026-11-28): the deep reaches beyond the Seven Bells' quarter; from 72 straight-line so the whole home lies past the far band (71 walked and more)
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).

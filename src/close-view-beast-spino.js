@@ -9,11 +9,11 @@
 // hold lifts the head with the jaws open on the prey (the game draws the prey), spinoDig buries the snout, and the fossil's rib
 // spears grow out of the ribcage to the sides and thrust together ahead of it. Nothing here changes timing, damage, reach or
 // targeting.
-import { SPINO_ART, SPINO_POSE_KEYS, spinoPoseVector, spinoStrike, spinoFossilShare } from "./spino-render.js?v=r1084-63d231dd5b0b";
+import { SPINO_ART, SPINO_POSE_KEYS, spinoPoseVector, spinoStrike, spinoFossilShare } from "./spino-render.js?v=r1104-7d110867219e";
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone, poseAnimalLeg,
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 export const SPINO_RIG = Object.freeze({
   // the beasts share the Giant's Close View size (Tim, 2026-11-11)
@@ -306,12 +306,8 @@ export function sampleSpino(tr, e, env) {
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw);
   // blend between poses (a strike's own anticipation is already in the vector)
   const key = dead ? 'death' : name;
-  if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
   // a strike that has begun follows its own clock at once (the windup's anticipation into the blow)
-  for (let k = 0; k < NK; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
-  if (blend >= 1) tr.from.set(V);
+  blendActs(tr, key, V, NK, now, gapMs, G.blendMs, false, ACT_BLEND.lenientSettle);
   W.set(tr.shown);
   if (held) { W[KI.arms] = -.4; W[KI.open] = Math.max(W[KI.open], .35); } // hauled up by its tail: arms and jaw hang slack
   const stun = dead ? 0 : clamp01(Number(e.poiseBreak) || 0);

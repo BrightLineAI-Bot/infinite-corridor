@@ -11,12 +11,12 @@
 //
 // Body units are the standard view's (a tile times the actor's scale). monster-pack.ts reaches close-view.ts, which loads this module
 // before monster-pack.ts has finished loading, so its tables are read lazily (never at module load).
-import { DUELISTS } from "./duelists.js?v=r1084-63d231dd5b0b";
+import { DUELISTS } from "./duelists.js?v=r1104-7d110867219e";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
-  createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, span, kick, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
-import { DUELIST_BODY } from "./close-view-beast-duelist-body.js?v=r1084-63d231dd5b0b";
+  blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, span, kick, TIER_DETAIL,
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
+import { DUELIST_BODY } from "./close-view-beast-duelist-body.js?v=r1104-7d110867219e";
 
 // The Wayfarer's Close View height in tiles (close-view.ts: the imported hero is drawn 1.68 x .82 tall); the Gaunt stand 1.1 x that.
 export const WAYFARER_CV_HEIGHT = 1.68 * .82;
@@ -231,10 +231,7 @@ export function sampleDuelist(tr, e, env) {
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw);
   // crossfade between acts
   const key = e.pack?.attack ? `${e.pack.attack}:${e.pack.seq}` : dead ? 'death' : ACT.phase;
-  if (tr.key === '' || !(gapMs <= G.blendMs)) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < PK; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, PK, now, gapMs, G.blendMs);
   Wv.set(tr.shown);
   // hits: a flinch away from the blow
   if (!dead && Number.isFinite(tr.hp) && e.hp < tr.hp) { tr.hitAt = now; const px = env.target?.x ?? e.x, py = env.target?.y ?? e.y; tr.hitSide = Math.sign((px - x) * -sf + (py - y) * cf) || 1; }

@@ -1270,3 +1270,58 @@ body.training-yard #provingGroundPanel,body.training-yard #pgIdentity{display:no
 body.reduce-motion .cr-diamond { transition: none; }
 body.reduce-motion .compass-ribbon.warm .cr-warm { animation: none; }
 body.proving-ground .compass-ribbon, body.viewport-closed .compass-ribbon { display: none; }
+/* The now-playing label (2026-11-27, soundtrack-director.ts NOW_PLAYING; main.ts showNowPlaying): a new song's title slides in
+   under the HUD (below Close View's compass ribbon), holds, slides out and fades. Under the HUD in the stack (an expanded HUD
+   covers it), clear of the compass column on the right and of the controls below; it never takes a touch. Reduce motion: still. */
+.now-playing { position: fixed; z-index: 3; top: max(var(--np-top, 0px), calc(env(safe-area-inset-top) + 80px)); left: calc(env(safe-area-inset-left) + 10px); display: flex; align-items: center; gap: 6px; max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 110px); padding: 3px 10px 3px 8px; border: 1px solid #c89a5955; border-radius: 9px; background: #141714d4; color: #eadbb8; font: 600 .6875rem/1.35 ui-monospace, monospace; letter-spacing: .04em; text-shadow: 0 1px 2px #000; pointer-events: none; opacity: 0; transition: opacity var(--np-fade, .6s) ease; }
+.now-playing[hidden] { display: none; }
+.now-playing.visible { opacity: .94; }
+.now-playing .np-note { flex: none; color: #d8a75e; }
+.np-window { display: block; width: min(13.5rem, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 150px)); overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent); mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent); }
+.np-title { display: inline-block; }
+.now-playing.scrolling .np-title { animation: np-scroll var(--np-seconds, 8s) linear both; }
+@keyframes np-scroll { 0% { transform: translateX(var(--np-room, 200px)); } 28% { transform: translateX(0); } 64% { transform: translateX(min(0px, calc(var(--np-room, 200px) - var(--np-width, 0px)))); } 100% { transform: translateX(calc(-1 * var(--np-width, 200px))); } }
+body.reduce-motion .np-window { width: auto; max-width: min(13.5rem, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 150px)); text-overflow: ellipsis; -webkit-mask-image: none; mask-image: none; }
+body.reduce-motion .np-title { display: inline; animation: none !important; transform: none; }
+/* In the place box (Tim, 2026-11-28; main.ts fitPlaceBox): laid exactly over the canvas's place label under Map and Pack, the
+   box's own size, colours and 12 px type (it never grows with the text or UI scale, so nothing shifts or overlaps), opaque so the
+   place's name is hidden under it; the title scrolls through, then fades back to the place. Reduce motion: the still title,
+   cut short with an ellipsis. Without a box on screen it stays the pill above. */
+.now-playing.in-box { top: var(--np-y, 0px); left: var(--np-x, 0px); width: var(--np-w, 150px); height: var(--np-h, 24px); max-width: none; box-sizing: border-box; padding: 0 8px; gap: 4px; border: 0; border-radius: 0; background: #151411; color: #cec7b6; font: 12px/24px monospace; letter-spacing: 0; text-shadow: none; overflow: hidden; }
+.now-playing.in-box.visible { opacity: 1; }
+.now-playing.in-box .np-window { flex: 1 1 0; width: auto; min-width: 0; max-width: none; }
+body.proving-ground .now-playing { display: none !important; }
+/* The Wardrobe (Pack → Wardrobe, wardrobe.ts): the preview on top, the view and in-hand toggles, the presets, the quick swap. */
+.wardrobe { display: grid; gap: .55rem; }
+.wardrobe-stage { position: relative; width: min(100%, 19rem, 40vh); aspect-ratio: 4 / 5; justify-self: center; border: 1px solid #6b5f49; border-radius: 6px; overflow: hidden; background: radial-gradient(ellipse 46% 8% at 50% 84%, #00000080, #0000 100%), radial-gradient(circle at 50% 38%, #3a352c, #1b1a17 72%); }
+.wardrobe-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; outline: none; }
+.wardrobe-canvas:focus-visible { box-shadow: inset 0 0 0 2px #e2c04f; }
+.wardrobe-canvas.wardrobe-standard { cursor: default; image-rendering: pixelated; }
+.wardrobe-views, .wardrobe-hands, .wardrobe-preset-row { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: center; }
+.wardrobe-views button, .wardrobe-hands button, .wardrobe-preset-row button { min-height: 44px; padding: .4rem .7rem; font-size: .78rem; }
+.wardrobe-views button[aria-pressed="true"], .wardrobe-hands button[aria-pressed="true"], .wardrobe-preset-row button[aria-pressed="true"] { border-color: #e2c04f; color: #f6e3a6; background: #e2c04f1f; box-shadow: inset 0 0 0 1px #e2c04f; }
+.wardrobe-preset-row button { min-width: 44px; }
+.wardrobe-label { color: #a99572; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+.wardrobe-status { margin: 0; text-align: center; color: #a39a88; font-size: .75rem; }
+.wardrobe-presets { border-top: 1px solid #8e744744; padding-top: .45rem; }
+.wardrobe-preset-lines { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: .15rem; font-size: .75rem; color: #cfc3a8; overflow-wrap: anywhere; }
+.wardrobe-hint { color: #a39a88; font-size: .72rem; margin: 0; }
+.wardrobe-group h3 { margin: .5rem 0 .3rem; font-size: .85rem; }
+.wardrobe-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .35rem; }
+.wardrobe-item { display: grid; gap: .1rem; min-height: 44px; padding: .4rem .55rem; text-align: left; overflow-wrap: anywhere; }
+.wardrobe-item strong { font-size: .78rem; color: #ead9b8; }
+.wardrobe-item small { font-size: .66rem; color: #a99572; text-transform: uppercase; letter-spacing: .08em; }
+.wardrobe-item[aria-current] { cursor: default; }
+.wardrobe-hands[hidden] { display: none; }
+/* Cosmetics step 2: the angle buttons, the form toggle and the Skins list (a row a weapon or tool type; locked skins are a "?"). */
+.wardrobe-angles { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: center; }
+.wardrobe-angles[hidden], .wardrobe-forms[hidden] { display: none; }
+.wardrobe-angles button, .wardrobe-skin { min-height: 44px; padding: .35rem .6rem; font-size: .76rem; }
+.wardrobe-angles button[aria-pressed="true"], .wardrobe-skin[aria-pressed="true"] { border-color: #e2c04f; color: #f6e3a6; background: #e2c04f1f; box-shadow: inset 0 0 0 1px #e2c04f; }
+.wardrobe-skins { display: grid; gap: .3rem; border-top: 1px solid #8e744744; padding-top: .45rem; }
+.wardrobe-skins-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.wardrobe-skins-head h3 { margin: 0; font-size: .85rem; }
+.wardrobe-skin-row { display: grid; gap: .2rem; }
+.wardrobe-skin-type { font-size: .74rem; color: #cfc3a8; }
+.wardrobe-skin-list { display: flex; flex-wrap: wrap; gap: .3rem; }
+.wardrobe-skin.locked { min-width: 44px; color: #6f6a60; border-style: dashed; background: repeating-linear-gradient(135deg, #ffffff08 0 6px, #0000 6px 12px); cursor: default; }

@@ -18,12 +18,12 @@
 // keep the standard view's billboard (close-view-beasts.ts `eligible`); the hidden states (lying in wait, the fog's veil, the
 // mirage) already do (`hidden`). Its marks, eruptions, chomping puddles and flying shots lie on the floor (drawStalkerCloseViewFloor),
 // where Close View draws an admitted beast's ground work. Nothing here changes timing, damage, reach or targeting.
-import { STALKER } from "./stalker.js?v=r1084-63d231dd5b0b";
-import { drawStalkerMarks } from "./stalker-render.js?v=r1084-63d231dd5b0b";
+import { STALKER } from "./stalker.js?v=r1104-7d110867219e";
+import { drawStalkerMarks } from "./stalker-render.js?v=r1104-7d110867219e";
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone, boneLocalToWorld,
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone, boneLocalToWorld,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 export const STALKER_RIG = Object.freeze({
   closeViewScale: 1.25, // as every Close View beast (presentation only)
@@ -78,7 +78,7 @@ const E_EYE = 1, E_GLOW = 2, E_AURA = 3, E_SHIELD = 4;
 
 // ------------------------------------------------------------------------------------------------ the bodies
 const hexOf = (c) => parseInt(String(c).slice(1), 16);
-// stalker-render.js?v=r1084-63d231dd5b0b's colours, as numbers
+// stalker-render.js?v=r1104-7d110867219e's colours, as numbers
 const C = Object.freeze({ fur: hexOf("#f1f3f6"), sheen: hexOf("#fbfcfd"), shade: hexOf("#c9d1dc"), leg: hexOf("#e9edf2"), paw: hexOf("#eef1f5"), silver: hexOf("#d8e2ee"),
   earIn: hexOf("#b9c2cf"), nose: hexOf("#8b7a84"), brow: hexOf("#9aa4b4"), eye: hexOf("#9feeff"), chevron: hexOf("#96dcff"), lip: hexOf("#7f8898"),
   saddle: hexOf("#c7d0dc"), skin: hexOf("#5d6573"), face: hexOf("#4f5664"), apeBrow: hexOf("#3d434e"), muzzle: hexOf("#3a404a"), fist: hexOf("#59606c"), edge: hexOf("#7e8898"),
@@ -360,10 +360,7 @@ export function sampleStalker(tr, e, env) {
   // the pose targets, blended between states
   const key = dead ? 'death' : form + ':' + (form === 'ape' ? apeTargets(e, a, k, tr, now) : catTargets(e, a, k, tr, now));
   if (dead) W.fill(0);
-  if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(W); tr.from.set(W); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let i = 0; i < 12; i++) tr.shown[i] = tr.from[i] + (W[i] - tr.from[i]) * blend;
+  blendActs(tr, key, W, 12, now, gapMs, G.blendMs, false, ACT_BLEND.lenient);
   const V = tr.shown;
   // facing: the attack's aim or its course; springing back or shielded it faces the Wayfarer; else where it goes
   const mx = Number.isFinite(tr.px) ? env.x - tr.px : 0, my = Number.isFinite(tr.py) ? env.y - tr.py : 0; tr.px = env.x; tr.py = env.y;

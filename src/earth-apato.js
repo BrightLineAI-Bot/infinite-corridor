@@ -18,9 +18,9 @@
 //   e.apatoLash { on, n, xs, ys } (the true neck's path, from its shoulders, index 0, to its head, index n, in tiles);
 //   e.apatoBeam { on, x, y, ax, ay, len, width } (from the head, along ax, ay); e.apatoWrap { on, who, phase, t, x, y } (the mark);
 //   e.apatoStep (0..3, the foot that last came down in the stomp chase) and e.apatoStepLift (0..1, the next foot rising); e.apatoFx (the pools) and e.apatoSaplings ([{ x, y, grow }]).
-import { hashSeed } from "./random.js?v=r1084-63d231dd5b0b";
-import { doseCreature, tickCreatureVenom } from "./apato-poison.js?v=r1084-63d231dd5b0b";
-import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1084-63d231dd5b0b";
+import { hashSeed } from "./random.js?v=r1104-7d110867219e";
+import { doseCreature, tickCreatureVenom } from "./apato-poison.js?v=r1104-7d110867219e";
+import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1104-7d110867219e";
 
 const TAU = Math.PI * 2;
 export const APATO = {
@@ -70,7 +70,7 @@ export const APATO = {
   // The dino duel (dino-duel.ts): the Spinosaurus or the Wild Stegosaurus within `sight` draws it; with you within `close` it turns on
   // you only at `youChance` % of its choices (chosen again after `refocus` s, `refocusYou` s when it chose you). It closes to `gap`
   // tiles past both bodies; `share`/`floor` as the stego's; it holds its blow while the foe's is coming (`wait`).
-  duel: { kinds: ["spinoRex", "wildStego"], sight: 16, refocus: 5, refocusYou: 2, close: 6, youChance: 22, share: .035, floor: .08, gap: .6, speed: .85, wait: true,
+  duel: { kinds: ["spinoRex", "wildStego", "pachy"], sight: 16, refocus: 5, refocusYou: 2, close: 6, youChance: 22, share: .035, floor: .08, gap: .6, speed: .85, wait: true,
     moves: ["apatoWrap", "apatoNeckSlam", "apatoLash", "apatoStomp", "apatoSpires", "apatoLeaves"] },
   graze: { every: 7, time: 2.6 },
   text: {

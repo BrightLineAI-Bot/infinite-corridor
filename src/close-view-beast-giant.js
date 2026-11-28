@@ -9,12 +9,12 @@
 //
 // Proportions are GIANT_ART's, in body units (the standard view's u: one tile times the actor's scale), so the Close View
 // body is exactly as tall as the sprite: 1.12 u to the helm, the jets above it.
-import { GIANT_ART } from "./lightning-giant-render.js?v=r1084-63d231dd5b0b";
-import { ATTACK_MODULES, packWindupScale, GIANT } from "./monster-pack.js?v=r1084-63d231dd5b0b";
+import { GIANT_ART } from "./lightning-giant-render.js?v=r1104-7d110867219e";
+import { ATTACK_MODULES, packWindupScale, GIANT } from "./monster-pack.js?v=r1104-7d110867219e";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone,
-  createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, mix, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+  blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, mix, span, kick, wobble, TIER_DETAIL,
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 // GIANT_ART is read when a mesh or pose is first made, never at load: monster-pack.ts reaches close-view.ts, which loads
 // this module before lightning-giant-render.ts has finished loading.
@@ -395,10 +395,7 @@ export function sampleGiant(tr, e, env) {
   // crossfade between acts (a new attack, a new sub-mode): never across a contact, which lives inside one act's timeline
   const key = e.pack?.attack ? `${e.pack.attack}:${e.pack.seq}:${e.pack.data?.mode || ''}:${e.pack.data?.strikes || 0}` : e.giantThrust ? 'thrust' : dead ? 'death' : 'move';
   // A first sight, or a gap longer than the blend (a hidden tab, sparse frames): show the act as it is now, never a stale pose.
-  if (tr.key === '' || !(gapMs <= G.blendMs)) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < K; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, K, now, gapMs, G.blendMs);
   normDir(tr.shown); W2.set(tr.shown);
   // hits, landings and the stagger (additive)
   if (!dead && Number.isFinite(tr.hp) && e.hp < tr.hp) { tr.hitAt = now; const px = env.target?.x ?? e.x, py = env.target?.y ?? e.y; tr.hitSide = Math.sign((px - e.x) * -sf + (py - e.y) * cf) || 1; }

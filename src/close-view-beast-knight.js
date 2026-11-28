@@ -9,12 +9,12 @@
 //
 // Body units are the standard view's (a tile times the actor's scale). monster-pack.ts reaches close-view.ts, which loads this
 // module before monster-pack.ts has finished loading, so its tables are read lazily (never at module load).
-import { ATTACK_MODULES, packWindupScale, KNIGHT } from "./monster-pack.js?v=r1084-63d231dd5b0b";
+import { ATTACK_MODULES, packWindupScale, KNIGHT } from "./monster-pack.js?v=r1104-7d110867219e";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone,
-  createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
-import { KNIGHT_BODY } from "./close-view-beast-knight-body.js?v=r1084-63d231dd5b0b";
+  blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
+import { KNIGHT_BODY } from "./close-view-beast-knight-body.js?v=r1104-7d110867219e";
 
 function knightJoints() {
   const J = KNIGHT_BODY.joints, d = (a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);
@@ -269,10 +269,7 @@ export function sampleKnight(tr, e, env) {
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw);
   // crossfade between acts
   const key = e.pack?.attack ? `${e.pack.attack}:${e.pack.seq}` : dead ? 'death' : e.mist ? 'mist' : 'move';
-  if (tr.key === '' || !(gapMs <= G.blendMs)) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < K; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, K, now, gapMs, G.blendMs);
   W.set(tr.shown);
   // the blow's shudder, hits, stagger
   if (ACT.contact && !tr.contactWas) { tr.impactAt = now; tr.impactK = 1; }

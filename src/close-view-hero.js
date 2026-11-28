@@ -1,11 +1,17 @@
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1084-63d231dd5b0b';
-const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES);
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1084-63d231dd5b0b';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1084-63d231dd5b0b'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1084-63d231dd5b0b'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1084-63d231dd5b0b';
-import { CARBINE_HOLD, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1084-63d231dd5b0b';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.js?v=r1104-7d110867219e';
+const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES);
+// Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
+// Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
+// `hood`: the kits whose hood covers the head, so her braid is tucked away under it (not drawn: its triangles are the last of
+// her index buffer, so the draw stops short of them; cosmetics step 5).
+export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT });
+export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1104-7d110867219e';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1104-7d110867219e'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1104-7d110867219e'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1104-7d110867219e';
+import { CARBINE_HOLD, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1104-7d110867219e';
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -772,16 +778,17 @@ function carbineHoldPose(state,pose,recoil){
   state.clip='derived-carbine-shoulder';
 }
 
+// The state's fields are read once per call, not once per node (several builds a frame, about 40 nodes each); same values.
 function build(asset, state, pose) {
-  const head = asset.meta.headAttachment;
-  for (const i of asset.order) {
-    const o = i * 16, p = asset.meta.nodes[i].parent; trs(state.local, o, pose, i * 10);
-    state.local[o+12]+=state.fit.offsets[i*3];state.local[o+13]+=state.fit.offsets[i*3+1];state.local[o+14]+=state.fit.offsets[i*3+2];
+  const head = asset.meta.headAttachment, nodes = asset.meta.nodes, order = asset.order, local = state.local, global = state.global, normals = state.nodeNormals, offsets = state.fit.offsets, hands = state.proportions.hands, headNode = head.node;
+  for (let n = 0; n < order.length; n++) { const i = order[n];
+    const o = i * 16, p = nodes[i].parent; trs(local, o, pose, i * 10);
+    local[o+12]+=offsets[i*3];local[o+13]+=offsets[i*3+1];local[o+14]+=offsets[i*3+2];
     // Palm and sibling thumb roots share the wrist pivot; fingers and grip sockets inherit once.
-    if(i===7||i===9||i===18||i===20)for(let k=0;k<11;k++)if(k%4!==3)state.local[o+k]*=state.proportions.hands;
-    if (i === head.node) { const s = state.headScale; for (let k = 0; k < 15; k++) if (k % 4 !== 3) state.local[o + k] *= s; state.local[o + 13] += state.seatY; }
-    if (p < 0) for (let k = 0; k < 16; k++) state.global[o + k] = state.local[o + k]; else multiply(state.global, o, state.global, p * 16, state.local, o);
-    normalMatrix(state.nodeNormals, i * 9, state.global, o);
+    if(i===7||i===9||i===18||i===20)for(let k=0;k<11;k++)if(k%4!==3)local[o+k]*=hands;
+    if (i === headNode) { const s = state.headScale; for (let k = 0; k < 15; k++) if (k % 4 !== 3) local[o + k] *= s; local[o + 13] += state.seatY; }
+    if (p < 0) for (let k = 0; k < 16; k++) global[o + k] = local[o + k]; else multiply(global, o, global, p * 16, local, o);
+    normalMatrix(normals, i * 9, global, o);
   }
   for (let s = 0; s < asset.skins.length; s++) { const skin = asset.skins[s]; for (let j = 0; j < skin.joints.length; j++) { multiply(state.skinMatrices[s], j * 16, state.global, skin.joints[j] * 16, state.fit.inverseBinds[s], j * 16); normalMatrix(state.skinNormals[s], j * 9, state.skinMatrices[s], j * 16); } }
 }
@@ -816,12 +823,24 @@ function deform(asset, state) {
     }
   }
 }
+const NUMBER = NaN; // a pose state's number fields start as this (a double), so a later fraction never changes the state's map
 export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.body)) {
   const size = asset.rest.length, n = asset.meta.nodes.length;
   if(!Number.isFinite(proportions.width)||!Number.isFinite(proportions.depth)||!Number.isFinite(proportions.hands)||Math.min(proportions.width,proportions.depth,proportions.hands)<.25||Math.max(proportions.width,proportions.depth,proportions.hands)>1)throw new Error('Invalid hero proportions');
   if(proportions.head!==undefined&&!(proportions.head>=.25&&proportions.head<=.5))throw new Error('Invalid hero head scale');
-  const s = { asset, pose: new Float64Array(size), other: new Float64Array(size), loop: new Float64Array(size),fallLast:new Float64Array(10),fistSource:new Float64Array(size),fistScratch:new Float64Array(63),fistBindLocal:new Float64Array(n*9),fistBindGlobal:new Float64Array(n*9),fistMirrorC:new Float64Array(n*n*9), primaryTarget:new Float64Array(3),primaryScratch:new Float64Array(60),sweepScratch:new Float64Array(48),sweepBlade:new Float64Array(6),sweepSample:{},sweepSpin:0,slash:{},slashFrame:new Float64Array(20),slashMatrix:new Float64Array(16),slashBlade:new Float64Array(6),primaryGripResidual:0,worldScale:1,hammerLayer:new Float64Array(size),hammerLegData:new Float64Array(20),hammerFeet:new Float64Array(16),ankleLocal:new Float64Array(6),anklePoint:new Float64Array(3),local: new Float64Array(n * 16), global: new Float64Array(n * 16), nodeNormals: new Float64Array(n * 9), skinMatrices: asset.skins.map(k => new Float64Array(k.joints.length * 16)), skinNormals: asset.skins.map(k => new Float64Array(k.joints.length * 9)), vertices: new Float64Array(asset.vertexCount * 6), headScale: asset.meta.headAttachment.defaultScale, seatY: 0, minY: 0, referenceHeight: 1, downClearance: 0, rollX: 0, rollZ: 0, clip: 'Idle', clipTime: 0, rollCompX: 0, rollCompZ: 0,
-    overlayParts: null, braid: null }; // set only for her (sculptOverlays, initBraid), declared for both so his and her states share one shape
+  // One shape for every pose state, his and hers, from birth to the last frame (2026-11-28): every field the state ever holds is
+  // declared here, in this order, and every number field is born a double (NUMBER, then its real starting value below). A
+  // field added later, or a small integer later overwritten by a fraction (a Smi to double change deprecates the map), gave
+  // each state a dozen maps while it was built and posed; build, deform, the braid and the sampler then saw dozens of maps
+  // per site and went megamorphic (a global stub-cache probe per load, in place of one map check), about 5% of the frame for
+  // both bodies. tests/hero-pose-shape.test.ts holds this.
+  const s = { asset, pose: new Float64Array(size), other: new Float64Array(size), loop: new Float64Array(size),fallLast:new Float64Array(10),fistSource:new Float64Array(size),fistScratch:new Float64Array(63),fistBindLocal:new Float64Array(n*9),fistBindGlobal:new Float64Array(n*9),fistMirrorC:new Float64Array(n*n*9), primaryTarget:new Float64Array(3),primaryScratch:new Float64Array(60),sweepScratch:new Float64Array(48),sweepBlade:new Float64Array(6),sweepSample:{},sweepSpin:NUMBER,slash:{},slashFrame:new Float64Array(20),slashMatrix:new Float64Array(16),slashBlade:new Float64Array(6),primaryGripResidual:NUMBER,worldScale:NUMBER,hammerLayer:new Float64Array(size),hammerLegData:new Float64Array(20),hammerFeet:new Float64Array(16),ankleLocal:new Float64Array(6),anklePoint:new Float64Array(3),local: new Float64Array(n * 16), global: new Float64Array(n * 16), nodeNormals: new Float64Array(n * 9), skinMatrices: asset.skins.map(k => new Float64Array(k.joints.length * 16)), skinNormals: asset.skins.map(k => new Float64Array(k.joints.length * 9)), vertices: new Float64Array(asset.vertexCount * 6), headScale: NUMBER, seatY: NUMBER, minY: NUMBER, referenceHeight: NUMBER, downClearance: NUMBER, rollX: NUMBER, rollZ: NUMBER, clip: 'Idle', clipTime: NUMBER, rollCompX: NUMBER, rollCompZ: NUMBER,
+    overlayParts: null, braid: null, // set only for her (sculptOverlays, initBraid), declared for both so his and her states share one shape
+    hammerLegSides: null, sourceAnkle: null, standFeet: null, standShare: NUMBER, proportions: null, sculpt: null, fit: null, sourceFit: null, fistMirrorRestError: NUMBER, restHip: null, hammerSoles: null,
+    // written while posing: the draw floor, the cut or thrust shown, AERIAL_CAST_POSE's ease-out, and the drink and shovel-dig samples (sampleDrinkPose, sampleShovelDigPose)
+    drawFloor: NUMBER, primaryStep: 0, aerialP: NUMBER, aerialAt: NUMBER, aerialW: NUMBER, aerialKeep: NUMBER, weight: NUMBER, down: NUMBER, lever: NUMBER, recover: NUMBER, sip: NUMBER, arm: NUMBER, head: NUMBER };
+  s.sweepSpin=0;s.primaryGripResidual=0;s.worldScale=1;s.headScale=asset.meta.headAttachment.defaultScale;s.seatY=0;s.minY=0;s.referenceHeight=1;s.downClearance=0;s.rollX=0;s.rollZ=0;s.clipTime=0;s.rollCompX=0;s.rollCompZ=0;
+  s.aerialW=0; // AERIAL_CAST_POSE: nothing to ease out (was absent; the others are written before they are read)
   s.hammerLegSides=[s.hammerLegData.subarray(0,10),s.hammerLegData.subarray(10,20)];
   s.sourceAnkle=new Float64Array(6);s.standFeet=new Float64Array(20);s.standShare=1; // HERO_STAND: the ankles on the source skeleton; the stance's share of the pose (the idle's)
   if(proportions.head!==undefined)s.headScale=proportions.head;
@@ -857,7 +876,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   clipPose(asset, asset.clips.Roll, .08, s.other); build(asset, s, s.other); const b = asset.meta.reference.bodyNode * 16; s.rollX = s.global[b + 12]; s.rollZ = s.global[b + 14];
   return s;
 }
-export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '',
+export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', bodyShade: 0,
   // Shadow Boxing afterimages: the same posed body drawn again, offset [dx, dy, dz, alpha] each (close-view-shadow-forms.ts).
   ghosts: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.max * 4), ghostCount: 0, ghostTint: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.tint), ready: false }; }
 
@@ -1006,7 +1025,7 @@ function refineHeroBody(asset) {
 function sculptOverlays(S, depthRatio, headRatio) {
   const map = new Map(), p = new Float64Array(3), hx = 0, hy = 2.127, hz = 0;
   const chest = { ...S, bust: { ...S.bust, depth: S.bust.depth + S.bust.kit, down: S.bust.down + S.bust.kitDown } }; // the plates on the chest (node 24) keep their clearance to the refined, rounder bust
-  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR]) {
+  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT]) {
     map.set(part, part.vertices.map(v => {
       if (part.node === 3) return [hx + (v[0] - hx) * headRatio, hy + (v[1] - hy) * headRatio, hz + (v[2] - hz) * headRatio];
       sculptHeroPoint(part.node === 24 ? chest : S, v[0], v[1], v[2] * depthRatio, p); return [p[0], p[1], p[2]];
@@ -1331,10 +1350,69 @@ function applyKnockdown(out,input,cy,sy,amount,clearance) {
 }
 // Bind-space overlays (suit armor, standard kit) follow the deforming skin one bone per piece.
 // Returns the written vertex count, or -1 when a piece names a bone outside the skin.
+// The Wraith armour's coat fitted to a body's own skin (cosmetics step 5, Tim 2026-11-28: slim, "a wraith coat", not a skirt):
+// once per fitted body (the pose state's `fit`, cached), each coat column at each row stands its row's gap off the farthest skin
+// in its direction (the body's fitted bind positions within the row's band and the column's sector, about the slice's centre),
+// no row narrower than `fall` of the one above (so it falls nearly straight) and the hem `flare` wider than the knee. The
+// coat keeps its authored bones and weights; only the positions are the body's. Setup only, never per frame after the first.
+const COAT_FIT=new WeakMap();
+function wraithCoatFit(asset,state){
+  const fit=state.fit;let out=COAT_FIT.get(fit);if(out)return out;
+  const C=CLOSE_VIEW_WRAITH_ARMOR.coat,F=C.fit,P=fit.positions,skinned=[],R=C.rows.map(()=>C.columns.map(()=>0)),centre=[];
+  for(const m of asset.meta.meshes)if(m.skin>=0&&!m.procedural)for(let v=m.firstVertex;v<m.firstVertex+m.vertexCount;v++)skinned.push(v);
+  C.rows.forEach(([y],r)=>{const slice=[],hi=r?(y+C.rows[r-1][0])/2:y+F.band,lo=r<C.rows.length-1?(y+C.rows[r+1][0])/2:y-F.band;let z0=Infinity,z1=-Infinity; // the skin from halfway to the row above to halfway to the one below
+    for(const v of skinned){const py=P[v*3+1];if(py>hi||py<lo||Math.abs(P[v*3])>.6)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
+    const cz=slice.length?(z0+z1)/2:0;centre.push(cz);
+    C.columns.forEach((deg,k)=>{let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}
+      R[r][k]=far>0?far+F.gap[r]+F.back[r]*Math.max(0,-Math.cos(deg*Math.PI/180))+F.front[r]*Math.max(0,Math.cos(deg*Math.PI/180)):0;});});
+  for(let r=0;r<C.rows.length;r++)for(let k=0;k<R[r].length;k++){const above=r?R[r-1][k]:0;R[r][k]=Math.max(R[r][k],above*(r===R.length-1?F.flare:F.fall));}
+  // the panels between rows clear the skin too (her seat between the waist and the thigh): where the straight line from one row to
+  // the next would pass inside the skin, the row nearer that skin moves out, so the coat slopes smoothly over it from the waist
+  for(let r=0;r+1<C.rows.length;r++){const y0=C.rows[r][0],y1=C.rows[r+1][0];
+    for(let pass=0;pass<2;pass++)for(const v of skinned){const py=P[v*3+1];if(py>=y0||py<=y1||Math.abs(P[v*3])>.6)continue;const t=(y0-py)/(y0-y1),cz=centre[r]+(centre[r+1]-centre[r])*t,dx=P[v*3],dz=P[v*3+2]-cz,a=Math.atan2(dx,dz)*180/Math.PI,need=Math.hypot(dx,dz)+F.gap[r]+(F.gap[r+1]-F.gap[r])*t;
+      C.columns.forEach((deg,k)=>{if(Math.abs(((a-deg)%360+540)%360-180)>F.sector)return;const have=R[r][k]*(1-t)+R[r+1][k]*t;if(have>=need)return;if(t<F.pivot)R[r][k]+=(need-have)/(1-t);else R[r+1][k]+=(need-have)/t;});}}
+  // the cape's row (index rows.length): the back at its height, its gap off the skin, on the cape's columns only
+  {const K=C.cape,slice=[];let z0=Infinity,z1=-Infinity;for(const v of skinned){if(Math.abs(P[v*3+1]-K.y)>F.band||Math.abs(P[v*3])>.6)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
+    const cz=slice.length?(z0+z1)/2:0;centre.push(cz);R.push(C.columns.map(deg=>{if(deg<K.from||deg>K.to)return 0;let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}return far+K.gap;}));}
+  out=new Map();
+  for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)continue;
+    out.set(part,part.vertices.map(v=>{const a=C.columns[v[6]]*Math.PI/180,r=R[v[7]][v[6]];return[Math.sin(a)*r,v[1],centre[v[7]]+Math.cos(a)*r];}));}
+  COAT_FIT.set(fit,out);return out;
+}
+// A two-bone part's matrix offsets and weights for a skin, built once (the first time the part is drawn with that skin): per
+// vertex the skin matrix offsets of its two bones and the second bone's weight. Null if a bone is not in the skin.
+const OVERLAY_BLEND=new WeakMap();
+function overlayBlend(part,skin){let B=OVERLAY_BLEND.get(part);if(B&&B.skin===skin)return B.ok?B:null;
+  const n=part.vertices.length,a=new Int32Array(n),b=new Int32Array(n),w=new Float32Array(n);let ok=true;
+  for(let i=0;i<n;i++){const q=part.vertices[i],ja=skin.joints.indexOf(q[3]),jb=skin.joints.indexOf(q[4]);if(ja<0||jb<0)ok=false;a[i]=ja*16;b[i]=jb*16;w[i]=q[5];}
+  B={skin,ok,a,b,w};OVERLAY_BLEND.set(part,B);return ok?B:null;}
+// The coat's grid point of each wraith-kit vertex (row * columns + column; -1 off the coat), built once at load, and the scratch
+// its normals are summed in (no allocation per frame). The coat's strips are drawn first in the kit, so its vertices lead.
+const COAT_GRID=(()=>{const N=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,out=[];for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)break;for(const v of part.vertices)out.push(v[7]*N+v[6]);}return Int16Array.from(out);})();
+const COAT_LEVEL_BELOW=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,COAT_LEVEL_FROM=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length; // grid row 0 and the cape's row
+const COAT_NORMALS=new Float32Array(CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*(CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length+1)*3); // and the cape's row
+function smoothCoatNormals(dst){
+  const G=COAT_GRID,S=COAT_NORMALS;S.fill(0);
+  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6;S[g]+=dst[o+3];S[g+1]+=dst[o+4];S[g+2]+=dst[o+5];}
+  // the waist row and the cape's top never face up (the overhead light would make a pale streak down the back): their normals
+  // are tilted level, so the cape takes the coat's dark-to-mid tone; the rim stays at the outline
+  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=G[i]<COAT_LEVEL_BELOW||G[i]>=COAT_LEVEL_FROM?Math.min(0,S[g+2]):S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
+}
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
-  const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0];
+  const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
   let o=0;
   for(const part of parts) {
+    // A two-bone part (the Wraith armour's coat and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex
+    // [x, y, z, boneA, boneB, weightB] is blended between its two bones (looked up once per part and skin, overlayBlend).
+    if(part.blend){const B=overlayBlend(part,skin);if(!B)return -1;const verts=coat?.get(part)||state.overlayParts?.get(part)||part.vertices,A=B.a,Bb=B.b,W=B.w;
+      for(let i=0;i<verts.length;i++){const v=verts[i],a=A[i],w=W[i],x=v[0],y=v[1],z=v[2];let px,py,pz;
+        if(w>0){const b=Bb[i],u=1-w;px=u*(matrices[a]*x+matrices[a+4]*y+matrices[a+8]*z+matrices[a+12])+w*(matrices[b]*x+matrices[b+4]*y+matrices[b+8]*z+matrices[b+12])+dx;
+          py=u*(matrices[a+1]*x+matrices[a+5]*y+matrices[a+9]*z+matrices[a+13])+w*(matrices[b+1]*x+matrices[b+5]*y+matrices[b+9]*z+matrices[b+13]);
+          pz=u*(matrices[a+2]*x+matrices[a+6]*y+matrices[a+10]*z+matrices[a+14])+w*(matrices[b+2]*x+matrices[b+6]*y+matrices[b+10]*z+matrices[b+14])+dz;}
+        else{px=matrices[a]*x+matrices[a+4]*y+matrices[a+8]*z+matrices[a+12]+dx;py=matrices[a+1]*x+matrices[a+5]*y+matrices[a+9]*z+matrices[a+13];pz=matrices[a+2]*x+matrices[a+6]*y+matrices[a+10]*z+matrices[a+14]+dz;} // one bone
+        dst[o++]=input.x+(pz*cy-px*sy)*scale;dst[o++]=input.y+(pz*sy+px*cy)*scale;dst[o++]=input.groundZ+input.liftZ+(py-state.drawFloor)*scale;
+        o+=3;} // normals: recomputed below from the skinned face
+      continue;}
     const joint=skin.joints.indexOf(part.node);if(joint<0)return -1;const m=joint*16,n=joint*9;
     for(const v of state.overlayParts?.get(part)||part.vertices){const x=v[0],y=v[1],z=v[2],px=matrices[m]*x+matrices[m+4]*y+matrices[m+8]*z+matrices[m+12]+dx,py=matrices[m+1]*x+matrices[m+5]*y+matrices[m+9]*z+matrices[m+13],pz=matrices[m+2]*x+matrices[m+6]*y+matrices[m+10]*z+matrices[m+14]+dz;
       // Recipe faces are deliberately outward-wound; transform their bind-space face normal below.
@@ -1345,6 +1423,7 @@ function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knoc
   }
   // Recompute geometric normals after skinning; this also validates every authored plate face.
   for(let i=0;i<o;i+=18){const ax=dst[i],ay=dst[i+1],az=dst[i+2],ux=dst[i+6]-ax,uy=dst[i+7]-ay,uz=dst[i+8]-az,vx=dst[i+12]-ax,vy=dst[i+13]-ay,vz=dst[i+14]-az,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz);if(!(len>1e-8))return -1;for(let k=0;k<3;k++){dst[i+k*6+3]=nx/len;dst[i+k*6+4]=ny/len;dst[i+k*6+5]=nz/len;}}
+  if(coat)smoothCoatNormals(dst); // the coat's soft folds: one normal per point of its grid, shared by the strips that meet there
   if(knocked&&p>0){const c=Math.cos(p*Math.PI/2),s=Math.sin(p*Math.PI/2),lift=state.downClearance*scale*s;for(let i=0;i<o;i+=6){const x=dst[i]-input.x,y=dst[i+1]-input.y,z=dst[i+2]-input.groundZ-input.liftZ,f=x*cy+y*sy,l=-x*sy+y*cy,forward=f*c-z*s;dst[i]=input.x+forward*cy-l*sy;dst[i+1]=input.y+forward*sy+l*cy;dst[i+2]=input.groundZ+input.liftZ+z*c+f*s+lift;const nf=dst[i+3]*cy+dst[i+4]*sy,nl=-dst[i+3]*sy+dst[i+4]*cy,nz=dst[i+5],ff=nf*c-nz*s;dst[i+3]=ff*cy-nl*sy;dst[i+4]=ff*sy+nl*cy;dst[i+5]=nz*c+nf*s;}}
   return o/6;
 }
@@ -1505,7 +1584,7 @@ function placeVertices(v, dst, ix, iy, iz, dx, dz, floor, cy, sy, scale) {
   for (let i = 0; i < v.length; i += 6) { const x = v[i] + dx, y = v[i + 1] - floor, z = v[i + 2] + dz; dst[i] = ix + (z * cy - x * sy) * scale; dst[i + 1] = iy + (z * sy + x * cy) * scale; dst[i + 2] = iz + y * scale; dst[i + 3] = v[i + 5] * cy - v[i + 3] * sy; dst[i + 4] = v[i + 5] * sy + v[i + 3] * cy; dst[i + 5] = v[i + 4]; }
 }
 export function sampleCloseViewHero(asset, state, input, out) {
-  out.ready = false;out.ghostCount=0;state.sweepSpin=0;out.powerSuit=false;out.suitVertexCount=0;out.kitVertexCount=0;out.kitSet='';state.worldScale=input.height/state.referenceHeight;
+  out.ready = false;out.ghostCount=0;state.sweepSpin=0;out.powerSuit=false;out.suitVertexCount=0;out.kitVertexCount=0;out.kitSet='';out.bodyShade=0;state.worldScale=input.height/state.referenceHeight;
   if (out.asset !== asset || !Number.isFinite(input.nowMs) || !Number.isFinite(input.x) || !Number.isFinite(input.y) || !Number.isFinite(input.groundZ) || !Number.isFinite(input.liftZ) || !Number.isFinite(input.yaw) || !(input.height > 0) || !Number.isFinite(input.height)) return false;
   // Input speed is tiles/second; the existing gait phase is already distance-driven radians.
   const speed = Math.max(0,Number(input.speed)||0), phase = ((Number(input.gaitPhase) || 0) / TAU % 1 + 1) % 1;
@@ -1660,14 +1739,21 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // a swimmer is drawn about the idle hips (its root turned under it), and from the hips down, so liftZ is the hips' depth under the water
   let floor=state.minY;if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
   const scale = input.height / state.referenceHeight, yaw = (action && Number.isFinite(action.yaw) ? action.yaw : input.yaw) + state.sweepSpin, cy = Math.cos(yaw), sy = Math.sin(yaw), v = state.vertices, dst = out.positionsNormals;
-  if (asset.braid && state.braid) { braidStep(asset, state, input, yaw, scale); writeBraid(asset, state); } // the female Wayfarer's braid (HERO_BRAID)
+  // the female Wayfarer's braid (HERO_BRAID): always stepped (so it hangs where it would whatever is worn); not written under a hood,
+  // which hides it (HERO_HOODED_KITS: the draw stops short of its triangles, below)
+  const hooded=!!asset.braid&&input.wayfarerKit===true&&input.powerSuit!==true&&typeof input.bodyKit==='string'&&HERO_HOODED_KITS.has(input.bodyKit);
+  if (asset.braid && state.braid) { braidStep(asset, state, input, yaw, scale); if (!hooded) writeBraid(asset, state); }
   // Source +Z faces forward, source Y is up. The cyclic permutation preserves handedness.
   placeVertices(v, dst, input.x, input.y, input.groundZ + input.liftZ, dx, dz, floor, cy, sy, scale);
   socket(out.leftSocket, state.global, asset.meta.sockets.left.node * 16, scale, cy, sy, input, dx, dz, floor); socket(out.rightSocket, state.global, asset.meta.sockets.right.node * 16, scale, cy, sy, input, dx, dz, floor);
   if(input.powerSuit===true){if(!samplePowerSuitArmor(asset,state,input,out,scale,cy,sy,dx,dz,knocked,p))return false;out.powerSuit=true;}
   // The kit is opt-in per caller: the standard Wayfarer kit, or on the suit its helmet and pack
   // (never the standard kit over the suit armor). A bad piece only drops the kit.
-  if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const set=out.powerSuit?CLOSE_VIEW_SUIT_KIT:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?'suit':'standard';}}
+  // A body skin (input.bodyKit, HERO_BODY_KITS) draws its own kit in place of the standard one, by the same loop.
+  const bodyKit=!out.powerSuit&&typeof input.bodyKit==='string'&&input.bodyKit&&Object.hasOwn(HERO_BODY_KITS,input.bodyKit)?input.bodyKit:'';
+  if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const set=out.powerSuit?CLOSE_VIEW_SUIT_KIT:bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?'suit':bodyKit||'standard';}}
+  out.bodyShade=out.powerSuit?0:Number(input.bodyShade)>0?Number(input.bodyShade)|0:0; // the hero shader's body look (close-view-hero-gl.ts u_body)
+  out.indexCount=hooded?asset.indexCount-asset.braid.triangles*3:asset.indexCount; // her braid tucked under the hood
   if(knocked&&p>0)applyKnockdown(out,input,cy,sy,p,state.downClearance*scale);
   out.alpha = clamp(Number.isFinite(input.alpha) ? input.alpha : 1); out.hitFlash = clamp(Number(input.hitFlash) || 0); for (let k = 0; k < 3; k++) out.tint[k] = Number.isFinite(input.tint?.[k]) ? input.tint[k] : 1;
   out.ready = true; return true;

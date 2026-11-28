@@ -6,8 +6,8 @@
 // lifts it, `mothKindled` sets it burning from wingtip to wingtip and `mothCocoon` closes it in ash. Nothing here changes
 // timing, damage, reach or targeting.
 import {
-  defineSkeleton, createPose, resetPose, setEuler, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick, wobble,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick, wobble,
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 export const MOTH_RIG = Object.freeze({
   closeViewScale: 1.25, // the beasts share the Giant's Close View size (Tim, 2026-11-11)
@@ -137,10 +137,7 @@ export function sampleMoth(tr, e, env) {
   const stun = dead ? 0 : clamp01(Number(e.poiseBreak) || 0); if (stun > 0) { const dz = G.poses.dazed; for (let k = 0; k < 4; k++) V[k] += (dz[k] - V[k]) * stun; }
   // blend between poses (a fold or a dive closes the wings over a moment, as the standard view eases its spread)
   const key = dead ? 'death' : pose || 'idle';
-  if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < 4; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, 4, now, gapMs, G.blendMs, false, ACT_BLEND.lenient);
   const [spread0, rate, pitch0, lift0] = tr.shown;
   const cocoonWant = !dead && e.mothCocoon ? 1 : 0; tr.cocoon += (cocoonWant - tr.cocoon) * Math.min(1, dt * 8); if (!(dt > 0)) tr.cocoon = cocoonWant;
   const spread = spread0 * (1 - tr.cocoon);

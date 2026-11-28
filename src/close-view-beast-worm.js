@@ -12,8 +12,8 @@
 // running out from the hole, and living lip tentacles (four bones each: a thick root, a curl, a taper, suckers along the
 // underside, dark at the root and pale at the tips) that writhe on a travelling wave and snap out along the lanes.
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick, wobble, easeOut,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick, wobble, easeOut,
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 const SEGS = 10, TENTS = 6, TB = ['tent', 'tentB', 'tentC', 'tentD'];
 export const WORM_RIG = Object.freeze({
@@ -240,10 +240,7 @@ export function sampleWorm(tr, e, env) {
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw);
   // blend: the posture and the bends ease (the game's own lift already eases at its posture rate)
   const key = dead ? 'death' : e.pack?.attack ? `${e.pack.attack}:${e.pack.seq}:${e.pack.phase}:${e.pack.data?.slammed ? 1 : 0}` : 'move';
-  if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < 6; k++) W6[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, 6, now, gapMs, G.blendMs, false, ACT_BLEND.lenient, W6);
   // the lift and the sweep's swing follow the game exactly; so does the lash's coil
   W6[0] = V[0]; W6[2] = e.pack?.attack === 'wormSweep' && e.pack.phase === 'active' ? V[2] : W6[2]; W6[5] = V[5];
   tr.shown.set(W6);

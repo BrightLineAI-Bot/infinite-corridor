@@ -1,65 +1,67 @@
-import { wayfarerBody } from "./journey-start.js?v=r1084-63d231dd5b0b"; // the Wayfarer's body (Standard View: STD_FEMALE)
-import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.js?v=r1084-63d231dd5b0b"; // the Triceratops hatchling
-import { FOURFOLD_DAGGERS, isQuandrixStaff } from "./items.js?v=r1084-63d231dd5b0b"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
-import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf } from "./hit-cast-passives.js?v=r1084-63d231dd5b0b"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
-import { ACTION_MOTION } from "./action-motion.js?v=r1084-63d231dd5b0b"; // the Cinder Pike's standard-view thrust clock
-import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade } from "./brawler-spells.js?v=r1084-63d231dd5b0b";
-import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.js?v=r1084-63d231dd5b0b"; // Aerial Step's cast, drawn in the standard view // a dodge's after-images replace the single dodge ghost
-import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.js?v=r1084-63d231dd5b0b"; // the weighted Cleaver swing (2026-11-14)
+import { wayfarerBody } from "./journey-start.js?v=r1104-7d110867219e"; // the Wayfarer's body (Standard View: STD_FEMALE)
+import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.js?v=r1104-7d110867219e"; // the Triceratops hatchling
+import { FOURFOLD_DAGGERS, isQuandrixStaff } from "./items.js?v=r1104-7d110867219e"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
+import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf } from "./hit-cast-passives.js?v=r1104-7d110867219e"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
+import { ACTION_MOTION } from "./action-motion.js?v=r1104-7d110867219e"; // the Cinder Pike's standard-view thrust clock
+import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade } from "./brawler-spells.js?v=r1104-7d110867219e";
+import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.js?v=r1104-7d110867219e"; // Aerial Step's cast, drawn in the standard view // a dodge's after-images replace the single dodge ghost
+import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.js?v=r1104-7d110867219e"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
-import { drawQuandrixStaff } from "./quandrix-staff.js?v=r1084-63d231dd5b0b";
-import { drawStegoTail, drawStegoBait } from "./stego-bait.js?v=r1084-63d231dd5b0b"; // the Stego Bait (Tim, 2026-11-12)
-import { shakeOffset } from "./spino-rex.js?v=r1084-63d231dd5b0b";
-import { drawBleedIcon } from "./bleed.js?v=r1084-63d231dd5b0b";
-import { drawPoisonIcon } from "./apato-poison.js?v=r1084-63d231dd5b0b";
-import { drawEarthResolveSigil } from "./apato-render.js?v=r1084-63d231dd5b0b";
-import { insideResolve } from "./echoes.js?v=r1084-63d231dd5b0b"; // the Earth Apatosaurus's root venom
-import { drawRealmTile, drawRealmCosmos, drawRealmObject } from "./seed-realm-render.js?v=r1084-63d231dd5b0b"; // seed realms
-import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1084-63d231dd5b0b";
-import { PENTAGON_MURALS } from "./pentagon-halls.js?v=r1084-63d231dd5b0b"; // release 795: the grand halls' murals, drawn small
-import { FAR_FOLK } from "./far-realms.js?v=r1084-63d231dd5b0b";
-import { astralBeamAnchors } from "./astral-worm.js?v=r1084-63d231dd5b0b";
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1084-63d231dd5b0b";
-import { knockdownPose, drawShockSparks } from "./lightning-giant-render.js?v=r1084-63d231dd5b0b";
-import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_POSE } from './close-view-player-presentation.js?v=r1084-63d231dd5b0b';
-import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.js?v=r1084-63d231dd5b0b";
-import { enemyPatternWindup } from "./enemy-patterns.js?v=r1084-63d231dd5b0b";
-import { ruleRows } from "./elders.js?v=r1084-63d231dd5b0b";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1084-63d231dd5b0b";
-import { BOAT } from "./boats.js?v=r1084-63d231dd5b0b";
-import { MECH, DRONE, DRONE_FIZZLE } from "./vehicle-gates.js?v=r1084-63d231dd5b0b";
-import { isMarineTile } from "./world-beasts.js?v=r1084-63d231dd5b0b";
-import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE } from "./game.js?v=r1084-63d231dd5b0b"; // 613: Starfield rafts
-import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.js?v=r1084-63d231dd5b0b"; // the low-health edge: the death static, red, at the edges
-import { SEASONS, treeSeason } from "./seasons.js?v=r1084-63d231dd5b0b";
-import { setTreeSeason, bizarroWash } from "./landscape-render.js?v=r1084-63d231dd5b0b";
-import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown } from "./landscape-render.js?v=r1084-63d231dd5b0b";
-import { elevationAt, LETHAL_KINDS } from "./landscape.js?v=r1084-63d231dd5b0b";
-import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.js?v=r1084-63d231dd5b0b";
-import { TREES } from "./trees.js?v=r1084-63d231dd5b0b";
-import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1084-63d231dd5b0b";
-import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.js?v=r1084-63d231dd5b0b";
-import { KIT_MOVES } from "./boss-kit.js?v=r1084-63d231dd5b0b";
-import { SKY_DISCS, SEEDS } from "./skylands.js?v=r1084-63d231dd5b0b"; // release 587; travel seeds
-import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.js?v=r1084-63d231dd5b0b";
-import { drawSpinoBiteOverlay } from "./spino-render.js?v=r1084-63d231dd5b0b";
-import { TURTLE_SHELL } from "./turtle-shell.js?v=r1084-63d231dd5b0b"; // the Mountain Turtle's shell
-import { drawStalker, drawStalkerMarks, drawStalkerMarker } from "./stalker-render.js?v=r1084-63d231dd5b0b"; // release 678
-import { drawStalkerCloseViewFloor } from "./close-view-beast-stalker.js?v=r1084-63d231dd5b0b";
-import { CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1084-63d231dd5b0b"; // Close View: a beast in your section is captured wherever it stands in it
-import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawStillworksLight } from "./pentagon-arena-render.js?v=r1084-63d231dd5b0b"; // the Pentagon's finale arena, the Stillworks
-import { penSide } from "./building.js?v=r1084-63d231dd5b0b"; // release 748: pens sized for the beast
-import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE } from "./beast-mounts.js?v=r1084-63d231dd5b0b";
-import { drawMount, drawMountFront, drawMountShadow } from "./beast-mounts-render.js?v=r1084-63d231dd5b0b"; // release 748: the Wayfarer riding
-import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK } from "./monster-pack.js?v=r1084-63d231dd5b0b";
-import { drawRelayNode } from "./relay-network.js?v=r1084-63d231dd5b0b";
-import { structureOccupancy } from "./world.js?v=r1084-63d231dd5b0b";
-import { roofDeckById } from "./roof-decks.js?v=r1084-63d231dd5b0b"; // roof decks: the roof stood on keeps its roof drawn
-import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.js?v=r1084-63d231dd5b0b";
-import { LANTERN, LANTERN_STOPS, lanternShines, lanternLit as lanternIsLit } from "./spell-slots.js?v=r1084-63d231dd5b0b"; // the Lantern: its light over the dark (below, marked LANTERN)
-import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame } from "./labyrinths.js?v=r1084-63d231dd5b0b"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
-import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.js?v=r1084-63d231dd5b0b"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
-import { closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.js?v=r1084-63d231dd5b0b"; // Close View: three hooks below, marked CLOSE VIEW
+import { drawQuandrixStaff } from "./quandrix-staff.js?v=r1104-7d110867219e";
+import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.js?v=r1104-7d110867219e"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.js?v=r1104-7d110867219e"; import { javelinInFlight } from "./weapon-arts.js?v=r1104-7d110867219e"; // the cosmetics plan, step 2
+import { drawStegoTail, drawStegoBait } from "./stego-bait.js?v=r1104-7d110867219e"; // the Stego Bait (Tim, 2026-11-12)
+import { shakeOffset } from "./spino-rex.js?v=r1104-7d110867219e";
+import { drawBleedIcon } from "./bleed.js?v=r1104-7d110867219e";
+import { drawPoisonIcon } from "./apato-poison.js?v=r1104-7d110867219e";
+import { drawEarthResolveSigil } from "./apato-render.js?v=r1104-7d110867219e";
+import { insideResolve, chopSpikePose, TRICERATOPS_CHOP, golemOn, golemScale, PACHY_ECHO } from "./echoes.js?v=r1104-7d110867219e"; // the Earth Apatosaurus's root venom; Triceratops Chop's spikes; Dome Rush's Earth Golem
+import { drawPachyGolem, drawPachyDazeStars, pachyDazeLeft } from "./pachy-render.js?v=r1104-7d110867219e"; // Dome Rush's Earth Golem on the Wayfarer; the Pachycephalosaurus's daze (stars)
+import { drawRealmTile, drawRealmCosmos, drawRealmObject } from "./seed-realm-render.js?v=r1104-7d110867219e"; // seed realms
+import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1104-7d110867219e";
+import { PENTAGON_MURALS } from "./pentagon-halls.js?v=r1104-7d110867219e"; // release 795: the grand halls' murals, drawn small
+import { FAR_FOLK } from "./far-realms.js?v=r1104-7d110867219e";
+import { astralBeamAnchors } from "./astral-worm.js?v=r1104-7d110867219e";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1104-7d110867219e";
+import { knockdownPose, drawShockSparks } from "./lightning-giant-render.js?v=r1104-7d110867219e";
+import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_POSE } from './close-view-player-presentation.js?v=r1104-7d110867219e';
+import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.js?v=r1104-7d110867219e";
+import { enemyPatternWindup } from "./enemy-patterns.js?v=r1104-7d110867219e";
+import { ruleRows } from "./elders.js?v=r1104-7d110867219e";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1104-7d110867219e";
+import { BOAT } from "./boats.js?v=r1104-7d110867219e";
+import { MECH, DRONE, DRONE_FIZZLE } from "./vehicle-gates.js?v=r1104-7d110867219e";
+import { isMarineTile } from "./world-beasts.js?v=r1104-7d110867219e";
+import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE } from "./game.js?v=r1104-7d110867219e"; // 613: Starfield rafts
+import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.js?v=r1104-7d110867219e"; // the low-health edge: the death static, red, at the edges
+import { SEASONS, treeSeason } from "./seasons.js?v=r1104-7d110867219e";
+import { setTreeSeason, bizarroWash } from "./landscape-render.js?v=r1104-7d110867219e";
+import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown } from "./landscape-render.js?v=r1104-7d110867219e";
+import { elevationAt, LETHAL_KINDS } from "./landscape.js?v=r1104-7d110867219e";
+import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.js?v=r1104-7d110867219e";
+import { TREES } from "./trees.js?v=r1104-7d110867219e";
+import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1104-7d110867219e";
+import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.js?v=r1104-7d110867219e";
+import { KIT_MOVES } from "./boss-kit.js?v=r1104-7d110867219e";
+import { SKY_DISCS, SEEDS } from "./skylands.js?v=r1104-7d110867219e"; // release 587; travel seeds
+import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.js?v=r1104-7d110867219e";
+import { drawSpinoBiteOverlay } from "./spino-render.js?v=r1104-7d110867219e";
+import { TURTLE_SHELL } from "./turtle-shell.js?v=r1104-7d110867219e"; // the Mountain Turtle's shell
+import { drawStalker, drawStalkerMarks, drawStalkerMarker } from "./stalker-render.js?v=r1104-7d110867219e"; // release 678
+import { drawStalkerCloseViewFloor } from "./close-view-beast-stalker.js?v=r1104-7d110867219e";
+import { CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1104-7d110867219e"; // Close View: a beast in your section is captured wherever it stands in it
+import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawStillworksLight } from "./pentagon-arena-render.js?v=r1104-7d110867219e"; // the Pentagon's finale arena, the Stillworks
+import { penSide } from "./building.js?v=r1104-7d110867219e"; // release 748: pens sized for the beast
+import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE } from "./beast-mounts.js?v=r1104-7d110867219e";
+import { drawMount, drawMountFront, drawMountShadow } from "./beast-mounts-render.js?v=r1104-7d110867219e"; // release 748: the Wayfarer riding
+import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK } from "./monster-pack.js?v=r1104-7d110867219e";
+import { drawRelayNode } from "./relay-network.js?v=r1104-7d110867219e";
+import { structureOccupancy } from "./world.js?v=r1104-7d110867219e";
+import { roofDeckById } from "./roof-decks.js?v=r1104-7d110867219e"; // roof decks: the roof stood on keeps its roof drawn
+import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.js?v=r1104-7d110867219e";
+import { LANTERN, LANTERN_STOPS, lanternShines, lanternLit as lanternIsLit } from "./spell-slots.js?v=r1104-7d110867219e"; // the Lantern: its light over the dark (below, marked LANTERN)
+import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame } from "./labyrinths.js?v=r1104-7d110867219e"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
+import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.js?v=r1104-7d110867219e"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
+import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.js?v=r1104-7d110867219e"; // Close View: three hooks below, marked CLOSE VIEW
 
 // Native bodies retain their semantic decorations. These callbacks are used only by the GPU capture;
 // the ordinary renderer's complete closure below is unchanged. Floor geometry never becomes a standing card.
@@ -127,11 +129,66 @@ let STD_HANDS_FREE = false; // set around the Wayfarer's own sprite draw (actor 
 // gap (`gap`) between them: the second "blade", snapped at about a third of the rod's length with a bright, jagged end (`jag`,
 // two staggered pixels). Body units from the hand outward; about 30 a body unit, so .034 is a sprite pixel. Colours as Close
 // View's (close-view-models.ts salvage.colors). Rects only, no allocation. Close View keeps the violin form.
+// Tim, 2026-11-28 (cosmetics step 2): no longer the default. A new Salvage Blade is the plain bar every other weapon shares; this
+// jitte is "the Jitte", a skin found in a Wardrobe cache (cosmetics.ts), with a matching jitte in Close View.
 export const SALVAGE_BLADE_STD = Object.freeze({ blade: "#3f74d8", tine: "#5b8fe6", break: "#a9c6f2", y: -.5, from: .2, px: .034,
   rod: Object.freeze([.34, .068]), grip: .034, gap: .034, hook: Object.freeze([.11, .068]), jag: .034 });
 const salvageX = (facing, from, len) => facing === "left" ? -from - len : from; // body units outward from the hand, either side
-let STD_SALVAGE = false; // set around the Wayfarer's own sprite draw when the Salvage Blade is her primary
+let STD_SALVAGE = false; // set around the Wayfarer's own sprite draw when her primary wears the Jitte (cosmetics.ts)
+let STD_LOOK = STD_PLAIN, STD_PIKE = false; // the same: the primary's look (cosmetics.ts stdWeaponLook: the bar's colour), and the Cinder Pike drawn in hand in place of the bar
 let STD_BODY = "male"; // the same: the Wayfarer's body (journey-start.ts WAYFARER_BODY)
+let STD_ARMOUR = null; // the same: a body skin's Standard View marks (cosmetics.ts bodyLook().std; null: none)
+// The Crystalline armour in Standard View (cosmetics step 4): crystal forearms and hands down the sides of the body and a small
+// crystal mark on each shoulder, inside the sprite's own outline (the silhouette is unchanged). Body units, per body: the
+// torso's outer edge `x`, the forearm's width and span, the hand below it, the shoulder mark and its prism glint.
+// The lower legs and feet (Tim, 2026-11-28: "the feet and up to the shins... like it's made of ice"): the sprite's feet rects
+// (`feet`: [left x, right x, y, width, height], each body's own) redrawn in crystal with a lit edge and a pale sole.
+export const STD_CRYSTAL_ARMOUR = Object.freeze({ male: Object.freeze({ x: .22, top: -.57, feet: Object.freeze([-.2, .07, -.08, .13, .12]) }), female: Object.freeze({ x: .185, top: -.48, feet: Object.freeze([-.18, .055, -.08, .125, .12]) }), sole: .03, // top: the shoulder mark (hers just under her head, drawn after it)
+  arm: Object.freeze([.06, -.40, .20]), lit: .022, hand: .06, shoulder: Object.freeze([.1, .045]), glint: .035 });
+// The Wraith armour in Standard View (cosmetics step 5): the body drawn as a near-black hooded robe in place of the plain sprite
+// (no braid), with a faint cool rim down its sides and round the hood, two fold lines, the sleeves ending in a cuff over a pale
+// hand at each side, the face dark in the hood with two faint eyes (none from behind) and toes just under the hem; the weapon is
+// drawn over it as ever. Body units per body: `torso` (and her `hips`) and `head` are the plain sprite's own rects, `face` and
+// `eyes` [left x, right x, y, size] its visor and eyes, `feet` [left x, right x, y, w, h]; the hem `flare` widens the skirt that
+// much each side (the only change to the outline, with the hood's small `peak` above the head), from `skirt` to `hem` (y).
+export const STD_WRAITH = Object.freeze({
+  male: Object.freeze({ torso: Object.freeze([-0.22, -0.57, 0.44, 0.5]), hips: null, head: Object.freeze([-0.18, -0.76, 0.36, 0.28]), face: Object.freeze([-0.12, -0.70, 0.24, 0.16]), eyes: Object.freeze([-0.07, 0.035, -0.655, 0.035]), feet: Object.freeze([-0.2, 0.07, -0.08, 0.13, 0.12]) }),
+  female: Object.freeze({ torso: Object.freeze([-0.185, -0.57, 0.37, 0.5]), hips: Object.freeze([-0.215, -0.25, 0.43, 0.18]), head: Object.freeze([-0.165, -0.755, 0.33, 0.27]), face: Object.freeze([-0.11, -0.69, 0.22, 0.15]), eyes: Object.freeze([-0.065, 0.03, -0.65, 0.035]), feet: Object.freeze([-0.18, 0.055, -0.08, 0.125, 0.12]) }),
+  skirt: -0.07, hem: 0.005, flare: 0.02, rim: 0.022, peak: Object.freeze([0.1, 0.035]), mantle: 0.07, folds: Object.freeze([-0.08, 0.055]), fold: 0.025,
+  arm: Object.freeze([0.055, -0.43, 0.2]), cuff: 0.035, hand: 0.055,
+});
+function drawWraithStd(rect, R, Q, facing) {
+  const W = STD_WRAITH, [tx, ty, tw, th] = Q.torso, wide = Q.hips || Q.torso, wx = wide[0], ww = wide[2], [hx, hy, hw, hh] = Q.head, F = Q.feet;
+  rect("#24231f", F[0], F[2], F[3], F[4]); rect("#24231f", F[1], F[2], F[3], F[4]); // the toes, under the hem
+  rect(R.cloth, tx, ty, tw, th); if (Q.hips) rect(R.cloth, ...Q.hips);
+  rect(R.cloth, wx - W.flare, W.skirt, ww + 2 * W.flare, W.hem - W.skirt); // the skirt, a little wider at the hem
+  for (const x of W.folds) rect(R.fold, x, ty + .12, W.fold, W.hem - ty - .12);
+  for (const side of [-1, 1]) { // the rim down each side, and the sleeves: cloth, a cuff, a pale hand
+    const x = side < 0 ? wx - W.flare : wx + ww + W.flare - W.rim; rect(R.rim, side < 0 ? tx : tx + tw - W.rim, ty + .06, W.rim, W.skirt - ty - .06); rect(R.rim, x, W.skirt, W.rim, W.hem - W.skirt);
+    const ax = side < 0 ? tx + W.rim : tx + tw - W.rim - W.arm[0], A = W.arm; rect(R.fold, ax, A[1], A[0], A[2]); rect(R.cuff, ax, A[1] + A[2] - W.cuff, A[0], W.cuff); rect(R.hand, ax, A[1] + A[2], A[0], W.hand);
+  }
+  rect(R.hood, tx + .02, ty, tw - .04, W.mantle); // the hood's drape over the shoulders
+  rect(R.hood, hx, hy, hw, hh); rect(R.hood, -W.peak[0] / 2, hy - W.peak[1], W.peak[0], W.peak[1]); // the hood, its point
+  rect(R.rim, hx, hy + .04, W.rim, hh - .04); rect(R.rim, hx + hw - W.rim, hy + .04, W.rim, hh - .04);
+  if (facing === "up") rect(R.fold, -W.fold / 2, hy + .03, W.fold, hh - .03); // from behind: the hood's seam, no face
+  else { rect(R.face, ...Q.face); rect(R.eye, Q.eyes[0], Q.eyes[2], Q.eyes[3], Q.eyes[3]); rect(R.eye, Q.eyes[1], Q.eyes[2], Q.eyes[3], Q.eyes[3]); }
+}
+// The Wardrobe's Standard View preview (wardrobe.ts): the Wayfarer's own sprite alone, facing the viewer and standing still, drawn
+// by actor() with the three globals above set as the game sets them around its own draw, and restored after (even if the draw
+// throws), so the game's drawing never sees the preview's values. `x`, `y` in tiles of `s` device pixels, as actor() takes them.
+export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.activeWeaponSlot === "secondary") { // tool: the tool in hand (no staff drawn)
+  const handsFree = STD_HANDS_FREE, salvage = STD_SALVAGE, body = STD_BODY, look = STD_LOOK, pike = STD_PIKE, armour = STD_ARMOUR, q = save?.equipment?.primary;
+  try {
+    const L = stdWeaponLook(save);
+    STD_HANDS_FREE = false; STD_SALVAGE = L.jitte; STD_LOOK = L; STD_PIKE = !tool && L.type === "cinder-pike"; STD_BODY = wayfarerBody(save); STD_ARMOUR = bodyLook(save).std;
+    actor(ctx, x, y, s, "player", "down", 0, "idle");
+    if (!tool && isQuandrixStaff(q)) drawQuandrixStaff(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, quandrixStaffColors(L.staff));
+    if (STD_PIKE) drawCinderPikeStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, L.pike);
+  } finally { STD_HANDS_FREE = handsFree; STD_SALVAGE = salvage; STD_BODY = body; STD_LOOK = look; STD_PIKE = pike; STD_ARMOUR = armour; }
+}
+// For tests: the three sprite globals as they stand now.
+export const wayfarerSpriteGlobals = () => ({ handsFree: STD_HANDS_FREE, salvage: STD_SALVAGE, body: STD_BODY });
+export const wayfarerArmourGlobal = () => STD_ARMOUR; // for tests: the body skin's marks as they stand now (cosmetics step 4)
 // The female Wayfarer in Standard View (Tim, 2026-11-25): a slimmer frame and smaller head, and a small white braid brought
 // forward over the shoulder that is not holding the weapon, hanging down the front to the chest. A few rects, no new cost.
 // Tim (2026-11-26): a gentle hip curve (`hips`, a pixel wider each side than the torso, from below the waist to its foot), the feet
@@ -158,7 +215,7 @@ export function drawNativePlayerDecorations(ctx, g, s, now) {
   const p=g.player,form=playerFormPresentation(g),quiet=!!(g.presentation?.reduceMotion||g.presentation?.safeMode),t=quiet?0:now;
   const x=(p.x+.5)*s,foot=(p.y+.82)*s;
   ctx.save();
-  if(now<(p.stunnedUntil||0))drawShockSparks(ctx,x,(p.y+.9)*s,s,t);
+  if(now<(p.stunnedUntil||0)&&!(pachyDazeLeft(p,now)>0))drawShockSparks(ctx,x,(p.y+.9)*s,s,t); // dazed by the Pachycephalosaurus: no sparks (Close View draws its stars as cards: close-view-beast-pachy.ts drawPachyDazeClose)
   if(form?.mech){
     const m=g.save.mech;
     if(form.empowered){const r=s*(.72+.05*Math.sin(t/140)),glow=ctx.createRadialGradient(x,foot-.27*s,r*.2,x,foot-.27*s,r);glow.addColorStop(0,'#ffb05a55');glow.addColorStop(1,'#ff5a1f00');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,foot-.27*s,r,0,Math.PI*2);ctx.fill();}
@@ -1475,6 +1532,7 @@ export function drawThreadRelic(ctx, o, s, now) {
     case "handle": ctx.rotate(-.5); ctx.beginPath(); ctx.moveTo(-s * .03, -s * .22); ctx.quadraticCurveTo(s * .045, 0, -s * .025, s * .22); ctx.lineTo(s * .035, s * .22); ctx.quadraticCurveTo(s * .085, 0, s * .03, -s * .22); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#2a241c88"; for (const y2 of [.1, .14, .18]) { ctx.beginPath(); ctx.moveTo(-s * .02, y2 * s); ctx.lineTo(s * .045, (y2 - .015) * s); ctx.stroke(); } break; // the Toolmaker's Handles (2026-11-05): a worn wooden handle with no tool on it, a grip worn into its foot
     case "bundle": ctx.beginPath(); ctx.ellipse(0, s * .04, s * .2, s * .14, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#8a7a5a"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(-s * .2, s * .04); ctx.lineTo(s * .2, s * .04); ctx.moveTo(0, -s * .1); ctx.lineTo(0, s * .18); ctx.stroke(); ctx.fillStyle = "#f6f2e8"; ctx.strokeStyle = "#2a241c"; ctx.lineWidth = Math.max(1, s * .02); R(.03, -.09, .11, .08); break; // the Washing at Sallowby (2026-11-21): a bundle in a clean sheet, taped, a slip pinned on
     case "turf": ctx.rotate(-.1); ctx.fillStyle = "#3a2c20"; R(-.17, -.08, .34, .2); ctx.fillStyle = c; R(-.15, -.15, .3, .17); ctx.fillStyle = "#e8e0cc"; ctx.strokeStyle = "#2a241c"; ctx.lineWidth = Math.max(1, s * .02); R(-.04, -.12, .15, .05); break; // the Turves of Scarrow Moss (2026-11-26): a cut slab of peat, a strip of birch bark tucked on it
+    case "ribbon": ctx.fillStyle = "#8a8478"; ctx.beginPath(); ctx.ellipse(0, s * .08, s * .17, s * .12, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -s * .02); ctx.lineTo(-s * .15, -s * .1); ctx.lineTo(-s * .15, s * .06); ctx.closePath(); ctx.moveTo(0, -s * .02); ctx.lineTo(s * .15, -s * .1); ctx.lineTo(s * .15, s * .06); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillRect(-s * .03, -s * .05, s * .06, s * .07); ctx.fillStyle = "#f2ead6"; R(.02, .02, .12, .08); break; // the Midwife's Ribbons (2026-11-28): a red flannel bow tied round a stone, a card under the knot
     case "compass": ctx.beginPath(); ctx.arc(0, 0, s * .16, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#b03a2e"; ctx.beginPath(); ctx.moveTo(0, -s * .12); ctx.lineTo(s * .04, 0); ctx.lineTo(-s * .04, 0); ctx.fill(); break;
     default: ctx.beginPath(); ctx.moveTo(-s * .18, s * .14); ctx.quadraticCurveTo(-s * .2, -s * .16, s * .02, -s * .18); ctx.quadraticCurveTo(s * .22, -s * .1, s * .12, s * .1); ctx.quadraticCurveTo(0, s * .2, -s * .18, s * .14); ctx.fill(); ctx.stroke(); // a shell
   }
@@ -1886,11 +1944,20 @@ function actor(
     }
   }
   if (kind === "player") {
-    if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
-      rect(p[1], ...F.torso); rect(p[1], ...F.hips);
+    const armourMarks = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, Q = STD_BODY === "female" ? A.female : A.male, X = Q.x; // a body skin's marks (cosmetics.ts), inside the outline
+      for (const side of [-1, 1]) { const x0 = side < 0 ? -X : X - A.arm[0], sx = side < 0 ? -X : X - A.shoulder[0];
+        rect(C.arm, x0, A.arm[1], A.arm[0], A.arm[2]); rect(C.armLit, side < 0 ? x0 : x0 + A.arm[0] - A.lit, A.arm[1] + A.arm[2] * .2, A.lit, A.arm[2] * .6); rect(C.hand, x0, A.arm[1] + A.arm[2], A.arm[0], A.hand);
+        rect(C.shoulder, sx, Q.top, A.shoulder[0], A.shoulder[1]); rect(C.prism, side < 0 ? sx + A.shoulder[0] - A.glint : sx, Q.top, A.glint, A.shoulder[1]); }
+    };
+    const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
+      for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
+    };
+    if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
+    else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
+      rect(p[1], ...F.torso); rect(p[1], ...F.hips); if (STD_ARMOUR) armourMarks(); // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
       rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]);
-      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]);
+      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (STD_ARMOUR) armourLegs();
       if (facing === "up") { for (const [x, y, w, h] of B.back) rect(B.hair, side > 0 ? x : -x - w, y, w, h); } // from behind: from the nape out over the shoulder
       if (facing !== "up") { rect(B.hair, bx, B.top - B.plait * .5, B.width, B.plait * .5); B.plaits.forEach((y, i) => rect(i & 1 ? B.shade : B.hair, bx + (i & 1 ? B.width * .15 : 0), B.top + y, B.width * (i & 1 ? .7 : 1), B.plait)); rect(B.tie, bx + B.width * .1, B.top + B.tieAt, B.width * .8, B.tieH); rect(B.hair, bx + B.width * .2, B.top + B.tieAt + B.tieH, B.width * .6, B.tuft); }
     } else {
@@ -1901,16 +1968,18 @@ function actor(
     rect(p[2], 0.04, -0.66, 0.04, 0.04);
     rect("#24231f", -0.2, -0.08, 0.13, 0.12);
     rect("#24231f", 0.07, -0.08, 0.13, 0.12);
+    if (STD_ARMOUR) { armourMarks(); armourLegs(); }
     }
     if (STD_HANDS_FREE) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast */ }
-    else if (STD_SALVAGE) { // the Salvage Blade as a jitte, its hook snapped: rects only, no allocation
+    else if (STD_SALVAGE) { // the Jitte (a Salvage Blade skin, cosmetics.ts): its hook snapped; rects only, no allocation
       const B = SALVAGE_BLADE_STD, x0 = B.from + B.grip, hy = B.y + B.rod[1] + B.gap, H = B.rod[1] + B.gap + B.hook[1];
       rect(B.blade, salvageX(facing, B.from, B.grip), B.y, B.grip, H); // the grip in the hand, rod and hook both in it
       rect(B.tine, salvageX(facing, x0, B.rod[0]), B.y, B.rod[0], B.rod[1]); // the rod, whole to its blunt end
       rect(B.blade, salvageX(facing, x0, B.hook[0]), hy, B.hook[0], B.hook[1]); // the hook beside it, a third as long
       rect(B.break, salvageX(facing, x0 + B.hook[0] - B.jag, B.jag), hy, B.jag, B.hook[1] / 2); // its snapped end, bright and jagged
       rect(B.break, salvageX(facing, x0 + B.hook[0], B.jag), hy + B.hook[1] / 2, B.jag, B.hook[1] / 2);
-    } else rect(p[2], facing === "left" ? -0.38 : 0.2, -0.48, 0.18, 0.05); // the blade in hand
+    } else if (STD_PIKE) { /* the Cinder Pike: drawn in hand after the body (cosmetics-render.ts drawCinderPikeStd) */ }
+    else rect(STD_LOOK.bar || p[2], facing === "left" ? -0.38 : 0.2, -0.48, 0.18, 0.05); // the blade in hand: the plain bar every other weapon shares (a skin may colour it)
   } else if(kind==='vesperwing'){rect(p[1],-.09,-.62,.18,.56);ctx.fillStyle=p[0];ctx.beginPath();ctx.moveTo(k-s*.08*sc,base-s*.5*sc);ctx.lineTo(k-s*.7*sc,base-s*.85*sc);ctx.lineTo(k-s*.48*sc,base-s*.22*sc);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(k+s*.08*sc,base-s*.5*sc);ctx.lineTo(k+s*.7*sc,base-s*.85*sc);ctx.lineTo(k+s*.48*sc,base-s*.22*sc);ctx.closePath();ctx.fill();rect(p[2],-.07,-.55,.14,.18)}
   else if(kind==='gravitantBell'){ctx.fillStyle=p[0];ctx.beginPath();ctx.ellipse(k,base-s*.48*sc,s*.38*sc,s*.43*sc,0,0,7);ctx.fill();ctx.strokeStyle=p[2];ctx.stroke();for(let q=-2;q<=2;q++)rect(p[1],q*.12,-.18,.06,.28)}
   else if(kind==='mireApostle'){ctx.fillStyle=p[1];ctx.beginPath();ctx.ellipse(k,base-s*.25*sc,s*.48*sc,s*.32*sc,0,0,7);ctx.fill();rect(p[0],-.32,-.65,.64,.44);rect(p[2],-.08,-.53,.16,.16)}
@@ -3203,6 +3272,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "tideBearer") { actor(ctx, o.x, o.y, s, "npc", "down", 0, "idle"); drawTideLantern(ctx, o, s, now); // travel seeds
           } else if (o.kind === "threadRelic") { drawThreadRelic(ctx, o, s, now); // release 627
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
+          } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "surveyorLink") { drawSurveyorLink(ctx, o, s, now); // release 505
           } else if (o.kind === "surveyorStatue") { drawSurveyorStatue(ctx, o, s, now); // release 551
           } else if (o.kind === "secondFootprints") { drawSecondFootprints(ctx, o, s, now); // the Second Wayfarer
@@ -3376,7 +3446,7 @@ export function render(ctx, g, w, h, now) {
       }
       const ride = mountRide, mountFacing = drillPose ? triceratopsDrillFacing(mountComposite?.viewFacing, drillPose) : mountComposite?.viewFacing || (mountPose ? Math.abs(mountPose.x) >= Math.abs(mountPose.y) ? mountPose.x < 0 ? "left" : "right" : mountPose.y < 0 ? "up" : "down" : p.facing), seatInfo = ride ? drawMount(ctx, ride, p, s, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, lift, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), mountPose, mountFacing, drillPose) : null, seat = seatInfo ? seatInfo.up : 0; // release 748: riding
       // Release 257: knocked flat by the Lightning Giant's shock, the Wayfarer tips over, shakes, and gets back up.
-      const knocked = now < (p.stunnedUntil || 0), kd = knocked ? knockdownPose(now - (p.stunnedAt || now), (p.stunnedUntil || now) - (p.stunnedAt || now), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) : null;
+      const knocked = now < (p.stunnedUntil || 0) && !(pachyDazeLeft(p, now) > 0) /* dazed by the Pachycephalosaurus she stays on her feet, stars over her head */, kd = knocked ? knockdownPose(now - (p.stunnedAt || now), (p.stunnedUntil || now) - (p.stunnedAt || now), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) : null;
       if (kd) { const fx = (p.x + .5) * s + kd.shake, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(kd.angle * (p.facing === "left" ? -1 : 1)); ctx.translate(-(p.x + .5) * s, -(p.y + .9) * s + lift); }
       const drone = !!g.droneUp?.() && !!g.droneAt, mech = !!g.mechUp?.(), mechLift = (mech || drone) && g.mechBoosting ? s * (drone ? .35 : .22) : 0; // release 317: the robot ashore, lifted while it boosts; 321: the drone carries higher
       if (mech && g.save.mech?.empowered) { const cx = (p.x + .5) * s, cy = (p.y + .55) * s - lift - mechLift, r = s * (.72 + .05 * Math.sin(now / 140)), glow = ctx.createRadialGradient(cx, cy, r * .2, cx, cy, r); glow.addColorStop(0, "#ffb05a55"); glow.addColorStop(1, "#ff5a1f00"); ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); } // release 383: the empowered robot's furnace glow
@@ -3385,7 +3455,7 @@ export function render(ctx, g, w, h, now) {
       if (mech && !suited) drawSubmersible(ctx, p.x, p.y - (lift + mechLift) / s, s, p.facing, now, "back", 0, false, g.mechBoosting);
       const subHidden = g.area === "overworld" && g.save.boat?.aboard && g._subDive > 0; if (subHidden) { ctx.save(); ctx.globalAlpha = .12; } // release 311: under the surface
       const aerialK = kd || suited || mech || seatInfo ? 0 : aerialCastStd(g, now); // Aerial Step's cast: lean and arms swept back
-      const handsFree = !kd && !suited && !mech && aerialHandsFreeStd(g, now); STD_HANDS_FREE = handsFree; { const q = g.save.equipment?.primary; STD_SALVAGE = !!q && (q.id === "salvage-blade" || q.name === "Salvage Blade"); } STD_BODY = wayfarerBody(g.save); // items.ts primaryCarryKind's Salvage Blade test, without its per-call lookup // AERIAL_HANDS_FREE: the weapon put away for the cast
+      const handsFree = !kd && !suited && !mech && aerialHandsFreeStd(g, now); STD_HANDS_FREE = handsFree; STD_LOOK = stdWeaponLook(g.save); STD_SALVAGE = STD_LOOK.jitte; STD_PIKE = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && STD_LOOK.type === "cinder-pike" && !javelinInFlight(g); STD_BODY = wayfarerBody(g.save); STD_ARMOUR = mech || g.save.magicSkills?.active?.id === "ember-form" ? null : bodyLook(g.save).std; /* a body skin's marks, hidden while a form replaces the body (as in Close View) */ // cosmetics.ts: the primary's look (memoised per type and skin) and whether the pike is in hand // AERIAL_HANDS_FREE: the weapon put away for the cast
       const rushLean = (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g)) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0); // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
       if (aerialK > 0 && p.facing === "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // facing the camera, the arms go behind the body
       if (rushLean) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(rushLean); ctx.translate(-fx, -fy); }
@@ -3398,12 +3468,15 @@ export function render(ctx, g, w, h, now) {
         "player",
         p.facing,
         Math.floor(p.walkPhase || 0),
-        now < (p.attackUntil || 0) ? "attack" : "walk",false,g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):1,
-      ); STD_HANDS_FREE = false; STD_SALVAGE = false; STD_BODY = "male";
+        now < (p.attackUntil || 0) ? "attack" : "walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)), // Dome Rush's Earth Golem: larger
+      ); STD_HANDS_FREE = false; STD_SALVAGE = false; const pikeInHand = STD_PIKE; STD_PIKE = false; STD_LOOK = STD_PLAIN; STD_BODY = "male"; STD_ARMOUR = null;
+      if (!suited && !mech && golemOn(p, now)) drawPachyGolem(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, golemScale(p, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)), (p.echoGolemUntil - now) / (PACHY_ECHO.seconds * 1000), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // its rocky plates and its time (pachy-render.ts)
+      if (!suited && !mech) drawPachyDazeStars(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, pachyDazeLeft(p, now), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Pachycephalosaurus's daze: stars over her head (pachy-render.ts)
       if (aerialK > 0 && p.facing !== "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // inside the lean
       if (rushLean) { ctx.restore(); if (cleaverRushLean(g)) drawCleaverRushBlade(ctx, g, s, lift); } // the blade carried low and trailing
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 1); // Aerial Step: the near halves, over them
-      if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isQuandrixStaff(g.save.equipment?.primary)) drawQuandrixStaff(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim); // the Quandrix Staff in hand (2026-11-13)
+      if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isQuandrixStaff(g.save.equipment?.primary)) drawQuandrixStaff(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, quandrixStaffColors(stdWeaponLook(g.save).staff)); // the Quandrix Staff in hand (2026-11-13)
+      if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike); // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style
       if (seatInfo) drawMountFront(ctx); // release 748: a riding bowl's near rim over the rider
       // Stegosaur's Grip: holding a wall, both hands reach up onto it (a still pose; nothing moves, so Reduced Motion is unchanged).
       if (g.wallCling && !suited && !mech) drawClingGrip(ctx, p.x, p.y - lift / s, s, g.wallCling.nx, g.wallCling.ny);
@@ -3555,6 +3628,7 @@ export function render(ctx, g, w, h, now) {
     }
   drawEchoPatches(ctx,g,s,now);
   drawGlyphStatus(ctx,g,s,now,(e)=>shownInDungeon(g,e)&&visibleInCamera(e,l,t,r,b,2)&&creatureInSight(g,e),bareFloor);
+  if(g.chopSpikes)drawChopSpikes(ctx,g,s,now,bareFloor||closeViewCapturing());
   if(g.damageNumbers)drawDamageNumbers(ctx,g,s,now); // release 461
   { const m=g.aimMark; if(m&&now<m.until){const e=g.enemies.find(q=>q.id===m.id&&!q.dead&&shownInDungeon(g,q)&&!q.gloomVeil/* never gives the Gloomvast away in its Dark */);if(e){const k=(m.until-now)/450,cx=(e.x+.5)*s,cy=(e.y+.45)*s,r=s*(.5+Math.max(0,Number(e.bodyRadius)||0)*.6+(1-k)*.12),a=r*.45;ctx.save();ctx.globalAlpha=Math.min(1,k*1.6);ctx.strokeStyle="#fff1c8";ctx.lineWidth=Math.max(2,s*.07);ctx.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.moveTo(cx+sx*r,cy+sy*r-sy*a);ctx.lineTo(cx+sx*r,cy+sy*r);ctx.lineTo(cx+sx*r-sx*a,cy+sy*r)}ctx.stroke();ctx.restore()}}} // release 469: where the swing went
   if(skyA<.98){if(skyA>0){ctx.save();ctx.globalAlpha=1-skyA} // release 635: roofs far below fade into the sky
@@ -3580,7 +3654,7 @@ export function render(ctx, g, w, h, now) {
   const frontShelter=objectLists.shelters.find(o=>!worldCapture&&!roofUnder&&renderableObject(g,o)&&seenInDungeon(g,o)&&p.x>=o.bounds.x-.6&&p.x<=o.bounds.x+o.bounds.w-.4&&p.y>=o.bounds.y+o.bounds.h-1&&p.y<=o.bounds.y+o.bounds.h+1.35);
   // roof report 2026-11-04: not from a roof's front row (it drew a second Wayfarer on the ground below), and at the ground's own height
   const shelterRaise=frontShelter?groundLift(p.x,p.y):0;if(shelterRaise){ctx.save();ctx.translate(0,-shelterRaise*s)}
-  if(frontShelter)actor(ctx,p.x,p.y-lift/s,s,"player",p.facing,Math.floor(p.walkPhase||0),now<(p.attackUntil||0)?"attack":"walk",false,g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):1);
+  if(frontShelter)actor(ctx,p.x,p.y-lift/s,s,"player",p.facing,Math.floor(p.walkPhase||0),now<(p.attackUntil||0)?"attack":"walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)));
   if(shelterRaise)ctx.restore();
   if(roofUnder){ // roof report 2026-11-04: on a roof, the Wayfarer stands over it, at the roof's height (the one draw), and the roof's lethal edges near them are marked over it
     if(roofDeckDrawn)drawRoofDeckCue(ctx,g,mw,s); else drawTraversalCues(ctx,g.map,mw,p,s,now,null,(x,y)=>g.map.tiles[y*mw+x]?.structure==="buildingRoof");
@@ -3711,6 +3785,7 @@ export function render(ctx, g, w, h, now) {
   ctx.fillRect(labelX, labelY, boxW, 24);
   ctx.fillStyle = "#cec7b6";
   ctx.fillText(label, labelX + 8, labelY + 16, boxW - 16);
+  if (!closeViewCapturing()) placeLabelDrawn(labelX, labelY, boxW); // where the box is, for the now-playing title (main.ts)
   if (g.area === "dungeon") drawWayDownPointer(ctx, g, w, h, s, p, viewLift, now); // off the screen, a chevron at the edge toward the way down
   if (timed) { const t3 = performance.now(); renderTimings.ground = t1 - t0; renderTimings.world = t2 - t1; renderTimings.overlay = t3 - t2; renderTimings.endedAt = t3; }
 }
@@ -3809,6 +3884,29 @@ function drawEncumbered(ctx,cx,cy,s,left,fill,t,still){
     ctx.beginPath();ctx.moveTo(cx-s*.22,cy-s*.05);ctx.lineTo(bx-s*.08,by-s*.04);ctx.moveTo(cx+s*.22,cy-s*.05);ctx.lineTo(bx+s*.08,by-s*.04);ctx.stroke();
     ctx.fillStyle="#3a2a66";ctx.beginPath();ctx.moveTo(bx-s*.12,by-s*.02);ctx.lineTo(bx+s*.12,by-s*.02);ctx.lineTo(bx+s*.08,by-s*.16);ctx.lineTo(bx-s*.08,by-s*.16);ctx.closePath();ctx.fill();ctx.stroke()}
   else{ctx.globalAlpha=.7;ctx.strokeStyle="#9b7bff";ctx.beginPath();ctx.ellipse(cx,cy+s*.42,s*.44,s*.15,0,-Math.PI/2,-Math.PI/2+Math.min(1,fill)*Math.PI*2);ctx.stroke()}
+  ctx.restore();
+}
+// Triceratops Chop (echoes.ts TRICERATOPS_CHOP): each spike a pale horn hanging beside its target, the viewer's left or right, that
+// chops down onto it at an angle; a dark mark on the ground under the target while it hangs, and on landing a short flash and a
+// ring of dust. Standard View draws the horn lifted by its height; Close View draws the horn itself (close-view.ts) and takes only
+// the ground marks from this floor layer (`floorOnly`). One pooled pose record, no allocation; reduced motion: no growing, no fall.
+const CHOP_POSE={};
+export function drawChopSpikes(ctx,g,s,now,floorOnly){
+  const D=TRICERATOPS_CHOP.draw,reduce=!!(g.presentation?.reduceMotion||g.presentation?.safeMode),gy=.3/* the target's centre line to its feet */;
+  ctx.save();ctx.lineJoin="round";ctx.lineCap="round";
+  for(const q of g.chopSpikes){const P=chopSpikePose(q,now,1,0,reduce,CHOP_POSE);if(!P)continue;
+    const fx=P.gx*s,fy=(P.gy+gy)*s;
+    if(P.impact<=0){ctx.globalAlpha=.3*P.alpha;ctx.fillStyle="#1a1208";ctx.beginPath();ctx.ellipse(fx+P.side*s*.08,fy,s*.16,s*.06,0,0,7);ctx.fill()} // the mark it will land on
+    else{const k=P.impact,r=s*D.dust*(reduce?.8:.35+.65*k);ctx.globalAlpha=.6*(1-k);ctx.strokeStyle=D.dustColor;ctx.lineWidth=Math.max(1.5,s*.06*(1-k*.5));ctx.beginPath();ctx.ellipse(fx,fy,r,r*.38,0,0,7);ctx.stroke()
+      if(P.landed&&k<.5&&!floorOnly){const f=1-k*2,rr=s*.28*(reduce?.8:.6+.6*k);ctx.globalAlpha=.85*f;ctx.fillStyle=D.flash;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+P.side*.3,m=i%2?rr*.35:rr;ctx.lineTo(P.tx*s+Math.cos(a)*m,(P.ty-P.tz)*s+Math.sin(a)*m)}ctx.closePath();ctx.fill()}}
+    if(floorOnly)continue;
+    // the horn: base (wide) to tip, both lifted by their height; drawn as a tapered blade with a dark edge and a pale ridge
+    const bx=P.bx*s,by=(P.by-P.bz)*s,tx=P.tx*s,ty=(P.ty-P.tz)*s,dx=tx-bx,dy=ty-by,m=Math.hypot(dx,dy)||1,nx=-dy/m*P.radius*s,ny=dx/m*P.radius*s;
+    ctx.globalAlpha=P.alpha;ctx.fillStyle=D.horn;ctx.strokeStyle=D.edge;ctx.lineWidth=Math.max(1,s*.025);
+    ctx.beginPath();ctx.moveTo(bx+nx,by+ny);ctx.quadraticCurveTo(bx+dx*.55+nx*.7,by+dy*.55+ny*.7,tx,ty);ctx.quadraticCurveTo(bx+dx*.55-nx*.7,by+dy*.55-ny*.7,bx-nx,by-ny);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.globalAlpha=P.alpha*.7;ctx.strokeStyle=D.flash;ctx.beginPath();ctx.moveTo(bx+nx*.2,by+ny*.2);ctx.lineTo(bx+dx*.8,by+dy*.8);ctx.stroke();
+    if(!reduce&&P.impact<=0&&now>=q.fallAt){ctx.globalAlpha=.35*P.alpha;ctx.strokeStyle=D.flash;ctx.lineWidth=Math.max(1,s*.04);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-dx*.6,by-dy*.6);ctx.stroke()} // a streak behind it as it falls
+  }
   ctx.restore();
 }
 function drawGlyphStatus(ctx,g,s,now,visible,bareFloor=false){

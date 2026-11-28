@@ -1,29 +1,30 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1084-63d231dd5b0b"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1084-63d231dd5b0b"; // adventure creatures
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1084-63d231dd5b0b"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1084-63d231dd5b0b";
-import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1084-63d231dd5b0b";
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1104-7d110867219e"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1104-7d110867219e"; // adventure creatures
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1104-7d110867219e"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1104-7d110867219e";
+import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1104-7d110867219e";
 
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1084-63d231dd5b0b"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1084-63d231dd5b0b";
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1104-7d110867219e"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1104-7d110867219e";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1084-63d231dd5b0b";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1084-63d231dd5b0b";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1084-63d231dd5b0b";
-import { drawWildStego } from "./wild-stego-render.js?v=r1084-63d231dd5b0b"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1084-63d231dd5b0b"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1084-63d231dd5b0b"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1084-63d231dd5b0b";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1084-63d231dd5b0b";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1084-63d231dd5b0b";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1084-63d231dd5b0b";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1084-63d231dd5b0b";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1104-7d110867219e";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1104-7d110867219e";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1104-7d110867219e";
+import { drawWildStego } from "./wild-stego-render.js?v=r1104-7d110867219e"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1104-7d110867219e"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1104-7d110867219e"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1104-7d110867219e"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1104-7d110867219e";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1104-7d110867219e";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1104-7d110867219e";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1104-7d110867219e";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1104-7d110867219e";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1084-63d231dd5b0b";
-import { ACTION_MOTION } from "./action-motion.js?v=r1084-63d231dd5b0b"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1104-7d110867219e";
+import { ACTION_MOTION } from "./action-motion.js?v=r1104-7d110867219e"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 
@@ -540,6 +541,7 @@ const BODY = {
   triceratops(ctx, q) { drawTriceratopsBody(ctx, q, q.t * 1000); }, // 2026-11-18: triceratops-render.ts
   spinoRex(ctx, q) { drawSpino(ctx, q, q.t * 1000); },
   earthApato(ctx, q) { drawEarthApato(ctx, q, q.t * 1000); },
+  pachy(ctx, q) { drawPachy(ctx, q, q.t * 1000); },
   apatoClone(ctx, q) { drawApatoClone(ctx, q, q.t * 1000); },
   ashenMoth(ctx, q) { drawAshenMoth(ctx, q, q.t * 1000); }, // release 706
   mothChrysalis(ctx, q) { drawMothChrysalis(ctx, q, q.t * 1000); }, // release 708
@@ -1414,7 +1416,7 @@ function drawPackSprite(ctx, e, s, now, facing, def) {
   if (e.kind === "astralWorm" || e.kind === "astralMirage") return false; // Continuous morphology has state outside the shared sprite key.
   const m = typeof ctx.getTransform === "function" && typeof ctx.drawImage === "function" ? ctx.getTransform() : null;
   if (!m || !Number.isFinite(m.a) || m.b || m.c || m.a <= 0 || m.d <= 0 || !e.id) return false;
-  if (e.kind === "wormTentacle" || e.kind === "morphingBlob" || e.kind === "tremorWorm" || e.kind === "mountainTurtle" || e.kind === "nanobotKnight" || e.kind === "psychicCrystal" || e.kind === "voidWalker" || e.kind === "lightningGiant" || e.kind === "briarStag" || e.kind === "ashenMoth" || e.kind === "mothChrysalis" || e.kind === "crimsonTyrant" || e.kind === "doomChaser" || e.kind === "wildStego" || e.kind === "spinoRex" || e.kind === "triceratops" || e.kind === "earthApato" || e.kind === "apatoClone" || MONSTER_PACK[e.kind]?.farKin || MONSTER_PACK[e.kind]?.roofKin || MONSTER_PACK[e.kind]?.adventureKin || MONSTER_PACK[e.kind]?.duelistKin) return false; // exceptional bodies/poses are painted directly, including the Walker's teleport and dash states
+  if (e.kind === "wormTentacle" || e.kind === "morphingBlob" || e.kind === "tremorWorm" || e.kind === "mountainTurtle" || e.kind === "nanobotKnight" || e.kind === "psychicCrystal" || e.kind === "voidWalker" || e.kind === "lightningGiant" || e.kind === "briarStag" || e.kind === "ashenMoth" || e.kind === "mothChrysalis" || e.kind === "crimsonTyrant" || e.kind === "doomChaser" || e.kind === "wildStego" || e.kind === "spinoRex" || e.kind === "triceratops" || e.kind === "earthApato" || e.kind === "apatoClone" || e.kind === "pachy" || MONSTER_PACK[e.kind]?.farKin || MONSTER_PACK[e.kind]?.roofKin || MONSTER_PACK[e.kind]?.adventureKin || MONSTER_PACK[e.kind]?.duelistKin) return false; // exceptional bodies/poses are painted directly, including the Walker's teleport and dash states
   const scale = Math.max(.6, Number(e.scale) || 1), u = s * scale, k = (e.x + .5) * s, b = (e.y + .82) * s - (["astralWorm","astralMirage"].includes(e.kind)?0:e.hopLift || 0) * s * .2;
   const L = PACK_SPRITE.left * u, R = PACK_SPRITE.right * u, U = PACK_SPRITE.up * u, D = PACK_SPRITE.down * u;
   let sp = sprites.get(e.id);
@@ -1795,6 +1797,7 @@ export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, h
     // the Spinosaurus's grab: its bite-mark reticle on its prey (spino-render.ts)
     if (e.kind === 'spinoRex' && !e.dead && e.spinoGrab && visible(e)) drawSpinoMarks(ctx, e, s, now, enemies, 0, !!heights.reduceMotion);
     // the Earth Apatosaurus (apato-render.ts): its saplings, hazards, beam and lashing neck; a clone's coils; a duel foe's daze and venom
+    if (e.kind === 'pachy' && visible(e)) drawPachyGround(ctx, e, s, now, { quiet: !!heights.reduceMotion }); // the Pachycephalosaurus (pachy-render.ts): rocks, skulls, bone spikes, rings
     if (e.kind === 'earthApato' && !e.dead && visible(e)) drawApatoGround(ctx, e, s, now, { quiet: !!heights.reduceMotion, capture: !!heights.capture });
     if ((e.apatoLatched || e.apatoDazed > 0 || e.apatoVenom > 0) && !e.dead && visible(e)) drawApatoMarks(ctx, e, s, now, !!heights.reduceMotion);
     const tele = e.pack?.tele;

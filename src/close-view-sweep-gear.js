@@ -10,9 +10,10 @@
 // - Mirage of Blades: the three thrown blades as Standard View draws them (tool-forms.ts sweepBlade: a greatsword, a great
 //   axe and a shuriken), the same outline, size (× MIRAGE.size) and colours, laid flat and spun about the vertical.
 // No allocation per frame; every mesh is inside the triangle budgets the tests check.
-import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1084-63d231dd5b0b';
-import { rangedWeapon } from './items.js?v=r1084-63d231dd5b0b';
-import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1084-63d231dd5b0b';
+import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1104-7d110867219e';
+import { rangedWeapon } from './items.js?v=r1104-7d110867219e';
+import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1104-7d110867219e';
+import { skinnedGearParts } from './close-view-skins.js?v=r1104-7d110867219e'; // weapon and tool skins (cosmetics.ts), baked once each
 
 const FLOATS = 10; // close-view-models.ts MODEL_FLOATS (position, normal, RGB, alpha); a test pins the two together
 // ---------------------------------------------------------------- the Great Sweep (held gear recipe space)
@@ -25,12 +26,14 @@ export const GREAT_SWEEP_FORM = Object.freeze({
   guard: Object.freeze({ z: 1.55, half: .27, depth: .035, thick: .05 }),
   blade: Object.freeze({ base: 1.585, width: .29, thick: .045, top: Object.freeze([.24, .38, .22, .44, .30, .36]) }),
   colors: Object.freeze({ blade: 0x6b6d72, broken: 0xb9b5a6, guard: 0x8a6a3a, handle: 0x4a3626, pommel: 0x3a4246 }),
+  // the Crystalline skin (cosmetics.ts): the same stub with crystal regrown from its break, the broken edge's heights above the base
+  crystalTop: Object.freeze([.40, .62, .34, .76, .46, .58]),
 });
 const X = .17, Y = -.25;
-function sweepBlade() {
-  const F = GREAT_SWEEP_FORM.blade, n = F.top.length, face = [], edge = [];
+function sweepBlade(top = GREAT_SWEEP_FORM.blade.top) {
+  const F = GREAT_SWEEP_FORM.blade, n = top.length, face = [], edge = [];
   const col = (i) => -F.width + 2 * F.width * i / (n - 1);
-  const P = (i, top, side) => [X + side * F.thick, Y + col(i), F.base + (top ? F.top[i] : 0)];
+  const P = (i, up, side) => [X + side * F.thick, Y + col(i), F.base + (up ? top[i] : 0)];
   for (let i = 0; i + 1 < n; i++) for (const s of [1, -1]) {
     const a = P(i, false, s), b = P(i + 1, false, s), c = P(i + 1, true, s), d = P(i, true, s);
     face.push(s > 0 ? [a, b, c] : [a, c, b], s > 0 ? [a, c, d] : [a, d, c]);
@@ -39,9 +42,8 @@ function sweepBlade() {
   for (const [i, s] of [[0, -1], [n - 1, 1]]) { const a = P(i, false, 1), b = P(i, true, 1), c = P(i, true, -1), d = P(i, false, -1); edge.push(s < 0 ? [a, d, c] : [a, c, d], s < 0 ? [a, c, b] : [a, b, c]); } // the two outer edges
   return { face, edge };
 }
-const SB = sweepBlade();
-// heldPart-like: part() keeps (x - px) in the mesh with px = x; the writer adds px back. 60 triangles.
-export const HERO_GREAT_SWEEP = Object.freeze((() => {
+// heldPart-like: part() keeps (x - px) in the mesh with px = x; the writer adds px back. 66 triangles.
+const greatSweep = (SB) => Object.freeze((() => {
   const F = GREAT_SWEEP_FORM, C = F.colors, h = F.handle, mid = (h[0] + h[1]) / 2;
   return [
     part(prism(4), X, Y, mid, F.handleRadius, F.handleRadius, (h[1] - h[0]) / 2, C.handle), // the long handle (12)
@@ -51,6 +53,8 @@ export const HERO_GREAT_SWEEP = Object.freeze((() => {
     part(SB.edge, 0, 0, 0, 1, 1, 1, C.broken), // its broken edge and sides (14)
   ].map(Object.freeze);
 })());
+export const HERO_GREAT_SWEEP = greatSweep(sweepBlade());
+export const HERO_GREAT_SWEEP_CRYSTAL = greatSweep(sweepBlade(GREAT_SWEEP_FORM.crystalTop)); // the Crystalline skin's shape: the same triangles
 // ---------------------------------------------------------------- the Aether Orrery, floating over the open palm
 // Tiles (world units). `lift` above the palm socket, `forward` out along the forearm's level heading; the small spheres sit
 // `orbit` from the ball at `heights`, at angles `phases`, and turn `spin` rad/s (0 with reduced motion). Colours in `colors`.
@@ -111,6 +115,10 @@ export function closeViewHeldToolKind(save) {
   return w?.brawlerTool === 'great-sweep' ? 'great-sweep' : w?.orrery ? 'orrery' : '';
 }
 export const HELD_TOOL_TRIANGLES = Object.freeze({ 'great-sweep': GREAT_SWEEP_HELD_TRIANGLES, orrery: ORRERY_HELD_TRIANGLES });
+// Skins on the held tool (`gear.offhandSkin`): baked once each, within the held tool's own triangles (its share of the hero's
+// reservation is fixed): the Great Sweep's Crystalline stub is its shape; the Orrery's ball and spheres are recoloured.
+const ORRERY_PARTS = Object.freeze([coreMesh, ...moonMeshes].map((mesh) => Object.freeze({ mesh, px: 0, py: 0, pz: 0 })));
+const HELD_SKIN_SHAPES = Object.freeze({ crystalStub: Object.freeze({ 'great-sweep:held': HERO_GREAT_SWEEP_CRYSTAL }) });
 // ---------------------------------------------------------------- the writer
 // Writes the held tool after the hero's other equipment. `gear.offhand` names it; `gear.offhandSocket` is the hand's socket
 // matrix (16 numbers); alpha, tint and hit flash as the other gear; `gear.clock` (ms) and `gear.still` (reduced motion) turn
@@ -127,8 +135,8 @@ export function writeCloseViewHeldTool(out, offset, gear, limit = out?.length ??
   const need = HELD_TOOL_TRIANGLES[kind] * 3 * FLOATS; if (offset + need > Math.min(out.length, limit)) return offset;
   const ax = Math.hypot(m[0], m[1], m[2]), ay = Math.hypot(m[4], m[5], m[6]), az = Math.hypot(m[8], m[9], m[10]); if (Math.min(ax, ay, az) < 1e-6) return offset;
   if (kind === 'great-sweep') { // the hero gear transform (close-view-models.ts writeCloseViewHeroGear), scale .82
-    const k = .82;
-    for (const p of HERO_GREAT_SWEEP) for (let i = 0; i < p.mesh.length; i += MESH_FLOATS) { const a = p.mesh;
+    const k = .82, parts = gear.offhandSkin ? skinnedGearParts(HERO_GREAT_SWEEP, 'great-sweep:held', gear.offhandSkin, GREAT_SWEEP_HELD_TRIANGLES, HELD_SKIN_SHAPES) : HERO_GREAT_SWEEP;
+    for (const p of parts) for (let i = 0; i < p.mesh.length; i += MESH_FLOATS) { const a = p.mesh;
       const x = (a[i + 2] + p.pz - .79) * k, y = -(a[i] + p.px - .17) * k, z = -(a[i + 1] + .25) * k;
       out[offset++] = m[12] + m[0] / ax * x + m[4] / ay * y + m[8] / az * z; out[offset++] = m[13] + m[1] / ax * x + m[5] / ay * y + m[9] / az * z; out[offset++] = m[14] + m[2] / ax * x + m[6] / ay * y + m[10] / az * z;
       const nx = a[i + 5], ny = -a[i + 3], nz = -a[i + 4]; let qx = m[0] / ax * nx + m[4] / ay * ny + m[8] / az * nz, qy = m[1] / ax * nx + m[5] / ay * ny + m[9] / az * nz, qz = m[2] / ax * nx + m[6] / ay * ny + m[10] / az * nz; const l = Math.hypot(qx, qy, qz) || 1;
@@ -138,8 +146,9 @@ export function writeCloseViewHeldTool(out, offset, gear, limit = out?.length ??
   // The Orrery: world-up above the palm (world +z), a touch out along the hand's level heading; the ball and the spheres.
   const O = ORRERY_HELD, fx = m[0] / ax, fy = m[1] / ax, fl = Math.hypot(fx, fy) || 1, cx = m[12] + fx / fl * O.forward, cy = m[13] + fy / fl * O.forward, cz = m[14] + O.lift;
   const turn = gear.still ? 0 : (Number(gear.clock) || 0) / 1000 * O.spin;
-  offset = putMesh(out, offset, coreMesh, cx, cy, cz, gear);
-  for (let j = 0; j < moonMeshes.length; j++) { const a = O.phases[j] + turn; offset = putMesh(out, offset, moonMeshes[j], cx + Math.cos(a) * O.orbit, cy + Math.sin(a) * O.orbit, cz + O.heights[j], gear); }
+  const orb = gear.offhandSkin ? skinnedGearParts(ORRERY_PARTS, 'orrery:held', gear.offhandSkin, ORRERY_HELD_TRIANGLES) : ORRERY_PARTS;
+  offset = putMesh(out, offset, orb[0].mesh, cx, cy, cz, gear);
+  for (let j = 1; j < orb.length; j++) { const a = O.phases[j - 1] + turn; offset = putMesh(out, offset, orb[j].mesh, cx + Math.cos(a) * O.orbit, cy + Math.sin(a) * O.orbit, cz + O.heights[j - 1], gear); }
   return offset;
 }
 function putMesh(out, offset, mesh, x, y, z, gear) {

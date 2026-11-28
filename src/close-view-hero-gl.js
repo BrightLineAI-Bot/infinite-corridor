@@ -1,18 +1,47 @@
 // One indexed hero, sharing the scene's two actor phases. Ordinary model buffers are untouched.
 export const HERO_VERTEX_BODY = `
 in vec3 a_pos; in vec3 a_nrm; in vec2 a_uv; in float a_layer; in float a_class;
-out vec3 v_pos; out vec3 v_nrm; out vec2 v_uv; out float v_depth;
+out vec3 v_pos; out vec3 v_nrm; out vec2 v_uv; out float v_depth; out float v_crystal; out float v_hand;
 flat out int v_layer; flat out int v_class;
 uniform vec3 u_offset; // zero for the hero; a Shadow Boxing afterimage's place relative to it
-void main() { float d; vec3 p=a_pos+u_offset; gl_Position=project(p,d); v_depth=d; v_pos=p; v_nrm=a_nrm; v_uv=a_uv; v_layer=int(a_layer+.5); v_class=int(a_class+.5); }
+// a_class carries the palette class and, in its fraction, the vertex's crystal weight (HERO_CRYSTAL: forearms and shins; zero elsewhere)
+// and, in the fraction's low bits, its hand weight (heroClassFractions: the crystal on a grid of 32, the hand in eighths of a cell)
+void main() { float d; vec3 p=a_pos+u_offset; gl_Position=project(p,d); v_depth=d; v_pos=p; v_nrm=a_nrm; v_uv=a_uv; v_layer=int(a_layer+.5); int k=int(a_class+.5); v_class=k; v_crystal=clamp((a_class-float(k))/.4,0.0,1.0); v_hand=floor(fract((a_class-float(k))/.4*32.0)*8.0)/7.0; } // .4: HERO_CRYSTAL.step; 32, 8, 7: HERO_CRYSTAL.grid, .hand
 `;
 export const HERO_FRAGMENT_BODY = `
 precision highp sampler2DArray;
-in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth;
+in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth; in float v_crystal; in float v_hand;
 flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour
+vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
+// Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
+// weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
+// facet leaning to a pale tint and catching the light; elsewhere only a faint cool crystalline sheen and glint.
+vec3 crystalBody(vec3 result, vec3 c) {
+  float l=dot(c,vec3(.2126,.7152,.0722)), lean=clamp(abs(g_facet.x+g_facet.y)*.7,0.0,1.0);
+  vec3 ice=mix(vec3(.26,.42,.60),vec3(.66,.82,.94),smoothstep(.02,.5,l));
+  ice=mix(ice,g_facet.x+g_facet.y>0.0?vec3(.86,.78,.93):vec3(.62,.86,.98),.45*lean)+vec3(.30,.62,.72)*.06+g_glint*.4;
+  vec3 sheen=result*vec3(.90,.98,1.10)+vec3(.004,.012,.026)+g_glint*.08;
+  return mix(sheen,ice,smoothstep(0.0,1.0,v_crystal));
+}
+// Wraith armour (cosmetics step 5): the whole body is the robe's near-black cloth (the source's painted shading kept faintly in
+// it) with a faint cool rim where it turns from the eye; only the hands (v_hand, the hand skin weights, so the sleeve ends at the
+// wrist where the skin blends) keep their own palette. Inside the hood the mask and hair are in deep shade and the two lenses
+// a faint cold glow (HERO_WRAITH: the colours).
+vec3 wraithCloth(vec3 result, vec3 c) {
+  float l=dot(c,vec3(.2126,.7152,.0722)), rim=1.0-abs(dot(normalize(v_nrm),normalize(u_eye-v_pos)));
+  // the painted shading kept only faintly and the rim only at the silhouette (rim^4), so no painted curve (his chest) reads as a form
+  vec3 cloth=vec3(.068,.072,.082)*(.94+.14*smoothstep(.03,.5,l))+vec3(.10,.14,.19)*.8*rim*rim*rim*rim;
+  return mix(cloth,result,smoothstep(.35,.75,v_hand));
+}
+vec3 wraithHood(vec3 c) {
+  if(v_class==4) return vec3(.56,.74,.80)*(.55+.45*clamp(dot(c,vec3(.2126,.7152,.0722))/.7,0.0,1.0));
+  return vec3(.010,.011,.014)+c*.025;
+}
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>1.5&&(v_class==4||v_layer==1||v_class==0)) return wraithHood(c); // the Wraith's hood: lenses, mask and hair
   // Only the two added aperture lenses: all original mask/hair triangles remain source-painted.
   if (v_class==4) return vec3(.952941,.647059,.360784)*clamp(dot(c,vec3(.2126,.7152,.0722))/.7,0.0,1.0);
   if (v_layer==1 || v_class==0) return c; // silver mask and white hair remain source-painted
@@ -32,6 +61,8 @@ vec3 wayfarerPalette(vec3 c) {
     float skin=smoothstep(.05,.16,c.r-c.g)*smoothstep(.035,.12,c.g-c.b);
     result=mix(result,vec3(.188,.224,.204)*clamp(luminance*2.5,.35,1.4),skin);
   }
+  if(u_body>1.5) return wraithCloth(result,c);
+  if(u_body>.5) result=crystalBody(result,c);
   return result;
 }
 void main() {
@@ -44,6 +75,8 @@ void main() {
   ivec2 pixel=ivec2(gl_FragCoord.xy)&ivec2(3);
   if(u_alpha <= (bayer[pixel.y*4+pixel.x]+.5)/16.0) discard;
   if(u_pass>.5) { outColor=vec4(u_sil*.1,.1); return; }
+  g_facet=vec3(0.0); g_glint=vec3(0.0);
+  if(u_body>.5&&u_body<1.5) { vec3 F=normalize(cross(dFdx(v_pos),dFdy(v_pos))); if(dot(F,u_eye-v_pos)<0.0) F=-F; g_facet=F; vec3 dd; lightsAt(v_pos,F,22.0,dd,g_glint); }
   vec3 c=wayfarerPalette(texture(u_hero,vec3(v_uv,float(v_layer))).rgb)*u_tint;
   c=mix(c,vec3(.96,.34,.23),clamp(u_hit,0.0,1.0)*.6);
   vec3 dif,spe; lightsAt(v_pos,normalize(v_nrm),0.0,dif,spe);
@@ -52,6 +85,49 @@ void main() {
   outColor=vec4(finish(atmos(c,v_pos,v_depth,dif)),1.0);
 }
 `;
+// The crystal's weights (cosmetics step 4): per vertex, the share of its skin influence on the bones a crystal region names, so
+// it is 1 inside the region, 0 outside it and blends where the skin blends (the elbow, the knee). `forearm`: the LowerArm, Fist
+// and Thumb bones (from the elbow down); `shin` (Tim, 2026-11-28: "the feet and up to the shins... like it's made of ice"): the
+// LowerLeg and Foot bones, and the rigid laces tied to the feet (an unskinned mesh counts whole when its own node is named).
+// Packing (one static float, `a_class`, unchanged layout): palette class + `step` * crystal, crystal = max(forearm, shin) in
+// [0, 1]; `step` (.4) keeps the fraction below .5, so the class still rounds to itself. The shader reads it back as v_crystal.
+// Baked once per asset (setup only, cached per asset and region).
+// Cosmetics step 5 adds the hand weights (`hands`: the Fist and Thumb bones, the Wraith armour's bare hands) in the fraction's low bits:
+// heroClassFractions packs step * (crystal on a grid of `grid`, plus the hand in eighths of one grid cell), still below .5, and the
+// shader's v_crystal reads the whole fraction over `step` exactly as before (to within one cell, 1/32).
+export const HERO_CRYSTAL = Object.freeze({ nodes: /^(LowerArm|Fist\d?|Thumb\d)\.[LR]$/, shin: /^(LowerLeg|Foot|Toe\w*|Shoelace)\.[LR]$/, step: .4, grid: 32, hand: 7, hands: /^(Fist\d?|Thumb\d)\.[LR]$/ });
+const REGION = new Map();
+function regionWeights(asset, re) {
+  let byAsset = REGION.get(re); if (!byAsset) { byAsset = new WeakMap(); REGION.set(re, byAsset); }
+  let out = byAsset.get(asset); if (out) return out;
+  const a = asset.arrays, nodes = asset.meta.nodes; out = new Float32Array(asset.vertexCount);
+  for (const m of asset.meta.meshes) {
+    if (!(m.skin >= 0)) { if (re.test(nodes[m.node]?.name || '')) out.fill(1, m.firstVertex, m.firstVertex + m.vertexCount); continue; }
+    const joints = asset.skins[m.skin].joints;
+    for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { let w = 0; for (let k = 0; k < 4; k++) { const j = joints[a.joints[v * 4 + k]]; if (a.weights[v * 4 + k] > 0 && re.test(nodes[j]?.name || '')) w += a.weights[v * 4 + k]; } out[v] = Math.min(1, w); } }
+  byAsset.set(asset, out); return out;
+}
+export const heroForearmWeights = (asset) => regionWeights(asset, HERO_CRYSTAL.nodes);
+export const heroShinWeights = (asset) => regionWeights(asset, HERO_CRYSTAL.shin);
+const CRYSTAL = new WeakMap();
+// The packed crystal weight per vertex: max(forearm, shin). Cached per asset.
+export function heroCrystalWeights(asset) {
+  let out = CRYSTAL.get(asset); if (out) return out;
+  const f = heroForearmWeights(asset), l = heroShinWeights(asset); out = new Float32Array(asset.vertexCount);
+  for (let v = 0; v < out.length; v++) out[v] = Math.max(f[v], l[v]);
+  CRYSTAL.set(asset, out); return out;
+}
+// The hand weights the Wraith armour reads (cosmetics step 5): the same, on the hand bones only (HERO_CRYSTAL.hands).
+export const heroHandWeights = (asset) => regionWeights(asset, HERO_CRYSTAL.hands);
+// Crystal and hands into the fraction of the static palette class (setup only, cached per asset): step * (crystal on a grid of
+// `grid`, plus the hand in eighths of one grid cell, centred so the shader's floor never lands a cell low).
+const FRACTIONS = new WeakMap();
+export function heroClassFractions(asset) {
+  let out = FRACTIONS.get(asset); if (out) return out;
+  const W = heroCrystalWeights(asset), H = heroHandWeights(asset), C = HERO_CRYSTAL; out = new Float32Array(asset.vertexCount);
+  for (let v = 0; v < asset.vertexCount; v++) out[v] = C.step * (Math.round(W[v] * C.grid) + (Math.round(H[v] * C.hand) + .5) / (C.hand + 1)) / C.grid;
+  FRACTIONS.set(asset, out); return out;
+}
 export function createHeroGL(gl, compile, vertexCommon, fragmentCommon) {
   return { program: compile(gl, vertexCommon + HERO_VERTEX_BODY, fragmentCommon + HERO_FRAGMENT_BODY), asset: null, vao: null, dynamic: null, static: null, indices: null, texture: null, ready: false, failed: false, uploadBytes: 0 };
 }
@@ -77,7 +153,8 @@ export function prepareHeroGL(gl, s, asset) {
     const attr=(name,size,stride,offset)=>{const k=a[name]; if(k!==undefined&&k>=0){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,size,gl.FLOAT,false,stride,offset);}};
     attr('a_pos',3,24,0); attr('a_nrm',3,24,12);
     const data=new Float32Array(asset.vertexCount*4);
-    for(let i=0;i<asset.vertexCount;i++){data[i*4]=asset.arrays.uvs[i*2];data[i*4+1]=asset.arrays.uvs[i*2+1];data[i*4+2]=asset.arrays.materialLayers[i];data[i*4+3]=asset.arrays.paletteClasses[i];}
+    const fraction=heroClassFractions(asset); // the crystal and hand weights (Crystalline and Wraith armour)
+    for(let i=0;i<asset.vertexCount;i++){data[i*4]=asset.arrays.uvs[i*2];data[i*4+1]=asset.arrays.uvs[i*2+1];data[i*4+2]=asset.arrays.materialLayers[i];data[i*4+3]=asset.arrays.paletteClasses[i]+fraction[i];}
     gl.bindBuffer(gl.ARRAY_BUFFER,s.static);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);attr('a_uv',2,16,0);attr('a_layer',1,16,8);attr('a_class',1,16,12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,s.indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,asset.arrays.indices,gl.STATIC_DRAW);
     if(!reuse){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,s.texture);
@@ -100,7 +177,7 @@ export function uploadHeroFrame(gl,s,frame) {
 // drawn again in the body pass only, offset and fainter, never as wall silhouettes.
 export function drawHeroGL(gl,s,frame,pass,cam,light,silhouette) {
   const p=s.program,u=p.U;gl.useProgram(p.p);gl.bindVertexArray(s.vao);cam(p);light(p);
-  gl.uniform1i(u.u_hero,3);gl.uniform1f(u.u_pass,pass);gl.uniform1f(u.u_alpha,frame.alpha);gl.uniform1f(u.u_powerSuit,frame.powerSuit?1:0);gl.uniform3fv(u.u_tint,frame.tint);gl.uniform1f(u.u_hit,frame.hitFlash);gl.uniform3fv(u.u_sil,silhouette);gl.uniform3f(u.u_offset,0,0,0);
+  gl.uniform1i(u.u_hero,3);gl.uniform1f(u.u_pass,pass);gl.uniform1f(u.u_alpha,frame.alpha);gl.uniform1f(u.u_powerSuit,frame.powerSuit?1:0);gl.uniform1f(u.u_body,frame.bodyShade>0?frame.bodyShade:0);gl.uniform3fv(u.u_tint,frame.tint);gl.uniform1f(u.u_hit,frame.hitFlash);gl.uniform3fv(u.u_sil,silhouette);gl.uniform3f(u.u_offset,0,0,0);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,s.texture);gl.drawElements(gl.TRIANGLES,frame.indexCount,gl.UNSIGNED_SHORT,0);
   let draws=1;const n=pass>.5?0:Math.min(frame.ghostCount|0,(frame.ghosts?.length|0)>>2);
   if(n>0){gl.uniform3fv(u.u_tint,frame.ghostTint);gl.uniform1f(u.u_hit,0);for(let i=0;i<n;i++){const o=i*4;gl.uniform3f(u.u_offset,frame.ghosts[o],frame.ghosts[o+1],frame.ghosts[o+2]);gl.uniform1f(u.u_alpha,frame.ghosts[o+3]);gl.drawElements(gl.TRIANGLES,frame.indexCount,gl.UNSIGNED_SHORT,0);draws++;}gl.uniform3f(u.u_offset,0,0,0);}

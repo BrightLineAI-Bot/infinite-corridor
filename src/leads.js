@@ -12,16 +12,16 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { hashSeed } from "./random.js?v=r1084-63d231dd5b0b";
-import { crossingRolled } from "./world.js?v=r1084-63d231dd5b0b";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1084-63d231dd5b0b";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1084-63d231dd5b0b";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1084-63d231dd5b0b";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1084-63d231dd5b0b";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1084-63d231dd5b0b"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive } from "./world-leads.js?v=r1084-63d231dd5b0b"; // Phase 6: the strong lead (G3)
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1084-63d231dd5b0b"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { threadFound } from "./threads.js?v=r1084-63d231dd5b0b"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1084-63d231dd5b0b"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { hashSeed } from "./random.js?v=r1104-7d110867219e";
+import { crossingRolled } from "./world.js?v=r1104-7d110867219e";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1104-7d110867219e";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1104-7d110867219e";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1104-7d110867219e";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1104-7d110867219e";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1104-7d110867219e"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive } from "./world-leads.js?v=r1104-7d110867219e"; // Phase 6: the strong lead (G3)
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1104-7d110867219e"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { threadFound } from "./threads.js?v=r1104-7d110867219e"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1104-7d110867219e"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -107,6 +107,12 @@ export const RUMOURS = Object.freeze({
   turves: Object.freeze({ modes: [0, 1], set: "turves", title: "Peat in the crossings",
     open: (save) => !threadFound(save, "turves").length,
     line: (where) => `Somebody's been leaving cut peat in the crossings ${where}, they say: good turves, set up out of the wet, and not one of them burned. Nobody will put them on a fire. Nobody can say why not.` }),
+  // 2026-11-28 (story version 9): the Midwife's Ribbons, told by name and home until its first ribbon is found (then it is a quest).
+  // Its home lies 72 sections out and more, so only someone standing `from` sections walked out or farther tells it: a Refuge
+  // vendor never sends a new Wayfarer that far.
+  ribbons: Object.freeze({ modes: [0, 1], set: "ribbons", title: "Red ribbons in the crossings", from: 50,
+    open: (save) => !threadFound(save, "ribbons").length,
+    line: (where) => `Red ribbons, tied on stones in the crossings ${where}, they say, the way a midwife ties one on a gate where a child came safe. There are no gates out there. Nobody can say whose children.` }),
   // Phase 6 (2.7): from Infinite II, the nearest Revenant horde crossing not yet entered, while the first horde's certain reliquary
   // waits and the pool still holds something to find. Found by the horde's own hash (world-finds.ts nearestHorde).
   // Every offered goal can be completed (2026-11-25): told floor or not (`always`), like the strong lead: the first horde's reliquary
@@ -122,7 +128,7 @@ export const RUMOURS = Object.freeze({
   wonder: Object.freeze({ modes: [0, 1], title: "A wonder",
     line: (w, rx, ry) => `People speak of ${WONDERS.kinds[w.kind].name} ${compassWords(w.rx - rx, w.ry - ry)}, about ${w.d} section${w.d === 1 ? "" : "s"} off.` }),
 });
-export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "lamplighter", "bells", "washing", "turves", "wonder"]);
+export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "lamplighter", "bells", "washing", "turves", "ribbons", "wonder"]);
 // The people whose idle words may become a rumour (by object id; the hamlets' folk and the Listener towns' cooks by kind, in
 // game.ts). Hollis is not one: his talk points the way to the Refuge's farm and quarry (refuge-lands.ts), which a rumour must not hide.
 export const RUMOUR_SPEAKERS = Object.freeze(["vendor-vela", "warden-oren", "keeper-sela", "cairn-keeper", "vendor-iona", "resident-tarn", "vendor-mora", "resident-esh"]);
@@ -182,6 +188,7 @@ export function nextRumour(save, rx = 0, ry = 0, always = false) {
       return { id: `wonder:${w.rx},${w.ry}`, kind, text: K.line(w, rx, ry), rx: w.rx, ry: w.ry, name: WONDERS.kinds[w.kind].atlas };
     }
     if (live.some((r) => r.kind === kind)) continue;
+    if (K.from != null && Math.abs(rx) + Math.abs(ry) < K.from) continue; // told only so far out (`from`, sections walked)
     if (kind === "horde") { if (!K.open(save)) continue; const h = nearestHorde(save, rx, ry); if (!h) continue; return { id: `horde:${h.rx},${h.ry}`, kind, text: K.line(h), rx: h.rx, ry: h.ry, dungeon: h.dungeon, name: K.title }; }
     if (K.set) { if (K.passive ? arcanaHas(save, K.passive) : !K.open(save)) continue; const e = homeEdge(save, K.set); return { id: `arcana:${K.set}`, kind, text: K.line(arcanaHint(K.set, saveFrame(save))), rx: e.rx, ry: e.ry, name: K.title }; }
     if (K.open(save)) return { id: kind, kind, text: K.line(), name: K.title };

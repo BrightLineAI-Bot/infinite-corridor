@@ -6,11 +6,11 @@
 // (monster-pack.ts ATTACK_MODULES.qb*, QB_MOVES, QB_ORB): the rend lands as its wind-up ends, every flurry swipe on its strike
 // tick, the pounce rises, dives and lands with the game's phases, the spiral turns with its orbs, the wave lands its slam,
 // the barrage gallops. Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale, QB_MOVES } from "./monster-pack.js?v=r1084-63d231dd5b0b";
+import { ATTACK_MODULES, packWindupScale, QB_MOVES } from "./monster-pack.js?v=r1104-7d110867219e";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, boneLocalToWorld, writeSkin, poseAnimalLeg,
-  createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1084-63d231dd5b0b";
+  blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
+} from "./close-view-beast-rig.js?v=r1104-7d110867219e";
 
 export const QB_RIG = Object.freeze({
   closeViewScale: 1.25, // the beasts share the Giant's Close View size (Tim, 2026-11-11)
@@ -332,10 +332,7 @@ export function sampleQb(tr, e, env) {
     let turn = Math.max(-1, Math.min(1, dt * rate)) * delta; if (!e.pack?.attack && tr.gait.moving < .1) turn = Math.max(-G.standTurnMax * dt, Math.min(G.standTurnMax * dt, turn)); tr.yaw += turn; }
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw);
   const key = e.pack?.attack ? `${e.pack.attack}:${e.pack.seq}:${e.pack.phase === 'strike' ? 'strike' : ''}` : e.pack?.evade?.t > 0 ? 'evade' : dead ? 'death' : 'move';
-  if (tr.key === '' || !(gapMs <= G.blendMs)) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < K; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, K, now, gapMs, G.blendMs);
   W.set(tr.shown);
   if (ACT.beat >= 0 && ACT.beat !== tr.beatSeq) { tr.beatSeq = ACT.beat; tr.beatAt = now; tr.beatK = ACT.beatK; } else if (ACT.beat < 0) tr.beatSeq = -1;
   if (ACT.contact && !tr.contactWas) { tr.impactAt = now; tr.impactK = /Wave|Pounce|leapSlam/.test(ACT.phase) ? 1 : .55; }
