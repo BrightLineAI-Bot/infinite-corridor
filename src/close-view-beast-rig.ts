@@ -193,14 +193,27 @@ export function strikeCurve(x, contact, { load = .55, antic = .25, over = .18, s
   if (x < settle) { const t = (x - contact) / Math.max(1e-6, settle - contact); return 1 + over * Math.sin(Math.PI * Math.min(1, t * 1.4)) * (1 - t); }
   return 1;
 }
-// The crossfade between acts most beasts share: the act's pose vector V (n long) into tr.shown. A new act (its key) blends from
-// the pose last shown over blendMs; the first sight, a gap longer than the blend (a hidden tab, sparse frames) or a `snap` (a
-// teleport) shows the act as it is now, never a stale pose. Returns the blend (0..1).
-export function blendActs(tr, key, V, n, now, gapMs, blendMs, snap = false) {
-  if (tr.key === '' || !(gapMs <= blendMs) || snap) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / blendMs);
-  for (let k = 0; k < n; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+// The crossfade between acts every beast shares: the act's pose vector V (n long) into `out` (tr.shown unless given). A new act
+// (its key) blends from the pose last shown over blendMs; the first sight, a gap longer than the blend (a hidden tab, sparse
+// frames) or a `snap` (a teleport) shows the act as it is now, never a stale pose. Returns the blend (0..1).
+// `opt` is one of ACT_BLEND's variants (the ways the beasts' own inline crossfades differed, kept exactly):
+//   gapBlends  - a gap up to this many blends still blends (1: the blend's own length)
+//   resetBlend - a reset (first sight, long gap, snap) always ends a blend under way, not only when the act changed
+//   settle     - once a blend completes, the act's vector becomes the blend's start (from = V)
+//   perAct     - a new act blends over `actMs` (its own time, falling back to blendMs), kept in tr.blendFor
+export const ACT_BLEND = Object.freeze({
+  shared: Object.freeze({ gapBlends: 1, resetBlend: false, settle: false, perAct: false }), // giant, stag, turtle, knight, questing, duelist, walker
+  lenient: Object.freeze({ gapBlends: 4, resetBlend: true, settle: false, perAct: false }), // moth, stalker, worm
+  lenientSettle: Object.freeze({ gapBlends: 4, resetBlend: true, settle: true, perAct: false }), // spino
+  hardReset: Object.freeze({ gapBlends: 1, resetBlend: true, settle: false, perAct: false }), // listener
+  perAct: Object.freeze({ gapBlends: 1, resetBlend: false, settle: false, perAct: true }), // dragon
+});
+export function blendActs(tr, key, V, n, now, gapMs, blendMs, snap = false, opt = ACT_BLEND.shared, out = tr.shown, actMs = blendMs) {
+  if (tr.key === '' || !(gapMs <= blendMs * opt.gapBlends) || snap) { if (opt.resetBlend || key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
+  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; if (opt.perAct) tr.blendFor = actMs; tr.key = key; }
+  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / (opt.perAct ? tr.blendFor || blendMs : blendMs));
+  for (let k = 0; k < n; k++) out[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  if (opt.settle && blend >= 1) tr.from.set(V);
   return blend;
 }
 // A damped kick at time x seconds after an impulse (1 at 0, oscillating down to 0).
