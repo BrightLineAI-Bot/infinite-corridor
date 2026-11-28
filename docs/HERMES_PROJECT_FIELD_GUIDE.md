@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Crossing Sigils lead to the front door
+## Release 1097 — Crossing Sigils lead to the front door
 
 Tim, 2026-11-28: "Crossing sigils should just take you out of the dungeon and should just take you to the front door of the dungeon, or the Pentagon... that's just how they work." He also does not want them to target Waystones. Before, from inside an interior a sigil left by the ordinary way out (`leaveDungeon`) and then, when a Wayglass was chosen in the Atlas, carried on to it (release 449); from a Pentagon chamber that way out was the door of the chamber you came in by, and with a Waystone picked in the sigil Atlas the button warped to the stone instead (no sigil burned) or, inside, was disabled.
 
