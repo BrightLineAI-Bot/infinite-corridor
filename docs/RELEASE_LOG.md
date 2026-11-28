@@ -15,12 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1096 (this merge, #768); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1098 (this merge, #770); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1098 | Claude | claude/narrative-1128 / #770 | The Midwife's Ribbons (story version 9) | Merged (#770); preview follows. |
+| 1097 | Claude | claude/sigil-front-door / #769 | Crossing Sigils lead to the front door | Merged (#769); preview follows. |
 | 1096 | Claude | claude/beast-blend-unify / #768 | One act crossfade for every beast | Merged (#768); preview follows. |
 | 1095 | Claude | claude/female-cost-bimodal / #767 | Hero pose-state shape and a fair cost test | Merged (#767); preview follows. |
 | 1094 | Claude | claude/waystone-warp / #766 | Waystone warp | Merged (#766); preview follows. |

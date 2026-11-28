@@ -63,12 +63,17 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // (`shared: { 8: ["far"] }`, 19 to 70 walked; never the deep band, so nothing past 70 or 1000 changes), splitting the slots of
 // crossings first entered from then on and adding none; the budget stays 0.12. Crossings pinned at version 0 to 7 roll exactly as
 // before; at version 8 a crossing holds a piece exactly where version 7 would, and only the far band's shared slots are re-split.
-export const STORY_BUDGET = { version: 8, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12 }, firstTenGivesWay: 4 };
+// Story version 9 (2026-11-28, the daily narrative pass): the Midwife's Ribbons joins the shared roll of a new band, `reaches`
+// (71 walked to FAR_REALMS.start - 1: past the far band and short of the far realms, the stretch whose pool was thinnest),
+// splitting the slots of crossings first entered from then on and adding none; the budget stays 0.12. Crossings pinned at version
+// 0 to 8 roll exactly as before; at version 9 a crossing holds a piece exactly where version 8 would, and only the shared slots of
+// that stretch are re-split. Nothing inside 71 walked or past 1000 straight-line changes.
+export const STORY_BUDGET = { version: 9, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
 // from FAR_REALMS.start out. Every other band is measured in sections walked (|rx| + |ry|).
-export const THREAD_BANDS ={ near: [3, READING_BANDS.middle], middle: [READING_BANDS.campaign + 1, READING_BANDS.far], far: [READING_BANDS.middle + 1, 70], deep: [READING_BANDS.far + 1, Infinity], beyond: [FAR_REALMS.start, Infinity] };
+export const THREAD_BANDS ={ near: [3, READING_BANDS.middle], middle: [READING_BANDS.campaign + 1, READING_BANDS.far], far: [READING_BANDS.middle + 1, 70], deep: [READING_BANDS.far + 1, Infinity], beyond: [FAR_REALMS.start, Infinity], reaches: [71, FAR_REALMS.start - 1] }; // reaches (story version 9): walked, so never inside the far band (to 70) and never in the far realms (a straight line of 1000 is at least 1000 walked)
 const STRAIGHT_BANDS = new Set(["beyond"]);
 export const THREADS = {
   lamplighter: { title: "The Lamplighter's Round", band: "near", relic: "lamp", colour: "#ffcf7a",
@@ -280,6 +285,21 @@ export const THREADS = {
       "The last is not peat but grey clay, from under the bottom bank, and set in it are footprints: a child's bare feet, and a dog's beside them, sharp-edged, as if made this morning. The bark: \"Under all of it. Somebody walked out here before there was any moss, and the moss began over them and kept it. I have cut no more. Let the rest lie.\"",
     ],
     ending: "On Scarrow Moss, under the cloud, the peat lay in banks, each laid down over the one before, and whatever fell in it was kept: a leaf, a lid, a child's shoe, a summer nobody living had seen. The village burned it, and slept warm in rooms that smelled of other lives, and the moss went down a little every winter and did not come back. Hester Mayne cut down through it to the clay and found where it began: a child and a dog, walking out together. She cut no more. Out along the drove road the turves she would not burn still lie in dry places, a long way from any fire." },
+  // The daily narrative pass (2026-11-28, story version 9; docs/narrative-bible.md section 6 item 5): the Midwife's Ribbons. A
+  // thread of the deep reaches (band `reaches`, 71 walked to the far realms), home south-west: a village midwife is sent for from
+  // farther and farther out, and every child she holds is a child to her, while each mother takes back something else (a wren, a
+  // hare, something warm in the grass), and none of them is wrong. Section 1's "everything met is a rendering", and the drift
+  // from human to less human with distance, none of it said. It does not end on the Wayfarer.
+  ribbons: { title: "The Midwife's Ribbons", band: "reaches", relic: "ribbon", colour: "#b8443c", shared: { 9: ["reaches"] },
+    pieces: [
+      "A strip of red flannel tied in a bow round a stone, the way a midwife marks a house where a child came safe. A card is tucked under the knot, in a firm hand: \"Ebb Common. A boy, at the turn of the night, both well. I tie one on the gate so the street knows. M. Tull, midwife.\"",
+      "A second ribbon, tied round a gatepost with no fence on either side of it. The card: \"Sent for past the last farm, by a man I had never seen. A girl, small and loud. I gave her to her mother, and her mother laughed and said, but she's a wren, look at her. I looked. She was a girl. Mothers say things.\"",
+      "A third ribbon, round a turf stone. \"Farther. A woman in a house of turf, labouring alone. What came had ten fingers and ten toes, and I said so. She turned it to the light and said, a hare, a little hare, as if I had lied to spare her. She was not sorry. She held it the way a hare is held. Thirty years at this, and I could not tell you what I saw.\"",
+      "A fourth ribbon, tied round a thorn. \"No house. There was the mother, and I could not have said what she was, only where: low in the grass, warm, breathing like a bellows. I did what I know. It came, and in my arms it was a child, and I wrapped it, and she took it from me with something that was not hands. I think she saw me the way I saw it. I think she took me for something kind.\"",
+      "A fifth ribbon, faded nearly white. \"I cannot find the road back to Ebb Common, and I have stopped minding. Every one I deliver out here is a child while I hold it and something else the moment I give it back. I do not think it is them that change. I keep tying the ribbons. Somebody should know a child came safe.\"",
+      "The last is not a ribbon, only the card, pinned to the ground with a hairpin. \"Sent for again, and I went. It was very large, and very old, and very quiet, and I do not know how long it laboured; there was no night out there to count by. When it came I held it, and it was a boy, at the turn of the night, both well. I have tied my last ribbon on him. Let them say what he is.\"",
+    ],
+    ending: "Margery Tull was the midwife at Ebb Common for thirty years, and tied a red ribbon on every gate where a child came safe. Then she was sent for from farther out, by people she did not know, and then by mothers she could not have named, and she went, because a midwife goes. Every one she held was a child, ten fingers, crying, and every mother took back something else, a wren, a hare, a warmth in the grass, and none of them was wrong. Out where she went there are no gates, so the ribbons are tied on stones and thorns, faded nearly white. Something very large and very old wears one, somewhere, and is well." },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
@@ -346,6 +366,7 @@ export const THREADS = {
 export const THREAD_GIFTS = Object.freeze({
   washing: Object.freeze({ marks: 40, label: "40 marks, left on the post by the steps" }),
   turves: Object.freeze({ marks: 40, label: "40 marks, the price of a winter's peat, left under the last turf" }), // story version 8: the Washing's gift, no ability
+  ribbons: Object.freeze({ marks: 60, label: "60 marks, her fees, folded in the last card" }), // story version 9: no ability; a little more than the near threads' gift, as it lies 71 or more sections out
 });
 export const THREAD_ORDER = Object.keys(THREADS);
 const FIRST_THREADS = THREAD_ORDER.filter((id) => !THREADS[id].wave && !THREADS[id].shared); // the first ten (release 627): what a crossing offered then, it still offers
@@ -582,6 +603,7 @@ export const arcanaUnlockFrom = (from) => Object.entries(ARCANA_UNLOCKS).find(([
 export const THREAD_TRAILS = Object.freeze({
   washing: Object.freeze({ radius: 40, notice: "DOWNSTREAM", unit: "bundles", lead: "Nell Ashby's washing, carried downstream" }),
   turves: Object.freeze({ radius: 40, notice: "OFF THE MOSS", unit: "turves", lead: "Hester Mayne's turves, carried off the moss" }), // story version 8
+  ribbons: Object.freeze({ radius: 40, notice: "SENT FOR", unit: "ribbons", lead: "Margery Tull's ribbons, tied where a child came safe" }), // story version 9
 });
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // Normalises save.lore.trails (thread-trails.ts), save.lore.threadDry (THREAD_CERTAIN) and save.lore.threadGifts when present, in place (types.ts freshSave and
