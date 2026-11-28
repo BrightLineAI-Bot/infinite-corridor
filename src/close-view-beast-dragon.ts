@@ -12,7 +12,7 @@
 import { DRAGON_ART } from "./crimson-dragon-render.ts";
 import { DOOM_ART } from "./doom-chaser-render.ts";
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, boneLocalToWorld, writeSkin, poseAnimalLeg,
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
 } from "./close-view-beast-rig.ts";
 
@@ -316,10 +316,7 @@ export function sampleDragon(tr, e, env) {
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw);
   // a new pose inside one attack blends too (the aerial slam's hang, dive and landing), over its own time where it has one
   const key = e.pack?.attack ? `${e.pack.attack}:${e.pack.seq}:${ACT.pose}` : e.pack?.evade?.t > 0 ? 'evade' : dead ? 'death' : 'move';
-  if (tr.key === '' || !(gapMs <= G.blendMs)) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.blendFor = G.poseBlendMs[ACT.pose] || G.blendMs; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / (tr.blendFor || G.blendMs));
-  for (let k = 0; k < K; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, K, now, gapMs, G.blendMs, false, ACT_BLEND.perAct, tr.shown, G.poseBlendMs[ACT.pose] || G.blendMs);
   W.set(tr.shown);
   if (ACT.beat >= 0 && ACT.beat !== tr.beatSeq) { tr.beatSeq = ACT.beat; tr.beatAt = now; tr.beatK = ACT.beatK; } else if (ACT.beat < 0) tr.beatSeq = -1;
   if (ACT.contact && !tr.contactWas) { tr.impactAt = now; tr.impactK = /Wave|Pounce|leapSlam|Dive|Fall/.test(ACT.phase) ? 1 : .55; }
