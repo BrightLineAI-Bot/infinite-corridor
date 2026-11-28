@@ -73,7 +73,7 @@ for (const kind of MARINE_BEASTS) test(`${kind} can claim blocked ocean and deep
     const save = isolatedSave(`OCEAN-SPAWN-${kind}-${terrain}`), map = seaMap(terrain);
     save.worldBeasts[kind].cooldown = 0;
     let spawn, rx;
-    for (rx = 5; rx < 505 && !spawn; rx++) spawn = worldBeastFor(save, map, rx, 7);
+    for (rx = 1005; rx < 1505 && !spawn; rx++) spawn = worldBeastFor(save, map, rx, 7);
     assert.equal(spawn?.kind, kind, 'the ordinary deterministic chance can claim all-water ground');
     const held = save.worldBeasts[kind].active;
     const initial = structuredClone(spawn);

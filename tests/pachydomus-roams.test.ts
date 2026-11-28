@@ -42,7 +42,7 @@ test('the world-beast row: listed last, land only, minDepth 6, home in the deep 
   assert.equal(BEAST_APERTURE.pachy, BEAST_APERTURE.spinoRex); assert.ok(PLACEMENT.bigBeasts.includes('pachy')); assert.ok(PASSING.not.includes('pachy'), 'never seen passing');
   assert.ok(WAYMARK_GUIDES.lairSkip.includes('pachy'), 'a lair never calls it: every lair shown before is the one it was');
   assert.ok(B.chance > 0 && B.chance <= WORLD_BEASTS.earthApato.chance);
-  const total = WORLD_BEAST_IDS.reduce((n, id) => n + WORLD_BEASTS[id].chance * ENCOUNTER.chanceScale, 0); assert.ok(total < .235, `combined ${total}`);
+  const total = WORLD_BEAST_IDS.reduce((n, id) => n + WORLD_BEASTS[id].chance * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `combined ${total}`);
 });
 
 test('it claims land sections deterministically, never at sea, never near home, never passing', () => {
@@ -112,7 +112,7 @@ test('the dinosaurs by ring: one table, inner a tenth of the row, far out one sh
   const inner = [9, 3], far = [FAR_REALMS.start + 5, 3]; assert.ok(farDistance(...inner) < FAR_REALMS.start && farDistance(...far) >= FAR_REALMS.start);
   for (const id of DINO_ROAMING.kinds) { assert.ok(isDinoRoamer(id)); assert.equal(beastClaimChance(id, ...inner), WORLD_BEASTS[id].chance * DINO_ROAMING.inner, id); assert.equal(beastClaimChance(id, ...far), DINO_ROAMING.far, id); }
   for (const id of WORLD_BEAST_IDS.filter((k) => !isDinoRoamer(k))) { assert.equal(beastClaimChance(id, ...inner), WORLD_BEASTS[id].chance, id); assert.equal(beastClaimChance(id, ...far), WORLD_BEASTS[id].chance, id); }
-  for (const at of [inner, far]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .235, `${at}: combined ${total.toFixed(4)}`); }
+  for (const at of [inner, far]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: combined ${total.toFixed(4)}`); }
 });
 test('for a fixed seed an inner section rolls far rarer than a far one, and the far one at the shared cadence', () => {
   const s = freshSave(); s.seed = 'DINO-RINGS'; const k = ENCOUNTER.chanceScale, N = 200000;

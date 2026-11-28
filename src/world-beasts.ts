@@ -190,7 +190,7 @@ export const WORLD_BEASTS = {
   // (PACHY_ROOMS) and as the odd rock (PACHY_AMBUSH). Its vitals are PACHY_PROFILE's (at the Spinosaurus's level). Its chance is the room
   // left under encounter-pacing's combined bound (the fifteen older rows sum to .334 against .3357): far rarer than the Apatosaurus.
   pachy: {
-    kind: PACHY_KIND, name: PACHY_PROFILE.name, chance: .0015, minDepth: 6, cooldownSlain: 26, cooldownEscaped: 30,
+    kind: PACHY_KIND, name: PACHY_PROFILE.name, chance: .009 /* the Earth Apatosaurus's rarity; inner ring ×DINO_ROAMING.inner */, minDepth: 6, cooldownSlain: 26, cooldownEscaped: 30,
     hitsToKill: PACHY_PROFILE.hitsToKill, hpPerLevel: PACHY_PROFILE.hpPerLevel, damageShare: PACHY_PROFILE.damageShare, speed: PACHY_PROFILE.speed, attackGap: PACHY_PROFILE.attackGap, staggerResistance: PACHY_PROFILE.staggerResistance, rewardMarks: 200, rewardPerLevel: 20,
     home: "forest", retreatMoves: "walk",
     flee: "The Pachydomus knocks its dome on the ground once, hoots, and trots off toward the deep woods to find something easier to eat.",
@@ -204,11 +204,11 @@ export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
 // more common, they can share the regular world beast cadence"). For the `kinds`, a section's claim chance is its row's `chance` times
 // `inner` inside the far realms' line (far-realms.ts farDistance from Ember Refuge below FAR_REALMS.start, the line BEAST_HOMELANDS
-// uses), and `far` at or beyond it. `far` is the most the four can share while the combined per-section chance far out stays under
-// encounter-pacing's bound (.235 after ENCOUNTER.chanceScale: the twelve other rows sum to .285, so four at .0125 make .2345; four at the
-// regular .025 would make .2695). Their roll is drawn at `resolution` steps (the others' at 1000), so the inner chances stay exact.
+// uses), and `far` at or beyond it: the regular world-beast cadence (.025, the Briar Stag's). Far out the combined per-section chance
+// stays under encounter-pacing's bound (.27 after ENCOUNTER.chanceScale, raised from .235 with Tim's approval, 2026-11-28: the twelve
+// other rows sum to .285, so four at .025 make .2695). Their roll is drawn at `resolution` steps (the others' at 1000), so the inner chances stay exact.
 // Every other beast's roll is unchanged, and the dinosaurs are listed last, so none of them takes a section from an older beast.
-export const DINO_ROAMING = { inner: .1, far: .0125, kinds: ["wildStego", "spinoRex", "earthApato", "pachy"], resolution: 1e6 };
+export const DINO_ROAMING = { inner: .1, far: .025, kinds: ["wildStego", "spinoRex", "earthApato", "pachy"], resolution: 1e6 };
 export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // The chance beast `id` claims section (rx, ry) when free (before encounterChance).
 export function beastClaimChance(id, rx, ry) {
