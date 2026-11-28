@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — cosmetics: Crystalline armour
+## Release 1102 — cosmetics: Crystalline armour
 
 Tim (2026-11-28), cosmetics step 4: a body skin, "Crystalline armour", for both Wayfarers in both views. His words: the forearms "merge into crystal", crystal pieces on the body, "maintain the similar svelte profile, so it's not adding too much and making it bulky". Built on step 2 (skins, caches); step 3 (Wraithsteel) is a separate branch and its `COSMETICS` entries are a separate block.
 
