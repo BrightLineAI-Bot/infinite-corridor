@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1102 (this merge, #773); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1103 (this merge, #774); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1103 | Claude | claude/cosmetics-wraith-armour / #774 | Cosmetics: Wraith armour | Merged (#774); preview follows. |
 | 1102 | Claude | claude/cosmetics-crystal-armour / #773 | Cosmetics: Crystalline armour | Merged (#773); preview follows. |
 | 1101 | Claude | claude/cosmetics-wraithsteel / #772 | Cosmetics: the Wraithsteel set | Merged (#772); preview follows. |
 | 1100 | Claude | claude/pecky-domis-roams | Pachydomus rename + roaming; dinosaurs by ring | In flight. |
