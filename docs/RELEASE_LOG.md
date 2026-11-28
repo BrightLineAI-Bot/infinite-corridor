@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1100 (this merge); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1101 (this merge, #772); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1101 | Claude | claude/cosmetics-wraithsteel / #772 | Cosmetics: the Wraithsteel set | Merged (#772); preview follows. |
 | 1100 | Claude | claude/pecky-domis-roams | Pachydomus rename + roaming; dinosaurs by ring | In flight. |
 | 1099 | Claude | claude/cosmetics-skins / #771 | Cosmetics: skins, Wardrobe caches, the Crystalline set and the Jitte | Merged (#771); preview follows. |
 | 1098 | Claude | claude/narrative-1128 / #770 | The Midwife's Ribbons (story version 9) | Merged (#770); preview follows. |

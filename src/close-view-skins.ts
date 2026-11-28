@@ -10,6 +10,8 @@
 // crystal's inner light, an emissive colour of the game's Close View (close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive), so it
 // glows in the dark. Where the cap leaves room, small three-faced crystal shards grow from the blade, haft or barrel, each with
 // one lit face. Every skin is the same weapon in a different material: same grip, silhouette and reach.
+// The Wraithsteel palette (step 3, `kind: 'iron'`) recolours the same way into blackened iron with smoked edges, and grows small
+// hooked barbs with one lit seam face where the cap leaves room (the same baking, the same caps).
 import { MESH_FLOATS } from './close-view-mesh.ts';
 import { cosmetic } from './cosmetics.ts';
 
@@ -28,6 +30,21 @@ export const CLOSE_VIEW_SKIN_PALETTES = Object.freeze({
     dark: Object.freeze({ mul: Object.freeze([.78, .9, 1.1]), add: Object.freeze([.05, .07, .11]) }),
     shard: Object.freeze({ faces: Object.freeze([0xdcedf9, 0xf4faff]), length: .11, radius: .02, lean: .62, inset: .004, spread: .6 }),
     crystalAt: .5, steelAt: .3, steelSat: .14, lightSat: .45, lightAt: .42 }),
+  // Wraithsteel (step 3, Tim: "blackened iron with smoky edges and a faint cold glow along the seams"; the Wraith armour's match).
+  // `kind: 'iron'`: the bright and steel parts become near-black iron, `low` at the grip end darkening to `high` toward the tip, a
+  // facet turned toward the light leaning to the blue-grey `sheen` (`sheenShare` at most), and the vertices farthest from the
+  // part's own centre line (its edges) smoked toward `edge` (`edgeShare` at most, more toward the tip); grips, hafts and dark metal
+  // go blue-black by `dark`; the weapon's own glow becomes the seams' faint ghost-green (`light`, the Glass Mite's existing
+  // emissive colour 0xaab7aa: no new shader colour, nothing added to the frame). Where the cap leaves room, small hooked barbs
+  // (`shard`, a negative `lean` sweeps them back toward the grip) grow along the blade, haft or barrel: two blackened faces and
+  // one lit seam face each. `tweaks`: per profile overrides of CLOSE_VIEW_SKIN_TWEAKS (how many barbs, and where).
+  wraithsteel: Object.freeze({ kind: 'iron', low: 0x353b45, high: 0x16181d, sheen: 0x6b7a8e, sheenShare: .42, edge: 0x08090b, edgeShare: .6, light: 0xaab7aa,
+    dark: Object.freeze({ mul: Object.freeze([.46, .5, .58]), add: Object.freeze([.022, .026, .036]) }),
+    shard: Object.freeze({ faces: Object.freeze([0x262b33, 0x1b1e24]), length: .085, radius: .017, lean: -.55, inset: .004, spread: .45 }),
+    crystalAt: .5, steelAt: .3, steelSat: .14, lightSat: .45, lightAt: .42,
+    tweaks: Object.freeze({ 'salvage-blade': Object.freeze({ crystal: Object.freeze([0x3f74d8, 0x5b8fe6]) }), melee: Object.freeze({ crystal: Object.freeze([0x3f74d8, 0x5b8fe6]) }), // the blue blade is iron; its pale edge the seam
+      'cinder-pike': Object.freeze({ shards: 3, from: .72, to: .88, grow: null }), 'spark-coil': Object.freeze({ shards: 5 }), 'needle-caster': Object.freeze({ shards: 5 }),
+      'lumen-spindle': Object.freeze({ shards: 4 }), emitter: Object.freeze({ shards: 4 }), hammer: Object.freeze({ shards: 4 }) }) }),
 });
 // Per gear profile (close-view-models.ts HERO_GEAR's keys, and the held tools' ':held'): `shards` the most to grow (fewer when
 // the cap leaves less room), `from`/`to` the stretch of the weapon's length they grow along (0 the grip end of its longest axis,
@@ -67,7 +84,31 @@ function extent(parts) {
 }
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+// Wraithsteel's recolour: blackened iron (see the palette). Each part's own centre line and reach (in the two axes across the
+// weapon's length) tell an edge vertex from a spine one.
+function recolourIron(parts, P, tweak, E) {
+  const low = rgbOf(P.low), high = rgbOf(P.high), sheen = rgbOf(P.sheen), edge = rgbOf(P.edge), light = rgbOf(P.light), a1 = (E.axis + 1) % 3, a2 = (E.axis + 2) % 3;
+  return parts.map((p) => {
+    const mesh = Float32Array.from(p.mesh), r = role([mesh[6], mesh[7], mesh[8]], P, tweak);
+    let c1 = 0, c2 = 0, m = 0, reach = 1e-6;
+    if (r === 'crystal') { for (let i = 0; i < mesh.length; i += MESH_FLOATS) { const q = at(p, i); c1 += q[a1]; c2 += q[a2]; m++; } c1 /= m; c2 /= m;
+      for (let i = 0; i < mesh.length; i += MESH_FLOATS) { const q = at(p, i); reach = Math.max(reach, Math.hypot(q[a1] - c1, q[a2] - c2)); } }
+    for (let i = 0; i < mesh.length; i += MESH_FLOATS) {
+      let c;
+      if (r === 'light') c = light;
+      else if (r === 'dark') { const L = .3 * mesh[i + 6] + .59 * mesh[i + 7] + .11 * mesh[i + 8]; c = [0, 1, 2].map((k) => clamp01(L * P.dark.mul[k] + P.dark.add[k])); }
+      else {
+        const q = at(p, i), t = clamp01((q[E.axis] - E.lo[E.axis]) / E.len), u = tweak.tip < 0 ? 1 - t : t;
+        const lit = clamp01(mesh[i + 3 + a1] * .6 + mesh[i + 3 + a2] * .8), out = Math.pow(clamp01(Math.hypot(q[a1] - c1, q[a2] - c2) / reach), 2);
+        c = mix(mix(mix(low, high, Math.pow(u, 1.2)), sheen, P.sheenShare * lit), edge, P.edgeShare * out * (.45 + .55 * u));
+      }
+      mesh[i + 6] = c[0]; mesh[i + 7] = c[1]; mesh[i + 8] = c[2];
+    }
+    return Object.freeze({ ...p, mesh });
+  });
+}
 function recolour(parts, P, tweak, E) {
+  if (P.kind === 'iron') return recolourIron(parts, P, tweak, E);
   const low = rgbOf(P.low), high = rgbOf(P.high), light = rgbOf(P.light), prismA = rgbOf(P.prism[0]), prismB = rgbOf(P.prism[1]);
   return parts.map((p) => {
     const mesh = Float32Array.from(p.mesh), first = [mesh[6], mesh[7], mesh[8]], r = role(first, P, tweak);
@@ -134,7 +175,8 @@ export function bakeSkinnedGear(base, profile, skinId, cap, shapes = null) {
   if (triangleCount(parts) > cap) parts = base; // a shape that would pass the cap is not used
   const P = recipe.palette ? CLOSE_VIEW_SKIN_PALETTES[recipe.palette] : null;
   if (!P) return parts === base ? base : Object.freeze([...parts]);
-  const tweak = Object.hasOwn(CLOSE_VIEW_SKIN_TWEAKS, profile) ? CLOSE_VIEW_SKIN_TWEAKS[profile] : DEFAULT_TWEAK, E = extent(parts);
+  const shared = Object.hasOwn(CLOSE_VIEW_SKIN_TWEAKS, profile) ? CLOSE_VIEW_SKIN_TWEAKS[profile] : DEFAULT_TWEAK, E = extent(parts);
+  const tweak = P.tweaks && Object.hasOwn(P.tweaks, profile) ? { ...shared, ...P.tweaks[profile] } : shared;
   const roles = parts.map((p) => role([p.mesh[6], p.mesh[7], p.mesh[8]], P, tweak));
   const room = Math.floor((cap - triangleCount(parts)) / 3), grown = shards(parts, P, tweak, E, Math.max(0, Math.min(tweak.shards, room)), roles);
   return Object.freeze([...recolour(parts, P, tweak, E), ...grown]);
