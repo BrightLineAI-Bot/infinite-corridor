@@ -28,9 +28,9 @@ test('the table: fifteen types, a Crystalline skin for each and the Jitte; ids u
   assert.deepEqual(COSMETIC_TYPES.map((t) => t.id), ['salvage-blade', 'cinder-pike', 'verge-cleaver', 'iron-fists', 'fourfold-daggers', 'quandrix-staff', 'spark-coil', 'needle-caster', 'lumen-spindle', 'rift-bombard', 'hammerfall', 'great-sweep', 'aether-orrery', 'blunderbuss', 'carbine']);
   assert.equal(new Set(COSMETICS.map((c) => c.id)).size, COSMETICS.length);
   for (const t of COSMETIC_TYPES) assert.equal(COSMETICS.filter((c) => c.set === 'crystalline' && c.type === t.id).length, 1, t.id);
-  assert.equal(COSMETICS.length, 16);
+  assert.equal(COSMETICS.length, 17, 'and the Crystalline armour (step 4)');
   const jitte = COSMETICS.find((c) => c.id === 'jitte:salvage-blade')!; assert.equal(jitte.name, 'the Jitte'); assert.equal(jitte.std.jitte, true); assert.equal(jitte.close.shape, 'jitte');
-  for (const c of COSMETICS) { assert.ok(COSMETIC_RARITY[c.rarity], c.id); if (COSMETIC_TYPES.find((t) => t.id === c.type)!.slot === 'secondary') assert.equal(c.std, null, `${c.id}: no Standard View change for tools`); }
+  for (const c of COSMETICS) { assert.ok(COSMETIC_RARITY[c.rarity], c.id); if (COSMETIC_TYPES.find((t) => t.id === c.type)?.slot === 'secondary') assert.equal(c.std, null, `${c.id}: no Standard View change for tools`); }
   for (const r of Object.values(COSMETIC_RARITY)) for (const k of ['dungeon', 'world']) assert.ok(r[k].chance > 0 && r[k].chance < .05 && r[k].minDepth >= 2, 'rare');
   assert.ok(COSMETIC_RARITY.veryRare.dungeon.chance < COSMETIC_RARITY.rare.dungeon.chance && COSMETIC_RARITY.veryRare.dungeon.minDepth > COSMETIC_RARITY.rare.dungeon.minDepth, 'the armour hook: rarer and farther');
   assert.deepEqual([...CLOSE_VIEW_SKIN_EMISSIVE], [...CLOSE_VIEW_ACTOR_LOOK.emissive], 'the skins\' emissive list is the renderer\'s');
@@ -83,7 +83,7 @@ test('the caches are deterministic by seed and site, rare, placed after generati
   const again: any = flatMap(); assert.deepEqual(addCrossingCache(again, s, id), o, 'the same every load'); assert.equal(addCrossingCache(again, s, id), null, 'once a map');
   assert.equal(s.wayfarer.cosmetics, undefined, 'laying stores nothing');
   const skin = cacheSkin(s, o.site, o.rarity); assert.deepEqual(cacheSkin(journey('ALPHA'), o.site, o.rarity), skin, 'the same skin for the same seed and site');
-  const r = openWardrobeCache(s, o); assert.ok(r.ok && r.first && r.skin.id === skin.id && ownsSkin(s, skin.id)); assert.match(r.message, /1 of 16 found/);
+  const r = openWardrobeCache(s, o); assert.ok(r.ok && r.first && r.skin.id === skin.id && ownsSkin(s, skin.id)); assert.match(r.message, /1 of 17 found/);
   assert.equal(openWardrobeCache(s, { ...o, state: 'closed' }).first, false, 'never twice'); assert.equal(addCrossingCache(flatMap() as any, s, id), null, 'an opened crossing\'s cache is not laid again');
   // every skin, then empty
   const t = journey('ALPHA'), seen = new Set(); for (let i = 0; i < COSMETICS.length; i++) { const k = openWardrobeCache(t, { kind: 'wardrobeCache', site: `x${i}`, rarity: 'rare' }); seen.add(k.skin.id); }
@@ -121,7 +121,7 @@ test('every skin stays inside its triangle cap on every profile it is drawn on, 
     'aether-orrery': ['orrery-tap', 'orrery-release'], blunderbuss: ['blunderbuss', 'emitter'], carbine: ['carbine', 'emitter'] };
   assert.equal(HERO_GEAR_SKIN_TRIANGLES, 96); assert.equal(HERO_EQUIPMENT_MAX_TRIANGLES, 220, 'the caps are unchanged');
   const extent = (parts: any[]) => { let lo = Infinity, hi = -Infinity; for (const p of parts) for (let i = 0; i < p.mesh.length; i += 9) { const z = p.mesh[i + 2] + (p.pz || 0); lo = Math.min(lo, z); hi = Math.max(hi, z); } return [lo, hi]; };
-  for (const c of COSMETICS) for (const p of profiles[c.type]) {
+  for (const c of COSMETICS) for (const p of profiles[c.type] || []) { // the body skins have no held gear (crystal-armour.test.ts)
     const base = heroGearParts(p), skinned = heroGearParts(p, c.id), twin = ['fist', 'fistCharge', 'fourfold-daggers'].includes(p);
     assert.ok(triangleCount(skinned) <= (twin ? 48 : 96), `${c.id} on ${p}: ${triangleCount(skinned)}`); assert.ok(triangleCount(skinned) >= triangleCount(base) || c.close.shape, `${c.id} on ${p}: nothing removed`);
     if (c.set === 'crystalline' && !twin) { const [a, b] = extent(base), [x, y] = extent(skinned); const grow = c.close.shape ? .35 : .2; /* the Great Sweep's stub regrows its broken blade in crystal */ assert.ok(x > a - grow && y < b + grow, `${c.id} on ${p}: the same weapon`); }
@@ -137,7 +137,7 @@ test('every skin stays inside its triangle cap on every profile it is drawn on, 
   assert.equal(GREAT_SWEEP_HELD_TRIANGLES, triangleCount(HERO_GREAT_SWEEP));
   // the inner light is an exact emissive colour; nothing else is mistaken for one
   const light = [0x7f / 255, 0xe7 / 255, 1].map(Math.fround);
-  for (const c of COSMETICS.filter((q) => q.set === 'crystalline')) for (const p of profiles[c.type]) for (const q of heroGearParts(p, c.id)) for (let i = 0; i < q.mesh.length; i += 9) {
+  for (const c of COSMETICS.filter((q) => q.set === 'crystalline')) for (const p of profiles[c.type] || []) for (const q of heroGearParts(p, c.id)) for (let i = 0; i < q.mesh.length; i += 9) {
     const rgb = [q.mesh[i + 6], q.mesh[i + 7], q.mesh[i + 8]], isLight = rgb.every((v, k) => Math.abs(v - light[k]) < 1e-6);
     if (!isLight) for (const e of CLOSE_VIEW_ACTOR_LOOK.emissive) { const E = [(e >> 16) / 255, ((e >> 8) & 255) / 255, (e & 255) / 255]; assert.ok(Math.abs(rgb[0] - E[0]) + Math.abs(rgb[1] - E[1]) + Math.abs(rgb[2] - E[2]) > .03, `${c.id}: no accidental glow`); }
   }

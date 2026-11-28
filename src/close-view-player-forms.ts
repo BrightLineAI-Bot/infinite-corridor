@@ -197,6 +197,53 @@ for(const [side,thigh,shin] of [[1,30,29],[-1,32,31]]){
   for(let i=0;i<4;i++)v.push(cop[i],cop[(i+1)%4],tip);
   kitAdd(shin,KIT.rim,[kx,ky,kz-.08],v);
 }
+// The Crystalline armour skin (cosmetics.ts 'crystalline:armour', cosmetics step 4, Tim 2026-11-28): drawn in place of the
+// standard kit while the skin is worn, never on the suit. Slender, not bulky: the iron breastplate and thigh plates give way to
+// small crystal growths at the collarbones, the tops of the shoulders, the elbows (where the forearms turn to crystal: the hero
+// shader, close-view-hero-gl.ts) and the outer hips; the greaves are the same shells in crystal; the pack, its lantern and its
+// straps stay (the straps now end on the chest, with no plate under them). No more triangles than the standard kit
+// (CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES), so it is drawn by the same loop at the same cost.
+// Each growth is a few-faced point (or a two-ended point lying along the collarbone) whose base sinks into the body, one bone a
+// piece like the rest of the kit, so it follows the body's own skinning; one face of each point is the crystal's inner light.
+// Bind space, as the standard kit is authored (male fit; the female body re-fits it once, close-view-hero.ts sculptOverlays).
+export const CLOSE_VIEW_CRYSTAL_ARMOR = Object.freeze({
+  colors: Object.freeze({ pale: 0xd3ebf7, blue: 0x9dc6df, deep: 0x6f9fc4, prism: 0xeedcf5, light: 0x7fe7ff }), // light: an emissive colour of Close View (close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK)
+  // [root (x on the +X side; mirrored), direction, length, radius, faces]: points; `bone` per side [+X, -X]
+  shoulder: Object.freeze({ bone: Object.freeze([13, 23]), points: Object.freeze([ // on the shoulder bones, so they stand up whichever way the arm swings
+    Object.freeze([[.31, 1.962, -.02], [.18, 1, .02], .1, .032, 3]), Object.freeze([[.37, 1.95, .04], [.5, .8, .4], .075, .026, 3]), Object.freeze([[.355, 1.95, -.085], [.42, .82, -.42], .07, .025, 3])]) }),
+  elbow: Object.freeze({ bone: Object.freeze([11, 21]), points: Object.freeze([
+    Object.freeze([[.775, 1.835, -.11], [-.4, .12, -1], .085, .028, 3]), Object.freeze([[.785, 1.905, -.06], [-.38, 1, -.3], .068, .024, 3])]) }),
+  hip: Object.freeze({ bone: Object.freeze([30, 32]), points: Object.freeze([
+    Object.freeze([[.28, 1.13, -.015], [1, .55, -.05], .1, .03, 3]), Object.freeze([[.265, 1.045, .055], [.9, .15, .5], .07, .025, 3])]) }),
+  // the collarbones (Torso): [centre, axis toward the shoulder, inner half, outer half, radius, faces]; the sternum: one point
+  collar: Object.freeze({ bone: 24, bars: Object.freeze([Object.freeze([[.1, 1.948, .128], [1, .15, -.28], .065, .08, .028, 3])]), sternum: Object.freeze([[0, 1.912, .148], [0, -.25, 1], .05, .028, 4]) }),
+  strapEnd: Object.freeze([.125, 1.93, .158]), // where a pack strap ends on the chest (the standard kit's lies on the breastplate)
+});
+const crystalKit=[];
+{
+  const C=CLOSE_VIEW_CRYSTAL_ARMOR,K=C.colors,unit=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const ring=(c,d,r,n,spin)=>{const u=unit(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),w=cross(d,u);return Array.from({length:n},(_,i)=>{const a=spin+i*Math.PI*2/n;return[c[0]+(u[0]*Math.cos(a)+w[0]*Math.sin(a))*r,c[1]+(u[1]*Math.cos(a)+w[1]*Math.sin(a))*r,c[2]+(u[2]*Math.cos(a)+w[2]*Math.sin(a))*r];});};
+  const faces=n=>[K.pale,K.blue,K.light,K.prism].slice(0,n-1).concat(n>3?[K.deep]:[]).slice(0,n); // each face its own shade; one is the inner light
+  const point=(node,root,dir,length,radius,n,spin=0)=>{const d=unit(dir),base=ring(root,d,radius,n,spin),tip=[root[0]+d[0]*length,root[1]+d[1]*length,root[2]+d[2]*length],f=faces(n);
+    for(let i=0;i<n;i++)crystalKit.push({node,color:f[i],glow:1,core:root,vertices:[base[i],base[(i+1)%n],tip]});};
+  const bar=(node,centre,axis,inner,outer,radius,n)=>{const d=unit(axis),base=ring(centre,d,radius,n,.4),f=faces(n);
+    for(const [tip,shade] of [[[centre[0]+d[0]*outer,centre[1]+d[1]*outer,centre[2]+d[2]*outer],0],[[centre[0]-d[0]*inner,centre[1]-d[1]*inner,centre[2]-d[2]*inner],1]])
+      for(let i=0;i<n;i++)crystalKit.push({node,color:f[(i+shade)%n],glow:1,core:centre,vertices:[base[i],base[(i+1)%n],tip]});};
+  const mirror=(v,side)=>[v[0]*side,v[1],v[2]];
+  // the pack, its lantern (the standard kit's own pieces) and the straps, now ending on the chest
+  for(const p of kit.slice(6,10))crystalKit.push(p);
+  for(const side of [-1,1]){
+    const w=.026,a=[side*.10,1.93,-.215],b=[side*.13,2.035,-.045],c=mirror(C.strapEnd,side),off=p=>[[p[0]-w,p[1],p[2]],[p[0]+w,p[1],p[2]]],[a0,a1]=off(a),[b0,b1]=off(b),[c0,c1]=off(c);
+    crystalKit.push({node:24,color:KIT.strap,glow:1,core:[side*.12,1.78,-.02],vertices:[a0,a1,b1,a0,b1,b0,b0,b1,c1,b0,c1,c0]});
+  }
+  for(const side of [1,-1]){const i=side>0?0:1;
+    for(const g of ['shoulder','elbow','hip'])C[g].points.forEach(([root,dir,length,radius,n],k)=>point(C[g].bone[i],mirror(root,side),mirror(dir,side),length,radius,n,k*.9));
+    for(const [centre,axis,inner,outer,radius,n] of C.collar.bars)bar(C.collar.bone,mirror(centre,side),mirror(axis,side),inner,outer,radius,n);
+  }
+  {const [root,dir,length,radius,n]=C.collar.sternum;point(C.collar.bone,root,dir,length,radius,n,Math.PI/4);}
+  // the greaves and knee cops: the standard kit's shells, in crystal
+  for(const p of [...kit.slice(14,17),...kit.slice(19,22)])crystalKit.push({...p,color:p.color===KIT.plate?K.blue:p.vertices.length===12?K.pale:K.deep,vertices:p.vertices});
+}
 // The empowered suit's own additions, after drawPowerSuit: a smooth helmet with one smoked visor
 // band and a side module with a stub antenna, and a compact life-support pack with hoses to the
 // chest and a dim amber status light. The helmet is bound to the Head bone around the rendered
@@ -233,11 +280,13 @@ for(const [side,thigh,shin] of [[1,30,29],[-1,32,31]]){
   kitShell(shin,G,B,side,[[.60,side*.19,-.01,.12,.13],[.29,side*.185,-.01,.10,.11]],[-60,8,76],.035,.024,null,false);
 }
 kitTarget=kit;
-for(const part of [...kit,...suitKit,...suitArmor]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
+for(const part of [...kit,...suitKit,...suitArmor,...crystalKit]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
 export const CLOSE_VIEW_POWER_SUIT_ARMOR = Object.freeze(suitArmor.map(({node,color,vertices})=>Object.freeze({node,color,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES = suitArmor.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_WAYFARER_KIT = Object.freeze(kit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_WAYFARER_KIT_TRIANGLES = kit.reduce((n,p)=>n+p.vertices.length/3,0);
+export const CLOSE_VIEW_CRYSTAL_KIT = Object.freeze(crystalKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+export const CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES = crystalKit.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_SUIT_KIT = Object.freeze(suitKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = suitKit.reduce((n,p)=>n+p.vertices.length/3,0);
 

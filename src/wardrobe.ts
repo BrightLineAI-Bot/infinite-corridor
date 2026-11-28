@@ -17,12 +17,15 @@
 // The preview shows an active form (the power suit, Iron Fists, Ember Form, the robot) as Close View draws it: the imported hero
 // with the suit, or the form's own native model (close-view-models.ts writeCloseViewModel), with a Form/Wayfarer toggle; and the
 // Front, Side and Back buttons turn the Wayfarer to those angles beside the drag.
+//
+// Step 4 (the Crystalline armour, cosmetics.ts COSMETIC_BODY_TYPES): an Armour row for the body skins (Default and each found or
+// locked), worn over any armour; the preview poses it as close-view.ts does (cosmetics.ts bodyLook: the hero's kit and shader look).
 import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.ts';
 import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.ts';
 import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel } from './close-view-models.ts';
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
-import { COSMETIC_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType } from './cosmetics.ts';
+import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook } from './cosmetics.ts';
 import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.ts';
 import { primaryCarryKind, rangedWeapon, itemTier, toolKey } from './items.ts';
 import { wayfarerBody } from './journey-start.ts';
@@ -109,7 +112,7 @@ export function createWardrobePose(asset) {
   return { asset, pose: createHeroPoseState(asset), frame: createHeroFrame(asset), gearVertices: new Float32Array(WARDROBE_GEAR_FLOATS), gearFloats: 0,
     input: { nowMs: 0, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: WARDROBE.height, speed: 0, gaitPhase: 0, swim: null, charge: 0, rushGrip: 0,
       powerSuit: false, wayfarerKit: true, accel: 0, turn: 0, hurtFront: NaN, hurtSide: NaN, landing: NaN, heldProfile: '', heldTool: null, primaryCarryStage: null, handProfile: '',
-      cleaverFrame: null, artCharge: 0, alpha: 1, hitFlash: 0, tint: new Float32Array([1, 1, 1]), carbineHold: false, carbineRecoil: 0, action: null },
+      cleaverFrame: null, artCharge: 0, alpha: 1, hitFlash: 0, tint: new Float32Array([1, 1, 1]), carbineHold: false, carbineRecoil: 0, action: null, bodyKit: '', bodyShade: 0 },
     native: '', formActor: { kind: '', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, scale: 1, reduceMotion: false, effectTime: 0 },
     gear: { profile: '', skin: '', offhandSkin: '', primaryStage: null, leftSocket: null, rightSocket: null, vialSocket: null, drinkVial: false, vialWeight: 0, alpha: 1, tint: null, hitFlash: 0, offhand: null, single: false, offhandSocket: null, clock: 0, still: false } };
 }
@@ -128,6 +131,7 @@ export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, red
   }
   I.nowMs = nowMs; I.reducedMotion = reducedMotion; I.yaw = yaw; I.heldProfile = h.held; I.handProfile = h.held; I.heldTool = h.offhand || null; I.powerSuit = form?.kind === 'playerPowerSuit';
   I.cleaverFrame = h.held === 'verge-cleaver' ? cleaverCarryFrame() : null; I.carbineHold = h.carbine;
+  const B = bodyLook(save); I.bodyKit = B.kit; I.bodyShade = B.shade; // the body skin (cosmetics step 4), as close-view.ts sets it
   if (!sampleCloseViewHero(st.asset, st.pose, I, fr) || !fr.ready) return false;
   G.profile = I.powerSuit && h.held === 'fist' ? '' : h.profile; G.skin = heroGearSkin(save, G.profile); G.offhandSkin = h.offhand ? equippedSkin(save, 'secondary') : '';
   G.leftSocket = fr.leftSocket; G.rightSocket = fr.rightSocket; G.tint = I.tint; G.offhand = h.offhand || null; G.single = h.single;
@@ -135,7 +139,7 @@ export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, red
   let o = writeCloseViewHeroEquipment(st.gearVertices, 0, G, fr);
   o = writeCloseViewHeroKit(st.gearVertices, o, G, fr);
   if (h.offhand) o = writeCloseViewHeldTool(st.gearVertices, o, G, st.gearVertices.length);
-  st.gearFloats = o; st.heldKey = `${h.held}|${h.profile}|${h.offhand}|${G.skin}|${G.offhandSkin}|${I.powerSuit}`; return true;
+  st.gearFloats = o; st.heldKey = `${h.held}|${h.profile}|${h.offhand}|${G.skin}|${G.offhandSkin}|${I.powerSuit}|${B.skin}`; return true;
 }
 // The extent of the posed Wayfarer and the held gear over a whole turn: the largest distance from the turning axis (the
 // origin) and the lowest and highest point. A turn about the axis keeps all three, so the framing does not change with the angle.
@@ -257,12 +261,18 @@ export function wardrobeSkinRows(save) {
   return COSMETIC_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: equippedType(save, t.slot) === t.id, worn: wornSkin(save, t.id),
     skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
 }
+// The Armour row (cosmetics step 4): the body skins (cosmetics.ts COSMETIC_BODY_TYPES), Default and each found or locked, as above.
+// Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.
+export function wardrobeArmourRows(save) {
+  return COSMETIC_BODY_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: true, worn: wornSkin(save, t.id),
+    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
+}
 // Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
 export const wardrobeWear = (save, type, id) => wearSkin(save, type, id);
 // The save the preview poses while a type that is not equipped is tried on: the save itself with a stand-in of that type in its
 // slot (cosmetics.ts COSMETIC_TYPES[].item) and that slot in hand. Made once a try-on (no copy per frame); never stored.
 export function wardrobeTryOn(save, type) {
-  const t = cosmeticType(type); if (!t || equippedType(save, t.slot) === type) return save;
+  const t = cosmeticType(type); if (!t || t.slot === 'body' || equippedType(save, t.slot) === type) return save; // the body is always "equipped"
   return { ...save, equipment: { ...(save?.equipment || {}), [t.slot]: t.item }, activeWeaponSlot: t.slot };
 }
 
@@ -332,17 +342,17 @@ export function mountWardrobe(host, ctx) {
     if (forms.hidden) { forms.replaceChildren(); return; }
     forms.replaceChildren(el('span', 'wardrobe-label', 'Body'), ...[[true, FORM_NAMES[f.kind] || 'Form'], [false, 'Wayfarer']].map(([on, label]) => { const b = btn(label, () => { showForm = on; renderForms(); dirty = true; }); b.setAttribute('aria-pressed', String(showForm === on)); return b; }));
   }
-  function tryOn(type) { trying = type && equippedType(save, cosmeticType(type).slot) !== type ? type : ''; shown = trying ? wardrobeTryOn(save, trying) : save; dirty = true;
+  function tryOn(type) { trying = type && cosmeticType(type).slot !== 'body' && equippedType(save, cosmeticType(type).slot) !== type ? type : ''; shown = trying ? wardrobeTryOn(save, trying) : save; dirty = true;
     setStatus(trying ? `Trying on the ${cosmeticType(trying).name} (not equipped).` : mode === 'close' ? 'Drag sideways to turn the Wayfarer.' : 'The Wayfarer as Standard View draws them.'); }
   function renderSkins() {
     const n = cosmeticsFound(save), head = el('div', 'wardrobe-skins-head'); head.append(el('h3', '', 'Skins'), el('span', 'wardrobe-hint', `${n.found} of ${n.total} found`));
     const out = [head];
-    for (const [slot, label] of [['primary', 'Weapons'], ['secondary', 'Tools']]) {
+    for (const [slot, label] of [['primary', 'Weapons'], ['secondary', 'Tools'], ['body', 'Armour']]) {
       out.push(el('span', 'wardrobe-label', label));
-      for (const r of wardrobeSkinRows(save)) {
+      for (const r of slot === 'body' ? wardrobeArmourRows(save) : wardrobeSkinRows(save)) {
         if (r.slot !== slot) continue;
         const row = el('div', 'wardrobe-skin-row'), list = el('div', 'wardrobe-skin-list'); row.dataset.type = r.type;
-        row.append(el('span', 'wardrobe-skin-type', r.equipped ? `${r.name} · equipped` : r.name), list);
+        row.append(el('span', 'wardrobe-skin-type', slot === 'body' ? 'Body, over any armour' : r.equipped ? `${r.name} · equipped` : r.name), list);
         const choice = (id, text) => { const b = btn(text, () => { const res = wardrobeWear(save, r.type, id); if (res?.ok === false) { ctx.note?.(res.message); return; } ctx.persist?.(); tryOn(r.type); renderSkins(); });
           b.className = 'wardrobe-skin'; b.setAttribute('aria-pressed', String(r.worn === id)); return b; };
         list.append(choice('', 'Default'));
