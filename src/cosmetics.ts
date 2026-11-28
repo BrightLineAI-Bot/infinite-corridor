@@ -71,6 +71,14 @@ const CRYSTAL_STD = Object.freeze({
   staff: Object.freeze({ staff: '#a8c4dc', wrap: '#4a5e74', metal: '#dfeef8' }),
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
+// Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
+// with the seams' cold ghost-green (close-view-skins.ts's Wraithsteel light, 0xaab7aa).
+const WRAITH_STD = Object.freeze({
+  bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
+  pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),
+  staff: Object.freeze({ staff: '#2c3038', wrap: '#15181c', metal: '#5a6474' }),
+});
+const setStd = (S, type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: S.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: S.staff }) : Object.freeze({ bar: S.bar });
 // ---- the Wraith armour (step 5): its own block, in the Wraithsteel set (step 3 adds the set's weapon and tool skins) ----
 // Tim 2026-11-28: "a flowing black cloak and robe and hood... it covers their whole body, so they kind of look like a wraith. You can
 // still see their weapons and arms when they shoot". `close.kit`: close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT (a slim coat
@@ -89,6 +97,9 @@ export const COSMETICS = Object.freeze([
   // The Jitte (Tim, 2026-11-28): the Standard View's former Salvage Blade drawing (renderer.ts SALVAGE_BLADE_STD), now a skin you
   // find; in Close View a matching jitte: a round rod with a snapped hook beside it.
   Object.freeze({ id: 'jitte:salvage-blade', name: 'the Jitte', set: 'salvage', type: 'salvage-blade', rarity: 'rare', close: Object.freeze({ palette: null, shape: 'jitte' }), std: Object.freeze({ jitte: true }) }),
+  // Wraithsteel (Tim's cosmetics plan, step 3): one for each type, after the step-2 skins (table order is the caches' pick order).
+  ...COSMETIC_TYPES.map((t) => Object.freeze({ id: `wraithsteel:${t.id}`, name: `Wraithsteel ${t.name}`, set: 'wraithsteel', type: t.id, rarity: 'rare',
+    close: Object.freeze({ palette: 'wraithsteel', shape: null }), std: setStd(WRAITH_STD, t.id) })),
   // ---- the armour skins (steps 4 and 5): the body's own slot, `veryRare` ----
   // Crystalline armour (step 4, Tim 2026-11-28: "their forearms should merge into crystal... other kind of crystal coupits on
   // there... maintain the similar svelte profile"). `close.kit`: the Close View overlay drawn in place of the standard kit
