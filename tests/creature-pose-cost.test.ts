@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { writeCloseViewModel, CREATURE_POSE, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported } from '../src/close-view-models.ts';
 import { MOTION_STATE_FLOATS } from '../src/creature-motion.ts';
-import { blendActs, smooth } from '../src/close-view-beast-rig.ts';
+import { blendActs, ACT_BLEND, smooth } from '../src/close-view-beast-rig.ts';
 
 const src = fs.readFileSync(new URL('../src/close-view-models.ts', import.meta.url), 'utf8');
 const block = (text, from) => { let depth = 0; const j = text.indexOf('{', from); for (let k = j; k < text.length; k++) { if (text[k] === '{') depth++; else if (text[k] === '}' && --depth === 0) return text.slice(j, k + 1); } throw new Error('unbalanced'); };
@@ -84,5 +84,94 @@ test('blendActs is the crossfade the beasts wrote inline, exactly (the same pose
       inline(a, key, V, now, gapMs, blendMs, snap); blendActs(b, key, V, n, now, gapMs, blendMs, snap);
       assert.equal(b.key, a.key); assert.ok(Object.is(b.blendAt, a.blendAt)); assert.deepEqual(b.shown, a.shown); assert.deepEqual(b.from, a.from);
     }
+  }
+});
+
+// The six beasts that kept their own crossfade until 2026-11-28 now call blendActs with an ACT_BLEND variant. Each old block is
+// copied here as it was in its beast file; the helper with that variant must leave the same track and the same pose, bit for bit,
+// and each option must matter (turning it off diverges), so this test cannot pass with an option ignored.
+const N = 7;
+const OLD_BLOCKS = {
+  // Ashen and Grove Moth, Stalker (W for V), Tremor Worm (into W6): a gap of four blends still blends, a reset always ends a blend
+  lenient(tr, key, V, now, gapMs, G, out) {
+    if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
+    else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
+    const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
+    for (let k = 0; k < N; k++) out[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  },
+  // Spino Rex: the same, and a finished blend restarts from the act's own vector
+  lenientSettle(tr, key, V, now, gapMs, G) {
+    if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
+    else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
+    const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
+    for (let k = 0; k < N; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+    if (blend >= 1) tr.from.set(V);
+  },
+  // Listener: a gap of one blend, a jump snaps, and a reset always ends a blend
+  hardReset(tr, key, V, now, gapMs, G, out, snap) {
+    if (tr.key === '' || !(gapMs <= G.blendMs) || snap) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
+    else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
+    const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
+    for (let k = 0; k < N; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  },
+  // Crimson Tyrant and Doom Chaser: a pose inside an attack blends over its own time (poseBlendMs)
+  perAct(tr, key, V, now, gapMs, G, out, snap, pose) {
+    if (tr.key === '' || !(gapMs <= G.blendMs)) { if (key !== tr.key) tr.blendAt = -Infinity; tr.shown.set(V); tr.from.set(V); tr.key = key; }
+    else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.blendFor = G.poseBlendMs[pose] || G.blendMs; tr.key = key; }
+    const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / (tr.blendFor || G.blendMs));
+    for (let k = 0; k < N; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  },
+};
+const CASES = [ // the variant, its old block, whether it writes elsewhere (the worm) or snaps (the listener), and the options that must matter
+  { name: 'moth / stalker', opt: ACT_BLEND.lenient, old: OLD_BLOCKS.lenient, matter: ['gapBlends'] },
+  { name: 'worm', opt: ACT_BLEND.lenient, old: OLD_BLOCKS.lenient, out: true, matter: ['gapBlends', 'out'] },
+  { name: 'spino', opt: ACT_BLEND.lenientSettle, old: OLD_BLOCKS.lenientSettle, matter: ['gapBlends', 'settle'] },
+  { name: 'listener', opt: ACT_BLEND.hardReset, old: OLD_BLOCKS.hardReset, snap: true, matter: ['resetBlend'] },
+  { name: 'dragon', opt: ACT_BLEND.perAct, old: OLD_BLOCKS.perAct, matter: ['perAct'] },
+];
+// One seeded fight's worth of frames: steady and uneven frames, gaps inside one blend, inside four and beyond, act changes, snaps.
+function crossfadeRun(c, run, opt, shownForOut = false) { // shownForOut: the worm's W6 ignored (broken on purpose)
+  let seed = 11 + run * 7; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+  const G = { blendMs: 110 + run * 3, poseBlendMs: { hang: 320, dive: 200, land: 70 } };
+  const track = () => ({ key: '', blendAt: -Infinity, blendFor: 0, from: new Float64Array(N), shown: new Float64Array(N) });
+  const a = track(), b = track(), V = new Float64Array(N), outA = new Float64Array(N), outB = new Float64Array(N);
+  let now = 1000 + run, at = NaN, same = true;
+  for (let f = 0; f < 400; f++) {
+    now += rnd() < .06 ? 700 * rnd() : 16.7 * (1 + rnd()); const gapMs = Number.isFinite(at) ? now - at : Infinity; at = now;
+    for (let k = 0; k < N; k++) V[k] = Math.sin(f * .13 + k * 1.7) * (1 + run * .1) + rnd() * 1e-3;
+    const pose = ['move', 'hang', 'dive', 'land', 'roar'][Math.floor(f / 7 + run) % 5], key = `${pose}:${Math.floor(f / 35)}`, snap = !!c.snap && rnd() < .08;
+    c.old(a, key, V, now, gapMs, G, c.out ? outA : a.shown, snap, pose);
+    const actMs = G.poseBlendMs[pose] || G.blendMs, out = c.out && !shownForOut ? outB : b.shown;
+    blendActs(b, key, V, N, now, gapMs, G.blendMs, snap, opt, out, actMs);
+    same &&= b.key === a.key && Object.is(b.blendAt, a.blendAt) && Object.is(b.blendFor, a.blendFor)
+      && Buffer.from(b.shown.buffer).equals(Buffer.from(a.shown.buffer)) && Buffer.from(b.from.buffer).equals(Buffer.from(a.from.buffer))
+      && (!c.out || Buffer.from(outB.buffer).equals(Buffer.from(outA.buffer)));
+  }
+  return same;
+}
+
+test('blendActs with each ACT_BLEND variant is the crossfade its beasts wrote inline, bit for bit, and every option matters', () => {
+  assert.ok(Object.isFrozen(ACT_BLEND) && Object.values(ACT_BLEND).every(Object.isFrozen));
+  for (const c of CASES) {
+    for (let run = 0; run < 30; run++) assert.ok(crossfadeRun(c, run, c.opt), `${c.name}: run ${run} differs from the old block`);
+    for (const option of c.matter) { // broken on purpose: the option off (or the out array ignored) must change something
+      const broken = option === 'out' ? c.opt : { ...c.opt, [option]: option === 'gapBlends' ? 1 : !c.opt[option] };
+      let diverged = false;
+      for (let run = 0; run < 30 && !diverged; run++) diverged = !crossfadeRun(c, run, broken, option === 'out');
+      assert.ok(diverged, `${c.name}: turning ${option} off went unnoticed`);
+    }
+  }
+});
+
+test('the shared crossfade is ACT_BLEND.shared, and its callers pass nothing more', () => {
+  assert.deepEqual({ ...ACT_BLEND.shared }, { gapBlends: 1, resetBlend: false, settle: false, perAct: false });
+  for (const beast of ['giant', 'stag', 'turtle', 'knight', 'questing', 'duelist', 'walker']) {
+    const s = fs.readFileSync(new URL(`../src/close-view-beast-${beast}.ts`, import.meta.url), 'utf8');
+    assert.match(s, /blendActs\(tr, key, V, \w+, now, gapMs, G\.blendMs(, jumped)?\);/, beast);
+  }
+  for (const [beast, variant] of [['moth', 'lenient'], ['stalker', 'lenient'], ['worm', 'lenient'], ['spino', 'lenientSettle'], ['listener', 'hardReset'], ['dragon', 'perAct']]) {
+    const s = fs.readFileSync(new URL(`../src/close-view-beast-${beast}.ts`, import.meta.url), 'utf8');
+    assert.ok(s.includes(`ACT_BLEND.${variant}`), `${beast} uses ACT_BLEND.${variant}`);
+    assert.ok(!/tr\.blendAt = now/.test(s), `${beast} keeps no inline crossfade`);
   }
 });
