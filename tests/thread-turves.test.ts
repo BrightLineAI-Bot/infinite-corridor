@@ -56,7 +56,7 @@ test('written in full, never a wave: six turves in order, an ending, its own rel
 });
 
 test('story version 8 is the gate: the budget stays 0.12, and crossings pinned at 0 to 7 roll exactly as with the Turves never written', () => {
-  assert.equal(STORY_BUDGET.version, V); assert.equal(STORY_BUDGET.byVersion[V], .12); assert.equal(budgetFor(V), .12); assert.equal(THREAD_CERTAIN.storyVersion, 7);
+  assert.ok(STORY_BUDGET.version >= V, 'story version 9 (the Midwife\'s Ribbons) comes after it'); assert.equal(STORY_BUDGET.byVersion[V], .12); assert.equal(budgetFor(V), .12); assert.equal(THREAD_CERTAIN.storyVersion, 7);
   const sample = []; for (const d of DISTANCES) sample.push(...ring(d, 1600, 'g'));
   const vs = [0, 1, 2, 3, 4, 5, 6, 7], now = sample.map(([seed, id]) => vs.map((v) => [0, 1, 2].map((r) => threadIn(seed, id, v, r))));
   const was = without(() => sample.map(([seed, id]) => vs.map((v) => [0, 1, 2].map((r) => threadIn(seed, id, v, r)))));
@@ -99,7 +99,7 @@ for (const mode of [0, 1]) test(`in the game (${mode ? 'exploration' : 'classic'
   assert.equal(compassFollowTarget(s, { kind: 'quest', id: trailFollowId(ID) }), null, 'never pointed at before it is taken up');
   const leadsBefore = questLeadCount(s), marks = s.currency, m = homeMid(s);
   const p = nearestTrailCrossing(s, ID, m.rx, m.ry); assert.ok(p, 'a crossing near its home holds the first turf');
-  let g = enterGame(s, p); assert.equal(s.consequences.dungeons[p.dungeon].storyVersion, V, 'a new crossing pins to version 8');
+  let g = enterGame(s, p); assert.equal(s.consequences.dungeons[p.dungeon].storyVersion, STORY_BUDGET.version, 'a new crossing pins to the current version (8 or later)');
   let { o, r } = readIn(g); assert.ok(r.ok && r.first && !r.done, g.message); assert.equal(o.thread, ID); assert.equal(o.index, 0);
   assert.deepEqual(s.guidance.follow, { kind: 'quest', id: trailFollowId(ID) }, 'taking it up chooses it for the compass');
   assert.ok(g.questNotices.some((q) => q.title === 'OFF THE MOSS')); assert.ok(s.narrative.journal.some((j) => j.recordId === 'thread:turves:0'));

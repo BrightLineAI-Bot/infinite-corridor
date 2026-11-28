@@ -15,12 +15,19 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1092 (this merge, #764); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1099 (this merge, #771); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1099 | Claude | claude/cosmetics-skins / #771 | Cosmetics: skins, Wardrobe caches, the Crystalline set and the Jitte | Merged (#771); preview follows. |
+| 1098 | Claude | claude/narrative-1128 / #770 | The Midwife's Ribbons (story version 9) | Merged (#770); preview follows. |
+| 1097 | Claude | claude/sigil-front-door / #769 | Crossing Sigils lead to the front door | Merged (#769); preview follows. |
+| 1096 | Claude | claude/beast-blend-unify / #768 | One act crossfade for every beast | Merged (#768); preview follows. |
+| 1095 | Claude | claude/female-cost-bimodal / #767 | Hero pose-state shape and a fair cost test | Merged (#767); preview follows. |
+| 1094 | Claude | claude/waystone-warp / #766 | Waystone warp | Merged (#766); preview follows. |
+| 1093 | Claude | claude/atlas-pentagons / #765 | Pentagons on the Atlas | Merged (#765); preview follows. |
 | 1092 | Claude | claude/monster-posing-cost / #764 | Faster monster posing in Close View | Merged (#764); preview follows. |
 | 1091 | Claude | claude/wardrobe / #763 | The Wardrobe: a Pack tab with a live preview | Merged (#763); preview follows. |
 | 1090 | Claude | claude/gender-swap / #762 | Body swap at Oren and the town Keepers (500 marks) | Merged (#762); preview follows. |

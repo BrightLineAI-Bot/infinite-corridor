@@ -10,13 +10,21 @@
 // looking a little down. Drawn only while the tab is open (at most WARDROBE.fps, and only on a change under reduced motion, when
 // the idle is held still); everything is released when the tab closes. Without WebGL2 (or the hero's data) the Standard View
 // preview stands in: the Wayfarer's sprite through renderer.ts drawWayfarerSprite, which sets and restores the sprite globals.
+//
+// Step 2 (skins, cosmetics.ts): a Skins list, one row a weapon or tool type, with Default, the skins found and a locked "?" for
+// each not found yet ("N of M found" above it). Tapping a skin wears it (cosmetics.ts wearSkin, then ctx.persist) and the preview
+// shows it at once, on a stand-in of that type when it is not the one equipped (a try-on: the save's equipment is not touched).
+// The preview shows an active form (the power suit, Iron Fists, Ember Form, the robot) as Close View draws it: the imported hero
+// with the suit, or the form's own native model (close-view-models.ts writeCloseViewModel), with a Form/Wayfarer toggle; and the
+// Front, Side and Back buttons turn the Wayfarer to those angles beside the drag.
 import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.ts';
 import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.ts';
-import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit } from './close-view-models.ts';
+import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel } from './close-view-models.ts';
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
-import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand } from './close-view-player-presentation.ts';
+import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
+import { COSMETIC_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType } from './cosmetics.ts';
 import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.ts';
-import { primaryCarryKind, rangedWeapon, itemTier } from './items.ts';
+import { primaryCarryKind, rangedWeapon, itemTier, toolKey } from './items.ts';
 import { wayfarerBody } from './journey-start.ts';
 import { drawWayfarerSprite } from './renderer.ts';
 
@@ -38,6 +46,10 @@ export const WARDROBE = Object.freeze({
   fill: Object.freeze([.7, -.3, .2]), fillColor: Object.freeze([.22, .25, .3]),
   ambient: Object.freeze([.8, .8, .82]),
   sprite: Object.freeze({ height: .72, width: .95 }), // the sprite's tile size, as a share of the canvas height and width (whichever is smaller), so the blade in hand fits
+  // Tools Close View carries as the plain emitter at rest but draws with their own model in use: the Wardrobe shows that model,
+  // so the tool (and its skin) can be seen (Wardrobe step 2; the game's resting carry is unchanged).
+  toolModels: Object.freeze({ 'rift-bombard': 'rift-bombard', blunderbuss: 'blunderbuss', 'lumen-spindle': 'lumen-spindle', hammerfall: 'hammer' }),
+  angles: Object.freeze([Object.freeze(['Front', 0]), Object.freeze(['Side', Math.PI / 2]), Object.freeze(['Back', Math.PI])]), // the angle buttons: a turn from facing the camera
   modes: Object.freeze(['close', 'standard']),
   labels: Object.freeze({ close: 'Close View', standard: 'Standard View' }),
 });
@@ -63,6 +75,7 @@ export function wardrobeEquip(entry, equip) {
   if (entry?.source === 'sling') return equip.slung(entry.index);
   return false;
 }
+const FORM_NAMES = Object.freeze({ playerPowerSuit: 'Power suit', playerIronFists: 'Iron Fists', playerEmberForm: 'Ember Form', playerRobot: 'Robot' });
 const pieceName = (q) => q ? `${q.name} +${q.upgradeRank || 0}` : '';
 // One short line a preset: what it holds. The active preset holds what is equipped; the other keeps its own weapon and tool
 // (save.presetGear, release 541) or shares this preset's. Armour is shared by both (release 553).
@@ -85,7 +98,8 @@ export function wardrobeHeld(save, fists = false, tool = false) {
   const grip = Object.hasOwn(CLOSE_VIEW_HELD_GEAR, base) ? CLOSE_VIEW_HELD_GEAR[base].grip : base === 'fist' ? 'bilateral' : 'one';
   const offhand = rightTool && base && closeViewHeldHand(base) === 'left' ? rightTool : '';
   if (offhand) held = base;
-  const profile = held === 'emitter' ? importedEmitterAppearance(null, rangedWeapon(save?.equipment?.secondary), false) : held;
+  let profile = held === 'emitter' ? importedEmitterAppearance(null, rangedWeapon(save?.equipment?.secondary), false) : held;
+  if (profile === 'emitter') { const k = toolKey(save?.equipment?.secondary); if (k && Object.hasOwn(WARDROBE.toolModels, k)) profile = WARDROBE.toolModels[k]; } // its own model, not the plain emitter
   return { held, profile, offhand, single: !!offhand && grip !== 'one', carbine: held === 'emitter' && profile === 'carbine' };
 }
 // The gear stream's size: one actor slot and the hero's extra reservation (close-view.ts reserves the same for the hero).
@@ -96,28 +110,38 @@ export function createWardrobePose(asset) {
     input: { nowMs: 0, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: WARDROBE.height, speed: 0, gaitPhase: 0, swim: null, charge: 0, rushGrip: 0,
       powerSuit: false, wayfarerKit: true, accel: 0, turn: 0, hurtFront: NaN, hurtSide: NaN, landing: NaN, heldProfile: '', heldTool: null, primaryCarryStage: null, handProfile: '',
       cleaverFrame: null, artCharge: 0, alpha: 1, hitFlash: 0, tint: new Float32Array([1, 1, 1]), carbineHold: false, carbineRecoil: 0, action: null },
-    gear: { profile: '', primaryStage: null, leftSocket: null, rightSocket: null, vialSocket: null, drinkVial: false, vialWeight: 0, alpha: 1, tint: null, hitFlash: 0, offhand: null, single: false, offhandSocket: null, clock: 0, still: false } };
+    native: '', formActor: { kind: '', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, scale: 1, reduceMotion: false, effectTime: 0 },
+    gear: { profile: '', skin: '', offhandSkin: '', primaryStage: null, leftSocket: null, rightSocket: null, vialSocket: null, drinkVial: false, vialWeight: 0, alpha: 1, tint: null, hitFlash: 0, offhand: null, single: false, offhandSocket: null, clock: 0, still: false } };
 }
 // Poses the Wayfarer standing at the origin, turned `yaw`, at `nowMs` (the idle's clock; held still under reduced motion), and
 // writes the held gear and the kit into `st.gearVertices` (`st.gearFloats` long). True when the frame is ready to draw.
-export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, reducedMotion = false, fists = false, tool = false } = {}) {
-  const h = wardrobeHeld(save, fists, tool), I = st.input, G = st.gear, fr = st.frame;
-  I.nowMs = nowMs; I.reducedMotion = reducedMotion; I.yaw = yaw; I.heldProfile = h.held; I.handProfile = h.held; I.heldTool = h.offhand || null;
+// `form`: the active form as close-view-player-presentation.ts closeViewPlayerForm gives it (null: the Wayfarer). The power suit
+// and Iron Fists are the imported hero, as Close View draws them (the suit's armour, helmet and pack; no gauntlets on the suit);
+// any other form is its own native model, written whole into the gear stream (`st.native` its model key; no hero is drawn).
+export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, reducedMotion = false, fists = false, tool = false, form = null } = {}) {
+  const h = wardrobeHeld(save, fists || form?.kind === 'playerIronFists', tool), I = st.input, G = st.gear, fr = st.frame;
+  st.gearFloats = 0; st.native = '';
+  if (form && form.kind !== 'playerIronFists' && form.kind !== 'playerPowerSuit') {
+    const a = st.formActor; a.kind = playerFormModelKey(form, h.held); a.yaw = yaw; a.scale = Number(form.scale) > 0 ? form.scale : 1; a.reduceMotion = reducedMotion; a.effectTime = reducedMotion ? 0 : nowMs;
+    a.phase = 0; a.pace = 0; a.pose = 'idle'; a.amount = 0;
+    st.gearFloats = writeCloseViewModel(st.gearVertices, 0, a); st.native = a.kind; st.heldKey = `form:${a.kind}`; return st.gearFloats > 0;
+  }
+  I.nowMs = nowMs; I.reducedMotion = reducedMotion; I.yaw = yaw; I.heldProfile = h.held; I.handProfile = h.held; I.heldTool = h.offhand || null; I.powerSuit = form?.kind === 'playerPowerSuit';
   I.cleaverFrame = h.held === 'verge-cleaver' ? cleaverCarryFrame() : null; I.carbineHold = h.carbine;
-  st.gearFloats = 0;
   if (!sampleCloseViewHero(st.asset, st.pose, I, fr) || !fr.ready) return false;
-  G.profile = h.profile; G.leftSocket = fr.leftSocket; G.rightSocket = fr.rightSocket; G.tint = I.tint; G.offhand = h.offhand || null; G.single = h.single;
+  G.profile = I.powerSuit && h.held === 'fist' ? '' : h.profile; G.skin = heroGearSkin(save, G.profile); G.offhandSkin = h.offhand ? equippedSkin(save, 'secondary') : '';
+  G.leftSocket = fr.leftSocket; G.rightSocket = fr.rightSocket; G.tint = I.tint; G.offhand = h.offhand || null; G.single = h.single;
   G.offhandSocket = h.offhand ? fr.leftSocket /* source-left: the displayed right hand */ : null; G.clock = nowMs; G.still = reducedMotion;
   let o = writeCloseViewHeroEquipment(st.gearVertices, 0, G, fr);
   o = writeCloseViewHeroKit(st.gearVertices, o, G, fr);
   if (h.offhand) o = writeCloseViewHeldTool(st.gearVertices, o, G, st.gearVertices.length);
-  st.gearFloats = o; st.heldKey = `${h.held}|${h.profile}|${h.offhand}`; return true;
+  st.gearFloats = o; st.heldKey = `${h.held}|${h.profile}|${h.offhand}|${G.skin}|${G.offhandSkin}|${I.powerSuit}`; return true;
 }
 // The extent of the posed Wayfarer and the held gear over a whole turn: the largest distance from the turning axis (the
 // origin) and the lowest and highest point. A turn about the axis keeps all three, so the framing does not change with the angle.
 export function wardrobeBounds(st, out = {}) {
   let r = 0, z0 = Infinity, z1 = -Infinity; const take = (a, n, stride) => { for (let i = 0; i < n; i += stride) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue; const d = Math.hypot(x, y); if (d > r) r = d; if (z < z0) z0 = z; if (z > z1) z1 = z; } };
-  take(st.frame.positionsNormals, st.frame.vertexCount * 6, 6); take(st.gearVertices, st.gearFloats, MODEL_FLOATS);
+  if (!st.native) take(st.frame.positionsNormals, st.frame.vertexCount * 6, 6); take(st.gearVertices, st.gearFloats, MODEL_FLOATS);
   if (!(z1 > z0)) { const B = WARDROBE.camera.bounds; out.r = B.r; out.z0 = B.z0; out.z1 = B.z1; return out; }
   out.r = r * WARDROBE.camera.pad; out.z0 = Math.min(0, z0); out.z1 = z1; return out; // pad: the Orrery's spheres keep their own heading as she turns
 }
@@ -206,7 +230,7 @@ function drawPreviewGL(R, save, opts, w, h) {
   const gl = R.gl, source = getCloseViewHeroAsset(), asset = source && closeViewHeroBodyAsset(source, wayfarerBody(save));
   if (!asset || !R.hero || !prepareHeroGL(gl, R.hero, asset)) return false;
   if (R.st?.asset !== asset) { R.st = createWardrobePose(asset); R.boundsKey = null; }
-  if (!poseWardrobe(R.st, save, opts) || !uploadHeroFrame(gl, R.hero, R.st.frame)) return false;
+  if (!poseWardrobe(R.st, save, opts) || !R.st.native && !uploadHeroFrame(gl, R.hero, R.st.frame)) return false;
   const key = R.st.heldKey; // the extent is measured once a body and held gear, so the zoom holds still as it turns and breathes
   if (R.boundsKey !== key) { R.bounds = wardrobeBounds(R.st, R.bounds || {}); R.boundsKey = key; }
   const F = wardrobeCamera(w, h, R.cam, R.bounds), L = WARDROBE;
@@ -214,7 +238,7 @@ function drawPreviewGL(R, save, opts, w, h) {
   const light = (P) => { const u = P.U; gl.uniform3f(u.u_eye, F.cx, F.cy, F.hc); gl.uniform3fv(u.u_key, L.key); gl.uniform3fv(u.u_keyC, L.keyColor); gl.uniform3fv(u.u_fill, L.fill); gl.uniform3fv(u.u_fillC, L.fillColor); gl.uniform3fv(u.u_amb, L.ambient); if (u.u_water) gl.uniform4f(u.u_water, 0, 0, 0, 0); };
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  drawHeroGL(gl, R.hero, R.st.frame, 0, cam, light, L.ambient);
+  if (!R.st.native) drawHeroGL(gl, R.hero, R.st.frame, 0, cam, light, L.ambient);
   const n = R.st.gearFloats / MODEL_FLOATS;
   if (n > 0) { gl.useProgram(R.gear.p); cam(R.gear); light(R.gear); gl.bindVertexArray(R.vao); gl.bindBuffer(gl.ARRAY_BUFFER, R.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, R.st.gearVertices, 0, R.st.gearFloats); gl.drawArrays(gl.TRIANGLES, 0, n); }
   gl.bindVertexArray(null); return true;
@@ -227,17 +251,34 @@ function drawPreviewSprite(ctx, save, w, h, tool) {
   drawWayfarerSprite(ctx, save, s, (w / 2 - s / 2) / s, (base - s * .82) / s, tool);
 }
 
+// The Skins list (cosmetics.ts): one row a weapon or tool type, in COSMETIC_TYPES order: Default, then each skin of the type,
+// found (its name) or locked (a "?": how many exist, not their look). Pure: the rows the Wardrobe draws.
+export function wardrobeSkinRows(save) {
+  return COSMETIC_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: equippedType(save, t.slot) === t.id, worn: wornSkin(save, t.id),
+    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
+}
+// Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
+export const wardrobeWear = (save, type, id) => wearSkin(save, type, id);
+// The save the preview poses while a type that is not equipped is tried on: the save itself with a stand-in of that type in its
+// slot (cosmetics.ts COSMETIC_TYPES[].item) and that slot in hand. Made once a try-on (no copy per frame); never stored.
+export function wardrobeTryOn(save, type) {
+  const t = cosmeticType(type); if (!t || equippedType(save, t.slot) === type) return save;
+  return { ...save, equipment: { ...(save?.equipment || {}), [t.slot]: t.item }, activeWeaponSlot: t.slot };
+}
+
 let lastMode = 'close', lastTool = null, lastYaw = 0; // kept while the game runs (not saved): the Wardrobe opens as it was left
 // Builds the Wardrobe into `host`. `ctx`: { save, fists(), reduceMotion(), sling(), equip: { carried(i), slung(i) },
-// swapPreset(), note(text) }. Returns { dispose() }; the preview also releases itself once its canvas leaves the page.
+// swapPreset(), note(text), form() (the active form: closeViewPlayerForm, or null), persist() (save soon after a skin is worn) }. Returns { dispose() }; the preview also releases itself once its canvas leaves the page.
 export function mountWardrobe(host, ctx) {
   const doc = host.ownerDocument, el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const btn = (label, click) => { const b = el('button', '', label); b.type = 'button'; b.onclick = click; return b; };
   const save = ctx.save, win = doc.defaultView;
   const root = el('section', 'wardrobe'), stage = el('div', 'wardrobe-stage'), status = el('p', 'wardrobe-status'), views = el('div', 'wardrobe-views'), hands = el('div', 'wardrobe-hands');
-  const presets = el('div', 'wardrobe-presets'), swap = el('div', 'wardrobe-swap');
+  const presets = el('div', 'wardrobe-presets'), swap = el('div', 'wardrobe-swap'), angles = el('div', 'wardrobe-angles'), forms = el('div', 'wardrobe-hands wardrobe-forms'), skins = el('div', 'wardrobe-skins');
   stage.setAttribute('aria-label', 'Wayfarer preview');
-  root.append(stage, views, hands, status, presets, swap); host.append(root);
+  root.append(stage, angles, views, hands, forms, status, skins, presets, swap); host.append(root);
+  let trying = '', shown = save, showForm = true; // the type tried on ('' none) and the save the preview poses; the form shown while one is active
+  const activeForm = () => showForm ? ctx.form?.() || null : null;
   let mode = WARDROBE.modes.includes(lastMode) ? lastMode : 'close', tool = lastTool ?? save?.activeWeaponSlot === 'secondary', yaw = lastYaw, canvas = null, R = null, c2d = null;
   let raf = 0, dirty = true, lastDraw = -Infinity, alive = true, failed = false, observer = null, devW = 0, devH = 0, drag = null;
   const reduce = () => !!ctx.reduceMotion?.();
@@ -246,8 +287,9 @@ export function mountWardrobe(host, ctx) {
   const setStatus = (t) => { status.textContent = t; };
   function draw(now) {
     if (!canvas) return;
-    if (mode === 'standard') { drawPreviewSprite(c2d, save, devW, devH, tool); return; }
-    if (!R || R.lost || !drawPreviewGL(R, save, { yaw: WARDROBE.frontYaw + yaw, nowMs: now, reducedMotion: reduce(), fists: !!ctx.fists?.(), tool }, devW, devH)) {
+    const inHand = trying ? cosmeticType(trying).slot === 'secondary' : tool;
+    if (mode === 'standard') { drawPreviewSprite(c2d, shown, devW, devH, inHand); return; }
+    if (!R || R.lost || !drawPreviewGL(R, shown, { yaw: WARDROBE.frontYaw + yaw, nowMs: now, reducedMotion: reduce(), fists: !trying && !!ctx.fists?.(), tool: inHand, form: activeForm() }, devW, devH)) {
       if (R?.lost || !getCloseViewHeroAsset() && !loadingHero) fallBack('The Close View preview is not available here; showing the Standard View.');
     }
   }
@@ -280,8 +322,41 @@ export function mountWardrobe(host, ctx) {
     if (typeof win.ResizeObserver === 'function') { observer = new win.ResizeObserver(() => { if (canvas) size(); }); observer.observe(canvas); }
     renderViews(); dirty = true;
   }
-  function turn(d) { const T = Math.PI * 2; yaw = ((yaw + d) % T + T) % T; lastYaw = yaw; dirty = true; }
+  function turn(d) { const T = Math.PI * 2; yaw = ((yaw + d) % T + T) % T; lastYaw = yaw; dirty = true; syncAngles(); }
+  const angleButtons = WARDROBE.angles.map(([label, a]) => btn(label, () => { yaw = 0; turn(a); }));
+  angles.append(el('span', 'wardrobe-label', 'Angle'), ...angleButtons);
+  function syncAngles() { WARDROBE.angles.forEach(([, a], i) => angleButtons[i].setAttribute('aria-pressed', String(Math.abs(yaw - a) < 1e-6))); }
+  function renderAngles() { angles.hidden = mode !== 'close'; syncAngles(); } // Front, Side, Back: turn the Wayfarer to that angle (drag still turns freely)
+  function renderForms() { // shown only while a form is active
+    const f = ctx.form?.() || null; forms.hidden = !f || mode !== 'close';
+    if (forms.hidden) { forms.replaceChildren(); return; }
+    forms.replaceChildren(el('span', 'wardrobe-label', 'Body'), ...[[true, FORM_NAMES[f.kind] || 'Form'], [false, 'Wayfarer']].map(([on, label]) => { const b = btn(label, () => { showForm = on; renderForms(); dirty = true; }); b.setAttribute('aria-pressed', String(showForm === on)); return b; }));
+  }
+  function tryOn(type) { trying = type && equippedType(save, cosmeticType(type).slot) !== type ? type : ''; shown = trying ? wardrobeTryOn(save, trying) : save; dirty = true;
+    setStatus(trying ? `Trying on the ${cosmeticType(trying).name} (not equipped).` : mode === 'close' ? 'Drag sideways to turn the Wayfarer.' : 'The Wayfarer as Standard View draws them.'); }
+  function renderSkins() {
+    const n = cosmeticsFound(save), head = el('div', 'wardrobe-skins-head'); head.append(el('h3', '', 'Skins'), el('span', 'wardrobe-hint', `${n.found} of ${n.total} found`));
+    const out = [head];
+    for (const [slot, label] of [['primary', 'Weapons'], ['secondary', 'Tools']]) {
+      out.push(el('span', 'wardrobe-label', label));
+      for (const r of wardrobeSkinRows(save)) {
+        if (r.slot !== slot) continue;
+        const row = el('div', 'wardrobe-skin-row'), list = el('div', 'wardrobe-skin-list'); row.dataset.type = r.type;
+        row.append(el('span', 'wardrobe-skin-type', r.equipped ? `${r.name} · equipped` : r.name), list);
+        const choice = (id, text) => { const b = btn(text, () => { const res = wardrobeWear(save, r.type, id); if (res?.ok === false) { ctx.note?.(res.message); return; } ctx.persist?.(); tryOn(r.type); renderSkins(); });
+          b.className = 'wardrobe-skin'; b.setAttribute('aria-pressed', String(r.worn === id)); return b; };
+        list.append(choice('', 'Default'));
+        for (const k of r.skins) {
+          if (k.owned) { list.append(choice(k.id, k.name)); continue; }
+          const b = btn('?', () => {}); b.className = 'wardrobe-skin locked'; b.disabled = true; b.setAttribute('aria-label', 'A skin not found yet'); b.title = 'Not found yet: Wardrobe caches lie in the dungeons and the wild.'; list.append(b);
+        }
+        out.push(row);
+      }
+    }
+    skins.replaceChildren(...out);
+  }
   function renderViews() {
+    renderAngles(); renderForms();
     views.replaceChildren(...WARDROBE.modes.map((m) => { const b = btn(WARDROBE.labels[m], () => { if (mode === m) return; mode = m; lastMode = m; failed = false; build(); }); b.setAttribute('aria-pressed', String(mode === m)); if (m === 'close' && failed) b.title = 'Not available here'; return b; }));
     hands.hidden = mode !== 'close'; // the sprite holds one pose
     hands.replaceChildren(el('span', 'wardrobe-label', 'In hand'), ...[[false, 'Weapon'], [true, 'Tool']].map(([t, label]) => { const b = btn(label, () => { tool = t; lastTool = t; renderViews(); dirty = true; }); b.setAttribute('aria-pressed', String(tool === t)); return b; }));
@@ -306,9 +381,9 @@ export function mountWardrobe(host, ctx) {
       box.append(h, list); swap.append(box);
     }
   }
-  function refresh() { renderPresets(); renderSwap(); dirty = true; }
+  function refresh() { if (trying) tryOn(trying); renderPresets(); renderSwap(); renderSkins(); renderForms(); dirty = true; }
   function dispose() { if (!alive) return; alive = false; if (raf) win.cancelAnimationFrame(raf); raf = 0; observer?.disconnect(); observer = null; releaseGL(); canvas = null; c2d = null; }
   build(); refresh();
   raf = win.requestAnimationFrame(loop);
-  return { dispose, refresh, get mode() { return mode; }, get yaw() { return yaw; }, turnTo(a) { yaw = 0; turn(a); }, get alive() { return alive; } };
+  return { dispose, refresh, get mode() { return mode; }, get yaw() { return yaw; }, turnTo(a) { yaw = 0; turn(a); }, get alive() { return alive; }, get trying() { return trying; }, tryOn };
 }

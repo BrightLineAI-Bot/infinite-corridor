@@ -9,8 +9,8 @@ import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-v
 import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.ts';
 import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.ts';
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
-import { HERO_GREAT_SWEEP, MIRAGE_BLADE_MODELS, writeMirageBladeModel } from './close-view-sweep-gear.ts'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
-import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.ts'; // the shared creature motion layers (2026-11-15)
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel } from './close-view-sweep-gear.ts'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.ts'; import { skinnedGearParts } from './close-view-skins.ts'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
 export { MESH_FLOATS } from './close-view-mesh.ts';
 export const MODEL_FLOATS = 10;
 const DRINK_POSE={weight:0,sip:0,arm:0,head:0};
@@ -806,11 +806,37 @@ const heroDagger = (() => {
     heldTube([[X, Y, F.pommel[0], 0], [X, Y, F.pommel[1], F.pommelRadius]], 4, brass, { flat: true }),
   ]);
 })();
+// The Jitte (cosmetics.ts, Tim 2026-11-28): the Salvage Blade's findable skin, the Standard View's jitte (renderer.ts
+// SALVAGE_BLADE_STD) in Close View. From the same guard, grip and pommel: a round blue rod (`rod`: its radius at the guard and near
+// its blunt end, and the end's height) and beside it the hook, joined to the rod just over the guard and running parallel to it,
+// snapped at about a third of the rod's length with a bright broken face. 72 triangles (the violin blade's 90 is the cap it keeps).
+export const JITTE_FORM = Object.freeze({ rod: Object.freeze([.0125, .0105, 1.40]), hook: Object.freeze({ offset: .034, join: Object.freeze([.812, .838]), top: 1.0, radius: .0075 }) });
+const heroJitte = (() => {
+  const F = CLOSE_VIEW_HERO_WEAPON_FORM.salvage, B = F.blade, C = F.colors, J = JITTE_FORM, XB = B.axisX, Y = -.25, H = J.hook, hy = Y + H.offset;
+  const end = [[XB, hy - H.radius, H.top + .012], [XB + H.radius, hy, H.top - .004], [XB, hy + H.radius, H.top + .02], [XB - H.radius, hy, H.top + .006]]; // the jagged break, four heights
+  return Object.freeze([
+    heldTube([[XB, Y, B.base, J.rod[0]], [XB, Y, J.rod[2] - .03, J.rod[1]], [XB, Y, J.rod[2], 0]], 6, C.tine), // the rod to its blunt end (18)
+    heldTube([[XB, Y + .006, H.join[0], H.radius], [XB, hy, H.join[1], H.radius], [XB, hy, H.top, H.radius]], 4, C.blade, { ref: [1, 0, 0] }), // the hook (16)
+    heldFacets([[end[0], end[1], end[2]], [end[0], end[2], end[3]]], C.break, () => [0, 0, 1]), // its snapped face (2)
+    ...heroSalvageBlade.slice(3), // the guard plate, wrapped grip and pommel, as the Salvage Blade's (36)
+  ]);
+})();
 const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
 export const HERO_EQUIPMENT_MAX_TRIANGLES = 220, HERO_SLOT_EXTRA_TRIANGLES = 64;
+// Skins (cosmetics.ts; close-view-skins.ts bakes them once): a skin's mesh stays inside the held gear's share of the hero's
+// equipment (HERO_EQUIPMENT_MAX_TRIANGLES less the suit's armour: 96), half that for the gear drawn in both hands.
+export const HERO_GEAR_SKIN_TRIANGLES = HERO_EQUIPMENT_MAX_TRIANGLES - CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES;
+const TWIN_GEAR = new Set(['fist', 'fistCharge', 'fourfold-daggers']);
+const HERO_SKIN_SHAPES = Object.freeze({ jitte: Object.freeze({ 'salvage-blade': heroJitte, melee: heroJitte }), crystalStub: Object.freeze({ 'great-sweep': HERO_GREAT_SWEEP_CRYSTAL }) });
+// The held gear for `profile` wearing `skin` (''/absent: the default mesh). A cache lookup after the first call.
+export function heroGearParts(profile, skin = '') {
+  const base = typeof profile === 'string' && Object.hasOwn(HERO_GEAR, profile) ? HERO_GEAR[profile] : null;
+  if (!base || !skin) return base;
+  return skinnedGearParts(base, profile, skin, TWIN_GEAR.has(profile) ? HERO_GEAR_SKIN_TRIANGLES / 2 : HERO_GEAR_SKIN_TRIANGLES, HERO_SKIN_SHAPES);
+}
 export const HERO_DRINK_VIAL_TRIANGLES=24;
 // One bake-time heptagonal tapered bottle: visible at close range, but small enough
 // to share the existing equipment stream without another asset or draw call.
@@ -824,7 +850,7 @@ function writeHeroDrinkVial(out,offset,gear) {
   return offset;
 }
 export function writeCloseViewHeroGear(out,offset,gear) {
-  const parts=Object.hasOwn(HERO_GEAR,gear?.profile)?HERO_GEAR[gear.profile]:null;
+  const parts=heroGearParts(gear?.profile,gear?.skin);
   // Legacy callers supplied only rightSocket. Callers with both sockets get the table's hand.
   const gripKey=gear?.primaryStage===undefined&&!gear?.leftSocket?'rightSocket':closeViewHandRoles(gear?.profile).grip,m=gear?.[gripKey],k=.82*closeViewHeldScale(gear?.profile);
   if(!parts||!m||m.length!==16||!Number.isSafeInteger(offset)||offset<0)return offset;
@@ -851,7 +877,7 @@ export function writeCloseViewHeroGear(out,offset,gear) {
 }
 
 export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
-  const armored=frame?.powerSuit===true,armorVertices=armored?frame.suitVertexCount:0,parts=Object.hasOwn(HERO_GEAR,gear?.profile)?HERO_GEAR[gear.profile]:null;
+  const armored=frame?.powerSuit===true,armorVertices=armored?frame.suitVertexCount:0,parts=heroGearParts(gear?.profile,gear?.skin);
   let gearVertices=0;if(parts)for(const p of parts)gearVertices+=p.mesh.length/MESH_FLOATS;
   if((gear?.profile==='fist'||gear?.profile==='fistCharge'||gear?.profile==='fourfold-daggers')&&gear.single!==true)gearVertices*=2;
   if(!Number.isSafeInteger(offset)||offset<0||armorVertices!==(armored?CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES*3:0)||(armorVertices+gearVertices)/3>HERO_EQUIPMENT_MAX_TRIANGLES||offset+(armorVertices+gearVertices)*MODEL_FLOATS>out.length)return offset;
