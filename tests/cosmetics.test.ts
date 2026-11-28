@@ -258,7 +258,7 @@ test('Wraithsteel: in the caches\' pool, found and counted; adding it moves no c
   assert.equal(WARDROBE_CACHE.key, 'wardrobe-cache:v1');
   const ids = []; for (let rx = -10; rx <= 10; rx++) for (let ry = -10; ry <= 10; ry++) ids.push(`dungeon:S:g4:${rx}:${ry}:keep`);
   const rolls = ids.map((id) => cacheInCrossing('PIN', id)).join(), worlds = ids.map((_, i) => cacheInSection('PIN', i % 21 - 10, Math.floor(i / 21) - 10)).join();
-  assert.equal(rolls, ids.map((id) => cacheInCrossing('PIN', id)).join()); assert.ok(rolls.includes('rare') && !rolls.includes('veryRare') && worlds.includes('rare'));
+  assert.equal(rolls, ids.map((id) => cacheInCrossing('PIN', id)).join()); assert.ok(rolls.includes('rare') && worlds.includes('rare')); // (veryRare sites appear once an armour skin exists: crystal-armour.test.ts)
   // wearing it: Standard View colour only (a dark bar), the staff tinted only when worn
   grantAllCosmetics(s, 'wraithsteel'); s.equipment.primary = typeItem('verge-cleaver');
   assert.equal(stdWeaponLook(s).bar, COSMETICS.find((c) => c.id === 'wraithsteel:verge-cleaver')!.std.bar);
