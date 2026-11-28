@@ -265,15 +265,23 @@ export const CLOSE_VIEW_WRAITH_ARMOR = Object.freeze({
   // to the right front edge (0 would be the front centre; no strip joins the two front edges, so the panels part with each
   // stride). x = sin times the row's half-width, z = cos times its front or back depth. Each column follows its own leg; the
   // back centre hangs half on each and `spread` gives the columns beside it that share of the other leg at the thigh and the
-  // hem (not the knee, which bends), so the tail drapes across the legs. Rows [y, halfWidth, front, back]; the hem row alternates `tatter` lower and higher, small ragged points.
-  coat: Object.freeze({ columns: Object.freeze([8, 34, 60, 86, 112, 138, 162, 180, 198, 222, 248, 274, 300, 326, 352]), spread: Object.freeze({ 162: .15, 198: .15 }),
-    thigh: Object.freeze([30, 32]), shin: Object.freeze([29, 31]), hips: 28, tatter: Object.freeze([-.04, .04]),
+  // hem (not the knee, which bends), so the tail drapes across the legs. Rows [y, halfWidth, front, back]; the hem row alternates `tatter` lower and higher, small ragged points at the front,
+  // fading to an even hem behind (times cos).
+  coat: Object.freeze({ columns: Object.freeze([10, 46, 80, 112, 140, 162, 180, 198, 220, 248, 280, 314, 350]), spread: Object.freeze({ 162: .15, 198: .15 }),
+    // `cape`: the back's drape from the shoulder blades (on the Torso, `y`, its gap off the skin) down to the waist row, over the
+    // columns from `from` to `to` degrees, so the coat falls from the back in one smooth line instead of standing off the waist
+    shade: Object.freeze([.9, 1, .9, .74, .8]), // per row and then the cape's top: darker toward the hem, and where the cape turns up
+    // to the light at the waist and the shoulder blades (close-view-models.ts KIT_SETS.wraith)
+    tail: .08, // the back hangs this much longer at the hem (times -cos), a cloak's tail
+    cape: Object.freeze({ y: 1.78, bone: 24, gap: .1, from: 140, to: 220 }),
+    thigh: Object.freeze([30, 32]), shin: Object.freeze([29, 31]), hips: 28, tatter: Object.freeze([-.035, .035]),
     rows: Object.freeze([Object.freeze([1.24, .31, .20, .31]), Object.freeze([.92, .32, .20, .32]), Object.freeze([.58, .33, .19, .23]), Object.freeze([.22, .33, .19, .23])]),
     // the fit to each body (close-view-hero.ts wraithCoatFit, once per pose state's fitted body): per row the gap kept off the
     // skin, the slice of skin read (± `band` in y, ± `sector` degrees round each column), and how much a row may narrow from the
     // one above (`fall`: it falls nearly straight) or must widen at the hem (`flare`); `back` more gap behind (times -cos), where
-    // a thigh swung through a stride turns its seat into the coat, and `front` before (times cos), where a bent knee juts
-    fit: Object.freeze({ gap: Object.freeze([.045, .06, .06, .05]), back: Object.freeze([.12, .08, .03, .03]), front: Object.freeze([0, .02, .06, .01]), band: .07, sector: 16, fall: .93, flare: 1.02 }),
+    // a thigh swung through a stride turns its seat into the coat, and `front` before (times cos), where a bent knee juts; skin
+    // between two rows moves the row below out (or, within `pivot` of the row above, that row), so the panels clear it too
+    fit: Object.freeze({ gap: Object.freeze([.045, .06, .06, .05]), back: Object.freeze([.09, .12, .03, .03]), front: Object.freeze([0, .02, .06, .01]), band: .07, sector: 16, fall: .93, flare: 1.02, pivot: .3 }),
     // per row: a side column's bones [first, second, weight of the second] (its own leg), the back centre's (both legs). Waist
     // on the hips, the thigh, the knee half and half, the hem on the shin trailing a third toward the thigh's line (the flow).
     side: Object.freeze([Object.freeze(['hips', 'thigh', 0]), Object.freeze(['thigh', 'hips', 0]), Object.freeze(['thigh', 'shin', .5]), Object.freeze(['shin', 'thigh', 0])]),
@@ -288,16 +296,22 @@ export const CLOSE_VIEW_WRAITH_ARMOR = Object.freeze({
 const wraithKit=[];
 {
   const C=CLOSE_VIEW_WRAITH_ARMOR,K=C.colors,T=Math.PI*2;
-  // the coat: one strip per pair of neighbouring columns (alternate cloth and fold for the folds), none across the front
+  // the coat: one strip per pair of neighbouring columns, one cloth (the folds are its shared normals, close-view-hero.ts
+  // smoothCoatNormals), none across the front
   const S=C.coat,other=side=>side>0?1:0,own=side=>side>0?0:1;
   const bone=(name,side)=>name==='hips'?S.hips:name==='thigh'?S.thigh[own(side)]:name==='shin'?S.shin[own(side)]:name==='thighL'?S.thigh[0]:name==='thighR'?S.thigh[1]:name==='shinL'?S.shin[0]:S.shin[1];
   const N=S.columns.length,LAST=S.rows.length-1,grid=S.rows.map(([y,hw,fd,bd],r)=>S.columns.map((deg,k)=>{const a=deg*Math.PI/180,s=Math.sin(a),side=Math.abs(s)<1e-6?0:Math.sign(s),c=Math.cos(a);
     let [A,B,w]=side?S.side[r]:S.centre[r];let b=bone(B,side);const spread=S.spread[deg]||0;
     if(side&&spread&&(r===1||r===LAST)){b=(r===LAST?S.shin:S.thigh)[other(side)];w=spread;} // the tail's share of the other leg
-    return[s*hw,y+(r===LAST?S.tatter[k&1]:0),c>0?c*fd:c*bd,bone(A,side),b,w,k,r];}));
+    return[s*hw,y+(r===LAST?S.tatter[k&1]*Math.max(0,c)-S.tail*Math.max(0,-c):0),c>0?c*fd:c*bd,bone(A,side),b,w,k,r];}));
   for(let k=0;k<N-1;k++){const j=k+1,v=[];
     for(let r=0;r<LAST;r++){const a=grid[r][k],b=grid[r][j],c=grid[r+1][j],d=grid[r+1][k];v.push(a,b,c,a,c,d);}
-    wraithKit.push({node:grid[0][k][3],color:k&1?K.fold:K.cloth,glow:1,core:[0,.7,-.03],vertices:v});}
+    wraithKit.push({node:grid[0][k][3],color:K.cloth,glow:1,core:[0,.7,-.03],vertices:v});}
+  // the cape: a row on the Torso above the waist's back columns (row index rows.length: close-view-hero.ts fits it like the rest)
+  {const P=S.cape,ks=S.columns.map((d,k)=>d>=P.from&&d<=P.to?k:-1).filter(k=>k>=0),[,hw,,bd]=S.rows[0],v=[];
+    const top=ks.map(k=>{const a=S.columns[k]*Math.PI/180;return[Math.sin(a)*hw*.7,P.y,Math.cos(a)*bd*.8,P.bone,P.bone,0,k,S.rows.length];});
+    for(let i=0;i+1<ks.length;i++){const a=top[i],b=top[i+1],c=grid[0][ks[i+1]],d=grid[0][ks[i]];v.push(a,b,c,a,c,d);}
+    wraithKit.push({node:P.bone,color:K.cloth,glow:1,core:[0,1.5,-.03],vertices:v});}
   // the hood and its drape: rings of [x, y, z, bone, bone, 0] (the drape ring on the Torso), the opening skipped at the front
   const H=C.hood,[hx,hy,hz]=H.centre,[rx,ry,rz]=H.radii,n=H.sides,D=H.drape.ring;
   const ring=(lat,brim)=>Array.from({length:n},(_,k)=>{const a=k*T/n,f=brim&&(k<=H.open||k>=n-H.open)?H.brim:1;return[hx+Math.sin(a)*Math.cos(lat)*rx*f,hy+Math.sin(lat)*ry,hz+Math.cos(a)*Math.cos(lat)*rz*f,H.bone,H.bone,0];});

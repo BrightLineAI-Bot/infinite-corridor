@@ -1365,7 +1365,15 @@ function wraithCoatFit(asset,state){
     const cz=slice.length?(z0+z1)/2:0;centre.push(cz);
     C.columns.forEach((deg,k)=>{let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}
       R[r][k]=far>0?far+F.gap[r]+F.back[r]*Math.max(0,-Math.cos(deg*Math.PI/180))+F.front[r]*Math.max(0,Math.cos(deg*Math.PI/180)):0;});});
-  for(let r=0;r<R.length;r++)for(let k=0;k<R[r].length;k++){const above=r?R[r-1][k]:0;R[r][k]=Math.max(R[r][k],above*(r===R.length-1?F.flare:F.fall));}
+  for(let r=0;r<C.rows.length;r++)for(let k=0;k<R[r].length;k++){const above=r?R[r-1][k]:0;R[r][k]=Math.max(R[r][k],above*(r===R.length-1?F.flare:F.fall));}
+  // the panels between rows clear the skin too (her seat between the waist and the thigh): where the straight line from one row to
+  // the next would pass inside the skin, the row nearer that skin moves out, so the coat slopes smoothly over it from the waist
+  for(let r=0;r+1<C.rows.length;r++){const y0=C.rows[r][0],y1=C.rows[r+1][0];
+    for(let pass=0;pass<2;pass++)for(const v of skinned){const py=P[v*3+1];if(py>=y0||py<=y1||Math.abs(P[v*3])>.6)continue;const t=(y0-py)/(y0-y1),cz=centre[r]+(centre[r+1]-centre[r])*t,dx=P[v*3],dz=P[v*3+2]-cz,a=Math.atan2(dx,dz)*180/Math.PI,need=Math.hypot(dx,dz)+F.gap[r]+(F.gap[r+1]-F.gap[r])*t;
+      C.columns.forEach((deg,k)=>{if(Math.abs(((a-deg)%360+540)%360-180)>F.sector)return;const have=R[r][k]*(1-t)+R[r+1][k]*t;if(have>=need)return;if(t<F.pivot)R[r][k]+=(need-have)/(1-t);else R[r+1][k]+=(need-have)/t;});}}
+  // the cape's row (index rows.length): the back at its height, its gap off the skin, on the cape's columns only
+  {const K=C.cape,slice=[];let z0=Infinity,z1=-Infinity;for(const v of skinned){if(Math.abs(P[v*3+1]-K.y)>F.band||Math.abs(P[v*3])>.6)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
+    const cz=slice.length?(z0+z1)/2:0;centre.push(cz);R.push(C.columns.map(deg=>{if(deg<K.from||deg>K.to)return 0;let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}return far+K.gap;}));}
   out=new Map();
   for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)continue;
     out.set(part,part.vertices.map(v=>{const a=C.columns[v[6]]*Math.PI/180,r=R[v[7]][v[6]];return[Math.sin(a)*r,v[1],centre[v[7]]+Math.cos(a)*r];}));}
@@ -1378,6 +1386,15 @@ function overlayBlend(part,skin){let B=OVERLAY_BLEND.get(part);if(B&&B.skin===sk
   const n=part.vertices.length,a=new Int32Array(n),b=new Int32Array(n),w=new Float32Array(n);let ok=true;
   for(let i=0;i<n;i++){const q=part.vertices[i],ja=skin.joints.indexOf(q[3]),jb=skin.joints.indexOf(q[4]);if(ja<0||jb<0)ok=false;a[i]=ja*16;b[i]=jb*16;w[i]=q[5];}
   B={skin,ok,a,b,w};OVERLAY_BLEND.set(part,B);return ok?B:null;}
+// The coat's grid point of each wraith-kit vertex (row * columns + column; -1 off the coat), built once at load, and the scratch
+// its normals are summed in (no allocation per frame). The coat's strips are drawn first in the kit, so its vertices lead.
+const COAT_GRID=(()=>{const N=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,out=[];for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)break;for(const v of part.vertices)out.push(v[7]*N+v[6]);}return Int16Array.from(out);})();
+const COAT_NORMALS=new Float32Array(CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*(CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length+1)*3); // and the cape's row
+function smoothCoatNormals(dst){
+  const G=COAT_GRID,S=COAT_NORMALS;S.fill(0);
+  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6;S[g]+=dst[o+3];S[g+1]+=dst[o+4];S[g+2]+=dst[o+5];}
+  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
+}
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
   const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
   let o=0;
@@ -1403,6 +1420,7 @@ function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knoc
   }
   // Recompute geometric normals after skinning; this also validates every authored plate face.
   for(let i=0;i<o;i+=18){const ax=dst[i],ay=dst[i+1],az=dst[i+2],ux=dst[i+6]-ax,uy=dst[i+7]-ay,uz=dst[i+8]-az,vx=dst[i+12]-ax,vy=dst[i+13]-ay,vz=dst[i+14]-az,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz);if(!(len>1e-8))return -1;for(let k=0;k<3;k++){dst[i+k*6+3]=nx/len;dst[i+k*6+4]=ny/len;dst[i+k*6+5]=nz/len;}}
+  if(coat)smoothCoatNormals(dst); // the coat's soft folds: one normal per point of its grid, shared by the strips that meet there
   if(knocked&&p>0){const c=Math.cos(p*Math.PI/2),s=Math.sin(p*Math.PI/2),lift=state.downClearance*scale*s;for(let i=0;i<o;i+=6){const x=dst[i]-input.x,y=dst[i+1]-input.y,z=dst[i+2]-input.groundZ-input.liftZ,f=x*cy+y*sy,l=-x*sy+y*cy,forward=f*c-z*s;dst[i]=input.x+forward*cy-l*sy;dst[i+1]=input.y+forward*sy+l*cy;dst[i+2]=input.groundZ+input.liftZ+z*c+f*s+lift;const nf=dst[i+3]*cy+dst[i+4]*sy,nl=-dst[i+3]*sy+dst[i+4]*cy,nz=dst[i+5],ff=nf*c-nz*s;dst[i+3]=ff*cy-nl*sy;dst[i+4]=ff*sy+nl*cy;dst[i+5]=nz*c+nf*s;}}
   return o/6;
 }

@@ -28,9 +28,9 @@ const ACTIONS = [null, { kind: 'melee', profile: 'melee', phase: .4, durationMs:
   { kind: 'ranged', profile: 'emitter', phase: .5, durationMs: 300 }, { kind: 'cast', profile: 'cast', phase: .5, durationMs: 400 }, { kind: 'dodge', phase: .4, durationMs: 260, moveX: 1, moveY: 0, poseMs: 1000 },
   { kind: 'jump', phase: .5, durationMs: 420 }, { kind: 'hit', profile: 'hurt', phase: .3, durationMs: 300 }, { kind: 'drink', profile: 'potion', phase: .5, durationMs: 600 }];
 const NODE = (name: string) => male.meta.nodes.findIndex((n: any) => n.name === name);
-// The kit's parts in drawn order: a coat strip between each pair of neighbouring columns, the hood shell, its point.
-const STRIPS = CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length - 1, HOOD_PART = STRIPS;
-const PARTS = (() => { let o = 0; return CLOSE_VIEW_WRAITH_KIT.map((p, i) => { const r = { part: p, first: o, count: p.vertices.length, kind: i < STRIPS ? 'skirt' : 'hood' }; o += p.vertices.length; return r; }); })();
+// The kit's parts in drawn order: a coat strip between each pair of neighbouring columns, the back cape, the hood shell, its point.
+const STRIPS = CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length - 1, HOOD_PART = STRIPS + 1; // the coat's strips, the back cape, the hood
+const PARTS = (() => { let o = 0; return CLOSE_VIEW_WRAITH_KIT.map((p, i) => { const r = { part: p, first: o, count: p.vertices.length, kind: i < STRIPS ? 'skirt' : i === STRIPS ? 'cape' : 'hood' }; o += p.vertices.length; return r; }); })();
 const kitPoint = (f: any, v: number) => [f.kitPositionsNormals[v * 6], f.kitPositionsNormals[v * 6 + 1], f.kitPositionsNormals[v * 6 + 2]];
 // The frame's model -> world placement (a rotation, a scale and an offset), fitted from the posed body itself.
 function placement(a: any, s: any, f: any) {
@@ -79,7 +79,7 @@ test('budgets: the wraith kit within the standard kit\'s triangles and the kit r
   assert.ok(CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, `${CLOSE_VIEW_WRAITH_KIT_TRIANGLES}`); assert.equal(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, 132); assert.ok(CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES <= 132);
   assert.equal(HERO_KIT_MAX_TRIANGLES, 136); assert.equal(HERO_BODY_TRIANGLES, 3328, 'the hero detail cap is not raised');
   assert.equal(male.indexCount / 3, 3170); assert.equal(female.indexCount / 3, 3276);
-  assert.equal(PARTS.map((p) => p.kind).join(','), [...Array(STRIPS).fill('skirt'), 'hood', 'hood'].join(','));
+  assert.equal(PARTS.map((p) => p.kind).join(','), [...Array(STRIPS).fill('skirt'), 'cape', 'hood', 'hood'].join(','));
   for (const a of [male, female]) {
     const s = createHeroPoseState(a), f = createHeroFrame(a); assert.ok(sampleCloseViewHero(a, s, input(), f));
     assert.equal(f.kitSet, 'wraith'); assert.equal(f.kitVertexCount, CLOSE_VIEW_WRAITH_KIT_TRIANGLES * 3); assert.equal(f.bodyShade, 2);
