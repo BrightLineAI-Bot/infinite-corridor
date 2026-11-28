@@ -249,7 +249,8 @@ const crystalKit=[];
 // Drawn in place of the standard kit while the skin is worn, never on the suit; the hero shader turns the body itself to the
 // robe's black cloth (close-view-hero-gl.ts u_body 2: sleeves to the wrist, the face shaded inside the hood, the eyes faint), so
 // this kit only adds what stands off the body: a long slim coat from the waist to near the ankles (Tim's follow-up: "a wraith
-// coat", not "an old Victorian lady's dress"), open between the legs at the front, and a hood with its drape over the shoulders.
+// coat", not "an old Victorian lady's dress"), open between the legs at the front, with a cape falling from the shoulder blades
+// behind, and a hood with its drape over the shoulders.
 // The standard kit's pack, plates and lights are under the cloak and are not drawn.
 // No more triangles than the standard kit (CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES): the same loop.
 // The coat and the hood's drape are skinned to two bones a vertex (each vertex [x, y, z, boneA, boneB, weightB], close-view-hero.ts
