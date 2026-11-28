@@ -3037,9 +3037,13 @@ export const SIGIL_DROPS = { worldBeast: 20, gateRevenant: 1, deepGuardian: 3, t
 // Using one (Tim, 2026-11-05: "a crossing sigil should still get you out of a labyrinth or the Pentagon. If you can't teleport
 // from where you are, a crossing sigil should still work, across all dungeons and realities... even if you're in a boss fight,
 // even if you're in the Rite. If you use it, you leave... a crossing sigil is a sure-fire 'I'm out of here'"). Game.useCrossingSigil:
-// anywhere the Wayfarer lives (not while felled or falling to a death), out of every interior to where its ordinary way out
-// leads (Game.leaveDungeon: the entrance; a Mislaid Threshold aborts back to its source; a dive surfaces at its buoy), then on
-// to a chosen Wayglass; in the open world, to the chosen or active Wayglass. A Rite burning here is broken (that attempt is
+// anywhere the Wayfarer lives (not while felled or falling to a death). Tim, 2026-11-28: "Crossing sigils should just take you
+// out of the dungeon and should just take you to the front door of the dungeon, or the Pentagon... that's just how they work."
+// Inside any interior (a dungeon, a labyrinth, the Deep, a building, a Pentagon chamber, its Stillworks or walkway) it takes you
+// out to the front door and no farther (Game.sigilWayOut): where the ordinary way out leads (Game.leaveDungeon: the entrance; a
+// Mislaid Threshold aborts back to its source; a dive surfaces at its buoy), and for a Pentagon its outer gate
+// (pentagonFrontDoor), never the door of the chamber you are in. No Wayglass is chosen from inside. In the open world it takes
+// you to the chosen Wayglass, or the active one. It never targets a Waystone. A Rite burning here is broken (that attempt is
 // spent; the strange tree keeps its others); a dungeon boss fight left unfinished starts again (the Stillworks as after a death).
 // `guard`: ms of the arrival's invulnerability, as after a Return Ember.
 export const CROSSING_SIGIL = {
@@ -3049,8 +3053,16 @@ export const CROSSING_SIGIL = {
     tooLate: "Too late: the Crossing Sigil needs a living hand.",
     out: (where, left) => `The Crossing Sigil burns away and tears you out to ${where}. ${left} left.`,
     boss: "The fight you left behind will begin again.",
+    door: (place) => `the front door of ${place}`,
+    dive: "the surface, beside the dive buoy",
+    threshold: "where the Mislaid Threshold took you from",
+    burn: (where, left) => `Burn a Crossing Sigil ×${left}: out to ${where}`,
+    inside: (where) => `From in here a Crossing Sigil takes you out to ${where}, and no farther.`,
+    waystone: "A Crossing Sigil never reaches a Waystone. Choose a Wayglass.",
   },
 };
+// A place's name inside a sentence: "The Pentagon" reads "the Pentagon".
+const theName = (name) => String(name || "").replace(/^The /, "the ");
 // A world beast's or the Questing Beast's first kill since release 263 gives its Sigil and Echo for certain. The record is
 // save.worldBeasts[id].spoils / save.questingBeast.spoils (additive), so beasts slain before 263 count as new once.
 export function takeFirstSpoils(save, e) {
@@ -7629,36 +7641,47 @@ export class Game {
       }
     };
   }
-  // Release 449 (Tim: "Crossing sigil is still not something I can use"): it carries you out of the dungeon and, when a
-  // Wayglass is chosen (`key`), on across the corridor to it, as its description always said; with none, to the entrance.
-  // CROSSING_SIGIL (Tim, 2026-11-05: "a sure-fire 'I'm out of here'"): it answers anywhere the Wayfarer is alive, inside or out.
+  // Release 449 (Tim: "Crossing sigil is still not something I can use"): it is usable from the Atlas and Supplies.
+  // CROSSING_SIGIL (Tim, 2026-11-05: "a sure-fire 'I'm out of here'"): it answers anywhere the Wayfarer is alive, inside or out;
+  // 2026-11-28: from inside, out to the front door only (sigilWayOut); `key` is a Wayglass, used in the open world only.
   sigilBlocked() {
     const p = this.player;
     return !(p.hp > 0) || this.fallen || this._fatalFall || this._fatalFallPending || this.save.session?.holeDeath ? CROSSING_SIGIL.messages.tooLate : null;
+  }
+  // Where a sigil takes you from inside an interior, or null in the open world: { where, door, dive }. `where` names it for the
+  // message and the Atlas button; `door` is the Pentagon's outer gate (pentagonFrontDoor) when inside any part of a Pentagon,
+  // else null (the ordinary way out, session.dungeonReturn); `dive`: it surfaces at the buoy. Pure: nothing is changed.
+  sigilWayOut() {
+    if (this.area !== "dungeon") return null;
+    const M = CROSSING_SIGIL.messages, id = String(this.areaId() || "");
+    if (id.startsWith("dive:") || this.map?.underwater) return { where: M.dive, door: null, dive: true };
+    if (this.save.session?.activeDisplacement) return { where: M.threshold, door: null, dive: false };
+    const P = parsePentagonId(id) || parsePentagonFinaleId(id) || parsePentagonArenaId(id);
+    if (P) { let door = null; try { door = pentagonFrontDoor(pentagonPlan(P.seed, P.cx, P.cy, P.V)); } catch { door = null; } return { where: M.door(theName(PENTAGON.name)), door: validCheckpoint(door) ? door : null, dive: false }; }
+    return { where: M.door(theName(this.map?.name || "the dungeon")), door: null, dive: false };
   }
   useCrossingSigil(key = null) {
     const c = this.save.consumables, S = CROSSING_SIGIL;
     if (!(c?.crossingSigil > 0)) { this.message = S.messages.none; return false; }
     const blocked = this.sigilBlocked(); if (blocked) { this.message = blocked; return false; }
-    const chosen = key && validCheckpoint(this.save.checkpoints?.[key]) ? key : null, notes = [];
+    const way = this.sigilWayOut(), chosen = !way && key && validCheckpoint(this.save.checkpoints?.[key]) ? key : null, notes = []; // never a Waystone: only save.checkpoints
     c.crossingSigil--;
     if (this.rite) { this.riteFailed(); notes.push(this.message); } // the Rite of Ascendancy: this attempt is lost, the strange tree stays
     this.save.session.displacementJourney = null; // a sigil finds you even where the Wayglass line cannot
     let where = null;
-    if (this.area === "dungeon") {
-      const name = this.map?.name, dive = String(this.areaId()).startsWith("dive:") || !!this.map?.underwater;
+    if (way) {
       if (this.calmBossFights()) notes.push(S.messages.boss);
-      if (!validCheckpoint(this.save.session.dungeonReturn)) this.save.session.dungeonReturn = { ...this.safeCheckpoint() }; // a damaged way back: the active Wayglass
+      if (way.door) this.save.session.dungeonReturn = { ...way.door }; // a Pentagon: its outer gate, not the chamber's door
+      else if (!validCheckpoint(this.save.session.dungeonReturn)) this.save.session.dungeonReturn = { ...this.safeCheckpoint() }; // a damaged way back: the active Wayglass
       this.canyonDrill = {};
       this.leaveDungeon("", { sigil: true });
-      if (dive) this.save.session.breath = DIVE.breath; // surfaced at the buoy, as by the line
+      if (way.dive) this.save.session.breath = DIVE.breath; // surfaced at the buoy, as by the line
       else this.landSafely();
-      where = dive ? "the surface, beside the dive buoy" : `the way into ${name || "the dungeon"}`;
-    }
-    if (chosen || !where) {
+      where = way.where;
+    } else {
       const to = this.save.checkpoints?.[chosen] || this.safeCheckpoint();
       if (this.travelToCheckpoint(chosen)) { this.landSafely(); where = to.name || "the Wayglass"; }
-      else if (!where) { c.crossingSigil++; return false; } // nothing moved (travelToCheckpoint said why): the sigil is kept
+      else { c.crossingSigil++; return false; } // nothing moved (travelToCheckpoint said why): the sigil is kept
     }
     this.clearCarriedStates(); this.fallen = null; this.jumpUntil = 0; this.traversal = null;
     const p = this.player; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (this.lastUpdateNow || 0) + S.guard);

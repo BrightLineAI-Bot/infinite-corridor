@@ -12,10 +12,10 @@ function inDungeon() {
   const g = new Game(s, 0); g.loadArea('dungeon', false); g.enemies = []; return { s, g };
 }
 
-test('a sigil carries you out of the dungeon and across the corridor to the chosen Wayglass', () => {
+test('a sigil carries you out of the dungeon to its front door, not on to the chosen Wayglass (Tim, 2026-11-28)', () => {
   const { s, g } = inDungeon();
   assert.ok(g.useCrossingSigil('4,-2'), g.message);
-  assert.equal(g.area, 'overworld'); assert.deepEqual([g.rx, g.ry], [4, -2]); assert.equal(s.consumables.crossingSigil, 2); assert.match(g.message, /Far Glass/);
+  assert.equal(g.area, 'overworld'); assert.deepEqual([g.rx, g.ry], [7, 2]); assert.equal(s.consumables.crossingSigil, 2); assert.match(g.message, /front door/);
 });
 
 test('with no Wayglass chosen it still takes you to the entrance; outside a dungeon it now answers too (2026-11-05: anywhere)', () => {
