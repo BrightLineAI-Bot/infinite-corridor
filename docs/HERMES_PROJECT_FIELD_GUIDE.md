@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Midwife's Ribbons (story version 9)
+## Release 1098 — The Midwife's Ribbons (story version 9)
 
 The daily narrative step (Tim's standing routine: keep weaving multi-crossing quests like the Seven Bells and the Surveyor's Chain). Margery Tull, midwife at Ebb Common, ties a red ribbon where a child came safe; she is sent for farther and farther out, and every child she holds is a child to her while each mother takes back something else (a wren, a hare, something warm in the grass), none of them wrong. It shows the bible's "everything met is a rendering" and the drift from human to less human with distance, without saying either, and does not end on the Wayfarer. The first thread written for the stretch between the far band (70 walked) and the far realms (1000 straight-line), where the pool was thinnest.
 
