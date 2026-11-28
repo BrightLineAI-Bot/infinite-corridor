@@ -20,6 +20,7 @@
 //
 // Step 4 (the Crystalline armour, cosmetics.ts COSMETIC_BODY_TYPES): an Armour row for the body skins (Default and each found or
 // locked), worn over any armour; the preview poses it as close-view.ts does (cosmetics.ts bodyLook: the hero's kit and shader look).
+// Step 5 (the Wraith armour): a second entry in the same row; wearing one armour skin replaces the other.
 import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.ts';
 import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.ts';
 import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel } from './close-view-models.ts';

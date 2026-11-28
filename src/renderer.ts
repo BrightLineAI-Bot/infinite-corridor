@@ -145,6 +145,34 @@ let STD_ARMOUR = null; // the same: a body skin's Standard View marks (cosmetics
 // (`feet`: [left x, right x, y, width, height], each body's own) redrawn in crystal with a lit edge and a pale sole.
 export const STD_CRYSTAL_ARMOUR = Object.freeze({ male: Object.freeze({ x: .22, top: -.57, feet: Object.freeze([-.2, .07, -.08, .13, .12]) }), female: Object.freeze({ x: .185, top: -.48, feet: Object.freeze([-.18, .055, -.08, .125, .12]) }), sole: .03, // top: the shoulder mark (hers just under her head, drawn after it)
   arm: Object.freeze([.06, -.40, .20]), lit: .022, hand: .06, shoulder: Object.freeze([.1, .045]), glint: .035 });
+// The Wraith armour in Standard View (cosmetics step 5): the body drawn as a near-black hooded robe in place of the plain sprite
+// (no braid), with a faint cool rim down its sides and round the hood, two fold lines, the sleeves ending in a cuff over a pale
+// hand at each side, the face dark in the hood with two faint eyes (none from behind) and toes just under the hem; the weapon is
+// drawn over it as ever. Body units per body: `torso` (and her `hips`) and `head` are the plain sprite's own rects, `face` and
+// `eyes` [left x, right x, y, size] its visor and eyes, `feet` [left x, right x, y, w, h]; the hem `flare` widens the skirt that
+// much each side (the only change to the outline, with the hood's small `peak` above the head), from `skirt` to `hem` (y).
+export const STD_WRAITH = Object.freeze({
+  male: Object.freeze({ torso: Object.freeze([-0.22, -0.57, 0.44, 0.5]), hips: null, head: Object.freeze([-0.18, -0.76, 0.36, 0.28]), face: Object.freeze([-0.12, -0.70, 0.24, 0.16]), eyes: Object.freeze([-0.07, 0.035, -0.655, 0.035]), feet: Object.freeze([-0.2, 0.07, -0.08, 0.13, 0.12]) }),
+  female: Object.freeze({ torso: Object.freeze([-0.185, -0.57, 0.37, 0.5]), hips: Object.freeze([-0.215, -0.25, 0.43, 0.18]), head: Object.freeze([-0.165, -0.755, 0.33, 0.27]), face: Object.freeze([-0.11, -0.69, 0.22, 0.15]), eyes: Object.freeze([-0.065, 0.03, -0.65, 0.035]), feet: Object.freeze([-0.18, 0.055, -0.08, 0.125, 0.12]) }),
+  skirt: -0.07, hem: 0.005, flare: 0.02, rim: 0.022, peak: Object.freeze([0.1, 0.035]), mantle: 0.07, folds: Object.freeze([-0.08, 0.055]), fold: 0.025,
+  arm: Object.freeze([0.055, -0.43, 0.2]), cuff: 0.035, hand: 0.055,
+});
+function drawWraithStd(rect, R, Q, facing) {
+  const W = STD_WRAITH, [tx, ty, tw, th] = Q.torso, wide = Q.hips || Q.torso, wx = wide[0], ww = wide[2], [hx, hy, hw, hh] = Q.head, F = Q.feet;
+  rect("#24231f", F[0], F[2], F[3], F[4]); rect("#24231f", F[1], F[2], F[3], F[4]); // the toes, under the hem
+  rect(R.cloth, tx, ty, tw, th); if (Q.hips) rect(R.cloth, ...Q.hips);
+  rect(R.cloth, wx - W.flare, W.skirt, ww + 2 * W.flare, W.hem - W.skirt); // the skirt, a little wider at the hem
+  for (const x of W.folds) rect(R.fold, x, ty + .12, W.fold, W.hem - ty - .12);
+  for (const side of [-1, 1]) { // the rim down each side, and the sleeves: cloth, a cuff, a pale hand
+    const x = side < 0 ? wx - W.flare : wx + ww + W.flare - W.rim; rect(R.rim, side < 0 ? tx : tx + tw - W.rim, ty + .06, W.rim, W.skirt - ty - .06); rect(R.rim, x, W.skirt, W.rim, W.hem - W.skirt);
+    const ax = side < 0 ? tx + W.rim : tx + tw - W.rim - W.arm[0], A = W.arm; rect(R.fold, ax, A[1], A[0], A[2]); rect(R.cuff, ax, A[1] + A[2] - W.cuff, A[0], W.cuff); rect(R.hand, ax, A[1] + A[2], A[0], W.hand);
+  }
+  rect(R.hood, tx + .02, ty, tw - .04, W.mantle); // the hood's drape over the shoulders
+  rect(R.hood, hx, hy, hw, hh); rect(R.hood, -W.peak[0] / 2, hy - W.peak[1], W.peak[0], W.peak[1]); // the hood, its point
+  rect(R.rim, hx, hy + .04, W.rim, hh - .04); rect(R.rim, hx + hw - W.rim, hy + .04, W.rim, hh - .04);
+  if (facing === "up") rect(R.fold, -W.fold / 2, hy + .03, W.fold, hh - .03); // from behind: the hood's seam, no face
+  else { rect(R.face, ...Q.face); rect(R.eye, Q.eyes[0], Q.eyes[2], Q.eyes[3], Q.eyes[3]); rect(R.eye, Q.eyes[1], Q.eyes[2], Q.eyes[3], Q.eyes[3]); }
+}
 // The Wardrobe's Standard View preview (wardrobe.ts): the Wayfarer's own sprite alone, facing the viewer and standing still, drawn
 // by actor() with the three globals above set as the game sets them around its own draw, and restored after (even if the draw
 // throws), so the game's drawing never sees the preview's values. `x`, `y` in tiles of `s` device pixels, as actor() takes them.
@@ -1924,7 +1952,8 @@ function actor(
     const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
       for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
     };
-    if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
+    if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
+    else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
       rect(p[1], ...F.torso); rect(p[1], ...F.hips); if (STD_ARMOUR) armourMarks(); // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
       rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]);
