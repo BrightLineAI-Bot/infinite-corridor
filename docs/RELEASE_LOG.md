@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1104 (this merge, #776); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1105 (this merge, #777); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1105 | Claude | claude/wraith-cape / #777 | The Wraith cloak | Merged (#777); preview follows. |
 | 1104 | Claude | claude/cache-last / #776 | Wardrobe caches laid last in a crossing | Merged (#776); preview follows. |
 | 1103 | Claude | claude/cosmetics-wraith-armour / #774 | Cosmetics: Wraith armour | Merged (#774); preview follows. |
 | 1102 | Claude | claude/cosmetics-crystal-armour / #773 | Cosmetics: Crystalline armour | Merged (#773); preview follows. |

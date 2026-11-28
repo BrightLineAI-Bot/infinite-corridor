@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Wraith cloak
+## Release 1105 — the Wraith cloak
 
 Tim (2026-11-29), on release 1103's Wraith armour: "Back still looks bad... it looks like you've just extended the boxy area up into the back instead of blending it into the back... It should just blend like a cape, or a large cloak hood." The back of the coat is now one cloak hanging from the hood and the shoulders.
 
