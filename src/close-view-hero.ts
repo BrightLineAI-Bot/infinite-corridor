@@ -1,5 +1,5 @@
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -1350,6 +1350,27 @@ function applyKnockdown(out,input,cy,sy,amount,clearance) {
 }
 // Bind-space overlays (suit armor, standard kit) follow the deforming skin one bone per piece.
 // Returns the written vertex count, or -1 when a piece names a bone outside the skin.
+// The Wraith armour's coat fitted to a body's own skin (cosmetics step 5, Tim 2026-11-28: slim, "a wraith coat", not a skirt):
+// once per fitted body (the pose state's `fit`, cached), each coat column at each row stands its row's gap off the farthest skin
+// in its direction (the body's fitted bind positions within the row's band and the column's sector, about the slice's centre),
+// no row narrower than `fall` of the one above (so it falls nearly straight) and the hem `flare` wider than the knee. The
+// coat keeps its authored bones and weights; only the positions are the body's. Setup only, never per frame after the first.
+const COAT_FIT=new WeakMap();
+function wraithCoatFit(asset,state){
+  const fit=state.fit;let out=COAT_FIT.get(fit);if(out)return out;
+  const C=CLOSE_VIEW_WRAITH_ARMOR.coat,F=C.fit,P=fit.positions,skinned=[],R=C.rows.map(()=>C.columns.map(()=>0)),centre=[];
+  for(const m of asset.meta.meshes)if(m.skin>=0&&!m.procedural)for(let v=m.firstVertex;v<m.firstVertex+m.vertexCount;v++)skinned.push(v);
+  C.rows.forEach(([y],r)=>{const slice=[],hi=r?(y+C.rows[r-1][0])/2:y+F.band,lo=r<C.rows.length-1?(y+C.rows[r+1][0])/2:y-F.band;let z0=Infinity,z1=-Infinity; // the skin from halfway to the row above to halfway to the one below
+    for(const v of skinned){const py=P[v*3+1];if(py>hi||py<lo||Math.abs(P[v*3])>.6)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
+    const cz=slice.length?(z0+z1)/2:0;centre.push(cz);
+    C.columns.forEach((deg,k)=>{let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}
+      R[r][k]=far>0?far+F.gap[r]+F.back[r]*Math.max(0,-Math.cos(deg*Math.PI/180))+F.front[r]*Math.max(0,Math.cos(deg*Math.PI/180)):0;});});
+  for(let r=0;r<R.length;r++)for(let k=0;k<R[r].length;k++){const above=r?R[r-1][k]:0;R[r][k]=Math.max(R[r][k],above*(r===R.length-1?F.flare:F.fall));}
+  out=new Map();
+  for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)continue;
+    out.set(part,part.vertices.map(v=>{const a=C.columns[v[6]]*Math.PI/180,r=R[v[7]][v[6]];return[Math.sin(a)*r,v[1],centre[v[7]]+Math.cos(a)*r];}));}
+  COAT_FIT.set(fit,out);return out;
+}
 // A two-bone part's matrix offsets and weights for a skin, built once (the first time the part is drawn with that skin): per
 // vertex the skin matrix offsets of its two bones and the second bone's weight. Null if a bone is not in the skin.
 const OVERLAY_BLEND=new WeakMap();
@@ -1358,12 +1379,12 @@ function overlayBlend(part,skin){let B=OVERLAY_BLEND.get(part);if(B&&B.skin===sk
   for(let i=0;i<n;i++){const q=part.vertices[i],ja=skin.joints.indexOf(q[3]),jb=skin.joints.indexOf(q[4]);if(ja<0||jb<0)ok=false;a[i]=ja*16;b[i]=jb*16;w[i]=q[5];}
   B={skin,ok,a,b,w};OVERLAY_BLEND.set(part,B);return ok?B:null;}
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
-  const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0];
+  const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
   let o=0;
   for(const part of parts) {
     // A two-bone part (the Wraith armour's skirt and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex
     // [x, y, z, boneA, boneB, weightB] is blended between its two bones (looked up once per part and skin, overlayBlend).
-    if(part.blend){const B=overlayBlend(part,skin);if(!B)return -1;const verts=state.overlayParts?.get(part)||part.vertices,A=B.a,Bb=B.b,W=B.w;
+    if(part.blend){const B=overlayBlend(part,skin);if(!B)return -1;const verts=coat?.get(part)||state.overlayParts?.get(part)||part.vertices,A=B.a,Bb=B.b,W=B.w;
       for(let i=0;i<verts.length;i++){const v=verts[i],a=A[i],w=W[i],x=v[0],y=v[1],z=v[2];let px,py,pz;
         if(w>0){const b=Bb[i],u=1-w;px=u*(matrices[a]*x+matrices[a+4]*y+matrices[a+8]*z+matrices[a+12])+w*(matrices[b]*x+matrices[b+4]*y+matrices[b+8]*z+matrices[b+12])+dx;
           py=u*(matrices[a+1]*x+matrices[a+5]*y+matrices[a+9]*z+matrices[a+13])+w*(matrices[b+1]*x+matrices[b+5]*y+matrices[b+9]*z+matrices[b+13]);

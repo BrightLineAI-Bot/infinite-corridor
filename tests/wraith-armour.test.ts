@@ -1,6 +1,6 @@
 // Cosmetics step 5: the Wraith armour (cosmetics.ts 'wraithsteel:armour', the body's `armour` slot). Close View: the wraith kit
-// (close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT: a robe skirt skinned to the hips, thighs and shins two bones a vertex, the hood
-// on the head with its drape on the chest, a bell cuff at each wrist) in place of the standard kit, no larger, her braid tucked
+// (close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT: a slim coat skinned to the hips, thighs and shins two bones a vertex, open
+// at the front between the legs, and the hood on the head with its drape on the chest) in place of the standard kit, no larger, her braid tucked
 // under the hood; the hero shader's near-black cloth over the whole body but the hands (close-view-hero-gl.ts u_body 2, the hand
 // skin weights baked once into the static palette class beside the forearm's). Standard View: the hooded robe. The save, the
 // veryRare caches and the Wardrobe row.
@@ -28,9 +28,9 @@ const ACTIONS = [null, { kind: 'melee', profile: 'melee', phase: .4, durationMs:
   { kind: 'ranged', profile: 'emitter', phase: .5, durationMs: 300 }, { kind: 'cast', profile: 'cast', phase: .5, durationMs: 400 }, { kind: 'dodge', phase: .4, durationMs: 260, moveX: 1, moveY: 0, poseMs: 1000 },
   { kind: 'jump', phase: .5, durationMs: 420 }, { kind: 'hit', profile: 'hurt', phase: .3, durationMs: 300 }, { kind: 'drink', profile: 'potion', phase: .5, durationMs: 600 }];
 const NODE = (name: string) => male.meta.nodes.findIndex((n: any) => n.name === name);
-// The kit's parts in drawn order: a skirt strip per column, the hood shell, its point, the two cuffs (close-view-player-forms.ts).
-const STRIPS = CLOSE_VIEW_WRAITH_ARMOR.skirt.columns.length, HOOD_PART = STRIPS, CUFFS = [STRIPS + 2, STRIPS + 3];
-const PARTS = (() => { let o = 0; return CLOSE_VIEW_WRAITH_KIT.map((p, i) => { const r = { part: p, first: o, count: p.vertices.length, kind: i < STRIPS ? 'skirt' : i < STRIPS + 2 ? 'hood' : 'cuff' }; o += p.vertices.length; return r; }); })();
+// The kit's parts in drawn order: a coat strip between each pair of neighbouring columns, the hood shell, its point.
+const STRIPS = CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length - 1, HOOD_PART = STRIPS;
+const PARTS = (() => { let o = 0; return CLOSE_VIEW_WRAITH_KIT.map((p, i) => { const r = { part: p, first: o, count: p.vertices.length, kind: i < STRIPS ? 'skirt' : 'hood' }; o += p.vertices.length; return r; }); })();
 const kitPoint = (f: any, v: number) => [f.kitPositionsNormals[v * 6], f.kitPositionsNormals[v * 6 + 1], f.kitPositionsNormals[v * 6 + 2]];
 // The frame's model -> world placement (a rotation, a scale and an offset), fitted from the posed body itself.
 function placement(a: any, s: any, f: any) {
@@ -79,7 +79,7 @@ test('budgets: the wraith kit within the standard kit\'s triangles and the kit r
   assert.ok(CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, `${CLOSE_VIEW_WRAITH_KIT_TRIANGLES}`); assert.equal(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, 132); assert.ok(CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES <= 132);
   assert.equal(HERO_KIT_MAX_TRIANGLES, 136); assert.equal(HERO_BODY_TRIANGLES, 3328, 'the hero detail cap is not raised');
   assert.equal(male.indexCount / 3, 3170); assert.equal(female.indexCount / 3, 3276);
-  assert.equal(PARTS.map((p) => p.kind).join(','), [...Array(STRIPS).fill('skirt'), 'hood', 'hood', 'cuff', 'cuff'].join(','));
+  assert.equal(PARTS.map((p) => p.kind).join(','), [...Array(STRIPS).fill('skirt'), 'hood', 'hood'].join(','));
   for (const a of [male, female]) {
     const s = createHeroPoseState(a), f = createHeroFrame(a); assert.ok(sampleCloseViewHero(a, s, input(), f));
     assert.equal(f.kitSet, 'wraith'); assert.equal(f.kitVertexCount, CLOSE_VIEW_WRAITH_KIT_TRIANGLES * 3); assert.equal(f.bodyShade, 2);
@@ -96,7 +96,8 @@ test('budgets: the wraith kit within the standard kit\'s triangles and the kit r
 });
 
 test('baked once: the kit at load, her fit per pose state, the hand weights per asset; resume, reduced motion and no new buffers', () => {
-  assert.ok(Object.isFrozen(CLOSE_VIEW_WRAITH_KIT) && CLOSE_VIEW_WRAITH_KIT.every((p) => Object.isFrozen(p) && Object.isFrozen(p.vertices) && p.vertices.every((v) => Object.isFrozen(v) && v.length === 6)));
+  assert.ok(Object.isFrozen(CLOSE_VIEW_WRAITH_KIT) && CLOSE_VIEW_WRAITH_KIT.every((p) => Object.isFrozen(p) && Object.isFrozen(p.vertices) && p.vertices.every((v) => Object.isFrozen(v) && (v.length === 6 || v.length === 8))));
+  assert.match(read('../src/close-view-hero.ts'), /const COAT_FIT=new WeakMap\(\);\nfunction wraithCoatFit\(asset,state\)\{\n  const fit=state\.fit;let out=COAT_FIT\.get\(fit\);if\(out\)return out;/, 'the coat is fitted to a body once');
   for (const p of CLOSE_VIEW_WRAITH_KIT) for (const v of p.vertices) { assert.ok(NODE(male.meta.nodes[v[3]].name) >= 0 && male.skins[0].joints.includes(v[3]) && male.skins[0].joints.includes(v[4])); assert.ok(v[5] >= 0 && v[5] <= 1); }
   const s = createHeroPoseState(female), f = createHeroFrame(female); for (const p of CLOSE_VIEW_WRAITH_KIT) assert.ok(s.overlayParts.get(p), 'fitted to her once');
   for (const a of [male, female]) { const w = heroHandWeights(a), c = heroClassFractions(a); assert.equal(heroHandWeights(a), w); assert.equal(heroClassFractions(a), c); assert.equal(c.length, a.vertexCount); }
@@ -159,11 +160,8 @@ test('the robe and hood follow the bones through every action, for both bodies',
         if (src[1] > 1.2) assert.ok(Math.hypot(q[0] - hips[0], q[1] - hips[1], q[2] - hips[2]) < .5, 'the waist at the hips');
         if (src[1] < .3) { const near = Math.min(...[...knees, ...feet].map((j) => Math.hypot(q[0] - j[0], q[1] - j[1], q[2] - j[2]))); assert.ok(near < .6, `${a.body || 'male'} ${action?.kind || 'idle'}: the hem with the shins (${near.toFixed(3)})`);
           // below the knees; off the floor standing, and in a stride at most brushing it (the trailing leg's front hem dips, cut by the ground)
-          if (action?.kind !== 'jump' && action?.kind !== 'dodge') assert.ok(q[1] > s.drawFloor + (k === 1 || action ? -.1 : .02) && q[1] < Math.min(knees[0][1], knees[1][1]), `${a.body || 'male'} ${action?.kind || 'idle'} ${k}: the hem below the knees, off the floor (${q[1].toFixed(3)})`); }
+          if (action?.kind !== 'jump' && action?.kind !== 'dodge') assert.ok(q[1] > s.drawFloor + (k === 1 || action ? -.13 : .02) && q[1] < Math.max(knees[0][1], knees[1][1]), `${a.body || 'male'} ${action?.kind || 'idle'} ${k}: the hem below the knees, off the floor (${q[1].toFixed(3)})`); }
         checked++; } }
-      // the cuffs ride the forearms: each cuff vertex within reach of its forearm bone
-      for (const [p, lo, hi] of [[CUFFS[0], 'LowerArm.L', 'Fist.L'], [CUFFS[1], 'LowerArm.R', 'Fist.R']] as const) { const A = joint(s, NODE(lo)), B = joint(s, NODE(hi)), C = PARTS[p]; // elbow to wrist
-        for (let i = 0; i < C.count; i++) { const q = at(C.first + i), u = B.map((x, k) => x - A[k]), L = Math.hypot(...u), t = ((q[0] - A[0]) * u[0] + (q[1] - A[1]) * u[1] + (q[2] - A[2]) * u[2]) / (L * L), r = Math.hypot(...q.map((x, k) => x - A[k] - u[k] * t)); assert.ok(t > .3 && t < .9 && r < .15, `${a.body || 'male'} ${action?.kind || 'idle'} ${action?.profile || ''} ${k}: cuff ${p} on the forearm to the wrist (${t.toFixed(3)}, ${r.toFixed(3)})`); } }
     }
     assert.ok(checked > 3000);
   }
@@ -193,22 +191,26 @@ function strideCheck(a: any, speeds: number[], steps: number) {
   return { worst, where, samples };
 }
 
+test('a slim coat: close over the hips, falling nearly straight, no flare at the hem; open at the front between the legs', () => {
+  const C = CLOSE_VIEW_WRAITH_ARMOR.coat; assert.ok(C.columns[0] > 0 && C.columns.at(-1) < 360 && STRIPS === C.columns.length - 1, 'no strip across the front');
+  for (const a of [male, female]) {
+    const s = createHeroPoseState(a), f = createHeroFrame(a); assert.ok(sampleCloseViewHero(a, s, input({ reducedMotion: true }), f)); const P = placement(a, s, f);
+    const rows = C.rows.map(() => [Infinity, -Infinity, Infinity, -Infinity]);
+    for (let p = 0; p < STRIPS; p++) for (let i = 0; i < PARTS[p].count; i++) { const r = PARTS[p].part.vertices[i][7], q = P.toModel(kitPoint(f, PARTS[p].first + i)), e = rows[r]; e[0] = Math.min(e[0], q[0]); e[1] = Math.max(e[1], q[0]); e[2] = Math.min(e[2], q[2]); e[3] = Math.max(e[3], q[2]); }
+    const width = rows.map((e) => e[1] - e[0]), depth = rows.map((e) => e[3] - e[2]);
+    // the body's own width over the hips (no arms): the coat stands within a few centimetres of it
+    let x0 = Infinity, x1 = -Infinity; const F = heroForearmWeights(a), H = heroHandWeights(a);
+    for (let v = 0; v < a.vertexCount; v++) { const y = s.vertices[v * 6 + 1]; if (y < .9 || y > 1.25 || F[v] > 0 || H[v] > 0 || Math.abs(s.vertices[v * 6]) > .5) continue; x0 = Math.min(x0, s.vertices[v * 6]); x1 = Math.max(x1, s.vertices[v * 6]); }
+    assert.ok(Math.max(width[0], width[1]) < (x1 - x0) + .2, `${a.body || 'male'}: close over the hips (${width.map((w) => w.toFixed(2))} vs ${(x1 - x0).toFixed(2)})`);
+    assert.ok(width[3] <= Math.max(width[0], width[1]) * 1.1 && depth[3] <= Math.max(depth[0], depth[1]), `${a.body || 'male'}: the hem barely wider than the hips (${width.map((w) => w.toFixed(2))}, ${depth.map((w) => w.toFixed(2))})`);
+  }
+});
+
 test('the skirt does not pass through the legs at sampled stride poses, for both bodies', () => {
   for (const a of [male, female]) { const r = strideCheck(a, [0, 1.2, 2.4, 3.6], 12); assert.ok(r.samples > 10000); assert.ok(r.worst > -.005, `${a.body || 'male'}: ${r.worst.toFixed(4)} at ${r.where}`); }
 });
 
-test('hands and held gear stay outside the robe: the hands are drawn in their own palette, past the cuffs, and never inside the skirt', () => {
-  // the cuffs end short of the wrist: standing, every hand vertex lies past the cuff along the forearm; in every sampled action the
-  // wrist (and the hand's grip on any gear) lies past the cuff's end, so the bell never closes over the hand
-  for (const a of [male, female]) { const H = heroHandWeights(a), s = createHeroPoseState(a), f = createHeroFrame(a);
-    for (const action of ACTIONS) { assert.ok(sampleCloseViewHero(a, s, input({ action }), f)); const P = placement(a, s, f);
-      for (const [c, lo, hi, side, socket] of [[CUFFS[0], 'LowerArm.L', 'Fist.L', 1, f.leftSocket], [CUFFS[1], 'LowerArm.R', 'Fist.R', -1, f.rightSocket]] as const) {
-        const A = joint(s, NODE(lo)), B = joint(s, NODE(hi)), u = B.map((x, k) => x - A[k]), L2 = u[0] ** 2 + u[1] ** 2 + u[2] ** 2, T = (q: number[]) => ((q[0] - A[0]) * u[0] + (q[1] - A[1]) * u[1] + (q[2] - A[2]) * u[2]) / L2;
-        let end = -Infinity; for (let i = 0; i < PARTS[c].count; i++) end = Math.max(end, T(P.toModel(kitPoint(f, PARTS[c].first + i))));
-        assert.ok(end < .85, `${a.body || 'male'} ${action?.kind || 'idle'}: the cuff ends short of the wrist (${end.toFixed(3)})`);
-        assert.ok(T(P.toModel([socket[12], socket[13], socket[14]])) > end, `${a.body || 'male'} ${action?.kind || 'idle'}: the grip past the cuff`);
-        if (!action) { let first = Infinity; for (let v = 0; v < a.vertexCount; v++) if (H[v] >= .5 && Math.sign(a.arrays.positions[v * 3]) === side) first = Math.min(first, T([s.vertices[v * 6], s.vertices[v * 6 + 1], s.vertices[v * 6 + 2]]));
-          assert.ok(end < first, `${a.body || 'male'} standing: the whole hand past the cuff (${end.toFixed(3)} < ${first.toFixed(3)})`); } } } }
+test('hands and held gear stay outside the robe: the hands are drawn in their own palette and never inside the coat', () => {
   // a horizontal ray from a hand vertex (or a held-gear socket) away from the body's axis: does it meet the skirt?
   const hit = (o: number[], d: number[], A: number[], B: number[], C: number[]) => { const e1 = B.map((x, k) => x - A[k]), e2 = C.map((x, k) => x - A[k]), p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-12) return false;
     const t0 = o.map((x, k) => x - A[k]), u = (t0[0] * p[0] + t0[1] * p[1] + t0[2] * p[2]) / det; if (u < 0 || u > 1) return false; const q = [t0[1] * e1[2] - t0[2] * e1[1], t0[2] * e1[0] - t0[0] * e1[2], t0[0] * e1[1] - t0[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (v < 0 || u + v > 1) return false; return (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 0; };
