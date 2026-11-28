@@ -18,7 +18,7 @@
 import { ATTACK_MODULES, packWindupScale } from "./monster-pack.ts";
 import { MORPH_FORM } from "./listener-morph.ts";
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
 } from "./close-view-beast-rig.ts";
 
@@ -497,10 +497,7 @@ export function sampleListener(tr, e, env) {
   const yaw = tr.yaw + (reduce ? 0 : tr.spin), cf = Math.cos(yaw), sf = Math.sin(yaw);
   // blend between poses
   const key = dead ? 'death' : `${form}:${ACT.phase}:${e.pack?.seq ?? ''}`;
-  if (tr.key === '' || !(gapMs <= G.blendMs) || jumped) { tr.shown.set(V); tr.from.set(V); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let k = 0; k < KN; k++) tr.shown[k] = tr.from[k] + (V[k] - tr.from[k]) * blend;
+  blendActs(tr, key, V, KN, now, gapMs, G.blendMs, jumped, ACT_BLEND.hardReset);
   Wv.set(tr.shown);
   // the blow lands: a small jolt through the body
   if (ACT.contact && !tr.contactWas) tr.strikeAt = now; tr.contactWas = ACT.contact;
