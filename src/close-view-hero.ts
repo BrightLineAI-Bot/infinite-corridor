@@ -1,9 +1,12 @@
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES } from './close-view-player-forms.ts';
-const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES);
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES } from './close-view-player-forms.ts';
+const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
-export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT });
+// `hood`: the kits whose hood covers the head, so her braid is tucked away under it (not drawn: its triangles are the last of
+// her index buffer, so the draw stops short of them; cosmetics step 5).
+export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT });
+export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
 import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.ts'; // the Carbine's stock, for its shouldered hold
 import { sampleSweepPose } from './great-sweep.ts'; // the Great Sweep's 360° swing clock (2026-11-14)
@@ -1022,7 +1025,7 @@ function refineHeroBody(asset) {
 function sculptOverlays(S, depthRatio, headRatio) {
   const map = new Map(), p = new Float64Array(3), hx = 0, hy = 2.127, hz = 0;
   const chest = { ...S, bust: { ...S.bust, depth: S.bust.depth + S.bust.kit, down: S.bust.down + S.bust.kitDown } }; // the plates on the chest (node 24) keep their clearance to the refined, rounder bust
-  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT]) {
+  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT]) {
     map.set(part, part.vertices.map(v => {
       if (part.node === 3) return [hx + (v[0] - hx) * headRatio, hy + (v[1] - hy) * headRatio, hz + (v[2] - hz) * headRatio];
       sculptHeroPoint(part.node === 24 ? chest : S, v[0], v[1], v[2] * depthRatio, p); return [p[0], p[1], p[2]];
@@ -1347,10 +1350,28 @@ function applyKnockdown(out,input,cy,sy,amount,clearance) {
 }
 // Bind-space overlays (suit armor, standard kit) follow the deforming skin one bone per piece.
 // Returns the written vertex count, or -1 when a piece names a bone outside the skin.
+// A two-bone part's matrix offsets and weights for a skin, built once (the first time the part is drawn with that skin): per
+// vertex the skin matrix offsets of its two bones and the second bone's weight. Null if a bone is not in the skin.
+const OVERLAY_BLEND=new WeakMap();
+function overlayBlend(part,skin){let B=OVERLAY_BLEND.get(part);if(B&&B.skin===skin)return B.ok?B:null;
+  const n=part.vertices.length,a=new Int32Array(n),b=new Int32Array(n),w=new Float32Array(n);let ok=true;
+  for(let i=0;i<n;i++){const q=part.vertices[i],ja=skin.joints.indexOf(q[3]),jb=skin.joints.indexOf(q[4]);if(ja<0||jb<0)ok=false;a[i]=ja*16;b[i]=jb*16;w[i]=q[5];}
+  B={skin,ok,a,b,w};OVERLAY_BLEND.set(part,B);return ok?B:null;}
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
   const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0];
   let o=0;
   for(const part of parts) {
+    // A two-bone part (the Wraith armour's skirt and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex
+    // [x, y, z, boneA, boneB, weightB] is blended between its two bones (looked up once per part and skin, overlayBlend).
+    if(part.blend){const B=overlayBlend(part,skin);if(!B)return -1;const verts=state.overlayParts?.get(part)||part.vertices,A=B.a,Bb=B.b,W=B.w;
+      for(let i=0;i<verts.length;i++){const v=verts[i],a=A[i],w=W[i],x=v[0],y=v[1],z=v[2];let px,py,pz;
+        if(w>0){const b=Bb[i],u=1-w;px=u*(matrices[a]*x+matrices[a+4]*y+matrices[a+8]*z+matrices[a+12])+w*(matrices[b]*x+matrices[b+4]*y+matrices[b+8]*z+matrices[b+12])+dx;
+          py=u*(matrices[a+1]*x+matrices[a+5]*y+matrices[a+9]*z+matrices[a+13])+w*(matrices[b+1]*x+matrices[b+5]*y+matrices[b+9]*z+matrices[b+13]);
+          pz=u*(matrices[a+2]*x+matrices[a+6]*y+matrices[a+10]*z+matrices[a+14])+w*(matrices[b+2]*x+matrices[b+6]*y+matrices[b+10]*z+matrices[b+14])+dz;}
+        else{px=matrices[a]*x+matrices[a+4]*y+matrices[a+8]*z+matrices[a+12]+dx;py=matrices[a+1]*x+matrices[a+5]*y+matrices[a+9]*z+matrices[a+13];pz=matrices[a+2]*x+matrices[a+6]*y+matrices[a+10]*z+matrices[a+14]+dz;} // one bone
+        dst[o++]=input.x+(pz*cy-px*sy)*scale;dst[o++]=input.y+(pz*sy+px*cy)*scale;dst[o++]=input.groundZ+input.liftZ+(py-state.drawFloor)*scale;
+        o+=3;} // normals: recomputed below from the skinned face
+      continue;}
     const joint=skin.joints.indexOf(part.node);if(joint<0)return -1;const m=joint*16,n=joint*9;
     for(const v of state.overlayParts?.get(part)||part.vertices){const x=v[0],y=v[1],z=v[2],px=matrices[m]*x+matrices[m+4]*y+matrices[m+8]*z+matrices[m+12]+dx,py=matrices[m+1]*x+matrices[m+5]*y+matrices[m+9]*z+matrices[m+13],pz=matrices[m+2]*x+matrices[m+6]*y+matrices[m+10]*z+matrices[m+14]+dz;
       // Recipe faces are deliberately outward-wound; transform their bind-space face normal below.
@@ -1676,7 +1697,10 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // a swimmer is drawn about the idle hips (its root turned under it), and from the hips down, so liftZ is the hips' depth under the water
   let floor=state.minY;if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
   const scale = input.height / state.referenceHeight, yaw = (action && Number.isFinite(action.yaw) ? action.yaw : input.yaw) + state.sweepSpin, cy = Math.cos(yaw), sy = Math.sin(yaw), v = state.vertices, dst = out.positionsNormals;
-  if (asset.braid && state.braid) { braidStep(asset, state, input, yaw, scale); writeBraid(asset, state); } // the female Wayfarer's braid (HERO_BRAID)
+  // the female Wayfarer's braid (HERO_BRAID): always stepped (so it hangs where it would whatever is worn); not written under a hood,
+  // which hides it (HERO_HOODED_KITS: the draw stops short of its triangles, below)
+  const hooded=!!asset.braid&&input.wayfarerKit===true&&input.powerSuit!==true&&typeof input.bodyKit==='string'&&HERO_HOODED_KITS.has(input.bodyKit);
+  if (asset.braid && state.braid) { braidStep(asset, state, input, yaw, scale); if (!hooded) writeBraid(asset, state); }
   // Source +Z faces forward, source Y is up. The cyclic permutation preserves handedness.
   placeVertices(v, dst, input.x, input.y, input.groundZ + input.liftZ, dx, dz, floor, cy, sy, scale);
   socket(out.leftSocket, state.global, asset.meta.sockets.left.node * 16, scale, cy, sy, input, dx, dz, floor); socket(out.rightSocket, state.global, asset.meta.sockets.right.node * 16, scale, cy, sy, input, dx, dz, floor);
@@ -1687,6 +1711,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const bodyKit=!out.powerSuit&&typeof input.bodyKit==='string'&&input.bodyKit&&Object.hasOwn(HERO_BODY_KITS,input.bodyKit)?input.bodyKit:'';
   if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const set=out.powerSuit?CLOSE_VIEW_SUIT_KIT:bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?'suit':bodyKit||'standard';}}
   out.bodyShade=out.powerSuit?0:Number(input.bodyShade)>0?Number(input.bodyShade)|0:0; // the hero shader's body look (close-view-hero-gl.ts u_body)
+  out.indexCount=hooded?asset.indexCount-asset.braid.triangles*3:asset.indexCount; // her braid tucked under the hood
   if(knocked&&p>0)applyKnockdown(out,input,cy,sy,p,state.downClearance*scale);
   out.alpha = clamp(Number.isFinite(input.alpha) ? input.alpha : 1); out.hitFlash = clamp(Number(input.hitFlash) || 0); for (let k = 0; k < 3; k++) out.tint[k] = Number.isFinite(input.tint?.[k]) ? input.tint[k] : 1;
   out.ready = true; return true;

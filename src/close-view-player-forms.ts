@@ -244,6 +244,69 @@ const crystalKit=[];
   // the greaves and knee cops: the standard kit's shells, in crystal
   for(const p of [...kit.slice(14,17),...kit.slice(19,22)])crystalKit.push({...p,color:p.color===KIT.plate?K.blue:p.vertices.length===12?K.pale:K.deep,vertices:p.vertices});
 }
+// The Wraith armour skin (cosmetics.ts 'wraithsteel:armour', cosmetics step 5, Tim 2026-11-28: "a flowing black cloak and robe
+// and hood... It doesn't have to be super flowing. But it covers their whole body... You can still see their weapons and arms").
+// Drawn in place of the standard kit while the skin is worn, never on the suit; the hero shader turns the body itself to the
+// robe's black cloth (close-view-hero-gl.ts u_body 2: sleeves to the wrist, the face shaded inside the hood, the eyes faint), so
+// this kit only adds what stands off the body: a robe skirt from the waist to near the ankles, a hood with its drape over the
+// shoulders, and a bell cuff on each forearm (ending short of the wrist, so a bent wrist never folds the hand into it). The
+// standard kit's pack, plates and lights are under the cloak and are not drawn.
+// No more triangles than the standard kit (CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES): the same loop.
+// The skirt and the hood's drape are skinned to two bones a vertex (each vertex [x, y, z, boneA, boneB, weightB], close-view-hero.ts
+// sampleSkinnedOverlay), so the skirt follows the thighs and then the shins, the hem lagging a little toward the thigh's line (its
+// only sway: no clock, no state, so it is the pose's own and resumes exactly); the front centre column hangs between the legs,
+// half on each, and the back panel spans the gap between the two legs' innermost columns. The hood rides the head and its drape
+// the chest. Fitted bind space (male fit; the female body re-fits it once). Every shape was checked against the legs through
+// the walk and run cycles (tests/wraith-armour.test.ts): the inner front columns sit close to the centre and the back rows are
+// deep over the seat, so a lifted knee or a thigh swung back stays inside the robe.
+export const CLOSE_VIEW_WRAITH_ARMOR = Object.freeze({
+  colors: Object.freeze({ cloth: 0x16181c, fold: 0x111316, hood: 0x141619, brim: 0x1b1e23, cuff: 0x1b1e23 }),
+  // the skirt: `columns` round the hips in degrees (0 the front centre; x = sin times the row's half-width, z = cos times its
+  // front depth, or behind -|cos|^`seat` times its back depth, fuller over the seat; `bulge` brings the centre front forward
+  // toward the hem), rows [y, halfWidth, front, back]. Thigh and shin bones per side [+X, -X].
+  skirt: Object.freeze({ columns: Object.freeze([0, 16, 58, 100, 136, 162, 198, 224, 260, 302, 344]), bulge: .08, seat: .6, thigh: Object.freeze([30, 32]), shin: Object.freeze([29, 31]), hips: 28,
+    rows: Object.freeze([Object.freeze([1.24, .33, .18, .41]), Object.freeze([.92, .355, .23, .43]), Object.freeze([.58, .36, .28, .31]), Object.freeze([.22, .39, .27, .30])]),
+    // per row: a side column's bones [first, second, weight of the second] (its own side's thigh or shin), the centre column's
+    // (thighL/thighR, shinL/shinR: both legs). Waist on the hips (above the hip joint a thigh's swing would push it the wrong way),
+    // the thigh, the knee half and half, the hem on the shin with a little of the thigh's line.
+    side: Object.freeze([Object.freeze(['hips', 'thigh', 0]), Object.freeze(['thigh', 'hips', 0]), Object.freeze(['thigh', 'shin', .5]), Object.freeze(['shin', 'thigh', .15])]),
+    centre: Object.freeze([Object.freeze(['hips', 'hips', 0]), Object.freeze(['thighL', 'thighR', .5]), Object.freeze(['thighL', 'thighR', .5]), Object.freeze(['shinL', 'shinR', .5])]) }),
+  // the hood: an open-fronted shell about `centre` with `radii`, `sides` columns (0 the front), rings at `lats` (radians up from
+  // the centre's level) and a point on top; the face opening spans `open` columns either side of the front up to the last ring;
+  // the front columns of that ring stand `brim` farther out (the peak that shades the face); `top` [rise, lean back]: the hood's
+  // point. `drape`: a ring on the Torso round the shoulders below it [y, halfWidth, halfDepth, cz], the opening carried down to it.
+  hood: Object.freeze({ bone: 3, centre: Object.freeze([0, 2.19, -.07]), radii: Object.freeze([.218, .245, .29]), sides: 8, lats: Object.freeze([-.72, -.18, .36]), top: Object.freeze([.03, -.04]), open: 1, brim: 1.12,
+    drape: Object.freeze({ bone: 24, ring: Object.freeze([2.0, .24, .25, -.05]) }) }),
+  // the cuffs: a short bell on each forearm's LowerArm bone, [x from, x to, radius from, radius to], `sides`
+  // (the kit's bind space is the fitted one, close-view-hero.ts fitProportions: x is the source's times .8, so the elbow is near .56 and the wrist .9)
+  cuff: Object.freeze({ bone: Object.freeze([11, 21]), span: Object.freeze([.72, .82, .068, .084]), y: 1.845, z: -.033, sides: 5 }),
+});
+const wraithKit=[];
+{
+  const C=CLOSE_VIEW_WRAITH_ARMOR,K=C.colors,S=C.skirt,T=Math.PI*2;
+  // the skirt: one strip per column gap (alternate cloth and fold for the folds)
+  const bone=(name,side)=>name==='hips'?S.hips:name==='thigh'?S.thigh[side>0?0:1]:name==='shin'?S.shin[side>0?0:1]:name==='thighL'?S.thigh[0]:name==='thighR'?S.thigh[1]:name==='shinL'?S.shin[0]:S.shin[1];
+  const N=S.columns.length,grid=S.rows.map(([y,hw,fd,bd],r)=>S.columns.map((deg,k)=>{const a=deg*Math.PI/180,s=Math.sin(a),side=Math.abs(s)<1e-6?0:Math.sign(s),c=Math.cos(a);
+    const [A,B,w]=side?S.side[r]:S.centre[r],front=k===0?S.bulge*(r/(S.rows.length-1)):0;
+    return[s*hw,y,c>0?c*(fd+front):-Math.pow(-c,S.seat)*bd,bone(A,side),bone(B,side),w];}));
+  for(let k=0;k<N;k++){const j=(k+1)%N,v=[];
+    for(let r=0;r<S.rows.length-1;r++){const a=grid[r][k],b=grid[r][j],c=grid[r+1][j],d=grid[r+1][k];v.push(a,b,c,a,c,d);}
+    wraithKit.push({node:grid[0][k][3],color:k&1?K.fold:K.cloth,glow:1,core:[0,.7,-.03],vertices:v});}
+  // the hood and its drape: rings of [x, y, z, bone, bone, 0] (the drape ring on the Torso), the opening skipped at the front
+  const H=C.hood,[hx,hy,hz]=H.centre,[rx,ry,rz]=H.radii,n=H.sides,D=H.drape.ring;
+  const ring=(lat,brim)=>Array.from({length:n},(_,k)=>{const a=k*T/n,f=brim&&(k<=H.open||k>=n-H.open)?H.brim:1;return[hx+Math.sin(a)*Math.cos(lat)*rx*f,hy+Math.sin(lat)*ry,hz+Math.cos(a)*Math.cos(lat)*rz*f,H.bone,H.bone,0];});
+  const drape=Array.from({length:n},(_,k)=>{const a=k*T/n;return[Math.sin(a)*D[1],D[0],D[3]+Math.cos(a)*D[2],H.drape.bone,H.drape.bone,0];});
+  const rings=[drape,...H.lats.map((l,i)=>ring(l,i===H.lats.length-1))],top=[hx,hy+ry+H.top[0],hz+H.top[1],H.bone,H.bone,0],shell=[],face=k=>k<H.open||k>=n-H.open; // quad k spans columns k..k+1
+  for(let r=0;r<rings.length-1;r++)for(let k=0;k<n;k++){if(face(k))continue;const j=(k+1)%n,a=rings[r][k],b=rings[r][j],c=rings[r+1][j],d=rings[r+1][k];shell.push(a,b,c,a,c,d);}
+  wraithKit.push({node:H.bone,color:K.hood,glow:1,core:[hx,hy-.05,hz],vertices:shell});
+  const cap=[],last=rings.at(-1);for(let k=0;k<n;k++)cap.push(last[k],last[(k+1)%n],top);
+  wraithKit.push({node:H.bone,color:K.brim,glow:1,core:[hx,hy,hz],vertices:cap});
+  // the cuffs: a five-sided bell round each forearm, open at both ends
+  const F=C.cuff,[x0,x1,r0,r1]=F.span;
+  for(const side of [1,-1]){const node=F.bone[side>0?0:1],v=[],at=(x,r,k)=>{const a=k*T/F.sides+.3;return[side*x,F.y+Math.cos(a)*r,F.z+Math.sin(a)*r];};
+    for(let k=0;k<F.sides;k++){const a=at(x0,r0,k),b=at(x0,r0,k+1),c=at(x1,r1,k+1),d=at(x1,r1,k);v.push(a,b,c,a,c,d);}
+    wraithKit.push({node,color:K.cuff,glow:1,core:[side*(x0+x1)/2,F.y,F.z],vertices:v});}
+}
 // The empowered suit's own additions, after drawPowerSuit: a smooth helmet with one smoked visor
 // band and a side module with a stub antenna, and a compact life-support pack with hoses to the
 // chest and a dim amber status light. The helmet is bound to the Head bone around the rendered
@@ -280,13 +343,16 @@ for(const [side,thigh,shin] of [[1,30,29],[-1,32,31]]){
   kitShell(shin,G,B,side,[[.60,side*.19,-.01,.12,.13],[.29,side*.185,-.01,.10,.11]],[-60,8,76],.035,.024,null,false);
 }
 kitTarget=kit;
-for(const part of [...kit,...suitKit,...suitArmor,...crystalKit]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
+for(const part of [...kit,...suitKit,...suitArmor,...crystalKit,...wraithKit]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
 export const CLOSE_VIEW_POWER_SUIT_ARMOR = Object.freeze(suitArmor.map(({node,color,vertices})=>Object.freeze({node,color,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES = suitArmor.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_WAYFARER_KIT = Object.freeze(kit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_WAYFARER_KIT_TRIANGLES = kit.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_CRYSTAL_KIT = Object.freeze(crystalKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES = crystalKit.reduce((n,p)=>n+p.vertices.length/3,0);
+// Each vertex [x, y, z, boneA, boneB, weightB] (the orientation pass above swaps whole vertices, so the bones stay with them).
+export const CLOSE_VIEW_WRAITH_KIT = Object.freeze(wraithKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,blend:true,vertices:Object.freeze(vertices.map(v=>Object.freeze(v.length===6?v.slice():[...v,node,node,0])))})));
+export const CLOSE_VIEW_WRAITH_KIT_TRIANGLES = wraithKit.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_SUIT_KIT = Object.freeze(suitKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = suitKit.reduce((n,p)=>n+p.vertices.length/3,0);
 

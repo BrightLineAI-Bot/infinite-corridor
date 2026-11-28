@@ -30,7 +30,7 @@ const NODE = (name: string) => male.meta.nodes.findIndex((n: any) => n.name === 
 test('the table: one body skin, very rare, in the Crystalline set, worn in the armour slot', () => {
   const c = cosmetic(ARMOUR)!; assert.ok(c); assert.equal(c.type, 'armour'); assert.equal(c.rarity, 'veryRare'); assert.equal(c.set, 'crystalline');
   assert.deepEqual(COSMETIC_BODY_TYPES.map((t) => [t.id, t.slot]), [['armour', 'body']]);
-  assert.equal(COSMETICS.filter((q) => q.rarity === 'veryRare').length, 1);
+  assert.equal(COSMETICS.filter((q) => q.rarity === 'veryRare').length, 2, 'with the Wraith armour (step 5)');
   assert.ok(HERO_BODY_KITS[c.close.kit], 'its kit is one the hero draws');
 });
 
@@ -48,15 +48,15 @@ test('save: the armour slot is additive at schema 14, kept when owned, dropped w
   assert.equal(wearSkin(s, 'armour', '').ok, true); assert.equal(bodyLook(s), BODY_PLAIN, 'Default');
 });
 
-test('the veryRare pool now places caches, far out only, and they open to the Crystalline armour first', () => {
+test('the veryRare pool now places caches, far out only, and they open to an armour skin first', () => {
   const R = COSMETIC_RARITY.veryRare; let found = null, rare = 0;
   for (let rx = -40; rx <= 40; rx++) for (let ry = -40; ry <= 40; ry++) { const id = `dungeon:VR:g4:${rx}:${ry}:keep`, r = cacheInCrossing('VR', id); if (r === 'veryRare') { rare++; assert.ok(Math.abs(rx) + Math.abs(ry) >= R.dungeon.minDepth, id); found ||= id; } }
   assert.ok(found && rare > 3, `very rare caches placed (${rare})`);
   let worlds = 0; for (let rx = -60; rx <= 60; rx++) for (let ry = -60; ry <= 60; ry++) if (cacheInSection('VR', rx, ry) === 'veryRare') { worlds++; assert.ok(Math.abs(rx) + Math.abs(ry) >= R.world.minDepth); }
   assert.ok(worlds > 0, 'and in the open world');
-  const s = journey('VR'); assert.equal(cacheSkin(s, found, 'veryRare').id, ARMOUR);
-  const r = openWardrobeCache(s, { kind: 'wardrobeCache', site: found, rarity: 'veryRare' }); assert.equal(r.skin.id, ARMOUR); assert.match(r.message, /Crystalline armour, a look for the Wayfarer/);
-  assert.notEqual(cacheSkin(s, 'next', 'veryRare')?.id, ARMOUR, 'owned: the pool falls back to skins not owned');
+  const s = journey('VR'), first = cacheSkin(s, found, 'veryRare').id; assert.ok([ARMOUR, 'wraithsteel:armour'].includes(first), 'an armour skin (the Crystalline or, since step 5, the Wraith)');
+  const r = openWardrobeCache(s, { kind: 'wardrobeCache', site: found, rarity: 'veryRare' }); assert.equal(r.skin.id, first); assert.match(r.message, /armour, a look for the Wayfarer/);
+  assert.notEqual(cacheSkin(s, 'next', 'veryRare')?.id, first, 'owned: the pool falls back to skins not owned');
 });
 
 test('the crystal kit: no more triangles than the standard kit, inside the kit reservation; the body mesh and its cap unchanged', () => {
@@ -148,8 +148,8 @@ test('Standard View draws crystal forearms, hands and shoulder marks for both bo
 test('the Wardrobe: an Armour row with Default, nothing to try on, and the preview wears it at once', () => {
   const s = journey(); s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 1 };
   assert.equal(wardrobeSkinRows(s).length, 15, 'the weapon and tool rows as before');
-  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?']]]);
-  grantSkin(s, ARMOUR); assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k) => [k.name, k.owned]), [['Crystalline armour', true]]);
+  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']]]);
+  grantSkin(s, ARMOUR); assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k) => [k.name, k.owned]), [['Crystalline armour', true], ['?', false]]);
   assert.equal(wardrobeTryOn(s, 'armour'), s, 'the body has nothing to try on');
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true }));
   const plain = st.gearVertices.slice(0, st.gearFloats); assert.equal(st.frame.kitSet, 'standard');

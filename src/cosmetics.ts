@@ -63,6 +63,7 @@ export const COSMETIC_RARITY_ORDER = Object.freeze(['veryRare', 'rare']); // the
 export const COSMETIC_SETS = Object.freeze({
   crystalline: Object.freeze({ id: 'crystalline', name: 'Crystalline', blurb: 'Pale prismatic crystal grown along the blade, haft or barrel, lit softly from within.' }),
   salvage: Object.freeze({ id: 'salvage', name: 'Salvaged', blurb: 'Old shapes the Corridor kept.' }),
+  wraithsteel: Object.freeze({ id: 'wraithsteel', name: 'Wraithsteel', blurb: 'Blackened iron with smoky edges and a faint cold glow along the seams.' }),
 });
 const CRYSTAL_STD = Object.freeze({
   bar: '#bfe6f5',
@@ -70,6 +71,17 @@ const CRYSTAL_STD = Object.freeze({
   staff: Object.freeze({ staff: '#a8c4dc', wrap: '#4a5e74', metal: '#dfeef8' }),
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
+// ---- the Wraith armour (step 5): its own block, in the Wraithsteel set (step 3 adds the set's weapon and tool skins) ----
+// Tim 2026-11-28: "a flowing black cloak and robe and hood... it covers their whole body, so they kind of look like a wraith. You can
+// still see their weapons and arms when they shoot". `close.kit`: close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT (the robe skirt
+// to near the ankles, the hood with its drape, a bell cuff on each forearm; no more triangles than the standard kit; her braid tucked
+// under the hood); `close.shade` 2: the hero shader's near-black cloth with a faint cool rim over the whole body but the hands, the
+// face dark in the hood with a faint glow of the eyes. `std.armour.robe`: the Standard View robe and hood (renderer.ts STD_WRAITH).
+const WRAITH_ARMOUR = Object.freeze([
+  Object.freeze({ id: 'wraithsteel:armour', name: 'Wraith armour', set: 'wraithsteel', type: 'armour', rarity: 'veryRare',
+    close: Object.freeze({ kit: 'wraith', shade: 2 }),
+    std: Object.freeze({ armour: Object.freeze({ robe: Object.freeze({ cloth: '#16181c', fold: '#0f1013', rim: '#2e3946', hood: '#131418', face: '#060607', eye: '#9fc4cc', cuff: '#262b32', hand: '#d9b08a' }) }) }) }),
+]);
 // Every skin: id, name, set, type, rarity, Close View recipe, Standard View look (null: unchanged there).
 export const COSMETICS = Object.freeze([
   ...COSMETIC_TYPES.map((t) => Object.freeze({ id: `crystalline:${t.id}`, name: `Crystalline ${t.name}`, set: 'crystalline', type: t.id, rarity: 'rare',
@@ -87,6 +99,7 @@ export const COSMETICS = Object.freeze([
   Object.freeze({ id: 'crystalline:armour', name: 'Crystalline armour', set: 'crystalline', type: 'armour', rarity: 'veryRare',
     close: Object.freeze({ kit: 'crystal', shade: 1 }),
     std: Object.freeze({ armour: Object.freeze({ arm: '#8fc7e6', armLit: '#c9ecfb', hand: '#e6f7ff', shoulder: '#d6f1fc', prism: '#f1ddf6', edge: '#5d8fb0' }) }) }),
+  ...WRAITH_ARMOUR,
 ]);
 const SKIN_BY_ID = Object.freeze(Object.fromEntries(COSMETICS.map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
