@@ -1776,7 +1776,7 @@ function playGlimpse(id,{replay=false,after=null}={}){
 // The Arcana (Tim, 2026-11-02: "an arcana panel in the journal which has all these like threads. And all these little like story
 // beats... I would like to see... where they're going"): every story told across crossings, how far you have followed it, what
 // you have read of it, and where to look for the rest. Pieces not yet found are never shown, only counted.
-const ARCANA_BANDS = { near: "crossings near the Refuge", middle: "crossings of the middle distance", far: "far crossings", deep: "the deep reaches", beyond: "the far realms, a thousand sections out and more" };
+const ARCANA_BANDS = { near: "crossings near the Refuge", middle: "crossings of the middle distance", far: "far crossings", deep: "the deep reaches", beyond: "the far realms, a thousand sections out and more", reaches: "the deep reaches, short of the far realms" };
 // Arcana regions (2026-11-11; threads.ts arcanaProgress, lore.ts ARCANA_REGIONS): `hint` is the set's row there. With a home
 // (regions live) the card says where the rest most likely lie, and whether you stand in that region now; the Torn Pages name
 // the Readings still missing; otherwise the band words as before. The count names its unit ("5 of 7 bells rung").
