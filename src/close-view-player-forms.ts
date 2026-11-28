@@ -248,17 +248,16 @@ const crystalKit=[];
 // and hood... It doesn't have to be super flowing. But it covers their whole body... You can still see their weapons and arms").
 // Drawn in place of the standard kit while the skin is worn, never on the suit; the hero shader turns the body itself to the
 // robe's black cloth (close-view-hero-gl.ts u_body 2: sleeves to the wrist, the face shaded inside the hood, the eyes faint), so
-// this kit only adds what stands off the body: a robe skirt from the waist to near the ankles, a hood with its drape over the
-// shoulders, and a bell cuff on each forearm (ending short of the wrist, so a bent wrist never folds the hand into it). The
-// standard kit's pack, plates and lights are under the cloak and are not drawn.
+// this kit only adds what stands off the body: a long slim coat from the waist to near the ankles (Tim's follow-up: "a wraith
+// coat", not "an old Victorian lady's dress"), open between the legs at the front, and a hood with its drape over the shoulders.
+// The standard kit's pack, plates and lights are under the cloak and are not drawn.
 // No more triangles than the standard kit (CLOSE_VIEW_WRAITH_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES): the same loop.
-// The skirt and the hood's drape are skinned to two bones a vertex (each vertex [x, y, z, boneA, boneB, weightB], close-view-hero.ts
-// sampleSkinnedOverlay), so the skirt follows the thighs and then the shins, the hem lagging a little toward the thigh's line (its
-// only sway: no clock, no state, so it is the pose's own and resumes exactly); the front centre column hangs between the legs,
-// half on each, and the back panel spans the gap between the two legs' innermost columns. The hood rides the head and its drape
-// the chest. Fitted bind space (male fit; the female body re-fits it once). Every shape was checked against the legs through
-// the walk and run cycles (tests/wraith-armour.test.ts): the inner front columns sit close to the centre and the back rows are
-// deep over the seat, so a lifted knee or a thigh swung back stays inside the robe.
+// The coat and the hood's drape are skinned to two bones a vertex (each vertex [x, y, z, boneA, boneB, weightB], close-view-hero.ts
+// sampleSkinnedOverlay): each coat column follows its own leg, thigh then shin, so the two front panels part with each stride; the
+// back centre hangs half on each leg and its neighbours take a share of the other leg, so the tail drapes across them (no clock,
+// no state: the pose's own, and it resumes exactly). The hood rides the head and its drape the chest. The positions authored here
+// are the default; each body's coat is fitted to its own skin once (close-view-hero.ts wraithCoatFit, `coat.fit`). Every shape
+// was checked against the legs through the walk and run cycles (tests/wraith-armour.test.ts).
 export const CLOSE_VIEW_WRAITH_ARMOR = Object.freeze({
   colors: Object.freeze({ cloth: 0x16181c, fold: 0x111316, hood: 0x141619, brim: 0x1b1e23 }),
   // the coat (Tim 2026-11-28: "a wraith coat", not a skirt: slim, close over the hips and seat, falling nearly straight down

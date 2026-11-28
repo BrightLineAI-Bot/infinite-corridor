@@ -33,7 +33,7 @@ vec3 crystalBody(vec3 result, vec3 c) {
 vec3 wraithCloth(vec3 result, vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), rim=1.0-abs(dot(normalize(v_nrm),normalize(u_eye-v_pos)));
   // the painted shading kept only faintly and the rim only at the silhouette (rim^4), so no painted curve (his chest) reads as a form
-  vec3 cloth=vec3(.064,.068,.078)*(.88+.3*smoothstep(.03,.5,l))+vec3(.10,.14,.19)*.8*rim*rim*rim*rim;
+  vec3 cloth=vec3(.068,.072,.082)*(.94+.14*smoothstep(.03,.5,l))+vec3(.10,.14,.19)*.8*rim*rim*rim*rim;
   return mix(cloth,result,smoothstep(.35,.75,v_hand));
 }
 vec3 wraithHood(vec3 c) {

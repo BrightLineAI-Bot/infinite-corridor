@@ -1382,7 +1382,7 @@ function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knoc
   const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
   let o=0;
   for(const part of parts) {
-    // A two-bone part (the Wraith armour's skirt and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex
+    // A two-bone part (the Wraith armour's coat and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex
     // [x, y, z, boneA, boneB, weightB] is blended between its two bones (looked up once per part and skin, overlayBlend).
     if(part.blend){const B=overlayBlend(part,skin);if(!B)return -1;const verts=coat?.get(part)||state.overlayParts?.get(part)||part.vertices,A=B.a,Bb=B.b,W=B.w;
       for(let i=0;i<verts.length;i++){const v=verts[i],a=A[i],w=W[i],x=v[0],y=v[1],z=v[2];let px,py,pz;

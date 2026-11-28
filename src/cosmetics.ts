@@ -73,8 +73,8 @@ const CRYSTAL_STD = Object.freeze({
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // ---- the Wraith armour (step 5): its own block, in the Wraithsteel set (step 3 adds the set's weapon and tool skins) ----
 // Tim 2026-11-28: "a flowing black cloak and robe and hood... it covers their whole body, so they kind of look like a wraith. You can
-// still see their weapons and arms when they shoot". `close.kit`: close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT (the robe skirt
-// to near the ankles, the hood with its drape, a bell cuff on each forearm; no more triangles than the standard kit; her braid tucked
+// still see their weapons and arms when they shoot". `close.kit`: close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT (a slim coat
+// to near the ankles fitted to each body, open between the legs, the hood with its drape; no more triangles than the standard kit; her braid tucked
 // under the hood); `close.shade` 2: the hero shader's near-black cloth with a faint cool rim over the whole body but the hands, the
 // face dark in the hood with a faint glow of the eyes. `std.armour.robe`: the Standard View robe and hood (renderer.ts STD_WRAITH).
 const WRAITH_ARMOUR = Object.freeze([
