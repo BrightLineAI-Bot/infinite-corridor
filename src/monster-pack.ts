@@ -930,7 +930,7 @@ export const MONSTER_PACK = {
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
   pachy: {
-    id: "pachy", name: "The Pachycephalosaurus", epithet: "The Dome That Waits", unique: true,
+    id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
     attacks: ["pachyHeadSlam", "pachyCharge", "pachyRockLaunch", "pachyJumpSlam", "pachyBicycle", "pachyDomeRam", "pachyBoneSpikes", "pachySkullLaunch", "pachyDomeDrum" /* Dome Drum (Tim, 2026-11-27) */], bossAttacks: [],
     palette: ["#5f9a3c", "#8d9196", "#f2d23a", "#1a1a1a"], render: "pachy", tags: ["beast", "elder", "dinosaur", "predator"],

@@ -252,7 +252,7 @@ const BOSS_FOES = {
   gateRevenant: { id: 'horde-d1-1', kind: 'gateRevenant', gatePredator: true, hordeOf: 'd1', aggro: true },
   tyrantMosasaur: { id: 'tyrant-hunt-1-2-0-9', kind: 'tyrantMosasaur', seaKind: 'tyrantMosasaur', boss: true, hunting: true, leviathan: true },
 };
-const LISTED = ['ashenMoth', 'mothChrysalis', 'briarStag', 'crimsonTyrant', 'doomChaser', 'lightningGiant', 'morphingBlob', 'mountainTurtle', 'nanobotKnight', 'psychicCrystal', 'tremorWorm', 'voidWalker', 'wildStego', 'spinoRex', 'earthApato', 'questingBeast', 'stalker', 'astralWorm', 'listener', 'gloomvast', 'gateRevenant', 'tyrantMosasaur'];
+const LISTED = ['ashenMoth', 'mothChrysalis', 'briarStag', 'crimsonTyrant', 'doomChaser', 'lightningGiant', 'morphingBlob', 'mountainTurtle', 'nanobotKnight', 'psychicCrystal', 'tremorWorm', 'voidWalker', 'wildStego', 'spinoRex', 'earthApato', 'pachy', 'questingBeast', 'stalker', 'astralWorm', 'listener', 'gloomvast', 'gateRevenant', 'tyrantMosasaur'];
 const themeSongs = () => Object.values(SONGS).filter((s) => s.boss && s.id !== 'boss');
 const bossWorld = (enemies) => ({ area: 'overworld', rx: 3, ry: 4, map: { landscape: { biome: 'forest' } }, player: { x: 0, y: 0, hp: 90 }, save: { session: {}, activeCheckpoint: { rx: 0, ry: 0, x: 1, y: 1 } }, enemies });
 
