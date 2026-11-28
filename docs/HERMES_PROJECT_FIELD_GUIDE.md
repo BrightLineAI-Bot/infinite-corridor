@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1100 — The Pachydomus roams, and dinosaurs by ring
+
+Tim (2026-11-28) renamed the Pachycephalosaurus "Pachydomus", asked that it share the other world beasts' roaming ("it was too narrow"), and asked that the dinosaurs be incredibly rare in the inner ring and share the regular world-beast cadence far out. He approved the existing-test edits and raising encounter-pacing's cap to .27.
+
+**CODE:** world-beasts.ts `WORLD_BEASTS.pachy` (listed last; its numbers from `PACHY_PROFILE`, chance .009, land only, home forest, walk), `BEAST_APERTURE.pachy` 6, `PLACEMENT.bigBeasts`, `PASSING.not`; waymark-guides.ts `lairSkip`. `DINO_ROAMING { inner .1, far .025, kinds [wildStego, spinoRex, earthApato, pachy], resolution 1e6 }` with `beastClaimChance` and `beastClaimRoll` used in `worldBeastFor`: inside FAR_REALMS.start a dinosaur rolls at its row's chance × .1, beyond it at .025. Player-facing name "the Pachydomus" in `PACHY_PROFILE`, `MONSTER_PACK.pachy`, `PACHY.text`, `DINO_DUEL.names` and the Skull Drum's liner-note moment. Test: pachydomus-roams (9). Approved test edits: aperture-beasts, doom-chaser-710, earth-apato, spino-rex, wild-stego, soundtrack (list positions), beast-ocean, astral-natural-encounters (far sections, shared claim helpers), encounter-pacing (cap .27).
+
+**BOUNDARY:** Ids, kind and save keys stay `pachy`; `save.worldBeasts.pachy` is added additively at schema 14 by ensureWorldBeasts, with no migration. Every non-dinosaur roll is byte-identical, and the Pachydomus is listed last, so no older beast loses a section to it. Big rooms, the rock ambush and Triceratops herds are unchanged. The combined claim chance stays under .27 in both rings (inner .204, far .2695), and the buffer between meetings still paces them.
+
 ## Release 1099 — cosmetics: skins, Wardrobe caches and the Crystalline set
 
 Tim (2026-11-28) approved the cosmetics plan and its step 2: the skin system, the Wardrobe caches, a Crystalline skin for every weapon and tool, the Standard View weapon changes (plain shared bar, the jitte as a findable skin, the Cinder Pike's own drawing, the staff unchanged, no tool drawings), the active-form preview and the angle buttons.
