@@ -271,7 +271,7 @@ export const CLOSE_VIEW_WRAITH_ARMOR = Object.freeze({
   coat: Object.freeze({ columns: Object.freeze([10, 46, 80, 112, 140, 162, 180, 198, 220, 248, 280, 314, 350]), spread: Object.freeze({ 162: .15, 198: .15 }),
     // `cape`: the back's drape from the shoulder blades (on the Torso, `y`, its gap off the skin) down to the waist row, over the
     // columns from `from` to `to` degrees, so the coat falls from the back in one smooth line instead of standing off the waist
-    shade: Object.freeze([.9, 1, .9, .74, .8]), // per row and then the cape's top: darker toward the hem, and where the cape turns up
+    shade: Object.freeze([.85, 1, .9, .74, .65]), // per row and then the cape's top: darker toward the hem, and where the cape turns up
     // to the light at the waist and the shoulder blades (close-view-models.ts KIT_SETS.wraith)
     tail: .08, // the back hangs this much longer at the hem (times -cos), a cloak's tail
     cape: Object.freeze({ y: 1.78, bone: 24, gap: .1, from: 140, to: 220 }),

@@ -1389,11 +1389,14 @@ function overlayBlend(part,skin){let B=OVERLAY_BLEND.get(part);if(B&&B.skin===sk
 // The coat's grid point of each wraith-kit vertex (row * columns + column; -1 off the coat), built once at load, and the scratch
 // its normals are summed in (no allocation per frame). The coat's strips are drawn first in the kit, so its vertices lead.
 const COAT_GRID=(()=>{const N=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,out=[];for(const part of CLOSE_VIEW_WRAITH_KIT){if(part.vertices[0].length<8)break;for(const v of part.vertices)out.push(v[7]*N+v[6]);}return Int16Array.from(out);})();
+const COAT_LEVEL_BELOW=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length,COAT_LEVEL_FROM=CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length; // grid row 0 and the cape's row
 const COAT_NORMALS=new Float32Array(CLOSE_VIEW_WRAITH_ARMOR.coat.columns.length*(CLOSE_VIEW_WRAITH_ARMOR.coat.rows.length+1)*3); // and the cape's row
 function smoothCoatNormals(dst){
   const G=COAT_GRID,S=COAT_NORMALS;S.fill(0);
   for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6;S[g]+=dst[o+3];S[g+1]+=dst[o+4];S[g+2]+=dst[o+5];}
-  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
+  // the waist row and the cape's top never face up (the overhead light would make a pale streak down the back): their normals
+  // are tilted level, so the cape takes the coat's dark-to-mid tone; the rim stays at the outline
+  for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=G[i]<COAT_LEVEL_BELOW||G[i]>=COAT_LEVEL_FROM?Math.min(0,S[g+2]):S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
 }
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
   const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
