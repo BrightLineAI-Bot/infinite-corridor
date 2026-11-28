@@ -3,7 +3,9 @@
 // Spinosaurus and the Earth Apatosaurus, while its big rooms and its rock ambush stay as they were.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastProfileVitals, worldBeastSlain } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastProfileVitals, worldBeastSlain, DINO_ROAMING, isDinoRoamer, beastClaimChance, beastClaimRoll } from '../src/world-beasts.ts';
+import { FAR_REALMS, farDistance } from '../src/far-realms.ts';
+import { hashSeed } from '../src/random.ts';
 import { PACHY, PACHY_ATTACKS, PACHY_PROFILE, PACHY_KIND } from '../src/pachy.ts';
 import { MONSTER_PACK } from '../src/monster-pack.ts';
 import { DINO_DUEL, duelText, duelPair } from '../src/dino-duel.ts';
@@ -99,4 +101,43 @@ test('a real-game hunt starts tuned as a world beast, plays the Skull Drum, duel
   const marks = r.save.currency || 0, paid = worldBeastSlain(r.save, 'pachy');
   assert.equal(paid.marks, WORLD_BEASTS.pachy.rewardMarks + WORLD_BEASTS.pachy.rewardPerLevel * (r.save.level || 1)); assert.equal(r.save.currency, marks + paid.marks);
   assert.ok(paid.message.includes(WORLD_BEASTS.pachy.slain)); assert.equal(r.save.worldBeasts.pachy.active, null); assert.equal(r.save.worldBeasts.pachy.cooldown, WORLD_BEASTS.pachy.cooldownSlain); assert.equal(r.save.worldBeasts.pachy.slain, 1);
+});
+
+// ------------------------------------------------------------------------------------------------ the dinosaurs by ring (Tim, 2026-11-28)
+// "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be more common" (world-beasts.ts DINO_ROAMING).
+const oldRoll = (seed, id, cycle, rx, ry) => (hashSeed(`${seed}:world-beast:${id}:v1:${cycle}:${rx}:${ry}`) % 1000) / 1000;
+test('the dinosaurs by ring: one table, inner a tenth of the row, far out one shared chance, under the combined bound in both rings', () => {
+  assert.deepEqual(DINO_ROAMING.kinds, ['wildStego', 'spinoRex', 'earthApato', 'pachy']); assert.equal(DINO_ROAMING.inner, .1);
+  assert.ok(DINO_ROAMING.far > WORLD_BEASTS.earthApato.chance && DINO_ROAMING.far <= .025);
+  const inner = [9, 3], far = [FAR_REALMS.start + 5, 3]; assert.ok(farDistance(...inner) < FAR_REALMS.start && farDistance(...far) >= FAR_REALMS.start);
+  for (const id of DINO_ROAMING.kinds) { assert.ok(isDinoRoamer(id)); assert.equal(beastClaimChance(id, ...inner), WORLD_BEASTS[id].chance * DINO_ROAMING.inner, id); assert.equal(beastClaimChance(id, ...far), DINO_ROAMING.far, id); }
+  for (const id of WORLD_BEAST_IDS.filter((k) => !isDinoRoamer(k))) { assert.equal(beastClaimChance(id, ...inner), WORLD_BEASTS[id].chance, id); assert.equal(beastClaimChance(id, ...far), WORLD_BEASTS[id].chance, id); }
+  for (const at of [inner, far]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .235, `${at}: combined ${total.toFixed(4)}`); }
+});
+test('for a fixed seed an inner section rolls far rarer than a far one, and the far one at the shared cadence', () => {
+  const s = freshSave(); s.seed = 'DINO-RINGS'; const k = ENCOUNTER.chanceScale, N = 200000;
+  for (const id of DINO_ROAMING.kinds) {
+    let inner = 0, far = 0;
+    for (let i = 0; i < N; i++) { const rx = 7 + (i % 600), ry = 3 + Math.floor(i / 600) % 300, c = Math.floor(i / 180000);
+      if (beastClaimRoll(s, id, c, rx, ry) < beastClaimChance(id, rx, ry) * k) inner++;
+      if (beastClaimRoll(s, id, c, FAR_REALMS.start + rx, ry) < beastClaimChance(id, FAR_REALMS.start + rx, ry) * k) far++; }
+    const want = DINO_ROAMING.far * k * N; assert.ok(Math.abs(far - want) < want * .15, `${id} far ${far} ~ ${want}`);
+    const wantIn = WORLD_BEASTS[id].chance * DINO_ROAMING.inner * k * N; assert.ok(Math.abs(inner - wantIn) < Math.max(12, wantIn * .35), `${id} inner ${inner} ~ ${wantIn}`);
+    assert.ok(inner * 5 < far, `${id}: ${inner} inner against ${far} far`);
+  }
+  // and through worldBeastFor: the Spinosaurus alone, the same sections near and far
+  const walk = (base) => { const w = freshSave(); w.seed = 'DINO-RINGS'; ensureWorldBeasts(w); for (const id of WORLD_BEAST_IDS) w.worldBeasts[id].cooldown = id === 'spinoRex' ? 0 : 1e9; w.perception = { aperture: 1e6 }; let n = 0;
+    for (let i = 0; i < 2700; i++) { w.beastGap = { fresh: 6, recent: [] }; w.worldBeasts.spinoRex.active = null; if (worldBeastFor(w, sectionMap(), base + (i % 900), 3 + Math.floor(i / 900))) n++; } return n; }; // 900 sections a row, all inside (or all beyond) the line
+  const near = walk(9), farOut = walk(FAR_REALMS.start + 9); assert.ok(farOut > 0 && near * 5 < farOut, `${near} near, ${farOut} far`);
+});
+test('every other beast rolls exactly as before, near and far', () => {
+  const s = freshSave(); s.seed = 'OTHER-ROLLS';
+  for (const id of WORLD_BEAST_IDS.filter((k) => !isDinoRoamer(k))) for (let i = 0; i < 400; i++) for (const rx of [9 + i, FAR_REALMS.start + 9 + i]) {
+    const ry = 3 + (i % 7), c = i % 3; assert.equal(beastClaimRoll(s, id, c, rx, ry), oldRoll(s.seed, id, c, rx, ry), `${id} ${rx},${ry}`); }
+  const run = (keep) => { const w = freshSave(); w.seed = 'OTHER-ROLLS'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; const out = [];
+    for (let i = 0; i < 1200; i++) { for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = keep || !isDinoRoamer(id) ? 0 : 1e9; } w.beastGap = { fresh: 6, recent: [] };
+      const q = worldBeastFor(w, sectionMap(), (i % 2 ? FAR_REALMS.start : 0) + 7 + (i % 40), 4 + Math.floor(i / 40)); out.push(q ? q.worldBeast : '-'); } return out; };
+  const without = run(false), withDinos = run(true); let n = 0;
+  for (let i = 0; i < without.length; i++) if (without[i] !== '-') { n++; assert.equal(withDinos[i], without[i], `section ${i}`); } else assert.ok(withDinos[i] === '-' || isDinoRoamer(withDinos[i]), `${i}: ${withDinos[i]}`);
+  assert.ok(n > 40, `${n} older claims`);
 });

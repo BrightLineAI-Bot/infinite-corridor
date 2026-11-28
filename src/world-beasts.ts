@@ -201,6 +201,25 @@ export const WORLD_BEASTS = {
   },
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
+// The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
+// more common, they can share the regular world beast cadence"). For the `kinds`, a section's claim chance is its row's `chance` times
+// `inner` inside the far realms' line (far-realms.ts farDistance from Ember Refuge below FAR_REALMS.start, the line BEAST_HOMELANDS
+// uses), and `far` at or beyond it. `far` is the most the four can share while the combined per-section chance far out stays under
+// encounter-pacing's bound (.235 after ENCOUNTER.chanceScale: the twelve other rows sum to .285, so four at .0125 make .2345; four at the
+// regular .025 would make .2695). Their roll is drawn at `resolution` steps (the others' at 1000), so the inner chances stay exact.
+// Every other beast's roll is unchanged, and the dinosaurs are listed last, so none of them takes a section from an older beast.
+export const DINO_ROAMING = { inner: .1, far: .0125, kinds: ["wildStego", "spinoRex", "earthApato", "pachy"], resolution: 1e6 };
+export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
+// The chance beast `id` claims section (rx, ry) when free (before encounterChance).
+export function beastClaimChance(id, rx, ry) {
+  const B = WORLD_BEASTS[id]; if (!B) return 0; if (!isDinoRoamer(id)) return B.chance;
+  return farDistance(Number(rx) || 0, Number(ry) || 0) >= FAR_REALMS.start ? DINO_ROAMING.far : B.chance * DINO_ROAMING.inner;
+}
+// Its roll for that section in that cycle, in [0, 1): claimed when below beastClaimChance × encounterChance.
+export function beastClaimRoll(save, id, cycle, rx, ry) {
+  const h = hashSeed(`${save.seed}:world-beast:${id}:v1:${cycle}:${rx}:${ry}`), n = isDinoRoamer(id) ? DINO_ROAMING.resolution : 1000;
+  return (h % n) / n;
+}
 // Beasts that keep to a homeland (release 760; Tim, 2026-11-05: "The Doom Chaser should still just remain in the Stillworks. That's
 // just his place"), refined the same day: "the Doom Chaser can appear only in the Pentagon [Stillworks] - but if you go out past one
 // thousand he can appear as a normal world boss, and then if you kill him past a thousand you'll get the quest for his home territory
@@ -637,7 +656,7 @@ export function worldBeastFor(save, map, rx, ry) {
     if (q.cooldown > 0) { q.cooldown--; continue; }
     if (here || held || Math.abs(rx) + Math.abs(ry) < B.minDepth || !beastUnlocked(save, id) || !encounterReady(save)) continue; // release 261: the buffer between meetings (273: and the Aperture)
     if (!beastRoamsAt(id, rx, ry)) continue; // BEAST_HOMELANDS: the Doom Chaser claims no section inside his `beyond` (listed last, so no other beast's roll moves); beyond it he rolls as before release 760
-    if ((hashSeed(`${save.seed}:world-beast:${id}:v1:${q.cycle}:${rx}:${ry}`) % 1000) / 1000 >= B.chance * encounterChance(save)) continue;
+    if (beastClaimRoll(save, id, q.cycle, rx, ry) >= beastClaimChance(id, rx, ry) * encounterChance(save)) continue; // DINO_ROAMING: the dinosaurs by ring; every other beast's roll as it was
     q.active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true;
   }
   if (!here) return null;
