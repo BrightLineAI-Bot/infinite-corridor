@@ -21,7 +21,7 @@
 import { STALKER } from "./stalker.ts";
 import { drawStalkerMarks } from "./stalker-render.ts";
 import {
-  defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone, boneLocalToWorld,
+  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone, boneLocalToWorld,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeOut, span, kick, wobble, TIER_DETAIL,
 } from "./close-view-beast-rig.ts";
 
@@ -360,10 +360,7 @@ export function sampleStalker(tr, e, env) {
   // the pose targets, blended between states
   const key = dead ? 'death' : form + ':' + (form === 'ape' ? apeTargets(e, a, k, tr, now) : catTargets(e, a, k, tr, now));
   if (dead) W.fill(0);
-  if (tr.key === '' || !(gapMs <= G.blendMs * 4)) { tr.shown.set(W); tr.from.set(W); tr.key = key; tr.blendAt = -Infinity; }
-  else if (key !== tr.key) { tr.from.set(tr.shown); tr.blendAt = now; tr.key = key; }
-  const blend = tr.blendAt === -Infinity ? 1 : smooth((now - tr.blendAt) / G.blendMs);
-  for (let i = 0; i < 12; i++) tr.shown[i] = tr.from[i] + (W[i] - tr.from[i]) * blend;
+  blendActs(tr, key, W, 12, now, gapMs, G.blendMs, false, ACT_BLEND.lenient);
   const V = tr.shown;
   // facing: the attack's aim or its course; springing back or shielded it faces the Wayfarer; else where it goes
   const mx = Number.isFinite(tr.px) ? env.x - tr.px : 0, my = Number.isFinite(tr.py) ? env.y - tr.py : 0; tr.px = env.x; tr.py = env.y;
