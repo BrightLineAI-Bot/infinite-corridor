@@ -1,5 +1,6 @@
 // The Spinosaurus (Tim, 2026-11-12: "The Hunter of Hunters"): a world beast of the land, met too in big rooms and as the interloper in a
 // stego or stag fight. Its moves, the fossil shed, the grab, bleed, the interloper, spawning, determinism and the four-build duel.
+import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MONSTER_PACK, ATTACK_MODULES, SPINO, BOSS_POISE, PACK_KINDS, validateMonster, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, spinoPrey, spinoPreferredPrey, staggerClass } from '../src/monster-pack.ts';
@@ -293,10 +294,11 @@ test('it draws in every pose, flesh and bone, with every effect and the screen m
 // total its level can reach (a third each in Focus, the Salvage Blade's stat, Vigor and Resolve) with the gear and Aperture expected
 // there (stages.ts BEAST_THREAT.reference), its health from characterStats.
 const build = (level, points, power, armour, aperture) => { const s = freshSave(); s.perception.aperture = aperture; s.seed = 'SPINO-DUEL'; s.level = level; const t = Math.floor(points / 3); s.stats.Focus = 1 + t; s.stats.Vigor = 1 + t; s.stats.Resolve = 1 + points - 2 * t; s.equipment.primary.power = power; s.equipment.armor.power = armour; s.maxHp = s.hp = characterStats(s).maxHp; return s; };
+const weaponShare = (s) => { const r = beastThreatReference(statPointTotal(s)); return r.hit / r.strike; };
 const BUILDS = { early: build(10, 20, 12, 10, 400), mid: build(25, 110, 30, 30, 3255), late: build(60, 460, 69, 69, 39652), endgame: build(100, 900, 109, 100, 39652) };
 export function spinoDuel(name) {
   const save = JSON.parse(JSON.stringify(BUILDS[name])), g = new Game(save, 0); g.rx = 9; g.ry = 3; g.loadArea('overworld'); const st = characterStats(g.save), p = g.player;
-  g.enemies = []; const b = tuneWorldBeast(createCombatant('spinoRex', p.x + 4, p.y, true, []), g.save, 'spinoRex', st); Object.assign(b, { id: 'duel-spino', aggro: true }); delete b.worldBeast; g.enemies.push(b);
+  g.enemies = []; const b = tuneWorldBeast(createCombatant('spinoRex', p.x + 4, p.y, true, []), g.save, 'spinoRex', st); Object.assign(b, { id: 'duel-spino', aggro: true }); b.maxHp = b.hp = Math.round(b.maxHp * weaponShare(g.save)); /* full-build health (2026-11-29): beast health is set for an average FULL build; this Wayfarer swings its weapon alone, so the beast keeps the share a weapon brings (BEAST_THREAT.reference hit / strike) */ delete b.worldBeast; g.enemies.push(b);
   g.player.invulnerableUntil = 0; let now = 1000, t = 0, worst = 0, taken = 0, fossilAt = null;
   for (; t < 300 && !b.dead && b.hp > 0; t += 1 / 30) { now += 1000 / 30; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     const before = p.hp; g.update(1 / 30, { state: d > 1.8 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: (k) => k === 'attack', reset() {} }, now); const lost = Math.max(0, before - p.hp); worst = Math.max(worst, lost); taken += lost; p.hp = g.save.maxHp; p.invulnerableUntil = 0; if (b.spinoFossil && fossilAt == null) fossilAt = t; }

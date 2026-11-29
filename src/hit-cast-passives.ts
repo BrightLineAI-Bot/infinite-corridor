@@ -20,8 +20,9 @@ import { freezeRow } from "./great-sweep.ts"; // Encumbered's calm-down: the fre
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
 // during it do not count, and the count starts again when it opens.
 export const TEMPO = { hits: 5, windowMs: 4000, vuln: .25, vulnMs: 2000, gapMs: 60 };
-// Shatterpoint: hits on a foe whose poise is broken (enemy-behaviour.ts: `bhv.stagger` left) or that is staggered harder than any
-// ordinary blow's flinch (`hitStun` at least `stun` s; a swing's own flinch is .22 s) deal `bonus` more.
+// Shatterpoint: hits on a foe whose poise is broken (enemy-behaviour.ts: `bhv.stagger` left; a boss's or beast's break, `poiseBreak`,
+// or the Gate Revenant's, `gateBroken`) or that is staggered harder than any ordinary blow's flinch (`hitStun` at least `stun` s; a
+// swing's own flinch is .22 s) deal `bonus` more.
 export const SHATTERPOINT = { bonus: .4, stun: .3 };
 // Pocket Time: each melee hit (fists, Hammerfall and the Great Sweep included) while a timed skill holds lengthens it `step` s, at
 // most `cap` s over one activation. The Aperture discipline that is active, and the timed spells named in `spells` (the Game's
@@ -204,7 +205,9 @@ export const encumberedLeft = (e) => { const r = e?.[MARK]; return r && r.enc > 
 export const pullMeterOf = (e) => { const r = e?.[MARK]; return r && r.pull > 0 && r.th > 0 ? Math.min(1, r.pull / r.th) : 0; };
 export const foeDealtScale = (e) => { const r = e?.[MARK]; return r && r.enc > 0 ? ENCUMBERED.dealtMul : 1; };
 export const encumberedAny = (game) => !!game?._hcp?.encLive;
-export const staggered = (e) => (Number(e?.bhv?.stagger) || 0) > 0 || (Number(e?.hitStun) || 0) >= SHATTERPOINT.stun;
+// Tim (2026-11-29): a boss or world beast whose poise is broken (monster-pack.ts bossPoise and the Gloomvast's reel set `poiseBreak`
+// 1..0 while it is down; the Gate Revenant's own break runs `gateBroken`) counts as staggered too.
+export const staggered = (e) => (Number(e?.bhv?.stagger) || 0) > 0 || (Number(e?.hitStun) || 0) >= SHATTERPOINT.stun || (Number(e?.poiseBreak) || 0) > 0 || (Number(e?.gateBroken) || 0) > 0;
 
 // Arcane Edge's Wind: move faster for a while (read by game.ts characterStats, which knows only the save).
 const WIND = new WeakMap();
