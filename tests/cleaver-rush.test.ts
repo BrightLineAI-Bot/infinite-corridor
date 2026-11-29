@@ -156,7 +156,7 @@ test('Standard View: the lean, the trailing blade, an ember streak and plain aft
 // Damage per second with Lava Slash, measured over 120 s of play with the real game code: three presses, a perfect charge, let go,
 // again. The reference numbers are the same scenarios on release 954 (the one-update dash), measured 2026-11-14 with the scratch
 // script meas/lava-dps.ts: a foe in reach (close), one set 3 tiles off as each charge begins (gap) and a locked foe 4.6 off (far).
-const BASE = { close: 95.91, gap: 79.58, far: 79.58 };
+const BASE = { close: 114.58, gap: 91.45, far: 89.96 }; // rebased 2026-11-29 (was 95.91, 79.58, 79.58): the Cleaver's step shares x1.25 and Severed (the Might rework)
 function sustained(mode: string, secs = 120) {
   const g = room(), foe = dummy('dps-foe', 21.4, 20); g.enemies = [foe]; g.player.invulnerableUntil = 1e15;
   let t = 1000, phase = 'arm', dealt = 0, rushes = 0; const place = (d: number) => { foe.x = g.player.x + d; foe.y = g.player.y; };

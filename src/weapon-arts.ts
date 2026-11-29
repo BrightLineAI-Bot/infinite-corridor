@@ -1,8 +1,8 @@
 // Weapon arts (Tim, 2026-11-13: "each primary weapon gets its own selectable Lattice passive... like the Quandrix Staff's Mage's
 // Hand"). Five tool forms (lattice-fields.ts TOOL_FORMS, keys `field:<id>`), each working only with its own primary weapon
-// (items.ts weaponKey): Lava Slash (Verge Cleaver), Blade Stream (Fourfold Daggers), Cinder Javelin (Cinder Pike), Ki Blast
-// (Iron Fists) and Transpose (Salvage Blade). Every number is in WEAPON_ARTS; game.ts supplies the hooks (artPower, artBlow,
-// artOpen, artAim, artDash, artLeap, artVisual, artFistStep, artFistTap, artFistRelease, artBlocked), counts presses (noteArtPress from
+// (items.ts weaponKey): Lava Slash (Verge Cleaver), Blade Stream (Fourfold Daggers), Cinder Javelin (Cinder Pike), the Cyclone
+// Heel (Iron Fists; id "ki-blast", Ki Blast until 2026-11-29) and Transpose (Salvage Blade). Every number is in WEAPON_ARTS; game.ts supplies the hooks (artPower, artBlow,
+// artOpen, artAim, artDash, artVisual, artFistStep, artFistTap, artBlocked, cycloneHoldBegin), counts presses (noteArtPress from
 // primaryAttack and fistPunch) and calls tickWeaponArts every frame.
 //
 // The shared rule:
@@ -13,8 +13,8 @@
 //   normal hit of the weapon (game.ts plungeBase: meleePower, or the Iron Fists' dash punch). Held to `charge.max` it
 //   overcharges and releases itself. Releasing spends the charge; `arm.presses` more presses re-arm.
 // - The Iron Fists wait instead: armed, a press holds its punch until Attack is let go (a tap within `hold.grace` throws the
-//   next punch as ever); held on, the charge begins, and letting go throws that punch (the combo's next as the press was made,
-//   held however long the charge takes) with the blast.
+//   next punch as ever); held past it, the held Cyclone Heel begins (game.ts cycloneHoldBegin) and spins until Attack is let
+//   go; the stored charge is spent as it begins (2026-11-29; before, the charge fired Ki Blast with the punch).
 // - A dodge, a knockdown or death cancels a charge in progress (the stored charge is kept); Attack must be let go before a
 //   new charge begins. Foes that hold their ground (QUANDRIX.anchored: bosses, world beasts, elites...) are never knocked but
 //   take every blow.
@@ -56,12 +56,11 @@ export const WEAPON_ARTS = Object.freeze({
     "blade-stream": Object.freeze({ weapon: "fourfold-daggers", name: "Blade Stream", share: .5, radius: 2, hits: 6, span: .6, stun: .1, poseMs: 620 }),
     // A wind-up of `windup` s, then the pike flies `range` tiles at `speed`, striking up to `pierce` foes, and is back in hand.
     "cinder-javelin": Object.freeze({ weapon: "cinder-pike", name: "Cinder Javelin", share: 1, windup: .26, range: 8, speed: 16, pierce: 3, radius: .42, stun: .35, knock: .35, poseMs: 560 }),
-    // A forward blast `range` tiles at `speed`; it bursts on the first foe (or wall) within `burst`. Released on the uppercut,
-    // the Wayfarer pops up into the air and fires it from there for `air` times as much. Still in the air at the next press
-    // (Tim, 2026-11-13), she drops in a ground slam (game.ts airAttack/plungeLand): `slam.share` of the fists' power (fistPower)
-    // on every foe within `slam.radius` where she lands; it takes the kick's place in the chain, which then starts again.
-    "ki-blast": Object.freeze({ weapon: "iron-fists", name: "Ki Blast", share: 1, range: 7, speed: 12, radius: .45, burst: .9, air: 1.25, stun: .4, knock: .55, poseMs: 380,
-      slam: Object.freeze({ share: 2.8, radius: 1.5, stun: .4 }) }), // Tim 2026-11-13: the slam has parity with the awakened kick it replaces
+    // The held Cyclone Heel (Tim, 2026-11-29; was Ki Blast, whose id it keeps so the Lattice slot, the unlock and saves stay):
+    // armed, holding Attack past `hold.grace` spins the Cyclone Heel for as long as Attack is held (game.ts cycloneHoldBegin;
+    // its numbers are brawler-spells.ts CYCLONE_HOLD). A tap is the chain's next punch as ever. Ki Blast itself is an item now
+    // (ki-blast.ts), fired from a slot set to Item; its shot's numbers are WEAPON_ARTS.kiShot below.
+    "ki-blast": Object.freeze({ weapon: "iron-fists", name: "Cyclone Heel", share: 1, poseMs: 380 }),
     // A seal on the ground round the Wayfarer: `base` s (`perfectBase` from a perfect release); each melee hit landed while it
     // lasts adds `perHit` s, the time left never above `cap`. Standing in it: +`spellDamage` spell damage, +`damageTaken` damage
     // taken; both linger `linger` s after stepping out. One at a time. No damage of its own.
@@ -71,6 +70,9 @@ export const WEAPON_ARTS = Object.freeze({
     breach: Object.freeze({ weapon: "drivers-whip", name: BREACH.name, share: BREACH.share, reach: BREACH.reach, radius: BREACH.radius, poseMs: BREACH.poseMs }),
   }),
   pools: Object.freeze({ shots: 4, streams: 2, flashes: 6, hits: 4 }),
+  // The Ki Blast item's shot (ki-blast.ts; the art's old blast): `range` tiles at `speed`; it bursts on the first foe (or wall)
+  // within `burst`, staggering `stun` s and knocking `knock`.
+  kiShot: Object.freeze({ range: 7, speed: 12, radius: .45, burst: .9, stun: .4, knock: .55, poseMs: 380 }),
   flash: Object.freeze({ life: .45, dash: .3 }),
   view: Object.freeze({ ring: .66, glint: .55, step: .2 }),
   colors: Object.freeze({
@@ -114,9 +116,10 @@ export const AWAKENED_ARTS = Object.freeze({
     // don't want it to be lower"): a spinning kick on every foe within `radius`, `share` of the fists' power (fistPower) like a
     // punch, `chargeShare` more at full charge (with `echoes` Echo glyphs it can be held); it staggers (`stun`) but never
     // knocks, so the loop keeps the foe in reach. It is thrown as a punch step (game.ts fistPunch, step 4).
-    // Up: Ki Blast's ground slam (WEAPON_ARTS.arts["ki-blast"].slam) strikes `share` more of the fists' power.
-    roundhouse: Object.freeze({ weapon: "iron-fists", passive: "ki-blast", name: "Roundhouse kick", text: "a spinning roundhouse kick becomes the fourth step of the combo", share: 2.8, chargeShare: 1.6, echoes: 2, dash: 0, radius: 1.6, stun: .3,
-      up: Object.freeze({ share: 0 }) }), // Tim 2026-11-13: the slam (2.8) already has parity with the kick; awakening adds nothing more
+    // `echoes` 0 (2026-11-29, the Might rework): the kick charges without Echo glyphs, as every step does. `up`: nothing more with
+    // the fists' Lattice art (the held Cyclone Heel; Ki Blast's ground slam it once raised is retired).
+    roundhouse: Object.freeze({ weapon: "iron-fists", passive: "ki-blast", name: "Roundhouse kick", text: "a spinning roundhouse kick becomes the fourth step of the combo", share: 2.8, chargeShare: 1.6, echoes: 0, dash: 0, radius: 1.6, stun: .3,
+      up: Object.freeze({ share: 0 }) }),
     // The swing's struck foes take a rune (one a foe; `life` s); the next spell to strike a runed foe detonates it for `share`
     // on every foe within `burst`. Up: each spell cast standing in Transpose's seal sends a pulse from it, `share` of the art's
     // power on every foe in the seal, at most one each `gap` s.
@@ -242,6 +245,8 @@ function flash(K, kind, x, y, r, life = WEAPON_ARTS.flash.life, x0 = x, y0 = y) 
 }
 function shotSlot(K) { let slot = K.shots[0]; for (const s of K.shots) { if (!s.on) return s; if (s.age > slot.age) slot = s; } return slot; } // full: the oldest gives way
 const centre = (game) => ({ x: game.player.x + .5, y: game.player.y + .45 });
+// An eruption flash at (x, y) from outside (game.ts severedProc: the Verge Cleaver's Severed eruption), in the same bounded pool.
+export function artFlash(game, kind, x, y, r) { flash(weaponArtsState(game), kind, x, y, r); }
 
 // ---------------------------------------------------------------- arming
 // One accepted primary press (game.ts primaryAttack for a non-echo swing, fistPunch for a punch).
@@ -254,7 +259,7 @@ export function noteArtPress(game) {
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
   return K.armed;
 }
-// The Iron Fists' press while Ki Blast is armed: the punch waits for Attack to be let go (game.ts fistPress). True: taken.
+// The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
 export function artFistIntercept(game, now, dir, action) {
   const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || !K.armed || artFor(game.save) !== "ki-blast") return false;
   if (K.fist.on || K.hold.on) return true; // already waiting or charging: the press is the same one
@@ -275,7 +280,7 @@ function burst(game, x, y, r, amount, stun, knock, now) {
 function release(game, now, held) {
   const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, w = artWindow(held), share = artShare(held);
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
-  if (!A || game.artBlocked(now)) { if (A && id === "ki-blast") game.artFistTap(now, { x: dx, y: dy }, fistStep); return false; } // fizzles; the charge stays stored (the fists' held punch is thrown as a tap)
+  if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
   K.armed = false; K.presses = 0;
   K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; // hit-cast-passives.ts Rapid Reload: an art is a charged release (game.ts artBlow reads it)
   const power = Math.max(0, Number(game.artPower(now)) || 0) * share * (A.share ?? 1); // A.share: the art's own weight (balance)
@@ -292,12 +297,6 @@ function release(game, now, held) {
   } else if (id === "cinder-javelin") {
     const d = game.artAim(null), W = K.windup; W.on = true; W.left = A.windup; W.dx = d.x; W.dy = d.y; W.power = power;
     game.artVisual(now, d, id, A.poseMs); K.pikeOut = true; K.artRecord = game.player.attackVisual || null; // thrown: out of her hands until it is home or she cancels the throw
-  } else if (id === "ki-blast") {
-    const step = game.artFistRelease(now, { x: dx, y: dy }, fistStep), air = step === 3; if (air) game.artLeap(now); // the uppercut pops her up: fired from the air (game.ts: a press still up there is the ground slam)
-    const c = centre(game), s = shotSlot(K);
-    s.on = true; s.kind = "ki"; s.x = c.x + dx * .45; s.y = c.y + dy * .45; s.dx = dx; s.dy = dy; s.left = A.range; s.speed = A.speed;
-    s.power = power * (air ? A.air : 1); s.n = 0; s.air = !!air; s.back = false; s.age = 0; for (let i = 0; i < s.hit.length; i++) s.hit[i] = "";
-    game.artVisual(now, { x: dx, y: dy }, id, A.poseMs);
   } else if (id === "transpose") {
     const c = centre(game), S = K.seal; S.on = true; S.x = c.x; S.y = c.y; S.left = sealBase(w); S.age = 0; // a new seal replaces the old
     flash(K, "seal", c.x, c.y, A.radius); game.artVisual(now, game.artAim(null), id, A.poseMs);
@@ -316,6 +315,7 @@ export function landLavaSlash(game, now, d, power, x0, y0) {
   const A = WEAPON_ARTS.arts["lava-slash"], K = weaponArtsState(game), c = centre(game), x = c.x + d.x * A.reach, y = c.y + d.y * A.reach;
   if (Math.hypot(c.x - x0, c.y - y0) > .2) flash(K, "dash", c.x, c.y, .35, WEAPON_ARTS.flash.dash, x0, y0);
   burst(game, x, y, A.radius, power, A.stun, A.knock, now); flash(K, "eruption", x, y, A.radius);
+  game.severSharpen?.(now); // hit-cast-passives.ts SEVERED: the landed slam sharpens the blade
   game.artVisual(now, d, "lava-slash", A.poseMs);
 }
 // A rush cut short (a dodge, a stun, a jump, death, leaving the area): no blow, and the charge it spent is stored again (as a
@@ -324,6 +324,16 @@ export function refundArtCharge(game, id) {
   if (!WEAPON_ARTS.arts[id]) return false; const K = weaponArtsState(game);
   if (K.art !== id && artFor(game.save) !== id) return false;
   K.art = id; K.armed = true; K.presses = WEAPON_ARTS.arm.presses; cancelCharge(K); return true;
+}
+// The Ki Blast item's shot (ki-blast.ts fireKiBlast): from the Wayfarer along `d` with `power`, in the shot pool (the oldest gives
+// way when it is full). Runs on tickWeaponArts like the art's own shots did.
+export function fireKiShot(game, power, d) {
+  const K = weaponArtsState(game), A = WEAPON_ARTS.kiShot, c = centre(game), s = shotSlot(K), dx = Number(d?.x) || 0, dy = Number(d?.y) || 0; K.rr = 0; // no charged release
+  if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere(); // a pool made by this shot belongs to where she stands (tickWeaponArts clears it on a move)
+  s.on = true; s.kind = "ki"; s.x = c.x + dx * .45; s.y = c.y + dy * .45; s.dx = dx; s.dy = dy; s.left = A.range; s.speed = A.speed;
+  s.power = Math.max(0, Number(power) || 0); s.n = 0; s.air = false; s.back = false; s.age = 0; for (let i = 0; i < s.hit.length; i++) s.hit[i] = "";
+  game.artVisual?.(game.lastUpdateNow || 0, { x: dx, y: dy }, "ki-blast", A.poseMs);
+  return s;
 }
 function launchJavelin(game) {
   const K = game.weaponArts, W = K.windup, A = WEAPON_ARTS.arts["cinder-javelin"], c = centre(game), s = shotSlot(K);
@@ -364,7 +374,7 @@ function tickShot(game, s, dt, now) {
     if (!game.artOpen(nx, ny)) { end(game, s, now); return; }
     s.x = nx; s.y = ny; s.left -= d;
     if (s.kind === "ki") {
-      const A = WEAPON_ARTS.arts["ki-blast"];
+      const A = WEAPON_ARTS.kiShot;
       for (const e of game.enemies) if (hittable(e) && Math.hypot(e.x + .5 - s.x, e.y + .45 - s.y) < A.radius + enemyBodyRadius(e)) { end(game, s, now); return; }
     } else {
       const A = WEAPON_ARTS.arts["cinder-javelin"];
@@ -379,7 +389,7 @@ function tickShot(game, s, dt, now) {
 }
 function end(game, s, now) {
   const K = game.weaponArts; s.on = false;
-  if (s.kind === "ki") { const A = WEAPON_ARTS.arts["ki-blast"]; burst(game, s.x, s.y, A.burst, s.power, A.stun, A.knock, now); flash(K, "ki", s.x, s.y, A.burst); }
+  if (s.kind === "ki") { const A = WEAPON_ARTS.kiShot; game._kiHit = true; try { burst(game, s.x, s.y, A.burst, s.power, A.stun, A.knock, now); } finally { game._kiHit = false; } flash(K, "ki", s.x, s.y, A.burst); }
   else if (!turnBack(game, s)) flash(K, "javelin", s.x, s.y, .5);
 }
 function tickStream(game, st, dt, now) {
@@ -408,7 +418,9 @@ export function tickWeaponArts(game, dt, now, held) {
     else if (H.on) release(game, now, H.held);
   } else if (!K.latch && id) {
     K.heldFor += dt;
-    if (F.on) { F.held += dt; if (F.held >= G) { F.on = false; H.on = true; H.held = 0; H.dx = F.dx; H.dy = F.dy; H.step = F.step; } }
+    if (F.on) { F.held += dt; if (F.held >= G) { F.on = false; // held past the grace: the held Cyclone Heel (game.ts cycloneHoldBegin); blocked, the punch it would have been
+      if (typeof game.cycloneHoldBegin === "function" && game.cycloneHoldBegin(now, { x: F.dx, y: F.dy }, F.action)) { K.armed = false; K.presses = 0; K.latch = true; K.rr = 0; }
+      else { K.latch = true; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } } }
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id !== "ki-blast" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { H.on = true; H.held = 0; } // aimed when let go
   }
@@ -465,7 +477,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       if (sh.kind === "javelin") { const L = s * 1.3; ctx.globalAlpha = .5; ctx.strokeStyle = C.pikeTrail; ctx.lineWidth = Math.max(3, s * .14); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - sh.dx * L * 1.6, y - sh.dy * L * 1.6); ctx.lineTo(x, y); ctx.stroke();
         ctx.globalAlpha = 1; ctx.strokeStyle = C.pike; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(x - sh.dx * L, y - sh.dy * L); ctx.lineTo(x, y); ctx.stroke();
         ctx.fillStyle = C.pikeHead; ctx.beginPath(); ctx.moveTo(x + sh.dx * s * .3, y + sh.dy * s * .3); ctx.lineTo(x - sh.dy * s * .1, y + sh.dx * s * .1); ctx.lineTo(x + sh.dy * s * .1, y - sh.dx * s * .1); ctx.closePath(); ctx.fill(); }
-      else { const r = s * WEAPON_ARTS.arts["ki-blast"].radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
+      else { const r = s * WEAPON_ARTS.kiShot.radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
     }
     const [px, py] = toScreen(centre(game));
     if (K.hold.on) ring(ctx, px, py, s * V.ring, K.hold.held, C, still, t);

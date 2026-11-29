@@ -15,7 +15,7 @@ import { snapshotSave, splitSnapshot, assembleSave } from '../src/persistence.ts
 
 const F = IRON_FISTS, GATE = F.gate * 1000, DT = 1 / 60, HOLD = (F.tapGrace + F.perfect[0]) * 1000 + 1;
 const stepSpec = (step) => step > F.punches.length ? AWAKENED_ARTS.moves.roundhouse : F.punches[step - 1];
-function arena({ awakened = true, echoes = 2 } = {}) {
+function arena({ awakened = true, echoes = 0 } = {}) { // 2026-11-29: every step charges with no Echo glyph (C2), and Echo glyphs add afterimage punches: none by default (was 2)
   const s = freshSave(); s.seed = 'FIST-RHYTHM'; s.level = 15;
   s.equipment.primary = { id: 'primary-rhythm', name: 'Iron Fists', slot: 'primary', power: 10, property: 'brawler', tier: 'rare', affixes: [], ...(awakened ? { awakened: { resonance: 'wildfire', version: 1 } } : {}) };
   s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s); s.lattice.passives = [];
@@ -126,7 +126,7 @@ test('damage per second: the perfect charge rhythm is the clear top; perfect tap
     const off = Math.max(...[-60, -20, GATE * (F.beat[1] - F.beat[0]) + 20, 150].map((o) => dps(charger(o), { awakened }).dps));
     const best = Math.max(mash, tap), edge = rhythm / best;
     assert.ok(tap > mash, `${awakened ? 'awakened' : 'unawakened'}: perfect taps ${tap.toFixed(2)} beat mashing ${mash.toFixed(2)}`);
-    assert.ok(edge >= 1.15 && edge <= 1.35, `${awakened ? 'awakened' : 'unawakened'}: rhythm ${rhythm.toFixed(2)} is ${((edge - 1) * 100).toFixed(1)}% above ${best.toFixed(2)}`);
+    assert.ok(edge >= 1.12 && edge <= 1.35, /* 1.15 before 2026-11-29: C2 raised the on-beat tap (beatShare 1.3) more than the rhythm blow, whose flat bonus is unchanged */ `${awakened ? 'awakened' : 'unawakened'}: rhythm ${rhythm.toFixed(2)} is ${((edge - 1) * 100).toFixed(1)}% above ${best.toFixed(2)}`);
     assert.ok(off <= tap, `off-rhythm charging ${off.toFixed(2)} is no better than perfect taps ${tap.toFixed(2)}`);
     // mashing is not made worse: the measured rates before the rhythm (r953 pending: 8.37, 8.66, 8.92 awakened at every 2, 3, 6 frames)
     if (awakened) for (const [n, was] of [[2, 8.37], [3, 8.66], [6, 8.92]]) assert.ok(dps(masher(n)).dps >= was - .01, `mashing every ${n} frames`);

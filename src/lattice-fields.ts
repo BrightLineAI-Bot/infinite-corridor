@@ -11,6 +11,7 @@ import { latticePassives } from "./transit-lattice.ts";
 import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
+import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
 import { BREACH } from "./drivers-whip.ts"; // the Driver's Whip's art (2026-11-29)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 
@@ -46,7 +47,8 @@ Object.assign(TOOL_FORMS, {
   "lava-slash": { name: ART["lava-slash"].name, text: `With the Verge Cleaver: ${ARM} You dash at the nearest foe (within ${ART["lava-slash"].dash} tiles) and slam the blade down: the ground erupts within ${ART["lava-slash"].radius} tiles. Scales with Might.` },
   "blade-stream": { name: ART["blade-stream"].name, text: `With the Fourfold Daggers: ${ARM} A storm of ${ART["blade-stream"].hits} light slashes cuts every foe within ${ART["blade-stream"].radius} tiles of you over ${ART["blade-stream"].span} s. Scales with Finesse.` },
   "cinder-javelin": { name: ART["cinder-javelin"].name, text: `With the Cinder Pike: ${ARM} You wind up and hurl the pike ${ART["cinder-javelin"].range} tiles, through up to ${ART["cinder-javelin"].pierce} foes; it returns to your hand. Scales with Finesse.` },
-  "ki-blast": { name: ART["ki-blast"].name, text: `With the Iron Fists: ${ARM} Your next punch fires a ki blast ${ART["ki-blast"].range} tiles ahead; on the uppercut you leap and fire it from the air for ${Math.round((ART["ki-blast"].air - 1) * 100)}% more. Scales with Might.` },
+  // 2026-11-29: the held Cyclone Heel (was Ki Blast; the key stays for saves). Ki Blast is an item now (ki-blast.ts).
+  "ki-blast": { name: ART["ki-blast"].name, get text() { return `With the Iron Fists: Attack ${WEAPON_ARTS.arm.presses} times to arm it; then hold Attack and spin the Cyclone Heel for as long as you hold it (up to ${CYCLONE_HOLD.maxHold} s; longer while Essence Walk runs, burning stamina). You can walk while spinning, and the leg strikes every foe around you ${Math.round(1 / CYCLONE_HOLD.tick)} times a second. Let go and it ends in a blast round you that grows wider and harder the longer you spun. A tap is still a punch. Scales with Might.`; } }, // a getter: brawler-spells.ts may still be loading when this table is made (an import cycle)
   transpose: { name: ART.transpose.name, text: `With the Salvage Blade: ${ARM} You set a seal on the ground (${ART.transpose.radius}-tile radius) for ${ART.transpose.base} s (${ART.transpose.perfectBase} s from a perfect release); each melee hit adds ${ART.transpose.perHit} s, up to ${ART.transpose.cap} s. Standing in it all your magic damage is ${Math.round(ART.transpose.spellDamage * 100)}% greater (spells, Imbue Weapon, dodge bursts, and the Carbine, Spark Coil, Lumen Spindle, Aether Orrery and Quandrix Staff) and you take ${Math.round(ART.transpose.damageTaken * 100)}% more damage, for ${ART.transpose.linger} s after you step out. One seal at a time.` },
 });
 // Breach the Multiverse (Tim, 2026-11-29; drivers-whip.ts BREACH): the Driver's Whip's art.

@@ -1,6 +1,6 @@
 // The Quandrix Staff (Tim, 2026-11-26: he likes it but it "isn't doing the job"): the hands go back to their speed, life,
-// rehit and share from before release 1070; the awakened slam yanks the foes about it in hard and builds Encumbered as a pull
-// does; and, awakened, a hold recalls every other hand out: each flies to the locked (else auto-aimed) foe and claps there
+// rehit and share from before release 1070; the awakened slam's yank needs Mage's Hand (2026-11-29; the Mage's Hand hold is the
+// suction cup, which draws foes in itself), so without it the slam pulls nothing; and, awakened, a hold recalls every other hand out: each flies to the locked (else auto-aimed) foe and claps there
 // once, consumed, so more hands out mean more claps. With no foe they converge on the held hand. Everything stays bounded.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,21 +49,17 @@ test('the hands are back to their speed from before release 1070 (2.2 tiles/s, 2
   assert.ok(Y.pull > QUANDRIX.suction.pull * 3, 'a yank, far harder than the suction cup\'s draw');
 });
 
-test('the awakened slam yanks the unanchored foes about it in hard and holds them; a boss holds its ground; Encumbered builds', () => {
-  const { g } = arena([[2.5, 2.5], [-2.8, .6], [0, -3.2], [6, 6], [3, -2, { boss: true }]], { awakened: true });
+test('the awakened slam without Mage\'s Hand yanks nothing (Tim, 2026-11-29: the yank needs Mage\'s Hand); it still ticks and bursts, and builds no Encumbered', () => {
+  const { g, blows } = arena([[2.5, 2.5], [-2.8, .6], [0, -3.2], [6, 6], [3, -2, { boss: true }]], { awakened: true });
   const built = []; const pb = g.pullBuild?.bind(g); g.pullBuild = (e, n, now) => { built.push(e.id); return pb?.(e, n, now); };
   let t = 1000; g.player.attackReadyAt = 0; press(g, t); for (let i = 0; i < 40 && !g.quandrix.hold.on; i++) { frame(g, t, true); t += 20; }
   const H = g.quandrix.hold, h = H.hand; assert.equal(H.mode, 'slam'); const at = { x: h.x, y: h.y };
-  const dist = (e) => Math.hypot(e.x + .5 - at.x, e.y + .45 - at.y), [a, b, c, far, boss] = g.enemies, before = g.enemies.map(dist), bossAt = { x: boss.x, y: boss.y };
-  assert.ok(before.slice(0, 3).every((d) => d > 2.5 && d <= Y.radius), 'three foes start well out, inside the yank');
-  t = run(g, t, t + 400, true);
-  for (const e of [a, b, c]) assert.ok(dist(e) < 1, `${e.id} yanked in (${dist(e).toFixed(2)} tiles, from ${before[g.enemies.indexOf(e)].toFixed(2)})`);
-  assert.ok(Math.abs(dist(far) - before[3]) < .05, 'a foe beyond the yank is left alone');
-  assert.ok(Math.hypot(boss.x - bossAt.x, boss.y - bossAt.y) < .01, 'a boss is never yanked');
-  t = run(g, t, t + 600, true);
-  for (const e of [a, b, c]) assert.ok(dist(e) < 1, `${e.id} held under the slam`);
-  assert.ok([a, b, c].every((e) => built.includes(e.id)), 'the slam\'s blows count as a pull\'s (Encumbered)');
-  run(g, t, t + 3000, false); assert.equal(g.quandrix.hold.on, false, 'and it bursts');
+  const dist = (e) => Math.hypot(e.x + .5 - at.x, e.y + .45 - at.y), before = g.enemies.map(dist);
+  assert.ok(before.slice(0, 3).every((d) => d > 2.5 && d <= Y.radius), 'three foes start well out, inside the yank\'s reach');
+  t = run(g, t, t + 1000, true);
+  g.enemies.forEach((e, i) => assert.ok(Math.abs(dist(e) - before[i]) < .05, `${e.id} not pulled`));
+  assert.equal(built.length, 0, 'no pull, no Encumbered');
+  run(g, t, t + 3000, false); assert.equal(g.quandrix.hold.on, false, 'and it bursts'); assert.ok(blows.length > 0);
 });
 
 test('awakened: a hold recalls every other hand to the locked foe; each claps once on arrival and is gone', () => {

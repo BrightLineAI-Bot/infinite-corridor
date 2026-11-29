@@ -171,12 +171,12 @@ test('presses buffer about 150 ms before the chain point; earlier ones are let g
     assert.ok(started >= 1440 && started <= 1448, `buffered into the chain point (${started})`); }
 });
 
-test('damage per second: within 10% of the old 420 ms instant swing, single target and pack', () => {
+test('damage per second: within 10% of the old 420 ms instant swing x1.25 (2026-11-29), single target and pack', () => {
   // the plain hit: one share-1 strike of the same committed swing, through the real damage code
   const plain = (() => { const g = overworld(false), foe = foeAt(g, 0, 1.2); g.enemies = [foe]; g.update(.008, once('attack'), 1000); const q = g.pendingMeleeContact;
     g.primaryStrike(1001, q.aim, { committed: q.payload, swing: { kind: 'verge-cleaver', hits: [foe], bubble: [], share: 1, contact: false, aim: q.aim } }); return 1e6 - foe.hp; })();
   assert.ok(plain > 0);
-  const old = plain * 1000 / 420;
+  const old = plain * 1000 / 420 * 1.25; // 2026-11-29 (Might rework): the Cleaver's step shares x1.25 on purpose, over the old swing's cadence
   { const g = overworld(false), { log } = fight(g, [foeAt(g, 0, 1.2)], { ms: 12000, dt: 16 }); const dps = log.reduce((a, q) => a + q.dealt, 0) / 12;
     assert.ok(Math.abs(dps / old - 1) <= .1, `single ${dps.toFixed(1)} vs ${old.toFixed(1)}`); }
   { const g = overworld(false), { log } = fight(g, ANGLES.map(a => foeAt(g, a, 1.2)), { ms: 12000, dt: 16 }); const dps = log.reduce((a, q) => a + q.dealt, 0) / 12;

@@ -49,13 +49,13 @@ test('three presses: dash punch, jab, uppercut; the uppercut is a finisher when 
   assert.ok(dealt[2] > dealt[0] * 1.5, `the uppercut finisher hits hardest (${dealt})`);
 });
 
-test('the combo resets when the window closes; the jab cannot be charged', () => {
+test('the combo resets when the window closes; the jab charges too (2026-11-29, C2: every step charges with no Echo glyph)', () => {
   const { g } = arena([['foe', 13, 10]]); let t = 1000; tick(g, idle, t);
   t += 50; tick(g, press('attack'), t); t += 50; tick(g, idle, t); assert.equal(g.fistCombo?.step, 1);
   t += IRON_FISTS.window * 1000 + 100; tick(g, idle, t);
   t += 50; tick(g, pressHold('attack'), t); assert.ok(g.fistCharge, 'a fresh press starts a new dash punch (charging), not a jab');
   t += 50; tick(g, idle, t); assert.equal(g.fistCombo?.step, 1);
-  t += 250; tick(g, pressHold('attack'), t); assert.equal(g.fistCharge, null, 'the jab is thrown at once, even held'); assert.equal(g.fistCombo?.step, 2); // 2026-11-13: past the cross's gate
+  t += 250; tick(g, pressHold('attack'), t); assert.ok(g.fistCharge, 'the jab, held, charges'); assert.equal(g.fistCharge.step, 2); // 2026-11-13: past the cross's gate; 2026-11-29: it charges (was thrown at once)
 });
 
 test('release 491: the dash punch rushes to a foe in range and stops beside it; charging keeps you in place and hits harder', () => {
