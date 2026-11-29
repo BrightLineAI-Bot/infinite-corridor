@@ -85,11 +85,15 @@ export const reductionGuard = (r) => Math.max(0, Math.min(DAMAGE_REDUCTION.cap, 
 // 90 s of standing and swinging (2–3 minutes with dodging). `version` 3 re-tunes beasts saved before; `gateVersion` stamps the Gate
 // Revenant and its Wardens, whose tuning (gateTuningVersion 2) this does not change.
 export const BEAST_THREAT = Object.freeze({
-  version: 3, gateVersion: 2,
+  version: 4, gateVersion: 2,
   // Measured with game.ts characterStats on half Might, a quarter Vigor and a quarter Resolve, Iron Fists and stage gear: a fresh
   // Wayfarer (its blow at BEAST_BASELINE.starterHit, the floor the beasts read before);
   // level 10, rare gear (power 12, armour 10); level 25, epic (30, 30); level 60, relic (69, 69, Aperture tier 19); level 100 (109, 100).
-  reference: Object.freeze([[0, 1, 60, .025, 16], [20, 10, 199, .35, 55], [110, 25, 634, .61, 197], [460, 60, 2116, .723, 646], [900, 100, 3774, .754, 1178]]),
+  // Full-build health (Tim, 2026-11-29, after release 1119): `strike` (the sixth column) is what beast health is built from (in place of
+  // `hit`, the weapon's own blow, which the Gate Revenant still reads): one blow's worth of an AVERAGE FULL build's sustained damage
+  // (weapon, tool, two spells and an Aperture skill, the stage's Lattice and glyphs, half the points in the weapon's stat), measured
+  // as the mean over Might, Finesse and Focus loadouts, so that build needs about 90 s standing and hitting to fell a beast.
+  reference: Object.freeze([[0, 1, 60, .025, 16, 240], [20, 10, 199, .35, 55, 1056], [110, 25, 634, .61, 197, 4770], [460, 60, 2116, .723, 646, 17500], [900, 100, 3774, .754, 1178, 35300]]),
   lethality: 1.35, endurance: 4,
   torment: Object.freeze([[0, 1], [100, 1], [150, 1.5], [190, 1.7], [300, 2.2], [500, 3], [1000, 4.5]]), tormentPast: .003,
   // Beast endurance: a beast's health takes its own, gentler tier by ring (it took the regional ramp, x19 by ring 190 and x100 by 1000:
@@ -109,7 +113,7 @@ export function beastThreatReference(points) {
   let i = 1; while (i < last && p > R[i][0]) i++;
   const a = R[i - 1], b = R[i], t = (p - a[0]) / (b[0] - a[0]), past = p > b[0], at = (k) => a[k] + (b[k] - a[k]) * t;
   const guard = reductionGuard(past ? b[3] : at(3)), hp = at(2);
-  return { points: p, level: Math.max(1, at(1)), hp, guard, hit: at(4), toughness: hp / (1 - guard) };
+  return { points: p, level: Math.max(1, at(1)), hp, guard, hit: at(4), strike: at(5), toughness: hp / (1 - guard) };
 }
 // The Torment tier of a ring (its distance from the Ember Refuge, world.ts regionalThreat).
 export function beastTorment(ring, T = BEAST_THREAT.torment, past = BEAST_THREAT.tormentPast) {

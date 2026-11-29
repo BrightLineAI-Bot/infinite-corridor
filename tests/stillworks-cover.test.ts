@@ -1,6 +1,7 @@
 // The Stillworks' cover (Tim, 2026-11-05: "add a few pillars in the Stillworks arena that the Wayfarer can hide behind from the
 // Sunfall"). Arena version 2 lays five 2×2 pillars round the heart; a pillar (or standing lattice) between the beast and the Wayfarer
 // turns the Sunfall. Version 1 (release 754's floor) is kept byte for byte for every Pentagon whose wall opened with it.
+import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -42,6 +43,7 @@ const shadeSpot = (m, b, p) => { let best = null;
 const build = (level, points, power, armour, aperture, seed = SEED) => { const s = freshSave(); s.perception.aperture = aperture; s.seed = seed; s.level = level; const t = Math.floor(points / 3); s.stats.Focus = 1 + t; s.stats.Vigor = 1 + t; s.stats.Resolve = 1 + points - 2 * t; s.equipment.primary.power = power; s.equipment.armor.power = armour; s.maxHp = s.hp = characterStats(s).maxHp; return s; };
 // What this file pins is the Stillworks' cover, on a timeline (the first Sunfall about 53 s in): the mid build carries an upgraded
 // blade (power 40, not 30) so the Tyrant falls before it, as it did when the Tyrant was tuned to the Wayfarer's own blade.
+const weaponShare = (s, P = { hitsToKill: 80, hpPerLevel: 36 } /* the Crimson Tyrant's row (world-beasts.ts) */) => { const r = beastThreatReference(statPointTotal(s)); return (r.hit * P.hitsToKill + P.hpPerLevel * r.level) / (r.strike * P.hitsToKill + P.hpPerLevel * r.level); };
 const BUILDS = { early: build(10, 20, 12, 10, 400), mid: build(25, 110, 40, 30, 3255), late: build(60, 460, 69, 69, 39652), endgame: build(100, 900, 109, 100, 39652) };
 
 // ------------------------------------------------------------------------------------------------ the floor
@@ -132,7 +134,7 @@ test('a headless duel in the pillared Stillworks (early, mid, late, endgame): a 
   const S = PRIMARY_PROFILES['salvage-blade'], share = S.share; S.share = 1;
   try {
   const rows = [], felled = []; let reachedAll = 0;
-  for (const [name, base] of Object.entries(BUILDS)) { const save = JSON.parse(JSON.stringify(base)), g = game(SEED, save), P = plan(); intoArena(g, P, 'crimsonTyrant'); const b = beastOf(g), p = g.player; let now = 1000, t = 0, worst = 0, sun = 0, casts = 0, shade = null, was = false, low = 1, covered = 0, reached = 0, inShade = false;
+  for (const [name, base] of Object.entries(BUILDS)) { const save = JSON.parse(JSON.stringify(base)), g = game(SEED, save), P = plan(); intoArena(g, P, 'crimsonTyrant'); const b = beastOf(g), p = g.player; b.maxHp = b.hp = Math.round(b.maxHp * weaponShare(g.save)); /* full-build health (2026-11-29): beast health is set for an average FULL build; this Wayfarer swings its weapon alone, so the beast keeps the share a weapon brings (BEAST_THREAT.reference hit / strike) */ let now = 1000, t = 0, worst = 0, sun = 0, casts = 0, shade = null, was = false, low = 1, covered = 0, reached = 0, inShade = false;
     const hurt = g.packHurt.bind(g); g.packHurt = (src, amt, o, at) => { if (o?.source === 'dragonSupernova') { sun++; if (inShade) covered++; } return hurt(src, amt, o, at); };
     for (; t < 900 && !b.dead; t += 1 / 30) { now += 1000 / 30; const nova = b.pack?.attack === 'dragonSupernova'; if (nova && !was) { casts++; shade = shadeSpot(g.map, b, p); } if (!nova && was && inShade) reached++; was = nova; inShade = !!(nova && shade && Math.hypot(shade.x - p.x, shade.y - p.y) < .3);
       const to = nova && shade ? shade : b, dx = to.x - p.x, dy = to.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(b.x - p.x) > Math.abs(b.y - p.y) ? (b.x > p.x ? 'right' : 'left') : (b.y > p.y ? 'down' : 'up');

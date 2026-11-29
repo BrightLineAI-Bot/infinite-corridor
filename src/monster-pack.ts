@@ -5413,9 +5413,10 @@ export const GATE_REVENANT = {
 };
 // Beast Torment (stages.ts BEAST_THREAT, gateTuningVersion 2): its health and blows from the average build at the Wayfarer's held
 // stat-point total (never their weapon, health or guard); its full regional threat still comes on top (game.ts regionalScale).
-export function gateRevenantVitals(save, stats = {}) {
+// `full`: health built from the reference's full-build strike (stages.ts BEAST_THREAT), for the Stalker's half Revenant (game.ts).
+export function gateRevenantVitals(save, stats = {}, full = false) {
   const t = GATE_REVENANT, r = beastThreatReference(gateReference(save, stats).points);
-  return { hp: Math.max(t.hpFloor, Math.round((r.hit * t.referenceHits + r.level * t.referenceLevelHp) * t.beastShare)),
+  return { hp: Math.max(t.hpFloor, Math.round(((full ? r.strike : r.hit) * t.referenceHits + r.level * t.referenceLevelHp) * t.beastShare)),
     damage: Math.max(t.damageFloor, Math.round(r.toughness * t.referenceDamageShare * t.beastShare)) };
 }
 // Release 275: the Gate Revenant is held with the Stage 1 world beasts (stages.ts), from tier 13 until three Listeners.

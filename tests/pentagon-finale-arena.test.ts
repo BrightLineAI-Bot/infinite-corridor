@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, characterStats, beastRegionalThreat, tunePentagonArenaBeast } from '../src/game.ts';
-import { beastTorment } from '../src/stages.ts';
+import { beastTorment, beastThreatReference, statPointTotal } from '../src/stages.ts';
 import { render } from '../src/renderer.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { regionalThreat } from '../src/world.ts';
@@ -40,6 +40,7 @@ const run = (g, seconds, each = () => {}, start = 1000) => { let now = start; fo
 // total its level can reach (a third each in Focus, the Salvage Blade's stat, Vigor and Resolve) with the gear and Aperture expected
 // there (stages.ts BEAST_THREAT.reference), its health from characterStats.
 const build = (level, points, power, armour, aperture, seed = SEED) => { const s = freshSave(); s.perception.aperture = aperture; s.seed = seed; s.level = level; const t = Math.floor(points / 3); s.stats.Focus = 1 + t; s.stats.Vigor = 1 + t; s.stats.Resolve = 1 + points - 2 * t; s.equipment.primary.power = power; s.equipment.armor.power = armour; s.maxHp = s.hp = characterStats(s).maxHp; return s; };
+const weaponShare = (s, P = { hitsToKill: 80, hpPerLevel: 36 } /* the Crimson Tyrant's row (world-beasts.ts) */) => { const r = beastThreatReference(statPointTotal(s)); return (r.hit * P.hitsToKill + P.hpPerLevel * r.level) / (r.strike * P.hitsToKill + P.hpPerLevel * r.level); };
 const BUILDS = { early: build(10, 20, 12, 10, 400), mid: build(25, 110, 30, 30, 3255), late: build(60, 460, 69, 69, 39652), endgame: build(100, 900, 109, 100, 39652) };
 
 // ------------------------------------------------------------------------------------------------ pure: the floor and the pick
@@ -135,14 +136,14 @@ test('tuning: below ring 100 the biggest ordinary blow takes about 40% of a refe
     const c = tunePentagonArenaBeast(createCombatant(id, 0, 0, true, []), id, g.save, st, beastRegionalThreat(regionalThreat(40, 0)));
     const top = id === 'astralWorm' ? 1 : Math.max(...MONSTER_PACK[id].attacks.map((a) => ATTACK_MODULES[a]?.damage ?? 0)), big = Math.ceil(c.damage * top * BOSS_PACE.damage * red), share = big / g.save.maxHp;
     rows.push(`${name} ${id} ${Math.round(share * 100)}%`); assert.ok(share >= .3 && (share <= .56 || name === "early" && share < 1) /* an early Wayfarer meets the damage floor: still two blows */, `${name} ${id}: a big blow ${Math.round(share * 100)}%`); assert.ok(Math.ceil(1 / share) >= 2 && Math.ceil(1 / share) <= 4);
-    const perHit = (Number(g.save.equipment.primary.power) || 6) + (Number(st.weaponBonus) || 0) /* Tim 2026-11-12: the beast tunes to the weapon's own bonus (the Salvage Blade reads Focus) */, hits = c.maxHp / perHit; assert.ok(hits > 160 && hits < 1040 /* beast endurance: x4 */, `${name} ${id}: ${Math.round(hits)} blows to kill`);
+    const perHit = beastThreatReference(statPointTotal(g.save)).strike /* full-build health (2026-11-29): blows of the average full build's reference strike */, hits = c.maxHp / perHit; assert.ok(hits > 160 && hits < 1040 /* beast endurance: x4 */, `${name} ${id}: ${Math.round(hits)} blows to kill`);
     for (const ring of [120, 160, 220]) { const q = beastRegionalThreat(regionalThreat(ring, 0)), f = tunePentagonArenaBeast(createCombatant(id, 0, 0, true, []), id, g.save, st, q), w = tuneWorldBeast(createCombatant(id, 0, 0, true, []), g.save, id, st);
       assert.ok(f.damage >= Math.round(w.damage * beastTorment(ring)) * .99 /* Beast Torment: the ring's tier on a beast's blows */ || f.damage >= pentagonArenaVitals(row, g.save, st, null).damage, `${name} ${id} ring ${ring}: never softer`); }
   }
 });
 
 test('a headless duel: a late build that swings, and runs out of the Sunfall\'s reach while it gathers, kills the finale in a few minutes (beast endurance) and is hit hard on the way', { timeout: 600000 }, () => {
-  const save = JSON.parse(JSON.stringify(BUILDS.late)), g = game(SEED, save), P = plan(); intoArena(g, P, 'crimsonTyrant'); const b = beastOf(g), p = g.player; let now = 1000, t = 0, worst = 0;
+  const save = JSON.parse(JSON.stringify(BUILDS.late)), g = game(SEED, save), P = plan(); intoArena(g, P, 'crimsonTyrant'); const b = beastOf(g), p = g.player; b.maxHp = b.hp = Math.round(b.maxHp * weaponShare(g.save)); /* full-build health (2026-11-29): beast health is set for an average FULL build; this Wayfarer swings its weapon alone, so the beast keeps the share a weapon brings (BEAST_THREAT.reference hit / strike) */ let now = 1000, t = 0, worst = 0;
   for (; t < 600 && !b.dead; t += 1 / 30) { now += 1000 / 30; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     const flee = b.pack?.attack === 'dragonSupernova'; // the Sunfall kills through any dodge in its reach (DRAGON.nova): get out of it, as a player must
     const before = p.hp; g.update(1 / 30, { state: flee ? { x: -dx / d, y: -dy / d } : d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => !flee && k === 'attack', held: (k) => !flee && k === 'attack', reset() {} }, now); worst = Math.max(worst, before - p.hp); p.hp = g.save.maxHp; p.invulnerableUntil = 0; }

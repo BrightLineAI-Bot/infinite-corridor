@@ -723,7 +723,7 @@ export function beastThreatFor(save, stats = {}) { return beastThreatReference(b
 export const BEAST_BALANCE = { hp: .5, damage: .9 };
 export function beastProfileVitals(profile, save, stats = {}) {
   const r = beastThreatFor(save, stats); // Beast Torment: health from the reference's blow and level, damage from its toughness
-  return { hp: Math.round(BEAST_BALANCE.hp * BEAST_THREAT.endurance * Math.max(Number(profile.nativeHpFloor) || 0, Math.round(r.hit * profile.hitsToKill + profile.hpPerLevel * r.level))), // beast endurance
+  return { hp: Math.round(BEAST_BALANCE.hp * BEAST_THREAT.endurance * Math.max(Number(profile.nativeHpFloor) || 0, Math.round(r.strike * profile.hitsToKill + profile.hpPerLevel * r.level))), // beast endurance
     damage: Math.max(1, Math.round(BEAST_BALANCE.damage * BEAST_THREAT.lethality * profile.damageShare * r.toughness)) };
 }
 // The release-307 vitals, read from the Wayfarer's own blow, health and guard (kept for reference and comparison only; nothing tunes
