@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1106 — hotfix: the action menu's missing import
+
+Tim (2026-11-29, on live r1104): pressing Act at a door in the Pentagon showed "That screen could not open (BODY_SWAP is not defined)". Release 1090 added the "Change Wayfarer" label, which reads `BODY_SWAP.marks`, inside the action menu's `labels` object literal, but its import edit missed (the import line had gained `journalDisplayEntries` meanwhile), so building the labels threw for every object with an action menu. No test ran that path.
+
+**CODE:** `src/main.ts` imports `BODY_SWAP` from `interactions.ts`. New test `main-constants-imported` reads `main.ts`, `wardrobe.ts`, `game.ts`, `renderer.ts` and `close-view.ts` and fails if an UPPER_CASE table they read (`NAME.` or `NAME[`) is neither declared nor imported (it fails on 1105's `main.ts`).
+
+**BOUNDARY:** One import line; no behaviour change beyond the menu opening again. No save or generation change.
+
 ## Release 1105 — the Wraith cloak
 
 Tim (2026-11-29), on release 1103's Wraith armour: "Back still looks bad... it looks like you've just extended the boxy area up into the back instead of blending it into the back... It should just blend like a cape, or a large cloak hood." The back of the coat is now one cloak hanging from the hood and the shoulders.
