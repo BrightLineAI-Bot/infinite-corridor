@@ -1,6 +1,6 @@
 // Narrow natural Astral/Walker reservation. Probabilities and mount rate are provisional tuning.
-import { hashSeed } from './random.js?v=r1106-80d0893d6351';
-import { ASTRAL, astralWalkerPair } from './astral-worm.js?v=r1106-80d0893d6351';
+import { hashSeed } from './random.js?v=r1119-7b1b4497a71f';
+import { ASTRAL, astralWalkerPair } from './astral-worm.js?v=r1119-7b1b4497a71f';
 export const ASTRAL_PAIR = Object.freeze({ mountedShare: .35, actorReserve: 4 });
 const present = (a,scene) => a && (scene.dungeon ? a.dungeon===scene.dungeon && (!a.dungeonLevel||a.dungeonLevel===scene.level) : !a.dungeon&&a.rx===scene.rx&&a.ry===scene.ry);
 const roll = key => (hashSeed(key)%100000)/100000;

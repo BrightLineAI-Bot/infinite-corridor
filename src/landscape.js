@@ -10,19 +10,19 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1106-80d0893d6351";
-import { hashSeed, byHash } from "./random.js?v=r1106-80d0893d6351";
-import { placeDock } from "./boats.js?v=r1106-80d0893d6351";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1106-80d0893d6351";
-import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1106-80d0893d6351";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1106-80d0893d6351";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1106-80d0893d6351";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1106-80d0893d6351";
+import { farCivAt } from "./far-realms.js?v=r1119-7b1b4497a71f";
+import { hashSeed, byHash } from "./random.js?v=r1119-7b1b4497a71f";
+import { placeDock } from "./boats.js?v=r1119-7b1b4497a71f";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1119-7b1b4497a71f";
+import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1119-7b1b4497a71f";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1119-7b1b4497a71f";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1119-7b1b4497a71f";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1119-7b1b4497a71f";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
 // Each section keeps the version it was first seen with.
-export const LANDSCAPE_VERSION = 30; // the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
+export const LANDSCAPE_VERSION = 31; // the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
 export const LIFT_PER_LEVEL = 0.34; // drawn height of one elevation level, in tiles
 export const CANOPY_LIFT = 2; // release 637: a great tree's levels are drawn this many times taller (the climb is unchanged)
 export const tileLiftScale = (t) => (t?.canopy ? CANOPY_LIFT : t?.roofLift || 1); // a great building's roof is drawn at the top of its facade (great-buildings.ts)
@@ -51,7 +51,7 @@ export const BIOMES = {
   blight: { id: "blight", name: "Blight Mire", atlas: "#7cbf3a" },
 };
 // Release 573: ground laid by a region rather than by the landscape fields (biomeFor never reports these).
-export const REGION_GROUNDS = { forest: { id: "forest", name: "Deepwood", atlas: "#2f5a34" }, frost: { id: "frost", name: "Frostlands", atlas: "#dce9f2" }, lunar: { id: "lunar", name: "Moonlands", atlas: "#b4b7bf" }, volcanic: { id: "volcanic", name: "Firelands", atlas: "#3a2420" }, pillars: { id: "pillars", name: "Pillar Lands", atlas: "#b9784c" }, fog: { id: "fog", name: "Fog Moors", atlas: "#7f8a86" }, jungle: { id: "jungle", name: "Jungle", atlas: "#1f6b2c" }, biomech: { id: "biomech", name: "Carapace Wastes", atlas: "#4a4f57" }, salt: { id: "salt", name: "Salt Marsh", atlas: "#e4dfd0" }, crystal: { id: "crystal", name: "Crystal Fields", atlas: "#8fd3e8" }, fungal: { id: "fungal", name: "Sporewood", atlas: "#7a4f8a" }, petrified: { id: "petrified", name: "Petrified Wood", atlas: "#8d8a82" }, savanna: { id: "savanna", name: "Savanna", atlas: "#c9a84a" }, reef: { id: "reef", name: "Reef Flats", atlas: "#e48f7a" }, amber: { id: "amber", name: "Amberwood", atlas: "#b8652a" }, obsidian: { id: "obsidian", name: "Obsidian Fields", atlas: "#1d1b22" }, terraces: { id: "terraces", name: "Terrace Springs", atlas: "#bfe0d8" }, reckoning: { id: "reckoning", name: "Reckoning Fields", atlas: "#2c3270" }, glacier: { id: "glacier", name: "Rimeglacier", atlas: "#8fc6e4" }, regolith: { id: "regolith", name: "Lunar Waste", atlas: "#9eabc2" }, marrow: { id: "marrow", name: "Marrowworks", atlas: "#446357" }, magma: { id: "magma", name: "Magma Rivers", atlas: "#8a2e14" }, oasis: { id: "oasis", name: "Oasis Ergs", atlas: "#d8c8a2" }, fells: { id: "fells", name: "Cloudfells", atlas: "#98a491" }, ranges: { id: "ranges", name: "Great Ranges", atlas: "#7b986b" } };
+export const REGION_GROUNDS = { forest: { id: "forest", name: "Deepwood", atlas: "#2f5a34" }, frost: { id: "frost", name: "Frostlands", atlas: "#dce9f2" }, lunar: { id: "lunar", name: "Moonlands", atlas: "#b4b7bf" }, volcanic: { id: "volcanic", name: "Firelands", atlas: "#3a2420" }, pillars: { id: "pillars", name: "Pillar Lands", atlas: "#b9784c" }, fog: { id: "fog", name: "Fog Moors", atlas: "#7f8a86" }, jungle: { id: "jungle", name: "Jungle", atlas: "#1f6b2c" }, biomech: { id: "biomech", name: "Carapace Wastes", atlas: "#4a4f57" }, salt: { id: "salt", name: "Salt Marsh", atlas: "#e4dfd0" }, crystal: { id: "crystal", name: "Crystal Fields", atlas: "#8fd3e8" }, fungal: { id: "fungal", name: "Sporewood", atlas: "#7a4f8a" }, petrified: { id: "petrified", name: "Petrified Wood", atlas: "#8d8a82" }, savanna: { id: "savanna", name: "Savanna", atlas: "#c9a84a" }, reef: { id: "reef", name: "Reef Flats", atlas: "#e48f7a" }, amber: { id: "amber", name: "Amberwood", atlas: "#b8652a" }, obsidian: { id: "obsidian", name: "Obsidian Fields", atlas: "#1d1b22" }, terraces: { id: "terraces", name: "Terrace Springs", atlas: "#bfe0d8" }, reckoning: { id: "reckoning", name: "Reckoning Fields", atlas: "#2c3270" }, glacier: { id: "glacier", name: "Rimeglacier", atlas: "#8fc6e4" }, regolith: { id: "regolith", name: "Lunar Waste", atlas: "#9eabc2" }, marrow: { id: "marrow", name: "Marrowworks", atlas: "#446357" }, magma: { id: "magma", name: "Magma Rivers", atlas: "#8a2e14" }, oasis: { id: "oasis", name: "Oasis Ergs", atlas: "#d8c8a2" }, fells: { id: "fells", name: "Cloudfells", atlas: "#98a491" }, ranges: { id: "ranges", name: "Great Ranges", atlas: "#7b986b" }, floes: { id: "floes", name: "Frozen Sea", atlas: "#7eb0bc" } };
 // Waterbodies (version 2) balance table. `continent` bends the ocean field so whole seas form; `island` lifts land back
 // out of open water; `deep` is how far above the ocean threshold deep water starts.
 export const WATERBODIES = {
@@ -93,11 +93,16 @@ export const FELLS_BLOCKED = ["graniteTor"];
 // MIRE.slow); `alpineLake` is wadeable. No kind here may contain "sea", "pit", "hole", "void", "abyss", "lava", "magma", "cinder" or "ember".
 const RANGES_WALKABLE = ["alpineMeadow", "alpineLake", "foothillGrass", "rangeRock", "rangeSnow", "summitSnow", "talusSlope", "colTrail", "rangeTrail", "chuteSlope", "rockfallSlope", "crackedCrag"];
 export const RANGES_BLOCKED = ["crestPinnacle"];
+// The Frozen Sea (version 31): the walkable kinds (applyFloes); `leadWater` (open water between the plates) and `penitente` (an ice blade)
+// are blocked, and nothing here kills. No kind here may contain "sea", "pit", "hole", "void", "abyss", "lava", "magma", "cinder" or "ember",
+// and only `leadWater` may read as water to the Close View.
+const FLOES_WALKABLE = ["floeIce", "sastrugiSnow", "blackIce", "nilasIce", "hummockIce", "ridgeIce", "bergIce", "bergSnow"];
+export const FLOES_BLOCKED = ["leadWater", "penitente"];
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)
 const WALKABLE_LANDSCAPE = new Set(["craterFloor", /* Canyon craters */ "arcFloor", "arcStair", /* the ruined arcologies (keeps.ts) */ "snowRock", "snowPeak", "mountainRock", "alpineGrass", "mountainTrail", "sand", "duneCrest", "duneFace",
-  "beach", "shallows", "dock", "bogGround", "mireWater", "toxicBog", "toxicMire", "alienMoss", "alienPlatform", "castleCourt", "castleStair", "battlement", "mesaTop", "skyBridge", "volcanicRim", "ashSlope", "forestFloor", "snowField", "lakeIce", "moonDust", "craterFloor", "craterRim", "basalt", "basaltFissure", "pillarGround", "skyPlatform", "fogMoor", "mistPool", "jungleFloor", "jungleMire", "ribPlate", "oilSlick", "saltCrust", "brinePool", "crystalShale", "prismPool", "sporeLoam", "sporeBed", "stoneLitter", "silicaPool", "savannaGrass", "wateringHole", "reefFlat", "tidePool", "amberLitter", "amberPool", "obsidianFloor", "quicksilverPool", "canopyBranch", "canopyCrown", "canopyLeaf", ...MUSHROOM_KINDS, "thornBasalt", "thornFloor", "thornShards", ...DOMAIN_WALKABLE, ...TERRACE_WALKABLE, ...RECKONING_WALKABLE, ...GLACIER_WALKABLE, ...LUNAR_WALKABLE, ...MARROW_WALKABLE, ...MAGMA_WALKABLE, ...OASIS_WALKABLE, ...FELLS_WALKABLE, ...RANGES_WALKABLE]); // 721: great mushroom caps; 723: the Thornglass Caldera (far-domains.ts) // 631: canopy trees (canopyTrunk is blocked) // 629: the second palette // 617: fog moors; 625: the palette regions // release 573: forestFloor..lakeIce; 579: the moon; 583: basalt; 591: pillar lands
+  "beach", "shallows", "dock", "bogGround", "mireWater", "toxicBog", "toxicMire", "alienMoss", "alienPlatform", "castleCourt", "castleStair", "battlement", "mesaTop", "skyBridge", "volcanicRim", "ashSlope", "forestFloor", "snowField", "lakeIce", "moonDust", "craterFloor", "craterRim", "basalt", "basaltFissure", "pillarGround", "skyPlatform", "fogMoor", "mistPool", "jungleFloor", "jungleMire", "ribPlate", "oilSlick", "saltCrust", "brinePool", "crystalShale", "prismPool", "sporeLoam", "sporeBed", "stoneLitter", "silicaPool", "savannaGrass", "wateringHole", "reefFlat", "tidePool", "amberLitter", "amberPool", "obsidianFloor", "quicksilverPool", "canopyBranch", "canopyCrown", "canopyLeaf", ...MUSHROOM_KINDS, "thornBasalt", "thornFloor", "thornShards", ...DOMAIN_WALKABLE, ...TERRACE_WALKABLE, ...RECKONING_WALKABLE, ...GLACIER_WALKABLE, ...LUNAR_WALKABLE, ...MARROW_WALKABLE, ...MAGMA_WALKABLE, ...OASIS_WALKABLE, ...FELLS_WALKABLE, ...RANGES_WALKABLE, ...FLOES_WALKABLE]); // 721: great mushroom caps; 723: the Thornglass Caldera (far-domains.ts) // 631: canopy trees (canopyTrunk is blocked) // 629: the second palette // 617: fog moors; 625: the palette regions // release 573: forestFloor..lakeIce; 579: the moon; 583: basalt; 591: pillar lands
 
 // ---------------------------------------------------------------- noise
 // Perf pack (worldgen WG-09): a lattice value is hashSeed(`${key}:${ix}:${iy}`), and a section needs about 70k of them, each
@@ -168,7 +173,7 @@ export const REGIONS = { heartland: 12, fadeIn: 4, cell: 9, jitter: .8, weightSp
     alien: { alien: .3, ocean: -.2 }, swamp: { wet: .11, ocean: -.2, desert: -.3 }, lakes: { lake: .2, ocean: -.15 }, dream: { ocean: -.2, mountain: -.2 },
     ashfields: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 }, glasslands: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 },
     emberlands: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 },
-    forest: { ocean: -.15, desert: -.35, alien: -.3, wet: -.12, mountain: -.1, lake: -.05 }, lunar: { ocean: -.3, wet: -.4, lake: -.3, desert: -.25, mountain: -.15, alien: -.15 }, /* 579 */ pillars: { ocean: -.3, wet: -.4, lake: -.3, desert: -.15, mountain: -.2, alien: -.2 }, /* 591 */ fog: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15, lake: -.1 }, /* 617 */ jungle: { ocean: -.2, desert: -.4, alien: -.25, mountain: -.15, wet: .04 }, biomech: { ocean: -.3, wet: -.35, lake: -.3, desert: -.2, alien: -.2, mountain: -.2 }, salt: { ocean: -.18, desert: -.1, alien: -.3, mountain: -.25, lake: -.1 }, crystal: { ocean: -.3, wet: -.35, lake: -.25, desert: -.25, alien: -.1, mountain: -.15 }, fungal: { ocean: -.25, desert: -.4, alien: -.15, mountain: -.2, wet: -.05 }, /* 625 */ petrified: { ocean: -.25, wet: -.3, lake: -.2, desert: -.15, alien: -.25, mountain: -.15 }, savanna: { ocean: -.25, wet: -.3, desert: -.05, alien: -.3, mountain: -.25 }, reef: { ocean: -.1, desert: -.3, alien: -.2, mountain: -.3, lake: .05 }, amber: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15 }, obsidian: { ocean: -.3, wet: -.4, lake: -.3, desert: -.2, alien: -.15, mountain: -.1 }, /* 629 */ volcanic: { ocean: -.3, wet: -.45, lake: -.35, desert: -.2, alien: -.2, mountain: .05 }, /* 583 */ frost: { desert: -.4, wet: -.3, alien: -.3, ocean: -.1, lake: .05 }, terraces: { ocean: -.3, wet: -.4, lake: -.3, desert: -.3, alien: -.25, mountain: -.2 } /* version 21 */, reckoning: { ocean: -.3, wet: -.45, lake: -.35, desert: -.3, alien: -.3, mountain: -.3 } /* version 23 */, glacier: { ocean: -.3, wet: -.4, lake: -.25, desert: -.45, alien: -.3, mountain: -.06 } /* version 24: a few peaks stand through the ice */, regolith: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.3, mountain: -.3 }, marrow: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.4, mountain: -.3 } /* version 25: the waste lays its own relief */, magma: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 27: dry ground, its own cones */, oasis: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 28: the erg lays its own dunes and water */, fells: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 29: the fells lay their own relief, cloud and tarns */, ranges: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 30: the ranges lay their own ridges, passes and lakes */ }, // release 573 (version 5)
+    forest: { ocean: -.15, desert: -.35, alien: -.3, wet: -.12, mountain: -.1, lake: -.05 }, lunar: { ocean: -.3, wet: -.4, lake: -.3, desert: -.25, mountain: -.15, alien: -.15 }, /* 579 */ pillars: { ocean: -.3, wet: -.4, lake: -.3, desert: -.15, mountain: -.2, alien: -.2 }, /* 591 */ fog: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15, lake: -.1 }, /* 617 */ jungle: { ocean: -.2, desert: -.4, alien: -.25, mountain: -.15, wet: .04 }, biomech: { ocean: -.3, wet: -.35, lake: -.3, desert: -.2, alien: -.2, mountain: -.2 }, salt: { ocean: -.18, desert: -.1, alien: -.3, mountain: -.25, lake: -.1 }, crystal: { ocean: -.3, wet: -.35, lake: -.25, desert: -.25, alien: -.1, mountain: -.15 }, fungal: { ocean: -.25, desert: -.4, alien: -.15, mountain: -.2, wet: -.05 }, /* 625 */ petrified: { ocean: -.25, wet: -.3, lake: -.2, desert: -.15, alien: -.25, mountain: -.15 }, savanna: { ocean: -.25, wet: -.3, desert: -.05, alien: -.3, mountain: -.25 }, reef: { ocean: -.1, desert: -.3, alien: -.2, mountain: -.3, lake: .05 }, amber: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15 }, obsidian: { ocean: -.3, wet: -.4, lake: -.3, desert: -.2, alien: -.15, mountain: -.1 }, /* 629 */ volcanic: { ocean: -.3, wet: -.45, lake: -.35, desert: -.2, alien: -.2, mountain: .05 }, /* 583 */ frost: { desert: -.4, wet: -.3, alien: -.3, ocean: -.1, lake: .05 }, terraces: { ocean: -.3, wet: -.4, lake: -.3, desert: -.3, alien: -.25, mountain: -.2 } /* version 21 */, reckoning: { ocean: -.3, wet: -.45, lake: -.35, desert: -.3, alien: -.3, mountain: -.3 } /* version 23 */, glacier: { ocean: -.3, wet: -.4, lake: -.25, desert: -.45, alien: -.3, mountain: -.06 } /* version 24: a few peaks stand through the ice */, regolith: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.3, mountain: -.3 }, marrow: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.4, mountain: -.3 } /* version 25: the waste lays its own relief */, magma: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 27: dry ground, its own cones */, oasis: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 28: the erg lays its own dunes and water */, fells: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 29: the fells lay their own relief, cloud and tarns */, ranges: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 30: the ranges lay their own ridges, passes and lakes */, floes: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 31: the frozen sea lays its own plates, leads and bergs */ }, // release 573 (version 5)
   plains: { ashfields: "ash", glasslands: "glass", emberlands: "ember" } };
 const REGION_TOTAL = REGIONS.types.reduce((n, [, w]) => n + w, 0), siteCache = new Map();
 function regionSite(seed, cx, cy) {
@@ -315,6 +320,18 @@ function v30RegionType(seed, id, type) {
   const [cx, cy] = String(id).split(",").map(Number), q = regionSite(seed, cx, cy); if (Math.hypot(q.x, q.y) < REGIONS_V30.minRing) return type;
   return (hashSeed(`${seed}:region-site:v30:${id}`) % 10007) / 10007 < p ? REGIONS_V30.to : type;
 }
+// The Frozen Sea (landscape version 31; the daily world-regions work; Tim's list: "a great ice world"). The Frostlands (release 573) are
+// snow over the ordinary ground with its lakes frozen; the Rimeglaciers (24) are ice sheets stepping down mountains. This is the ice world
+// itself, far out and flat: a sea frozen into plates of pack ice, black open leads between them, pressure ridges, icebergs frozen in. A
+// region whose site lies at least `minRing` sections (straight line) from Ember Refuge, of a type in `chance` after the version 30 roll,
+// may become a frozen sea on its own hash, with that type's chance, so every other region keeps the type it had and the near world never
+// shows one. The pool: the Frostlands not already a great range, and the lake country (no version since 4 has claimed either).
+export const REGIONS_V31 = { chance: { frost: .5, lakes: .45 }, to: "floes", minRing: 48 };
+function v31RegionType(seed, id, type) {
+  const p = REGIONS_V31.chance[type]; if (!p) return type;
+  const [cx, cy] = String(id).split(",").map(Number), q = regionSite(seed, cx, cy); if (Math.hypot(q.x, q.y) < REGIONS_V31.minRing) return type;
+  return (hashSeed(`${seed}:region-site:v31:${id}`) % 10007) / 10007 < p ? REGIONS_V31.to : type;
+}
 function wildRegionType(seed, id, version = 5) {
   let roll = (hashSeed(`${seed}:region-site:v5:${id}`) % 10007) / 10007;
   for (const [t, p] of REGIONS_V5.wildTo) { if ((roll -= p) < 0) return t; }
@@ -341,6 +358,7 @@ export function regionAt(seed, sx, sy, version = 4) {
   if (version >= 28) type = v28RegionType(seed, best.id, type); // the Oasis Ergs
   if (version >= 29) type = v29RegionType(seed, best.id, type); // the Cloudfells
   if (version >= 30) type = v30RegionType(seed, best.id, type); // the Great Ranges
+  if (version >= 31) type = v31RegionType(seed, best.id, type); // the Frozen Sea
   if (version >= 15) { const civ = farCivAt(seed, sx, sy); if (civ && version >= civ.landSince) type = civ.land; } // release 716: a civilisation's country is its own land (717: from its own version)
   const ring = Math.hypot(sx, sy), fade = Math.max(0, Math.min(1, (ring - REGIONS.heartland) / REGIONS.fadeIn)); // the heartland round Ember Refuge keeps the old mix
   return { id: best.id, type: fade > 0 ? type : "wild", hold: Math.min(1, (second - bd) / REGIONS.blend) * fade, gap: fade > 0 ? second - bd : Infinity };
@@ -356,7 +374,7 @@ export const REGION_NAMES = {
     mountains: ["Peaks", "Spine", "Heights", "Teeth", "Range"], desert: ["Waste", "Dunes", "Barrens", "Sands", "Erg"], alien: ["Garden", "Bloom", "Lattice", "Strangeland", "Reef"],
     swamp: ["Fen", "Mire", "Bog", "Sump", "Marsh"], lakes: ["Meres", "Lakes", "Tarns", "Waters"], isles: ["Isles", "Archipelago", "Scatter", "Keys"],
     dream: ["Sleep", "Reverie", "Dreaming", "Slumber"], ashfields: ["Ashfields", "Cinderplain", "Greys"], glasslands: ["Glasslands", "Shards", "Mirrorfields"],
-    emberlands: ["Emberlands", "Kilnlands", "Smoulder"], lunar: ["Mare", "Moonfields", "Craters", "Highlands", "Dust"], volcanic: ["Firelands", "Caldera", "Cinders", "Furnace", "Burning Lands"], fog: ["Moor", "Mists", "Fogs", "Greyfells", "Murk", "Hollows"], jungle: ["Jungle", "Canopy", "Green Deep", "Vines", "Rainwood"], biomech: ["Carapace", "Ossuary", "Engine", "Ribwork", "Husk"], salt: ["Saltings", "Brines", "Salt Pans", "Salt Marsh", "Flats"], crystal: ["Prisms", "Facets", "Geodes", "Crystal Fields", "Lattice Fields"], fungal: ["Sporewood", "Caps", "Mycelium", "Gills", "Rotwood"], petrified: ["Stonewood", "Petrified Wood", "Grey Grove", "Fossil Wood"], savanna: ["Savanna", "Grasslands", "Veldt", "Long Grass", "Plains"], reef: ["Reef", "Coral Flats", "Shoals", "Tidelands"], amber: ["Amberwood", "Autumn Wood", "Leaffall", "Russet Wood"], obsidian: ["Obsidian", "Black Glass", "Mirrors", "Quicksilver Fields"], pillars: ["Pillars", "Mesas", "Tablelands", "Hoodoos", "Stone Forest", "Tepuis"], forest: ["Wood", "Weald", "Forest", "Pines", "Greenwood"], frost: ["Frost", "Snows", "Rime", "Icefields", "Tundra"], terraces: ["Springs", "Terraces", "Basins", "Steps", "Wells", "Sinters"], reckoning: ["Reckoning", "Sieve", "Recursion", "Proof", "Tessellation", "Rulework"], glacier: ["Glacier", "Icefall", "Ice Sheet", "Icecap", "Rimefield", "Crevasses"], regolith: ["Crater Field", "Regolith Waste", "Craterlands", "Ejecta Plain", "Rilles", "Far Highlands", "Mare"], marrow: ["Marrowworks", "Engine", "Ribcage", "Spinefield", "Boneworks", "Sumps", "Vertebrae"], magma: ["Magma Rivers", "Lavaflows", "Cinder Cones", "Fumaroles", "Scoria", "Slagfields", "Burning Rivers"], oasis: ["Erg", "Oases", "Wadis", "Reedwater", "Palm Wells", "Sand Sea", "Mirage Wells"], fells: ["Fells", "Cloudfells", "Tors", "Uplands", "High Moor", "Edges", "Cloudtops"], ranges: ["Range", "Sierra", "Massif", "Divide", "Crests", "Horns", "Cordillera"] },
+    emberlands: ["Emberlands", "Kilnlands", "Smoulder"], lunar: ["Mare", "Moonfields", "Craters", "Highlands", "Dust"], volcanic: ["Firelands", "Caldera", "Cinders", "Furnace", "Burning Lands"], fog: ["Moor", "Mists", "Fogs", "Greyfells", "Murk", "Hollows"], jungle: ["Jungle", "Canopy", "Green Deep", "Vines", "Rainwood"], biomech: ["Carapace", "Ossuary", "Engine", "Ribwork", "Husk"], salt: ["Saltings", "Brines", "Salt Pans", "Salt Marsh", "Flats"], crystal: ["Prisms", "Facets", "Geodes", "Crystal Fields", "Lattice Fields"], fungal: ["Sporewood", "Caps", "Mycelium", "Gills", "Rotwood"], petrified: ["Stonewood", "Petrified Wood", "Grey Grove", "Fossil Wood"], savanna: ["Savanna", "Grasslands", "Veldt", "Long Grass", "Plains"], reef: ["Reef", "Coral Flats", "Shoals", "Tidelands"], amber: ["Amberwood", "Autumn Wood", "Leaffall", "Russet Wood"], obsidian: ["Obsidian", "Black Glass", "Mirrors", "Quicksilver Fields"], pillars: ["Pillars", "Mesas", "Tablelands", "Hoodoos", "Stone Forest", "Tepuis"], forest: ["Wood", "Weald", "Forest", "Pines", "Greenwood"], frost: ["Frost", "Snows", "Rime", "Icefields", "Tundra"], terraces: ["Springs", "Terraces", "Basins", "Steps", "Wells", "Sinters"], reckoning: ["Reckoning", "Sieve", "Recursion", "Proof", "Tessellation", "Rulework"], glacier: ["Glacier", "Icefall", "Ice Sheet", "Icecap", "Rimefield", "Crevasses"], regolith: ["Crater Field", "Regolith Waste", "Craterlands", "Ejecta Plain", "Rilles", "Far Highlands", "Mare"], marrow: ["Marrowworks", "Engine", "Ribcage", "Spinefield", "Boneworks", "Sumps", "Vertebrae"], magma: ["Magma Rivers", "Lavaflows", "Cinder Cones", "Fumaroles", "Scoria", "Slagfields", "Burning Rivers"], oasis: ["Erg", "Oases", "Wadis", "Reedwater", "Palm Wells", "Sand Sea", "Mirage Wells"], fells: ["Fells", "Cloudfells", "Tors", "Uplands", "High Moor", "Edges", "Cloudtops"], ranges: ["Range", "Sierra", "Massif", "Divide", "Crests", "Horns", "Cordillera"], floes: ["Floes", "Pack", "Icefield", "Frozen Sea", "Leads", "Rime Sea", "Ice Shelf"] },
   // version 25: a lunar waste whose noun is "Mare" is named as a sea of the moon: "Mare" and one of these (no "the")
   maria: ["Silentium", "Cinerum", "Vigiliae", "Umbrarum", "Pallidum", "Ferri", "Lucernae", "Obliviae", "Tacitum", "Algoris", "Longinquum", "Desertorum"],
 };
@@ -385,6 +403,11 @@ function regionTile(seed, gx, gy, version = 4) {
   r = regionTileKept(seed, gx, gy, version); if (m.size >= 30000) m.clear(); m.set(k, r); return r;
 }
 function regionTileKept(seed, gx, gy, version = 4) {
+  if (version >= 31) { // version 31: the version 30 tile, rolled once more (outside the heartland) for the Frozen Sea
+    const key = `${seed}:31:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
+    const b = regionTile(seed, gx, gy, 30); r = b.gap === Infinity ? b : { ...b, type: v31RegionType(seed, b.id, b.type) };
+    keepLean(key, r); return r;
+  }
   if (version >= 30) { // version 30: the version 29 tile, rolled once more (outside the heartland) for the Great Ranges
     const key = `${seed}:30:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
     const b = regionTile(seed, gx, gy, 29); r = b.gap === Infinity ? b : { ...b, type: v30RegionType(seed, b.id, b.type) };
@@ -660,6 +683,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   if (version >= 28 && !full) touched += applyOasis(map, seed, rx, ry, mask, hamlet, walls); // the Oasis Ergs
   if (version >= 29 && !full) touched += applyFells(map, seed, rx, ry, mask, hamlet, walls); // the Cloudfells
   if (version >= 30 && !full) touched += applyRanges(map, seed, rx, ry, mask, hamlet, walls); // the Great Ranges
+  if (version >= 31 && !full) touched += applyFloes(map, seed, rx, ry, mask, hamlet, walls); // the Frozen Sea
   if (biome === "castle") touched += buildCastle(map, seed, rx, ry, protectedMask(map, { spawns: false, ruins: false, decor: false }));
   if (!touched) return map;
   if (biome === "mountains" && hashSeed(`${seed}:land:volcano:${rx}:${ry}`) % 3 === 0) buildVolcano(map, seed, rx, ry, mask);
@@ -690,6 +714,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   else if (version >= 13 && !full && map.paletteRegion) growTrees(map, seed, rx, ry, { ground: canopyGround(map), reachable: plazaReach, trapped: (m) => trappedTiles(m, 32, 32, { x: 16, y: 16 }, walls) }); // release 645: the tree package
   else if (version >= 12 && !full && map.paletteRegion) buildCanopyTree(map, seed, rx, ry); // release 631: likewise last
   if (version >= 17 && !full) growMushrooms(map, seed, rx, ry, { reachable: plazaReach, version }); // release 721: the great mushrooms, after the trees
+  if (map.floes) { let leads = 0, blades = 0; for (const t of map.tiles) { if (t.landscape !== "floes") continue; if (t.kind === "leadWater") leads++; else if (t.kind === "penitente") blades++; } if (leads) map.leads = leads; else delete map.leads; if (blades) map.penitentes = blades; else delete map.penitentes; } // version 31: counted after anything built over them
   if (map.magmaRivers) { let n = 0; for (const t of map.tiles) if (t.magma && t.kind !== "lava") delete t.magma; else if (t.magma) n++; if (n) map.lavaTiles = n; else delete map.lavaTiles; } // version 27: likewise for a channel or crater built over
   if (map.marrow) { let n = 0; for (const t of map.tiles) if (t.sump && t.kind !== "abyss") delete t.sump; else if (t.sump) n++; if (n) map.sumps = n; else delete map.sumps; } // version 26: a castle or caldera laid over a sump afterwards leaves no mark of it
   map.landscape = { version, biome: biome || dominantLandscape(map), name: (BIOMES[biome || dominantLandscape(map)] || REGION_GROUNDS[biome || dominantLandscape(map)])?.name || null, ...(openSea ? { openSea: full ? "open" : "coast" } : {}) };
@@ -1662,6 +1687,123 @@ function applyFells(map, seed, rx, ry, held, hamlet, walls = false) {
   }
   return touched;
 }
+// The Frozen Sea (landscape version 31; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
+// vibrant, as I explore it, of course without decreasing performance"; his list: "a great ice world"). Bare ground in a frozen sea is laid
+// as pack ice. One world field (`floesAt`, a few lattice and noise reads a tile): the sea is broken into plates (`plate`: one site per
+// `cell`×`cell` tiles, jittered), and a tile's `seam` is half the gap between its nearest two sites, so the seams are the plates' edges.
+// Where one world noise rises (`lead`) a seam is open black water (`leadWater`, blocked, never lethal) and where another rises within it
+// the lead has refrozen thin enough to walk (`nilasIce`); elsewhere the plates have crushed into a pressure ridge (`hummockIce`, level 1,
+// its crest `ridgeIce`, level 2). Some plates (`berg.chance`, by the plate's own lattice value) hold an iceberg frozen in, a dome stepping
+// up a level every `berg.step` tiles in to a snow crown (`bergIce`, then `bergSnow` from `berg.snow`); some others (`pen.chance`) are a field of penitentes,
+// blades of ice on every other tile both ways (`penitente`, blocked) standing in hard snow. The rest is floe ice (`floeIce`) with wind-cut
+// snow (`sastrugiSnow`) and clear black ice (`blackIce`) where noises rise. Neighbouring sections in the same region agree at their edge.
+// Every step is one level (as applyFells), so a jump climbs every edge and no drop hurts. A lead is laid only where it cuts no ground off
+// from the ground it lay on (joined both ways before it, by the real movement rules, so a part the plaza reaches only once the passes after
+// open a way is kept whole too): where one would, the shortest run of it refreezes into a crossing. A blade
+// stands only with all eight neighbours open and level (so a way always runs round it), and the field is checked as a whole. The plaza,
+// the exit causeways, the border, the rocks and every placed object keep firm ice under them; trees do not grow on the sea and go; a
+// hamlet keeps the colours but no heights, leads or blades. Now and then (`cache.chance`) a cache is frozen into the highest iceberg crown
+// the plaza reaches. Balance in this table and REGIONS_V31. Generation only: nothing is animated, no weather of its own; the ice is drawn
+// once into the ground cache.
+export const FLOES = {
+  plate: { cell: 13, jitter: .85 },
+  lead: { width: .8, scale: 23, above: .47 },
+  nilas: { scale: 4.4, above: .76 },
+  ridge: { width: 1.35, crest: .55 },
+  berg: { chance: .3, radius: [4.6, 7.4], step: 1.1, levels: 4, snow: 3 },
+  pen: { chance: .2, inset: 1.6, max: 90 },
+  crust: { scale: 3.3, above: .6 },
+  black: { scale: 7.5, above: .7 },
+  cache: { chance: .45, minLevel: 3, name: "A cache frozen into the iceberg's crown" },
+};
+const floeStates = { seed: undefined, sx: 0, sy: 0, kind: 0 };
+function floeKeys(seed) { if (floeStates.seed !== seed) Object.assign(floeStates, { seed, sx: latticeState(`${seed}:floes:sx`), sy: latticeState(`${seed}:floes:sy`), kind: latticeState(`${seed}:floes:kind`) }); return floeStates; }
+// The natural ice at a world tile (its middle): its level (before the sweeps), kind, family (0 flat, 1 ridge, 2 berg) and seam. Pure.
+export function floesAt(seed, gx, gy) {
+  const F = FLOES, C = F.plate.cell, J = F.plate.jitter, K = floeKeys(seed), px = gx + .5, py = gy + .5, cx = Math.floor(px / C), cy = Math.floor(py / C);
+  let d1 = Infinity, d2 = Infinity, bx = 0, by = 0, sx = 0, sy = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const qx = cx + i, qy = cy + j, x = (qx + .5 + (latticeAt(K.sx, qx, qy) - .5) * J) * C, y = (qy + .5 + (latticeAt(K.sy, qx, qy) - .5) * J) * C, d = Math.hypot(px - x, py - y);
+    if (d < d1) { d2 = d1; d1 = d; bx = qx; by = qy; sx = x; sy = y; } else if (d < d2) d2 = d; }
+  const seam = (d2 - d1) / 2, open = valueNoise(`${seed}:floes:lead`, px / F.lead.scale, py / F.lead.scale) > F.lead.above;
+  if (open && seam < F.lead.width) return { level: 0, kind: valueNoise(`${seed}:floes:nilas`, px / F.nilas.scale, py / F.nilas.scale) > F.nilas.above ? "nilasIce" : "leadWater", fam: 0, seam };
+  if (!open && seam < F.ridge.width) { const level = seam < F.ridge.crest ? 2 : 1; return { level, kind: level === 2 ? "ridgeIce" : "hummockIce", fam: 1, seam }; }
+  const roll = latticeAt(K.kind, bx, by), B = F.berg;
+  if (roll < B.chance) { const rad = B.radius[0] + roll / B.chance * (B.radius[1] - B.radius[0]), d = Math.hypot(px - sx, py - sy);
+    if (d < rad) { const level = Math.min(B.levels, 1 + Math.floor((rad - d) / B.step)); return { level, kind: level >= B.snow ? "bergSnow" : "bergIce", fam: 2, seam }; } }
+  else if (roll < B.chance + F.pen.chance && seam > F.pen.inset) return { level: 0, kind: (gx & 1) === 0 && (gy & 1) === 0 ? "penitente" : "sastrugiSnow", fam: 0, seam };
+  const kind = valueNoise(`${seed}:floes:black`, px / F.black.scale, py / F.black.scale) > F.black.above ? "blackIce" : valueNoise(`${seed}:floes:crust`, px / F.crust.scale, py / F.crust.scale) > F.crust.above ? "sastrugiSnow" : "floeIce";
+  return { level: 0, kind, fam: 0, seam };
+}
+const FLOE_KIND = (fam, level) => fam === 2 ? (level >= FLOES.berg.snow ? "bergSnow" : level > 0 ? "bergIce" : "floeIce") : fam === 1 ? (level >= 2 ? "ridgeIce" : level > 0 ? "hummockIce" : "floeIce") : null;
+const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const inGrid = (x, y) => x >= 0 && y >= 0 && x < 32 && y < 32;
+// The parts of a section's open ground that are joined both ways (each step at most one level, or a slope; no thin wall between): a part
+// number for each walkable tile, -1 for the rest. Pure.
+function floeParts(map, walls = false) {
+  const T = map.tiles, part = new Int16Array(1024).fill(-1), q = new Int16Array(1024); let n = 0;
+  for (let s0 = 0; s0 < 1024; s0++) { if (part[s0] >= 0 || !walkable(T[s0])) continue; part[s0] = n; let head = 0, tail = 0; q[tail++] = s0;
+    while (head < tail) { const i = q[head++], a = T[i], x = i % 32, y = (i - x) / 32;
+      for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (!inGrid(nx, ny)) continue; const j = idx(nx, ny), b = T[j]; if (part[j] >= 0 || !walkable(b)) continue;
+        if (Math.abs((b.elev || 0) - (a.elev || 0)) > 1 && !a.slope && !b.slope) continue; if (walls && sideWalled(a, b, dx, dy)) continue; part[j] = n; q[tail++] = j; } }
+    n++; }
+  return part;
+}
+function applyFloes(map, seed, rx, ry, held, hamlet, walls = false) {
+  // the protected ground, less the trees and rocks: the ice runs on where they stood
+  const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
+  const F = FLOES, T = map.tiles, lv = new Int8Array(1024).fill(-1), fam = new Uint8Array(1024), want = new Uint8Array(1024), mine = []; let touched = 0; // lv: each tile's level (-1: not ours); want: 1 a lead, 2 a blade
+  for (const t of T) {
+    if (t.structure || t.buildingId || t.blocked || t.landscape || !BARE_GROUND.has(t.kind)) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y; if (regionTile(seed, gx, gy, 31).type !== REGIONS_V31.to) continue;
+    const i = idx(t.x, t.y), a = floesAt(seed, gx, gy), hold = hamlet || mask[i], firm = a.kind === "leadWater" || a.kind === "penitente" ? (a.kind === "penitente" ? "sastrugiSnow" : "nilasIce") : a.kind;
+    Object.assign(t, { kind: hold && a.fam ? "floeIce" : firm, landscape: "floes", elev: 0, detail: terraceDetail(gx, gy) }); touched++;
+    lv[i] = hold ? 0 : a.level; fam[i] = hold ? 0 : a.fam; if (!hold) want[i] = a.kind === "leadWater" ? 1 : a.kind === "penitente" ? 2 : 0;
+    if (!mask[i]) mine.push(t);
+  }
+  if (!touched) return 0;
+  map.floes = true; for (const t of T) { const i = idx(t.x, t.y); if (held[i] && !mask[i] && t.landscape === "floes") held[i] = 0; } // so the passes after (ensureClimbable) keep its heights too
+  map.objects = (map.objects || []).filter((o) => !(o.kind === "tree" && T[idx(Math.round(o.x), Math.round(o.y))]?.landscape === "floes")); // no tree grows on the sea
+  for (let pass = 0, changed = true; changed && pass < 8; pass++) { changed = false; // every step is one level (as applyFells)
+    for (let k = 0; k < 2048; k++) { const i = k < 1024 ? k : 2047 - k; if (lv[i] <= 0) continue; const x = i % 32, y = (i - x) / 32; let lo = 99;
+      for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 31 || ny > 31) continue; const j = idx(nx, ny), n = T[j], e = lv[j] >= 0 ? lv[j] : !n.blocked && !LETHAL_KINDS.has(n.kind) ? n.elev || 0 : 99; if (e < lo) lo = e; }
+      if (lv[i] > lo + 1) { lv[i] = lo + 1; changed = true; } } }
+  for (let i = 0; i < 1024; i++) if (lv[i] >= 0) { const t = T[i]; t.elev = lv[i]; const k = FLOE_KIND(fam[i], lv[i]); if (k) t.kind = k; } // the kind follows the level the sweeps left
+  if (hamlet || !mine.length) return touched;
+  const busy = new Set((map.objects || []).concat(map.enemySpawns || []).map((o) => idx(Math.round(o.x), Math.round(o.y))));
+  const start = { x: 16, y: 16 }, both = () => { const go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); for (let i = 0; i < 1024; i++) go[i] &= back[i]; return go; };
+  // Ground joined both ways (a step of at most one level, no thin wall) before the leads and blades must stay joined after them, whether
+  // or not the plaza reaches it yet: the passes after (cohereSection, ensureReturnable) may open the way to it.
+  const before = floeParts(map, walls), splits = (now) => { const first = new Int16Array(1024).fill(-1); for (let i = 0; i < 1024; i++) { const a = before[i], b = now[i]; if (a < 0 || b < 0) continue; if (first[a] < 0) first[a] = b; else if (first[a] !== b) return a; } return -1; };
+  // the leads: open water where the field says so, but never cutting ground off; where they would, the shortest run between the parts refreezes
+  const leads = mine.filter((t) => want[idx(t.x, t.y)] === 1 && !t.elev && !busy.has(idx(t.x, t.y)));
+  if (leads.length) { for (const t of leads) { t.kind = "leadWater"; t.blocked = true; }
+    for (let round = 0, now = floeParts(map, walls), part = splits(now); part >= 0; round++, now = floeParts(map, walls), part = splits(now)) {
+      // the biggest piece of the split part, then a breadth-first walk over the lead from it to the first tile of another piece; that run refreezes
+      const size = new Map(); for (let i = 0; i < 1024; i++) if (before[i] === part && now[i] >= 0) size.set(now[i], (size.get(now[i]) || 0) + 1);
+      let main = -1, most = -1; for (const [k, n] of size) if (n > most || (n === most && k < main)) { main = k; most = n; }
+      const from = new Int16Array(1024).fill(-2), q = []; let end = -1;
+      for (const t of leads) { const i = idx(t.x, t.y); if (t.kind === "leadWater" && N4.some(([dx, dy]) => inGrid(t.x + dx, t.y + dy) && now[idx(t.x + dx, t.y + dy)] === main)) { from[i] = -1; q.push(i); } }
+      for (let k = 0; k < q.length && end < 0; k++) { const i = q[k], x = i % 32, y = (i - x) / 32;
+        for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (!inGrid(nx, ny)) continue; const j = idx(nx, ny);
+          if (before[j] === part && now[j] >= 0 && now[j] !== main) { end = i; break; }
+          if (from[j] === -2 && T[j].kind === "leadWater" && T[j].landscape === "floes") { from[j] = i; q.push(j); } } }
+      if (end < 0 || round >= 24) { for (const t of leads) if (t.kind === "leadWater") { t.kind = "nilasIce"; t.blocked = false; } break; } // no way found: the whole lead refreezes
+      for (let i = end; i >= 0; i = from[i]) { T[i].kind = "nilasIce"; T[i].blocked = false; }
+    } }
+  // the penitentes: a blade only with all eight neighbours open and level, then the field checked as a whole (blade by blade if it fails)
+  const open8 = (t) => t.x > 0 && t.y > 0 && t.x < 31 && t.y < 31 && N8.every(([dx, dy]) => { const n = T[idx(t.x + dx, t.y + dy)]; return !n.blocked && !LETHAL_KINDS.has(n.kind) && !n.elev && !n.slope && !n.structure && !n.buildingId && want[idx(n.x, n.y)] !== 2; });
+  const h = (k) => hashSeed(`${seed}:floes:v1:${rx}:${ry}:${k}`), order = (key) => (p, q) => (h(`${key}${p.x},${p.y}`) % 9973) - (h(`${key}${q.x},${q.y}`) % 9973);
+  const blades = mine.filter((t) => want[idx(t.x, t.y)] === 2 && !busy.has(idx(t.x, t.y)) && !t.blocked && !t.elev && open8(t)).sort(order("p")).slice(0, F.pen.max);
+  if (blades.length) { for (const t of blades) { t.kind = "penitente"; t.blocked = true; }
+    if (splits(floeParts(map, walls)) >= 0) { for (const t of blades) { t.kind = "sastrugiSnow"; t.blocked = false; }
+      for (const t of blades) { t.kind = "penitente"; t.blocked = true; if (splits(floeParts(map, walls)) >= 0) { t.kind = "sastrugiSnow"; t.blocked = false; } } } }
+  const seen = both(), ok = (t) => !t.blocked && seen[idx(t.x, t.y)] && t.x >= 2 && t.y >= 2 && t.x <= 29 && t.y <= 29 && !busy.has(idx(t.x, t.y));
+  if ((h("cache") % 1000) / 1000 < F.cache.chance) {
+    const crowns = mine.filter((t) => ok(t) && t.kind === "bergSnow" && (t.elev || 0) >= F.cache.minLevel), top = Math.max(0, ...crowns.map((t) => t.elev || 0)), best = crowns.filter((t) => (t.elev || 0) === top);
+    if (best.length) { const at = best[h("cache-at") % best.length]; map.objects.push({ id: `floes-cache-${rx}-${ry}`, kind: "chest", name: F.cache.name, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); }
+  }
+  return touched;
+}
 // The Great Ranges (landscape version 30; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
 // vibrant"; his list: "great mountain ranges"). Bare ground in a great range is laid as long high ridges running along the region's bearing
 // (`rangeFlow`, 8 turns of a half turn), one every `ridge.period` tiles across it, swaying (`ridge.sway`). One world field (`rangesAt`, a
@@ -2143,6 +2285,7 @@ function applyWoodsAndFrost(map, seed, rx, ry, mask, hamlet, version = 5) {
     else if (type === "forest" && t.kind === "bogGround" && !mask[idx(t.x, t.y)]) grove.push(t); // swamp woods
     else if (type === "frost") {
       if (version >= 30 && regionTile(seed, gx, gy, 30).type === REGIONS_V30.to) continue; // version 30: the Great Ranges lay it
+      if (version >= 31 && regionTile(seed, gx, gy, 31).type === REGIONS_V31.to) continue; // version 31: the Frozen Sea lays it
       if (!t.landscape && BARE_GROUND.has(t.kind)) {
         const spire = !mask[idx(t.x, t.y)] && valueNoise(`${seed}:frost:spire`, gx / FROST.spire.scale, gy / FROST.spire.scale) > FROST.spire.above;
         Object.assign(t, spire ? { kind: "iceSpire", blocked: true, landscape: "frost" } : { kind: "snowField", landscape: "frost" }); touched++;
@@ -2758,7 +2901,7 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (diff === 1) return !!entity.jumping;
   return diff < 0; // dropping off a ledge: the game applies fall damage by height
 }
-export function isLandscapeKind(kind) { return WALKABLE_LANDSCAPE.has(kind) || [...DEEP_WATER, "arcWall", "clodPlain", "clodGreen", "clodYellow", "clodRed", "craterWall", "crag", "crystalSpire", "alienPool", "castleWall", "castleTower", "castleKeep", "lava", "iceSpire", "hoodoo", "moorStone", "canopyTrunk", "thornCrystal", "springVent", "ruleMonolith", "serac", "lunarBoulder", "craterMount", "lunarMonolith", "fallenMonolith", ...MARROW_BLOCKED, ...MAGMA_BLOCKED, ...OASIS_BLOCKED, ...FELLS_BLOCKED, ...RANGES_BLOCKED, ...DOMAIN_BLOCKED, ...PALETTE_BLOCKERS].includes(kind); }
+export function isLandscapeKind(kind) { return WALKABLE_LANDSCAPE.has(kind) || [...DEEP_WATER, "arcWall", "clodPlain", "clodGreen", "clodYellow", "clodRed", "craterWall", "crag", "crystalSpire", "alienPool", "castleWall", "castleTower", "castleKeep", "lava", "iceSpire", "hoodoo", "moorStone", "canopyTrunk", "thornCrystal", "springVent", "ruleMonolith", "serac", "lunarBoulder", "craterMount", "lunarMonolith", "fallenMonolith", ...MARROW_BLOCKED, ...MAGMA_BLOCKED, ...OASIS_BLOCKED, ...FELLS_BLOCKED, ...RANGES_BLOCKED, ...FLOES_BLOCKED, ...DOMAIN_BLOCKED, ...PALETTE_BLOCKERS].includes(kind); }
 export function elevationAt(map, width, x, y) { return legacyInteriorBuildLevel(map, tileUnder(map, width, x, y)) || (map?.landscape ? interiorTerrain(map) ? interiorSurfaceLevel(map, x + .5, y + .75) : (tileUnder(map, width, x, y)?.elev || 0) : 0); }
 
 // ---------------------------------------------------------------- the Far Sleep (release 305)

@@ -11,9 +11,10 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { unharmablePerson } from "./townsfolk.js?v=r1106-80d0893d6351"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1106-80d0893d6351";
-import { freezeRow } from "./great-sweep.js?v=r1106-80d0893d6351"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { PLAGUE_GAS, plagued, gasTakenScale } from "./plague-mines.js?v=r1119-7b1b4497a71f"; // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1119-7b1b4497a71f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1119-7b1b4497a71f";
+import { freezeRow } from "./great-sweep.js?v=r1119-7b1b4497a71f"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -74,6 +75,19 @@ export const RIFT_MINE = { max: 3, join: 1, graceMs: 1500, voidMs: 6000, tickMs:
 // starts the count again. The meter building does not.
 export const ENCUMBERED = { durationMs: 10000, takenMul: 1.05, dealtMul: .95, gain: 1, dry: .5, decayDelayMs: 3000, decayPerSec: .15,
   threshold: { share: .3, min: 12, factor: { ordinary: 1, elite: .7, revenant: .5, boss: .5 } }, tiers: [1, 1.5, 2.25] };
+// Severed (Tim, 2026-11-29): the Verge Cleaver's own build-up status, built as Encumbered is. Every Verge Cleaver blow (its swings,
+// its arts and awakened moves) that lands fills a meter on the foe by `gainShare` of the damage it dealt (so the Might-scaled
+// blow, Might Mastery included, fills it: more Might, faster); an Echo copy of a swing by `echoShare` of that; while Ember Form
+// holds x`emberMul`; for `sharpen.seconds` after Lava Slash lands x`sharpen.mul` (game.ts severSharpen). At the foe's threshold
+// (`threshold`: `share` of its maximum health x its class `factor` (monster-pack.ts staggerClass), never under `min`, x
+// `tiers[tier]`) the ground erupts under it: one extra blow, `burst[class]` of its maximum health x Might Mastery (never more
+// than `bossCap` of it on a boss or revenant, `cap` on anything else), straight to health (no hit: no on-hit effects, glyphs or Echoes). The meter empties and fills nothing
+// for `busyMs` while the eruption resolves; each proc raises the foe's tier (harder next time), and every `calm` s (the freeze's
+// calm by class, as Encumbered's) without a proc drops it one. With no Cleaver blow for `decayDelayMs` the meter drains
+// `decayPerSec` of the threshold a second. Runtime only (the per-foe mark, as Encumbered), on frame time.
+export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: { seconds: 8, mul: 2 }, busyMs: 400,
+  threshold: { share: .3, min: 12, factor: { ordinary: 1, elite: .7, revenant: .45, boss: .45 } }, tiers: [1, 1.6, 2.5, 4],
+  burst: { ordinary: .15, elite: .08, revenant: .03, boss: .03 }, bossCap: .1, cap: .3, decayDelayMs: 3000, decayPerSec: .15 }; // its flash: PROC_FLASH.severed (2026-11-30; no meter)
 // Casting Wind (Tim's "Second Wind": that name is taken, Light Feet's secondary form): each spell cast gives back `share` of maximum
 // stamina. A cast paid in stamina under Essence Walk gives back at most `essenceShare` of what it cost, so the walk always costs.
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
@@ -150,7 +164,7 @@ function state(game) {
     const n = RAPID_RELOAD.ring;
     const k = RIFT_MINE.max;
     S = game._hcp = { maskAt: NaN, maskSave: null, mask: 0, pocketAt: -Infinity, pocketSpells: {}, edge: { n: 0, el: null, at: -Infinity, riding: false },
-      casts: 0, echoDue: false, windDue: 0, mines: [], encLive: false, encSeen: false,
+      casts: 0, echoDue: false, windDue: 0, mines: [], encLive: false, encSeen: false, sevSeen: false,
       rift: { n: 0, xs: new Array(k).fill(0), ys: new Array(k).fill(0), left: 0, where: "" },
       void: { on: false, n: 0, xs: new Array(k).fill(0), ys: new Array(k).fill(0), left: 0, tick: 0, dmg: 0, where: "" }, rr: { next: 1, ids: new Array(n).fill(0), cost: new Array(n).fill(0), counted: new Array(n).fill(0), n: 0, paid: [0, 0, 0], readyAt: -Infinity, last: 0 } };
   }
@@ -173,13 +187,17 @@ export const powerAegisLeft = (game, now) => { const u = Number(game?.powerAegis
 const MARK = Symbol("hitCastMark");
 function mark(e) {
   let r = e[MARK];
-  if (!r) { r = { n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
+  if (!r) { r = { n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
   return r;
 }
 export const passiveMarkOf = (e) => e?.[MARK] || null;
 export const vulnerableUntil = (e) => Math.max(0, Number(e?.[MARK]?.vuln) || 0);
 // The damage multiple a foe takes now (Tempo's window), and the multiple a foe's blows deal (Arcane Edge's Dusk weaken).
-export const vulnScale = (e, now) => { const r = e?.[MARK]; return !r ? 1 : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1); }; // Tempo's window; Encumbered
+export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now); return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
+// A blow that is no new hit (an Echo copy, a shard, an afterimage, an Orrery pulse) takes every damage-taken multiple a hit takes:
+// Tempo's window, Encumbered and Plague Mines' gas (Tim, 2026-11-29: Echo casts keep the Encumbered damage, and Tempo's mark raises
+// "all your damage"). It counts toward nothing (not Tempo's hits): only a real hit builds a mark.
+export const echoTakenScale = vulnScale;
 export const weakenScale = (e, now) => { const r = e?.[MARK]; return r && r.weak > now ? 1 - ARCANE_EDGE.dusk.share : 1; };
 // Encumbered: s left (0 when not), the meter's fill 0..1, and the multiple a foe's blows deal now.
 export const encumberedLeft = (e) => { const r = e?.[MARK]; return r && r.enc > 0 ? r.enc : 0; };
@@ -223,11 +241,11 @@ export function isMeleeSource(src) {
 // the Great Sweep; `rr`: the charged release it belongs to), or null.
 export function passiveHit(game, e, actual, now, src = null) {
   if (!e || !(actual > 0) || !Number.isFinite(now)) return;
-  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0;
-  if (!m && !vuln && !enc) return;
+  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0, gas = plagued(e, now);
+  if (!m && !vuln && !enc && !gas) return;
   const reflected = !!src && typeof src === "object" && src.aegisReflected === true; // Power Aegis: a blow sent back (game.ts reflectBlow, turnShot)
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
-  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0); // Tempo's window; Encumbered
+  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0); // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
   if (m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now) bonus += melee ? POWER_AEGIS.bonus : src && typeof src === "object" && src.glyphHost === "tool" ? POWER_AEGIS.toolBonus : 0; // Power Aegis
@@ -407,6 +425,7 @@ export function pullBuild(game, e, amount, now, cls = null) {
   const E = ENCUMBERED, th = encumberThreshold(e, cls, r.tier);
   const S = state(game); r.th = th; r.cls = cls; r.pull += amount * E.gain; r.idle = 0; S.encLive = S.encSeen = true;
   if (r.pull < th) return false;
+  procFlash(game, e, "encumbered"); // PROC_FLASH: the blue splash, once, as it becomes Encumbered
   r.pull = 0; r.enc = E.durationMs / 1000; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
   if (!r.told && (cls === "boss" || cls === "revenant")) { r.told = true; game.message = `${e.name || "Your foe"} is Encumbered: for ${E.durationMs / 1000} s it takes ${pct(E.takenMul - 1)} more and deals ${pct(1 - E.dealtMul)} less.`; }
   return true;
@@ -421,6 +440,88 @@ function tickEncumbered(game, S, dt) {
   }
   S.encLive = live; // read by encumberedAny (a foe's shots); the pass itself goes on every frame once any meter has filled (`encSeen`),
   // so a marked foe met again after leaving the place picks up where its clock stopped
+}
+
+// ---------------------------------------------------------------- the proc flashes (PROC_FLASH)
+// Tim, 2026-11-30: no Severed meter; instead, the moment a foe becomes Severed a short, distinctly RED eruption flares round it
+// (sharp shards thrown up and out, a hot core: not the orange lava eruptions of Lava Slash and Fissure), and the moment a foe
+// becomes Encumbered a BLUE splash rings out round it (a ring and droplets). Presentation only: one flash a proc, from a fixed pool
+// of `pool` made once per game (the oldest gives way), on the runtime hit-cast state (game._hcp), never saved; each follows its foe
+// for `life` s. Reduced motion or safe mode: a brief tint disc of the same colour, no shards, rings or droplets. Both views:
+// drawProcFlashes runs in combat-visuals.ts drawRangedEffects, which Close View draws on its floor.
+export const PROC_FLASH = Object.freeze({ pool: 8,
+  severed: Object.freeze({ life: .5, radius: 1.15, shards: 9, core: "#ff1e1e", edge: "#ff7a6a", dark: "#5a0006", tint: "#ff1e1e" }),
+  encumbered: Object.freeze({ life: .55, radius: 1.2, drops: 8, ring: "#1f6bff", light: "#5fb0ff", tint: "#2f7dff" }) });
+const newFlash = () => ({ life: 0, max: 1, kind: "", foe: null, x: 0, y: 0, r: 1, seed: 0 });
+function procFlash(game, e, kind) {
+  const P = PROC_FLASH[kind]; if (!P || !e) return null; const S = state(game), L = (S.flashes ||= Array.from({ length: PROC_FLASH.pool }, newFlash));
+  let slot = L[0]; for (const f of L) { if (!(f.life > 0)) { slot = f; break; } if (f.life < slot.life) slot = f; }
+  const body = Math.max(.28, Number(e.bodyRadius) || .38);
+  slot.life = P.life; slot.max = P.life; slot.kind = kind; slot.foe = e; slot.x = e.x + .5; slot.y = e.y + .45; slot.r = P.radius * (body / .38); slot.seed = (S.flashSeed = ((S.flashSeed || 0) + 1) % 1024);
+  return slot;
+}
+// The live flashes (tests and the Proving Ground); the pool itself, never a copy.
+export const procFlashes = (game) => game?._hcp?.flashes || null;
+export function drawProcFlashes(ctx, game, toScreen, s) {
+  const L = game?._hcp?.flashes; if (!L) return;
+  const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  for (const f of L) {
+    if (!(f.life > 0)) continue; const e = f.foe; if (e && !e.dead) { f.x = e.x + .5; f.y = e.y + .45; }
+    const P = PROC_FLASH[f.kind]; if (!P) continue; const [x, y] = toScreen(f), k = 1 - f.life / f.max, fade = 1 - k, R = f.r * s;
+    if (still) { ctx.globalAlpha = .35 * fade; ctx.fillStyle = P.tint; ctx.beginPath(); ctx.arc(x, y, R * .9, 0, 7); ctx.fill(); ctx.globalAlpha = 1; continue; }
+    if (f.kind === "severed") {
+      const grow = .35 + .65 * Math.min(1, k * 2.4); // it bursts out fast, then fades
+      ctx.globalAlpha = .45 * fade; ctx.fillStyle = P.dark; ctx.beginPath(); ctx.arc(x, y, R * grow, 0, 7); ctx.fill();
+      ctx.globalAlpha = .85 * fade; ctx.fillStyle = P.core; ctx.beginPath(); ctx.arc(x, y, R * .45 * grow, 0, 7); ctx.fill();
+      ctx.strokeStyle = P.edge; ctx.lineWidth = Math.max(2, s * .07); ctx.lineCap = "round"; ctx.beginPath();
+      for (let i = 0; i < P.shards; i++) { const a = (i + (f.seed % 7) * .13) * Math.PI * 2 / P.shards, r0 = R * .3 * grow, r1 = R * (.75 + .35 * ((i * 37 + f.seed) % 5) / 4) * grow; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 - R * .15 * k); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 - R * .5 * k); }
+      ctx.stroke(); ctx.globalAlpha = .9 * fade; ctx.strokeStyle = P.core; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y, R * grow, 0, 7); ctx.stroke();
+    } else {
+      const ring = .4 + .8 * k;
+      ctx.globalAlpha = .42 * fade; ctx.fillStyle = P.ring; ctx.beginPath(); ctx.arc(x, y, R * ring * .8, 0, 7); ctx.fill();
+      ctx.globalAlpha = .95 * fade; ctx.strokeStyle = P.light; ctx.lineWidth = Math.max(2, s * .08); ctx.beginPath(); ctx.arc(x, y, R * ring, 0, 7); ctx.stroke();
+      ctx.strokeStyle = P.ring; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.arc(x, y, R * ring * .7, 0, 7); ctx.stroke();
+      ctx.fillStyle = P.light; ctx.beginPath();
+      for (let i = 0; i < P.drops; i++) { const a = (i + .5) * Math.PI * 2 / P.drops, d = R * (.5 + .7 * k), lift = R * .6 * Math.sin(Math.PI * Math.min(1, k * 1.2)), dx = x + Math.cos(a) * d, dy = y + Math.sin(a) * d * .7 - lift, rr = Math.max(2, s * .09 * fade); ctx.moveTo(dx + rr, dy); ctx.arc(dx, dy, rr, 0, 7); }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.lineCap = "butt";
+  }
+}
+
+// ---------------------------------------------------------------- Severed (SEVERED)
+const sevRow = (L, cls) => L[cls || "ordinary"] ?? L.ordinary;
+export const severTierScale = (tier = 0) => { const L = SEVERED.tiers, k = Math.max(0, Math.floor(Number(tier) || 0)); return L[Math.min(L.length - 1, k)]; };
+export function severThreshold(e, cls = null, tier = 0) {
+  const T = SEVERED.threshold, max = Number(e?.maxHp) || Number(e?.hp) || 0;
+  return Math.max(T.min, max * T.share * sevRow(T.factor, cls)) * severTierScale(tier);
+}
+// The eruption's damage on `e` (before nothing else: straight to health): its class's share of its maximum health x `mastery`.
+export function severBurst(e, cls = null, mastery = 1) {
+  const max = Number(e?.maxHp) || 0, k = Math.max(1, Number(mastery) || 1);
+  const share = sevRow(SEVERED.burst, cls) * k, cap = cls === "boss" || cls === "revenant" ? SEVERED.bossCap : SEVERED.cap;
+  return Math.max(1, Math.round(max * Math.min(cap, share)));
+}
+export const severMeterOf = (e) => { const r = e?.[MARK]; return r && r.sev > 0 && r.sevTh > 0 ? Math.min(1, r.sev / r.sevTh) : 0; };
+export const severTierOf = (e) => e?.[MARK]?.sevTier || 0;
+// A Verge Cleaver blow that dealt `amount` to `e`; `scale`: the gain's multiplier (echo, Ember Form, the sharpened blade). Fills the
+// meter; at the threshold calls game.severedProc(e, cls) and returns true.
+export function severBuild(game, e, amount, cls = null, scale = 1) {
+  if (!e || e.dead || unharmablePerson(e) || !(amount > 0) || !Number.isFinite(amount) || !(scale > 0)) return false;
+  const r = mark(e); if (r.sevBusy > 0) return false; // no build-up while the eruption resolves
+  const S = state(game), th = severThreshold(e, cls, r.sevTier); r.sevTh = th; r.sevCls = cls; r.sev += amount * SEVERED.gainShare * scale; r.sevIdle = 0; S.sevSeen = true;
+  if (r.sev < th) return false;
+  r.sev = 0; r.sevBusy = SEVERED.busyMs / 1000; r.sevTier = Math.min(SEVERED.tiers.length - 1, r.sevTier + 1); r.sevCalm = 0;
+  procFlash(game, e, "severed"); game.severedProc?.(e, cls); return true; // PROC_FLASH: the red eruption, once a proc
+}
+function tickSevered(game, dt) {
+  const list = game.enemies || [], wait = SEVERED.decayDelayMs / 1000;
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i]?.[MARK]; if (!r) continue;
+    if (r.sevBusy > 0) r.sevBusy = Math.max(0, r.sevBusy - dt);
+    if (r.sevTier > 0 && (r.sevCalm += dt) >= freezeRow(r.sevCls).calm) { r.sevTier--; r.sevCalm = 0; }
+    if (r.sev > 0) { r.sevIdle += dt; if (r.sevIdle >= wait) r.sev = Math.max(0, r.sev - r.sevTh * SEVERED.decayPerSec * dt); }
+  }
 }
 
 // ---------------------------------------------------------------- charged releases (Rapid Reload)
@@ -444,6 +545,8 @@ export function tickHitCastPassives(game, dt, now) {
   const step = dt > 0 && Number.isFinite(dt) ? dt : 0;
   if (S.rift.n > 0 || S.void.on) tickRift(game, S, step, now); // Glyph Mine × Rift Step
   if (S.encSeen) tickEncumbered(game, S, step); // Encumbered: its clock and the meters' decay
+  if (S.flashes) for (const f of S.flashes) if (f.life > 0) { f.life = Math.max(0, f.life - step); if (!(f.life > 0)) f.foe = null; } // PROC_FLASH
+  if (S.sevSeen) tickSevered(game, step); // Severed: the eruption's busy time, the calm-down and the meters' decay
   const w = WIND.get(game.save); if (w > 0) WIND.set(game.save, Math.max(0, w - (dt > 0 ? dt : 0)));
   if (S.mines.length) {
     const G = GLYPH_MINE, where = game.areaId?.() ?? "", list = game.enemies || [];

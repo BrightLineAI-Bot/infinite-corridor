@@ -4,9 +4,10 @@
 // a new hunt can begin somewhere else. 2026-11-18 (Tim: "give the Questing Beast the 15-minute engagement window too, replacing its
 // four tries"): its tries are gone; it holds its section for the world beasts' engagement window (world-beasts.ts BEAST_ENGAGEMENT,
 // `engagedAt` on its hunt, the same rules), then it is gone as it always went, fading where it stands.
-import { hashSeed, byHash } from "./random.js?v=r1106-80d0893d6351";
-import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged } from "./world-beasts.js?v=r1106-80d0893d6351";
-import { LETHAL_KINDS } from "./landscape.js?v=r1106-80d0893d6351";
+import { hashSeed, byHash } from "./random.js?v=r1119-7b1b4497a71f";
+import { BEAST_THREAT } from "./stages.js?v=r1119-7b1b4497a71f";
+import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged } from "./world-beasts.js?v=r1119-7b1b4497a71f";
+import { LETHAL_KINDS } from "./landscape.js?v=r1119-7b1b4497a71f";
 
 // Release 187 (Tim, 2026-10-18): far tougher and far more dangerous. About twice the health; each blow takes about
 // 27% of maximum health (four unhealed hits kill); it runs fast and barely pauses between attacks.
@@ -75,13 +76,14 @@ export function questingBeastLost(save, area, rx, ry) {
   questingBeastLeaves(save); return true;
 }
 
-// Tunes a created combatant to the Wayfarer: health is about `hitsToKill` of the Wayfarer's current melee blows
-// (weapon power + might) plus a little per level; its blows land as a share of the Wayfarer's max health, offset by armour.
+// Tunes a created combatant to the Wayfarer: health is about `hitsToKill` blows of the average build at the Wayfarer's stat-point
+// total, plus a little per level; its blows are set from that build's toughness (Beast Torment, stages.ts BEAST_THREAT), and the
+// Wayfarer's own armour and health then decide how many they can take.
 export function tuneQuestingBeast(c, save, stats = {}) {
   const own = beastProfileVitals(QUESTING_BEAST, save, stats), others = Object.values(WORLD_BEASTS).map(profile => beastProfileVitals(profile, save, stats));
   const hp = Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), own.hp, Math.ceil(Math.max(...others.map(v => v.hp)) * BEAST_BASELINE.questingDominance));
-  const damage = Math.max(Math.round((Number(c.damage) || 0) * BEAST_BALANCE.damage), own.damage, Math.ceil(Math.max(...others.map(v => v.damage)) * BEAST_BASELINE.questingDominance));
-  Object.assign(c, { questingBeast: true, boss: true, hp, maxHp: hp, damage, beastTuningVersion: 1, staggerResistance: QUESTING_BEAST.staggerResistance, speedMultiplier: QUESTING_BEAST.speed, attackGap: QUESTING_BEAST.attackGap, evasive: true });
+  const damage = Math.max(own.damage, Math.ceil(Math.max(...others.map(v => v.damage)) * BEAST_BASELINE.questingDominance)); // Beast Torment: the reference's alone (stages.ts BEAST_THREAT)
+  Object.assign(c, { questingBeast: true, boss: true, hp, maxHp: hp, damage, beastTuningVersion: BEAST_THREAT.version, staggerResistance: QUESTING_BEAST.staggerResistance, speedMultiplier: QUESTING_BEAST.speed, attackGap: QUESTING_BEAST.attackGap, evasive: true });
   return c;
 }
 

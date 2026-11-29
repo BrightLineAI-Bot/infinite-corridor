@@ -1,6 +1,6 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1106-80d0893d6351';
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1119-7b1b4497a71f';
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);
@@ -57,7 +57,37 @@ const hammerfallConjuration=[
   block(0,0,.78,.055,.055,.43,0x8a6a3e),
   block(0,0,1.20,.08,.08,.05,0xffd58a),
 ];
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration});
+// The Infector Mite (infector-mite.ts mitePresentation): a small original tick-beetle, a domed violet-black shell with sickly
+// green spots and eyes, six legs that scuttle in two alternating groups. Model +X is its heading, +Z up, in tiles.
+const miteShell=0x2d1a3f,miteGlow=0x9fe35a,miteEye=0xe6ff9c,miteLeg=0x1a0f26;
+const infectorMite=[
+  part(E8,-.04,0,.075,.09,.068,.058,miteShell,0,-.04,.075,0,true),
+  part(E6,-.075,.032,.118,.016,.016,.01,miteGlow),part(E6,-.015,-.03,.122,.013,.013,.009,miteGlow),
+  part(E6,.075,0,.062,.038,.036,.03,miteShell,0,.075,.062,0,true),
+  block(.108,.016,.072,.008,.008,.008,miteEye),block(.108,-.016,.072,.008,.008,.008,miteEye),
+];
+for(let k=0;k<3;k++)for(const side of [-1,1]){const x0=.04-k*.055,swing=(k%2?1:-1)*side;infectorMite.push(
+  tube([[x0,side*.045,.06,.011],[x0+.025,side*.115,.075,.008],[x0+.035,side*.15,.004,.006]],miteLeg,swing,x0,.06,3),
+);}
+// The Driver's Whip's lash while it cracks (drivers-whip.ts lashPresentation): from the hand at the hip out along +X (its heading),
+// rising a little then falling to the floor at the tip, `scale` stretching it to the lash's reach; a green-lit cracker at the end
+// (0x9dff8a, lit). Model +X heading, +Z up, in tiles. 44 triangles.
+const whipLash=[
+  tube([[.25,0,.95,.03],[.9,0,1.05,.024],[1.6,0,.9,.018],[2.3,0,.6,.013],[2.9,0,.28,.009],[3.15,0,.14,.006]],0x2a1c22,0,0,0,4),
+  tube([[3.15,0,.14,.012],[3.28,0,.1,0]],0x9dff8a,0,0,0,4),
+];
+// Plague Mines' mine on the ground (plague-mines.ts minePresentation): a squat clay pod banded in bone, four bone barbs round
+// its waist, a sickly green eye on top and two green weep-holes (0x9dff8a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive).
+// Model +Z up, in tiles; it sits on the floor. 132 triangles, inside the 256-triangle model budget.
+const E6L=ellipsoid(6,1),mineClay=0x6b5a44,mineBone=0xd8ccb0,mineGlow=0x9dff8a,mineSeam=0x2d1a3f;
+const plagueMine=[
+  part(E8,0,0,.07,.15,.15,.075,mineClay,0,0,.07,0,true),
+  part(E6,0,0,.105,.118,.118,.035,mineSeam,0,0,.105,0,true),
+  part(E6L,0,0,.14,.04,.04,.025,mineGlow),
+  part(E6L,.13,0,.075,.022,.022,.02,mineGlow),part(E6L,-.13,0,.075,.022,.022,.02,mineGlow),
+];
+for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),sn=Math.sin(a);plagueMine.push(tube([[c*.13,sn*.13,.07,.024],[c*.23,sn*.23,.12,0]],mineBone,0,0,0,3));} // 48 + 24 + 36 + 24 = 132 triangles
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,plagueMine});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

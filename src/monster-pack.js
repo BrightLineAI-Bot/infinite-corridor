@@ -1,4 +1,4 @@
-import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1106-80d0893d6351";
+import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1119-7b1b4497a71f";
 // Dungeon Monster Pack v1: ten composable creatures built from shared attribute tables.
 //
 // A pack monster is a composition of five reusable parts, each defined once below:
@@ -8,20 +8,20 @@ import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1106-
 // grafts one borrowed attack onto some individuals, so the same ten monsters keep producing
 // new combinations. Nothing here touches the save, the DOM, or randomness: every choice is a
 // pure function of stable ids, so the simulation stays deterministic.
-import { stageOneBeastReference, reductionGuard } from "./stages.js?v=r1106-80d0893d6351";
-import { hashSeed, byHash } from "./random.js?v=r1106-80d0893d6351";
-import { updateAstralActor } from "./astral-worm.js?v=r1106-80d0893d6351";
-import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1106-80d0893d6351"; // world-boss pacing (Tim, 2026-11-18)
-import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1106-80d0893d6351"; // adventure creatures (Tim, 2026-11-11)
-import { onStegoTailSevered } from "./stego-bait.js?v=r1106-80d0893d6351";
-import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1106-80d0893d6351";
-import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1106-80d0893d6351"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
-import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1106-80d0893d6351"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
-import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1106-80d0893d6351"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1106-80d0893d6351"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
-import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1106-80d0893d6351"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
-import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1106-80d0893d6351"; // ordinary creature behaviour (Tim, 2026-11-14)
-import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1106-80d0893d6351"; // squad tactics (Tim, 2026-11-15)
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1119-7b1b4497a71f";
+import { hashSeed, byHash } from "./random.js?v=r1119-7b1b4497a71f";
+import { updateAstralActor } from "./astral-worm.js?v=r1119-7b1b4497a71f";
+import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1119-7b1b4497a71f"; // world-boss pacing (Tim, 2026-11-18)
+import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1119-7b1b4497a71f"; // adventure creatures (Tim, 2026-11-11)
+import { onStegoTailSevered } from "./stego-bait.js?v=r1119-7b1b4497a71f";
+import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1119-7b1b4497a71f";
+import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1119-7b1b4497a71f"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
+import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1119-7b1b4497a71f"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
+import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1119-7b1b4497a71f"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1119-7b1b4497a71f"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
+import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1119-7b1b4497a71f"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
+import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1119-7b1b4497a71f"; // ordinary creature behaviour (Tim, 2026-11-14)
+import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1119-7b1b4497a71f"; // squad tactics (Tim, 2026-11-15)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -5411,17 +5411,38 @@ export const GATE_REVENANT = {
   dodge: { chance: .45, cooldown: 2.2, time: .22, speed: 9, reach: 2.4, shotReach: 1.6 },
   poiseBreak: { hits: 8, forget: 3, time: 2.4, away: .38 },
 };
+// Beast Torment (stages.ts BEAST_THREAT, gateTuningVersion 2): its health and blows from the average build at the Wayfarer's held
+// stat-point total (never their weapon, health or guard); its full regional threat still comes on top (game.ts regionalScale).
+export function gateRevenantVitals(save, stats = {}) {
+  const t = GATE_REVENANT, r = beastThreatReference(gateReference(save, stats).points);
+  return { hp: Math.max(t.hpFloor, Math.round((r.hit * t.referenceHits + r.level * t.referenceLevelHp) * t.beastShare)),
+    damage: Math.max(t.damageFloor, Math.round(r.toughness * t.referenceDamageShare * t.beastShare)) };
+}
+// Release 275: the Gate Revenant is held with the Stage 1 world beasts (stages.ts), from tier 13 until three Listeners.
+function gateReference(save, stats) {
+  const level = Math.max(1, Number(save.level) || 1), weapon = save.equipment?.[save.activeWeaponSlot];
+  return stageOneBeastReference(save, { level, perHit: Math.max(6, (Number(weapon?.power) || 6) + (Number(stats.weaponBonus ?? stats.meleeBonus) || 0)), maxHp: Number(save.maxHp) || 60, guard: reductionGuard(stats.damageReduction), points: statPointTotal(save) });
+}
+// What gateTuningVersion 1 gave (read from the Wayfarer's own weapon, health and guard), kept only to carry a Revenant saved under it
+// across: what multiplied it since (its region, its floor, the Threat Sigil) and its wounds stay, the tuned part takes the new ratio.
+function legacyGateVitals(save, stats) {
+  const t = GATE_REVENANT, ref = gateReference(save, stats), guard = ref.guard;
+  return { hp: Math.max(t.hpFloor, Math.round((ref.perHit * t.referenceHits + ref.level * t.referenceLevelHp) * t.beastShare)),
+    damage: Math.max(t.damageFloor, Math.round(ref.maxHp * t.referenceDamageShare / (1 - guard) * t.beastShare)) };
+}
 export function tuneGatePredator(e, save, stats = {}) {
-  if (!e.gatePredator || e.gateTuningVersion === 1) return e;
-  const t = GATE_REVENANT, level = Math.max(1, Number(save.level) || 1), weapon = save.equipment?.[save.activeWeaponSlot];
-  // Release 275: the Gate Revenant is held with the Stage 1 world beasts (stages.ts), from tier 13 until three Listeners.
-  const ref = stageOneBeastReference(save, { level, perHit: Math.max(6, (Number(weapon?.power) || 6) + (Number(stats.weaponBonus ?? stats.meleeBonus) || 0)), maxHp: Number(save.maxHp) || 60, guard: reductionGuard(stats.damageReduction) });
-  const hit = ref.perHit, guard = ref.guard;
-  const oldMax = Math.max(1, Number(e.maxHp) || 1), missing = Math.max(0, oldMax - (Number.isFinite(e.hp) ? e.hp : oldMax));
-  e.maxHp = Math.max(oldMax, t.hpFloor, Math.round((hit * t.referenceHits + ref.level * t.referenceLevelHp) * t.beastShare));
-  e.hp = e.dead ? 0 : Math.max(1, e.maxHp - missing);
-  e.damage = Math.max(e.damage, t.damageFloor, Math.round(ref.maxHp * t.referenceDamageShare / (1 - guard) * t.beastShare));
-  e.gateTuningVersion = 1; return e;
+  if (!e.gatePredator || e.gateTuningVersion === BEAST_THREAT.gateVersion) return e;
+  const v = gateRevenantVitals(save, stats), oldMax = Math.max(1, Number(e.maxHp) || 1), hp = Number.isFinite(e.hp) ? e.hp : oldMax;
+  if (e.gateTuningVersion === 1) { // saved under the old tuning: the new ratio on what it carries, its wounds kept as a share
+    const was = legacyGateVitals(save, stats), share = Math.max(0, Math.min(1, hp / oldMax));
+    e.maxHp = Math.max(1, Math.round(oldMax * v.hp / was.hp)); e.hp = e.dead ? 0 : Math.max(1, Math.round(e.maxHp * share));
+    e.damage = Math.max(1, Math.round((Number(e.damage) || v.damage) * v.damage / was.damage)); if (e.baseDamage) e.baseDamage = e.damage;
+  } else {
+    const missing = Math.max(0, oldMax - hp);
+    e.maxHp = Math.max(oldMax, v.hp); e.hp = e.dead ? 0 : Math.max(1, e.maxHp - missing);
+    e.damage = Math.max(Number(e.damage) || 0, v.damage);
+  }
+  e.gateTuningVersion = BEAST_THREAT.gateVersion; return e;
 }
 function gateAdd(e, w, effect) {
   const fx = voidEffects(w);

@@ -9,10 +9,11 @@
 // Physical weapons stay physical: every blow goes through game.artBlow (the melee glyphs, glyphHit, the Wayfarer's damage
 // scale); foes that hold their ground (WEAPON_ARTS.anchored) take the blow but are never knocked. Bounded: fixed pools made
 // once and reused (the oldest gives way when full), nothing allocated per frame. The Iron Fists' awakened kick is no longer
-// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam is game.js?v=r1106-80d0893d6351's. A reload drops all of it; a new area drops
+// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1119-7b1b4497a71f's (retired 2026-11-29). A reload drops all of it; a new area drops
 // what is in play; a rune's foe gone drops the rune. Reduced motion and safe mode stop the turning and pulsing.
-import { unharmablePerson } from "./townsfolk.js?v=r1106-80d0893d6351"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1106-80d0893d6351";
+import { unharmablePerson } from "./townsfolk.js?v=r1119-7b1b4497a71f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1119-7b1b4497a71f";
+import { spawnCrippleClone } from "./drivers-whip.js?v=r1119-7b1b4497a71f"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
 
 const M = AWAKENED_ARTS.moves, P = AWAKENED_ARTS.pools;
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -91,7 +92,7 @@ export function awakenedSwing(game, now, d, hit, struck = null) {
     let best = null, bestD = Infinity, near = null, nearD = Infinity;
     if (struck) for (const e of struck) { if (!e || unharmablePerson(e) || !hittable(e)) continue; const q = (fx(e) - c.x) ** 2 + (fy(e) - c.y) ** 2; if (q < nearD) { nearD = q; near = e; } if (!runeOn(game, e) && q < bestD) { bestD = q; best = e; } }
     const e = best || near; if (e) mark(K, e, power);
-  }
+  } else if (id === "cripple-clones") spawnCrippleClone(game, now, power, typeof game.whipCripple === "function" ? game.whipCripple() : 0, awakenedUp(game.save, id), d); // drivers-whip.ts
   return true;
 }
 function throwBlade(K, ring, x, y, dx, dy, range, speed, power) {

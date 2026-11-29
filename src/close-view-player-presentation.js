@@ -1,6 +1,6 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1106-80d0893d6351';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1106-80d0893d6351';
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1119-7b1b4497a71f';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1119-7b1b4497a71f';
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -18,11 +18,13 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   'verge-cleaver': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   'quandrix-staff': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // a primary: held where every primary is (2026-11-13)
   'cinder-pike': Object.freeze({ hand: 'left', scale: 1, grip: 'pike' }),
+  'drivers-whip': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Driver's Whip (2026-11-29): one-handed, where every primary is
   'great-sweep': Object.freeze({ hand: 'right', scale: 1, grip: 'one' }), // 2026-11-14: in the right hand, so it is held beside the primary in the left (close-view-sweep-gear.ts)
   mirage: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   emitter: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'spark-coil': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'needle-caster': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
+  'plague-mines': Object.freeze({ hand: 'right', scale: .9, grip: 'one' }), // Plague Mines (2026-11-29): a pod in the right hand
   carbine: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }), // the Spark Coil's upgraded form, compact; in the right hand, shouldered with the left on the fore-end by CARBINE_HOLD (not the rifle raise)
   'lumen-spindle': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'rift-bombard': Object.freeze({ hand: 'right', scale: .78, grip: 'rifle' }),
@@ -433,7 +435,7 @@ export function closeViewSwimPhases(gaitRadians, clockMs, reducedMotion, out) {
   out[0] = (a % 1 + 1) % 1; out[1] = (b % 1 + 1) % 1; return out;
 }
 export function playerFormModelKey(form,held='melee') {
-  const profile=['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers'].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
+  const profile=['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip'].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
   return form&&PLAYER_HELD_PROFILES.includes(profile)?`${form.kind}:${profile}`:form?.kind||null;
 }
 

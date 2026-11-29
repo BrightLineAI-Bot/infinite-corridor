@@ -8,18 +8,18 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1106-80d0893d6351"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1106-80d0893d6351";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1106-80d0893d6351"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1106-80d0893d6351";
-import { pairingMods } from "./spell-slots.js?v=r1106-80d0893d6351";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1106-80d0893d6351";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1106-80d0893d6351";
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1106-80d0893d6351"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1106-80d0893d6351";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1106-80d0893d6351"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1106-80d0893d6351"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1106-80d0893d6351"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1119-7b1b4497a71f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1119-7b1b4497a71f";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1119-7b1b4497a71f"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1119-7b1b4497a71f";
+import { pairingMods } from "./spell-slots.js?v=r1119-7b1b4497a71f";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1119-7b1b4497a71f";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1119-7b1b4497a71f";
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1119-7b1b4497a71f"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1119-7b1b4497a71f";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1119-7b1b4497a71f"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1119-7b1b4497a71f"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1119-7b1b4497a71f"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -38,7 +38,19 @@ export const SANCTUARY = { leech: .12 };
 // same stat); `reach` stretches every melee source (a swing's range, a punch's, Hammerfall's and the Great Sweep's reach) by that
 // share, and as before a tool shot's range (attackReach). game.ts characterStats skillMelee / skillReach. Tim (2026-11-19) left
 // the shots as they are; hit-cast-passives.ts isMeleeSource draws the melee line for the on-hit buffs.
-export const SKILL_MELEE = { "ember-form": { melee: [2, 2], reach: [.12, .06] }, "force-channel": { melee: [0, 2] } };
+// Ember Form's melee part (Tim, 2026-11-29: "it should synergize with all melee hits"; it was a flat +2 + 2 x rank on the melee
+// bonus, worthless late) is now a share on every melee blow while it holds: EMBER_FORM_MELEE, x (1 + base + perRank x rank) on
+// weapon swings and their Echo copies, weapon arts and awakened moves, the Iron Fists (afterimages included), the held Cyclone
+// Heel, Hammerfall, the Great Sweep (Mirage of Blades too), the Ki Blast item and the Shadow Clone's swing (game.ts
+// emberScale). The Driver's Whip's Cripple clones keep their own link (drivers-whip.ts CRIPPLE_CLONE.ember), never both; the
+// Quandrix Staff (magic) and tool shots take none. Its reach part stays here.
+export const SKILL_MELEE = { "ember-form": { reach: [.12, .06] }, "force-channel": { melee: [0, 2] } };
+export const EMBER_FORM_MELEE = Object.freeze({ base: .08, perRank: .03 });
+export function emberMeleeScale(save) {
+  const a = save?.magicSkills?.active; if (!a || a.id !== "ember-form" || !(Number(a.remaining) > 0)) return 1;
+  const rank = Math.max(1, Math.min(APERTURE_SKILLS["ember-form"].maxRank, skillRank(save, "ember-form") || 1));
+  return 1 + EMBER_FORM_MELEE.base + EMBER_FORM_MELEE.perRank * rank;
+}
 const skillPart = (active, rank, key) => { const q = active && SKILL_MELEE[active.id]?.[key]; return q ? q[0] + q[1] * (Number(rank) || 0) : 0; };
 export const skillMeleeBonus = (active, rank) => skillPart(active, rank, "melee");
 export const skillReachBonus = (active, rank) => skillPart(active, rank, "reach");
@@ -477,4 +489,4 @@ function awakenedMove(item) {
   const key = weaponKey(item); for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
-export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down, yanking foes in, while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";
+export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";

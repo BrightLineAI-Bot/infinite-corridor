@@ -11,9 +11,9 @@
 // when you leave the crossing (by any way, including a fall). State: save.marginalia = { found: [ids] } (additive,
 // normalised); the run, save.session.marginRun = { dungeon, perks, secondWind, offer } (session; exact resume).
 // Balance lives in the tables below. Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1106-80d0893d6351";
-import { apertureTier } from "./world.js?v=r1106-80d0893d6351";
-import { LETHAL_KINDS } from "./landscape.js?v=r1106-80d0893d6351";
+import { hashSeed } from "./random.js?v=r1119-7b1b4497a71f";
+import { apertureTier } from "./world.js?v=r1119-7b1b4497a71f";
+import { LETHAL_KINDS } from "./landscape.js?v=r1119-7b1b4497a71f";
 
 export const RULES = { tier: 14, offer: 3, pasteSlots: 1, wardensBySize: [[1100, 3], [500, 2], [0, 1]], wardenMinFromEntry: 9, wardenApart: 7,
   // Release 473 (Tim: "the wardens need to be... significantly stronger... about half the strength of the Gate Revenant...

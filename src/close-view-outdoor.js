@@ -18,9 +18,9 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1106-80d0893d6351";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1106-80d0893d6351";
-import { hashSeed } from "./random.js?v=r1106-80d0893d6351";
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1119-7b1b4497a71f";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1119-7b1b4497a71f";
+import { hashSeed } from "./random.js?v=r1119-7b1b4497a71f";
 
 const f = Object.freeze;
 export const OUTDOOR = f({
@@ -114,11 +114,16 @@ export const OUTDOOR = f({
     ranges: f({ zenith: [36, 82, 168], horizon: [184, 206, 232], haze: [170, 194, 224], ridge: [128, 146, 184], ridgeH: .16, rough: 1,
       sun: [255, 252, 246], sunAz: 200, sunEl: 36, sunK: .75, ambient: [.5, .56, .66], clouds: .2, grade: [.98, 1, 1.04, 1.02],
       crown: [46, 84, 58], bark: [66, 56, 48], frost: .2 }),
+    // the Frozen Sea (landscape 31): a long polar dusk, a low pale sun on the rim of the world, a faint green-violet glow in a deep blue
+    // sky with the brightest stars already out, and a flat far line of pack ice and bergs
+    polar: f({ stars: .35, zenith: [22, 38, 92], horizon: [176, 214, 214], haze: [184, 204, 226], ridge: [196, 210, 236], ridgeH: .03, rough: .7,
+      sun: [255, 232, 214], sunAz: 190, sunEl: 8, sunK: .5, ambient: [.58, .62, .74], clouds: .15, grade: [.97, 1, 1.05, 1.03],
+      crown: [44, 78, 60], bark: [72, 58, 48], frost: .7 }),
   }),
   // which sky a section's ground takes (its landscape biome or region ground; else its most common tile)
   skyOf: f({ desert: "desert", mountains: "cold", frost: "cold", coast: "sea", sea: "sea", isles: "sea", lake: "temperate", swamp: "fen", blight: "fen",
     alien: "wild", castle: "temperate", forest: "temperate", jungle: "temperate", savanna: "desert", salt: "desert", pillars: "desert", lunar: "moon",
-    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
+    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
     petrified: "waste", reef: "sea", snowField: "cold", glass: "waste", ash: "waste", ember: "waste" }),
   // Sky moods (Tim, 2026-11-11: "We can have sunset, we can have sunrise, we can have night sky, we can have clouds. We can have
   // stormy, overcast."). A mood is laid over the region's sky, not instead of it: each biome colour is scaled by `light` and
@@ -177,6 +182,7 @@ export const OUTDOOR = f({
     f({ test: /^marrowConduit$/, h: .7, jitter: .05, mat: 1, inset: .1, taper: 0 }), // and its segmented conduits
     f({ test: /Vent$/, h: .45, jitter: .15, mat: 0, inset: .12, taper: .3 }),
     f({ test: /^graniteTor$/, h: 1.5, jitter: .5, perLevel: .1, mat: 0, inset: .08, taper: .35 }), // the Cloudfells: a stack of weathered granite slabs on a top
+    f({ test: /^penitente$/, h: 1.25, jitter: .45, mat: 2, inset: .3, taper: .85 }), // the Frozen Sea: a blade of ice standing in the snow
     f({ test: /^crestPinnacle$/, h: 2.2, jitter: .6, perLevel: .1, mat: 0, inset: .14, taper: .75 }), // the Great Ranges: a slate pinnacle on a crest
     f({ test: /Tree$|Trunk$|acacia|Cap$/, h: 1.6, jitter: .4, mat: 5, inset: .3, taper: .2 }),
     f({ test: /^glass$/, h: .55, jitter: .55, mat: 6, inset: .03, taper: .1 }),

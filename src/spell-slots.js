@@ -4,8 +4,8 @@
 // always-on bonus while both are in place, discovered the first time the pair is slotted. Spells now keep their own
 // cooldowns (`magicSkills.cooldowns["spell:<id>"]`), so two spells can share the buttons.
 // Data and pure rules; game.ts casts, main.ts draws the buttons and the Arcanum.
-import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen } from "./items.js?v=r1106-80d0893d6351";
-import { aerialChargesNow } from "./constellation.js?v=r1106-80d0893d6351";
+import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen } from "./items.js?v=r1119-7b1b4497a71f";
+import { aerialChargesNow } from "./constellation.js?v=r1119-7b1b4497a71f";
 
 export const ATTRIBUTES = {
   // icon (release 157): the element's mark beside every spell and discipline in the Arcanum.
@@ -29,6 +29,8 @@ export const CASTABLES = {
   "spell:fire-burst": { kind: "spell", id: "fire-burst", symbol: "✺", attr: "fire" }, // release 547
   "spell:imbue-weapon": { kind: "spell", id: "imbue-weapon", symbol: "✧", attr: "force" }, // Imbue Weapon (2026-11-04)
   "spell:essence-walk": { kind: "spell", id: "essence-walk", symbol: "∿", attr: "wind" }, // Essence Walk (2026-11-05)
+  "spell:cripple-vortex": { kind: "spell", id: "cripple-vortex", symbol: "⟲", attr: "dusk" }, // the Cripple kit (2026-11-29; cripple-spells.ts)
+  "spell:kneecapper": { kind: "spell", id: "kneecapper", symbol: "☄", attr: "dusk" },
   "skill:ember-form": { kind: "skill", id: "ember-form", symbol: "✶", attr: "fire" },
   "skill:quickening": { kind: "skill", id: "quickening", symbol: "≫", attr: "wind" },
   "skill:aerial-step": { kind: "skill", id: "aerial-step", symbol: "⇡", attr: "wind" },
@@ -205,7 +207,7 @@ export const PRESETS = 2;
 // your preset... next to each item in the supplies menu... preset 1 or preset 2... if preset 1 is set to build, then only
 // preset 2 will be selectable"). The items the Build button can use.
 // 2026-11-12: the Stego Bait (stego-bait.ts) goes on a preset like the tonics.
-export const BUTTON_ITEMS = ["ironbarkTonic", "lumenPhial", "clearrootAmpoule", "submersible", "stegoBait"]; // release 311: the submersible frame (Tim: "this one should get its own option to place in the... preset slot") // release 293 (Tim): not the draught, which has its own Potion button; release 295: nor the Hull Shield, which Build already deploys at sea (hold)
+export const BUTTON_ITEMS = ["ironbarkTonic", "lumenPhial", "clearrootAmpoule", "submersible", "stegoBait", "infectorMite", "kiBlast"]; // 2026-11-29: the Ki Blast item (ki-blast.ts); the Infector Mite (infector-mite.ts), released from any slot set to Item // release 311: the submersible frame (Tim: "this one should get its own option to place in the... preset slot") // release 293 (Tim): not the draught, which has its own Potion button; release 295: nor the Hull Shield, which Build already deploys at sea (hold)
 // Release 874: what was the Build button is slot C. These keep the release-291/309 reading of it: "item", a castable key,
 // or "build" for anything else (C empty or holding Build).
 const legacyButton = (c) => (c === "item" ? "item" : CASTABLES[c] ? c : "build");
@@ -319,7 +321,7 @@ export function slotReadiness(save, slot, legacySpellRemaining = 0) {
   const c = slotted(save, slot);
   if (!c) return { remaining: 0, duration: 0, empty: !slotTool(save, slot) };
   const cd = save.magicSkills.cooldowns || {};
-  if (c.kind === "spell") return { remaining: Math.max(cd[`spell:${c.id}`] || 0, c.id === save.equippedSpell ? legacySpellRemaining : 0), duration: SPELLS[c.id].cooldown };
+  if (c.kind === "spell") return { remaining: Math.max(cd[`spell:${c.id}`] || 0, c.id === save.equippedSpell ? legacySpellRemaining : 0), duration: SPELLS[c.id].cooldown, ...(SPELLS[c.id].stamina > 0 ? { staCost: SPELLS[c.id].stamina } : {}) }; // the Cripple spells: their stamina, shown on the slot
   if (c.id === "aerial-step") { const charges = aerialChargesNow(save); return { remaining: charges > 0 ? 0 : cd[c.id] || 0, duration: APERTURE_SKILLS[c.id].cooldown, charges }; } // its charges (2026-11-15): ready while one is held
   return { remaining: cd[c.id] || 0, duration: APERTURE_SKILLS[c.id].cooldown };
 }
