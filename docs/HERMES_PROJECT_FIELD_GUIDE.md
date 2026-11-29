@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — world beasts sized for full builds; Shatterpoint on poise breaks
+## Release 1120 — world beasts sized for full builds; Shatterpoint on poise breaks
 
 Tim (2026-11-29, after release 1119): release 1118 sized beast health against an average build's weapon alone (the Salvage Blade about 1.5k damage a second at 460 points), but a full build does 20–90k late, so at ring 190 the Stalker (70k) and the Questing Beast (161k) fell in 2–4 s. And Shatterpoint read only ordinary staggers, never a boss's poise break.
 
