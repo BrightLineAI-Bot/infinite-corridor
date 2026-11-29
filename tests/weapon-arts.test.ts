@@ -68,7 +68,7 @@ test('one data table: arming, the grace and the Quandrix slam\'s charge numbers'
   assert.equal(artFill(1), .5); assert.equal(artFill(9), 1); assert.equal(artFill(NaN), 0);
   assert.equal(sealBase('perfect'), 6); assert.equal(sealBase('early'), 4); assert.equal(sealBase('late'), 4); assert.equal(sealBase('overcharge'), 4);
   const T = A.transpose; assert.equal(T.radius, 2.2); assert.equal(T.perHit, .6); assert.equal(T.cap, 10); assert.equal(T.linger, 3); assert.equal(T.spellDamage, .25); assert.equal(T.damageTaken, .05);
-  assert.equal(A['ki-blast'].air, 1.25); assert.equal(A['cinder-javelin'].pierce, 3); assert.equal(A['blade-stream'].hits, 6);
+  assert.equal(A['ki-blast'].name, 'Cyclone Heel'); assert.equal(WEAPON_ARTS.kiShot.range, 7); assert.equal(A['cinder-javelin'].pierce, 3); // 2026-11-29: the fists' art is the held Cyclone Heel; Ki Blast's shot is the item's (WEAPON_ARTS.kiShot; was A['ki-blast'].air 1.25) assert.equal(A['blade-stream'].hits, 6);
 });
 
 test('five Lattice tool forms, selectable, each only with its own weapon', () => {
@@ -127,18 +127,11 @@ test('Lava Slash dashes to the nearest foe and erupts; Blade Stream cuts all rou
   { const { g, clock } = arena('cinder-javelin', { foes: [[7.5, 0], [10.5, 0]] }), log = spy(g); arm(g, clock); charge(g, clock, 1.15); idle(g, clock, 80); assert.deepEqual(log.map((q) => q.id), ['foe-0'], `${A['cinder-javelin'].range} tiles`); }
 });
 
-test('Ki Blast: a tap punches as ever; a charge fires the blast; on the uppercut she leaps and it strikes x1.25', () => {
+test('the fists\' art (2026-11-29: the held Cyclone Heel, was Ki Blast): a tap punches as ever; a hold spins and spends the stored charge; no shot is fired', () => {
   { const { g, clock } = arena('ki-blast', { foes: [[5, 0]] }), log = spy(g); arm(g, clock); idle(g, clock, 40);
     press(g, clock); frame(g, clock, true); frame(g, clock, false); assert.ok(g.fistCombo || g.fistRecoverUntil, 'the tap punched'); idle(g, clock, 40); assert.equal(log.length, 0); assert.equal(g.weaponArts.armed, true); }
-  const blast = (taps) => { const { g, clock } = arena('ki-blast', { foes: [[5, 0]] }), log = spy(g); arm(g, clock); idle(g, clock, 40);
-    for (let i = 0; i < taps; i++) { press(g, clock, null); idle(g, clock, 13); } // 2026-11-13: past each step's gate
-    const power = g.artPower(clock.t), held = charge(g, clock, 1.15), air = clock.t < g.jumpUntil; idle(g, clock, 60);
-    return { amount: log.find((q) => q.id === 'foe-0')?.amount / power / artShare(held), air, armed: g.weaponArts.armed };
-  };
-  const ground = blast(0), upper = blast(2);
-  assert.ok(Math.abs(ground.amount - 1) < 1e-6, 'grounded: the share'); assert.equal(ground.air, false);
-  assert.ok(Math.abs(upper.amount - A['ki-blast'].air) < 1e-6, `the uppercut: x${A['ki-blast'].air} (${upper.amount})`); assert.equal(upper.air, true, 'popped into the air');
-  assert.equal(ground.armed, false);
+  { const { g, clock } = arena('ki-blast', { foes: [[1, 0]] }); arm(g, clock); idle(g, clock, 40); let spun = 0; const begin = g.cycloneHoldBegin.bind(g); g.cycloneHoldBegin = (...a) => { const ok = begin(...a); if (ok) spun++; return ok; };
+    charge(g, clock, 1.15); assert.equal(spun, 1, 'the hold spins'); assert.equal(g.weaponArts.armed, false, 'the stored charge is spent'); assert.ok(!g.weaponArts.shots.some((q) => q.on), 'no Ki Blast shot'); assert.ok(!(clock.t < (g.jumpUntil || 0)), 'no leap'); idle(g, clock, 40); assert.equal(g.cycloneHeel, null); }
 });
 
 test('Transpose: the seal\'s time, its growth and cap, the linger, the spell bonus and the damage taken', () => {

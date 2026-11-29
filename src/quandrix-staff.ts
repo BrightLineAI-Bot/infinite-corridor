@@ -16,8 +16,9 @@
 //   this press's down where it is. While held it strikes everything under it every `slam.tick` s. A ring round the Wayfarer fills toward the
 //   perfect window (`slam.perfect`, s after the slam); letting go inside it bursts at once for the strongest burst, and holding
 //   to `slam.max` overcharges it and it bursts on its own for less than a perfect release.
-//   The slam yanks (Tim, 2026-11-26): as it lands it hauls the unanchored foes about it in hard (`slam.yank`) and holds them
-//   under it; its blows build Encumbered as a pull's do. And every other hand out is recalled (`recall`): each flies to the
+//   The slam yanks (Tim, 2026-11-26; only with Mage's Hand held, Tim 2026-11-29, `slam.yankMageHand`): as it lands it hauls
+//   the unanchored foes about it in hard (`slam.yank`) and holds them under it; its blows build Encumbered as a pull's do.
+//   Without Mage's Hand the slam pulls nothing (its ticks, burst and the recall stay). And every other hand out is recalled (`recall`): each flies to the
 //   locked or auto-aimed foe (none: the held hand) and claps there, once, and is gone; the suction cup recalls them too.
 // - Awakened with Mage's Hand: the slammed hand becomes a suction cup: it pulls foes within `suction.radius` into itself (at
 //   most `suction.maxPull`) while it is reeled back toward the Wayfarer, then bursts by the same release rules.
@@ -72,7 +73,9 @@ export const QUANDRIX = Object.freeze({
     // slam (its charge clock) every unanchored foe within `radius` of it (at most `maxPull`) is caught and hauled in at `pull`
     // tiles/s to `hug` from its centre, then held there while the slam lives, as the suction cup holds. The slam's ticks and
     // burst then count as a pull's damage (Encumbered's build-up), as the Mage's Hand's fist and suction cup do.
-    yank: Object.freeze({ radius: 3.6, pull: 14, window: .35, maxPull: 6, hug: .35 }) }), // `released`: a slam let go outside the gold window bursts at `max` for this (the full charge's, as an overcharge)
+    // 2026-11-29 (Tim): the yank needs the Mage's Hand passive (`yankMageHand`); without it the awakened slam keeps its ticks,
+    // its burst and the recall, but pulls nothing (and its blows are no pull's: no Encumbered build-up).
+    yank: Object.freeze({ radius: 3.6, pull: 14, window: .35, maxPull: 6, hug: .35 }), yankMageHand: true }), // `released`: a slam let go outside the gold window bursts at `max` for this (the full charge's, as an overcharge)
   suction: Object.freeze({ radius: 3.2, pull: 3.2, maxPull: 6, reel: 2.6, arrive: 1, hug: .35 }),
   // The recall (Tim, 2026-11-26): awakened, the moment a hold begins (the slam or the suction cup) every other hand out, the
   // Wayfarer's and the echo and clone hands, at most `max`, turns and flies at `speed` tiles/s to the target (the lock, else
@@ -119,7 +122,7 @@ export function quandrixState(game) {
     seq: 0, where: "",
     hands: Array.from({ length: QUANDRIX.hand.maxLive }, newHand),
     press: { on: false, held: 0, action: "", dx: 1, dy: 0, tap: false, owed: 0, thrown: false, holding: false, prev: null, prevSeq: 0 }, // `tap`: let go before the hold began; `owed`: an earlier press's hand still to cast when this press came (at most one); `thrown`: this press's own hand is out; `prev`/`prevSeq`: the hand out before it (the one a hold takes)
-    hold: { on: false, released: false, mode: "", hand: null, held: 0, tick: 0, power: 0, action: "", grab: Array.from({ length: GRAB_CAP }, () => ""), n: 0 },
+    hold: { on: false, released: false, mode: "", hand: null, held: 0, tick: 0, power: 0, action: "", grab: Array.from({ length: GRAB_CAP }, () => ""), n: 0, yanks: false },
     flashes: Array.from({ length: QUANDRIX.flash.max }, () => ({ life: 0, x: 0, y: 0, r: 0, kind: "" })),
     extras: Array.from({ length: QUANDRIX.extra.maxLive }, newHand), // echo and clone hands (never a hold's)
     queue: Array.from({ length: QUANDRIX.extra.queue }, () => ({ on: false, left: 0, dx: 1, dy: 0, power: 0 })), // Echo hands to come
@@ -127,7 +130,7 @@ export function quandrixState(game) {
 }
 const clearHits = (h) => { for (const k in h.hits) delete h.hits[k]; };
 function dropPress(P) { P.on = false; P.tap = false; P.owed = 0; P.thrown = false; P.holding = false; P.prev = null; P.prevSeq = 0; P.held = 0; }
-function endHold(K) { const H = K.hold; H.on = false; H.released = false; H.mode = ""; H.hand = null; H.held = 0; H.tick = 0; H.n = 0; for (let i = 0; i < H.grab.length; i++) H.grab[i] = ""; }
+function endHold(K) { const H = K.hold; H.on = false; H.released = false; H.mode = ""; H.hand = null; H.held = 0; H.tick = 0; H.n = 0; H.yanks = false; for (let i = 0; i < H.grab.length; i++) H.grab[i] = ""; }
 // Drops every hand and any hold (an area change, the staff put away, a fall): nothing bursts.
 export function clearQuandrix(game) {
   const K = game.quandrix; if (!K) return;
@@ -318,7 +321,9 @@ function dragHeld(game, H, x, y, pull, hug, slip, dt, now) {
   }
 }
 // Encumbered (hit-cast-passives.ts ENCUMBERED): the fist's, the suction cup's and the slam's blows are a pull's damage (anchored foes too).
-const pulling = (H) => H.mode === "fist" || H.mode === "suction" || H.mode === "slam"; // the slam yanks (QUANDRIX.slam.yank)
+const pulling = (H) => H.mode === "fist" || H.mode === "suction" || (H.mode === "slam" && H.yanks === true); // the slam yanks (QUANDRIX.slam.yank) only with Mage's Hand
+// Whether the slam yanks: with Mage's Hand held (2026-11-29), or always if `yankMageHand` is off.
+export const slamYanks = (game) => !QUANDRIX.slam.yankMageHand || passiveOn(game);
 function pullBlow(game, H, e, amount, now, stun, x, y) { const n = game.quandrixBlow(e, amount, now, stun, x, y); if (n > 0 && pulling(H)) game.pullBuild?.(e, n, now); }
 function burst(game, x, y, radius, share, stun, now, kind) {
   const H = game.quandrix.hold, power = H.power;
@@ -353,8 +358,8 @@ function tickHold(game, dt, now, held) {
     for (const e of game.enemies) { if (H.n >= U.maxPull) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= U.radius) H.grab[H.n++] = e.id; }
     dragHeld(game, H, h.x, h.y, U.pull, U.hug, U.radius + 1, dt, now);
   } else { // the slam: the yank hauls the foes about it in hard, then holds them under it
-    const Y = S.yank;
-    if (H.held <= Y.window) for (const e of game.enemies) { if (H.n >= Y.maxPull) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= Y.radius) H.grab[H.n++] = e.id; }
+    const Y = S.yank; H.yanks = slamYanks(game);
+    if (H.yanks && H.held <= Y.window) for (const e of game.enemies) { if (H.n >= Y.maxPull) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= Y.radius) H.grab[H.n++] = e.id; }
     dragHeld(game, H, h.x, h.y, Y.pull, Y.hug, Y.radius + 1, dt, now);
   }
   H.tick += dt;

@@ -78,7 +78,7 @@ import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed 
 import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, REFUGE_CHECKPOINT, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
 import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
-import { noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, artFlash } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
@@ -95,11 +95,12 @@ import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, c
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
-import { generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, weaponScaling, toolScaling } from "./items.ts";
+import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
+import { emberMeleeScale } from "./constellation.ts"; // Ember Form's share on melee blows (2026-11-29)
 import { skillMeleeBonus, skillReachBonus, riftStep, riftStepTo, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
@@ -144,6 +145,7 @@ import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apat
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
 import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
 import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.ts"; // Plague Mines (the Cripple kit, step 4)
@@ -164,7 +166,7 @@ import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.t
 import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, cancelPackAttack, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
 import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.ts";
 import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.ts";
-import { adoptExploration, ROW_BY_ID, stateV0 } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
+import { adoptExploration, ROW_BY_ID, stateV0, progressionState } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
 import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.ts"; import { openQuest, questTalk, questMeal, questClear, questEvent, questSpeak, questToken, questHome, questLay, questArrive, questGift, questCalled, QUEST_WORDS } from "./quest-places.ts"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
 import { farCivAt } from "./far-realms.ts"; import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.ts"; // progression Phase 8: the Storm Halls' ground; the guardian roster
 import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.ts"; // progression Phase 6: milestones, the Reliquary and pity
@@ -192,10 +194,12 @@ import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./lis
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
+import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapSpan, hammerClapStrikeAt, clipHammerClap, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { ORBIT, orbitLaunch, orbitCharge, orbitPerfect } from "./orbit-volley.ts"; // release 487
+import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
 import { passiveHit, passiveCast, edgeArm, isMeleeSource, settleCastWind, echoingRecast, recastBurst, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, RAPID_RELOAD, POWER_AEGIS, powerAegisOn, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
@@ -226,9 +230,9 @@ const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clo
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
-export const GAME_CLOCKS = ["jumpUntil", "jumpStart", "kiSlamJump" /* the Ki Blast leap the slam belongs to: shifts with jumpStart (r946 review) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */];
+export const GAME_CLOCKS = ["jumpUntil", "jumpStart", "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
-export const GAME_NESTED_CLOCKS = { lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, golem: ["start", "nextAt", "sinkAt"], orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */, cycloneHold: ["start"] /* the Cyclone Heel's held press */ };
+export const GAME_NESTED_CLOCKS = { lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, golem: ["start", "nextAt", "sinkAt"], orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
@@ -3417,6 +3421,7 @@ export class Game {
     this.save = save;
     useJourneyFrame(save); // the journey's frame (journey-start.ts): the identity on every journey not created at start version 1
     adoptExploration(save); // progression Phase 3: nothing unless an Exploration journey reads an older table (progression.ts)
+    this.kiBlastGrant(); // ki-blast.ts: a journey that earned the Iron Fists' Lattice art has the Ki Blast item (once)
     this.performanceStats={totalDungeonEncounterRecords:0,activeEnemies:0,dormantEnemies:0,activeProjectiles:0,activeHazardsAndEffects:0,pathfindingWork:0,encounterActivations:0,peakActiveEnemies:0,updateBudgetViolations:0,ambientTicks:0};
     ensureEliteState(save);
     ensureCorridorSystems(save);
@@ -4066,7 +4071,7 @@ export class Game {
     this.toolSwing = null; // great-sweep.ts: the swing belongs to where it was swung
     this.cancelPendingMeleeContact('area-transition');
     this.clearHammerfallStartup('area-transition');
-    this.fistReleaseIntent=null;this.fistQueued=null;this.fistCombo=null;this.fistBeat=null;this.fistFlash=null;this.kiSlam=false;this.cycloneHeel=null;this.cycloneHold=null; // the fists' chain belongs to where it was thrown
+    this.fistReleaseIntent=null;this.fistQueued=null;this.fistCombo=null;this.fistBeat=null;this.fistFlash=null;this.cycloneHeel=null; // the fists' chain belongs to where it was thrown
     this.attackBufferUntil = 0;
     this.season = null; // release 679: set again below for a section of the woods
     this.endGloomDarks(); // the Gloomvast's Dark never follows you out, nor waits for you to come back (snapshotArea ends it too)
@@ -4912,7 +4917,7 @@ export class Game {
     this.cancelPendingToolUse('world-reset');
     this.toolSwing = null;
     this.clearHammerfallStartup('world-reset');
-    this.fistReleaseIntent=null;this.fistQueued=null;this.fistCombo=null;this.fistBeat=null;this.fistFlash=null;this.fistCharge=null;this.kiSlam=false;this.cycloneHeel=null;this.cycloneHold=null;
+    this.fistReleaseIntent=null;this.fistQueued=null;this.fistCombo=null;this.fistBeat=null;this.fistFlash=null;this.fistCharge=null;this.cycloneHeel=null;
     const p = this.player;
     p.heldUntil = p.stunnedUntil = p.slowUntil = p.confusedUntil = 0; p.heldBy = null; p.slowFactor = 1;
     p.sailVx = p.sailVy = 0;
@@ -8908,7 +8913,7 @@ export class Game {
     // (a hit never rounds up to a whole point); the baby's nip keeps its floor of one
     // the young's hit is split among the foes it catches (HATCHLING.young.focus.spread; a beam counts its whole line, opt.caught)
     if (o) { const n = opt.caught ?? this.hatchCaught([{ x, y }], radius); if (n > 1) share /= n ** HATCHLING.young.focus.spread; }
-    let damage; if (o) { const v = this.meleePower() * share + (Number(o.carry) || 0); damage = Math.floor(v); o.carry = v - damage; } else damage = Math.max(1, Math.round(this.meleePower() * share));
+    let damage; if (o) { const v = this.meleeCore() * share + (Number(o.carry) || 0); damage = Math.floor(v); o.carry = v - damage; } else damage = Math.max(1, Math.round(this.meleeCore() * share));
     this.effects.push({ id: `${id}:${x.toFixed(2)},${y.toFixed(2)}`, kind: "hatch-hit", hatch: true, hatchShot: id, x, y, life: .12, radius, pulse: 99, untilPulse: 0, damage, pulseIndex: 0, hits: opt.hits || {}, ...(opt.stun ? { stun: opt.stun } : {}) });
     return id;
   }
@@ -9622,7 +9627,32 @@ export class Game {
   // tick nor a proc's damage (glyphWorld): those never call this. One reused record, so a hit allocates nothing.
   // ---------------------------------------------------------------- progression Phase 6 (world-routes.ts, world-finds.ts)
   // A milestone's deed: counted, and any threshold reached granted at once with a banner, a Journal line and (hints.ts) its hint.
-  worldFeat(key, n = 1) { const notes = countFeat(this.save, key, n); if (notes.length) this.worldNotices(notes); return notes; }
+  worldFeat(key, n = 1) { const notes = countFeat(this.save, key, n); if (notes.length) { this.worldNotices(notes); this.kiBlastGrant(); } return notes; }
+  // The Ki Blast item (ki-blast.ts): unlocked, with its starting stack, once the Iron Fists' Lattice art (row field:ki-blast) is
+  // owned by the journey's own rules (or set in a Lattice slot). Checked on load, on a milestone and every few seconds (the Lattice opening); cheap once granted.
+  kiBlastGrant() { if (this.save.kiBlast?.granted === true) return 0; const given = grantKiBlast(this.save, (this.save.lattice?.passives || []).includes("field:ki-blast") || progressionState(this.save, ROW_BY_ID["field:ki-blast"]) === "owned") /* set in a Lattice slot, or owned by the journey's rules */; if (given > 0) (this.questNotices ||= []).push({ title: "KI BLAST", detail: `${given} Ki Blasts · set them on a slot set to Item`, kind: "discovery" }); return given; }
+  // The Ki Blast's power (ki-blast.ts KI_BLAST_ITEM): a melee blow read as Might whatever is in hand, with Might Mastery and the
+  // melee buffs a punch takes (Ember Form, Spellblade, Shadow Boxing, armor's blow bonus, the melee glyphs' damage mod).
+  // Severed (hit-cast-passives.ts SEVERED; Tim, 2026-11-29): the Verge Cleaver's build-up. `actual`: what the blow took.
+  severOn() { return weaponKey(this.save.equipment.primary) === "verge-cleaver"; }
+  severHit(e, actual, echo = false, now = this.lastUpdateNow || 0) {
+    if (!(actual > 0) || !e || e.dead) return false; const S = SEVERED;
+    return severBuild(this, e, actual, staggerClass(e), (echo ? S.echoShare : 1) * (this.emberScale() > 1 ? S.emberMul : 1) * (now < (this.severSharpUntil || 0) ? S.sharpen.mul : 1));
+  }
+  severSharpen(now = this.lastUpdateNow || 0) { if (this.severOn()) this.severSharpUntil = now + SEVERED.sharpen.seconds * 1000; }
+  // The eruption under a Severed foe: its class's share of its maximum health x Might Mastery (capped), straight to health.
+  severedProc(e, cls) {
+    if (!e || e.dead || !(e.hp > 0)) return 0; const n = severBurst(e, cls, mightMastery(this.save)), before = e.hp;
+    alertEnemy(e); e.hp -= n; e.hitFlash = .2; this.astralPlayerHit(e, Math.max(0, before - Math.max(0, e.hp)));
+    artFlash(this, "eruption", e.x + .5, e.y + .45, SEVERED.flash);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    return n;
+  }
+  kiShot(power, d) { return fireKiShot(this, power, d); } // weapon-arts.ts: the shot, in the arts' shot pool
+  kiBlastPower(now = this.lastUpdateNow || 0) {
+    const K = KI_BLAST_ITEM, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, glyphs = hostLoadout(this.save, "melee");
+    return (K.base + scaledBonus(this.save, "might", "melee")) * K.share * mightMastery(this.save) * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (1 + (boxing?.damage || 0)) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage);
+  }
   worldNotices(notes) {
     for (const q of notes) { (this.questNotices ||= []).push({ title: q.title, detail: q.detail, kind: "discovery" }); this.message = q.text; journalOnce(this.save, `world-find:${q.id}`, q.text, WORLD_JOURNAL[q.route] || "Reliquaries"); }
   }
@@ -10213,7 +10243,7 @@ export class Game {
       this.recordPrimaryConsequences(hits);
       return{released:true,cancelled:false,hits};
     }
-    if(q.payload.kind==='fist'){const src=q.payload.effect,out=src.kind==='fist-kick'?0:.7/* the kick spins round her */,at={x:this.player.x+.5+q.aim.x*out,y:this.player.y+.45+q.aim.y*out},fx={...src,x:at.x,y:at.y,hits:{},pulseIndex:0,untilPulse:0,toolUseNewborn:true},landed=this.enemies.some(e=>!e.dead&&!e.untargetable&&!e.hidden&&Math.hypot(e.x+.5-at.x,e.y+.45-at.y)<=fx.radius+Math.max(0,enemyBodyRadius(e)-.38));this.effects.push(fx);this.fistChop(fx,q.aim,now);if(this.fistCombo?.step===q.payload.step&&Array.isArray(this.fistCombo.landed))this.fistCombo.landed[this.fistCombo.landed.length-1]=landed;if(q.payload.cloneEligible)this.cloneSwing({...BRAWLER_ECHO.cloneArc,damage:Number(q.payload.cloneDamage)||1},q.aim,now);return{released:true,cancelled:false};}
+    if(q.payload.kind==='fist'){const src=q.payload.effect,out=src.kind==='fist-kick'?0:.7/* the kick spins round her */,at={x:this.player.x+.5+q.aim.x*out,y:this.player.y+.45+q.aim.y*out},fx={...src,x:at.x,y:at.y,hits:{},pulseIndex:0,untilPulse:0,toolUseNewborn:true},landed=this.enemies.some(e=>!e.dead&&!e.untargetable&&!e.hidden&&Math.hypot(e.x+.5-at.x,e.y+.45-at.y)<=fx.radius+Math.max(0,enemyBodyRadius(e)-.38));this.effects.push(fx);this.fistChop(fx,q.aim,now);this.fistAfterimages(fx);if(this.fistCombo?.step===q.payload.step&&Array.isArray(this.fistCombo.landed))this.fistCombo.landed[this.fistCombo.landed.length-1]=landed;if(q.payload.cloneEligible)this.cloneSwing({...BRAWLER_ECHO.cloneArc,damage:Number(q.payload.cloneDamage)||1},q.aim,now);return{released:true,cancelled:false};}
     return{released:false,cancelled:true};
   }
   clearAttackBuffer() { this.attackBufferUntil = 0; this.attackBufferToolUse=false; this.attackBufferHoldOnly=false; }
@@ -10302,7 +10332,7 @@ export class Game {
     const pounce = isEcho || followCut || !hits.some((q) => !unharmablePerson(q)) ? 1 : pounceBonus(this, now);
     // The swing's physical damage on each foe it strikes (foe-independent until the Nanobot's scatter and the glyphs), before the
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
-    const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.weaponBonus())) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */
+    const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.weaponBonus())) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale(); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
     for (const e of hits) {
       if (unharmablePerson(e)) continue; // Tim (2026-11-20): townsfolk cannot be harmed
       alertEnemy(e);
@@ -10313,6 +10343,7 @@ export class Game {
       if (!isEcho) this.frenzyBlow(e); // balance pack (C10): a swing is a blow
       if (boxing && dealt > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + dealt * boxing.heal); // release 485: Shadow Boxing heals
       this.astralPlayerHit(e,Math.max(0,hpBefore-Math.max(0,e.hp)));
+      if (!scattered && this.severOn()) this.severHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), isEcho, now); // hit-cast-passives.ts SEVERED: the Verge Cleaver's build-up
       if (dealt > 0) { this.tesseractHitHeal("melee", now, e); artMeleeHit(this); } // a Tesseract's health on a melee hit; weapon-arts.ts: Transpose's seal grows
       e.hitFlash = scattered ? 0 : 0.18;
       e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : lash ? DRIVERS_WHIP.recoil : 0.2;
@@ -10332,7 +10363,7 @@ export class Game {
     // Awakened primary: every third swing releases the weapon's own awakened move (awakened-arts.ts: Fissure, Returning blades,
     // Lance, Spell runes) from a normal hit (the crescent's base). The piercing crescent stays only as the fallback for a weapon
     // with no move of its own (none today) and carries the weapon's glyphs.
-    if (!isEcho && !followCut && contact && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)), hits))
+    if (!isEcho && !followCut && contact && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
       this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
     const plan = !isEcho && !followCut && contact && echoPlan(glyphs);
     if (plan) {
@@ -10390,7 +10421,7 @@ export class Game {
       damage: Math.round(
         // Release 529: a physical shot adds the melee bonus and armor's blow bonus; magic shots the magic bonus and spell damage.
         // Tim 2026-11-12: the bonus reads the tool's own scaling stat (items.ts TOOL_SCALING; the Needle Caster is Finesse now).
-        (weapon.damage + this.toolBonus(weapon.damageType === "physical" ? "melee" : "magic", derived)) * (weapon.damageType === "magic" ? 1 + armorGlyphBonus(this.save).spellDamage : 1 + armorGlyphBonus(this.save).attackDamage) * // release 335: armor Ignite on magic shots only
+        this.toolMight() /* 2026-11-29: Might Mastery (the Rift Bombard) */ * (weapon.damage + this.toolBonus(weapon.damageType === "physical" ? "melee" : "magic", derived)) * (weapon.damageType === "magic" ? 1 + armorGlyphBonus(this.save).spellDamage : 1 + armorGlyphBonus(this.save).attackDamage) * // release 335: armor Ignite on magic shots only
           (weapon.damageType === "magic" && this.magicBuffRemaining > 0
             ? 1.4
             : 1),
@@ -10449,7 +10480,7 @@ export class Game {
   // The Quandrix Staff (quandrix-staff.ts QUANDRIX): the hooks its rules call. Runtime game.quandrix; only the held or let-go hand is saved (playerRuntime.quandrixHold).
   quandrixEquipped() { return isQuandrixStaff(this.save.equipment?.primary); }
   quandrixMageHand() { return this.quandrixEquipped() && fieldOn(this.save, QUANDRIX.passive); } // the Mage's Hand passive works only with the staff
-  quandrixPower() { return this.meleePower() * (1 + transposeMagic(this.save, "quandrix-staff")); } // (8 x glyph damage + weaponBonus: Focus at 2 a rank, as every primary's own stat) x armor attack damage; x Transpose's seal (weapon-arts.ts MAGIC_DAMAGE_SOURCES: the staff's damage is magic)
+  quandrixPower() { return this.meleeCore() * (1 + transposeMagic(this.save, "quandrix-staff")); } // (8 x glyph damage + weaponBonus: Focus at 2 a rank, as every primary's own stat) x armor attack damage; x Transpose's seal (weapon-arts.ts MAGIC_DAMAGE_SOURCES: the staff's damage is magic)
   quandrixEchoPlan() { return echoPlan(this.glyphLoadout("melee")); } // a weapon Echo: an echo hand at the swing's delay and share
   quandrixClone(now) { // the Shadow Clone, while out: its hand from where it stands, toward the lock (else the Wayfarer's way), at its share
     if (!this.shadowCloneActive(now) || this.shadowClone.charging) return null;
@@ -10499,6 +10530,21 @@ export class Game {
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
   // punch's power before the Wayfarer's damage scale.
+  // Afterimage punches (brawler-spells.ts FIST_AFTERIMAGE; Tim, 2026-11-29): one copy of the step just landed per Echo glyph in
+  // the fists (at most `perStep`), each `delay`ed a little after the one before, at the Echo's share (glyphs.ts echoPlan). An
+  // Echo copy: no new hit (updateEffects: echoTakenScale, no landHit), no stagger, no charged release, never on the beat.
+  // Bounded: at most `maxLive` waiting or live at once. Returns how many were made.
+  fistAfterimages(fx) {
+    const A = FIST_AFTERIMAGE, L = hostLoadout(this.save, "melee"), n = Math.min(A.perStep, L.count("echo")); if (!(n > 0) || !fx || fx.fistEcho) return 0;
+    const plan = echoPlan(L); if (!plan) return 0;
+    let live = 0; for (const e of this.effects) if (e.fistEcho && (e.delay > 0 || e.life > 0)) live++;
+    let made = 0; const share = plan.share * A.share;
+    for (let i = 0; i < n && live < A.maxLive; i++, live++, made++) {
+      const c = { ...fx, id: `${fx.id}-echo${i + 1}`, hits: {}, pulseIndex: 0, untilPulse: 0, delay: (A.firstMs + A.gapMs * i) / 1000, damage: Math.max(1, Math.round((Number(fx.damage) || 0) * share)), imbue: (Number(fx.imbue) || 0) * share, stun: 0, echo: true, fistEcho: true };
+      delete c.rr; delete c.onBeat; delete c.toolUseNewborn; c.finisher = false; this.effects.push(c);
+    }
+    return made;
+  }
   fistChop(fx, aim, now) {
     let foe = null, best = Infinity;
     for (const e of this.enemies) { if (e.dead || e.untargetable || e.hidden || unharmablePerson(e)) continue; const d = Math.hypot(e.x + .5 - fx.x, e.y + .45 - fx.y); if (d <= fx.radius + Math.max(0, enemyBodyRadius(e) - .38) && d < best) { best = d; foe = e; } }
@@ -10524,6 +10570,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
     if (actual > 0) this.tesseractHitHeal("melee", now, e);
+    if (!this._kiHit && this.severOn()) this.severHit(e, actual, false, now); // SEVERED: the Verge Cleaver's arts and awakened moves build it too (never the Ki Blast item)
     { const src = (this._artSrc ||= { melee: true, rr: 0 }); src.rr = Number(this.weaponArts?.rr) || 0; this.landHit(e, actual, now, src); } // on-hit Echoes; a weapon art is melee and a charged release (weapon-arts.ts release)
     if (knock > 0 && !e.dead && !artAnchored(e)) { const kx = e.x + .5 - x, ky = e.y + .45 - y, kd = Math.hypot(kx, ky); if (kd > 1e-6) this.moveGrounded(e, kx / kd * knock, ky / kd * knock); }
     return actual;
@@ -10540,44 +10587,6 @@ export class Game {
     p.meleeAim = { x: d.x, y: d.y };
     return d;
   }
-  // Ki Blast on the uppercut: an ordinary leap from where the Wayfarer stands (never from a roof, a mount, the water or in the air).
-  // While that leap lasts, the next press is the ground slam (`kiSlam`, runtime only; airAttack and plungeLand).
-  artLeap(now) {
-    if (now < (this.jumpUntil || 0) || this.cursed("jump", now) || this.swimming || this.mountRide?.() || this.wallCling || this.glide || this.fall || (this.decksApply?.() && this.standingDeck?.())) return false;
-    const p = this.player; this.jumpFrom = elevationAt(this.map, mapWidth(this.map, this.area), p.x, p.y);
-    this.jumpDur = JUMP.base + skillRank(this.save, "quickening") * JUMP.quickening; this.jumpStart = now; this.jumpUntil = now + this.jumpDur;
-    if (this.fistsEquipped()) { this.kiSlam = true; this.kiSlamJump = this.jumpStart; } // the slam belongs to this leap only
-    return true;
-  }
-  // Still up in the Ki Blast's leap with the fists on: a press drops into the ground slam.
-  kiSlamReady(now = this.lastUpdateNow || 0) { if (this.kiSlam && (!(now < (this.jumpUntil || 0)) || this.jumpStart !== this.kiSlamJump)) this.kiSlam = false; // landed, or a later jump: an ordinary plunge (r945 review)
-    return !!this.kiSlam && this.fistsEquipped(); }
-  // The Cyclone Heel (brawler-spells.ts CYCLONE_HEEL; Tim, 2026-11-15). In the slam's place only with awakened fists AND Ki Blast
-  // selected (awakenedUp "roundhouse"), still up in the uppercut's Ki Blast leap (kiSlamReady) and inside the chain's window.
-  // `cycloneHold` { action, start, onBeat } is the held press (runtime; its start a nested clock); `cycloneHeel` the spin
-  // (saved at playerRuntime.cycloneHeel).
-  cycloneReady(now = this.lastUpdateNow || 0) { return this.kiSlamReady(now) && awakenedUp(this.save, "roundhouse") && !!this.fistCombo && now <= this.fistCombo.until; }
-  // The press: no button to hold (a world tap), the plain kick at once; held, the ball goes out and is home as the landing window opens.
-  cyclonePress(now, action = null) {
-    const C = CYCLONE_HEEL, p = this.player, onBeat = !this._fistBuffered && fistOnBeat(this.fistBeat, now);
-    this.kiSlam = false; this.plungeSpent = true; this.clearAttackBuffer(); this.fistQueued = null;
-    if (!action) return this.cycloneBegin(now, false, onBeat);
-    this.cycloneHold = { action, start: now, ...(onBeat ? { onBeat: true } : {}) };
-    const a = projectileDirection(p.meleeAim?.x ?? this.save.lastAim?.x ?? 0, p.meleeAim?.y ?? this.save.lastAim?.y ?? 0, p.facing), land = this.jumpUntil || now;
-    const opens = Math.max(now + 1, land - C.window.lead * 1000); this.fistBeat = { at: now, opens, closes: Math.max(opens, land), step: 4, ax: a.x, ay: a.y }; // the release cue: the gauntlet ball (drawFistStep)
-    if (onBeat) this.fistFlash = { at: now, rhythm: false };
-    return true;
-  }
-  // Each frame while held: let go in the window before the landing, the perfect kick; let go earlier, or landed still holding
-  // (or held `holdMs`), the plain one. A dodge, a stun, death or the fists put away drops it.
-  tickCycloneHold(now, held) {
-    const h = this.cycloneHold, p = this.player, C = CYCLONE_HEEL; if (!h) return;
-    if (!(p.hp > 0) || now < (p.stunnedUntil || 0) || now < (p.dodgeUntil || 0) || !this.fistsEquipped()) { this.cycloneHold = null; this.fistBeat = null; return; }
-    const landed = !(now < (this.jumpUntil || 0)); if (held && !landed && now - h.start < C.holdMs) return;
-    this.cycloneHold = null;
-    const perfect = !held && !landed && (now - h.start) / 1000 >= C.window.grace - 1e-9 && ((this.jumpUntil || 0) - now) / 1000 <= C.window.lead + 1e-9;
-    this.cycloneBegin(now, perfect, h.onBeat === true);
-  }
   // Its foe: the lock, else the nearest within `range` (no allocation).
   cycloneTarget() {
     const p = this.player, t = this.reachLock(); if (t && autoAimable(t)) return t;
@@ -10585,62 +10594,79 @@ export class Game {
     for (const e of this.enemies) { if (!autoAimable(e) || e.farBelow) continue; /* VERTICAL_SEPARATION */ const d = Math.hypot(e.x - p.x, e.y - p.y) - Math.max(0, enemyBodyRadius(e) - .38); if (d <= CYCLONE_HEEL.range && d < bd) { bd = d; best = e; } }
     return best;
   }
-  // The Shadow Boxing blink (Tim, 2026-11-15: "a true teleport"), by Rift Step's rules (constellation.ts riftStep): along the line
-  // to the foe in quarter steps, stood by blinkFooting from the level she leaves (never up a ledge or a higher roof; walls, lethal
-  // and hazardous ground end it), passing through solid props, to `stop` short of the foe; then blinkPathClear (no wall, sealed
-  // gate or forbidden air on the way). The farthest such point, or null. Bounded (at most reach / .25 + 1 samples).
-  cycloneBlink(foe, stop, now = this.lastUpdateNow || 0) {
-    const p = this.player, gap = Math.hypot(foe.x - p.x, foe.y - p.y), dist = Math.max(0, gap - stop); if (!(dist > 1e-6)) return null;
-    const ground = this.playerLevel(), level = Math.max(Number.isFinite(ground) ? ground : 0, this.skyAir != null && now < (this.jumpUntil || 0) ? this.skyAir : -Infinity), dx = (foe.x - p.x) / gap, dy = (foe.y - p.y) / gap;
-    let best = null;
-    for (let t = .25; ; t += .25) {
-      const s = Math.min(t, dist), x = p.x + dx * s, y = p.y + dy * s, footing = this.blinkFooting(x, y, level);
-      if (footing) best = { x, y }; else if (!this.blinkInProp(x, y)) break; // a solid prop is stepped through, never ended in
-      if (s >= dist - 1e-9) break;
-    }
-    return best && this.blinkPathClear(p.x, p.y, best.x, best.y, RIFT_AIM.samples, level) ? best : null;
-  }
-  cycloneBegin(now, perfect = false, onBeat = false) {
-    const C = CYCLONE_HEEL, F = IRON_FISTS, p = this.player, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, foe = this.cycloneTarget();
-    const rhythm = perfect && onBeat, level = fistCalloutLevel(perfect, onBeat);
-    const share = rhythm ? C.share * F.beatShare + F.rhythmBonus / C.spins : C.share * (perfect ? F.perfectShare : 1) * (onBeat ? F.beatShare : 1);
-    const power = Math.max(1, Math.round(this.fistPower() * share * (1 + (boxing?.damage || 0))));
-    let d = foe ? projectileDirection(foe.x - p.x, foe.y - p.y, p.facing) : projectileDirection(p.meleeAim?.x ?? this.save.lastAim?.x ?? 0, p.meleeAim?.y ?? this.save.lastAim?.y ?? 0, p.facing);
-    const extra = foe ? Math.max(0, enemyBodyRadius(foe) - .38) : 0, gap = foe ? Math.hypot(foe.x - p.x, foe.y - p.y) : 0;
-    const x0 = p.x, y0 = p.y; let shadow = false, track = "", stop = 0, limit = C.tiles, toX = p.x + d.x * C.tiles, toY = p.y + d.y * C.tiles, windupMs = C.windupMs, enter = 0;
-    if (boxing && foe && gap <= C.shadow.reach) { // Tim, 2026-11-15: a true blink to the foe, by Rift Step's rules (cycloneBlink); one that cannot reach it is the travelled kick
-      const at = this.cycloneBlink(foe, C.shadow.stop + extra, now);
-      if (at && Math.hypot(foe.x - at.x, foe.y - at.y) <= C.shadow.stop + extra + C.shadow.leash) {
-        shadow = true; p.x = at.x; p.y = at.y; track = String(foe.id); stop = C.shadow.stop + extra; limit = C.maxTiles; toX = foe.x; toY = foe.y; enter = C.shadow.enter;
-        markShadowTrail(this, x0, y0, now, "carry"); // Shadow Boxing's after-images, closing in from where she left
-        const V = (this.glyphVisuals ||= []), K = C.shadow.blink; // the vanish at the origin, the streak, the arrival flash (presentation only)
-        V.push({ kind: "burst", x: x0 + .5, y: y0 + .45, radius: K.vanish, life: K.life, max: K.life }, { kind: "arc", x: x0 + .5, y: y0 + .45, tx: p.x + .5, ty: p.y + .45, color: C.colors.shadow, life: K.life, max: K.life }, { kind: "burst", x: p.x + .5, y: p.y + .45, radius: K.arrive, life: K.life, max: K.life });
-        d = projectileDirection(foe.x - p.x, foe.y - p.y, p.facing);
-      }
-    }
-    if (!shadow && foe && gap - (C.stop + extra) <= C.tiles) { track = String(foe.id); stop = C.stop + extra; limit = Math.max(0, Math.min(C.tiles, gap - stop)); toX = foe.x; toY = foe.y; }
+  // The held Cyclone Heel (brawler-spells.ts CYCLONE_HOLD; Tim, 2026-11-29), begun by weapon-arts.ts when the armed art's
+  // hold passes its grace: the leg out, she spins in place of the chain while Attack (`action`) is held, walking at
+  // CYCLONE_HOLD.moveScale; every `tick` s the leg strikes all round; let go (or past `maxHold`, or out of stamina) she ends in
+  // the finishing blast. Saved mid-spin at playerRuntime.cycloneHeel (mode "held"), on elapsed time only, so a pause, the
+  // background or a reload resume it on the same ticks. True: begun.
+  cycloneHoldBegin(now, dir = null, action = "attack") {
+    const C = CYCLONE_HEEL, p = this.player; if (this.cycloneHeel || !this.fistsEquipped() || !(p.hp > 0) || this.artBlocked(now)) return false;
+    const foe = this.cycloneTarget(), d = foe ? projectileDirection(foe.x - p.x, foe.y - p.y, p.facing) : projectileDirection(dir?.x ?? p.meleeAim?.x ?? this.save.lastAim?.x ?? 0, dir?.y ?? p.meleeAim?.y ?? this.save.lastAim?.y ?? 0, p.facing);
     if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    const span = shadow ? C.shadow.spanMs : C.spins * C.spinMs, ms = windupMs + span + C.recoverMs;
-    this.cycloneHeel = { v: C.v, area: this.area, areaId: this.areaId(), levelId: String(this.map?.levelId || "root"), foe: track, mode: shadow ? "shadow" : "travel",
-      fromX: x0, fromY: y0, toX, toY, dirX: d.x, dirY: d.y, stop, limit, durationMs: ms, windupMs, recoverMs: C.recoverMs, enter, elapsedMs: 0, travelled: 0, arrived: false, spins: C.spins, spun: 0,
-      power, splash: shadow ? Math.max(1, Math.round(power * C.shadow.splash)) : 0, level, perfect: !!perfect };
-    p.meleeAim = { x: d.x, y: d.y }; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + F.guardMs); // i-frames as the cross's rush
-    this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + ms); this.fistBeat = null; this.fistQueued = null; this.clearAttackBuffer();
-    this.fistCombo = { step: this.fistSteps(), until: now + ms + F.window * 1000, landed: [], lead: "right", level }; // the HUD meter; the cross comes next
-    if (perfect || onBeat) this.fistFlash = { at: now, rhythm };
-    this.cancelConsumeVisual("attack"); cancelCastVisual(p);
-    p.attackUntil = now + ms; p.meleeUntil = now + ms;
-    const visual = stampAttackVisual(p, "fist", ms, d);
-    if (visual) { p.actionVisualUntil = now + ms; const logicalNow = now - (this.presentationPausedMs || 0); visual.poseMs = Math.max(0, logicalNow); visual.facingYaw = Math.atan2(d.y, d.x); visual.fistStep = 4; visual.fistLead = "right"; visual.awakenedArt = "cyclone-heel"; visual.cycloneWindup = windupMs / ms; visual.cycloneRecover = C.recoverMs / ms; if (enter > 0) visual.cycloneEnter = enter; /* blinked in already chambered */ if (perfect) visual.fistPerfect = true; }
-    noteArtPress(this); // a press of the chain (Ki Blast arms again)
-    this.message = `${C.name}!${rhythm ? " Perfect rhythm!" : perfect ? " Perfect!" : onBeat ? " Perfect timing!" : ""}`;
+    this.cycloneHeel = { v: C.v, area: this.area, areaId: this.areaId(), levelId: String(this.map?.levelId || "root"), foe: "", mode: "held", action: typeof action === "string" ? action.slice(0, 32) : "attack",
+      fromX: p.x, fromY: p.y, toX: p.x, toY: p.y, dirX: d.x, dirY: d.y, stop: 0, limit: 0, durationMs: CYCLONE_HELD_MAX_MS, windupMs: C.windupMs, recoverMs: C.recoverMs, enter: 0, elapsedMs: 0, travelled: 0, arrived: false,
+      heldMs: 0, nextTickMs: C.windupMs + CYCLONE_HOLD.tick * 1000, ticks: 0, released: false, level: 0, perfect: false };
+    this._cycloneHeld = true; this._cycloneLoop = null;
+    p.meleeAim = { x: d.x, y: d.y }; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + IRON_FISTS.guardMs); // i-frames as the cross's rush, at the start
+    this.fistCharge = null; this.fistBeat = null; this.fistQueued = null; this.clearAttackBuffer(); this.cancelConsumeVisual("attack"); cancelCastVisual(p);
+    this.fistCombo = { step: this.fistSteps(), until: now + IRON_FISTS.window * 1000, landed: [], lead: "right", level: 0 };
+    this.cycloneVisual(now, 0); this.message = `${C.name}!`;
     return true;
+  }
+  // One drawn loop of the held spin (presentation only): Close View samples the one-shot motion over each loop, chambered from the
+  // second loop on (`enter`), so the turns it draws are the turns the standard view draws (five a CYCLONE_HOLD.loopMs).
+  cycloneVisual(now, kind) { // kind 0: the wind-up and first loop; 1: a later loop; 2: the let-go's recovery
+    const q = this.cycloneHeel, p = this.player, C = CYCLONE_HEEL, H = CYCLONE_HOLD; if (!q) return;
+    if (kind === 1 && p.attackVisual?.hammerEffectId && now < (p.actionVisualUntil || 0)) return; // a Hammerfall thrown mid-spin keeps its own record (its blow is bound to it) until it ends
+    const ms = kind === 0 ? q.windupMs + H.loopMs : kind === 1 ? H.loopMs : Math.max(1, q.recoverMs * 2);
+    p.attackUntil = now + ms; p.meleeUntil = now + ms; const visual = stampAttackVisual(p, "fist", ms, { x: q.dirX, y: q.dirY }); if (!visual) return;
+    p.actionVisualUntil = now + ms; const logicalNow = now - (this.presentationPausedMs || 0); visual.poseMs = Math.max(0, logicalNow); visual.facingYaw = Math.atan2(q.dirY, q.dirX); visual.fistStep = 4; visual.fistLead = "right"; visual.awakenedArt = "cyclone-heel";
+    visual.cycloneWindup = kind === 0 ? q.windupMs / ms : .02; visual.cycloneRecover = kind === 2 ? .45 : .02; if (kind > 0) visual.cycloneEnter = 1;
+  }
+  // Each frame of the held spin (cycloneSteer): its clock, the ticks, the stamina it burns, and the let-go.
+  cycloneHeldSteer(dt, now) {
+    const q = this.cycloneHeel, p = this.player, H = CYCLONE_HOLD, C = CYCLONE_HEEL, step = Math.max(0, Number(dt) || 0);
+    q.elapsedMs = Math.min(q.durationMs, q.elapsedMs + step * 1000);
+    if (q.released) { if (q.elapsedMs >= q.durationMs - 1e-6) this.cycloneHeldFinish(now); return; }
+    const spinning = q.elapsedMs > q.windupMs, essence = now < (this.essenceUntil || 0), capMs = H.maxHold * 1000, hardMs = H.essence.maxHold * 1000;
+    if (spinning) q.heldMs = Math.min(hardMs, q.elapsedMs - q.windupMs);
+    const over = q.heldMs >= capMs - 1e-6, burn = spinning ? (over && essence ? H.essence.staminaPerSec : H.staminaPerSec) : 0;
+    if (burn > 0) p.stamina = Math.max(0, (Number(p.stamina) || 0) - burn * step);
+    while (q.ticks < 1000 && q.elapsedMs + 1e-6 >= q.nextTickMs && q.nextTickMs <= q.windupMs + Math.min(q.heldMs, hardMs) + 1e-6) { q.ticks++; q.nextTickMs += H.tick * 1000; this.cycloneHeldTick(q, now); }
+    p.meleeAim = { x: q.dirX, y: q.dirY };
+    const loop = spinning ? Math.floor((q.elapsedMs - q.windupMs) / H.loopMs) : -1; if (loop > 0 && loop !== this._cycloneLoop) { this._cycloneLoop = loop; this.cycloneVisual(now, 1); }
+    const end = !this._cycloneHeld || (over && !essence) || q.heldMs >= hardMs - 1e-6 || (burn > 0 && !(p.stamina > 0));
+    if (end) this.cycloneHeldRelease(now);
+  }
+  // One tick: the leg strikes every foe within reach of her centre (each once), a share of the fists' power with Shadow Boxing's
+  // damage and heal, melee glyphs and Imbue (updateEffects); the Shadow Clone throws its arc with it.
+  cycloneHeldTick(q, now) {
+    const p = this.player, C = CYCLONE_HEEL, H = CYCLONE_HOLD, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null;
+    const damage = Math.max(1, Math.round(this.fistPower() * H.tickShare * (1 + (boxing?.damage || 0))));
+    this.effects.push({ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "cyclone-heel", brawler: true, swingHit: true, x: p.x + .5, y: p.y + .45, life: 1e-4, radius: H.radius * (1 + characterStats(this.save).skillReach), pulse: 99, untilPulse: 0, damage, pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: C.stun });
+    this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, { x: q.dirX, y: q.dirY }, now, 1, true);
+  }
+  // The let-go: the finishing blast round her, its size and weight grown with the time spun (brawler-spells.ts cycloneBlast),
+  // then the recovery.
+  cycloneHeldRelease(now) {
+    const q = this.cycloneHeel, p = this.player, C = CYCLONE_HEEL, B = CYCLONE_HOLD.blast; if (!q || q.released) return;
+    const secs = q.heldMs / 1000, blast = cycloneBlast(secs), boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null;
+    q.released = true; q.durationMs = Math.min(CYCLONE_HELD_MAX_MS, Math.max(q.elapsedMs + q.recoverMs, q.windupMs + q.recoverMs + 1));
+    this.effects.push({ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "cyclone-blast", brawler: true, x: p.x + .5, y: p.y + .45, life: B.life, radius: blast.radius * (1 + characterStats(this.save).skillReach), pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.fistPower() * blast.share * (1 + (boxing?.damage || 0)))), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: B.stun });
+    this.cycloneVisual(now, 2); this.message = `${C.name}: ${secs.toFixed(1)} s, a blast!`;
+  }
+  cycloneHeldFinish(now) {
+    const q = this.cycloneHeel, F = IRON_FISTS; this.cycloneHeel = null; this._cycloneLoop = null; if (!q) return;
+    this.fistRecoverUntil = now + F.gate * 1000; // the chain starts again at the cross on its gate
+    this.fistCombo = { step: this.fistSteps(), until: now + F.window * 1000, landed: [], lead: "right", level: 0 };
+    this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step: 4, ax: q.dirX, ay: q.dirY };
   }
   // Each frame before the move: she travels (or follows her foe) and every turn whose time has come strikes.
   cycloneSteer(dt, now) {
     const q = this.cycloneHeel, p = this.player, C = CYCLONE_HEEL; if (!q) return;
     if (q.v !== C.v) { this.cycloneHeel = null; return; }
     if (q.area !== this.area || q.areaId !== this.areaId() || q.levelId !== String(this.map?.levelId || "root") || !(p.hp > 0) || now < (p.stunnedUntil || 0) || now < (p.dodgeUntil || 0) || !this.fistsEquipped()) { this.cancelCyclone(now); return; }
+    if (q.mode === "held") { this.cycloneHeldSteer(dt, now); return; } // the held Cyclone Heel (2026-11-29); below, a one-shot spin saved before it
     const W = q.windupMs, S = q.durationMs - q.windupMs - q.recoverMs, e0 = q.elapsedMs; q.elapsedMs = Math.min(q.durationMs, q.elapsedMs + Math.max(0, Number(dt) || 0) * 1000); const e1 = q.elapsedMs;
     let foe = null; if (q.foe) { for (const e of this.enemies) if (String(e.id) === q.foe) { foe = e; break; } if (!foe || !(foe.hp > 0) || !autoAimable(foe)) { foe = null; q.foe = ""; q.toX = p.x; q.toY = p.y; q.stop = 0; } } // gone: she spins on where she is
     const tx = foe ? foe.x : q.toX, ty = foe ? foe.y : q.toY;
@@ -10671,14 +10697,13 @@ export class Game {
     this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step: 4, ax: q.dirX, ay: q.dirY };
   }
   cancelCyclone(now = this.lastUpdateNow || 0) {
-    const had = !!(this.cycloneHeel || this.cycloneHold); this.cycloneHeel = null; this.cycloneHold = null; if (!had) return false;
+    const had = !!this.cycloneHeel; this.cycloneHeel = null; this._cycloneLoop = null; if (!had) return false;
     this.fistCombo = null; this.fistBeat = null; this.cancelFistPresentation(now); return true;
   }
   // The Iron Fists' waiting press: the step it throws is the combo's next as the press is made (fistNextStep), fixed there however
   // long the charge is held. A tap throws it as ever; a release throws it with the blast. Returns the step.
   artFistStep(now) { return this.fistNextStep(now); }
   artFistTap(now, dir, step = 1) { this._fistInputUpdate = true; try { return this.fistPunch(step, 0, now, dir); } finally { this._fistInputUpdate = false; } }
-  artFistRelease(now, dir, step = 1) { this._fistInputUpdate = true; try { this.fistPunch(step, 0, now, dir); } finally { this._fistInputUpdate = false; } return step; }
   // Awakened arts (awakened-arts.ts; numbers in weapon-arts.ts AWAKENED_ARTS): the hooks it calls. Runtime game.awakenedArts.
   awakenedRelease(id, now, air = false) { return awakenedArtRelease(this, id, now, air); } // weapon-arts.ts: an art released
   // The art's pose: an ordinary primary attack record carrying `weaponArt` (Close View: close-view-hero.ts weaponArtPose).
@@ -11114,15 +11139,13 @@ export class Game {
     const p = this.player;
     if (this.plunge || now < (this.plungeRecoverUntil || 0)) return true;
     if (this.artRush) return true; // the airborne Lava Slash rush (2026-11-14) owns the press until its slam: no plunge
-    if (this.cycloneHeel || this.cycloneHold) return true; // the Cyclone Heel (held or spinning) owns the press
+    if (this.cycloneHeel) return true; // the Cyclone Heel owns the press
     if (!(now < (this.jumpUntil || 0)) || this.plungeSpent || !(p.hp > 0) || this.plungeBlocked()) return false;
     if (this.cursed("attack", now) || this.penned(now) || this.toolUseBlocksPrimary() || this.fistCharge) return false;
-    if (this.cycloneReady(now)) return this.cyclonePress(now, action); // awakened fists with Ki Blast: the Cyclone Heel in the slam's place
-    const kiSlam = this.kiSlamReady(now); this.kiSlam = false; // Ki Blast's ground slam (2026-11-13): straight down, the fists' own blow on landing
-    const kind = plungeKind(this.save.equipment?.primary), foe = !kiSlam && now < (this.boxingUntil || 0) ? this.plungeDiveTarget() : null;
+    const kind = plungeKind(this.save.equipment?.primary), foe = now < (this.boxingUntil || 0) ? this.plungeDiveTarget() : null; // Ki Blast's airborne ground slam is retired (2026-11-29: the art is the held Cyclone Heel; Ki Blast an item)
     const dist = foe ? Math.hypot(foe.x - p.x, foe.y - p.y) : 0;
     const ms = foe ? Math.max(PLUNGE.dropMs, Math.min(PLUNGE_DIVE.maxMs, dist / PLUNGE_DIVE.speed * 1000 + 60)) : Math.min(this.jumpUntil - now, PLUNGE.dropMs);
-    this.plunge = { start: now, until: now + ms, lift0: jumpLift(this, now), kind, area: this.area, areaId: this.areaId(), dive: foe ? { id: foe.id } : null, ...(kiSlam ? { kiSlam: true } : {}) };
+    this.plunge = { start: now, until: now + ms, lift0: jumpLift(this, now), kind, area: this.area, areaId: this.areaId(), dive: foe ? { id: foe.id } : null };
     this.plungeSpent = true; this.jumpUntil = now + ms; if (this.fall) this.fall.vz = Math.min(this.fall.vz, -FALL.plunge); // FALL: a jump already over a drop goes down at the plunge's speed
     if (foe) { // the dive holds the height it left from, so a drop on the way is a fall where it lands
       if (this.skyAir == null) this.skyAir = Number.isFinite(this.jumpFrom) ? this.jumpFrom : elevationAt(this.map, mapWidth(this.map, this.area), p.x, p.y);
@@ -11130,9 +11153,9 @@ export class Game {
     }
     this.clearAttackBuffer(); this.cancelPendingMeleeContact("plunge"); this.cancelConsumeVisual("attack"); cancelCastVisual(p);
     const total = ms + PLUNGE.recoverMs; p.attackUntil = now + total; p.meleeUntil = now + total;
-    const visual = stampAttackVisual(p, kiSlam ? "fist" : "hammer", total, p.meleeAim || this.save.lastAim); // an overhead blow brought down (Close View's Hammerfall pose); the slam: a dropping kick
-    if (visual) { p.actionVisualUntil = now + total; const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y); visual.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) visual.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw)); if (kiSlam) { visual.fistStep = 3; visual.fistLead = "right"; visual.awakenedArt = "axe-kick"; } }
-    this.message = kiSlam ? AWAKENED_ARTS.messages.slam : foe ? "Shadow dive!" : "Plunge!";
+    const visual = stampAttackVisual(p, "hammer", total, p.meleeAim || this.save.lastAim); // an overhead blow brought down (Close View's Hammerfall pose); the slam: a dropping kick
+    if (visual) { p.actionVisualUntil = now + total; const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y); visual.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) visual.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));  }
+    this.message = foe ? "Shadow dive!" : "Plunge!";
     return true;
   }
   // The dive's foe: the lock if it is in range, else the nearest foe within PLUNGE_DIVE.range (no allocation).
@@ -11176,13 +11199,7 @@ export class Game {
     const P = plungeProfile(q.kind), boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, base = this.plungeBase(now) * (1 + (boxing?.damage || 0));
     const cx = p.x + .5, cy = p.y + .45, imbue = this.imbueBonus(now), healShare = boxing?.heal || 0;
     const blow = (kind, radius, share, stun, life) => { const fx = { id: `plunge-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind, brawler: true, x: cx, y: cy, life, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(base * share)), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare, imbue, stun }; this.effects.push(fx); return fx; };
-    if (q.kiSlam && this.fistsEquipped()) { // Ki Blast's ground slam: the fists' power, in the kick's place; the chain starts again at the cross on the usual rhythm
-      const S = WEAPON_ARTS.arts["ki-blast"].slam, share = S.share + (awakenedUp(this.save, "roundhouse") ? AWAKENED_ARTS.moves.roundhouse.up.share : 0), fist = this.fistPower() * (1 + (boxing?.damage || 0));
-      this.effects.push({ id: `plunge-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "plunge-slam", brawler: true, x: cx, y: cy, life: PLUNGE.slamLife, radius: S.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(fist * share)), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare, imbue, stun: S.stun });
-      this.plungeRecoverUntil = now + IRON_FISTS.gate * 1000; p.attackReadyAt = Math.max(p.attackReadyAt || 0, this.plungeRecoverUntil);
-      this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, this.plungeRecoverUntil); this.fistCombo = null; this.fistBeat = null; noteArtPress(this);
-      return true;
-    }
+    // A plunge saved mid-drop as Ki Blast's retired ground slam (q.kiSlam) lands as an ordinary plunge.
     const slam = blow("plunge-slam", P.radius, P.share, P.stun, PLUNGE.slamLife);
     // Spinosaur's Echo (echoes.ts SPINO_ECHO): one afterimage slam on the same spot a moment later; it never lays another
     if (hasEcho(this.save, "spinoRex")) { const ghost = plungeAfterimage(slam, `plunge-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, p.meleeAim || this.save.lastAim); if (ghost) this.effects.push(ghost); }
@@ -11341,7 +11358,15 @@ export class Game {
     const n = imbueAmount(this.save.stats?.Focus, characterStats(this.save).magicBonus) * this.glyphLoadout("spell", "imbue-weapon").mods.damage * (1 + armorGlyphBonus(this.save).spellDamage);
     return Number.isFinite(n) && n > 0 ? n : 0;
   }
-  meleePower() { const glyphs = hostLoadout(this.save, "melee"); return (primaryProfile(this.save.equipment.primary).damage * glyphs.mods.damage + this.weaponBonus()) * (1 + armorGlyphBonus(this.save).attackDamage); }
+  // The weapon's normal hit before Might Mastery and Ember Form (the Quandrix Staff's hands and the hatchling read this).
+  meleeCore() { const glyphs = hostLoadout(this.save, "melee"); return (primaryProfile(this.save.equipment.primary).damage * glyphs.mods.damage + this.weaponBonus()) * (1 + armorGlyphBonus(this.save).attackDamage); }
+  // A normal hit of the weapon as a melee blow: Might Mastery when the weapon scales with Might, Ember Form's share (never on the
+  // Quandrix Staff, a magic weapon). Weapon arts, plunges and the Ki Blast's fallback read it.
+  meleePower() { return this.meleeCore() * this.primaryMight() * (isQuandrixStaff(this.save.equipment.primary) ? 1 : this.emberScale()); }
+  // Might Mastery (brawler-spells.ts MIGHT_MASTERY) on the primary's blows (1 unless it scales with Might) and on the tool's.
+  primaryMight() { return weaponScaling(this.save.equipment.primary) === "might" ? mightMastery(this.save) : 1; }
+  toolMight() { return toolScaling(this.save.equipment.secondary) === "might" ? mightMastery(this.save) : 1; }
+  emberScale() { return emberMeleeScale(this.save); } // constellation.ts EMBER_FORM_MELEE: 1 unless Ember Form holds
   // Where a brawler spell goes: the swing's own aim (the lock, else auto aim within `reach`, else the way you face). Returns
   // { d: unit direction, foe }.
   brawlerAim(reach) {
@@ -11499,7 +11524,7 @@ export class Game {
   }
   // Release 493: Hammerfall and Great Sweep as tools (BRAWLER numbers). A tool's power: (Iron-Fists-style base + its power
   // × perPower + the melee bonus) × the tool glyph mods × every melee-damage multiplier.
-  toolPower() { const item = this.save.equipment.secondary, glyphs = hostLoadout(this.save, "tool"); return (IRON_FISTS.base + Math.max(1, Number(item?.power) || 1) * IRON_FISTS.perPower + this.toolBonus("melee")) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
+  toolPower(ember = true) { const item = this.save.equipment.secondary, glyphs = hostLoadout(this.save, "tool"); return this.toolMight() * (ember ? this.emberScale() : 1) /* 2026-11-29: Might Mastery; Ember Form (not the golem's punches) */ * (IRON_FISTS.base + Math.max(1, Number(item?.power) || 1) * IRON_FISTS.perPower + this.toolBonus("melee")) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
   brawlerTool(kind, now = this.lastUpdateNow || 0, direction = null) {
     if(!this._toolInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
     if (this.cursed("tools", now)) return false; // release 737: NO TOOLS (Hammerfall, Great Sweep, Mirage of Blades)
@@ -12737,7 +12762,7 @@ export class Game {
     const foe = g.punches > 0 ? this.golemFoe(g) : null; if (!foe) { g.sinkAt = now; return; } // blows spent or no one near: back into the floor
     const fx = foe.x + .5, fy = foe.y + .45, d = Math.hypot(fx - g.x, fy - g.y) || 1; // the dash: up to the foe, `reach` short
     g.x = fx - (fx - g.x) / d * Math.min(d, GOLEM.reach); g.y = fy - (fy - g.y) / d * Math.min(d, GOLEM.reach); g.face = fx >= g.x ? 1 : -1;
-    this.effects.push({ id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "golem-punch", x: fx, y: fy, life: .2, radius: GOLEM.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower() * GOLEM.share)), pulseIndex: 0, hits: {}, glyphHost: "tool", stun: GOLEM.stun });
+    this.effects.push({ id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "golem-punch", x: fx, y: fy, life: .2, radius: GOLEM.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower(false) * GOLEM.share)), pulseIndex: 0, hits: {}, glyphHost: "tool", stun: GOLEM.stun });
     g.targetId = foe.id; g.punches--; g.punchAt = now; g.nextAt = now + GOLEM.gap * 1000;
   }
   // Release 489 (brawler-spells.ts IRON_FISTS): the Iron Fists tool. A press of Tool throws the next punch of the combo while
@@ -12747,7 +12772,7 @@ export class Game {
   chargeQuicken(span = 1) { return chargeScale(this.save, span); }
   chargeGlyphs() { return chargeGlyphCount(this.save); } // how many are set: the charge rings show one bead each (tool-forms.ts drawCarbine, quandrix-staff.ts drawSlamRing)
   fistsEquipped() { return !!primaryProfile(this.save.equipment.primary)?.fist; } // release 493: the Iron Fists are a weapon
-  fistPower() { const item = this.save.equipment.primary, glyphs = hostLoadout(this.save, "melee"); return (this.spellbladeOn() ? 1 + FIELD_PASSIVES.spellblade.damage : 1) /* release 515: Spellblade */ * (IRON_FISTS.base + Math.max(1, Number(item?.power) || 1) * IRON_FISTS.perPower + this.weaponBonus()) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
+  fistPower() { const item = this.save.equipment.primary, glyphs = hostLoadout(this.save, "melee"); return mightMastery(this.save) * this.emberScale() /* 2026-11-29: Might Mastery, Ember Form's share */ * (this.spellbladeOn() ? 1 + FIELD_PASSIVES.spellblade.damage : 1) /* release 515: Spellblade */ * (IRON_FISTS.base + Math.max(1, Number(item?.power) || 1) * IRON_FISTS.perPower + this.weaponBonus()) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
   // The training combo (2026-11-13; brawler-spells.ts IRON_FISTS): right cross, left jab, right uppercut and, awakened, the
   // roundhouse kick (weapon-arts.ts AWAKENED_ARTS.moves.roundhouse), looping on one rhythm: every step is followed by the
   // same gate (`fistRecoverUntil`), and the chain starts again at the cross once `window` s pass with no press.
@@ -12764,8 +12789,7 @@ export class Game {
   fistPress(now = this.lastUpdateNow || 0, direction = null, action = null) {
     if(!this._fistInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
     if (this.fistCharge) return false;
-    if (this.cycloneHeel || this.cycloneHold) return false; // the Cyclone Heel holds the chain until it ends
-    if (this.kiSlamReady(now)) return this.airAttack(now, action); // Ki Blast: still up in the uppercut's leap, the ground slam
+    if (this.cycloneHeel) return false; // the Cyclone Heel holds the chain until it ends
     const onBeat = !this._fistBuffered && fistOnBeat(this.fistBeat, now); // the rhythm (brawler-spells.ts): a fresh press while the ball is home; a press held over by the gate or the buffer never is
     if (now < (this.fistRecoverUntil || 0)) { // the gate: a press in its last `buffer` s is thrown as it opens
       if (this.fistRecoverUntil - now <= IRON_FISTS.buffer * 1000 + 1e-6) this.fistQueued = { action, direction: direction ? { x: direction.x, y: direction.y } : null, until: this.fistRecoverUntil + ACTION_MOTION.attackBufferMs };
@@ -12773,7 +12797,7 @@ export class Game {
       return false;
     }
     this.fistQueued = null;
-    if (artFistIntercept(this, now, direction, action)) return true; // weapon-arts.ts Ki Blast: armed, the step waits for the let-go
+    if (artFistIntercept(this, now, direction, action)) return true; // weapon-arts.ts, the held Cyclone Heel: armed, the step waits for the let-go (a tap) or the hold
     const step = this.fistNextStep(now);
     const shown = this.fistCombo && now <= this.fistCombo.until && this.fistCombo.level > 0 ? this.fistCombo.level : 0; // the HUD meter (FIST_CALLOUT) holds through the charge, even as the chain loops to the cross
     if (step === 1) this.fistCombo = null;
@@ -12813,7 +12837,7 @@ export class Game {
     const effect={ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: kick ? "fist-kick" : step === 3 ? "fist-uppercut" : "iron-fist", brawler: true, x: at.x, y: at.y, life: step >= 3 ? .3 : .25, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.fistPower() * ((rhythm ? P.share * F.beatShare : (P.share + (P.chargeShare || 0) * full) * (perfect ? F.perfectShare : 1) * (onBeat ? F.beatShare : 1)) * (finisher ? F.finisher : 1) + (rhythm ? F.rhythmBonus : 0)) * (1 + (boxing?.damage || 0)))), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: finisher ? F.finisherStun : Math.max(P.stun || 0, .3 * full), finisher: !!finisher, ...(onBeat ? { onBeat: true } : {}) };
     if (full > 0 || perfect) effect.rr = chargedRelease(this); // Rapid Reload: a charged (or perfect) punch is a charged release
     const delayed=this.attackAction==='attack'||this._fistInputUpdate===true; // Tim 2026-11-14: the Close View interior contact delay, in every area and both views
-    if(!delayed){this.effects.push(effect);this.fistChop(effect,d,now);}
+    if(!delayed){this.effects.push(effect);this.fistChop(effect,d,now);this.fistAfterimages(effect);}
     if (step === 1) this.save.fistOpeningHand = fistLead; // kept for older readers: always the right now
     this.fistCombo = { step, until: now + F.window * 1000, landed: [...before, delayed ? false : landed], lead: fistLead, level: fistCalloutLevel(perfect, onBeat) /* the HUD status meter (FIST_CALLOUT): presentation only */ }; // the chain loops: after the last step the cross comes next
     this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + F.gate * 1000); this.fistQueued = null;
@@ -12948,7 +12972,7 @@ export class Game {
     if (arc) profile = { ...profile, range: (profile.range + (blade ? SB.reach : 0)) * (1 + characterStats(this.save).skillReach) };
     const at = clonePosition(this.player, this.shadowClone), body = { ...this.player, x: at.x, y: at.y }; dir = this.cloneAimFrom(at) || dir;
     const hits = primaryAttackHits(body, this.enemies.filter((e) => !e.untargetable), this.map, mapWidth(this.map, this.area), profile, dir);
-    const share = SHADOW_CLONE.share * scale, mult = (1 + armorGlyphBonus(this.save).attackDamage) * (blade ? 1 + SB.damage : 1), imbue = Math.round(this.imbueBonus(now) * share);
+    const share = SHADOW_CLONE.share * scale, mult = (1 + armorGlyphBonus(this.save).attackDamage) * (blade ? 1 + SB.damage : 1) * this.emberScale() /* Ember Form's share (2026-11-29) */, imbue = Math.round(this.imbueBonus(now) * share);
     for (const e of hits) { if (unharmablePerson(e) || e.dead) continue; alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round((profile.damage + this.weaponBonus()) * mult * share)) + imbue); if (imbue > 0) imbueSpark(this, e.x + .5, e.y + .45, now); e.hitFlash = .18; if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } const dealt = Math.max(0, before - Math.max(0, e.hp)); this.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) this.tesseractHitHeal("melee", now, e); } // the clone's blow is hers: an on-hit Echo hit, and melee
     this.shadowClone.swingUntil = now + 240; this.shadowClone.swingDir = { x: dir.x, y: dir.y };
   }
@@ -13195,6 +13219,7 @@ export class Game {
     if (type === "hullShield") { const r = deployHullShield(this.save); this.message = r.message; this.sync(); return r.ok; } // release 263
     if (type === "submersible") { const gate = subGate(this.save); if (!gate.ok) { this.message = gate.why; return false; } const r = fitSubmersible(this.save); this.message = r.message; this.sync(); return r.ok; } // release 311; 315: gated
     if (type === STEGO_BAIT.item) return this.layStegoBait(); // the Stego Bait (stego-bait.ts): laid in front of you
+    if (type === KI_BLAST_ITEM.item) { const r = fireKiBlast(this, now); this.message = r.message; this.sync(); return r.ok; } // the Ki Blast item (ki-blast.ts): one blast, one spent
     if (type === MITE.item) { const r = releaseMite(this, now); this.message = r.message; this.sync(); return r.ok; } // the Infector Mite (infector-mite.ts): one mite out, one spent; refused at the cap
     if (POTIONS[type]) { // release 339: the Restorative Draught, High Potion and Max Potion (potions.ts)
       if (this.player.hp >= this.save.maxHp) {
@@ -13345,7 +13370,7 @@ export class Game {
     if (this.golem) this.tickGolem(now); // release 535: Corridor Golem
     if (this.save.mounts?.hatchling) this.tickHatchling(dt, now); // the Triceratops hatchling (hatchling.ts)
     if (this.fistCharge) { const held = fistHeld(this.fistCharge, now); if (!input.held?.(this.fistCharge.action) || held > IRON_FISTS.tapGrace + IRON_FISTS.chargeTime + 1) { const c = this.fistCharge,wait=this.startupGuardWait(now),waiting=Number.isFinite(wait)&&wait<=ACTION_MOTION.attackBufferMs;this.fistCharge=null;const perfect=fistPerfect(held),onBeat=c.onBeat===true;if(waiting)this.fistReleaseIntent={step:c.step||1,charge:fistCharge(held),perfect,onBeat,direction:c.direction,expiresAt:now+ACTION_MOTION.attackBufferMs};else{this._fistInputUpdate=true;try{this.fistPunch(c.step||1,fistCharge(held),now,c.direction,perfect,onBeat);}finally{this._fistInputUpdate=false;}} } } // release 483; 489; 493: the Iron Fists dash punch strikes when its button is let go
-    if (this.cycloneHold) this.tickCycloneHold(now, input.held?.(this.cycloneHold.action) === true); // the Cyclone Heel: let go (or landed), it spins
+    this._cycloneHeld = !!this.cycloneHeel && this.cycloneHeel.mode === "held" && input.held?.(this.cycloneHeel.action || "attack") === true; // the held Cyclone Heel spins while Attack is held
     let mountPress = null; const mounted = this.triceratopsControls(); // Tim, 2026-11-18: riding a Triceratops, B/C/D are its attacks through the accepted Dodge path
     if (mounted) { for (const a of ["spell", "spell2", "spell3"]) if (input.consume(a)) mountPress ||= TRICERATOPS_CONTROLS[a]; if (this.triceratopsCharge) mountPress = null; } // a charge under way (held Dodge or a button's) is not cut short
     else {
@@ -13444,7 +13469,7 @@ export class Game {
     if (this.triceratopsDrillSteer(dt, now)) { x = 0; y = 0; } // only the acquired drill steers; rider attacks remain independent
     if (!dodging && this.shadowDash) { x = 0; y = 0; } this.shadowDashSteer(dt, now); // Shadow Boxing's charge carries the Wayfarer (a dodge cancels it)
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
-    if (!dodging && this.cycloneHeel) { x = 0; y = 0; } this.cycloneSteer(dt, now); // the Cyclone Heel: she spins across (or in place, Shadow Boxing), turns striking on its clock
+    if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
     if (TREE_FOOTING.straightHop && this.area === "overworld" && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0)) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);
       if (u && !u.canopy && (u.elev || 0) <= this.skyAir - TREE_FOOTING.gapBelow) { if (Math.abs(x) >= Math.abs(y)) y = 0; else x = 0; }
@@ -13808,6 +13833,7 @@ export class Game {
     if (this.area === "dungeon" && this.map?.pentArena) this.tickPentagonArena(dt); // the Stillworks' beast wakes
     if (this.area === "dungeon" && this.map?.deepLair) this.containDeepLair(); // the-deep.ts DEEP_SPECIALS `contain`: a lair beast set back on open ground
     this.tickStalker(dt, now); // release 678
+    if (this.save.kiBlast?.granted !== true && (this._kiGrantCheck = (this._kiGrantCheck || 0) - dt) <= 0) { this._kiGrantCheck = 5; this.kiBlastGrant(); } // ki-blast.ts: the art earned (the Lattice opening, a milestone)
     if (this.area === "overworld" && (this._shoreCheck = (this._shoreCheck || 0) - dt) <= 0) { this._shoreCheck = .5; if ((this.save.materials?.wood || 0) >= WOOD.skiffCost && this.save.capabilities?.swim && !this.nearestObject() && !this.wayglassNear(false) && this.shoreWater() && now > (this.woodHintAt || 0)) { this.woodHintAt = now + 15000; this.message = `Act: build a skiff here (${WOOD.skiffCost} wood).`; } }
     // Release 283: dungeon water is deadly. Entered (or still swum) without stamina it drowns; otherwise it wounds quickly.
     if (this.swimming && !this.mechUp() && this.area === "dungeon" && !this.map.underwater) { /* release 507: not in the robot */ const toll = dungeonWaterToll(p, dt, this.save.maxHp); if (toll === Infinity) { p.hp = 0; this.message = "Out of stamina in the dark water: it drags you under."; } else if (toll > 0) { p.hp = Math.max(0, p.hp - toll); if (now > (this.swimMessageAt || 0)) { this.swimMessageAt = now + 4000; this.message = "The dungeon water bites: get out before your stamina gives."; } } }

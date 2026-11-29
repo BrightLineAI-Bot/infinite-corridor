@@ -89,21 +89,18 @@ test('artBlocked: no charge starts or releases mounted, aboard, gliding, falling
   const n = log.length; g.plungeRecoverUntil = clock.t + 5000; frame(g, clock, false); g.plungeRecoverUntil = 0; // let go while blocked
   assert.equal(log.length, n, 'the release fizzles'); assert.equal(g.weaponArts.armed, true, 'the stored charge is kept'); assert.equal(g.weaponArts.hold.on, false);
   idle(g, clock, 30); charge(g, clock, 1.15); idle(g, clock, 5); assert.equal(log.length, n + 1, 'free again: it releases'); assert.equal(g.weaponArts.armed, false);
-  { // the Iron Fists: a Ki Blast let go while blocked fizzles too, and the held punch is still thrown (as a tap)
+  { // the Iron Fists (2026-11-29: the art is the held Cyclone Heel): held while blocked, no spin begins; the held punch is thrown as a tap and the charge stays stored
     const { g, clock } = arena('iron-fists', { foes: [[5, 0]], awakened: false, art: 'ki-blast' }); for (let i = 0; i < 3; i++) { press(g, clock); idle(g, clock, 40); }
-    idle(g, clock, 40); assert.equal(g.weaponArts.armed, true); const shots = () => g.weaponArts.shots.filter((q) => q.on).length;
-    press(g, clock, 'attack'); for (let i = 0; i < 40; i++) frame(g, clock, true); assert.equal(g.weaponArts.hold.on, true);
-    g.plungeRecoverUntil = clock.t + 5000; frame(g, clock, false); g.plungeRecoverUntil = 0;
-    assert.equal(shots(), 0, 'no blast'); assert.equal(g.weaponArts.armed, true, 'still stored'); assert.equal(g.fistCombo?.step, 1, 'the dash punch was thrown'); }
+    idle(g, clock, 40); assert.equal(g.weaponArts.armed, true);
+    g.plungeRecoverUntil = clock.t + 5000; press(g, clock, 'attack'); for (let i = 0; i < 40; i++) frame(g, clock, true); g.plungeRecoverUntil = 0;
+    assert.equal(g.cycloneHeel, null, 'no spin'); assert.equal(g.weaponArts.armed, true, 'still stored'); assert.equal(g.fistCombo?.step, 1, 'the dash punch was thrown'); }
 });
 
-test('Ki Blast\'s ground slam needs the fists in hand: put away in the leap, a press is an ordinary plunge', () => {
-  // 2026-11-13: replaces the r940 axe-kick checks (the slam is a press now, not a landing burst)
-  const { s, g, clock } = arena('iron-fists', { foes: [[1, .2], [6, 0]], art: 'ki-blast' }); for (let i = 0; i < 3; i++) { press(g, clock); idle(g, clock, 40); }
-  idle(g, clock, 40); press(g, clock); idle(g, clock, 13); press(g, clock); idle(g, clock, 13); charge(g, clock, 1.15); idle(g, clock, 6); // 2026-11-14: the fists' contact delay runs in every area
-  assert.ok(clock.t < g.jumpUntil, 'airborne'); assert.equal(g.kiSlamReady(clock.t), true);
-  s.equipment.primary = { ...WEAPONS['verge-cleaver'](), awakened: { ...AWAKE } }; assert.equal(g.kiSlamReady(clock.t), false);
-  g.attackAction = 'attack'; g.airAttack(clock.t); g.attackAction = null; assert.equal(g.plunge?.kiSlam, undefined); assert.match(g.message, /Plunge/);
+test('Ki Blast\'s ground slam is retired (2026-11-29): with the fists and their art, an airborne press is an ordinary plunge', () => {
+  const { g, clock } = arena('iron-fists', { foes: [[1, .2], [6, 0]], art: 'ki-blast' }); for (let i = 0; i < 3; i++) { press(g, clock); idle(g, clock, 40); }
+  idle(g, clock, 40); g.jumpStart = clock.t; g.jumpUntil = clock.t + 500; g.plungeSpent = false;
+  g.attackAction = 'attack'; g.airAttack(clock.t); g.attackAction = null; assert.ok(g.plunge, 'a plunge'); assert.equal(g.plunge.kiSlam, undefined); assert.match(g.message, /Plunge/);
+  assert.equal(typeof g.kiSlamReady, 'undefined'); assert.equal(typeof g.artLeap, 'undefined');
 });
 
 test('Close View: the awakened Verge Cleaver\'s weighted swings count at contact and the third releases the Fissure', () => {

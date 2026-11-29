@@ -57,14 +57,14 @@ test('Arcane Edge charges ride fists and melee tools, never shots', () => {
   assert.equal(edgeCharges(g).n, ARCANE_EDGE.hits, 'a shot spends nothing'); assert.equal(b - e.hp, 0);
 });
 
-test('the skills\' melee stat parts are data, and the totals are as before', () => {
+test('the skills\' melee stat parts are data; Ember Form\'s flat melee part is gone (2026-11-29: a share on melee blows instead, constellation.ts EMBER_FORM_MELEE)', () => {
   const r = 3, act = (id) => ({ id });
-  assert.equal(skillMeleeBonus(act('ember-form'), r), 2 + r * 2); assert.equal(skillMeleeBonus(act('force-channel'), r), r * 2); assert.equal(skillMeleeBonus(act('quickening'), r), 0); assert.equal(skillMeleeBonus(null, r), 0);
+  assert.equal(skillMeleeBonus(act('ember-form'), r), 0); assert.equal(skillMeleeBonus(act('force-channel'), r), r * 2); assert.equal(skillMeleeBonus(act('quickening'), r), 0); assert.equal(skillMeleeBonus(null, r), 0);
   assert.ok(Math.abs(skillReachBonus(act('ember-form'), r) - (.12 + .06 * r)) < 1e-12); assert.equal(skillReachBonus(act('force-channel'), r), 0);
   assert.ok(SKILL_MELEE['ember-form'] && SKILL_MELEE['force-channel']);
   const { s: s0 } = arena(), { s: s1 } = arena({ ember: true }), d0 = characterStats(s0), d1 = characterStats(s1);
-  assert.equal(d1.meleeBonus - d0.meleeBonus, 2 + 3 * 2); assert.ok(Math.abs(d1.attackReach - d0.attackReach - (.12 + .06 * 3)) < 1e-12);
-  assert.equal(d1.skillMelee, 8); assert.equal(d0.skillMelee, 0); assert.ok(d1.skillReach > 0);
+  assert.equal(d1.meleeBonus - d0.meleeBonus, 0); assert.ok(Math.abs(d1.attackReach - d0.attackReach - (.12 + .06 * 3)) < 1e-12);
+  assert.equal(d1.skillMelee, 0); assert.equal(d0.skillMelee, 0); assert.ok(d1.skillReach > 0);
 });
 
 test('Ember Form: more damage and reach on the Iron Fists\' punch', () => {
@@ -89,11 +89,11 @@ test('Ember Form: more damage and reach on the Great Sweep and Hammerfall', () =
   assert.ok(h1.damage > h0.damage, 'hammer damage');
 });
 
-test('the Blunderbuss is unchanged: a physical shot, its pellets read the melee stat as before; no Spellblade, no Ember Skin', () => {
+test('the Blunderbuss: a physical shot, its pellets read the melee stat; no Spellblade, no Ember Skin, and (2026-11-29) no Ember Form: its share is on melee blows only', () => {
   const fire = (opts) => { const { g } = arena({ secondary: blunderbuss(), ...opts }); g.fireSecondary(1000, { x: 1, y: 0 }); return g.projectiles.filter((q) => q.glyphHost === 'tool'); };
   const p = fire({}), q = fire({ ember: true }), b = fire({ spellblade: true });
   assert.ok(p.length >= 3 && p.every((x) => x.damageType === 'physical' && !x.brawler && !x.melee), 'pellets, never melee');
-  assert.equal(q[0].damage - p[0].damage, 8, 'Ember Form\'s melee bonus on the physical channel, as before');
+  assert.equal(q[0].damage - p[0].damage, 0, 'Ember Form no longer raises a shot (it was +8 on the physical channel)');
   assert.equal(b[0].damage, p[0].damage, 'Spellblade does not touch it');
 });
 

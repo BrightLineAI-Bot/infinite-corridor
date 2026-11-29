@@ -107,7 +107,7 @@ test('found like the others: a guardian always leaves one of the first ten; a ki
 });
 
 // Damage per second with the real loop at 60 fps, the awakened fists with two Echoes in the fists and n Gathered Breath in the coat.
-function fistArena(n) { const g = fists(0); const s = g.save; s.equipment.primary.awakened = { resonance: 'wildfire', version: 1 }; s.glyphs.echo = 2; for (let i = 0; i < 2; i++) assert.equal(socketGlyph(s, 'melee', i, 'echo').ok, true); breathe(s, n); return g; }
+function fistArena(n) { const g = fists(0); const s = g.save; s.equipment.primary.awakened = { resonance: 'wildfire', version: 1 }; breathe(s, n); return g; } // 2026-11-29: no Echo glyphs (every step charges without them, and they would add afterimage punches)
 const opens = (g) => g.fistBeat ? g.fistBeat.opens : (g.fistRecoverUntil || 0);
 const charger = (offset) => (g, t, st) => { const HOLD = (F.tapGrace + F.perfect[0] * (g.fistCharge?.scale || 1)) * 1000 + 1;
   if (st.holding) { if (g.fistCharge) { st.seen = true; if (t - g.fistCharge.start >= HOLD) { st.holding = false; return [false, false]; } return [false, true]; }
@@ -124,7 +124,7 @@ test('damage per second at 0-3 copies: the rhythm stays on top and pulls away; t
   for (const n of [0, 1, 2, 3]) {
     const mash = Math.max(...[2, 3, 6].map((k) => dps(masher(k), n))), tap = dps(taps, n), rhythm = dps(charger(0), n), off = Math.max(dps(charger(-60), n), dps(charger(F.gate * 1000 * (F.beat[1] - F.beat[0]) + 20), n));
     rows.push({ n, mash, tap, rhythm, off });
-    if (n === 0) { Object.assign(base, { mash, tap }); const edge = rhythm / Math.max(mash, tap); assert.ok(edge >= 1.15 && edge <= 1.3, `the base edge ${((edge - 1) * 100).toFixed(1)}%`); }
+    if (n === 0) { Object.assign(base, { mash, tap }); const edge = rhythm / Math.max(mash, tap); assert.ok(edge >= 1.12 && edge <= 1.3, /* 1.15 before 2026-11-29 (C2: beatShare 1.3, rhythmBonus unchanged) */ `the base edge ${((edge - 1) * 100).toFixed(1)}%`); }
     else { assert.ok(Math.abs(mash - base.mash) < .01 && Math.abs(tap - base.tap) < .01, 'taps and mashing have no charge to shorten'); assert.ok(rhythm > rows[n - 1].rhythm, 'each copy pulls the rhythm further ahead'); }
     assert.ok(rhythm > Math.max(mash, tap), `${n}: rhythm ${rhythm.toFixed(2)} on top`); assert.ok(off <= tap, `${n}: off-rhythm ${off.toFixed(2)} under taps ${tap.toFixed(2)}`);
   }

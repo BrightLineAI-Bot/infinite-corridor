@@ -3,6 +3,7 @@
 import test from 'node:test';
 import { swingTo } from './swing-helpers.ts';
 import assert from 'node:assert/strict';
+import { mightMastery } from '../src/brawler-spells.ts'; // 2026-11-29: Might Mastery
 import { freshSave } from '../src/types.ts';
 import { Game, characterStats, scaledBonus } from '../src/game.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -87,9 +88,12 @@ test('switching the table switches the stat', () => {
 test('power stays where it was: the matched build hits as the old Might build did, a balanced build is unchanged', () => {
   const rows = [['weapon', 'Salvage Blade', 'magic'], ['weapon', 'Cinder Pike', 'stamina'], ['tool', 'Needle Caster', 'stamina'], ['tool', 'Blunderbuss', 'stamina'], ['weapon', 'Verge Cleaver', 'might'], ['tool', 'Rift Bombard', 'might'], ['tool', 'Great Sweep', 'might'], ['tool', 'Lumen Spindle', 'magic']];
   for (const [kind, name, stat] of rows) {
-    const oldMight = withOldTables(() => dealt(kind === 'tool' && stat === 'magic' ? 'magic' : 'might', kind, name)), now = dealt(stat, kind, name);
+    // 2026-11-29: under the old tables every piece read Might, so it now also takes Might Mastery there; a piece that does not
+    // scale with Might never takes it, so it is measured against the old matched build without the Mastery
+    const mastery = stat === 'might' || (kind === 'tool' && stat === 'magic') ? 1 : mightMastery({ stats: BUILDS.might });
+    const oldMight = Math.round(withOldTables(() => dealt(kind === 'tool' && stat === 'magic' ? 'magic' : 'might', kind, name)) / mastery), now = dealt(stat, kind, name);
     assert.ok(Math.abs(now - oldMight) <= Math.max(1, oldMight * .02), `${name}: ${stat} build now ${now}, old matched build ${oldMight}`);
-    const oldBalanced = withOldTables(() => dealt('balanced', kind, name)), nowBalanced = dealt('balanced', kind, name);
+    const oldBalanced = Math.round(withOldTables(() => dealt('balanced', kind, name)) / (mastery === 1 ? 1 : mightMastery({ stats: BUILDS.balanced }))), nowBalanced = dealt('balanced', kind, name);
     assert.ok(Math.abs(nowBalanced - oldBalanced) <= 1, `${name}: balanced ${oldBalanced} -> ${nowBalanced}`);
   }
 });

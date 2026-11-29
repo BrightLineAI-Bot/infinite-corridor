@@ -38,7 +38,19 @@ export const SANCTUARY = { leech: .12 };
 // same stat); `reach` stretches every melee source (a swing's range, a punch's, Hammerfall's and the Great Sweep's reach) by that
 // share, and as before a tool shot's range (attackReach). game.ts characterStats skillMelee / skillReach. Tim (2026-11-19) left
 // the shots as they are; hit-cast-passives.ts isMeleeSource draws the melee line for the on-hit buffs.
-export const SKILL_MELEE = { "ember-form": { melee: [2, 2], reach: [.12, .06] }, "force-channel": { melee: [0, 2] } };
+// Ember Form's melee part (Tim, 2026-11-29: "it should synergize with all melee hits"; it was a flat +2 + 2 x rank on the melee
+// bonus, worthless late) is now a share on every melee blow while it holds: EMBER_FORM_MELEE, x (1 + base + perRank x rank) on
+// weapon swings and their Echo copies, weapon arts and awakened moves, the Iron Fists (afterimages included), the held Cyclone
+// Heel, Hammerfall, the Great Sweep (Mirage of Blades too), the Ki Blast item and the Shadow Clone's swing (game.ts
+// emberScale). The Driver's Whip's Cripple clones keep their own link (drivers-whip.ts CRIPPLE_CLONE.ember), never both; the
+// Quandrix Staff (magic) and tool shots take none. Its reach part stays here.
+export const SKILL_MELEE = { "ember-form": { reach: [.12, .06] }, "force-channel": { melee: [0, 2] } };
+export const EMBER_FORM_MELEE = Object.freeze({ base: .08, perRank: .03 });
+export function emberMeleeScale(save) {
+  const a = save?.magicSkills?.active; if (!a || a.id !== "ember-form" || !(Number(a.remaining) > 0)) return 1;
+  const rank = Math.max(1, Math.min(APERTURE_SKILLS["ember-form"].maxRank, skillRank(save, "ember-form") || 1));
+  return 1 + EMBER_FORM_MELEE.base + EMBER_FORM_MELEE.perRank * rank;
+}
 const skillPart = (active, rank, key) => { const q = active && SKILL_MELEE[active.id]?.[key]; return q ? q[0] + q[1] * (Number(rank) || 0) : 0; };
 export const skillMeleeBonus = (active, rank) => skillPart(active, rank, "melee");
 export const skillReachBonus = (active, rank) => skillPart(active, rank, "reach");
@@ -477,4 +489,4 @@ function awakenedMove(item) {
   const key = weaponKey(item); for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
-export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down, yanking foes in, while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";
+export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that drags foes in), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";

@@ -75,6 +75,19 @@ export const RIFT_MINE = { max: 3, join: 1, graceMs: 1500, voidMs: 6000, tickMs:
 // starts the count again. The meter building does not.
 export const ENCUMBERED = { durationMs: 10000, takenMul: 1.05, dealtMul: .95, gain: 1, dry: .5, decayDelayMs: 3000, decayPerSec: .15,
   threshold: { share: .3, min: 12, factor: { ordinary: 1, elite: .7, revenant: .5, boss: .5 } }, tiers: [1, 1.5, 2.25] };
+// Severed (Tim, 2026-11-29): the Verge Cleaver's own build-up status, built as Encumbered is. Every Verge Cleaver blow (its swings,
+// its arts and awakened moves) that lands fills a meter on the foe by `gainShare` of the damage it dealt (so the Might-scaled
+// blow, Might Mastery included, fills it: more Might, faster); an Echo copy of a swing by `echoShare` of that; while Ember Form
+// holds x`emberMul`; for `sharpen.seconds` after Lava Slash lands x`sharpen.mul` (game.ts severSharpen). At the foe's threshold
+// (`threshold`: `share` of its maximum health x its class `factor` (monster-pack.ts staggerClass), never under `min`, x
+// `tiers[tier]`) the ground erupts under it: one extra blow, `burst[class]` of its maximum health x Might Mastery (never more
+// than `bossCap` of it on a boss or revenant, `cap` on anything else), straight to health (no hit: no on-hit effects, glyphs or Echoes). The meter empties and fills nothing
+// for `busyMs` while the eruption resolves; each proc raises the foe's tier (harder next time), and every `calm` s (the freeze's
+// calm by class, as Encumbered's) without a proc drops it one. With no Cleaver blow for `decayDelayMs` the meter drains
+// `decayPerSec` of the threshold a second. Runtime only (the per-foe mark, as Encumbered), on frame time.
+export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: { seconds: 8, mul: 2 }, busyMs: 400,
+  threshold: { share: .3, min: 12, factor: { ordinary: 1, elite: .7, revenant: .45, boss: .45 } }, tiers: [1, 1.6, 2.5, 4],
+  burst: { ordinary: .15, elite: .08, revenant: .03, boss: .03 }, bossCap: .1, cap: .3, decayDelayMs: 3000, decayPerSec: .15, flash: .9 };
 // Casting Wind (Tim's "Second Wind": that name is taken, Light Feet's secondary form): each spell cast gives back `share` of maximum
 // stamina. A cast paid in stamina under Essence Walk gives back at most `essenceShare` of what it cost, so the walk always costs.
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
@@ -151,7 +164,7 @@ function state(game) {
     const n = RAPID_RELOAD.ring;
     const k = RIFT_MINE.max;
     S = game._hcp = { maskAt: NaN, maskSave: null, mask: 0, pocketAt: -Infinity, pocketSpells: {}, edge: { n: 0, el: null, at: -Infinity, riding: false },
-      casts: 0, echoDue: false, windDue: 0, mines: [], encLive: false, encSeen: false,
+      casts: 0, echoDue: false, windDue: 0, mines: [], encLive: false, encSeen: false, sevSeen: false,
       rift: { n: 0, xs: new Array(k).fill(0), ys: new Array(k).fill(0), left: 0, where: "" },
       void: { on: false, n: 0, xs: new Array(k).fill(0), ys: new Array(k).fill(0), left: 0, tick: 0, dmg: 0, where: "" }, rr: { next: 1, ids: new Array(n).fill(0), cost: new Array(n).fill(0), counted: new Array(n).fill(0), n: 0, paid: [0, 0, 0], readyAt: -Infinity, last: 0 } };
   }
@@ -174,7 +187,7 @@ export const powerAegisLeft = (game, now) => { const u = Number(game?.powerAegis
 const MARK = Symbol("hitCastMark");
 function mark(e) {
   let r = e[MARK];
-  if (!r) { r = { n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
+  if (!r) { r = { n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
   return r;
 }
 export const passiveMarkOf = (e) => e?.[MARK] || null;
@@ -428,6 +441,41 @@ function tickEncumbered(game, S, dt) {
   // so a marked foe met again after leaving the place picks up where its clock stopped
 }
 
+// ---------------------------------------------------------------- Severed (SEVERED)
+const sevRow = (L, cls) => L[cls || "ordinary"] ?? L.ordinary;
+export const severTierScale = (tier = 0) => { const L = SEVERED.tiers, k = Math.max(0, Math.floor(Number(tier) || 0)); return L[Math.min(L.length - 1, k)]; };
+export function severThreshold(e, cls = null, tier = 0) {
+  const T = SEVERED.threshold, max = Number(e?.maxHp) || Number(e?.hp) || 0;
+  return Math.max(T.min, max * T.share * sevRow(T.factor, cls)) * severTierScale(tier);
+}
+// The eruption's damage on `e` (before nothing else: straight to health): its class's share of its maximum health x `mastery`.
+export function severBurst(e, cls = null, mastery = 1) {
+  const max = Number(e?.maxHp) || 0, k = Math.max(1, Number(mastery) || 1);
+  const share = sevRow(SEVERED.burst, cls) * k, cap = cls === "boss" || cls === "revenant" ? SEVERED.bossCap : SEVERED.cap;
+  return Math.max(1, Math.round(max * Math.min(cap, share)));
+}
+export const severMeterOf = (e) => { const r = e?.[MARK]; return r && r.sev > 0 && r.sevTh > 0 ? Math.min(1, r.sev / r.sevTh) : 0; };
+export const severTierOf = (e) => e?.[MARK]?.sevTier || 0;
+// A Verge Cleaver blow that dealt `amount` to `e`; `scale`: the gain's multiplier (echo, Ember Form, the sharpened blade). Fills the
+// meter; at the threshold calls game.severedProc(e, cls) and returns true.
+export function severBuild(game, e, amount, cls = null, scale = 1) {
+  if (!e || e.dead || unharmablePerson(e) || !(amount > 0) || !Number.isFinite(amount) || !(scale > 0)) return false;
+  const r = mark(e); if (r.sevBusy > 0) return false; // no build-up while the eruption resolves
+  const S = state(game), th = severThreshold(e, cls, r.sevTier); r.sevTh = th; r.sevCls = cls; r.sev += amount * SEVERED.gainShare * scale; r.sevIdle = 0; S.sevSeen = true;
+  if (r.sev < th) return false;
+  r.sev = 0; r.sevBusy = SEVERED.busyMs / 1000; r.sevTier = Math.min(SEVERED.tiers.length - 1, r.sevTier + 1); r.sevCalm = 0;
+  game.severedProc?.(e, cls); return true;
+}
+function tickSevered(game, dt) {
+  const list = game.enemies || [], wait = SEVERED.decayDelayMs / 1000;
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i]?.[MARK]; if (!r) continue;
+    if (r.sevBusy > 0) r.sevBusy = Math.max(0, r.sevBusy - dt);
+    if (r.sevTier > 0 && (r.sevCalm += dt) >= freezeRow(r.sevCls).calm) { r.sevTier--; r.sevCalm = 0; }
+    if (r.sev > 0) { r.sevIdle += dt; if (r.sevIdle >= wait) r.sev = Math.max(0, r.sev - r.sevTh * SEVERED.decayPerSec * dt); }
+  }
+}
+
 // ---------------------------------------------------------------- charged releases (Rapid Reload)
 // A new charged release: its id, to set as `rr` on what it fires. `cost`: stamina it took (0 for most).
 export function chargedRelease(game, cost = 0) {
@@ -449,6 +497,7 @@ export function tickHitCastPassives(game, dt, now) {
   const step = dt > 0 && Number.isFinite(dt) ? dt : 0;
   if (S.rift.n > 0 || S.void.on) tickRift(game, S, step, now); // Glyph Mine × Rift Step
   if (S.encSeen) tickEncumbered(game, S, step); // Encumbered: its clock and the meters' decay
+  if (S.sevSeen) tickSevered(game, step); // Severed: the eruption's busy time, the calm-down and the meters' decay
   const w = WIND.get(game.save); if (w > 0) WIND.set(game.save, Math.max(0, w - (dt > 0 ? dt : 0)));
   if (S.mines.length) {
     const G = GLYPH_MINE, where = game.areaId?.() ?? "", list = game.enemies || [];
