@@ -10657,7 +10657,7 @@ export class Game {
   }
   cycloneHeldFinish(now) {
     const q = this.cycloneHeel, F = IRON_FISTS; this.cycloneHeel = null; this._cycloneLoop = null; if (!q) return;
-    this.fistRecoverUntil = now + F.gate * 1000; // the chain starts again at the cross on its gate
+    this.fistRecoverUntil = now + this.fistGateMs(); // the chain starts again at the cross on its gate
     this.fistCombo = { step: this.fistSteps(), until: now + F.window * 1000, landed: [], lead: "right", level: 0 };
     this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step: 4, ax: q.dirX, ay: q.dirY };
   }
@@ -10692,7 +10692,7 @@ export class Game {
   }
   cycloneFinish(now) {
     const q = this.cycloneHeel, F = IRON_FISTS; this.cycloneHeel = null; if (!q) return;
-    this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + F.gate * 1000);
+    this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + this.fistGateMs());
     this.fistCombo = { step: this.fistSteps(), until: now + F.window * 1000, landed: [], lead: "right", level: q.level }; // the chain starts again at the cross, on the beat
     this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step: 4, ax: q.dirX, ay: q.dirY };
   }
@@ -12776,6 +12776,10 @@ export class Game {
   // The training combo (2026-11-13; brawler-spells.ts IRON_FISTS): right cross, left jab, right uppercut and, awakened, the
   // roundhouse kick (weapon-arts.ts AWAKENED_ARTS.moves.roundhouse), looping on one rhythm: every step is followed by the
   // same gate (`fistRecoverUntil`), and the chain starts again at the cross once `window` s pass with no press.
+  // The gate after a step (brawler-spells.ts IRON_FISTS.gate) at the fists' attack speed: the melee glyphs' cooldown multiplier
+  // (Heavy 25% slower, Swift 25% faster) and armor attack speed, as they scale every other weapon's swing (2026-11-29: the gate
+  // used to ignore them, so a Heavy glyph was +35% damage for nothing).
+  fistGateMs() { const n = IRON_FISTS.gate * 1000 * this.glyphLoadout("melee").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed); return Number.isFinite(n) && n > 0 ? n : IRON_FISTS.gate * 1000; }
   fistSteps() { return awakenedFor(this.save) === "roundhouse" ? IRON_FISTS.punches.length + 1 : IRON_FISTS.punches.length; }
   fistStepSpec(step) { return step > IRON_FISTS.punches.length ? AWAKENED_ARTS.moves.roundhouse : IRON_FISTS.punches[step - 1]; }
   fistNextStep(now = this.lastUpdateNow || 0) { const c = this.fistCombo; return c && now <= c.until && c.step < this.fistSteps() ? c.step + 1 : 1; }
@@ -12840,7 +12844,7 @@ export class Game {
     if(!delayed){this.effects.push(effect);this.fistChop(effect,d,now);this.fistAfterimages(effect);}
     if (step === 1) this.save.fistOpeningHand = fistLead; // kept for older readers: always the right now
     this.fistCombo = { step, until: now + F.window * 1000, landed: [...before, delayed ? false : landed], lead: fistLead, level: fistCalloutLevel(perfect, onBeat) /* the HUD status meter (FIST_CALLOUT): presentation only */ }; // the chain loops: after the last step the cross comes next
-    this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + F.gate * 1000); this.fistQueued = null;
+    this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + this.fistGateMs()); this.fistQueued = null;
     this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step, ax: d.x, ay: d.y }; if (rhythm) this.fistFlash = { at: now, rhythm: true }; // the next beat: the ball goes out with this step and is home as its window opens
     if(!delayed)this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, d, now, 1, true); // release 503: the Shadow Clone throws a plain arc swing with each step
     const chained = now < (p.fistVisualUntil || 0) || now < (p.actionVisualUntil || 0); // a step thrown out of the last one's guard (Close View starts it from the guard)

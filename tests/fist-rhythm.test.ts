@@ -129,7 +129,8 @@ test('damage per second: the perfect charge rhythm is the clear top; perfect tap
     assert.ok(edge >= 1.12 && edge <= 1.35, /* 1.15 before 2026-11-29: C2 raised the on-beat tap (beatShare 1.3) more than the rhythm blow, whose flat bonus is unchanged */ `${awakened ? 'awakened' : 'unawakened'}: rhythm ${rhythm.toFixed(2)} is ${((edge - 1) * 100).toFixed(1)}% above ${best.toFixed(2)}`);
     assert.ok(off <= tap, `off-rhythm charging ${off.toFixed(2)} is no better than perfect taps ${tap.toFixed(2)}`);
     // mashing is not made worse: the measured rates before the rhythm (r953 pending: 8.37, 8.66, 8.92 awakened at every 2, 3, 6 frames)
-    if (awakened) for (const [n, was] of [[2, 8.37], [3, 8.66], [6, 8.92]]) assert.ok(dps(masher(n)).dps >= was - .01, `mashing every ${n} frames`);
+    // 2026-11-29, the fists trim: every share x.7 (brawler-spells.ts IRON_FISTS), so the same rates in fists' power x.69
+    if (awakened) for (const [n, was] of [[2, 8.37 * .69], [3, 8.66 * .69], [6, 8.92 * .69]]) assert.ok(dps(masher(n)).dps >= was - .01, `mashing every ${n} frames`);
     // no mix of charged and tapped steps beats charging every move
     for (const charged of [[1, 2], [3, 4], [1], [3]]) assert.ok(dps(mixed(charged), { awakened }).dps < rhythm, `charging only ${charged}`);
   }
