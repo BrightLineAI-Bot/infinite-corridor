@@ -29,6 +29,8 @@ export const CASTABLES = {
   "spell:fire-burst": { kind: "spell", id: "fire-burst", symbol: "✺", attr: "fire" }, // release 547
   "spell:imbue-weapon": { kind: "spell", id: "imbue-weapon", symbol: "✧", attr: "force" }, // Imbue Weapon (2026-11-04)
   "spell:essence-walk": { kind: "spell", id: "essence-walk", symbol: "∿", attr: "wind" }, // Essence Walk (2026-11-05)
+  "spell:cripple-vortex": { kind: "spell", id: "cripple-vortex", symbol: "⟲", attr: "dusk" }, // the Cripple kit (2026-11-29; cripple-spells.ts)
+  "spell:kneecapper": { kind: "spell", id: "kneecapper", symbol: "☄", attr: "dusk" },
   "skill:ember-form": { kind: "skill", id: "ember-form", symbol: "✶", attr: "fire" },
   "skill:quickening": { kind: "skill", id: "quickening", symbol: "≫", attr: "wind" },
   "skill:aerial-step": { kind: "skill", id: "aerial-step", symbol: "⇡", attr: "wind" },
@@ -319,7 +321,7 @@ export function slotReadiness(save, slot, legacySpellRemaining = 0) {
   const c = slotted(save, slot);
   if (!c) return { remaining: 0, duration: 0, empty: !slotTool(save, slot) };
   const cd = save.magicSkills.cooldowns || {};
-  if (c.kind === "spell") return { remaining: Math.max(cd[`spell:${c.id}`] || 0, c.id === save.equippedSpell ? legacySpellRemaining : 0), duration: SPELLS[c.id].cooldown };
+  if (c.kind === "spell") return { remaining: Math.max(cd[`spell:${c.id}`] || 0, c.id === save.equippedSpell ? legacySpellRemaining : 0), duration: SPELLS[c.id].cooldown, ...(SPELLS[c.id].stamina > 0 ? { staCost: SPELLS[c.id].stamina } : {}) }; // the Cripple spells: their stamina, shown on the slot
   if (c.id === "aerial-step") { const charges = aerialChargesNow(save); return { remaining: charges > 0 ? 0 : cd[c.id] || 0, duration: APERTURE_SKILLS[c.id].cooldown, charges }; } // its charges (2026-11-15): ready while one is held
   return { remaining: cd[c.id] || 0, duration: APERTURE_SKILLS[c.id].cooldown };
 }

@@ -143,8 +143,9 @@ import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.ts"; // the Wild Stego
 import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.ts"; // the Earth Apatosaurus (Tim, 2026-11-18)
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
-import { applyCripple, crippleStacks, tickCripple, clearCripple } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
+import { CRIPPLE_VORTEX, KNEECAPPER, vortexFoeCut, inVortex, normalizeVortex, savedVortex, vortexHeal, kneecapFlight } from "./cripple-spells.ts"; // the Cripple kit's two spells
 import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.ts"; // the Stego Bait: the severed tail, the item and its lure
 import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.ts";
 import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.ts"; // release 795: the grand halls' murals
@@ -248,7 +249,7 @@ export function shiftClocks(game, d) {
 export const DODGE_COST = { base: 15, min: 0 };
 export const CAST_GESTURES=Object.freeze({
   'cinder-dart':'focus-forward','ember-ring':'outward-ring','grave-sun':'raised-orb','shadow-clone':'dusk-split','gravity-well':'compression','stillpoint':'time-ward',
-  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','orbit-volley':'orbit-gather',
+  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','orbit-volley':'orbit-gather','cripple-vortex':'outward-ring','kneecapper':'focus-forward',
   'ember-form':'form-rise',quickening:'acceleration','veil-guard':'body-ward','force-channel':'power-draw','aerial-step':'traversal-brace','rift-step':'rift-fold',
 });
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
@@ -1383,14 +1384,16 @@ export const VEIL_GUARD = Object.freeze({ base: .12, perRank: .08 });
 export const toughness = (maxHp, reduction) => Math.round((Number(maxHp) || 0) / (1 - reductionGuard(reduction)));
 // The Threat Sigil (Tim, 2026-11-26): the table, the step and its save record live in stages.ts (THREAT_SIGIL; re-exported above).
 export const threatHealth = (step) => 1 + THREAT_SIGIL.health * Math.max(0, step);
-// The skill layer: every Aperture skill guard holding now, summed, capped at DAMAGE_LAYERS.skillCap.
-export function skillReduction(save) {
-  const veil = save?.magicSkills?.active?.id === "veil-guard" ? VEIL_GUARD.base + VEIL_GUARD.perRank * skillRank(save, "veil-guard") : 0;
-  return Math.max(0, Math.min(DAMAGE_LAYERS.skillCap, extraReduction(save) + veil));
+// The skill layer: every Aperture skill guard holding now, summed, capped at DAMAGE_LAYERS.skillCap. `foeCut`: a guard against
+// this one foe's blow, summed in under the same cap (Cripple Vortex: game.vortexCut, cripple-spells.ts CRIPPLE_VORTEX.cut).
+export function skillReduction(save, foeCut = 0) {
+  const veil = save?.magicSkills?.active?.id === "veil-guard" ? VEIL_GUARD.base + VEIL_GUARD.perRank * skillRank(save, "veil-guard") : 0, cut = Math.max(0, Number(foeCut) || 0);
+  return Math.max(0, Math.min(DAMAGE_LAYERS.skillCap, extraReduction(save) + veil + cut));
 }
 // The share of a foe's blow that lands (see DAMAGE_LAYERS). `guarded`: a ward guard holds and this blow is one it takes.
-export function damageTakenScale(save, guarded = false, stats = characterStats(save)) {
-  const L = DAMAGE_LAYERS, layers = (1 - reductionGuard(stats.damageReduction)) * (1 - skillReduction(save)) * (guarded ? L.guard : 1) * hurtScale(save);
+// `foeCut`: the skill-layer guard against the foe that dealt it (skillReduction), never past skillCap or the floor.
+export function damageTakenScale(save, guarded = false, stats = characterStats(save), foeCut = 0) {
+  const L = DAMAGE_LAYERS, layers = (1 - reductionGuard(stats.damageReduction)) * (1 - skillReduction(save, foeCut)) * (guarded ? L.guard : 1) * hurtScale(save);
   return Math.max(L.floor, layers) * (1 + THREAT_SIGIL.damage * threatStep(save));
 }
 export function reductionCurve(raw) { const D = DAMAGE_REDUCTION, r = Math.max(0, Number(raw) || 0); if (r <= D.soft) return r; const x = r - D.soft; return D.soft + (D.cap - D.soft) * x / (x + D.knee); }
@@ -2476,7 +2479,7 @@ export function updateProjectiles(
       if(p.hostile&&player&&Math.hypot(player.x+.5-p.x,player.y+.52-p.y)<.46){
         p.dead=true;p.impact={x:p.x,y:p.y};onPlayerHit(p);break;
       }
-      if(p.hostile)continue;
+      if(p.hostile||p.lob)continue; // Kneecapper (cripple-spells.ts): a lobbed ball flies over foes and bursts where it lands
       // Release 643 (Tim: "if it passes through their body, and then it arcs back on its homing track, and it passes through their
       // body again... that should be three separate instances of damage"): a projectile that survives a hit forgets a body once it
       // has left it, so every separate pass through it is a new hit.
@@ -2916,10 +2919,10 @@ export function actionReadiness(game, now = 0) {
       cost: Math.round(dodgeCost(game.save)),
     },
     jump: { remaining: jump / 1000, duration: 0.52 },
-    spell: essenceReadiness(game, "a", slotReadiness(game.save, "a", spell)),
-    spell2: essenceReadiness(game, "b", slotReadiness(game.save, "b", spell)),
-    spell3: essenceReadiness(game, "c", slotReadiness(game.save, "c", spell)), // release 874: slot C
-    utility: essenceReadiness(game, "d", slotReadiness(game.save, "d", spell)), // 2026-11-15: slot D, the utility button
+    spell: staminaReadiness(game, essenceReadiness(game, "a", slotReadiness(game.save, "a", spell))),
+    spell2: staminaReadiness(game, essenceReadiness(game, "b", slotReadiness(game.save, "b", spell))),
+    spell3: staminaReadiness(game, essenceReadiness(game, "c", slotReadiness(game.save, "c", spell))), // release 874: slot C
+    utility: staminaReadiness(game, essenceReadiness(game, "d", slotReadiness(game.save, "d", spell))), // 2026-11-15: slot D, the utility button
     ...triceratopsReadiness(game),
     potion: {
       remaining: 0,
@@ -2945,6 +2948,9 @@ export function triceratopsReadiness(game) {
 }
 // Essence Walk (brawler-spells.ts ESSENCE_WALK): while it runs, a slot whose spell is recovering reads as castable for its
 // stamina cost (`essence`), unavailable when stamina is short, instead of counting its cooldown down.
+// A spell with a stamina cost (the Cripple spells, SPELLS[id].stamina; spell-slots.ts slotReadiness `staCost`): not available
+// while the stamina is short of it. The HUD shows the cost as "N STA" when it is ready.
+export function staminaReadiness(game, state) { return state?.staCost > 0 && !(state.remaining > 0) && state.essence == null ? { ...state, available: (game.player?.stamina || 0) >= state.staCost } : state; }
 export function essenceReadiness(game, slot, state) {
   if (!(state?.remaining > 0)) return state;
   const c = slotted(game.save, slot), cost = c?.kind === "spell" ? game.essenceCostFor?.(c.id) : null;
@@ -3484,6 +3490,7 @@ export class Game {
     { const r = normalizeCycloneHeel(s.playerRuntime.cycloneHeel); this.cycloneHeel = r?.v === CYCLONE_HEEL.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // the Cyclone Heel resumes mid-spin
     this.restoreHammerfallStartup(s.playerRuntime.hammerfallStartup);
     if (s.playerRuntime.infectorMites || this.mites) restoreMites(this, s.playerRuntime.infectorMites); // the Infector Mite: the live mites resume where they were
+    this.crippleVortex = this.player.hp > 0 ? normalizeVortex(s.playerRuntime.crippleVortex) : null; // Cripple Vortex: the aura resumes with its time left
     restoreQuandrixHold(this, s.playerRuntime.quandrixHold); // the Quandrix Staff's held or let-go hand resumes as let go, on its clock (quandrix-staff.ts)
     { const w = mapWidth(this.map, this.area), h = Math.floor((this.map?.tiles?.length || 0) / (w || 1)) || w, p = this.player; // release 736 (S9): a position far outside the map moved the Wayfarer a section on
       if (w > 0) { p.x = Math.max(-.24, Math.min(w - .76, Number.isFinite(p.x) ? p.x : 16)); p.y = Math.max(-.5, Math.min(h - .88, Number.isFinite(p.y) ? p.y : 16)); /* the footprint's own bounds (footprintOpen) */ } }
@@ -4679,6 +4686,7 @@ export class Game {
         pendingMeleeContact:this.savedPendingMeleeContact(clock)??(Number.isInteger(this.save.session.playerRuntime.pendingMeleeContact?.v)&&this.save.session.playerRuntime.pendingMeleeContact.v>3/* a future record kept opaque */?structuredClone(this.save.session.playerRuntime.pendingMeleeContact):null),
         hammerfallStartup:this.savedHammerfallStartup(),
         infectorMites:savedMites(this), // the Infector Mite (infector-mite.ts): the live mites, exactly resumed
+        crippleVortex:this.crippleVortex?savedVortex(this.crippleVortex):(Number.isInteger(this.save.session.playerRuntime.crippleVortex?.v)&&this.save.session.playerRuntime.crippleVortex.v>CRIPPLE_VORTEX.v?structuredClone(this.save.session.playerRuntime.crippleVortex):null), // Cripple Vortex (cripple-spells.ts): its time left, exactly resumed (a newer record kept opaque)
         toolSwing:this.toolSwing?normalizeToolSwing(this.toolSwing):(Number.isInteger(this.save.session.playerRuntime.toolSwing?.v)&&this.save.session.playerRuntime.toolSwing.v>GREAT_SWEEP_RECORD_VERSION?structuredClone(this.save.session.playerRuntime.toolSwing):null), // the Great Sweep mid-swing (great-sweep.ts; additive, schema 14; a newer record kept opaque)
         artRush:this.artRush?normalizeArtRush(this.artRush):(Number.isInteger(this.save.session.playerRuntime.artRush?.v)&&this.save.session.playerRuntime.artRush.v>LAVA_RUSH.v?structuredClone(this.save.session.playerRuntime.artRush):null), // the Lava Slash rush mid-way (additive, schema 14; a newer record kept opaque)
         quandrixHold:savedQuandrixHold(this)??(Number.isInteger(this.save.session.playerRuntime.quandrixHold?.v)&&this.save.session.playerRuntime.quandrixHold.v>QUANDRIX.release.record?structuredClone(this.save.session.playerRuntime.quandrixHold):null), // the Quandrix Staff's held or let-go hand (additive, schema 14; a newer record kept opaque)
@@ -5492,6 +5500,7 @@ export class Game {
     this.tickSweepFreezes(dt, now); // the awakened Great Sweep's freeze meters (their slow is a glyph slow, applied just below)
     tickGlyphStatus(this.enemies, dt, now, (e) => this.defeatEnemy(e), WAYFARER_DAMAGE.scale, vulnScale); // burns are the Wayfarer's (Tempo's window too)
     this.tickCripples(dt, now); // Cripple damage (cripple.ts)
+    if (this.crippleVortex) this.tickCrippleVortex(dt, now); // Cripple Vortex (cripple-spells.ts): its stacks and its leech, after the ticks it feeds on
     for (const [e, hp] of mountedHp) this.astralPlayerHit(e, Math.max(0,hp-Math.max(0,e.hp)));
     const due = (this.glyphTimers ||= []).filter((t) => t.at <= now);
     this.glyphTimers = this.glyphTimers.filter((t) => t.at > now);
@@ -7012,6 +7021,7 @@ export class Game {
     this.projectiles = [];
     this.effects = [];
     clearMites(this); // the Infector Mite: a death ends the mites out
+    this.crippleVortex = null; // and the Cripple Vortex
     this.eliteHazards=[];this.packEffects=[];Object.assign(eliteStateInPlace(this.save).status,{poison:0,poisonTick:0,stun:0,stunGuard:2});clearBleed(this.save);clearPoison(this.save);this.apatoPin=null;this.earthResolve=null;/* the Earth Apatosaurus's venom and coils end with the fall too */this.playerFire=null;this.frenzy=null;/* release 709: burning ends here too; 710: and the frenzy */ this.hatchlingFall(); /* the hatchling's buffs end; he goes to rest */ this.clearCarriedStates(); // release 736 (review F4): a grip, slow, confusion or stun, a glide or a swim never outlive a death
     input.reset?.();
     if (hole) { p.x = hole.x; p.y = hole.y; relocateIfStranded(p, this.map, mapWidth(this.map, "dungeon")); p.invulnerableUntil = now + 2000; this.fallen = null; for (const e of this.enemies) if (!e.dead) e.aggro = false; this.snapshotArea(); this.message = `${HOLE_DROPS.messages.woke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; this.sync(); return; } // the same floor; nothing lost (release 345)
@@ -7763,7 +7773,7 @@ export class Game {
     if (bossPaced(source) && options.source !== "astralDrain") amount *= BOSS_PACE.damage; // release 421 (the Astral Worm's drain keeps its release-307 size: it is also its heal)
     if (this.frenzy?.active) amount *= 1 + FRENZY.extra; // release 710: the frenzy takes more out of you
     amount *= weakenScale(source, now) * foeDealtScale(source); // Arcane Edge's Dusk: a weakened foe's blows take less; an Encumbered one's too (ENCUMBERED.dealtMul)
-    p.hp -= Math.max(1, Math.ceil(amount * damageTakenScale(this.save, this.guardRemaining > 0))); // defence pack: DAMAGE_LAYERS
+    p.hp -= Math.max(1, Math.ceil(amount * damageTakenScale(this.save, this.guardRemaining > 0, characterStats(this.save), this.vortexCut(source)))); // defence pack: DAMAGE_LAYERS; Cripple Vortex: a crippled foe inside it
     this.parryBlow(source, now, amount, null, options.source || null, PARRY_PACK); // Power Aegis: `amount` is what the blow carried
     if (options.source === "ramCharge" || options.source === "phaseCharge" ||
         options.source === "leapSlam" || options.source === "orb") this.noteHurtVisualImpact();
@@ -10877,6 +10887,8 @@ export class Game {
     if (spell.brawler) return this.castBrawler(spell, cds, key); // release 483
     if (spell.id === "orbit-volley") return this.castOrbitVolley(spell, cds, key); // release 487
     if (spell.id === "fire-burst") return this.castFireBurst(spell, cds, key); // release 547
+    if (spell.vortex) return this.castCrippleVortex(spell, cds, key); // the Cripple kit (cripple-spells.ts)
+    if (spell.kneecap) return this.castKneecapper(spell, cds, key);
     if (remaining > 0) {
       this.message = `${spell.name} recovers in ${Math.ceil(remaining)}s.`;
       return false;
@@ -10946,6 +10958,53 @@ export class Game {
     cds[key] = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown);
     this.recordCastVisual(spell.id,{},'cast',{origin:{x:centerShell.x,y:centerShell.y},target:{x:centerShell.x,y:centerShell.y},aim:d,sourceId:centerShell.id});
     echoEvent(this, "spell", now); this.message = `${spell.name}!`;
+    return true;
+  }
+  // The Cripple kit's spells (cripple-spells.ts). `payCast`: a spell's stamina (SPELLS[id].stamina), checked and spent only once
+  // the cast will go (never negative; under Essence Walk the walk's own price must be left over too). `spellMul`: the glyph,
+  // Pairing and armor multipliers every spell takes.
+  payCast(spell) {
+    const p = this.player, cost = Math.max(0, Math.round(Number(spell?.stamina) || 0)), need = cost + Math.max(0, Number(this._essencePaying) || 0);
+    if (!((p.stamina || 0) >= need)) { this.message = `${spell.name} needs ${cost} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
+    p.stamina = Math.max(0, (p.stamina || 0) - cost); return true;
+  }
+  spellMul(spell) { return this.glyphLoadout("spell", spell.id).mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
+  // Cripple Vortex: the aura (game.crippleVortex, saved as playerRuntime.crippleVortex). A recast while it runs renews it.
+  castCrippleVortex(spell, cds, key, now = this.lastUpdateNow || 0) {
+    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
+    if (!this.payCast(spell)) return false;
+    const V = CRIPPLE_VORTEX, was = this.crippleVortex, radius = V.radius * this.glyphLoadout("spell", spell.id).mods.radius;
+    this.crippleVortex = { v: V.v, left: V.duration, dur: V.duration, trickle: was ? was.trickle : 0 /* the first stack at once */, power: Math.min(V.maxPower, this.spellPower(spell, "stamina") * this.spellMul(spell) * V.perStack), radius, healSec: was?.healSec, healGiven: was?.healGiven || 0 };
+    cds[key] = this.spellCooldownFor(spell); echoEvent(this, "spell", now);
+    this.message = was ? "The vortex turns on, renewed." : "A vortex of rot turns round you.";
+    return true;
+  }
+  // The share a foe's blow loses to the aura (0 without it, or for a foe outside it).
+  vortexCut(e) { const r = this.crippleVortex; if (!r || !e || e.isPlayer || !(r.left > 0)) return 0; const p = this.player; return inVortex(e, p.x + .5, p.y + .45, r.radius || CRIPPLE_VORTEX.radius) ? vortexFoeCut(e, staggerClass(e)) : 0; }
+  // Per frame, after the Cripple ticks (tickGlyphs): the trickle of stacks, the leech, the clock. Nothing allocated.
+  tickCrippleVortex(dt, now) {
+    const r = this.crippleVortex; if (!r) return; const V = CRIPPLE_VORTEX, p = this.player;
+    if (!(p.hp > 0) || !(r.left > 0)) { this.crippleVortex = null; return; }
+    const cx = p.x + .5, cy = p.y + .45, R = r.radius || V.radius; r.trickle -= dt; const lay = r.trickle <= 0; if (lay) r.trickle += V.trickle.every; if (r.trickle <= 0) r.trickle = V.trickle.every;
+    let dealt = 0, laid = 0;
+    for (const e of this.enemies) { if (e.dead || e.isPlayer || e.farBelow || !inVortex(e, cx, cy, R)) continue;
+      dealt += Number(e._crippleDealt) || 0;
+      if (lay && laid < V.trickle.foes && this.miteFoeOk(e)) { this.crippleFoe(e, V.trickle.stacks, r.power); laid++; } }
+    const heal = Math.min(vortexHeal(r, dealt, this.save.maxHp || 60, now), Math.max(0, (this.save.maxHp || 60) - p.hp)); if (heal > 0) p.hp += heal;
+    r.left -= dt; if (!(r.left > 0)) { this.crippleVortex = null; this.message = "The vortex unwinds."; }
+  }
+  // Kneecapper: one lobbed ball (path "grenade", `lob`: it flies over foes) bursting where it lands; the burst lays the stacks.
+  castKneecapper(spell, cds, key, now = this.lastUpdateNow || 0) {
+    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
+    const K = KNEECAPPER, p = this.player, cx = p.x + .5, cy = p.y + .45, glyphs = this.glyphLoadout("spell", spell.id), reach = K.reach * glyphs.mods.range, t = this.reachLock();
+    const foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), spell.maxRange * AUTO_AIM.spellScale)?.e || null;
+    const d = foe ? projectileDirection(foe.x + .5 - cx, foe.y + .45 - cy, p.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing);
+    const dist = foe ? Math.min(reach, Math.hypot(foe.x + .5 - cx, foe.y + .45 - cy)) : reach, flight = kneecapFlight(dist);
+    if (!this.payCast(spell)) return false;
+    if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
+    const power = this.spellPower(spell, "stamina") * this.spellMul(spell);
+    this.projectiles.push({ id: `kneecapper-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, x: cx, y: cy, dx: d.x, dy: d.y, speed: dist / flight, life: flight, lobSpan: flight, damage: Math.max(1, Math.round(power)), damageType: "magic", path: "grenade", lob: true, age: 0, hits: {}, blastRadius: K.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, kneecap: { stacks: K.stacks, power: Math.min(CRIPPLE.maxPower, power * K.perStack) } });
+    cds[key] = this.spellCooldownFor(spell); echoEvent(this, "spell", now); this.message = `${spell.name}!`;
     return true;
   }
   // Release 487 (orbit-volley.ts): the first press gathers the orbs, the second launches them; left alone they go by
@@ -12733,6 +12792,7 @@ export class Game {
     if (id === "aegis") return left(this.aegisUntil || 0, BRAWLER.aegis.ms);
     if (id === "imbue-weapon") return left(this.imbueUntil || 0, IMBUE.seconds * 1000);
     if (id === "essence-walk") return left(this.essenceUntil || 0, ESSENCE_WALK.seconds * 1000);
+    if (id === "cripple-vortex") { const r = this.crippleVortex; return r && r.left > 0 && r.dur > 0 ? Math.min(1, r.left / r.dur) : 0; } // cripple-spells.ts
     if (id === "shadow-clone") return this.shadowCloneActive(now) && !this.shadowClone.marginalia && !this.shadowClone.boxing ? left(this.shadowClone.until, S.lifetime * 1000) : 0;
     if (id === "orbit-volley" && this.orbit) return this.orbit.flight ? 1 : Math.max(0, 1 - (now - this.orbit.start) / 1000 / ORBIT.window); // release 519: the gathering window, then the flight
     const fx = this.ownSpellFx().filter((e) => e.glyphSpell === id && !e.echo && !String(e.id).endsWith("-vortex")); // release 519: every spell, quick ones too
@@ -13598,7 +13658,7 @@ export class Game {
       (e) => {
         if (!unharmablePerson(e)) this.defeatEnemy(e);
       },
-      (shot)=>{this.clusterShell(shot);return this.effects.push({id:"blast-"+shot.id,kind:shot.hostile?"enemy-blast":"rift-blast",x:shot.x,y:shot.y,life:.32,radius:shot.blastRadius||2,untilPulse:0,pulse:99,damage:shot.damage,hostile:!!shot.hostile,hits:{},...(!shot.hostile&&shot.glyphHost?{glyphHost:shot.glyphHost}:{})/* release 467 (Codex audit I001): the Bombard's blast keeps its tool glyphs, once per foe */,...(shot.toolUseNewborn?{toolUseNewborn:true}:{}),...(shot.glyphSpell?{glyphSpell:shot.glyphSpell}:{}),...(shot.fireBomb?{fireBurst:true}:{})/* release 547: Fire Burst's own glyphs and its flame */,...(shot.hostile&&shot.visualOwnerId?{ownerId:shot.visualOwnerId}:{})/* Power Aegis: who a parried blast goes back to */})},
+      (shot)=>{this.clusterShell(shot);return this.effects.push({id:"blast-"+shot.id,kind:shot.hostile?"enemy-blast":"rift-blast",x:shot.x,y:shot.y,life:.32,radius:shot.blastRadius||2,untilPulse:0,pulse:99,damage:shot.damage,hostile:!!shot.hostile,hits:{},...(!shot.hostile&&shot.glyphHost?{glyphHost:shot.glyphHost}:{})/* release 467 (Codex audit I001): the Bombard's blast keeps its tool glyphs, once per foe */,...(shot.toolUseNewborn?{toolUseNewborn:true}:{}),...(shot.glyphSpell?{glyphSpell:shot.glyphSpell}:{}),...(shot.fireBomb?{fireBurst:true}:{})/* release 547: Fire Burst's own glyphs and its flame */,...(shot.kneecap?{kneecap:shot.kneecap}:{})/* Kneecapper: its burst lays the Cripple */,...(shot.hostile&&shot.visualOwnerId?{ownerId:shot.visualOwnerId}:{})/* Power Aegis: who a parried blast goes back to */})},
       p,
       (shot)=>{
         const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;
@@ -13606,7 +13666,7 @@ export class Game {
         if(safe||now<=(p.invulnerableUntil||0))return;
         if(enclosureShields(this,{x:shot.x-(Number(shot.dx)||0)*.8,y:shot.y-(Number(shot.dy)||0)*.8}))return; // release 696: the enclosure's walls stop it
         const enc=encumberedAny(this)?foeDealtScale(this.shotOwner(shot)):1; // Encumbered: its shooter's shots deal less too
-        p.hp-=Math.max(1,Math.ceil(shot.damage*enc*damageTakenScale(this.save,this.guardRemaining>0)));
+        p.hp-=Math.max(1,Math.ceil(shot.damage*enc*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.crippleVortex?this.vortexCut(this.shotOwner(shot)):0))); // Cripple Vortex: its shooter inside it
         if (shot.hostile) this.noteHurtVisualImpact(); this.parryBlow(null, now, shot.damage, shot); // Power Aegis: a shot parried turns round (turnShot)
         p.invulnerableUntil=now+700;
       },
@@ -13618,7 +13678,7 @@ export class Game {
       wayfarerDamage, // Tim 2026-11-11: the Wayfarer's shots land at WAYFARER_DAMAGE.scale (hostile shots never reach foes)
       this.shotOccluder(), // Close View only: raised ground stops the Wayfarer's shots (tool-forms.ts RANGED_OCCLUSION)
     );
-    for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&now>(p.invulnerableUntil||0)){p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0)));this.noteHurtVisualImpact();this.parryBlow(fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it
+    for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&now>(p.invulnerableUntil||0)){const owner=fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null;p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(owner))));this.noteHurtVisualImpact();this.parryBlow(owner,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it
     const hammerState=this.resolveHammerfallStartup(),hammerObserved=hammerState.status==='pending'?hammerState.effect:null;this._hammerfallObserved=hammerObserved;
     if(this.effects.length)this.tickHammerClaps(dt); // the awakened Hammerfall's clap: its closing lines draw foes in (brawler-spells.ts HAMMER_CLAP.pull)
     if(this.effects.length)tickSpellFields(this.effects,this.enemies,this.projectiles,dt,now,(x,y)=>{const t=this.map.tiles[Math.floor(y+.6)*width+Math.floor(x+.5)];return !!t&&!t.blocked&&!t.environment});/* release 365: Gravity Well, Stillpoint */
@@ -13630,7 +13690,7 @@ export class Game {
         if (!unharmablePerson(e)) this.defeatEnemy(e);
       },
       (fx, e) => (fx.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, fx.damage, { echo: !!fx.echo }, now) : fx.damage) + (fx.imbue > 0 && !unharmablePerson(e) ? (imbueSpark(this, e.x + .5, e.y + .45, now), Math.round(fx.imbue)) : 0), // release 335: a spell's pulses keep the glyphs it was cast with; Imbue Weapon: a punch's or tool blow's magic share
-      (fx, e, dealt, actual) => { if (fx.brawler && !fx.hostile && fx.stun > 0 && !unharmablePerson(e)) this.hitStopConnect(now, "stagger", [e], { stun: fx.stun }); /* hitstop-actors.ts: a hard-staggering blow (Hammerfall, its clap, a charged Iron Fist) pauses the Wayfarer and each foe it strikes */ this.astralPlayerHit(e,actual); if (!fx.hostile && !unharmablePerson(e) && actual > 0 && (fx.kind === "gravity-well" || fx.clap)) this.pullBuild(e, actual, now); /* Encumbered: the Gravity Well (and the perfect Orbit Volley's vortex) and the Hammerfall's clap pull */ if (fx.brawler && !fx.echo) this.frenzyBlow(e); /* balance pack (C10): so is a punch */ if (fx.healShare && actual > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + Math.min(dealt, actual / WAYFARER_DAMAGE.scale) * fx.healShare); /* the heal keeps the unscaled blow */ /* release 493: Shadow Boxing heals from punches */ if (fx.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, dealt, { echo: !!fx.echo, origin: { x: fx.x, y: fx.y }, pulled: fx.kind === "gravity-well" || !!fx.clap }); if (actual > 0) this.tesseractHitHeal(fx.glyphHost === "spell" || fx.damageType === "magic" ? "spell" : "melee", now, e); } if (fx.glyphHost === "spell" && !fx.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!fx.hostile && !fx.echo && !fx.afterimage) this.landHit(e, actual, now, fx); /* on-hit Echoes (never the Spinosaur's afterimage: an Echo's own slam) */ },
+      (fx, e, dealt, actual) => { if (fx.kneecap && !fx.hostile) this.crippleFoe(e, fx.kneecap.stacks, fx.kneecap.power); /* Kneecapper's intense Cripple (cripple-spells.ts) */ if (fx.brawler && !fx.hostile && fx.stun > 0 && !unharmablePerson(e)) this.hitStopConnect(now, "stagger", [e], { stun: fx.stun }); /* hitstop-actors.ts: a hard-staggering blow (Hammerfall, its clap, a charged Iron Fist) pauses the Wayfarer and each foe it strikes */ this.astralPlayerHit(e,actual); if (!fx.hostile && !unharmablePerson(e) && actual > 0 && (fx.kind === "gravity-well" || fx.clap)) this.pullBuild(e, actual, now); /* Encumbered: the Gravity Well (and the perfect Orbit Volley's vortex) and the Hammerfall's clap pull */ if (fx.brawler && !fx.echo) this.frenzyBlow(e); /* balance pack (C10): so is a punch */ if (fx.healShare && actual > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + Math.min(dealt, actual / WAYFARER_DAMAGE.scale) * fx.healShare); /* the heal keeps the unscaled blow */ /* release 493: Shadow Boxing heals from punches */ if (fx.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, dealt, { echo: !!fx.echo, origin: { x: fx.x, y: fx.y }, pulled: fx.kind === "gravity-well" || !!fx.clap }); if (actual > 0) this.tesseractHitHeal(fx.glyphHost === "spell" || fx.damageType === "magic" ? "spell" : "melee", now, e); } if (fx.glyphHost === "spell" && !fx.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!fx.hostile && !fx.echo && !fx.afterimage) this.landHit(e, actual, now, fx); /* on-hit Echoes (never the Spinosaur's afterimage: an Echo's own slam) */ },
       wayfarerDamage, // Tim 2026-11-11: spell pulses, blasts and punches land at WAYFARER_DAMAGE.scale (hostile effects are skipped)
       (fx, e) => this.clapClear(fx, e), // the awakened Hammerfall's clap strikes only foes it can see from its centre line
     );
@@ -13704,7 +13764,7 @@ export class Game {
     // World adapter for sea creatures: habitat water under a footprint, a telegraphed hit, and the Bog Lurker's drag.
     const seaWorld={player:p,
       water:(hab,x,y)=>SEA_HABITATS[hab].includes(tileUnder(this.map,width,x,y)?.kind),
-      hurt:(n,e)=>{if(now<=(p.invulnerableUntil||0))return;n*=foeDealtScale(e);/* Encumbered */p.hp-=Math.max(1,Math.ceil(n*damageTakenScale(this.save,this.guardRemaining>0)));p.invulnerableUntil=now+700;e.recoil=.2;this.parryBlow(e,now,n,null,null,PARRY_STRIKE)},
+      hurt:(n,e)=>{if(now<=(p.invulnerableUntil||0))return;n*=foeDealtScale(e);/* Encumbered */p.hp-=Math.max(1,Math.ceil(n*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(e))));p.invulnerableUntil=now+700;e.recoil=.2;this.parryBlow(e,now,n,null,null,PARRY_STRIKE)},
       pull:(e,k)=>{const m=Math.hypot(e.x-p.x,e.y-p.y)||1,nx=p.x+(e.x-p.x)/m*Math.min(k,m),ny=p.y+(e.y-p.y)/m*Math.min(k,m);if(footprintOpen(this.map,width,nx,ny,true)){p.x=nx;p.y=ny}},
       // Leviathans (W4): krakens raise bounded tentacles (summoned, no rewards) and the Stormkraken inks the sea.
       tentacles:(o)=>this.enemies.filter(q=>!q.dead&&q.summonedBy===o.id).length+seaSummons.filter(q=>q.summonedBy===o.id).length,
@@ -13767,7 +13827,7 @@ export class Game {
           1,
           Math.ceil(
             e.damage * (Number(e.strikeScale) || 1) * (bossPaced(e) ? BOSS_PACE.damage : 1) * foeDealtScale(e) * /* Encumbered; release 421; strikeScale: a heavy blow or a combo follow-up (enemy-behaviour.ts) */
-              damageTakenScale(this.save, this.guardRemaining > 0), // defence pack: gear × skill × guard × hurtScale (a Tesseract's damageTaken), the floor, the Threat Sigil
+              damageTakenScale(this.save, this.guardRemaining > 0, characterStats(this.save), this.vortexCut(e)), // defence pack: gear × skill × guard × hurtScale (a Tesseract's damageTaken), the floor, the Threat Sigil; Cripple Vortex's cut on a crippled foe inside it
           ),
         );
         this.noteHurtVisualImpact(); this.parryBlow(e, now, (Number(e.damage) || 0) * (Number(e.strikeScale) || 1) * (bossPaced(e) ? BOSS_PACE.damage : 1), null, null, PARRY_STRIKE); // Power Aegis: what the blow carried
