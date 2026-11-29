@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1118 (this merge, #790); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1119 (this merge, #791); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1119 | Claude | claude/fists-trim / #791 | the Iron Fists trim | Merged (#791); preview follows. |
 | 1118 | Claude | claude/beast-tank-health / #790 | Beast endurance | Merged (#790); preview follows. |
 | 1117 | Claude | claude/hand-yank-flashes / #789 | Mage's Hand pulls hard again; the Severed and Encumbered flashes | Merged (#789); preview follows. |
 | 1116 | Claude | claude/might-mastery-curve / #788 | a slower Might Mastery | Merged (#788); preview follows. |
