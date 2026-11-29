@@ -105,7 +105,7 @@ add("disciplines", "skill:aerial-step", "Aerial Step", ["blade"], ["a", "The Mot
   W("a", "R0", "D", "Aperture 6, for one point, with no prerequisite: a discipline of its own"), "Aerial Step: walk on the air at the height you cast it. Twice before you touch ground.",
   `${SLOT} to step onto the air; jump to land back on it. Twice at most before your feet touch ground.`, "Taken as the Motion capstone, once Quickening was mastered.", ["skill", "aerial-step"]);
 
-// ---------------------------------------------------------------- 1.2 Spells (12)
+// ---------------------------------------------------------------- 1.2 Spells (14; the Cripple kit's two, 2026-11-29)
 const spell = (id, name, arch, v0, v1, hint, controls, obtained, extra) => add("spells", `spell:${id}`, name, arch, v0, v1, hint, controls, obtained, ["spell", id], extra);
 const FREE = ["S", "Open from the start, with no gate"], T13 = ["a", "Opens at Infinite III (Aperture tier 13)", { tier: 13 }];
 spell("cinder-dart", "Cinder Dart", ["caster", "spellblade"], FREE, W("S", "R0", "D", "Held from the start: the short-cooldown starter spell (2.5 s)"), "Cinder Dart: a quick bolt of fire, ready again in seconds.", CAST, "Open to every Wayfarer from the first step.", { does: "A quick dart of fire that bursts where it lands; ready again in 2.5 s." });
@@ -120,6 +120,8 @@ spell("stillpoint", "Stillpoint", ["warden"], T13, W("a", "R4", "D", "Infinite I
 spell("shadow-clone", "Shadow Clone", ["blade", "beastcaller"], T13, W("d", "R4", "X", "The Second Wayfarer: someone dressed as you leaves you, at the last, what they were"), "Shadow Clone: a shadow beside you copies your swings. Cast again to step into it.", `${SLOT} to cast it beside you; hold the slot to send it farther, and cast again to step into it.`, "Opened at Infinite III.");
 spell("gravity-well", "Gravity Well", ["caster"], T13, W("d", "R2", "H", "The Well-Digger's Rope: the stone that never stops sinking, in your hand"), "Gravity Well: a vortex that drags foes to its eye.", CAST, "Opened at Infinite III.");
 spell("essence-walk", "Essence Walk", ["caster"], T13, W("b", "R2", "D", "Tier 13. Eat any meal at Hollis Dray's; while it lasts, clear a Starfield crossing"), "Essence Walk: for 8 s a recovering spell casts anyway, for stamina.", BUFF, "Opened at Infinite III.");
+spell("cripple-vortex", "Cripple Vortex", ["warden", "blade"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Cripple Vortex: an aura of rot round you; crippled foes inside hit softer and feed you.", BUFF, "Opened at Infinite III.", { does: "An aura that follows you for 12 s: foes inside deal up to 5% less damage by their Cripple stacks, catch a stack every 2 s, and their Cripple damage heals you a little." });
+spell("kneecapper", "Kneecapper", ["blade", "gunner"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Kneecapper: a lobbed ball that bursts and lays six Cripple stacks at once.", CAST, "Opened at Infinite III.", { does: "A ball of crippling energy lobbed in a short arc; it bursts where it lands and lays an intense Cripple on everything near." });
 
 // ---------------------------------------------------------------- 1.3 Constellation nodes (24 rows; Aerial Step's capstone is skill:aerial-step)
 const node = (id, name, branch, kind, arch, v1, hint, controls) => {

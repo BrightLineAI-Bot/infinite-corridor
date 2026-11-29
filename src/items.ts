@@ -3,6 +3,7 @@ import{rng,pick}from'./random.ts';
 import{CARBINE,TOOL_RANGE}from'./tool-forms.ts';
 import{FAR_REALMS,farDistance}from'./far-realms.ts';
 import{EXPLORATION,exploring}from'./journey-start.ts';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.ts';/* the Cripple kit's two spells (2026-11-29) */
 import{storyWithheld}from'./quests.ts';/* progression Phase 7: a quest's or thread's spell waits until earned */
 export const ITEM_TABLE={primary:[['Cinder Pike','reach'],['Verge Cleaver','impact']],secondary:[['Lumen Spindle','focus'],['Needle Caster','quick'],['Rift Bombard','blast']],armor:[['Kiln Mantle','guard'],['Glassweave Coat','stamina']],charm:[['Quiet Compass','discovery']]};
 export const ITEM_TIERS=['common','rare','epic','relic'];
@@ -66,7 +67,11 @@ export const SPELLS={'cinder-dart':{id:'cinder-dart',name:'Cinder Dart',cooldown
  'imbue-weapon':{id:'imbue-weapon',name:'Imbue Weapon',cooldown:14,lifetime:20,radius:0,pulse:99,damage:0,maxRange:0,unlockTier:13,brawler:true,imbue:true,text:'For 20 s your weapon carries magic: every melee hit (swings, the Iron Fists, Hammerfall, the Great Sweep and your Shadow Clone\'s swings) adds magic damage drawn from your Focus alone. With no Focus put in, it adds nothing.'},
  // Essence Walk (Tim, 2026-11-05; brawler-spells.ts ESSENCE_WALK): a timed window, cast like Shadow Boxing; recovering spells cast for stamina.
  'essence-walk':{id:'essence-walk',name:'Essence Walk',cooldown:20,lifetime:8,radius:0,pulse:99,damage:0,maxRange:0,unlockTier:13,brawler:true,essence:true,text:'For 8 s your spells need not wait: a spell still recovering casts anyway for stamina, more the longer its cooldown, and its cooldown carries on as it was. A ready spell casts as usual. Aegis costs 40; spend your stamina down with it and it is locked for its whole cooldown.'},
- 'orbit-volley':{id:'orbit-volley',name:'Orbit Volley',cooldown:9,lifetime:.3,radius:1.1,pulse:99,damage:14,maxRange:7,unlockTier:13,text:'Press to gather orbs round you; press again to launch them as one ball at your target, stronger the longer they gathered. Launch while they glow gold for a perfect volley (240%) that leaves a vortex. Left alone, they go by themselves.'}};
+ 'orbit-volley':{id:'orbit-volley',name:'Orbit Volley',cooldown:9,lifetime:.3,radius:1.1,pulse:99,damage:14,maxRange:7,unlockTier:13,text:'Press to gather orbs round you; press again to launch them as one ball at your target, stronger the longer they gathered. Launch while they glow gold for a perfect volley (240%) that leaves a vortex. Left alone, they go by themselves.'},
+ // The Cripple kit's two spells (Tim, 2026-11-29; cripple-spells.ts): Finesse spells (`scaling` names the stat game.ts spellPower reads)
+ // that cost stamina (`stamina`, shown on the slot). Their numbers live in CRIPPLE_VORTEX and KNEECAPPER.
+ 'cripple-vortex':{id:'cripple-vortex',name:CRIPPLE_VORTEX.name,cooldown:CRIPPLE_VORTEX.cooldown,lifetime:CRIPPLE_VORTEX.duration,radius:CRIPPLE_VORTEX.radius,pulse:99,damage:CRIPPLE_VORTEX.damage,maxRange:0,unlockTier:13,scaling:'stamina',stamina:CRIPPLE_VORTEX.stamina,vortex:true,text:CRIPPLE_VORTEX.text},
+ 'kneecapper':{id:'kneecapper',name:KNEECAPPER.name,cooldown:KNEECAPPER.cooldown,lifetime:KNEECAPPER.blastLife,radius:KNEECAPPER.radius,pulse:99,damage:KNEECAPPER.damage,maxRange:KNEECAPPER.reach,unlockTier:13,scaling:'stamina',stamina:KNEECAPPER.stamina,kneecap:true,text:KNEECAPPER.text}};
 // Release 365: whether a spell is open to the Wayfarer (the Infinite III spells need that band of the Aperture).
 // Progression Phase 2: a spell the journey keeps for good (save.progression.kept, journey-start.ts: Exploration's Aegis from the
 // start, or one kept across a mode switch) is open whatever the band.
