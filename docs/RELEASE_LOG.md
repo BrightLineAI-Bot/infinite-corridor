@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1111 (this merge, #783); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1112 (this merge, #784); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1112 | Claude | claude/region-step-1129 / #784 | The Frozen Sea | Merged (#784); preview follows. |
 | 1111 | Claude | claude/cripple-parity / #783 | the Cripple kit balance pass, Essence Walk's stamina boost and Echo damage-taken | Merged (#783); preview follows. |
 | 1110 | Claude | claude/plague-mines / #782 | Plague Mines | Merged (#782); preview follows. |
 | 1109 | Claude | claude/drivers-whip / #781 | The Driver's Whip, Cripple clones and Breach the Multiverse | Merged (#781); preview follows. |
