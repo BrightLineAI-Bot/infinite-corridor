@@ -10538,8 +10538,9 @@ export class Game {
     const A = FIST_AFTERIMAGE, L = hostLoadout(this.save, "melee"), n = Math.min(A.perStep, L.count("echo")); if (!(n > 0) || !fx || fx.fistEcho) return 0;
     const plan = echoPlan(L); if (!plan) return 0;
     let live = 0; for (const e of this.effects) if (e.fistEcho && (e.delay > 0 || e.life > 0)) live++;
-    let made = 0; const share = plan.share * A.share;
+    let made = 0; const full = L.resonant("afterimage");
     for (let i = 0; i < n && live < A.maxLive; i++, live++, made++) {
+      const share = full ? 1 : A.shares[Math.min(i, A.shares.length - 1)];
       const c = { ...fx, id: `${fx.id}-echo${i + 1}`, hits: {}, pulseIndex: 0, untilPulse: 0, delay: (A.firstMs + A.gapMs * i) / 1000, damage: Math.max(1, Math.round((Number(fx.damage) || 0) * share)), imbue: (Number(fx.imbue) || 0) * share, stun: 0, echo: true, fistEcho: true };
       delete c.rr; delete c.onBeat; delete c.toolUseNewborn; c.finisher = false; this.effects.push(c);
     }
