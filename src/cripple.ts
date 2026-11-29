@@ -26,8 +26,8 @@ export const CRIPPLE = Object.freeze({
   perStack: Object.freeze({ base: .8, finesse: .06 }),
   duration: 5, // seconds; every application refreshes it for all the stacks; at 0 they all fall
   // By the foe's class (monster-pack.ts staggerClass: bosses, world beasts, guardians and Revenants are "boss"; elites "elite").
-  stacks: Object.freeze({ ordinary: 10, elite: 8, boss: 6 }), // the most stacks a foe carries
-  share: Object.freeze({ ordinary: 1, elite: .85, boss: .7 }), // the share of each tick that lands
+  stacks: Object.freeze({ ordinary: 10, elite: 8, boss: 10 }), // the most stacks a foe carries (Tim 2026-11-29: full strength on bosses; elites a little less)
+  share: Object.freeze({ ordinary: 1, elite: .85, boss: 1 }), // the share of each tick that lands
   player: false, // the Wayfarer cannot be crippled (only foes, for now)
   maxPower: 1e4, // a bound on a saved strength
   // The look: its own colours, numbers and status icon (renderer.ts drawGlyphStatus, drawDamageNumbers).

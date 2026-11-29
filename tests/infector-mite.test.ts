@@ -38,8 +38,8 @@ test('Cripple stacks, ticks and caps: more stacks deal more; the cap holds by cl
   assert.ok(Math.abs(five - 5 * one) <= 2, `five stacks deal five times one (${one}, ${five})`); assert.ok(one >= 6 && one <= 8, `one stack: about 2 a tick, 4 ticks (${one})`);
   for (let i = 0; i < 30; i++) applyCripple(f, 1, 2); assert.equal(crippleStacks(f), CRIPPLE.stacks.ordinary, 'never past the cap');
   const elite: any = { hp: 1e6 }, boss: any = { hp: 1e6 }; applyCripple(elite, 99, 1, 'elite'); applyCripple(boss, 99, 1, 'boss'); applyCripple(boss, 99, 1, 'revenant');
-  assert.equal(crippleStacks(elite), CRIPPLE.stacks.elite); assert.equal(crippleStacks(boss), CRIPPLE.stacks.boss); assert.ok(CRIPPLE.stacks.boss < CRIPPLE.stacks.elite && CRIPPLE.stacks.elite < CRIPPLE.stacks.ordinary);
-  assert.ok(crippleDps(6, 2, 'boss') < crippleDps(6, 2, null), 'bosses take a share');
+  assert.equal(crippleStacks(elite), CRIPPLE.stacks.elite); assert.equal(crippleStacks(boss), CRIPPLE.stacks.boss); assert.ok(CRIPPLE.stacks.elite < CRIPPLE.stacks.ordinary && CRIPPLE.stacks.boss === CRIPPLE.stacks.ordinary); // Tim 2026-11-29: bosses at full strength, elites a little less
+  assert.equal(crippleDps(6, 2, 'boss'), crippleDps(6, 2, null), 'bosses take Cripple at full strength (Tim 2026-11-29)'); assert.ok(crippleDps(6, 2, 'elite') < crippleDps(6, 2, null), 'elites take a share');
   // refresh: an application before the end keeps every stack
   const r: any = { hp: 1e6 }; applyCripple(r, 3, 1); for (let t = 0; t < CRIPPLE.duration - .5; t += .1) tickCripple(r, .1); applyCripple(r, 1, 1); assert.equal(crippleStacks(r), 4);
   for (let t = 0; t < CRIPPLE.duration + .2; t += .1) tickCripple(r, .1); assert.equal(crippleStacks(r), 0); assert.equal(r.cripple, undefined, 'all fall together');
@@ -108,12 +108,12 @@ test('the summon budget: one fixed pool of five mites per Game, on every quality
   const hive = { x: 3, y: 3, state: 'closed' }; const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }); drawMiteHive(ctx, hive, 32, 500); drawMiteHive(ctx, { ...hive, state: 'opened' }, 32, 500);
 });
 
-test('balance: five mites on one foe come to about two thirds of a Needle Caster at the same Finesse, less on a boss', () => {
+test('balance: five mites on one foe come to about two thirds of a Needle Caster at the same Finesse, the same on a boss', () => {
   const dps = (g: any, fire: boolean) => { const e = g.enemies[0], h0 = e.hp, now = { t: 1000 }; if (!fire) { g.save.consumables.infectorMite = 5; release(g, 5); }
     run(g, 30, now, () => { if (fire) g.fireSecondary(now.t, { x: 1, y: 0 }, 'tool'); }); return (h0 - e.hp) / 30; };
   const rows = [];
   for (const fin of [1, 10, 30]) { const nc = dps(arena({ fin }), true), m = dps(arena({ fin }), false), b = dps(arena({ fin, boss: true }), false); rows.push([fin, Math.round(nc), Math.round(m), Math.round(b)]);
-    assert.ok(m / nc > .45 && m / nc < .85, `ordinary: ${m} vs ${nc}`); assert.ok(b < m && b / nc > .2, `boss: ${b}`); }
+    assert.ok(m / nc > .45 && m / nc < .85, `ordinary: ${m} vs ${nc}`); assert.ok(b / nc > .45 && b / nc < .85, `boss at full strength: ${b} vs ${nc}`); }
   assert.ok(rows[2][2] > rows[0][2] * 2, `Finesse grows it (${JSON.stringify(rows)})`);
 });
 
