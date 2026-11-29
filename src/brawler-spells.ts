@@ -649,7 +649,8 @@ export const IRON_FISTS = {
 // TOOL_SCALING "might": the Iron Fists' punches and kick, the Verge Cleaver's swings, Hammerfall, the Great Sweep, the Rift
 // Bombard, their arts and awakened moves, the held Cyclone Heel, the Ki Blast item) deals x (1 + k x (Might - 1)^exp). Concave:
 // at Might 21 (a mid build) x1.47, at Might 81 (late) x1.86. Finesse and Focus blows never read it.
-export const MIGHT_MASTERY = Object.freeze({ k: .12, exp: .45 });
+// Tim (2026-11-29): it keeps growing with Might but more slowly (was k .12, exp .45: x1.86 at 81, x2.5 at 275).
+export const MIGHT_MASTERY = Object.freeze({ k: .1, exp: .4 });
 export const mightRanks = (save) => Math.max(0, Math.floor(Number(save?.stats?.Might) || 1) - 1);
 export function mightMastery(save) { const M = MIGHT_MASTERY, n = 1 + M.k * mightRanks(save) ** M.exp; return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Afterimage punches (Tim, 2026-11-29: "punch, echo echo, punch, echo echo, uppercut, echo echo, kick, echo echo"): each Echo
