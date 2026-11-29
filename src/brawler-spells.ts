@@ -649,16 +649,19 @@ export const IRON_FISTS = {
 // TOOL_SCALING "might": the Iron Fists' punches and kick, the Verge Cleaver's swings, Hammerfall, the Great Sweep, the Rift
 // Bombard, their arts and awakened moves, the held Cyclone Heel, the Ki Blast item) deals x (1 + k x (Might - 1)^exp). Concave:
 // at Might 21 (a mid build) x1.47, at Might 81 (late) x1.86. Finesse and Focus blows never read it.
-export const MIGHT_MASTERY = Object.freeze({ k: .12, exp: .45 });
+// Tim (2026-11-29): it keeps growing with Might but more slowly (was k .12, exp .45: x1.86 at 81, x2.5 at 275).
+export const MIGHT_MASTERY = Object.freeze({ k: .1, exp: .4 });
 export const mightRanks = (save) => Math.max(0, Math.floor(Number(save?.stats?.Might) || 1) - 1);
 export function mightMastery(save) { const M = MIGHT_MASTERY, n = 1 + M.k * mightRanks(save) ** M.exp; return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Afterimage punches (Tim, 2026-11-29: "punch, echo echo, punch, echo echo, uppercut, echo echo, kick, echo echo"): each Echo
 // glyph in the Iron Fists adds one afterimage copy of every step (punch, kick, charged or not), landing just after it: the first
 // `firstMs` after the blow, each later one `gapMs` after the one before, at the Echo's share (glyphs.ts echoPlan: the melee
-// share, 1 with the Afterimage resonance) times `share`. An afterimage is no new hit (an Echo copy: echoTakenScale, no landHit,
+// share, 1 with the Afterimage resonance) as `shares` sets them. An afterimage is no new hit (an Echo copy: echoTakenScale, no landHit,
 // the glyphs' echo rules) and is drawn fainter (`alpha`). At most `perStep` a step and `maxLive` waiting or live at once (a
 // fixed bound on the effects list; the oldest are never displaced, new ones beyond it are skipped).
-export const FIST_AFTERIMAGE = Object.freeze({ firstMs: 70, gapMs: 60, share: .4, perStep: 3, maxLive: 12, alpha: .45, tint: "#c9a7ff" });
+// `shares` (Tim, 2026-11-29: "the first one is 50%, the second 25, the third 15"): the first, second and third afterimage of a
+// step strike for these shares of the blow (all 1 with the Afterimage resonance, as an Echo is).
+export const FIST_AFTERIMAGE = Object.freeze({ firstMs: 70, gapMs: 60, shares: Object.freeze([.5, .25, .15]), perStep: 3, maxLive: 12, alpha: .45, tint: "#c9a7ff" });
 // Release 503 (Tim: "if you have echo... it'll let you power up your second swing... it'll still... do the small... forward
 // motion step... If you put a second [echo] in there your third swing [can] be charged... as well"): with `echoes` Echo glyphs
 // in the Iron Fists' sockets, that punch can be held and charged too (`chargeShare` more at full charge). Without them it is

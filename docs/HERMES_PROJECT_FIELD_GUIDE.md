@@ -13,6 +13,20 @@ Tim's follow-up to the Might rework (2026-11-30).
 **CODE:** `src/quandrix-staff.ts` `tickHold`, the "suction" branch: for the first `slam.yank.window` s of the hold, with `slamYanks(game)` (Mage's Hand held; `slam.yankMageHand`), it grabs and drags exactly as the slam's yank does (`slam.yank` radius, pull, hug and maxPull, the same `staffAnchored` rule) and sets `hold.yanks`; after the window the suction cup's own grab and draw go on (its slip radius the larger of the two radii, so a yanked foe is held). The recall (`recallHands` in `beginHold`) already ran for the suction cup. Texts: lattice-fields.ts Mage's Hand, constellation.ts `awakenedText`. `src/hit-cast-passives.ts` `PROC_FLASH` {pool 8, severed {life .5, radius 1.15, shards 9, red}, encumbered {life .55, radius 1.2, drops 8, blue}}, `procFlash` (called in `severBuild` and `pullBuild` at the proc only), `procFlashes`, `drawProcFlashes` (follows its foe; reduced motion or safe mode: one tint disc), aged in `tickHitCastPassives`; drawn from `src/combat-visuals.ts` `drawRangedEffects`, which Close View runs on its floor layer. `SEVERED.flash` and weapon-arts.ts `artFlash` are gone (game.ts `severedProc` no longer flashes an orange eruption).
 
 **BOUNDARY:** Presentation only for the flashes: a fixed pool on the runtime hit-cast state (`game._hcp`), never saved, no gameplay change, no per-frame allocation. The yank adds no new target rule: the slam's `QUANDRIX.anchored` list still holds bosses, world beasts, elites and the other heavy foes in place; everything else is pulled. No save, generation or balance change; Cripple is unchanged.
+## Release 1116 — a slower Might Mastery
+
+Tim (2026-11-29): Mastery keeps growing with Might, but more slowly, so very high Might (200–300+) is not a huge bonus.
+
+**CODE:** `MIGHT_MASTERY` {k .1, exp .4} (was .12 / .45) in `src/brawler-spells.ts`; `tests/might-mastery.test.ts` pins x1.33 / x1.58 / x1.94 at Might 21 / 81 / 275. `tests/stat-lineup.test.ts` allows 3% rounding where the old figure is divided by the Mastery.
+
+**BOUNDARY:** Only the curve changes; what Mastery applies to is unchanged. No save change.
+## Release 1115 — afterimage punches at the Echo ladder
+
+Tim (2026-11-29): "the first one is 50%, the second 25, the third 15".
+
+**CODE:** `FIST_AFTERIMAGE.shares` [.5, .25, .15] (`src/brawler-spells.ts`) replaces `share` .4 × the Echo plan's share; `Game.fistAfterimages` gives the i-th copy of a step `shares[i]` of the blow (1 each with the Afterimage resonance). `tests/fist-afterimages.test.ts` pins the ladder.
+
+**BOUNDARY:** Count, delays, the `maxLive` bound, drawing and the no-new-hit rules are unchanged. No save change.
 
 ## Release 1114 — Beast Torment: beasts tuned to the stat-point total, not the Wayfarer's health
 
