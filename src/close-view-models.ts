@@ -113,6 +113,13 @@ for (let i = 0; i < 5; i++) { // wisps instead of legs: they trail back and down
   const a = Math.PI * (.55 + .225 * i), x = Math.cos(a) * .2, y = Math.sin(a) * .22, back = .16 + .05 * (i % 2);
   playerWraith.push(part(curvedTube([[x, y, .42, .07], [x - back * .55, y * 1.08, .24, .04], [x - back * 1.5, y * 1.16, .05, .006]], 3), 0, 0, 0, 1, 1, 1, wraithWisp, 50 + i, x, .42));
 }
+// The Driver's Whip's Cripple clone (drivers-whip.ts clonePresentation): the same wraith recoloured violet and green, its lit
+// edge and eyes the Grave Lantern's green glass (0x9dff8a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive), its robe and
+// wisps a deeper violet. The same triangles as the Shadow Clone's wraith (inside the 256-triangle model budget).
+const CRIPPLE_WRAITH_COLOURS = new Map([[wraithGlow, 0x9dff8a], [wraithShroud, 0x22122e], [wraithRobe, 0x341a48], [wraithWisp, 0x3f6a3a]]);
+const crippleWraith = playerWraith.map((p) => { const mesh = Float32Array.from(p.mesh);
+  for (let i = 0; i < mesh.length; i += MESH_FLOATS) for (const [from, to] of CRIPPLE_WRAITH_COLOURS) { const a = [(from >> 16) / 255, ((from >> 8) & 255) / 255, (from & 255) / 255]; if (Math.abs(mesh[i + 6] - a[0]) + Math.abs(mesh[i + 7] - a[1]) + Math.abs(mesh[i + 8] - a[2]) < .004) { const b = [(to >> 16) / 255, ((to >> 8) & 255) / 255, (to & 255) / 255]; mesh[i + 6] = b[0]; mesh[i + 7] = b[1]; mesh[i + 8] = b[2]; break; } }
+  return { ...p, mesh }; });
 // Compact original shovel: an ash shaft, iron collar and broad low-poly blade.
 // It shares the existing actor/equipment stream and the canonical right-hand grip.
 const shovelGear=[
@@ -721,7 +728,7 @@ const towerRope=[block(0,0,.32,.07,.07,.32,0x5a4632),block(0,0,.66,.09,.09,.03,0
 export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
-const models = { ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+const models = { ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
@@ -806,6 +813,22 @@ const heroDagger = (() => {
     heldTube([[X, Y, F.pommel[0], 0], [X, Y, F.pommel[1], F.pommelRadius]], 4, brass, { flat: true }),
   ]);
 })();
+// The Driver's Whip for the imported hero (drivers-whip.ts; 2026-11-29): a wrapped grip and a brass knob in the fist, then the
+// lash hanging from the grip's end in a loose curve down past the knee to a green-lit cracker (0x9dff8a, lit in close-view-gl.ts),
+// a tapered tube of four sides in segments. 72 triangles, inside the largest held gear's 96. The cracking lash itself is a
+// separate lifted effect (close-view-companion-models.ts whipLash) while it strikes.
+export const DRIVERS_WHIP_COLOURS = Object.freeze({ grip: 0x6b4a2e, band: 0xc6a46f, hide: 0x2a1c22, cracker: 0x9dff8a });
+export const DRIVERS_WHIP_FORM = Object.freeze({ grip: Object.freeze([.70, .90]), gripRadius: .022, knob: .67, knobRadius: .03,
+  lash: Object.freeze([[.17, -.25, .90, .016], [.20, -.25, 1.05, .014], [.245, -.25, 1.20, .012], [.275, -.25, 1.36, .011], [.27, -.25, 1.50, .009], [.235, -.25, 1.62, .008], [.205, -.25, 1.70, .006], [.195, -.25, 1.75, 0]]) }); // +Z runs down from the fist as the primary is carried (blade point down), so the lash hangs
+const heroDriversWhip = (() => {
+  const F = DRIVERS_WHIP_FORM, C = DRIVERS_WHIP_COLOURS, X = .17, Y = -.25, L = F.lash, last = L.at(-2);
+  return Object.freeze([
+    heldTube([[X, Y, F.knob, 0], [X, Y, F.knob + .02, F.knobRadius], [X, Y, F.grip[0], F.knobRadius * .8]], 4, C.band), // the knob (12)
+    heldTube([[X, Y, F.grip[0], F.gripRadius], [X, Y, F.grip[1], F.gripRadius * .9]], 4, C.grip), // the wrapped grip (8)
+    heldTube(L.slice(0, -1).map((q) => [...q]), 4, C.hide, { ref: [0, 1, 0] }), // the lash, grip to cracker (48)
+    heldTube([[last[0], last[1], last[2], last[3]], [L.at(-1)[0], L.at(-1)[1], L.at(-1)[2], 0]], 4, C.cracker, { ref: [0, 1, 0] }), // the cracker (4)
+  ]);
+})();
 // The Jitte (cosmetics.ts, Tim 2026-11-28): the Salvage Blade's findable skin, the Standard View's jitte (renderer.ts
 // SALVAGE_BLADE_STD) in Close View. From the same guard, grip and pommel: a round blue rod (`rod`: its radius at the guard and near
 // its blunt end, and the end's height) and beside it the hook, joined to the rod just over the guard and running parallel to it,
@@ -821,7 +844,7 @@ const heroJitte = (() => {
     ...heroSalvageBlade.slice(3), // the guard plate, wrapped grip and pommel, as the Salvage Blade's (36)
   ]);
 })();
-const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff});
+const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.

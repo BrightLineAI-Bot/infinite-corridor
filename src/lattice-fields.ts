@@ -11,6 +11,7 @@ import { latticePassives } from "./transit-lattice.ts";
 import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
+import { BREACH } from "./drivers-whip.ts"; // the Driver's Whip's art (2026-11-29)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
@@ -48,6 +49,8 @@ Object.assign(TOOL_FORMS, {
   "ki-blast": { name: ART["ki-blast"].name, text: `With the Iron Fists: ${ARM} Your next punch fires a ki blast ${ART["ki-blast"].range} tiles ahead; on the uppercut you leap and fire it from the air for ${Math.round((ART["ki-blast"].air - 1) * 100)}% more. Scales with Might.` },
   transpose: { name: ART.transpose.name, text: `With the Salvage Blade: ${ARM} You set a seal on the ground (${ART.transpose.radius}-tile radius) for ${ART.transpose.base} s (${ART.transpose.perfectBase} s from a perfect release); each melee hit adds ${ART.transpose.perHit} s, up to ${ART.transpose.cap} s. Standing in it all your magic damage is ${Math.round(ART.transpose.spellDamage * 100)}% greater (spells, Imbue Weapon, dodge bursts, and the Carbine, Spark Coil, Lumen Spindle, Aether Orrery and Quandrix Staff) and you take ${Math.round(ART.transpose.damageTaken * 100)}% more damage, for ${ART.transpose.linger} s after you step out. One seal at a time.` },
 });
+// Breach the Multiverse (Tim, 2026-11-29; drivers-whip.ts BREACH): the Driver's Whip's art.
+TOOL_FORMS.breach = { name: BREACH.name, text: `With the Driver's Whip: ${ARM} Every crippled foe within ${BREACH.reach} tiles of you explodes (up to ${BREACH.maxBlasts}): each blast strikes that foe harder the more Cripple stacks it carries, and every foe within ${BREACH.radius} tiles of it for ${Math.round(BREACH.splash * 100)}% of that. ${BREACH.spend === .5 ? "Half its" : `${Math.round(BREACH.spend * 100)}% of its`} stacks are spent. With nothing crippled near, the charge is kept. Scales with Finesse.` };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

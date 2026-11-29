@@ -143,8 +143,9 @@ import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.ts"; // the Wild Stego
 import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.ts"; // the Earth Apatosaurus (Tim, 2026-11-18)
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
-import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
+import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
 import { CRIPPLE_VORTEX, KNEECAPPER, vortexFoeCut, inVortex, normalizeVortex, savedVortex, vortexHeal, kneecapFlight } from "./cripple-spells.ts"; // the Cripple kit's two spells
 import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.ts"; // the Stego Bait: the severed tail, the item and its lure
 import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.ts";
@@ -1524,7 +1525,7 @@ export const PRIMARY_PRESS = Object.freeze({ ms: 420 }), TOOL_PRESS = Object.fre
 // (the same sums primaryAttack, fistPower and fireSecondary use), its reach and arc or its range, its pace, and for armor and
 // charms what they give to resistance. `item` replaces the slot's piece (a smith's preview reads its outcome the same way).
 // Each row is { id, label, value, text, better }: `value` is the number compared, `better` "higher" or "lower".
-const GEAR_SHAPES = { cone: "sweep", thrust: "thrust", arc: "arc", daggers: "paired cuts", staff: "spectral hands" };
+const GEAR_SHAPES = { cone: "sweep", thrust: "thrust", arc: "arc", daggers: "paired cuts", staff: "spectral hands", lash: "lash" };
 const r2 = (n) => Math.round(n * 100) / 100;
 export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   if (!item) return [];
@@ -1536,7 +1537,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
     const bonus = scaledBonus(s, weaponScaling(item), "melee", d), base = fists ? IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower : p.damage, hit = wayfarerDamage(base + bonus);
     row("hit", "Damage a hit", hit, `${hit}`);
-    const shares = fists ? IRON_FISTS.punches.map((q) => q.share) : swing ? swing.steps.map((q) => q.share) : null;
+    const shares = fists ? IRON_FISTS.punches.map((q) => q.share) : swing ? swing.steps.map((q) => q.share) : isDriversWhip(item) ? DRIVERS_WHIP.steps.map((q) => q.share) /* the whip's three lashes (drivers-whip.ts) */ : null;
     if (shares) row("combo", fists ? "Punches" : "Combo", shares.reduce((a, b) => a + b, 0), shares.map((q) => `×${q}`).join(" · "));
     row("reach", "Reach", p.range * (1 + d.attackReach), `${r2(p.range * (1 + d.attackReach))} tiles`);
     row("arc", "Arc", p.arc, `${p.arc}° ${GEAR_SHAPES[p.shape] || p.shape}`);
@@ -4073,6 +4074,7 @@ export class Game {
     if (this.droneLift && interiorTerrain(this.map)) { this.skyAir=null; this.liftDrop=false; this.jumpUntil=-1e9; this.mechBoosting=false; }
     this.droneLift = null; // release 647: a booster lift never carries over a change of area or section
     this.shadowClone = null; this.cloneAim = false; // release 365: a shadow stays in the place it was cast
+    clearCrippleClones(this); // the Driver's Whip's Cripple clones go as the Shadow Clone does (runtime only)
     this.builds = []; // release 265: builds belong to the map they stand on
     if (this.area !== area && this.player) this.player.footLevel = null; // GREAT_CROWN: levels belong to the open world or the floor they were stood on
     this.area = area;
@@ -4091,7 +4093,7 @@ export class Game {
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];this._coherence=coherenceOf(seen);/* world coherence: new ground only (COHERENCE) *//* the landscape, Far Sleep, hamlet (release 371: a town where a Listener fell; 373: around its Mouth, explored or not) trails and lane-bridge (WG-01) passes ran in sectionTerrain */this.seaHazards=this.map.openSea?seaHazards(this.save.seed,this.rx,this.ry,this.map):null;this.novaFog=null;this.seaIce=null;this.skyAir=null;this.crownHold=false;this.player.crownHold=false;/* GREAT_CROWN: the hold is the crown's; the gate's level is kept over a section's edge */this.keelLine=null;this.skyLevel=0;this.discAir=null;this.roofDeck=null;this.deckHop=false;this.riftAim=null;this.riftAimMark=null;this.riftPress=null;/* roof decks; RIFT_AIM *//* 585; 587 */this.storm=null;this._stormCheck=0;ensureBoatState(this.save);this.placeMooredSkiff();this.placeSpareSkiff();const dive=diveSite(this.map,this.save.seed,this.rx,this.ry);if(dive)this.map.objects.push(dive);{const dom=farDomainAt(this.save,this.rx,this.ry,!!seen);if(dom)buildDomain(this.map,this.save.seed,this.rx,this.ry,dom);}/* release 723: a domain is built whole */}
     if(area==="overworld"&&!this.map.settlement)applyTunnels(this.map,this.save,overworldDigKey(this.rx,this.ry),true); // release 423: tunnels dug in the open world
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];if(!seen||seen.watcherVersion)placeWatcherOverworld(this.map,mapWidth(this.map,area),this.save.seed,this.rx,this.ry,(!seen||!!seen.guideVersion)&&guideHost(this.save.seed,"shrine",this.rx,this.ry));} // release 289: sections first seen from now on; waymark guides: a guided shrine host always holds its Watcher's Shrine
-    if(area==="overworld")this._miteFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
+    if(area==="overworld")this._miteFirstSeen=this._whipFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
     if(area==="overworld")addSectionCache(this.map,this.save,this.rx,this.ry,!this.save.atlas?.[`${this.rx},${this.ry}`]); // the Wardrobe caches (cosmetics.ts): a section first seen from now on may hold one, recorded in the save
     if(area==="overworld"||area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="watcherTomb"&&this.save.worldFlags[`watcher-tomb:${o.id}`])o.state="opened";
     if(area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="warpDais"&&this.save.worldFlags[`warp-dais:${this.areaId()}:${o.id}`])o.state="attuned"; // release 301
@@ -4528,6 +4530,7 @@ export class Game {
     this.placeSeedHunt(); // the seed hunts (tall-towers.ts TALL_TOWERS.seedHunt): an object over the place as loaded, after the caches
     if (area === "dungeon" && !this.map.beastHotel && !this.map.pentFinale && !this.map.pentArena && !this.map.tallTower) addCrossingCache(this.map, this.save, this.areaId()); // the Wardrobe caches (cosmetics.ts): the very last object laid in a crossing, after its relics, foes, traps, terrain passes and world caches, so a waiting cache moves nothing already there (pre-publish reviews 1 and 2, 2026-11-28)
     if (area === "overworld") { layMiteFind(this.map, this.save, this.rx, this.ry, this._miteFirstSeen === true); this._miteFirstSeen = false; const scent = miteScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Infector hive (infector-mite.ts MITE_FIND): the very last object laid in its section, on new ground only
+    if (area === "overworld") { layWhipFind(this.map, this.save, this.rx, this.ry, this._whipFirstSeen === true); this._whipFirstSeen = false; const scent = whipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Driver's post (drivers-whip.ts DRIVERS_WHIP_FIND): after the hive, the very last object of its section, on new ground only
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
@@ -5454,6 +5457,15 @@ export class Game {
   // Cripple damage (cripple.ts): every source lays stacks through here (its strength from the source's Finesse bonus, miteBonus).
   crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e)); }
   crippleStacksOf(e) { return crippleStacks(e); }
+  // The Driver's Whip (drivers-whip.ts): its stacks' strength (DRIVERS_WHIP.cripple of a Finesse source's), a clone's lash, and the
+  // found or forged whip put in the pack (kept: never salvaged as a spare on the way in).
+  whipCripple() { return crippleStrength(this.weaponBonus()) * DRIVERS_WHIP.cripple; }
+  cloneLash(c, e, now) {
+    if (!this.miteFoeOk(e)) return 0; const n = crippleStacks(e), dealt = this.artBlow(e, cloneLashAmount(c.power, n, cloneEmberScale(this.save)), now, CRIPPLE_CLONE.stun, c.x + .5, c.y + .45, 0);
+    if (!e.dead) this.crippleFoe(e, CRIPPLE_CLONE.stacks, c.cripple); return dealt;
+  }
+  storeFoundWhip(item) { const r = storeInventoryItem(this.save, normalizeSockets({ ...item }), true); return r?.stored !== false; }
+  forgeWhip() { const r = forgeDriversWhip(this.save, (item) => this.storeFoundWhip(item)); this.message = r.message; return r; }
   // The Infector Mite (infector-mite.ts): the hooks its rules call. Runtime game.mites; live mites are saved (playerRuntime.infectorMites).
   miteBonus() { return scaledBonus(this.save, "stamina", "melee"); } // Finesse, as a Finesse tool's hit takes it (items.ts SCALING_LABELS.stamina)
   miteFoeOk(e) { return this.hatchFoeOk(e) && !e.farBelow; }
@@ -6363,6 +6375,7 @@ export class Game {
     if (o.kind === "secondTrace") { const r = readSecondTrace(this.save, o); this.message = r.message; if (r.first) this.noteSecondSighting(r); this.sync(); return r; }
     if (o.kind === "surveyorStatue") { const r = visitSurveyorStatue(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "surveyor:statue", r.message, "The Surveyor's Chain"); this.sync(); return r; } // release 551
     if (o.kind === "marginNote") { const r = readMargin(this.save, o); this.message = r.message; if (r.ok) { const reading = READINGS[o.readingId], known = readingKnown(this.save, o.readingId), prog = bookProgress(this.save, o.readingId); if (r.first) { journalOnce(this.save, `margin:${o.readingId}:${o.margin}`, r.message, known ? `Margins · ${reading.name}` : "Margins"); this.message += known ? ` (A margin of ${reading.name}: ${prog.found} of ${prog.total} fragments.)` : " (A fragment of a book you have not heard yet.)"; } } this.sync(); return r; } // release 455
+    if (o.kind === "driversPost") { const r = openWhipPost(this.save, o, (item) => this.storeFoundWhip(item)); this.message = r.message; if (r.first) journalOnce(this.save, "drivers-post", r.message, "The Driver's Whip"); this.sync(); return r; } // the Driver's Whip (drivers-whip.ts)
     if (o.kind === "miteHive") { const r = openMiteHive(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "infector-hive", r.message, "The Infector Mite"); this.sync(); return r; } // the Infector Mite (infector-mite.ts)
     if (o.kind === "wardrobeCache") { const r = openWardrobeCache(this.save, o); this.message = r.message; if (r.first && r.skin) journalOnce(this.save, `wardrobe-cache:${o.site}`, `${r.message.replace(/ Wear it from Pack → Wardrobe\./, "")}`, "The Wardrobe"); this.sync(); return r; } // cosmetics.ts: one skin not owned yet
     if (o.kind === "tornPage") { const r = readTornPage(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `torn-page:${o.reading}`, `A torn page: "${r.text}…"`, "The Torn Pages"); if (r.done) { journalOnce(this.save, "torn-page:book", PAGES_FINAL, "The Torn Pages"); this.settleArcana(); } } this.sync(); return r; } // release 595
@@ -7021,6 +7034,7 @@ export class Game {
     this.projectiles = [];
     this.effects = [];
     clearMites(this); // the Infector Mite: a death ends the mites out
+    clearCrippleClones(this); // and the Cripple clones
     this.crippleVortex = null; // and the Cripple Vortex
     this.eliteHazards=[];this.packEffects=[];Object.assign(eliteStateInPlace(this.save).status,{poison:0,poisonTick:0,stun:0,stunGuard:2});clearBleed(this.save);clearPoison(this.save);this.apatoPin=null;this.earthResolve=null;/* the Earth Apatosaurus's venom and coils end with the fall too */this.playerFire=null;this.frenzy=null;/* release 709: burning ends here too; 710: and the frenzy */ this.hatchlingFall(); /* the hatchling's buffs end; he goes to rest */ this.clearCarriedStates(); // release 736 (review F4): a grip, slow, confusion or stun, a glide or a swim never outlive a death
     input.reset?.();
@@ -10205,18 +10219,24 @@ export class Game {
         followCut ? echo.aim : swingCall ? swingCall.aim : this.player.meleeAim || this.save.lastAim,
       ),
       daggerKind = profile.shape === "daggers", daggers = !committed && daggerKind; // items.ts FOURFOLD_DAGGERS: two cuts a press, each `share` of a hit (an echo); a swing (melee-swing.ts) cuts with one hand a step
+    // The Driver's Whip (drivers-whip.ts DRIVERS_WHIP): a press is one lash of a three-lash combo (its share and Cripple stacks).
+    const whip = !committed && !followCut && profile.shape === "lash" && isDriversWhip(this.save.equipment.primary);
+    if (whip && !echo) this.whipCombo = { step: nextWhipStep(this.whipCombo, now), at: now };
+    const lash = whip ? whipStep(this.whipCombo?.step || 1) : null;
     this.player.meleeStrike = { ...geometry };
+    if (lash) { this.player.meleeStrike.bend = lash.bend; this.player.meleeStrike.step = this.whipCombo?.step || 1; } // the drawn lash's curl and its step
     const priorAttackVisual = this.player.attackVisual;
     const attackVisual = !echo && stampAttackVisual(this.player, "melee", ACTION_MOTION.meleeMs, { x: geometry.dx, y: geometry.dy });
     if (attackVisual) {
       const primary = this.save.equipment.primary;
       attackVisual.weaponKind = primary?.id === "primary-cinder-pike" || primary?.name === "Cinder Pike" ? "cinder-pike"
-        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : "salvage-blade";
+        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : "salvage-blade";
       const logicalNow = now - (this.presentationPausedMs || 0);
       const newCleaverMotion=attackVisual.weaponKind==='verge-cleaver'&&(!!swingKind||this.attackAction==='attack'&&this.closeViewActionEligible()); // the weighted swing: always the clocked three-step combo
       const primaryStep = attackVisual.weaponKind === 'verge-cleaver'
         ? advancePrimaryCombo(this.player, attackVisual.weaponKind, logicalNow,newCleaverMotion)
         : advancePrimaryCombo(this.player, attackVisual.weaponKind);
+      if (lash) attackVisual.primaryStep = this.whipCombo.step; // the Close View cut of the step (forehand, backhand, overhead)
       if (primaryStep) {
         if (attackVisual.weaponKind === 'verge-cleaver') attackVisual.primaryMotion = newCleaverMotion&&this.player.primaryCombo?.v!==2?{v:3,mode:'quick',step:primaryStep}:{v:2,step:primaryStep};
         else attackVisual.primaryStep = primaryStep;
@@ -10241,7 +10261,7 @@ export class Game {
       { x: geometry.dx, y: geometry.dy },
       followCut ? 1 : 0,
     );
-    const cutShare = daggers ? FOURFOLD_DAGGERS.share : swingCall ? swingCall.share : Number(profile.share) || 1; // a swing step's share (melee-swing.ts PRIMARY_SWINGS); a plain swing's, its profile's (items.ts PRIMARY_PROFILES: the Salvage Blade's Focus boost)
+    const cutShare = daggers ? FOURFOLD_DAGGERS.share : swingCall ? swingCall.share : lash ? lash.share : Number(profile.share) || 1; // a swing step's share (melee-swing.ts PRIMARY_SWINGS); a plain swing's, its profile's (items.ts PRIMARY_PROFILES: the Salvage Blade's Focus boost)
     const contact = !swingCall || swingCall.contact, extra = swingCall ? PRIMARY_SWINGS[swingCall.kind].extraShare : 1; // once per swing: the Shadow Clone, the Echo, the awakened move (the Echo and the Clone scaled by the slower swing's cadence; the awakened move, every third swing, keeps its own weight)
     const pounce = isEcho || followCut || !hits.some((q) => !unharmablePerson(q)) ? 1 : pounceBonus(this, now);
     // The swing's physical damage on each foe it strikes (foe-independent until the Nanobot's scatter and the glyphs), before the
@@ -10259,8 +10279,9 @@ export class Game {
       this.astralPlayerHit(e,Math.max(0,hpBefore-Math.max(0,e.hp)));
       if (dealt > 0) { this.tesseractHitHeal("melee", now, e); artMeleeHit(this); } // a Tesseract's health on a melee hit; weapon-arts.ts: Transpose's seal grows
       e.hitFlash = scattered ? 0 : 0.18;
-      e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : 0.2;
-      if (!scattered) e.hitStun = Math.max(e.hitStun || 0, daggerKind ? FOURFOLD_DAGGERS.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : e.boss || e.eliteId ? 0.12 : 0.22); // the daggers: a slight stagger a cut (the stagger governor still holds)
+      e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : lash ? DRIVERS_WHIP.recoil : 0.2;
+      if (!scattered) e.hitStun = Math.max(e.hitStun || 0, daggerKind ? FOURFOLD_DAGGERS.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : lash ? DRIVERS_WHIP.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : e.boss || e.eliteId ? 0.12 : 0.22); // the daggers: a slight stagger a cut (the stagger governor still holds); the whip a light one a lash
+      if (lash && !isEcho && !scattered && !e.dead && e.hp > 0) this.crippleFoe(e, lash.stacks, this.whipCripple()); // the whip lays Cripple (drivers-whip.ts; an Echo copy lays none)
       if (e.hp <= 0) {
         e.dead = true;
         this.defeatEnemy(e);
@@ -10630,7 +10651,7 @@ export class Game {
     p.attackUntil = now + ACTION_MOTION.meleeMs; p.meleeUntil = now + ACTION_MOTION.meleeMs; p.meleeStrike = null; this.attackProfile = ART_PROFILE;
     this.cancelConsumeVisual("attack");
     const v = stampAttackVisual(p, "melee", ms, d); if (!v) return;
-    v.weaponKind = art === "lava-slash" ? "verge-cleaver" : art === "cinder-javelin" ? "cinder-pike" : "salvage-blade"; v.weaponArt = art;
+    v.weaponKind = art === "lava-slash" ? "verge-cleaver" : art === "cinder-javelin" ? "cinder-pike" : art === "breach" ? "drivers-whip" : "salvage-blade"; v.weaponArt = art;
     const logicalNow = now - (this.presentationPausedMs || 0); v.poseMs = Math.max(0, logicalNow);
     if (d && Math.hypot(d.x, d.y) > 0) v.facingYaw = Math.atan2(d.y, d.x);
     p.actionVisualUntil = now + ms;
@@ -13254,6 +13275,7 @@ export class Game {
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
+    if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
     if (this.area === "overworld" && (this.map?.canopy || this.map?.keep)) this.touchCrownRest(); // a great tree's crown, or a keep's
     if (this.area === "dungeon" && this.map?.canyon) this.canyonTick(dt, now); // Canyon craters
     if (this.area === "dungeon") this.tickCharting(); // DUNGEON_CHARTING (dungeon-framework.ts): the floor's Aperture and its charting

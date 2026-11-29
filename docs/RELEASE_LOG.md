@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1108 (this merge, #780); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1109 (this merge, #781); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1109 | Claude | claude/drivers-whip / #781 | The Driver's Whip, Cripple clones and Breach the Multiverse | Merged (#781); preview follows. |
 | 1108 | Claude | claude/cripple-spells / #780 | Cripple Vortex and Kneecapper | Merged (#780); preview follows. |
 | 1107 | Claude | claude/infector-mite / #779 | Cripple damage and the Infector Mite | Merged (#779); preview follows. |
 | 1106 | Claude | claude/hotfix-body-swap-import / #778 | Hotfix: action menus open again | Merged (#778); preview follows. |

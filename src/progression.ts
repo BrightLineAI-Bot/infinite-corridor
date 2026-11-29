@@ -33,6 +33,7 @@ import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.ts
 import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.ts";
 import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.ts";
 import { AWAKENED_ARTS } from "./weapon-arts.ts";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.ts"; // the Driver's Whip's find (2026-11-29)
 import { HAMMER_CLAP } from "./brawler-spells.ts";
 import { ECHOES, MINION_ECHOES } from "./echoes.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
@@ -192,6 +193,7 @@ art("cinder-javelin", ART("Cinder Pike"), ["blade"], W("d", "R1", "H", "The Ferr
 art("transpose", ART("Salvage Blade"), ["spellblade"], W("d", "R2", "H", "The Tollkeeper's Keys: the glass key's keyhole, set down as a seal"), "Transpose: a seal on the ground; inside it, magic hits much harder.");
 art("blade-stream", ART("Fourfold Daggers"), ["blade"], W("b", "Strange", "D", "In a Pentagon, defeat three Grave Lanterns before the first relights its lamp (moved from a Lamplit City Pentagon's Lamplighters, a theme not in the world)"), "Blade Stream: a storm of light slashes around you.");
 art("lava-slash", ART("Verge Cleaver"), ["brawler"], W("c", "R3", "D", "Defeat 30 foes in the Magma Rivers"), "Lava Slash: dash in and slam; the ground erupts.");
+art("breach", ART("Driver's Whip"), ["blade"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Driver's Whip, found once a world at a Driver's post far out"), "Breach the Multiverse: every crippled foe near you explodes by its stacks.");
 art("mages-hand", "Set it in a Transit Lattice passive slot, equip the Quandrix Staff, and hold Attack [J]: the last hand you cast clenches into a fist.", ["caster"], W("d", "R5", "H", "The Tall Child's Slates: a hand the size of a door, offered gently"), "Mage's Hand: hold Attack and your last hand grabs foes and drags them in.");
 art("rapid-reload", "Set it in a Transit Lattice passive slot. Every charged release counts, whatever the weapon or tool.", ["gunner"], W("c", "R2", "D", "Land 200 charged releases"), "Rapid Reload: charged releases come back sooner.");
 art("arc-wave", FORM("Blunderbuss"), ["gunner"], W("b", "Sea", "D", "Salvage three shipwrecks with the Blunderbuss equipped"), "Arc Wave: the Blunderbuss fires crescent waves through every foe.");
@@ -206,8 +208,9 @@ const FORGE = ["W", "At Sela's forge for 6 lumen dust, once the piece is at its 
 const awake = (id, name, arch, hint, controls, does, own) => add("awakened", `awakened:${id}`, name, arch, FORGE, W("W", "R3", "D", "An awakened piece's own move: awakening opens at Infinite II under v1"), hint, controls, "Awakened at Sela's forge.", own, does ? { does } : {});
 add("awakened", "awakened:awakening", "Awakening", [], FORGE, W("a", "R3", "D", "Infinite II (tier 12): Sela's forge opens awakening; the work (cap, Resonance, dust) stays as it is"), "Awakening: a weapon or tool at its cap, holding a Resonance, can wake at Sela's forge.", "Strengthen a weapon or tool to its cap, socket a Resonance pair, then choose Awaken at Sela's forge (6 lumen dust).", "Awakened at Sela's forge.", ["awakened", "any"], { does: "An awakened weapon keeps its Resonance's name and gains a move of its own; an awakened tool changes its shot." });
 const AWAKE_HINTS = { fissure: "Fissure: every third swing cracks the ground ahead, and it erupts.", "returning-blades": "Returning blades: every third press throws the pair out and back.",
-  lance: "Lance: every third thrust extends a long line of cinder light.", roundhouse: "Roundhouse kick: the fourth step of the awakened combo.", "spell-runes": "Spell runes: every third swing runes a foe; your next spell detonates it." };
-for (const [id, arch, w] of [["fissure", ["brawler"], "Verge Cleaver"], ["returning-blades", ["blade"], "Fourfold Daggers"], ["lance", ["blade"], "Cinder Pike"], ["roundhouse", ["brawler"], "Iron Fists"], ["spell-runes", ["spellblade"], "Salvage Blade"]]) {
+  lance: "Lance: every third thrust extends a long line of cinder light.", roundhouse: "Roundhouse kick: the fourth step of the awakened combo.", "spell-runes": "Spell runes: every third swing runes a foe; your next spell detonates it.",
+  "cripple-clones": "Cripple clones: every third lash calls a spectral copy of you that lashes crippled foes." };
+for (const [id, arch, w] of [["fissure", ["brawler"], "Verge Cleaver"], ["returning-blades", ["blade"], "Fourfold Daggers"], ["lance", ["blade"], "Cinder Pike"], ["roundhouse", ["brawler"], "Iron Fists"], ["spell-runes", ["spellblade"], "Salvage Blade"], ["cripple-clones", ["blade"], "Driver's Whip"]]) {
   const m = AWAKENED_ARTS.moves[id];
   awake(id, m?.name, arch, AWAKE_HINTS[id], AWAKE(w), null, ["awakened", id]);
 }
@@ -226,6 +229,7 @@ gear("cinder-pike", "Cinder Pike", "primary", ["blade"], ["F", "The level 4 gift
 gear("needle-caster", "Needle Caster", "tool", ["blade", "gunner"], ["F", "The level 8 gift, and loot", { level: 8 }], "Needle Caster: quick needles. At +6 it becomes the Blunderbuss.", "A level gift, or found as loot.", NEVER, "Quick needles.");
 gear("fourfold-daggers", "Fourfold Daggers", "primary", ["blade"], ["F", "The level 12 gift, and a share of weapon loot", { level: 12 }], "Fourfold Daggers: paired cuts crossing in an X. Bosses, not crowds.", "A level gift, or found as loot.", NEVER, "Paired cuts that cross in an X just ahead.");
 gear("quandrix-staff", "Quandrix Staff", "primary", ["caster"], ["F", "The level 16 gift, and a share of weapon loot", { level: 16 }], "Quandrix Staff: slow spectral hands that strike again and again.", "A level gift, or found as loot.", NEVER, "Casts slow spectral hands that strike again and again, at range.");
+gear("drivers-whip", "Driver's Whip", "primary", ["blade"], ["F", `Found once a world at a Driver's post, ${DRIVERS_WHIP_FIND.ring.min} to ${DRIVERS_WHIP_FIND.ring.max} sections out; then forged at Sela's forge`], "Driver's Whip: a long lash that lays Cripple; the third crack lays more.", "Found at a Driver's post, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a Driver's post far out (drivers-whip.ts DRIVERS_WHIP_FIND), then forged"), "A long lash that lays Cripple stacks.");
 gear("verge-cleaver", "Verge Cleaver", "primary", ["brawler"], LOOT, "Verge Cleaver: a wide, heavy arc for crowds.", "Found as loot.", NEVER, "A wide, heavy arc.");
 gear("lumen-spindle", "Lumen Spindle", "tool", ["caster", "spellblade", "gunner"], LOOT, "Lumen Spindle: a shot that flies out and comes back.", "Found as loot.", NEVER, "A shot that flies out and comes back.");
 gear("rift-bombard", "Rift Bombard", "tool", ["gunner"], LOOT, "Rift Bombard: a lobbed shell that bursts.", "Found as loot.", NEVER, "A lobbed shell that bursts.");

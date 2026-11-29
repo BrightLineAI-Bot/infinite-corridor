@@ -33,6 +33,7 @@ import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-h
 import { latticePassives } from "./transit-lattice.ts";
 import { weaponKey } from "./items.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.ts"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -65,6 +66,9 @@ export const WEAPON_ARTS = Object.freeze({
     // lasts adds `perHit` s, the time left never above `cap`. Standing in it: +`spellDamage` spell damage, +`damageTaken` damage
     // taken; both linger `linger` s after stepping out. One at a time. No damage of its own.
     transpose: Object.freeze({ weapon: "salvage-blade", name: "Transpose", radius: 2.2, base: 4, perfectBase: 6, perHit: .6, cap: 10, linger: 3, spellDamage: .25, damageTaken: .05, poseMs: 460 }),
+    // Breach the Multiverse (Tim, 2026-11-29): every crippled foe near the Wayfarer explodes by its Cripple stacks, which are spent.
+    // Its numbers are drivers-whip.ts BREACH; nothing crippled in reach keeps the charge.
+    breach: Object.freeze({ weapon: "drivers-whip", name: BREACH.name, share: BREACH.share, reach: BREACH.reach, radius: BREACH.radius, poseMs: BREACH.poseMs }),
   }),
   pools: Object.freeze({ shots: 4, streams: 2, flashes: 6, hits: 4 }),
   flash: Object.freeze({ life: .45, dash: .3 }),
@@ -118,6 +122,10 @@ export const AWAKENED_ARTS = Object.freeze({
     // power on every foe in the seal, at most one each `gap` s.
     "spell-runes": Object.freeze({ weapon: "salvage-blade", passive: "transpose", name: "Spell runes", text: "every third swing runes the nearest foe it strikes (one not yet runed first); your next spell to hit one detonates it", share: .7, burst: .9, life: 8, stun: .2,
       up: Object.freeze({ share: .3, gap: .25 }) }),
+    // The Driver's Whip (Tim, 2026-11-29): every third lash calls a Cripple clone (drivers-whip.ts CRIPPLE_CLONE holds its numbers:
+    // `share` here is a lash's share of the hit, before the Cripple stacks and Ember Form). Up: with Breach selected, each lasts longer.
+    "cripple-clones": Object.freeze({ weapon: "drivers-whip", passive: "breach", name: "Cripple clones", text: `every third lash calls a Cripple clone (up to ${CRIPPLE_CLONE.cap}), a spectral copy of you that lashes the foes near it, harder the more Cripple they carry`, share: CRIPPLE_CLONE.share,
+      up: CRIPPLE_CLONE.up }),
   }),
   pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
   flash: Object.freeze({ life: .4 }),
@@ -293,6 +301,9 @@ function release(game, now, held) {
   } else if (id === "transpose") {
     const c = centre(game), S = K.seal; S.on = true; S.x = c.x; S.y = c.y; S.left = sealBase(w); S.age = 0; // a new seal replaces the old
     flash(K, "seal", c.x, c.y, A.radius); game.artVisual(now, game.artAim(null), id, A.poseMs);
+  } else if (id === "breach") { // drivers-whip.ts: every crippled foe near her explodes; nothing crippled keeps the charge
+    if (!breachRelease(game, now, power)) { K.armed = true; K.presses = WEAPON_ARTS.arm.presses; game.message = BREACH.messages.none; return false; }
+    game.artVisual(now, game.artAim(null), id, A.poseMs);
   }
   if (w === "perfect") game.message = `${A.name}: ${WEAPON_ARTS.messages.perfect}`;
   else if (w === "overcharge") game.message = `${A.name}: ${WEAPON_ARTS.messages.overcharge}`;
