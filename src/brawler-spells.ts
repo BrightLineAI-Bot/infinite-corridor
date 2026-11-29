@@ -505,6 +505,10 @@ export function drawBrawlerAuras(ctx, game, toScreen, s, t, floor = false) {
 //     cooldown... you have to watch your stamina"): a stamina cast of a spell listed here that leaves too little stamina for
 //     another locks it for its full cooldown (glyphs and the other reductions apply), and Essence Walk cannot cast it again
 //     until that cooldown is over. Aegis: `costs.aegis` 40, about two casts from an 86-stamina pool.
+//   staminaCastPower (Tim, 2026-11-29: spells cast for stamina through Essence Walk get a power boost): a cast that went
+//     through the stamina path (game.ts essenceCast) is `staminaCastPower` stronger: +25% to that one cast's power, applied in
+//     game.ts spellPower while the cast runs, so it reaches whatever the cast makes (its pulses, shells, aura, burst and the
+//     Cripple stacks they lay), and kept on gathered orbs until they launch. A ready spell cast as usual is not boosted.
 //   trail: the drawn after-images, a fixed ring of `trail` slots sampled every `trailEvery` ms (none at reduced motion, in
 //     safe mode or at low quality; the ring under the Wayfarer still shows).
 export const ESSENCE_WALK = {
@@ -513,6 +517,7 @@ export const ESSENCE_WALK = {
   costs: { aegis: 40 },
   lockout: ["aegis"],
   exempt: ["essence-walk"],
+  staminaCastPower: .25, // a stamina cast's power, × (1 + this)
   trail: 6, trailEvery: 90, trailLife: .5,
 };
 export const ESSENCE_COLORS = { glow: "#7fe6d62a", rim: "#c8fff4", edge: "#0b2624", mote: "#9ff0e2" };
@@ -524,6 +529,8 @@ export function essenceCost(cooldownSeconds) {
 export const essenceExempt = (id) => ESSENCE_WALK.exempt.includes(id);
 // What spell `id` costs under Essence Walk, given its cooldown in seconds: its fixed `costs` entry, else essenceCost.
 export function essenceSpellCost(id, cooldownSeconds) { const c = Number(ESSENCE_WALK.costs[id]); return Number.isFinite(c) && c >= 0 ? Math.round(c) : essenceCost(cooldownSeconds); }
+// The power multiple of a cast paid in stamina under Essence Walk: 1 + ESSENCE_WALK.staminaCastPower (never below 1, never NaN).
+export function essenceCastScale() { const b = Number(ESSENCE_WALK.staminaCastPower); return Number.isFinite(b) && b > 0 ? 1 + b : 1; }
 export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 // The ring under the Wayfarer and the fading after-images behind them. The after-images reuse a fixed ring of slots (no
 // growth, no per-frame allocation once made).

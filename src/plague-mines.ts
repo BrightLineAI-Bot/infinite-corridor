@@ -4,7 +4,9 @@
 // update → tickPlagueMines, the blows through game.mineBlow) and hit-cast-passives.ts reads the gas's damage-taken mark.
 //
 // LAYING (PLAGUE_MINES): a tool press tosses one mine a short way ahead along the aim (`toss` tiles; at the Wayfarer's feet when
-// that is not open ground), on the tool's own cooldown. At most `max` out at once: a fifth replaces the oldest, which fizzles.
+// that is not open ground), on the tool's own cooldown. At most `max` out at once: laying a fifth bursts the oldest
+// (a full burst: its nova, its gas and, awakened, its spikes; Tim, 2026-11-29: first in, first burst, so laying as fast as the
+// cooldown allows cycles a stream of bursts).
 // A mine arms after `arm` s and lasts `life` s (then it fizzles). A press with no mines out lays at once; with mines out, the
 // press begins a hold: let go before `hold` s and it lays one, hold it to `hold` s and every mine out detonates at once (the
 // held press lays nothing, and needs no cooldown). The Attack button with the tool in hand (no held button) always lays.
@@ -39,10 +41,12 @@ import { crippleStrength } from "./cripple.ts";
 
 export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",
-  text: "A satchel of squat clay-and-bone pods, each sealed over a sickly green rot. Tap to toss one down; hold to burst every one you have laid. A foe that steps on one bursts it too: a blast, then a cloud of crippling gas.",
+  text: "A satchel of squat clay-and-bone pods, each sealed over a sickly green rot. Tap to toss one down; lay a fifth and the oldest bursts; hold to burst every one you have laid. A foe that steps on one bursts it too: a blast, then a cloud of crippling gas.",
   damage: 9, // the base of a mine's power (RANGED_WEAPONS["secondary-plague-mines"].damage)
-  cooldown: .6, // seconds between laid mines (× the tool's cooldown scale)
-  max: 4, // mines out at once; a fifth replaces the oldest (it fizzles)
+  cooldown: .9, // seconds between laid mines (× the tool's cooldown scale). .6 until the kit parity pass (2026-11-29): the mines keep their own
+  // clock (as Hammerfall does), so beside a primary they add their whole damage; at .6 they added about 1.4x what Hammerfall or the Rift
+  // Bombard adds beside the Verge Cleaver; at .9 about 1.05-1.15x (tests/cripple-kit-parity.test.ts)
+  max: 4, // mines out at once; a fifth bursts the oldest (first in, first burst: its full burst) and takes its place
   toss: 1, // tiles ahead along the aim
   arm: .3, // seconds before a laid mine can be stepped on
   trigger: .5, // tiles from a foe's edge (its body over .38) that set it off
@@ -227,7 +231,8 @@ function oldest(list, alive) { let o = list[0]; for (const q of list) { if (!ali
 export function layMine(game, now, dir, power, crip, awake = false) {
   const K = pools(game), P = PLAGUE_MINES, p = game.player, d = unit(Number(dir?.x) || 0, Number(dir?.y) || 0, p.facing === "left" ? -1 : p.facing === "right" ? 1 : 0, p.facing === "up" ? -1 : p.facing === "down" ? 1 : 0);
   const cx = p.x + .5, cy = p.y + .45, dx = d.x, dy = d.y; let x = cx + dx * P.toss, y = cy + dy * P.toss; if (!stand(game, x, y)) { x = cx; y = cy; }
-  const m = oldest(K.mines, (q) => q.on); K.seq = (K.seq + 1) % 1e9;
+  const m = oldest(K.mines, (q) => q.on); if (m.on) explodeMine(game, m, now); // all `max` out: the oldest bursts (first in, first burst)
+  K.seq = (K.seq + 1) % 1e9;
   Object.assign(m, { on: true, seq: K.seq, x, y, arm: P.arm, left: P.life, power: Math.max(0, Number(power) || 0), crip: Math.max(0, Number(crip) || 0), awake: !!awake, dx, dy });
   K.where = whereOf(game);
   return m;

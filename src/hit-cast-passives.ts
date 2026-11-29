@@ -181,6 +181,10 @@ export const passiveMarkOf = (e) => e?.[MARK] || null;
 export const vulnerableUntil = (e) => Math.max(0, Number(e?.[MARK]?.vuln) || 0);
 // The damage multiple a foe takes now (Tempo's window), and the multiple a foe's blows deal (Arcane Edge's Dusk weaken).
 export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now); return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
+// A blow that is no new hit (an Echo copy, a shard, an afterimage, an Orrery pulse) takes every damage-taken multiple a hit takes:
+// Tempo's window, Encumbered and Plague Mines' gas (Tim, 2026-11-29: Echo casts keep the Encumbered damage, and Tempo's mark raises
+// "all your damage"). It counts toward nothing (not Tempo's hits): only a real hit builds a mark.
+export const echoTakenScale = vulnScale;
 export const weakenScale = (e, now) => { const r = e?.[MARK]; return r && r.weak > now ? 1 - ARCANE_EDGE.dusk.share : 1; };
 // Encumbered: s left (0 when not), the meter's fill 0..1, and the multiple a foe's blows deal now.
 export const encumberedLeft = (e) => { const r = e?.[MARK]; return r && r.enc > 0 ? r.enc : 0; };
