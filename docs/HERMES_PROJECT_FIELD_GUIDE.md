@@ -13,6 +13,13 @@ Tim (2026-11-29): Mastery keeps growing with Might, but more slowly, so very hig
 **CODE:** `MIGHT_MASTERY` {k .1, exp .4} (was .12 / .45) in `src/brawler-spells.ts`; `tests/might-mastery.test.ts` pins x1.33 / x1.58 / x1.94 at Might 21 / 81 / 275. `tests/stat-lineup.test.ts` allows 3% rounding where the old figure is divided by the Mastery.
 
 **BOUNDARY:** Only the curve changes; what Mastery applies to is unchanged. No save change.
+## Release 1115 — afterimage punches at the Echo ladder
+
+Tim (2026-11-29): "the first one is 50%, the second 25, the third 15".
+
+**CODE:** `FIST_AFTERIMAGE.shares` [.5, .25, .15] (`src/brawler-spells.ts`) replaces `share` .4 × the Echo plan's share; `Game.fistAfterimages` gives the i-th copy of a step `shares[i]` of the blow (1 each with the Afterimage resonance). `tests/fist-afterimages.test.ts` pins the ladder.
+
+**BOUNDARY:** Count, delays, the `maxLive` bound, drawing and the no-new-hit rules are unchanged. No save change.
 
 ## Release 1114 — Beast Torment: beasts tuned to the stat-point total, not the Wayfarer's health
 
