@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
 import { Game, characterStats, damageTakenScale, regionalScale, beastRegionalThreat } from '../src/game.ts';
 import { regionalThreat, APERTURE_THRESHOLDS } from '../src/world.ts';
-import { BEAST_THREAT, beastThreatReference, beastTorment, statPointTotal, STAGES } from '../src/stages.ts';
+import { BEAST_THREAT, beastThreatReference, beastTorment, beastHealthTier, statPointTotal, STAGES } from '../src/stages.ts';
 import { WORLD_BEASTS, WORLD_BEAST_IDS, tuneWorldBeast, beastProfileVitals } from '../src/world-beasts.ts';
 import { tuneQuestingBeast } from '../src/questing-beast.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -81,14 +81,14 @@ test('an average build dies on the third heavy blow (±1) at every point total; 
   }
 });
 
-test('the Torment tier: none to ring 100, then rising with distance from the Ember Refuge; a beast\'s blows take it, its health the old ramp', () => {
+test('the Torment tier: none to ring 100, then rising with distance from the Ember Refuge; a beast\'s blows take it, its health its own gentler tier', () => {
   assert.equal(beastTorment(0), 1); assert.equal(beastTorment(100), 1); assert.equal(beastTorment(150), 1.5); assert.equal(beastTorment(190), 1.7);
   assert.equal(beastTorment(1000), 4.5); assert.ok(Math.abs(beastTorment(1200) - (4.5 + BEAST_THREAT.tormentPast * 200)) < 1e-9);
   for (let r = 0; r < 1400; r += 37) assert.ok(beastTorment(r + 37) >= beastTorment(r));
   const s = wayfarer(110, AVERAGE), base = beast(s, 'lightningGiant');
   for (const ring of [15, 60, 99]) { const e = regionalScale(beast(s, 'lightningGiant'), regionalThreat(ring, 0)); assert.deepEqual([e.maxHp, e.damage], [base.maxHp, base.damage]); }
   for (const ring of [125, 190, 500]) { const q = regionalThreat(ring, 0), e = regionalScale(beast(s, 'lightningGiant'), q);
-    assert.equal(e.damage, Math.round(base.damage * beastTorment(ring))); assert.equal(e.maxHp, Math.round(base.maxHp * beastRegionalThreat(q).hpMultiplier)); }
+    assert.equal(e.damage, Math.round(base.damage * beastTorment(ring))); assert.equal(e.maxHp, Math.round(base.maxHp * beastHealthTier(ring))); void beastRegionalThreat; } // beast endurance: its own health tier
   // Far out the average build meets fewer blows, and defence still counts there.
   const tank = wayfarer(460, TANK, 1.5), avg = wayfarer(460, AVERAGE), far = (w) => regionalScale(beast(w, 'crimsonTyrant'), regionalThreat(190, 0));
   assert.ok(blowsToDie(avg, far(avg), 1.6) <= 2 && blowsToDie(tank, far(tank), 1.6) > blowsToDie(avg, far(avg), 1.6));
@@ -96,11 +96,11 @@ test('the Torment tier: none to ring 100, then rising with distance from the Emb
 
 test('the Gate Revenant: from the stat-point total, its full regional threat on top, and one saved under the old tuning carried across with its wounds', () => {
   const s = wayfarer(110, AVERAGE), st = characterStats(s), g = tuneGatePredator(Object.assign(createCombatant('gateRevenant', 0, 0, false, []), { gatePredator: true }), s, st);
-  assert.equal(g.gateTuningVersion, BEAST_THREAT.version);
+  assert.equal(g.gateTuningVersion, BEAST_THREAT.gateVersion);
   const q = regionalThreat(60, 0), r = regionalScale({ ...g }, q); assert.equal(r.damage, Math.round(g.damage * q.damageMultiplier), 'full regional threat, not the Torment tier');
   const again = tuneGatePredator({ ...g, hp: 5 }, s, st); assert.equal(again.hp, 5, 'tuned once');
   const old = { gatePredator: true, gateTuningVersion: 1, maxHp: 4000, hp: 1000, damage: 900, baseDamage: 900 }; tuneGatePredator(old, s, st);
-  assert.equal(old.gateTuningVersion, BEAST_THREAT.version); assert.ok(Math.abs(old.hp / old.maxHp - .25) < .01, 'wounds kept as a share'); assert.equal(old.baseDamage, old.damage);
+  assert.equal(old.gateTuningVersion, BEAST_THREAT.gateVersion); assert.ok(Math.abs(old.hp / old.maxHp - .25) < .01, 'wounds kept as a share'); assert.equal(old.baseDamage, old.damage);
 });
 
 test('the Stage 1 hold holds the stat-point total; a measure saved before it was recorded starts holding it now', () => {

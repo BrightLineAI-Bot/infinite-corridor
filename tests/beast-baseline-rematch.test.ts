@@ -46,5 +46,5 @@ test('The level-eight reference is attainable with seven real level-ups and star
   assert.equal(BEAST_BASELINE.damageFloor, 60, 'separate provisional balance floor, not an attained player damage value');
   const stronger = { hp: 12, maxHp: 9000, damage: 200 };
   tuneWorldBeast(stronger, save, 'voidWalker', stats);
-  assert.equal(stronger.maxHp, 4500); assert.equal(stronger.damage, tuneWorldBeast({ hp: 1, maxHp: 1, damage: 1 }, save, 'voidWalker', stats).damage); // release 307: a stronger body is halved too (health); Beast Torment: its blows are the reference's alone
+  assert.equal(stronger.maxHp, Math.max(4500, tuneWorldBeast({ hp: 1, maxHp: 1, damage: 1 }, save, 'voidWalker', stats).maxHp)); /* beast endurance: the reference's health can pass the body's */ assert.equal(stronger.damage, tuneWorldBeast({ hp: 1, maxHp: 1, damage: 1 }, save, 'voidWalker', stats).damage); // release 307: a stronger body is halved too (health); Beast Torment: its blows are the reference's alone
 });

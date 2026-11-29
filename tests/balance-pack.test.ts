@@ -11,7 +11,7 @@ import { regionalThreat } from '../src/world.ts';
 import { applyPoison } from '../src/elites.ts';
 import { ensureQuestingBeast } from '../src/questing-beast.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
-import { stageOneBeastReference, BEAST_GUARD_HOLD, STAGES, beastTorment } from '../src/stages.ts';
+import { stageOneBeastReference, BEAST_GUARD_HOLD, STAGES, beastTorment, beastHealthTier } from '../src/stages.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 import { createCombatant } from '../src/combat.ts';
 import { tuneGatePredator } from '../src/monster-pack.ts';
@@ -35,7 +35,7 @@ test('beasts: no regional threat below ring 100, a linear ramp to ring 150, the 
   // A beast from ring 150 out gets exactly the old scaling; below 100 only its Wayfarer tuning.
   const g = new Game(save(), 0), make = () => g.createEnemyFromSpawn({ id: 'wb', kind: 'morphingBlob', x: 5, y: 5, boss: true, worldBeast: 'morphingBlob' }, 'overworld');
   const base = make();
-  for (const ring of [150, 190, 1000]) { const r = regionalThreat(ring, 0), e = regionalScale(make(), r); assert.equal(e.maxHp, Math.round(base.maxHp * r.hpMultiplier)); assert.equal(e.damage, Math.max(1, Math.round(base.damage * beastTorment(ring)))); assert.equal(e.threatRing, ring); } // Beast Torment: a beast's blows take the ring's tier (stages.ts BEAST_THREAT), its health the ramp
+  for (const ring of [150, 190, 1000]) { const r = regionalThreat(ring, 0), e = regionalScale(make(), r); assert.equal(e.maxHp, Math.round(base.maxHp * beastHealthTier(ring))); /* beast endurance: a beast's health takes its own tier by ring */ assert.equal(e.damage, Math.max(1, Math.round(base.damage * beastTorment(ring)))); assert.equal(e.threatRing, ring); } // Beast Torment: a beast's blows take the ring's tier (stages.ts BEAST_THREAT), its health the ramp
   const low = regionalScale(make(), regionalThreat(60, 0)); assert.equal(low.maxHp, base.maxHp); assert.equal(low.damage, base.damage);
   const qb = regionalScale(g.createEnemyFromSpawn({ id: 'qb', kind: 'questingBeast', x: 5, y: 5, boss: true, questingBeast: true }, 'overworld'), regionalThreat(80, 0));
   assert.equal(qb.maxHp, g.createEnemyFromSpawn({ id: 'qb', kind: 'questingBeast', x: 5, y: 5, boss: true, questingBeast: true }, 'overworld').maxHp);
@@ -47,7 +47,7 @@ test('the Stalker ramps in with the beasts', () => {
   const a = at(10), b = at(90), c = at(200);
   assert.ok(a && b && c, 'it comes out');
   assert.equal(a.maxHp, b.maxHp); assert.equal(a.damage, b.damage);
-  assert.ok(c.maxHp > b.maxHp * 10 && c.damage >= Math.round(b.damage * beastTorment(200)) - 1, `${b.maxHp}/${b.damage} -> ${c.maxHp}/${c.damage}`); // Beast Torment: its blows take the ring's tier
+  assert.ok(c.maxHp >= Math.round(b.maxHp * beastHealthTier(200)) - 1 && c.damage >= Math.round(b.damage * beastTorment(200)) - 1, `${b.maxHp}/${b.damage} -> ${c.maxHp}/${c.damage}`); // Beast Torment: its blows take the ring's tier
 });
 
 test('the Questing Beast keeps its wounds when its section loads fresh', () => {
