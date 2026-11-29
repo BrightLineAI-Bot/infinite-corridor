@@ -17,6 +17,7 @@ import { drawCrippleSpells } from "./cripple-spells.ts";
 import { drawCrippleClones, lashPresentation } from "./drivers-whip.ts";
 import { drawPlagueMines } from "./plague-mines.ts"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
 import { drawWeaponArts } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
 import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13)
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
@@ -117,6 +118,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
   drawWeaponArts(ctx, game, toScreen, s, t); // weapon arts: the armed glint, the charge ring, eruptions, streams, the javelin, ki and the seal
+  drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
   drawPlagueMines(ctx, game, toScreen, s, t, projectedShots); // Plague Mines: the gas under, then the novas, spikes and the mines (Close View: squat pods)
   drawCrippleClones(ctx, game, toScreen, s, t, projectedShots); // the Driver's Whip: the Cripple clones (Close View: green-lit wraiths), their lashes and Breach the Multiverse's blasts
