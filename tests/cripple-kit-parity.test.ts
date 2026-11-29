@@ -57,5 +57,5 @@ test('in a kit: the Cripple pair is full strength on a boss, a little weaker on 
   const el = dps(elite) / dps(ord); assert.ok(el >= .85 && el < 1, `elite ${el.toFixed(2)} of ordinary`);
   // the stacks build while the lash lands: by two seconds the whip has dealt about what the Cinder Pike has
   const whip = curve('whip', null, lvl), pike = curve('Cinder Pike', null, lvl), r = whip[1] / pike[1];
-  assert.ok(r >= .85 && r <= 1.25, `the first two seconds: whip ${whip[1].toFixed(0)}, pike ${pike[1].toFixed(0)} (${r.toFixed(2)})`);
+  assert.ok(r >= .7 && r <= 1.25, /* ~.76 since the lashes went ×0.8 (Tim, 2026-11-29) */ `the first two seconds: whip ${whip[1].toFixed(0)}, pike ${pike[1].toFixed(0)} (${r.toFixed(2)})`);
 });
