@@ -65,7 +65,7 @@ test('natural Game.loadArea creates Astral at level one with deterministic hosti
   for(const role of [null,'hostile','ally']) {
     const {g,save,owner,rider}=natural(role);
     assert.equal(owner.kind,'astralWorm');assert.equal(owner.worldBeast,'astralWorm');assert.equal(owner.hp,owner.maxHp);
-    assert.equal(save.level,1);assert.ok(owner.damage>=20);/* Beast Torment: an average fresh build's toughness, not the old 60 floor */assert.ok(owner.maxHp>=2380);/* release 307: beast health halved */
+    assert.equal(save.level,1);assert.ok(owner.damage>=15);/* Beast Torment: an average fresh build's toughness, not the old 60 floor (beast endurance: lethality 1.35) */assert.ok(owner.maxHp>=2380);/* release 307: beast health halved */
     assert.equal(save.worldBeasts.astralWorm.active.astralPair.alignment,role);
     assert.equal(g.enemies.filter(e=>e.kind==='astralWorm').length,1);
     if(role){assert.equal(rider.astralRole,role);assert.equal(save.worldBeasts.voidWalker.active.astralPairOf,owner.id);assert.equal(rider.worldBeast,role==='hostile'?'voidWalker':undefined);}
@@ -164,7 +164,7 @@ test('defeated natural allied helper releases its unique reservation and cannot 
 
 test('natural hostile rider death unmounts, pays only its own bounty and cannot revive alongside the living Worm',()=>{
   const {g,save,owner,rider}=natural('hostile',true);for(let i=0,now=50;i<60&&rider.astralMount?.status!=='mounted';i++)advance(g,now+=50);assert.equal(rider.astralMount.status,'mounted');
-  const ownerHp=owner.hp;g.glyphWorld(100).damage(rider,rider.hp+999);advance(g,150);
+  const ownerHp=owner.hp;g.glyphWorld(100).damage(rider,rider.hp*2+999);/* beast endurance: a blow past its (larger) health */advance(g,150);
   assert.equal(rider.dead,true);assert.equal(rider.astralMount.status,'dismounted');assert.equal(rider.astralMount.reason,'rider-dead');
   assert.equal(owner.hp,ownerHp);assert.equal(save.worldBeasts.voidWalker.active,null);assert.equal(save.worldBeasts.voidWalker.slain,1);assert.equal(save.worldBeasts.astralWorm.slain,0);
   const restored=new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(200)))),1000);
@@ -188,7 +188,7 @@ test('natural marine hostile rider safely dismounts above ocean water without re
   const at={x:rider.x,y:rider.y};const moved=g.packWorld(.05,200).move(rider,.1,0);assert.equal(moved,true);assert.ok(rider.x>at.x);
 });
 
-for(const lethal of [false,true])test(`natural mirage ${lethal?'death':'wound'} immediately before save is authoritative after reload`,()=>{const {g,owner}=natural(null);Object.assign(g.player,{x:owner.x,y:owner.y});advance(g);startAstralMove(owner.astral,'mirage',g.player);advance(g,100);const clone=g.enemies.find(e=>e.astralOwner===owner.id);assert(clone);const hp=clone.hp;g.glyphWorld(110).damage(clone,lethal?hp+100:31);const expected=lethal?0:hp-28;const restored=new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(110)))),1000);const live=restored.enemies.find(e=>e.id===clone.id&&!e.dead);if(lethal)assert.equal(live,undefined);else assert.equal(live.hp,expected);advance(restored,1050);const after=restored.enemies.find(e=>e.id===clone.id&&!e.dead);if(lethal)assert.equal(after,undefined);else assert.equal(after.hp,expected);assert.equal(g.save.currency,restored.save.currency);});
+for(const lethal of [false,true])test(`natural mirage ${lethal?'death':'wound'} immediately before save is authoritative after reload`,()=>{const {g,owner}=natural(null);Object.assign(g.player,{x:owner.x,y:owner.y});advance(g);startAstralMove(owner.astral,'mirage',g.player);advance(g,100);const clone=g.enemies.find(e=>e.astralOwner===owner.id);assert(clone);const hp=clone.hp;g.glyphWorld(110).damage(clone,lethal?hp*2+100:31);/* beast endurance: a lethal blow past the (larger) mirage's health */const expected=lethal?0:hp-28;const restored=new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(110)))),1000);const live=restored.enemies.find(e=>e.id===clone.id&&!e.dead);if(lethal)assert.equal(live,undefined);else assert.equal(live.hp,expected);advance(restored,1050);const after=restored.enemies.find(e=>e.id===clone.id&&!e.dead);if(lethal)assert.equal(after,undefined);else assert.equal(after.hp,expected);assert.equal(g.save.currency,restored.save.currency);});
 
 test('natural ocean mirage drain heals only post-hull player HP loss, never intercepted damage',()=>{
  const {g,save,actor:o}=naturalOverworld('astralWorm',{marine:true});

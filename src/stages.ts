@@ -76,14 +76,25 @@ export const reductionGuard = (r) => Math.max(0, Math.min(DAMAGE_REDUCTION.cap, 
 // Distance from the Ember Refuge adds `torment` on top of a beast's blows ([ring, multiplier], interpolated, `tormentPast`
 // more a ring past the last row); its health keeps the regional ramp (game.ts beastRegionalThreat). `version` stamps tuned
 // combatants (beastTuningVersion, gateTuningVersion) so a beast saved under the old tuning re-tunes when it is restored.
+// Beast endurance (Tim, 2026-11-29, after release 1114: "tanks should stand out more"; "it should still be a 2–3 minute fight where
+// you have to dodge... they should have enough health to soak up damage for a little while. If you can pound them down quickly that's
+// fine"): the average build is half damage, a quarter Vigor and a quarter Resolve (an even third put its guard near the cap, so a
+// tank's extra defence barely showed), so a tank (two thirds Vigor, a third Resolve, heavier armour) has about twice its toughness
+// and takes about twice the blows; `lethality` keeps the average at three heavy blows. `endurance` multiplies every beast's health
+// (world beasts, the Questing Beast, the Stalker, the room and lair beasts, the Stillworks finale) so the average build needs about
+// 90 s of standing and swinging (2–3 minutes with dodging). `version` 3 re-tunes beasts saved before; `gateVersion` stamps the Gate
+// Revenant and its Wardens, whose tuning (gateTuningVersion 2) this does not change.
 export const BEAST_THREAT = Object.freeze({
-  version: 2,
-  // Measured with game.ts characterStats on an even third Might / Vigor / Resolve, Iron Fists and stage gear: a fresh Wayfarer (its
-  // blow at BEAST_BASELINE.starterHit, the floor the beasts read before);
+  version: 3, gateVersion: 2,
+  // Measured with game.ts characterStats on half Might, a quarter Vigor and a quarter Resolve, Iron Fists and stage gear: a fresh
+  // Wayfarer (its blow at BEAST_BASELINE.starterHit, the floor the beasts read before);
   // level 10, rare gear (power 12, armour 10); level 25, epic (30, 30); level 60, relic (69, 69, Aperture tier 19); level 100 (109, 100).
-  reference: Object.freeze([[0, 1, 60, .025, 16], [20, 10, 217, .37, 54], [110, 25, 728, .627, 166], [460, 60, 2566, .735, 497], [900, 100, 4662, .761, 883]]),
-  lethality: 1.6,
+  reference: Object.freeze([[0, 1, 60, .025, 16], [20, 10, 199, .35, 55], [110, 25, 634, .61, 197], [460, 60, 2116, .723, 646], [900, 100, 3774, .754, 1178]]),
+  lethality: 1.35, endurance: 4,
   torment: Object.freeze([[0, 1], [100, 1], [150, 1.5], [190, 1.7], [300, 2.2], [500, 3], [1000, 4.5]]), tormentPast: .003,
+  // Beast endurance: a beast's health takes its own, gentler tier by ring (it took the regional ramp, x19 by ring 190 and x100 by 1000:
+  // a 90 s fight at home would have been half an hour at ring 190). [ring, multiplier], `healthPast` more a ring past the last row.
+  health: Object.freeze([[0, 1], [100, 1], [150, 1.2], [190, 1.3], [300, 1.5], [500, 1.8], [1000, 2.4]]), healthPast: .001,
 });
 // Every stat point the Wayfarer has earned: the unspent ones and every point above 1 in each stat (as interactions.ts retrainStats
 // counts them back). Levels and attuned relics are the only sources, and spending or retraining never changes the sum.
@@ -101,12 +112,14 @@ export function beastThreatReference(points) {
   return { points: p, level: Math.max(1, at(1)), hp, guard, hit: at(4), toughness: hp / (1 - guard) };
 }
 // The Torment tier of a ring (its distance from the Ember Refuge, world.ts regionalThreat).
-export function beastTorment(ring) {
-  const T = BEAST_THREAT.torment, r = Math.max(0, Number(ring) || 0), last = T[T.length - 1];
-  if (r >= last[0]) return last[1] + BEAST_THREAT.tormentPast * (r - last[0]);
+export function beastTorment(ring, T = BEAST_THREAT.torment, past = BEAST_THREAT.tormentPast) {
+  const r = Math.max(0, Number(ring) || 0), last = T[T.length - 1];
+  if (r >= last[0]) return last[1] + past * (r - last[0]);
   for (let i = 1; i < T.length; i++) if (r <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (r - a) / (b - a); }
   return 1;
 }
+// Beast endurance: the ring's tier on a beast's health (BEAST_THREAT.health).
+export const beastHealthTier = (ring) => beastTorment(ring, BEAST_THREAT.health, BEAST_THREAT.healthPast);
 // The Threat Sigil (Tim, 2026-11-26: "you can just make the whole world a threat"): an opt-in difficulty dial set at any
 // Wayglass, steps 0 to `max`, 0 by default. Each step: foes deal `damage` more (game.ts damageTakenScale) and carry `health`
 // more (Game.applyThreatSigil), for `loot` more gear drops (a second roll on its own seeded `stream`) and `aperture` more

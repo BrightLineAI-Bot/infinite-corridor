@@ -5431,7 +5431,7 @@ function legacyGateVitals(save, stats) {
     damage: Math.max(t.damageFloor, Math.round(ref.maxHp * t.referenceDamageShare / (1 - guard) * t.beastShare)) };
 }
 export function tuneGatePredator(e, save, stats = {}) {
-  if (!e.gatePredator || e.gateTuningVersion === BEAST_THREAT.version) return e;
+  if (!e.gatePredator || e.gateTuningVersion === BEAST_THREAT.gateVersion) return e;
   const v = gateRevenantVitals(save, stats), oldMax = Math.max(1, Number(e.maxHp) || 1), hp = Number.isFinite(e.hp) ? e.hp : oldMax;
   if (e.gateTuningVersion === 1) { // saved under the old tuning: the new ratio on what it carries, its wounds kept as a share
     const was = legacyGateVitals(save, stats), share = Math.max(0, Math.min(1, hp / oldMax));
@@ -5442,7 +5442,7 @@ export function tuneGatePredator(e, save, stats = {}) {
     e.maxHp = Math.max(oldMax, v.hp); e.hp = e.dead ? 0 : Math.max(1, e.maxHp - missing);
     e.damage = Math.max(Number(e.damage) || 0, v.damage);
   }
-  e.gateTuningVersion = BEAST_THREAT.version; return e;
+  e.gateTuningVersion = BEAST_THREAT.gateVersion; return e;
 }
 function gateAdd(e, w, effect) {
   const fx = voidEffects(w);
