@@ -1,6 +1,6 @@
 // The Cripple kit's two spells (Tim, 2026-11-29; the kit's step 2): Cripple Vortex and Kneecapper. Both scale with Finesse
 // (stamina): their power is game.ts spellPower(spell, "stamina"), the spell formula with Finesse in Focus's place, so a Finesse
-// build casts them as hard as a Focus build casts Cinder Dart. Each costs a little stamina (`stamina`), shown on its slot.
+// build casts them as hard as a Focus build casts Cinder Dart. Both are free to cast, like the other spells (Tim 2026-11-29): a cooldown only. `stamina` stays as a hook (0).
 //
 // Cripple Vortex: a cast aura round the Wayfarer that moves with her for `duration` seconds. A recast while it runs refreshes it
 // to the full duration (the light-weaving loop: its cooldown is shorter than its duration on purpose).
@@ -28,7 +28,7 @@ export const CRIPPLE_VORTEX = Object.freeze({
   cooldown: 9, // seconds
   duration: 12, // seconds the aura lasts (a recast refreshes it)
   radius: 2.6, // tiles round the Wayfarer
-  stamina: 15, // the cast's cost
+  stamina: 0, // free, like the other spells (Tim 2026-11-29): a cooldown only; Essence Walk casts a recovering spell for stamina
   damage: 7, // its base power (as a spell's damage), for the strength of the stacks it lays
   cut: .05, // the most a foe inside deals less, at its stack cap (linear below)
   leech: .2, // share of the Cripple damage ticking on foes inside that heals the Wayfarer
@@ -43,7 +43,7 @@ export const CRIPPLE_VORTEX = Object.freeze({
 export const KNEECAPPER = Object.freeze({
   id: "kneecapper", name: "Kneecapper",
   cooldown: 2.5, // seconds, Cinder Dart's
-  stamina: 6, // the cast's cost
+  stamina: 0, // free, like the other spells (Tim 2026-11-29)
   damage: 7, // base power, Cinder Dart's (the blast is one blow of it)
   radius: 1.1, // the blast's radius, tiles
   reach: 6, // how far it is lobbed at most

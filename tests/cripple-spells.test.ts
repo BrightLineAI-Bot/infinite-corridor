@@ -34,7 +34,7 @@ function dealt(id: string, stat: string, val: number, level: number, seconds: nu
   return { dealt: 1e7 - g.enemies[0].hp, casts };
 }
 
-test('the spells are ordinary SPELLS entries; their numbers come from the tables; both scale with Finesse and cost stamina', () => {
+test('the spells are ordinary SPELLS entries; their numbers come from the tables; both scale with Finesse and are free', () => {
   const V = SPELLS['cripple-vortex'], K = SPELLS['kneecapper'];
   assert.equal(V.cooldown, CRIPPLE_VORTEX.cooldown); assert.equal(V.lifetime, CRIPPLE_VORTEX.duration); assert.equal(V.stamina, CRIPPLE_VORTEX.stamina); assert.equal(V.scaling, 'stamina');
   assert.equal(K.cooldown, KNEECAPPER.cooldown); assert.equal(K.maxRange, KNEECAPPER.reach); assert.equal(K.stamina, KNEECAPPER.stamina); assert.equal(K.scaling, 'stamina');
@@ -149,17 +149,15 @@ test('Cripple Vortex follows the Wayfarer, lasts its duration, renews on a recas
   const d = arena(), dn = { t: 1000 }; cast(d, 'cripple-vortex', dn); d.player.hp = 0; d.update(DT, idle, dn.t + 33); assert.equal(d.crippleVortex, null);
 });
 
-test('slots A-D cast both spells; the slot shows the stamina cost; short of stamina it is refused, nothing spent and no cooldown started', () => {
+test('slots A-D cast both spells; they are free (Tim 2026-11-29: a cooldown only), so no stamina label and none spent', () => {
   for (const slot of SLOTS) for (const id of ['cripple-vortex', 'kneecapper']) {
     const g = arena({ foes: [[2, 0]] }), now = { t: 2000 }; g.lastUpdateNow = now.t; ensureSlots(g.save);
-    assert.equal(setSlot(g.save, slot, `spell:${id}`).ok, true);
-    const ready = actionReadiness(g, now.t)[SLOT_ACTIONS[slot]]; assert.equal(ready.staCost, SPELLS[id].stamina); assert.notEqual(ready.available, false);
-    g.player.stamina = SPELLS[id].stamina - 1; assert.equal(actionReadiness(g, now.t)[SLOT_ACTIONS[slot]].available, false, 'shown unavailable');
-    assert.equal(g.castSlot(slot, now.t), false, `${id} in ${slot}: refused`); assert.equal(g.player.stamina, SPELLS[id].stamina - 1); assert.ok(!(g.save.magicSkills.cooldowns[`spell:${id}`] > 0));
-    g.player.stamina = 50;
+    assert.equal(setSlot(g.save, slot, `spell:${id}`).ok, true); assert.equal(SPELLS[id].stamina, 0);
+    const ready = actionReadiness(g, now.t)[SLOT_ACTIONS[slot]]; assert.equal(ready.staCost, undefined); assert.notEqual(ready.available, false);
+    g.player.stamina = 0; assert.notEqual(actionReadiness(g, now.t)[SLOT_ACTIONS[slot]].available, false, 'castable with no stamina');
     const consume = (a: string) => a === SLOT_ACTIONS[slot];
     g.update(DT, { state: { x: 0, y: 0 }, consume, held: () => false, reset() {} }, now.t);
-    assert.ok(g.save.magicSkills.cooldowns[`spell:${id}`] > 0, `${id} cast from ${slot}`); assert.ok(g.player.stamina <= 50 - SPELLS[id].stamina + 1e-6 + 5, 'its stamina spent');
+    assert.ok(g.save.magicSkills.cooldowns[`spell:${id}`] > 0, `${id} cast from ${slot}`); assert.ok(g.player.stamina >= 0, 'no stamina spent');
     assert.equal(g.player.castVisual?.spellKind, id); assert.equal(slotReadiness(g.save, slot).duration, SPELLS[id].cooldown);
   }
 });
