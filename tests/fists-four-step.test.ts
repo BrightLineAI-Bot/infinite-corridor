@@ -75,8 +75,8 @@ test('the kick is never weaker than a punch; it strikes all round and staggers w
   assert.ok(kick >= cross && kick >= jab, `kick ${kick} vs cross ${cross}, jab ${jab}, uppercut ${upper}`);
 });
 
-test('Echo glyphs: none, the cross charges; one, the jab too; two, every step, the kick included', () => {
-  for (const [echoes, want] of [[0, [true, false, false, false]], [1, [true, true, false, false]], [2, [true, true, true, true]]]) {
+test('every step charges, the kick included, with or without Echo glyphs (2026-11-29, C2; before, each Echo glyph opened one more step)', () => {
+  for (const [echoes, want] of [[0, [true, true, true, true]], [1, [true, true, true, true]], [2, [true, true, true, true]]]) {
     const { g, clock } = arena({ awakened: true, echoes }), got = [];
     for (let s = 1; s <= 4; s++) { frame(g, clock, { pressed: ['attack'], held: ['attack'] }); got.push(!!g.fistCharge && g.fistCharge.step === s); frame(g, clock); idle(g, clock, 12); assert.equal(g.fistCombo.step, s); }
     assert.deepEqual(got, want, `${echoes} Echo`);
@@ -95,23 +95,14 @@ test('every charge has a perfect window: a release inside it beats a longer, ful
   }
 });
 
-test('Ki Blast: the airborne uppercut is followed by the ground slam in the kick\'s place, then the cross; landed first, the kick (awakened) or the cross', () => {
-  const setUp = (awakened) => { const a = arena({ awakened, ki: true, foes: [[1, .2]] }); const { g, clock } = a; for (let i = 0; i < 3; i++) { tap(g, clock); idle(g, clock, 40); }
-    idle(g, clock, 40); step(g, clock); step(g, clock); assert.equal(g.fistNextStep(clock.t), 3); hold(g, clock, WEAPON_ARTS.hold.grace + 1.15); return a; };
+test('the fists\' art, the held Cyclone Heel (2026-11-29; was Ki Blast): armed, a held uppercut spins on the ground (no leap, no slam); then the chain starts again at the cross', () => {
   for (const awakened of [true, false]) {
-    { const { g, clock } = setUp(awakened); idle(g, clock, 5); /* 2026-11-14: the fists' contact delay runs in every area */ assert.ok(clock.t < g.jumpUntil, 'popped up'); assert.equal(g.fistCombo.step, 3);
-      tap(g, clock);
-      if (awakened) { frame(g, clock); assert.ok(g.cycloneHeel && !g.plunge, 'awakened with Ki Blast (2026-11-15): the Cyclone Heel'); assert.equal(g.player.attackVisual.awakenedArt, 'cyclone-heel'); }
-      else { assert.ok(g.plunge?.kiSlam, 'the press in the air is the slam'); assert.equal(g.player.attackVisual.awakenedArt, 'axe-kick'); }
-      const before = lost(g); idle(g, clock, awakened ? 60 : 30); assert.ok(lost(g) > before, 'it lands'); assert.equal(g.fistNextStep(clock.t), 1, 'then the chain starts again at the cross');
-      tap(g, clock); frame(g, clock); assert.equal(g.fistCombo.step, 1); }
-    { const { g, clock } = setUp(awakened); while (clock.t < g.jumpUntil) frame(g, clock); frame(g, clock); assert.equal(g.kiSlamReady(clock.t), false, 'landed');
-      assert.ok(clock.t <= g.fistCombo.until, 'the leap (JUMP.base) lands inside the combo window');
-      tap(g, clock); frame(g, clock); assert.ok(!g.plunge); assert.equal(g.fistCombo.step, awakened ? 4 : 1, awakened ? 'grounded: the kick' : 'grounded: the cross'); }
+    const { g, clock } = arena({ awakened, ki: true, foes: [[1, .2]] }); for (let i = 0; i < 3; i++) { tap(g, clock); idle(g, clock, 40); }
+    idle(g, clock, 40); step(g, clock); step(g, clock); assert.equal(g.fistNextStep(clock.t), 3);
+    const before = lost(g); frame(g, clock, { pressed: ['attack'], held: ['attack'] }); for (let i = 0; i < Math.round((WEAPON_ARTS.hold.grace + .6) / DT); i++) frame(g, clock, { held: ['attack'] });
+    assert.equal(g.cycloneHeel?.mode, 'held', 'spinning'); assert.ok(!(clock.t < (g.jumpUntil || 0)), 'no leap'); frame(g, clock); idle(g, clock, 30);
+    assert.ok(lost(g) > before, 'it lands'); assert.ok(!g.plunge); assert.equal(g.fistNextStep(clock.t), 1, 'then the cross'); tap(g, clock); frame(g, clock); assert.equal(g.fistCombo.step, 1);
   }
-  // a Ki Blast released on another step stays on the ground and the chain goes on
-  const { g, clock } = arena({ ki: true, foes: [[3, 0]] }); for (let i = 0; i < 3; i++) { tap(g, clock); idle(g, clock, 40); } idle(g, clock, 40);
-  hold(g, clock, WEAPON_ARTS.hold.grace + 1.15); assert.ok(!(clock.t < g.jumpUntil), 'grounded'); assert.equal(g.fistCombo.step, 1); idle(g, clock, 12); tap(g, clock); assert.equal(g.fistCombo.step, 2);
 });
 
 test('a dodge or a cast cancels any step or charge, a waiting press too, and the chain starts again at the cross', () => {
@@ -186,11 +177,10 @@ test('soak: a minute of random presses, holds, dodges, casts and jumps with ever
 
 // r945 review notes (2026-11-13): the slam belongs to the Ki Blast's own leap; and a kick released after the awakening is gone
 // is thrown as a plain cross, with the cross's effect and pose.
-test('Ki Blast slam: leap, land, jump again with no press between, and the next airborne press is an ordinary plunge', () => {
-  const { g, clock } = arena({ ki: true, foes: [[1, .2]] }); for (let i = 0; i < 3; i++) { tap(g, clock); idle(g, clock, 40); }
-  idle(g, clock, 40); step(g, clock); step(g, clock); hold(g, clock, WEAPON_ARTS.hold.grace + 1.15); assert.ok(clock.t < g.jumpUntil, 'popped up by the blast');
-  while (clock.t < g.jumpUntil) frame(g, clock); idle(g, clock, 3);
-  frame(g, clock, { pressed: ['jump'] }); assert.ok(clock.t < g.jumpUntil, 'a new jump'); assert.equal(g.kiSlamReady(clock.t), false, 'not the leap the slam belonged to');
+test('Ki Blast\'s airborne slam is retired (2026-11-29): a jump with the fists and their art is an ordinary jump, and an airborne press an ordinary plunge', () => {
+  const { g, clock } = arena({ ki: true, foes: [[1, .2]] }); for (let i = 0; i < 3; i++) { tap(g, clock); idle(g, clock, 40); } idle(g, clock, 40);
+  frame(g, clock, { pressed: ['jump'] }); assert.ok(clock.t < g.jumpUntil, 'a jump'); tap(g, clock); assert.ok(g.plunge && !g.plunge.kiSlam, 'an ordinary plunge');
+  assert.equal(typeof g.kiSlamReady, 'undefined'); assert.equal(typeof g.artLeap, 'undefined');
 });
 test('a held kick released after the awakening is gone is thrown as a plain cross (its effect, not the kick\'s)', () => {
   const { g, clock } = arena({ awakened: true }); g.fistPunch(4, 0, clock.t, { x: 1, y: 0 });
@@ -198,10 +188,4 @@ test('a held kick released after the awakening is gone is thrown as a plain cros
   delete g.save.equipment.primary.awakened; const n = g.effects.length; g.fistPunch(4, 0, clock.t, { x: 1, y: 0 });
   const e = g.effects.slice(n).find((q) => /^fist/.test(q.kind || '')) || g.effects[g.effects.length - 1];
   assert.notEqual(e?.kind, 'fist-kick', 'a cross, not a kick'); assert.notEqual(g.player.attackVisual?.fistStep, 4);
-});
-test('Ki Blast slam survives a pause mid-leap (r946 review): kiSlamJump shifts with jumpStart', () => {
-  const { g, clock } = arena({ ki: true, foes: [[1, .2]] }); for (let i = 0; i < 3; i++) { tap(g, clock); idle(g, clock, 40); }
-  idle(g, clock, 40); step(g, clock); step(g, clock); hold(g, clock, WEAPON_ARTS.hold.grace + 1.15); assert.ok(clock.t < g.jumpUntil, 'popped up by the blast');
-  g.setPaused(true, clock.t); clock.t += 5000; g.setPaused(false, clock.t);
-  idle(g, clock, 5); /* 2026-11-14: the fists' contact delay runs in every area */ assert.equal(g.kiSlamReady(clock.t), true, 'still the same leap after the pause'); tap(g, clock); assert.ok(g.plunge?.kiSlam, 'the press is the slam');
 });

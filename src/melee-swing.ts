@@ -37,11 +37,13 @@ export const PRIMARY_SWINGS = Object.freeze({
     // Once-a-swing extras fire at the swing's contact, not the press. The Echo glyph's repeat and the Shadow Clone's swing
     // scale by this, the mean of the steps' shares, so their damage per second holds at the slower cadence; the awakened move
     // (every third swing) keeps its own weight.
-    extraShare: 1.6,
+    // Might rework (Tim, 2026-11-29, package C2): every step's share x1.25 (1.35 -> 1.6875, 2.1 -> 2.625; C2's x1.6
+    // became x1.25 with the Cleaver's own Severed status, hit-cast-passives.ts SEVERED) and so their mean, extraShare (1.6 -> 2), so the Echo and the Clone keep their part of the swing.
+    extraShare: 2,
     steps: Object.freeze([
-      Object.freeze({ name: 'forehand', windupMs: 230, holdMs: 50, activeMs: 90, hitStopMs: 60, followEndMs: 440, chainMs: 440, recoveryMs: 640, lunge: .35, from: -90, to: 90, cock: -30, overshoot: 22, share: 1.35 }),
-      Object.freeze({ name: 'backhand', windupMs: 170, holdMs: 0, activeMs: 90, hitStopMs: 60, followEndMs: 380, chainMs: 400, recoveryMs: 600, lunge: .25, from: 90, to: -90, cock: 25, overshoot: -20, share: 1.35 }),
-      Object.freeze({ name: 'finisher', windupMs: 380, holdMs: 80, activeMs: 90, hitStopMs: 110, followEndMs: 650, chainMs: null, recoveryMs: 950, lunge: .6, from: -75, to: 75, cock: -40, overshoot: 30, share: 2.1 }),
+      Object.freeze({ name: 'forehand', windupMs: 230, holdMs: 50, activeMs: 90, hitStopMs: 60, followEndMs: 440, chainMs: 440, recoveryMs: 640, lunge: .35, from: -90, to: 90, cock: -30, overshoot: 22, share: 1.6875 }),
+      Object.freeze({ name: 'backhand', windupMs: 170, holdMs: 0, activeMs: 90, hitStopMs: 60, followEndMs: 380, chainMs: 400, recoveryMs: 600, lunge: .25, from: 90, to: -90, cock: 25, overshoot: -20, share: 1.6875 }),
+      Object.freeze({ name: 'finisher', windupMs: 380, holdMs: 80, activeMs: 90, hitStopMs: 110, followEndMs: 650, chainMs: null, recoveryMs: 950, lunge: .6, from: -75, to: 75, cock: -40, overshoot: 30, share: 2.625 }),
     ]),
   }),
   // The Fourfold Daggers (Tim, 2026-11-14: "cuts that cross in an X in front of the Wayfarer", quick and snappy like paired

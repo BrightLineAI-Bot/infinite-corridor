@@ -169,6 +169,9 @@ export function normalizeShadowDash(raw) {
   const r = normalizeDashCore(raw, SHADOW_DASH); if (!r || r.v !== SHADOW_DASH.v) return r;
   r.action = raw.action === 'attack' ? 'attack' : null; return r;
 }
+// RETIRED as a press (2026-11-29): the airborne one-shot Cyclone Heel described below needed Ki Blast's leap, which is gone. Its
+// record (modes "travel" and "shadow") still loads and runs to its end for a spin saved before (game.ts cycloneSteer); nothing
+// begins a new one. The Iron Fists' Lattice art is the held Cyclone Heel now (CYCLONE_HOLD below), which shares the table.
 // Cyclone Heel (Tim, 2026-11-15: "If you have the ki blast passive active and your Iron Fists are awakened: after the uppercut,
 // while you're in the air, do the ki blast. Then if you hit the next button, it does a spinning leg kick: one leg out, spinning
 // while travelling toward the enemy... If you have Shadow Boxing, you teleport there and all the spins' damage is applied on the
@@ -220,9 +223,41 @@ export const CYCLONE_HEEL = Object.freeze({
   minMs: 300, maxMs: 1500, maxTiles: 8, maxSpins: 12, maxPhaseMs: 400, // the saved record's bounds
   colors: Object.freeze({ ring: "#9ff0ff", leg: "#ffffff", shadow: "#b48cff" }),
 });
+// The held Cyclone Heel (Tim, 2026-11-29; replaces Ki Blast as the Iron Fists' Lattice art, weapon-arts.ts "ki-blast" keeps its id):
+// armed (the art's three presses), holding Attack past the art's grace spins the Cyclone Heel for as long as Attack is held.
+// She can walk while spinning (`moveScale` of her speed); every `tick` s the leg strikes every foe within `radius` (wider than
+// the one-shot kick's: it sweeps all round; Ember Form's reach stretches it) for `tickShare` of the fists' power. Letting go, or `maxHold` s of spin, ends it in a
+// finishing blast round her: radius baseRadius + perSecRadius x seconds held, damage (baseShare + perSecShare x seconds) of the
+// fists' power, both growing with at most `blast.capSecs` s. `staminaPerSec` (0: Tim was unsure, "might get a little
+// unhinged") burns stamina while spinning; at 0 stamina it ends.
+// Essence Walk (Tim, 2026-11-29): while the spell runs the hold is not capped at `maxHold`: past it she spins on, burning
+// `essence.staminaPerSec` stamina a second, until Attack is let go, stamina runs out, Essence Walk ends or `essence.maxHold` s
+// (a hard bound). A late Finesse/Might pool (about 110-350 stamina; it still regains 9 a second) buys about 3.5 to 6 s more.
+// Saved mid-spin at playerRuntime.cycloneHeel (mode "held"; normalizeCycloneHeel) and resumed exactly on the same ticks.
+export const CYCLONE_HOLD = Object.freeze({
+  tick: .2, tickShare: 2.8, radius: 1.7, moveScale: .55, maxHold: 4, staminaPerSec: 0, loopMs: 550, // `loopMs`: one drawn turn cycle (five turns), presentation only
+  blast: Object.freeze({ baseRadius: 1.6, perSecRadius: .3, maxRadius: 3.8, baseShare: 3, perSecShare: 2.5, capSecs: 8, stun: .5, life: .35 }),
+  essence: Object.freeze({ staminaPerSec: 40, maxHold: 10 }),
+});
+// The radius and share of the finishing blast after `secs` s of spin (bounded).
+export function cycloneBlast(secs) {
+  const B = CYCLONE_HOLD.blast, t = Math.max(0, Math.min(B.capSecs, Number(secs) || 0));
+  return { radius: Math.min(B.maxRadius, B.baseRadius + B.perSecRadius * t), share: B.baseShare + B.perSecShare * t };
+}
 // The share of the travel covered at time fraction t: fast out, slowing in (ease-out).
 export function cycloneTravel(t) { t = clamp01(t); return 1 - (1 - t) * (1 - t); }
+// The held spin's record bounds: its whole span never past the wind-up, the longest Essence Walk hold and the recovery.
+export const CYCLONE_HELD_MAX_MS = CYCLONE_HEEL.windupMs + CYCLONE_HOLD.essence.maxHold * 1000 + CYCLONE_HEEL.recoverMs;
+const HELD_BOUNDS = Object.freeze({ v: CYCLONE_HEEL.v, minMs: CYCLONE_HEEL.windupMs + CYCLONE_HEEL.recoverMs + 1, maxMs: CYCLONE_HELD_MAX_MS, maxTiles: 1e4 });
+function normalizeHeldCyclone(raw) {
+  const C = CYCLONE_HEEL, r = normalizeDashCore(raw, HELD_BOUNDS); if (!r || r.v !== C.v) return r;
+  if (!finiteIn(raw.dirX, -1, 1) || !finiteIn(raw.dirY, -1, 1) || !finiteIn(raw.heldMs, 0, CYCLONE_HOLD.essence.maxHold * 1000)
+    || !finiteIn(raw.nextTickMs, 0, CYCLONE_HELD_MAX_MS) || !Number.isInteger(raw.ticks) || raw.ticks < 0 || raw.ticks > 1000 || !finiteIn(raw.windupMs, 0, C.maxPhaseMs) || !finiteIn(raw.recoverMs, 0, C.maxPhaseMs)
+    || raw.windupMs + raw.recoverMs >= raw.durationMs || (raw.action !== undefined && (typeof raw.action !== "string" || raw.action.length > 32))) return null;
+  r.released = raw.released === true; r.level = 0; r.enter = 0; r.perfect = false; return r;
+}
 export function normalizeCycloneHeel(raw) {
+  if (raw && typeof raw === "object" && raw.mode === "held") return normalizeHeldCyclone(raw);
   const C = CYCLONE_HEEL, r = normalizeDashCore(raw, C); if (!r || r.v !== C.v) return r;
   if ((raw.mode !== "travel" && raw.mode !== "shadow") || !finiteIn(raw.toX, -1e4, 1e5) || !finiteIn(raw.toY, -1e4, 1e5) || !finiteIn(raw.dirX, -1, 1) || !finiteIn(raw.dirY, -1, 1)
     || !finiteIn(raw.limit, 0, C.maxTiles) || !Number.isInteger(raw.spins) || raw.spins < 1 || raw.spins > C.maxSpins || !Number.isInteger(raw.spun) || raw.spun < 0 || raw.spun > raw.spins
@@ -236,10 +271,22 @@ export function normalizeCycloneHeel(raw) {
 // and out with the recovery; violet with Shadow Boxing. Still (reduced motion, safe mode): the disc and the leg along the
 // heading. No allocation.
 const CYCLONE_DRAW = { stage: "", turn: 0, chamber: 0, extend: 0, weight: 0 };
+// The held spin's motion (presentation only; no allocation): the knee chambers over the wind-up, then the leg is out and the
+// body turns at one speed (five turns a CYCLONE_HOLD.loopMs) for as long as it is held, and after the let-go the leg comes down
+// over the recovery while the turn runs out. Writes `out` as sampleCycloneMotion does.
+export function heldCycloneMotion(q, out) {
+  const e = Math.max(0, Number(q?.elapsedMs) || 0), w = Math.max(1, Number(q?.windupMs) || 1), r = Math.max(1, Number(q?.recoverMs) || 1), per = CYCLONE_HOLD.loopMs / 5;
+  const end = q?.released === true ? Math.max(w, (Number(q.durationMs) || 0) - r) : Infinity, sm = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
+  if (e < w) { const k = sm(e / w); out.stage = "windup"; out.chamber = k; out.extend = 0; out.weight = k; out.turn = -.1 * k; return out; }
+  const spun = Math.min(e, end) - w;
+  if (e < end) { out.stage = "spin"; out.chamber = 1; out.extend = sm(spun / 120); out.weight = 1; out.turn = spun / per; return out; }
+  const k = clamp01((e - end) / r), s = sm(k); out.stage = "recover"; out.chamber = 1 - s; out.extend = 1 - s; out.weight = 1 - s; out.turn = spun / per + (r / per) * (k - k * k / 2);
+  return out;
+}
 function drawCycloneHeel(ctx, game, toScreen, s, floor) {
   const q = game.cycloneHeel, p = game.player; if (!q || q.v !== CYCLONE_HEEL.v || !p || !(q.durationMs > 0)) return;
   const C = CYCLONE_HEEL, K = C.colors, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), D = q.durationMs;
-  const m = sampleCycloneMotion(q.elapsedMs / D, q.windupMs / D, q.recoverMs / D, CYCLONE_DRAW, undefined, q.enter); if (!(m.weight > 0)) return;
+  const m = q.mode === "held" ? heldCycloneMotion(q, CYCLONE_DRAW) : sampleCycloneMotion(q.elapsedMs / D, q.windupMs / D, q.recoverMs / D, CYCLONE_DRAW, undefined, q.enter); if (!(m.weight > 0)) return;
   const [x, y] = toScreen({ x: p.x + .5, y: p.y + (floor ? FIST_STEP_VIEW.footY : FIST_STEP_VIEW.bodyY) }), R = C.radius * s, tint = q.mode === "shadow" ? K.shadow : K.ring;
   const head = Math.atan2(q.dirY, q.dirX), a = still ? head : head + m.turn * Math.PI * 2, trail = still ? .4 : m.stage === "spin" ? 2.4 * m.extend : m.stage === "recover" ? 2.4 * m.weight : 0;
   ctx.globalAlpha = .18 * m.weight; ctx.fillStyle = tint; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
@@ -587,14 +634,31 @@ export const IRON_FISTS = {
   // charges; let go before then and it is dropped as before (game.ts attackBufferHoldOnly, fistPress `holdOnly`), so mashing is unchanged.
   holdWait: .35, // the 90 ms contact plus the .21 s gate, with room; a waiting press still expires within gate + buffer + .2 s
   base: 10, perPower: 1.2, window: .9, gate: .21, buffer: .12, finisher: 1.5, finisherStun: .8, tapGrace: .12, chargeTime: .96, guardMs: 220,
-  perfect: [.8, 1.04], perfectShare: 1.25,
-  beat: [1, 1.3], beatShare: 1.25, rhythmBonus: 13, flashMs: 180,
+  // Might rework (Tim, 2026-11-29, package C2): perfectShare and beatShare 1.25 -> 1.3 (rhythmBonus unchanged), and every step
+  // charges without Echo glyphs (`echoes` 0 on the jab and the uppercut; the awakened kick's too, weapon-arts.ts roundhouse).
+  // Echo glyphs in the fists now add afterimage punches instead (FIST_AFTERIMAGE).
+  perfect: [.8, 1.04], perfectShare: 1.3,
+  beat: [1, 1.3], beatShare: 1.3, rhythmBonus: 13, flashMs: 180,
   punches: [
     { name: "Right cross", share: 1.4, chargeShare: 2.2, dash: 0, radius: 1.3, rush: 4, stop: .9 }, // release 491: rushes to a foe within `rush` tiles (to `stop` from it); none in range, it lands in place
-    { name: "Left jab", share: .9, chargeShare: 1.2, echoes: 1, dash: .6, radius: 1.1 },
-    { name: "Right uppercut", share: 2.4, chargeShare: 1.6, echoes: 2, dash: .3, radius: 1.4, stun: .5 },
+    { name: "Left jab", share: .9, chargeShare: 1.2, echoes: 0, dash: .6, radius: 1.1 },
+    { name: "Right uppercut", share: 2.4, chargeShare: 1.6, echoes: 0, dash: .3, radius: 1.4, stun: .5 },
   ],
 };
+// Might Mastery (Tim, 2026-11-29, package C2): every blow of a weapon or tool that scales with Might (items.ts WEAPON_SCALING /
+// TOOL_SCALING "might": the Iron Fists' punches and kick, the Verge Cleaver's swings, Hammerfall, the Great Sweep, the Rift
+// Bombard, their arts and awakened moves, the held Cyclone Heel, the Ki Blast item) deals x (1 + k x (Might - 1)^exp). Concave:
+// at Might 21 (a mid build) x1.47, at Might 81 (late) x1.86. Finesse and Focus blows never read it.
+export const MIGHT_MASTERY = Object.freeze({ k: .12, exp: .45 });
+export const mightRanks = (save) => Math.max(0, Math.floor(Number(save?.stats?.Might) || 1) - 1);
+export function mightMastery(save) { const M = MIGHT_MASTERY, n = 1 + M.k * mightRanks(save) ** M.exp; return Number.isFinite(n) && n >= 1 ? n : 1; }
+// Afterimage punches (Tim, 2026-11-29: "punch, echo echo, punch, echo echo, uppercut, echo echo, kick, echo echo"): each Echo
+// glyph in the Iron Fists adds one afterimage copy of every step (punch, kick, charged or not), landing just after it: the first
+// `firstMs` after the blow, each later one `gapMs` after the one before, at the Echo's share (glyphs.ts echoPlan: the melee
+// share, 1 with the Afterimage resonance) times `share`. An afterimage is no new hit (an Echo copy: echoTakenScale, no landHit,
+// the glyphs' echo rules) and is drawn fainter (`alpha`). At most `perStep` a step and `maxLive` waiting or live at once (a
+// fixed bound on the effects list; the oldest are never displaced, new ones beyond it are skipped).
+export const FIST_AFTERIMAGE = Object.freeze({ firstMs: 70, gapMs: 60, share: .4, perStep: 3, maxLive: 12, alpha: .45, tint: "#c9a7ff" });
 // Release 503 (Tim: "if you have echo... it'll let you power up your second swing... it'll still... do the small... forward
 // motion step... If you put a second [echo] in there your third swing [can] be charged... as well"): with `echoes` Echo glyphs
 // in the Iron Fists' sockets, that punch can be held and charged too (`chargeShare` more at full charge). Without them it is
@@ -842,7 +906,8 @@ function drawFistStep(ctx, game, toScreen, s, floor = false) {
 export function drawBrawler(ctx, game, toScreen, s, t, capture = null) {
   for (const fx of game.effects) {
     if (!fx.brawler || fx.swingHit) continue; // great-sweep.ts: a swing's blow is drawn as the swing itself (below)
-    const [x, y] = toScreen(fx), R = fx.radius * s;
+    if (fx.fistEcho && fx.delay > 0) continue; // an afterimage punch (FIST_AFTERIMAGE) shows only as it lands
+    const [x, y] = toScreen(fx), R = fx.radius * s, fade = fx.fistEcho ? FIST_AFTERIMAGE.alpha : 1;
     if (fx.kind === "hammerfall") {
       const native = hammerfallPresentation(fx, game.map);
       const captured = native && capture?.captureActor?.({source:fx, x:fx.x, y:fx.y, height:2.4,
@@ -861,25 +926,29 @@ export function drawBrawler(ctx, game, toScreen, s, t, capture = null) {
       ctx.strokeStyle = "#dfe8f0"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.globalAlpha = .85 * k + .15; ctx.beginPath(); ctx.arc(x, y, R * .85, a0 - 1.6, a0); ctx.stroke();
       ctx.strokeStyle = "#9fc4e0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, a0 - 2.4, a0); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = "butt";
     } else if (fx.kind === "fist-uppercut") { // release 489: a blow that rises
-      const k = Math.max(0, fx.life / .3); ctx.globalAlpha = k; ctx.strokeStyle = fx.finisher ? "#fff0b8" : "#ffd08a"; ctx.lineWidth = fx.finisher ? 6 : 4; ctx.lineCap = "round";
+      const k = Math.max(0, fx.life / .3) * fade; ctx.globalAlpha = k; ctx.strokeStyle = fx.fistEcho ? FIST_AFTERIMAGE.tint : fx.finisher ? "#fff0b8" : "#ffd08a"; ctx.lineWidth = fx.finisher ? 6 : 4; ctx.lineCap = "round";
       for (const o of [-.35, 0, .35]) { ctx.beginPath(); ctx.moveTo(x + o * R, y + R * .4); ctx.lineTo(x + o * R * .5, y - R * (1.1 - .5 * k)); ctx.stroke(); }
       if (fx.finisher) { ctx.fillStyle = "#ffcf7a44"; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1; ctx.lineCap = "butt";
     } else if (fx.kind === "fist-kick") { // 2026-11-13: the awakened fists' roundhouse sweeps round her
-      const k = Math.max(0, fx.life / .3), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), a0 = still ? 0 : (1 - k) * Math.PI * 2.4;
-      ctx.globalAlpha = .3 * k; ctx.fillStyle = "#9ff0ff"; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      const k = Math.max(0, fx.life / .3) * fade, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), a0 = still ? 0 : (1 - k / fade) * Math.PI * 2.4;
+      ctx.globalAlpha = .3 * k; ctx.fillStyle = fx.fistEcho ? FIST_AFTERIMAGE.tint : "#9ff0ff"; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, R * .85, a0 - 2.2, a0); ctx.stroke();
       ctx.strokeStyle = "#9ff0ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, a0 - 3, a0); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = "butt";
     } else if (fx.kind === "iron-fist") {
-      const k = Math.max(0, fx.life / .25); ctx.globalAlpha = k; ctx.fillStyle = "#ffb05a55"; ctx.beginPath(); ctx.arc(x, y, R * (1.1 - .3 * k), 0, 7); ctx.fill();
-      ctx.strokeStyle = "#ffe0b0"; ctx.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * R * .4, y + Math.sin(a) * R * .4); ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); ctx.stroke(); }
+      const k = Math.max(0, fx.life / .25) * fade; ctx.globalAlpha = k; ctx.fillStyle = fx.fistEcho ? "#c9a7ff55" : "#ffb05a55"; ctx.beginPath(); ctx.arc(x, y, R * (1.1 - .3 * k / fade), 0, 7); ctx.fill();
+      ctx.strokeStyle = fx.fistEcho ? FIST_AFTERIMAGE.tint : "#ffe0b0"; ctx.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * R * .4, y + Math.sin(a) * R * .4); ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); ctx.stroke(); }
       ctx.globalAlpha = 1;
     } else if (fx.kind === "plunge-slam" || fx.kind === "plunge-burst") drawPlunge(ctx, fx, x, y, R); // jump attacks
     else if (fx.kind === "plunge-afterimage") drawAfterimage(ctx, fx, x, y, R, s, capture);
+    else if (fx.kind === "cyclone-blast") { // the held Cyclone Heel's finishing blast (CYCLONE_HOLD.blast): a ring thrown out round her
+      const L = CYCLONE_HOLD.blast.life, k = Math.max(0, Math.min(1, fx.life / L)); ctx.globalAlpha = .3 * k; ctx.fillStyle = CYCLONE_HEEL.colors.ring; ctx.beginPath(); ctx.arc(x, y, R * (1.05 - .35 * k), 0, 7); ctx.fill();
+      ctx.globalAlpha = k; ctx.strokeStyle = CYCLONE_HEEL.colors.leg; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R * (1.1 - .4 * k), 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
   }
   { const q = sweepIndicator(game, SWEEP_DRAW); if (q) { const [x, y] = toScreen(q); drawSweepSwing(ctx, q, x, y, s); } } // the Great Sweep's 360° swing (great-sweep.ts)
   drawFistStep(ctx, game, toScreen, s, capture != null); // Close View passes its capture (the floor layer)
-  drawCycloneHeel(ctx, game, toScreen, s, capture != null); // the awakened Ki Blast's spinning kick (CYCLONE_HEEL)
+  drawCycloneHeel(ctx, game, toScreen, s, capture != null); // the held Cyclone Heel (CYCLONE_HEEL, CYCLONE_HOLD)
   const c = game.fistCharge;
   if (c) { // charging: a ring tightening round the Wayfarer, brighter as it fills; the perfect window marked on it, flashing inside it
     const [x, y] = toScreen({ x: game.player.x + .5, y: game.player.y + .45 }), held = fistHeld(c, game.lastUpdateNow || 0), k = fistCharge(held), F = IRON_FISTS;

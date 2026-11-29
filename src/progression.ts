@@ -189,7 +189,7 @@ arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: wha
 
 // ---------------------------------------------------------------- 1.5 Weapon arts and tool forms (13)
 const art = (id, controls, arch, v1, hint) => add("arts", `field:${id}`, TOOL_FORMS[id]?.name, arch, LT, v1, hint, controls, "Drawn into the Transit Lattice once it opened.", ["field", id]);
-art("ki-blast", ART("Iron Fists"), ["brawler"], W("c", "R2", "D", "Defeat 15 foes with the Iron Fists' perfect-timing ball"), "Ki Blast: the armed punch fires a ki blast; from the uppercut, from the air.");
+art("ki-blast", "Set it in a Transit Lattice passive slot, equip the Iron Fists, Attack [J] three times to arm it, then hold Attack: you spin until you let go. Earning it also gives the Ki Blast item (5, and more at Sela's forge).", ["brawler"], W("c", "R2", "D", "Defeat 15 foes with the Iron Fists' perfect-timing ball"), "Cyclone Heel: hold Attack to spin, striking all round as you walk; let go for a growing blast.");
 art("cinder-javelin", ART("Cinder Pike"), ["blade"], W("d", "R1", "H", "The Ferryman's Fares: the pole he never needed, thrown across"), "Cinder Javelin: hurl the pike through a line of foes; it comes back.");
 art("transpose", ART("Salvage Blade"), ["spellblade"], W("d", "R2", "H", "The Tollkeeper's Keys: the glass key's keyhole, set down as a seal"), "Transpose: a seal on the ground; inside it, magic hits much harder.");
 art("blade-stream", ART("Fourfold Daggers"), ["blade"], W("b", "Strange", "D", "In a Pentagon, defeat three Grave Lanterns before the first relights its lamp (moved from a Lamplit City Pentagon's Lamplighters, a theme not in the world)"), "Blade Stream: a storm of light slashes around you.");
