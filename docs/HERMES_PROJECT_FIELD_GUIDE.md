@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Beast Torment: beasts tuned to the stat-point total, not the Wayfarer's health
+## Release 1114 — Beast Torment: beasts tuned to the stat-point total, not the Wayfarer's health
 
 Tim (2026-11-29): "their hits are a percentage of your health. That negates your build... look at how elites and monsters are damaged... with a Torment rating... I like how it scales with distance." Until now a beast's blow was a share of the Wayfarer's maximum health divided by (1 − their gear reduction), so the reduction then taken off cancelled it: every build from mid level took the same four heavy blows, whatever its Vigor, Resolve or armour, and from about ring 130 every build was one-shot. Its health followed the Wayfarer's own weapon, so offence was cancelled the same way.
 

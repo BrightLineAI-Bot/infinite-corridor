@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1113 (this merge, #785); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1114 (this merge, #786); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1114 | Claude | claude/beast-torment / #786 | Beast Torment | Merged (#786); preview follows. |
 | 1113 | Claude | claude/might-rework / #785 | the Might rework | Merged (#785); preview follows. |
 | 1112 | Claude | claude/region-step-1129 / #784 | The Frozen Sea | Merged (#784); preview follows. |
 | 1111 | Claude | claude/cripple-parity / #783 | the Cripple kit balance pass, Essence Walk's stamina boost and Echo damage-taken | Merged (#783); preview follows. |
