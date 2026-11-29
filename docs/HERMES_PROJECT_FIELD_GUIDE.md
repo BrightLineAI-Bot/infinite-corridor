@@ -13,6 +13,27 @@ Tim (2026-11-29, after release 1114): tanks should stand out more against the be
 **CODE:** `stages.ts` `BEAST_THREAT` {version 3 (beasts re-tune on restore, `game.ts retuneRestored`), `gateVersion` 2 (the Gate Revenant and its Wardens, whose tuning is unchanged: `monster-pack.ts tuneGatePredator`, game.ts Wardens and restore read it), `reference` re-measured on half Might / a quarter Vigor / a quarter Resolve with Iron Fists and stage gear ([0,1,60,.025,16], [20,10,199,.35,55], [110,25,634,.61,197], [460,60,2116,.723,646], [900,100,3774,.754,1178]), `lethality` 1.6 → 1.35 (the average still dies on the third heavy blow), `endurance` 4 (every beast's health: `world-beasts.ts beastProfileVitals`, so the Questing Beast, room beasts and Mire Heart too; `pentagon-arena.ts pentagonArenaVitals`, so the Stillworks finale and deep lairs; the Stalker's half Revenant in `game.ts spawnStalker`), `health` [[0,1],[100,1],[150,1.2],[190,1.3],[300,1.5],[500,1.8],[1000,2.4]] + `healthPast` .001}; `beastHealthTier(ring)` (`beastTorment` takes a table). `game.ts regionalScale`: a beast's (not the Gloomvast's) health × `beastHealthTier` in place of the regional ramp; the Stalker's health tier likewise; `pentagonArenaVitals` kh = max(row.hp, beastHealthTier(ring)).
 
 **BOUNDARY:** No save schema or generator change; hunts, tries, retreats and bounties untouched, wounds kept as a share on re-tune. The Gate Revenant and Wardens keep their vitals (they read the new reference, so a fresh one's blows are about a fifth lighter and its health a little more; a saved one keeps its own). Kill times depend on the weapon: the Iron Fists' stand-and-swing damage is 5–10 times the other weapons' since the Might rework, so a fists build fells a beast in 10–30 s, where the Salvage Blade and the others take about 75–120 s; flying and burrowing beasts (the Crimson Tyrant, the Lightning Giant, the Mountain Turtle) take longer for a bot that only chases. The Gloomvast haunt, Skyland foes, Far Array bosses and roof dwellers are still unchanged.
+## Release 1117 — Mage's Hand's yank and the Severed and Encumbered flashes
+
+Tim's follow-up to the Might rework (2026-11-30).
+
+**CODE:** `src/quandrix-staff.ts` `tickHold`, the "suction" branch: for the first `slam.yank.window` s of the hold, with `slamYanks(game)` (Mage's Hand held; `slam.yankMageHand`), it grabs and drags exactly as the slam's yank does (`slam.yank` radius, pull, hug and maxPull, the same `staffAnchored` rule) and sets `hold.yanks`; after the window the suction cup's own grab and draw go on (its slip radius the larger of the two radii, so a yanked foe is held). The recall (`recallHands` in `beginHold`) already ran for the suction cup. Texts: lattice-fields.ts Mage's Hand, constellation.ts `awakenedText`. `src/hit-cast-passives.ts` `PROC_FLASH` {pool 8, severed {life .5, radius 1.15, shards 9, red}, encumbered {life .55, radius 1.2, drops 8, blue}}, `procFlash` (called in `severBuild` and `pullBuild` at the proc only), `procFlashes`, `drawProcFlashes` (follows its foe; reduced motion or safe mode: one tint disc), aged in `tickHitCastPassives`; drawn from `src/combat-visuals.ts` `drawRangedEffects`, which Close View runs on its floor layer. `SEVERED.flash` and weapon-arts.ts `artFlash` are gone (game.ts `severedProc` no longer flashes an orange eruption).
+
+**BOUNDARY:** Presentation only for the flashes: a fixed pool on the runtime hit-cast state (`game._hcp`), never saved, no gameplay change, no per-frame allocation. The yank adds no new target rule: the slam's `QUANDRIX.anchored` list still holds bosses, world beasts, elites and the other heavy foes in place; everything else is pulled. No save, generation or balance change; Cripple is unchanged.
+## Release 1116 — a slower Might Mastery
+
+Tim (2026-11-29): Mastery keeps growing with Might, but more slowly, so very high Might (200–300+) is not a huge bonus.
+
+**CODE:** `MIGHT_MASTERY` {k .1, exp .4} (was .12 / .45) in `src/brawler-spells.ts`; `tests/might-mastery.test.ts` pins x1.33 / x1.58 / x1.94 at Might 21 / 81 / 275. `tests/stat-lineup.test.ts` allows 3% rounding where the old figure is divided by the Mastery.
+
+**BOUNDARY:** Only the curve changes; what Mastery applies to is unchanged. No save change.
+## Release 1115 — afterimage punches at the Echo ladder
+
+Tim (2026-11-29): "the first one is 50%, the second 25, the third 15".
+
+**CODE:** `FIST_AFTERIMAGE.shares` [.5, .25, .15] (`src/brawler-spells.ts`) replaces `share` .4 × the Echo plan's share; `Game.fistAfterimages` gives the i-th copy of a step `shares[i]` of the blow (1 each with the Afterimage resonance). `tests/fist-afterimages.test.ts` pins the ladder.
+
+**BOUNDARY:** Count, delays, the `maxLive` bound, drawing and the no-new-hit rules are unchanged. No save change.
 
 ## Release 1114 — Beast Torment: beasts tuned to the stat-point total, not the Wayfarer's health
 

@@ -78,7 +78,7 @@ import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed 
 import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, REFUGE_CHECKPOINT, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
 import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
-import { noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, artFlash } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
@@ -9644,7 +9644,6 @@ export class Game {
   severedProc(e, cls) {
     if (!e || e.dead || !(e.hp > 0)) return 0; const n = severBurst(e, cls, mightMastery(this.save)), before = e.hp;
     alertEnemy(e); e.hp -= n; e.hitFlash = .2; this.astralPlayerHit(e, Math.max(0, before - Math.max(0, e.hp)));
-    artFlash(this, "eruption", e.x + .5, e.y + .45, SEVERED.flash);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     return n;
   }
@@ -10538,8 +10537,9 @@ export class Game {
     const A = FIST_AFTERIMAGE, L = hostLoadout(this.save, "melee"), n = Math.min(A.perStep, L.count("echo")); if (!(n > 0) || !fx || fx.fistEcho) return 0;
     const plan = echoPlan(L); if (!plan) return 0;
     let live = 0; for (const e of this.effects) if (e.fistEcho && (e.delay > 0 || e.life > 0)) live++;
-    let made = 0; const share = plan.share * A.share;
+    let made = 0; const full = L.resonant("afterimage");
     for (let i = 0; i < n && live < A.maxLive; i++, live++, made++) {
+      const share = full ? 1 : A.shares[Math.min(i, A.shares.length - 1)];
       const c = { ...fx, id: `${fx.id}-echo${i + 1}`, hits: {}, pulseIndex: 0, untilPulse: 0, delay: (A.firstMs + A.gapMs * i) / 1000, damage: Math.max(1, Math.round((Number(fx.damage) || 0) * share)), imbue: (Number(fx.imbue) || 0) * share, stun: 0, echo: true, fistEcho: true };
       delete c.rr; delete c.onBeat; delete c.toolUseNewborn; c.finisher = false; this.effects.push(c);
     }

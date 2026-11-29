@@ -24,7 +24,7 @@ function punch(g: any, clock: any) { const seen = new Set(g.effects.map((e: any)
 
 test('the table: data numbers, the copies land just after the blow, bounded', () => {
   assert.ok(A.firstMs > 0 && A.firstMs < 150 && A.gapMs > 0 && A.gapMs < 150); assert.ok(A.perStep >= 3 && A.maxLive >= A.perStep * 2 && A.maxLive <= 24);
-  assert.ok(A.share > 0 && A.share <= 1 && A.alpha > 0 && A.alpha < 1);
+  assert.deepEqual([...A.shares], [.5, .25, .15], 'Tim, 2026-11-29: 50%, 25%, 15%'); assert.ok(A.alpha > 0 && A.alpha < 1);
   assert.match(GLYPHS.echo.text.melee, /\w/);
 });
 
@@ -32,7 +32,7 @@ test('none, one, two, three Echo glyphs: that many afterimages of each step, eac
   for (const n of [0, 1, 2, 3]) {
     const { g, clock } = arena(n), made = punch(g, clock), blow = made.find((e) => !e.fistEcho && /fist|uppercut|kick/.test(e.kind)), copies = made.filter((e) => e.fistEcho);
     assert.ok(blow, `the punch (${n})`); assert.equal(copies.length, n, `${n} Echo glyphs: ${n} afterimages`);
-    copies.forEach((c, i) => { assert.equal(c.echo, true); assert.equal(c.kind, blow.kind); assert.ok(Math.abs(c.delay - (A.firstMs + A.gapMs * i) / 1000) < DT + 1e-9 || c.delay <= (A.firstMs + A.gapMs * i) / 1000, 'later each'); assert.ok(c.damage < blow.damage && c.damage > 0); assert.equal(c.rr, undefined); assert.equal(c.onBeat, undefined); assert.equal(c.stun, 0); });
+    copies.forEach((c, i) => { assert.equal(c.echo, true); assert.equal(c.kind, blow.kind); assert.ok(Math.abs(c.delay - (A.firstMs + A.gapMs * i) / 1000) < DT + 1e-9 || c.delay <= (A.firstMs + A.gapMs * i) / 1000, 'later each'); assert.ok(c.damage < blow.damage && c.damage > 0); assert.ok(Math.abs(c.damage - Math.max(1, Math.round(blow.damage * A.shares[i]))) <= 1, `copy ${i + 1}: ${c.damage} of ${blow.damage}`); assert.equal(c.rr, undefined); assert.equal(c.onBeat, undefined); assert.equal(c.stun, 0); });
   }
 });
 

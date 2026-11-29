@@ -15,11 +15,11 @@ function game(Might: number, Finesse = 1, Focus = 1, primary: any = item('primar
   return new Game(s, 0) as any;
 }
 
-test('the curve: a data table, 1 at Might 1, concave, x1.47 at 21 and x1.86 at 81', () => {
-  assert.deepEqual({ ...MIGHT_MASTERY }, { k: .12, exp: .45 });
+test('the curve: a data table, 1 at Might 1, concave, x1.33 at 21, x1.58 at 81 and x1.94 at 275 (Tim, 2026-11-29: slower growth)', () => {
+  assert.deepEqual({ ...MIGHT_MASTERY }, { k: .1, exp: .4 });
   const at = (m: number) => mightMastery({ stats: { Might: m } });
   assert.equal(at(1), 1); assert.equal(mightMastery({}), 1); assert.equal(mightMastery({ stats: { Might: NaN } }), 1);
-  assert.ok(Math.abs(at(21) - (1 + .12 * 20 ** .45)) < 1e-12); assert.ok(Math.abs(at(21) - 1.465) < .01); assert.ok(Math.abs(at(81) - 1.86) < .01);
+  assert.ok(Math.abs(at(21) - (1 + .1 * 20 ** .4)) < 1e-12); assert.ok(Math.abs(at(21) - 1.331) < .01); assert.ok(Math.abs(at(81) - 1.577) < .01); assert.ok(Math.abs(at(275) - 1.944) < .01);
   assert.ok(at(41) - at(21) < at(21) - at(1), 'concave');
 });
 
