@@ -18,10 +18,13 @@
 //   to `slam.max` overcharges it and it bursts on its own for less than a perfect release.
 //   The slam yanks (Tim, 2026-11-26; only with Mage's Hand held, Tim 2026-11-29, `slam.yankMageHand`): as it lands it hauls
 //   the unanchored foes about it in hard (`slam.yank`) and holds them under it; its blows build Encumbered as a pull's do.
-//   Without Mage's Hand the slam pulls nothing (its ticks, burst and the recall stay). And every other hand out is recalled (`recall`): each flies to the
+//   Without Mage's Hand the slam pulls nothing (its ticks, burst and the recall stay); with it the hold is the suction cup, which
+//   opens with this yank. And every other hand out is recalled (`recall`): each flies to the
 //   locked or auto-aimed foe (none: the held hand) and claps there, once, and is gone; the suction cup recalls them too.
-// - Awakened with Mage's Hand: the slammed hand becomes a suction cup: it pulls foes within `suction.radius` into itself (at
-//   most `suction.maxPull`) while it is reeled back toward the Wayfarer, then bursts by the same release rules.
+// - Awakened with Mage's Hand: the slammed hand becomes a suction cup. As it lands it yanks the unanchored foes about it in hard,
+//   as the slam's yank (`slam.yank`, its first `window` s; Tim, 2026-11-30), then pulls foes within `suction.radius` into itself
+//   (at most `suction.maxPull`) while it is reeled back toward the Wayfarer, then bursts by the same release rules. Every other
+//   hand out is recalled to the target as with the slam.
 // - Let go (Tim, 2026-11-14: "if you let go of the charge, the slam will just stay there, and then it'll explode once its timer
 //   is up"): letting go of Attack before the charge is done (any time for the fist; outside the gold window for the slam and
 //   the suction cup) leaves the hand live (`hold.released`). It goes on exactly as while held (the fist grabs, drags and is
@@ -353,10 +356,15 @@ function tickHold(game, dt, now, held) {
     if (H.held >= F.time) finish(game, now, H.held);
     return;
   }
-  if (H.mode === "suction") {
-    reel(game, h, U.reel, U.arrive, dt);
-    for (const e of game.enemies) { if (H.n >= U.maxPull) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= U.radius) H.grab[H.n++] = e.id; }
-    dragHeld(game, H, h.x, h.y, U.pull, U.hug, U.radius + 1, dt, now);
+  if (H.mode === "suction") { // Tim, 2026-11-30: with Mage's Hand the suction cup opens with the slam's hard yank (slam.yank), then draws on
+    reel(game, h, U.reel, U.arrive, dt); const Y = S.yank; H.yanks = slamYanks(game);
+    if (H.yanks && H.held <= Y.window) {
+      for (const e of game.enemies) { if (H.n >= Math.min(Y.maxPull, GRAB_CAP)) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= Y.radius) H.grab[H.n++] = e.id; }
+      dragHeld(game, H, h.x, h.y, Y.pull, Y.hug, Y.radius + 1, dt, now);
+    } else {
+      for (const e of game.enemies) { if (H.n >= U.maxPull) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= U.radius) H.grab[H.n++] = e.id; }
+      dragHeld(game, H, h.x, h.y, U.pull, U.hug, Math.max(U.radius, Y.radius) + 1, dt, now);
+    }
   } else { // the slam: the yank hauls the foes about it in hard, then holds them under it
     const Y = S.yank; H.yanks = slamYanks(game);
     if (H.yanks && H.held <= Y.window) for (const e of game.enemies) { if (H.n >= Y.maxPull) break; if (hittable(e) && !staffAnchored(e) && !hasGrab(H, e.id) && Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= Y.radius) H.grab[H.n++] = e.id; }

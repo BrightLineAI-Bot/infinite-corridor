@@ -6,6 +6,13 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1117 — Mage's Hand's yank and the Severed and Encumbered flashes
+
+Tim's follow-up to the Might rework (2026-11-30).
+
+**CODE:** `src/quandrix-staff.ts` `tickHold`, the "suction" branch: for the first `slam.yank.window` s of the hold, with `slamYanks(game)` (Mage's Hand held; `slam.yankMageHand`), it grabs and drags exactly as the slam's yank does (`slam.yank` radius, pull, hug and maxPull, the same `staffAnchored` rule) and sets `hold.yanks`; after the window the suction cup's own grab and draw go on (its slip radius the larger of the two radii, so a yanked foe is held). The recall (`recallHands` in `beginHold`) already ran for the suction cup. Texts: lattice-fields.ts Mage's Hand, constellation.ts `awakenedText`. `src/hit-cast-passives.ts` `PROC_FLASH` {pool 8, severed {life .5, radius 1.15, shards 9, red}, encumbered {life .55, radius 1.2, drops 8, blue}}, `procFlash` (called in `severBuild` and `pullBuild` at the proc only), `procFlashes`, `drawProcFlashes` (follows its foe; reduced motion or safe mode: one tint disc), aged in `tickHitCastPassives`; drawn from `src/combat-visuals.ts` `drawRangedEffects`, which Close View runs on its floor layer. `SEVERED.flash` and weapon-arts.ts `artFlash` are gone (game.ts `severedProc` no longer flashes an orange eruption).
+
+**BOUNDARY:** Presentation only for the flashes: a fixed pool on the runtime hit-cast state (`game._hcp`), never saved, no gameplay change, no per-frame allocation. The yank adds no new target rule: the slam's `QUANDRIX.anchored` list still holds bosses, world beasts, elites and the other heavy foes in place; everything else is pulled. No save, generation or balance change; Cripple is unchanged.
 ## Release 1116 — a slower Might Mastery
 
 Tim (2026-11-29): Mastery keeps growing with Might, but more slowly, so very high Might (200–300+) is not a huge bonus.

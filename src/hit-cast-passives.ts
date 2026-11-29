@@ -87,7 +87,7 @@ export const ENCUMBERED = { durationMs: 10000, takenMul: 1.05, dealtMul: .95, ga
 // `decayPerSec` of the threshold a second. Runtime only (the per-foe mark, as Encumbered), on frame time.
 export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: { seconds: 8, mul: 2 }, busyMs: 400,
   threshold: { share: .3, min: 12, factor: { ordinary: 1, elite: .7, revenant: .45, boss: .45 } }, tiers: [1, 1.6, 2.5, 4],
-  burst: { ordinary: .15, elite: .08, revenant: .03, boss: .03 }, bossCap: .1, cap: .3, decayDelayMs: 3000, decayPerSec: .15, flash: .9 };
+  burst: { ordinary: .15, elite: .08, revenant: .03, boss: .03 }, bossCap: .1, cap: .3, decayDelayMs: 3000, decayPerSec: .15 }; // its flash: PROC_FLASH.severed (2026-11-30; no meter)
 // Casting Wind (Tim's "Second Wind": that name is taken, Light Feet's secondary form): each spell cast gives back `share` of maximum
 // stamina. A cast paid in stamina under Essence Walk gives back at most `essenceShare` of what it cost, so the walk always costs.
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
@@ -425,6 +425,7 @@ export function pullBuild(game, e, amount, now, cls = null) {
   const E = ENCUMBERED, th = encumberThreshold(e, cls, r.tier);
   const S = state(game); r.th = th; r.cls = cls; r.pull += amount * E.gain; r.idle = 0; S.encLive = S.encSeen = true;
   if (r.pull < th) return false;
+  procFlash(game, e, "encumbered"); // PROC_FLASH: the blue splash, once, as it becomes Encumbered
   r.pull = 0; r.enc = E.durationMs / 1000; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
   if (!r.told && (cls === "boss" || cls === "revenant")) { r.told = true; game.message = `${e.name || "Your foe"} is Encumbered: for ${E.durationMs / 1000} s it takes ${pct(E.takenMul - 1)} more and deals ${pct(1 - E.dealtMul)} less.`; }
   return true;
@@ -439,6 +440,53 @@ function tickEncumbered(game, S, dt) {
   }
   S.encLive = live; // read by encumberedAny (a foe's shots); the pass itself goes on every frame once any meter has filled (`encSeen`),
   // so a marked foe met again after leaving the place picks up where its clock stopped
+}
+
+// ---------------------------------------------------------------- the proc flashes (PROC_FLASH)
+// Tim, 2026-11-30: no Severed meter; instead, the moment a foe becomes Severed a short, distinctly RED eruption flares round it
+// (sharp shards thrown up and out, a hot core: not the orange lava eruptions of Lava Slash and Fissure), and the moment a foe
+// becomes Encumbered a BLUE splash rings out round it (a ring and droplets). Presentation only: one flash a proc, from a fixed pool
+// of `pool` made once per game (the oldest gives way), on the runtime hit-cast state (game._hcp), never saved; each follows its foe
+// for `life` s. Reduced motion or safe mode: a brief tint disc of the same colour, no shards, rings or droplets. Both views:
+// drawProcFlashes runs in combat-visuals.ts drawRangedEffects, which Close View draws on its floor.
+export const PROC_FLASH = Object.freeze({ pool: 8,
+  severed: Object.freeze({ life: .5, radius: 1.15, shards: 9, core: "#ff1e1e", edge: "#ff7a6a", dark: "#5a0006", tint: "#ff1e1e" }),
+  encumbered: Object.freeze({ life: .55, radius: 1.2, drops: 8, ring: "#1f6bff", light: "#5fb0ff", tint: "#2f7dff" }) });
+const newFlash = () => ({ life: 0, max: 1, kind: "", foe: null, x: 0, y: 0, r: 1, seed: 0 });
+function procFlash(game, e, kind) {
+  const P = PROC_FLASH[kind]; if (!P || !e) return null; const S = state(game), L = (S.flashes ||= Array.from({ length: PROC_FLASH.pool }, newFlash));
+  let slot = L[0]; for (const f of L) { if (!(f.life > 0)) { slot = f; break; } if (f.life < slot.life) slot = f; }
+  const body = Math.max(.28, Number(e.bodyRadius) || .38);
+  slot.life = P.life; slot.max = P.life; slot.kind = kind; slot.foe = e; slot.x = e.x + .5; slot.y = e.y + .45; slot.r = P.radius * (body / .38); slot.seed = (S.flashSeed = ((S.flashSeed || 0) + 1) % 1024);
+  return slot;
+}
+// The live flashes (tests and the Proving Ground); the pool itself, never a copy.
+export const procFlashes = (game) => game?._hcp?.flashes || null;
+export function drawProcFlashes(ctx, game, toScreen, s) {
+  const L = game?._hcp?.flashes; if (!L) return;
+  const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  for (const f of L) {
+    if (!(f.life > 0)) continue; const e = f.foe; if (e && !e.dead) { f.x = e.x + .5; f.y = e.y + .45; }
+    const P = PROC_FLASH[f.kind]; if (!P) continue; const [x, y] = toScreen(f), k = 1 - f.life / f.max, fade = 1 - k, R = f.r * s;
+    if (still) { ctx.globalAlpha = .35 * fade; ctx.fillStyle = P.tint; ctx.beginPath(); ctx.arc(x, y, R * .9, 0, 7); ctx.fill(); ctx.globalAlpha = 1; continue; }
+    if (f.kind === "severed") {
+      const grow = .35 + .65 * Math.min(1, k * 2.4); // it bursts out fast, then fades
+      ctx.globalAlpha = .45 * fade; ctx.fillStyle = P.dark; ctx.beginPath(); ctx.arc(x, y, R * grow, 0, 7); ctx.fill();
+      ctx.globalAlpha = .85 * fade; ctx.fillStyle = P.core; ctx.beginPath(); ctx.arc(x, y, R * .45 * grow, 0, 7); ctx.fill();
+      ctx.strokeStyle = P.edge; ctx.lineWidth = Math.max(2, s * .07); ctx.lineCap = "round"; ctx.beginPath();
+      for (let i = 0; i < P.shards; i++) { const a = (i + (f.seed % 7) * .13) * Math.PI * 2 / P.shards, r0 = R * .3 * grow, r1 = R * (.75 + .35 * ((i * 37 + f.seed) % 5) / 4) * grow; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 - R * .15 * k); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 - R * .5 * k); }
+      ctx.stroke(); ctx.globalAlpha = .9 * fade; ctx.strokeStyle = P.core; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y, R * grow, 0, 7); ctx.stroke();
+    } else {
+      const ring = .4 + .8 * k;
+      ctx.globalAlpha = .42 * fade; ctx.fillStyle = P.ring; ctx.beginPath(); ctx.arc(x, y, R * ring * .8, 0, 7); ctx.fill();
+      ctx.globalAlpha = .95 * fade; ctx.strokeStyle = P.light; ctx.lineWidth = Math.max(2, s * .08); ctx.beginPath(); ctx.arc(x, y, R * ring, 0, 7); ctx.stroke();
+      ctx.strokeStyle = P.ring; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.arc(x, y, R * ring * .7, 0, 7); ctx.stroke();
+      ctx.fillStyle = P.light; ctx.beginPath();
+      for (let i = 0; i < P.drops; i++) { const a = (i + .5) * Math.PI * 2 / P.drops, d = R * (.5 + .7 * k), lift = R * .6 * Math.sin(Math.PI * Math.min(1, k * 1.2)), dx = x + Math.cos(a) * d, dy = y + Math.sin(a) * d * .7 - lift, rr = Math.max(2, s * .09 * fade); ctx.moveTo(dx + rr, dy); ctx.arc(dx, dy, rr, 0, 7); }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.lineCap = "butt";
+  }
 }
 
 // ---------------------------------------------------------------- Severed (SEVERED)
@@ -464,7 +512,7 @@ export function severBuild(game, e, amount, cls = null, scale = 1) {
   const S = state(game), th = severThreshold(e, cls, r.sevTier); r.sevTh = th; r.sevCls = cls; r.sev += amount * SEVERED.gainShare * scale; r.sevIdle = 0; S.sevSeen = true;
   if (r.sev < th) return false;
   r.sev = 0; r.sevBusy = SEVERED.busyMs / 1000; r.sevTier = Math.min(SEVERED.tiers.length - 1, r.sevTier + 1); r.sevCalm = 0;
-  game.severedProc?.(e, cls); return true;
+  procFlash(game, e, "severed"); game.severedProc?.(e, cls); return true; // PROC_FLASH: the red eruption, once a proc
 }
 function tickSevered(game, dt) {
   const list = game.enemies || [], wait = SEVERED.decayDelayMs / 1000;
@@ -497,6 +545,7 @@ export function tickHitCastPassives(game, dt, now) {
   const step = dt > 0 && Number.isFinite(dt) ? dt : 0;
   if (S.rift.n > 0 || S.void.on) tickRift(game, S, step, now); // Glyph Mine × Rift Step
   if (S.encSeen) tickEncumbered(game, S, step); // Encumbered: its clock and the meters' decay
+  if (S.flashes) for (const f of S.flashes) if (f.life > 0) { f.life = Math.max(0, f.life - step); if (!(f.life > 0)) f.foe = null; } // PROC_FLASH
   if (S.sevSeen) tickSevered(game, step); // Severed: the eruption's busy time, the calm-down and the meters' decay
   const w = WIND.get(game.save); if (w > 0) WIND.set(game.save, Math.max(0, w - (dt > 0 ? dt : 0)));
   if (S.mines.length) {

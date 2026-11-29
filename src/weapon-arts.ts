@@ -245,8 +245,6 @@ function flash(K, kind, x, y, r, life = WEAPON_ARTS.flash.life, x0 = x, y0 = y) 
 }
 function shotSlot(K) { let slot = K.shots[0]; for (const s of K.shots) { if (!s.on) return s; if (s.age > slot.age) slot = s; } return slot; } // full: the oldest gives way
 const centre = (game) => ({ x: game.player.x + .5, y: game.player.y + .45 });
-// An eruption flash at (x, y) from outside (game.ts severedProc: the Verge Cleaver's Severed eruption), in the same bounded pool.
-export function artFlash(game, kind, x, y, r) { flash(weaponArtsState(game), kind, x, y, r); }
 
 // ---------------------------------------------------------------- arming
 // One accepted primary press (game.ts primaryAttack for a non-echo swing, fistPunch for a punch).
