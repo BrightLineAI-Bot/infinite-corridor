@@ -53,7 +53,7 @@ test('world beasts survive migration; nonsense is cleaned; unknown beasts are ke
 });
 
 test('a world beast is tuned to the Wayfarer like the Questing Beast, and dodges', () => {
-  const s = freshSave(); s.level = 10; const c = createCombatant('morphingBlob', 5, 5, true, []);
+  const s = freshSave(); s.level = 10; s.statPoints = 9; /* Beast Torment: the stat points of ten levels */ const c = createCombatant('morphingBlob', 5, 5, true, []);
   tuneWorldBeast(c, s, 'morphingBlob', { meleeBonus: 4 });
   assert.equal(c.worldBeast, 'morphingBlob'); assert.ok(c.hp > 600); assert.equal(c.evasive, true); assert.equal(c.boss, true);
 });
@@ -272,7 +272,7 @@ function turtle(w, x = 6, y = 12) { const c = createCombatant('mountainTurtle', 
 test('the Mountain Turtle: about twice the Questing Beast, slow, a world beast that goes home to a canyon through everything', () => {
   assert.ok(MONSTER_PACK.mountainTurtle.form.scale >= MONSTER_PACK.questingBeast.form.scale * 1.9); assert.equal(MONSTER_PACK.mountainTurtle.movement, 'lurch'); assert.equal(MONSTER_PACK.mountainTurtle.unique, true);
   assert.equal(WORLD_BEASTS.mountainTurtle.home, 'canyon'); assert.equal(WORLD_BEASTS.mountainTurtle.retreatMoves, 'through');
-  const s = freshSave(); s.level = 10; const c = createCombatant('mountainTurtle', 5, 5, true, []); tuneWorldBeast(c, s, 'mountainTurtle', { meleeBonus: 4 }); assert.ok(c.hp > 700); assert.equal(c.evasive, true);
+  const s = freshSave(); s.level = 10; s.statPoints = 9; /* Beast Torment: the stat points of ten levels */ const c = createCombatant('mountainTurtle', 5, 5, true, []); tuneWorldBeast(c, s, 'mountainTurtle', { meleeBonus: 4 }); assert.ok(c.hp > 700); assert.equal(c.evasive, true);
 });
 
 test('the Turtle\'s attacks: a stomp you jump, a dash that leaves fire or bursting ice, a spin that flings lasting twisters, an ice comet, an ice shield', () => {

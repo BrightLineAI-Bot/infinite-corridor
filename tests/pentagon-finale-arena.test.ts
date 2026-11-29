@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, characterStats, beastRegionalThreat, tunePentagonArenaBeast } from '../src/game.ts';
+import { beastTorment } from '../src/stages.ts';
 import { render } from '../src/renderer.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { regionalThreat } from '../src/world.ts';
@@ -35,8 +36,11 @@ const killBeast = (g) => { const b = beastOf(g); b.hp = 0; b.dead = true; g.defe
 const flood = (m, from) => { const W = m.width, seen = new Set([from.y * W + from.x]), st = [from]; while (st.length) { const c = st.pop(); for (const [dx, dy] of N4) { const x = c.x + dx, y = c.y + dy, t = m.tiles[y * W + x]; if (x < 0 || y < 0 || x >= W || y >= m.height || !t || t.blocked || seen.has(y * W + x)) continue; seen.add(y * W + x); st.push({ x, y }); } } return seen; };
 const run = (g, seconds, each = () => {}, start = 1000) => { let now = start; for (let t = 0; t < seconds; t += 1 / 30) { now += 1000 / 30; g.update(1 / 30, idle, now); each(t); } return now; };
 // a reference build: level, health, guard and weapon power as a Wayfarer of that stage might have
-const build = (level, maxHp, power, might, resolve, seed = SEED) => { const s = freshSave(); s.seed = seed; s.level = level; s.maxHp = maxHp; s.hp = maxHp; s.equipment.primary.power = power; s.stats.Might = might; s.stats.Resolve = resolve; s.stats.Vigor = 1 + Math.floor(level / 2); return s; };
-const BUILDS = { early: build(8, 140, 14, 4, 2), mid: build(18, 420, 26, 40, 20), late: build(28, 914, 44, 200, 75), endgame: build(40, 1600, 70, 320, 120) };
+// Beast Torment (Tim, 2026-11-29): the beasts read the stat points a Wayfarer has earned, so each build is an even one at a point
+// total its level can reach (a third each in Focus, the Salvage Blade's stat, Vigor and Resolve) with the gear and Aperture expected
+// there (stages.ts BEAST_THREAT.reference), its health from characterStats.
+const build = (level, points, power, armour, aperture, seed = SEED) => { const s = freshSave(); s.perception.aperture = aperture; s.seed = seed; s.level = level; const t = Math.floor(points / 3); s.stats.Focus = 1 + t; s.stats.Vigor = 1 + t; s.stats.Resolve = 1 + points - 2 * t; s.equipment.primary.power = power; s.equipment.armor.power = armour; s.maxHp = s.hp = characterStats(s).maxHp; return s; };
+const BUILDS = { early: build(10, 20, 12, 10, 400), mid: build(25, 110, 30, 30, 3255), late: build(60, 460, 69, 69, 39652), endgame: build(100, 900, 109, 100, 39652) };
 
 // ------------------------------------------------------------------------------------------------ pure: the floor and the pick
 test('the Stillworks floor: one open five-sided plain reached from the way in, both gates at its edge, five standing lattices, ridges all round; deterministic', () => {
@@ -133,7 +137,7 @@ test('tuning: below ring 100 the biggest ordinary blow takes about 40% of a refe
     rows.push(`${name} ${id} ${Math.round(share * 100)}%`); assert.ok(share >= .3 && (share <= .56 || name === "early" && share < 1) /* an early Wayfarer meets the damage floor: still two blows */, `${name} ${id}: a big blow ${Math.round(share * 100)}%`); assert.ok(Math.ceil(1 / share) >= 2 && Math.ceil(1 / share) <= 4);
     const perHit = (Number(g.save.equipment.primary.power) || 6) + (Number(st.weaponBonus) || 0) /* Tim 2026-11-12: the beast tunes to the weapon's own bonus (the Salvage Blade reads Focus) */, hits = c.maxHp / perHit; assert.ok(hits > 40 && hits < 260, `${name} ${id}: ${Math.round(hits)} blows to kill`);
     for (const ring of [120, 160, 220]) { const q = beastRegionalThreat(regionalThreat(ring, 0)), f = tunePentagonArenaBeast(createCombatant(id, 0, 0, true, []), id, g.save, st, q), w = tuneWorldBeast(createCombatant(id, 0, 0, true, []), g.save, id, st);
-      assert.ok(f.damage >= Math.round(w.damage * q.damageMultiplier) * .99 || f.damage >= pentagonArenaVitals(row, g.save, st, null).damage, `${name} ${id} ring ${ring}: never softer`); }
+      assert.ok(f.damage >= Math.round(w.damage * beastTorment(ring)) * .99 /* Beast Torment: the ring's tier on a beast's blows */ || f.damage >= pentagonArenaVitals(row, g.save, st, null).damage, `${name} ${id} ring ${ring}: never softer`); }
   }
 });
 

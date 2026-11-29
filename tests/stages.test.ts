@@ -26,10 +26,10 @@ test('Aperture holds one short of tier 13 until the Listener falls, and a save a
 });
 
 test('Stage 1 beasts are held from tier 13 until three Listener kills, then match the Wayfarer again', () => {
-  const B = WORLD_BEASTS.morphingBlob, s = kills(freshSave(), 1); s.level = 30; s.maxHp = 400; s.perception.aperture = APERTURE_THRESHOLDS[12];
+  const B = WORLD_BEASTS.morphingBlob, s = kills(freshSave(), 1); s.level = 30; s.statPoints = 29; s.maxHp = 400; s.perception.aperture = APERTURE_THRESHOLDS[12]; // Beast Torment: strength is the stat-point total
   const held = beastProfileVitals(B, s, { meleeBonus: 40, damageReduction: .2 });
   assert.ok(s.beastCeiling, 'the measure is kept');
-  s.level = 45; s.maxHp = 700; const later = beastProfileVitals(B, s, { meleeBonus: 90, damageReduction: .3 });
+  s.level = 45; s.statPoints = 44; s.maxHp = 700; const later = beastProfileVitals(B, s, { meleeBonus: 90, damageReduction: .3 });
   assert.deepEqual(later, held, 'stronger Wayfarer, same beast');
   kills(s, 3); const thawed = beastProfileVitals(B, s, { meleeBonus: 90, damageReduction: .3 });
   assert.ok(thawed.hp > held.hp && thawed.damage > held.damage, 'after three Listeners it matches again');
@@ -54,9 +54,9 @@ test('Act on a rock gathers its one stone: chip first, then break, never rolling
 
 test('the Gate Revenant is held with the world beasts; nothing else is', async () => {
   const { tuneGatePredator } = await import('../src/monster-pack.ts');
-  const s = kills(freshSave(), 1); s.level = 30; s.maxHp = 400; s.perception.aperture = APERTURE_THRESHOLDS[12];
+  const s = kills(freshSave(), 1); s.level = 30; s.statPoints = 29; s.maxHp = 400; s.perception.aperture = APERTURE_THRESHOLDS[12]; // Beast Torment: strength is the stat-point total
   const a = tuneGatePredator({ gatePredator: true, maxHp: 360, hp: 360, damage: 22 }, s, { meleeBonus: 40, damageReduction: .2 });
-  s.level = 50; s.maxHp = 800; const b = tuneGatePredator({ gatePredator: true, maxHp: 360, hp: 360, damage: 22 }, s, { meleeBonus: 120, damageReduction: .3 });
+  s.level = 50; s.statPoints = 49; s.maxHp = 800; const b = tuneGatePredator({ gatePredator: true, maxHp: 360, hp: 360, damage: 22 }, s, { meleeBonus: 120, damageReduction: .3 });
   assert.equal(b.maxHp, a.maxHp); assert.equal(b.damage, a.damage);
   kills(s, 3); const c = tuneGatePredator({ gatePredator: true, maxHp: 360, hp: 360, damage: 22 }, s, { meleeBonus: 120, damageReduction: .3 });
   assert.ok(c.maxHp > a.maxHp && c.damage > a.damage);

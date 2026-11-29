@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { Game, hasLineOfSight } from '../src/game.ts';
+import { Game, hasLineOfSight, characterStats } from '../src/game.ts';
 import { render } from '../src/renderer.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { PENTAGON, pentagonPlan, pentagonVaultId } from '../src/pentagon.ts';
@@ -36,8 +36,13 @@ const shadeSpot = (m, b, p) => { let best = null;
     const s = { x: cx + dx / d * (q.size / 2 + 1.1) - .5, y: cy + dy / d * (q.size / 2 + 1.1) - .7 }; if (m.tiles[Math.floor(s.y + .7) * m.width + Math.floor(s.x + .5)]?.blocked || !shaded(m, b, s)) continue;
     const k = Math.hypot(s.x - p.x, s.y - p.y); if (!best || k < best.k) best = { ...s, k }; }
   return best; };
-const build = (level, maxHp, power, might, resolve, seed = SEED) => { const s = freshSave(); s.seed = seed; s.level = level; s.maxHp = maxHp; s.hp = maxHp; s.equipment.primary.power = power; s.stats.Might = might; s.stats.Resolve = resolve; s.stats.Vigor = 1 + Math.floor(level / 2); return s; };
-const BUILDS = { early: build(8, 140, 14, 4, 2), mid: build(18, 420, 26, 40, 20), late: build(28, 914, 44, 200, 75), endgame: build(40, 1600, 70, 320, 120) };
+// Beast Torment (Tim, 2026-11-29): the beasts read the stat points a Wayfarer has earned, so each build is an even one at a point
+// total its level can reach (a third each in Focus, the Salvage Blade's stat, Vigor and Resolve) with the gear and Aperture expected
+// there (stages.ts BEAST_THREAT.reference), its health from characterStats.
+const build = (level, points, power, armour, aperture, seed = SEED) => { const s = freshSave(); s.perception.aperture = aperture; s.seed = seed; s.level = level; const t = Math.floor(points / 3); s.stats.Focus = 1 + t; s.stats.Vigor = 1 + t; s.stats.Resolve = 1 + points - 2 * t; s.equipment.primary.power = power; s.equipment.armor.power = armour; s.maxHp = s.hp = characterStats(s).maxHp; return s; };
+// What this file pins is the Stillworks' cover, on a timeline (the first Sunfall about 53 s in): the mid build carries an upgraded
+// blade (power 40, not 30) so the Tyrant falls before it, as it did when the Tyrant was tuned to the Wayfarer's own blade.
+const BUILDS = { early: build(10, 20, 12, 10, 400), mid: build(25, 110, 40, 30, 3255), late: build(60, 460, 69, 69, 39652), endgame: build(100, 900, 109, 100, 39652) };
 
 // ------------------------------------------------------------------------------------------------ the floor
 // sha256 (first 16 hex) of release 754's generatePentagonArena(seed, id, roster[i % 5]) for these Pentagons, taken from that release's code

@@ -45,10 +45,11 @@ export function ensureBeastCeiling(save) {
   if (c === undefined) return null;
   if (!c || typeof c !== "object" || !FIELDS.every((k) => Number.isFinite(Number(c[k])))) { delete save.beastCeiling; return null; }
   for (const k of FIELDS) c[k] = Number(c[k]);
+  if (c.points !== undefined && !(Number.isFinite(Number(c.points)) && Number(c.points) >= 0)) delete c.points; else if (c.points !== undefined) c.points = Number(c.points); // Beast Torment: additive
   if (c.kills !== undefined) { if (Number.isFinite(Number(c.kills))) c.kills = Math.max(0, Math.floor(Number(c.kills))); else delete c.kills; }
   return c;
 }
-const measure = (ref, kills) => ({ ...Object.fromEntries(FIELDS.map((k) => [k, ref[k]])), kills });
+const measure = (ref, kills) => ({ ...Object.fromEntries(FIELDS.map((k) => [k, ref[k]])), ...(Number.isFinite(ref.points) ? { points: ref.points } : null), kills });
 // Balance pack (Tim, 2026-11-04): damage reduction now climbs past its old 0.45 cap (game.ts DAMAGE_REDUCTION), and nothing
 // tuned to hurt the Wayfarer may get easier for it. A held measure whose guard sat at the old cap therefore follows the
 // Wayfarer's live reduction above it (beasts, the Questing Beast, the Stalker, the Gate Revenant and the Wardens made from
@@ -61,6 +62,51 @@ export const BEAST_GUARD_HOLD = { oldCap: .45 };
 export const DAMAGE_REDUCTION = { soft: .45, cap: .8, knee: 1 };
 // A gear reduction as every reference and hit reads it: never below 0, never past DAMAGE_REDUCTION.cap.
 export const reductionGuard = (r) => Math.max(0, Math.min(DAMAGE_REDUCTION.cap, Number(r) || 0));
+// Beast Torment (Tim, 2026-11-29: "their hits are a percentage of your health. That negates your build... look at how elites
+// and monsters are damaged... with a Torment rating"). The beasts no longer measure the Wayfarer's health, guard or weapon: they
+// measure the stat points the Wayfarer has earned (statPointTotal: every point allocated plus every point unspent, so a weapon
+// swap or a retrain changes nothing), and read from `reference` what an AVERAGE build at that total stands at (a third of the
+// points each in Might, Vigor and Resolve, with the gear expected there): `level`, `hp`, `guard` (gear damage reduction) and
+// `hit` (one melee blow). Rows are [points, level, hp, guard, hit]; between rows the values are interpolated, past the last row
+// level, hp and hit grow at the last row's slope and guard holds. A beast's blow is `lethality` × its profile's damageShare ×
+// BEAST_BALANCE.damage × the reference's toughness (hp / (1 − guard)), so a heavy blow (weight 1.5, after BOSS_PACE) takes
+// about 40% of an average build's health: it dies on the third, and an ordinary blow takes four. The Wayfarer's own defences
+// then apply as they do to every foe (game.ts damageTakenScale), so a tank lasts longer and a glass build less. Its health is
+// hitsToKill of the reference's blow (plus hpPerLevel × the reference's level), so a damage build fells it sooner.
+// Distance from the Ember Refuge adds `torment` on top of a beast's blows ([ring, multiplier], interpolated, `tormentPast`
+// more a ring past the last row); its health keeps the regional ramp (game.ts beastRegionalThreat). `version` stamps tuned
+// combatants (beastTuningVersion, gateTuningVersion) so a beast saved under the old tuning re-tunes when it is restored.
+export const BEAST_THREAT = Object.freeze({
+  version: 2,
+  // Measured with game.ts characterStats on an even third Might / Vigor / Resolve, Iron Fists and stage gear: a fresh Wayfarer (its
+  // blow at BEAST_BASELINE.starterHit, the floor the beasts read before);
+  // level 10, rare gear (power 12, armour 10); level 25, epic (30, 30); level 60, relic (69, 69, Aperture tier 19); level 100 (109, 100).
+  reference: Object.freeze([[0, 1, 60, .025, 16], [20, 10, 217, .37, 54], [110, 25, 728, .627, 166], [460, 60, 2566, .735, 497], [900, 100, 4662, .761, 883]]),
+  lethality: 1.6,
+  torment: Object.freeze([[0, 1], [100, 1], [150, 1.5], [190, 1.7], [300, 2.2], [500, 3], [1000, 4.5]]), tormentPast: .003,
+});
+// Every stat point the Wayfarer has earned: the unspent ones and every point above 1 in each stat (as interactions.ts retrainStats
+// counts them back). Levels and attuned relics are the only sources, and spending or retraining never changes the sum.
+export function statPointTotal(save) {
+  let n = Math.max(0, Math.floor(Number(save?.statPoints) || 0));
+  for (const v of Object.values(save?.stats || {})) n += Math.max(0, Math.floor(Number(v) || 1) - 1);
+  return n;
+}
+// The average build at `points` (BEAST_THREAT.reference): { points, level, hp, guard, hit, toughness }.
+export function beastThreatReference(points) {
+  const R = BEAST_THREAT.reference, p = Math.max(0, Number(points) || 0), last = R.length - 1;
+  let i = 1; while (i < last && p > R[i][0]) i++;
+  const a = R[i - 1], b = R[i], t = (p - a[0]) / (b[0] - a[0]), past = p > b[0], at = (k) => a[k] + (b[k] - a[k]) * t;
+  const guard = reductionGuard(past ? b[3] : at(3)), hp = at(2);
+  return { points: p, level: Math.max(1, at(1)), hp, guard, hit: at(4), toughness: hp / (1 - guard) };
+}
+// The Torment tier of a ring (its distance from the Ember Refuge, world.ts regionalThreat).
+export function beastTorment(ring) {
+  const T = BEAST_THREAT.torment, r = Math.max(0, Number(ring) || 0), last = T[T.length - 1];
+  if (r >= last[0]) return last[1] + BEAST_THREAT.tormentPast * (r - last[0]);
+  for (let i = 1; i < T.length; i++) if (r <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (r - a) / (b - a); }
+  return 1;
+}
 // The Threat Sigil (Tim, 2026-11-26: "you can just make the whole world a threat"): an opt-in difficulty dial set at any
 // Wayglass, steps 0 to `max`, 0 by default. Each step: foes deal `damage` more (game.ts damageTakenScale) and carry `health`
 // more (Game.applyThreatSigil), for `loot` more gear drops (a second roll on its own seeded `stream`) and `aperture` more
@@ -82,6 +128,9 @@ export function stageOneBeastReference(save, ref) {
   const held = { ...ref, ...Object.fromEntries(FIELDS.map((f) => [f, Math.min(ref[f], c[f])])) }, live = Number(ref.guard) || 0;
   if (c.guard >= BEAST_GUARD_HOLD.oldCap && live > held.guard) held.guard = live;
   held.guard = reductionGuard(held.guard); // defence pack: the same ceiling as every hit (DAMAGE_REDUCTION.cap)
+  // Beast Torment: the stat-point total is held with the rest. A measure taken before it was recorded takes today's total once
+  // (the hold on it starts now: points earned before cannot be told apart from points earned since).
+  if (Number.isFinite(ref.points)) { if (!Number.isFinite(c.points)) c.points = ref.points; held.points = Math.min(ref.points, c.points); }
   return held;
 }
 // A Listener just fell (game.ts): from the `thawKills`-th kill, the beasts catch up to the Wayfarer as they stand now.

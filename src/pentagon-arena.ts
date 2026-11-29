@@ -16,7 +16,8 @@
 // pentagon-arena-render.ts draws it.
 import { hashSeed, byHash } from "./random.ts";
 import { pentagonPlan, pentagonVaultId, pentagonFinaleId } from "./pentagon.ts";
-import { WORLD_BEASTS, liveBeastReference, BEAST_BALANCE, BEAST_BASELINE } from "./world-beasts.ts";
+import { WORLD_BEASTS, BEAST_BALANCE } from "./world-beasts.ts";
+import { BEAST_THREAT, beastThreatReference, beastTorment, statPointTotal } from "./stages.ts";
 
 // The finale's own creature, the Gloomvast (haunts.ts GLOOM_FINALE: a haunt grown grand, with its Dark). While `kind` names no creature
 // the pick leaves it out.
@@ -95,17 +96,18 @@ export function pentagonArenaPick(seed, base, isKind = () => true) {
 }
 
 // ------------------------------------------------------------------------------------------------ the vitals
-// Like a world beast's (world-beasts.ts beastProfileVitals), measured against the Wayfarer as they stand now (liveBeastReference:
-// the Stage 1 hold is for the roaming beasts, not the Pentagon's finale), then scaled by the row. `regional` ({ hpMultiplier,
-// damageMultiplier }, already ramped from ring 100 to 150) takes over only where it is higher than the row's factor, so the finale
-// is never softer than the same beast met on the land there.
+// Like a world beast's (world-beasts.ts beastProfileVitals): Beast Torment (stages.ts BEAST_THREAT), from the average build at the
+// Wayfarer's stat-point total as it stands now (the Stage 1 hold is for the roaming beasts, not the Pentagon's finale), then scaled
+// by the row. The rows' damage factors were set when a beast's blow was a share of the Wayfarer's health; the reference's
+// `lethality` already puts a beast's heavy blow at about 40% of an average build's health, so a row now raises it only by what it
+// adds past that (row.damage / lethality, never under the roaming beast's own). `regional` ({ ring, hpMultiplier }, the health
+// ramp from ring 100 to 150) and the ring's Torment tier take over where they are higher than the row's factors, so the finale is
+// never softer than the same beast met on the land there.
 export function pentagonArenaVitals(row, save, stats = {}, regional = null) {
-  const P = row?.profile || WORLD_BEASTS[row?.beast]; if (!P) return null; const r = liveBeastReference(save, stats);
-  const hp = BEAST_BALANCE.hp * Math.max(Number(P.nativeHpFloor) || 0, r.perHit * P.hitsToKill + P.hpPerLevel * r.level);
-  // The row's damage factor raises the share of the Wayfarer's health, not the floors under it: a young Wayfarer, already held at
-  // the floor (two blows from a world beast), is not one-shot by the finale; a strong one meets two or three.
-  const floor = Math.max(Number(P.nativeDamageFloor) || 0, Math.ceil(BEAST_BASELINE.damageFloor / (1 - r.guard))), share = r.maxHp * P.damageShare / (1 - r.guard), rd = Number(regional?.damageMultiplier) || 1;
-  const kh = Math.max(row.hp || 1, Number(regional?.hpMultiplier) || 1), damage = BEAST_BALANCE.damage * Math.max(floor * rd, share * Math.max(row.damage || 1, rd));
+  const P = row?.profile || WORLD_BEASTS[row?.beast]; if (!P) return null; const r = beastThreatReference(statPointTotal(save));
+  const hp = BEAST_BALANCE.hp * Math.max(Number(P.nativeHpFloor) || 0, r.hit * P.hitsToKill + P.hpPerLevel * r.level);
+  const kh = Math.max(row.hp || 1, Number(regional?.hpMultiplier) || 1), kd = Math.max(1, (row.damage || 1) / BEAST_THREAT.lethality, beastTorment(regional?.ring));
+  const damage = BEAST_BALANCE.damage * BEAST_THREAT.lethality * P.damageShare * r.toughness * kd;
   return { hp: Math.max(1, Math.round(hp * kh)), damage: Math.max(1, Math.round(damage)), staggerResistance: P.staggerResistance, speed: P.speed, attackGap: P.attackGap };
 }
 

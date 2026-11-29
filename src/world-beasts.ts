@@ -13,7 +13,7 @@ import { PACHY_PROFILE, PACHY_KIND } from "./pachy.ts";
 import { hashSeed, byHash } from "./random.ts";
 import { LETHAL_KINDS, canStep } from "./landscape.ts";
 import { sectionExits, apertureTier } from "./world.ts";
-import { stageOneBeastReference, reductionGuard } from "./stages.ts";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.ts";
 
 // One row per beast. `kind` is its MONSTER_PACK id. Balance lives here.
 export const WORLD_BEASTS = {
@@ -713,12 +713,22 @@ export function liveBeastReference(save, stats = {}) {
   const weapon = save.equipment?.[save.activeWeaponSlot], levelBonus = Math.floor((level - 1) * .6) - Math.floor((actualLevel - 1) * .6);
   return ({ level, perHit: Math.max(BEAST_BASELINE.starterHit, (Number(weapon?.power) || 6) + (Number(stats.weaponBonus ?? stats.meleeBonus) || 0) + levelBonus),
     maxHp: Math.max(BEAST_BASELINE.starterHp, (Number(save.maxHp) || 60) + (level - actualLevel) * 6),
-    guard: Math.max(BEAST_BASELINE.starterGuard, reductionGuard(stats.damageReduction)) }); // release 275: Stage 1 beasts are held from tier 13 until three Listeners
+    guard: Math.max(BEAST_BASELINE.starterGuard, reductionGuard(stats.damageReduction)), points: statPointTotal(save) }); // release 275: Stage 1 beasts are held from tier 13 until three Listeners; Beast Torment: `points` (stages.ts statPointTotal)
 }
+// Beast Torment (stages.ts BEAST_THREAT): the average build at the Wayfarer's held stat-point total. Only `points` is read from the
+// Wayfarer (held by the Stage 1 hold as the rest were), never their health, guard, weapon or level.
+export function beastThreatFor(save, stats = {}) { return beastThreatReference(beastTuningReference(save, stats).points); }
 // Release 307 (Tim: "everybody's health is too much... cut their health in half... decrease their overall damage output
 // by ten percent"): every world beast's vitals (and so the Questing Beast's and the Mire Heart's, derived from them) scale here.
 export const BEAST_BALANCE = { hp: .5, damage: .9 };
 export function beastProfileVitals(profile, save, stats = {}) {
+  const r = beastThreatFor(save, stats); // Beast Torment: health from the reference's blow and level, damage from its toughness
+  return { hp: Math.round(BEAST_BALANCE.hp * Math.max(Number(profile.nativeHpFloor) || 0, Math.round(r.hit * profile.hitsToKill + profile.hpPerLevel * r.level))),
+    damage: Math.max(1, Math.round(BEAST_BALANCE.damage * BEAST_THREAT.lethality * profile.damageShare * r.toughness)) };
+}
+// The release-307 vitals, read from the Wayfarer's own blow, health and guard (kept for reference and comparison only; nothing tunes
+// from it now).
+export function legacyBeastProfileVitals(profile, save, stats = {}) {
   const r = beastTuningReference(save, stats);
   return { hp: Math.round(BEAST_BALANCE.hp * Math.max(Number(profile.nativeHpFloor)||0, Math.round(r.perHit * profile.hitsToKill + profile.hpPerLevel * r.level))),
     damage: Math.round(BEAST_BALANCE.damage * Math.max(Number(profile.nativeDamageFloor)||0, Math.ceil(BEAST_BASELINE.damageFloor / (1 - r.guard)), Math.round(r.maxHp * profile.damageShare / (1 - r.guard)))) };
@@ -727,8 +737,8 @@ export function beastProfileVitals(profile, save, stats = {}) {
 // Tunes a created combatant to the Wayfarer, as the Questing Beast is tuned.
 export function tuneWorldBeast(c, save, id, stats = {}) {
   const B = WORLD_BEASTS[id]; if (!B) return c;
-  const v = beastProfileVitals(B, save, stats), hp = Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = Math.max(Math.round((Number(c.damage) || 0) * BEAST_BALANCE.damage), v.damage); // release 307: the pack's own floor scales too
-  Object.assign(c, { worldBeast: id, boss: true, hp, maxHp: hp, damage, beastTuningVersion: 1, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, evasive: true });
+  const v = beastProfileVitals(B, save, stats), hp = Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
+  Object.assign(c, { worldBeast: id, boss: true, hp, maxHp: hp, damage, beastTuningVersion: BEAST_THREAT.version, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, evasive: true });
   return c;
 }
 // The beast falls: pay its bounty and start its cooldown.
