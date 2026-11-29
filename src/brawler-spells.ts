@@ -638,11 +638,16 @@ export const IRON_FISTS = {
   // charges without Echo glyphs (`echoes` 0 on the jab and the uppercut; the awakened kick's too, weapon-arts.ts roundhouse).
   // Echo glyphs in the fists now add afterimage punches instead (FIST_AFTERIMAGE).
   perfect: [.8, 1.04], perfectShare: 1.3,
-  beat: [1, 1.3], beatShare: 1.3, rhythmBonus: 13, flashMs: 180,
+  // The fists trim (Tim, 2026-11-29: "bring the fists back down"; they stay the most damaging weapon): every step's `share` and
+  // `chargeShare`, and `rhythmBonus` (13 -> 9.1), scaled together by .7 (Tim's choice; the kick's too, weapon-arts.ts roundhouse), so
+  // taps, charges, perfect timing and the rhythm keep their relative rewards. Stand and swing at human rate, best glyphs: about
+  // 2.4x the Verge Cleaver at mid and 2.3x late (it was 3.3-3.5x, and up to 6x with Heavy glyphs before the gate read their
+  // slowdown, game.ts fistGateMs). Was: cross 1.4/2.2, jab .9/1.2, uppercut 2.4/1.6.
+  beat: [1, 1.3], beatShare: 1.3, rhythmBonus: 9.1, flashMs: 180,
   punches: [
-    { name: "Right cross", share: 1.4, chargeShare: 2.2, dash: 0, radius: 1.3, rush: 4, stop: .9 }, // release 491: rushes to a foe within `rush` tiles (to `stop` from it); none in range, it lands in place
-    { name: "Left jab", share: .9, chargeShare: 1.2, echoes: 0, dash: .6, radius: 1.1 },
-    { name: "Right uppercut", share: 2.4, chargeShare: 1.6, echoes: 0, dash: .3, radius: 1.4, stun: .5 },
+    { name: "Right cross", share: .98, chargeShare: 1.54, dash: 0, radius: 1.3, rush: 4, stop: .9 }, // release 491: rushes to a foe within `rush` tiles (to `stop` from it); none in range, it lands in place
+    { name: "Left jab", share: .63, chargeShare: .84, echoes: 0, dash: .6, radius: 1.1 },
+    { name: "Right uppercut", share: 1.68, chargeShare: 1.12, echoes: 0, dash: .3, radius: 1.4, stun: .5 },
   ],
 };
 // Might Mastery (Tim, 2026-11-29, package C2): every blow of a weapon or tool that scales with Might (items.ts WEAPON_SCALING /

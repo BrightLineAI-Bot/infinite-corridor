@@ -118,7 +118,7 @@ export const AWAKENED_ARTS = Object.freeze({
     // knocks, so the loop keeps the foe in reach. It is thrown as a punch step (game.ts fistPunch, step 4).
     // `echoes` 0 (2026-11-29, the Might rework): the kick charges without Echo glyphs, as every step does. `up`: nothing more with
     // the fists' Lattice art (the held Cyclone Heel; Ki Blast's ground slam it once raised is retired).
-    roundhouse: Object.freeze({ weapon: "iron-fists", passive: "ki-blast", name: "Roundhouse kick", text: "a spinning roundhouse kick becomes the fourth step of the combo", share: 2.8, chargeShare: 1.6, echoes: 0, dash: 0, radius: 1.6, stun: .3,
+    roundhouse: Object.freeze({ weapon: "iron-fists", passive: "ki-blast", name: "Roundhouse kick", text: "a spinning roundhouse kick becomes the fourth step of the combo", share: 1.96, chargeShare: 1.12, echoes: 0, dash: 0, radius: 1.6, stun: .3, // 2026-11-29 fists trim: 2.8 and 1.6 x.7 with the punches (brawler-spells.ts IRON_FISTS)
       up: Object.freeze({ share: 0 }) }),
     // The swing's struck foes take a rune (one a foe; `life` s); the next spell to strike a runed foe detonates it for `share`
     // on every foe within `burst`. Up: each spell cast standing in Transpose's seal sends a pulse from it, `share` of the art's
