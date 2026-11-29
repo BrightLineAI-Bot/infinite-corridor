@@ -34,6 +34,7 @@ import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.ts";
 import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.ts";
 import { AWAKENED_ARTS } from "./weapon-arts.ts";
 import { DRIVERS_WHIP_FIND } from "./drivers-whip.ts"; // the Driver's Whip's find (2026-11-29)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.ts"; // Plague Mines' find (2026-11-29)
 import { HAMMER_CLAP } from "./brawler-spells.ts";
 import { ECHOES, MINION_ECHOES } from "./echoes.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
@@ -217,6 +218,7 @@ for (const [id, arch, w] of [["fissure", ["brawler"], "Verge Cleaver"], ["return
 awake("hammerfall-clap", "Hammerfall clap", ["brawler"], "The awakened Hammerfall claps: two lines slide apart and slam together.", "Awakened Hammerfall: use the tool [Q] as usual; the clap comes with every landing.", null, ["awakened", "hammerfall"]);
 awake("sweep-freeze", "Great Sweep freeze", ["brawler"], "The awakened Great Sweep freezes whatever its blade touches.", "Awakened Great Sweep: use the tool [Q] as usual.", "Whatever its blade touches freezes (with Mirage of Blades, whatever the blades cut); bosses freeze after many touches.", ["awakened", "great-sweep"]);
 awake("quandrix-slam", "Quandrix slam", ["caster"], "The awakened Quandrix Staff: hold Attack to slam your last hand down.", "Awakened Quandrix Staff: hold Attack [J] to slam the last hand down; let go in the ring's gold window for a perfect burst.", "The held slam replaces the crescent: the last hand cast slams down and keeps working until its charge runs out.", ["awakened", "quandrix-staff"]);
+awake("plague-spikes", "Plague spikes", ["blade"], `Awakened Plague Mines: every burst shoots ${PLAGUE_SPIKES.count} piercing bone spikes.`, "Awakened Plague Mines: lay and burst them [Q] as usual.", `Every mine that bursts also shoots ${PLAGUE_SPIKES.count} bone spikes, ahead, behind and to both sides; each pierces, strikes and lays Cripple.`, ["awakened", "plague-mines"]);
 awake("tool-fan", "Fanned shots", ["gunner"], "An awakened tool fans every shot into three.", "Awakened tool: fire it [Q] as usual.", "Every shot of an awakened tool (other than Hammerfall and the Great Sweep) fans into three.", ["awakened", "tool"]);
 
 // ---------------------------------------------------------------- 1.7 Weapons, tools, armour and charm (never gated, in both modes)
@@ -230,6 +232,7 @@ gear("needle-caster", "Needle Caster", "tool", ["blade", "gunner"], ["F", "The l
 gear("fourfold-daggers", "Fourfold Daggers", "primary", ["blade"], ["F", "The level 12 gift, and a share of weapon loot", { level: 12 }], "Fourfold Daggers: paired cuts crossing in an X. Bosses, not crowds.", "A level gift, or found as loot.", NEVER, "Paired cuts that cross in an X just ahead.");
 gear("quandrix-staff", "Quandrix Staff", "primary", ["caster"], ["F", "The level 16 gift, and a share of weapon loot", { level: 16 }], "Quandrix Staff: slow spectral hands that strike again and again.", "A level gift, or found as loot.", NEVER, "Casts slow spectral hands that strike again and again, at range.");
 gear("drivers-whip", "Driver's Whip", "primary", ["blade"], ["F", `Found once a world at a Driver's post, ${DRIVERS_WHIP_FIND.ring.min} to ${DRIVERS_WHIP_FIND.ring.max} sections out; then forged at Sela's forge`], "Driver's Whip: a long lash that lays Cripple; the third crack lays more.", "Found at a Driver's post, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a Driver's post far out (drivers-whip.ts DRIVERS_WHIP_FIND), then forged"), "A long lash that lays Cripple stacks.");
+gear("plague-mines", PLAGUE_MINES.name, "tool", ["blade"], ["F", `Found once a world at a plague-sower's cairn, ${PLAGUE_MINES_FIND.ring.min} to ${PLAGUE_MINES_FIND.ring.max} sections out; then forged at Sela's forge`], `Plague Mines: lay up to ${PLAGUE_MINES.max}; hold to burst them, or let a foe step on one.`, "Found at a plague-sower's cairn, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND), then forged"), "Mines that burst into crippling gas.");
 gear("verge-cleaver", "Verge Cleaver", "primary", ["brawler"], LOOT, "Verge Cleaver: a wide, heavy arc for crowds.", "Found as loot.", NEVER, "A wide, heavy arc.");
 gear("lumen-spindle", "Lumen Spindle", "tool", ["caster", "spellblade", "gunner"], LOOT, "Lumen Spindle: a shot that flies out and comes back.", "Found as loot.", NEVER, "A shot that flies out and comes back.");
 gear("rift-bombard", "Rift Bombard", "tool", ["gunner"], LOOT, "Rift Bombard: a lobbed shell that bursts.", "Found as loot.", NEVER, "A lobbed shell that bursts.");

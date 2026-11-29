@@ -14,7 +14,8 @@ import { drawToolForms, drawOrrery, shotFade } from "./tool-forms.ts";
 import { drawQuandrix } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { drawMites } from "./infector-mite.ts"; // the Infector Mite (2026-11-29)
 import { drawCrippleSpells } from "./cripple-spells.ts";
-import { drawCrippleClones, lashPresentation } from "./drivers-whip.ts"; // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
+import { drawCrippleClones, lashPresentation } from "./drivers-whip.ts";
+import { drawPlagueMines } from "./plague-mines.ts"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
 import { drawWeaponArts } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13)
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
@@ -117,6 +118,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
   drawWeaponArts(ctx, game, toScreen, s, t); // weapon arts: the armed glint, the charge ring, eruptions, streams, the javelin, ki and the seal
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
+  drawPlagueMines(ctx, game, toScreen, s, t, projectedShots); // Plague Mines: the gas under, then the novas, spikes and the mines (Close View: squat pods)
   drawCrippleClones(ctx, game, toScreen, s, t, projectedShots); // the Driver's Whip: the Cripple clones (Close View: green-lit wraiths), their lashes and Breach the Multiverse's blasts
   if (projectedShots?.captureActor) { const lp = game.player; if (lashPresentation(game, projectedShots.now ?? game.lastUpdateNow ?? 0)) projectedShots.captureActor({ source: lp.meleeStrike, x: lp.x + .5, y: lp.y + .82, height: 1.2, draw: () => {}, sample: (now) => lashPresentation(game, now) }); } // Close View: the lash lifted off the floor while it cracks
   if (game.rite && game.area === "overworld") drawRiteFire(ctx, toScreen, s, t); // the Rite of Ascendancy: fire round the section's edges
