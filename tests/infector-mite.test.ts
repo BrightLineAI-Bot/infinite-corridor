@@ -74,7 +74,7 @@ test('the item: each press releases one mite and spends one; five at most, the s
   assert.ok(q.useButtonItem(q.save.magicSkills.presets[q.save.magicSkills.preset || 0].item, 1000)); assert.equal(mitesLive(q), 1); assert.equal(q.save.consumables.infectorMite, 1);
   // main.ts shows it with its icon and count (and names every table it reads)
   const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /infectorMite: '<svg/); assert.match(main, /infectorMite: MITE\.name/); assert.match(main, /import \{ MITE, MITE_RECIPE,[^}]*\} from "\.\/infector-mite\.ts"/); assert.match(main, /import \{ CRIPPLE \} from "\.\/cripple\.ts"/);
+  assert.match(main, /infectorMite: '<svg/); assert.match(main, /infectorMite: "Infector Mite"/); assert.equal(MITE.name, 'Infector Mite'); // a literal in ITEM_NAMES (read at startup; startup-ui-readiness runs it without imports) assert.match(main, /import \{ MITE, MITE_RECIPE,[^}]*\} from "\.\/infector-mite\.ts"/); assert.match(main, /import \{ CRIPPLE \} from "\.\/cripple\.ts"/);
 });
 
 test('mites hunt, bite and lay Cripple; they fade after their life; a foe can kill them; nothing grows without bound', () => {
