@@ -57,7 +57,19 @@ const hammerfallConjuration=[
   block(0,0,.78,.055,.055,.43,0x8a6a3e),
   block(0,0,1.20,.08,.08,.05,0xffd58a),
 ];
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration});
+// The Infector Mite (infector-mite.ts mitePresentation): a small original tick-beetle, a domed violet-black shell with sickly
+// green spots and eyes, six legs that scuttle in two alternating groups. Model +X is its heading, +Z up, in tiles.
+const miteShell=0x2d1a3f,miteGlow=0x9fe35a,miteEye=0xe6ff9c,miteLeg=0x1a0f26;
+const infectorMite=[
+  part(E8,-.04,0,.075,.09,.068,.058,miteShell,0,-.04,.075,0,true),
+  part(E6,-.075,.032,.118,.016,.016,.01,miteGlow),part(E6,-.015,-.03,.122,.013,.013,.009,miteGlow),
+  part(E6,.075,0,.062,.038,.036,.03,miteShell,0,.075,.062,0,true),
+  block(.108,.016,.072,.008,.008,.008,miteEye),block(.108,-.016,.072,.008,.008,.008,miteEye),
+];
+for(let k=0;k<3;k++)for(const side of [-1,1]){const x0=.04-k*.055,swing=(k%2?1:-1)*side;infectorMite.push(
+  tube([[x0,side*.045,.06,.011],[x0+.025,side*.115,.075,.008],[x0+.035,side*.15,.004,.006]],miteLeg,swing,x0,.06,3),
+);}
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

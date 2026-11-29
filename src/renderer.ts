@@ -9,6 +9,7 @@ import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts
 const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight } from "./weapon-arts.ts"; // the cosmetics plan, step 2
+import { drawMiteHive } from "./infector-mite.ts"; import { CRIPPLE } from "./cripple.ts"; // the Infector hive; Cripple's icon and numbers
 import { drawStegoTail, drawStegoBait } from "./stego-bait.ts"; // the Stego Bait (Tim, 2026-11-12)
 import { shakeOffset } from "./spino-rex.ts";
 import { drawBleedIcon } from "./bleed.ts";
@@ -3273,6 +3274,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "threadRelic") { drawThreadRelic(ctx, o, s, now); // release 627
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
+          } else if (o.kind === "miteHive") { drawMiteHive(ctx, o, s, now); // the Infector hive (infector-mite.ts)
           } else if (o.kind === "surveyorLink") { drawSurveyorLink(ctx, o, s, now); // release 505
           } else if (o.kind === "surveyorStatue") { drawSurveyorStatue(ctx, o, s, now); // release 551
           } else if (o.kind === "secondFootprints") { drawSecondFootprints(ctx, o, s, now); // the Second Wayfarer
@@ -3863,9 +3865,14 @@ function fogTile(ctx, x, y, s) {
 // plus chain arcs and burst rings from glyphVisuals.
 // Release 461: damage numbers, rising and fading: gold for what you deal, red for what you take.
 function drawDamageNumbers(ctx,g,s,now){const list=g.damageFloaters;if(!list?.length)return;ctx.save();ctx.textAlign="center";ctx.lineJoin="round";
-  for(const f of list){const k=Math.min(1,Math.max(0,(now-f.born)/900));if(k>=1)continue;const taken=f.kind==="taken",size=Math.max(11,Math.round(s*(taken?.36:.32))),x=(f.x+f.jitter)*s,y=(f.y-k*.9)*s;
-    ctx.globalAlpha=k<.7?1:1-(k-.7)/.3;ctx.font=`bold ${size}px system-ui,sans-serif`;ctx.lineWidth=3;ctx.strokeStyle="rgba(0,0,0,.85)";ctx.strokeText(taken?`-${f.text}`:f.text,x,y);ctx.fillStyle=taken?"#ff6b6b":"#ffd970";ctx.fillText(taken?`-${f.text}`:f.text,x,y)}
+  for(const f of list){const k=Math.min(1,Math.max(0,(now-f.born)/900));if(k>=1)continue;const taken=f.kind==="taken",cr=f.kind==="cripple",size=Math.max(11,Math.round(s*(taken?.36:cr?.28:.32))),x=(f.x+f.jitter)*s,y=(f.y-k*.9)*s;
+    ctx.globalAlpha=k<.7?1:1-(k-.7)/.3;ctx.font=`${cr?"italic ":""}bold ${size}px system-ui,sans-serif`;ctx.lineWidth=3;ctx.strokeStyle=cr?CRIPPLE.colors.stroke:"rgba(0,0,0,.85)";const label=taken?`-${f.text}`:f.text,lx=cr?x+s*.22:x;ctx.strokeText(label,lx,y);ctx.fillStyle=taken?"#ff6b6b":cr?CRIPPLE.colors.number:"#ffd970";ctx.fillText(label,lx,y)} /* Cripple (cripple.ts): green on violet, italic, a little to the side */
   ctx.restore()}
+// Cripple's status icon (cripple.ts): a violet shield-drop with a green crooked limb in it and the stack count beside. A few strokes.
+function drawCrippleBadge(ctx,n,x,y,s){const C=CRIPPLE.colors,r=Math.max(5,s*.13);ctx.save();ctx.fillStyle=C.deep;ctx.strokeStyle=C.glow;ctx.lineWidth=Math.max(1,s*.03);
+  ctx.beginPath();ctx.moveTo(x,y-r*1.15);ctx.quadraticCurveTo(x+r,y-r*.4,x+r*.8,y+r*.3);ctx.quadraticCurveTo(x,y+r*1.2,x-r*.8,y+r*.3);ctx.quadraticCurveTo(x-r,y-r*.4,x,y-r*1.15);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle=C.glow;ctx.lineWidth=Math.max(1.2,s*.035);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-r*.35,y-r*.5);ctx.lineTo(x+r*.05,y-r*.05);ctx.lineTo(x-r*.2,y+r*.25);ctx.lineTo(x+r*.3,y+r*.55);ctx.stroke();
+  ctx.font=`bold ${Math.max(9,Math.round(s*.22))}px system-ui,sans-serif`;ctx.textAlign="left";ctx.lineWidth=3;ctx.strokeStyle=C.stroke;ctx.strokeText(String(n),x+r*.95,y+r*.45);ctx.fillStyle=C.number;ctx.fillText(String(n),x+r*.95,y+r*.45);ctx.textAlign="start";ctx.restore()}
 // A frozen foe: a pale ice shell over its body (sized to it, so a boss is covered too) ringed by ice shards, fading as it thaws;
 // a filling meter: a pale arc round it, as full as the meter. A few strokes, no allocation.
 function drawSweepFrost(ctx,e,q,cx,cy,s){
@@ -3916,6 +3923,7 @@ function drawGlyphStatus(ctx,g,s,now,visible,bareFloor=false){
     if((e.glyphSlow?.until||0)>now){ctx.strokeStyle="#6fd0c4cc";ctx.lineWidth=Math.max(1.5,s*.05);ctx.setLineDash([s*.12,s*.08]);ctx.beginPath();ctx.ellipse(cx,cy+s*.35,s*.42,s*.14,0,0,7);ctx.stroke();ctx.setLineDash([])}
     if(vulnerableUntil(e)>now){const k=.5+.5*Math.sin(t*9);ctx.strokeStyle=`rgba(255,96,140,${.55+.35*k})`;ctx.lineWidth=Math.max(1.5,s*.05);ctx.beginPath();for(let q=0;q<4;q++){const a=q*Math.PI/2+t*1.5,r=s*.5;ctx.moveTo(cx+Math.cos(a)*r*.62,cy-s*.1+Math.sin(a)*r*.62);ctx.lineTo(cx+Math.cos(a)*r,cy-s*.1+Math.sin(a)*r)}ctx.stroke()} // Tempo's window (hit-cast-passives.ts): a pink broken ring
     { const enc=encumberedLeft(e),fill=enc>0?0:pullMeterOf(e); if(enc>0||fill>0)drawEncumbered(ctx,cx,cy,s,enc,fill,t,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)); } // Encumbered (hit-cast-passives.ts ENCUMBERED): Standard View, and Close View's floor
+    if(e.cripple?.n>0)drawCrippleBadge(ctx,e.cripple.n,cx+s*.34,cy-s*.5-Math.max(0,(Number(e.bodyRadius)||.38)-.38)*s,s); // Cripple (cripple.ts): its stacks, beside the foe
     if(e.sweepFreeze)drawSweepFrost(ctx,e,e.sweepFreeze,cx,cy,s); // the awakened Great Sweep's freeze (great-sweep.ts SWEEP_FREEZE): Standard View, and Close View's floor
     if((e.hitStun||0)>.35){ctx.fillStyle="#dbe8ff55";ctx.beginPath();ctx.arc(cx,cy,s*.42,0,7);ctx.fill();ctx.strokeStyle="#eef5ffaa";ctx.lineWidth=1;for(let k=0;k<3;k++){const a=k*2.1+.4;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*s*.38,cy+Math.sin(a)*s*.38);ctx.stroke()}}}
   for(const v of g.glyphVisuals||[]){const a=Math.max(0,v.life/v.max);
