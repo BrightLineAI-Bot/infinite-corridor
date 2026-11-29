@@ -60,10 +60,11 @@ function game_milestones() { return [...readFileSync('src/game.ts', 'utf8').matc
 
 test('drift guard: every row names an ability that exists in the code', () => {
   const code = new Set(codeIds());
-  // Rows the code keeps without a table of ids: the awakened Hammerfall, Great Sweep, Quandrix Staff and tool fan, awakening
+  // Rows the code keeps without a table of ids: the awakened Hammerfall, Great Sweep, Quandrix Staff, tool fan and Plague spikes, awakening
   // itself, the hatchling, the starting armour, supplies and traversal held as save fields. Each is checked against its source.
   const known = {
     'awakened:awakening': true, 'awakened:hammerfall-clap': true, 'awakened:sweep-freeze': true, 'awakened:quandrix-slam': true, 'awakened:tool-fan': true,
+    'awakened:plague-spikes': /export const PLAGUE_SPIKES/.test(readFileSync('src/plague-mines.ts', 'utf8')),
     'gear:ash-wrap': freshSave().equipment.armor.id === 'ash-wrap', 'companion:hatchling': 'hatchling' in freshSave().mounts,
     'supply:stegoBait': /stegoBait/.test(readFileSync('src/spell-slots.ts', 'utf8')), 'supply:empowered-rounds': 'empowered' in freshSave().rounds,
     'utility:oculus': true, 'utility:sling': Array.isArray(freshSave().sling), 'utility:glider': /save\.glider/.test(readFileSync('src/game.ts', 'utf8')),
