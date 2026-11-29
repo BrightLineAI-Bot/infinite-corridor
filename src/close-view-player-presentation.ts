@@ -24,6 +24,7 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   emitter: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'spark-coil': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'needle-caster': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
+  'plague-mines': Object.freeze({ hand: 'right', scale: .9, grip: 'one' }), // Plague Mines (2026-11-29): a pod in the right hand
   carbine: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }), // the Spark Coil's upgraded form, compact; in the right hand, shouldered with the left on the fore-end by CARBINE_HOLD (not the rifle raise)
   'lumen-spindle': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'rift-bombard': Object.freeze({ hand: 'right', scale: .78, grip: 'rifle' }),

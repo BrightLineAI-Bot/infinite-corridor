@@ -76,7 +76,18 @@ const whipLash=[
   tube([[.25,0,.95,.03],[.9,0,1.05,.024],[1.6,0,.9,.018],[2.3,0,.6,.013],[2.9,0,.28,.009],[3.15,0,.14,.006]],0x2a1c22,0,0,0,4),
   tube([[3.15,0,.14,.012],[3.28,0,.1,0]],0x9dff8a,0,0,0,4),
 ];
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash});
+// Plague Mines' mine on the ground (plague-mines.ts minePresentation): a squat clay pod banded in bone, four bone barbs round
+// its waist, a sickly green eye on top and two green weep-holes (0x9dff8a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive).
+// Model +Z up, in tiles; it sits on the floor. 132 triangles, inside the 256-triangle model budget.
+const E6L=ellipsoid(6,1),mineClay=0x6b5a44,mineBone=0xd8ccb0,mineGlow=0x9dff8a,mineSeam=0x2d1a3f;
+const plagueMine=[
+  part(E8,0,0,.07,.15,.15,.075,mineClay,0,0,.07,0,true),
+  part(E6,0,0,.105,.118,.118,.035,mineSeam,0,0,.105,0,true),
+  part(E6L,0,0,.14,.04,.04,.025,mineGlow),
+  part(E6L,.13,0,.075,.022,.022,.02,mineGlow),part(E6L,-.13,0,.075,.022,.022,.02,mineGlow),
+];
+for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),sn=Math.sin(a);plagueMine.push(tube([[c*.13,sn*.13,.07,.024],[c*.23,sn*.23,.12,0]],mineBone,0,0,0,3));} // 48 + 24 + 36 + 24 = 132 triangles
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,plagueMine});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

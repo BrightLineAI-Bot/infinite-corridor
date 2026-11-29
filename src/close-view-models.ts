@@ -844,7 +844,19 @@ const heroJitte = (() => {
     ...heroSalvageBlade.slice(3), // the guard plate, wrapped grip and pommel, as the Salvage Blade's (36)
   ]);
 })();
-const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff});
+// Plague Mines in hand (plague-mines.ts; 2026-11-29): one squat pod held in the palm, clay banded in bone with a lit green eye
+// (0x9dff8a, lit in close-view-gl.ts) and two bone barbs: 62 triangles. The grip is (.17,-.25,.79); the tool's +Z runs out from the hand.
+export const PLAGUE_MINES_COLOURS = Object.freeze({ clay: 0x6b5a44, bone: 0xd8ccb0, glow: 0x9dff8a, seam: 0x2d1a3f });
+const heroPlagueMines = (() => {
+  const C = PLAGUE_MINES_COLOURS, X = .17, Y = -.25, Z = .9;
+  return Object.freeze([
+    part(ellipsoid(8, 2), X, Y, Z, .075, .075, .065, C.clay, -2, 0, 1.19, 0, true), // the pod
+    part(ellipsoid(6, 1), X, Y, Z + .025, .064, .064, .02, C.seam, -2, 0, 1.19, 0, true), // its dark seam
+    part(ellipsoid(6, 1), X, Y, Z + .068, .02, .02, .012, C.glow, -2, 0, 1.19), // the eye
+    heldTube([[X + .06, Y, Z, .012], [X + .1, Y, Z + .03, 0]], 3, C.bone), heldTube([[X - .06, Y, Z, .012], [X - .1, Y, Z + .03, 0]], 3, C.bone), // two barbs
+  ]);
+})();
+const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.

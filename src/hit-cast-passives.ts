@@ -11,6 +11,7 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
+import { PLAGUE_GAS, plagued, gasTakenScale } from "./plague-mines.ts"; // the gas's damage-taken mark (Tim's Cripple kit, step 4)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
 import { freezeRow } from "./great-sweep.ts"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
@@ -179,7 +180,7 @@ function mark(e) {
 export const passiveMarkOf = (e) => e?.[MARK] || null;
 export const vulnerableUntil = (e) => Math.max(0, Number(e?.[MARK]?.vuln) || 0);
 // The damage multiple a foe takes now (Tempo's window), and the multiple a foe's blows deal (Arcane Edge's Dusk weaken).
-export const vulnScale = (e, now) => { const r = e?.[MARK]; return !r ? 1 : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1); }; // Tempo's window; Encumbered
+export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now); return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
 export const weakenScale = (e, now) => { const r = e?.[MARK]; return r && r.weak > now ? 1 - ARCANE_EDGE.dusk.share : 1; };
 // Encumbered: s left (0 when not), the meter's fill 0..1, and the multiple a foe's blows deal now.
 export const encumberedLeft = (e) => { const r = e?.[MARK]; return r && r.enc > 0 ? r.enc : 0; };
@@ -223,11 +224,11 @@ export function isMeleeSource(src) {
 // the Great Sweep; `rr`: the charged release it belongs to), or null.
 export function passiveHit(game, e, actual, now, src = null) {
   if (!e || !(actual > 0) || !Number.isFinite(now)) return;
-  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0;
-  if (!m && !vuln && !enc) return;
+  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0, gas = plagued(e, now);
+  if (!m && !vuln && !enc && !gas) return;
   const reflected = !!src && typeof src === "object" && src.aegisReflected === true; // Power Aegis: a blow sent back (game.ts reflectBlow, turnShot)
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
-  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0); // Tempo's window; Encumbered
+  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0); // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
   if (m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now) bonus += melee ? POWER_AEGIS.bonus : src && typeof src === "object" && src.glyphHost === "tool" ? POWER_AEGIS.toolBonus : 0; // Power Aegis
