@@ -25,29 +25,29 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1104-7d110867219e";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1104-7d110867219e";
-import { freshViewportState } from "./foundry.js?v=r1104-7d110867219e";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1104-7d110867219e";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1104-7d110867219e";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1104-7d110867219e";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1104-7d110867219e";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1104-7d110867219e";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1104-7d110867219e";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1104-7d110867219e";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1104-7d110867219e";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1104-7d110867219e";
-import { PAIRINGS } from "./spell-slots.js?v=r1104-7d110867219e";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1104-7d110867219e";
-import { MARGINALIA } from "./marginalia.js?v=r1104-7d110867219e";
-import { POTIONS, potionKnown } from "./potions.js?v=r1104-7d110867219e";
-import { INGREDIENTS } from "./meals.js?v=r1104-7d110867219e";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1104-7d110867219e";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1104-7d110867219e";
-import { SEEDS } from "./skylands.js?v=r1104-7d110867219e";
-import { tierCap } from "./stages.js?v=r1104-7d110867219e"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1104-7d110867219e"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1104-7d110867219e"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1106-80d0893d6351";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1106-80d0893d6351";
+import { freshViewportState } from "./foundry.js?v=r1106-80d0893d6351";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1106-80d0893d6351";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1106-80d0893d6351";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1106-80d0893d6351";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1106-80d0893d6351";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1106-80d0893d6351";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1106-80d0893d6351";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1106-80d0893d6351";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1106-80d0893d6351";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1106-80d0893d6351";
+import { PAIRINGS } from "./spell-slots.js?v=r1106-80d0893d6351";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1106-80d0893d6351";
+import { MARGINALIA } from "./marginalia.js?v=r1106-80d0893d6351";
+import { POTIONS, potionKnown } from "./potions.js?v=r1106-80d0893d6351";
+import { INGREDIENTS } from "./meals.js?v=r1106-80d0893d6351";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1106-80d0893d6351";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1106-80d0893d6351";
+import { SEEDS } from "./skylands.js?v=r1106-80d0893d6351";
+import { tierCap } from "./stages.js?v=r1106-80d0893d6351"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1106-80d0893d6351"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1106-80d0893d6351"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
