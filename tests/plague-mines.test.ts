@@ -55,7 +55,7 @@ test('the tool: a Finesse tool, its numbers in three tables; found and forged, n
   const src = readFileSync('src/plague-mines.ts', 'utf8'); for (const t of ['PLAGUE_MINES', 'PLAGUE_GAS', 'PLAGUE_SPIKES']) assert.match(src, new RegExp(`export const ${t} = Object\\.freeze`));
 });
 
-test('laying: a press tosses a mine ahead on the tool\'s cooldown; at most four out, a fifth replaces the oldest; at the feet against a wall', () => {
+test('laying: a press tosses a mine ahead on the tool\'s cooldown; at most four out, a fifth bursts the oldest; at the feet against a wall', () => {
   const { g, clock } = arena({ foes: [[12, 12]] });
   assert.equal(press(g, clock), true); assert.equal(minesOut(g), 1); const m0 = g.plagueMines.mines.find((m: any) => m.on);
   assert.ok(Math.abs(C(m0) - PLAGUE_MINES.toss) < 1e-9 && m0.x > 10.5, 'a short toss ahead along the aim');
@@ -66,7 +66,7 @@ test('laying: a press tosses a mine ahead on the tool\'s cooldown; at most four 
   const seqs: number[] = [];
   for (let i = 0; i < 6; i++) { idle(g, clock, Math.ceil(PLAGUE_MINES.cooldown / DT) + 1); assert.equal(press(g, clock, null, { x: Math.cos(i), y: Math.sin(i) }), true); seqs.push(g.plagueMines.seq); }
   assert.equal(minesOut(g), PLAGUE_MINES.max, 'never past four'); assert.equal(g.plagueMines.mines.length, PLAGUE_MINES.max);
-  assert.ok(!g.plagueMines.mines.some((m: any) => m === m0 && m.seq === 1), 'the oldest gave way'); assert.equal(gasLive(g), 0, 'a mine that gives way fizzles (no free burst)');
+  assert.ok(!g.plagueMines.mines.some((m: any) => m === m0 && m.seq === 1), 'the oldest gave way'); assert.equal(gasLive(g), 3, 'a mine that gives way bursts (first in, first burst): the fifth, sixth and seventh lays burst three');
   assert.equal(minesLabel(g), `${PLAGUE_MINES.max}/${PLAGUE_MINES.max}`); assert.equal(actionReadiness(g, clock.t).tool.rounds, '4/4', 'the HUD shows the mines out');
   // a wall ahead: laid at the feet
   const w = arena({ foes: [[12, 12]] }); w.g.map.tiles[10 * 32 + 11].blocked = true; press(w.g, w.clock); const mw = w.g.plagueMines.mines.find((m: any) => m.on); assert.ok(C(mw) < 1e-9, 'at the feet');
@@ -84,7 +84,7 @@ test('detonation: holding the tool bursts every mine out; a short press lays one
   assert.equal(minesOut(g), 0, 'held: all burst at once'); assert.equal(gasLive(g), 3, 'each leaves its gas'); assert.match(g.message, /3 mines burst/);
   frame(g, clock, false); assert.equal(minesOut(g), 0, 'the held press lays nothing');
   idle(g, clock, 40); assert.equal(press(g, clock, 'tool'), true); assert.equal(minesOut(g), 1, 'with none out a press lays at once');
-  idle(g, clock, 40); press(g, clock, 'tool', { x: 0, y: 1 }); frame(g, clock, true); frame(g, clock, false); assert.equal(minesOut(g), 2, 'a short press with mines out lays one on release');
+  idle(g, clock, 50); press(g, clock, 'tool', { x: 0, y: 1 }); frame(g, clock, true); frame(g, clock, false); assert.equal(minesOut(g), 2, 'a short press with mines out lays one on release');
   // stepping on: a foe on the spot bursts it once armed, not before
   const st = arena({ foes: [[1.2, 0]] }), e = st.g.enemies[0], log = spy(st.g);
   press(st.g, st.clock); idle(st.g, st.clock, Math.floor(PLAGUE_MINES.arm / DT) - 2); assert.equal(minesOut(st.g), 1, 'arming'); assert.equal(lost(e), 0);
@@ -201,16 +201,16 @@ function dps(tool: string, o: any = {}) {
   for (let i = 0; i < 15 / DT; i++) { press(g, clock); frame(g, clock); }
   return g.enemies.reduce((n: number, e: any) => n + lost(e), 0) / 15;
 }
-test('parity: the mines keep up with the Needle Caster (Finesse) and the Might tools, alone and awakened, and lead on crowds', () => {
+test('parity: the mines stay in the band with the Needle Caster, Rift Bombard and Hammerfall (alone and awakened, single and crowd) at the 0.9 s cooldown', () => {
   const crowd = [[1.2, 0], [1.6, .6], [1.6, -.6], [2.2, 0], [.8, .9]];
   for (const lvl of [15, 30]) {
     const needle = dps('Needle Caster', { lvl }), bombard = dps('Rift Bombard', { lvl }), hammer = dps('Hammerfall', { lvl }), mines = dps('mines', { lvl });
     const needleAll = dps('Needle Caster', { lvl, awake: true }), minesAll = dps('mines', { lvl, awake: true });
     const needleCrowd = dps('Needle Caster', { lvl, foes: crowd }), bombardCrowd = dps('Rift Bombard', { lvl, foes: crowd }), minesCrowd = dps('mines', { lvl, foes: crowd });
     const band = (x: number, lo: number, hi: number, what: string) => assert.ok(x >= lo && x <= hi, `L${lvl} ${what}: ${x.toFixed(2)} (${lo}-${hi})`);
-    band(mines / needle, .95, 1.15, 'mines / Needle Caster'); band(mines / bombard, .85, 1.1, 'mines / Rift Bombard'); band(mines / hammer, 1, 1.5, 'mines / Hammerfall');
-    band(minesAll / needleAll, .85, 1.1, 'awakened: mines / Needle Caster'); band(minesAll / mines, 1.5, 2.1, 'the spikes');
-    band(minesCrowd / bombardCrowd, .85, 1.1, 'a crowd: mines / Rift Bombard'); band(minesCrowd / needleCrowd, 3, 6.5, 'a crowd: mines / Needle Caster');
+    band(mines / needle, .75, .95, 'mines / Needle Caster'); band(mines / bombard, .65, .9, 'mines / Rift Bombard'); band(mines / hammer, .9, 1.2, 'mines / Hammerfall');
+    band(minesAll / needleAll, .6, .85, 'awakened: mines / Needle Caster'); band(minesAll / mines, 1.5, 2.1, 'the spikes');
+    band(minesCrowd / bombardCrowd, .65, .9, 'a crowd: mines / Rift Bombard'); band(minesCrowd / needleCrowd, 3, 6.5, 'a crowd: mines / Needle Caster');
   }
 });
 

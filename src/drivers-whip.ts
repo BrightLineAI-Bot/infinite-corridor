@@ -42,10 +42,10 @@ export const DRIVERS_WHIP = Object.freeze({
   profile: Object.freeze({ shape: "lash", range: 3.3, arc: 20, damage: 6 }),
   // The combo: each lash's share of a hit, its Cripple stacks, and the drawn lash's bend (presentation: +1 curls to the aim's right).
   steps: Object.freeze([
-    Object.freeze({ name: "forehand", share: .75, stacks: 1, bend: 1 }),
-    Object.freeze({ name: "backhand", share: .75, stacks: 1, bend: -1 }),
-    Object.freeze({ name: "crack", share: 1, stacks: 2, bend: 0 }),
-  ]),
+    Object.freeze({ name: "forehand", share: .6, stacks: 1, bend: 1 }),
+    Object.freeze({ name: "backhand", share: .6, stacks: 1, bend: -1 }),
+    Object.freeze({ name: "crack", share: .8, stacks: 2, bend: 0 }),
+  ]), // ×0.8 in the Cripple kit balance pass (Tim, 2026-11-29; was .75/.75/1): the kit led a Might build ~1.3x on one foe early
   window: 1.1, // seconds: a press later than this after the last begins the combo again
   cripple: .5, // the strength of its stacks, as a share of a Finesse source's (cripple.ts crippleStrength of the weapon bonus)
   stun: Object.freeze({ ordinary: .14, boss: .06 }), recoil: .12, // a light stagger a lash (the stagger governor still applies)
@@ -94,7 +94,7 @@ export const BREACH = Object.freeze({
   reach: 6, // crippled foes this near the Wayfarer explode
   maxBlasts: 8, // at most this many a release, nearest first
   radius: 1.6, // each blast strikes every foe this near its centre
-  base: .33, perStack: .11, // its source takes (base + perStack × stacks) of the release's power
+  base: .5, perStack: .165, // ×1.5 in the Cripple kit balance pass (Tim, 2026-11-29; was .33/.11): it lifts the kit after awakening only; its source takes (base + perStack × stacks) of the release's power
   splash: .25, // every other foe in the blast takes this share of that
   spend: .5, // the share of each source's stacks a blast spends (rounded up; the rest stay as they were)
   stun: .3, knock: .3, poseMs: 520,

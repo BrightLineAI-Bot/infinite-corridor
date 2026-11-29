@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1111 — the Cripple kit balance pass, Essence Walk's stamina boost and Echo damage-taken
+
+Tim's Cripple kit (2026-11-29), step 5, and his follow-ups the same day.
+
+**CODE:** `DRIVERS_WHIP.steps` shares .6/.6/.8 (was .75/.75/1) and `BREACH` base .5, perStack .165 (was .33/.11) (`src/drivers-whip.ts`). `PLAGUE_MINES.cooldown` .9 (`src/plague-mines.ts`); `layMine` bursts the oldest mine through `explodeMine` when all `max` are out (first in, first burst). `ESSENCE_WALK.staminaCastPower` .25 (`src/brawler-spells.ts`, `essenceCastScale()`): `essenceCast` sets `game._essencePower` around its `castSpell`, and `spellPower` multiplies by it, so one stamina cast's pulses, shells, Vortex and Kneecapper power (and its Echo copies) are raised; orbs gathered for stamina launch at `essenceCastScale()`. Buffs and Shadow Clone are not raised. `echoTakenScale` (`src/hit-cast-passives.ts`, = `vulnScale`: Tempo's window, Encumbered, Plague gas) applies where a blow that is no new hit reckons its damage (a swing's Echo copy, the shot callback for `echo`/`shard`/`minor`, the effect callback for `echo`/`afterimage`, an Orrery pulse); hits keep taking them in `passiveHit`. Echo copies of the Gravity Well already fill the pull meter. Tests: `tests/cripple-kit-parity.test.ts`, `tests/essence-walk-boost.test.ts`, `tests/plague-gas-every-hit.test.ts`, `tests/plague-mines-fifo.test.ts`, `tests/encumbered-echo.test.ts`.
+
+**BOUNDARY:** Balance numbers stay in their tables; the Cripple values (boss share 1, elite .85 / cap 8), the mites and both spells are unchanged. Echo blows count toward nothing (not Tempo's hits). The Essence Walk boost is runtime only, never saved; exact resume is unaffected. No save or generation change.
+
 ## Release 1110 — Plague Mines
 
 Tim's Cripple kit (2026-11-29), step 4: a Finesse tool that lays mines; a hold bursts them, a foe's step bursts one. Built on step 1's Cripple API (`crippleFoe`, `applyCripple`, `crippleStrength`).
