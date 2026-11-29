@@ -8,8 +8,8 @@ import { beastCatchUp } from '../src/stages.ts';
 import { beastProfileVitals, liveBeastReference, WORLD_BEASTS } from '../src/world-beasts.ts';
 
 const B = WORLD_BEASTS.morphingBlob;
-const at = (n) => { const s = freshSave(); s.farArray.listeners = n; s.perception.aperture = APERTURE_THRESHOLDS[12]; s.level = 30; s.maxHp = 400; return s; };
-const grow = (s, level, maxHp) => { s.level = level; s.maxHp = maxHp; };
+const at = (n) => { const s = freshSave(); s.farArray.listeners = n; s.perception.aperture = APERTURE_THRESHOLDS[12]; s.level = 30; s.statPoints = 29; s.maxHp = 400; return s; }; // Beast Torment: strength is the stat-point total
+const grow = (s, level, maxHp) => { s.level = level; s.statPoints = level - 1; s.maxHp = maxHp; };
 
 test('each Listener kill from the third catches the beasts up, and they hold until the next', () => {
   const s = at(3), st = { meleeBonus: 40, damageReduction: .2 }, first = beastProfileVitals(B, s, st);

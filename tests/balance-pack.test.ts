@@ -11,7 +11,7 @@ import { regionalThreat } from '../src/world.ts';
 import { applyPoison } from '../src/elites.ts';
 import { ensureQuestingBeast } from '../src/questing-beast.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
-import { stageOneBeastReference, BEAST_GUARD_HOLD, STAGES } from '../src/stages.ts';
+import { stageOneBeastReference, BEAST_GUARD_HOLD, STAGES, beastTorment } from '../src/stages.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 import { createCombatant } from '../src/combat.ts';
 import { tuneGatePredator } from '../src/monster-pack.ts';
@@ -35,7 +35,7 @@ test('beasts: no regional threat below ring 100, a linear ramp to ring 150, the 
   // A beast from ring 150 out gets exactly the old scaling; below 100 only its Wayfarer tuning.
   const g = new Game(save(), 0), make = () => g.createEnemyFromSpawn({ id: 'wb', kind: 'morphingBlob', x: 5, y: 5, boss: true, worldBeast: 'morphingBlob' }, 'overworld');
   const base = make();
-  for (const ring of [150, 190, 1000]) { const r = regionalThreat(ring, 0), e = regionalScale(make(), r); assert.equal(e.maxHp, Math.round(base.maxHp * r.hpMultiplier)); assert.equal(e.damage, Math.max(1, Math.round(base.damage * r.damageMultiplier))); assert.equal(e.threatRing, ring); }
+  for (const ring of [150, 190, 1000]) { const r = regionalThreat(ring, 0), e = regionalScale(make(), r); assert.equal(e.maxHp, Math.round(base.maxHp * r.hpMultiplier)); assert.equal(e.damage, Math.max(1, Math.round(base.damage * beastTorment(ring)))); assert.equal(e.threatRing, ring); } // Beast Torment: a beast's blows take the ring's tier (stages.ts BEAST_THREAT), its health the ramp
   const low = regionalScale(make(), regionalThreat(60, 0)); assert.equal(low.maxHp, base.maxHp); assert.equal(low.damage, base.damage);
   const qb = regionalScale(g.createEnemyFromSpawn({ id: 'qb', kind: 'questingBeast', x: 5, y: 5, boss: true, questingBeast: true }, 'overworld'), regionalThreat(80, 0));
   assert.equal(qb.maxHp, g.createEnemyFromSpawn({ id: 'qb', kind: 'questingBeast', x: 5, y: 5, boss: true, questingBeast: true }, 'overworld').maxHp);
@@ -47,7 +47,7 @@ test('the Stalker ramps in with the beasts', () => {
   const a = at(10), b = at(90), c = at(200);
   assert.ok(a && b && c, 'it comes out');
   assert.equal(a.maxHp, b.maxHp); assert.equal(a.damage, b.damage);
-  assert.ok(c.maxHp > b.maxHp * 10 && c.damage > b.damage * 4, `${b.maxHp}/${b.damage} -> ${c.maxHp}/${c.damage}`);
+  assert.ok(c.maxHp > b.maxHp * 10 && c.damage >= Math.round(b.damage * beastTorment(200)) - 1, `${b.maxHp}/${b.damage} -> ${c.maxHp}/${c.damage}`); // Beast Torment: its blows take the ring's tier
 });
 
 test('the Questing Beast keeps its wounds when its section loads fresh', () => {
@@ -170,5 +170,6 @@ test('a held Stage 1 measure at the old 0.45 guard follows the live reduction ab
   assert.equal(stageOneBeastReference(held(.45), { level: 30, perHit: 500, maxHp: 900, guard: .69 }).perHit, 399, 'the rest stays held');
   // The Gate Revenant (and the Wardens made from it) deal the same after reduction to a high-reduction Wayfarer as at 0.45.
   const net = (armor) => { const s = held(.45); s.equipment.armor = { ...s.equipment.armor, power: armor }; const st = characterStats(s), e = tuneGatePredator(Object.assign(createCombatant('gateRevenant', 0, 0, false, []), { gatePredator: true }), s, st); return { dr: st.damageReduction, hit: e.damage * (1 - st.damageReduction) }; };
-  const a = net(18), b = net(60); assert.equal(a.dr, .45); assert.ok(b.dr > .6); assert.ok(Math.abs(a.hit - b.hit) <= 1.5, `${a.hit} vs ${b.hit}`);
+  // Beast Torment (Tim, 2026-11-29): its blow no longer reads the Wayfarer's armour, so armour now cuts what lands.
+  const a = net(18), b = net(60); assert.equal(a.dr, .45); assert.ok(b.dr > .6); assert.ok(b.hit < a.hit * .8, `${a.hit} vs ${b.hit}`);
 });

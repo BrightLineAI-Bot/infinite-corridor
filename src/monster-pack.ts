@@ -8,7 +8,7 @@ import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.ts";
 // grafts one borrowed attack onto some individuals, so the same ten monsters keep producing
 // new combinations. Nothing here touches the save, the DOM, or randomness: every choice is a
 // pure function of stable ids, so the simulation stays deterministic.
-import { stageOneBeastReference, reductionGuard } from "./stages.ts";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.ts";
 import { hashSeed, byHash } from "./random.ts";
 import { updateAstralActor } from "./astral-worm.ts";
 import { WORLD_BOSS_PACE } from "./boss-kit.ts"; // world-boss pacing (Tim, 2026-11-18)
@@ -5411,17 +5411,38 @@ export const GATE_REVENANT = {
   dodge: { chance: .45, cooldown: 2.2, time: .22, speed: 9, reach: 2.4, shotReach: 1.6 },
   poiseBreak: { hits: 8, forget: 3, time: 2.4, away: .38 },
 };
+// Beast Torment (stages.ts BEAST_THREAT, gateTuningVersion 2): its health and blows from the average build at the Wayfarer's held
+// stat-point total (never their weapon, health or guard); its full regional threat still comes on top (game.ts regionalScale).
+export function gateRevenantVitals(save, stats = {}) {
+  const t = GATE_REVENANT, r = beastThreatReference(gateReference(save, stats).points);
+  return { hp: Math.max(t.hpFloor, Math.round((r.hit * t.referenceHits + r.level * t.referenceLevelHp) * t.beastShare)),
+    damage: Math.max(t.damageFloor, Math.round(r.toughness * t.referenceDamageShare * t.beastShare)) };
+}
+// Release 275: the Gate Revenant is held with the Stage 1 world beasts (stages.ts), from tier 13 until three Listeners.
+function gateReference(save, stats) {
+  const level = Math.max(1, Number(save.level) || 1), weapon = save.equipment?.[save.activeWeaponSlot];
+  return stageOneBeastReference(save, { level, perHit: Math.max(6, (Number(weapon?.power) || 6) + (Number(stats.weaponBonus ?? stats.meleeBonus) || 0)), maxHp: Number(save.maxHp) || 60, guard: reductionGuard(stats.damageReduction), points: statPointTotal(save) });
+}
+// What gateTuningVersion 1 gave (read from the Wayfarer's own weapon, health and guard), kept only to carry a Revenant saved under it
+// across: what multiplied it since (its region, its floor, the Threat Sigil) and its wounds stay, the tuned part takes the new ratio.
+function legacyGateVitals(save, stats) {
+  const t = GATE_REVENANT, ref = gateReference(save, stats), guard = ref.guard;
+  return { hp: Math.max(t.hpFloor, Math.round((ref.perHit * t.referenceHits + ref.level * t.referenceLevelHp) * t.beastShare)),
+    damage: Math.max(t.damageFloor, Math.round(ref.maxHp * t.referenceDamageShare / (1 - guard) * t.beastShare)) };
+}
 export function tuneGatePredator(e, save, stats = {}) {
-  if (!e.gatePredator || e.gateTuningVersion === 1) return e;
-  const t = GATE_REVENANT, level = Math.max(1, Number(save.level) || 1), weapon = save.equipment?.[save.activeWeaponSlot];
-  // Release 275: the Gate Revenant is held with the Stage 1 world beasts (stages.ts), from tier 13 until three Listeners.
-  const ref = stageOneBeastReference(save, { level, perHit: Math.max(6, (Number(weapon?.power) || 6) + (Number(stats.weaponBonus ?? stats.meleeBonus) || 0)), maxHp: Number(save.maxHp) || 60, guard: reductionGuard(stats.damageReduction) });
-  const hit = ref.perHit, guard = ref.guard;
-  const oldMax = Math.max(1, Number(e.maxHp) || 1), missing = Math.max(0, oldMax - (Number.isFinite(e.hp) ? e.hp : oldMax));
-  e.maxHp = Math.max(oldMax, t.hpFloor, Math.round((hit * t.referenceHits + ref.level * t.referenceLevelHp) * t.beastShare));
-  e.hp = e.dead ? 0 : Math.max(1, e.maxHp - missing);
-  e.damage = Math.max(e.damage, t.damageFloor, Math.round(ref.maxHp * t.referenceDamageShare / (1 - guard) * t.beastShare));
-  e.gateTuningVersion = 1; return e;
+  if (!e.gatePredator || e.gateTuningVersion === BEAST_THREAT.version) return e;
+  const v = gateRevenantVitals(save, stats), oldMax = Math.max(1, Number(e.maxHp) || 1), hp = Number.isFinite(e.hp) ? e.hp : oldMax;
+  if (e.gateTuningVersion === 1) { // saved under the old tuning: the new ratio on what it carries, its wounds kept as a share
+    const was = legacyGateVitals(save, stats), share = Math.max(0, Math.min(1, hp / oldMax));
+    e.maxHp = Math.max(1, Math.round(oldMax * v.hp / was.hp)); e.hp = e.dead ? 0 : Math.max(1, Math.round(e.maxHp * share));
+    e.damage = Math.max(1, Math.round((Number(e.damage) || v.damage) * v.damage / was.damage)); if (e.baseDamage) e.baseDamage = e.damage;
+  } else {
+    const missing = Math.max(0, oldMax - hp);
+    e.maxHp = Math.max(oldMax, v.hp); e.hp = e.dead ? 0 : Math.max(1, e.maxHp - missing);
+    e.damage = Math.max(Number(e.damage) || 0, v.damage);
+  }
+  e.gateTuningVersion = BEAST_THREAT.version; return e;
 }
 function gateAdd(e, w, effect) {
   const fx = voidEffects(w);

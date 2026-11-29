@@ -7,7 +7,7 @@ test('Level-eight floor, Questing dominance, simultaneous attempts and productio
   const { WORLD_BEASTS, WORLD_BEAST_IDS, tuneWorldBeast, worldBeastPlayerFell, worldBeastForDungeon } = await import('../src/world-beasts.ts');
   const { tuneQuestingBeast, QUESTING_BEAST } = await import('../src/questing-beast.ts');
   const { createCombatant } = await import('../src/combat.ts');
-  let combos=0;for(const level of [1,8,20,50])for(const power of [6,20,50])for(const guard of [.025,.3,.75]){const save=freshSave();save.level=level;save.maxHp=60+(level-1)*6;save.equipment.primary.power=power;const stats={...characterStats(save),damageReduction:guard},q=createCombatant('questingBeast',0,0,true);tuneQuestingBeast(q,save,stats);for(const id of WORLD_BEAST_IDS){const e=createCombatant(id,0,0,true);tuneWorldBeast(e,save,id,stats);assert(q.maxHp>e.maxHp);assert(q.damage>e.damage);assert(e.damage*(1-guard)>=53);/* release 307: damage ×.9 */const oldHP=Math.round(Math.max(6,power+stats.meleeBonus)*WORLD_BEASTS[id].hitsToKill+WORLD_BEASTS[id].hpPerLevel*level);assert(e.maxHp>=Math.round(oldHP*.5));/* release 307: health halved */assert(q.attackGap<e.attackGap)}combos++}
+  let combos=0;for(const level of [1,8,20,50])for(const power of [6,20,50])for(const guard of [.025,.3,.75]){const save=freshSave();save.level=level;save.statPoints=level-1;save.maxHp=60+(level-1)*6;save.equipment.primary.power=power;const plain=freshSave();plain.statPoints=level-1;/* Beast Torment: only the stat-point total is read */const stats={...characterStats(save),damageReduction:guard},q=createCombatant('questingBeast',0,0,true);tuneQuestingBeast(q,save,stats);for(const id of WORLD_BEAST_IDS){const e=createCombatant(id,0,0,true);tuneWorldBeast(e,save,id,stats);assert(q.maxHp>e.maxHp);assert(q.damage>e.damage);const same=tuneWorldBeast(createCombatant(id,0,0,true),plain,id,{});assert.equal(e.maxHp,same.maxHp);assert.equal(e.damage,same.damage);/* Beast Torment: never the weapon, health, guard or level */assert(q.attackGap<e.attackGap)}combos++}
   // Each participant spends one attempt, with no early return skipping a simultaneous beast.
   const s=freshSave();for(const id of ['psychicCrystal','voidWalker'])s.worldBeasts[id].active={rx:7,ry:2,tries:0};for(let attempt=1;attempt<=5;attempt++){/* release 307: four tries; 2026-11-18 (Tim): world beasts have no tries, the engagement window is their only limit */worldBeastPlayerFell(s,7,2,['psychicCrystal','voidWalker']);for(const id of ['psychicCrystal','voidWalker'])assert.equal(s.worldBeasts[id].active?.tries,attempt)}assert(s.worldBeasts.psychicCrystal.active&&s.worldBeasts.voidWalker.active,'no death ends their hunts');
   // Production death snapshot/re-entry, including Questing + ordinary beast, wounded non-death reload, and third departure.
@@ -42,9 +42,9 @@ test('The level-eight reference is attainable with seven real level-ups and star
   assert.equal(save.maxHp, 102);
   assert.equal(save.equipment[save.activeWeaponSlot].power + stats.meleeBonus, 16);
   assert.equal(stats.damageReduction, .025);
-  assert.deepEqual(beastTuningReference(save, stats), { level: 8, perHit: 16, maxHp: 102, guard: .025 });
+  assert.deepEqual(beastTuningReference(save, stats), { level: 8, perHit: 16, maxHp: 102, guard: .025, points: 7 }); // Beast Torment: the stat-point total rides along
   assert.equal(BEAST_BASELINE.damageFloor, 60, 'separate provisional balance floor, not an attained player damage value');
   const stronger = { hp: 12, maxHp: 9000, damage: 200 };
   tuneWorldBeast(stronger, save, 'voidWalker', stats);
-  assert.equal(stronger.maxHp, 4500); assert.equal(stronger.damage, 180); // release 307: a stronger body is halved too (health) and cut 10% (damage)
+  assert.equal(stronger.maxHp, 4500); assert.equal(stronger.damage, tuneWorldBeast({ hp: 1, maxHp: 1, damage: 1 }, save, 'voidWalker', stats).damage); // release 307: a stronger body is halved too (health); Beast Torment: its blows are the reference's alone
 });

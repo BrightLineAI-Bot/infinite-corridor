@@ -50,7 +50,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, slotLabel, frameForm, slotTool, CASTABLES, availableCastables, SLOTS, SLOT_ACTIONS, toggleLantern } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
-import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil } from "./stages.ts";
+import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil, BEAST_THREAT, beastTorment } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.ts";
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
@@ -857,7 +857,7 @@ export function pentagonArenaBeast(save, base) {
 // hunt: no tries, no retreat, no bounty; it is an ordinary foe of that floor otherwise, and takes regional threat as the beasts do.
 export function tuneStegoRoom(c, save, stats) {
   const B = WORLD_BEASTS.wildStego, v = beastProfileVitals(B, save, stats);
-  Object.assign(c, { stegoRoom: true, boss: false, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name });
+  Object.assign(c, { stegoRoom: true, boss: false, beastTuningVersion: BEAST_THREAT.version, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name });
   delete c.worldBeast; return c;
 }
 // The Spinosaurus met in a big room or come in as an interloper (spino-rex.ts): tuned as the roaming beast is (its WORLD_BEASTS row), with
@@ -865,24 +865,24 @@ export function tuneStegoRoom(c, save, stats) {
 // The Earth Apatosaurus met in a big room (earth-apato.ts APATO_ROOMS): tuned as the roaming beast is, with no hunt (as the stego's).
 export function tuneApatoRoom(c, save, stats) {
   const B = WORLD_BEASTS.earthApato, v = beastProfileVitals(B, save, stats);
-  Object.assign(c, { apatoRoom: true, boss: false, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name });
+  Object.assign(c, { apatoRoom: true, boss: false, beastTuningVersion: BEAST_THREAT.version, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name });
   delete c.worldBeast; return c;
 }
 // The Pachycephalosaurus of a big room or an ambush (pachy.ts): tuned as a world beast is (PACHY_PROFILE, at the Spinosaurus's level),
 // with no hunt (no tries, retreat or bounty). `flags`: { pachyRoom: true } or { pachyAmbush: true }; a disguise rides along.
 export function tunePachy(c, save, stats, flags = { pachyRoom: true }) {
   const B = PACHY_PROFILE, v = beastProfileVitals(B, save, stats);
-  Object.assign(c, flags, { boss: false, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name, pachyHpSeen: v.hp });
+  Object.assign(c, flags, { boss: false, beastTuningVersion: BEAST_THREAT.version, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name, pachyHpSeen: v.hp });
   delete c.worldBeast; return c;
 }
 export function tuneSpinoBeast(c, save, stats, flags = { spinoRoom: true }) {
   const B = WORLD_BEASTS.spinoRex, v = beastProfileVitals(B, save, stats);
-  Object.assign(c, flags, { boss: false, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name });
+  Object.assign(c, flags, { boss: false, beastTuningVersion: BEAST_THREAT.version, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: B.name });
   delete c.worldBeast; return c;
 }
 export function tunePentagonArenaBeast(c, id, save, stats, regional) {
   const row = pentagonArenaRow(id), v = row && pentagonArenaVitals(row, save, stats, regional); if (!v) return c;
-  Object.assign(c, { pentFinaleBeast: id, boss: true, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true,
+  Object.assign(c, { pentFinaleBeast: id, boss: true, beastTuningVersion: BEAST_THREAT.version, hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true,
     threatRing: regional?.ring ?? 0, xpMultiplier: Math.max(1, Number(regional?.xpMultiplier) || 1), packName: row.name || (row.beast && WORLD_BEASTS[row.beast]?.name) || MONSTER_PACK[c.kind]?.name || c.packName, pentArenaTuning: PENTAGON_ARENA.version });
   // Skyfall (dragonDive, release 919) is the roaming Crimson Tyrant's: the Stillworks duel is a tuned set piece (Tim 2026-11-11: the early
   // fight is a loss, from mid on a win), so the finale Tyrant keeps the moves that balance was set on.
@@ -1423,7 +1423,8 @@ export function regionalScale(e, q) {
   e.threatRing = q.ring;
   e.maxHp = Math.round(e.maxHp * m.hpMultiplier * o.hp);
   e.hp = share < 1 ? Math.max(1, Math.round(e.maxHp * share)) : e.maxHp; // C5: the Questing Beast keeps its wounds
-  e.damage = Math.max(1, Math.round(e.damage * m.damageMultiplier * o.damage));
+  const torment = beast && !e.gloomFinale; // Beast Torment: a beast's blows take the ring's tier (stages.ts beastTorment), its health the ramp
+  e.damage = Math.max(1, Math.round(e.damage * (torment ? beastTorment(q.ring) : m.damageMultiplier) * o.damage));
   e.xpMultiplier = q.xpMultiplier;
   return e;
 }
@@ -4362,6 +4363,7 @@ export class Game {
         if (!restored) return e.fractured || e.duelist ? this.scaleToRegion(e) : e; // balance pack (tim.md 1): a Fractured pack new to known ground (and a band of the Gaunt, never unscaled)
         if (refill && restored.dead && fracturedOrdinary(restored)) return this.scaleToRegion(e); // and a refill
         if (risen && restored.dead && e.buildingGuard && !e.boss && !e.pentBoss && !e.buildingGuardian && !e.packGuardian && fracturedOrdinary(e)) return e; // its ordinary creatures stand again (as generated)
+        const torment = !isTombstone(restored) && !!(e.beastTuningVersion && (e.worldBeast || e.questingBeast || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.pentFinaleBeast || e.deepLair || e.mireHeart)), gateKin = !isTombstone(restored) && !!(e.marginWarden || e.fracWarden);
         const merged = {
           ...e,
           ...(isTombstone(restored) ? tombstoneBlanks(restored, e) : null), // perf pack: a tombstone's empty identity stays empty
@@ -4374,10 +4376,7 @@ export class Game {
         if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
         ensureAI(merged);
         resetPackRuntime(merged);
-        if ((merged.worldBeast || merged.questingBeast) && restored.beastTuningVersion == null) {
-          const hp = merged.hp; if (merged.worldBeast) tuneWorldBeast(merged,this.save,merged.worldBeast,characterStats(this.save)); else tuneQuestingBeast(merged,this.save,characterStats(this.save));
-          merged.hp = merged.dead ? 0 : Math.min(merged.maxHp, hp); // Ordinary reload never heals a wounded beast.
-        }
+        if (torment && restored.beastTuningVersion !== BEAST_THREAT.version || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.version) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
         return merged;
@@ -9066,7 +9065,7 @@ export class Game {
       spot = open.sort((q, r) => elev(r) - elev(q))[0] || null; }
     if (!spot) return null;
     const stats = characterStats(this.save), rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, stats);
-    const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, this.save, stats), q = regionalThreat(this.rx, this.ry), v = stalkerVitals(rev.maxHp, beast.damage, beastRegionalThreat(q)); // balance pack: regional threat ramps in from BEAST_REGION_RAMP.from
+    const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, this.save, stats), q = regionalThreat(this.rx, this.ry), v = stalkerVitals(rev.maxHp, beast.damage, { hpMultiplier: beastRegionalThreat(q).hpMultiplier, damageMultiplier: beastTorment(q.ring) }); // balance pack: regional threat ramps in from BEAST_REGION_RAMP.from; Beast Torment: its blows take the ring's tier
     const key = `${this.save.seed}:stalker:${st.seq}:${st.kills}`, c = createCombatant("ashenHound", spot.x, spot.y, false, []);
     Object.assign(c, { id: `stalker-${st.seq}-${st.kills}`, kind: "stalker", stalker: true, boss: true, aggro: true, eliteName: "The Stalker", defeatTitle: "THE STALKER FALLS", maxHp: v.hp, hp: Math.min(v.hp, Number(st.active?.hp) || v.hp) /* balance pack: a stalk under way keeps its wounds; 2026-11-14: never above today's vitals (a stalk saved before the Stalker's health was halved, or under a stronger weapon, came back with the old health) */, damage: v.damage, baseDamage: v.damage,
       range: 0, meleePatterns: [], scale: STALKER.size, baseScale: STALKER.size, bodyRadius: .5, threatRing: q.ring, xpMultiplier: q.xpMultiplier * 2, staggerImmune: true,
@@ -9258,14 +9257,14 @@ export class Game {
       }
       if (e.mireHeart) { // release 303: the Poison Crypt's Heart is the Morphing Blob at half strength, swollen by each seepling that reached it
         const v = beastProfileVitals(WORLD_BEASTS.morphingBlob, this.save, characterStats(this.save)), merged = Math.max(0, Number(this.mireHere()?.state.merged) || 0), hp = Math.round(v.hp * MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp));
-        Object.assign(c, { mireHeart: true, boss: true, hp, maxHp: hp, damage: v.damage, staggerResistance: WORLD_BEASTS.morphingBlob.staggerResistance, attackGap: WORLD_BEASTS.morphingBlob.attackGap });
+        Object.assign(c, { mireHeart: true, boss: true, beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: v.damage, staggerResistance: WORLD_BEASTS.morphingBlob.staggerResistance, attackGap: WORLD_BEASTS.morphingBlob.attackGap });
       }
-      if (e.marginWarden) { const W = MARGIN_RULES.warden, rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)); Object.assign(c, { marginWarden: true, boss: false, foundryName: `Margin Warden · ${c.eliteName || c.kind}`, aggro: false }); c.maxHp = c.hp = Math.max(1, Math.round(rev.maxHp * W.revenantShare)); c.damage = Math.max(1, Math.round(rev.damage * W.revenantShare)); c.baseDamage = c.damage; c.scale = (c.scale || 1) * W.scale; c.baseScale = c.scale; } // release 459; 473: an elite at half a Gate Revenant
+      if (e.marginWarden) { const W = MARGIN_RULES.warden, rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)); Object.assign(c, { marginWarden: true, boss: false, foundryName: `Margin Warden · ${c.eliteName || c.kind}`, aggro: false }); c.maxHp = c.hp = Math.max(1, Math.round(rev.maxHp * W.revenantShare)); c.damage = Math.max(1, Math.round(rev.damage * W.revenantShare)); c.baseDamage = c.damage; c.gateTuningVersion = BEAST_THREAT.version; c.scale = (c.scale || 1) * W.scale; c.baseScale = c.scale; } // release 459; 473: an elite at half a Gate Revenant
       if (e.fractured) applyFracturedRank(c, e, this.save.seed); // release 651
       if (e.fracWarden) { // release 666: half a Gate Revenant for this Wayfarer, grown huge, a mixed moveset, two affixes, aggressive
         const W = FRACTURE_WARDEN, rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save));
         Object.assign(c, { fracWarden: true, fracKey: e.fracKey, fractured: true, packName: "Fracture Warden", aggro: true, attackGap: W.attackGap, attackCooldownScale: W.cooldownScale, staggerResistance: W.staggerResistance, brain: "duelist", evasive: true });
-        c.maxHp = c.hp = Math.max(1, Math.round(rev.maxHp * W.revenantShare)); c.damage = Math.max(1, Math.round(rev.damage * (W.damageShare ?? W.revenantShare))); c.baseDamage = c.damage;
+        c.maxHp = c.hp = Math.max(1, Math.round(rev.maxHp * W.revenantShare)); c.damage = Math.max(1, Math.round(rev.damage * (W.damageShare ?? W.revenantShare))); c.baseDamage = c.damage; c.gateTuningVersion = BEAST_THREAT.version;
         c.scale = (c.scale || 1) * W.scale; c.baseScale = c.scale; c.bodyRadius = (c.bodyRadius || .38) * W.scale; c.speedMultiplier = (c.speedMultiplier || 1) * W.speed;
         if (c.packKind) { c.packAttacks = wardenAttacks(this.save.seed, e.fracKey || c.id); c.packBossAttacks = []; }
         c.affixes = rollAffixes(`${this.save.seed}:fracture-warden:${c.id}`, W.affixes);
@@ -9393,6 +9392,18 @@ export class Game {
   }
   // Balance pack (tim.md findings 1 and 2): a foe made after its ground loaded (a Fractured wave, a Warden's call, a refill, a
   // new density pack in known ground, a haunt's split or its Gloomgorge) takes the regional scaling a fresh load gives, once.
+  // Beast Torment (stages.ts BEAST_THREAT): a beast (or a Warden) saved under the old tuning takes the new one as this load made it
+  // (`fresh`: its own spawn, tuned, given its floor's factors, not yet its region), then its region, keeping its wounds as a share and
+  // taking the Threat Sigil again. Its hunt, tries, retreat and bounty are not touched.
+  retuneRestored(merged, fresh) {
+    const share = merged.maxHp > 0 ? Math.max(0, Math.min(1, (Number(merged.hp) || 0) / merged.maxHp)) : 1;
+    Object.assign(merged, { maxHp: fresh.maxHp, hp: fresh.maxHp, damage: fresh.damage }); if (fresh.baseDamage != null) merged.baseDamage = fresh.baseDamage;
+    if (fresh.beastTuningVersion != null) merged.beastTuningVersion = fresh.beastTuningVersion; if (fresh.gateTuningVersion != null) merged.gateTuningVersion = fresh.gateTuningVersion;
+    if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, regionalThreat(this.rx, this.ry)); }
+    merged.hp = merged.dead ? 0 : Math.max(1, Math.round(merged.maxHp * share));
+    delete merged.sigilHp; this.applyThreatSigil(merged);
+    return merged;
+  }
   scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, regionalThreat(this.rx, this.ry))); }
   // The Threat Sigil's health (stages.ts THREAT_SIGIL): every foe here carries threatHealth(step) of its own health, stamped
   // `sigilHp` with the step it was given, so a load, a later foe or a change at a Wayglass rescales by the ratio once (its wounds
@@ -12409,7 +12420,7 @@ export class Game {
   tuneDeepLair(c, id) {
     const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); if (!v) return c;
     const k = lairScale(this.map?.deepFloor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
-    Object.assign(c, { deepLair: id, deepScaled: true, boss: true, hp, maxHp: hp, damage: Math.max(1, Math.round(v.damage * k.damage)), staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: row.name });
+    Object.assign(c, { deepLair: id, deepScaled: true, boss: true, beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: Math.max(1, Math.round(v.damage * k.damage)), staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: row.name });
     if (c.baseDamage) c.baseDamage = c.damage; delete c.worldBeast; return c;
   }
   // A lair beast whose row says `contain` (the-deep.ts DEEP_SPECIALS; Tim, 2026-11-19): its moves were made for open land, and a few

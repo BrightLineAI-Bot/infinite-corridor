@@ -251,7 +251,7 @@ test('big rooms: fresh keep, arcology and adventure Pentagon floors can hold one
 });
 
 test('in a big room it is tuned to the Wayfarer like the roaming beast, with no hunt, and takes regional threat as the beasts do', () => {
-  const s = freshSave(); s.seed = 'ROOMS'; s.level = 18; s.maxHp = 420; const st = characterStats(s);
+  const s = freshSave(); s.seed = 'ROOMS'; s.level = 18; s.statPoints = 17; /* Beast Torment: the points of 18 levels */ s.maxHp = 420; const st = characterStats(s);
   const c = tuneSpinoBeast(createCombatant('spinoRex', 0, 0, false, []), s, st), wb = tuneWorldBeast(createCombatant('spinoRex', 0, 0, true, []), s, 'spinoRex', st);
   assert.equal(c.maxHp, wb.maxHp); assert.equal(c.damage, wb.damage); assert.ok(c.spinoRoom && !c.worldBeast && !c.boss);
   assert.equal(regionalScale({ ...c }, regionalThreat(30, 0)).maxHp, c.maxHp, 'below ring 100: the Wayfarer only'); assert.ok(regionalScale({ ...c }, regionalThreat(160, 0)).maxHp > c.maxHp);
@@ -289,8 +289,11 @@ test('it draws in every pose, flesh and bone, with every effect and the screen m
 });
 
 // ------------------------------------------------------------------------------------------------ the difficulty duel
-const build = (level, maxHp, power, might, resolve) => { const s = freshSave(); s.seed = 'SPINO-DUEL'; s.level = level; s.maxHp = maxHp; s.hp = maxHp; s.equipment.primary.power = power; s.stats.Might = might; s.stats.Resolve = resolve; s.stats.Vigor = 1 + Math.floor(level / 2); return s; };
-const BUILDS = { early: build(8, 140, 14, 4, 2), mid: build(18, 420, 26, 40, 20), late: build(28, 914, 44, 200, 75), endgame: build(40, 1600, 70, 320, 120) };
+// Beast Torment (Tim, 2026-11-29): the beasts read the stat points a Wayfarer has earned, so each build is an even one at a point
+// total its level can reach (a third each in Focus, the Salvage Blade's stat, Vigor and Resolve) with the gear and Aperture expected
+// there (stages.ts BEAST_THREAT.reference), its health from characterStats.
+const build = (level, points, power, armour, aperture) => { const s = freshSave(); s.perception.aperture = aperture; s.seed = 'SPINO-DUEL'; s.level = level; const t = Math.floor(points / 3); s.stats.Focus = 1 + t; s.stats.Vigor = 1 + t; s.stats.Resolve = 1 + points - 2 * t; s.equipment.primary.power = power; s.equipment.armor.power = armour; s.maxHp = s.hp = characterStats(s).maxHp; return s; };
+const BUILDS = { early: build(10, 20, 12, 10, 400), mid: build(25, 110, 30, 30, 3255), late: build(60, 460, 69, 69, 39652), endgame: build(100, 900, 109, 100, 39652) };
 export function spinoDuel(name) {
   const save = JSON.parse(JSON.stringify(BUILDS[name])), g = new Game(save, 0); g.rx = 9; g.ry = 3; g.loadArea('overworld'); const st = characterStats(g.save), p = g.player;
   g.enemies = []; const b = tuneWorldBeast(createCombatant('spinoRex', p.x + 4, p.y, true, []), g.save, 'spinoRex', st); Object.assign(b, { id: 'duel-spino', aggro: true }); delete b.worldBeast; g.enemies.push(b);
