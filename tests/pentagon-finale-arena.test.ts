@@ -135,18 +135,18 @@ test('tuning: below ring 100 the biggest ordinary blow takes about 40% of a refe
     const c = tunePentagonArenaBeast(createCombatant(id, 0, 0, true, []), id, g.save, st, beastRegionalThreat(regionalThreat(40, 0)));
     const top = id === 'astralWorm' ? 1 : Math.max(...MONSTER_PACK[id].attacks.map((a) => ATTACK_MODULES[a]?.damage ?? 0)), big = Math.ceil(c.damage * top * BOSS_PACE.damage * red), share = big / g.save.maxHp;
     rows.push(`${name} ${id} ${Math.round(share * 100)}%`); assert.ok(share >= .3 && (share <= .56 || name === "early" && share < 1) /* an early Wayfarer meets the damage floor: still two blows */, `${name} ${id}: a big blow ${Math.round(share * 100)}%`); assert.ok(Math.ceil(1 / share) >= 2 && Math.ceil(1 / share) <= 4);
-    const perHit = (Number(g.save.equipment.primary.power) || 6) + (Number(st.weaponBonus) || 0) /* Tim 2026-11-12: the beast tunes to the weapon's own bonus (the Salvage Blade reads Focus) */, hits = c.maxHp / perHit; assert.ok(hits > 40 && hits < 260, `${name} ${id}: ${Math.round(hits)} blows to kill`);
+    const perHit = (Number(g.save.equipment.primary.power) || 6) + (Number(st.weaponBonus) || 0) /* Tim 2026-11-12: the beast tunes to the weapon's own bonus (the Salvage Blade reads Focus) */, hits = c.maxHp / perHit; assert.ok(hits > 160 && hits < 1040 /* beast endurance: x4 */, `${name} ${id}: ${Math.round(hits)} blows to kill`);
     for (const ring of [120, 160, 220]) { const q = beastRegionalThreat(regionalThreat(ring, 0)), f = tunePentagonArenaBeast(createCombatant(id, 0, 0, true, []), id, g.save, st, q), w = tuneWorldBeast(createCombatant(id, 0, 0, true, []), g.save, id, st);
       assert.ok(f.damage >= Math.round(w.damage * beastTorment(ring)) * .99 /* Beast Torment: the ring's tier on a beast's blows */ || f.damage >= pentagonArenaVitals(row, g.save, st, null).damage, `${name} ${id} ring ${ring}: never softer`); }
   }
 });
 
-test('a headless duel: a late build that swings, and runs out of the Sunfall\'s reach while it gathers, kills the finale in tens of seconds and is hit hard on the way', { timeout: 120000 }, () => {
+test('a headless duel: a late build that swings, and runs out of the Sunfall\'s reach while it gathers, kills the finale in a few minutes (beast endurance) and is hit hard on the way', { timeout: 600000 }, () => {
   const save = JSON.parse(JSON.stringify(BUILDS.late)), g = game(SEED, save), P = plan(); intoArena(g, P, 'crimsonTyrant'); const b = beastOf(g), p = g.player; let now = 1000, t = 0, worst = 0;
-  for (; t < 180 && !b.dead; t += 1 / 30) { now += 1000 / 30; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  for (; t < 600 && !b.dead; t += 1 / 30) { now += 1000 / 30; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     const flee = b.pack?.attack === 'dragonSupernova'; // the Sunfall kills through any dodge in its reach (DRAGON.nova): get out of it, as a player must
     const before = p.hp; g.update(1 / 30, { state: flee ? { x: -dx / d, y: -dy / d } : d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => !flee && k === 'attack', held: (k) => !flee && k === 'attack', reset() {} }, now); worst = Math.max(worst, before - p.hp); p.hp = g.save.maxHp; p.invulnerableUntil = 0; }
-  assert.ok(b.dead, `it falls (${Math.round(b.hp / b.maxHp * 100)}% left)`); assert.ok(t > 8 && t < 120, `${t.toFixed(1)} s`); assert.ok(worst >= g.save.maxHp * .2, `a blow of ${worst}`);
+  assert.ok(b.dead, `it falls (${Math.round(b.hp / b.maxHp * 100)}% left)`); assert.ok(t > 30 && t < 450 /* beast endurance: a long fight */, `${t.toFixed(1)} s`); assert.ok(worst >= g.save.maxHp * .2, `a blow of ${worst}`);
   assert.equal(H(g, P).pentArenaWon, true);
 });
 
