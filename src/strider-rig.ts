@@ -68,7 +68,7 @@ export const STRIDER_RIG = Object.freeze({
   // levels over the ground it set out from (the drone's lift: vehicle-gates.ts DRONE_LIFT.max) and tops out onto a ledge it reaches
   // (ground no higher than it has climbed). `seconds` of climbing in all, counted until the rig stands on ground again; then it
   // drops off. The robot and the power suit climb it too (game.ts rigClimb*). It replaces the cling while riding.
-  wallClimb: Object.freeze({ seconds: 5, speed: 1.5, along: .55, maxRise: 5, into: .3, off: -.5, gripMs: 520, std: 1.2, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View turns the legs `std` radians onto a side wall (or reaches them `reach` x the rig up a wall ahead); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
+  wallClimb: Object.freeze({ seconds: 5, speed: 1.5, along: .55, maxRise: 5, into: .3, off: -.5, gripMs: 520, std: .62, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View sets the feet on a side wall's face `std` x the rig's spread out from the hub, `reach` x its height apart up it (and reaches them that far up or down a wall ahead or behind); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
   dodge: Object.freeze({ burstEvery: 5, burstDistance: 1.7, burstIframes: 480, flame: .42, puffs: 8, puffEvery: .035, puffLife: .45 }),
   // The look. Standard View: the saddle is `lift` tiles up and the rider sits `sink` below that (her waist on it, her shins
   // hanging below the hub), the legs reach `reach` out to a knee `knee` above the hub. Close View:
@@ -87,7 +87,7 @@ export const STRIDER_RIG = Object.freeze({
   // if the thrust swept them back; the rig turns toward the thrust (its rider keeps her own heading) and the jet fires from
   // the back of the hub between the trailing feet. Reduced motion: the gathered pose held still while the jet burns.
   view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, std: .45, stdWide: .85, bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }),
-    boost: Object.freeze({ in: .07, hold: .26, out: .16, lift: .12, join: .34, back: .08, knee: .45, front: 1.15, rear: .45, yaw: .7 }),
+    boost: Object.freeze({ in: .07, hold: .26, out: .16, lift: .12, join: .34, back: .2, depth: .3, knee: .45, front: 1.15, rear: .45, yaw: .7 }),
     // Ember Form while riding (Tim, 2026-11-30): the rig grows with her by Ember Form's own scale (`ember.base` + `ember.rank` x
     // its rank, the factor both views already grow her by: renderer.ts actor scale, close-view-player-presentation.ts
     // playerFormPresentation) and turns into a burly mech lower body that takes her legs: a hip shell round her waist and three
@@ -449,7 +449,7 @@ export const striderStdRaise = (game, now) => { const V = STRIDER_RIG.view, her 
 const JET_AT = { x: 0, y: 0 };
 export function striderStdJetAt(b, bob = 0) {
   const V = STRIDER_RIG.view, B = V.boost, hub = V.lift * V.std + bob + b.lift, k = b.g;
-  JET_AT.x = -b.dx * B.back * k; JET_AT.y = -hub + V.std * (V.lift * .35 + (B.join - V.lift * .35) * k) - b.dy * B.back * k; // the back of the hub, down to the joined feet as they gather
+  JET_AT.x = -b.dx * B.back * k; JET_AT.y = -hub + V.std * (V.lift * .35 + (B.join - V.lift * .35) * k) - b.dy * B.back * B.depth * k; // the back of the hub, down to the joined feet as they gather (behind her in depth, up or down the screen, only `depth` of that)
   return JET_AT;
 }
 const LEG_SEGS = 3;
@@ -464,18 +464,18 @@ const LEG_SEGS = 3;
 // whole leg set swings round the hub until the feet grip its face; toward a wall ahead or behind the feet reach up (or down) onto it.
 export function drawStriderLegsStd(ctx, cx, foot0, s0, gait, facing, boost = null, morph = null, climb = null) {
   const V = STRIDER_RIG.view, B = V.boost, EM = V.ember, mm = morph?.m || 0, th = 1 + (EM.thick - 1) * mm, kn = 1 + (EM.knee - 1) * mm, heavy = mm > .5, C0 = STRIDER_RIG.colors, M = C0.mech, s = s0 * V.std * (morph?.scale || 1), sw = s0 * V.stdWide * (morph?.scale || 1) /* across: the legs' spread, wider than their height so they show beside her */, gk = boost?.g || 0, up0 = s0 * ((gait?.bob || 0) + (boost?.lift || 0)), foot = foot0, hubY = foot - s * V.lift - up0 - s * .02, side = facing === "left" ? -1 : facing === "right" ? 1 : 0, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0;
-  const ph = gait?.phase || 0, w = (gait?.pace || 0) * (1 - gk), jx = cx - (boost?.dx || 0) * s0 * B.back * gk, jy = hubY + s * B.join - (boost?.dy || 0) * s0 * B.back * gk;
+  const ph = gait?.phase || 0, w = (gait?.pace || 0) * (1 - gk), jx = cx - (boost?.dx || 0) * s0 * B.back * gk, jy = hubY + s * B.join - (boost?.dy || 0) * s0 * B.back * B.depth * gk;
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
   const cnx = climb ? climb.nx || 0 : 0, cny = climb ? climb.ny || 0 : 0;
-  if (climb && cnx) { ctx.translate(cx, hubY); ctx.rotate(-cnx * STRIDER_RIG.wallClimb.std); ctx.translate(-cx, -hubY); } // the feet onto a wall to the side
   if (!climb) { ctx.fillStyle = "#0000003a"; ctx.beginPath(); ctx.ellipse(cx, foot + s * .04, sw * .44 * (1 - .35 * gk), s * .11 * (1 - .35 * gk), 0, 0, 7); ctx.fill(); }
   for (let k = 0; k < LEG_SEGS; k++) {
     // k 0: the leg ahead (toward the facing), 1 and 2 behind to either side; seen from above and a little in front
     const ax = k === 0 ? side * .1 : k === 1 ? -.9 : .9, ay = k === 0 ? (fwd || .25) * .55 : -.18 - fwd * .2, phase = ph - k * 2.0944, up = Math.max(0, Math.sin(phase)) * w, slide = Math.cos(phase) * w * .09;
     const lift = up * s * .16, fx0 = cx + ax * sw * V.reach + (side * slide) * sw, fy0 = foot + ay * s * .2 + fwd * slide * s - lift + cny * s * STRIDER_RIG.wallClimb.reach; // on a wall ahead or behind: the feet up (or down) onto its face
-    const hx = cx + ax * sw * .13, hy = hubY + ay * s * .05, kx0 = cx + ax * sw * V.reach * .7 + side * slide * sw * .5, ky0 = hubY - s * V.knee - lift * .4 + ay * s * .08;
+    let hx = cx + ax * sw * .13, hy = hubY + ay * s * .05, kx0 = cx + ax * sw * V.reach * .7 + side * slide * sw * .5, ky0 = hubY - s * V.knee - lift * .4 + ay * s * .08, fxw = fx0, fyw = fy0;
+    if (cnx) { const W = STRIDER_RIG.wallClimb; fxw = cx + cnx * sw * W.std; fyw = hubY - s * W.reach + k * s * W.reach * .75 - lift; kx0 = cx + cnx * sw * W.std * .45; ky0 = (hubY + fyw) / 2 - s * V.knee * .55; hx = cx + cnx * sw * .1; } // on a wall to the side: the three feet up its face, one above another, the knees bent out between
     // gathered: each foot to the meeting point (a hair apart, so three feet read), each knee drawn in and dropped toward the hub
-    const fx = fx0 + (jx + ax * sw * .04 - fx0) * gk, fy = fy0 + (jy + ay * s * .02 - fy0) * gk;
+    const fx = fxw + (jx + ax * sw * .04 - fxw) * gk, fy = fyw + (jy + ay * s * .02 - fyw) * gk;
     const kx = kx0 + (cx + ax * sw * V.reach * B.knee - (boost?.dx || 0) * s * .1 - kx0) * gk, ky = ky0 + (hubY - s * V.knee * B.knee - (boost?.dy || 0) * s * .1 - ky0) * gk;
     const depth = ay < 0 ? .82 : 1; ctx.globalAlpha = depth;
     const dark = heavy ? M.dark : C0.legDark, plate = heavy ? M.plate : C0.leg, hi = heavy ? M.plateHi : C0.legHi; // Ember Form's mech: heavier, darker plate
