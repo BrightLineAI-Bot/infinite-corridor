@@ -209,6 +209,7 @@ test('always out: equipped, the shield is carried in both views whatever is in h
   const r = recorder(); drawStormWinderStd(r.ctx, 100, 100, 40, 'downOff', 1, true); assert.ok(r.calls.arc > 3, 'Standard View: on the off arm');
   const src = readFileSync('src/renderer.ts', 'utf8'); assert.match(src, /!handsFree && isStormWinder\(g\.save\.equipment\?\.secondary\)\) drawStormWinderStd/, 'drawn whatever slot is active');
   assert.match(readFileSync('src/close-view.ts', 'utf8'), /closeViewHeldToolKind\(g\.save\) === 'storm-winder' && shieldOut\(g\) \? ''/, 'Close View: off the arm while thrown');
+  assert.match(readFileSync('src/close-view.ts', 'utf8'), /import \{ shieldOut \} from '\.\/storm-winder\.ts'/, 'and it is imported (a missing import aborted every Close View frame)');
   g.save.activeWeaponSlot = 'secondary'; tap(g, clock); assert.equal(shieldOut(g), true); idle(g, clock, 30); assert.equal(shieldOut(g), false);
   assert.equal(heroGearParts('storm-winder'), HERO_STORM_SHIELD);
 });
