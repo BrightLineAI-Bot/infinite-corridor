@@ -2125,6 +2125,15 @@ function actor(
       const t=performance.now()/1000,pulse=.5+.5*Math.sin(t*2);ctx.fillStyle="#00000044";ctx.beginPath();ctx.ellipse(k,base,s*.42,s*.12,0,0,7);ctx.fill();
       for(let i=0;i<5;i++){const w=s*(.5-i*.07),y=base-s*(.12+i*.22);ctx.fillStyle=i%2?"#e8e2f4":"#d4cce6";ctx.fillRect(k-w/2,y-s*.12,w,s*.14);ctx.fillStyle="#9c93b866";ctx.fillRect(k-w/2,y,w,s*.03)}
       const g=ctx.createRadialGradient(k,base-s*1.35,0,k,base-s*1.35,s*.5);g.addColorStop(0,`rgba(255,244,214,${.55+.35*pulse})`);g.addColorStop(1,"rgba(255,244,214,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(k,base-s*1.35,s*.5,0,7);ctx.fill();
+    } else if (kind === "visceraAltar") { // the Ascension Dais (skylands.ts DAIS, SKY_DAIS): stepped pale stone, a bowl, and a slow-beating heart of Divine Viscera
+      const t=performance.now()/1000,beat=.5+.5*Math.sin(t*3.1),hold=state!=="used";ctx.fillStyle="#00000050";ctx.beginPath();ctx.ellipse(k,base,s*.52,s*.16,0,0,7);ctx.fill();
+      ctx.fillStyle="#bdb6c9";ctx.beginPath();ctx.ellipse(k,base-s*.06,s*.48,s*.15,0,0,7);ctx.fill();ctx.fillStyle="#e4def0";ctx.beginPath();ctx.ellipse(k,base-s*.12,s*.44,s*.13,0,0,7);ctx.fill();
+      ctx.fillStyle="#cfc8dc";ctx.beginPath();ctx.ellipse(k,base-s*.2,s*.32,s*.1,0,0,7);ctx.fill();ctx.fillStyle="#f1ecfa";ctx.beginPath();ctx.ellipse(k,base-s*.25,s*.28,s*.08,0,0,7);ctx.fill();
+      rect("#d9d2e6",-.11,-.66,.22,.42);rect("#a79fb6",.05,-.66,.06,.42);rect("#f4f0fb",-.11,-.66,.05,.42);
+      ctx.fillStyle="#efe9f7";ctx.beginPath();ctx.ellipse(k,base-s*.68,s*.27,s*.09,0,0,7);ctx.fill();ctx.fillStyle="#3b1220";ctx.beginPath();ctx.ellipse(k,base-s*.69,s*.21,s*.06,0,0,7);ctx.fill();
+      if(hold){const r=s*(.11+.025*beat);ctx.fillStyle="#9e1f33";ctx.beginPath();ctx.ellipse(k,base-s*.75,r,r*.85,0,0,7);ctx.fill();ctx.fillStyle="#e2475a";ctx.beginPath();ctx.ellipse(k-s*.03,base-s*.78,r*.55,r*.45,0,0,7);ctx.fill();
+        const g=ctx.createRadialGradient(k,base-s*.8,0,k,base-s*.8,s*.6);g.addColorStop(0,`rgba(255,190,140,${.35+.3*beat})`);g.addColorStop(1,"rgba(255,120,120,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(k,base-s*.8,s*.6,0,7);ctx.fill();}
+      if(state==="lit"){ctx.strokeStyle=`rgba(255,226,160,${.45+.35*beat})`;ctx.lineWidth=Math.max(1,s*.035);ctx.beginPath();ctx.ellipse(k,base-s*.12,s*.5,s*.17,0,0,7);ctx.stroke();} // a ring of light: this one chooses the climb, or runs it again
     } else if (kind === "saplingDais") { // the Rite of Ascendancy (ascendancy.ts): a gold-leaved sapling in a ring of old stone; burning while its rite runs
       const t=performance.now()/1000,lit=state==="burning",pulse=.5+.5*Math.sin(t*(lit?6:2));ctx.fillStyle="#00000055";ctx.beginPath();ctx.ellipse(k,base,s*.5,s*.16,0,0,7);ctx.fill();
       for(let i=0;i<8;i++){const a=i/8*6.283,x=k+Math.cos(a)*s*.42,y=base-s*.06+Math.sin(a)*s*.14;ctx.fillStyle=i%2?"#8a8270":"#a39a84";ctx.fillRect(x-s*.06,y-s*.08,s*.12,s*.09)}

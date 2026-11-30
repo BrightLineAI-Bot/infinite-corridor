@@ -89,7 +89,7 @@ test('save.quests: Phase 8 fields (counts, tokens, window, giverAt; a place\'s m
   assert.deepEqual(q.open['blade-stream'].window, { step: 'lamps', at: 100, n: 2 }); assert.equal(q.open['blade-stream'].giverAt, undefined); assert.equal(q.future, 'kept');
   assert.ok(QUEST_RECORD.openMax >= QUEST_IDS.length && QUEST_RECORD.tokensMax >= 5);
   // a game in progress survives a save round trip
-  const s = only(rich(v1Save('ROUND8')), 'corridor-golem'); new Game(s, 0); assert.ok(questOpen(s, 'corridor-golem'));
+  const s = only(rich(v1Save('ROUND8')), 'corridor-golem'); s.mech = { ...(s.mech || {}), built: true }; /* 2026-11-30: offered once the robot is yours */ new Game(s, 0); assert.ok(questOpen(s, 'corridor-golem'));
   s.quests.open['corridor-golem'].counts = { golems: 2 }; s.quests.open['corridor-golem'].tokens = [{ id: 'corridor-golem:golems:3', step: 'golems', area: 'canyon:a', x: 4, y: 5 }];
   const back = migrateSave(JSON.parse(JSON.stringify(s))); assert.deepEqual(back.quests, s.quests);
 });
@@ -123,7 +123,7 @@ test('search bounds: each kind searches its own bounded window once, far steps o
 });
 
 test('eligible quests open without an admission cap; an old journey with three unfinished quests receives the fourth on the ordinary offer path', () => {
-  const s = rich(v1Save('LIMIT8')); s.explored['1001,0'] = true; const g = new Game(s, 0);
+  const s = rich(v1Save('LIMIT8')); s.explored['1001,0'] = true; s.farArray.gate = 3; /* 2026-11-30: Shale's quest waits for the robot (the second Gate) */ const g = new Game(s, 0);
   assert.equal(openQuestCount(s), QUEST_IDS.length); assert.ok(QUEST_IDS.every((id) => questOpen(s, id)));
   const old = only(rich(v1Save('OLD-LIMIT8')), ...QUEST_IDS.slice(0, 4));
   for (const id of QUEST_IDS.slice(0, 3)) openQuest(old, id);
@@ -137,7 +137,7 @@ test('eligible quests open without an admission cap; an old journey with three u
 });
 
 test('Corridor Golem: five Earth Golems in canyon craters, each heart collected with Act, then Shale at the quarry', () => {
-  const s = only(rich(v1Save('GOLEM8'), 3), 'corridor-golem'), g = new Game(s, 0); assert.ok(questOpen(s, 'corridor-golem'));
+  const s = only(rich(v1Save('GOLEM8'), 3), 'corridor-golem'); s.mech = { ...(s.mech || {}), built: true }; /* 2026-11-30: offered once the robot is yours */ const g = new Game(s, 0); assert.ok(questOpen(s, 'corridor-golem'));
   assert.ok((g.questNotices || []).some((q) => q.title === 'A QUEST' && /Hearts of Clay/.test(q.detail)));
   const p = stepPlace(s, 'corridor-golem', 'golems'); assert.equal(p.dungeon, canyonIdFor(s.seed, p.rx, p.ry));
   assert.ok(s.quests.open['corridor-golem'].giverAt, 'Shale stands at the quarry');
@@ -267,7 +267,7 @@ test('the guardian roster: seeded per journey and ring, deterministic, only for 
 
 test('Classic: the Phase 8 quests are extra routes (given early), consolation once its rules give it; switching never removes anything', () => {
   // before the Lattice opens Classic does not give Corridor Golem: the quest opens and gives it early
-  const c = classicSave('EXTRA8'); c.perception.aperture = band(3); const g = new Game(c, 0); assert.ok(questOpen(c, 'corridor-golem'));
+  const c = classicSave('EXTRA8'); c.perception.aperture = band(3); c.mech = { ...(c.mech || {}), built: true }; /* 2026-11-30: offered once the robot is yours */ const g = new Game(c, 0); assert.ok(questOpen(c, 'corridor-golem'));
   const p = stepPlace(c, 'corridor-golem', 'golems'); enter(g, c, p.dungeon, p.rx, p.ry);
   for (let i = 0; i < 5; i++) { g.enemies = []; fell(g, foe(g, 'earthGolem')); g.questTokenAct(g.map.objects.find((o) => o.kind === 'questToken')); }
   g.questDone(questSpeak(c, 'quarry-keeper').done); assert.equal(c.feats.earned['field:corridor-golem'].dust, undefined); assert.ok(c.progression.kept.includes('field:corridor-golem'));

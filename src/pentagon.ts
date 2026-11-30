@@ -122,8 +122,10 @@ export const PENTAGON = {
     floor: 2,
     // the dais's rerolls (Tim, 2026-11-04: "one reroll on a Tesseract passive; and if you have Divine Viscera you can pay 10
     // Divine Viscera to reroll one more Tesseract passive. Only those two times"), per Pentagon, counted on its base floor's
-    // history (`pentRerolls`); `list`: how many Tesseracts the dais offers at once (set ones first, then the newest)
-    reroll: { free: 1, paid: 1, viscera: 10, list: 12 },
+    // history (`pentRerolls`); `list`: how many Tesseracts the dais offers at once (set ones first, then the newest). 2026-11-30
+    // (Tim: Tesseracts refined line by line for Divine Viscera, at the forge, the smiths and the dais, "which keeps its free
+    // reroll"): the free one stays; the one paid reroll for 10 is now Tesseract refinement (tesseract-refine.ts TESSERACT_REFINE)
+    reroll: { free: 1, list: 12 },
     walk: { half: 1, waves: 1.25, amp: [2, 3.2] }, // the walkway's half-width; how many bends it makes; how far it swings (tiles)
     dais: { r: 2.3, inset: 4 }, // the dais's round landing (radius) and how far in from the far end it stands
     shards: 7, shardClear: 2, // floating stones in the void (looks only, never walkable), and how far from the walkway
@@ -139,7 +141,6 @@ export const PENTAGON = {
       reroll: "Choose a Tesseract glyph, then the line on it the dais should cut again.",
       rerolled: "The dais's light runs through the glyph. One line of it fades and is cut again",
       rerollsDone: "The dais has cut what it will cut. Only Transit remains.",
-      needViscera: "The dais wants Divine Viscera for another cutting",
       noTesseract: "The dais would cut a Tesseract glyph again, but you carry none.",
       arrive: "The dais takes you. Stars, a cold wind, then stone underfoot: you stand outside the Pentagon's gate. The dais knew no other place to send you.",
     },
