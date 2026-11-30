@@ -13,6 +13,7 @@ import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
 import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
 import { BREACH } from "./drivers-whip.ts"; // the Driver's Whip's art (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Hammer's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
@@ -53,6 +54,9 @@ Object.assign(TOOL_FORMS, {
 });
 // Breach the Multiverse (Tim, 2026-11-29; drivers-whip.ts BREACH): the Driver's Whip's art.
 TOOL_FORMS.breach = { name: BREACH.name, text: `With the Driver's Whip: ${ARM} Every crippled foe within ${BREACH.reach} tiles of you explodes (up to ${BREACH.maxBlasts}): each blast strikes that foe harder the more Cripple stacks it carries, and every foe within ${BREACH.radius} tiles of it for ${Math.round(BREACH.splash * 100)}% of that. ${BREACH.spend === .5 ? "Half its" : `${Math.round(BREACH.spend * 100)}% of its`} stacks are spent. With nothing crippled near, the charge is kept. Scales with Finesse.` };
+// Impact Crater (Tim, 2026-11-30; sky-hammer.ts SKY_HAMMER.crater): the Sky Hammer's art. The wrath stored while it charges
+// multiplies on top of the release share.
+{ const C = SKY_HAMMER.crater; TOOL_FORMS["impact-crater"] = { name: "Impact Crater", text: `With the Sky Hammer: ${ARM} You raise the hammer while you hold, then slam a crater ${C.radius} tiles across that erupts in a ring of ${C.spears} light spears hunting the foes near. Every 1% of your maximum health lost while you charge it (the robot's or rig's plating counts) makes the slam ${C.wrath.perShare}% harder, up to +${Math.round(C.wrath.cap * 100)}%. Scales with Might and Focus.` }; }
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

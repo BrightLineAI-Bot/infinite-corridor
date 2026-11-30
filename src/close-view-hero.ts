@@ -1286,6 +1286,30 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
 // the follow-through, the chest turning and leaning with it; the free arm swings a little the other way for balance. Reduced
 // motion holds the crack's pose (a still frame), faded in and out by the throw's weight. Solved on
 // the scratch pose and blended in by the throw's weight, so both ends are the carry. No allocation (state.whipThrow is made with the state).
+// The Sky Hammer (sky-hammer.ts; 2026-11-30): carried in one hand over the shoulder, the haft angled up and back and the
+// star-rock behind the head. A slam (`k` 0..1 of the accepted record) raises it overhead by `raiseEnd`, brings it down ahead
+// from `strikeAt` over `strikeLen` (the impact, at SKY_HAMMER.slam.windupMs of durationMs), holds it low with the body bent
+// into a planted crouch until `holdEnd`, then shoulders it again. Impact Crater's charge (`raise` 0..1) holds it overhead, the
+// back arched; its release slams from there. The haft's angle runs on one pitch about a backward heading (yaw π): `carry` up and
+// back, `over` nearly upright, `strike` forward and down (so the turn over the top is continuous). `hand`: the grip's target
+// from the shoulder in arm reaches [side (outward), up, forward] at each of the three. Presentation only; no allocation.
+export const SKY_HAMMER_POSE = Object.freeze({ carry: .85, over: 1.5, strike: 3.95, raiseEnd: .34, strikeAt: .34, strikeLen: .14, holdEnd: .72,
+  hand: Object.freeze({ carry: Object.freeze([.05, -.12, .3]), over: Object.freeze([-.05, .82, .12]), strike: Object.freeze([-.3, -.32, .7]) }),
+  bend: .42, chest: .16, crouch: .3, arch: .14, free: .5 });
+function skyHammerPose(asset,state,pose,k,raise,reducedMotion){
+  const S=SKY_HAMMER_POSE,A=CLEAVER_ARM,m=A.sign,H=S.hand;let u=0;
+  if(k>=0&&k<=1){const up=smoothstep(k/S.raiseEnd),down=smoothstep((k-S.strikeAt)/S.strikeLen),home=smoothstep((k-S.holdEnd)/(1-S.holdEnd));u=(up+down)*(1-home);}
+  else if(raise>0)u=smoothstep(Math.min(1,raise*2.5));
+  const lo=Math.min(1,u),hi=Math.max(0,u-1),pitch=u<=1?S.carry+(S.over-S.carry)*lo:S.over+(S.strike-S.over)*hi,body=reducedMotion?.6:1;
+  if(hi>0){rotateX(pose,27,S.bend*hi*body);rotateX(pose,24,S.chest*hi*body);rotateX(pose,A.free,-S.free*hi*body);plantedCrouch(asset,state,pose,hi*body,S.crouch);}
+  else if(lo>0){rotateX(pose,27,-S.arch*lo*body);rotateX(pose,4,-.08*lo*body);}
+  build(asset,state,pose);
+  const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget;
+  const R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
+  for(let i=0;i<3;i++){const a=u<=1?H.carry[i]+(H.over[i]-H.carry[i])*lo:H.over[i]+(H.strike[i]-H.over[i])*hi;t[i]=g[sh+12+i]+R*a*(i===0?m:1);}
+  state.primaryGripResidual=solveArm(state,pose,A.left,t,Math.PI,pitch);
+  state.clip=hi>0?'derived-sky-hammer-slam':lo>0?'derived-sky-hammer-raise':'derived-sky-hammer-carry';state.clipTime=k>=0?k:raise;
+}
 const WHIP_CLIPS=Object.freeze(['derived-whip-forehand','derived-whip-backhand','derived-whip-crack']);
 function whipLashPose(asset,state,pose,step,p,reducedMotion){
   const w=sampleWhipThrow(step,p,state.whipThrow).weight,W=reducedMotion?sampleWhipThrow(step,WHIP_MOTION.close.at.crack,state.whipThrow):state.whipThrow; // reduced motion: the crack's pose held still, only faded in and out
@@ -1657,6 +1681,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.standShare=speed<1.6?1-speed/1.6:0;if(state.standShare>0)standPose(asset,state,state.pose); // HERO_STAND: the idle stood up straight (the gait blend below fades it with the idle)
   if (speed > 0 && !knocked) { const walk = asset.clips.Walk || asset.clips.Idle, run = asset.clips.Run || walk; clipPose(asset, walk, phase * walk.duration, state.other); blend(state.pose, state.other, Math.min(1, speed / 1.6)); if (speed > 2.8) { loopPose(asset,run,phase,state.other,state.loop); blend(state.pose,state.other,smoothstep((speed-2.8)/1.2)); } }
   if(!knocked)alivePose(state.pose,idleSec,speed,input);
+  const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Hammer's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
   const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;
@@ -1679,6 +1704,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&primaryStage?.kind==='opaque')state.primaryGripResidual=0;
   else if(carryProfile==='verge-cleaver'&&primaryStage?.kind==='cleaver-three')cleaverFourPose(state,state.pose,0,{kind:'cleaver-four',step:1});
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
+  else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
@@ -1686,7 +1712,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   let sweepPosed=false;
   if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
-    if (kind === 'melee') { if (whipAction) clip = null; /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
+    if (kind === 'melee') { if (whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
     else if (kind === 'hit'&&!knocked) clip = asset.clips.RecieveHit; else if (kind === 'death') clip = asset.clips.Death; else if (kind === 'interact'&&profile!=='cache-pickup'&&!chestOpening&&!shovelDigging&&!placingStone) clip = asset.clips.PickUp;
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;
@@ -1775,7 +1801,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // The Great Sweep stays drawn between uses (input.heldTool): the carry rides over walking, running,
   // dodging, jumping and flinching. A knockdown or defeat keeps the hand where the body throws it.
   if(action?.kind==='melee'&&action.weaponArt)weaponArtPose(state,state.pose,action.weaponArt,p,input.reducedMotion);
-  else if(!action&&input.artCharge>0)weaponArtChargePose(state,state.pose,clamp(input.artCharge),input.reducedMotion);
+  else if(!action&&input.artCharge>0&&input.heldProfile!=='sky-hammer')weaponArtChargePose(state,state.pose,clamp(input.artCharge),input.reducedMotion);
   if(action?.kind==='melee'&&typeof action.awakenedArt==='string')awakenedArtPose(asset,state,state.pose,action.awakenedArt,p,input.reducedMotion,action.meleeAction?.contactMs>0&&action.meleeAction.durationMs>0?action.meleeAction.contactMs/action.meleeAction.durationMs:FIST_DESCRIPTORS.dash.contactMs/FIST_DESCRIPTORS.dash.durationMs,action.fistChain===true,action.cycloneWindup,action.cycloneRecover,action.cycloneEnter);
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record

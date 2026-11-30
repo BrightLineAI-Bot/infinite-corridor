@@ -65,6 +65,7 @@ test('drift guard: every row names an ability that exists in the code', () => {
   const known = {
     'awakened:awakening': true, 'awakened:hammerfall-clap': true, 'awakened:sweep-freeze': true, 'awakened:quandrix-slam': true, 'awakened:tool-fan': true,
     'awakened:plague-spikes': /export const PLAGUE_SPIKES/.test(readFileSync('src/plague-mines.ts', 'utf8')),
+    'awakened:mystical-armor': /armor: Object\.freeze\(\{ damage:/.test(readFileSync('src/storm-winder.ts', 'utf8')), // 2026-11-30: the awakened Storm Winder
     'gear:ash-wrap': freshSave().equipment.armor.id === 'ash-wrap', 'companion:hatchling': 'hatchling' in freshSave().mounts,
     'supply:stegoBait': /stegoBait/.test(readFileSync('src/spell-slots.ts', 'utf8')), 'supply:empowered-rounds': 'empowered' in freshSave().rounds,
     'utility:oculus': true, 'utility:sling': Array.isArray(freshSave().sling), 'utility:glider': /save\.glider/.test(readFileSync('src/game.ts', 'utf8')),

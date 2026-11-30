@@ -865,7 +865,37 @@ const heroPlagueMines = (() => {
     heldTube([[X + .06, Y, Z, .012], [X + .1, Y, Z + .03, 0]], 3, C.bone), heldTube([[X - .06, Y, Z, .012], [X - .1, Y, Z + .03, 0]], 3, C.bone), // two barbs
   ]);
 })();
-const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
+// The Sky Hammer for the imported hero (sky-hammer.ts; 2026-11-30): an iron haft from a knobbed butt in the fist to a brass
+// band, and on its end a broken lump of fallen star: two faceted rock lumps set off-centre so it reads misshapen, and a seam lit
+// gold from within (0xffd25a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive). +Z runs from the fist along the haft.
+// 94 triangles, under the largest held gear's 96.
+export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c, rock: 0x3b3346, rockDark: 0x26202f, seam: 0xffd25a });
+export const SKY_HAMMER_FORM = Object.freeze({ butt: Object.freeze([.64, .665, .69]), buttRadius: .03, haft: Object.freeze([.69, 1.44]), haftRadius: .021, band: Object.freeze([1.38, 1.46]), bandRadius: .03,
+  head: Object.freeze({ z: 1.6, r: Object.freeze([.17, .14, .155]), lump: Object.freeze([.07, .05, 1.7, .12, .11, .11]), seam: Object.freeze([-.02, .11, 1.6, .06, .03, .1]) }) });
+const heroSkyHammer = (() => {
+  const F = SKY_HAMMER_FORM, C = SKY_HAMMER_COLOURS, X = .17, Y = -.25, H = F.head, L = H.lump, S = H.seam;
+  return Object.freeze([
+    heldTube([[X, Y, F.butt[0], 0], [X, Y, F.butt[1], F.buttRadius], [X, Y, F.butt[2], F.haftRadius]], 6, C.band), // the knobbed butt (18)
+    heldTube([[X, Y, F.haft[0], F.haftRadius], [X, Y, F.haft[1], F.haftRadius * .9]], 6, C.haft), // the haft (12)
+    heldTube([[X, Y, F.band[0], F.bandRadius], [X, Y, F.band[1], F.bandRadius]], 6, C.band), // the brass band under the head (12)
+    part(ellipsoid(6, 2), X - .01, Y, H.z, H.r[0], H.r[1], H.r[2], C.rock, 0, X, H.z, .35), // the star-rock (24)
+    part(ellipsoid(5, 2), X + L[0], Y + L[1], L[2], L[3], L[4], L[5], C.rockDark, 0, X, L[2], -.5), // a second lump, off-centre: broken and misshapen (20)
+    part(ellipsoid(4, 1), X + S[0], Y + S[1], S[2], S[3], S[4], S[5], C.seam, 0, X, S[2], .2), // the lit seam (8)
+  ]);
+})();
+// The Storm Winder for the imported hero (storm-winder.ts; 2026-11-30): a short wrapped handle in the fist and, above it, a
+// brass cage ring round a little storm lit from within (0x7fe7ff, lit in close-view-gl.ts). 84 triangles.
+export const STORM_WINDER_COLOURS = Object.freeze({ grip: 0x5a4330, brass: 0xc9a24f, storm: 0x7fe7ff });
+const heroStormWinder = (() => {
+  const C = STORM_WINDER_COLOURS, X = .17, Y = -.25, Z = .98, R = .085, ring = [];
+  for (let i = 0; i <= 8; i++) { const a = i * Math.PI * 2 / 8; ring.push([X + Math.cos(a) * R, Y, Z + Math.sin(a) * R, .011]); }
+  return Object.freeze([
+    heldTube([[X, Y, .74, .02], [X, Y, Z - R, .018]], 6, C.grip), // the handle (12)
+    heldTube(ring, 3, C.brass, { ref: [0, 1, 0] }), // the cage ring (48)
+    part(ellipsoid(6, 2), X, Y, Z, .05, .05, .05, C.storm), // the storm inside (24)
+  ]);
+})();
+const HERO_GEAR = Object.freeze({'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.

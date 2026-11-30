@@ -27,6 +27,7 @@ const WEAPONS = {
   'salvage-blade': () => ({ id: 'primary-sb-test', name: 'Salvage Blade', slot: 'primary', power: 10, property: 'steady', tier: 'rare', affixes: [] }),
   'quandrix-staff': () => ({ id: 'primary-qs-test', name: 'Quandrix Staff', slot: 'primary', power: 10, property: 'arcane', tier: 'rare', affixes: [] }),
   'drivers-whip': () => ({ id: 'primary-dw-test', name: "Driver's Whip", slot: 'primary', power: 10, property: 'lash', tier: 'rare', affixes: [] }), // 2026-11-29: the Cripple kit's whip (drivers-whip.ts)
+  'sky-hammer': () => ({ id: 'primary-sky-hammer-test', name: 'Sky Hammer', slot: 'primary', power: 10, property: 'star', tier: 'rare', affixes: [] }), // 2026-11-30: the Sky Hammer (sky-hammer.ts)
 };
 const weaponOf = (art) => A[art].weapon;
 function arena(art, { weapon = weaponOf(art), foes = [[3, 0]], passives = [`field:${art}`], echo = false } = {}) {
@@ -46,7 +47,7 @@ function frame(g, clock, held = false, input = {}) { g.player.invulnerableUntil 
 const idle = (g, clock, n) => { for (let i = 0; i < n; i++) frame(g, clock, false); };
 function press(g, clock, action = 'attack') { g.attackAction = action; try { return g.primaryAttack(clock.t, { x: 1, y: 0 }); } finally { g.attackAction = null; } }
 // Three ordinary presses, the swings let finish (fists: taps with no held button).
-function arm(g, clock, n = WEAPON_ARTS.arm.presses) { const at = { x: g.player.x, y: g.player.y }; for (let i = 0; i < n; i++) { press(g, clock, null); idle(g, clock, 40); } Object.assign(g.player, at); } // back where it stood: the Cleaver's weighted swings lunge (2026-11-14)
+function arm(g, clock, n = WEAPON_ARTS.arm.presses) { const at = { x: g.player.x, y: g.player.y }; for (let i = 0; i < n; i++) { press(g, clock, null); idle(g, clock, Math.max(40, Math.ceil(((g.player.attackReadyAt || 0) - clock.t) / 1000 / DT) + 1)); } Object.assign(g.player, at); } /* 2026-11-30: at least 40 frames, and past the Sky Hammer's slower cadence (every other weapon: 40 as before) */ // back where it stood: the Cleaver's weighted swings lunge (2026-11-14)
 // A press held for the grace and `seconds` more, then let go. Returns how long the charge itself was held at the release.
 function charge(g, clock, seconds) {
   press(g, clock); let last = 0, was = false;
@@ -59,8 +60,8 @@ function spy(g) { const log = []; const own = g.artBlow.bind(g); g.artBlow = (e,
 test('one data table: arming, the grace and the Quandrix slam\'s charge numbers', () => {
   assert.equal(WEAPON_ARTS.arm.presses, 3); assert.equal(WEAPON_ARTS.hold.grace, .2);
   assert.deepEqual([...C.perfect], [1, 1.3]); assert.equal(C.max, 2); assert.equal(C.perfectShare, 2.6); assert.equal(C.late, 1.4); assert.equal(C.overcharge, 1.6); assert.deepEqual([...C.early], [.3, 1.2]);
-  assert.deepEqual(WEAPON_ART_IDS, ['lava-slash', 'blade-stream', 'cinder-javelin', 'ki-blast', 'transpose', 'breach']); // 2026-11-29: Breach the Multiverse (drivers-whip.ts)
-  assert.deepEqual(WEAPON_ART_IDS.map(weaponOf), ['verge-cleaver', 'fourfold-daggers', 'cinder-pike', 'iron-fists', 'salvage-blade', 'drivers-whip']);
+  assert.deepEqual(WEAPON_ART_IDS, ['lava-slash', 'blade-stream', 'cinder-javelin', 'ki-blast', 'transpose', 'breach', 'impact-crater']); // 2026-11-29: Breach the Multiverse (drivers-whip.ts); 2026-11-30: Impact Crater (sky-hammer.ts)
+  assert.deepEqual(WEAPON_ART_IDS.map(weaponOf), ['verge-cleaver', 'fourfold-daggers', 'cinder-pike', 'iron-fists', 'salvage-blade', 'drivers-whip', 'sky-hammer']);
   assert.ok(Object.isFrozen(WEAPON_ARTS) && Object.isFrozen(A) && WEAPON_ART_IDS.every((id) => Object.isFrozen(A[id])));
   assert.equal(artWindow(0), 'early'); assert.equal(artWindow(.99), 'early'); assert.equal(artWindow(1), 'perfect'); assert.equal(artWindow(1.3), 'perfect'); assert.equal(artWindow(1.31), 'late'); assert.equal(artWindow(2), 'overcharge');
   assert.equal(artShare(0), .3); assert.ok(Math.abs(artShare(.5) - .75) < 1e-9); assert.equal(artShare(1.15), 2.6); assert.equal(artShare(1.6), 1.4); assert.equal(artShare(2.5), 1.6);
@@ -72,7 +73,7 @@ test('one data table: arming, the grace and the Quandrix slam\'s charge numbers'
 });
 
 test('five Lattice tool forms, selectable, each only with its own weapon', () => {
-  assert.equal(TOOL_FORM_KEYS.length, 14); // 2026-11-19: Rapid Reload (hit-cast-passives.ts), a pinned count Tim approved updating; 2026-11-29: Breach the Multiverse
+  assert.equal(TOOL_FORM_KEYS.length, 15); // 2026-11-19: Rapid Reload (hit-cast-passives.ts), a pinned count Tim approved updating; 2026-11-29: Breach the Multiverse; 2026-11-30: Impact Crater
   for (const id of WEAPON_ART_IDS) { assert.ok(TOOL_FORMS[id]); assert.ok(TOOL_FORM_KEYS.includes(`field:${id}`)); const f = fieldForm(`field:${id}`); assert.equal(f.name, A[id].name); assert.ok(f.text.length > 40); }
   for (const id of WEAPON_ART_IDS) for (const weapon of Object.keys(WEAPONS)) {
     const { s } = arena(id, { weapon }); assert.equal(artFor(s), weapon === weaponOf(id) ? id : null, `${id} with ${weapon}`);
