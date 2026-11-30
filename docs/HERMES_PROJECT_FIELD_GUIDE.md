@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — stones gather at any Might
+## Release 1129 — stones gather at any Might
 
 Tim (2026-11-30, live r1128): "Collecting them always says 'Nothing nearby responds', so I haven't been able to collect stones in the open world like I have been before", and the rock no longer falls when he collects. His save (Might 1, Focus 270, stone 1) shows 213 rocks chipped and broken, then only chips: he had retrained his stats (Oren Vale since release 347, the town Keepers since release 1090), and `validActions` offered `break` and `move` on a rock only at Might 3 (release 225). Since release 275 every rock gives its one stone on the chip and breaking only turns it to rubble (the state `renderer.ts` draws as low rubble), so at Might 1 the first Act took the stone with no visible change and every later Act said "Nothing nearby responds." beside a rock still standing. Not a recent regression: the gate and `interactions.ts` are unchanged since well before r1120; it appeared when his Might dropped.
 
