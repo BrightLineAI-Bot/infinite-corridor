@@ -1,6 +1,7 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
 import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.ts';
 import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.ts';
+import { WHIP_MOTION } from './drivers-whip.ts'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -19,6 +20,7 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   'quandrix-staff': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // a primary: held where every primary is (2026-11-13)
   'cinder-pike': Object.freeze({ hand: 'left', scale: 1, grip: 'pike' }),
   'drivers-whip': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Driver's Whip (2026-11-29): one-handed, where every primary is
+  'drivers-whip-out': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the whip while its lash is out (2026-11-30): the grip alone in the same hand, the lash lifted (close-view-companion-models.ts)
   'great-sweep': Object.freeze({ hand: 'right', scale: 1, grip: 'one' }), // 2026-11-14: in the right hand, so it is held beside the primary in the left (close-view-sweep-gear.ts)
   mirage: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   emitter: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
@@ -206,6 +208,43 @@ function sampleSwingActionPose(action, progress) {
 // reaches from that hand's shoulder: `pivot` (x mirrored for the left hand), `hand` the arc's radius; `guard` the hand not
 // cutting, held up in front of its own shoulder with its blade forward; `pitch` the blade's tilt (radians, + up); `twist`
 // the chest's turn into the cut at full sweep and `lean` forward (radians). Presentation only.
+// The Driver's Whip's three lashes (2026-11-30, the whip's visual passes; drivers-whip.ts WHIP_MOTION.close): the whip hand's
+// path, presentation only (the S strikes at the press). Per step three marks, `cock` (reached at WHIP_MOTION.close.at.cock),
+// `crack` (at .crack: the arm out as the lash unrolls to its tip) and `follow` (at .follow), then home to the carry by the
+// record's end. Each mark: `hand` [toward the whip arm's side, up, forward] in arm reaches from the whip shoulder; the grip's
+// `yaw` (radians; + turns its end toward the whip arm's side, 0 down the aim) and `pitch` (+ up; past a quarter turn it points
+// back over the shoulder); the chest's `twist` (+ toward the whip side) and `lean` (+ forward). The forehand comes from behind
+// the whip shoulder across the front, the backhand from across the chest back out, the crack from high over the shoulder
+// straight down the aim. Reduced motion holds the crack's mark (a still frame) with `reducedBody` of the body's turn and lean.
+export const CLOSE_VIEW_WHIP_THROWS = Object.freeze({
+  reducedBody: .55,
+  steps: Object.freeze([
+    Object.freeze({ name: 'forehand',
+      cock: Object.freeze({ hand: Object.freeze([.62, .22, -.18]), yaw: 2.3, pitch: .35, twist: .38, lean: -.04 }),
+      crack: Object.freeze({ hand: Object.freeze([.16, -.08, .92]), yaw: .05, pitch: -.38, twist: -.12, lean: .10 }),
+      follow: Object.freeze({ hand: Object.freeze([-.42, -.34, .58]), yaw: -1.15, pitch: -.62, twist: -.36, lean: .14 }) }),
+    Object.freeze({ name: 'backhand',
+      cock: Object.freeze({ hand: Object.freeze([-.38, .18, .3]), yaw: -2.0, pitch: .3, twist: -.36, lean: -.02 }),
+      crack: Object.freeze({ hand: Object.freeze([.22, -.08, .9]), yaw: -.05, pitch: -.38, twist: .1, lean: .1 }),
+      follow: Object.freeze({ hand: Object.freeze([.74, -.24, .36]), yaw: 1.3, pitch: -.55, twist: .34, lean: .12 }) }),
+    Object.freeze({ name: 'overhead crack',
+      cock: Object.freeze({ hand: Object.freeze([.18, .98, -.12]), yaw: 0, pitch: 1.95, twist: .12, lean: -.14 }),
+      crack: Object.freeze({ hand: Object.freeze([.1, .02, .94]), yaw: 0, pitch: -.45, twist: -.04, lean: .2 }),
+      follow: Object.freeze({ hand: Object.freeze([.06, -.42, .62]), yaw: 0, pitch: -1.05, twist: -.06, lean: .24 }) }),
+  ]),
+});
+// The whip hand at record progress `p` (0..1) of lash `step` (1..3): `out` gets hand [3], yaw, pitch, twist, lean and `weight`
+// (0 at both ends: the carry). The throw eases in to the crack and out of it; pure, no allocation beyond `out` (made once).
+export function sampleWhipThrow(step, p, out = { hand: [0, 0, 0] }) {
+  const S = CLOSE_VIEW_WHIP_THROWS.steps[Math.max(1, Math.min(3, Math.trunc(Number(step)) || 1)) - 1], T = WHIP_MOTION.close.at, q = unit(p);
+  const w = q < T.cock ? cutSmooth(q / T.cock) : q <= T.follow ? 1 : 1 - cutSmooth((q - T.follow) / (1 - T.follow));
+  const a = q < T.crack ? S.cock : S.crack, b = q < T.crack ? S.crack : S.follow, k = q < T.crack ? cutSmooth(Math.max(0, q - T.cock) / (T.crack - T.cock)) : cutSmooth((Math.min(q, T.follow) - T.crack) / (T.follow - T.crack));
+  const e = q < T.crack ? k * k : k; // the throw gathers speed into the crack
+  out.hand ||= [0, 0, 0]; for (let i = 0; i < 3; i++) out.hand[i] = a.hand[i] + (b.hand[i] - a.hand[i]) * e;
+  out.yaw = a.yaw + (b.yaw - a.yaw) * e; out.pitch = a.pitch + (b.pitch - a.pitch) * e; out.twist = a.twist + (b.twist - a.twist) * e; out.lean = a.lean + (b.lean - a.lean) * e;
+  out.weight = w; out.phase = q < T.cock ? 'cock' : q < T.crack ? 'throw' : q <= T.follow ? 'follow-through' : 'recovery'; out.name = S.name;
+  return out;
+}
 export const CLOSE_VIEW_DAGGER_CUTS = Object.freeze({
   pivot: Object.freeze([-.12, -.30, .26]), hand: .44, pitch: .10,
   guard: Object.freeze({ hand: Object.freeze([-.06, -.26, .36]), yaw: -.12, pitch: .55 }),
