@@ -43,7 +43,11 @@ export const STALKER = {
   forms: {
     cat: { speed: 3.3, range: 5, pounce: { warn: .45, time: .32, reach: 1.15, damage: 1 }, swipe: { warn: .3, reach: 1.5, damage: .8 }, spring: { distance: 3.4, time: .3 } },
     ape: { speed: 2.2, range: 6.5, fly: 9, stuck: .7, leap: { warn: .55, time: .6, radius: 1.4, lift: 2.2, damage: 1.1 }, fist: { warn: .35, reach: 1.55, damage: .9 }, spring: { distance: 3, time: .4 } },
-    pool: { speed: 5.2, time: 1.6, rise: .35, flank: [3, 4.5] },
+    // 2026-11-30 (Tim: "The Stalker spends too much time in mist form, or some form I can't target with my tools"): the pool came
+    // every second form (`every` was 2) and could not be struck from the slide to the end of the rise. Now every third form, and
+    // only the slide (and the split) is out of reach: the mouth rising round the Wayfarer and the rise back to a body can be hit
+    // (`exposed`: the acts in which the pool takes blows).
+    pool: { speed: 5.2, time: 1.6, rise: .35, flank: [3, 4.5], every: 3, exposed: ["mouthWarn", "mouth", "rise"] },
   },
   prowl: [.7, 1.5],
   afterimage: { charges: 3, gap: 3.5, recharge: 14, chance: .45, decoys: [1, 2], away: [3, 4.5] },
@@ -92,17 +96,24 @@ export const STALKER = {
   // scare... or it could be sitting in a tree, just waiting"): it comes out ahead of the Wayfarer, on the highest open ground it
   // finds, all but invisible and still; it springs when they come within `trigger` (or hit it, or after `max` s), fading in over
   // `reveal` s with a quick pounce or leap. Left far behind (`lose`), it creeps after them unseen.
-  lurk: { trigger: 3.4, reveal: .35, spring: .22, max: 40, lose: 13, creep: 1.4, alpha: .045 },
+  // 2026-11-30: `max` was 40 s; untouchable while it lies in wait, it now springs on its own after 12 s at most.
+  lurk: { trigger: 3.4, reveal: .35, spring: .22, max: 12, lose: 13, creep: 1.4, alpha: .045 },
   // The fog (Tim, 2026-11-01: "it could be coming toward you, and then it can go invisible and attack... when it gets close enough
   // it makes the fog, and then it goes invisible and strikes... the penumbra should be slightly blue"): on alternate hunts it comes
   // in the open; within `range` it fills the section with fog (`time` s) and veils itself, all but invisible (a faint blue glow,
   // its marks still shown) while it fights on. In the fight it veils again every `again` s for `again_time` s.
-  fog: { range: 6, time: 12, again: [24, 34], againTime: 7, alpha: .06 },
+  // 2026-11-30: veiled, it cannot be locked on to or aimed at by an art; the veil lasted as long as the fog (12 s on the approach,
+  // 7 s in the fight). Now the fog stays its length but the veil lifts after `veil` s and it fights on in the fog in plain sight.
+  fog: { range: 6, time: 12, again: [24, 34], againTime: 7, veil: 2.5, alpha: .06 },
   // The mirage (Tim, 2026-11-01): now and then it goes all but invisible for `time` s and fights by darting: it circles fast at
   // `orbit` tiles, cuts in at `dash` speed for one or two blows (`strikes`; the cat slashes, the gorilla punches), and springs out
   // again; the afterimage still turns blows. Some mirages bring the fog (`fogChance`); in one it may slip away to `hide.dist` and
   // heal (`hide.regen` of its health a second, at most `hide.cap` a mirage), glowing red while it does.
-  mirage: { every: [20, 30], time: 11, alpha: .06, speed: 6, orbit: 4, dash: 10, reach: 1.3, strikes: [1, 2], gap: .2, damage: .5, out: { dist: 3.4, time: .24 }, rest: [.5, 1.1], reachTime: 1.3, fogChance: .5, hideChance: .35, hide: { time: 5, dist: 8, regen: .02, cap: .05 } }, // hide: was regen .03, cap .15 (2026-11-14: across a long fight its mirages healed back about 70% of its health)
+  // 2026-11-30: the mirage hid it (no lock-on, no art) for all `time` s, about a quarter of a fight. Now it is hidden only while
+  // it circles (`rest`, at most 1.1 s at a time); it takes shape (`shown`: its alpha then) as it cuts in, for its blows, the spring
+  // out and the healing (`exposed` phases), so the cut in is its tell; a mirage is `time` 8 s (was 11) and a cut in that has not
+  // reached the Wayfarer turns away after `reachTime` .8 s (was 1.3).
+  mirage: { every: [20, 30], time: 8, alpha: .06, shown: .8, exposed: ["in", "strike", "out", "hide"], speed: 6, orbit: 4, dash: 10, reach: 1.3, strikes: [1, 2], gap: .2, damage: .5, out: { dist: 3.4, time: .24 }, rest: [.5, 1.1], reachTime: .8, fogChance: .5, hideChance: .35, hide: { time: 5, dist: 8, regen: .02, cap: .05 } }, // hide: was regen .03, cap .15 (2026-11-14: across a long fight its mirages healed back about 70% of its health)
   // How it comes for you, by turns (Tim: "it doesn't always have to be lying in wait... running at you from across the section...
   // slowly stalking towards you and then start running... flying in if it's in the gorilla form... or lying in wait invisible").
   approach: { styles: ["lurk", "run", "fog", "creep", "fly"], far: [10, 13], creepSpeed: .35, creepUntil: 6, flyTime: 1.1 },
@@ -121,7 +132,11 @@ export const STALKER = {
   },
   // The mist (Tim, 2026-11-01): it turns to mist, surrounds the Wayfarer and rushes through them; each pass that touches them rots
   // a tenth of their maximum health away until they rest (rot past their whole health kills).
-  mist: { every: 5, gather: .55, ring: 1, radius: 2.6, spin: 4.2, passes: 3, pass: .38, between: .3, touch: .8, rot: .1 },
+  // 2026-11-30 (Tim: "spends too much time in mist form"): it was the mist every fifth form (`every` 5), each 3.8 s out of reach
+  // (gather .55, ring 1, three passes and three .3 s turns, the last turn after the last pass). Now every seventh form; the
+  // gathering can be struck (`exposed`), the ring is .4 s, the turns .2 s and it re-forms as the last pass ends: about 1.9 s
+  // untouchable. Three passes, each a tenth of rot, as before.
+  mist: { every: 7, gather: .55, ring: .4, radius: 2.6, spin: 4.2, passes: 3, pass: .38, between: .2, touch: .8, rot: .1, exposed: ["mistGather"] },
   energized: { every: [14, 20], time: 6, aura: 1.15, tick: .8, damage: .35, reduce: .5, sphere: { speed: 4.6, life: 3, radius: .8, damage: 1.1 } },
   shield: { burst: .12, window: 2, time: 3, cooldown: 14, reduce: .75, speed: 2.4 },
   climb: { stuck: .5, hop: 3.4, hopTime: .45, hopLift: 1.1, speed: 2.6, time: 4 },
@@ -244,7 +259,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function unit(x, y) { const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; }
 const chance = (key) => (hashSeed(key) % 1000) / 1000;
 
-function setAct(e, kind, t, extra = {}) { e.stalkAct = { kind, t, total: t, ...extra }; }
+function setAct(e, kind, t, extra = {}) { e.stalkAct = { kind, t, total: t, ...extra }; const X = shapeless(e.stalkForm); if (X) e.untargetable = !X.includes(kind); }
+// The pool and the mist are out of reach except in their `exposed` acts (2026-11-30); null for the cat and the ape.
+const shapeless = (form) => form === "pool" ? STALKER.forms.pool.exposed : form === "mist" ? STALKER.mist.exposed : null;
 // The awakened Great Sweep's freeze (great-sweep.ts SWEEP_FREEZE): whatever it was winding up or doing is dropped, and the
 // tendrils it called up that have not yet broken the ground never do; once thawed it begins its form afresh (updateStalker
 // begins a form when it has no act; its kin run again).
@@ -265,13 +282,15 @@ function landing(w, to, from) {
   for (let r = .6; r <= 2.4; r += .6) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = { x: to.x + Math.cos(a) * r, y: to.y + Math.sin(a) * r }; if (w.open(q.x, q.y)) return q; }
   return from ? { x: from.x, y: from.y } : null;
 }
+// The mist re-forms as the cat where it stands (or near the Wayfarer).
+function mistEnds(e, w) { const q = landing(w, e, null) || landing(w, w.player, null); if (q) { e.x = q.x; e.y = q.y; } e.stalkForm = "cat"; beginForm(e, w, "cat"); }
 // What it turns into next: the ape when the cat cannot reach (or the Wayfarer stands high above it), now and then the pool to
 // come at them from another side, otherwise the cat or the ape.
 export function nextForm(e, w) {
   const n = (e.stalkCycle = (e.stalkCycle || 0) + 1), high = w.elev ? Math.abs((w.elev(w.player.x, w.player.y) || 0) - (w.elev(e.x, e.y) || 0)) >= 2 : false;
   if (high || (e.stalkStuck || 0) >= STALKER.forms.ape.stuck) return "ape";
   if (n % STALKER.mist.every === STALKER.mist.every - 1 && e.stalkForm !== "mist") return "mist";
-  if (n % 2 === 0 && e.stalkForm !== "pool") return "pool";
+  if (n % STALKER.forms.pool.every === 0 && e.stalkForm !== "pool") return "pool";
   return hashSeed(`${e.id}:form:${n}`) % 2 ? "ape" : "cat";
 }
 function beginForm(e, w, form) {
@@ -302,7 +321,7 @@ function updateKin(e, w, dt) {
 // Returns true when the blow was turned.
 export function stalkerAfterimage(e, w) {
   const A = STALKER.afterimage, last = e.stalkLastHp;
-  if (!(Number.isFinite(last) && e.hp < last && e.hp > 0) || e.untargetable) return false;
+  if (!(Number.isFinite(last) && e.hp < last && e.hp > 0) || e.untargetable || shapeless(e.stalkForm)) return false; // a blow on the exposed pool or mist lands
   e.stalkBlows = (e.stalkBlows || 0) + 1;
   if (!(e.stalkCharges > 0) || (e.stalkDodgeGap || 0) > 0 || chance(`${e.id}:afterimage:${e.stalkBlows}`) >= A.chance) return false;
   e.hp = last; e.stalkCharges -= 1; e.stalkDodgeGap = A.gap; e.hitFlash = 0;
@@ -412,6 +431,14 @@ function tickErupts(e, w, dt) {
 }
 
 // The cat's moves in order; how close each wants to be.
+// The tide's waves (`e.stalkWaves`, at most `cat.tide.widths` of them): each rolls on its course and hits once; gone when all are spent.
+function tickWaves(e, w, dt) {
+  if (!e.stalkWaves?.length) return; const T = STALKER.cat.tide, p = w.player;
+  for (const q of e.stalkWaves) { if (q.delay > 0) { q.delay -= dt; continue; } q.d = Math.min(T.length, q.d + T.speed * dt);
+    const cx = q.ox + Math.cos(q.aim) * q.d, cy = q.oy + Math.sin(q.aim) * q.d, along = (p.x - cx) * Math.cos(q.aim) + (p.y - cy) * Math.sin(q.aim), perp = -(p.x - cx) * Math.sin(q.aim) + (p.y - cy) * Math.cos(q.aim);
+    if (!q.hit && Math.abs(along) <= T.depth && Math.abs(perp) <= q.width / 2 && w.hurt(e, Math.max(1, Math.ceil((e.damage || 1) * T.damage[q.n])))) q.hit = true; }
+  if (e.stalkWaves.every((q) => q.d >= T.length)) e.stalkWaves = null;
+}
 export function catMoveNext(e) { const P = STALKER.cat.pick; return P[((e.stalkCatSeq = (e.stalkCatSeq || 0) + 1) - 1) % P.length]; }
 const catRange = (move) => move === "flurry" ? STALKER.cat.flurry.range : move === "tide" ? STALKER.cat.tide.range : STALKER.forms.cat.range;
 // The little chomping puddles (at most `cap`): they roam toward the Wayfarer, mark a bite under them, and bite.
@@ -435,9 +462,9 @@ function tickChompers(e, w, dt) {
 export function stalkerFog(e, w, dt) {
   const G = STALKER.fog, p = w.player;
   if (e.stalkVeil > 0) { e.stalkVeil = Math.max(0, e.stalkVeil - dt); e.hidden = e.stalkVeil > 0; if (!e.hidden) e.stalkFogClock = roll(`${e.id}:fogagain:${e.stalkCycle || 0}`, G.again); return; }
-  const veil = (time) => { e.stalkVeil = time; e.hidden = true; w.fogged?.(e, time); };
+  const veil = (time) => { e.stalkVeil = Math.min(time, G.veil); e.hidden = true; w.fogged?.(e, time); }; // the fog stays `time` s, the veil `veil` s
   if (e.stalkFogPlan) { if (dist(e, p) <= G.range) { e.stalkFogPlan = false; veil(G.time); } return; }
-  if (e.stalkForm === "pool" || e.stalkForm === "mist") return;
+  if (e.stalkForm === "pool" || e.stalkForm === "mist" || e.stalkMirage) return; // 2026-11-30: not in a mirage either (the two ran together)
   e.stalkFogClock = (e.stalkFogClock ?? roll(`${e.id}:fogfirst`, G.again)) - dt;
   if (e.stalkFogClock <= 0) veil(G.againTime);
 }
@@ -501,7 +528,7 @@ export function stalkerMirage(e, w, dt) {
       const room = M.hide.cap * e.maxHp - m.healed, gain = Math.min(room, M.hide.regen * e.maxHp * dt); e.stalkRegen = gain > 0; if (gain > 0) { e.hp = Math.min(e.maxHp, e.hp + gain); m.healed += gain; e.stalkLastHp = e.hp; }
       if (m.pt <= 0) { m.phase = "orbit"; m.hid = true; e.stalkRegen = false; m.pt = roll(`${e.id}:mrest4:${m.n}`, M.rest); } break; }
   }
-  e.facingX = p.x >= e.x ? 1 : -1;
+  e.facingX = p.x >= e.x ? 1 : -1; e.hidden = !M.exposed.includes(m.phase) || (e.stalkVeil || 0) > 0;
   return true;
 }
 
@@ -628,8 +655,8 @@ export function updateStalker(e, w) {
     return;
   }
   if (e.stalkAct?.kind === "wait") beginForm(e, w, e.stalkForm);
-  if (stalkerMirage(e, w, dt)) { tickShots(e, w, dt); tickErupts(e, w, dt); tickChompers(e, w, dt); if (e.stalkSlash) { e.stalkSlash.t -= dt; if (e.stalkSlash.t <= 0) e.stalkSlash = null; } if (e.stalkStrike) { e.stalkStrike.t -= dt; if (e.stalkStrike.t <= 0) e.stalkStrike = null; } return; }
-  tickEnergy(e, w, dt); tickTurret(e, w, dt); tickShots(e, w, dt); tickErupts(e, w, dt); tickChompers(e, w, dt);
+  if (stalkerMirage(e, w, dt)) { tickShots(e, w, dt); tickWaves(e, w, dt); tickErupts(e, w, dt); tickChompers(e, w, dt); if (e.stalkSlash) { e.stalkSlash.t -= dt; if (e.stalkSlash.t <= 0) e.stalkSlash = null; } if (e.stalkStrike) { e.stalkStrike.t -= dt; if (e.stalkStrike.t <= 0) e.stalkStrike = null; } return; }
+  tickEnergy(e, w, dt); tickTurret(e, w, dt); tickShots(e, w, dt); tickWaves(e, w, dt); tickErupts(e, w, dt); tickChompers(e, w, dt);
   if (e.stalkConeFlash) { e.stalkConeFlash.t -= dt; if (e.stalkConeFlash.t <= 0) e.stalkConeFlash = null; }
   e.stalkShieldAim = Math.atan2(p.y - e.y, p.x - e.x);
   if ((e.stalkShield || 0) > 0 && e.stalkAct?.kind !== "guard" && e.stalkForm !== "pool" && e.stalkForm !== "mist" && !["leap", "hop", "climb", "pounce", "flurry", "tide", "tideWarn"].includes(e.stalkAct?.kind)) setAct(e, "guard", e.stalkShield);
@@ -730,7 +757,7 @@ export function updateStalker(e, w) {
       // The mist surrounds the Wayfarer, wheeling round them.
       const M = STALKER.mist; a.ang += M.spin * dt; const nx = p.x + Math.cos(a.ang) * M.radius, ny = p.y + Math.sin(a.ang) * M.radius * .8;
       if ((w.free || w.open)(nx, ny)) { e.x = nx; e.y = ny; }
-      if (a.t <= 0) { if (a.passes >= M.passes) { const q = landing(w, e, null) || landing(w, p, null); if (q) { e.x = q.x; e.y = q.y; } e.stalkForm = "cat"; beginForm(e, w, "cat"); break; }
+      if (a.t <= 0) { if (a.passes >= M.passes) { mistEnds(e, w); break; }
         setAct(e, "mistPass", M.pass, { ang: a.ang, passes: a.passes, from: { x: e.x, y: e.y }, to: { x: 2 * p.x - e.x, y: 2 * p.y - e.y }, struck: false }); }
       break;
     }
@@ -739,7 +766,7 @@ export function updateStalker(e, w) {
       const M = STALKER.mist, k = 1 - Math.max(0, a.t) / a.total, nx = a.from.x + (a.to.x - a.from.x) * k, ny = a.from.y + (a.to.y - a.from.y) * k;
       if ((w.free || w.open)(nx, ny)) { e.x = nx; e.y = ny; }
       if (!a.struck && dist(e, p) <= M.touch) { a.struck = true; w.rot?.(e, M.rot); }
-      if (a.t <= 0) setAct(e, "mistRing", M.between, { ang: Math.atan2(e.y - p.y, e.x - p.x) + .9, passes: a.passes + 1 });
+      if (a.t <= 0) { if (a.passes + 1 >= M.passes) mistEnds(e, w); else setAct(e, "mistRing", M.between, { ang: Math.atan2(e.y - p.y, e.x - p.x) + .9, passes: a.passes + 1 }); } // 2026-11-30: no turn after the last pass
       break;
     }
     case "slide": {
@@ -767,13 +794,11 @@ export function updateStalker(e, w) {
     }
     case "tideWarn": if (a.t <= 0) { const T = S.cat.tide; e.untargetable = true; e.stalkWaves = T.widths.map((wd, i) => ({ ox: e.x, oy: e.y, aim: a.aim, d: 0, width: wd, delay: i * T.gap, hit: false, n: i })); setAct(e, "tide", T.length / T.speed + T.gap * (T.widths.length - 1) + .1, { aim: a.aim }); } break;
     case "tide": {
-      // It is the first wave; the others follow it, each wider.
+      // It is the first wave; the others follow it, each wider (tickWaves). 2026-11-30: it re-forms where the first wave breaks,
+      // while the wider waves roll on behind it (it was out of reach until the last had run its course).
       const T = S.cat.tide, w0 = e.stalkWaves?.[0];
-      for (const q of e.stalkWaves || []) { if (q.delay > 0) { q.delay -= dt; continue; } q.d = Math.min(T.length, q.d + T.speed * dt);
-        const cx = q.ox + Math.cos(q.aim) * q.d, cy = q.oy + Math.sin(q.aim) * q.d, along = (p.x - cx) * Math.cos(q.aim) + (p.y - cy) * Math.sin(q.aim), perp = -(p.x - cx) * Math.sin(q.aim) + (p.y - cy) * Math.cos(q.aim);
-        if (!q.hit && Math.abs(along) <= T.depth && Math.abs(perp) <= q.width / 2 && w.hurt(e, Math.max(1, Math.ceil((e.damage || 1) * T.damage[q.n])))) q.hit = true; }
       if (w0) { const tx = w0.ox + Math.cos(w0.aim) * w0.d, ty = w0.oy + Math.sin(w0.aim) * w0.d; if ((w.free || w.open)(tx, ty)) { e.x = tx; e.y = ty; } }
-      if (a.t <= 0) { e.stalkWaves = null; e.untargetable = false; const q = landing(w, e, null) || landing(w, p, null); if (q) { e.x = q.x; e.y = q.y; } setAct(e, "spring", F.spring.time, { from: { x: p.x, y: p.y } }); }
+      if (a.t <= 0 || !w0 || w0.d >= T.length) { e.untargetable = false; const q = landing(w, e, null) || landing(w, p, null); if (q) { e.x = q.x; e.y = q.y; } setAct(e, "spring", F.spring.time, { from: { x: p.x, y: p.y } }); }
       break;
     }
     case "rise": if (a.t <= 0) { const f = hashSeed(`${e.id}:rise:${e.stalkCycle}`) % 2 ? "cat" : "ape"; e.stalkForm = f; beginForm(e, w, f); } break;

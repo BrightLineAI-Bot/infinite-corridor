@@ -16,7 +16,7 @@ const findCrater = (seed) => { if (craters.has(seed)) return craters.get(seed); 
   craters.set(seed, spot); return spot; };
 // Through the crater's door on the land, as a player does (Act on the door).
 function enter(seed, { robot = false, wood = 0, stone = 0 } = {}) {
-  const [x, y] = findCrater(seed), s = freshSave(); s.seed = seed; if (robot) s.mech = { built: true, active: true, mode: 'robot', plate: 10 }; s.materials = { ...(s.materials || {}), wood, stone };
+  const [x, y] = findCrater(seed), s = freshSave(); s.seed = seed; s.mech = { built: true, active: robot, mode: 'robot', plate: 10 }; /* 2026-11-30: a crater opens only once the robot is yours (crater-gate.ts); on foot, the robot built but stowed */ s.materials = { ...(s.materials || {}), wood, stone };
   const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = [];
   const o = g.map.objects.find((q) => q.dungeonType === 'canyon'); g.player.x = o.x; g.player.y = o.y; g.message = '';
   const r = g.interact('enter', o.id); assert.ok(r.ok, r.message); assert.equal(g.area, 'dungeon'); assert.ok(g.map.canyon, 'a crater');

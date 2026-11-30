@@ -65,7 +65,7 @@ test('awakened Iron Fists: the kick is the fourth step on the same rhythm; a lap
     assert.equal(g.fistCombo.step, 3); assert.equal(g.fistRecoverUntil, clock.t + F.gate * 1000); assert.equal(g.fistNextStep(clock.t + 300), 1, 'unawakened: the uppercut loops to the cross'); }
 });
 
-test('artBlocked: no charge starts or releases mounted, aboard, gliding, falling, plunging, in the robot, swimming or diving; the stored charge is kept', () => {
+test('artBlocked: no charge starts or releases mounted, aboard, gliding, falling, plunging, on the drone, swimming or diving; the stored charge is kept (the robot and power suit allow arts: Tim, 2026-11-30; tests/transpose-passive.test.ts)', () => {
   const { s, g, clock } = arena('verge-cleaver', { foes: [[1.4, 0]], awakened: false, art: 'lava-slash' });
   assert.equal(g.artBlocked(clock.t), false);
   const states = {
@@ -75,7 +75,6 @@ test('artBlocked: no charge starts or releases mounted, aboard, gliding, falling
     falling: [() => { g.fall = { z: 2, vz: -1, from: 3 }; }, () => { g.fall = null; }],
     plunging: [() => { g.plunge = { start: clock.t, until: clock.t + 200 }; }, () => { g.plunge = null; }],
     'plunge recovery': [() => { g.plungeRecoverUntil = clock.t + 300; }, () => { g.plungeRecoverUntil = 0; }],
-    robot: [() => { s.mech = { active: true, mode: 'robot' }; }, () => { delete s.mech; }],
     drone: [() => { s.mech = { active: true, mode: 'drone' }; }, () => { delete s.mech; }],
     swimming: [() => { g.swimming = true; }, () => { g.swimming = false; }],
     diving: [() => { g.map.underwater = true; }, () => { delete g.map.underwater; }],

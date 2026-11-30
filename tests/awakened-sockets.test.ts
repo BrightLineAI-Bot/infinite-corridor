@@ -31,7 +31,7 @@ test('awakening opens the socket at once, keeping the glyphs; the smith\'s socke
   s.equipment.primary = normalizeSockets(relic('primary', 'Verge Cleaver', 'impact', { glyphs: ['ignite', 'echo', 'leech'] }));
   const r = awaken(s, 'primary'); assert.equal(r.ok, true, r.message); assert.match(r.message, /new glyph socket/);
   assert.deepEqual(s.equipment.primary.glyphs, ['ignite', 'echo', 'leech', null]); assert.equal(s.materials.lumenDust, 50 - AWAKEN_COST);
-  const k = addSocket(s, 'primary'); assert.equal(k.ok, true, k.message); assert.match(k.message, /5 now/);
+  const k = addSocket(s, 'primary'); assert.equal(k.ok, true, k.message); assert.match(k.message, /4 now\. A fifth waits/); /* 2026-11-30: a locked fifth is not counted until 1,000 sections out (glyphs.ts socketsShown) */
   assert.deepEqual(s.equipment.primary.glyphs, ['ignite', 'echo', 'leech', null, null]);
   s.equipment.primary.glyphs = ['ignite', 'echo', 'leech', 'chain', 'tether'];
   assert.equal(saveGlyphLayout(s, 'melee').ok, true); assert.deepEqual(s.glyphLayouts.melee, ['ignite', 'echo', 'leech', 'chain', 'tether']);
