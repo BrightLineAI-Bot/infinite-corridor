@@ -15,29 +15,30 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1120 (this merge, #792); production serves `r1084-63d231dd5b0b` (Publish run 198, succeeded 2026-11-28; gh-pages identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1121 (this merge, #794); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1120 | Claude | claude/beast-fullbuild-shatter / #792 | world beasts sized for full builds; Shatterpoint on poise breaks | Merged (#792); preview follows. |
-| 1119 | Claude | claude/fists-trim / #791 | the Iron Fists trim | Merged (#791); preview follows. |
-| 1118 | Claude | claude/beast-tank-health / #790 | Beast endurance | Merged (#790); preview follows. |
-| 1117 | Claude | claude/hand-yank-flashes / #789 | Mage's Hand pulls hard again; the Severed and Encumbered flashes | Merged (#789); preview follows. |
-| 1116 | Claude | claude/might-mastery-curve / #788 | a slower Might Mastery | Merged (#788); preview follows. |
-| 1115 | Claude | claude/afterimage-shares / #787 | afterimage punches at 50%, 25% and 15% | Merged (#787); preview follows. |
-| 1114 | Claude | claude/beast-torment / #786 | Beast Torment | Merged (#786); preview follows. |
-| 1113 | Claude | claude/might-rework / #785 | the Might rework | Merged (#785); preview follows. |
-| 1112 | Claude | claude/region-step-1129 / #784 | The Frozen Sea | Merged (#784); preview follows. |
-| 1111 | Claude | claude/cripple-parity / #783 | the Cripple kit balance pass, Essence Walk's stamina boost and Echo damage-taken | Merged (#783); preview follows. |
-| 1110 | Claude | claude/plague-mines / #782 | Plague Mines | Merged (#782); preview follows. |
-| 1109 | Claude | claude/drivers-whip / #781 | The Driver's Whip, Cripple clones and Breach the Multiverse | Merged (#781); preview follows. |
-| 1108 | Claude | claude/cripple-spells / #780 | Cripple Vortex and Kneecapper | Merged (#780); preview follows. |
-| 1107 | Claude | claude/infector-mite / #779 | Cripple damage and the Infector Mite | Merged (#779); preview follows. |
-| 1106 | Claude | claude/hotfix-body-swap-import / #778 | Hotfix: action menus open again | Merged (#778); preview follows. |
-| 1105 | Claude | claude/wraith-cape / #777 | The Wraith cloak | Merged (#777); preview follows. |
-| 1104 | Claude | claude/cache-last / #776 | Wardrobe caches laid last in a crossing | Merged (#776); preview follows. |
+| 1121 | Claude | claude/status-markers / #794 | status markers over marked foes | Merged (#794); preview follows. |
+| 1120 | Claude | claude/beast-fullbuild-shatter / #792 | world beasts sized for full builds; Shatterpoint on poise breaks | Merged (#792); published in `r1120`. |
+| 1119 | Claude | claude/fists-trim / #791 | the Iron Fists trim | Merged (#791); published in `r1119`. |
+| 1118 | Claude | claude/beast-tank-health / #790 | Beast endurance | Merged (#790); published in `r1119`. |
+| 1117 | Claude | claude/hand-yank-flashes / #789 | Mage's Hand pulls hard again; the Severed and Encumbered flashes | Merged (#789); published in `r1119`. |
+| 1116 | Claude | claude/might-mastery-curve / #788 | a slower Might Mastery | Merged (#788); published in `r1119`. |
+| 1115 | Claude | claude/afterimage-shares / #787 | afterimage punches at 50%, 25% and 15% | Merged (#787); published in `r1119`. |
+| 1114 | Claude | claude/beast-torment / #786 | Beast Torment | Merged (#786); published in `r1119`. |
+| 1113 | Claude | claude/might-rework / #785 | the Might rework | Merged (#785); published in `r1119`. |
+| 1112 | Claude | claude/region-step-1129 / #784 | The Frozen Sea | Merged (#784); published in `r1119`. |
+| 1111 | Claude | claude/cripple-parity / #783 | the Cripple kit balance pass, Essence Walk's stamina boost and Echo damage-taken | Merged (#783); published in `r1119`. |
+| 1110 | Claude | claude/plague-mines / #782 | Plague Mines | Merged (#782); published in `r1119`. |
+| 1109 | Claude | claude/drivers-whip / #781 | The Driver's Whip, Cripple clones and Breach the Multiverse | Merged (#781); published in `r1119`. |
+| 1108 | Claude | claude/cripple-spells / #780 | Cripple Vortex and Kneecapper | Merged (#780); published in `r1119`. |
+| 1107 | Claude | claude/infector-mite / #779 | Cripple damage and the Infector Mite | Merged (#779); published in `r1119`. |
+| 1106 | Claude | claude/hotfix-body-swap-import / #778 | Hotfix: action menus open again | Merged (#778); published in `r1106-80d0893d6351`. |
+| 1105 | Claude | claude/wraith-cape / #777 | The Wraith cloak | Merged (#777); published in `r1106-80d0893d6351`. |
+| 1104 | Claude | claude/cache-last / #776 | Wardrobe caches laid last in a crossing | Merged (#776); published in `r1104-7d110867219e`. |
 | 1103 | Claude | claude/cosmetics-wraith-armour / #774 | Cosmetics: Wraith armour | Merged (#774); preview follows. |
 | 1102 | Claude | claude/cosmetics-crystal-armour / #773 | Cosmetics: Crystalline armour | Merged (#773); preview follows. |
 | 1101 | Claude | claude/cosmetics-wraithsteel / #772 | Cosmetics: the Wraithsteel set | Merged (#772); preview follows. |
@@ -477,6 +478,11 @@ Main is at r1120 (this merge, #792); production serves `r1084-63d231dd5b0b` (Pub
 
 | Release | Candidate | Published | Notes |
 |---|---|---|---|
+| 1120 | r1120-51feed6ead49 | 2026-11-30 (UTC) | World beasts sized for full builds; Shatterpoint on poise breaks. Fable review (1119→1120): no blockers; r1119 saves with live beasts re-tune keeping wounds. Publish run 202 succeeded; gh-pages release-identity names commit 51feed6ead49. |
+| 1119 | r1119-7b1b4497a71f | 2026-11-29 | Includes r1107–r1119: the Cripple kit, the Frozen Sea, the Might rework, Beast Torment and endurance, the Iron Fists trim. Fable review (1106→1119): no blockers; 63 r1106 saves loaded. Publish run 201 succeeded; gh-pages release-identity names commit 7b1b4497a71f. |
+| 1106 | r1106-80d0893d6351 | 2026-11-29 | Hotfix: action menus open again (BODY_SWAP import), with r1105 (the Wraith cloak). Publish run 200. |
+| 1104 | r1104-7d110867219e | 2026-11-29 | Includes r1085–r1104 (cosmetics, the Wardrobe, Pentagons on the Atlas, Waystone warp, Crossing Sigils, body swap). Publish run 199. |
+| 1084 | r1084-63d231dd5b0b | 2026-11-28 | Close View everywhere but dungeons. Publish run 198. |
 | 1050 | r1050-2ea30cdbc905 | 2026-11-20 (ET) | Prior session's Publish run 44858081445 succeeded (2026-11-21 02:50 UTC); current gh-pages release identity names commit 2ea30cdbc905c14a7611a149037f3b2f97e03cba and tree aac699a1de5e57bc307977a648d3d3258b57b160. Review and gameplay acceptance are not independently re-certified by this log correction. |
 | 984 | r984-93a51644afcb | 2026-11-17 | Astra review (975→984): no blockers. Exact CI and Preview passed. In-app visual check verified Pentagon Heart Standard View and Close View creature combat. Publish run 44133760575 succeeded; gh-pages identity and Options → System confirmed the live candidate. |
 | 975 | r975-6689d7c92177 | 2026-11-15 | Includes r973 (dark boss themes) and r974 (dino duel). Fable review (972→975): no blockers; full npm test 4851/4851. Publish run 43699675820; gh-pages release-identity and the in-game string name the candidate. Non-blocking notes passed to the other session (duel rockfall collateral, duel grab placement, stale feint, legacy hit rate, legacy aggro LOS, menace duck). |

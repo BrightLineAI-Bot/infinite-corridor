@@ -11,9 +11,10 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { PLAGUE_GAS, plagued, gasTakenScale } from "./plague-mines.ts"; // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.ts"; // the gas's damage-taken mark (Tim's Cripple kit, step 4)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
+import { CRIPPLE, crippleStacks } from "./cripple.ts"; // the overhead marks (FOE_MARKS): Cripple's stack pip
 import { freezeRow } from "./great-sweep.ts"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
@@ -491,6 +492,98 @@ export function drawProcFlashes(ctx, game, toScreen, s) {
     ctx.globalAlpha = 1; ctx.lineCap = "butt";
   }
 }
+
+// ---------------------------------------------------------------- the overhead marks (FOE_MARKS)
+// Tim, 2026-11-30: "put different markers on top of the enemies' heads so I know they're marked". While a foe carries one of the
+// Wayfarer's marks, a row of small icons floats over it (over its health bar in Standard View; over its head in Close View), one
+// an active mark, in `order`, at most `cap` (the later ones give way). Each icon is a dark disc with its own colour AND its own
+// shape (never colour alone), and a thin ring in that colour that runs down as the mark's time runs out:
+//   tempo       Tempo's window (+25% taken): a gold metronome (a triangle, its needle ticking; still under Reduced Motion)
+//   gas         Plague Mines' gas (+15% taken): a sickly green droplet (the ring stays full while it stands in gas)
+//   encumbered  Encumbered (+5% taken, 10 s): a blue weight (a block with its handle)
+//   dusk        Arcane Edge's Dusk weaken (its blows deal less): a violet crescent
+//   cripple     Cripple's stacks: a red ringed disc with the stack count (Close View only: Standard View keeps its badge beside the foe)
+// Presentation only: read from the marks themselves each frame (never saved, nothing new on the foe); one fixed row record
+// (FOE_MARK_ROW) reused for every foe, so a frame allocates nothing. Options → Accessibility → Status markers turns them off.
+export const FOE_MARKS = Object.freeze({
+  cap: 4, // icons over one foe at most
+  order: Object.freeze(["tempo", "gas", "encumbered", "dusk", "cripple"]),
+  std: Object.freeze({ size: .17, min: 6, max: 9, lift: 3, label: .3 }), // Standard View: icon radius `size` of a tile (px clamp), `lift` px over the health bar
+  // (over a named foe's label: `label` of a tile over where the label sits)
+  close: Object.freeze({ size: .14, min: 6, max: 10, lift: 3, label: .32 }), // Close View: `size` of a tile at the foe's depth, `lift` px over the lock pip's place
+  // (a named foe: `label` of a tile at its depth higher, over its label)
+  gap: .35, // between icons, a share of the radius
+  back: "rgba(10,8,14,.8)", ring: "rgba(255,255,255,.16)",
+  tempo: Object.freeze({ color: "#ffc93a", ink: "#4a3000", swing: .55, hz: 2 }), // the needle's swing (rad) and beats a second
+  gas: Object.freeze({ color: "#9be35a", ink: "#1d3a0c" }),
+  encumbered: Object.freeze({ color: "#4f9dff", ink: "#0b2350" }),
+  dusk: Object.freeze({ color: "#b886ff", ink: "#26103f" }),
+  cripple: Object.freeze({ color: "#ff5a5a", ink: "#fff1f1" }),
+});
+const MARK_KINDS = FOE_MARKS.order.length;
+// The one row record: `n` icons, each `kind` (an index into FOE_MARKS.order) and `left` (the share of its time left, 0..1);
+// `count` Cripple's stacks. Filled by foeMarksOf, drawn by drawFoeMarks.
+export const FOE_MARK_ROW = { n: 0, kind: new Uint8Array(MARK_KINDS), left: new Float32Array(MARK_KINDS), count: 0 };
+const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
+function rowAdd(row, k, left) { if (row.n >= FOE_MARKS.cap) return; row.kind[row.n] = k; row.left[row.n] = clamp01(left); row.n++; }
+// The marks `e` carries at `now`, in order and capped, into `row`; returns how many. `cripple` false leaves Cripple out.
+export function foeMarksOf(e, now, row = FOE_MARK_ROW, cripple = true) {
+  row.n = 0; row.count = 0;
+  if (!e || e.dead || !Number.isFinite(now)) return 0;
+  const r = e[MARK];
+  if (r && r.vuln > now) rowAdd(row, 0, (r.vuln - now) / TEMPO.vulnMs);
+  const gas = plagueLeft(e, now); if (gas > 0) rowAdd(row, 1, gas / PLAGUE_GAS.linger);
+  if (r && r.enc > 0) rowAdd(row, 2, r.enc / (ENCUMBERED.durationMs / 1000));
+  if (r && r.weak > now) rowAdd(row, 3, (r.weak - now) / ARCANE_EDGE.dusk.ms);
+  if (cripple && row.n < FOE_MARKS.cap) { const n = crippleStacks(e); if (n > 0) { rowAdd(row, 4, (Number(e.cripple.left) || 0) / CRIPPLE.duration); row.count = n; } }
+  return row.n;
+}
+// Close View's list: the renderer's floor capture (which knows which foes are in sight and on the floor) notes each marked foe it
+// would draw a health bar for, at most 16; Close View then draws their rows over its scene (close-view.ts foeMarksOverlay).
+// A fixed list, emptied each capture; foe references only, never saved.
+export const FOE_MARK_SEEN = { n: 0, foes: new Array(16).fill(null) };
+export function foeMarksSeenReset() { const L = FOE_MARK_SEEN; for (let i = 0; i < L.n; i++) L.foes[i] = null; L.n = 0; }
+export function foeMarksSeenAdd(e) { const L = FOE_MARK_SEEN; if (L.n < L.foes.length) L.foes[L.n++] = e; }
+// Whether a foe carries a name label over it (an affix line, a rare pack's or a Fracture Warden's name: renderer.ts): the row
+// then rises over the label.
+export const foeLabelled = (e) => !!(e && (e.affixes?.length || e.warded || e.fracShaman || e.fracWarden || (e.fracRank === "rare" && e.packName)));
+// Whether the Wayfarer's settings show them (on unless turned off).
+export const foeMarksShown = (game) => game?.presentation?.foeMarks !== false;
+const MARK_FONT = { one: { px: 0, font: "" }, two: { px: 0, font: "" } }; // the stack count's fonts (one digit, two), rebuilt only when a size changes
+// Draws `row` centred on x, its icons' feet at y, each of radius R. `t` seconds (the metronome's tick); `still`: Reduced Motion
+// or safe mode, nothing moves.
+export function drawFoeMarks(ctx, row, x, y, R, t, still) {
+  const n = row.n; if (!(n > 0) || !(R > 0)) return;
+  const F = FOE_MARKS, step = R * (2 + F.gap), cy = y - R, lw = Math.max(1.2, R * .2);
+  let cx = x - (n - 1) * step / 2;
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 0; i < n; i++, cx += step) {
+    const k = row.kind[i], id = F.order[k], P = F[id];
+    ctx.fillStyle = F.back; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
+    ctx.lineWidth = lw; ctx.strokeStyle = F.ring; ctx.beginPath(); ctx.arc(cx, cy, R - lw * .5, 0, 6.2832); ctx.stroke(); // the clock's track
+    const left = row.left[i]; if (left > 0) { ctx.strokeStyle = P.color; ctx.beginPath(); ctx.arc(cx, cy, R - lw * .5, -1.5708, -1.5708 + left * 6.2832); ctx.stroke(); } // time left
+    const g = R * .62; ctx.fillStyle = P.color; ctx.strokeStyle = P.ink;
+    if (k === 0) { // the metronome: a triangle, a needle from its foot
+      ctx.beginPath(); ctx.moveTo(cx, cy - g); ctx.lineTo(cx + g * .78, cy + g * .72); ctx.lineTo(cx - g * .78, cy + g * .72); ctx.closePath(); ctx.fill();
+      const a = still ? .35 : Math.sin(t * Math.PI * 2 * P.hz) * P.swing, fx = cx, fy = cy + g * .55;
+      ctx.lineWidth = Math.max(1, R * .16); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + Math.sin(a) * g * 1.05, fy - Math.cos(a) * g * 1.05); ctx.stroke();
+    } else if (k === 1) { // the droplet
+      ctx.beginPath(); ctx.moveTo(cx, cy - g * 1.05); ctx.quadraticCurveTo(cx + g * .85, cy + g * .05, cx + g * .62, cy + g * .45); ctx.arc(cx, cy + g * .3, g * .62, .25, Math.PI - .25); ctx.quadraticCurveTo(cx - g * .85, cy + g * .05, cx, cy - g * 1.05); ctx.closePath(); ctx.fill();
+    } else if (k === 2) { // the weight: a handle ring over a block
+      ctx.lineWidth = Math.max(1, R * .18); ctx.strokeStyle = P.color; ctx.beginPath(); ctx.arc(cx, cy - g * .55, g * .3, 0, 6.2832); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - g * .5, cy - g * .2); ctx.lineTo(cx + g * .5, cy - g * .2); ctx.lineTo(cx + g * .85, cy + g * .8); ctx.lineTo(cx - g * .85, cy + g * .8); ctx.closePath(); ctx.fill();
+    } else if (k === 3) { // the crescent: a disc, a dark disc bitten out of it
+      ctx.beginPath(); ctx.arc(cx, cy, g * .9, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = F.back; ctx.beginPath(); ctx.arc(cx + g * .45, cy - g * .3, g * .78, 0, 6.2832); ctx.fill();
+    } else { // Cripple: the stack count
+      const two = row.count > 9, px = Math.max(two ? 6 : 7, Math.round(R * (two ? .92 : 1.15))), cache = two ? MARK_FONT.two : MARK_FONT.one; if (cache.px !== px) { cache.px = px; cache.font = `bold ${px}px system-ui,sans-serif`; }
+      ctx.lineWidth = Math.max(1, R * .14); ctx.strokeStyle = P.color; ctx.beginPath(); ctx.arc(cx, cy, g * 1.05, 0, 6.2832); ctx.stroke();
+      ctx.font = cache.font; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = P.ink; ctx.fillText(COUNTS[Math.min(COUNTS.length - 1, row.count)], cx, cy + R * .06);
+    }
+  }
+  ctx.restore();
+}
+const COUNTS = Array.from({ length: 21 }, (_, i) => String(i)); // the counts drawn, made once (Cripple caps at 10)
 
 // ---------------------------------------------------------------- Severed (SEVERED)
 const sevRow = (L, cls) => L[cls || "ordinary"] ?? L.ordinary;
