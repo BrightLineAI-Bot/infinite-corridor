@@ -113,7 +113,7 @@ export function validActions(o,s){
  if(o.strange&&!o.strangeUsed&&(o.kind==='rock'||o.kind==='tree'))return['touch']; // release 227: a strange stone is touched first (the rock rules below had hidden it since 215)
  if(o.kind==='tree'&&o.state!=='standing')return[];
  if(o.kind==='shrine')return[...(o.actions||[]).filter(a=>a!=='attune'&&!(o.state==='used'&&!['enter','exit','bypass'].includes(a))),'attune']; // Attune: constellation + respec (release 100)
- if(o.kind==='rock'&&o.state==='sealed')return[...(s.worldFlags[o.id+':chip']?[]:['chip']),...(s.stats.Might>=3?['break','move']:[])]; // release 225: anyone can chip one stone from a rock (275: chip, then break, before move, so Act gathers stone instead of rolling the rock away)
+ if(o.kind==='rock'&&o.state==='sealed')return[...(s.worldFlags[o.id+':chip']?[]:['chip']),...(s.stats.Might>=DIG.rockMight?['break','move']:o.environmental&&s.worldFlags[o.id+':chip']?['break']:[])]; // Tim 2026-11-30 ("collecting them always says 'Nothing nearby responds'"): a chipped open-world rock breaks to rubble at any Might, so a retrained Focus build still sees it gathered; moving it, and a story rock, keep DIG.rockMight // release 225: anyone can chip one stone from a rock (275: chip, then break, before move, so Act gathers stone instead of rolling the rock away)
  if(o.kind==='rock'&&o.state!=='sealed'&&!o.strange)return[]; // release 275: rubble and a rolled-aside rock take no more presses (they hid the next rock from Act)
  if(o.kind==='cache'&&o.state==='hidden'&&!s.worldFlags['rock-1:opened'])return[];
  if(o.kind==='townKeeper')return withReshape(o.actions||[]); // Tim 2026-11-28: the body swap beside retraining
