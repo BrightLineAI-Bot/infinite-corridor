@@ -10011,9 +10011,14 @@ export class Game {
     const w=Math.max(1,Number(m.width)||32),t=m.tiles?.[Math.floor(p.y+.75)*w+Math.floor(p.x+.5)];return !(t&&(t.courtyard===true||t.openAir===true||t.pentRoof===true||t.pentBalcony===true||t.kind==="yardGrass"));
   }
   closeViewAttackBufferEligible(now = 0) {
-    return (this.closeViewActionEligible() || !!this.swingWeaponKind() /* melee-swing.ts: the Cleaver's press buffers the same in every area and view */) && !this.fistsEquipped() && this.save.activeWeaponSlot !== "secondary"
-      && !this.cursed("attack", now) && !this.penned(now);
+    return (this.closeViewActionEligible() || !!this.swingWeaponKind() /* melee-swing.ts: the Cleaver's press buffers the same in every area and view */) && this.attackBufferBase(now);
   }
+  // The early-press grace (ACTION_MOTION.attackBufferMs) in every view (Tim, 2026-11-30: Standard View gets Close View's grace, so
+  // every tap counts toward a weapon art's presses): one slot, taken when the weapon is ready, never sooner. The Iron Fists keep
+  // their own gate (fistPress, IRON_FISTS.buffer); the tool slot, a curse on Attack and being penned refuse it, as in Close View.
+  // The Quandrix Staff keeps its own press outside Close View (quandrixPress: a tap in its cadence casts at the cadence, release 1062).
+  attackBufferBase(now = 0) { return !this.fistsEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
+  attackBufferEligible(now = 0) { return this.attackBufferBase(now) && (!this.quandrixEquipped() || this.closeViewActionEligible()); }
   ordinaryCloseViewBody() {
     const active = this.save.magicSkills?.active;
     return this.closeViewActionEligible() && !this.mechUp() && !this.mountRide() && !aboard(this.save)
@@ -10294,7 +10299,7 @@ export class Game {
   tickAttackBuffer(now = 0, input = null, dt = 0) {
     if (!(this.attackBufferUntil > 0)) return false;
     const ready0=this.player.attackReadyAt||0,lapsed=now>this.attackBufferUntil&&!(ready0<=this.attackBufferUntil&&ready0>now-Math.max(0,Number(dt)||0)*1000); // 2026-11-30: the weapon came ready within this frame's step and inside the window: the press is still owed (a press 104-120 ms early left a window narrower than a frame, and was often lost)
-    const eligible=this.attackBufferToolUse?((this.closeViewActionEligible()||this.fistsEquipped())&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)):this.attackBufferHoldOnly?this.heldPressEligible(now)/* PRIMARY_PRESS.heldWaitMs: a held press, any view */:this.closeViewAttackBufferEligible(now);
+    const eligible=this.attackBufferToolUse?((this.closeViewActionEligible()||this.fistsEquipped())&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)):this.attackBufferHoldOnly?this.heldPressEligible(now)/* PRIMARY_PRESS.heldWaitMs: a held press, any view */:this.attackBufferEligible(now)/* every view (Tim, 2026-11-30) */;
     if (lapsed || !eligible) { this.clearAttackBuffer(); return false; }
     if(this.attackBufferHoldOnly&&!input?.held?.('attack')){this.clearAttackBuffer();return false;} // IRON_FISTS.holdWait: an early press let go before its step could begin
     if(this.toolUseBlocksPrimary())return false;
@@ -13785,7 +13790,7 @@ export class Game {
       this.save.aimMode = "attack";
       this.save.toolMode = false;
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on
-      const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.closeViewAttackBufferEligible(now);
+      const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.attackBufferEligible(now) /* Close View's grace, every view (Tim, 2026-11-30) */;
       if(plunged){/* the press is the jump attack's */}
       else if(canStartupBuffer){this.attackBufferUntil=now+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=false;}
       else if(this.fistsEquipped()&&startupWait>0&&startupWait<=IRON_FISTS.holdWait*1000&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)){this.attackBufferUntil=now+startupWait+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=true;} // IRON_FISTS.holdWait: a held press before the step may begin waits for it
