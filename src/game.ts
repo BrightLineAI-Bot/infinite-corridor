@@ -1526,7 +1526,13 @@ export function scaledBonus(save, scaling, channel = "melee", derived = characte
   return base + (statRank(save, SCALING_STATS[scaling]) - statRank(save, magic ? "Focus" : "Might")) * k;
 }
 // The cadence of an ordinary press (a weapon without a weighted swing) and of a tool shot, before glyphs and armor speed.
-export const PRIMARY_PRESS = Object.freeze({ ms: 420 }), TOOL_PRESS = Object.freeze({ ms: 360 });
+// `heldWaitMs` (2026-11-30, Tim: "I hit an enemy 3 times... then I hold the attack button, and it won't create the Transpose
+// sigil"): a press the primary cannot take yet (its cadence, or a weighted swing short of its chain point) that is still HELD
+// waits up to this long and is taken when the weapon is ready, in every view, as the Iron Fists' held press does
+// (IRON_FISTS.holdWait). Before, it vanished in Standard View, so a hold begun inside the cadence was never a press: the
+// weapon art (weapon-arts.ts, armed by presses) stayed one press short and the hold charged nothing. A tap let go is dropped
+// as ever, so mashing is unchanged.
+export const PRIMARY_PRESS = Object.freeze({ ms: 420, heldWaitMs: 1000 }), TOOL_PRESS = Object.freeze({ ms: 360 });
 // Gear readout (Tim, 2026-11-18: Pack → Equipped showed tier, power, scaling and affixes, but not what the piece does). The
 // effective numbers of one piece as the Wayfarer wears it now: the hit before glyphs, timed buffs and the foe's own defence
 // (the same sums primaryAttack, fistPower and fireSecondary use), its reach and arc or its range, its pace, and for armor and
@@ -10275,14 +10281,26 @@ export class Game {
     return{released:false,cancelled:true};
   }
   clearAttackBuffer() { this.attackBufferUntil = 0; this.attackBufferToolUse=false; this.attackBufferHoldOnly=false; }
-  tickAttackBuffer(now = 0, input = null) {
+  // PRIMARY_PRESS.heldWaitMs: who may keep a held press waiting (the Iron Fists and the Quandrix Staff keep their own).
+  heldPressEligible(now = 0) { return !this.fistsEquipped() && !this.quandrixEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
+  // After a press from the Attack button (update): it was let go by the cadence (now < ready) or by a weighted swing short of its
+  // chain point (the swing it met is still up and did not queue it); still held, it waits as a hold-only buffer (tickAttackBuffer).
+  holdHeldPress(now, input, ready, swing) {
+    if (!input?.held?.("attack") || !(this.player?.hp > 0) || !this.heldPressEligible(now)) return false;
+    const W = PRIMARY_PRESS.heldWaitMs, swingLet = swing?.v === 3 && this.pendingMeleeContact === swing && !swing.queued, cadenceLet = !swing && !this.swingWeaponKind() && now < ready && ready - now <= W;
+    if (!swingLet && !cadenceLet) return false;
+    this.attackBufferUntil = swingLet ? now + W : ready + ACTION_MOTION.attackBufferMs; this.attackBufferToolUse = false; this.attackBufferHoldOnly = true; return true;
+  }
+  tickAttackBuffer(now = 0, input = null, dt = 0) {
     if (!(this.attackBufferUntil > 0)) return false;
-    const eligible=this.attackBufferToolUse?((this.closeViewActionEligible()||this.fistsEquipped())&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)):this.closeViewAttackBufferEligible(now);
-    if (now > this.attackBufferUntil || !eligible) { this.clearAttackBuffer(); return false; }
+    const ready0=this.player.attackReadyAt||0,lapsed=now>this.attackBufferUntil&&!(ready0<=this.attackBufferUntil&&ready0>now-Math.max(0,Number(dt)||0)*1000); // 2026-11-30: the weapon came ready within this frame's step and inside the window: the press is still owed (a press 104-120 ms early left a window narrower than a frame, and was often lost)
+    const eligible=this.attackBufferToolUse?((this.closeViewActionEligible()||this.fistsEquipped())&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)):this.attackBufferHoldOnly?this.heldPressEligible(now)/* PRIMARY_PRESS.heldWaitMs: a held press, any view */:this.closeViewAttackBufferEligible(now);
+    if (lapsed || !eligible) { this.clearAttackBuffer(); return false; }
     if(this.attackBufferHoldOnly&&!input?.held?.('attack')){this.clearAttackBuffer();return false;} // IRON_FISTS.holdWait: an early press let go before its step could begin
     if(this.toolUseBlocksPrimary())return false;
     if (now < (this.player.attackReadyAt || 0)) return false;
     if(this.fistsEquipped()&&(this.fistCharge||now<(this.fistRecoverUntil||0)))return false;
+    if(this.attackBufferHoldOnly&&!this.attackBufferToolUse&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now)){if(this.pendingMeleeContact?.queued)this.clearAttackBuffer();return false;} // a held press under a weighted swing: taken at its chain point (queued for the swing's own chain, or a new step now)
     const bufferedToolTap=this.attackBufferToolUse,held=bufferedToolTap&&this.fistsEquipped()&&input?.held?.('attack');
     const bufferedFist=this.fistsEquipped();this.clearAttackBuffer();this.attackAction=bufferedToolTap&&bufferedFist?(held?'attack':null):"attack";this._fistInputUpdate=bufferedFist;this._fistBuffered=true;try{this.primaryAttack(now);}finally{this._fistInputUpdate=false;this._fistBuffered=false;this.attackAction=null;}return true;
   }
@@ -10567,7 +10585,11 @@ export class Game {
   artPower(now = this.lastUpdateNow || 0) { return this.plungeBase(now); } // a normal hit of the weapon (Spellblade included; the Iron Fists' dash punch)
   // An art neither starts a charge nor releases (the stored charge is kept) where a jump attack could not start either
   // (plungeBlocked: the robot, the drone, a mount, a boat, gliding, swimming, diving) nor while falling or plunging.
-  artBlocked(now = this.lastUpdateNow || 0) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.plungeBlocked() || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
+  // Tim, 2026-11-30: "it should work in the robot and power suit". The arts share the jump attack's blocks (plungeBlocked) but
+  // for the robot and the power suit (mechUp, wading included): those swing the primary, so they charge and release its art.
+  // The drone, its lift, a jet boost, mounts, a boat, the glider, swimming, underwater and the tool out still block it.
+  artFrameBlocked() { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || aboard(this.save) || this.glide || (this.swimming && !mech) || this.map?.underwater || this.save.activeWeaponSlot === "secondary"); }
+  artBlocked(now = this.lastUpdateNow || 0) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked() || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
@@ -13758,7 +13780,7 @@ export class Game {
     this.tickFistQueue(now,input); // a press that waited out the fists' gate
     if (!fellIntoHazard) { this.tickTriceratopsCharge(now, input.held?.("dodge") === true); this.tickTriceratopsAttacks(now); }
     else this.triceratopsCharge = null;
-    this.tickAttackBuffer(now,input);
+    this.tickAttackBuffer(now,input,dt);
     if (!fellIntoHazard&&input.consume("attack")) {
       this.save.aimMode = "attack";
       this.save.toolMode = false;
@@ -13768,7 +13790,7 @@ export class Game {
       else if(canStartupBuffer){this.attackBufferUntil=now+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=false;}
       else if(this.fistsEquipped()&&startupWait>0&&startupWait<=IRON_FISTS.holdWait*1000&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)){this.attackBufferUntil=now+startupWait+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=true;} // IRON_FISTS.holdWait: a held press before the step may begin waits for it
       else if (canBuffer && now < ready && ready - now <= ACTION_MOTION.attackBufferMs) { this.attackBufferUntil = now + ACTION_MOTION.attackBufferMs; this.attackBufferHoldOnly = false; }
-      else { this.clearAttackBuffer(); this.attackAction = "attack"; try { this.primaryAttack(now); } finally { this.attackAction = null; } } // release 493: the Iron Fists charge while Attack is held
+      else { this.clearAttackBuffer(); const swing = this.pendingMeleeContact; this.attackAction = "attack"; try { this.primaryAttack(now); } finally { this.attackAction = null; } this.holdHeldPress(now, input, ready, swing); } // release 493: the Iron Fists charge while Attack is held; PRIMARY_PRESS.heldWaitMs: a held press let go waits
     }
     // Hold Act for BOAT.leaveHold seconds while aboard to leave the skiff (release 158): step ashore if ground is beside
     // the hull, otherwise go over the side into the water, and the skiff stays moored where it floats.
