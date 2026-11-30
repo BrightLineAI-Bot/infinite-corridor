@@ -354,3 +354,12 @@ test('the star-rock\'s blue veins: drawn through the head in Standard View, brig
   const parts = heroGearParts('sky-hammer'), lit = parts.filter((p: any) => Math.abs(p.mesh[6] - 0x5a / 255) < 1e-3 && Math.abs(p.mesh[8] - 1) < 1e-3); assert.equal(lit.length, 3, 'three lit veins');
   let tris = 0; for (const p of parts) tris += p.mesh.length / 27; assert.ok(tris <= 96, `${tris}`);
 });
+
+test('blue and gold (Tim, 2026-11-30): the gear is blue; the strength it turns to magic is gold with blue accents; Mystical Armor, the stored wrath and the Senses glow gold', async () => {
+  const { STAR_PALETTE } = await import('../src/sky-hammer.ts'); const { STORM_WINDER } = await import('../src/storm-winder.ts');
+  const L = SKY_HAMMER.look, S = STORM_WINDER.look, gold = STAR_PALETTE.gold, isBlue = (c: string) => { const n = parseInt(c.slice(1), 16); return (n & 255) > ((n >> 16) & 255) + 60; }, isGold = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) & 255) > 220 && (n & 255) < 190; };
+  for (const c of [L.crack, S.sigil, S.storm]) assert.ok(isBlue(c), `blue gear ${c}`);
+  for (const c of [L.spear, L.nova, L.impact, L.crater, L.wrath, L.senses, SKY_HAMMER.wave.color, S.mantle, S.gold, S.violet]) assert.ok(isGold(c), `gold magic ${c}`);
+  for (const c of [L.spearGlow, L.novaCore]) assert.ok(isBlue(c), `blue accents ${c}`);
+  assert.equal(L.spear, gold); assert.equal(S.mantle, gold);
+});

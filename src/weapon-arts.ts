@@ -469,9 +469,9 @@ function ring(ctx, x, y, R, held, C, still, t) {
   if (w === "perfect") { ctx.globalAlpha = still ? .5 : .35 + .25 * Math.sin(t * 20); ctx.strokeStyle = C.perfect; ctx.lineWidth = Math.max(2, R * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.12, 0, 7); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
-// The charge ring's colours reddened by Impact Crater's wrath `k` (0..1): one fixed record, rewritten in place (no allocation).
+// The charge ring's colours turned bright gold by Impact Crater's wrath `k` (0..1): one fixed record, rewritten in place (no allocation).
 const WRATH_C = { ring: "", track: "", perfect: "" }, mix = (a, b, k) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); let o = "#"; for (let i = 0; i < 3; i++) o += Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, "0"); return o; };
-function wrathColors(C, k) { WRATH_C.ring = mix(C.ring, SKY_HAMMER.look.wrath, k); WRATH_C.track = mix(C.track, "#5a1208", k); WRATH_C.perfect = mix(C.perfect, "#ffb08a", k * .7); return WRATH_C; }
+function wrathColors(C, k) { WRATH_C.ring = mix(C.ring, SKY_HAMMER.look.wrath, k); WRATH_C.track = mix(C.track, "#5a4210", k); WRATH_C.perfect = mix(C.perfect, "#fff6c8", k * .7); return WRATH_C; }
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .28 : r; i ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + q, y); } ctx.closePath(); ctx.fill(); }
 // One pass over the fixed pools; no allocation. Reduced motion and safe mode stop the turning and pulsing.
 export function drawWeaponArts(ctx, game, toScreen, s, t) {
@@ -509,7 +509,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
     }
     const [px, py] = toScreen(centre(game));
     if (K.hold.on) { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
-      if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows redder and brighter
+      if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
       ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t); }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand
       ctx.globalAlpha = .9 * k; ctx.fillStyle = C.glint; star(ctx, gx, gy, s * .13 * k); ctx.globalAlpha = .3 * k; ctx.beginPath(); ctx.arc(gx, gy, s * .12, 0, 7); ctx.fill(); }

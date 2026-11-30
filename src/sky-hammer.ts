@@ -58,7 +58,7 @@ export const SKY_HAMMER = Object.freeze({
   magic: Object.freeze({ base: 8 }), // the weapon's magic power: `base` + the magic channel's bonus (the blend), × glyph damage × armour spell damage
   spears: Object.freeze({ count: 3, share: .7, ring: .7, rise: .16, speed: 12, turn: 9, seek: 7, radius: .34, maxHits: 6, after: 1.6, life: 1.6, stun: .06 }),
   echoes: Object.freeze({ max: 2, firstMs: 150, gapMs: 140, shares: Object.freeze([.5, .3]), fall: .26, nova: Object.freeze({ radius: 1.7, share: .4, stun: .08 }) }),
-  wave: Object.freeze({ share: .8, speed: 8.5, range: 6.5, half: 1.15, pierce: 16, color: "#fff1b0", up: Object.freeze({ half: 1.5, share: .15 }) }), // `share` of the magic power: at the crescent's weight (weapon-arts.ts AWAKENED_ARTS balance pass)
+  wave: Object.freeze({ share: .8, speed: 8.5, range: 6.5, half: 1.15, pierce: 16, color: "#ffc93c", up: Object.freeze({ half: 1.5, share: .15 }) }), // `share` of the magic power: at the crescent's weight (weapon-arts.ts AWAKENED_ARTS balance pass)
   crater: Object.freeze({ radius: 2.2, share: 1, spears: 6, spearShare: .6, ring: 1.3, stun: .5, knock: .4, poseMs: 640,
     wrath: Object.freeze({ perShare: 1, cap: 1 }) }), // +1% slam damage per 1% of maximum health taken while charging, up to +100%
   // Heightened Senses: `per` a landed slam up to `cap`; lost `decay` s after the last hammer hit, `long` with Gathered Breath (any
@@ -68,8 +68,10 @@ export const SKY_HAMMER = Object.freeze({
   pools: Object.freeze({ spears: 24, hammers: 4, novas: 6, flashes: 6 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // a found hammer: its tier and its power `above` the Wayfarer's level
   look: Object.freeze({ haft: "#4a3a2c", band: "#c9a45c", rock: "#4d4852", rockHi: "#7c7684", rockDark: "#221f27", crack: "#5fb8ff", crackCore: "#dff3ff", glow: "#bfe4ff", /* Tim, 2026-11-30: blue veins of light all through the rock */
-    spear: "#fff6d6", spearCore: "#ffffff", spearGlow: "#ffe39a", nova: "#cbb8ff", novaCore: "#f6f0ff", impact: "#ffcf6a", crater: "#ff9f45", ghost: "#c9a7ff",
-    senses: "#ffd36b", sensesOff: "#4a3f2a", wrath: "#ff4a2a", drawn: 1 }),
+    // Tim, 2026-11-30: blue and gold. The gear is blue (the veins, the shield's sigil); what the Wayfarer's strength makes is
+    // golden magic with blue accents: STAR_PALETTE's gold core and blue rim on the spears, novas, the wave, impacts and craters.
+    spear: "#ffc93c", spearCore: "#fff1b8", spearGlow: "#4fa8ff", nova: "#ffc93c", novaCore: "#4fa8ff", impact: "#ffc93c", crater: "#ffb02e", ghost: "#7cc4ff",
+    senses: "#ffd36b", sensesOff: "#4a3f2a", wrath: "#ffe066" /* Impact Crater's stored damage: brighter gold */, drawn: 1 }),
 });
 
 // The rare finds (SKY_HAMMER_FIND; the Storm Winder's STORM_WINDER_FIND uses the same rules through these helpers): `ring` is
@@ -380,6 +382,8 @@ export function restoreSkyHammer(game, r) {
 
 // ---------------------------------------------------------------- presentation
 const PT = { x: 0, y: 0 };
+// Blue and gold (Tim, 2026-11-30): the one palette of the Wayfarer's golden magic, shared with storm-winder.ts.
+export const STAR_PALETTE = Object.freeze({ gold: "#ffc93c", goldCore: "#fff1b8", blue: "#4fa8ff", blueCore: "#cfe8ff" });
 // The veins' polylines in head radii (u, v pairs), a fixed table.
 const VEINS = [[-.62, .08, -.25, -.1, .05, .12, .32, -.05, .66, .1], [-.25, -.1, -.18, -.45, .02, -.7], [.05, .12, .1, .45, -.12, .66], [.32, -.05, .48, -.38, .4, -.62], [-.45, .48, -.2, .28, .05, .12], [.66, .1, .55, .42]];
 // The star-rock head seen from above or the side at (x, y) pixels, radius `r`; `rot` turns its lumps; `heat` (0..1) lights its
@@ -403,7 +407,7 @@ export function drawMeteorHead(ctx, x, y, r, rot = 0, heat = .5, wrath = 0, stil
   const c = Math.cos(rot), sn = Math.sin(rot), P = (u, v) => [x + (u * c - v * sn) * r, y + (u * sn + v * c) * r];
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = wrath > .05 ? L.wrath : pass ? L.crackCore : L.crack; ctx.globalAlpha = Math.min(1, (pass ? .5 + .5 * heat : .35 + .45 * heat) * pulse); ctx.lineWidth = Math.max(1, r * (pass ? .05 : .13));
+    ctx.strokeStyle = pass ? L.crackCore : L.crack; /* the veins stay blue; stored wrath lights the gold glow round the head */ ctx.globalAlpha = Math.min(1, (pass ? .5 + .5 * heat : .35 + .45 * heat) * pulse); ctx.lineWidth = Math.max(1, r * (pass ? .05 : .13));
     ctx.beginPath();
     for (const vein of VEINS) { for (let i = 0; i < vein.length; i += 2) { const [px, py] = P(vein[i], vein[i + 1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } }
     ctx.stroke();

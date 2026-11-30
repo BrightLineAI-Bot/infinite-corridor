@@ -46,7 +46,7 @@ export const STORM_WINDER = Object.freeze({
   // one is out the carried shield is not drawn on her arm.
   throw: Object.freeze({ out: .1, back: .32, spin: 3.5, lift: .35, radius: .26 }),
   item: Object.freeze({ tier: "epic", above: 2 }),
-  look: Object.freeze({ wood: "#8a5a32", woodDark: "#5c3a1f", plank: "#3e2716", iron: "#8d929a", ironDark: "#4b4f56", brass: "#c9a24f", brassDark: "#6e5326", storm: "#5fb8ff", stormCore: "#e6f4ff", sigil: "#6cc0ff" /* the Watcher's sigil on the boss, in blue (Tim, 2026-11-30) */, violet: "#8f6bff", deep: "#1a1338", bolt: "#d8f4ff", mantle: "#7fd8ff", drawn: 1 }),
+  look: Object.freeze({ wood: "#8a5a32", woodDark: "#5c3a1f", plank: "#3e2716", iron: "#8d929a", ironDark: "#4b4f56", brass: "#c9a24f", brassDark: "#6e5326", storm: "#5fb8ff", stormCore: "#e6f4ff", sigil: "#6cc0ff" /* the Watcher's sigil on the boss, in blue (Tim, 2026-11-30) */, violet: "#ffc93c" /* the portals' gold (the palette's: sky-hammer.ts STAR_PALETTE) */, deep: "#0e1a30", bolt: "#d8f4ff", mantle: "#ffc93c" /* Mystical Armor: golden */, gold: "#ffc93c", goldCore: "#fff1b8", drawn: 1 }),
   messages: Object.freeze({ none: "No foe near enough to step through to.", blocked: "The portal will not hold here.", wait: (s) => `The Storm Winder is still winding (${s}s).`, path: "Something on the way turns the portal aside." }),
 });
 export const STORM_WINDER_FIND = Object.freeze({
@@ -261,8 +261,8 @@ export function drawPortalBody(ctx, x, y, R, open = 1, spin = 0, lasting = false
   ctx.lineCap = "round"; const arms = low ? 3 : lasting ? 6 : 4;
   for (let i = 0; i < arms; i++) { const a0 = spin + i * Math.PI * 2 / arms; ctx.strokeStyle = i % 2 ? L.storm : L.violet; ctx.globalAlpha = .9; ctx.lineWidth = Math.max(1.5, r * .09); ctx.beginPath();
     for (let k = 0; k <= 8; k++) { const u = k / 8, a = a0 + u * 2.2, rr = r * (.15 + .85 * u); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * .6; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
-  ctx.globalAlpha = 1; ctx.strokeStyle = L.stormCore; ctx.lineWidth = Math.max(1.5, r * .06); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, 7); ctx.stroke();
-  ctx.fillStyle = L.stormCore; ctx.globalAlpha = .8; ctx.beginPath(); ctx.ellipse(x, y, r * .12, r * .08, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1; ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1.5, r * .06); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, 7); ctx.stroke(); // the blue rim
+  ctx.fillStyle = L.goldCore; /* the gold heart */ ctx.globalAlpha = .8; ctx.beginPath(); ctx.ellipse(x, y, r * .12, r * .08, 0, 0, 7); ctx.fill();
   ctx.restore();
 }
 // A jagged bolt from (x0, y0) to (x1, y1) pixels (`seed` picks its kinks; `w` its width).
@@ -285,12 +285,12 @@ export function drawShieldBody(ctx, x, y, r, squash = 1, rot = 0, glow = 0, t = 
   ctx.fillStyle = L.wood; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
   ctx.fillStyle = L.woodDark; ctx.fillRect(-r, -r * .2, r * 2, r * .4); // the painted band across its planks
   ctx.strokeStyle = L.plank; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (const k of [-.6, -.2, .2, .6]) { const h = Math.sqrt(1 - k * k) * r; ctx.moveTo(k * r, -h); ctx.lineTo(k * r, h); } ctx.stroke(); // plank seams
-  ctx.strokeStyle = glow > 0 ? L.stormCore : L.iron; ctx.lineWidth = Math.max(1.5, r * .16); ctx.beginPath(); ctx.arc(0, 0, r * .93, 0, 7); ctx.stroke(); // the iron rim
+  ctx.strokeStyle = glow > 0 ? L.gold : L.iron; ctx.lineWidth = Math.max(1.5, r * .16); ctx.beginPath(); ctx.arc(0, 0, r * .93, 0, 7); ctx.stroke(); // the iron rim (gold inside the blue glow under Mystical Armor: a blue-to-gold edge)
   ctx.fillStyle = L.ironDark; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.fillRect(Math.cos(a) * r * .93 - r * .04, Math.sin(a) * r * .93 - r * .04, r * .08, r * .08); } // rivets
   ctx.fillStyle = L.iron; ctx.beginPath(); ctx.arc(0, 0, r * .3, 0, 7); ctx.fill(); ctx.fillStyle = L.ironDark; ctx.beginPath(); ctx.arc(r * .05, r * .05, r * .22, 0, 7); ctx.fill(); // the boss
   if (SIGIL) { ctx.fillStyle = L.ironDark; ctx.beginPath(); ctx.arc(0, 0, r * .46, 0, 7); ctx.fill(); ctx.strokeStyle = L.iron; ctx.lineWidth = Math.max(1, r * .05); ctx.stroke(); SIGIL(ctx, 0, -r * .06, r * .13, r * 1.2, still ? .95 : .8 + .2 * Math.sin(t * 4), L.sigil); } // the Watcher's sigil on the boss, in blue
   else { ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1, r * .06); const a0 = still ? 0 : t * 5; ctx.beginPath(); ctx.arc(0, 0, r * .16, a0, a0 + 3.6); ctx.stroke(); } // the storm in its boss
-  if (glow > 0) { ctx.globalAlpha = glow; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * 2) + i * 1.05; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + .25) * r * 1.12, Math.sin(a + .25) * r * 1.12); } ctx.stroke(); } // storm light along the rim
+  if (glow > 0) { ctx.globalAlpha = glow; ctx.strokeStyle = L.goldCore; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * 2) + i * 1.05; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + .25) * r * 1.12, Math.sin(a + .25) * r * 1.12); } ctx.stroke(); } // storm light along the rim
   ctx.restore();
 }
 // The shield carried (Standard View, renderer.ts): always, whenever it is the equipped tool, on the forearm at her side (the off
@@ -327,11 +327,11 @@ export function drawStormWinder(ctx, game, toScreen, s, t, floor = null) { // `f
       drawShieldBody(ctx, x, y - z, s * STORM_WINDER.throw.radius, still ? .5 : .35 + .3 * Math.abs(Math.sin(SH.spin)), still ? 0 : SH.spin * .15, K.armor > 0 ? .8 : 0, t, still); } // the shield hurled, spinning; then flying home
     for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(f), k = f.life / f.max;
       if (f.kind === "streak") { PT.x = f.x0; PT.y = f.y0; const [x0, y0] = toScreen(PT); ctx.globalAlpha = .9 * k; ctx.strokeStyle = L.storm; drawBolt(ctx, x0, y0 - s * .4 * up, x, y - s * .4 * up, Math.max(2, s * .08 * k), f.x0 * 7 + f.y0); ctx.strokeStyle = L.stormCore; drawBolt(ctx, x0, y0 - s * .4 * up, x, y - s * .4 * up, Math.max(1, s * .03), f.x0 * 7 + f.y0); continue; }
-      const R = f.r * s * (still ? 1 : 1.15 - .35 * k); ctx.globalAlpha = .4 * k; ctx.fillStyle = f.kind === "vanish" ? L.violet : L.storm; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
+      const R = f.r * s * (still ? 1 : 1.15 - .35 * k); ctx.globalAlpha = .4 * k; ctx.fillStyle = f.kind === "vanish" ? L.storm : L.gold; /* where she left: blue; her arrival's burst: gold */ ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = L.stormCore; ctx.lineWidth = Math.max(2, s * .07 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); }
     if (K.armor > 0 && p?.hp > 0) { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y0] = toScreen(PT), y = y0 + (floor ? s * .35 : 0), fade = Math.min(1, K.armor / .6), fl = still ? .8 : .65 + .35 * Math.sin(t * 11); // Close View: a ring of storm-light round her feet
-      ctx.globalAlpha = .22 * fade; ctx.fillStyle = L.mantle; ctx.beginPath(); ctx.ellipse(x, y - s * .35, s * .48, s * .72, 0, 0, 7); ctx.fill(); // the storm-lit mantle round her
-      ctx.globalAlpha = .85 * fade * fl; ctx.strokeStyle = L.stormCore; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.ellipse(x, y - s * .35, s * .48, s * .72, 0, 0, 7); ctx.stroke();
-      ctx.strokeStyle = L.bolt; for (let i = 0; i < (low ? 1 : 3); i++) { const a = (still ? 0 : t * 2.3) + i * 2.1; drawBolt(ctx, x + Math.cos(a) * s * .45, y - s * .35 + Math.sin(a) * s * .65, x + Math.cos(a + .7) * s * .48, y - s * .35 + Math.sin(a + .7) * s * .7, Math.max(1, s * .025), i + Math.floor((still ? 0 : t) * 8)); } }
+      ctx.globalAlpha = .22 * fade; ctx.fillStyle = L.mantle; ctx.beginPath(); ctx.ellipse(x, y - s * .35, s * .48, s * .72, 0, 0, 7); ctx.fill(); // Mystical Armor's golden mantle round her
+      ctx.globalAlpha = .85 * fade * fl; ctx.strokeStyle = L.goldCore; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.ellipse(x, y - s * .35, s * .48, s * .72, 0, 0, 7); ctx.stroke();
+      ctx.strokeStyle = L.gold; for (let i = 0; i < (low ? 1 : 3); i++) { const a = (still ? 0 : t * 2.3) + i * 2.1; drawBolt(ctx, x + Math.cos(a) * s * .45, y - s * .35 + Math.sin(a) * s * .65, x + Math.cos(a + .7) * s * .48, y - s * .35 + Math.sin(a + .7) * s * .7, Math.max(1, s * .025), i + Math.floor((still ? 0 : t) * 8)); } }
   } finally { ctx.restore(); }
 }
