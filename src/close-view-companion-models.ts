@@ -1,7 +1,7 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
 import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.ts';
-import { DRIVERS_WHIP } from './drivers-whip.ts'; // the whip's S (its steps' curl and its reach)
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.ts'; // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);
@@ -70,20 +70,27 @@ const infectorMite=[
 for(let k=0;k<3;k++)for(const side of [-1,1]){const x0=.04-k*.055,swing=(k%2?1:-1)*side;infectorMite.push(
   tube([[x0,side*.045,.06,.011],[x0+.025,side*.115,.075,.008],[x0+.035,side*.15,.004,.006]],miteLeg,swing,x0,.06,3),
 );}
-// The Driver's Whip's lash while it cracks (drivers-whip.ts lashPresentation): from the hand at the hip out along +X (its heading),
-// rising a little then falling to the floor at the tip, `scale` stretching it to the lash's reach; a green-lit cracker at the end
-// (0x9dff8a, lit). Model +X heading, +Z up, in tiles. 44 triangles.
-const whipLash=[
-  tube([[.25,0,.95,.03],[.9,0,1.05,.024],[1.6,0,.9,.018],[2.3,0,.6,.013],[2.9,0,.28,.009],[3.15,0,.14,.006]],0x2a1c22,0,0,0,4),
-  tube([[3.15,0,.14,.012],[3.28,0,.1,0]],0x9dff8a,0,0,0,4),
-];
-// The forehand's and the backhand's lash (Tim, 2026-11-30): the same lash swaying in its step's S (drivers-whip.ts
-// DRIVERS_WHIP.steps curl, one full sine along the reach), mirrored between the two; the crack keeps the straight whipLash.
-// Model +Y is the aim's right (the floor's S, drivers-whip.ts traceLash). 56 triangles each.
-const whipLashS=(curl)=>{const Z=[[.25,.95],[.9,1.05],[1.6,.9],[2.3,.6],[2.9,.28],[3.15,.14]],z=(x)=>{for(let i=1;i<Z.length;i++)if(x<=Z[i][0]){const a=Z[i-1],b=Z[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return .14;},y=(x)=>curl*Math.sin(2*Math.PI*x/DRIVERS_WHIP.profile.range),pts=[];
-  for(let i=0;i<7;i++){const x=.25+2.9*i/6;pts.push([x,y(x),z(x),.03-.024*i/6]);}
-  return[tube(pts,0x2a1c22,0,0,0,4),tube([[3.15,y(3.15),.14,.012],[3.28,y(3.28),.1,0]],0x9dff8a,0,0,0,4)];};
-const whipLashFore=whipLashS(DRIVERS_WHIP.steps[0].curl),whipLashBack=whipLashS(DRIVERS_WHIP.steps[1].curl);
+// The Driver's Whip's lash while it cracks (drivers-whip.ts lashPresentation; the whip's visual passes, 2026-11-30): from the
+// whip hand (WHIP_MOTION.close.hand) out along +X (its heading) to the floor S's tip (`profile.range` along the aim, on the aim
+// line), its step's S on the way (DRIVERS_WHIP.steps curl, one full sine along the reach, +Y the aim's right as the floor's S,
+// drivers-whip.ts traceLash), rising a little then falling to the floor; a green-lit cracker at the end (0x9dff8a, lit).
+// While it unfurls (frames 0 and 1): the rolling loop. The part near the hand is already out along the S, high; at the loop it
+// turns back under itself and the rest trails back low toward the hand, the cracker last (it snaps when the loop reaches the
+// tip). The root follows the hand from its cock (WHIP_MOTION.close.cock) to the crack. Model +Z up, in tiles. 8 rings of four
+// sides and the cracker: 64 triangles each, the budget the whole S had.
+const WHIP_HIDE=0x4a3040,WHIP_CRACKER=0x9dff8a,WR=DRIVERS_WHIP.profile.range,WC=WHIP_MOTION.close;
+const whipLashModel=(step,frame)=>{const curl=DRIVERS_WHIP.steps[step].curl,H=WC.hand,C=WC.cock[step],lerp=(a,b,t)=>a+(b-a)*t;
+  const u=frame<2?WC.frames[frame].u:1,rt=frame===0?.45:frame===1?.85:1,root=[lerp(C[0],H[0],rt),lerp(C[1],H[1],rt),lerp(C[2],H[2],rt)];
+  const sy=(x,t)=>root[1]*(1-t)+curl*Math.sin(2*Math.PI*x/WR),zFall=(t)=>root[2]*(1-t)+.12*t+.16*Math.sin(Math.PI*Math.min(1,t*1.4))*(1-t),pts=[];
+  if(frame===2){for(let i=0;i<8;i++){const t=i/7,x=root[0]+(WR-root[0])*t;pts.push([x,sy(x,t),zFall(t),.036-.025*t]);}}
+  else{const xf=root[0]+(WR-root[0])*u,rest=(WR-root[0])*(1-u),loop=.13,zTop=root[2]+.02+.06*u; // out along the S to the loop, high; back under it, low
+    for(let i=0;i<4;i++){const t=i/3,x=root[0]+(xf-root[0])*t;pts.push([x,sy(x,t*u),root[2]+(zTop-root[2])*Math.sin(t*Math.PI/2),.036-.012*t]);}
+    pts.push([xf+loop*.7,sy(xf,u),zTop-loop,.022]);
+    for(let i=1;i<=3;i++){const t=i/3,x=Math.max(root[0]+.25,xf-rest*t*.9);pts.push([x,sy(xf,u)*(1-t)+(root[1]*1.6+curl*.3)*t,zTop-loop*2-(zTop-loop*2-.14)*t,.02-.008*t]);}} // the trailing strand stays out ahead of her and to the whip side, never back through her
+  const a=pts[7],b=pts[6],dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2],m=Math.hypot(dx,dy,dz)||1;
+  return[tube(pts,WHIP_HIDE,0,0,0,4),tube([[a[0],a[1],a[2],.022],[a[0]+dx/m*.18,a[1]+dy/m*.18,a[2]+dz/m*.18,0]],WHIP_CRACKER,0,0,0,4)];};
+const whipLashFore=whipLashModel(0,2),whipLashBack=whipLashModel(1,2),whipLash=whipLashModel(2,2);
+const whipLashFore0=whipLashModel(0,0),whipLashFore1=whipLashModel(0,1),whipLashBack0=whipLashModel(1,0),whipLashBack1=whipLashModel(1,1),whipLash0=whipLashModel(2,0),whipLash1=whipLashModel(2,1);
 // Plague Mines' mine on the ground (plague-mines.ts minePresentation): a squat clay pod banded in bone, four bone barbs round
 // its waist, a sickly green eye on top and two green weep-holes (0x9dff8a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive).
 // Model +Z up, in tiles; it sits on the floor. 132 triangles, inside the 256-triangle model budget.
@@ -95,7 +102,7 @@ const plagueMine=[
   part(E6L,.13,0,.075,.022,.022,.02,mineGlow),part(E6L,-.13,0,.075,.022,.022,.02,mineGlow),
 ];
 for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),sn=Math.sin(a);plagueMine.push(tube([[c*.13,sn*.13,.07,.024],[c*.23,sn*.23,.12,0]],mineBone,0,0,0,3));} // 48 + 24 + 36 + 24 = 132 triangles
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,plagueMine});
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

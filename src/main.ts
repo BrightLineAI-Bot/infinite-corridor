@@ -1550,7 +1550,7 @@ function drawTruthfulCombatGeometry(layer = null) {
     ctx.stroke();
   }
   if (g.swing && layer) drawSwingSweep(ctx, g.swing, sx, sy, s); // Close View's floor; Standard View draws it with the Wayfarer (renderer.ts)
-  drawWhipLashes(ctx, game, sx, sy, s); // the Driver's Whip: each lash's S, lingering and fading, drawn from the very samples it strikes with (drivers-whip.ts)
+  drawWhipLashes(ctx, game, sx, sy, s, !!layer); // the Driver's Whip: each lash's S, lingering and fading, drawn from the very samples it strikes with (drivers-whip.ts)
   if (g.melee && g.melee.shape !== "lash") {
     const q = g.melee,
       a = Math.atan2(q.dy, q.dx),

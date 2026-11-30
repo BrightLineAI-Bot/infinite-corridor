@@ -8,8 +8,8 @@ import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.ts"; // Aeri
 import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
-import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight } from "./weapon-arts.ts"; // the cosmetics plan, step 2
-import { drawWhipPost, drawDriversWhipStd, isDriversWhip } from "./drivers-whip.ts";
+import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
+import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { drawMinesCairn, drawMinePodStd, isPlagueMines } from "./plague-mines.ts"; // Plague Mines: the cairn, and a pod at the hip with the tool in hand // the Driver's Whip: its post, and the whip in hand (its own drawing in Standard View)
 import { drawMiteHive } from "./infector-mite.ts"; import { CRIPPLE } from "./cripple.ts"; // the Infector hive; Cripple's icon and numbers
 import { drawStegoTail, drawStegoBait } from "./stego-bait.ts"; // the Stego Bait (Tim, 2026-11-12)
@@ -3551,7 +3551,7 @@ export function render(ctx, g, w, h, now) {
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 1); // Aerial Step: the near halves, over them
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isQuandrixStaff(g.save.equipment?.primary)) drawQuandrixStaff(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, quandrixStaffColors(stdWeaponLook(g.save).staff)); // the Quandrix Staff in hand (2026-11-13)
       if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike);
-      if (whipInHand) drawDriversWhipStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.meleeUntil || 0) && p.meleeStrike?.shape === "lash", p.meleeStrike || g.save.lastAim); // the Driver's Whip in hand: a grip and a coil; while it lashes the lash is drawn as its S on the floor (drivers-whip.ts drawWhipLashes) // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style
+      if (whipInHand) drawDriversWhipStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.meleeUntil || 0) && p.meleeStrike?.shape === "lash", p.meleeStrike || g.save.lastAim, lashOut(g), !!(g.presentation?.reduceMotion || g.presentation?.safeMode), p.walkPhase || 0, g.weaponArts?.art === "breach" ? weaponArtCharge(g) : 0, now / 1000); // the Driver's Whip in hand: a grip and a coil; while it lashes the lash is drawn as its S on the floor (drivers-whip.ts drawWhipLashes) // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isPlagueMines(g.save.equipment?.secondary)) drawMinePodStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now / 1000); // Plague Mines in hand: a pod on its cord at the hip
       if (seatInfo) drawMountFront(ctx); // release 748: a riding bowl's near rim over the rider
       // Stegosaur's Grip: holding a wall, both hands reach up onto it (a still pose; nothing moves, so Reduced Motion is unchanged).

@@ -814,21 +814,30 @@ const heroDagger = (() => {
   ]);
 })();
 // The Driver's Whip for the imported hero (drivers-whip.ts; 2026-11-29): a wrapped grip and a brass knob in the fist, then the
-// lash hanging from the grip's end in a loose curve down past the knee to a green-lit cracker (0x9dff8a, lit in close-view-gl.ts),
-// a tapered tube of four sides in segments. 72 triangles, inside the largest held gear's 96. The cracking lash itself is a
-// separate lifted effect (close-view-companion-models.ts whipLash) while it strikes.
+// lash. 2026-11-30 (the whip's visual passes: the hanging lash read as a stiff rod at the knee): the lash is carried coiled, as
+// a driver carries one, in two loose loops hanging from the grip's end (`coil`: their centre below the grip, radius, turns, the
+// step between the loops) and a short tail to the green-lit cracker (0x9dff8a, lit in close-view-gl.ts). A three-sided tube:
+// 72 triangles; 96 in all, the largest held gear's. The cracking lash itself is a separate lifted effect
+// (close-view-companion-models.ts whipLash*) while it strikes, the coil put away then (heroDriversWhipOut).
 export const DRIVERS_WHIP_COLOURS = Object.freeze({ grip: 0x6b4a2e, band: 0xc6a46f, hide: 0x2a1c22, cracker: 0x9dff8a });
 export const DRIVERS_WHIP_FORM = Object.freeze({ grip: Object.freeze([.70, .90]), gripRadius: .022, knob: .67, knobRadius: .03,
-  lash: Object.freeze([[.17, -.25, .90, .016], [.20, -.25, 1.05, .014], [.245, -.25, 1.20, .012], [.275, -.25, 1.36, .011], [.27, -.25, 1.50, .009], [.235, -.25, 1.62, .008], [.205, -.25, 1.70, .006], [.195, -.25, 1.75, 0]]) }); // +Z runs down from the fist as the primary is carried (blade point down), so the lash hangs
+  coil: Object.freeze({ z: 1.04, r: .1, turns: 1.7, points: 10, step: .03, hide: .016 }), tail: Object.freeze([[.24, -.21, 1.2, .01], [.215, -.2, 1.31, .007]]), crackerLength: .08 }); // +Z runs down from the fist as the primary is carried (blade point down), so the coil hangs
 const heroDriversWhip = (() => {
-  const F = DRIVERS_WHIP_FORM, C = DRIVERS_WHIP_COLOURS, X = .17, Y = -.25, L = F.lash, last = L.at(-2);
+  const F = DRIVERS_WHIP_FORM, C = DRIVERS_WHIP_COLOURS, X = .17, Y = -.25, K = F.coil, pts = [[X, Y, F.grip[1], K.hide]];
+  for (let i = 1; i <= K.points; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 * K.turns / K.points, u = i / K.points; pts.push([X + K.r * Math.cos(a), Y + K.step * (u - .5) * 2, K.z + K.r * Math.sin(a) + .03 * u, K.hide * (1 - .3 * u)]); }
+  for (const q of F.tail) pts.push([...q]);
+  const last = pts.at(-1), prev = pts.at(-2), dx = last[0] - prev[0], dy = last[1] - prev[1], dz = last[2] - prev[2], m = Math.hypot(dx, dy, dz) || 1;
   return Object.freeze([
     heldTube([[X, Y, F.knob, 0], [X, Y, F.knob + .02, F.knobRadius], [X, Y, F.grip[0], F.knobRadius * .8]], 4, C.band), // the knob (12)
     heldTube([[X, Y, F.grip[0], F.gripRadius], [X, Y, F.grip[1], F.gripRadius * .9]], 4, C.grip), // the wrapped grip (8)
-    heldTube(L.slice(0, -1).map((q) => [...q]), 4, C.hide, { ref: [0, 1, 0] }), // the lash, grip to cracker (48)
-    heldTube([[last[0], last[1], last[2], last[3]], [L.at(-1)[0], L.at(-1)[1], L.at(-1)[2], 0]], 4, C.cracker, { ref: [0, 1, 0] }), // the cracker (4)
+    heldTube(pts, 3, C.hide, { ref: [0, 1, 0] }), // the coil and its tail (72)
+    heldTube([[last[0], last[1], last[2], last[3]], [last[0] + dx / m * F.crackerLength, last[1] + dy / m * F.crackerLength, last[2] + dz / m * F.crackerLength, 0]], 4, C.cracker, { ref: [0, 1, 0] }), // the cracker (4)
   ]);
 })();
+// While its lash is out (2026-11-30, the whip's visual passes): the knob and the grip alone, and a short stub of hide from the
+// grip's end; the lash itself is the lifted effect then (close-view-companion-models.ts whipLash*, rooted at the hand), so the
+// hanging lash no longer swings round with the hand as a stiff rod. 28 triangles.
+const heroDriversWhipOut = Object.freeze([...heroDriversWhip.slice(0, 2), heldTube([[.17, -.25, .90, .016], [.17, -.25, 1.0, .013]], 4, DRIVERS_WHIP_COLOURS.hide, { ref: [0, 1, 0] })]);
 // The Jitte (cosmetics.ts, Tim 2026-11-28): the Salvage Blade's findable skin, the Standard View's jitte (renderer.ts
 // SALVAGE_BLADE_STD) in Close View. From the same guard, grip and pommel: a round blue rod (`rod`: its radius at the guard and near
 // its blunt end, and the end's height) and beside it the hook, joined to the rod just over the guard and running parallel to it,
@@ -856,7 +865,7 @@ const heroPlagueMines = (() => {
     heldTube([[X + .06, Y, Z, .012], [X + .1, Y, Z + .03, 0]], 3, C.bone), heldTube([[X - .06, Y, Z, .012], [X - .1, Y, Z + .03, 0]], 3, C.bone), // two barbs
   ]);
 })();
-const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
+const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
