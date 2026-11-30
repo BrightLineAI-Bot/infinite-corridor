@@ -288,11 +288,12 @@ export function drawShieldBody(ctx, x, y, r, squash = 1, rot = 0, glow = 0, t = 
   if (glow > 0) { ctx.globalAlpha = glow; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * 2) + i * 1.05; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + .25) * r * 1.12, Math.sin(a + .25) * r * 1.12); } ctx.stroke(); } // storm light along the rim
   ctx.restore();
 }
-// The shield carried (Standard View, renderer.ts): on the forearm at her side, turned a little edge-on; not drawn while it is
-// thrown (`out`). `glow`: Mystical Armor.
+// The shield carried (Standard View, renderer.ts): always, whenever it is the equipped tool, on the forearm at her side (the off
+// arm while the primary is in hand: the caller passes the other facing), turned a little edge-on; not drawn while it is thrown
+// (`out`). `glow`: Mystical Armor.
 export function drawStormWinderStd(ctx, x, y, s, facing = "down", t = 0, still = false, out = false, glow = 0) {
   if (out) return;
-  const side = facing === "left" ? -1 : 1, up = facing === "up";
+  const side = facing === "left" || facing === "downOff" ? -1 : 1, up = facing === "up"; // "downOff": facing the viewer, on the off arm (the primary in the other hand)
   drawShieldBody(ctx, x + side * s * .3, y + s * .08, s * STORM_WINDER.throw.radius, up ? .45 : .75, side * .2, glow, t, still);
 }
 // The find in the world: a cairn of storm-blackened stones with the shield leaning on it and a little storm round it.

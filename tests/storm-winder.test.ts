@@ -18,6 +18,7 @@ import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { PROGRESSION_ROWS } from '../src/progression.ts';
 import { heroGearParts } from '../src/close-view-models.ts';
 import { CLOSE_VIEW_HELD_GEAR } from '../src/close-view-player-presentation.ts';
+import { closeViewHeldToolKind, HELD_TOOL_TRIANGLES, HERO_STORM_SHIELD, writeCloseViewHeldTool } from '../src/close-view-sweep-gear.ts';
 import { drawRangedEffects } from '../src/combat-visuals.ts';
 
 const DT = .02, W = STORM_WINDER, AWAKE = { resonance: 'wildfire', version: 1 };
@@ -197,4 +198,17 @@ test('the shield throw (presentation): a tap hurls the round shield to where the
   const r2 = recorder(); drawStormWinderStd(r2.ctx, 100, 100, 40, 'right', 1, false, false, 1); drawShieldBody(r2.ctx, 10, 10, 9, .3, 1, 1, 2, true); assert.ok(r2.calls.arc > 3); assert.equal(r2.calls.nan, 0);
   const z = recorder(); g.toolReadyAt = 0; tap(g, clock); frame(g, clock); drawStormWinder(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1); drawStormWinder(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1, new Set()); assert.equal(z.calls.nan, 0);
   assert.match(readFileSync('src/renderer.ts', 'utf8'), /shieldOut\(g\)/, 'Standard View hides the carried shield while it flies');
+});
+
+test('always out: equipped, the shield is carried in both views whatever is in hand (the off arm beside the primary), and leaves it only while thrown', () => {
+  const { g, clock } = arena({ foes: [[3, 0]] }); g.save.activeWeaponSlot = 'primary'; g.save.equipment.primary = { id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] };
+  assert.equal(closeViewHeldToolKind(g.save), 'storm-winder', 'Close View: held in the right hand as the Great Sweep is, the primary in the left');
+  assert.ok(HELD_TOOL_TRIANGLES['storm-winder'] > 30 && HELD_TOOL_TRIANGLES['storm-winder'] <= 96, `within the held tool budget (${HELD_TOOL_TRIANGLES['storm-winder']})`);
+  const out = new Float32Array(5000 * 10), m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 4, 1, 1]; const end = writeCloseViewHeldTool(out, 0, { offhand: 'storm-winder', offhandSocket: m, alpha: 1 });
+  assert.equal(end, HELD_TOOL_TRIANGLES['storm-winder'] * 3 * 10); for (let i = 0; i < end; i++) assert.ok(Number.isFinite(out[i]));
+  const r = recorder(); drawStormWinderStd(r.ctx, 100, 100, 40, 'downOff', 1, true); assert.ok(r.calls.arc > 3, 'Standard View: on the off arm');
+  const src = readFileSync('src/renderer.ts', 'utf8'); assert.match(src, /!handsFree && isStormWinder\(g\.save\.equipment\?\.secondary\)\) drawStormWinderStd/, 'drawn whatever slot is active');
+  assert.match(readFileSync('src/close-view.ts', 'utf8'), /closeViewHeldToolKind\(g\.save\) === 'storm-winder' && shieldOut\(g\) \? ''/, 'Close View: off the arm while thrown');
+  g.save.activeWeaponSlot = 'secondary'; tap(g, clock); assert.equal(shieldOut(g), true); idle(g, clock, 30); assert.equal(shieldOut(g), false);
+  assert.equal(heroGearParts('storm-winder'), HERO_STORM_SHIELD);
 });

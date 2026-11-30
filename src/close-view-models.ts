@@ -9,7 +9,7 @@ import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-v
 import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.ts';
 import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.ts';
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
-import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel } from './close-view-sweep-gear.ts'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.ts'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
 import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.ts'; import { skinnedGearParts } from './close-view-skins.ts'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
 export { MESH_FLOATS } from './close-view-mesh.ts';
 export const MODEL_FLOATS = 10;
@@ -883,22 +883,9 @@ const heroSkyHammer = (() => {
     part(ellipsoid(4, 1), X + S[0], Y + S[1], S[2], S[3], S[4], S[5], C.seam, 0, X, S[2], .2), // the lit seam (8)
   ]);
 })();
-// The Storm Winder for the imported hero (storm-winder.ts; 2026-11-30, Tim: "a Viking round shield"): a centre-grip round shield
-// held in the fist, its face turned out along the hand's axis: a planked wooden disc, an iron rim and an iron boss over the fist
-// with a storm lit in its heart (0x7fe7ff, lit in close-view-gl.ts). +Z runs out from the fist. 84 triangles.
-export const STORM_WINDER_COLOURS = Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x7fe7ff });
-export const STORM_WINDER_FORM = Object.freeze({ z: .8, depth: .03, radius: .27, rim: .012, boss: .07 });
-const heroStormWinder = (() => {
-  const C = STORM_WINDER_COLOURS, F = STORM_WINDER_FORM, X = .17, Y = -.25, Z = F.z, R = F.radius, D = F.depth;
-  const seams = []; for (const k of [-.45, .45]) { const h = Math.sqrt(1 - k * k) * R * .95, x = X + k * R, z = Z + D + .002; seams.push([[x - .006, Y - h, z], [x + .006, Y - h, z], [x + .006, Y + h, z]], [[x - .006, Y - h, z], [x + .006, Y + h, z], [x - .006, Y + h, z]]); }
-  return Object.freeze([
-    heldTube([[X, Y, Z, 0], [X, Y, Z, R], [X, Y, Z + D, R], [X, Y, Z + D, 0]], 10, C.wood, { ref: [1, 0, 0] }), // the planked disc (40)
-    heldTube([[X, Y, Z - .004, R + F.rim], [X, Y, Z + D + .006, R + F.rim]], 10, C.iron), // the iron rim (20)
-    heldFacets(seams, C.plank, () => [0, 0, 1]), // two plank seams on its face (4)
-    part(ellipsoid(5, 1), X, Y, Z + D + .015, F.boss, F.boss, .04, C.iron, 0, X, Z, 0, true), // the iron boss (10)
-    part(ellipsoid(5, 1), X, Y, Z + D + .05, .024, .024, .012, C.storm), // the storm in its heart (10)
-  ]);
-})();
+// The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
+// carried as on the off arm, in the hand while it is thrown.
+const heroStormWinder = HERO_STORM_SHIELD;
 const HERO_GEAR = Object.freeze({'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
