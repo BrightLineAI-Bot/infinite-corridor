@@ -116,7 +116,7 @@ test('crossings pinned at version 0, 1, 2 or 3 roll exactly as releases 772, 773
 
 test('a crossing pinned at version 3 keeps its pin and its first-ten piece through save and load; a crossing never generated pins to version 4', () => {
   const s = freshSave(); s.seed = 'FAR4PIN'; const ids = circle(1300, 6000, 'pin').map(([, id]) => id.replace(/FAR4C\d/, 'FAR4PIN'));
-  const v3 = ids.filter((id) => FIRST[threadIn('FAR4PIN', id, 3)]).slice(0, 30), fresh = ids.filter((id) => !v3.includes(id) && FAR.includes(threadIn('FAR4PIN', id, 4)) && threadIn('FAR4PIN', id, 3) !== threadIn('FAR4PIN', id, 4)).slice(0, 30);
+  const v3 = ids.filter((id) => FIRST[threadIn('FAR4PIN', id, 3)]).slice(0, 30), fresh = ids.filter((id) => !v3.includes(id) && FAR.includes(threadIn('FAR4PIN', id, 4)) && threadIn('FAR4PIN', id, 3) !== threadIn('FAR4PIN', id, 4) && threadIn('FAR4PIN', id, STORY_BUDGET.version, 1) === threadIn('FAR4PIN', id, 4)).slice(0, 30); // story version 10 (Biscuits for a Wake) re-splits some far slots: the crossings the current version leaves as version 4 had them
   assert.ok(v3.length >= 20 && fresh.length >= 20, `${v3.length}, ${fresh.length}`);
   for (const id of v3) s.consequences.dungeons[id] = { discovered: true, bypassed: false, visits: 1, abandoned: 0, guardianDefeated: false, resolved: false, visitOpen: false, storyVersion: 3 };
   const loaded = migrateSave(JSON.parse(JSON.stringify(s)));
@@ -128,7 +128,8 @@ test('a crossing pinned at version 3 keeps its pin and its first-ten piece throu
 });
 
 // Version 4 crossings of thread `thread` at Manhattan 40 to 900 (inside 1000 straight-line), or past 1000 straight-line.
-const crossings = (seed, thread, n, far) => { const out = []; for (let i = 0; out.length < n && i < 400000; i++) { const a = i * 2.399963, r = far ? 1000 + (i % 600) : 40 + (i % 600), x = Math.round(Math.cos(a) * r), y = Math.round(Math.sin(a) * r), id = `dungeon:${seed}:g1:${x}:${y}:room${i}`; if (beyond(id) === !!far && threadIn(seed, id, 4) === thread) out.push(id); } return out; };
+const crossings = (seed, thread, n, far, v = 4, rv = 0) => { // v, rv: the story and region version rolled (the game test asks the current version: story version 10 re-splits some far slots)
+  const out = []; for (let i = 0; out.length < n && i < 400000; i++) { const a = i * 2.399963, r = far ? 1000 + (i % 600) : 40 + (i % 600), x = Math.round(Math.cos(a) * r), y = Math.round(Math.sin(a) * r), id = `dungeon:${seed}:g1:${x}:${y}:room${i}`; if (beyond(id) === !!far && threadIn(seed, id, v, rv) === thread) out.push(id); } return out; };
 
 test('at version 4 the Second Surveyor is still read to its end on the way out, inside 1000, in order; past 1000 it is never offered', () => {
   const id = 'cartographer', T = THREADS[id], seed = 'FAR4WAY', c = crossings(seed, id, T.pieces.length + 1, false), s = freshSave(); s.seed = seed;
@@ -140,7 +141,7 @@ test('at version 4 the Second Surveyor is still read to its end on the way out, 
 });
 
 test('in the game, a far thread is read to its end in version 4 crossings past 1000: the Journal keeps every piece and the ending, and QUEST COMPLETE is raised', () => {
-  const id = 'tallSlates', T = THREADS[id], seed = 'FAR4GAME', c = crossings(seed, id, T.pieces.length, true), s = freshSave(); s.seed = seed;
+  const id = 'tallSlates', T = THREADS[id], seed = 'FAR4GAME', c = crossings(seed, id, T.pieces.length, true, STORY_BUDGET.version, 1), s = freshSave(); s.seed = seed;
   for (let i = 0; i < T.pieces.length; i++) { const q = c[i], [x, y] = at(q); assert.ok(beyond(q)); s.session.activeDungeonId = q; s.session.dungeonReturn = { rx: x, ry: y, x: 16, y: 16 };
     const g = new Game(s, 0); g.loadArea('dungeon', false); assert.equal(s.consequences.dungeons[q].storyVersion, STORY_BUDGET.version, "a new crossing pins to the current version (5 rolls as 4)");
     const o = g.map.objects.find((k) => k.kind === 'threadRelic'); assert.ok(o, `${i}: laid in the crossing`); assert.equal(o.thread, id); assert.equal(o.index, i);

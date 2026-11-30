@@ -161,7 +161,8 @@ export function nextReadingLine(save, readingId, rand, { pieceChance = .35, voic
 //   - A thread keeps its band and the story budget (threads.ts): exactly the same crossings hold a thread piece, at the same
 //     density; only which thread a slot offers changes. A thread at home there weighs `homeWeight` times its usual share.
 //   - The Torn Pages were already regional (each Reading's page lies in that Reading); their hint names where each missing
-//     Reading lies. The far threads (band `beyond`) have no home: past 1000 the far realms are their region.
+//     Reading lies. The far threads (band `beyond`) of story versions 2 and 3 have no home: past 1000 the far realms are their
+//     region. Biscuits for a Wake (story version 10) is the first with one, so it can be led to; it still lies anywhere past 1000.
 // A crossing is pinned to a region version the first time its dungeon history is pinned (game.ts pinDungeonLayout,
 // `regionVersion`): one generated, visited or pinned before keeps version 0 and exactly what it offered. `live` gates the
 // pin: while false no crossing is pinned to version 1 and every placement is exactly as before. Never edit a home now it is
@@ -192,6 +193,7 @@ export const ARCANA_REGIONS = {
     washing: { toward: "se", from: 12, to: 30 }, // the Washing at Sallowby (story version 6, 2026-11-21): between the Fevered Stairs and the Clear Country
     turves: { toward: "nw", from: 22, to: 48 }, // the Turves of Scarrow Moss (story version 8, 2026-11-26): between the Long Table and the Ash Orchards; to 48 straight-line so the whole home lies inside the far band (70 walked) even on the diagonal
     ribbons: { toward: "sw", from: 72, to: 110 }, // the Midwife's Ribbons (story version 9, 2026-11-28): the deep reaches beyond the Seven Bells' quarter; from 72 straight-line so the whole home lies past the far band (71 walked and more)
+    biscuits: { toward: "e", from: 1000, to: 1100 }, // Biscuits for a Wake (story version 10, 2026-11-30): the first far thread with a home; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).
