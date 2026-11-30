@@ -56,6 +56,26 @@ export function grantCoordinates(save) {
   l.coordinates += added;
   return added;
 }
+// Where the coordinates stand, for every screen that shows them (Tim, 2026-11-30: "I just killed the [Listener] again and I
+// didn't get any new coordinates... and it's not showing me how many coordinates I have"). Under payPer "gate" a Listener kill
+// locks one piece and pays nothing until its Gate unlocks; this says so, with the count, instead of saying nothing. Pure: reads
+// the save as it is (call ensureLattice or grantCoordinates first for what is owed).
+export function latticeStanding(save) {
+  const l = save?.lattice, held = Math.max(0, Math.floor(Number(l?.coordinates) || 0)), f = save?.farArray;
+  const slotsLeft = KINDS.reduce((n, k) => n + Math.max(0, TRANSIT_LATTICE.extra[k] - Math.floor(Number(l?.extra?.[k]) || 0)), 0);
+  const gate = Math.max(1, Math.floor(Number(f?.gate) || 1)), need = piecesToUnlock(gate), got = Math.max(0, Math.min(need, Math.floor(Number(f?.toNext) || 0)));
+  const perGate = TRANSIT_LATTICE.payPer === "gate", next = perGate ? coordinatesForGate(gate) : coordinatesFor(listenersOf(save) + 1);
+  return { held, slotsLeft, cost: slotsLeft ? nextSlotCost(save) : null, perGate, gate, pieces: got, need, piecesLeft: need - got, next };
+}
+// One line: the count held, what the next coordinates take, and what they buy. `short` for the kill message.
+export function latticeCountLine(save, { short = false } = {}) {
+  const s = latticeStanding(save), plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const held = `${plural(s.held, "Transit Coordinate")} held`;
+  const earn = s.perGate ? `Gate ${s.gate} pays ${s.next} when it unlocks (${plural(s.piecesLeft, "more piece")}${short ? "" : ": a Listener felled, or a Gate Revenant horde broken"})` : `the next Listener felled pays ${s.next}`;
+  const buy = !s.slotsLeft ? "every Lattice slot is already unlocked" : s.cost == null ? "" : s.held >= s.cost ? `enough for the next slot (${s.cost})` : `the next slot costs ${s.cost}`, cap = (t) => t[0].toUpperCase() + t.slice(1);
+  if (short) return `${held}; ${earn}${buy ? `; ${buy}` : ""}.`;
+  return `${held}. ${s.perGate ? `Coordinates come once per Gate: ${earn}` : cap(earn)}.${buy ? ` ${cap(buy)}.` : ""}`;
+}
 export const latticeOpen = (save) => APERTURE_BANDS.indexOf(apertureBand(save?.perception?.aperture || 0)) >= TRANSIT_LATTICE.openTier && listenersOf(save) >= TRANSIT_LATTICE.openListeners;
 export function latticeWhy(save) {
   if (latticeOpen(save)) return "";
