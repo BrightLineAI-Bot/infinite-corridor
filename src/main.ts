@@ -33,7 +33,7 @@ import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS } from "./skylands.ts";
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
 import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatchling.ts"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
 import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
-import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO } from "./monster-pack.ts";
+import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO, DANGER } from "./monster-pack.ts";
 import { STEGO_BAIT } from "./stego-bait.ts"; // the Stego Bait (Pack → Supplies)
 import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawLashCrack } from "./drivers-whip.ts";
 import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.ts"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
@@ -196,6 +196,7 @@ import {
   Game,
   actionReadiness,
   enemyDangerRadius,
+  enemyBlowByReach,
   characterStats,
   syncCharacterStats,
   EQUIPMENT_CAPACITY,
@@ -1457,8 +1458,11 @@ export function combatIndicatorGeometry(game, now = performance.now()) {
   out.swing = swingIndicator(game, now, SWING_INDICATOR); // melee-swing.ts: the weighted swing draws its real blade, not the old sweep
   if (!out.swing && now < (game.player.meleeUntil || 0) && game.player.meleeStrike)
     out.melee = { ...game.player.meleeStrike };
+  // Honest telegraphs (Tim, 2026-11-30: "We only need to see incoming damage"): the danger radius is drawn only for a blow that
+  // lands by it (game.ts enemyBlowByReach). A shooter's radius is only how near it must be to fire; its shots draw their own
+  // lanes, and a patterned blow its own shape (renderer.ts), so neither gets a circle round the creature here.
   for (const e of game.enemies)
-    if (!e.dead && e.telegraph > 0 && dungeonPointDiscovered(game.map,e))
+    if (!e.dead && enemyBlowByReach(e) && dungeonPointDiscovered(game.map,e))
       out.enemies.push({
         kind: "circle",
         x: e.x + 0.5,
@@ -1528,8 +1532,8 @@ function drawTruthfulCombatGeometry(layer = null) {
     ctx.stroke();
   }
   for (const q of g.enemies) {
-    ctx.fillStyle = q.large ? "transparent" : "#783b3430";
-    ctx.strokeStyle = q.large ? "#db866c99" : "#db866ccc";
+    ctx.fillStyle = q.large ? "transparent" : DANGER.fill; // the one warning pink (release 397)
+    ctx.strokeStyle = DANGER.edge;
     ctx.lineWidth = q.large ? 3 : 2.5;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();

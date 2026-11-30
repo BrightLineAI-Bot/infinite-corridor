@@ -119,7 +119,7 @@ import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncou
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
-import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat } from "./enemy-patterns.ts";
+import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
@@ -1778,10 +1778,11 @@ export function footprintInsideStructure(map,width,x,y){
   const points=[[x+.24,y+.5],[x+.76,y+.5],[x+.24,y+.88],[x+.76,y+.88]];
   return points.some(([px,py])=>{const t=map.tiles?.[Math.floor(py)*width+Math.floor(px)];return!t?.buildingId&&(t?.structure==='shackInterior'||t?.structure==='districtInterior')});
 }
+const SHOT_OVER=new Set(["canyon","river","dungeonWater",...DEEP_WATER]); // tiles a shot flies over though nothing walks them (a Set built once: the check runs every shot substep)
 export function projectileTileOpen(map,width,x,y){
   const ix=Math.floor(x),iy=Math.floor(y),height=map.tiles.length/width,tile=map.tiles[iy*width+ix];
   if(ix<0||iy<0||ix>=width||iy>=height||!tile)return false;
-  if(["canyon","river","dungeonWater",...DEEP_WATER].includes(tile.kind))return true;
+  if(SHOT_OVER.has(tile.kind))return true;
   return tileOpen(map,width,x,y);
 }
 // A following predator must land inside the entered section, not beyond its edge.
@@ -2483,7 +2484,7 @@ export function updateProjectiles(
       }
       p.x = nx;
       p.y = ny;
-      if(p.hostile&&player&&Math.hypot(player.x+.5-p.x,player.y+.52-p.y)<.46){
+      if(p.hostile&&player&&Math.hypot(player.x+.5-p.x,player.y+.52-p.y)<ENEMY_SHOT.hit){
         p.dead=true;p.impact={x:p.x,y:p.y};onPlayerHit(p);break;
       }
       if(p.hostile||p.lob)continue; // Kneecapper (cripple-spells.ts): a lobbed ball flies over foes and bursts where it lands
@@ -2967,6 +2968,13 @@ export function enemyDangerRadius(enemy) {
   return Math.max(1.7, Math.max(0, Number(enemy?.threatRange??enemy?.range) || 0) + 0.5) +
     Math.max(0, enemyBodyRadius(enemy) - 0.38);
 }
+// A legacy creature's windup whose blow lands by enemyDangerRadius alone (attackInRange when the windup ends): no melee pattern
+// (that has its own shape, combat.ts enemyMeleeGeometry) and not a shot (that lands where its projectiles fly). The Veil Moth's
+// instant strike is one. Only these are warned by the danger radius (main.ts combatIndicatorGeometry).
+export function enemyBlowByReach(e) { return legacyBrain(e) && e.telegraph > 0 && !e.meleePhase && !(Number(e.range) >= 2.5 && !e.instantStrike); }
+// A creature run by updateEnemyAI (the classic brain). The others that set `telegraph` (the Gate Revenant's warn, the Stalker's
+// warn acts) or have their own (pack creatures, sea creatures) draw their own warnings.
+export function legacyBrain(e) { return !!e && !e.packKind && !e.seaKind && !e.gatePredator && !e.stalker && !e.stalkerKin && !e.stalkerDecoy; }
 export function attackInRange(enemy, player) {
   return (
     Math.hypot(player.x - enemy.x, player.y - enemy.y) <
