@@ -125,7 +125,7 @@ test('it can never be staggered', () => {
 
 test('the three forms: the cat pounces and springs back, the ape leaps up, the pool cannot be hit', () => {
   const { w, hurts } = field(), e = stalkerActor(6, 10), seen = new Set();
-  for (let i = 0; i < 1500; i++) { w.now += 50; updateStalker(e, w); seen.add(`${e.stalkForm}:${e.stalkAct.kind}`); if (e.stalkForm === 'pool') assert.equal(e.untargetable, true, 'the pool cannot be hit'); }
+  for (let i = 0; i < 1500; i++) { w.now += 50; updateStalker(e, w); seen.add(`${e.stalkForm}:${e.stalkAct.kind}`); if (e.stalkForm === 'pool') assert.equal(e.untargetable, !STALKER.forms.pool.exposed.includes(e.stalkAct.kind), 'the pool cannot be hit but in its exposed acts (2026-11-30: the mouth and the rise)'); }
   for (const k of ['cat:pounceWarn', 'cat:pounce', 'cat:swipeWarn', 'cat:spring', 'ape:leapWarn', 'ape:leap', 'ape:fistWarn', 'ape:spring', 'pool:slide', 'pool:rise']) assert.ok(seen.has(k), k);
   assert.ok(hurts.length > 3, 'it lands blows');
   // The Wayfarer high above it (a great tree): it turns ape to fly up.

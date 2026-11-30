@@ -91,8 +91,8 @@ test('the mist: it cannot be hit, surrounds the Wayfarer and rushes through them
   const rots = [], { w } = field({ x: 10, y: 10 }, { rot: (e, share) => { rots.push(share); return true; }, free: (x, y) => x > 0 && y > 0 && x < 40 && y < 40 }), e = actor(6, 10);
   e.stalkTurretClock = 99; e.stalkEnergyClock = 99; e.stalkCharges = 0;
   e.stalkCycle = STALKER.mist.every - 2; e.stalkAct = { kind: 'spring', t: .01, total: .3, from: { x: 10, y: 10 } }; updateStalker(e, w);
-  assert.equal(e.stalkForm, 'mist'); assert.equal(e.untargetable, true);
-  const kinds = new Set(); for (let i = 0; i < 400 && e.stalkForm === 'mist'; i++) { updateStalker(e, w); kinds.add(e.stalkAct.kind); if (e.stalkForm === 'mist') assert.equal(e.untargetable, true); }
+  assert.equal(e.stalkForm, 'mist'); assert.equal(e.untargetable, false, 'the gathering can be struck (2026-11-30)');
+  const kinds = new Set(); for (let i = 0; i < 400 && e.stalkForm === 'mist'; i++) { updateStalker(e, w); kinds.add(e.stalkAct.kind); if (e.stalkForm === 'mist') assert.equal(e.untargetable, !STALKER.mist.exposed.includes(e.stalkAct.kind)); }
   for (const k of ['mistGather', 'mistRing', 'mistPass']) assert.ok(kinds.has(k), k);
   assert.equal(rots.length, STALKER.mist.passes, 'one rot per pass through'); assert.ok(rots.every((r) => r === .1));
   assert.equal(e.stalkForm, 'cat'); assert.equal(e.untargetable, false, 'it re-forms to be fought');
@@ -193,10 +193,13 @@ test('the tide: three waves, each wider, each hitting once; it rides the first a
   e.stalkAct = { kind: 'tideWarn', t: .01, total: .55, aim: 0 }; updateStalker(e, w);
   assert.equal(e.stalkWaves.length, 3); assert.ok(e.stalkWaves.every((q, i) => i === 0 || q.width > e.stalkWaves[i - 1].width), 'each wider'); assert.equal(e.untargetable, true);
   for (let i = 0; i < 60 && e.stalkAct.kind === 'tide'; i++) { updateStalker(e, w); w.player.invulnerableUntil = 0; }
-  assert.equal(hurts.length, 3, 'one hit per wave'); assert.equal(e.untargetable, false, 'it re-forms to be fought'); assert.ok(e.x > 12, 'where the wave carried it');
+  // 2026-11-30: it re-forms where the first wave breaks; the wider waves roll on behind it.
+  assert.equal(e.untargetable, false, 'it re-forms to be fought'); assert.ok(e.x > 12, 'where the wave carried it'); assert.ok(e.stalkWaves?.length, 'the wider waves still rolling');
+  for (let i = 0; i < 60 && e.stalkWaves; i++) { updateStalker(e, w); w.player.invulnerableUntil = 0; }
+  assert.equal(hurts.length, 3, 'one hit per wave');
   // Off to the side of the narrow first wave but inside the wide last one: only the wider waves catch them.
   const { w: w2, hurts: h2 } = field({ x: 14, y: 11.3 }, { free: () => true }), f = actor(10, 10); f.stalkTurretClock = 999; f.stalkEnergyClock = 999; f.stalkCharges = 0; f.stalkAct = { kind: 'tideWarn', t: .01, total: .55, aim: 0 };
-  for (let i = 0; i < 70; i++) updateStalker(f, w2); assert.equal(h2.length, 1, 'only the widest');
+  for (let i = 0; i < 70 && (i === 0 || f.stalkWaves); i++) updateStalker(f, w2); assert.equal(h2.length, 1, 'only the widest'); // until the waves are spent (2026-11-30: the cat fights on as they roll)
 });
 
 test('the puddle: under the Wayfarer, a mouth of blades rises and bites the marked spot; or six chompers that outlast it', () => {
