@@ -137,7 +137,7 @@ import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, gene
 import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.ts"; // the Mountain Turtle's shell and its labyrinth
 import { CASTLES, castleCorner, castleAt, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology } from "./castles.ts";
 import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.ts"; // the Pentagon's finale arena, the Stillworks
-import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS } from "./tesseract-refine.ts"; // 2026-11-30: Tesseract refinement
+import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.ts"; // 2026-11-30: Tesseract refinement
 import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.ts"; // the Spinosaurus: big rooms and the interloper
 import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.ts"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
 import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.ts"; // the Spinosaurus's bleed (the Wayfarer's status)
@@ -12096,7 +12096,7 @@ export class Game {
     if (!o) return null; const F = PENTAGON.finale, r = this.daisRerolls(), glyphs = this.daisGlyphs(), held = visceraNow(this.save), labels = { transit: "Transit" };
     const cost = (g) => (r.free ? " (free)" : ` (refine: ${refinePrice(g)} Divine Viscera; you hold ${held})`);
     let actions = ["transit"]; const g = o.pick && glyphs.find((q) => q.uid === o.pick); if (!g) o.pick = null;
-    if (g) { actions = [...g.lines.map((l, i) => { const a = `reroll:${g.uid}:${i}`; labels[a] = `${r.free ? "Cut again" : "Refine"}: ${tesseractLine(l)}${cost(g)}`; return a; }), "pick:", "transit"]; labels["pick:"] = "Choose another glyph"; }
+    if (g) { actions = [...g.lines.map((l, i) => { const a = `reroll:${g.uid}:${i}`; labels[a] = `${r.free ? "Cut again" : "Refine"}: ${tesseractLine(l)}${!r.free && refineAtBest(l) ? " (at its best)" : cost(g)}`; return a; }), "pick:", "transit"]; labels["pick:"] = "Choose another glyph"; }
     else for (const q of glyphs) { const a = `pick:${q.uid}`; labels[a] = `${r.free ? "Reroll" : "Refine"} a line of ${q.name}${cost(q)}`; actions.push(a); }
     o.actions = actions; o.actionLabels = labels;
     o.lore = `${F.messages.dais} ${r.free ? `One free reroll of a Tesseract glyph's line is left here; after it, ${REFINE_WORDS}` : `The free reroll is spent. ${REFINE_WORDS[0].toUpperCase()}${REFINE_WORDS.slice(1)}`} You hold ${held} Divine Viscera.`;
