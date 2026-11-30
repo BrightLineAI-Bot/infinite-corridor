@@ -111,18 +111,19 @@ export const MIRAGE_BLADE_MODELS = Object.freeze({ mirageSword: mirageModel('gre
 // ---------------------------------------------------------------- which tool the right hand holds
 // The Storm Winder's round shield (storm-winder.ts; Tim, 2026-11-30: "a Viking round shield... carried at all times"): a planked
 // wooden disc in the recipe's Y-Z plane (its face across the thickness, X, as a blade's), centred `z` along the forearm from the
-// grip, an iron rim proud of its edge, two dark plank seams, an iron boss and the storm lit in it (0x7fe7ff, lit in
-// close-view-gl.ts). 74 triangles. Held in the right hand whenever it is equipped, as the Great Sweep (writeCloseViewHeldTool),
+// grip, an iron rim proud of its edge, an iron boss bearing the Watcher's sigil lit blue (0x5aa6ff, lit in close-view-gl.ts).
+// 82 triangles. Held in the right hand whenever it is equipped, as the Great Sweep (writeCloseViewHeldTool),
 // and the hand's own gear while the tool is used.
-export const STORM_SHIELD_FORM = Object.freeze({ z: .86, radius: .27, thick: .02, rim: .015, boss: .07, colors: Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x7fe7ff }) });
+export const STORM_SHIELD_FORM = Object.freeze({ z: .86, radius: .27, thick: .02, rim: .015, boss: .07, colors: Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x5aa6ff /* blue, lit (close-view-gl.ts emissive) */, pupil: 0x1d2330 }) });
 export const HERO_STORM_SHIELD = (() => {
   const F = STORM_SHIELD_FORM, C = F.colors, X = .17, Y = -.25, Z = F.z, R = F.radius;
   return Object.freeze([
     part(ellipsoid(10, 1), X, Y, Z, F.thick, R, R, C.wood), // the planked disc (20)
     part(ellipsoid(10, 1), X - .004, Y, Z, F.thick * .6, R + F.rim, R + F.rim, C.iron), // the iron rim, proud of its edge (20)
-    part(ellipsoid(4, 1), X + F.thick * .7, Y - .09, Z, .006, .012, R * .9, C.plank), part(ellipsoid(4, 1), X + F.thick * .7, Y + .09, Z, .006, .012, R * .9, C.plank), // plank seams (16)
     part(ellipsoid(5, 1), X + F.thick, Y, Z, .035, F.boss, F.boss, C.iron, 0, X, Z, 0, true), // the boss (10)
-    part(ellipsoid(4, 1), X + F.thick + .035, Y, Z, .008, .025, .025, C.storm), // the storm in it (8)
+    // the Watcher's sigil on it in blue (Tim, 2026-11-30): the eye, its pupil, the closed lid above and the tools' stroke below (32)
+    part(ellipsoid(4, 1), X + F.thick + .03, Y, Z, .006, .05, .022, C.storm), part(ellipsoid(4, 1), X + F.thick + .036, Y, Z, .004, .014, .014, C.pupil),
+    part(ellipsoid(4, 1), X + F.thick + .026, Y, Z + .05, .004, .035, .008, C.storm), part(ellipsoid(4, 1), X + F.thick + .026, Y + .01, Z - .055, .004, .008, .03, C.storm),
   ]);
 })();
 export const STORM_SHIELD_TRIANGLES = HERO_STORM_SHIELD.reduce((a, p) => a + p.mesh.length, 0) / MESH_FLOATS / 3;

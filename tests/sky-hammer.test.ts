@@ -347,3 +347,10 @@ test('Heightened Senses and Impact Crater: the clock stands still while it charg
   // the indicator: a paused ring on the lit pips while it charges
   { const { g } = build(false); g.skyHammer ||= null; const a: any = arena({ art: true }); slam(a.g, a.clock); const plainArcs = arcs(a.g); a.g.weaponArts = { hold: { on: true }, art: 'impact-crater', flashes: [], shots: [], streams: [], seal: {}, windup: {}, fist: {} }; assert.ok(arcs(a.g) > plainArcs, 'paused: ringed pips'); void g; }
 });
+
+test('the star-rock\'s blue veins: drawn through the head in Standard View, brighter on a slam and a charge; lit slivers in Close View within budget', () => {
+  assert.match(SKY_HAMMER.look.crack, /^#[0-9a-f]{2}[0-9a-f]{2}ff$/i, 'blue'); const strokes = (heat: number) => { const out: any = { alpha: [] as number[] }; const ctx = new Proxy({ canvas: { width: 1, height: 1 } } as any, { get(t, k) { if (k in t) return t[k]; return () => {}; }, set(t, k, v) { if (k === 'globalAlpha') out.alpha.push(v); t[k] = v; return true; } }); drawMeteorHead(ctx, 50, 50, 20, .3, heat, 0, true, 0); return out.alpha; };
+  { const sum = (a: number[]) => a.reduce((x, y) => x + y, 0); assert.ok(sum(strokes(1)) > sum(strokes(.2)) + .3, 'brighter with heat (a slam, a charge)'); }
+  const parts = heroGearParts('sky-hammer'), lit = parts.filter((p: any) => Math.abs(p.mesh[6] - 0x5a / 255) < 1e-3 && Math.abs(p.mesh[8] - 1) < 1e-3); assert.equal(lit.length, 3, 'three lit veins');
+  let tris = 0; for (const p of parts) tris += p.mesh.length / 27; assert.ok(tris <= 96, `${tris}`);
+});

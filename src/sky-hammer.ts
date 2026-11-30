@@ -67,7 +67,7 @@ export const SKY_HAMMER = Object.freeze({
   senses: Object.freeze({ per: .05, cap: .4, decay: 1.5, long: 2.5 }),
   pools: Object.freeze({ spears: 24, hammers: 4, novas: 6, flashes: 6 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // a found hammer: its tier and its power `above` the Wayfarer's level
-  look: Object.freeze({ haft: "#4a3a2c", band: "#c9a45c", rock: "#4d4852", rockHi: "#7c7684", rockDark: "#221f27", crack: "#ffd98a", glow: "#fff4c8",
+  look: Object.freeze({ haft: "#4a3a2c", band: "#c9a45c", rock: "#4d4852", rockHi: "#7c7684", rockDark: "#221f27", crack: "#5fb8ff", crackCore: "#dff3ff", glow: "#bfe4ff", /* Tim, 2026-11-30: blue veins of light all through the rock */
     spear: "#fff6d6", spearCore: "#ffffff", spearGlow: "#ffe39a", nova: "#cbb8ff", novaCore: "#f6f0ff", impact: "#ffcf6a", crater: "#ff9f45", ghost: "#c9a7ff",
     senses: "#ffd36b", sensesOff: "#4a3f2a", wrath: "#ff4a2a", drawn: 1 }),
 });
@@ -380,6 +380,8 @@ export function restoreSkyHammer(game, r) {
 
 // ---------------------------------------------------------------- presentation
 const PT = { x: 0, y: 0 };
+// The veins' polylines in head radii (u, v pairs), a fixed table.
+const VEINS = [[-.62, .08, -.25, -.1, .05, .12, .32, -.05, .66, .1], [-.25, -.1, -.18, -.45, .02, -.7], [.05, .12, .1, .45, -.12, .66], [.32, -.05, .48, -.38, .4, -.62], [-.45, .48, -.2, .28, .05, .12], [.66, .1, .55, .42]];
 // The star-rock head seen from above or the side at (x, y) pixels, radius `r`; `rot` turns its lumps; `heat` (0..1) lights its
 // cracks; `wrath` (0..1) reddens them. A broken, misshapen meteorite: nine uneven lumps, a darker underside, glowing seams.
 const LUMPS = [1, .78, .95, .7, 1.08, .82, .9, .66, .98];
@@ -396,9 +398,16 @@ export function drawMeteorHead(ctx, x, y, r, rot = 0, heat = .5, wrath = 0, stil
   ctx.fillStyle = L.rockHi; ctx.beginPath(); ctx.ellipse(x - r * .32, y - r * .36, r * .3, r * .18, rot * .3 - .4, 0, 7); ctx.fill();
   ctx.fillStyle = L.rockDark; for (const [u, v, w] of [[.3, .2, .16], [-.2, .35, .12], [.1, -.25, .1]]) { ctx.beginPath(); ctx.arc(x + Math.cos(rot) * u * r - Math.sin(rot) * v * r, y + Math.sin(rot) * u * r + Math.cos(rot) * v * r, r * w, 0, 7); ctx.fill(); } // pits
   const pulse = still ? 1 : .8 + .2 * Math.sin(t * 7);
-  ctx.strokeStyle = wrath > .05 ? L.wrath : L.crack; ctx.globalAlpha = Math.min(1, (.55 + .45 * heat) * pulse); ctx.lineWidth = Math.max(1, r * .1); ctx.lineCap = "round"; ctx.beginPath();
-  ctx.moveTo(x - r * .55, y + r * .05); ctx.lineTo(x - r * .1, y - r * .12); ctx.lineTo(x + r * .2, y + r * .2); ctx.lineTo(x + r * .6, y + r * .02);
-  ctx.moveTo(x - r * .1, y - r * .12); ctx.lineTo(x + r * .05, y - r * .55); ctx.stroke(); // the glowing seams
+  // Blue veins of light running all through the rock (Tim, 2026-11-30), brighter with `heat` (a slam, Impact Crater's charge);
+  // wrath turns them red. A wide soft stroke under a thin bright core, one path, rotated with the rock.
+  const c = Math.cos(rot), sn = Math.sin(rot), P = (u, v) => [x + (u * c - v * sn) * r, y + (u * sn + v * c) * r];
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.strokeStyle = wrath > .05 ? L.wrath : pass ? L.crackCore : L.crack; ctx.globalAlpha = Math.min(1, (pass ? .5 + .5 * heat : .35 + .45 * heat) * pulse); ctx.lineWidth = Math.max(1, r * (pass ? .05 : .13));
+    ctx.beginPath();
+    for (const vein of VEINS) { for (let i = 0; i < vein.length; i += 2) { const [px, py] = P(vein[i], vein[i + 1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 // The hammer in hand (Standard View, renderer.ts, after the body): carried over the shoulder, the haft angled up and back and the

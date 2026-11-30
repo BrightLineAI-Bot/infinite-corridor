@@ -46,7 +46,7 @@ export const STORM_WINDER = Object.freeze({
   // one is out the carried shield is not drawn on her arm.
   throw: Object.freeze({ out: .1, back: .32, spin: 3.5, lift: .35, radius: .26 }),
   item: Object.freeze({ tier: "epic", above: 2 }),
-  look: Object.freeze({ wood: "#8a5a32", woodDark: "#5c3a1f", plank: "#3e2716", iron: "#8d929a", ironDark: "#4b4f56", brass: "#c9a24f", brassDark: "#6e5326", storm: "#7fd8ff", stormCore: "#effbff", violet: "#8f6bff", deep: "#1a1338", bolt: "#d8f4ff", mantle: "#7fd8ff", drawn: 1 }),
+  look: Object.freeze({ wood: "#8a5a32", woodDark: "#5c3a1f", plank: "#3e2716", iron: "#8d929a", ironDark: "#4b4f56", brass: "#c9a24f", brassDark: "#6e5326", storm: "#5fb8ff", stormCore: "#e6f4ff", sigil: "#6cc0ff" /* the Watcher's sigil on the boss, in blue (Tim, 2026-11-30) */, violet: "#8f6bff", deep: "#1a1338", bolt: "#d8f4ff", mantle: "#7fd8ff", drawn: 1 }),
   messages: Object.freeze({ none: "No foe near enough to step through to.", blocked: "The portal will not hold here.", wait: (s) => `The Storm Winder is still winding (${s}s).`, path: "Something on the way turns the portal aside." }),
 });
 export const STORM_WINDER_FIND = Object.freeze({
@@ -271,6 +271,10 @@ export function drawBolt(ctx, x0, y0, x1, y1, w, seed = 0) {
   ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 1; i < 6; i++) { const u = i / 6, k = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453, j = (k - Math.floor(k) - .5) * L * .16; ctx.lineTo(x0 + dx * u + nx * j, y0 + dy * u + ny * j); } ctx.lineTo(x1, y1);
   ctx.lineWidth = w; ctx.stroke();
 }
+// The Watcher's sigil (landscape-render.ts watcherSigil), handed in by renderer.ts at load so this module never pulls in the
+// landscape renderer (items.ts imports this one); until then the boss is drawn plain.
+let SIGIL = null;
+export const setShieldSigil = (fn) => { SIGIL = typeof fn === "function" ? fn : null; };
 // The shield seen face-on at (x, y) pixels, radius r: planks with dark seams, an iron rim with rivets, the iron boss with the storm
 // turning in it; `squash` (0..1] flattens it (a spinning throw, an edge-on carry); `glow` (0..1) Mystical Armor's storm light on
 // the rim. No allocation beyond the path.
@@ -284,7 +288,8 @@ export function drawShieldBody(ctx, x, y, r, squash = 1, rot = 0, glow = 0, t = 
   ctx.strokeStyle = glow > 0 ? L.stormCore : L.iron; ctx.lineWidth = Math.max(1.5, r * .16); ctx.beginPath(); ctx.arc(0, 0, r * .93, 0, 7); ctx.stroke(); // the iron rim
   ctx.fillStyle = L.ironDark; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.fillRect(Math.cos(a) * r * .93 - r * .04, Math.sin(a) * r * .93 - r * .04, r * .08, r * .08); } // rivets
   ctx.fillStyle = L.iron; ctx.beginPath(); ctx.arc(0, 0, r * .3, 0, 7); ctx.fill(); ctx.fillStyle = L.ironDark; ctx.beginPath(); ctx.arc(r * .05, r * .05, r * .22, 0, 7); ctx.fill(); // the boss
-  ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1, r * .06); const a0 = still ? 0 : t * 5; ctx.beginPath(); ctx.arc(0, 0, r * .16, a0, a0 + 3.6); ctx.stroke(); // the storm in its boss
+  if (SIGIL) { ctx.fillStyle = L.ironDark; ctx.beginPath(); ctx.arc(0, 0, r * .46, 0, 7); ctx.fill(); ctx.strokeStyle = L.iron; ctx.lineWidth = Math.max(1, r * .05); ctx.stroke(); SIGIL(ctx, 0, -r * .06, r * .13, r * 1.2, still ? .95 : .8 + .2 * Math.sin(t * 4), L.sigil); } // the Watcher's sigil on the boss, in blue
+  else { ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1, r * .06); const a0 = still ? 0 : t * 5; ctx.beginPath(); ctx.arc(0, 0, r * .16, a0, a0 + 3.6); ctx.stroke(); } // the storm in its boss
   if (glow > 0) { ctx.globalAlpha = glow; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * 2) + i * 1.05; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + .25) * r * 1.12, Math.sin(a + .25) * r * 1.12); } ctx.stroke(); } // storm light along the rim
   ctx.restore();
 }

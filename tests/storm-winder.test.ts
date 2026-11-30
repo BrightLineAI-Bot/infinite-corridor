@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STORM_WINDER, STORM_WINDER_FIND, isStormWinder, stormWinderItem, portalsLive, winderLabel, mysticArmorBonus, mysticArmorLeft, tapTarget, holdTarget, chooseStormWinderFinds, ensureStormWinder,
-  layStormWinderFinds, openStormCairn, stormWinderScent, drawStormWinder, drawStormWinderStd, drawStormCairn, drawPortalBody, winderTeleport, shieldOut, throwsLive, thrownShieldAt, drawShieldBody } from '../src/storm-winder.ts';
+  layStormWinderFinds, openStormCairn, stormWinderScent, setShieldSigil, drawStormWinder, drawStormWinderStd, drawStormCairn, drawPortalBody, winderTeleport, shieldOut, throwsLive, thrownShieldAt, drawShieldBody } from '../src/storm-winder.ts';
 import { tierFindCandidate } from '../src/sky-hammer.ts';
 import { generateItem, FOUND_LOOT, foundLoot, rangedWeapon, toolKey, toolScaling, isValidItem, scaledGearNames, SCALING_BLENDS } from '../src/items.ts';
 import { MAGIC_DAMAGE_SOURCES } from '../src/weapon-arts.ts';
@@ -156,7 +156,7 @@ test('save and exact resume: additive at schema 14; the cooldown, Mystical Armor
 function recorder() {
   const calls = { arc: 0, nan: 0 }, noop = () => {}, grad = { addColorStop: noop };
   const check = (args: any[]) => { for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) calls.nan++; };
-  return { calls, ctx: new Proxy({ canvas: { width: 800, height: 600 } } as any, { get(t, k) { if (k in t) return t[k]; if (k === 'arc' || k === 'ellipse') return (...a: any[]) => { calls.arc++; check(a); }; if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => grad; return (...a: any[]) => check(a); }, set(t, k, v) { if (typeof v === 'number' && !Number.isFinite(v)) calls.nan++; t[k] = v; return true; } }) };
+  return { calls, ctx: new Proxy({ canvas: { width: 800, height: 600 }, globalAlpha: 1 } as any, { get(t, k) { if (k in t) return t[k]; if (k === 'arc' || k === 'ellipse') return (...a: any[]) => { calls.arc++; check(a); }; if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => grad; return (...a: any[]) => check(a); }, set(t, k, v) { if (typeof v === 'number' && !Number.isFinite(v)) calls.nan++; t[k] = v; return true; } }) };
 }
 test('bounded and drawn: taps and holds with every wait wiped for 60 s; fixed pools, no NaN; both views draw; Close View model within budget', () => {
   const { g, clock } = arena({ awake: true, foes: [[3, 0], [-3, 2], [4, -3], [0, 4]] }); tap(g, clock); const n = g.stormWinder.portals.length, f = g.stormWinder.flashes.length;
@@ -212,4 +212,15 @@ test('always out: equipped, the shield is carried in both views whatever is in h
   assert.match(readFileSync('src/close-view.ts', 'utf8'), /import \{ shieldOut \} from '\.\/storm-winder\.ts'/, 'and it is imported (a missing import aborted every Close View frame)');
   g.save.activeWeaponSlot = 'secondary'; tap(g, clock); assert.equal(shieldOut(g), true); idle(g, clock, 30); assert.equal(shieldOut(g), false);
   assert.equal(heroGearParts('storm-winder'), HERO_STORM_SHIELD);
+});
+
+test('the shield\'s boss bears the Watcher\'s sigil in blue in both views; Mystical Armor\'s storm light is the same blue', async () => {
+  const { watcherSigil } = await import('../src/landscape-render.ts'); const colours: string[] = [];
+  setShieldSigil(null); const a = recorder(); drawShieldBody(a.ctx, 50, 50, 20, 1, 0, 0, 1, true);
+  setShieldSigil((c: any, ...rest: any[]) => { colours.push(rest[rest.length - 1]); return watcherSigil(c, ...(rest as [number, number, number, number, number, string])); });
+  const b = recorder(); drawShieldBody(b.ctx, 50, 50, 20, 1, 0, 0, 1, true); assert.ok(b.calls.arc > a.calls.arc + 4, 'the sigil drawn'); assert.equal(b.calls.nan, 0);
+  assert.equal(colours[0], W.look.sigil); assert.match(W.look.sigil, /^#[56][0-9a-f]c[0-9a-f]ff$/i, 'blue'); assert.equal(W.look.storm, '#5fb8ff');
+  setShieldSigil(watcherSigil); assert.match(readFileSync('src/renderer.ts', 'utf8'), /setShieldSigil\(watcherSigil\)/, 'Standard View hands it in');
+  const cv = HERO_STORM_SHIELD.filter((p: any) => { const m = p.mesh; return Math.abs(m[6] - 0x5a / 255) < 1e-3 && Math.abs(m[8] - 1) < 1e-3; }); assert.equal(cv.length, 3, 'Close View: the eye, lid and stroke lit blue on the boss');
+  assert.ok(HELD_TOOL_TRIANGLES['storm-winder'] <= 96);
 });
