@@ -203,6 +203,12 @@ export function hullStrike(save, n) {
   return true;
 }
 
+// Sailing into a building that stands in shallow water (Tim, 2026-11-30, r1120: in the robot's sea form, as the power armor, he
+// pushed against a flooded keep's door and nothing happened). footprintSailable keeps the skiff off a building's tiles (release
+// 165), and stepping ashore wanted ground that is not water, so at a building standing in shallows the skiff, the robot's sea
+// form and the power armor were stopped dead at the door with no word. With `on`, pushing the bow through the doorway steps in
+// (game.ts sail: the robot stands up, the skiff waits at its mooring), held by the building's walls as a walker is.
+export const SAIL_INTO_BUILDING = { on: true, robot: "The robot unseals and stands up in the doorway.", skiff: "You step out of the skiff and into the doorway. It waits at its mooring." };
 // One sailing step along one axis. `open(x, y)` says whether a footprint fits on sailable water; `land(x, y)` returns
 // the safe ground position to step onto ahead of the bow, or null. Returns "sail", "ashore" or "blocked".
 export function sailStep(open, land, x, y) { return open(x, y) ? "sail" : land(x, y) ? "ashore" : "blocked"; }
