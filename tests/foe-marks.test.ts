@@ -3,6 +3,8 @@
 // over the foe (Standard View: over its health bar; Close View: over its head), each with its own colour and shape and a ring
 // for its time left. Presentation only: read from the marks each frame, never saved, a fixed row record and a fixed seen list.
 import test from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
@@ -123,7 +125,9 @@ test('bounded: one row record and a fixed seen list, no growth over a long run',
   const row = FOE_MARK_ROW, kind = row.kind, left = row.left, seen = FOE_MARK_SEEN.foes, cap = seen.length;
   const ctx = { save() {}, restore() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {}, quadraticCurveTo() {}, fillText() {}, set fillStyle(_: any) {}, set strokeStyle(_: any) {}, set lineWidth(_: any) {}, set lineCap(_: any) {}, set lineJoin(_: any) {}, set font(_: any) {}, set textAlign(_: any) {}, set textBaseline(_: any) {} };
   const run = (frames: number) => { for (let f = 0; f < frames; f++) { foeMarksSeenReset(); for (const e of g.enemies) if (foeMarksOf(e, 1000 + f, row, true)) { foeMarksSeenAdd(e); drawFoeMarks(ctx, row, e.x * 40, e.y * 40, 6 + (f % 3), f / 60, false); } } };
-  run(500); (globalThis as any).gc?.(); const h0 = process.memoryUsage().heapUsed; run(5000); (globalThis as any).gc?.(); const h1 = process.memoryUsage().heapUsed;
+  // a real collection before each reading, so the figure is what is kept, not garbage waiting (CI read 28.8 MB of uncollected garbage)
+  setFlagsFromString('--expose-gc'); const gc = runInNewContext('gc') as () => void;
+  run(500); gc(); gc(); const h0 = process.memoryUsage().heapUsed; run(5000); gc(); gc(); const h1 = process.memoryUsage().heapUsed;
   assert.equal(row.kind, kind); assert.equal(row.left, left); assert.equal(FOE_MARK_SEEN.foes, seen); assert.equal(seen.length, cap, 'the seen list never grows');
   assert.equal(FOE_MARK_SEEN.n, cap, `40 marked foes: at most ${cap} noted`); assert.ok(row.n <= FOE_MARKS.cap);
   assert.ok(h1 - h0 < 16 * 1024 * 1024, `no growth to speak of (${((h1 - h0) / 1048576).toFixed(1)} MB over 5000 frames of 40 foes)`);
