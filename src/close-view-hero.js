@@ -1,5 +1,5 @@
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.js?v=r1120-51feed6ead49';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.js?v=r1128-e2a1ceaa051a';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -7,11 +7,12 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // her index buffer, so the draw stops short of them; cosmetics step 5).
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT });
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1120-51feed6ead49';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1120-51feed6ead49'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1120-51feed6ead49'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1120-51feed6ead49';
-import { CARBINE_HOLD, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1120-51feed6ead49';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1128-e2a1ceaa051a';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1128-e2a1ceaa051a'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1128-e2a1ceaa051a'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1128-e2a1ceaa051a';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1128-e2a1ceaa051a'; // the whip's Close View clock (whipLashPose)
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1128-e2a1ceaa051a';
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -834,7 +835,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   // each state a dozen maps while it was built and posed; build, deform, the braid and the sampler then saw dozens of maps
   // per site and went megamorphic (a global stub-cache probe per load, in place of one map check), about 5% of the frame for
   // both bodies. tests/hero-pose-shape.test.ts holds this.
-  const s = { asset, pose: new Float64Array(size), other: new Float64Array(size), loop: new Float64Array(size),fallLast:new Float64Array(10),fistSource:new Float64Array(size),fistScratch:new Float64Array(63),fistBindLocal:new Float64Array(n*9),fistBindGlobal:new Float64Array(n*9),fistMirrorC:new Float64Array(n*n*9), primaryTarget:new Float64Array(3),primaryScratch:new Float64Array(60),sweepScratch:new Float64Array(48),sweepBlade:new Float64Array(6),sweepSample:{},sweepSpin:NUMBER,slash:{},slashFrame:new Float64Array(20),slashMatrix:new Float64Array(16),slashBlade:new Float64Array(6),primaryGripResidual:NUMBER,worldScale:NUMBER,hammerLayer:new Float64Array(size),hammerLegData:new Float64Array(20),hammerFeet:new Float64Array(16),ankleLocal:new Float64Array(6),anklePoint:new Float64Array(3),local: new Float64Array(n * 16), global: new Float64Array(n * 16), nodeNormals: new Float64Array(n * 9), skinMatrices: asset.skins.map(k => new Float64Array(k.joints.length * 16)), skinNormals: asset.skins.map(k => new Float64Array(k.joints.length * 9)), vertices: new Float64Array(asset.vertexCount * 6), headScale: NUMBER, seatY: NUMBER, minY: NUMBER, referenceHeight: NUMBER, downClearance: NUMBER, rollX: NUMBER, rollZ: NUMBER, clip: 'Idle', clipTime: NUMBER, rollCompX: NUMBER, rollCompZ: NUMBER,
+  const s = { asset, pose: new Float64Array(size), other: new Float64Array(size), loop: new Float64Array(size),fallLast:new Float64Array(10),fistSource:new Float64Array(size),fistScratch:new Float64Array(63),fistBindLocal:new Float64Array(n*9),fistBindGlobal:new Float64Array(n*9),fistMirrorC:new Float64Array(n*n*9), primaryTarget:new Float64Array(3),primaryScratch:new Float64Array(60),sweepScratch:new Float64Array(48),sweepBlade:new Float64Array(6),sweepSample:{},sweepSpin:NUMBER,slash:{},whipThrow:{hand:new Float64Array(3),yaw:NUMBER,pitch:NUMBER,twist:NUMBER,lean:NUMBER,weight:NUMBER,phase:'',name:''},slashFrame:new Float64Array(20),slashMatrix:new Float64Array(16),slashBlade:new Float64Array(6),primaryGripResidual:NUMBER,worldScale:NUMBER,hammerLayer:new Float64Array(size),hammerLegData:new Float64Array(20),hammerFeet:new Float64Array(16),ankleLocal:new Float64Array(6),anklePoint:new Float64Array(3),local: new Float64Array(n * 16), global: new Float64Array(n * 16), nodeNormals: new Float64Array(n * 9), skinMatrices: asset.skins.map(k => new Float64Array(k.joints.length * 16)), skinNormals: asset.skins.map(k => new Float64Array(k.joints.length * 9)), vertices: new Float64Array(asset.vertexCount * 6), headScale: NUMBER, seatY: NUMBER, minY: NUMBER, referenceHeight: NUMBER, downClearance: NUMBER, rollX: NUMBER, rollZ: NUMBER, clip: 'Idle', clipTime: NUMBER, rollCompX: NUMBER, rollCompZ: NUMBER,
     overlayParts: null, braid: null, // set only for her (sculptOverlays, initBraid), declared for both so his and her states share one shape
     hammerLegSides: null, sourceAnkle: null, standFeet: null, standShare: NUMBER, proportions: null, sculpt: null, fit: null, sourceFit: null, fistMirrorRestError: NUMBER, restHip: null, hammerSoles: null,
     // written while posing: the draw floor, the cut or thrust shown, AERIAL_CAST_POSE's ease-out, and the drink and shovel-dig samples (sampleDrinkPose, sampleShovelDigPose)
@@ -1280,6 +1281,25 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
   qmul(q,20,F,4,F,12);
   state.primaryGripResidual=solveArmFrame(state,pose,A.left,t);
 }
+// The Driver's Whip's lash (close-view-player-presentation.ts CLOSE_VIEW_WHIP_THROWS, sampleWhipThrow; 2026-11-30): the whip
+// hand thrown from the step's cock through the crack (the lifted lash unrolling from it, drivers-whip.ts WHIP_MOTION.close) into
+// the follow-through, the chest turning and leaning with it; the free arm swings a little the other way for balance. Reduced
+// motion holds the crack's pose (a still frame), faded in and out by the throw's weight. Solved on
+// the scratch pose and blended in by the throw's weight, so both ends are the carry. No allocation (state.whipThrow is made with the state).
+const WHIP_CLIPS=Object.freeze(['derived-whip-forehand','derived-whip-backhand','derived-whip-crack']);
+function whipLashPose(asset,state,pose,step,p,reducedMotion){
+  const w=sampleWhipThrow(step,p,state.whipThrow).weight,W=reducedMotion?sampleWhipThrow(step,WHIP_MOTION.close.at.crack,state.whipThrow):state.whipThrow; // reduced motion: the crack's pose held still, only faded in and out
+  state.clip=WHIP_CLIPS[step-1];state.clipTime=p;state.primaryStep=step;
+  if(!(w>0))return;
+  const A=CLEAVER_ARM,m=A.sign,body=(reducedMotion?CLOSE_VIEW_WHIP_THROWS.reducedBody:1)*w,tw=W.twist*body,ln=W.lean*body;
+  rotateY(pose,28,m*tw*.3);rotateY(pose,27,m*tw*.7);rotateY(pose,4,-m*tw*.45);rotateX(pose,24,ln);rotateX(pose,4,-ln*.5);
+  rotateX(pose,A.free,.35*tw*m*(W.name==='overhead crack'?0:1)-.2*ln);
+  state.other.set(pose);build(asset,state,state.other);
+  const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,t=state.primaryTarget,H=W.hand;
+  const R=Math.hypot(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  t[0]=g[s+12]+R*m*H[0];t[1]=g[s+13]+R*H[1];t[2]=g[s+14]+R*H[2];
+  state.primaryGripResidual=solveArm(state,state.other,A.left,t,m*W.yaw,W.pitch);blend(pose,state.other,w);
+}
 // Fourfold Daggers (CLOSE_VIEW_DAGGER_CUTS): a dagger in each hand. The cutting hand runs a level arc in front of the chest
 // around its own shoulder, the blade heading at the sampled angle (source +x is the displayed right, so the hit's angle is the
 // grip yaw); the other hand holds its dagger up at guard; a paired step cuts with both, mirrored. Solved on the scratch pose
@@ -1470,6 +1490,7 @@ const ART_POSE = Object.freeze({
   'ki-blast': Object.freeze({ push: 1.45, elbow: .22, close: .22, lean: .12, at: .22 }),
   'blade-stream': Object.freeze({ spread: 1.15, whirl: .55, turns: 3, lean: .08 }),
   transpose: Object.freeze({ raise: 2.2, plant: 1.9, free: .6, bend: .36, crouch: .24, raiseEnd: .3, plantAt: .3, plantLen: .18 }),
+  breach: Object.freeze({ raise: 2.7, crack: 1.55, elbow: .5, free: .95, spread: .55, arch: .16, bend: .34, crouch: .22, raiseEnd: .3, crackAt: .3, crackLen: .12 }), // the Driver's Whip's art (drivers-whip.ts BREACH): the whip high, cracked down, the free hand flung out
   charge: Object.freeze({ lean: .12, turn: .22, draw: .5, crouch: .5, drop: .12 }),
 });
 function weaponArtPose(state,pose,art,p,reducedMotion){
@@ -1481,6 +1502,7 @@ function weaponArtPose(state,pose,art,p,reducedMotion){
     rotateX(pose,22,(-A.back*back-A.throw*go)*env);rotateX(pose,12,-A.aim*back*env);rotateY(pose,27,(A.twist*back-A.follow*go)*env);rotateX(pose,27,(-A.arch*back+A.lean*go)*env);state.clip='derived-cinder-javelin';}
   else if(art==='ki-blast'){const k=smoothstep(p/A.at)*env;for(const [sh,el,side] of [[12,11,1],[22,21,-1]]){rotateX(pose,sh,-A.push*k);rotateZ(pose,sh,side*A.close*k);rotateX(pose,el,A.elbow*k);}rotateX(pose,27,A.lean*k);state.clip='derived-ki-blast';}
   else if(art==='blade-stream'){const whirl=reducedMotion?0:Math.sin(p*Math.PI*2*A.turns)*A.whirl;rotateZ(pose,12,-A.spread*env);rotateZ(pose,22,A.spread*env);rotateY(pose,27,whirl*env);rotateX(pose,27,A.lean*env);state.clip='derived-blade-stream';}
+  else if(art==='breach'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.crackAt)/A.crackLen);rotateX(pose,22,(-A.raise*up+A.crack*down)*env);rotateX(pose,21,-A.elbow*up*(1-down)*env);rotateX(pose,12,-A.free*down*env);rotateZ(pose,12,A.spread*down*env);rotateX(pose,27,(-A.arch*up*(1-down)+A.bend*down)*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-breach';}
   else if(art==='transpose'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
   state.clipTime=p;
 }
@@ -1542,6 +1564,16 @@ function swimTread(asset,state,pose,S,tp,calm){
   for(let k=0;k<2;k++){const shoulder=k?22:12,elbow=k?21:11,side=k?-1:1,sweep=Math.sin(tp+k*Math.PI)*calm;
     rotateZ(pose,shoulder,-side*S.scullOut);rotateY(pose,shoulder,side*S.scullSweep*sweep);rotateX(pose,elbow,-S.scullElbow);}
   swimLegs(asset,state,pose,S.treadKick*calm,tp,true);
+}
+// Seated on the Strider Rig (strider-rig.ts; input.seat, close-view.ts): both ankles drawn up `up` and forward `fwd` (heights
+// of the hero) through the leg IK, so the thighs reach forward from the hips, the knees bend and the shins hang down; the pelvis
+// turns by `tilt` and the spine by `lean` (both forward) so she sits upright, not reclined. The legs only: arms, chest and head keep
+// whatever an attack, a cast or the aim gives them. The hips are then the floor the body is placed by (its saddle height).
+export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15 });
+function seatPose(asset,state,pose,w){
+  if(!(w>0))return false;const S=HERO_SEAT;
+  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,S.up*w,S.fwd*w,1);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
+  rotateX(pose,38,S.tilt*w);rotateX(pose,27,S.lean*w);return true;
 }
 const CYCLONE_SAMPLE={stage:'',turn:0,chamber:0,extend:0,weight:0};
 function awakenedArtPose(asset,state,pose,art,p,reducedMotion,contact=.24,chained=false,cycloneWindup=NaN,cycloneRecover=NaN,cycloneEnter=0){
@@ -1625,6 +1657,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.standShare=speed<1.6?1-speed/1.6:0;if(state.standShare>0)standPose(asset,state,state.pose); // HERO_STAND: the idle stood up straight (the gait blend below fades it with the idle)
   if (speed > 0 && !knocked) { const walk = asset.clips.Walk || asset.clips.Idle, run = asset.clips.Run || walk; clipPose(asset, walk, phase * walk.duration, state.other); blend(state.pose, state.other, Math.min(1, speed / 1.6)); if (speed > 2.8) { loopPose(asset,run,phase,state.other,state.loop); blend(state.pose,state.other,smoothstep((speed-2.8)/1.2)); } }
   if(!knocked)alivePose(state.pose,idleSec,speed,input);
+  const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
   const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;
   let clip = null, weight = 0, time = 0, dx = 0, dz = 0, aerialCast = false;
@@ -1646,13 +1679,14 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&primaryStage?.kind==='opaque')state.primaryGripResidual=0;
   else if(carryProfile==='verge-cleaver'&&primaryStage?.kind==='cleaver-three')cleaverFourPose(state,state.pose,0,{kind:'cleaver-four',step:1});
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
+  else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
   else state.primaryGripResidual=0;
   let sweepPosed=false;
   if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
-    if (kind === 'melee') { if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
+    if (kind === 'melee') { if (whipAction) clip = null; /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
     else if (kind === 'hit'&&!knocked) clip = asset.clips.RecieveHit; else if (kind === 'death') clip = asset.clips.Death; else if (kind === 'interact'&&profile!=='cache-pickup'&&!chestOpening&&!shovelDigging&&!placingStone) clip = asset.clips.PickUp;
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;
@@ -1737,6 +1771,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');
   const swimming=!action&&!knocked&&input.swim?swimPose(asset,state,state.pose,input.swim,input.reducedMotion):false; // CLOSE_VIEW_WATER: treading or the crawl
+  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat))); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
   // The Great Sweep stays drawn between uses (input.heldTool): the carry rides over walking, running,
   // dodging, jumping and flinching. A knockdown or defeat keeps the hand where the body throws it.
   if(action?.kind==='melee'&&action.weaponArt)weaponArtPose(state,state.pose,action.weaponArt,p,input.reducedMotion);
@@ -1755,7 +1790,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   {const k=clamp(Number(input.rushGrip)||0)*(input.reducedMotion?.5:1);if(k>0){const R=CLOSE_VIEW_SHADOW_FORMS.rush,right=roles.free==='leftSocket';rotateX(state.pose,right?22:12,R.grip*k);rotateX(state.pose,right?21:11,-R.elbow*k);}}
   build(asset,state,state.pose);if(action?.kind==='dodge'){const b=asset.meta.reference.bodyNode*16;dx=-(state.global[b+12]-state.rollX)*weight;dz=-(state.global[b+14]-state.rollZ)*weight;} deform(asset, state); state.rollCompX = dx; state.rollCompZ = dz;
   // a swimmer is drawn about the idle hips (its root turned under it), and from the hips down, so liftZ is the hips' depth under the water
-  let floor=state.minY;if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
+  let floor=state.minY;if(seated)floor=state.global[33*16+13];/* seated: the hips on the saddle (input.liftZ is the saddle's height) */if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
   const scale = input.height / state.referenceHeight, yaw = (action && Number.isFinite(action.yaw) ? action.yaw : input.yaw) + state.sweepSpin, cy = Math.cos(yaw), sy = Math.sin(yaw), v = state.vertices, dst = out.positionsNormals;
   // the female Wayfarer's braid (HERO_BRAID): always stepped (so it hangs where it would whatever is worn); not written under a hood,
   // which hides it (HERO_HOODED_KITS: the draw stops short of its triangles, below)

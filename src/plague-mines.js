@@ -36,8 +36,8 @@
 // Bounds: fixed pools made once per Game and reused (`max` mines, `cap` clouds, `max` nova flashes, `cap` spikes, each spike's
 // hit list `pierce` long); a foe's gas mark is one small hidden record, reused. Nothing is allocated per frame; every clock runs on
 // the update's dt (pause and background stop it exactly). Low quality draws fewer puffs; reduced motion keeps them still.
-import { hashSeed } from "./random.js?v=r1120-51feed6ead49";
-import { crippleStrength } from "./cripple.js?v=r1120-51feed6ead49";
+import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
+import { crippleStrength } from "./cripple.js?v=r1128-e2a1ceaa051a";
 
 export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",
@@ -197,6 +197,8 @@ function markOf(e) {
 export const plagued = (e, now) => { const r = e?.[PLAGUED]; return !!r && r.until > now; };
 // The damage-taken multiple of the gas on `e` now: 1 + PLAGUE_GAS.taken while marked, else 1. Never more.
 export const gasTakenScale = (e, now) => (plagued(e, now) ? 1 + PLAGUE_GAS.taken : 1);
+// Seconds the gas mark on `e` has left (0 when none): `linger` while it stands in gas, then running down (hit-cast-passives.ts FOE_MARKS).
+export const plagueLeft = (e, now) => { const r = e?.[PLAGUED]; return r && r.until > now ? (r.until - now) / 1000 : 0; };
 
 // ---------------------------------------------------------------- the pools (runtime, game.plagueMines)
 const freshMine = () => ({ on: false, seq: 0, x: 0, y: 0, arm: 0, left: 0, power: 0, crip: 0, awake: false, dx: 1, dy: 0 });

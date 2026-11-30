@@ -1,7 +1,7 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1120-51feed6ead49';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1120-51feed6ead49';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1120-51feed6ead49';
-import { sampleCycloneMotion } from './action-motion.js?v=r1120-51feed6ead49'; // the Cyclone Heel's motion, shared with Close View
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1128-e2a1ceaa051a';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1128-e2a1ceaa051a';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1128-e2a1ceaa051a';
+import { sampleCycloneMotion } from './action-motion.js?v=r1128-e2a1ceaa051a'; // the Cyclone Heel's motion, shared with Close View
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes

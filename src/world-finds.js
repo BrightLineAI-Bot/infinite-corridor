@@ -3,11 +3,11 @@
 // (through world-leads.ts) tells the horde rumours and the strong (pity) lead. Nothing here changes a generator: a reliquary is an object laid over a place
 // as it loads, from save.feats.reliquary (like the Second Wayfarer's traces and the seed hunts), so every floor generated before
 // is byte for byte what it was.
-import { exploring, ensureFeats, ensureProgression, progressionKept, PROGRESSION_RECORD, FEAT_RECORD, ensureLeads, LEAD_RECORD } from "./journey-start.js?v=r1120-51feed6ead49";
-import { MILESTONE_FOR, RELIQUARY, earnedWorld, worldWithheld, addCount, reliquaryOrder, reliquaryDue, WORLD_WITHHELD, MILESTONES } from "./world-routes.js?v=r1120-51feed6ead49";
-import { ROW_BY_ID, stateV0, ownership, progressionState } from "./progression.js?v=r1120-51feed6ead49";
-import { QUESTS, QUEST_FOR, threadReward, carrierOf, storyWithheld, STORY_WITHHELD, STORY_ROUTE_OF, VISCERA_SHOP, boughtRumour, paidRumourView } from "./quests.js?v=r1120-51feed6ead49"; // Phase 7: quests (b) and thread endings (d) grant here too; Phase 8: Viscera (V)
-import { nearestHorde, nearestShaft } from "./world-leads.js?v=r1120-51feed6ead49";
+import { exploring, ensureFeats, ensureProgression, progressionKept, PROGRESSION_RECORD, FEAT_RECORD, ensureLeads, LEAD_RECORD } from "./journey-start.js?v=r1128-e2a1ceaa051a";
+import { MILESTONE_FOR, RELIQUARY, earnedWorld, worldWithheld, addCount, reliquaryOrder, reliquaryDue, WORLD_WITHHELD, MILESTONES } from "./world-routes.js?v=r1128-e2a1ceaa051a";
+import { ROW_BY_ID, stateV0, ownership, progressionState } from "./progression.js?v=r1128-e2a1ceaa051a";
+import { QUESTS, QUEST_FOR, threadReward, carrierOf, storyWithheld, STORY_WITHHELD, STORY_ROUTE_OF, VISCERA_SHOP, boughtRumour, paidRumourView } from "./quests.js?v=r1128-e2a1ceaa051a"; // Phase 7: quests (b) and thread endings (d) grant here too; Phase 8: Viscera (V)
+import { nearestHorde, nearestShaft } from "./world-leads.js?v=r1128-e2a1ceaa051a";
 
 const feats = (save) => (save?.feats?.counts && save.feats.reliquary?.sites && save.feats.earned && save.feats.pity ? save.feats : ensureFeats(save));
 const exploredCount = (save) => Object.keys(save?.explored && typeof save.explored === "object" ? save.explored : {}).length;

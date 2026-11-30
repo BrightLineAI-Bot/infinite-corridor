@@ -14,10 +14,10 @@
 //
 // All pure: the floor, the pick and the vitals. game.ts lays the way in, spawns, tunes and rewards (pentagonArena*), and
 // pentagon-arena-render.ts draws it.
-import { hashSeed, byHash } from "./random.js?v=r1120-51feed6ead49";
-import { pentagonPlan, pentagonVaultId, pentagonFinaleId } from "./pentagon.js?v=r1120-51feed6ead49";
-import { WORLD_BEASTS, BEAST_BALANCE } from "./world-beasts.js?v=r1120-51feed6ead49";
-import { BEAST_THREAT, beastThreatReference, beastTorment, beastHealthTier, statPointTotal } from "./stages.js?v=r1120-51feed6ead49";
+import { hashSeed, byHash } from "./random.js?v=r1128-e2a1ceaa051a";
+import { pentagonPlan, pentagonVaultId, pentagonFinaleId } from "./pentagon.js?v=r1128-e2a1ceaa051a";
+import { WORLD_BEASTS, BEAST_BALANCE } from "./world-beasts.js?v=r1128-e2a1ceaa051a";
+import { BEAST_THREAT, beastThreatReference, beastTorment, beastHealthTier, statPointTotal } from "./stages.js?v=r1128-e2a1ceaa051a";
 
 // The finale's own creature, the Gloomvast (haunts.ts GLOOM_FINALE: a haunt grown grand, with its Dark). While `kind` names no creature
 // the pick leaves it out.
@@ -107,7 +107,7 @@ export function pentagonArenaVitals(row, save, stats = {}, regional = null) {
   const P = row?.profile || WORLD_BEASTS[row?.beast]; if (!P) return null; const r = beastThreatReference(statPointTotal(save));
   const hp = BEAST_BALANCE.hp * BEAST_THREAT.endurance * Math.max(Number(P.nativeHpFloor) || 0, r.strike * P.hitsToKill + P.hpPerLevel * r.level); // beast endurance; full-build health: the reference's strike
   const kh = Math.max(row.hp || 1, beastHealthTier(regional?.ring)), /* beast endurance: the ring's health tier */ kd = Math.max(1, (row.damage || 1) / BEAST_THREAT.lethality, beastTorment(regional?.ring));
-  const damage = BEAST_BALANCE.damage * BEAST_THREAT.lethality * P.damageShare * r.toughness * kd;
+  const damage = BEAST_BALANCE.damage * BEAST_THREAT.lethality * BEAST_THREAT.force * P.damageShare * r.toughness * kd; // beast trim: force on top of the row
   return { hp: Math.max(1, Math.round(hp * kh)), damage: Math.max(1, Math.round(damage)), staggerResistance: P.staggerResistance, speed: P.speed, attackGap: P.attackGap };
 }
 

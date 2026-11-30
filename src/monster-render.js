@@ -1,30 +1,30 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1120-51feed6ead49"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1120-51feed6ead49"; // adventure creatures
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1120-51feed6ead49"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1120-51feed6ead49";
-import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1120-51feed6ead49";
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1128-e2a1ceaa051a"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1128-e2a1ceaa051a"; // adventure creatures
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1128-e2a1ceaa051a"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1128-e2a1ceaa051a";
+import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1128-e2a1ceaa051a";
 
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1120-51feed6ead49"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1120-51feed6ead49";
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1128-e2a1ceaa051a"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1128-e2a1ceaa051a";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1120-51feed6ead49";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1120-51feed6ead49";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1120-51feed6ead49";
-import { drawWildStego } from "./wild-stego-render.js?v=r1120-51feed6ead49"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1120-51feed6ead49"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1120-51feed6ead49"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1120-51feed6ead49"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1120-51feed6ead49";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1120-51feed6ead49";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1120-51feed6ead49";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1120-51feed6ead49";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1120-51feed6ead49";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1128-e2a1ceaa051a";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1128-e2a1ceaa051a";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1128-e2a1ceaa051a";
+import { drawWildStego } from "./wild-stego-render.js?v=r1128-e2a1ceaa051a"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1128-e2a1ceaa051a"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1128-e2a1ceaa051a"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1128-e2a1ceaa051a"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1128-e2a1ceaa051a";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1128-e2a1ceaa051a";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1128-e2a1ceaa051a";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1128-e2a1ceaa051a";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1128-e2a1ceaa051a";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1120-51feed6ead49";
-import { ACTION_MOTION } from "./action-motion.js?v=r1120-51feed6ead49"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1128-e2a1ceaa051a";
+import { ACTION_MOTION } from "./action-motion.js?v=r1128-e2a1ceaa051a"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 
@@ -1784,6 +1784,10 @@ export function drawNativePackFloor(ctx, e, s, now, quiet = false) {
   ctx.restore();
 }
 
+// Honest telegraphs (Tim, 2026-11-30: "We only need to see incoming damage"): a move that deals no damage (ATTACK_MODULES
+// `damage: 0`, unless it is marked `harms`: a web, the Gloomvast's Dark) shows no pink; its creature's own glow cues it.
+export const harmlessPackMove = (id) => { const A = ATTACK_MODULES[id]; return !!A && A.damage === 0 && !A.harms; };
+const PINK_TELE = new Set(["arc", "rect", "circle", "lane", "ring", "shadow", "spit", "tendrils", "cone", "beam", "laser"]);
 // Telegraphs of in-progress attacks (drawn under creatures).
 export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, heights = {}) {
   for (const e of enemies) {
@@ -1801,7 +1805,7 @@ export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, h
     if (e.kind === 'earthApato' && !e.dead && visible(e)) drawApatoGround(ctx, e, s, now, { quiet: !!heights.reduceMotion, capture: !!heights.capture });
     if ((e.apatoLatched || e.apatoDazed > 0 || e.apatoVenom > 0) && !e.dead && visible(e)) drawApatoMarks(ctx, e, s, now, !!heights.reduceMotion);
     const tele = e.pack?.tele;
-    if (e.dead || !tele || !visible(e)) continue;
+    if (e.dead || !tele || !visible(e) || (PINK_TELE.has(tele.type) && harmlessPackMove(e.pack.attack))) continue;
     const crystal = e.kind === "psychicCrystal", walker = e.kind === "voidWalker", ground = crystal || walker ? heights.ground?.(e.x, e.y) || 0 : 0;
     const lift = crystal && ["tether", "brace", "shimmer"].includes(tele.type) ? heights.body?.(e) ?? ground : ground;
     const def = MONSTER_PACK[e.kind], c = def?.palette?.[2] || "#ff7a6b", cx = (e.x + .5) * s, cy = (e.y + .45 - lift) * s, pulse = .55 + Math.sin(now / 90) * .25;
@@ -1828,13 +1832,13 @@ export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, h
     } else if (tele.type === "circle") { drawWarningCircle(ctx, (tele.x + .5) * s, (tele.y + .6) * s, tele.radius * s, DANGER.hex, pulse, 1 - Math.max(0, tele.left ?? e.pack.t) / (tele.total || .75)); }
     else if (tele.type === "blink") { const bx = (tele.x + .5) * s, by = (tele.y + .6) * s; glow(ctx, bx, by - s * .2, s * .6, c, .6 * pulse); ctx.strokeStyle = c + "cc"; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(bx, by, s * (.25 + i * .15) * pulse, s * (.12 + i * .07) * pulse, 0, 0, TAU); ctx.stroke(); } }
     else if (tele.type === "lane") { const a = tele.aim, w = tele.width * s, px = -a.y * w, py = a.x * w, l = tele.length * s; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; if (tele.phase) ctx.setLineDash([s * .18, s * .1]); ctx.beginPath(); ctx.moveTo(cx + px, cy + py); ctx.lineTo(cx + a.x * l + px, cy + a.y * l + py); ctx.lineTo(cx + a.x * l - px, cy + a.y * l - py); ctx.lineTo(cx - px, cy - py); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); for (let i = 1; i < 5; i++) { const f = ((now / 400 + i / 5) % 1) * l; ctx.fillStyle = DANGER.edge; ctx.beginPath(); ctx.moveTo(cx + a.x * (f + s * .2), cy + a.y * (f + s * .2)); ctx.lineTo(cx + a.x * f + px * .6, cy + a.y * f + py * .6); ctx.lineTo(cx + a.x * f - px * .6, cy + a.y * f - py * .6); ctx.fill(); } }
-    else if (crystal && (tele.type === "ring" || tele.type === "tether" && tele.reaching)) { // release 405 (Tim: "the pull move and the grab move should have a wave... where you're gonna get... in the grab range or in the push range"): the reach filled in pink, with waves travelling the way the force moves
+    else if (crystal && (tele.type === "ring" && !tele.inhale || tele.type === "tether" && tele.reaching)) { // release 405 (Tim: "the pull move and the grab move should have a wave... where you're gonna get... in the grab range or in the push range"): the reach filled in pink, with waves travelling the way the force moves
       const gx = (e.x + .5) * s, gy = (e.y + .6 - ground) * s, grab = tele.type === "tether", R = (grab ? CRYSTAL.grabRange : tele.radius) * s, inward = grab || !!tele.inhale;
       ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(gx, gy, R, R * .6, 0, 0, TAU); ctx.fill(); ctx.stroke();
       for (let i = 0; i < 3; i++) { const f = ((now / 700 + i / 3) % 1), k = inward ? 1 - f : f; ctx.strokeStyle = `rgba(255,130,210,${(.75 * (inward ? f : 1 - f)).toFixed(3)})`; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.ellipse(gx, gy, R * Math.max(.04, k), R * .6 * Math.max(.04, k), 0, 0, TAU); ctx.stroke(); }
       if (grab) { const tx = (tele.x + .5) * s, ty = (tele.y + .6 - (heights.ground?.(tele.x, tele.y) || 0)) * s; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1.5, s * .05); ctx.setLineDash([s * .18, s * .12]); ctx.lineDashOffset = now / 30; ctx.beginPath(); ctx.moveTo(gx, gy - s * .3); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); for (let i = 0; i < 3; i++) { const f = (now / 450 + i / 3) % 1; ctx.fillStyle = DANGER.edge; ctx.beginPath(); ctx.arc(gx + (tx - gx) * f, gy - s * .3 + (ty - gy + s * .3) * f, Math.max(2, s * .09), 0, TAU); ctx.fill(); } }
     }
-    else if (tele.type === "ring" && tele.inhale) { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { const rr = tele.radius * s * (1 - ((now / 900 + i / 3) % 1)); ctx.beginPath(); ctx.ellipse(cx, cy + s * .15, rr, rr * .6, 0, 0, TAU); ctx.stroke(); } }
+    else if (tele.type === "ring" && tele.inhale) { ctx.strokeStyle = FORCE_CUE.edge; ctx.lineWidth = 1.5; /* a pull: thin waves drawing in, not pink (its bite is: bodyHitFootprint) */ for (let i = 0; i < 3; i++) { const rr = tele.radius * s * (1 - ((now / 900 + i / 3) % 1)); ctx.beginPath(); ctx.ellipse(cx, cy + s * .15, rr, rr * .6, 0, 0, TAU); ctx.stroke(); } }
     else if (tele.type === "ring") { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.setLineDash([s * .15, s * .1]); ctx.beginPath(); ctx.ellipse(cx, cy + s * .15, tele.radius * s, tele.radius * s * .7, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     else if (tele.type === "shadow") { const sx = (tele.x + .5) * s, sy = (tele.y + .6) * s; ctx.fillStyle = tele.locked ? "#3a0d06aa" : "#1a0a0688"; ctx.beginPath(); ctx.ellipse(sx, sy, s * 1.6, s * 1.6 * .6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = tele.locked ? 3 : 2; ctx.stroke(); }
     else if (tele.type === "spit") { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo((tele.target.x + .5) * s, (tele.target.y + .6) * s); ctx.stroke(); ctx.setLineDash([]); }

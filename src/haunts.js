@@ -11,9 +11,9 @@
 // Where (`places`): keeps, arcologies and the courts of the Great Castles on the overworld (`keep`), the floors inside the great buildings, castles and the Pentagon
 // (`interior`), and now and then the fog moors and the Far Sleep (`wild`). Spawns are hashed from the seed and the area, so a
 // haunted place is haunted every visit.
-import { reductionGuard } from "./stages.js?v=r1120-51feed6ead49"; // defence pack: the gear reduction ceiling (DAMAGE_REDUCTION.cap)
-import { hashSeed } from "./random.js?v=r1120-51feed6ead49";
-import { LETHAL_KINDS } from "./landscape.js?v=r1120-51feed6ead49";
+import { reductionGuard } from "./stages.js?v=r1128-e2a1ceaa051a"; // defence pack: the gear reduction ceiling (DAMAGE_REDUCTION.cap)
+import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
+import { LETHAL_KINDS } from "./landscape.js?v=r1128-e2a1ceaa051a";
 
 export const HAUNT = {
   confuse: { wisp: 3.2, gorge: 5 }, // seconds the Wayfarer's movement is reversed
@@ -131,7 +131,7 @@ export const GLOOM_FINALE = {
   vitals: { hitsToKill: 58, hpPerLevel: 30, damageShare: .22, hpFloor: 1200, damageFloor: 8, scale: 2.1, staggerResistance: .7, attackGap: .55, cooldown: .9, speed: 1 },
   curse: { wail: 2, gloomfall: 1, lights: 1, touch: 1, puff: 1 }, // haunt curses laid by each landed move (HAUNT.curse caps and stacks them)
   confuse: { wail: 5 }, // seconds turned about by its Hollow Wail
-  lights: { count: 6, speed: 3.2, home: 1.4, turn: 2.2, life: 3.6, radius: .32 }, // Grave Lights: slow homing motes
+  lights: { count: 6, speed: 3.2, home: 1.4, turn: 2.2, life: 3.6, radius: .32, spread: .5 }, // Grave Lights: slow homing motes (`spread`: radians between launches)
   gloomfall: { count: 5, radius: 1.3, arm: 1.15, spread: 2.2 }, // Gloomfall: one mark on you, one ahead of you, the rest round you
   darkness: {
     at: [.75, .45, .2], // shares of maximum health that call the Dark, each once
