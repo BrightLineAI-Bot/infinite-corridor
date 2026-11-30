@@ -1,5 +1,5 @@
 // Canonical transport codec shared by production and isolated scratch recovery.
 // Importing this module performs no storage, network or Game construction.
-import { migrateSave } from './types.js?v=r1119-7b1b4497a71f';
+import { migrateSave } from './types.js?v=r1120-51feed6ead49';
 export function serializeSave(save){return JSON.stringify({...save,updatedAt:Date.now()})}
 export function deserializeSave(text){return migrateSave(JSON.parse(text))}

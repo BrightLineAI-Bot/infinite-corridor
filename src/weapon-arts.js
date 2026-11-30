@@ -29,11 +29,11 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1119-7b1b4497a71f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1119-7b1b4497a71f";
-import { weaponKey } from "./items.js?v=r1119-7b1b4497a71f";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1119-7b1b4497a71f";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1119-7b1b4497a71f"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1120-51feed6ead49"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1120-51feed6ead49";
+import { weaponKey } from "./items.js?v=r1120-51feed6ead49";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1120-51feed6ead49";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1120-51feed6ead49"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 

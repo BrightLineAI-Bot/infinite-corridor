@@ -32,8 +32,8 @@
 //
 // Bounds: the clones, their lash flashes and Breach's blasts are fixed pools made once per Game and reused; Breach's sources are
 // read into a fixed scratch list. Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
-import { hashSeed } from "./random.js?v=r1119-7b1b4497a71f";
-import { crippleStacks, clearCripple } from "./cripple.js?v=r1119-7b1b4497a71f";
+import { hashSeed } from "./random.js?v=r1120-51feed6ead49";
+import { crippleStacks, clearCripple } from "./cripple.js?v=r1120-51feed6ead49";
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
@@ -331,7 +331,7 @@ export function drawCloneBody(ctx, x, y, u, alpha, t, still) {
   ctx.restore();
 }
 function lashPath(ctx, x0, y0, x1, y1, bend) { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, nx = -(y1 - y0), ny = x1 - x0; ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx + nx * bend, my + ny * bend, x1, y1); }
-// The whip's crack on the floor (main.js?v=r1119-7b1b4497a71f's melee overlay, both views): the lash out along the aim, curling to the step's side,
+// The whip's crack on the floor (main.js?v=r1120-51feed6ead49's melee overlay, both views): the lash out along the aim, curling to the step's side,
 // a bright snap at the tip. `q`: the strike geometry (x, y, dx, dy, range); `k` 0..1 the strike's progress; `bend` the step's.
 export function drawLashCrack(ctx, q, sx, sy, s, k, bend = 0) {
   const L = DRIVERS_WHIP.look, out = Math.min(1, k * 2.2), fade = k < .45 ? 1 : Math.max(0, 1 - (k - .45) / .55), x0 = sx(q.x), y0 = sy(q.y), R = q.range * s * out;

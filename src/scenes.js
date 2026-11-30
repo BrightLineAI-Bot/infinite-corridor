@@ -1,4 +1,4 @@
-import { hashSeed } from "./random.js?v=r1119-7b1b4497a71f";
+import { hashSeed } from "./random.js?v=r1120-51feed6ead49";
 
 export const SCENE_SCHEMA = "infinite-corridor-scene/1.0.0";
 export const SCENE_DEFINITIONS = Object.freeze({

@@ -1,19 +1,19 @@
 // Phase 6's leads (docs/progression-design.md revision 3: 2.5 G3 and 2.7), for leads.ts: the nearest Revenant horde crossing not yet
 // entered (the horde rumour, from Infinite II), and the strong lead pity gives after a long dry spell. Hashes shortlist candidates,
 // and nothing here reads the progression table (leads.ts is imported early: atlas-view.ts).
-import { hashSeed, rng } from "./random.js?v=r1119-7b1b4497a71f";
-import { exploring, ensureFeats } from "./journey-start.js?v=r1119-7b1b4497a71f";
-import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1119-7b1b4497a71f";
-import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1119-7b1b4497a71f";
-import { HORDE } from "./revenant-horde.js?v=r1119-7b1b4497a71f";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1119-7b1b4497a71f";
-import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1119-7b1b4497a71f";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1119-7b1b4497a71f";
-import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1119-7b1b4497a71f";
-import { farDomainAt } from "./far-realms.js?v=r1119-7b1b4497a71f";
-import { rollMireCrypt } from "./underlands.js?v=r1119-7b1b4497a71f";
-import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1119-7b1b4497a71f";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1119-7b1b4497a71f";
+import { hashSeed, rng } from "./random.js?v=r1120-51feed6ead49";
+import { exploring, ensureFeats } from "./journey-start.js?v=r1120-51feed6ead49";
+import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1120-51feed6ead49";
+import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1120-51feed6ead49";
+import { HORDE } from "./revenant-horde.js?v=r1120-51feed6ead49";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1120-51feed6ead49";
+import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1120-51feed6ead49";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1120-51feed6ead49";
+import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1120-51feed6ead49";
+import { farDomainAt } from "./far-realms.js?v=r1120-51feed6ead49";
+import { rollMireCrypt } from "./underlands.js?v=r1120-51feed6ead49";
+import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1120-51feed6ead49";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1120-51feed6ead49";
 
 // game.ts installs the pure physical probe after its module loads. Early/standalone callers cannot promise an unverified site.
 let worldLeadProbe = null;
