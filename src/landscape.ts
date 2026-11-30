@@ -2877,7 +2877,7 @@ const crownHeld = (entity, a, b) => !!entity?.isPlayer && entity.crownHold === t
 export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (map?.building && !interiorTerrain(map) && !entity?.flying && !entity?.phases) {
     const a = legacyInteriorBuildLevel(map, tileUnder(map, width, fromX, fromY)), b = legacyInteriorBuildLevel(map, tileUnder(map, width, toX, toY));
-    if (a || b) { const step = b - a; return step === 0 || !!entity?.isPlayer && (step < 0 || !!entity.jumping && step <= 1); }
+    if (a || b) { const step = b - a; return step === 0 || !!entity?.isPlayer && (step < 0 || !!entity.jumping && step <= 1 || step <= (Number(entity.stepUp) || 0)); } // stepUp: the Strider Rig (strider-rig.ts STRIDER_RIG.climb)
   }
   if (!map?.landscape || entity?.flying || entity?.phases) return true;
   const a = tileUnder(map, width, fromX, fromY), b = tileUnder(map, width, toX, toY);
@@ -2892,12 +2892,13 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
     const before = Math.max(interiorTileLevel(a, ex, ey), entity?.airElev ?? -Infinity), after = interiorTileLevel(b, ex, ey), step = after - before;
     if (Math.abs(step) < 1e-5) return true;
     if (!entity?.isPlayer) return false;
-    return step < 0 || (!!entity.jumping && step <= 1 + 1e-5);
+    return step < 0 || (!!entity.jumping && step <= 1 + 1e-5) || step <= (Number(entity.stepUp) || 0) + 1e-5; // stepUp: the Strider Rig climbs without a jump
   }
   const ea = Math.max(a.elev || 0, entity?.airElev ?? -Infinity), eb = b.elev || 0, diff = eb - ea; // release 585: in the air over a skyway gap
   if (diff === 0 || safeVoidScarTransition(a, b)) return true;
   if ((a.slope || b.slope) && Math.abs(diff) <= 1) return true;
   if (!entity?.isPlayer) return false;
+  if (diff > 0 && diff <= (Number(entity.stepUp) || 0)) return true; // the Strider Rig (strider-rig.ts): steps up STRIDER_RIG.climb tiers without a jump
   if (diff === 1) return !!entity.jumping;
   return diff < 0; // dropping off a ledge: the game applies fall damage by height
 }

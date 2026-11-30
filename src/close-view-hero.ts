@@ -1543,6 +1543,16 @@ function swimTread(asset,state,pose,S,tp,calm){
     rotateZ(pose,shoulder,-side*S.scullOut);rotateY(pose,shoulder,side*S.scullSweep*sweep);rotateX(pose,elbow,-S.scullElbow);}
   swimLegs(asset,state,pose,S.treadKick*calm,tp,true);
 }
+// Seated on the Strider Rig (strider-rig.ts; input.seat, close-view.ts): both ankles drawn up `up` and forward `fwd` (heights
+// of the hero) through the leg IK, so the thighs reach forward from the hips, the knees bend and the shins hang down; the pelvis
+// turns by `tilt` and the spine by `lean` (both forward) so she sits upright, not reclined. The legs only: arms, chest and head keep
+// whatever an attack, a cast or the aim gives them. The hips are then the floor the body is placed by (its saddle height).
+export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15 });
+function seatPose(asset,state,pose,w){
+  if(!(w>0))return false;const S=HERO_SEAT;
+  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,S.up*w,S.fwd*w,1);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
+  rotateX(pose,38,S.tilt*w);rotateX(pose,27,S.lean*w);return true;
+}
 const CYCLONE_SAMPLE={stage:'',turn:0,chamber:0,extend:0,weight:0};
 function awakenedArtPose(asset,state,pose,art,p,reducedMotion,contact=.24,chained=false,cycloneWindup=NaN,cycloneRecover=NaN,cycloneEnter=0){
   if(art==='roundhouse'){kickChain(asset,state,pose,p,contact,chained,0,reducedMotion);return;} // the chain's fourth step (FIST_CHAIN_POSE.kick)
@@ -1737,6 +1747,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');
   const swimming=!action&&!knocked&&input.swim?swimPose(asset,state,state.pose,input.swim,input.reducedMotion):false; // CLOSE_VIEW_WATER: treading or the crawl
+  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat))); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
   // The Great Sweep stays drawn between uses (input.heldTool): the carry rides over walking, running,
   // dodging, jumping and flinching. A knockdown or defeat keeps the hand where the body throws it.
   if(action?.kind==='melee'&&action.weaponArt)weaponArtPose(state,state.pose,action.weaponArt,p,input.reducedMotion);
@@ -1755,7 +1766,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   {const k=clamp(Number(input.rushGrip)||0)*(input.reducedMotion?.5:1);if(k>0){const R=CLOSE_VIEW_SHADOW_FORMS.rush,right=roles.free==='leftSocket';rotateX(state.pose,right?22:12,R.grip*k);rotateX(state.pose,right?21:11,-R.elbow*k);}}
   build(asset,state,state.pose);if(action?.kind==='dodge'){const b=asset.meta.reference.bodyNode*16;dx=-(state.global[b+12]-state.rollX)*weight;dz=-(state.global[b+14]-state.rollZ)*weight;} deform(asset, state); state.rollCompX = dx; state.rollCompZ = dz;
   // a swimmer is drawn about the idle hips (its root turned under it), and from the hips down, so liftZ is the hips' depth under the water
-  let floor=state.minY;if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
+  let floor=state.minY;if(seated)floor=state.global[33*16+13];/* seated: the hips on the saddle (input.liftZ is the saddle's height) */if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
   const scale = input.height / state.referenceHeight, yaw = (action && Number.isFinite(action.yaw) ? action.yaw : input.yaw) + state.sweepSpin, cy = Math.cos(yaw), sy = Math.sin(yaw), v = state.vertices, dst = out.positionsNormals;
   // the female Wayfarer's braid (HERO_BRAID): always stepped (so it hangs where it would whatever is worn); not written under a hood,
   // which hides it (HERO_HOODED_KITS: the draw stops short of its triangles, below)
