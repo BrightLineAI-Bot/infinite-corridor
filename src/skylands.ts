@@ -259,8 +259,8 @@ export function takeDeclared(save) { const m = declaredMode(save); if (m) delete
 // Tim, 2026-11-30: "Harder runs, paid in Viscera, inside a Skyland": once a Skyland's fight is cleared, the dais by its way out runs
 // it again at the next Ascension (`cost[N - 1]` viscera for Ascension N), as often as you can pay, up to SKYLANDS.maxTier. Each
 // Ascension makes every foe stronger (skylandScale), pays more marks and spheres (completeSkyland), fills the chest (SKY_ISLES.chest),
-// adds islands (SKY_ISLES.tierRounds), and a Divine Challenge cleared at Ascension N pays floor(N / `visceraEvery`) viscera more.
-export const RERUN = { cost: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7], visceraEvery: 3 };
+// adds islands (SKY_ISLES.tierRounds), and every clear pays more viscera (VISCERA_PAYOUT).
+export const RERUN = { cost: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7] }; // what a clear pays: VISCERA_PAYOUT
 export const rerunCost = (tier) => RERUN.cost[Math.max(1, n0(tier)) - 1] ?? RERUN.cost[RERUN.cost.length - 1];
 // Tim, 2026-11-30: "Each Skyland becomes several linked floating islands (3-5)": runs named with `:v2` (from this release) are laid
 // out as islands joined by cloud bridges (arenas.ts generateSkyIslands), each round fought on its own island; when an island falls
@@ -296,20 +296,32 @@ export function rerunOffer(save, id, resolved = true, steps = 1) {
   if (have < cost) return { ok: false, tier: t, cost, message: `Running it again at Ascension ${t} takes ${cost} ${VISCERA.name}; you hold ${have}.` };
   return { ok: true, tier: t, cost, message: "" };
 }
-export function rerunLabel(save, id, steps = 1) { const k = Math.max(1, n0(steps)), r = rerunOffer(save, id, true, k); return r.tier > SKYLANDS.maxTier ? `Run it again · Ascension ${SKYLANDS.maxTier} is the height` : `Run it again, +${k} · Ascension ${r.tier} · ${r.cost} viscera (you hold ${visceraOf(save)})`; }
+export function rerunLabel(save, id, steps = 1) { const k = Math.max(1, n0(steps)), r = rerunOffer(save, id, true, k); return r.tier > SKYLANDS.maxTier ? `Run it again · Ascension ${SKYLANDS.maxTier} is the height` : `Run it again, +${k} · Ascension ${r.tier} · costs ${r.cost}, a clear pays ${visceraPayout(skylandModeOf(id), r.tier)} (you hold ${visceraOf(save)})`; }
 export const visceraOf = (save) => n0(save?.skylands?.viscera);
 // Tim, 2026-11-30: the count in Supplies and in the Skylands, and a Journal entry, "Divine Viscera": where they come from and where
 // they go (main.ts: Pack → Supplies, Journal → Symbols & controls, the HUD's line while in the Skylands).
 export const VISCERA_GUIDE = {
   title: "Divine Viscera",
-  sources: ["clearing a Divine Challenge in the Skylands (a harder run pays more)", "the fallen wreck at the bottom of a canyon crater", "the bloom on the crown of a Rite of Ascendancy's tree", "the heart of a seed realm, when it falls", "the heart of a Mountain Turtle's shell vault"],
+  sources: ["clearing any Skyland fight: more the higher its Ascension, and half again for a Divine Challenge (the Skylands are the place to farm them)", "the fallen wreck at the bottom of a canyon crater", "the bloom on the crown of a Rite of Ascendancy's tree", "the heart of a seed realm, when it falls", "the heart of a Mountain Turtle's shell vault"],
   sinks: ["the Ascension Dais at a Sky Stair's foot, to choose what the climb holds", "the dais by a cleared Skyland's way out, to run it again harder, or to shape your next Divine Challenge", "refining gear past its cap, beyond 1,000 sections out", "forge forms, at Sela's forge and every smith", "Tesseract refinement"],
 };
 export const visceraGuide = (save) => `You hold ${visceraOf(save)}. Earned from ${VISCERA_GUIDE.sources.join("; ")}. Spent at ${VISCERA_GUIDE.sinks.join("; ")}.`;
 export const pactOf = (save) => normalPact(save?.skylands?.pact) || {};
 export const pactWords = (p) => [p.might ? `might ${p.might}` : "", p.round ? `+${p.round} round${p.round > 1 ? "s" : ""}` : "", p.lighten ? "a round fewer" : "", p.reroll ? `echoes redrawn ×${p.reroll}` : ""].filter(Boolean).join(", ") || "as it comes";
 export const isDivineRun = (id) => ["rush", "gauntlet", "annexc"].includes(skylandModeOf(id));
-export const visceraEarned = (p = {}, tier = 0) => Math.max(1, VISCERA.earn + n0(p.might) + n0(p.round) - (p.lighten ? 1 : 0)) + Math.floor(n0(tier) / RERUN.visceraEvery); // a harder run (RERUN) pays a little more
+// Tim, 2026-11-30: "the Skylands are THE place to farm Divine Viscera". Every cleared Skyland fight pays viscera that grows with
+// its Ascension: floor((base + perAscension × N) × modeMult[mode]); a Divine Challenge (rush, gauntlet, the annex's last island)
+// half again, plus its pact (+1 a level of might and a round added, -1 for a round lightened). A sky gate and the annex's first
+// two skyways pay nothing (modes not listed). Paid once per run, at its clear (history.resolved). After a clear the choice is to
+// push on (RERUN: pay to climb, each clear then pays more) or cash out (refines, forms, Tesseract refinement).
+export const VISCERA_PAYOUT = { base: 2, perAscension: 1, modeMult: { rush: 1.5, gauntlet: 1.5, annexc: 1.5, cloud: 1 } };
+const DIVINE_MODES = ["rush", "gauntlet", "annexc"];
+export function visceraPayout(mode, tier = 0, p = {}) {
+  const P = VISCERA_PAYOUT, m = P.modeMult[mode]; if (!m) return 0;
+  const pact = DIVINE_MODES.includes(mode) ? n0(p?.might) + n0(p?.round) - (p?.lighten ? 1 : 0) : 0;
+  return Math.max(1, Math.floor((P.base + P.perAscension * n0(tier)) * m) + pact);
+}
+export const visceraEarned = (p = {}, tier = 0, mode = "rush") => visceraPayout(mode, tier, p); // a Divine Challenge's pay (release 682), now on the payout curve
 export const visceraScale = (p = {}) => ({ hp: 1 + VISCERA.offers.might.hp * n0(p.might), damage: 1 + VISCERA.offers.might.damage * n0(p.might) });
 export const altarActions = () => VISCERA_OFFERS.map((k) => `offer:${k}`);
 export function altarLabel(action, save) {

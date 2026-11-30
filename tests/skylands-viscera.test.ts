@@ -11,9 +11,9 @@ import { Game, generatePinnedDungeon, skyRoundSpawns } from '../src/game.ts';
 import { validActions } from '../src/interactions.ts';
 import { generateSkyIslands, generateBespokeArena } from '../src/arenas.ts';
 import {
-  SKY_DAIS, SKY_ISLES, rerunJumpCost, rerunJumps, SKY_ANNEX, SKY_MODES, SKYLANDS, RERUN, VISCERA, VISCERA_GUIDE, rerunCost, rerunId, rerunOffer, skyIslesOf, skyIsleCount, isleOfRound,
+  SKY_DAIS, SKY_ISLES, VISCERA_PAYOUT, visceraPayout, rerunJumpCost, rerunJumps, SKY_ANNEX, SKY_MODES, SKYLANDS, RERUN, VISCERA, VISCERA_GUIDE, rerunCost, rerunId, rerunOffer, skyIslesOf, skyIsleCount, isleOfRound,
   rollSkylandMode, skylandSection, skylandPlan, skylandModeOf, skylandTierOf, ensureSkylands, declareSkyland, withdrawDeclared, stairDaisActions,
-  skylandLabel, visceraGuide, visceraEarned, completeSkyland, beginSkyland, skylandScale,
+  skylandLabel, rerunLabel, visceraGuide, visceraEarned, completeSkyland, beginSkyland, skylandScale,
 } from '../src/skylands.ts';
 
 const SEED = 'VISCERA', beasts = { tremorWorm: { slain: 1 }, morphingBlob: { slain: 1 }, mountainTurtle: { slain: 1 }, lightningGiant: { slain: 1 } };
@@ -96,7 +96,7 @@ test('Ascension Sigils become Divine Viscera, additively and once', () => {
 test('the Viscera count: in Supplies, in the Skylands, and a Journal entry naming where it comes from and goes', () => {
   const s = freshSave(); s.skylands.viscera = 4; const text = visceraGuide(s);
   assert.match(text, /You hold 4/); assert.equal(VISCERA_GUIDE.title, 'Divine Viscera');
-  for (const w of ['Divine Challenge', 'canyon crater', 'Rite of Ascendancy', 'seed realm', 'shell vault', 'Sky Stair', 'run it again', '1,000 sections', 'forge forms', 'Tesseract refinement']) assert.ok(text.includes(w), w);
+  for (const w of ['any Skyland fight', 'Divine Challenge', 'canyon crater', 'Rite of Ascendancy', 'seed realm', 'shell vault', 'Sky Stair', 'run it again', '1,000 sections', 'forge forms', 'Tesseract refinement']) assert.ok(text.includes(w), w);
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
   assert.match(main, /\["viscera",\[VISCERA_GUIDE\.title,visceraGuide\(save\)\]\]/, 'a Journal entry (Symbols & controls)');
   assert.match(main, /\$\{VISCERA_GUIDE\.title\} ×\$\{visceraHeld\(save\)\}/, 'a Supplies row');
@@ -203,7 +203,7 @@ test('save and resume: on the stair dais, mid-climb, mid-Skyland on an island, a
   assert.deepEqual(back.enemies.filter((e) => !e.dead).map((e) => e.id).sort(), live.slice(1).map((e) => e.id).sort(), 'the round as it was left: the fallen stay down');
   // finish after the reload; the reward is paid once
   const clears = back.save.skylands.clears; const r = clearRun(back, back.save, t); t = r.t; assert.equal(back.save.consequences.dungeons[id].resolved, true); assert.equal(back.save.skylands.clears, clears + 1);
-  const after = reload(back, t); assert.equal(after.save.skylands.clears, clears + 1, 'not paid again'); assert.ok(after.map.objects.some((o) => o.exitDais), 'the dais by the way out is there again');
+  const paid = back.save.skylands.viscera, after = reload(back, t); assert.equal(after.save.skylands.clears, clears + 1, 'not paid again'); assert.equal(after.save.skylands.viscera, paid, 'nor its viscera'); step(after, 60); assert.equal(after.save.skylands.viscera, paid); assert.ok(after.map.objects.some((o) => o.exitDais), 'the dais by the way out is there again');
   assert.equal(after.map.objects.find((o) => o.skyChest).state, 'closed'); assert.equal(after.enemies.filter((e) => !e.dead).length, 0, 'nothing comes back');
   // a rerun, then a reload
   after.save.skylands.viscera = 5; const d = after.map.objects.find((o) => o.exitDais); after.player.x = d.x; after.player.y = d.y; assert.ok(after.interact('rerun', d.id).ok);
@@ -230,7 +230,7 @@ test('the rerun dais jumps several Ascensions at once, priced as the sum of the 
   assert.match(skylandLabel('offer:might', q), /viscera/); assert.equal(rerunOffer(q, id, true, 21).ok, false);
   const { g, s } = atStair(() => {}, 'cloud'); climbAt(g, s); clearRun(g, s); const dais = g.map.objects.find((o) => o.exitDais);
   s.skylands.viscera = rerunJumpCost(0, 3); assert.deepEqual(validActions(dais, s).filter((a) => a.startsWith('rerun')), ['rerun:1', 'rerun:2', 'rerun:3'], 'listed with what you hold');
-  assert.match(dais.lore, new RegExp(`\\+3: ${rerunJumpCost(0, 3)}`), 'prices written on it');
+  assert.match(dais.lore, new RegExp(`\\+3: costs ${rerunJumpCost(0, 3)}, a clear pays ${visceraPayout('cloud', 3)}`), 'prices written on it');
   g.player.x = dais.x; g.player.y = dais.y; assert.equal(g.interact('rerun:4', dais.id).ok, false, 'not beyond the viscera held');
   const r = g.interact('rerun:3', dais.id); assert.ok(r.ok, r.message); assert.equal(skylandTierOf(g.areaId()), 3, 'three Ascensions in one jump'); assert.equal(s.skylands.viscera, 0, 'the sum, charged once');
   assert.equal(skyIsleCount(g.areaId()), g.map.skyIsles.length);
@@ -246,4 +246,21 @@ test('a paid choice never overrides a Deep Annex stair: the annex climbs its own
   assert.deepEqual(s.skylands.declared, { mode: 'rush', paid: 2 }, 'held, not spent'); assert.equal(s.skylands.viscera, 2);
   const { rx, ry } = plainStair(), h = new Game(migrateSave(structuredClone(s)), 0); Object.assign(h.save.session, {}); h.save.session.activeDungeonId = null; h.area = 'overworld'; h.rx = rx; h.ry = ry; h.loadArea('overworld');
   assert.ok(climbAt(h, h.save).ok); assert.equal(skylandModeOf(h.areaId()), 'rush', 'the next ordinary stair takes it up'); assert.equal('declared' in h.save.skylands, false); assert.equal(h.save.skylands.viscera, 2);
+});
+
+test('every clear pays viscera that grows with the Ascension; once; net-positive after the rerun from Ascension 2; jumps pay more a clear', () => {
+  assert.deepEqual(VISCERA_PAYOUT, { base: 2, perAscension: 1, modeMult: { rush: 1.5, gauntlet: 1.5, annexc: 1.5, cloud: 1 } });
+  const want = { cloud: { 0: 2, 3: 5, 5: 7, 10: 12, 15: 17, 20: 22 }, rush: { 0: 3, 3: 7, 5: 10, 10: 18, 15: 25, 20: 33 } };
+  for (const [mode, row] of Object.entries(want)) for (const [t, v] of Object.entries(row)) assert.equal(visceraPayout(mode, Number(t)), v, `${mode} A${t}`);
+  assert.equal(visceraPayout('gauntlet', 10), visceraPayout('rush', 10)); assert.equal(visceraPayout('gate', 10), 0, 'a sky gate pays nothing'); assert.equal(visceraPayout('annexa', 5), 0);
+  assert.equal(visceraPayout('rush', 5, { might: 2, round: 1 }), 13, 'a pact on top'); assert.equal(visceraPayout('cloud', 5, { might: 2 }), 7, 'the pact is the Divine Challenge\'s');
+  for (const mode of ['rush', 'cloud', 'gauntlet']) for (let t = 2; t <= SKYLANDS.maxTier; t++) {
+    assert.ok(visceraPayout(mode, t) > rerunCost(t), `${mode} A${t}: pays ${visceraPayout(mode, t)}, its step cost ${rerunCost(t)}`);
+    for (let k = 2; t - k >= 0; k++) assert.ok(visceraPayout(mode, t) > visceraPayout(mode, t - k + 1), 'a bigger jump pays more each clear'); }
+  // in play: a cloud hold now pays, once
+  const { g, s } = atStair(() => {}, 'cloud'); climbAt(g, s); const v0 = s.skylands.viscera || 0; const { t } = clearRun(g, s);
+  assert.equal(s.skylands.viscera, v0 + visceraPayout('cloud', 0)); assert.equal(s.consequences.dungeons[g.areaId()].skyEarned, visceraPayout('cloud', 0));
+  for (let i = 0; i < 40; i++) g.update(.05, idle, t + 50 * i); assert.equal(s.skylands.viscera, v0 + visceraPayout('cloud', 0), 'once');
+  const dais = g.map.objects.find((o) => o.exitDais); assert.match(dais.lore, new RegExp(`This clear paid ${visceraPayout('cloud', 0)}`)); assert.match(dais.lore, /\+1: costs 1, a clear pays 3/);
+  assert.match(rerunLabel(s, g.areaId(), 1), /costs 1, a clear pays 3/);
 });
