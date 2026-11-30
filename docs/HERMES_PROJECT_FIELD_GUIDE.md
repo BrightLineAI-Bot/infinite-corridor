@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Stalker out of reach less
+## Release 1131 — the Stalker out of reach less
 
 Tim (2026-11-30): "The Stalker spends too much time in mist form, or some form I can't target with my tools. He needs to spend less time in that form." A headless duel (an average build swinging in the open, early to endgame) had it untargetable (pool, mist, tide) 30–32% of a fight in stints up to 3.8 s, and hidden (no lock-on, no art: the mirage 11 s at a time, the fog's veil up to 12 s) another 33–36%. Now untargetable about 16–19% and untargetable-or-hidden about 27–33%, the longest stint about 2.1 s untargetable and 2.5 s hidden; time to fell it 130→81 s (early), 175→108 s (Tim's build style at ring 219), 229→137 s (late), 279→202 s (endgame).
 
