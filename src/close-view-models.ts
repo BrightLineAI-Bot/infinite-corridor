@@ -1738,6 +1738,10 @@ function semanticAngle(kind, swing, action, family, actionPhase, p, force, beat,
   // Damage/release for ordinary pack attacks has already happened when recovery starts.
   const contact = actionPhase === 'recover' ? 1 - p : actionPhase === 'erupt' && action === 'burrowAmbush' ? 1 : 0;
   const recoil = actionPhase === 'recover' ? 1 - p : 0;
+  // The Strider Rig's three legs (close-view-companion-models.ts striderRig, swings 80-82): a three-leg gait, each leg lifted in
+  // turn (a third of a cycle apart) and set down; the angle turns the leg about the model's Y axis at its hip, so a leg behind
+  // (its outward reach along -X at half) turns twice as far and the other way for the same lift. `moving` is the gait's weight.
+  if (kind === 'striderRig' && swing >= 80 && swing <= 82) { const k = swing - 80, lift = Math.max(0, Math.sin(phase - k * 2.0944)) * .7 * moving; return k ? 2 * lift : -lift; }
   if (kind.startsWith('foundry-')) {
     // These IDs are Foundry-local morphology joints, not the similarly numbered pack joints.
     const ranged = family === 'ranged', stab = family === 'stab', slam = family === 'slam';

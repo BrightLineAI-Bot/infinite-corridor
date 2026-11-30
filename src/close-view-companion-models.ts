@@ -102,7 +102,45 @@ const plagueMine=[
   part(E6L,.13,0,.075,.022,.022,.02,mineGlow),part(E6L,-.13,0,.075,.022,.022,.02,mineGlow),
 ];
 for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),sn=Math.sin(a);plagueMine.push(tube([[c*.13,sn*.13,.07,.024],[c*.23,sn*.23,.12,0]],mineBone,0,0,0,3));} // 48 + 24 + 36 + 24 = 132 triangles
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine});
+// The Strider Rig (strider-rig.ts; close-view.ts draws it under the rider, who sits on its saddle STRIDER_RIG.view.seat up):
+// a compact graphite hip hub under a leather saddle with a brass ring, a hip gatling on the right and a rocket rack on the left,
+// and three spindly machined legs (one ahead, two behind at 120 degrees), each a plated square-section thigh up to a brass knee
+// with a chrome piston across it, a plated shin down and a tapered steel foot. Each leg walks on its own swing (80, 81, 82:
+// close-view-models.ts semanticAngle lifts them in turn, a three-leg gait). Model +X heading, +Z up, in tiles.
+// The robot riding it is a capsule dome with one round eye (striderDome, its base on the saddle); the jet (striderJet) is the
+// burst dodge's flame along +X.
+const rigHub=0x4b525a,rigSeat=0x5a3e2b,rigRing=0xc9a24a,rigPlate=0x5d6670,rigPlateHi=0x8e969f,rigDark=0x2f343a,rigJoint=0xc9a24a,rigPiston=0xd8dee5,rigFoot=0x9aa3ac,rigGun=0x23272c;
+const E6S=ellipsoid(6,1);
+const striderRig=[
+  part(E6,0,0,.6,.19,.19,.12,rigHub,0,0,.6,0,true),
+  part(E6S,0,0,.73,.19,.16,.045,rigSeat,0,0,.73,0,true),
+  part(E6S,0,0,.68,.21,.21,.025,rigRing),
+  block(.12,-.21,.64,.2,.045,.045,rigGun),block(.33,-.21,.64,.035,.03,.03,0xffe08a),
+  block(-.06,.2,.68,.08,.045,.06,rigDark),block(.02,.2,.69,.025,.03,.04,0xe2574a), // the rocket rack and its warheads
+];
+for(let k=0;k<3;k++){const a=k*Math.PI*2/3,c=Math.cos(a),sn=Math.sin(a),sw=80+k,px=c*.16,P=(r,z)=>[c*r,sn*r,z];striderRig.push(
+  tube([[...P(.13,.62),.05],[...P(.32,.8),.04],[...P(.44,.92),.032]],rigPlate,sw,px,.62,4), // the thigh, plated (from the hub's hip socket)
+  part(E6S,...P(.45,.93),.05,.05,.05,rigJoint,sw,px,.62), // the knee
+  tube([[...P(.33,.78),.012],[...P(.52,.55),.012]],rigPiston,sw,px,.62,3), // the piston across the knee
+  tube([[...P(.46,.9),.034],[...P(.58,.2),.026]],rigPlate,sw,px,.62,4), // the shin, plated
+  tube([[...P(.58,.22),.026],[...P(.66,0),.004]],rigFoot,sw,px,.62,4), // the tapered foot
+);}
+// The robot on the rig (strider-rig.ts; close-view.ts draws it in the robot's place): a tall capsule hull, banded, one round lit eye
+// high on its face. Base at the saddle (model z 0), +X its heading.
+const domeBody=0x7d858e,domeBand=0x4b525a,domeEye=0xf3f6f8,domePupil=0x1d5163;
+const striderDome=[
+  part(ellipsoid(8,3),0,0,.6,.21,.21,.24,domeBody,0,0,.6,0,true),
+  tube([[0,0,.06,.2],[0,0,.6,.21]],domeBody,0,0,0,8),
+  part(ellipsoid(8,2),0,0,.06,.2,.2,.05,domeBody,0,0,.06,0,true),
+  tube([[0,0,.32,.215],[0,0,.36,.215]],domeBand,0,0,0,8),
+  part(ellipsoid(8,2),.19,0,.66,.03,.07,.07,domeBand),part(ellipsoid(8,2),.205,0,.66,.022,.055,.055,domeEye),part(E6S,.225,0,.66,.01,.028,.028,domePupil),
+  block(.185,0,.48,.03,.12,.018,domeBand),
+];
+const striderJet=[
+  tube([[0,0,0,.1],[.25,0,0,.07],[.55,0,0,0]],0xffb347,0,0,0,5),
+  tube([[0,0,0,.055],[.32,0,0,0]],0xfff1b8,0,0,0,4),
+];
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderDome,striderJet});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 
