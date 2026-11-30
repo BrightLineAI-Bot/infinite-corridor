@@ -19,6 +19,7 @@ export const DIG = {
   shovelUses: 2,                 // wall blocks a shovel digs before it breaks (release 263, Tim: "one shovel will only dig two blocks, and then it breaks"; it was 6)
   heldUses: 6,                   // the most uses a saved shovel may keep (a 6-use shovel from before 263 is not cut down)
   recipe: { wood: 1, stone: 1 }, // what a shovel costs (release 259, Tim: "one wood and one stone to make a shovel")
+  rockMight: 3,                  // Might to move a rock, or break a story rock (release 225); a chipped open-world rock breaks at any Might (Tim, 2026-11-30)
   carryStone: 99,                // the most stone the Wayfarer carries (release 259 set 2; release 261, Tim: "99 wood and 99 stone. You can dig as much as you want")
   stone: { wall: 0, chip: 1, break: 0, spot: 0 }, // release 413 (Tim: "it shouldn't refund your stone... it's a resource you shouldn't get from digging"): dug walls and earth give none (they gave 1 and 2) // release 275 (Tim: "every rock gives one stone"): breaking a chipped rock now only clears it (it gave 2)
   // Release 277 (Tim, 2026-10-22: "the supply cache will just give you one of each of those, a stone... a draught, and a wood";
