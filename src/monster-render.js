@@ -1,30 +1,30 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1128-e2a1ceaa051a"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1128-e2a1ceaa051a"; // adventure creatures
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1128-e2a1ceaa051a"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1128-e2a1ceaa051a";
-import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1128-e2a1ceaa051a";
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1133-d5cf9184ad70"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1133-d5cf9184ad70"; // adventure creatures
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1133-d5cf9184ad70"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1133-d5cf9184ad70";
+import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1133-d5cf9184ad70";
 
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1128-e2a1ceaa051a"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1128-e2a1ceaa051a";
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1133-d5cf9184ad70"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1133-d5cf9184ad70";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1128-e2a1ceaa051a";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1128-e2a1ceaa051a";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1128-e2a1ceaa051a";
-import { drawWildStego } from "./wild-stego-render.js?v=r1128-e2a1ceaa051a"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1128-e2a1ceaa051a"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1128-e2a1ceaa051a"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1128-e2a1ceaa051a"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1128-e2a1ceaa051a";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1128-e2a1ceaa051a";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1128-e2a1ceaa051a";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1128-e2a1ceaa051a";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1128-e2a1ceaa051a";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1133-d5cf9184ad70";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1133-d5cf9184ad70";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1133-d5cf9184ad70";
+import { drawWildStego } from "./wild-stego-render.js?v=r1133-d5cf9184ad70"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1133-d5cf9184ad70"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1133-d5cf9184ad70"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1133-d5cf9184ad70"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1133-d5cf9184ad70";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1133-d5cf9184ad70";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1133-d5cf9184ad70";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1133-d5cf9184ad70";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1133-d5cf9184ad70";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1128-e2a1ceaa051a";
-import { ACTION_MOTION } from "./action-motion.js?v=r1128-e2a1ceaa051a"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1133-d5cf9184ad70";
+import { ACTION_MOTION } from "./action-motion.js?v=r1133-d5cf9184ad70"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 

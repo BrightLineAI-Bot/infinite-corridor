@@ -7,9 +7,9 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1128-e2a1ceaa051a"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1128-e2a1ceaa051a";
+import { unharmablePerson } from "./townsfolk.js?v=r1133-d5cf9184ad70"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1133-d5cf9184ad70";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
@@ -19,6 +19,18 @@ export const SOCKETS_BY_TIER = { common: 1, rare: 2, epic: 2, relic: 3 };
 // ensurePresetGear) with every glyph it holds kept. At most: a relic's 3 + the smith's 1 + this 1 = SOCKET_MAX.
 export const AWAKENED_SOCKETS = 1;
 export const SOCKET_MAX = SOCKETS_BY_TIER.relic + 1 + AWAKENED_SOCKETS;
+// The fifth socket (Tim, 2026-11-30: "the FIFTH slot only becomes available once you've been past 1,000 sections out... That
+// applies to armour as well. Four slots before 1,000 is fine"). A weapon or tool reaches five (a relic's 3, the smith's 1 and an
+// awakening's 1); armor, which never awakens, gains a fifth (`armorFrom`) once it holds four (a relic's 3 and the smith's 1). The
+// socket at `index` and past it is locked (shown, never set) until the same far test that opens refinement past the cap is met
+// (items.ts refinementOpen: a town reached more than 1,000 sections out, save.refinement.unlocked; read here directly, since
+// items.ts imports this module). A glyph already set there in a save from before stays set and keeps working; it may be taken out.
+export const FIFTH_SOCKET = Object.freeze({ index: 4, armorFrom: 4, hint: "The fifth socket opens once you have reached a town more than 1,000 sections out (as refinement does)." });
+export const socketOpen = (save, index) => Number(index) < FIFTH_SOCKET.index || save?.refinement?.unlocked === true;
+// Tim (2026-11-30, his answer: a locked socket "clutters the window"): the sockets shown and counted for `item` now. Before the gate
+// a fifth is not shown at all, unless a glyph already sits in it (a save from before): that one is shown, so it can be taken out.
+export const socketShown = (save, item, index) => socketOpen(save, index) || !!item?.glyphs?.[index];
+export const socketsShown = (save, item) => { const n = socketCount(item); let k = 0; for (let i = 0; i < n; i++) if (socketShown(save, item, i)) k++; return k; };
 export const SPELL_SOCKETS = 2; // release 531: back to two (Tim); triads come from three-socket items (relic tier or a smith socket)
 export const DUST_PER_GLYPH = 6;
 
@@ -173,7 +185,7 @@ export function armorTriads(save) {
 
 // ---------------------------------------------------------------- save state
 export const awakenedHost = (item) => !!item && (item.slot === "primary" || item.slot === "secondary") && !!item.awakened && typeof item.awakened === "object";
-export function socketCount(item) { return item && (item.slot === "primary" || item.slot === "secondary" || item.slot === "armor") ? (SOCKETS_BY_TIER[item.tier] || 1) + (item.extraSockets === 1 ? 1 : 0) + (awakenedHost(item) ? AWAKENED_SOCKETS : 0) : 0; } // release 395: the town smith may add one socket // release 295: armor too
+export function socketCount(item) { if (!(item && (item.slot === "primary" || item.slot === "secondary" || item.slot === "armor"))) return 0; const n = (SOCKETS_BY_TIER[item.tier] || 1) + (item.extraSockets === 1 ? 1 : 0) + (awakenedHost(item) ? AWAKENED_SOCKETS : 0); return item.slot === "armor" && n >= FIFTH_SOCKET.armorFrom ? n + 1 : n; } // 2026-11-30: armor's fifth (FIFTH_SOCKET) // release 395: the town smith may add one socket // release 295: armor too
 export function normalizeSockets(item) {
   if (!item) return item;
   const n = socketCount(item);
@@ -327,6 +339,7 @@ export function socketGlyph(save, host, index, glyphId) {
   const list = host === "melee" ? save.equipment?.primary?.glyphs : host === "tool" ? save.equipment?.secondary?.glyphs : host === "armor" ? save.equipment?.armor?.glyphs : (save.spellGlyphs[host] ||= Array(SPELL_SOCKETS).fill(null));
   if (!list || index < 0 || index >= list.length) return { ok: false, message: "That socket does not exist." };
   if (glyphId && !GLYPHS[glyphId]) return { ok: false, message: "Unknown glyph." };
+  if (glyphId && (host === "melee" || host === "tool" || host === "armor") && !socketOpen(save, index)) return { ok: false, locked: true, message: FIFTH_SOCKET.hint }; // 2026-11-30: the fifth socket waits for 1,000 sections out
   if (glyphId && !(save.glyphs[glyphId] > 0)) return { ok: false, message: `No ${GLYPHS[glyphId].name} glyph to set.` };
   const prior = list[index];
   if (prior) save.glyphs[prior] += 1; // glyphs always come back out intact
@@ -346,10 +359,11 @@ export function saveGlyphLayout(save, host) {
 export function applyGlyphLayout(save, host) {
   const want = save.glyphLayouts?.[host], list = socketsFor(save, host);
   if (!want) return { ok: false, message: "No saved layout for that." }; if (!list.length) return { ok: false, message: "That has no sockets." };
-  for (let i = 0; i < list.length; i++) if (list[i]) socketGlyph(save, host, i, null);
+  for (let i = 0; i < list.length; i++) if (list[i] && socketOpen(save, i)) socketGlyph(save, host, i, null); // a glyph in a locked fifth socket (set before 2026-11-30) stays where it is
   const missing = [];
-  for (let i = 0; i < list.length && i < want.length; i++) if (want[i]) { const r = socketGlyph(save, host, i, want[i]); if (!r.ok) missing.push(GLYPHS[want[i]].name); }
-  return { ok: true, message: missing.length ? `Layout applied; missing: ${missing.join(", ")}.` : "Saved layout applied." };
+  let locked = false;
+  for (let i = 0; i < list.length && i < want.length; i++) if (want[i] && !socketOpen(save, i)) locked = list[i] !== want[i] || locked; else if (want[i]) { const r = socketGlyph(save, host, i, want[i]); if (!r.ok) missing.push(GLYPHS[want[i]].name); }
+  return { ok: true, message: (missing.length ? `Layout applied; missing: ${missing.join(", ")}.` : "Saved layout applied.") + (locked ? ` ${FIFTH_SOCKET.hint}` : "") };
 }
 // Weapons swapped out of a slot keep their glyphs; the glyphs travel with the item.
 export function glyphDrop(save, source, n, guaranteed = false) {

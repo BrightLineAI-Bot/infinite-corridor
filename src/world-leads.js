@@ -1,19 +1,20 @@
 // Phase 6's leads (docs/progression-design.md revision 3: 2.5 G3 and 2.7), for leads.ts: the nearest Revenant horde crossing not yet
 // entered (the horde rumour, from Infinite II), and the strong lead pity gives after a long dry spell. Hashes shortlist candidates,
 // and nothing here reads the progression table (leads.ts is imported early: atlas-view.ts).
-import { hashSeed, rng } from "./random.js?v=r1128-e2a1ceaa051a";
-import { exploring, ensureFeats } from "./journey-start.js?v=r1128-e2a1ceaa051a";
-import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1128-e2a1ceaa051a";
-import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1128-e2a1ceaa051a";
-import { HORDE } from "./revenant-horde.js?v=r1128-e2a1ceaa051a";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1128-e2a1ceaa051a";
-import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1128-e2a1ceaa051a";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1128-e2a1ceaa051a";
-import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1128-e2a1ceaa051a";
-import { farDomainAt } from "./far-realms.js?v=r1128-e2a1ceaa051a";
-import { rollMireCrypt } from "./underlands.js?v=r1128-e2a1ceaa051a";
-import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1128-e2a1ceaa051a";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1128-e2a1ceaa051a";
+import { hashSeed, rng } from "./random.js?v=r1133-d5cf9184ad70";
+import { exploring, ensureFeats } from "./journey-start.js?v=r1133-d5cf9184ad70";
+import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1133-d5cf9184ad70";
+import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1133-d5cf9184ad70";
+import { HORDE } from "./revenant-horde.js?v=r1133-d5cf9184ad70";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1133-d5cf9184ad70";
+import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1133-d5cf9184ad70";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1133-d5cf9184ad70";
+import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1133-d5cf9184ad70";
+import { farDomainAt } from "./far-realms.js?v=r1133-d5cf9184ad70";
+import { rollMireCrypt } from "./underlands.js?v=r1133-d5cf9184ad70";
+import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1133-d5cf9184ad70";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1133-d5cf9184ad70";
+import { CANYON, canyonHere, canyonIdFor } from "./canyon.js?v=r1133-d5cf9184ad70"; import { CRATER_GATE } from "./crater-gate.js?v=r1133-d5cf9184ad70"; // 2026-11-30: the crater rumour
 
 // game.ts installs the pure physical probe after its module loads. Early/standalone callers cannot promise an unverified site.
 let worldLeadProbe = null;
@@ -75,6 +76,28 @@ export function nearestHorde(save, rx, ry, radius = HORDE_RUMOUR.radius) {
   if (memo.has(key)) { const q = memo.get(key); if (q && hordeAt(save, q.rx, q.ry, tier)) return q; }
   const q = ringScan(rx, ry, radius, (x, y) => hordeAt(save, x, y, tier)); if (memo.size > 64) memo.clear(); memo.set(key, q); return q;
 }
+// ---------------------------------------------------------------- Canyon craters (crater-gate.ts, 2026-11-30)
+// A crater at section (x, y) the Wayfarer can still go down into: its pinned roll holds (canyon.ts canyonHere; ground seen before
+// keeps its own pin, `canyonVersion`, and a final site list without the crater overrides it), no town stands there, and it was
+// never entered nor sealed by a collapse. Hashes only: no section is built.
+export function craterAt(save, x, y) {
+  const seed = save?.seed, rec = save?.atlas?.[`${x},${y}`];
+  if (!canyonHere(seed, x, y) || (rec && !rec.canyonVersion) || inhabited(save, x, y)) return null;
+  if (rec && Array.isArray(rec.sites) && !rec.sites.some((s) => s?.kind === "dungeon" && s.name === CANYON.name)) return null;
+  const id = canyonIdFor(seed, x, y), h = save?.consequences?.dungeons?.[id];
+  if ((Number(h?.visits) || 0) > 0 || h?.canyon?.sealed) return null;
+  return { rx: x, ry: y, crater: id };
+}
+// The nearest such crater within `radius` sections (rings, nearest first), or null.
+export function nearestCrater(save, rx, ry, radius = CRATER_GATE.rumour.radius) {
+  const key = `c:${save?.seed}:${rx}:${ry}:${radius}`;
+  if (memo.has(key)) { const q = memo.get(key); if (!q || craterAt(save, q.rx, q.ry)) return q; }
+  const q = ringScan(rx, ry, radius, (x, y) => craterAt(save, x, y)); if (memo.size > 64) memo.clear(); memo.set(key, q); return q;
+}
+// How many craters the Wayfarer has gone down into.
+export const cratersEntered = (save) => Object.entries(save?.consequences?.dungeons || {}).filter(([id, h]) => id.startsWith("canyon:") && (Number(h?.visits) || 0) > 0).length;
+// Whether a crater rumour still points at a crater to go down into.
+export const craterLeadLive = (save, r) => leadCoordinates(r) && r.crater === canyonIdFor(save?.seed, r.rx, r.ry) && !!craterAt(save, r.rx, r.ry);
 // The nearest Deep Shaft on ground not yet explored (the-deep.ts shaftHere: on new ground the hash decides), and the first of its
 // floors whose seeded roll holds a reliquary (RELIQUARY.chance.deep), within `radius` sections.
 export function nearestShaft(save, rx, ry, radius = PITY.radius) {

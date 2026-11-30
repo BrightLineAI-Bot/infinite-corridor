@@ -11,7 +11,7 @@
 // - Nothing generated changes: the season is drawn over the same trees (renderer.ts: the tree's leaf colours, bare branches,
 //   snow caps, blossom), with a little seasonal weather (`weather`). It never changes what can be walked, cut or climbed.
 // Save: additive at schema 14 (`save.seasons`: { [regionId]: { t: turns so far, n: sections explored outside since the last turn } }).
-import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
+import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
 
 export const SEASONS = {
   regions: ["forest", "jungle"],

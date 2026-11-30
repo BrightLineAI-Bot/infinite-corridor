@@ -10,10 +10,10 @@
 // - Mirage of Blades: the three thrown blades as Standard View draws them (tool-forms.ts sweepBlade: a greatsword, a great
 //   axe and a shuriken), the same outline, size (× MIRAGE.size) and colours, laid flat and spun about the vertical.
 // No allocation per frame; every mesh is inside the triangle budgets the tests check.
-import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1128-e2a1ceaa051a';
-import { rangedWeapon } from './items.js?v=r1128-e2a1ceaa051a';
-import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1128-e2a1ceaa051a';
-import { skinnedGearParts } from './close-view-skins.js?v=r1128-e2a1ceaa051a'; // weapon and tool skins (cosmetics.ts), baked once each
+import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1133-d5cf9184ad70';
+import { rangedWeapon } from './items.js?v=r1133-d5cf9184ad70';
+import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1133-d5cf9184ad70';
+import { skinnedGearParts } from './close-view-skins.js?v=r1133-d5cf9184ad70'; // weapon and tool skins (cosmetics.ts), baked once each
 
 const FLOATS = 10; // close-view-models.ts MODEL_FLOATS (position, normal, RGB, alpha); a test pins the two together
 // ---------------------------------------------------------------- the Great Sweep (held gear recipe space)

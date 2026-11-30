@@ -13,23 +13,23 @@
 // least that far from the Ember Refuge. A place found empty when the Wayfarer gets there (questArrive: no wreck, no crater, no
 // stair, no Revenant) is marked `miss`, and the next is resolved after it, so no step is ever stranded. And the events the
 // steps move on (questEvent: a kill, a salvage, a word with the giver, a token collected, a place cleared, a beast come home).
-import { rng, hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
-import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1128-e2a1ceaa051a";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1128-e2a1ceaa051a";
-import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1128-e2a1ceaa051a";
-import { canyonHere, canyonIdFor } from "./canyon.js?v=r1128-e2a1ceaa051a";
-import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1128-e2a1ceaa051a";
-import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1128-e2a1ceaa051a";
-import { hamletSection } from "./settlements.js?v=r1128-e2a1ceaa051a";
-import { HORDE } from "./revenant-horde.js?v=r1128-e2a1ceaa051a";
-import { GATE_REVENANT } from "./monster-pack.js?v=r1128-e2a1ceaa051a";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1128-e2a1ceaa051a";
-import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1128-e2a1ceaa051a";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1128-e2a1ceaa051a";
-import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1128-e2a1ceaa051a";
-import { annexRecord } from "./deep-annex.js?v=r1128-e2a1ceaa051a";
-import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1128-e2a1ceaa051a";
-import { QUESTS, QUEST_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1128-e2a1ceaa051a";
+import { rng, hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
+import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1133-d5cf9184ad70";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1133-d5cf9184ad70";
+import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1133-d5cf9184ad70";
+import { canyonHere, canyonIdFor } from "./canyon.js?v=r1133-d5cf9184ad70";
+import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1133-d5cf9184ad70";
+import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1133-d5cf9184ad70";
+import { hamletSection } from "./settlements.js?v=r1133-d5cf9184ad70";
+import { HORDE } from "./revenant-horde.js?v=r1133-d5cf9184ad70";
+import { GATE_REVENANT } from "./monster-pack.js?v=r1133-d5cf9184ad70";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1133-d5cf9184ad70";
+import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1133-d5cf9184ad70";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1133-d5cf9184ad70";
+import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1133-d5cf9184ad70";
+import { annexRecord } from "./deep-annex.js?v=r1133-d5cf9184ad70";
+import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1133-d5cf9184ad70";
+import { QUESTS, QUEST_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1133-d5cf9184ad70";
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
@@ -384,4 +384,4 @@ export function questLeads(save) {
   }
   return out;
 }
-export { openQuestCount } from "./quests.js?v=r1128-e2a1ceaa051a";
+export { openQuestCount } from "./quests.js?v=r1133-d5cf9184ad70";

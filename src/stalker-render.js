@@ -1,7 +1,7 @@
 // Release 678: drawing the Stalker (stalker.ts): the six-legged snow leopard, the winged silverback, the silver pool, its
 // afterimages, its copies and decoys, the marks before each blow, and the silver marker at the screen edge while it hunts.
 // Plain canvas paths, no sprites or gradients per frame beyond one shadow, so it stays cheap on a phone.
-import { STALKER, spikeLines } from "./stalker.js?v=r1128-e2a1ceaa051a";
+import { STALKER, spikeLines } from "./stalker.js?v=r1133-d5cf9184ad70";
 
 const OUTLINE = "rgba(140,150,166,.55)", FUR = "#f1f3f6", SHADE = "#b9c0cc", SPOT = "#7d8594", SILVER = "#d8e2ee", WING = "#3a2f44", WING_EDGE = "#c9d4e4";
 const MARK_FILL = "rgba(255,80,190,.18)", MARK_EDGE = "rgba(255,130,210,.78)";
@@ -385,7 +385,7 @@ export function drawStalker(ctx, e, s, now, reduceMotion = false) {
     ctx.globalAlpha *= 1 - (1 - STALKER.fog.alpha) * veil; }
   // The mirage: all but invisible as it darts; healing in hiding, a red glow gives it away.
   if (e.stalkMirage) { if (e.stalkRegen) { ctx.save(); ctx.globalAlpha = .55 + .2 * Math.sin(now / 150); const rg = ctx.createRadialGradient(x, y - .4 * u, 0, x, y - .4 * u, u); rg.addColorStop(0, "rgba(255,70,70,.7)"); rg.addColorStop(1, "rgba(255,70,70,0)"); ctx.fillStyle = rg; ellipse(ctx, x, y - .4 * u, u, .8 * u); ctx.fill(); ctx.restore(); }
-    ctx.globalAlpha = STALKER.mirage.alpha * (1 + .6 * Math.sin(now / 90)) * (e.stalkRegen ? 2 : 1); }
+    ctx.globalAlpha = e.hidden ? STALKER.mirage.alpha * (1 + .6 * Math.sin(now / 90)) * (e.stalkRegen ? 2 : 1) : STALKER.mirage.shown; } // 2026-11-30: it takes shape to strike and to heal
   const form = e.stalkForm || "cat";
   if (form === "mist") { const g = a.kind === "mistGather" ? 1 - Math.max(0, a.t) / (a.total || 1) : 1; if (g < 1) { ctx.globalAlpha = 1 - g; drawCat(ctx, x, y, u, face, t, false); ctx.globalAlpha = 1; } drawMist(ctx, x, y, u, t, g); }
   else if (form === "pool") { if (a.kind === "mouthWarn" || a.kind === "mouth") drawMouth(ctx, a.at, s, a.kind === "mouth" ? Math.max(0, a.t) / (a.total || 1) * .6 : 1 - Math.max(0, a.t) / (a.total || 1) * .7, now); else drawPool(ctx, x, y, u * (a.kind === "under" ? .8 : 1), t, a.kind === "rise" ? 1 - Math.max(0, a.t) / (a.total || 1) : 0); }

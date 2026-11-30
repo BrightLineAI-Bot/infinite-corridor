@@ -13,7 +13,7 @@
 // - nothing spawns on a cap, the ground's trees and decor under a cap are cleared, and a stand that would wall any ground off from
 //   the plaza is not grown (tried on the tiles, undone if it does).
 // Bounded: at most `stands` stands, `tries` hashed spots, a few hundred tile checks each, once per section.
-import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
+import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
 
 export const GREAT_MUSHROOMS = {
   version: 17, start: 1000,

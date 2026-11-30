@@ -7,13 +7,13 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1128-e2a1ceaa051a";
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1128-e2a1ceaa051a";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1128-e2a1ceaa051a";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1128-e2a1ceaa051a";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1128-e2a1ceaa051a"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1128-e2a1ceaa051a"; // the Driver's Whip's art (2026-11-29)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1128-e2a1ceaa051a"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1133-d5cf9184ad70";
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1133-d5cf9184ad70";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1133-d5cf9184ad70";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1133-d5cf9184ad70";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1133-d5cf9184ad70"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1133-d5cf9184ad70"; // the Driver's Whip's art (2026-11-29)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1133-d5cf9184ad70"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 export const FIELD_PASSIVES = {

@@ -24,9 +24,9 @@
 // or any hit (capped per second, `hitHealCap`), health lost per cast or per dodge, stamina drained while moving, and more damage
 // taken; a health cost never takes you below `harmFloor` of your maximum.
 //
-// Save (additive, schema 14): save.tesseracts = { owned: [{ uid, kind, grade, name, lines: [{ k, v, bad }], from, roll? }], slots:
+// Save (additive, schema 14): save.tesseracts = { owned: [{ uid, kind, grade, name, lines: [{ k, v, bad }], from, roll?, refines? }], slots:
 // [uid|null ×3], seq, got: { <source>: true }, echo: glyphs ever set (once any is) }. Rolls are hashes of the seed and the source, so a source gives its glyph once.
-import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
+import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
 
 export const TESSERACTS = {
   version: 1, slots: 3, keep: 60, dust: 3, // owned at most `keep`; shattering one gives `dust` glyph dust
@@ -145,7 +145,7 @@ export const tesseractClassName = (g) => TESSERACTS.kinds[g?.kind]?.cls || "";
 
 export function ensureTesseracts(save) {
   const T = save.tesseracts && typeof save.tesseracts === "object" ? save.tesseracts : {}, ok = (g) => g && typeof g.uid === "string" && TESSERACTS.kinds[g.kind] && Array.isArray(g.lines);
-  const owned = (Array.isArray(T.owned) ? T.owned : []).filter(ok).map((g) => ({ ...g, lines: g.lines.filter((l) => TESSERACTS.effects[l?.k] && Number.isFinite(l.v)) }));
+  const owned = (Array.isArray(T.owned) ? T.owned : []).filter(ok).map((g) => { const q = { ...g, lines: g.lines.filter((l) => TESSERACTS.effects[l?.k] && Number.isFinite(l.v)) }; if (q.refines !== undefined) q.refines = Math.max(0, Math.floor(Number(q.refines) || 0)); return q; }); // refines: tesseract-refine.ts (2026-11-30)
   const have = new Set(owned.map((g) => g.uid)), slots = Array.from({ length: TESSERACTS.slots }, (_, i) => (have.has(T.slots?.[i]) ? T.slots[i] : null));
   save.tesseracts = { ...T, owned, slots: slots.map((u, i) => (slots.indexOf(u) === i ? u : null)), seq: Math.max(0, Math.floor(Number(T.seq) || 0)), got: T.got && typeof T.got === "object" ? { ...T.got } : {} };
   if (T.echo !== undefined) save.tesseracts.echo = Math.max(0, Math.floor(Number(T.echo) || 0)); // glyphs ever set (TESSERACTS.echoes)

@@ -8,8 +8,8 @@
 // artifact refuses a laboratory graph that does) and nothing in this module names a production storage key, so nothing the
 // player does in the Proving Ground can reach a production journey. Exit to game opens the production page, which loads the
 // journey it flushed, untouched.
-import { Game } from "./game.js?v=r1128-e2a1ceaa051a";
-import { migrateSave } from "./types.js?v=r1128-e2a1ceaa051a";
+import { Game } from "./game.js?v=r1133-d5cf9184ad70";
+import { migrateSave } from "./types.js?v=r1133-d5cf9184ad70";
 
 export const PROVING_GROUND_HANDOFF = Object.freeze({
   namespace: "ic-proving-ground-scratch-v1", // the Proving Ground's storage namespace (proving-ground-mobile.ts resets it)

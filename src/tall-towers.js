@@ -17,7 +17,7 @@
 // dungeon history (`towerCache`, `towerLookout`, `towerDoors`); the sections the lookouts charted live in `save.towerSight`
 // (additive, schema 14, `ensureTowerSight`). Every layout is checked by the same solver the tests use (`towerClimb`): the top
 // is reached from the bottom and from the raised door with the base kit, and every place reached can get back down.
-import { hashSeed, byHash } from "./random.js?v=r1128-e2a1ceaa051a";
+import { hashSeed, byHash } from "./random.js?v=r1133-d5cf9184ad70";
 
 const f = Object.freeze;
 export const TALL_TOWERS = f({

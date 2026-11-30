@@ -15,9 +15,9 @@
 //   these dinosaurs are silent, as before. When the Spinosaurus roars, the Wild Stegosaurus bellows back (`answer`) if it is not
 //   mid-move: sound only. Under the duel, if DUEL.undercurrent: one sub drone and a slow heartbeat, -30 dB or less, on the music bus.
 // - Muted means nothing is scheduled at all. It never reads or writes the save, and never changes the game.
-import { seededRandom } from "./soundtrack.js?v=r1128-e2a1ceaa051a";
-import { DUEL } from "./soundtrack-director.js?v=r1128-e2a1ceaa051a";
-import { duelPair } from "./dino-duel.js?v=r1128-e2a1ceaa051a";
+import { seededRandom } from "./soundtrack.js?v=r1133-d5cf9184ad70";
+import { DUEL } from "./soundtrack-director.js?v=r1133-d5cf9184ad70";
+import { duelPair } from "./dino-duel.js?v=r1133-d5cf9184ad70";
 
 export const BATTLE_SFX = {
   maxVoices: 12, lowMaxVoices: 8,

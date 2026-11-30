@@ -29,11 +29,11 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1128-e2a1ceaa051a"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1128-e2a1ceaa051a";
-import { weaponKey } from "./items.js?v=r1128-e2a1ceaa051a";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1128-e2a1ceaa051a";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1128-e2a1ceaa051a"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1133-d5cf9184ad70"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1133-d5cf9184ad70";
+import { weaponKey } from "./items.js?v=r1133-d5cf9184ad70";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1133-d5cf9184ad70";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1133-d5cf9184ad70"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -258,8 +258,12 @@ export function noteArtPress(game) {
   return K.armed;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
+// Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." The press that
+// will arm the art (the third) waits the same way: let go, it is the punch it always was (and arms the art); held past the grace,
+// it is the Cyclone Heel. The bladed primaries need nothing here: their third press arms at once and its hold charges.
 export function artFistIntercept(game, now, dir, action) {
-  const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || !K.armed || artFor(game.save) !== "ki-blast") return false;
+  const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || artFor(game.save) !== "ki-blast") return false;
+  if (!K.armed && K.presses < WEAPON_ARTS.arm.presses - 1) return false;
   if (K.fist.on || K.hold.on) return true; // already waiting or charging: the press is the same one
   const d = game.artAim(dir); K.fist.on = true; K.fist.held = 0; K.fist.action = action; K.fist.dx = d.x; K.fist.dy = d.y; K.fist.step = game.artFistStep(now); K.latch = false;
   return true;

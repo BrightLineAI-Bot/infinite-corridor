@@ -1,6 +1,6 @@
-import { unharmablePerson } from "./townsfolk.js?v=r1128-e2a1ceaa051a"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { stampAttackVisual } from "./action-motion.js?v=r1128-e2a1ceaa051a";
-import { hashSeed } from "./random.js?v=r1128-e2a1ceaa051a";
+import { unharmablePerson } from "./townsfolk.js?v=r1133-d5cf9184ad70"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { stampAttackVisual } from "./action-motion.js?v=r1133-d5cf9184ad70";
+import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").
