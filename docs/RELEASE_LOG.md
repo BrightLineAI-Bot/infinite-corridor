@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1129 (this merge, #802); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1130 (this merge, #803); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1130 | Claude | claude/transpose-fix / #803 | three hits and a hold always arm the weapon art | Merged (#803); preview follows. |
 | 1129 | Claude | claude/stone-pickup / #802 | stones gather at any Might | Merged (#802); preview follows. |
 | 1128 | Claude | claude/whip-visual-passes / #801 | the Driver's Whip moves like a whip | Merged (#801); preview follows. |
 | 1127 | Claude | claude/strider-rig / #800 | the Strider Rig | Merged (#800); preview follows. |
