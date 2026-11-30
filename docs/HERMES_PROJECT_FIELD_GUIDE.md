@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — honest telegraphs: pink only where a blow will land
+## Release 1123 — honest telegraphs: pink only where a blow will land
 
 Tim (2026-11-30): "Some enemies generate large red threat areas, but then they only shoot single pellets. The screen is going to get too cluttered. The pink threat area should only be projected on the things that are actually going to hurt you. It shouldn't be a large red circle around the enemy — that's just its area of sight... We only need to see incoming damage: the shots and the attacks."
 
