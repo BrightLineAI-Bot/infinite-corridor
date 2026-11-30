@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1125 (this merge, #798); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1126 (this merge, #799); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1126 | Claude | claude/whip-s-lash / #799 | the Driver's Whip's lash is an S that lingers | Merged (#799); preview follows. |
 | 1125 | Claude | claude/beast-health-trim / #798 | world beasts trimmed and their wounds kept | Merged (#798); preview follows. |
 | 1124 | Claude | claude/watcher-coordinates / #797 | the Transit Coordinate count shows where it matters | Merged (#797); preview follows. |
 | 1123 | Claude | claude/honest-telegraphs / #796 | honest telegraphs: pink only where a blow will land | Merged (#796); preview follows. |

@@ -147,7 +147,7 @@ import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts";
 import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
-import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
+import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
 import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.ts"; // Plague Mines (the Cripple kit, step 4)
 import { CRIPPLE_VORTEX, KNEECAPPER, vortexFoeCut, inVortex, normalizeVortex, savedVortex, vortexHeal, kneecapFlight } from "./cripple-spells.ts"; // the Cripple kit's two spells
 import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.ts"; // the Stego Bait: the severed tail, the item and its lure
@@ -4091,6 +4091,7 @@ export class Game {
     this.droneLift = null; // release 647: a booster lift never carries over a change of area or section
     this.shadowClone = null; this.cloneAim = false; // release 365: a shadow stays in the place it was cast
     clearCrippleClones(this); // the Driver's Whip's Cripple clones go as the Shadow Clone does (runtime only)
+    clearWhipLashes(this); // and its lashes' lingering S (runtime only)
     clearPlagueMines(this); // Plague Mines lie where they were laid: a new area clears them (and their gas)
     this.builds = []; // release 265: builds belong to the map they stand on
     if (this.area !== area && this.player) this.player.footLevel = null; // GREAT_CROWN: levels belong to the open world or the floor they were stood on
@@ -7071,6 +7072,7 @@ export class Game {
     this.effects = [];
     clearMites(this); // the Infector Mite: a death ends the mites out
     clearCrippleClones(this); // and the Cripple clones
+    clearWhipLashes(this); // and the whip's lingering lashes
     clearPlagueMines(this); // and the Plague Mines and their gas
     this.crippleVortex = null; // and the Cripple Vortex
     this.eliteHazards=[];this.packEffects=[];Object.assign(eliteStateInPlace(this.save).status,{poison:0,poisonTick:0,stun:0,stunGuard:2});clearBleed(this.save);clearPoison(this.save);this.apatoPin=null;this.earthResolve=null;/* the Earth Apatosaurus's venom and coils end with the fall too */this.playerFire=null;this.frenzy=null;/* release 709: burning ends here too; 710: and the frenzy */ this.hatchlingFall(); /* the hatchling's buffs end; he goes to rest */ this.clearCarriedStates(); // release 736 (review F4): a grip, slow, confusion or stun, a glide or a swim never outlive a death
@@ -10327,7 +10329,10 @@ export class Game {
       attackVisual.cleaverChoreography = acceptCleaverChoreography(priorAttackVisual, this.consumeLogicalNow(now));
     }
     if(cleaverAccepted){const quick=attackVisual.primaryMotion?.v===3,T=quick?CLOSE_VIEW_MELEE_TIMING.cleaverQuick:CLOSE_VIEW_MELEE_TIMING.cleaver,contactMs=Math.max(1,Math.min(T.contactMs,acceptedCooldown)),id=`melee-${(this.save.effectCounter=(this.save.effectCounter||0)+1)}`,stats=characterStats(this.save),armor=armorGlyphBonus(this.save),boxing=now<(this.boxingUntil||0)?BRAWLER['shadow-boxing']:null;attackVisual.durationMs=T.durationMs;attackVisual.meleeAction={v:quick?2:1,kind:'verge-cleaver',move:'cleaver',contactMs,durationMs:T.durationMs};this.player.actionVisualUntil=now+T.durationMs;this.pendingMeleeContact={v:1,id,action:{...attackVisual.meleeAction},area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+contactMs,contactMs,aim:{x:geometry.dx,y:geometry.dy},payload:{kind:'cleaver',profile:structuredClone(profile),meleeBonus:this.weaponBonus(),attackDamage:armor.attackDamage,imbue:this.imbueBonus(now),spellblade:this.spellbladeOn(now),boxing:boxing?structuredClone(boxing):null,awakened:!!this.save.equipment.primary?.awakened,primaryMotion:structuredClone(attackVisual.primaryMotion),support:this.playerLevel()}};return[];}
-    const hits = swingCall ? swingCall.hits : (daggers ? daggerCutHits : primaryAttackHits)(
+    // The Driver's Whip (Tim, 2026-11-30): a lash's hit is an S swept from the hand that lingers (drivers-whip.ts castLash,
+    // DRIVERS_WHIP.lash); its first frame strikes what is in it now, and tickWhipLashes strikes each foe that enters it later, once.
+    const whipS = lash ? castLash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, profile.range, this.whipCombo?.step || 1) : null;
+    const hits = swingCall ? swingCall.hits : whipS ? lashFirstHits(this, whipS, this.enemies) : (daggers ? daggerCutHits : primaryAttackHits)(
       this.player,
       this.enemies.filter(e=>!e.untargetable&&!unharmablePerson(e)&&this.bodyReach(e)), // Tim 2026-11-20: no person is ever in reach; Tim (2026-11-04): the Wayfarer's swing does not reach a creature far below or above (ELEVATION_REACH)
       this.map,
@@ -10342,30 +10347,10 @@ export class Game {
     // The swing's physical damage on each foe it strikes (foe-independent until the Nanobot's scatter and the glyphs), before the
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
     const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.weaponBonus())) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale(); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
-    for (const e of hits) {
-      if (unharmablePerson(e)) continue; // Tim (2026-11-20): townsfolk cannot be harmed
-      alertEnemy(e);
-      const boxing = swingBoxing, base = swingBase, scattered = this.scatterCheck(e, true, glyphsReachSwarm(glyphs), now), dealt = scattered ? 0 : glyphDamage(glyphs, e, base, { echo: isEcho }, now); // release 245: plain steel scatters the Nanobot Knight
-      const imbued = scattered ? 0 : Math.round((committed?Number(committed.imbue)||0:this.imbueBonus(now)) * (isEcho ? echo.share : 1) * cutShare), hpBefore = Math.max(0,e.hp); // Imbue Weapon: the magic share of the hit
-      e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : 1)); // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
-      if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
-      if (!isEcho) this.frenzyBlow(e); // balance pack (C10): a swing is a blow
-      if (boxing && dealt > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + dealt * boxing.heal); // release 485: Shadow Boxing heals
-      this.astralPlayerHit(e,Math.max(0,hpBefore-Math.max(0,e.hp)));
-      if (!scattered && this.severOn()) this.severHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), isEcho, now); // hit-cast-passives.ts SEVERED: the Verge Cleaver's build-up
-      if (dealt > 0) { this.tesseractHitHeal("melee", now, e); artMeleeHit(this); } // a Tesseract's health on a melee hit; weapon-arts.ts: Transpose's seal grows
-      e.hitFlash = scattered ? 0 : 0.18;
-      e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : lash ? DRIVERS_WHIP.recoil : 0.2;
-      if (!scattered) e.hitStun = Math.max(e.hitStun || 0, daggerKind ? FOURFOLD_DAGGERS.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : lash ? DRIVERS_WHIP.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : e.boss || e.eliteId ? 0.12 : 0.22); // the daggers: a slight stagger a cut (the stagger governor still holds); the whip a light one a lash
-      if (lash && !isEcho && !scattered && !e.dead && e.hp > 0) this.crippleFoe(e, lash.stacks, this.whipCripple()); // the whip lays Cripple (drivers-whip.ts; an Echo copy lays none)
-      if (e.hp <= 0) {
-        e.dead = true;
-        this.defeatEnemy(e);
-      }
-      if (!isEcho) this.landHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), now, "melee"); // on-hit Echoes (a glyph's Echo copy is not a new hit)
-      glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: isEcho });
-      if (!isEcho && !scattered) this.bellToll(e, dealt + imbued, now); // 2026-11-11: Bell Toll
-    }
+    // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
+    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash };
+    if (whipS) whipS.hit = strike;
+    for (const e of hits) this.meleeHitFoe(e, strike, now);
     if (!isEcho && !followCut && contact) { let struck = null; for (const e of hits) if (!unharmablePerson(e) && !e.dead) { struck = e; break; } chopSwing(this, now, struck, swingBase, geometry.dx, geometry.dy); } // Triceratops Chop: once a swing, at its contact (echoes.ts)
     if (daggers && !followCut) (this.glyphTimers ||= []).push({ at: now + FOURFOLD_DAGGERS.gapMs, kind: "daggerCut", aim: { x: geometry.dx, y: geometry.dy }, share: isEcho ? echo.share : 1, echoed: isEcho, areaId: this.areaId() }); // the second cut ("//")
     if (!isEcho && !followCut && contact) this.cloneSwing(profile, { x: geometry.dx, y: geometry.dy }, now, extra); // release 365: the Shadow Clone swings too
@@ -10383,6 +10368,37 @@ export class Game {
     this.attackProfile = profile;
     return hits;
   }
+  // One foe struck by a primary swing: primaryAttack's per-foe hit (its damage, Imbue, stagger, the whip's Cripple, on-hit and
+  // glyphs), from the swing's `H` record. The Driver's Whip's lingering S (drivers-whip.ts tickWhipLashes) lands through it too.
+  meleeHitFoe(e, H, now = this.lastUpdateNow || 0) {
+    if (unharmablePerson(e)) return; // Tim (2026-11-20): townsfolk cannot be harmed
+    const { glyphs, isEcho, cutShare, daggerKind, lash } = H;
+    alertEnemy(e);
+    const boxing = H.boxing, base = H.base, scattered = this.scatterCheck(e, true, glyphsReachSwarm(glyphs), now), dealt = scattered ? 0 : glyphDamage(glyphs, e, base, { echo: isEcho }, now); // release 245: plain steel scatters the Nanobot Knight
+    if (!scattered && H.imbue == null) H.imbue = H.committed ? Number(H.committed.imbue) || 0 : this.imbueBonus(H.at); // Imbue Weapon as it stood at the press
+    const imbued = scattered ? 0 : Math.round(H.imbue * H.echoShare * cutShare), hpBefore = Math.max(0,e.hp); // Imbue Weapon: the magic share of the hit
+    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : 1)); // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
+    if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
+    if (!isEcho) this.frenzyBlow(e); // balance pack (C10): a swing is a blow
+    if (boxing && dealt > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + dealt * boxing.heal); // release 485: Shadow Boxing heals
+    this.astralPlayerHit(e,Math.max(0,hpBefore-Math.max(0,e.hp)));
+    if (!scattered && this.severOn()) this.severHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), isEcho, now); // hit-cast-passives.ts SEVERED: the Verge Cleaver's build-up
+    if (dealt > 0) { this.tesseractHitHeal("melee", now, e); artMeleeHit(this); } // a Tesseract's health on a melee hit; weapon-arts.ts: Transpose's seal grows
+    e.hitFlash = scattered ? 0 : 0.18;
+    e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : lash ? DRIVERS_WHIP.recoil : 0.2;
+    if (!scattered) e.hitStun = Math.max(e.hitStun || 0, daggerKind ? FOURFOLD_DAGGERS.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : lash ? DRIVERS_WHIP.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : e.boss || e.eliteId ? 0.12 : 0.22); // the daggers: a slight stagger a cut (the stagger governor still holds); the whip a light one a lash
+    if (lash && !isEcho && !scattered && !e.dead && e.hp > 0) this.crippleFoe(e, lash.stacks, this.whipCripple()); // the whip lays Cripple (drivers-whip.ts; an Echo copy lays none)
+    if (e.hp <= 0) {
+      e.dead = true;
+      this.defeatEnemy(e);
+    }
+    if (!isEcho) this.landHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), now, "melee"); // on-hit Echoes (a glyph's Echo copy is not a new hit)
+    glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: isEcho });
+    if (!isEcho && !scattered) this.bellToll(e, dealt + imbued, now); // 2026-11-11: Bell Toll
+  }
+  // The Driver's Whip's lingering S (drivers-whip.ts): who it may strike (as the press's own filter) and the open ground it runs on.
+  whipLashFoe(e) { return !!e && !e.dead && !e.untargetable && !unharmablePerson(e) && this.bodyReach(e); }
+  whipOpen(x, y) { return tileOpen(this.map, mapWidth(this.map, this.area), x, y); }
   fireSecondary(now = 0, direction = null, action = null) {
     if(!this._toolInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
     if (this.penned(now)) return false;
@@ -13362,6 +13378,7 @@ export class Game {
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
+    if (this.whipLashes) tickWhipLashes(this, dt, now); // drivers-whip.ts: the whip's lashes linger as an S and strike each foe that enters, once
     if (this.area === "overworld" && (this.map?.canopy || this.map?.keep)) this.touchCrownRest(); // a great tree's crown, or a keep's
     if (this.area === "dungeon" && this.map?.canyon) this.canyonTick(dt, now); // Canyon craters
     if (this.area === "dungeon") this.tickCharting(); // DUNGEON_CHARTING (dungeon-framework.ts): the floor's Aperture and its charting
