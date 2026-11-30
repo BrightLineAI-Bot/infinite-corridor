@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STORM_WINDER, STORM_WINDER_FIND, isStormWinder, stormWinderItem, portalsLive, winderLabel, mysticArmorBonus, mysticArmorLeft, tapTarget, holdTarget, chooseStormWinderFinds, ensureStormWinder,
-  layStormWinderFinds, openStormCairn, stormWinderScent, drawStormWinder, drawStormWinderStd, drawStormCairn, drawPortalBody, winderTeleport } from '../src/storm-winder.ts';
+  layStormWinderFinds, openStormCairn, stormWinderScent, drawStormWinder, drawStormWinderStd, drawStormCairn, drawPortalBody, winderTeleport, shieldOut, throwsLive, thrownShieldAt, drawShieldBody } from '../src/storm-winder.ts';
 import { tierFindCandidate } from '../src/sky-hammer.ts';
 import { generateItem, FOUND_LOOT, foundLoot, rangedWeapon, toolKey, toolScaling, isValidItem, scaledGearNames, SCALING_BLENDS } from '../src/items.ts';
 import { MAGIC_DAMAGE_SOURCES } from '../src/weapon-arts.ts';
@@ -182,4 +182,19 @@ test('loot: the Storm Winder never drops before its find; afterwards it drops as
   const s: any = freshSave(); s.seed = 'CAIRN-L'; assert.equal(foundLoot(s), null); const R = chooseStormWinderFinds(s, 0); Object.assign(R.finds[0], { x: 4, y: 4 });
   assert.ok(openStormCairn(s, { kind: 'stormCairn', tier: 0, id: 'c', state: 'closed', actions: ['open'] }, () => true).first); assert.equal(s.stormWinder.unlocked, true);
   const back: any = deserializeSave(serializeSave(s)); assert.equal(back.stormWinder.unlocked, true, 'saved and resumed'); assert.deepEqual(foundLoot(back), { 'storm-winder': true });
+});
+
+test('the shield throw (presentation): a tap hurls the round shield to where the portal opens, it flies home to her arm; a hold throws it to the foe; pooled; the carried shield hides while it is out', () => {
+  const T = W.throw; assert.ok(Object.isFrozen(T)); assert.equal(T.out, W.tap.burstAt, 'it strikes as the portal bursts');
+  const { g, clock } = arena({ foes: [[3, 0]] }); assert.equal(shieldOut(g), false); tap(g, clock);
+  const q = g.stormWinder.throws.find((o: any) => o.on), P = g.stormWinder.portals.find((o: any) => o.on); assert.ok(q && shieldOut(g));
+  assert.ok(Math.abs(q.x1 - P.x) < 1e-9 && Math.abs(q.y1 - P.y) < 1e-9, 'thrown to the portal'); const at: any = {}; q.age = T.out; thrownShieldAt(q, 10.5, 10.45, at); assert.ok(Math.abs(at.x - P.x) < 1e-9, 'it strikes there');
+  q.age = T.out + T.back; thrownShieldAt(q, 10.5, 10.45, at); assert.ok(Math.abs(at.x - 10.5) < 1e-9, 'and comes back to her'); q.age = 0;
+  idle(g, clock, Math.ceil((T.out + T.back) / DT) + 2); assert.equal(shieldOut(g), false, 'back on her arm');
+  for (let i = 0; i < 12; i++) { g.toolReadyAt = 0; tap(g, clock); } assert.ok(throwsLive(g) <= W.pools.throws); assert.equal(g.stormWinder.throws.length, W.pools.throws, 'a fixed pool');
+  const { g: h, clock: c } = arena({ foes: [[5, 0]] }); const ex = h.enemies[0].x + .5; hold(h, c); const t = h.stormWinder.throws.filter((o: any) => o.on || o.teleport).find((o: any) => o.teleport); assert.ok(t && Math.abs(t.x1 - ex) < .01 && Math.abs(t.x0 - 10.5) < .01, 'the hold: thrown from where she stood to the foe');
+  const r = recorder(); drawStormWinderStd(r.ctx, 100, 100, 40, 'right', 1, false, true); assert.equal(r.calls.arc, 0, 'not on her arm while thrown');
+  const r2 = recorder(); drawStormWinderStd(r2.ctx, 100, 100, 40, 'right', 1, false, false, 1); drawShieldBody(r2.ctx, 10, 10, 9, .3, 1, 1, 2, true); assert.ok(r2.calls.arc > 3); assert.equal(r2.calls.nan, 0);
+  const z = recorder(); g.toolReadyAt = 0; tap(g, clock); frame(g, clock); drawStormWinder(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1); drawStormWinder(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1, new Set()); assert.equal(z.calls.nan, 0);
+  assert.match(readFileSync('src/renderer.ts', 'utf8'), /shieldOut\(g\)/, 'Standard View hides the carried shield while it flies');
 });

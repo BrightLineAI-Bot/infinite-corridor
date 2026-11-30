@@ -8,7 +8,7 @@ import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.ts';/* the Cripple kit's w
 export{isDriversWhip};
 import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.ts';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.ts';/* the Sky Hammer (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.ts';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
 import{STORM_WINDER,isStormWinder}from'./storm-winder.ts';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
@@ -35,7 +35,7 @@ const sparkCoilRanked=(item)=>sparkCoilItem(item)&&(Number(item.upgradeRank)||0)
 // `share` (the Salvage Blade, Tim 2026-11-25: Focus weapons get the Quandrix Staff's boost): each cut's multiplier. At the same
 // weapon bonus the blade dealt about .77 of the Verge Cleaver's damage per second (his save, world beasts at ring 200); at 1.2,
 // about .92. A profile without it cuts at 1.
-export const PRIMARY_PROFILES={'primary-iron-fists':{shape:'cone',range:1.3,arc:90,damage:10,fist:true},'salvage-blade':{shape:'cone',range:1.7,arc:100,damage:7,share:1.2},'primary-cinder-pike':{shape:'thrust',range:2.45,arc:32,damage:8},'primary-verge-cleaver':{shape:'arc',range:1.75,arc:180,damage:9},'primary-fourfold-daggers':{shape:'daggers',range:1.6,arc:20,damage:8},'primary-quandrix-staff':{shape:'staff',range:4.84,arc:20,damage:8,staff:true},[DRIVERS_WHIP.key]:{...DRIVERS_WHIP.profile}/* the Driver's Whip (drivers-whip.ts DRIVERS_WHIP.profile) */,[SKY_HAMMER.key]:{...SKY_HAMMER.profile}/* the Sky Hammer (sky-hammer.ts SKY_HAMMER.profile) */};
+export const PRIMARY_PROFILES={'primary-iron-fists':{shape:'cone',range:1.3,arc:90,damage:10,fist:true},'salvage-blade':{shape:'cone',range:1.7,arc:100,damage:7,share:1.2},'primary-cinder-pike':{shape:'thrust',range:2.45,arc:32,damage:8},'primary-verge-cleaver':{shape:'arc',range:1.75,arc:180,damage:9},'primary-fourfold-daggers':{shape:'daggers',range:1.6,arc:20,damage:8},'primary-quandrix-staff':{shape:'staff',range:4.84,arc:20,damage:8,staff:true},[DRIVERS_WHIP.key]:{...DRIVERS_WHIP.profile}/* the Driver's Whip (drivers-whip.ts DRIVERS_WHIP.profile) */,[SKY_HAMMER.key]:{...SKY_HAMMER.profile}/* the Sky Crash (sky-hammer.ts SKY_HAMMER.profile) */};
 // The Fourfold Daggers (Tim, 2026-11-12): a pair of daggers, one in each hand; every press makes two quick cuts ("//"), each a
 // narrow cone angled across the facing from its own hand, so the two cross just ahead like an X. A foe close in front is in
 // both cuts, one off at an angle in one, one straight ahead but further out in the gap between them: a skill weapon, good on
@@ -62,10 +62,10 @@ export const isQuandrixStaff=(item)=>!!item&&(item.id===QUANDRIX_STAFF.key||item
 // Salvage Blade stays a physical blade that grows with Focus. game.ts scaledBonus routes every weapon and tool through these.
 export const SCALING_STATS={might:'Might',magic:'Focus',stamina:'Finesse'};
 export const SCALING_STRENGTH={melee:2,magic:1};
-export const WEAPON_SCALING={'iron-fists':'might','verge-cleaver':'might','cinder-pike':'stamina','fourfold-daggers':'stamina','salvage-blade':'magic','quandrix-staff':'magic','drivers-whip':'stamina'/* the Driver's Whip (2026-11-29) */,'sky-hammer':'might+magic'/* the Sky Hammer (2026-11-30): SCALING_BLENDS */};
+export const WEAPON_SCALING={'iron-fists':'might','verge-cleaver':'might','cinder-pike':'stamina','fourfold-daggers':'stamina','salvage-blade':'magic','quandrix-staff':'magic','drivers-whip':'stamina'/* the Driver's Whip (2026-11-29) */,'sky-hammer':'might+magic'/* the Sky Crash (2026-11-30): SCALING_BLENDS */};
 export const TOOL_SCALING={'aether-orrery':'magic','lumen-spindle':'magic','spark-coil':'magic','needle-caster':'stamina','blunderbuss':'stamina','carbine':'stamina'/* 2026-11-12: the Spark Coil at +CARBINE_RANK (tool-forms.ts CARBINE) */,'plague-mines':'stamina'/* Plague Mines (2026-11-29) */,'great-sweep':'might','rift-bombard':'might','hammerfall':'might','storm-winder':'might+magic'/* the Storm Winder (2026-11-30): SCALING_BLENDS */};
 export const SCALING_LABELS={might:'Might',magic:'Focus',stamina:'Finesse (stamina)','might+magic':'Might + Focus'};
-// Two-stat scaling (2026-11-30, the Sky Hammer and the Storm Winder): a WEAPON_SCALING / TOOL_SCALING value that is a key here
+// Two-stat scaling (2026-11-30, the Sky Crash and the Storm Winder): a WEAPON_SCALING / TOOL_SCALING value that is a key here
 // reads a blend of stats in place of one: each stat's invested ranks (above the starting rank of 1) count at its weight, on top of
 // the one starting rank. At weight 1 each, every point put in either stat counts as a point in a one-stat weapon's own stat, so a
 // build split between the two reads what a one-stat build reads on its own stat at the same points (and a build in one of them

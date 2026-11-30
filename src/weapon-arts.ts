@@ -34,7 +34,7 @@ import { latticePassives } from "./transit-lattice.ts";
 import { weaponKey } from "./items.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.ts"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.ts"; // the Sky Hammer's art and awakening (2026-11-30; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.ts"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -69,7 +69,7 @@ export const WEAPON_ARTS = Object.freeze({
     // Breach the Multiverse (Tim, 2026-11-29): every crippled foe near the Wayfarer explodes by its Cripple stacks, which are spent.
     // Its numbers are drivers-whip.ts BREACH; nothing crippled in reach keeps the charge.
     breach: Object.freeze({ weapon: "drivers-whip", name: BREACH.name, share: BREACH.share, reach: BREACH.reach, radius: BREACH.radius, poseMs: BREACH.poseMs }),
-    // Impact Crater (Tim, 2026-11-30): the Sky Hammer raised through the standard charge and slammed into a crater that erupts in
+    // Impact Crater (Tim, 2026-11-30): the Sky Crash raised through the standard charge and slammed into a crater that erupts in
     // a ring of light spears. Its numbers are sky-hammer.ts SKY_HAMMER.crater; the damage taken while it charges stores wrath
     // (noteArtHurt, SKY_HAMMER.crater.wrath), multiplied on top of the release share, on both its blow and its spears.
     "impact-crater": Object.freeze({ weapon: "sky-hammer", name: "Impact Crater", share: SKY_HAMMER.crater.share, radius: SKY_HAMMER.crater.radius, poseMs: SKY_HAMMER.crater.poseMs }),
@@ -134,7 +134,7 @@ export const AWAKENED_ARTS = Object.freeze({
     // `share` here is a lash's share of the hit, before the Cripple stacks and Ember Form). Up: with Breach selected, each lasts longer.
     "cripple-clones": Object.freeze({ weapon: "drivers-whip", passive: "breach", name: "Cripple clones", text: `every third lash calls a Cripple clone (up to ${CRIPPLE_CLONE.cap}), a spectral copy of you that lashes the foes near it, harder the more Cripple they carry`, share: CRIPPLE_CLONE.share,
       up: CRIPPLE_CLONE.up }),
-    // The Sky Hammer (Tim, 2026-11-30): every third slam also rolls a wave of light forward, the Blunderbuss's great Arc Wave
+    // The Sky Crash (Tim, 2026-11-30): every third slam also rolls a wave of light forward, the Blunderbuss's great Arc Wave
     // crescent (game.ts launchStarWave), `share` of the weapon's magic power. Up: with Impact Crater selected, wider and stronger.
     "starfall-wave": Object.freeze({ weapon: "sky-hammer", passive: "impact-crater", name: "Starfall wave", text: "every third slam rolls a wave of light forward through every foe", share: SKY_HAMMER.wave.share,
       up: SKY_HAMMER.wave.up }),
@@ -217,7 +217,7 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "secondary-aether-orrery": "spell-damage", // game.ts orreryPower
   "secondary-carbine": "spell-damage", // tool-forms.ts carbineBase
   "quandrix-staff": "own", // its hands, slam ticks and bursts (game.ts quandrixPower: meleePower, armor attack damage)
-  "sky-hammer": "spell-damage", // the Sky Hammer's light spears, novas and Starfall wave (game.ts hammerMagicPower)
+  "sky-hammer": "spell-damage", // the Sky Crash's light spears, novas and Starfall wave (game.ts hammerMagicPower)
   "secondary-storm-winder": "spell-damage", // the Storm Winder's portals (game.ts winderPower)
 });
 // The seal's bonus a magic source of route "own" adds itself (0 for any other source, or outside the seal).

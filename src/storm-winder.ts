@@ -1,4 +1,5 @@
-// The Storm Winder (Tim, 2026-11-30): a Might + Focus tool, a brass cage on a crank with a small wound-up storm inside. This
+// The Storm Winder (Tim, 2026-11-30): a Might + Focus tool, a round Viking-style shield (iron-rimmed planks, an iron boss) with a
+// storm wound into it, carried on the arm; every use is a throw of it (STORM_WINDER.throw: presentation only). This
 // module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.ts's tiered-find helpers), the
 // portals' fixed pool, the hold's teleport, Mystical Armor and the drawings; game.ts calls it.
 //
@@ -24,23 +25,28 @@
 // on her (a storm-lit mantle) and on the HUD's buff line.
 //
 // Save (additive at schema 14; ensureStormWinder, called by types.ts freshSave and migrateSave): save.stormWinder =
-//   { v: 1, finds: [{ t, i, rx, ry, state, x?, y? }] } (one a tier, as the Sky Hammer's). Exact resume (playerRuntime.stormWinder):
+//   { v: 1, finds: [{ t, i, rx, ry, state, x?, y? }] } (one a tier, as the Sky Crash's). Exact resume (playerRuntime.stormWinder):
 //   the hold's cooldown, Mystical Armor's time left and a lasting portal in its area; tap portals, flashes and a hold under way are dropped.
 // Bounds: the portals and the flashes are fixed pools made once per Game and reused; no per-frame allocation.
 import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts";
 
 export const STORM_WINDER = Object.freeze({
   name: "Storm Winder", key: "secondary-storm-winder", property: "storm",
-  text: "A brass cage on a crank with a small storm wound up inside. Tap to tear a portal open under a foe; hold to step through one to your target.",
+  text: "A round shield of iron-rimmed planks with a storm wound into its boss. Tap to hurl it at a foe: a portal tears open where it strikes and the shield flies back to your arm. Hold to throw it and step through the portal after it.",
   damage: 12, // items.ts RANGED_WEAPONS["secondary-storm-winder"].damage: the base of the tool's power
   tap: Object.freeze({ range: 7.5, empty: 3, radius: 1.1, share: 2.2, burstAt: .1, life: 1.3, cooldown: .55, cap: 4, stun: .15 }), // `life` past two taps' cadence: rapid taps keep two or three open, each under its own foe
   hold: Object.freeze({ hold: .35, reach: 7.5, stop: .55, ring: .3, rings: 4, angles: 16, guardMs: 260, cooldown: 7 }),
   arrive: Object.freeze({ radius: 1.5, share: 3, stun: .35, knock: .35 }),
   portal: Object.freeze({ radius: 1.3, share: .6, tick: .5, life: 4 }),
   armor: Object.freeze({ damage: .25, life: 5 }),
-  pools: Object.freeze({ portals: 5, flashes: 6 }),
+  pools: Object.freeze({ portals: 5, flashes: 6, throws: 4 }),
+  // The throw (Tim, 2026-11-30: "it looks like throwing the shield"): presentation only, the shield hurled from her to where the
+  // portal opens (`out` s: the tap portal's `burstAt`, so it strikes as the portal bursts) and flying back to her arm (`back` s),
+  // spinning `spin` turns a second, arcing `lift` tiles high at the middle (Standard View). A fixed pool of `pools.throws`; while
+  // one is out the carried shield is not drawn on her arm.
+  throw: Object.freeze({ out: .1, back: .32, spin: 3.5, lift: .35, radius: .26 }),
   item: Object.freeze({ tier: "epic", above: 2 }),
-  look: Object.freeze({ brass: "#c9a24f", brassDark: "#6e5326", storm: "#7fd8ff", stormCore: "#effbff", violet: "#8f6bff", deep: "#1a1338", bolt: "#d8f4ff", mantle: "#7fd8ff", drawn: 1 }),
+  look: Object.freeze({ wood: "#8a5a32", woodDark: "#5c3a1f", plank: "#3e2716", iron: "#8d929a", ironDark: "#4b4f56", brass: "#c9a24f", brassDark: "#6e5326", storm: "#7fd8ff", stormCore: "#effbff", violet: "#8f6bff", deep: "#1a1338", bolt: "#d8f4ff", mantle: "#7fd8ff", drawn: 1 }),
   messages: Object.freeze({ none: "No foe near enough to step through to.", blocked: "The portal will not hold here.", wait: (s) => `The Storm Winder is still winding (${s}s).`, path: "Something on the way turns the portal aside." }),
 });
 export const STORM_WINDER_FIND = Object.freeze({
@@ -65,7 +71,7 @@ export const layStormWinderFinds = (map, save, tier, rx, ry, firstSeen) => layTi
 export const chooseStormWinderFinds = (save, tier) => chooseTierFinds(save, "stormWinder", STORM_WINDER_FIND, tier);
 export const stormWinderScent = (save, rx, ry) => tierFindScent(save, "stormWinder", STORM_WINDER_FIND, rx, ry);
 export const openStormCairn = (save, o, store) => openTierFind(save, "stormWinder", STORM_WINDER_FIND, o, stormWinderItem, store,
-  (t) => `A storm-struck cairn: a brass cage sits in its top, a little storm still turning inside it (Infinite tier ${t}). The ${STORM_WINDER.name} is in your pack.`);
+  (t) => `A storm-struck cairn: a round shield leans on it, a little storm still turning in its iron boss (Infinite tier ${t}). The ${STORM_WINDER.name} is in your pack.`);
 
 // ---------------------------------------------------------------- Mystical Armor (read by game.ts armorGlyphBonus)
 const ARMOR = new WeakMap(), ARMOR_BONUS = Object.freeze({ attackDamage: STORM_WINDER.armor.damage });
@@ -76,18 +82,28 @@ export const mysticArmorLeft = (game) => Math.max(0, Number(game?.stormWinder?.a
 // ---------------------------------------------------------------- the pools (runtime, game.stormWinder)
 const freshPortal = () => ({ on: false, seq: 0, kind: "tap", x: 0, y: 0, age: 0, life: 0, burst: false, tick: 0, power: 0, foe: null });
 const freshFlash = () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, x0: 0, y0: 0, r: 0 });
+const freshThrow = () => ({ on: false, seq: 0, x0: 0, y0: 0, x1: 0, y1: 0, age: 0, teleport: false });
 export function createWinderPools(where = "") {
   return { where, seq: 0, cdUntil: 0, armor: 0, aim: { x: 1, y: 0 },
     hold: { on: false, held: 0, action: "tool" },
-    portals: Array.from({ length: STORM_WINDER.pools.portals }, freshPortal), flashes: Array.from({ length: STORM_WINDER.pools.flashes }, freshFlash) };
+    portals: Array.from({ length: STORM_WINDER.pools.portals }, freshPortal), throws: Array.from({ length: STORM_WINDER.pools.throws }, freshThrow), flashes: Array.from({ length: STORM_WINDER.pools.flashes }, freshFlash) };
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 export const winderPools = (game) => (game.stormWinder ||= createWinderPools(whereOf(game)));
 export const portalsLive = (game, kind = null) => { let n = 0; for (const q of game?.stormWinder?.portals || []) if (q.on && (!kind || q.kind === kind)) n++; return n; };
 export function clearStormWinder(game, all = false) {
   const K = game?.stormWinder; if (!K) return;
-  for (const q of K.portals) { q.on = false; q.foe = null; } for (const f of K.flashes) f.life = 0; K.hold.on = false; K.hold.held = 0;
+  for (const q of K.portals) { q.on = false; q.foe = null; } for (const f of K.flashes) f.life = 0; for (const q of K.throws) q.on = false; K.hold.on = false; K.hold.held = 0;
   if (all) { K.armor = 0; setArmor(game, false); }
+}
+// A thrown shield (presentation): the oldest gives way when all are out.
+function throwShield(K, x0, y0, x1, y1, teleport) { let q = null; for (const o of K.throws) { if (!o.on) { q = o; break; } if (!q || o.seq < q.seq) q = o; } K.seq = (K.seq + 1) % 1e9; Object.assign(q, { on: true, seq: K.seq, x0, y0, x1, y1, age: 0, teleport }); }
+export const shieldOut = (game) => { for (const q of game?.stormWinder?.throws || []) if (q.on) return true; return false; };
+export const throwsLive = (game) => { let n = 0; for (const q of game?.stormWinder?.throws || []) if (q.on) n++; return n; };
+// Where a thrown shield is (tiles) and how high (tiles, 0..lift), into `out` {x, y, z, spin}; the way home ends at (hx, hy). No allocation.
+export function thrownShieldAt(q, hx, hy, out) {
+  const S = STORM_WINDER.throw, going = q.age < S.out, u = going ? q.age / S.out : Math.min(1, (q.age - S.out) / S.back), ax = going ? q.x0 : q.x1, ay = going ? q.y0 : q.y1, bx = going ? q.x1 : hx, by = going ? q.y1 : hy;
+  out.x = ax + (bx - ax) * u; out.y = ay + (by - ay) * u; out.z = S.lift * 4 * u * (1 - u) + .35; out.spin = q.age * S.spin * Math.PI * 2; return out;
 }
 // Seconds before the hold's teleport is ready (0: ready).
 export const winderCooldownLeft = (game, now) => Math.max(0, ((Number(game?.stormWinder?.cdUntil) || 0) - now) / 1000);
@@ -149,7 +165,7 @@ export function tap(game, now) {
   const p = game.player, foe = tapTarget(game), m = Math.hypot(K.aim.x, K.aim.y) || 1, power = typeof game.winderPower === "function" ? game.winderPower() : STORM_WINDER.damage;
   let x = p.x + .5 + K.aim.x / m * T.empty, y = p.y + .45 + K.aim.y / m * T.empty;
   if (foe) { x = fx(foe); y = fy(foe); } else if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = p.x + .5 + K.aim.x / m; y = p.y + .45 + K.aim.y / m; }
-  openPortal(game, "tap", x, y, foe, power * T.share);
+  openPortal(game, "tap", x, y, foe, power * T.share); throwShield(K, p.x + .5, p.y + .45, x, y, false); // the shield hurled to where the portal opens
   const d = foe ? { x: x - p.x - .5, y: y - p.y - .45 } : { x: K.aim.x / m, y: K.aim.y / m }, dm = Math.hypot(d.x, d.y) || 1; d.x /= dm; d.y /= dm;
   if (game.save) game.save.lastAim = d;
   if (typeof game.winderUsed === "function") game.winderUsed(now, d);
@@ -181,6 +197,7 @@ export function winderTeleport(game, now) {
   p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
   K.cdUntil = now + H.cooldown * 1000 * (typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1);
   const power = typeof game.winderPower === "function" ? game.winderPower() : STORM_WINDER.damage;
+  throwShield(K, fromX + .5, fromY + .45, ex, ey, true); // thrown to the foe; she steps through after it
   flash(K, "vanish", fromX + .5, fromY + .45, .8, .4); flash(K, "streak", p.x + .5, p.y + .45, .3, .35, fromX + .5, fromY + .45); flash(K, "arrive", p.x + .5, p.y + .45, STORM_WINDER.arrive.radius, .45);
   openPortal(game, "lasting", ex, ey, foe, power * STORM_WINDER.portal.share);
   const A = STORM_WINDER.arrive; burst(game, p.x + .5, p.y + .45, A.radius, power * A.share, now, A.stun, A.knock, true);
@@ -205,6 +222,7 @@ export function tickStormWinder(game, dt, now, held = false) {
     else { H.on = false; tap(game, now); }
   }
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
+  { const S = STORM_WINDER.throw; for (const q of K.throws) if (q.on && (q.age += t) >= S.out + S.back) q.on = false; } // the thrown shield, out and home
   const T = STORM_WINDER.tap, P = STORM_WINDER.portal;
   for (const q of K.portals) {
     if (!q.on) continue;
@@ -232,7 +250,7 @@ export function restoreStormWinder(game, r, now = 0) {
 }
 
 // ---------------------------------------------------------------- presentation
-const PT = { x: 0, y: 0 };
+const PT = { x: 0, y: 0 }, SH = { x: 0, y: 0, z: 0, spin: 0 };
 // A portal on the ground at (x, y) pixels, radius R: a dark eye, a swirl of storm-light arms round it, a brass-lit rim. `open`
 // (0..1) grows it in and out; `spin` turns the arms (held still under reduced motion).
 export function drawPortalBody(ctx, x, y, R, open = 1, spin = 0, lasting = false, low = false) {
@@ -253,25 +271,37 @@ export function drawBolt(ctx, x0, y0, x1, y1, w, seed = 0) {
   ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 1; i < 6; i++) { const u = i / 6, k = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453, j = (k - Math.floor(k) - .5) * L * .16; ctx.lineTo(x0 + dx * u + nx * j, y0 + dy * u + ny * j); } ctx.lineTo(x1, y1);
   ctx.lineWidth = w; ctx.stroke();
 }
-// The tool in hand (Standard View, renderer.ts): a brass cage on a crank at the hip, a little storm turning inside it.
-export function drawStormWinderStd(ctx, x, y, s, facing = "down", t = 0, still = false) {
-  const L = STORM_WINDER.look, side = facing === "left" ? -1 : 1, cx = x + side * s * .3, cy = y + s * .02, r = s * .13, spin = still ? 0 : t * 4;
-  ctx.save();
-  ctx.globalAlpha = .35; ctx.fillStyle = L.storm; ctx.beginPath(); ctx.arc(cx, cy, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(cx, cy, r * .85, 0, 7); ctx.fill();
-  ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1, s * .025); for (let i = 0; i < 3; i++) { const a = spin + i * 2.1; ctx.beginPath(); ctx.arc(cx, cy, r * .55, a, a + 1.2); ctx.stroke(); }
-  ctx.strokeStyle = L.brass; ctx.lineWidth = Math.max(1.5, s * .035); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); // the cage's ring
-  ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke(); // its bars
-  ctx.strokeStyle = L.brassDark; ctx.beginPath(); ctx.moveTo(cx + side * r, cy); ctx.lineTo(cx + side * r * 1.6, cy - r * .5); ctx.lineTo(cx + side * r * 1.9, cy - r * .2); ctx.stroke(); // the crank
+// The shield seen face-on at (x, y) pixels, radius r: planks with dark seams, an iron rim with rivets, the iron boss with the storm
+// turning in it; `squash` (0..1] flattens it (a spinning throw, an edge-on carry); `glow` (0..1) Mystical Armor's storm light on
+// the rim. No allocation beyond the path.
+export function drawShieldBody(ctx, x, y, r, squash = 1, rot = 0, glow = 0, t = 0, still = false) {
+  const L = STORM_WINDER.look, q = Math.max(.15, Math.min(1, squash));
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, q);
+  if (glow > 0) { ctx.globalAlpha = .35 * glow; ctx.fillStyle = L.storm; ctx.beginPath(); ctx.arc(0, 0, r * 1.35, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.fillStyle = L.wood; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.fillStyle = L.woodDark; ctx.fillRect(-r, -r * .2, r * 2, r * .4); // the painted band across its planks
+  ctx.strokeStyle = L.plank; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (const k of [-.6, -.2, .2, .6]) { const h = Math.sqrt(1 - k * k) * r; ctx.moveTo(k * r, -h); ctx.lineTo(k * r, h); } ctx.stroke(); // plank seams
+  ctx.strokeStyle = glow > 0 ? L.stormCore : L.iron; ctx.lineWidth = Math.max(1.5, r * .16); ctx.beginPath(); ctx.arc(0, 0, r * .93, 0, 7); ctx.stroke(); // the iron rim
+  ctx.fillStyle = L.ironDark; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.fillRect(Math.cos(a) * r * .93 - r * .04, Math.sin(a) * r * .93 - r * .04, r * .08, r * .08); } // rivets
+  ctx.fillStyle = L.iron; ctx.beginPath(); ctx.arc(0, 0, r * .3, 0, 7); ctx.fill(); ctx.fillStyle = L.ironDark; ctx.beginPath(); ctx.arc(r * .05, r * .05, r * .22, 0, 7); ctx.fill(); // the boss
+  ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1, r * .06); const a0 = still ? 0 : t * 5; ctx.beginPath(); ctx.arc(0, 0, r * .16, a0, a0 + 3.6); ctx.stroke(); // the storm in its boss
+  if (glow > 0) { ctx.globalAlpha = glow; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * 2) + i * 1.05; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + .25) * r * 1.12, Math.sin(a + .25) * r * 1.12); } ctx.stroke(); } // storm light along the rim
   ctx.restore();
 }
-// The find in the world: a cairn of storm-blackened stones with the brass cage on its top and a little storm round it.
+// The shield carried (Standard View, renderer.ts): on the forearm at her side, turned a little edge-on; not drawn while it is
+// thrown (`out`). `glow`: Mystical Armor.
+export function drawStormWinderStd(ctx, x, y, s, facing = "down", t = 0, still = false, out = false, glow = 0) {
+  if (out) return;
+  const side = facing === "left" ? -1 : 1, up = facing === "up";
+  drawShieldBody(ctx, x + side * s * .3, y + s * .08, s * STORM_WINDER.throw.radius, up ? .45 : .75, side * .2, glow, t, still);
+}
+// The find in the world: a cairn of storm-blackened stones with the shield leaning on it and a little storm round it.
 export function drawStormCairn(ctx, o, s, now = 0) {
   const L = STORM_WINDER.look, cx = (o.x + .5) * s, cy = (o.y + .62) * s, open = o.state === "opened", pulse = open ? 0 : .5 + .5 * Math.sin(now / 380 + o.y);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(STORM_WINDER_FIND.drawn, STORM_WINDER_FIND.drawn); ctx.translate(-cx, -cy);
   ctx.fillStyle = "#00000044"; ctx.beginPath(); ctx.ellipse(cx, cy + s * .1, s * .38, s * .11, 0, 0, 7); ctx.fill();
   for (const [u, v, w, c] of [[-.18, 0, .16, "#3b3a44"], [.16, .02, .15, "#45434f"], [0, -.14, .14, "#34333c"], [-.06, -.27, .1, "#4c4a57"]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(cx + u * s, cy + v * s, w * s, w * s * .75, 0, 0, 7); ctx.fill(); }
-  if (!open) { drawStormWinderStd(ctx, cx - s * .3, cy - s * .38, s * .9, "right", now / 1000, false);
+  if (!open) { drawShieldBody(ctx, cx + s * .05, cy - s * .3, s * .26, .9, .15, 0, now / 1000, false); // the shield leaning on the stones
     ctx.strokeStyle = L.bolt; ctx.globalAlpha = .35 + .5 * pulse; drawBolt(ctx, cx, cy - s * .45, cx + s * .22, cy - s * 1.05, Math.max(1, s * .03), Math.floor(now / 160)); ctx.globalAlpha = 1; }
   ctx.restore();
 }
@@ -286,6 +316,9 @@ export function drawStormWinder(ctx, game, toScreen, s, t, floor = null) { // `f
       drawPortalBody(ctx, x, y, R, open, spin, lasting, low);
       if (!lasting && q.burst && q.age < STORM_WINDER.tap.burstAt + .25) { const k = 1 - (q.age - STORM_WINDER.tap.burstAt) / .25; ctx.globalAlpha = .8 * k; ctx.strokeStyle = L.bolt; for (let i = 0; i < 4; i++) { const a = i * 1.57 + q.seq; drawBolt(ctx, x, y, x + Math.cos(a) * R * 1.1, y + Math.sin(a) * R * .66 - s * .4, Math.max(1.5, s * .04), q.seq + i); } ctx.globalAlpha = 1; } // the burst's bolts
       if (lasting && !still && !low && q.tick < .12) { ctx.globalAlpha = .7; ctx.strokeStyle = L.bolt; drawBolt(ctx, x, y - s * .9 * up - (floor ? s * .5 : 0), x, y, Math.max(1.5, s * .04), q.seq + Math.floor(q.age * 2)); ctx.globalAlpha = 1; } } // a tick's strike from above
+    for (const q of K.throws) { if (!q.on) continue; thrownShieldAt(q, p.x + .5, p.y + .45, SH); PT.x = SH.x; PT.y = SH.y; const [x, y] = toScreen(PT), z = up ? SH.z * s : 0;
+      ctx.globalAlpha = .3; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .2, s * .08, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; // its shadow
+      drawShieldBody(ctx, x, y - z, s * STORM_WINDER.throw.radius, still ? .5 : .35 + .3 * Math.abs(Math.sin(SH.spin)), still ? 0 : SH.spin * .15, K.armor > 0 ? .8 : 0, t, still); } // the shield hurled, spinning; then flying home
     for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(f), k = f.life / f.max;
       if (f.kind === "streak") { PT.x = f.x0; PT.y = f.y0; const [x0, y0] = toScreen(PT); ctx.globalAlpha = .9 * k; ctx.strokeStyle = L.storm; drawBolt(ctx, x0, y0 - s * .4 * up, x, y - s * .4 * up, Math.max(2, s * .08 * k), f.x0 * 7 + f.y0); ctx.strokeStyle = L.stormCore; drawBolt(ctx, x0, y0 - s * .4 * up, x, y - s * .4 * up, Math.max(1, s * .03), f.x0 * 7 + f.y0); continue; }
       const R = f.r * s * (still ? 1 : 1.15 - .35 * k); ctx.globalAlpha = .4 * k; ctx.fillStyle = f.kind === "vanish" ? L.violet : L.storm; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();

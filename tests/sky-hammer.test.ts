@@ -1,4 +1,4 @@
-// The Sky Hammer (Tim, 2026-11-30): a Might + Focus primary, a lump of fallen star on a haft. Slow, heavy physical slams (through
+// The Sky Crash (Tim, 2026-11-30): a Might + Focus primary, a lump of fallen star on a haft. Slow, heavy physical slams (through
 // game.ts artBlow and the glyphs); each raises light spears (magic) that home in on the lock or spread over foes, pierce and fly
 // on. Echo glyphs add afterimage hammers (no spears; a nova each). Awakened, every third slam rolls a Starfall wave (the Arc
 // Wave's great crescent). Impact Crater: the standard charge, and damage taken while it charges stores wrath. Heightened Senses
@@ -50,7 +50,7 @@ test('the weapon: one data table; Might + Focus through a data-driven blend; fou
   const s: any = freshSave(), w = skyHammerItem(s, 3);
   assert.ok([H, H.slam, H.spears, H.echoes, H.wave, H.crater, H.crater.wrath, H.senses, SKY_HAMMER_FIND].every(Object.isFrozen));
   assert.equal(weaponKey(w), 'sky-hammer'); assert.equal(weaponScaling(w), 'might+magic'); assert.equal(SCALING_LABELS['might+magic'], 'Might + Focus');
-  assert.ok(isSkyHammer(w) && isValidItem(w) && primaryProfile(w) === primaryProfile({ name: 'Sky Hammer' })); assert.equal(primaryCarryKind(w), 'sky-hammer');
+  assert.ok(isSkyHammer(w) && isValidItem(w) && primaryProfile(w) === primaryProfile({ name: 'Sky Crash' })); assert.equal(primaryCarryKind(w), 'sky-hammer');
   assert.ok(scaledGearNames('might').includes(H.name) && scaledGearNames('magic').includes(H.name) && !scaledGearNames('stamina').includes(H.name), 'listed under both of its stats');
   const B = SCALING_BLENDS['might+magic']; assert.ok(Object.isFrozen(B)); assert.deepEqual({ ...B }, { might: 1, magic: 1 }, 'every invested point in either stat counts');
   // the blend: a build split between Might and Focus reads what a one-stat build reads on its own stat at the same points
@@ -63,7 +63,7 @@ test('the weapon: one data table; Might + Focus through a data-driven blend; fou
   assert.ok(at(1, 21, 'melee') > at(1, 1, 'melee'), 'Focus grows the slam too');
   assert.ok(PROGRESSION_ROWS.some((r: any) => r.id === 'gear:sky-hammer') && PROGRESSION_ROWS.some((r: any) => r.id === 'field:impact-crater') && PROGRESSION_ROWS.some((r: any) => r.id === 'awakened:starfall-wave'));
   assert.equal(FOUND_LOOT['sky-hammer'].field, 'skyHammer', 'its loot stream waits for the find (items.ts FOUND_LOOT; Tim, 2026-11-30)'); assert.equal(MAGIC_DAMAGE_SOURCES['sky-hammer'], 'spell-damage', 'Transpose reaches its magic');
-  const src = readFileSync('src/sky-hammer.ts', 'utf8'); assert.match(src, /export const SKY_HAMMER = Object\.freeze/); assert.ok(TOOL_FORMS['impact-crater'].text.includes('Sky Hammer'));
+  const src = readFileSync('src/sky-hammer.ts', 'utf8'); assert.match(src, /export const SKY_HAMMER = Object\.freeze/); assert.ok(TOOL_FORMS['impact-crater'].text.includes('Sky Crash'));
 });
 
 test('the slam: the slowest primary per swing; a wind-up, then a physical blow through artBlow on every foe in the impact', () => {

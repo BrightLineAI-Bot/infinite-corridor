@@ -414,7 +414,7 @@ export function drawToolForms(ctx, game, toScreen, s, t, capture = null) {
       ctx.fillStyle = "#5a2416"; ctx.strokeStyle = "#2a0e08"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "#ff8a2a"; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); for (const a of [spin - 1.6, spin + .5, spin + 2.6]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); } ctx.stroke(); }
     else if (p.arcWave) { const S = ARC_WAVE_SHAPE, [x, y] = toScreen(p), a = Math.atan2(p.dy, p.dx), great = p.waveHalf > 0, R = (great ? p.waveHalf / Math.sin(S.span) : (p.grow || ARC_WAVE.grow)) * s; // ARC_WAVE_ECHO: an Echo's great wave is the same crescent at its own width
-      ctx.strokeStyle = p.waveColor || S.color; ctx.lineWidth = s * S.line * (great ? S.greatLine : 1); /* the Sky Hammer's Starfall wave: its own light */ ctx.globalAlpha = S.alpha; ctx.beginPath(); ctx.arc(x - Math.cos(a) * R * S.back, y - Math.sin(a) * R * S.back, R, a - S.span, a + S.span); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = p.waveColor || S.color; ctx.lineWidth = s * S.line * (great ? S.greatLine : 1); /* the Sky Crash's Starfall wave: its own light */ ctx.globalAlpha = S.alpha; ctx.beginPath(); ctx.arc(x - Math.cos(a) * R * S.back, y - Math.sin(a) * R * S.back, R, a - S.span, a + S.span); ctx.stroke(); ctx.globalAlpha = 1; }
   }
 }
 

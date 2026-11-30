@@ -865,11 +865,11 @@ const heroPlagueMines = (() => {
     heldTube([[X + .06, Y, Z, .012], [X + .1, Y, Z + .03, 0]], 3, C.bone), heldTube([[X - .06, Y, Z, .012], [X - .1, Y, Z + .03, 0]], 3, C.bone), // two barbs
   ]);
 })();
-// The Sky Hammer for the imported hero (sky-hammer.ts; 2026-11-30): an iron haft from a knobbed butt in the fist to a brass
+// The Sky Crash for the imported hero (sky-hammer.ts; 2026-11-30): an iron haft from a knobbed butt in the fist to a brass
 // band, and on its end a broken lump of fallen star: two faceted rock lumps set off-centre so it reads misshapen, and a seam lit
 // gold from within (0xffd25a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive). +Z runs from the fist along the haft.
 // 94 triangles, under the largest held gear's 96.
-export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c, rock: 0x3b3346, rockDark: 0x26202f, seam: 0xffd25a });
+export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c, rock: 0x4d4852, rockDark: 0x2b2730, seam: 0xffd25a });
 export const SKY_HAMMER_FORM = Object.freeze({ butt: Object.freeze([.64, .665, .69]), buttRadius: .03, haft: Object.freeze([.69, 1.44]), haftRadius: .021, band: Object.freeze([1.38, 1.46]), bandRadius: .03,
   head: Object.freeze({ z: 1.6, r: Object.freeze([.17, .14, .155]), lump: Object.freeze([.07, .05, 1.7, .12, .11, .11]), seam: Object.freeze([-.02, .11, 1.6, .06, .03, .1]) }) });
 const heroSkyHammer = (() => {
@@ -883,16 +883,20 @@ const heroSkyHammer = (() => {
     part(ellipsoid(4, 1), X + S[0], Y + S[1], S[2], S[3], S[4], S[5], C.seam, 0, X, S[2], .2), // the lit seam (8)
   ]);
 })();
-// The Storm Winder for the imported hero (storm-winder.ts; 2026-11-30): a short wrapped handle in the fist and, above it, a
-// brass cage ring round a little storm lit from within (0x7fe7ff, lit in close-view-gl.ts). 84 triangles.
-export const STORM_WINDER_COLOURS = Object.freeze({ grip: 0x5a4330, brass: 0xc9a24f, storm: 0x7fe7ff });
+// The Storm Winder for the imported hero (storm-winder.ts; 2026-11-30, Tim: "a Viking round shield"): a centre-grip round shield
+// held in the fist, its face turned out along the hand's axis: a planked wooden disc, an iron rim and an iron boss over the fist
+// with a storm lit in its heart (0x7fe7ff, lit in close-view-gl.ts). +Z runs out from the fist. 84 triangles.
+export const STORM_WINDER_COLOURS = Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x7fe7ff });
+export const STORM_WINDER_FORM = Object.freeze({ z: .8, depth: .03, radius: .27, rim: .012, boss: .07 });
 const heroStormWinder = (() => {
-  const C = STORM_WINDER_COLOURS, X = .17, Y = -.25, Z = .98, R = .085, ring = [];
-  for (let i = 0; i <= 8; i++) { const a = i * Math.PI * 2 / 8; ring.push([X + Math.cos(a) * R, Y, Z + Math.sin(a) * R, .011]); }
+  const C = STORM_WINDER_COLOURS, F = STORM_WINDER_FORM, X = .17, Y = -.25, Z = F.z, R = F.radius, D = F.depth;
+  const seams = []; for (const k of [-.45, .45]) { const h = Math.sqrt(1 - k * k) * R * .95, x = X + k * R, z = Z + D + .002; seams.push([[x - .006, Y - h, z], [x + .006, Y - h, z], [x + .006, Y + h, z]], [[x - .006, Y - h, z], [x + .006, Y + h, z], [x - .006, Y + h, z]]); }
   return Object.freeze([
-    heldTube([[X, Y, .74, .02], [X, Y, Z - R, .018]], 6, C.grip), // the handle (12)
-    heldTube(ring, 3, C.brass, { ref: [0, 1, 0] }), // the cage ring (48)
-    part(ellipsoid(6, 2), X, Y, Z, .05, .05, .05, C.storm), // the storm inside (24)
+    heldTube([[X, Y, Z, 0], [X, Y, Z, R], [X, Y, Z + D, R], [X, Y, Z + D, 0]], 10, C.wood, { ref: [1, 0, 0] }), // the planked disc (40)
+    heldTube([[X, Y, Z - .004, R + F.rim], [X, Y, Z + D + .006, R + F.rim]], 10, C.iron), // the iron rim (20)
+    heldFacets(seams, C.plank, () => [0, 0, 1]), // two plank seams on its face (4)
+    part(ellipsoid(5, 1), X, Y, Z + D + .015, F.boss, F.boss, .04, C.iron, 0, X, Z, 0, true), // the iron boss (10)
+    part(ellipsoid(5, 1), X, Y, Z + D + .05, .024, .024, .012, C.storm), // the storm in its heart (10)
   ]);
 })();
 const HERO_GEAR = Object.freeze({'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});

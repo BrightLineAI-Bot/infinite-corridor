@@ -1,4 +1,4 @@
-// The Sky Hammer (Tim, 2026-11-30): a Might + Focus primary, a broken lump of fallen star on a haft, carried over one shoulder in
+// The Sky Crash (Tim, 2026-11-30): a Might + Focus primary, a broken lump of fallen star on a haft, carried over one shoulder in
 // one hand. This module holds its numbers, its rare finds (one at every Infinite tier), the slam's fixed pools (light spears,
 // Echo afterimage hammers and their novas, the impact flashes), Heightened Senses and the drawings; game.ts, weapon-arts.ts
 // (Impact Crater) and awakened-arts.ts (the Starfall wave) call it.
@@ -32,7 +32,7 @@
 // `cap`, multiplied on top of the release share, on both the blow and the spears. Released empty-handed of wrath it is a plain art.
 //
 // HEIGHTENED SENSES (SKY_HAMMER.senses; the hammer only): each slam that lands raises the hammer's attack speed by `per`, up to
-// `cap`; `decay` s without a hammer hit (slam, spear, afterimage or crater) and the stacks are lost. It speeds the Sky Hammer's
+// `cap`; `decay` s without a hammer hit (slam, spear, afterimage or crater) and the stacks are lost. It speeds the Sky Crash's
 // cadence alone. Saved (playerRuntime.skyHammer) so a reload resumes it.
 //
 // FINDS (SKY_HAMMER_FIND): rare world finds, one at every Infinite tier (Aperture tier) the Wayfarer reaches: never a tier
@@ -48,7 +48,7 @@
 import { hashSeed } from "./random.ts";
 
 export const SKY_HAMMER = Object.freeze({
-  name: "Sky Hammer", key: "primary-sky-hammer", property: "star",
+  name: "Sky Crash", key: "primary-sky-hammer", property: "star",
   text: "A broken lump of fallen star bound to an iron haft. Each slow, heavy slam calls spears of light up out of the ground that hunt your foes.",
   // items.ts PRIMARY_PROFILES["primary-sky-hammer"]: the base of a hit; `range`/`arc` are what other copies of a swing read.
   profile: Object.freeze({ shape: "slam", range: 1.9, arc: 150, damage: 14 }),
@@ -64,7 +64,7 @@ export const SKY_HAMMER = Object.freeze({
   senses: Object.freeze({ per: .05, cap: .4, decay: 1.5 }),
   pools: Object.freeze({ spears: 24, hammers: 4, novas: 6, flashes: 6 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // a found hammer: its tier and its power `above` the Wayfarer's level
-  look: Object.freeze({ haft: "#4a3a2c", band: "#c9a45c", rock: "#3b3346", rockHi: "#6f6488", rockDark: "#1d1826", crack: "#ffd98a", glow: "#fff4c8",
+  look: Object.freeze({ haft: "#4a3a2c", band: "#c9a45c", rock: "#4d4852", rockHi: "#7c7684", rockDark: "#221f27", crack: "#ffd98a", glow: "#fff4c8",
     spear: "#fff6d6", spearCore: "#ffffff", spearGlow: "#ffe39a", nova: "#cbb8ff", novaCore: "#f6f0ff", impact: "#ffcf6a", crater: "#ff9f45", ghost: "#c9a7ff",
     senses: "#ffd36b", sensesOff: "#4a3f2a", wrath: "#ff4a2a", drawn: 1 }),
 });

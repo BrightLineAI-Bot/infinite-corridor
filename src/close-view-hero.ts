@@ -1286,7 +1286,7 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
 // the follow-through, the chest turning and leaning with it; the free arm swings a little the other way for balance. Reduced
 // motion holds the crack's pose (a still frame), faded in and out by the throw's weight. Solved on
 // the scratch pose and blended in by the throw's weight, so both ends are the carry. No allocation (state.whipThrow is made with the state).
-// The Sky Hammer (sky-hammer.ts; 2026-11-30): carried in one hand over the shoulder, the haft angled up and back and the
+// The Sky Crash (sky-hammer.ts; 2026-11-30): carried in one hand over the shoulder, the haft angled up and back and the
 // star-rock behind the head. A slam (`k` 0..1 of the accepted record) raises it overhead by `raiseEnd`, brings it down ahead
 // from `strikeAt` over `strikeLen` (the impact, at SKY_HAMMER.slam.windupMs of durationMs), holds it low with the body bent
 // into a planted crouch until `holdEnd`, then shoulders it again. Impact Crater's charge (`raise` 0..1) holds it overhead, the
@@ -1681,7 +1681,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.standShare=speed<1.6?1-speed/1.6:0;if(state.standShare>0)standPose(asset,state,state.pose); // HERO_STAND: the idle stood up straight (the gait blend below fades it with the idle)
   if (speed > 0 && !knocked) { const walk = asset.clips.Walk || asset.clips.Idle, run = asset.clips.Run || walk; clipPose(asset, walk, phase * walk.duration, state.other); blend(state.pose, state.other, Math.min(1, speed / 1.6)); if (speed > 2.8) { loopPose(asset,run,phase,state.other,state.loop); blend(state.pose,state.other,smoothstep((speed-2.8)/1.2)); } }
   if(!knocked)alivePose(state.pose,idleSec,speed,input);
-  const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Hammer's own carry, slam and raise (skyHammerPose)
+  const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
   const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;

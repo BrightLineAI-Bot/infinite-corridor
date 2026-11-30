@@ -21,7 +21,7 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   'cinder-pike': Object.freeze({ hand: 'left', scale: 1, grip: 'pike' }),
   'drivers-whip': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Driver's Whip (2026-11-29): one-handed, where every primary is
   'drivers-whip-out': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the whip while its lash is out (2026-11-30): the grip alone in the same hand, the lash lifted (close-view-companion-models.ts)
-  'sky-hammer': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Sky Hammer (2026-11-30): one-handed, carried over the shoulder (close-view-hero.ts skyHammerPose)
+  'sky-hammer': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Sky Crash (2026-11-30): one-handed, carried over the shoulder (close-view-hero.ts skyHammerPose)
   'storm-winder': Object.freeze({ hand: 'right', scale: .85, grip: 'one' }), // the Storm Winder (2026-11-30): the cage in the right hand
   'great-sweep': Object.freeze({ hand: 'right', scale: 1, grip: 'one' }), // 2026-11-14: in the right hand, so it is held beside the primary in the left (close-view-sweep-gear.ts)
   mirage: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
