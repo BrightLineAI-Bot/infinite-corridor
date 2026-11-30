@@ -59,7 +59,7 @@ import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWE
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, steer, ensureBoatState, takeSpare } from "./boats.ts";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
 import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
@@ -13259,7 +13259,12 @@ export class Game {
   sail(p, dx, dy, width, now) {
     const open = (x, y) => footprintSailable(this.map, width, x, y) && !bergAt(this.seaHazards, x, y);
     // Ground ahead of the bow (half a tile on): a walkable, non-sailable tile the Wayfarer can stand on.
-    const ashoreAt = (ax, ay) => { const t = tileUnder(this.map, width, p.x + Math.sign(ax) * .6, p.y + Math.sign(ay) * .6); if (!t || t.blocked || sailable(t.kind)) return null; const q = { x: t.x, y: t.y - .2 }; return footprintOpen(this.map, width, q.x, q.y) && !footprintHazard(this.map, width, q.x, q.y) ? q : null; };
+    // A building standing in shallow water (SAIL_INTO_BUILDING): the skiff stops at its tiles (footprintSailable), but its door
+    // and floor are footing, so a push through the doorway steps the Wayfarer (or the robot, standing up) in, through the same
+    // walls a walker meets; the step lands only where the Wayfarer could stand, never on lethal ground.
+    const ashoreAt = (ax, ay) => { const t = tileUnder(this.map, width, p.x + Math.sign(ax) * .6, p.y + Math.sign(ay) * .6); if (!t || t.blocked) return null;
+      if (sailable(t.kind)) { if (!SAIL_INTO_BUILDING.on || !(t.structure || t.buildingId)) return null; const q = { x: p.x + ax, y: p.y + ay }; return footprintOpen(this.map, width, q.x, q.y) && !footprintHazard(this.map, width, q.x, q.y) ? q : null; }
+      const q = { x: t.x, y: t.y - .2 }; return footprintOpen(this.map, width, q.x, q.y) && !footprintHazard(this.map, width, q.x, q.y) ? q : null; };
     if (!open(p.x, p.y)) { // carried onto ground (a section edge or a resumed save): the crew returns the skiff to its dock
       disembark(this.save, ensureBoatState(this.save).home); p.sailVx = p.sailVy = 0;
       this.message = "You haul the skiff ashore; the Shipwright's crew rows it back to its dock."; return;
@@ -13272,7 +13277,8 @@ export class Game {
         const here = tileUnder(this.map, width, p.x, p.y), shore = ashoreAt(ax, ay);
         const robot = !!ensureBoatState(this.save).mechSubFrom; disembark(this.save, { rx: this.rx, ry: this.ry, x: here.x, y: here.y }); this.placeMooredSkiff();
         Object.assign(p, shore); p.sailVx = p.sailVy = 0;
-        if (robot) this.message = "The robot unseals and stands up on the shore."; // release 621: no skiff left behind
+        if (sailable(tileUnder(this.map, width, p.x, p.y)?.kind)) this.message = robot ? SAIL_INTO_BUILDING.robot : SAIL_INTO_BUILDING.skiff; // stepped into a building standing in the water
+        else if (robot) this.message = "The robot unseals and stands up on the shore."; // release 621: no skiff left behind
         else if (now > (this.sailMessageAt || 0)) { this.sailMessageAt = now + 6000; this.message = "Ashore. The skiff waits at its mooring."; }
         return;
       } else { if (ax) p.sailVx = 0; if (ay) p.sailVy = 0; }
