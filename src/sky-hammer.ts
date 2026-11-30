@@ -61,7 +61,10 @@ export const SKY_HAMMER = Object.freeze({
   wave: Object.freeze({ share: .8, speed: 8.5, range: 6.5, half: 1.15, pierce: 16, color: "#fff1b0", up: Object.freeze({ half: 1.5, share: .15 }) }), // `share` of the magic power: at the crescent's weight (weapon-arts.ts AWAKENED_ARTS balance pass)
   crater: Object.freeze({ radius: 2.2, share: 1, spears: 6, spearShare: .6, ring: 1.3, stun: .5, knock: .4, poseMs: 640,
     wrath: Object.freeze({ perShare: 1, cap: 1 }) }), // +1% slam damage per 1% of maximum health taken while charging, up to +100%
-  senses: Object.freeze({ per: .05, cap: .4, decay: 1.5 }),
+  // Heightened Senses: `per` a landed slam up to `cap`; lost `decay` s after the last hammer hit, `long` with Gathered Breath (any
+  // charge glyph: game.ts chargeQuicken below 1) so there is room to arm and charge between swings. While Impact Crater charges
+  // the clock stands still (Tim, 2026-11-30), and its release is a hit.
+  senses: Object.freeze({ per: .05, cap: .4, decay: 1.5, long: 2.5 }),
   pools: Object.freeze({ spears: 24, hammers: 4, novas: 6, flashes: 6 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // a found hammer: its tier and its power `above` the Wayfarer's level
   look: Object.freeze({ haft: "#4a3a2c", band: "#c9a45c", rock: "#4d4852", rockHi: "#7c7684", rockDark: "#221f27", crack: "#ffd98a", glow: "#fff4c8",
@@ -219,6 +222,10 @@ export function clearSkyHammer(game, keepSenses = true) {
   for (let i = 0; i < K.foes.length; i++) K.foes[i] = null;
   if (!keepSenses) { K.senses.n = 0; K.senses.idle = 0; }
 }
+// Heightened Senses' window (s): `long` with Gathered Breath, else `decay`.
+export const sensesDecay = (game) => (typeof game?.chargeQuicken === "function" && game.chargeQuicken(1) < 1 ? SKY_HAMMER.senses.long : SKY_HAMMER.senses.decay);
+// Whether its clock stands still: Impact Crater is charging.
+export const sensesPaused = (game) => !!game?.weaponArts?.hold?.on && game.weaponArts.art === "impact-crater";
 // Heightened Senses: a hammer hit keeps the stacks (`stack`: a slam that landed adds one).
 export function noteHammerHit(game, stack = false) {
   const K = hammerPools(game); K.senses.idle = 0;
@@ -306,7 +313,7 @@ export function craterRelease(game, now, d, power, magic, wrath = 0) {
     if (!foeOk(game, e) || Math.hypot(e.x + .5 - cx, e.y + .45 - cy) > C.radius + pad(e)) continue;
     if (typeof game.hammerBlow === "function") game.hammerBlow(e, power, now, C.stun, cx, cy, C.knock); n++;
   }
-  if (n) noteHammerHit(game, true);
+  noteHammerHit(game, n > 0); // the release is a hit: the Senses' clock starts again (a stack when it struck)
   flash(K, "crater", cx, cy, C.radius, .7, wrath);
   raiseSpears(game, cx, cy, C.spears, magic * C.spearShare, C.ring, dx || 1, dy, true);
   return n;
@@ -344,7 +351,7 @@ export function tickSkyHammer(game, dt, now) {
   const t = num(dt, 0, .25), where = whereOf(game);
   if (K.where !== where) { clearSkyHammer(game); K.where = where; }
   if (!(game.player?.hp > 0)) { clearSkyHammer(game, false); return; }
-  const Sn = K.senses; if (Sn.n > 0) { Sn.idle += t; if (Sn.idle >= SKY_HAMMER.senses.decay) { Sn.n = 0; Sn.idle = 0; } }
+  const Sn = K.senses; if (Sn.n > 0 && !sensesPaused(game)) { Sn.idle += t; if (Sn.idle >= sensesDecay(game)) { Sn.n = 0; Sn.idle = 0; } } // held still while Impact Crater charges
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
   for (const f of K.novas) if (f.life > 0) f.life = Math.max(0, f.life - t);
   const S = K.slam;
@@ -367,7 +374,7 @@ export function restoreSkyHammer(game, r) {
   if (!plain(r) && !game.skyHammer) return 0;
   const K = hammerPools(game); clearSkyHammer(game, false); K.where = whereOf(game);
   if (!plain(r) || r.v !== 1) return 0;
-  K.senses.n = Math.floor(num(r.senses, 0, sensesStacksMax())); K.senses.idle = num(r.idle, 0, SKY_HAMMER.senses.decay);
+  K.senses.n = Math.floor(num(r.senses, 0, sensesStacksMax())); K.senses.idle = num(r.idle, 0, SKY_HAMMER.senses.long);
   return K.senses.n;
 }
 
@@ -462,9 +469,10 @@ export function drawSkyHammerEffects(ctx, game, toScreen, s, t, floor = null) {
     }
     // Heightened Senses: eight small pips in an arc over the Wayfarer's head, lit one a stack (the hammer only).
     if (p && p.hp > 0 && isSkyHammer(game.save?.equipment?.primary) && game.save?.activeWeaponSlot !== "secondary") {
-      const n = sensesStacks(game), max = sensesStacksMax(); if (n > 0) { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), idle = K ? K.senses.idle / SKY_HAMMER.senses.decay : 0;
+      const n = sensesStacks(game), max = sensesStacksMax(), held = sensesPaused(game); if (n > 0) { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), idle = K && !held ? K.senses.idle / sensesDecay(game) : 0; // paused: no drain, and a ring round each lit pip
         for (let i = 0; i < max; i++) { const a = -Math.PI / 2 + (i - (max - 1) / 2) * .26, lit = i < n, r = s * .95; ctx.globalAlpha = lit ? (still ? .95 : .75 + .25 * Math.sin(t * 9 + i)) * (1 - .55 * idle) : .45; ctx.fillStyle = lit ? L.senses : L.sensesOff;
-          ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y - s * .45 * up + Math.sin(a) * r * .6, s * (lit ? .065 : .045), 0, 7); ctx.fill(); } }
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y - s * .45 * up + Math.sin(a) * r * .6, s * (lit ? .065 : .045), 0, 7); ctx.fill();
+          if (held && lit) { ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y - s * .45 * up + Math.sin(a) * r * .6, s * .095, 0, 7); ctx.stroke(); } } }
     }
   } finally { ctx.restore(); }
 }

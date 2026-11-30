@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SKY_HAMMER, SKY_HAMMER_FIND, isSkyHammer, skyHammerItem, spearsLive, hammersLive, sensesStacks, sensesStacksMax, sensesBonus, slamCadenceMs, craterWrath,
+import { sensesDecay, sensesPaused, SKY_HAMMER, SKY_HAMMER_FIND, isSkyHammer, skyHammerItem, spearsLive, hammersLive, sensesStacks, sensesStacksMax, sensesBonus, slamCadenceMs, craterWrath,
   tierFindCandidate, chooseTierFinds, ensureSkyHammer, laySkyHammerFinds, openFallenStar, skyHammerScent, drawSkyHammerEffects, drawSkyHammerStd, drawFallenStar, drawMeteorHead, raiseSpears } from '../src/sky-hammer.ts';
 import { generateItem, FOUND_LOOT, foundLoot, weaponKey, weaponScaling, scaledGearNames, isValidItem, primaryProfile, SCALING_BLENDS, SCALING_LABELS, primaryCarryKind } from '../src/items.ts';
 import { WEAPON_ARTS, AWAKENED_ARTS, artShare, artWindow, artFor, awakenedFor, noteArtHurt, artWrath, MAGIC_DAMAGE_SOURCES } from '../src/weapon-arts.ts';
@@ -324,4 +324,26 @@ test('loot: never dropped before the find; once found it drops as ordinary loot 
   const o = { kind: 'fallenStar', tier: 0, id: 'x', state: 'closed', actions: ['open'] }; assert.equal(openFallenStar(s, o, () => true).first, true); assert.equal(s.skyHammer.unlocked, true); assert.deepEqual(foundLoot(s), { 'sky-hammer': true });
   const back: any = deserializeSave(serializeSave(s)); assert.equal(back.skyHammer.unlocked, true, 'saved and resumed');
   const g2: any = new Game(back, 0); back.inventory = []; back.dropCounter = 0; let got = 0; for (let i = 0; i < 600 && !got; i++) { g2.obtainDrop('test-foe'); got = back.inventory.filter((it: any) => isSkyHammer(it)).length; } assert.ok(got > 0, 'drops in play once found');
+});
+
+test('Heightened Senses and Impact Crater: the clock stands still while it charges (to an overcharge), the release is a hit; 2.5 s with Gathered Breath, 1.5 s without; it still lapses when you stop', () => {
+  assert.equal(H.senses.decay, 1.5); assert.equal(H.senses.long, 2.5);
+  const build = (gb: boolean) => { const a = arena({ art: true, foes: [[1.2, 0]] }); if (gb) a.s.equipment.primary.glyphs = [CHARGE_GLYPH.id, null, null]; return a; };
+  // a full charge held to the overcharge, well past 1.5 s: the stacks hold, and the release refreshes them
+  for (const secs of [1.15, C.max + .2]) {
+    const { g, clock } = build(false); for (let i = 0; i < 3; i++) { press(g, clock); idle(g, clock, Math.ceil((g.player.attackReadyAt - clock.t) / 1000 / DT) + 1); }
+    const n0 = sensesStacks(g); assert.ok(n0 >= 2, `stacks built (${n0})`);
+    press(g, clock, 'attack'); let paused = false, minN = 99; for (let i = 0; i < Math.round((WEAPON_ARTS.hold.grace + secs) / DT); i++) { frame(g, clock, true); if (sensesPaused(g)) paused = true; minN = Math.min(minN, sensesStacks(g)); if (!g.weaponArts.hold.on && paused) break; }
+    frame(g, clock, false); assert.ok(paused, 'it was charging'); assert.ok(minN >= n0, `the stacks held through the charge (${secs} s)`);
+    assert.ok(g.skyHammer.senses.idle < .1, 'the release is a hit: the clock starts again'); assert.ok(sensesStacks(g) >= n0);
+    idle(g, clock, Math.ceil(1.2 / DT)); assert.ok(sensesStacks(g) >= n0, 'and carries on after');
+  }
+  // the window
+  { const { g } = build(false); assert.equal(sensesDecay(g), 1.5); } { const { g } = build(true); assert.equal(sensesDecay(g), 2.5, 'Gathered Breath'); }
+  for (const [gb, wait, kept] of [[false, 2, false], [true, 2, true], [true, 2.7, false]] as [boolean, number, boolean][]) {
+    const { g, clock } = build(gb); slam(g, clock); slam(g, clock); assert.ok(sensesStacks(g) > 0); g.enemies.length = 0; idle(g, clock, Math.ceil(wait / DT));
+    assert.equal(sensesStacks(g) > 0, kept, `${gb ? 'Gathered Breath' : 'plain'}: ${wait} s idle`);
+  }
+  // the indicator: a paused ring on the lit pips while it charges
+  { const { g } = build(false); g.skyHammer ||= null; const a: any = arena({ art: true }); slam(a.g, a.clock); const plainArcs = arcs(a.g); a.g.weaponArts = { hold: { on: true }, art: 'impact-crater', flashes: [], shots: [], streams: [], seal: {}, windup: {}, fist: {} }; assert.ok(arcs(a.g) > plainArcs, 'paused: ringed pips'); void g; }
 });
