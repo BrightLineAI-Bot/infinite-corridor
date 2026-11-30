@@ -6492,7 +6492,7 @@ export class Game {
       this.message = `${o.name}: you find a Bathysal Lens. ${canDive(this.save) ? "With your rig, you can now dive at dive buoys." : "A Shipwright's dive rig would let you dive."}`;
       this.sync(); return { ok: true, message: this.message };
     }
-    if (!action && ["npc", "dungeon", "shrine", "relayTerminal","relayNode","shelterMerchant","traveler","displacementDevice","elitePortal","viewport","townKeeper"].includes(o.kind)) {
+    if (!action && ["npc", "dungeon", "shrine", "relayTerminal","relayNode","shelterMerchant","traveler","displacementDevice","elitePortal","viewport","townKeeper","visceraAltar"].includes(o.kind)) { // 2026-11-30: an Ascension Dais opens its choices (Act once paid for the first offering at once)
       this.interactionRequested = o.id;
       return {
         ok: true,
