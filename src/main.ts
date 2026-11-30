@@ -29,7 +29,7 @@ import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDunge
 import { IMBUE, imbueAmount, ESSENCE_WALK, essenceExempt, FIST_CALLOUT, fistStatusLevel } from "./brawler-spells.ts"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
 import { sectionAtlasColor } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
-import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS } from "./skylands.ts";
+import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
 import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatchling.ts"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
 import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
@@ -2304,7 +2304,7 @@ const ATLAS_SYMBOLS=[
   {kind:"town",label:"Town",description:"Ember Refuge and the hamlets: people, trade and rest. Marked under Places."},
   {kind:"architecturalDistrict",label:"District / Ruin",description:"A larger enterable group of buildings, streets, residents, enemies, and architectural lore."},
   {kind:"bossCue",label:"Major Danger",description:"A boss-scale or exceptional threat is associated with this section."},
-  {kind:"skyStair",label:"Sky Stair",description:"A way into the Skylands, and you never know what waits: a divine challenge of echoes of the beasts you have felled, a cloud hold of winged things whose gate drops you far off, both at once, or a sky gate that simply throws you across the map. As hard as the Ascension you choose; Ascension Sigils open the higher tiers. Marked under Places."}, // release 571; 589: four modes
+  {kind:"skyStair",label:"Sky Stair",description:"A way into the Skylands, and you never know what waits: a divine challenge of echoes of the beasts you have felled, a cloud hold of winged things whose gate drops you far off, both at once, or a sky gate that simply throws you across the map. The Ascension Dais at its foot takes Divine Viscera to choose what waits and be sure of a fight; up there, the islands can be run again harder, for more viscera. Marked under Places."}, // release 571; 589: four modes; 2026-11-30: the dais and the islands
   {kind:"watcherTomb",label:"Watcher's shrine",description:"A pristine tomb with the Watcher's sigil. Touched, it folds the Corridor and carries you somewhere else, once. Marked under Places."}, // release 465
   {kind:"ruinMarker",label:"Unusual Site",description:"An inspectable ruin or signal site that may reveal lore, objectives, or a distant lead."},
   {kind:"lastDeath",label:"Last death",description:"The latest place the Wayfarer fell. Dungeon deaths mark their entrance section here and their exact discovered floor locally; the mark is never a waypoint or travel target."},
@@ -2665,6 +2665,9 @@ function openPack(tab) {
     const use = uiButton("Use", () => { panel.close(); openSigilAtlas(); }); // CROSSING_SIGIL: anywhere
     use.disabled = !(save.consumables.crossingSigil > 0);
     row.append(title, text, use); body.append(row);
+    { // Tim, 2026-11-30: the Divine Viscera count, with where they come from and go (skylands.ts VISCERA_GUIDE)
+      const vr = document.createElement("div"), vt = document.createElement("strong"), vp = document.createElement("p"); vr.className = "item consumable viscera";
+      vt.textContent = `${VISCERA_GUIDE.title} ×${visceraHeld(save)}`; vp.textContent = visceraGuide(save); vr.append(vt, vp); body.append(vr); }
     { // The Triceratops hatchling (hatchling.ts; Tim, 2026-11-19): his growth and which form a hold of Act calls.
       const h = ensureMounts(save).hatchling, hr = document.createElement("div"), ht = document.createElement("strong"), hp = document.createElement("p"); hr.className = "item consumable stable";
       if (!h.owned) { ht.textContent = "Triceratops hatchling"; hp.textContent = h.quest.state === "active" ? `${HATCHLING.quest.names.quest}: the pen is at ${h.quest.rx}, ${h.quest.ry} (marked on your Atlas). Drive off the pack and free him.` : explorationGateOpen(save, "companion:hatchling") ? "A sick mother Triceratops at your hometown's Beast Hotel needs help. Speak to her." : `In Exploration a mother Triceratops comes to your hometown's Beast Hotel at the ${APERTURE_BANDS[EXPLORATION.gates["companion:hatchling"].tier].name} band of the Aperture.`; hr.append(ht, hp); }
@@ -2891,7 +2894,8 @@ function openJournal(mode = "chronicle") {
       ["atlas",["Atlas controls","Drag with one finger to pan. Pinch with two fingers, use the mouse wheel or +/− to zoom; double-tap a section to zoom in on it. Zoomed far out, the Atlas becomes a world view of everything you have explored, with the regions you have heard tinted and named. World shows all of it; Go to… jumps to a region, or to a town, district or Wayglass inside it. Tap a section with a Wayglass to choose it for travel. Tap an explored section to select it, then use Set waypoint to mark it; hold the compass and choose it to have the compass point there."]],
       ["travel",["Travel","Activate Wayglass beacons to travel to them from the Atlas. Dungeon travel remains sealed without a Crossing Sigil."]],
       ["combat",["Combat","Red or violet telegraphs show the exact threatened area. Dodge spends stamina; jumping avoids grounded impacts."]],
-      ["aperture",["Aperture","Exploration, discoveries, and significant enemies raise Aperture, revealing hidden layers of known places."]]
+      ["aperture",["Aperture","Exploration, discoveries, and significant enemies raise Aperture, revealing hidden layers of known places."]],
+      ["viscera",[VISCERA_GUIDE.title,visceraGuide(save)]] // 2026-11-30: where Divine Viscera come from and go
     ]:mode==="creatures"?[
       ...Object.entries(CODEX.creatures).filter(([id])=>save.codex?.creatures?.[id]),
       ...Object.entries(save.codex?.foundry||{}).map(([id,q])=>[id,[q.name||"Unclassified creature",`${q.role||"unknown"} · observed modules: ${(q.modules||[]).join(", ")}${q.defeated?" · defeated":" · unresolved"}`]])
@@ -3023,7 +3027,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
   const aperture = save.perception?.aperture || 0,
     tier = apertureTier(aperture),
     apertureNext = APERTURE_THRESHOLDS[tier];
-  const short=(n)=>n>=10000?`${(n/1000).toFixed(n>=100000?0:1)}k`:String(n);hudSet(hudEl("#xpCompact"),"text",`LV ${save.level} · XP ${short(save.xp)}/${short(next)}`);hudSet(hudEl("#apCompact"),"text",`AP ${short(aperture)}${apertureNext ? "/" + short(apertureNext) : ""} · T${tier} · S${stageOf(save)}`);/* release 279: the creature stage */hudSet(hudEl("#apCompact"),"title",`${apertureBand(aperture).name} band`);
+  const short=(n)=>n>=10000?`${(n/1000).toFixed(n>=100000?0:1)}k`:String(n);hudSet(hudEl("#xpCompact"),"text",`LV ${save.level} · XP ${short(save.xp)}/${short(next)}`);hudSet(hudEl("#apCompact"),"text",`AP ${short(aperture)}${apertureNext ? "/" + short(apertureNext) : ""} · T${tier} · S${stageOf(save)}${game.map?.skyland ? ` · Viscera ${visceraHeld(save)}` : ""}`);/* 2026-11-30: the Divine Viscera count while in the Skylands *//* release 279: the creature stage */hudSet(hudEl("#apCompact"),"title",`${apertureBand(aperture).name} band`);
   const mountJump = game.triceratopsControls?.(), states = actionReadiness(game, now), SLOT_OF_ACTION = (slotOfAction ||= Object.fromEntries(SLOTS.map((q) => [SLOT_ACTIONS[q], q])));
   for (const [action, state] of Object.entries(states)) {
     const button = hudEl(`[data-action="${action}"]`), slotOf = SLOT_OF_ACTION[action];
@@ -3861,6 +3865,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
       "Enter now, or record that you are leaving this crossing unexplored. You may return later; defeated enemies and collected supplies stay changed.";
   // Release 191: written lore (summit stones, ruins, wrecks) is shown when you touch the object.
   else description.textContent = o.lore ? (o.role ? `${o.role}. ` : "") + o.lore : o.role || "";
+  if (o.kind === "visceraAltar") { const d = declaredMode(save); description.textContent += ` You hold ${visceraHeld(save)} Divine Viscera.${o.stairDais ? (d ? ` Chosen for your next climb: ${SKY_MODES.names[d]}.` : " Nothing is chosen: the sky will decide your next climb.") : ""}`; } // 2026-11-30: the count, on every dais
   body.append(title);
   if (description.textContent) body.append(description);
   for (const action of validActions(o, save)) {
@@ -3890,7 +3895,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         plantFossil:`Plant a ${SEEDS.fossilized.name} (${seedCount(save, "fossilized")} held): a sure way to another crown`, // travel seeds
       };
       body.append(
-        uiButton(labels[action] || o.actionLabels?.[action] || skylandLabel(action, save) || (/^descend:\d+$/.test(action) ? (action === 'descend:1' ? 'Descend · floor 1' : `Descend · checkpoint, floor ${action.slice(8)}`) : null) || action, () =>
+        uiButton(labels[action] || o.actionLabels?.[action] || (action === "rerun" ? rerunLabel(save, game.areaId()) : null) || skylandLabel(action, save) || (/^descend:\d+$/.test(action) ? (action === 'descend:1' ? 'Descend · floor 1' : `Descend · checkpoint, floor ${action.slice(8)}`) : null) || action, () =>
           performInteraction(id, action),
         ),
       );

@@ -21,6 +21,12 @@
 // the section. The first stands one level up, so a jump reaches it; from a platform a jump keeps its height over the gap
 // (game.ts, skyAir) and lands on the next. Creatures walk the ground beneath and cannot climb. A jump that ends over a gap
 // falls (from four levels, fatally). The skyway door stands on the top platform and opens only from there.
+//
+// Tim, 2026-11-30 (the Skylands and Divine Viscera): Divine Viscera is the only Skyland currency. Ascension Sigils are retired
+// (ensureSkylands turns any a save holds into viscera, once); every climb is Ascension 0 and pays no sigils. An Ascension Dais
+// stands at every stair's foot (SKY_DAIS): paid, it chooses the climb's mode and makes sure of a fight; unpaid, the climb rolls as
+// before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
+// now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
 import { hashSeed, byHash } from "./random.ts";
 
 export const SKYLANDS = {
@@ -44,6 +50,11 @@ export function ensureSkylands(save) {
   Object.assign(q, { sigils: n0(q.sigils), best: Number.isInteger(q.best) && q.best >= 0 ? Math.min(SKYLANDS.maxTier, q.best) : -1, runs: n0(q.runs), clears: n0(q.clears) }); // in place: holders of it stay current
   if ("viscera" in q) q.viscera = n0(q.viscera); // release 682: Divine Viscera, and the pact made with them (both only once there are any)
   if ("pact" in q) { const p = normalPact(q.pact); if (p) q.pact = p; else delete q.pact; }
+  // Viscera, the only Skyland currency (Tim, 2026-11-30): Ascension Sigils a save still holds become Divine Viscera at
+  // VISCERA.fromSigils each, once. `sigilsConverted` records how many were turned and is never cleared, so nothing converts twice.
+  if ("sigilsConverted" in q) q.sigilsConverted = n0(q.sigilsConverted);
+  if (q.sigils > 0 && !("sigilsConverted" in q)) { q.viscera = n0(q.viscera) + q.sigils * VISCERA.fromSigils; q.sigilsConverted = q.sigils; q.sigils = 0; }
+  if ("declared" in q) { const d = q.declared, ok = d && typeof d === "object" && SKY_DAIS.modes.includes(d.mode); if (ok) q.declared = { mode: d.mode, paid: n0(d.paid) }; else { if (d && typeof d === "object") q.viscera = n0(q.viscera) + n0(d.paid); delete q.declared; } } // the stair dais's choice, paid and waiting for the next climb
   const h = save.consequences?.dungeons?.[save.session?.activeDungeonId];
   if (h?.skySummitRoute?.v === 1 && !validSkySummitRoute(h.skySummitRoute)) h.skySummitRoute = null;
   return q;
@@ -148,21 +159,19 @@ export function skylandSection(seed, rx, ry, place = 1) {
   if ((h % 1000) / 1000 >= P.chance) return false;
   return mx * M + ((h >>> 10) % M) === rx && my * M + ((h >>> 16) % M) === ry;
 }
-// The tiers a Sky Stair offers now: 0 up to one above the best cleared, each affordable with the sigils held.
-export function skylandTiers(save) {
-  const s = ensureSkylands(save), top = Math.min(SKYLANDS.maxTier, s.best + 1), out = [];
-  for (let t = 0; t <= top; t++) if (t <= s.sigils) out.push(t);
-  return out;
-}
-// Release 589: the next tier up is always offered too, locked or not, so the way to a harder climb is in sight.
-export function skylandNextTier(save) { const s = ensureSkylands(save), open = skylandTiers(save), next = open.length ? open[open.length - 1] + 1 : 0; return next <= SKYLANDS.maxTier ? next : null; }
-export const skylandActions = (save) => { const open = skylandTiers(save), next = skylandNextTier(save); return [...open, ...(next == null ? [] : [next])].map((t) => `ascend:${t}`); };
+// The tiers a Sky Stair offers now. Since the sigils retired (Tim, 2026-11-30) every climb is Ascension 0: a harder run is bought
+// inside, at the dais by the way out of a cleared Skyland (RERUN), one Ascension at a time, with Divine Viscera.
+export function skylandTiers(save) { ensureSkylands(save); return [0]; }
+export function skylandNextTier() { return null; }
+export const skylandActions = () => ["ascend:0"];
 export function skylandLabel(action, save) {
   if (/^offer:/.test(String(action))) return altarLabel(action, save); // release 682: the Ascension Dais
   if (action === "begin") return "Begin the Divine Challenge"; // release 686: the dais at the start
-  const m = /^ascend:(\d+)$/.exec(String(action)); if (!m) return null; const t = Number(m[1]), s = ensureSkylands(save);
-  if (!skylandTiers(save).includes(t)) return t > s.best + 1 ? `Ascension ${t} · locked (clear Ascension ${t - 1})` : `Ascension ${t} · locked (${t} sigils; you hold ${s.sigils})`;
-  return t === 0 ? "Climb the stair (Ascension 0)" : `Ascension ${t} · ${t} sigil${t > 1 ? "s" : ""} (you hold ${s.sigils})`;
+  if (/^declare:/.test(String(action)) || action === "withdraw") return stairDaisLabel(action, save); // the dais at the stair's foot
+  if (action === "rerun") return null; // labelled by game.ts (rerunLabel), which knows the run
+  const m = /^ascend:(\d+)$/.exec(String(action)); if (!m) return null; const t = Number(m[1]);
+  if (t > 0) return `Ascension ${t} · raised inside now: clear a Skyland, then run it again at the dais by the way out`;
+  const d = save?.skylands?.declared; return d ? `Climb the stair · ${SKY_MODES.names[d.mode]}, as declared` : "Climb the stair";
 }
 // Release 589 (Tim, 2026-10-30: "when you go into the skylands, you're not exactly sure what you're going to get"): each climb
 // rolls one of four modes (`SKY_MODES.weights`), named in the run id (`:m<mode>:`; ids without one are 571 runs, kept as they were):
@@ -204,7 +213,7 @@ export const SKY_MODES = {
 // draw of which beasts' echoes come), `lighten` (one round fewer, never under one; it earns one viscera less). The pact is taken up
 // by that challenge (history.skyPact) and kept in save.skylands.pact until then; both are additive at schema 14.
 export const VISCERA = {
-  name: "Divine Viscera", earn: 1,
+  name: "Divine Viscera", earn: 1, fromSigils: 1, /* Tim, 2026-11-30: each Ascension Sigil a save holds becomes this many viscera, once */
   offers: { might: { cost: 1, max: 5, hp: .25, damage: .12 }, round: { cost: 1, max: 3, size: 3 }, reroll: { cost: 1, max: 9 }, lighten: { cost: 1, max: 1 } },
   labels: { might: "Strengthen the challenge", round: "Add a round", reroll: "Reroll the echoes", lighten: "Lighten it by a round" },
 };
@@ -215,11 +224,86 @@ function normalPact(p) { if (!p || typeof p !== "object") return null; const out
 // while you offer, and what you offer there shapes this challenge; step off the dais (`DAIS.leave` tiles) or Begin and it comes.
 // The dais where a challenge is cleared still shapes the next one.
 export const DAIS = { name: "Ascension Dais", leave: 3.2 };
+// Tim, 2026-11-30: "A dais at every Sky Stair, at its foot, before you climb", always shown, its costs and effects written on it.
+// Paying viscera there chooses what the next climb holds (`costs`, per mode) and so makes sure of a fight; a climb with nothing
+// declared rolls as before (SKY_MODES.weights), the no-fight sky gate included ("That's essential to the game"). The choice is
+// kept in save.skylands.declared ({ mode, paid }; additive at schema 14) until the next Sky Stair is climbed, and can be taken back.
+export const SKY_DAIS = {
+  name: "Ascension Dais", modes: ["rush", "cloud", "gauntlet"], costs: { rush: 2, cloud: 1, gauntlet: 2 }, lore: "",
+};
+SKY_DAIS.lore = `Pale stone at the stair's foot, warm to the touch. Pay Divine Viscera here to choose what waits above, and a fight is sure: ${SKY_DAIS.modes.map((m) => `${SKY_MODES.names[m]} ${SKY_DAIS.costs[m]}`).join(", ")}. Climb without paying and the sky decides, and it may only throw you far off. Up there, clear the fight and pay again at the dais by the way out to run it again, harder and richer.`; // written from the table, so the stone says what it costs
+export const declaredMode = (save) => { const d = save?.skylands?.declared; return d && SKY_DAIS.modes.includes(d.mode) ? d.mode : null; };
+export function stairDaisActions(save) { return [...SKY_DAIS.modes.map((m) => `declare:${m}`), ...(declaredMode(save) ? ["withdraw"] : [])]; }
+export function stairDaisLabel(action, save) {
+  const have = visceraOf(save), d = save?.skylands?.declared;
+  if (action === "withdraw") return d ? `Take back the choice (+${n0(d.paid)} viscera)` : null;
+  const m = /^declare:([a-z]+)$/.exec(String(action)); if (!m || !SKY_DAIS.costs[m[1]]) return null; const k = m[1], c = SKY_DAIS.costs[k];
+  return d?.mode === k ? `${SKY_MODES.names[k]} · chosen (paid ${n0(d.paid)})` : `Choose ${SKY_MODES.names[k]} · ${c} viscera (you hold ${have})`;
+}
+// Pay for the next climb's mode. A choice already made is refunded first. Returns { ok, message }.
+export function declareSkyland(save, mode) {
+  const s = ensureSkylands(save), c = SKY_DAIS.costs[mode]; if (!c) return { ok: false, message: "The dais does not answer that." };
+  if (s.declared?.mode === mode) return { ok: false, message: `${SKY_MODES.names[mode]} is already chosen for your next climb.` };
+  const back = n0(s.declared?.paid), have = n0(s.viscera) + back;
+  if (have < c) return { ok: false, message: `Choosing a ${SKY_MODES.names[mode]} takes ${c} ${VISCERA.name}; you hold ${n0(s.viscera)}. Divine clears, canyon crater wrecks, the Rite of Ascendancy, seed realm hearts and turtle shell vaults give them.` };
+  s.viscera = have - c; s.declared = { mode, paid: c };
+  return { ok: true, message: `The viscera smoke away on the dais. Your next climb up a Sky Stair holds a ${SKY_MODES.names[mode]}, and a fight is sure. ${s.viscera} ${VISCERA.name} left.` };
+}
+export function withdrawDeclared(save) {
+  const s = ensureSkylands(save), d = s.declared; if (!d) return { ok: false, message: "Nothing is chosen: the sky will decide." };
+  s.viscera = n0(s.viscera) + n0(d.paid); delete s.declared;
+  return { ok: true, message: `The dais gives back ${n0(d.paid)} ${VISCERA.name}. The sky will decide your next climb again.` };
+}
+// The declared mode is taken up by a climb (and leaves the save).
+export function takeDeclared(save) { const m = declaredMode(save); if (m) delete save.skylands.declared; return m; }
+// Tim, 2026-11-30: "Harder runs, paid in Viscera, inside a Skyland": once a Skyland's fight is cleared, the dais by its way out runs
+// it again at the next Ascension (`cost[N - 1]` viscera for Ascension N), as often as you can pay, up to SKYLANDS.maxTier. Each
+// Ascension makes every foe stronger (skylandScale), pays more marks and spheres (completeSkyland), fills the chest (SKY_ISLES.chest),
+// adds islands (SKY_ISLES.tierRounds), and a Divine Challenge cleared at Ascension N pays floor(N / `visceraEvery`) viscera more.
+export const RERUN = { cost: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7], visceraEvery: 3 };
+export const rerunCost = (tier) => RERUN.cost[Math.max(1, n0(tier)) - 1] ?? RERUN.cost[RERUN.cost.length - 1];
+// Tim, 2026-11-30: "Each Skyland becomes several linked floating islands (3-5)": runs named with `:v2` (from this release) are laid
+// out as islands joined by cloud bridges (arenas.ts generateSkyIslands), each round fought on its own island; when an island falls
+// quiet the next round waits on the next one, and the cloud lifts you there (game.ts hopToIsle). The last island keeps the chest
+// and a way down. Echoes there drop loot (`echoLoot`). Runs named without `:v2` (begun before) keep the single arena.
+export const SKY_ISLES = {
+  version: 2, count: [3, 5], tierRounds: [3, 6], // an extra round (and island) from Ascension 3, another from Ascension 6
+  extra: { rush: 2, cloud: { count: 4, traits: ["plated", "swift"] } }, maxFoes: 9,
+  layout: { cols: 3, rows: 2, cell: 14, pad: 1, rx: 5.3, ry: 4.6, bridge: 2, edge: .14, clear: 3, arrive: 5 },
+  hop: { invulnerable: 900, gap: 1 }, // a breath on landing before the island's round comes
+  chest: { items: 2, perTiers: 3, levelPerTier: 1, maxItems: 6 }, echoLoot: { items: 1, levelPerTier: 1 },
+};
+export const skyIslesOf = (id) => { const m = /:m[a-z]+:v(\d+):t\d+:r\d+$/.exec(String(id || "")); return m ? Number(m[1]) : 1; };
+// The island round `r` of `R` is fought on, of `I` islands: one each, extra rounds on the last; a lighter run leaves a quiet island.
+export const isleOfRound = (r, R, I) => r >= R - 1 ? I - 1 : Math.min(r, I - 1);
+// How many islands run `id` has: its plan before any pact (so a pact never moves an island), within `count`.
+export function skyIsleCount(id, save) { const [lo, hi] = SKY_ISLES.count; return Math.max(lo, Math.min(hi, skylandPlan(id, save).length)); }
+// The id of the run one Ascension above `id` (a later run, at the same stair, of the same mode, on islands).
+export function rerunId(id, runs) { const m = /^(skyland:.+:-?\d+,-?\d+):m([a-z]+)(?::v\d+)?:t(\d+):r\d+$/.exec(String(id || "")); return m ? `${m[1]}:m${m[2]}:v${SKY_ISLES.version}:t${Number(m[3]) + 1}:r${runs}` : null; }
+// Whether the dais in cleared run `id` offers a harder run, and its price: { ok, tier, cost, message }.
+export const rerunnable = (id) => { const m = skylandModeOf(id); return !!m && m !== "gate" && !SKY_ANNEX.floors.includes(m); };
+export function rerunOffer(save, id, resolved = true) {
+  const t = skylandTierOf(id) + 1, cost = rerunCost(t), have = visceraOf(save);
+  if (!rerunnable(id)) return { ok: false, tier: t, cost, message: "This dais shapes the next Divine Challenge only." };
+  if (!resolved) return { ok: false, tier: t, cost, message: "Clear this Skyland first." };
+  if (t > SKYLANDS.maxTier) return { ok: false, tier: t, cost, message: `Ascension ${SKYLANDS.maxTier} is as high as the Skylands go.` };
+  if (have < cost) return { ok: false, tier: t, cost, message: `Running it again at Ascension ${t} takes ${cost} ${VISCERA.name}; you hold ${have}.` };
+  return { ok: true, tier: t, cost, message: "" };
+}
+export function rerunLabel(save, id) { const r = rerunOffer(save, id); return r.tier > SKYLANDS.maxTier ? `Run it again · Ascension ${SKYLANDS.maxTier} is the height` : `Run it again, harder · Ascension ${r.tier} · ${r.cost} viscera (you hold ${visceraOf(save)})`; }
 export const visceraOf = (save) => n0(save?.skylands?.viscera);
+// Tim, 2026-11-30: the count in Supplies and in the Skylands, and a Journal entry, "Divine Viscera": where they come from and where
+// they go (main.ts: Pack → Supplies, Journal → Symbols & controls, the HUD's line while in the Skylands).
+export const VISCERA_GUIDE = {
+  title: "Divine Viscera",
+  sources: ["clearing a Divine Challenge in the Skylands (a harder run pays more)", "the fallen wreck at the bottom of a canyon crater", "the bloom on the crown of a Rite of Ascendancy's tree", "the heart of a seed realm, when it falls", "the heart of a Mountain Turtle's shell vault"],
+  sinks: ["the Ascension Dais at a Sky Stair's foot, to choose what the climb holds", "the dais by a cleared Skyland's way out, to run it again harder, or to shape your next Divine Challenge", "refining gear past its cap, beyond 1,000 sections out", "forge forms, at Sela's forge and every smith", "Tesseract refinement"],
+};
+export const visceraGuide = (save) => `You hold ${visceraOf(save)}. Earned from ${VISCERA_GUIDE.sources.join("; ")}. Spent at ${VISCERA_GUIDE.sinks.join("; ")}.`;
 export const pactOf = (save) => normalPact(save?.skylands?.pact) || {};
 export const pactWords = (p) => [p.might ? `might ${p.might}` : "", p.round ? `+${p.round} round${p.round > 1 ? "s" : ""}` : "", p.lighten ? "a round fewer" : "", p.reroll ? `echoes redrawn ×${p.reroll}` : ""].filter(Boolean).join(", ") || "as it comes";
 export const isDivineRun = (id) => ["rush", "gauntlet", "annexc"].includes(skylandModeOf(id));
-export const visceraEarned = (p = {}) => Math.max(1, VISCERA.earn + n0(p.might) + n0(p.round) - (p.lighten ? 1 : 0));
+export const visceraEarned = (p = {}, tier = 0) => Math.max(1, VISCERA.earn + n0(p.might) + n0(p.round) - (p.lighten ? 1 : 0)) + Math.floor(n0(tier) / RERUN.visceraEvery); // a harder run (RERUN) pays a little more
 export const visceraScale = (p = {}) => ({ hp: 1 + VISCERA.offers.might.hp * n0(p.might), damage: 1 + VISCERA.offers.might.damage * n0(p.might) });
 export const altarActions = () => VISCERA_OFFERS.map((k) => `offer:${k}`);
 export function altarLabel(action, save) {
@@ -255,7 +339,7 @@ export function rollSkylandMode(seed, at, run) {
   const W = SKY_MODES.weights, total = W.reduce((n, [, w]) => n + w, 0); let r = hashSeed(`${seed}:skyland-mode:v1:${at.rx},${at.ry}:${run}`) % total;
   for (const [m, w] of W) { if (r < w) return m; r -= w; } return W[0][0];
 }
-export const skylandModeOf = (id) => { const m = /^skyland:.*:m([a-z]+):t\d+:r\d+$/.exec(String(id || "")); return m && SKY_MODES.names[m[1]] ? m[1] : null; };
+export const skylandModeOf = (id) => { const m = /^skyland:.*:m([a-z]+)(?::v\d+)?:t\d+:r\d+$/.exec(String(id || "")); return m && SKY_MODES.names[m[1]] ? m[1] : null; }; // `:v2`: on islands (SKY_ISLES)
 export const skylandHops = (id) => { const m = skylandModeOf(id); return m === "cloud" || m === "gate" || m === "annexc" || (m === "gauntlet" && (hashSeed(`${id}:hop`) % 1000) / 1000 < SKY_MODES.gauntletHop); };
 // The world beasts that have fallen to you, in a fixed order.
 export const slainBeasts = (save) => SKY_MODES.echoes.filter((k) => Number(save?.worldBeasts?.[k]?.slain) > 0);
@@ -272,6 +356,12 @@ export function skylandPlan(id, save, bossKind = "hollowMarshal", pact = null) {
   const floor = SKY_ANNEX.floors.indexOf(mode); // release 678
   if (floor === 2) return rush(M.rushRounds);
   if (floor >= 0) return cloud(M.cloudWaves.length).map((w) => ({ ...w, traits: [...new Set([...w.traits, ...SKY_ANNEX.traits[floor]])] }));
+  if (skyIslesOf(id) >= 2) { // Tim, 2026-11-30: a run on islands; a harder one (RERUN) has more of them (SKY_ISLES.tierRounds)
+    const I = SKY_ISLES, more = I.tierRounds.filter((t) => skylandTierOf(id) >= t).length, before = (list, add) => [...list.slice(0, -1), ...Array(more).fill(add), list[list.length - 1]];
+    const cloudV2 = () => before(M.cloudWaves, I.extra.cloud).map((w) => ({ count: w.count, kinds: M.winged, traits: [...w.traits], boss: false }));
+    const plan = mode === "rush" ? rush(before(M.rushRounds, I.extra.rush)) : mode === "cloud" ? cloudV2() : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(before(M.gauntletRounds, I.extra.rush))] : [];
+    return plan.map((w) => w.count > I.maxFoes ? { ...w, count: I.maxFoes, ...(w.echoes ? { echoes: w.echoes.slice(0, I.maxFoes) } : {}) } : w);
+  }
   return mode === "rush" ? rush(M.rushRounds) : mode === "cloud" ? cloud(M.cloudWaves.length) : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(M.gauntletRounds)] : [];
 }
 // Where a sky gate drops you: `hop` sections off in a direction of the run's own.
@@ -283,17 +373,18 @@ export const isSkyland = (id) => String(id || "").startsWith("skyland:");
 export const skylandTierOf = (id) => { const m = /:t(\d+):r\d+$/.exec(String(id)); return m ? Number(m[1]) : 0; };
 // Share the inexpensive canonical refusal before any summit destination work.
 export function skylandAdmission(save, tier) {
-  const s = ensureSkylands(save), t = n0(tier);
-  if (!skylandTiers(save).includes(t)) return { ok: false, message: t > s.best + 1 ? `Ascension ${t} opens once Ascension ${t - 1} is cleared.` : `Ascension ${t} needs ${t} Ascension Sigils; you hold ${s.sigils}.` };
+  ensureSkylands(save); const t = n0(tier);
+  if (t > 0) return { ok: false, message: `Every climb starts at Ascension 0 now. Clear a Skyland, then pay ${VISCERA.name} at the dais by its way out to run it again at Ascension ${t} and higher.` };
   return { ok: true, tier: t };
 }
-// Spend the sigils and name the run. Returns { ok, id, tier, message }.
-export function beginSkyland(save, at, tier, forceMode = null) { // release 631: `forceMode` (the canopy's cloud hold)
+// Name the run. Returns { ok, id, tier, message }. (Release 571 spent Ascension Sigils here; they are retired: every climb is free.)
+export function beginSkyland(save, at, tier, forceMode = null) { // release 631: `forceMode` (the canopy's cloud hold; the stair dais's choice)
   const admission = skylandAdmission(save, tier); if (!admission.ok) return admission;
   const s = save.skylands, t = admission.tier;
-  s.runs++; const mode = SKY_MODES.names[forceMode] ? forceMode : rollSkylandMode(save.seed, at, s.runs), id = `skyland:${save.seed}:${at.rx},${at.ry}:m${mode}:t${t}:r${s.runs}`; // release 589: a mode of its own
+  s.runs++; const mode = SKY_MODES.names[forceMode] ? forceMode : rollSkylandMode(save.seed, at, s.runs), isles = SKY_ANNEX.floors.includes(mode) || mode === "gate" ? "" : `:v${SKY_ISLES.version}`; // 2026-11-30: new runs on islands (the annex keeps its three skyways)
+  const id = `skyland:${save.seed}:${at.rx},${at.ry}:m${mode}${isles}:t${t}:r${s.runs}`; // release 589: a mode of its own
   if (mode === "gate") return { ok: true, id, tier: t, mode, gate: true, message: "The door opens on nothing but sky, and the sky takes you. You fall a long way, and land far off." };
-  s.sigils -= t; const echoes = slainBeasts(save), name = SKY_MODES.names[mode];
+  const echoes = slainBeasts(save), name = SKY_MODES.names[mode];
   if (mode === "annexa") return { ok: true, id, tier: t, mode, annex: true, message: `${SKY_ANNEX.name.toUpperCase()}${t ? `, Ascension ${t}` : ""}: the first of three skyways. Wings stir in the clouds.` }; // release 678
   const what = mode === "cloud" ? "Wings stir in the clouds." : echoes.length ? "Echoes of the beasts you have felled wait above." : "No beast you have felled answers yet; the keepers of the islands stand in for them.";
   return { ok: true, id, tier: t, mode, message: `${name}${t ? `, Ascension ${t}: everything here is stronger` : ""}. ${what}` };
@@ -322,21 +413,21 @@ export function skylandScale(tier) { return { hp: 1 + SKYLANDS.hpPerTier * tier,
 // The spawns of wave `wave` (0-based) of run `id`, around `centre` on `open` tiles; the last wave is `bossKind`.
 // Release 589: from a plan (skylandPlan); `plan` left out is a 571 run's waves. Echoes stand apart from one another.
 export function skylandWave(id, wave, open, centre, bossKind, plan = null) {
-  const W = (plan || skylandPlan(id, null, bossKind))[wave]; if (!W || !open.length) return [];
+  const W = (plan || skylandPlan(id, null, bossKind))[wave]; if (!W || !open.length) return []; const isles = skyIslesOf(id) >= 2; // on islands an echo drops loot (SKY_ISLES.echoLoot)
   const near = open.filter((q) => Math.hypot(q.x - centre.x, q.y - centre.y) <= 6).sort(byHash((a) => `${id}:w${wave}:${a.x},${a.y}`));
   const pool = near.length >= W.count ? near : open, echoes = W.echoes || [];
   const spots = echoes.length > 1 ? (() => { const out = []; for (const q of [...pool, ...open]) if (out.length < W.count && out.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= 4)) out.push(q); while (out.length < W.count) out.push(pool[out.length % pool.length]); return out; })() : null;
   return Array.from({ length: W.count }, (_, i) => { const at = spots ? spots[i] : pool[i % pool.length], h = hashSeed(`${id}:w${wave}:kind:${i}`), echo = echoes[i];
-    return { id: `${id}:w${wave}:${i}`, kind: echo || W.kinds[h % W.kinds.length], x: at.x, y: at.y, traits: echo ? [] : [...W.traits], skyWave: wave, dungeonRole: "skyland", ...(W.boss ? { boss: true } : {}), ...(echo ? { skyEcho: echo, skyEchoes: echoes.length, noRewards: true } : {}) }; });
+    return { id: `${id}:w${wave}:${i}`, kind: echo || W.kinds[h % W.kinds.length], x: at.x, y: at.y, traits: echo ? [] : [...W.traits], skyWave: wave, dungeonRole: "skyland", ...(W.boss ? { boss: true } : {}), ...(echo ? { skyEcho: echo, skyEchoes: echoes.length, noRewards: true, ...(isles ? { skyLoot: SKY_ISLES.echoLoot.items } : {}) } : {}) }; });
 }
-// Clearing tier N: sigils back, marks and spheres. Returns the rewards given.
+// Clearing tier N: marks and spheres (the sigils it once repaid are retired, 2026-11-30). Returns the rewards given.
 export function completeSkyland(save, tier) {
-  const s = ensureSkylands(save), t = n0(tier), sigils = Math.max(1, t), marks = SKYLANDS.marks + SKYLANDS.marksPerTier * t;
-  s.sigils += sigils; s.best = Math.max(s.best, t); s.clears++;
+  const s = ensureSkylands(save), t = n0(tier), marks = SKYLANDS.marks + SKYLANDS.marksPerTier * t;
+  s.best = Math.max(s.best, t); s.clears++;
   save.currency = (Number(save.currency) || 0) + marks; save.materials ||= {};
   const spheres = { weaponSphere: Math.ceil(t / 2), armorSphere: Math.floor(t / 2) };
   for (const [k, v] of Object.entries(spheres)) if (v) save.materials[k] = (Number(save.materials[k]) || 0) + v;
-  return { sigils, marks, ...spheres };
+  return { marks, ...spheres };
 }
 
 // Travel seeds (Tim, 2026-11-11: skyways and buoys "should work similarly... re-entering the gate can transfer you somewhere
