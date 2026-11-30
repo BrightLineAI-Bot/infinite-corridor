@@ -53,7 +53,7 @@ function ahead(g: any, d: number, side = 0) { const c = closeViewCamera(), fx = 
 const blob = (g: any, x: number, y: number) => { const e = tuneWorldBeast(createCombatant('morphingBlob', x, y, true, []), g.save, 'morphingBlob'); e.id = 'blob'; return e; };
 const pin = (e: any, at: any) => Object.assign(e, { x: at.x, y: at.y, cooldown: 99, telegraph: e.telegraph, aggro: false, speedMultiplier: 1e-6, hitStun: 1 });
 const drawn = (e: any) => closeViewBeasts().items.slice(0, closeViewBeasts().count).find((f: any) => f.mesh === blobMesh(f.tier));
-// Wind-up rings (decal kind 1) the frame laid round a point.
+// Wind-up rings (decal kind 1) the frame laid round a point (none since the honest telegraphs of 2026-11-30).
 function rings(x: number, y: number) { let n = 0; const D = GLB.decal;
   for (let v = 0; v < GLB.nDecal; v++) { const b = v * DECAL_FLOATS; if (D[b + 5] === 1 && Math.hypot(D[b] - x, D[b + 1] - y) < 3) n++; } return n; }
 
@@ -81,7 +81,7 @@ for (const safeMode of [true, false]) test(`a world beast at the far side of the
   const f = drawn(e); assert.ok(f, 'its body is drawn'); assert.equal(f.alpha, 1, 'solid, not distance-faded');
   assert.equal(f.fogCap, CLOSE_VIEW_BEAST_SIGHT.fog, 'fogged no more than the table allows');
   assert.equal(f.tier, 'low', 'far off: the low-tier mesh, never nothing');
-  assert.ok(rings(e.x + .5, e.y + .82) > 0, 'its wind-up ring is drawn with it');
+  assert.equal(rings(e.x + .5, e.y + .82), 0, 'winding up, it lays no ring at its feet (honest telegraphs, 2026-11-30: only a blow\'s own shape marks the floor), but its body stays drawn');
   // and every frame of a walk across the far half of the section: no pop-out
   for (let d = 9; d <= 21; d += 1.5) { const q = ahead(g, d, 2); frames(g, 2, () => pin(e, q)); assert.ok(drawn(e), `drawn at ${d} tiles`); }
 }));

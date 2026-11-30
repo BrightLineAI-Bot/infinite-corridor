@@ -1,6 +1,7 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
 import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.ts';
+import { DRIVERS_WHIP } from './drivers-whip.ts'; // the whip's S (its steps' curl and its reach)
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);
@@ -76,6 +77,13 @@ const whipLash=[
   tube([[.25,0,.95,.03],[.9,0,1.05,.024],[1.6,0,.9,.018],[2.3,0,.6,.013],[2.9,0,.28,.009],[3.15,0,.14,.006]],0x2a1c22,0,0,0,4),
   tube([[3.15,0,.14,.012],[3.28,0,.1,0]],0x9dff8a,0,0,0,4),
 ];
+// The forehand's and the backhand's lash (Tim, 2026-11-30): the same lash swaying in its step's S (drivers-whip.ts
+// DRIVERS_WHIP.steps curl, one full sine along the reach), mirrored between the two; the crack keeps the straight whipLash.
+// Model +Y is the aim's right (the floor's S, drivers-whip.ts traceLash). 56 triangles each.
+const whipLashS=(curl)=>{const Z=[[.25,.95],[.9,1.05],[1.6,.9],[2.3,.6],[2.9,.28],[3.15,.14]],z=(x)=>{for(let i=1;i<Z.length;i++)if(x<=Z[i][0]){const a=Z[i-1],b=Z[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return .14;},y=(x)=>curl*Math.sin(2*Math.PI*x/DRIVERS_WHIP.profile.range),pts=[];
+  for(let i=0;i<7;i++){const x=.25+2.9*i/6;pts.push([x,y(x),z(x),.03-.024*i/6]);}
+  return[tube(pts,0x2a1c22,0,0,0,4),tube([[3.15,y(3.15),.14,.012],[3.28,y(3.28),.1,0]],0x9dff8a,0,0,0,4)];};
+const whipLashFore=whipLashS(DRIVERS_WHIP.steps[0].curl),whipLashBack=whipLashS(DRIVERS_WHIP.steps[1].curl);
 // Plague Mines' mine on the ground (plague-mines.ts minePresentation): a squat clay pod banded in bone, four bone barbs round
 // its waist, a sickly green eye on top and two green weep-holes (0x9dff8a, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive).
 // Model +Z up, in tiles; it sits on the floor. 132 triangles, inside the 256-triangle model budget.
@@ -125,7 +133,7 @@ const striderJet=[
   tube([[0,0,0,.1],[.25,0,0,.07],[.55,0,0,0]],0xffb347,0,0,0,5),
   tube([[0,0,0,.055],[.32,0,0,0]],0xfff1b8,0,0,0,4),
 ];
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,plagueMine,striderRig,striderDome,striderJet});
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,plagueMine,striderRig,striderDome,striderJet});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 
