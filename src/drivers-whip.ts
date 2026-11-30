@@ -644,12 +644,13 @@ export function drawCrippleClones(ctx, game, toScreen, s, t, capture = null) {
 }
 // Close View's lifted lash (close-view-companion-models.ts whipLash, whipLashFore, whipLashBack) while a lash is out: the whip
 // from the hand out along the aim, `range` long: while it unfurls the rolling loop (WHIP_MOTION.close.frames, its own models),
-// then its step's S (the crack nearly straight), fading through the strike; reduced motion shows the S alone. The S it strikes
+// then its step's S (the crack nearly straight), fading through the strike; reduced motion rolls it out the same way, so it
+// stays on the hand while the arm keeps its swing (close-view-hero.ts whipLashPose). The S it strikes
 // lingers on the floor (drawWhipLashes; Close View draws the hide there as this lash's shadow). Null when no lash is out.
 export function lashPresentation(game, now) {
   const p = game?.player, q = p?.meleeStrike; if (!q || q.shape !== "lash" || !(now < (p.meleeUntil || 0))) return null;
-  const k = 1 - Math.max(0, (p.meleeUntil - now) / 240), F = WHIP_MOTION.close.frames, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
-  const step = q.step === 1 || q.step === 2 ? q.step : 3, frame = still ? 2 : k < F[0].to ? 0 : k < F[1].to ? 1 : 2, kind = LIFTED[step - 1][frame];
+  const k = 1 - Math.max(0, (p.meleeUntil - now) / 240), F = WHIP_MOTION.close.frames;
+  const step = q.step === 1 || q.step === 2 ? q.step : 3, frame = k < F[0].to ? 0 : k < F[1].to ? 1 : 2, kind = LIFTED[step - 1][frame];
   // Close View stands her model at (x + .5, y + .82) while the S runs from (x + .5, y + .45): the lash runs from her hand to the
   // S's tip, so it is turned and stretched onto that tip (a few degrees), never moved off her hand.
   const x = p.x + .5, y = p.y + .82, ox = Number.isFinite(q.x) ? q.x : x, oy = Number.isFinite(q.y) ? q.y : p.y + .45, tx = ox + q.dx * q.range - x, ty = oy + q.dy * q.range - y, d = Math.hypot(tx, ty);
