@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — craters wait for the robot, the fifth socket for 1,000 sections, Tesseract refinement
+## Release 1133 — craters wait for the robot, the fifth socket for 1,000 sections, Tesseract refinement
 
 Tim (2026-11-30): "The canyons should only be available after you get the robot"; weapons and tools have five glyph slots, "but the FIFTH slot only becomes available once you've been past 1,000 sections out... That applies to armour as well. Four slots before 1,000 is fine"; and "Not levelling the Tesseracts. I mean refining them by rerolling specific attributes, so they get stronger, paid in Divine Viscera."
 
