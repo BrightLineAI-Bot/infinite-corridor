@@ -3158,7 +3158,8 @@ export function render(ctx, g, w, h, now) {
         ctx.stroke();
       }
     }
-  { const B = SHOT_LANE_LOOK.bands; ctx.save(); ctx.lineWidth = SHOT_LANE_LOOK.line; // the shot lanes (addShotLanes) and a Gate Revenant's fireball or breath lane: per fading band, one fill and one stroke
+  let laneSource = false; for (const e of g.enemies) if (!e.dead && (e.telegraph > 0 && !e.meleePhase && e.range >= 2.5 && !e.instantStrike && legacyBrain(e) || e.gatePredator && e.gateAttack?.phase === "warn")) { laneSource = true; break; } // no state is touched while nothing could draw a lane
+  if (laneSource) { const B = SHOT_LANE_LOOK.bands; ctx.save(); ctx.lineWidth = SHOT_LANE_LOOK.line; // the shot lanes (addShotLanes) and a Gate Revenant's fireball or breath lane: per fading band, one fill and one stroke
     for (let pass = 0; pass < B.length * 2; pass++) { const k = pass >> 1, sides = (pass & 1) === 1; let lanes = false; ctx.beginPath();
       for (const e of g.enemies) {
         if (e.dead || !shownInDungeon(g, e)) continue;
