@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1120 (this merge, #792); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1121 (this merge, #794); production serves `r1120-51feed6ead49` (Publish run 202, succeeded 2026-11-30 00:11 UTC; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1121 | Claude | claude/status-markers / #794 | status markers over marked foes | Merged (#794); preview follows. |
 | 1120 | Claude | claude/beast-fullbuild-shatter / #792 | world beasts sized for full builds; Shatterpoint on poise breaks | Merged (#792); published in `r1120`. |
 | 1119 | Claude | claude/fists-trim / #791 | the Iron Fists trim | Merged (#791); published in `r1119`. |
 | 1118 | Claude | claude/beast-tank-health / #790 | Beast endurance | Merged (#790); published in `r1119`. |
