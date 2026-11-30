@@ -27,6 +27,10 @@ export const SOCKET_MAX = SOCKETS_BY_TIER.relic + 1 + AWAKENED_SOCKETS;
 // items.ts imports this module). A glyph already set there in a save from before stays set and keeps working; it may be taken out.
 export const FIFTH_SOCKET = Object.freeze({ index: 4, armorFrom: 4, hint: "The fifth socket opens once you have reached a town more than 1,000 sections out (as refinement does)." });
 export const socketOpen = (save, index) => Number(index) < FIFTH_SOCKET.index || save?.refinement?.unlocked === true;
+// Tim (2026-11-30, his answer: a locked socket "clutters the window"): the sockets shown and counted for `item` now. Before the gate
+// a fifth is not shown at all, unless a glyph already sits in it (a save from before): that one is shown, so it can be taken out.
+export const socketShown = (save, item, index) => socketOpen(save, index) || !!item?.glyphs?.[index];
+export const socketsShown = (save, item) => { const n = socketCount(item); let k = 0; for (let i = 0; i < n; i++) if (socketShown(save, item, i)) k++; return k; };
 export const SPELL_SOCKETS = 2; // release 531: back to two (Tim); triads come from three-socket items (relic tier or a smith socket)
 export const DUST_PER_GLYPH = 6;
 

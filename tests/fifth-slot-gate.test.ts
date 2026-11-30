@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { FIFTH_SOCKET, SOCKET_MAX, socketCount, socketOpen, normalizeSockets, socketGlyph, saveGlyphLayout, applyGlyphLayout, hostLoadout, armorGlyphBonus } from '../src/glyphs.ts';
+import { FIFTH_SOCKET, SOCKET_MAX, socketCount, socketOpen, socketShown, socketsShown, normalizeSockets, socketGlyph, saveGlyphLayout, applyGlyphLayout, hostLoadout, armorGlyphBonus } from '../src/glyphs.ts';
 import { REFINEMENT, refinementOpen, unlockRefinement, upgradeLimit, upgradeCost, itemCap } from '../src/items.ts';
 import { addSocket } from '../src/smithy.ts';
 
@@ -74,9 +74,20 @@ test('a legacy save with a glyph already in the fifth keeps it, working, through
 test('the smith\'s socket on a relic coat cuts its fourth and the fifth (locked); refinement to +20 still needs 1,000 sections out', () => {
   const s = freshSave(); s.farArray = { ...s.farArray, listeners: 5 }; s.materials = { ...s.materials, cinderIron: 50, lumenDust: 50 }; s.currency = 999;
   s.equipment.armor = normalizeSockets(relic('armor', 'Glassweave Coat', 'stamina')); assert.equal(s.equipment.armor.glyphs.length, 3);
-  const k = addSocket(s, 'armor'); assert.ok(k.ok, k.message); assert.equal(s.equipment.armor.glyphs.length, 5); assert.match(k.message, /5 now/);
+  const k = addSocket(s, 'armor'); assert.ok(k.ok, k.message); assert.equal(s.equipment.armor.glyphs.length, 5); assert.match(k.message, /4 now\. A fifth waits/); assert.equal(socketsShown(s, s.equipment.armor), 4);
   const w = relic('primary', 'Verge Cleaver', 'impact', { upgradeRank: 0, power: 45 });
   assert.equal(upgradeLimit(w, s), itemCap(w, s), 'no refinement before 1,000');
-  far(s); assert.equal(upgradeLimit(w, s), REFINEMENT.max); assert.equal(REFINEMENT.max, 20);
+  far(s); assert.equal(socketsShown(s, s.equipment.armor), 5); assert.equal(upgradeLimit(w, s), REFINEMENT.max); assert.equal(REFINEMENT.max, 20);
   const top = { ...w, upgradeRank: itemCap(w, s), power: 45 + itemCap(w, s) }; assert.equal(upgradeCost(top, s).kind, 'viscera');
+});
+
+test('the fifth is not shown until it opens (Tim: it clutters the window), then on its own row; a legacy glyph there is shown', async () => {
+  const s = geared();
+  for (const slot of ['primary', 'secondary', 'armor']) { const it = s.equipment[slot]; assert.equal(socketShown(s, it, 4), false, `${slot}: hidden`); assert.equal(socketsShown(s, it), 4); }
+  s.equipment.primary.glyphs[4] = 'pierce'; assert.equal(socketShown(s, s.equipment.primary, 4), true, 'a legacy glyph there: shown, to be taken out'); assert.equal(socketsShown(s, s.equipment.primary), 5);
+  far(s); for (const slot of ['secondary', 'armor']) assert.equal(socketsShown(s, s.equipment[slot]), 5, `${slot}: shown once open`);
+  const { gearReadout } = await import('../src/game.ts'), t = geared();
+  assert.equal(gearReadout(t, 'armor').find((q) => q.id === 'sockets').value, 4, 'the Pack counts four'); far(t); assert.equal(gearReadout(t, 'armor').find((q) => q.id === 'sockets').value, 5);
+  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /if\(extra&&!socketShown\(save,item,i\)\)return/); assert.match(main, /\(extra\?fifth:ring\)\.append\(b\)/); assert.match(main, /arc-socket-row arc-fifth-row/);
 });

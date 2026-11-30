@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine } from '../src/tesseracts.ts';
-import { TESSERACT_REFINE, refinePrice, refinesOf, refineSource, refineTesseract, refineView } from '../src/tesseract-refine.ts';
+import { TESSERACT_REFINE, refinePrice, refinesOf, refineSource, refineTesseract, refineView, lineStrength } from '../src/tesseract-refine.ts';
+import { tesseractLine } from '../src/tesseracts.ts';
 import { PENTAGON } from '../src/pentagon.ts';
 
 const withGlyphs = (seed = 'REFINE', viscera = 100) => { const s = freshSave(); s.seed = seed; s.skylands = { ...(s.skylands || {}), viscera };
@@ -31,11 +32,13 @@ test('refining charges the glyph\'s price, rerolls only the chosen line by the g
     const r = refineTesseract(s, uid, i); assert.ok(r.ok, r.message);
     g = s.tesseracts.owned.find((q) => q.uid === uid);
     assert.equal(r.cost, price); assert.equal(s.skylands.viscera, held - price, 'charged'); assert.equal(r.held, s.skylands.viscera);
-    assert.deepEqual(g.lines[i], expect, 'the chosen line, cut by the glyph\'s own rules');
+    const better = lineStrength(expect) > lineStrength(before[i]); assert.equal(r.improved, better);
+    assert.deepEqual(g.lines[i], better ? expect : before[i], 'the chosen line: the new cut if stronger, else it holds'); assert.equal(r.rolled, tesseractLine(expect));
+    assert.ok(lineStrength(g.lines[i]) >= lineStrength(before[i]), 'never weaker');
     assert.deepEqual(g.lines.filter((_, j) => j !== i), before.filter((_, j) => j !== i), 'the other lines untouched');
     assert.equal(new Set(g.lines.map((l) => l.k)).size, g.lines.length, 'no effect twice'); assert.ok(TESSERACTS.effects[g.lines[i].k]);
     assert.equal(g.refines, n + 1); assert.equal(refinePrice(g), Math.min(10, 3 + n + 1));
-    assert.match(r.message, /refined/); assert.ok(r.before && r.after);
+    assert.match(r.message, better ? /improved to/ : /held \(rolled /); assert.ok(r.before && r.after);
   }
   assert.equal(s.skylands.viscera, 100 - (3 + 4 + 5 + 6)); assert.equal(refinesOf(s.tesseracts.owned[1]), 0, 'another glyph keeps its own count');
 });
@@ -56,17 +59,17 @@ test('deterministic: the same seed, glyph, count and line give the same cut; a r
   let differs = false; for (let i = 0; i < 8 && !differs; i++) { const c = withGlyphs(`DET${i}`), d = withGlyphs(`DIF${i}`); refineTesseract(c, uid, 3); refineTesseract(d, uid, 3); differs = JSON.stringify(c.tesseracts.owned[0].lines[3]) !== JSON.stringify(d.tesseracts.owned[0].lines[3]); }
   assert.ok(differs, 'the seed decides');
   // successive refinements of the same line draw new rolls (the count is in the source)
-  const e = withGlyphs('COUNT'), seen = new Set(); for (let i = 0; i < 6; i++) { refineTesseract(e, uid, 3); seen.add(JSON.stringify(e.tesseracts.owned[0].lines[3])); }
+  const e = withGlyphs('COUNT'), seen = new Set(); for (let i = 0; i < 6; i++) seen.add(refineTesseract(e, uid, 3).rolled);
   assert.ok(seen.size > 1, 'the count moves the roll');
 });
 
 test('resume: the refinement count and lines survive save and load; the next price and roll follow from them', () => {
   const g = new Game(withGlyphs('RESUME'), 0), uid = g.save.tesseracts.owned[0].uid;
-  const r = g.refineTesseractLine(uid, 1, 'smith'); assert.ok(r.ok, r.message); assert.match(g.message, /refined/);
-  assert.equal(g.defeatNotice.title, 'TESSERACT REFINED'); assert.ok(g.save.narrative.journal.some((j) => j.recordId === `tesseract-refine:${uid}:1`), 'a Journal line');
+  const r = g.refineTesseractLine(uid, 1, 'smith'); assert.ok(r.ok, r.message); assert.match(g.message, r.improved ? /improved to/ : /held \(rolled /);
+  assert.equal(g.defeatNotice.title, r.improved ? 'TESSERACT REFINED' : 'THE LINE HOLDS'); assert.ok(g.save.narrative.journal.some((j) => j.recordId === `tesseract-refine:${uid}:1`), 'a Journal line');
   const snap = clone(g.exportSnapshot(5000)), back = new Game(migrateSave(snap), 6000), q = back.save.tesseracts.owned.find((x) => x.uid === uid);
   assert.equal(q.refines, 1); assert.deepEqual(q.lines, g.save.tesseracts.owned[0].lines); assert.equal(refinePrice(q), 4); assert.equal(back.save.skylands.viscera, 97);
-  const n1 = refineTesseract(clone(back.save), uid, 0), n2 = refineTesseract(g.save, uid, 0); assert.deepEqual(n1.after, n2.after, 'the next roll is the same either side of the reload');
+  const n1 = refineTesseract(clone(back.save), uid, 0), n2 = refineTesseract(g.save, uid, 0); assert.deepEqual([n1.rolled, n1.after], [n2.rolled, n2.after], 'the next roll is the same either side of the reload');
   // a stray count is cleaned on load, never lost or invented
   const odd = clone(snap); odd.tesseracts.owned[0].refines = '2.9'; odd.tesseracts.owned[1].refines = -4; ensureTesseracts(odd);
   assert.equal(odd.tesseracts.owned[0].refines, 2); assert.equal(odd.tesseracts.owned[1].refines, 0); assert.equal(migrateSave(clone(withGlyphs('NONE'))).tesseracts.owned[0].refines, undefined, 'never added to an unrefined glyph');
@@ -78,4 +81,19 @@ test('the refine view and screens show each line as it reads now, the price and 
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /tesseractRefineShelf\(body,'smith',/); assert.match(main, /tesseractRefineShelf\(body,'forge',/);
   assert.match(main, /You hold \$\{v\.held\} Divine Viscera/); assert.match(main, /Line \$\{l\.i\+1\}: \$\{l\.text\}/); assert.match(main, /Refine · \$\{g\.price\} Divine Viscera/);
+});
+
+test('a refine never makes a line weaker (Tim, 2026-11-30): it improves or holds, and says which; the price and count move either way', () => {
+  let held = 0, improved = 0;
+  for (let k = 0; k < 40; k++) { const s = withGlyphs(`KEEP${k}`, 1000), uid = s.tesseracts.owned[0].uid;
+    for (let j = 0; j < 8; j++) { const i = j % 4, g0 = s.tesseracts.owned.find((q) => q.uid === uid), was = clone(g0.lines[i]), n = refinesOf(g0), v = s.skylands.viscera, r = refineTesseract(s, uid, i);
+      const g = s.tesseracts.owned.find((q) => q.uid === uid); assert.ok(r.ok); assert.equal(g.refines, n + 1); assert.equal(s.skylands.viscera, v - r.cost);
+      assert.ok(lineStrength(g.lines[i]) >= lineStrength(was));
+      if (r.improved) { improved++; assert.match(r.message, new RegExp(`improved to ${r.after.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)); }
+      else { held++; assert.deepEqual(g.lines[i], was); assert.equal(r.message, `${g.name}: ${tesseractLine(was)} held (rolled ${r.rolled}) (${r.cost} Divine Viscera; ${s.skylands.viscera} left).`); } } }
+  assert.ok(held > 0 && improved > 0, `${held} held, ${improved} improved`);
+  // strength: any bonus over any cost; bonuses by their share of the top bonus; costs, the smaller the stronger
+  assert.ok(lineStrength({ k: 'move', v: .01, bad: false }) > lineStrength({ k: 'move', v: .01, bad: true }));
+  assert.ok(lineStrength({ k: 'spellDamage', v: .14, bad: false }) > lineStrength({ k: 'spellDamage', v: .129, bad: false }));
+  assert.ok(lineStrength({ k: 'move', v: .03, bad: true }) > lineStrength({ k: 'move', v: .06, bad: true }));
 });

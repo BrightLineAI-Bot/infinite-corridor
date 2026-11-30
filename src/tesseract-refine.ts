@@ -9,7 +9,7 @@
 // Each cut is a hash of the seed, the glyph, its refinement count and the line (`stream`): a reload from before a refinement gives
 // the same line for the same choice, so reloading never fishes for a better roll; the next roll on a glyph moves only when a
 // refinement is paid for.
-import { ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts";
+import { TESSERACTS, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts";
 
 export const TESSERACT_REFINE = Object.freeze({ base: 3, step: 1, cap: 10, stream: "tesseract-refine:v1" });
 
@@ -18,6 +18,16 @@ export const refinesOf = (g) => Math.max(0, Math.floor(Number(g?.refines) || 0))
 // What the next refinement of glyph `g` costs, in Divine Viscera.
 export const refinePrice = (g) => Math.min(TESSERACT_REFINE.cap, TESSERACT_REFINE.base + TESSERACT_REFINE.step * refinesOf(g));
 export const visceraNow = (save) => Math.max(0, Math.floor(Number(save?.skylands?.viscera) || 0));
+// Tim (2026-11-30, his answer): a refinement never makes a line weaker. The cut is rolled as above; if it is not stronger than the
+// line it would replace, the line holds (the price is paid and the count still rises, so the next roll is a new one). Lines are
+// compared by normalised strength, since a cut may change a line's effect or turn a cost into a bonus: any bonus is stronger
+// than any cost; between bonuses the larger share of its effect's top bonus (`good[1]`) is stronger; between costs the smaller
+// share of its effect's top cost (its curse's top where it has one, else its cost's) is stronger.
+export function lineStrength(l) {
+  const E = TESSERACTS.effects[l?.k], v = Math.abs(Number(l?.v) || 0); if (!E) return -Infinity;
+  if (!l.bad) { const top = E.good?.[1] || v || 1; return 1 + v / top; }
+  const top = E.curse?.[1] || E.bad?.[1] || E.bad3?.[1] || v || 1; return -v / top;
+}
 // The price in words (the dais, the Forge and the smiths say it).
 export const REFINE_WORDS = `a line can be refined for Divine Viscera: ${TESSERACT_REFINE.base}, and ${TESSERACT_REFINE.step} more for each refinement that glyph has had, never more than ${TESSERACT_REFINE.cap}.`;
 // The reroll source of glyph `g`'s next refinement of line `i` (pure).
@@ -40,7 +50,9 @@ export function refineTesseract(save, uid, i) {
   if (have < cost) return { ok: false, cost, held: have, message: `Refining a line of ${g.name} takes ${cost} Divine Viscera (you hold ${have}).` };
   const line = rerollTesseractLine(save.seed, refineSource(g, n), g, n);
   if (!line) return { ok: false, cost, held: have, message: `That line of ${g.name} cannot be cut any other way.` };
-  const before = tesseractLine(g.lines[n]); g.lines[n] = line; g.refines = refinesOf(g) + 1;
-  save.skylands.viscera = have - cost; const after = tesseractLine(line);
-  return { ok: true, cost, held: visceraNow(save), refines: g.refines, before, after, message: `${g.name} refined: ${before} becomes ${after} (${cost} Divine Viscera; ${visceraNow(save)} left).` };
+  const before = tesseractLine(g.lines[n]), rolled = tesseractLine(line), improved = lineStrength(line) > lineStrength(g.lines[n]);
+  if (improved) g.lines[n] = line; g.refines = refinesOf(g) + 1; save.skylands.viscera = have - cost;
+  const after = tesseractLine(g.lines[n]), left = `${cost} Divine Viscera; ${visceraNow(save)} left`;
+  return { ok: true, improved, cost, held: visceraNow(save), refines: g.refines, before, after, rolled,
+    message: improved ? `${g.name} refined: ${before} improved to ${after} (${left}).` : `${g.name}: ${before} held (rolled ${rolled}) (${left}).` };
 }

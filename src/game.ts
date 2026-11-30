@@ -96,7 +96,7 @@ import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, s
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, weaponScaling, toolScaling } from "./items.ts";
-import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount } from "./glyphs.ts"; // 2026-11-18: gearReadout
+import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
@@ -1567,7 +1567,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   }
   for (const [id, label] of [["attack", "Attack"], ["reach", "Reach bonus"], ["movement", "Move speed"], ["ward", "Ward"]]) { const v = affixValue(item, id); if (v) row(`affix-${id}`, label, v, id === "attack" ? `+${v}` : `+${Math.round(v * 100)}%`); }
   if (slot === "armor" || slot === "charm") { row("reduction", "Total damage cut", d.damageReduction * 100, `${Math.round(d.damageReduction * 100)}%`); const t = toughness(d.maxHp, d.damageReduction); row("toughness", "Toughness", t, `${t} (health ÷ damage taken)`); } // defence pack: gear gains stay visible when the cut barely moves
-  if (slot !== "charm") row("sockets", "Sockets", socketCount(item));
+  if (slot !== "charm") row("sockets", "Sockets", socketsShown(save, item)); // 2026-11-30: a locked fifth is not counted (glyphs.ts socketsShown)
   const cap = upgradeLimit(item, save); // refinement (items.ts REFINEMENT): +20 once it is open
   row("rank", "Rank", rank, `+${rank}`);
   row("cap", "Rank cap", cap, `+${cap}`);
@@ -12120,8 +12120,8 @@ export class Game {
   refineTesseractLine(uid, i, where = "forge") {
     const r = refineTesseract(this.save, uid, i); this.message = r.message; if (!r.ok) return r;
     const g = this.save.tesseracts.owned.find((q) => q.uid === uid), at = { forge: "Sela's forge", smith: "a smith's anvil", dais: "the Transit dais" }[where] || "the forge";
-    journalOnce(this.save, `tesseract-refine:${uid}:${r.refines}`, `${g.name}, refined at ${at} for ${r.cost} Divine Viscera: ${r.before} became ${r.after}.`, "Tesseract glyphs");
-    this.defeatNotice = { title: "TESSERACT REFINED", detail: `${g.name} · ${r.after}`, kind: "discovery" }; this.sync?.();
+    journalOnce(this.save, `tesseract-refine:${uid}:${r.refines}`, `${g.name}, refined at ${at} for ${r.cost} Divine Viscera: ${r.improved ? `${r.before} improved to ${r.after}` : `${r.before} held (rolled ${r.rolled})`}.`, "Tesseract glyphs");
+    this.defeatNotice = { title: r.improved ? "TESSERACT REFINED" : "THE LINE HOLDS", detail: r.improved ? `${g.name} · ${r.after}` : `${r.before} held (rolled ${r.rolled})`, kind: "discovery" }; this.sync?.();
     return r;
   }
   // The dais: Transit, to the Pentagon's front door (its first gate, outside) and nowhere else.

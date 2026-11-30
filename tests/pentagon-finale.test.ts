@@ -229,7 +229,7 @@ test('the dais: one free reroll of a Tesseract line, then refinement for Divine 
   g.save.skylands = { ...(g.save.skylands || {}), viscera: 2 }; g.refreshDais(d); assert.match(d.actionLabels[`pick:${uid}`], /Refine a line of .* \(refine: 3 Divine Viscera; you hold 2\)/);
   g.interact(`pick:${uid}`, d.id); const r2 = g.interact(`reroll:${uid}:2`, d.id); assert.ok(!r2.ok); assert.match(r2.message, /takes 3 Divine Viscera \(you hold 2\)/); assert.equal(H(g, P).pentRerolls, 1, 'nothing spent');
   g.save.skylands.viscera = 14; const l3 = JSON.parse(JSON.stringify(g.save.tesseracts.owned[0].lines)); g.interact(`pick:${uid}`, d.id); const r3 = g.interact(`reroll:${uid}:2`, d.id); assert.ok(r3.ok, r3.message); assert.equal(g.save.skylands.viscera, 11); assert.equal(H(g, P).pentRerolls, 1, 'the free count is not touched');
-  assert.notDeepEqual(g.save.tesseracts.owned[0].lines[2], l3[2]); assert.equal(g.save.tesseracts.owned[0].refines, 1);
+  assert.match(r3.message, /improved to|held \(rolled /); if (/improved to/.test(r3.message)) assert.notDeepEqual(g.save.tesseracts.owned[0].lines[2], l3[2]); else assert.deepEqual(g.save.tesseracts.owned[0].lines[2], l3[2]); /* 2026-11-30: a refine never weakens a line */ assert.equal(g.save.tesseracts.owned[0].refines, 1);
   // again: the price rises; with too little left for any glyph, Act is Transit
   g.interact(`pick:${uid}`, d.id); const r4 = g.interact(`reroll:${uid}:3`, d.id); assert.ok(r4.ok, r4.message); assert.equal(g.save.skylands.viscera, 7); assert.equal(g.save.tesseracts.owned[0].refines, 2);
   g.save.skylands.viscera = 2; const r5 = g.interact(undefined, d.id); assert.ok(r5.ok); assert.equal(g.area, 'overworld', 'Act is Transit now');
