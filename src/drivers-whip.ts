@@ -4,7 +4,8 @@
 //
 // THE WHIP (DRIVERS_WHIP): a long-range primary that scales with Finesse (stamina), as the Cinder Pike and the Fourfold
 // Daggers do (items.ts WEAPON_SCALING). A press is one lash (the plain press, PRIMARY_PRESS: no weighted wind-up, the reach is
-// its weight): a narrow line `profile.range` tiles long. Three lashes make a combo (forehand, backhand, then the overhead
+// its weight): an S swept from the hand `profile.range` tiles along the aim, slim at the hand and wide at the tip, that lingers
+// `lash.linger` s and strikes each foe that enters it once (DRIVERS_WHIP.lash; castLash, tickWhipLashes). Three lashes make a combo (forehand, backhand, then the overhead
 // crack); each step lands `share` of a hit and lays `stacks` Cripple stacks of the whip's own strength (`cripple` of a
 // Finesse source's, so the stacks and the lash together keep parity, below). A press more than `window` s after the last
 // starts the combo again. Found once per world (DRIVERS_WHIP_FIND); after that it is forged at Sela's forge (WHIP_RECIPE).
@@ -31,21 +32,34 @@
 // The whip itself is an ordinary item (name and property below). Unknown fields are kept.
 //
 // Bounds: the clones, their lash flashes and Breach's blasts are fixed pools made once per Game and reused; Breach's sources are
-// read into a fixed scratch list. Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
+// read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
+// samples in preallocated typed arrays and at most `lash.maxHits` foes; runtime only, never saved: a reload, a new area or a
+// death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
 import { hashSeed } from "./random.ts";
 import { crippleStacks, clearCripple } from "./cripple.ts";
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
   text: "A long lash of braided black hide with a green-lit cracker. Each lash lays Cripple; the third of a combo cracks overhead and lays more.",
-  // items.ts PRIMARY_PROFILES["primary-drivers-whip"]: a narrow line (arc°) out to `range` tiles, `damage` the base of a hit.
+  // items.ts PRIMARY_PROFILES["primary-drivers-whip"]: `range` tiles of reach, `damage` the base of a hit; the lash itself strikes
+  // with its S (`lash`, below); `arc` is the narrow line other copies of a swing still read (the Shadow Clone's).
   profile: Object.freeze({ shape: "lash", range: 3.3, arc: 20, damage: 6 }),
-  // The combo: each lash's share of a hit, its Cripple stacks, and the drawn lash's bend (presentation: +1 curls to the aim's right).
+  // The combo: each lash's share of a hit, its Cripple stacks, the drawn lash's bend (presentation: +1 curls to the aim's right),
+  // and its S (DRIVERS_WHIP.lash): `curl` the S's sway either side of the aim line (tiles; + bellies first to the aim's right, so
+  // the backhand mirrors the forehand), `tip` the S's full width at its far end (tiles). The crack is nearly straight, widest at the tip.
   steps: Object.freeze([
-    Object.freeze({ name: "forehand", share: .6, stacks: 1, bend: 1 }),
-    Object.freeze({ name: "backhand", share: .6, stacks: 1, bend: -1 }),
-    Object.freeze({ name: "crack", share: .8, stacks: 2, bend: 0 }),
+    Object.freeze({ name: "forehand", share: .6, stacks: 1, bend: 1, curl: .45, tip: .8 }),
+    Object.freeze({ name: "backhand", share: .6, stacks: 1, bend: -1, curl: -.45, tip: .8 }),
+    Object.freeze({ name: "crack", share: .8, stacks: 2, bend: 0, curl: .12, tip: 1 }),
   ]), // ×0.8 in the Cripple kit balance pass (Tim, 2026-11-29; was .75/.75/1): the kit led a Might build ~1.3x on one foe early
+  // A lash's hit (Tim, 2026-11-30: "an S that lingers for about a second, wider at the far end, slimmer near the Wayfarer"): the
+  // S runs from the hand `profile.range` tiles along the aim (its reach grows with the reach bonuses, as before), its centre line
+  // `samples` points (one full sine of `curl`), its width from `widthNear` at the hand to the step's `tip`. A foe whose body
+  // overlaps it is struck; it is cut square at the reach and where it meets a wall. It lingers `linger` s: each foe that enters
+  // it then takes the lash's hit once (at most `maxHits` foes a lash). `pool` live at once (three lashes and their glyph echoes at
+  // the fastest press; a further one replaces the oldest). Drawn: the hide unfurls over `unfurl` s (still under reduced motion),
+  // the area's band at `band` alpha, both fading over the linger.
+  lash: Object.freeze({ widthNear: .3, linger: 1, samples: 13, pool: 6, maxHits: 24, unfurl: .1, band: .24 }),
   window: 1.1, // seconds: a press later than this after the last begins the combo again
   cripple: .5, // the strength of its stacks, as a share of a Finesse source's (cripple.ts crippleStrength of the weapon bonus)
   stun: Object.freeze({ ordinary: .14, boss: .06 }), recoil: .12, // a light stagger a lash (the stagger governor still applies)
@@ -311,6 +325,80 @@ export function breachRelease(game, now, power) {
   return n;
 }
 
+// ---------------------------------------------------------------- the lash's lingering S (runtime, game.whipLashes)
+const freshS = () => ({ on: false, seq: 0, age: 0, step: 1, curl: 0, tip: 0, range: 0, ox: 0, oy: 0, dx: 1, dy: 0, n: 0, cut: false,
+  xs: new Float64Array(DRIVERS_WHIP.lash.samples), ys: new Float64Array(DRIVERS_WHIP.lash.samples), ws: new Float64Array(DRIVERS_WHIP.lash.samples),
+  hits: new Array(DRIVERS_WHIP.lash.maxHits).fill(null), nh: 0, hit: null });
+export function createLashPool(open = null) { return { seq: 0, open, lashes: Array.from({ length: DRIVERS_WHIP.lash.pool }, freshS) }; }
+const lashPool = (game) => (game.whipLashes ||= createLashPool(typeof game.whipOpen === "function" ? (x, y) => game.whipOpen(x, y) : null));
+// The S of combo step `step` into lash record `L`: from (ox, oy) along (dx, dy), `range` tiles. `open(x, y)` false: a wall; the
+// S stops at the last open point before it (checked every quarter tile). Pure on `L`; nothing allocated.
+export function traceLash(L, ox, oy, dx, dy, range, step, open = null) {
+  const S = DRIVERS_WHIP.lash, q = whipStep(step), m = Math.hypot(Number(dx) || 0, Number(dy) || 0), ux = m > 0 ? dx / m : 1, uy = m > 0 ? dy / m : 0, nx = -uy, ny = ux, N = L.xs.length, R = Math.max(0, Number(range) || 0);
+  L.step = DRIVERS_WHIP.steps.indexOf(q) + 1; L.curl = q.curl; L.tip = q.tip; L.range = R; L.ox = ox; L.oy = oy; L.dx = ux; L.dy = uy; L.cut = false;
+  L.xs[0] = ox; L.ys[0] = oy; L.ws[0] = S.widthNear; L.n = 1; let px = ox, py = oy;
+  for (let i = 1; i < N; i++) {
+    const t = i / (N - 1), off = q.curl * Math.sin(2 * Math.PI * t), x = ox + ux * R * t + nx * off, y = oy + uy * R * t + ny * off, w = S.widthNear + (q.tip - S.widthNear) * t;
+    if (open) {
+      const k = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) * 4)); let stop = 0;
+      for (let j = 1; j <= k; j++) if (!open(px + (x - px) * j / k, py + (y - py) * j / k)) { stop = j; break; }
+      if (stop) { const f = (stop - 1) / k; if (f > 0) { const w0 = L.ws[L.n - 1]; L.xs[L.n] = px + (x - px) * f; L.ys[L.n] = py + (y - py) * f; L.ws[L.n] = w0 + (w - w0) * f; L.n++; } L.cut = true; break; }
+    }
+    L.xs[L.n] = x; L.ys[L.n] = y; L.ws[L.n] = w; L.n++; px = x; py = y;
+  }
+  return L;
+}
+// Whether a body of radius `r` at (x, y) overlaps lash `L`'s S: within half the S's width there (plus its radius) of the centre
+// line, not past the reach (cut square there, as the old line was: `range` + the body beyond a standard one), and with open
+// ground between it and the S (a wall between them shields it). Pure; nothing allocated.
+export function lashTouches(L, x, y, r = .38, open = null) {
+  if (!L || L.n < 2) return false;
+  const pad = Math.max(0, r - .38); if ((x - L.ox) * L.dx + (y - L.oy) * L.dy > L.range + pad) return false;
+  let best = Infinity, bx = 0, by = 0, bd = 0;
+  for (let i = 1; i < L.n; i++) {
+    const ax = L.xs[i - 1], ay = L.ys[i - 1], vx = L.xs[i] - ax, vy = L.ys[i] - ay, l2 = vx * vx + vy * vy, u = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / l2)) : 0;
+    const cx = ax + vx * u, cy = ay + vy * u, d = Math.hypot(x - cx, y - cy), margin = d - ((L.ws[i - 1] + (L.ws[i] - L.ws[i - 1]) * u) / 2 + r);
+    if (margin < best) { best = margin; bx = cx; by = cy; bd = d; }
+  }
+  if (best > 0) return false;
+  if (open) { const k = Math.ceil(bd * 4); for (let j = 1; j < k; j++) if (!open(bx + (x - bx) * j / k, by + (y - by) * j / k)) return false; }
+  return true;
+}
+const lashHas = (L, e) => { for (let i = 0; i < L.nh; i++) if (L.hits[i] === e) return true; return false; };
+function endLash(L) { L.on = false; L.hit = null; for (let i = 0; i < L.nh; i++) L.hits[i] = null; L.nh = 0; }
+// A lash (game.ts primaryAttack): its S into the pool (a free record, else the oldest's), walls cut. The caller sets `hit` (the
+// swing's record for game.meleeHitFoe) once its damage is known.
+export function castLash(game, ox, oy, dx, dy, range, step) {
+  const K = lashPool(game); let f = null, old = null;
+  for (const L of K.lashes) { if (!L.on) { f = L; break; } if (!old || L.age > old.age) old = L; }
+  f ||= old; endLash(f); traceLash(f, ox, oy, dx, dy, range, step, K.open);
+  K.seq = (K.seq + 1) % 1e9; f.seq = K.seq; f.on = true; f.age = 0; return f;
+}
+// The foes a lash strikes on its first frame (each marked, so the linger never strikes it again). Allocates the result only, as
+// primaryAttackHits does.
+export function lashFirstHits(game, L, enemies) {
+  const out = [], open = game.whipLashes?.open || null;
+  for (const e of enemies || []) { if (L.nh >= L.hits.length) break; if (typeof game.whipLashFoe === "function" && !game.whipLashFoe(e)) continue; if (!lashTouches(L, e.x + .5, e.y + .45, bodyR(e), open)) continue; L.hits[L.nh++] = e; out.push(e); }
+  return out;
+}
+// Every frame (game.ts update): each live lash ages; while it lingers, each foe that enters it takes its hit once (game.meleeHitFoe).
+export function tickWhipLashes(game, dt, now = 0) {
+  const K = game.whipLashes; if (!K) return;
+  if (!(game.player?.hp > 0)) { clearWhipLashes(game); return; }
+  const t = num(dt, 0, .25), S = DRIVERS_WHIP.lash; let struck = false;
+  for (const L of K.lashes) {
+    if (!L.on) continue; L.age += t; if (!(L.age < S.linger)) { endLash(L); continue; }
+    if (!L.hit || L.nh >= L.hits.length) continue;
+    for (const e of game.enemies || []) {
+      if (lashHas(L, e) || !game.whipLashFoe(e) || !lashTouches(L, e.x + .5, e.y + .45, bodyR(e), K.open)) continue;
+      L.hits[L.nh++] = e; game.meleeHitFoe(e, L.hit, now); struck = true; if (L.nh >= L.hits.length) break;
+    }
+  }
+  if (struck && typeof game.reconcileConsequences === "function") game.reconcileConsequences();
+}
+export function clearWhipLashes(game) { const K = game?.whipLashes; if (K) for (const L of K.lashes) endLash(L); }
+export const lashesLive = (game) => { let n = 0; for (const L of game?.whipLashes?.lashes || []) if (L.on) n++; return n; };
+
 // ---------------------------------------------------------------- presentation
 const PT = { x: 0, y: 0 };
 const cloneAlpha = (c) => Math.max(0, Math.min(1, c.left / CRIPPLE_CLONE.fade, (c.life - c.left) / .25));
@@ -331,21 +419,45 @@ export function drawCloneBody(ctx, x, y, u, alpha, t, still) {
   ctx.restore();
 }
 function lashPath(ctx, x0, y0, x1, y1, bend) { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, nx = -(y1 - y0), ny = x1 - x0; ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx + nx * bend, my + ny * bend, x1, y1); }
-// The whip's crack on the floor (main.ts's melee overlay, both views): the lash out along the aim, curling to the step's side,
-// a bright snap at the tip. `q`: the strike geometry (x, y, dx, dy, range); `k` 0..1 the strike's progress; `bend` the step's.
-export function drawLashCrack(ctx, q, sx, sy, s, k, bend = 0) {
-  const L = DRIVERS_WHIP.look, out = Math.min(1, k * 2.2), fade = k < .45 ? 1 : Math.max(0, 1 - (k - .45) / .55), x0 = sx(q.x), y0 = sy(q.y), R = q.range * s * out;
-  const x1 = x0 + q.dx * R, y1 = y0 + q.dy * R, curl = (bend || 0) * .22 * (1 - out * .6);
-  ctx.save(); ctx.lineCap = "round";
-  ctx.globalAlpha = .35 * fade; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(4, s * .16); ctx.beginPath(); lashPath(ctx, x0, y0, x1, y1, curl); ctx.stroke();
-  ctx.globalAlpha = .95 * fade; ctx.strokeStyle = L.hide; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); lashPath(ctx, x0, y0, x1, y1, curl); ctx.stroke();
-  ctx.strokeStyle = L.hideHi; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); lashPath(ctx, x0, y0, x1, y1, curl); ctx.stroke();
-  if (out >= 1) { const r = s * .22 * fade; ctx.globalAlpha = fade; ctx.strokeStyle = L.crack; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; ctx.moveTo(x1 + Math.cos(a) * r * .3, y1 + Math.sin(a) * r * .3); ctx.lineTo(x1 + Math.cos(a) * r, y1 + Math.sin(a) * r); } ctx.stroke();
-    ctx.fillStyle = L.cracker; ctx.beginPath(); ctx.arc(x1, y1, Math.max(2, s * .06), 0, 7); ctx.fill(); }
+// One lash's S on the floor (main.ts's combat overlay, both views: Close View draws it on its floor), from its record: the band
+// is the area it strikes (the same samples and widths lashTouches reads), the hide runs along its centre line, unfurling over
+// `lash.unfurl` s, with the cracker's snap at the tip; all of it fades over the linger. `still` (reduced motion): a static fading S.
+function drawSLash(ctx, L, sx, sy, s, age, still) {
+  const S = DRIVERS_WHIP.lash, Lk = DRIVERS_WHIP.look, n = L.n; if (n < 2) return;
+  const k = Math.max(0, Math.min(1, age / S.linger)), fade = 1 - k * k * (3 - 2 * k), out = still ? 1 : Math.min(1, age / S.unfurl);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); // the band: one side out, the other back (each point's normal from its neighbours)
+  for (let side = 1, pass = 0; pass < 2; pass++, side = -1) for (let c = 0; c < n; c++) {
+    const i = pass ? n - 1 - c : c, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), vx = L.xs[b] - L.xs[a], vy = L.ys[b] - L.ys[a], m = Math.hypot(vx, vy) || 1, h = L.ws[i] / 2 * side;
+    const X = sx(L.xs[i] - vy / m * h), Y = sy(L.ys[i] + vx / m * h); if (!pass && !c) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+  }
+  ctx.closePath(); ctx.globalAlpha = S.band * fade; ctx.fillStyle = Lk.glow; ctx.fill(); ctx.globalAlpha = .5 * fade; ctx.strokeStyle = Lk.glow; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke();
+  const end = (n - 1) * out, last = Math.floor(end), f = end - last, tx = last < n - 1 ? L.xs[last] + (L.xs[last + 1] - L.xs[last]) * f : L.xs[n - 1], ty = last < n - 1 ? L.ys[last] + (L.ys[last + 1] - L.ys[last]) * f : L.ys[n - 1];
+  for (let pass = 0; pass < 3; pass++) { // the hide: a glow, the braid, its highlight
+    ctx.globalAlpha = (pass ? .95 : .35) * fade; ctx.strokeStyle = pass === 0 ? Lk.glow : pass === 1 ? Lk.hide : Lk.hideHi; ctx.lineWidth = pass === 0 ? Math.max(4, s * .16) : pass === 1 ? Math.max(2, s * .07) : Math.max(1, s * .025);
+    ctx.beginPath(); ctx.moveTo(sx(L.xs[0]), sy(L.ys[0])); for (let i = 1; i <= last; i++) ctx.lineTo(sx(L.xs[i]), sy(L.ys[i])); if (f > 0) ctx.lineTo(sx(tx), sy(ty)); ctx.stroke();
+  }
+  const X1 = sx(tx), Y1 = sy(ty), snap = out >= 1 && age < S.unfurl + Lk.crackLife;
+  if (snap && !still) { const r = s * .22 * (1 - (age - S.unfurl) / Lk.crackLife * .5); ctx.globalAlpha = fade; ctx.strokeStyle = Lk.crack; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; ctx.moveTo(X1 + Math.cos(a) * r * .3, Y1 + Math.sin(a) * r * .3); ctx.lineTo(X1 + Math.cos(a) * r, Y1 + Math.sin(a) * r); } ctx.stroke(); }
+  if (out >= 1) { ctx.globalAlpha = fade; ctx.fillStyle = Lk.cracker; ctx.beginPath(); ctx.arc(X1, Y1, Math.max(2, s * .06), 0, 7); ctx.fill(); }
   ctx.restore();
 }
+// Every live lash (main.ts's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
+export function drawWhipLashes(ctx, game, sx, sy, s) {
+  const K = game?.whipLashes; if (!K) return;
+  const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  for (const L of K.lashes) if (L.on) drawSLash(ctx, L, sx, sy, s, L.age, still);
+}
+// A lash's S for a strike geometry `q` (x, y, dx, dy, range; `step`, else the step `bend` names) on open ground, `k` 0..1 through
+// its linger: the drawing without a live record (previews, tests). The game draws its live lashes with drawWhipLashes.
+const PREVIEW = freshS();
+export function drawLashCrack(ctx, q, sx, sy, s, k, bend = 0, still = false) {
+  const step = Number(q?.step) || (bend > 0 ? 1 : bend < 0 ? 2 : 3);
+  traceLash(PREVIEW, Number(q?.x) || 0, Number(q?.y) || 0, Number(q?.dx) || 0, Number(q?.dy) || 0, Number(q?.range) || 0, step);
+  drawSLash(ctx, PREVIEW, sx, sy, s, Math.max(0, Math.min(1, Number(k) || 0)) * DRIVERS_WHIP.lash.linger, still);
+}
 // The whip in hand (Standard View, renderer.ts, after the body): a short wrapped grip, and at rest the lash in a loose coil at
-// the hip; while a lash is out (`lashing`) only the grip, the lash drawn by drawLashCrack. (x, y): the Wayfarer's centre in pixels.
+// the hip; while a lash is out (`lashing`) only the grip, the lash drawn by drawWhipLashes. (x, y): the Wayfarer's centre in pixels.
 export function drawDriversWhipStd(ctx, x, y, s, facing, lashing, aim) {
   const L = DRIVERS_WHIP.look, side = facing === "left" ? -1 : 1, hx = x + side * s * .26, hy = y - s * .02;
   ctx.save(); ctx.lineCap = "round";
@@ -402,10 +514,11 @@ export function drawCrippleClones(ctx, game, toScreen, s, t, capture = null) {
     }
   } finally { ctx.restore(); }
 }
-// Close View's lifted lash (close-view-companion-models.ts whipLash) while a lash is out: the whip from the hand out along the
-// aim, `range` long, fading through the strike. Null when no lash is out.
+// Close View's lifted lash (close-view-companion-models.ts whipLash, whipLashFore, whipLashBack) while a lash is out: the whip
+// from the hand out along the aim, `range` long, in its step's S (the crack nearly straight), fading through the strike; the S
+// it strikes lingers on the floor (drawWhipLashes). Null when no lash is out.
 export function lashPresentation(game, now) {
   const p = game?.player, q = p?.meleeStrike; if (!q || q.shape !== "lash" || !(now < (p.meleeUntil || 0))) return null;
   const k = 1 - Math.max(0, (p.meleeUntil - now) / 240);
-  return { kind: "whipLash", x: p.x + .5, y: p.y + .82, yaw: Math.atan2(q.dy, q.dx), scale: Math.max(.4, q.range / 3.2) * Math.min(1, .35 + k * 1.6), alpha: k < .6 ? 1 : Math.max(0, 1 - (k - .6) / .4), pose: "idle", lift: 0 };
+  return { kind: q.step === 1 ? "whipLashFore" : q.step === 2 ? "whipLashBack" : "whipLash", x: p.x + .5, y: p.y + .82, yaw: Math.atan2(q.dy, q.dx), scale: Math.max(.4, q.range / 3.2) * Math.min(1, .35 + k * 1.6), alpha: k < .6 ? 1 : Math.max(0, 1 - (k - .6) / .4), pose: "idle", lift: 0 };
 }

@@ -35,7 +35,7 @@ import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatch
 import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
 import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO } from "./monster-pack.ts";
 import { STEGO_BAIT } from "./stego-bait.ts"; // the Stego Bait (Pack → Supplies)
-import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawLashCrack } from "./drivers-whip.ts";
+import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.ts";
 import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.ts"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
 import { MITE, MITE_RECIPE, craftInfectorMite, miteRecipeOpen, mitesCarried } from "./infector-mite.ts";
 import { KI_BLAST_ITEM, forgeKiBlast, kiBlastOpen, kiBlastsCarried } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29): Pack → Supplies, its forge row at Sela's // the Infector Mite (Pack → Supplies, a slot set to Item)
@@ -1546,8 +1546,8 @@ function drawTruthfulCombatGeometry(layer = null) {
     ctx.stroke();
   }
   if (g.swing && layer) drawSwingSweep(ctx, g.swing, sx, sy, s); // Close View's floor; Standard View draws it with the Wayfarer (renderer.ts)
-  if (g.melee?.shape === "lash") drawLashCrack(ctx, g.melee, sx, sy, s, 1 - Math.max(0, (game.player.meleeUntil - (game.lastUpdateNow ?? performance.now())) / 240), Number(g.melee.bend) || 0); // the Driver's Whip: the lash, not the sweep (drivers-whip.ts)
-  else if (g.melee) {
+  drawWhipLashes(ctx, game, sx, sy, s); // the Driver's Whip: each lash's S, lingering and fading, drawn from the very samples it strikes with (drivers-whip.ts)
+  if (g.melee && g.melee.shape !== "lash") {
     const q = g.melee,
       a = Math.atan2(q.dy, q.dx),
       half = (q.arc * Math.PI) / 360,
