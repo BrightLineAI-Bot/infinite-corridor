@@ -11,6 +11,7 @@ import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, cre
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
 import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.ts";
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.ts'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
+import { STRIDER_RIG, striderRiding } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider stands up in its cowl, the rig drawn under her
 import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.ts';
 import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.ts';
 import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.ts';
@@ -4074,6 +4075,8 @@ export const closeViewPrimaryWeaponKind = (item) => primaryCarryKind(item);
 // `maxMs`; then, or at once when the asset is unavailable, the native body stands in as before. The real model fades in over
 // `fadeMs` after a wait (reduced motion: at once). Presentation only.
 export const CLOSE_VIEW_HERO_WAIT = Object.freeze({ maxMs: 6000, fadeMs: 240 });
+// Riding the Strider Rig in Close View: on land (not aboard, not on a beast).
+const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overworld' && g.save.boat?.aboard) && !g.mountRide?.();
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
   vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
@@ -4084,6 +4087,7 @@ const MODEL_STATE = {
   // CLOSE_VIEW_WATER: the swimmer's clocks and pace (close-view-hero.ts swimPose), the swim's two phases, the waterline the body
   // is cut at this frame (x, y, the water's height, the radius squared; 0: none), the skiff drawn under the Wayfarer aboard
   heroSwim: { stroke: 0, tread: 0, move: 0, weight: 1 }, swimPhases: new Float64Array(2), waterline: new Float32Array(4), waterRing: new Float32Array(4),
+  strider: { kind: 'striderRig', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false }, // the Strider Rig under the rider
   skiff: { kind: 'playerSkiff', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1.3, alpha: 1, reduceMotion: false },
   heroAction: { kind: '', profile: '', phase: 0, durationMs: 0, yaw: 0 },
   consumeCurrent:{area:'overworld',areaId:'',levelId:'root'},consumeSample:{active:false,kind:'',itemKind:'',phase:0,elapsedMs:0,remainingMs:0,durationMs:0},
@@ -4527,7 +4531,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     // carries the body (no gait); every figure sits at its own depth in the water (closeViewWaterLift)
     const afloat = who === player ? water : null, carried = !!afloat && (afloat.pose === 'stand' || afloat.pose === 'hover');
     const diving = !!afloat && (afloat.mode === 'robotSea' || afloat.mode === 'suitSea') && now < (g.subDiveUntil || 0);
-    const swimMove = afloat?.pose === 'swim' ? Math.max(0, Math.min(1, track.pace * 3)) : 0, waterZ = afloat ? closeViewWaterLift(afloat, now - (g.presentationPausedMs || 0), reduce, diving, swimMove) : 0;
+    const swimMove = afloat?.pose === 'swim' ? Math.max(0, Math.min(1, track.pace * 3)) : 0, waterZ = (afloat ? closeViewWaterLift(afloat, now - (g.presentationPausedMs || 0), reduce, diving, swimMove) : 0) + (who === player && closeViewStriding(g) ? STRIDER_RIG.view.closeLift : 0); // the Strider Rig lifts the rider into its cowl
     let pose = defeat ? "death" : stunned ? "knockdown" : presentation?.stagger ? "idle" : bodyHit && !layered ? "hit" : monsterAction?.semanticPose ? 'semantic' : attack ? profilePose : charge != null ? 'fistCharge' : cast ? "cast" : winding ? "windup" : jump ? "jump" : track.pace > .01 && !carried ? "walk" : "idle";
     let drink=null;
     if (who === player && (!form || form.kind === 'playerIronFists') &&
@@ -4682,7 +4686,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.x = actor.x; input.y = actor.y;
         input.groundZ = surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY); input.charge = state.shadowDash.charge; input.rushGrip = state.shadowDash.kind === 'cleaver' ? state.shadowDash.charge : 0; /* the Lava Slash rush: the blade low and trailing */
         input.liftZ = closeViewActorLift(d, true) + waterZ; input.yaw = actor.yaw;
-        input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
+        input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' || closeViewStriding(g) /* the rig walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
         input.swim = null;
         if (afloat?.pose === 'swim') { const sw = state.heroSwim, ph = closeViewSwimPhases(track.phase, input.nowMs, reduce, state.swimPhases); sw.stroke = ph[0]; sw.tread = ph[1]; sw.move = swimMove; sw.weight = 1; input.swim = sw; }
         input.powerSuit = form?.kind === 'playerPowerSuit';
@@ -4813,6 +4817,11 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     if (water.hull) { const k = state.skiff; k.x = a.x; k.y = a.y; k.yaw = a.yaw; k.reduceMotion = reduce; k.alpha = a.alpha ?? 1;
       k.z = surface - .08 + (reduce ? 0 : water.bob * Math.sin((now - (g.presentationPausedMs || 0)) / water.bobMs)); const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); }
   }
+  // The Strider Rig (strider-rig.ts): its cowl and three legs under the rider (outside the actor cap, as the skiff), walking with her pace.
+  { const rider = closeViewStriding(g) ? state.tracks.get(player) : null;
+    if (rider?.actor && rider.at === now) { const a = rider.actor, k = state.strider; k.x = a.x; k.y = a.y; k.yaw = a.yaw; k.reduceMotion = reduce; k.alpha = a.alpha ?? 1;
+      k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true); k.phase = rider.phase || 0; k.pace = reduce ? 0 : Math.max(0, Math.min(1, rider.pace || 0)); k.pose = k.pace > .01 ? 'walk' : 'idle';
+      const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); } }
   const admitAux = (it, d) => {
     const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;

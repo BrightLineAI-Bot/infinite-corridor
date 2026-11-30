@@ -87,7 +87,26 @@ const plagueMine=[
   part(E6L,.13,0,.075,.022,.022,.02,mineGlow),part(E6L,-.13,0,.075,.022,.022,.02,mineGlow),
 ];
 for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),sn=Math.sin(a);plagueMine.push(tube([[c*.13,sn*.13,.07,.024],[c*.23,sn*.23,.12,0]],mineBone,0,0,0,3));} // 48 + 24 + 36 + 24 = 132 triangles
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,plagueMine});
+// The Strider Rig (strider-rig.ts; close-view.ts draws it under the rider, who stands STRIDER_RIG.view.closeLift up in its cowl):
+// a graphite hip cowl round her legs with a pale rim, a hip gatling on the right, a rocket rack on the left, and three spindly
+// spider legs (one ahead, two behind at 120 degrees), each raised to a brass knee and down to a small foot; the legs swing with
+// the walk (swing 1 / -1). Model +X heading, +Z up, in tiles. The jet (striderJet) is the burst dodge's flame along +X.
+const rigCowl=0x5d6670,rigRim=0xaab3bc,rigLeg=0x3a3f46,rigJoint=0xc9a24a,rigGun=0x23272c,rigRack=0xd8dee5;
+const striderRig=[
+  part(E8,0,0,.82,.27,.25,.34,rigCowl,0,0,.82,0,true),
+  part(E6,0,0,1.12,.25,.23,.05,rigRim,0,0,1.12,0,true),
+  block(.16,-.27,.86,.22,.05,.05,rigGun),block(.39,-.27,.86,.04,.035,.035,0xffe08a),
+  block(-.06,.29,.95,.12,.07,.12,rigRack),
+];
+for(let k=0;k<3;k++){const a=k*Math.PI*2/3,c=Math.cos(a),sn=Math.sin(a);striderRig.push(
+  tube([[c*.18,sn*.18,.6,.035],[c*.46,sn*.46,.98,.026],[c*.66,sn*.66,.02,.016]],rigLeg,k===0?1:-1,c*.18,.6,4),
+  part(E6,c*.46,sn*.46,.98,.045,.045,.045,rigJoint,k===0?1:-1,c*.18,.6),
+);}
+const striderJet=[
+  tube([[0,0,0,.1],[.25,0,0,.07],[.55,0,0,0]],0xffb347,0,0,0,5),
+  tube([[0,0,0,.055],[.32,0,0,0]],0xfff1b8,0,0,0,4),
+];
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,plagueMine,striderRig,striderJet});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 
