@@ -1492,6 +1492,7 @@ const ART_POSE = Object.freeze({
   transpose: Object.freeze({ raise: 2.2, plant: 1.9, free: .6, bend: .36, crouch: .24, raiseEnd: .3, plantAt: .3, plantLen: .18 }),
   breach: Object.freeze({ raise: 2.7, crack: 1.55, elbow: .5, free: .95, spread: .55, arch: .16, bend: .34, crouch: .22, raiseEnd: .3, crackAt: .3, crackLen: .12 }), // the Driver's Whip's art (drivers-whip.ts BREACH): the whip high, cracked down, the free hand flung out
   charge: Object.freeze({ lean: .12, turn: .22, draw: .5, crouch: .5, drop: .12 }),
+  broil: Object.freeze({ raise: 1.6, plant: 1.5, free: .8, bend: .3, crouch: .3, raiseEnd: .3, plantAt: .3, plantLen: .18 }), // the Sentinel Rig's art (sentinel-rig.ts BROIL): her hands raised, then driven down with the arms into the ground (the transpose plant, deeper)
 });
 function weaponArtPose(state,pose,art,p,reducedMotion){
   const A=ART_POSE[art];if(!A)return;const env=Math.min(1,smoothstep(p/.08),smoothstep((1-p)/.22))*(reducedMotion?.7:1);if(!(env>0))return;
@@ -1503,7 +1504,7 @@ function weaponArtPose(state,pose,art,p,reducedMotion){
   else if(art==='ki-blast'){const k=smoothstep(p/A.at)*env;for(const [sh,el,side] of [[12,11,1],[22,21,-1]]){rotateX(pose,sh,-A.push*k);rotateZ(pose,sh,side*A.close*k);rotateX(pose,el,A.elbow*k);}rotateX(pose,27,A.lean*k);state.clip='derived-ki-blast';}
   else if(art==='blade-stream'){const whirl=reducedMotion?0:Math.sin(p*Math.PI*2*A.turns)*A.whirl;rotateZ(pose,12,-A.spread*env);rotateZ(pose,22,A.spread*env);rotateY(pose,27,whirl*env);rotateX(pose,27,A.lean*env);state.clip='derived-blade-stream';}
   else if(art==='breach'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.crackAt)/A.crackLen);rotateX(pose,22,(-A.raise*up+A.crack*down)*env);rotateX(pose,21,-A.elbow*up*(1-down)*env);rotateX(pose,12,-A.free*down*env);rotateZ(pose,12,A.spread*down*env);rotateX(pose,27,(-A.arch*up*(1-down)+A.bend*down)*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-breach';}
-  else if(art==='transpose'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
+  else if(art==='transpose'||art==='broil'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
   state.clipTime=p;
 }
 // Holding a charge (input.artCharge 0..1): the weapon drawn back, the body coiled and low. Zero leaves the pose alone.

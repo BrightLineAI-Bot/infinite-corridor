@@ -865,7 +865,21 @@ const heroPlagueMines = (() => {
     heldTube([[X + .06, Y, Z, .012], [X + .1, Y, Z + .03, 0]], 3, C.bone), heldTube([[X - .06, Y, Z, .012], [X - .1, Y, Z + .03, 0]], 3, C.bone), // two barbs
   ]);
 })();
-const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
+// The Sentinel Rig's control bracer (sentinel-rig.ts; 2026-11-30): nothing is held, the arms are on her back (close-view.ts); a
+// graphite cuff round the primary wrist with a lit cyan panel that answers them. 36 triangles. The grip is (.17,-.25,.79).
+const heroSentinelBracer = (() => { const X = .17, Y = -.25; return Object.freeze([
+  heldTube([[X, Y, .62, .052], [X, Y, .78, .05]], 6, 0x3b4049), // the cuff (12)
+  heldTube([[X, Y, .66, .056], [X, Y, .7, .056]], 6, 0xc9a24a), // its brass band (12)
+  heldTube([[X + .05, Y, .69, .018], [X + .06, Y, .75, .012]], 6, 0x7fe7ff), // the lit panel (12)
+]); })();
+// The Zipcaster in hand (zipcaster.ts; 2026-11-30): a launcher pod on the forearm, four tube mouths lit orange. 52 triangles.
+const heroZipcaster = (() => { const X = .17, Y = -.25; return Object.freeze([
+  heldTube([[X, Y, .7, .06], [X, Y, .98, .06]], 4, 0x3b4049), // the pod (8)
+  heldTube([[X, Y, .72, .066], [X, Y, .76, .066]], 4, 0x8e969f), // its band (8)
+  ...[[-.025, -.025], [.025, -.025], [-.025, .025], [.025, .025]].map(([a, b]) => heldTube([[X + a, Y + b, .96, .018], [X + a, Y + b, 1.0, .014]], 4, 0xffc35a)), // the tube mouths (32)
+  heldTube([[X, Y + .07, .8, .012], [X, Y + .07, .9, .012]], 3, 0xe2574a), // the red arming stripe (6)
+]); })();
+const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
