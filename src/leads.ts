@@ -19,7 +19,8 @@ import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } f
 import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.ts";
 import { APERTURE_BANDS, apertureBand } from "./items.ts";
 import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.ts"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive } from "./world-leads.ts"; // Phase 6: the strong lead (G3)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.ts"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.ts";
 import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.ts"; // Phase 7: quests count as leads; Phase 8: a bought rumour
 import { threadFound } from "./threads.ts"; import { TRAIL_IDS, trailBegun } from "./thread-trails.ts"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
@@ -121,6 +122,12 @@ export const RUMOURS = Object.freeze({
   horde: Object.freeze({ modes: [1], tier: HORDE_RUMOUR.tier, title: "A Revenant horde", always: true,
     open: (save) => !save?.feats?.reliquary?.firsts?.horde && RELIQUARY.pool.some((id) => worldWithheld(save, id)),
     line: (h) => `A crossing ${h.d} section${h.d === 1 ? "" : "s"} off is thick with Gate Revenants, they say. Whoever breaks a horde finds something at the bottom.` }),
+  // 2026-11-30 (Tim: the craters only once the robot is yours; crater-gate.ts): from then, the nearest Canyon Crater not yet entered,
+  // told floor or not (`always`) until the Wayfarer has gone down into one (CRATER_GATE.rumour.until). Found by the crater's own
+  // pinned roll (world-leads.ts nearestCrater); its Atlas area is a site zone (RUMOUR_ZONE.difficulty.crater).
+  crater: Object.freeze({ modes: [0, 1], title: "A fallen crater", always: true,
+    open: (save) => robotHeld(save, tierOf(save)) && cratersEntered(save) < CRATER_GATE.rumour.until,
+    line: (c, rx, ry) => CRATER_GATE.messages.rumour(c.d, compassWords(c.rx - rx, c.ry - ry)) }),
   // Phase 8: a rumour bought with Divine Viscera (world-finds.ts buyVisceraRumour); never chosen by nextRumour.
   viscera: Object.freeze({ modes: [0, 1], title: "A bought rumour", open: () => false, line: () => "" }),
   // Phase 6 (G3): the strong lead after a long dry spell (world-finds.ts pityLead); told by rumourTurn, never chosen by nextRumour.
@@ -128,7 +135,7 @@ export const RUMOURS = Object.freeze({
   wonder: Object.freeze({ modes: [0, 1], title: "A wonder",
     line: (w, rx, ry) => `People speak of ${WONDERS.kinds[w.kind].name} ${compassWords(w.rx - rx, w.ry - ry)}, about ${w.d} section${w.d === 1 ? "" : "s"} off.` }),
 });
-export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "lamplighter", "bells", "washing", "turves", "ribbons", "wonder"]);
+export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "crater", "lamplighter", "bells", "washing", "turves", "ribbons", "wonder"]);
 // The people whose idle words may become a rumour (by object id; the hamlets' folk and the Listener towns' cooks by kind, in
 // game.ts). Hollis is not one: his talk points the way to the Refuge's farm and quarry (refuge-lands.ts), which a rumour must not hide.
 export const RUMOUR_SPEAKERS = Object.freeze(["vendor-vela", "warden-oren", "keeper-sela", "cairn-keeper", "vendor-iona", "resident-tarn", "vendor-mora", "resident-esh"]);
@@ -139,6 +146,7 @@ export function rumourLive(save, r) {
   if (r.kind === "wonder") return Number.isInteger(r.rx) && Number.isInteger(r.ry) && !save?.atlas?.[`${r.rx},${r.ry}`];
   if (r.kind === "pity") return exploring(save) && pityLive(save, r);
   if (r.kind === "horde") return RUMOURS.horde.open(save) && hordeLeadLive(save, r);
+  if (r.kind === "crater") return robotHeld(save, tierOf(save)) && craterLeadLive(save, r);
   if (r.kind === "viscera") return typeof r.ability === "string" && !!boughtRumour(save, r.ability) && (!exploring(save) || storyWithheld(save, r.ability) || worldWithheld(save, r.ability)); // Phase 8: a rumour bought with Divine Viscera, until it is found
   const K = RUMOURS[r.kind]; if (!K) return false;
   if (K.passive) return !arcanaHas(save, K.passive);
@@ -190,6 +198,7 @@ export function nextRumour(save, rx = 0, ry = 0, always = false) {
     if (live.some((r) => r.kind === kind)) continue;
     if (K.from != null && Math.abs(rx) + Math.abs(ry) < K.from) continue; // told only so far out (`from`, sections walked)
     if (kind === "horde") { if (!K.open(save)) continue; const h = nearestHorde(save, rx, ry); if (!h) continue; return { id: `horde:${h.rx},${h.ry}`, kind, text: K.line(h), rx: h.rx, ry: h.ry, dungeon: h.dungeon, name: K.title }; }
+    if (kind === "crater") { if (!K.open(save)) continue; const c = nearestCrater(save, rx, ry); if (!c) continue; return { id: `crater:${c.rx},${c.ry}`, kind, text: K.line(c, rx, ry), rx: c.rx, ry: c.ry, crater: c.crater, name: K.title }; }
     if (K.set) { if (K.passive ? arcanaHas(save, K.passive) : !K.open(save)) continue; const e = homeEdge(save, K.set); return { id: `arcana:${K.set}`, kind, text: K.line(arcanaHint(K.set, saveFrame(save))), rx: e.rx, ry: e.ry, name: K.title }; }
     if (K.open(save)) return { id: kind, kind, text: K.line(), name: K.title };
   }
@@ -229,10 +238,11 @@ export function noteWonderLead(save, rx, ry, who = "") {
 // radius in sections by difficulty (`radius`). The Atlas draws the zone's sections (atlas-view.ts zoneSections) and the compass
 // turns warm inside it, so the two always agree. The site lies inside its zone: the zone's middle is a seeded step of at most
 // floor(r / √2) sections each way off it. Difficulty 1 keeps the earlier radius 2 and step, so those zones are as they were.
-export const RUMOUR_ZONE = Object.freeze({ siteRadius: 2, difficulty: Object.freeze({ skyway: 1, tree: 1, starfield: 2, horde: 3 }), radius: Object.freeze({ 1: 2, 2: 3, 3: 4 }) });
+export const RUMOUR_ZONE = Object.freeze({ siteRadius: 2, difficulty: Object.freeze({ skyway: 1, tree: 1, starfield: 2, horde: 3, crater: CRATER_GATE.rumour.difficulty }), radius: Object.freeze({ 1: 2, 2: 3, 3: 4 }) });
 // The difficulty of a rumour with a site: a wonder by its kind (the record's Atlas name, as heard), a horde by its own.
 export function rumourDifficulty(r) {
   if (r?.kind === "horde") return RUMOUR_ZONE.difficulty.horde;
+  if (r?.kind === "crater") return RUMOUR_ZONE.difficulty.crater;
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
 }
@@ -243,7 +253,7 @@ export function rumourZone(save, r) {
     const h = ARCANA_REGIONS.sets[set], a = (ARCANA_REGIONS.headings[arcanaToward(set, saveFrame(save))] * Math.PI) / 180, mid = (h.from + h.to) / 2;
     return { rx: Math.round(Math.cos(a) * mid) + 0, ry: Math.round(-Math.sin(a) * mid) + 0, r: Math.max(1, (h.to - h.from) / 2), site: false };
   }
-  if (r.kind === "wonder" || r.kind === "horde") {
+  if (r.kind === "wonder" || r.kind === "horde" || r.kind === "crater") {
     const radius = RUMOUR_ZONE.radius[rumourDifficulty(r)] || RUMOUR_ZONE.siteRadius, n = Math.floor(radius / Math.SQRT2), k = hashSeed(`${save?.seed}:compass-zone:${r.id}`), span = 2 * n + 1;
     return { rx: r.rx + (k % span) - n, ry: r.ry + (Math.floor(k / span) % span) - n, r: radius, site: true };
   }

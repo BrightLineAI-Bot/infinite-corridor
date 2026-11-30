@@ -96,7 +96,7 @@ import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, s
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, weaponScaling, toolScaling } from "./items.ts";
-import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount } from "./glyphs.ts"; // 2026-11-18: gearReadout
+import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
@@ -125,6 +125,7 @@ import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MI
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.ts";
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
+import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
@@ -136,7 +137,7 @@ import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, gene
 import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.ts"; // the Mountain Turtle's shell and its labyrinth
 import { CASTLES, castleCorner, castleAt, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology } from "./castles.ts";
 import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.ts"; // the Pentagon's finale arena, the Stillworks
-import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts";
+import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.ts"; // 2026-11-30: Tesseract refinement
 import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.ts"; // the Spinosaurus: big rooms and the interloper
 import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.ts"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
 import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.ts"; // the Spinosaurus's bleed (the Wayfarer's status)
@@ -1572,7 +1573,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   }
   for (const [id, label] of [["attack", "Attack"], ["reach", "Reach bonus"], ["movement", "Move speed"], ["ward", "Ward"]]) { const v = affixValue(item, id); if (v) row(`affix-${id}`, label, v, id === "attack" ? `+${v}` : `+${Math.round(v * 100)}%`); }
   if (slot === "armor" || slot === "charm") { row("reduction", "Total damage cut", d.damageReduction * 100, `${Math.round(d.damageReduction * 100)}%`); const t = toughness(d.maxHp, d.damageReduction); row("toughness", "Toughness", t, `${t} (health ÷ damage taken)`); } // defence pack: gear gains stay visible when the cut barely moves
-  if (slot !== "charm") row("sockets", "Sockets", socketCount(item));
+  if (slot !== "charm") row("sockets", "Sockets", socketsShown(save, item)); // 2026-11-30: a locked fifth is not counted (glyphs.ts socketsShown)
   const cap = upgradeLimit(item, save); // refinement (items.ts REFINEMENT): +20 once it is open
   row("rank", "Rank", rank, `+${rank}`);
   row("cap", "Rank cap", cap, `+${cap}`);
@@ -6414,6 +6415,7 @@ export class Game {
       this.message = `${o.name}: you find a Bathysal Lens. ${canDive(this.save) ? "With your rig, you can now dive at dive buoys." : "A Shipwright's dive rig would let you dive."}`;
       this.sync(); return { ok: true, message: this.message };
     }
+    if (o.kind === "dungeon" && o.dungeonType === "canyon" && (!action || action === "enter") && this.craterSealed(o)) { this.message = CRATER_GATE.messages.sealed; return { ok: false, sealed: true, message: this.message }; } // 2026-11-30: no way in before the robot
     if (!action && ["npc", "dungeon", "shrine", "relayTerminal","relayNode","shelterMerchant","traveler","displacementDevice","elitePortal","viewport","townKeeper"].includes(o.kind)) {
       this.interactionRequested = o.id;
       return {
@@ -12108,34 +12110,46 @@ export class Game {
     this.message = `${this.message ? this.message + " " : ""}A Tesseract glyph for the Pentagon's completion: ${g.name}. Set it in Glyphs.`;
     (this.questNotices ||= []).push({ title: C.notice, detail: `${K?.sigil || ""} ${g.name}`.trim(), kind: "discovery" }); return g;
   }
-  // The dais (PENTAGON.finale.reroll): per Pentagon, one free reroll of a line on a Tesseract glyph you carry, then one more for
-  // Divine Viscera; then only Transit. Act opens its choices while a reroll is left (a pick list: a glyph, then its line);
-  // otherwise Act is Transit. The count is kept on the base floor's history (`pentRerolls`). Each reroll is a hash of the seed,
-  // the Pentagon, the reroll's index, the glyph and the line (tesseracts.ts rerollTesseractLine): reloading never changes it.
-  daisRerolls() { const P = parsePentagonFinaleId(this.areaId()), R = PENTAGON.finale.reroll; if (!P) return { P: null, used: 0, left: 0 }; const H = dungeonHistory(this.save, `${P.base}:f1`), used = Math.max(0, Math.floor(Number(H.pentRerolls) || 0)); return { P, H, used, left: Math.max(0, R.free + R.paid - used), paid: used >= R.free }; }
-  daisGlyphs() { ensureTesseracts(this.save); const T = this.save.tesseracts, set = T.slots.filter(Boolean); return [...T.owned].sort((a, b) => (set.includes(b.uid) ? 1 : 0) - (set.includes(a.uid) ? 1 : 0) || Number(b.uid.slice(1)) - Number(a.uid.slice(1))).slice(0, PENTAGON.finale.reroll.list); }
+  // The dais (PENTAGON.finale.reroll): per Pentagon, one free reroll of a line on a Tesseract glyph you carry; after it (2026-11-30,
+  // Tim: Tesseracts refined "by rerolling specific attributes... paid in Divine Viscera") a line refined for Divine Viscera at the
+  // price the Forge and the smiths ask (tesseract-refine.ts), as often as the Wayfarer pays; it replaces the one paid reroll the dais
+  // gave before. Act opens its choices while the free reroll is left, or a refinement is affordable; otherwise Act is Transit. The
+  // free count is kept on the base floor's history (`pentRerolls`). Each cut is a hash of the seed and its source (the free one: the
+  // Pentagon, the reroll's index, the glyph and the line, tesseracts.ts rerollTesseractLine; a refinement: the glyph, its refinement
+  // count and the line): reloading never changes it.
+  daisRerolls() { const P = parsePentagonFinaleId(this.areaId()), R = PENTAGON.finale.reroll; if (!P) return { P: null, used: 0, free: 0 }; const H = dungeonHistory(this.save, `${P.base}:f1`), used = Math.max(0, Math.floor(Number(H.pentRerolls) || 0)); return { P, H, used, free: Math.max(0, R.free - used) }; }
+  daisGlyphs() { return refineView(this.save, PENTAGON.finale.reroll.list).glyphs.map((v) => this.save.tesseracts.owned.find((q) => q.uid === v.uid)).filter(Boolean); }
   refreshDais(o = this.map?.objects?.find((q) => q.kind === "pentDais")) {
-    if (!o) return null; const F = PENTAGON.finale, R = F.reroll, r = this.daisRerolls(), glyphs = r.left ? this.daisGlyphs() : [], cost = r.paid ? ` (${R.viscera} Divine Viscera)` : " (free)", labels = { transit: "Transit" };
+    if (!o) return null; const F = PENTAGON.finale, r = this.daisRerolls(), glyphs = this.daisGlyphs(), held = visceraNow(this.save), labels = { transit: "Transit" };
+    const cost = (g) => (r.free ? " (free)" : ` (refine: ${refinePrice(g)} Divine Viscera; you hold ${held})`);
     let actions = ["transit"]; const g = o.pick && glyphs.find((q) => q.uid === o.pick); if (!g) o.pick = null;
-    if (g) { actions = [...g.lines.map((l, i) => { const a = `reroll:${g.uid}:${i}`; labels[a] = `Cut again: ${tesseractLine(l)}${cost}`; return a; }), "pick:", "transit"]; labels["pick:"] = "Choose another glyph"; }
-    else for (const q of glyphs) { const a = `pick:${q.uid}`; labels[a] = `Reroll a line of ${q.name}${cost}`; actions.push(a); }
+    if (g) { actions = [...g.lines.map((l, i) => { const a = `reroll:${g.uid}:${i}`; labels[a] = `${r.free ? "Cut again" : "Refine"}: ${tesseractLine(l)}${!r.free && refineAtBest(l) ? " (at its best)" : cost(g)}`; return a; }), "pick:", "transit"]; labels["pick:"] = "Choose another glyph"; }
+    else for (const q of glyphs) { const a = `pick:${q.uid}`; labels[a] = `${r.free ? "Reroll" : "Refine"} a line of ${q.name}${cost(q)}`; actions.push(a); }
     o.actions = actions; o.actionLabels = labels;
-    o.lore = `${F.messages.dais} ${r.left ? `${r.left} reroll${r.left > 1 ? "s" : ""} of a Tesseract glyph's line left here: ${r.paid ? `this one for ${R.viscera} Divine Viscera` : `the first free, the next for ${R.viscera} Divine Viscera`}.` : F.messages.rerollsDone}`;
+    o.lore = `${F.messages.dais} ${r.free ? `One free reroll of a Tesseract glyph's line is left here; after it, ${REFINE_WORDS}` : `The free reroll is spent. ${REFINE_WORDS[0].toUpperCase()}${REFINE_WORDS.slice(1)}`} You hold ${held} Divine Viscera.`;
     return o;
   }
   pentagonDais(o, action) {
-    const F = PENTAGON.finale, R = F.reroll, r = this.daisRerolls(), done = (message, ok = true) => { this.refreshDais(o); this.message = message; this.sync(); return { ok, message }; };
-    if (!action || action === "transit") { if (!action && r.left && this.daisGlyphs().length) { this.refreshDais(o); this.interactionRequested = o.id; return { ok: true, message: (this.message = F.messages.reroll) }; } return this.pentagonTransit(o); }
-    if (action.startsWith("pick:")) { o.pick = action.slice(5) || null; return done(o.pick ? F.messages.reroll : F.messages.reroll); }
+    const F = PENTAGON.finale, r = this.daisRerolls(), done = (message, ok = true) => { this.refreshDais(o); this.message = message; this.sync(); return { ok, message }; };
+    if (!action || action === "transit") { const glyphs = action ? [] : this.daisGlyphs(); if (!action && glyphs.length && (r.free || glyphs.some((q) => visceraNow(this.save) >= refinePrice(q)))) { this.refreshDais(o); this.interactionRequested = o.id; return { ok: true, message: (this.message = F.messages.reroll) }; } return this.pentagonTransit(o); }
+    if (action.startsWith("pick:")) { o.pick = action.slice(5) || null; return done(F.messages.reroll); }
     const m = /^reroll:(t\d+):(\d+)$/.exec(action); if (!m) return done("That action is not available.", false);
-    if (!r.left) return done(F.messages.rerollsDone, false);
     ensureTesseracts(this.save); const g = this.save.tesseracts.owned.find((q) => q.uid === m[1]), i = Number(m[2]); if (!g?.lines?.[i]) return done(F.messages.noTesseract, false);
-    if (r.paid) { ensureSkylands(this.save); const have = Number(this.save.skylands.viscera) || 0; if (have < R.viscera) return done(`${F.messages.needViscera}: ${R.viscera} (you have ${have}).`, false); this.save.skylands.viscera = have - R.viscera; }
+    if (!r.free) { const q = this.refineTesseractLine(g.uid, i, "dais"); o.pick = null; return done(q.message, q.ok); } // 2026-11-30: past the free one, a refinement
     const line = rerollTesseractLine(this.save.seed, `${r.P.base}:reroll${r.used}:${g.uid}:${i}`, g, i); if (!line) return done(F.messages.rerollsDone, false);
     const before = tesseractLine(g.lines[i]); g.lines[i] = line; r.H.pentRerolls = r.used + 1; o.pick = null;
     journalOnce(this.save, `pentagon-dais-reroll:${r.P.base}:${r.used}`, `${F.messages.rerolled} (${g.name}): ${before} became ${tesseractLine(line)}.`, PENTAGON.name);
     this.defeatNotice = { title: "THE DAIS CUTS AGAIN", detail: `${g.name} · ${tesseractLine(line)}`, kind: "discovery" };
-    return done(`${F.messages.rerolled}: ${before} becomes ${tesseractLine(line)}.${r.paid ? ` (${R.viscera} Divine Viscera spent.)` : ""}`);
+    return done(`${F.messages.rerolled}: ${before} becomes ${tesseractLine(line)}.`);
+  }
+  // Tesseract refinement (tesseract-refine.ts; 2026-11-30): one line of a glyph cut again for Divine Viscera, at Sela's forge, a
+  // town smith or the dais (`where`, for the Journal only). The price rises per glyph; the roll is fixed by the glyph's count.
+  refineTesseractLine(uid, i, where = "forge") {
+    const r = refineTesseract(this.save, uid, i); this.message = r.message; if (!r.ok) return r;
+    const g = this.save.tesseracts.owned.find((q) => q.uid === uid), at = { forge: "Sela's forge", smith: "a smith's anvil", dais: "the Transit dais" }[where] || "the forge";
+    journalOnce(this.save, `tesseract-refine:${uid}:${r.refines}`, `${g.name}, refined at ${at} for ${r.cost} Divine Viscera: ${r.improved ? `${r.before} improved to ${r.after}` : `${r.before} held (rolled ${r.rolled})`}.`, "Tesseract glyphs");
+    this.defeatNotice = { title: r.improved ? "TESSERACT REFINED" : "THE LINE HOLDS", detail: r.improved ? `${g.name} · ${r.after}` : `${r.before} held (rolled ${r.rolled})`, kind: "discovery" }; this.sync?.();
+    return r;
   }
   // The dais: Transit, to the Pentagon's front door (its first gate, outside) and nowhere else.
   pentagonTransit(o) {
@@ -12529,8 +12543,14 @@ export class Game {
     if (!at) return null;
     const o = sealed ? { id: `canyon-crater-${this.rx}-${this.ry}`, kind: "ruinMarker", name: "Collapsed Crater", lore: "The crater has fallen in on itself. Whatever lay at its bottom is buried for good.", x: at.x, y: at.y, state: "quiet", actions: ["inspect"] }
       : { id: `canyon-crater-${this.rx}-${this.ry}`, kind: "dungeon", dungeonId: id, dungeonType: "canyon", name: CANYON.name, identity: "a crater where something divine fell", x: at.x, y: at.y, state: "open", actions: ["enter", "bypass"], landmark: true, lore: CANYON.messages.entrance };
-    this.map.objects.push(o); if (!sealed && !this.message) this.message = CANYON.messages.entrance; return o;
+    this.map.objects.push(o); if (!sealed && !this.message) this.message = this.craterSealed(o) ? CRATER_GATE.messages.sealed : CANYON.messages.entrance; return o; // 2026-11-30: before the robot its mouth is sealed with hard clay (crater-gate.ts), read when used: the generated door is never changed
   }
+  // 2026-11-30 (Tim: "The canyons should only be available after you get the robot"; crater-gate.ts). Whether the robot is the
+  // Wayfarer's (its gate met, or one already built), and whether the crater's door is sealed with hard clay now (before the robot:
+  // visible, named, no way in). Derived each time it is read, never written on the door, so unlocking the robot opens it at once.
+  robotReady() { return robotHeld(this.save, apertureTier(this.save.perception?.aperture || 0)); }
+  craterSealed(o) { return !!o && o.kind === "dungeon" && o.dungeonType === "canyon" && !this.robotReady(); } // derived, never stored on the object (explored ground regenerates byte for byte)
+
   // Pushing into a clod drills it; strain settles on the rest. Breaking a red clod caves in.
   drillAhead(x, y, dt, now) {
     const st = (this.canyonDrill ||= {});
