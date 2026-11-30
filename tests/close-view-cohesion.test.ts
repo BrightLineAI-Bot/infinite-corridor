@@ -72,13 +72,13 @@ test('a creature in view fades in and then holds steady as the camera turns: no 
   assert.ok(images.slice(5).every((n) => n >= 2), `the Wayfarer and the creature stay billboards (${images.join(',')})`);
 });
 
-test('winding up, a creature glows and rings the floor; struck, it flashes', () => {
+test('winding up, a creature glows (no ring at its feet since 2026-11-30: it read as its sight); struck, it flashes', () => {
   const { g, foe } = room(); render(recorder().ctx, g, W, H, T += 16); const yaw = CV.closeViewCamera().yaw, e = foe('cue', Math.round(Math.cos(yaw) * 2), Math.round(Math.sin(yaw) * 2));
   for (let i = 0; i < 20; i++) render(recorder().ctx, g, W, H, T += 16);
   const calm = recorder(); render(calm.ctx, g, W, H, T += 16);
   e.telegraph = .4; const wind = recorder(); render(wind.ctx, g, W, H, T += 16);
   e.telegraph = 0; e.hitFlash = .18; const hit = recorder(); render(hit.ctx, g, W, H, T += 16);
-  assert.ok(wind.log.filter((k) => k === 'ellipse').length > calm.log.filter((k) => k === 'ellipse').length, 'a ring at its feet');
+  assert.ok(wind.log.filter((k) => k === 'ellipse').length <= calm.log.filter((k) => k === 'ellipse').length, 'no ring at its feet');
   assert.ok(wind.images > calm.images, 'a glow'); assert.ok(hit.images > calm.images, 'a flash');
 });
 

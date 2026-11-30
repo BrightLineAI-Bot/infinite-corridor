@@ -59,7 +59,7 @@ import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWE
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, steer, ensureBoatState, takeSpare } from "./boats.ts";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
 import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
@@ -119,7 +119,7 @@ import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncou
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
-import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat } from "./enemy-patterns.ts";
+import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
@@ -1778,10 +1778,11 @@ export function footprintInsideStructure(map,width,x,y){
   const points=[[x+.24,y+.5],[x+.76,y+.5],[x+.24,y+.88],[x+.76,y+.88]];
   return points.some(([px,py])=>{const t=map.tiles?.[Math.floor(py)*width+Math.floor(px)];return!t?.buildingId&&(t?.structure==='shackInterior'||t?.structure==='districtInterior')});
 }
+const SHOT_OVER=new Set(["canyon","river","dungeonWater",...DEEP_WATER]); // tiles a shot flies over though nothing walks them (a Set built once: the check runs every shot substep)
 export function projectileTileOpen(map,width,x,y){
   const ix=Math.floor(x),iy=Math.floor(y),height=map.tiles.length/width,tile=map.tiles[iy*width+ix];
   if(ix<0||iy<0||ix>=width||iy>=height||!tile)return false;
-  if(["canyon","river","dungeonWater",...DEEP_WATER].includes(tile.kind))return true;
+  if(SHOT_OVER.has(tile.kind))return true;
   return tileOpen(map,width,x,y);
 }
 // A following predator must land inside the entered section, not beyond its edge.
@@ -2483,7 +2484,7 @@ export function updateProjectiles(
       }
       p.x = nx;
       p.y = ny;
-      if(p.hostile&&player&&Math.hypot(player.x+.5-p.x,player.y+.52-p.y)<.46){
+      if(p.hostile&&player&&Math.hypot(player.x+.5-p.x,player.y+.52-p.y)<ENEMY_SHOT.hit){
         p.dead=true;p.impact={x:p.x,y:p.y};onPlayerHit(p);break;
       }
       if(p.hostile||p.lob)continue; // Kneecapper (cripple-spells.ts): a lobbed ball flies over foes and bursts where it lands
@@ -2967,6 +2968,13 @@ export function enemyDangerRadius(enemy) {
   return Math.max(1.7, Math.max(0, Number(enemy?.threatRange??enemy?.range) || 0) + 0.5) +
     Math.max(0, enemyBodyRadius(enemy) - 0.38);
 }
+// A legacy creature's windup whose blow lands by enemyDangerRadius alone (attackInRange when the windup ends): no melee pattern
+// (that has its own shape, combat.ts enemyMeleeGeometry) and not a shot (that lands where its projectiles fly). The Veil Moth's
+// instant strike is one. Only these are warned by the danger radius (main.ts combatIndicatorGeometry).
+export function enemyBlowByReach(e) { return legacyBrain(e) && e.telegraph > 0 && !e.meleePhase && !(Number(e.range) >= 2.5 && !e.instantStrike); }
+// A creature run by updateEnemyAI (the classic brain). The others that set `telegraph` (the Gate Revenant's warn, the Stalker's
+// warn acts) or have their own (pack creatures, sea creatures) draw their own warnings.
+export function legacyBrain(e) { return !!e && !e.packKind && !e.seaKind && !e.gatePredator && !e.stalker && !e.stalkerKin && !e.stalkerDecoy; }
 export function attackInRange(enemy, player) {
   return (
     Math.hypot(player.x - enemy.x, player.y - enemy.y) <
@@ -13259,7 +13267,12 @@ export class Game {
   sail(p, dx, dy, width, now) {
     const open = (x, y) => footprintSailable(this.map, width, x, y) && !bergAt(this.seaHazards, x, y);
     // Ground ahead of the bow (half a tile on): a walkable, non-sailable tile the Wayfarer can stand on.
-    const ashoreAt = (ax, ay) => { const t = tileUnder(this.map, width, p.x + Math.sign(ax) * .6, p.y + Math.sign(ay) * .6); if (!t || t.blocked || sailable(t.kind)) return null; const q = { x: t.x, y: t.y - .2 }; return footprintOpen(this.map, width, q.x, q.y) && !footprintHazard(this.map, width, q.x, q.y) ? q : null; };
+    // A building standing in shallow water (SAIL_INTO_BUILDING): the skiff stops at its tiles (footprintSailable), but its door
+    // and floor are footing, so a push through the doorway steps the Wayfarer (or the robot, standing up) in, through the same
+    // walls a walker meets; the step lands only where the Wayfarer could stand, never on lethal ground.
+    const ashoreAt = (ax, ay) => { const t = tileUnder(this.map, width, p.x + Math.sign(ax) * .6, p.y + Math.sign(ay) * .6); if (!t || t.blocked) return null;
+      if (sailable(t.kind)) { if (!SAIL_INTO_BUILDING.on || !(t.structure || t.buildingId)) return null; const q = { x: p.x + ax, y: p.y + ay }; return footprintOpen(this.map, width, q.x, q.y) && !footprintHazard(this.map, width, q.x, q.y) ? q : null; }
+      const q = { x: t.x, y: t.y - .2 }; return footprintOpen(this.map, width, q.x, q.y) && !footprintHazard(this.map, width, q.x, q.y) ? q : null; };
     if (!open(p.x, p.y)) { // carried onto ground (a section edge or a resumed save): the crew returns the skiff to its dock
       disembark(this.save, ensureBoatState(this.save).home); p.sailVx = p.sailVy = 0;
       this.message = "You haul the skiff ashore; the Shipwright's crew rows it back to its dock."; return;
@@ -13272,7 +13285,8 @@ export class Game {
         const here = tileUnder(this.map, width, p.x, p.y), shore = ashoreAt(ax, ay);
         const robot = !!ensureBoatState(this.save).mechSubFrom; disembark(this.save, { rx: this.rx, ry: this.ry, x: here.x, y: here.y }); this.placeMooredSkiff();
         Object.assign(p, shore); p.sailVx = p.sailVy = 0;
-        if (robot) this.message = "The robot unseals and stands up on the shore."; // release 621: no skiff left behind
+        if (sailable(tileUnder(this.map, width, p.x, p.y)?.kind)) this.message = robot ? SAIL_INTO_BUILDING.robot : SAIL_INTO_BUILDING.skiff; // stepped into a building standing in the water
+        else if (robot) this.message = "The robot unseals and stands up on the shore."; // release 621: no skiff left behind
         else if (now > (this.sailMessageAt || 0)) { this.sailMessageAt = now + 6000; this.message = "Ashore. The skiff waits at its mooring."; }
         return;
       } else { if (ax) p.sailVx = 0; if (ay) p.sailVy = 0; }

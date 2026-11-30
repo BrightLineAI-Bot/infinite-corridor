@@ -211,7 +211,7 @@ export const ATTACK_MODULES = {
   stagGrove: { id: "stagGrove", name: "Burning Grove", range: [0, 10], cooldown: 12, windup: .8, recover: .5, damage: 1.2, tags: ["ground", "fire", "summon"], text: "Trees burst up around you and catch fire. Touch one and you burn. Then each one explodes, a blast and a spray of burning splinters in every direction." },
   stagMend: { id: "stagMend", name: "Rooted Mend", range: [0, 14], cooldown: 22, windup: .6, active: 4, recover: .4, damage: 0, hurtBelow: .75, tags: ["heal"], text: "It raises its crown to the sky and its wounds begin to close. Hit it hard while it mends." },
   stagBirds: { id: "stagBirds", name: "Hunting Birds", range: [0, 14], cooldown: 10, windup: .7, active: 3, recover: .4, damage: 1, tags: ["ranged", "summon"], text: "It calls, and great birds stoop across the land from the edges of sight, one after another, each from a different side. Each marks its line just before it comes." },
-  stagMire: { id: "stagMire", name: "Mire Ground", range: [0, 12], cooldown: 16, windup: .9, recover: .5, damage: 0, tags: ["control"], text: "The ground round you softens as if it were water: dodges are slow and short and cost far more stamina, and moving drains it. Stand still and it comes back." },
+  stagMire: { id: "stagMire", name: "Mire Ground", range: [0, 12], cooldown: 16, windup: .9, recover: .5, damage: 0, harms: true /* a dodge tried in it without the stamina costs health (STAG.mire.exhaustedShare): its warning stays */, tags: ["control"], text: "The ground round you softens as if it were water: dodges are slow and short and cost far more stamina, and moving drains it. Stand still and it comes back." },
   // The Crimson Tyrant's kit (release 709; Tim, 2026-11-03: a red dragon "larger than the astral worm... flies around in the air...
   // shoots fire at the ground... slams down... one paw, or both... 3... streaks of fire... jumps back... flaps its wings forward... a
   // wing slash... raises its head up and moves it back-and-forth... shoots a bunch of fireballs... that rain down... charges up like a
@@ -1149,10 +1149,10 @@ export function effectFootprint(f) {
   const pad = HIT_FOOTPRINT.pad[f.kind] ?? HIT_FOOTPRINT.fallbackPad; return Math.max(.2, (Number(f.radius) || .3) + pad);
 }
 // Attacks that hurt with the body itself, and what their hit test adds to the body's radius.
-export const BODY_HIT = { glideRake: ADV.glide.hit, pendulumSwing: ADV.pendulum.hit, blobEngulf: .5, turtleDash: .5, turtleSpin: "spin", turtleCyclone: .5, turtleStomp: "stomp", wormSuction: .8, devourPull: .9, phaseCharge: .55, ramCharge: .55, qbPounce: .6, qbBarrage: .6, vastPlunge: .6, stegoWheel: .6 };
+export const BODY_HIT = { glideRake: ADV.glide.hit, pendulumSwing: ADV.pendulum.hit, blobEngulf: .5, turtleDash: .5, turtleSpin: "spin", turtleCyclone: .5, turtleStomp: "stomp", wormSuction: .8, devourPull: .9, phaseCharge: .55, ramCharge: .55, qbPounce: .6, qbBarrage: .6, vastPlunge: .6, stegoWheel: .6, psyPull: "pull", sinkFunnel: ADV.sink.bite }; // psyPull, sinkFunnel (2026-11-30): a pull's bite, not its pull, is what hurts
 export function bodyHitFootprint(e) {
   const s = e?.pack, pad = s?.attack && BODY_HIT[s.attack]; if (pad == null || e.dead || e.hidden) return null;
-  const extra = pad === "spin" ? TURTLE.spinRadius : pad === "stomp" ? TURTLE.stompRadius : pad;
+  const extra = pad === "spin" ? TURTLE.spinRadius : pad === "stomp" ? TURTLE.stompRadius : pad === "pull" ? CRYSTAL.pullReach : pad;
   return { radius: bodyRadius(e) + extra, armed: s.phase !== "windup" };
 }
 function damageOf(e, attackId) { return Math.max(1, Math.ceil((Number(e.damage) || 1) * (ATTACK_MODULES[attackId]?.damage ?? 1) * (Number(e.strikeScale) || 1))); } // strikeScale: an ordinary creature's heavy blow or combo follow-up (enemy-behaviour.ts shapeBlow)
@@ -1251,6 +1251,8 @@ export const WORM = {
 // Release 397 (Tim, 2026-10-24: "the hits... where they're gonna be going on the floor... right now it's like pale red. It
 // should be... pale hot pink... understated and not very bright... translucent... the uniform color for damage all across
 // the game"): every warning of where a blow will land uses these.
+// A pull or a push that does no harm by itself (2026-11-30): its reach drawn as thin pale waves, never in the warning pink.
+export const FORCE_CUE = { edge: "rgba(226,230,242,.5)" };
 export const DANGER = { fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hex: "#ff7ccf" };
 // The Battlement Colossus (roof-dwellers.ts; Tim, 2026-11-04: its chest laser "telegraphed clearly... a charge-up glow and a visible aim
 // line with time to dodge... incredibly powerful"). The windup (ATTACK_MODULES.chestLaser.windup) is `track` seconds of the aim line
@@ -2046,7 +2048,9 @@ const START = {
   vastGloomfall(e, s, w) { const G = GLOOM_FINALE.gloomfall, p = s.data.target, v = playerVelocity(w), a0 = (hashSeed(`${e.id}:gloomfall:${s.seq}`) % 628) / 100, dmg = damageOf(e, "vastGloomfall"), spots = [{ x: p.x, y: p.y }, { x: p.x + Math.max(-2, Math.min(2, v.x * .8)), y: p.y + Math.max(-2, Math.min(2, v.y * .8)) }];
     for (let i = 2; i < G.count; i++) { const a = a0 + i * TAU / (G.count - 2); spots.push({ x: p.x + Math.cos(a) * G.spread, y: p.y + Math.sin(a) * G.spread }); }
     for (const q of spots) w.addEffect({ kind: "gloomfall", owner: e.id, x: q.x, y: q.y, radius: G.radius, arming: G.arm, armTotal: G.arm, life: .35, total: .35, damage: dmg, curse: GLOOM_FINALE.curse.gloomfall }); },
-  vastLights(e, s) { s.tele = { type: "ring", radius: bodyRadius(e) + .8 }; },
+  vastLights(e, s) { // honest telegraphs (2026-11-30): the lights' launch lanes, as wide as one's hit (radius + its pad), as long as it homes; not a ring round the body
+    const L = GLOOM_FINALE.lights, a0 = Math.atan2(s.data.aim.y, s.data.aim.x); s.data.dirs = Array.from({ length: L.count }, (_, i) => { const a = a0 + (i - (L.count - 1) / 2) * L.spread; return { x: Math.cos(a), y: Math.sin(a) }; });
+    s.tele = { type: "tendrils", dirs: s.data.dirs, length: L.speed * L.home, width: L.radius + HIT_FOOTPRINT.pad.gloomMote }; },
   vastPlunge(e, s) { const len = 9; s.data.end = { x: e.x + s.data.aim.x * len, y: e.y + s.data.aim.y * len }; s.tele = { type: "lane", aim: s.data.aim, length: len, width: .8, phase: true }; },
   vastDark(e, s, w) { s.data.total = s.t; s.tele = { type: "ring", radius: bodyRadius(e) + 1.2 }; w.say?.(GLOOM_FINALE.text.calling); },
   shadeTouch(e, s) { s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + 1.1, arc: 120 }; },
@@ -2055,7 +2059,7 @@ const START = {
   psyGrab(e, s, w) { s.tele = { type: "tether", x: w.player.x, y: w.player.y }; },
   psyDebris(e, s) { s.tele = { type: "brace" }; s.data.next = 0; },
   psyWall(e, s) { s.tele = { type: "shimmer" }; },
-  turtleStomp(e, s) { s.tele = { type: "ring", radius: bodyRadius(e) + TURTLE.stompRadius }; },
+  turtleStomp(e, s) { s.tele = { type: "ring", radius: bodyRadius(e) + Math.max(TURTLE.stompRadius, TURTLE.stompRing) }; }, // 2026-11-30: as far as its shock ring rolls (it hurts too), not only the stamp
   turtleDash(e, s, w) { const len = Math.min(11, TURTLE.dashSpeed * ATTACK_MODULES.turtleDash.active); s.data.ice = hashSeed(`${e.id}:${s.seq}:dash`) % 2 === 1; s.tele = { type: "lane", aim: s.data.aim, length: len, width: bodyRadius(e) * 1.2 }; s.data.next = 0; },
   turtleSpin(e, s) { s.tele = { type: "brace" }; s.data.next = 0; s.data.flung = 0; },
   turtleCyclone(e, s) { s.tele = { type: "brace" }; s.data.next = 0; s.data.volley = 0; s.data.dir = { ...s.data.aim }; s.data.hitCd = 0; },
@@ -3503,7 +3507,7 @@ const RUN = {
   vastGloomfall(e, s) { if (s.phase === "windup" && s.t <= 0) toPhase(s, "recover", ATTACK_MODULES.vastGloomfall.recover); },
   vastLights(e, s, w) {
     if (s.phase === "windup" && s.t <= 0) { const L = GLOOM_FINALE.lights, a0 = Math.atan2(s.data.aim.y, s.data.aim.x), dmg = damageOf(e, "vastLights");
-      for (let i = 0; i < L.count; i++) { const a = a0 + (i - (L.count - 1) / 2) * .5; w.addEffect({ kind: "gloomMote", owner: e.id, x: e.x, y: e.y, vx: Math.cos(a) * L.speed, vy: Math.sin(a) * L.speed, radius: L.radius, home: L.home, turn: L.turn, arming: 0, life: L.life, total: L.life, damage: dmg, curse: GLOOM_FINALE.curse.lights }); }
+      for (let i = 0; i < L.count; i++) { const a = a0 + (i - (L.count - 1) / 2) * L.spread; w.addEffect({ kind: "gloomMote", owner: e.id, x: e.x, y: e.y, vx: Math.cos(a) * L.speed, vy: Math.sin(a) * L.speed, radius: L.radius, home: L.home, turn: L.turn, arming: 0, life: L.life, total: L.life, damage: dmg, curse: GLOOM_FINALE.curse.lights }); }
       s.tele = null; toPhase(s, "recover", ATTACK_MODULES.vastLights.recover); }
   },
   vastPlunge(e, s, w) { chargeThrough(e, s, w, "vastPlunge"); },
@@ -5390,12 +5394,12 @@ export const GATE_REVENANT = {
   spawnPerThousand: 24, legacySpawnPerThousand: 12,
   baseWalk: 2.4, chaseRatio: 1.5, hpFloor: 320, damageFloor: 40, beastShare: 2 / 3,
   referenceHits: 60, referenceLevelHp: 28, referenceDamageShare: .2,
-  range: 6, ownerEffects: 16, step: .05, recover: .3, gap: .55,
+  range: 6, ownerEffects: 16, step: .05, recover: .3, gap: .55, hitPad: .3, // hitPad: what a fireball's or the breath's hit test adds to its radius (tickGateEffect; its warning lane, gateWarnLane)
   // Poise: stun accumulated within one exchange beyond `poise` seconds grants `unstoppable` seconds of
   // ignoring hit-stun, so rapid blows interrupt it but never lock it out of attacking.
   poise: .6, unstoppable: 2.4,
   breath: { warn: .4, duration: 1.4, every: .35, length: 7, width: .5, bite: .26 },
-  burst: { warn: .32, count: 4, every: .18, speed: 6.2, life: 1.5, bite: .38 },
+  burst: { warn: .32, count: 4, every: .18, speed: 6.2, life: 1.5, bite: .38, radius: .22 },
   lob: { warn: .35, count: 3, every: .22, flight: .8, radius: .85, bite: .55 },
   barrage: { warn: .5, count: 9, every: .13, flight: .85, radius: .8, bite: .36 },
   moves: ["burst", "lob", "wraith", "breath", "burst", "barrage"],
@@ -5515,7 +5519,7 @@ function gateEmit(e, a, w) {
     // Fixed aim and small fan; no homing. Simultaneous final pair still obeys the owner budget.
     for (const angle of i === cfg.count - 1 ? [-.12, .12] : [0]) {
       const dx = dir.x * Math.cos(angle) - dir.y * Math.sin(angle), dy = dir.x * Math.sin(angle) + dir.y * Math.cos(angle);
-      gateAdd(e, w, { kind: "orb", fire: true, x: e.x, y: e.y, vx: dx * cfg.speed, vy: dy * cfg.speed, radius: .22, life: cfg.life, damage: Math.ceil(e.damage * cfg.bite) });
+      gateAdd(e, w, { kind: "orb", fire: true, x: e.x, y: e.y, vx: dx * cfg.speed, vy: dy * cfg.speed, radius: cfg.radius, life: cfg.life, damage: Math.ceil(e.damage * cfg.bite) });
     }
   } else {
     const angle = i * 2.39996 + (a.seq % 7), radius = a.move === "barrage" ? 1.1 + i % 3 : .8 * i;
@@ -5578,6 +5582,19 @@ export function updateGatePredator(e, w) {
     }
   }
 }
+// Honest telegraphs (Tim, 2026-11-30): while a Gate Revenant warns of its fireballs or its breath, the lane they will take,
+// from where it stands toward the spot it marked (gateEmit aims there), as long as they reach (a fireball's speed x life, the
+// breath's length; walls cut it in the drawing) and as wide as their hit tests (radius + hitPad). Lobs and the barrage warn
+// with their own bombs (arming). Returns one shared scratch object (no allocation a frame), or null.
+const GATE_LANE = { x: 0, y: 0, dx: 0, dy: 0, length: 0, width: 0 };
+export function gateWarnLane(e) {
+  const a = e?.gateAttack; if (!a || a.phase !== "warn" || e.dead || e.gateBroken > 0 || (a.move !== "burst" && a.move !== "breath")) return null;
+  const G = GATE_REVENANT, ux = a.target.x - e.x, uy = a.target.y - e.y, m = Math.hypot(ux, uy) || 1;
+  GATE_LANE.x = e.x; GATE_LANE.y = e.y; GATE_LANE.dx = ux / m; GATE_LANE.dy = uy / m;
+  if (a.move === "burst") { GATE_LANE.length = G.burst.speed * G.burst.life; GATE_LANE.width = G.burst.radius + G.hitPad; }
+  else { GATE_LANE.length = G.breath.length; GATE_LANE.width = G.breath.width + G.hitPad; }
+  return GATE_LANE;
+}
 function tickGateEffect(f, w) {
   if (!f.gateOwned) return false;
   const owner = w.enemies.find(e => e.id === f.owner && !e.dead);
@@ -5587,13 +5604,13 @@ function tickGateEffect(f, w) {
   if (f.kind === "orb") {
     const dir = unit(f.vx, f.vy), travel = Math.hypot(f.vx, f.vy) * dt, length = voidRay(w, f, dir, travel), old = { x: f.x, y: f.y };
     f.x += dir.x * length; f.y += dir.y * length;
-    if (segmentDistance(p, old, f) <= f.radius + .3) { w.hurt(owner, f.damage, { source: "gateFireball", jumpable: false }); f.life = 0; }
+    if (segmentDistance(p, old, f) <= f.radius + GATE_REVENANT.hitPad) { w.hurt(owner, f.damage, { source: "gateFireball", jumpable: false }); f.life = 0; }
     if (length < travel) f.life = 0;
   } else if (f.kind === "gateBreath") {
     f.x = owner.x; f.y = owner.y;
     f.length = voidRay(w, f, { x: f.dx, y: f.dy }, GATE_REVENANT.breath.length);
     f.nextBite -= dt;
-    if (f.nextBite <= 0) { f.nextBite = GATE_REVENANT.breath.every; if (segmentDistance(p, f, { x: f.x + f.dx * f.length, y: f.y + f.dy * f.length }) < f.radius + .3) w.hurt(owner, f.damage, { source: "gateBreath", jumpable: false, beam: true }); }
+    if (f.nextBite <= 0) { f.nextBite = GATE_REVENANT.breath.every; if (segmentDistance(p, f, { x: f.x + f.dx * f.length, y: f.y + f.dy * f.length }) < f.radius + GATE_REVENANT.hitPad) w.hurt(owner, f.damage, { source: "gateBreath", jumpable: false, beam: true }); }
   }
   f.life -= dt; return true;
 }

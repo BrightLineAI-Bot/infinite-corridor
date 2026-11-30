@@ -28,13 +28,13 @@ import { astralMountPresentation } from "./astral-worm-mount.ts";
 import { knockdownPose, drawShockSparks } from "./lightning-giant-render.ts";
 import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_POSE } from './close-view-player-presentation.ts';
 import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.ts";
-import { enemyPatternWindup } from "./enemy-patterns.ts";
+import { enemyPatternWindup, nextEnemyShotPlan, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { ruleRows } from "./elders.ts";
 import { SEA_CREATURES } from "./sea-creatures.ts";
 import { BOAT } from "./boats.ts";
 import { MECH, DRONE, DRONE_FIZZLE } from "./vehicle-gates.ts";
 import { isMarineTile } from "./world-beasts.ts";
-import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE } from "./game.ts"; // 613: Starfield rafts
+import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE, projectileTileOpen, mapWidth, legacyBrain } from "./game.ts"; // 613: Starfield rafts
 import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.ts"; // the low-health edge: the death static, red, at the edges
 import { SEASONS, treeSeason } from "./seasons.ts";
 import { setTreeSeason, bizarroWash } from "./landscape-render.ts";
@@ -56,7 +56,7 @@ import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawSti
 import { penSide } from "./building.ts"; // release 748: pens sized for the beast
 import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE } from "./beast-mounts.ts";
 import { drawMount, drawMountFront, drawMountShadow } from "./beast-mounts-render.ts"; // release 748: the Wayfarer riding
-import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK } from "./monster-pack.ts";
+import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK, gateWarnLane } from "./monster-pack.ts";
 import { drawRelayNode } from "./relay-network.ts";
 import { structureOccupancy } from "./world.ts";
 import { roofDeckById } from "./roof-decks.ts"; // roof decks: the roof stood on keeps its roof drawn
@@ -2948,6 +2948,57 @@ export function standardStepEase(g, ground, jumping, now, bypass = false, arc = 
   return STEP.off;
 }
 export const standardStep = () => ({ off: STEP.off, ground: STEP.ground }); // for tests
+// Honest shot lanes (Tim, 2026-11-30). While a legacy shooter winds up, the lanes its next volley will fly: one per shot of
+// the plan it will fire (enemy-patterns.ts nextEnemyShotPlan, the same plan buildEnemyProjectilePattern fires), from where its
+// shots leave it (x + .5, y + .42), along its locked aim (attackAim) turned by each shot's angle, as wide as a shot must pass to
+// land (ENEMY_SHOT.hit either side) and as long as it flies (speed x life, cut where a wall or a build would stop it, as
+// updateProjectiles does; drawn only to just past the Wayfarer, SHOT_LANE_LOOK). A grenade adds its burst (blastRadius) where it stops. Walking the walls is done once a windup:
+// each shooter keeps its lane lengths in SHOT_LANES (one small record a shooter, held weakly), so a frame allocates nothing.
+const SHOT_LANE_VIEW = 13, SHOT_LANE_STEP = .2, SHOT_LANE_MAX = 8;
+const SHOT_LANES = new WeakMap();
+function shotRay(map, width, x, y, dx, dy, max) {
+  let d = 0; while (d < max) { const n = Math.min(max, d + SHOT_LANE_STEP), nx = x + dx * n, ny = y + dy * n; if (!projectileTileOpen(map, width, nx, ny) || map.tiles[Math.floor(ny) * width + Math.floor(nx)]?.build) break; d = n; }
+  return d;
+}
+export function shotLanes(g, e) {
+  const P = nextEnemyShotPlan(e), aim = e.attackAim, map = g.map; if (!aim || !map?.tiles || !P) return null;
+  let c = SHOT_LANES.get(e); if (!c) { c = { plan: null, map: null, x: NaN, y: NaN, ax: NaN, ay: NaN, n: 0, dx: new Float32Array(SHOT_LANE_MAX), dy: new Float32Array(SHOT_LANE_MAX), len: new Float32Array(SHOT_LANE_MAX), blast: 0 }; SHOT_LANES.set(e, c); }
+  if (c.plan !== P || c.map !== map || c.x !== e.x || c.y !== e.y || c.ax !== aim.x || c.ay !== aim.y) {
+    const width = mapWidth(map, g.area), m = Math.hypot(aim.x, aim.y) || 1, ux = aim.x / m, uy = aim.y / m, E = P.each, ox = e.x + .5, oy = e.y + .42, max = (E.speed ?? ENEMY_SHOT.speed) * (E.life ?? ENEMY_SHOT.life);
+    c.n = Math.min(SHOT_LANE_MAX, P.angles.length); c.blast = E.path === "grenade" ? E.blastRadius || 0 : 0;
+    for (let i = 0; i < c.n; i++) { const a = P.angles[i], dx = a ? ux * Math.cos(a) - uy * Math.sin(a) : ux, dy = a ? ux * Math.sin(a) + uy * Math.cos(a) : uy; c.dx[i] = dx; c.dy[i] = dy; c.len[i] = shotRay(map, width, ox, oy, dx, dy, max); }
+    c.plan = P; c.map = map; c.x = e.x; c.y = e.y; c.ax = aim.x; c.ay = aim.y;
+  }
+  return c;
+}
+function laneRect(ctx, x, y, dx, dy, length, half) { const px = -dy * half, py = dx * half, ex = x + dx * length, ey = y + dy * length; ctx.moveTo(x + px, y + py); ctx.lineTo(ex + px, ey + py); ctx.lineTo(ex - px, ey - py); ctx.lineTo(x - px, y - py); ctx.closePath(); }
+// How a lane is drawn (2026-11-30, less clutter): it ends `past` tiles beyond the Wayfarer (or where the shot really stops, if
+// sooner), and fades from the shooter's end to the tip in `bands` equal steps (fill, side lines), with a thin `line`. Its width
+// stays the shot's real hit (ENEMY_SHOT.hit either side). A grenade's burst is drawn only when it falls inside the drawn lane.
+export const SHOT_LANE_LOOK = Object.freeze({ past: 1.5, line: 1,
+  bands: Object.freeze([Object.freeze({ fill: "rgba(255,80,190,.16)", edge: "rgba(255,130,210,.55)" }), Object.freeze({ fill: "rgba(255,80,190,.09)", edge: "rgba(255,130,210,.3)" }), Object.freeze({ fill: "rgba(255,80,190,.04)", edge: "rgba(255,130,210,.12)" })]) });
+// The drawn length of a lane from (x, y) (tiles) that really flies `flight`: at most the Wayfarer's distance + `past`.
+export function shotLaneDrawn(g, x, y, flight) { const p = g.player; return p ? Math.min(flight, Math.hypot(p.x + .5 - x, p.y + .52 - y) + SHOT_LANE_LOOK.past) : flight; }
+// Band `k` of a lane: its fill (`sides` false: a closed strip) or its two side lines (`sides` true), into the current path.
+function laneBand(ctx, x, y, dx, dy, length, half, k, sides) {
+  const n = SHOT_LANE_LOOK.bands.length, a = length * k / n, b = length * (k + 1) / n, px = -dy * half, py = dx * half, x0 = x + dx * a, y0 = y + dy * a, x1 = x + dx * b, y1 = y + dy * b;
+  if (sides) { ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(x1 + px, y1 + py); ctx.moveTo(x0 - px, y0 - py); ctx.lineTo(x1 - px, y1 - py); }
+  else { ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(x1 + px, y1 + py); ctx.lineTo(x1 - px, y1 - py); ctx.lineTo(x0 - px, y0 - py); ctx.closePath(); }
+}
+// A shooter's lanes, band `k`, into the current path. All lanes of every volley in a band share one path (nonzero winding: the
+// strips and bursts all turn the same way), so where lanes from several shooters cross the pink does not stack into a glare.
+function addShotLanes(ctx, g, e, s, k, sides) {
+  const c = shotLanes(g, e); if (!c || !c.n) return false;
+  const x = e.x + .5, y = e.y + .42, half = ENEMY_SHOT.hit * s, last = SHOT_LANE_LOOK.bands.length - 1;
+  for (let i = 0; i < c.n; i++) { const L = shotLaneDrawn(g, x, y, c.len[i]); laneBand(ctx, x * s, y * s, c.dx[i], c.dy[i], L * s, half, k, sides);
+    if (c.blast > 0 && k === last && !sides && L >= c.len[i]) { const bx = (x + c.dx[i] * L) * s, by = (y + c.dy[i] * L) * s; ctx.moveTo(bx + c.blast * s, by); ctx.arc(bx, by, c.blast * s, 0, Math.PI * 2, true); } }
+  return true;
+}
+// One warning lane from (x, y) in tiles, `half` wide each side, cut where a wall stops it, band `k`, into the current path.
+function addWarnLane(ctx, g, x, y, dx, dy, max, half, s, k, sides) {
+  const map = g.map; if (!map?.tiles) return false; const length = shotLaneDrawn(g, x, y, shotRay(map, mapWidth(map, g.area), x, y, dx, dy, max)); if (!(length > 0)) return false;
+  laneBand(ctx, x * s, y * s, dx, dy, length * s, half * s, k, sides); return true;
+}
 export function render(ctx, g, w, h, now) {
   const timedView = renderTimings.on && !closeViewCapturing(), tv = timedView ? performance.now() : 0; // a capture is a render inside the frame's own
   if (timedView) { renderTimings.ground = renderTimings.world = renderTimings.overlay = renderTimings.view = renderTimings.groundImage = 0; }
@@ -3086,25 +3137,38 @@ export function render(ctx, g, w, h, now) {
     else if (h.kind === "volcanic" || h.kind === "venomous") { ctx.globalAlpha = Math.min(1, (h.until - now) / 600) * .75; const gr = ctx.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, h.kind === "volcanic" ? "#ffd27a" : "#d8ff9a"); gr.addColorStop(.5, A.color); gr.addColorStop(1, A.color + "00"); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x, y, R, R * .6, 0, 0, 7); ctx.fill(); }
     else { const f = Math.max(0, (h.until - now) / 250); ctx.globalAlpha = f; if (h.kind === "skyAssault") { ctx.fillStyle = "#e9f8ff"; ctx.fillRect(x - R * .35, y - s * 6, R * .7, s * 6); } ctx.fillStyle = A.color; if (h.kind === "spiked") { ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * .35; ctx.moveTo(x + (i - 2) * R * .3, y); ctx.lineTo(x + Math.cos(a) * R * .2 + (i - 2) * R * .3, y - R * (1.1 - Math.abs(i - 2) * .25)); ctx.lineTo(x + (i - 2) * R * .3 + R * .12, y); } ctx.fill(); } else { ctx.beginPath(); ctx.ellipse(x, y, R, R * .6, 0, 0, 7); ctx.fill(); } }
     ctx.restore(); }
-  for(const e of g.enemies)if(!e.dead&&shownInDungeon(g,e)&&e.eliteWindup>0&&visibleInCamera(e,l,t,r,b,e.kind==='gravitantBell'?6:3)){ctx.strokeStyle=DANGER.edge;ctx.lineWidth=3;/* release 397: the uniform warning colour */ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc((e.x+.5)*s,(e.y+.4)*s,(e.kind==='gravitantBell'?6:2.3)*s,0,7);ctx.stroke();ctx.setLineDash([])}
+  // Honest telegraphs (Tim, 2026-11-30: "The pink threat area should only be projected on the things that are actually going to
+  // hurt you... We only need to see incoming damage: the shots and the attacks"). An elite's gravity windup (a pull, no damage)
+  // no longer rings it. A legacy creature's patterned blow keeps its real shape; a shooter's windup shows the lanes its volley
+  // will fly (addShotLanes); a blow that lands by reach alone is drawn by main.ts (enemyBlowByReach) at its real radius.
   for (const e of g.enemies)
-    if (!e.dead && shownInDungeon(g,e) && e.telegraph > 0 && visibleInCamera(e,l,t,r,b,e.threatRange||2)) {
-      const pulse = e.threatRange||(.65 + (0.9 - e.telegraph) * 0.2);
-      ctx.fillStyle = DANGER.fill; // release 397: the uniform warning colour
-      ctx.strokeStyle = DANGER.edge;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (e.meleePhase) {
+    if (!e.dead && e.telegraph > 0 && e.meleePhase && legacyBrain(e) && shownInDungeon(g,e) && visibleInCamera(e,l,t,r,b,e.threatRange||2)) {
+      {
+        ctx.fillStyle = DANGER.fill; // release 397: the uniform warning colour
+        ctx.strokeStyle = DANGER.edge;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
         const q=enemyMeleeGeometry(e),x=q.x*s,y=q.y*s,padding=.38,range=(q.range+padding)*s;
         if(q.kind==='stab') {
           const width=(q.width+padding)*s, px=-q.dy*width,py=q.dx*width;
           ctx.moveTo(x+px,y+py);ctx.lineTo(x+q.dx*range+px,y+q.dy*range+py);ctx.lineTo(x+q.dx*range-px,y+q.dy*range-py);ctx.lineTo(x-px,y-py);ctx.closePath();
         } else if(q.kind==='slam') ctx.arc(x,y,range,0,Math.PI*2);
         else {const a=Math.atan2(q.dy,q.dx),half=q.arc*Math.PI/360;ctx.moveTo(x,y);ctx.arc(x,y,range,a-half,a+half);ctx.closePath();}
-      } else ctx.arc((e.x+.5)*s,(e.y+.45)*s,s*pulse,0,Math.PI*2);
-      ctx.fill();
-      ctx.stroke();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
+  let laneSource = false; for (const e of g.enemies) if (!e.dead && (e.telegraph > 0 && !e.meleePhase && e.range >= 2.5 && !e.instantStrike && legacyBrain(e) || e.gatePredator && e.gateAttack?.phase === "warn")) { laneSource = true; break; } // no state is touched while nothing could draw a lane
+  if (laneSource) { const B = SHOT_LANE_LOOK.bands; ctx.save(); ctx.lineWidth = SHOT_LANE_LOOK.line; // the shot lanes (addShotLanes) and a Gate Revenant's fireball or breath lane: per fading band, one fill and one stroke
+    for (let pass = 0; pass < B.length * 2; pass++) { const k = pass >> 1, sides = (pass & 1) === 1; let lanes = false; ctx.beginPath();
+      for (const e of g.enemies) {
+        if (e.dead || !shownInDungeon(g, e)) continue;
+        if (e.telegraph > 0 && !e.meleePhase && e.range >= 2.5 && !e.instantStrike && legacyBrain(e) && visibleInCamera(e, l, t, r, b, SHOT_LANE_VIEW)) lanes = addShotLanes(ctx, g, e, s, k, sides) || lanes;
+        else if (e.gatePredator) { const L = gateWarnLane(e); if (L && visibleInCamera(e, l, t, r, b, L.length)) lanes = addWarnLane(ctx, g, L.x + .5, L.y + .45, L.dx, L.dy, L.length, L.width, s, k, sides) || lanes; }
+      }
+      if (!lanes) break; // nothing winding up: no more passes
+      if (sides) { ctx.strokeStyle = B[k].edge; ctx.stroke(); } else { ctx.fillStyle = B[k].fill; ctx.fill(); } }
+    ctx.restore(); }
   for (const e of g.enemies) if(!e.dead && e.strike>0 && e.strikeGeometry && shownInDungeon(g,e)) {
     const q=e.strikeGeometry;
     if(!visibleInCamera({x:q.x,y:q.y},l,t,r,b,q.range))continue;
