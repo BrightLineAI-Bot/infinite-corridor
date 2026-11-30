@@ -96,10 +96,10 @@ test('Transpose with Echo glyphs: Echo copies are no presses, yet three of her o
 });
 
 test('the hold begun inside the cadence is the third press: it waits, swings, arms and charges (the reported failure)', () => {
-  // Taps at 300 ms on a 420 ms cadence: the second tap is let go (no swing, no press), so after three taps only two presses
+  // Taps at 250 ms on a 420 ms cadence (170 ms early, outside the 120 ms grace): the second tap is let go (no swing, no press), so after three taps only two presses
   // count, and the hold comes 300 ms after the last swing, inside the cadence. Before the fix the held press vanished too.
   const A = arena('salvage-blade', 'standard'), { g, ctl, step } = A;
-  for (let i = 0; i < 3; i++) { ctl.press = true; ctl.hold = true; step(frames(80)); ctl.hold = false; step(frames(220)); }
+  for (let i = 0; i < 3; i++) { ctl.press = true; ctl.hold = true; step(frames(80)); ctl.hold = false; step(frames(170)); } // 250 ms: earlier than Close View's grace, which Standard View now shares too
   assert.equal(g.weaponArts.presses, 2, 'a tap let go inside the cadence is still no press (mashing unchanged)');
   assert.equal(g.weaponArts.armed, false);
   ctl.press = true; ctl.hold = true; step(1);
