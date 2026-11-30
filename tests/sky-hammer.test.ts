@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SKY_HAMMER, SKY_HAMMER_FIND, isSkyHammer, skyHammerItem, spearsLive, hammersLive, sensesStacks, sensesStacksMax, sensesBonus, slamCadenceMs, craterWrath,
   tierFindCandidate, chooseTierFinds, ensureSkyHammer, laySkyHammerFinds, openFallenStar, skyHammerScent, drawSkyHammerEffects, drawSkyHammerStd, drawFallenStar, drawMeteorHead, raiseSpears } from '../src/sky-hammer.ts';
-import { weaponKey, weaponScaling, scaledGearNames, isValidItem, primaryProfile, SCALING_BLENDS, SCALING_LABELS, primaryCarryKind } from '../src/items.ts';
+import { generateItem, FOUND_LOOT, foundLoot, weaponKey, weaponScaling, scaledGearNames, isValidItem, primaryProfile, SCALING_BLENDS, SCALING_LABELS, primaryCarryKind } from '../src/items.ts';
 import { WEAPON_ARTS, AWAKENED_ARTS, artShare, artWindow, artFor, awakenedFor, noteArtHurt, artWrath, MAGIC_DAMAGE_SOURCES } from '../src/weapon-arts.ts';
 import { PRIMARY_SWINGS } from '../src/melee-swing.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -46,7 +46,7 @@ function spy(g: any, name: string) { const log: any[] = []; const own = g[name].
 function hurter(g: any) { const own = g.tickCripples.bind(g); g.__hurt = 0; g.tickCripples = (...a: any[]) => { if (g.__hurt) { g.player.hp -= g.__hurt; g.__hurt = 0; } return own(...a); }; return (n: number) => { g.__hurt = n; }; }
 const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 
-test('the weapon: one data table; Might + Focus through a data-driven blend; found, never rolled or forged', () => {
+test('the weapon: one data table; Might + Focus through a data-driven blend; found first, never forged', () => {
   const s: any = freshSave(), w = skyHammerItem(s, 3);
   assert.ok([H, H.slam, H.spears, H.echoes, H.wave, H.crater, H.crater.wrath, H.senses, SKY_HAMMER_FIND].every(Object.isFrozen));
   assert.equal(weaponKey(w), 'sky-hammer'); assert.equal(weaponScaling(w), 'might+magic'); assert.equal(SCALING_LABELS['might+magic'], 'Might + Focus');
@@ -62,7 +62,7 @@ test('the weapon: one data table; Might + Focus through a data-driven blend; fou
   assert.equal(scaledBonus(split, 'might+magic', 'melee') - scaledBonus(split, 'might', 'melee'), (11 - 1) * 2, 'Focus points count at Might\'s strength on the slam');
   assert.ok(at(1, 21, 'melee') > at(1, 1, 'melee'), 'Focus grows the slam too');
   assert.ok(PROGRESSION_ROWS.some((r: any) => r.id === 'gear:sky-hammer') && PROGRESSION_ROWS.some((r: any) => r.id === 'field:impact-crater') && PROGRESSION_ROWS.some((r: any) => r.id === 'awakened:starfall-wave'));
-  assert.equal(readFileSync('src/items.ts', 'utf8').includes('sky-hammer-loot'), false, 'no loot stream'); assert.equal(MAGIC_DAMAGE_SOURCES['sky-hammer'], 'spell-damage', 'Transpose reaches its magic');
+  assert.equal(FOUND_LOOT['sky-hammer'].field, 'skyHammer', 'its loot stream waits for the find (items.ts FOUND_LOOT; Tim, 2026-11-30)'); assert.equal(MAGIC_DAMAGE_SOURCES['sky-hammer'], 'spell-damage', 'Transpose reaches its magic');
   const src = readFileSync('src/sky-hammer.ts', 'utf8'); assert.match(src, /export const SKY_HAMMER = Object\.freeze/); assert.ok(TOOL_FORMS['impact-crater'].text.includes('Sky Hammer'));
 });
 
@@ -266,10 +266,10 @@ test('the finds never change a section a journey generated: the section is the s
 });
 
 test('save: additive at schema 14, normalised in freshSave and migrateSave, unknown fields kept; Heightened Senses resume exactly', () => {
-  const f: any = freshSave(); assert.deepEqual(f.skyHammer, { v: 1, finds: [] });
+  const f: any = freshSave(); assert.deepEqual(f.skyHammer, { v: 1, unlocked: false, finds: [] });
   const old: any = freshSave(); delete old.skyHammer; old.mystery = 7; const m = migrateSave(JSON.parse(JSON.stringify(old))); assert.equal(m.version, 14); assert.deepEqual(m.skyHammer.finds, []); assert.equal(m.mystery, 7);
   const odd = migrateSave({ ...JSON.parse(JSON.stringify(old)), skyHammer: { keep: 'me', finds: [{ t: 2, i: 1, rx: 3, ry: 4, state: 'opened', x: 5, y: 6 }, { t: 2, rx: 1, ry: 1, state: 'waiting' }, { t: 99, rx: 0, ry: 0, state: 'waiting' }, 'junk'] } });
-  assert.equal(odd.skyHammer.keep, 'me'); assert.deepEqual(odd.skyHammer.finds, [{ t: 2, i: 1, rx: 3, ry: 4, state: 'opened', x: 5, y: 6 }], 'one a tier, in range');
+  assert.equal(odd.skyHammer.keep, 'me'); assert.equal(odd.skyHammer.unlocked, true, 'an opened find unlocks it'); assert.deepEqual(odd.skyHammer.finds, [{ t: 2, i: 1, rx: 3, ry: 4, state: 'opened', x: 5, y: 6 }], 'one a tier, in range');
   const { g, clock } = arena({ foes: [[1.2, 0]] }); for (let i = 0; i < 4; i++) { slam(g, clock); idle(g, clock, 48); } const n = sensesStacks(g), idleS = g.skyHammer.senses.idle; assert.equal(n, 4);
   g.setPaused(true, clock.t); const g2: any = new Game(deserializeSave(serializeSave(g.exportSnapshot(clock.t + 10))), clock.t + 1000);
   assert.equal(sensesStacks(g2), n, 'the stacks'); assert.ok(near(g2.skyHammer.senses.idle, idleS, 1e-3), 'their idle clock');
@@ -303,4 +303,25 @@ test('both views draw it: the hammer carried, swung and raised, the find, the sp
   for (const t of lab.map.tiles) { t.blocked = false; t.openAir = false; }
   let t = 100000; const step = (n: number) => { for (let i = 0; i < n; i++) { lab.player.invulnerableUntil = t + 1e6; lab.update(DT, { state: { x: 0, y: 0 }, consume: () => false, held: () => false }, t); t += DT * 1000; } };
   step(2); lab.primaryAttack(t, { x: 1, y: 0 }); step(8); assert.equal(lab.player.attackVisual.weaponKind, 'sky-hammer'); const q = recorder(); drawRangedEffects(q.ctx, lab, 800, 600, new Set()); assert.equal(q.calls.nan, 0);
+});
+
+test('loot: never dropped before the find; once found it drops as ordinary loot (tiers, affixes, power); drops before the find are unchanged; the unlock is saved', () => {
+  const F = FOUND_LOOT['sky-hammer']; assert.ok(Object.isFrozen(FOUND_LOOT) && Object.isFrozen(F)); assert.equal(F.slot, 'primary'); assert.equal(F.share, .1); assert.equal(F.stream, 'sky-hammer-loot:v1');
+  const J = (v: unknown) => JSON.stringify(v);
+  // a journey that has not found it: obtainDrop's source carries nothing new, and every drop is byte-identical to the old roll
+  const s: any = freshSave(); s.seed = 'LOOT-1'; assert.equal(foundLoot(s), null);
+  const before = Array.from({ length: 400 }, (_, i) => generateItem(`LOOT-1:foe:${i}`, 20, i % 3 ? { ordinaryMonster: true, orreryLoot: 1 } : null));
+  assert.ok(!before.some((it) => isSkyHammer(it)), 'never before the find');
+  // after: the same seeds roll the same item unless the hammer's own stream picks a primary still a table item
+  const after = Array.from({ length: 400 }, (_, i) => generateItem(`LOOT-1:foe:${i}`, 20, { ...(i % 3 ? { ordinaryMonster: true, orreryLoot: 1 } : {}), found: { 'sky-hammer': true } }));
+  const hammers = after.filter((it) => isSkyHammer(it)); assert.ok(hammers.length > 0, 'it drops once found');
+  for (let i = 0; i < 400; i++) if (!isSkyHammer(after[i])) assert.equal(J(after[i]), J(before[i]), `drop ${i} unchanged`); else { assert.equal(before[i].slot, 'primary'); assert.equal(after[i].power, before[i].power); assert.equal(after[i].tier, before[i].tier); assert.deepEqual(after[i].affixes, before[i].affixes, 'its tier, affixes and power are the roll\'s own'); }
+  for (const h of hammers) { assert.ok(isValidItem(h)); assert.equal(weaponScaling(h), 'might+magic'); }
+  const rate = hammers.length / before.filter((it) => it.slot === 'primary').length; assert.ok(rate > .02 && rate < .2, `about a tenth of the primaries still table items (${rate.toFixed(3)})`);
+  // the game: obtainDrop asks for it only once found; the unlock comes from taking a find and is saved
+  const g: any = new Game(s, 0); let seen = 0; for (let i = 0; i < 300; i++) { g.obtainDrop('test-foe'); } seen = s.inventory.filter((it: any) => isSkyHammer(it)).length; assert.equal(seen, 0, 'no hammer from 300 drops before the find');
+  ensureSkyHammer(s); const R = chooseTierFinds(s, 'skyHammer', SKY_HAMMER_FIND, 0); const f0 = R.finds[0]; Object.assign(f0, { x: 5, y: 5 });
+  const o = { kind: 'fallenStar', tier: 0, id: 'x', state: 'closed', actions: ['open'] }; assert.equal(openFallenStar(s, o, () => true).first, true); assert.equal(s.skyHammer.unlocked, true); assert.deepEqual(foundLoot(s), { 'sky-hammer': true });
+  const back: any = deserializeSave(serializeSave(s)); assert.equal(back.skyHammer.unlocked, true, 'saved and resumed');
+  const g2: any = new Game(back, 0); back.inventory = []; back.dropCounter = 0; let got = 0; for (let i = 0; i < 600 && !got; i++) { g2.obtainDrop('test-foe'); got = back.inventory.filter((it: any) => isSkyHammer(it)).length; } assert.ok(got > 0, 'drops in play once found');
 });

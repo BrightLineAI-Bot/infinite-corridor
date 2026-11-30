@@ -1293,9 +1293,9 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
 // back arched; its release slams from there. The haft's angle runs on one pitch about a backward heading (yaw π): `carry` up and
 // back, `over` nearly upright, `strike` forward and down (so the turn over the top is continuous). `hand`: the grip's target
 // from the shoulder in arm reaches [side (outward), up, forward] at each of the three. Presentation only; no allocation.
-export const SKY_HAMMER_POSE = Object.freeze({ carry: .85, over: 1.5, strike: 3.95, raiseEnd: .34, strikeAt: .34, strikeLen: .14, holdEnd: .72,
-  hand: Object.freeze({ carry: Object.freeze([.05, -.12, .3]), over: Object.freeze([-.05, .82, .12]), strike: Object.freeze([-.3, -.32, .7]) }),
-  bend: .42, chest: .16, crouch: .3, arch: .14, free: .5 });
+export const SKY_HAMMER_POSE = Object.freeze({ carry: .85, over: 1.5, strike: 4.3, raiseEnd: .34, strikeAt: .34, strikeLen: .14, holdEnd: .72,
+  hand: Object.freeze({ carry: Object.freeze([.05, -.12, .3]), over: Object.freeze([-.05, .82, .12]), strike: Object.freeze([-.2, -.95, .55]) }),
+  bend: .55, chest: .2, crouch: .45, arch: .14, free: .5 });
 function skyHammerPose(asset,state,pose,k,raise,reducedMotion){
   const S=SKY_HAMMER_POSE,A=CLEAVER_ARM,m=A.sign,H=S.hand;let u=0;
   if(k>=0&&k<=1){const up=smoothstep(k/S.raiseEnd),down=smoothstep((k-S.strikeAt)/S.strikeLen),home=smoothstep((k-S.holdEnd)/(1-S.holdEnd));u=(up+down)*(1-home);}

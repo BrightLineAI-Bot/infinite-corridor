@@ -41,7 +41,8 @@
 // only (game.ts loadArea, after the Strider Rig's wreck). Versioned key; a new placement rule takes a new key.
 //
 // Save (additive at schema 14; ensureSkyHammer, called by types.ts freshSave and migrateSave): save.skyHammer =
-//   { v: 1, finds: [{ t, i, rx, ry, state: "waiting" | "opened" | "none", x?, y? }] } (at most one a tier). Unknown fields kept.
+//   { v: 1, unlocked: bool, finds: [{ t, i, rx, ry, state: "waiting" | "opened" | "none", x?, y? }] } (at most one a tier). Unknown
+//   fields kept. `unlocked`: a find has been taken, so the hammer drops as loot from then on (items.ts FOUND_LOOT).
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
 import { hashSeed } from "./random.ts";
@@ -53,7 +54,7 @@ export const SKY_HAMMER = Object.freeze({
   profile: Object.freeze({ shape: "slam", range: 1.9, arc: 150, damage: 14 }),
   // The slam: `ms` between presses (the slowest primary: the Verge Cleaver's steps are .4-.95 s), the raise before the impact,
   // the impact `reach` ahead and its `radius`, the blow's `share` of a normal hit, its stagger and knock. `durationMs`: the drawn swing.
-  slam: Object.freeze({ ms: 1150, windupMs: 300, reach: .95, radius: 1.45, share: 2, stun: Object.freeze({ ordinary: .4, boss: .1 }), knock: .3, durationMs: 640 }),
+  slam: Object.freeze({ ms: 1150, windupMs: 300, reach: .95, radius: 1.45, share: 2, stun: .4 /* on an ordinary foe; game.ts artBlow gives a boss or elite a quarter */, knock: .3, durationMs: 640 }),
   magic: Object.freeze({ base: 8 }), // the weapon's magic power: `base` + the magic channel's bonus (the blend), × glyph damage × armour spell damage
   spears: Object.freeze({ count: 3, share: .7, ring: .7, rise: .16, speed: 12, turn: 9, seek: 7, radius: .34, maxHits: 6, after: 1.6, life: 1.6, stun: .06 }),
   echoes: Object.freeze({ max: 2, firstMs: 150, gapMs: 140, shares: Object.freeze([.5, .3]), fall: .26, nova: Object.freeze({ radius: 1.7, share: .4, stun: .08 }) }),
@@ -97,7 +98,7 @@ export function ensureTierFinds(save, field, F) {
   const raw = plain(save[field]) ? save[field] : {}, seen = new Set(), finds = [];
   for (const f of Array.isArray(raw.finds) ? raw.finds.slice(0, F.tiers * 2) : []) { const q = normalTierFind(f, F); if (q && !seen.has(q.t)) { seen.add(q.t); finds.push(q); } }
   finds.sort((a, b) => a.t - b.t);
-  save[field] = { ...raw, v: 1, finds };
+  save[field] = { ...raw, v: 1, unlocked: raw.unlocked === true || finds.some((f) => f.state === "opened"), finds }; // `unlocked`: found once, it joins the drops (items.ts FOUND_LOOT)
   return save[field];
 }
 // The i-th candidate section for tier t: a ring for the tier, a place round it, both from the seed. Pure.
@@ -170,7 +171,7 @@ export function openTierFind(save, field, F, o, make, store, said) {
   if (f.state === "opened") { Object.assign(o, { state: "opened", actions: [], name: F.opened }); return { ok: true, first: false, message: "Nothing is left here now." }; }
   const item = make(save, t);
   if (typeof store === "function" && store(item) === false) return { ok: false, first: false, message: "Your pack is full: make room first." };
-  Object.assign(o, { state: "opened", actions: [], name: F.opened }); f.state = "opened";
+  Object.assign(o, { state: "opened", actions: [], name: F.opened }); f.state = "opened"; rec.unlocked = true; // found: it joins the drops (items.ts FOUND_LOOT)
   return { ok: true, first: true, item, message: said(t) };
 }
 
@@ -272,7 +273,7 @@ export function landSlam(game, now) {
   const cx = p.x + .5 + S.dx * H.reach, cy = p.y + .45 + S.dy * H.reach; let struck = 0, first = null;
   for (const e of game.enemies || []) {
     if (!foeOk(game, e) || Math.hypot(e.x + .5 - cx, e.y + .45 - cy) > H.radius + pad(e)) continue;
-    const boss = e.boss || e.eliteId; if (typeof game.hammerBlow === "function") game.hammerBlow(e, S.power, now, boss ? H.stun.boss : H.stun.ordinary, cx, cy, H.knock);
+    if (typeof game.hammerBlow === "function") game.hammerBlow(e, S.power, now, H.stun, cx, cy, H.knock);
     struck++; first ||= e;
   }
   if (struck) noteHammerHit(game, true);

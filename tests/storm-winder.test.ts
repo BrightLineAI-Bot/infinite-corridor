@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { STORM_WINDER, STORM_WINDER_FIND, isStormWinder, stormWinderItem, portalsLive, winderLabel, mysticArmorBonus, mysticArmorLeft, tapTarget, holdTarget, chooseStormWinderFinds, ensureStormWinder,
   layStormWinderFinds, openStormCairn, stormWinderScent, drawStormWinder, drawStormWinderStd, drawStormCairn, drawPortalBody, winderTeleport } from '../src/storm-winder.ts';
 import { tierFindCandidate } from '../src/sky-hammer.ts';
-import { rangedWeapon, toolKey, toolScaling, isValidItem, scaledGearNames, SCALING_BLENDS } from '../src/items.ts';
+import { generateItem, FOUND_LOOT, foundLoot, rangedWeapon, toolKey, toolScaling, isValidItem, scaledGearNames, SCALING_BLENDS } from '../src/items.ts';
 import { MAGIC_DAMAGE_SOURCES } from '../src/weapon-arts.ts';
 import { simpleToolAppearanceKind, importedEmitterAppearance } from '../src/action-motion.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -142,7 +142,7 @@ test('the finds: one at every Infinite tier on new ground, laid last, taken once
 });
 
 test('save and exact resume: additive at schema 14; the cooldown, Mystical Armor and a lasting portal in its area come back', () => {
-  const f: any = freshSave(); assert.deepEqual(f.stormWinder, { v: 1, finds: [] });
+  const f: any = freshSave(); assert.deepEqual(f.stormWinder, { v: 1, unlocked: false, finds: [] });
   const old: any = freshSave(); delete old.stormWinder; old.extra = 1; const m = migrateSave(JSON.parse(JSON.stringify(old))); assert.deepEqual(m.stormWinder.finds, []); assert.equal(m.extra, 1);
   const { g, clock } = arena({ awake: true, foes: [[5, 0]] }); hold(g, clock); idle(g, clock, 10);
   const cd = g.stormWinder.cdUntil - clock.t, armor = mysticArmorLeft(g), P = g.stormWinder.portals.find((q: any) => q.on && q.kind === 'lasting');
@@ -167,4 +167,19 @@ test('bounded and drawn: taps and holds with every wait wiped for 60 s; fixed po
   g.presentation = { reduceMotion: true, safeMode: true }; const z = recorder(); drawStormWinder(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 7); assert.equal(z.calls.nan, 0);
   let tris = 0; for (const p of heroGearParts('storm-winder')) tris += p.mesh.length / 27; assert.ok(tris > 20 && tris <= 96, `the held cage within budget (${tris})`); assert.equal(CLOSE_VIEW_HELD_GEAR['storm-winder'].hand, 'right');
   assert.match(readFileSync('src/renderer.ts', 'utf8'), /drawStormWinderStd\(/); assert.match(readFileSync('src/combat-visuals.ts', 'utf8'), /drawStormWinder\(/);
+});
+
+test('loot: the Storm Winder never drops before its find; afterwards it drops as an ordinary tool; earlier drops unchanged; the unlock is saved', () => {
+  const F = FOUND_LOOT['storm-winder']; assert.equal(F.slot, 'secondary'); assert.equal(F.share, .1); assert.equal(F.stream, 'storm-winder-loot:v1');
+  const J = (v: unknown) => JSON.stringify(v);
+  const before = Array.from({ length: 400 }, (_, i) => generateItem(`LOOT-W:foe:${i}`, 30, { orreryLoot: 1 }));
+  assert.ok(!before.some((it) => isStormWinder(it)));
+  const after = Array.from({ length: 400 }, (_, i) => generateItem(`LOOT-W:foe:${i}`, 30, { orreryLoot: 1, found: { 'storm-winder': true } }));
+  const w = after.filter((it) => isStormWinder(it)); assert.ok(w.length > 0);
+  for (let i = 0; i < 400; i++) if (!isStormWinder(after[i])) assert.equal(J(after[i]), J(before[i]), `drop ${i} unchanged`); else assert.equal(before[i].slot, 'secondary');
+  for (const it of w) { assert.ok(isValidItem(it)); assert.equal(toolScaling(it), 'might+magic'); assert.equal(rangedWeapon(it).stormWinder, true); }
+  const only = Array.from({ length: 400 }, (_, i) => generateItem(`LOOT-W:foe:${i}`, 30, { orreryLoot: 1, found: { 'sky-hammer': true } })); assert.ok(!only.some((it) => isStormWinder(it)), 'each gated on its own unlock');
+  const s: any = freshSave(); s.seed = 'CAIRN-L'; assert.equal(foundLoot(s), null); const R = chooseStormWinderFinds(s, 0); Object.assign(R.finds[0], { x: 4, y: 4 });
+  assert.ok(openStormCairn(s, { kind: 'stormCairn', tier: 0, id: 'c', state: 'closed', actions: ['open'] }, () => true).first); assert.equal(s.stormWinder.unlocked, true);
+  const back: any = deserializeSave(serializeSave(s)); assert.equal(back.stormWinder.unlocked, true, 'saved and resumed'); assert.deepEqual(foundLoot(back), { 'storm-winder': true });
 });
