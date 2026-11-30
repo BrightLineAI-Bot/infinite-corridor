@@ -35,6 +35,7 @@ import { RELAY_TARGET } from "./relay-network.ts";
 import { relaysAwayOf } from "./far-array.ts";
 import { rescueGuidance } from "./hatchling.ts";
 import { compassChoiceIs } from "./types.ts";
+import { robotHeld } from "./crater-gate.ts";
 import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, featCount, milestoneLine } from "./world-routes.ts";
 import { QUESTS, QUEST_IDS, QUEST_FOR, THREAD_REWARDS, SEEDED_REWARDS, SEEDED_IDS, STORY_ROUTE_OF, STORY_SEEN, VISCERA_SHOP, seededPick, questOpen, questStep, questState, stepCount, stepDone, stepPlace, questFollowId, storyWithheld, boughtRumour } from "./quests.ts";
 
@@ -178,9 +179,9 @@ function questNow(ctx, id) {
 // A quest not yet offered: what stands in the way.
 function questGate(ctx, id) {
   const { save } = ctx, Q = QUESTS[id], who = Q.giver ? `A quest from ${Q.giverName}` : "A quest out on the far road";
-  const tierOk = tierOf(save) >= Q.gate.tier, farOk = !Q.gate.far || ctx.far >= Q.gate.far;
-  if (tierOk && farOk) return { text: `${who}: it opens soon.`, state: "next" };
-  const parts = [...(!tierOk ? [`at ${bandWords(save, Q.gate.tier)}`] : []), ...(!farOk ? [`once you have stood ${fmt(Q.gate.far)} sections out (you: ${fmt(ctx.far)})`] : [])];
+  const tierOk = tierOf(save) >= Q.gate.tier, farOk = !Q.gate.far || ctx.far >= Q.gate.far, robotOk = !Q.gate.robot || robotHeld(save, tierOf(save));
+  if (tierOk && farOk && robotOk) return { text: `${who}: it opens soon.`, state: "next" };
+  const parts = [...(!tierOk ? [`at ${bandWords(save, Q.gate.tier)}`] : []), ...(!farOk ? [`once you have stood ${fmt(Q.gate.far)} sections out (you: ${fmt(ctx.far)})`] : []), ...(!robotOk ? ["once the robot is yours (Infinite III and the second Gate)"] : [])];
   return { text: `${who}: it opens ${parts.join(", and ")}.`, state: "known", ring: Q.gate.far || null };
 }
 // A world ability Exploration still withholds (route b, c, d, R or V). Null: a secret, never drawn.
