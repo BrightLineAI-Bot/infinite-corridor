@@ -44,7 +44,7 @@ test('the robot\'s gate is one table: the craters, Shale\'s quest and the robot 
 
 test('before the robot the crater stands where it always did, visible, but sealed: the message names the robot\'s auger', () => {
   const { s, g, o } = atCrater(); assert.ok(o, 'a crater on the land');
-  assert.equal(o.sealedClay, true); assert.equal(o.name, CANYON.name, 'still named, still on the Atlas'); assert.equal(o.lore, CRATER_GATE.messages.lore);
+  assert.equal(g.craterSealed(o), true); assert.equal(o.name, CANYON.name, 'still named, still on the Atlas'); assert.equal(o.lore, CANYON.messages.entrance); assert.equal('sealedClay' in o, false, 'nothing stored on the generated door');
   for (const action of ['enter', undefined]) {
     const r = g.interact(action, o.id); assert.equal(r.ok, false); assert.equal(r.sealed, true);
     assert.equal(g.area, 'overworld', 'no way in'); assert.equal(g.message, CRATER_GATE.messages.sealed);
@@ -52,17 +52,17 @@ test('before the robot the crater stands where it always did, visible, but seale
   }
   assert.equal(s.consequences?.dungeons?.[canyonIdFor(SEED, ...findCrater())]?.visits || 0, 0, 'never entered');
   // generation untouched: the door stands at the same spot with the robot as without
-  const open = atCrater(unlock); assert.deepEqual([open.o.x, open.o.y, open.o.id, open.o.dungeonId], [o.x, o.y, o.id, o.dungeonId]);
+  const open = atCrater(unlock); assert.deepEqual(open.o, o, 'the generated door is the same object data with the robot as without');
   assert.deepEqual(open.g.map.tiles.map((t) => t.kind), g.map.tiles.map((t) => t.kind), 'the same land');
 });
 
 test('once the robot is unlocked the crater opens (gate met, or a robot built), and it opens at once without leaving the section', () => {
-  const a = atCrater(unlock); assert.ok(!a.o.sealedClay); assert.equal(a.o.lore, CANYON.messages.entrance);
+  const a = atCrater(unlock); assert.equal(a.g.craterSealed(a.o), false); assert.equal(a.o.lore, CANYON.messages.entrance);
   const r = a.g.interact('enter', a.o.id); assert.ok(r.ok, r.message); assert.equal(a.g.area, 'dungeon'); assert.ok(a.g.map.canyon);
   const b = atCrater((s) => { s.mech = { built: true, active: true, mode: 'robot', plate: 10 }; return s; }); assert.ok(b.g.interact('enter', b.o.id).ok);
   // standing at a sealed door when the gate is met: the next touch opens it
-  const c = atCrater(); assert.equal(c.o.sealedClay, true); unlock(c.s);
-  const rc = c.g.interact('enter', c.o.id); assert.ok(rc.ok, rc.message); assert.equal(c.g.area, 'dungeon'); assert.equal(c.o.sealedClay, undefined);
+  const c = atCrater(); const door = JSON.stringify(c.o); assert.equal(c.g.craterSealed(c.o), true); c.g.interact('enter', c.o.id); assert.equal(JSON.stringify(c.o), door, 'a refused touch changes nothing on the door'); unlock(c.s);
+  const rc = c.g.interact('enter', c.o.id); assert.ok(rc.ok, rc.message); assert.equal(c.g.area, 'dungeon');
 });
 
 test('a Wayfarer saved inside a crater before this release is never put out: the save resumes exactly there', () => {

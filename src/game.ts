@@ -6415,7 +6415,7 @@ export class Game {
       this.message = `${o.name}: you find a Bathysal Lens. ${canDive(this.save) ? "With your rig, you can now dive at dive buoys." : "A Shipwright's dive rig would let you dive."}`;
       this.sync(); return { ok: true, message: this.message };
     }
-    if (o.kind === "dungeon" && o.dungeonType === "canyon" && (!action || action === "enter") && this.craterClay(o).sealedClay) { this.message = CRATER_GATE.messages.sealed; return { ok: false, sealed: true, message: this.message }; } // 2026-11-30: no way in before the robot
+    if (o.kind === "dungeon" && o.dungeonType === "canyon" && (!action || action === "enter") && this.craterSealed(o)) { this.message = CRATER_GATE.messages.sealed; return { ok: false, sealed: true, message: this.message }; } // 2026-11-30: no way in before the robot
     if (!action && ["npc", "dungeon", "shrine", "relayTerminal","relayNode","shelterMerchant","traveler","displacementDevice","elitePortal","viewport","townKeeper"].includes(o.kind)) {
       this.interactionRequested = o.id;
       return {
@@ -12543,19 +12543,14 @@ export class Game {
     if (!at) return null;
     const o = sealed ? { id: `canyon-crater-${this.rx}-${this.ry}`, kind: "ruinMarker", name: "Collapsed Crater", lore: "The crater has fallen in on itself. Whatever lay at its bottom is buried for good.", x: at.x, y: at.y, state: "quiet", actions: ["inspect"] }
       : { id: `canyon-crater-${this.rx}-${this.ry}`, kind: "dungeon", dungeonId: id, dungeonType: "canyon", name: CANYON.name, identity: "a crater where something divine fell", x: at.x, y: at.y, state: "open", actions: ["enter", "bypass"], landmark: true, lore: CANYON.messages.entrance };
-    if (!sealed) this.craterClay(o); // 2026-11-30: before the robot its mouth is sealed with hard clay (crater-gate.ts); the ground is unchanged
-    this.map.objects.push(o); if (!sealed && !this.message) this.message = o.sealedClay ? CRATER_GATE.messages.sealed : CANYON.messages.entrance; return o;
+    this.map.objects.push(o); if (!sealed && !this.message) this.message = this.craterSealed(o) ? CRATER_GATE.messages.sealed : CANYON.messages.entrance; return o; // 2026-11-30: before the robot its mouth is sealed with hard clay (crater-gate.ts), read when used: the generated door is never changed
   }
   // 2026-11-30 (Tim: "The canyons should only be available after you get the robot"; crater-gate.ts). Whether the robot is the
-  // Wayfarer's (its gate met, or one already built), and the crater's door as it stands now: sealed with hard clay before the robot
-  // (visible, named, no way in), open once it is. Read again each time the door is touched, so unlocking the robot opens it at once.
+  // Wayfarer's (its gate met, or one already built), and whether the crater's door is sealed with hard clay now (before the robot:
+  // visible, named, no way in). Derived each time it is read, never written on the door, so unlocking the robot opens it at once.
   robotReady() { return robotHeld(this.save, apertureTier(this.save.perception?.aperture || 0)); }
-  craterClay(o) {
-    if (!o || o.kind !== "dungeon" || o.dungeonType !== "canyon") return o;
-    if (this.robotReady()) { if (o.sealedClay) { delete o.sealedClay; o.lore = CANYON.messages.entrance; } }
-    else { o.sealedClay = true; o.lore = CRATER_GATE.messages.lore; }
-    return o;
-  }
+  craterSealed(o) { return !!o && o.kind === "dungeon" && o.dungeonType === "canyon" && !this.robotReady(); } // derived, never stored on the object (explored ground regenerates byte for byte)
+
   // Pushing into a clod drills it; strain settles on the rest. Breaking a red clod caves in.
   drillAhead(x, y, dt, now) {
     const st = (this.canyonDrill ||= {});

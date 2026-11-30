@@ -24,7 +24,6 @@ export const CRATER_GATE = Object.freeze({
   name: "Sealed Crater",
   messages: Object.freeze({
     sealed: "A crater gapes here, where something fell from the sky, but its mouth is packed with clay too hard to break by hand or with a shovel. A drilling machine could: the robot's auger (Infinite III and the second Gate unlocked).",
-    lore: "Something fell from the sky here and drove deep into the earth. The clay over the way down is hard as fired brick: only a drilling machine, the robot's auger, could break it.",
     opened: "The robot's auger could break this clay now: the crater is open to you.",
     rumour: (d, where) => `A crater ${where}, about ${d} section${d === 1 ? "" : "s"} off, they say, where something fell from the sky. The clay in it is too hard for hands; a machine with an auger could drill it.`,
   }),
