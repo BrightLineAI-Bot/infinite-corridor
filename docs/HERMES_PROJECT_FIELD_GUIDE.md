@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Driver's Whip's visual passes
+## Release 1128 — the Driver's Whip's visual passes
 
 Tim (2026-11-30) asked for visual and animation polish on the Driver's Whip in both views: the Wayfarer's poses and swing for each lash, the lingering S, the Cripple clones, Breach the Multiverse, both bodies and reduced motion. Six screenshot passes (Standard View and Close View, device scale 2) found the whip reading as a stick (a constant-width line lying on the floor for the whole second, a straight rod hanging in Close View and swung round by a borrowed dagger stab), the hide and the coil shown at once after a lash, no visible throw, a faint S in Close View, invisible clone lashes and faint Breach blasts. Presentation only: the S's samples, widths, reach, linger, timing, shares, stacks and every hit area are unchanged.
 
