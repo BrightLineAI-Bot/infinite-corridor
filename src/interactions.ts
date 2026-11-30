@@ -1,5 +1,5 @@
 import{followHuntTrace}from'./foundry.ts';import{APERTURE_BANDS}from'./items.ts';import{reciterTalk,travelerTalk,wandererTalk,collectWandererCache}from'./travelers.ts';import{hearElder}from'./elders.ts';import{ensurePerceptionInPlace}from'./types.ts';import{wayfarerBody,setWayfarerBody,WAYFARER_BODY}from'./journey-start.ts';import{dungeonId,apertureTier,perceived}from'./world.ts';
-import { skylandActions, altarActions, offerViscera, seedCount, stairDaisActions, declareSkyland, withdrawDeclared } from './skylands.ts';
+import { skylandActions, altarActions, offerViscera, seedCount, stairDaisActions, declareSkyland, withdrawDeclared, rerunActions } from './skylands.ts';
 import { realmSeedKinds } from './seed-realms.ts'; // seed realms
 import{DIG,addStone}from'./digging.ts';import{shipwrightActions,ensureBoatState,addWood}from'./boats.ts';import{diveSiteActions}from'./diving.ts';import{diveGate,underwaterGate}from'./vehicle-gates.ts';
 import{hashSeed}from'./random.ts';import{cappedAperture,THREAT_SIGIL,threatStep,ensureThreatSigil}from'./stages.ts';import{relayNodeActions,inspectRelayNode,commitRelayNode,relayObjectiveSuffix}from'./relay-network.ts';import{ensureEliteState,acceptContract}from'./elites.ts';// Release 277: adds { stone, wood, restorativeDraught } to the pack and returns " +1 stone, +1 wood..." (empty when nothing).
@@ -100,7 +100,7 @@ export function validActions(o,s){
  if(o.kind==='relayTerminal')return s.consequences.choices.relay?[]:s.narrative.facts['crossing.marshal']?['restore','sever']:['inspect'];
  if(o.kind==='apertureRitual')return apertureRitualState(s).ready?['perform','inspect']:['inspect'];
  if(o.kind==='arenaEntrance')return['enter'];
- if(o.kind==='skyStair')return skylandActions(s);/* release 571 */if(o.kind==='visceraAltar')return o.stairDais?stairDaisActions(s):o.start?[...altarActions(),'begin']:o.rerun?['rerun',...altarActions()]:altarActions();/* release 682; 686: Begin at the start; 2026-11-30: the stair's dais chooses the climb, the way out's runs it again (game.ts) */
+ if(o.kind==='skyStair')return skylandActions(s);/* release 571 */if(o.kind==='visceraAltar')return o.stairDais?stairDaisActions(s):o.start?[...altarActions(),'begin']:o.rerun?[...rerunActions(s,o.runId),...altarActions()]:altarActions();/* release 682; 686: Begin at the start; 2026-11-30: the stair's dais chooses the climb, the way out's runs it again (game.ts) */
  if(o.kind==='shipwright')return shipwrightActions(s).filter(a=>a!=='buyRig'||diveGate(s).ok);/* release 315: the rig from Infinite II */
  if(o.kind==='diveSite')return diveGate(s).ok||underwaterGate(s).ok?diveSiteActions(s).concat((s.boat?.sub||s.boat?.mechSub)&&s.boat?.aboard&&!diveSiteActions(s).includes('dive')?['dive']:[]):['inspect'];/* release 315 */
  if(o.kind==='canopyGate'&&o.state==='open'&&seedCount(s,'fossilized')>0)return[...(o.actions||[]),'plantFossil'];

@@ -11,7 +11,7 @@ import { Game, generatePinnedDungeon, skyRoundSpawns } from '../src/game.ts';
 import { validActions } from '../src/interactions.ts';
 import { generateSkyIslands, generateBespokeArena } from '../src/arenas.ts';
 import {
-  SKY_DAIS, SKY_ISLES, SKY_MODES, SKYLANDS, RERUN, VISCERA, VISCERA_GUIDE, rerunCost, rerunId, rerunOffer, skyIslesOf, skyIsleCount, isleOfRound,
+  SKY_DAIS, SKY_ISLES, rerunJumpCost, rerunJumps, SKY_ANNEX, SKY_MODES, SKYLANDS, RERUN, VISCERA, VISCERA_GUIDE, rerunCost, rerunId, rerunOffer, skyIslesOf, skyIsleCount, isleOfRound,
   rollSkylandMode, skylandSection, skylandPlan, skylandModeOf, skylandTierOf, ensureSkylands, declareSkyland, withdrawDeclared, stairDaisActions,
   skylandLabel, visceraGuide, visceraEarned, completeSkyland, beginSkyland, skylandScale,
 } from '../src/skylands.ts';
@@ -162,7 +162,7 @@ test('a paid rerun is harder, with more islands and better rewards, and is charg
   assert.equal(rerunCost(1), RERUN.cost[0]); assert.ok(RERUN.cost.every((c, i) => i === 0 || c >= RERUN.cost[i - 1]), 'never cheaper higher up'); assert.equal(RERUN.cost.length, SKYLANDS.maxTier);
   assert.equal(rerunId('skyland:S:3,-1:mrush:v2:t0:r1', 5), 'skyland:S:3,-1:mrush:v2:t1:r5'); assert.equal(rerunId('skyland:S:3,-1:mcloud:t2:r1', 5), 'skyland:S:3,-1:mcloud:v2:t3:r5');
   const { g, s } = atStair(() => {}, 'rush'); climbAt(g, s); const id0 = g.areaId(), hp0 = g.enemies.filter((e) => !e.dead)[0].maxHp; let { t } = clearRun(g, s);
-  const dais = g.map.objects.find((o) => o.exitDais); assert.ok(dais, 'a dais by the way out'); assert.deepEqual(validActions(dais, s)[0], 'rerun', 'and it offers the rerun first');
+  const dais = g.map.objects.find((o) => o.exitDais); assert.ok(dais, 'a dais by the way out'); assert.deepEqual(validActions(dais, s)[0], 'rerun:1', 'and it offers the rerun first');
   const down = g.map.objects.find((o) => o.skyFinal); assert.ok(Math.hypot(dais.x - down.x, dais.y - down.y) < 4, 'beside the last island\'s way down');
   g.player.x = dais.x; g.player.y = dais.y; s.skylands.viscera = 0; assert.equal(g.interact('rerun', dais.id).ok, false, 'not without the viscera'); assert.equal(g.areaId(), id0);
   s.skylands.viscera = 10; const r = g.interact('rerun', dais.id); assert.ok(r.ok, r.message); assert.equal(s.skylands.viscera, 10 - rerunCost(1) - 0, 'charged once');
@@ -220,4 +220,30 @@ test('bounded: islands, foes a round and the map stay within fixed limits at eve
   const { g, s } = atStair(() => {}, 'gauntlet'); climbAt(g, s); let most = 0, t = 1000; g.player.invulnerableUntil = 1e15;
   for (let k = 0; k < 20 && !s.consequences.dungeons[g.areaId()]?.resolved; k++) { most = Math.max(most, g.enemies.filter((e) => !e.dead).length); for (const e of g.enemies) if (!e.dead) { e.hp = 0; e.dead = true; g.defeatEnemy(e); } for (let i = 0; i < 60; i++) { t += 50; g.update(.05, idle, t); } }
   assert.ok(most <= SKY_ISLES.maxFoes, `${most} at once`); assert.ok(g.enemies.length <= 40, `${g.enemies.length} kept in all`);
+});
+
+test('the rerun dais jumps several Ascensions at once, priced as the sum of the tiers it passes, offering only what you can pay', () => {
+  assert.equal(rerunJumpCost(0, 3), rerunCost(1) + rerunCost(2) + rerunCost(3)); assert.equal(rerunJumpCost(4, 2), rerunCost(5) + rerunCost(6));
+  const q = freshSave(), id = 'skyland:S:1,1:mrush:v2:t0:r1'; q.skylands.viscera = 0; assert.deepEqual(rerunJumps(q, id), [], 'nothing it cannot pay');
+  q.skylands.viscera = 3; assert.deepEqual(rerunJumps(q, id), [1, 2, 3]); q.skylands.viscera = 4; assert.deepEqual(rerunJumps(q, id), [1, 2, 3], '+4 costs 5'); q.skylands.viscera = 5; assert.deepEqual(rerunJumps(q, id), [1, 2, 3, 4]);
+  q.skylands.viscera = 999; assert.equal(rerunJumps(q, id).length, SKYLANDS.maxTier, 'up to the cap of 20'); assert.deepEqual(rerunJumps(q, `skyland:S:1,1:mrush:v2:t18:r1`), [1, 2]);
+  assert.match(skylandLabel('offer:might', q), /viscera/); assert.equal(rerunOffer(q, id, true, 21).ok, false);
+  const { g, s } = atStair(() => {}, 'cloud'); climbAt(g, s); clearRun(g, s); const dais = g.map.objects.find((o) => o.exitDais);
+  s.skylands.viscera = rerunJumpCost(0, 3); assert.deepEqual(validActions(dais, s).filter((a) => a.startsWith('rerun')), ['rerun:1', 'rerun:2', 'rerun:3'], 'listed with what you hold');
+  assert.match(dais.lore, new RegExp(`\\+3: ${rerunJumpCost(0, 3)}`), 'prices written on it');
+  g.player.x = dais.x; g.player.y = dais.y; assert.equal(g.interact('rerun:4', dais.id).ok, false, 'not beyond the viscera held');
+  const r = g.interact('rerun:3', dais.id); assert.ok(r.ok, r.message); assert.equal(skylandTierOf(g.areaId()), 3, 'three Ascensions in one jump'); assert.equal(s.skylands.viscera, 0, 'the sum, charged once');
+  assert.equal(skyIsleCount(g.areaId()), g.map.skyIsles.length);
+});
+
+test('a paid choice never overrides a Deep Annex stair: the annex climbs its own skyways and the choice waits for an ordinary stair', () => {
+  let annex = null; for (const seed of [SEED, 'SKY', 'ANNEX', 'A2']) { annex = stairsOf(seed, 40).find((q) => q.annex); if (annex) { annex.seed = seed; break; } }
+  assert.ok(annex, 'an annex stair to climb');
+  const { g, s } = overworld(annex.seed, annex.rx, annex.ry, (q) => { q.skylands = { sigils: 0, best: -1, runs: 0, clears: 0, viscera: 4 }; return q; });
+  const dais = g.map.objects.find((o) => o.stairDais); assert.ok(dais, 'the annex stair has its dais too');
+  g.player.x = dais.x; g.player.y = dais.y; assert.ok(g.interact('declare:rush', dais.id).ok); assert.equal(s.skylands.viscera, 2);
+  const r = climbAt(g, s); assert.ok(r.ok, r.message); assert.equal(skylandModeOf(g.areaId()), SKY_ANNEX.floors[0], 'its own first skyway'); assert.match(r.message, /waits for an ordinary Sky Stair/);
+  assert.deepEqual(s.skylands.declared, { mode: 'rush', paid: 2 }, 'held, not spent'); assert.equal(s.skylands.viscera, 2);
+  const { rx, ry } = plainStair(), h = new Game(migrateSave(structuredClone(s)), 0); Object.assign(h.save.session, {}); h.save.session.activeDungeonId = null; h.area = 'overworld'; h.rx = rx; h.ry = ry; h.loadArea('overworld');
+  assert.ok(climbAt(h, h.save).ok); assert.equal(skylandModeOf(h.areaId()), 'rush', 'the next ordinary stair takes it up'); assert.equal('declared' in h.save.skylands, false); assert.equal(h.save.skylands.viscera, 2);
 });
