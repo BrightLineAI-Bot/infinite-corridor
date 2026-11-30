@@ -25,6 +25,7 @@ import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.ts";
 import { behaviourProfile } from "./enemy-behaviour.ts"; // a heavy blow's real recovery (creature motion, 2026-11-15)
 import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.ts"; // the shared creature motion layers (2026-11-15)
 import { hashSeed } from "./random.ts";
+import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.ts"; // the overhead marks (foeMarksOverlay)
 import { knockdownPose } from "./lightning-giant-render.ts";
 import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.ts";
 import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.ts"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
@@ -2892,6 +2893,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   const t4 = tm ? performance.now() : 0;
   xfadeOverlay(ctx, w, h, now); // the polish pass: a cross-fade under way (under the floor, a door, a teleport, a mount)
   lockBrackets(ctx, g, now);
+  foeMarksOverlay(ctx, g, now); // FOE_MARKS: the Wayfarer's marks over each marked foe's head
   riftAimRing(ctx, g); // RIFT_AIM: the armed step's reach and the tapped point
   aerialRings(ctx, g, now); // AERIAL_RINGS: Aerial Step holding
   // 6. the torch's warm cast and the vignette, both cached
@@ -3026,6 +3028,21 @@ function lockBrackets(ctx, g, now) {
   // a pip over the foe (Elden Ring's lock dot): it is the one locked, at a glance
   const py = cy - r - Math.max(6, r * .25), pr = Math.max(4, r * .12); ctx.beginPath(); ctx.moveTo(cx, py - pr); ctx.lineTo(cx + pr, py); ctx.lineTo(cx, py + pr); ctx.lineTo(cx - pr, py); ctx.closePath();
   ctx.fillStyle = "#ff6a5a"; ctx.fill(); ctx.strokeStyle = "#000a"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+}
+// The Wayfarer's marks over the heads of the marked foes the floor capture saw (hit-cast-passives.ts FOE_MARKS, FOE_MARK_SEEN): one
+// row a foe, just over where the lock pip sits (lockBrackets' own geometry), sized by its depth; off screen or behind the eye,
+// none. Reads the fixed list and row records only: nothing allocated.
+function foeMarksOverlay(ctx, g, now) {
+  const L = FOE_MARK_SEEN; if (!L.n) return;
+  const C = FOE_MARKS.close, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode);
+  for (let i = 0; i < L.n; i++) {
+    const e = L.foes[i]; if (!e || e.dead || e.gloomVeil || !foeMarksOf(e, clock, FOE_MARK_ROW, true)) continue;
+    const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75)); if (!q) continue;
+    const k = CAM.F / q.depth, sc = actorScale(e), r = Math.min(Math.min(CAM.w, CAM.h) * .22, Math.max(.45, (Number(e.bodyRadius) || .4) + .2, sc * .4) * k);
+    const x = q.sx, y = q.sy - Math.min(.55 * sc * k, r * 1.1) - r - Math.max(6, r * .25) - Math.max(4, r * .12) - C.lift - (foeLabelled(e) ? k * C.label : 0), R = Math.max(C.min, Math.min(C.max, k * C.size));
+    if (x < -R * 8 || x > CAM.w + R * 8 || y < R * 2 || y > CAM.h + R * 2) continue;
+    drawFoeMarks(ctx, FOE_MARK_ROW, x, y, R, clock / 1000, still);
+  }
 }
 function relativeFacing(p, aim = null) {
   const v = FACING_VEC[p.facing]; if (!v && !aim) return p.facing;
