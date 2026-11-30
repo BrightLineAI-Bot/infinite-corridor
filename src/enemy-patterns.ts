@@ -6,7 +6,7 @@ export const DUNGEON_THREAT_TUNING_VERSION=1;
 function normalize(v){const m=Math.hypot(Number(v?.x)||0,Number(v?.y)||0)||1;return{x:(Number(v?.x)||0)/m,y:(Number(v?.y)||0)/m}}
 function rotate(v,a){return{x:v.x*Math.cos(a)-v.y*Math.sin(a),y:v.x*Math.sin(a)+v.y*Math.cos(a)}}
 function scaledDamage(shooter,factor=1){return Math.max(1,Math.ceil((Number(shooter?.damage)||1)*factor))}
-function projectile(shooter,now,id,direction,extra={}){const d=normalize(direction);return{x:(Number(shooter.x)||0)+.5,y:(Number(shooter.y)||0)+.42,id:`enemy-shot-${shooter.id}-${now}-${id}`,dx:d.x,dy:d.y,speed:4.2,life:2.4,damage:scaledDamage(shooter),hostile:true,visualHeight:projectileVisualHeight(shooter),...(typeof shooter.id==='string'?{visualOwnerId:shooter.id}:{}),hits:{},path:'straight',...extra}}
+function projectile(shooter,now,id,direction,extra={}){const d=normalize(direction);return{x:(Number(shooter.x)||0)+.5,y:(Number(shooter.y)||0)+.42,id:`enemy-shot-${shooter.id}-${now}-${id}`,dx:d.x,dy:d.y,speed:ENEMY_SHOT.speed,life:ENEMY_SHOT.life,damage:scaledDamage(shooter),hostile:true,visualHeight:projectileVisualHeight(shooter),...(typeof shooter.id==='string'?{visualOwnerId:shooter.id}:{}),hits:{},path:'straight',...extra}}
 function bounded(shots,activeCount,cap){return shots.slice(0,Math.max(0,Math.min(cap,ENEMY_PROJECTILE_CAP)-Math.max(0,activeCount)))}
 
 export function enemyPatternWindup(shooter){if(shooter?.kind==='gravitantBell'||shooter?.kind==='riftColossus')return 1.15;if(shooter?.kind==='knifeChoir'||shooter?.kind==='vesperwing')return 1;return .9}
@@ -22,20 +22,51 @@ export function tuneDungeonThreat(enemy,{damageScale=1.25,cooldownScale=.85,mini
  return enemy;
 }
 
+// The legacy shooters' volleys, as data (honest telegraphs, 2026-11-30): each plan's shots are fired by
+// buildEnemyProjectilePattern and drawn ahead of the shot by the renderer's shot lanes (enemyShotPlan with the next sequence),
+// so the warning is the volley itself. `angles` turn each shot off the aim; `each` holds the shot's own numbers in authored
+// order (`damage` a share of the shooter's damage, `homingTurnRate` as [boss, other]); a plan with `one` fires a single shot
+// whose id is its tag. ENEMY_SHOT is what every shot shares: its default speed and life, and `hit`, how near the Wayfarer's
+// centre it must pass to land (game.ts updateProjectiles).
+export const ENEMY_SHOT=Object.freeze({speed:4.2,life:2.4,hit:.46});
+const plan=(tag,angles,each,one=false)=>Object.freeze({tag,angles:Object.freeze(angles),each:Object.freeze(each),one});
+export const ENEMY_SHOT_PLANS=Object.freeze({
+ foundryCone:plan('foundry-cone',[-.2,0,.2],{damage:.62}),
+ foundryArc:plan('foundry-arc',[-.14,.14],{path:'arc',jumpable:true,speed:3.4,life:2.7,damage:.72}),
+ foundrySweep:plan('foundry-sweep',[-.28,-.14,0,.14,.28],{speed:5.2,life:1.5,damage:.34}),
+ bellRing:plan('ring',Array.from({length:8},(_,i)=>i*TAU/8),{speed:2.75,life:2.25,damage:.32}),
+ choirSplit:plan('split',[0],{speed:3.2,life:2.5,damage:.48,splitAfter:.7,splitCount:3,splitSpread:.55},true),
+ seeker:plan('seeker',[0],{speed:3.35,life:2.8,damage:.55,homingTurnRate:[1.25,.9],homingUntil:1.35},true),
+ sentinelBlast:plan('blast',[0],{path:'grenade',speed:3.15,life:1.25,damage:.8,blastRadius:1.65},true),
+ sentinelFan:plan('fan',[-.13,0,.13],{damage:.58,speed:4.8}),
+ wispCone:plan('cone',[-.18,0,.18],{damage:.62}),
+ wardenArc:plan('arc',[0],{path:'arc',jumpable:true,speed:3.35,life:2.8,damage:1.15},true),
+ coilFork:plan('fork',[-.11,.11],{damage:.72}),
+ single:plan('single',[0],{},true),
+});
+// Which plan a shooter fires as its `sequence`-th volley (pure: the renderer asks for the next one without firing it).
+export function enemyShotPlan(shooter,sequence){
+ const P=ENEMY_SHOT_PLANS,k=shooter?.kind,f=shooter?.foundryAttack;
+ if(f==='threeShotCone')return P.foundryCone;
+ if(f==='arcBurst')return P.foundryArc;
+ if(f==='sweepingBeam')return P.foundrySweep;
+ if((k==='gravitantBell'||k==='riftColossus')&&sequence%3===0)return P.bellRing;
+ if(k==='knifeChoir'&&sequence%2===0)return P.choirSplit;
+ if(k==='vesperwing'||k==='mireApostle')return P.seeker;
+ if(k==='voidSentinel'&&sequence%4===0)return P.sentinelBlast;
+ if(k==='voidSentinel')return P.sentinelFan;
+ if(k==='cinderWisp')return P.wispCone;
+ if(k==='sparkWarden'&&sequence%3===0)return P.wardenArc;
+ if(k==='coilStalker'&&sequence%3===0)return P.coilFork;
+ return P.single;
+}
+// The plan the shooter's next volley will use (its current windup's), without advancing its sequence.
+export const nextEnemyShotPlan=(shooter)=>enemyShotPlan(shooter,(Number(shooter?.shotSequence)||0)+1);
+function shotExtra(shooter,each){const out={};for(const k in each){const v=each[k];out[k]=k==='damage'?scaledDamage(shooter,v):k==='homingTurnRate'?(shooter.boss?v[0]:v[1]):v}return out}
+
 export function buildEnemyProjectilePattern(shooter,aim,now=0,{activeCount=0,cap=ENEMY_PROJECTILE_CAP}={}){
- const d=normalize(aim),sequence=(shooter.shotSequence=(shooter.shotSequence||0)+1);let shots;
- if(shooter.foundryAttack==='threeShotCone')shots=[-.2,0,.2].map((a,i)=>projectile(shooter,now,`foundry-cone-${i}`,rotate(d,a),{damage:scaledDamage(shooter,.62)}));
- else if(shooter.foundryAttack==='arcBurst')shots=[-.14,.14].map((a,i)=>projectile(shooter,now,`foundry-arc-${i}`,rotate(d,a),{path:'arc',jumpable:true,speed:3.4,life:2.7,damage:scaledDamage(shooter,.72)}));
- else if(shooter.foundryAttack==='sweepingBeam')shots=[-.28,-.14,0,.14,.28].map((a,i)=>projectile(shooter,now,`foundry-sweep-${i}`,rotate(d,a),{speed:5.2,life:1.5,damage:scaledDamage(shooter,.34)}));
- else if((shooter.kind==='gravitantBell'||shooter.kind==='riftColossus')&&sequence%3===0)shots=Array.from({length:8},(_,i)=>projectile(shooter,now,`ring-${i}`,rotate(d,i*TAU/8),{speed:2.75,life:2.25,damage:scaledDamage(shooter,.32)}));
- else if(shooter.kind==='knifeChoir'&&sequence%2===0)shots=[projectile(shooter,now,'split',d,{speed:3.2,life:2.5,damage:scaledDamage(shooter,.48),splitAfter:.7,splitCount:3,splitSpread:.55})];
- else if(shooter.kind==='vesperwing'||shooter.kind==='mireApostle')shots=[projectile(shooter,now,'seeker',d,{speed:3.35,life:2.8,damage:scaledDamage(shooter,.55),homingTurnRate:shooter.boss?1.25:.9,homingUntil:1.35})];
- else if(shooter.kind==='voidSentinel'&&sequence%4===0)shots=[projectile(shooter,now,'blast',d,{path:'grenade',speed:3.15,life:1.25,damage:scaledDamage(shooter,.8),blastRadius:1.65})];
- else if(shooter.kind==='voidSentinel')shots=[-.13,0,.13].map((a,i)=>projectile(shooter,now,`fan-${i}`,rotate(d,a),{damage:scaledDamage(shooter,.58),speed:4.8}));
- else if(shooter.kind==='cinderWisp')shots=[-.18,0,.18].map((a,i)=>projectile(shooter,now,`cone-${i}`,rotate(d,a),{damage:scaledDamage(shooter,.62)}));
- else if(shooter.kind==='sparkWarden'&&sequence%3===0)shots=[projectile(shooter,now,'arc',d,{path:'arc',jumpable:true,speed:3.35,life:2.8,damage:scaledDamage(shooter,1.15)})];
- else if(shooter.kind==='coilStalker'&&sequence%3===0)shots=[-.11,.11].map((a,i)=>projectile(shooter,now,`fork-${i}`,rotate(d,a),{damage:scaledDamage(shooter,.72)}));
- else shots=[projectile(shooter,now,'single',d)];
+ const d=normalize(aim),sequence=(shooter.shotSequence=(shooter.shotSequence||0)+1),P=enemyShotPlan(shooter,sequence);
+ const shots=P.angles.map((a,i)=>projectile(shooter,now,P.one?P.tag:`${P.tag}-${i}`,a?rotate(d,a):d,shotExtra(shooter,P.each)));
  return bounded(shots,activeCount,cap);
 }
 
