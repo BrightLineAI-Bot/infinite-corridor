@@ -158,3 +158,60 @@ test('bounded: holding Attack for 60 s with every press re-sent keeps one buffer
   assert.ok([g.player.x, g.player.y, g.enemies[0].hp, g.attackBufferUntil, g.weaponArts.seal.left].every(Number.isFinite));
   assert.ok(g.weaponArts.seal.left <= WEAPON_ARTS.arts.transpose.cap + 1e-9);
 });
+
+// Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." Taps 1 and 2
+// plain (500 ms apart, each a swing), tap 3 held: that press arms the art and is the hold that charges and releases it.
+function thirdTapHeld(A, { gapMs = 500, downMs = 80, holdS = 1.15 } = {}) {
+  const { ctl, step, g } = A; let charged = false, cyclone = false, visuals = 0; const own = g.artVisual.bind(g); g.artVisual = (...a) => { visuals++; return own(...a); };
+  const hp = g.enemies[0].hp;
+  for (let i = 0; i < 2; i++) { ctl.press = true; ctl.hold = true; step(frames(downMs)); ctl.hold = false; step(frames(gapMs - downMs)); }
+  ctl.press = true; ctl.hold = true;
+  for (let i = 0; i < frames(holdS * 1000); i++) { step(1); if (g.weaponArts?.hold?.on) charged = true; if (g.cycloneHeel) cyclone = true; }
+  ctl.hold = false; step(3);
+  return { charged, cyclone, visuals, hit: g.enemies[0].hp < hp, K: g.weaponArts };
+}
+const releasedArt = (weapon, r) => weapon === 'iron-fists' ? r.cyclone : r.charged && (weapon === 'drivers-whip' ? (r.visuals > 0 || r.K.armed) : r.visuals > 0);
+for (const weapon of Object.keys(WEAPONS)) {
+  for (const view of ['standard', 'close']) {
+    test(`${weapon} (${view} view): two taps, the third tap held: its art is released`, () => {
+      const A = arena(weapon, view), r = thirdTapHeld(A);
+      assert.equal(r.hit, true, 'the taps hit');
+      assert.equal(releasedArt(weapon, r), true, `${weapon}: released (charged ${r.charged}, cyclone ${r.cyclone}, poses ${r.visuals})`);
+      if (weapon === 'salvage-blade') { assert.equal(r.K.seal.on, true, 'the seal'); assert.equal(r.K.armed, false); }
+    });
+  }
+}
+test('the Iron Fists: the third tap let go is the punch it always was and arms the art; the next hold spins', () => {
+  const A = arena('iron-fists', 'standard'), { g, ctl, step } = A;
+  for (let i = 0; i < 3; i++) { ctl.press = true; ctl.hold = true; step(frames(80)); ctl.hold = false; step(frames(420)); }
+  assert.equal(g.weaponArts.armed, true); assert.equal(g.cycloneHeel, null, 'no spin from taps');
+  let spun = false; ctl.press = true; ctl.hold = true; for (let i = 0; i < frames(900); i++) { step(1); if (g.cycloneHeel) spun = true; } ctl.hold = false; step(frames(1500));
+  assert.equal(spun, true); assert.equal(g.weaponArts.armed, false, 'the charge is spent');
+});
+
+// Tim, 2026-11-30: "it should work in the robot and power suit" (the power suit is the empowered robot).
+const MECHS = { robot: { built: true, active: true, mode: 'robot', fuel: 100, plate: 50 }, suit: { built: true, active: true, mode: 'robot', fuel: 100, plate: 50, empowered: true } };
+for (const [form, mech] of Object.entries(MECHS)) {
+  for (const view of ['standard', 'close']) {
+    test(`in the ${form} (${view} view): every art arms and releases, and Transpose's seal is set and drawn`, () => {
+      for (const weapon of Object.keys(WEAPONS)) {
+        for (const how of ['hold', 'third']) {
+          const A = arena(weapon, view); A.s.mech = { ...mech }; assert.equal(A.g.mechUp(), true); assert.equal(A.g.artBlocked(A.ctl.t), false, 'not blocked');
+          const r = how === 'hold' ? tapsThenHold(A, { gapMs: 500 }) : thirdTapHeld(A);
+          assert.equal(weapon === 'iron-fists' ? r.cyclone : r.charged, true, `${form}/${weapon}/${how}: charged`);
+          assert.ok([A.g.player.x, A.g.player.y].every(Number.isFinite));
+          if (weapon === 'salvage-blade') { const S = r.K.seal; assert.equal(S.on, true, `${form}/${how}: seal`); const drawn = sealArcs(A.g, view); S.on = false; const without = sealArcs(A.g, view); S.on = true; assert.ok(drawn >= without + 3, `${form}: drawn`); assert.equal(r.K.buff, true); }
+        }
+      }
+    });
+  }
+}
+test('still blocked on the drone, a mount, the glider, swimming and with the tool out', () => {
+  const A = arena('salvage-blade', 'standard'), g = A.g, t = A.ctl.t;
+  assert.equal(g.artBlocked(t), false);
+  g.save.mech = { built: true, active: true, mode: 'drone', fuel: 100, plate: 50 }; assert.equal(g.artBlocked(t), true, 'drone'); g.save.mech = { built: true, active: false, mode: 'robot' };
+  g.glide = { z: 1, vx: 0, vy: 0, vz: 0 }; assert.equal(g.artBlocked(t), true, 'glider'); g.glide = null;
+  g.swimming = true; assert.equal(g.artBlocked(t), true, 'swimming'); g.save.mech = { built: true, active: true, mode: 'robot', fuel: 100, plate: 50 }; assert.equal(g.artBlocked(t), false, 'the robot wading'); g.swimming = false; g.save.mech = { built: true, active: false, mode: 'robot' };
+  g.save.activeWeaponSlot = 'secondary'; assert.equal(g.artBlocked(t), true, 'tool out'); g.save.activeWeaponSlot = 'primary';
+  assert.equal(g.artBlocked(t), false);
+});

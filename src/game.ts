@@ -10585,7 +10585,11 @@ export class Game {
   artPower(now = this.lastUpdateNow || 0) { return this.plungeBase(now); } // a normal hit of the weapon (Spellblade included; the Iron Fists' dash punch)
   // An art neither starts a charge nor releases (the stored charge is kept) where a jump attack could not start either
   // (plungeBlocked: the robot, the drone, a mount, a boat, gliding, swimming, diving) nor while falling or plunging.
-  artBlocked(now = this.lastUpdateNow || 0) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.plungeBlocked() || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
+  // Tim, 2026-11-30: "it should work in the robot and power suit". The arts share the jump attack's blocks (plungeBlocked) but
+  // for the robot and the power suit (mechUp, wading included): those swing the primary, so they charge and release its art.
+  // The drone, its lift, a jet boost, mounts, a boat, the glider, swimming, underwater and the tool out still block it.
+  artFrameBlocked() { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || aboard(this.save) || this.glide || (this.swimming && !mech) || this.map?.underwater || this.save.activeWeaponSlot === "secondary"); }
+  artBlocked(now = this.lastUpdateNow || 0) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked() || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the

@@ -258,8 +258,12 @@ export function noteArtPress(game) {
   return K.armed;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
+// Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." The press that
+// will arm the art (the third) waits the same way: let go, it is the punch it always was (and arms the art); held past the grace,
+// it is the Cyclone Heel. The bladed primaries need nothing here: their third press arms at once and its hold charges.
 export function artFistIntercept(game, now, dir, action) {
-  const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || !K.armed || artFor(game.save) !== "ki-blast") return false;
+  const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || artFor(game.save) !== "ki-blast") return false;
+  if (!K.armed && K.presses < WEAPON_ARTS.arm.presses - 1) return false;
   if (K.fist.on || K.hold.on) return true; // already waiting or charging: the press is the same one
   const d = game.artAim(dir); K.fist.on = true; K.fist.held = 0; K.fist.action = action; K.fist.dx = d.x; K.fist.dy = d.y; K.fist.step = game.artFistStep(now); K.latch = false;
   return true;
