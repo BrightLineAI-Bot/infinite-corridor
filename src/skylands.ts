@@ -279,24 +279,24 @@ export const isleOfRound = (r, R, I) => r >= R - 1 ? I - 1 : Math.min(r, I - 1);
 // How many islands run `id` has: its plan before any pact (so a pact never moves an island), within `count`.
 export function skyIsleCount(id, save) { const [lo, hi] = SKY_ISLES.count; return Math.max(lo, Math.min(hi, skylandPlan(id, save).length)); }
 // The id of the run `steps` Ascensions above `id` (a later run, at the same stair, of the same mode, on islands).
-export function rerunId(id, runs, steps = 1) { const m = /^(skyland:.+:-?\d+,-?\d+):m([a-z]+)(?::v\d+)?:t(\d+):r\d+$/.exec(String(id || "")); return m ? `${m[1]}:m${m[2]}:v${SKY_ISLES.version}:t${Number(m[3]) + Math.max(1, n0(steps))}:r${runs}` : null; }
+export function rerunId(id, runs, steps = 1) { const m = /^(skyland:.+:-?\d+,-?\d+):m([a-z]+)(?::v\d+)?:t(\d+):r\d+$/.exec(String(id || "")); return m ? `${m[1]}:m${m[2]}:v${SKY_ISLES.version}:t${Number(m[3]) + n0(steps)}:r${runs}` : null; }
 // Tim, 2026-11-30: the rerun dais jumps several Ascensions at once; a jump costs the sum of the per-tier prices it passes
 // (Ascension 0 to 3: rerunCost(1) + rerunCost(2) + rerunCost(3)).
-export function rerunJumpCost(from, steps) { let c = 0; for (let t = n0(from) + 1; t <= n0(from) + Math.max(1, n0(steps)); t++) c += rerunCost(t); return c; }
+export function rerunJumpCost(from, steps) { if (n0(steps) === 0) return rerunCost(n0(from)); /* +0 (Tim, 2026-11-30): the same Ascension again, at its own tier's price (Ascension 0: the first tier's) */ let c = 0; for (let t = n0(from) + 1; t <= n0(from) + Math.max(1, n0(steps)); t++) c += rerunCost(t); return c; }
 // The jumps the dais in cleared run `id` offers now: every +K up to SKYLANDS.maxTier that the viscera held can pay.
-export function rerunJumps(save, id) { if (!rerunnable(id)) return []; const t = skylandTierOf(id), have = visceraOf(save), out = []; for (let k = 1; t + k <= SKYLANDS.maxTier && rerunJumpCost(t, k) <= have; k++) out.push(k); return out; }
+export function rerunJumps(save, id) { if (!rerunnable(id)) return []; const t = skylandTierOf(id), have = visceraOf(save), out = []; for (let k = 0; t + k <= SKYLANDS.maxTier && rerunJumpCost(t, k) <= have; k++) out.push(k); return out; }
 export const rerunActions = (save, id) => rerunJumps(save, id).map((k) => `rerun:${k}`);
 // Whether the dais in cleared run `id` offers a harder run, and its price: { ok, tier, cost, message }.
 export const rerunnable = (id) => { const m = skylandModeOf(id); return !!m && m !== "gate" && !SKY_ANNEX.floors.includes(m); };
 export function rerunOffer(save, id, resolved = true, steps = 1) {
-  const k = Math.max(1, n0(steps)), t = skylandTierOf(id) + k, cost = rerunJumpCost(skylandTierOf(id), k), have = visceraOf(save);
+  const k = n0(steps), t = skylandTierOf(id) + k, cost = rerunJumpCost(skylandTierOf(id), k), have = visceraOf(save);
   if (!rerunnable(id)) return { ok: false, tier: t, cost, message: "This dais shapes the next Divine Challenge only." };
   if (!resolved) return { ok: false, tier: t, cost, message: "Clear this Skyland first." };
   if (t > SKYLANDS.maxTier) return { ok: false, tier: t, cost, message: `Ascension ${SKYLANDS.maxTier} is as high as the Skylands go.` };
   if (have < cost) return { ok: false, tier: t, cost, message: `Running it again at Ascension ${t} takes ${cost} ${VISCERA.name}; you hold ${have}.` };
   return { ok: true, tier: t, cost, message: "" };
 }
-export function rerunLabel(save, id, steps = 1) { const k = Math.max(1, n0(steps)), r = rerunOffer(save, id, true, k); return r.tier > SKYLANDS.maxTier ? `Run it again · Ascension ${SKYLANDS.maxTier} is the height` : `Run it again, +${k} · Ascension ${r.tier} · costs ${r.cost}, a clear pays ${visceraPayout(skylandModeOf(id), r.tier)} (you hold ${visceraOf(save)})`; }
+export function rerunLabel(save, id, steps = 1) { const k = n0(steps), r = rerunOffer(save, id, true, k); if (k === 0) return `Run it again, same Ascension · Ascension ${r.tier} · costs ${r.cost}, a clear pays ${visceraPayout(skylandModeOf(id), r.tier)} (you hold ${visceraOf(save)})`; return r.tier > SKYLANDS.maxTier ? `Run it again · Ascension ${SKYLANDS.maxTier} is the height` : `Run it again, +${k} · Ascension ${r.tier} · costs ${r.cost}, a clear pays ${visceraPayout(skylandModeOf(id), r.tier)} (you hold ${visceraOf(save)})`; }
 export const visceraOf = (save) => n0(save?.skylands?.viscera);
 // Tim, 2026-11-30: the count in Supplies and in the Skylands, and a Journal entry, "Divine Viscera": where they come from and where
 // they go (main.ts: Pack → Supplies, Journal → Symbols & controls, the HUD's line while in the Skylands).
