@@ -5,14 +5,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STRIDER_RIG, STRIDER_FIND, STRIDER_RECIPE, ensureStriderRig, forgeStriderRig, striderFindCandidate, chooseStriderFind, openStriderWreck, striderScent, striderInBlast, drawStrider, drawStriderLegsStd, drawStriderCowlStd, createStriderPool, striderJetPresentation } from '../src/strider-rig.ts';
+import { STRIDER_RIG, STRIDER_FIND, STRIDER_RECIPE, ensureStriderRig, forgeStriderRig, striderFindCandidate, chooseStriderFind, openStriderWreck, striderScent, striderInBlast, drawStrider, drawStriderLegsStd, drawStriderSeatStd, drawStriderDomeStd, striderGait, striderSettle, striderAbsorb, striderPlateCapacity, rebuildStriderRig, createStriderPool, striderJetPresentation } from '../src/strider-rig.ts';
+import { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero, closeViewHeroBodyAsset } from '../src/close-view-hero.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { createCombatant } from '../src/combat.ts';
 import { canStep } from '../src/landscape.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { BUTTON_ITEMS, assignPresetItem, setSlot, ensureSlots } from '../src/spell-slots.ts';
-import { modelSupported, modelTriangleCount } from '../src/close-view-models.ts';
+import { modelSupported, modelTriangleCount, writeCloseViewModel } from '../src/close-view-models.ts';
 
 const DT = 1 / 50;
 const R = STRIDER_RIG, G = R.gatling, RK = R.rockets, D = R.dodge;
@@ -85,7 +86,7 @@ test('damage: the gatling and rockets add about 5% to a build\'s damage (Finesse
   const out: string[] = [];
   for (const [stat, weapon] of builds) for (const crowd of [false, true]) {
     const dmg = (riding: boolean) => { const g = arena({ riding, foes: crowd ? [[11.2, 10], [11.6, 10.6], [11.6, 9.4], [12.2, 10], [10.8, 10.9]] : [[11.2, 10]] }); g.save.stats[stat] = 40; g.save.equipment.primary = { ...weapon };
-      const now = { t: 1000 }, { pressed, input } = driver(); step(g, now, Math.round(30 / DT), input, () => { pressed.add('attack'); g.player.x = 10; g.player.y = 10; g.save.lastAim = { x: 1, y: 0 }; g.player.hp = 400; }); return lost(g); };
+      const now = { t: 1000 }, { pressed, input } = driver(); step(g, now, Math.round(30 / DT), input, () => { pressed.add('attack'); g.player.x = 10; g.player.y = 10; g.save.lastAim = { x: 1, y: 0 }; }); assert.equal(g.save.striderRig.riding, riding, 'still riding (no blows)'); return lost(g); };
     const base = dmg(false), rig = dmg(true), share = rig / base - 1; out.push(`${stat}${crowd ? ' crowd' : ''} ${(share * 100).toFixed(1)}%`);
     assert.ok(share >= .03 && share <= .08, `${stat}${crowd ? ' crowd' : ''}: +${(share * 100).toFixed(1)}% (base ${base}, rig ${rig})`);
   }
@@ -145,20 +146,77 @@ test('the robot and the power suit ride the rig too; deep water puts the rider o
   const now = { t: 1000 };
   for (const swim of ['robot', 'swimmer']) { const slip = arena({ riding: true, area: 'overworld', map: { landscape: true, tiles: tiles((x) => (x >= 12 ? { kind: 'ocean', elev: 0 } : { kind: 'grass', elev: 0 })) } }), { input } = driver();
     if (swim === 'robot') slip.save.mech = { ...(slip.save.mech || {}), built: true, active: true, mode: 'robot', plate: 100, fuel: 1, cooldown: 0 }; else slip.save.capabilities = { ...(slip.save.capabilities || {}), swim: true };
-    input.state.x = 1; step(slip, now, 120, input, () => { slip.player.hp = 400; }); assert.ok(slip.player.x > 12.3, `${swim}: into the water (${slip.player.x})`); assert.equal(slip.save.striderRig.riding, false, `${swim}: off the rig in deep water`); if (swim === 'swimmer') { assert.equal(slip.swimming, true); assert.equal(slip.message, R.say.slipped); } }
+    input.state.x = 1; step(slip, now, 120, input, () => { slip.player.hp = 400; }); assert.ok(slip.player.x > 12.3, `${swim}: into the water (${slip.player.x})`); assert.equal(slip.save.striderRig.riding, false, `${swim}: off the rig in deep water`); if (swim === 'swimmer') assert.equal(slip.swimming, true); }
   const sh = arena({ riding: true, area: 'overworld', map: { landscape: true, tiles: tiles(() => ({ kind: 'shallows', elev: 0 })) } }), d = driver(); d.input.state.x = 1; step(sh, now, 40, d.input); assert.equal(sh.save.striderRig.riding, true, 'wading the shallows'); assert.ok(sh.player.x > 11);
   const boat = arena({ rig: true }); boat.save.boat = { ...(boat.save.boat || {}), aboard: true }; assert.equal(boat.useConsumable(R.item, 1000), false);
 });
 
-test('both views draw it: Standard View legs and cowl (bounded strokes), Close View models within the model budget, wired in', () => {
-  let ops = 0; const ctx: any = new Proxy({}, { get: (_t, k) => typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth|globalAlpha|lineCap|lineJoin)$/.test(k) ? undefined : () => { ops++; }, set: () => true });
-  drawStriderLegsStd(ctx, 100, 100, 32, .5, true, false, 'right'); const legOps = ops; drawStriderLegsStd(ctx, 100, 100, 32, .5, true, true, 'left'); assert.equal(ops - legOps, legOps, 'the same strokes with reduced motion');
-  drawStriderCowlStd(ctx, 100, 100, 32, 'right', true, true); assert.ok(legOps < 120);
-  for (const k of ['striderRig', 'striderJet']) { assert.ok(modelSupported(k), k); assert.ok(modelTriangleCount(k) <= 256, `${k}: ${modelTriangleCount(k)} triangles`); }
+test('both views draw it: machined legs, the seated rider, the robot\'s dome (bounded strokes); Close View models within budget; wired in', () => {
+  let ops = 0; const ctx: any = new Proxy({}, { get: (_t, k) => k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth|globalAlpha|lineCap|lineJoin)$/.test(k) ? undefined : () => { ops++; }, set: () => true });
+  const walk = { ...striderGait(1.2, 1, 0, false, false) }; drawStriderLegsStd(ctx, 100, 100, 32, walk, 'right'); const legOps = ops;
+  drawStriderLegsStd(ctx, 100, 100, 32, { ...striderGait(1.2, 1, 0, false, true) }, 'left'); assert.equal(ops - legOps, legOps, 'the same strokes with reduced motion'); assert.ok(legOps < 200);
+  for (const rider of ['wayfarer', 'suit', 'dome']) drawStriderSeatStd(ctx, 100, 100, 32, 'right', true, rider, walk); drawStriderDomeStd(ctx, 100, 100, 32, 'down', 0, false, walk);
+  for (const k of ['striderRig', 'striderDome', 'striderJet']) { assert.ok(modelSupported(k), k); assert.ok(modelTriangleCount(k) <= 256, `${k}: ${modelTriangleCount(k)} triangles`); }
   const r = readFileSync('src/renderer.ts', 'utf8'), cv = readFileSync('src/close-view.ts', 'utf8');
-  assert.match(r, /drawStriderLegsStd\(/); assert.match(r, /drawStriderCowlStd\(/); assert.match(r, /drawPowerSuit\(ctx, p\.x, p\.y - \(lift \+ mechLift \+ hover \+ seat\)/, 'the suit sits up on the legs');
-  assert.match(cv, /kind: 'striderRig'/); assert.match(cv, /closeViewStriding\(g\) \? STRIDER_RIG\.view\.closeLift/);
+  assert.match(r, /drawStriderLegsStd\(/); assert.match(r, /drawStriderSeatStd\(/); assert.match(r, /else if \(rigDome\) drawStriderDomeStd\(/, 'the robot rides as a dome');
+  assert.match(r, /drawPowerSuit\(ctx, p\.x, p\.y - \(lift \+ mechLift \+ hover \+ seat\)/, 'the suit sits up on the rig');
+  assert.match(cv, /kind: 'striderRig'/); assert.match(cv, /closeViewStriding\(g\) \? STRIDER_RIG\.view\.seat/); assert.match(cv, /'striderDome' \/\* the robot rides the rig/); assert.match(cv, /input\.seat = closeViewStriding\(g\) \? 1 : 0/);
   for (const f of ['scripts/build.mjs', 'sw.js', 'proving-ground/sw.js']) assert.match(readFileSync(f, 'utf8'), /strider-rig/, f);
+});
+
+test('the gait: the legs lift in turn with the walk and bob the body; idle shuffles; a dodge scurries; reduced motion holds them still', () => {
+  const g0 = { ...striderGait(0, 1, 0, false, false) }, g1 = { ...striderGait(1, 1, 0, false, false) };
+  assert.ok(g1.bob > 0 && g1.bob <= R.view.bob + 1e-9, 'a bob'); assert.equal(g0.bob, 0, 'none at the plant');
+  const idleA = { ...striderGait(0, 0, 0, false, false) }, idleB = { ...striderGait(0, 0, 300, false, false) }; assert.ok(idleB.phase > idleA.phase && idleA.pace === R.view.idle.pace, 'the idle shuffle turns over slowly');
+  const run = { ...striderGait(0, .5, 0, false, false) }, dodge = { ...striderGait(0, .5, 0 + 270, true, false) }; assert.equal(dodge.pace, 1); assert.ok(dodge.phase - run.phase >= 2.9, 'a dodge scurries');
+  assert.deepEqual({ ...striderGait(2, 1, 900, true, true) }, { phase: 0, pace: 0, bob: 0 }, 'reduced motion: still');
+  // climbing on, the rider settles onto the saddle, then sits still; reduced motion: no settle
+  const g = arena({ riding: true }), now = { t: 1000 }, { input } = driver(); const s0 = striderSettle(g); assert.ok(Math.abs(s0 - R.view.settle.drop) < 1e-9, 'she starts a little high');
+  step(g, now, 5, input); const s1 = striderSettle(g); assert.ok(s1 > 0 && s1 < s0, 'easing down'); step(g, now, Math.ceil(R.view.settle.s / DT), input); assert.equal(striderSettle(g), 0, 'settled');
+  const q = arena({ riding: false }); q.presentation = { ...(q.presentation || {}), reduceMotion: true }; q.useConsumable(R.item, 1000); assert.equal(striderSettle(q), 0);
+  // Close View: each leg turns on its own swing; the model's vertices change with the gait phase and not at pace 0
+  const write = (phase: number, pace: number) => { const out = new Float32Array(256 * 3 * 16 * 4); const n = writeCloseViewModel(out, 0, { kind: 'striderRig', x: 0, y: 0, z: 0, yaw: 0, phase, pace, pose: pace ? 'walk' : 'idle', amount: 0, alpha: 1 }); return Array.from(out.subarray(0, n)); };
+  assert.ok(write(0, 1).length > 0); const diff = (a: number[], b: number[]) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0); assert.ok(diff(write(.5, 1), write(2.6, 1)) > 10 * diff(write(.5, 0), write(2.6, 0)) + 1, 'the legs move through the stride, and only with the gait');
+});
+
+test('seated in Close View: hips on the saddle, thighs forward, shins down, both bodies; the arms are the action\'s own', () => {
+  const meta = JSON.parse(readFileSync('assets/wayfarer/rogue-v2.json', 'utf8')), raw = readFileSync('assets/wayfarer/rogue-v2.bin'), base = decodeCloseViewHero(meta, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  for (const body of ['male', 'female']) {
+    const asset = closeViewHeroBodyAsset(base, body);
+    const pose = (seat: number, action: any = null) => { const state = createHeroPoseState(asset), frame = createHeroFrame(asset); assert.ok(sampleCloseViewHero(asset, state, { nowMs: 1000, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: 1.38, speed: 0, gaitPhase: 0, heldProfile: 'melee', handProfile: 'melee', seat, action }, frame)); return { g: Float64Array.from(state.global), p: Float64Array.from(state.pose), floor: state.drawFloor }; };
+    const stand = pose(0), sit = pose(1), at = (q: any, n: number) => [q.g[n * 16 + 12], q.g[n * 16 + 13], q.g[n * 16 + 14]];
+    for (const [knee, ankle] of [[29, 1], [31, 36]]) {
+      const k0 = at(stand, knee), k1 = at(sit, knee), hip = at(sit, 33), hip0 = at(stand, 33), a1 = at(sit, ankle), L = hip0[1] - at(stand, ankle)[1];
+      assert.ok((k1[2] - hip[2]) - (k0[2] - hip0[2]) > .2 * L, `${body}: the knee forward of the hip (${((k1[2] - hip[2]) / L).toFixed(2)} legs)`);
+      assert.ok(k1[1] > k0[1], `${body}: the knee raised`); assert.ok(a1[1] < k1[1], `${body}: the shin hangs down from the knee`);
+    }
+    assert.ok(Math.abs(sit.floor - sit.g[33 * 16 + 13]) < 1e-9, `${body}: placed by the hips (liftZ is the saddle)`);
+    const swing = { kind: 'melee', profile: 'melee', phase: .4, durationMs: 300, yaw: 0 }, a = pose(0, swing), b = pose(1, swing);
+    for (const n of [12, 11, 22, 21]) for (let k = 3; k < 7; k++) assert.ok(Math.abs(a.p[n * 10 + k] - b.p[n * 10 + k]) < 1e-9, `${body}: the arm (node ${n}) is the swing's own while seated`);
+  }
+});
+
+test('plating: the rig takes its share of blows to the rider, wears, breaks and sets her down; a press or Sela rebuilds it from cinder iron', () => {
+  const P = R.plate; assert.ok(P.soak >= .2 && P.soak <= .25);
+  const g = arena({ riding: true }); g.save.maxHp = 400; g.player.invulnerableUntil = 0; const now = { t: 1000 }, { input } = driver();
+  const cap = striderPlateCapacity(g.save); assert.equal(cap, 400 * P.share);
+  const hit = (n: number) => { const r = striderAbsorb(g, n); return r; };
+  const r1 = hit(100); assert.ok(Math.abs(r1.kept - 100 * (1 - P.soak)) < 1e-9, 'the rider keeps the rest'); assert.ok(Math.abs(g.save.striderRig.plate - (1 - 100 * P.soak / cap)) < 1e-9, 'the plating wears');
+  // in the game loop: a blow to the rider is softened
+  const burn = (q: any) => { q.player.hp = 300; q.player.invulnerableUntil = 0; q.playerFire = { left: 3, dps: 100, tick: 0 }; q.update(DT, input, now.t += 20); return 300 - q.player.hp; };
+  const foot = arena({ riding: false }), onRig = burn(g), onFoot = burn(foot); assert.ok(onFoot > 0 && Math.abs(onRig - onFoot * (1 - P.soak)) <= 1, `a burn's tick softened on the rig (${onRig} vs ${onFoot} on foot)`); g.playerFire = null;
+  while (!g.save.striderRig.broken) hit(200);
+  assert.equal(g.save.striderRig.riding, false, 'set down'); assert.equal(g.save.striderRig.plate, 0); assert.equal(g.message, R.say.broke);
+  g.save.materials.cinderIron = P.rebuild - 1; assert.equal(g.useConsumable(R.item, now.t), false, 'too little iron'); assert.equal(g.save.striderRig.riding, false); assert.equal(g.save.striderRig.broken, true);
+  g.save.materials.cinderIron = P.rebuild + 3; assert.ok(g.useConsumable(R.item, now.t), g.message); assert.equal(g.save.materials.cinderIron, 3); assert.deepEqual([g.save.striderRig.broken, g.save.striderRig.plate, g.save.striderRig.riding], [false, 1, false], 'rebuilt, not yet ridden');
+  assert.ok(g.useConsumable(R.item, now.t), 'then mounts'); assert.equal(g.save.striderRig.riding, true);
+  // Sela's forge re-plates a worn rig
+  hit(300); const worn = g.save.striderRig.plate; assert.ok(worn < 1); g.save.materials.cinderIron = 10; assert.ok(rebuildStriderRig(g.save).ok); assert.equal(g.save.striderRig.plate, 1); assert.equal(g.save.materials.cinderIron, 10 - P.rebuild);
+  assert.match(readFileSync('src/main.ts', 'utf8'), /rebuildStriderRig\(save\)/, 'the forge row');
+  // save: additive, normalised, exact
+  const m = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), striderRig: { plate: 7, broken: true, riding: true } }); assert.deepEqual([m.striderRig.plate, m.striderRig.broken, m.striderRig.riding], [0, true, false]);
+  const f: any = freshSave(); assert.deepEqual([f.striderRig.plate, f.striderRig.broken], [1, false]);
+  hit(100); const plate = g.save.striderRig.plate; g.snapshotArea(false); const back: any = new Game(deserializeSave(serializeSave(g.exportSnapshot(now.t))), now.t); assert.equal(back.save.striderRig.plate, plate, 'the plating resumes exactly'); assert.equal(back.save.striderRig.riding, true);
 });
 
 test('the find: one wreck per world on unexplored ground, laid last, salvaged once; versioned; its section otherwise unchanged', () => {

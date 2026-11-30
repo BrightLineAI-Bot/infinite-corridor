@@ -55,9 +55,20 @@ export const STRIDER_RIG = Object.freeze({
   power: Object.freeze({ base: 8, window: 4, floor: .05 }),
   gatling: Object.freeze({ rate: .4, count: 3, gap: .05, share: .034, cover: 1, spread: .07, speed: 15, range: 6, radius: .16, pool: 12 }),
   rockets: Object.freeze({ every: 6, near: 7, count: 3, share: .022, radius: .8, flight: .7, arc: .9, pool: 6 }),
+  // Plating (Tim, 2026-11-30: "works like the power armor and robot"): while riding, the rig takes `soak` of every blow to the
+  // rider into its plating, which holds `share` x the rider's maximum health (save.striderRig.plate is its fill, 0..1, so it keeps
+  // pace with her). At 0 the rig breaks: she is set down and it cannot be ridden until rebuilt from `rebuild` cinder iron (a press
+  // of its slot in the field, or Sela's forge). It does not regrow on its own.
+  plate: Object.freeze({ share: .5, soak: .22, rebuild: 4 }),
   dodge: Object.freeze({ burstEvery: 5, burstDistance: 1.7, burstIframes: 480, flame: .42, puffs: 8, puffEvery: .035, puffLife: .45 }),
-  view: Object.freeze({ lift: .3, reach: .56, knee: .36, cowl: Object.freeze([.27, .14]), closeLift: .5, closeScale: 1 }),
-  colors: Object.freeze({ leg: "#454c55", legHi: "#a3abb4", joint: "#c9a24a", hub: "#4b525a", cowl: "#5d6670", cowlHi: "#aab3bc", gun: "#23272c", bullet: "#ffe08a", rocket: "#d8dee5", trail: "#ffb05a", tele: "rgba(255,96,170,", flame: "#ffb347", flameHot: "#fff1b8", smoke: "rgba(150,150,150," }),
+  // The look. Standard View: the saddle is `lift` tiles up and the rider sits `sink` below that (her waist on it, her shins
+  // hanging below the hub), the legs reach `reach` out to a knee `knee` above the hub. Close View:
+  // the rider's hips (and the robot's dome) sit `seat` tiles up on the saddle. The gait (both views): each leg lifts in turn, the
+  // body bobs `bob` tiles at each plant, weighted by pace; standing, a slow `idle` shuffle (pace weight `idle.pace`, a cycle every
+  // `idle.ms`); a dodge scurries (`dodge` ms a cycle). Climbing on, the rider settles: she starts `settle.drop` tiles high and
+  // eases down onto the saddle over `settle.s` s. Reduced motion: no gait, no bob, no shuffle, no settle.
+  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }) }),
+  colors: Object.freeze({ leg: "#5d6670", legDark: "#2f343a", legHi: "#a3abb4", piston: "#d8dee5", foot: "#9aa3ac", seat: "#5a3e2b", dome: "#9aa3ac", domeDark: "#4b525a", joint: "#c9a24a", hub: "#4b525a", cowl: "#5d6670", cowlHi: "#aab3bc", gun: "#23272c", bullet: "#ffe08a", rocket: "#d8dee5", trail: "#ffb05a", tele: "rgba(255,96,170,", flame: "#ffb347", flameHot: "#fff1b8", smoke: "rgba(150,150,150," }),
   say: Object.freeze({
     on: "You climb onto the Strider Rig.",
     off: "You step down from the Strider Rig.",
@@ -68,6 +79,9 @@ export const STRIDER_RIG = Object.freeze({
     mount: "Not while riding a beast.",
     sunk: "The rig cannot walk down here.",
     burst: "Burst dodge!",
+    broke: "The rig's plating gives out: its legs fold and you are set down. Rebuild it from cinder iron (its slot, or Sela's forge).",
+    broken: (n) => `The rig is broken. Rebuilding it takes ${n} cinder iron.`,
+    rebuilt: (n) => `You rebuild the Strider Rig's plating (${n} cinder iron). Press again to climb on.`,
   }),
 });
 export const STRIDER_FIND = Object.freeze({
@@ -94,9 +108,10 @@ function normalFind(f) {
 export function ensureStriderRig(save) {
   if (!save || typeof save !== "object") return null;
   const raw = plain(save.striderRig) ? save.striderRig : {};
-  save.striderRig = { ...raw, v: 1, unlocked: raw.unlocked === true, riding: raw.riding === true, dodges: Math.floor(num(raw.dodges, 0, STRIDER_RIG.dodge.burstEvery - 1)), find: normalFind(raw.find) };
+  save.striderRig = { ...raw, v: 1, unlocked: raw.unlocked === true, riding: raw.riding === true, plate: num(raw.plate, 0, 1, 1), broken: raw.broken === true, dodges: Math.floor(num(raw.dodges, 0, STRIDER_RIG.dodge.burstEvery - 1)), find: normalFind(raw.find) };
   if (plain(save.consumables) && STRIDER_RIG.item in save.consumables) save.consumables[STRIDER_RIG.item] = rigsKept(save);
-  if (save.striderRig.riding && !rigsKept(save)) save.striderRig.riding = false;
+  if (save.striderRig.broken) save.striderRig.plate = 0;
+  if (save.striderRig.riding && (!rigsKept(save) || save.striderRig.broken)) save.striderRig.riding = false;
   return save.striderRig;
 }
 const record = (save) => (plain(save?.striderRig) && save.striderRig.v === 1 ? save.striderRig : ensureStriderRig(save));
@@ -183,9 +198,27 @@ export function toggleStrider(game) {
   const save = game.save, R = record(save);
   if (R.riding) { stepOff(game); return { ok: true, message: STRIDER_RIG.say.off }; }
   if (!(rigsKept(save) > 0)) return { ok: false, message: STRIDER_RIG.say.none };
+  if (R.broken) { const r = rebuildStriderRig(save); return { ok: r.ok, message: r.message }; } // a broken rig: the press rebuilds it (iron permitting)
   const why = striderBlocked(game); if (why) return { ok: false, message: STRIDER_RIG.say[why] };
-  R.riding = true; R.dodges = 0; const K = pool(game); K.salvo = 0; K.queue = 0; K.seen = game.player?.attackVisual || null; K.dps = 0; K.own = 0; K.stamp = (K.stamp + 1) % 1e9; K.since = STRIDER_RIG.gatling.cover;
+  R.riding = true; R.dodges = 0; const K = pool(game); K.salvo = 0; K.queue = 0; K.seen = game.player?.attackVisual || null; K.dps = 0; K.own = 0; K.stamp = (K.stamp + 1) % 1e9; K.since = STRIDER_RIG.gatling.cover; K.settle = STRIDER_RIG.view.settle.s;
   return { ok: true, message: STRIDER_RIG.say.on };
+}
+// Plating: the share of a blow to the rider the rig takes (game.ts, after a frame's damage). { kept, broke }.
+export const striderPlateCapacity = (save) => Math.max(1, (Number(save?.maxHp) || 100) * STRIDER_RIG.plate.share);
+export function striderAbsorb(game, loss) {
+  const R = record(game.save); if (!R?.riding || R.broken || !(loss > 0)) return { kept: loss, broke: false };
+  const cap = striderPlateCapacity(game.save), have = R.plate * cap, take = Math.min(have, loss * STRIDER_RIG.plate.soak);
+  R.plate = Math.max(0, (have - take) / cap);
+  if (R.plate <= 1e-9) { R.plate = 0; R.broken = true; stepOff(game, STRIDER_RIG.say.broke); return { kept: loss - take, broke: true }; }
+  return { kept: loss - take, broke: false };
+}
+// Rebuilding a broken (or worn) rig's plating to full from STRIDER_RIG.plate.rebuild cinder iron. { ok, message }.
+export function rebuildStriderRig(save) {
+  const R = record(save), need = STRIDER_RIG.plate.rebuild, m = (save.materials ||= {}), iron = Math.max(0, Number(m.cinderIron) || 0);
+  if (!(rigsKept(save) > 0)) return { ok: false, message: STRIDER_RIG.say.none };
+  if (!R.broken && R.plate >= 1) return { ok: false, message: "The rig's plating is whole." };
+  if (iron < need) return { ok: false, message: STRIDER_RIG.say.broken(need) + ` You have ${iron}.` };
+  m.cinderIron = iron - need; R.plate = 1; R.broken = false; return { ok: true, message: STRIDER_RIG.say.rebuilt(need) };
 }
 export function dismountStrider(game, why = null) { if (striderRiding(game.save)) stepOff(game, why); }
 // A dodge was accepted (game.ts, after combat.ts dodge). Returns true when it is a burst dodge.
@@ -207,7 +240,7 @@ const freshRocket = () => ({ on: false, sx: 0, sy: 0, tx: 0, ty: 0, t: 0, power:
 export function createStriderPool() {
   const G = STRIDER_RIG.gatling, Rk = STRIDER_RIG.rockets, D = STRIDER_RIG.dodge;
   return { shots: Array.from({ length: G.pool }, freshShot), rockets: Array.from({ length: Rk.pool }, freshRocket), puffs: Array.from({ length: D.puffs }, () => ({ on: false, x: 0, y: 0, life: 0 })),
-    flame: { on: false, life: 0, dx: 0, dy: 1 }, pick: new Array(Rk.count).fill(null), seen: null, dps: 0, own: 0, stamp: 1, since: 0, salvo: 0, queue: 0, gapLeft: 0, cool: 0, aimX: 1, aimY: 0, power: 0, puffAt: 0, map: null, burst: false, phase: 0, px: 0, py: 0, moving: false };
+    flame: { on: false, life: 0, dx: 0, dy: 1 }, settle: 0, pick: new Array(Rk.count).fill(null), seen: null, dps: 0, own: 0, stamp: 1, since: 0, salvo: 0, queue: 0, gapLeft: 0, cool: 0, aimX: 1, aimY: 0, power: 0, puffAt: 0, map: null, burst: false, phase: 0, px: 0, py: 0, moving: false };
 }
 const pool = (game) => (game.strider ||= createStriderPool());
 const foeOk = (game, e) => (typeof game.miteFoeOk === "function" ? game.miteFoeOk(e) : !!e && !e.dead && e.hp > 0);
@@ -270,6 +303,7 @@ export function tickStrider(game, dt, now = 0) {
   if (v !== S.seen) { S.seen = v; if (on && v && v.profile !== "mirage" && S.cool <= 0) {
     const aim = v.aim || (typeof game.artAim === "function" ? game.artAim(null) : null) || game.save.lastAim || { x: 1, y: 0 }, l = Math.hypot(aim.x, aim.y) || 1;
     S.aimX = aim.x / l; S.aimY = aim.y / l; S.power = striderBulletPower(game, S, S.since); S.since = 0; S.queue = G.count; S.gapLeft = 0; S.cool = G.rate; } }
+  S.settle = Math.max(0, (Number(S.settle) || 0) - t);
   S.cool = Math.max(0, S.cool - t); S.since = Math.min(G.cover, S.since + t);
   if (S.queue > 0) { S.gapLeft -= t; while (S.queue > 0 && S.gapLeft <= 0) { fireBullet(game, S, G.count - S.queue); S.queue--; S.gapLeft += G.gap; } }
   // the rockets' clock runs while a foe is near
@@ -322,34 +356,94 @@ export function restoreStrider(game, r) {
 export function striderJetPresentation(game) {
   const K = game?.strider, F = K?.flame, p = game?.player; if (!F?.on || !p) return null;
   const k = Math.max(0, Math.min(1, F.life / STRIDER_RIG.dodge.flame)), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
-  return { kind: "striderJet", x: p.x + .5 - F.dx * .3, y: p.y + .75 - F.dy * .3, supportX: p.x + .5, supportY: p.y + .75, lift: STRIDER_RIG.view.closeLift * .9, yaw: Math.atan2(-F.dy, -F.dx), scale: still ? 1 : .7 + .5 * k, pose: "idle", alpha: still ? k : Math.min(1, k * 1.6) };
+  return { kind: "striderJet", x: p.x + .5 - F.dx * .3, y: p.y + .75 - F.dy * .3, supportX: p.x + .5, supportY: p.y + .75, lift: STRIDER_RIG.view.seat * .85, yaw: Math.atan2(-F.dy, -F.dx), scale: still ? 1 : .7 + .5 * k, pose: "idle", alpha: still ? k : Math.min(1, k * 1.6) };
+}
+// The gait both views read: { phase (radians), pace (0..1), bob (tiles) } from the walk's own phase and pace, the clock (ms of
+// logical time) and whether a dodge is under way. One record, reused (no allocation).
+const GAIT = { phase: 0, pace: 0, bob: 0 };
+export function striderGait(phase, pace, ms, dodging, still) {
+  const V = STRIDER_RIG.view; let ph = Number(phase) || 0, w = Math.max(0, Math.min(1, Number(pace) || 0));
+  if (still) { GAIT.phase = 0; GAIT.pace = 0; GAIT.bob = 0; return GAIT; }
+  if (dodging) { ph += (Number(ms) || 0) / V.dodge; w = 1; } // the scurry
+  else if (w < V.idle.pace) { ph += (Number(ms) || 0) / V.idle.ms * Math.PI * 2 * (1 - w / V.idle.pace); w = Math.max(w, V.idle.pace); } // the idle shuffle
+  GAIT.phase = ph; GAIT.pace = w; GAIT.bob = V.bob * w * (1 - Math.cos(3 * ph)) / 2; return GAIT;
 }
 const PT = { x: 0, y: 0 };
-// Standard View: the three legs, behind the rider. (cx, foot) is where her feet would stand, in pixels; `s` a tile in pixels;
-// `ph` the walk phase (0..2), `moving` whether she walks; `still` for reduced motion.
-export function drawStriderLegsStd(ctx, cx, foot, s, ph, moving, still, facing) {
-  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, hubY = foot - s * V.lift - s * .02, side = facing === "left" ? -1 : 1;
+// Standard View's gait from the game: the walk phase (p.walkPhase, 0..2 a stride) and whether she moves, the logical clock, a
+// dodge under way, reduced motion. The same record as striderGait.
+// The settle's extra height this frame (tiles; 0 when still or settled).
+export const striderSettle = (game) => { const K = game?.strider, S = STRIDER_RIG.view.settle; if (!K || !(K.settle > 0) || game?.presentation?.reduceMotion || game?.presentation?.safeMode) return 0; const k = K.settle / S.s; return S.drop * k * k; };
+export function striderStdGait(game, now) {
+  const p = game?.player, still = !!(game?.presentation?.reduceMotion || game?.presentation?.safeMode);
+  return striderGait((Number(p?.walkPhase) || 0) * Math.PI, game?.strider?.moving === true ? 1 : 0, now - (Number(game?.presentationPausedMs) || 0), now < (Number(p?.dodgeUntil) || 0), still);
+}
+const LEG_SEGS = 3;
+// Standard View: the three machined legs, behind the rider. (cx, foot) is where her feet would stand, in pixels; `s` a tile in
+// pixels; `gait` from striderStdGait. Each leg: a hip joint on the hub, a plated thigh up to a brass knee (a piston across it),
+// a plated shin down and a tapered steel foot; lifted in turn and swung forward while lifted, set down and pushed back.
+export function drawStriderLegsStd(ctx, cx, foot, s, gait, facing) {
+  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, hubY = foot - s * (V.lift + (gait?.bob || 0)) - s * .02, side = facing === "left" ? -1 : facing === "right" ? 1 : 0, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0;
+  const ph = gait?.phase || 0, w = gait?.pace || 0;
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.fillStyle = "#0000003a"; ctx.beginPath(); ctx.ellipse(cx, foot + s * .04, s * .42, s * .1, 0, 0, 7); ctx.fill();
-  for (let k = 0; k < 3; k++) { // a front pair and one behind, each lifting in turn
-    const a = k === 2 ? 0 : k === 0 ? -1 : 1, depth = k === 2 ? -.06 : .03, lift = still || !moving ? 0 : Math.max(0, Math.sin((ph * Math.PI) + k * 2.09)) * s * .09;
-    const fx = cx + (k === 2 ? -side * s * .12 : a * s * V.reach), fy = foot + depth * s - lift, kx = cx + (k === 2 ? -side * s * .24 : a * s * V.reach * .62), ky = hubY - s * V.knee - lift * .5;
-    ctx.strokeStyle = C.leg; ctx.lineWidth = Math.max(2, s * .065); ctx.beginPath(); ctx.moveTo(cx, hubY); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.strokeStyle = C.legHi; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(cx, hubY - s * .01); ctx.lineTo(kx, ky - s * .01); ctx.stroke();
-    ctx.fillStyle = C.joint; ctx.beginPath(); ctx.arc(kx, ky, Math.max(1.5, s * .035), 0, 7); ctx.fill();
-    ctx.fillStyle = C.hub; ctx.beginPath(); ctx.arc(fx, fy, Math.max(1.5, s * .03), 0, 7); ctx.fill();
+  ctx.fillStyle = "#0000003a"; ctx.beginPath(); ctx.ellipse(cx, foot + s * .04, s * .44, s * .11, 0, 0, 7); ctx.fill();
+  for (let k = 0; k < LEG_SEGS; k++) {
+    // k 0: the leg ahead (toward the facing), 1 and 2 behind to either side; seen from above and a little in front
+    const ax = k === 0 ? side * .1 : k === 1 ? -.9 : .9, ay = k === 0 ? (fwd || .25) * .55 : -.18 - fwd * .2, phase = ph - k * 2.0944, up = Math.max(0, Math.sin(phase)) * w, slide = Math.cos(phase) * w * .09;
+    const lift = up * s * .16, fx = cx + ax * s * V.reach + (side * slide) * s, fy = foot + ay * s * .2 + fwd * slide * s - lift;
+    const hx = cx + ax * s * .13, hy = hubY + ay * s * .05, kx = cx + ax * s * V.reach * .7 + side * slide * s * .5, ky = hubY - s * V.knee - lift * .4 + ay * s * .08;
+    const depth = ay < 0 ? .82 : 1; ctx.globalAlpha = depth;
+    // the thigh: a plate with a lit edge
+    ctx.strokeStyle = C.legDark; ctx.lineWidth = Math.max(2.5, s * .085); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.strokeStyle = C.leg; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.strokeStyle = C.legHi; ctx.lineWidth = Math.max(1, s * .016); ctx.beginPath(); ctx.moveTo(hx + (kx - hx) * .2, hy + (ky - hy) * .2 - s * .015); ctx.lineTo(kx - (kx - hx) * .15, ky - (ky - hy) * .15 - s * .015); ctx.stroke();
+    // the shin: tapering down, its plate seam, then the foot
+    const sx = kx + (fx - kx) * .78, sy = ky + (fy - ky) * .78;
+    ctx.fillStyle = C.leg; ctx.beginPath(); ctx.moveTo(kx - s * .035, ky); ctx.lineTo(kx + s * .035, ky); ctx.lineTo(sx + s * .02, sy); ctx.lineTo(sx - s * .02, sy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C.legDark; ctx.lineWidth = Math.max(1, s * .012); ctx.beginPath(); ctx.moveTo(kx + (sx - kx) * .45 - s * .03, ky + (sy - ky) * .45); ctx.lineTo(kx + (sx - kx) * .45 + s * .03, ky + (sy - ky) * .45); ctx.stroke();
+    ctx.fillStyle = C.foot; ctx.beginPath(); ctx.moveTo(sx - s * .022, sy); ctx.lineTo(sx + s * .022, sy); ctx.lineTo(fx, fy + s * .02); ctx.closePath(); ctx.fill();
+    // the piston across the knee, and the knee
+    ctx.strokeStyle = C.piston; ctx.lineWidth = Math.max(1, s * .018); ctx.beginPath(); ctx.moveTo(hx + (kx - hx) * .55, hy + (ky - hy) * .55 + s * .03); ctx.lineTo(kx + (sx - kx) * .35, ky + (sy - ky) * .35); ctx.stroke();
+    ctx.fillStyle = C.joint; ctx.beginPath(); ctx.arc(kx, ky, Math.max(1.5, s * .038), 0, 7); ctx.fill(); ctx.fillStyle = C.legDark; ctx.beginPath(); ctx.arc(kx, ky, Math.max(.8, s * .014), 0, 7); ctx.fill();
   }
+  ctx.globalAlpha = 1; ctx.restore();
+}
+// The hub and saddle over her lap (after the body), her knees forward over the saddle's front and her shins down (she sits), the
+// hip gun and the rocket rack. `rider`: "wayfarer", "suit" (the power armor's plating on the knees) or "dome" (the robot: no lap).
+export function drawStriderSeatStd(ctx, cx, foot, s, facing, attacking, rider = "wayfarer", gait = null) {
+  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, cy = foot - s * (V.lift + (gait?.bob || 0)), side = facing === "left" ? -1 : 1, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
+  ctx.save();
+  ctx.fillStyle = C.hub; ctx.beginPath(); ctx.ellipse(cx, cy + s * .02, s * .2, s * .1, 0, 0, 7); ctx.fill(); // the hub under the seat
+  ctx.fillStyle = C.joint; ctx.fillRect(cx - s * .2, cy - s * .01, s * .4, s * .025); // its brass ring
+  if (rider !== "dome") {
+    ctx.fillStyle = C.seat; ctx.beginPath(); ctx.ellipse(cx, cy - s * .06, s * .2, s * .07, 0, 0, 7); ctx.fill(); // the saddle
+    const leg = rider === "suit" ? "#7d858e" : "#33322d", knee = rider === "suit" ? "#aab3bc" : "#4a473f";
+    if (lat) { // seen from the side: the thigh along the saddle toward the facing, the knee over its front edge
+      ctx.fillStyle = leg; ctx.fillRect(lat > 0 ? cx - s * .04 : cx - s * .2, cy - s * .12, s * .24, s * .075);
+      ctx.fillStyle = knee; ctx.beginPath(); ctx.arc(cx + lat * s * .2, cy - s * .085, s * .045, 0, 7); ctx.fill();
+    } else if (fwd > 0) for (const k of [-1, 1]) { ctx.fillStyle = knee; ctx.beginPath(); ctx.arc(cx + k * s * .08, cy - s * .07, s * .05, 0, 7); ctx.fill(); } // from the front: both knees over the saddle
+  }
+  ctx.fillStyle = C.gun; const gx = cx + side * s * .2, gy = cy + s * .02; ctx.fillRect(side > 0 ? gx : gx - s * .2, gy - s * .03, s * .2, s * .06);
+  ctx.fillStyle = C.rocket; ctx.fillRect(cx - side * s * .28 - s * .05, cy - s * .1, s * .1, s * .09); // the rocket rack
+  if (attacking) { ctx.fillStyle = C.bullet; ctx.beginPath(); ctx.arc(gx + side * s * .21, gy, s * .04, 0, 7); ctx.fill(); }
   ctx.restore();
 }
-// The hip cowl over her legs, and the hip gun (after the body). `cowl`: false for the robot, whose pod already covers them.
-export function drawStriderCowlStd(ctx, cx, foot, s, facing, attacking, cowl = true) {
-  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, cy = foot - s * V.lift - s * .06, side = facing === "left" ? -1 : 1;
+// The rig's plating under it (Standard View, while riding and worn): a slate bar, as the robot's plating bar.
+export function drawStriderPlateStd(ctx, cx, foot, s, plate) {
+  const k = Math.max(0, Math.min(1, Number(plate) || 0)); if (k >= 1) return;
+  const w = s * .6, h = Math.max(2, s * .06), x = cx - w / 2, y = foot + s * .2;
+  ctx.save(); ctx.fillStyle = "#0b1218cc"; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = k > .3 ? "#aab3bc" : "#e2574a"; ctx.fillRect(x, y, w * k, h); ctx.restore();
+}
+// The robot on the rig (Standard View): a tall capsule hull on the hub, banded, one round lit eye toward the facing. (cx, base) is
+// the hub's top in pixels.
+export function drawStriderDomeStd(ctx, cx, foot, s, facing, now = 0, still = false, gait = null) {
+  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, base = foot - s * (V.lift + (gait?.bob || 0)) - s * .04, w = s * .27, h = s * .78, top = base - h, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
   ctx.save();
-  if (cowl) { ctx.fillStyle = C.cowl; ctx.strokeStyle = C.hub; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.ellipse(cx, cy, s * V.cowl[0], s * V.cowl[1], 0, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.cowlHi; ctx.beginPath(); ctx.ellipse(cx - s * .05, cy - s * .05, s * .14, s * .035, 0, 0, 7); ctx.fill(); }
-  ctx.fillStyle = C.gun; const gx = cx + side * s * .2, gy = cy + s * .02; ctx.fillRect(side > 0 ? gx : gx - s * .2, gy - s * .03, s * .2, s * .06);
-  ctx.fillStyle = C.rocket; ctx.fillRect(cx - side * s * .3 - s * .05, cy - s * .12, s * .1, s * .1); // the rocket rack
-  if (attacking) { ctx.fillStyle = C.bullet; ctx.beginPath(); ctx.arc(gx + side * s * .21, gy, s * .04, 0, 7); ctx.fill(); }
+  const g = ctx.createLinearGradient(cx - w, 0, cx + w, 0); g.addColorStop(0, C.domeDark); g.addColorStop(.45, C.dome); g.addColorStop(1, C.domeDark);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - w, base); ctx.lineTo(cx - w, top + w); ctx.arc(cx, top + w, w, Math.PI, 0); ctx.lineTo(cx + w, base); ctx.ellipse(cx, base, w, w * .3, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.domeDark; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(cx - w, top + h * .52); ctx.lineTo(cx + w, top + h * .52); ctx.stroke(); // the band
+  ctx.fillStyle = C.domeDark; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(cx - w * .7, top + w * .7 + i * s * .09, Math.max(.8, s * .015), 0, 7); ctx.fill(); } // rivets
+  if (facing !== "up") { const ex = cx + lat * w * .45, ey = top + w * .85, r = s * .085, glow = still ? .8 : .7 + .3 * Math.sin(now / 300);
+    ctx.fillStyle = C.domeDark; ctx.beginPath(); ctx.arc(ex, ey, r * 1.35, 0, 7); ctx.fill(); ctx.fillStyle = `rgba(243,246,248,${glow})`; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); ctx.fillStyle = "#1d5163"; ctx.beginPath(); ctx.arc(ex + lat * r * .2, ey, r * .45, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 // Both views' effects (combat-visuals.ts; Close View lays them on its floor and stands the jet up): the telegraphs, rockets,
