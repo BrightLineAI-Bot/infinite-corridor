@@ -391,6 +391,39 @@ export function worldBeastHoldNote(save, id) {
   return Number.isFinite(L) ? `It will hold this ground about ${m} more minute${m === 1 ? "" : "s"}.` : `Once you engage it, it will hold this ground for ${m} minutes.`;
 }
 export const beastEngaged = (q) => Number.isFinite(q?.engagedAt);
+// Kept wounds (Tim, 2026-11-30, after release 1120: "Coming back after fighting it for ~5 minutes and its health has reset is
+// brutal"). A beast's wounds live on its hunt as the share of health it has left: `wounds` (release 353) and `hpShare` (release 423,
+// the one a beast made again reads: game.ts createEnemyFromSpawn). Until now only a death wrote `hpShare`, so a beast made again
+// without its section's snapshot (each section of a retreat, its home ground where it turns at bay, its domain) came back whole
+// unless the Wayfarer had died. keepBeastWounds writes both from the live beast every frame (game.ts tickWorldBeasts), and clears
+// both once it is whole. `share` is its hp / maxHp.
+export const BEAST_WOUNDS = { floor: .01, places: 1e4 };
+export function keepBeastWounds(q, share) {
+  if (!q) return q; const f = Number(share);
+  if (f > 0 && f < 1) { q.wounds = Math.round(f * BEAST_WOUNDS.places) / BEAST_WOUNDS.places; q.hpShare = Math.max(BEAST_WOUNDS.floor, q.wounds); }
+  else { delete q.wounds; delete q.hpShare; }
+  return q;
+}
+// The Crimson Tyrant's claim (game.ts resolveDeath: a fall on ground it has claimed DRAGON.colonize.casts times ends its hunt, Tim
+// 2026-11-18) ends the hunt inside its engagement window; until that window would have closed (`until`, save.playSeconds), its next
+// hunt starts as hurt as this one ended (`woundsCarry` { share, until } on its record, additive at schema 14; moved onto the hunt by
+// takeCarriedWounds when it is made again, and dropped once it has run out). A hunt that ended with its window (a retreat home) or
+// with its death carries nothing.
+export function carryBeastWounds(save, id, share) {
+  const q = save?.worldBeasts?.[id], f = Number(share); if (!q) return null;
+  if (!(f > 0 && f < 1)) { delete q.woundsCarry; return null; }
+  const now = Number(save.playSeconds) || 0, at = Number.isFinite(q.active?.engagedAt) ? q.active.engagedAt : now;
+  q.woundsCarry = { share: Math.max(BEAST_WOUNDS.floor, Math.round(f * BEAST_WOUNDS.places) / BEAST_WOUNDS.places), until: at + BEAST_ENGAGEMENT.seconds };
+  return q.woundsCarry;
+}
+// The wounds a hunt starts with: its own (hpShare), else a carried claim's still inside its window (then made the hunt's own).
+export function takeCarriedWounds(save, id) {
+  const q = save?.worldBeasts?.[id], a = q?.active; if (!a) return null;
+  const own = Number(a.hpShare); if (own > 0 && own < 1) { if (q.woundsCarry) delete q.woundsCarry; return own; }
+  const c = q.woundsCarry; if (!c) return null; delete q.woundsCarry;
+  if (!((Number(save.playSeconds) || 0) < c.until)) return null;
+  keepBeastWounds(a, c.share); return a.hpShare ?? null;
+}
 // Called each frame for a beast in the loaded area while it is roused, or once its hunt is engaged: engages the hunt (the first
 // time), and is true when its window has run out and it should retreat. `dt` is unused since the window is measured on
 // save.playSeconds (kept for the callers). `e` is the live beast (null: a caller that is fighting it).
@@ -586,6 +619,7 @@ export function ensureWorldBeasts(save, normalizeScarHistory = true) {
     if (a) { const chase = Math.max(0, Math.floor(Number(q.active.chase) || 0)); if (chase) a.chase = chase; else delete a.chase; } // release 259: sections it has followed this encounter
     all[id] = { ...q, cycle: Math.max(0, Math.floor(Number(q.cycle) || 0)), cooldown: Math.max(0, Math.floor(Number(q.cooldown) || 0)), active: a, slain: Math.max(0, Math.floor(Number(q.slain) || 0)), escaped: Math.max(0, Math.floor(Number(q.escaped) || 0)), ...(q.spoils === true ? { spoils: true } : {}) }; // spoils (release 263): its first-kill Sigil and Echo were given
     if (all[id].spoils !== true) delete all[id].spoils; // release 736 (review S7): the entry keeps fields from a newer release
+    { const c = q.woundsCarry, f = Number(c?.share), u = Number(c?.until); if (c !== undefined) { if (f > 0 && f < 1 && Number.isFinite(u)) all[id].woundsCarry = { share: f, until: u }; else delete all[id].woundsCarry; } } // kept wounds (2026-11-30): a claim's carried wounds
   }
   save.worldBeasts = all; ensureBeastGap(save);
   // Only save creation/migration normalizes all permanent history; gameplay stays independent of other areas.
@@ -724,7 +758,7 @@ export const BEAST_BALANCE = { hp: .5, damage: .9 };
 export function beastProfileVitals(profile, save, stats = {}) {
   const r = beastThreatFor(save, stats); // Beast Torment: health from the reference's blow and level, damage from its toughness
   return { hp: Math.round(BEAST_BALANCE.hp * BEAST_THREAT.endurance * Math.max(Number(profile.nativeHpFloor) || 0, Math.round(r.strike * profile.hitsToKill + profile.hpPerLevel * r.level))), // beast endurance
-    damage: Math.max(1, Math.round(BEAST_BALANCE.damage * BEAST_THREAT.lethality * profile.damageShare * r.toughness)) };
+    damage: Math.max(1, Math.round(BEAST_BALANCE.damage * BEAST_THREAT.lethality * BEAST_THREAT.force * profile.damageShare * r.toughness)) }; // beast trim: force
 }
 // The release-307 vitals, read from the Wayfarer's own blow, health and guard (kept for reference and comparison only; nothing tunes
 // from it now).

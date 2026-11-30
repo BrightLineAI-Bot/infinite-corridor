@@ -32,7 +32,7 @@ const heavyBlows = (s, c, w) => Math.ceil(s.maxHp / Math.max(1, Math.ceil(c.dama
 const HEAVY = ['crimsonTyrant', 'doomChaser', 'lightningGiant', 'briarStag', 'tremorWorm', 'wildStego', 'earthApato', 'spinoRex'];
 
 test('the reference is an average build of half damage, a quarter Vigor and a quarter Resolve; endurance and the health tier are data', () => {
-  assert.equal(BEAST_THREAT.version, 4); /* full-build health (2026-11-29) */ assert.equal(BEAST_THREAT.gateVersion, 2); assert.equal(BEAST_THREAT.lethality, 1.35); assert.equal(BEAST_THREAT.endurance, 4);
+  assert.equal(BEAST_THREAT.version, 5); /* full-build health (2026-11-29); beast trim (2026-11-30) */ assert.equal(BEAST_THREAT.gateVersion, 2); assert.equal(BEAST_THREAT.lethality, 1.35); assert.equal(BEAST_THREAT.endurance, 8 / 3); /* beast trim (2026-11-30): 4 → 8/3, a third off */
   for (const points of [20, 110, 460, 900]) { const s = wayfarer(points, AVERAGE, { weapon: FISTS, stat: 'Might' }), row = BEAST_THREAT.reference.find((r) => r[0] === points);
     assert.ok(Math.abs(s.maxHp - row[2]) <= 1, `${points}: ${s.maxHp} vs ${row[2]}`); assert.ok(Math.abs(characterStats(s).damageReduction - row[3]) < .002); }
   assert.equal(beastHealthTier(0), 1); assert.equal(beastHealthTier(100), 1); assert.equal(beastHealthTier(190), 1.3); assert.equal(beastHealthTier(1000), 2.4);
@@ -71,10 +71,10 @@ function duel(save, id, max = 300) {
     g.update(1 / 30, { state: d > 1.8 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); p.hp = g.save.maxHp; p.invulnerableUntil = 0; }
   return { t, dead: b.dead || b.hp <= 0 };
 }
-test('an average build stands and swings for about a minute and a half to fell a beast; a damage build sooner', { timeout: 600000 }, () => {
+test('an average build stands and swings for about a minute to fell a beast (a minute and a half before the 2026-11-30 trim); a damage build sooner', { timeout: 600000 }, () => {
   for (const points of [110, 460]) {
     const avg = duel(wayfarer(points, AVERAGE), 'wildStego'), dmg = duel(wayfarer(points, DAMAGE), 'wildStego');
-    assert.ok(avg.dead && avg.t > 60 && avg.t < 130, `${points}: the average build ${avg.t.toFixed(1)} s`);
+    assert.ok(avg.dead && avg.t > 40 && avg.t < 90, /* beast trim (2026-11-30): health x2/3 (was 60–130 s) */ `${points}: the average build ${avg.t.toFixed(1)} s`);
     assert.ok(dmg.dead && dmg.t < avg.t, `${points}: a damage build ${dmg.t.toFixed(1)} s against ${avg.t.toFixed(1)} s`);
   }
 });

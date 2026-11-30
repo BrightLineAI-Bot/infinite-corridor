@@ -84,8 +84,14 @@ export const reductionGuard = (r) => Math.max(0, Math.min(DAMAGE_REDUCTION.cap, 
 // (world beasts, the Questing Beast, the Stalker, the room and lair beasts, the Stillworks finale) so the average build needs about
 // 90 s of standing and swinging (2–3 minutes with dodging). `version` 3 re-tunes beasts saved before; `gateVersion` stamps the Gate
 // Revenant and its Wardens, whose tuning (gateTuningVersion 2) this does not change.
+// Beast trim (Tim, 2026-11-30, after release 1120: "Their health is too high — take it down by about a third"; "The world bosses can
+// hit slightly harder, about 10% harder"; "monster damage is good"): `endurance` 4 → 8/3, a third off every beast's health with their
+// relative toughness kept; `force` multiplies every beast's blow (beastProfileVitals, pentagonArenaVitals: the world beasts, the
+// Questing Beast, the Stalker, the room and lair beasts, the Stillworks finale), never an ordinary monster's or an elite's, and never
+// the Gate Revenant's or its Wardens'. `lethality` stays the measure the Stillworks' row factors are read against. `version` 5
+// re-tunes beasts saved before, keeping their wounds as a share (game.ts retuneRestored).
 export const BEAST_THREAT = Object.freeze({
-  version: 4, gateVersion: 2,
+  version: 5, gateVersion: 2,
   // Measured with game.ts characterStats on half Might, a quarter Vigor and a quarter Resolve, Iron Fists and stage gear: a fresh
   // Wayfarer (its blow at BEAST_BASELINE.starterHit, the floor the beasts read before);
   // level 10, rare gear (power 12, armour 10); level 25, epic (30, 30); level 60, relic (69, 69, Aperture tier 19); level 100 (109, 100).
@@ -94,7 +100,7 @@ export const BEAST_THREAT = Object.freeze({
   // (weapon, tool, two spells and an Aperture skill, the stage's Lattice and glyphs, half the points in the weapon's stat), measured
   // as the mean over Might, Finesse and Focus loadouts, so that build needs about 90 s standing and hitting to fell a beast.
   reference: Object.freeze([[0, 1, 60, .025, 16, 240], [20, 10, 199, .35, 55, 1056], [110, 25, 634, .61, 197, 4770], [460, 60, 2116, .723, 646, 17500], [900, 100, 3774, .754, 1178, 35300]]),
-  lethality: 1.35, endurance: 4,
+  lethality: 1.35, endurance: 8 / 3, force: 1.1, // beast trim (2026-11-30): endurance 4 → 8/3 (health ×2/3); force: blows ×1.1
   torment: Object.freeze([[0, 1], [100, 1], [150, 1.5], [190, 1.7], [300, 2.2], [500, 3], [1000, 4.5]]), tormentPast: .003,
   // Beast endurance: a beast's health takes its own, gentler tier by ring (it took the regional ramp, x19 by ring 190 and x100 by 1000:
   // a 90 s fight at home would have been half an hour at ring 190). [ring, multiplier], `healthPast` more a ring past the last row.
