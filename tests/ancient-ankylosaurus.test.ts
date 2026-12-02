@@ -176,8 +176,8 @@ test('by the statue every creature is docile: none attacks the Wayfarer, beasts 
 });
 
 // ------------------------------------------------------------------------------------------------ the Echo
-test('Eyes of the Ancient Ankylosaurus: its table, a player clock, and a deterministic periodic confusion (bosses shake it off sooner, a confused blow never kills)', () => {
-  assert.ok(ECHO_IDS.includes('ankylo') && ECHOES.ankylo.name === 'Eyes of the Ancient Ankylosaurus' && ECHOES.ankylo.cost >= 1 && ECHOES.ankylo.cost <= 3);
+test('Eye of the Ankylosaurus: its table, a player clock, and a deterministic periodic confusion (bosses shake it off sooner, a confused blow never kills)', () => {
+  assert.ok(ECHO_IDS.includes('ankylo') && ECHOES.ankylo.name === 'Eye of the Ankylosaurus' && ECHOES.ankylo.cost >= 1 && ECHOES.ankylo.cost <= 3);
   for (const k of ['period', 'seconds', 'radius', 'maxFoes', 'infight', 'reach', 'every', 'share', 'bossShare']) assert.ok(Number(ANKYLO_ECHO[k]) > 0, k);
   assert.ok(PLAYER_CLOCKS.includes('echoAnkyloAt') && RESUME_PLAYER_CLOCKS.includes('echoAnkyloAt'));
   const make = () => { const s = freshSave(); s.seed = 'ANKYLO-EYES'; const foes = []; for (let i = 0; i < 10; i++) { const q = createCombatant('ashling', 10 + (i % 4) * .8, 10 + Math.floor(i / 4) * .8, false, []); q.id = `f${i}`; q.hp = q.maxHp = 100; q.damage = 40; foes.push(q); } foes[0].boss = true; return { s, foes }; };

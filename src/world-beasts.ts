@@ -207,7 +207,7 @@ export const WORLD_BEASTS = {
   ankylo: {
     kind: ANKYLO_KIND, name: ANKYLO_PROFILE.name, chance: .009, minDepth: 6, cooldownSlain: 26, cooldownEscaped: 30,
     hitsToKill: ANKYLO_PROFILE.hitsToKill, hpPerLevel: ANKYLO_PROFILE.hpPerLevel, damageShare: ANKYLO_PROFILE.damageShare, speed: ANKYLO_PROFILE.speed, attackGap: ANKYLO_PROFILE.attackGap, staggerResistance: ANKYLO_PROFILE.staggerResistance, rewardMarks: 205, rewardPerLevel: 20,
-    home: "canyon", retreatMoves: "walk",
+    home: "canyon", retreatMoves: "walk", health: ANKYLO_PROFILE.health,
     flee: "The Ancient Ankylosaurus lowers its heavy brows, swings its club once, and plods off toward the canyons, the ground grumbling under it.",
     homeLine: "The Ancient Ankylosaurus walks down into the canyon and settles among the old stone, and from up here you cannot tell it from the rock.",
     arrive: "The ground here is ploughed into long winding ridges and strewn with broken boulders, and deep round craters pock it where rocks have fallen from the sky. Something low and broad and very old lifts its head, its long white brows stirring. The Ancient Ankylosaurus is here.",
@@ -786,9 +786,14 @@ export function legacyBeastProfileVitals(profile, save, stats = {}) {
 }
 
 // Tunes a created combatant to the Wayfarer, as the Questing Beast is tuned.
+// A row whose `health` names another beast's health takes that beast's (Tim, 2026-12-02: the Ancient Ankylosaurus has the Stalker's health,
+// less than the other dinosaurs). The game hands the rule over once (setBeastHealth: game.ts, which holds the Stalker's), so this module
+// never imports it; the regional ramp (beastHealthTier) then applies as for every world beast, as it does to the Stalker's.
+const BEAST_HEALTH = {};
+export function setBeastHealth(name, fn) { BEAST_HEALTH[name] = fn; }
 export function tuneWorldBeast(c, save, id, stats = {}) {
   const B = WORLD_BEASTS[id]; if (!B) return c;
-  const v = beastProfileVitals(B, save, stats), hp = Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
+  const v = beastProfileVitals(B, save, stats), as = B.health && BEAST_HEALTH[B.health], hp = as ? Math.max(1, Math.round(as(save, stats))) : Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
   Object.assign(c, { worldBeast: id, boss: true, hp, maxHp: hp, damage, beastTuningVersion: BEAST_THREAT.version, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, evasive: true });
   return c;
 }

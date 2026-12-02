@@ -23,9 +23,11 @@ import { hashSeed } from "./random.ts";
 
 const TAU = Math.PI * 2;
 export const ANKYLO_KIND = "ankylo";
-// Its vitals against the Wayfarer: the same profile shape as a world beast's row (world-beasts.ts beastProfileVitals), at the Earth
-// Apatosaurus's level (a hide like a castle wall: a few more blows to fell, a touch slower).
-export const ANKYLO_PROFILE = { name: "The Ancient Ankylosaurus", hitsToKill: 62, hpPerLevel: 28, damageShare: .21, speed: .95, attackGap: .3, staggerResistance: .97 };
+// Its vitals against the Wayfarer: the same profile shape as a world beast's row (world-beasts.ts beastProfileVitals). Its blows are at the
+// dinosaurs' level (damageShare); its health is the Stalker's (`health: "stalker"`, Tim 2026-12-02: less than the other dinosaurs): a full
+// build's Gate Revenant health × beast endurance × STALKER.vitals.hpShare, then the regional ramp, as the Stalker's (game.ts stalkerBaseHp).
+// hitsToKill and hpPerLevel are kept for the profile's shape (and the sky echoes' share) but do not set its health.
+export const ANKYLO_PROFILE = { name: "The Ancient Ankylosaurus", health: "stalker", hitsToKill: 62, hpPerLevel: 28, damageShare: .21, speed: .95, attackGap: .3, staggerResistance: .97 };
 export const ANKYLO = {
   version: 1,
   turn: 2.2, /* radians a second its body turns toward the Wayfarer, between moves */

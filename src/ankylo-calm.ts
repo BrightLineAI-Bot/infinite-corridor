@@ -90,12 +90,15 @@ export function liftAnkyloStatue(map, id) { if (!map?.objects) return false; con
 export const statueCalmAt = (save, area, rx, ry) => area === "overworld" && !!statueAt(save, rx, ry);
 
 // ------------------------------------------------------------------------------------------------ docile foes
+// The beasts with brains of their own (the Stalker, sea creatures, Far Array beasts) wander while calm: a slow walk (`speed` tiles a second)
+// turning `turn` radians a second, one bounded step a frame (game.ts calmWander). Pack creatures wander in monster-pack.ts calmIdle.
+export const CALM_WANDER = Object.freeze({ speed: .35, turn: .45 });
 // A foe that will not fight the Wayfarer this frame: in the statue's section, or confused by the Echo.
 export const calmedFoe = (e) => !!e && (e.ankyloCalm === true || Number(e.ankyloDaze) > 0);
 // Once a frame: every foe of the section is calm or not (written only when it changes).
 export function markStatueCalm(enemies, calm) { for (const e of enemies || []) { if (!e || e.dead) continue; if ((e.ankyloCalm === true) !== calm) { if (calm) e.ankyloCalm = true; else delete e.ankyloCalm; } } }
 
-// ------------------------------------------------------------------------------------------------ the Echo: Eyes of the Ancient Ankylosaurus
+// ------------------------------------------------------------------------------------------------ the Echo: Eye of the Ankylosaurus
 // Who the gaze may confuse: a living, visible, hostile creature (no person, no ambient creature, no summon of the Wayfarer's).
 const confusable = (e) => !!e && !e.dead && !(e.hp <= 0) && !e.hidden && !e.illusion && !e.ambient && !e.passingBeast && !e.retreating && !e.fleeTo && !e.astralCompanionOf && e.kind !== "npc" && !e.untargetable && !e.mothChrysalis && !e.playerAlly;
 const bigFoe = (e) => !!(e.boss || e.worldBeast || e.questingBeast || e.stalker || e.gatePredator || e.farArrayBoss || e.pentBoss || e.dungeonRole || e.deepLair || e.pentFinaleBeast);
