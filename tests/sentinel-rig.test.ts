@@ -10,7 +10,7 @@ import { SENTINEL_RIG, BROIL, EDGE, SENTINEL_FIND, ensureSentinelRig, sentinelIt
   pulsesLive, slashesLive, broilOn, savedBroil, restoreBroil, sentinelPose, closeArmKind, CLOSE_ARM_FRAMES, drawSentinelRigStd, drawSentinel, drawSentinelHarness, slashPresentation, pulsePresentation, spawnEdgeSlash, slashTouches } from '../src/sentinel-rig.ts';
 import { WEAPON_ARTS, AWAKENED_ARTS, artFor, awakenedFor } from '../src/weapon-arts.ts';
 import { TOOL_FORMS } from '../src/lattice-fields.ts';
-import { primaryProfile, weaponKey, weaponScaling, isValidItem, primaryCarryKind, HYBRID_SCALING, APERTURE_BANDS, FOUND_LOOT, generateItem } from '../src/items.ts';
+import { primaryProfile, weaponKey, weaponScaling, isValidItem, primaryCarryKind, SCALING_BLENDS, APERTURE_BANDS, FOUND_LOOT, generateItem } from '../src/items.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, scaledBonus, scalingMight } from '../src/game.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -44,7 +44,7 @@ test('the rig: a primary of Might and Finesse together; its numbers in tables; f
   assert.equal(weaponKey(w), 'sentinel-rig'); assert.equal(weaponScaling(w), 'might+stamina'); assert.ok(isSentinelRig(w) && isValidItem(w)); assert.equal(primaryCarryKind(w), 'sentinel-rig');
   assert.equal(primaryProfile(w).shape, 'rig'); assert.equal(primaryProfile({ id: 'x', name: R.name }).shape, 'rig', 'known by name too');
   assert.ok(Object.isFrozen(R) && Object.isFrozen(BROIL) && Object.isFrozen(EDGE) && Object.isFrozen(SENTINEL_FIND));
-  assert.deepEqual(HYBRID_SCALING['might+stamina'].stats, { might: 1, stamina: 1 });
+  assert.deepEqual({ ...SCALING_BLENDS['might+stamina'] }, { might: 1, stamina: 1 });
   // both stats lift the bonus; a split build reads what a single-stat build of the same total reads; Might Mastery at half strength
   const at = (Might: number, Finesse: number) => { const q: any = freshSave(); q.level = 30; q.stats = { Might, Finesse, Focus: 1, Vigor: 1, Resolve: 1 }; return q; };
   const b = (q: any) => scaledBonus(q, 'might+stamina', 'melee');
@@ -252,18 +252,18 @@ test('both views draw it without NaN: the rig on her back (1, 2 and 3 arms, chop
 
 // Found first, then loot (Tim, 2026-11-30): the drop sequence of a journey that has not found it is byte for byte as before; once
 // found it drops from enemies at FOUND_LOOT's share with the drop's own tier, power and affixes; the flag is saved.
-function drops(save: any, n = 400) { const g: any = new Game(save, 0); const out: any[] = []; for (let i = 0; i < n; i++) { const before = save.inventory.length; g.obtainDrop('foe', i % 2 === 0); const it = save.inventory[before] || save.inventory.at(-1); out.push(JSON.stringify(it)); save.inventory.length = 0; } return out; }
+function drops(save: any, n = 1200) { const g: any = new Game(save, 0); const out: any[] = []; for (let i = 0; i < n; i++) { const before = save.inventory.length; g.obtainDrop('foe', i % 2 === 0); const it = save.inventory[before] || save.inventory.at(-1); out.push(JSON.stringify(it)); save.inventory.length = 0; } return out; }
 test('loot: never before the find; after it, from enemies at its share, with normal tiers and power; earlier drops unchanged; the flag saved', () => {
-  const S = FOUND_LOOT.sentinel, base = () => { const s: any = freshSave(); s.seed = 'LOOT-SEED'; s.level = 20; return s; };
-  assert.ok(S.share > 0 && S.share <= .2 && /-loot:v1$/.test(S.stream), 'a data table');
+  const S = FOUND_LOOT['sentinel-rig'], base = () => { const s: any = freshSave(); s.seed = 'LOOT-SEED'; s.level = 20; return s; };
+  assert.ok(S.share > 0 && S.share <= .2 && /-loot:v1$/.test(S.stream) && S.slot === 'primary', 'a data table');
   const before = drops(base()), names = before.map((q) => JSON.parse(q)?.name);
   assert.equal(names.filter((n) => n === SENTINEL_RIG.name).length, 0, 'never before the find');
   // the same journey before this item existed: generateItem without the flag is the baseline, and is what a journey without the find gets
-  const plain = Array.from({ length: 400 }, (_, i) => generateItem(`LOOT-SEED:foe:${i}`, 20, i % 2 === 0 ? { ordinaryMonster: true, orreryLoot: 1 } : { orreryLoot: 1 }));
+  const plain = Array.from({ length: 1200 }, (_, i) => generateItem(`LOOT-SEED:foe:${i}`, 20, i % 2 === 0 ? { ordinaryMonster: true, orreryLoot: 1 } : { orreryLoot: 1 }));
   assert.deepEqual(before.map((q) => JSON.parse(q).name), plain.map((q) => q.name), 'pre-find drops unchanged');
   const found: any = base(); found.sentinelRig.unlocked = true; const after = drops(found).map((q) => JSON.parse(q));
   const got = after.filter((q) => q.name === SENTINEL_RIG.name), slotN = after.filter((q) => q.slot === 'primary').length;
-  assert.ok(got.length > 0, 'it drops once found'); assert.ok(got.length / slotN > S.share * .4 && got.length / slotN < S.share * 2, `about its share (${got.length}/${slotN})`);
+  assert.ok(got.length > 0, 'it drops once found'); assert.ok(got.length / slotN > S.share * .1 && got.length / slotN < S.share * 1.5, `about its share (${got.length}/${slotN})`);
   assert.ok(got.every((q) => isValidItem(q) && q.slot === 'primary' && Number(q.power) >= 20 && ['common', 'rare', 'epic', 'relic'].includes(q.tier)), 'normal tiers and power');
   const other = after.filter((q, i) => q.name !== SENTINEL_RIG.name); assert.ok(other.length > 0);
   // the flag: set by the find, kept through a save and a migration

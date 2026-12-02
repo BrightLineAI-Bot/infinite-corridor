@@ -63,9 +63,7 @@ export const SENTINEL_RIG = Object.freeze({
   // items.ts PRIMARY_PROFILES["primary-sentinel-rig"]: `range` the chops' reach (tiles), `damage` the base of a hit; `arc` is one
   // chop's width as the copies of a swing that read the profile see it (the Shadow Clone's).
   profile: Object.freeze({ shape: "rig", range: 2.05, arc: 130, damage: 8 }),
-  // Scaling (items.ts HYBRID_SCALING["might+stamina"]): Might and Finesse together, the ranks gained in each at `weight` (summed, so
-  // a split build keeps pace with a single-stat build of the same total); Might Mastery (brawler-spells.ts) at `mastery` of its strength.
-  scaling: Object.freeze({ key: "might+stamina", weight: 1, mastery: .5 }),
+  // Scaling: Might and Finesse together (items.ts WEAPON_SCALING 'might+stamina', a SCALING_BLENDS row; Might Mastery at BLEND_MASTERY's share).
   // `share`: every chop and cannon blast lands this much more with 1, 2 or 3 arms (the arms take the place of the Echo's delayed copy,
   // which adds about half a blow to every other weapon; balance pass 2026-11-30).
   arms: Object.freeze({ base: 1, perEcho: 1, max: 3, share: Object.freeze([1, 1.18, 1.3]) }),

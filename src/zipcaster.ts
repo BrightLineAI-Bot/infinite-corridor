@@ -14,7 +14,7 @@
 // rocket's power (game.ts zipBlow: the tool glyphs, on-hit effects, the Wayfarer's damage scale). A fixed pool of `pool` rockets
 // (a further one replaces the oldest).
 //
-// DAMAGE (game.ts zipPower): (`damage` + the tool bonus of Might and Finesse together, items.ts HYBRID_SCALING) x Might Mastery at
+// DAMAGE (game.ts zipPower): (`damage` + the tool bonus of Might and Finesse together, items.ts SCALING_BLENDS 'might+stamina') x Might Mastery at
 // half strength x the tool glyphs' damage x armour attack damage x the general Might-kit passives that strengthen the other
 // physical tools (Ember Form, Spellblade and Charged Air while a spell runs, Shadow Boxing). The blast grows with Charged Air (the
 // Great Sweep's size passive: its `blast` x, 1.3) and Ember Form's reach. Cluster Shell (the Rift Bombard's bomblets) never applies:
@@ -45,7 +45,6 @@ export const ZIPCASTER = Object.freeze({
   damage: 9, // the base of a rocket's power (items.ts RANGED_WEAPONS["secondary-zipcaster"].damage)
   share: 1.15, // a rocket's share of that power (balance pass 2026-11-30: one rocket a shot sits with the Needle Caster and Hammerfall)
   cooldown: .55, // seconds between shots, before the tool's cooldown modifiers
-  scaling: Object.freeze({ key: "might+stamina", weight: 1, mastery: .5 }), // as the Sentinel Rig (items.ts HYBRID_SCALING)
   salvo: Object.freeze({ base: 1, fan: 2, fanShare: .5, perEcho: 1, echoShare: .5, max: 5, spread: .34 }),
   rocket: Object.freeze({ speed: 10.5, turn: 4.2, home: .7, life: 1.5, radius: .22, blast: .62, stun: .12, seek: 9, pool: 16, launch: .35 }),
   flashes: 12, flash: .28,
