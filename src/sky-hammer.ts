@@ -327,7 +327,8 @@ function fireAfterimage(game, h, now) {
   nova(K, ox, oy, E.nova.radius, .42);
 }
 // The slam's weight in Standard View: the game's existing screen shake (game.spinoShake, which the beasts' blows use; renderer.ts
-// shakeOffset gives none under reduced motion or safe mode), never weaker than one already running. Presentation only.
+// shakeOffset gives none with Options → Screen shake off, reduced motion or safe mode: spino-rex.ts shakeQuiet), never weaker than
+// one already running. Presentation only.
 function slamShake(game, now, power) {
   const S = SKY_HAMMER_VIEW.shake, was = game.spinoShake && now < game.spinoShake.until ? Number(game.spinoShake.power) || 0 : 0;
   if (was >= power) return; const q = game.spinoShake && typeof game.spinoShake === "object" ? game.spinoShake : (game.spinoShake = { at: 0, until: 0, power: 0 });

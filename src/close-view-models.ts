@@ -867,39 +867,50 @@ const heroPlagueMines = (() => {
   ]);
 })();
 // The Sky Crash for the imported hero (sky-hammer.ts; 2026-11-30): an iron haft from a knobbed butt in the fist to a brass
-// band, and on its end a broken lump of fallen star: two faceted rock lumps set off-centre so it reads misshapen, and a seam lit
-// blue from within in veins across it (0x5aa6ff, lit in close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive). +Z runs from the fist
-// along the haft. 96 triangles, the largest held gear's budget.
-export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c, rock: 0x4d4852, rockDark: 0x2b2730, crack: 0x141218 /* the cracks' dark lips round the light */, seam: 0x5aa6ff /* blue veins of light, lit (close-view-gl.ts emissive) */ });
+// band, and on its end a broken lump of fallen star: two faceted rock shells set off-centre so it reads misshapen, cracked
+// open all through by blue light from a core inside. +Z runs from the fist along the haft. 96 triangles, the largest held
+// gear's budget.
+export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c, rock: 0x4d4852, rockDark: 0x2b2730, crack: 0x141218 /* the cracks' dark lips round the light */, seam: 0x5aa6ff /* the core's blue light, lit (close-view-gl.ts emissive) */ });
 export const SKY_HAMMER_FORM = Object.freeze({ butt: Object.freeze([.64, .665, .69]), buttRadius: .03, haft: Object.freeze([.69, 1.44]), haftRadius: .021, band: Object.freeze([1.38, 1.46]), bandRadius: .03,
   head: Object.freeze({ z: 1.6, r: Object.freeze([.17, .14, .155]), lump: Object.freeze([.07, .05, 1.7, .12, .11, .11]),
-    // the veins: thin lit slivers laid just proud of the rock, [dx, dy, z, sx, sy, sz] (Tim, 2026-11-30: blue cracks all through it)
-    veins: Object.freeze([Object.freeze([.156, 0, 1.6, .018, .085, .013]), Object.freeze([-.05, .124, 1.57, .075, .018, .012]), Object.freeze([-.02, -.118, 1.64, .07, .018, .015])]), // long hairline seams straddling the faceted face: the light shows where the stone is cracked open, never a fin past its edge
-    crack: Object.freeze({ inset: .003, thick: 1.15, wide: 1.3 }) /* each vein's dark crack: sunk `inset` into the face, `thick` x its thickness, `wide` x its length and height */ }) });
-// The veins' heat in Close View (the visual passes, 2026-12-02): writeCloseViewHeroGear drives the three vein slivers' colour each
-// frame from gear.veinGlow (sky-hammer.ts skyHammerVeinGlow, 0..1): `dim` -> the authored `lit` blue at .5 -> `hot` white-blue at 1,
-// then toward `wrath` gold by gear.veinWrath x `wrathShare` (Impact Crater's stored wrath); written lit (LIT_ALPHA), so the model
-// program lights them whatever their colour; the rock itself takes `bleed` x heat of their blue (the glow seeping through the
-// stone). Within the held hammer's 96.
-export const SKY_HAMMER_VEIN_GLOW = Object.freeze({ dim: 0x2a64b8, lit: 0x5aa6ff, hot: 0xe8f6ff, wrath: 0xffd36b, wrathShare: .85, bleed: .22 /* the rock tinted toward the veins' blue by heat x bleed */ });
+    // the light inside (Tim, 2026-12-02: "the blue cracks interlaced throughout the rock"): cores of the veins' blue held wholly
+    // inside the two shells, [dx, dy, z, sx, sy, sz] from the haft's line; seen only where the stone is cracked open
+    cores: Object.freeze([Object.freeze([-.035, 0, 1.59, .085, .07, .075]), Object.freeze([.045, .005, 1.62, .07, .06, .065]), Object.freeze([.07, .05, 1.7, .06, .055, .055])]) }) });
+// The cracks (Close View, 2026-12-02: no geometry of their own, so nothing can stand past the stone's outline). The two rock
+// shells are written with their place in the head (`centre`, over `span`) in place of their colour and SKY_HAMMER_CRACKS.band
+// (rock) or bandDark added to their alpha; the model program (close-view-gl.ts) paints them in the stone's colour and cuts a
+// network of cracks through them from that place: a 3D cell pattern at `freq` cells across the head (bent `warp` by a noise at `warpFreq`: jagged, not a honeycomb), open where the edge
+// distance is under `open` (along its length a crack narrows to `closed` x that, a glowing hairline `hair` wide) (the light inside shows through: the core, and the shell's inner faces lit as `inner` x the veins, toward white by `hot` deeper in),
+// the rock darkened toward `lipDark` out to `lip` (the dark lips framing the light), the veins' light bleeding onto the rock
+// `bleed` x heat over `spread`; and finer branches at `fineFreq`, painted (never cut) `fineWidth` wide, fading out when finer
+// than a pixel. Heat and colour come per frame through SKY_HAMMER_VEIN_UNIFORM (writeCloseViewHeroGear).
+export const SKY_HAMMER_CRACKS = Object.freeze({ centre: Object.freeze([.17, -.25, 1.62]), span: .26, band: 4, bandDark: 6,
+  freq: 1.8, warp: .45, warpFreq: 2.6, open: .05, closed: .2, hair: .018, lip: .12, lipDark: .22, spread: .08, bleed: .5, fineFreq: 4.4, fineWidth: .028, fineShare: .75, inner: .7, hot: .55 });
+// The veins' heat in Close View (the visual passes, 2026-12-02): writeCloseViewHeroGear drives the cores' colour each frame from
+// gear.veinGlow (sky-hammer.ts skyHammerVeinGlow, 0..1): `dim` -> the authored `lit` blue at .5 -> `hot` white-blue at 1, then
+// toward `wrath` gold by gear.veinWrath x `wrathShare` (Impact Crater's stored wrath); written lit (LIT_ALPHA), so the model
+// program lights them whatever their colour; the same colour and heat go to the cracks (SKY_HAMMER_VEIN_UNIFORM). Within 96.
+export const SKY_HAMMER_VEIN_GLOW = Object.freeze({ dim: 0x2a64b8, lit: 0x5aa6ff, hot: 0xe8f6ff, wrath: 0xffd36b, wrathShare: .85, bleed: .22 /* kept for the cracks' heat floor: the rock always shows a little light */ });
+// The cracks' light this frame (rgb, heat), read by the model program (close-view-gl.ts u_vein). Written in place, never reallocated.
+export const SKY_HAMMER_VEIN_UNIFORM = new Float32Array(4);
 const VEIN_RGB = new Float32Array(3);
 function veinRgb(heat, wrath) {
   const G = SKY_HAMMER_VEIN_GLOW, h = Math.max(0, Math.min(1, heat)), a = h < .5 ? G.dim : G.lit, b = h < .5 ? G.lit : G.hot, u = h < .5 ? h * 2 : (h - .5) * 2, w = Math.max(0, Math.min(1, wrath)) * G.wrathShare;
   for (let i = 0; i < 3; i++) { const sh = 16 - 8 * i, c = (((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * u) / 255; VEIN_RGB[i] = c + (((G.wrath >> sh) & 255) / 255 - c) * w; }
   return VEIN_RGB;
 }
+const SKY_HAMMER_SHELLS = new Map(); // the two rock shells (the default mesh's own parts) -> their crack band
 const heroSkyHammer = (() => {
   const F = SKY_HAMMER_FORM, C = SKY_HAMMER_COLOURS, X = .17, Y = -.25, H = F.head, L = H.lump;
+  const rock = part(ellipsoid(7, 2), X - .01, Y, H.z, H.r[0], H.r[1], H.r[2], C.rock, 0, X, H.z, .35), // the star-rock (28)
+    lump = part(ellipsoid(4, 2), X + L[0], Y + L[1], L[2], L[3], L[4], L[5], C.rockDark, 0, X, L[2], -.5); // a second lump, off-centre: broken and misshapen (16)
+  SKY_HAMMER_SHELLS.set(rock, SKY_HAMMER_CRACKS.band); SKY_HAMMER_SHELLS.set(lump, SKY_HAMMER_CRACKS.bandDark);
   return Object.freeze([
     heldTube([[X, Y, F.butt[0], 0], [X, Y, F.butt[1], F.buttRadius], [X, Y, F.butt[2], F.haftRadius]], 4, C.band), // the knobbed butt (12)
     heldTube([[X, Y, F.haft[0], F.haftRadius], [X, Y, F.haft[1], F.haftRadius * .9]], 4, C.haft), // the haft (8)
     heldTube([[X, Y, F.band[0], F.bandRadius], [X, Y, F.band[1], F.bandRadius]], 4, C.band), // the brass band under the head (8)
-    part(ellipsoid(6, 2), X - .01, Y, H.z, H.r[0], H.r[1], H.r[2], C.rock, 0, X, H.z, .35), // the star-rock (24)
-    part(ellipsoid(4, 1), X + L[0], Y + L[1], L[2], L[3], L[4], L[5], C.rockDark, 0, X, L[2], -.5), // a second lump, off-centre: broken and misshapen (8)
-    // the veins set into the stone (Tim, 2026-12-02: "woven into the rock"): each a dark crack a little wider than its light, sunk
-    // into the rock's face, and the blue light inside it barely proud of the crack (3 x 6 + 3 x 6)
-    ...H.veins.map((v) => { const k = H.crack, n = v[3] < v[4] ? [1, 0] : [0, Math.sign(v[1]) || 1], d = n[0] ? Math.sign(v[0]) || 1 : 1; return part(ellipsoid(3, 1), X + v[0] - n[0] * d * k.inset, Y + v[1] - n[1] * k.inset, v[2], v[3] * (n[0] ? k.thick : k.wide), v[4] * (n[0] ? k.wide : k.thick), v[5] * k.wide, C.crack); }),
-    ...H.veins.map((v) => part(ellipsoid(3, 1), X + v[0], Y + v[1], v[2], v[3], v[4] * (v[3] < v[4] ? .8 : 1), v[5] * .8, C.seam)), // the blue veins of light
+    rock, lump,
+    ...H.cores.map((v) => part(ellipsoid(4, 1), X + v[0], Y + v[1], v[2], v[3], v[4], v[5], C.seam)), // the light inside, seen through the cracks (3 x 8)
   ]);
 })();
 // The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
@@ -947,9 +958,9 @@ export function writeCloseViewHeroGear(out,offset,gear) {
   const alpha=Number.isFinite(gear.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear.hitFlash)||0));
   const tr=Number.isFinite(gear.tint?.[0])?gear.tint[0]:1,tg=Number.isFinite(gear.tint?.[1])?gear.tint[1]:1,tb=Number.isFinite(gear.tint?.[2])?gear.tint[2]:1;
   for(let pass=0;pass<(twin?2:1);pass++){const m=twin&&pass===0?left:gear[gripKey],ax=Math.hypot(m[0],m[1],m[2]),ay=Math.hypot(m[4],m[5],m[6]),az=Math.hypot(m[8],m[9],m[10]);
-  const veins=gear.profile==='sky-hammer'&&Number.isFinite(gear.veinGlow)?veinRgb(gear.veinGlow,Number(gear.veinWrath)||0):null,seam=SKY_HAMMER_COLOURS.seam;
-  const bleed=veins!==null?Math.max(0,Math.min(1,gear.veinGlow))*SKY_HAMMER_VEIN_GLOW.bleed:0,BR=(SKY_HAMMER_VEIN_GLOW.lit>>16&255)/255,BG=(SKY_HAMMER_VEIN_GLOW.lit>>8&255)/255,BB=(SKY_HAMMER_VEIN_GLOW.lit&255)/255;
-  for(const p of parts){const rock=bleed>0&&(Math.abs(p.mesh[6]*255-(SKY_HAMMER_COLOURS.rock>>16))<.5||Math.abs(p.mesh[6]*255-(SKY_HAMMER_COLOURS.rockDark>>16))<.5)&&p.mesh[8]>p.mesh[6],vein=veins!==null&&Math.abs(p.mesh[6]*255-(seam>>16))<.5&&Math.abs(p.mesh[7]*255-((seam>>8)&255))<.5&&Math.abs(p.mesh[8]*255-(seam&255))<.5;for(let i=0;i<p.mesh.length;i+=MESH_FLOATS){const a=p.mesh;
+  const veins=gear.profile==='sky-hammer'&&Number.isFinite(gear.veinGlow)?veinRgb(gear.veinGlow,Number(gear.veinWrath)||0):null,seam=SKY_HAMMER_COLOURS.seam,KC=SKY_HAMMER_CRACKS;
+  if(veins!==null){SKY_HAMMER_VEIN_UNIFORM[0]=veins[0];SKY_HAMMER_VEIN_UNIFORM[1]=veins[1];SKY_HAMMER_VEIN_UNIFORM[2]=veins[2];SKY_HAMMER_VEIN_UNIFORM[3]=Math.max(0,Math.min(1,gear.veinGlow));} // the cracks' light this frame (close-view-gl.ts u_vein)
+  for(const p of parts){const shell=veins!==null&&!bilateral?SKY_HAMMER_SHELLS.get(p)||0:0,vein=veins!==null&&Math.abs(p.mesh[6]*255-(seam>>16))<.5&&Math.abs(p.mesh[7]*255-((seam>>8)&255))<.5&&Math.abs(p.mesh[8]*255-(seam&255))<.5;for(let i=0;i<p.mesh.length;i+=MESH_FLOATS){const a=p.mesh;
     // Recipe grip (.17,-.25,.79), canonical blade +Z -> the source weapon socket +X.
     const x=bilateral?(a[i]+p.px)*.62:(a[i+2]+p.pz-.79)*k,y=bilateral?(a[i+1]+(p.py||0))*.62:-(a[i]+p.px-.17)*k,z=bilateral?(a[i+2]+p.pz)*.62:-(a[i+1]+.25)*k;
     out[offset++]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;
@@ -957,7 +968,7 @@ export function writeCloseViewHeroGear(out,offset,gear) {
     out[offset++]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;
     const nx=bilateral?a[i+3]:a[i+5],ny=bilateral?a[i+4]:-a[i+3],nz=bilateral?a[i+5]:-a[i+4];let qx=m[0]/ax*nx+m[4]/ay*ny+m[8]/az*nz,qy=m[1]/ax*nx+m[5]/ay*ny+m[9]/az*nz,qz=m[2]/ax*nx+m[6]/ay*ny+m[10]/az*nz;const len=Math.hypot(qx,qy,qz)||1;
     out[offset++]=qx/len;out[offset++]=qy/len;out[offset++]=qz/len;
-    if(rock){out[offset++]=a[i+6]+(BR-a[i+6])*bleed;out[offset++]=a[i+7]+(BG-a[i+7])*bleed;out[offset++]=a[i+8]+(BB-a[i+8])*bleed;out[offset++]=alpha;continue;} // the light bleeding into the stone
+    if(shell){out[offset++]=.5+(a[i]+p.px-KC.centre[0])/KC.span*.5;out[offset++]=.5+(a[i+1]+(p.py||0)-KC.centre[1])/KC.span*.5;out[offset++]=.5+(a[i+2]+p.pz-KC.centre[2])/KC.span*.5;out[offset++]=alpha+shell;continue;} // a rock shell: its place in the head, for the cracks the model program cuts through it
     if(vein){out[offset++]=veins[0];out[offset++]=veins[1];out[offset++]=veins[2];out[offset++]=alpha+LIT_ALPHA;continue;} // the veins: their heat this frame, lit from within
     out[offset++]=a[i+6]*tr*(1-hit*.6)+.96*hit*.6;out[offset++]=a[i+7]*tg*(1-hit*.6)+.34*hit*.6;out[offset++]=a[i+8]*tb*(1-hit*.6)+.23*hit*.6;out[offset++]=alpha;
   }}}

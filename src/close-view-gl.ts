@@ -1,4 +1,4 @@
-import { MODEL_FLOATS } from "./close-view-models.ts";
+import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.ts";
 import { OUTDOOR } from "./close-view-outdoor.ts"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
 import { buildVisualRevision } from "./building.ts";
 import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.ts';
@@ -794,9 +794,22 @@ void main() {
   gl_Position = project(a_pos, d);
   v_pos = a_pos; v_nrm = a_nrm; v_col = a_col; v_depth = d; v_alpha = a_alpha;
 }`;
+// The Sky Crash's cracks (close-view-models.ts SKY_HAMMER_CRACKS): a rock shell's fragment carries its place in the head in
+// v_col and the band in v_alpha; the edge distance of a 3D cell pattern there opens the crack (discarded: the light inside
+// shows through), darkens its lips and lets the light bleed out over the rock; finer branches are painted in, fading out below
+// a pixel (the footprint from fwidth of the place, taken before any branch). Hashes are fixed: the same crack every frame.
+const KC = SKY_HAMMER_CRACKS;
 const MODEL_FS = FS_COMMON + `
 in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_depth; in float v_alpha;
-uniform float u_pass; uniform vec3 u_sil; uniform vec4 u_water;
+uniform float u_pass; uniform vec3 u_sil; uniform vec4 u_water; uniform vec4 u_vein;
+vec3 crackHash(vec3 c) { return fract(sin(vec3(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+float crackEdge(vec3 x) {
+  vec3 c = floor(x), f = x - c; float d1 = 8.0, d2 = 8.0;
+  for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec3 g = vec3(float(i), float(j), float(k)), r = g + crackHash(c + g) - f; float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+  return sqrt(d2) - sqrt(d1);
+}
 void main() {
   // below the ground, or near the Wayfarer in the water below its surface (CLOSE_VIEW_WATER: the surface, not the bank, is the cut)
   if (u_water.w > 0.0 && dot(v_pos.xy - u_water.xy, v_pos.xy - u_water.xy) < u_water.w ? v_pos.z < u_water.z : v_pos.z < 0.0) discard;
@@ -805,23 +818,50 @@ void main() {
   const float bayer[16] = float[16](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0);
   ivec2 pixel = ivec2(gl_FragCoord.xy) & ivec2(3);
   // A vertex written with CLOSE_VIEW_ACTOR_LOOK.litAlpha added to its alpha (close-view-models.ts LIT_ALPHA) is lit from within whatever its colour (a part whose
-  // colour is driven per frame, the Sky Crash's veins; the user's light, close-view-companion-models.ts SKY_EFFECT_MODELS).
-  float litV = step(${glf(CLOSE_VIEW_ACTOR_LOOK.litAlpha - .5)}, v_alpha), alphaV = v_alpha - ${glf(CLOSE_VIEW_ACTOR_LOOK.litAlpha)} * litV;
+  // colour is driven per frame, the Sky Crash's light; the user's light, close-view-companion-models.ts SKY_EFFECT_MODELS).
+  // One with SKY_HAMMER_CRACKS.band or bandDark added is a cracked rock shell of the Sky Crash.
+  float shellA = step(${glf(KC.band - .5)}, v_alpha), shellB = step(${glf(KC.bandDark - .5)}, v_alpha);
+  float litV = step(${glf(CLOSE_VIEW_ACTOR_LOOK.litAlpha - .5)}, v_alpha) * (1.0 - shellA);
+  float alphaV = v_alpha - ${glf(CLOSE_VIEW_ACTOR_LOOK.litAlpha)} * litV - ${glf(KC.band)} * (shellA - shellB) - ${glf(KC.bandDark)} * shellB;
+  vec3 footprint = fwidth(v_col); // before any branch: the crack's pixel width
   if (alphaV <= (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0) discard;
+  vec3 base = v_col; float edge = 9.0, fine = 0.0, inside = 0.0, gape = 0.0;
+  if (shellA > 0.5) {
+    vec3 q = (v_col * 2.0 - 1.0) * ${glf(KC.freq)}; q.xy += (vec2(vnoise(q.yz * ${glf(KC.warpFreq)} + 1.7), vnoise(q.zx * ${glf(KC.warpFreq)} - 4.2)) - 0.5) * ${glf(KC.warp)}; // jagged, not a honeycomb
+    float fw = max(length(footprint) * ${glf(2 * KC.freq)}, 1e-4);
+    edge = crackEdge(q);
+    inside = step(dot(v_nrm, u_eye - v_pos), 0.0); // the shell's inner face (its outward normal turned away), seen through a crack: the light inside
+    gape = smoothstep(0.3, 0.7, vnoise(q.xy * 0.9 + q.z * vec2(0.7, -0.5) + 3.1)); // along its length a crack gapes or closes to a hairline
+    float openW = ${glf(KC.open)} * (${glf(KC.closed)} + ${glf(1 - KC.closed)} * gape);
+    if (inside < 0.5 && edge < openW - fw * 0.5) discard; // open: the light shows through
+    float ff = fw * ${glf(KC.fineFreq / KC.freq)};
+    fine = max(1.0 - smoothstep(${glf(KC.hair)}, ${glf(KC.hair)} + fw, edge), // the closed stretches still glow as a hairline
+      (1.0 - smoothstep(${glf(KC.fineWidth)}, ${glf(KC.fineWidth)} + ff, crackEdge(q * ${glf(KC.fineFreq / KC.freq)} + 17.0))) * (1.0 - smoothstep(0.08, 0.3, ff)) * (1.0 - smoothstep(openW, openW + ${glf(KC.lip)}, edge)) * gape) // finer branches off the open ones
+      * (1.0 - smoothstep(0.15, 0.4, fw));
+    edge -= openW;
+    base = mix(${glc(SKY_HAMMER_COLOURS.rock)}, ${glc(SKY_HAMMER_COLOURS.rockDark)}, shellB) * mix(${glf(KC.lipDark)}, 1.0, smoothstep(0.0, ${glf(KC.lip)}, edge));
+  }
   if (u_pass > 0.5) { outColor = vec4(u_sil * 0.1, 0.1); return; }
   vec3 normal = normalize(v_nrm), toEye = normalize(u_eye - v_pos);
   vec3 dif, spe;
   lightsAt(v_pos, normal, 14.0, dif, spe);
   float rim = 1.0 - max(0.0, dot(normal, toEye));
   const vec3 EMIT[${CLOSE_VIEW_ACTOR_LOOK.emissive.length}] = vec3[](${CLOSE_VIEW_ACTOR_LOOK.emissive.map(glc).join(', ')});
-  float emit = litV; for (int i = 0; i < ${CLOSE_VIEW_ACTOR_LOOK.emissive.length}; i++) { vec3 e = abs(v_col - EMIT[i]); if (e.r + e.g + e.b < 0.012) emit = 1.0; }
+  float emit = litV; if (shellA < 0.5) for (int i = 0; i < ${CLOSE_VIEW_ACTOR_LOOK.emissive.length}; i++) { vec3 e = abs(base - EMIT[i]); if (e.r + e.g + e.b < 0.012) emit = 1.0; }
   vec3 env, envS; lightsAt(v_pos, vec3(0.0, 0.0, 1.0), 0.0, env, envS); // the floor's light here (Tim, 2026-11-19: match the surroundings)
   vec3 lit = mix(env, min(dif, env), ${glf(CLOSE_VIEW_ACTOR_LOOK.form)}); // shading for volume only: never above the floor's light
-  vec3 color = v_col * lit + spe * ${glf(CLOSE_VIEW_ACTOR_LOOK.spec)} + (vec3(${CLOSE_VIEW_ACTOR_LOOK.rimWarm.map(glf).join(', ')}) * rim * rim
+  vec3 color = base * lit + spe * ${glf(CLOSE_VIEW_ACTOR_LOOK.spec)} + (vec3(${CLOSE_VIEW_ACTOR_LOOK.rimWarm.map(glf).join(', ')}) * rim * rim
     + vec3(${CLOSE_VIEW_ACTOR_LOOK.rimCool.map(glf).join(', ')}) * rim * rim * rim) * ${glf(CLOSE_VIEW_ACTOR_LOOK.rim)};
-  color = mix(color, max(color, v_col * ${glf(CLOSE_VIEW_ACTOR_LOOK.glow)}), emit);
+  color = mix(color, max(color, base * ${glf(CLOSE_VIEW_ACTOR_LOOK.glow)}), emit);
+  if (shellA > 0.5) { // the light in the stone: the inner face lit, the branches painted in, the glow seeping out over the rock round each crack
+    float heat = clamp(u_vein.w, 0.0, 1.0);
+    color += u_vein.rgb * (${glf(KC.bleed)} * (0.35 + 0.65 * heat) * (0.3 + 0.7 * gape)) * exp(-max(edge, 0.0) / ${glf(KC.spread)});
+    color = mix(color, u_vein.rgb * (0.7 + 0.3 * heat), fine * ${glf(KC.fineShare)});
+    color = mix(color, mix(u_vein.rgb * ${glf(KC.inner)}, mix(u_vein.rgb, vec3(1.0), ${glf(KC.hot)} * heat), smoothstep(0.95, 0.45, length(v_col * 2.0 - 1.0))) * (0.8 + 0.4 * heat), inside);
+    emit = max(inside, fine * ${glf(KC.fineShare)});
+  }
   float ghost = clamp((1.0 - alphaV) / ${glf(CLOSE_VIEW_ACTOR_LOOK.ghostFull)}, 0.0, 1.0);
-  color += (v_col * 0.5 + vec3(${CLOSE_VIEW_ACTOR_LOOK.spectralRim.map(glf).join(', ')})) * (0.18 + rim * rim) * ghost * ${glf(CLOSE_VIEW_ACTOR_LOOK.spectralGlow)};
+  color += (base * 0.5 + vec3(${CLOSE_VIEW_ACTOR_LOOK.spectralRim.map(glf).join(', ')})) * (0.18 + rim * rim) * ghost * ${glf(CLOSE_VIEW_ACTOR_LOOK.spectralGlow)};
   float late = u_fogP.x + ${glf(CLOSE_VIEW_ACTOR_LOOK.fogLate)}, f = clamp((v_depth - late) / max(u_fogP.y - late, 0.001), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
   float hz = u_finish.z > 0.5 ? (1.0 - exp(-v_depth * u_fogP.z)) * exp(-max(v_pos.z, 0.0) / u_fogP.w) : 0.0;
   color = towerAir(mix(color, u_haze + dif * u_finish.y, clamp(hz, 0.0, 0.8)), v_pos);
@@ -1281,7 +1321,7 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
     gl.depthFunc(gl.GREATER); gl.uniform1f(S.board.U.u_pass, 1); gl.drawArrays(gl.TRIANGLES, 0, GLB.nBoard); calls++;
     gl.depthFunc(gl.LEQUAL); }
   if (hasModels) {
-    gl.useProgram(model.p); cam(model); light(model); gl.uniform3fv(model.U.u_sil, F.sil);
+    gl.useProgram(model.p); cam(model); light(model); gl.uniform3fv(model.U.u_sil, F.sil); if (model.U.u_vein) gl.uniform4fv(model.U.u_vein, SKY_HAMMER_VEIN_UNIFORM);
     gl.bindVertexArray(S.vao.model); gl.bindBuffer(gl.ARRAY_BUFFER, S.vbo.model);
     gl.bufferData(gl.ARRAY_BUFFER, models, gl.DYNAMIC_DRAW);
     const vertices = models.length / MODEL_FLOATS;

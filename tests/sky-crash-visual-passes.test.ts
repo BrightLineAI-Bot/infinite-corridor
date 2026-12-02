@@ -2,17 +2,19 @@
 // Presentation only: the shield's throw pose (wind-up across the body, release, follow-through, catch), the hammer's veins lit and
 // pulsing in Close View within the held hammer's budget, the spears, afterimages, shock ring, Starfall wave, portals, thrown
 // shield and Mystical Armor lifted off Close View's floor as bounded, finite models on fixed records (no per-frame allocation),
-// Standard View's weighted swing (a dip back, the fall onto the impact, a held contact) and its existing screen shake.
+// Standard View's weighted swing (a dip back, the fall onto the impact, a held contact) and its existing screen shake, which
+// Options → Accessibility → Screen shake turns off (2026-12-02).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SKY_HAMMER, SKY_HAMMER_VIEW, skyHammerItem, skyHammerStdAngle, skyHammerVeinGlow, drawSkyHammerEffects, drawSkyHammerStd, liftedView } from '../src/sky-hammer.ts';
 import { STORM_WINDER, STORM_WINDER_VIEW, stormWinderItem, sampleShieldThrow, drawStormWinder, drawStormWinderStd } from '../src/storm-winder.ts';
 import { SKY_EFFECT_MODELS, SKY_EFFECT_TRIANGLES } from '../src/close-view-companion-models.ts';
-import { writeCloseViewModel, writeCloseViewHeroGear, heroGearParts, LIT_ALPHA, MODEL_MAX_VERTICES, SKY_HAMMER_VEIN_GLOW } from '../src/close-view-models.ts';
+import { writeCloseViewModel, writeCloseViewHeroGear, heroGearParts, LIT_ALPHA, MODEL_MAX_VERTICES, SKY_HAMMER_VEIN_GLOW, SKY_HAMMER_CRACKS, SKY_HAMMER_VEIN_UNIFORM } from '../src/close-view-models.ts';
 import { CLOSE_VIEW_ACTOR_LOOK } from '../src/close-view-gl.ts';
 import { SHIELD_THROW_POSE } from '../src/close-view-hero.ts';
-import { shakeOffset } from '../src/spino-rex.ts';
+import { shakeOffset, shakeQuiet } from '../src/spino-rex.ts';
+import { DEFAULT_SETTINGS, normalizeSettings } from '../src/persistence.ts';
 import { drawRangedEffects } from '../src/combat-visuals.ts';
 import { freshSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
@@ -65,16 +67,27 @@ test('the throw pose: drawn back across the body while held, flung out, carried 
   assert.match(cv, /gear\.profile==='storm-winder'&&shieldOut\(g\)\)gear\.profile=''/, 'never in her hand while it flies');
 });
 
-test('the veins in Close View: set into dark cracks in the stone, their colour driven each frame and lit from within, the rock taking a little of their light; within the held hammer\'s budget', () => {
-  let tris = 0; for (const p of heroGearParts('sky-hammer')) tris += p.mesh.length / 27; assert.equal(tris, 96, 'the veins set into dark cracks within the largest held gear\'s 96');
-  assert.equal(LIT_ALPHA, CLOSE_VIEW_ACTOR_LOOK.litAlpha); assert.match(readFileSync('src/close-view-gl.ts', 'utf8'), /float emit = litV;/, 'the model program lights a lit vertex');
+test('the veins in Close View: cracks cut all through the stone by the model program over a core of light held inside it; nothing past the stone\'s outline; within the held hammer\'s budget', () => {
+  const parts = heroGearParts('sky-hammer'); let tris = 0; for (const p of parts) tris += p.mesh.length / 27; assert.equal(tris, 96, 'within the largest held gear\'s 96: no raise');
+  assert.equal(LIT_ALPHA, CLOSE_VIEW_ACTOR_LOOK.litAlpha); const FS = readFileSync('src/close-view-gl.ts', 'utf8');
+  assert.match(FS, /float emit = litV;/, 'the model program lights a lit vertex');
+  assert.match(FS, /float crackEdge\(vec3 x\)/, 'the crack pattern is the model program\'s'); assert.match(FS, /vec3 footprint = fwidth\(v_col\);[^]*if \(shellA > 0\.5\)/, 'the crack\'s pixel width taken before any branch');
+  assert.match(FS, /edge < openW - fw \* 0\.5\) discard;/, 'open cracks show the light inside');
+  assert.ok(SKY_HAMMER_CRACKS.band > CLOSE_VIEW_ACTOR_LOOK.litAlpha + 1 && SKY_HAMMER_CRACKS.bandDark > SKY_HAMMER_CRACKS.band + 1, 'the shells\' bands clear of the lit band');
+  // no crack geometry: the only parts on the head are the two rock shells and the cores of light, every core vertex inside a shell
+  const recipe = (p: any, i: number) => [p.mesh[i] + p.px, p.mesh[i + 1], p.mesh[i + 2] + p.pz];
+  const rockParts = parts.filter((p: any) => Math.abs(p.mesh[6] * 255 - 0x4d) < .5 || Math.abs(p.mesh[6] * 255 - 0x2b) < .5), cores = parts.filter((p: any) => Math.abs(p.mesh[6] - 0x5a / 255) < 1e-3 && Math.abs(p.mesh[8] - 1) < 1e-3);
+  assert.equal(rockParts.length, 2); assert.equal(cores.length, 3, 'three cores of light');
+  const inside = (q: number[], shell: any) => { for (let t = 0; t < shell.mesh.length; t += 27) { const a = recipe(shell, t); if ((q[0] - a[0]) * shell.mesh[t + 3] + (q[1] - a[1]) * shell.mesh[t + 4] + (q[2] - a[2]) * shell.mesh[t + 5] > -.004) return false; } return true; };
+  for (const c of cores) for (let i = 0; i < c.mesh.length; i += 9) assert.ok(rockParts.some((r: any) => inside(recipe(c, i), r)), 'a core of light wholly inside the stone');
+  assert.equal(parts.length, 3 + 2 + 3, 'the haft, butt and band; the two shells; the three cores: no crack or vein slivers');
   const sock = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 5, 1, 1], buf = new Float32Array(300 * 30);
-  const write = (veinGlow: number, veinWrath = 0) => { const n = writeCloseViewHeroGear(buf, 0, { profile: 'sky-hammer', rightSocket: sock, leftSocket: sock, alpha: 1, veinGlow, veinWrath }); let lit = 0, sum = 0, red = 0; for (let o = 0; o < n; o += 10) { assert.ok(finite(buf[o], buf[o + 1], buf[o + 2], buf[o + 6], buf[o + 9])); if (buf[o + 9] > 1.5) { lit++; sum += buf[o + 6] + buf[o + 7] + buf[o + 8]; red += buf[o + 6]; } } return { n, lit, sum, red }; };
+  const write = (veinGlow: number, veinWrath = 0) => { const n = writeCloseViewHeroGear(buf, 0, { profile: 'sky-hammer', rightSocket: sock, leftSocket: sock, alpha: 1, veinGlow, veinWrath }); let lit = 0, sum = 0, red = 0, shell = 0, dark = 0; for (let o = 0; o < n; o += 10) { assert.ok(finite(buf[o], buf[o + 1], buf[o + 2], buf[o + 6], buf[o + 9])); const al = buf[o + 9]; if (al > SKY_HAMMER_CRACKS.band - .5) { shell++; if (al > SKY_HAMMER_CRACKS.bandDark - .5) dark++; for (let k = 6; k < 9; k++) assert.ok(buf[o + k] >= 0 && buf[o + k] <= 1, 'its place in the head, within the span'); } else if (al > 1.5) { lit++; sum += buf[o + 6] + buf[o + 7] + buf[o + 8]; red += buf[o + 6]; } } return { n, lit, sum, red, shell, dark, uniform: [...SKY_HAMMER_VEIN_UNIFORM] }; };
   const cold = write(.1), hot = write(1), gold = write(.6, 1), none = write(NaN);
-  assert.equal(cold.n, 96 * 30); assert.equal(cold.lit, 18 * 3, 'the three veins (18 triangles) lit'); assert.equal(none.lit, 0, 'no heat given: written as before');
-  assert.ok(hot.sum > cold.sum + 15, 'brighter with heat');
-  { const rockBlue = (h: number) => { writeCloseViewHeroGear(buf, 0, { profile: 'sky-hammer', rightSocket: sock, leftSocket: sock, alpha: 1, veinGlow: h }); return buf[28 * 30 + 8]; }; assert.ok(rockBlue(1) > rockBlue(0) + .05, 'the light bleeds into the rock'); }
-  { let crack = 0; for (const p of heroGearParts('sky-hammer')) if (Math.abs(p.mesh[6] * 255 - 0x14) < .5) crack++; assert.equal(crack, 3, 'each vein in a dark crack'); } assert.ok(gold.red > write(.6).red + 10, 'stored wrath turns them gold');
+  assert.equal(cold.n, 96 * 30); assert.equal(cold.lit, 24 * 3, 'the three cores (24 triangles) lit'); assert.equal(cold.shell, 44 * 3, 'both shells cracked'); assert.equal(cold.dark, 16 * 3, 'the darker lump in its own band');
+  assert.equal(none.lit, 0); assert.equal(none.shell, 0, 'no heat given: written as plain rock');
+  assert.ok(hot.sum > cold.sum + 15, 'brighter with heat'); assert.equal(hot.uniform[3], 1); assert.ok(Math.abs(cold.uniform[3] - .1) < 1e-6, 'the cracks take the same heat');
+  assert.ok(gold.red > write(.6).red + 10 && gold.uniform[0] > write(.6).uniform[0] + .2, 'stored wrath turns the core and the cracks gold');
   assert.equal(SKY_HAMMER_VEIN_GLOW.lit, 0x5aa6ff);
   // the heat: a breath at rest (none under reduced motion), up through the raise to the impact, and with Impact Crater's charge
   const { g, clock } = arena(); idle(g, clock, 2); const rest = skyHammerVeinGlow(g, clock.t, true); assert.equal(rest, SKY_HAMMER_VIEW.veins.idle);
@@ -140,4 +153,19 @@ test('presentation only: the numbers, hit areas and timing are the release\'s', 
   assert.deepEqual({ ...STORM_WINDER.tap }, { range: 7.5, empty: 3, radius: 1.1, share: 2.2, burstAt: .1, life: 1.3, cooldown: .55, cap: 6, stun: .15 });
   assert.deepEqual({ ...STORM_WINDER.hold }, { hold: .35, reach: 7.5, stop: .55, ring: .3, rings: 4, angles: 16, guardMs: 260, cooldown: 7 });
   assert.equal(STORM_WINDER.throw.out, STORM_WINDER.tap.burstAt);
+});
+
+test('Screen shake (Tim, 2026-12-02): an Options setting, on by default and kept per device; off, no shake is drawn, the Sky Crash\'s slam or any other; reduced motion and safe mode always turn it off', () => {
+  assert.equal(DEFAULT_SETTINGS.screenShake, true); assert.equal(normalizeSettings({}).screenShake, true, 'on for a device that never set it');
+  assert.equal(normalizeSettings({ screenShake: false }).screenShake, false); for (const junk of ['no', 0, null, 'false']) assert.equal(normalizeSettings({ screenShake: junk }).screenShake, true, String(junk));
+  assert.equal(normalizeSettings(JSON.parse(JSON.stringify(normalizeSettings({ screenShake: false, someFutureField: 1 })))).screenShake, false, 'kept through a reload');
+  assert.equal(shakeQuiet({ screenShake: true }), false); assert.equal(shakeQuiet(undefined), false, 'no presentation yet: as before');
+  for (const p of [{ screenShake: false }, { screenShake: true, reduceMotion: true }, { screenShake: true, safeMode: true }]) assert.equal(shakeQuiet(p), true, JSON.stringify(p));
+  const { g, clock } = arena(); slam(g, clock); idle(g, clock, 16); const at = g.spinoShake.at + 20;
+  assert.ok(Math.hypot(shakeOffset(g.spinoShake, at, shakeQuiet({ screenShake: true })).x, shakeOffset(g.spinoShake, at, shakeQuiet({ screenShake: true })).y) > 0, 'on: the slam shakes');
+  assert.deepEqual(shakeOffset(g.spinoShake, at, shakeQuiet({ screenShake: false })), { x: 0, y: 0 }, 'off: still');
+  const R = readFileSync('src/renderer.ts', 'utf8'), M = readFileSync('src/main.ts', 'utf8');
+  assert.match(R, /shakeOffset\(g\.spinoShake, now, shakeQuiet\(g\.presentation\)\)/, 'the one screen shake the renderer draws (the roar, the beasts\' blows, the slam) honours it');
+  assert.equal((R.match(/shakeOffset\(/g) || []).length, 1, 'no other shake path in Standard View');
+  assert.match(M, /settingRow\("Screen shake[^"]*",toggleSetting\("screenShake"\)\)/, 'Options → Accessibility');
 });
