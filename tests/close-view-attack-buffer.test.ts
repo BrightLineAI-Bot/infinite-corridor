@@ -207,7 +207,9 @@ test('the presentation gate agrees with Close View for legacy floors, bounded te
   }
 });
 
-test('leaving Close View eligibility discards a queued attack through normal update', () => {
+// Tim, 2026-11-30: Standard View has Close View's grace too, so leaving Close View keeps a queued press (it swings once, when
+// the weapon is ready); putting the primary away (the tool slot) still discards it.
+test('leaving Close View keeps a queued attack (the grace is in every view); the tool slot discards it', () => {
   for (const change of ['off', 'openAir', 'legacyLandscape', 'secondary']) {
     const { g, swings } = fixture();
     queue(g);
@@ -217,7 +219,7 @@ test('leaving Close View eligibility discards a queued attack through normal upd
     if (change === 'openAir') g.map.tiles[Math.floor(g.player.y + .75) * g.map.width + Math.floor(g.player.x + .5)].openAir = true;
     g.update(DT, input(), 1200);
     assert.equal(g.attackBufferUntil, 0, change);
-    assert.deepEqual(swings, [], change);
+    assert.deepEqual(swings, change === 'secondary' ? [] : [1200], change);
   }
 });
 

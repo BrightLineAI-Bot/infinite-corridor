@@ -10,6 +10,10 @@ const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
+import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
+import { isStormWinder, drawStormWinderStd, drawStormCairn, shieldOut, mysticArmorLeft, setShieldSigil } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): the round shield on her arm (not while thrown); its cairn find
+import { artWrath } from "./weapon-arts.ts"; // Impact Crater's stored wrath reddens the raised hammer
+setShieldSigil(watcherSigil); // the Storm Winder's boss bears the Watcher's sigil (landscape-render.ts), in blue
 import { drawMinesCairn, drawMinePodStd, isPlagueMines } from "./plague-mines.ts"; // Plague Mines: the cairn, and a pod at the hip with the tool in hand // the Driver's Whip: its post, and the whip in hand (its own drawing in Standard View)
 import { drawSentinelHarness, drawSentinelRigStd, isSentinelRig, rigArmsFor } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): its harness in the world, the rig on her back
 import { drawZipCache, drawZipcasterStd, isZipcaster } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): its cache, the launcher in hand
@@ -141,6 +145,7 @@ let STD_HANDS_FREE = false; // set around the Wayfarer's own sprite draw (actor 
 export const SALVAGE_BLADE_STD = Object.freeze({ blade: "#3f74d8", tine: "#5b8fe6", break: "#a9c6f2", y: -.5, from: .2, px: .034,
   rod: Object.freeze([.34, .068]), grip: .034, gap: .034, hook: Object.freeze([.11, .068]), jag: .034 });
 const salvageX = (facing, from, len) => facing === "left" ? -from - len : from; // body units outward from the hand, either side
+let STD_HAMMER = false; // set around the Wayfarer's own sprite draw when the Sky Crash is in hand (drawn after the body, sky-hammer.ts)
 let STD_RIG = false; // set around the Wayfarer's sprite draw when the Sentinel Rig is her weapon (no blade in hand: the arms on her back, sentinel-rig.ts)
 let STD_WHIP = false; // set around the Wayfarer's own sprite draw when the Driver's Whip is in hand (drawn after the body, drivers-whip.ts)
 let STD_SALVAGE = false; // set around the Wayfarer's own sprite draw when her primary wears the Jitte (cosmetics.ts)
@@ -186,10 +191,10 @@ function drawWraithStd(rect, R, Q, facing) {
 // by actor() with the three globals above set as the game sets them around its own draw, and restored after (even if the draw
 // throws), so the game's drawing never sees the preview's values. `x`, `y` in tiles of `s` device pixels, as actor() takes them.
 export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.activeWeaponSlot === "secondary") { // tool: the tool in hand (no staff drawn)
-  const handsFree = STD_HANDS_FREE, salvage = STD_SALVAGE, body = STD_BODY, look = STD_LOOK, pike = STD_PIKE, whip = STD_WHIP, armour = STD_ARMOUR, q = save?.equipment?.primary;
+  const handsFree = STD_HANDS_FREE, salvage = STD_SALVAGE, body = STD_BODY, look = STD_LOOK, pike = STD_PIKE, whip = STD_WHIP, hammer = STD_HAMMER, armour = STD_ARMOUR, q = save?.equipment?.primary;
   try {
     const L = stdWeaponLook(save);
-    STD_HANDS_FREE = false; STD_SALVAGE = L.jitte; STD_LOOK = L; STD_PIKE = !tool && L.type === "cinder-pike"; STD_WHIP = !tool && isDriversWhip(q); STD_RIG = !tool && isSentinelRig(q); STD_BODY = wayfarerBody(save); STD_ARMOUR = bodyLook(save).std;
+    STD_HANDS_FREE = false; STD_SALVAGE = L.jitte; STD_LOOK = L; STD_PIKE = !tool && L.type === "cinder-pike"; STD_WHIP = !tool && isDriversWhip(q); STD_HAMMER = !tool && isSkyHammer(q); STD_RIG = !tool && isSentinelRig(q); STD_BODY = wayfarerBody(save); STD_ARMOUR = bodyLook(save).std;
     const rigArms = isSentinelRig(q) ? rigArmsFor(hostLoadout(save, "melee").count("echo")) : 0, rigGame = rigArms ? { save, player: null } : null;
     if (rigArms) drawSentinelRigStd(ctx, rigGame, (x + .5) * s, (y + .45) * s, s, "down", 0, "back", rigArms, true);
     actor(ctx, x, y, s, "player", "down", 0, "idle");
@@ -198,7 +203,9 @@ export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.acti
     if (STD_PIKE) drawCinderPikeStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, L.pike);
     if (STD_WHIP) drawDriversWhipStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, null);
     if (tool && isPlagueMines(save?.equipment?.secondary)) drawMinePodStd(ctx, (x + .5) * s, (y + .45) * s, s, "down");
-  } finally { STD_HANDS_FREE = handsFree; STD_SALVAGE = salvage; STD_BODY = body; STD_LOOK = look; STD_PIKE = pike; STD_WHIP = whip; STD_RIG = false; STD_ARMOUR = armour; }
+    if (STD_HAMMER) drawSkyHammerStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", -1, null, 0, 0, 0, true);
+    if (isStormWinder(save?.equipment?.secondary)) drawStormWinderStd(ctx, (x + .5) * s, (y + .45) * s, s, tool ? "down" : "downOff", 0, true); // always carried
+  } finally { STD_HANDS_FREE = handsFree; STD_SALVAGE = salvage; STD_BODY = body; STD_LOOK = look; STD_PIKE = pike; STD_WHIP = whip; STD_HAMMER = hammer; STD_RIG = false; STD_ARMOUR = armour; }
 }
 // For tests: the three sprite globals as they stand now.
 export const wayfarerSpriteGlobals = () => ({ handsFree: STD_HANDS_FREE, salvage: STD_SALVAGE, body: STD_BODY });
@@ -1547,6 +1554,7 @@ export function drawThreadRelic(ctx, o, s, now) {
     case "bundle": ctx.beginPath(); ctx.ellipse(0, s * .04, s * .2, s * .14, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#8a7a5a"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(-s * .2, s * .04); ctx.lineTo(s * .2, s * .04); ctx.moveTo(0, -s * .1); ctx.lineTo(0, s * .18); ctx.stroke(); ctx.fillStyle = "#f6f2e8"; ctx.strokeStyle = "#2a241c"; ctx.lineWidth = Math.max(1, s * .02); R(.03, -.09, .11, .08); break; // the Washing at Sallowby (2026-11-21): a bundle in a clean sheet, taped, a slip pinned on
     case "turf": ctx.rotate(-.1); ctx.fillStyle = "#3a2c20"; R(-.17, -.08, .34, .2); ctx.fillStyle = c; R(-.15, -.15, .3, .17); ctx.fillStyle = "#e8e0cc"; ctx.strokeStyle = "#2a241c"; ctx.lineWidth = Math.max(1, s * .02); R(-.04, -.12, .15, .05); break; // the Turves of Scarrow Moss (2026-11-26): a cut slab of peat, a strip of birch bark tucked on it
     case "ribbon": ctx.fillStyle = "#8a8478"; ctx.beginPath(); ctx.ellipse(0, s * .08, s * .17, s * .12, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -s * .02); ctx.lineTo(-s * .15, -s * .1); ctx.lineTo(-s * .15, s * .06); ctx.closePath(); ctx.moveTo(0, -s * .02); ctx.lineTo(s * .15, -s * .1); ctx.lineTo(s * .15, s * .06); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillRect(-s * .03, -s * .05, s * .06, s * .07); ctx.fillStyle = "#f2ead6"; R(.02, .02, .12, .08); break; // the Midwife's Ribbons (2026-11-28): a red flannel bow tied round a stone, a card under the knot
+    case "biscuit": ctx.rotate(.12); R(-.17, -.12, .34, .24); ctx.strokeStyle = "#8a8070"; ctx.lineWidth = Math.max(1, s * .015); ctx.beginPath(); ctx.moveTo(-s * .17, -s * .12); ctx.lineTo(-s * .05, 0); ctx.lineTo(-s * .17, s * .12); ctx.moveTo(s * .17, -s * .12); ctx.lineTo(s * .05, 0); ctx.lineTo(s * .17, s * .12); ctx.stroke(); ctx.fillStyle = "#1b1a20"; ctx.strokeStyle = "#2a241c"; ctx.beginPath(); ctx.arc(0, 0, s * .055, 0, 7); ctx.fill(); ctx.stroke(); break; // Biscuits for a Wake (2026-11-30): a biscuit folded in white paper, sealed in black wax
     case "compass": ctx.beginPath(); ctx.arc(0, 0, s * .16, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#b03a2e"; ctx.beginPath(); ctx.moveTo(0, -s * .12); ctx.lineTo(s * .04, 0); ctx.lineTo(-s * .04, 0); ctx.fill(); break;
     default: ctx.beginPath(); ctx.moveTo(-s * .18, s * .14); ctx.quadraticCurveTo(-s * .2, -s * .16, s * .02, -s * .18); ctx.quadraticCurveTo(s * .22, -s * .1, s * .12, s * .1); ctx.quadraticCurveTo(0, s * .2, -s * .18, s * .14); ctx.fill(); ctx.stroke(); // a shell
   }
@@ -1993,7 +2001,9 @@ function actor(
       rect(B.break, salvageX(facing, x0 + B.hook[0] - B.jag, B.jag), hy, B.jag, B.hook[1] / 2); // its snapped end, bright and jagged
       rect(B.break, salvageX(facing, x0 + B.hook[0], B.jag), hy + B.hook[1] / 2, B.jag, B.hook[1] / 2);
     } else if (STD_PIKE) { /* the Cinder Pike: drawn in hand after the body (cosmetics-render.ts drawCinderPikeStd) */ }
-    else if (STD_WHIP || STD_RIG) { /* the Driver's Whip: drawn in hand after the body (drivers-whip.ts drawDriversWhipStd); the Sentinel Rig: nothing in hand, its arms drawn round the body (sentinel-rig.ts drawSentinelRigStd) */ }
+    else if (STD_WHIP) { /* the Driver's Whip: drawn in hand after the body (drivers-whip.ts drawDriversWhipStd) */ }
+    else if (STD_HAMMER) { /* the Sky Crash: drawn over the shoulder after the body (sky-hammer.ts drawSkyHammerStd) */ }
+    else if (STD_RIG) { /* the Sentinel Rig: nothing in hand, its arms drawn round the body (sentinel-rig.ts drawSentinelRigStd) */ }
     else rect(STD_LOOK.bar || p[2], facing === "left" ? -0.38 : 0.2, -0.48, 0.18, 0.05); // the blade in hand: the plain bar every other weapon shares (a skin may colour it)
   } else if(kind==='vesperwing'){rect(p[1],-.09,-.62,.18,.56);ctx.fillStyle=p[0];ctx.beginPath();ctx.moveTo(k-s*.08*sc,base-s*.5*sc);ctx.lineTo(k-s*.7*sc,base-s*.85*sc);ctx.lineTo(k-s*.48*sc,base-s*.22*sc);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(k+s*.08*sc,base-s*.5*sc);ctx.lineTo(k+s*.7*sc,base-s*.85*sc);ctx.lineTo(k+s*.48*sc,base-s*.22*sc);ctx.closePath();ctx.fill();rect(p[2],-.07,-.55,.14,.18)}
   else if(kind==='gravitantBell'){ctx.fillStyle=p[0];ctx.beginPath();ctx.ellipse(k,base-s*.48*sc,s*.38*sc,s*.43*sc,0,0,7);ctx.fill();ctx.strokeStyle=p[2];ctx.stroke();for(let q=-2;q<=2;q++)rect(p[1],q*.12,-.18,.06,.28)}
@@ -2131,6 +2141,15 @@ function actor(
       const t=performance.now()/1000,pulse=.5+.5*Math.sin(t*2);ctx.fillStyle="#00000044";ctx.beginPath();ctx.ellipse(k,base,s*.42,s*.12,0,0,7);ctx.fill();
       for(let i=0;i<5;i++){const w=s*(.5-i*.07),y=base-s*(.12+i*.22);ctx.fillStyle=i%2?"#e8e2f4":"#d4cce6";ctx.fillRect(k-w/2,y-s*.12,w,s*.14);ctx.fillStyle="#9c93b866";ctx.fillRect(k-w/2,y,w,s*.03)}
       const g=ctx.createRadialGradient(k,base-s*1.35,0,k,base-s*1.35,s*.5);g.addColorStop(0,`rgba(255,244,214,${.55+.35*pulse})`);g.addColorStop(1,"rgba(255,244,214,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(k,base-s*1.35,s*.5,0,7);ctx.fill();
+    } else if (kind === "visceraAltar") { // the Ascension Dais (skylands.ts DAIS, SKY_DAIS): stepped pale stone, a bowl, and a slow-beating heart of Divine Viscera
+      const t=performance.now()/1000,beat=.5+.5*Math.sin(t*3.1),hold=state!=="used";ctx.fillStyle="#00000050";ctx.beginPath();ctx.ellipse(k,base,s*.52,s*.16,0,0,7);ctx.fill();
+      ctx.fillStyle="#bdb6c9";ctx.beginPath();ctx.ellipse(k,base-s*.06,s*.48,s*.15,0,0,7);ctx.fill();ctx.fillStyle="#e4def0";ctx.beginPath();ctx.ellipse(k,base-s*.12,s*.44,s*.13,0,0,7);ctx.fill();
+      ctx.fillStyle="#cfc8dc";ctx.beginPath();ctx.ellipse(k,base-s*.2,s*.32,s*.1,0,0,7);ctx.fill();ctx.fillStyle="#f1ecfa";ctx.beginPath();ctx.ellipse(k,base-s*.25,s*.28,s*.08,0,0,7);ctx.fill();
+      rect("#d9d2e6",-.11,-.66,.22,.42);rect("#a79fb6",.05,-.66,.06,.42);rect("#f4f0fb",-.11,-.66,.05,.42);
+      ctx.fillStyle="#efe9f7";ctx.beginPath();ctx.ellipse(k,base-s*.68,s*.27,s*.09,0,0,7);ctx.fill();ctx.fillStyle="#3b1220";ctx.beginPath();ctx.ellipse(k,base-s*.69,s*.21,s*.06,0,0,7);ctx.fill();
+      if(hold){const r=s*(.11+.025*beat);ctx.fillStyle="#9e1f33";ctx.beginPath();ctx.ellipse(k,base-s*.75,r,r*.85,0,0,7);ctx.fill();ctx.fillStyle="#e2475a";ctx.beginPath();ctx.ellipse(k-s*.03,base-s*.78,r*.55,r*.45,0,0,7);ctx.fill();
+        const g=ctx.createRadialGradient(k,base-s*.8,0,k,base-s*.8,s*.6);g.addColorStop(0,`rgba(255,190,140,${.35+.3*beat})`);g.addColorStop(1,"rgba(255,120,120,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(k,base-s*.8,s*.6,0,7);ctx.fill();}
+      if(state==="lit"){ctx.strokeStyle=`rgba(255,226,160,${.45+.35*beat})`;ctx.lineWidth=Math.max(1,s*.035);ctx.beginPath();ctx.ellipse(k,base-s*.12,s*.5,s*.17,0,0,7);ctx.stroke();} // a ring of light: this one chooses the climb, or runs it again
     } else if (kind === "saplingDais") { // the Rite of Ascendancy (ascendancy.ts): a gold-leaved sapling in a ring of old stone; burning while its rite runs
       const t=performance.now()/1000,lit=state==="burning",pulse=.5+.5*Math.sin(t*(lit?6:2));ctx.fillStyle="#00000055";ctx.beginPath();ctx.ellipse(k,base,s*.5,s*.16,0,0,7);ctx.fill();
       for(let i=0;i<8;i++){const a=i/8*6.283,x=k+Math.cos(a)*s*.42,y=base-s*.06+Math.sin(a)*s*.14;ctx.fillStyle=i%2?"#8a8270":"#a39a84";ctx.fillRect(x-s*.06,y-s*.08,s*.12,s*.09)}
@@ -3353,6 +3372,8 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "driversPost") { drawWhipPost(ctx, o, s, now); // the Driver's post (drivers-whip.ts)
+          } else if (o.kind === "fallenStar") { drawFallenStar(ctx, o, s, now); // the Sky Crash's fallen star (sky-hammer.ts)
+          } else if (o.kind === "stormCairn") { drawStormCairn(ctx, o, s, now); // the Storm Winder's cairn (storm-winder.ts)
           } else if (o.kind === "plagueCairn") { drawMinesCairn(ctx, o, s, now); // the plague-sower's cairn (plague-mines.ts)
           } else if (o.kind === "sentinelHarness") { drawSentinelHarness(ctx, o, s, now); // the Sentinel Rig's harness (sentinel-rig.ts)
           } else if (o.kind === "zipCache") { drawZipCache(ctx, o, s, now); // the Zipcaster's cache (zipcaster.ts)
@@ -3542,7 +3563,7 @@ export function render(ctx, g, w, h, now) {
       if (mech && !suited && !rigDome) drawSubmersible(ctx, p.x, p.y - (lift + mechLift + seat) / s, s, p.facing, now, "back", 0, false, g.mechBoosting);
       const subHidden = g.area === "overworld" && g.save.boat?.aboard && g._subDive > 0; if (subHidden) { ctx.save(); ctx.globalAlpha = .12; } // release 311: under the surface
       const aerialK = kd || suited || mech || seatInfo ? 0 : aerialCastStd(g, now); // Aerial Step's cast: lean and arms swept back
-      const handsFree = !kd && !suited && !mech && aerialHandsFreeStd(g, now); STD_HANDS_FREE = handsFree; STD_LOOK = stdWeaponLook(g.save); STD_SALVAGE = STD_LOOK.jitte; STD_PIKE = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && STD_LOOK.type === "cinder-pike" && !javelinInFlight(g); STD_WHIP = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isDriversWhip(g.save.equipment?.primary); const rigOnBack = !suited && !mech && isSentinelRig(g.save.equipment?.primary), rigArmsNow = rigOnBack ? g.rigArms() : 0, rigStill = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), rigX = (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, rigY = (p.y + .45) * s - lift - seat; STD_RIG = rigOnBack && !kd; STD_BODY = wayfarerBody(g.save); STD_ARMOUR = mech || g.save.magicSkills?.active?.id === "ember-form" ? null : bodyLook(g.save).std; /* a body skin's marks, hidden while a form replaces the body (as in Close View) */ // cosmetics.ts: the primary's look (memoised per type and skin) and whether the pike is in hand // AERIAL_HANDS_FREE: the weapon put away for the cast
+      const handsFree = !kd && !suited && !mech && aerialHandsFreeStd(g, now); STD_HANDS_FREE = handsFree; STD_HAMMER = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isSkyHammer(g.save.equipment?.primary); STD_LOOK = stdWeaponLook(g.save); STD_SALVAGE = STD_LOOK.jitte; STD_PIKE = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && STD_LOOK.type === "cinder-pike" && !javelinInFlight(g); STD_WHIP = !suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isDriversWhip(g.save.equipment?.primary); const rigOnBack = !suited && !mech && isSentinelRig(g.save.equipment?.primary), rigArmsNow = rigOnBack ? g.rigArms() : 0, rigStill = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), rigX = (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, rigY = (p.y + .45) * s - lift - seat; STD_RIG = rigOnBack && !kd; STD_BODY = wayfarerBody(g.save); STD_ARMOUR = mech || g.save.magicSkills?.active?.id === "ember-form" ? null : bodyLook(g.save).std; /* a body skin's marks, hidden while a form replaces the body (as in Close View) */ // cosmetics.ts: the primary's look (memoised per type and skin) and whether the pike is in hand // AERIAL_HANDS_FREE: the weapon put away for the cast
       const rushLean = (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g)) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0); // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
       if (aerialK > 0 && p.facing === "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // facing the camera, the arms go behind the body
       if (rushLean) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(rushLean); ctx.translate(-fx, -fy); }
@@ -3557,7 +3578,7 @@ export function render(ctx, g, w, h, now) {
         p.facing,
         Math.floor(p.walkPhase || 0),
         now < (p.attackUntil || 0) ? "attack" : "walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)), // Dome Rush's Earth Golem: larger
-      ); STD_HANDS_FREE = false; STD_SALVAGE = false; const pikeInHand = STD_PIKE; STD_PIKE = false; const whipInHand = STD_WHIP; STD_WHIP = false; STD_RIG = false; STD_LOOK = STD_PLAIN; STD_BODY = "male"; STD_ARMOUR = null;
+      ); STD_HANDS_FREE = false; STD_SALVAGE = false; const pikeInHand = STD_PIKE; STD_PIKE = false; const whipInHand = STD_WHIP; STD_WHIP = false; const hammerInHand = STD_HAMMER; STD_HAMMER = false; STD_RIG = false; STD_LOOK = STD_PLAIN; STD_BODY = "male"; STD_ARMOUR = null;
       if (!suited && !mech && golemOn(p, now)) drawPachyGolem(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, golemScale(p, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)), (p.echoGolemUntil - now) / (PACHY_ECHO.seconds * 1000), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // its rocky plates and its time (pachy-render.ts)
       if (!suited && !mech) drawPachyDazeStars(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, pachyDazeLeft(p, now), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Pachycephalosaurus's daze: stars over her head (pachy-render.ts)
       if (aerialK > 0 && p.facing !== "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // inside the lean
@@ -3568,6 +3589,8 @@ export function render(ctx, g, w, h, now) {
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isZipcaster(g.save.equipment?.secondary)) drawZipcasterStd(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Zipcaster's pod on her forearm
       if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike);
       if (whipInHand) drawDriversWhipStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.meleeUntil || 0) && p.meleeStrike?.shape === "lash", p.meleeStrike || g.save.lastAim, lashOut(g), !!(g.presentation?.reduceMotion || g.presentation?.safeMode), p.walkPhase || 0, g.weaponArts?.art === "breach" ? weaponArtCharge(g) : 0, now / 1000); // the Driver's Whip in hand: a grip and a coil; while it lashes the lash is drawn as its S on the floor (drivers-whip.ts drawWhipLashes) // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style
+      if (hammerInHand) { const v = p.attackVisual, swing = v?.weaponKind === "sky-hammer" && !v.weaponArt && now < (p.attackUntil || 0) ? 1 - (p.attackUntil - now) / SKY_HAMMER.slam.durationMs : -1, raise = g.weaponArts?.art === "impact-crater" ? weaponArtCharge(g) : 0; drawSkyHammerStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, v?.weaponArt === "impact-crater" && now < (p.attackUntil || 0) ? .55 + .45 * (1 - (p.attackUntil - now) / 260) : swing, v?.aim || p.meleeAim || g.save.lastAim, raise, artWrath(g) / SKY_HAMMER.crater.wrath.cap, now / 1000, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); } // the Sky Crash: over the shoulder; raised by Impact Crater's charge (redder with its wrath), swung down ahead on a slam
+      if (!suited && !mech && !kd && !handsFree && isStormWinder(g.save.equipment?.secondary)) drawStormWinderStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, g.save.activeWeaponSlot === "secondary" ? p.facing : p.facing === "left" ? "right" : p.facing === "right" ? "left" : p.facing === "up" ? "up" : "downOff", now / 1000, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), shieldOut(g), mysticArmorLeft(g) > 0 ? 1 : 0); // the Storm Winder in hand: the shield on her arm (gone while thrown; Mystical Armor lights its rim)
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isPlagueMines(g.save.equipment?.secondary)) drawMinePodStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now / 1000); // Plague Mines in hand: a pod on its cord at the hip
       if (seatInfo) drawMountFront(ctx); // release 748: a riding bowl's near rim over the rider
       // Stegosaur's Grip: holding a wall, both hands reach up onto it (a still pose; nothing moves, so Reduced Motion is unchanged).

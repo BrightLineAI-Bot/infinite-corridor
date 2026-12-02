@@ -5,8 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ZIPCASTER, ROCKET_RAIN, ZIP_FIND, ensureZipcaster, zipItem, isZipcaster, salvoCount, salvoShare, salvoOffset, zipFindCandidate, chooseZipFind, openZipCache, zipScent,
+import { ZIPCASTER, ROCKET_RAIN, ZIP_FIND, ensureZipcaster, zipItem, isZipcaster, salvoCount, salvoShare, salvoOffset, chooseZipFinds, layZipFinds, openZipCache, zipScent,
   rocketsLive, dropsLive, rocketRain, zipPool, drawZipcaster, drawZipcasterStd, drawZipCache, rocketPresentation, dropPresentation } from '../src/zipcaster.ts';
+import { tierFindCandidate } from '../src/sky-hammer.ts'; // the tiered finds (one at every Infinite tier) the Zipcaster shares
 import { rangedWeapon, toolScaling, isValidItem, APERTURE_BANDS, FOUND_LOOT, generateItem } from '../src/items.ts';
 import { FIELD_PASSIVES } from '../src/lattice-fields.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -119,37 +120,45 @@ test('the Rift Bombard (unchanged): its shell already rises with Might (the mele
   assert.ok(lowMight > 0 && midMight > lowMight && highMight > midMight, `rises with Might at one level (${lowMight}, ${midMight}, ${highMight})`);
 });
 
-test('the find: one cache per world on unexplored ground, laid last of all, taken once, at every Infinite tier; its section otherwise unchanged', () => {
-  assert.equal(ZIP_FIND.key, 'zipcaster-find:v1');
-  for (let i = 0; i < 40; i++) { const c = zipFindCandidate('SEED-Z', i), d = Math.abs(c.rx) + Math.abs(c.ry); assert.ok(d >= ZIP_FIND.ring.min && d <= ZIP_FIND.ring.max); }
-  const old: any = freshSave(); old.seed = 'ZC-1'; const c0 = zipFindCandidate('ZC-1', 0); old.explored[`${c0.rx},${c0.ry}`] = true; const f2 = chooseZipFind(old); assert.ok(f2.i > 0 && !old.explored[`${f2.rx},${f2.ry}`]);
-  const s: any = freshSave(); s.seed = 'ZC-1'; const g: any = new Game(s, 0); g.loadArea('overworld'); const F = g.save.zipcaster.find; assert.equal(F.state, 'waiting');
-  g.rx = F.rx; g.ry = F.ry; g.loadArea('overworld'); const o = g.map.objects.find((q: any) => q.kind === 'zipCache'); assert.ok(o); assert.equal(g.map.objects.at(-1).kind, 'zipCache', 'the very last object');
-  const n = g.save.inventory.length; g.player.x = o.x; g.player.y = o.y + .6; const r = g.interact('open', o.id); assert.ok(r.ok && r.first, r.message); assert.equal(g.save.inventory.length, n + 1); assert.ok(isZipcaster(g.save.inventory.at(-1)));
-  assert.ok(!openZipCache(g.save, o, () => true).first, 'once');
-  const z: any = freshSave(); z.seed = 'ZC-1'; const zf = chooseZipFind(z); assert.match(zipScent(z, zf.rx - 1, zf.ry), /east/);
-  for (const seed of ['TIER-A', 'TIER-B']) for (const b of [0, 5, 12, 13, 14, 25, 39]) {
-    const t: any = freshSave(); t.seed = seed; t.perception.aperture = APERTURE_BANDS[b].threshold; t.progression = { ...t.progression, mode: b % 2, start: b % 2 };
-    const m: any = migrateSave(JSON.parse(JSON.stringify(t))); const f = chooseZipFind(m); assert.ok(f?.state === 'waiting', `${seed} band ${b}`);
-    const h: any = new Game(m, 0); h.rx = f.rx; h.ry = f.ry; h.loadArea('overworld'); assert.equal(h.map.objects.filter((q: any) => q.kind === 'zipCache').length, 1, `${seed} band ${b}: laid`); assert.ok(!h.save.inventory.some(isZipcaster) && !isZipcaster(h.save.equipment.secondary), 'no tier gives it');
+test('the finds: one at every Infinite tier (the Sky Crash\'s tiered finds), on unexplored ground, laid last, taken once; its section otherwise unchanged', () => {
+  assert.equal(ZIP_FIND.key, 'zipcaster-find:v1'); assert.equal(ZIP_FIND.tiers, 40); assert.equal(ZIP_FIND.kind, 'zipCache');
+  for (let t = 0; t < 40; t += 3) for (let i = 0; i < 10; i++) { const c = tierFindCandidate(ZIP_FIND, 'SEED-A', t, i), d = Math.abs(c.rx) + Math.abs(c.ry), R = ZIP_FIND.ring; assert.ok(d >= Math.min(R.cap, R.min + R.perTier * t) && d <= Math.min(R.cap, R.max + R.perTier2 * t)); }
+  const s: any = freshSave(); s.seed = 'ZC-1'; ensureZipcaster(s); const rec = chooseZipFinds(s, 39);
+  assert.equal(rec.finds.length, 40, 'one a tier'); assert.deepEqual(rec.finds.map((f: any) => f.t), [...Array(40).keys()]);
+  assert.equal(new Set(rec.finds.map((f: any) => `${f.rx},${f.ry}`)).size, 40, 'every tier its own section');
+  const old: any = freshSave(); old.seed = 'ZC-1'; const c0 = tierFindCandidate(ZIP_FIND, 'ZC-1', 0, 0); old.explored[`${c0.rx},${c0.ry}`] = true; ensureZipcaster(old); const f0 = chooseZipFinds(old, 0).finds[0];
+  assert.ok(f0.i > 0 && !old.explored[`${f0.rx},${f0.ry}`], 'never on seen ground');
+  // at every tier a find exists in the world and can be laid and taken: walk to it (Game.loadArea lays the current tier's; here each tier's directly)
+  for (const tier of [0, 4, 13, 25, 39]) {
+    const q: any = freshSave(); q.seed = `ZC-T${tier}`; const g: any = new Game(q, 0);
+    const R = chooseZipFinds(q, tier), f = R.finds.find((x: any) => x.t === tier); assert.ok(f && f.state === 'waiting', `tier ${tier}: chosen`);
+    let laid: any = null; for (let k = 0; k < 6 && !laid; k++) { g.rx = f.rx; g.ry = f.ry; g.map = null; g.loadArea('overworld'); layZipFinds(g.map, q, tier, g.rx, g.ry, true); laid = g.map.objects.find((o: any) => o.kind === 'zipCache' && o.tier === tier); }
+    assert.ok(laid, `tier ${tier}: laid in its section`); assert.equal(g.map.objects.at(-1).kind, 'zipCache', 'the very last object');
+    assert.ok(!q.inventory.some(isZipcaster), 'no tier gives it');
+    const n0 = q.inventory.length; g.player.x = laid.x; g.player.y = laid.y + .6; const r = g.interact('open', laid.id); assert.ok(r.ok && r.first, r.message); assert.equal(q.inventory.length, n0 + 1); assert.ok(isZipcaster(q.inventory.at(-1)));
+    assert.equal(openZipCache(q, laid, () => true).first, false, 'taken once');
   }
+  const z: any = freshSave(); z.seed = 'ZC-1'; ensureZipcaster(z); const zf = chooseZipFinds(z, 0).finds[0]; assert.match(zipScent(z, zf.rx + 1, zf.ry) || '', /west/); assert.equal(zipScent(z, zf.rx + 9, zf.ry), null);
+  assert.match(readFileSync('src/game.ts', 'utf8'), /laySkyHammerFinds\([^\n]*layStormWinderFinds\([^\n]*laySentinelFinds\([^\n]*layZipFinds\(/, 'laid in the tiered-find pass after the Sky Crash\'s and Storm Winder\'s');
+  assert.equal(/zipcaster/i.test(readFileSync('src/world-routes.ts', 'utf8') + readFileSync('src/journey-start.ts', 'utf8')), false, 'never a tier milestone or gate');
+  const row = PROGRESSION_ROWS.find((r: any) => r.id === 'gear:zipcaster'); assert.equal(row.v0.gate, null, 'no gate'); assert.equal(row.tier, null, 'no tier');
   const reseed = () => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const J = (v: unknown) => JSON.stringify(v, (_k, x) => typeof x === 'function' ? undefined : x);
-  const load = (seed: string, mode: string) => { const Rn = Math.random; reseed(); try { const s: any = freshSave(); s.seed = seed; const { rx, ry } = chooseZipFind(s);
-    if (mode === 'none') s.zipcaster.find = { v: 1, i: 999, rx: 999, ry: 999, state: 'waiting' };
+  const load = (seed: string, mode: string) => { const Rn = Math.random; reseed(); try { const s: any = freshSave(); s.seed = seed; ensureZipcaster(s); const { rx, ry } = chooseZipFinds(s, 0).finds[0];
+    if (mode === 'none') s.zipcaster.finds[0] = { t: 0, i: 999, rx: 999, ry: 999, state: 'waiting' };
     const g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false);
-    return { n: g.map.objects.filter((o: any) => o.kind === 'zipCache').length, objs: J(g.map.objects.filter((o: any) => o.kind !== 'zipCache')), tiles: J(g.map.tiles), spawns: J(g.map.enemySpawns) }; } finally { Math.random = Rn; } };
-  let compared = 0; for (const seed of ['ZC-1', 'ZC-2', 'ZC-3']) { const none = load(seed, 'none'), wait = load(seed, 'waiting'); if (!wait.n) continue; compared++; for (const k of ['objs', 'tiles', 'spawns'] as const) assert.equal(wait[k], none[k], `${seed} ${k}`); }
+    return { n: g.map.objects.filter((o: any) => o.kind === 'zipCache').length, objs: J(g.map.objects.filter((o: any) => !['fallenStar', 'stormCairn', 'sentinelHarness', 'zipCache'].includes(o.kind))), tiles: J(g.map.tiles), spawns: J(g.map.enemySpawns) }; } finally { Math.random = Rn; } };
+  let compared = 0; for (const seed of ['ZC-1', 'ZC-2', 'ZC-3', 'ZC-4']) { const none = load(seed, 'none'), wait = load(seed, 'waiting'); if (!wait.n) continue; compared++; for (const k of ['objs', 'tiles', 'spawns'] as const) assert.equal(wait[k], none[k], `${seed} ${k}`); }
   assert.ok(compared >= 2, 'sections to compare');
 });
 
 test('save: additive at schema 14, normalised, unknown fields kept; rockets in the air are runtime only', () => {
-  const f: any = freshSave(); assert.deepEqual(f.zipcaster, { v: 1, shots: 0, unlocked: false, find: null });
-  const raw: any = freshSave(); delete raw.zipcaster; assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(raw))).zipcaster, { v: 1, shots: 0, unlocked: false, find: null });
-  const odd: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), zipcaster: { keep: 1, shots: 99, find: { rx: 2, ry: 9, state: 'waiting', i: 0 } } });
-  assert.deepEqual([odd.zipcaster.keep, odd.zipcaster.shots, odd.zipcaster.find.state], [1, ROCKET_RAIN.every - 1, 'waiting']);
+  const f: any = freshSave(); assert.deepEqual(f.zipcaster, { v: 1, unlocked: false, finds: [], shots: 0 });
+  const raw: any = freshSave(); delete raw.zipcaster; assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(raw))).zipcaster, { v: 1, unlocked: false, finds: [], shots: 0 });
+  const odd: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), zipcaster: { keep: 1, shots: 99, finds: [{ t: 0, rx: 2, ry: 9, state: 'waiting', i: 0 }] } });
+  assert.deepEqual([odd.zipcaster.keep, odd.zipcaster.shots, odd.zipcaster.finds[0].state], [1, ROCKET_RAIN.every - 1, 'waiting']);
   assert.equal(ensureZipcaster({ zipcaster: { shots: NaN } }).shots, 0);
-  const { g, clock } = arena(); shoot(g, clock); const s2 = deserializeSave(serializeSave(g.save)); assert.deepEqual(Object.keys(s2.zipcaster).sort(), ['find', 'shots', 'unlocked', 'v'], 'no rocket in the save'); assert.equal(JSON.stringify(s2.session?.playerRuntime || {}).includes('zip'), false);
+  const { g, clock } = arena(); shoot(g, clock); const s2 = deserializeSave(serializeSave(g.save)); assert.deepEqual(Object.keys(s2.zipcaster).sort(), ['finds', 'shots', 'unlocked', 'v'], 'no rocket in the save'); assert.equal(JSON.stringify(s2.session?.playerRuntime || {}).includes('zip'), false);
 });
 
 test('bounded: fired with cooldowns wiped every frame for 60 s, awakened with Echo glyphs; pools fixed, nothing NaN', () => {
@@ -192,5 +201,5 @@ test('loot: never before the find; after it, from enemies at its share, with nor
   const other = after.filter((q, i) => q.name !== ZIPCASTER.name); assert.ok(other.length > 0);
   // the flag: set by the find, kept through a save and a migration
   const s2: any = migrateSave(deserializeSave(serializeSave(found))); assert.equal(s2.zipcaster.unlocked, true);
-  const old: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), zipcaster: { find: { rx: 3, ry: 12, state: 'opened', i: 0 } } }); assert.equal(old.zipcaster.unlocked, true, 'an opened find counts as found');
+  const old: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), zipcaster: { finds: [{ t: 0, rx: 3, ry: 12, state: 'opened', i: 0 }] } }); assert.equal(old.zipcaster.unlocked, true, 'an opened find counts as found');
 });

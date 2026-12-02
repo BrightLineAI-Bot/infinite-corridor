@@ -22,7 +22,7 @@ function clear(g, s) { let t = 1000; g.player.invulnerableUntil = 1e15; const id
 test('offerings consume viscera and shape a pact, within bounds; the pact pays back more', () => {
   const s = freshSave(); assert.equal('viscera' in s.skylands, false, 'nothing until the first is earned');
   s.skylands.viscera = 2; assert.ok(offerViscera(s, 'might').ok); assert.ok(offerViscera(s, 'round').ok); assert.equal(s.skylands.viscera, 0);
-  assert.equal(offerViscera(s, 'reroll').ok, false, 'none left'); assert.deepEqual(pactOf(s), { might: 1, round: 1 }); assert.equal(visceraEarned(pactOf(s)), 3);
+  assert.equal(offerViscera(s, 'reroll').ok, false, 'none left'); assert.deepEqual(pactOf(s), { might: 1, round: 1 }); assert.equal(visceraEarned(pactOf(s)), 5, '2026-11-30: 3 at Ascension 0 (VISCERA_PAYOUT), +1 might, +1 round');
   s.skylands.viscera = 9; assert.equal(offerViscera(s, 'lighten').ok, false, 'not both longer and lighter');
   for (let i = 0; i < 9; i++) offerViscera(s, 'might'); assert.equal(pactOf(s).might, VISCERA.offers.might.max);
   assert.match(skylandLabel('offer:round', s), /Add a round · 1 viscera/);
@@ -34,9 +34,9 @@ test('offerings consume viscera and shape a pact, within bounds; the pact pays b
 });
 
 test('a Divine Challenge pays viscera and leaves an altar; the next one is fought under the pact made there', () => {
-  const { g, s } = rushClimb(); clear(g, s); assert.equal(s.skylands.viscera, VISCERA.earn);
-  const altar = g.map.objects.find((o) => o.kind === 'visceraAltar'); assert.ok(altar, 'the altar by the way out'); assert.deepEqual(validActions(altar, s).sort(), ['offer:lighten', 'offer:might', 'offer:reroll', 'offer:round']);
-  g.player.x = altar.x; g.player.y = altar.y; const r = g.interact('offer:might', altar.id); assert.ok(r.ok, r.message); assert.equal(s.skylands.viscera, 0); assert.deepEqual(s.skylands.pact, { might: 1 });
+  const { g, s } = rushClimb(); clear(g, s); assert.equal(s.skylands.viscera, visceraEarned({}, 0), '2026-11-30: the payout curve');
+  const altar = g.map.objects.find((o) => o.kind === 'visceraAltar'); assert.ok(altar, 'the altar by the way out'); assert.deepEqual(validActions(altar, s).sort(), ['offer:lighten', 'offer:might', 'offer:reroll', 'offer:round', 'rerun:0', 'rerun:1', 'rerun:2', 'rerun:3'], '2026-11-30: and the same run again, the same or harder (what its 3 viscera can pay for)');
+  g.player.x = altar.x; g.player.y = altar.y; const r = g.interact('offer:might', altar.id); assert.ok(r.ok, r.message); assert.equal(s.skylands.viscera, visceraEarned({}, 0) - 1); assert.deepEqual(s.skylands.pact, { might: 1 });
   const base = rushClimb((q) => { q.skylands = { sigils: 0, best: 0, runs: 0, clears: 0, viscera: 1 }; }); base.g.beginSkyChallenge(); const plainHp = clear(base.g, base.s)[0][0].hp; // 686: both begun from the dais, so like is compared with like
   const pact = rushClimb((q) => { q.skylands = { sigils: 0, best: 0, runs: 0, clears: 0, viscera: 2, pact: { might: 2, round: 1 } }; });
   // Release 686: holding viscera, the challenge waits on the Ascension Dais at its start until you begin.

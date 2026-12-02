@@ -34,6 +34,7 @@ import { latticePassives } from "./transit-lattice.ts";
 import { weaponKey } from "./items.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.ts"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.ts"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
 import { BROIL, EDGE } from "./sentinel-rig.ts"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -69,6 +70,10 @@ export const WEAPON_ARTS = Object.freeze({
     // Breach the Multiverse (Tim, 2026-11-29): every crippled foe near the Wayfarer explodes by its Cripple stacks, which are spent.
     // Its numbers are drivers-whip.ts BREACH; nothing crippled in reach keeps the charge.
     breach: Object.freeze({ weapon: "drivers-whip", name: BREACH.name, share: BREACH.share, reach: BREACH.reach, radius: BREACH.radius, poseMs: BREACH.poseMs }),
+    // Impact Crater (Tim, 2026-11-30): the Sky Crash raised through the standard charge and slammed into a crater that erupts in
+    // a ring of light spears. Its numbers are sky-hammer.ts SKY_HAMMER.crater; the damage taken while it charges stores wrath
+    // (noteArtHurt, SKY_HAMMER.crater.wrath), multiplied on top of the release share, on both its blow and its spears.
+    "impact-crater": Object.freeze({ weapon: "sky-hammer", name: "Impact Crater", share: SKY_HAMMER.crater.share, radius: SKY_HAMMER.crater.radius, poseMs: SKY_HAMMER.crater.poseMs }),
     // Technomancer's Broil (Tim, 2026-11-30): a held art like the Cyclone Heel. Armed, holding Attack past `hold.grace` spends the
     // charge (no ring: game.ts broilHoldBegin) and the rig's arms stab into the ground while Attack is held. Its numbers are
     // sentinel-rig.ts BROIL (the eruptions, the 4 s cap, Essence Walk's extension, the final burst).
@@ -134,6 +139,10 @@ export const AWAKENED_ARTS = Object.freeze({
     // `share` here is a lash's share of the hit, before the Cripple stacks and Ember Form). Up: with Breach selected, each lasts longer.
     "cripple-clones": Object.freeze({ weapon: "drivers-whip", passive: "breach", name: "Cripple clones", text: `every third lash calls a Cripple clone (up to ${CRIPPLE_CLONE.cap}), a spectral copy of you that lashes the foes near it, harder the more Cripple they carry`, share: CRIPPLE_CLONE.share,
       up: CRIPPLE_CLONE.up }),
+    // The Sky Crash (Tim, 2026-11-30): every third slam also rolls a wave of light forward, the Blunderbuss's great Arc Wave
+    // crescent (game.ts launchStarWave), `share` of the weapon's magic power. Up: with Impact Crater selected, wider and stronger.
+    "starfall-wave": Object.freeze({ weapon: "sky-hammer", passive: "impact-crater", name: "Starfall wave", text: "every third slam rolls a wave of light forward through every foe", share: SKY_HAMMER.wave.share,
+      up: SKY_HAMMER.wave.up }),
     // The Sentinel Rig (Tim, 2026-11-30): not every third swing but every chop leaves a crystalline slash hanging in the air
     // (sentinel-rig.ts EDGE holds its numbers: at most five live, a per-foe tick). game.ts primaryAttack lays them; the third
     // swing has nothing more of its own (awakened-arts.ts awakenedSwing takes it, so no crescent). Up: nothing more with Broil.
@@ -186,7 +195,7 @@ const newShot = () => ({ on: false, kind: "", x: 0, y: 0, dx: 1, dy: 0, left: 0,
 const newFlash = () => ({ life: 0, max: 1, x: 0, y: 0, x0: 0, y0: 0, r: 0, kind: "" });
 export function weaponArtsState(game) {
   return (game.weaponArts ||= {
-    where: "", art: null, presses: 0, armed: false, heldFor: 0, latch: false, linger: 0, buff: false, pikeOut: false, artRecord: null,
+    where: "", art: null, presses: 0, armed: false, heldFor: 0, latch: false, linger: 0, buff: false, pikeOut: false, artRecord: null, hurt: 0,
     hold: { on: false, held: 0, dx: 1, dy: 0, step: 1 },
     fist: { on: false, held: 0, action: "attack", dx: 1, dy: 0, step: 1 }, // the punch the press will throw (fixed at the press)
     windup: { on: false, left: 0, dx: 1, dy: 0, power: 0 },
@@ -218,6 +227,8 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "secondary-aether-orrery": "spell-damage", // game.ts orreryPower
   "secondary-carbine": "spell-damage", // tool-forms.ts carbineBase
   "quandrix-staff": "own", // its hands, slam ticks and bursts (game.ts quandrixPower: meleePower, armor attack damage)
+  "sky-hammer": "spell-damage", // the Sky Crash's light spears, novas and Starfall wave (game.ts hammerMagicPower)
+  "secondary-storm-winder": "spell-damage", // the Storm Winder's portals (game.ts winderPower)
 });
 // The seal's bonus a magic source of route "own" adds itself (0 for any other source, or outside the seal).
 export function transposeMagic(save, source) {
@@ -227,7 +238,15 @@ export function transposeMagic(save, source) {
 const BONUS = Object.freeze({ spellDamage: WEAPON_ARTS.arts.transpose.spellDamage, damageTaken: WEAPON_ARTS.arts.transpose.damageTaken });
 function setBuff(game, on) { const K = game.weaponArts; K.buff = on; if (on) SEAL_BUFF.set(game.save, BONUS); else SEAL_BUFF.delete(game.save); }
 
-function endHold(K) { K.hold.on = false; K.hold.held = 0; }
+function endHold(K) { K.hold.on = false; K.hold.held = 0; K.hurt = 0; } // Impact Crater's stored wrath goes with the hold
+// Impact Crater (2026-11-30): health lost while its charge is held (game.ts update, after mitigation; plating soak included)
+// stores wrath. Returns the total held now (0 when no Impact Crater charge is held).
+export function noteArtHurt(game, amount) {
+  const K = game?.weaponArts; if (!K?.hold?.on || K.art !== "impact-crater" || !(amount > 0)) return 0;
+  K.hurt = (Number(K.hurt) || 0) + amount; return K.hurt;
+}
+// The wrath a held Impact Crater has stored: its bonus share (0..SKY_HAMMER.crater.wrath.cap).
+export const artWrath = (game) => { const K = game?.weaponArts; return K?.hold?.on && K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0; };
 // A charge in progress is lost (a dodge, a knockdown, death): the stored charge stays; Attack must be let go first.
 function cancelCharge(K) { endHold(K); K.fist.on = false; K.fist.held = 0; K.heldFor = 0; K.latch = true; }
 // Drops everything in flight and the seal (a new area); keeps the stored charge.
@@ -268,8 +287,12 @@ export function noteArtPress(game) {
   return K.armed;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
+// Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." The press that
+// will arm the art (the third) waits the same way: let go, it is the punch it always was (and arms the art); held past the grace,
+// it is the Cyclone Heel. The bladed primaries need nothing here: their third press arms at once and its hold charges.
 export function artFistIntercept(game, now, dir, action) {
-  const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || !K.armed || artFor(game.save) !== "ki-blast") return false;
+  const K = game.weaponArts; if (!K || !action || K.art !== "ki-blast" || artFor(game.save) !== "ki-blast") return false;
+  if (!K.armed && K.presses < WEAPON_ARTS.arm.presses - 1) return false;
   if (K.fist.on || K.hold.on) return true; // already waiting or charging: the press is the same one
   const d = game.artAim(dir); K.fist.on = true; K.fist.held = 0; K.fist.action = action; K.fist.dx = d.x; K.fist.dy = d.y; K.fist.step = game.artFistStep(now); K.latch = false;
   return true;
@@ -286,7 +309,7 @@ function burst(game, x, y, r, amount, stun, knock, now) {
   return n;
 }
 function release(game, now, held) {
-  const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, w = artWindow(held), share = artShare(held);
+  const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, w = artWindow(held), share = artShare(held), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
   if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
   K.armed = false; K.presses = 0;
@@ -308,6 +331,10 @@ function release(game, now, held) {
   } else if (id === "transpose") {
     const c = centre(game), S = K.seal; S.on = true; S.x = c.x; S.y = c.y; S.left = sealBase(w); S.age = 0; // a new seal replaces the old
     flash(K, "seal", c.x, c.y, A.radius); game.artVisual(now, game.artAim(null), id, A.poseMs);
+  } else if (id === "impact-crater") { // sky-hammer.ts: the crater and its ring of spears; the wrath stored while charging multiplies both
+    const d = game.artAim(null), magic = (typeof game.hammerMagicPower === "function" ? game.hammerMagicPower() : 0) * share * (A.share ?? 1) * (1 + wrath);
+    craterRelease(game, now, d, power * (1 + wrath), magic, wrath); game.artVisual(now, d, id, A.poseMs);
+    K.lastWrath = wrath;
   } else if (id === "breach") { // drivers-whip.ts: every crippled foe near her explodes; nothing crippled keeps the charge
     if (!breachRelease(game, now, power)) { K.armed = true; K.presses = WEAPON_ARTS.arm.presses; game.message = BREACH.messages.none; return false; }
     game.artVisual(now, game.artAim(null), id, A.poseMs);
@@ -454,6 +481,9 @@ function ring(ctx, x, y, R, held, C, still, t) {
   if (w === "perfect") { ctx.globalAlpha = still ? .5 : .35 + .25 * Math.sin(t * 20); ctx.strokeStyle = C.perfect; ctx.lineWidth = Math.max(2, R * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.12, 0, 7); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
+// The charge ring's colours turned bright gold by Impact Crater's wrath `k` (0..1): one fixed record, rewritten in place (no allocation).
+const WRATH_C = { ring: "", track: "", perfect: "" }, mix = (a, b, k) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); let o = "#"; for (let i = 0; i < 3; i++) o += Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, "0"); return o; };
+function wrathColors(C, k) { WRATH_C.ring = mix(C.ring, SKY_HAMMER.look.wrath, k); WRATH_C.track = mix(C.track, "#5a4210", k); WRATH_C.perfect = mix(C.perfect, "#fff6c8", k * .7); return WRATH_C; }
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .28 : r; i ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + q, y); } ctx.closePath(); ctx.fill(); }
 // One pass over the fixed pools; no allocation. Reduced motion and safe mode stop the turning and pulsing.
 export function drawWeaponArts(ctx, game, toScreen, s, t) {
@@ -490,7 +520,9 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       else { const r = s * WEAPON_ARTS.kiShot.radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
     }
     const [px, py] = toScreen(centre(game));
-    if (K.hold.on) ring(ctx, px, py, s * V.ring, K.hold.held, C, still, t);
+    if (K.hold.on) { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
+      if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
+      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t); }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand
       ctx.globalAlpha = .9 * k; ctx.fillStyle = C.glint; star(ctx, gx, gy, s * .13 * k); ctx.globalAlpha = .3 * k; ctx.beginPath(); ctx.arc(gx, gy, s * .12, 0, 7); ctx.fill(); }
   } finally { ctx.restore(); }

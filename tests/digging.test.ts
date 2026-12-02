@@ -94,7 +94,7 @@ test('anyone can chip a stone from a rock once; breaking one gives more', () => 
   const s = save(), rock = { id: 'rock-t', kind: 'rock', state: 'sealed', actions: ['move', 'break'], environmental: true };
   s.stats.Might = 1; assert.deepEqual(validActions(rock, s), ['chip']);
   assert.equal(applyInteraction(rock, 'chip', s).ok, true); assert.equal(s.materials.stone, DIG.stone.chip);
-  assert.deepEqual(validActions(rock, s), []);
+  assert.deepEqual(validActions(rock, s), ['break'], 'Tim 2026-11-30: a chipped open-world rock breaks to rubble at any Might');
   s.stats.Might = 3; assert.deepEqual(validActions(rock, s), ['break', 'move'], 'release 275: break before move, so Act gathers stone');
   applyInteraction(rock, 'break', s); assert.equal(s.materials.stone, Math.min(DIG.carryStone, DIG.stone.chip + DIG.stone.break), 'up to the carry limit (release 259)');
 });

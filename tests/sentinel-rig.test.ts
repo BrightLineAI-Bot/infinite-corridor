@@ -6,8 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SENTINEL_RIG, BROIL, EDGE, SENTINEL_FIND, ensureSentinelRig, sentinelItem, isSentinelRig, rigArmsFor, nextRigStep, rigChop, rigChopHits, sentinelFindCandidate, chooseSentinelFind, laySentinelFind, openSentinelHarness, sentinelScent,
+import { SENTINEL_RIG, BROIL, EDGE, SENTINEL_FIND, ensureSentinelRig, sentinelItem, isSentinelRig, rigArmsFor, nextRigStep, rigChop, rigChopHits, chooseSentinelFinds, laySentinelFinds, openSentinelHarness, sentinelScent,
   pulsesLive, slashesLive, broilOn, savedBroil, restoreBroil, sentinelPose, closeArmKind, CLOSE_ARM_FRAMES, drawSentinelRigStd, drawSentinel, drawSentinelHarness, slashPresentation, pulsePresentation, spawnEdgeSlash, slashTouches } from '../src/sentinel-rig.ts';
+import { tierFindCandidate } from '../src/sky-hammer.ts'; // the tiered finds (one at every Infinite tier) the rig shares
 import { WEAPON_ARTS, AWAKENED_ARTS, artFor, awakenedFor } from '../src/weapon-arts.ts';
 import { TOOL_FORMS } from '../src/lattice-fields.ts';
 import { primaryProfile, weaponKey, weaponScaling, isValidItem, primaryCarryKind, SCALING_BLENDS, APERTURE_BANDS, FOUND_LOOT, generateItem } from '../src/items.ts';
@@ -163,47 +164,44 @@ test('Edge: awakened, every chop leaves a slash that cuts each foe at most once 
   const q = spawnEdgeSlash({ player: { x: 0, y: 0 } } as any, 10, 10, 1, 0, rigChop('left'), 10); assert.ok(slashTouches(q, 10 + EDGE.radius, 10)); assert.ok(!slashTouches(q, 10, 10 + EDGE.radius), 'not on her right');
 });
 
-test('the find: one harness per world on unexplored ground, laid last, taken once; its section otherwise unchanged', () => {
-  assert.equal(SENTINEL_FIND.key, 'sentinel-rig-find:v1');
-  for (let i = 0; i < 40; i++) { const c = sentinelFindCandidate('SEED-A', i), d = Math.abs(c.rx) + Math.abs(c.ry); assert.ok(d >= SENTINEL_FIND.ring.min && d <= SENTINEL_FIND.ring.max); }
-  const old: any = freshSave(); old.seed = 'SR-1'; const c0 = sentinelFindCandidate('SR-1', 0); old.explored[`${c0.rx},${c0.ry}`] = true; const f2 = chooseSentinelFind(old); assert.ok(f2.i > 0 && !old.explored[`${f2.rx},${f2.ry}`], 'never on seen ground');
-  const s: any = freshSave(); s.seed = 'SR-1'; const g: any = new Game(s, 0); g.loadArea('overworld'); const F = g.save.sentinelRig.find; assert.equal(F.state, 'waiting');
-  let laid = 0; for (const [rx, ry] of [[0, 1], [F.rx, F.ry], [F.rx + 1, F.ry]]) { g.rx = rx; g.ry = ry; g.loadArea('overworld'); laid += g.map.objects.filter((o: any) => o.kind === 'sentinelHarness').length; }
-  assert.equal(laid, 1);
-  g.rx = F.rx; g.ry = F.ry; g.loadArea('overworld'); const o = g.map.objects.find((q: any) => q.kind === 'sentinelHarness'); assert.ok(o);
-  const after = g.map.objects.slice(g.map.objects.indexOf(o) + 1).map((q: any) => q.kind); assert.ok(after.every((k: string) => k === 'zipCache'), 'laid after every other pass but the Zipcaster\'s cache');
-  const n = g.save.inventory.length; g.player.x = o.x; g.player.y = o.y + .6; const r = g.interact('open', o.id); assert.ok(r.ok && r.first, r.message);
-  assert.equal(g.save.inventory.length, n + 1); assert.ok(isSentinelRig(g.save.inventory.at(-1))); assert.ok(!openSentinelHarness(g.save, o, () => true).first, 'once');
-  const z: any = freshSave(); z.seed = 'SR-1'; const zf = chooseSentinelFind(z); assert.match(sentinelScent(z, zf.rx + 1, zf.ry), /west/); assert.equal(sentinelScent(z, zf.rx + 9, zf.ry), null);
-  assert.match(readFileSync('src/game.ts', 'utf8'), /layStriderFind\([^\n]*\n\s*if \(area === "overworld"\) \{ laySentinelFind\([^\n]*\n\s*if \(area === "overworld"\) \{ layZipFind/, 'laid after the Strider Rig\'s wreck');
+test('the finds: one at every Infinite tier (the Sky Crash\'s tiered finds), on unexplored ground, laid last, taken once; its section otherwise unchanged', () => {
+  assert.equal(SENTINEL_FIND.key, 'sentinel-rig-find:v1'); assert.equal(SENTINEL_FIND.tiers, 40); assert.equal(SENTINEL_FIND.kind, 'sentinelHarness');
+  for (let t = 0; t < 40; t += 3) for (let i = 0; i < 10; i++) { const c = tierFindCandidate(SENTINEL_FIND, 'SEED-A', t, i), d = Math.abs(c.rx) + Math.abs(c.ry), R = SENTINEL_FIND.ring; assert.ok(d >= Math.min(R.cap, R.min + R.perTier * t) && d <= Math.min(R.cap, R.max + R.perTier2 * t)); }
+  const s: any = freshSave(); s.seed = 'SR-1'; ensureSentinelRig(s); const rec = chooseSentinelFinds(s, 39);
+  assert.equal(rec.finds.length, 40, 'one a tier'); assert.deepEqual(rec.finds.map((f: any) => f.t), [...Array(40).keys()]);
+  assert.equal(new Set(rec.finds.map((f: any) => `${f.rx},${f.ry}`)).size, 40, 'every tier its own section');
+  const old: any = freshSave(); old.seed = 'SR-1'; const c0 = tierFindCandidate(SENTINEL_FIND, 'SR-1', 0, 0); old.explored[`${c0.rx},${c0.ry}`] = true; ensureSentinelRig(old); const f0 = chooseSentinelFinds(old, 0).finds[0];
+  assert.ok(f0.i > 0 && !old.explored[`${f0.rx},${f0.ry}`], 'never on seen ground');
+  // at every tier a find exists in the world and can be laid and taken: walk to it (Game.loadArea lays the current tier's; here each tier's directly)
+  for (const tier of [0, 4, 13, 25, 39]) {
+    const q: any = freshSave(); q.seed = `SR-T${tier}`; const g: any = new Game(q, 0);
+    const R = chooseSentinelFinds(q, tier), f = R.finds.find((x: any) => x.t === tier); assert.ok(f && f.state === 'waiting', `tier ${tier}: chosen`);
+    let laid: any = null; for (let k = 0; k < 6 && !laid; k++) { g.rx = f.rx; g.ry = f.ry; g.map = null; g.loadArea('overworld'); laySentinelFinds(g.map, q, tier, g.rx, g.ry, true); laid = g.map.objects.find((o: any) => o.kind === 'sentinelHarness' && o.tier === tier); }
+    assert.ok(laid, `tier ${tier}: laid in its section`); assert.equal(g.map.objects.at(-1).kind, 'sentinelHarness', 'laid last');
+    assert.ok(!q.inventory.some(isSentinelRig), 'no tier gives it');
+    const n0 = q.inventory.length; g.player.x = laid.x; g.player.y = laid.y + .6; const r = g.interact('open', laid.id); assert.ok(r.ok && r.first, r.message); assert.equal(q.inventory.length, n0 + 1); assert.ok(isSentinelRig(q.inventory.at(-1)));
+    assert.equal(openSentinelHarness(q, laid, () => true).first, false, 'taken once');
+  }
+  const z: any = freshSave(); z.seed = 'SR-1'; ensureSentinelRig(z); const zf = chooseSentinelFinds(z, 0).finds[0]; assert.match(sentinelScent(z, zf.rx + 1, zf.ry) || '', /west/); assert.equal(sentinelScent(z, zf.rx + 9, zf.ry), null);
+  assert.match(readFileSync('src/game.ts', 'utf8'), /laySkyHammerFinds\([^\n]*layStormWinderFinds\([^\n]*laySentinelFinds\([^\n]*layZipFinds\(/, 'laid in the tiered-find pass after the Sky Crash\'s and Storm Winder\'s');
+  assert.equal(/sentinel/i.test(readFileSync('src/world-routes.ts', 'utf8') + readFileSync('src/journey-start.ts', 'utf8')), false, 'never a tier milestone or gate');
+  const row = PROGRESSION_ROWS.find((r: any) => r.id === 'gear:sentinel-rig'); assert.equal(row.v0.gate, null, 'no gate'); assert.equal(row.tier, null, 'no tier');
   const reseed = () => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const J = (v: unknown) => JSON.stringify(v, (_k, x) => typeof x === 'function' ? undefined : x);
-  const load = (seed: string, mode: string) => { const Rn = Math.random; reseed(); try { const s: any = freshSave(); s.seed = seed; const { rx, ry } = chooseSentinelFind(s);
-    if (mode === 'none') s.sentinelRig.find = { v: 1, i: 999, rx: 999, ry: 999, state: 'waiting' };
+  const load = (seed: string, mode: string) => { const Rn = Math.random; reseed(); try { const s: any = freshSave(); s.seed = seed; ensureSentinelRig(s); const { rx, ry } = chooseSentinelFinds(s, 0).finds[0];
+    if (mode === 'none') s.sentinelRig.finds[0] = { t: 0, i: 999, rx: 999, ry: 999, state: 'waiting' };
     const g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false);
-    return { n: g.map.objects.filter((o: any) => o.kind === 'sentinelHarness').length, objs: J(g.map.objects.filter((o: any) => o.kind !== 'sentinelHarness')), tiles: J(g.map.tiles), spawns: J(g.map.enemySpawns) }; } finally { Math.random = Rn; } };
-  let compared = 0; for (const seed of ['SR-1', 'SR-2', 'SR-3']) { const none = load(seed, 'none'), wait = load(seed, 'waiting'); if (!wait.n) continue; compared++; for (const k of ['objs', 'tiles', 'spawns'] as const) assert.equal(wait[k], none[k], `${seed} ${k}`); }
+    return { n: g.map.objects.filter((o: any) => o.kind === 'sentinelHarness').length, objs: J(g.map.objects.filter((o: any) => !['fallenStar', 'stormCairn', 'sentinelHarness', 'zipCache'].includes(o.kind))), tiles: J(g.map.tiles), spawns: J(g.map.enemySpawns) }; } finally { Math.random = Rn; } };
+  let compared = 0; for (const seed of ['SR-1', 'SR-2', 'SR-3', 'SR-4']) { const none = load(seed, 'none'), wait = load(seed, 'waiting'); if (!wait.n) continue; compared++; for (const k of ['objs', 'tiles', 'spawns'] as const) assert.equal(wait[k], none[k], `${seed} ${k}`); }
   assert.ok(compared >= 2, 'sections to compare');
 });
 
-test('every Infinite tier: the harness waits somewhere in every journey whatever the Aperture band, never given or consumed by a tier', () => {
-  const bands = [0, 3, 10, 12, 13, 14, 20, 30, 39].filter((i) => i < APERTURE_BANDS.length);
-  for (const seed of ['TIER-A', 'TIER-B']) for (const b of bands) {
-    const s: any = freshSave(); s.seed = seed; s.perception.aperture = APERTURE_BANDS[b].threshold; s.progression = { ...s.progression, mode: b % 2, start: b % 2 };
-    const m: any = migrateSave(JSON.parse(JSON.stringify(s))); const f = chooseSentinelFind(m); assert.ok(f && f.state === 'waiting', `${seed} band ${b}: a find waits`);
-    const g: any = new Game(m, 0); g.rx = f.rx; g.ry = f.ry; g.loadArea('overworld'); assert.equal(g.map.objects.filter((o: any) => o.kind === 'sentinelHarness').length, 1, `${seed} band ${b}: laid`);
-    assert.ok(!g.save.inventory.some(isSentinelRig) && !isSentinelRig(g.save.equipment.primary), 'no tier gives it');
-  }
-  assert.equal(/sentinel/i.test(readFileSync('src/journey-start.ts', 'utf8')), false, 'no tier gate in the journey start');
-  const row = PROGRESSION_ROWS.find((r: any) => r.id === 'gear:sentinel-rig'); assert.equal(row.v0.gate, null, 'no gate'); assert.equal(row.tier, null, 'no tier');
-});
-
 test('save and resume: additive at schema 14, unknown fields kept; a Broil held resumes on its ticks and ends in its burst; the rest is runtime only', () => {
-  const f: any = freshSave(); assert.deepEqual(f.sentinelRig, { v: 1, unlocked: false, find: null });
-  const raw: any = freshSave(); delete raw.sentinelRig; const m: any = migrateSave(JSON.parse(JSON.stringify(raw))); assert.deepEqual(m.sentinelRig, { v: 1, unlocked: false, find: null }); assert.equal(m.version, 14);
-  const odd: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), sentinelRig: { keep: 7, find: { rx: 3, ry: 12, state: 'opened', i: 2, later: true } } });
-  assert.deepEqual([odd.sentinelRig.keep, odd.sentinelRig.find.later, odd.sentinelRig.find.state], [7, true, 'opened']);
-  assert.equal(ensureSentinelRig({ sentinelRig: { find: { rx: 1.5, ry: 0, state: 'waiting' } } }).find, null, 'a broken find is dropped');
+  const f: any = freshSave(); assert.deepEqual(f.sentinelRig, { v: 1, unlocked: false, finds: [] });
+  const raw: any = freshSave(); delete raw.sentinelRig; const m: any = migrateSave(JSON.parse(JSON.stringify(raw))); assert.deepEqual(m.sentinelRig, { v: 1, unlocked: false, finds: [] }); assert.equal(m.version, 14);
+  const odd: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), sentinelRig: { keep: 7, finds: [{ t: 2, i: 1, rx: 3, ry: 12, state: 'opened', later: true }, { t: 2, rx: 1, ry: 1, state: 'waiting' }, { t: 99, rx: 0, ry: 0, state: 'waiting' }, 'junk'] } });
+  assert.deepEqual([odd.sentinelRig.keep, odd.sentinelRig.unlocked, odd.sentinelRig.finds.length, odd.sentinelRig.finds[0].state], [7, true, 1, 'opened'], 'one a tier, in range; an opened find unlocks it');
+  assert.deepEqual(ensureSentinelRig({ sentinelRig: { finds: [{ t: 0, rx: 1.5, ry: 0, state: 'waiting' }] } }).finds, [], 'a broken find is dropped');
   const { g, clock } = arena({ art: true, foes: [[1.4, 0]] }); for (let i = 0; i < 3; i++) { press(g, clock); idle(g, clock, 23); }
   press(g, clock, 'attack'); let t = 0; while (!broilOn(g) && t++ < 30) frame(g, clock, true); for (let i = 0; i < 30; i++) frame(g, clock, true);
   const saved = savedBroil(g); assert.ok(saved && saved.ticks >= 1); g.save.session.playerRuntime.sentinelBroil = saved;
@@ -268,5 +266,5 @@ test('loot: never before the find; after it, from enemies at its share, with nor
   const other = after.filter((q, i) => q.name !== SENTINEL_RIG.name); assert.ok(other.length > 0);
   // the flag: set by the find, kept through a save and a migration
   const s2: any = migrateSave(deserializeSave(serializeSave(found))); assert.equal(s2.sentinelRig.unlocked, true);
-  const old: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), sentinelRig: { find: { rx: 3, ry: 12, state: 'opened', i: 0 } } }); assert.equal(old.sentinelRig.unlocked, true, 'an opened find counts as found');
+  const old: any = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), sentinelRig: { finds: [{ t: 0, rx: 3, ry: 12, state: 'opened', i: 0 }] } }); assert.equal(old.sentinelRig.unlocked, true, 'an opened find counts as found');
 });

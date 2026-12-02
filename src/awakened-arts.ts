@@ -93,6 +93,7 @@ export function awakenedSwing(game, now, d, hit, struck = null) {
     if (struck) for (const e of struck) { if (!e || unharmablePerson(e) || !hittable(e)) continue; const q = (fx(e) - c.x) ** 2 + (fy(e) - c.y) ** 2; if (q < nearD) { nearD = q; near = e; } if (!runeOn(game, e) && q < bestD) { bestD = q; best = e; } }
     const e = best || near; if (e) mark(K, e, power);
   } else if (id === "cripple-clones") spawnCrippleClone(game, now, power, typeof game.whipCripple === "function" ? game.whipCripple() : 0, awakenedUp(game.save, id), d); // drivers-whip.ts
+  else if (id === "starfall-wave") { if (typeof game.launchStarWave === "function") game.launchStarWave(now, d, power, awakenedUp(game.save, id)); } // sky-hammer.ts: a wave of light (game.ts: the Arc Wave's great crescent)
   return true;
 }
 function throwBlade(K, ring, x, y, dx, dy, range, speed, power) {

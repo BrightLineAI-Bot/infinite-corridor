@@ -26,18 +26,17 @@
 // before) and bursts in `radius` for `share` of a rocket's power. Its telegraph is that circle and nothing else (release 1123:
 // pink only where a blow will land). A fixed pool of `spots` x `perSpot` drops.
 //
-// FINDING IT (ZIP_FIND): first had as a rare world find, never forged; once found it joins the enemy drops (items.ts FOUND_LOOT): one rocketeer's cache per world in the open
-// world, laid after generation as the very last object of its section (game.ts loadArea, after the Sentinel Rig's harness), on a
-// section chosen from the seed by a versioned hash and recorded the first time (the first candidate not yet explored, so ground a
-// journey has seen never changes). Not gated by any Infinite tier, and no tier gives it.
+// FINDING IT (ZIP_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches (sky-hammer.ts tiered finds, the Sky
+// Crash's rules on this key and ring), never forged; once one is taken it joins the enemy drops (items.ts FOUND_LOOT). Laid after
+// generation as the very last objects of their sections, on ground not yet explored when chosen. No tier gates it or gives it.
 //
 // Save (additive at schema 14; ensureZipcaster from types.ts freshSave and migrateSave): save.zipcaster =
-//   { v: 1, shots: 0..every-1, unlocked: bool (found: it drops as loot from then on, items.ts FOUND_LOOT), find: null | { v, i, rx, ry, state, x?, y? } }. Unknown fields kept. Rockets and drops in the air
+//   { v: 1, shots: 0..every-1, unlocked: bool (found: it drops as loot from then on, items.ts FOUND_LOOT), finds: [{ t, i, rx, ry, state, x?, y? }] }. Unknown fields kept. Rockets and drops in the air
 // are runtime only (dropped on reload, as a flying shot is); the shot count resumes exactly.
 //
 // Bounds: fixed pools per Game (game.zipcaster: `rocket.pool` rockets, ROCKET_RAIN drops, `flashes` bursts, a `salvo.max` pick
 // list); nothing allocated per frame apart from Close View's capture closures; everything on the update's dt.
-import { hashSeed } from "./random.ts";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
 
 export const ZIPCASTER = Object.freeze({
   name: "Zipcaster", key: "secondary-zipcaster", property: "rockets",
@@ -53,17 +52,17 @@ export const ZIPCASTER = Object.freeze({
   colors: Object.freeze({ body: "#d8dee5", nose: "#e2574a", fin: "#4b525a", flame: "#ffc35a", flameHot: "#fff1b8", smoke: "rgba(170,170,170,", blast: "#ff9d4a", blastCore: "#fff1b8", tele: "rgba(255,96,170,", pod: "#3b4049", podHi: "#8e969f" }),
 });
 export const ROCKET_RAIN = Object.freeze({ every: 9, spots: 3, perSpot: 2, near: 9, jitter: .35, fall: .6, stagger: .1, height: 5, share: .55, radius: .7, stun: .15 });
-export const ZIP_FIND = Object.freeze({
-  v: 1, key: "zipcaster-find:v1", // a new placement rule takes a new key, never a change to this one
-  ring: Object.freeze({ min: 10, max: 20 }), // sections from Ember Refuge (|rx| + |ry|)
-  tries: 64, scent: 2, away: 5, edge: 2,
-  name: "A rocketeer's cache", opened: "A rocketeer's cache, emptied",
-  drawn: 1.4,
+export const ZIP_FIND = Object.freeze({ // one a tier (sky-hammer.ts tiered finds, SKY_HAMMER_FIND's rules), on its own key and ring
+  v: 1, key: "zipcaster-find:v1", kind: "zipCache", tiers: 40,
+  ring: Object.freeze({ min: 4, max: 10, perTier: 1, perTier2: 2, cap: 62 }),
+  tries: 48, scent: 2, away: 5, edge: 2,
+  name: "A rocketeer's cache", opened: "A rocketeer's cache, emptied", action: "Take the Zipcaster", drawn: 1.4,
+  scentText: (way) => `A whiff of rocket fuel and the far crackle of fireworks: a cache lies to the ${way}, no more than 2 sections off.`,
 });
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
-export const isZipcaster = (item) => !!item && (item.id === ZIPCASTER.key || item.name === ZIPCASTER.name);
+export const isZipcaster = (item) => !!item && (item.id === ZIPCASTER.key || item.name === ZIPCASTER.name || String(item.id || "").startsWith(`${ZIPCASTER.key}-`));
 // Rockets a shot fires: awakened (the fan) and with `echoes` Echo glyphs in the tool.
 export function salvoCount(awakened = false, echoes = 0) {
   const S = ZIPCASTER.salvo; return Math.max(1, Math.min(S.max, S.base + (awakened ? S.fan : 0) + S.perEcho * Math.max(0, Math.floor(Number(echoes) || 0))));
@@ -74,71 +73,23 @@ export function salvoShare(i, awakened = false) { const S = ZIPCASTER.salvo; ret
 export const salvoOffset = (i) => (i === 0 ? 0 : (i % 2 ? 1 : -1) * ZIPCASTER.salvo.spread * Math.ceil(i / 2));
 
 // ---------------------------------------------------------------- the save and the item
-function normalFind(f) {
-  if (!plain(f) || !Number.isInteger(f.rx) || !Number.isInteger(f.ry) || !["waiting", "opened"].includes(f.state)) return null;
-  const out = { ...f, v: ZIP_FIND.v, i: Math.max(0, Math.floor(Number(f.i) || 0)) };
-  if (!(Number.isFinite(out.x) && Number.isFinite(out.y))) { delete out.x; delete out.y; }
-  return out;
-}
+// save.zipcaster { v, unlocked, finds } (the tiered finds) and `shots` (Rocket Rain's count, 0..every-1).
 export function ensureZipcaster(save) {
-  if (!save || typeof save !== "object") return null;
-  const raw = plain(save.zipcaster) ? save.zipcaster : {};
-  save.zipcaster = { ...raw, v: 1, shots: Math.floor(num(raw.shots, 0, ROCKET_RAIN.every - 1)), unlocked: raw.unlocked === true || raw.find?.state === "opened", find: normalFind(raw.find) };
-  return save.zipcaster;
+  const rec = ensureTierFinds(save, "zipcaster", ZIP_FIND); if (!rec) return null;
+  rec.shots = Math.floor(num(rec.shots, 0, ROCKET_RAIN.every - 1)); return rec;
 }
-const record = (save) => (plain(save?.zipcaster) && save.zipcaster.v === 1 ? save.zipcaster : ensureZipcaster(save));
-export function zipItem(save) {
+const record = (save) => (plain(save?.zipcaster) && save.zipcaster.v === 1 && Array.isArray(save.zipcaster.finds) ? save.zipcaster : ensureZipcaster(save));
+export function zipItem(save, t = 0) {
   const T = ZIPCASTER.item, level = Math.max(1, Math.floor(Number(save?.level) || 1)), power = level + T.above;
-  return { id: ZIPCASTER.key, name: ZIPCASTER.name, slot: "secondary", power, basePower: power, upgradeRank: 0, property: ZIPCASTER.property, tier: T.tier, affixes: [] };
+  return { id: `${ZIPCASTER.key}-t${Math.max(0, Math.floor(Number(t) || 0))}`, name: ZIPCASTER.name, slot: "secondary", power, basePower: power, upgradeRank: 0, property: ZIPCASTER.property, tier: T.tier, affixes: [] };
 }
 
-// ---------------------------------------------------------------- the find
-export function zipFindCandidate(seed, i) {
-  const h = hashSeed(`${seed}:${ZIP_FIND.key}:${i}`), R = ZIP_FIND.ring, d = R.min + (h % (R.max - R.min + 1)), t = (h >>> 8) % (4 * d), q = Math.floor(t / d), k = t % d;
-  return q === 0 ? { rx: d - k, ry: k } : q === 1 ? { rx: -k, ry: d - k } : q === 2 ? { rx: k - d, ry: -k } : { rx: k, ry: k - d };
-}
-export function chooseZipFind(save, from = 0) {
-  const F = record(save); if (!F) return null;
-  if (F.find && from <= F.find.i) return F.find;
-  const explored = plain(save.explored) ? save.explored : {};
-  for (let i = from; i < from + ZIP_FIND.tries; i++) { const c = zipFindCandidate(save.seed, i); if (!explored[`${c.rx},${c.ry}`]) return (F.find = { v: ZIP_FIND.v, i, rx: c.rx, ry: c.ry, state: "waiting" }); }
-  return F.find = null;
-}
-const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
-function openSpot(map, seed, rx, ry) {
-  const w = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: w / 2, y: h / 2 }, E = ZIP_FIND.edge;
-  const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), open = [];
-  for (const t of map.tiles) if (t && !t.blocked && !t.environment && !t.structure && !t.chasm && !t.elev && t.x >= E && t.y >= E && t.x < w - E && t.y < h - E && Math.hypot(t.x - entry.x, t.y - entry.y) >= ZIP_FIND.away && !taken.has(`${t.x},${t.y}`) && !HAZARD.test(String(t.kind))) open.push(t);
-  return open.length ? open[hashSeed(`${seed}:${ZIP_FIND.key}-at:${rx},${ry}`) % open.length] : null;
-}
-export const zipCacheObject = (find) => ({ id: `zip-cache:${find.rx},${find.ry}`, kind: "zipCache", name: find.state === "opened" ? ZIP_FIND.opened : ZIP_FIND.name, x: find.x, y: find.y, state: find.state === "opened" ? "opened" : "closed", actions: find.state === "opened" ? [] : ["open"], actionLabels: { open: "Take the Zipcaster" } });
-export function layZipFind(map, save, rx, ry, firstSeen) {
-  if (!map?.tiles?.length) return null;
-  const f = chooseZipFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
-  if (!Number.isFinite(f.x)) {
-    const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseZipFind(save, f.i + 1); return null; }
-    f.x = at.x; f.y = at.y;
-  }
-  if (map.objects?.some((o) => o.kind === "zipCache")) return null;
-  const o = zipCacheObject(f); (map.objects ||= []).push(o); return o;
-}
-export function zipScent(save, rx, ry) {
-  const f = save?.zipcaster?.find; if (!f || f.state !== "waiting") return null;
-  const dx = f.rx - rx, dy = f.ry - ry; if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > ZIP_FIND.scent) return null;
-  const way = `${dy < 0 ? "north" : dy > 0 ? "south" : ""}${dx > 0 ? "east" : dx < 0 ? "west" : ""}`;
-  return `A whiff of rocket fuel and the far crackle of fireworks: a cache lies to the ${way}, no more than ${ZIP_FIND.scent} sections off.`;
-}
-export function openZipCache(save, o, store) {
-  const F = record(save), f = F?.find;
-  if (o?.kind !== "zipCache" || !f) return { ok: false, first: false, message: "Nothing here to take." };
-  if (f.state === "opened") { Object.assign(o, { state: "opened", actions: [], name: ZIP_FIND.opened }); return { ok: true, first: false, message: "The cache is empty now." }; }
-  const item = zipItem(save);
-  if (typeof store === "function" && store(item) === false) return { ok: false, first: false, message: "Your pack is full: make room to take the Zipcaster." };
-  Object.assign(o, { state: "opened", actions: [], name: ZIP_FIND.opened });
-  f.state = "opened"; F.unlocked = true; // from now on it can drop as loot (items.ts FOUND_LOOT)
-  return { ok: true, first: true, item, message: `A rocketeer's cache: the ${ZIPCASTER.name} is in your pack. Its rockets find their own foes; every ${ROCKET_RAIN.every}th shot calls a rain of them from the sky.` };
-}
+// ---------------------------------------------------------------- the finds (one a tier: sky-hammer.ts tiered finds)
+export const layZipFinds = (map, save, tier, rx, ry, firstSeen) => layTierFinds(map, save, "zipcaster", ZIP_FIND, tier, rx, ry, firstSeen);
+export const chooseZipFinds = (save, tier) => chooseTierFinds(save, "zipcaster", ZIP_FIND, tier);
+export const zipScent = (save, rx, ry) => tierFindScent(save, "zipcaster", ZIP_FIND, rx, ry);
+export const openZipCache = (save, o, store) => openTierFind(save, "zipcaster", ZIP_FIND, o, zipItem, store,
+  (t) => `A rocketeer's cache (Infinite tier ${t}): the ${ZIPCASTER.name} is in your pack. Its rockets find their own foes; every ${ROCKET_RAIN.every}th shot calls a rain of them from the sky.`);
 
 // ---------------------------------------------------------------- runtime (game.zipcaster, never saved)
 const freshRocket = () => ({ on: false, x: 0, y: 0, dx: 1, dy: 0, foe: null, age: 0, power: 0, blast: 0 });

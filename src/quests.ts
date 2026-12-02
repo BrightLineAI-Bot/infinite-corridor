@@ -40,6 +40,7 @@
 // prevents a later quest from being offered. The player still chooses one quest at a time for the compass to follow.
 import { hashSeed } from "./random.ts";
 import { exploring, progressionKept } from "./journey-start.ts";
+import { robotHeld } from "./crater-gate.ts"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
 
 export const STORY = Object.freeze({
   table: 5, // the progression table that withholds every b, d and V ability (journey-start.ts EXPLORATION.table); Phase 7's was 4
@@ -50,7 +51,8 @@ export const STORY = Object.freeze({
 
 // ---------------------------------------------------------------- quests (route b): design sections 2.8 and 3
 //   ability     the progression.ts row it grants
-//   gate        { tier } the Aperture band (read from the Arcanum) that opens it
+//   gate        { tier } the Aperture band (read from the Arcanum) that opens it; `far` sections stood out; `robot` the robot held
+//               (crater-gate.ts robotHeld: Infinite III and the second Gate, or a robot built)
 //   giver       the person who gives it (an object id in the world) and their name
 //   tier        where it waits (design 2.3); `from` where its places are measured from
 //   steps       in order; each { key, verb (2.8), text, place? (a quest-places.ts kind), needs? (the step before, still holding) }
@@ -83,7 +85,7 @@ export const QUESTS = Object.freeze({
 // the step it is for still waits: Glyph Mine's first Pumice Seed came at about 45 hours.
   "corridor-golem": Object.freeze({
     id: "corridor-golem", ability: "field:corridor-golem", name: "Corridor Golem", title: "Five Hearts of Clay", visibility: "D",
-    gate: Object.freeze({ tier: 3 }), giver: "quarry-keeper", giverName: "Shale", tier: "Under", from: Object.freeze({ rx: 0, ry: 0 }),
+    gate: Object.freeze({ tier: 3, robot: true }), giver: "quarry-keeper", giverName: "Shale", tier: "Under", from: Object.freeze({ rx: 0, ry: 0 }),
     steps: Object.freeze([
       Object.freeze({ key: "golems", verb: "defeat", on: "kill", kind: "earthGolem", where: "canyon", need: 5, token: "a golem's heart", text: "Defeat five Earth Golems in canyon craters, and Act: collect the heart each one leaves.", place: "canyon" }),
       Object.freeze({ key: "shale", verb: "act", on: "speak", at: "quarry-keeper", text: "Give the five hearts to Shale at the Refuge quarry.", needs: "golems" }),
@@ -329,5 +331,6 @@ export function questDue(save, id, tier, classicHas = false) {
   const Q = QUESTS[id]; if (!Q || questState(save, id)) return false;
   if (Number(tier) < Q.gate.tier) return false;
   if (Q.gate.far && farthest(save) < Q.gate.far) return false;
+  if (Q.gate.robot && !robotHeld(save, tier)) return false; // 2026-11-30 (Tim): the craters, and so Shale's golems, wait for the robot (crater-gate.ts)
   return exploring(save) ? storyWithheld(save, Q.ability) : !classicHas && !earned(save, Q.ability) && !progressionKept(save, Q.ability);
 }

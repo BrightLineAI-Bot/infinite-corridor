@@ -38,14 +38,14 @@
 // for `share` of a hit, then not again by that slash for `tick` s (a per-foe tick, not every frame), through game.artBlow. At most
 // `pool` slashes live; a new one replaces the oldest. A fixed pool; each slash keeps a fixed list of the foes it last struck.
 //
-// FINDING IT (SENTINEL_FIND): first had as a rare world find, never forged; once found it joins the enemy drops (items.ts FOUND_LOOT). One fallen sentinel's harness per world in
-// the open world, laid after generation as the very last object of its section (game.ts loadArea, after the Strider Rig's wreck),
-// on a section chosen from the seed by a versioned hash and recorded the first time: the first candidate not yet explored, so
-// ground a journey has seen never changes. It is not gated by any Infinite tier and no tier gives it: every journey at every tier
-// has it waiting somewhere until it is taken.
+// FINDING IT (SENTINEL_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches (sky-hammer.ts tiered finds, the Sky
+// Crash's rules on this key and ring), never forged; once one is taken it joins the enemy drops (items.ts FOUND_LOOT). Tier t's
+// harness is chosen the first time tier t is reached, from the seed, among sections not yet explored, and laid after generation as
+// the very last object of its section (game.ts loadArea, with the other tiered finds), so ground a journey has seen never changes.
+// No tier gates it and no tier gives it.
 //
 // Save (additive at schema 14; ensureSentinelRig, called by types.ts freshSave and migrateSave): save.sentinelRig =
-//   { v: 1, unlocked: bool (found: it drops as loot from then on, items.ts FOUND_LOOT), find: null | { v, i, rx, ry, state: "waiting" | "opened", x?, y? } }.
+//   { v: 1, unlocked: bool (found: it drops as loot from then on, items.ts FOUND_LOOT), finds: [{ t, i, rx, ry, state: "waiting" | "opened" | "none", x?, y? }] }.
 //   The rig is an ordinary item. Unknown fields kept.
 // Exact resume: Broil's hold is saved at playerRuntime.sentinelBroil (savedBroil / restoreBroil) on elapsed time and ticks, and
 // resumes on the same ticks (with Attack no longer held after a reload it ends at once in its final burst, as the held Cyclone
@@ -54,8 +54,8 @@
 // Bounds: fixed pools made once per Game (game.sentinel) and reused: `cannon.pool` pulses, `EDGE.pool` slashes (each with
 // `EDGE.hits` foe slots), `BROIL.eruptions` picks, `BROIL.flashes` eruption flashes, `cannon.flashes` burst flashes. Nothing is
 // allocated per frame apart from Close View's capture closures; everything runs on the update's dt (pause and background stop it).
-import { hashSeed } from "./random.ts";
 import { circleTouchesSector } from "./melee-swing.ts";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
 
 export const SENTINEL_RIG = Object.freeze({
   name: "Sentinel Rig", key: "primary-sentinel-rig", property: "rig",
@@ -109,18 +109,18 @@ export const EDGE = Object.freeze({
   stun: .06,
 });
 // One find per world (the Strider Rig's pattern, strider-rig.ts STRIDER_FIND, on its own key).
-export const SENTINEL_FIND = Object.freeze({
-  v: 1, key: "sentinel-rig-find:v1", // a new placement rule takes a new key, never a change to this one
-  ring: Object.freeze({ min: 14, max: 26 }), // sections from Ember Refuge (|rx| + |ry|)
-  tries: 64, scent: 2, away: 5, edge: 2,
-  name: "A fallen sentinel's harness", opened: "An empty harness frame",
-  drawn: 1.5,
+export const SENTINEL_FIND = Object.freeze({ // one a tier (sky-hammer.ts tiered finds, SKY_HAMMER_FIND's rules), on its own key and a farther ring
+  v: 1, key: "sentinel-rig-find:v1", kind: "sentinelHarness", tiers: 40,
+  ring: Object.freeze({ min: 6, max: 12, perTier: 1, perTier2: 2, cap: 64 }), // |rx| + |ry| sections from Ember Refuge for tier t: [min + perTier t, max + perTier2 t]
+  tries: 48, scent: 2, away: 5, edge: 2,
+  name: "A fallen sentinel's harness", opened: "An empty harness frame", action: "Take the Sentinel Rig", drawn: 1.5,
+  scentText: (way) => `A low hum of servos and a cold blue glint: something mechanical stands watch to the ${way}, no more than 2 sections off.`,
 });
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const DEG = Math.PI / 180;
-export const isSentinelRig = (item) => !!item && (item.id === SENTINEL_RIG.key || item.name === SENTINEL_RIG.name);
+export const isSentinelRig = (item) => !!item && (item.id === SENTINEL_RIG.key || item.name === SENTINEL_RIG.name || String(item.id || "").startsWith(`${SENTINEL_RIG.key}-`));
 // Arms for `echoes` Echo glyphs in the rig.
 export const rigArmShare = (arms) => SENTINEL_RIG.arms.share[Math.max(1, Math.min(SENTINEL_RIG.arms.share.length, Math.floor(Number(arms) || 1))) - 1];
 export const rigArmsFor = (echoes) => { const A = SENTINEL_RIG.arms; return Math.max(A.base, Math.min(A.max, A.base + A.perEcho * Math.max(0, Math.floor(Number(echoes) || 0)))); };
@@ -147,74 +147,19 @@ export function rigChopHits(enemies, x, y, dx, dy, reach, chop, ok = null, open 
 }
 
 // ---------------------------------------------------------------- the save and the item
-function normalFind(f) {
-  if (!plain(f) || !Number.isInteger(f.rx) || !Number.isInteger(f.ry) || !["waiting", "opened"].includes(f.state)) return null;
-  const out = { ...f, v: SENTINEL_FIND.v, i: Math.max(0, Math.floor(Number(f.i) || 0)) };
-  if (!(Number.isFinite(out.x) && Number.isFinite(out.y))) { delete out.x; delete out.y; }
-  return out;
-}
-export function ensureSentinelRig(save) {
-  if (!save || typeof save !== "object") return null;
-  const raw = plain(save.sentinelRig) ? save.sentinelRig : {};
-  save.sentinelRig = { ...raw, v: 1, unlocked: raw.unlocked === true || raw.find?.state === "opened", find: normalFind(raw.find) };
-  return save.sentinelRig;
-}
-const record = (save) => (plain(save?.sentinelRig) && save.sentinelRig.v === 1 ? save.sentinelRig : ensureSentinelRig(save));
-export function sentinelItem(save) {
+export const ensureSentinelRig = (save) => ensureTierFinds(save, "sentinelRig", SENTINEL_FIND); // save.sentinelRig { v, unlocked, finds }
+// A found rig (the tier-t find): an epic piece at the Wayfarer's level and `above`.
+export function sentinelItem(save, t = 0) {
   const T = SENTINEL_RIG.item, level = Math.max(1, Math.floor(Number(save?.level) || 1)), power = level + T.above;
-  return { id: SENTINEL_RIG.key, name: SENTINEL_RIG.name, slot: "primary", power, basePower: power, upgradeRank: 0, property: SENTINEL_RIG.property, tier: T.tier, affixes: [] };
+  return { id: `${SENTINEL_RIG.key}-t${Math.max(0, Math.floor(Number(t) || 0))}`, name: SENTINEL_RIG.name, slot: "primary", power, basePower: power, upgradeRank: 0, property: SENTINEL_RIG.property, tier: T.tier, affixes: [] };
 }
 
-// ---------------------------------------------------------------- the find
-export function sentinelFindCandidate(seed, i) {
-  const h = hashSeed(`${seed}:${SENTINEL_FIND.key}:${i}`), R = SENTINEL_FIND.ring, d = R.min + (h % (R.max - R.min + 1)), t = (h >>> 8) % (4 * d), q = Math.floor(t / d), k = t % d;
-  return q === 0 ? { rx: d - k, ry: k } : q === 1 ? { rx: -k, ry: d - k } : q === 2 ? { rx: k - d, ry: -k } : { rx: k, ry: k - d };
-}
-export function chooseSentinelFind(save, from = 0) {
-  const F = record(save); if (!F) return null;
-  if (F.find && from <= F.find.i) return F.find;
-  const explored = plain(save.explored) ? save.explored : {};
-  for (let i = from; i < from + SENTINEL_FIND.tries; i++) { const c = sentinelFindCandidate(save.seed, i); if (!explored[`${c.rx},${c.ry}`]) return (F.find = { v: SENTINEL_FIND.v, i, rx: c.rx, ry: c.ry, state: "waiting" }); }
-  return F.find = null;
-}
-const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
-function openSpot(map, seed, rx, ry) {
-  const w = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: w / 2, y: h / 2 }, E = SENTINEL_FIND.edge;
-  const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), open = [];
-  for (const t of map.tiles) if (t && !t.blocked && !t.environment && !t.structure && !t.chasm && !t.elev && t.x >= E && t.y >= E && t.x < w - E && t.y < h - E && Math.hypot(t.x - entry.x, t.y - entry.y) >= SENTINEL_FIND.away && !taken.has(`${t.x},${t.y}`) && !HAZARD.test(String(t.kind))) open.push(t);
-  return open.length ? open[hashSeed(`${seed}:${SENTINEL_FIND.key}-at:${rx},${ry}`) % open.length] : null;
-}
-export const sentinelHarnessObject = (find) => ({ id: `sentinel-harness:${find.rx},${find.ry}`, kind: "sentinelHarness", name: find.state === "opened" ? SENTINEL_FIND.opened : SENTINEL_FIND.name, x: find.x, y: find.y, state: find.state === "opened" ? "opened" : "closed", actions: find.state === "opened" ? [] : ["open"], actionLabels: { open: "Take the Sentinel Rig" } });
-// The open world's harness (game.ts loadArea, the very last object laid in a section). `firstSeen`: no atlas record of this section
-// before this load. A waiting site that is a town, or has no open ground, passes to the next candidate.
-export function laySentinelFind(map, save, rx, ry, firstSeen) {
-  if (!map?.tiles?.length) return null;
-  const f = chooseSentinelFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
-  if (!Number.isFinite(f.x)) {
-    const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseSentinelFind(save, f.i + 1); return null; }
-    f.x = at.x; f.y = at.y;
-  }
-  if (map.objects?.some((o) => o.kind === "sentinelHarness")) return null;
-  const o = sentinelHarnessObject(f); (map.objects ||= []).push(o); return o;
-}
-export function sentinelScent(save, rx, ry) {
-  const f = save?.sentinelRig?.find; if (!f || f.state !== "waiting") return null;
-  const dx = f.rx - rx, dy = f.ry - ry; if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > SENTINEL_FIND.scent) return null;
-  const way = `${dy < 0 ? "north" : dy > 0 ? "south" : ""}${dx > 0 ? "east" : dx < 0 ? "west" : ""}`;
-  return `A low hum of servos and a cold blue glint: something mechanical stands watch to the ${way}, no more than ${SENTINEL_FIND.scent} sections off.`;
-}
-// Taking the rig. `store(item)` puts it in the pack (false: full, and the harness keeps it). { ok, first, item?, message }.
-export function openSentinelHarness(save, o, store) {
-  const F = record(save), f = F?.find;
-  if (o?.kind !== "sentinelHarness" || !f) return { ok: false, first: false, message: "Nothing here to take." };
-  if (f.state === "opened") { Object.assign(o, { state: "opened", actions: [], name: SENTINEL_FIND.opened }); return { ok: true, first: false, message: "Only the empty frame is left." }; }
-  const item = sentinelItem(save);
-  if (typeof store === "function" && store(item) === false) return { ok: false, first: false, message: "Your pack is full: make room to take the rig." };
-  Object.assign(o, { state: "opened", actions: [], name: SENTINEL_FIND.opened });
-  f.state = "opened"; F.unlocked = true; // from now on it can drop as loot (items.ts FOUND_LOOT)
-  return { ok: true, first: true, item, message: `A fallen sentinel's harness: its arms still answer. The ${SENTINEL_RIG.name} is in your pack. Each Echo glyph you socket in it wakes another arm, up to three.` };
-}
+// ---------------------------------------------------------------- the finds (one a tier: sky-hammer.ts tiered finds)
+export const laySentinelFinds = (map, save, tier, rx, ry, firstSeen) => layTierFinds(map, save, "sentinelRig", SENTINEL_FIND, tier, rx, ry, firstSeen);
+export const chooseSentinelFinds = (save, tier) => chooseTierFinds(save, "sentinelRig", SENTINEL_FIND, tier);
+export const sentinelScent = (save, rx, ry) => tierFindScent(save, "sentinelRig", SENTINEL_FIND, rx, ry);
+export const openSentinelHarness = (save, o, store) => openTierFind(save, "sentinelRig", SENTINEL_FIND, o, sentinelItem, store,
+  (t) => `A fallen sentinel's harness: its arms still answer (Infinite tier ${t}). The ${SENTINEL_RIG.name} is in your pack. Each Echo glyph you socket in it wakes another arm, up to three.`);
 
 // ---------------------------------------------------------------- runtime (game.sentinel, never saved but Broil's hold)
 const freshPulse = () => ({ on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, age: 0 });

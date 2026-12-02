@@ -68,7 +68,13 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // splitting the slots of crossings first entered from then on and adding none; the budget stays 0.12. Crossings pinned at version
 // 0 to 8 roll exactly as before; at version 9 a crossing holds a piece exactly where version 8 would, and only the shared slots of
 // that stretch are re-split. Nothing inside 71 walked or past 1000 straight-line changes.
-export const STORY_BUDGET = { version: 9, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12 }, firstTenGivesWay: 4 };
+// Story version 10 (2026-11-30, the daily narrative pass): Biscuits for a Wake joins the shared roll of the far realms (band
+// `beyond`, past FAR_REALMS.start straight-line) at the far threads' weight, 3, and is the first far thread with a home (lore.ts
+// ARCANA_REGIONS.sets.biscuits, east, 1000 to 1100 straight-line), so the Journal, a traveller's rumour and the compass can lead to
+// it. It splits the slots of crossings first entered from then on and adds none; the budget stays 0.12. Crossings pinned at version
+// 0 to 9 roll exactly as before; at version 10 a crossing holds a piece exactly where version 9 would, and only the far realms'
+// shared slots are re-split. Nothing inside 1000 straight-line changes.
+export const STORY_BUDGET = { version: 10, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
@@ -300,6 +306,23 @@ export const THREADS = {
       "The last is not a ribbon, only the card, pinned to the ground with a hairpin. \"Sent for again, and I went. It was very large, and very old, and very quiet, and I do not know how long it laboured; there was no night out there to count by. When it came I held it, and it was a boy, at the turn of the night, both well. I have tied my last ribbon on him. Let them say what he is.\"",
     ],
     ending: "Margery Tull was the midwife at Ebb Common for thirty years, and tied a red ribbon on every gate where a child came safe. Then she was sent for from farther out, by people she did not know, and then by mothers she could not have named, and she went, because a midwife goes. Every one she held was a child, ten fingers, crying, and every mother took back something else, a wren, a hare, a warmth in the grass, and none of them was wrong. Out where she went there are no gates, so the ribbons are tied on stones and thorns, faded nearly white. Something very large and very old wears one, somewhere, and is well." },
+  // The daily narrative pass (2026-11-30, story version 10; docs/narrative-bible.md section 6 item 7): Biscuits for a Wake. A far
+  // thread (band `beyond`), written for the Hollow Kin's country (far-realms.ts FAR_REALM_INFO monsterFolk: the people who do not
+  // blink), and the first far thread with a home (east, 1000 to 1100 straight-line). Funeral biscuits wrapped in white paper and
+  // sealed in black, the old way, for a slater of Harrow End whom nobody at home names any more: what his widow lets go of, slowly,
+  // comes out to people who sit up with it, and then she comes too, all at once. Section 1's "made of what is read and
+  // remembered" and the river's eddies (2026-11-07: what has passed collects elsewhere), and a seam in what the Hollow Kin are;
+  // none of it said. It does not end on the Wayfarer.
+  biscuits: { title: "Biscuits for a Wake", band: "beyond", relic: "biscuit", colour: "#e6dfcc", shared: { 10: ["beyond"] }, weight: { 10: 3 },
+    pieces: [
+      "A biscuit wrapped in white paper and sealed with black wax, the old way, for a funeral. On the paper, in a careful hand that seems to have copied every letter from somewhere: \"In memory of Jos Pellow, slater, of Harrow End. He whistled on roofs. Eat, and say his name.\" The biscuit is fresh. The thumb that pressed the wax left no lines in it.",
+      "Another, sealed the same. \"Jos Pellow fell from the chapel roof in his fortieth year and walked with a stick after, and still went up ladders when nobody was looking. This came to us in the night. We do not know who told it. We have set a place for him at the table.\"",
+      "A third. \"Jos Pellow married Bett Coyle late, in a wet April. She said his whistling was the only tune he knew and he did not know it. They had no children. He slated her mother's roof twice and would not be paid.\" Under it, smaller, the same name written over and over, Bett, Bett, Bett, like a hand trying the shape of a word it has taken to.",
+      "The paper is mostly empty. \"Less of him comes now, and what comes is smaller: a blue cup with a chip in the lip, a dog called Fly, the smell of slate after rain. Someone there is letting him go, slowly, and kindly. We keep what she lets go of. We sit up with it. We do not shut our eyes at a wake.\"",
+      "A fifth, sealed twice over. \"Bett Coyle has come to us this morning, all of her at once, the way they come when there is nobody left at home to let them go slowly. We have put her beside him. She knew the tune. She whistled it for us, and it was not a tune. We have baked for two.\"",
+      "No biscuit, only the paper, folded small, with a slate nail pressed into the wax. \"The wake for Jos Pellow and Bett Coyle is over. Nobody at Harrow End says either name now. There is nobody at Harrow End. We say them, in the mornings, before the hearths are lit. We have the whistling almost. Take this, for coming. That is the custom, we were told.\"",
+    ],
+    ending: "In the country where the people do not blink, they keep wakes for the dead of other places, the ones nobody at home names any more. Jos Pellow, slater, of Harrow End, came to them a little at a time while his widow grew old and let him go, and they sat up with every piece: the roof, the stick, the chipped blue cup, the dog called Fly. Then Bett Coyle came, all at once, and they baked for two. They say both names in the mornings now, before the hearths are lit. They have nearly got his whistling, which was never a tune." },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
@@ -367,6 +390,7 @@ export const THREAD_GIFTS = Object.freeze({
   washing: Object.freeze({ marks: 40, label: "40 marks, left on the post by the steps" }),
   turves: Object.freeze({ marks: 40, label: "40 marks, the price of a winter's peat, left under the last turf" }), // story version 8: the Washing's gift, no ability
   ribbons: Object.freeze({ marks: 60, label: "60 marks, her fees, folded in the last card" }), // story version 9: no ability; a little more than the near threads' gift, as it lies 71 or more sections out
+  biscuits: Object.freeze({ marks: 100, label: "100 marks, folded in the last paper, for coming" }), // story version 10: no ability; more than the deep reaches' 60, as it lies a thousand sections out
 });
 export const THREAD_ORDER = Object.keys(THREADS);
 const FIRST_THREADS = THREAD_ORDER.filter((id) => !THREADS[id].wave && !THREADS[id].shared); // the first ten (release 627): what a crossing offered then, it still offers
@@ -604,6 +628,7 @@ export const THREAD_TRAILS = Object.freeze({
   washing: Object.freeze({ radius: 40, notice: "DOWNSTREAM", unit: "bundles", lead: "Nell Ashby's washing, carried downstream" }),
   turves: Object.freeze({ radius: 40, notice: "OFF THE MOSS", unit: "turves", lead: "Hester Mayne's turves, carried off the moss" }), // story version 8
   ribbons: Object.freeze({ radius: 40, notice: "SENT FOR", unit: "ribbons", lead: "Margery Tull's ribbons, tied where a child came safe" }), // story version 9
+  biscuits: Object.freeze({ radius: 40, notice: "SITTING UP", unit: "papers", lead: "The wake papers for Jos Pellow, sealed in black" }), // story version 10
 });
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // Normalises save.lore.trails (thread-trails.ts), save.lore.threadDry (THREAD_CERTAIN) and save.lore.threadGifts when present, in place (types.ts freshSave and
