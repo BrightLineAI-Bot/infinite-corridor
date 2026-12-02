@@ -55,12 +55,12 @@ test('Close View: the whip hand\'s throw is zero at both ends, at its crack mark
   assert.ok(C.cock.hand[1] > .8 && C.cock.pitch > Math.PI / 2, 'the crack from high over the shoulder');
 });
 
-test('Close View: the lifted lash rolls out in its loop frames, then the S; reduced motion shows the S alone; models within budget', () => {
+test('Close View: the lifted lash rolls out in its loop frames, then the S, under reduced motion too (it stays on the swinging hand); models within budget', () => {
   const at = (k: number, step: number, still = false) => lashPresentation({ presentation: { reduceMotion: still }, player: { x: 1, y: 1, meleeUntil: 1240, meleeStrike: { shape: 'lash', dx: 1, dy: 0, range: 3.3, step } } }, 1000 + 240 * k).kind;
   assert.deepEqual([at(.05, 1), at(.3, 1), at(.6, 1)], ['whipLashFore0', 'whipLashFore1', 'whipLashFore']);
   assert.deepEqual([at(.05, 2), at(.3, 2), at(.6, 2)], ['whipLashBack0', 'whipLashBack1', 'whipLashBack']);
   assert.deepEqual([at(.05, 3), at(.3, 3), at(.6, 3)], ['whipLash0', 'whipLash1', 'whipLash']);
-  assert.equal(at(.05, 1, true), 'whipLashFore');
+  assert.deepEqual([at(.05, 1, true), at(.3, 1, true), at(.6, 1, true)], ['whipLashFore0', 'whipLashFore1', 'whipLashFore'], 'reduced motion: the same roll-out (2026-11-30: the arm keeps its swing)');
   for (const k of ['whipLash', 'whipLash0', 'whipLash1', 'whipLashFore', 'whipLashFore0', 'whipLashFore1', 'whipLashBack', 'whipLashBack0', 'whipLashBack1']) { assert.ok(modelSupported(k), k); assert.ok(modelTriangleCount(k) <= 64, `${k} ${modelTriangleCount(k)}`); }
   // while it is out the hero holds the grip alone (the hanging lash would swing round as a rod), in the same hand
   assert.deepEqual(CLOSE_VIEW_HELD_GEAR['drivers-whip-out'], CLOSE_VIEW_HELD_GEAR['drivers-whip']);
@@ -73,11 +73,18 @@ test('Close View hero: each lash wears its own throw (not the dagger clip), fini
   const male = decodeCloseViewHero(meta, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)), female = closeViewHeroBodyAsset(male, 'female');
   for (const asset of [male, female]) for (const reducedMotion of [false, true]) {
     const s: any = createHeroPoseState(asset), f: any = createHeroFrame(asset), keys = Object.keys(s);
-    for (const step of [1, 2, 3]) for (const phase of [0, .03, .2, .42, .6, .9]) {
-      const input = { nowMs: 1e5, reducedMotion, x: 3, y: 4, groundZ: .3, liftZ: 0, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, heldProfile: 'drivers-whip', handProfile: 'drivers-whip', action: { kind: 'melee', profile: 'melee', phase, durationMs: 240, primaryStep: step }, alpha: 1, tint: [1, 1, 1], hitFlash: 0 };
-      assert.equal(sampleCloseViewHero(asset, s, input, f), true);
-      assert.equal(s.clip, ['derived-whip-forehand', 'derived-whip-backhand', 'derived-whip-crack'][step - 1]);
-      for (const v of s.pose) assert.ok(Number.isFinite(v));
+    for (const step of [1, 2, 3]) { const seen: number[][] = [];
+      for (const phase of [0, .03, .2, .42, .6, .9]) {
+        const input = { nowMs: 1e5, reducedMotion, x: 3, y: 4, groundZ: .3, liftZ: 0, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, heldProfile: 'drivers-whip', handProfile: 'drivers-whip', action: { kind: 'melee', profile: 'melee', phase, durationMs: 240, primaryStep: step }, alpha: 1, tint: [1, 1, 1], hitFlash: 0 };
+        assert.equal(sampleCloseViewHero(asset, s, input, f), true);
+        assert.equal(s.clip, ['derived-whip-forehand', 'derived-whip-backhand', 'derived-whip-crack'][step - 1]);
+        for (const v of s.pose) assert.ok(Number.isFinite(v));
+        seen.push([...s.pose]);
+      }
+      // the arm swings through the throw under reduced motion as well (2026-11-30): the cock (.2 of the record, before the crack)
+      // and the follow-through (.6) are different poses, not one held crack frame faded in and out
+      const diff = seen[2].reduce((m, v, i) => Math.max(m, Math.abs(v - seen[4][i])), 0);
+      assert.ok(diff > .05, `step ${step} reduced ${reducedMotion}: the arm moves between the throw and the follow-through (${diff})`);
     }
     assert.deepEqual(Object.keys(s), keys, 'posing adds no field');
   }

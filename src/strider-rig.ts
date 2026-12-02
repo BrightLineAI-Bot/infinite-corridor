@@ -60,6 +60,15 @@ export const STRIDER_RIG = Object.freeze({
   // pace with her). At 0 the rig breaks: she is set down and it cannot be ridden until rebuilt from `rebuild` cinder iron (a press
   // of its slot in the field, or Sela's forge). It does not regrow on its own.
   plate: Object.freeze({ share: .5, soak: .22, rebuild: 4 }),
+  // Wall climbing (Tim, 2026-11-30): riding with Stegosaur's Grip (echoes.ts WALL_CLING) set, the stick pushed into a wall the
+  // cling could take (the same surfaces and the same exclusions: never a Great Castle's or sealed tower's tiles, nor a Pentagon but
+  // its outer faces and a balcony's side, never higher than its cap) grabs it, from the ground or in the air, with the legs on the
+  // wall, and climbs it: the stick into the wall climbs `speed` levels a second (where the ground has real levels), along it walks
+  // the rig along it at `along` x the stick, let go (or pushed off) drops off, as the cling's fall. It climbs at most `maxRise`
+  // levels over the ground it set out from (the drone's lift: vehicle-gates.ts DRONE_LIFT.max) and tops out onto a ledge it reaches
+  // (ground no higher than it has climbed). `seconds` of climbing in all, counted until the rig stands on ground again; then it
+  // drops off. The robot and the power suit climb it too (game.ts rigClimb*). It replaces the cling while riding.
+  wallClimb: Object.freeze({ seconds: 5, speed: 1.5, along: .55, maxRise: 5, into: .3, off: -.5, gripMs: 520, std: .62, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View sets the feet on a side wall's face `std` x the rig's spread out from the hub, `reach` x its height apart up it (and reaches them that far up or down a wall ahead or behind); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
   dodge: Object.freeze({ burstEvery: 5, burstDistance: 1.7, burstIframes: 480, flame: .42, puffs: 8, puffEvery: .035, puffLife: .45 }),
   // The look. Standard View: the saddle is `lift` tiles up and the rider sits `sink` below that (her waist on it, her shins
   // hanging below the hub), the legs reach `reach` out to a knee `knee` above the hub. Close View:
@@ -67,8 +76,28 @@ export const STRIDER_RIG = Object.freeze({
   // body bobs `bob` tiles at each plant, weighted by pace; standing, a slow `idle` shuffle (pace weight `idle.pace`, a cycle every
   // `idle.ms`); a dodge scurries (`dodge` ms a cycle). Climbing on, the rider settles: she starts `settle.drop` tiles high and
   // eases down onto the saddle over `settle.s` s. Reduced motion: no gait, no bob, no shuffle, no settle.
-  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }) }),
-  colors: Object.freeze({ leg: "#5d6670", legDark: "#2f343a", legHi: "#a3abb4", piston: "#d8dee5", foot: "#9aa3ac", seat: "#5a3e2b", dome: "#9aa3ac", domeDark: "#4b525a", joint: "#c9a24a", hub: "#4b525a", cowl: "#5d6670", cowlHi: "#aab3bc", gun: "#23272c", bullet: "#ffe08a", rocket: "#d8dee5", trail: "#ffb05a", tele: "rgba(255,96,170,", flame: "#ffb347", flameHot: "#fff1b8", smoke: "rgba(150,150,150," }),
+  // Standard View draws the rig's heights (its hub, saddle, knees and the robot's dome's seat) at `std` of those sizes, so the knees
+  // come up to about the rider's chest (Tim, 2026-11-30: the legs were too big), and its spread across at `stdWide`, so the legs
+  // still show either side of her; she still sits on the saddle (her waist `sink` below it).
+  // The burst dodge's look (`boost`, both views; Tim, 2026-11-30): the three legs gather toward the thrust and meet under the
+  // hub, the rig lifted `lift` tiles on it, easing in over `in` s, held to `hold` s, easing out over `out` s (the flame's life,
+  // dodge.flame, ends with it). Standard View: the feet meet `join` (x the rig's size) below the hub and `back` tiles behind it,
+  // the knees drawn in to `knee` of their reach, and the jet fires from those joined feet. Close View: the front leg bends in
+  // under the hub (`front`, radians about its hip) and the two back legs swing round behind (`yaw`) and trail out (`rear`), as
+  // if the thrust swept them back; the rig turns toward the thrust (its rider keeps her own heading) and the jet fires from
+  // the back of the hub between the trailing feet. Reduced motion: the gathered pose held still while the jet burns.
+  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, std: .45, stdWide: .85, bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }),
+    boost: Object.freeze({ in: .07, hold: .26, out: .16, lift: .12, join: .34, back: .2, depth: .3, knee: .45, front: 1.15, rear: .45, yaw: .7 }),
+    // Ember Form while riding (Tim, 2026-11-30): the rig grows with her by Ember Form's own scale (`ember.base` + `ember.rank` x
+    // its rank, the factor both views already grow her by: renderer.ts actor scale, close-view-player-presentation.ts
+    // playerFormPresentation) and turns into a burly mech lower body that takes her legs: a hip shell round her waist and three
+    // thick plated legs. The change runs over `s` s each way (eased); reduced motion swaps it at once. Standard View: the legs
+    // `thick` x as heavy, the knees `knee` x, the shell `shell` [width, depth below the hub] x her size. Close View: the mech
+    // (close-view-companion-models.ts striderMech) fades in over the rig as it grows, and she stands in it (her base `sink`
+    // tiles: the shell takes her to the hips) rather than sitting on the saddle. Only the Wayfarer: the robot and the power suit
+    // do not take Ember Form's look (both views draw them as they are), so their rig stays the plain one.
+    ember: Object.freeze({ base: 1.25, rank: .05, s: .45, thick: 2.4, knee: 1.8, shell: Object.freeze([.27, .14]), sink: 0 }) }),
+  colors: Object.freeze({ mech: Object.freeze({ plate: "#3d4248", plateHi: "#7a828b", dark: "#1d2024", glow: "#ff7a2a", hot: "#ffd08a", joint: "#b0602a" }), leg: "#5d6670", legDark: "#2f343a", legHi: "#a3abb4", piston: "#d8dee5", foot: "#9aa3ac", seat: "#5a3e2b", dome: "#9aa3ac", domeDark: "#4b525a", joint: "#c9a24a", hub: "#4b525a", cowl: "#5d6670", cowlHi: "#aab3bc", gun: "#23272c", bullet: "#ffe08a", rocket: "#d8dee5", trail: "#ffb05a", tele: "rgba(255,96,170,", flame: "#ffb347", flameHot: "#fff1b8", smoke: "rgba(150,150,150," }),
   say: Object.freeze({
     on: "You climb onto the Strider Rig.",
     off: "You step down from the Strider Rig.",
@@ -189,7 +218,7 @@ export function striderBlocked(game) {
 function stepOff(game, why = null) {
   const R = record(game.save); if (!R) return;
   R.riding = false; R.dodges = 0;
-  const K = game.strider; if (K) { K.salvo = 0; K.queue = 0; K.burst = false; K.cool = 0; }
+  const K = game.strider; if (K) { K.salvo = 0; K.queue = 0; K.burst = false; K.cool = 0; K.morph = 0; }
   if (game.player) { game.player.stepUp = 0; game.player.burstDodge = false; }
   if (why) game.message = why;
 }
@@ -240,7 +269,7 @@ const freshRocket = () => ({ on: false, sx: 0, sy: 0, tx: 0, ty: 0, t: 0, power:
 export function createStriderPool() {
   const G = STRIDER_RIG.gatling, Rk = STRIDER_RIG.rockets, D = STRIDER_RIG.dodge;
   return { shots: Array.from({ length: G.pool }, freshShot), rockets: Array.from({ length: Rk.pool }, freshRocket), puffs: Array.from({ length: D.puffs }, () => ({ on: false, x: 0, y: 0, life: 0 })),
-    flame: { on: false, life: 0, dx: 0, dy: 1 }, settle: 0, pick: new Array(Rk.count).fill(null), seen: null, dps: 0, own: 0, stamp: 1, since: 0, salvo: 0, queue: 0, gapLeft: 0, cool: 0, aimX: 1, aimY: 0, power: 0, puffAt: 0, map: null, burst: false, phase: 0, px: 0, py: 0, moving: false };
+    flame: { on: false, life: 0, dx: 0, dy: 1 }, settle: 0, morph: 0, ember: 1, pick: new Array(Rk.count).fill(null), seen: null, dps: 0, own: 0, stamp: 1, since: 0, salvo: 0, queue: 0, gapLeft: 0, cool: 0, aimX: 1, aimY: 0, power: 0, puffAt: 0, map: null, burst: false, phase: 0, px: 0, py: 0, moving: false };
 }
 const pool = (game) => (game.strider ||= createStriderPool());
 const foeOk = (game, e) => (typeof game.miteFoeOk === "function" ? game.miteFoeOk(e) : !!e && !e.dead && e.hp > 0);
@@ -304,6 +333,9 @@ export function tickStrider(game, dt, now = 0) {
     const aim = v.aim || (typeof game.artAim === "function" ? game.artAim(null) : null) || game.save.lastAim || { x: 1, y: 0 }, l = Math.hypot(aim.x, aim.y) || 1;
     S.aimX = aim.x / l; S.aimY = aim.y / l; S.power = striderBulletPower(game, S, S.since); S.since = 0; S.queue = G.count; S.gapLeft = 0; S.cool = G.rate; } }
   S.settle = Math.max(0, (Number(S.settle) || 0) - t);
+  // Ember Form's mech (STRIDER_RIG.view.ember): toward 1 while she rides in Ember Form, back to 0 after, over `s` s (reduced motion: at once)
+  { const ember = on && emberRider(game), E = STRIDER_RIG.view.ember; if (ember) S.ember = emberScale(game.save); const to = ember ? 1 : 0;
+    S.morph = game.presentation?.reduceMotion || game.presentation?.safeMode ? to : to > S.morph ? Math.min(to, S.morph + t / E.s) : Math.max(to, S.morph - t / E.s); }
   S.cool = Math.max(0, S.cool - t); S.since = Math.min(G.cover, S.since + t);
   if (S.queue > 0) { S.gapLeft -= t; while (S.queue > 0 && S.gapLeft <= 0) { fireBullet(game, S, G.count - S.queue); S.queue--; S.gapLeft += G.gap; } }
   // the rockets' clock runs while a foe is near
@@ -336,17 +368,18 @@ export function tickStrider(game, dt, now = 0) {
 }
 // The rule a rocket's blast and its telegraph share: a foe whose middle is within `rockets.radius` of the landing point.
 export const striderInBlast = (r, e) => Math.hypot(e.x - r.tx, e.y - r.ty) <= STRIDER_RIG.rockets.radius;
-export function clearStrider(game) { const K = game?.strider; if (!K) return; for (const q of K.shots) q.on = false; for (const q of K.rockets) { q.on = false; q.burst = 0; } for (const q of K.puffs) q.on = false; K.flame.on = false; K.queue = 0; K.salvo = 0; K.cool = 0; if (game.player) game.player.burstDodge = false; }
+export function clearStrider(game) { const K = game?.strider; if (!K) return; for (const q of K.shots) q.on = false; for (const q of K.rockets) { q.on = false; q.burst = 0; } for (const q of K.puffs) q.on = false; K.flame.on = false; K.queue = 0; K.salvo = 0; K.cool = 0; K.morph = 0; if (game.player) game.player.burstDodge = false; }
 // Exact resume: the clocks (shots in flight are dropped).
 export function savedStrider(game) {
   const K = game?.strider, p = game?.player, now = Number(game?.lastUpdateNow) || 0; if (!K && !p?.burstDodge) return null;
-  return { v: 1, salvo: K ? K.salvo : 0, cool: K ? K.cool : 0, dps: K ? K.dps : 0, since: K ? K.since : 0, burst: !!p?.burstDodge && now < (p.dodgeUntil || 0), flame: K?.flame?.on ? K.flame.life : 0, fdx: K?.flame?.dx || 0, fdy: K?.flame?.dy || 0 };
+  return { v: 1, salvo: K ? K.salvo : 0, cool: K ? K.cool : 0, dps: K ? K.dps : 0, since: K ? K.since : 0, burst: !!p?.burstDodge && now < (p.dodgeUntil || 0), flame: K?.flame?.on ? K.flame.life : 0, fdx: K?.flame?.dx || 0, fdy: K?.flame?.dy || 0, morph: K ? K.morph : 0, ember: K ? K.ember : 1 };
 }
 export function restoreStrider(game, r) {
   const K = pool(game); clearStrider(game); K.map = game.map; K.seen = game.player?.attackVisual || null;
   if (!plain(r) || r.v !== 1) return false;
   K.salvo = num(r.salvo, 0, STRIDER_RIG.rockets.every); K.cool = num(r.cool, 0, STRIDER_RIG.gatling.rate); K.dps = num(r.dps, 0, 1e12); K.since = num(r.since, 0, STRIDER_RIG.gatling.cover);
   if (game.player) game.player.burstDodge = r.burst === true && striderRiding(game.save);
+  K.morph = striderRiding(game.save) ? num(r.morph, 0, 1) : 0; K.ember = num(r.ember, 1, 2, 1); // Ember Form's mech, mid-change as it was
   const fl = num(r.flame, 0, STRIDER_RIG.dodge.flame); if (fl > 0) { K.flame.on = true; K.flame.life = fl; K.flame.dx = num(r.fdx, -1, 1); K.flame.dy = num(r.fdy, -1, 1); }
   return true;
 }
@@ -377,54 +410,121 @@ export function striderStdGait(game, now) {
   const p = game?.player, still = !!(game?.presentation?.reduceMotion || game?.presentation?.safeMode);
   return striderGait((Number(p?.walkPhase) || 0) * Math.PI, game?.strider?.moving === true ? 1 : 0, now - (Number(game?.presentationPausedMs) || 0), now < (Number(p?.dodgeUntil) || 0), still);
 }
+// Ember Form (constellation.ts APERTURE_SKILLS['ember-form']) on the Wayfarer herself (not the robot or the power suit, which
+// keep their own look in both views): the rig's mech, and her growth factor, the one both views grow her by.
+const ease = (k) => { const t = Math.max(0, Math.min(1, k)); return t * t * (3 - 2 * t); };
+const emberRider = (game) => { const a = game?.save?.magicSkills?.active; return a?.id === "ember-form" && Number(a.remaining) > 0 && !(typeof game.mechUp === "function" ? game.mechUp() : game.save?.mech?.active === true); };
+export const emberScale = (save) => { const E = STRIDER_RIG.view.ember; return E.base + E.rank * Math.max(1, Math.min(3, Math.floor(Number(save?.magicSkills?.active?.rank) || 1))); };
+// The mech's look this frame: `m` 0..1 (the change, eased) and `scale` (the rig's growth, 1 to Ember Form's factor with it).
+// One record, reused (no allocation).
+const MORPH = { m: 0, scale: 1 };
+export function striderMorph(game) {
+  const K = game?.strider, raw = striderRiding(game?.save) && K ? Math.max(0, Math.min(1, Number(K.morph) || 0)) : 0;
+  MORPH.m = ease(raw); MORPH.scale = 1 + ((Number(K?.ember) || 1) - 1) * MORPH.m; return MORPH;
+}
+// On a wall (game.ts rigClimb*: a hold with `climb`): which way the wall is and a stepping gait from the height climbed. One record.
+const CLIMB = { nx: 0, ny: 0, phase: 0, pace: 0, bob: 0 };
+export function striderClimbLook(game) {
+  const c = game?.wallCling; if (!c?.climb || !striderRiding(game.save)) return null;
+  CLIMB.nx = c.nx; CLIMB.ny = c.ny; CLIMB.phase = (Number(c.z) || 0) * STRIDER_RIG.wallClimb.gait; CLIMB.pace = game.presentation?.reduceMotion || game.presentation?.safeMode ? 0 : .8; CLIMB.bob = 0; return CLIMB;
+}
+// The burst dodge's gather this frame (both views; STRIDER_RIG.view.boost): `g` 0..1 (eased in, held, eased out over the
+// flame's life; 1 throughout under reduced motion), the thrust's heading (`dx`, `dy`, unit, along the dodge) and the rig's
+// `lift` (tiles). It reads only the jet's clock (game.strider.flame, which pause stops and exact resume restores). One
+// record, reused (no allocation).
+const BOOST = { g: 0, dx: 1, dy: 0, lift: 0 };
+export function striderBoost(game) {
+  const F = game?.strider?.flame, B = STRIDER_RIG.view.boost; BOOST.g = 0; BOOST.lift = 0;
+  if (!F?.on || !striderRiding(game.save)) return BOOST;
+  const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), e = STRIDER_RIG.dodge.flame - Math.max(0, Number(F.life) || 0), l = Math.hypot(F.dx, F.dy);
+  BOOST.g = still ? 1 : e < B.hold ? ease(e / B.in) : 1 - ease((e - B.hold) / B.out);
+  if (l > 1e-6) { BOOST.dx = F.dx / l; BOOST.dy = F.dy / l; } else { BOOST.dx = 0; BOOST.dy = 1; }
+  BOOST.lift = B.lift * BOOST.g; return BOOST;
+}
+// Standard View: how far the rider is raised above where her feet would stand (tiles): the saddle's height at the rig's
+// Standard View size less her waist's `sink`, with the gait's bob, the settle and the burst's lift (renderer.ts `seat`).
+export const striderStdRaise = (game, now) => { const V = STRIDER_RIG.view, her = emberRider(game) ? emberScale(game.save) : 1; return V.lift * V.std * striderMorph(game).scale - V.sink * her + striderStdGait(game, now).bob + striderSettle(game) + striderBoost(game).lift; }; // Ember Form: she is `her` x as big (her waist higher on her) and the rig grows with her
+// Standard View: where the burst's jet fires from, the gathered feet (tiles from her feet's point, (p.x + .5, p.y + .82)),
+// with the gather `b` from striderBoost. Written into one scratch point.
+const JET_AT = { x: 0, y: 0 };
+export function striderStdJetAt(b, bob = 0) {
+  const V = STRIDER_RIG.view, B = V.boost, hub = V.lift * V.std + bob + b.lift, k = b.g;
+  JET_AT.x = -b.dx * B.back * k; JET_AT.y = -hub + V.std * (V.lift * .35 + (B.join - V.lift * .35) * k) - b.dy * B.back * B.depth * k; // the back of the hub, down to the joined feet as they gather (behind her in depth, up or down the screen, only `depth` of that)
+  return JET_AT;
+}
 const LEG_SEGS = 3;
 // Standard View: the three machined legs, behind the rider. (cx, foot) is where her feet would stand, in pixels; `s` a tile in
 // pixels; `gait` from striderStdGait. Each leg: a hip joint on the hub, a plated thigh up to a brass knee (a piston across it),
 // a plated shin down and a tapered steel foot; lifted in turn and swung forward while lifted, set down and pushed back.
-export function drawStriderLegsStd(ctx, cx, foot, s, gait, facing) {
-  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, hubY = foot - s * (V.lift + (gait?.bob || 0)) - s * .02, side = facing === "left" ? -1 : facing === "right" ? 1 : 0, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0;
-  const ph = gait?.phase || 0, w = gait?.pace || 0;
+// `boost` (striderBoost; optional): the burst's gather, the feet drawn together under the hub (`boost.join` below it, `back`
+// behind it along the thrust) and the knees in, the rig lifted. Everything of the rig is at `view.std` of its size (`s` x std).
+// `morph` (striderMorph; optional): Ember Form's mech, the rig grown by `morph.scale` and its legs thickened by `m` (the heavy
+// mech plating and its ember-lit joints past halfway).
+// `climb` (striderClimbLook; optional): on a wall (STRIDER_RIG.wallClimb), the legs turned onto it: toward a wall to the side the
+// whole leg set swings round the hub until the feet grip its face; toward a wall ahead or behind the feet reach up (or down) onto it.
+export function drawStriderLegsStd(ctx, cx, foot0, s0, gait, facing, boost = null, morph = null, climb = null) {
+  const V = STRIDER_RIG.view, B = V.boost, EM = V.ember, mm = morph?.m || 0, th = 1 + (EM.thick - 1) * mm, kn = 1 + (EM.knee - 1) * mm, heavy = mm > .5, C0 = STRIDER_RIG.colors, M = C0.mech, s = s0 * V.std * (morph?.scale || 1), sw = s0 * V.stdWide * (morph?.scale || 1) /* across: the legs' spread, wider than their height so they show beside her */, gk = boost?.g || 0, up0 = s0 * ((gait?.bob || 0) + (boost?.lift || 0)), foot = foot0, hubY = foot - s * V.lift - up0 - s * .02, side = facing === "left" ? -1 : facing === "right" ? 1 : 0, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0;
+  const ph = gait?.phase || 0, w = (gait?.pace || 0) * (1 - gk), jx = cx - (boost?.dx || 0) * s0 * B.back * gk, jy = hubY + s * B.join - (boost?.dy || 0) * s0 * B.back * B.depth * gk;
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.fillStyle = "#0000003a"; ctx.beginPath(); ctx.ellipse(cx, foot + s * .04, s * .44, s * .11, 0, 0, 7); ctx.fill();
+  const cnx = climb ? climb.nx || 0 : 0, cny = climb ? climb.ny || 0 : 0;
+  if (!climb) { ctx.fillStyle = "#0000003a"; ctx.beginPath(); ctx.ellipse(cx, foot + s * .04, sw * .44 * (1 - .35 * gk), s * .11 * (1 - .35 * gk), 0, 0, 7); ctx.fill(); }
   for (let k = 0; k < LEG_SEGS; k++) {
     // k 0: the leg ahead (toward the facing), 1 and 2 behind to either side; seen from above and a little in front
     const ax = k === 0 ? side * .1 : k === 1 ? -.9 : .9, ay = k === 0 ? (fwd || .25) * .55 : -.18 - fwd * .2, phase = ph - k * 2.0944, up = Math.max(0, Math.sin(phase)) * w, slide = Math.cos(phase) * w * .09;
-    const lift = up * s * .16, fx = cx + ax * s * V.reach + (side * slide) * s, fy = foot + ay * s * .2 + fwd * slide * s - lift;
-    const hx = cx + ax * s * .13, hy = hubY + ay * s * .05, kx = cx + ax * s * V.reach * .7 + side * slide * s * .5, ky = hubY - s * V.knee - lift * .4 + ay * s * .08;
+    const lift = up * s * .16, fx0 = cx + ax * sw * V.reach + (side * slide) * sw, fy0 = foot + ay * s * .2 + fwd * slide * s - lift + cny * s * STRIDER_RIG.wallClimb.reach; // on a wall ahead or behind: the feet up (or down) onto its face
+    let hx = cx + ax * sw * .13, hy = hubY + ay * s * .05, kx0 = cx + ax * sw * V.reach * .7 + side * slide * sw * .5, ky0 = hubY - s * V.knee - lift * .4 + ay * s * .08, fxw = fx0, fyw = fy0;
+    if (cnx) { const W = STRIDER_RIG.wallClimb; fxw = cx + cnx * sw * W.std; fyw = hubY - s * W.reach + k * s * W.reach * .75 - lift; kx0 = cx + cnx * sw * W.std * .45; ky0 = (hubY + fyw) / 2 - s * V.knee * .55; hx = cx + cnx * sw * .1; } // on a wall to the side: the three feet up its face, one above another, the knees bent out between
+    // gathered: each foot to the meeting point (a hair apart, so three feet read), each knee drawn in and dropped toward the hub
+    const fx = fxw + (jx + ax * sw * .04 - fxw) * gk, fy = fyw + (jy + ay * s * .02 - fyw) * gk;
+    const kx = kx0 + (cx + ax * sw * V.reach * B.knee - (boost?.dx || 0) * s * .1 - kx0) * gk, ky = ky0 + (hubY - s * V.knee * B.knee - (boost?.dy || 0) * s * .1 - ky0) * gk;
     const depth = ay < 0 ? .82 : 1; ctx.globalAlpha = depth;
+    const dark = heavy ? M.dark : C0.legDark, plate = heavy ? M.plate : C0.leg, hi = heavy ? M.plateHi : C0.legHi; // Ember Form's mech: heavier, darker plate
     // the thigh: a plate with a lit edge
-    ctx.strokeStyle = C.legDark; ctx.lineWidth = Math.max(2.5, s * .085); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
-    ctx.strokeStyle = C.leg; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
-    ctx.strokeStyle = C.legHi; ctx.lineWidth = Math.max(1, s * .016); ctx.beginPath(); ctx.moveTo(hx + (kx - hx) * .2, hy + (ky - hy) * .2 - s * .015); ctx.lineTo(kx - (kx - hx) * .15, ky - (ky - hy) * .15 - s * .015); ctx.stroke();
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(2.5, sw * .085 * th); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.strokeStyle = plate; ctx.lineWidth = Math.max(1.5, sw * .05 * th); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.strokeStyle = hi; ctx.lineWidth = Math.max(1, sw * .016 * th); ctx.beginPath(); ctx.moveTo(hx + (kx - hx) * .2, hy + (ky - hy) * .2 - s * .015); ctx.lineTo(kx - (kx - hx) * .15, ky - (ky - hy) * .15 - s * .015); ctx.stroke();
     // the shin: tapering down, its plate seam, then the foot
     const sx = kx + (fx - kx) * .78, sy = ky + (fy - ky) * .78;
-    ctx.fillStyle = C.leg; ctx.beginPath(); ctx.moveTo(kx - s * .035, ky); ctx.lineTo(kx + s * .035, ky); ctx.lineTo(sx + s * .02, sy); ctx.lineTo(sx - s * .02, sy); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = C.legDark; ctx.lineWidth = Math.max(1, s * .012); ctx.beginPath(); ctx.moveTo(kx + (sx - kx) * .45 - s * .03, ky + (sy - ky) * .45); ctx.lineTo(kx + (sx - kx) * .45 + s * .03, ky + (sy - ky) * .45); ctx.stroke();
-    ctx.fillStyle = C.foot; ctx.beginPath(); ctx.moveTo(sx - s * .022, sy); ctx.lineTo(sx + s * .022, sy); ctx.lineTo(fx, fy + s * .02); ctx.closePath(); ctx.fill();
+    const ka = sw * .035 * th, kb = sw * .02 * th, fw = sw * .022 * th;
+    ctx.fillStyle = plate; ctx.beginPath(); ctx.moveTo(kx - ka, ky); ctx.lineTo(kx + ka, ky); ctx.lineTo(sx + kb, sy); ctx.lineTo(sx - kb, sy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = heavy ? M.glow : C0.legDark; ctx.lineWidth = Math.max(1, sw * .012 * kn); ctx.beginPath(); ctx.moveTo(kx + (sx - kx) * .45 - ka * .85, ky + (sy - ky) * .45); ctx.lineTo(kx + (sx - kx) * .45 + ka * .85, ky + (sy - ky) * .45); ctx.stroke(); // the shin's seam (Ember: a glowing vent)
+    ctx.fillStyle = heavy ? M.plateHi : C0.foot; ctx.beginPath(); ctx.moveTo(sx - fw, sy); ctx.lineTo(sx + fw, sy); ctx.lineTo(fx + fw * .9 * mm, fy + s * .02); ctx.lineTo(fx - fw * .9 * mm, fy + s * .02); ctx.closePath(); ctx.fill(); // the foot (the mech's: a broad hoof)
     // the piston across the knee, and the knee
-    ctx.strokeStyle = C.piston; ctx.lineWidth = Math.max(1, s * .018); ctx.beginPath(); ctx.moveTo(hx + (kx - hx) * .55, hy + (ky - hy) * .55 + s * .03); ctx.lineTo(kx + (sx - kx) * .35, ky + (sy - ky) * .35); ctx.stroke();
-    ctx.fillStyle = C.joint; ctx.beginPath(); ctx.arc(kx, ky, Math.max(1.5, s * .038), 0, 7); ctx.fill(); ctx.fillStyle = C.legDark; ctx.beginPath(); ctx.arc(kx, ky, Math.max(.8, s * .014), 0, 7); ctx.fill();
+    ctx.strokeStyle = C0.piston; ctx.lineWidth = Math.max(1, sw * .018 * th); ctx.beginPath(); ctx.moveTo(hx + (kx - hx) * .55, hy + (ky - hy) * .55 + s * .03); ctx.lineTo(kx + (sx - kx) * .35, ky + (sy - ky) * .35); ctx.stroke();
+    ctx.fillStyle = heavy ? M.joint : C0.joint; ctx.beginPath(); ctx.arc(kx, ky, Math.max(1.5, sw * .038 * kn), 0, 7); ctx.fill(); ctx.fillStyle = heavy ? M.glow : C0.legDark; ctx.beginPath(); ctx.arc(kx, ky, Math.max(.8, sw * .014 * kn), 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1; ctx.restore();
 }
 // The hub and saddle over her lap (after the body), her knees forward over the saddle's front and her shins down (she sits), the
 // hip gun and the rocket rack. `rider`: "wayfarer", "suit" (the power armor's plating on the knees) or "dome" (the robot: no lap).
-export function drawStriderSeatStd(ctx, cx, foot, s, facing, attacking, rider = "wayfarer", gait = null) {
-  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, cy = foot - s * (V.lift + (gait?.bob || 0)), side = facing === "left" ? -1 : 1, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
+// `morph` (striderMorph): Ember Form's mech. The rig grown with her (`morph.scale`), its hub bulked out, and a plated hip shell
+// closing round her waist and legs from the hub down (it grows down over them as `m` rises), ember vents in it: her bottom
+// half taken into the mech. `her`: her own size (Ember Form's factor while it holds).
+export function drawStriderSeatStd(ctx, cx, foot, s0, facing, attacking, rider = "wayfarer", gait = null, boost = null, morph = null, her = 1) {
+  const V = STRIDER_RIG.view, EM = V.ember, C = STRIDER_RIG.colors, M = C.mech, mm = morph?.m || 0, s = s0 * V.std * (morph?.scale || 1), sw = s0 * V.stdWide * (morph?.scale || 1), cy = foot - s * V.lift - s0 * ((gait?.bob || 0) + (boost?.lift || 0)), side = facing === "left" ? -1 : 1, fwd = facing === "up" ? -1 : facing === "down" ? 1 : 0, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
   ctx.save();
-  ctx.fillStyle = C.hub; ctx.beginPath(); ctx.ellipse(cx, cy + s * .02, s * .2, s * .1, 0, 0, 7); ctx.fill(); // the hub under the seat
-  ctx.fillStyle = C.joint; ctx.fillRect(cx - s * .2, cy - s * .01, s * .4, s * .025); // its brass ring
-  if (rider !== "dome") {
-    ctx.fillStyle = C.seat; ctx.beginPath(); ctx.ellipse(cx, cy - s * .06, s * .2, s * .07, 0, 0, 7); ctx.fill(); // the saddle
-    const leg = rider === "suit" ? "#7d858e" : "#33322d", knee = rider === "suit" ? "#aab3bc" : "#4a473f";
-    if (lat) { // seen from the side: the thigh along the saddle toward the facing, the knee over its front edge
-      ctx.fillStyle = leg; ctx.fillRect(lat > 0 ? cx - s * .04 : cx - s * .2, cy - s * .12, s * .24, s * .075);
-      ctx.fillStyle = knee; ctx.beginPath(); ctx.arc(cx + lat * s * .2, cy - s * .085, s * .045, 0, 7); ctx.fill();
-    } else if (fwd > 0) for (const k of [-1, 1]) { ctx.fillStyle = knee; ctx.beginPath(); ctx.arc(cx + k * s * .08, cy - s * .07, s * .05, 0, 7); ctx.fill(); } // from the front: both knees over the saddle
+  const bulk = 1 + .45 * mm;
+  ctx.fillStyle = mm > .5 ? M.plate : C.hub; ctx.beginPath(); ctx.ellipse(cx, cy + s * .02, sw * .2 * bulk, s * .1 * bulk, 0, 0, 7); ctx.fill(); // the hub under the seat
+  ctx.fillStyle = mm > .5 ? M.glow : C.joint; ctx.fillRect(cx - sw * .2 * bulk, cy - s * .01, sw * .4 * bulk, s * .025 * bulk); // its brass ring (Ember: a glowing band)
+  if (rider === "wayfarer" && mm > 0) { // Ember Form's mech: the hip shell round her lower half
+    const r = s0 * her, hw = r * EM.shell[0], top = cy - r * .1, bot = top + (foot + r * EM.shell[1] - s0 * .1 - top) * mm;
+    ctx.fillStyle = M.dark; ctx.beginPath(); ctx.moveTo(cx - hw, top); ctx.lineTo(cx + hw, top); ctx.lineTo(cx + hw * .82, bot); ctx.lineTo(cx - hw * .82, bot); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = M.plate; ctx.beginPath(); ctx.moveTo(cx - hw * .86, top + r * .03); ctx.lineTo(cx + hw * .86, top + r * .03); ctx.lineTo(cx + hw * .7, bot - r * .02); ctx.lineTo(cx - hw * .7, bot - r * .02); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = M.plateHi; ctx.fillRect(cx - hw * .86, top + r * .03, hw * 1.72, Math.max(1, r * .025)); // the shell's lit rim
+    ctx.fillStyle = M.glow; for (let i = 1; i <= 2; i++) { const y = top + (bot - top) * i / 3; ctx.fillRect(cx - hw * .5, y, hw, Math.max(1, r * .02)); } // its ember vents
+    if (lat) { ctx.fillStyle = M.plateHi; ctx.beginPath(); ctx.arc(cx + lat * hw * .6, top + (bot - top) * .3, r * .07 * mm, 0, 7); ctx.fill(); } // a knee guard toward the facing
   }
-  ctx.fillStyle = C.gun; const gx = cx + side * s * .2, gy = cy + s * .02; ctx.fillRect(side > 0 ? gx : gx - s * .2, gy - s * .03, s * .2, s * .06);
-  ctx.fillStyle = C.rocket; ctx.fillRect(cx - side * s * .28 - s * .05, cy - s * .1, s * .1, s * .09); // the rocket rack
-  if (attacking) { ctx.fillStyle = C.bullet; ctx.beginPath(); ctx.arc(gx + side * s * .21, gy, s * .04, 0, 7); ctx.fill(); }
+  if (rider !== "dome" && mm < 1) {
+    ctx.fillStyle = C.seat; ctx.beginPath(); ctx.ellipse(cx, cy - s * .06, sw * .2, s * .07, 0, 0, 7); ctx.fill(); // the saddle
+    const leg = rider === "suit" ? "#7d858e" : "#33322d", knee = rider === "suit" ? "#aab3bc" : "#4a473f", r = s0; // her lap is her own size, not the rig's
+    if (lat) { // seen from the side: the thigh along the saddle toward the facing, the knee over its front edge
+      ctx.fillStyle = leg; ctx.fillRect(lat > 0 ? cx - r * .04 : cx - r * .2, cy - s * .06 - r * .06, r * .24, r * .075);
+      ctx.fillStyle = knee; ctx.beginPath(); ctx.arc(cx + lat * r * .2, cy - s * .06 - r * .025, r * .045, 0, 7); ctx.fill();
+    } else if (fwd > 0) for (const k of [-1, 1]) { ctx.fillStyle = knee; ctx.beginPath(); ctx.arc(cx + k * r * .08, cy - s * .06 - r * .01, r * .05, 0, 7); ctx.fill(); } // from the front: both knees over the saddle
+  }
+  ctx.fillStyle = C.gun; const gx = cx + side * sw * .2, gy = cy + s * .02; ctx.fillRect(side > 0 ? gx : gx - sw * .2, gy - s * .03, sw * .2, s * .06);
+  ctx.fillStyle = C.rocket; ctx.fillRect(cx - side * sw * .28 - sw * .05, cy - s * .1, sw * .1, s * .09); // the rocket rack
+  if (attacking) { ctx.fillStyle = C.bullet; ctx.beginPath(); ctx.arc(gx + side * sw * .21, gy, s * .04, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 // The rig's plating under it (Standard View, while riding and worn): a slate bar, as the robot's plating bar.
@@ -435,8 +535,8 @@ export function drawStriderPlateStd(ctx, cx, foot, s, plate) {
 }
 // The robot on the rig (Standard View): a tall capsule hull on the hub, banded, one round lit eye toward the facing. (cx, base) is
 // the hub's top in pixels.
-export function drawStriderDomeStd(ctx, cx, foot, s, facing, now = 0, still = false, gait = null) {
-  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, base = foot - s * (V.lift + (gait?.bob || 0)) - s * .04, w = s * .27, h = s * .78, top = base - h, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
+export function drawStriderDomeStd(ctx, cx, foot, s0, facing, now = 0, still = false, gait = null, boost = null) {
+  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, s = s0 /* the robot is its own size; it sits on the rig's (smaller) hub */, base = foot - s * V.std * V.lift - s * ((gait?.bob || 0) + (boost?.lift || 0)) - s * V.std * .04, w = s * .27, h = s * .78, top = base - h, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
   ctx.save();
   const g = ctx.createLinearGradient(cx - w, 0, cx + w, 0); g.addColorStop(0, C.domeDark); g.addColorStop(.45, C.dome); g.addColorStop(1, C.domeDark);
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - w, base); ctx.lineTo(cx - w, top + w); ctx.arc(cx, top + w, w, Math.PI, 0); ctx.lineTo(cx + w, base); ctx.ellipse(cx, base, w, w * .3, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
@@ -448,6 +548,8 @@ export function drawStriderDomeStd(ctx, cx, foot, s, facing, now = 0, still = fa
 }
 // Both views' effects (combat-visuals.ts; Close View lays them on its floor and stands the jet up): the telegraphs, rockets,
 // bullets, the jet and its smoke.
+// Standard View's jet fires from the rig (striderStdJetAt: the back of the hub, then the feet as they gather), never from
+// the rider; Close View's lifted jet (striderJetPresentation) from the back of the hub.
 export function drawStrider(ctx, game, toScreen, s, t, capture = null) {
   const K = game.strider; if (!K) return;
   const C = STRIDER_RIG.colors, Rk = STRIDER_RIG.rockets, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
@@ -470,7 +572,7 @@ export function drawStrider(ctx, game, toScreen, s, t, capture = null) {
     const F = K.flame, p = game.player;
     if (F.on && p) {
       const captured = capture?.captureActor?.({ source: F, x: p.x + .5, y: p.y + .82, lift: 0, height: .8, draw: () => {}, sample: () => striderJetPresentation(game) });
-      if (!captured) { PT.x = p.x + .5; PT.y = p.y + .82 - STRIDER_RIG.view.lift; const [x, y] = toScreen(PT), k = Math.max(0, F.life / STRIDER_RIG.dodge.flame), L = s * (still ? .5 : .35 + .35 * k + .06 * Math.sin(t * 60));
+      if (!captured) { const J = striderStdJetAt(striderBoost(game)); PT.x = p.x + .5 + J.x; PT.y = p.y + .82 + J.y; const [x, y] = toScreen(PT), k = Math.max(0, F.life / STRIDER_RIG.dodge.flame), L = s * (still ? .5 : .35 + .35 * k + .06 * Math.sin(t * 60));
         const bx = -F.dx, by = -F.dy, nx = -by, ny = bx; ctx.globalAlpha = still ? k : Math.min(1, k * 1.6);
         ctx.fillStyle = C.flame; ctx.beginPath(); ctx.moveTo(x + nx * s * .1, y + ny * s * .1); ctx.lineTo(x + bx * L, y + by * L); ctx.lineTo(x - nx * s * .1, y - ny * s * .1); ctx.closePath(); ctx.fill();
         ctx.fillStyle = C.flameHot; ctx.beginPath(); ctx.moveTo(x + nx * s * .05, y + ny * s * .05); ctx.lineTo(x + bx * L * .55, y + by * L * .55); ctx.lineTo(x - nx * s * .05, y - ny * s * .05); ctx.closePath(); ctx.fill(); }
