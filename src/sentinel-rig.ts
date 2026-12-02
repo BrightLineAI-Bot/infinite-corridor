@@ -492,7 +492,7 @@ export function drawSentinel(ctx, game, toScreen, s, t, capture = null) {
       if (c.side && p && e >= 0 && e < V.chopMs + V.settleMs) {
         const chop = rigChop(c.side), u = still ? 1 : smooth(e / V.chopMs), k = e < V.chopMs ? 1 : 1 - (e - V.chopMs) / V.settleMs, aim = Math.atan2(c.ay, c.ax), a0 = aim + chop.from * DEG, a1 = aim + (chop.from + (chop.to - chop.from) * u) * DEG;
         PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), R = (game.attackProfile?.shape === "rig" ? game.attackProfile.range : SENTINEL_RIG.profile.range) * s, r0 = SENTINEL_RIG.hilt * s, ccw = a1 < a0;
-        ctx.globalAlpha = .26 * k; ctx.fillStyle = C.slash; ctx.beginPath(); ctx.arc(x, y, R, a0, a1, ccw); ctx.arc(x, y, r0, a1, a0, !ccw); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = .13 * k; ctx.fillStyle = C.slash; ctx.beginPath(); ctx.arc(x, y, R, a0, a1, ccw); ctx.arc(x, y, r0, a1, a0, !ccw); ctx.closePath(); ctx.fill(); // a faint fill (pass 5: the full-strength fan read as garish)
         ctx.globalAlpha = .8 * k; ctx.strokeStyle = C.slashCore; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.arc(x, y, R * .92, a0, a1, ccw); ctx.stroke(); ctx.globalAlpha = 1; } }
     for (const f of K.flashes) {
       if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.12 - .25 * k);
@@ -509,7 +509,7 @@ export function drawSentinel(ctx, game, toScreen, s, t, capture = null) {
         ctx.globalAlpha = k; ctx.strokeStyle = C.slashCore; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.moveTo(x - ux * L * .8, y - uy * L * .8); ctx.lineTo(x + ux * L * .8, y + uy * L * .8); ctx.stroke();
         ctx.fillStyle = C.slashCore; for (const q of [1, -1]) { const d = L * (1.05 + (still ? 0 : .35 * (1 - k))); ctx.fillRect(x + ux * d * q - s * .025, y + uy * d * q - s * .025, s * .05, s * .05); }
         continue; }
-      ctx.globalAlpha = (f.kind === "final" ? .32 : .42) * k; ctx.fillStyle = f.kind === "final" ? C.ring : C.pulse; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      ctx.globalAlpha = (f.kind === "final" ? .2 : .24) * k; // pass 5: a lighter fill, the ring carries the burst ctx.fillStyle = f.kind === "final" ? C.ring : C.pulse; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = C.pulseCore; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -517,7 +517,10 @@ export function drawSentinel(ctx, game, toScreen, s, t, capture = null) {
       if (!q.on) continue; const k = Math.max(0, Math.min(1, (EDGE.life - q.age) / EDGE.fade, q.age / .06));
       const captured = capture?.captureActor?.({ source: q, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2, lift: .55, height: .4, draw: () => {}, sample: () => slashPresentation(q) });
       PT.x = q.cx; PT.y = q.cy; const [cx, cy] = toScreen(PT), R = EDGE.radius * s, lift = captured ? 0 : s * .35;
-      ctx.globalAlpha = (captured ? .35 : .55) * k; ctx.strokeStyle = C.slash; ctx.lineWidth = Math.max(3, s * EDGE.width * 1.4); ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(cx, cy - lift, R, q.a0 < q.a1 ? q.a0 : q.a1, q.a0 < q.a1 ? q.a1 : q.a0); ctx.stroke();
+      const lo = q.a0 < q.a1 ? q.a0 : q.a1, hi = q.a0 < q.a1 ? q.a1 : q.a0; ctx.lineCap = "round"; // pass 5: a crystal blade of light, not a thick band: a soft halo, a thin bright core, faceted shards along it
+      ctx.globalAlpha = (captured ? .18 : .26) * k; ctx.strokeStyle = C.slash; ctx.lineWidth = Math.max(3, s * EDGE.width * 1.2); ctx.beginPath(); ctx.arc(cx, cy - lift, R, lo, hi); ctx.stroke();
+      ctx.globalAlpha = (captured ? .5 : .8) * k; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.arc(cx, cy - lift, R, lo, hi); ctx.stroke();
+      ctx.fillStyle = C.slashCore; for (let i = 1; i < 5; i++) { const a = lo + (hi - lo) * i / 5, x = cx + Math.cos(a) * R, y = cy - lift + Math.sin(a) * R, h = s * (.07 + .03 * (i % 2)), w = s * .025; ctx.globalAlpha = .9 * k; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h * .6); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill(); }
       if (!captured) { ctx.globalAlpha = k; ctx.strokeStyle = C.slashCore; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.arc(cx, cy - lift, R, q.a0 < q.a1 ? q.a0 : q.a1, q.a0 < q.a1 ? q.a1 : q.a0); ctx.stroke(); }
     }
     ctx.globalAlpha = 1;
