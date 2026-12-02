@@ -45,8 +45,9 @@ vec3 wraithHood(vec3 c) {
 // shape reads; the source's mask and hair turn to old gold (the Headdress over them), the lenses dark under the gold mask.
 vec3 asceticSkin(vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
-  vec3 skin=mix(vec3(.56,.43,.33),vec3(.88,.73,.57),smoothstep(.04,.6,l))*(.88+.12*smoothstep(.0,.45,l));
-  return skin*mix(.66,1.06,smoothstep(.05,.75,turn))+vec3(.04,.0,.0)*(1.0-turn); // sallow, the turn from the eye deepened so the thin limbs and ribs read
+  // the painted outfit's shading kept only as a faint mottle (its seams and collar must not read), the form from the turn alone
+  vec3 skin=mix(vec3(.70,.54,.41),vec3(.84,.68,.53),.55+.45*smoothstep(.04,.5,l));
+  return skin*mix(.5,1.05,smoothstep(.0,.8,turn))+vec3(.07,.01,.0)*(1.0-turn)*(1.0-turn); // warm in the hollows, so the thin limbs and ribs read
 }
 vec3 asceticGold(vec3 c) {
   if(v_class==4) return vec3(.10,.06,.02);

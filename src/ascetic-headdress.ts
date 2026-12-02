@@ -289,9 +289,10 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
       ctx.globalAlpha = Al.fringe * drain; ctx.strokeStyle = L.crimson; ctx.lineWidth = Math.max(2, s * .2); poolPath(ctx, x, y, R * .95, sq, t, still); ctx.stroke(); // the wet fringe inside the rim
       const c = Math.cos(rot), sn = Math.sin(rot); ctx.lineCap = "round"; ctx.lineJoin = "round";
       for (let pass = 0; pass < 2; pass++) { // the veins: a dark bed, then the lit vessel, a pulse running out along it on each beat
-        ctx.globalAlpha = (pass ? .55 + .4 * beat : .7) * drain; ctx.strokeStyle = pass ? L.vein : L.deep; ctx.lineWidth = Math.max(1, s * (pass ? .045 : .12));
+        ctx.globalAlpha = (pass ? .38 + .38 * beat : .42) * drain; ctx.strokeStyle = pass ? L.vein : L.deep; ctx.lineWidth = Math.max(1, s * (pass ? .022 : .07));
         if (pass && !low && !still) { ctx.setLineDash([s * .35, s * .5]); ctx.lineDashOffset = -((t % G.beat) / G.beat) * s * .85; }
-        ctx.beginPath(); for (const v of VEINS) for (let i = 0; i < v.length; i += 2) { const u = v[i] * c - v[i + 1] * sn, w = v[i] * sn + v[i + 1] * c, px = x + u * R * .97, py = y + w * R * .97 * sq; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.beginPath(); for (const v of VEINS) { let qx = 0, qy = 0; for (let i = 0; i < v.length; i += 2) { const u = v[i] * c - v[i + 1] * sn, w = v[i] * sn + v[i + 1] * c, px = x + u * R * .97, py = y + w * R * .97 * sq; // curved through the midpoints: vessels, not wires
+          if (!i) ctx.moveTo(px, py); else if (i + 2 >= v.length) ctx.quadraticCurveTo(qx, qy, px, py); else ctx.quadraticCurveTo(qx, qy, (qx + px) / 2, (qy + py) / 2); qx = px; qy = py; } }
         ctx.stroke(); ctx.setLineDash([]); }
       ctx.globalAlpha = .5 * drain; ctx.strokeStyle = L.goldDark; ctx.lineWidth = Math.max(1.5, s * .07); poolPath(ctx, x, y, R * 1.02, sq, t, still); ctx.stroke(); // the rim: an old-gold bed
       ctx.globalAlpha = .9 * drain; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .028); poolPath(ctx, x, y, R * 1.02, sq, t, still); ctx.stroke(); // and its bright line

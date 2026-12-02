@@ -374,7 +374,7 @@ const asceticKit=[],asceticKitF=[];
   // the crown: a band round the brow and a fan of rays behind it
   const B=C.crown.band,band=[],ring=(y)=>Array.from({length:B.sides},(_,k)=>{const a=k*Math.PI*2/B.sides;return[Math.sin(a)*B.rx,y,B.cz+Math.cos(a)*B.rz];});
   const lo=ring(B.y),hi=ring(B.y+B.h);for(let k=0;k<B.sides;k++){const j=(k+1)%B.sides;quad(band,lo[k],lo[j],hi[j],hi[k]);}
-  both(3,K.goldDark,[0,B.y+B.h/2,B.cz],band);
+  both(3,K.gold,[0,B.y+B.h/2,B.cz],band);
   const R=C.crown,rays=[];
   for(let i=0;i<R.rays;i++){const t=(i/(R.rays-1)-.5)*R.spread,len=i%2?R.short:R.long,bx=Math.sin(t)*B.rx*.92,bz=B.cz+Math.cos(t)*B.rz*.55-.05,by=B.y+B.h*.6,ux=Math.sin(t)*.55,uy=Math.cos(t*.7),tip=[bx+ux*len*.5,by+uy*len,bz+R.lean*len],w=R.base,side=[Math.cos(t)*w,0,-Math.sin(t)*w*.3];
     const l=[bx-side[0],by,bz-side[2]],r=[bx+side[0],by,bz+side[2]],back=[bx,by+.01,bz-.025];rays.push(l,r,tip,r,back,tip);} // two faces, each blade reads from in front and behind
