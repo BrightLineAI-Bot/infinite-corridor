@@ -210,3 +210,10 @@ test('Close View: in the roster, within the beast budgets at every tier, its sta
   assert.ok(CLOSE_VIEW_BEASTS.ankylo);
   for (const tier of ['full', 'balanced', 'low']) for (const m of [ankyloMesh(tier), ankyloStatueMesh(tier)]) { assert.ok(m.triangles <= BEAST_SLOT.triangles[tier], `${tier}: ${m.triangles}`); assert.ok(m.vertexCount < 65536); }
 });
+test('exact resume: a confused foe keeps its confusion through a reload, and the Echo\'s clock resumes as time left', () => {
+  const s = freshSave(); s.seed = 'R'; const g = new Game(s, 0); g.rx = 9; g.enemies = [];
+  for (let ry = 9; ry < 40 && !g.enemies.length; ry++) { g.ry = ry; g.loadArea('overworld'); }
+  const q = g.enemies[0]; assert.ok(q); q.ankyloDaze = 2.25; q.ankyloInfight = true; q.ankyloStrike = .4; g.player.echoAnkyloAt = 5000; g.snapshotArea(false);
+  const r = new Game(deserializeSave(serializeSave(g.exportSnapshot(3000))), 9000), b = r.enemies.find((x) => x.id === q.id);
+  assert.equal(b.ankyloDaze, 2.25); assert.equal(b.ankyloInfight, true); assert.equal(b.ankyloStrike, .4); assert.equal(r.player.echoAnkyloAt, 11000);
+});
