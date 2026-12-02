@@ -13,6 +13,8 @@ import { drawOrbit } from "./orbit-volley.ts";
 import { drawToolForms, drawOrrery, shotFade } from "./tool-forms.ts";
 import { drawQuandrix } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { drawStrider } from "./strider-rig.ts"; // the Strider Rig (2026-11-30)
+import { drawSentinel } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
+import { drawZipcaster } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): rockets, their bursts, Rocket Rain
 import { drawMites } from "./infector-mite.ts"; // the Infector Mite (2026-11-29)
 import { drawCrippleSpells } from "./cripple-spells.ts";
 import { drawCrippleClones, lashPresentation } from "./drivers-whip.ts";
@@ -129,6 +131,8 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawStormWinder(ctx, game, toScreen, s, t, projectedShots); // the Storm Winder: portals on the ground, the teleport's bolt and Mystical Armor's mantle
   drawAsceticEffects(ctx, game, toScreen, s, t, projectedShots); // the Ascetic's Headdress: Tainted Ground under, the Wave, eruptions, the gauge ring
   drawSkyHammerEffects(ctx, game, toScreen, s, t, projectedShots); // the Sky Crash: impacts and craters, novas, afterimages falling, the spears and the Senses pips // Plague Mines: the gas under, then the novas, spikes and the mines (Close View: squat pods)
+  drawSentinel(ctx, game, toScreen, s, t, projectedShots); // the Sentinel Rig: pulses and bursts, Broil's eruptions and final burst, Edge's slashes (Close View: slashes and pulses stood up)
+  drawZipcaster(ctx, game, toScreen, s, t, projectedShots); // the Zipcaster: telegraphs, bursts, falling and homing rockets (Close View: rockets stood up)
   drawCrippleClones(ctx, game, toScreen, s, t, projectedShots); // the Driver's Whip: the Cripple clones (Close View: green-lit wraiths), their lashes and Breach the Multiverse's blasts
   if (projectedShots?.captureActor) { const lp = game.player; if (lashPresentation(game, projectedShots.now ?? game.lastUpdateNow ?? 0)) projectedShots.captureActor({ source: lp.meleeStrike, x: lp.x + .5, y: lp.y + .82, height: 1.2, draw: () => {}, sample: (now) => lashPresentation(game, now) }); } // Close View: the lash lifted off the floor while it cracks
   if (game.rite && game.area === "overworld") drawRiteFire(ctx, toScreen, s, t); // the Rite of Ascendancy: fire round the section's edges

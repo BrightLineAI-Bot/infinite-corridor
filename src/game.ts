@@ -95,7 +95,7 @@ import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, c
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
-import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, weaponScaling, toolScaling } from "./items.ts";
+import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
@@ -150,6 +150,8 @@ import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
+import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
+import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
@@ -1544,6 +1546,11 @@ export function scaledBonus(save, scaling, channel = "melee", derived = characte
   const ranks = scalingRanks(scaling, statRank, save); if (ranks == null) return base; // items.ts SCALING_BLENDS: a two-stat blend reads the weighted ranks
   return base + (ranks - statRank(save, magic ? "Focus" : "Might")) * k;
 }
+// Might Mastery as a piece's scaling reads it: whole for a Might piece; for a piece that reads a blend of stats (items.ts SCALING_BLENDS) at its BLEND_MASTERY share, none for any other (brawler-spells.ts mightMastery).
+export function scalingMight(save, scaling) {
+  if (scaling === "might") return mightMastery(save);
+  const k = Number(BLEND_MASTERY[scaling]) || 0; return k > 0 ? 1 + (mightMastery(save) - 1) * k : 1;
+}
 // The cadence of an ordinary press (a weapon without a weighted swing) and of a tool shot, before glyphs and armor speed.
 // `heldWaitMs` (2026-11-30, Tim: "I hit an enemy 3 times... then I hold the attack button, and it won't create the Transpose
 // sigil"): a press the primary cannot take yet (its cadence, or a weighted swing short of its chain point) that is still HELD
@@ -1557,7 +1564,7 @@ export const PRIMARY_PRESS = Object.freeze({ ms: 420, heldWaitMs: 1000 }), TOOL_
 // (the same sums primaryAttack, fistPower and fireSecondary use), its reach and arc or its range, its pace, and for armor and
 // charms what they give to resistance. `item` replaces the slot's piece (a smith's preview reads its outcome the same way).
 // Each row is { id, label, value, text, better }: `value` is the number compared, `better` "higher" or "lower".
-const GEAR_SHAPES = { cone: "sweep", thrust: "thrust", arc: "arc", daggers: "paired cuts", staff: "spectral hands", lash: "lash", slam: "slam" };
+const GEAR_SHAPES = { cone: "sweep", thrust: "thrust", arc: "arc", daggers: "paired cuts", staff: "spectral hands", lash: "lash", slam: "slam", rig: "arm chop" };
 const r2 = (n) => Math.round(n * 100) / 100;
 export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   if (!item) return [];
@@ -1576,7 +1583,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
     const bonus = scaledBonus(s, weaponScaling(item), "melee", d), base = fists ? IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower : p.damage, hit = wayfarerDamage(base + bonus);
     row("hit", "Damage a hit", hit, `${hit}`);
-    const shares = fists ? IRON_FISTS.punches.map((q) => q.share) : swing ? swing.steps.map((q) => q.share) : isDriversWhip(item) ? DRIVERS_WHIP.steps.map((q) => q.share) /* the whip's three lashes (drivers-whip.ts) */ : null;
+    const shares = fists ? IRON_FISTS.punches.map((q) => q.share) : swing ? swing.steps.map((q) => q.share) : isDriversWhip(item) ? DRIVERS_WHIP.steps.map((q) => q.share) /* the whip's three lashes (drivers-whip.ts) */ : isSentinelRig(item) ? [SENTINEL_RIG.chops.left.share, SENTINEL_RIG.chops.right.share, SENTINEL_RIG.cannon.share] /* the rig's left chop, right chop and cannon (sentinel-rig.ts) */ : null;
     if (shares) row("combo", fists ? "Punches" : "Combo", shares.reduce((a, b) => a + b, 0), shares.map((q) => `×${q}`).join(" · "));
     row("reach", "Reach", p.range * (1 + d.attackReach), `${r2(p.range * (1 + d.attackReach))} tiles`);
     row("arc", "Arc", p.arc, `${p.arc}° ${GEAR_SHAPES[p.shape] || p.shape}`);
@@ -1588,7 +1595,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     if (w) {
       const magic = w.damageType === "magic", bonus = scaledBonus(s, toolScaling(item), magic ? "magic" : "melee", d);
       const shot = w.brawlerTool ? Math.round(IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower + bonus) : Math.round(w.damage + bonus), n = Math.max(1, Number(w.pellets) || 1);
-      row("hit", w.brawlerTool ? "Damage a blow" : w.plagueMines ? "Damage a mine" /* plague-mines.ts: its nova, before the gas */ : "Damage a shot", shot * n, `${shot}${n > 1 ? ` ×${n}` : ""} ${magic ? "magic" : "physical"}`);
+      row("hit", w.brawlerTool ? "Damage a blow" : w.plagueMines ? "Damage a mine" /* plague-mines.ts: its nova, before the gas */ : w.zipcaster ? "Damage a rocket" /* zipcaster.ts */ : "Damage a shot", shot * n, `${shot}${n > 1 ? ` ×${n}` : ""} ${magic ? "magic" : "physical"}`);
       if (!w.brawlerTool && !w.orrery && w.speed > 0) row("range", "Range", w.speed * w.lifetime * (1 + d.attackReach), `${r2(w.speed * w.lifetime * (1 + d.attackReach))} tiles`);
       if (!w.brawlerTool && !w.orrery) { const sec = w.cooldown ?? TOOL_PRESS.ms / 1000; row("pace", "Pace", sec, `${r2(sec)} s a ${w.plagueMines ? "mine" : "shot"}`, "lower"); }
       if (w.radius) row("blast", "Blast", w.radius, `${w.radius} tiles`);
@@ -3543,6 +3550,7 @@ export class Game {
     if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
     if (s.playerRuntime.stormWinder || this.stormWinder) restoreStormWinder(this, s.playerRuntime.stormWinder, now); // the Storm Winder: the hold's wait, Mystical Armor, a lasting portal
+    if (this.sentinel) clearSentinel(this); if (s.playerRuntime.sentinelBroil && this.player.hp > 0) restoreBroil(this, s.playerRuntime.sentinelBroil); // the Sentinel Rig: a Broil held resumes on its ticks (Attack is no longer held, so it ends in its burst)
     if (s.playerRuntime.striderRig || this.strider) restoreStrider(this, s.playerRuntime.striderRig); // the Strider Rig: the salvo clock and a burst dodge resume
     if (s.playerRuntime.infectorMites || this.mites) restoreMites(this, s.playerRuntime.infectorMites); // the Infector Mite: the live mites resume where they were
     this.crippleVortex = this.player.hp > 0 ? normalizeVortex(s.playerRuntime.crippleVortex) : null; // Cripple Vortex: the aura resumes with its time left
@@ -4588,7 +4596,7 @@ export class Game {
     if (area === "overworld") { layWhipFind(this.map, this.save, this.rx, this.ry, this._whipFirstSeen === true); this._whipFirstSeen = false; const scent = whipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Driver's post (drivers-whip.ts DRIVERS_WHIP_FIND): after the hive, the very last object of its section, on new ground only
     if (area === "overworld") { layMinesFind(this.map, this.save, this.rx, this.ry, this._minesFirstSeen === true); this._minesFirstSeen = false; const scent = minesScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND): after the Driver's post, the very last object of its section, on new ground only
     if (area === "overworld") { layStriderFind(this.map, this.save, this.rx, this.ry, this._striderFirstSeen === true); this._striderFirstSeen = false; const scent = striderScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Strider Rig's wreck (strider-rig.ts STRIDER_FIND): after the plague-sower's cairn, the very last object of its section, on new ground only
-    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
+    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines */ laySentinelFinds(this.map, this.save, tier, this.rx, this.ry, first); layZipFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Sentinel Rig's harness and the Zipcaster's cache (2026-11-30): one a tier, the same rules, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry) || sentinelScent(this.save, this.rx, this.ry) || zipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
@@ -4750,6 +4758,7 @@ export class Game {
         ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
         skyHammer:savedSkyHammer(this), // the Sky Crash (sky-hammer.ts): Heightened Senses' stacks
         stormWinder:savedStormWinder(this, clock), // the Storm Winder (storm-winder.ts): the hold's wait, Mystical Armor and a lasting portal in its area
+        sentinelBroil:savedBroil(this), // the Sentinel Rig (sentinel-rig.ts): Technomancer's Broil held, on its own clock and ticks
         striderRig:savedStrider(this), // the Strider Rig (strider-rig.ts): its salvo clock and a burst dodge under way
         infectorMites:savedMites(this), // the Infector Mite (infector-mite.ts): the live mites, exactly resumed
         crippleVortex:this.crippleVortex?savedVortex(this.crippleVortex):(Number.isInteger(this.save.session.playerRuntime.crippleVortex?.v)&&this.save.session.playerRuntime.crippleVortex.v>CRIPPLE_VORTEX.v?structuredClone(this.save.session.playerRuntime.crippleVortex):null), // Cripple Vortex (cripple-spells.ts): its time left, exactly resumed (a newer record kept opaque)
@@ -5529,6 +5538,33 @@ export class Game {
   }
   storeFoundWhip(item) { const r = storeInventoryItem(this.save, normalizeSockets({ ...item }), true); return r?.stored !== false; }
   forgeWhip() { const r = forgeDriversWhip(this.save, (item) => this.storeFoundWhip(item)); this.message = r.message; return r; }
+  // The Sentinel Rig (sentinel-rig.ts): its arms (1 + the Echo glyphs in it, at most 3, counted as the Iron Fists count theirs), and
+  // Technomancer's Broil's hold (weapon-arts.ts begins it: the charge is spent; game.artPower is its power).
+  rigArms() { return rigArmsFor(hostLoadout(this.save, "melee").count("echo")); }
+  rigEquipped() { return isSentinelRig(this.save.equipment?.primary); }
+  broilHoldBegin(now = this.lastUpdateNow || 0) {
+    const p = this.player; if (!this.rigEquipped() || !(p.hp > 0) || this.artBlocked(now) || broilOn(this)) return false;
+    const d = this.artAim(null); if (!broilBegin(this, now, this.artPower(now), d)) return false;
+    p.attackUntil = now + BROIL.poseMs; p.meleeUntil = 0; p.meleeStrike = null; this.clearAttackBuffer(); this.cancelConsumeVisual("attack"); cancelCastVisual(p);
+    this.artVisual(now, d, "broil", BROIL.poseMs); this.message = `${BROIL.name}!`;
+    return true;
+  }
+  broilEnded(now, secs) { this.message = `${BROIL.name}: ${secs.toFixed(1)} s, a final burst!`; }
+  // The Zipcaster (zipcaster.ts): in hand; a rocket's power ((damage + the tool bonus of Might and Finesse) x Might Mastery at the
+  // hybrid's share x tool glyph damage x armour attack damage x Ember Form, Spellblade, Charged Air and Shadow Boxing while they
+  // hold, as the Might tools take them); its blast's scale (Charged Air's widening, the Great Sweep's size passive, and Ember Form's
+  // reach); its Echo glyphs (each one more rocket); a blow (the tool glyphs, on-hit effects); the shot's look.
+  zipOn() { return isZipcaster(this.save.equipment?.secondary); }
+  zipEchoes() { return hostLoadout(this.save, "tool").count("echo"); }
+  zipPower(now = this.lastUpdateNow || 0) {
+    const CA = FIELD_PASSIVES["charged-air"], SB = FIELD_PASSIVES.spellblade, air = fieldOn(this.save, "charged-air") && this.spellRunning(now), boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null;
+    return ZIPCASTER.share * this.toolMight() * this.emberScale() * (ZIPCASTER.damage + this.toolBonus("melee")) * this.glyphLoadout("tool").mods.damage * (1 + armorGlyphBonus(this.save).attackDamage)
+      * (this.spellbladeOn(now) ? 1 + SB.damage : 1) * (air ? 1 + CA.damage : 1) * (1 + (boxing?.damage || 0));
+  }
+  zipBlastScale(now = this.lastUpdateNow || 0) { return (fieldOn(this.save, "charged-air") && this.spellRunning(now) ? FIELD_PASSIVES["charged-air"].blast : 1) * (1 + characterStats(this.save).skillReach); }
+  zipBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) { return this.mineBlow(e, amount, now, true, stun); } // the tool's blow: tool glyphs, a hit with on-hit effects, the Wayfarer's damage scale (as Plague Mines')
+  zipFired(now, d, n = 1) { const p = this.player; p.attackUntil = now + 220; p.meleeUntil = 0; p.meleeStrike = null; const v = stampAttackVisual(p, "emitter", 220, d); if (v) v.toolAppearance = { v: 1, kind: "zipcaster" }; }
+  zipRain(now) { this.message = "Rocket Rain!"; }
   // Plague Mines (plague-mines.ts): in hand; a mine's power ((damage + the Finesse tool bonus) x tool glyph damage x armour attack
   // damage) and its gas's Cripple strength; a blow (`full`: a hit, with glyph procs and on-hit effects; else a gas tick, which
   // takes the foe's damage-taken multiple as every damage over time does); the toss's look; the found or forged satchel.
@@ -6640,6 +6676,8 @@ export class Game {
     if (o.kind === "fallenStar") { const r = openFallenStar(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `fallen-star:${o.tier}`, r.message, "The Sky Crash"); this.sync(); return r; } // the Sky Crash (sky-hammer.ts)
     if (o.kind === "hermitShrine") { const r = openHermitShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `hermit-shrine:${o.tier}`, r.message, ASCETIC.name); this.sync(); return r; } // the Ascetic's Headdress (ascetic-headdress.ts)
     if (o.kind === "stormCairn") { const r = openStormCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `storm-cairn:${o.tier}`, r.message, "The Storm Winder"); this.sync(); return r; } // the Storm Winder (storm-winder.ts)
+    if (o.kind === "sentinelHarness") { const r = openSentinelHarness(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `sentinel-harness:${o.tier}`, r.message, "The Sentinel Rig"); this.sync(); return r; } // the Sentinel Rig (sentinel-rig.ts)
+    if (o.kind === "zipCache") { const r = openZipCache(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `zip-cache:${o.tier}`, r.message, "The Zipcaster"); this.sync(); return r; } // the Zipcaster (zipcaster.ts)
     if (o.kind === "striderWreck") { const r = openStriderWreck(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "strider-wreck", r.message, "The Strider Rig"); this.sync(); return r; } // the Strider Rig (strider-rig.ts)
     if (o.kind === "miteHive") { const r = openMiteHive(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "infector-hive", r.message, "The Infector Mite"); this.sync(); return r; } // the Infector Mite (infector-mite.ts)
     if (o.kind === "wardrobeCache") { const r = openWardrobeCache(this.save, o); this.message = r.message; if (r.first && r.skin) journalOnce(this.save, `wardrobe-cache:${o.site}`, `${r.message.replace(/ Wear it from Pack → Wardrobe\./, "")}`, "The Wardrobe"); this.sync(); return r; } // cosmetics.ts: one skin not owned yet
@@ -7302,6 +7340,7 @@ export class Game {
     this.effects = [];
     clearMites(this); // the Infector Mite: a death ends the mites out
     clearStrider(this); dismountStrider(this); // the Strider Rig: a death puts her off it and ends its shots
+    clearSentinel(this); clearZipcaster(this); // the Sentinel Rig's pulses, slashes and Broil; the Zipcaster's rockets and rain
     clearCrippleClones(this); // and the Cripple clones
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
     clearSkyHammer(this, false); clearStormWinder(this, true); // the Sky Crash's spears and Senses; the Storm Winder's portals and Mystical Armor
@@ -10534,6 +10573,7 @@ export class Game {
     const glyphs = this.glyphLoadout("melee");
     if (!echo && now < (this.player.attackReadyAt || 0)) return [];
     if (!echo && this.artRush) return []; // 2026-11-14: the Lava Slash rush owns the body until its slam
+    if (!echo && broilOn(this)) return []; // sentinel-rig.ts: Technomancer's Broil holds the arms in the ground
     if (!echo && !this._shadowArrive && (this.shadowDash || (now < (this.boxingUntil || 0) && this.shadowDashBegin(primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range, now)))) return []; // release 485; 2026-11-14: Shadow Boxing charges to the foe (SHADOW_DASH) and this press lands on arrival (shadowDashLand)
     if (!committed && !echo && this.skyHammerOn()) return this.hammerSlam(now, _direction); // sky-hammer.ts: a slow, heavy slam and its light spears (its own cadence and Echo afterimages)
     const acceptedCooldown=PRIMARY_PRESS.ms*glyphs.mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed);
@@ -10553,6 +10593,11 @@ export class Game {
     const whip = !committed && !followCut && profile.shape === "lash" && isDriversWhip(this.save.equipment.primary);
     if (whip && !echo) this.whipCombo = { step: nextWhipStep(this.whipCombo, now), at: now };
     const lash = whip ? whipStep(this.whipCombo?.step || 1) : null;
+    // The Sentinel Rig (sentinel-rig.ts SENTINEL_RIG): a press is the cycle's next step for the arms it has (left chop, right chop,
+    // the cannon); a chop strikes its sector, the cannon fires a pulse. Its Echo glyphs are arms, never delayed copies (below).
+    const rig = !committed && !followCut && profile.shape === "rig" && isSentinelRig(this.save.equipment.primary);
+    if (rig && !echo) this.rigCycle = nextRigStep(this.rigCycle, now, this.rigArms());
+    const rigStep = rig ? this.rigCycle?.kind || "left" : null, chop = rigStep && rigStep !== "cannon" ? rigChop(rigStep) : null, rigBoost = rig ? rigArmShare(this.rigCycle?.arms || 1) : 1; // SENTINEL_RIG.arms.share: more arms, heavier blows
     this.player.meleeStrike = { ...geometry };
     if (lash) { this.player.meleeStrike.bend = lash.bend; this.player.meleeStrike.step = this.whipCombo?.step || 1; } // the drawn lash's curl and its step
     const priorAttackVisual = this.player.attackVisual;
@@ -10560,13 +10605,14 @@ export class Game {
     if (attackVisual) {
       const primary = this.save.equipment.primary;
       attackVisual.weaponKind = primary?.id === "primary-cinder-pike" || primary?.name === "Cinder Pike" ? "cinder-pike"
-        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : "salvage-blade";
+        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : isSentinelRig(primary) ? "sentinel-rig" /* the arms on her back (sentinel-rig.ts; close-view.ts draws them) */ : "salvage-blade";
       const logicalNow = now - (this.presentationPausedMs || 0);
       const newCleaverMotion=attackVisual.weaponKind==='verge-cleaver'&&(!!swingKind||this.attackAction==='attack'&&this.closeViewActionEligible()); // the weighted swing: always the clocked three-step combo
       const primaryStep = attackVisual.weaponKind === 'verge-cleaver'
         ? advancePrimaryCombo(this.player, attackVisual.weaponKind, logicalNow,newCleaverMotion)
         : advancePrimaryCombo(this.player, attackVisual.weaponKind);
       if (lash) attackVisual.primaryStep = this.whipCombo.step; // the Close View cut of the step (forehand, backhand, overhead)
+      if (rig) attackVisual.primaryStep = (this.rigCycle?.i || 0) + 1; // the cycle's step (left chop, right chop, cannon)
       if (primaryStep) {
         if (attackVisual.weaponKind === 'verge-cleaver') attackVisual.primaryMotion = newCleaverMotion&&this.player.primaryCombo?.v!==2?{v:3,mode:'quick',step:primaryStep}:{v:2,step:primaryStep};
         else attackVisual.primaryStep = primaryStep;
@@ -10574,7 +10620,7 @@ export class Game {
       const prior = recentHeroPresentation(this.player, logicalNow, this.player.x, this.player.y);
       attackVisual.poseMs = prior?.now ?? Math.max(0, logicalNow);
       if (prior) attackVisual.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
-      { const awake = !followCut && awakenedFor(this.save); if (awake && ((this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0) attackVisual.awakenedArt = awake; } // awakened-arts.ts: the swing that will release the move wears its pose (close-view-hero.ts awakenedArtPose)
+      { const awake = !followCut && !rig /* the rig's awakening is its every chop's slash, no pose of its own */ && awakenedFor(this.save); if (awake && ((this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0) attackVisual.awakenedArt = awake; } // awakened-arts.ts: the swing that will release the move wears its pose (close-view-hero.ts awakenedArtPose)
     }
     if(swingKind&&attackVisual){this.startSwing(now,swingKind,attackVisual,profile,geometry,acceptedCooldown);return[];} // melee-swing.ts: wind-up, swept strike, follow-through (every area, both views)
     const cleaverAccepted=!echo&&this.attackAction==='attack'&&attackVisual?.weaponKind==='verge-cleaver'&&this.closeViewActionEligible();
@@ -10585,7 +10631,7 @@ export class Game {
     // The Driver's Whip (Tim, 2026-11-30): a lash's hit is an S swept from the hand that lingers (drivers-whip.ts castLash,
     // DRIVERS_WHIP.lash); its first frame strikes what is in it now, and tickWhipLashes strikes each foe that enters it later, once.
     const whipS = lash ? castLash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, profile.range, this.whipCombo?.step || 1) : null;
-    const hits = swingCall ? swingCall.hits : whipS ? lashFirstHits(this, whipS, this.enemies) : (daggers ? daggerCutHits : primaryAttackHits)(
+    const hits = swingCall ? swingCall.hits : whipS ? lashFirstHits(this, whipS, this.enemies) : rig ? (chop ? rigChopHits(this.enemies, geometry.x, geometry.y, geometry.dx, geometry.dy, profile.range, chop, (e) => this.whipLashFoe(e), (x, y) => this.whipOpen(x, y)) : []) : (daggers ? daggerCutHits : primaryAttackHits)(
       this.player,
       this.enemies.filter(e=>!e.untargetable&&!unharmablePerson(e)&&this.bodyReach(e)), // Tim 2026-11-20: no person is ever in reach; Tim (2026-11-04): the Wayfarer's swing does not reach a creature far below or above (ELEVATION_REACH)
       this.map,
@@ -10594,14 +10640,18 @@ export class Game {
       { x: geometry.dx, y: geometry.dy },
       followCut ? 1 : 0,
     );
-    const cutShare = daggers ? FOURFOLD_DAGGERS.share : swingCall ? swingCall.share : lash ? lash.share : Number(profile.share) || 1; // a swing step's share (melee-swing.ts PRIMARY_SWINGS); a plain swing's, its profile's (items.ts PRIMARY_PROFILES: the Salvage Blade's Focus boost)
+    const cutShare = daggers ? FOURFOLD_DAGGERS.share : swingCall ? swingCall.share : lash ? lash.share : chop ? chop.share * rigBoost : rig ? rigBoost : Number(profile.share) || 1; // a swing step's share (melee-swing.ts PRIMARY_SWINGS); a plain swing's, its profile's (items.ts PRIMARY_PROFILES: the Salvage Blade's Focus boost)
     const contact = !swingCall || swingCall.contact, extra = swingCall ? PRIMARY_SWINGS[swingCall.kind].extraShare : 1; // once per swing: the Shadow Clone, the Echo, the awakened move (the Echo and the Clone scaled by the slower swing's cadence; the awakened move, every third swing, keeps its own weight)
     const pounce = isEcho || followCut || !hits.some((q) => !unharmablePerson(q)) ? 1 : pounceBonus(this, now);
     // The swing's physical damage on each foe it strikes (foe-independent until the Nanobot's scatter and the glyphs), before the
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
     const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.weaponBonus())) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale(); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
     // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
-    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash };
+    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig };
+    if (rig && !isEcho) { // sentinel-rig.ts: the chop's look, the cannon's pulse (a whole hit, its own share), the awakened slash
+      if (chop) { noteRigChop(this, rigStep, now, geometry.dx, geometry.dy); for (const e of hits) noteRigHit(this, e, geometry.dx, geometry.dy); } else fireRigPulse(this, now, geometry.dx, geometry.dy, swingBase);
+      if (chop && this.save.equipment.primary?.awakened) spawnEdgeSlash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, chop, swingBase / Math.max(1e-6, chop.share));
+    }
     if (whipS) whipS.hit = strike;
     for (const e of hits) this.meleeHitFoe(e, strike, now);
     if (!isEcho && !followCut && contact) { let struck = null; for (const e of hits) if (!unharmablePerson(e) && !e.dead) { struck = e; break; } chopSwing(this, now, struck, swingBase, geometry.dx, geometry.dy); } // Triceratops Chop: once a swing, at its contact (echoes.ts)
@@ -10612,7 +10662,7 @@ export class Game {
     // with no move of its own (none today) and carries the weapon's glyphs.
     if (!isEcho && !followCut && contact && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
       this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
-    const plan = !isEcho && !followCut && contact && echoPlan(glyphs);
+    const plan = !isEcho && !followCut && contact && !rig /* the rig's Echo glyphs are arms (sentinel-rig.ts) */ && echoPlan(glyphs);
     if (plan) {
       const memory=committed&&committed.weaponKind!=='fourfold-daggers'/* the daggers' echo is drawn as before (no memory) */?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:committed.weaponKind||'verge-cleaver',...(committed.primaryMotion?{primaryMotion:structuredClone(committed.primaryMotion)}:{primaryStep:Number(committed.primaryStep)||1}),support:committed.support}:!committed&&attackVisual&&['cinder-pike','verge-cleaver'].includes(attackVisual.weaponKind)?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:attackVisual.weaponKind,...(attackVisual.primaryMotion?{primaryMotion:structuredClone(attackVisual.primaryMotion)}:{primaryStep:attackVisual.primaryStep||1}),support:this.playerLevel()}:null;
       (this.glyphTimers ||= []).push({ at: now + plan.delay, kind: "strike", share: plan.share * extra, echoVisual:memory });
@@ -10638,8 +10688,8 @@ export class Game {
     if (!scattered && this.severOn()) this.severHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), isEcho, now); // hit-cast-passives.ts SEVERED: the Verge Cleaver's build-up
     if (dealt > 0) { this.tesseractHitHeal("melee", now, e); artMeleeHit(this); } // a Tesseract's health on a melee hit; weapon-arts.ts: Transpose's seal grows
     e.hitFlash = scattered ? 0 : 0.18;
-    e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : lash ? DRIVERS_WHIP.recoil : 0.2;
-    if (!scattered) e.hitStun = Math.max(e.hitStun || 0, daggerKind ? FOURFOLD_DAGGERS.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : lash ? DRIVERS_WHIP.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : e.boss || e.eliteId ? 0.12 : 0.22); // the daggers: a slight stagger a cut (the stagger governor still holds); the whip a light one a lash
+    e.recoil = scattered ? 0 : daggerKind ? FOURFOLD_DAGGERS.recoil : lash ? DRIVERS_WHIP.recoil : H.rig ? SENTINEL_RIG.recoil : 0.2;
+    if (!scattered) e.hitStun = Math.max(e.hitStun || 0, daggerKind ? FOURFOLD_DAGGERS.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : lash ? DRIVERS_WHIP.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : H.rig ? SENTINEL_RIG.stun[e.boss || e.eliteId ? "boss" : "ordinary"] : e.boss || e.eliteId ? 0.12 : 0.22); // the daggers: a slight stagger a cut (the stagger governor still holds); the whip a light one a lash
     if (lash && !isEcho && !scattered && !e.dead && e.hp > 0) this.crippleFoe(e, lash.stacks, this.whipCripple()); // the whip lays Cripple (drivers-whip.ts; an Echo copy lays none)
     if (e.hp <= 0) {
       e.dead = true;
@@ -10659,6 +10709,7 @@ export class Game {
     if (this.cursed("shoot", now)) return false; // release 737: NO SHOOT
     if (this.carbineOn()) { const accepted=this.carbinePress(now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts CARBINE: the Spark Coil at +CARBINE_RANK, a beam carbine
     if (this.minesOn()) { const accepted = minesPress(this, now, direction, action); return accepted; }
+    if (this.zipOn()) { const accepted = zipPress(this, now, this.shotAim(direction)); if (accepted) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return accepted; } // zipcaster.ts: homing rockets from its own pool (never the shared shot list, so Cluster Shell and the rounds never read them)
     if (isStormWinder(this.save.equipment?.secondary)) return winderPress(this, now, direction, action); // storm-winder.ts: a tap opens a portal under a foe; a hold steps through one to it // plague-mines.ts: a tap lays a mine; with mines out, a hold bursts them all
     if (this.isOrrery()) { const accepted=orreryPress(this, now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts: the Aether Orrery's own tap, halo and charge
     if (sharedShotCount(this.projectiles)/* Sunburst shards (SUNBURST.maxLive) and Arc Wave crescents (ARC_WAVE.maxLive) have their own caps */ >= (this.area==="dungeon"?32:64)) return false;
@@ -10997,7 +11048,7 @@ export class Game {
     p.attackUntil = now + ACTION_MOTION.meleeMs; p.meleeUntil = now + ACTION_MOTION.meleeMs; p.meleeStrike = null; this.attackProfile = ART_PROFILE;
     this.cancelConsumeVisual("attack");
     const v = stampAttackVisual(p, "melee", ms, d); if (!v) return;
-    v.weaponKind = art === "lava-slash" ? "verge-cleaver" : art === "cinder-javelin" ? "cinder-pike" : art === "breach" ? "drivers-whip" : art === "impact-crater" ? "sky-hammer" : "salvage-blade"; v.weaponArt = art;
+    v.weaponKind = art === "lava-slash" ? "verge-cleaver" : art === "cinder-javelin" ? "cinder-pike" : art === "breach" ? "drivers-whip" : art === "impact-crater" ? "sky-hammer" : art === "broil" ? "sentinel-rig" : "salvage-blade"; v.weaponArt = art;
     const logicalNow = now - (this.presentationPausedMs || 0); v.poseMs = Math.max(0, logicalNow);
     if (d && Math.hypot(d.x, d.y) > 0) v.facingYaw = Math.atan2(d.y, d.x);
     p.actionVisualUntil = now + ms;
@@ -11649,8 +11700,8 @@ export class Game {
   // Quandrix Staff, a magic weapon). Weapon arts, plunges and the Ki Blast's fallback read it.
   meleePower() { return this.meleeCore() * this.primaryMight() * (isQuandrixStaff(this.save.equipment.primary) ? 1 : this.emberScale()); }
   // Might Mastery (brawler-spells.ts MIGHT_MASTERY) on the primary's blows (1 unless it scales with Might) and on the tool's.
-  primaryMight() { return weaponScaling(this.save.equipment.primary) === "might" ? mightMastery(this.save) : 1; }
-  toolMight() { return toolScaling(this.save.equipment.secondary) === "might" ? mightMastery(this.save) : 1; }
+  primaryMight() { return scalingMight(this.save, weaponScaling(this.save.equipment.primary)); }
+  toolMight() { return scalingMight(this.save, toolScaling(this.save.equipment.secondary)); }
   emberScale() { return emberMeleeScale(this.save); } // constellation.ts EMBER_FORM_MELEE: 1 unless Ember Form holds
   // Where a brawler spell goes: the swing's own aim (the lock, else auto aim within `reach`, else the way you face). Returns
   // { d: unit direction, foe }.
@@ -13388,7 +13439,7 @@ export class Game {
     const n = this.save.dropCounter++;
     const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0); // release 677: deeper loot, only near your deepest floor
     const orrery = APERTURE_BANDS.indexOf(apertureBand(this.save.perception?.aperture || 0)) >= ORRERY_LOOT.band ? ORRERY_LOOT.version : 0; // items.ts ORRERY_LOOT: the Aether Orrery drops once its band is reached (band 0 since 2026-11-25: from the start)
-    const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash and Storm Winder drop once found
+    const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash, Storm Winder, Sentinel Rig and Zipcaster drop once found
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
     if (r.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
@@ -13660,6 +13711,8 @@ export class Game {
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
+    if (this.sentinel) tickSentinel(this, dt, now, !!input.held?.("attack"), now < (this.essenceUntil || 0)); // sentinel-rig.ts: the cannon's pulses, Technomancer's Broil (held while Attack is) and Edge's slashes
+    if (this.zipcaster) tickZipcaster(this, dt, now); // zipcaster.ts: the rockets and Rocket Rain
     if (this.whipLashes) tickWhipLashes(this, dt, now); // drivers-whip.ts: the whip's lashes linger as an S and strike each foe that enters, once
     if (this.area === "overworld" && (this.map?.canopy || this.map?.keep)) this.touchCrownRest(); // a great tree's crown, or a keep's
     if (this.area === "dungeon" && this.map?.canyon) this.canyonTick(dt, now); // Canyon craters
@@ -13788,6 +13841,7 @@ export class Game {
     if (this.triceratopsDrillSteer(dt, now)) { x = 0; y = 0; } // only the acquired drill steers; rider attacks remain independent
     if (!dodging && this.shadowDash) { x = 0; y = 0; } this.shadowDashSteer(dt, now); // Shadow Boxing's charge carries the Wayfarer (a dodge cancels it)
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
+    if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
     if (TREE_FOOTING.straightHop && this.area === "overworld" && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0)) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);

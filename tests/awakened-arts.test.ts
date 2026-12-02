@@ -29,6 +29,7 @@ const WEAPONS = {
   'quandrix-staff': () => ({ id: 'primary-qs-test', name: 'Quandrix Staff', slot: 'primary', power: 10, property: 'arcane', tier: 'rare', affixes: [] }),
   'drivers-whip': () => ({ id: 'primary-dw-test', name: "Driver's Whip", slot: 'primary', power: 10, property: 'lash', tier: 'rare', affixes: [] }), // 2026-11-29: the Cripple kit's whip (drivers-whip.ts)
   'sky-hammer': () => ({ id: 'primary-sky-hammer-test', name: 'Sky Crash', slot: 'primary', power: 10, property: 'star', tier: 'rare', affixes: [] }), // 2026-11-30: the Sky Crash (sky-hammer.ts)
+  'sentinel-rig': () => ({ id: 'primary-sentinel-rig', name: 'Sentinel Rig', slot: 'primary', power: 10, property: 'rig', tier: 'rare', affixes: [] }), // 2026-11-30: the Sentinel Rig (sentinel-rig.ts)
 };
 const foe = (fx, fy, extra = {}, i = 0) => Object.assign(createCombatant('ashling', 10 + fx, 10 + fy), { id: `foe-${i}`, hp: 1e6, maxHp: 1e6, speedMultiplier: 1e-6, damage: 0, cooldown: 99, meleePatterns: [] }, extra);
 function arena(move, { weapon = M[move]?.weapon || move, foes = [[3, 0]], awakened = true, passive = false } = {}) {
@@ -52,9 +53,10 @@ function spy(g) { const log = []; const own = g.artBlow.bind(g); g.artBlow = (e,
 const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 
 test('one data table: a move for each primary but the staff, about the crescent\'s .7 a foe; the upgrades are small', () => {
-  assert.deepEqual(AWAKENED_IDS, ['fissure', 'returning-blades', 'lance', 'roundhouse', 'spell-runes', 'cripple-clones', 'starfall-wave']); // 2026-11-29: the Driver's Whip's Cripple clones; 2026-11-30: the Sky Crash's Starfall wave
-  assert.deepEqual(AWAKENED_IDS.map((id) => M[id].weapon), ['verge-cleaver', 'fourfold-daggers', 'cinder-pike', 'iron-fists', 'salvage-blade', 'drivers-whip', 'sky-hammer']);
-  assert.deepEqual(AWAKENED_IDS.map((id) => M[id].passive), ['lava-slash', 'blade-stream', 'cinder-javelin', 'ki-blast', 'transpose', 'breach', 'impact-crater']);
+  assert.deepEqual(AWAKENED_IDS, ['fissure', 'returning-blades', 'lance', 'roundhouse', 'spell-runes', 'cripple-clones', 'starfall-wave', 'technomancers-edge']); // 2026-11-29: the Driver's Whip's Cripple clones; 2026-11-30: the Sky Crash's Starfall wave and the Sentinel Rig's Edge
+  assert.deepEqual(AWAKENED_IDS.map((id) => M[id].weapon), ['verge-cleaver', 'fourfold-daggers', 'cinder-pike', 'iron-fists', 'salvage-blade', 'drivers-whip', 'sky-hammer', 'sentinel-rig']);
+  assert.deepEqual(AWAKENED_IDS.map((id) => M[id].passive), ['lava-slash', 'blade-stream', 'cinder-javelin', 'ki-blast', 'transpose', 'breach', 'impact-crater', 'broil']);
+
   for (const id of AWAKENED_IDS) assert.equal(WEAPON_ARTS.arts[M[id].passive].weapon, M[id].weapon, `${id}: its weapon's own art`);
   assert.ok(Object.isFrozen(AWAKENED_ARTS) && Object.isFrozen(M) && AWAKENED_IDS.every((id) => Object.isFrozen(M[id]) && Object.isFrozen(M[id].up)));
   assert.equal(AWAKENED_ARTS.every, 3);

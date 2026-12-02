@@ -35,6 +35,7 @@ import { weaponKey } from "./items.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.ts"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
 import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.ts"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { BROIL, EDGE } from "./sentinel-rig.ts"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -73,6 +74,10 @@ export const WEAPON_ARTS = Object.freeze({
     // a ring of light spears. Its numbers are sky-hammer.ts SKY_HAMMER.crater; the damage taken while it charges stores wrath
     // (noteArtHurt, SKY_HAMMER.crater.wrath), multiplied on top of the release share, on both its blow and its spears.
     "impact-crater": Object.freeze({ weapon: "sky-hammer", name: "Impact Crater", share: SKY_HAMMER.crater.share, radius: SKY_HAMMER.crater.radius, poseMs: SKY_HAMMER.crater.poseMs }),
+    // Technomancer's Broil (Tim, 2026-11-30): a held art like the Cyclone Heel. Armed, holding Attack past `hold.grace` spends the
+    // charge (no ring: game.ts broilHoldBegin) and the rig's arms stab into the ground while Attack is held. Its numbers are
+    // sentinel-rig.ts BROIL (the eruptions, the 4 s cap, Essence Walk's extension, the final burst).
+    broil: Object.freeze({ weapon: "sentinel-rig", name: BROIL.name, share: BROIL.share, held: true, reach: BROIL.reach, radius: BROIL.final.radius, poseMs: BROIL.poseMs }),
   }),
   pools: Object.freeze({ shots: 4, streams: 2, flashes: 6, hits: 4 }),
   // The Ki Blast item's shot (ki-blast.ts; the art's old blast): `range` tiles at `speed`; it bursts on the first foe (or wall)
@@ -138,6 +143,11 @@ export const AWAKENED_ARTS = Object.freeze({
     // crescent (game.ts launchStarWave), `share` of the weapon's magic power. Up: with Impact Crater selected, wider and stronger.
     "starfall-wave": Object.freeze({ weapon: "sky-hammer", passive: "impact-crater", name: "Starfall wave", text: "every third slam rolls a wave of light forward through every foe", share: SKY_HAMMER.wave.share,
       up: SKY_HAMMER.wave.up }),
+    // The Sentinel Rig (Tim, 2026-11-30): not every third swing but every chop leaves a crystalline slash hanging in the air
+    // (sentinel-rig.ts EDGE holds its numbers: at most five live, a per-foe tick). game.ts primaryAttack lays them; the third
+    // swing has nothing more of its own (awakened-arts.ts awakenedSwing takes it, so no crescent). Up: nothing more with Broil.
+    "technomancers-edge": Object.freeze({ weapon: "sentinel-rig", passive: "broil", name: EDGE.name, text: `every arm chop leaves a crystalline blue slash hanging in the air for ${EDGE.life} s (up to ${EDGE.pool}); a foe that touches it is cut, again every ${EDGE.tick} s`, share: EDGE.share, everyChop: true,
+      up: Object.freeze({ share: 0 }) }),
   }),
   pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
   flash: Object.freeze({ life: .4 }),
@@ -447,7 +457,9 @@ export function tickWeaponArts(game, dt, now, held) {
       if (typeof game.cycloneHoldBegin === "function" && game.cycloneHoldBegin(now, { x: F.dx, y: F.dy }, F.action)) { K.armed = false; K.presses = 0; K.latch = true; K.rr = 0; }
       else { K.latch = true; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } } }
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
-    else if (id !== "ki-blast" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { H.on = true; H.held = 0; } // aimed when let go
+    else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)
+      if (typeof game.broilHoldBegin === "function" && game.broilHoldBegin(now)) { K.armed = false; K.presses = 0; K.rr = 0; } K.latch = true; }
+    else if (id !== "ki-blast" && id !== "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { H.on = true; H.held = 0; } // aimed when let go
   }
   if (K.pikeOut && (now < (p.dodgeUntil || 0) || p.attackVisual !== K.artRecord || (!K.windup.on && !javelinOn(K)))) { K.pikeOut = false; K.artRecord = null; } // cancelled, or home
   const W = K.windup; if (W.on) { if (!(p.hp > 0)) W.on = false; else if ((W.left -= dt) <= 0) launchJavelin(game); }
