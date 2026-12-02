@@ -26,15 +26,22 @@ export const ANKYLO_RIG = Object.freeze({
   breathe: Object.freeze({ rate: 1.2, chest: .01 }),
   // the tail's sideways swing (radians a bone, + to its right) by pose: the club wound back, then brought round
   swing: Object.freeze({ clubWind: -.32, club: .42, slingWind: -.24, sling: .38, batSet: -.3, bat: .44, slamRaise: 0, slam: 0 }),
-  // exact side counts (ring segments) per tier for the lofts: the hide, the legs, a brow strand
-  seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 15, low: 9 }), leg: Object.freeze({ full: 12, balanced: 9, low: 6 }), brow: Object.freeze({ full: 4, balanced: 4, low: 4 }) }),
+  // exact side counts (ring segments) per tier for the lofts: the hide and the legs
+  seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 15, low: 9 }), leg: Object.freeze({ full: 12, balanced: 9, low: 6 }), }),
   // the plates: rows over the shell (`rows` rings of `perRow` round the upper body between `from` and `to` along it), fewer at lower tiers
   plates: Object.freeze({ full: Object.freeze({ along: 7, around: 4 }), balanced: Object.freeze({ along: 7, around: 4 }), low: Object.freeze({ along: 5, around: 3 }), from: -.52, to: .4 }),
   // the boulder's mesh is a unit sphere (its bone scaled by the boulder's radius); the statue's stone body stands at `statueScale`
   statueScale: 1.9,
-  // the brows (head-local: f along the skull from the head bone, r out to the side, z up): the ridge from `f0` over `span`, at `r` and `z`;
-  // each strand reaches `out` past the ridge and hangs `drop` below it, past the eye (the eye at f .15, r .15, z .035)
-  brow: Object.freeze({ f0: .08, span: .14, r: .13, z: .065, out: .03, drop: .14 }),
+  // the brows (head-local from the head bone: f forward, r out to the side (mirrored), z up; the eye at f .15, r .15, z .035): each brow a
+  // few overlapping soft lobes, [f, r, z, radius along f, radius along the brow, thickness, tilt (0 lying on the skull, 1.57 hanging on
+  // its side), shade (0 white, 1 shaded), lowest tier (0 every tier, 1 balanced and full, 2 full)]. The arch rises thick from the inner
+  // end over the brow ridge (a gap between the two brows over the nose) and tapers outward; the fall hangs from it over the eye; the
+  // wisps trail from its lower edge.
+  brow: Object.freeze([
+    [.075, .065, .086, .058, .062, .036, .12, 0, 0], [.125, .115, .106, .056, .062, .034, .45, 0, 0], [.17, .152, .088, .05, .056, .031, .9, 1, 0],
+    [.19, .164, .045, .048, .05, .036, 1.2, 0, 0], [.19, .178, .002, .036, .046, .026, 1.45, 1, 1], [.148, .186, .03, .046, .048, .024, 1.45, 0, 1],
+    [.2, .174, -.036, .016, .03, .013, 1.4, 0, 2], [.162, .192, -.03, .017, .032, .013, 1.5, 1, 1],
+].map(Object.freeze)),
 });
 const G0 = ANKYLO_RIG, A = ANKYLO_ART;
 const KEYS = ["pitch", "head", "crouch", "tail", "curl", "rear", "tuck", "daze", "mouth"], K = KEYS.length;
@@ -137,17 +144,11 @@ function buildMesh(tier, form) {
     if (!low) for (let i = 0; i < 3; i++) B.color(C.knob).ellipsoid({ at: hb(.04 + i * .07, s * (.06 - i * .012), .1 - i * .018), radius: [.024, .022, .016], rings: 2, seg: 5 });
     B.color(C.eye, stone ? 0 : E_EYE).ellipsoid({ at: hb(.15, s * .15, .035), radius: [.014, .008, stone ? .004 : .011], rings: 2, seg: 5 }); // under the brows
   }
-  // the eyebrows (Tim, 2026-12-02: like Snuffleupagus's they hang down over its eyes and hide them): on their own bone, a bushy ridge of pale
-  // clumps over each eye socket and a curtain of broad flat strands falling from it, outward and down past the eye (which they cover)
-  B.bone('brow'); const NB = low ? 2 : full ? 6 : 5, NC = low ? 2 : 3, BT = ANKYLO_RIG.brow;
-  for (const s of [-1, 1]) {
-    // the ridge: pale clumps sitting on the skull over the eye socket, the outer ones jutting out over it (the overhang the hair falls from)
-    for (let c = 0; c < NC; c++) { const k = NC > 1 ? c / (NC - 1) : .5; B.color(c % 2 ? C.browShade : C.brow).ellipsoid({ at: hb(BT.f0 + .01 + k * BT.span, s * (BT.r - .015 + k * .01), BT.z - .018 - Math.abs(k - .5) * .012), radius: [.058, .046, .024], F: [1, 0, 0], U: [0, s * .45, 1], rings: low ? 2 : 3, seg: low ? 5 : 6 }); }
-    // the curtain: rounded strands from the ridge out over the overhang and down past the eye, longest over the eye itself
-    for (let j = 0; j < NB; j++) { const k = j / Math.max(1, NB - 1), f0 = HD[0] + BT.f0 - .01 + k * (BT.span + .03), r0 = s * (BT.r + .01), z0 = HD[1] + BT.z + .01, drop = BT.drop * (1 - Math.abs(k - .45) * .55) + (j % 2) * .02, out = s * (BT.out - Math.abs(k - .45) * .02);
-      const pts = [[f0, r0, z0], [f0 + .01, r0 + out * .8, z0 + .012], [f0 + .02, r0 + out, z0 - drop * .4], [f0 + .028, r0 + out * .92, z0 - drop * .8], [f0 + .034, r0 + out * .8, z0 - drop]];
-      B.color(j % 3 === 1 ? C.browShade : C.brow).loft({ seg: G0.seg.brow[tier], minSeg: 4, sections: pts.map((p, q) => ({ at: p, rx: [.024, .027, .025, .019, .008][q], rz: [.019, .021, .019, .015, .007][q], bones: ['brow', 'brow', 0] })) }); }
-  }
+  // the eyebrows (Tim, 2026-12-02: long eyebrows that fall down, hanging over its eyes like Snuffleupagus's and hiding them): on their own
+  // bone, each brow a few overlapping soft lobes, pale white with a little shading; it arches out of the brow ridge and hangs over the eye
+  B.bone('brow'); const BT = ANKYLO_RIG.brow, minT = low ? 0 : full ? 2 : 1, bb = (f, r, u) => at('brow', [HD[0] + f, r, HD[1] + u]);
+  for (const s of [-1, 1]) for (let i = 0; i < BT.length; i++) { const [f, r, z, rf, rw, th, tilt, shade, tierMin] = BT[i]; if (tierMin > minT) continue;
+    B.color(shade ? C.browShade : C.brow).ellipsoid({ at: bb(f, s * r, z), radius: [rf, rw, th], F: [1, 0, 0], U: [0, s * Math.sin(tilt), Math.cos(tilt)], rings: low ? 2 : tierMin === 0 && full ? 4 : 3, seg: low ? 5 : 8 }); }
   // the bony collars over the neck (two half-rings of plates), each plate with a pale keel
   for (const [f, bone] of low ? [[.54, 'neck']] : [[.5, 'neck'], [.58, 'neck']]) { const [u, rx, rz] = sectionAt(f);
     for (let k = 0; k < (low ? 3 : 5); k++) { const th = Math.PI * (.12 + .76 * k / ((low ? 3 : 5) - 1)), n = [0, Math.cos(th), Math.sin(th)];

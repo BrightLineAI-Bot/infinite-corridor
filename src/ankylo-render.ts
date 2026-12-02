@@ -52,6 +52,17 @@ export const ANKYLO_POSES = Object.freeze({
   dizzy: { head: -.3, daze: 1, crouch: .1 },
   dead: { crouch: 1, head: -.6, tuck: .3 },
 });
+// The near eyebrow's outline in head space (fx along the skull to the beak at .275, fy up; the eye sits at about .13, .04), clockwise from
+// the outer end trailing low behind the eye: [fx, fy, sway weight]. The far brow is the same shape, shifted by `far` and shaded.
+// `strokes` are the soft lines through it (from, control, to); `light` the highlight along its crown.
+export const ANKYLO_BROW = Object.freeze({
+  shape: Object.freeze([[.02, .1, 0], [.045, .14, 0], [.078, .16, 0], [.102, .155, 0], [.132, .188, 0], [.158, .18, 0], [.19, .196, 0], [.222, .165, .1],
+    [.242, .11, .3], [.242, .045, .6], [.233, -.01, .9], [.228, -.068, 1.3], [.211, -.03, 1], [.196, -.05, 1], [.19, -.085, 1.3], [.175, -.035, 1],
+    [.16, -.04, 1], [.152, -.07, 1.2], [.138, -.02, .9], [.118, .03, .5], [.088, .072, .2], [.052, .1, 0]].map(Object.freeze)),
+  far: Object.freeze([-.025, .03]),
+  strokes: Object.freeze([[.04, .132, .16, .175, .208, .03], [.07, .115, .175, .14, .185, -.03], [.1, .088, .155, .1, .158, -.012]].map(Object.freeze)),
+  light: Object.freeze([.06, .152, .13, .185, .21, .15]),
+});
 // The statue's colours: every part of the body in grey stone (its brows a paler stone; its eye a closed line).
 const STONE_C = (() => { const A = ANKYLO_ART; return Object.freeze({ ...A, hide: A.stone, hideLight: A.stoneLight, hideDark: A.stoneDark, belly: A.stoneLight, plate: A.stoneDark, plateLight: A.stone, knob: A.stoneLight, knobDark: A.stoneDark, spike: A.stoneLight, spikeDark: A.stoneDark, club: A.stoneDark, clubLight: A.stone, brow: A.stoneLight, browShade: A.stone, eye: A.stoneDeep, mouth: A.stoneDeep, claw: A.stone }); })();
 const KEYS = ["pitch", "head", "crouch", "tail", "curl", "rear", "tuck", "daze", "mouth"];
@@ -191,20 +202,19 @@ function head(ctx, C, R, M, t, stone) {
   ctx.fillStyle = C.plateLight; for (const [fx, fy, r] of [[.02, .095, .028], [.09, .112, .026], [.165, .1, .022], [.225, .07, .018], [.04, .05, .02], [.1, -.035, .018], [.17, -.045, .016]]) { const p = H(fx, fy); ctx.beginPath(); ctx.ellipse(p[0], p[1], r * 1.2, r * .8, a, 0, TAU); ctx.fill(); }
   ctx.fillStyle = C.spike; ctx.strokeStyle = C.spikeDark; ctx.lineWidth = .008;
   for (const [bx, by, tx, ty] of [[-.02, .11, -.13, .17], [-.02, -.05, -.12, -.12]]) { ctx.beginPath(); ctx.moveTo(...H(bx, by + .028)); ctx.lineTo(...H(tx, ty)); ctx.lineTo(...H(bx + .035, by - .022)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  // the eyebrows (Tim, 2026-12-02: like Snuffleupagus's, they hang down over its eyes and cover them; you see only the brows): a bushy
-  // curtain rooted along the brow ridge, its lower edge ragged, falling past where the eye is (the eye is never drawn: they hide it);
-  // strands drawn down through it. They sway a little and lift a hair as it roars; in stone they are still.
-  const sway = stone ? 0 : Math.sin(t * 1.3) * .008 + M.mouth * .015;
+  // the eyebrows (Tim, 2026-12-02: long eyebrows that fall down; like Snuffleupagus's they hang over its eyes and cover them): one bushy
+  // brow over each eye, thick where it rises from the brow ridge, arching up and forward, then drooping down over the eye; a soft
+  // feathered lower edge with a few wispy tips (the eye is never drawn: the brow hides it). The far brow shows only as a hint behind
+  // the near one. They sway a little and lift a hair as it roars; in stone they are still.
+  const sway = stone ? 0 : Math.sin(t * 1.3) * .008 + M.mouth * .015, BR = ANKYLO_BROW;
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  pbN = 0;
-  for (const [fx, fy] of [[.0, .1], [.04, .135], [.1, .148], [.16, .142], [.2, .118]]) { const p = H(fx, fy); pb(p[0], p[1]); }
-  for (let j = 0; j <= 10; j++) { const fx = .205 - j * .021, tip = j % 2 === 0, fy = tip ? -.045 - ((j * 7) % 3) * .012 : -.005 - ((j * 5) % 2) * .01; const p = H(fx + (tip ? .006 : 0), fy + sway * (tip ? 1 : .6)); pb(p[0], p[1]); }
-  { const p = H(-.015, .04); pb(p[0], p[1]); }
-  traceSmooth(ctx); ctx.fillStyle = C.brow; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = .014; ctx.stroke();
+  for (let side = 0; side < 2; side++) { const far = side === 0, dx = far ? BR.far[0] : 0, dy = far ? BR.far[1] : 0;
+    pbN = 0; for (let q = 0; q < BR.shape.length; q++) { const [fx, fy, w] = BR.shape[q], p = H(fx + dx, fy + dy + sway * w); pb(p[0], p[1]); }
+    traceSmooth(ctx); ctx.fillStyle = far ? C.browShade : C.brow; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = far ? .01 : .012; ctx.stroke(); }
+  // the texture: a few soft lines following the brow's arch and down its fall, and the light along its crown
   ctx.strokeStyle = C.browShade; ctx.lineWidth = .009;
-  for (let k = 0; k < 6; k++) { const fx = .015 + k * .036, r0 = H(fx, .125 - Math.abs(k - 2.5) * .008), r1 = H(fx + .01, .06), r2 = H(fx + .008, -.03 - (k % 2) * .012 + sway * .8);
-    ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.quadraticCurveTo(r1[0], r1[1], r2[0], r2[1]); ctx.stroke(); }
-  ctx.strokeStyle = "#ffffff"; ctx.globalAlpha *= .8; ctx.lineWidth = .007; for (let k = 0; k < 4; k++) { const fx = .04 + k * .045, r0 = H(fx, .135), r2 = H(fx + .012, .03); ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.quadraticCurveTo(...H(fx + .02, .09), r2[0], r2[1]); ctx.stroke(); } ctx.globalAlpha /= .8; // the light catching the top strands
+  for (let q = 0; q < BR.strokes.length; q++) { const L = BR.strokes[q], a = H(L[0], L[1]), b = H(L[2], L[3]), c = H(L[4], L[5] + sway * .8); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.stroke(); }
+  { const L = BR.light, a = H(L[0], L[1]), b = H(L[2], L[3]), c = H(L[4], L[5]); ctx.strokeStyle = "#ffffff"; ctx.globalAlpha *= .75; ctx.lineWidth = .011; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.stroke(); ctx.globalAlpha /= .75; }
   ctx.lineCap = "butt"; ctx.lineJoin = "miter";
 }
 // The statue's bones: the hide has crumbled from the flank in places, and the ribs show through, curving down under the shell; cracks.
