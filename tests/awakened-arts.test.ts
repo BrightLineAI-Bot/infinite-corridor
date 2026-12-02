@@ -28,7 +28,8 @@ const WEAPONS = {
   'salvage-blade': () => ({ id: 'primary-sb-test', name: 'Salvage Blade', slot: 'primary', power: 10, property: 'steady', tier: 'rare', affixes: [] }),
   'quandrix-staff': () => ({ id: 'primary-qs-test', name: 'Quandrix Staff', slot: 'primary', power: 10, property: 'arcane', tier: 'rare', affixes: [] }),
   'drivers-whip': () => ({ id: 'primary-dw-test', name: "Driver's Whip", slot: 'primary', power: 10, property: 'lash', tier: 'rare', affixes: [] }), // 2026-11-29: the Cripple kit's whip (drivers-whip.ts)
-  'sky-hammer': () => ({ id: 'primary-sky-hammer-test', name: 'Sky Crash', slot: 'primary', power: 10, property: 'star', tier: 'rare', affixes: [] }), // 2026-11-30: the Sky Crash (sky-hammer.ts)  'sentinel-rig': () => ({ id: 'primary-sentinel-rig', name: 'Sentinel Rig', slot: 'primary', power: 10, property: 'rig', tier: 'rare', affixes: [] }), // 2026-11-30: the Sentinel Rig (sentinel-rig.ts)
+  'sky-hammer': () => ({ id: 'primary-sky-hammer-test', name: 'Sky Crash', slot: 'primary', power: 10, property: 'star', tier: 'rare', affixes: [] }), // 2026-11-30: the Sky Crash (sky-hammer.ts)
+  'sentinel-rig': () => ({ id: 'primary-sentinel-rig', name: 'Sentinel Rig', slot: 'primary', power: 10, property: 'rig', tier: 'rare', affixes: [] }), // 2026-11-30: the Sentinel Rig (sentinel-rig.ts)
 };
 const foe = (fx, fy, extra = {}, i = 0) => Object.assign(createCombatant('ashling', 10 + fx, 10 + fy), { id: `foe-${i}`, hp: 1e6, maxHp: 1e6, speedMultiplier: 1e-6, damage: 0, cooldown: 99, meleePatterns: [] }, extra);
 function arena(move, { weapon = M[move]?.weapon || move, foes = [[3, 0]], awakened = true, passive = false } = {}) {
