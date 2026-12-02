@@ -5593,6 +5593,7 @@ export class Game {
     return Math.max(0, before - Math.max(0, e.hp));
   }
   winderBlinkBlocked(now = this.lastUpdateNow || 0) { const p = this.player; return !(p.hp > 0) || !!(this.mechUp() || this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || aboard(this.save) || striderRiding(this.save) || this.glide || this.swimming || this.map?.underwater || this.fall || this.fallen || this.plunge) || now < (p.stunnedUntil || 0) || this.penned(now); }
+  winderEchoes() { return hostLoadout(this.save, "tool").count("echo"); } // Echo glyphs in the Storm Winder: one more portal a tap each (storm-winder.ts STORM_WINDER.echo)
   winderUsed(now, d, teleport = false) { const p = this.player; this.cancelConsumeVisual("tool"); p.attackUntil = now + (teleport ? 320 : 220); p.meleeUntil = 0; p.meleeStrike = null; const v = stampAttackVisual(p, "emitter", teleport ? 320 : 220, d); if (v) v.toolAppearance = { v: 1, kind: "storm-winder" }; }
   // A found Sky Crash or Storm Winder put in the pack (kept: never salvaged as a spare on the way in).
   storeFoundGear(item) { const r = storeInventoryItem(this.save, normalizeSockets({ ...item }), true); return r?.stored !== false; }

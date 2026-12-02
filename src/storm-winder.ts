@@ -34,12 +34,15 @@ export const STORM_WINDER = Object.freeze({
   name: "Storm Winder", key: "secondary-storm-winder", property: "storm",
   text: "A round shield of iron-rimmed planks with a storm wound into its boss. Tap to hurl it at a foe: a portal tears open where it strikes and the shield flies back to your arm. Hold to throw it and step through the portal after it.",
   damage: 12, // items.ts RANGED_WEAPONS["secondary-storm-winder"].damage: the base of the tool's power
-  tap: Object.freeze({ range: 7.5, empty: 3, radius: 1.1, share: 2.2, burstAt: .1, life: 1.3, cooldown: .55, cap: 4, stun: .15 }), // `life` past two taps' cadence: rapid taps keep two or three open, each under its own foe
+  tap: Object.freeze({ range: 7.5, empty: 3, radius: 1.1, share: 2.2, burstAt: .1, life: 1.3, cooldown: .55, cap: 6, stun: .15 }), // `life` past two taps' cadence: rapid taps keep two or three open, each under its own foe
   hold: Object.freeze({ hold: .35, reach: 7.5, stop: .55, ring: .3, rings: 4, angles: 16, guardMs: 260, cooldown: 7 }),
   arrive: Object.freeze({ radius: 1.5, share: 3, stun: .35, knock: .35 }),
   portal: Object.freeze({ radius: 1.3, share: .6, tick: .5, life: 4 }),
   armor: Object.freeze({ damage: .25, life: 5 }),
-  pools: Object.freeze({ portals: 5, flashes: 6, throws: 4 }),
+  pools: Object.freeze({ portals: 7, flashes: 6, throws: 4 }), // portals: `tap.cap` and the one lasting portal
+  // Echo glyphs (Tim, 2026-11-30): each Echo glyph in the tool opens one more portal a tap (up to `max`), under another foe near
+  // (the same one when it stands alone), each at `shares` of the tap's burst. Within `tap.cap` (raised 4 -> 6 for them).
+  echo: Object.freeze({ max: 2, shares: Object.freeze([.6, .4]) }),
   // The throw (Tim, 2026-11-30: "it looks like throwing the shield"): presentation only, the shield hurled from her to where the
   // portal opens (`out` s: the tap portal's `burstAt`, so it strikes as the portal bursts) and flying back to her arm (`back` s),
   // spinning `spin` turns a second, arcing `lift` tiles high at the middle (Standard View). A fixed pool of `pools.throws`; while
@@ -122,8 +125,8 @@ function flash(K, kind, x, y, r, life, x0 = x, y0 = y) { const f = K.flashes.red
 const underPortal = (K, e) => { for (const q of K.portals) if (q.on && q.foe === e) return true; return false; };
 const lockOf = (game) => { const t = typeof game.reachLock === "function" ? game.reachLock() : null; return foeOk(game, t) ? t : null; };
 // The tap's foe: the lock (within range), else the nearest within range not under a portal, else the nearest within range.
-export function tapTarget(game) {
-  const K = winderPools(game), p = game.player, R = STORM_WINDER.tap.range, cx = p.x + .5, cy = p.y + .45, lock = lockOf(game);
+export function tapTarget(game, extra = false) { // `extra`: an Echo glyph's portal, which seeks another foe rather than the lock
+  const K = winderPools(game), p = game.player, R = STORM_WINDER.tap.range, cx = p.x + .5, cy = p.y + .45, lock = extra ? null : lockOf(game);
   if (lock && Math.hypot(fx(lock) - cx, fy(lock) - cy) <= R + bodyR(lock)) return lock;
   let best = null, bd = Infinity, any = null, ad = Infinity;
   for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; const d = Math.hypot(fx(e) - cx, fy(e) - cy); if (d > R + bodyR(e)) continue; if (d < ad) { ad = d; any = e; } if (!underPortal(K, e) && d < bd) { bd = d; best = e; } }
@@ -166,6 +169,8 @@ export function tap(game, now) {
   let x = p.x + .5 + K.aim.x / m * T.empty, y = p.y + .45 + K.aim.y / m * T.empty;
   if (foe) { x = fx(foe); y = fy(foe); } else if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = p.x + .5 + K.aim.x / m; y = p.y + .45 + K.aim.y / m; }
   openPortal(game, "tap", x, y, foe, power * T.share); throwShield(K, p.x + .5, p.y + .45, x, y, false); // the shield hurled to where the portal opens
+  if (foe) { const E = STORM_WINDER.echo, n = Math.min(E.max, Math.max(0, Math.floor(Number(typeof game.winderEchoes === "function" ? game.winderEchoes() : 0) || 0)));
+    for (let i = 0; i < n; i++) { const e = tapTarget(game, true) || foe; openPortal(game, "tap", fx(e), fy(e), e, power * T.share * E.shares[Math.min(i, E.shares.length - 1)]); } } // Echo glyphs: more portals, under other foes
   const d = foe ? { x: x - p.x - .5, y: y - p.y - .45 } : { x: K.aim.x / m, y: K.aim.y / m }, dm = Math.hypot(d.x, d.y) || 1; d.x /= dm; d.y /= dm;
   if (game.save) game.save.lastAim = d;
   if (typeof game.winderUsed === "function") game.winderUsed(now, d);
