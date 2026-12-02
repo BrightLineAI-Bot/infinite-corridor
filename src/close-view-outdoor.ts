@@ -119,11 +119,16 @@ export const OUTDOOR = f({
     polar: f({ stars: .35, zenith: [22, 38, 92], horizon: [176, 214, 214], haze: [184, 204, 226], ridge: [196, 210, 236], ridgeH: .03, rough: .7,
       sun: [255, 232, 214], sunAz: 190, sunEl: 8, sunK: .5, ambient: [.58, .62, .74], clouds: .15, grade: [.97, 1, 1.05, 1.03],
       crown: [44, 78, 60], bark: [72, 58, 48], frost: .7 }),
+    // the Karst Jungle (landscape 32): a hot, wet green afternoon: a humid blue sky going pale and milky toward the horizon, a warm sun
+    // through steam, heavy white cloud, and a tall ragged far line of karst towers fading green-grey into the haze
+    rainforest: f({ zenith: [64, 128, 170], horizon: [208, 226, 206], haze: [176, 204, 178], ridge: [70, 108, 82], ridgeH: .13, rough: 1,
+      sun: [255, 240, 196], sunAz: 210, sunEl: 40, sunK: .6, ambient: [.5, .6, .52], clouds: .55, grade: [.99, 1.03, .97, 1.02],
+      crown: [40, 104, 44], bark: [86, 70, 48], frost: 0 }),
   }),
   // which sky a section's ground takes (its landscape biome or region ground; else its most common tile)
   skyOf: f({ desert: "desert", mountains: "cold", frost: "cold", coast: "sea", sea: "sea", isles: "sea", lake: "temperate", swamp: "fen", blight: "fen",
     alien: "wild", castle: "temperate", forest: "temperate", jungle: "temperate", savanna: "desert", salt: "desert", pillars: "desert", lunar: "moon",
-    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
+    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
     petrified: "waste", reef: "sea", snowField: "cold", glass: "waste", ash: "waste", ember: "waste" }),
   // Sky moods (Tim, 2026-11-11: "We can have sunset, we can have sunrise, we can have night sky, we can have clouds. We can have
   // stormy, overcast."). A mood is laid over the region's sky, not instead of it: each biome colour is scaled by `light` and
@@ -174,6 +179,8 @@ export const OUTDOOR = f({
     f({ test: /^castleTower$/, h: 2.7, jitter: .15, mat: 1, inset: .04 }),
     f({ test: /^castle|Wall$|wall$/, h: 1.9, jitter: .1, mat: 1, inset: 0 }),
     f({ test: /^crag$/, h: 1.3, jitter: .7, perLevel: .18, mat: 0, inset: .04, taper: .12 }),
+    f({ test: /^karstSpire$/, h: 2.4, jitter: .7, perLevel: .1, mat: 0, inset: .16, taper: .72 }), // the Karst Jungle: a bare fluted limestone pinnacle on a crown
+    f({ test: /^stranglerFig$/, h: 1.9, jitter: .4, mat: 5, inset: .26, taper: .25 }), // and a strangler fig's cage of roots
     f({ test: /Spire$|Cluster$|Stack$/, h: 2.1, jitter: .8, mat: 2, inset: .14, taper: .7 }),
     f({ test: /^fallenMonolith$/, h: .7, jitter: .1, mat: 3, inset: .1, taper: .05 }),
     f({ test: /Monolith$/, h: 2.8, jitter: .2, mat: 3, inset: .12, taper: .08 }),
