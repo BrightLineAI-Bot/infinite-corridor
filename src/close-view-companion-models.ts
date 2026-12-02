@@ -187,8 +187,12 @@ const thrownShield=[
 ];
 // Mystical Armor on her (storm-winder.ts): three tipped bands of gold light round her at the knee, the waist and the chest;
 // `yaw` turns them.
-const mysticMantle=litAll([ring(.33,.42,.006,14,SC.gold,.32),ring(.29,.86,.007,14,SC.goldCore,-.26),ring(.25,1.12,.005,12,SC.gold,.22)]);
-export const SKY_EFFECT_MODELS=Object.freeze({skySpear,skySpearTilt,skySpearRise,skyHammerGhost,skyShock,starWave,stormPortal,thrownShield,mysticMantle});
+const mysticMantle=litAll([ring(.27,.42,.006,14,SC.gold,.32),ring(.24,.86,.007,14,SC.goldCore,-.26),ring(.21,1.12,.005,12,SC.gold,.22)]);
+// Heightened Senses over her head (sky-hammer.ts): eight small gold pips in a ring above her (a halo, read from any side), each
+// pip its own colour (SENSES_PIP_COLOUR + i) so the caller's paletteMap lights the first n gold and leaves the rest dim. 64 triangles.
+export const SENSES_PIP_COLOUR=0xffd300;
+const sensesPips=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;sensesPips.push(lit(part(ellipsoid(4,1),Math.cos(a)*.11,Math.sin(a)*.11,1.44,.018,.018,.028,SENSES_PIP_COLOUR+i)));}
+export const SKY_EFFECT_MODELS=Object.freeze({skySpear,skySpearTilt,skySpearRise,skyHammerGhost,skyShock,starWave,stormPortal,thrownShield,mysticMantle,sensesPips});
 export const SKY_EFFECT_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(SKY_EFFECT_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderDome,striderJet,...SKY_EFFECT_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});

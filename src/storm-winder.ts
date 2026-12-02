@@ -92,7 +92,7 @@ export const mysticArmorLeft = (game) => Math.max(0, Number(game?.stormWinder?.a
 // `view`: the record's Close View capture (sky-hammer.ts liftedView), made once with the pool; never saved.
 const freshPortal = () => liftedRecord({ on: false, seq: 0, kind: "tap", x: 0, y: 0, age: 0, life: 0, burst: false, tick: 0, power: 0, foe: null });
 const freshFlash = () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, x0: 0, y0: 0, r: 0 });
-const freshThrow = () => liftedRecord({ on: false, seq: 0, x0: 0, y0: 0, x1: 0, y1: 0, age: 0, teleport: false });
+const freshThrow = () => liftedRecord({ on: false, seq: 0, x0: 0, y0: 0, x1: 0, y1: 0, age: 0, teleport: false }, (c, q, v, unit) => drawShieldBody(c, v.x * unit, (v.y - v.lift) * unit, unit * STORM_WINDER.throw.radius, .55, 0, 0, v.t, true)); // its card, if no model slot is free: the shield upright
 export function createWinderPools(where = "") {
   return { where, seq: 0, cdUntil: 0, armor: 0, aim: { x: 1, y: 0 }, caught: 1 /* s since the shield came home (the catch's pose) */, mantle: liftedRecord({}),
     hold: { on: false, held: 0, action: "tool" },
@@ -264,8 +264,9 @@ export function restoreStormWinder(game, r, now = 0) {
 // ---------------------------------------------------------------- presentation
 const PT = { x: 0, y: 0 }, SH = { x: 0, y: 0, z: 0, spin: 0 }, SH2 = { x: 0, y: 0, z: 0, spin: 0 };
 // Close View: the thrown shield flies `flight` tiles over the floor beside its arc (her chest's height); Standard View's streak
-// looks back `trail` s along the flight; Mystical Armor's bands turn `mantleSpin` rad a second.
-export const STORM_WINDER_VIEW = Object.freeze({ flight: .55, trail: .05, mantleSpin: 1.6 });
+// looks back `trail` s along the flight; Mystical Armor's bands turn `mantleSpin` rad a second; Close View brings the shield home
+// `hand` tiles to her right of her middle, to the hand that catches it.
+export const STORM_WINDER_VIEW = Object.freeze({ flight: .55, trail: .05, mantleSpin: 1.6, hand: .22 });
 // The throw's pose now (STORM_WINDER.pose; both views read it: close-view-hero.ts shieldThrowPose, drawStormWinderStd): the
 // share of each key pose, `cock` (drawn back across her body), `release` (flung out at the foe), `follow` (carried through) and
 // `catch` (reached out ahead for it coming home), summing to at most 1 (the rest is the carry); `aim` the throw's heading
@@ -292,7 +293,7 @@ export function drawPortalBody(ctx, x, y, R, open = 1, spin = 0, lasting = false
   ctx.save();
   ctx.globalAlpha = .28; ctx.fillStyle = L.violet; ctx.beginPath(); ctx.ellipse(x, y, r * 1.18, r * .7, 0, 0, 7); ctx.fill();
   ctx.globalAlpha = .9; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.ellipse(x, y, r * .8, r * .48, 0, 0, 7); ctx.fill();
-  if (lifted) { ctx.fillStyle = L.goldCore; ctx.globalAlpha = .6; ctx.beginPath(); ctx.ellipse(x, y, r * .14, r * .09, 0, 0, 7); ctx.fill(); ctx.restore(); return; }
+  if (lifted) { ctx.fillStyle = L.goldCore; ctx.globalAlpha = .6; ctx.beginPath(); ctx.ellipse(x, y, r * .14, r * .09, 0, 0, 7); ctx.fill(); ctx.globalAlpha = .55; ctx.strokeStyle = L.storm; ctx.lineWidth = Math.max(1, r * .04); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, 7); ctx.stroke(); ctx.restore(); return; } // its rim traced on the floor too (it reads if no model slot was free)
   ctx.lineCap = "round"; const arms = low ? 3 : lasting ? 6 : 4;
   for (let i = 0; i < arms; i++) { const a0 = spin + i * Math.PI * 2 / arms; ctx.strokeStyle = i % 2 ? L.storm : L.violet; ctx.globalAlpha = .9; ctx.lineWidth = Math.max(1.5, r * .09); ctx.beginPath();
     for (let k = 0; k <= 8; k++) { const u = k / 8, a = a0 + u * 2.2, rr = r * (.15 + .85 * u); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * .6; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
@@ -379,10 +380,11 @@ export function drawStormWinder(ctx, game, toScreen, s, t, floor = null) { // `f
       drawPortalBody(ctx, x, y, R, open, spin, lasting, low, lifted);
       if (!lasting && q.burst && q.age < STORM_WINDER.tap.burstAt + .25) { const k = 1 - (q.age - STORM_WINDER.tap.burstAt) / .25; ctx.globalAlpha = .8 * k; ctx.strokeStyle = L.bolt; for (let i = 0; i < 4; i++) { const a = i * 1.57 + q.seq; drawBolt(ctx, x, y, x + Math.cos(a) * R * 1.1, y + Math.sin(a) * R * .66 - s * .4, Math.max(1.5, s * .04), q.seq + i); } ctx.globalAlpha = 1; } // the burst's bolts
       if (lasting && !still && !low && q.tick < .12) { ctx.globalAlpha = .7; ctx.strokeStyle = L.bolt; drawBolt(ctx, x, y - s * .9 * up - (floor ? s * .5 : 0), x, y, Math.max(1.5, s * .04), q.seq + Math.floor(q.age * 2)); ctx.globalAlpha = 1; } } // a tick's strike from above
-    for (const q of K.throws) { if (!q.on) continue; thrownShieldAt(q, p.x + .5, p.y + .45, SH); PT.x = SH.x; PT.y = SH.y; const [x, y] = toScreen(PT), z = up ? SH.z * s : 0;
+    const aim = game.save?.lastAim, am = Math.hypot(Number(aim?.x) || 0, Number(aim?.y) || 0) || 1, hand = floor ? STORM_WINDER_VIEW.hand : 0, hx = p.x + .5 - (Number(aim?.y) || 0) / am * hand, hy = p.y + .45 + (Number(aim?.x) || 1) / am * hand; // Close View: home to her shield hand (her right, the aim turned a quarter), not her middle
+    for (const q of K.throws) { if (!q.on) continue; thrownShieldAt(q, hx, hy, SH); PT.x = SH.x; PT.y = SH.y; const [x, y] = toScreen(PT), z = up ? SH.z * s : 0;
       ctx.globalAlpha = .3; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .2, s * .08, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; // its shadow
       if (liftedView(floor, q, "thrownShield", SH.x, SH.y, STORM_WINDER_VIEW.flight + SH.z, still ? 0 : SH.spin, 1, 1, t)) continue; // Close View: the shield itself spinning through the air at her chest's height
-      if (!still) { thrownShieldAt(q, p.x + .5, p.y + .45, SH2, q.age - STORM_WINDER_VIEW.trail); PT.x = SH2.x; PT.y = SH2.y; const [tx, ty] = toScreen(PT), tz = up ? SH2.z * s : 0; // the streak of its flight
+      if (!still) { thrownShieldAt(q, hx, hy, SH2, q.age - STORM_WINDER_VIEW.trail); PT.x = SH2.x; PT.y = SH2.y; const [tx, ty] = toScreen(PT), tz = up ? SH2.z * s : 0; // the streak of its flight
         ctx.lineCap = "round"; ctx.globalAlpha = .35; ctx.strokeStyle = L.storm; ctx.lineWidth = s * .3; ctx.beginPath(); ctx.moveTo(tx, ty - tz); ctx.lineTo(x, y - z); ctx.stroke(); ctx.globalAlpha = .7; ctx.strokeStyle = L.goldCore; ctx.lineWidth = s * .05; ctx.stroke(); ctx.globalAlpha = 1; }
       drawShieldBody(ctx, x, y - z, s * STORM_WINDER.throw.radius, still ? .5 : .35 + .3 * Math.abs(Math.sin(SH.spin)), still ? 0 : SH.spin * .15, K.armor > 0 ? .8 : 0, t, still); } // the shield hurled, spinning; then flying home
     for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(f), k = f.life / f.max;

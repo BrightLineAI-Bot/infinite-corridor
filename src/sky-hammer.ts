@@ -89,7 +89,7 @@ export const SKY_HAMMER_VIEW = Object.freeze({
   std: Object.freeze({ dip: .09, dipBack: .42, raise: .36, contact: SKY_HAMMER.slam.windupMs / SKY_HAMMER.slam.durationMs, settle: .62, rebound: .14, home: .82 }),
   impact: Object.freeze({ frame: .07, rays: 8, dust: 7, shock: Object.freeze([.35, 1.2]) }),
   shake: Object.freeze({ power: .22, ms: 150, crater: .4 }),
-  close: Object.freeze({ sunk: .62, stand: .22, tilt: .06, lift: .62, fall: 1.7, ghostAlpha: .72, shock: Object.freeze([.4, 1.15]), sink: .3, senses: 1.45, height: 1.3 }),
+  close: Object.freeze({ sunk: .62, stand: .22, tilt: .06, lift: .62, fall: 1.7, ghostAlpha: .72, shock: Object.freeze([.4, 1.15]), sink: .3, height: 1.3 }),
   veins: Object.freeze({ idle: .38, breath: .1, breathHz: .35, windup: .85, charge: .55 }),
 });
 
@@ -505,9 +505,10 @@ function drawSensesPips(ctx, game, x, y, s, t, still) {
     if (held && lit) { ctx.globalAlpha = 1; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.arc(px, py, s * .095, 0, 7); ctx.stroke(); } }
   ctx.globalAlpha = 1;
 }
-// Close View's Senses card (made once a Game, refilled in place): a billboard over her head, no model.
-function sensesCard(game) { const c = { source: { senses: true }, x: 0, y: 0, lift: SKY_HAMMER_VIEW.close.senses, height: .4, t: 0, still: false, draw: null, sample: () => null };
-  c.draw = (g, unit) => { g.save(); drawSensesPips(g, game, c.x * unit, c.y * unit, unit, c.t, c.still); g.restore(); }; return c; }
+// Close View's Senses halo (close-view-companion-models.ts sensesPips): pip i is colour 0xffd300 + i; map n lights the first n
+// gold (`senses`) and dims the rest (`sensesOff`). Made once.
+const hex = (c) => parseInt(c.slice(1), 16);
+export const SENSES_PIP_MAPS = Object.freeze(Array.from({ length: 9 }, (_, n) => Object.freeze(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [0xffd300 + i, hex(i < n ? SKY_HAMMER.look.senses : SKY_HAMMER.look.sensesOff)])))));
 // ---------------------------------------------------------------- Close View's lifted effects
 // Each pooled record carries one capture, made with the pool (`view`): the spec close-view.ts captureActor takes (its `draw` the
 // billboard card when no model slot is free, its `sample` the model record), refilled in place each frame. No per-frame allocation.
@@ -518,7 +519,7 @@ function withView(rec, card) {
   return Object.assign(rec, { view: v });
 }
 // A pooled record of another module's (storm-winder.ts) with its capture and no card.
-export const liftedRecord = (rec) => withView(rec, null);
+export const liftedRecord = (rec, card = null) => withView(rec, card);
 // Fills a record's view with model `kind` at (x, y) tiles, `lift` up, turned `yaw`, at `scale` and `alpha`, and hands it to the
 // capture. True: Close View took it (lifted); false: draw it on the floor as Standard View does.
 export function liftedView(floor, rec, kind, x, y, lift, yaw, scale, alpha, t = 0) {
@@ -552,8 +553,8 @@ export function drawSkyHammerEffects(ctx, game, toScreen, s, t, floor = null) {
       for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, age = f.max - f.life, e = 1 - k, R = f.r * s * (still ? 1 : 1.12 - .3 * k), crater = f.kind === "crater";
         const lifted = !still && liftedView(floor, f, "skyShock", f.x, f.y, -VC.sink * e * e, f.x * 3.1, f.r * (VC.shock[0] + (VC.shock[1] - VC.shock[0]) * (1 - k * k)), 1, t); // spreading, then sinking into the ground (no dithered fade)
         ctx.globalAlpha = (crater ? .3 : .18) * k * k; ctx.fillStyle = crater ? (f.wrath > .05 ? L.wrath : L.crater) : L.impact; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill(); // a light wash: never hiding the foes in it
-        if (!lifted) { const Rs = f.r * s * (still ? 1 : VI.shock[0] + (VI.shock[1] - VI.shock[0]) * (1 - k * k)); // the shock ring racing out, a blue rim on a gold core
-          ctx.globalAlpha = .7 * k; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(3, s * .14 * k); ctx.beginPath(); ctx.ellipse(x, y, Rs, Rs * .62, 0, 0, 7); ctx.stroke();
+        { const Rs = f.r * s * (still ? 1 : VI.shock[0] + (VI.shock[1] - VI.shock[0]) * (1 - k * k)); // the shock ring racing out, a blue rim on a gold core (lifted: a faint trace under the model, so it still reads if no model slot was free)
+          ctx.globalAlpha = (lifted ? .25 : .7) * k; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(3, s * .14 * k); ctx.beginPath(); ctx.ellipse(x, y, Rs, Rs * .62, 0, 0, 7); ctx.stroke();
           ctx.globalAlpha = .95 * k; ctx.strokeStyle = L.spearCore; ctx.lineWidth = Math.max(1.5, s * .05 * k); ctx.beginPath(); ctx.ellipse(x, y, Rs, Rs * .62, 0, 0, 7); ctx.stroke(); }
         ctx.globalAlpha = Math.min(1, .95 * k + .2); ctx.strokeStyle = "#3a2414"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); for (let i = 0; i < (crater ? 9 : 6); i++) { const a = i * Math.PI * 2 / (crater ? 9 : 6) + .3; ctx.moveTo(x + Math.cos(a) * R * .15, y + Math.sin(a) * R * .1); ctx.lineTo(x + Math.cos(a) * R * .95, y + Math.sin(a) * R * .6); } ctx.stroke(); // the cracks
         ctx.globalAlpha = .8 * k; ctx.strokeStyle = crater && f.wrath > .05 ? L.wrath : L.spear; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke(); // gold light in them
@@ -598,8 +599,8 @@ export function drawSkyHammerEffects(ctx, game, toScreen, s, t, floor = null) {
     // Heightened Senses: eight small gold pips in an arc over the Wayfarer's head, lit one a stack (the hammer only). Close View:
     // a card standing over her head (close-view.ts captureActor with no model: the billboard), so it reads above the fight.
     if (p && p.hp > 0 && isSkyHammer(game.save?.equipment?.primary) && game.save?.activeWeaponSlot !== "secondary" && sensesStacks(game) > 0) {
-      const card = floor?.captureActor ? (K.sensesCard ||= sensesCard(game)) : null;
-      if (card) { card.x = p.x + .5; card.y = p.y + .82; card.t = t; card.still = still; floor.captureActor(card); }
+      const rec = floor?.captureActor ? (K.sensesHalo ||= withView({}, null)) : null;
+      if (rec && liftedView(floor, rec, "sensesPips", p.x + .5, p.y + .82, 0, still ? 0 : t * (sensesPaused(game) ? .3 : 1.2), 1, 1, t)) rec.view.pres.paletteMap = SENSES_PIP_MAPS[Math.min(8, sensesStacks(game))]; // Close View: a halo of pips over her head, the first n lit gold
       else { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT); drawSensesPips(ctx, game, x, y - s * .45 * up, s, t, still); }
     }
   } finally { ctx.restore(); }
@@ -610,14 +611,17 @@ export function drawSkyHammerEffects(ctx, game, toScreen, s, t, floor = null) {
 // (close-view-companion-models.ts starWave, scaled to the same radius) and keeps a soft glow on the floor under it. The shot's
 // view is made once with its first draw, kept beside the shot (STAR_VIEWS; one a shot, shots are capped: retireArcWaves).
 const STAR_VIEWS = new WeakMap();
+function drawStarWaveCard(c, rec, v, unit) { const L = SKY_HAMMER.look, x = v.x * unit, y = v.y * unit, R = rec.R * unit * .8; c.save(); c.lineCap = "round";
+  c.globalAlpha = .5; c.strokeStyle = L.spearGlow; c.lineWidth = unit * .18; c.beginPath(); c.ellipse(x, y, R, R * .45, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+  c.globalAlpha = 1; c.strokeStyle = SKY_HAMMER.wave.color; c.lineWidth = unit * .08; c.stroke(); c.strokeStyle = L.spearCore; c.lineWidth = unit * .03; c.stroke(); c.restore(); }
 export const STAR_WAVE_VIEW = Object.freeze({ glow: .2, rim: .3, core: .13, edge: .045, sparks: 7 });
 export function drawStarWave(ctx, p, x, y, a, R, s, span, back, still = false, capture = null) {
   const L = SKY_HAMMER.look, V = STAR_WAVE_VIEW, cx = x - Math.cos(a) * R * back, cy = y - Math.sin(a) * R * back, fade = Math.max(0, Math.min(1, (Number(p.life) || 0) / .25)), born = Math.min(1, (Number(p.age) || 0) / .08);
-  let w = capture ? STAR_VIEWS.get(p) : null; if (capture && !w) STAR_VIEWS.set(p, w = withView({ source: p }, null)); // never on the shot itself: shots are copied into the area's snapshot
+  let w = capture ? STAR_VIEWS.get(p) : null; if (capture && !w) STAR_VIEWS.set(p, w = withView({ source: p, R: 1 }, drawStarWaveCard)); w && (w.R = R / s); // its card (no model slot free): the crest standing as an arch of light // never on the shot itself: shots are copied into the area's snapshot
   const lifted = !!capture && liftedView(capture, w, "starWave", p.x, p.y, -.5 * (1 - Math.min(fade, born)), a, R / s, 1); // rising out of the ground as it rolls out, sinking back as it fades
   ctx.save(); ctx.lineCap = "round";
   ctx.globalAlpha = (lifted ? .35 : .5) * fade; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = s * V.rim * (lifted ? 1.4 : 1); ctx.beginPath(); ctx.arc(cx, cy, R, a - span, a + span); ctx.stroke();
-  if (!lifted) { ctx.globalAlpha = .95 * fade; ctx.strokeStyle = SKY_HAMMER.wave.color; ctx.lineWidth = s * V.core; ctx.beginPath(); ctx.arc(cx, cy, R, a - span, a + span); ctx.stroke();
+  { ctx.globalAlpha = (lifted ? .45 : .95) * fade; ctx.strokeStyle = SKY_HAMMER.wave.color; // lifted: its foot of light still on the floor (and the whole crest, if no model slot was free) ctx.lineWidth = s * V.core; ctx.beginPath(); ctx.arc(cx, cy, R, a - span, a + span); ctx.stroke();
     ctx.strokeStyle = L.spearCore; ctx.lineWidth = s * V.edge; ctx.beginPath(); ctx.arc(cx, cy, R + s * .04, a - span * .9, a + span * .9); ctx.stroke();
     ctx.fillStyle = L.spearCore; for (let i = 0; i < V.sparks; i++) { const u = (i + .5) / V.sparks, th = a - span + 2 * span * u, back2 = s * (.18 + .3 * ((i * 7) % 5) / 5) * (still ? 1 : .7 + .3 * Math.sin((Number(p.age) || 0) * 18 + i)); // sparks shed behind the crest
       ctx.globalAlpha = .7 * fade; ctx.beginPath(); ctx.arc(cx + Math.cos(th) * (R - back2), cy + Math.sin(th) * (R - back2), s * .035, 0, 7); ctx.fill(); } }

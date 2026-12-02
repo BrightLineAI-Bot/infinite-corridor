@@ -93,24 +93,25 @@ test('lifted effects: every model within the 256-triangle budget, finite, its li
   assert.equal(liftedView(null, {}, 'skySpear', 0, 0, 0, 0, 1, 1), false, 'no capture: the floor');
 });
 
-test('lifted effects in play: spears rise out of the ground then fly at chest height, afterimages fall, shock rings spread, the wave stands, portals open, the shield spins through the air, the mantle turns; bounded, finite, reused', () => {
+test('lifted effects in play: spears rise out of the ground then fly at chest height, afterimages fall, shock rings spread, the wave stands, portals open, the shield spins through the air, the mantle turns, the Senses halo counts; bounded, finite, reused', () => {
   const { g, clock } = arena({ echoes: 2, crater: true }); const kinds = new Set<string>(), specs = new Set<any>(), samples = new Set<any>(); let peak = 0;
   const C = SKY_HAMMER_VIEW.close, lifts: Record<string, number[]> = {};
   const look = () => { const c = capture(); c.set.now = clock.t; drawRangedEffects(recorder().ctx, g, 800, 600, c.set); peak = Math.max(peak, c.specs.length);
     for (const s of c.specs) { if (!s.source) continue; specs.add(s); const a = s.sample(clock.t, false); if (!a) continue; samples.add(a); kinds.add(a.kind);
       assert.ok(finite(a.x, a.y, a.lift, a.yaw, a.scale ?? 1, a.alpha ?? 1), `${a.kind} finite`); assert.ok((a.alpha ?? 1) >= 0 && (a.alpha ?? 1) <= 1 && (a.scale ?? 1) > 0 && (a.scale ?? 1) <= 4);
-      (lifts[a.kind] ||= []).push(a.lift); } };
+      (lifts[a.kind] ||= []).push(a.lift);
+      if (a.kind === 'sensesPips') { const lit = Object.values(a.paletteMap || {}).filter((c: any) => c === parseInt(SKY_HAMMER.look.senses.slice(1), 16)).length; assert.equal(lit, Math.min(8, g.skyHammer.senses.n), 'the halo lights one gold pip a stack'); } } };
   for (let round = 0; round < 4; round++) { slam(g, clock); for (let i = 0; i < 60; i++) { frame(g, clock); look(); } }
   g.save.activeWeaponSlot = 'secondary'; g.fireSecondary(clock.t, { x: 1, y: 0 }); for (let i = 0; i < 30; i++) { frame(g, clock); look(); }
   g.toolReadyAt = 0; g.fireSecondary(clock.t, { x: 1, y: 0 }, 'tool'); for (let i = 0; i < 22; i++) { frame(g, clock, 'tool'); look(); } for (let i = 0; i < 40; i++) { frame(g, clock); look(); }
-  for (const k of ['skySpearRise', 'skySpear', 'skyHammerGhost', 'skyShock', 'starWave', 'stormPortal', 'thrownShield', 'mysticMantle']) assert.ok(kinds.has(k), `${k} lifted (${[...kinds]})`);
+  for (const k of ['skySpearRise', 'skySpear', 'skyHammerGhost', 'skyShock', 'starWave', 'stormPortal', 'thrownShield', 'mysticMantle', 'sensesPips']) assert.ok(kinds.has(k), `${k} lifted (${[...kinds]})`);
   assert.ok(Math.min(...lifts.skySpearRise) < 0 && Math.max(...lifts.skySpearRise) <= C.stand + 1e-9, 'a spear rises out of the ground');
   assert.ok(lifts.skySpear.every((z) => Math.abs(z - C.lift) < 1e-9), 'and flies at chest height');
   assert.ok(lifts.thrownShield.every((z) => z >= STORM_WINDER_VIEW.flight && z <= STORM_WINDER_VIEW.flight + STORM_WINDER.throw.lift + .35 + 1e-9), 'the shield through the air at her chest');
   assert.ok(lifts.skyHammerGhost.every((z) => z >= 0 && z <= C.fall + 1e-9), 'the afterimage falls onto the spot');
   // bounded: one capture a pooled record (and one a wave), each reused from frame to frame: no per-frame allocation
-  const pools = SKY_HAMMER.pools, W = STORM_WINDER.pools; assert.ok(peak <= pools.spears + pools.hammers + pools.flashes + W.portals + W.throws + 1 + 4, `bounded (${peak})`);
-  assert.ok(specs.size <= pools.spears + pools.hammers + pools.flashes + W.portals + W.throws + 1 + 8, `the captures are the records' own, reused (${specs.size})`);
+  const pools = SKY_HAMMER.pools, W = STORM_WINDER.pools; assert.ok(peak <= pools.spears + pools.hammers + pools.flashes + W.portals + W.throws + 2 + 4, `bounded (${peak})`);
+  assert.ok(specs.size <= pools.spears + pools.hammers + pools.flashes + W.portals + W.throws + 2 + 8, `the captures are the records' own, reused (${specs.size})`);
   assert.ok(samples.size <= specs.size, 'each sample is its capture\'s one record');
   // reduced motion and safe mode: no NaN; Standard View: nothing captured, drawn finite
   g.presentation = { reduceMotion: true, safeMode: true }; look(); const r = recorder(); drawSkyHammerEffects(r.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 3); drawStormWinder(r.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 3); assert.equal(r.calls.nan, 0);

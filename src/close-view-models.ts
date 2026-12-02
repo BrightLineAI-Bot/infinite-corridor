@@ -874,8 +874,8 @@ export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c
 export const SKY_HAMMER_FORM = Object.freeze({ butt: Object.freeze([.64, .665, .69]), buttRadius: .03, haft: Object.freeze([.69, 1.44]), haftRadius: .021, band: Object.freeze([1.38, 1.46]), bandRadius: .03,
   head: Object.freeze({ z: 1.6, r: Object.freeze([.17, .14, .155]), lump: Object.freeze([.07, .05, 1.7, .12, .11, .11]),
     // the veins: thin lit slivers laid just proud of the rock, [dx, dy, z, sx, sy, sz] (Tim, 2026-11-30: blue cracks all through it)
-    veins: Object.freeze([Object.freeze([.156, 0, 1.6, .018, .11, .013]), Object.freeze([-.06, .124, 1.57, .1, .018, .012]), Object.freeze([-.02, -.118, 1.64, .09, .018, .015])]), // long hairline seams straddling the faceted face: the light shows where the stone is cracked open, never a fin past its edge
-    crack: Object.freeze({ inset: -.002, thick: 1.15, wide: 1.8 }) /* each vein's dark crack: sunk `inset` into the face, `thick` x its thickness, `wide` x its length and height */ }) });
+    veins: Object.freeze([Object.freeze([.156, 0, 1.6, .018, .085, .013]), Object.freeze([-.05, .124, 1.57, .075, .018, .012]), Object.freeze([-.02, -.118, 1.64, .07, .018, .015])]), // long hairline seams straddling the faceted face: the light shows where the stone is cracked open, never a fin past its edge
+    crack: Object.freeze({ inset: .003, thick: 1.15, wide: 1.3 }) /* each vein's dark crack: sunk `inset` into the face, `thick` x its thickness, `wide` x its length and height */ }) });
 // The veins' heat in Close View (the visual passes, 2026-12-02): writeCloseViewHeroGear drives the three vein slivers' colour each
 // frame from gear.veinGlow (sky-hammer.ts skyHammerVeinGlow, 0..1): `dim` -> the authored `lit` blue at .5 -> `hot` white-blue at 1,
 // then toward `wrath` gold by gear.veinWrath x `wrathShare` (Impact Crater's stored wrath); written lit (LIT_ALPHA), so the model
