@@ -85,7 +85,8 @@ export const STRIDER_RIG = Object.freeze({
   // still show either side of her; she still sits on the saddle (her waist `sink` below it). The robot and the power suit sit too
   // (Tim, 2026-12-02: they read as standing): the suit's waist is `seated.suit` up its figure, so it sinks that far onto the
   // saddle, drawn only down to it (renderer.ts clips it there), its thighs and knees forward over the saddle and its shins hanging
-  // behind the hub (drawStriderSeatStd); the robot's capsule sits `seated.dome` down into the hub, its knee pods forward.
+  // behind the hub (drawStriderSeatStd); the robot's capsule sits `seated.dome` down into the hub, its knee pods forward; their hub is a seat cup `seated.cup`
+  // wide (x their size) round their base.
   // The burst dodge's look (`boost`, both views; Tim, 2026-11-30): the three legs gather toward the thrust and meet under the
   // hub, the rig lifted `lift` tiles on it, easing in over `in` s, held to `hold` s, easing out over `out` s (the flame's life,
   // dodge.flame, ends with it). Standard View: the feet meet `join` (x the rig's size) below the hub and `back` tiles behind it,
@@ -93,7 +94,7 @@ export const STRIDER_RIG = Object.freeze({
   // under the hub (`front`, radians about its hip) and the two back legs swing round behind (`yaw`) and trail out (`rear`), as
   // if the thrust swept them back; the rig turns toward the thrust (its rider keeps her own heading) and the jet fires from
   // the back of the hub between the trailing feet. Reduced motion: the gathered pose held still while the jet burns.
-  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, std: .45, stdWide: .85, seated: Object.freeze({ suit: .34, dome: .12 }), bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }),
+  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, std: .45, stdWide: .85, seated: Object.freeze({ suit: .34, dome: .12, cup: .3 }), bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }),
     boost: Object.freeze({ in: .07, hold: .26, out: .16, lift: .12, join: .34, back: .2, depth: .3, knee: .45, front: 1.15, rear: .45, yaw: .7 }),
     // Ember Form while riding (Tim, 2026-11-30): the rig grows with her by Ember Form's own scale (`ember.base` + `ember.rank` x
     // its rank, the factor both views already grow her by: renderer.ts actor scale, close-view-player-presentation.ts
@@ -518,8 +519,9 @@ export function drawStriderSeatStd(ctx, cx, foot, s0, facing, attacking, rider =
     const sh = rider === "suit" ? "#2c3036" : C.domeDark; ctx.fillStyle = sh;
     for (const k of SHIN_SIDES) { const x0 = cx + (lat ? lat * s0 * .1 + k * s0 * .04 : k * s0 * .09) - s0 * .035; ctx.fillRect(x0, cy - s0 * .02, s0 * .07, s0 * .2); }
   }
-  ctx.fillStyle = mm > .5 ? M.plate : C.hub; ctx.beginPath(); ctx.ellipse(cx, cy + s * .02, sw * .2 * bulk, s * .1 * bulk, 0, 0, 7); ctx.fill(); // the hub under the seat
-  ctx.fillStyle = mm > .5 ? M.glow : C.joint; ctx.fillRect(cx - sw * .2 * bulk, cy - s * .01, sw * .4 * bulk, s * .025 * bulk); // its brass ring (Ember: a glowing band)
+  const hw = Math.max(sw * .2, rider === "dome" ? s0 * V.seated.cup : rider === "suit" ? s0 * V.seated.cup * .8 : 0) * bulk; // a seat cup as wide as the robot or the suit sitting in it
+  ctx.fillStyle = mm > .5 ? M.plate : C.hub; ctx.beginPath(); ctx.ellipse(cx, cy + s * .02, hw, s * .1 * bulk, 0, 0, 7); ctx.fill(); // the hub under the seat
+  ctx.fillStyle = mm > .5 ? M.glow : C.joint; ctx.fillRect(cx - hw, cy - s * .01, hw * 2, s * .025 * bulk); // its brass ring (Ember: a glowing band)
   if (rider === "wayfarer" && mm > 0) { // Ember Form's mech: the hip shell round her lower half
     const r = s0 * her, hw = r * EM.shell[0], top = cy - r * .1, bot = top + (foot + r * EM.shell[1] - s0 * .1 - top) * mm;
     ctx.fillStyle = M.dark; ctx.beginPath(); ctx.moveTo(cx - hw, top); ctx.lineTo(cx + hw, top); ctx.lineTo(cx + hw * .82, bot); ctx.lineTo(cx - hw * .82, bot); ctx.closePath(); ctx.fill();
