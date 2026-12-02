@@ -20,7 +20,12 @@ import { BOSS_THEMES, bossKey } from '../src/soundtrack-director.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { createCombatant } from '../src/combat.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { Game, PLAYER_CLOCKS, RESUME_PLAYER_CLOCKS } from '../src/game.ts';
+import { Game, PLAYER_CLOCKS, RESUME_PLAYER_CLOCKS, stalkerBaseHp, characterStats } from '../src/game.ts';
+import { DINO_DUEL, duelPair } from '../src/dino-duel.ts';
+import { tuneWorldBeast } from '../src/world-beasts.ts';
+import { DUEL_CAPSULES } from '../src/close-view-duel.ts';
+import { DUEL as MUSIC_DUEL } from '../src/soundtrack-director.ts';
+import { PACHY } from '../src/pachy.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 
 const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind, blocked: kind !== 'grass' })), objects: [] });
@@ -216,4 +221,27 @@ test('exact resume: a confused foe keeps its confusion through a reload, and the
   const q = g.enemies[0]; assert.ok(q); q.ankyloDaze = 2.25; q.ankyloInfight = true; q.ankyloStrike = .4; g.player.echoAnkyloAt = 5000; g.snapshotArea(false);
   const r = new Game(deserializeSave(serializeSave(g.exportSnapshot(3000))), 9000), b = r.enemies.find((x) => x.id === q.id);
   assert.equal(b.ankyloDaze, 2.25); assert.equal(b.ankyloInfight, true); assert.equal(b.ankyloStrike, .4); assert.equal(r.player.echoAnkyloAt, 11000);
+});
+
+// ------------------------------------------------------------------------------------------------ Tim's review (2026-12-02)
+test('its health is the Stalker\'s: less than the other dinosaurs\', before the regional ramp', () => {
+  for (const level of [5, 30, 100]) { const s = freshSave(); s.seed = 'ANKYLO-HP'; s.level = level; const st = characterStats(s), c = { maxHp: 380 }; tuneWorldBeast(c, s, 'ankylo', st);
+    assert.equal(c.maxHp, stalkerBaseHp(s, st)); for (const id of ['wildStego', 'spinoRex', 'earthApato', 'pachy']) { const d = { maxHp: 1 }; tuneWorldBeast(d, s, id, st); assert.ok(c.maxHp < d.maxHp, `${id} at ${level}`); } }
+  assert.equal(WORLD_BEASTS.ankylo.health, 'stalker');
+});
+test('he attacks everything: a duel with each of the four other dinosaurs, choreographed, music-free, with Close View parts', () => {
+  for (const k of ['wildStego', 'spinoRex', 'earthApato', 'pachy']) { assert.ok(duelPair({ kind: 'ankylo' }, { kind: k }), k); assert.ok(ANKYLO.duel.moves[k].every((id) => ANKYLO_ATTACKS[id]), k); }
+  assert.deepEqual(DINO_DUEL.pairs.slice(-4), [['ankylo', 'wildStego'], ['ankylo', 'spinoRex'], ['ankylo', 'earthApato'], ['ankylo', 'pachy']], 'listed last: every older pair is found first');
+  assert.ok(PACHY.duel.kinds.includes('ankylo') && PACHY.duel.moves.ankylo && MUSIC_DUEL.later.includes('ankylo') && DUEL_CAPSULES.ankylo && DINO_DUEL.names.ankylo);
+  for (const kind of ['wildStego', 'spinoRex', 'earthApato', 'pachy']) {
+    const w = arena({ player: { x: 36, y: 36 } }), a = beast(w, 'ankylo', { id: 'ank', x: 14, y: 18 }), b = beast(w, kind, { id: 'foe', x: 22, y: 18 });
+    const ev = run(w, 95).map((q) => q.type); assert.ok(ev.includes('start') && ev.includes('verdict'), `${kind}: ${ev}`);
+    assert.ok(w.creatureHits.some((h) => h.by === 'ank') || b.hp < b.maxHp, `${kind}: it struck`); assert.ok(a.hp < a.maxHp, `${kind}: and was struck`); }
+});
+test('it turns on any creature nearer than the Wayfarer, bounded and deterministic; the Wayfarer stays its quarry otherwise', () => {
+  const go = () => { const w = arena({ player: { x: 30, y: 30 } }), a = beast(w, 'ankylo', { id: 'ank', x: 14, y: 18 }), c = beast(w, 'pallidCrawler', { id: 'crawl', x: 19, y: 18, hp: 300 }); run(w, 20); return { w, a, c }; };
+  const one = go(), two = go(); assert.ok(one.w.creatureHits.filter((h) => h.by === 'ank').length > 0, 'it struck the crawler'); assert.ok(one.c.hp < 300);
+  assert.deepEqual(one.w.creatureHits, two.w.creatureHits, 'the same every time');
+  const w = arena({ player: { x: 16, y: 20 } }), a = beast(w, 'ankylo', { id: 'ank', x: 14, y: 18 }), c = beast(w, 'pallidCrawler', { id: 'crawl', x: 26, y: 26, hp: 300 }); run(w, 12);
+  assert.ok(w.hurts.length > 0, 'you are nearer: you are the one it fights'); assert.equal(w.creatureHits.filter((h) => h.by === 'ank' && h.id === 'crawl').length, 0);
 });
