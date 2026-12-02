@@ -10,7 +10,7 @@
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
 import { hashSeed, rng } from "./random.ts";
 import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.ts";
-import { normalizeSockets, socketCount, GLYPHS } from "./glyphs.ts";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.ts";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },
@@ -134,7 +134,7 @@ export function addSocket(save, slot) {
   if (item.extraSockets === 1) return { ok: false, message: `${item.name} already has the smith's extra socket.` };
   const cost = asMaterials(SMITHY.socket); if (!has(save, cost)) return { ok: false, message: `A new socket takes ${costText(SMITHY.socket)}.` };
   pay(save, cost); item.extraSockets = 1; normalizeSockets(item);
-  return { ok: true, message: `The smith cuts a new socket into ${item.name}: ${socketCount(item)} now.` };
+  const shown = socketsShown(save, item); return { ok: true, message: `The smith cuts a new socket into ${item.name}: ${shown} now.${socketCount(item) > shown ? ` A fifth waits: ${FIFTH_SOCKET.hint}` : ""}` }; // 2026-11-30: a locked fifth is not counted
 }
 export function masterwork(save, slot) {
   if (!smithOpen(save, "masterwork")) return { ok: false, message: lockedWhy("masterwork") };

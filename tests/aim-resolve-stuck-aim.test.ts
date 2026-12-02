@@ -64,7 +64,8 @@ test('a locked Stalker that lurks, veils, casts its mirage or turns untargetable
     veil: { hidden: true },
     mirage: { hidden: true },
     tide: { untargetable: true },
-    mist: { untargetable: true, stalkForm: 'mist' },
+    // a mist rush (2026-11-30: the mist's gathering can be struck, so the pass is where it is out of reach)
+    mist: { untargetable: true, stalkForm: 'mist', stalkAct: { kind: 'mistPass', t: 30, total: 30, passes: 0, struck: true, from: { x: 19, y: 13 }, to: { x: 19, y: 13 } } },
   };
   for (const [name, flags] of Object.entries(states)) {
     const { g, e } = arena({ stalker: true }); let t = 1000; g.lockTarget(e.id);
@@ -77,7 +78,7 @@ test('a locked Stalker that lurks, veils, casts its mirage or turns untargetable
     step(g, e, t, ['attack'], 0, 1, hold); t += 20; near(hand(g), toward(g, seen.x, seen.y), `${name}: the staff`);
     t += 1200; step(g, e, t, ['tool'], 0, 1, hold); near(shot(g), toward(g, seen.x, seen.y), `${name}: the tool`);
     // it shows itself again: straight back onto it
-    for (const k of Object.keys(flags)) if (k !== 'stalkForm') e[k] = k === 'stalkHide' ? 0 : false;
+    for (const k of Object.keys(flags)) if (k !== 'stalkForm' && k !== 'stalkAct') e[k] = k === 'stalkHide' ? 0 : false;
     t += 1200; step(g, e, t, ['attack'], 0, 1); near(hand(g), toward(g, e.x, e.y), `${name}: revealed, the staff tracks it`);
   }
 });

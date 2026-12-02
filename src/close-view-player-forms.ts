@@ -330,6 +330,72 @@ const wraithKit=[];
   const cap=[],last=rings.at(-1);for(let k=0;k<n;k++)cap.push(last[k],last[(k+1)%n],top);
   wraithKit.push({node:H.bone,color:K.brim,glow:1,core:[hx,hy,hz],vertices:cap});
 }
+// The Ascetic's Headdress (ascetic-headdress.ts ASCETIC_BODY, Tim 2026-11-30): while it is equipped the body is gaunt and bare
+// (close-view-hero.ts gauntFit thins it once per body; the hero shader's u_body 3 paints it sallow skin and turns the source
+// mask and hair to old gold), in tattered rags, and the face wears a gold ceremonial mask under a crown of rays. This kit adds
+// what stands off the body. Every piece rides one bone, as the standard kit does; her kit re-fits once (close-view-hero.ts
+// sculptOverlays). No more triangles than the standard kit (each kit <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES), so it is drawn by
+// the same loop at the same cost.
+// - the mask (Head): a shallow oval shell over the face (`mask.cols` x `mask.rows`, standing `mask.stand` off the face's own front
+//   `mask.front`, curving back by `mask.curve` across and `mask.arch` down), its nose ridge raised `mask.nose` down the centre;
+//   proud of it the closed eyes (two dark crescents), a small calm mouth and a crimson mark on the brow. A serene face of our own.
+// - the crown (Head): a gold band round the brow (`crown.band`) and a fan of `crown.rays` rays rising behind it, alternating long
+//   and short, each a two-faced blade so it reads from every side.
+// - the loincloth (Hips): a band round the waist (`loin.band`) and two hanging flaps, front and back, ragged at the hem
+//   (`loin.flaps`: [halfWidth, top, hem, depth, tatters]), the cloth tattered by alternating hem points.
+// - his ribs (Torso): `ribs` thin dark arcs across the chest under the skin's own shading; her chest wrap (Torso, `wrap`): a band
+//   of rag round the bust in their place.
+export const CLOSE_VIEW_ASCETIC = Object.freeze({
+  maskGlow: 1.45, // the mask, band and rays: the kit colour's lift (close-view-models.ts kitRgb), so old gold stays gold out of the light
+  colors: Object.freeze({ gold: 0xd9a53a, goldDark: 0x8a5a12, goldLit: 0xf3d27a, lid: 0x5a3a0c, mark: 0xa3122e, rag: 0x7d6c50, ragDark: 0x5a4c37, band: 0x4a3a2a, rib: 0x6a5140 }),
+  mask: Object.freeze({ cols: Object.freeze([-.135, -.09, -.045, 0, .045, .09, .135]), rows: Object.freeze([2.035, 2.105, 2.175, 2.245, 2.315]), front: .14, stand: .028, curve: 2.6, arch: 1.6, nose: .024, chin: .66, centre: 2.18,
+    eyes: Object.freeze({ y: 2.2, x: .058, w: .042, h: .012 }), mouth: Object.freeze({ y: 2.085, w: .032, h: .007 }), markY: 2.27 }),
+  crown: Object.freeze({ band: Object.freeze({ y: 2.3, h: .045, rx: .168, rz: .2, cz: -.065, sides: 8 }), rays: 7, spread: 2.5, long: .2, short: .13, base: .03, lean: -.25 }),
+  loin: Object.freeze({ band: Object.freeze({ y: 1.13, h: .06, rx: .245, rz: .2, cz: -.03, sides: 8 }), flaps: Object.freeze([Object.freeze([.15, 1.1, .74, .215, 3]), Object.freeze([.17, 1.1, .78, -.255, 3])]) }),
+  ribs: Object.freeze([Object.freeze([1.66, .2]), Object.freeze([1.58, .19])]), ribDepth: .135, ribH: .012,
+  wrap: Object.freeze({ y: 1.71, h: .14, rx: .262, rz: .235, cz: -.02, sides: 8, front: .02 }),
+});
+const asceticKit=[],asceticKitF=[];
+{
+  const C=CLOSE_VIEW_ASCETIC,K=C.colors,M=C.mask,tri=(list,node,color,core,v,glow=1)=>list.push({node,color,glow,core,vertices:v}),quad=(v,a,b,c,d)=>v.push(a,b,c,a,c,d);
+  const both=(node,color,core,v,glow=1)=>{tri(asceticKit,node,color,core,v,glow);tri(asceticKitF,node,color,core,v,glow);};
+  // the mask: z of the shell at (x, y), the oval narrowing toward the chin
+  const mz=(x,y)=>M.front+M.stand-M.curve*x*x-M.arch*(y-M.centre)*(y-M.centre)+(Math.abs(x)<.03&&y>2.08&&y<2.25?M.nose*(1-Math.abs(x)/.03)*Math.sin((y-2.08)/.17*Math.PI):0);
+  const narrow=y=>y<M.centre?M.chin+(1-M.chin)*Math.max(0,Math.min(1,(y-M.rows[0])/(M.centre-M.rows[0]))):1-.08*(y-M.centre)/(M.rows.at(-1)-M.centre);
+  const P=(x,y)=>{const xx=x*narrow(y);return[xx,y,mz(xx,y)];},shell=[];
+  for(let r=0;r<M.rows.length-1;r++)for(let c=0;c<M.cols.length-1;c++)quad(shell,P(M.cols[c],M.rows[r]),P(M.cols[c+1],M.rows[r]),P(M.cols[c+1],M.rows[r+1]),P(M.cols[c],M.rows[r+1]));
+  both(3,K.gold,[0,M.centre,-.05],shell,C.maskGlow); // lifted, so the gold reads as gold in shade (not olive)
+  const proud=(x,y,d=.006)=>{const p=P(x,y);return[p[0],p[1],p[2]+d];},E=M.eyes,eyes=[];
+  for(const side of [-1,1]){const cx=side*E.x,a=proud(cx-E.w/2,E.y),b=proud(cx+E.w/2,E.y),m=proud(cx,E.y-E.h*1.6),n=proud(cx,E.y-E.h*.4,.008);eyes.push(a,m,n,n,m,b);} // closed eyes: a lid's crescent each
+  both(3,K.lid,[0,M.centre,-.05],eyes);
+  const Q=M.mouth,mouth=[];quad(mouth,proud(-Q.w,Q.y+Q.h),proud(Q.w,Q.y+Q.h),proud(Q.w*.6,Q.y-Q.h),proud(-Q.w*.6,Q.y-Q.h));
+  both(3,K.lid,[0,M.centre,-.05],mouth);
+  const mk=[proud(0,M.markY+.022,.008),proud(.014,M.markY,.008),proud(0,M.markY-.022,.008),proud(-.014,M.markY,.008)],mark=[];quad(mark,mk[0],mk[1],mk[2],mk[3]);
+  both(3,K.mark,[0,M.centre,-.05],mark);
+  // the crown: a band round the brow and a fan of rays behind it
+  const B=C.crown.band,band=[],ring=(y)=>Array.from({length:B.sides},(_,k)=>{const a=k*Math.PI*2/B.sides;return[Math.sin(a)*B.rx,y,B.cz+Math.cos(a)*B.rz];});
+  const lo=ring(B.y),hi=ring(B.y+B.h);for(let k=0;k<B.sides;k++){const j=(k+1)%B.sides;quad(band,lo[k],lo[j],hi[j],hi[k]);}
+  both(3,K.gold,[0,B.y+B.h/2,B.cz],band,C.maskGlow);
+  const R=C.crown,rays=[];
+  for(let i=0;i<R.rays;i++){const t=(i/(R.rays-1)-.5)*R.spread,len=i%2?R.short:R.long,bx=Math.sin(t)*B.rx*.92,bz=B.cz+Math.cos(t)*B.rz*.55-.05,by=B.y+B.h*.6,ux=Math.sin(t)*.55,uy=Math.cos(t*.7),tip=[bx+ux*len*.5,by+uy*len,bz+R.lean*len],w=R.base,side=[Math.cos(t)*w,0,-Math.sin(t)*w*.3];
+    const l=[bx-side[0],by,bz-side[2]],r=[bx+side[0],by,bz+side[2]],back=[bx,by+.01,bz-.025];rays.push(l,r,tip,r,back,tip);} // two faces, each blade reads from in front and behind
+  both(3,K.gold,[0,2.2,-.12],rays,C.maskGlow);
+  // the loincloth: a waist band and two ragged flaps
+  const L=C.loin,LB=L.band,lb=[],lring=(y,k2=1)=>Array.from({length:LB.sides},(_,k)=>{const a=k*Math.PI*2/LB.sides;return[Math.sin(a)*LB.rx*k2,y,LB.cz+Math.cos(a)*LB.rz*k2];});
+  const l0=lring(LB.y,1.02),l1=lring(LB.y+LB.h);for(let k=0;k<LB.sides;k++){const j=(k+1)%LB.sides;quad(lb,l0[k],l0[j],l1[j],l1[k]);}
+  both(28,K.band,[0,LB.y,LB.cz],lb);
+  L.flaps.forEach(([hw,top,hem,z,n],f)=>{const v=[],dz=Math.sign(z)*.02,xs=Array.from({length:n+1},(_,i)=>-hw+2*hw*i/n);
+    for(let i=0;i<n;i++){const a=[xs[i],top,z],b=[xs[i+1],top,z],cl=hem+(i%2?.06:0)+(f?.02:0),c=[xs[i+1]*.92,cl,z+dz],d=[xs[i]*.92,cl+(i%2?0:.05),z+dz];quad(v,a,b,c,d);}
+    both(28,f?K.ragDark:K.rag,[0,1.0,z-Math.sign(z)*.2],v);});
+  // his ribs: thin dark arcs proud of the chest
+  for(const [y,hw] of C.ribs){const v=[],n=4,pt=(i,dy)=>{const t=-1+2*i/n,x=t*hw,zz=C.ribDepth-.06*t*t;return[x,y+dy-.03*t*t,zz];};
+    for(let i=0;i<n;i++){if(i===n/2-1||i===n/2)continue;quad(v,pt(i,C.ribH),pt(i+1,C.ribH),pt(i+1,-C.ribH),pt(i,-C.ribH));} // the sternum left bare
+    tri(asceticKit,24,K.rib,[0,y,0],v);}
+  // her chest wrap: a band of rag round the bust
+  const Wr=C.wrap,wrap=[],wring=(y,k2)=>Array.from({length:Wr.sides},(_,k)=>{const a=k*Math.PI*2/Wr.sides,f=Math.cos(a)>0?1+Wr.front*Math.cos(a)/Wr.rz:1;return[Math.sin(a)*Wr.rx*k2,y,Wr.cz+Math.cos(a)*Wr.rz*k2*f];});
+  const w0=wring(Wr.y-Wr.h/2,1),w1=wring(Wr.y+Wr.h/2,.96);for(let k=0;k<Wr.sides;k++){const j=(k+1)%Wr.sides;quad(wrap,w0[k],w0[j],w1[j],w1[k]);}
+  tri(asceticKitF,24,K.rag,[0,Wr.y,Wr.cz],wrap);
+}
 // The empowered suit's own additions, after drawPowerSuit: a smooth helmet with one smoked visor
 // band and a side module with a stub antenna, and a compact life-support pack with hoses to the
 // chest and a dim amber status light. The helmet is bound to the Head bone around the rendered
@@ -366,7 +432,7 @@ for(const [side,thigh,shin] of [[1,30,29],[-1,32,31]]){
   kitShell(shin,G,B,side,[[.60,side*.19,-.01,.12,.13],[.29,side*.185,-.01,.10,.11]],[-60,8,76],.035,.024,null,false);
 }
 kitTarget=kit;
-for(const part of [...kit,...suitKit,...suitArmor,...crystalKit,...wraithKit]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
+for(const part of [...kit,...suitKit,...suitArmor,...crystalKit,...wraithKit,...asceticKit,...asceticKitF.filter(p=>!asceticKit.includes(p))]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
 export const CLOSE_VIEW_POWER_SUIT_ARMOR = Object.freeze(suitArmor.map(({node,color,vertices})=>Object.freeze({node,color,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES = suitArmor.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_WAYFARER_KIT = Object.freeze(kit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
@@ -416,3 +482,8 @@ export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
 });
 
 export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.ts';
+// The Ascetic's Headdress kits (his, and hers with the chest wrap): one bone a piece, as the crystal kit.
+export const CLOSE_VIEW_ASCETIC_KIT = Object.freeze(asceticKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+export const CLOSE_VIEW_ASCETIC_KIT_TRIANGLES = asceticKit.reduce((n,p)=>n+p.vertices.length/3,0);
+export const CLOSE_VIEW_ASCETIC_KIT_F = Object.freeze(asceticKitF.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+export const CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES = asceticKitF.reduce((n,p)=>n+p.vertices.length/3,0);
