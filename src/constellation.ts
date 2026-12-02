@@ -91,7 +91,7 @@ export const NODE_EFFECTS = {
   overflow: { kind: "while", spells: "Spells recover 25% faster." }, amplifier: { kind: "while", spells: "Echo and glyph strikes (your spells' glyphs too) deal 50% more; not Echoes that add to your own hit." }, "resonant-force": { kind: "changes" },
   "rift-wake": { kind: "changes" }, fold: { kind: "changes" }, anchor: { kind: "changes" },
   "arcane-edge": { kind: "always", spells: "Each spell (or skill) empowers your next three melee attacks." }, "casting-wind": { kind: "always", spells: "Each spell gives back stamina." }, "pocket-time": { kind: "always" },
-  "echoing-cast": { kind: "always", spells: "Every fourth spell repeats at half power." }, "glyph-mine": { kind: "always", spells: "Each spell leaves a sigil that bursts; Rift Steps leave mines that link into a wounding void." },
+  "echoing-cast": { kind: "always", spells: "Every fourth spell repeats at half power." }, "glyph-mine": { kind: "always", spells: "Each spell leaves a sigil that bursts on a foe, in time, or when your next spell goes off; Rift Steps leave mines that link into a wounding void." },
 };
 
 // Secondary passives (release 359; Tim, 2026-10-23: "develop an additional passive for each one that you can select...
