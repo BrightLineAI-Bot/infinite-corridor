@@ -264,7 +264,7 @@ export function sampleAnkylo(tr, e, env) {
   const hot = poseBoulder(tr.pose, dead ? null : e.ankyloFx?.boulder || STILL_FX, env.z, reduce, x, y);
   writeSkin(tr.pose);
   const F = tr.frame, life = dead ? Math.max(0, 1 - death * 2) : 1;
-  F.emitK[0] = life * (e.pack?.attack ? 1.2 : .9); F.emitK[1] = 0; F.emitK[2] = hot ? 1.4 + (reduce ? 0 : .4 * Math.sin(t * 9)) : 0; F.emitK[3] = 0;
+  F.emitK[0] = life * (e.pack?.attack ? 1.2 : .9); F.emitK[1] = hot ? 1.4 + (reduce ? 0 : .4 * Math.sin(t * 9)) : 0; F.emitK[2] = 0; F.emitK[3] = 0; // channel 1: the eyes; channel 2 (E_LAVA): the empowered boulder's seams
   F.emitA[0] = 1; F.emitA[1] = 1; F.emitA[2] = 1; F.emitA[3] = 1;
   F.tier = env.tier || 'full'; F.mesh = ankyloMesh(F.tier); F.skin = tr.pose.skin; F.alpha = e.fleeFade != null ? clamp01(e.fleeFade) * (dead ? 1 - clamp01((death - .82) / .18) : 1) : dead ? 1 - clamp01((death - .82) / .18) : 1;
   F.hit = Math.max(0, Math.min(1, Number(e.hitFlash) || 0)) * .8 + Math.max(0, hit) * .4;
