@@ -14,7 +14,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth; in float v_crystal
 flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
 // weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
@@ -40,7 +40,21 @@ vec3 wraithHood(vec3 c) {
   if(v_class==4) return vec3(.56,.74,.80)*(.55+.45*clamp(dot(c,vec3(.2126,.7152,.0722))/.7,0.0,1.0));
   return vec3(.010,.011,.014)+c*.025;
 }
+// The Ascetic's Headdress (ascetic-headdress.ts ASCETIC_BODY): the outfit is gone, the gaunt body (close-view-hero.ts gauntFit)
+// bare, sallow skin whose painted shading is kept only as faint hollows and the turn from the light deepened, so its thin
+// shape reads; the source's mask and hair turn to old gold (the Headdress over them), the lenses dark under the gold mask.
+vec3 asceticSkin(vec3 c) {
+  float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
+  vec3 skin=mix(vec3(.56,.43,.33),vec3(.88,.73,.57),smoothstep(.04,.6,l))*(.88+.12*smoothstep(.0,.45,l));
+  return skin*mix(.66,1.06,smoothstep(.05,.75,turn))+vec3(.04,.0,.0)*(1.0-turn); // sallow, the turn from the eye deepened so the thin limbs and ribs read
+}
+vec3 asceticGold(vec3 c) {
+  if(v_class==4) return vec3(.10,.06,.02);
+  float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
+  return mix(vec3(.34,.20,.05),vec3(.92,.70,.28),smoothstep(.05,.75,l))*(.7+.45*turn*turn);
+}
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress
   if(u_body>1.5&&(v_class==4||v_layer==1||v_class==0)) return wraithHood(c); // the Wraith's hood: lenses, mask and hair
   // Only the two added aperture lenses: all original mask/hair triangles remain source-painted.
   if (v_class==4) return vec3(.952941,.647059,.360784)*clamp(dot(c,vec3(.2126,.7152,.0722))/.7,0.0,1.0);
