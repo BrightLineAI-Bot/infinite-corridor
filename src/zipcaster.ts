@@ -276,8 +276,9 @@ export function drawZipcaster(ctx, game, toScreen, s, t, capture = null) {
     }
     for (const f of K.flashes) {
       if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.15 - .3 * k);
-      ctx.globalAlpha = .55 * k; ctx.fillStyle = C.blast; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
-      ctx.globalAlpha = k; ctx.fillStyle = C.blastCore; ctx.beginPath(); ctx.arc(x, y, R * .45, 0, 7); ctx.fill();
+      ctx.globalAlpha = .28 * k; ctx.fillStyle = C.blast; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); // pass 6: a light fill (stacked point-blank bursts read as one orange blob)
+      ctx.globalAlpha = .9 * k; ctx.fillStyle = C.blastCore; ctx.beginPath(); ctx.arc(x, y, R * .22 * (still ? 1 : .6 + .4 * k), 0, 7); ctx.fill();
+      ctx.strokeStyle = C.blast; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + f.x * 7, r0 = R * .3, r1 = R * (still ? .8 : .55 + .4 * (1 - k)); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); } ctx.stroke(); // sparks flung out
       ctx.globalAlpha = .8 * k; ctx.strokeStyle = C.blastCore; ctx.lineWidth = Math.max(1.5, s * .035); ctx.beginPath(); ctx.arc(x, y, R * (still ? 1 : 1.25 - .25 * k), 0, 7); ctx.stroke(); // the shock ring
     }
     ctx.globalAlpha = 1;

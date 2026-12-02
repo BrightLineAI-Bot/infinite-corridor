@@ -465,6 +465,9 @@ export function drawSentinelRigStd(ctx, game, cx, cy, s, facing, now, layer, arm
         const ground = cy + (Math.sin(ae) + Math.sin(at)) * R * .5 * s; front = back ? ground < cy - s * .05 : ground > cy - s * .05;
       }
       if ((layer === "front") !== front) continue;
+      if (A.stab) { // pass 6: driven into the ground: a glowing socket of cracked earth round the claw, so the stab reads in Standard View too
+        const g = still ? .8 : .6 + .3 * Math.sin(now / 90 + (which === "left" ? 0 : 2)); ctx.globalAlpha = .5 * g; ctx.fillStyle = C.core; ctx.beginPath(); ctx.ellipse(tx, ty + s * .05, s * .16, s * .07, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = .9; ctx.strokeStyle = C.crack; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.26 + .4; ctx.moveTo(tx, ty + s * .05); ctx.lineTo(tx + Math.cos(a) * s * .26, ty + s * .05 + Math.sin(a) * s * .11); } ctx.stroke(); ctx.globalAlpha = 1; }
       drawArm(ctx, sx, sy, ex, ey, tx, ty, s, C, A.stab, A.swing > .1 && A.swing < .95 ? .9 : 0);
     }
     if (P.arms >= 3 && layer === "front") { // the cannon arm, up over her head and pointing along the aim
