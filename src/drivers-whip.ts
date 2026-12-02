@@ -493,7 +493,7 @@ export function lashHideSpan(age, still = false) {
 // steps of `step` s (at most `maxSteps` a frame); a chain not stepped for `stale` s is laid on its targets (a new view, a load).
 // Nothing here touches the hit: the S's samples are only read.
 export const WHIP_ROPE = Object.freeze({
-  n: 14, step: 1 / 120, maxSteps: 10, stale: .25, iterations: 3, stretch: 1.12, jump: 1.5, // `stretch`: the most a link ever stretches; `jump`: tiles the hand moves in a frame that lay the chain afresh
+  n: 14, step: 1 / 120, maxSteps: 10, stale: .25, iterations: 3, smooth: .1, stretch: 1.12, jump: 1.5, // `stretch`: the most a link ever stretches; `jump`: tiles the hand moves in a frame that lay the chain afresh
   drag: .84, pull: Object.freeze({ hand: .42, tip: .14, crack: .55, coil: .7 }),
   hang: Object.freeze({ from: 11, pull: .035, gravity: 9 }), // the carry: points from `from` on hang loose (the tail) under gravity (tiles/s²)
   grip: .22, // tiles of hide that leave the grip in line with the handle
@@ -595,6 +595,7 @@ export function stepWhipRope(R, now, still = false, floor = true) {
       const f = (d - R.rest[i]) / d, a = i === 1 ? 0 : .5, b = 1 - a;
       R.x[i - 1] += dx * f * a; R.y[i - 1] += dy * f * a; R.z[i - 1] += dz * f * a; R.x[i] -= dx * f * b; R.y[i] -= dy * f * b; R.z[i] -= dz * f * b;
     }
+    if (R.top > 0) for (let i = 2; i < n - 1; i++) { const k = W.smooth * R.top; R.x[i] += ((R.x[i - 1] + R.x[i + 1]) / 2 - R.x[i]) * k; R.y[i] += ((R.y[i - 1] + R.y[i + 1]) / 2 - R.y[i]) * k; R.z[i] += ((R.z[i - 1] + R.z[i + 1]) / 2 - R.z[i]) * k; } // a little bending stiffness while it is thrown: no sharp kinks
     for (let i = 1; i < n; i++) { // follow the leader: no link stretches past `stretch` of its length, however fast the hand goes
       const dx = R.x[i] - R.x[i - 1], dy = R.y[i] - R.y[i - 1], dz = R.z[i] - R.z[i - 1], d = Math.hypot(dx, dy, dz), m = R.rest[i] * W.stretch; if (!(d > m) || !(d > 1e-9)) continue;
       const f = m / d; R.x[i] = R.x[i - 1] + dx * f; R.y[i] = R.y[i - 1] + dy * f; R.z[i] = R.z[i - 1] + dz * f; }
