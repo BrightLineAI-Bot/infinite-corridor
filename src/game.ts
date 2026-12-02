@@ -148,6 +148,7 @@ import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts";
 import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
+import { ASCETIC, isAscetic, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
@@ -1452,7 +1453,7 @@ export function regionalScale(e, q) {
 // Release 383: the empowered robot adds MECH_POWER.damage to every blow, magic shot and spell, by the same path as the armor glyphs.
 // Release 447 (meals.ts): a Refuge meal adds its bonus by the same path, while it lasts; release 459 (marginalia.ts): so do
 // the marginalia of the crossing you are in.
-const armorGlyphBonus = (save) => { const g = armorGlyphBase(save), b = mechEmpowered(save) ? { ...g, attackDamage: (g.attackDamage || 0) + MECH_POWER.damage, spellDamage: (g.spellDamage || 0) + MECH_POWER.damage } : g, run = save?.session?.marginRun, seal = transposeBonus(save), hb = hatchlingBonus(save), ma = mysticArmorBonus(save); if (!save?.meal && !run && !seal && !hb && !ma) return b; const out = { ...b }, /* storm-winder.ts Mystical Armor */ add = (bonus) => { for (const k of MEAL_STAT_FIELDS) if (bonus[k]) out[k] = (out[k] || 0) + bonus[k]; }; add(activeMealBonus(save)); if (hb) { add(hb); if (hb.damageTaken) out.damageTaken = (out.damageTaken || 0) + hb.damageTaken; } /* the hatchling's buffs (hatchling.ts); his defence buff is damageTaken -.1: 10% less from every blow */ if (run) add(marginBonus(save, save.session.activeDungeonId)); if (seal) { out.spellDamage = (out.spellDamage || 0) + seal.spellDamage; out.damageTaken = (out.damageTaken || 0) + seal.damageTaken; } /* weapon-arts.ts Transpose: standing in the seal */ if (ma) out.attackDamage = (out.attackDamage || 0) + ma.attackDamage; /* storm-winder.ts Mystical Armor: a teleport through a portal */ return out; };
+const armorGlyphBonus = (save) => { const g = armorGlyphBase(save), b = mechEmpowered(save) ? { ...g, attackDamage: (g.attackDamage || 0) + MECH_POWER.damage, spellDamage: (g.spellDamage || 0) + MECH_POWER.damage } : g, run = save?.session?.marginRun, seal = transposeBonus(save), hb = hatchlingBonus(save), ma = mysticArmorBonus(save), asc = asceticBuff(save); if (!save?.meal && !run && !seal && !hb && !ma && !asc) return b; const out = { ...b }, /* storm-winder.ts Mystical Armor */ add = (bonus) => { for (const k of MEAL_STAT_FIELDS) if (bonus[k]) out[k] = (out[k] || 0) + bonus[k]; }; add(activeMealBonus(save)); if (hb) { add(hb); if (hb.damageTaken) out.damageTaken = (out.damageTaken || 0) + hb.damageTaken; } /* the hatchling's buffs (hatchling.ts); his defence buff is damageTaken -.1: 10% less from every blow */ if (run) add(marginBonus(save, save.session.activeDungeonId)); if (seal) { out.spellDamage = (out.spellDamage || 0) + seal.spellDamage; out.damageTaken = (out.damageTaken || 0) + seal.damageTaken; } /* weapon-arts.ts Transpose: standing in the seal */ if (ma) out.attackDamage = (out.attackDamage || 0) + ma.attackDamage; /* storm-winder.ts Mystical Armor: a teleport through a portal */ if (asc) { const cap = ASCETIC.ground.speedCap; for (const k of ["attackSpeed", "spellCooldown"]) { const was = out[k] || 0; out[k] = Math.max(was, Math.min(cap, was + asc[k])); } } /* ascetic-headdress.ts Tainted Ground: standing in it, never past its cap */ return out; };
 // Roll-3 Tesseract lines (tesseracts.ts): more damage from every blow (damageTaken), and a health cost that stops at
 // TESSERACTS.harmFloor of maximum health (never kills; below the floor it costs nothing).
 const RESOLVE_GUARD = new WeakMap(); // Earth Resolve: the damage-taken scale this frame while she stands in her sigil (echoes.ts tickEarthResolve; runtime only)
@@ -1514,7 +1515,7 @@ export function characterStats(save) {
       might * SCALING_STRENGTH.melee + // items.ts SCALING_STRENGTH (2 a rank)
       (Number(save.weaponLevel) || 0) * 3 +
       Math.floor((level - 1) * 0.6) +
-      Math.floor((Number(primary?.power) || 0) * 0.7) +
+      Math.floor((isAscetic(primary) ? 0 : Number(primary?.power) || 0) * 0.7) + // the Ascetic's Headdress has no attack: its power feeds no blow (ascetic-headdress.ts)
       affixValue(primary, "attack")+skillMeleeBonus(active,rank)/* constellation.ts SKILL_MELEE: Ember Form, Force Channel */ + resonance * APERTURE_RESONANCE.melee + boons.melee)),
     magicBonus: Math.round(( // release 335: armor Ignite now scales whole spells and magic shots
       focus * SCALING_STRENGTH.magic + // items.ts SCALING_STRENGTH (1 a rank)
@@ -1564,7 +1565,13 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   const row = (id, label, value, text, better = "higher") => rows.push({ id, label, value: Number(value) || 0, text: text ?? String(r2(Number(value) || 0)), better });
   const rank = Math.max(0, Number(item.upgradeRank) || 0);
   row("power", "Power", Number(item.power) || 0);
-  if (slot === "primary") {
+  if (slot === "primary" && isAscetic(item)) { // ascetic-headdress.ts: no blow of its own; what it gives
+    const A = ASCETIC, echoes = (item.glyphs || []).filter((q) => q === "echo").length;
+    row("bonus", "Other damage", A.bonus * 100, `+${Math.round(A.bonus * 100)}% (spells, tools, Echoes, companions)`);
+    row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
+    row("gauge", "Gauge", gaugeFillSeconds(echoes), `${r2(gaugeFillSeconds(echoes))} s of steady fighting`, "lower");
+    row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
+  } else if (slot === "primary") {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
     const bonus = scaledBonus(s, weaponScaling(item), "melee", d), base = fists ? IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower : p.damage, hit = wayfarerDamage(base + bonus);
     row("hit", "Damage a hit", hit, `${hit}`);
@@ -2937,7 +2944,7 @@ export function actionReadiness(game, now = 0) {
     jump = Math.max(0, (game.jumpUntil || 0) - now),
     spell = Math.max(0, game.spellCooldownRemaining || 0);
   return {
-    attack: { remaining: attack / 1000, duration: 0.42 },
+    attack: isAscetic(game.save.equipment?.primary) ? asceticReadiness(game) /* ascetic-headdress.ts: the Viscera gauge on the Attack button */ : { remaining: attack / 1000, duration: 0.42 },
     tool: {
       remaining: attack / 1000,
       duration: 0.36,
@@ -3532,6 +3539,7 @@ export class Game {
     { const r = normalizeCycloneHeel(s.playerRuntime.cycloneHeel); this.cycloneHeel = r?.v === CYCLONE_HEEL.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // the Cyclone Heel resumes mid-spin
     this.restoreHammerfallStartup(s.playerRuntime.hammerfallStartup);
     if (s.playerRuntime.plagueMines || this.plagueMines) restorePlagueMines(this, s.playerRuntime.plagueMines); // Plague Mines: the mines and gas resume where they were laid (the spikes and flashes are cleared)
+    if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
     if (s.playerRuntime.stormWinder || this.stormWinder) restoreStormWinder(this, s.playerRuntime.stormWinder, now); // the Storm Winder: the hold's wait, Mystical Armor, a lasting portal
     if (s.playerRuntime.striderRig || this.strider) restoreStrider(this, s.playerRuntime.striderRig); // the Strider Rig: the salvo clock and a burst dodge resume
@@ -3564,7 +3572,7 @@ export class Game {
     this.primaryStrike = attack; // the swing itself, without aim selection (Echo repeats call it)
     this.primaryAttack = (now, explicitDirection = null, committed = null) => {
       this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return[];
-      if (!committed && now < (this.player.attackReadyAt || 0) && !(this.attackAction && this.quandrixEquipped())) return []; // 2026-11-25: a held Quandrix press waits out the staff's cadence (quandrix-staff.ts quandrixPress)
+      if (!committed && now < (this.player.attackReadyAt || 0) && !(this.attackAction && this.quandrixEquipped()) && !this.asceticOn() /* the Ascetic's Headdress has no cadence: the tool's shared cooldown never holds back the Wave */) return []; // 2026-11-25: a held Quandrix press waits out the staff's cadence (quandrix-staff.ts quandrixPress)
       const baseProfile = primaryProfile(this.save.equipment.primary),
         profile = { ...baseProfile, range: baseProfile.range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range },
         width = mapWidth(this.map, this.area),
@@ -4579,7 +4587,7 @@ export class Game {
     if (area === "overworld") { layWhipFind(this.map, this.save, this.rx, this.ry, this._whipFirstSeen === true); this._whipFirstSeen = false; const scent = whipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Driver's post (drivers-whip.ts DRIVERS_WHIP_FIND): after the hive, the very last object of its section, on new ground only
     if (area === "overworld") { layMinesFind(this.map, this.save, this.rx, this.ry, this._minesFirstSeen === true); this._minesFirstSeen = false; const scent = minesScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND): after the Driver's post, the very last object of its section, on new ground only
     if (area === "overworld") { layStriderFind(this.map, this.save, this.rx, this.ry, this._striderFirstSeen === true); this._striderFirstSeen = false; const scent = striderScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Strider Rig's wreck (strider-rig.ts STRIDER_FIND): after the plague-sower's cairn, the very last object of its section, on new ground only
-    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
+    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
@@ -4738,6 +4746,7 @@ export class Game {
         pendingMeleeContact:this.savedPendingMeleeContact(clock)??(Number.isInteger(this.save.session.playerRuntime.pendingMeleeContact?.v)&&this.save.session.playerRuntime.pendingMeleeContact.v>3/* a future record kept opaque */?structuredClone(this.save.session.playerRuntime.pendingMeleeContact):null),
         hammerfallStartup:this.savedHammerfallStartup(),
         plagueMines:savedPlagueMines(this), // Plague Mines (plague-mines.ts): the mines out and the gas, exactly resumed in their area
+        ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
         skyHammer:savedSkyHammer(this), // the Sky Crash (sky-hammer.ts): Heightened Senses' stacks
         stormWinder:savedStormWinder(this, clock), // the Storm Winder (storm-winder.ts): the hold's wait, Mystical Armor and a lasting portal in its area
         striderRig:savedStrider(this), // the Strider Rig (strider-rig.ts): its salvo clock and a burst dodge under way
@@ -5536,6 +5545,26 @@ export class Game {
   }
   minesTossed(now, d) { const p = this.player; this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); p.attackUntil = now + 220; p.meleeUntil = 0; p.meleeStrike = null; const v = stampAttackVisual(p, "emitter", 220, d); if (v) v.toolAppearance = { v: 1, kind: "plague-mines" }; }
   // The Sky Crash (sky-hammer.ts SKY_HAMMER): the hooks its rules call. Runtime game.skyHammer; Heightened Senses saved (playerRuntime.skyHammer).
+  // The Ascetic's Headdress (ascetic-headdress.ts ASCETIC): the hooks its rules call. Runtime game.ascetic; saved playerRuntime.ascetic.
+  asceticOn() { return isAscetic(this.save.equipment?.primary); }
+  asceticEchoes() { return hostLoadout(this.save, "melee").count("echo"); } // Echo glyphs in the Headdress: each fills the gauge faster (ASCETIC.gauge.echoMax)
+  asceticAnchored(e) { return artAnchored(e); } // the foes the awakened ground never draws in (the weapon arts' rule)
+  // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed).
+  asceticPress(now, dir = null) {
+    if (!asceticWave(this, now)) return false;
+    const p = this.player, d = this.artAim(dir), ms = ASCETIC.wave.poseMs; this.cancelConsumeVisual("attack");
+    p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null; p.attackReadyAt = now + ms;
+    const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.asceticWave = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); p.actionVisualUntil = now + ms; } // both hands brought down to the ground (Close View's Hammerfall pose, empty-handed)
+    this.message = "Viscera Wave!"; return true;
+  }
+  // The Wave's and an eruption's blow: magic, a plain blow (no glyphs, no on-hit effects, no damage-taken multiples: its size is
+  // already the Wayfarer's own damage rate). Returns the health it took.
+  asceticBlast(e, amount, now) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= amount; const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
   skyHammerOn() { return isSkyHammer(this.save.equipment?.primary); }
   hammerEchoes() { return hostLoadout(this.save, "melee").count("echo"); } // Echo glyphs in the hammer: one afterimage each (SKY_HAMMER.echoes.max)
   // The weapon's magic power: SKY_HAMMER.magic.base and the magic channel's bonus (the Might + Focus blend), the melee glyphs'
@@ -6608,6 +6637,7 @@ export class Game {
     if (o.kind === "plagueCairn") { const r = openMinesCairn(this.save, o, (item) => this.storeFoundMines(item)); this.message = r.message; if (r.first) journalOnce(this.save, "plague-cairn", r.message, "Plague Mines"); this.sync(); return r; } // Plague Mines (plague-mines.ts)
     if (o.kind === "driversPost") { const r = openWhipPost(this.save, o, (item) => this.storeFoundWhip(item)); this.message = r.message; if (r.first) journalOnce(this.save, "drivers-post", r.message, "The Driver's Whip"); this.sync(); return r; } // the Driver's Whip (drivers-whip.ts)
     if (o.kind === "fallenStar") { const r = openFallenStar(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `fallen-star:${o.tier}`, r.message, "The Sky Crash"); this.sync(); return r; } // the Sky Crash (sky-hammer.ts)
+    if (o.kind === "hermitShrine") { const r = openHermitShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `hermit-shrine:${o.tier}`, r.message, ASCETIC.name); this.sync(); return r; } // the Ascetic's Headdress (ascetic-headdress.ts)
     if (o.kind === "stormCairn") { const r = openStormCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `storm-cairn:${o.tier}`, r.message, "The Storm Winder"); this.sync(); return r; } // the Storm Winder (storm-winder.ts)
     if (o.kind === "striderWreck") { const r = openStriderWreck(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "strider-wreck", r.message, "The Strider Rig"); this.sync(); return r; } // the Strider Rig (strider-rig.ts)
     if (o.kind === "miteHive") { const r = openMiteHive(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "infector-hive", r.message, "The Infector Mite"); this.sync(); return r; } // the Infector Mite (infector-mite.ts)
@@ -7272,6 +7302,7 @@ export class Game {
     clearMites(this); // the Infector Mite: a death ends the mites out
     clearStrider(this); dismountStrider(this); // the Strider Rig: a death puts her off it and ends its shots
     clearCrippleClones(this); // and the Cripple clones
+    clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
     clearSkyHammer(this, false); clearStormWinder(this, true); // the Sky Crash's spears and Senses; the Storm Winder's portals and Mystical Armor
     clearWhipLashes(this); // and the whip's lingering lashes
     clearPlagueMines(this); // and the Plague Mines and their gas
@@ -10495,6 +10526,7 @@ export class Game {
     if (this.penned(now)) return [];
     if (!echo && this.cursed("attack", now)) return []; // release 737: NO ATTACK (the Iron Fists too)
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
+    if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; } // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
     if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
     const swingCall=echo?.swing||null,swingKind=!echo?this.swingWeaponKind():null; // melee-swing.ts: a weighted swing (the Verge Cleaver) runs its own clock
     if(swingKind&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now))return[];
@@ -13623,6 +13655,7 @@ export class Game {
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
+    if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
@@ -13994,6 +14027,7 @@ export class Game {
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on
       const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.attackBufferEligible(now) /* Close View's grace, every view (Tim, 2026-11-30) */;
       if(plunged){/* the press is the jump attack's */}
+      else if(this.asceticOn()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // ascetic-headdress.ts: no weapon cadence to wait for; a full gauge fires the Wave at once, whatever the tool's shared cooldown
       else if(canStartupBuffer){this.attackBufferUntil=now+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=false;}
       else if(this.fistsEquipped()&&startupWait>0&&startupWait<=IRON_FISTS.holdWait*1000&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)){this.attackBufferUntil=now+startupWait+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=true;} // IRON_FISTS.holdWait: a held press before the step may begin waits for it
       else if (canBuffer && now < ready && ready - now <= ACTION_MOTION.attackBufferMs) { this.attackBufferUntil = now + ACTION_MOTION.attackBufferMs; this.attackBufferHoldOnly = false; }
@@ -14038,7 +14072,7 @@ export class Game {
         if(shot.jumpable&&now<this.jumpUntil)return;
         if(safe||now<=(p.invulnerableUntil||0))return;
         if(enclosureShields(this,{x:shot.x-(Number(shot.dx)||0)*.8,y:shot.y-(Number(shot.dy)||0)*.8}))return; // release 696: the enclosure's walls stop it
-        const enc=encumberedAny(this)?foeDealtScale(this.shotOwner(shot)):1; // Encumbered: its shooter's shots deal less too
+        const enc=encumberedAny(this)||groundOn(this)?foeDealtScale(this.shotOwner(shot)):1; /* and Tainted Ground (ascetic-headdress.ts) */ // Encumbered: its shooter's shots deal less too
         p.hp-=Math.max(1,Math.ceil(shot.damage*enc*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.crippleVortex?this.vortexCut(this.shotOwner(shot)):0))); // Cripple Vortex: its shooter inside it
         if (shot.hostile) this.noteHurtVisualImpact(); this.parryBlow(null, now, shot.damage, shot); // Power Aegis: a shot parried turns round (turnShot)
         p.invulnerableUntil=now+700;

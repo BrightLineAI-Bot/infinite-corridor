@@ -10,7 +10,8 @@ const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
-import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
+import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
+import { isAscetic, drawHermitShrine, drawAsceticGround } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its shrine find; the body and mask while worn // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
 import { isStormWinder, drawStormWinderStd, drawStormCairn, shieldOut, mysticArmorLeft, setShieldSigil } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): the round shield on her arm (not while thrown); its cairn find
 import { artWrath } from "./weapon-arts.ts"; // Impact Crater's stored wrath reddens the raised hammer
 setShieldSigil(watcherSigil); // the Storm Winder's boss bears the Watcher's sigil (landscape-render.ts), in blue
@@ -147,6 +148,7 @@ let STD_WHIP = false; // set around the Wayfarer's own sprite draw when the Driv
 let STD_SALVAGE = false; // set around the Wayfarer's own sprite draw when her primary wears the Jitte (cosmetics.ts)
 let STD_LOOK = STD_PLAIN, STD_PIKE = false; // the same: the primary's look (cosmetics.ts stdWeaponLook: the bar's colour), and the Cinder Pike drawn in hand in place of the bar
 let STD_BODY = "male"; // the same: the Wayfarer's body (journey-start.ts WAYFARER_BODY)
+let ASC_S = 1; const ASC_AT = (q) => [q.x * ASC_S, q.y * ASC_S]; // the Ascetic's Headdress's ground pass: world tiles to the world canvas
 let STD_ARMOUR = null; // the same: a body skin's Standard View marks (cosmetics.ts bodyLook().std; null: none)
 // The Crystalline armour in Standard View (cosmetics step 4): crystal forearms and hands down the sides of the body and a small
 // crystal mark on each shoulder, inside the sprite's own outline (the silhouette is unchanged). Body units, per body: the
@@ -182,6 +184,44 @@ function drawWraithStd(rect, R, Q, facing) {
   rect(R.rim, hx, hy + .04, W.rim, hh - .04); rect(R.rim, hx + hw - W.rim, hy + .04, W.rim, hh - .04);
   if (facing === "up") rect(R.fold, -W.fold / 2, hy + .03, W.fold, hh - .03); // from behind: the hood's seam, no face
   else { rect(R.face, ...Q.face); rect(R.eye, Q.eyes[0], Q.eyes[2], Q.eyes[3], Q.eyes[3]); rect(R.eye, Q.eyes[1], Q.eyes[2], Q.eyes[3], Q.eyes[3]); }
+}
+// The Ascetic's Headdress in Standard View (ascetic-headdress.ts ASCETIC_BODY.std, Tim 2026-11-30): drawn in place of the plain
+// body while it is equipped. A gaunt figure in the sprite's own block style, narrower than the plain one: bony shoulders, ribs
+// and a hollow belly, thin arms and shins, bare feet; a ragged loincloth (and her chest wrap); the head a gold ceremonial mask with
+// a serene face (closed eyes, a long nose, a small mouth, a crimson mark on the brow) under a band and a fan of gold rays. From
+// behind, the mask's back and the rays. Body units, as the plain sprite's rects; `fan`: the rays' angles from upright (radians)
+// and lengths. No allocation: rects and one path of rays.
+export const STD_ASCETIC = Object.freeze({ torso: Object.freeze([-0.15, -0.57, 0.30, 0.27]), shoulder: Object.freeze([-0.19, -0.575, 0.38, 0.045]), neck: Object.freeze([-0.045, -0.62, 0.09, 0.06]),
+  ribs: Object.freeze([-0.49, -0.44, -0.39]), rib: Object.freeze([0.075, 0.014, 0.025]), belly: Object.freeze([-0.075, -0.34, 0.15, 0.035]),
+  arm: Object.freeze([0.05, -0.54, 0.27]), hand: 0.05, shin: Object.freeze([-0.125, 0.065, -0.3, 0.06, 0.24]), foot: Object.freeze([-0.15, 0.06, -0.07, 0.09, 0.08]),
+  loin: Object.freeze({ band: Object.freeze([-0.17, -0.31, 0.34, 0.045]), flap: Object.freeze([-0.1, -0.27, 0.2, 0.13]), tatters: Object.freeze([0.035, 0.06, 0.02, 0.05, 0.03]) }),
+  wrap: Object.freeze([-0.155, -0.53, 0.31, 0.085]), femaleHips: 0.02,
+  head: Object.freeze([-0.15, -0.79, 0.30, 0.27]), face: Object.freeze([-0.125, -0.775, 0.25, 0.24]), eyes: Object.freeze([-0.1, 0.03, -0.668, 0.07, 0.022]), nose: Object.freeze([-0.012, -0.646, 0.024, 0.05]),
+  mouth: Object.freeze([-0.03, -0.585, 0.06, 0.018]), mark: Object.freeze([-0.016, -0.748, 0.032, 0.03]), band: Object.freeze([-0.165, -0.815, 0.33, 0.045]),
+  fan: Object.freeze([[-1.2, .1], [-.8, .15], [-.4, .13], [0, .17], [.4, .13], [.8, .15], [1.2, .1]]), rayBase: 0.085, knob: 0.04, fine: 60 });
+function drawAsceticStd(ctx, rect, at, R, female, facing, small = false) { // small: a tile under STD_ASCETIC.fine px draws the face as two closed eyes and the mark (a nose and mouth there are a pixel of noise)
+  const A = STD_ASCETIC, F = A.foot, S = A.shin, L = A.loin, hips = female ? A.femaleHips : 0, back = facing === "up";
+  for (const x of [S[0], S[1]]) { rect(R.skinDark, x, S[2], S[3], S[4]); rect(R.skin, x + .012, S[2] + .02, S[3] - .024, S[4] - .06); } // thin shins
+  for (const x of [F[0], F[1]]) rect(R.foot, x, F[2], F[3], F[4]); // bare feet
+  rect(R.skin, ...A.torso); rect(R.skinDark, A.torso[0] + A.torso[2] - .03, A.torso[1] + .05, .03, A.torso[3] - .05); // the narrow trunk, shaded on one side
+  rect(R.skinLit, ...A.shoulder); for (const x of [A.shoulder[0], A.shoulder[0] + A.shoulder[2] - A.knob]) rect(R.skinDark, x, A.shoulder[1] + A.shoulder[3], A.knob, .02); rect(R.skinDark, ...A.neck); // bony shoulders, hollows under them
+  if (!back) { if (female) { rect(R.ragDark, A.wrap[0], A.wrap[1], A.wrap[2], A.wrap[3]); rect(R.rag, A.wrap[0] + .01, A.wrap[1] + .012, A.wrap[2] - .02, A.wrap[3] - .03); rect(R.ragLit, A.wrap[0] + .02, A.wrap[1] + .014, A.wrap[2] * .55, .012); } // her chest wrap
+    for (let i = 0; i < A.ribs.length; i++) { if (female && i === 0) continue; const y = A.ribs[i], w = A.rib[0] - i * .008; rect(R.rib, -A.rib[2] - w, y, w, A.rib[1]); rect(R.rib, A.rib[2], y, w, A.rib[1]); } // ribs, the sternum bare
+    rect(R.skinDark, ...A.belly); }
+  else { rect(R.rib, -.01, A.torso[1] + .03, .02, A.torso[3] - .06); if (female) rect(R.ragDark, A.wrap[0], A.wrap[1], A.wrap[2], A.wrap[3] * .7); } // the spine; her wrap's back
+  for (const side of [-1, 1]) { const x = side < 0 ? A.torso[0] - A.arm[0] + .005 : A.torso[0] + A.torso[2] - .005; rect(R.skin, x, A.arm[1], A.arm[0], A.arm[2]); rect(R.skinDark, x, A.arm[1] + A.arm[2] * .45, A.arm[0], .02); rect(R.skinDark, x, A.arm[1] + A.arm[2], A.arm[0], A.hand); } // thin arms, a knot of elbow, the hands
+  rect(R.band, L.band[0] - hips, L.band[1], L.band[2] + 2 * hips, L.band[3]); // the loincloth: a band and a ragged flap
+  rect(back ? R.ragDark : R.rag, L.flap[0] - hips / 2, L.flap[1], L.flap[2] + hips, L.flap[3]); for (let i = 0; i < L.tatters.length; i++) { const w = (L.flap[2] + hips) / L.tatters.length; rect(back ? R.ragDark : R.rag, L.flap[0] - hips / 2 + i * w, L.flap[1] + L.flap[3], w * .8, L.tatters[i]); }
+  if (!back) rect(R.ragDark, L.flap[0] + .02, L.flap[1] + .02, .015, L.flap[3] - .02); // a fold
+  // the crown's rays, fanned behind the head, then the band
+  const [hx, hy] = at(0, A.band[1] + .01); ctx.fillStyle = R.goldDark; ctx.beginPath();
+  for (const [a, len] of A.fan) { const [tx, ty] = at(Math.sin(a) * (len + .14), A.band[1] - Math.cos(a) * len), [lx, ly] = at(Math.sin(a) * .13 - A.rayBase / 2 * Math.cos(a), A.band[1] + .01), [rx, ry] = at(Math.sin(a) * .13 + A.rayBase / 2 * Math.cos(a), A.band[1] + .01); ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); ctx.lineTo(rx, ry); ctx.closePath(); }
+  ctx.fill(); ctx.fillStyle = R.gold; ctx.beginPath(); for (const [a, len] of A.fan) { const [tx, ty] = at(Math.sin(a) * (len + .14), A.band[1] - Math.cos(a) * len), [mx, my] = at(Math.sin(a) * .13, A.band[1] + .01); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.lineTo(mx + (tx - mx) * .15 + (hy - my) * 0, my + (ty - my) * .15 + Math.abs(tx - mx) * .0 + 1.5); ctx.closePath(); } ctx.fill(); void hx; // each ray's lit half
+  rect(back ? R.goldDark : R.lid, ...A.head); rect(back ? R.lid : R.gold, ...A.face); rect(R.goldDark, ...A.band); rect(R.gold, A.band[0] + .02, A.band[1] + .008, A.band[2] - .04, .012);
+  if (back) return;
+  rect(R.goldLit, A.face[0] + .02, A.face[1] + .02, A.face[2] - .04, .02); // the brow's shine, a line
+  rect(R.lid, A.eyes[0], A.eyes[2], A.eyes[3], A.eyes[4]); rect(R.lid, A.eyes[1], A.eyes[2], A.eyes[3], A.eyes[4]); // closed eyes
+  if (!small) { rect(R.goldDark, ...A.nose); rect(R.lid, ...A.mouth); } rect(R.mark, ...A.mark);
 }
 // The Wardrobe's Standard View preview (wardrobe.ts): the Wayfarer's own sprite alone, facing the viewer and standing still, drawn
 // by actor() with the three globals above set as the game sets them around its own draw, and restored after (even if the draw
@@ -1967,7 +2007,8 @@ function actor(
     const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
       for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
     };
-    if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
+    if (STD_ARMOUR?.ascetic) drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], STD_ARMOUR.ascetic, STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine); // the Ascetic's Headdress: the gaunt body and the gold mask (ascetic-headdress.ts ASCETIC_BODY)
+    else if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
     else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
       rect(p[1], ...F.torso); rect(p[1], ...F.hips); if (STD_ARMOUR) armourMarks(); // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
@@ -1985,7 +2026,7 @@ function actor(
     rect("#24231f", 0.07, -0.08, 0.13, 0.12);
     if (STD_ARMOUR) { armourMarks(); armourLegs(); }
     }
-    if (STD_HANDS_FREE) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast */ }
+    if (STD_HANDS_FREE) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast */ } else if (STD_ARMOUR?.ascetic) { /* the Ascetic's Headdress: nothing in hand */ }
     else if (STD_SALVAGE) { // the Jitte (a Salvage Blade skin, cosmetics.ts): its hook snapped; rects only, no allocation
       const B = SALVAGE_BLADE_STD, x0 = B.from + B.grip, hy = B.y + B.rod[1] + B.gap, H = B.rod[1] + B.gap + B.hook[1];
       rect(B.blade, salvageX(facing, B.from, B.grip), B.y, B.grip, H); // the grip in the hand, rod and hook both in it
@@ -3364,6 +3405,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "driversPost") { drawWhipPost(ctx, o, s, now); // the Driver's post (drivers-whip.ts)
+          } else if (o.kind === "hermitShrine") { drawHermitShrine(ctx, o, s, now); // the Ascetic's Headdress's hermit shrine (ascetic-headdress.ts)
           } else if (o.kind === "fallenStar") { drawFallenStar(ctx, o, s, now); // the Sky Crash's fallen star (sky-hammer.ts)
           } else if (o.kind === "stormCairn") { drawStormCairn(ctx, o, s, now); // the Storm Winder's cairn (storm-winder.ts)
           } else if (o.kind === "plagueCairn") { drawMinesCairn(ctx, o, s, now); // the plague-sower's cairn (plague-mines.ts)
@@ -3658,6 +3700,7 @@ export function render(ctx, g, w, h, now) {
   if (!roofUnder || worldCapture) draws.push(playerDraw);
   { const fz = g.area === "overworld" ? g.droneFizzleFx : null; if (fz && now < fz.until && visibleInCamera(fz, l, t, r, b, 4)) { const under = tileUnder(g.map, mw, fz.x, fz.y); draws.push({ y: fz.y + .01, x: fz.x, lift: (fz.levels || 0) * LIFT_PER_LEVEL * tileLiftScale(under), inSky: true, fn: () => drawDroneFizzle(ctx, fz, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) }); } } // the drone fizzle
   if (closeViewCapturing()) closeViewTake(draws.splice(0), playerDraw); // CLOSE VIEW (2/3): the actors become billboards
+  if (!worldCapture && !closeViewCapturing() && (g.ascetic || isAscetic(g.save.equipment?.primary))) { ASC_S = s; drawAsceticGround(ctx, g, ASC_AT, s, now / 1000); } // the Ascetic's Headdress: Tainted Ground and the gauge under the actors (ascetic-headdress.ts)
   draws.sort((a, b) => a.y - b.y);
   for (const d of draws) {
     const raise = (Number.isFinite(d.x) ? groundLift(d.x, d === playerDraw ? p.y : d.y) : 0) + (d.lift || 0);
