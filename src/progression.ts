@@ -37,8 +37,8 @@ import { DRIVERS_WHIP_FIND } from "./drivers-whip.ts"; // the Driver's Whip's fi
 import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.ts"; // Plague Mines' find (2026-11-29)
 import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30)
 import { STORM_WINDER } from "./storm-winder.ts"; // the Storm Winder (2026-11-30)
-import { SENTINEL_FIND, BROIL, EDGE } from "./sentinel-rig.ts"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ZIP_FIND, ROCKET_RAIN } from "./zipcaster.ts"; // the Zipcaster's find (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.ts"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.ts"; // the Zipcaster's find (2026-11-30)
 import { ASCETIC } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30)
 import { HAMMER_CLAP } from "./brawler-spells.ts";
 import { ECHOES, MINION_ECHOES } from "./echoes.ts";
