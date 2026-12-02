@@ -847,7 +847,7 @@ const heroDriversWhipOut = Object.freeze([...heroDriversWhip.slice(0, 2), heldTu
 // a shade lighter, so the braid reads), smoothed through the chain (Catmull-Rom), tapering from the grip to the green-lit
 // cracker (0x9dff8a, lit in close-view-gl.ts), its sides and rings fitted to the room left (four sides and up to `rings`
 // rings; three, and fewer, under the power suit's armour), and a stippled smear only where it moves fast. No allocation.
-export const WHIP_ROPE_CLOSE = Object.freeze({ hide: 0x4a3340, braid: 0x6a4a5a, cracker: 0x9dff8a, smear: 0xbfb4a8, radius: Object.freeze([.024, .009]), crackerLength: .09, crackerRadius: .016, rings: 24, smearAlpha: .22 });
+export const WHIP_ROPE_CLOSE = Object.freeze({ hide: 0x3a2a26, braid: 0x56403a, cracker: 0x9dff8a, smear: 0x4e3c38, radius: Object.freeze([.024, .009]), crackerLength: .09, crackerRadius: .016, rings: 24, smearAlpha: .5 });
 const ROPE_RING = new Float64Array(WHIP_ROPE_CLOSE.rings * 7), ROPE_FRAME = new Float64Array(6), RW = { out: null, o: 0, tr: 1, tg: 1, tb: 1, hit: 0 };
 function ropePut(x, y, z, nx, ny, nz, c, a) { // one vertex of the chain's tube into RW.out (position, normal, colour with the gear's tint and hit flash, alpha)
   const out = RW.out, m = Math.hypot(nx, ny, nz) || 1, h = RW.hit; let o = RW.o;

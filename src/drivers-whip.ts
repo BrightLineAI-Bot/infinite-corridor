@@ -496,7 +496,7 @@ export const WHIP_ROPE = Object.freeze({
   n: 14, step: 1 / 120, maxSteps: 10, stale: .25, iterations: 3, stretch: 1.12, jump: 1.5, // `stretch`: the most a link ever stretches; `jump`: tiles the hand moves in a frame that lay the chain afresh
   drag: .84, pull: Object.freeze({ hand: .42, tip: .14, crack: .55, coil: .7 }),
   hang: Object.freeze({ from: 11, pull: .035, gravity: 9 }), // the carry: points from `from` on hang loose (the tail) under gravity (tiles/s²)
-  grip: .5, // tiles of hide that leave the grip in line with the handle
+  grip: .22, // tiles of hide that leave the grip in line with the handle
   start: .4, loop: .13, rise: .16, // the throw: the share of the hide out at the press, the rolling loop's radius and the upper strand's rise (tiles)
   air: .12, recoil: .1, recoilFor: .14, // after the crack: seconds the hide stays up before it falls to the floor, the cracker's bounce (tiles) and its seconds
   yank: .26, // the draw-back: the hide's lift as it is yanked home (tiles)
@@ -506,7 +506,7 @@ const ROPE_PATH = Object.freeze({ x: new Float64Array(DRIVERS_WHIP.lash.samples 
 export function createWhipRope() {
   const n = WHIP_ROPE.n, f = () => new Float64Array(n);
   return { n, x: f(), y: f(), z: f(), px: f(), py: f(), pz: f(), lx: f(), ly: f(), lz: f(), tx: f(), ty: f(), tz: f(), cx: f(), cy: f(), cz: f(), k: f(), rest: f(), v: f(),
-    hx: 0, hy: 0, hz: 0, gx: 1, gy: 0, gz: 0, floor: 0, fall: .9, top: 0, at: NaN, acc: 0, live: false, fresh: false, shown: false, loose: 0, wasShown: false, hang: true, snap: 0, sx: 0, sy: 0, crackAge: -1, step: 0 };
+    hx: 0, hy: 0, hz: 0, gx: 1, gy: 0, gz: 0, floor: 0, seq: -1, newLash: false, fall: .9, top: 0, at: NaN, acc: 0, live: false, fresh: false, shown: false, loose: 0, wasShown: false, hang: true, snap: 0, sx: 0, sy: 0, crackAge: -1, step: 0 };
 }
 // The two views' chains (made once per Game; runtime only).
 export function whipRopes(game) { return game ? (game.whipRopes ||= { std: createWhipRope(), close: createWhipRope() }) : null; }
@@ -538,6 +538,7 @@ function pathAt(m, d, ux, uy) { // the point `d` tiles along the path (behind th
 // The targets for the chain: the carry (R.cx/cy/cz, written by the view) with no lash, else the throw on lash `L`'s own clock
 // (its age), blended home into the carry as it is coiled again. Also each point's pull (R.k) and the links' spacing (R.rest).
 export function whipRopeTargets(R, L, still = false) {
+  R.newLash = !!(L && L.seq !== R.seq && L.age < .05); if (L) R.seq = L.seq; // a new lash: the chain is swung into the throw's wind-up at once (stepWhipRope)
   const W = WHIP_ROPE, n = R.n, M = WHIP_MOTION, S = DRIVERS_WHIP.lash, B = M.back;
   let home = 1, age = 0, m = 0, Lh = 0; R.hang = true;
   if (L && L.n >= 2) { age = Math.max(0, L.age); home = smooth((age - B[0] - .04) / (B[1] + ROPE_SETTLE * .8 - B[0] - .04)); m = ropePath(R, L); Lh = Math.max(.5, ROPE_PATH.d[m - 1]); }
@@ -577,6 +578,7 @@ export function stepWhipRope(R, now, still = false, floor = true) {
   for (let i = 0; i < n; i++) { R.lx[i] = R.x[i]; R.ly[i] = R.y[i]; R.lz[i] = R.z[i]; }
   const lay = still || !R.live || !(dt >= 0) || dt > W.stale || !Number.isFinite(R.x[n - 1] + R.y[n - 1] + R.z[n - 1]) || Math.hypot(R.hx - R.x[0], R.hy - R.y[0], R.hz - R.z[0]) > W.jump; // a blink, a load: laid afresh
   R.at = now; R.live = true;
+  if (R.newLash && !lay) { for (let i = 1; i < n; i++) { R.x[i] = R.px[i] = R.x[i] + (R.tx[i] - R.x[i]) * .85; R.y[i] = R.py[i] = R.y[i] + (R.ty[i] - R.y[i]) * .85; R.z[i] = R.pz[i] = R.z[i] + (R.tz[i] - R.z[i]) * .85; } } // swung into the wind-up (last frame kept: the smear shows the swing)
   if (lay) { for (let i = 0; i < n; i++) { R.x[i] = R.px[i] = R.lx[i] = R.tx[i]; R.y[i] = R.py[i] = R.ly[i] = R.ty[i]; R.z[i] = R.pz[i] = R.lz[i] = R.tz[i]; R.v[i] = 0; } R.x[0] = R.hx; R.y[0] = R.hy; R.z[0] = R.hz; R.acc = 0; return R; }
   R.acc = Math.min(R.acc + dt, W.step * W.maxSteps); const h = W.step, gz = W.hang.gravity * h * h;
   while (R.acc >= h) {
@@ -734,7 +736,7 @@ export function drawDriversWhipStd(ctx, x, y, s, facing, lashing, aim, L = null,
 // clock, the same arc under reduced motion (the chain then laid on its targets: no lag, swing or smear); Breach held, raised.
 // `STD_HAND` keeps where the fist and the grip's end were drawn (tests read it). No allocation.
 export const WHIP_STD_LOOK = Object.freeze({ outline: "#0f090c", hide: "#33222b", lit: "#6e4b5c", sleeve: "#2e322d", sleeveEdge: "#161917", glove: "#4a3426", gloveLit: "#6d4c35",
-  gripLine: "#22160d", width: Object.freeze([.075, .028]), edge: .028, hz: .12, fall: .55, shadow: .22, smear: .16 });
+  gripLine: "#22160d", width: Object.freeze([.055, .02]), edge: .022, hz: .12, fall: .55, shadow: .22, smear: .16 });
 export const STD_HAND = { x: 0, y: 0, ex: 0, ey: 0, gx: 1, gy: 0 };
 const rX = (R, s, i, last = false) => RS.ox + (last ? R.lx[i] : R.x[i]) * s, rY = (R, s, i, last = false) => RS.oy + ((last ? R.ly[i] - R.lz[i] : R.y[i] - R.z[i])) * s; // a chain point on screen (its height lifts it)
 const BRAID = Object.freeze([2, 3]), NO_BRAID = Object.freeze([]);
