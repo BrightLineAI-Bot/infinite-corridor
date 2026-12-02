@@ -154,7 +154,7 @@ const SR_SOCKET=Object.freeze({x:-.21,y:.13,z:1.18}),SR_DEG=Math.PI/180;
 // One arm from its socket to the point `r` tiles out at `deg` degrees from her heading (+ toward her right, as the chop's angles;
 // `sign` +1 the left arm, -1 the right), `zElbow`, `zWrist` and `zTip` its heights along the way.
 const rigArmModel=(sign,deg,{rElbow=.78,rWrist=1.3,rTip=1.66,zElbow=1.38,zWrist=.92,zTip=.5}={},trail=0)=>{ // `trail`: the forearm's angle off the upper arm's (overlapping action), degrees in the chop's convention
-  const a=-deg*SR_DEG*sign,aw=-(deg+trail*.6)*SR_DEG*sign,at=-(deg+trail)*SR_DEG*sign,dir=(r,z,q=a)=>[r*Math.cos(q),r*Math.sin(q),z],S=SR_SOCKET,s0=[S.x,sign*S.y,S.z],s1=[S.x-.08,sign*(S.y+.2),S.z+.24];
+  const a=-deg*SR_DEG*sign,aw=-(deg+trail*.6)*SR_DEG*sign,at=-(deg+trail)*SR_DEG*sign,dir=(r,z,q=a)=>[r*Math.cos(q),r*Math.sin(q),z],S=SR_SOCKET,s0=[S.x,sign*S.y,S.z],s1=[S.x-.08,sign*(S.y+.22),S.z+.12]; // pass 6: lower over the shoulder, so the arms frame the view behind her rather than block it
   const lift=(p,k)=>[p[0]*k+s1[0]*(1-k),p[1]*k+s1[1]*(1-k),p[2]];
   const e=dir(rElbow,zElbow),w=dir(rWrist,zWrist,aw),t=dir(rTip,zTip,at),e0=lift(e,.55);
   return[
@@ -165,8 +165,8 @@ const rigArmModel=(sign,deg,{rElbow=.78,rWrist=1.3,rTip=1.66,zElbow=1.38,zWrist=
     part(E6S,...w,.055,.055,.055,rigKnuckle), // the wrist
     tube([[...w,.045],[...t,0]],rigClaw,0,0,0,4), // the claw blade
   ];};
-const rigRest=(sign)=>rigArmModel(sign,-100,{rElbow:.5,rWrist:.62,rTip:.7,zElbow:1.66,zWrist:1.42,zTip:1.08});
-const rigStab=(sign)=>rigArmModel(sign,-55,{rElbow:.62,rWrist:.96,rTip:1.02,zElbow:1.48,zWrist:.72,zTip:-.06});
+const rigRest=(sign)=>rigArmModel(sign,-100,{rElbow:.62,rWrist:.8,rTip:.86,zElbow:1.42,zWrist:1.22,zTip:.92}); // pass 6: lower and wider at rest (the camera sits behind her)
+const rigStab=(sign)=>rigArmModel(sign,-42,{rElbow:.7,rWrist:1.12,rTip:1.28,zElbow:1.5,zWrist:.6,zTip:-.1}); // pass 6: reaching farther forward into the ground
 const sentinelHarness=[
   part(ellipsoid(8,2),-.19,0,1.1,.07,.19,.26,rigHarness,0,-.19,1.1,0,true), // the back plate
   part(E6S,-.25,0,1.16,.03,.06,.06,rigCore), // its lit core
@@ -175,8 +175,8 @@ const sentinelHarness=[
   tube([[-.15,.17,.92,.018],[-.12,.19,1.3,.018]],rigEdge,0,0,0,3),tube([[-.15,-.17,.92,.018],[-.12,-.19,1.3,.018]],rigEdge,0,0,0,3), // the straps
 ];
 const rigCannonModel=(mode)=>{ // mode 0 at rest over her head, 1 firing (recoiled, the muzzle lit), 2 levelled down for Broil
-  const root=[-.22,0,1.3],up=mode===2?[-.28,0,1.52]:[-.28,0,1.6],head=mode===2?[-.1,0,1.66]:[-.12,0,1.74],k=mode===1?-.05:0,end=mode===2?[.3,0,1.3]:[.28+k,0,1.76]; // low over her head (pass 2: a taller arm hid the view from behind)
-  const dx=end[0]-head[0],dz=end[2]-head[2],m=Math.hypot(dx,dz)||1,mz=[end[0]+dx/m*.05,0,end[2]+dz/m*.05];
+  const Y=.2,root=[-.22,.08,1.3],up=mode===2?[-.28,Y,1.5]:[-.28,Y,1.56],head=mode===2?[-.1,Y,1.6]:[-.12,Y,1.66],k=mode===1?-.05:0,end=mode===2?[.3,Y,1.26]:[.28+k,Y,1.68]; // pass 6: over her right shoulder (+Y here), not straight up behind her head, so the view ahead stays clear // low over her head (pass 2: a taller arm hid the view from behind)
+  const dx=end[0]-head[0],dz=end[2]-head[2],m=Math.hypot(dx,dz)||1,mz=[end[0]+dx/m*.05,Y,end[2]+dz/m*.05];
   return[tube([[...root,.06],[...up,.055],[...head,.05]],rigPlateC,0,0,0,5),part(E6S,...head,.08,.08,.08,rigKnuckle),
     tube([[...head,.06],[...end,.05]],rigBarrel,0,0,0,6),tube([[...end,.055],[...mz,.035]],mode===1?rigCore:rigEdge,0,0,0,6)];};
 const sentinelCannon=rigCannonModel(0),sentinelCannonFire=rigCannonModel(1),sentinelCannonStab=rigCannonModel(2);
