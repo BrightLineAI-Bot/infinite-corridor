@@ -192,7 +192,7 @@ export function cosmeticTypeOf(item, slot = item?.slot) {
 export const equippedType = (save, slot) => cosmeticTypeOf(save?.equipment?.[slot], slot);
 export const equippedSkin = (save, slot) => { const t = equippedType(save, slot); return t ? wornSkin(save, t) : ''; };
 // The Close View hero gear profiles (close-view-models.ts HERO_GEAR) drawn for the weapon; every other profile is the tool's.
-const PRIMARY_PROFILES = new Set(['melee', 'salvage-blade', 'fourfold-daggers', 'cinder-pike', 'verge-cleaver', 'fist', 'fistCharge', 'quandrix-staff', 'drivers-whip']);
+const PRIMARY_PROFILES = new Set(['melee', 'salvage-blade', 'fourfold-daggers', 'cinder-pike', 'verge-cleaver', 'fist', 'fistCharge', 'quandrix-staff', 'drivers-whip', 'sky-hammer']);
 const UNSKINNED_PROFILES = new Set(['', 'shovel-dig', 'iron-shovel-dig']);
 // The skin the hero gear profile wears (close-view.ts and the Wardrobe set gear.skin from it each frame: a few lookups, no work).
 export function heroGearSkin(save, profile) {

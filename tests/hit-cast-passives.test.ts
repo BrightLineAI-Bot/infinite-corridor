@@ -111,12 +111,12 @@ test('Arcane Edge: a cast empowers the next three melee attacks by 30%, each wit
   { const A = touch('gravity-well', ({ e }) => { e.boss = true; }); assert.equal(A.e.x, 12, 'a boss holds its ground'); }
 });
 
-test('Glyph Mine: each cast leaves a sigil (three at most); it bursts on a foe stepping in, or after 4 s, as a proc', () => {
+test('Glyph Mine: each cast leaves a sigil (the next cast bursts the last); it bursts on a foe stepping in, or after 4 s, as a proc', () => {
   const { s, g, e } = arena({ nodes: ['glyph-mine'], foes: [[20, 20]] });
   s.equippedSpell = 'ember-ring'; for (let i = 0; i < 5; i++) g.passiveCast(1000 + i);
-  assert.equal(glyphMinesOf(g).length, GLYPH_MINE.max, 'the oldest gives way');
+  assert.equal(glyphMinesOf(g).length, 1, 'each cast burst the sigil before it (2026-12-02 recast); one lies');
   const hp = e.hp; e.x = 10; e.y = 10; g.tickGlyphs(DT, 1100); g.update(DT, idle, 1100);
-  assert.equal(glyphMinesOf(g).length, 0, 'a foe stepped in: all three under it burst'); assert.ok(e.hp < hp);
+  assert.equal(glyphMinesOf(g).length, 0, 'a foe stepped in: the sigil under it burst'); assert.ok(e.hp < hp);
   e.x = 25; e.y = 25; g.passiveCast(2000); g.update(DT, idle, 2000 + GLYPH_MINE.lifeMs - 50); assert.equal(glyphMinesOf(g).length, 1);
   g.update(DT, idle, 2000 + GLYPH_MINE.lifeMs + 1); assert.equal(glyphMinesOf(g).length, 0, 'burst on its own');
 });
