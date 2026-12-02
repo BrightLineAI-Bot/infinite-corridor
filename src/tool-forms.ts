@@ -1,6 +1,7 @@
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { stampAttackVisual } from "./action-motion.ts";
 import { hashSeed } from "./random.ts";
+import { drawStarWave } from "./sky-hammer.ts"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").
@@ -414,6 +415,7 @@ export function drawToolForms(ctx, game, toScreen, s, t, capture = null) {
       ctx.fillStyle = "#5a2416"; ctx.strokeStyle = "#2a0e08"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "#ff8a2a"; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); for (const a of [spin - 1.6, spin + .5, spin + 2.6]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); } ctx.stroke(); }
     else if (p.arcWave) { const S = ARC_WAVE_SHAPE, [x, y] = toScreen(p), a = Math.atan2(p.dy, p.dx), great = p.waveHalf > 0, R = (great ? p.waveHalf / Math.sin(S.span) : (p.grow || ARC_WAVE.grow)) * s; // ARC_WAVE_ECHO: an Echo's great wave is the same crescent at its own width
+      if (p.starWave) { drawStarWave(ctx, p, x, y, a, R, s, S.span, S.back, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), capture); continue; } // the Sky Crash's Starfall wave: its own crest of light (sky-hammer.ts)
       ctx.strokeStyle = p.waveColor || S.color; ctx.lineWidth = s * S.line * (great ? S.greatLine : 1); /* the Sky Crash's Starfall wave: its own light */ ctx.globalAlpha = S.alpha; ctx.beginPath(); ctx.arc(x - Math.cos(a) * R * S.back, y - Math.sin(a) * R * S.back, R, a - S.span, a + S.span); ctx.stroke(); ctx.globalAlpha = 1; }
   }
 }

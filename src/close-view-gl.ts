@@ -782,7 +782,8 @@ export const CLOSE_VIEW_ACTOR_LOOK = Object.freeze({ fogLate: 2, spectralRim: Ob
     0x9dff8a /* Grave Lantern glass */, 0xffc35a /* Cinder Seraph fire */, 0x7fe7ff /* Lumen Wraith light */, 0xff6b8a /* Veil Spinner eyes */,
     0xc58cff /* Rift Lynx seams */, 0xffd25a /* Thunderhorn charge */, 0xff9d4a /* Siege Beetle furnace */, 0x5aa6ff /* Gloomwisp eyes */,
     0x6ab4ff /* Gloomgorge maw */, 0xd88f80 /* Pallid Crawler eyes */, 0xc18a63 /* Ashen Hound eyes */,
-    0xc09b58 /* Spark Warden bars and staff */, 0xb896cf /* Void Sentinel eye */, 0xaab7aa /* Glass Mite mandibles */]) });
+    0xc09b58 /* Spark Warden bars and staff */, 0xb896cf /* Void Sentinel eye */, 0xaab7aa /* Glass Mite mandibles */]),
+  litAlpha: 2 /* a vertex's alpha + litAlpha: lit from within at that alpha, whatever its colour (the model program below) */ });
 const glc = (c) => `vec3(${glf((c >> 16) / 255)}, ${glf(((c >> 8) & 255) / 255)}, ${glf((c & 255) / 255)})`;
 const glf = (v) => Number(v).toFixed(4);
 const MODEL_VS = VS_COMMON + `
@@ -803,20 +804,23 @@ void main() {
   // Alpha remains a separate float; a packed 32-bit RGBA integer would lose precision.
   const float bayer[16] = float[16](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0);
   ivec2 pixel = ivec2(gl_FragCoord.xy) & ivec2(3);
-  if (v_alpha <= (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0) discard;
+  // A vertex written with CLOSE_VIEW_ACTOR_LOOK.litAlpha added to its alpha (close-view-models.ts LIT_ALPHA) is lit from within whatever its colour (a part whose
+  // colour is driven per frame, the Sky Crash's veins; the user's light, close-view-companion-models.ts SKY_EFFECT_MODELS).
+  float litV = step(${glf(CLOSE_VIEW_ACTOR_LOOK.litAlpha - .5)}, v_alpha), alphaV = v_alpha - ${glf(CLOSE_VIEW_ACTOR_LOOK.litAlpha)} * litV;
+  if (alphaV <= (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0) discard;
   if (u_pass > 0.5) { outColor = vec4(u_sil * 0.1, 0.1); return; }
   vec3 normal = normalize(v_nrm), toEye = normalize(u_eye - v_pos);
   vec3 dif, spe;
   lightsAt(v_pos, normal, 14.0, dif, spe);
   float rim = 1.0 - max(0.0, dot(normal, toEye));
   const vec3 EMIT[${CLOSE_VIEW_ACTOR_LOOK.emissive.length}] = vec3[](${CLOSE_VIEW_ACTOR_LOOK.emissive.map(glc).join(', ')});
-  float emit = 0.0; for (int i = 0; i < ${CLOSE_VIEW_ACTOR_LOOK.emissive.length}; i++) { vec3 e = abs(v_col - EMIT[i]); if (e.r + e.g + e.b < 0.012) emit = 1.0; }
+  float emit = litV; for (int i = 0; i < ${CLOSE_VIEW_ACTOR_LOOK.emissive.length}; i++) { vec3 e = abs(v_col - EMIT[i]); if (e.r + e.g + e.b < 0.012) emit = 1.0; }
   vec3 env, envS; lightsAt(v_pos, vec3(0.0, 0.0, 1.0), 0.0, env, envS); // the floor's light here (Tim, 2026-11-19: match the surroundings)
   vec3 lit = mix(env, min(dif, env), ${glf(CLOSE_VIEW_ACTOR_LOOK.form)}); // shading for volume only: never above the floor's light
   vec3 color = v_col * lit + spe * ${glf(CLOSE_VIEW_ACTOR_LOOK.spec)} + (vec3(${CLOSE_VIEW_ACTOR_LOOK.rimWarm.map(glf).join(', ')}) * rim * rim
     + vec3(${CLOSE_VIEW_ACTOR_LOOK.rimCool.map(glf).join(', ')}) * rim * rim * rim) * ${glf(CLOSE_VIEW_ACTOR_LOOK.rim)};
   color = mix(color, max(color, v_col * ${glf(CLOSE_VIEW_ACTOR_LOOK.glow)}), emit);
-  float ghost = clamp((1.0 - v_alpha) / ${glf(CLOSE_VIEW_ACTOR_LOOK.ghostFull)}, 0.0, 1.0);
+  float ghost = clamp((1.0 - alphaV) / ${glf(CLOSE_VIEW_ACTOR_LOOK.ghostFull)}, 0.0, 1.0);
   color += (v_col * 0.5 + vec3(${CLOSE_VIEW_ACTOR_LOOK.spectralRim.map(glf).join(', ')})) * (0.18 + rim * rim) * ghost * ${glf(CLOSE_VIEW_ACTOR_LOOK.spectralGlow)};
   float late = u_fogP.x + ${glf(CLOSE_VIEW_ACTOR_LOOK.fogLate)}, f = clamp((v_depth - late) / max(u_fogP.y - late, 0.001), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
   float hz = u_finish.z > 0.5 ? (1.0 - exp(-v_depth * u_fogP.z)) * exp(-max(v_pos.z, 0.0) / u_fogP.w) : 0.0;
