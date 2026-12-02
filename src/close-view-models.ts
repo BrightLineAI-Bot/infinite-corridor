@@ -9,6 +9,7 @@ import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-v
 import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.ts';
 import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.ts';
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
+import { WHIP_ROPE } from './drivers-whip.ts'; // the whip's hide as a chain (writeCloseViewWhipRope)
 import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel } from './close-view-sweep-gear.ts'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
 import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.ts'; import { skinnedGearParts } from './close-view-skins.ts'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
 export { MESH_FLOATS } from './close-view-mesh.ts';
@@ -838,6 +839,96 @@ const heroDriversWhip = (() => {
 // grip's end; the lash itself is the lifted effect then (close-view-companion-models.ts whipLash*, rooted at the hand), so the
 // hanging lash no longer swings round with the hand as a stiff rod. 28 triangles.
 const heroDriversWhipOut = Object.freeze([...heroDriversWhip.slice(0, 2), heldTube([[.17, -.25, .90, .016], [.17, -.25, 1.0, .013]], 4, DRIVERS_WHIP_COLOURS.hide, { ref: [0, 1, 0] })]);
+// The whip's hide as a chain (drivers-whip.ts WHIP_ROPE; the AAA pass, Tim 2026-12-02: "the whip doesn't look attached to the
+// hand"). close-view.ts pins the chain to the grip's end on the hero's own hand socket each frame (closeViewWhipGrip: the same
+// transform the held gear takes, so the hide leaves the grip in line with the handle), gives it the coil as its carry (the
+// coil's own path, in the socket: closeViewWhipCarry; Breach held: a loop circling over her head), and the hero holds the grip
+// alone ('drivers-whip-out'). writeCloseViewWhipRope draws it into the hero's own reservation: a braided tube (alternate rings
+// a shade lighter, so the braid reads), smoothed through the chain (Catmull-Rom), tapering from the grip to the green-lit
+// cracker (0x9dff8a, lit in close-view-gl.ts), its sides and rings fitted to the room left (four sides and up to `rings`
+// rings; three, and fewer, under the power suit's armour), and a stippled smear only where it moves fast. No allocation.
+export const WHIP_ROPE_CLOSE = Object.freeze({ hide: 0x4a3340, braid: 0x6a4a5a, cracker: 0x9dff8a, smear: 0xbfb4a8, radius: Object.freeze([.024, .009]), crackerLength: .09, crackerRadius: .016, rings: 24, smearAlpha: .22 });
+const ROPE_RING = new Float64Array(WHIP_ROPE_CLOSE.rings * 7), ROPE_FRAME = new Float64Array(6), RW = { out: null, o: 0, tr: 1, tg: 1, tb: 1, hit: 0 };
+function ropePut(x, y, z, nx, ny, nz, c, a) { // one vertex of the chain's tube into RW.out (position, normal, colour with the gear's tint and hit flash, alpha)
+  const out = RW.out, m = Math.hypot(nx, ny, nz) || 1, h = RW.hit; let o = RW.o;
+  out[o++] = x; out[o++] = y; out[o++] = z; out[o++] = nx / m; out[o++] = ny / m; out[o++] = nz / m;
+  out[o++] = ((c >> 16) / 255) * RW.tr * (1 - h * .6) + .96 * h * .6; out[o++] = (((c >> 8) & 255) / 255) * RW.tg * (1 - h * .6) + .34 * h * .6; out[o++] = ((c & 255) / 255) * RW.tb * (1 - h * .6) + .23 * h * .6; out[o++] = a; RW.o = o;
+}
+const socketPoint = (m, px, py, pz, out, o) => { // a point of the held gear's recipe (grip .17,-.25,.79; +Z out of the fist) on socket `m`, as writeCloseViewHeroGear places it
+  const ax = Math.hypot(m[0], m[1], m[2]) || 1, ay = Math.hypot(m[4], m[5], m[6]) || 1, az = Math.hypot(m[8], m[9], m[10]) || 1, k = .82, x = (pz - .79) * k, y = -(px - .17) * k, z = -(py + .25) * k;
+  out[o] = m[12] + m[0] / ax * x + m[4] / ay * y + m[8] / az * z; out[o + 1] = m[13] + m[1] / ax * x + m[5] / ay * y + m[9] / az * z; out[o + 2] = m[14] + m[2] / ax * x + m[6] / ay * y + m[10] / az * z;
+};
+const GRIP_END = new Float64Array(3);
+// The chain's root on hand socket `m` (16 finite numbers): the grip's end and the handle's direction. False when the socket is unusable.
+export function closeViewWhipGrip(R, m) {
+  if (!R || !m || m.length !== 16) return false; for (let i = 0; i < 16; i++) if (!Number.isFinite(m[i])) return false;
+  const ax = Math.hypot(m[0], m[1], m[2]); if (!(ax > 1e-6)) return false;
+  socketPoint(m, .17, -.25, DRIVERS_WHIP_FORM.grip[1], GRIP_END, 0); R.hx = GRIP_END[0]; R.hy = GRIP_END[1]; R.hz = GRIP_END[2]; R.gx = m[0] / ax; R.gy = m[1] / ax; R.gz = m[2] / ax;
+  return true;
+}
+const CARRY = new Float64Array(3);
+// The chain's carry: the coil's own path (heroDriversWhip) on socket `m`; `charge` (Breach held, 0..1): a loop circling over her head.
+export function closeViewWhipCarry(R, m, charge = 0, t = 0, still = false, out = 0) { // `out` (0..1): the hide let out along the handle (Breach's crack), trailing it
+  const F = DRIVERS_WHIP_FORM, K = F.coil, X = .17, Y = -.25, n = R.n;
+  R.cx[0] = R.hx; R.cy[0] = R.hy; R.cz[0] = R.hz;
+  if (charge > 0) { const c = Math.min(1, charge), cz = R.hz + .42 + .08 * c, rr = .3 + .2 * c, a0 = still ? 0 : t * 9;
+    R.cx[1] = R.hx; R.cy[1] = R.hy; R.cz[1] = R.hz + .14;
+    for (let i = 2; i < n; i++) { const a = a0 + (i - 2) / (n - 3) * Math.PI * 1.6, r = i === 2 ? rr * .5 : rr; R.cx[i] = R.hx + Math.cos(a) * r; R.cy[i] = R.hy + Math.sin(a) * r; R.cz[i] = cz - (i === 2 ? .1 : 0); }
+    R.loose = 0; return R; }
+  for (let i = 1; i <= K.points && i < n; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 * K.turns / K.points, u = i / K.points; socketPoint(m, X + K.r * Math.cos(a), Y + K.step * (u - .5) * 2, K.z + K.r * Math.sin(a) + .03 * u, CARRY, 0); R.cx[i] = CARRY[0]; R.cy[i] = CARRY[1]; R.cz[i] = CARRY[2]; }
+  for (let j = 0; j < F.tail.length && K.points + 1 + j < n; j++) { const q = F.tail[j]; socketPoint(m, q[0], q[1], q[2], CARRY, 0); const i = K.points + 1 + j; R.cx[i] = CARRY[0]; R.cy[i] = CARRY[1]; R.cz[i] = CARRY[2]; }
+  for (let i = K.points + 1 + F.tail.length; i < n; i++) { const a = i - 1, b = i - 2; R.cx[i] = R.cx[a] + (R.cx[a] - R.cx[b]) * .6; R.cy[i] = R.cy[a] + (R.cy[a] - R.cy[b]) * .6; R.cz[i] = R.cz[a] + (R.cz[a] - R.cz[b]) * .6; }
+  R.loose = Math.max(0, Math.min(1, out)); if (R.loose > 0) for (let i = 1; i < n; i++) { const d = i / (n - 1) * 2.2; R.cx[i] += (R.hx + R.gx * d - R.cx[i]) * R.loose; R.cy[i] += (R.hy + R.gy * d - R.cy[i]) * R.loose; R.cz[i] += (Math.max(R.floor + .02, R.hz + R.gz * d) - R.cz[i]) * R.loose; }
+  return R;
+}
+function ropeSpline(R, u, out, o) { // Catmull-Rom through the chain at parameter u (0..n-1)
+  const n = R.n, i = Math.min(n - 2, Math.max(0, Math.floor(u))), t = u - i, a = Math.max(0, i - 1), b = i, c = i + 1, d = Math.min(n - 1, i + 2), t2 = t * t, t3 = t2 * t;
+  const w0 = -.5 * t3 + t2 - .5 * t, w1 = 1.5 * t3 - 2.5 * t2 + 1, w2 = -1.5 * t3 + 2 * t2 + .5 * t, w3 = .5 * t3 - .5 * t2;
+  out[o] = R.x[a] * w0 + R.x[b] * w1 + R.x[c] * w2 + R.x[d] * w3; out[o + 1] = R.y[a] * w0 + R.y[b] * w1 + R.y[c] * w2 + R.y[d] * w3; out[o + 2] = R.z[a] * w0 + R.z[b] * w1 + R.z[c] * w2 + R.z[d] * w3;
+}
+// The chain drawn into `out` from `offset`, never past `limit` (floats). `gear`: alpha, tint and hit flash as the held gear's.
+export function writeCloseViewWhipRope(out, offset, limit, R, gear = null, still = false) {
+  const V = WHIP_ROPE_CLOSE, n = R?.n | 0; if (n < 2 || !Number.isSafeInteger(offset) || offset < 0) return offset;
+  for (let i = 0; i < n; i++) if (!Number.isFinite(R.x[i] + R.y[i] + R.z[i])) return offset;
+  const room = Math.floor((Math.min(limit, out.length) - offset) / (3 * MODEL_FLOATS)), sides = room >= 120 ? 4 : 3, crackerTris = sides * 2;
+  let smear = 0; if (!still) for (let i = 1; i < n; i++) if (Math.min(R.v[i], R.v[i - 1]) > WHIP_ROPE.smear) smear++;
+  let rings = Math.min(V.rings, Math.floor((room - crackerTris - smear * 2) / (sides * 2)) + 1); if (rings < 4) { smear = 0; rings = Math.min(V.rings, Math.floor((room - crackerTris) / (sides * 2)) + 1); }
+  if (rings < 4) return offset;
+  const alpha = Number.isFinite(gear?.alpha) ? Math.max(0, Math.min(1, gear.alpha)) : 1, hit = Math.max(0, Math.min(1, Number(gear?.hitFlash) || 0));
+  const tr = Number.isFinite(gear?.tint?.[0]) ? gear.tint[0] : 1, tg = Number.isFinite(gear?.tint?.[1]) ? gear.tint[1] : 1, tb = Number.isFinite(gear?.tint?.[2]) ? gear.tint[2] : 1;
+  const P = ROPE_RING; for (let j = 0; j < rings; j++) ropeSpline(R, j / (rings - 1) * (n - 1), P, j * 7);
+  for (let j = 0; j < rings; j++) { const a = Math.max(0, j - 1), b = Math.min(rings - 1, j + 1); let tx = P[b * 7] - P[a * 7], ty = P[b * 7 + 1] - P[a * 7 + 1], tz = P[b * 7 + 2] - P[a * 7 + 2]; const m = Math.hypot(tx, ty, tz) || 1; P[j * 7 + 3] = tx / m; P[j * 7 + 4] = ty / m; P[j * 7 + 5] = tz / m; P[j * 7 + 6] = V.radius[0] + (V.radius[1] - V.radius[0]) * (j / (rings - 1)) ** .8; }
+  // the first ring's frame (u across the tube, from the world's up), carried down the tube (parallel transport: no twist)
+  let ux = 0, uy = 0, uz = 1; { const tx = P[3], ty = P[4], tz = P[5], d = ux * tx + uy * ty + uz * tz; ux -= tx * d; uy -= ty * d; uz -= tz * d; let m = Math.hypot(ux, uy, uz); if (m < .2) { ux = 1 - tx * tx; uy = -tx * ty; uz = -tx * tz; m = Math.hypot(ux, uy, uz) || 1; } ux /= m; uy /= m; uz /= m; }
+  RW.out = out; RW.o = offset; RW.tr = tr; RW.tg = tg; RW.tb = tb; RW.hit = hit;
+  const F = ROPE_FRAME; let pux = ux, puy = uy, puz = uz;
+  for (let j = 0; j < rings; j++) {
+    const o = j * 7, tx = P[o + 3], ty = P[o + 4], tz = P[o + 5];
+    { const d = pux * tx + puy * ty + puz * tz; let qx = pux - tx * d, qy = puy - ty * d, qz = puz - tz * d; const m = Math.hypot(qx, qy, qz); if (m > 1e-6) { pux = qx / m; puy = qy / m; puz = qz / m; } }
+    if (j === 0) { F[0] = pux; F[1] = puy; F[2] = puz; F[3] = ty * puz - tz * puy; F[4] = tz * pux - tx * puz; F[5] = tx * puy - ty * pux; continue; }
+    const vx = ty * puz - tz * puy, vy = tz * pux - tx * puz, vz = tx * puy - ty * pux, q = o - 7, r0 = P[q + 6], r1 = P[o + 6], col = j % 2 ? V.hide : V.braid;
+    for (let k = 0; k < sides; k++) {
+      const a0 = k * 2 * Math.PI / sides, a1 = (k + 1) * 2 * Math.PI / sides, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const n0x = F[0] * c0 + F[3] * s0, n0y = F[1] * c0 + F[4] * s0, n0z = F[2] * c0 + F[5] * s0, n1x = F[0] * c1 + F[3] * s1, n1y = F[1] * c1 + F[4] * s1, n1z = F[2] * c1 + F[5] * s1;
+      const m0x = pux * c0 + vx * s0, m0y = puy * c0 + vy * s0, m0z = puz * c0 + vz * s0, m1x = pux * c1 + vx * s1, m1y = puy * c1 + vy * s1, m1z = puz * c1 + vz * s1;
+      ropePut(P[q] + n0x * r0, P[q + 1] + n0y * r0, P[q + 2] + n0z * r0, n0x, n0y, n0z, col, alpha); ropePut(P[q] + n1x * r0, P[q + 1] + n1y * r0, P[q + 2] + n1z * r0, n1x, n1y, n1z, col, alpha); ropePut(P[o] + m1x * r1, P[o + 1] + m1y * r1, P[o + 2] + m1z * r1, m1x, m1y, m1z, col, alpha);
+      ropePut(P[q] + n0x * r0, P[q + 1] + n0y * r0, P[q + 2] + n0z * r0, n0x, n0y, n0z, col, alpha); ropePut(P[o] + m1x * r1, P[o + 1] + m1y * r1, P[o + 2] + m1z * r1, m1x, m1y, m1z, col, alpha); ropePut(P[o] + m0x * r1, P[o + 1] + m0y * r1, P[o + 2] + m0z * r1, m0x, m0y, m0z, col, alpha);
+    }
+    F[0] = pux; F[1] = puy; F[2] = puz; F[3] = vx; F[4] = vy; F[5] = vz;
+  }
+  { // the cracker: a green-lit double cone along the last ring's heading (larger for a blink at the crack)
+    const o = (rings - 1) * 7, tx = P[o + 3], ty = P[o + 4], tz = P[o + 5], boost = R.snap > 0 ? 1 + .8 * R.snap : 1, L = V.crackerLength * boost, rr = V.crackerRadius * boost, bx = P[o] + tx * L * .35, by = P[o + 1] + ty * L * .35, bz = P[o + 2] + tz * L * .35;
+    for (let k = 0; k < sides; k++) { const a0 = k * 2 * Math.PI / sides, a1 = (k + 1) * 2 * Math.PI / sides, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const n0x = F[0] * c0 + F[3] * s0, n0y = F[1] * c0 + F[4] * s0, n0z = F[2] * c0 + F[5] * s0, n1x = F[0] * c1 + F[3] * s1, n1y = F[1] * c1 + F[4] * s1, n1z = F[2] * c1 + F[5] * s1;
+      ropePut(P[o], P[o + 1], P[o + 2], -tx, -ty, -tz, V.cracker, alpha); ropePut(bx + n0x * rr, by + n0y * rr, bz + n0z * rr, n0x, n0y, n0z, V.cracker, alpha); ropePut(bx + n1x * rr, by + n1y * rr, bz + n1z * rr, n1x, n1y, n1z, V.cracker, alpha);
+      ropePut(bx + n0x * rr, by + n0y * rr, bz + n0z * rr, n0x, n0y, n0z, V.cracker, alpha); ropePut(P[o] + tx * L, P[o + 1] + ty * L, P[o + 2] + tz * L, tx, ty, tz, V.cracker, alpha); ropePut(bx + n1x * rr, by + n1y * rr, bz + n1z * rr, n1x, n1y, n1z, V.cracker, alpha); }
+  }
+  if (smear) for (let i = 1; i < n; i++) { const v = Math.min(R.v[i], R.v[i - 1]); if (!(v > WHIP_ROPE.smear)) continue; // the smear: the band swept since the last frame, stippled
+    const a = alpha * Math.min(V.smearAlpha, V.smearAlpha * (v - WHIP_ROPE.smear) / WHIP_ROPE.smear);
+    ropePut(R.lx[i - 1], R.ly[i - 1], R.lz[i - 1], 0, 0, 1, V.smear, a); ropePut(R.lx[i], R.ly[i], R.lz[i], 0, 0, 1, V.smear, a); ropePut(R.x[i], R.y[i], R.z[i], 0, 0, 1, V.smear, a);
+    ropePut(R.lx[i - 1], R.ly[i - 1], R.lz[i - 1], 0, 0, 1, V.smear, a); ropePut(R.x[i], R.y[i], R.z[i], 0, 0, 1, V.smear, a); ropePut(R.x[i - 1], R.y[i - 1], R.z[i - 1], 0, 0, 1, V.smear, a); }
+  return RW.o;
+}
 // The Jitte (cosmetics.ts, Tim 2026-11-28): the Salvage Blade's findable skin, the Standard View's jitte (renderer.ts
 // SALVAGE_BLADE_STD) in Close View. From the same guard, grip and pommel: a round blue rod (`rod`: its radius at the guard and near
 // its blunt end, and the end's height) and beside it the hook, joined to the rod just over the guard and running parallel to it,

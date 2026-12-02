@@ -1,4 +1,5 @@
-import { weaponArtCharge, javelinInFlight } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
+import { weaponArtCharge, javelinInFlight } from "./weapon-arts.ts";
+import { whipRopes, ropeLash, whipRopeTargets, stepWhipRope, closeViewWhipFrame } from "./drivers-whip.ts"; // the Driver's Whip's hide as a chain from the hero's hand (the AAA pass, 2026-12-02) // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind } from './items.ts';
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
 import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.ts";
@@ -6,6 +7,7 @@ import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorT
 import { buildVisualRevision, hasStoneBuilds } from "./building.ts";
 import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.ts";
 import { swingVisualProgress } from "./melee-swing.ts"; // the weighted swing's clock (2026-11-14)
+import { closeViewWhipGrip, closeViewWhipCarry, writeCloseViewWhipRope } from './close-view-models.ts'; // the whip's chain (the AAA pass)
 import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.ts";
 import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset } from './close-view-hero.ts';
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
@@ -2538,6 +2540,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   // dyL), so a trap mark or a telegraph lies exactly where the floor under it is.
   const Tx = Math.round(W / 2 - p.x * s), Ty = Math.round(H / 2 - p.y * s), gox = Math.round(Tx * ts) - Tx * ts, goy = Math.round(Ty * ts) - Ty * ts, dxL = (Tx - (W / 2 - p.x * s)) * ts, dyL = (Ty - (H / 2 - p.y * s)) * ts;
   gc.setTransform(ts, 0, 0, ts, gox, goy); gc.imageSmoothingEnabled = false; captured = null; capturedPlayer = null; capturing = true; bareFloor = useGL && !flatWorld; worldCapture = flatWorld;
+  closeViewWhipFrame(g); // the whip's chain: whether last frame's hero drew it (its floor shadow; the lifted lash's stand-in)
   try { baseRender(gc, g, W, H, now);
     if (useGL && flatWorld && themeOf(g.map)?.features) featureFloor(g, gc, s, ts, gox, goy, Tx, Ty, R); // 2026-11-11
     if (shots) {
@@ -4747,7 +4750,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         if (sampleCloseViewHero(asset, state.heroPose, input, state.heroFrame) && state.heroFrame.ready) {
           CAM.bodyYaw = action.yaw;
           const gear = state.heroGear;
-          gear.profile = action.kind==='interact'&&shovelProfile?shovelProfile:form?.empowered && held === 'fist' ? '' : held==='emitter'?importedEmitterAppearance(visualRecord,visualAttack?null:rangedWeapon(g.save.equipment?.secondary),visualAttack):held; if(who===player&&gear.profile==='cinder-pike'&&javelinInFlight(g))gear.profile='';if(who===player&&gear.profile==='drivers-whip'&&now<(player.meleeUntil||0)&&player.meleeStrike?.shape==='lash')gear.profile='drivers-whip-out';/* drivers-whip.ts: the lash is out, lifted (lashPresentation); the grip alone in hand *//* weapon-arts.ts: thrown, so not in hand */const handsFree=aerialHandsFree(state.heroPose);if(handsFree)gear.profile='';/* AERIAL_HANDS_FREE: put away for Aerial Step's cast, back after it */ gear.primaryStage=primaryStage; gear.skin = heroGearSkin(g.save, gear.profile); /* cosmetics.ts: the skin worn for the type in hand (baked once, close-view-skins.ts) */ gear.leftSocket = state.heroFrame.leftSocket; gear.rightSocket = state.heroFrame.rightSocket;
+          gear.profile = action.kind==='interact'&&shovelProfile?shovelProfile:form?.empowered && held === 'fist' ? '' : held==='emitter'?importedEmitterAppearance(visualRecord,visualAttack?null:rangedWeapon(g.save.equipment?.secondary),visualAttack):held; if(who===player&&gear.profile==='cinder-pike'&&javelinInFlight(g))gear.profile='';if(who===player&&gear.profile==='drivers-whip'&&now<(player.meleeUntil||0)&&player.meleeStrike?.shape==='lash')gear.profile='drivers-whip-out';/* drivers-whip.ts: the lash is out, lifted (lashPresentation); the grip alone in hand */const whipSocket=who===player&&(gear.profile==='drivers-whip'||gear.profile==='drivers-whip-out')&&!aerialHandsFree(state.heroPose)?state.heroFrame[cleaverHandRoles('drivers-whip').grip]:null,whipRope=whipSocket&&closeViewWhipGrip(whipRopes(g).close,whipSocket)?whipRopes(g).close:null;if(whipRope)gear.profile='drivers-whip-out';/* the AAA pass (2026-12-02): the hide is the chain from this hand (below); the grip alone in the fist *//* weapon-arts.ts: thrown, so not in hand */const handsFree=aerialHandsFree(state.heroPose);if(handsFree)gear.profile='';/* AERIAL_HANDS_FREE: put away for Aerial Step's cast, back after it */ gear.primaryStage=primaryStage; gear.skin = heroGearSkin(g.save, gear.profile); /* cosmetics.ts: the skin worn for the type in hand (baked once, close-view-skins.ts) */ gear.leftSocket = state.heroFrame.leftSocket; gear.rightSocket = state.heroFrame.rightSocket;
           gear.drinkVial=action.kind==='drink'&&!state.heroFrame.powerSuit;gear.vialWeight=gear.drinkVial?state.heroPose.weight:0;gear.vialSocket=state.heroFrame[cleaverHandRoles(held,primaryStage).free];
           gear.alpha = actor.alpha; gear.tint = input.tint; gear.hitFlash = hit;
           gear.offhand = handsFree ? null : offhandTool; gear.offhandSkin = gear.offhand ? equippedSkin(g.save, 'secondary') : ''; gear.single = offhandSingle; gear.offhandSocket = offhandTool && !handsFree ? state.heroFrame.leftSocket /* source-left: the displayed right hand */ : null; gear.clock = input.nowMs; gear.still = reduce; const heroStart = offset;
@@ -4762,6 +4765,10 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
           }
           offset = writeCloseViewHeroKit(state.vertices, equipped, gear, state.heroFrame);
           if (offhandTool && !handsFree) offset = writeCloseViewHeldTool(state.vertices, offset, gear, heroStart + (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3) * MODEL_FLOATS); // close-view-sweep-gear.ts: inside the hero's reservation
+          if (whipRope) { // the Driver's Whip's hide (drivers-whip.ts WHIP_ROPE): pinned to the grip's end on this hand, its carry the coil (Breach held: a loop overhead), the lash on its own clock; inside the hero's reservation
+            const R = whipRope, charge = g.weaponArts?.art === 'breach' ? weaponArtCharge(g) : 0; R.floor = input.groundZ; R.fall = .95;
+            closeViewWhipCarry(R, whipSocket, charge, input.nowMs / 1000, reduce, action.weaponArt === 'breach' ? Math.sin(Math.PI * Math.max(0, Math.min(1, Number(action.phase) || 0))) : 0); /* Breach's release: the hide let out, cracked down with the arm */ whipRopeTargets(R, charge > 0 ? null : ropeLash(g), reduce); stepWhipRope(R, input.nowMs, reduce);
+            const r0 = offset; offset = writeCloseViewWhipRope(state.vertices, offset, heroStart + (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3) * MODEL_FLOATS, R, gear, reduce); R.shown = offset > r0; }
           const right=state.heroFrame[cleaverHandRoles(held,primaryStage).grip],rx=right?.[12],ry=right?.[13],rz=right?.[14];
           if(actor.alpha>0&&closeViewHeldMuzzlePoint(state.muzzle,gear.profile,right))state.muzzleReady=true;
           // Only the final selected tool action owns its cue. The validated authored muzzles extend .611–.652 tiles from this bounded socket.
