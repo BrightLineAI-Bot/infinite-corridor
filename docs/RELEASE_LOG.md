@@ -15,7 +15,7 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1136 (this merge, #809); production serves `r1128-e2a1ceaa051a` (Publish run 46401865603, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1136 (this merge, #809); production serves `r1133-d5cf9184ad70` (Publish run 46458653687, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 

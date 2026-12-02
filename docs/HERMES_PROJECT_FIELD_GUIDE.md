@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Glyph Mine bursts on the next spell
+
+Tim (2026-12-02): Glyph Mine sigils should not wait out their timer when the Wayfarer casts again; the next spell sets them off.
+
+**CODE:** `hit-cast-passives.ts passiveCast` bursts every Glyph Mine sigil whose `where` matches `game.areaId()` through the new `burstGlyphMine(game, m, now)` (the single burst path the frame tick also uses for the timer and step-on bursts: `glyphWorld().blast` at `spellPower(GLYPH_MINE.power) × share`, a proc, never a hit), then lays the new sigil. The PASSIVE_TEXT and the constellation "spells" line say the next spell sets the sigils off. Tests: `tests/glyph-mine-recast.test.ts`; `tests/hit-cast-passives.test.ts` now expects one sigil after five casts.
+
+**BOUNDARY:** No save, generator or balance-table change; sigils stay runtime-only. Sigils in another area are not burst and are still dropped unburst by the frame. Rift mines and the void are untouched; skills never lay or burst sigils (passiveCast runs only on the Echo "spell" event). At most `GLYPH_MINE.max` sigils.
+
 ## Release 1136 — the Sky Crash and the Storm Winder
 
 Tim (2026-11-30): a Might + Focus primary, the Sky Crash (a broken meteorite on a haft, carried over one shoulder; slow, heavy slams that raise homing spears of light), and a Might + Focus tool, the Storm Winder (tapped portals under foes; a held teleport to the target). Later the same day Tim renamed the hammer the Sky Crash (internal ids stay `sky-hammer`) and made the Storm Winder a Viking-style round shield whose every use is a throw: hurled at the foe, the portal opening where it strikes, then flying back to the arm. Both are rare finds at every Infinite tier, never milestones, never forged. Later additions from Tim the same day: Impact Crater stores damage taken while it charges as extra slam damage (+1% per 1% of maximum health, capped at +100%, plating soak included), and it uses the standard weapon-art charge (perfect release 2.6x, Gathered Breath). And once a find has been taken, that item joins the loot pool.
