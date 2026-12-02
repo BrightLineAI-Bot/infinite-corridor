@@ -2026,7 +2026,7 @@ function actor(
     rect("#24231f", 0.07, -0.08, 0.13, 0.12);
     if (STD_ARMOUR) { armourMarks(); armourLegs(); }
     }
-    if (STD_HANDS_FREE || STD_ARMOUR?.ascetic) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast; the Ascetic's Headdress: nothing in hand */ }
+    if (STD_HANDS_FREE) { /* AERIAL_HANDS_FREE: the weapon put away for Aerial Step's cast */ } else if (STD_ARMOUR?.ascetic) { /* the Ascetic's Headdress: nothing in hand */ }
     else if (STD_SALVAGE) { // the Jitte (a Salvage Blade skin, cosmetics.ts): its hook snapped; rects only, no allocation
       const B = SALVAGE_BLADE_STD, x0 = B.from + B.grip, hy = B.y + B.rod[1] + B.gap, H = B.rod[1] + B.gap + B.hook[1];
       rect(B.blade, salvageX(facing, B.from, B.grip), B.y, B.grip, H); // the grip in the hand, rod and hook both in it

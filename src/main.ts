@@ -39,7 +39,7 @@ import { STEGO_BAIT } from "./stego-bait.ts"; // the Stego Bait (Pack → Suppli
 import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.ts";
 import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.ts"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
 import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.ts"; import { ASCETIC, isAscetic, groundLeft, drawAsceticMask } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
- import { mysticArmorLeft } from "./storm-winder.ts"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
+import { mysticArmorLeft } from "./storm-winder.ts"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
 import { MITE, MITE_RECIPE, craftInfectorMite, miteRecipeOpen, mitesCarried } from "./infector-mite.ts";
 import { STRIDER_RIG, STRIDER_RECIPE, forgeStriderRig, rebuildStriderRig, striderRecipeOpen, rigsKept, striderRiding } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): Pack → Supplies, its forge row at Sela's
 import { KI_BLAST_ITEM, forgeKiBlast, kiBlastOpen, kiBlastsCarried } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29): Pack → Supplies, its forge row at Sela's // the Infector Mite (Pack → Supplies, a slot set to Item)
