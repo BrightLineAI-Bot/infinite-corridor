@@ -146,7 +146,7 @@ import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyA
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
 import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
-import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFind, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
+import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFind, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFind, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
@@ -10415,7 +10415,7 @@ export class Game {
     // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
     const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig };
     if (rig && !isEcho) { // sentinel-rig.ts: the chop's look, the cannon's pulse (a whole hit, its own share), the awakened slash
-      if (chop) noteRigChop(this, rigStep, now, geometry.dx, geometry.dy); else fireRigPulse(this, now, geometry.dx, geometry.dy, swingBase);
+      if (chop) { noteRigChop(this, rigStep, now, geometry.dx, geometry.dy); for (const e of hits) noteRigHit(this, e, geometry.dx, geometry.dy); } else fireRigPulse(this, now, geometry.dx, geometry.dy, swingBase);
       if (chop && this.save.equipment.primary?.awakened) spawnEdgeSlash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, chop, swingBase / Math.max(1e-6, chop.share));
     }
     if (whipS) whipS.hit = strike;

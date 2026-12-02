@@ -1,7 +1,8 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
 import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.ts';
-import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.ts'; // the whip's S (its steps' curl and its reach) and its Close View motion
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.ts';
+import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.ts'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);
@@ -152,10 +153,10 @@ const rigHarness=0x3b4049,rigPlateC=0x6d7682,rigEdge=0xb9c3cf,rigKnuckle=0xc9a24
 const SR_SOCKET=Object.freeze({x:-.21,y:.13,z:1.18}),SR_DEG=Math.PI/180;
 // One arm from its socket to the point `r` tiles out at `deg` degrees from her heading (+ toward her right, as the chop's angles;
 // `sign` +1 the left arm, -1 the right), `zElbow`, `zWrist` and `zTip` its heights along the way.
-const rigArmModel=(sign,deg,{rElbow=.78,rWrist=1.3,rTip=1.66,zElbow=1.38,zWrist=.92,zTip=.5}={})=>{
-  const a=-deg*SR_DEG*sign,dir=(r,z)=>[r*Math.cos(a),r*Math.sin(a),z],S=SR_SOCKET,s0=[S.x,sign*S.y,S.z],s1=[S.x-.08,sign*(S.y+.2),S.z+.24];
+const rigArmModel=(sign,deg,{rElbow=.78,rWrist=1.3,rTip=1.66,zElbow=1.38,zWrist=.92,zTip=.5}={},trail=0)=>{ // `trail`: the forearm's angle off the upper arm's (overlapping action), degrees in the chop's convention
+  const a=-deg*SR_DEG*sign,aw=-(deg+trail*.6)*SR_DEG*sign,at=-(deg+trail)*SR_DEG*sign,dir=(r,z,q=a)=>[r*Math.cos(q),r*Math.sin(q),z],S=SR_SOCKET,s0=[S.x,sign*S.y,S.z],s1=[S.x-.08,sign*(S.y+.2),S.z+.24];
   const lift=(p,k)=>[p[0]*k+s1[0]*(1-k),p[1]*k+s1[1]*(1-k),p[2]];
-  const e=dir(rElbow,zElbow),w=dir(rWrist,zWrist),t=dir(rTip,zTip),e0=lift(e,.55);
+  const e=dir(rElbow,zElbow),w=dir(rWrist,zWrist,aw),t=dir(rTip,zTip,at),e0=lift(e,.55);
   return[
     tube([[...s0,.05],[...s1,.05],[...e0,.046],[...e,.042]],rigPlateC,0,0,0,5), // the upper limb, plated
     tube([[...e,.04],[...w,.034]],rigHarness,0,0,0,5), // the forearm
@@ -181,7 +182,8 @@ const rigCannonModel=(mode)=>{ // mode 0 at rest over her head, 1 firing (recoil
 const sentinelCannon=rigCannonModel(0),sentinelCannonFire=rigCannonModel(1),sentinelCannonStab=rigCannonModel(2);
 const RIG_ARMS={};
 // Close View's model space is mirrored against the floor's (screenshot pass 1: the left arm came round her right): her left is -Y here.
-[-115,-75,-35,0,15].forEach((deg,i)=>{RIG_ARMS[`sentinelArmL${i}`]=rigArmModel(-1,deg);RIG_ARMS[`sentinelArmR${i}`]=rigArmModel(1,deg);});
+// Each chop frame three ways (sentinel-rig.ts closeArmKind): the forearm in line, trailing the sweep (`T`), or whipping past it (`W`).
+SENTINEL_ARM_FRAMES.forEach((deg,i)=>{for(const [k,tr] of [['',0],['T',-22],['W',12]]){RIG_ARMS[`sentinelArmL${k}${i}`]=rigArmModel(-1,deg,undefined,tr);RIG_ARMS[`sentinelArmR${k}${i}`]=rigArmModel(1,deg,undefined,tr);}});
 RIG_ARMS.sentinelArmLRest=rigRest(-1);RIG_ARMS.sentinelArmRRest=rigRest(1);RIG_ARMS.sentinelArmLStab=rigStab(-1);RIG_ARMS.sentinelArmRStab=rigStab(1);
 const sentinelSlash=[ // a thin crystal blade of light, 1.6 tiles long, along +X (scaled to the slash's chord)
   part([[[-1,0,0],[0,1,0],[1,0,0]],[[1,0,0],[0,-1,0],[-1,0,0]],[[-1,0,0],[0,0,1],[1,0,0]],[[1,0,0],[0,0,-1],[-1,0,0]],[[-1,0,0],[0,1,0],[0,0,1]],[[1,0,0],[0,0,1],[0,1,0]],[[-1,0,0],[0,0,-1],[0,-1,0]],[[1,0,0],[0,-1,0],[0,0,-1]]],0,0,0,.8,.035,.09,rigSlash),

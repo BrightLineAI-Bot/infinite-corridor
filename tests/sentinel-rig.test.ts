@@ -240,7 +240,7 @@ test('both views draw it without NaN: the rig on her back (1, 2 and 3 arms, chop
   }
   drawSentinelHarness(ctx, { x: 5, y: 5, state: 'closed' }, 32, 1000); drawSentinelHarness(ctx, { x: 5, y: 5, state: 'opened' }, 32, 1000);
   assert.equal(bad, 0, 'no NaN reached the canvas'); assert.ok(ops > 0);
-  const kinds = ['sentinelHarness', 'sentinelCannon', 'sentinelCannonFire', 'sentinelCannonStab', 'sentinelSlash', 'sentinelPulse', 'sentinelSpike', ...CLOSE_ARM_FRAMES.flatMap((_, i) => [`sentinelArmL${i}`, `sentinelArmR${i}`]), 'sentinelArmLRest', 'sentinelArmRRest', 'sentinelArmLStab', 'sentinelArmRStab'];
+  const kinds = ['sentinelHarness', 'sentinelCannon', 'sentinelCannonFire', 'sentinelCannonStab', 'sentinelSlash', 'sentinelPulse', 'sentinelSpike', ...CLOSE_ARM_FRAMES.flatMap((_, i) => ['', 'T', 'W'].flatMap((k) => [`sentinelArmL${k}${i}`, `sentinelArmR${k}${i}`])), 'sentinelArmLRest', 'sentinelArmRRest', 'sentinelArmLStab', 'sentinelArmRStab'];
   for (const k of kinds) { assert.ok(modelSupported(k), k); assert.ok(modelTriangleCount(k) <= 256, `${k}: ${modelTriangleCount(k)}`); const out = new Float32Array(256 * 3 * 10 * 2); const n = writeCloseViewModel(out, 0, { kind: k, x: 3, y: 4, z: 0, yaw: .7, phase: 0, pace: 0, pose: 'idle', amount: 0, alpha: 1 }); assert.ok(n > 0, k); for (let i = 0; i < n; i++) assert.ok(Number.isFinite(out[i]), `${k} vertex ${i}`); }
   const total = ['sentinelHarness', 'sentinelArmL2', 'sentinelArmR2', 'sentinelCannon'].reduce((n, k) => n + modelTriangleCount(k), 0); assert.ok(total <= 512, `the whole rig ${total} triangles`);
   assert.ok(heroGearParts('sentinel-rig', '')?.length > 0, 'the control bracer in hand');

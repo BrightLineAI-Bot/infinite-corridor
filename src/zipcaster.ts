@@ -48,6 +48,7 @@ export const ZIPCASTER = Object.freeze({
   salvo: Object.freeze({ base: 1, fan: 2, fanShare: .5, perEcho: 1, echoShare: .5, max: 5, spread: .34 }),
   rocket: Object.freeze({ speed: 10.5, turn: 4.2, home: .7, life: 1.5, radius: .22, blast: .62, stun: .12, seek: 9, pool: 16, launch: .35 }),
   flashes: 12, flash: .28,
+  smoke: Object.freeze({ pool: 32, every: .04, life: .45 }), // each rocket's trail: a puff every `every` s into a fixed ring of `pool`, fading over `life` (presentation)
   item: Object.freeze({ tier: "epic", above: 2 }),
   colors: Object.freeze({ body: "#d8dee5", nose: "#e2574a", fin: "#4b525a", flame: "#ffc35a", flameHot: "#fff1b8", smoke: "rgba(170,170,170,", blast: "#ff9d4a", blastCore: "#fff1b8", tele: "rgba(255,96,170,", pod: "#3b4049", podHi: "#8e969f" }),
 });
@@ -143,15 +144,16 @@ export function openZipCache(save, o, store) {
 const freshRocket = () => ({ on: false, x: 0, y: 0, dx: 1, dy: 0, foe: null, age: 0, power: 0, blast: 0 });
 const freshDrop = () => ({ on: false, x: 0, y: 0, wait: 0, t: 0, power: 0, radius: 0, burst: 0 });
 const freshFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0 });
+const freshPuff = () => ({ life: 0, x: 0, y: 0 });
 export function createZipPool(where = "") {
   return { where, rockets: Array.from({ length: ZIPCASTER.rocket.pool }, freshRocket), drops: Array.from({ length: ROCKET_RAIN.spots * ROCKET_RAIN.perSpot }, freshDrop),
-    flashes: Array.from({ length: ZIPCASTER.flashes }, freshFlash), picks: new Array(ZIPCASTER.salvo.max).fill(null), fired: -1e9 };
+    flashes: Array.from({ length: ZIPCASTER.flashes }, freshFlash), puffs: Array.from({ length: ZIPCASTER.smoke.pool }, freshPuff), puffAt: 0, picks: new Array(ZIPCASTER.salvo.max).fill(null), fired: -1e9 };
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 export const zipPool = (game) => (game.zipcaster ||= createZipPool(whereOf(game)));
 export function clearZipcaster(game) {
   const K = game?.zipcaster; if (!K) return;
-  for (const r of K.rockets) { r.on = false; r.foe = null; } for (const d of K.drops) { d.on = false; d.burst = 0; } for (const f of K.flashes) f.life = 0; for (let i = 0; i < K.picks.length; i++) K.picks[i] = null;
+  for (const r of K.rockets) { r.on = false; r.foe = null; } for (const q of K.puffs) q.life = 0; for (const d of K.drops) { d.on = false; d.burst = 0; } for (const f of K.flashes) f.life = 0; for (let i = 0; i < K.picks.length; i++) K.picks[i] = null;
 }
 export const rocketsLive = (game) => { let n = 0; for (const r of game?.zipcaster?.rockets || []) if (r.on) n++; return n; };
 export const dropsLive = (game) => { let n = 0; for (const d of game?.zipcaster?.drops || []) if (d.on) n++; return n; };
@@ -236,7 +238,9 @@ export function tickZipcaster(game, dt, now) {
   if (K.where !== where) { clearZipcaster(game); K.where = where; return; }
   if (!(game.player?.hp > 0)) { clearZipcaster(game); return; }
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
-  for (const r of K.rockets) if (r.on) tickRocket(game, K, r, t, now);
+  for (const q of K.puffs) if (q.life > 0) q.life = Math.max(0, q.life - t);
+  K.puffAt -= t; const puff = K.puffAt <= 0 && !game.presentation?.reduceMotion; if (puff) K.puffAt = ZIPCASTER.smoke.every;
+  for (const r of K.rockets) { if (!r.on) continue; if (puff) { let q = K.puffs[0]; for (const c of K.puffs) { if (c.life <= 0) { q = c; break; } if (c.life < q.life) q = c; } q.life = ZIPCASTER.smoke.life; q.x = r.x - r.dx * .14; q.y = r.y - r.dy * .14; } tickRocket(game, K, r, t, now); }
   const RR = ROCKET_RAIN;
   for (const d of K.drops) {
     if (d.burst > 0) d.burst = Math.max(0, d.burst - t);
@@ -274,7 +278,10 @@ export function drawZipcaster(ctx, game, toScreen, s, t, capture = null) {
       if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.15 - .3 * k);
       ctx.globalAlpha = .55 * k; ctx.fillStyle = C.blast; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.fillStyle = C.blastCore; ctx.beginPath(); ctx.arc(x, y, R * .45, 0, 7); ctx.fill();
+      ctx.globalAlpha = .8 * k; ctx.strokeStyle = C.blastCore; ctx.lineWidth = Math.max(1.5, s * .035); ctx.beginPath(); ctx.arc(x, y, R * (still ? 1 : 1.25 - .25 * k), 0, 7); ctx.stroke(); // the shock ring
     }
+    ctx.globalAlpha = 1;
+    for (const q of K.puffs) { if (!(q.life > 0)) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT), k = q.life / ZIPCASTER.smoke.life; ctx.globalAlpha = .35 * k; ctx.fillStyle = "#b4b0aa"; ctx.beginPath(); ctx.arc(x, y - (capture ? 0 : s * .45), s * (.05 + .09 * (1 - k)), 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
     for (const d of K.drops) {
       if (!d.on || d.wait > 0) continue; PT.x = d.x; PT.y = d.y;

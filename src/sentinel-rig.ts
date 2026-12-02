@@ -80,7 +80,8 @@ export const SENTINEL_RIG = Object.freeze({
   // The look. `chopMs` the drawn sweep of a chop (presentation only; the hit lands at the press), `settleMs` its return to rest,
   // `pulseMs` the cannon's recoil. Standard View: shoulders `shoulder` tiles either side, `back` tiles up; a chop's tip reaches
   // `reach` x the hit reach; at rest the arms hover beside her (`rest`: angle from the aim, radius, height).
-  view: Object.freeze({ restStd: Object.freeze({ x: .62, up: .78, sway: .04 }), chopMs: 260, settleMs: 200, pulseMs: 220, shoulder: .2, back: .58, reach: .86, lift: .55, rest: Object.freeze({ angle: 100, radius: .62, height: .95 }), stab: Object.freeze({ angle: 55, radius: .95 }), sway: .05 }),
+  view: Object.freeze({ chop: Object.freeze({ cock: 18, cockAt: .2, strikeEnd: .55, over: 12, lag: 24, whip: 12 }), // a chop's motion: cocked `cock` degrees outward over the first `cockAt` of it (anticipation), swept past the end by `over` (follow-through) by `strikeEnd`, settled back; the forearm trails the upper arm by up to `lag` degrees through the sweep and whips `whip` past it as the upper arm stops (overlapping action)
+    restStd: Object.freeze({ x: .62, up: .78, sway: .04 }), chopMs: 260, settleMs: 200, pulseMs: 220, shoulder: .2, back: .58, reach: .86, lift: .55, rest: Object.freeze({ angle: 100, radius: .62, height: .95 }), stab: Object.freeze({ angle: 55, radius: .95 }), sway: .05 }),
   colors: Object.freeze({ harness: "#3b4049", plate: "#6d7682", plateHi: "#b9c3cf", joint: "#c9a24a", core: "#7fe7ff", blade: "#dfe8f2", cannon: "#4b525a", pulse: "#7fe7ff", pulseCore: "#f2fdff", slash: "#5aa6ff", slashCore: "#d8f2ff", erupt: "#7fe7ff", eruptCore: "#f2fdff", crack: "#2a6a8a", ring: "#9fdcff" }),
 });
 export const BROIL = Object.freeze({
@@ -221,7 +222,7 @@ const freshFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" });
 const freshSlash = () => ({ on: false, seq: 0, age: 0, x0: 0, y0: 0, x1: 0, y1: 0, cx: 0, cy: 0, a0: 0, a1: 0, power: 0, n: 0, ids: new Array(EDGE.hits).fill(null), at: new Float64Array(EDGE.hits) });
 export function createSentinelPool(where = "") {
   return { where, seq: 0, chop: { side: "", at: -1e9, ax: 1, ay: 0 }, fired: -1e9, pulses: Array.from({ length: SENTINEL_RIG.cannon.pool }, freshPulse),
-    flashes: Array.from({ length: SENTINEL_RIG.cannon.flashes + BROIL.flashes + 1 }, freshFlash), slashes: Array.from({ length: EDGE.pool }, freshSlash),
+    flashes: Array.from({ length: SENTINEL_RIG.cannon.flashes + BROIL.flashes + 4 }, freshFlash) /* the cannon's bursts, Broil's eruptions and final burst, chop impacts */, slashes: Array.from({ length: EDGE.pool }, freshSlash),
     broil: { on: false, heldMs: 0, nextMs: 0, ticks: 0, power: 0, held: false, ax: 1, ay: 0 }, picks: new Array(BROIL.eruptions).fill(null) };
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
@@ -240,6 +241,8 @@ export const pulsesLive = (game) => { let n = 0; for (const q of game?.sentinel?
 export const slashesLive = (game) => { let n = 0; for (const q of game?.sentinel?.slashes || []) if (q.on) n++; return n; };
 export const broilOn = (game) => !!game?.sentinel?.broil?.on;
 
+// A chop's impact on a foe it struck (game.ts primaryAttack): a crisp cut of light across it along the arm's sweep (presentation).
+export function noteRigHit(game, e, dx, dy) { if (!e) return; const K = sentinelPool(game); flash(K, "hit", e.x + .5, e.y + .45, Math.atan2(dy, dx), SENTINEL_RIG.cannon.flash * .7); }
 // A chop's look (game.ts primaryAttack): which arm swung and along what aim (presentation; the hit has landed).
 export function noteRigChop(game, side, now, dx, dy) { const K = sentinelPool(game), c = K.chop; c.side = side; c.at = now; c.ax = dx; c.ay = dy; }
 // The cannon (game.ts primaryAttack, the third step with three arms): a pulse from over her head along (dx, dy). `power`: a hit.
@@ -376,7 +379,7 @@ export function restoreBroil(game, raw) {
 // The arms' pose at `now` (one reused record, no allocation): for each arm its angle from the aim (degrees, + her right), its reach
 // (0..1 of the drawn reach), its height (tiles) and whether it stabs; the cannon's recoil (0..1) and whether it stabs; the aim.
 const POSE = { arms: 1, ax: 1, ay: 0, still: false, broil: false,
-  left: { a: -100, r: .6, h: .95, stab: false, swing: 0, rest: true }, right: { a: 100, r: .6, h: .95, stab: false, swing: 0, rest: true }, cannon: { recoil: 0, stab: false } };
+  left: { a: -100, r: .6, h: .95, trail: 0, stab: false, swing: 0, rest: true }, right: { a: 100, r: .6, h: .95, trail: 0, stab: false, swing: 0, rest: true }, cannon: { recoil: 0, stab: false } };
 const SIDES = Object.freeze(["left", "right"]);
 const smooth = (u) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
 export function sentinelPose(game, now, arms = 1, still = false) {
@@ -387,13 +390,19 @@ export function sentinelPose(game, now, arms = 1, still = false) {
   const sway = still ? 0 : Math.sin(now / 520) * V.sway;
   for (const side of SIDES) {
     const A = P[side], sign = side === "left" ? -1 : 1, R = V.rest;
-    A.a = sign * R.angle; A.r = R.radius + sway * sign; A.h = R.height + sway; A.stab = false; A.swing = 0; A.rest = true;
-    if (P.broil) { A.a = sign * V.stab.angle; A.r = V.stab.radius; A.h = 0; A.stab = true; A.rest = false; continue; }
+    A.a = sign * R.angle; A.r = R.radius + sway * sign; A.h = R.height + sway; A.trail = still ? 0 : Math.sin(now / 610 + sign) * 6; A.stab = false; A.swing = 0; A.rest = true;
+    if (P.broil) { A.a = sign * V.stab.angle; A.r = V.stab.radius; A.h = 0; A.trail = 0; A.stab = true; A.rest = false; continue; }
     if (C?.side === side) {
       const e = now - C.at, chop = rigChop(side);
       if (e >= 0 && e < V.chopMs + V.settleMs) A.rest = false;
-      if (e >= 0 && e < V.chopMs) { const u = still ? 1 : smooth(e / V.chopMs); A.a = chop.from + (chop.to - chop.from) * u; A.r = still ? 1 : .55 + .45 * Math.sin(Math.PI * Math.min(1, .25 + u * .75)); A.h = still ? V.lift : V.lift + (1 - u) * .35; A.swing = still ? 1 : u; }
-      else if (e >= V.chopMs && e < V.chopMs + V.settleMs) { const u = still ? 1 : smooth((e - V.chopMs) / V.settleMs); A.a = chop.to + (sign * R.angle - chop.to) * u; A.r = 1 + (R.radius - 1) * u; A.h = V.lift + (R.height - V.lift) * u; }
+      if (e >= 0 && e < V.chopMs) {
+        const M = V.chop, dir = Math.sign(chop.to - chop.from), p = e / V.chopMs, cocked = chop.from - dir * M.cock, past = chop.to + dir * M.over;
+        if (still) { A.a = chop.to; A.r = 1; A.h = V.lift; A.trail = 0; A.swing = 1; } // reduced motion: the chop held at its end
+        else if (p < M.cockAt) { const k = smooth(p / M.cockAt); A.a = chop.from + (cocked - chop.from) * k; A.r = .7 + .1 * k; A.h = V.lift + .3 + .1 * k; A.trail = -dir * M.lag * .5 * k; A.swing = .02; } // anticipation: drawn back and up
+        else if (p < M.strikeEnd) { const t = (p - M.cockAt) / (M.strikeEnd - M.cockAt), k = 1 - (1 - t) ** 3; A.a = cocked + (past - cocked) * k; A.r = .8 + .2 * Math.sin(Math.PI * Math.min(1, .3 + t * .7)) + .2 * k; A.h = V.lift + .4 * (1 - k); A.trail = -dir * M.lag * (1 - t) + dir * M.whip * Math.sin(Math.PI * t) * t; A.swing = .1 + .8 * t; } // the sweep: fast, the forearm trailing then whipping through
+        else { const t = smooth((p - M.strikeEnd) / (1 - M.strikeEnd)); A.a = past + (chop.to - past) * t; A.r = 1; A.h = V.lift; A.trail = dir * M.whip * (1 - t) * Math.cos(t * Math.PI * .5); A.swing = .9 + .1 * t; } // follow-through, settling
+      }
+      else if (e >= V.chopMs && e < V.chopMs + V.settleMs) { const u = still ? 1 : smooth((e - V.chopMs) / V.settleMs); A.a = chop.to + (sign * R.angle - chop.to) * u; A.r = 1 + (R.radius - 1) * u; A.h = V.lift + (R.height - V.lift) * u; A.trail = 0; }
     }
   }
   const fe = now - (K?.fired ?? -1e9);
@@ -409,17 +418,26 @@ export function armTip(A, x, y, ax, ay, reach, out) {
 const PT = { x: 0, y: 0 }, TIP = { x: 0, y: 0, h: 0 };
 // One arm drawn from its shoulder (sx, sy pixels) to its tip (tx, ty pixels, `h` tiles up): a segmented plated limb arching up
 // between them, a brass knuckle at the elbow and a blade at the tip (stabbing: driven down into the floor).
-function drawArm(ctx, sx, sy, tx, ty, s, C, stab, glow) {
-  const mx = (sx + tx) / 2, my = Math.min(sy, ty) - s * (stab ? .55 : .35);
+function bands(ctx, ax, ay, bx, by, s) { const dx = bx - ax, dy = by - ay, m = Math.hypot(dx, dy) || 1, nx = -dy / m * s * .07, ny = dx / m * s * .07; for (let t = .33; t < .9; t += .33) { const x = ax + dx * t, y = ay + dy * t - s * .06; ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); } }
+function limb(ctx, ax, ay, bx, by, cx, cy, w, C) { // one plated segment from (ax, ay) bowed through (bx, by) to (cx, cy): dark core, slate plate, a lit edge
+  ctx.strokeStyle = C.harness; ctx.lineWidth = w * 1.55; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(bx, by, cx, cy); ctx.stroke();
+  ctx.strokeStyle = C.plate; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(bx, by, cx, cy); ctx.stroke();
+  ctx.strokeStyle = C.plateHi; ctx.lineWidth = Math.max(1, w * .28); ctx.beginPath(); ctx.moveTo(ax - w * .2, ay - w * .25); ctx.quadraticCurveTo(bx - w * .2, by - w * .3, cx - w * .2, cy - w * .25); ctx.stroke();
+}
+// One arm drawn from its socket (sx, sy pixels) through its elbow (ex, ey) to its tip (tx, ty): an upper limb, a brass knuckle,
+// a slimmer forearm, a brass wrist and a pale claw blade along the forearm's line (stabbing: driven down into the floor). The
+// segments bow upward like a lifted tentacle; plate bands ring them.
+function drawArm(ctx, sx, sy, ex, ey, tx, ty, s, C, stab, glow) {
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = C.harness; ctx.lineWidth = Math.max(3, s * .16); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, tx, ty); ctx.stroke();
-  ctx.strokeStyle = C.plate; ctx.lineWidth = Math.max(2, s * .1); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, tx, ty); ctx.stroke();
-  ctx.strokeStyle = C.plateHi; ctx.lineWidth = Math.max(1, s * .03); ctx.setLineDash([s * .08, s * .06]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, tx, ty); ctx.stroke(); ctx.setLineDash([]); // the plates' lit edges
-  const ex = (sx + 2 * mx + tx) / 4, ey = (sy + 2 * my + ty) / 4;
-  ctx.fillStyle = C.joint; ctx.beginPath(); ctx.arc(ex, ey, Math.max(2, s * .07), 0, 7); ctx.fill();
+  limb(ctx, sx, sy, (sx + ex) / 2, Math.min(sy, ey) - s * .16, ex, ey, Math.max(2.5, s * .11), C);
+  limb(ctx, ex, ey, (ex + tx) / 2, Math.min(ey, ty) - s * (stab ? .02 : .1), tx, ty, Math.max(2, s * .08), C);
+  ctx.strokeStyle = C.harness; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); // plate bands across each segment
+  bands(ctx, sx, sy, ex, ey, s); bands(ctx, ex, ey, tx, ty, s); ctx.stroke();
+  ctx.fillStyle = C.joint; ctx.beginPath(); ctx.arc(ex, ey, Math.max(2, s * .065), 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(tx, ty, Math.max(1.5, s * .045), 0, 7); ctx.fill();
   const dx = tx - ex, dy = ty - ey, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, L = s * (stab ? .26 : .3);
-  ctx.fillStyle = C.blade; ctx.beginPath(); ctx.moveTo(tx + ux * L, ty + uy * L); ctx.lineTo(tx - uy * s * .07, ty + ux * s * .07); ctx.lineTo(tx + uy * s * .07, ty - ux * s * .07); ctx.closePath(); ctx.fill(); // the claw blade
-  if (glow > 0) { ctx.globalAlpha = glow; ctx.fillStyle = C.core; ctx.beginPath(); ctx.arc(tx, ty, Math.max(1.5, s * .05), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.fillStyle = C.blade; ctx.beginPath(); ctx.moveTo(tx + ux * L, ty + uy * L); ctx.lineTo(tx - uy * s * .065, ty + ux * s * .065); ctx.lineTo(tx + uy * s * .065, ty - ux * s * .065); ctx.closePath(); ctx.fill(); // the claw blade
+  ctx.strokeStyle = C.plateHi; ctx.lineWidth = Math.max(1, s * .018); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + ux * L * .9, ty + uy * L * .9); ctx.stroke(); // its lit edge
+  if (glow > 0) { ctx.globalAlpha = glow; ctx.fillStyle = C.core; ctx.beginPath(); ctx.arc(tx + ux * L * .4, ty + uy * L * .4, Math.max(1.5, s * .045), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
 }
 // The rig on her back (renderer.ts, around the Wayfarer's sprite). `layer` "back": drawn before the body (the harness and the
 // arms behind her); "front": after it (the arms that come round in front, and the cannon over her head). (cx, cy): the centre of
@@ -435,14 +453,19 @@ export function drawSentinelRigStd(ctx, game, cx, cy, s, facing, now, layer, arm
     }
     for (const which of SIDES) {
       if (which === "right" && P.arms < 2) continue;
-      const A = P[which]; armTip(A, cx / s, cy / s, P.ax, P.ay, reach, TIP);
+      const A = P[which], sx = cx + (which === "left" ? -1 : 1) * s * V.shoulder * (facing === "left" || facing === "right" ? .4 : 1) - side * s * .08, sy = by + s * .06; // the socket on the harness
+      let tx, ty, ex, ey, front;
       if (A.rest) { // at rest the arms hover out either side of her on screen, raised over her shoulders (Standard View's silhouette)
         const RS = V.restStd, out = (which === "left") === (facing === "down") ? 1 : -1, bob = still ? 0 : Math.sin(now / 480 + (which === "left" ? 0 : 1.7)) * RS.sway;
-        TIP.x = cx / s + out * RS.x; TIP.y = cy / s + (back ? -.05 : .05); TIP.h = RS.up + bob; }
-      const tx = TIP.x * s, ty = TIP.y * s - TIP.h * s, front = TIP.y * s > cy - s * .05 && !back || (back && TIP.y * s < cy - s * .05);
+        tx = cx + out * RS.x * s + A.trail * .004 * s; ty = cy + (back ? -.05 : .05) * s - (RS.up + bob) * s; ex = (sx + tx) / 2 + out * s * .08; ey = Math.min(sy, ty) - s * .22; front = !back;
+      } else {
+        const aim = Math.atan2(P.ay, P.ax), ae = aim + A.a * DEG, at = aim + (A.a + A.trail) * DEG, R = A.r * reach;
+        ex = cx + Math.cos(ae) * R * .5 * s; ey = cy + Math.sin(ae) * R * .5 * s - (A.h + .4) * s; // the elbow, raised, on the upper arm's line
+        tx = cx + (Math.cos(ae) * R * .5 + Math.cos(at) * R * .5) * s; ty = cy + (Math.sin(ae) * R * .5 + Math.sin(at) * R * .5) * s - A.h * s; // the tip, on the forearm's (trailing or whipping) line
+        const ground = cy + (Math.sin(ae) + Math.sin(at)) * R * .5 * s; front = back ? ground < cy - s * .05 : ground > cy - s * .05;
+      }
       if ((layer === "front") !== front) continue;
-      const sx = cx + (which === "left" ? -1 : 1) * s * V.shoulder * (facing === "left" || facing === "right" ? .4 : 1) - side * s * .08, sy = by + s * .06;
-      drawArm(ctx, sx, sy, tx, ty, s, C, A.stab, A.swing > 0 && A.swing < 1 ? .9 : 0);
+      drawArm(ctx, sx, sy, ex, ey, tx, ty, s, C, A.stab, A.swing > .1 && A.swing < .95 ? .9 : 0);
     }
     if (P.arms >= 3 && layer === "front") { // the cannon arm, up over her head and pointing along the aim
       const k = P.cannon.recoil, hx = cx - side * s * .08, hy = cy - s * (P.cannon.stab ? .6 : 1.12), bx = hx + P.ax * s * (.34 - .1 * k), byy = hy + P.ay * s * (.22 - .07 * k);
@@ -480,6 +503,12 @@ export function drawSentinel(ctx, game, toScreen, s, t, capture = null) {
         for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3, h = R * (still ? 1 : .6 + .6 * (1 - k)); ctx.moveTo(x + Math.cos(a) * R * .25, y + Math.sin(a) * R * .15); ctx.lineTo(x + Math.cos(a) * R * .55, y - h * (.5 + (i % 2) * .4)); }
         ctx.stroke(); continue;
       }
+      if (f.kind === "hit") { // a chop's impact: a bright cut across the foe, a thin core, two sparks flung off its ends (no fill: crisp, not garish)
+        const a = f.r + Math.PI / 2 + (still ? 0 : (1 - k) * .3), L = s * (.34 + (still ? 0 : .12 * (1 - k))), ux = Math.cos(a), uy = Math.sin(a);
+        ctx.lineCap = "round"; ctx.globalAlpha = .55 * k; ctx.strokeStyle = C.slash; ctx.lineWidth = Math.max(3, s * .12 * k); ctx.beginPath(); ctx.moveTo(x - ux * L, y - uy * L); ctx.lineTo(x + ux * L, y + uy * L); ctx.stroke();
+        ctx.globalAlpha = k; ctx.strokeStyle = C.slashCore; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.moveTo(x - ux * L * .8, y - uy * L * .8); ctx.lineTo(x + ux * L * .8, y + uy * L * .8); ctx.stroke();
+        ctx.fillStyle = C.slashCore; for (const q of [1, -1]) { const d = L * (1.05 + (still ? 0 : .35 * (1 - k))); ctx.fillRect(x + ux * d * q - s * .025, y + uy * d * q - s * .025, s * .05, s * .05); }
+        continue; }
       ctx.globalAlpha = (f.kind === "final" ? .32 : .42) * k; ctx.fillStyle = f.kind === "final" ? C.ring : C.pulse; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = C.pulseCore; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
     }
@@ -512,14 +541,15 @@ export function eruptPresentation(f) { return f?.life > 0 && f.kind === "erupt" 
 export function pulsePresentation(q) { return q?.on ? { kind: "sentinelPulse", x: q.x, y: q.y, lift: .9, yaw: Math.atan2(q.dy, q.dx), alpha: 1, pose: "idle" } : null; }
 // The close-view arm frame for pose arm `A` (side "left" or "right"): the model kind to draw (close-view-companion-models.ts),
 // chosen from the arm's angle among the authored frames, or its stab.
-export const CLOSE_ARM_FRAMES = Object.freeze([-115, -75, -35, 0, 15]); // degrees from the aim for the left arm (mirrored for the right)
+export const CLOSE_ARM_FRAMES = Object.freeze([-135, -115, -90, -65, -40, -15, 5, 25]); // degrees from the aim for the left arm (mirrored for the right): the cock, the sweep and the overshoot
+const ARM_KINDS = Object.freeze(["L", "R"].map((q) => Object.freeze(["", "T", "W"].map((k) => Object.freeze(CLOSE_ARM_FRAMES.map((_, i) => `sentinelArm${q}${k}${i}`)))))); // no string built per frame
 export function closeArmKind(side, A) {
   if (A.stab) return side === "left" ? "sentinelArmLStab" : "sentinelArmRStab";
   if (!(A.swing > 0) && Math.abs(Math.abs(A.a) - SENTINEL_RIG.view.rest.angle) < 1) return side === "left" ? "sentinelArmLRest" : "sentinelArmRRest";
-  const a = side === "left" ? A.a : -A.a; let best = 0, bd = Infinity;
+  const a = side === "left" ? A.a : -A.a, tr = side === "left" ? A.trail : -A.trail; let best = 0, bd = Infinity;
   for (let i = 0; i < CLOSE_ARM_FRAMES.length; i++) { const d = Math.abs(CLOSE_ARM_FRAMES[i] - a); if (d < bd) { bd = d; best = i; } }
   if (!(A.swing > 0) && a < -95) return side === "left" ? "sentinelArmLRest" : "sentinelArmRRest"; // settling back
-  return `sentinelArm${side === "left" ? "L" : "R"}${best}`;
+  return ARM_KINDS[side === "left" ? 0 : 1][tr < -8 ? 1 : tr > 6 ? 2 : 0][best]; // the forearm trailing (T), whipping (W) or in line
 }
 
 // The harness where it fell (renderer.ts objects): a crumpled back plate, its arms folded round it, a cold blue glint while it waits.
