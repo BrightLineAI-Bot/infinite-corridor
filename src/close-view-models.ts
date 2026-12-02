@@ -872,7 +872,7 @@ const CARRY = new Float64Array(3);
 export function closeViewWhipCarry(R, m, charge = 0, t = 0, still = false, out = 0) { // `out` (0..1): the hide let out along the handle (Breach's crack), trailing it
   const F = DRIVERS_WHIP_FORM, K = F.coil, X = .17, Y = -.25, n = R.n;
   R.cx[0] = R.hx; R.cy[0] = R.hy; R.cz[0] = R.hz;
-  if (charge > 0) { const c = Math.min(1, charge), cz = R.hz + .36 + .06 * c, rr = .2 + .12 * c, a0 = still ? 0 : t * 9;
+  if (charge > 0) { const c = Math.min(1, charge), cz = Math.max(R.hz + .36, R.floor + 1.7) + .06 * c, rr = .2 + .12 * c, a0 = still ? 0 : t * 9;
     R.cx[1] = R.hx; R.cy[1] = R.hy; R.cz[1] = R.hz + .14;
     for (let i = 2; i < n; i++) { const a = a0 + (i - 2) / (n - 3) * Math.PI * 1.6, r = i === 2 ? rr * .5 : rr; R.cx[i] = R.hx + Math.cos(a) * r; R.cy[i] = R.hy + Math.sin(a) * r; R.cz[i] = cz - (i === 2 ? .1 : 0); }
     R.loose = 0; return R; }
