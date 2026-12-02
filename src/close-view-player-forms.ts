@@ -346,6 +346,7 @@ const wraithKit=[];
 // - his ribs (Torso): `ribs` thin dark arcs across the chest under the skin's own shading; her chest wrap (Torso, `wrap`): a band
 //   of rag round the bust in their place.
 export const CLOSE_VIEW_ASCETIC = Object.freeze({
+  maskGlow: 1.45, // the mask, band and rays: the kit colour's lift (close-view-models.ts kitRgb), so old gold stays gold out of the light
   colors: Object.freeze({ gold: 0xd9a53a, goldDark: 0x8a5a12, goldLit: 0xf3d27a, lid: 0x5a3a0c, mark: 0xa3122e, rag: 0x7d6c50, ragDark: 0x5a4c37, band: 0x4a3a2a, rib: 0x6a5140 }),
   mask: Object.freeze({ cols: Object.freeze([-.135, -.09, -.045, 0, .045, .09, .135]), rows: Object.freeze([2.035, 2.105, 2.175, 2.245, 2.315]), front: .14, stand: .028, curve: 2.6, arch: 1.6, nose: .024, chin: .66, centre: 2.18,
     eyes: Object.freeze({ y: 2.2, x: .058, w: .042, h: .012 }), mouth: Object.freeze({ y: 2.085, w: .032, h: .007 }), markY: 2.27 }),
@@ -363,7 +364,7 @@ const asceticKit=[],asceticKitF=[];
   const narrow=y=>y<M.centre?M.chin+(1-M.chin)*Math.max(0,Math.min(1,(y-M.rows[0])/(M.centre-M.rows[0]))):1-.08*(y-M.centre)/(M.rows.at(-1)-M.centre);
   const P=(x,y)=>{const xx=x*narrow(y);return[xx,y,mz(xx,y)];},shell=[];
   for(let r=0;r<M.rows.length-1;r++)for(let c=0;c<M.cols.length-1;c++)quad(shell,P(M.cols[c],M.rows[r]),P(M.cols[c+1],M.rows[r]),P(M.cols[c+1],M.rows[r+1]),P(M.cols[c],M.rows[r+1]));
-  both(3,K.gold,[0,M.centre,-.05],shell);
+  both(3,K.gold,[0,M.centre,-.05],shell,C.maskGlow); // lifted, so the gold reads as gold in shade (not olive)
   const proud=(x,y,d=.006)=>{const p=P(x,y);return[p[0],p[1],p[2]+d];},E=M.eyes,eyes=[];
   for(const side of [-1,1]){const cx=side*E.x,a=proud(cx-E.w/2,E.y),b=proud(cx+E.w/2,E.y),m=proud(cx,E.y-E.h*1.6),n=proud(cx,E.y-E.h*.4,.008);eyes.push(a,m,n,n,m,b);} // closed eyes: a lid's crescent each
   both(3,K.lid,[0,M.centre,-.05],eyes);
@@ -374,11 +375,11 @@ const asceticKit=[],asceticKitF=[];
   // the crown: a band round the brow and a fan of rays behind it
   const B=C.crown.band,band=[],ring=(y)=>Array.from({length:B.sides},(_,k)=>{const a=k*Math.PI*2/B.sides;return[Math.sin(a)*B.rx,y,B.cz+Math.cos(a)*B.rz];});
   const lo=ring(B.y),hi=ring(B.y+B.h);for(let k=0;k<B.sides;k++){const j=(k+1)%B.sides;quad(band,lo[k],lo[j],hi[j],hi[k]);}
-  both(3,K.gold,[0,B.y+B.h/2,B.cz],band);
+  both(3,K.gold,[0,B.y+B.h/2,B.cz],band,C.maskGlow);
   const R=C.crown,rays=[];
   for(let i=0;i<R.rays;i++){const t=(i/(R.rays-1)-.5)*R.spread,len=i%2?R.short:R.long,bx=Math.sin(t)*B.rx*.92,bz=B.cz+Math.cos(t)*B.rz*.55-.05,by=B.y+B.h*.6,ux=Math.sin(t)*.55,uy=Math.cos(t*.7),tip=[bx+ux*len*.5,by+uy*len,bz+R.lean*len],w=R.base,side=[Math.cos(t)*w,0,-Math.sin(t)*w*.3];
     const l=[bx-side[0],by,bz-side[2]],r=[bx+side[0],by,bz+side[2]],back=[bx,by+.01,bz-.025];rays.push(l,r,tip,r,back,tip);} // two faces, each blade reads from in front and behind
-  both(3,K.gold,[0,2.2,-.12],rays);
+  both(3,K.gold,[0,2.2,-.12],rays,C.maskGlow);
   // the loincloth: a waist band and two ragged flaps
   const L=C.loin,LB=L.band,lb=[],lring=(y,k2=1)=>Array.from({length:LB.sides},(_,k)=>{const a=k*Math.PI*2/LB.sides;return[Math.sin(a)*LB.rx*k2,y,LB.cz+Math.cos(a)*LB.rz*k2];});
   const l0=lring(LB.y,1.02),l1=lring(LB.y+LB.h);for(let k=0;k<LB.sides;k++){const j=(k+1)%LB.sides;quad(lb,l0[k],l0[j],l1[j],l1[k]);}
