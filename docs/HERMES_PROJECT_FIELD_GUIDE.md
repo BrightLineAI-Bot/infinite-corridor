@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Sentinel Rig and the Zipcaster
+## Release 1140 — the Sentinel Rig and the Zipcaster
 
 Tim (2026-11-30): a primary weapon, the Sentinel Rig (a harness on the Wayfarer's back with mechanical arms: one arm, one more per Echo glyph, at most three, the third a cannon over her head; left chop, right chop, cannon; Might and Finesse together), its Lattice art Technomancer's Broil (held: arms in the ground, eruptions under up to three foes, 4 s, Essence Walk extends it), its awakening Technomancer's Edge (a lingering crystal slash per chop, at most five); a tool, the Zipcaster (homing rockets, 1 / 3 awakened / up to 5 with Echo glyphs, Rocket Rain every ninth shot). Both are rare finds at every Infinite tier (one a tier, the Sky Crash's and Storm Winder's tiered finds), never forged, and join the enemy drops once found through the one found-loot table. The Rift Bombard was checked and left unchanged (it already grows with Might).
 
