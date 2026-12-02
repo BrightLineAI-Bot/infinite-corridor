@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Ascetic's Headdress
+## Release 1139 — the Ascetic's Headdress
 
 Tim (2026-11-30): a primary with no basic attack, tuned to his approved "T7" numbers from the headless simulation. Worn it gives every other blow of the Wayfarer's +5%, fills a Viscera gauge from her own damage rate, and with the gauge full Attack fires the Viscera Wave and lays Tainted Ground; awakened, the ground pulls foes in and erupts. While worn the body is gaunt and bare in rags with a gold ceremonial mask, in both views. A rare find at every Infinite tier; then loot.
 
