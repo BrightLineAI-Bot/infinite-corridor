@@ -20,12 +20,12 @@ export const ANKYLO_ART = Object.freeze({
   // colours (spec)
   hide: "#8a7a5c", hideLight: "#a8977a", hideDark: "#5c4f3c", belly: "#c9b98e", bellyLight: "#ddd0aa", outline: "#2e271d",
   plate: "#6e5f47", plateLight: "#9b8a6a", knob: "#d8caa4", knobDark: "#a8976f", spike: "#ece3c8", spikeDark: "#b3a684",
-  club: "#776650", clubLight: "#a3916f", brow: "#f6f3ec", browShade: "#cfc8b9", eye: "#1d1208", eyeShine: "#fff6d8", mouth: "#3a2f22", claw: "#e0d6bb",
+  club: "#9a8763", clubLight: "#c4b28a", brow: "#f6f3ec", browShade: "#cfc8b9", eye: "#1d1208", eyeShine: "#fff6d8", mouth: "#3a2f22", claw: "#e0d6bb",
   stone: "#9c978d", stoneLight: "#c2bdb2", stoneDark: "#6c685f", stoneDeep: "#4f4c46", lichen: "#8d9a62",
   rock: "#8a7f6e", rockLight: "#b3a891", rockDark: "#5a5246", lava: "#ff6a1a", lavaHot: "#ffc24a", lavaCrust: "#5a2a14", ember: "#ff9a3a",
   eyesStone: "#e9e5da", eyesPupil: "#2a2418",
   // shape, in body units (u: a tile times the actor's scale)
-  hip: .27, shellY: .42, shellW: .66, shellH: .34, legH: .27, headScale: 1.3, stride: .18, settle: 6, ease: 10, rows: 4, knobs: 7,
+  hip: .27, shellY: .42, shellW: .66, shellH: .34, legH: .27, headScale: 1.42, stride: .18, settle: 6, ease: 10, rows: 4, knobs: 7,
 });
 // How each contract pose shapes the body: pitch (+ nose up), head (+ raises the head), crouch, tail (+ raised), curl (the tail swung up over
 // the back, as a sling), rear (front legs lifted), tuck (legs folded in the air), daze (a dizzy sway), mouth (open).
@@ -118,7 +118,9 @@ function legs(ctx, C, R, M, ph, mv, side, stone) {
     const w0 = front ? .1 : .12, w1 = front ? .09 : .1;
     ctx.beginPath(); ctx.moveTo(top[0] - w0, top[1]); ctx.quadraticCurveTo(top[0] - w0 * 1.15, (top[1] + foot[1]) / 2, foot[0] - w1, foot[1] - .02); ctx.lineTo(foot[0] + w1 + .03, foot[1] - .02);
     ctx.quadraticCurveTo(top[0] + w0 * 1.1, (top[1] + foot[1]) / 2, top[0] + w0, top[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (!stone) { ctx.fillStyle = C.claw; for (let c = 0; c < 3; c++) { ctx.beginPath(); ctx.ellipse(foot[0] - w1 + .03 + c * (w1 * .9), foot[1] - .012, .022, .014, 0, 0, TAU); ctx.fill(); } }
+    ctx.fillStyle = far ? C.hideDark : C.hide; ctx.strokeStyle = A.outline; ctx.lineWidth = .014; ctx.beginPath(); ctx.ellipse(foot[0] + .015, foot[1] - .03, w1 * 1.35, .035, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke(); // a broad round foot
+    ctx.strokeStyle = C.hideDark; ctx.lineWidth = .008; for (const u of [.09, .17]) { ctx.beginPath(); ctx.moveTo(top[0] - w0 * .8, -footY - u - .02); ctx.quadraticCurveTo(top[0], -footY - u + .01, top[0] + w0 * .8, -footY - u - .02); ctx.stroke(); } // wrinkles
+    if (!stone) { ctx.fillStyle = C.claw; for (let c = 0; c < 3; c++) { ctx.beginPath(); ctx.ellipse(foot[0] - w1 + .04 + c * (w1 * .95), foot[1] - .012, .024, .015, 0, 0, TAU); ctx.fill(); } }
   }
 }
 // The tail: one tapering shape from the hips to the club, banded with plates; the club a heavy knobbled double lump.
@@ -135,10 +137,11 @@ function tail(ctx, C, R, T, stone) {
   for (let i = 1; i < 5; i++) { const a = R(T[i * 3], T[i * 3 + 1]), b = R(T[i * 3] - .07, T[i * 3 + 1] - T[i * 3 + 2] * 1.25); ctx.beginPath(); ctx.moveTo(a[0] + .03, a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(a[0] - .03, a[1] + .01); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   // the club
   const c = R(T[18], T[19]); ctx.fillStyle = C.club; ctx.strokeStyle = A.outline; ctx.lineWidth = .016;
-  ctx.beginPath(); ctx.ellipse(c[0] - .04, c[1], .15, .11, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(c[0] + .07, c[1] + .005, .1, .085, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(c[0] - .05, c[1], .18, .13, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(c[0] + .08, c[1] + .005, .11, .095, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = A.outline; ctx.lineWidth = .01; ctx.beginPath(); ctx.moveTo(c[0] - .02, c[1] - .12); ctx.quadraticCurveTo(c[0] + .01, c[1], c[0] - .02, c[1] + .12); ctx.stroke(); // the cleft between its two great lobes
   if (!stone) { ctx.fillStyle = C.clubLight; ctx.beginPath(); ctx.ellipse(c[0] - .06, c[1] - .05, .08, .035, -.2, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = C.knob; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4; ctx.beginPath(); ctx.arc(c[0] - .04 + Math.cos(a) * .12, c[1] + Math.sin(a) * .085, .022, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = C.knob; ctx.strokeStyle = C.knobDark; ctx.lineWidth = .006; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .4, rr = i % 2 ? .62 : .9; ctx.beginPath(); ctx.arc(c[0] - .05 + Math.cos(a) * .15 * rr, c[1] + Math.sin(a) * .1 * rr, .024, 0, TAU); ctx.fill(); ctx.stroke(); } // a mosaic of bony knobs
 }
 // The shell: a low dome over the body, its outline the hide's; rows of knobbed plates across it; pale spikes along the lower flank.
 function shell(ctx, C, R, breathe, stone, t) {
@@ -154,8 +157,15 @@ function shell(ctx, C, R, breathe, stone, t) {
   // the plates: rows of oval scutes with a knob each, lighter toward the top
   for (let r = 0; r < A.rows; r++) { const h = (r + .5) / A.rows, n = A.knobs - r;
     for (let i = 0; i < n; i++) { const s = (i + .5) / n, a = Math.PI * (.08 + .84 * s), x = -Math.cos(a) * W * (1 - h * .55), yTop = cy + Math.sin(a) * H * (1 - .25 * Math.max(0, x / W)) * (.35 + .62 * h);
-      const p = R(x, yTop); ctx.fillStyle = r % 2 ? C.plate : C.plateLight; ctx.beginPath(); ctx.ellipse(p[0], p[1], .062 * (1 - h * .3), .04, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = C.knob; ctx.beginPath(); ctx.arc(p[0], p[1] - .012, .019 * (1 - h * .25), 0, TAU); ctx.fill(); } }
+      const p = R(x, yTop), w0 = .066 * (1 - h * .3); ctx.fillStyle = r % 2 ? C.plate : C.plateLight; ctx.strokeStyle = C.hideDark; ctx.lineWidth = .008;
+      ctx.beginPath(); ctx.ellipse(p[0], p[1], w0, .042, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = C.knob; ctx.beginPath(); ctx.moveTo(p[0] - w0 * .55, p[1] + .004); ctx.lineTo(p[0], p[1] - .03 - (1 - h) * .012); ctx.lineTo(p[0] + w0 * .55, p[1] + .004); ctx.closePath(); ctx.fill(); } } // a keel on each plate
+  // mottling: old, weathered hide between the plates
+  ctx.fillStyle = C.hideDark; ctx.globalAlpha *= .22; for (let i = 0; i < 9; i++) { const p = R(-.55 + i * .13, cy + .06 + ((i * 7) % 4) * .05); ctx.beginPath(); ctx.ellipse(p[0], p[1], .05, .025, i, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .22;
+  // age: the light along the top of the shell, the flank darker below, old pale scars across the plates
+  ctx.fillStyle = "#fff6dc"; ctx.globalAlpha *= .12; { const p = R(-.05, cy + H * .85); ctx.beginPath(); ctx.ellipse(p[0], p[1], W * .75, H * .22, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .12;
+  ctx.fillStyle = "#000"; ctx.globalAlpha *= .16; { const p = R(0, cy + .02); ctx.beginPath(); ctx.ellipse(p[0], p[1], W * 1.05, .07, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .16;
+  ctx.strokeStyle = C.knob; ctx.globalAlpha *= .5; ctx.lineWidth = .009; for (const [x0, y0, x1, y1] of [[-.35, .55, -.18, .5], [.12, .6, .26, .52], [-.05, .45, .04, .4]]) { const a = R(x0, y0 - .1), b = R(x1, y1 - .1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.globalAlpha /= .5;
   ctx.restore();
   traceSmooth(ctx); ctx.strokeStyle = A.outline; ctx.lineWidth = .018; ctx.stroke();
   // the flank spikes along the shell's lower rim, pointing out and down
@@ -165,35 +175,37 @@ function shell(ctx, C, R, breathe, stone, t) {
 }
 // The head: small, broad and low at the front, horned at the back corners; the eye under long white eyebrows that droop past it.
 function head(ctx, C, R, M, t, stone) {
-  const A = ANKYLO_ART, hu = M.head, base = R(A.shellW - .05, A.shellY - .14), a = -.1 + hu * .5, ca = Math.cos(a) * A.headScale, sa = Math.sin(a) * A.headScale;
+  const A = ANKYLO_ART, hu = M.head, base = R(A.shellW - .07, A.shellY - .15), a = -.12 + hu * .5, ca = Math.cos(a) * A.headScale, sa = Math.sin(a) * A.headScale;
   const H = (fx, fy) => [base[0] + (fx * ca - fy * sa), base[1] - (fx * sa + fy * ca)];
+  // the neck under its two bony collars (half-rings of plate), then the skull: broad and low, a triangle in profile, a blunt dark beak
   ctx.fillStyle = C.hide; ctx.strokeStyle = A.outline; ctx.lineWidth = .016;
-  // the neck's stub and the skull: a wedge, wider at the back, a blunt beak
-  pbN = 0; for (const [fx, fy] of [[-.08, .1], [.06, .13], [.17, .11], [.27, .06], [.31, .0], [.29, -.06], [.2, -.085], [.08, -.08], [-.06, -.07]]) { const p = H(fx, fy); pb(p[0], p[1]); }
+  pbN = 0; for (const [fx, fy] of [[-.1, .115], [.04, .145], [.14, .14], [.22, .1], [.275, .035], [.265, -.055], [.18, -.095], [.05, -.095], [-.08, -.08]]) { const p = H(fx, fy); pb(p[0], p[1]); }
   traceSmooth(ctx); ctx.fill(); ctx.stroke();
-  // the mouth: a line, opened when it roars
-  const m = M.mouth; ctx.strokeStyle = C.mouth; ctx.lineWidth = .014; ctx.beginPath(); ctx.moveTo(...H(.3, -.035)); ctx.quadraticCurveTo(...H(.2, -.045 - m * .05), ...H(.12, -.04)); ctx.stroke();
-  if (m > .2 && !stone) { ctx.fillStyle = C.mouth; ctx.beginPath(); ctx.moveTo(...H(.29, -.035)); ctx.lineTo(...H(.14, -.035)); ctx.lineTo(...H(.2, -.035 - m * .06)); ctx.closePath(); ctx.fill(); }
-  // armour on the skull: small knobs, and the horns at the back corners (one above, one below the cheek)
-  ctx.fillStyle = C.knob; for (const [fx, fy, r] of [[.05, .1, .02], [.12, .105, .018], [.19, .085, .016], [.0, .06, .015]]) { const p = H(fx, fy); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = C.hideDark; ctx.globalAlpha *= .45; pbN = 0; for (const [fx, fy] of [[-.08, -.02], [.1, -.035], [.25, -.035], [.265, -.055], [.18, -.095], [.05, -.095], [-.08, -.08]]) { const p = H(fx, fy); pb(p[0], p[1]); } traceSmooth(ctx); ctx.fill(); ctx.globalAlpha /= .45; // the jaw in shadow
+  ctx.fillStyle = C.mouth; pbN = 0; for (const [fx, fy] of [[.22, .06], [.275, .035], [.265, -.055], [.22, -.07], [.215, -.01]]) { const p = H(fx, fy); pb(p[0], p[1]); } traceSmooth(ctx); ctx.fill(); // the beak
+  const m = M.mouth; ctx.strokeStyle = C.mouth; ctx.lineWidth = .014; ctx.beginPath(); ctx.moveTo(...H(.255, -.04)); ctx.quadraticCurveTo(...H(.16, -.055 - m * .05), ...H(.07, -.05)); ctx.stroke();
+  if (m > .2 && !stone) { ctx.fillStyle = C.mouth; ctx.beginPath(); ctx.moveTo(...H(.255, -.04)); ctx.lineTo(...H(.09, -.045)); ctx.lineTo(...H(.16, -.045 - m * .07)); ctx.closePath(); ctx.fill(); }
+  // the collars over the neck
+  for (const fx of [-.11, -.05]) { const p = H(fx, .02); ctx.fillStyle = C.plateLight; ctx.strokeStyle = A.outline; ctx.lineWidth = .01; ctx.beginPath(); ctx.ellipse(p[0], p[1] - .02, .03, .085, a, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = C.knob; ctx.beginPath(); ctx.arc(p[0], p[1] - .085, .016, 0, TAU); ctx.fill(); }
+  // the skull's armour: a mosaic of small plates, and the horns at its back corners (one above, one below the cheek)
+  ctx.fillStyle = C.plateLight; for (const [fx, fy, r] of [[.02, .095, .028], [.09, .112, .026], [.165, .1, .022], [.225, .07, .018], [.04, .05, .02], [.1, -.035, .018], [.17, -.045, .016]]) { const p = H(fx, fy); ctx.beginPath(); ctx.ellipse(p[0], p[1], r * 1.2, r * .8, a, 0, TAU); ctx.fill(); }
   ctx.fillStyle = C.spike; ctx.strokeStyle = C.spikeDark; ctx.lineWidth = .008;
-  for (const [bx, by, tx, ty] of [[-.04, .1, -.13, .16], [-.04, -.05, -.12, -.11]]) { ctx.beginPath(); ctx.moveTo(...H(bx, by + .025)); ctx.lineTo(...H(tx, ty)); ctx.lineTo(...H(bx + .03, by - .02)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  // the eye, small and dark (closed in stone)
-  const ey = H(.1, .04);
-  if (stone) { ctx.strokeStyle = C.eye; ctx.lineWidth = .012; ctx.beginPath(); ctx.moveTo(ey[0] - .02, ey[1]); ctx.lineTo(ey[0] + .02, ey[1] + .004); ctx.stroke(); }
-  else { ctx.fillStyle = C.eye; ctx.beginPath(); ctx.arc(ey[0], ey[1], .017, 0, TAU); ctx.fill(); ctx.fillStyle = A.eyeShine; ctx.beginPath(); ctx.arc(ey[0] + .005, ey[1] - .006, .005, 0, TAU); ctx.fill(); }
-  // the eyebrows: long white strands rooted over the eye, drooping forward and down past it (they sway a little; in stone, still)
-  const sway = stone ? 0 : Math.sin(t * 1.3) * .012 + M.mouth * .02;
-  ctx.lineCap = "round";
-  // the tuft at their root, over the eye
-  { const q = H(.16, .1); ctx.fillStyle = A.outline; ctx.beginPath(); ctx.ellipse(q[0], q[1], .09 * A.headScale, .034 * A.headScale, -.1, 0, TAU); ctx.fill(); ctx.fillStyle = C.brow; ctx.beginPath(); ctx.ellipse(q[0], q[1], .082 * A.headScale, .027 * A.headScale, -.1, 0, TAU); ctx.fill(); }
-  // a bushy fan: rooted along the brow ridge above the eye, arching up and over, the front strands reaching forward, the back ones hanging
-  // down over and past the eye; an outline pass under, then the white strands over (they read on any ground)
-  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 7; i++) { const k = i / 6;
-    const r = H(.1 + k * .12, .085 + k * .012), mid = H(.14 + k * .13, .13 + k * .012 + sway * .4), tip = H(.17 + k * .14, .025 - k * .06 - (i % 2) * .02 + sway);
-    ctx.strokeStyle = pass ? (i % 2 ? C.browShade : C.brow) : A.outline; ctx.lineWidth = pass ? .024 - k * .008 : .034 - k * .008;
-    ctx.beginPath(); ctx.moveTo(r[0], r[1]); ctx.quadraticCurveTo(mid[0], mid[1], tip[0], tip[1]); ctx.stroke(); }
-  ctx.lineCap = "butt";
+  for (const [bx, by, tx, ty] of [[-.02, .11, -.13, .17], [-.02, -.05, -.12, -.12]]) { ctx.beginPath(); ctx.moveTo(...H(bx, by + .028)); ctx.lineTo(...H(tx, ty)); ctx.lineTo(...H(bx + .035, by - .022)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // the eyebrows (Tim, 2026-12-02: like Snuffleupagus's, they hang down over its eyes and cover them; you see only the brows): a bushy
+  // curtain rooted along the brow ridge, its lower edge ragged, falling past where the eye is (the eye is never drawn: they hide it);
+  // strands drawn down through it. They sway a little and lift a hair as it roars; in stone they are still.
+  const sway = stone ? 0 : Math.sin(t * 1.3) * .008 + M.mouth * .015;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  pbN = 0;
+  for (const [fx, fy] of [[.0, .1], [.04, .135], [.1, .148], [.16, .142], [.2, .118]]) { const p = H(fx, fy); pb(p[0], p[1]); }
+  for (let j = 0; j <= 10; j++) { const fx = .205 - j * .021, tip = j % 2 === 0, fy = tip ? -.045 - ((j * 7) % 3) * .012 : -.005 - ((j * 5) % 2) * .01; const p = H(fx + (tip ? .006 : 0), fy + sway * (tip ? 1 : .6)); pb(p[0], p[1]); }
+  { const p = H(-.015, .04); pb(p[0], p[1]); }
+  traceSmooth(ctx); ctx.fillStyle = C.brow; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = .014; ctx.stroke();
+  ctx.strokeStyle = C.browShade; ctx.lineWidth = .009;
+  for (let k = 0; k < 6; k++) { const fx = .015 + k * .036, r0 = H(fx, .125 - Math.abs(k - 2.5) * .008), r1 = H(fx + .01, .06), r2 = H(fx + .008, -.03 - (k % 2) * .012 + sway * .8);
+    ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.quadraticCurveTo(r1[0], r1[1], r2[0], r2[1]); ctx.stroke(); }
+  ctx.strokeStyle = "#ffffff"; ctx.globalAlpha *= .8; ctx.lineWidth = .007; for (let k = 0; k < 4; k++) { const fx = .04 + k * .045, r0 = H(fx, .135), r2 = H(fx + .012, .03); ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.quadraticCurveTo(...H(fx + .02, .09), r2[0], r2[1]); ctx.stroke(); } ctx.globalAlpha /= .8; // the light catching the top strands
+  ctx.lineCap = "butt"; ctx.lineJoin = "miter";
 }
 // The statue's bones: the hide has crumbled from the flank in places, and the ribs show through, curving down under the shell; cracks.
 function ribs(ctx, A, R) {

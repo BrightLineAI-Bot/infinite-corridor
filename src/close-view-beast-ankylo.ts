@@ -27,11 +27,14 @@ export const ANKYLO_RIG = Object.freeze({
   // the tail's sideways swing (radians a bone, + to its right) by pose: the club wound back, then brought round
   swing: Object.freeze({ clubWind: -.32, club: .42, slingWind: -.24, sling: .38, batSet: -.3, bat: .44, slamRaise: 0, slam: 0 }),
   // exact side counts (ring segments) per tier for the lofts: the hide, the legs, a brow strand
-  seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 15, low: 9 }), leg: Object.freeze({ full: 12, balanced: 9, low: 6 }), brow: Object.freeze({ full: 5, balanced: 4, low: 4 }) }),
+  seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 15, low: 9 }), leg: Object.freeze({ full: 12, balanced: 9, low: 6 }), brow: Object.freeze({ full: 4, balanced: 4, low: 4 }) }),
   // the plates: rows over the shell (`rows` rings of `perRow` round the upper body between `from` and `to` along it), fewer at lower tiers
-  plates: Object.freeze({ full: Object.freeze({ along: 8, around: 5 }), balanced: Object.freeze({ along: 7, around: 4 }), low: Object.freeze({ along: 5, around: 3 }), from: -.52, to: .4 }),
+  plates: Object.freeze({ full: Object.freeze({ along: 7, around: 4 }), balanced: Object.freeze({ along: 7, around: 4 }), low: Object.freeze({ along: 5, around: 3 }), from: -.52, to: .4 }),
   // the boulder's mesh is a unit sphere (its bone scaled by the boulder's radius); the statue's stone body stands at `statueScale`
   statueScale: 1.9,
+  // the brows (head-local: f along the skull from the head bone, r out to the side, z up): the ridge from `f0` over `span`, at `r` and `z`;
+  // each strand reaches `out` past the ridge and hangs `drop` below it, past the eye (the eye at f .15, r .15, z .035)
+  brow: Object.freeze({ f0: .08, span: .14, r: .13, z: .065, out: .03, drop: .14 }),
 });
 const G0 = ANKYLO_RIG, A = ANKYLO_ART;
 const KEYS = ["pitch", "head", "crouch", "tail", "curl", "rear", "tuck", "daze", "mouth"], K = KEYS.length;
@@ -45,13 +48,13 @@ const SPINE_AT = { pelvis: [-.22, .43], spine: [.05, .45], chest: [.32, .42], ne
 // The hide's sections, tail tip to the back of the head: [f, u (centre), half width, half height, bone a, bone b, weight on b].
 const BODY = [
   [-1.52, .34, .0, .0, 'tail5'], [-1.5, .34, .03, .028, 'tail5'], [-1.42, .34, .045, .04, 'tail5'], [-1.3, .35, .06, .05, 'tail5', 'tail4', .5], [-1.18, .355, .075, .06, 'tail4'],
-  [-1.05, .365, .095, .074, 'tail4', 'tail3', .5], [-.92, .38, .12, .09, 'tail3'], [-.8, .395, .15, .11, 'tail3', 'tail2', .5], [-.68, .408, .2, .135, 'tail2'],
+  [-1.05, .365, .095, .074, 'tail4', 'tail3', .5], [-.92, .38, .135, .1, 'tail3'], [-.8, .395, .17, .12, 'tail3', 'tail2', .5], [-.68, .408, .23, .145, 'tail2'],
   [-.56, .42, .27, .168, 'tail2', 'tail1', .5], [-.44, .43, .35, .198, 'tail1', 'pelvis', .5], [-.3, .44, .42, .222, 'pelvis'], [-.15, .445, .46, .234, 'pelvis', 'spine', .5],
   [0, .45, .48, .238, 'spine'], [.15, .445, .47, .232, 'spine', 'chest', .5], [.3, .43, .43, .218, 'chest'], [.42, .41, .34, .184, 'chest', 'neck', .5],
   [.52, .388, .22, .14, 'neck'], [.6, .374, .175, .118, 'neck', 'head', .5],
 ];
 // The head continues the same hide: a broad low skull, a blunt beak.
-const HEAD_ROWS = [[.68, .362, .175, .118, 'head'], [.76, .352, .17, .108, 'head'], [.84, .336, .145, .088, 'head'], [.9, .322, .105, .066, 'head'], [.94, .312, .062, .042, 'head'], [.955, .307, .022, .016, 'head'], [.962, .306, 0, 0, 'head']];
+const HEAD_ROWS = [[.68, .362, .2, .12, 'head'], [.75, .354, .2, .112, 'head'], [.82, .34, .17, .094, 'head'], [.88, .326, .125, .072, 'head'], [.925, .316, .08, .05, 'head'], [.95, .31, .035, .024, 'head'], [.96, .308, 0, 0, 'head']];
 const HIDE = BODY.concat(HEAD_ROWS);
 function sectionAt(f) { for (let i = 1; i < HIDE.length; i++) if (HIDE[i][0] >= f) { const a = HIDE[i - 1], b = HIDE[i], t = (f - a[0]) / (b[0] - a[0] || 1); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, t < .5 ? a[4] : (b[5] && b[6] >= .5 ? b[5] : b[4])]; } const z = HIDE[HIDE.length - 1]; return [z[1], z[2], z[3], z[4]]; }
 const BONES = (() => {
@@ -99,7 +102,10 @@ function formColors(stone) {
 function buildMesh(tier, form) {
   const stone = form === 'stone', C = formColors(stone), P = palette(), B = meshBuilder(ANKYLO_SKELETON, TIER_DETAIL[tier]), low = tier === 'low', full = tier === 'full';
   // the hide: darker along the top (under the plates), a sand belly blended up the flanks; in stone, grey with lichen patches on top
-  const tone = (i, k, st) => { const f = HIDE[i][0]; let c = lerpHex(C.hide, C.hideDark, Math.max(0, st) * .45);
+  const tone = (i, k, st) => { const f = HIDE[i][0]; let c = lerpHex(C.hide, C.hideDark, Math.max(0, st) * .35);
+    const mot = Math.sin(f * 23 + k * 1.9) * Math.sin(f * 11 - k * 2.7); // old, weathered hide: soft mottling, continuous along the body
+    if (mot > .35) c = lerpHex(c, mot > .7 ? C.hideLight : C.hideDark, .35);
+    if (st > .8) c = lerpHex(c, C.hideLight, .25); // sun-bleached along the spine
     c = lerpHex(c, C.belly, smooth(clamp01((-.05 - st) / .6)));
     if (stone && st > .4 && ((i * 5 + k * 3) % 7 === 0)) c = lerpHex(c, C.lichen, .55);
     if (f > .85 && st < 0) c = lerpHex(c, C.mouth, .2);
@@ -110,7 +116,7 @@ function buildMesh(tier, form) {
   for (let i = 0; i < PL.along; i++) { const f = G0.plates.from + (G0.plates.to - G0.plates.from) * i / (PL.along - 1), [u, rx, rz, bone] = sectionAt(f);
     for (let j = 0; j < PL.around; j++) { const th = Math.PI * (.5 + (j - (PL.around - 1) / 2) * (.78 / Math.max(1, (PL.around - 1) / 2)) * .5), side = Math.cos(th), up = Math.sin(th);
       const px = f + (j % 2 ? .02 : -.02), py = side * rx * .98, pz = u + up * rz * .98, size = (.055 + .025 * up) * (1 - Math.abs(f + .05) * .35), n = [0, side, up];
-      B.bone(bone).color(j % 2 ? C.plate : C.plateLight).ellipsoid({ at: at(bone, [px, py, pz]), radius: [size * 1.15, size, size * .5], F: [1, 0, 0], U: n, rings: low ? 2 : 3, seg: low ? 5 : 6 });
+      B.bone(bone).color(lerpHex(C.plateLight, C.knob, j % 2 ? .15 : .4)).ellipsoid({ at: at(bone, [px, py, pz]), radius: [size * 1.15, size, size * .5], F: [1, 0, 0], U: n, rings: low ? 2 : 3, seg: low ? 5 : 6 });
       if (!low) B.color(C.knob).lathe({ at: at(bone, [px + n[0] * size * .3, py + n[1] * size * .3, pz + n[2] * size * .3]), F: n, rings: [[0, size * .42], [size * .5, size * .12]], seg: 5, caps: false }); } }
   // the flank spikes: pale horns along the lower rim of the shell, pointing out and a little down and back; bigger over the shoulders
   const NS = low ? 4 : full ? 7 : 5;
@@ -120,27 +126,38 @@ function buildMesh(tier, form) {
   // the tail's spikes down each side, and the club: two great lobes and a front knob, knobbled
   for (let i = 0; i < (low ? 2 : 4); i++) { const f = -.62 - i * .19, [u, rx, , bone] = sectionAt(f); for (const s of [-1, 1]) B.bone(bone).color(C.spike).lathe({ at: at(bone, [f, s * rx * .9, u + .01]), F: [-.4, s, .1], rings: [[0, .024], [.07 - i * .008, .002]], seg: low ? 3 : 5, caps: false }); }
   B.bone('tail5');
-  for (const s of [-1, 1]) B.color(C.club).ellipsoid({ at: at('tail5', [-1.5, s * .085, .41]), radius: [.13, .11, .085], rings: low ? 4 : 6, seg: low ? 7 : 10 });
+  for (const s of [-1, 1]) B.color(lerpHex(C.club, C.knob, .35)).ellipsoid({ at: at('tail5', [-1.5, s * .1, .41]), radius: [.16, .13, .1], rings: low ? 4 : 6, seg: low ? 7 : 10 });
   B.color(C.clubLight).ellipsoid({ at: at('tail5', [-1.43, 0, .42]), radius: [.075, .07, .06], rings: low ? 3 : 4, seg: low ? 6 : 8 });
-  if (!low) for (let i = 0; i < (full ? 10 : 6); i++) { const a = i / (full ? 10 : 6) * Math.PI * 2, s = i % 2 ? 1 : -1; B.color(C.knob).ellipsoid({ at: at('tail5', [-1.52 + Math.cos(a) * .07, s * (.085 + .1 * Math.abs(Math.sin(a))), .41 + Math.sin(a) * .07]), radius: [.022, .022, .02], rings: 2, seg: 5 }); }
+  if (!low) for (let i = 0; i < (full ? 10 : 6); i++) { const a = i / (full ? 10 : 6) * Math.PI * 2, s = i % 2 ? 1 : -1; B.color(C.knob).ellipsoid({ at: at('tail5', [-1.5 + Math.cos(a) * .1, s * (.1 + .12 * Math.abs(Math.sin(a))), .41 + Math.sin(a) * .085]), radius: [.034, .034, .03], rings: 2, seg: 5 }); }
   // the head: horns at the back corners of the skull (one up, one down a side), knobs on the skull, the eyes, the eyebrows, the jaw
   B.bone('head'); const HD = SPINE_AT.head, hb = (f, r, u) => at('head', [HD[0] + f, r, HD[1] + u]);
   for (const s of [-1, 1]) {
     B.color(C.spike).lathe({ at: hb(.02, s * .15, .06), F: [-.6, s * .55, .4], rings: [[0, .03], [.09, .003]], seg: low ? 4 : 6, caps: false });
     B.color(C.spike).lathe({ at: hb(.04, s * .16, -.02), F: [-.5, s * .6, -.45], rings: [[0, .026], [.075, .003]], seg: low ? 4 : 6, caps: false });
     if (!low) for (let i = 0; i < 3; i++) B.color(C.knob).ellipsoid({ at: hb(.04 + i * .07, s * (.06 - i * .012), .1 - i * .018), radius: [.024, .022, .016], rings: 2, seg: 5 });
-    B.color(C.eye, stone ? 0 : E_EYE).ellipsoid({ at: hb(.17, s * .138, .035), radius: [.016, .01, stone ? .004 : .013], rings: 2, seg: 6 });
+    B.color(C.eye, stone ? 0 : E_EYE).ellipsoid({ at: hb(.15, s * .15, .035), radius: [.014, .008, stone ? .004 : .011], rings: 2, seg: 5 }); // under the brows
   }
-  // the eyebrows: long white strands rooted over each eye, drooping forward and down past it (on their own bone, so they sway)
-  B.bone('brow'); const BW = ANKYLO_SKELETON.bindWorld, bw = BI.brow * 3, NB = low ? 2 : full ? 4 : 3;
-  for (const s of [-1, 1]) for (let j = 0; j < NB; j++) { const r0 = s * (.125 + j * .012), f0 = HD[0] + .11 + j * .025, z0 = HD[1] + .075 - j * .006, len = .16 - j * .015;
-    const pts = [[f0, r0, z0], [f0 + len * .35, r0 + s * .02, z0 + .025], [f0 + len * .7, r0 + s * .04, z0 - .01], [f0 + len, r0 + s * .045, z0 - .07 - j * .012]];
-    B.color(j % 2 ? C.browShade : C.brow).loft({ seg: G0.seg.brow[tier], minSeg: 4, sections: pts.map((p, k) => ({ at: p, rx: (.018 - k * .004) * (1 - j * .1), rz: (.014 - k * .003), bones: ['brow', 'brow', 0] })) }); void BW; void bw; }
+  // the eyebrows (Tim, 2026-12-02: like Snuffleupagus's they hang down over its eyes and hide them): on their own bone, a bushy ridge of pale
+  // clumps over each eye socket and a curtain of broad flat strands falling from it, outward and down past the eye (which they cover)
+  B.bone('brow'); const NB = low ? 2 : full ? 6 : 5, NC = low ? 2 : 3, BT = ANKYLO_RIG.brow;
+  for (const s of [-1, 1]) {
+    // the ridge: pale clumps sitting on the skull over the eye socket, the outer ones jutting out over it (the overhang the hair falls from)
+    for (let c = 0; c < NC; c++) { const k = NC > 1 ? c / (NC - 1) : .5; B.color(c % 2 ? C.browShade : C.brow).ellipsoid({ at: hb(BT.f0 + .01 + k * BT.span, s * (BT.r - .015 + k * .01), BT.z - .018 - Math.abs(k - .5) * .012), radius: [.058, .046, .024], F: [1, 0, 0], U: [0, s * .45, 1], rings: low ? 2 : 3, seg: low ? 5 : 6 }); }
+    // the curtain: rounded strands from the ridge out over the overhang and down past the eye, longest over the eye itself
+    for (let j = 0; j < NB; j++) { const k = j / Math.max(1, NB - 1), f0 = HD[0] + BT.f0 - .01 + k * (BT.span + .03), r0 = s * (BT.r + .01), z0 = HD[1] + BT.z + .01, drop = BT.drop * (1 - Math.abs(k - .45) * .55) + (j % 2) * .02, out = s * (BT.out - Math.abs(k - .45) * .02);
+      const pts = [[f0, r0, z0], [f0 + .01, r0 + out * .8, z0 + .012], [f0 + .02, r0 + out, z0 - drop * .4], [f0 + .028, r0 + out * .92, z0 - drop * .8], [f0 + .034, r0 + out * .8, z0 - drop]];
+      B.color(j % 3 === 1 ? C.browShade : C.brow).loft({ seg: G0.seg.brow[tier], minSeg: 4, sections: pts.map((p, q) => ({ at: p, rx: [.024, .027, .025, .019, .008][q], rz: [.019, .021, .019, .015, .007][q], bones: ['brow', 'brow', 0] })) }); }
+  }
+  // the bony collars over the neck (two half-rings of plates), each plate with a pale keel
+  for (const [f, bone] of low ? [[.54, 'neck']] : [[.5, 'neck'], [.58, 'neck']]) { const [u, rx, rz] = sectionAt(f);
+    for (let k = 0; k < (low ? 3 : 5); k++) { const th = Math.PI * (.12 + .76 * k / ((low ? 3 : 5) - 1)), n = [0, Math.cos(th), Math.sin(th)];
+      B.bone(bone).color(C.plate).ellipsoid({ at: at(bone, [f, n[1] * rx * 1.02, u + n[2] * rz * 1.02]), radius: [.03, .045, .02], F: [1, 0, 0], U: n, rings: 2, seg: low ? 4 : 5 });
+      if (!low) B.color(C.knob).lathe({ at: at(bone, [f, n[1] * rx * 1.08, u + n[2] * rz * 1.08]), F: n, rings: [[0, .018], [.03, .004]], seg: 4, caps: false }); } }
   { const J = ANKYLO_SKELETON.bindWorld, j = BI.jaw * 3; B.bone('jaw');
     B.color(C.hideDark).loft({ seg: low ? 6 : 8, sections: [[-.04, .0, .13, .04], [.06, -.004, .11, .034], [.14, -.006, .075, .024], [.2, -.004, .03, .012], [.215, -.003, .004, .003]].map(([f, u, rx, rz]) => ({ at: [J[j] + f, 0, J[j + 2] + u], rx, rz, bones: ['jaw', 'jaw', 0] })),
       tone: (i, k, st) => st > .3 ? C.mouth : lerpHex(C.hideDark, C.belly, .35) }); }
   // stone: the ribs show through the cracked hide along the flanks
-  if (stone) for (let i = 0; i < (low ? 3 : 6); i++) { const f = -.3 + i * (low ? .24 : .12), [u, rx, rz, bone] = sectionAt(f);
+  if (stone) for (let i = 0; i < (low ? 2 : 6); i++) { const f = -.3 + i * (low ? .36 : .12), [u, rx, rz, bone] = sectionAt(f);
     for (const s of [-1, 1]) { const pts = []; for (let k = 0; k < 4; k++) { const th = Math.PI * (.35 - k * .22); pts.push([f + .01 * k, s * Math.cos(th) * rx * 1.01, u + Math.sin(th) * rz * 1.01]); }
       B.color(C.rib).loft({ seg: 4, minSeg: 4, sections: pts.map((p) => ({ at: p, rx: .016, rz: .016, bones: [bone, bone, 0] })) }); } }
   // Legs: short pillars of hide from inside the body to broad round feet with blunt claws.
@@ -151,7 +168,7 @@ function buildMesh(tier, form) {
     const rows = rows0.filter((_, i) => !low || i % 2 === 0 || i === rows0.length - 1);
     B.color(C.hide).loft({ seg: G0.seg.leg[tier], up: [1, 0, 0], sections: rows.map(([u, rx, rz, a, b, w]) => ({ at: [x, y, z + u], rx, rz, bones: [a === 'p' ? parent : a === 't' ? L.top : a === 'm' ? L.mid : L.low, (b ?? a) === 'p' ? parent : (b ?? a) === 't' ? L.top : (b ?? a) === 'm' ? L.mid : L.low, w || 0] })),
       tone: (i, k, st) => lerpHex(C.hide, C.hideDark, Math.max(0, -st) * .3 + i * .04) });
-    B.bone(L.foot).color(C.hideDark).ellipsoid({ at: [.012, 0, .012], radius: [.095, .088, .03], rings: 3, seg: low ? 6 : 9 });
+    B.bone(L.foot).color(lerpHex(C.hide, C.hideDark, .4)).ellipsoid({ at: [.012, 0, .02], radius: [.1, .095, .04], rings: 3, seg: low ? 6 : 9 });
     for (let c = 0; c < (low ? 2 : 3); c++) { const s = low ? (c ? .5 : -.5) : c - 1; B.color(C.claw).lathe({ at: [.08, s * .045, .012], F: [1, s * .3, -.3], rings: [[0, .018], [.035, .004]], seg: low ? 3 : 5, caps: false }); }
   }
   // the boulder (its own root bone, a unit sphere): rough stone, a few knots on it, and seams of fire (lit only when empowered)
@@ -196,7 +213,7 @@ function poseBody(tr, e, x, y, z, yaw, S, t, reduce, dead, death, name, hit, lan
   setEuler(P, BI.head, look * .3 + (reduce || stone ? 0 : .015 * wobble(t * .6, 7)), -head * .35, -hit * .2 * tr.hitSide + daze * .1); resolveBone(P, BI.head);
   setEuler(P, BI.jaw, 0, .55 * clamp01(V[KI.mouth] + (dead ? .2 : 0)), 0); resolveBone(P, BI.jaw);
   const sway = reduce || stone ? 0 : .06 * Math.sin(t * 1.3) + moving * .05 * Math.sin(cyc * 2);
-  setEuler(P, BI.brow, 0, -sway - V[KI.mouth] * .08 + head * .1, 0); resolveBone(P, BI.brow); // the brows droop and sway (they lift as it roars)
+  setEuler(P, BI.brow, 0, -sway + head * .7, 0); resolveBone(P, BI.brow); // the brows droop and sway; they keep hanging down as it lifts its head (never sticking up like horns)
   // the tail: raised (and curled forward over the back for the sling), swung round for the club, a slow sway at rest
   const lift = V[KI.tail], curl = V[KI.curl];
   for (let i = 0; i < 5; i++) { const w = (i + 1) / 5, sw = (reduce || stone ? 0 : (.05 * Math.sin(t * 1.5 - i * .6) * w + moving * .04 * Math.sin(cyc + i * .5))) + tr.swing * (i < 2 ? .7 : 1);
