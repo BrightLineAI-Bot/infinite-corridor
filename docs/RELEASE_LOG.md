@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1135 (this merge, #808); production serves `r1128-e2a1ceaa051a` (Publish run 46401865603, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1136 (this merge, #809); production serves `r1128-e2a1ceaa051a` (Publish run 46401865603, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1136 | Claude | claude/sky-hammer / #809 | the Sky Crash and the Storm Winder | Merged (#809); preview follows. |
 | 1135 | Claude | claude/narrative-1130 / #808 | Biscuits for a Wake (story version 10) | Merged (#808); preview follows. |
 | 1134 | Claude | claude/skylands-viscera / #807 | the Skylands run on Divine Viscera | Merged (#807); preview follows. |
 | 1133 | Claude | claude/craters-slots-refine / #806 | craters need the robot, the fifth socket waits for 1,000 sections, Tesseract refinement | Merged (#806); preview follows. |
