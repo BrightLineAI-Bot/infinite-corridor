@@ -13423,7 +13423,7 @@ export class Game {
     if (this.fallen) { if (this.player.hurtVisual?.v === 1) this.player.hurtVisual = null; this.tickFallen(dt, input, now); return; } // release 329
     reconcileAstralCompanions(this);
     this.syncAstralRiders();
-    const p = this.player, hpStart = p.hp;
+    const p = this.player; let hpStart = p.hp; // the frame's health baseline: what it loses below this is damage (lowered to the health ceiling below: a clamp is not damage)
     this._parryHit = false; this._parryFoe = null; this._parryBack = false; this._reflectFoe = null; this._parryShot = false; this._parryBolt = false; this._parryCarried = 0; // Power Aegis: the blows of this frame (parryBlow)
     if (this.ordinaryCloseViewBody()) this._hurtVisualWitness = false;
     this._consumeVisualAcceptedHp = null;
@@ -13953,7 +13953,7 @@ export class Game {
       this.poisonSoak = (this.poisonSoak || 0) + dt;
       if (this.poisonSoak >= MIRE.poisonDelay) { const fresh = !(eliteStatus.poison > 0); applyPoison(eliteStatus, MIRE.poisonDuration, Math.max(MIRE.poisonMinDps, Math.round((Number(this.save.maxHp) || 0) * MIRE.poisonMaxHpFraction))); if (fresh) this.message = "The blight is in your blood: poisoned. Leave the bog, or drink a Clearroot Ampoule."; }
     } else this.poisonSoak = 0;
-    if (p.hp > healthCeiling(this.save)) p.hp = healthCeiling(this.save);
+    const hpCeiling = healthCeiling(this.save); if (p.hp > hpCeiling) p.hp = hpCeiling; if (hpStart > hpCeiling) hpStart = hpCeiling; // clamping health to its ceiling (maximum health less rot) is not damage: the frame's baseline comes down with it, so no plating, hull, shield or hurt reacts to it
     // Under water (W5): breath drains away from air pockets; at zero the diver drowns slowly.
     if (this.area === "dungeon" && this.map.underwater) {
       const pocket = this.map.objects.some((o) => o.kind === "airPocket" && Math.hypot(o.x - p.x, o.y - p.y) < DIVE.pocketRadius), hurt = breathe(this.save.session, dt, pocket);

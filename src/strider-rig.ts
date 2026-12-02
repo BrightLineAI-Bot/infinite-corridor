@@ -85,7 +85,7 @@ export const STRIDER_RIG = Object.freeze({
   // still show either side of her; she still sits on the saddle (her waist `sink` below it). The robot and the power suit sit too
   // (Tim, 2026-12-02: they read as standing): the suit's waist is `seated.suit` up its figure, so it sinks that far onto the
   // saddle, drawn only down to it (renderer.ts clips it there), its thighs and knees forward over the saddle and its shins hanging
-  // behind the hub (drawStriderSeatStd); the robot's capsule sits `seated.dome` down into the hub, its knee pods forward; their hub is a seat cup `seated.cup`
+  // behind the hub (drawStriderSeatStd); the robot's capsule sits `seated.dome` down into the hub, a short seated hull `seated.domeH` tall (its standing hull is .78; Tim 2026-12-02: it towered over the small rig), its knee pods forward; their hub is a seat cup `seated.cup`
   // wide (x their size) round their base.
   // The burst dodge's look (`boost`, both views; Tim, 2026-11-30): the three legs gather toward the thrust and meet under the
   // hub, the rig lifted `lift` tiles on it, easing in over `in` s, held to `hold` s, easing out over `out` s (the flame's life,
@@ -94,7 +94,7 @@ export const STRIDER_RIG = Object.freeze({
   // under the hub (`front`, radians about its hip) and the two back legs swing round behind (`yaw`) and trail out (`rear`), as
   // if the thrust swept them back; the rig turns toward the thrust (its rider keeps her own heading) and the jet fires from
   // the back of the hub between the trailing feet. Reduced motion: the gathered pose held still while the jet burns.
-  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, std: .45, stdWide: .85, seated: Object.freeze({ suit: .34, dome: .03, cup: .3, depth: .09, shin: .09 }), bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }),
+  view: Object.freeze({ lift: .32, sink: .17, reach: .7, knee: .46, seat: .78, closeScale: .92, std: .45, stdWide: .85, seated: Object.freeze({ suit: .34, dome: .03, cup: .3, depth: .09, shin: .09, domeH: .5, domeW: .27 }), bob: .035, idle: Object.freeze({ pace: .14, ms: 1400 }), dodge: 90, settle: Object.freeze({ s: .4, drop: .08 }),
     boost: Object.freeze({ in: .07, hold: .26, out: .16, lift: .12, join: .34, back: .2, depth: .3, knee: .45, front: 1.15, rear: .45, yaw: .7 }),
     // Ember Form while riding (Tim, 2026-11-30): the rig grows with her by Ember Form's own scale (`ember.base` + `ember.rank` x
     // its rank, the factor both views already grow her by: renderer.ts actor scale, close-view-player-presentation.ts
@@ -554,15 +554,15 @@ export function drawStriderPlateStd(ctx, cx, foot, s, plate) {
   const w = s * .6, h = Math.max(2, s * .06), x = cx - w / 2, y = foot + s * .2;
   ctx.save(); ctx.fillStyle = "#0b1218cc"; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = k > .3 ? "#aab3bc" : "#e2574a"; ctx.fillRect(x, y, w * k, h); ctx.restore();
 }
-// The robot on the rig (Standard View): a tall capsule hull on the hub, banded, one round lit eye toward the facing. (cx, base) is
+// The robot on the rig (Standard View): a short seated capsule hull (view.seated.domeH, Tim 2026-12-02) in the hub's cup, banded, one round lit eye toward the facing. (cx, base) is
 // the hub's top in pixels.
 export function drawStriderDomeStd(ctx, cx, foot, s0, facing, now = 0, still = false, gait = null, boost = null) {
-  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, s = s0 /* the robot is its own size; it sits on the rig's (smaller) hub */, base = foot - s * V.std * V.lift - s * ((gait?.bob || 0) + (boost?.lift || 0)) + s * V.seated.dome /* sat down into the hub, not standing on it */, w = s * .27, h = s * .78, top = base - h, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
+  const V = STRIDER_RIG.view, C = STRIDER_RIG.colors, s = s0 /* the robot is its own size; it sits on the rig's (smaller) hub */, base = foot - s * V.std * V.lift - s * ((gait?.bob || 0) + (boost?.lift || 0)) + s * V.seated.dome /* sat down into the hub, not standing on it */, w = s * V.seated.domeW, h = s * V.seated.domeH /* its seated capsule: short, so it sits in the small rig's cup, not towering over it */, top = base - h, lat = facing === "left" ? -1 : facing === "right" ? 1 : 0;
   ctx.save();
   const g = ctx.createLinearGradient(cx - w, 0, cx + w, 0); g.addColorStop(0, C.domeDark); g.addColorStop(.45, C.dome); g.addColorStop(1, C.domeDark);
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - w, base); ctx.lineTo(cx - w, top + w); ctx.arc(cx, top + w, w, Math.PI, 0); ctx.lineTo(cx + w, base); ctx.ellipse(cx, base, w, w * .3, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = C.domeDark; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(cx - w, top + h * .52); ctx.lineTo(cx + w, top + h * .52); ctx.stroke(); // the band
-  ctx.fillStyle = C.domeDark; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(cx - w * .7, top + w * .7 + i * s * .09, Math.max(.8, s * .015), 0, 7); ctx.fill(); } // rivets
+  ctx.strokeStyle = C.domeDark; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(cx - w, top + h * .74); ctx.lineTo(cx + w, top + h * .74); ctx.stroke(); // the band, below the eye
+  ctx.fillStyle = C.domeDark; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(cx - w * .7, top + w * .7 + i * h * .1, Math.max(.8, s * .015), 0, 7); ctx.fill(); } // rivets
   if (facing !== "up") { const ex = cx + lat * w * .45, ey = top + w * .85, r = s * .085, glow = still ? .8 : .7 + .3 * Math.sin(now / 300);
     ctx.fillStyle = C.domeDark; ctx.beginPath(); ctx.arc(ex, ey, r * 1.35, 0, 7); ctx.fill(); ctx.fillStyle = `rgba(243,246,248,${glow})`; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); ctx.fillStyle = "#1d5163"; ctx.beginPath(); ctx.arc(ex + lat * r * .2, ey, r * .45, 0, 7); ctx.fill(); }
   ctx.restore();
