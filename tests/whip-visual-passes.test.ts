@@ -90,6 +90,14 @@ test('Close View hero: each lash wears its own throw (not the dagger clip), fini
   }
 });
 
+test('Standard View under reduced motion: the whip hand throws on the S\'s clock as with full motion (Tim, 2026-12-02)', () => {
+  const P = createLashPool(), L = P.lashes[0]; traceLash(L, 0, 0, 1, 0, 3.3, 1); L.on = true;
+  const hand = (age: number, still: boolean) => { L.age = age; const pts: number[][] = []; const ctx: any = new Proxy({}, { get: (_t, k) => k === 'lineTo' || k === 'moveTo' ? (x: number, y: number) => pts.push([x, y]) : () => {}, set: () => true }); drawDriversWhipStd(ctx, 320, 320, 32, 'right', true, { x: 1, y: 0 }, L, still, 0, 0, 0); return pts; };
+  const early = hand(.02, true), late = hand(.25, true);
+  assert.notDeepEqual(early, late, 'the hand moves through the throw under reduced motion');
+  assert.deepEqual(hand(.1, true), hand(.1, false), 'the same throw as with full motion');
+});
+
 test('60 s of lashes, clones and Breach drawn every frame in both views: no NaN, the pools stay bounded', () => {
   const { g, clock } = arena(); g.presentation = { reduceMotion: false };
   const sx = (x: number) => x * 32, sy = (y: number) => y * 32, toScreen = (q: any) => [q.x * 32, q.y * 32];

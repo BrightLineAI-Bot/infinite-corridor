@@ -57,7 +57,7 @@ export const DRIVERS_WHIP = Object.freeze({
   // `samples` points (one full sine of `curl`), its width from `widthNear` at the hand to the step's `tip`. A foe whose body
   // overlaps it is struck; it is cut square at the reach and where it meets a wall. It lingers `linger` s: each foe that enters
   // it then takes the lash's hit once (at most `maxHits` foes a lash). `pool` live at once (three lashes and their glyph echoes at
-  // the fastest press; a further one replaces the oldest). Drawn: the hide unfurls over `unfurl` s (still under reduced motion),
+  // the fastest press; a further one replaces the oldest). Drawn: the hide unfurls over `unfurl` s (under reduced motion too, since 2026-12-02),
   // the area's band at `band` alpha, both fading over the linger.
   lash: Object.freeze({ widthNear: .3, linger: 1, samples: 13, pool: 6, maxHits: 24, unfurl: .1, band: .24 }),
   window: 1.1, // seconds: a press later than this after the last begins the combo again
@@ -610,12 +610,12 @@ export function stepWhipRope(R, now, still = false, floor = true) {
 // is the area it strikes (the same samples and widths lashTouches reads) with a lit scar down its centre line, the hide runs
 // along that line, tapering from the hand to the tip, unfurling over `lash.unfurl` s with a glowing loop at its front, the
 // cracker's snap at the tip, then the hide drawn back to the hand (WHIP_MOTION) while the band and the scar linger and fade.
-// `still` (reduced motion): a static S, the hide fading rather than drawn back, no snap. `floor` (Close View): the hide is the
+// `still` (reduced motion): the hide unfurls and is drawn back as ever (Tim, 2026-12-02), without the loop's glow or the snap. `floor` (Close View): the hide is the
 // lifted lash's shadow while that is out, then the scar alone.
 const DUST = "#c9b896", NO_HIDE = Object.freeze({ n: 0 }); // the crack's dust; an older lash while the chain is the hide (no hide, no shadow of its own)
 function drawSLash(ctx, L, sx, sy, s, age, still, floor = false, R = null) {
   const S = DRIVERS_WHIP.lash, Lk = DRIVERS_WHIP.look, M = WHIP_MOTION, n = L.n; if (n < 2) return;
-  const k = Math.max(0, Math.min(1, age / S.linger)), fade = 1 - k * k * (3 - 2 * k), span = lashHideSpan(age, still), out = span.out;
+  const k = Math.max(0, Math.min(1, age / S.linger)), fade = 1 - k * k * (3 - 2 * k), span = lashHideSpan(age), out = span.out; // reduced motion unfurls and draws back the hide too (2026-12-02); its loop glow and snap stay out
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.beginPath(); // the band: one side out, the other back (each point's normal from its neighbours)
   for (let side = 1, pass = 0; pass < 2; pass++, side = -1) for (let c = 0; c < n; c++) {
@@ -626,9 +626,9 @@ function drawSLash(ctx, L, sx, sy, s, age, still, floor = false, R = null) {
   // the scar: the S's centre line, lit, lingering with the band (it is what still reads once the hide is drawn back)
   ctx.globalAlpha = M.scar * fade * (floor ? 1.3 : 1); ctx.strokeStyle = Lk.crack; ctx.lineWidth = Math.max(1, s * .022);
   ctx.beginPath(); ctx.moveTo(sx(L.xs[0]), sy(L.ys[0])); for (let i = 1; i < n; i++) ctx.lineTo(sx(L.xs[i]), sy(L.ys[i])); ctx.stroke();
-  const keep = still || floor ? 1 : span.keep, end = (n - 1) * out * keep, last = Math.floor(end), f = end - last, tx = last < n - 1 ? L.xs[last] + (L.xs[last + 1] - L.xs[last]) * f : L.xs[n - 1], ty = last < n - 1 ? L.ys[last] + (L.ys[last + 1] - L.ys[last]) * f : L.ys[n - 1];
+  const keep = floor ? 1 : span.keep, end = (n - 1) * out * keep, last = Math.floor(end), f = end - last, tx = last < n - 1 ? L.xs[last] + (L.xs[last + 1] - L.xs[last]) * f : L.xs[n - 1], ty = last < n - 1 ? L.ys[last] + (L.ys[last + 1] - L.ys[last]) * f : L.ys[n - 1];
   // the hide, from the hand to `end` (drawn back after the crack: its tip runs home along the S). Close View: its shadow.
-  const shown = floor ? (still ? 0 : 1 - smooth((age - M.lifted * .7) / (M.lifted * .3))) : still ? span.keep : 1;
+  const shown = floor ? (still ? 0 : 1 - smooth((age - M.lifted * .7) / (M.lifted * .3))) : 1; // reduced motion: unfurled and drawn back as ever (the rig branch, 2026-12-02)
   if (R && floor && shown > 0) { // Close View: the chain's own shadow (its points as they hang over the floor: fainter and softer the higher)
     for (let i = 1; i < R.n; i++) { const h = Math.max(0, (R.z[i] + R.z[i - 1]) / 2 - R.floor), q = Math.max(0, 1 - h / 1.4); if (!(q > .02)) continue;
       ctx.globalAlpha = M.shadow * fade * shown * q; ctx.strokeStyle = "#000000"; ctx.lineWidth = Math.max(1.5, s * (.03 + .05 * (1 - q))); ctx.beginPath(); ctx.moveTo(sx(R.x[i - 1]), sy(R.y[i - 1])); ctx.lineTo(sx(R.x[i]), sy(R.y[i])); ctx.stroke(); }
@@ -655,7 +655,7 @@ function drawSLash(ctx, L, sx, sy, s, age, still, floor = false, R = null) {
     ctx.globalAlpha = .55 * fade * (1 - c); ctx.strokeStyle = Lk.crack; ctx.lineWidth = Math.max(1, s * .022); ctx.beginPath(); ctx.ellipse(X1, Y1, s * (.1 + .36 * c), s * (.1 + .36 * c) * flat, 0, 0, 7); ctx.stroke();
     if (c > .2) { const k2 = (c - .2) / .8; ctx.globalAlpha = .22 * fade * (1 - k2); ctx.lineWidth = Math.max(1, s * .014); ctx.beginPath(); ctx.ellipse(X1, Y1, s * (.16 + .5 * k2), s * (.16 + .5 * k2) * flat, 0, 0, 7); ctx.stroke(); }
     if (!still) { ctx.fillStyle = DUST; for (let j = 0; j < 5; j++) { const t = a + (j - 2) * .75, d = s * (.07 + .32 * Math.sqrt(c)) * (.75 + .12 * j), r = s * (.03 + .05 * c); ctx.globalAlpha = .3 * fade * (1 - c); ctx.beginPath(); ctx.arc(X1 + Math.cos(t) * d, Y1 + Math.sin(t) * d * flat - s * .04 * c, r, 0, 7); ctx.fill(); } } }
-  if (!R && out >= 1 && keep > .02 && shown > 0) { ctx.globalAlpha = fade * (still ? span.keep : 1); ctx.fillStyle = Lk.cracker; ctx.beginPath(); ctx.arc(X1, Y1, Math.max(2, s * .055), 0, 7); ctx.fill(); } // the cracker, at the hide's end
+  if (!R && out >= 1 && keep > .02 && shown > 0) { ctx.globalAlpha = fade; ctx.fillStyle = Lk.cracker; ctx.beginPath(); ctx.arc(X1, Y1, Math.max(2, s * .055), 0, 7); ctx.fill(); } // the cracker, at the hide's end
   ctx.restore();
 }
 // Every live lash (main.ts's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
@@ -684,7 +684,7 @@ export function drawLashCrack(ctx, q, sx, sy, s, k, bend = 0, still = false) {
 // in a loose coil at the hip, bobbing and its tail swinging with her stride (`walk`, her walk phase; still under reduced motion).
 // While a lash's hide is out (`L`, lashOut: its record, so the hand runs on the S's own clock) the hand throws: from the step's
 // cock (WHIP_MOTION.std) through the aim as the hide unfurls, on into the follow-through, home as the hide is drawn back, the
-// hide running from the grip to the S; `still` holds the hand on the aim. `lashing` with no record (a preview, an Echo's copy):
+// hide running from the grip to the S (reduced motion too, since 2026-12-02). `lashing` with no record (a preview, an Echo's copy):
 // the grip along `aim` (the strike geometry, or an aim) alone. `charge` (0..1, Breach the Multiverse held): the whip raised and
 // circling over her head, a loop that widens as the charge fills. No allocation.
 function stdGrip(ctx, hx, hy, gx, gy, s) { // the wrapped grip along (gx, gy) from the hand, its brass band and knob
@@ -705,14 +705,15 @@ export function drawDriversWhipStd(ctx, x, y, s, facing, lashing, aim, L = null,
   }
   if (L && L.n >= 2) { // a lash out: the throw, on the S's own clock
     const T = M.std[Math.max(1, Math.min(3, L.step || 1)) - 1], ux = L.dx, uy = L.dy, nx = -uy, ny = ux, age = L.age, S = DRIVERS_WHIP.lash;
-    const go = still ? 1 : smooth(age / S.unfurl), fol = still ? 0 : smooth((age - S.unfurl) / (M.follow - S.unfurl)), home = still ? 0 : smooth((age - M.back[0]) / (M.back[1] - M.back[0]));
+    // reduced motion keeps the whole throw too (Tim, 2026-12-02: as Close View's arm and lifted lash); only the flashes are left out
+    const go = smooth(age / S.unfurl), fol = smooth((age - S.unfurl) / (M.follow - S.unfurl)), home = smooth((age - M.back[0]) / (M.back[1] - M.back[0]));
     const turn = (T.cock * (1 - go) + T.follow * fol) * (1 - home), c = Math.cos(turn), sn = Math.sin(turn), gx = ux * c + nx * sn, gy = uy * c + ny * sn;
-    hx += ux * s * T.reach * go * (1 - home); hy += uy * s * T.reach * go * (1 - home) - s * T.lift * (1 - go) * (still ? 0 : 1);
+    hx += ux * s * T.reach * go * (1 - home); hy += uy * s * T.reach * go * (1 - home) - s * T.lift * (1 - go);
     ctx.strokeStyle = K.sleeve; ctx.lineWidth = Math.max(3, s * .1); ctx.beginPath(); ctx.moveTo(x + side * s * .14, y - s * .14); ctx.lineTo(hx, hy); ctx.stroke(); // the whip arm, shoulder to hand
-    const span = lashHideSpan(age, still), keep = still ? 1 : span.keep, ex = hx + gx * s * .14, ey = hy + gy * s * .14;
+    const span = lashHideSpan(age), keep = span.keep, ex = hx + gx * s * .14, ey = hy + gy * s * .14;
     if (keep > .02) { // the hide from the grip down to the S (its first samples), bending with the throw
       const j = 1, tx = L.xs[j] * s, ty = L.ys[j] * s, bx = ex + gx * s * .22, by = ey + gy * s * .22;
-      ctx.strokeStyle = K.hide; ctx.lineWidth = Math.max(2.5, s * M.taper[0]); ctx.globalAlpha = still ? keep : 1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(bx, by, tx, ty); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = K.hide; ctx.lineWidth = Math.max(2.5, s * M.taper[0]); ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(bx, by, tx, ty); ctx.stroke(); ctx.globalAlpha = 1;
     } else { // drawn back: the last of it swings in under the hand
       ctx.strokeStyle = K.hide; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(ex + gx * s * .2, ey + s * .2, hx + side * s * .05, hy + s * .32); ctx.stroke();
     }

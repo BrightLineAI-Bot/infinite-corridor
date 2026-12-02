@@ -5,7 +5,7 @@
 // the hub, as before. Standard View draws the rig smaller, so the knees come up to about the rider's chest.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STRIDER_RIG, striderBoost, striderStdRaise, striderStdJetAt, striderGait, drawStriderLegsStd, drawStriderSeatStd, drawStrider, striderJetPresentation, savedStrider, restoreStrider, striderMorph, emberScale, tickStrider } from '../src/strider-rig.ts';
+import { STRIDER_RIG, striderBoost, striderStdRaise, striderStdJetAt, striderGait, drawStriderLegsStd, drawStriderSeatStd, drawStrider, striderJetPresentation, savedStrider, restoreStrider, striderMorph, emberScale, tickStrider, drawStriderDomeStd, striderStdSaddleY } from '../src/strider-rig.ts';
 import { readFileSync } from 'node:fs';
 import { modelTriangleCount, writeCloseViewModel, MODEL_FLOATS } from '../src/close-view-models.ts';
 import { STD_FEMALE } from '../src/renderer.ts';
@@ -150,4 +150,20 @@ test('Ember Form under reduced motion: the mech at once and still, the rig at on
   ember(g, true, 3); tick(g, now); assert.equal(striderMorph(g).m, 1, 'swapped at once'); assert.ok(Math.abs(striderMorph(g).scale - 1.4) < 1e-9);
   const a = morphRun(g, now, 20); assert.ok(a.every((v) => v === 1), 'held');
   ember(g, false); tick(g, now); assert.equal(striderMorph(g).m, 0, 'back at once'); assert.equal(striderMorph(g).scale, 1);
+});
+
+test('Standard View: the robot and the power suit sit on the rig (Tim, 2026-12-02): their base line at or below the saddle, not on the rig\'s feet', () => {
+  const foot = 100, s0 = 32, saddle = striderStdSaddleY({ save: { striderRig: { riding: true } }, player: {}, presentation: {} }, foot, s0, 0);
+  assert.ok(saddle < foot - s0 * .1, 'the saddle is up off the ground');
+  // the power suit: raised so its waist is on the saddle; its feet line (where it is drawn from) at or below the saddle, and the
+  // renderer draws it only down to the saddle line (its shins hang behind the hub)
+  const suitGame = { mechUp: () => true, save: { mech: { empowered: true }, striderRig: { riding: true } }, player: {}, presentation: {} };
+  const raise = striderStdRaise(suitGame, 0), feet = foot - s0 * raise; assert.ok(feet >= saddle, `the suit's base ${feet.toFixed(1)} at or below the saddle ${saddle.toFixed(1)}`);
+  assert.ok(Math.abs((feet - s0 * V.seated.suit) - (foot - s0 * V.lift * V.std)) < s0 * .12, 'its waist on the saddle');
+  const r = readFileSync('src/renderer.ts', 'utf8'); assert.match(r, /if \(suited\) \{ if \(rigOn\) \{ ctx\.save\(\); ctx\.beginPath\(\); ctx\.rect\([^;]*striderStdSaddleY\(/, 'the suit is drawn down to the saddle, no lower');
+  // the robot's capsule: its base sat into the hub (its lowest edge at or below the saddle line), never up on the legs
+  const rec = recorder(); drawStriderDomeStd(rec.ctx, 100, foot, s0, 'right', 0, true, { phase: 0, pace: 0, bob: 0 }, null);
+  const low = Math.max(...rec.pts.map((p) => p.y)), hub = foot - s0 * V.lift * V.std; assert.ok(low >= saddle && low >= hub, `the dome's base ${low.toFixed(1)} at or below the saddle ${saddle.toFixed(1)}, down into the hub (${hub.toFixed(1)})`);
+  // their knees forward over the saddle and shins behind the hub, in their own colours
+  for (const rider of ['suit', 'dome']) { const q = recorder(); drawStriderSeatStd(q.ctx, 100, foot, s0, 'right', false, rider, { phase: 0, pace: 0, bob: 0 }); assert.ok(q.pts.some((p) => p.x > 100 + s0 * .12 && p.y < saddle + s0 * .05), `${rider}: a knee forward over the saddle`); }
 });
