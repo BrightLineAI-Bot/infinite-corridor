@@ -847,7 +847,7 @@ const heroDriversWhipOut = Object.freeze([...heroDriversWhip.slice(0, 2), heldTu
 // a shade lighter, so the braid reads), smoothed through the chain (Catmull-Rom), tapering from the grip to the green-lit
 // cracker (0x9dff8a, lit in close-view-gl.ts), its sides and rings fitted to the room left (four sides and up to `rings`
 // rings; three, and fewer, under the power suit's armour), and a stippled smear only where it moves fast. No allocation.
-export const WHIP_ROPE_CLOSE = Object.freeze({ hide: 0x3a2a26, braid: 0x56403a, cracker: 0x9dff8a, smear: 0x4e3c38, radius: Object.freeze([.024, .009]), crackerLength: .09, crackerRadius: .016, rings: 24, smearAlpha: .5 });
+export const WHIP_ROPE_CLOSE = Object.freeze({ hide: 0x3a2a26, braid: 0x56403a, cracker: 0x9dff8a, smear: 0x4e3c38, radius: Object.freeze([.019, .008]), crackerLength: .09, crackerRadius: .016, rings: 24, smearAlpha: 0 }); // smearAlpha 0: no stippled smear (the screen-door read as a net, passes 1-3); the chain's own lag carries the speed
 const ROPE_RING = new Float64Array(WHIP_ROPE_CLOSE.rings * 7), ROPE_FRAME = new Float64Array(6), RW = { out: null, o: 0, tr: 1, tg: 1, tb: 1, hit: 0 };
 function ropePut(x, y, z, nx, ny, nz, c, a) { // one vertex of the chain's tube into RW.out (position, normal, colour with the gear's tint and hit flash, alpha)
   const out = RW.out, m = Math.hypot(nx, ny, nz) || 1, h = RW.hit; let o = RW.o;
@@ -891,7 +891,7 @@ export function writeCloseViewWhipRope(out, offset, limit, R, gear = null, still
   const V = WHIP_ROPE_CLOSE, n = R?.n | 0; if (n < 2 || !Number.isSafeInteger(offset) || offset < 0) return offset;
   for (let i = 0; i < n; i++) if (!Number.isFinite(R.x[i] + R.y[i] + R.z[i])) return offset;
   const room = Math.floor((Math.min(limit, out.length) - offset) / (3 * MODEL_FLOATS)), sides = room >= 120 ? 4 : 3, crackerTris = sides * 2;
-  let smear = 0; if (!still) for (let i = 1; i < n; i++) if (Math.min(R.v[i], R.v[i - 1]) > WHIP_ROPE.smear) smear++;
+  let smear = 0; if (!still && V.smearAlpha > 0) for (let i = 1; i < n; i++) if (Math.min(R.v[i], R.v[i - 1]) > WHIP_ROPE.smear) smear++;
   let rings = Math.min(V.rings, Math.floor((room - crackerTris - smear * 2) / (sides * 2)) + 1); if (rings < 4) { smear = 0; rings = Math.min(V.rings, Math.floor((room - crackerTris) / (sides * 2)) + 1); }
   if (rings < 4) return offset;
   const alpha = Number.isFinite(gear?.alpha) ? Math.max(0, Math.min(1, gear.alpha)) : 1, hit = Math.max(0, Math.min(1, Number(gear?.hitFlash) || 0));

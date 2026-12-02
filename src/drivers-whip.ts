@@ -497,7 +497,7 @@ export const WHIP_ROPE = Object.freeze({
   drag: .84, pull: Object.freeze({ hand: .42, tip: .14, crack: .55, coil: .7 }),
   hang: Object.freeze({ from: 11, pull: .035, gravity: 9 }), // the carry: points from `from` on hang loose (the tail) under gravity (tiles/s²)
   grip: .22, // tiles of hide that leave the grip in line with the handle
-  start: .4, loop: .13, rise: .16, // the throw: the share of the hide out at the press, the rolling loop's radius and the upper strand's rise (tiles)
+  start: .4, loop: .13, rise: .16, ahead: .35, // `ahead`: tiles out along the S the rolled-back strand always stays (never back through her body) // the throw: the share of the hide out at the press, the rolling loop's radius and the upper strand's rise (tiles)
   air: .12, recoil: .1, recoilFor: .14, // after the crack: seconds the hide stays up before it falls to the floor, the cracker's bounce (tiles) and its seconds
   yank: .26, // the draw-back: the hide's lift as it is yanked home (tiles)
   smear: 6, trail: .14, // tiles a second: a stretch of hide moving faster than this draws its motion smear, at most `trail` tiles behind it
@@ -553,7 +553,7 @@ export function whipRopeTargets(R, L, still = false) {
       if (age < U && sl > front) { // the rolling loop: out to `front` along the S, then turned back under itself toward the hand
         const b = sl - front, th = b / r, top = zAir(front) + R.rise * (1 - ee);
         if (th < Math.PI) { const p = pathAt(m, front, ux, uy); x = p.x + ux * r * Math.sin(th); y = p.y + uy * r * Math.sin(th); z = top - r * (1 - Math.cos(th)); }
-        else { const back = b - Math.PI * r, p = pathAt(m, front - back, ux, uy); x = p.x; y = p.y; z = Math.max(g + .02, top - 2 * r - back * .45); }
+        else { const back = b - Math.PI * r, along = front - back, keepOut = W.ahead, p = pathAt(m, Math.max(keepOut, along), ux, uy), side = Math.max(0, keepOut - along) * .8 * Math.sign(L.curl || 1); x = p.x - uy * side; y = p.y + ux * side; z = Math.max(g + .02, top - 2 * r - back * .45); } // the lower strand runs back toward the hand but never behind her: the slack bellies out to the side
       } else { // out along the S: up through the throw, then falling to the floor; drawn home along it after the linger
         const p = pathAt(m, sl, ux, uy), up = age < U ? R.rise * (1 - ee) * Math.min(1, sl / Math.max(.01, front)) : 0;
         x = p.x; y = p.y; z = zGround(sl) + (zAir(sl) - zGround(sl)) * air + up;
