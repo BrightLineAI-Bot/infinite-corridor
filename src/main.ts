@@ -38,7 +38,7 @@ import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPac
 import { STEGO_BAIT } from "./stego-bait.ts"; // the Stego Bait (Pack → Supplies)
 import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.ts";
 import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.ts"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
-import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.ts"; import { ASCETIC, isAscetic, groundLeft, drawAsceticMask } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
+import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.ts"; import { ASCETIC, isAscetic, asceticBonus, groundLeft, drawAsceticMask } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
 import { mysticArmorLeft } from "./storm-winder.ts"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
 import { MITE, MITE_RECIPE, craftInfectorMite, miteRecipeOpen, mitesCarried } from "./infector-mite.ts";
 import { STRIDER_RIG, STRIDER_RECIPE, forgeStriderRig, rebuildStriderRig, striderRecipeOpen, rigsKept, striderRiding } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): Pack → Supplies, its forge row at Sela's
@@ -2582,7 +2582,7 @@ function openPack(tab) {
         : slot === "charm"
           ? `${Number(item?.power || 0)}% resistance`
           : slot === "primary" && isAscetic(item)
-            ? `power ${item?.power || 0}; no basic attack: +${Math.round(ASCETIC.bonus * 100)}% to all your other damage, and Attack fires the Viscera Wave when its gauge is full` // ascetic-headdress.ts
+            ? `power ${item?.power || 0}; no basic attack: +${Math.round(asceticBonus(item) * 1000) / 10}% to all your other damage (${Math.round(ASCETIC.bonus * 100)}% rising to ${Math.round(ASCETIC.power.top * 100)}% with its forged ranks), and Attack fires the Viscera Wave when its gauge is full` // ascetic-headdress.ts
           : slot === "primary"
             ? `power ${item?.power || 0}; contributes to melee damage`
             : `power ${item?.power || 0}; contributes to projectile and spell damage`,
