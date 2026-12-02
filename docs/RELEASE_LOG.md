@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1136 (this merge, #809); production serves `r1133-d5cf9184ad70` (Publish run 46458653687, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1137 (this merge, #810); production serves `r1133-d5cf9184ad70` (Publish run 46458653687, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1137 | Claude | claude/glyph-mine-recast / #810 | Glyph Mine sigils burst when the next spell goes off; no save change | Merged (#810); preview follows. |
 | 1136 | Claude | claude/sky-hammer / #809 | the Sky Crash and the Storm Winder | Merged (#809); preview follows. |
 | 1135 | Claude | claude/narrative-1130 / #808 | Biscuits for a Wake (story version 10) | Merged (#808); preview follows. |
 | 1134 | Claude | claude/skylands-viscera / #807 | the Skylands run on Divine Viscera | Merged (#807); preview follows. |
