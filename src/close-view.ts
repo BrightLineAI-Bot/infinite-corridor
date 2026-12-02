@@ -2279,6 +2279,24 @@ export function closeViewSurfacePick(g, w, h, x, y) {
     previous = t; }
   return null;
 }
+// RIFT_AIM_PLAY (constellation.ts; Tim, 2026-12-02): the aimed tap. As closeViewSurfacePick, the ground or a roof under the finger
+// ({ x, y, z }); but a tap on the sky (no ground under the ray within its march) or on a wall's face is a point in the air: where
+// the ray is `reach` tiles (flat) from the Wayfarer's feet, or just short of the wall, with its drawn height `z` and its height in
+// levels `air` (the game keeps it within the step's rise). Null only when the ray has no such point. Bounded as the surface pick.
+export function closeViewAimPick(g, w, h, x, y, reach = 0) {
+  const at = closeViewSurfacePick(g, w, h, x, y); if (at) return at;
+  if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
+  const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
+  const fx = footX(g.player), fy = footY(g.player), unit = map === RELIEF.map ? (map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, R = Math.max(.5, Number(reach) || 0);
+  let px = NaN, py = NaN, pz = NaN, away = false;
+  for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, d = Math.hypot(X - fx, Y - fy);
+    if (wallAt(map, X, Y)) break; // a wall's face: the last point in front of it
+    px = X; py = Y; pz = Z; if (d <= R) away = true; else if (away || d > R + CAM.shown + 1) break; } // out past the reach (the ray starts behind the Wayfarer)
+  if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
+  return { x: px, y: py, z: pz, air: pz / unit };
+}
+// The camera's facing for the aim's drag (game.ts aimDragWorld: screen up is where the view looks), NaN with no view.
+export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 export const RIFT_RING = Object.freeze({ armed: "#b48cff", ok: "#c9a8ff", bad: "#ff5a5a", width: 2, points: 28, mark: .45 });
 // A ring of radius r round (X, Y) at height Z, projected (no allocation: PROJ is reused).
 function worldRing(ctx, X, Y, Z, r) { const n = RIFT_RING.points; let open = false; ctx.beginPath();
@@ -2314,12 +2332,24 @@ function aerialRings(ctx, g, now) {
 // The aimed Rift Step (constellation.ts RIFT_AIM): while armed, its reach round the feet; after the tap, a ring on the point (red
 // when the step was refused) that fades.
 function riftAimRing(ctx, g) {
-  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark; if (!armed && !m) return; const p = g.player, C = RIFT_RING;
+  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark, clone = g?.cloneAimArmed?.() ? g.cloneAimPoint?.() : null; if (!armed && !m && !clone) return; const p = g.player, C = RIFT_RING;
   ctx.save(); ctx.lineWidth = C.width;
   if (armed) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0), r = Number(g.riftReach?.()) || 0;
-    if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); } }
+    if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); }
+    const P = g.riftAim?.preview; if (P) aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok); } // RIFT_AIM_PLAY: the reticle
+  if (clone) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0); ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(AIM_DASHES.clone); worldRing(ctx, fx, fy, z, clone.range); ctx.setLineDash?.(AIM_DASHES.none); aimReticle(ctx, g, clone.x, clone.y, null, true); }
   if (m && m.life > 0) { const z = Number.isFinite(m.z) ? m.z : Math.max(surfaceZ(g.map, m.x, m.y), deckSurfaceZ(g.map, m.x, m.y)); ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; worldRing(ctx, m.x, m.y, z, C.mark); }
   ctx.restore();
+}
+// RIFT_AIM_PLAY's reticle: two rings and a cross on the point (an air point also drops a line to the ground under it), bright when
+// the step can go there, red when it cannot. `air`: the point's height in levels, or null on the ground. No allocation.
+const AIM_DASHES = { clone: [4, 7], drop: [3, 4], none: [] };
+export const AIM_RETICLE = Object.freeze({ outer: .42, inner: .16, cross: .6, ok: "#e6d4ff", bad: "#ff5a5a", width: 2.4 });
+function aimReticle(ctx, g, X, Y, air, ok) {
+  const R = AIM_RETICLE, ground = Math.max(surfaceZ(g.map, X, Y), deckSurfaceZ(g.map, X, Y)), unit = g.map === RELIEF.map ? (g.map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, Z = Number.isFinite(air) ? Math.max(ground, air * unit) : ground;
+  ctx.globalAlpha = .95; ctx.strokeStyle = ok ? R.ok : R.bad; ctx.lineWidth = R.width; worldRing(ctx, X, Y, Z + .02, R.outer); worldRing(ctx, X, Y, Z + .02, R.inner);
+  ctx.beginPath(); let q = project(X - R.cross, Y, Z + .02); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X + R.cross, Y, Z + .02); if (q) ctx.lineTo(q.sx, q.sy); } q = project(X, Y - R.cross, Z + .02); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X, Y + R.cross, Z + .02); if (q) ctx.lineTo(q.sx, q.sy); } ctx.stroke();
+  if (Z > ground + .05) { ctx.globalAlpha = .6; ctx.setLineDash?.(AIM_DASHES.drop); ctx.beginPath(); q = project(X, Y, Z); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X, Y, ground); if (q) ctx.lineTo(q.sx, q.sy); } ctx.stroke(); ctx.setLineDash?.(AIM_DASHES.none); worldRing(ctx, X, Y, ground + .02, R.inner); }
 }
 export function closeViewProject(X, Y, Z = 0) { const q = CAM.valid ? project(X, Y, Z) : null; return q ? { sx: q.sx, sy: q.sy, depth: q.depth } : null; }
 // Where world (0, 0) lies in the ground texture, in device pixels, for the Wayfarer at (px, py), a texture W CSS px wide at scale

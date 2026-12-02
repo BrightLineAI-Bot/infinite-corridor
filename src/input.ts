@@ -42,6 +42,7 @@ export function createInput(root, host = globalThis, options = {}) {
     keys = new Set(),
     latch = new Set(),
     heldButtons = new Set(),
+    drags = {}, dragOut = { x: 0, y: 0 }, // RIFT_AIM_PLAY: a held button's pointer (aimDrag)
     canvas = root.querySelector("#game");
   let movementPointer = null;
   const pointers = new Map();
@@ -76,6 +77,7 @@ export function createInput(root, host = globalThis, options = {}) {
     keys.clear();
     latch.clear();
     heldButtons.clear();
+    for (const k in drags) drags[k].on = false;
     clearPointer();
     state.x = state.y = 0;
     for (const k in state) if (k !== "x" && k !== "y") state[k] = false;
@@ -171,8 +173,14 @@ export function createInput(root, host = globalThis, options = {}) {
     // took the finger) ends the hold as a release, so the charge still fires rather than vanishing or sticking held.
     const source = e.currentTarget || b, id = e.pointerId;
     if (id != null) try { source.setPointerCapture?.(id); } catch { /* a pointer the browser no longer tracks */ }
-    const up = (q) => { if (q?.pointerId != null && id != null && q.pointerId !== id) return; heldButtons.delete(b.dataset.action); for (const t of HOLD_ENDS) { source.removeEventListener(t, up); host.removeEventListener?.(t, up); } };
+    // RIFT_AIM_PLAY / CLONE_AIM (2026-12-02): the held button's pointer is followed while it is down, so a drag from the button can
+    // aim (aimDrag below). One record per action, reused; only the press's own pointer moves it.
+    const act = b.dataset.action, D = drags[act] || (drags[act] = { id: null, x0: 0, y0: 0, x: 0, y: 0, on: false });
+    D.id = id; D.x0 = D.x = Number(e.clientX) || 0; D.y0 = D.y = Number(e.clientY) || 0; D.on = true;
+    const drag = (q) => { if (!D.on || (q?.pointerId != null && id != null && q.pointerId !== id)) return; D.x = Number(q.clientX) || D.x; D.y = Number(q.clientY) || D.y; };
+    const up = (q) => { if (q?.pointerId != null && id != null && q.pointerId !== id) return; heldButtons.delete(b.dataset.action); if (D.id === id) D.on = false; for (const t of HOLD_ENDS) { source.removeEventListener(t, up); host.removeEventListener?.(t, up); } source.removeEventListener("pointermove", drag); host.removeEventListener?.("pointermove", drag); };
     for (const t of HOLD_ENDS) { source.addEventListener(t, up); host.addEventListener?.(t, up); }
+    source.addEventListener("pointermove", drag); host.addEventListener?.("pointermove", drag);
   };
   root.querySelectorAll("[data-action]").forEach((b) => (b.onpointerdown = (e) => press(b, e)));
   // Release 179 (Tim's probe, 2026-10-18): a thumb that lands in the gap between action buttons pressed nothing; his
@@ -231,6 +239,12 @@ export function createInput(root, host = globalThis, options = {}) {
       if (heldButtons.has(a)) return true;
       for (const k in actions) if (actions[k] === a && keys.has(k)) return true;
       return false;
+    },
+    // RIFT_AIM_PLAY / CLONE_AIM: how far (CSS px, y down) the pointer holding action `a`'s button has moved since the press, or
+    // null when no pointer holds it (a key has no drag). One object, reused.
+    aimDrag(a) {
+      const D = drags[a]; if (!D || !D.on || !heldButtons.has(a)) return null;
+      dragOut.x = D.x - D.x0; dragOut.y = D.y - D.y0; return dragOut;
     },
     consume(k) {
       const v = state[k];

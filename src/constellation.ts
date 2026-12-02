@@ -340,7 +340,7 @@ export function tickConstellation(game, dt, now) {
 // where the Wayfarer stands (`longStepRise` more with Long Step), on ground or a roof they can stand on, with no wall and no
 // forbidden air (vehicle-gates.ts droneForbiddenAt) on the way (at most `samples` points tested). An invalid point is refused
 // without a cast (the target ring shows red for `mark` seconds). Every Rift Step, aimed or not, falls by the ordinary rule.
-export const RIFT_AIM = { rise: 2, longStepRise: 1, window: 4, samples: 40, mark: .7, hold: .3, armed: "Rift Step: tap where to step (tap Rift Step to step ahead)." };
+export const RIFT_AIM = { rise: 2, longStepRise: 1, window: 4, samples: 40, mark: .7, hold: .3, armed: "Rift Step: tap where to step, or drag from the button (tap Rift Step to step to the mark)." }; // RIFT_AIM_PLAY (2026-12-02): the mark is the reticle
 // The charges, rank and glyph mods of a step about to be taken, or null (with the message why).
 function riftReady(game) {
   const s = game.save, st = s.magicSkills, rank = skillRank(s, "rift-step");
@@ -430,6 +430,45 @@ export function riftStepTo(game, now, target) {
   const c = riftAimCheck(game, target, now);
   if (!c.ok) { if (c.why !== "charges") game.message = c.why === "reach" ? `Rift Step reaches ${c.reach} tiles.` : c.why === "path" ? "Something on the way turns the step aside." : "Rift Step cannot stand there."; return false; }
   return riftCommit(game, now, c.R, { x: game.player.x, y: game.player.y }, c.best, c.startLevel);
+}
+// The player's aim (Tim, 2026-12-02: "the aim mode for Rift Step doesn't let you go into the air or make the reticle... it
+// doesn't let you aim in any direction"; the same for Shadow Clone). riftAimCheck above stays the exact rule for one point
+// (solvers and tests use it); the aimed step a player takes goes through RIFT_AIM_PLAY instead:
+// - any direction: a point past the reach is taken at the reach along the same line (no refusal), and a point the step cannot
+//   take (a wall, a cliff higher than `rise`, a hazard, forbidden air) is walked back toward the Wayfarer, `back` tiles at a
+//   time (bounded by the reach), to the farthest point riftAimCheck accepts. Only a line with no such point is refused (red).
+// - into the air: an aimed height (`air`, levels: Close View's tap on the sky or a wall face, closeViewAimPick) puts the arrival
+//   that high over its footing, never above where the Wayfarer stands plus `rise` (`longStepRise` more with Long Step), and only
+//   where falls apply (game.fallApplies); the step then falls from there by the ordinary rule (game.landBlink, fallDamage).
+// - the reticle: while the aim is armed, the point a step would take now (riftAimPreview) is drawn in both views; it follows the
+//   way the Wayfarer moves or faces, or a drag from the held button (`dragPx` CSS px of drag is the whole reach; under `dragDead`
+//   px is no drag), and is worked out again at most every `previewEvery` seconds (bounded: at most reach / back points).
+export const RIFT_AIM_PLAY = Object.freeze({ back: .25, dragPx: 90, dragDead: 14, previewEvery: .1 });
+// The point an aimed step would take toward `target` ({ x, y }, the feet's point), with an optional aimed height `air` (levels):
+// { ok, R, best, startLevel, arrive, point: { x, y } (the feet's point it lands on), air (the arrival height, or null) } or
+// { ok: false, why }. No side effects but riftReady's message when no charge is left.
+export function riftAimResolve(game, target, now = game.lastUpdateNow || 0, air = null) {
+  const s = game.save, p = game.player, R = riftReady(game); if (!R) return { ok: false, why: "charges" };
+  let tx = Number(target?.x), ty = Number(target?.y); if (!Number.isFinite(tx) || !Number.isFinite(ty)) return { ok: false, why: "point" };
+  const fx = p.x + .5, fy = p.y + .75; let dx = tx - fx, dy = ty - fy, dist = Math.hypot(dx, dy);
+  if (dist > R.reach) { const k = R.reach / dist; dx *= k; dy *= k; dist = R.reach; tx = fx + dx; ty = fy + dy; } // any direction: the reach along the line
+  const B = RIFT_AIM_PLAY.back, n = Math.min(Math.ceil(dist / B), Math.ceil(R.reach / B) + 1);
+  let c = null;
+  for (let i = 0; i <= n; i++) { const k = n ? 1 - i / n : 1; if (dist * k < B * .5 && i > 0) break; // never the Wayfarer's own spot
+    const q = riftAimCheck(game, { x: fx + dx * k, y: fy + dy * k }, now); if (q.ok) { c = q; break; } if (q.why === "charges") return q; }
+  if (!c) return { ok: false, why: "footing" };
+  const startLevel = c.startLevel, rise = RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0), top = startLevel + rise;
+  let arrive = startLevel, lifted = null;
+  if (Number.isFinite(air) && (!game.fallApplies || game.fallApplies())) { const a = Math.min(Number(air), top); if (a > Math.max(startLevel, c.level) + 1e-6) { arrive = a; lifted = a; } }
+  if (lifted != null && game.blinkPathClear && !game.blinkPathClear(p.x, p.y, c.best.x, c.best.y, RIFT_AIM.samples, Math.max(arrive, c.level))) { arrive = startLevel; lifted = null; } // the air height's own way (a roof's walls under it)
+  return { ok: true, R: c.R, best: c.best, startLevel, arrive, level: c.level, air: lifted, point: { x: c.best.x + .5, y: c.best.y + .75 } };
+}
+// The aimed step a player takes (placeRiftAim, the button let go after a drag): riftAimResolve, then the step. Refused with the
+// message why (nothing spent).
+export function riftStepAimed(game, now, target, air = null) {
+  const c = riftAimResolve(game, target, now, air);
+  if (!c.ok) { if (c.why !== "charges") game.message = c.why === "point" ? "Rift Step: no point to step to." : "Rift Step cannot stand anywhere that way."; return false; }
+  return riftCommit(game, now, c.R, { x: game.player.x, y: game.player.y }, c.best, c.arrive);
 }
 // Aerial Step's charges (Tim, 2026-11-15): APERTURE_SKILLS["aerial-step"].charges, and Quickened Stride's (Quickening's secondary
 // form, chosen and open) on top. The count is save.magicSkills.aerialCharges (additive; absent reads as full, or one short while the
