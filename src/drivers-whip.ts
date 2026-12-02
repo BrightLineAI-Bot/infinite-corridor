@@ -502,11 +502,12 @@ export const WHIP_ROPE = Object.freeze({
   yank: .26, // the draw-back: the hide's lift as it is yanked home (tiles)
   smear: 6, trail: .14, // tiles a second: a stretch of hide moving faster than this draws its motion smear, at most `trail` tiles behind it
 });
+const WHIP_ROPE_RISE = .16; // set per view: Standard View's chain rises less (its height lifts it up the screen)
 const ROPE_PATH = Object.freeze({ x: new Float64Array(DRIVERS_WHIP.lash.samples + 1), y: new Float64Array(DRIVERS_WHIP.lash.samples + 1), d: new Float64Array(DRIVERS_WHIP.lash.samples + 1) });
 export function createWhipRope() {
   const n = WHIP_ROPE.n, f = () => new Float64Array(n);
   return { n, x: f(), y: f(), z: f(), px: f(), py: f(), pz: f(), lx: f(), ly: f(), lz: f(), tx: f(), ty: f(), tz: f(), cx: f(), cy: f(), cz: f(), k: f(), rest: f(), v: f(),
-    hx: 0, hy: 0, hz: 0, gx: 1, gy: 0, gz: 0, floor: 0, seq: -1, newLash: false, fall: .9, top: 0, at: NaN, acc: 0, live: false, fresh: false, shown: false, loose: 0, wasShown: false, hang: true, snap: 0, sx: 0, sy: 0, crackAge: -1, step: 0 };
+    hx: 0, hy: 0, hz: 0, gx: 1, gy: 0, gz: 0, floor: 0, seq: -1, newLash: false, fall: .9, top: 0, at: NaN, acc: 0, live: false, fresh: false, shown: false, loose: 0, rise: WHIP_ROPE_RISE, fx: 0, fy: 0, ex: 0, ey: 0, wasShown: false, hang: true, snap: 0, sx: 0, sy: 0, crackAge: -1, step: 0 };
 }
 // The two views' chains (made once per Game; runtime only).
 export function whipRopes(game) { return game ? (game.whipRopes ||= { std: createWhipRope(), close: createWhipRope() }) : null; }
@@ -550,11 +551,11 @@ export function whipRopeTargets(R, L, still = false) {
     if (home < 1) {
       const sl = s * Lh * (age < U ? 1 : keep); let x, y, z;
       if (age < U && sl > front) { // the rolling loop: out to `front` along the S, then turned back under itself toward the hand
-        const b = sl - front, th = b / r, top = zAir(front) + W.rise * (1 - ee);
+        const b = sl - front, th = b / r, top = zAir(front) + R.rise * (1 - ee);
         if (th < Math.PI) { const p = pathAt(m, front, ux, uy); x = p.x + ux * r * Math.sin(th); y = p.y + uy * r * Math.sin(th); z = top - r * (1 - Math.cos(th)); }
         else { const back = b - Math.PI * r, p = pathAt(m, front - back, ux, uy); x = p.x; y = p.y; z = Math.max(g + .02, top - 2 * r - back * .45); }
       } else { // out along the S: up through the throw, then falling to the floor; drawn home along it after the linger
-        const p = pathAt(m, sl, ux, uy), up = age < U ? W.rise * (1 - ee) * Math.min(1, sl / Math.max(.01, front)) : 0;
+        const p = pathAt(m, sl, ux, uy), up = age < U ? R.rise * (1 - ee) * Math.min(1, sl / Math.max(.01, front)) : 0;
         x = p.x; y = p.y; z = zGround(sl) + (zAir(sl) - zGround(sl)) * air + up;
         if (age >= U && age < U + W.recoilFor) z += W.recoil * Math.sin(Math.PI * (age - U) / W.recoilFor) * s * s; // the cracker's bounce
         z += yank * Math.sin(Math.PI * s);
@@ -630,7 +631,7 @@ function drawSLash(ctx, L, sx, sy, s, age, still, floor = false, R = null) {
   if (R && floor && shown > 0) { // Close View: the chain's own shadow (its points as they hang over the floor: fainter and softer the higher)
     for (let i = 1; i < R.n; i++) { const h = Math.max(0, (R.z[i] + R.z[i - 1]) / 2 - R.floor), q = Math.max(0, 1 - h / 1.4); if (!(q > .02)) continue;
       ctx.globalAlpha = M.shadow * fade * shown * q; ctx.strokeStyle = "#000000"; ctx.lineWidth = Math.max(1.5, s * (.03 + .05 * (1 - q))); ctx.beginPath(); ctx.moveTo(sx(R.x[i - 1]), sy(R.y[i - 1])); ctx.lineTo(sx(R.x[i]), sy(R.y[i])); ctx.stroke(); }
-  } else if (R && !floor) { if (R.n) { const ox = sx(0), oy = sy(0); drawRopeHideStd(ctx, R, ox, oy, sx(1) - ox, still); } } /* Standard View: the hide is the chain (drawDriversWhipStd draws it with the hand); again here over the band */
+  } else if (R && !floor) { if (R.n) { const ox = sx(0), oy = sy(0), k = sx(1) - ox; drawRopeHideStd(ctx, R, ox, oy, k, still); drawStdFist(ctx, ox + R.ex * k, oy + R.ey * k, ox + R.fx * k, oy + R.fy * k, k); } } /* Standard View: the hide is the chain (drawDriversWhipStd draws it with the hand); again here over the band */
   else if (shown > 0 && end > 1e-6) {
     const T = M.taper, segs = T.length;
     for (let pass = floor ? 1 : 0; pass < 2; pass++) for (let q = 0; q < segs; q++) { // a glow under the braid, then the braid tapering by quarters
@@ -736,7 +737,7 @@ export function drawDriversWhipStd(ctx, x, y, s, facing, lashing, aim, L = null,
 // clock, the same arc under reduced motion (the chain then laid on its targets: no lag, swing or smear); Breach held, raised.
 // `STD_HAND` keeps where the fist and the grip's end were drawn (tests read it). No allocation.
 export const WHIP_STD_LOOK = Object.freeze({ outline: "#0f090c", hide: "#33222b", lit: "#6e4b5c", sleeve: "#2e322d", sleeveEdge: "#161917", glove: "#4a3426", gloveLit: "#6d4c35",
-  gripLine: "#22160d", width: Object.freeze([.055, .02]), edge: .022, hz: .12, fall: .55, shadow: .22, smear: .16 });
+  gripLine: "#22160d", width: Object.freeze([.055, .02]), edge: .022, hz: .12, fall: .55, shadow: .22, smear: .16, rise: .07 });
 export const STD_HAND = { x: 0, y: 0, ex: 0, ey: 0, gx: 1, gy: 0 };
 const rX = (R, s, i, last = false) => RS.ox + (last ? R.lx[i] : R.x[i]) * s, rY = (R, s, i, last = false) => RS.oy + ((last ? R.ly[i] - R.lz[i] : R.y[i] - R.z[i])) * s; // a chain point on screen (its height lifts it)
 const BRAID = Object.freeze([2, 3]), NO_BRAID = Object.freeze([]);
@@ -792,9 +793,15 @@ function drawRopeHideStd(ctx, R, ox, oy, k, still) {
   ctx.strokeStyle = K.cracker; ctx.lineWidth = Math.max(1.5, s * .03); ctx.stroke();
   ctx.restore(); RS.ox = 0; RS.oy = 0; RS.k = 1;
 }
+// The brass ferrule at the grip's end (where the hide leaves it) and the gloved fist over the grip, in pixels.
+function drawStdFist(ctx, ex, ey, hx, hy, s) {
+  const K = DRIVERS_WHIP.look, V = WHIP_STD_LOOK, fs = s * .05;
+  ctx.fillStyle = V.outline; ctx.fillRect(ex - s * .04, ey - s * .04, s * .08, s * .08); ctx.fillStyle = K.band; ctx.fillRect(ex - s * .03, ey - s * .03, s * .06, s * .06);
+  ctx.fillStyle = V.outline; ctx.fillRect(hx - fs - 1, hy - fs - 1, fs * 2 + 2, fs * 2 + 2); ctx.fillStyle = V.glove; ctx.fillRect(hx - fs, hy - fs, fs * 2, fs * 2); ctx.fillStyle = V.gloveLit; ctx.fillRect(hx - fs, hy - fs, fs * 2, fs * .6);
+}
 function drawWhipRopeStd(ctx, x, y, s, facing, L, still, walk, charge, t, R, RL) {
   const K = DRIVERS_WHIP.look, V = WHIP_STD_LOOK, side = facing === "left" ? -1 : 1, n = R.n, H = stdHand(x, y, s, side, L, still, charge);
-  R.hz = V.hz + Math.max(0, (y - s * .02 - H.y) / s); R.hx = H.ex / s; R.hy = H.ey / s + R.hz; R.gx = H.gx; R.gy = H.gy; R.gz = 0; R.floor = 0; R.fall = V.fall;
+  R.hz = V.hz + Math.max(0, (y - s * .02 - H.y) / s); R.hx = H.ex / s; R.hy = H.ey / s + R.hz; R.gx = H.gx; R.gy = H.gy; R.gz = 0; R.floor = 0; R.fall = V.fall; R.rise = V.rise;
   stdCarry(R, H, x, y, s, side, walk, still, charge, t); whipRopeTargets(R, charge > 0 ? null : RL, still); stepWhipRope(R, t * 1000, still, false); R.fresh = true;
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
   const sxh = x + side * s * .14, syh = y - s * .14; // the whip arm: shoulder to fist, outlined like her body
@@ -807,8 +814,7 @@ function drawWhipRopeStd(ctx, x, y, s, facing, L, still, walk, charge, t, R, RL)
   ctx.fillStyle = K.band; ctx.fillRect(kx - s * .03, ky - s * .03, s * .06, s * .06);
   drawRopeHideStd(ctx, R, 0, 0, s, still); // the hide (main.ts's overlay draws it again over the S's band while a lash is out: drawSLash)
   // the ferrule where the hide leaves the grip, then the fist over the grip
-  ctx.fillStyle = V.outline; ctx.fillRect(H.ex - s * .04, H.ey - s * .04, s * .08, s * .08); ctx.fillStyle = K.band; ctx.fillRect(H.ex - s * .03, H.ey - s * .03, s * .06, s * .06);
-  const fs = s * .05; ctx.fillStyle = V.outline; ctx.fillRect(H.x - fs - 1, H.y - fs - 1, fs * 2 + 2, fs * 2 + 2); ctx.fillStyle = V.glove; ctx.fillRect(H.x - fs, H.y - fs, fs * 2, fs * 2); ctx.fillStyle = V.gloveLit; ctx.fillRect(H.x - fs, H.y - fs, fs * 2, fs * .6);
+  R.fx = H.x / s; R.fy = H.y / s; R.ex = H.ex / s; R.ey = H.ey / s; drawStdFist(ctx, H.ex, H.ey, H.x, H.y, s);
   ctx.restore();
 }
 // The Driver's post in the world: an iron-shod post, the whip coiled on its hook, a green flicker over it while it waits.
