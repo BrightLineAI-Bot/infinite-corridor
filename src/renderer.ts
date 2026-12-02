@@ -11,7 +11,7 @@ import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { drawMinesCairn, drawMinePodStd, isPlagueMines } from "./plague-mines.ts"; // Plague Mines: the cairn, and a pod at the hip with the tool in hand // the Driver's Whip: its post, and the whip in hand (its own drawing in Standard View)
-import { drawStriderWreck, drawStriderLegsStd, drawStriderSeatStd, drawStriderDomeStd, drawStriderPlateStd, striderStdGait, striderStdRaise, striderBoost, striderMorph, emberScale, striderClimbLook, striderRiding } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): its wreck; the legs, the seated rider, the robot's dome
+import { drawStriderWreck, drawStriderLegsStd, drawStriderSeatStd, drawStriderDomeStd, drawStriderPlateStd, striderStdGait, striderStdRaise, striderBoost, striderMorph, emberScale, striderClimbLook, striderStdSaddleY, striderRiding } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): its wreck; the legs, the seated rider, the robot's dome
 import { drawMiteHive } from "./infector-mite.ts"; import { CRIPPLE } from "./cripple.ts"; // the Infector hive; Cripple's icon and numbers
 import { drawStegoTail, drawStegoBait } from "./stego-bait.ts"; // the Stego Bait (Tim, 2026-11-12)
 import { shakeOffset } from "./spino-rex.ts";
@@ -3538,7 +3538,7 @@ export function render(ctx, g, w, h, now) {
       if (aerialK > 0 && p.facing === "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // facing the camera, the arms go behind the body
       if (rushLean) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(rushLean); ctx.translate(-fx, -fy); }
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 0); // Aerial Step: the rings' far halves, behind the legs
-      if (suited) drawPowerSuit(ctx, p.x, p.y - (lift + mechLift + hover + seat) / s, s, p.facing, now, Math.floor(p.walkPhase || 0), now < (p.attackUntil || 0), g.mechBoosting || seaSuit); else if (rigDome) drawStriderDomeStd(ctx, (p.x + .5) * s, (p.y + .82) * s - lift, s, p.facing, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), striderStdGait(g, now), striderBoost(g)); else actor(
+      if (suited) { if (rigOn) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + striderStdSaddleY(g, (p.y + .82) * s - lift, s, now)); ctx.clip(); } /* seated on the Strider Rig: drawn down to the saddle (strider-rig.ts view.seated) */ drawPowerSuit(ctx, p.x, p.y - (lift + mechLift + hover + seat) / s, s, p.facing, now, Math.floor(p.walkPhase || 0), now < (p.attackUntil || 0), g.mechBoosting || seaSuit); if (rigOn) ctx.restore(); } else if (rigDome) drawStriderDomeStd(ctx, (p.x + .5) * s, (p.y + .82) * s - lift, s, p.facing, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), striderStdGait(g, now), striderBoost(g)); else actor(
         ctx,
         p.x + (seatInfo ? seatInfo.dx / s : 0), // release 748: on the mount's back
         p.y - (lift + (mech ? mechLift : 0) + seat) / s, // release 543: in the robot, the Wayfarer rises with it (a boost left their legs below it)

@@ -5422,7 +5422,7 @@ export class Game {
     p.facing = c.nx > 0 ? "left" : c.nx < 0 ? "right" : c.ny < 0 ? "down" : "up"; p.lastMoveVector = { x: -c.nx, y: -c.ny };
     this.cancelConsumeVisual('jump'); this.cancelAttackPresentation(now); cancelCastVisual(p);
   }
-  savedWallCling() { const c = this.wallCling; return { z: c.z, nx: c.nx, ny: c.ny, anchor: c.anchor, base: c.base, wall: c.wall, lifted: c.lifted === true, ...(c.climb ? { climb: true } : {}) }; }
+  savedWallCling() { const c = this.wallCling; return { z: c.z, nx: c.nx, ny: c.ny, anchor: c.anchor, base: c.base, wall: c.wall, lifted: c.lifted === true, ...(c.climb ? { climb: true, slide: c.slide === true, vs: Number(c.vs) || 0 } : {}) }; }
   // ---------------------------------------------------------------- the Strider Rig's wall climb (strider-rig.ts STRIDER_RIG.wallClimb)
   // Riding with Stegosaur's Grip set, the rig takes a wall the cling could (clingWallAhead: the same surfaces and exclusions) and
   // climbs it. The hold is a `wallCling` with `climb: true`: everything that reads a hold (the jump off it, the drawing, the saves)
@@ -5441,43 +5441,63 @@ export class Game {
     if (lifted && this.area === "dungeon") cap = Math.min(cap, this.interiorLiftCeiling());
     return cap;
   }
-  // After this frame's move: riding, the stick pushed into a wall and stopped by it takes hold (on the ground or in the air).
+  // After this frame's move: riding, a JUMP pushed into a wall and stopped by it takes hold (Tim, 2026-12-02: started as the
+  // Grip's own cling is, by jumping into the wall; walking or holding into a wall never starts a climb).
   tryRigClimb(x, y, dx, dy, fromX, fromY, now) {
     const C = WALL_CLING, p = this.player, m = Math.hypot(x, y), alongX = Math.abs(x) >= Math.abs(y), main = alongX ? x : y;
-    if (m < C.push || Math.abs(main) < C.push || Math.abs(main) < C.aim * m || !this.rigClimbReady(now)) return false;
+    if (!(now < (this.jumpUntil || 0)) || m < C.push || Math.abs(main) < C.push || Math.abs(main) < C.aim * m || !this.rigClimbReady(now)) return false;
     const want = alongX ? dx : dy, got = alongX ? p.x - fromX : p.y - fromY;
     if (!(Math.abs(want) > 1e-9) || Math.abs(got) > Math.abs(want) * .3) return false;
     const nx = alongX ? Math.sign(main) : 0, ny = alongX ? 0 : Math.sign(main), w = mapWidth(this.map, this.area);
-    const lifted = this.droneLiftAllowed() && !!this.map?.landscape, ground = this.elevationHere(p.x, p.y), jumping = now < (this.jumpUntil || 0), air = lifted ? Math.max(ground, jumping ? this.skyAir ?? -Infinity : -Infinity) : ground;
+    const lifted = this.droneLiftAllowed() && !!this.map?.landscape, ground = this.elevationHere(p.x, p.y), air = lifted ? Math.max(ground, this.skyAir ?? -Infinity) : ground;
     if (this.area === "overworld" && structureOccupancy(this.map.tiles, w, p.x, p.y)) return false; // inside a house: up through its roof, never
     const wall = this.clingWallAhead(nx, ny, air); if (wall < 0) return false;
     const anchor = Number.isFinite(this.wallKick?.anchor) ? this.wallKick.anchor : Math.floor(Math.min(air, ground) + 1e-6);
     const cap = this.rigClimbCap(anchor, lifted); if (air > cap + 1e-6) return false;
-    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true }; this._clingMap = this.map; this.wallKick = null;
-    if (!jumping) { this.jumpFrom = air; this.jumpStart = now; this.jumpDur = JUMP.base; } // held up off the ground from here: a hold with no jump under it
+    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0 }; this._clingMap = this.map; this.wallKick = null;
     if (lifted) { this.skyAir = air; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
     this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
     p.facing = nx > 0 ? "right" : nx < 0 ? "left" : ny < 0 ? "up" : "down";
     return true;
   }
-  // Each frame before the move, on the wall: the stick into it climbs, along it walks along, let go or pushed off (or the time
-  // spent, the rig put off, a blow that moved the rider, the wall gone) drops off as the cling lets go (a fall from the height).
+  // Each frame before the move, on the wall (Tim, 2026-12-02: directional, as the screen shows it). Climbing: the stick up climbs,
+  // down climbs down, left and right move along the wall (a wall ahead or behind; a wall to the side runs up and down the screen,
+  // so there up and down are the climb), the stick held into a side wall or not at all needs nothing to hold it but the stick.
+  // Letting go, pushing off a side wall, the seconds spent, a dodge or a blow that moved the rider, the rig put off or the wall
+  // gone: the rig SLIDES down the wall instead of falling (`slide`: easing up to `wallClimb.slide` levels a second, the stick
+  // still moving it along), and sets the rider down on the ground at its foot with no fall at all. Never a drop from a climb.
   rigClimbSteer(c, x, y, dt, now, out) {
-    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y), into = m > C.dead ? (x * c.nx + y * c.ny) / m : 0, ax = -c.ny, ay = c.nx, along = x * ax + y * ay;
-    const still = Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6;
-    this.rigClimbT = Math.min(W.seconds, (this.rigClimbT || 0) + dt);
-    const hold = this._clingMap === this.map && still && m > C.dead && into > W.off && this.rigClimbReady(now) && this.clingWallAhead(c.nx, c.ny, c.base) >= 0; // rigClimbReady: the seconds not yet spent
-    if (!hold) { this.wallCling = null; if (this._clingMap === this.map) this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
-    c.wall = this.clingWallAhead(c.nx, c.ny, c.base);
+    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y), side = c.nx !== 0;
     out.x = 0; out.y = 0;
-    if (into >= W.into) {
-      if (c.lifted) c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * into * Math.min(m, 1) * dt);
-      const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
-      if (c.lifted && t && !t.blocked && !t.encSides?.length && (t.elev || 0) <= c.z + 1e-6) { this.wallCling = null; this.skyAir = c.z; this.jumpUntil = Math.max(this.jumpUntil || 0, now + W.gripMs); out.x = c.nx * Math.min(m, 1); out.y = c.ny * Math.min(m, 1); return out; }
+    if (this._clingMap !== this.map || !(p.hp > 0)) { this.wallCling = null; return out; }
+    const moved = !(Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6);
+    if (!c.slide) {
+      this.rigClimbT = Math.min(W.seconds, (this.rigClimbT || 0) + dt);
+      const off = side && Math.abs(x) >= Math.abs(y) && x * c.nx < -C.push; // pushed off a side wall
+      if (m <= C.dead || off || moved || !this.rigClimbReady(now) || this.clingWallAhead(c.nx, c.ny, c.base) < 0) { c.slide = true; c.vs = 0; }
     }
-    if (Math.abs(along) > C.dead) { out.x = ax * along * W.along; out.y = ay * along * W.along; } // along the wall (through the ordinary mover)
-    this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) this.skyAir = c.z;
+    const ground = this.elevationHere(p.x, p.y);
+    if (c.slide) { // down the wall, quick and eased, along it with the stick; on the ground at its foot, no fall
+      c.vs = Math.min(W.slide, (Number(c.vs) || 0) + W.slideEase * dt);
+      c.z = c.lifted ? c.z - c.vs * dt : ground;
+      if (side) { if (Math.abs(y) > C.dead) out.y = y * W.along; } else if (Math.abs(x) > C.dead) out.x = x * W.along;
+      if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.liftDrop = false; return out; } // landed at the wall's foot
+      this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
+      return out;
+    }
+    c.wall = this.clingWallAhead(c.nx, c.ny, c.base);
+    const up = m > C.dead ? -y / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? x : 0);
+    if (up > W.into / 2 && c.lifted) {
+      c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * up * dt);
+      const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
+      if (t && !t.blocked && !t.encSides?.length && (t.elev || 0) <= c.z + 1e-6) { this.wallCling = null; this.skyAir = c.z; this.jumpUntil = Math.max(this.jumpUntil || 0, now + W.gripMs); this.wallKick = { x: c.nx, y: c.ny, firm: W.topMs, anchor: c.anchor }; out.x = c.nx; out.y = c.ny; return out; } // over the top: carried on onto the ledge (the wall jump's own straight move, toward it) whatever the stick says
+    } else if (up < -W.into / 2 && c.lifted) { // down the wall by hand; at the foot, standing
+      c.z = Math.max(ground, c.z + W.speed * up * dt);
+      if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
+    }
+    if (Math.abs(along) > C.dead) out.x = along * W.along; // along a wall ahead or behind (through the ordinary mover)
+    this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
     return out;
   }
   // The hold as saved (resumeRuntime `wallCling`), after the area loads: kept while the Echo is set, nothing else forbids it and the
@@ -5490,9 +5510,9 @@ export class Game {
     const n = (v) => v != null && Number.isFinite(Number(v)) ? Number(v) : null, card = (a, b) => Number.isInteger(a) && Number.isInteger(b) && Math.abs(a) + Math.abs(b) === 1;
     if (k && typeof k === "object" && now < (this.jumpUntil || 0) && card(n(k.x), n(k.y)) && n(k.firm) != null && n(k.anchor) != null) { this.wallKick = { x: n(k.x), y: n(k.y), firm: Math.max(0, Math.min(WALL_CLING.kick.firm, n(k.firm))), anchor: n(k.anchor) }; this._clingMap = this.map; }
     if (!q || typeof q !== "object") return false;
-    const c = { z: n(q.z), nx: n(q.nx), ny: n(q.ny), anchor: n(q.anchor), base: n(q.base), wall: n(q.wall), lifted: q.lifted === true, ...(q.climb === true ? { climb: true } : {}) }, p = this.player;
+    const c = { z: n(q.z), nx: n(q.nx), ny: n(q.ny), anchor: n(q.anchor), base: n(q.base), wall: n(q.wall), lifted: q.lifted === true, ...(q.climb === true ? { climb: true, slide: q.slide === true, vs: Math.max(0, Math.min(STRIDER_RIG.wallClimb.slide, Number(q.vs) || 0)) } : {}) }, p = this.player;
     const ok = [c.z, c.anchor, c.base, c.wall].every((v) => v != null) && card(c.nx, c.ny) && Number.isInteger(c.wall) && c.z >= c.base - 1e-6 && (c.lifted || c.z === c.base)
-      && (c.climb ? c.z <= this.rigClimbCap(c.anchor, c.lifted) + 1e-6 && this.rigClimbReady(now) : c.z <= c.anchor + WALL_CLING.maxRise + 1e-6 && c.z <= this.clingPentagonCap() + 1e-6 && this.wallClingReady(now)) // the rig's climb (STRIDER_RIG.wallClimb) by its own rules
+      && (c.climb ? c.z <= this.rigClimbCap(c.anchor, c.lifted) + 1e-6 && (c.slide || this.rigClimbReady(now)) : c.z <= c.anchor + WALL_CLING.maxRise + 1e-6 && c.z <= this.clingPentagonCap() + 1e-6 && this.wallClingReady(now)) // the rig's climb (STRIDER_RIG.wallClimb) by its own rules
       && c.lifted === (this.droneLiftAllowed() && !!this.map?.landscape) && (c.climb ? this.clingWallAhead(c.nx, c.ny, c.base) >= 0 : this.clingWallAhead(c.nx, c.ny, c.base) === c.wall);
     if (!ok) { this.wallKick = null; this.jumpUntil = -1e9; this.skyAir = null; this.deckHop = false; this.liftDrop = false; this.skyHopGap = false; return false; }
     c.x = p.x; c.y = p.y; this.wallCling = c; this._clingMap = this.map; this.wallKick = null;
@@ -13518,7 +13538,8 @@ export class Game {
       // falling or gliding, Jump opens or folds the glider; mid-jump, high enough over what is below, it opens one.
       const width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0);
       // Stegosaur's Grip: Jump on a wall kicks off it (before the glider, which would otherwise open from a high hold).
-      if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
+      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height
+      else if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
       else if (this.glide && this.area === "overworld") { const g = this.glide; g.open = !g.open; g.tree = true; if (!g.open) { g.fallFrom = g.z; g.vz = -GLIDE.sink; } this.message = g.open ? GLIDE.open : GLIDE.shut; }
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the
       // fall: its damage then counts afresh from where you were caught. The glider catches nothing (Tim, 2026-11-13: great trees only).
