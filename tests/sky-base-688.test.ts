@@ -12,11 +12,13 @@ const SEED = 'VISCERA', beasts = { tremorWorm: { slain: 1 }, morphingBlob: { sla
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
 let stairAt = null; const stair = () => { for (let r = 6; r < 60 && !stairAt; r++) for (let x = -r; x <= r && !stairAt; x++) { const y = r - Math.abs(x); if (!skylandSection(SEED, x, y, 2)) continue; const s = freshSave(); s.seed = SEED; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); const st = g.map.objects.find((o) => o.kind === 'skyStair'); if (st && !st.skyAnnex) stairAt = [x, y]; } return stairAt; };
 function climb(mode, { level = 1, tier = 0 } = {}) {
-  const [rx, ry] = stair(), s = freshSave(); s.seed = SEED; s.level = level; s.worldBeasts = JSON.parse(JSON.stringify(beasts)); const k = ensureSkylands(s); k.sigils = 20; k.best = 19;
+  const [rx, ry] = stair(), s = freshSave(); s.seed = SEED; s.level = level; s.worldBeasts = JSON.parse(JSON.stringify(beasts)); const k = ensureSkylands(s); k.best = 19; // 2026-11-30: no sigils (held ones become viscera)
   let run = k.runs + 1; while (rollSkylandMode(SEED, { rx, ry }, run) !== mode) run++; k.runs = run - 1;
   const g = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld'); const st = g.map.objects.find((o) => o.kind === 'skyStair');
   g.player.x = st.x; g.player.y = st.y; if (st.disc) g.skyLevel = st.elev; assert.ok(g.interact(`ascend:${tier}`, st.id).ok); return { g, s };
 }
+// 2026-11-30: the sigils retired; a run is raised to Ascension `tier` at the dais by its way out, a tier at a time (RERUN).
+function atTier(r, tier) { const { g, s } = r; for (let t = 0; t < tier; t++) { s.consequences.dungeons[g.areaId()].resolved = true; ensureSkylands(s).viscera = 99; assert.ok(g.rerunSkyland().ok); } return { g, s }; } // marked cleared, not fought (a fight's experience would raise the level)
 function rounds(g, s) { let t = 1000; g.player.invulnerableUntil = 1e15; const id = g.areaId(), out = []; for (let k = 0; k < 14 && !s.consequences.dungeons[id]?.resolved; k++) { const live = g.enemies.filter((e) => !e.dead); if (live.length) out.push(live.map((e) => ({ role: e.skyRole, n: e.skyEchoes, hp: e.maxHp, damage: e.damage }))); for (const e of g.enemies) { e.hp = 0; e.dead = true; g.defeatEnemy(e); } for (let i = 0; i < 60; i++) { t += 50; g.update(.05, idle, t); } } return out; }
 
 test('every foe is set from the Wayfarer by its role: the first round as every other; nothing from how far out the stair stands', () => {
@@ -35,6 +37,6 @@ test('base foes are basic: a few hits each, and a modest share of your health a 
 test('it scales with the Wayfarer\'s level, and each Ascension tier rises over and above it', () => {
   const low = rounds(...Object.values(climb('cloud', { level: 1 })))[0][0].hp, high = rounds(...Object.values(climb('cloud', { level: 30 })))[0][0].hp;
   assert.ok(high > low, `level 1: ${low}, level 30: ${high}`);
-  const t0 = rounds(...Object.values(climb('cloud', { level: 10, tier: 0 })))[0][0], t5 = rounds(...Object.values(climb('cloud', { level: 10, tier: 5 })))[0][0];
+  const t0 = rounds(...Object.values(climb('cloud', { level: 10, tier: 0 })))[0][0], t5 = rounds(...Object.values(atTier(climb('cloud', { level: 10, tier: 0 }), 5)))[0][0]; // 2026-11-30: Ascension is raised inside (the run, one tier up at a time, at the dais by the way out)
   assert.equal(t5.hp, Math.max(1, Math.round(t0.hp * skylandScale(5).hp)));
 });

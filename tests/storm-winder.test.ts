@@ -1,5 +1,5 @@
 // The Storm Winder (Tim, 2026-11-30): a Might + Focus tool. A tap opens a short-lived portal under a foe (the lock, else the
-// nearest not already under one) that bursts and closes; up to four at once. A hold teleports the Wayfarer to her target by
+// nearest not already under one) that bursts and closes; up to six at once (each Echo glyph opens one more a tap). A hold teleports the Wayfarer to her target by
 // every blink's rules and leaves a lasting portal there; her arrival bursts; it waits a cooldown. Awakened, each teleport through
 // a portal grants Mystical Armor (+25% attack damage for 5 s). Rare finds at every Infinite tier. storm-winder.ts STORM_WINDER.
 import test from 'node:test';
@@ -68,11 +68,11 @@ test('tap: a portal snaps open under the nearest foe, bursts (magic) and closes;
   assert.equal(tap(g3, c3), false, 'the tool\'s cadence');
 });
 
-test('tap: at most four portals at once, the oldest closing for a fifth; the pool never grows', () => {
+test('tap: at most six portals at once, the oldest closing for a seventh; the pool never grows', () => {
   const { g, clock } = arena({ foes: [[2, 0], [3, 2], [4, -2], [5, 1], [6, 0], [2, 3]] }); const n = g.stormWinder?.portals?.length;
   for (let i = 0; i < 8; i++) { g.toolReadyAt = 0; tap(g, clock); frame(g, clock); assert.ok(portalsLive(g, 'tap') <= W.tap.cap, `tap ${i}`); }
   assert.equal(portalsLive(g, 'tap'), W.tap.cap); assert.equal(g.stormWinder.portals.length, W.pools.portals); void n;
-  assert.match(winderLabel(g, clock.t) || '', /^4\/4$/, 'the HUD count'); assert.equal(actionReadiness(g, clock.t).tool.rounds, '4/4');
+  assert.match(winderLabel(g, clock.t) || '', /^6\/6$/, 'the HUD count'); assert.equal(actionReadiness(g, clock.t).tool.rounds, '6/6');
 });
 
 test('hold: she teleports beside her target on the side she came from, untouchable a moment; her arrival bursts; a lasting portal is left; then the cooldown', () => {
@@ -223,4 +223,20 @@ test('the shield\'s boss bears the Watcher\'s sigil in blue in both views; Mysti
   setShieldSigil(watcherSigil); assert.match(readFileSync('src/renderer.ts', 'utf8'), /setShieldSigil\(watcherSigil\)/, 'Standard View hands it in');
   const cv = HERO_STORM_SHIELD.filter((p: any) => { const m = p.mesh; return Math.abs(m[6] - 0x5a / 255) < 1e-3 && Math.abs(m[8] - 1) < 1e-3; }); assert.equal(cv.length, 3, 'Close View: the eye, lid and stroke lit blue on the boss');
   assert.ok(HELD_TOOL_TRIANGLES['storm-winder'] <= 96);
+});
+
+test('Echo glyphs: each opens one more portal a tap (up to two), under other foes, or the same foe when it stands alone; within the cap; pooled', () => {
+  assert.deepEqual({ ...W.echo, shares: [...W.echo.shares] }, { max: 2, shares: [.6, .4] }); assert.equal(W.tap.cap, 6);
+  const echoed = (n: number, foes: number[][]) => { const a = arena({ foes }); a.s.equipment.secondary.glyphs = [...Array(n).fill('echo'), null, null, null].slice(0, 3); a.s.equipment.secondary.tier = 'relic'; return a; };
+  for (const n of [0, 1, 2, 3]) {
+    const { g, clock } = echoed(n, [[2, 0], [3, 2], [4, -2], [5, 1]]); assert.equal(g.winderEchoes(), n); const log = spy(g);
+    tap(g, clock); const open = g.stormWinder.portals.filter((q: any) => q.on && q.kind === 'tap'), made = 1 + Math.min(2, n);
+    assert.equal(open.length, made, `${n} Echo glyphs: ${made} portals`); assert.equal(new Set(open.map((q: any) => q.foe.id)).size, made, 'each under its own foe');
+    if (made > 1) { const base = open[0].power; open.slice(1).forEach((q: any, i: number) => assert.ok(Math.abs(q.power - base * W.echo.shares[i]) < 1e-6, 'at the Echo share')); }
+    idle(g, clock, Math.ceil(W.tap.burstAt / DT) + 1); assert.equal(new Set(log.filter((q) => !q.physical).map((q) => q.id)).size, made, 'each bursts');
+  }
+  { const { g, clock } = echoed(2, [[3, 0]]); tap(g, clock); const open = g.stormWinder.portals.filter((q: any) => q.on && q.kind === 'tap'); assert.equal(open.length, 3); assert.ok(open.every((q: any) => q.foe.id === 'foe-0'), 'alone: all under the same foe'); }
+  { const { g, clock } = echoed(2, [[2, 0], [3, 2], [4, -2], [5, 1]]); g.lockTarget('foe-3'); tap(g, clock); const open = g.stormWinder.portals.filter((q: any) => q.on && q.kind === 'tap'); assert.equal(open[0].foe.id, 'foe-3', 'the lock first'); assert.ok(open.slice(1).every((q: any) => q.foe.id !== 'foe-3'), 'the extras under others'); }
+  { const { g, clock } = echoed(2, [[2, 0], [3, 2], [4, -2], [5, 1]]); for (let i = 0; i < 10; i++) { g.toolReadyAt = 0; tap(g, clock); frame(g, clock); assert.ok(portalsLive(g, 'tap') <= W.tap.cap); } assert.equal(g.stormWinder.portals.length, W.pools.portals, 'a fixed pool');
+    const { g: h, clock: c } = echoed(2, []); tap(h, c); assert.equal(portalsLive(h, 'tap'), 1, 'no foe: the one portal on the ground'); }
 });

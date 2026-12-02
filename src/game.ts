@@ -92,11 +92,11 @@ import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
 import { roofDeckAt, roofDeckById, roofDeckIndex, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
-import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt } from "./skylands.ts";
+import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, weaponScaling, toolScaling } from "./items.ts";
-import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount } from "./glyphs.ts"; // 2026-11-18: gearReadout
+import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
@@ -116,7 +116,7 @@ import { HORDE, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./re
 import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.ts';
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
-import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
+import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
@@ -125,6 +125,7 @@ import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MI
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.ts";
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
+import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
@@ -136,7 +137,7 @@ import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, gene
 import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.ts"; // the Mountain Turtle's shell and its labyrinth
 import { CASTLES, castleCorner, castleAt, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology } from "./castles.ts";
 import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.ts"; // the Pentagon's finale arena, the Stillworks
-import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts";
+import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.ts"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.ts"; // 2026-11-30: Tesseract refinement
 import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.ts"; // the Spinosaurus: big rooms and the interloper
 import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.ts"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
 import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.ts"; // the Spinosaurus's bleed (the Wayfarer's status)
@@ -264,6 +265,20 @@ export const CAST_GESTURES=Object.freeze({
 });
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 export const EQUIPMENT_CAPACITY = 60;
+// Tim, 2026-11-30 (skylands.ts SKY_ISLES): a Skyland on islands. The round under way (history.skyWave) is placed on its own island, so
+// a reload mid-run finds the round it left (its fallen restored from the area's record by id); a cleared run opens the chest
+// (its opening is history.skyChest, paid once) and places no round.
+export function skyRoundSpawns(map, id, wave, boss) {
+  const I = map.skyIsles, k = isleOfRound(wave, map.skyPlan.length, I.length), q = I[Math.min(k, I.length - 1)];
+  return skylandWave(id, wave, q.open, { x: q.x, y: q.y }, boss, map.skyPlan);
+}
+function dressSkyIsles(map, id, save, boss) {
+  const h = save ? dungeonHistory(save, id) : {}, tier = skylandTierOf(id), n = map.skyIsles.length;
+  map.name = `Skyland · ${SKY_MODES.names[skylandModeOf(id)]} · Ascension ${tier} · ${n} islands`;
+  const chest = map.objects.find((o) => o.skyChest); if (chest) chest.state = h.skyChest ? "used" : h.resolved ? "closed" : "sealed";
+  map.enemySpawns = h.resolved ? [] : skyRoundSpawns(map, id, Math.max(0, Math.min(map.skyPlan.length - 1, Number(h.skyWave) || 0)), boss);
+  return map;
+}
 // Release 571 (skylands.ts): the arena becomes a Skyland: its own boss waits for the last wave, the first wave is placed.
 // Release 589: a run with a mode (skylands.ts SKY_MODES) follows its own plan, on a cloud island (map.skyCloud, renderer.ts).
 function dressSkyland(map, id, save = null) {
@@ -271,6 +286,7 @@ function dressSkyland(map, id, save = null) {
   Object.assign(map, { skyland: true, skyTier: tier, skyBoss: boss, skyOpen: open.map((t) => ({ x: t.x, y: t.y })), name: mode ? `Skyland · ${SKY_MODES.names[mode]} · Ascension ${tier}` : `Skyland · Ascension ${tier}`, weather: "petals" });
   const pact = save ? dungeonHistory(save, id).skyPact || null : null; // release 682: the Divine Viscera offered for this challenge
   map.skyPlan = skylandPlan(id, save, boss, pact); if (pact) map.skyPact = { ...pact }; if (mode) Object.assign(map, { skyMode: mode, skyCloud: true, weather: "sunbreak" });
+  if (map.skyIsles) return dressSkyIsles(map, id, save, boss); // 2026-11-30: on islands
   map.enemySpawns = skylandWave(id, 0, map.skyOpen, map.objective || { x: width / 2, y: 11 }, boss, map.skyPlan);
 }
 // Release 593 (Tim, 2026-10-30: "the whole dungeon should just be made pretty much a chasm with just bridges... walkways and
@@ -772,7 +788,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // Dive generator pinned per history: 1 = the release-107 Sunken Reach, 2 = themed grottoes (release 108).
   if (isArenaRun(id)) map = generateListenerArena(save.seed, id); // release 375: the Listening Hall
   else if (id.startsWith('dive:')) map = (history.diveGenerator ?? 1) >= 2 ? generateGrotto(save.seed, id) : generateDiveSite(save.seed, id);
-  else if (/^(arena:|hunt-arena:|hunt-instance:|skyland:)/.test(id)) { map = generateBespokeArena(save.seed,id,{kind:id.startsWith('arena:')?'persistent':'temporary',cleared:!!history.resolved}); if (isSkyland(id)) dressSkyland(map, id, save); } // release 571: a Skyland is a temporary arena run in waves
+  else if (/^(arena:|hunt-arena:|hunt-instance:|skyland:)/.test(id)) { map = isSkyland(id) && skyIslesOf(id) >= 2 ? generateSkyIslands(save.seed, id, { islands: skyIsleCount(id, save), cleared: !!history.resolved, layout: SKY_ISLES.layout }) /* 2026-11-30: a run named :v2 is on islands */ : generateBespokeArena(save.seed,id,{kind:id.startsWith('arena:')?'persistent':'temporary',cleared:!!history.resolved}); if (isSkyland(id)) dressSkyland(map, id, save); } // release 571: a Skyland is a temporary arena run in waves
   else if (isPentagonFinaleId(id)) { if (history.finaleFloor === undefined) history.finaleFloor = fresh ? PENTAGON.finale.floor : 1; map = generatePentagonFinale(save.seed, id, history.finaleFloor); history.gatePredatorSpawnThreshold = 0; } // the walkway's generator pinned (1: stars you cannot step onto; 2: a drop) // the Pentagon's finale: a walk among the stars (PENTAGON.finale)
   else if (isPentagonArenaId(id)) { map = pentagonArenaIn(save, id); history.gatePredatorSpawnThreshold = 0; } // the Pentagon's finale arena, before the walk (pentagon-arena.ts)
   else if (isPentagonId(id)) {
@@ -1582,7 +1598,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   }
   for (const [id, label] of [["attack", "Attack"], ["reach", "Reach bonus"], ["movement", "Move speed"], ["ward", "Ward"]]) { const v = affixValue(item, id); if (v) row(`affix-${id}`, label, v, id === "attack" ? `+${v}` : `+${Math.round(v * 100)}%`); }
   if (slot === "armor" || slot === "charm") { row("reduction", "Total damage cut", d.damageReduction * 100, `${Math.round(d.damageReduction * 100)}%`); const t = toughness(d.maxHp, d.damageReduction); row("toughness", "Toughness", t, `${t} (health ÷ damage taken)`); } // defence pack: gear gains stay visible when the cut barely moves
-  if (slot !== "charm") row("sockets", "Sockets", socketCount(item));
+  if (slot !== "charm") row("sockets", "Sockets", socketsShown(save, item)); // 2026-11-30: a locked fifth is not counted (glyphs.ts socketsShown)
   const cap = upgradeLimit(item, save); // refinement (items.ts REFINEMENT): +20 once it is open
   row("rank", "Rank", rank, `+${rank}`);
   row("cap", "Rank cap", cap, `+${cap}`);
@@ -3060,7 +3076,7 @@ export function hasLineOfSight(enemy, player, map, width, projectile=false, allo
 }
 // Objects that do not keep Act from building a skiff at the water's edge (release 263).
 export const SHORE_PASSIVE = ["tree", "rock"];
-export const REGION_BANNER = { again: 300, kinds: { wild: "Wild country", sea: "Open sea", mountains: "Mountains", desert: "Desert", alien: "Strange growth", swamp: "Fenland", lakes: "Lake country", isles: "Islands", dream: "The Far Sleep", ashfields: "Ashfields", glasslands: "Glasslands", emberlands: "Emberlands", forest: "Forest", frost: "Frostlands", lunar: "Moonlands", volcanic: "Firelands", pillars: "Pillar lands", fog: "Fog moors", jungle: "Jungle", biomech: "Carapace wastes", salt: "Salt marsh", crystal: "Crystal fields", fungal: "Sporewood", petrified: "Petrified wood", savanna: "Savanna", reef: "Reef flats", amber: "Amberwood", obsidian: "Obsidian fields", terraces: "Terrace springs", reckoning: "Reckoning fields", glacier: "Rimeglacier", regolith: "Lunar waste", marrow: "Marrowworks", magma: "Magma rivers", oasis: "Oasis ergs", fells: "Cloudfells", ranges: "Great ranges", floes: "Frozen sea" } }; // release 573; 579; 583
+export const REGION_BANNER = { again: 300, kinds: { wild: "Wild country", sea: "Open sea", mountains: "Mountains", desert: "Desert", alien: "Strange growth", swamp: "Fenland", lakes: "Lake country", isles: "Islands", dream: "The Far Sleep", ashfields: "Ashfields", glasslands: "Glasslands", emberlands: "Emberlands", forest: "Forest", frost: "Frostlands", lunar: "Moonlands", volcanic: "Firelands", pillars: "Pillar lands", fog: "Fog moors", jungle: "Jungle", biomech: "Carapace wastes", salt: "Salt marsh", crystal: "Crystal fields", fungal: "Sporewood", petrified: "Petrified wood", savanna: "Savanna", reef: "Reef flats", amber: "Amberwood", obsidian: "Obsidian fields", terraces: "Terrace springs", reckoning: "Reckoning fields", glacier: "Rimeglacier", regolith: "Lunar waste", marrow: "Marrowworks", magma: "Magma rivers", oasis: "Oasis ergs", fells: "Cloudfells", ranges: "Great ranges", floes: "Frozen sea", karst: "Karst jungle" } }; // release 573; 579; 583
 // Release 557 (Tim: "a lot of these weight glasses are on small little... areas... it activates the boat... or if there's
 // someone nearby, it'll talk to them... prioritize the weight glass... a hard rule... there's like an area... around the
 // way glass where... you can't make a boat"): within `reach` tiles of a Wayglass (any checkpoint, the Lighthouse Buoy too)
@@ -4048,7 +4064,7 @@ export class Game {
     memo.set(key2, spawns); return spawns;
   }
   // Release 419: lands the Wayfarer soundly on the dungeon floor after any arrival (settleDungeonArrival).
-  settleArrival(guardians=true){if(this.area!=="dungeon"||!this.map?.tiles?.length)return false;const to=settleDungeonArrival(this.map,mapWidth(this.map,"dungeon"),this.player,this.enemies,guardians);if(to){this.player.x=to.x;this.player.y=to.y}this.updateDungeonDiscovery(true);return!!to}
+  settleArrival(guardians=true){if(this.area!=="dungeon"||!this.map?.tiles?.length)return false;const to=settleDungeonArrival(this.map,mapWidth(this.map,"dungeon"),this.player,this.enemies,guardians&&!this.map.skyIsles/* 2026-11-30: an island is smaller than ARRIVAL.clear; its round stands back (SKY_ISLES.layout.arrive) */);if(to){this.player.x=to.x;this.player.y=to.y}this.updateDungeonDiscovery(true);return!!to}
   // DUNGEON_CHARTING (dungeon-framework.ts): this floor's charting, or null where it has no fog to chart. The walkable ground is worked
   // out once per map (from the ways in and where the Wayfarer stands); the share charted is read from the floor's own fog record.
   chartFloor(history = this.save.consequences?.dungeons?.[this.areaId()]) {
@@ -4317,7 +4333,7 @@ export class Game {
     if(area==="overworld"&&townAt(this.save,this.rx,this.ry))this.raiseTownAmenities(); // release 441
     if(area==="overworld")this.reachRefinementTown(); // refinement (items.ts REFINEMENT): the first town past 1,000
     if(area==="overworld")addSurveyorStatue(this.map,this.save,this.rx,this.ry); // release 551: Corwin's statue, once the chain is whole
-    if(area==="overworld"){const band=addTravelers(this.map,this.save.seed,this.rx,this.ry),reader=addReciter(this.map,this.save.seed,this.rx,this.ry,this.save),quill=addWanderer(this.map,this.save,this.rx,this.ry),note=wandererArrive(this.save,this.map,this.rx,this.ry);this.claimGuideLair();const beast=questingBeastFor(this.save,this.map,this.rx,this.ry),elder=addElder(this.map,this.save,this.rx,this.ry),worldBeastFound=worldBeastFor(this.save,this.map,this.rx,this.ry),worldBeast=beast&&!worldBeastFound?.retreating?null:worldBeastFound;if(worldBeast){this.map.enemySpawns.push(worldBeast);const companion=astralCompanionFor(this.save,worldBeast,{rx:this.rx,ry:this.ry},this.map.enemySpawns.length);if(companion)this.map.enemySpawns.push(companion);const B=WORLD_BEASTS[worldBeast.worldBeast];this.message=worldBeast.retreating?`${B.name} is fleeing through here toward ${BEAST_HOMES[B.home].name}. It cannot be hurt now.`:`${B.arrive} ${worldBeastHoldNote(this.save,worldBeast.worldBeast)}`}/* release 241: a fleeing beast says so, and passes through the Questing Beast's ground too *//* release 235: world beasts */if(!beast&&!worldBeast){const chrys=mothChrysalisFor(this.save,this.map,this.rx,this.ry);if(chrys){this.map.enemySpawns.push(chrys);this.message=CHRYSALIS.found}}/* release 708: the Ashen Moth's chrysalis on a great tree */addStrange(this.map,this.save,this.rx,this.ry);/* release 215: a rare strange tree or stone */addDigSpot(this.map,this.save,this.rx,this.ry);/* release 225: a rare patch of disturbed earth */const ilse=addIlse(this.map,this.save,this.rx,this.ry,!!farSleepSection(this.rx,this.ry));/* release 415: Ilse the Lamplighter */for(const id of mouthsIn(this.save,this.rx,this.ry))placeMouth(this.map,id);/* release 217: second mouths of linked dungeons */if(beast){this.map.enemySpawns.push(beast);this.message=`The Questing Beast hunts here. ${questingBeastHoldNote(this.save)}`}{const seenSky=this.save.atlas?.[`${this.rx},${this.ry}`],guidedSky=!!seenSky?.guideVersion&&guideHost(this.save.seed,"skyway",this.rx,this.ry);if((!seenSky||seenSky.skyVersion)&&!this.map.settlement&&(skylandSection(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1)||guidedSky)&&!this.map.objects.some(o=>o.kind==='skyStair')){const skyV=seenSky?.skyVersion||SKYLANDS.version,disc=skyV>=3?buildSkyDiscs(this.map,this.save.seed,this.rx,this.ry,guidedSky):null,top=disc?{x:disc.x-.5,y:disc.y-.75,elev:disc.level,disc:true}:skyV===2?buildSkyway(this.map,this.save.seed,this.rx,this.ry):null;/* release 585: the skyway ascent; 587: floating discs; waymark guides: a guided host with no room for the discs keeps the plain Sky Stair */const spot=skyV>=2&&(top||!guidedSky)?top:this.map.tiles.filter(t=>!t.blocked&&!t.structure&&!t.environment&&!t.buildingId&&t.x>8&&t.x<24&&t.y>8&&t.y<24&&!this.map.objects.some(o=>Math.hypot(o.x-t.x,o.y-t.y)<2)).sort((a,b)=>Math.hypot(a.x-16,a.y-15)-Math.hypot(b.x-16,b.y-15))[0];if(spot&&top)this.map.objects.push({id:`skyway-${this.rx}-${this.ry}`,kind:'skyStair',name:'Skyway',skyway:true,elev:top.elev,...(top.disc?{disc:true}:{}),lore:'At the top of the floating steps a door of pale stone stands in the open air, and behind it is sky.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});else if(spot)this.map.objects.push({id:`sky-stair-${this.rx}-${this.ry}`,kind:'skyStair',name:'Sky Stair',lore:'A stair of pale stone climbs into the open air and stops. Above it, islands drift. The divine challenge is offered to anyone who climbs.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});const annex=spot&&skyAnnexStair(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1),st=annex&&this.map.objects.find(o=>o.kind==='skyStair');if(st){Object.assign(st,{skyAnnex:true,name:`${st.name} · ${SKY_ANNEX.name}`,lore:SKY_ANNEX.messages.stair});this.message=SKY_ANNEX.messages.stair}/* release 678: the Skylands Deep Annex, named before you climb */const rec=spot&&this.save.atlas?.[`${this.rx},${this.ry}`];if(rec&&Array.isArray(rec.sites)&&!rec.sites.some(q=>q.kind==='skyStair'))rec.sites.push({kind:'skyStair',name:st?st.name:top?'Skyway':'Sky Stair',x:spot.x,y:spot.y})}}/* release 571: the Skylands */if(!beast&&!worldBeast){const passing=passingBeastFor(this.save,this.map,this.rx,this.ry,Object.keys(this.save.explored||{}).length);if(passing){this.map.enemySpawns.push(passing);passingSeen(this.save);/* sightings (2026-11-11): one passer between meetings */this.passingNote=`Far off, ${WORLD_BEASTS[passing.passingBeast].name} moves through, bound for ${BEAST_HOMES[WORLD_BEASTS[passing.passingBeast].home].name}. It pays you no mind: it is only passing through, a sight, not a hunt you can follow.`}}/* release 569 */if(beast||worldBeast){}else if(ilse)this.message=ilse.stage===5?"A lamp burns in the meadow with no post beneath it.":"Someone is tending a lamp nearby.";else if(elder)this.message="Something tall and silent walks the road.";else if(note)this.message=note;else if(quill)this.message="A cartographer on a moss grazer is sketching the horizon.";else if(reader)this.message=`${reader.name} walks by, murmuring.`;else if(band&&!this.map.skirmish&&!this.map.settlement)this.message=`${band.title} on the road.`}
+    if(area==="overworld"){const band=addTravelers(this.map,this.save.seed,this.rx,this.ry),reader=addReciter(this.map,this.save.seed,this.rx,this.ry,this.save),quill=addWanderer(this.map,this.save,this.rx,this.ry),note=wandererArrive(this.save,this.map,this.rx,this.ry);this.claimGuideLair();const beast=questingBeastFor(this.save,this.map,this.rx,this.ry),elder=addElder(this.map,this.save,this.rx,this.ry),worldBeastFound=worldBeastFor(this.save,this.map,this.rx,this.ry),worldBeast=beast&&!worldBeastFound?.retreating?null:worldBeastFound;if(worldBeast){this.map.enemySpawns.push(worldBeast);const companion=astralCompanionFor(this.save,worldBeast,{rx:this.rx,ry:this.ry},this.map.enemySpawns.length);if(companion)this.map.enemySpawns.push(companion);const B=WORLD_BEASTS[worldBeast.worldBeast];this.message=worldBeast.retreating?`${B.name} is fleeing through here toward ${BEAST_HOMES[B.home].name}. It cannot be hurt now.`:`${B.arrive} ${worldBeastHoldNote(this.save,worldBeast.worldBeast)}`}/* release 241: a fleeing beast says so, and passes through the Questing Beast's ground too *//* release 235: world beasts */if(!beast&&!worldBeast){const chrys=mothChrysalisFor(this.save,this.map,this.rx,this.ry);if(chrys){this.map.enemySpawns.push(chrys);this.message=CHRYSALIS.found}}/* release 708: the Ashen Moth's chrysalis on a great tree */addStrange(this.map,this.save,this.rx,this.ry);/* release 215: a rare strange tree or stone */addDigSpot(this.map,this.save,this.rx,this.ry);/* release 225: a rare patch of disturbed earth */const ilse=addIlse(this.map,this.save,this.rx,this.ry,!!farSleepSection(this.rx,this.ry));/* release 415: Ilse the Lamplighter */for(const id of mouthsIn(this.save,this.rx,this.ry))placeMouth(this.map,id);/* release 217: second mouths of linked dungeons */if(beast){this.map.enemySpawns.push(beast);this.message=`The Questing Beast hunts here. ${questingBeastHoldNote(this.save)}`}{const seenSky=this.save.atlas?.[`${this.rx},${this.ry}`],guidedSky=!!seenSky?.guideVersion&&guideHost(this.save.seed,"skyway",this.rx,this.ry);if((!seenSky||seenSky.skyVersion)&&!this.map.settlement&&(skylandSection(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1)||guidedSky)&&!this.map.objects.some(o=>o.kind==='skyStair')){const skyV=seenSky?.skyVersion||SKYLANDS.version,disc=skyV>=3?buildSkyDiscs(this.map,this.save.seed,this.rx,this.ry,guidedSky):null,top=disc?{x:disc.x-.5,y:disc.y-.75,elev:disc.level,disc:true}:skyV===2?buildSkyway(this.map,this.save.seed,this.rx,this.ry):null;/* release 585: the skyway ascent; 587: floating discs; waymark guides: a guided host with no room for the discs keeps the plain Sky Stair */const spot=skyV>=2&&(top||!guidedSky)?top:this.map.tiles.filter(t=>!t.blocked&&!t.structure&&!t.environment&&!t.buildingId&&t.x>8&&t.x<24&&t.y>8&&t.y<24&&!this.map.objects.some(o=>Math.hypot(o.x-t.x,o.y-t.y)<2)).sort((a,b)=>Math.hypot(a.x-16,a.y-15)-Math.hypot(b.x-16,b.y-15))[0];if(spot&&top)this.map.objects.push({id:`skyway-${this.rx}-${this.ry}`,kind:'skyStair',name:'Skyway',skyway:true,elev:top.elev,...(top.disc?{disc:true}:{}),lore:'At the top of the floating steps a door of pale stone stands in the open air, and behind it is sky.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});else if(spot)this.map.objects.push({id:`sky-stair-${this.rx}-${this.ry}`,kind:'skyStair',name:'Sky Stair',lore:'A stair of pale stone climbs into the open air and stops. Above it, islands drift. The divine challenge is offered to anyone who climbs.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});const annex=spot&&skyAnnexStair(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1),st=annex&&this.map.objects.find(o=>o.kind==='skyStair');if(st){Object.assign(st,{skyAnnex:true,name:`${st.name} · ${SKY_ANNEX.name}`,lore:SKY_ANNEX.messages.stair});this.message=SKY_ANNEX.messages.stair}/* release 678: the Skylands Deep Annex, named before you climb */const rec=spot&&this.save.atlas?.[`${this.rx},${this.ry}`];if(rec&&Array.isArray(rec.sites)&&!rec.sites.some(q=>q.kind==='skyStair'))rec.sites.push({kind:'skyStair',name:st?st.name:top?'Skyway':'Sky Stair',x:spot.x,y:spot.y})}this.placeStairDais()}/* release 571: the Skylands; 2026-11-30: the Ascension Dais at its foot */if(!beast&&!worldBeast){const passing=passingBeastFor(this.save,this.map,this.rx,this.ry,Object.keys(this.save.explored||{}).length);if(passing){this.map.enemySpawns.push(passing);passingSeen(this.save);/* sightings (2026-11-11): one passer between meetings */this.passingNote=`Far off, ${WORLD_BEASTS[passing.passingBeast].name} moves through, bound for ${BEAST_HOMES[WORLD_BEASTS[passing.passingBeast].home].name}. It pays you no mind: it is only passing through, a sight, not a hunt you can follow.`}}/* release 569 */if(beast||worldBeast){}else if(ilse)this.message=ilse.stage===5?"A lamp burns in the meadow with no post beneath it.":"Someone is tending a lamp nearby.";else if(elder)this.message="Something tall and silent walks the road.";else if(note)this.message=note;else if(quill)this.message="A cartographer on a moss grazer is sketching the horizon.";else if(reader)this.message=`${reader.name} walks by, murmuring.`;else if(band&&!this.map.skirmish&&!this.map.settlement)this.message=`${band.title} on the road.`}
     layReliquaries(this.map, this.save, this.reliquaryArea(area)); if (area === "overworld") pityTick(this.save); // progression Phase 6: reliquaries laid where they wait; pity's count starts again when something was gained
     if(area==="overworld")this.secondWayfarerArrive(); // the Second Wayfarer: seen at a distance on the next section of the trail (after the road's own arrivals, so its line is the one shown)
     this.activatedEncounterGroups=new Set;
@@ -4342,6 +4358,7 @@ export class Game {
     }
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
     if (area === 'dungeon' && this.map.skyland) for (const e of this.enemies) this.scaleSkyFoe(e); // release 571
+    if (area === 'dungeon' && this.map.skyland) { const id = this.areaId(), h = dungeonHistory(this.save, id); if (h.resolved && (isDivineRun(id) || this.map.skyIsles || (h.annexNext && isDivineRun(h.annexNext)))) this.raiseVisceraAltar(); } // 2026-11-30: a reload by the way out finds its dais again
     if (area === 'overworld') dropSeedRealms(this.save); // seed realms: a realm left is gone (all but the one the session still holds)
     if (area === 'overworld') { const areas = this.save.session?.areas || {}, hist = this.save.consequences?.dungeons || {}; for (const k of Object.keys(areas)) if (isSkyland(k)) delete areas[k]; for (const k of Object.keys(hist)) if (isSkyland(k)) delete hist[k]; } // release 571: a finished or abandoned Skyland run leaves nothing behind
     // Far Array bosses are tuned to the Wayfarer last, over the depth and boss-form scaling (release 138).
@@ -5622,6 +5639,7 @@ export class Game {
     return Math.max(0, before - Math.max(0, e.hp));
   }
   winderBlinkBlocked(now = this.lastUpdateNow || 0) { const p = this.player; return !(p.hp > 0) || !!(this.mechUp() || this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || aboard(this.save) || striderRiding(this.save) || this.glide || this.swimming || this.map?.underwater || this.fall || this.fallen || this.plunge) || now < (p.stunnedUntil || 0) || this.penned(now); }
+  winderEchoes() { return hostLoadout(this.save, "tool").count("echo"); } // Echo glyphs in the Storm Winder: one more portal a tap each (storm-winder.ts STORM_WINDER.echo)
   winderUsed(now, d, teleport = false) { const p = this.player; this.cancelConsumeVisual("tool"); p.attackUntil = now + (teleport ? 320 : 220); p.meleeUntil = 0; p.meleeStrike = null; const v = stampAttackVisual(p, "emitter", teleport ? 320 : 220, d); if (v) v.toolAppearance = { v: 1, kind: "storm-winder" }; }
   // A found Sky Crash or Storm Winder put in the pack (kept: never salvaged as a spare on the way in).
   storeFoundGear(item) { const r = storeInventoryItem(this.save, normalizeSockets({ ...item }), true); return r?.stored !== false; }
@@ -6130,12 +6148,18 @@ export class Game {
     if (h.skyHold) { const d = this.holdSkyChallenge(); if (d && Math.hypot(this.player.x - d.x, this.player.y - d.y) > DAIS.leave) this.beginSkyChallenge(); return; } // release 686: the first round waits on the dais
     if (this.enemies.some((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.summonedBy && e.kind !== "npc")) { this.skyGap = SKYLANDS.waveGap; return; }
     if ((this.skyGap = (this.skyGap ?? SKYLANDS.waveGap) - dt) > 0) return;
-    h.skyWave = (h.skyWave || 0) + 1; this.skyGap = SKYLANDS.waveGap; const plan = this.map.skyPlan || SKYLANDS.waves; // release 589: the run's own plan
+    const plan = this.map.skyPlan || SKYLANDS.waves; // release 589: the run's own plan
+    if (this.map.skyIsles && (h.skyWave || 0) + 1 < plan.length) { // 2026-11-30: the next round waits on its own island, and the cloud carries you there
+      const I = this.map.skyIsles, k = isleOfRound((h.skyWave || 0) + 1, plan.length, I.length), here = this.playerIsle();
+      if (here !== k) { this.hopToIsle(k); this.skyGap = SKY_ISLES.hop.gap; return; } // a breath to land before they come
+    }
+    h.skyWave = (h.skyWave || 0) + 1; this.skyGap = SKYLANDS.waveGap;
     if (h.skyWave < plan.length) {
-      const spawns = skylandWave(id, h.skyWave, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan);
+      const spawns = this.map.skyIsles ? skyRoundSpawns(this.map, id, h.skyWave, this.map.skyBoss) : skylandWave(id, h.skyWave, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan);
       for (const sp of spawns) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
       const echoes = [...new Set(spawns.filter((q) => q.skyEcho).map((q) => WORLD_BEASTS[q.skyEcho].name))];
       this.message = echoes.length ? `The sky gathers itself into ${echoes.join(" and ")}${spawns.length > echoes.length ? ", and keepers beside" : ""}.` : plan[h.skyWave].boss ? (h.skyWave === plan.length - 1 ? "The sky darkens over the last island. Its keeper comes." : "Keepers step down out of the light.") : "More of them drop out of the open sky.";
+      if (this.map.skyIsles) this.message = `Island ${isleOfRound(h.skyWave, plan.length, this.map.skyIsles.length) + 1} of ${this.map.skyIsles.length}: ${this.message}`;
       return;
     }
     h.resolved = true; h.visitOpen = false; const tier = this.map.skyTier || 0;
@@ -6143,12 +6167,15 @@ export class Game {
     if (skyAnnexNext(id) && isDivineRun(skyAnnexNext(id))) this.raiseVisceraAltar(); // release 682: before the annex's Divine Challenge
     if (skyAnnexNext(id)) { h.annexNext = skyAnnexNext(id); (this.questNotices ||= []).push({ title: `${SKY_ANNEX.name.toUpperCase()} · SKYWAY ${skyAnnexFloor(id)} OF 3 CLEARED`, detail: "the way down is now a stair of cloud to the next island · the reward waits at the top", kind: "quest" }); this.message = SKY_ANNEX.messages.next; this.sync(); return; } // release 678
     const won = completeSkyland(this.save, tier);
-    if (isDivineRun(id)) { const sk = this.save.skylands, got = visceraEarned(h.skyPact || {}); sk.viscera = (Number(sk.viscera) || 0) + got; won.viscera = got; this.raiseVisceraAltar(); } // release 682
+    { const got = visceraPayout(skylandModeOf(id), tier, isDivineRun(id) ? h.skyPact || {} : {}); if (got) { const sk = this.save.skylands; sk.viscera = (Number(sk.viscera) || 0) + got; won.viscera = got; h.skyEarned = got; } } // release 682; 2026-11-30: every clear pays, growing with the Ascension (VISCERA_PAYOUT), once (h.resolved)
+    if (isDivineRun(id) || this.map.skyIsles) this.raiseVisceraAltar(); // the dais by the way out: the next challenge's pact, and the same run again, harder (RERUN)
     if (skylandHops(id)) h.skyHop = true; // release 589: this run's way down is a cloud gate
-    (this.questNotices ||= []).push({ title: "SKYLAND CLEARED", detail: `Ascension ${tier} · +${won.sigils} Ascension Sigil${won.sigils > 1 ? "s" : ""}, +${won.marks} marks${won.weaponSphere || won.armorSphere ? `, ${won.weaponSphere + won.armorSphere} spheres` : ""}${won.viscera ? `, +${won.viscera} ${VISCERA.name}` : ""}`, kind: "quest" });
-    this.message = `The islands fall quiet. You hold ${this.save.skylands.sigils} Ascension Sigil${this.save.skylands.sigils === 1 ? "" : "s"}. ${h.skyHop ? "The way down has become a gate of cloud: it drops you far from where you climbed." : "Take the way back down at the stair's foot."}`;
+    const chest = this.map.objects.find((o) => o.skyChest && o.state === "sealed"); if (chest) chest.state = "closed"; // 2026-11-30: the last island's chest opens
+    (this.questNotices ||= []).push({ title: "SKYLAND CLEARED", detail: `Ascension ${tier} · +${won.marks} marks${won.weaponSphere || won.armorSphere ? `, ${won.weaponSphere + won.armorSphere} spheres` : ""}${won.viscera ? `, +${won.viscera} ${VISCERA.name}` : ""}${chest ? " · the chest is open" : ""}`, kind: "quest" });
+    const offer = rerunOffer(this.save, id), again = offer.tier <= SKYLANDS.maxTier && skylandModeOf(id) && !skyAnnexFloor(id) ? ` Push on at the dais by the way out: Ascension ${offer.tier} costs ${offer.cost} and a clear there pays ${visceraPayout(skylandModeOf(id), offer.tier)}; or cash out.` : "";
+    this.message = `The islands fall quiet.${won.viscera ? ` +${won.viscera} ${VISCERA.name} (you hold ${visceraOf(this.save)}).` : ""}${chest ? " The chest on the last island is open." : ""}${again} ${h.skyHop ? "The way down has become a gate of cloud: it drops you far from where you climbed." : "Take the way back down at the stair's foot."}`;
     { const sk = this.grantSeedFind("skyland", id); if (sk) this.message += ` A ${SEEDS[sk].name} drifts down with the last of them.`; } // travel seeds (SEED_FINDS.skyland)
-    journalOnce(this.save, `skyland-best:${this.save.skylands.best}`, `You cleared a Skyland at Ascension ${tier}. Each climb repays its sigils; the higher stairs ask for more.`, "The Skylands"); this.sync();
+    journalOnce(this.save, `skyland-best:${this.save.skylands.best}`, `You cleared a Skyland at Ascension ${tier}. Pay ${VISCERA.name} at the dais by the way out to run it again, harder and richer.`, "The Skylands"); this.sync();
   }
   // The nearest Wayglass or relay within WAYGLASS_ZONE.reach that can be used, or null.
   // `usable` false (the no-boat zone, release 569): any Wayglass or relay counts, activated or not.
@@ -6224,20 +6251,79 @@ export class Game {
     const id = this.areaId(), h = dungeonHistory(this.save, id); if (!h.skyHold) return { ok: false, message: this.message };
     this.holdSkyChallenge(); h.skyHold = false; h.skyPact = takePact(this.save); const pact = h.skyPact; // the held first round goes, the pact's comes
     this.map.skyPlan = skylandPlan(id, this.save, this.map.skyBoss, pact); if (Object.keys(pact).length) this.map.skyPact = { ...pact }; else delete this.map.skyPact;
-    for (const sp of skylandWave(id, 0, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan)) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
+    for (const sp of this.map.skyIsles ? skyRoundSpawns(this.map, id, 0, this.map.skyBoss) : skylandWave(id, 0, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan)) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
     const d = this.map.objects.find((o) => o.kind === "visceraAltar" && o.start); if (d) { d.start = false; d.actions = d.actions.filter((a) => a !== "begin"); d.lore = `Offerings here now shape your next Divine Challenge.`; }
     this.message = `The Divine Challenge begins: ${pactWords(pact)}.`; this.skyGap = SKYLANDS.waveGap; this.sync();
     return { ok: true, message: this.message };
   }
+  // Tim, 2026-11-30 (skylands.ts SKY_DAIS): "A dais at every Sky Stair, at its foot, before you climb", always there, its costs
+  // and effects written on it. At a plain stair it stands beside the steps; at a skyway, by the first disc (or platform) of the
+  // climb, on open ground clear of them. Laid at load with the stair (an object, never a tile), so every stair has one, old or new.
+  placeStairDais() {
+    const st = this.map?.objects?.find((o) => o.kind === "skyStair"); if (!st || this.map.objects.some((o) => o.kind === "visceraAltar" && o.stairDais)) return null;
+    const foot = this.map.skyDiscs?.[0] || (this.map.skyway?.pads?.[0] ? { x: this.map.skyway.pads[0].x + .5, y: this.map.skyway.pads[0].y + .5 } : { x: st.x, y: st.y }), W = 32, discs = this.map.skyDiscs || [];
+    let best = null, bd = Infinity;
+    for (let y = Math.max(1, Math.floor(foot.y - 5)); y <= Math.min(30, Math.ceil(foot.y + 5)); y++) for (let x = Math.max(1, Math.floor(foot.x - 5)); x <= Math.min(30, Math.ceil(foot.x + 5)); x++) {
+      const t = this.map.tiles[y * W + x], d = Math.hypot(x + .5 - foot.x, y + .5 - (foot.y + 1.2)); // in front of the foot, a little toward the viewer
+      if (!t || t.blocked || t.structure || t.environment || t.buildingId || t.slope || t.elev > 0 || t.skyPlatform || isMarineTile(t) || LETHAL_KINDS.has(t.kind) || Math.hypot(x - st.x, y - st.y) < 1.4) continue;
+      if (discs.some((q) => Math.hypot(x + .5 - q.x, y + .5 - q.y) < q.r + .7) || this.map.objects.some((o) => o !== st && Math.hypot(o.x - x, o.y - y) < 1.3)) continue;
+      if (d < bd) { bd = d; best = { x, y }; }
+    }
+    if (!best) return null;
+    const o = { id: `sky-dais-${this.rx}-${this.ry}`, kind: "visceraAltar", stairDais: true, name: SKY_DAIS.name, lore: SKY_DAIS.lore, x: best.x, y: best.y, state: "lit", actions: SKY_DAIS.modes.map((m) => `declare:${m}`) };
+    this.map.objects.push(o); return o;
+  }
   // Release 682 (skylands.ts VISCERA): the Ascension Dais, raised beside the way out of a cleared Divine Challenge (and at the top
   // of the annex's second skyway): offerings there shape the pact for the next Divine Challenge.
   raiseVisceraAltar() {
-    if (!this.map || this.map.objects.some((o) => o.kind === "visceraAltar")) return null;
-    const exit = this.map.objects.find((o) => o.kind === "exit") || this.map.entry || { x: 18, y: 26 }, w = mapWidth(this.map, "dungeon");
+    if (!this.map || this.map.objects.some((o) => o.kind === "visceraAltar" && o.exitDais)) return null; // 2026-11-30: one by the way out, even where the start dais stands
+    const exit = this.map.objects.find((o) => o.skyFinal) || this.map.objects.find((o) => o.kind === "exit") || this.map.entry || { x: 18, y: 26 }, w = mapWidth(this.map, "dungeon"); // on islands, by the last island's way down
     const spot = this.map.tiles.filter((t) => !t.blocked && !t.environment && footprintOpen(this.map, w, t.x, t.y) && !this.map.objects.some((o) => Math.hypot(o.x - t.x, o.y - t.y) < 1.5)).sort((a, b) => Math.abs(Math.hypot(a.x - exit.x, a.y - exit.y) - 2.5) - Math.abs(Math.hypot(b.x - exit.x, b.y - exit.y) - 2.5) || a.y - b.y || a.x - b.x)[0];
     if (!spot) return null;
-    const o = { id: `viscera-altar-${this.areaId()}`, kind: "visceraAltar", name: "Ascension Dais", lore: `A pedestal of pale stone, warm to the touch. Offer ${VISCERA.name} here and your next Divine Challenge answers: stronger, longer, lighter, or with other echoes drawn. Pact: ${pactWords(this.save.skylands?.pact || {})}.`, x: spot.x, y: spot.y, state: "open", actions: ["offer:might", "offer:round", "offer:reroll", "offer:lighten"] };
+    const again = rerunnable(this.areaId()) && !skyAnnexNext(this.areaId()); // 2026-11-30: the same Skyland again, one Ascension up (RERUN)
+    const o = { id: `viscera-altar-${this.areaId()}`, kind: "visceraAltar", exitDais: true, runId: this.areaId(), name: "Ascension Dais", lore: `A pedestal of pale stone, warm to the touch. Offer ${VISCERA.name} here and your next Divine Challenge answers: stronger, longer, lighter, or with other echoes drawn. Pact: ${pactWords(this.save.skylands?.pact || {})}.${again ? ` This clear paid ${Number(dungeonHistory(this.save, this.areaId()).skyEarned) || 0} ${VISCERA.name}. Push on, or cash out: pay to run this Skyland again, several Ascensions up at once if you like, for harder foes, more islands and a bigger payout each clear (${[0, 1, 2, 3, 5].filter((k) => skylandTierOf(this.areaId()) + k <= SKYLANDS.maxTier).map((k) => `+${k}${k ? "" : " (the same Ascension)"}: costs ${rerunJumpCost(skylandTierOf(this.areaId()), k)}, a clear pays ${visceraPayout(skylandModeOf(this.areaId()), skylandTierOf(this.areaId()) + k)}`).join("; ")}; only what you can pay is offered).` : ""}`, x: spot.x, y: spot.y, state: again ? "lit" : "open", actions: [...(again ? ["rerun:1"] : []), "offer:might", "offer:round", "offer:reroll", "offer:lighten"], ...(again ? { rerun: true } : {}) };
     this.map.objects.push(o); return o;
+  }
+  // Tim, 2026-11-30 (skylands.ts RERUN): "the dais by the exit lets you pay Viscera to run it again at a harder level, repeatedly".
+  // The run becomes the next Ascension of itself: a new run id (same stair, same mode, on islands), its own history, the stair's
+  // return kept, so the way down, a death or a Crossing Sigil still lead where they did. The price is paid here, once; the cleared
+  // run's rewards were paid at its clear and its record is dropped. A canopy door's far crown (skySummitRoute) carries on.
+  rerunSkyland(steps = 1) {
+    const id = this.areaId(), h = dungeonHistory(this.save, id), offer = rerunOffer(this.save, id, !!h.resolved, steps);
+    if (!offer.ok || skyAnnexNext(id)) { this.message = offer.message || "This dais shapes the next Divine Challenge only."; return { ok: false, message: this.message }; }
+    const sk = ensureSkylands(this.save); sk.viscera = visceraOf(this.save) - offer.cost; sk.runs++;
+    const next = rerunId(id, sk.runs, steps), route = "skySummitRoute" in h ? h.skySummitRoute : undefined;
+    this.snapshotArea(); delete (this.save.session.areas || {})[id]; delete this.save.consequences.dungeons[id];
+    this.save.session.activeDungeonId = next; this.save.session.activeDungeonLevelId = null;
+    const nh = dungeonHistory(this.save, next); nh.gatePredatorSpawnThreshold = 0; nh.skyWave = 0; nh.visits++; nh.visitOpen = true; if (route !== undefined) nh.skySummitRoute = route;
+    if (isDivineRun(next)) { if (visceraOf(this.save) > 0) nh.skyHold = true; else nh.skyPact = takePact(this.save); } // as a climb into a Divine Challenge (release 682; 686)
+    Object.assign(this, { projectiles: [], effects: [], skyGap: SKYLANDS.waveGap });
+    this.loadArea("dungeon"); this.player.x = this.map.entry?.x ?? 18; this.player.y = (this.map.entry?.y ?? 27) - 1; relocateIfStranded(this.player, this.map, mapWidth(this.map, "dungeon")); this.settleArrival();
+    this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, (this.lastUpdateNow || 0) + SKY_ISLES.hop.invulnerable);
+    this.message = `The dais drinks ${offer.cost} ${VISCERA.name} and the sky folds back on itself: Ascension ${offer.tier}${steps ? ", everything here stronger" : ", the same again"}. ${visceraOf(this.save)} ${VISCERA.name} left.`;
+    (this.questNotices ||= []).push({ title: `ASCENSION ${offer.tier}`, detail: `${SKY_MODES.names[skylandModeOf(next)]} · ${this.map.skyIsles?.length || 1} islands · harder, and richer`, kind: "quest" }); this.sync();
+    return { ok: true, message: this.message };
+  }
+  // The island the Wayfarer stands on (skylands.ts SKY_ISLES), -1 on a bridge or off the islands.
+  playerIsle() { const W = mapWidth(this.map, "dungeon"), t = this.map?.tiles?.[Math.floor(this.player.y + .75) * W + Math.floor(this.player.x + .5)]; return Number.isInteger(t?.skyIsle) ? t.skyIsle : -1; }
+  // The cloud lifts the Wayfarer onto island `k`, at its landing on the near side (a moment of grace, nothing in flight follows).
+  hopToIsle(k) {
+    const q = this.map.skyIsles?.[k]; if (!q) return false; const from = { x: this.player.x, y: this.player.y };
+    Object.assign(this.player, { x: q.landing.x, y: q.landing.y }); relocateIfStranded(this.player, this.map, mapWidth(this.map, "dungeon"));
+    this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, (this.lastUpdateNow || 0) + SKY_ISLES.hop.invulnerable); this.projectiles = [];
+    (this.glyphVisuals ||= []).push({ kind: "arc", x: from.x + .5, y: from.y + .45, tx: q.landing.x + .5, ty: q.landing.y + .45, color: "#fff4d6", life: .5, max: .5 });
+    this.message = `The island falls quiet, and the cloud lifts you across to island ${k + 1} of ${this.map.skyIsles.length}.`; this.sync(); return true;
+  }
+  // The last island's chest (SKY_ISLES.chest): sealed until the run is cleared, then opened once (history.skyChest): items by
+  // the Ascension, each made at the Wayfarer's level plus `levelPerTier` a tier.
+  openSkyChest(o) {
+    const h = dungeonHistory(this.save, this.areaId()), C = SKY_ISLES.chest, tier = this.map.skyTier || 0;
+    if (h.skyChest || o.state === "used") { o.state = "used"; this.message = "The chest is empty."; return { ok: false, message: this.message }; }
+    if (!h.resolved) { this.message = "The chest is sealed with cloud. It opens when the islands fall quiet."; return { ok: false, message: this.message }; }
+    h.skyChest = true; o.state = "used"; const n = Math.min(C.maxItems, C.items + Math.floor(tier / C.perTiers));
+    for (let i = 0; i < n; i++) this.obtainDrop("skyland-chest", false, false, tier * C.levelPerTier);
+    this.message = `The Skyland Chest opens: ${n} piece${n > 1 ? "s" : ""} of gear, made for Ascension ${tier}.`; this.stampCachePickupVisual("chest"); this.sync();
+    return { ok: true, message: this.message };
   }
   // Release 678 (skylands.ts SKY_ANNEX): up from a cleared annex floor to the next. The stair's return is kept, so a death or the
   // way down still leads back to it; the Ascension carries on and no sigils are spent again.
@@ -6529,7 +6615,8 @@ export class Game {
       this.message = `${o.name}: you find a Bathysal Lens. ${canDive(this.save) ? "With your rig, you can now dive at dive buoys." : "A Shipwright's dive rig would let you dive."}`;
       this.sync(); return { ok: true, message: this.message };
     }
-    if (!action && ["npc", "dungeon", "shrine", "relayTerminal","relayNode","shelterMerchant","traveler","displacementDevice","elitePortal","viewport","townKeeper"].includes(o.kind)) {
+    if (o.kind === "dungeon" && o.dungeonType === "canyon" && (!action || action === "enter") && this.craterSealed(o)) { this.message = CRATER_GATE.messages.sealed; return { ok: false, sealed: true, message: this.message }; } // 2026-11-30: no way in before the robot
+    if (!action && ["npc", "dungeon", "shrine", "relayTerminal","relayNode","shelterMerchant","traveler","displacementDevice","elitePortal","viewport","townKeeper","visceraAltar"].includes(o.kind)) { // 2026-11-30: an Ascension Dais opens its choices (Act once paid for the first offering at once)
       this.interactionRequested = o.id;
       return {
         ok: true,
@@ -6558,6 +6645,8 @@ export class Game {
     if (o.kind === "tornPage") { const r = readTornPage(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `torn-page:${o.reading}`, `A torn page: "${r.text}…"`, "The Torn Pages"); if (r.done) { journalOnce(this.save, "torn-page:book", PAGES_FINAL, "The Torn Pages"); this.settleArcana(); } } this.sync(); return r; } // release 595
     if (o.kind === "threadRelic") { const r = readThreadRelic(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `thread:${o.thread}:${o.index}`, r.text, r.title); if (r.first && o.index === 0 && !r.done && THREAD_TRAILS[o.thread]) { setCompassChoice(this.save, { follow: { kind: "quest", id: trailFollowId(o.thread) } }); /* taking up a followed thread is choosing it (thread-trails.ts) */ const at = trailPlace(this.save, o.thread); (this.questNotices ||= []).push({ title: THREAD_TRAILS[o.thread].notice, detail: `${r.title}${at ? ` · section ${at.rx}, ${at.ry}` : ""}`, kind: "quest" }); } if (r.done) { journalOnce(this.save, `thread:${o.thread}:end`, r.ending, r.title); (this.questNotices ||= []).push({ title: "QUEST COMPLETE", detail: `${r.title} · the thread is whole`, kind: "quest" }); this.settleArcana(); } } this.sync(); return r; } // release 627
     if (o.kind === "visceraAltar" && action === "begin") return this.beginSkyChallenge(); // release 686
+    if (o.kind === "visceraAltar" && /^rerun(:\d+)?$/.test(String(action))) return this.rerunSkyland(action === "rerun" ? 1 : Number(String(action).split(":")[1])); // 2026-11-30: the same Skyland again, `+K` Ascensions harder (RERUN)
+    if (o.kind === "chest" && o.skyChest && this.map?.skyland) return this.openSkyChest(o); // 2026-11-30: the last island's chest
     if (o.kind === "crackedBell") { if (o.state === "rung") { this.message = `A rung bell. It hangs quiet, and a little warm.`; return { ok: true, message: this.message }; } const r = ringBell(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `bell:${o.bell}`, `A cracked bell rang for ${BELL_GLIMPSES[o.bell].who}. ${BELL_GLIMPSES[o.bell].lines.join(" ")}`, "The Seven Bells"); if (r.done) { journalOnce(this.save, "bell:door", r.message.slice(r.message.indexOf("Seven figures")), "The Seven Bells"); this.settleArcana(); } } this.sync(); return r; } // release 431
     if (o.kind === "ilse") { const r = meetIlse(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, `ilse:${o.stage}`, `${o.name}: ${r.message}`, "Ilse, the Lamplighter"); return r; } // release 415
     if (o.kind === "warpDais") return this.useWarpDais(o); // release 301
@@ -6600,7 +6689,7 @@ export class Game {
       const summit = r.canopy && this.save.atlas?.[`${this.rx},${this.ry}`]?.skySummitVersion === 1;
       const summitRoute = summit ? this.planSkySummit() : null;
       if (summit && !summitRoute) return { ok: false, message: (this.message = "The cloud beyond the door is still. No other crown answers this crossing yet.") };
-      const b=beginSkyland(this.save,{rx:this.rx,ry:this.ry},r.tier,r.mode);/* 631: the canopy's door is always a cloud hold */if(!b.ok){this.message=b.message;return{ok:false,message:b.message}}
+      const chosen=r.canopy||o.skyAnnex?null:takeDeclared(this.save);/* Tim, 2026-11-30: a Deep Annex stair climbs its own skyways; a paid choice waits for the next ordinary stair *//* 2026-11-30: what the stair dais was paid for (SKY_DAIS), taken up by this climb */const b=beginSkyland(this.save,{rx:this.rx,ry:this.ry},r.tier,chosen||r.mode);/* 631: the canopy's door is always a cloud hold */if(!b.ok){this.message=b.message;return{ok:false,message:b.message}}if(chosen)b.message=`As you chose at the dais: ${b.message}`;else if(o.skyAnnex&&declaredMode(this.save))b.message=`${b.message} The choice you paid for at the dais waits for an ordinary Sky Stair.`;
       if(b.gate){this.skyHop(b.id,b.message);return{ok:true,message:this.message}}/* release 589: a sky gate */
       this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDungeonId=b.id;this.save.session.activeDungeonLevelId=null;
       const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
@@ -9358,7 +9447,7 @@ export class Game {
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
       if (e.skyEcho && WORLD_BEASTS[e.skyEcho]) { tuneWorldBeast(c, this.save, e.skyEcho, characterStats(this.save)); delete c.worldBeast; const n = Math.max(1, Math.min(3, e.skyEchoes || 1)) - 1, S = SKY_MODES.echoShare; c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * S.hp[n])); c.damage = Math.max(1, Math.round(c.damage * S.damage[n])); c.skyEcho = e.skyEcho; } // release 589: an echo, not the beast
-      if (e.dungeonRole === "skyland") Object.assign(c, { skyRole: skyRoleOf(e), skyEchoes: Math.max(1, Math.min(3, e.skyEchoes || 1)) }); // release 688: set from the Wayfarer's level in scaleSkyFoe
+      if (e.dungeonRole === "skyland") Object.assign(c, { skyRole: skyRoleOf(e), skyEchoes: Math.max(1, Math.min(3, e.skyEchoes || 1)), ...(e.skyLoot ? { skyLoot: Math.max(0, Math.min(3, Number(e.skyLoot) || 0)) } : {}) }); // release 688: set from the Wayfarer's level in scaleSkyFoe
       if (e.worldBeast || e.questingBeast) { const share = Number(e.worldBeast ? takeCarriedWounds(this.save, e.worldBeast) : this.save.questingBeast?.active?.hpShare); if (share > 0 && share < 1) c.hp = Math.max(1, Math.round(c.maxHp * share)); } // release 423: it keeps the wounds you gave it (2026-11-30: and a claim's, carried for the rest of its window)
       if(e.astralCompanionOf){if(e.astralRole==='ally'){tuneWorldBeast(c,this.save,'voidWalker',characterStats(this.save));delete c.worldBeast;}Object.assign(c,{astralCompanionOf:e.astralCompanionOf,astralRole:e.astralRole,astralAllyOf:e.astralAllyOf,noRewards:!!e.noRewards,astralMountWanted:!!e.astralMountWanted});} // release 235
       if (e.retreating) Object.assign(c, { retreating: true, aggro: true, untargetable: true }); // release 239: fleeing through
@@ -9967,6 +10056,7 @@ export class Game {
     if (this.area === "dungeon" && String(e.id).endsWith(":guardian") && !e.illusion && !e.summonedBy && this.map?.building?.pentagon && this.map.building.vault) this.openPentagonFinale(); // the Regent falls: the vault's wall opens (PENTAGON.finale)
     if (e.pentFinaleBeast && this.area === "dungeon" && this.map?.pentArena && !e.summonedBy && !e.illusion && !e.noRewards) this.pentagonArenaWon(e); // the Stillworks' beast falls: the seam opens (pentagon-arena.ts)
     if (e.roofDweller && e.roofBase) { const H = dungeonHistory(this.save, `${e.roofBase}:f1`); H.roofSlain = [...new Set([...(H.roofSlain || []), e.id])]; } // a roof dweller slain stays slain
+    if (e.skyLoot && e.skyEcho && !e.summonedBy && this.map?.skyland) { const L = SKY_ISLES.echoLoot; for (let i = 0; i < e.skyLoot; i++) this.obtainDrop(`skyecho:${e.skyEcho}`, false, false, (this.map.skyTier || 0) * L.levelPerTier); e.skyLoot = 0; this.glyphNotice ||= `The echo of ${WORLD_BEASTS[e.skyEcho]?.name || "a beast"} leaves something behind: it is in your Pack.`; } // 2026-11-30: echoes on the islands drop loot (SKY_ISLES.echoLoot), once
     if(e.noRewards){e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
     this.questKill(e); // progression Phase 8: a quest's step may count this foe (quest-places.ts questEvent)
@@ -10131,9 +10221,14 @@ export class Game {
     const w=Math.max(1,Number(m.width)||32),t=m.tiles?.[Math.floor(p.y+.75)*w+Math.floor(p.x+.5)];return !(t&&(t.courtyard===true||t.openAir===true||t.pentRoof===true||t.pentBalcony===true||t.kind==="yardGrass"));
   }
   closeViewAttackBufferEligible(now = 0) {
-    return (this.closeViewActionEligible() || !!this.swingWeaponKind() /* melee-swing.ts: the Cleaver's press buffers the same in every area and view */) && !this.fistsEquipped() && this.save.activeWeaponSlot !== "secondary"
-      && !this.cursed("attack", now) && !this.penned(now);
+    return (this.closeViewActionEligible() || !!this.swingWeaponKind() /* melee-swing.ts: the Cleaver's press buffers the same in every area and view */) && this.attackBufferBase(now);
   }
+  // The early-press grace (ACTION_MOTION.attackBufferMs) in every view (Tim, 2026-11-30: Standard View gets Close View's grace, so
+  // every tap counts toward a weapon art's presses): one slot, taken when the weapon is ready, never sooner. The Iron Fists keep
+  // their own gate (fistPress, IRON_FISTS.buffer); the tool slot, a curse on Attack and being penned refuse it, as in Close View.
+  // The Quandrix Staff keeps its own press outside Close View (quandrixPress: a tap in its cadence casts at the cadence, release 1062).
+  attackBufferBase(now = 0) { return !this.fistsEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
+  attackBufferEligible(now = 0) { return this.attackBufferBase(now) && (!this.quandrixEquipped() || this.closeViewActionEligible()); }
   ordinaryCloseViewBody() {
     const active = this.save.magicSkills?.active;
     return this.closeViewActionEligible() && !this.mechUp() && !this.mountRide() && !aboard(this.save)
@@ -10414,7 +10509,7 @@ export class Game {
   tickAttackBuffer(now = 0, input = null, dt = 0) {
     if (!(this.attackBufferUntil > 0)) return false;
     const ready0=this.player.attackReadyAt||0,lapsed=now>this.attackBufferUntil&&!(ready0<=this.attackBufferUntil&&ready0>now-Math.max(0,Number(dt)||0)*1000); // 2026-11-30: the weapon came ready within this frame's step and inside the window: the press is still owed (a press 104-120 ms early left a window narrower than a frame, and was often lost)
-    const eligible=this.attackBufferToolUse?((this.closeViewActionEligible()||this.fistsEquipped())&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)):this.attackBufferHoldOnly?this.heldPressEligible(now)/* PRIMARY_PRESS.heldWaitMs: a held press, any view */:this.closeViewAttackBufferEligible(now);
+    const eligible=this.attackBufferToolUse?((this.closeViewActionEligible()||this.fistsEquipped())&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)):this.attackBufferHoldOnly?this.heldPressEligible(now)/* PRIMARY_PRESS.heldWaitMs: a held press, any view */:this.attackBufferEligible(now)/* every view (Tim, 2026-11-30) */;
     if (lapsed || !eligible) { this.clearAttackBuffer(); return false; }
     if(this.attackBufferHoldOnly&&!input?.held?.('attack')){this.clearAttackBuffer();return false;} // IRON_FISTS.holdWait: an early press let go before its step could begin
     if(this.toolUseBlocksPrimary())return false;
@@ -12089,7 +12184,7 @@ export class Game {
     H.shellVault = shellVaultReward(B.base); this.reliquaryHere("shellVault", `${B.base}:vault`); // Phase 6: the first is certain
     if (H.shellVault === "tesseract") return this.awardTesseract(`${B.base}:vault`, "labyrinth");
     ensureSkylands(this.save); const n = TURTLE_SHELL.vault.viscera; this.save.skylands.viscera = (Number(this.save.skylands.viscera) || 0) + n;
-    this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${n} · from the heart of the shell · spend it in the Skylands' Divine Challenge`, kind: "discovery" };
+    this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${n} · from the heart of the shell · spend it at the Ascension Dais at a Sky Stair's foot`, kind: "discovery" };
     this.message = `${this.message ? this.message + " " : ""}In the heart of the shell: ${n} Divine Viscera.`; journalOnce(this.save, `shell-viscera:${B.base}`, `${n} Divine Viscera, from the heart of the Mountain Turtle's shell.`, TURTLE_SHELL.gate);
     return { viscera: n };
   }
@@ -12226,34 +12321,46 @@ export class Game {
     this.message = `${this.message ? this.message + " " : ""}A Tesseract glyph for the Pentagon's completion: ${g.name}. Set it in Glyphs.`;
     (this.questNotices ||= []).push({ title: C.notice, detail: `${K?.sigil || ""} ${g.name}`.trim(), kind: "discovery" }); return g;
   }
-  // The dais (PENTAGON.finale.reroll): per Pentagon, one free reroll of a line on a Tesseract glyph you carry, then one more for
-  // Divine Viscera; then only Transit. Act opens its choices while a reroll is left (a pick list: a glyph, then its line);
-  // otherwise Act is Transit. The count is kept on the base floor's history (`pentRerolls`). Each reroll is a hash of the seed,
-  // the Pentagon, the reroll's index, the glyph and the line (tesseracts.ts rerollTesseractLine): reloading never changes it.
-  daisRerolls() { const P = parsePentagonFinaleId(this.areaId()), R = PENTAGON.finale.reroll; if (!P) return { P: null, used: 0, left: 0 }; const H = dungeonHistory(this.save, `${P.base}:f1`), used = Math.max(0, Math.floor(Number(H.pentRerolls) || 0)); return { P, H, used, left: Math.max(0, R.free + R.paid - used), paid: used >= R.free }; }
-  daisGlyphs() { ensureTesseracts(this.save); const T = this.save.tesseracts, set = T.slots.filter(Boolean); return [...T.owned].sort((a, b) => (set.includes(b.uid) ? 1 : 0) - (set.includes(a.uid) ? 1 : 0) || Number(b.uid.slice(1)) - Number(a.uid.slice(1))).slice(0, PENTAGON.finale.reroll.list); }
+  // The dais (PENTAGON.finale.reroll): per Pentagon, one free reroll of a line on a Tesseract glyph you carry; after it (2026-11-30,
+  // Tim: Tesseracts refined "by rerolling specific attributes... paid in Divine Viscera") a line refined for Divine Viscera at the
+  // price the Forge and the smiths ask (tesseract-refine.ts), as often as the Wayfarer pays; it replaces the one paid reroll the dais
+  // gave before. Act opens its choices while the free reroll is left, or a refinement is affordable; otherwise Act is Transit. The
+  // free count is kept on the base floor's history (`pentRerolls`). Each cut is a hash of the seed and its source (the free one: the
+  // Pentagon, the reroll's index, the glyph and the line, tesseracts.ts rerollTesseractLine; a refinement: the glyph, its refinement
+  // count and the line): reloading never changes it.
+  daisRerolls() { const P = parsePentagonFinaleId(this.areaId()), R = PENTAGON.finale.reroll; if (!P) return { P: null, used: 0, free: 0 }; const H = dungeonHistory(this.save, `${P.base}:f1`), used = Math.max(0, Math.floor(Number(H.pentRerolls) || 0)); return { P, H, used, free: Math.max(0, R.free - used) }; }
+  daisGlyphs() { return refineView(this.save, PENTAGON.finale.reroll.list).glyphs.map((v) => this.save.tesseracts.owned.find((q) => q.uid === v.uid)).filter(Boolean); }
   refreshDais(o = this.map?.objects?.find((q) => q.kind === "pentDais")) {
-    if (!o) return null; const F = PENTAGON.finale, R = F.reroll, r = this.daisRerolls(), glyphs = r.left ? this.daisGlyphs() : [], cost = r.paid ? ` (${R.viscera} Divine Viscera)` : " (free)", labels = { transit: "Transit" };
+    if (!o) return null; const F = PENTAGON.finale, r = this.daisRerolls(), glyphs = this.daisGlyphs(), held = visceraNow(this.save), labels = { transit: "Transit" };
+    const cost = (g) => (r.free ? " (free)" : ` (refine: ${refinePrice(g)} Divine Viscera; you hold ${held})`);
     let actions = ["transit"]; const g = o.pick && glyphs.find((q) => q.uid === o.pick); if (!g) o.pick = null;
-    if (g) { actions = [...g.lines.map((l, i) => { const a = `reroll:${g.uid}:${i}`; labels[a] = `Cut again: ${tesseractLine(l)}${cost}`; return a; }), "pick:", "transit"]; labels["pick:"] = "Choose another glyph"; }
-    else for (const q of glyphs) { const a = `pick:${q.uid}`; labels[a] = `Reroll a line of ${q.name}${cost}`; actions.push(a); }
+    if (g) { actions = [...g.lines.map((l, i) => { const a = `reroll:${g.uid}:${i}`; labels[a] = `${r.free ? "Cut again" : "Refine"}: ${tesseractLine(l)}${!r.free && refineAtBest(l) ? " (at its best)" : cost(g)}`; return a; }), "pick:", "transit"]; labels["pick:"] = "Choose another glyph"; }
+    else for (const q of glyphs) { const a = `pick:${q.uid}`; labels[a] = `${r.free ? "Reroll" : "Refine"} a line of ${q.name}${cost(q)}`; actions.push(a); }
     o.actions = actions; o.actionLabels = labels;
-    o.lore = `${F.messages.dais} ${r.left ? `${r.left} reroll${r.left > 1 ? "s" : ""} of a Tesseract glyph's line left here: ${r.paid ? `this one for ${R.viscera} Divine Viscera` : `the first free, the next for ${R.viscera} Divine Viscera`}.` : F.messages.rerollsDone}`;
+    o.lore = `${F.messages.dais} ${r.free ? `One free reroll of a Tesseract glyph's line is left here; after it, ${REFINE_WORDS}` : `The free reroll is spent. ${REFINE_WORDS[0].toUpperCase()}${REFINE_WORDS.slice(1)}`} You hold ${held} Divine Viscera.`;
     return o;
   }
   pentagonDais(o, action) {
-    const F = PENTAGON.finale, R = F.reroll, r = this.daisRerolls(), done = (message, ok = true) => { this.refreshDais(o); this.message = message; this.sync(); return { ok, message }; };
-    if (!action || action === "transit") { if (!action && r.left && this.daisGlyphs().length) { this.refreshDais(o); this.interactionRequested = o.id; return { ok: true, message: (this.message = F.messages.reroll) }; } return this.pentagonTransit(o); }
-    if (action.startsWith("pick:")) { o.pick = action.slice(5) || null; return done(o.pick ? F.messages.reroll : F.messages.reroll); }
+    const F = PENTAGON.finale, r = this.daisRerolls(), done = (message, ok = true) => { this.refreshDais(o); this.message = message; this.sync(); return { ok, message }; };
+    if (!action || action === "transit") { const glyphs = action ? [] : this.daisGlyphs(); if (!action && glyphs.length && (r.free || glyphs.some((q) => visceraNow(this.save) >= refinePrice(q)))) { this.refreshDais(o); this.interactionRequested = o.id; return { ok: true, message: (this.message = F.messages.reroll) }; } return this.pentagonTransit(o); }
+    if (action.startsWith("pick:")) { o.pick = action.slice(5) || null; return done(F.messages.reroll); }
     const m = /^reroll:(t\d+):(\d+)$/.exec(action); if (!m) return done("That action is not available.", false);
-    if (!r.left) return done(F.messages.rerollsDone, false);
     ensureTesseracts(this.save); const g = this.save.tesseracts.owned.find((q) => q.uid === m[1]), i = Number(m[2]); if (!g?.lines?.[i]) return done(F.messages.noTesseract, false);
-    if (r.paid) { ensureSkylands(this.save); const have = Number(this.save.skylands.viscera) || 0; if (have < R.viscera) return done(`${F.messages.needViscera}: ${R.viscera} (you have ${have}).`, false); this.save.skylands.viscera = have - R.viscera; }
+    if (!r.free) { const q = this.refineTesseractLine(g.uid, i, "dais"); o.pick = null; return done(q.message, q.ok); } // 2026-11-30: past the free one, a refinement
     const line = rerollTesseractLine(this.save.seed, `${r.P.base}:reroll${r.used}:${g.uid}:${i}`, g, i); if (!line) return done(F.messages.rerollsDone, false);
     const before = tesseractLine(g.lines[i]); g.lines[i] = line; r.H.pentRerolls = r.used + 1; o.pick = null;
     journalOnce(this.save, `pentagon-dais-reroll:${r.P.base}:${r.used}`, `${F.messages.rerolled} (${g.name}): ${before} became ${tesseractLine(line)}.`, PENTAGON.name);
     this.defeatNotice = { title: "THE DAIS CUTS AGAIN", detail: `${g.name} · ${tesseractLine(line)}`, kind: "discovery" };
-    return done(`${F.messages.rerolled}: ${before} becomes ${tesseractLine(line)}.${r.paid ? ` (${R.viscera} Divine Viscera spent.)` : ""}`);
+    return done(`${F.messages.rerolled}: ${before} becomes ${tesseractLine(line)}.`);
+  }
+  // Tesseract refinement (tesseract-refine.ts; 2026-11-30): one line of a glyph cut again for Divine Viscera, at Sela's forge, a
+  // town smith or the dais (`where`, for the Journal only). The price rises per glyph; the roll is fixed by the glyph's count.
+  refineTesseractLine(uid, i, where = "forge") {
+    const r = refineTesseract(this.save, uid, i); this.message = r.message; if (!r.ok) return r;
+    const g = this.save.tesseracts.owned.find((q) => q.uid === uid), at = { forge: "Sela's forge", smith: "a smith's anvil", dais: "the Transit dais" }[where] || "the forge";
+    journalOnce(this.save, `tesseract-refine:${uid}:${r.refines}`, `${g.name}, refined at ${at} for ${r.cost} Divine Viscera: ${r.improved ? `${r.before} improved to ${r.after}` : `${r.before} held (rolled ${r.rolled})`}.`, "Tesseract glyphs");
+    this.defeatNotice = { title: r.improved ? "TESSERACT REFINED" : "THE LINE HOLDS", detail: r.improved ? `${g.name} · ${r.after}` : `${r.before} held (rolled ${r.rolled})`, kind: "discovery" }; this.sync?.();
+    return r;
   }
   // The dais: Transit, to the Pentagon's front door (its first gate, outside) and nowhere else.
   pentagonTransit(o) {
@@ -12553,7 +12660,7 @@ export class Game {
     const rec = riteRecord(this.save, this.rx, this.ry); if (rec.bloom) return { ok: false, message: (this.message = "The bloom is spent.") };
     rec.bloom = true; this.map.objects = this.map.objects.filter((q) => q !== o);
     ensureSkylands(this.save); this.save.skylands.viscera = (Number(this.save.skylands.viscera) || 0) + ASCENDANCY.viscera;
-    this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${ASCENDANCY.viscera} · spend it in the Skylands' Divine Challenge`, kind: "discovery" };
+    this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${ASCENDANCY.viscera} · spend it at the Ascension Dais at a Sky Stair's foot`, kind: "discovery" };
     this.message = ASCENDANCY.messages.gathered(ASCENDANCY.viscera); this.sync(); return { ok: true, message: this.message };
   }
   // Release 677 (the-deep.ts): a Deep Shaft in a section first seen from now on; it offers floor 1 and each checkpoint reached.
@@ -12647,8 +12754,14 @@ export class Game {
     if (!at) return null;
     const o = sealed ? { id: `canyon-crater-${this.rx}-${this.ry}`, kind: "ruinMarker", name: "Collapsed Crater", lore: "The crater has fallen in on itself. Whatever lay at its bottom is buried for good.", x: at.x, y: at.y, state: "quiet", actions: ["inspect"] }
       : { id: `canyon-crater-${this.rx}-${this.ry}`, kind: "dungeon", dungeonId: id, dungeonType: "canyon", name: CANYON.name, identity: "a crater where something divine fell", x: at.x, y: at.y, state: "open", actions: ["enter", "bypass"], landmark: true, lore: CANYON.messages.entrance };
-    this.map.objects.push(o); if (!sealed && !this.message) this.message = CANYON.messages.entrance; return o;
+    this.map.objects.push(o); if (!sealed && !this.message) this.message = this.craterSealed(o) ? CRATER_GATE.messages.sealed : CANYON.messages.entrance; return o; // 2026-11-30: before the robot its mouth is sealed with hard clay (crater-gate.ts), read when used: the generated door is never changed
   }
+  // 2026-11-30 (Tim: "The canyons should only be available after you get the robot"; crater-gate.ts). Whether the robot is the
+  // Wayfarer's (its gate met, or one already built), and whether the crater's door is sealed with hard clay now (before the robot:
+  // visible, named, no way in). Derived each time it is read, never written on the door, so unlocking the robot opens it at once.
+  robotReady() { return robotHeld(this.save, apertureTier(this.save.perception?.aperture || 0)); }
+  craterSealed(o) { return !!o && o.kind === "dungeon" && o.dungeonType === "canyon" && !this.robotReady(); } // derived, never stored on the object (explored ground regenerates byte for byte)
+
   // Pushing into a clod drills it; strain settles on the rest. Breaking a red clod caves in.
   drillAhead(x, y, dt, now) {
     const st = (this.canyonDrill ||= {});
@@ -12688,7 +12801,7 @@ export class Game {
     const h = ensureCanyonHistory(dungeonHistory(this.save, this.areaId())); if (h.pulled || o.state === "pulled") return { ok: false, message: (this.message = "The wreck is empty now: only fossil and dust.") };
     h.pulled = true; o.state = "pulled"; o.actions = []; const hist = dungeonHistory(this.save, this.areaId()); hist.resolved = true; hist.guardianDefeated = true;
     ensureSkylands(this.save); this.save.skylands.viscera = (Number(this.save.skylands.viscera) || 0) + CANYON.viscera;
-    this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${CANYON.viscera} · spend it in the Skylands' Divine Challenge`, kind: "discovery" };
+    this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${CANYON.viscera} · spend it at the Ascension Dais at a Sky Stair's foot`, kind: "discovery" };
     journalOnce(this.save, `canyon-wreck:${this.areaId()}`, CANYON.messages.pulled(CANYON.viscera), "Canyon Craters");
     this.message = CANYON.messages.pulled(CANYON.viscera); this.sync(); return { ok: true, message: this.message };
   }
@@ -13270,9 +13383,9 @@ export class Game {
     return t.text;
   }
   // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
-  obtainDrop(src, ordinaryMonster = false, rankAndFile = false) {
+  obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
     const n = this.save.dropCounter++;
-    const deep = this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0; // release 677: deeper loot, only near your deepest floor
+    const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0); // release 677: deeper loot, only near your deepest floor
     const orrery = APERTURE_BANDS.indexOf(apertureBand(this.save.perception?.aperture || 0)) >= ORRERY_LOOT.band ? ORRERY_LOOT.version : 0; // items.ts ORRERY_LOOT: the Aether Orrery drops once its band is reached (band 0 since 2026-11-25: from the start)
     const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash and Storm Winder drop once found
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
@@ -13912,7 +14025,7 @@ export class Game {
       this.save.aimMode = "attack";
       this.save.toolMode = false;
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on
-      const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.closeViewAttackBufferEligible(now);
+      const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.attackBufferEligible(now) /* Close View's grace, every view (Tim, 2026-11-30) */;
       if(plunged){/* the press is the jump attack's */}
       else if(this.asceticOn()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // ascetic-headdress.ts: no weapon cadence to wait for; a full gauge fires the Wave at once, whatever the tool's shared cooldown
       else if(canStartupBuffer){this.attackBufferUntil=now+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=false;}
