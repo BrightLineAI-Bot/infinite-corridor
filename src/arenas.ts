@@ -91,3 +91,60 @@ export function generateUnifiedDungeon(seed,id,recipe="hollow",options={}){
  const map={seed,id,recipe,name:{hollow:"Hollow Relay",cistern:"Root-Sunk Cistern",kiln:"Glass Kiln"}[recipe]||"Corridor Dungeon",identity:"deterministic exploration dungeon",danger:"measured",width,height,tiles,entry,exit:entry,objects,enemySpawns:[{id:`${id}:resident:0`,kind:"ashling",x:at(.2).x,y:at(.2).y},{id:`${id}:resident:1`,kind:recipe==="kiln"?"sparkWarden":"rootBrute",x:at(.62).x,y:at(.62).y},{id:`${id}:guardian`,kind:"hollowMarshal",x:guardian.x,y:guardian.y,boss:true,dungeonRole:"gateWarden"}],generatorVersion:ORDINARY_GENERATOR_VERSION,sizeProfile,variant,diagnostic:{family:recipe,layoutGrammar:"chunked-spine",maskVariant:variant,sizeCategory:sizeProfile,branchCount:branches.length,loopCount,hazardPackage:recipe==="kiln"?"vent-chain":recipe==="cistern"?"bounded-channel":"signal-spikes",visualIdentity:`${recipe}-masonry`,guardianPackage:"marshal",shortcutType:loopCount?"return-loop":"none"}};
  populateDungeonTerrainHazards(map);return annotateDungeon(populateDungeonEncounters(map),{generatorVersion:ORDINARY_GENERATOR_VERSION,sizeProfile});
 }
+
+// The Skylands on islands (Tim, 2026-11-30: "Each Skyland becomes several linked floating islands (3-5): hops between them, a fight
+// per island or per stage, a reward chest on the final island"). A run named with `:v2` (skylands.ts SKY_ISLES) is laid out here
+// instead of generateBespokeArena: `islands` round islands of cloud on a `cols`×`rows` grid of `cell`-tile cells, joined in a chain
+// by `bridge`-wide cloud bridges over open sky, the chain winding from a bottom cell (a simple path, chosen by hash). Island 0 holds
+// the way back down (`arena-exit`) where you arrive; the last holds the chest (sealed until the run is cleared) and a second way
+// down (`sky-way-down`). Every tile of an island carries `skyIsle` (its index; bridges -1). Pure and bounded: one map of
+// (cols·cell + 2·pad) × (rows·cell + 2·pad) tiles, at most 5 islands.
+export function skyIslePaths(cols, rows, n) {
+  const out = [], seen = new Set(), walk = (path) => { if (path.length === n) { out.push(path.slice()); return; } const [c, r] = path[path.length - 1];
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) { const q = [c + dc, r + dr], k = `${q[0]},${q[1]}`; if (q[0] < 0 || q[1] < 0 || q[0] >= cols || q[1] >= rows || seen.has(k)) continue; seen.add(k); path.push(q); walk(path); path.pop(); seen.delete(k); } };
+  for (let c = 0; c < cols; c++) { const k = `${c},${rows - 1}`; seen.add(k); walk([[c, rows - 1]]); seen.delete(k); }
+  return out;
+}
+export function generateSkyIslands(seed, id, { islands = 3, cleared = false, layout } = {}) {
+  const L = layout, n = Math.max(2, Math.min(L.cols * L.rows, islands)), r = rng(`${seed}:sky-isles:v1:${id}`), f = pick(r, ARENA_FAMILIES), rule = FAMILY_RULES[f];
+  const width = L.cols * L.cell + 2 * L.pad, height = L.rows * L.cell + 2 * L.pad, tiles = [];
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) tiles.push({ x, y, kind: "void", blocked: true });
+  const paths = skyIslePaths(L.cols, L.rows, n), path = paths[hashSeed(`${seed}:sky-isles:path:v1:${id}`) % paths.length];
+  const centre = ([c, row]) => ({ x: L.pad + c * L.cell + (L.cell >> 1), y: L.pad + row * L.cell + (L.cell >> 1) });
+  const isles = path.map((cell, k) => {
+    const c = centre(cell), open = [];
+    for (let dy = -Math.ceil(L.ry); dy <= Math.ceil(L.ry); dy++) for (let dx = -Math.ceil(L.rx); dx <= Math.ceil(L.rx); dx++) {
+      const x = c.x + dx, y = c.y + dy, e = (dx / L.rx) ** 2 + (dy / L.ry) ** 2, j = ((hashSeed(`${seed}:sky-isles:edge:v1:${id}:${x},${y}`) % 1000) / 1000 - .6) * 2 * L.edge; // a ragged rim
+      if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1 || (e > 1 + j && !(dx === 0 || dy === 0) ) || e > 1.05) continue;
+      tiles[y * width + x] = { x, y, kind: rule.floor, blocked: false, skyIsle: k }; open.push({ x, y });
+    }
+    return { k, x: c.x, y: c.y, open };
+  });
+  for (let k = 1; k < n; k++) { // the bridges, over open sky only
+    const a = isles[k - 1], b = isles[k], h = a.y === b.y;
+    for (let t = 0; t <= Math.abs(h ? b.x - a.x : b.y - a.y); t++) for (let w = 0; w < L.bridge; w++) {
+      const x = h ? Math.min(a.x, b.x) + t : a.x + w, y = h ? a.y + w : Math.min(a.y, b.y) + t, i = y * width + x;
+      if (tiles[i].blocked) tiles[i] = { x, y, kind: rule.floor, blocked: false, skyIsle: -1, skyBridge: true };
+    }
+  }
+  const dir = (k) => { const a = isles[Math.max(0, k - 1)], b = isles[k]; return k ? { x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) } : { x: 0, y: -1 }; };
+  const first = isles[0], last = isles[n - 1], d = dir(n - 1), side = { x: -d.y, y: d.x }, entry = { x: first.x, y: first.y + 3 };
+  for (const q of isles) { const dd = dir(q.k); q.landing = q.k ? { x: q.x - dd.x * 2, y: q.y - dd.y * 2 } : { x: entry.x, y: entry.y - 1 }; // where the cloud sets you down: the near side
+    const room = (d) => q.open.filter((t) => Math.hypot(t.x - q.landing.x, t.y - q.landing.y) >= d), far = q.k ? [] : room(L.arrive); q.open = far.length >= 6 ? far : room(L.clear); } // the first island's round stands back from where you arrive
+  const chest = { x: last.x + d.x * 3, y: last.y + d.y * 3 }, down = { x: last.x + side.x * 2 - d.x, y: last.y + side.y * 2 - d.y };
+  last.open = last.open.filter((t) => Math.hypot(t.x - chest.x, t.y - chest.y) >= 1.5 && Math.hypot(t.x - down.x, t.y - down.y) >= 1.5);
+  const objects = [
+    { id: "arena-exit", kind: "exit", x: entry.x, y: entry.y, state: "open", actions: ["exit"] },
+    { id: "arena-recovery", kind: "deepAnchor", x: entry.x + 2, y: entry.y - 1, state: "active", actions: ["recover"] },
+    { id: "sky-way-down", kind: "exit", name: "The way down", skyFinal: true, x: down.x, y: down.y, state: "open", actions: ["exit"] },
+    { id: "sky-chest", kind: "chest", name: "Skyland Chest", skyChest: true, rewardSource: "skyland-chest", x: chest.x, y: chest.y, state: "sealed", actions: ["open"] },
+  ];
+  const map = { seed, id, recipe: "bespoke-arena", arena: true, arenaKind: "temporary", family: null, arenaFamily: f, name: f.replaceAll("-", " ").replace(/\b\w/g, (c) => c.toUpperCase()), identity: "temporary sky islands",
+    width, height, tiles, entry, objective: { x: last.x, y: last.y }, exit: entry, layout: "sky-isles", objects,
+    skyIsles: isles.map((q) => ({ k: q.k, x: q.x, y: q.y, landing: q.landing, open: q.open })),
+    enemySpawns: cleared ? [] : [{ id: `${id}:boss`, kind: rule.boss, x: last.x, y: last.y, boss: true, worldBoss: true, arenaId: id }],
+    diagnostic: { family: f, layout: "sky-isles", islands: n, size: "bounded", hazardPackage: rule.hazard, reachable: false, kind: "temporary" } };
+  const all = [...isles.map((q) => ({ x: q.x, y: q.y })), ...objects.map((o) => ({ x: o.x, y: o.y })), ...isles.map((q) => q.landing)];
+  map.diagnostic.reachable = all.every((p) => !tiles[p.y * width + p.x]?.blocked && reachable(map, entry, p));
+  return annotateDungeon(map, { classification: "bounded-arena", discoveryEnabled: false, generatorVersion: 2, sizeProfile: "arena" });
+}

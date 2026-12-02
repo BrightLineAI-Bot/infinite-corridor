@@ -212,9 +212,9 @@ test('the Regent\'s rewards are unchanged by the finale: his fall grants no glyp
   const g = game(), P = pentagonPlan(SEED, cx, cy, PENTAGON.version); loadVault(g, P); fell(g); assert.ok(!(g.save.tesseracts?.got || {})[`${P.base}:hoard`], 'v6: still the hoard\'s, when opened');
   const chest = g.map.objects.find((o) => o.id === 'building-cache'); g.player.x = chest.x; g.player.y = chest.y; g.interact('open', chest.id); assert.ok(g.save.tesseracts.got[`${P.base}:hoard`], 'the hoard pays it');
 });
-test('the dais: one free reroll of a Tesseract line, then one for 10 Divine Viscera, then only Transit; deterministic across a reload', () => {
+test('the dais: one free reroll of a Tesseract line, then refinement for Divine Viscera (2026-11-30, tesseract-refine.ts); deterministic across a reload', () => {
   const { cx, cy } = find(), g = pinned(SEED, cx, cy, 7), P = pentagonPlan(SEED, cx, cy, 7); glyphs(g); const d = atDais(g, P), R = F.reroll; // release 795: the Pentagon this was written on (version 7), pinned
-  assert.deepEqual(R, { free: 1, paid: 1, viscera: 10, list: 12 });
+  assert.deepEqual(R, { free: 1, list: 12 }); // 2026-11-30: the one paid reroll (10 Divine Viscera) is now refinement
   const r0 = g.interact(undefined, d.id); assert.equal(g.interactionRequested, d.id, 'Act opens its choices'); assert.equal(g.area, 'dungeon'); g.interactionRequested = null;
   const g0 = g.save.tesseracts.owned[0], uid = g0.uid; assert.ok(d.actions.includes('transit') && d.actions.includes(`pick:${uid}`)); assert.match(d.actionLabels[`pick:${uid}`], /free/);
   g.interact(`pick:${uid}`, d.id); assert.deepEqual(d.actions.filter((a) => a.startsWith('reroll:')), [0, 1, 2, 3].map((i) => `reroll:${uid}:${i}`));
@@ -225,16 +225,17 @@ test('the dais: one free reroll of a Tesseract line, then one for 10 Divine Visc
   // a reload from before the reroll, the same choice: the same result
   const h = game(SEED, migrateSave(JSON.parse(JSON.stringify(saved)))); h.save.session.activeDungeonId = g.areaId(); h.loadArea('dungeon', false); const dh = h.map.objects.find((o) => o.kind === 'pentDais'); h.player.x = dh.x; h.player.y = dh.y + 1;
   h.interact(`pick:${uid}`, dh.id); h.interact(`reroll:${uid}:1`, dh.id); assert.deepEqual(h.save.tesseracts.owned[0].lines, after, 'deterministic');
-  // the second: 10 Divine Viscera
-  g.save.skylands = { ...(g.save.skylands || {}), viscera: 9 }; assert.match(d.actionLabels[`pick:${uid}`] || g.map.objects.find((o) => o.kind === 'pentDais').actionLabels[`pick:${uid}`], /10 Divine Viscera/);
-  g.interact(`pick:${uid}`, d.id); const r2 = g.interact(`reroll:${uid}:2`, d.id); assert.ok(!r2.ok); assert.match(r2.message, /Divine Viscera for another cutting: 10 \(you have 9\)/); assert.equal(H(g, P).pentRerolls, 1, 'nothing spent');
-  g.save.skylands.viscera = 14; const l3 = JSON.parse(JSON.stringify(g.save.tesseracts.owned[0].lines)); const r3 = g.interact(`reroll:${uid}:2`, d.id); assert.ok(r3.ok, r3.message); assert.equal(g.save.skylands.viscera, 4); assert.equal(H(g, P).pentRerolls, 2);
-  assert.notDeepEqual(g.save.tesseracts.owned[0].lines[2], l3[2]);
-  // no third
-  g.save.skylands.viscera = 100; assert.deepEqual(d.actions, ['transit'], 'only Transit'); const r4 = g.interact(`reroll:${uid}:3`, d.id); assert.ok(!r4.ok); assert.equal(g.save.skylands.viscera, 100); assert.equal(H(g, P).pentRerolls, 2);
-  const r5 = g.interact(undefined, d.id); assert.ok(r5.ok); assert.equal(g.area, 'overworld', 'Act is Transit now');
-  // and kept: back on the walkway after a reload, still only Transit
-  const k = game(SEED, migrateSave(JSON.parse(JSON.stringify(g.save)))); const dk = atDais(k, P); assert.deepEqual(dk.actions, ['transit']); assert.equal(H(k, P).pentRerolls, 2);
+  // 2026-11-30 (Tim): past the free one, a line is refined for Divine Viscera at the glyph's price (3, then +1 a refinement, at most 10)
+  g.save.skylands = { ...(g.save.skylands || {}), viscera: 2 }; g.refreshDais(d); assert.match(d.actionLabels[`pick:${uid}`], /Refine a line of .* \(refine: 3 Divine Viscera; you hold 2\)/);
+  g.interact(`pick:${uid}`, d.id); const r2 = g.interact(`reroll:${uid}:2`, d.id); assert.ok(!r2.ok); assert.match(r2.message, /takes 3 Divine Viscera \(you hold 2\)/); assert.equal(H(g, P).pentRerolls, 1, 'nothing spent');
+  g.save.skylands.viscera = 14; const l3 = JSON.parse(JSON.stringify(g.save.tesseracts.owned[0].lines)); g.interact(`pick:${uid}`, d.id); const r3 = g.interact(`reroll:${uid}:2`, d.id); assert.ok(r3.ok, r3.message); assert.equal(g.save.skylands.viscera, 11); assert.equal(H(g, P).pentRerolls, 1, 'the free count is not touched');
+  assert.match(r3.message, /improved to|held \(rolled /); if (/improved to/.test(r3.message)) assert.notDeepEqual(g.save.tesseracts.owned[0].lines[2], l3[2]); else assert.deepEqual(g.save.tesseracts.owned[0].lines[2], l3[2]); /* 2026-11-30: a refine never weakens a line */ assert.equal(g.save.tesseracts.owned[0].refines, 1);
+  // again: the price rises; with too little left for any glyph, Act is Transit
+  g.interact(`pick:${uid}`, d.id); const r4 = g.interact(`reroll:${uid}:3`, d.id); assert.ok(r4.ok, r4.message); assert.equal(g.save.skylands.viscera, 7); assert.equal(g.save.tesseracts.owned[0].refines, 2);
+  g.save.skylands.viscera = 2; const r5 = g.interact(undefined, d.id); assert.ok(r5.ok); assert.equal(g.area, 'overworld', 'Act is Transit now');
+  // and kept: back on the walkway after a reload, the free reroll still spent, refinement still offered
+  const k = game(SEED, migrateSave(JSON.parse(JSON.stringify(g.save)))); k.save.skylands.viscera = 20; const dk = atDais(k, P); assert.equal(H(k, P).pentRerolls, 1);
+  k.refreshDais(dk); assert.match(dk.actionLabels[`pick:${uid}`], /refine: 5 Divine Viscera/); assert.equal(k.save.tesseracts.owned[0].refines, 2);
 });
 test('the rerolls are per Pentagon, follow the glyph\'s own rules (a cost stays in the cost lines, a bonus in the first two), and never touch another glyph', () => {
   for (let i = 0; i < 300; i++) { const g = { uid: 't1', ...TESS.rollTesseract('R' + i, 'src' + i, ['labyrinth', 'deep', 'regent', 'sealed', 'sovereign'][i % 5]) };
