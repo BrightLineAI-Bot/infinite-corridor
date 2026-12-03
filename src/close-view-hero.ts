@@ -1603,9 +1603,42 @@ const ART_POSE = Object.freeze({
   transpose: Object.freeze({ raise: 2.2, plant: 1.9, free: .6, bend: .36, crouch: .24, raiseEnd: .3, plantAt: .3, plantLen: .18 }),
   breach: Object.freeze({ raise: 2.7, crack: 1.55, elbow: .5, free: .95, spread: .55, arch: .16, bend: .34, crouch: .22, raiseEnd: .3, crackAt: .3, crackLen: .12 }), // the Driver's Whip's art (drivers-whip.ts BREACH): the whip high, cracked down, the free hand flung out
   charge: Object.freeze({ lean: .12, turn: .22, draw: .5, crouch: .5, drop: .12 }),
+  // The Atlas Stone (atlas-stone.ts; game.ts atlasPoseTick; Tim, 2026-12-03 round 2). `atlas-carry`: both arms driven up over
+  // her head under the stone (shoulders `raise`, elbows bent `elbow` to cradle it, a little `splay`), the back arched, a dip of
+  // the knees as it comes up (`dip`) and a settled bend under its weight (`load`); it rises over `rise` of its (4 s) record and
+  // never fades (the hold ends the record). `atlas-carry-held`: the same, already up. `atlas-hoist`: Titan's Hunger's swell, the
+  // stone held up as it brightens, the knees sinking deeper (`sink`). `atlas-throw` (from the hold): a short pull back over the
+  // head (`pull`, to `windEnd`), then thrown forward (arms to `throw`, the back and chest leaning in `lean`/`chest`, a step's
+  // `crouch`, from `throwAt` over `throwLen`), following through. `atlas-push`: the one-handed palm strike (the right arm out
+  // `push`, the elbow unbending from `cock`, the chest turned `twist` into it, the free arm back `free`, a `lean`, at `at`).
+  // `atlas-blast`: the hunger's burst, the arms flung up and wide (`fling`, `spread`), the back arched (`arch`).
+  'atlas-carry': Object.freeze({ raise: 2.75, elbow: .55, splay: .2, arch: .1, dip: .22, load: .1, rise: .05 }),
+  'atlas-carry-held': Object.freeze({ raise: 2.75, elbow: .55, splay: .2, arch: .1, dip: 0, load: .1, rise: 0 }),
+  'atlas-hoist': Object.freeze({ raise: 2.75, elbow: .55, splay: .2, arch: .14, dip: 0, load: .1, rise: 0, sink: .16, sinkEnd: .12 }),
+  'atlas-throw': Object.freeze({ raise: 2.75, elbow: .55, splay: .2, pull: .35, arch: .1, back: .14, throw: 1.05, lean: .38, chest: .2, crouch: .26, windEnd: .16, throwAt: .16, throwLen: .2, fade: .34 }),
+  'atlas-push': Object.freeze({ push: 1.5, cock: 1.2, twist: .38, free: .45, lean: .16, crouch: .12, at: .24 }),
+  'atlas-blast': Object.freeze({ fling: 2.9, spread: .7, arch: .22, crouch: .2, at: .12 }),
   broil: Object.freeze({ raise: 1.6, plant: 1.5, free: .8, bend: .3, crouch: .3, raiseEnd: .3, plantAt: .3, plantLen: .18 }), // the Sentinel Rig's art (sentinel-rig.ts BROIL): her hands raised, then driven down with the arms into the ground (the transpose plant, deeper)
 });
+// The Atlas Stone's poses (ART_POSE 'atlas-*'): their own envelopes (the hold never fades in or out on its own; the throw starts
+// from the hold, so it never fades in). Reduced motion calms them (`calm`), never removing a phase.
+// Both arms up under the stone (`k` 0..1), and her hips lowered `d` with the feet kept where they stand. No allocation.
+function atlasOverhead(pose,A,k){for(let side=1;side>=-1;side-=2){const sh=side>0?12:22,el=side>0?11:21;rotateX(pose,sh,-A.raise*k);rotateZ(pose,sh,side*A.splay*k);rotateX(pose,el,-A.elbow*k);}rotateX(pose,27,-A.arch*k);}
+function atlasSink(state,pose,d){if(d>1e-4)plantedCrouch(state.asset,state,pose,1,d);}
+function atlasArtPose(state,pose,art,p,reducedMotion){
+  const A=ART_POSE[art],calm=reducedMotion?.7:1;
+  if(art==='atlas-carry'||art==='atlas-carry-held'||art==='atlas-hoist'){const up=A.rise>0?smoothstep(p/A.rise):1,dip=A.dip*Math.sin(Math.PI*Math.min(1,p/Math.max(1e-3,A.rise*1.6)))*(A.rise>0?1:0),sink=A.sink?A.sink*smoothstep(p/A.sinkEnd):0;
+    atlasOverhead(pose,A,up*calm);atlasSink(state,pose,Math.min(1,(dip+A.load*up+sink)*calm));state.clip=art==='atlas-hoist'?'derived-atlas-hoist':'derived-atlas-carry';state.clipTime=p;return;}
+  if(art==='atlas-throw'){const env=smoothstep((1-p)/A.fade)*calm,wind=smoothstep(p/A.windEnd),go=smoothstep((p-A.throwAt)/A.throwLen),held=1-go;
+    for(let side=1;side>=-1;side-=2){const sh=side>0?12:22,el=side>0?11:21;rotateX(pose,sh,(-(A.raise+A.pull*wind)*held-A.throw*go)*env);rotateZ(pose,sh,side*A.splay*held*env);rotateX(pose,el,-A.elbow*held*(1-wind*.4)*env);}
+    rotateX(pose,27,(-(A.arch+A.back*wind)*held+A.lean*go)*env);rotateX(pose,24,A.chest*go*env);atlasSink(state,pose,(.1*held+A.crouch*go)*env);state.clip='derived-atlas-throw';state.clipTime=p;return;}
+  const env=Math.min(1,smoothstep(p/.08),smoothstep((1-p)/.3))*calm;if(!(env>0))return;
+  if(art==='atlas-push'){const k=smoothstep(p/A.at)*env,cock=(1-smoothstep(p/A.at))*env;rotateX(pose,22,-A.push*k-.5*cock);rotateX(pose,21,-A.cock*cock);rotateY(pose,27,(-A.twist*k+A.twist*.5*cock));rotateX(pose,12,A.free*k);rotateX(pose,27,A.lean*k);atlasSink(state,pose,A.crouch*k);state.clip='derived-atlas-push';}
+  else if(art==='atlas-blast'){const k=smoothstep(p/A.at)*env;for(let side=1;side>=-1;side-=2){const sh=side>0?12:22;rotateX(pose,sh,-A.fling*k);rotateZ(pose,sh,side*A.spread*k);}rotateX(pose,27,-A.arch*k);atlasSink(state,pose,A.crouch*k);state.clip='derived-atlas-blast';}
+  state.clipTime=p;
+}
 function weaponArtPose(state,pose,art,p,reducedMotion){
+  if(typeof art==='string'&&art.startsWith('atlas-')&&ART_POSE[art]){atlasArtPose(state,pose,art,p,reducedMotion);return;}
   const A=ART_POSE[art];if(!A)return;const env=Math.min(1,smoothstep(p/.08),smoothstep((1-p)/.22))*(reducedMotion?.7:1);if(!(env>0))return;
   if(art==='lava-slash'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.chopAt)/A.chopLen),arm=(-A.raise*up+A.chop*down)*env;
     for(const [sh,el] of [[12,11],[22,21]]){rotateX(pose,sh,arm);rotateX(pose,el,-A.elbow*up*(1-down)*env);}

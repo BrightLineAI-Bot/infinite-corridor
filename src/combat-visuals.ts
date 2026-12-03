@@ -20,6 +20,7 @@ import { drawCrippleSpells } from "./cripple-spells.ts";
 import { drawCrippleClones, lashPresentation } from "./drivers-whip.ts";
 import { drawPlagueMines } from "./plague-mines.ts"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
 import { drawSkyHammerEffects } from "./sky-hammer.ts";
+import { drawAtlasEffects } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
 import { drawAsceticEffects } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
 import { drawStormWinder } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
 import { drawWeaponArts } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
@@ -130,6 +131,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawPlagueMines(ctx, game, toScreen, s, t, projectedShots);
   drawStormWinder(ctx, game, toScreen, s, t, projectedShots); // the Storm Winder: portals on the ground, the teleport's bolt and Mystical Armor's mantle
   drawAsceticEffects(ctx, game, toScreen, s, t, projectedShots); // the Ascetic's Headdress: Tainted Ground under, the Wave, eruptions, the gauge ring
+  drawAtlasEffects(ctx, game, toScreen, s, t, projectedShots);
   drawSkyHammerEffects(ctx, game, toScreen, s, t, projectedShots); // the Sky Crash: impacts and craters, novas, afterimages falling, the spears and the Senses pips // Plague Mines: the gas under, then the novas, spikes and the mines (Close View: squat pods)
   drawSentinel(ctx, game, toScreen, s, t, projectedShots); // the Sentinel Rig: pulses and bursts, Broil's eruptions and final burst, Edge's slashes (Close View: slashes and pulses stood up)
   drawZipcaster(ctx, game, toScreen, s, t, projectedShots); // the Zipcaster: telegraphs, bursts, falling and homing rockets (Close View: rockets stood up)

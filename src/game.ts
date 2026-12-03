@@ -78,7 +78,7 @@ import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed 
 import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, REFUGE_CHECKPOINT, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
 import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
-import { noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
@@ -152,6 +152,7 @@ import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, note
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
+import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
@@ -1569,7 +1570,7 @@ export const PRIMARY_PRESS = Object.freeze({ ms: 420, heldWaitMs: 1000 }), TOOL_
 // (the same sums primaryAttack, fistPower and fireSecondary use), its reach and arc or its range, its pace, and for armor and
 // charms what they give to resistance. `item` replaces the slot's piece (a smith's preview reads its outcome the same way).
 // Each row is { id, label, value, text, better }: `value` is the number compared, `better` "higher" or "lower".
-const GEAR_SHAPES = { cone: "sweep", thrust: "thrust", arc: "arc", daggers: "paired cuts", staff: "spectral hands", lash: "lash", slam: "slam", rig: "arm chop" };
+const GEAR_SHAPES = { cone: "sweep", thrust: "thrust", arc: "arc", daggers: "paired cuts", staff: "spectral hands", lash: "lash", slam: "slam", rig: "arm chop", roll: "roll" };
 const r2 = (n) => Math.round(n * 100) / 100;
 export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   if (!item) return [];
@@ -1593,6 +1594,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     row("reach", "Reach", p.range * (1 + d.attackReach), `${r2(p.range * (1 + d.attackReach))} tiles`);
     row("arc", "Arc", p.arc, `${p.arc}° ${GEAR_SHAPES[p.shape] || p.shape}`);
     if (swing) { const ms = swing.steps.reduce((t, q) => t + (q.chainMs ?? q.recoveryMs), 0) / swing.steps.length; row("pace", "Pace", ms / 1000, `${r2(ms / 1000)} s a step`, "lower"); }
+    else if (isAtlasStone(item)) row("pace", "Pace", rollSeconds(ATLAS.roll.minRecall), `${r2(rollSeconds(ATLAS.roll.minRecall) + ATLAS.roll.turn)} s a recalled roll, ${r2(rollSeconds(ATLAS.roll.range) + ATLAS.roll.turn)} s a full one`, "lower"); // atlas-stone.ts: one stone, out and home
     else if (isSkyHammer(item)) row("pace", "Pace", SKY_HAMMER.slam.ms / 1000, `${SKY_HAMMER.slam.ms / 1000} s a slam`, "lower"); // sky-hammer.ts: the slowest primary (Heightened Senses quickens it in play)
     else if (!fists && !p.staff) row("pace", "Pace", PRIMARY_PRESS.ms / 1000, `${PRIMARY_PRESS.ms / 1000} s a press`, "lower");
   } else if (slot === "secondary") {
@@ -3554,6 +3556,7 @@ export class Game {
     this.restoreHammerfallStartup(s.playerRuntime.hammerfallStartup);
     if (s.playerRuntime.plagueMines || this.plagueMines) restorePlagueMines(this, s.playerRuntime.plagueMines); // Plague Mines: the mines and gas resume where they were laid (the spikes and flashes are cleared)
     if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
+    if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
     if (s.playerRuntime.stormWinder || this.stormWinder) restoreStormWinder(this, s.playerRuntime.stormWinder, now); // the Storm Winder: the hold's wait, Mystical Armor, a lasting portal
     if (this.sentinel) clearSentinel(this); if (s.playerRuntime.sentinelBroil && this.player.hp > 0) restoreBroil(this, s.playerRuntime.sentinelBroil); // the Sentinel Rig: a Broil held resumes on its ticks (Attack is no longer held, so it ends in its burst)
@@ -3588,7 +3591,7 @@ export class Game {
     this.primaryStrike = attack; // the swing itself, without aim selection (Echo repeats call it)
     this.primaryAttack = (now, explicitDirection = null, committed = null) => {
       this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return[];
-      if (!committed && now < (this.player.attackReadyAt || 0) && !(this.attackAction && this.quandrixEquipped()) && !this.asceticOn() /* the Ascetic's Headdress has no cadence: the tool's shared cooldown never holds back the Wave */) return []; // 2026-11-25: a held Quandrix press waits out the staff's cadence (quandrix-staff.ts quandrixPress)
+      if (!committed && now < (this.player.attackReadyAt || 0) && !(this.attackAction && this.quandrixEquipped()) && !this.asceticOn() && !this.atlasOn() /* the Atlas Stone keeps its own clock (atlas-stone.ts) */ /* the Ascetic's Headdress has no cadence: the tool's shared cooldown never holds back the Wave */) return []; // 2026-11-25: a held Quandrix press waits out the staff's cadence (quandrix-staff.ts quandrixPress)
       const baseProfile = primaryProfile(this.save.equipment.primary),
         profile = { ...baseProfile, range: baseProfile.range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range },
         width = mapWidth(this.map, this.area),
@@ -4604,7 +4607,7 @@ export class Game {
     if (area === "overworld") { layWhipFind(this.map, this.save, this.rx, this.ry, this._whipFirstSeen === true); this._whipFirstSeen = false; const scent = whipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Driver's post (drivers-whip.ts DRIVERS_WHIP_FIND): after the hive, the very last object of its section, on new ground only
     if (area === "overworld") { layMinesFind(this.map, this.save, this.rx, this.ry, this._minesFirstSeen === true); this._minesFirstSeen = false; const scent = minesScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND): after the Driver's post, the very last object of its section, on new ground only
     if (area === "overworld") { layStriderFind(this.map, this.save, this.rx, this.ry, this._striderFirstSeen === true); this._striderFirstSeen = false; const scent = striderScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Strider Rig's wreck (strider-rig.ts STRIDER_FIND): after the plague-sower's cairn, the very last object of its section, on new ground only
-    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines */ laySentinelFinds(this.map, this.save, tier, this.rx, this.ry, first); layZipFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Sentinel Rig's harness and the Zipcaster's cache (2026-11-30): one a tier, the same rules, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry) || sentinelScent(this.save, this.rx, this.ry) || zipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
+    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines */ laySentinelFinds(this.map, this.save, tier, this.rx, this.ry, first); layZipFinds(this.map, this.save, tier, this.rx, this.ry, first); layAtlasFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Atlas Stone's titan plinths (2026-12-03), after them all */ /* the Sentinel Rig's harness and the Zipcaster's cache (2026-11-30): one a tier, the same rules, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry) || sentinelScent(this.save, this.rx, this.ry) || zipScent(this.save, this.rx, this.ry) || atlasScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
@@ -4764,6 +4767,7 @@ export class Game {
         hammerfallStartup:this.savedHammerfallStartup(),
         plagueMines:savedPlagueMines(this), // Plague Mines (plague-mines.ts): the mines out and the gas, exactly resumed in their area
         ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
+        atlasStone:savedAtlas(this, clock), // the Atlas Stone (atlas-stone.ts): the stone mid-roll, its moon, rings, shards, meteors, the hunger and a consume, in its area
         skyHammer:savedSkyHammer(this), // the Sky Crash (sky-hammer.ts): Heightened Senses' stacks
         stormWinder:savedStormWinder(this, clock), // the Storm Winder (storm-winder.ts): the hold's wait, Mystical Armor and a lasting portal in its area
         sentinelBroil:savedBroil(this), // the Sentinel Rig (sentinel-rig.ts): Technomancer's Broil held, on its own clock and ticks
@@ -5736,6 +5740,89 @@ export class Game {
   asceticBlast(e, amount, now) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= amount; const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
+  // The Atlas Stone (atlas-stone.ts ATLAS): the hooks its rules call. Runtime game.atlas; saved playerRuntime.atlasStone.
+  atlasOn() { return isAtlasStone(this.save.equipment?.primary); }
+  atlasEchoes() { return hostLoadout(this.save, "melee").count("echo"); } // Echo glyphs in the stone: 1 the moon, 2 the rings
+  atlasHungerOn() { return artFor(this.save) === "titans-hunger"; } // Titan's Hunger selected in the Lattice
+  atlasVolleyUp() { return awakenedUp(this.save, "ring-volley"); } // the awakened volley with Titan's Hunger selected
+  // The catch's wait (recoverMs) quickened by the glyphs' cooldown and armour attack speed, never below a third.
+  atlasRecoverScale() { return Math.max(1 / 3, this.glyphLoadout("melee").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed)); }
+  // A press (primaryAttack): send, recall or the perfect relaunch (atlas-stone.ts pressStone). Its reach is a melee reach: the
+  // profile's range by characterStats attackReach and the glyphs' range. A send arms nothing (Titan's Hunger is fed by hits).
+  atlasPress(now, dir = null) {
+    const p = this.player; if (!(p.hp > 0)) return "none";
+    const glyphs = this.glyphLoadout("melee"), d = this.artAim(dir), range = primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range;
+    const did = pressStone(this, now, d, this.atlasAuraPower(now), range, this.atlasStrikeReach(now)); if (did !== "launch" && did !== "perfect" && did !== "relaunch") return did;
+    noteArtPress(this); tesseractHarm(this.save, p, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost, as every swing
+    this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.meleeUntil = 0; p.meleeStrike = null; // from rest: lifted over her head (atlasPoseTick), thrown as it leaves her hands
+    if (did !== "launch") this.atlasPose(now, d, "atlas-push", ATLAS.push.poseMs); // as it comes home: a one-handed push, the palm driven out (close-view-hero.ts ART_POSE)
+    if (did === "perfect") { const n = Math.min(ATLAS.perfect.cap, this.atlas?.perfect || 0); this.message = `Perfect strike! +${Math.round(n * ATLAS.perfect.per * 100)}%`; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
+    return did;
+  }
+  // Her pose for the stone (an attack record wearing `weaponArt`, profile "atlas": no clip of its own; close-view-hero.ts
+  // weaponArtPose; atlas-stone.ts draws Standard View's arms from the same record).
+  atlasPose(now, d, art, ms, busy = ms) {
+    const p = this.player; p.attackUntil = now + busy; const v = stampAttackVisual(p, "atlas", ms, d); if (!v) return null;
+    v.weaponKind = "atlas-stone"; v.weaponArt = art; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); if (d && Math.hypot(d.x, d.y) > 0) v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + ms; return v;
+  }
+  // Her pose follows the stone (presentation only): over her head while it is lifted, carried or swelling (one long record,
+  // refreshed; "atlas-carry" rises into it, "atlas-carry-held" holds), the throw as it leaves her hands, the blast's arms flung
+  // wide; set down (a dodge, a knockdown, a swell called off), the pose simply ends.
+  atlasPoseTick(now) {
+    const K = this.atlas, p = this.player; if (!K || !p) return; const S = K.stone, C = K.consume, v = p.attackVisual, mine = v && v.weaponKind === "atlas-stone" ? v.weaponArt : null;
+    const over = S.mode === "lift" || S.mode === "carry" || (C.on && !C.nuked), hold = mine === "atlas-carry" || mine === "atlas-carry-held" || mine === "atlas-hoist";
+    if (over) {
+      const art = C.on ? "atlas-hoist" : hold ? "atlas-carry-held" : "atlas-carry", end = Number(p.actionVisualUntil) || 0;
+      if ((C.on && mine !== "atlas-hoist") || !hold || now >= end - 120) { const L = ATLAS_VIEW.pose.holdMs, w = this.atlasPose(now, { x: S.dx, y: S.dy }, art, L, 60); if (w) w.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); }
+      p.attackUntil = Math.max(Number(p.attackUntil) || 0, now + 60); // a short hold: casting, tools and the rest still go (the record runs on actionVisualUntil)
+    } else if (hold && !C.on) { p.actionVisualUntil = now; p.attackUntil = Math.min(Number(p.attackUntil) || 0, now); } // set down: the pose ends
+    if (K.thrown !== this._atlasThrown) { const first = this._atlasThrown === undefined; this._atlasThrown = K.thrown; if (!first && S.mode === "out") this.atlasPose(now, { x: S.dx, y: S.dy }, "atlas-throw", ATLAS.throw.poseMs); }
+    const nuked = C.on && C.nuked; if (nuked && !this._atlasNuked) this.atlasPose(now, null, "atlas-blast", ATLAS.hunger.poseMs); this._atlasNuked = nuked;
+  }
+  // A normal hit's power (the stone's launches, rings, aura and carry): the art power (Might, Spellblade), Shadow Boxing, Imbue.
+  atlasAuraPower(now = this.lastUpdateNow || 0) { const boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null; return this.artPower(now) * (1 + (boxing?.damage || 0)) + this.imbueBonus(now); }
+  atlasAim() { return this.artAim(null); } // the carry let go: where she aims now
+  // The moon's and the shard's burst radius: Charged Air while a spell runs (as the Zipcaster's blasts) and armour burst radius.
+  atlasBurstScale(now = this.lastUpdateNow || 0) { return (fieldOn(this.save, "charged-air") && this.spellRunning(now) ? FIELD_PASSIVES["charged-air"].blast : 1) * (1 + (armorGlyphBonus(this.save).burstRadius || 0)); }
+  atlasVolatile() { const g = hostLoadout(this.save, "melee"); return g.has("volatile") ? { on: true, comet: g.resonant("comet") } : null; } // Volatile in the stone: the moon's and shard's bursts burst again
+  // Her striking range for the perfect strike (ATLAS.perfect.reach): a melee reach, so it widens with Spellblade's reach and her
+  // attack reach (characterStats attackReach: the reach affixes, Long Arm, Ember Form's skill reach, constellation.ts SKILL_MELEE),
+  // as a punch's does.
+  atlasStrikeReach(now = this.lastUpdateNow || 0) { return (ATLAS.perfect.reach + (this.spellbladeOn(now) ? FIELD_PASSIVES.spellblade.reach : 0)) * (1 + Math.max(0, characterStats(this.save).attackReach || 0)); }
+  // Titan's Hunger: held past the grace with the hunger full (weapon-arts.ts tickWeaponArts). Its power is a normal hit's.
+  atlasConsumeBegin(now = this.lastUpdateNow || 0) {
+    const p = this.player; if (!this.atlasOn() || !(p.hp > 0) || this.artBlocked(now) || !hungerFull(this)) return false;
+    if (!consumeStone(this, now, this.artPower(now), this.chargedRelease())) return false;
+    const d = this.artAim(null); p.meleeUntil = 0; p.meleeStrike = null; this.clearAttackBuffer(); this.cancelConsumeVisual("attack");
+    const v = this.atlasPose(now, d, "atlas-hoist", ATLAS_VIEW.pose.holdMs, 60); if (v) v.atlasHunger = true; // over her head as it swells (atlasPoseTick), then the blast (the arms flung wide)
+    this.message = "Titan's Hunger!"; return true;
+  }
+  atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.ts's state, so a hold is seen (its presses are never counted)
+  atlasShake(now = this.lastUpdateNow || 0) { if (this.presentation?.reduceMotion || this.presentation?.safeMode) return; const was = this.spinoShake && now < this.spinoShake.until ? this.spinoShake.power : 0; this.spinoShake = { at: now, until: now + ATLAS_VIEW.shake.ms, power: Math.max(ATLAS_VIEW.shake.power, was) }; }
+  // A blow of the stone's: "roll" (the stone itself) and "nuke" (Titan's Hunger's blast) are artBlow, melee (the nuke a charged
+  // release; a roll never is); "ring" the rings' ice: physical, the full hit route but not melee (glyphs, on-hit Echoes), the
+  // freeze laid by atlas-stone.ts; "plain" the moon, its shards and meteors: a plain physical blow (no on-hit, nothing chains).
+  atlasBlow(e, amount, now, kind, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+    if (kind === "roll" || kind === "nuke") {
+      const K = this.weaponArts, rr = K ? K.rr : 0, C = this.atlas?.consume; if (K) K.rr = kind === "nuke" ? Number(C?.rr) || 0 : 0;
+      try { return this.artBlow(e, amount, now, stun, x, y, knock); } finally { if (K) K.rr = rr; }
+    }
+    alertEnemy(e); if (this.scatterCheck(e, kind === "ring" || kind === "pulse", false, now)) return 0;
+    if (kind === "ring" || kind === "pulse") { // a pulse of the Echo glyphs' (the rings, the moon, the shard): the glyphs as Echo strikes, on-hit Echoes, bounded (atlas-stone.ts pulseProc)
+      const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: true }, now), before = Math.max(0, e.hp);
+      e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
+      if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
+      if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+      this.astralPlayerHit(e, actual);
+      if (pulseProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: true, origin: { x, y } }); this.landHit(e, actual, now, (this._atlasRingSrc ||= { glyphHost: "melee", atlasRing: true })); }
+      return actual;
+    }
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); return actual;
   }
@@ -6814,6 +6901,7 @@ export class Game {
     if (o.kind === "hermitShrine") { const r = openHermitShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `hermit-shrine:${o.tier}`, r.message, ASCETIC.name); this.sync(); return r; } // the Ascetic's Headdress (ascetic-headdress.ts)
     if (o.kind === "stormCairn") { const r = openStormCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `storm-cairn:${o.tier}`, r.message, "The Storm Winder"); this.sync(); return r; } // the Storm Winder (storm-winder.ts)
     if (o.kind === "sentinelHarness") { const r = openSentinelHarness(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `sentinel-harness:${o.tier}`, r.message, "The Sentinel Rig"); this.sync(); return r; } // the Sentinel Rig (sentinel-rig.ts)
+    if (o.kind === "titanPlinth") { const r = openTitanPlinth(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `titan-plinth:${o.tier}`, r.message, ATLAS.name); this.sync(); return r; } // the Atlas Stone (atlas-stone.ts)
     if (o.kind === "zipCache") { const r = openZipCache(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `zip-cache:${o.tier}`, r.message, "The Zipcaster"); this.sync(); return r; } // the Zipcaster (zipcaster.ts)
     if (o.kind === "striderWreck") { const r = openStriderWreck(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "strider-wreck", r.message, "The Strider Rig"); this.sync(); return r; } // the Strider Rig (strider-rig.ts)
     if (o.kind === "miteHive") { const r = openMiteHive(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "infector-hive", r.message, "The Infector Mite"); this.sync(); return r; } // the Infector Mite (infector-mite.ts)
@@ -7480,6 +7568,7 @@ export class Game {
     clearSentinel(this); clearZipcaster(this); // the Sentinel Rig's pulses, slashes and Broil; the Zipcaster's rockets and rain
     clearCrippleClones(this); // and the Cripple clones
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
+    clearAtlas(this); // the Atlas Stone: a death ends the roll and all in flight (the hunger is kept)
     clearSkyHammer(this, false); clearStormWinder(this, true); // the Sky Crash's spears and Senses; the Storm Winder's portals and Mystical Armor
     clearWhipLashes(this); // and the whip's lingering lashes
     clearPlagueMines(this); // and the Plague Mines and their gas
@@ -10704,7 +10793,8 @@ export class Game {
     if (this.penned(now)) return [];
     if (!echo && this.cursed("attack", now)) return []; // release 737: NO ATTACK (the Iron Fists too)
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
-    if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; } // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
+    if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; }
+    if (!committed&&this.atlasOn()) { if (!echo) this.atlasPress(now, _direction); return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
     if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
     const swingCall=echo?.swing||null,swingKind=!echo?this.swingWeaponKind():null; // melee-swing.ts: a weighted swing (the Verge Cleaver) runs its own clock
     if(swingKind&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now))return[];
@@ -13901,6 +13991,7 @@ export class Game {
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
+    if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
@@ -14038,6 +14129,7 @@ export class Game {
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
+    if (!dodging && this.atlas?.stone?.mode === "carry") { x *= ATLAS.carry.move; y *= ATLAS.carry.move; } // the Atlas Stone carried overhead: a little slower (ATLAS.carry.move)
     if (TREE_FOOTING.straightHop && this.area === "overworld" && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0)) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);
       if (u && !u.canopy && (u.elev || 0) <= this.skyAir - TREE_FOOTING.gapBelow) { if (Math.abs(x) >= Math.abs(y)) y = 0; else x = 0; }
@@ -14279,7 +14371,7 @@ export class Game {
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on
       const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.attackBufferEligible(now) /* Close View's grace, every view (Tim, 2026-11-30) */;
       if(plunged){/* the press is the jump attack's */}
-      else if(this.asceticOn()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // ascetic-headdress.ts: no weapon cadence to wait for; a full gauge fires the Wave at once, whatever the tool's shared cooldown
+      else if(this.asceticOn()||this.atlasOn()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // ascetic-headdress.ts: no weapon cadence to wait for; a full gauge fires the Wave at once, whatever the tool's shared cooldown
       else if(canStartupBuffer){this.attackBufferUntil=now+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=false;}
       else if(this.fistsEquipped()&&startupWait>0&&startupWait<=IRON_FISTS.holdWait*1000&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now)){this.attackBufferUntil=now+startupWait+ACTION_MOTION.attackBufferMs;this.attackBufferToolUse=true;this.attackBufferHoldOnly=true;} // IRON_FISTS.holdWait: a held press before the step may begin waits for it
       else if (canBuffer && now < ready && ready - now <= ACTION_MOTION.attackBufferMs) { this.attackBufferUntil = now + ACTION_MOTION.attackBufferMs; this.attackBufferHoldOnly = false; }

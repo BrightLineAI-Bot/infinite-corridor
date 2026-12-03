@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1146 (this merge, #818); production serves `r1133-d5cf9184ad70` (Publish run 46458653687, succeeded 2026-11-30; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1147 (this merge, #820); production serves `r1146-efacb18305a6` (Publish run 47024636611, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1147 | Claude | claude/atlas-stone / #820 | the Atlas Stone, a rolling Might primary with moon, rings and Titan's Hunger; additive save at schema 14 | Merged (#820); preview follows. |
 | 1146 | Claude | claude/karst-spires / #818 | the Karst Jungle's tall towers: zigzag, spiral and mobility (landscape v33) | Merged (#818); preview follows. |
 | 1145 | Claude | claude/rift-aim-fix / #817 | aimed Rift Step and Shadow Clone: reticle, any direction, into the air | Merged (#817); preview follows. |
 | 1144 | Claude | claude/ancient-ankylosaurus | The Ancient Ankylosaurus: roaming dinosaur world beast (Stalker health, vicious, duels the other four), fossil statue that calms its section, Eye of the Ankylosaurus Echo, theme The Stone Remembers; dinosaurs share far .02; save.ankylo additive; new modules ankylo, ankylo-calm, ankylo-render, close-view-beast-ankylo; eleven test edits (Tim approved) | In flight. |
