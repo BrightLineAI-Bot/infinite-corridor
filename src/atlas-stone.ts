@@ -140,6 +140,9 @@ export const rollSeconds = (range = ATLAS.roll.range) => { const R = ATLAS.roll,
 
 // ---------------------------------------------------------------- the runtime (game.atlas)
 const hitList = () => new Array(ATLAS.roll.hits).fill(null);
+// Granite and its moon and rings stand solid in Close View: never faded by the torch's reach (close-view.ts reads `view.solid`
+// as it does a townsperson's body); like any body they still thin where they stand between the camera and the Wayfarer.
+const solidRecord = (rec) => { rec.view.solid = true; return rec; };
 const freshShard = () => liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, n: 0, hits: hitList() });
 const freshRing = () => liftedRecord({ on: false, seq: 0, hunger: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, life: 0, power: 0, target: null, tid: "", spin: 0, n: 0, hits: hitList() });
 const freshMeteor = () => liftedRecord({ on: false, seq: 0, wait: 0, fall: 0, x: 0, y: 0, target: null, tid: "", power: 0 });
@@ -147,9 +150,9 @@ const freshFlash = () => liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, kind:
 export function createAtlasState(where = "") {
   const P = ATLAS.pools;
   return { where, seq: 0, launches: 0, hunger: 0, gain: 0, hx: 1, hy: 0, lx: NaN, ly: NaN, perfect: 0, readyAt: 0,
-    stone: liftedRecord({ mode: "follow", x: NaN, y: NaN, dx: 1, dy: 0, left: 0, trav: 0, recall: false, turnT: 0, range: ATLAS.roll.range, roll: 0, power: 0, backT: 0, born: 0, n: 0, hits: hitList() }),
-    moon: liftedRecord({ on: true, a: 0, cool: 0, x: 0, y: 0, z: 0 }),
-    rings: liftedRecord({ r: ATLAS.rings.rest, cool: 0, spin: 0, n: 0, hits: hitList() }),
+    stone: solidRecord(liftedRecord({ mode: "follow", x: NaN, y: NaN, dx: 1, dy: 0, left: 0, trav: 0, recall: false, turnT: 0, range: ATLAS.roll.range, roll: 0, power: 0, backT: 0, born: 0, n: 0, hits: hitList() })),
+    moon: solidRecord(liftedRecord({ on: true, a: 0, cool: 0, x: 0, y: 0, z: 0 })),
+    rings: solidRecord(liftedRecord({ r: ATLAS.rings.rest, cool: 0, spin: 0, n: 0, hits: hitList() })),
     consume: { on: false, t: 0, x: 0, y: 0, power: 0, rr: 0, nuked: false, fired: 0, next: 0, tid: "", target: null },
     shards: Array.from({ length: P.shards }, freshShard), flying: Array.from({ length: P.rings }, freshRing),
     meteors: Array.from({ length: P.meteors }, freshMeteor), flashes: Array.from({ length: P.flashes }, freshFlash),

@@ -260,6 +260,8 @@ test('both views draw it with no NaN: the stone, moon and rings y-sorted in Stan
   // Close View: the floor capture takes every lifted record
   const took: string[] = []; const floor = { captureActor: (v: any) => { took.push(v.pres.kind); return true; } }; const c = recorder(); drawAtlasEffects(c.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1.5, floor);
   assert.ok(took.some((k) => /^atlasStone[0-3]$/.test(k)) && took.includes('atlasRing'), `lifted: ${took}`);
+  assert.ok([g.atlas.stone, g.atlas.moon, g.atlas.rings].every((r: any) => r.view.solid === true), 'granite, moon and rings stand solid (no torch fade)'); assert.ok(g.atlas.shards.every((r: any) => !r.view.solid));
+  assert.match(readFileSync('src/close-view.ts', 'utf8'), /const solid = d\.enemy \|\| \(useGL && \(closeViewFolkKind\(d\.object, g\) \|\| d\.nativeAux\?\.solid === true\)\)/, 'Close View reads the flag as it does a townsperson\'s body');
   for (const [k, n] of Object.entries(ATLAS_TRIANGLES)) { assert.ok(n > 0 && n <= 256, `${k}: ${n} triangles`); assert.ok(CLOSE_VIEW_EFFECT_MODELS[k], `${k} registered`); }
   // reduced motion: the same calls with no pulsing; the stone still rolls (mechanics unchanged)
   g.presentation = { reduceMotion: true, safeMode: true }; const z = recorder(); drawAtlasEffects(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 9); assert.equal(z.calls.nan, 0);
