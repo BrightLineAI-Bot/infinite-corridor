@@ -135,7 +135,7 @@ export const ATLAS = Object.freeze({
 // period), the rings' lift and the meteors' drop. `shake`: Standard View's screen shake on the nuke (none under reduced motion or
 // safe mode: renderer.ts).
 export const ATLAS_VIEW = Object.freeze({
-  close: Object.freeze({ frames: 4, frameRad: Math.PI / 12, ringLift: 1, meteorHeight: 3.2, shardLift: .55, scale: 1, carryScale: .6, weaveLift: .4, auraLift: .3, heroY: .82, overheadZ: 1.75 }), // overhead the stone is drawn at `carryScale` with its moon and rings drawn in (the camera sits behind her); the aura rides low
+  close: Object.freeze({ frames: 4, frameRad: Math.PI / 12, ringLift: 1, meteorHeight: 3.2, shardLift: .55, scale: 1, carryScale: .48, weaveLift: .4, auraLift: .3, heroY: .82, overheadZ: 1.1 }), // overhead the stone is drawn at `carryScale` with its moon and rings drawn in (the camera sits behind her); the aura rides low
   // Standard View: `up` screen px a tile of height, `squash` a flat ring's depth, `feet` (tiles) her feet below her centre,
   // `shoulder`/`shoulderW` her shoulders over her feet, `carryScale` the stone drawn over her head, `sort` the aura halves'
   // sort either side of her, `pair` the stone's two rings' tilt and turn apart, `ringSteps` a ring's path.
@@ -829,7 +829,7 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
       PT.x = cx(p); PT.y = cy(p); const [x, y] = toScreen(PT), A = ATLAS.aura, C = K.consume, W = ATLAS.hunger.weave;
       if (ringsOn(game) && !C.on) { ringGlow(ctx, x, y, s, A.radius, 1.3); liftedView(floor, K.aura, "atlasAura", PT.x, PT.y, A.lift * V.auraLift, still ? 0 : K.aura.spin * .5, A.radius, 1, t); }
       if (C.on && C.nuked && C.weaveT > 0) { const e = W.seconds - C.weaveT, fade = Math.max(0, Math.min(1, e / .15, C.weaveT / .25)), spin = still ? 0 : e * W.spin; ringGlow(ctx, x, y, s, W.radius, 1.5 * fade);
-        for (let i = 0; i < W.rings; i++) liftedView(floor, K.weave[i], "atlasWeave", PT.x, PT.y, V.weaveLift, spin + i * TAU / W.rings, W.radius * (1 - .04 * i), fade, t); }
+        for (let i = 0; i < W.rings; i++) liftedView(floor, K.weave[i], "atlasWeave", PT.x, PT.y, V.weaveLift, spin + i * TAU / W.rings, W.radius * (1 - .04 * i) * (.55 + .45 * fade), 1, t); } // solid (a faded model dithers): it opens out from her and closes in
       if (K.stone.mode === "carry") { ctx.fillStyle = L.ice; ctx.globalAlpha = .12 + (still ? 0 : .04 * Math.sin(t * 4)); ctx.beginPath(); ctx.ellipse(x, y, ATLAS.carry.radius * s, ATLAS.carry.radius * s * .62, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     }
     for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, e = 1 - k;
