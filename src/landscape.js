@@ -10,19 +10,19 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1133-d5cf9184ad70";
-import { hashSeed, byHash } from "./random.js?v=r1133-d5cf9184ad70";
-import { placeDock } from "./boats.js?v=r1133-d5cf9184ad70";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1133-d5cf9184ad70";
-import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1133-d5cf9184ad70";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1133-d5cf9184ad70";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1133-d5cf9184ad70";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1133-d5cf9184ad70";
+import { farCivAt } from "./far-realms.js?v=r1146-efacb18305a6";
+import { hashSeed, byHash } from "./random.js?v=r1146-efacb18305a6";
+import { placeDock } from "./boats.js?v=r1146-efacb18305a6";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1146-efacb18305a6";
+import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1146-efacb18305a6";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1146-efacb18305a6";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1146-efacb18305a6";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1146-efacb18305a6";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
 // Each section keeps the version it was first seen with.
-export const LANDSCAPE_VERSION = 31; // the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
+export const LANDSCAPE_VERSION = 33; // 33: the Karst Jungle's tall towers (KARST_V33, applyKarst33: towers of four or five tiles a side climbed by a switchback of one-level steps up to a tiered summit some 13 to 25 levels up, liana bridges strung between them at height, some with rails and some without, lethal falls off the tops; REGIONS_V33: karst country of its own, uneven and patchy, from the fenland, the strange growth, the deserts and the lake country, instead of half the far fenland); 32: the Karst Jungle (REGIONS_V32, applyKarst: a rainforest over limestone: stepped karst towers draped in moss rising out of the jungle floor, some crowned with a bare pinnacle, brown rivers winding along each region's bearing crossed on liana bridges, turquoise cenotes ringed with pale rock, fern brakes that slow the step, orchid banks, strangler figs and jungle trees, now and then a cache in a tower's crown); 31: the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
 export const LIFT_PER_LEVEL = 0.34; // drawn height of one elevation level, in tiles
 export const CANOPY_LIFT = 2; // release 637: a great tree's levels are drawn this many times taller (the climb is unchanged)
 export const tileLiftScale = (t) => (t?.canopy ? CANOPY_LIFT : t?.roofLift || 1); // a great building's roof is drawn at the top of its facade (great-buildings.ts)
@@ -51,7 +51,7 @@ export const BIOMES = {
   blight: { id: "blight", name: "Blight Mire", atlas: "#7cbf3a" },
 };
 // Release 573: ground laid by a region rather than by the landscape fields (biomeFor never reports these).
-export const REGION_GROUNDS = { forest: { id: "forest", name: "Deepwood", atlas: "#2f5a34" }, frost: { id: "frost", name: "Frostlands", atlas: "#dce9f2" }, lunar: { id: "lunar", name: "Moonlands", atlas: "#b4b7bf" }, volcanic: { id: "volcanic", name: "Firelands", atlas: "#3a2420" }, pillars: { id: "pillars", name: "Pillar Lands", atlas: "#b9784c" }, fog: { id: "fog", name: "Fog Moors", atlas: "#7f8a86" }, jungle: { id: "jungle", name: "Jungle", atlas: "#1f6b2c" }, biomech: { id: "biomech", name: "Carapace Wastes", atlas: "#4a4f57" }, salt: { id: "salt", name: "Salt Marsh", atlas: "#e4dfd0" }, crystal: { id: "crystal", name: "Crystal Fields", atlas: "#8fd3e8" }, fungal: { id: "fungal", name: "Sporewood", atlas: "#7a4f8a" }, petrified: { id: "petrified", name: "Petrified Wood", atlas: "#8d8a82" }, savanna: { id: "savanna", name: "Savanna", atlas: "#c9a84a" }, reef: { id: "reef", name: "Reef Flats", atlas: "#e48f7a" }, amber: { id: "amber", name: "Amberwood", atlas: "#b8652a" }, obsidian: { id: "obsidian", name: "Obsidian Fields", atlas: "#1d1b22" }, terraces: { id: "terraces", name: "Terrace Springs", atlas: "#bfe0d8" }, reckoning: { id: "reckoning", name: "Reckoning Fields", atlas: "#2c3270" }, glacier: { id: "glacier", name: "Rimeglacier", atlas: "#8fc6e4" }, regolith: { id: "regolith", name: "Lunar Waste", atlas: "#9eabc2" }, marrow: { id: "marrow", name: "Marrowworks", atlas: "#446357" }, magma: { id: "magma", name: "Magma Rivers", atlas: "#8a2e14" }, oasis: { id: "oasis", name: "Oasis Ergs", atlas: "#d8c8a2" }, fells: { id: "fells", name: "Cloudfells", atlas: "#98a491" }, ranges: { id: "ranges", name: "Great Ranges", atlas: "#7b986b" }, floes: { id: "floes", name: "Frozen Sea", atlas: "#7eb0bc" } };
+export const REGION_GROUNDS = { forest: { id: "forest", name: "Deepwood", atlas: "#2f5a34" }, frost: { id: "frost", name: "Frostlands", atlas: "#dce9f2" }, lunar: { id: "lunar", name: "Moonlands", atlas: "#b4b7bf" }, volcanic: { id: "volcanic", name: "Firelands", atlas: "#3a2420" }, pillars: { id: "pillars", name: "Pillar Lands", atlas: "#b9784c" }, fog: { id: "fog", name: "Fog Moors", atlas: "#7f8a86" }, jungle: { id: "jungle", name: "Jungle", atlas: "#1f6b2c" }, biomech: { id: "biomech", name: "Carapace Wastes", atlas: "#4a4f57" }, salt: { id: "salt", name: "Salt Marsh", atlas: "#e4dfd0" }, crystal: { id: "crystal", name: "Crystal Fields", atlas: "#8fd3e8" }, fungal: { id: "fungal", name: "Sporewood", atlas: "#7a4f8a" }, petrified: { id: "petrified", name: "Petrified Wood", atlas: "#8d8a82" }, savanna: { id: "savanna", name: "Savanna", atlas: "#c9a84a" }, reef: { id: "reef", name: "Reef Flats", atlas: "#e48f7a" }, amber: { id: "amber", name: "Amberwood", atlas: "#b8652a" }, obsidian: { id: "obsidian", name: "Obsidian Fields", atlas: "#1d1b22" }, terraces: { id: "terraces", name: "Terrace Springs", atlas: "#bfe0d8" }, reckoning: { id: "reckoning", name: "Reckoning Fields", atlas: "#2c3270" }, glacier: { id: "glacier", name: "Rimeglacier", atlas: "#8fc6e4" }, regolith: { id: "regolith", name: "Lunar Waste", atlas: "#9eabc2" }, marrow: { id: "marrow", name: "Marrowworks", atlas: "#446357" }, magma: { id: "magma", name: "Magma Rivers", atlas: "#8a2e14" }, oasis: { id: "oasis", name: "Oasis Ergs", atlas: "#d8c8a2" }, fells: { id: "fells", name: "Cloudfells", atlas: "#98a491" }, ranges: { id: "ranges", name: "Great Ranges", atlas: "#7b986b" }, floes: { id: "floes", name: "Frozen Sea", atlas: "#7eb0bc" }, karst: { id: "karst", name: "Karst Jungle", atlas: "#46804a" } };
 // Waterbodies (version 2) balance table. `continent` bends the ocean field so whole seas form; `island` lifts land back
 // out of open water; `deep` is how far above the ocean threshold deep water starts.
 export const WATERBODIES = {
@@ -98,11 +98,18 @@ export const RANGES_BLOCKED = ["crestPinnacle"];
 // and only `leadWater` may read as water to the Close View.
 const FLOES_WALKABLE = ["floeIce", "sastrugiSnow", "blackIce", "nilasIce", "hummockIce", "ridgeIce", "bergIce", "bergSnow"];
 export const FLOES_BLOCKED = ["leadWater", "penitente"];
+// The Karst Jungle (version 32): the walkable kinds (applyKarst); `jungleRiver` and `cenoteWater` (open water, never lethal), `karstSpire` (a bare
+// limestone pinnacle) and `stranglerFig` (a fig's cage of roots) are blocked. `fernMoss` is walkable but slow (water-traversal.ts MIRE.slow).
+// No kind here may contain "sea", "pit", "hole", "void", "abyss", "lava", "magma", "cinder" or "ember", and only the river and the pool may read
+// as water to the Close View.
+// Version 33 adds `lianaSkyBridge`: a liana bridge strung between two towers at height (it floats: karstSpan), railed or not (karstRail).
+const KARST_WALKABLE = ["rainLoam", "fernMoss", "orchidMoss", "karstStone", "karstMoss", "lianaBridge", "cenoteRim", "lianaSkyBridge"];
+export const KARST_BLOCKED = ["jungleRiver", "cenoteWater", "karstSpire", "stranglerFig"];
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)
 const WALKABLE_LANDSCAPE = new Set(["craterFloor", /* Canyon craters */ "arcFloor", "arcStair", /* the ruined arcologies (keeps.ts) */ "snowRock", "snowPeak", "mountainRock", "alpineGrass", "mountainTrail", "sand", "duneCrest", "duneFace",
-  "beach", "shallows", "dock", "bogGround", "mireWater", "toxicBog", "toxicMire", "alienMoss", "alienPlatform", "castleCourt", "castleStair", "battlement", "mesaTop", "skyBridge", "volcanicRim", "ashSlope", "forestFloor", "snowField", "lakeIce", "moonDust", "craterFloor", "craterRim", "basalt", "basaltFissure", "pillarGround", "skyPlatform", "fogMoor", "mistPool", "jungleFloor", "jungleMire", "ribPlate", "oilSlick", "saltCrust", "brinePool", "crystalShale", "prismPool", "sporeLoam", "sporeBed", "stoneLitter", "silicaPool", "savannaGrass", "wateringHole", "reefFlat", "tidePool", "amberLitter", "amberPool", "obsidianFloor", "quicksilverPool", "canopyBranch", "canopyCrown", "canopyLeaf", ...MUSHROOM_KINDS, "thornBasalt", "thornFloor", "thornShards", ...DOMAIN_WALKABLE, ...TERRACE_WALKABLE, ...RECKONING_WALKABLE, ...GLACIER_WALKABLE, ...LUNAR_WALKABLE, ...MARROW_WALKABLE, ...MAGMA_WALKABLE, ...OASIS_WALKABLE, ...FELLS_WALKABLE, ...RANGES_WALKABLE, ...FLOES_WALKABLE]); // 721: great mushroom caps; 723: the Thornglass Caldera (far-domains.ts) // 631: canopy trees (canopyTrunk is blocked) // 629: the second palette // 617: fog moors; 625: the palette regions // release 573: forestFloor..lakeIce; 579: the moon; 583: basalt; 591: pillar lands
+  "beach", "shallows", "dock", "bogGround", "mireWater", "toxicBog", "toxicMire", "alienMoss", "alienPlatform", "castleCourt", "castleStair", "battlement", "mesaTop", "skyBridge", "volcanicRim", "ashSlope", "forestFloor", "snowField", "lakeIce", "moonDust", "craterFloor", "craterRim", "basalt", "basaltFissure", "pillarGround", "skyPlatform", "fogMoor", "mistPool", "jungleFloor", "jungleMire", "ribPlate", "oilSlick", "saltCrust", "brinePool", "crystalShale", "prismPool", "sporeLoam", "sporeBed", "stoneLitter", "silicaPool", "savannaGrass", "wateringHole", "reefFlat", "tidePool", "amberLitter", "amberPool", "obsidianFloor", "quicksilverPool", "canopyBranch", "canopyCrown", "canopyLeaf", ...MUSHROOM_KINDS, "thornBasalt", "thornFloor", "thornShards", ...DOMAIN_WALKABLE, ...TERRACE_WALKABLE, ...RECKONING_WALKABLE, ...GLACIER_WALKABLE, ...LUNAR_WALKABLE, ...MARROW_WALKABLE, ...MAGMA_WALKABLE, ...OASIS_WALKABLE, ...FELLS_WALKABLE, ...RANGES_WALKABLE, ...FLOES_WALKABLE, ...KARST_WALKABLE]); // 721: great mushroom caps; 723: the Thornglass Caldera (far-domains.ts) // 631: canopy trees (canopyTrunk is blocked) // 629: the second palette // 617: fog moors; 625: the palette regions // release 573: forestFloor..lakeIce; 579: the moon; 583: basalt; 591: pillar lands
 
 // ---------------------------------------------------------------- noise
 // Perf pack (worldgen WG-09): a lattice value is hashSeed(`${key}:${ix}:${iy}`), and a section needs about 70k of them, each
@@ -173,7 +180,7 @@ export const REGIONS = { heartland: 12, fadeIn: 4, cell: 9, jitter: .8, weightSp
     alien: { alien: .3, ocean: -.2 }, swamp: { wet: .11, ocean: -.2, desert: -.3 }, lakes: { lake: .2, ocean: -.15 }, dream: { ocean: -.2, mountain: -.2 },
     ashfields: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 }, glasslands: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 },
     emberlands: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 },
-    forest: { ocean: -.15, desert: -.35, alien: -.3, wet: -.12, mountain: -.1, lake: -.05 }, lunar: { ocean: -.3, wet: -.4, lake: -.3, desert: -.25, mountain: -.15, alien: -.15 }, /* 579 */ pillars: { ocean: -.3, wet: -.4, lake: -.3, desert: -.15, mountain: -.2, alien: -.2 }, /* 591 */ fog: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15, lake: -.1 }, /* 617 */ jungle: { ocean: -.2, desert: -.4, alien: -.25, mountain: -.15, wet: .04 }, biomech: { ocean: -.3, wet: -.35, lake: -.3, desert: -.2, alien: -.2, mountain: -.2 }, salt: { ocean: -.18, desert: -.1, alien: -.3, mountain: -.25, lake: -.1 }, crystal: { ocean: -.3, wet: -.35, lake: -.25, desert: -.25, alien: -.1, mountain: -.15 }, fungal: { ocean: -.25, desert: -.4, alien: -.15, mountain: -.2, wet: -.05 }, /* 625 */ petrified: { ocean: -.25, wet: -.3, lake: -.2, desert: -.15, alien: -.25, mountain: -.15 }, savanna: { ocean: -.25, wet: -.3, desert: -.05, alien: -.3, mountain: -.25 }, reef: { ocean: -.1, desert: -.3, alien: -.2, mountain: -.3, lake: .05 }, amber: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15 }, obsidian: { ocean: -.3, wet: -.4, lake: -.3, desert: -.2, alien: -.15, mountain: -.1 }, /* 629 */ volcanic: { ocean: -.3, wet: -.45, lake: -.35, desert: -.2, alien: -.2, mountain: .05 }, /* 583 */ frost: { desert: -.4, wet: -.3, alien: -.3, ocean: -.1, lake: .05 }, terraces: { ocean: -.3, wet: -.4, lake: -.3, desert: -.3, alien: -.25, mountain: -.2 } /* version 21 */, reckoning: { ocean: -.3, wet: -.45, lake: -.35, desert: -.3, alien: -.3, mountain: -.3 } /* version 23 */, glacier: { ocean: -.3, wet: -.4, lake: -.25, desert: -.45, alien: -.3, mountain: -.06 } /* version 24: a few peaks stand through the ice */, regolith: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.3, mountain: -.3 }, marrow: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.4, mountain: -.3 } /* version 25: the waste lays its own relief */, magma: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 27: dry ground, its own cones */, oasis: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 28: the erg lays its own dunes and water */, fells: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 29: the fells lay their own relief, cloud and tarns */, ranges: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 30: the ranges lay their own ridges, passes and lakes */, floes: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 31: the frozen sea lays its own plates, leads and bergs */ }, // release 573 (version 5)
+    forest: { ocean: -.15, desert: -.35, alien: -.3, wet: -.12, mountain: -.1, lake: -.05 }, lunar: { ocean: -.3, wet: -.4, lake: -.3, desert: -.25, mountain: -.15, alien: -.15 }, /* 579 */ pillars: { ocean: -.3, wet: -.4, lake: -.3, desert: -.15, mountain: -.2, alien: -.2 }, /* 591 */ fog: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15, lake: -.1 }, /* 617 */ jungle: { ocean: -.2, desert: -.4, alien: -.25, mountain: -.15, wet: .04 }, biomech: { ocean: -.3, wet: -.35, lake: -.3, desert: -.2, alien: -.2, mountain: -.2 }, salt: { ocean: -.18, desert: -.1, alien: -.3, mountain: -.25, lake: -.1 }, crystal: { ocean: -.3, wet: -.35, lake: -.25, desert: -.25, alien: -.1, mountain: -.15 }, fungal: { ocean: -.25, desert: -.4, alien: -.15, mountain: -.2, wet: -.05 }, /* 625 */ petrified: { ocean: -.25, wet: -.3, lake: -.2, desert: -.15, alien: -.25, mountain: -.15 }, savanna: { ocean: -.25, wet: -.3, desert: -.05, alien: -.3, mountain: -.25 }, reef: { ocean: -.1, desert: -.3, alien: -.2, mountain: -.3, lake: .05 }, amber: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15 }, obsidian: { ocean: -.3, wet: -.4, lake: -.3, desert: -.2, alien: -.15, mountain: -.1 }, /* 629 */ volcanic: { ocean: -.3, wet: -.45, lake: -.35, desert: -.2, alien: -.2, mountain: .05 }, /* 583 */ frost: { desert: -.4, wet: -.3, alien: -.3, ocean: -.1, lake: .05 }, terraces: { ocean: -.3, wet: -.4, lake: -.3, desert: -.3, alien: -.25, mountain: -.2 } /* version 21 */, reckoning: { ocean: -.3, wet: -.45, lake: -.35, desert: -.3, alien: -.3, mountain: -.3 } /* version 23 */, glacier: { ocean: -.3, wet: -.4, lake: -.25, desert: -.45, alien: -.3, mountain: -.06 } /* version 24: a few peaks stand through the ice */, regolith: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.3, mountain: -.3 }, marrow: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.4, mountain: -.3 } /* version 25: the waste lays its own relief */, magma: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 27: dry ground, its own cones */, oasis: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 28: the erg lays its own dunes and water */, fells: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 29: the fells lay their own relief, cloud and tarns */, ranges: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 30: the ranges lay their own ridges, passes and lakes */, floes: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 31: the frozen sea lays its own plates, leads and bergs */, karst: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 32: the karst jungle lays its own towers, rivers and cenotes */ }, // release 573 (version 5)
   plains: { ashfields: "ash", glasslands: "glass", emberlands: "ember" } };
 const REGION_TOTAL = REGIONS.types.reduce((n, [, w]) => n + w, 0), siteCache = new Map();
 function regionSite(seed, cx, cy) {
@@ -332,6 +339,33 @@ function v31RegionType(seed, id, type) {
   const [cx, cy] = String(id).split(",").map(Number), q = regionSite(seed, cx, cy); if (Math.hypot(q.x, q.y) < REGIONS_V31.minRing) return type;
   return (hashSeed(`${seed}:region-site:v31:${id}`) % 10007) / 10007 < p ? REGIONS_V31.to : type;
 }
+// The Karst Jungle (landscape version 32; the daily world-regions work; Tim's list: "jungle"). The Jungle (release 625) is a flat recolour
+// with dense trees and a great tree now and then; this is a deep jungle of its own, far out: a rainforest grown over limestone, stepped
+// karst towers standing out of it, rivers winding through, cenotes open in the floor. A region whose site lies at least `minRing` sections
+// (straight line) from Ember Refuge, of a type in `chance` after the version 31 roll, may become karst jungle on its own hash, with that
+// type's chance, so every other region keeps the type it had and the near world never shows one. The pool: the fenland (the wet lowlands,
+// which no version since 4 has claimed). The Jungle keeps its ground and its great trees (and the glider's climbs on them).
+export const REGIONS_V32 = { chance: { swamp: .48 }, to: "karst", minRing: 44 };
+function v32RegionType(seed, id, type) {
+  const p = REGIONS_V32.chance[type]; if (!p) return type;
+  const [cx, cy] = String(id).split(",").map(Number), q = regionSite(seed, cx, cy); if (Math.hypot(q.x, q.y) < REGIONS_V32.minRing) return type;
+  return (hashSeed(`${seed}:region-site:v32:${id}`) % 10007) / 10007 < p ? REGIONS_V32.to : type;
+}
+// The Karst Jungle's own country (landscape version 33; Tim, 2026-12-02: "It doesn't need to take over the fenland"; "we have enough
+// different regions that if we just cycle through them ... we should be able to address the issue of variation and cohesion").
+// From version 33 the version 32 roll (half the far fenland) is not made. Instead a region whose site lies at least `minRing`
+// sections out, of a type in `chance` after the version 31 roll (the fenland, the strange growth, the deserts and the lake country:
+// four lands no later version claims), may become karst jungle on its own hash with that type's chance times how deep it lies in
+// karst country: a slow noise over the region lattice (`country`: `scale` region cells, nothing below `from`, all of the chance from
+// `full`). So the karst gathers where the country runs: there several neighbouring regions turn together into a wide expanse, at
+// its fringe a single region (small or large, as its site's weight makes it), and across most of the far world none at all.
+export const REGIONS_V33 = { chance: { swamp: .7, alien: .6, desert: .5, lakes: .6 }, to: "karst", minRing: 44, country: { scale: 3.4, from: .6, full: .7 } };
+function v33RegionType(seed, id, type) {
+  const p = REGIONS_V33.chance[type]; if (!p) return type;
+  const [cx, cy] = String(id).split(",").map(Number), q = regionSite(seed, cx, cy); if (Math.hypot(q.x, q.y) < REGIONS_V33.minRing) return type;
+  const C = REGIONS_V33.country, deep = Math.max(0, Math.min(1, (valueNoise(`${seed}:karst:country`, cx / C.scale, cy / C.scale) - C.from) / (C.full - C.from)));
+  return deep > 0 && (hashSeed(`${seed}:region-site:v33:${id}`) % 10007) / 10007 < p * deep ? REGIONS_V33.to : type;
+}
 function wildRegionType(seed, id, version = 5) {
   let roll = (hashSeed(`${seed}:region-site:v5:${id}`) % 10007) / 10007;
   for (const [t, p] of REGIONS_V5.wildTo) { if ((roll -= p) < 0) return t; }
@@ -359,6 +393,8 @@ export function regionAt(seed, sx, sy, version = 4) {
   if (version >= 29) type = v29RegionType(seed, best.id, type); // the Cloudfells
   if (version >= 30) type = v30RegionType(seed, best.id, type); // the Great Ranges
   if (version >= 31) type = v31RegionType(seed, best.id, type); // the Frozen Sea
+  if (version >= 32 && version < 33) type = v32RegionType(seed, best.id, type); // the Karst Jungle
+  if (version >= 33) type = v33RegionType(seed, best.id, type); // the Karst Jungle's own country (no version 32 roll)
   if (version >= 15) { const civ = farCivAt(seed, sx, sy); if (civ && version >= civ.landSince) type = civ.land; } // release 716: a civilisation's country is its own land (717: from its own version)
   const ring = Math.hypot(sx, sy), fade = Math.max(0, Math.min(1, (ring - REGIONS.heartland) / REGIONS.fadeIn)); // the heartland round Ember Refuge keeps the old mix
   return { id: best.id, type: fade > 0 ? type : "wild", hold: Math.min(1, (second - bd) / REGIONS.blend) * fade, gap: fade > 0 ? second - bd : Infinity };
@@ -374,7 +410,7 @@ export const REGION_NAMES = {
     mountains: ["Peaks", "Spine", "Heights", "Teeth", "Range"], desert: ["Waste", "Dunes", "Barrens", "Sands", "Erg"], alien: ["Garden", "Bloom", "Lattice", "Strangeland", "Reef"],
     swamp: ["Fen", "Mire", "Bog", "Sump", "Marsh"], lakes: ["Meres", "Lakes", "Tarns", "Waters"], isles: ["Isles", "Archipelago", "Scatter", "Keys"],
     dream: ["Sleep", "Reverie", "Dreaming", "Slumber"], ashfields: ["Ashfields", "Cinderplain", "Greys"], glasslands: ["Glasslands", "Shards", "Mirrorfields"],
-    emberlands: ["Emberlands", "Kilnlands", "Smoulder"], lunar: ["Mare", "Moonfields", "Craters", "Highlands", "Dust"], volcanic: ["Firelands", "Caldera", "Cinders", "Furnace", "Burning Lands"], fog: ["Moor", "Mists", "Fogs", "Greyfells", "Murk", "Hollows"], jungle: ["Jungle", "Canopy", "Green Deep", "Vines", "Rainwood"], biomech: ["Carapace", "Ossuary", "Engine", "Ribwork", "Husk"], salt: ["Saltings", "Brines", "Salt Pans", "Salt Marsh", "Flats"], crystal: ["Prisms", "Facets", "Geodes", "Crystal Fields", "Lattice Fields"], fungal: ["Sporewood", "Caps", "Mycelium", "Gills", "Rotwood"], petrified: ["Stonewood", "Petrified Wood", "Grey Grove", "Fossil Wood"], savanna: ["Savanna", "Grasslands", "Veldt", "Long Grass", "Plains"], reef: ["Reef", "Coral Flats", "Shoals", "Tidelands"], amber: ["Amberwood", "Autumn Wood", "Leaffall", "Russet Wood"], obsidian: ["Obsidian", "Black Glass", "Mirrors", "Quicksilver Fields"], pillars: ["Pillars", "Mesas", "Tablelands", "Hoodoos", "Stone Forest", "Tepuis"], forest: ["Wood", "Weald", "Forest", "Pines", "Greenwood"], frost: ["Frost", "Snows", "Rime", "Icefields", "Tundra"], terraces: ["Springs", "Terraces", "Basins", "Steps", "Wells", "Sinters"], reckoning: ["Reckoning", "Sieve", "Recursion", "Proof", "Tessellation", "Rulework"], glacier: ["Glacier", "Icefall", "Ice Sheet", "Icecap", "Rimefield", "Crevasses"], regolith: ["Crater Field", "Regolith Waste", "Craterlands", "Ejecta Plain", "Rilles", "Far Highlands", "Mare"], marrow: ["Marrowworks", "Engine", "Ribcage", "Spinefield", "Boneworks", "Sumps", "Vertebrae"], magma: ["Magma Rivers", "Lavaflows", "Cinder Cones", "Fumaroles", "Scoria", "Slagfields", "Burning Rivers"], oasis: ["Erg", "Oases", "Wadis", "Reedwater", "Palm Wells", "Sand Sea", "Mirage Wells"], fells: ["Fells", "Cloudfells", "Tors", "Uplands", "High Moor", "Edges", "Cloudtops"], ranges: ["Range", "Sierra", "Massif", "Divide", "Crests", "Horns", "Cordillera"], floes: ["Floes", "Pack", "Icefield", "Frozen Sea", "Leads", "Rime Sea", "Ice Shelf"] },
+    emberlands: ["Emberlands", "Kilnlands", "Smoulder"], lunar: ["Mare", "Moonfields", "Craters", "Highlands", "Dust"], volcanic: ["Firelands", "Caldera", "Cinders", "Furnace", "Burning Lands"], fog: ["Moor", "Mists", "Fogs", "Greyfells", "Murk", "Hollows"], jungle: ["Jungle", "Canopy", "Green Deep", "Vines", "Rainwood"], biomech: ["Carapace", "Ossuary", "Engine", "Ribwork", "Husk"], salt: ["Saltings", "Brines", "Salt Pans", "Salt Marsh", "Flats"], crystal: ["Prisms", "Facets", "Geodes", "Crystal Fields", "Lattice Fields"], fungal: ["Sporewood", "Caps", "Mycelium", "Gills", "Rotwood"], petrified: ["Stonewood", "Petrified Wood", "Grey Grove", "Fossil Wood"], savanna: ["Savanna", "Grasslands", "Veldt", "Long Grass", "Plains"], reef: ["Reef", "Coral Flats", "Shoals", "Tidelands"], amber: ["Amberwood", "Autumn Wood", "Leaffall", "Russet Wood"], obsidian: ["Obsidian", "Black Glass", "Mirrors", "Quicksilver Fields"], pillars: ["Pillars", "Mesas", "Tablelands", "Hoodoos", "Stone Forest", "Tepuis"], forest: ["Wood", "Weald", "Forest", "Pines", "Greenwood"], frost: ["Frost", "Snows", "Rime", "Icefields", "Tundra"], terraces: ["Springs", "Terraces", "Basins", "Steps", "Wells", "Sinters"], reckoning: ["Reckoning", "Sieve", "Recursion", "Proof", "Tessellation", "Rulework"], glacier: ["Glacier", "Icefall", "Ice Sheet", "Icecap", "Rimefield", "Crevasses"], regolith: ["Crater Field", "Regolith Waste", "Craterlands", "Ejecta Plain", "Rilles", "Far Highlands", "Mare"], marrow: ["Marrowworks", "Engine", "Ribcage", "Spinefield", "Boneworks", "Sumps", "Vertebrae"], magma: ["Magma Rivers", "Lavaflows", "Cinder Cones", "Fumaroles", "Scoria", "Slagfields", "Burning Rivers"], oasis: ["Erg", "Oases", "Wadis", "Reedwater", "Palm Wells", "Sand Sea", "Mirage Wells"], fells: ["Fells", "Cloudfells", "Tors", "Uplands", "High Moor", "Edges", "Cloudtops"], ranges: ["Range", "Sierra", "Massif", "Divide", "Crests", "Horns", "Cordillera"], floes: ["Floes", "Pack", "Icefield", "Frozen Sea", "Leads", "Rime Sea", "Ice Shelf"], karst: ["Karst", "Tower Jungle", "Cenotes", "Green Spires", "Rainwood", "Sinkholes", "Limestone Deep"] },
   // version 25: a lunar waste whose noun is "Mare" is named as a sea of the moon: "Mare" and one of these (no "the")
   maria: ["Silentium", "Cinerum", "Vigiliae", "Umbrarum", "Pallidum", "Ferri", "Lucernae", "Obliviae", "Tacitum", "Algoris", "Longinquum", "Desertorum"],
 };
@@ -403,6 +439,16 @@ function regionTile(seed, gx, gy, version = 4) {
   r = regionTileKept(seed, gx, gy, version); if (m.size >= 30000) m.clear(); m.set(k, r); return r;
 }
 function regionTileKept(seed, gx, gy, version = 4) {
+  if (version >= 33) { // version 33: the version 31 tile, rolled once (outside the heartland) for the Karst Jungle's own country
+    const key = `${seed}:33:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
+    const b = regionTile(seed, gx, gy, 31); r = b.gap === Infinity ? b : { ...b, type: v33RegionType(seed, b.id, b.type) };
+    keepLean(key, r); return r;
+  }
+  if (version >= 32) { // version 32: the version 31 tile, rolled once more (outside the heartland) for the Karst Jungle
+    const key = `${seed}:32:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
+    const b = regionTile(seed, gx, gy, 31); r = b.gap === Infinity ? b : { ...b, type: v32RegionType(seed, b.id, b.type) };
+    keepLean(key, r); return r;
+  }
   if (version >= 31) { // version 31: the version 30 tile, rolled once more (outside the heartland) for the Frozen Sea
     const key = `${seed}:31:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
     const b = regionTile(seed, gx, gy, 30); r = b.gap === Infinity ? b : { ...b, type: v31RegionType(seed, b.id, b.type) };
@@ -684,6 +730,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   if (version >= 29 && !full) touched += applyFells(map, seed, rx, ry, mask, hamlet, walls); // the Cloudfells
   if (version >= 30 && !full) touched += applyRanges(map, seed, rx, ry, mask, hamlet, walls); // the Great Ranges
   if (version >= 31 && !full) touched += applyFloes(map, seed, rx, ry, mask, hamlet, walls); // the Frozen Sea
+  if (version >= 32 && !full) touched += version >= 33 ? applyKarst33(map, seed, rx, ry, mask, hamlet, walls) : applyKarst(map, seed, rx, ry, mask, hamlet, walls); // the Karst Jungle (33: its tall towers)
   if (biome === "castle") touched += buildCastle(map, seed, rx, ry, protectedMask(map, { spawns: false, ruins: false, decor: false }));
   if (!touched) return map;
   if (biome === "mountains" && hashSeed(`${seed}:land:volcano:${rx}:${ry}`) % 3 === 0) buildVolcano(map, seed, rx, ry, mask);
@@ -714,6 +761,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   else if (version >= 13 && !full && map.paletteRegion) growTrees(map, seed, rx, ry, { ground: canopyGround(map), reachable: plazaReach, trapped: (m) => trappedTiles(m, 32, 32, { x: 16, y: 16 }, walls) }); // release 645: the tree package
   else if (version >= 12 && !full && map.paletteRegion) buildCanopyTree(map, seed, rx, ry); // release 631: likewise last
   if (version >= 17 && !full) growMushrooms(map, seed, rx, ry, { reachable: plazaReach, version }); // release 721: the great mushrooms, after the trees
+  if (map.karst) { let water = 0, stands = 0; for (const t of map.tiles) { if (t.landscape !== "karst") continue; if (t.kind === "jungleRiver" || t.kind === "cenoteWater") water++; else if (t.kind === "karstSpire" || t.kind === "stranglerFig") stands++; } if (water) map.karstWater = water; else delete map.karstWater; if (stands) map.karstStands = stands; else delete map.karstStands; } // version 32: counted after anything built over them
   if (map.floes) { let leads = 0, blades = 0; for (const t of map.tiles) { if (t.landscape !== "floes") continue; if (t.kind === "leadWater") leads++; else if (t.kind === "penitente") blades++; } if (leads) map.leads = leads; else delete map.leads; if (blades) map.penitentes = blades; else delete map.penitentes; } // version 31: counted after anything built over them
   if (map.magmaRivers) { let n = 0; for (const t of map.tiles) if (t.magma && t.kind !== "lava") delete t.magma; else if (t.magma) n++; if (n) map.lavaTiles = n; else delete map.lavaTiles; } // version 27: likewise for a channel or crater built over
   if (map.marrow) { let n = 0; for (const t of map.tiles) if (t.sump && t.kind !== "abyss") delete t.sump; else if (t.sump) n++; if (n) map.sumps = n; else delete map.sumps; } // version 26: a castle or caldera laid over a sump afterwards leaves no mark of it
@@ -1804,6 +1852,353 @@ function applyFloes(map, seed, rx, ry, held, hamlet, walls = false) {
   }
   return touched;
 }
+// The Karst Jungle (landscape version 32; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
+// vibrant, as I explore it, of course without decreasing performance"; his list: "jungle"). Bare ground in a karst jungle is laid as a
+// rainforest grown over limestone. One world field (`karstAt`, a few lattice and noise reads a tile, so neighbouring sections in the same
+// region agree at their shared edge):
+// - rivers wind along the region's bearing (`karstFlow`, 8 turns of a half turn), one every `river.period` tiles across it, swaying
+//   (`river.sway`) and widening (`river.wide`): brown jungle water (`jungleRiver`, blocked, never lethal), crossed on liana bridges
+//   (`lianaBridge`) where a noise along the river rises;
+// - on a jittered lattice (`tower.cell`), some sites (`tower.chance`) raise a karst tower: a knot of limestone stepping up a level every
+//   `tower.step` tiles in (its edge wobbling with a shared noise) to `tower.levels`, bare stone ledges (`karstStone`) and a mossy crown
+//   (`karstMoss` from `tower.crown`); a share of them (`tower.spire`) have a bare pinnacle at the very top (`karstSpire`, blocked). Towers
+//   that stand close merge into a ridge of them;
+// - some others (`cenote.chance`) open a cenote: a round turquoise pool (`cenoteWater`, blocked, never lethal) ringed with pale rock
+//   (`cenoteRim`);
+// - the floor between is leaf litter (`rainLoam`), with fern brakes (`fernMoss`, walkable but slow: water-traversal.ts MIRE.slow) and
+//   flowering orchid banks (`orchidMoss`) where their noises rise, and now and then a strangler fig (`stranglerFig`, blocked).
+// Every step is one level (as applyFloes), so a jump climbs every ledge and no drop hurts. The water is laid only where it cuts no ground
+// off from the ground it lay on (joined both ways before it, by the real movement rules): where it would, the shortest run of it becomes a
+// crossing (a liana bridge over a river, stepping stones of rim in a cenote). A pinnacle or a fig stands only with all eight neighbours open
+// and within a level (so a way always runs round it), and they are checked as a whole, then one by one. The plaza, the exit causeways, the
+// border and every placed object keep firm level ground (a river under an exit lane is bridged); a hamlet keeps the colours but no heights,
+// water, stands, trees or cache. Jungle trees (the Jungle's own, choppable; `trees`) grow on the open floor and the crowns; the section's
+// own trees and rocks standing where water, a pinnacle or a fig will be go. Now and then (`cache.chance`) a cache lies on the highest
+// tower crown the plaza reaches. Balance in this table and REGIONS_V32. Generation only: nothing is animated, no weather of its own; the
+// ground is drawn once into the ground cache.
+export const KARST = {
+  flowTurns: 8,
+  river: { period: 30, scale: 22, sway: 6, half: .7, wide: { scale: 12, add: .8 }, bridge: { scale: 7, above: .72 } },
+  tower: { cell: 10, jitter: .8, chance: .5, radius: [3, 5.4], wobble: { scale: 2.1, amp: 1.1 }, step: .75, levels: 5, crown: 3, spire: .7, spireMax: 6 },
+  cenote: { chance: .13, radius: [1.2, 2.3], rim: 1.1 },
+  fern: { scale: 3.1, above: .6 },
+  orchid: { scale: 4.3, above: .74 },
+  fig: { chance: .035, max: 8 },
+  trees: { density: .12, max: 40, forms: ["canopy", "canopy", "canopy", "spindle", "shrub"] },
+  repairs: 24,
+  cache: { chance: .45, minLevel: 3, name: "A cache in the karst tower's crown" },
+};
+const karstFlows = new Map();
+export function karstFlow(seed, id) {
+  const key = `${seed}:${id}`; let f = karstFlows.get(key); if (f) return f;
+  const a = (hashSeed(`${seed}:karst:v1:${id}:flow`) % KARST.flowTurns) / KARST.flowTurns * Math.PI; f = { ux: Math.cos(a), uy: Math.sin(a) };
+  if (karstFlows.size >= 1024) karstFlows.clear(); karstFlows.set(key, f); return f;
+}
+const karstStates = { seed: undefined, sx: 0, sy: 0, kind: 0, fig: 0, tree: 0 };
+function karstKeys(seed) { if (karstStates.seed !== seed) Object.assign(karstStates, { seed, sx: latticeState(`${seed}:karst:sx`), sy: latticeState(`${seed}:karst:sy`), kind: latticeState(`${seed}:karst:kind`), fig: latticeState(`${seed}:karst:fig`), tree: latticeState(`${seed}:karst:tree`) }); return karstStates; }
+// The natural ground at a world tile (its middle), for a region flowing along `f`: its level (before the sweeps), kind and family (0 the
+// floor, 1 a tower, 2 a river, 3 a cenote). Pure.
+export function karstAt(seed, f, gx, gy) {
+  const K = KARST, R = K.river, px = gx + .5, py = gy + .5, u = px * f.ux + py * f.uy, v = -px * f.uy + py * f.ux;
+  const w = v - (valueNoise(`${seed}:karst:sway`, u / R.scale, .5) - .5) * 2 * R.sway, k = Math.round(w / R.period), a = Math.abs(w - k * R.period);
+  if (a <= R.half + valueNoise(`${seed}:karst:wide`, u / R.wide.scale, k * 3.1) * R.wide.add) return { level: 0, kind: valueNoise(`${seed}:karst:bridge`, u / R.bridge.scale, k * 7.3) > R.bridge.above ? "lianaBridge" : "jungleRiver", fam: 2 };
+  const T = K.tower, C = K.cenote, S = karstKeys(seed), cx = Math.floor(px / T.cell), cy = Math.floor(py / T.cell), wob = (valueNoise(`${seed}:karst:wobble`, px / T.wobble.scale, py / T.wobble.scale) - .5) * 2 * T.wobble.amp;
+  let level = 0, spire = false, pool = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const qx = cx + i, qy = cy + j, roll = latticeAt(S.kind, qx, qy); if (roll >= T.chance + C.chance) continue;
+    const sx = (qx + .5 + (latticeAt(S.sx, qx, qy) - .5) * T.jitter) * T.cell, sy = (qy + .5 + (latticeAt(S.sy, qx, qy) - .5) * T.jitter) * T.cell, d = Math.hypot(px - sx, py - sy);
+    if (roll < T.chance) { const reach = T.radius[0] + roll / T.chance * (T.radius[1] - T.radius[0]) + wob - d; if (reach <= 0) continue;
+      const l = Math.min(T.levels, 1 + Math.floor(reach / T.step)); if (l > level || (l === level && d < .71)) { level = l; spire = l >= T.crown && d < .71 && roll < T.chance * T.spire; } }
+    else { const rad = C.radius[0] + (roll - T.chance) / C.chance * (C.radius[1] - C.radius[0]); if (d < rad) pool = 2; else if (d < rad + C.rim && !pool) pool = 1; } }
+  if (level > 0) return { level, kind: spire ? "karstSpire" : level >= T.crown ? "karstMoss" : "karstStone", fam: 1 };
+  if (pool) return { level: 0, kind: pool === 2 ? "cenoteWater" : "cenoteRim", fam: 3 };
+  if (latticeAt(S.fig, gx, gy) < K.fig.chance) return { level: 0, kind: "stranglerFig", fam: 0 };
+  const kind = valueNoise(`${seed}:karst:fern`, px / K.fern.scale, py / K.fern.scale) > K.fern.above ? "fernMoss" : valueNoise(`${seed}:karst:orchid`, px / K.orchid.scale, py / K.orchid.scale) > K.orchid.above ? "orchidMoss" : "rainLoam";
+  return { level: 0, kind, fam: 0 };
+}
+const KARST_KIND = (fam, level) => fam === 1 ? (level >= KARST.tower.crown ? "karstMoss" : level > 0 ? "karstStone" : "rainLoam") : null;
+const KARST_FIRM = { jungleRiver: "lianaBridge", cenoteWater: "cenoteRim", karstSpire: "karstMoss", stranglerFig: "rainLoam" }; // what a held tile, or a crossing, is laid as instead
+const KARST_WET = (t) => t.landscape === "karst" && (t.kind === "jungleRiver" || t.kind === "cenoteWater");
+function applyKarst(map, seed, rx, ry, held, hamlet, walls = false) {
+  // the protected ground, less the trees and rocks: the jungle runs on where they stood
+  const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
+  const K = KARST, T = map.tiles, lv = new Int8Array(1024).fill(-1), fam = new Uint8Array(1024), want = new Uint8Array(1024), mine = []; let touched = 0, fid = null, flow = null; // lv: each tile's level (-1: not ours); want: 1 water, 2 a pinnacle, 3 a fig
+  for (const t of T) {
+    if (t.structure || t.buildingId || t.blocked || t.landscape || !BARE_GROUND.has(t.kind)) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y, r = regionTile(seed, gx, gy, 32); if (r.type !== REGIONS_V32.to) continue;
+    if (r.id !== fid) { fid = r.id; flow = karstFlow(seed, r.id); }
+    const i = idx(t.x, t.y), a = karstAt(seed, flow, gx, gy), hold = hamlet || mask[i];
+    Object.assign(t, { kind: hamlet && a.fam === 2 ? "rainLoam" : hold && a.fam === 1 ? "rainLoam" : KARST_FIRM[a.kind] || a.kind, landscape: "karst", elev: 0, detail: terraceDetail(gx, gy) }); touched++;
+    lv[i] = hold ? 0 : a.level; fam[i] = hold ? 0 : a.fam; if (!hold) want[i] = a.kind === "jungleRiver" || a.kind === "cenoteWater" ? 1 : a.kind === "karstSpire" ? 2 : a.kind === "stranglerFig" ? 3 : 0;
+    if (!mask[i]) mine.push(t);
+  }
+  if (!touched) return 0;
+  map.karst = true; for (const t of T) { const i = idx(t.x, t.y); if (held[i] && !mask[i] && t.landscape === "karst") held[i] = 0; } // so the passes after (ensureClimbable) keep its heights too
+  map.objects = (map.objects || []).filter((o) => { if (!DECOR.has(o.kind)) return true; const i = idx(Math.round(o.x), Math.round(o.y)); return !(T[i]?.landscape === "karst" && want[i]); }); // no tree or rock where water or a stand will be
+  for (let pass = 0, changed = true; changed && pass < 8; pass++) { changed = false; // every step is one level (as applyFloes)
+    for (let k = 0; k < 2048; k++) { const i = k < 1024 ? k : 2047 - k; if (lv[i] <= 0) continue; const x = i % 32, y = (i - x) / 32; let lo = 99;
+      for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 31 || ny > 31) continue; const j = idx(nx, ny), n = T[j], e = lv[j] >= 0 ? lv[j] : !n.blocked && !LETHAL_KINDS.has(n.kind) ? n.elev || 0 : 99; if (e < lo) lo = e; }
+      if (lv[i] > lo + 1) { lv[i] = lo + 1; changed = true; } } }
+  for (let i = 0; i < 1024; i++) if (lv[i] >= 0) { const t = T[i]; t.elev = lv[i]; const k = KARST_KIND(fam[i], lv[i]); if (k) t.kind = k; } // the kind follows the level the sweeps left
+  if (hamlet || !mine.length) return touched;
+  const busy = new Set((map.objects || []).concat(map.enemySpawns || []).map((o) => idx(Math.round(o.x), Math.round(o.y))));
+  const start = { x: 16, y: 16 }, both = () => { const go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); for (let i = 0; i < 1024; i++) go[i] &= back[i]; return go; };
+  // Ground joined both ways before the water and the stands must stay joined after them (floeParts, as the Frozen Sea's leads).
+  const before = floeParts(map, walls), splits = (now) => { const first = new Int16Array(1024).fill(-1); for (let i = 0; i < 1024; i++) { const a = before[i], b = now[i]; if (a < 0 || b < 0) continue; if (first[a] < 0) first[a] = b; else if (first[a] !== b) return a; } return -1; };
+  const cross = (t) => { t.kind = KARST_FIRM[t.kind]; t.blocked = false; };
+  // the water: rivers and cenote pools where the field says so, never cutting ground off; where they would, the shortest run of it becomes a crossing
+  const wet = mine.filter((t) => want[idx(t.x, t.y)] === 1 && !t.elev && !busy.has(idx(t.x, t.y)));
+  if (wet.length) { for (const t of wet) { t.kind = fam[idx(t.x, t.y)] === 2 ? "jungleRiver" : "cenoteWater"; t.blocked = true; }
+    for (let round = 0, now = floeParts(map, walls), part = splits(now); part >= 0; round++, now = floeParts(map, walls), part = splits(now)) {
+      const size = new Map(); for (let i = 0; i < 1024; i++) if (before[i] === part && now[i] >= 0) size.set(now[i], (size.get(now[i]) || 0) + 1);
+      let main = -1, most = -1; for (const [k, n] of size) if (n > most || (n === most && k < main)) { main = k; most = n; }
+      const from = new Int16Array(1024).fill(-2), q = []; let end = -1;
+      for (const t of wet) { const i = idx(t.x, t.y); if (KARST_WET(t) && N4.some(([dx, dy]) => inGrid(t.x + dx, t.y + dy) && now[idx(t.x + dx, t.y + dy)] === main)) { from[i] = -1; q.push(i); } }
+      for (let k = 0; k < q.length && end < 0; k++) { const i = q[k], x = i % 32, y = (i - x) / 32;
+        for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (!inGrid(nx, ny)) continue; const j = idx(nx, ny);
+          if (before[j] === part && now[j] >= 0 && now[j] !== main) { end = i; break; }
+          if (from[j] === -2 && KARST_WET(T[j])) { from[j] = i; q.push(j); } } }
+      if (end < 0 || round >= K.repairs) { for (const t of wet) if (KARST_WET(t)) cross(t); break; } // no way found: all of it is crossed
+      for (let i = end; i >= 0; i = from[i]) cross(T[i]);
+    } }
+  // the pinnacles and the figs: each only with all eight neighbours open and within a level, then checked as a whole (one by one if that fails)
+  const h = (k) => hashSeed(`${seed}:karst:v1:${rx}:${ry}:${k}`), order = (key) => (p, q) => (h(`${key}${p.x},${p.y}`) % 9973) - (h(`${key}${q.x},${q.y}`) % 9973);
+  const open8 = (t) => t.x > 0 && t.y > 0 && t.x < 31 && t.y < 31 && N8.every(([dx, dy]) => { const n = T[idx(t.x + dx, t.y + dy)]; return !n.blocked && !LETHAL_KINDS.has(n.kind) && Math.abs((n.elev || 0) - (t.elev || 0)) <= 1 && !n.slope && !n.structure && !n.buildingId && want[idx(n.x, n.y)] < 2; });
+  const stand = (w, kind, max) => { const list = mine.filter((t) => want[idx(t.x, t.y)] === w && !busy.has(idx(t.x, t.y)) && !t.blocked && !t.slope && (w !== 2 || (t.elev || 0) >= K.tower.crown) && open8(t)).sort(order(kind)).slice(0, max); if (!list.length) return;
+    const firm = list.map((t) => t.kind); for (const t of list) { t.kind = kind; t.blocked = true; }
+    if (splits(floeParts(map, walls)) >= 0) { list.forEach((t, k) => { t.kind = firm[k]; t.blocked = false; });
+      list.forEach((t, k) => { t.kind = kind; t.blocked = true; if (splits(floeParts(map, walls)) >= 0) { t.kind = firm[k]; t.blocked = false; } }); } };
+  stand(2, "karstSpire", K.tower.spireMax); stand(3, "stranglerFig", K.fig.max);
+  const seen = both(), ok = (t) => !t.blocked && seen[idx(t.x, t.y)] && t.x >= 2 && t.y >= 2 && t.x <= 29 && t.y <= 29 && !busy.has(idx(t.x, t.y));
+  if ((h("cache") % 1000) / 1000 < K.cache.chance) {
+    const crowns = mine.filter((t) => ok(t) && t.kind === "karstMoss" && (t.elev || 0) >= K.cache.minLevel), top = Math.max(0, ...crowns.map((t) => t.elev || 0)), best = crowns.filter((t) => (t.elev || 0) === top);
+    if (best.length) { const at = best[h("cache-at") % best.length]; map.objects.push({ id: `karst-cache-${rx}-${ry}`, kind: "chest", name: K.cache.name, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); busy.add(idx(at.x, at.y)); }
+  }
+  // jungle trees (the Jungle's own: choppable, drawn by their form) on the open floor and the crowns
+  const S = karstKeys(seed), TR = K.trees, grove = [];
+  for (const t of mine) { if (t.blocked || t.slope || busy.has(idx(t.x, t.y)) || t.x < 1 || t.y < 1 || t.x > 30 || t.y > 30 || !(t.kind === "rainLoam" || t.kind === "fernMoss" || t.kind === "orchidMoss" || t.kind === "karstMoss")) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y; if (latticeAt(S.tree, gx, gy) < TR.density) grove.push([t, latticeAt(S.tree, gy, gx)]); }
+  grove.sort((a, b) => a[1] - b[1] || a[0].y - b[0].y || a[0].x - b[0].x);
+  for (const [t, v] of grove.slice(0, TR.max)) { const form = TR.forms[Math.floor(v * 9973) % TR.forms.length]; map.objects.push({ id: `karstwood-${rx}-${ry}-${t.x}-${t.y}`, kind: "tree", x: t.x, y: t.y, state: "standing", actions: ["cut", "ignite"], environmental: true, forest: true, jungle: true, vegetationForm: form, scale: form === "canopy" ? 1.35 : form === "shrub" ? .8 : 1.15 }); }
+  return touched;
+}
+// The Karst Jungle's tall towers (landscape version 33; Tim, 2026-12-02: "The spires and towers aren't nearly tall enough"; tall
+// karst towers about four tiles across that you climb, their tops tiered "one block a bit higher than the next", a place "to jump
+// around and use Aerial Step and Rift Step to manoeuvre between towers"; and "The game is about death... if you fall off the bridge,
+// if you fall off the edge, you're gonna die"). Ground first seen at version 33 in the karst jungle keeps version 32's floor (the same
+// rivers along the bearing crossed by liana bridges, fern brakes, orchid banks, strangler figs, jungle trees), with in place of the
+// low stepped knolls:
+// - on a lattice of `tower.cell` tiles (so a section holds whole cells and no tower crosses a border), some cells (`tower.chance`)
+//   raise a karst tower of `tower.sizes` tiles (four or five a side), set back at least a tile from its cell's edge, so two towers in
+//   neighbouring cells stand `2` to `6` tiles apart: the gaps the Wayfarer leaps with Aerial Step or Rift Step. The tower is climbed by
+//   a switchback of one-level steps over every tile of it (`karstCell`: along each row from the south row northward, or along each
+//   column from one side across), starting at a corner on its south face, each step one jump up (a share, `tower.landing`, are flat
+//   landings, never so many that the tower stands under `tower.minTop` levels): a 4x4 tower tops out about 15 levels up, a 5x5 about
+//   23 (the most is `maxLevel`; the great trees' crowns reach 30). The last `tower.mossTiers` steps are the mossy summit tiers
+//   (`karstMoss`), the rest bare limestone ledges (`karstStone`). On a switchback every higher step lies north of or beside the one
+//   before (a column climbed southward rises one level a tile), so the ordinary view never hides a step behind a taller one. Off any
+//   ledge but the lowest it is a long way down: the game's own falls (game.ts FALL, landscape.ts fallDamage: 4 levels or more kill) apply.
+//   Tim, 2026-12-03, added two more kinds (`tower.forms` mixes all three by the cell's hash): a spiral, whose steps wind round the
+//   tower and round its back, hidden in the ordinary view behind its own taller core until the Wayfarer climbs there and the tiles
+//   round her are drawn through (landscape-render.ts drawKarstBehind); and mobility towers (`lift`, `leap`, `chain`), "a playground"
+//   whose summit no walk or ordinary running jump reaches (`karstOrdinaryReach`, which is generous: any jump of up to three tiles to
+//   a level at most one up). Their chains: a two-level break (an aimed Rift Step's rise, constellation.ts RIFT_AIM.rise, or a wall
+//   cling, echoes.ts WALL_CLING), a three-tile gap to a crown a level higher (Aerial Step's held air and a jump from it, or a Rift Step
+//   of four tiles' reach), or both. A mobility tower stands `tower.clear` tiles from any other (so no neighbour's steps lead onto it),
+//   no bridge is strung to it, and most (`cache.crown`) hold a cache on the summit (`KARST_CROWN_CACHE`; never joined by a causeway).
+// - some others (`cenote.chance`) open a cenote at the cell's middle;
+// - between two towers whose facing steps stand within a level of each other and at least `bridge.minLevel` up, across `bridge.gap`
+//   tiles of open floor, a liana bridge may be strung at height (`lianaSkyBridge`, floating: karstSpan); `bridge.rail` of them are
+//   railed (karstRail: canStep never lets anyone step off one sideways), the rest are not, and a step off one is a fall.
+// A tower stands only whole, on open floor with a tile of floor round it (no water, protected ground, object or creature), and only
+// where its foot joins the plaza both ways and no ground joined before is cut off by it; a bridge only where it cuts nothing off and
+// leaves every tower's foot joined (a mobility tower's own tiles are left out of that split test, its crown standing apart on purpose).
+// So every exit, the summit cache and every summit but a mobility tower's are reached by walking and jumping one level at a time, and
+// every way down is the stair (or a fall, by choice). Creatures do not climb the towers (they are design ground: creatureSpot). A cache
+// (`cache.chance`) lies on the highest summit reached. Balance in this table and REGIONS_V33. Generation only; nothing per frame.
+export const KARST_V33 = {
+  version: 33, maxLevel: 25,
+  tower: { cell: 8, chance: .72, sizes: [[4, 4, 4], [4, 5, 2], [5, 4, 2], [5, 5, 1]], landing: .08, minTop: 12, mossTiers: 4,
+    // Tim, 2026-12-03: three kinds mixed by the cell's hash. The switchbacks (rows, cols); spirals round a core that hides their back in
+    // the ordinary view (renderer.ts drawKarstBehind shows the Wayfarer's steps there); and mobility towers, whose summit no walk or
+    // ordinary jump reaches: `lift` breaks the stair with `lift.rise`-level steps (an aimed Rift Step's rise; a wall cling), `leap`
+    // is a stair and a crown `leap.gap` tiles apart (Aerial Step and a jump, or a Rift Step of `leap.gap + 1` reach), `chain` both.
+    forms: { rows: .225, cols: .225, spiral: .3, lift: .1, leap: .08, chain: .07 },
+    lift: { at: [.45, .75], rise: 2, twoFrom: 20 }, leap: { gap: 3, strip: 2, depths: [4, 5] }, clear: 3 },
+  cenote: { chance: .12, jitter: .3, radius: [1.2, 2.3], rim: 1.1 },
+  bridge: { minLevel: 5, gap: [2, 6], max: 4, tries: 12, rail: .5 },
+  pinnacle: { chance: .012, max: 6 },
+  fig: { chance: .03, max: 8 },
+  trees: { density: .1, max: 32, forms: ["canopy", "canopy", "canopy", "spindle", "shrub"] },
+  cache: { chance: .6, name: "A cache on a karst tower's summit", crown: .8, crownName: "A cache on a karst crown no stair reaches" },
+};
+const karstCells = new Map();
+// A lattice cell of the karst field (version 33): a tower (its world corner x, y, size w by d, its climb `path` of [dx, dy] from the
+// corner, the level of each step, the summit's level `top`), a cenote (its middle x, y and radius r), or nothing. Pure.
+export function karstCell(seed, cx, cy) {
+  const key = `${seed}:${cx}:${cy}`; let c = karstCells.get(key); if (c) return c;
+  const T = KARST_V33.tower, C = KARST_V33.cenote, h = (k) => (hashSeed(`${seed}:karst:v33:${cx}:${cy}:${k}`) % 10007) / 10007, role = h("role");
+  if (role < T.chance) {
+    let pick = h("size") * T.sizes.reduce((n, s) => n + s[2], 0), w = 4, d = 4; for (const [a, b, wt] of T.sizes) { if ((pick -= wt) < 0) { w = a; d = b; break; } }
+    let f = h("form") * Object.values(T.forms).reduce((n, v) => n + v, 0), form = "rows"; for (const [k, v] of Object.entries(T.forms)) { if ((f -= v) < 0) { form = k; break; } }
+    const flip = h("flip") < .5, path = [], jumps = []; // jumps: the steps (by index) that rise more than a level, or cross a gap
+    const zig = (rows, W, D, x0 = 0) => { if (rows) for (let r = 0; r < D; r++) { const y = D - 1 - r, east = (r % 2 === 0) !== flip; for (let k = 0; k < W; k++) path.push([x0 + (east ? k : W - 1 - k), y]); } // from the south row northward
+      else for (let q = 0; q < W; q++) { const x = x0 + (flip ? W - 1 - q : q), north = q % 2 === 0; for (let k = 0; k < D; k++) path.push([x, north ? D - 1 - k : k]); } }; // column by column from one side
+    if (form === "leap" || form === "chain") { // a stair strip, a gap, a crown strip: each climbed up one column and down the next (never hidden), the crown one level over the stair's top
+      const L = T.leap; d = L.depths[Math.floor(h("depth") * L.depths.length)]; w = L.strip * 2 + L.gap;
+      for (const x0 of [0, L.strip + L.gap]) { if (x0) jumps.push(path.length); for (let q = 0; q < L.strip; q++) { const north = q % 2 === 0; for (let k = 0; k < d; k++) path.push([x0 + q, north ? d - 1 - k : k]); } }
+      if (form === "chain") jumps.unshift(d); // the stair's second column starts a Rift Step up
+    } else if (form === "spiral") { // round and round inward from the south-west (or south-east) corner: the far side of each turn lies behind the core
+      let x0 = 0, y0 = 0, x1 = w - 1, y1 = d - 1; const mx = (x) => (flip ? w - 1 - x : x);
+      while (x0 <= x1 && y0 <= y1) { for (let x = x0; x <= x1; x++) path.push([mx(x), y1]); for (let y = y1 - 1; y >= y0; y--) path.push([mx(x1), y]);
+        if (y0 < y1) for (let x = x1 - 1; x >= x0; x--) path.push([mx(x), y0]); if (x0 < x1) for (let y = y0 + 1; y < y1; y++) path.push([mx(x0), y]); x0++; y0++; x1--; y1--; }
+    } else { zig(form === "rows" || (form === "lift" && h("lrows") < .5), w, d); if (form === "lift") { const at = T.lift.at.slice(0, path.length >= T.lift.twoFrom ? 2 : 1); for (const a of at) jumps.push(Math.round(a * (path.length - 1))); } }
+    const rise = (k) => (jumps.includes(k) ? (form === "leap" || (form === "chain" && k !== d) ? 1 : T.lift.rise) : 1);
+    let over = path.reduce((n, _, k) => n + (k ? rise(k) : 1), 0) - KARST_V33.maxLevel; // too tall: that many flat landings, low down
+    const levels = []; let lv = 1, flat = 0; const most = path.length - T.minTop, mob = form === "lift" || form === "leap" || form === "chain";
+    for (let k = 0; k < path.length; k++) { if (k > 0) { if (!jumps.includes(k) && k < path.length - 1 && (over > 0 || (!mob && flat < most && h(`land${k}`) < T.landing))) { flat++; over--; } else lv += rise(k); } levels.push(lv); }
+    const ox = 1 + Math.floor(h("ox") * Math.max(0, T.cell - w - 1)), oy = 1 + Math.floor(h("oy") * Math.max(0, T.cell - d - 1));
+    c = { kind: "tower", x: cx * T.cell + ox, y: cy * T.cell + oy, w, d, form, mob, jumps, path, levels, top: lv };
+  } else if (role < T.chance + C.chance) c = { kind: "cenote", x: (cx + .5 + (h("cx") - .5) * 2 * C.jitter) * T.cell, y: (cy + .5 + (h("cy") - .5) * 2 * C.jitter) * T.cell, r: C.radius[0] + h("r") * (C.radius[1] - C.radius[0]) };
+  else c = { kind: "none" };
+  if (karstCells.size >= 4096) karstCells.clear(); karstCells.set(key, c); return c;
+}
+// The karst floor at a world tile (version 33), for a region flowing along `f`: its kind and family (0 the floor, 2 a river, 3 a
+// cenote); the towers are laid over it by applyKarst33. The rivers are version 32's (karstAt). Pure.
+export function karstFloorAt(seed, f, gx, gy, cellOf = (cx, cy) => karstCell(seed, cx, cy)) {
+  const K = KARST_V33, R = KARST.river, px = gx + .5, py = gy + .5, u = px * f.ux + py * f.uy, v = -px * f.uy + py * f.ux;
+  const w = v - (valueNoise(`${seed}:karst:sway`, u / R.scale, .5) - .5) * 2 * R.sway, k = Math.round(w / R.period), a = Math.abs(w - k * R.period);
+  if (a <= R.half + valueNoise(`${seed}:karst:wide`, u / R.wide.scale, k * 3.1) * R.wide.add) return { kind: valueNoise(`${seed}:karst:bridge`, u / R.bridge.scale, k * 7.3) > R.bridge.above ? "lianaBridge" : "jungleRiver", fam: 2 };
+  const cx = Math.floor(px / K.tower.cell), cy = Math.floor(py / K.tower.cell); let pool = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const c = cellOf(cx + i, cy + j); if (c.kind !== "cenote") continue; const d = Math.hypot(px - c.x, py - c.y); if (d < c.r) pool = 2; else if (d < c.r + K.cenote.rim && !pool) pool = 1; }
+  if (pool) return { kind: pool === 2 ? "cenoteWater" : "cenoteRim", fam: 3 };
+  const S = karstKeys(seed);
+  if (latticeAt(S.fig, gx, gy) < K.fig.chance) return { kind: "stranglerFig", fam: 0 };
+  if (latticeAt(S.fig, gy, gx) < K.pinnacle.chance) return { kind: "karstSpire", fam: 0 };
+  const kind = valueNoise(`${seed}:karst:fern`, px / KARST.fern.scale, py / KARST.fern.scale) > KARST.fern.above ? "fernMoss" : valueNoise(`${seed}:karst:orchid`, px / KARST.orchid.scale, py / KARST.orchid.scale) > KARST.orchid.above ? "orchidMoss" : "rainLoam";
+  return { kind, fam: 0 };
+}
+// What walking and ordinary running jumps reach from `start` (version 33's mobility towers must stay out of it): a step by canStep (a
+// jump climbs a level), or a running jump straight over one or two tiles of anything onto ground at most a level higher (game.ts
+// JUMP: a running jump clears two tiles at height, not three). Over-generous on purpose (no fall is judged), so what it misses no
+// walk reaches. Bounded: 1,024 tiles, twelve moves each.
+export const KARST_CROWN_CACHE = "karst-crown-cache-"; // the id prefix of a cache on a mobility tower's summit
+export function karstOrdinaryReach(map, start, walls = false) {
+  const T = map.tiles, seen = new Uint8Array(1024), q = [idx(start.x, start.y)], ok = (t) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind); seen[q[0]] = 1;
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % 32, y = (i - x) / 32, L = T[i].elev || 0;
+    for (const [dx, dy] of N4) for (let n = 1; n <= 3; n++) { const nx = x + dx * n, ny = y + dy * n; if (!inGrid(nx, ny)) break; const j = idx(nx, ny); if (seen[j] || !ok(T[j])) continue;
+      if ((T[j].elev || 0) > L + 1 || (n === 1 && walls && sideWalled(T[i], T[j], dx, dy))) continue; seen[j] = 1; q.push(j); } }
+  return seen;
+}
+const KARST_FIRM33 = { jungleRiver: "lianaBridge", cenoteWater: "cenoteRim", karstSpire: "rainLoam", stranglerFig: "rainLoam" }; // a held tile, or a crossing
+const KARST_FLOOR = new Set(["rainLoam", "fernMoss", "orchidMoss"]);
+function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false) {
+  const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
+  const K = KARST_V33, T = map.tiles, ours = new Uint8Array(1024), fam = new Uint8Array(1024), want = new Uint8Array(1024), mine = []; let touched = 0, fid = null, flow = null; // want: 1 water, 2 a pinnacle, 3 a fig
+  const CS = K.tower.cell, C0x = Math.floor(rx * 32 / CS) - 1, C0y = Math.floor(ry * 32 / CS) - 1, CN = 32 / CS + 2, cells = new Array(CN * CN);
+  const cell = (cx, cy) => { const i = cx - C0x, j = cy - C0y; if (i < 0 || j < 0 || i >= CN || j >= CN) return karstCell(seed, cx, cy); return cells[j * CN + i] ||= karstCell(seed, cx, cy); };
+  for (const t of T) {
+    if (t.structure || t.buildingId || t.blocked || t.landscape || !BARE_GROUND.has(t.kind)) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y, r = regionTile(seed, gx, gy, 33); if (r.type !== REGIONS_V33.to) continue;
+    if (r.id !== fid) { fid = r.id; flow = karstFlow(seed, r.id); }
+    const i = idx(t.x, t.y), a = karstFloorAt(seed, flow, gx, gy, cell), hold = hamlet || mask[i];
+    Object.assign(t, { kind: hamlet && a.fam === 2 ? "rainLoam" : KARST_FIRM33[a.kind] || a.kind, landscape: "karst", elev: 0, detail: terraceDetail(gx, gy) }); touched++;
+    ours[i] = 1; fam[i] = hold ? 0 : a.fam; if (!hold) want[i] = a.kind === "jungleRiver" || a.kind === "cenoteWater" ? 1 : a.kind === "karstSpire" ? 2 : a.kind === "stranglerFig" ? 3 : 0;
+    if (!mask[i]) mine.push(t);
+  }
+  if (!touched) return 0;
+  map.karst = true; for (const t of T) { const i = idx(t.x, t.y); if (held[i] && !mask[i] && t.landscape === "karst") held[i] = 0; } // so the passes after (ensureClimbable) keep its heights too
+  if (hamlet || !mine.length) return touched;
+  const busy = new Set((map.objects || []).filter((o) => !DECOR.has(o.kind)).concat(map.enemySpawns || []).map((o) => idx(Math.round(o.x), Math.round(o.y))));
+  const start = { x: 16, y: 16 }, both = () => { const go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); for (let i = 0; i < 1024; i++) go[i] &= back[i]; return go; };
+  const splits = (base, now) => { const first = new Int16Array(1024).fill(-1); for (let i = 0; i < 1024; i++) { const a = base[i], b = now[i]; if (a < 0 || b < 0) continue; if (first[a] < 0) first[a] = b; else if (first[a] !== b) return a; } return -1; };
+  const cross = (t) => { t.kind = KARST_FIRM33[t.kind]; t.blocked = false; };
+  // the water, as version 32: rivers and pools where the field says so, never cutting ground off; where they would, the shortest run of it becomes a crossing
+  const before = floeParts(map, walls), wet = mine.filter((t) => want[idx(t.x, t.y)] === 1 && !busy.has(idx(t.x, t.y)));
+  if (wet.length) { for (const t of wet) { t.kind = fam[idx(t.x, t.y)] === 2 ? "jungleRiver" : "cenoteWater"; t.blocked = true; }
+    for (let round = 0, now = floeParts(map, walls), part = splits(before, now); part >= 0; round++, now = floeParts(map, walls), part = splits(before, now)) {
+      const size = new Map(); for (let i = 0; i < 1024; i++) if (before[i] === part && now[i] >= 0) size.set(now[i], (size.get(now[i]) || 0) + 1);
+      let main = -1, most = -1; for (const [k, n] of size) if (n > most || (n === most && k < main)) { main = k; most = n; }
+      const from = new Int16Array(1024).fill(-2), q = []; let end = -1;
+      for (const t of wet) { const i = idx(t.x, t.y); if (KARST_WET(t) && N4.some(([dx, dy]) => inGrid(t.x + dx, t.y + dy) && now[idx(t.x + dx, t.y + dy)] === main)) { from[i] = -1; q.push(i); } }
+      for (let k = 0; k < q.length && end < 0; k++) { const i = q[k], x = i % 32, y = (i - x) / 32;
+        for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (!inGrid(nx, ny)) continue; const j = idx(nx, ny);
+          if (before[j] === part && now[j] >= 0 && now[j] !== main) { end = i; break; }
+          if (from[j] === -2 && KARST_WET(T[j])) { from[j] = i; q.push(j); } } }
+      if (end < 0 || round >= KARST.repairs) { for (const t of wet) if (KARST_WET(t)) cross(t); break; } // no way found: all of it is crossed
+      for (let i = end; i >= 0; i = from[i]) cross(T[i]);
+    } }
+  // the towers: whole, on open floor with a tile of floor round each, never cutting ground off, each foot joined to the plaza both ways
+  const h = (k) => hashSeed(`${seed}:karst:v33:${rx}:${ry}:${k}`), order = (key) => (p, q) => (h(`${key}${p.x},${p.y}`) % 9973) - (h(`${key}${q.x},${q.y}`) % 9973);
+  const floorOk = (i) => ours[i] && !mask[i] && !busy.has(i) && !T[i].blocked && !T[i].elev && !T[i].karstTower && !T[i].karstSpan && KARST_FLOOR.has(T[i].kind);
+  const apronOk = (i) => { const t = T[i]; return !t.blocked && !LETHAL_KINDS.has(t.kind) && !(t.elev || 0) && !t.slope && !t.karstTower && !t.karstSpan && !t.structure && !t.buildingId; }; // a tower's foot: level open ground (a lane or the plaza will do)
+  const footOk = (i) => ours[i] && !mask[i] && !busy.has(i) && !(T[i].elev || 0) && !T[i].karstTower && !T[i].karstSpan; // a tower may stand in a river or a pool (Tim: "towers ... rising out of the jungle"), never on protected ground
+  const towers = [];
+  const dreaming = dreamsHere(seed, rx, ry, DREAM_VERSION, K.version); // the Far Sleep paves a dreaming section flat (applyDream): no tower there, as no great tree (TREES_V18)
+  if (!dreaming) for (let cy = C0y + 1; cy < C0y + CN - 1; cy++) for (let cx = C0x + 1; cx < C0x + CN - 1; cx++) { const c = cell(cx, cy); if (c.kind !== "tower") continue;
+    // its own place in the cell first, then the others in the cell (in a hashed order) where protected ground is in the way
+    const cx0 = cx * CS - rx * 32, cy0 = cy * CS - ry * 32, spots = [[c.x - rx * 32, c.y - ry * 32]];
+    for (let oy = 1; oy <= CS - c.d - 1; oy++) for (let ox = 1; ox <= CS - c.w - 1; ox++) if (cx0 + ox !== spots[0][0] || cy0 + oy !== spots[0][1]) spots.push([cx0 + ox, cy0 + oy]);
+    const rest = spots.slice(1).sort((p, q) => (h(`spot${cx},${cy}:${p}`) % 9973) - (h(`spot${cx},${cy}:${q}`) % 9973));
+    for (const [x0, y0] of [spots[0], ...rest]) { if (x0 < 1 || y0 < 1 || x0 + c.w - 1 > 30 || y0 + c.d - 1 > 30) continue;
+      let ok = apronOk(idx(x0 + c.path[0][0], y0 + c.d)); for (let y = y0; y < y0 + c.d && ok; y++) for (let x = x0; x < x0 + c.w && ok; x++) if (!footOk(idx(x, y))) ok = false;
+      // a mobility tower stands `tower.clear` tiles from any other (an ordinary running jump clears two): nothing but its own chain leads up
+      if (ok) ok = !towers.some((o) => (o.c.mob || c.mob) && Math.max(o.x0 - (x0 + c.w), x0 - (o.x0 + o.c.w), o.y0 - (y0 + c.d), y0 - (o.y0 + o.c.d)) < K.tower.clear);
+      if (ok) { towers.push({ c, x0, y0, id: towers.length + 1, tiles: c.path.map(([x, y]) => idx(x0 + x, y0 + y)), foot: idx(x0 + c.path[0][0], y0 + c.d), on: false, firm: null }); break; } } }
+  const lay = (tw, on) => { if (on === tw.on) return; tw.on = on;
+    if (on) { tw.firm = tw.tiles.map((i) => [T[i].kind, want[i], T[i].blocked]); tw.tiles.forEach((i, k) => { const t = T[i], L = tw.c.levels[k]; t.kind = L > tw.c.top - K.tower.mossTiers ? "karstMoss" : "karstStone"; t.elev = L; t.blocked = false; t.karstTower = tw.id; want[i] = 0; }); }
+    else tw.tiles.forEach((i, k) => { const t = T[i]; t.kind = tw.firm[k][0]; want[i] = tw.firm[k][1]; t.blocked = tw.firm[k][2]; t.elev = 0; delete t.karstTower; }); };
+  // (a mobility tower's own tiles are left out of the split test: its crown is meant to stand apart from the ground it rose from)
+  const parts = () => { const p = floeParts(map, walls); for (const tw of towers) if (tw.on && tw.c.mob) for (const i of tw.tiles) p[i] = -1; return p; };
+  if (towers.length) { const pre = floeParts(map, walls); for (const tw of towers) lay(tw, true);
+    if (splits(pre, parts()) >= 0) { for (const tw of towers) lay(tw, false); for (const tw of towers) { lay(tw, true); if (splits(pre, parts()) >= 0) lay(tw, false); } }
+    const seen = both(); for (const tw of towers) if (tw.on && !seen[tw.tiles[0]]) lay(tw, false);
+    // a mobility tower's summit must stay out of reach of walking and ordinary running jumps (karstOrdinaryReach); one that is not goes
+    if (towers.some((tw) => tw.on && tw.c.mob)) { const walk = karstOrdinaryReach(map, start, walls); for (const tw of towers) if (tw.on && tw.c.mob && walk[tw.tiles[tw.tiles.length - 1]]) lay(tw, false); } }
+  const laid = towers.filter((tw) => tw.on), towerOf = new Int16Array(1024).fill(-1); laid.forEach((tw, n) => tw.tiles.forEach((i) => { towerOf[i] = n; }));
+  const feet = new Set(laid.map((tw) => tw.foot));
+  // the liana bridges at height: across open floor between two towers' facing steps within a level of each other, cutting nothing off
+  const spans = [];
+  for (const tw of laid) for (const i of tw.tiles) { const ax = i % 32, ay = (i - ax) / 32, La = T[i].elev; if (La < K.bridge.minLevel || tw.c.mob) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { const run = []; let x = ax + dx, y = ay + dy;
+      while (inGrid(x, y) && run.length <= K.bridge.gap[1] && towerOf[idx(x, y)] < 0) { run.push(idx(x, y)); x += dx; y += dy; }
+      if (!inGrid(x, y) || run.length < K.bridge.gap[0] || run.length > K.bridge.gap[1]) continue; const j = idx(x, y), other = towerOf[j]; if (other < 0 || other === towerOf[i]) continue;
+      const Lb = T[j].elev; if (laid[other].c.mob || Math.abs(La - Lb) > run.length + 1 || Lb < K.bridge.minLevel || run.some((q) => feet.has(q) || !floorOk(q))) continue;
+      spans.push({ x: ax, y: ay, run, levels: run.map((_, k) => La + Math.round((Lb - La) * (k + 1) / (run.length + 1))), axis: dx ? "x" : "y", pair: `${Math.min(towerOf[i], other)}:${Math.max(towerOf[i], other)}` }); } }
+  const paired = new Set(); let bridges = 0, rails = 0, tries = 0;
+  for (const s of spans.sort(order("span"))) { if (bridges >= K.bridge.max || tries >= K.bridge.tries) break; if (paired.has(s.pair) || s.run.some((q) => !floorOk(q))) continue; tries++;
+    const pre = floeParts(map, walls), firm = s.run.map((q) => [T[q].kind, want[q]]), rail = (h(`rail${s.x},${s.y}${s.axis}`) % 1000) / 1000 < K.bridge.rail;
+    for (const [k, q] of s.run.entries()) { Object.assign(T[q], { kind: "lianaSkyBridge", elev: s.levels[k], karstSpan: true, bridgeAxis: s.axis }); if (rail) T[q].karstRail = true; want[q] = 0; }
+    const seen = splits(pre, floeParts(map, walls)) < 0 ? both() : null;
+    if (!seen || laid.some((tw) => !seen[tw.tiles[0]])) { s.run.forEach((q, k) => { const t = T[q]; t.kind = firm[k][0]; want[q] = firm[k][1]; t.elev = 0; delete t.karstSpan; delete t.bridgeAxis; delete t.karstRail; }); continue; }
+    paired.add(s.pair); bridges++; if (rail) rails++; }
+  // the pinnacles and the figs on the floor: each only with all eight neighbours open, level and clear of the towers, then checked as a whole (one by one if that fails)
+  const near = (t) => N8.some(([dx, dy]) => { const n = T[idx(t.x + dx, t.y + dy)]; return n.karstTower || n.karstSpan; }) || feet.has(idx(t.x, t.y));
+  const open8 = (t) => t.x > 0 && t.y > 0 && t.x < 31 && t.y < 31 && !near(t) && N8.every(([dx, dy]) => { const n = T[idx(t.x + dx, t.y + dy)]; return !n.blocked && !LETHAL_KINDS.has(n.kind) && !(n.elev || 0) && !n.slope && !n.structure && !n.buildingId && want[idx(n.x, n.y)] < 2; });
+  const stand = (w, kind, max) => { const list = mine.filter((t) => want[idx(t.x, t.y)] === w && !busy.has(idx(t.x, t.y)) && !t.blocked && !(t.elev || 0) && KARST_FLOOR.has(t.kind) && open8(t)).sort(order(kind)).slice(0, max); if (!list.length) return;
+    const pre = floeParts(map, walls), firm = list.map((t) => t.kind); for (const t of list) { t.kind = kind; t.blocked = true; }
+    if (splits(pre, floeParts(map, walls)) >= 0) { list.forEach((t, k) => { t.kind = firm[k]; t.blocked = false; });
+      list.forEach((t, k) => { t.kind = kind; t.blocked = true; if (splits(pre, floeParts(map, walls)) >= 0) { t.kind = firm[k]; t.blocked = false; } }); } };
+  stand(2, "karstSpire", K.pinnacle.max); stand(3, "stranglerFig", K.fig.max);
+  // no tree or rock where water, a stand, a tower or a bridge now is
+  map.objects = (map.objects || []).filter((o) => { if (!DECOR.has(o.kind)) return true; const t = T[idx(Math.round(o.x), Math.round(o.y))]; return !(t?.landscape === "karst" && (t.blocked || (t.elev || 0) > 0 || t.karstSpan)); });
+  // a cache on the highest summit reached both ways
+  const seen = both();
+  if ((h("cache") % 1000) / 1000 < K.cache.chance) {
+    const tops = laid.map((tw) => T[tw.tiles[tw.tiles.length - 1]]).filter((t) => seen[idx(t.x, t.y)] && !busy.has(idx(t.x, t.y))), top = Math.max(0, ...tops.map((t) => t.elev || 0)), best = tops.filter((t) => (t.elev || 0) === top);
+    if (best.length) { const at = best[h("cache-at") % best.length]; map.objects.push({ id: `karst-cache-${rx}-${ry}`, kind: "chest", name: K.cache.name, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); busy.add(idx(at.x, at.y)); }
+  }
+  // a cache on each mobility tower's summit (most of them): the reward for the chain that reaches it
+  for (const tw of laid) { const at = T[tw.tiles[tw.tiles.length - 1]]; if (!tw.c.mob || busy.has(idx(at.x, at.y)) || (h(`crown${tw.id}`) % 1000) / 1000 >= K.cache.crown) continue;
+    map.objects.push({ id: `${KARST_CROWN_CACHE}${rx}-${ry}-${at.x}-${at.y}`, kind: "chest", name: K.cache.crownName, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); busy.add(idx(at.x, at.y)); }
+  // jungle trees (the Jungle's own) on the open floor, clear of the towers' feet and the bridges
+  const S = karstKeys(seed), TR = K.trees, grove = [];
+  for (const t of mine) { if (t.blocked || t.slope || (t.elev || 0) || busy.has(idx(t.x, t.y)) || t.x < 1 || t.y < 1 || t.x > 30 || t.y > 30 || !KARST_FLOOR.has(t.kind) || near(t)) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y; if (latticeAt(S.tree, gx, gy) < TR.density) grove.push([t, latticeAt(S.tree, gy, gx)]); }
+  grove.sort((a, b) => a[1] - b[1] || a[0].y - b[0].y || a[0].x - b[0].x);
+  for (const [t, v] of grove.slice(0, TR.max)) { const form = TR.forms[Math.floor(v * 9973) % TR.forms.length]; map.objects.push({ id: `karstwood-${rx}-${ry}-${t.x}-${t.y}`, kind: "tree", x: t.x, y: t.y, state: "standing", actions: ["cut", "ignite"], environmental: true, forest: true, jungle: true, vegetationForm: form, scale: form === "canopy" ? 1.35 : form === "shrub" ? .8 : 1.15 }); }
+  if (laid.length) { map.karstTowers = laid.length; const forms = {}; for (const tw of laid) forms[tw.c.form] = (forms[tw.c.form] || 0) + 1; map.karstForms = forms; } if (bridges) { map.karstBridges = bridges; if (rails) map.karstRails = rails; }
+  return touched;
+}
 // The Great Ranges (landscape version 30; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
 // vibrant"; his list: "great mountain ranges"). Bare ground in a great range is laid as long high ridges running along the region's bearing
 // (`rangeFlow`, 8 turns of a half turn), one every `ridge.period` tiles across it, swaying (`ridge.sway`). One world field (`rangesAt`, a
@@ -2405,7 +2800,7 @@ export function addRamps(map, width, height, key, spacing = 3) {
   const make = (t) => { t.slope = true; if (t.landscape === "mountains" && !t.volcanic) t.kind = "mountainTrail"; else if (t.kind === "chasmLedge") t.kind = "chasmStair"; made.push(t); };
   for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
     const t = T[y * width + x];
-    if (!walkable(t) || t.slope || ["skyBridge", "bridge"].includes(t.kind)) continue;
+    if (!walkable(t) || t.slope || ["skyBridge", "bridge"].includes(t.kind) || t.karstTower || t.karstSpan) continue; // version 33: a karst tower's steps are jumps, its bridges flat
     const up = N4.some(([dx, dy]) => { const n = T[(y + dy) * width + x + dx]; return walkable(n) && !n.slope && (n.elev || 0) === (t.elev || 0) + 1; });
     if (!up) continue;
     candidates.push(t);
@@ -2445,7 +2840,7 @@ export const COHERENCE = {
   rockGround: { alien: "alienMoss", desert: "sand", coast: "beach", lake: "shallows" }, // what a cleared rock becomes (mountains: by height)
   messages: { noCrossing: "No crossing here: the river or the canyon runs on over the edge, and this lane was never bridged." },
 };
-const designTile = (t) => !!t && !!(t.greatBuilding || t.courtyard || t.keep || t.keepPart || t.canopy || t.mushroom || t.causeway || t.structure === "buildingRoof" || t.landscape === "castle" || t.skyPlatform || t.kind === "skyBridge" || t.kind === "bridge" || t.kind === "logBridge" || t.volcanic);
+const designTile = (t) => !!t && !!(t.greatBuilding || t.courtyard || t.keep || t.keepPart || t.canopy || t.mushroom || t.causeway || t.karstTower || t.karstSpan /* version 33: a karst tower's steps and its bridges keep their heights */ || t.structure === "buildingRoof" || t.landscape === "castle" || t.skyPlatform || t.kind === "skyBridge" || t.kind === "bridge" || t.kind === "logBridge" || t.volcanic);
 const footing = (t) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind);
 const edgeTile = (i) => { const x = i % 32, y = (i - x) / 32; return x === 0 || y === 0 || x === 31 || y === 31; };
 // The Wayfarer's step from a to b (dx, dy): climb one level (a jump), walk a slope, drop less than a lethal fall; thin walls stop it.
@@ -2540,19 +2935,20 @@ function repairTile(map, i, e, from) {
 // level apart with no wall between, so it walks both ways; a height changes at `level` a level. Applied in place.
 function carveToCore(map, s, core, sea = false) {
   const C = COHERENCE.cost, M = MAX_LEVEL + 1, dist = new Float64Array(1024 * M).fill(Infinity), prev = new Int32Array(1024 * M).fill(-1), heap = [];
+  const tall = !!map.karstTowers; // version 33: a karst tower stands above MAX_LEVEL; a repaired path never climbs it (a height past the table would alias the next tile's)
   const push = (k, d) => { heap.push([d, k]); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (heap[p][0] < heap[c][0] || (heap[p][0] === heap[c][0] && heap[p][1] <= heap[c][1])) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
   const less = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && less(heap[l], heap[m])) m = l; if (r < heap.length && less(heap[r], heap[m])) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
   const heights = (t, i) => reshapes(t, i) ? Array.from({ length: M }, (_, e) => e) : [t.elev || 0];
   const st = map.tiles[s], c0 = repairCost(st, s, sea); if (c0 === Infinity) return false;
-  for (const e of footing(st) ? [st.elev || 0] : heights(st, s)) { const k = s * M + e, d = c0 + C.level * Math.abs(e - (st.elev || 0)); if (d < dist[k]) { dist[k] = d; push(k, d); } }
+  for (const e of footing(st) ? [st.elev || 0] : heights(st, s)) { if (tall && e >= M) continue; const k = s * M + e, d = c0 + C.level * Math.abs(e - (st.elev || 0)); if (d < dist[k]) { dist[k] = d; push(k, d); } }
   let goal = -1;
   while (heap.length) { const [d, k] = pop(); if (d > dist[k]) continue; const i = (k / M) | 0, e = k % M, a = map.tiles[i];
     if (core[i] && e === (a.elev || 0) && footing(a)) { goal = k; break; }
     const x = i % 32, y = (i - x) / 32;
     for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 31 || ny > 31) continue; const j = idx(nx, ny), b = map.tiles[j], cb = repairCost(b, j, sea); if (cb === Infinity) continue;
       const wall = sideWalled(a, b, dx, dy); if (wall && (designTile(a) || designTile(b))) continue;
-      for (const f of heights(b, j)) { if (Math.abs(f - e) > 1) continue;
+      for (const f of heights(b, j)) { if (Math.abs(f - e) > 1 || (tall && f >= M)) continue;
         const nd = d + cb + C.level * Math.abs(f - (b.elev || 0)) + (wall ? C.wall : 0), nk = j * M + f; if (nd < dist[nk]) { dist[nk] = nd; prev[nk] = k; push(nk, nd); } } } }
   if (goal < 0) return false;
   const path = []; for (let k = goal; k !== -1; k = prev[k]) path.push(k); path.reverse();
@@ -2645,7 +3041,7 @@ function ensureClimbable(map, mask) {
     let changed = false;
     for (let i = 0; i < 1024; i++) {
       const t = map.tiles[i];
-      if (seen[i] || t.blocked || !(t.elev > 0) || t.landscape === "castle") continue;
+      if (seen[i] || t.blocked || !(t.elev > 0) || t.landscape === "castle" || t.karstTower) continue; // version 33: a karst mobility tower's crown stands out of a walker's reach on purpose
       let best = -1;
       for (const [dx, dy] of N4) { const j = idx(t.x + dx, t.y + dy), n = map.tiles[j]; if (n && seen[j] && !n.blocked) best = Math.max(best, (n.elev || 0) + 1); }
       if (best >= 0 && best < t.elev) { t.elev = best; changed = true; }
@@ -2701,6 +3097,7 @@ function buildSkyBridges(map, seed, rx, ry, mask) {
 function connectStranded(map, walls = false) {
   const convertible = (tt) => tt.landscape && tt.blocked && [...DEEP_WATER, "alienPool", "crystalSpire", "crag", "starVoid", "sleeperStone"].includes(tt.kind);
   for (const o of [...map.objects.filter((q) => q.actions?.length), ...(map.enemySpawns || [])]) {
+    if (String(o.id).startsWith(KARST_CROWN_CACHE)) continue; // version 33: a crown cache is reached by a mobility chain, never by a causeway
     const seen = reachableFromPlaza(map, undefined, walls), ox = Math.round(o.x), oy = Math.round(o.y);
     if (seen[idx(ox, oy)] || N4.some(([dx, dy]) => seen[idx(ox + dx, oy + dy)])) continue;
     let best = null;
@@ -2883,6 +3280,7 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   const a = tileUnder(map, width, fromX, fromY), b = tileUnder(map, width, toX, toY);
   if (!a || !b || a === b) return true;
   if (entity?.isPlayer && ((b.rising && b.canopy) || crownBarred(entity, a, b) || crownHeld(entity, a, b))) return false; // GREAT_CROWN
+  if ((a.karstRail && a.kind === "lianaSkyBridge" && (a.bridgeAxis === "y" ? b.x !== a.x : b.y !== a.y)) || (b.karstRail && b.kind === "lianaSkyBridge" && (b.bridgeAxis === "y" ? a.x !== b.x : a.y !== b.y))) return false; // version 33: a railed liana bridge: nobody steps off (or on) at its sides (only while it is one: a castle laid over it later keeps the flag)
   if (interiorTerrain(map)) {
     // Compare the shared edge, not ramp centres; side entry across a retaining
     // face is a real step. moveAxis already subdivides motion to adjacent cells.
@@ -2902,7 +3300,7 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (diff === 1) return !!entity.jumping;
   return diff < 0; // dropping off a ledge: the game applies fall damage by height
 }
-export function isLandscapeKind(kind) { return WALKABLE_LANDSCAPE.has(kind) || [...DEEP_WATER, "arcWall", "clodPlain", "clodGreen", "clodYellow", "clodRed", "craterWall", "crag", "crystalSpire", "alienPool", "castleWall", "castleTower", "castleKeep", "lava", "iceSpire", "hoodoo", "moorStone", "canopyTrunk", "thornCrystal", "springVent", "ruleMonolith", "serac", "lunarBoulder", "craterMount", "lunarMonolith", "fallenMonolith", ...MARROW_BLOCKED, ...MAGMA_BLOCKED, ...OASIS_BLOCKED, ...FELLS_BLOCKED, ...RANGES_BLOCKED, ...FLOES_BLOCKED, ...DOMAIN_BLOCKED, ...PALETTE_BLOCKERS].includes(kind); }
+export function isLandscapeKind(kind) { return WALKABLE_LANDSCAPE.has(kind) || [...DEEP_WATER, "arcWall", "clodPlain", "clodGreen", "clodYellow", "clodRed", "craterWall", "crag", "crystalSpire", "alienPool", "castleWall", "castleTower", "castleKeep", "lava", "iceSpire", "hoodoo", "moorStone", "canopyTrunk", "thornCrystal", "springVent", "ruleMonolith", "serac", "lunarBoulder", "craterMount", "lunarMonolith", "fallenMonolith", ...MARROW_BLOCKED, ...MAGMA_BLOCKED, ...OASIS_BLOCKED, ...FELLS_BLOCKED, ...RANGES_BLOCKED, ...FLOES_BLOCKED, ...KARST_BLOCKED, ...DOMAIN_BLOCKED, ...PALETTE_BLOCKERS].includes(kind); }
 export function elevationAt(map, width, x, y) { return legacyInteriorBuildLevel(map, tileUnder(map, width, x, y)) || (map?.landscape ? interiorTerrain(map) ? interiorSurfaceLevel(map, x + .5, y + .75) : (tileUnder(map, width, x, y)?.elev || 0) : 0); }
 
 // ---------------------------------------------------------------- the Far Sleep (release 305)

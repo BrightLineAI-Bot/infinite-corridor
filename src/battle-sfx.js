@@ -15,9 +15,9 @@
 //   these dinosaurs are silent, as before. When the Spinosaurus roars, the Wild Stegosaurus bellows back (`answer`) if it is not
 //   mid-move: sound only. Under the duel, if DUEL.undercurrent: one sub drone and a slow heartbeat, -30 dB or less, on the music bus.
 // - Muted means nothing is scheduled at all. It never reads or writes the save, and never changes the game.
-import { seededRandom } from "./soundtrack.js?v=r1133-d5cf9184ad70";
-import { DUEL } from "./soundtrack-director.js?v=r1133-d5cf9184ad70";
-import { duelPair } from "./dino-duel.js?v=r1133-d5cf9184ad70";
+import { seededRandom } from "./soundtrack.js?v=r1146-efacb18305a6";
+import { DUEL } from "./soundtrack-director.js?v=r1146-efacb18305a6";
+import { duelPair } from "./dino-duel.js?v=r1146-efacb18305a6";
 
 export const BATTLE_SFX = {
   maxVoices: 12, lowMaxVoices: 8,
@@ -30,7 +30,7 @@ export const BATTLE_SFX = {
   // The Stegosaurus answers a Spinosaurus roar after `delay` s (hashed in the range), at most once in `gap` s.
   answer: { delay: [.6, 1.1], gap: 2.5 },
   // Footfalls: one each `stride` tiles walked on the ground, `stepGap` s apart at the least.
-  stride: { spinoRex: 1.7, wildStego: 1.25, earthApato: 1.9, pachy: 1.2, triceratops: 1.4 }, stepGap: .3,
+  stride: { spinoRex: 1.7, wildStego: 1.25, earthApato: 1.9, pachy: 1.2, triceratops: 1.4, ankylo: 1.5 }, stepGap: .3,
   roll: { max: 4.4, release: .25 },
   // The Wild Stegosaurus's roar (bellowStego, bellowShort): its fundamental (Hz; the Spinosaurus's sits at 48-72), the second saw's
   // detune, the snarl's rise (s), the rasp's band (Hz), its level and its formant's, the growl's tremolo (Hz) and the drive into the soft clipper.
@@ -55,23 +55,25 @@ export const DUEL_SOUNDS = {
   windup: {
     pachyHeadSlam: "hootPachy", pachyDomeDrum: "hootPachy", pachyCharge: "digScrape", pachyJumpSlam: "hootPachy", pachyBicycle: "hootPachy", pachyRockLaunch: "digScrape", pachySkullLaunch: "boneCrackle", pachyBoneSpikes: "boneCrackle", pachyClash: "hootPachy", pachyAmbush: "bellowShort",
     trikeGore: "bellowShort", trikeFrillBash: "bellowStego", trikeHornSweep: "bellowShort",
+    ankyloTailClub: "bellowStego", ankyloTailWave: "bellowStego", ankyloLeaps: "bellowShort", ankyloWhirl: "bellowShort", ankyloBoulder: "digScrape", ankyloMeteors: "inhale", ankyloSlingBombs: "bellowShort", ankyloSlingVolley: "bellowShort",
     spinoRoar: "inhale", spinoLeapSlam: "roarSpino", spinoBodySlam: "roarSpino", spinoGrab: "growlSpino", spinoBite: "growlSpino", spinoDigFling: "digScrape", spinoRibSpears: "boneCrackle", spinoBoneVolley: "boneCrackle",
     apatoNeckSlam: "bellowShort", apatoWrap: "strain", apatoBeam: "inhale", apatoBeamSweep: "inhale", apatoStomp: "bellowStego", apatoHydra: "digScrape",
     stegoWheel: "bellowStego", stegoTailSlam: "bellowStego", stegoTreeClub: "bellowStego", stegoPounce: "bellowShort", stegoRearSwipe: "bellowShort", stegoPlateRockets: "bellowShort",
   },
   roar: { pachyAmbush: "roarBig", spinoRoar: "roarBig", spinoArrive: "roarBig", apatoBeam: "roarBig", apatoBeamSweep: "roarBig" },
   swing: { pachyCharge: "whooshHeavy", pachyBicycle: "whooshLight", trikeGore: "whooshHeavy", trikeHornSweep: "whoosh", apatoLash: "whooshHeavy", apatoWrap: "whoosh", apatoLeaves: "whooshLight", stegoTailWhack: "whoosh", stegoRearSwipe: "whooshLight", spinoTailSwipe: "whooshHeavy", spinoRibSpears: "boneCrackle", spinoRibThrust: "whooshLight" },
-  land: { pachyHeadSlam: "slam", pachyDomeDrum: "domeKnock", pachyJumpSlam: "slamBig", pachyBicycle: "slam", pachyBonk: "domeKnock", pachyBoneSpikes: "spear", trikeFrillBash: "slamBig", stegoPounce: "slam", stegoTailSlam: "slam", stegoBreach: "slam", stegoTreeClub: "slam", spinoLeapSlam: "slamBig", spinoBodySlam: "slam", spinoGrabThrow: "slam", spinoGrabSlam: "slamBig", stegoJawsSlam: "slamBig", apatoNeckSlam: "slamBig", apatoStomp: "slamBig", apatoStep: "slam", apatoSpires: "impact", apatoSpireStamp: "slam", apatoSeeds: "slam", apatoWrapThrow: "slam" },
+  land: { ankyloLeaps: "slamBig", ankyloTailWave: "slam", ankyloBoulder: "slam", pachyHeadSlam: "slam", pachyDomeDrum: "domeKnock", pachyJumpSlam: "slamBig", pachyBicycle: "slam", pachyBonk: "domeKnock", pachyBoneSpikes: "spear", trikeFrillBash: "slamBig", stegoPounce: "slam", stegoTailSlam: "slam", stegoBreach: "slam", stegoTreeClub: "slam", spinoLeapSlam: "slamBig", spinoBodySlam: "slam", spinoGrabThrow: "slam", spinoGrabSlam: "slamBig", stegoJawsSlam: "slamBig", apatoNeckSlam: "slamBig", apatoStomp: "slamBig", apatoStep: "slam", apatoSpires: "impact", apatoSpireStamp: "slam", apatoSeeds: "slam", apatoWrapThrow: "slam" },
   // A blow that connects with the other duellist (and only then).
   hit: {
     pachyHeadSlam: "domeKnock", pachyCharge: "domeKnock", pachyDomeRam: "domeKnock", pachyDomeDrum: "domeKnock", pachyClash: "hornClack", pachyJumpSlam: "impact", pachyBicycle: "kickThud", pachyRockLaunch: "impact", pachySkullLaunch: "woodCrack", pachyBoneSpikes: "spear", pachyWave: "impact",
     trikeGore: "hornClack", trikeHornSweep: "hornClack", trikeFrillBash: "impact",
+    ankyloTailClub: "tailStego", ankyloTailWave: "impact", ankyloLeaps: "impact", ankyloWhirl: "tailStego", ankyloBoulder: "impact", ankyloSlingVolley: "impact", ankyloSlingBombs: "impact", ankyloMeteors: "impact", ankyloLava: "impact",
     spinoBite: "biteSpino", spinoBodySlam: "biteSpino", spinoClaw: "rakeSpino", spinoTailSwipe: "tailSpino", spinoLeapSlam: "impact", spinoGrab: "chew", spinoRibSpears: "spear", spinoRoar: "roarHit",
     stegoBite: "biteStego", stegoClaw: "rakeStego", stegoRearSwipe: "rakeStego", stegoTailWhack: "tailStego", stegoTailSlam: "tailStego", stegoWheel: "wheelCrunch", stegoPounce: "impact", stegoTreeClub: "woodCrack", stegoBreach: "impact", stegoJaws: "thrash", spinoGrabSlam: "impact",
     apatoNeckSlam: "impact", apatoLash: "biteStego", apatoWrap: "thrash", apatoStomp: "impact", apatoSpires: "spear", apatoLeaves: "rakeStego", apatoHydra: "rakeSpino", apatoHands: "impact",
   },
   grab: { spinoGrab: "crunch", stegoJaws: "crunch", apatoWrap: "crunch" }, lift: { spinoGrab: "strain", stegoJaws: "bellowShort" }, rock: { dinoRock: "rockfall" }, feed: { dinoFeed: "chew" },
-  flee: { spinoRex: "growlSpino", wildStego: "bellowStego", earthApato: "bellowStego", pachy: "hootPachy", triceratops: "bellowShort" }, shed: { spinoFossil: "shed", pachyFossil: "shed" }, roll: { stegoWheel: "wheelRoll" },
+  flee: { spinoRex: "growlSpino", wildStego: "bellowStego", earthApato: "bellowStego", pachy: "hootPachy", triceratops: "bellowShort", ankylo: "bellowStego" }, shed: { spinoFossil: "shed", pachyFossil: "shed" }, roll: { stegoWheel: "wheelRoll" },
   fling: { spinoDigFling: "fling", apatoHands: "fling", pachyRockLaunch: "fling", pachySkullLaunch: "boneVolley" }, launch: { stegoPlateRockets: "rockets", spinoBoneVolley: "boneVolley", apatoHydra: "digScrape", apatoHands: "digScrape" },
 };
 // Blows and grabs play whatever the duel's state (they are the duel); the rest only while one is held.

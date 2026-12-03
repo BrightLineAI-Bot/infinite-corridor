@@ -1,7 +1,8 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1133-d5cf9184ad70';
-import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1133-d5cf9184ad70'; // the whip's S (its steps' curl and its reach) and its Close View motion
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1146-efacb18305a6';
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1146-efacb18305a6';
+import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1146-efacb18305a6'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);
@@ -125,22 +126,155 @@ for(let k=0;k<3;k++){const a=k*Math.PI*2/3,c=Math.cos(a),sn=Math.sin(a),sw=80+k,
   tube([[...P(.46,.9),.034],[...P(.58,.2),.026]],rigPlate,sw,px,.62,4), // the shin, plated
   tube([[...P(.58,.22),.026],[...P(.66,0),.004]],rigFoot,sw,px,.62,4), // the tapered foot
 );}
-// The robot on the rig (strider-rig.ts; close-view.ts draws it in the robot's place): a tall capsule hull, banded, one round lit eye
-// high on its face. Base at the saddle (model z 0), +X its heading.
+// Ember Form's mech (strider-rig.ts STRIDER_RIG.view.ember; close-view.ts fades it in over the rig as the rig grows with her):
+// the rig turned into a burly mech lower body that takes the Wayfarer's legs. A broad plated hip shell round her waist with a
+// skirt of plate down over her legs, ember vents and a hot band, the gatling and the rack bolted on, and three thick plated legs
+// on the rig's own hip sockets and swings (80, 81, 82: the same gait and the same burst gather), each a heavy thigh, a bulked
+// knee, a broad shin and a hoof. Model +X heading, +Z up, in tiles (at the rig's scale).
+const mechPlate=0x3d4248,mechHi=0x7a828b,mechDark=0x1d2024,mechGlow=0xff7a2a,mechJoint=0xb0602a;
+const striderMech=[
+  part(E6,0,0,.74,.3,.29,.22,mechPlate,0,0,.74,0,true), // the hip shell
+  tube([[0,0,.18,.2],[0,0,.68,.29]],mechDark,0,0,0,6), // the skirt of plate over her legs
+  block(.27,0,.6,.03,.14,.03,mechGlow),block(.24,0,.36,.03,.1,.025,mechGlow), // ember vents down its front
+  part(E6S,0,.27,.84,.12,.09,.08,mechHi,0,0,.84,0,true),part(E6S,0,-.27,.84,.12,.09,.08,mechHi,0,0,.84,0,true), // hip guards
+  block(.14,-.33,.68,.22,.06,.06,rigGun),block(.02,.33,.79,.1,.06,.08,mechDark), // the gatling and the rack, bolted on
+];
+for(let k=0;k<3;k++){const a=k*Math.PI*2/3,c=Math.cos(a),sn=Math.sin(a),sw=80+k,px=c*.16,P=(r,z)=>[c*r,sn*r,z];striderMech.push(
+  tube([[...P(.16,.62),.11],[...P(.45,.92),.085]],mechPlate,sw,px,.62,4), // the thigh, heavy
+  part(E6S,...P(.46,.93),.11,.11,.1,mechJoint,sw,px,.62), // the bulked knee
+  tube([[...P(.47,.88),.09],[...P(.62,.1),.07]],mechPlate,sw,px,.62,4), // the broad shin
+  tube([[...P(.62,.12),.1],[...P(.68,0),.075]],mechHi,sw,px,.62,4), // the hoof
+);}
+// The robot on the rig (strider-rig.ts; close-view.ts draws it in the robot's place): a short seated capsule hull (Tim, 2026-12-02:
+// the tall one towered over the small rig; about .58 tall, as STRIDER_RIG.view.seated.domeH shortens Standard View's), banded
+// below one round lit eye high on its face. Base at the saddle (model z 0), +X its heading.
 const domeBody=0x7d858e,domeBand=0x4b525a,domeEye=0xf3f6f8,domePupil=0x1d5163;
 const striderDome=[
-  part(ellipsoid(8,3),0,0,.6,.21,.21,.24,domeBody,0,0,.6,0,true),
-  tube([[0,0,.06,.2],[0,0,.6,.21]],domeBody,0,0,0,8),
-  part(ellipsoid(8,2),0,0,.06,.2,.2,.05,domeBody,0,0,.06,0,true),
-  tube([[0,0,.32,.215],[0,0,.36,.215]],domeBand,0,0,0,8),
-  part(ellipsoid(8,2),.19,0,.66,.03,.07,.07,domeBand),part(ellipsoid(8,2),.205,0,.66,.022,.055,.055,domeEye),part(E6S,.225,0,.66,.01,.028,.028,domePupil),
-  block(.185,0,.48,.03,.12,.018,domeBand),
+  part(ellipsoid(8,3),0,0,.36,.22,.22,.22,domeBody,0,0,.36,0,true),
+  tube([[0,0,.06,.21],[0,0,.36,.22]],domeBody,0,0,0,8),
+  part(ellipsoid(8,2),0,0,.06,.21,.21,.05,domeBody,0,0,.06,0,true),
+  tube([[0,0,.2,.225],[0,0,.235,.225]],domeBand,0,0,0,8),
+  part(ellipsoid(8,2),.2,0,.42,.03,.07,.07,domeBand),part(ellipsoid(8,2),.215,0,.42,.022,.055,.055,domeEye),part(E6S,.235,0,.42,.01,.028,.028,domePupil),
+  block(.2,0,.3,.03,.11,.016,domeBand),
 ];
 const striderJet=[
   tube([[0,0,0,.1],[.25,0,0,.07],[.55,0,0,0]],0xffb347,0,0,0,5),
   tube([[0,0,0,.055],[.32,0,0,0]],0xfff1b8,0,0,0,4),
 ];
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderDome,striderJet});
+// The Sky Crash and the Storm Winder lifted off Close View's floor (the visual passes, 2026-12-02; sky-hammer.ts and
+// storm-winder.ts capture them through close-view.ts captureActor). Blue and gold (STAR_PALETTE): the user's light is a gold core
+// in a blue sheath, all of it lit from within (close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive). Model +X heading, +Z up, tiles;
+// each within the 256-triangle model budget (SKY_EFFECT_TRIANGLES, tests/sky-crash-visual-passes.test.ts).
+export const SKY_EFFECT_COLOURS=Object.freeze({gold:0xffc93c,goldCore:0xfff1b8,blue:0x4fa8ff,blueCore:0xcfe8ff,ghost:0x7cc4ff,ghostDark:0x2f4f86,dust:0xa89a82,dustDark:0x857865,wood:0x8a5a32,plank:0x5c3a1f,iron:0x8d929a,ironDark:0x4b4f56,sigil:0x5aa6ff,pupil:0x1d2330,socket:0x1b1d22});
+const SC=SKY_EFFECT_COLOURS,lit=(p)=>Object.assign(p,{lit:true}),litAll=(list)=>list.map(lit); // lit: written with close-view-gl.ts litAlpha, so it glows whatever the light
+// A light spear at pitch `pitch` (0: flying along +X; PI/2: rising, tip up): a gold shaft and a white-gold head, a blue collar of
+// light behind the head and a blue streak trailing off its tail (the gold core in a blue rim), all lit. 72 triangles.
+const spearModel=(pitch)=>{const c=Math.cos(pitch),sn=Math.sin(pitch),P=(u,r)=>[u*c,0,u*sn,r];
+  return litAll([tube([P(-.5,.012),P(-.4,.03),P(.16,.032)],SC.gold,0,0,0,4), // the shaft
+    tube([P(.14,.03),P(.2,.058),P(.5,0)],SC.goldCore,0,0,0,4), // the head
+    tube([P(.08,.0),P(.13,.068),P(.19,.04)],SC.blue,0,0,0,4), // its blue collar
+    tube([P(-1.05,0),P(-.75,.022),P(-.5,.034),P(-.42,.0)],SC.blue,0,0,0,4)]);}; // the streak behind it
+const skySpear=spearModel(0),skySpearTilt=spearModel(Math.PI/4),skySpearRise=spearModel(Math.PI/2);
+// An Echo afterimage hammer, head down, falling on the slam's spot: the star-rock a ghost of blue light, the haft up and back.
+const skyHammerGhost=litAll([
+  part(E8,0,0,.2,.2,.17,.18,SC.ghost,0,0,.2,.3,true),
+  part(E6,.06,.05,.14,.1,.09,.08,SC.ghostDark,0,0,.2,0,true),
+  tube([[-.02,0,.32,.03],[-.32,0,1.02,.026],[-.36,0,1.1,.034]],SC.ghost,0,0,0,4),
+  tube([[.17,.02,.18,.012],[.04,.08,.3,.012],[-.1,.0,.24,0]],SC.blueCore,0,0,0,3),
+]);
+// The slam's shock: a ring of gold light (radius 1 at scale 1, scaled out as it spreads) and dust thrown up round it.
+const ring=(r,z,w,n,color,tilt=0)=>{const pts=[];for(let i=0;i<=n;i++){const a=i*Math.PI*2/n;pts.push([Math.cos(a)*r,Math.sin(a)*r*Math.cos(tilt),z+Math.sin(a)*r*Math.sin(tilt),w]);}return tube(pts,color,0,0,0,3);};
+const skyShock=[lit(ring(1,.04,.03,16,SC.gold)),lit(ring(.95,.1,.014,14,SC.goldCore))];
+for(let i=0;i<7;i++){const a=i*Math.PI*2/7+.3,r=.8+.12*(i%3);skyShock.push(part(ellipsoid(5,1),Math.cos(a)*r,Math.sin(a)*r,.05+.03*(i%2),.075,.075,.05,i%2?SC.dust:SC.dustDark,0,Math.cos(a)*r,.05,0,true));} // low puffs of dust kicked up, not rocks
+// The Starfall wave: a crescent wall of light (radius 1 at scale 1: the floor's arc, centred .6 behind the shot, +-1.1 rad), its
+// foot gold, its crest a blue-rimmed gold core, lower at the horns.
+const crescent=(z,w,color,dip)=>{const pts=[];for(let i=0;i<=8;i++){const t=-1.1+2.2*i/8,h=1-Math.abs(t)/1.1;pts.push([-.6+Math.cos(t),Math.sin(t),z*(dip?(.35+.65*Math.sqrt(h)):1),w*(.4+.6*h)]);}return tube(pts,color,0,0,0,4);};
+const starWave=litAll([crescent(.08,.08,SC.gold,false),crescent(.3,.06,SC.goldCore,true),crescent(.46,.035,SC.blue,true)]);
+// The Storm Winder's portal standing open: a blue rim proud of the floor, three arms of gold light winding up out of it and a
+// gold heart (radius 1 at scale 1; `yaw` turns the swirl).
+const stormPortal=litAll([ring(1,.03,.022,14,SC.blue),ring(.9,.03,.01,10,SC.gold),part(ellipsoid(6,1),0,0,.05,.1,.1,.07,SC.goldCore)]);
+for(let k=0;k<3;k++){const a0=k*Math.PI*2/3,pts=[];for(let i=0;i<=5;i++){const u=i/5,a=a0+u*2.1,r=.95-.75*u;pts.push([Math.cos(a)*r,Math.sin(a)*r,.03+.22*Math.sin(u*Math.PI*.85),.014*(1-u*.5)]);}stormPortal.push(lit(tube(pts,SC.gold,0,0,0,3)));}
+// The round shield in flight (storm-winder.ts thrownShieldAt): the planked disc, its iron rim, the boss and the Watcher's eye in
+// blue set into a socket in the boss and two inlaid channels of the same light, tipped `tilt` off level so its face shows from behind and above; `yaw` spins it.
+const shieldTilt=.42,shieldR=.27;
+const thrownShield=[
+  part(ellipsoid(10,1),0,0,0,shieldR,shieldR,.022,SC.wood,0,0,0,shieldTilt),
+  part(ellipsoid(10,1),0,0,-.004,shieldR+.018,shieldR+.018,.013,SC.iron,0,0,0,shieldTilt),
+  part(ellipsoid(6,1),0,0,.02,.075,.075,.038,SC.ironDark,0,0,0,shieldTilt,true),
+  lit(part(ellipsoid(4,1),0,0,.058,.055,.026,.006,SC.sigil,0,0,0,shieldTilt)),part(ellipsoid(4,1),0,0,.064,.015,.015,.004,SC.pupil,0,0,0,shieldTilt),
+  part(ellipsoid(4,1),.1,0,.03,.05,.045,.004,SC.plank,0,0,0,shieldTilt),part(ellipsoid(4,1),-.1,0,.03,.05,.045,.004,SC.plank,0,0,0,shieldTilt),
+  part(ellipsoid(4,1),0,0,.05,.066,.066,.004,SC.socket,0,0,0,shieldTilt), // the sigil's socket in the boss
+  ...[-1,1].map((k)=>lit(part(ellipsoid(3,1),0,k*.165,.024,.007,.075,.004,SC.sigil,0,0,0,shieldTilt))), // the inlaid channels of light
+];
+// Mystical Armor on her (storm-winder.ts): three tipped bands of gold light round her at the knee, the waist and the chest;
+// `yaw` turns them.
+const mysticMantle=litAll([ring(.27,.42,.006,14,SC.gold,.32),ring(.24,.86,.007,14,SC.goldCore,-.26),ring(.21,1.12,.005,12,SC.gold,.22)]);
+// Heightened Senses over her head (sky-hammer.ts): eight small gold pips in a ring above her (a halo, read from any side), each
+// pip its own colour (SENSES_PIP_COLOUR + i) so the caller's paletteMap lights the first n gold and leaves the rest dim. 64 triangles.
+export const SENSES_PIP_COLOUR=0xffd300;
+const sensesPips=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;sensesPips.push(lit(part(ellipsoid(4,1),Math.cos(a)*.11,Math.sin(a)*.11,1.44,.018,.018,.028,SENSES_PIP_COLOUR+i)));}
+export const SKY_EFFECT_MODELS=Object.freeze({skySpear,skySpearTilt,skySpearRise,skyHammerGhost,skyShock,starWave,stormPortal,thrownShield,mysticMantle,sensesPips});
+export const SKY_EFFECT_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(SKY_EFFECT_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
+// The Sentinel Rig (sentinel-rig.ts; close-view.ts draws it on her back at her body's yaw, outside the actor cap as the Strider Rig):
+// a graphite harness plate along her spine with a lit cyan core and two brass shoulder sockets, and up to three arms. Each arm is
+// a segmented plated limb (three slate segments, a brass elbow knuckle, a pale claw blade): from its socket up and out over her
+// shoulder, then reaching round her side. An arm is drawn as one of a few authored frames of its chop (sentinel-rig.ts
+// CLOSE_ARM_FRAMES: degrees from her heading, the left arm's; the right arm mirrors it), its rest (hovering curled beside her) or
+// its stab (driven into the floor for Technomancer's Broil). The third arm is a cannon over her head (at rest, firing with a lit
+// muzzle, or levelled down for Broil). Model +X her heading, -Y her left (as drawn: see RIG_ARMS), +Z up, in tiles (her feet at z 0).
+// Edge's slash (sentinelSlash) is a thin crystalline blade of blue light along +X; the cannon's pulse (sentinelPulse) a lit orb.
+const rigHarness=0x3b4049,rigPlateC=0x6d7682,rigEdge=0xb9c3cf,rigKnuckle=0xc9a24a,rigCore=0x7fe7ff,rigClaw=0xdfe8f2,rigBarrel=0x4b525a,rigSlash=0x5aa6ff;
+const SR_SOCKET=Object.freeze({x:-.21,y:.13,z:1.18}),SR_DEG=Math.PI/180;
+// One arm from its socket to the point `r` tiles out at `deg` degrees from her heading (+ toward her right, as the chop's angles;
+// `sign` +1 the left arm, -1 the right), `zElbow`, `zWrist` and `zTip` its heights along the way.
+const rigArmModel=(sign,deg,{rElbow=.78,rWrist=1.3,rTip=1.66,zElbow=1.38,zWrist=.92,zTip=.5}={},trail=0)=>{ // `trail`: the forearm's angle off the upper arm's (overlapping action), degrees in the chop's convention
+  const a=-deg*SR_DEG*sign,aw=-(deg+trail*.6)*SR_DEG*sign,at=-(deg+trail)*SR_DEG*sign,dir=(r,z,q=a)=>[r*Math.cos(q),r*Math.sin(q),z],S=SR_SOCKET,s0=[S.x,sign*S.y,S.z],s1=[S.x-.08,sign*(S.y+.22),S.z+.12]; // pass 6: lower over the shoulder, so the arms frame the view behind her rather than block it
+  const lift=(p,k)=>[p[0]*k+s1[0]*(1-k),p[1]*k+s1[1]*(1-k),p[2]];
+  const e=dir(rElbow,zElbow),w=dir(rWrist,zWrist,aw),t=dir(rTip,zTip,at),e0=lift(e,.55);
+  return[
+    tube([[...s0,.05],[...s1,.05],[...e0,.046],[...e,.042]],rigPlateC,0,0,0,5), // the upper limb, plated
+    tube([[...e,.04],[...w,.034]],rigHarness,0,0,0,5), // the forearm
+    tube([[...s1,.057],[...lift(e,.25),.055]],rigEdge,0,0,0,4), // a lit plate edge at the root
+    part(E6S,...e,.075,.075,.075,rigKnuckle), // the elbow knuckle
+    part(E6S,...w,.055,.055,.055,rigKnuckle), // the wrist
+    tube([[...w,.045],[...t,0]],rigClaw,0,0,0,4), // the claw blade
+  ];};
+const rigRest=(sign)=>rigArmModel(sign,-100,{rElbow:.62,rWrist:.8,rTip:.86,zElbow:1.42,zWrist:1.22,zTip:.92}); // pass 6: lower and wider at rest (the camera sits behind her)
+const rigStab=(sign)=>rigArmModel(sign,-42,{rElbow:.7,rWrist:1.12,rTip:1.28,zElbow:1.5,zWrist:.6,zTip:-.1}); // pass 6: reaching farther forward into the ground
+const sentinelHarness=[
+  part(ellipsoid(8,2),-.19,0,1.1,.07,.19,.26,rigHarness,0,-.19,1.1,0,true), // the back plate
+  part(E6S,-.25,0,1.16,.03,.06,.06,rigCore), // its lit core
+  tube([[-.2,0,.84,.035],[-.2,0,1.38,.035]],rigPlateC,0,0,0,4), // the spine column
+  part(E6S,SR_SOCKET.x,SR_SOCKET.y,SR_SOCKET.z,.06,.06,.06,rigKnuckle),part(E6S,SR_SOCKET.x,-SR_SOCKET.y,SR_SOCKET.z,.06,.06,.06,rigKnuckle), // the shoulder sockets
+  tube([[-.15,.17,.92,.018],[-.12,.19,1.3,.018]],rigEdge,0,0,0,3),tube([[-.15,-.17,.92,.018],[-.12,-.19,1.3,.018]],rigEdge,0,0,0,3), // the straps
+];
+const rigCannonModel=(mode)=>{ // mode 0 at rest over her head, 1 firing (recoiled, the muzzle lit), 2 levelled down for Broil
+  const Y=.2,root=[-.22,.08,1.3],up=mode===2?[-.28,Y,1.5]:[-.28,Y,1.56],head=mode===2?[-.1,Y,1.6]:[-.12,Y,1.66],k=mode===1?-.05:0,end=mode===2?[.3,Y,1.26]:[.28+k,Y,1.68]; // pass 6: over her right shoulder (+Y here), not straight up behind her head, so the view ahead stays clear // low over her head (pass 2: a taller arm hid the view from behind)
+  const dx=end[0]-head[0],dz=end[2]-head[2],m=Math.hypot(dx,dz)||1,mz=[end[0]+dx/m*.05,Y,end[2]+dz/m*.05];
+  return[tube([[...root,.06],[...up,.055],[...head,.05]],rigPlateC,0,0,0,5),part(E6S,...head,.08,.08,.08,rigKnuckle),
+    tube([[...head,.06],[...end,.05]],rigBarrel,0,0,0,6),tube([[...end,.055],[...mz,.035]],mode===1?rigCore:rigEdge,0,0,0,6)];};
+const sentinelCannon=rigCannonModel(0),sentinelCannonFire=rigCannonModel(1),sentinelCannonStab=rigCannonModel(2);
+const RIG_ARMS={};
+// Close View's model space is mirrored against the floor's (screenshot pass 1: the left arm came round her right): her left is -Y here.
+// Each chop frame three ways (sentinel-rig.ts closeArmKind): the forearm in line, trailing the sweep (`T`), or whipping past it (`W`).
+SENTINEL_ARM_FRAMES.forEach((deg,i)=>{for(const [k,tr] of [['',0],['T',-22],['W',12]]){RIG_ARMS[`sentinelArmL${k}${i}`]=rigArmModel(-1,deg,undefined,tr);RIG_ARMS[`sentinelArmR${k}${i}`]=rigArmModel(1,deg,undefined,tr);}});
+RIG_ARMS.sentinelArmLRest=rigRest(-1);RIG_ARMS.sentinelArmRRest=rigRest(1);RIG_ARMS.sentinelArmLStab=rigStab(-1);RIG_ARMS.sentinelArmRStab=rigStab(1);
+const sentinelSlash=[ // a thin crystal blade of light, 1.6 tiles long, along +X (scaled to the slash's chord)
+  part([[[-1,0,0],[0,1,0],[1,0,0]],[[1,0,0],[0,-1,0],[-1,0,0]],[[-1,0,0],[0,0,1],[1,0,0]],[[1,0,0],[0,0,-1],[-1,0,0]],[[-1,0,0],[0,1,0],[0,0,1]],[[1,0,0],[0,0,1],[0,1,0]],[[-1,0,0],[0,0,-1],[0,-1,0]],[[1,0,0],[0,-1,0],[0,0,-1]]],0,0,0,.8,.035,.09,rigSlash),
+  part([[[-1,0,0],[0,1,0],[1,0,0]],[[1,0,0],[0,-1,0],[-1,0,0]],[[-1,0,0],[0,0,1],[1,0,0]],[[1,0,0],[0,0,-1],[-1,0,0]]],0,0,0,.62,.015,.04,rigCore),
+];
+const sentinelSpike=[ // Broil's eruption (sentinel-rig.ts eruptPresentation): three crystal spikes thrust up beneath the foe, lit cyan
+  tube([[0,0,0,.09],[0,0,.75,0]],rigCore,0,0,0,5),tube([[.12,.08,0,.06],[.2,.14,.5,0]],rigSlash,0,0,0,4),tube([[-.1,-.1,0,.06],[-.18,-.15,.45,0]],rigSlash,0,0,0,4),tube([[.05,-.14,0,.05],[.08,-.24,.38,0]],rigCore,0,0,0,4)];
+const sentinelPulse=[part(ellipsoid(8,3),0,0,0,.16,.16,.16,rigCore,0,0,0,0,true),tube([[-.42,0,0,0],[-.12,0,0,.12]],rigSlash,0,0,0,6)];
+// The Zipcaster (zipcaster.ts): a small rocket (zipRocket: along +X, a red nose, grey fins, a lit flame behind) and the same one
+// falling nose down for Rocket Rain (zipRocketFall: along -Z).
+const zipBody=0xd8dee5,zipNose=0xe2574a,zipFin=0x4b525a,zipFlame=0xffc35a;
+const rocketParts=(axis)=>{const P=(u,r)=>axis==='x'?[u,0,0,r]:[0,0,-u,r];return[
+  tube([P(-.14,.04),P(.1,.04)],zipBody,0,0,0,6),tube([P(.1,.04),P(.2,0)],zipNose,0,0,0,6),tube([P(-.14,.05),P(-.08,.05)],zipFin,0,0,0,4),
+  tube([P(-.14,.03),P(-.32,0)],zipFlame,0,0,0,5)];};
+const zipRocket=rocketParts('x'),zipRocketFall=rocketParts('z');
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
+  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

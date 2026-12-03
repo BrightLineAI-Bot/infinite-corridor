@@ -12,8 +12,8 @@
 // the fight: a world beast's id carries its hunt's cycle), so it is the same on every reload. It comes at most once per fight: the
 // fights it came to are kept in save.spinoInterlopers (additive at schema 14, the newest `keep`), and while it lives the area's snapshot
 // keeps it. It is tuned to the Wayfarer like the roaming beast, with no hunt (no tries, retreat or bounty): game.ts tuneSpinoBeast.
-import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
-import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1133-d5cf9184ad70";
+import { hashSeed } from "./random.js?v=r1146-efacb18305a6";
+import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1146-efacb18305a6";
 
 export const SPINO_ROOMS = { version: 1, chance: .1, side: 10 };
 export const SPINO_INTERLOPER = {
@@ -65,6 +65,9 @@ export function interloperSpot(seed, preyId, player, prey, open) {
 // ---------------------------------------------------------------- screen moments
 // The roar's shake: an offset in pixels for this moment, from a fixed wave (never random), none under reduced motion.
 export const SPINO_SCREEN = { shake: { amplitude: 9, reduced: 0, speed: .045 }, bite: { ms: 650 } };
+// Whether the view keeps still (2026-12-02): Options → Accessibility → Screen shake off, or Reduce motion or Safe mode on (they
+// always turn it off). Every screen shake (the roar, a beast's blow, the Sky Crash's slam) is drawn through shakeOffset with this.
+export function shakeQuiet(presentation) { return !!(presentation?.reduceMotion || presentation?.safeMode || presentation?.screenShake === false); }
 export function shakeOffset(shake, now, quiet = false) {
   if (!shake || !(now < shake.until) || quiet && !SPINO_SCREEN.shake.reduced) return { x: 0, y: 0 };
   const k = Math.max(0, Math.min(1, (shake.until - now) / Math.max(1, shake.until - shake.at))) * (Number(shake.power) || 0) * SPINO_SCREEN.shake.amplitude * (quiet ? SPINO_SCREEN.shake.reduced : 1), t = now * SPINO_SCREEN.shake.speed;

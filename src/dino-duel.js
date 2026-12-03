@@ -13,7 +13,7 @@
 //   lands the last one itself. The kill is the other beast's: the Wayfarer gets nothing for it (game.ts dinoEaten), and the winner
 //   feeds `feed` s. "escape": the loser breaks off and flees (game.ts dinoEscape: a world beast's own retreat, keeping its wounds;
 //   any other off the edge of the area). The winner stays. If the Wayfarer kills one first, it is hers, with every reward.
-import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
+import { hashSeed } from "./random.js?v=r1146-efacb18305a6";
 
 export const DINO_DUEL = {
   version: 1,
@@ -24,7 +24,8 @@ export const DINO_DUEL = {
   // The Pachycephalosaurus (Tim, 2026-11-27) duels the Spinosaurus, the Wild Stegosaurus, the Earth Apatosaurus and the wild Triceratops;
   // the wild Triceratops (trike-duel.ts) duels the Spinosaurus and the Wild Stegosaurus too. Listed after the older pairs, so every older
   // pair is found first as before. The Earth Apatosaurus still never duels a Triceratops (it ignores them: earth-apato.ts apatoIgnores).
-  pairs: [["spinoRex", "wildStego"], ["earthApato", "spinoRex"], ["earthApato", "wildStego"], ["pachy", "spinoRex"], ["pachy", "wildStego"], ["pachy", "earthApato"], ["pachy", "triceratops"], ["triceratops", "spinoRex"], ["triceratops", "wildStego"]],
+  pairs: [["spinoRex", "wildStego"], ["earthApato", "spinoRex"], ["earthApato", "wildStego"], ["pachy", "spinoRex"], ["pachy", "wildStego"], ["pachy", "earthApato"], ["pachy", "triceratops"], ["triceratops", "spinoRex"], ["triceratops", "wildStego"],
+    ["ankylo", "wildStego"], ["ankylo", "spinoRex"], ["ankylo", "earthApato"], ["ankylo", "pachy"]], // the Ancient Ankylosaurus (2026-12-02: "he attacks everything") leads its duels with each, listed last so every older pair is found first
   range: 16, part: 24, partFor: 5, /* begun within `range`; ended when they stay more than `part` apart for `partFor` s */
   cap: 90, verdictAt: 50, breakAt: .35, hold: .3,
   escalate: { from: .025, to: .06, over: 60 }, /* a blow's share of the victim's health, from `from` to `to` over `over` s */
@@ -47,9 +48,9 @@ export const DINO_DUEL = {
   // Rockfall under a ceiling (any interior): `rocks` telegraphed for `warn` s in a ring around a slam, at most `live` at once, the
   // next slam's at least `gap` s later; each takes `share` of the slammer's damage from whatever stands under it (never the duellists).
   rockfall: { rocks: 3, live: 6, ring: [1.2, 4.2], warn: 1.1, radius: .75, share: .5, gap: .8 },
-  names: { spinoRex: "the Spinosaurus", wildStego: "the Wild Stegosaurus", earthApato: "the Earth Apatosaurus", pachy: "the Pachydomus", triceratops: "the wild Triceratops" },
+  names: { spinoRex: "the Spinosaurus", wildStego: "the Wild Stegosaurus", earthApato: "the Earth Apatosaurus", pachy: "the Pachydomus", triceratops: "the wild Triceratops", ankylo: "the Ancient Ankylosaurus" },
   // The blow a winner lands at the cap (its sound cue).
-  finisher: { spinoRex: "spinoBite", wildStego: "stegoTailWhack", earthApato: "apatoNeckSlam", pachy: "pachyDomeRam", triceratops: "trikeGore" },
+  finisher: { spinoRex: "spinoBite", wildStego: "stegoTailWhack", earthApato: "apatoNeckSlam", pachy: "pachyDomeRam", triceratops: "trikeGore", ankylo: "ankyloTailClub" },
   text: { eaten: "{winner} devours {loser}. Its spoils are lost.", escape: "{loser} breaks off, badly wounded, and flees." },
 };
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);

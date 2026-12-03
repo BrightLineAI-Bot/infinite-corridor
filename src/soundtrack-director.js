@@ -11,10 +11,10 @@
 // - A world beast or boss in the fight switches to its own theme (BOSS_THEMES, by bossKey), or the shared boss track.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1133-d5cf9184ad70";
-import { apertureTier } from "./world.js?v=r1133-d5cf9184ad70";
-import { townAt } from "./hometowns.js?v=r1133-d5cf9184ad70";
-import { seededRandom } from "./soundtrack.js?v=r1133-d5cf9184ad70";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1146-efacb18305a6";
+import { apertureTier } from "./world.js?v=r1146-efacb18305a6";
+import { townAt } from "./hometowns.js?v=r1146-efacb18305a6";
+import { seededRandom } from "./soundtrack.js?v=r1146-efacb18305a6";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,
@@ -43,7 +43,7 @@ export const CHAPTERS = [
 // It ends `linger` s after one falls, they part or the Wayfarer leaves (at once when the Wayfarer lands the kill: the victory
 // stinger then plays), and the music fades back in over `fadeIn` s. `undercurrent`: true keeps one sub drone and a slow heartbeat
 // (battle-sfx.ts BATTLE_SFX.undercurrent, -30 dB or less) under the battle; false is silence.
-export const DUEL = { kinds: ["spinoRex", "wildStego"], apato: "earthApato", later: ["pachy", "triceratops"], range: 16, leadIn: 1.5, linger: 4, fadeOut: 1.5, fadeIn: 2.5, undercurrent: true };
+export const DUEL = { kinds: ["spinoRex", "wildStego"], apato: "earthApato", later: ["pachy", "triceratops", "ankylo"], range: 16, leadIn: 1.5, linger: 4, fadeOut: 1.5, fadeIn: 2.5, undercurrent: true };
 const duelAlive = (e) => !!e && !e.dead && e.hp > 0 && !e.retreating && !e.passingBeast && !e.fleeTo && !e.illusion;
 // Is `a` going for `b`: its focus (SPINO hunt, STEGO rival) or the blow it is throwing?
 const duelTargets = (a, b) => !!a?.pack && (a.pack.spinoFocus === b.id || a.pack.stegoRival === b.id || a.pack.apatoRival === b.id || a.pack.pachyRival === b.id || a.pack.trikeRival === b.id || (!!a.pack.attack && a.pack.data?.prey === b.id));
@@ -73,6 +73,7 @@ export const BOSS_THEMES = {
   morphingBlob: "shapeless", mountainTurtle: "mountainWalks", nanobotKnight: "clockworkOath", psychicCrystal: "glassMind",
   tremorWorm: "underTheFloor", voidWalker: "walkerBetween", wildStego: "fernsAndPlates",
   spinoRex: "riverStalker", "spinoRex:fossil": "bonesHunt", earthApato: "rootedColossus", /* the Earth Apatosaurus (Tim, 2026-11-18) */
+  ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
   pachy: "skullDrum", /* the Pachydomus (Tim, 2026-11-27): the roaming world beast (2026-11-28) by its id, one of a big room or an ambush by its kind (DIRECTOR.themedBeasts) */
   astralWorm: "coilOfStars", questingBeast: "quarryBays", stalker: "eyesBehind", listener: "whatListens",
   gloomvast: "gloomRises", gateRevenant: "revenantsReturn", tyrantMosasaur: "deepTide",

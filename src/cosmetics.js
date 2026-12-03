@@ -16,8 +16,9 @@
 // (the Watcher's pattern: recorded in the save the first time, so ground seen before is never changed). Each cache opens to one
 // skin of its rarity the Wayfarer does not own yet, chosen by the seed and the cache's site; skins of types the Wayfarer does not
 // use still drop. Pure rules: no DOM, no GL.
-import { hashSeed } from './random.js?v=r1133-d5cf9184ad70';
-import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1133-d5cf9184ad70';
+import { hashSeed } from './random.js?v=r1146-efacb18305a6';
+import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1146-efacb18305a6';
+import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1146-efacb18305a6'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -72,7 +73,7 @@ const CRYSTAL_STD = Object.freeze({
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
-// with the seams' cold ghost-green (close-view-skins.js?v=r1133-d5cf9184ad70's Wraithsteel light, 0xaab7aa).
+// with the seams' cold ghost-green (close-view-skins.js?v=r1146-efacb18305a6's Wraithsteel light, 0xaab7aa).
 const WRAITH_STD = Object.freeze({
   bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
   pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),
@@ -163,7 +164,12 @@ export const wornSkin = (save, type) => { const id = save?.wayfarer?.cosmetics?.
 // lookup costs nothing after the first. BODY_PLAIN: no body skin (the standard kit, the shader's own palette, the plain sprite).
 export const BODY_PLAIN = Object.freeze({ skin: '', kit: '', shade: 0, std: null });
 const BODY_LOOKS = new Map();
+// The Ascetic's Headdress (ascetic-headdress.ts ASCETIC_BODY) overrides any armour skin while it is equipped, and only then: the
+// gaunt body in rags (her chest wrap: her own kit) and the gold mask; the worn skin comes back the moment it is taken off.
+const ASCETIC_LOOKS = Object.freeze({ male: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.male, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std }),
+  female: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.female, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std }) });
 export function bodyLook(save) {
+  if (asceticWorn(save)) return save?.wayfarer?.body === 'female' ? ASCETIC_LOOKS.female : ASCETIC_LOOKS.male;
   const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
   let look = BODY_LOOKS.get(skin);
   if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null }); BODY_LOOKS.set(skin, look); }
@@ -192,7 +198,7 @@ export function cosmeticTypeOf(item, slot = item?.slot) {
 export const equippedType = (save, slot) => cosmeticTypeOf(save?.equipment?.[slot], slot);
 export const equippedSkin = (save, slot) => { const t = equippedType(save, slot); return t ? wornSkin(save, t) : ''; };
 // The Close View hero gear profiles (close-view-models.ts HERO_GEAR) drawn for the weapon; every other profile is the tool's.
-const PRIMARY_PROFILES = new Set(['melee', 'salvage-blade', 'fourfold-daggers', 'cinder-pike', 'verge-cleaver', 'fist', 'fistCharge', 'quandrix-staff', 'drivers-whip']);
+const PRIMARY_PROFILES = new Set(['melee', 'salvage-blade', 'fourfold-daggers', 'cinder-pike', 'verge-cleaver', 'fist', 'fistCharge', 'quandrix-staff', 'drivers-whip', 'sky-hammer', 'sentinel-rig']);
 const UNSKINNED_PROFILES = new Set(['', 'shovel-dig', 'iron-shovel-dig']);
 // The skin the hero gear profile wears (close-view.ts and the Wardrobe set gear.skin from it each frame: a few lookups, no work).
 export function heroGearSkin(save, profile) {

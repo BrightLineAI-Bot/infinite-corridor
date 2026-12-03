@@ -1133,6 +1133,28 @@ BOSS_SONGS.skullDrum = {
   dark: { shade: .45, sub: .9, rumble: .6, drop: 2, shadow: [1] },
   mix: { bed: .85, groove: 1, motion: .55, lead: .85 }, echo: .3, reverb: .45,
 };
+// The Ancient Ankylosaurus (Tim, 2026-12-02): D Dorian, very slow and very old; a stone-heavy tread of timpani and low toms, a bell
+// that tolls like something buried, a cello and horn carrying a line that keeps falling back to where it started, as old things do.
+BOSS_SONGS.stoneRemembers = {
+  id: "stoneRemembers", name: "The Stone Remembers", mood: "vast and very old, stone that walks and remembers",
+  bpm: 58, swing: .03, root: 50, mode: "dorian", leadOct: 1, pedal: true, boss: true, intensityFloor: .5,
+  pad: "strings", arp: "bell", leads: ["cello", "horn", "cello", "choir"], arpOct: 1,
+  chords: ["1", "7", "4", "1", "5", "7", "4", "1:sus2"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 4], [4, "R", 2], [8, "5", 4], [12, "R", 2], [14, "5", 2]] },
+  drums: { calm: { timp: "X.......x......." }, combat: { timp: "X.......X.....x.", tom: "....o.......o.o." }, drive: { timp: "X...x...X...x.x.", tom: "..o...o...o.o.o.", frame: "X.......X...X..." } },
+  arps: { calm: "0.......2.......", busy: "0...2...1...2..." },
+  motifs: {
+    a: [[0, 0, 8], [8, 2, 4], [12, 4, 4], [16, 1, 8], [24, 6, 8]],
+    a2: [[0, 4, 4], [4, 2, 4], [8, 0, 8], [16, 1, 8], [24, 0, 8]],
+    b: [[0, 4, 8], [8, 6, 4], [12, 4, 4], [16, 1, 8], [24, 6, 8]],
+    c: [[0, 4, 8], [8, 3, 4], [12, 1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  // Understated: a buried bell tolls under the tread, the low strings sag, and now and then a stone step falls a beat late.
+  dark: { shade: .35, sub: .85, shadow: [1], toll: { every: 4, steps: [5, 13], ints: [13, 18] }, sag: .3, skip: .1 },
+  mix: { bed: .9, groove: .8, motion: .5, lead: .8 }, echo: .4, reverb: .65,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // Short scored moments, 2-6 s. Played in the current song's key (its tonic pitch class, around middle C), in their own
@@ -1328,6 +1350,8 @@ export const LINER_NOTES = [
     story: "The dead come back through the gate, wave on wave. A grim, relentless march in Phrygian: horns and a choir, a frame drum that never breaks step." },
   { id: "skullDrum", beast: "The Pachycephalosaurus", title: "The Skull Drum", moment: "The Pachydomus lowering its dome to charge", feel: "urgent", menace: "overt",
     story: "A thick skull used as a drum. Timpani and toms pound out a head-butting rhythm that charges, stops dead and slams again, a low horn bellows over a cello, and the music drops away for a beat before each blow lands." },
+  { id: "stoneRemembers", beast: "The Ancient Ankylosaurus", title: "The Stone Remembers", moment: "The Ancient Ankylosaurus rolling its boulder", feel: "awe", menace: "understated",
+    story: "Very slow and very old: a tread of timpani like stone footfalls, a bell that tolls as if from under the ground, and a cello and horn whose line keeps winding back to where it began, the way old things remember. Nothing in it hurries, and nothing in it stops." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];

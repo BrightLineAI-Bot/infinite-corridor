@@ -1,17 +1,18 @@
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
-import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1133-d5cf9184ad70';
-import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1133-d5cf9184ad70';
-import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1133-d5cf9184ad70';
-import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1133-d5cf9184ad70';
-import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1133-d5cf9184ad70'; // adventure creatures
-import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.js?v=r1133-d5cf9184ad70';
-import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1133-d5cf9184ad70';
-import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1133-d5cf9184ad70';
-import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1133-d5cf9184ad70';
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1133-d5cf9184ad70';
-import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel } from './close-view-sweep-gear.js?v=r1133-d5cf9184ad70'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
-import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1133-d5cf9184ad70'; import { skinnedGearParts } from './close-view-skins.js?v=r1133-d5cf9184ad70'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
-export { MESH_FLOATS } from './close-view-mesh.js?v=r1133-d5cf9184ad70';
+import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1146-efacb18305a6';
+import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1146-efacb18305a6';
+import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1146-efacb18305a6';
+import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1146-efacb18305a6';
+import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1146-efacb18305a6'; // adventure creatures
+import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES } from './close-view-player-forms.js?v=r1146-efacb18305a6';
+import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1146-efacb18305a6';
+import { STRIDER_RIG } from './strider-rig.js?v=r1146-efacb18305a6'; // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
+import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1146-efacb18305a6';
+import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1146-efacb18305a6';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1146-efacb18305a6';
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1146-efacb18305a6'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1146-efacb18305a6'; import { skinnedGearParts } from './close-view-skins.js?v=r1146-efacb18305a6'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
+export { MESH_FLOATS } from './close-view-mesh.js?v=r1146-efacb18305a6';
 export const MODEL_FLOATS = 10;
 const DRINK_POSE={weight:0,sip:0,arm:0,head:0};
 const cloth = 0x64786b, leather = 0x303934, bronze = 0xbf9a64, visor = 0xc7e6c6;
@@ -735,6 +736,7 @@ const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, part
 ]));
 export const MODEL_ATTACHMENT_TRIANGLES = 8, MODEL_MAX_ATTACHMENTS = 3;
 export const MODEL_MAX_VERTICES = 256 * 3;
+export const LIT_ALPHA = 2; // added to a lit part's alpha: close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.litAlpha (the model program lights it from within)
 
 export function modelTriangleCount(kind) { return modelSupported(kind) ? modelVertices[kind] / 3 : 0; }
 export function modelSupportsAttachments(kind, count = 0) {
@@ -865,7 +867,71 @@ const heroPlagueMines = (() => {
     heldTube([[X + .06, Y, Z, .012], [X + .1, Y, Z + .03, 0]], 3, C.bone), heldTube([[X - .06, Y, Z, .012], [X - .1, Y, Z + .03, 0]], 3, C.bone), // two barbs
   ]);
 })();
-const HERO_GEAR = Object.freeze({melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines});
+// The Sentinel Rig's control bracer (sentinel-rig.ts; 2026-11-30): nothing is held, the arms are on her back (close-view.ts); a
+// graphite cuff round the primary wrist with a lit cyan panel that answers them. 36 triangles. The grip is (.17,-.25,.79).
+const heroSentinelBracer = (() => { const X = .17, Y = -.25; return Object.freeze([
+  heldTube([[X, Y, .62, .052], [X, Y, .78, .05]], 6, 0x3b4049), // the cuff (12)
+  heldTube([[X, Y, .66, .056], [X, Y, .7, .056]], 6, 0xc9a24a), // its brass band (12)
+  heldTube([[X + .05, Y, .69, .018], [X + .06, Y, .75, .012]], 6, 0x7fe7ff), // the lit panel (12)
+]); })();
+// The Zipcaster in hand (zipcaster.ts; 2026-11-30): a launcher pod on the forearm, four tube mouths lit orange. 52 triangles.
+const heroZipcaster = (() => { const X = .17, Y = -.25; return Object.freeze([
+  heldTube([[X, Y, .7, .06], [X, Y, .98, .06]], 4, 0x3b4049), // the pod (8)
+  heldTube([[X, Y, .72, .066], [X, Y, .76, .066]], 4, 0x8e969f), // its band (8)
+  ...[[-.025, -.025], [.025, -.025], [-.025, .025], [.025, .025]].map(([a, b]) => heldTube([[X + a, Y + b, .96, .018], [X + a, Y + b, 1.0, .014]], 4, 0xffc35a)), // the tube mouths (32)
+  heldTube([[X, Y + .07, .8, .012], [X, Y + .07, .9, .012]], 3, 0xe2574a), // the red arming stripe (6)
+]); })();
+// The Sky Crash for the imported hero (sky-hammer.ts; 2026-11-30): an iron haft from a knobbed butt in the fist to a brass
+// band, and on its end a broken lump of fallen star: two faceted rock shells set off-centre so it reads misshapen, cracked
+// open all through by blue light from a core inside. +Z runs from the fist along the haft. 96 triangles, the largest held
+// gear's budget.
+export const SKY_HAMMER_COLOURS = Object.freeze({ haft: 0x4a3a2c, band: 0xc9a45c, rock: 0x4d4852, rockDark: 0x2b2730, crack: 0x141218 /* the cracks' dark lips round the light */, seam: 0x5aa6ff /* the core's blue light, lit (close-view-gl.ts emissive) */ });
+export const SKY_HAMMER_FORM = Object.freeze({ butt: Object.freeze([.64, .665, .69]), buttRadius: .03, haft: Object.freeze([.69, 1.44]), haftRadius: .021, band: Object.freeze([1.38, 1.46]), bandRadius: .03,
+  head: Object.freeze({ z: 1.6, r: Object.freeze([.17, .14, .155]), lump: Object.freeze([.07, .05, 1.7, .12, .11, .11]),
+    // the light inside (Tim, 2026-12-02: "the blue cracks interlaced throughout the rock"): cores of the veins' blue held wholly
+    // inside the two shells, [dx, dy, z, sx, sy, sz] from the haft's line; seen only where the stone is cracked open
+    cores: Object.freeze([Object.freeze([-.035, 0, 1.59, .085, .07, .075]), Object.freeze([.045, .005, 1.62, .07, .06, .065]), Object.freeze([.07, .05, 1.7, .06, .055, .055])]) }) });
+// The cracks (Close View, 2026-12-02: no geometry of their own, so nothing can stand past the stone's outline). The two rock
+// shells are written with their place in the head (`centre`, over `span`) in place of their colour and SKY_HAMMER_CRACKS.band
+// (rock) or bandDark added to their alpha; the model program (close-view-gl.ts) paints them in the stone's colour and cuts a
+// network of cracks through them from that place: a 3D cell pattern at `freq` cells across the head (bent `warp` by a noise at `warpFreq`: jagged, not a honeycomb), open where the edge
+// distance is under `open` (along its length a crack narrows to `closed` x that, a glowing hairline `hair` wide) (the light inside shows through: the core, and the shell's inner faces lit as `inner` x the veins, toward white by `hot` deeper in),
+// the rock darkened toward `lipDark` out to `lip` (the dark lips framing the light), the veins' light bleeding onto the rock
+// `bleed` x heat over `spread`; and finer branches at `fineFreq`, painted (never cut) `fineWidth` wide, fading out when finer
+// than a pixel. Heat and colour come per frame through SKY_HAMMER_VEIN_UNIFORM (writeCloseViewHeroGear).
+export const SKY_HAMMER_CRACKS = Object.freeze({ centre: Object.freeze([.17, -.25, 1.62]), span: .26, band: 4, bandDark: 6,
+  freq: 1.8, warp: .45, warpFreq: 2.6, open: .05, closed: .2, hair: .018, lip: .12, lipDark: .22, spread: .08, bleed: .5, fineFreq: 4.4, fineWidth: .028, fineShare: .75, inner: .7, hot: .55 });
+// The veins' heat in Close View (the visual passes, 2026-12-02): writeCloseViewHeroGear drives the cores' colour each frame from
+// gear.veinGlow (sky-hammer.ts skyHammerVeinGlow, 0..1): `dim` -> the authored `lit` blue at .5 -> `hot` white-blue at 1, then
+// toward `wrath` gold by gear.veinWrath x `wrathShare` (Impact Crater's stored wrath); written lit (LIT_ALPHA), so the model
+// program lights them whatever their colour; the same colour and heat go to the cracks (SKY_HAMMER_VEIN_UNIFORM). Within 96.
+export const SKY_HAMMER_VEIN_GLOW = Object.freeze({ dim: 0x2a64b8, lit: 0x5aa6ff, hot: 0xe8f6ff, wrath: 0xffd36b, wrathShare: .85, bleed: .22 /* kept for the cracks' heat floor: the rock always shows a little light */ });
+// The cracks' light this frame (rgb, heat), read by the model program (close-view-gl.ts u_vein). Written in place, never reallocated.
+export const SKY_HAMMER_VEIN_UNIFORM = new Float32Array(4);
+const VEIN_RGB = new Float32Array(3);
+function veinRgb(heat, wrath) {
+  const G = SKY_HAMMER_VEIN_GLOW, h = Math.max(0, Math.min(1, heat)), a = h < .5 ? G.dim : G.lit, b = h < .5 ? G.lit : G.hot, u = h < .5 ? h * 2 : (h - .5) * 2, w = Math.max(0, Math.min(1, wrath)) * G.wrathShare;
+  for (let i = 0; i < 3; i++) { const sh = 16 - 8 * i, c = (((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * u) / 255; VEIN_RGB[i] = c + (((G.wrath >> sh) & 255) / 255 - c) * w; }
+  return VEIN_RGB;
+}
+const SKY_HAMMER_SHELLS = new Map(); // the two rock shells (the default mesh's own parts) -> their crack band
+const heroSkyHammer = (() => {
+  const F = SKY_HAMMER_FORM, C = SKY_HAMMER_COLOURS, X = .17, Y = -.25, H = F.head, L = H.lump;
+  const rock = part(ellipsoid(7, 2), X - .01, Y, H.z, H.r[0], H.r[1], H.r[2], C.rock, 0, X, H.z, .35), // the star-rock (28)
+    lump = part(ellipsoid(4, 2), X + L[0], Y + L[1], L[2], L[3], L[4], L[5], C.rockDark, 0, X, L[2], -.5); // a second lump, off-centre: broken and misshapen (16)
+  SKY_HAMMER_SHELLS.set(rock, SKY_HAMMER_CRACKS.band); SKY_HAMMER_SHELLS.set(lump, SKY_HAMMER_CRACKS.bandDark);
+  return Object.freeze([
+    heldTube([[X, Y, F.butt[0], 0], [X, Y, F.butt[1], F.buttRadius], [X, Y, F.butt[2], F.haftRadius]], 4, C.band), // the knobbed butt (12)
+    heldTube([[X, Y, F.haft[0], F.haftRadius], [X, Y, F.haft[1], F.haftRadius * .9]], 4, C.haft), // the haft (8)
+    heldTube([[X, Y, F.band[0], F.bandRadius], [X, Y, F.band[1], F.bandRadius]], 4, C.band), // the brass band under the head (8)
+    rock, lump,
+    ...H.cores.map((v) => part(ellipsoid(4, 1), X + v[0], Y + v[1], v[2], v[3], v[4], v[5], C.seam)), // the light inside, seen through the cracks (3 x 8)
+  ]);
+})();
+// The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
+// carried as on the off arm, in the hand while it is thrown.
+const heroStormWinder = HERO_STORM_SHIELD;
+const HERO_GEAR = Object.freeze({'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
@@ -907,7 +973,9 @@ export function writeCloseViewHeroGear(out,offset,gear) {
   const alpha=Number.isFinite(gear.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear.hitFlash)||0));
   const tr=Number.isFinite(gear.tint?.[0])?gear.tint[0]:1,tg=Number.isFinite(gear.tint?.[1])?gear.tint[1]:1,tb=Number.isFinite(gear.tint?.[2])?gear.tint[2]:1;
   for(let pass=0;pass<(twin?2:1);pass++){const m=twin&&pass===0?left:gear[gripKey],ax=Math.hypot(m[0],m[1],m[2]),ay=Math.hypot(m[4],m[5],m[6]),az=Math.hypot(m[8],m[9],m[10]);
-  for(const p of parts)for(let i=0;i<p.mesh.length;i+=MESH_FLOATS){const a=p.mesh;
+  const veins=gear.profile==='sky-hammer'&&Number.isFinite(gear.veinGlow)?veinRgb(gear.veinGlow,Number(gear.veinWrath)||0):null,seam=SKY_HAMMER_COLOURS.seam,KC=SKY_HAMMER_CRACKS;
+  if(veins!==null){SKY_HAMMER_VEIN_UNIFORM[0]=veins[0];SKY_HAMMER_VEIN_UNIFORM[1]=veins[1];SKY_HAMMER_VEIN_UNIFORM[2]=veins[2];SKY_HAMMER_VEIN_UNIFORM[3]=Math.max(0,Math.min(1,gear.veinGlow));} // the cracks' light this frame (close-view-gl.ts u_vein)
+  for(const p of parts){const shell=veins!==null&&!bilateral?SKY_HAMMER_SHELLS.get(p)||0:0,vein=veins!==null&&Math.abs(p.mesh[6]*255-(seam>>16))<.5&&Math.abs(p.mesh[7]*255-((seam>>8)&255))<.5&&Math.abs(p.mesh[8]*255-(seam&255))<.5;for(let i=0;i<p.mesh.length;i+=MESH_FLOATS){const a=p.mesh;
     // Recipe grip (.17,-.25,.79), canonical blade +Z -> the source weapon socket +X.
     const x=bilateral?(a[i]+p.px)*.62:(a[i+2]+p.pz-.79)*k,y=bilateral?(a[i+1]+(p.py||0))*.62:-(a[i]+p.px-.17)*k,z=bilateral?(a[i+2]+p.pz)*.62:-(a[i+1]+.25)*k;
     out[offset++]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;
@@ -915,8 +983,10 @@ export function writeCloseViewHeroGear(out,offset,gear) {
     out[offset++]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;
     const nx=bilateral?a[i+3]:a[i+5],ny=bilateral?a[i+4]:-a[i+3],nz=bilateral?a[i+5]:-a[i+4];let qx=m[0]/ax*nx+m[4]/ay*ny+m[8]/az*nz,qy=m[1]/ax*nx+m[5]/ay*ny+m[9]/az*nz,qz=m[2]/ax*nx+m[6]/ay*ny+m[10]/az*nz;const len=Math.hypot(qx,qy,qz)||1;
     out[offset++]=qx/len;out[offset++]=qy/len;out[offset++]=qz/len;
+    if(shell){out[offset++]=.5+(a[i]+p.px-KC.centre[0])/KC.span*.5;out[offset++]=.5+(a[i+1]+(p.py||0)-KC.centre[1])/KC.span*.5;out[offset++]=.5+(a[i+2]+p.pz-KC.centre[2])/KC.span*.5;out[offset++]=alpha+shell;continue;} // a rock shell: its place in the head, for the cracks the model program cuts through it
+    if(vein){out[offset++]=veins[0];out[offset++]=veins[1];out[offset++]=veins[2];out[offset++]=alpha+LIT_ALPHA;continue;} // the veins: their heat this frame, lit from within
     out[offset++]=a[i+6]*tr*(1-hit*.6)+.96*hit*.6;out[offset++]=a[i+7]*tg*(1-hit*.6)+.34*hit*.6;out[offset++]=a[i+8]*tb*(1-hit*.6)+.23*hit*.6;out[offset++]=alpha;
-  }}
+  }}}
   return offset;
 }
 
@@ -945,7 +1015,8 @@ const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_K
   crystal:Object.freeze({list:CLOSE_VIEW_CRYSTAL_KIT,triangles:CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CRYSTAL_KIT),suit:false}),
   // the wraith coat darkens toward the hem (cosmetics step 5): a shade per vertex by its coat row (vertex [.., column, row]), baked at load
   wraith:Object.freeze({list:CLOSE_VIEW_WRAITH_KIT,triangles:CLOSE_VIEW_WRAITH_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WRAITH_KIT),suit:false,
-    shade:Float32Array.from(CLOSE_VIEW_WRAITH_KIT.flatMap(p=>p.vertices.map(v=>v.length<8?1:CLOSE_VIEW_WRAITH_ARMOR.coat.shade[v[7]])))})}); // crystal: the Crystalline armour skin's kit (cosmetics step 4), wraith: the Wraith armour's robe, hood and cuffs (step 5); neither larger than the standard one
+    shade:Float32Array.from(CLOSE_VIEW_WRAITH_KIT.flatMap(p=>p.vertices.map(v=>v.length<8?1:CLOSE_VIEW_WRAITH_ARMOR.coat.shade[v[7]])))}),
+  ascetic:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT,triangles:CLOSE_VIEW_ASCETIC_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT),suit:false}),asceticF:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT_F,triangles:CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT_F),suit:false})}); // ascetic: the Ascetic's Headdress (his, and hers with the chest wrap) // crystal: the Crystalline armour skin's kit (cosmetics step 4), wraith: the Wraith armour's robe, hood and cuffs (step 5); neither larger than the standard one
 export function writeCloseViewHeroKit(out,offset,gear,frame) {
   const set=Object.hasOwn(KIT_SETS,frame?.kitSet)?KIT_SETS[frame.kitSet]:null,vertices=set?set.triangles*3:0;
   if(!set||set.suit!==(frame.powerSuit===true)||frame.kitVertexCount!==vertices||!(vertices/3<=HERO_KIT_MAX_TRIANGLES)||!Number.isSafeInteger(offset)||offset<0||offset+vertices*MODEL_FLOATS>out.length)return offset;
@@ -1427,13 +1498,15 @@ export function writeCloseViewModel(out, offset, actor) {
   const tint = root && Number.isFinite(actor.hitReact) ? Math.max(flinch, Math.max(0, Math.min(1, actor.hitReact))) : flinch, drawnAlpha = mo ? alpha * mo.alpha : alpha;
   const turn0 = nativeCleaver?-cf.twist*cleaverLoad+turnLean:newCleaver?-cut.twist+turnLean:weightedFists?meleePose.twist+turnLean:(canonicalPrimary ? primaryStep===2?-.22:primaryStep===3?.06:.22 : fist ? fistStep === 2 ? -.10 : .10 : .21 * gen) * strike + .08 * cast + turnLean, turn = root ? turn0 + root.twist + mo.twist : turn0;
   const cy = Math.cos(yaw + turn), sy = Math.sin(yaw + turn);
-  const pitch0 = (nativeCleaver?cf.lean*cleaverLoad:0) -.10 * (chargingFist ? progress : 0) - .18 * windup * gen + (weightedFists?(meleePose.move==='dash'?.22:meleePose.move==='uppercut'?.16:.10)*meleePose.drive:(newCleaver&&!meleePose?CLEAVER_FOUR_SWEEP.nativeLean:.29 * gen) * strike) - .11 * tool - .12 * cast - .12 * jump -.07*(drink?.head||0) + .30*(shovel?.down||0)-.14*(shovel?.lever||0)+.22*place + .16 * stagger
+  const rigTilt = (kind === 'striderRig' || kind === 'striderMech') && Number.isFinite(actor.tilt) ? actor.tilt : 0; // the Strider Rig up a wall (strider-rig.ts STRIDER_RIG.wallClimb.tilt): nose up it
+  const pitch0 = rigTilt + (nativeCleaver?cf.lean*cleaverLoad:0) -.10 * (chargingFist ? progress : 0) - .18 * windup * gen + (weightedFists?(meleePose.move==='dash'?.22:meleePose.move==='uppercut'?.16:.10)*meleePose.drive:(newCleaver&&!meleePose?CLEAVER_FOUR_SWEEP.nativeLean:.29 * gen) * strike) - .11 * tool - .12 * cast - .12 * jump -.07*(drink?.head||0) + .30*(shovel?.down||0)-.14*(shovel?.lever||0)+.22*place + .16 * stagger
     + .09 * jumpSettle - .24 * flinch + (root ? 0 : 1.52 * fall) - 1.52 * knocked + (kind==='playerCinderPike'?.045:.075)*reach
     + (playerLike && actor.charge > 0 ? CLOSE_VIEW_SHADOW_FORMS.dash.nativeLean * Math.min(1, actor.charge) * (actor.reduceMotion ? .5 : 1) : 0), pitch = root ? pitch0 + root.lean + mo.lean + deathPitch : pitch0; // Shadow Boxing charge lean
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const base = secondary * (.012 * Math.sin(phase * 2) * (1 - moving) + .052 * Math.abs(beat) - .014 * heel)
+  const tiltHub = rigTilt ? .6 : 0; // the rig tilts about its hub (model z .6), not its feet: the hub stays under the rider
+  const base = tiltHub * (1 - cp) + secondary * (.012 * Math.sin(phase * 2) * (1 - moving) + .052 * Math.abs(beat) - .014 * heel)
     * (1 - fall) * (1 - knocked) - .075 * jumpSettle - .10 * stagger + (D ? deathSink(rig, deathPitch, deathRoll) : (kind === "pallidCrawler" ? .61 : .36) * fall) + .35 * knocked;
-  const shift0 = (weightedFists?(meleePose.move==='dash'?.25:.13)*meleePose.drive:(kind === 'playerCinderPike' ? primaryStep===3?.28:primaryStep===2?.19:.22 : .14 * gen) * strike) - .06 * tool + .05 * cast - .055 * jump - .08 * flinch, shift = root ? shift0 + (root.lunge + mo.lunge) / size : shift0;
+  const shift0 = -tiltHub * sp + (weightedFists?(meleePose.move==='dash'?.25:.13)*meleePose.drive:(kind === 'playerCinderPike' ? primaryStep===3?.28:primaryStep===2?.19:.22 : .14 * gen) * strike) - .06 * tool + .05 * cast - .055 * jump - .08 * flinch, shift = root ? shift0 + (root.lunge + mo.lunge) / size : shift0;
   const stride = kind === "pallidCrawler" ? .23 : .48;
   const hound = kind === "ashenHound";
   const foundry = kind.startsWith('foundry-');
@@ -1460,8 +1533,12 @@ export function writeCloseViewModel(out, offset, actor) {
     V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
   }
   // and the actor's values each part reads, once (the actor's shape varies with its caller: one load per part was a megamorphic lookup)
+  // The Strider Rig's burst dodge (close-view.ts sets actor.gather from strider-rig.ts striderBoost): its legs (swings 80-82)
+  // leave the gait for the gathered pose by that weight: the front leg bends in under the hub, the back two swing round behind
+  // (a turn about the hub's upright axis) and trail out, swept back by the thrust (STRIDER_RIG.view.boost).
+  const rigGather = (kind === 'striderRig' || kind === 'striderMech') && actor.gather > 0 ? Math.min(1, actor.gather) : 0, RB = STRIDER_RIG.view.boost;
   const actionId = actor.action, jointAttack = actor.action || actor.rootAttack, jointScale = actor.reduceMotion ? CREATURE_POSE.reduced.scale : 1, effectTime = actor.effectTime, carrying = !!actor.carrying;
-  for (const { mesh, swing:sourceSwing, px, pz, axialSpin, carryingOnly, hammerPart, pikeArm, pikeWeapon, cleaverArm, cleaverWeapon, walkerBone, muzzle, heldTool } of models[kind]) {
+  for (const { mesh, swing:sourceSwing, px, pz, axialSpin, carryingOnly, hammerPart, pikeArm, pikeWeapon, cleaverArm, cleaverWeapon, walkerBone, muzzle, heldTool, lit } of models[kind]) {
     const jumpPart=nativeJump||nativeJumpBaseline?JUMP_PARTS.get(mesh):null;
     const mirroredArm=rightHeld&&Math.abs(sourceSwing)===2,swing=mirroredArm?-sourceSwing:sourceSwing;
     const coilSway = swing === 4 || swing === 5
@@ -1530,12 +1607,13 @@ export function writeCloseViewModel(out, offset, actor) {
     // creature-motion.ts: the upright families' arms (CREATURE_MOTION.arms) come up into a guard and fling with a flinch.
     if (mo && mo.arm !== 0 && MOTION_ARMS.has(swing) && UPRIGHT.has(root.family)) angle = (angle ?? 0) + mo.arm;
     // A frozen secondary sway may evaluate to -0; canonical zero keeps paused/watched vertices byte-stable.
+    if (rigGather > 0 && swing >= 80 && swing <= 82) angle = (angle ?? 0) + ((swing === 80 ? RB.front : RB.rear) - (angle ?? 0)) * rigGather; // the burst's gather
     if (angle === 0) angle = 0;
     const spin = axialSpin && secondary && Number.isFinite(effectTime) ? effectTime / 2000 : 0, spinC = Math.cos(spin), spinS = Math.sin(spin);
     const c = Math.cos(angle), s = Math.sin(angle);
     // A raised right-hand tool stays level about the hand (heldTool) instead of tilting with the arm.
     const level=heldTool&&rightHeld&&tool>0?-angle*tool:0,levelC=Math.cos(level),levelS=Math.sin(level);
-    const cutYaw = newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
+    const cutYaw = rigGather > 0 && (swing === 81 || swing === 82) ? (swing === 81 ? RB.yaw : -RB.yaw) * rigGather : newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
       ? kind === 'playerCinderPike' ? 0 : hm * (kind === 'playerVergeCleaver' ? primaryStep===2?-1.18:primaryStep===3?.45:1.18 : .95) * Math.sin(progress * Math.PI * 2) * strike : 0;
     const cc = Math.cos(cutYaw), sc = Math.sin(cutYaw);
     const pivotY = playerLike && swing === heldSwing ? hm * (PLAYER_FORM_HANDS[kind.split(':')[0]]?.y ?? -.25) : rifle && swing === -heldSwing ? Math.sign(swing) * .25 : 0;
@@ -1550,7 +1628,7 @@ export function writeCloseViewModel(out, offset, actor) {
     V.c = c; V.s = s; V.px = px; V.pz = pz; V.coilSway = coilSway; V.pivotY = pivotY; V.cc = cc; V.sc = sc;
     V.jumpPart = jumpPart || null; V.pikeArm = pikeArm === undefined ? -1 : pikeArm; V.pikeWeapon = !!pikeWeapon; V.cleaverArm = !!cleaverArm; V.cleaverWeapon = !!cleaverWeapon;
     V.walkerBone = walkerBone || null; V.walkerArm = !!walkerArm; V.parentC = parentC; V.parentS = parentS; V.childC = childC; V.childS = childS;
-    V.hammerPart = hammerPart === undefined ? -1 : hammerPart; V.hidden = !!carryingOnly && !carrying;
+    V.hammerPart = hammerPart === undefined ? -1 : hammerPart; V.hidden = !!carryingOnly && !carrying; V.lit = lit === true ? LIT_ALPHA : 0; // a part lit from within (close-view-gl.ts litAlpha)
     offset = writePartVertices(out, offset, mesh, V);
     if(muzzle&&muzzleOut){
       // The held tool's muzzle through this part's exact general arm transform (no rig/jump paths).
@@ -1576,7 +1654,7 @@ const PART_VX = {
   x: 0, y: 0, z: 0, size: 1, cy: 1, sy: 0, cp: 1, sp: 0, shift: 0, base: 0, root: false, rootSquash: 1, rootLift: 0, ground: 0,
   rollOn: false, rollC: 1, rollS: 0, bend: false, nativeJump: 0, nativeJumpBaseline: false, nativePike: false, cleaverRig: null,
   hammerStomp: false, progress: 0, hammerWeight: 0, poison: 0, foundry: -1, paletteMap: null, shadowTint: false, tint: 0, flashK: 0,
-  gloomgorge: false, drawnAlpha: 1,
+  gloomgorge: false, drawnAlpha: 1, lit: 0,
   // the part (once per part)
   mirroredArm: false, axialSpin: false, spinC: 1, spinS: 0, levelC: 1, levelS: 0, heldTool: null, c: 1, s: 0, px: 0, pz: 0, coilSway: 0,
   pivotY: 0, cc: 1, sc: 0, jumpPart: null, pikeArm: -1, pikeWeapon: false, cleaverArm: false, cleaverWeapon: false, walkerBone: null,
@@ -1603,7 +1681,7 @@ function writePartVertices(out, offset, mesh, V) {
   const nativeJump = V.nativeJump, nativeJumpBaseline = V.nativeJumpBaseline, nativePike = V.nativePike, cleaverRig = V.cleaverRig;
   const hammerStomp = V.hammerStomp, progress = V.progress, hammerWeight = V.hammerWeight;
   const poison = V.poison, paletteMap = V.paletteMap, shadowTint = V.shadowTint, tint = V.tint, flashK = V.flashK, gloomgorge = V.gloomgorge, drawnAlpha = V.drawnAlpha;
-  const mirroredArm = V.mirroredArm, axialSpin = V.axialSpin, spinC = V.spinC, spinS = V.spinS, levelC = V.levelC, levelS = V.levelS, heldTool = V.heldTool;
+  const mirroredArm = V.mirroredArm, axialSpin = V.axialSpin, spinC = V.spinC, spinS = V.spinS, levelC = V.levelC, levelS = V.levelS, heldTool = V.heldTool, litAdd = V.lit;
   const c = V.c, s = V.s, px = V.px, pz = V.pz, coilSway = V.coilSway, pivotY = V.pivotY, cc = V.cc, sc = V.sc;
   const jumpPart = V.jumpPart, pikeArm = V.pikeArm, pikeWeapon = V.pikeWeapon, cleaverArm = V.cleaverArm, cleaverWeapon = V.cleaverWeapon;
   const walkerBone = V.walkerBone, walkerArm = V.walkerArm, parentC = V.parentC, parentS = V.parentS, childC = V.childC, childS = V.childS, hammerPart = V.hammerPart;
@@ -1712,7 +1790,7 @@ function writePartVertices(out, offset, mesh, V) {
     const o=offset;offset+=MODEL_FLOATS;
     out[o]=x+(f*cy-worldY*sy)*size;out[o+1]=y+(f*sy+worldY*cy)*size;out[o+2]=root?z+worldZ*rootSquash*size+rootLift-ground:z+worldZ*size;
     out[o+3]=nf*cy-nv*sy;out[o+4]=nf*sy+nv*cy;out[o+5]=nw;
-    out[o+9]=hidden ? 0 : gloomgorge ? drawnAlpha * Math.max(.32, Math.min(1, .45 + .75 * Math.max(0, w))) : drawnAlpha;
+    out[o+9]=(hidden ? 0 : gloomgorge ? drawnAlpha * Math.max(.32, Math.min(1, .45 + .75 * Math.max(0, w))) : drawnAlpha) + litAdd;
     let sourceRed,sourceGreen,sourceBlue;
     if(foundryRgb!==null){const j=i/MESH_FLOATS*3;sourceRed=foundryRgb[j];sourceGreen=foundryRgb[j+1];sourceBlue=foundryRgb[j+2];}
     else{sourceRed=mesh[i+6];sourceGreen=mesh[i+7];sourceBlue=mesh[i+8];}
@@ -1741,7 +1819,7 @@ function semanticAngle(kind, swing, action, family, actionPhase, p, force, beat,
   // The Strider Rig's three legs (close-view-companion-models.ts striderRig, swings 80-82): a three-leg gait, each leg lifted in
   // turn (a third of a cycle apart) and set down; the angle turns the leg about the model's Y axis at its hip, so a leg behind
   // (its outward reach along -X at half) turns twice as far and the other way for the same lift. `moving` is the gait's weight.
-  if (kind === 'striderRig' && swing >= 80 && swing <= 82) { const k = swing - 80, lift = Math.max(0, Math.sin(phase - k * 2.0944)) * .7 * moving; return k ? 2 * lift : -lift; }
+  if ((kind === 'striderRig' || kind === 'striderMech') && swing >= 80 && swing <= 82) { const k = swing - 80, lift = Math.max(0, Math.sin(phase - k * 2.0944)) * .7 * moving; return k ? 2 * lift : -lift; } // (Ember Form's mech walks on the same three)
   if (kind.startsWith('foundry-')) {
     // These IDs are Foundry-local morphology joints, not the similarly numbered pack joints.
     const ranged = family === 'ranged', stab = family === 'stab', slam = family === 'slam';

@@ -19,8 +19,8 @@
 //   e.pachyForm: "flesh" | "armor" | "fossil"; e.pachyShift (0..1: the armor plating closing, or the flesh falling away);
 //   e.pachyDisguised (true while it lies as a rock); e.pachyAir (tiles off the ground); e.pachyHeading { x, y };
 //   e.pachyFx (the pools: rocks { fx, fy, tx, ty, t, total }, skulls { x, y, vx, vy, spin }, bones { x, y, t, warn, up }, waves { x, y, r }).
-import { hashSeed } from "./random.js?v=r1133-d5cf9184ad70";
-import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1133-d5cf9184ad70";
+import { hashSeed } from "./random.js?v=r1146-efacb18305a6";
+import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1146-efacb18305a6";
 
 const TAU = Math.PI * 2;
 export const PACHY_KIND = "pachy";
@@ -79,12 +79,13 @@ export const PACHY = {
   // The dino duel (dino-duel.ts): a duel foe within `sight` draws it; with you within `close` it turns on you only at `youChance` %.
   // It closes to `gap` tiles past both bodies; a blow takes at least `share` of the foe's health (`floor` kept outside a duel).
   // Its choreography is its own against each foe (`moves`): head-on dome rams for the horned and the plated, kicks for the long neck.
-  duel: { kinds: ["spinoRex", "wildStego", "earthApato", "triceratops"], sight: 16, refocus: 5, refocusYou: 2, close: 6, youChance: 22, share: .035, floor: .08, gap: .5, speed: 1, wait: true,
+  duel: { kinds: ["spinoRex", "wildStego", "earthApato", "triceratops", "ankylo" /* the Ancient Ankylosaurus (2026-12-02) */], sight: 16, refocus: 5, refocusYou: 2, close: 6, youChance: 22, share: .035, floor: .08, gap: .5, speed: 1, wait: true,
     moves: {
       spinoRex: ["pachyCharge", "pachyDomeRam", "pachyBicycle", "pachyJumpSlam", "pachySkullLaunch", "pachyBoneSpikes"],
       wildStego: ["pachyDomeRam", "pachyHeadSlam", "pachyBicycle", "pachyRockLaunch", "pachyBoneSpikes"],
       earthApato: ["pachyJumpSlam", "pachyBicycle", "pachyCharge", "pachyRockLaunch", "pachySkullLaunch"],
       triceratops: ["pachyClash", "pachyDomeRam", "pachyCharge", "pachyHeadSlam", "pachyBoneSpikes"],
+      ankylo: ["pachyCharge", "pachyJumpSlam", "pachyBicycle", "pachyHeadSlam", "pachySkullLaunch"], // over its club and its shell: leaps and kicks, dome charges into its flank
     } },
   // Head clash (the duel with the Triceratops): the two lock heads and shove `shoves` times, `every` s apart; each shove pushes the
   // foe back `push` tiles and lands a blow.
