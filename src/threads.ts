@@ -74,7 +74,12 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // it. It splits the slots of crossings first entered from then on and adds none; the budget stays 0.12. Crossings pinned at version
 // 0 to 9 roll exactly as before; at version 10 a crossing holds a piece exactly where version 9 would, and only the far realms'
 // shared slots are re-split. Nothing inside 1000 straight-line changes.
-export const STORY_BUDGET = { version: 10, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12 }, firstTenGivesWay: 4 };
+// Story version 11 (2026-12-03, the daily narrative pass): the Bounds of Coldmere joins the shared roll of the deep reaches (band
+// `reaches`, 71 walked to FAR_REALMS.start - 1), home south-east, 140 to 200 straight-line (lore.ts ARCANA_REGIONS.sets.bounds),
+// splitting the slots of crossings first entered from then on and adding none; the budget stays 0.12. Crossings pinned at version
+// 0 to 10 roll exactly as before; at version 11 a crossing holds a piece exactly where version 10 would, and only the reaches'
+// shared slots are re-split. Nothing inside 71 walked or past 1000 straight-line changes.
+export const STORY_BUDGET = { version: 11, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
@@ -323,6 +328,23 @@ export const THREADS = {
       "No biscuit, only the paper, folded small, with a slate nail pressed into the wax. \"The wake for Jos Pellow and Bett Coyle is over. Nobody at Harrow End says either name now. There is nobody at Harrow End. We say them, in the mornings, before the hearths are lit. We have the whistling almost. Take this, for coming. That is the custom, we were told.\"",
     ],
     ending: "In the country where the people do not blink, they keep wakes for the dead of other places, the ones nobody at home names any more. Jos Pellow, slater, of Harrow End, came to them a little at a time while his widow grew old and let him go, and they sat up with every piece: the roof, the stick, the chipped blue cup, the dog called Fly. Then Bett Coyle came, all at once, and they baked for two. They say both names in the mornings now, before the hearths are lit. They have nearly got his whistling, which was never a tune." },
+  // The daily narrative pass (2026-12-03, story version 11; docs/narrative-bible.md section 6 item 5): the Bounds of Coldmere. A
+  // thread of the deep reaches (band `reaches`, 71 walked to the edge of the far realms), home south-east, 140 to 200 straight-line:
+  // the first home in the long stretch between the Ribbons' 110 and the far realms, and the first south-east past the Washing's 30.
+  // A parish that beats its bounds every spring, bumping the youngest on each stone so that someone will mind where it ends; as
+  // fewer walk them the stones stand farther out, though nobody moves them, until its last clerk walks them alone and sets the last
+  // herself. Section 1's "made of what is remembered" and "density, not matter" (a place held by fewer runs thinner and wider),
+  // none of it said. It does not end on the Wayfarer.
+  bounds: { title: "The Bounds of Coldmere", band: "reaches", relic: "boundstone", colour: "#b5ae98", shared: { 11: ["reaches"] },
+    pieces: [
+      "A boundary stone, knee-high, cut with a C and a 1, a peeled willow wand laid across its top. Under the wand, a leaf torn from a book: \"Bounds of Coldmere, walked at Rogationtide. Stone the first, by the ford. Thirty-four of us, and the band. Bumped: Wat Carey, aged seven, gently, head to the stone, and given a penny, so he will mind where we end. L. Orme, clerk.\" There is no ford here.",
+      "A second stone, cut with a C and a 4, the wand across it. \"Stone the fourth, at the hawthorn on Cold Lane. Eleven of us. The stone was not at the hawthorn. It was half a mile on, past the Hilliers' gate, and the hawthorn was with it, in flower. Nobody moved it; you could not move that hawthorn with a team. We beat it where it stood. No boys this year. Wat Carey bumped himself, and we gave him the penny anyway.\"",
+      "A third, cut with a C and a 7. \"Stone the seventh. Two of us, Wat and me. It took us four days to come to it, past Brede and the Brede bounds and on over country neither of us had a name for. Coldmere runs a long way now. Wat is going to the town at Michaelmas. He set his hand on the stone a while and said nothing, and I gave him the penny, and he kept it.\"",
+      "A fourth, cut with a C and a 9. \"Stone the ninth. One of us. I have been walking since the hay. The ground out here gives a little underfoot, like a bed someone has just got up from, and the light comes from no side in particular. The stone stood up in it as square as it ever stood by the mill. Inside our bounds this year: a great deal of wind; a hare-coloured thing that watched me eat and did not want any; me.\"",
+      "A fifth, cut with a C and a 10. \"Stone the tenth. I did not find it for a long while. I walked out past where it ought to be and on, and came back, and walked out again, and at last I saw that I was walking round it, the way you walk round a word you cannot think of. When I stopped looking it was there at my knee. It does not stand in anything now. It stands.\"",
+      "The last stone was cut by no mason. The C and the 11 are scratched with a knife, deep and patient, and the wand is laid across. Under it: \"Stone the eleventh and last, set by me, where I sat down. This is where Coldmere ends. Bumped: Lettice Orme, clerk, aged seventy-six, gently, head to the stone, and she did not cry, and was given a penny, so she will mind where we end.\"",
+    ],
+    ending: "Coldmere walked its bounds every spring and bumped the youngest on each stone, gently, with a penny after, so that someone would mind where the parish ended. Then there were fewer to walk them and fewer to bump, and every spring the stones stood a little farther out, though nobody moved them, until it took two people four days to reach the seventh and one woman all summer to reach the ninth. Lettice Orme, clerk, walked them last, and set the eleventh herself where she sat down. Coldmere ends there now. It is the largest parish there ever was. It has one soul in it, and she knows exactly where it ends." },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
@@ -391,6 +413,7 @@ export const THREAD_GIFTS = Object.freeze({
   turves: Object.freeze({ marks: 40, label: "40 marks, the price of a winter's peat, left under the last turf" }), // story version 8: the Washing's gift, no ability
   ribbons: Object.freeze({ marks: 60, label: "60 marks, her fees, folded in the last card" }), // story version 9: no ability; a little more than the near threads' gift, as it lies 71 or more sections out
   biscuits: Object.freeze({ marks: 100, label: "100 marks, folded in the last paper, for coming" }), // story version 10: no ability; more than the deep reaches' 60, as it lies a thousand sections out
+  bounds: Object.freeze({ marks: 70, label: "70 marks, the bounds pennies, in a jar under the last stone" }), // story version 11: no ability; a little more than the Ribbons' 60, as its home lies 140 or more sections out
 });
 export const THREAD_ORDER = Object.keys(THREADS);
 const FIRST_THREADS = THREAD_ORDER.filter((id) => !THREADS[id].wave && !THREADS[id].shared); // the first ten (release 627): what a crossing offered then, it still offers
@@ -629,6 +652,7 @@ export const THREAD_TRAILS = Object.freeze({
   turves: Object.freeze({ radius: 40, notice: "OFF THE MOSS", unit: "turves", lead: "Hester Mayne's turves, carried off the moss" }), // story version 8
   ribbons: Object.freeze({ radius: 40, notice: "SENT FOR", unit: "ribbons", lead: "Margery Tull's ribbons, tied where a child came safe" }), // story version 9
   biscuits: Object.freeze({ radius: 40, notice: "SITTING UP", unit: "papers", lead: "The wake papers for Jos Pellow, sealed in black" }), // story version 10
+  bounds: Object.freeze({ radius: 40, notice: "BEATING THE BOUNDS", unit: "stones", lead: "The bounds of Coldmere, walked by its last clerk" }), // story version 11
 });
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // Normalises save.lore.trails (thread-trails.ts), save.lore.threadDry (THREAD_CERTAIN) and save.lore.threadGifts when present, in place (types.ts freshSave and
