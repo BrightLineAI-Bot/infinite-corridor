@@ -65,6 +65,9 @@ export function interloperSpot(seed, preyId, player, prey, open) {
 // ---------------------------------------------------------------- screen moments
 // The roar's shake: an offset in pixels for this moment, from a fixed wave (never random), none under reduced motion.
 export const SPINO_SCREEN = { shake: { amplitude: 9, reduced: 0, speed: .045 }, bite: { ms: 650 } };
+// Whether the view keeps still (2026-12-02): Options → Accessibility → Screen shake off, or Reduce motion or Safe mode on (they
+// always turn it off). Every screen shake (the roar, a beast's blow, the Sky Crash's slam) is drawn through shakeOffset with this.
+export function shakeQuiet(presentation) { return !!(presentation?.reduceMotion || presentation?.safeMode || presentation?.screenShake === false); }
 export function shakeOffset(shake, now, quiet = false) {
   if (!shake || !(now < shake.until) || quiet && !SPINO_SCREEN.shake.reduced) return { x: 0, y: 0 };
   const k = Math.max(0, Math.min(1, (shake.until - now) / Math.max(1, shake.until - shake.at))) * (Number(shake.power) || 0) * SPINO_SCREEN.shake.amplitude * (quiet ? SPINO_SCREEN.shake.reduced : 1), t = now * SPINO_SCREEN.shake.speed;

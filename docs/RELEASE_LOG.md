@@ -22,6 +22,7 @@ Main is at r1144 (this merge, the Ancient Ankylosaurus); production serves `r113
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1144 | Claude | claude/ancient-ankylosaurus | The Ancient Ankylosaurus: roaming dinosaur world beast (Stalker health, vicious, duels the other four), fossil statue that calms its section, Eye of the Ankylosaurus Echo, theme The Stone Remembers; dinosaurs share far .02; save.ankylo additive; new modules ankylo, ankylo-calm, ankylo-render, close-view-beast-ankylo; eleven test edits (Tim approved) | In flight. |
+| 1143 | Claude | claude/skycrash-aaa / #816 | Sky Crash visual passes, shader cracks, screen-shake option | Merged (#816); preview follows. |
 | 1142 | Claude | claude/rig-whip-polish / #815 | Strider Rig wall climb, seated suit and robot, whip reduced-motion unfurl | Merged (#815); preview follows. |
 | 1141 | Claude | claude/ascetic-tuning / #814 | Ascetic's Headdress tuning: bonus only while worn, +5% to +8% with forged ranks; no save change | Merged (#814); preview follows. |
 | 1140 | Claude | claude/sentinel-rig / #813 | The Sentinel Rig and the Zipcaster, Might + Finesse finds at every Infinite tier; additive save at schema 14 | Merged (#813); preview follows. |

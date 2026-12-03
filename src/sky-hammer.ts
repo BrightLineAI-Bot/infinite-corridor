@@ -74,6 +74,25 @@ export const SKY_HAMMER = Object.freeze({
     senses: "#ffd36b", sensesOff: "#4a3f2a", wrath: "#ffe066" /* Impact Crater's stored damage: brighter gold */, drawn: 1 }),
 });
 
+// The visual passes (Tim, 2026-12-02: "a AAA feel" in both views). Presentation only: no hit area, timing or number above reads
+// it. `std`: Standard View's swing as shares of the drawn swing (slam.durationMs): a dip back (`dip`, the head lowered `dipBack`
+// rad behind her) for anticipation, the raise to overhead by `raise`, the fall accelerating onto the ground at `contact` (the
+// impact: slam.windupMs of durationMs), a held contact with a small rebound (`rebound` rad) to `settle`, then home onto the shoulder by
+// `home`. `impact`: the impact frame (a hard gold-white burst for its first `frame` s), the dust (`dust` puffs) and the shock
+// ring; `shake`: Standard View's existing screen shake (game.spinoShake, renderer.ts; none under reduced motion or safe mode),
+// `power` for `ms`. `close`: Close View's lifted effects (close-view.ts captureActor; close-view-companion-models.ts
+// SKY_EFFECT_MODELS): a spear rises out of the ground from `sunk` tiles under it to `stand`, tips over for `tilt` s, then flies
+// at `lift`; an afterimage hammer falls from `fall` tiles; the shock ring spreads from `shock[0]` to `shock[1]` of the impact's
+// radius and sinks `sink` tiles into the ground as it fades (a lit model is never dithered: it shrinks or sinks instead). `veins`: the Close View veins' heat (close-view-models.ts writeCloseViewHeroGear): `idle` at rest breathing by `breath`
+// at `breathHz`, `windup` at the top of the raise, 1 on the impact, `charge` while Impact Crater is held (to 1 at full).
+export const SKY_HAMMER_VIEW = Object.freeze({
+  std: Object.freeze({ dip: .09, dipBack: .42, raise: .36, contact: SKY_HAMMER.slam.windupMs / SKY_HAMMER.slam.durationMs, settle: .62, rebound: .14, home: .82 }),
+  impact: Object.freeze({ frame: .07, rays: 8, dust: 7, shock: Object.freeze([.35, 1.2]) }),
+  shake: Object.freeze({ power: .22, ms: 150, crater: .4 }),
+  close: Object.freeze({ sunk: .62, stand: .22, tilt: .06, lift: .62, fall: 1.7, ghostAlpha: .72, shock: Object.freeze([.4, 1.15]), sink: .3, height: 1.3 }),
+  veins: Object.freeze({ idle: .38, breath: .1, breathHz: .35, windup: .85, charge: .55 }),
+});
+
 // The rare finds (SKY_HAMMER_FIND; the Storm Winder's STORM_WINDER_FIND uses the same rules through these helpers): `ring` is
 // the distance band (|rx| + |ry| sections from Ember Refuge) for tier t: [min + perTier × t, max + perTier2 × t], capped at
 // `cap`. `tiers`: the most tiers kept (APERTURE_BANDS has 40).
@@ -201,9 +220,10 @@ export const slamCadenceMs = (n = 0, scale = 1) => SKY_HAMMER.slam.ms * Math.max
 export const craterWrath = (taken, maxHp) => { const W = SKY_HAMMER.crater.wrath, m = Math.max(1, Number(maxHp) || 1); return Math.min(W.cap, Math.max(0, Number(taken) || 0) / m * W.perShare); };
 
 // ---------------------------------------------------------------- the pools (runtime, game.skyHammer)
-const freshSpear = () => ({ on: false, seq: 0, x: 0, y: 0, z: 0, dx: 1, dy: 0, rise: 0, life: 0, power: 0, target: null, homing: true, after: 0, n: 0, hits: new Array(SKY_HAMMER.spears.maxHits).fill(null), crater: false });
-const freshHammer = () => ({ on: false, seq: 0, fired: false, wait: 0, life: 0, x: 0, y: 0, dx: 1, dy: 0, power: 0, nova: 0, share: 0 });
-const freshFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "", wrath: 0 });
+// `view`: the record's Close View capture (made once with the pool; presentation only, never saved: liftedView below).
+const freshSpear = () => withView({ on: false, seq: 0, x: 0, y: 0, z: 0, dx: 1, dy: 0, rise: 0, life: 0, power: 0, target: null, homing: true, after: 0, n: 0, hits: new Array(SKY_HAMMER.spears.maxHits).fill(null), crater: false }, drawSpearCard);
+const freshHammer = () => withView({ on: false, seq: 0, fired: false, wait: 0, life: 0, x: 0, y: 0, dx: 1, dy: 0, power: 0, nova: 0, share: 0 }, drawGhostCard);
+const freshFlash = () => withView({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "", wrath: 0 }, null);
 export function createHammerPools(where = "") {
   const P = SKY_HAMMER.pools;
   return { where, seq: 0, swings: 0,
@@ -286,7 +306,7 @@ export function landSlam(game, now) {
     struck++; first ||= e;
   }
   if (struck) noteHammerHit(game, true);
-  flash(K, "impact", cx, cy, H.radius, .38);
+  flash(K, "impact", cx, cy, H.radius, .38); slamShake(game, now, SKY_HAMMER_VIEW.shake.power);
   raiseSpears(game, cx, cy, SKY_HAMMER.spears.count, S.magic * SKY_HAMMER.spears.share, SKY_HAMMER.spears.ring, S.dx, S.dy);
   const echoes = Math.min(SKY_HAMMER.echoes.max, Math.max(0, Math.floor(Number(typeof game.hammerEchoes === "function" ? game.hammerEchoes() : 0) || 0)));
   for (let i = 0; i < echoes; i++) {
@@ -306,6 +326,14 @@ function fireAfterimage(game, h, now) {
   }
   nova(K, ox, oy, E.nova.radius, .42);
 }
+// The slam's weight in Standard View: the game's existing screen shake (game.spinoShake, which the beasts' blows use; renderer.ts
+// shakeOffset gives none with Options → Screen shake off, reduced motion or safe mode: spino-rex.ts shakeQuiet), never weaker than
+// one already running. Presentation only.
+function slamShake(game, now, power) {
+  const S = SKY_HAMMER_VIEW.shake, was = game.spinoShake && now < game.spinoShake.until ? Number(game.spinoShake.power) || 0 : 0;
+  if (was >= power) return; const q = game.spinoShake && typeof game.spinoShake === "object" ? game.spinoShake : (game.spinoShake = { at: 0, until: 0, power: 0 });
+  q.at = now; q.until = now + S.ms; q.power = power;
+}
 // Impact Crater's release (weapon-arts.ts): a physical blow on every foe within `radius` of the crater and a ring of spears.
 // `power`: the release's power (the charge's share, the art's own weight and the wrath already in); `magic` the release's magic.
 export function craterRelease(game, now, d, power, magic, wrath = 0) {
@@ -316,7 +344,7 @@ export function craterRelease(game, now, d, power, magic, wrath = 0) {
     if (typeof game.hammerBlow === "function") game.hammerBlow(e, power, now, C.stun, cx, cy, C.knock); n++;
   }
   noteHammerHit(game, n > 0); // the release is a hit: the Senses' clock starts again (a stack when it struck)
-  flash(K, "crater", cx, cy, C.radius, .7, wrath);
+  flash(K, "crater", cx, cy, C.radius, .7, wrath); slamShake(game, now, SKY_HAMMER_VIEW.shake.crater);
   raiseSpears(game, cx, cy, C.spears, magic * C.spearShare, C.ring, dx || 1, dy, true);
   return n;
 }
@@ -386,53 +414,71 @@ const PT = { x: 0, y: 0 };
 export const STAR_PALETTE = Object.freeze({ gold: "#ffc93c", goldCore: "#fff1b8", blue: "#4fa8ff", blueCore: "#cfe8ff" });
 // The veins' polylines in head radii (u, v pairs), a fixed table.
 const VEINS = [[-.62, .08, -.25, -.1, .05, .12, .32, -.05, .66, .1], [-.25, -.1, -.18, -.45, .02, -.7], [.05, .12, .1, .45, -.12, .66], [.32, -.05, .48, -.38, .4, -.62], [-.45, .48, -.2, .28, .05, .12], [.66, .1, .55, .42]];
+// Fine branches off the main veins (u, v from, u, v to), a fixed table: the light forking into hairline cracks.
+const TWIGS = [[-.25, -.1, -.4, -.3], [.05, .12, .28, .3], [.32, -.05, .2, -.32], [-.45, .48, -.55, .22], [.48, -.38, .66, -.3], [.1, .45, .3, .55], [-.18, -.45, -.38, -.55]];
 // The star-rock head seen from above or the side at (x, y) pixels, radius `r`; `rot` turns its lumps; `heat` (0..1) lights its
-// cracks; `wrath` (0..1) reddens them. A broken, misshapen meteorite: nine uneven lumps, a darker underside, glowing seams.
+// cracks; `wrath` (0..1) lights the gold glow round it. A broken, misshapen meteorite: nine uneven lumps, a darker underside, pits.
+// The veins are inside the stone (Tim, 2026-12-02: "woven into the rock, the light seeping through cracks"): drawn clipped to the
+// rock, each a dark crack whose lips frame the light, the blue light down its middle with a white-hot core, a soft blue bleed onto
+// the rock either side, hairline branches off it; all brighter with `heat` and breathing slowly (still under reduced motion).
 const LUMPS = [1, .78, .95, .7, 1.08, .82, .9, .66, .98];
+function rockPath(ctx, x, y, r, rot, k, dx, dy, shift) { const n = LUMPS.length; ctx.beginPath(); for (let i = 0; i <= n; i++) { const a = rot + i * Math.PI * 2 / n, q = LUMPS[(i + shift) % n] * r * k; i ? ctx.lineTo(x + dx + Math.cos(a) * q, y + dy + Math.sin(a) * q) : ctx.moveTo(x + dx + Math.cos(a) * q, y + dy + Math.sin(a) * q); } ctx.closePath(); }
 export function drawMeteorHead(ctx, x, y, r, rot = 0, heat = .5, wrath = 0, still = false, t = 0) {
-  const L = SKY_HAMMER.look, n = LUMPS.length;
+  const L = SKY_HAMMER.look, h = Math.max(0, Math.min(1, heat)), pulse = still ? 1 : .85 + .15 * Math.sin(t * 2.6);
   ctx.save();
-  const glow = .18 + .25 * heat + .3 * wrath; ctx.globalAlpha = glow; ctx.fillStyle = wrath > .05 ? L.wrath : L.glow; ctx.beginPath(); ctx.arc(x, y, r * (1.45 + .3 * wrath), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.fillStyle = L.rockDark; ctx.beginPath();
-  for (let i = 0; i <= n; i++) { const a = rot + i * Math.PI * 2 / n, k = LUMPS[i % n] * r; i ? ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k) : ctx.moveTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = L.rock; ctx.beginPath();
-  for (let i = 0; i <= n; i++) { const a = rot + i * Math.PI * 2 / n, k = LUMPS[(i + 3) % n] * r * .86; i ? ctx.lineTo(x - r * .08 + Math.cos(a) * k, y - r * .1 + Math.sin(a) * k) : ctx.moveTo(x - r * .08 + Math.cos(a) * k, y - r * .1 + Math.sin(a) * k); }
-  ctx.closePath(); ctx.fill();
+  const glow = .12 + .16 * h + .3 * wrath; ctx.globalAlpha = glow; ctx.fillStyle = wrath > .05 ? L.wrath : L.glow; ctx.beginPath(); ctx.arc(x, y, r * (1.3 + .3 * wrath), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = L.rockDark; rockPath(ctx, x, y, r, rot, 1, 0, 0, 0); ctx.fill();
+  ctx.save(); rockPath(ctx, x, y, r, rot, 1, 0, 0, 0); ctx.clip(); // everything below lies inside the stone
+  ctx.fillStyle = L.rock; rockPath(ctx, x, y, r, rot, .86, -r * .08, -r * .1, 3); ctx.fill();
   ctx.fillStyle = L.rockHi; ctx.beginPath(); ctx.ellipse(x - r * .32, y - r * .36, r * .3, r * .18, rot * .3 - .4, 0, 7); ctx.fill();
   ctx.fillStyle = L.rockDark; for (const [u, v, w] of [[.3, .2, .16], [-.2, .35, .12], [.1, -.25, .1]]) { ctx.beginPath(); ctx.arc(x + Math.cos(rot) * u * r - Math.sin(rot) * v * r, y + Math.sin(rot) * u * r + Math.cos(rot) * v * r, r * w, 0, 7); ctx.fill(); } // pits
-  const pulse = still ? 1 : .8 + .2 * Math.sin(t * 7);
-  // Blue veins of light running all through the rock (Tim, 2026-11-30), brighter with `heat` (a slam, Impact Crater's charge);
-  // wrath turns them red. A wide soft stroke under a thin bright core, one path, rotated with the rock.
-  const c = Math.cos(rot), sn = Math.sin(rot), P = (u, v) => [x + (u * c - v * sn) * r, y + (u * sn + v * c) * r];
+  const c = Math.cos(rot), sn = Math.sin(rot), X = (u, v) => x + (u * c - v * sn) * r, Y = (u, v) => y + (u * sn + v * c) * r;
+  const veins = () => { ctx.beginPath(); for (const vein of VEINS) for (let i = 0; i < vein.length; i += 2) i ? ctx.lineTo(X(vein[i], vein[i + 1]), Y(vein[i], vein[i + 1])) : ctx.moveTo(X(vein[i], vein[i + 1]), Y(vein[i], vein[i + 1])); };
+  const twigs = () => { ctx.beginPath(); for (const [u0, v0, u1, v1] of TWIGS) { ctx.moveTo(X(u0, v0), Y(u0, v0)); ctx.lineTo(X(u1, v1), Y(u1, v1)); } };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = pass ? L.crackCore : L.crack; /* the veins stay blue; stored wrath lights the gold glow round the head */ ctx.globalAlpha = Math.min(1, (pass ? .5 + .5 * heat : .35 + .45 * heat) * pulse); ctx.lineWidth = Math.max(1, r * (pass ? .05 : .13));
-    ctx.beginPath();
-    for (const vein of VEINS) { for (let i = 0; i < vein.length; i += 2) { const [px, py] = P(vein[i], vein[i + 1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } }
-    ctx.stroke();
-  }
+  ctx.strokeStyle = L.crack; ctx.globalAlpha = (.1 + .22 * h) * pulse; ctx.lineWidth = r * .42; veins(); ctx.stroke(); // the light bleeding into the stone round the cracks
+  ctx.globalAlpha = (.14 + .24 * h) * pulse; ctx.lineWidth = r * .22; ctx.stroke();
+  ctx.globalAlpha = 1; ctx.strokeStyle = "#141218"; ctx.lineWidth = Math.max(1.2, r * .13); ctx.stroke(); // the crack's dark lips
+  ctx.lineWidth = Math.max(.8, r * .055); twigs(); ctx.stroke();
+  ctx.strokeStyle = L.crack; ctx.globalAlpha = Math.min(1, (.45 + .5 * h) * pulse); ctx.lineWidth = Math.max(1, r * .07); veins(); ctx.stroke(); // the blue light down the cracks
+  ctx.globalAlpha = Math.min(1, (.3 + .55 * h) * pulse); ctx.lineWidth = Math.max(.6, r * .03); twigs(); ctx.stroke();
+  ctx.strokeStyle = L.crackCore; ctx.globalAlpha = Math.min(1, (.35 + .6 * h) * pulse); ctx.lineWidth = Math.max(.6, r * .028); veins(); ctx.stroke(); // its white-hot core
+  ctx.restore();
+  ctx.strokeStyle = "#16141a"; ctx.lineWidth = Math.max(1, r * .05); rockPath(ctx, x, y, r, rot, 1, 0, 0, 0); ctx.stroke(); // a crisp edge
   ctx.restore();
 }
 // The hammer in hand (Standard View, renderer.ts, after the body): carried over the shoulder, the haft angled up and back and the
-// star-rock behind the head; swinging (`k` 0..1 of the drawn swing), it rises overhead and comes down ahead along `aim`.
-// `raise` (0..1): Impact Crater's charge holds it high; `wrath` reddens it.
+// star-rock behind the head; swinging (`k` 0..1 of the drawn swing, SKY_HAMMER_VIEW.std), it dips back, rises overhead,
+// falls accelerating onto the ground ahead along `aim` at the impact, holds there with a small rebound and is shouldered again.
+// `raise` (0..1): Impact Crater's charge holds it high; `wrath` lights it gold. Reduced motion (`still`): no dip, no rebound.
+const ease = (u) => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const turnTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+export function skyHammerStdAngle(k, side, down, still = false) { // the haft's screen angle at share k (pure; tests)
+  const V = SKY_HAMMER_VIEW.std, rest = side > 0 ? -2.35 : -.79, up = -Math.PI / 2, back = rest - side * (still ? 0 : V.dipBack);
+  if (!(k >= 0 && k <= 1)) return rest;
+  if (k < V.dip) return rest + (back - rest) * Math.sin(Math.PI / 2 * k / V.dip);
+  if (k < V.raise) return back + turnTo(back, up) * ease((k - V.dip) / (V.raise - V.dip));
+  if (k < V.contact) { const u = (k - V.raise) / (V.contact - V.raise); return up + turnTo(up, down) * u * u; } // accelerating onto the ground
+  if (k < V.settle) return down - (still ? 0 : side * V.rebound * Math.sin(Math.PI * (k - V.contact) / (V.settle - V.contact)));
+  if (k < V.home) return down + turnTo(down, rest) * ease((k - V.settle) / (V.home - V.settle));
+  return rest;
+}
 export function drawSkyHammerStd(ctx, x, y, s, facing = "down", k = -1, aim = null, raise = 0, wrath = 0, t = 0, still = false) {
-  const L = SKY_HAMMER.look, side = facing === "left" ? -1 : 1, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 0, am = Math.hypot(ax, ay);
-  const hx = x + side * s * .2, hy = y - s * .12; // the hand, at the shoulder
-  let a; // the haft's angle from the hand (screen radians; the head is at its end)
-  const rest = side > 0 ? -2.35 : -.79; // up and back over the shoulder
-  if (raise > 0) a = -Math.PI / 2 + side * .25 * (1 - raise);
-  else if (k >= 0 && k <= 1) {
-    const down = am > .01 ? Math.atan2(ay, ax) : side > 0 ? 0 : Math.PI, up = -Math.PI / 2;
-    if (k < .45) { const u = k / .45; a = rest + (up - rest) * u * u; } else { const u = Math.min(1, (k - .45) / .2); let dd = down - up; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI; a = up + dd * (1 - (1 - u) * (1 - u)); }
-  } else a = rest;
+  const V = SKY_HAMMER_VIEW.std, side = facing === "left" ? -1 : 1, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 0, am = Math.hypot(ax, ay), swinging = k >= 0 && k <= 1;
+  const down = am > .01 ? Math.atan2(ay, ax) : side > 0 ? 0 : Math.PI;
+  const lift = swinging && k > V.dip && k < V.contact ? Math.sin(Math.PI * (k - V.dip) / (V.contact - V.dip)) : raise; // the hand rises with the raise
+  const hx = x + side * s * .2, hy = y - s * (.12 + .1 * lift); // the hand, at the shoulder
+  const a = raise > 0 ? -Math.PI / 2 + side * .25 * (1 - raise) : skyHammerStdAngle(k, side, down, still);
   const len = s * .78, ex = hx + Math.cos(a) * len, ey = hy + Math.sin(a) * len;
+  const hot = swinging ? (k < V.contact ? .55 + .45 * ease(k / V.contact) : Math.max(.45, 1 - (k - V.contact) * 1.6)) : .45 + .5 * raise;
   ctx.save(); ctx.lineCap = "round";
+  if (swinging && !still && k > V.raise && k < V.contact + .04) { // the fall's smear: the arc the head swept through this beat
+    const a0 = skyHammerStdAngle(Math.max(V.raise, k - .07), side, down), r = len + s * .1; ctx.globalAlpha = .35; ctx.strokeStyle = SKY_HAMMER.look.glow; ctx.lineWidth = s * .2;
+    ctx.beginPath(); const d = turnTo(a0, a); ctx.arc(hx, hy, r, d >= 0 ? a0 : a, d >= 0 ? a : a0); ctx.stroke(); ctx.globalAlpha = 1; }
   ctx.strokeStyle = "#00000055"; ctx.lineWidth = Math.max(3, s * .1); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
-  ctx.strokeStyle = L.haft; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(hx - Math.cos(a) * s * .1, hy - Math.sin(a) * s * .1); ctx.lineTo(ex, ey); ctx.stroke();
+  const L = SKY_HAMMER.look; ctx.strokeStyle = L.haft; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(hx - Math.cos(a) * s * .1, hy - Math.sin(a) * s * .1); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = L.band; ctx.lineWidth = Math.max(2, s * .085); ctx.beginPath(); ctx.moveTo(hx + Math.cos(a) * len * .82, hy + Math.sin(a) * len * .82); ctx.lineTo(hx + Math.cos(a) * len * .9, hy + Math.sin(a) * len * .9); ctx.stroke();
-  drawMeteorHead(ctx, ex + Math.cos(a) * s * .1, ey + Math.sin(a) * s * .1, s * .23, a, k >= 0 && k <= 1 ? .9 : .45 + .5 * raise, wrath, still, t);
+  drawMeteorHead(ctx, ex + Math.cos(a) * s * .1, ey + Math.sin(a) * s * .1, s * .23, a, hot, wrath, still, t);
   ctx.restore();
 }
 // The find in the world: a scorched crater, the hammer's haft standing out of a star-rock still glowing; opened, the crater alone.
@@ -450,42 +496,135 @@ export function drawFallenStar(ctx, o, s, now = 0) {
   }
   ctx.restore();
 }
+// The Senses' pips centred over (x, y) pixels, a tile `s` px.
+function drawSensesPips(ctx, game, x, y, s, t, still) {
+  const L = SKY_HAMMER.look, K = game.skyHammer, n = sensesStacks(game), max = sensesStacksMax(), held = sensesPaused(game), idle = K && !held ? K.senses.idle / sensesDecay(game) : 0; // paused: no drain, and a ring round each lit pip
+  for (let i = 0; i < max; i++) { const a = -Math.PI / 2 + (i - (max - 1) / 2) * .26, lit = i < n, r = s * .95, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * .6;
+    ctx.globalAlpha = lit ? (still ? .95 : .75 + .25 * Math.sin(t * 9 + i)) * (1 - .55 * idle) : .45; ctx.fillStyle = lit ? L.senses : L.sensesOff;
+    ctx.beginPath(); ctx.arc(px, py, s * (lit ? .065 : .045), 0, 7); ctx.fill();
+    if (lit) { ctx.globalAlpha *= .35; ctx.beginPath(); ctx.arc(px, py, s * .11, 0, 7); ctx.fill(); } // a soft gold halo
+    if (held && lit) { ctx.globalAlpha = 1; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.arc(px, py, s * .095, 0, 7); ctx.stroke(); } }
+  ctx.globalAlpha = 1;
+}
+// Close View's Senses halo (close-view-companion-models.ts sensesPips): pip i is colour 0xffd300 + i; map n lights the first n
+// gold (`senses`) and dims the rest (`sensesOff`). Made once.
+const hex = (c) => parseInt(c.slice(1), 16);
+export const SENSES_PIP_MAPS = Object.freeze(Array.from({ length: 9 }, (_, n) => Object.freeze(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [0xffd300 + i, hex(i < n ? SKY_HAMMER.look.senses : SKY_HAMMER.look.sensesOff)])))));
+// ---------------------------------------------------------------- Close View's lifted effects
+// Each pooled record carries one capture, made with the pool (`view`): the spec close-view.ts captureActor takes (its `draw` the
+// billboard card when no model slot is free, its `sample` the model record), refilled in place each frame. No per-frame allocation.
+function withView(rec, card) {
+  const pres = { kind: "", x: 0, y: 0, lift: 0, yaw: 0, scale: 1, alpha: 1, pose: "idle", pace: 0 };
+  const v = { source: rec, x: 0, y: 0, lift: 0, height: SKY_HAMMER_VIEW.close.height, pres, t: 0, draw: null, sample: null };
+  v.draw = card ? (c, unit) => card(c, rec, v, unit) : () => {}; v.sample = () => (v.pres.kind ? v.pres : null);
+  return Object.assign(rec, { view: v });
+}
+// A pooled record of another module's (storm-winder.ts) with its capture and no card.
+export const liftedRecord = (rec, card = null) => withView(rec, card);
+// Fills a record's view with model `kind` at (x, y) tiles, `lift` up, turned `yaw`, at `scale` and `alpha`, and hands it to the
+// capture. True: Close View took it (lifted); false: draw it on the floor as Standard View does.
+export function liftedView(floor, rec, kind, x, y, lift, yaw, scale, alpha, t = 0) {
+  if (!floor?.captureActor || !rec?.view || !Number.isFinite(x + y + lift + yaw + scale + alpha)) return false;
+  const v = rec.view, P = v.pres; P.kind = kind; P.x = x; P.y = y; P.lift = lift; P.yaw = yaw; P.scale = scale; P.alpha = Math.max(0, Math.min(1, alpha));
+  v.x = x; v.y = y; v.lift = Math.max(0, lift); v.t = t;
+  return floor.captureActor(v) === true;
+}
+// The billboard cards (no model slot free): an upright spear of light; a ghost head falling.
+function drawSpearCard(c, q, v, unit) { const L = SKY_HAMMER.look, x = v.x * unit, y = (v.y - v.lift) * unit; c.save(); c.lineCap = "round"; c.globalAlpha = .4 * v.pres.alpha; c.strokeStyle = L.spearGlow; c.lineWidth = unit * .16; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .4); c.stroke(); c.globalAlpha = v.pres.alpha; c.strokeStyle = L.spear; c.lineWidth = unit * .06; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .4); c.stroke(); c.restore(); }
+function drawGhostCard(c, h, v, unit) { c.save(); c.globalAlpha = .6 * v.pres.alpha; drawMeteorHead(c, v.x * unit, (v.y - v.lift) * unit, unit * .24, h.seq * .7, .9, 0, true, v.t); c.restore(); }
+// The Close View veins' heat (0..1; close-view.ts hands it to close-view-models.ts writeCloseViewHeroGear as gear.veinGlow): a slow
+// breath at rest, rising through the raise to a flare on the impact, and Impact Crater's charge (`charge` 0..1). Still under
+// reduced motion and safe mode (no breath). Pure over the pools; no allocation.
+export function skyHammerVeinGlow(game, now, still = false, charge = 0) {
+  const V = SKY_HAMMER_VIEW.veins, K = game?.skyHammer; let h = V.idle + (still ? 0 : V.breath * Math.sin((Number(now) || 0) / 1000 * Math.PI * 2 * V.breathHz));
+  if (K?.slam?.on) h = Math.max(h, V.idle + (V.windup - V.idle) * (1 - Math.max(0, K.slam.left) / (SKY_HAMMER.slam.windupMs / 1000)));
+  for (const f of K?.flashes || []) if (f.life > 0 && (f.kind === "impact" || f.kind === "crater")) h = Math.max(h, V.windup + (1 - V.windup) * f.life / f.max);
+  const c = Math.max(0, Math.min(1, Number(charge) || 0)); if (c > 0) h = Math.max(h, V.idle + V.charge * c + (still ? 0 : .06 * Math.sin((Number(now) || 0) / 90)));
+  return Math.max(0, Math.min(1, h));
+}
+
 // The spears, afterimages, novas, impacts, craters and the Heightened Senses pips (Standard View; Close View's floor through the
-// same pass: `floor` set, nothing is lifted off the ground, as Close View lays this layer on its floor). One pass over the fixed
-// pools; no allocation. Reduced motion and safe mode hold the pulsing and shimmer still.
+// same pass, `floor` set: there the spears, the falling afterimages and the slam's shock ring are lifted off the floor as models,
+// liftedView, and the floor keeps their wells, shadows and scorch). One pass over the fixed pools; no allocation. Reduced motion
+// and safe mode hold the pulsing and shimmer still.
 export function drawSkyHammerEffects(ctx, game, toScreen, s, t, floor = null) {
-  const K = game.skyHammer; const L = SKY_HAMMER.look, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), p = game.player, up = floor ? 0 : 1;
+  const K = game.skyHammer; const L = SKY_HAMMER.look, VC = SKY_HAMMER_VIEW.close, VI = SKY_HAMMER_VIEW.impact, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), p = game.player, up = floor ? 0 : 1;
   ctx.save(); try {
     if (K) {
-      for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.12 - .3 * k), crater = f.kind === "crater";
-        ctx.globalAlpha = .35 * k; ctx.fillStyle = crater ? (f.wrath > .05 ? L.wrath : L.crater) : L.impact; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
-        ctx.globalAlpha = .95 * k; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
-        ctx.strokeStyle = "#3a2414"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); for (let i = 0; i < (crater ? 9 : 6); i++) { const a = i * Math.PI * 2 / (crater ? 9 : 6) + .3; ctx.moveTo(x + Math.cos(a) * R * .15, y + Math.sin(a) * R * .1); ctx.lineTo(x + Math.cos(a) * R * .95, y + Math.sin(a) * R * .6); } ctx.stroke(); // the cracks
-        if (crater) { ctx.globalAlpha = .6 * k; ctx.fillStyle = "#1c120b"; ctx.beginPath(); ctx.ellipse(x, y, R * .45, R * .28, 0, 0, 7); ctx.fill(); } }
+      for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, age = f.max - f.life, e = 1 - k, R = f.r * s * (still ? 1 : 1.12 - .3 * k), crater = f.kind === "crater";
+        const lifted = !still && liftedView(floor, f, "skyShock", f.x, f.y, -VC.sink * e * e, f.x * 3.1, f.r * (VC.shock[0] + (VC.shock[1] - VC.shock[0]) * (1 - k * k)), 1, t); // spreading, then sinking into the ground (no dithered fade)
+        ctx.globalAlpha = (crater ? .3 : .18) * k * k; ctx.fillStyle = crater ? (f.wrath > .05 ? L.wrath : L.crater) : L.impact; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill(); // a light wash: never hiding the foes in it
+        { const Rs = f.r * s * (still ? 1 : VI.shock[0] + (VI.shock[1] - VI.shock[0]) * (1 - k * k)); // the shock ring racing out, a blue rim on a gold core (lifted: a faint trace under the model, so it still reads if no model slot was free)
+          ctx.globalAlpha = (lifted ? .25 : .7) * k; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(3, s * .14 * k); ctx.beginPath(); ctx.ellipse(x, y, Rs, Rs * .62, 0, 0, 7); ctx.stroke();
+          ctx.globalAlpha = .95 * k; ctx.strokeStyle = L.spearCore; ctx.lineWidth = Math.max(1.5, s * .05 * k); ctx.beginPath(); ctx.ellipse(x, y, Rs, Rs * .62, 0, 0, 7); ctx.stroke(); }
+        ctx.globalAlpha = Math.min(1, .95 * k + .2); ctx.strokeStyle = "#3a2414"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); for (let i = 0; i < (crater ? 9 : 6); i++) { const a = i * Math.PI * 2 / (crater ? 9 : 6) + .3; ctx.moveTo(x + Math.cos(a) * R * .15, y + Math.sin(a) * R * .1); ctx.lineTo(x + Math.cos(a) * R * .95, y + Math.sin(a) * R * .6); } ctx.stroke(); // the cracks
+        ctx.globalAlpha = .8 * k; ctx.strokeStyle = crater && f.wrath > .05 ? L.wrath : L.spear; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke(); // gold light in them
+        if (crater) { ctx.globalAlpha = .6 * k; ctx.fillStyle = "#1c120b"; ctx.beginPath(); ctx.ellipse(x, y, R * .45, R * .28, 0, 0, 7); ctx.fill(); }
+        if (!lifted && !floor) for (let i = 0; i < VI.dust; i++) { const a = i * Math.PI * 2 / VI.dust + f.x * 1.7, d = R * (.35 + .7 * Math.sqrt(e)), r = s * (.1 + .17 * e) * (crater ? 1.3 : 1); // the dust thrown up
+          ctx.globalAlpha = .42 * k * k; ctx.fillStyle = i % 2 ? "#8a7a62" : "#6d6050"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .62 - s * .3 * e * (still ? 0 : 1), r, 0, 7); ctx.fill(); }
+        if (age < VI.frame) { const q = 1 - age / VI.frame, Rr = f.r * s * (crater ? .9 : .65); // the impact frame: a hard gold-white burst, its first instant
+          ctx.globalAlpha = .9 * q; ctx.fillStyle = L.spearCore; ctx.beginPath(); ctx.ellipse(x, y - s * .1 * up, Rr * .32, Rr * .22, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = L.spear; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); for (let i = 0; i < VI.rays; i++) { const a = i * Math.PI * 2 / VI.rays + .2, r0 = Rr * .25, r1 = Rr * (i % 2 ? .75 : 1.05); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * .62); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 * .62); } ctx.stroke(); } }
       for (const f of K.novas) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.1 - .45 * k);
         ctx.globalAlpha = .3 * k; ctx.fillStyle = L.nova; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
-        ctx.globalAlpha = k; ctx.strokeStyle = L.novaCore; ctx.lineWidth = Math.max(2, s * .07 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); }
+        ctx.globalAlpha = k; ctx.strokeStyle = L.novaCore; ctx.lineWidth = Math.max(2, s * .07 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
+        ctx.strokeStyle = L.spearCore; ctx.lineWidth = Math.max(1, s * .025 * k); ctx.stroke(); }
       for (const h of K.hammers) { if (!h.on) continue; PT.x = h.x; PT.y = h.y; const [x, y] = toScreen(PT), E = SKY_HAMMER.echoes, fall = h.fired ? 0 : Math.max(0, Math.min(1, h.wait / (E.firstMs / 1000 + E.gapMs / 1000))), k = h.fired ? h.life / E.fall : 1;
-        const hy = floor ? 0 : 1; ctx.globalAlpha = .55 * k; ctx.strokeStyle = L.ghost; ctx.lineWidth = Math.max(2, s * .06); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y - s * (.3 + 1.4 * fall) * hy); ctx.lineTo(x - h.dx * s * .5, y - s * (.9 * hy + 1.4 * fall * hy) - h.dy * s * .5); ctx.stroke(); // the ghost haft
-        ctx.globalAlpha = .6 * k; drawMeteorHead(ctx, x, y - s * (.25 + 1.4 * fall) * hy, s * (.22 + (floor ? .15 * fall : 0)), h.seq * .7, .9, 0, true, t); // the ghost head falling onto the spot (Close View's floor: its shadow growing in)
+        if (liftedView(floor, h, "skyHammerGhost", h.x, h.y, VC.fall * (1 - (1 - fall) * (1 - fall)), Math.atan2(h.dy, h.dx), 1, VC.ghostAlpha * (h.fired ? k : .4 + .6 * (1 - fall)), t)) {
+          ctx.globalAlpha = .35 * (1 - fall) * k; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .3 * (1.4 - fall), s * .14 * (1.4 - fall), 0, 0, 7); ctx.fill(); } // Close View: the ghost lifted, its shadow closing in under it
+        else { const hy = floor ? 0 : 1; ctx.globalAlpha = .55 * k; ctx.strokeStyle = L.ghost; ctx.lineWidth = Math.max(2, s * .06); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y - s * (.3 + 1.4 * fall) * hy); ctx.lineTo(x - h.dx * s * .5, y - s * (.9 * hy + 1.4 * fall * hy) - h.dy * s * .5); ctx.stroke(); // the ghost haft
+          ctx.globalAlpha = .6 * k; drawMeteorHead(ctx, x, y - s * (.25 + 1.4 * fall) * hy, s * (.22 + (floor ? .15 * fall : 0)), h.seq * .7, .9, 0, true, t); } // the ghost head falling onto the spot
         if (h.fired) { ctx.globalAlpha = .5 * k; ctx.strokeStyle = L.ghost; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.ellipse(x, y, SKY_HAMMER.slam.radius * s * (1.2 - .4 * k), SKY_HAMMER.slam.radius * s * .62 * (1.2 - .4 * k), 0, 0, 7); ctx.stroke(); } }
       ctx.lineCap = "round";
-      for (const q of K.spears) { if (!q.on) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT);
-        if (q.rise > 0 && floor) { ctx.globalAlpha = .4 + .5 * q.z; ctx.fillStyle = L.spearGlow; ctx.beginPath(); ctx.ellipse(x, y, s * (.12 + .18 * q.z), s * (.08 + .1 * q.z), 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = L.spearCore; ctx.beginPath(); ctx.arc(x, y, s * .06, 0, 7); ctx.fill(); continue; } // Close View's floor: a well of light opening
-        if (q.rise > 0) { const h = s * (.25 + .9 * q.z); ctx.globalAlpha = .35 + .5 * q.z; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(3, s * .16); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
-          ctx.globalAlpha = 1; ctx.strokeStyle = L.spearCore; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(x, y - h * .2); ctx.lineTo(x, y - h); ctx.stroke(); continue; } // rising out of the ground
+      for (const q of K.spears) { if (!q.on) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT), S = SKY_HAMMER.spears, flown = S.life - q.life;
+        if (floor) { // Close View: the spear itself lifted (it rises out of the ground, tips over, then flies at chest height)
+          const rising = q.rise > 0, u = rising ? q.z : 1, fade = q.homing ? 1 : Math.max(.2, Math.min(1, q.after / .5)), kind = rising ? "skySpearRise" : flown < VC.tilt ? "skySpearTilt" : "skySpear";
+          const lift = rising ? -VC.sunk + (VC.sunk + VC.stand) * (1 - (1 - u) * (1 - u)) : flown < VC.tilt ? VC.stand + (VC.lift - VC.stand) * flown / VC.tilt : VC.lift;
+          if (liftedView(floor, q, kind, q.x, q.y, lift, Math.atan2(q.dy, q.dx), .35 + .65 * fade, 1, t)) { // a spent spear shrinks away (lit parts are never dithered)
+            if (rising) { ctx.globalAlpha = .5 + .4 * u; ctx.fillStyle = L.spearGlow; ctx.beginPath(); ctx.ellipse(x, y, s * (.14 + .16 * u), s * (.09 + .09 * u), 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = L.spearCore; ctx.beginPath(); ctx.ellipse(x, y, s * .07, s * .045, 0, 0, 7); ctx.fill(); } // the well of light it rises from
+            else { ctx.globalAlpha = .22 * fade; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .2, s * .05, Math.atan2(q.dy, q.dx), 0, 7); ctx.fill(); } // its shadow
+            continue; }
+          if (q.rise > 0) { ctx.globalAlpha = .4 + .5 * q.z; ctx.fillStyle = L.spearGlow; ctx.beginPath(); ctx.ellipse(x, y, s * (.12 + .18 * q.z), s * (.08 + .1 * q.z), 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = L.spearCore; ctx.beginPath(); ctx.arc(x, y, s * .06, 0, 7); ctx.fill(); continue; } } // no model slot: the floor's well of light
+        if (q.rise > 0) { const u = 1 - (1 - q.z) * (1 - q.z), h = s * (.25 + .9 * u); // rising out of the ground: a pillar of light, its head leading
+          ctx.globalAlpha = .5 * (1 - q.z) + .2; ctx.fillStyle = L.spearGlow; ctx.beginPath(); ctx.ellipse(x, y, s * .2, s * .1, 0, 0, 7); ctx.fill();
+          ctx.globalAlpha = .35 + .5 * q.z; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(3, s * .16); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+          ctx.globalAlpha = 1; ctx.strokeStyle = L.spear; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(x, y - h * .15); ctx.lineTo(x, y - h); ctx.stroke();
+          ctx.fillStyle = L.spearCore; ctx.beginPath(); ctx.moveTo(x, y - h - s * .16); ctx.lineTo(x - s * .06, y - h + s * .02); ctx.lineTo(x + s * .06, y - h + s * .02); ctx.closePath(); ctx.fill(); continue; }
         const len = s * .75, bx = x - q.dx * len, by = y - q.dy * len, lift = s * .35 * up, fade = q.homing ? 1 : Math.max(.2, Math.min(1, q.after / .5));
-        ctx.globalAlpha = .3 * fade; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(4, s * .2); ctx.beginPath(); ctx.moveTo(bx, by - lift); ctx.lineTo(x, y - lift); ctx.stroke();
+        ctx.globalAlpha = .18 * fade; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = Math.max(3, s * .12); ctx.beginPath(); ctx.moveTo(bx - q.dx * len * .6, by - q.dy * len * .6 - lift); ctx.lineTo(bx, by - lift); ctx.stroke(); // the trail
+        ctx.globalAlpha = .3 * fade; ctx.lineWidth = Math.max(4, s * .2); ctx.beginPath(); ctx.moveTo(bx, by - lift); ctx.lineTo(x, y - lift); ctx.stroke();
         ctx.globalAlpha = .95 * fade; ctx.strokeStyle = L.spear; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(bx, by - lift); ctx.lineTo(x, y - lift); ctx.stroke();
         ctx.fillStyle = L.spearCore; ctx.beginPath(); ctx.moveTo(x + q.dx * s * .18, y + q.dy * s * .18 - lift); ctx.lineTo(x - q.dy * s * .07, y + q.dx * s * .07 - lift); ctx.lineTo(x + q.dy * s * .07, y - q.dx * s * .07 - lift); ctx.closePath(); ctx.fill();
         ctx.globalAlpha = .25 * fade; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .12, s * .05, 0, 0, 7); ctx.fill(); }
     }
-    // Heightened Senses: eight small pips in an arc over the Wayfarer's head, lit one a stack (the hammer only).
-    if (p && p.hp > 0 && isSkyHammer(game.save?.equipment?.primary) && game.save?.activeWeaponSlot !== "secondary") {
-      const n = sensesStacks(game), max = sensesStacksMax(), held = sensesPaused(game); if (n > 0) { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), idle = K && !held ? K.senses.idle / sensesDecay(game) : 0; // paused: no drain, and a ring round each lit pip
-        for (let i = 0; i < max; i++) { const a = -Math.PI / 2 + (i - (max - 1) / 2) * .26, lit = i < n, r = s * .95; ctx.globalAlpha = lit ? (still ? .95 : .75 + .25 * Math.sin(t * 9 + i)) * (1 - .55 * idle) : .45; ctx.fillStyle = lit ? L.senses : L.sensesOff;
-          ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y - s * .45 * up + Math.sin(a) * r * .6, s * (lit ? .065 : .045), 0, 7); ctx.fill();
-          if (held && lit) { ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y - s * .45 * up + Math.sin(a) * r * .6, s * .095, 0, 7); ctx.stroke(); } } }
+    // Heightened Senses: eight small gold pips in an arc over the Wayfarer's head, lit one a stack (the hammer only). Close View:
+    // a card standing over her head (close-view.ts captureActor with no model: the billboard), so it reads above the fight.
+    if (p && p.hp > 0 && isSkyHammer(game.save?.equipment?.primary) && game.save?.activeWeaponSlot !== "secondary" && sensesStacks(game) > 0) {
+      const rec = floor?.captureActor ? (K.sensesHalo ||= withView({}, null)) : null;
+      if (rec && liftedView(floor, rec, "sensesPips", p.x + .5, p.y + .82, 0, still ? 0 : t * (sensesPaused(game) ? .3 : 1.2), 1, 1, t)) rec.view.pres.paletteMap = SENSES_PIP_MAPS[Math.min(8, sensesStacks(game))]; // Close View: a halo of pips over her head, the first n lit gold
+      else { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT); drawSensesPips(ctx, game, x, y - s * .45 * up, s, t, still); }
     }
   } finally { ctx.restore(); }
+}
+// The Starfall wave (game.ts launchStarWave; tool-forms.ts drawToolForms hands every `starWave` shot here): the floor's crescent
+// (the Arc Wave's own shape: `R` px, centred `back` of it behind the shot at (x, y), +-`span` rad of heading `a`) as a crest of light,
+// a blue rim round a gold core and a white-gold edge, its sparks trailing. Close View (`capture`) stands it up as a crescent wall
+// (close-view-companion-models.ts starWave, scaled to the same radius) and keeps a soft glow on the floor under it. The shot's
+// view is made once with its first draw, kept beside the shot (STAR_VIEWS; one a shot, shots are capped: retireArcWaves).
+const STAR_VIEWS = new WeakMap();
+function drawStarWaveCard(c, rec, v, unit) { const L = SKY_HAMMER.look, x = v.x * unit, y = v.y * unit, R = rec.R * unit * .8; c.save(); c.lineCap = "round";
+  c.globalAlpha = .5; c.strokeStyle = L.spearGlow; c.lineWidth = unit * .18; c.beginPath(); c.ellipse(x, y, R, R * .45, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+  c.globalAlpha = 1; c.strokeStyle = SKY_HAMMER.wave.color; c.lineWidth = unit * .08; c.stroke(); c.strokeStyle = L.spearCore; c.lineWidth = unit * .03; c.stroke(); c.restore(); }
+export const STAR_WAVE_VIEW = Object.freeze({ glow: .2, rim: .3, core: .13, edge: .045, sparks: 7 });
+export function drawStarWave(ctx, p, x, y, a, R, s, span, back, still = false, capture = null) {
+  const L = SKY_HAMMER.look, V = STAR_WAVE_VIEW, cx = x - Math.cos(a) * R * back, cy = y - Math.sin(a) * R * back, fade = Math.max(0, Math.min(1, (Number(p.life) || 0) / .25)), born = Math.min(1, (Number(p.age) || 0) / .08);
+  let w = capture ? STAR_VIEWS.get(p) : null; if (capture && !w) STAR_VIEWS.set(p, w = withView({ source: p, R: 1 }, drawStarWaveCard)); w && (w.R = R / s); // its card (no model slot free): the crest standing as an arch of light // never on the shot itself: shots are copied into the area's snapshot
+  const lifted = !!capture && liftedView(capture, w, "starWave", p.x, p.y, -.5 * (1 - Math.min(fade, born)), a, R / s, 1); // rising out of the ground as it rolls out, sinking back as it fades
+  ctx.save(); ctx.lineCap = "round";
+  ctx.globalAlpha = (lifted ? .35 : .5) * fade; ctx.strokeStyle = L.spearGlow; ctx.lineWidth = s * V.rim * (lifted ? 1.4 : 1); ctx.beginPath(); ctx.arc(cx, cy, R, a - span, a + span); ctx.stroke();
+  { ctx.globalAlpha = (lifted ? .45 : .95) * fade; ctx.strokeStyle = SKY_HAMMER.wave.color; // lifted: its foot of light still on the floor (and the whole crest, if no model slot was free) ctx.lineWidth = s * V.core; ctx.beginPath(); ctx.arc(cx, cy, R, a - span, a + span); ctx.stroke();
+    ctx.strokeStyle = L.spearCore; ctx.lineWidth = s * V.edge; ctx.beginPath(); ctx.arc(cx, cy, R + s * .04, a - span * .9, a + span * .9); ctx.stroke();
+    ctx.fillStyle = L.spearCore; for (let i = 0; i < V.sparks; i++) { const u = (i + .5) / V.sparks, th = a - span + 2 * span * u, back2 = s * (.18 + .3 * ((i * 7) % 5) / 5) * (still ? 1 : .7 + .3 * Math.sin((Number(p.age) || 0) * 18 + i)); // sparks shed behind the crest
+      ctx.globalAlpha = .7 * fade; ctx.beginPath(); ctx.arc(cx + Math.cos(th) * (R - back2), cy + Math.sin(th) * (R - back2), s * .035, 0, 7); ctx.fill(); } }
+  ctx.restore(); return lifted;
 }
