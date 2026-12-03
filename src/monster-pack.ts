@@ -17,6 +17,8 @@ import { onStegoTailSevered } from "./stego-bait.ts";
 import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.ts";
 import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.ts"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
 import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.ts"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
+import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
+import { calmedFoe } from "./ankylo-calm.ts"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
 import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { BLEED, tickCreatureBleed } from "./bleed.ts"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
 import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.ts"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
@@ -347,6 +349,7 @@ export const ATTACK_MODULES = {
   ...TRIKE_ATTACKS, // the wild Triceratops's duel moves (trike-duel.ts)
   ...PACHY_ATTACKS, // the Pachycephalosaurus (pachy.ts; every other number is in PACHY)
   ...APATO_ATTACKS, // the Earth Apatosaurus and its tree clones (earth-apato.ts; every other number is in APATO and APATO_CLONE)
+  ...ANKYLO_ATTACKS, // the Ancient Ankylosaurus (ankylo.ts; every other number is in ANKYLO)
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
   ...Object.fromEntries(Object.entries(DUELISTS.attacks).map(([id, A]) => [id, { id, name: A.name, range: [...A.range], cooldown: A.cooldown, windup: A.windup, active: A.active, recover: A.recover, damage: A.damage, los: true, ...(A.jumpable ? { jumpable: true } : {}), tags: ["melee", "blade"], text: A.text }])),
@@ -927,6 +930,16 @@ export const MONSTER_PACK = {
     attacks: [...DUELISTS.kits.gauntLongarm], bossAttacks: [],
     palette: ["#a8a092", "#28272c", "#ff5a4a", "#5e2228"], render: "gauntLongarm", tags: ["humanoid", "blade"],
     lore: "A cowled pole of a thing with a polearm longer than itself. It wants you one blade's length away, and it will hop back to keep you there." },
+  // The Ancient Ankylosaurus (Tim, 2026-12-02): a roaming world beast only (world-beasts.ts WORLD_BEASTS.ankylo), never an ordinary
+  // creature (unique: no roll over the pack's kinds sees it, so it can stand here, before the Pachycephalosaurus, which tests keep last).
+  // Its numbers and pose fields: ankylo.ts ANKYLO.
+  ankylo: {
+    id: "ankylo", name: "The Ancient Ankylosaurus", epithet: "The Stone That Remembers", unique: true,
+    stats: [380, 18, 0], form: { scale: 1.9 }, sizeClass: "huge", movement: "walk", brain: "restless",
+    attacks: ["ankyloTailClub", "ankyloTailWave", "ankyloSlingVolley", "ankyloSlingBombs", "ankyloMeteors", "ankyloBoulder", "ankyloLeaps", "ankyloWhirl"], bossAttacks: [],
+    palette: ["#8a7a5c", "#c9b98e", "#e8e4da", "#3a3226"], render: "ankylo", tags: ["beast", "elder", "dinosaur"],
+    lore: "A low, broad dinosaur on four thick legs, older than anything else that walks: its back a shell of bony plates and knobs in earth-brown and sand, spikes along its flanks, a great club at the end of its tail, and over its small eyes long white eyebrows that droop like an old man's. It slams its tail and sends a wave of earth winding along the ground, slings rocks, calls stones down from the sky, raises a boulder and rolls it, rides it or bats it about, leaps and slams its tail three times running, and spins on its tail like a top. It never fights as bones: when it dies it turns to stone where it fell, and while the statue stands nothing near it will fight.",
+  },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
   pachy: {
@@ -1063,6 +1076,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "wildStego" ? stegoPoseDefaults() : {}),
     ...(kind === "spinoRex" ? spinoPoseDefaults() : {}),
     ...(kind === "pachy" ? { ...pachyPoseDefaults(), pachyForm: "flesh", pachyShift: 0, pachyArmorLeft: 0, pachyArmorUsed: 0 } : {}),
+    ...(kind === "ankylo" ? ankyloPoseDefaults() : {}),
   };
   return fields;
 }
@@ -1113,6 +1127,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "wildStego") { enemy.stegoPose = null; enemy.stegoAir = 0; enemy.stegoRoll = 0; enemy.stegoTree = null; enemy.stegoClimb = 0; enemy.stegoClimbDir = null; enemy.stegoSwim = 0; } // a move, a hop or a climb never resumes mid-way; its tail, tail wear and plates are kept
   if (enemy.kind === "spinoRex") { enemy.spinoFossil = enemy.spinoFossil === true; Object.assign(enemy, spinoPoseDefaults(), { spinoFossil: enemy.spinoFossil, spinoShed: enemy.spinoFossil ? 1 : 0 }); delete enemy.spinoArriving; } // a move, a grab or the shed never resumes mid-way; once bone, it stays bone
   if (enemy.spinoHeldBy) delete enemy.spinoHeldBy; // a creature in the Spinosaurus's jaws is let go by a reload
+  if (enemy.kind === "ankylo") resetAnkyloRuntime(enemy); // the Ancient Ankylosaurus: no move, boulder or hazard resumes; its heading is kept
   if (enemy.kind === "pachy") resetPachyRuntime(enemy); // the Pachycephalosaurus: no move or hazard resumes; its form, armor time and disguise are kept
   if (enemy.kind === "earthApato" || enemy.kind === "apatoClone") resetApatoRuntime(enemy); else { if (enemy.apatoHeldBy) delete enemy.apatoHeldBy; } // the Earth Apatosaurus: no move, hazard, coil or latch resumes; its saplings are kept
   if (enemy.stegoHeldBy) delete enemy.stegoHeldBy; if (enemy.kind === "wildStego") enemy.stegoGrab = null; if (enemy.dinoLift || enemy.dinoPitch || enemy.dinoRoll) dinoUnhang(enemy); // so is the Spinosaurus in the stego's (the dino duel)
@@ -1443,7 +1458,7 @@ export const STEGO = {
   // you). With you within `close` it turns on you instead at `youChance` % of its choices. A blow on the Spinosaurus takes `share` of
   // its health at least, never below `floor` of it (the kill stays yours). It closes to `gap` tiles past both bodies at `speed` of
   // its walk, and holds its own blow while the Spinosaurus's blow at it is coming (`wait`), so the blows alternate.
-  rival: { kinds: ["spinoRex", "earthApato", "pachy", "triceratops"], sight: 16, refocus: 5, refocusYou: 2, close: 6, youChance: 22, share: .035, floor: .08, gap: .5, speed: .9, wait: true,
+  rival: { kinds: ["spinoRex", "earthApato", "pachy", "triceratops", "ankylo" /* the Ancient Ankylosaurus (2026-12-02) */], sight: 16, refocus: 5, refocusYou: 2, close: 6, youChance: 22, share: .035, floor: .08, gap: .5, speed: .9, wait: true,
     moves: ["stegoWheel", "stegoTailWhack", "stegoTailSlam", "stegoRearSwipe", "stegoPounce", "stegoBite", "stegoClaw", "stegoTreeClub"], grabs: ["stegoJaws"] },
   // Its duel grab (stegoJaws, on the Spinosaurus only; Tim 2026-11-14: "picking him up by the tail and slamming him"): it lunges
   // `reach` past its body in `bite` s and seizes the tail, then `slams` times heaves it up and round in an arc (`heave` s: `swing`
@@ -1497,12 +1512,12 @@ export const SPINO = {
   // Its prey (Tim: "wildStego and briarStag first"): within `sight` it turns on one, at `chance` % each time it chooses (it chooses again after `refocus` s on its prey, `refocusYou` s on you). A blow on
   // one takes `beastShare` of its health at least; a beast, a boss or a big-room beast is never taken below `floor` of its health by
   // it, so the kill and its bounty stay yours. It moves on its prey at `speed` of its walk.
-  hunt: { kinds: ["wildStego", "briarStag", "earthApato", "pachy"], sight: 16, chance: 75, refocus: 5, refocusYou: 2, beastShare: .035, floor: .08, speed: .9, moves: ["spinoGrab", "spinoBodySlam", "spinoBite", "spinoClaw", "spinoLeapSlam"] },
+  hunt: { kinds: ["wildStego", "briarStag", "earthApato", "pachy", "ankylo" /* the Ancient Ankylosaurus (2026-12-02): its duel */], sight: 16, chance: 75, refocus: 5, refocusYou: 2, beastShare: .035, floor: .08, speed: .9, moves: ["spinoGrab", "spinoBodySlam", "spinoBite", "spinoClaw", "spinoLeapSlam"] },
   infight: { range: 7, every: 8, chance: 60, share: .8 }, /* one-off jumps and grabs at other creatures it sees; `share` of the victim's health a blow takes */
   // The dino duel (Tim, 2026-11-14): on the Wild Stegosaurus it turns on you instead only at `youChance` % of its choices with you
   // within `close` (else always on the stego, never at `hunt.chance`); it trades blows with `moves` (the bone moves once it is bone)
   // and holds its own blow while the stego's blow at it is coming (`wait`). The Briar Stag keeps `hunt.chance` and `hunt.moves`.
-  duel: { kinds: ["wildStego", "earthApato", "pachy", "triceratops"], close: 6, youChance: 22, wait: true,
+  duel: { kinds: ["wildStego", "earthApato", "pachy", "triceratops", "ankylo" /* the Ancient Ankylosaurus (2026-12-02) */], close: 6, youChance: 22, wait: true,
     moves: ["spinoGrab", "spinoBodySlam", "spinoBite", "spinoClaw", "spinoLeapSlam", "spinoTailSwipe", "spinoRoar", "spinoDigFling", "spinoRibSpears"] },
   arrive: { time: 1.4 }, /* an interloper roars this long as it comes in (game.ts) */
   text: { fossil: "Its flesh splits and falls away! The Spinosaurus fights on as bare bone.", grabbed: "Its jaws close on you! You are lifted off your feet." },
@@ -1548,6 +1563,7 @@ export const BOSS_POISE = {
   wildStego: { hits: [12, 17, 24], guard: 9, breakTime: 2.4 },
   spinoRex: { hits: [13, 18, 25], guard: 9, breakTime: 2.4 },
   pachy: { hits: [12, 17, 24], guard: 9, breakTime: 2.2 },
+  ankylo: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the Ancient Ankylosaurus: a hide like a wall
   nanobotKnight: { hits: [10, 15, 22], guard: 9, breakTime: 2.4 },
   voidWalker: { hits: [12, 17, 24], guard: 10, breakTime: 2.4 },
   astralWorm: { hits: [5, 7, 10], guard: 8, breakTime: 2.8 },
@@ -1839,7 +1855,7 @@ function dinoCue(w, e, phase, move, at = e, extra = null) {
 }
 // The duel's big moves (DINO_DUEL.shake, DINO_DUEL.rockfall): the screen shakes (capped, at most once each `gap` s from either
 // duellist; none under Reduced Motion: spino-rex.ts shakeOffset), and under a ceiling (w.indoors) rocks fall around a slam.
-const DINO_SHAKE = { pachyHeadSlam: "slam", pachyDomeDrum: "land", pachyJumpSlam: "big", pachyBicycle: "land", pachyBonk: "land", pachyAmbush: "roar", trikeFrillBash: "slam", land: "land", spinoLeapSlam: "big", spinoGrabSlam: "slam", stegoJawsSlam: "slam", spinoRoar: "roar", spinoArrive: "roar", stegoWheel: "wheel", dinoRock: "rock", apatoNeckSlam: "slam", apatoStomp: "big", apatoWrapThrow: "slam", apatoSpireStamp: "land", apatoBeam: "roar", apatoBeamSweep: "roar" };
+const DINO_SHAKE = { ankyloLeaps: "big", ankyloTailWave: "slam", pachyHeadSlam: "slam", pachyDomeDrum: "land", pachyJumpSlam: "big", pachyBicycle: "land", pachyBonk: "land", pachyAmbush: "roar", trikeFrillBash: "slam", land: "land", spinoLeapSlam: "big", spinoGrabSlam: "slam", stegoJawsSlam: "slam", spinoRoar: "roar", spinoArrive: "roar", stegoWheel: "wheel", dinoRock: "rock", apatoNeckSlam: "slam", apatoStomp: "big", apatoWrapThrow: "slam", apatoSpireStamp: "land", apatoBeam: "roar", apatoBeamSweep: "roar" };
 const DINO_SLAMS = new Set(["pachyHeadSlam", "pachyJumpSlam", "pachyBicycle", "trikeFrillBash", "stegoJawsSlam", "stegoTailSlam", "stegoPounce", "stegoBreach", "stegoTreeClub", "spinoLeapSlam", "spinoBodySlam", "spinoGrabSlam", "spinoGrabThrow", "stegoWheel", "apatoNeckSlam", "apatoStomp", "apatoWrapThrow"]);
 function dinoBigMove(w, e, phase, move, x, y) {
   const S = DINO_DUEL.shake, d = duelOf(e), kind = phase === "land" ? DINO_SHAKE[move] || "land" : (phase === "roar" || phase === "rock") ? DINO_SHAKE[move] : phase === "hit" && move === "stegoWheel" ? "wheel" : null;
@@ -1867,6 +1883,7 @@ function endAttack(e, s) {
   if (e.kind === "wildStego") { e.stegoPose = null; e.stegoAir = 0; e.stegoRoll = 0; e.stegoTree = null; e.stegoGrab = null; } // its water, tail, plates and climb are its own state, not the move's
   if (e.kind === "spinoRex") { e.spinoPose = null; e.spinoAir = 0; e.spinoDig = 0; e.spinoGrab = null; } // whatever it held is let go on its next frame (spinoTick: s.spinoHolding)
   if (e.kind === "pachy") { e.pachyPose = null; e.pachyAir = 0; s.windupTotal = 0; }
+  if (e.kind === "ankylo") { e.ankyloPose = null; e.ankyloSpin = 0; s.windupTotal = 0; if (!e.ankyloRide) e.ankyloAir = 0; } // a ride ends on its next frame (ankyloFrame sets it down)
   if (e.kind === "earthApato" || e.kind === "apatoClone") { e.apatoPose = null; e.apatoNeckReach = 0; e.apatoStepLift = 0; if (e.apatoLash) e.apatoLash.on = false; if (e.apatoBeam) e.apatoBeam.on = false; if (e.apatoWrap) e.apatoWrap.on = false; s.windupTotal = 0; } // whatever it holds is let go on its next frame (apatoTick)
 }
 function toPhase(s, phase, seconds) { s.phase = phase; s.t = seconds; }
@@ -1883,6 +1900,7 @@ export function cancelPackAttack(e) {
 const START = {
   ...TRIKE_START,
   ...PACHY_START, // the Pachycephalosaurus (pachy.ts)
+  ...ANKYLO_START, // the Ancient Ankylosaurus (ankylo.ts)
   ...APATO_START, // the Earth Apatosaurus (earth-apato.ts)
   giantArcs(e, s) { s.tele = { type: "ring", radius: GIANT.arcRange }; e.giantPose = "arcs"; }, // release 397: the arcs' reach, shown while it crackles
   giantShock(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: GIANT.shockRadius }; e.giantPose = "point"; },
@@ -2250,6 +2268,7 @@ function gloomShadeTick(e, w) {
 const RUN = {
   ...TRIKE_RUN,
   ...PACHY_RUN, // the Pachycephalosaurus (pachy.ts)
+  ...ANKYLO_RUN, // the Ancient Ankylosaurus (ankylo.ts)
   ...APATO_RUN, // the Earth Apatosaurus (earth-apato.ts)
   dragonStrafe(e, s, w) {
     const A = ATTACK_MODULES.dragonStrafe, d = s.data, D = DRAGON.strafe;
@@ -4369,6 +4388,7 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "wildStego" && !stegoCan(e, s, w, id)) return false; // STEGO: water, plates, the buck rule, the rare tree
   if (e.kind === "spinoRex" && !spinoCan(e, s, w, id)) return false; // SPINO: bone-only moves, the tail behind it
   if (e.kind === "pachy" && !pachyCan(e, s, w, id)) return false; // PACHY: its forms, the caps, the ambush
+  if (e.kind === "ankylo" && !ankyloCan(e, s, w, id)) return false; // ANKYLO: one boulder, the caps
   if ((e.kind === "earthApato" || e.kind === "apatoClone") && !apatoCan(e, s, w, id)) return false; // APATO: the caps, the beams' saplings, the coil
   if (attack.hurtBelow && !((Number(e.hp) || 0) < (Number(e.maxHp) || 0) * attack.hurtBelow)) return false; // release 708: a heal only once it is hurt
   if (e.kind === "tremorWorm" && attack.posture === "full" && Number.isFinite(s.worm?.fullAt) && (w.now - s.worm.fullAt) / 1000 < WORM.fullGap) return false; // release 664: it comes all the way out only now and then
@@ -5070,6 +5090,21 @@ function spinoTick(e, s, w, p, d) {
   return false;
 }
 
+// A calmed creature's frame (ankylo-calm.ts): what an unaware one does (its idle, its patrol, a slow wander), or, confused into turning on the
+// others (e.ankyloInfight), a slow walk at the nearest other creature (the blow itself is struck by the game: tickAnkyloDaze).
+const CALM_WALK = { speed: .8, sight: 6 };
+function calmIdle(e, s, w, def, brain, roaming, hunting) {
+  const dt = w.dt;
+  if (e.ankyloInfight && e.ankyloDaze > 0 && dt > 0) { let best = null, bd = CALM_WALK.sight; for (const q of w.enemies || []) { if (q === e || q.dead || q.ambient || q.kind === "npc") continue; const d = distance(q, e); if (d < bd) { bd = d; best = q; } }
+    if (best && bd > bodyRadius(e) + bodyRadius(best) + .3) { const u = unit(best.x - e.x, best.y - e.y); w.move(e, u.x * CALM_WALK.speed * dt, u.y * CALM_WALK.speed * dt); e.facingX = u.x >= 0 ? 1 : -1; return; } }
+  if (def.adventureKin && advIdle(e, s, w)) return;
+  if (hunting && e.kind === "voidWalker") { w.walkerPatrol?.(e, s); return; }
+  if (e.kind === "wildStego" && stegoIdle(e, s, w)) return;
+  if (e.kind === "earthApato" && apatoIdle(e, s, w)) return;
+  if (roaming) { patrolDungeon(e, s, w); return; }
+  s.wander = ((s.wander ?? (hashSeed(e.id) % 628) / 100) + dt / 2.4) % TAU;
+  if (!brain?.hiddenUntilAggro) w.move(e, Math.cos(s.wander) * .28 * dt, Math.sin(s.wander * .8) * .28 * dt, { phase: false });
+}
 export function updatePackMonster(e, w) {
   if (e.kind === "mothChrysalis") { e.facingX = 1; return; } // release 708: it only hangs there
   if(e.kind === "voidWalker" && e.astralAllyOf && !w.astralAllyContext) { updateAstralWalkerAllyFixture(e,w.enemies.find(q=>q.id===e.astralAllyOf),w); return; }
@@ -5078,12 +5113,13 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
   const s = e.pack && e.pack.v === MONSTER_PACK_VERSION ? e.pack : (e.pack = freshPackState()), dt = w.dt;
   if (e.kind === "pachy" && pachyFrame(e, s, w)) return; // the Pachycephalosaurus: its shots, its armor, the rock disguise, its form turns (pachy.ts)
+  if (e.kind === "ankylo" && ankyloFrame(e, s, w)) return; // the Ancient Ankylosaurus: its rocks, wave, boulder and lava (ankylo.ts)
   if (e.kind === "earthApato") apatoFx(e, w); // its seeds, roots, hands, rocks, spires, leaves and waves (bounded pools on itself)
   if (e.kind === "apatoClone" && dt > 0 && apatoCloneTick(e, s, w)) return; // a tree clone: its life, its maker, its coil
   if (e.kind === "wildStego" && e.spinoBleed > 0) { const n = tickCreatureBleed(e, dt); if (n > 0) spinoWound(w, null, e, n); if (e.dead) return; } // the Spinosaurus's bleed runs its minute (BLEED)
@@ -5121,12 +5157,16 @@ export function updatePackMonster(e, w) {
   if (e.kind === "spinoRex" && !e.aggro && spinoPreferred(e, w)) e.aggro = true; // it scents its prey before it sees you
   if (e.kind === "wildStego" && !e.aggro && stegoRivalNear(e, w)) e.aggro = true; // the dino duel: it rises to the Spinosaurus in sight
   if (e.kind === "pachy" && !e.aggro && pachyRivalNear(e, w)) e.aggro = true; // the dino duel
+  if (e.kind === "ankylo" && !e.aggro && ankyloRivalNear(e, w)) e.aggro = true; // the dino duel: it rises to any other dinosaur in sight
   if (e.kind === "triceratops" && !friendlyTriceratops && !e.aggro && trikeRivalNear(e, w)) e.aggro = true; // a hostile wild Triceratops rises to a duel foe in sight
   if (e.kind === "earthApato" && !e.aggro && apatoRivalNear(e, w)) e.aggro = true; // the dino duel: it rises to the Spinosaurus or the Wild Stegosaurus in sight
   // game.ts VERTICAL_SEPARATION (Tim, 2026-11-26): with the Wayfarer far above (a great tree's crown), a creature that does not fly
   // (`e.farBelow`, set by the game each frame) loses interest: an attack under way ends (a leap, a teleport, a windup) and it
   // wanders, waits or goes home below. A shot already loosed flies on. When the Wayfarer comes down it notices them as ever.
   if (e.farBelow) { e.aggro = false; if (s.attack) endAttack(e, s); s.tele = null; }
+  // ankylo-calm.ts (Tim, 2026-12-02): in the Ancient Ankylosaurus's statue's section, or confused by its Echo, a creature will not fight the
+  // Wayfarer: it loses interest as one far below does (an attack under way ends), shows itself and idles or wanders. It can still be hit.
+  if (calmedFoe(e)) { e.aggro = false; if (s.attack) endAttack(e, s); s.tele = null; if (e.hidden && !e.advBuried) e.hidden = false; calmIdle(e, s, w, def, brain, roaming, hunting); return; }
   // enemy-behaviour.ts (Tim, 2026-11-14): ordinary creatures, when the game hands a squad board: arrival, blows, calls, the alert beat.
   if (B) { w.squad.w = w; w.squad.disp = null; if (behaviourGate(e, b, B, w.squad, packDrop)) return; }
   if (!e.aggro) {
@@ -5146,6 +5186,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "spinoRex" && spinoTick(e, s, w, p, d)) return; // SPINO: the fossil shed, its prey first, one-off jumps and grabs
   if (e.kind === "triceratops" && !friendlyTriceratops && trikeDuelTick(e, s, w, p, d)) return; // its duels (trike-duel.ts)
   if (e.kind === "pachy" && pachyTick(e, s, w, p, d)) return; // PACHY: its hunger, its prey, its duel
+  if (e.kind === "ankylo" && ankyloTick(e, s, w, p, d)) return; // ANKYLO: it turns its broad body toward you
   if (e.kind === "earthApato" && apatoTick(e, s, w, p, d)) return; // APATO: its turn, its hold, its duel
   if (def.duelistKin && duelHopStep(e, s, w)) return; // the Gaunt: a hop in flight always lands
   if (B && behaviourReact(e, b, B, w.squad, d, !!s.attack && s.phase !== "recover", !!s.attack && s.phase === "recover", packDrop)) return; // a stagger, a flinch's jolt, a sidestep, a backstep, a guard, the retreat
@@ -5188,7 +5229,7 @@ export function updatePackMonster(e, w) {
   const hold = def.adventureKin && advHold(e), moved = hold || w.move(e, v.x / m * speed, v.y / m * speed, { phase: !!move.phases });
   s.moveFailed = !moved; if (!moved && !move.phases) w.detour?.(e, speed);
   if (def.duelistKin) s.duelStuck = moved ? 0 : (s.duelStuck || 0) + dt; // the Gaunt: walled in on foot for a while, it hops (duelTick)
-  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
+  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
   if (s.gap > 0) return;
   if (hunting && (e.inRock || !w.los(e, w.player))) return; // move toward the player first; never begin a grab/sky attack from an unseen room (release 437: nor from inside rock; it comes out to you first)
   if (B) { packTokenAttack(e, s, w, B, b, d); return; } // enemy-behaviour.ts: the attack tokens, and the shape of the blow
@@ -5998,6 +6039,9 @@ export function updateAstralWalkerAllyFixture(ally, target, world) {
 
 // The Earth Apatosaurus's module (earth-apato.ts) shares these helpers (handed over once, so it never imports this module).
 installApatoKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, inArc, duelReachPoint, cue: dinoCue, setDown: dinoSetDown, feeds: dinoFeeds, duelWinner, blowComing: dinoBlowComing,
+  woundRival: (w, source, q, amount, weight = 1) => stegoWoundRival(w, source, q, amount, weight), duelReach: DINO_DUEL.spacing.reach, duelGap: DINO_DUEL.spacing.gap, duelSlack: DINO_DUEL.spacing.slack });
+// The Ancient Ankylosaurus's module (ankylo.ts) likewise.
+installAnkyloKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, cue: dinoCue, duelReachPoint, duelPair, duelWinner, blowComing: dinoBlowComing,
   woundRival: (w, source, q, amount, weight = 1) => stegoWoundRival(w, source, q, amount, weight), duelReach: DINO_DUEL.spacing.reach, duelGap: DINO_DUEL.spacing.gap, duelSlack: DINO_DUEL.spacing.slack });
 // The Pachycephalosaurus's module (pachy.ts) likewise.
 installPachyKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, duelReachPoint, cue: dinoCue, feeds: dinoFeeds, duelWinner, blowComing: dinoBlowComing, duelPair, prey: stegoPrey,

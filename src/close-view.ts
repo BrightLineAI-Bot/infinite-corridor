@@ -39,6 +39,7 @@ import { CLOSE_VIEW_BEASTS, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TR
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
 import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.ts"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
@@ -4319,6 +4320,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   // so a nearer creature of a roster kind (a pen's stag, the Stalker's copies) never takes a section beast's slot.
   admitRiddenTriceratops(g, Q, now, reduce, tier);
   admitHatchling(g, now, reduce, tier);
+  admitAnkyloStatue(g, now, tier);
   for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies); oi--) {
     const it = order[oi], foe = itemKind[it] === 1 ? boardFoe[it] : null;
     if (!foe || closeViewSectionBeast(foe) !== (pass === 0) || MODEL_STATE.admitted.has(it) || !closeViewBeastEligible(foe, g) || draws[itemRef[it]]?.enemy !== foe) continue;
@@ -4405,6 +4407,18 @@ function admitHatchling(g, now, reduce, tier) {
   BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y; E.target = BEAST_TARGET;
   const frame = sampleTriceratops(HATCH_CV.track, a, E); if (!frame) return;
   const B = MODEL_STATE.beasts; B.items[B.count++] = frame; B.hatchling = true;
+}
+// The Ancient Ankylosaurus's stone statue (ankylo-calm.ts): its stone body where it fell, posed still on its own track, at every tier (the
+// standard view's card is left out of the capture: renderer.ts). One statue at most stands in the world, so one body at most; it never takes
+// a beast's slot.
+const STATUE_CV = { track: null, id: '', env: { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: true, tier: 'full', target: null, dead: false } };
+function admitAnkyloStatue(g, now, tier) {
+  let o = null; if (g.area === 'overworld') for (const q of g.map?.objects || []) if (q.kind === 'ankyloStatue') { o = q; break; }
+  if (!o || !prepareCloseViewBeastMesh(ankyloStatueMesh(tier))) { STATUE_CV.track = null; return; }
+  if (!STATUE_CV.track || STATUE_CV.id !== o.id) { STATUE_CV.track = createAnkyloStatueTrack(); STATUE_CV.id = o.id; }
+  const E = STATUE_CV.env, x = o.x + .5, y = o.y + .75; E.x = x; E.y = y; E.z = surfaceZ(g.map, x, y); E.scale = ANKYLO_RIG.statueScale * ANKYLO_RIG.closeViewScale; E.now = now; E.tier = tier;
+  const frame = sampleAnkyloStatue(STATUE_CV.track, o, E); if (!frame) return;
+  const B = MODEL_STATE.beasts; B.items[B.count++] = frame;
 }
 // 2026-11-13 (Tim: "every interactable character should have a real 3D body in Close View"): the townsfolk (close-view-folk.ts).
 // Nearest first, up to FOLK_SLOT.maxFolk for the tier; past it, or without the GPU's beast program, a person keeps its card. A
@@ -5422,6 +5436,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     card(f.x + .5, f.y + .62, z, z + r * 2, r, 0, DINO_ROCK_DRAW.alpha, 0, 0); }
   drawPachyDazeClose(g.player, card, reduce, now); // the Pachycephalosaurus's daze: stars circling over the Wayfarer's head (close-view-beast-pachy.ts)
   drawPachyGolemClose(g.player, card, reduce, now); // Dome Rush's Earth Golem: rocky plates and an amber glow round the Wayfarer (close-view-beast-pachy.ts)
+  drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)
   { const A = CONTINUOUS_ASSAULT; for (const fx of g.effects) { if (fx.kind !== "assault-lance" || !(fx.life > 0) || !finite(fx.x) || !finite(fx.y)) continue; // Continuous Assault: columns of light from high above (tool-forms.ts; the rings and scorch are on the floor)
     if (fx.delay > 0) { const fall = 1 - Math.min(1, fx.delay / A.lead); if (fall > 0) card(fx.x, fx.y, A.height * (1 - fall), A.height, A.width * .55, 11, .35 + .45 * fall, A.colors.glow, 0); continue; }
