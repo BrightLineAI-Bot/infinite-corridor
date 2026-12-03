@@ -329,6 +329,7 @@ function release(game, K, now) {
 export function stoneHeight(S) {
   const T = ATLAS.throw; if (!S) return 0;
   if (S.mode === "lift") { const k = 1 - Math.max(0, S.liftT) / (T.liftMs / 1000); return (T.height - ATLAS.stone.radius) * (.82 + .18 * Math.min(1, k * 2.5)); }
+  if (S.mode === "carry") return T.height - ATLAS.stone.radius;
   const a = Number(S.air); if (!(a >= 0) || a >= T.air + T.bounce) return 0;
   if (a < T.air) { const k = a / T.air; return (T.height - ATLAS.stone.radius) * (1 - k * k); }
   return T.bounceH * Math.sin(Math.PI * (a - T.air) / T.bounce);
@@ -572,7 +573,7 @@ export function tickAtlas(game, dt, now) {
   const worn = atlasWorn(game.save); let K = game.atlas; if (!K && !worn) return;
   K = atlasState(game); const t = num(dt, 0, .25), p = game.player;
   if (K.where !== whereOf(game)) resetArea(game, K);
-  if (!worn || !p) { if (K.consume.on || stoneOut(game)) resetArea(game, K); K.stone.x = NaN; return; } // put away: nothing in play
+  if (!worn || !p) { if (K.consume.on || stoneOut(game) || K.stone.mode === "lift" || K.stone.mode === "carry") resetArea(game, K); K.stone.x = NaN; return; } // put away: nothing in play (in flight or over her head, it is set down)
   if (!(p.hp > 0)) { resetArea(game, K); return; }
   // her heading: the way she last moved (the follow trails behind it)
   const mx = cx(p) - K.lx, my = cy(p) - K.ly, mm = Math.hypot(mx, my);
@@ -630,7 +631,7 @@ export function restoreAtlas(game, r, now = Number(game?.lastUpdateNow) || 0) {
   for (const [i, q] of (Array.isArray(r.meteors) ? r.meteors : []).slice(0, K.meteors.length).entries()) { if (!plain(q) || !Number.isFinite(q.x) || !Number.isFinite(q.y)) continue; const o = K.meteors[i], tid = typeof q.tid === "string" ? q.tid : "";
     Object.assign(o, { on: true, seq: ++K.seq, wait: 0, fall: num(q.fall, 0, ATLAS.hunger.meteors.fall), x: q.x, y: q.y, tid, target: foeById(game, tid), power: num(q.power, 0, 1e9) }); }
   const c = r.consume; if (plain(c) && Number.isFinite(c.x) && Number.isFinite(c.y)) { const H = ATLAS.hunger, C = K.consume, tid = typeof c.tid === "string" ? c.tid : "";
-    Object.assign(C, { on: true, t: num(c.t, 0, 10), x: c.x, y: c.y, power: num(c.power, 0, 1e9), rr: num(c.rr, 0, 1e3), nuked: c.nuked === true, fired: Math.floor(num(c.fired, 0, H.meteors.count)), next: num(c.next, -1, 1), weaveT: num(c.weaveT, 0, H.weave.seconds), tick: num(c.tick, -1, H.weave.tick), tid, target: foeById(game, tid) }); S.mode = "gone"; K.moon.on = false; }
+    Object.assign(C, { on: true, t: num(c.t, 0, 10), x: c.x, y: c.y, power: num(c.power, 0, 1e9), rr: num(c.rr, 0, 1e3), nuked: c.nuked === true, fired: Math.floor(num(c.fired, 0, H.meteors.count)), next: num(c.next, -1, 1), weaveT: num(c.weaveT, 0, H.weave.seconds), tick: num(c.tick, -1, H.weave.tick), tid, target: foeById(game, tid) }); S.mode = "gone"; if (C.nuked) K.moon.on = false; } // the moon shatters at the blast, not before
   moonAt(K);
   return K;
 }

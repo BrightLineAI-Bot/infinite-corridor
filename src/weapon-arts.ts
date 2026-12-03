@@ -156,7 +156,7 @@ export const AWAKENED_ARTS = Object.freeze({
     // The Atlas Stone (Tim, 2026-12-03): on every launch the stone's three rings fly off along the aim and `spread` either side and
     // never come back; a new set grows `reform` s later (atlas-stone.ts ATLAS.volley holds the numbers and throws them, so every
     // launch, not every third: awakenedSwing has nothing to do). Up: with Titan's Hunger selected, `up.share` more.
-    "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws the stone's three rings off in three directions; they never come back, and a new set grows round the stone", share: ATLAS.volley.share, everyChop: true,
+    "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws the stone's two rings off in two directions; they never come back, and a new pair grows round the stone (your own ring stays)", share: ATLAS.volley.share, everyChop: true,
       up: ATLAS.volley.up }),
   }),
   pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
