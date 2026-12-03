@@ -130,7 +130,7 @@ function recorder() {
 }
 const inside = (pts: number[][], x: number, y: number) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 
-test('the drawing is the hit: the band is the S\'s own samples and widths, the hide runs along it to the tip; it fades; reduced motion is a static S', () => {
+test('the drawing is the hit: the band is the S\'s own samples and widths, the hide runs along it to the tip; it fades; reduced motion unfurls it too', () => {
   const { g, clock } = arena([[1.2, 0]]), U = 40, sx = (x: number) => x * U, sy = (y: number) => y * U;
   press(g, clock); idle(g, clock, 10); const L = live(g)[0];
   const r = recorder(); drawWhipLashes(r.ctx, g, sx, sy, U); const band = r.paths.find((p) => p.kind === 'fill' && p.style === DRIVERS_WHIP.look.glow);
@@ -144,13 +144,13 @@ test('the drawing is the hit: the band is the S\'s own samples and widths, the h
   assert.ok(Math.abs(end[0] - sx(L.xs[L.n - 1])) < 1e-6 && Math.abs(end[1] - sy(L.ys[L.n - 1])) < 1e-6, 'the hide reaches the S\'s tip');
   const a0 = band.alpha; idle(g, clock, 30); const r2 = recorder(); drawWhipLashes(r2.ctx, g, sx, sy, U); assert.ok(r2.paths.find((p) => p.kind === 'fill').alpha < a0, 'fading over the linger');
   // a wall-cut S is drawn cut: the hide ends where the hit area ends
-  const w = arena([[3, 0]], (x) => x === 12); press(w.g, w.clock); const r3 = recorder(); w.g.presentation = { reduceMotion: true }; drawWhipLashes(r3.ctx, w.g, sx, sy, U); const M = live(w.g)[0];
+  const w = arena([[3, 0]], (x) => x === 12); press(w.g, w.clock); idle(w.g, w.clock, 10); const r3 = recorder(); w.g.presentation = { reduceMotion: true }; /* 2026-12-02: reduced motion unfurls the hide too (Tim), so it is read once unfurled */ drawWhipLashes(r3.ctx, w.g, sx, sy, U); const M = live(w.g)[0];
   assert.ok(Math.abs(r3.paths.filter((p) => p.kind === 'stroke' && p.style === DRIVERS_WHIP.look.hide).at(-1).pts.at(-1)[0] - sx(M.xs[M.n - 1])) < 1e-6 && M.xs[M.n - 1] < 12);
-  // reduced motion: the whole S at once (no unfurl); otherwise it unfurls from the hand
+  // reduced motion unfurls from the hand like full motion (2026-12-02); only the loop glow and the snap stay out
   const q = { x: 0, y: 0, dx: 1, dy: 0, range: 3.3, step: 1 }, still = recorder(), moving = recorder();
   drawLashCrack(still.ctx, q, sx, sy, U, 0, 1, true); drawLashCrack(moving.ctx, q, sx, sy, U, 0, 1, false);
   const tipOf = (rr: any) => rr.paths.filter((p: any) => p.kind === 'stroke' && p.style === DRIVERS_WHIP.look.hide).at(-1).pts.at(-1)[0];
-  assert.ok(Math.abs(tipOf(still) - sx(3.3)) < 1e-6 && tipOf(moving) < sx(1), 'static under reduced motion');
+  assert.ok(tipOf(moving) < sx(1) && Math.abs(tipOf(still) - tipOf(moving)) < 1e-6, 'reduced motion unfurls from the hand as well (2026-12-02, Tim: keep the motion)');
 });
 
 test('Close View: the lifted lash takes its step\'s S (the backhand the forehand\'s mirror), within the model budget', () => {

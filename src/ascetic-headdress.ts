@@ -8,6 +8,9 @@
 // and summons) deals `bonus` more. It is a foe-side mark refreshed each frame on every foe (FOE_MARK.worn), read where every
 // damage-taken multiple is (hit-cast-passives.ts vulnScale for damage over time, procs, Echo copies and bites; passiveHit for
 // hits), the route Tempo's "all your damage" takes. It does not scale with any stat. The gauge's own blasts never take it.
+// 2026-12-02 (Tim): the mark names the save it was laid for and reads the Headdress worn there at the moment of the blow, so the
+// bonus ends the instant it is taken off (asceticTakenScale), and a forged Headdress gives a little more (asceticBonus,
+// ASCETIC.power). The gauge is kept while another weapon or preset is in hand; Tainted Ground still ends when it is taken off.
 //
 // THE VISCERA GAUGE (ASCETIC.gauge): fills from the damage the Wayfarer deals, normalised to her own recent damage rate (as the
 // Strider Rig reads it: what foes lost since the last frame, the Headdress's own blasts excluded, a bias-corrected average over
@@ -46,6 +49,9 @@ export const ASCETIC = Object.freeze({
   // items.ts PRIMARY_PROFILES["primary-ascetic-headdress"]: no basic attack (`none`); `damage` is what a Shadow Clone's arc reads.
   profile: Object.freeze({ shape: "none", range: 1.5, arc: 90, damage: 7, none: true }),
   bonus: .05, // flat: every other blow of the Wayfarer's while worn; no stat scaling
+  // Tim, 2026-12-02: a higher-power Headdress scales the bonus a little. Its power above its base (the forge's ranks, upgradeRank)
+  // lifts `bonus` evenly to `top` at `ranks` (items.ts REFINEMENT.max); never past it. A found Headdress (rank 0) gives `bonus`.
+  power: Object.freeze({ top: .08, ranks: 20 }),
   gauge: Object.freeze({ fillSecs: 30, echoFaster: .1, echoMax: 2, window: 4, fillCap: 3, minRate: 1, start: .4, calm: 8, reach: 10 }),
   wave: Object.freeze({ secs: 3, radius: 4, poseMs: 560, life: .9 }),
   ground: Object.freeze({ radius: 4, secs: 10, taken: .3, slow: .3, foeCut: .2, speed: .25, speedCap: .6, heal: .01, linger: .25, maxStep: .5 }),
@@ -79,6 +85,11 @@ export const ASCETIC_FIND = Object.freeze({
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 export const isAscetic = (item) => !!item && (item.id === ASCETIC.key || item.name === ASCETIC.name || String(item.id || "").startsWith(`${ASCETIC.key}-`));
 export const asceticWorn = (save) => isAscetic(save?.equipment?.primary);
+// The flat bonus of a Headdress `item` (0 for anything else): ASCETIC.bonus at rank 0, rising evenly to ASCETIC.power.top.
+export function asceticBonus(item) {
+  if (!isAscetic(item)) return 0; const P = ASCETIC.power, rank = Math.min(P.ranks, Math.max(0, Math.floor(Number(item.upgradeRank) || 0)));
+  return ASCETIC.bonus + (P.top - ASCETIC.bonus) * rank / P.ranks;
+}
 
 // ---------------------------------------------------------------- the save and the item
 export const ensureAsceticHeaddress = (save) => ensureTierFinds(save, "asceticHeaddress", ASCETIC_FIND);
@@ -107,9 +118,10 @@ export const GROUND_BUFF = Object.freeze({ attackSpeed: 1 - 1 / (1 + ASCETIC.gro
 // One record a foe: its last-seen health and place (the rate and the slow), and until when (game ms) it carries the passive and
 // the ground's mark. Made once per foe and reused; a foe gone from the game is collected with its record.
 const FOE = new WeakMap();
-const rec = (e) => { let r = FOE.get(e); if (!r) FOE.set(e, r = { hp: 0, x: 0, y: 0, stamp: 0, worn: -Infinity, tainted: -Infinity, now: 0 }); return r; };
-// The damage-taken multiple of the Headdress on `e` now (1 when none): the passive, and Tainted Ground's on top.
-export const asceticTakenScale = (e, now) => { const r = e && FOE.get(e); if (!r) return 1; return (r.worn > now ? 1 + ASCETIC.bonus : 1) * (r.tainted > now ? 1 + ASCETIC.ground.taken : 1); };
+const rec = (e) => { let r = FOE.get(e); if (!r) FOE.set(e, r = { hp: 0, x: 0, y: 0, stamp: 0, worn: -Infinity, tainted: -Infinity, now: 0, save: null }); return r; };
+// The damage-taken multiple of the Headdress on `e` now (1 when none): the passive, and Tainted Ground's on top. The passive
+// reads the Headdress worn at this moment (2026-12-02: only while it is worn; never the mark's linger after it is taken off).
+export const asceticTakenScale = (e, now) => { const r = e && FOE.get(e); if (!r) return 1; const b = r.worn > now ? asceticBonus(r.save?.equipment?.primary) : 0; return (1 + b) * (r.tainted > now ? 1 + ASCETIC.ground.taken : 1); };
 export const asceticTakenBonus = (e, now) => asceticTakenScale(e, now) - 1;
 // The multiple a foe's own blows deal now: less while it stood in Tainted Ground at the last frame (its mark outlasts that frame).
 export const asceticDealtScale = (e) => { const r = e && FOE.get(e); return r && r.tainted > r.now ? 1 - ASCETIC.ground.foeCut : 1; };
@@ -174,7 +186,7 @@ export function tickAscetic(game, dt, now) {
   for (const e of game.enemies || []) {
     if (!e || typeof e !== "object") continue; const r = rec(e), hp = Math.max(0, Number(e.hp) || 0), seen = r.stamp === st;
     if (seen) { const d = r.hp - hp; if (d > 0) lost += d; }
-    r.worn = until; r.now = now;
+    r.worn = until; r.now = now; r.save = game.save;
     if (Z.on && !e.dead && hp > 0 && inGround(Z, e)) {
       r.tainted = until;
       if (seen && t > 0) { const dx = e.x - r.x, dy = e.y - r.y, m = Math.hypot(dx, dy); // the slow: this frame's step cut (a teleport is never touched)

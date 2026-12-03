@@ -11,7 +11,6 @@ import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
 import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.ts'; // the Carbine's stock, for its shouldered hold
 import { sampleSweepPose } from './great-sweep.ts'; // the Great Sweep's 360° swing clock (2026-11-14)
 import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.ts';
-import { WHIP_MOTION } from './drivers-whip.ts'; // the whip's Close View clock (whipLashPose)
 import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.ts';
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
@@ -1336,7 +1335,8 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
 // The Driver's Whip's lash (close-view-player-presentation.ts CLOSE_VIEW_WHIP_THROWS, sampleWhipThrow; 2026-11-30): the whip
 // hand thrown from the step's cock through the crack (the lifted lash unrolling from it, drivers-whip.ts WHIP_MOTION.close) into
 // the follow-through, the chest turning and leaning with it; the free arm swings a little the other way for balance. Reduced
-// motion holds the crack's pose (a still frame), faded in and out by the throw's weight. Solved on
+// motion keeps the arm's whole swing arc (cock, crack, follow-through), as the Verge Cleaver's slash and the daggers' cuts do,
+// with `reducedBody` of the chest's turn and lean (Tim, 2026-11-30: "keep the arm swinging for reduced motion"). Solved on
 // the scratch pose and blended in by the throw's weight, so both ends are the carry. No allocation (state.whipThrow is made with the state).
 // The Sky Crash (sky-hammer.ts; 2026-11-30): carried in one hand over the shoulder, the haft angled up and back and the
 // star-rock behind the head. A slam (`k` 0..1 of the accepted record) raises it overhead by `raiseEnd`, brings it down ahead
@@ -1345,14 +1345,23 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
 // back arched; its release slams from there. The haft's angle runs on one pitch about a backward heading (yaw π): `carry` up and
 // back, `over` nearly upright, `strike` forward and down (so the turn over the top is continuous). `hand`: the grip's target
 // from the shoulder in arm reaches [side (outward), up, forward] at each of the three. Presentation only; no allocation.
-export const SKY_HAMMER_POSE = Object.freeze({ carry: .85, over: 1.5, strike: 4.3, raiseEnd: .34, strikeAt: .34, strikeLen: .14, holdEnd: .72,
-  hand: Object.freeze({ carry: Object.freeze([.05, -.12, .3]), over: Object.freeze([-.05, .82, .12]), strike: Object.freeze([-.2, -.95, .55]) }),
+// The visual passes (2026-12-02): anticipation (`antic` of the slam: the knees give and the hammer drops back `anticPitch` before
+// it rises), the fall accelerating onto the impact (ease-in, landing at `strikeAt + strikeLen`, the impact's own share,
+// SKY_HAMMER.slam.windupMs / durationMs), a rebound of `rebound` off the ground over `reboundLen`, the chest leading the arm.
+export const SKY_HAMMER_POSE = Object.freeze({ carry: .85, over: 1.5, strike: 4.3, raiseEnd: .34, strikeAt: .34, strikeLen: .129, holdEnd: .72,
+  antic: .1, anticPitch: .35, anticCrouch: .18, rebound: .1, reboundLen: .15, lead: .12,
+  hand: Object.freeze({ carry: Object.freeze([.05, -.12, .3]), over: Object.freeze([-.05, .82, .12]), strike: Object.freeze([.28, -.9, .6]) }), // the visual passes: struck out beside her lead foot, where the camera behind her sees it land
   bend: .55, chest: .2, crouch: .45, arch: .14, free: .5 });
 function skyHammerPose(asset,state,pose,k,raise,reducedMotion){
   const S=SKY_HAMMER_POSE,A=CLEAVER_ARM,m=A.sign,H=S.hand;let u=0;
-  if(k>=0&&k<=1){const up=smoothstep(k/S.raiseEnd),down=smoothstep((k-S.strikeAt)/S.strikeLen),home=smoothstep((k-S.holdEnd)/(1-S.holdEnd));u=(up+down)*(1-home);}
+  let antic=0,lead=0;
+  if(k>=0&&k<=1){const up=smoothstep((k-(reducedMotion?0:S.antic*.6))/(S.raiseEnd-(reducedMotion?0:S.antic*.6))),f=clamp((k-S.strikeAt)/S.strikeLen),down=f*f,home=smoothstep((k-S.holdEnd)/(1-S.holdEnd)),land=S.strikeAt+S.strikeLen;
+    const rb=reducedMotion||k<land||k>land+S.reboundLen?0:S.rebound*Math.sin(Math.PI*(k-land)/S.reboundLen);u=(up+down-rb)*(1-home);
+    antic=reducedMotion?0:Math.sin(Math.PI*clamp(k/S.antic));lead=reducedMotion?0:S.lead*Math.sin(Math.PI*clamp((k-S.strikeAt+.04)/(S.strikeLen+.04)));}
   else if(raise>0)u=smoothstep(Math.min(1,raise*2.5));
-  const lo=Math.min(1,u),hi=Math.max(0,u-1),pitch=u<=1?S.carry+(S.over-S.carry)*lo:S.over+(S.strike-S.over)*hi,body=reducedMotion?.6:1;
+  const lo=Math.min(1,u),hi=Math.max(0,u-1),pitch=(u<=1?S.carry+(S.over-S.carry)*lo:S.over+(S.strike-S.over)*hi)-S.anticPitch*antic,body=reducedMotion?.6:1;
+  if(antic>0)plantedCrouch(asset,state,pose,antic,S.anticCrouch); // anticipation: the knees give before the raise
+  if(lead>0)rotateX(pose,24,lead); // the chest leads the hammer down
   if(hi>0){rotateX(pose,27,S.bend*hi*body);rotateX(pose,24,S.chest*hi*body);rotateX(pose,A.free,-S.free*hi*body);plantedCrouch(asset,state,pose,hi*body,S.crouch);}
   else if(lo>0){rotateX(pose,27,-S.arch*lo*body);rotateX(pose,4,-.08*lo*body);}
   build(asset,state,pose);
@@ -1362,9 +1371,35 @@ function skyHammerPose(asset,state,pose,k,raise,reducedMotion){
   state.primaryGripResidual=solveArm(state,pose,A.left,t,Math.PI,pitch);
   state.clip=hi>0?'derived-sky-hammer-slam':lo>0?'derived-sky-hammer-raise':'derived-sky-hammer-carry';state.clipTime=k>=0?k:raise;
 }
+// The Storm Winder's throw (storm-winder.ts sampleShieldThrow; the visual passes, 2026-12-02) in place of the generic tool-use
+// arm raise: the shield arm drawn back across her body as the press is held (`cock`), whipped out at the foe (`release`), carried
+// through past it (`follow`), and reached out ahead to `catch` the shield coming home. Each key: `hand` the hand's target from the
+// shoulder in arm reaches [side (outward), up, forward]; `twist` the chest's turn toward the shield side (rad) and `lean` forward.
+// Blended by the sample's shares over the hand where the pose already put it (so both ends are the carry), the grip keeping its
+// own turn; reduced motion takes `reducedBody` of the body's turn. No allocation.
+export const SHIELD_THROW_POSE = Object.freeze({
+  cock: Object.freeze({ hand: Object.freeze([-.5, .08, .38]), twist: -.6, lean: -.06 }),
+  release: Object.freeze({ hand: Object.freeze([.3, .1, .95]), twist: .38, lean: .14 }),
+  follow: Object.freeze({ hand: Object.freeze([.72, -.3, .55]), twist: .62, lean: .2 }),
+  catch: Object.freeze({ hand: Object.freeze([.12, .16, .86]), twist: .08, lean: .05 }),
+  keys: Object.freeze(['cock', 'release', 'follow', 'catch']), reducedBody: .5 });
+function shieldThrowPose(state,pose,T,reducedMotion){
+  const S=SHIELD_THROW_POSE,w=clamp(Number(T?.weight)||0);if(!(w>0))return;
+  const A=heldArm('storm-winder'),m=A.sign,body=reducedMotion?S.reducedBody:1,t=state.primaryTarget,q=state.primaryScratch;let tw=0,ln=0;
+  for(const k of S.keys){const v=clamp(Number(T[k])||0);tw+=S[k].twist*v;ln+=S[k].lean*v;}
+  tw*=body;ln*=body;rotateY(pose,28,m*tw*.35);rotateY(pose,27,m*tw*.65);rotateY(pose,4,-m*tw*.45);rotateX(pose,24,ln);rotateX(pose,4,-ln*.5);
+  build(state.asset,state,pose);
+  const g=state.global,sh=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[sh+12],sy=g[sh+13],sz=g[sh+14],grip=(A.left?6:16)*16;
+  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  matrixQuat(q,20,g,grip); // the grip keeps the turn the pose gave it
+  t[0]=g[h+12]*(1-w);t[1]=g[h+13]*(1-w);t[2]=g[h+14]*(1-w);
+  for(const k of S.keys){const v=clamp(Number(T[k])||0);if(!(v>0))continue;const H=S[k].hand;t[0]+=(sx+reach*m*H[0])*v;t[1]+=(sy+reach*H[1])*v;t[2]+=(sz+reach*H[2])*v;}
+  state.primaryGripResidual=solveArmFrame(state,pose,A.left,t);
+  state.clip='derived-shield-throw';state.clipTime=clamp(Number(T.release)+Number(T.follow)*.5+Number(T.catch));
+}
 const WHIP_CLIPS=Object.freeze(['derived-whip-forehand','derived-whip-backhand','derived-whip-crack']);
 function whipLashPose(asset,state,pose,step,p,reducedMotion){
-  const w=sampleWhipThrow(step,p,state.whipThrow).weight,W=reducedMotion?sampleWhipThrow(step,WHIP_MOTION.close.at.crack,state.whipThrow):state.whipThrow; // reduced motion: the crack's pose held still, only faded in and out
+  const W=sampleWhipThrow(step,p,state.whipThrow),w=W.weight; // reduced motion swings the same arc (only the body's share is less, below)
   state.clip=WHIP_CLIPS[step-1];state.clipTime=p;state.primaryStep=step;
   if(!(w>0))return;
   const A=CLEAVER_ARM,m=A.sign,body=(reducedMotion?CLOSE_VIEW_WHIP_THROWS.reducedBody:1)*w,tw=W.twist*body,ln=W.lean*body;
@@ -1568,6 +1603,7 @@ const ART_POSE = Object.freeze({
   transpose: Object.freeze({ raise: 2.2, plant: 1.9, free: .6, bend: .36, crouch: .24, raiseEnd: .3, plantAt: .3, plantLen: .18 }),
   breach: Object.freeze({ raise: 2.7, crack: 1.55, elbow: .5, free: .95, spread: .55, arch: .16, bend: .34, crouch: .22, raiseEnd: .3, crackAt: .3, crackLen: .12 }), // the Driver's Whip's art (drivers-whip.ts BREACH): the whip high, cracked down, the free hand flung out
   charge: Object.freeze({ lean: .12, turn: .22, draw: .5, crouch: .5, drop: .12 }),
+  broil: Object.freeze({ raise: 1.6, plant: 1.5, free: .8, bend: .3, crouch: .3, raiseEnd: .3, plantAt: .3, plantLen: .18 }), // the Sentinel Rig's art (sentinel-rig.ts BROIL): her hands raised, then driven down with the arms into the ground (the transpose plant, deeper)
 });
 function weaponArtPose(state,pose,art,p,reducedMotion){
   const A=ART_POSE[art];if(!A)return;const env=Math.min(1,smoothstep(p/.08),smoothstep((1-p)/.22))*(reducedMotion?.7:1);if(!(env>0))return;
@@ -1579,7 +1615,7 @@ function weaponArtPose(state,pose,art,p,reducedMotion){
   else if(art==='ki-blast'){const k=smoothstep(p/A.at)*env;for(const [sh,el,side] of [[12,11,1],[22,21,-1]]){rotateX(pose,sh,-A.push*k);rotateZ(pose,sh,side*A.close*k);rotateX(pose,el,A.elbow*k);}rotateX(pose,27,A.lean*k);state.clip='derived-ki-blast';}
   else if(art==='blade-stream'){const whirl=reducedMotion?0:Math.sin(p*Math.PI*2*A.turns)*A.whirl;rotateZ(pose,12,-A.spread*env);rotateZ(pose,22,A.spread*env);rotateY(pose,27,whirl*env);rotateX(pose,27,A.lean*env);state.clip='derived-blade-stream';}
   else if(art==='breach'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.crackAt)/A.crackLen);rotateX(pose,22,(-A.raise*up+A.crack*down)*env);rotateX(pose,21,-A.elbow*up*(1-down)*env);rotateX(pose,12,-A.free*down*env);rotateZ(pose,12,A.spread*down*env);rotateX(pose,27,(-A.arch*up*(1-down)+A.bend*down)*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-breach';}
-  else if(art==='transpose'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
+  else if(art==='transpose'||art==='broil'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
   state.clipTime=p;
 }
 // Holding a charge (input.artCharge 0..1): the weapon drawn back, the body coiled and low. Zero leaves the pose alone.
@@ -1856,6 +1892,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(!action&&input.artCharge>0&&input.heldProfile!=='sky-hammer')weaponArtChargePose(state,state.pose,clamp(input.artCharge),input.reducedMotion);
   if(action?.kind==='melee'&&typeof action.awakenedArt==='string')awakenedArtPose(asset,state,state.pose,action.awakenedArt,p,input.reducedMotion,action.meleeAction?.contactMs>0&&action.meleeAction.durationMs>0?action.meleeAction.contactMs/action.meleeAction.durationMs:FIST_DESCRIPTORS.dash.contactMs/FIST_DESCRIPTORS.dash.durationMs,action.fistChain===true,action.cycloneWindup,action.cycloneRecover,action.cycloneEnter);
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
+  if(input.shieldThrow&&input.shieldThrow.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge')shieldThrowPose(state,state.pose,input.shieldThrow,input.reducedMotion); // the Storm Winder's throw (SHIELD_THROW_POSE), over the gait and the tool record
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
   if(!action&&Number.isFinite(input.landing))landingAbsorbPose(asset,state,state.pose,clamp(Number(input.landing)),input.reducedMotion);

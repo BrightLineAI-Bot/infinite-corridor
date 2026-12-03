@@ -1,4 +1,4 @@
-import { weaponArtCharge, javelinInFlight } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
+import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind } from './items.ts';
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
 import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.ts";
@@ -11,8 +11,10 @@ import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, cre
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
 import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.ts";
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.ts'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
-import { STRIDER_RIG, striderRiding, striderGait, striderSettle } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
+import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
+import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { sampleShieldThrow } from './storm-winder.ts'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.ts'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
 import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.ts';
 import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.ts';
 import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.ts';
@@ -4120,7 +4122,9 @@ const MODEL_STATE = {
   // CLOSE_VIEW_WATER: the swimmer's clocks and pace (close-view-hero.ts swimPose), the swim's two phases, the waterline the body
   // is cut at this frame (x, y, the water's height, the radius squared; 0: none), the skiff drawn under the Wayfarer aboard
   heroSwim: { stroke: 0, tread: 0, move: 0, weight: 1 }, swimPhases: new Float64Array(2), waterline: new Float32Array(4), waterRing: new Float32Array(4),
-  strider: { kind: 'striderRig', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false }, // the Strider Rig under the rider
+  strider: { kind: 'striderRig', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false, gather: 0 },
+  striderMech: { kind: 'striderMech', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false, gather: 0 }, // Ember Form's mech (the rig transformed) // the Strider Rig under the rider
+  sentinel: { kind: 'sentinelHarness', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Sentinel Rig's harness and arms (one record, its kind set per part)
   skiff: { kind: 'playerSkiff', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1.3, alpha: 1, reduceMotion: false },
   heroAction: { kind: '', profile: '', phase: 0, durationMs: 0, yaw: 0 },
   consumeCurrent:{area:'overworld',areaId:'',levelId:'root'},consumeSample:{active:false,kind:'',itemKind:'',phase:0,elapsedMs:0,remainingMs:0,durationMs:0},
@@ -4564,7 +4568,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     // carries the body (no gait); every figure sits at its own depth in the water (closeViewWaterLift)
     const afloat = who === player ? water : null, carried = !!afloat && (afloat.pose === 'stand' || afloat.pose === 'hover');
     const diving = !!afloat && (afloat.mode === 'robotSea' || afloat.mode === 'suitSea') && now < (g.subDiveUntil || 0);
-    const swimMove = afloat?.pose === 'swim' ? Math.max(0, Math.min(1, track.pace * 3)) : 0, waterZ = (afloat ? closeViewWaterLift(afloat, now - (g.presentationPausedMs || 0), reduce, diving, swimMove) : 0) + (who === player && closeViewStriding(g) ? STRIDER_RIG.view.seat + closeViewStriderGait(g, track, now, reduce).bob + striderSettle(g) : 0); // the Strider Rig: the rider's hips (or the robot's dome) on its saddle, bobbing with its gait
+    const swimMove = afloat?.pose === 'swim' ? Math.max(0, Math.min(1, track.pace * 3)) : 0, waterZ = (afloat ? closeViewWaterLift(afloat, now - (g.presentationPausedMs || 0), reduce, diving, swimMove) : 0) + (who === player && closeViewStriding(g) ? STRIDER_RIG.view.seat * (1 - striderMorph(g).m) /* Ember Form's mech: she stands in it, her legs in its shell (STRIDER_RIG.view.ember) */ + STRIDER_RIG.view.ember.sink * striderMorph(g).m + closeViewStriderGait(g, track, now, reduce).bob + striderSettle(g) + striderBoost(g).lift : 0); // the Strider Rig: the rider's hips (or the robot's dome) on its saddle, bobbing with its gait, lifted on a burst
     let pose = defeat ? "death" : stunned ? "knockdown" : presentation?.stagger ? "idle" : bodyHit && !layered ? "hit" : monsterAction?.semanticPose ? 'semantic' : attack ? profilePose : charge != null ? 'fistCharge' : cast ? "cast" : winding ? "windup" : jump ? "jump" : track.pace > .01 && !carried ? "walk" : "idle";
     let drink=null;
     if (who === player && (!form || form.kind === 'playerIronFists') &&
@@ -4632,7 +4636,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       dashDX = SD.x - who.x; dashDY = SD.y - who.y; wraith = SD.wraith;
     }
     const recoil = reduce || who === player ? 0 : MODEL_TIMING.recoilTiles * Math.min(1, (who.recoil || 0) / MODEL_TIMING.hitSec);
-    const acceptedPrimary=visualProfile==='melee'&&['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer'].includes(visualRecord?.weaponKind)?visualRecord.weaponKind:null,currentPrimary=closeViewPrimaryWeaponKind(g.save.equipment?.primary),primaryHeld=visualAttack&&visualProfile==='melee'?acceptedPrimary||'melee':visualAttack&&acceptedTool&&acceptedCarry(visualRecord)||currentPrimary;
+    const acceptedPrimary=visualProfile==='melee'&&['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig'].includes(visualRecord?.weaponKind)?visualRecord.weaponKind:null,currentPrimary=closeViewPrimaryWeaponKind(g.save.equipment?.primary),primaryHeld=visualAttack&&visualProfile==='melee'?acceptedPrimary||'melee':visualAttack&&acceptedTool&&acceptedCarry(visualRecord)||currentPrimary;
     const heldSweep = who === player && !visualAttack && ordinary && heldToolKind(player) === 'great-sweep'; // the Great Sweep stays drawn between uses
     let held = heldSweep ? 'great-sweep' : visualAttack ? visualProfile==='melee'?primaryHeld:visualProfile==='hammer'?'':acceptedTool || (knownProfile ? visualProfile : 'fist') : closeViewRestingHeld(form, g.save.activeWeaponSlot === 'secondary', charge, primaryHeld);
     // 2026-11-14 (Tim: the Orrery "in his right hand all the time"; the Great Sweep held "whenever it's equipped", on the right
@@ -4737,7 +4741,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         // Empty gear retains Hammerfall carry; accepted tools retain their flattened base pose.
         input.heldProfile=visualProfile==='hammer'?(g.save.activeWeaponSlot==='secondary'?'emitter':currentPrimary):acceptedTool==='great-sweep'?'great-sweep':acceptedTool&&visualRecord?.toolMotion?.v===1?visualRecord.toolMotion.baseKind:held;
         input.heldTool=offhandTool||(heldSweep||acceptedTool==='great-sweep'?'great-sweep':null); // the sweep returns to its carry, never to the primary; the Orrery floats over the open palm
-        input.primaryCarryStage=primaryStage;input.handProfile=held;input.cleaverFrame=cleaverFrame;input.artCharge=weaponArtCharge(g);/* weapon-arts.ts: a charge held */
+        input.primaryCarryStage=primaryStage;input.handProfile=held;input.cleaverFrame=cleaverFrame;input.artCharge=weaponArtCharge(g);/* weapon-arts.ts: a charge held */input.shieldThrow=who===player&&closeViewHeldToolKind(g.save)==='storm-winder'?sampleShieldThrow(g,state.shieldThrow||(state.shieldThrow={cock:0,release:0,follow:0,catch:0,weight:0,aim:0}),reduce):null;/* storm-winder.ts: the shield's throw (close-view-hero.ts shieldThrowPose) */
         input.alpha = actor.alpha * heroFadeIn(state, now, reduce); input.hitFlash = hit;
         input.tint[0] = actor.poison ? .72 : 1; input.tint[1] = 1; input.tint[2] = actor.poison ? .65 : 1;
         if (wraith > 0) for (let k = 0; k < 3; k++) input.tint[k] *= 1 - (1 - CLOSE_VIEW_SHADOW_FORMS.wraith.tint[k]) * wraith;
@@ -4763,6 +4767,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         else if (charge != null) { action.kind = 'melee'; action.profile = 'fistCharge'; action.phase = charge; action.poseMs=now-(g.presentationPausedMs||0); action.fistStep = g.fistCharge.step || 1; action.fistLead = actor.fistLead; action.fistCharge = charge; }
         else if (cast) { action.kind = 'cast'; action.profile=castRecord?.profile||'cast'; action.durationMs = castRecord?.durationMs||MODEL_TIMING.castMs; }
         // Stegosaur's Grip (game.ts wallCling): holding a wall, the Wayfarer faces it in the still cling pose (close-view-hero.ts).
+        else if (jump && g.wallCling?.climb) { /* the Strider Rig climbs the wall (STRIDER_RIG.wallClimb): she stays seated on it */ }
         else if (jump && g.wallCling) { action.kind = 'jump'; action.profile = 'cling'; action.phase = .5; action.durationMs = g.jumpDur || 420; action.yaw = Math.atan2(g.wallCling.ny, g.wallCling.nx); }
         else if (jump) { action.kind = 'jump'; action.durationMs = g.jumpDur || 420; action.jumpAir = ordinaryJumpPresentation(g, now, d.jumpLift, d.jumpBaseMs) ?? fallAir; }
         else if(drink?.active){action.kind='drink';action.profile=drink.itemKind;action.phase=drink.phase;action.durationMs=drink.durationMs;}
@@ -4781,6 +4786,8 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
           gear.profile = action.kind==='interact'&&shovelProfile?shovelProfile:form?.empowered && held === 'fist' ? '' : held==='emitter'?importedEmitterAppearance(visualRecord,visualAttack?null:rangedWeapon(g.save.equipment?.secondary),visualAttack):held; if(who===player&&gear.profile==='cinder-pike'&&javelinInFlight(g))gear.profile='';if(who===player&&gear.profile==='drivers-whip'&&now<(player.meleeUntil||0)&&player.meleeStrike?.shape==='lash')gear.profile='drivers-whip-out';/* drivers-whip.ts: the lash is out, lifted (lashPresentation); the grip alone in hand *//* weapon-arts.ts: thrown, so not in hand */const handsFree=aerialHandsFree(state.heroPose);if(handsFree)gear.profile='';/* AERIAL_HANDS_FREE: put away for Aerial Step's cast, back after it */ gear.primaryStage=primaryStage; gear.skin = heroGearSkin(g.save, gear.profile); /* cosmetics.ts: the skin worn for the type in hand (baked once, close-view-skins.ts) */ gear.leftSocket = state.heroFrame.leftSocket; gear.rightSocket = state.heroFrame.rightSocket;
           gear.drinkVial=action.kind==='drink'&&!state.heroFrame.powerSuit;gear.vialWeight=gear.drinkVial?state.heroPose.weight:0;gear.vialSocket=state.heroFrame[cleaverHandRoles(held,primaryStage).free];
           gear.alpha = actor.alpha; gear.tint = input.tint; gear.hitFlash = hit;
+          if(who===player&&gear.profile==='storm-winder'&&shieldOut(g))gear.profile=''; /* the shield is in the air (storm-winder.ts throw): not in her hand */
+          gear.veinGlow=gear.profile==='sky-hammer'?skyHammerVeinGlow(g,now,reduce,weaponArtCharge(g)):NaN;gear.veinWrath=gear.profile==='sky-hammer'?artWrath(g)/SKY_HAMMER.crater.wrath.cap:0; /* sky-hammer.ts: the veins' heat, and stored wrath turning them gold (close-view-models.ts writeCloseViewHeroGear) */
           gear.offhand = handsFree ? null : offhandTool; gear.offhandSkin = gear.offhand ? equippedSkin(g.save, 'secondary') : ''; gear.single = offhandSingle; gear.offhandSocket = offhandTool && !handsFree ? state.heroFrame.leftSocket /* source-left: the displayed right hand */ : null; gear.clock = input.nowMs; gear.still = reduce; const heroStart = offset;
           const equipped = writeCloseViewHeroEquipment(state.vertices, offset, gear, state.heroFrame);
           if (state.heroFrame.powerSuit && equipped === offset) return;
@@ -4853,8 +4860,24 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   // The Strider Rig (strider-rig.ts): its cowl and three legs under the rider (outside the actor cap, as the skiff), walking with her pace.
   { const rider = closeViewStriding(g) ? state.tracks.get(player) : null;
     if (rider?.actor && rider.at === now) { const a = rider.actor, k = state.strider; k.x = a.x; k.y = a.y; k.yaw = a.yaw; k.reduceMotion = reduce; k.alpha = a.alpha ?? 1;
-      const G = closeViewStriderGait(g, rider, now, reduce); k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true) + G.bob; k.phase = G.phase; k.pace = G.pace; k.pose = k.pace > .01 ? 'walk' : 'idle';
-      const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); } }
+      const G = closeViewStriderGait(g, rider, now, reduce), B = striderBoost(g); k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true) + G.bob + B.lift; k.phase = G.phase; k.pace = G.pace; k.pose = k.pace > .01 ? 'walk' : 'idle';
+      // a burst dodge (STRIDER_RIG.view.boost): the legs gather and sweep back (close-view-models.ts), the rig turned toward the thrust by the gather
+      k.gather = B.g; if (B.g > 0) { const d = Math.atan2(B.dy, B.dx) - k.yaw; k.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * B.g; }
+      // Ember Form (strider-rig.ts striderMorph): the rig grows with her and turns into the mech, faded over it while it changes
+      const Cl = striderClimbLook(g); k.tilt = 0; if (Cl) { k.yaw = Math.atan2(Cl.ny, Cl.nx); k.tilt = STRIDER_RIG.wallClimb.tilt; k.phase = Cl.phase; k.pace = Cl.pace; k.pose = 'walk'; } // up a wall: turned to it, nose up, its legs stepping up it
+      const Mo = striderMorph(g), alpha = k.alpha; k.scale = STRIDER_RIG.view.closeScale * Mo.scale; k.alpha = alpha * (1 - Mo.m);
+      if (k.alpha > .01) { const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); }
+      if (Mo.m > .01) { const q = state.striderMech; q.x = k.x; q.y = k.y; q.z = k.z; q.yaw = k.yaw; q.phase = k.phase; q.pace = k.pace; q.pose = k.pose; q.gather = k.gather; q.tilt = k.tilt; q.reduceMotion = reduce; q.scale = k.scale; q.alpha = alpha * Mo.m;
+        const q0 = offset; offset = writeCloseViewModel(state.vertices, offset, q); markSil(q0, offset); } } }
+  // The Sentinel Rig (sentinel-rig.ts): the harness on her back and its arms, each an authored frame of its pose (sentinelPose,
+  // closeArmKind), at her body's yaw and height (outside the actor cap, as the Strider Rig); never on the robot or the power suit.
+  { const wearer = !form && isSentinelRig(g.save?.equipment?.primary) ? state.tracks.get(player) : null;
+    if (wearer?.actor && wearer.at === now) { const a = wearer.actor, k = state.sentinel, P = sentinelPose(g, now, typeof g.rigArms === 'function' ? g.rigArms() : 1, reduce);
+      k.x = a.x; k.y = a.y; k.yaw = a.yaw; k.reduceMotion = reduce; k.alpha = a.alpha ?? 1;
+      k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true) + (closeViewStriding(g) ? closeViewStriderGait(g, wearer, now, reduce).bob + striderSettle(g) + striderBoost(g).lift + (STRIDER_RIG.view.ember.sink - STRIDER_RIG.view.seat) * striderMorph(g).m /* with her as she lifts on a burst and stands into Ember Form's mech */ : 0); // riding the Strider Rig her hips are set on the saddle (close-view-hero.ts seatPose), so her back stays where it stands: only the rig's bob (screenshot pass 3: adding the seat floated the harness a tile over her)
+      for (let i = 0; i < P.arms + 1; i++) {
+        k.kind = i === 0 ? 'sentinelHarness' : i === 1 ? closeArmKind('left', P.left) : i === 2 ? closeArmKind('right', P.right) : P.cannon.stab ? 'sentinelCannonStab' : P.cannon.recoil > 0 ? 'sentinelCannonFire' : 'sentinelCannon';
+        const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); } } }
   const admitAux = (it, d) => {
     const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;
