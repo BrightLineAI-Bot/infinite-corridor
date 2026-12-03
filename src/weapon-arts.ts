@@ -151,13 +151,13 @@ export const AWAKENED_ARTS = Object.freeze({
     // The Sentinel Rig (Tim, 2026-11-30): not every third swing but every chop leaves a crystalline slash hanging in the air
     // (sentinel-rig.ts EDGE holds its numbers: at most five live, a per-foe tick). game.ts primaryAttack lays them; the third
     // swing has nothing more of its own (awakened-arts.ts awakenedSwing takes it, so no crescent). Up: nothing more with Broil.
+    "technomancers-edge": Object.freeze({ weapon: "sentinel-rig", passive: "broil", name: EDGE.name, text: `every arm chop leaves a crystalline blue slash hanging in the air for ${EDGE.life} s (up to ${EDGE.pool}); a foe that touches it is cut, again every ${EDGE.tick} s`, share: EDGE.share, everyChop: true,
+      up: Object.freeze({ share: 0 }) }),
     // The Atlas Stone (Tim, 2026-12-03): on every launch the stone's three rings fly off along the aim and `spread` either side and
     // never come back; a new set grows `reform` s later (atlas-stone.ts ATLAS.volley holds the numbers and throws them, so every
     // launch, not every third: awakenedSwing has nothing to do). Up: with Titan's Hunger selected, `up.share` more.
     "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws the stone's three rings off in three directions; they never come back, and a new set grows round the stone", share: ATLAS.volley.share, everyChop: true,
       up: ATLAS.volley.up }),
-    "technomancers-edge": Object.freeze({ weapon: "sentinel-rig", passive: "broil", name: EDGE.name, text: `every arm chop leaves a crystalline blue slash hanging in the air for ${EDGE.life} s (up to ${EDGE.pool}); a foe that touches it is cut, again every ${EDGE.tick} s`, share: EDGE.share, everyChop: true,
-      up: Object.freeze({ share: 0 }) }),
   }),
   pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
   flash: Object.freeze({ life: .4 }),
