@@ -161,6 +161,60 @@ const striderJet=[
   tube([[0,0,0,.1],[.25,0,0,.07],[.55,0,0,0]],0xffb347,0,0,0,5),
   tube([[0,0,0,.055],[.32,0,0,0]],0xfff1b8,0,0,0,4),
 ];
+// The Sky Crash and the Storm Winder lifted off Close View's floor (the visual passes, 2026-12-02; sky-hammer.ts and
+// storm-winder.ts capture them through close-view.ts captureActor). Blue and gold (STAR_PALETTE): the user's light is a gold core
+// in a blue sheath, all of it lit from within (close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive). Model +X heading, +Z up, tiles;
+// each within the 256-triangle model budget (SKY_EFFECT_TRIANGLES, tests/sky-crash-visual-passes.test.ts).
+export const SKY_EFFECT_COLOURS=Object.freeze({gold:0xffc93c,goldCore:0xfff1b8,blue:0x4fa8ff,blueCore:0xcfe8ff,ghost:0x7cc4ff,ghostDark:0x2f4f86,dust:0xa89a82,dustDark:0x857865,wood:0x8a5a32,plank:0x5c3a1f,iron:0x8d929a,ironDark:0x4b4f56,sigil:0x5aa6ff,pupil:0x1d2330,socket:0x1b1d22});
+const SC=SKY_EFFECT_COLOURS,lit=(p)=>Object.assign(p,{lit:true}),litAll=(list)=>list.map(lit); // lit: written with close-view-gl.ts litAlpha, so it glows whatever the light
+// A light spear at pitch `pitch` (0: flying along +X; PI/2: rising, tip up): a gold shaft and a white-gold head, a blue collar of
+// light behind the head and a blue streak trailing off its tail (the gold core in a blue rim), all lit. 72 triangles.
+const spearModel=(pitch)=>{const c=Math.cos(pitch),sn=Math.sin(pitch),P=(u,r)=>[u*c,0,u*sn,r];
+  return litAll([tube([P(-.5,.012),P(-.4,.03),P(.16,.032)],SC.gold,0,0,0,4), // the shaft
+    tube([P(.14,.03),P(.2,.058),P(.5,0)],SC.goldCore,0,0,0,4), // the head
+    tube([P(.08,.0),P(.13,.068),P(.19,.04)],SC.blue,0,0,0,4), // its blue collar
+    tube([P(-1.05,0),P(-.75,.022),P(-.5,.034),P(-.42,.0)],SC.blue,0,0,0,4)]);}; // the streak behind it
+const skySpear=spearModel(0),skySpearTilt=spearModel(Math.PI/4),skySpearRise=spearModel(Math.PI/2);
+// An Echo afterimage hammer, head down, falling on the slam's spot: the star-rock a ghost of blue light, the haft up and back.
+const skyHammerGhost=litAll([
+  part(E8,0,0,.2,.2,.17,.18,SC.ghost,0,0,.2,.3,true),
+  part(E6,.06,.05,.14,.1,.09,.08,SC.ghostDark,0,0,.2,0,true),
+  tube([[-.02,0,.32,.03],[-.32,0,1.02,.026],[-.36,0,1.1,.034]],SC.ghost,0,0,0,4),
+  tube([[.17,.02,.18,.012],[.04,.08,.3,.012],[-.1,.0,.24,0]],SC.blueCore,0,0,0,3),
+]);
+// The slam's shock: a ring of gold light (radius 1 at scale 1, scaled out as it spreads) and dust thrown up round it.
+const ring=(r,z,w,n,color,tilt=0)=>{const pts=[];for(let i=0;i<=n;i++){const a=i*Math.PI*2/n;pts.push([Math.cos(a)*r,Math.sin(a)*r*Math.cos(tilt),z+Math.sin(a)*r*Math.sin(tilt),w]);}return tube(pts,color,0,0,0,3);};
+const skyShock=[lit(ring(1,.04,.03,16,SC.gold)),lit(ring(.95,.1,.014,14,SC.goldCore))];
+for(let i=0;i<7;i++){const a=i*Math.PI*2/7+.3,r=.8+.12*(i%3);skyShock.push(part(ellipsoid(5,1),Math.cos(a)*r,Math.sin(a)*r,.05+.03*(i%2),.075,.075,.05,i%2?SC.dust:SC.dustDark,0,Math.cos(a)*r,.05,0,true));} // low puffs of dust kicked up, not rocks
+// The Starfall wave: a crescent wall of light (radius 1 at scale 1: the floor's arc, centred .6 behind the shot, +-1.1 rad), its
+// foot gold, its crest a blue-rimmed gold core, lower at the horns.
+const crescent=(z,w,color,dip)=>{const pts=[];for(let i=0;i<=8;i++){const t=-1.1+2.2*i/8,h=1-Math.abs(t)/1.1;pts.push([-.6+Math.cos(t),Math.sin(t),z*(dip?(.35+.65*Math.sqrt(h)):1),w*(.4+.6*h)]);}return tube(pts,color,0,0,0,4);};
+const starWave=litAll([crescent(.08,.08,SC.gold,false),crescent(.3,.06,SC.goldCore,true),crescent(.46,.035,SC.blue,true)]);
+// The Storm Winder's portal standing open: a blue rim proud of the floor, three arms of gold light winding up out of it and a
+// gold heart (radius 1 at scale 1; `yaw` turns the swirl).
+const stormPortal=litAll([ring(1,.03,.022,14,SC.blue),ring(.9,.03,.01,10,SC.gold),part(ellipsoid(6,1),0,0,.05,.1,.1,.07,SC.goldCore)]);
+for(let k=0;k<3;k++){const a0=k*Math.PI*2/3,pts=[];for(let i=0;i<=5;i++){const u=i/5,a=a0+u*2.1,r=.95-.75*u;pts.push([Math.cos(a)*r,Math.sin(a)*r,.03+.22*Math.sin(u*Math.PI*.85),.014*(1-u*.5)]);}stormPortal.push(lit(tube(pts,SC.gold,0,0,0,3)));}
+// The round shield in flight (storm-winder.ts thrownShieldAt): the planked disc, its iron rim, the boss and the Watcher's eye in
+// blue set into a socket in the boss and two inlaid channels of the same light, tipped `tilt` off level so its face shows from behind and above; `yaw` spins it.
+const shieldTilt=.42,shieldR=.27;
+const thrownShield=[
+  part(ellipsoid(10,1),0,0,0,shieldR,shieldR,.022,SC.wood,0,0,0,shieldTilt),
+  part(ellipsoid(10,1),0,0,-.004,shieldR+.018,shieldR+.018,.013,SC.iron,0,0,0,shieldTilt),
+  part(ellipsoid(6,1),0,0,.02,.075,.075,.038,SC.ironDark,0,0,0,shieldTilt,true),
+  lit(part(ellipsoid(4,1),0,0,.058,.055,.026,.006,SC.sigil,0,0,0,shieldTilt)),part(ellipsoid(4,1),0,0,.064,.015,.015,.004,SC.pupil,0,0,0,shieldTilt),
+  part(ellipsoid(4,1),.1,0,.03,.05,.045,.004,SC.plank,0,0,0,shieldTilt),part(ellipsoid(4,1),-.1,0,.03,.05,.045,.004,SC.plank,0,0,0,shieldTilt),
+  part(ellipsoid(4,1),0,0,.05,.066,.066,.004,SC.socket,0,0,0,shieldTilt), // the sigil's socket in the boss
+  ...[-1,1].map((k)=>lit(part(ellipsoid(3,1),0,k*.165,.024,.007,.075,.004,SC.sigil,0,0,0,shieldTilt))), // the inlaid channels of light
+];
+// Mystical Armor on her (storm-winder.ts): three tipped bands of gold light round her at the knee, the waist and the chest;
+// `yaw` turns them.
+const mysticMantle=litAll([ring(.27,.42,.006,14,SC.gold,.32),ring(.24,.86,.007,14,SC.goldCore,-.26),ring(.21,1.12,.005,12,SC.gold,.22)]);
+// Heightened Senses over her head (sky-hammer.ts): eight small gold pips in a ring above her (a halo, read from any side), each
+// pip its own colour (SENSES_PIP_COLOUR + i) so the caller's paletteMap lights the first n gold and leaves the rest dim. 64 triangles.
+export const SENSES_PIP_COLOUR=0xffd300;
+const sensesPips=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;sensesPips.push(lit(part(ellipsoid(4,1),Math.cos(a)*.11,Math.sin(a)*.11,1.44,.018,.018,.028,SENSES_PIP_COLOUR+i)));}
+export const SKY_EFFECT_MODELS=Object.freeze({skySpear,skySpearTilt,skySpearRise,skyHammerGhost,skyShock,starWave,stormPortal,thrownShield,mysticMantle,sensesPips});
+export const SKY_EFFECT_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(SKY_EFFECT_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 // The Sentinel Rig (sentinel-rig.ts; close-view.ts draws it on her back at her body's yaw, outside the actor cap as the Strider Rig):
 // a graphite harness plate along her spine with a lit cyan core and two brass shoulder sockets, and up to three arms. Each arm is
 // a segmented plated limb (three slate segments, a brass elbow knuckle, a pale claw blade): from its socket up and out over her
@@ -220,7 +274,7 @@ const rocketParts=(axis)=>{const P=(u,r)=>axis==='x'?[u,0,0,r]:[0,0,-u,r];return
   tube([P(-.14,.03),P(-.32,0)],zipFlame,0,0,0,5)];};
 const zipRocket=rocketParts('x'),zipRocketFall=rocketParts('z');
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
-  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall});
+  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 
