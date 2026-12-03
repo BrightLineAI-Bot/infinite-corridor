@@ -3563,6 +3563,7 @@ export class Game {
     this.restoreCrown(s.playerRuntime, now); // GREAT_CROWN: the gate's level and the hold; a save standing on a crown's rim is set on safe crown ground
     this.restoreJumpAir(s.playerRuntime.jumpAir, now); // a jump resumes at the height it left from
     // Stegosaur's Grip: still on the wall, or down on the ground beneath it.
+    { const t = Number(s.playerRuntime.rigClimbT); this.rigClimbT = Number.isFinite(t) ? Math.max(0, Math.min(STRIDER_RIG.wallClimb.seconds, t)) : 0; } // the Strider Rig's climb clock
     this.restoreWallCling(s.playerRuntime.wallCling, s.playerRuntime.wallKick, now, s.playerRuntime.wallHolds);
     { const q = s.playerRuntime.aerialAir, n = Math.floor(Number(q?.casts)); this.aerialCasts = Number.isFinite(n) && n > 0 ? Math.min(n, APERTURE_SKILLS["aerial-step"].airCasts) : 0; this.aerialAloft = this.aerialCasts > 0 && q.aloft === true; } // AERIAL
     this.restoreRoofDeck(s.playerRuntime.roofDeck); // roof decks: on the roof it was saved on, or (no longer there) on the ground without a fall
@@ -4827,6 +4828,7 @@ export class Game {
       wallKick: this.wallKick && clock < (this.jumpUntil || 0) ? { x: this.wallKick.x, y: this.wallKick.y, firm: Math.max(0, this.wallKick.firm), anchor: this.wallKick.anchor } : null,
       // The holds taken in this airtime (WALL_CLING.maxHolds).
       wallHolds: Math.max(0, Math.floor(Number(this.wallHolds) || 0)),
+      ...(this.rigClimbT > 0 ? { rigClimbT: Math.min(STRIDER_RIG.wallClimb.seconds, Number(this.rigClimbT)) } : {}), // the Strider Rig's climb clock (additive, schema 14)
       // AERIAL: Aerial Step's casts in this airtime, and whether the Wayfarer has been off the ground since (additive, schema 14).
       ...(this.aerialCasts > 0 ? { aerialAir: { casts: Math.floor(this.aerialCasts), aloft: this.aerialAloft === true } } : {}),
       ...(normalizeHitStop(this.hitStop) ? { hitStop: normalizeHitStop(this.hitStop) } : {}), // hitstop-actors.ts: the Wayfarer's stop as ms left (additive, schema 14)
@@ -4985,7 +4987,7 @@ export class Game {
     p.heldUntil = p.stunnedUntil = p.slowUntil = p.confusedUntil = 0; p.heldBy = null; p.slowFactor = 1;
     p.sailVx = p.sailVy = 0;
     // Stegosaur's Grip: the wall held, a kick in the air and the holds taken since the feet last touched ground.
-    this.wallCling = null; this.wallKick = null; this.wallHolds = 0;
+    this.wallCling = null; this.wallKick = null; this.wallHolds = 0; this.rigClimbT = 0;
     this.aerialCasts = 0; this.aerialAloft = false; { const a = this.save.magicSkills?.active; if (a && a.id === "aerial-step") delete a.hold; } // AERIAL: a new airtime; the held height belonged to where it was cast
     this.crownHold = false; p.crownHold = false; p.footLevel = null; // GREAT_CROWN
     this.glide = null; this.glideHome = null; this.crownFoot = null; this.droneLift = null; this.fall = null; this.fallLanded = null; this.swimming = false; this.skyAir = null; this.roofDeck = null; this.deckHop = false; this.riftAim = null; this.riftAimMark = null; this.riftPress = null; this.jumpHold = false; this.keelLine = null; this.ledgeHint = null; this.poisonSoak = 0;
@@ -5443,6 +5445,7 @@ export class Game {
   // Returns the stick to use (one reused object).
   wallClingSteer(x, y, dt, now) {
     const out = this._clingSteer ||= { x: 0, y: 0 }, C = WALL_CLING, p = this.player, c = this.wallCling, k = this.wallKick; out.x = x; out.y = y;
+    if (c?.climb) return this.rigClimbSteer(c, x, y, dt, now, out); // the Strider Rig's climb (STRIDER_RIG.wallClimb)
     if (c) {
       const m = Math.hypot(x, y), into = m > C.dead ? (x * c.nx + y * c.ny) / m : 1, still = Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6;
       if (this._clingMap === this.map && still && into >= C.letGo && this.wallClingReady(now) && this.clingWallAhead(c.nx, c.ny, c.base) === c.wall) {
@@ -5469,7 +5472,84 @@ export class Game {
     p.facing = c.nx > 0 ? "left" : c.nx < 0 ? "right" : c.ny < 0 ? "down" : "up"; p.lastMoveVector = { x: -c.nx, y: -c.ny };
     this.cancelConsumeVisual('jump'); this.cancelAttackPresentation(now); cancelCastVisual(p);
   }
-  savedWallCling() { const c = this.wallCling; return { z: c.z, nx: c.nx, ny: c.ny, anchor: c.anchor, base: c.base, wall: c.wall, lifted: c.lifted === true }; }
+  savedWallCling() { const c = this.wallCling; return { z: c.z, nx: c.nx, ny: c.ny, anchor: c.anchor, base: c.base, wall: c.wall, lifted: c.lifted === true, ...(c.climb ? { climb: true, slide: c.slide === true, vs: Number(c.vs) || 0 } : {}) }; }
+  // ---------------------------------------------------------------- the Strider Rig's wall climb (strider-rig.ts STRIDER_RIG.wallClimb)
+  // Riding with Stegosaur's Grip set, the rig takes a wall the cling could (clingWallAhead: the same surfaces and exclusions) and
+  // climbs it. The hold is a `wallCling` with `climb: true`: everything that reads a hold (the jump off it, the drawing, the saves)
+  // reads it too. `rigClimbT`: seconds climbed since the rig last stood on ground (STRIDER_RIG.wallClimb.seconds in all).
+  // Nothing moves the rider here but the ordinary mover (along the wall, or onto a ledge at the top), its lethal ground included.
+  rigClimbReady(now) {
+    const p = this.player;
+    if (!striderRiding(this.save) || !hasEcho(this.save, "wildStego") || !(p.hp > 0) || (this.area !== "overworld" && this.area !== "dungeon")) return false;
+    if (this.droneUp() || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false; // the robot and the suit may ride it up (not the drone's lift or the robot's boost)
+    if (!((this.rigClimbT || 0) < STRIDER_RIG.wallClimb.seconds)) return false;
+    return !(now < (p.dodgeUntil || 0)) && !(now < (p.heldUntil || 0)) && !(now < (p.stunnedUntil || 0));
+  }
+  // The highest the climb may go from `anchor` here: its rise, the Pentagon's cap, an interior's ceiling.
+  rigClimbCap(anchor, lifted) {
+    let cap = Math.min(anchor + STRIDER_RIG.wallClimb.maxRise, this.clingPentagonCap());
+    if (lifted && this.area === "dungeon") cap = Math.min(cap, this.interiorLiftCeiling());
+    return cap;
+  }
+  // After this frame's move: riding, a JUMP pushed into a wall and stopped by it takes hold (Tim, 2026-12-02: started as the
+  // Grip's own cling is, by jumping into the wall; walking or holding into a wall never starts a climb).
+  tryRigClimb(x, y, dx, dy, fromX, fromY, now) {
+    const C = WALL_CLING, p = this.player, m = Math.hypot(x, y), alongX = Math.abs(x) >= Math.abs(y), main = alongX ? x : y;
+    if (!(now < (this.jumpUntil || 0)) || m < C.push || Math.abs(main) < C.push || Math.abs(main) < C.aim * m || !this.rigClimbReady(now)) return false;
+    const want = alongX ? dx : dy, got = alongX ? p.x - fromX : p.y - fromY;
+    if (!(Math.abs(want) > 1e-9) || Math.abs(got) > Math.abs(want) * .3) return false;
+    const nx = alongX ? Math.sign(main) : 0, ny = alongX ? 0 : Math.sign(main), w = mapWidth(this.map, this.area);
+    const lifted = this.droneLiftAllowed() && !!this.map?.landscape, ground = this.elevationHere(p.x, p.y), air = lifted ? Math.max(ground, this.skyAir ?? -Infinity) : ground;
+    if (this.area === "overworld" && structureOccupancy(this.map.tiles, w, p.x, p.y)) return false; // inside a house: up through its roof, never
+    const wall = this.clingWallAhead(nx, ny, air); if (wall < 0) return false;
+    const anchor = Number.isFinite(this.wallKick?.anchor) ? this.wallKick.anchor : Math.floor(Math.min(air, ground) + 1e-6);
+    const cap = this.rigClimbCap(anchor, lifted); if (air > cap + 1e-6) return false;
+    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0 }; this._clingMap = this.map; this.wallKick = null;
+    if (lifted) { this.skyAir = air; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
+    this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
+    this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
+    p.facing = nx > 0 ? "right" : nx < 0 ? "left" : ny < 0 ? "up" : "down";
+    return true;
+  }
+  // Each frame before the move, on the wall (Tim, 2026-12-02: directional, as the screen shows it). Climbing: the stick up climbs,
+  // down climbs down, left and right move along the wall (a wall ahead or behind; a wall to the side runs up and down the screen,
+  // so there up and down are the climb), the stick held into a side wall or not at all needs nothing to hold it but the stick.
+  // Letting go, pushing off a side wall, the seconds spent, a dodge or a blow that moved the rider, the rig put off or the wall
+  // gone: the rig SLIDES down the wall instead of falling (`slide`: easing up to `wallClimb.slide` levels a second, the stick
+  // still moving it along), and sets the rider down on the ground at its foot with no fall at all. Never a drop from a climb.
+  rigClimbSteer(c, x, y, dt, now, out) {
+    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y), side = c.nx !== 0;
+    out.x = 0; out.y = 0;
+    if (this._clingMap !== this.map || !(p.hp > 0)) { this.wallCling = null; return out; }
+    const moved = !(Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6);
+    if (!c.slide) {
+      this.rigClimbT = Math.min(W.seconds, (this.rigClimbT || 0) + dt);
+      const off = side && Math.abs(x) >= Math.abs(y) && x * c.nx < -C.push; // pushed off a side wall
+      if (m <= C.dead || off || moved || !this.rigClimbReady(now) || this.clingWallAhead(c.nx, c.ny, c.base) < 0) { c.slide = true; c.vs = 0; }
+    }
+    const ground = this.elevationHere(p.x, p.y);
+    if (c.slide) { // down the wall, quick and eased, along it with the stick; on the ground at its foot, no fall
+      c.vs = Math.min(W.slide, (Number(c.vs) || 0) + W.slideEase * dt);
+      c.z = c.lifted ? c.z - c.vs * dt : ground;
+      if (side) { if (Math.abs(y) > C.dead) out.y = y * W.along; } else if (Math.abs(x) > C.dead) out.x = x * W.along;
+      if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.liftDrop = false; return out; } // landed at the wall's foot
+      this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
+      return out;
+    }
+    c.wall = this.clingWallAhead(c.nx, c.ny, c.base);
+    const up = m > C.dead ? -y / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? x : 0);
+    if (up > W.into / 2 && c.lifted) {
+      c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * up * dt);
+      const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
+      if (t && !t.blocked && !t.encSides?.length && (t.elev || 0) <= c.z + 1e-6) { this.wallCling = null; this.skyAir = c.z; this.jumpUntil = Math.max(this.jumpUntil || 0, now + W.gripMs); this.wallKick = { x: c.nx, y: c.ny, firm: W.topMs, anchor: c.anchor }; out.x = c.nx; out.y = c.ny; return out; } // over the top: carried on onto the ledge (the wall jump's own straight move, toward it) whatever the stick says
+    } else if (up < -W.into / 2 && c.lifted) { // down the wall by hand; at the foot, standing
+      c.z = Math.max(ground, c.z + W.speed * up * dt);
+      if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
+    }
+    if (Math.abs(along) > C.dead) out.x = along * W.along; // along a wall ahead or behind (through the ordinary mover)
+    this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
+    return out;
+  }
   // The hold as saved (resumeRuntime `wallCling`), after the area loads: kept while the Echo is set, nothing else forbids it and the
   // same wall is still beside the Wayfarer; otherwise they are set down on the ground under them, unhurt (the hold is dropped, not
   // fallen from). A kick in the air (`wallKick`) resumes with what it had left.
@@ -5480,9 +5560,10 @@ export class Game {
     const n = (v) => v != null && Number.isFinite(Number(v)) ? Number(v) : null, card = (a, b) => Number.isInteger(a) && Number.isInteger(b) && Math.abs(a) + Math.abs(b) === 1;
     if (k && typeof k === "object" && now < (this.jumpUntil || 0) && card(n(k.x), n(k.y)) && n(k.firm) != null && n(k.anchor) != null) { this.wallKick = { x: n(k.x), y: n(k.y), firm: Math.max(0, Math.min(WALL_CLING.kick.firm, n(k.firm))), anchor: n(k.anchor) }; this._clingMap = this.map; }
     if (!q || typeof q !== "object") return false;
-    const c = { z: n(q.z), nx: n(q.nx), ny: n(q.ny), anchor: n(q.anchor), base: n(q.base), wall: n(q.wall), lifted: q.lifted === true }, p = this.player;
+    const c = { z: n(q.z), nx: n(q.nx), ny: n(q.ny), anchor: n(q.anchor), base: n(q.base), wall: n(q.wall), lifted: q.lifted === true, ...(q.climb === true ? { climb: true, slide: q.slide === true, vs: Math.max(0, Math.min(STRIDER_RIG.wallClimb.slide, Number(q.vs) || 0)) } : {}) }, p = this.player;
     const ok = [c.z, c.anchor, c.base, c.wall].every((v) => v != null) && card(c.nx, c.ny) && Number.isInteger(c.wall) && c.z >= c.base - 1e-6 && (c.lifted || c.z === c.base)
-      && c.z <= c.anchor + WALL_CLING.maxRise + 1e-6 && c.z <= this.clingPentagonCap() + 1e-6 && c.lifted === (this.droneLiftAllowed() && !!this.map?.landscape) && this.wallClingReady(now) && this.clingWallAhead(c.nx, c.ny, c.base) === c.wall;
+      && (c.climb ? c.z <= this.rigClimbCap(c.anchor, c.lifted) + 1e-6 && (c.slide || this.rigClimbReady(now)) : c.z <= c.anchor + WALL_CLING.maxRise + 1e-6 && c.z <= this.clingPentagonCap() + 1e-6 && this.wallClingReady(now)) // the rig's climb (STRIDER_RIG.wallClimb) by its own rules
+      && c.lifted === (this.droneLiftAllowed() && !!this.map?.landscape) && (c.climb ? this.clingWallAhead(c.nx, c.ny, c.base) >= 0 : this.clingWallAhead(c.nx, c.ny, c.base) === c.wall);
     if (!ok) { this.wallKick = null; this.jumpUntil = -1e9; this.skyAir = null; this.deckHop = false; this.liftDrop = false; this.skyHopGap = false; return false; }
     c.x = p.x; c.y = p.y; this.wallCling = c; this._clingMap = this.map; this.wallKick = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + WALL_CLING.hold); this.deckHop = false;
@@ -13653,7 +13734,7 @@ export class Game {
     if (this.fallen) { if (this.player.hurtVisual?.v === 1) this.player.hurtVisual = null; this.tickFallen(dt, input, now); return; } // release 329
     reconcileAstralCompanions(this);
     this.syncAstralRiders();
-    const p = this.player, hpStart = p.hp;
+    const p = this.player; let hpStart = p.hp; // the frame's health baseline: what it loses below this is damage (lowered to the health ceiling below: a clamp is not damage)
     this._parryHit = false; this._parryFoe = null; this._parryBack = false; this._reflectFoe = null; this._parryShot = false; this._parryBolt = false; this._parryCarried = 0; // Power Aegis: the blows of this frame (parryBlow)
     if (this.ordinaryCloseViewBody()) this._hurtVisualWitness = false;
     this._consumeVisualAcceptedHp = null;
@@ -13773,7 +13854,8 @@ export class Game {
       // falling or gliding, Jump opens or folds the glider; mid-jump, high enough over what is below, it opens one.
       const width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0);
       // Stegosaur's Grip: Jump on a wall kicks off it (before the glider, which would otherwise open from a high hold).
-      if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
+      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height
+      else if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
       else if (this.glide && this.area === "overworld") { const g = this.glide; g.open = !g.open; g.tree = true; if (!g.open) { g.fallFrom = g.z; g.vz = -GLIDE.sink; } this.message = g.open ? GLIDE.open : GLIDE.shut; }
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the
       // fall: its damage then counts afresh from where you were caught. The glider catches nothing (Tim, 2026-11-13: great trees only).
@@ -13997,7 +14079,9 @@ export class Game {
         else if (TREE_FOOTING.stepLands && this.map?.canopy && u?.canopy && u.skyPlatform && landed > this.skyAir && landed <= this.skyAir + 1) { this.jumpUntil = now; p.jumping = false; } // TREE_FOOTING.stepLands
       }
       // Stegosaur's Grip: a jump pushed into a wall this frame, and stopped by it, takes hold of it where it is.
-      if (p.jumping && !this.wallCling) this.tryWallCling(x, y, dx, dy, fromX, fromY, now);
+      if (!this.wallCling && striderRiding(this.save) && !aboard(this.save)) this.tryRigClimb(x, y, dx, dy, fromX, fromY, now); // riding: the rig climbs it (STRIDER_RIG.wallClimb), in place of the cling
+      else if (p.jumping && !this.wallCling) this.tryWallCling(x, y, dx, dy, fromX, fromY, now);
+      if (this.wallCling?.climb) { this.wallCling.x = p.x; this.wallCling.y = p.y; } // along the wall: the hold is where the mover set the rig
       if (!p.jumping) this.skyHopGap = false;
       // FALL: in the air the fall comes down on the ground under it, or on a roof it is over (or over whose walls it stands) at or under
       // the height it fell from this frame; until then nothing is landed on.
@@ -14018,7 +14102,7 @@ export class Game {
         if (!this.fall && !this.wallCling) { const lv = this.playerLevel(); if (Number.isFinite(lv)) p.footLevel = lv; if (this.crownHold && u?.kind !== "canopyTrunk") this.crownHold = false; } } // GREAT_CROWN: the last ground stood on (the gate); stepped down, the hold is done
       if (!p.jumping) { this.skyAir = null; this.liftDrop = false; this.deckHop = false; } p.airElev = undefined;
       // Stegosaur's Grip: the feet on ground give the holds back (WALL_CLING.maxHolds).
-      if (!p.jumping && !this.fall && !this.glide && !this.droneLift && !this.wallCling) this.wallHolds = 0;
+      if (!p.jumping && !this.fall && !this.glide && !this.droneLift && !this.wallCling) { this.wallHolds = 0; this.rigClimbT = 0; } // and the rig's climb clock (STRIDER_RIG.wallClimb.seconds)
       // AERIAL: the casts of one airtime come back when the feet touch ground (held air is not ground): on landing, or once it has ended.
       if (p.jumping || this.fall || this.glide || this.droneLift || this.wallCling) { if (this.aerialCasts) this.aerialAloft = true; }
       else if (this.aerialAloft || !this.aerialActive()) { this.aerialCasts = 0; this.aerialAloft = false; }
@@ -14187,7 +14271,7 @@ export class Game {
       this.poisonSoak = (this.poisonSoak || 0) + dt;
       if (this.poisonSoak >= MIRE.poisonDelay) { const fresh = !(eliteStatus.poison > 0); applyPoison(eliteStatus, MIRE.poisonDuration, Math.max(MIRE.poisonMinDps, Math.round((Number(this.save.maxHp) || 0) * MIRE.poisonMaxHpFraction))); if (fresh) this.message = "The blight is in your blood: poisoned. Leave the bog, or drink a Clearroot Ampoule."; }
     } else this.poisonSoak = 0;
-    if (p.hp > healthCeiling(this.save)) p.hp = healthCeiling(this.save);
+    const hpCeiling = healthCeiling(this.save); if (p.hp > hpCeiling) p.hp = hpCeiling; if (hpStart > hpCeiling) hpStart = hpCeiling; // clamping health to its ceiling (maximum health less rot) is not damage: the frame's baseline comes down with it, so no plating, hull, shield or hurt reacts to it
     // Under water (W5): breath drains away from air pockets; at zero the diver drowns slowly.
     if (this.area === "dungeon" && this.map.underwater) {
       const pocket = this.map.objects.some((o) => o.kind === "airPocket" && Math.hypot(o.x - p.x, o.y - p.y) < DIVE.pocketRadius), hurt = breathe(this.save.session, dt, pocket);

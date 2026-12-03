@@ -220,7 +220,8 @@ function sampleSwingActionPose(action, progress) {
 // `yaw` (radians; + turns its end toward the whip arm's side, 0 down the aim) and `pitch` (+ up; past a quarter turn it points
 // back over the shoulder); the chest's `twist` (+ toward the whip side) and `lean` (+ forward). The forehand comes from behind
 // the whip shoulder across the front, the backhand from across the chest back out, the crack from high over the shoulder
-// straight down the aim. Reduced motion holds the crack's mark (a still frame) with `reducedBody` of the body's turn and lean.
+// straight down the aim. Reduced motion keeps the hand's whole path (as the Cleaver and daggers keep their arcs) with
+// `reducedBody` of the body's turn and lean.
 export const CLOSE_VIEW_WHIP_THROWS = Object.freeze({
   reducedBody: .55,
   steps: Object.freeze([
