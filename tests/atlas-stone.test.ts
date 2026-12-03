@@ -127,12 +127,14 @@ test('cadence: steady tapping sends it at a decent pace, slower than the Iron Fi
 test('the perfect catch: a press in the window relaunches at once with +10% a stack (up to +30%); just outside it does not; a late send or rest resets', () => {
   const { g, clock } = arena({ foes: [] }); const S = g.atlas.stone, K = g.atlas;
   const ride = () => { while (!(S.mode === 'back' && eta(g) <= P.before - 25)) frame(g, clock); };
+  const catchIt = () => { let n = 0; while (S.mode === 'back' && n++ < 20) frame(g, clock); assert.ok(n <= Math.ceil(P.before / 1000 / DT) + 1, `caught within the window (${n} frames)`); };
   send(g, clock); frame(g, clock); send(g, clock); const p0 = S.power;
   while (!(S.mode === 'back' && eta(g) <= P.before + 60)) frame(g, clock); assert.ok(eta(g) > P.before);
   assert.equal(send(g, clock), 'none', 'just before the window: ignored'); assert.equal(S.mode, 'back', 'and nothing spoiled');
-  ride(); assert.equal(send(g, clock), 'perfect'); assert.equal(S.mode, 'out', 'relaunched at once, no turn, no wait'); assert.equal(perfectStacks(g), 1); assert.ok(Math.abs(S.power - p0 * 1.1) < 1e-6, '+10%');
+  ride(); assert.equal(send(g, clock), 'perfect'); assert.equal(S.mode, 'back', 'held: it still rolls home through its foes'); assert.equal(send(g, clock), 'none', 'one catch');
+  catchIt(); assert.equal(S.mode, 'out', 'relaunched the moment it reached her, no turn, no wait'); assert.equal(perfectStacks(g), 1); assert.ok(Math.abs(S.power - p0 * 1.1) < 1e-6, '+10%');
   assert.ok(K.flashes.some((f: any) => f.kind === 'perfect' && f.life > 0), 'a flash');
-  for (const n of [2, 3, 3]) { send(g, clock); ride(); assert.equal(send(g, clock), 'perfect'); assert.equal(perfectStacks(g), n, `stack ${n}`); }
+  for (const n of [2, 3, 3]) { send(g, clock); ride(); assert.equal(send(g, clock), 'perfect'); catchIt(); assert.equal(perfectStacks(g), n, `stack ${n}`); }
   assert.ok(Math.abs(S.power - p0 * perfectScale(3)) < 1e-6 && Math.abs(perfectScale(3) - 1.3) < 1e-9, 'capped at +30%');
   // after the catch: inside `after` it is still perfect
   send(g, clock); while (S.mode !== 'follow') frame(g, clock); idle(g, clock, Math.floor(P.after / 1000 / DT) - 1); assert.equal(send(g, clock), 'perfect', 'just after the catch'); assert.equal(perfectStacks(g), 3);
@@ -205,8 +207,9 @@ test('save: additive at schema 14; exact resume mid-roll (with perfect stacks) a
     const cb = { t: A.clock.t }; for (let i = 0; i < 160; i++) { frame(A.g, A.clock); frame(B, cb); }
     assert.deepEqual(B.enemies.map((e: any) => Math.round(e.hp)), A.g.enemies.map((e: any) => Math.round(e.hp)), 'the same blows on the same foes'); assert.deepEqual(savedAtlas(B, cb.t), savedAtlas(A.g, A.clock.t));
   };
-  { const A = arena({ echoes: 2, foes: [[2.5, 0], [4, .5]] }); const S = A.g.atlas.stone; send(A.g, A.clock); while (!(S.mode === 'back' && eta(A.g) <= P.before - 25)) frame(A.g, A.clock); assert.equal(send(A.g, A.clock), 'perfect'); idle(A.g, A.clock, 9);
-    assert.equal(S.mode, 'out'); assert.equal(perfectStacks(A.g), 1); resume(A); }
+  const caught = () => { const A = arena({ echoes: 2, foes: [[2.5, 0], [4, .5]] }); const S = A.g.atlas.stone; send(A.g, A.clock); while (!(S.mode === 'back' && eta(A.g) <= P.before - 25)) frame(A.g, A.clock); assert.equal(send(A.g, A.clock), 'perfect'); idle(A.g, A.clock, 2); return A; };
+  { const A = caught(); assert.ok(A.g.atlas.queue.on && A.g.atlas.stone.mode === 'back', 'mid-catch: the held relaunch is saved'); resume(A); }
+  { const A = caught(); idle(A.g, A.clock, 9); assert.equal(A.g.atlas.stone.mode, 'out'); assert.equal(perfectStacks(A.g), 1, 'mid-roll with a perfect stack'); resume(A); }
   { const A = arena({ art: true, foes: [[2.5, 0], [3.5, .5]] }); A.g.atlas.hunger = ATLAS.hunger.need; for (let i = 0; i < 15 && !A.g.atlas.consume.on; i++) frame(A.g, A.clock, true); assert.ok(A.g.atlas.consume.on); idle(A.g, A.clock, 24); assert.ok(A.g.atlas.consume.nuked && A.g.atlas.consume.fired > 0); resume(A); }
   // another area: only the hunger comes along; an unknown record is dropped
   const A = arena({ art: true }); A.g.atlas.hunger = 5; send(A.g, A.clock); idle(A.g, A.clock, 5); const rec = savedAtlas(A.g, A.clock.t); const C: any = new Game(freshSave(), 0); C.save.equipment.primary = atlasItem(C.save); C.area = 'overworld';

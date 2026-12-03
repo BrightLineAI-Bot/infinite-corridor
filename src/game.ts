@@ -5760,7 +5760,7 @@ export class Game {
     noteArtPress(this); tesseractHarm(this.save, p, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost, as every swing
     const ms = ATLAS.roll.poseMs; this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null;
     const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.atlasRoll = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + ms; } // both hands thrust forward, empty-handed (Close View's Hammerfall pose)
-    if (did === "perfect") { this.message = `Perfect catch! +${Math.round((this.atlas?.perfect || 0) * ATLAS.perfect.per * 100)}%`; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
+    if (did === "perfect") { const n = Math.min(ATLAS.perfect.cap, (this.atlas?.perfect || 0) + (this.atlas?.stone?.mode === "back" ? 1 : 0)); this.message = `Perfect catch! +${Math.round(n * ATLAS.perfect.per * 100)}%`; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
     return did;
   }
   // Titan's Hunger: held past the grace with the hunger full (weapon-arts.ts tickWeaponArts). Its power is a normal hit's.
