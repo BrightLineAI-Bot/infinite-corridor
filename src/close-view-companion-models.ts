@@ -273,8 +273,30 @@ const rocketParts=(axis)=>{const P=(u,r)=>axis==='x'?[u,0,0,r]:[0,0,-u,r];return
   tube([P(-.14,.04),P(.1,.04)],zipBody,0,0,0,6),tube([P(.1,.04),P(.2,0)],zipNose,0,0,0,6),tube([P(-.14,.05),P(-.08,.05)],zipFin,0,0,0,4),
   tube([P(-.14,.03),P(-.32,0)],zipFlame,0,0,0,5)];};
 const zipRocket=rocketParts('x'),zipRocketFall=rocketParts('z');
+// The Atlas Stone lifted off Close View's floor (atlas-stone.ts drawAtlasEffects; Tim, 2026-12-03): weathered grey granite with
+// faint gold carved star-lines, a pale silver cratered moon, icy blue-white rings. Model +X its heading, +Z up, tiles; each within
+// the 256-triangle model budget (ATLAS_TRIANGLES, tests/atlas-stone.test.ts). The stone (radius ATLAS.stone.radius, standing on
+// the floor) has four roll frames (ATLAS_VIEW.close: `frames` of `frameRad`, the three star-line meridians' period, PI/3), so it
+// turns over as it rolls without a per-frame mesh.
+export const ATLAS_COLOURS=Object.freeze({granite:0x7d7a76,graniteDark:0x5a5753,gold:0xe8c25a,goldCore:0xfff1bf,moon:0xd4d8de,moonDark:0x8c929b,ring:0xbfe6ff,ringCore:0xf2fbff,flame:0xffb35a});
+const AC=ATLAS_COLOURS,AR=.62;
+const atlasStoneFrame=(roll)=>{const out=[part(ellipsoid(8,4),0,0,AR,AR,AR,AR,AC.granite,0,0,AR,0,true)];
+  const rot=(u,v,w)=>{const c=Math.cos(roll),sn=Math.sin(roll);return[(u*c+w*sn)*AR*1.02,v*AR*1.02,AR+(-u*sn+w*c)*AR*1.02];}; // about the axle (Y): the top rolls forward
+  for(let k=0;k<3;k++){const ph=k*Math.PI/3,pts=[];for(let i=0;i<=8;i++){const a=i*Math.PI*2/8,[x,y,z]=rot(Math.cos(a)*Math.cos(ph),Math.sin(a),Math.cos(a)*Math.sin(ph));pts.push([x,y,z,.022]);}out.push(lit(tube(pts,AC.gold,0,0,0,3)));} // the meridians through the axle
+  for(const [u,v,w] of [[.62,.3,.72],[-.3,.42,.86],[.48,-.5,.72],[-.7,.2,.68]]){const n=Math.hypot(u,v,w),[x,y,z]=rot(u/n,v/n,w/n);out.push(lit(part(ellipsoid(3,1),x,y,z,.045,.045,.045,AC.goldCore)));} // the carved stars
+  return out;};
+const atlasStone0=atlasStoneFrame(0),atlasStone1=atlasStoneFrame(Math.PI/12),atlasStone2=atlasStoneFrame(Math.PI/6),atlasStone3=atlasStoneFrame(Math.PI/4);
+const atlasMoon=[part(ellipsoid(6,3),0,0,.2,.2,.2,.2,AC.moon,0,0,.2,0,true),part(ellipsoid(4,1),.12,.08,.32,.06,.06,.02,AC.moonDark,0,0,.32,.5),part(ellipsoid(4,1),-.1,-.1,.3,.05,.05,.02,AC.moonDark,0,0,.3,-.4)];
+// The three rings (radius 1 at scale 1: atlas-stone.ts scales them by the rings' radius), tipped a little each, icy and lit.
+const atlasRings=[0,1,2].map((i)=>lit(ring(1-i*.14,0,.02-i*.003,12,i===1?AC.ringCore:AC.ring,.18*(i-1))));
+// One ring in flight (the awakened volley, Titan's Hunger's rings): a bright rim and its icy core, tipped toward its heading.
+const atlasRing=[lit(ring(1,0,.05,12,AC.ring,.35)),lit(ring(.85,0,.025,12,AC.ringCore,.35))];
+const atlasShard=[tube([[-.16,0,0,0],[0,0,0,.08],[.2,0,0,0]],AC.moon,0,0,0,4),lit(tube([[-.7,0,0,0],[-.3,0,0,.04],[-.1,0,0,0]],AC.ring,0,0,0,3))];
+const atlasMeteor=[part(ellipsoid(6,3),0,0,.16,.16,.16,.16,AC.moon,0,0,.16,0,true),lit(tube([[0,0,.3,.13],[.15,0,.8,.07],[.35,0,1.4,0]],AC.flame,0,0,0,5))];
+export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasMoon,atlasRings,atlasRing,atlasShard,atlasMeteor});
+export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATLAS_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
-  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS});
+  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 
