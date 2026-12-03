@@ -5756,13 +5756,20 @@ export class Game {
     const p = this.player; if (!(p.hp > 0)) return "none";
     const glyphs = this.glyphLoadout("melee"), d = this.artAim(dir), range = primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range;
     const boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, power = this.artPower(now) * (1 + (boxing?.damage || 0)) + this.imbueBonus(now);
-    const did = pressStone(this, now, d, power, range); if (did !== "launch" && did !== "perfect") return did;
+    const did = pressStone(this, now, d, power, range, this.atlasStrikeReach(now)); if (did !== "launch" && did !== "perfect") return did;
     noteArtPress(this); tesseractHarm(this.save, p, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost, as every swing
     const ms = ATLAS.roll.poseMs; this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null;
+    if (did === "perfect") { // the strike: the awakened Iron Fists' roundhouse kick, the impulse that sends it flying back out (both views read the fist pose)
+      const K = ATLAS.perfect.kickMs; p.attackUntil = now + K; p.fistVisualUntil = now + K; const v = stampAttackVisual(p, "fist", K, d);
+      if (v) { v.fistStep = 4; v.fistLead = "right"; v.awakenedArt = "roundhouse"; v.atlasStrike = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + K; }
+      const n = Math.min(ATLAS.perfect.cap, this.atlas?.perfect || 0); this.message = `Perfect strike! +${Math.round(n * ATLAS.perfect.per * 100)}%`; return did; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
     const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.atlasRoll = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + ms; } // both hands thrust forward, empty-handed (Close View's Hammerfall pose)
-    if (did === "perfect") { const n = Math.min(ATLAS.perfect.cap, (this.atlas?.perfect || 0) + (this.atlas?.stone?.mode === "back" ? 1 : 0)); this.message = `Perfect catch! +${Math.round(n * ATLAS.perfect.per * 100)}%`; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
     return did;
   }
+  // Her striking range for the perfect strike (ATLAS.perfect.reach): a melee reach, so it widens with Spellblade's reach and her
+  // attack reach (characterStats attackReach: the reach affixes, Long Arm, Ember Form's skill reach, constellation.ts SKILL_MELEE),
+  // as a punch's does.
+  atlasStrikeReach(now = this.lastUpdateNow || 0) { return (ATLAS.perfect.reach + (this.spellbladeOn(now) ? FIELD_PASSIVES.spellblade.reach : 0)) * (1 + Math.max(0, characterStats(this.save).attackReach || 0)); }
   // Titan's Hunger: held past the grace with the hunger full (weapon-arts.ts tickWeaponArts). Its power is a normal hit's.
   atlasConsumeBegin(now = this.lastUpdateNow || 0) {
     const p = this.player; if (!this.atlasOn() || !(p.hp > 0) || this.artBlocked(now) || !hungerFull(this)) return false;

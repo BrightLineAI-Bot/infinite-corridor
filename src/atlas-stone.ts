@@ -16,9 +16,12 @@
 // per-pass hit list cleared at the turn): out, and again home, recalled or not. A wall on the way out turns it about; a wall on
 // the way home and it rematerialises at her side. A blow is game.ts atlasBlow -> artBlow (the weapon's glyphs, on-hit Echoes, the
 // stagger; a MELEE source, so every melee-scoped buff reads it). Once caught, the next plain send waits `recoverMs`.
-// THE PERFECT CATCH (ATLAS.perfect): Attack from `before` ms before it reaches her to `after` ms after relaunches it at once (no
-// wait, no turn) and adds a stack of `per` power, up to `cap`; the launch carries it into all it makes (roll, moon, shard, rings,
-// volley; never the nuke). A plain send or the stone coming to rest (`after` passing with no press) loses the stacks.
+// THE PERFECT STRIKE (ATLAS.perfect; Tim, 2026-12-03: once the returning stone is within her striking range she kicks or
+// punches it right back out): while the stone rolls home, Attack with it within her striking range (`reach` tiles, centre to
+// centre, widened by her melee reach: game.ts atlasStrikeReach) kicks it straight back out from where it is, at once (no turn,
+// no wait), with a kick pose and an impact ring, and adds a stack of `per` power, up to `cap`; the launch carries it into all it
+// makes (roll, moon, shard, rings, volley; never the nuke). Coming home outside the range a press does nothing (and spoils
+// nothing). A stone that reaches her side unstruck has come to rest: the stacks are lost, and the next send is a plain one.
 // ECHO GLYPHS (Tim: Echo 1 a moon, Echo 2 three Saturn rings):
 // - THE MOON (ATLAS.moon; one Echo glyph or more): a small moon orbits the stone. Rolling, when it touches a foe it explodes
 //   (`blast`, every foe within its radius) and throws a meteor shard (ATLAS.shard) straight out from the stone through that foe:
@@ -65,10 +68,11 @@ export const ATLAS = Object.freeze({
   // Control (Tim, 2026-12-03): one stone. A press sends it out; a press while it rolls out recalls it, but never before it has
   // rolled `minRecall` tiles (an early press waits for it); it then stands `turn` s turning about and comes home. A press while it
   // comes home does nothing. Steady tapping is therefore out `minRecall`, the turn, and home (see the report's cadence table).
-  roll: Object.freeze({ range: 5, minRecall: 2.4, turn: .12, out: 9, back: 11, catch: .7, recoverMs: 160, share: .8, stun: .25, knock: .2, step: .2, maxBack: 3, hits: 12, poseMs: 320 }),
-  // The perfect catch (Tim, 2026-12-03): a press from `before` ms before the stone reaches her to `after` ms after relaunches it at
-  // once; each in a row adds `per` to the launch's power, up to `cap` stacks; lost when it comes to rest at her side.
-  perfect: Object.freeze({ before: 150, after: 100, per: .1, cap: 3 }),
+  roll: Object.freeze({ range: 5, minRecall: 2.4, turn: .12, out: 9, back: 11, catch: .5, recoverMs: 160, share: .8, stun: .25, knock: .2, step: .2, maxBack: 3, hits: 12, poseMs: 320 }),
+  // The perfect strike (Tim, 2026-12-03): a press while the stone comes home within `reach` tiles of her (her striking range,
+  // widened by melee reach) kicks it back out at once; each in a row adds `per` to the launch's power, up to `cap` stacks; lost
+  // when it reaches her side unstruck. `ring`: the impact's shockwave (tiles, s).
+  perfect: Object.freeze({ reach: 2.1, per: .1, cap: 3, kickMs: 260, ring: Object.freeze({ radius: 1, life: .3 }) }),
   moon: Object.freeze({ orbit: 1.02, radius: .2, spin: 5.5, tilt: .55, reform: .7, blast: Object.freeze({ radius: .85, share: .4, stun: .15 }) }),
   shard: Object.freeze({ speed: 12, range: 4, radius: .25, pierce: 2, share: .3, stun: .08, burst: Object.freeze({ radius: .95, share: .3 }) }),
   // The rings: `rest` (round the stone at rest) to `max` at full range; `share` a ring blow; `freeze` each blow's touch on the
@@ -142,11 +146,10 @@ const freshMeteor = () => liftedRecord({ on: false, seq: 0, wait: 0, fall: 0, x:
 const freshFlash = () => liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" });
 export function createAtlasState(where = "") {
   const P = ATLAS.pools;
-  return { where, seq: 0, launches: 0, hunger: 0, gain: 0, hx: 1, hy: 0, lx: NaN, ly: NaN, perfect: 0, rest: 1e3, caughtFresh: false, readyAt: 0,
+  return { where, seq: 0, launches: 0, hunger: 0, gain: 0, hx: 1, hy: 0, lx: NaN, ly: NaN, perfect: 0, readyAt: 0,
     stone: liftedRecord({ mode: "follow", x: NaN, y: NaN, dx: 1, dy: 0, left: 0, trav: 0, recall: false, turnT: 0, range: ATLAS.roll.range, roll: 0, power: 0, backT: 0, born: 0, n: 0, hits: hitList() }),
     moon: liftedRecord({ on: true, a: 0, cool: 0, x: 0, y: 0, z: 0 }),
     rings: liftedRecord({ r: ATLAS.rings.rest, cool: 0, spin: 0, n: 0, hits: hitList() }),
-    queue: { on: false, dx: 1, dy: 0, power: 0, range: ATLAS.roll.range }, // a perfect press made before it reached her, held for the catch
     consume: { on: false, t: 0, x: 0, y: 0, power: 0, rr: 0, nuked: false, fired: 0, next: 0, tid: "", target: null },
     shards: Array.from({ length: P.shards }, freshShard), flying: Array.from({ length: P.rings }, freshRing),
     meteors: Array.from({ length: P.meteors }, freshMeteor), flashes: Array.from({ length: P.flashes }, freshFlash),
@@ -193,48 +196,37 @@ function blast(game, K, x, y, r, amount, now, stun, kind = "plain") {
   return n;
 }
 
-// ---------------------------------------------------------------- Attack (game.ts atlasPress): send, recall, the perfect catch
+// ---------------------------------------------------------------- Attack (game.ts atlasPress): send, recall, the perfect strike
 // The press, by where the one stone is (Tim, 2026-12-03):
-// - at her side: sent out (once the catch's `recoverMs` has passed); inside the perfect window after it was caught, a perfect
-//   relaunch (no wait);
+// - at her side: sent out (once the catch's `recoverMs` has passed), a plain launch;
 // - rolling out: recalled (it turns about once it has rolled `minRecall` tiles; an earlier press waits for that);
-// - turning about, or coming home outside the perfect window: nothing (and nothing is spoiled: a later press may still be perfect);
-// - coming home within `perfect.before` ms of reaching her: the perfect relaunch, held until it reaches her (so it still rolls home
-//   through its foes) and then sent straight back out along the aim of the press, with no turn and no wait.
-// A perfect relaunch adds a stack of the perfect buff (ATLAS.perfect: `per` more power a stack, up to `cap` stacks), carried by
-// that launch into everything it makes (the roll, the moon, the shards, the rings, the volley); the stacks are lost when the stone
-// comes to rest at her side (the window after its catch passes with no press). Returns what the press did.
-export function pressStone(game, now, d, power, range = ATLAS.roll.range) {
-  const K = atlasState(game), S = K.stone, R = ATLAS.roll, P = ATLAS.perfect, p = game.player; if (K.where !== whereOf(game)) resetArea(game, K);
+// - turning about, or coming home beyond her striking range: nothing (and nothing is spoiled: a later press may still strike);
+// - coming home within `strike` tiles (ATLAS.perfect.reach widened by her melee reach): the perfect strike, kicked straight back
+//   out from where it is along the aim, with a stack of the perfect buff.
+// Returns what the press did: "launch", "recall", "perfect" or "none".
+export function pressStone(game, now, d, power, range = ATLAS.roll.range, strike = ATLAS.perfect.reach) {
+  const K = atlasState(game), S = K.stone, R = ATLAS.roll, p = game.player; if (K.where !== whereOf(game)) resetArea(game, K);
   if (!p || K.consume.on || S.mode === "gone") return "none";
   if (S.mode === "out") { if (S.trav >= R.minRecall - 1e-9) turnAbout(K); else S.recall = true; return "recall"; }
   if (S.mode === "turn") return "none";
   if (S.mode === "back") {
-    const eta = Math.max(0, Math.hypot(cx(p) - S.x, cy(p) - S.y) - R.catch) / R.back * 1000;
-    if (eta > P.before) return "none"; // too early: ignored (Tim: it must not spoil a perfect press to come)
-    if (K.queue.on) return "none"; // already caught in time
-    // In the window: the relaunch is held until it reaches her (it still rolls home through its foes), then goes at once.
-    const Q = K.queue, dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, m = Math.hypot(dx, dy) || 1;
-    Q.on = true; Q.dx = dx / m; Q.dy = dy / m; Q.power = Math.max(0, Number(power) || 0); Q.range = Math.max(1, Number(range) || R.range); return "perfect";
+    if (Math.hypot(cx(p) - S.x, cy(p) - S.y) > Math.max(R.catch, Number(strike) || 0) + 1e-9) return "none"; // beyond her reach: ignored (it must not spoil the strike to come)
+    return launch(game, K, now, d, power, range, true) ? "perfect" : "none";
   }
-  const fresh = K.caughtFresh && K.rest * 1000 <= P.after; // mode follow
-  if (fresh) return launch(game, K, now, d, power, range, true) ? "perfect" : "none";
   if (now < K.readyAt) return "none";
   return launch(game, K, now, d, power, range, false) ? "launch" : "none";
 }
 function launch(game, K, now, d, power, range, perfect) {
   const S = K.stone, p = game.player, P = ATLAS.perfect;
-  K.perfect = perfect ? Math.min(P.cap, K.perfect + 1) : 0; K.caughtFresh = false; K.rest = 0;
+  K.perfect = perfect ? Math.min(P.cap, K.perfect + 1) : 0;
   const dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, m = Math.hypot(dx, dy) || 1;
-  S.mode = "out"; S.dx = dx / m; S.dy = dy / m; S.x = cx(p) + S.dx * .55; S.y = cy(p) + S.dy * .55; S.range = Math.max(1, Number(range) || ATLAS.roll.range); S.left = S.range; S.trav = 0; S.recall = false; S.turnT = 0;
+  S.mode = "out"; S.dx = dx / m; S.dy = dy / m; if (!perfect) { S.x = cx(p) + S.dx * .55; S.y = cy(p) + S.dy * .55; } // a strike sends it on from where she met it
+  S.range = Math.max(1, Number(range) || ATLAS.roll.range); S.left = S.range; S.trav = 0; S.recall = false; S.turnT = 0;
   S.power = Math.max(0, Number(power) || 0) * perfectScale(K.perfect); S.backT = 0; S.born = 0; clearHits(S); clearHits(K.rings); K.gain = 0; K.launches++;
-  if (perfect) flash(K, "perfect", S.x, S.y, ATLAS.stone.radius * 1.6, .32);
+  if (perfect) flash(K, "perfect", S.x, S.y, P.ring.radius, P.ring.life); // the impact
   if (awakenedStone(game) && K.rings.cool <= 0) volley(game, K, now);
   return true;
 }
-// The held perfect relaunch, the moment it reaches her.
-function relaunch(game, K, now) { const Q = K.queue; Q.on = false; PD.x = Q.dx; PD.y = Q.dy; launch(game, K, now, PD, Q.power, Q.range, true); }
-const PD = { x: 1, y: 0 };
 export const perfectScale = (n) => 1 + ATLAS.perfect.per * Math.max(0, Math.min(ATLAS.perfect.cap, Math.floor(Number(n) || 0)));
 export const perfectStacks = (game) => Math.max(0, Math.floor(Number(game?.atlas?.perfect) || 0));
 // Bowls the stone out along `d` (tests and the harness: a plain send from rest, whatever the catch's wait).
@@ -279,7 +271,7 @@ export function consumeStone(game, now, power, rr = 0) {
   const C = K.consume, m = targets(game, K, cx(p), cy(p), 1);
   Object.assign(C, { on: true, t: 0, x: cx(p), y: cy(p), power: Math.max(0, Number(power) || 0), rr: Number(rr) || 0, nuked: false, fired: 0, next: 0, target: m ? K.foes[0] : null, tid: m ? String(K.foes[0].id ?? "") : "" });
   const S = K.stone; if (S.mode !== "gone") flash(K, "absorb", S.x, S.y, ATLAS.stone.radius, ATLAS.hunger.windup);
-  S.mode = "gone"; clearHits(S); K.moon.on = false; K.hunger = 0; K.gain = 0; K.queue.on = false;
+  S.mode = "gone"; clearHits(S); K.moon.on = false; K.hunger = 0; K.gain = 0;
   return true;
 }
 function consumeTick(game, K, t, now) {
@@ -358,7 +350,6 @@ function tickStone(game, K, t, now) {
     if (d > St.snap) { S.x = tx; S.y = ty; }
     else if (d > 1e-4) { const step = Math.min(d, (St.follow + St.catchUp * d) * t); S.x += vx / d * step; S.y += vy / d * step; S.dx = vx / d; S.dy = vy / d; S.roll += step / St.radius; }
     K.rings.r = ATLAS.rings.rest;
-    K.rest += t; if (K.rest * 1000 > ATLAS.perfect.after) { K.caughtFresh = false; K.perfect = 0; } // at rest at her side: the perfect stacks are lost
     return;
   }
   if (S.mode === "turn") { S.turnT -= t; S.roll += t * 2; if (S.turnT <= 0) { S.mode = "back"; S.turnT = 0; } moonAt(K); return; } // turning about where it stopped
@@ -374,7 +365,7 @@ function tickStone(game, K, t, now) {
     } else {
       const d = Math.min(R.step, left); left -= d;
       const hx = cx(p) - S.x, hy = cy(p) - S.y, hd = Math.hypot(hx, hy);
-      if (hd <= R.catch) { caught(game, K, now); if (K.queue.on) relaunch(game, K, now); break; }
+      if (hd <= R.catch) { caught(game, K, now); break; }
       S.dx = hx / hd; S.dy = hy / hd; const nx = S.x + S.dx * Math.min(d, hd), ny = S.y + S.dy * Math.min(d, hd);
       if (!open(game, nx, ny)) { caught(game, K, now, true); break; } // a wall on the way home: it rematerialises at her side
       S.x = nx; S.y = ny; S.roll += d / St.radius; moonAt(K); ringAt(game, K, p);
@@ -388,8 +379,8 @@ const moonAt = (K) => { const M = ATLAS.moon, S = K.stone, a = K.moon.a; K.moon.
 function ringAt(game, K, p) { const S = K.stone; K.rings.r = ringsOn(game) && !awakenedStone(game) ? ringRadius(Math.hypot(S.x - cx(p), S.y - cy(p)), S.range) : ATLAS.rings.rest; }
 function caught(game, K, now, remade = false) {
   const S = K.stone, p = game.player; S.mode = "follow"; S.left = 0; S.backT = 0; S.trav = 0; S.recall = false; clearHits(S); clearHits(K.rings); K.rings.r = ATLAS.rings.rest;
-  K.rest = 0; K.caughtFresh = !remade; K.readyAt = now + ATLAS.roll.recoverMs * (typeof game.atlasRecoverScale === "function" ? game.atlasRecoverScale() : 1);
-  if (remade && p) { const [x, y] = restSpot(K, p); S.x = x; S.y = y; S.born = ATLAS.stone.born; K.perfect = 0; K.queue.on = false; flash(K, "remat", x, y, ATLAS.stone.radius * 1.8, .4); }
+  K.perfect = 0; K.readyAt = now + ATLAS.roll.recoverMs * (typeof game.atlasRecoverScale === "function" ? game.atlasRecoverScale() : 1);
+  if (remade && p) { const [x, y] = restSpot(K, p); S.x = x; S.y = y; S.born = ATLAS.stone.born; flash(K, "remat", x, y, ATLAS.stone.radius * 1.8, .4); }
 }
 function tickShard(game, K, q, t, now) {
   const Sh = ATLAS.shard, step = Sh.speed * t, n = Math.max(1, Math.ceil(step / ATLAS.roll.step)), d = Math.min(q.left, step) / n;
@@ -438,7 +429,7 @@ function tickMeteor(game, K, q, t, now) {
 function resetArea(game, K) { // a new area: everything in flight goes; the stone is simply at her side; the hunger is kept
   for (const q of K.shards) { q.on = false; clearHits(q); } for (const q of K.flying) { q.on = false; q.target = null; clearHits(q); } for (const q of K.meteors) { q.on = false; q.target = null; }
   for (const f of K.flashes) f.life = 0; K.consume.on = false; K.consume.target = null;
-  const S = K.stone; S.mode = "follow"; S.x = NaN; S.y = NaN; S.trav = 0; S.recall = false; S.turnT = 0; clearHits(S); K.caughtFresh = false; K.rest = 1e3; K.perfect = 0; K.queue.on = false; clearHits(K.rings); K.moon.on = true; K.moon.cool = 0; K.rings.cool = 0; K.rings.r = ATLAS.rings.rest; K.lx = NaN; K.ly = NaN;
+  const S = K.stone; S.mode = "follow"; S.x = NaN; S.y = NaN; S.trav = 0; S.recall = false; S.turnT = 0; clearHits(S); K.perfect = 0; clearHits(K.rings); K.moon.on = true; K.moon.cool = 0; K.rings.cool = 0; K.rings.r = ATLAS.rings.rest; K.lx = NaN; K.ly = NaN;
   K.where = whereOf(game);
 }
 // Every frame (game.ts update). Runs on dt; nothing is allocated.
@@ -468,7 +459,7 @@ const r3 = (v) => Math.round((Number(v) || 0) * 1e6) / 1e6;
 const ids = (q) => q.hits.slice(0, q.n).map(String);
 export function savedAtlas(game, now = Number(game?.lastUpdateNow) || 0) {
   const K = game?.atlas; if (!K || !atlasWorn(game.save)) return null; const S = K.stone, C = K.consume;
-  const out = { v: 1, where: K.where, launches: K.launches, hunger: r3(K.hunger), gain: r3(K.gain), hx: r3(K.hx), hy: r3(K.hy), perfect: K.perfect, rest: r3(Math.min(K.rest, 1e3)), fresh: K.caughtFresh, queue: K.queue.on ? { dx: r3(K.queue.dx), dy: r3(K.queue.dy), power: r3(K.queue.power), range: r3(K.queue.range) } : null, ready: r3(Math.max(0, K.readyAt - (Number(now) || 0))),
+  const out = { v: 1, where: K.where, launches: K.launches, hunger: r3(K.hunger), gain: r3(K.gain), hx: r3(K.hx), hy: r3(K.hy), perfect: K.perfect, ready: r3(Math.max(0, K.readyAt - (Number(now) || 0))),
     stone: { mode: S.mode, x: Number.isFinite(S.x) ? r3(S.x) : null, y: Number.isFinite(S.y) ? r3(S.y) : null, dx: r3(S.dx), dy: r3(S.dy), left: r3(S.left), trav: r3(S.trav), recall: S.recall, turnT: r3(S.turnT), range: r3(S.range), roll: r3(S.roll % (Math.PI * 2)), power: r3(S.power), backT: r3(S.backT), born: r3(S.born), hits: ids(S) },
     moon: { on: K.moon.on, a: r3(K.moon.a), cool: r3(K.moon.cool) }, rings: { r: r3(K.rings.r), cool: r3(K.rings.cool), spin: r3(K.rings.spin), hits: ids(K.rings) },
     shards: K.shards.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), power: r3(q.power), hits: ids(q) })),
@@ -486,8 +477,7 @@ export function restoreAtlas(game, r, now = Number(game?.lastUpdateNow) || 0) {
   K.hunger = num(r.hunger, 0, ATLAS.hunger.need); K.gain = num(r.gain, 0, ATLAS.hunger.perRoll); K.launches = Math.floor(num(r.launches, 0, 1e9));
   const hm = Math.hypot(Number(r.hx) || 0, Number(r.hy) || 0); if (hm > 1e-6) { K.hx = r.hx / hm; K.hy = r.hy / hm; }
   if (r.where !== K.where) return K; // another area: only the hunger comes along
-  K.perfect = Math.floor(num(r.perfect, 0, ATLAS.perfect.cap)); K.rest = num(r.rest, 0, 1e3, 1e3); K.caughtFresh = r.fresh === true;
-  if (plain(r.queue) && Number.isFinite(r.queue.dx) && Number.isFinite(r.queue.dy)) Object.assign(K.queue, { on: true, dx: r.queue.dx, dy: r.queue.dy, power: num(r.queue.power, 0, 1e9), range: num(r.queue.range, 1, ATLAS.roll.range * 4, ATLAS.roll.range) }); K.readyAt = (Number(now) || 0) + num(r.ready, 0, ATLAS.roll.recoverMs * 3);
+  K.perfect = Math.floor(num(r.perfect, 0, ATLAS.perfect.cap)); K.readyAt = (Number(now) || 0) + num(r.ready, 0, ATLAS.roll.recoverMs * 3);
   const s = plain(r.stone) ? r.stone : {}, S = K.stone, R = ATLAS.roll;
   if (["follow", "out", "turn", "back", "gone"].includes(s.mode) && Number.isFinite(s.x) && Number.isFinite(s.y)) {
     S.mode = s.mode; S.x = s.x; S.y = s.y; const m = Math.hypot(Number(s.dx) || 0, Number(s.dy) || 0) || 1; S.dx = (Number(s.dx) || 1) / m; S.dy = (Number(s.dy) || 0) / m;
@@ -621,6 +611,13 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
         ctx.globalAlpha = .9 * k; ctx.strokeStyle = L.nukeCore; ctx.lineWidth = Math.max(3, s * .16 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
         ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + .13, r0 = R * .2, r1 = R * (i % 2 ? .7 : 1.05); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * .62); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 * .62); } ctx.stroke(); // star-lines thrown out
         if (e < .25) { ctx.globalAlpha = 1 - e * 4; ctx.fillStyle = L.nukeCore; ctx.beginPath(); ctx.arc(x, y - s * .5 * up, f.r * s * .45, 0, 7); ctx.fill(); } // the white-gold flash at its heart
+        continue; }
+      if (f.kind === "perfect") { // the strike's impact: a white-gold shockwave ring thrown out from the stone and star sparks (still: one calm ring)
+        const R = f.r * s * (still ? .8 : .3 + .9 * Math.sqrt(e)), lift = s * ATLAS.stone.radius * .6 * up; ctx.globalAlpha = .9 * k; ctx.strokeStyle = L.goldCore; ctx.lineWidth = Math.max(2, s * .12 * k); ctx.beginPath(); ctx.ellipse(x, y - lift, R, R * .62, 0, 0, 7); ctx.stroke();
+        ctx.globalAlpha = .55 * k; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.ellipse(x, y - lift, R * .7, R * .7 * .62, 0, 0, 7); ctx.stroke();
+        if (!still) { ctx.fillStyle = L.goldCore; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .4, d = R * (1.05 + .25 * e); ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y - lift + Math.sin(a) * d * .62, Math.max(1, s * .05), 0, 7); ctx.fill(); } }
+        if (e < .3) { ctx.globalAlpha = (1 - e / .3) * .8; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(x, y - lift, f.r * s * .35, 0, 7); ctx.fill(); }
+        if (floor) liftedView(floor, f, "skyShock", f.x, f.y, ATLAS.stone.radius * .6, f.x, f.r * (still ? .8 : .3 + .9 * Math.sqrt(e)), 1, t);
         continue; }
       const col = f.kind === "moon" || f.kind === "shard" || f.kind === "meteor" ? L.moonHi : f.kind === "ring" ? L.ring : L.gold, R = f.r * s * (still ? 1 : .5 + .6 * e);
       ctx.globalAlpha = .45 * k; ctx.fillStyle = f.kind === "ring" ? L.ice : f.kind === "remat" || f.kind === "absorb" ? L.gold : f.kind === "meteor" ? "#ffb35a" : L.moon; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();

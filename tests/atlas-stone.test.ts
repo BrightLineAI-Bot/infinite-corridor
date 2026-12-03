@@ -1,6 +1,7 @@
 // The Atlas Stone (Tim, 2026-12-03): a Might primary, a great stone sphere about the Wayfarer's height across that rolls behind
 // her. Attack bowls the one stone out and back (each foe struck once a pass); a press while it rolls out recalls it after a
-// minimum distance; a press as it comes home relaunches it at once with a stacking damage buff (the perfect catch). Echo 1: a
+// minimum distance; a press as it comes home within her striking range kicks it straight back out with a stacking damage buff
+// (the perfect strike; the range widens with her melee reach). Echo 1: a
 // moon that bursts into a piercing meteor shard; Echo 2: rings that widen with distance, ice (the Great Sweep's freeze).
 // Awakened: the rings fly off in three directions each launch and grow back. Titan's Hunger: hits fill a hunger; full, a held
 // Attack consumes the stone (a blast, the rings at her target, a rain of meteors), then it all comes back. Numbers: ATLAS.
@@ -43,8 +44,8 @@ const dist = (g: any) => Math.hypot(g.atlas.stone.x - cx(g), g.atlas.stone.y - c
 function spy(g: any) { const log: any[] = []; const own = g.atlasBlow.bind(g); g.atlasBlow = (e: any, amount: number, now: number, kind: string, ...rest: any[]) => { log.push({ id: e.id, kind, amount, mode: g.atlas.stone.mode }); return own(e, amount, now, kind, ...rest); }; return log; }
 // Runs until the stone is home (caught), at most `n` frames; returns the frames it took.
 function home(g: any, clock: any, n = 400) { for (let i = 0; i < n; i++) { frame(g, clock); if (g.atlas.stone.mode === 'follow') return i + 1; } return -1; }
-// The ms until the coming-home stone is caught (the rule pressStone reads).
-const eta = (g: any) => Math.max(0, dist(g) - R.catch) / R.back * 1000;
+// Rides the stone until it comes home within `lo`..`hi` tiles of her (the distance pressStone reads).
+function ride(g: any, clock: any, lo: number, hi: number) { const S = g.atlas.stone; for (let i = 0; i < 400; i++) { if (S.mode === 'back' && dist(g) <= hi && dist(g) > lo) return dist(g); frame(g, clock); } throw new Error('never came home in range'); }
 function recorder() {
   const calls = { arc: 0, nan: 0 }, noop = () => {}, grad = { addColorStop: noop };
   const check = (args: any[]) => { for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) calls.nan++; };
@@ -56,7 +57,7 @@ test('the weapon: one frozen table; a Might primary, never held; its art, awaken
   assert.ok([ATLAS, ATLAS.roll, ATLAS.perfect, ATLAS.moon, ATLAS.shard, ATLAS.rings, ATLAS.volley, ATLAS.hunger, ATLAS.hunger.nuke, ATLAS.hunger.meteors, ATLAS.pools, ATLAS_FIND, ATLAS_VIEW].every(Object.isFrozen));
   assert.equal(weaponKey(w), 'atlas-stone'); assert.equal(weaponScaling(w), 'might'); assert.ok(isAtlasStone(w) && isValidItem(w)); assert.equal(primaryCarryKind(w), 'atlas');
   assert.equal(primaryProfile(w).range, R.range, 'its Reach is the roll\'s'); assert.equal(CLOSE_VIEW_HELD_GEAR.atlas.grip, 'one');
-  assert.ok(R.minRecall < R.range && R.turn > 0 && P.before > 0 && P.after > 0 && P.cap * P.per <= .3 + 1e-9);
+  assert.ok(R.minRecall < R.range && R.turn > 0 && P.reach > R.catch && P.cap * P.per <= .3 + 1e-9);
   assert.ok(['gear:atlas-stone', 'field:titans-hunger', 'awakened:ring-volley'].every((id) => PROGRESSION_ROWS.some((r: any) => r.id === id)));
   assert.equal(WEAPON_ARTS.arts['titans-hunger'].weapon, 'atlas-stone'); assert.equal(WEAPON_ARTS.arts['titans-hunger'].held, true); assert.equal(AWAKENED_ARTS.moves['ring-volley'].passive, 'titans-hunger');
   assert.ok(TOOL_FORMS['titans-hunger'].text.includes('Atlas Stone')); assert.equal(FOUND_LOOT['atlas-stone'].field, 'atlasStone'); assert.equal(FOUND_LOOT['atlas-stone'].stream, 'atlas-stone-loot:v1');
@@ -85,7 +86,7 @@ test('the roll: one press sends it to full range and home; each foe on its line 
   assert.equal(log.filter((q) => q.id === 'foe-2').length, 0, 'off its line: untouched');
   const t = frames * DT; assert.ok(Math.abs(t - (rollSeconds(R.range) + R.turn)) < .1, `out, turn and home in ${t.toFixed(2)} s`);
   assert.ok(src.length > 0 && src.every((q) => isMeleeSource(q)), 'every roll hit is a melee source');
-  idle(g, clock, Math.ceil(P.after / 1000 / DT) + 1); assert.ok(P.after < R.recoverMs); assert.equal(send(g, clock), 'none', 'caught, past the perfect window: the wait (recoverMs) before a plain send'); idle(g, clock, Math.ceil(R.recoverMs / 1000 / DT)); assert.equal(send(g, clock), 'launch');
+  assert.equal(send(g, clock), 'none', 'caught: the wait (recoverMs) before a plain send'); idle(g, clock, Math.ceil(R.recoverMs / 1000 / DT)); assert.equal(send(g, clock), 'launch');
   // it goes through primaryAttack too (Attack), with no swing and no cadence of the tool's
   idle(g, clock, 400); g.attackAction = 'attack'; try { g.primaryAttack(clock.t, { x: 1, y: 0 }); } finally { g.attackAction = null; } assert.equal(g.atlas.stone.mode, 'out', 'Attack sends it');
   assert.equal(g.player.attackReadyAt || 0, 0, 'the tool\'s shared cooldown is never set by it');
@@ -124,24 +125,28 @@ test('cadence: steady tapping sends it at a decent pace, slower than the Iron Fi
   assert.ok(steady >= 50 && steady <= 140, `sends a minute, tapping: ${steady}`); assert.ok(steady < 200, 'below the Iron Fists (about 200 presses a minute)'); assert.ok(steady > 52, 'above the Sky Crash (about 52 slams a minute)');
 });
 
-test('the perfect catch: a press in the window relaunches at once with +10% a stack (up to +30%); just outside it does not; a late send or rest resets', () => {
-  const { g, clock } = arena({ foes: [] }); const S = g.atlas.stone, K = g.atlas;
-  const ride = () => { while (!(S.mode === 'back' && eta(g) <= P.before - 25)) frame(g, clock); };
-  const catchIt = () => { let n = 0; while (S.mode === 'back' && n++ < 20) frame(g, clock); assert.ok(n <= Math.ceil(P.before / 1000 / DT) + 1, `caught within the window (${n} frames)`); };
+test('the perfect strike: a press while it comes home within her striking range kicks it back out with +10% a stack (up to +30%); just outside does nothing; at rest a plain send', () => {
+  const { g, clock } = arena({ foes: [] }); const S = g.atlas.stone, K = g.atlas, reach = g.atlasStrikeReach(clock.t);
+  assert.ok(Math.abs(reach - P.reach) < 1e-9, `no reach bonus: the base range (${reach})`);
   send(g, clock); frame(g, clock); send(g, clock); const p0 = S.power;
-  while (!(S.mode === 'back' && eta(g) <= P.before + 60)) frame(g, clock); assert.ok(eta(g) > P.before);
-  assert.equal(send(g, clock), 'none', 'just before the window: ignored'); assert.equal(S.mode, 'back', 'and nothing spoiled');
-  ride(); assert.equal(send(g, clock), 'perfect'); assert.equal(S.mode, 'back', 'held: it still rolls home through its foes'); assert.equal(send(g, clock), 'none', 'one catch');
-  catchIt(); assert.equal(S.mode, 'out', 'relaunched the moment it reached her, no turn, no wait'); assert.equal(perfectStacks(g), 1); assert.ok(Math.abs(S.power - p0 * 1.1) < 1e-6, '+10%');
-  assert.ok(K.flashes.some((f: any) => f.kind === 'perfect' && f.life > 0), 'a flash');
-  for (const n of [2, 3, 3]) { send(g, clock); ride(); assert.equal(send(g, clock), 'perfect'); catchIt(); assert.equal(perfectStacks(g), n, `stack ${n}`); }
+  ride(g, clock, reach + .02, reach + .3); assert.equal(send(g, clock), 'none', 'just outside her range: nothing'); assert.equal(S.mode, 'back', 'and nothing spoiled'); assert.equal(perfectStacks(g), 0);
+  const d0 = ride(g, clock, R.catch + .3, reach); const at = [S.x, S.y]; assert.equal(send(g, clock), 'perfect', `inside her range (${d0.toFixed(2)} tiles)`);
+  assert.equal(S.mode, 'out', 'kicked straight back out'); assert.deepEqual([S.x, S.y], at, 'from where she met it'); assert.equal(perfectStacks(g), 1); assert.ok(Math.abs(S.power - p0 * 1.1) < 1e-6, '+10%');
+  assert.ok(K.flashes.some((f: any) => f.kind === 'perfect' && f.life > 0), 'the impact'); const v = g.player.attackVisual; assert.ok(v && v.profile === 'fist' && v.atlasStrike, 'the kick pose');
+  assert.equal(send(g, clock), 'recall', 'rolling out again: a press is a recall, not another strike');
+  for (const n of [2, 3, 3]) { ride(g, clock, R.catch + .3, reach); assert.equal(send(g, clock), 'perfect'); assert.equal(perfectStacks(g), n, `stack ${n}`); send(g, clock); }
   assert.ok(Math.abs(S.power - p0 * perfectScale(3)) < 1e-6 && Math.abs(perfectScale(3) - 1.3) < 1e-9, 'capped at +30%');
-  // after the catch: inside `after` it is still perfect
-  send(g, clock); while (S.mode !== 'follow') frame(g, clock); idle(g, clock, Math.floor(P.after / 1000 / DT) - 1); assert.equal(send(g, clock), 'perfect', 'just after the catch'); assert.equal(perfectStacks(g), 3);
-  // too late: it came to rest, the stacks are lost, and the next send is a plain one
-  send(g, clock); home(g, clock); idle(g, clock, Math.ceil(P.after / 1000 / DT) + 2); assert.equal(perfectStacks(g), 0, 'at rest: lost'); idle(g, clock, 10); assert.equal(send(g, clock), 'launch'); assert.ok(Math.abs(S.power - p0) < 1e-6, 'a plain send: no buff');
-  // a mistimed send (after the window, from rest) resets stacks it held
-  K.perfect = 2; K.caughtFresh = false; K.rest = 1; S.mode = 'follow'; K.readyAt = 0; assert.equal(send(g, clock), 'launch'); assert.equal(perfectStacks(g), 0, 'a mistimed press resets');
+  // missed: it reaches her side and comes to rest; the stacks are lost and the next send is a plain one
+  home(g, clock); assert.equal(perfectStacks(g), 0, 'at her side: lost'); assert.equal(send(g, clock), 'none', 'the wait'); idle(g, clock, Math.ceil(R.recoverMs / 1000 / DT) + 1);
+  assert.equal(send(g, clock), 'launch', 'from rest: an ordinary send'); assert.ok(Math.abs(S.power - p0) < 1e-6, 'no buff'); assert.notEqual(g.player.attackVisual.profile, 'fist', 'the bowl, not the kick');
+});
+
+test('the strike range is her melee reach: a reach bonus (affixes, Ember Form, Long Arm) widens the window', () => {
+  const plain = arena({ foes: [] }), long = arena({ foes: [] }); long.s.equipment.primary.affixes = [...(long.s.equipment.primary.affixes || []), { id: 'reach', value: .5 }];
+  const r0 = plain.g.atlasStrikeReach(plain.clock.t), r1 = long.g.atlasStrikeReach(long.clock.t); assert.ok(r1 > r0 + .5, `wider: ${r0.toFixed(2)} -> ${r1.toFixed(2)} tiles`);
+  const mid = (r0 + r1) / 2;
+  for (const [A, want] of [[plain, 'none'], [long, 'perfect']] as const) { send(A.g, A.clock); frame(A.g, A.clock); send(A.g, A.clock); ride(A.g, A.clock, r0 + .05, mid + .1); assert.equal(send(A.g, A.clock), want, `at ${dist(A.g).toFixed(2)} tiles`); }
+  const src = readFileSync('src/game.ts', 'utf8'); assert.match(src, /atlasStrikeReach\([^)]*\) \{ return \(ATLAS\.perfect\.reach[^\n]*characterStats\(this\.save\)\.attackReach/, 'the base range times her melee reach (skill, affix and Long Arm reach)');
 });
 
 test('the moon (one Echo glyph): rolling, it bursts on a foe and throws a meteor shard that pierces two, flies its range and bursts at its end', () => {
@@ -207,9 +212,9 @@ test('save: additive at schema 14; exact resume mid-roll (with perfect stacks) a
     const cb = { t: A.clock.t }; for (let i = 0; i < 160; i++) { frame(A.g, A.clock); frame(B, cb); }
     assert.deepEqual(B.enemies.map((e: any) => Math.round(e.hp)), A.g.enemies.map((e: any) => Math.round(e.hp)), 'the same blows on the same foes'); assert.deepEqual(savedAtlas(B, cb.t), savedAtlas(A.g, A.clock.t));
   };
-  const caught = () => { const A = arena({ echoes: 2, foes: [[2.5, 0], [4, .5]] }); const S = A.g.atlas.stone; send(A.g, A.clock); while (!(S.mode === 'back' && eta(A.g) <= P.before - 25)) frame(A.g, A.clock); assert.equal(send(A.g, A.clock), 'perfect'); idle(A.g, A.clock, 2); return A; };
-  { const A = caught(); assert.ok(A.g.atlas.queue.on && A.g.atlas.stone.mode === 'back', 'mid-catch: the held relaunch is saved'); resume(A); }
-  { const A = caught(); idle(A.g, A.clock, 9); assert.equal(A.g.atlas.stone.mode, 'out'); assert.equal(perfectStacks(A.g), 1, 'mid-roll with a perfect stack'); resume(A); }
+  const struck = () => { const A = arena({ echoes: 2, foes: [[2.5, 0], [4, .5]] }); send(A.g, A.clock); ride(A.g, A.clock, R.catch + .3, A.g.atlasStrikeReach(A.clock.t)); assert.equal(send(A.g, A.clock), 'perfect'); idle(A.g, A.clock, 2); return A; };
+  { const A = struck(); assert.equal(A.g.atlas.stone.mode, 'out'); assert.equal(perfectStacks(A.g), 1, 'just kicked: mid-roll with a perfect stack'); resume(A); }
+  { const A = struck(); for (let i = 0; i < 200 && A.g.atlas.stone.mode !== 'back'; i++) frame(A.g, A.clock); idle(A.g, A.clock, 3); assert.equal(A.g.atlas.stone.mode, 'back', 'coming home after a strike'); assert.equal(perfectStacks(A.g), 1); resume(A); }
   { const A = arena({ art: true, foes: [[2.5, 0], [3.5, .5]] }); A.g.atlas.hunger = ATLAS.hunger.need; for (let i = 0; i < 15 && !A.g.atlas.consume.on; i++) frame(A.g, A.clock, true); assert.ok(A.g.atlas.consume.on); idle(A.g, A.clock, 24); assert.ok(A.g.atlas.consume.nuked && A.g.atlas.consume.fired > 0); resume(A); }
   // another area: only the hunger comes along; an unknown record is dropped
   const A = arena({ art: true }); A.g.atlas.hunger = 5; send(A.g, A.clock); idle(A.g, A.clock, 5); const rec = savedAtlas(A.g, A.clock.t); const C: any = new Game(freshSave(), 0); C.save.equipment.primary = atlasItem(C.save); C.area = 'overworld';
