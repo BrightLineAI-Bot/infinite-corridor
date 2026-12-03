@@ -52,16 +52,21 @@ export const ANKYLO_POSES = Object.freeze({
   dizzy: { head: -.3, daze: 1, crouch: .1 },
   dead: { crouch: 1, head: -.6, tuck: .3 },
 });
-// The near eyebrow's outline in head space (fx along the skull to the beak at .275, fy up; the eye sits at about .13, .04), clockwise from
-// the outer end trailing low behind the eye: [fx, fy, sway weight]. The far brow is the same shape, shifted by `far` and shaded.
-// `strokes` are the soft lines through it (from, control, to); `light` the highlight along its crown.
+// The eyebrows in head space (fx along the skull to the beak at .275, fy up; the eye, never drawn, sits at about .13, .04). `base`: the
+// arched brow on the brow ridge, thick at its inner (front) end and tapering back; `fall`: the long hair drooping from under it over the eye;
+// `wisps`: fine tapered tips from the fall's lower edge [from x, y, control x, y, to x, y, half width]; `lines`: soft hair lines down the
+// fall; `shade`: the shadow it casts on the face [x, y, rx, ry]; `far`: where the far brow's base peeks out behind; `light`: its crown's
+// highlight; `baseTop` how many of the base's points (from its back end) its outline runs over. Points that sway carry a weight as a third value.
 export const ANKYLO_BROW = Object.freeze({
-  shape: Object.freeze([[.02, .1, 0], [.045, .14, 0], [.078, .16, 0], [.102, .155, 0], [.132, .188, 0], [.158, .18, 0], [.19, .196, 0], [.222, .165, .1],
-    [.242, .11, .3], [.242, .045, .6], [.233, -.01, .9], [.228, -.068, 1.3], [.211, -.03, 1], [.196, -.05, 1], [.19, -.085, 1.3], [.175, -.035, 1],
-    [.16, -.04, 1], [.152, -.07, 1.2], [.138, -.02, .9], [.118, .03, .5], [.088, .072, .2], [.052, .1, 0]].map(Object.freeze)),
-  far: Object.freeze([-.025, .03]),
-  strokes: Object.freeze([[.04, .132, .16, .175, .208, .03], [.07, .115, .175, .14, .185, -.03], [.1, .088, .155, .1, .158, -.012]].map(Object.freeze)),
-  light: Object.freeze([.06, .152, .13, .185, .21, .15]),
+  base: Object.freeze([[.028, .118, 0], [.06, .138, 0], [.085, .15, 0], [.105, .152, 0], [.13, .164, 0], [.158, .16, 0], [.185, .162, 0], [.212, .146, 0], [.23, .122, 0], [.216, .098, 0], [.17, .108, 0], [.115, .115, 0], [.07, .124, 0], [.04, .12, 0]].map(Object.freeze)),
+  baseTop: 10,
+  fall: Object.freeze([[.1, .122, 0], [.214, .11, 0], [.23, .06, .3], [.224, .005, .7], [.212, -.032, 1], [.186, -.042, 1], [.162, -.028, 1], [.148, .02, .7], [.128, .072, .3], [.106, .102, 0]].map(Object.freeze)),
+  wisps: Object.freeze([[.166, -.022, .163, -.062, .17, -.098, .006], [.182, -.03, .184, -.072, .193, -.108, .007], [.198, -.03, .203, -.068, .214, -.098, .007],
+    [.212, -.022, .218, -.05, .226, -.072, .006], [.222, -.008, .23, -.032, .238, -.05, .005]].map(Object.freeze)),
+  lines: Object.freeze([[.14, .108, .15, .05, .17, -.02], [.17, .104, .178, .04, .19, -.03], [.198, .1, .206, .04, .21, -.024]].map(Object.freeze)),
+  shade: Object.freeze([.12, .06, .036, .055]),
+  far: Object.freeze([-.03, .022]),
+  light: Object.freeze([.08, .158, .15, .182, .212, .148]),
 });
 // The statue's colours: every part of the body in grey stone (its brows a paler stone; its eye a closed line).
 const STONE_C = (() => { const A = ANKYLO_ART; return Object.freeze({ ...A, hide: A.stone, hideLight: A.stoneLight, hideDark: A.stoneDark, belly: A.stoneLight, plate: A.stoneDark, plateLight: A.stone, knob: A.stoneLight, knobDark: A.stoneDark, spike: A.stoneLight, spikeDark: A.stoneDark, club: A.stoneDark, clubLight: A.stone, brow: A.stoneLight, browShade: A.stone, eye: A.stoneDeep, mouth: A.stoneDeep, claw: A.stone }); })();
@@ -207,14 +212,25 @@ function head(ctx, C, R, M, t, stone) {
   // feathered lower edge with a few wispy tips (the eye is never drawn: the brow hides it). The far brow shows only as a hint behind
   // the near one. They sway a little and lift a hair as it roars; in stone they are still.
   const sway = stone ? 0 : Math.sin(t * 1.3) * .008 + M.mouth * .015, BR = ANKYLO_BROW;
+  const shape = (P, dx, dy) => { pbN = 0; for (let q = 0; q < P.length; q++) { const p = H(P[q][0] + dx, P[q][1] + dy + sway * P[q][2]); pb(p[0], p[1]); } traceSmooth(ctx); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (let side = 0; side < 2; side++) { const far = side === 0, dx = far ? BR.far[0] : 0, dy = far ? BR.far[1] : 0;
-    pbN = 0; for (let q = 0; q < BR.shape.length; q++) { const [fx, fy, w] = BR.shape[q], p = H(fx + dx, fy + dy + sway * w); pb(p[0], p[1]); }
-    traceSmooth(ctx); ctx.fillStyle = far ? C.browShade : C.brow; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = far ? .01 : .012; ctx.stroke(); }
-  // the texture: a few soft lines following the brow's arch and down its fall, and the light along its crown
-  ctx.strokeStyle = C.browShade; ctx.lineWidth = .009;
-  for (let q = 0; q < BR.strokes.length; q++) { const L = BR.strokes[q], a = H(L[0], L[1]), b = H(L[2], L[3]), c = H(L[4], L[5] + sway * .8); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.stroke(); }
-  { const L = BR.light, a = H(L[0], L[1]), b = H(L[2], L[3]), c = H(L[4], L[5]); ctx.strokeStyle = "#ffffff"; ctx.globalAlpha *= .75; ctx.lineWidth = .011; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.stroke(); ctx.globalAlpha /= .75; }
+  // the shadow the hanging brow casts on the face behind it
+  { const [x, y, rx, ry] = BR.shade, p = H(x, y); ctx.fillStyle = "#000"; ctx.globalAlpha *= .28; ctx.beginPath(); ctx.ellipse(p[0], p[1], rx * A.headScale, ry * A.headScale, a, 0, TAU); ctx.fill(); ctx.globalAlpha /= .28; }
+  // the far brow: only its arched base, shaded, peeking out behind the near one
+  shape(BR.base, BR.far[0], BR.far[1]); ctx.fillStyle = C.browShade; ctx.fill(); ctx.strokeStyle = A.outline; ctx.globalAlpha *= .6; ctx.lineWidth = .007; ctx.stroke(); ctx.globalAlpha /= .6;
+  // the long fall over the eye (a light edge, no heavy outline), its fine wisps, and soft hair lines down it
+  shape(BR.fall, 0, 0); ctx.fillStyle = C.brow; ctx.fill(); ctx.strokeStyle = C.browShade; ctx.lineWidth = .008; ctx.stroke();
+  for (let q = 0; q < BR.wisps.length; q++) { const [x0, y0, cx, cy, x1, y1, w] = BR.wisps[q], a0 = H(x0 - w, y0 + sway), a1 = H(x0 + w, y0 + sway), c0 = H(cx, cy + sway * 1.2), tp = H(x1, y1 + sway * 1.4);
+    ctx.fillStyle = q % 2 ? C.browShade : C.brow; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.quadraticCurveTo(c0[0], c0[1], tp[0], tp[1]); ctx.quadraticCurveTo(c0[0], c0[1], a1[0], a1[1]); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = C.browShade; ctx.lineWidth = .006;
+  for (let q = 0; q < BR.lines.length; q++) { const L = BR.lines[q], p0 = H(L[0], L[1]), p1 = H(L[2], L[3] + sway * .5), p2 = H(L[4], L[5] + sway); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke(); }
+  // the brow itself, on the brow ridge: arched, thick at its inner end, tapering back; outlined, with the light along its crown
+  // (outlined only along its top and front: underneath, it runs on into the hair falling from it)
+  shape(BR.base, 0, 0); ctx.fillStyle = C.brow; ctx.fill();
+  pbN = 0; for (let q = 0; q < BR.baseTop; q++) { const p = H(BR.base[q][0], BR.base[q][1]); pb(p[0], p[1]); }
+  ctx.beginPath(); ctx.moveTo(PB[0], PB[1]); for (let q = 1; q < pbN - 1; q++) ctx.quadraticCurveTo(PB[q * 2], PB[q * 2 + 1], (PB[q * 2] + PB[q * 2 + 2]) / 2, (PB[q * 2 + 1] + PB[q * 2 + 3]) / 2); ctx.lineTo(PB[(pbN - 1) * 2], PB[(pbN - 1) * 2 + 1]);
+  ctx.strokeStyle = A.outline; ctx.lineWidth = .01; ctx.stroke();
+  { const L = BR.light, p0 = H(L[0], L[1]), p1 = H(L[2], L[3]), p2 = H(L[4], L[5]); ctx.strokeStyle = "#ffffff"; ctx.globalAlpha *= .6; ctx.lineWidth = .008; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke(); ctx.globalAlpha /= .6; }
   ctx.lineCap = "butt"; ctx.lineJoin = "miter";
 }
 // The statue's bones: the hide has crumbled from the flank in places, and the ribs show through, curving down under the shell; cracks.

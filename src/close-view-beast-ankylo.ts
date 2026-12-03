@@ -32,16 +32,15 @@ export const ANKYLO_RIG = Object.freeze({
   plates: Object.freeze({ full: Object.freeze({ along: 7, around: 4 }), balanced: Object.freeze({ along: 7, around: 4 }), low: Object.freeze({ along: 5, around: 3 }), from: -.52, to: .4 }),
   // the boulder's mesh is a unit sphere (its bone scaled by the boulder's radius); the statue's stone body stands at `statueScale`
   statueScale: 1.9,
-  // the brows (head-local from the head bone: f forward, r out to the side (mirrored), z up; the eye at f .15, r .15, z .035): each brow a
-  // few overlapping soft lobes, [f, r, z, radius along f, radius along the brow, thickness, tilt (0 lying on the skull, 1.57 hanging on
-  // its side), shade (0 white, 1 shaded), lowest tier (0 every tier, 1 balanced and full, 2 full)]. The arch rises thick from the inner
-  // end over the brow ridge (a gap between the two brows over the nose) and tapers outward; the fall hangs from it over the eye; the
-  // wisps trail from its lower edge.
-  brow: Object.freeze([
-    [.075, .065, .086, .058, .062, .036, .12, 0, 0], [.125, .115, .106, .056, .062, .034, .45, 0, 0], [.17, .152, .088, .05, .056, .031, .9, 1, 0],
-    [.19, .164, .045, .048, .05, .036, 1.2, 0, 0], [.19, .178, .002, .036, .046, .026, 1.45, 1, 1], [.148, .186, .03, .046, .048, .024, 1.45, 0, 1],
-    [.2, .174, -.036, .016, .03, .013, 1.4, 0, 2], [.162, .192, -.03, .017, .032, .013, 1.5, 1, 1],
-].map(Object.freeze)),
+  // the brows (head-local from the head bone: f forward, r out to the side (mirrored), z up; the eye at f .15, r .15, z .035): many thin
+  // tapered strands of long eyebrow hair (two-sided cards, like the Questing Beast's fur). Their roots run along the brow ridge from the
+  // inner end over the nose (`root[0]`, a gap between the two brows) out to the outer end (`root[2]`); each arches up `arch` and out, then
+  // falls to its tip over the eye, its tip falling toward between `tipR` out (partly under its root) and `tipZ` high (shorter and longer by `vary`). Fewer, wider strands at lower tiers.
+  brow: Object.freeze({
+    root: Object.freeze([Object.freeze([.165, .07, .088]), Object.freeze([.155, .125, .092]), Object.freeze([.115, .175, .055])]),
+    count: Object.freeze({ full: 32, balanced: 16, low: 7 }), width: Object.freeze({ full: .009, balanced: .013, low: .022 }),
+    arch: .022, out: .018, ahead: .035, tipR: Object.freeze([.125, .2]), tipZ: Object.freeze([-.035, .0]), vary: .25,
+  }),
 });
 const G0 = ANKYLO_RIG, A = ANKYLO_ART;
 const KEYS = ["pitch", "head", "crouch", "tail", "curl", "rear", "tuck", "daze", "mouth"], K = KEYS.length;
@@ -145,10 +144,26 @@ function buildMesh(tier, form) {
     B.color(C.eye, stone ? 0 : E_EYE).ellipsoid({ at: hb(.15, s * .15, .035), radius: [.014, .008, stone ? .004 : .011], rings: 2, seg: 5 }); // under the brows
   }
   // the eyebrows (Tim, 2026-12-02: long eyebrows that fall down, hanging over its eyes like Snuffleupagus's and hiding them): on their own
-  // bone, each brow a few overlapping soft lobes, pale white with a little shading; it arches out of the brow ridge and hangs over the eye
-  B.bone('brow'); const BT = ANKYLO_RIG.brow, minT = low ? 0 : full ? 2 : 1, bb = (f, r, u) => at('brow', [HD[0] + f, r, HD[1] + u]);
-  for (const s of [-1, 1]) for (let i = 0; i < BT.length; i++) { const [f, r, z, rf, rw, th, tilt, shade, tierMin] = BT[i]; if (tierMin > minT) continue;
-    B.color(shade ? C.browShade : C.brow).ellipsoid({ at: bb(f, s * r, z), radius: [rf, rw, th], F: [1, 0, 0], U: [0, s * Math.sin(tilt), Math.cos(tilt)], rings: low ? 2 : tierMin === 0 && full ? 4 : 3, seg: low ? 5 : 8 }); }
+  // bone, many thin tapered strands of pale hair from the brow ridge, arching out a little and falling over the eye; each a two-sided card
+  // in three pieces (root, arch, tip), its shade and length varied by a hash
+  { B.bone('brow'); const BT = ANKYLO_RIG.brow, n = BT.count[tier], w0 = BT.width[tier], R0 = BT.root, bb = (f, r, u) => at('brow', [HD[0] + f, r, HD[1] + u]);
+    const card = (p, q, wp, wq, side) => [[p[0] + side[0] * wp, p[1] + side[1] * wp, p[2] + side[2] * wp], [p[0] - side[0] * wp, p[1] - side[1] * wp, p[2] - side[2] * wp], [q[0] - side[0] * wq, q[1] - side[1] * wq, q[2] - side[2] * wq], [q[0] + side[0] * wq, q[1] + side[1] * wq, q[2] + side[2] * wq]];
+    for (const s of [-1, 1]) for (let j = 0; j < n; j++) {
+      const k = (j + .5) / n, h = ((((j * 2654435761) ^ (s > 0 ? 40503 : 0)) >>> 0) % 1000) / 1000, h2 = ((((j * 73856093) ^ 19349663) >>> 0) % 1000) / 1000;
+      const seg = k < .5 ? 0 : 1, t = k < .5 ? k * 2 : k * 2 - 1, A0 = R0[seg], A1 = R0[seg + 1];
+      const root = [A0[0] + (A1[0] - A0[0]) * t, A0[1] + (A1[1] - A0[1]) * t, A0[2] + (A1[2] - A0[2]) * t];
+      const len = 1 + (h - .5) * 2 * BT.vary, tip = [root[0] + BT.ahead * (.6 + .8 * h2), root[1] * .4 + (BT.tipR[0] + (BT.tipR[1] - BT.tipR[0]) * k) * .6, root[2] + (BT.tipZ[0] + (BT.tipZ[1] - BT.tipZ[0]) * h2 - root[2]) * len];
+      tip[1] = Math.max(tip[1], root[1] + BT.out * .5);
+      const mid = [root[0] + (tip[0] - root[0]) * .3, root[1] + (tip[1] - root[1]) * .3 + BT.out * (.3 + .7 * k), root[2] + BT.arch * (1 - .4 * k)];
+      const low2 = [root[0] + (tip[0] - root[0]) * .7, tip[1] + BT.out * .3, root[2] + (tip[2] - root[2]) * .6];
+      const P = [root, mid, low2, tip].map((p) => bb(p[0], s * p[1], p[2])), wv = w0 * (.8 + .4 * h2);
+      // each card faces forward over the inner brow and outward over the outer end (so the hair covers the eye from the front and the side)
+      const d = [P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2]], nf = [1 - k * .7, s * (.2 + k * .8), 0];
+      const sv = [d[1] * nf[2] - d[2] * nf[1], d[2] * nf[0] - d[0] * nf[2], d[0] * nf[1] - d[1] * nf[0]], sl = Math.hypot(sv[0], sv[1], sv[2]) || 1, side = [sv[0] / sl, sv[1] / sl, sv[2] / sl];
+      B.color(lerpHex(C.brow, C.browShade, h < .3 ? .7 : h > .8 ? 0 : .25));
+      for (const [a, b, wa, wb] of [[P[0], P[1], wv, wv * .8], [P[1], P[2], wv * .8, wv * .5]]) { const q = card(a, b, wa, wb, side); B.poly(q); B.poly([q[3], q[2], q[1], q[0]]); }
+      { const a = P[2], wa = wv * .5, q = [[a[0] + side[0] * wa, a[1] + side[1] * wa, a[2] + side[2] * wa], [a[0] - side[0] * wa, a[1] - side[1] * wa, a[2] - side[2] * wa], P[3]]; B.poly(q); B.poly([q[2], q[1], q[0]]); }
+    } }
   // the bony collars over the neck (two half-rings of plates), each plate with a pale keel
   for (const [f, bone] of low ? [[.54, 'neck']] : [[.5, 'neck'], [.58, 'neck']]) { const [u, rx, rz] = sectionAt(f);
     for (let k = 0; k < (low ? 3 : 5); k++) { const th = Math.PI * (.12 + .76 * k / ((low ? 3 : 5) - 1)), n = [0, Math.cos(th), Math.sin(th)];
