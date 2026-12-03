@@ -290,11 +290,13 @@ const atlasStoneLit0=atlasStoneFrame(0,true),atlasStoneLit1=atlasStoneFrame(Math
 const atlasMoon=[part(ellipsoid(6,3),0,0,.2,.2,.2,.2,AC.moon,0,0,.2,0,true),part(ellipsoid(4,1),.12,.08,.32,.06,.06,.02,AC.moonDark,0,0,.32,.5),part(ellipsoid(4,1),-.1,-.1,.3,.05,.05,.02,AC.moonDark,0,0,.3,-.4)];
 // The stone's two rings (round 2: "solid luminous bands"; radius 1 at scale 1, atlas-stone.ts scales them by the rings' radius),
 // tipped either way: each a thick icy band with a bright inner lane (Saturn-like banding), lit.
-const atlasRings=[lit(ring(1,0,.055,12,AC.ring,-.14)),lit(ring(.955,.006,.022,12,AC.ringCore,-.14)),lit(ring(.84,0,.05,12,AC.ice,.16))];
+const atlasRings=[lit(ring(1,0,.055,14,AC.ring,-.14)),lit(ring(.955,.006,.022,14,AC.ringCore,-.14)),lit(ring(.84,0,.05,14,AC.ice,.16))];
 // Her aura ring (the third ring, round her): a broad band and its bright lane, flat.
-const atlasAura=[lit(ring(1,0,.05,16,AC.ring,0)),lit(ring(.95,.008,.02,16,AC.ringCore,0))];
-// One ring of Titan's Hunger's weave (three, each yawed a third of a turn from the next: an armillary), tipped `ATLAS.hunger.weave.tilt`.
-const atlasWeave=[lit(ring(1,0,.05,14,AC.ring,.62)),lit(ring(.95,0,.02,14,AC.ringCore,.62))];
+const atlasAura=[lit(ring(1,0,.032,20,AC.ring,0)),lit(ring(.96,.006,.014,20,AC.ringCore,0))];
+// One ring of Titan's Hunger's weave (three, each yawed a third of a turn from the next: an armillary). Close View tips it less
+// than Standard View's `ATLAS.hunger.weave.tilt` (.3 rad, not .62): the camera sits behind her, so steep rings at the weave's
+// reach would sweep across the screen (visual pass 4).
+const atlasWeave=[lit(ring(1,0,.034,20,AC.ring,.3)),lit(ring(.965,0,.014,20,AC.ringCore,.3))];
 // One ring in flight (the awakened volley, Titan's Hunger's rings): a bright rim and its icy core, tipped toward its heading.
 const atlasRing=[lit(ring(1,0,.05,12,AC.ring,.35)),lit(ring(.85,0,.025,12,AC.ringCore,.35))];
 const atlasShard=[tube([[-.16,0,0,0],[0,0,0,.08],[.2,0,0,0]],AC.moon,0,0,0,4),lit(tube([[-.7,0,0,0],[-.3,0,0,.04],[-.1,0,0,0]],AC.ring,0,0,0,3))];

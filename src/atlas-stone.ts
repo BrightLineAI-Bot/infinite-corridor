@@ -135,7 +135,7 @@ export const ATLAS = Object.freeze({
 // period), the rings' lift and the meteors' drop. `shake`: Standard View's screen shake on the nuke (none under reduced motion or
 // safe mode: renderer.ts).
 export const ATLAS_VIEW = Object.freeze({
-  close: Object.freeze({ frames: 4, frameRad: Math.PI / 12, ringLift: 1, meteorHeight: 3.2, shardLift: .55, scale: 1, carryScale: .8, weaveLift: 1, auraLift: 1 }),
+  close: Object.freeze({ frames: 4, frameRad: Math.PI / 12, ringLift: 1, meteorHeight: 3.2, shardLift: .55, scale: 1, carryScale: .6, weaveLift: .4, auraLift: .3, heroY: .82, overheadZ: 1.75 }), // overhead the stone is drawn at `carryScale` with its moon and rings drawn in (the camera sits behind her); the aura rides low
   // Standard View: `up` screen px a tile of height, `squash` a flat ring's depth, `feet` (tiles) her feet below her centre,
   // `shoulder`/`shoulderW` her shoulders over her feet, `carryScale` the stone drawn over her head, `sort` the aura halves'
   // sort either side of her, `pair` the stone's two rings' tilt and turn apart, `ringSteps` a ring's path.
@@ -466,7 +466,7 @@ function tickStone(game, K, t, now) {
     S.x = cx(p); S.y = cy(p); K.rings.r = ATLAS.rings.rest; moonAt(K);
     const held = !!game.atlasHeld;
     if (S.mode === "lift") { S.liftT = Math.max(0, S.liftT - t);
-      if (S.liftT <= 0) { if (!held) release(game, K, now); else if (!(hungerFull(game) && hungerSelected(game))) { S.mode = "carry"; K.carryT = 0; } } // let go: thrown; held: carried (full, the hold is the consume's)
+      if (S.liftT <= 0) { if (!held) { aimAgain(game, S); release(game, K, now); } else if (!(hungerFull(game) && hungerSelected(game))) { S.mode = "carry"; K.carryT = 0; } } // let go: thrown; held: carried (full, the hold is the consume's)
     } else if (!held) { aimAgain(game, S); release(game, K, now); } // the carry let go: thrown where she aims now
     S.z = stoneHeight(S); return;
   }
@@ -733,8 +733,8 @@ function drawArmsStd(ctx, x, floorY, cyS, r, s, k) {
   const V = ATLAS_VIEW.std, sy = floorY - V.shoulder * s; if (!(k > 0)) return;
   ctx.save(); ctx.lineCap = "round"; ctx.globalAlpha = k;
   for (let side = -1; side <= 1; side += 2) { const x0 = x + side * V.shoulderW * s, x1 = x + side * r * .62, y1 = cyS + r * .55, mx = (x0 + x1) / 2 + side * s * .07, my = (sy + y1) / 2;
-    ctx.strokeStyle = V.sleeve; ctx.lineWidth = Math.max(2.5, s * .1); ctx.beginPath(); ctx.moveTo(x0, sy); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
-    ctx.strokeStyle = V.skin; ctx.lineWidth = Math.max(2, s * .075); ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo((mx + x1) / 2, (my + y1) / 2, x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = V.sleeve; ctx.lineWidth = Math.max(3, s * .13); ctx.beginPath(); ctx.moveTo(x0, sy); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+    ctx.strokeStyle = V.skin; ctx.lineWidth = Math.max(2.4, s * .09); ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo((mx + x1) / 2, (my + y1) / 2, x1, y1); ctx.stroke(); }
   ctx.restore();
 }
 // The motes drawn into the stone as Titan's Hunger swells (`k` 0..1), round its centre (x, y) px.
@@ -766,7 +766,7 @@ function drawStoneGroup(ctx, game, s, toPx, t) {
 function drawAuraStd(ctx, game, s, toPx, t, side) {
   const K = game.atlas, p = game.player; if (!K || !p || !(p.hp > 0)) return; const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), V = ATLAS_VIEW.std, A = ATLAS.aura, C = K.consume, W = ATLAS.hunger.weave;
   const [x, y] = toPx(cx(p), cy(p)), fy = y + V.feet * s; ctx.save();
-  if (ringsOn(game) && !C.on) { const lift = fy - A.lift * V.up * s; if (side < 0) ringGlow(ctx, x, fy, s, A.radius, 1); drawRingBand(ctx, x, lift, s, A.radius, 0, 0, side, .9, still ? 2 : K.aura.spin * 2, .85); }
+  if (ringsOn(game) && !C.on) { const lift = fy - A.lift * V.up * s; if (side < 0) ringGlow(ctx, x, fy, s, A.radius, 1); drawRingBand(ctx, x, lift, s, A.radius, 0, 0, side, .7, still ? 2 : K.aura.spin * 2, .62); }
   if (C.on && C.nuked && C.weaveT > 0) { const e = W.seconds - C.weaveT, fade = Math.min(1, e / .15, C.weaveT / .25), lift = fy - V.weaveLift * V.up * s, spin = still ? 0 : e * W.spin;
     if (side < 0) ringGlow(ctx, x, fy, s, W.radius, fade);
     for (let i = 0; i < W.rings; i++) drawRingBand(ctx, x, lift, s, W.radius * (1 - .04 * i), W.tilt, spin + i * TAU / W.rings, side, fade, still ? i : e * 6 + i * 2, 1); }
@@ -812,14 +812,18 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
   ctx.save(); try {
     const S = K.stone;
     if (floor && worn && Number.isFinite(S.x) && (S.mode !== "gone" || swelling(K))) { // Close View: the stone itself, lifted as a model with its moon and rings
-      const swell = swelling(K), over = swell || S.mode === "lift" || S.mode === "carry", sx = over && p ? cx(p) : S.x, sy = over && p ? cy(p) : S.y, z = swell ? overheadZ() : Math.max(0, Number(S.z) || 0);
-      PT.x = sx; PT.y = sy; const [x, y] = toScreen(PT), St = ATLAS.stone, born = S.born > 0 ? 1 - S.born / St.born : 1, scale = born * (over ? V.carryScale : 1), frame = ((Math.floor((((S.roll % TAU) + TAU) % TAU) / V.frameRad) % V.frames) + V.frames) % V.frames;
+      // Close View's hero stands at her support point (y + `heroY`) and is about `overheadZ` / .7 tall: overhead, the stone rides
+      // over her raised hands there, drawn in to `carryScale` (the camera sits behind her), and grows back to full size as it falls.
+      const swell = swelling(K), over = swell || S.mode === "lift" || S.mode === "carry", sx = over && p ? cx(p) : S.x, sy = over && p ? p.y + V.heroY : S.y, T = ATLAS.throw, a = Number(S.air);
+      const fall = !over && a >= 0 && a < T.air ? 1 - a / T.air : 0, z = over ? V.overheadZ * (swell ? 1 : stoneHeight(S) / overheadZ()) : Math.max(0, Number(S.z) || 0) * V.overheadZ / overheadZ();
+      PT.x = sx; PT.y = sy; const [x, y] = toScreen(PT), St = ATLAS.stone, born = S.born > 0 ? 1 - S.born / St.born : 1, scale = born * (over ? V.carryScale : 1 - (1 - V.carryScale) * fall), frame = ((Math.floor((((S.roll % TAU) + TAU) % TAU) / V.frameRad) % V.frames) + V.frames) % V.frames;
       const sh = Math.max(.25, 1 - z / 2.2); ctx.globalAlpha = .32 * sh; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, St.radius * s * 1.05 * sh, St.radius * s * .5 * sh, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; // its shadow on the floor
       const bright = swell || S.mode === "carry"; if (bright) { const k = swell ? .6 + .4 * hungerSwell(game) : .55; ctx.fillStyle = swell ? L.goldCore : L.gold; ctx.globalAlpha = .16 * k; ctx.beginPath(); ctx.ellipse(x, y, s * 2.2, s * 1.4, 0, 0, 7); ctx.fill(); ctx.globalAlpha = .22 * k; ctx.beginPath(); ctx.ellipse(x, y, s * 1.1, s * .7, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // its light on the floor (a lantern; close-view.ts widens the torch)
       const lifted = liftedView(floor, S, (bright ? STONE_LIT : STONE_KINDS)[frame], sx, sy, z, Math.atan2(S.dy, S.dx), scale, 1, t);
       if (!lifted) drawAtlasStoneStd(ctx, x, y - St.radius * s * .5, St.radius * s, S.roll, S.dx, S.dy, bright ? 1.2 : 0, scale, still);
-      if (moonOn(game) && K.moon.on && !swell) liftedView(floor, K.moon, "atlasMoon", K.moon.x, K.moon.y, K.moon.z - ATLAS.moon.radius, K.moon.a, born, 1, t);
-      if (ringsOn(game) && K.rings.cool <= 0 && !K.consume.on) { ringGlow(ctx, x, y, s, K.rings.r * born, 1.4); liftedView(floor, K.rings, "atlasRings", sx, sy, z + St.radius * scale * V.ringLift, still ? 0 : K.rings.spin * .3, K.rings.r * born, 1, t); }
+      const k = scale / born; // overhead and falling, the moon's orbit and the rings are drawn in with the stone
+      if (moonOn(game) && K.moon.on && !swell) liftedView(floor, K.moon, "atlasMoon", sx + (K.moon.x - S.x) * k, sy + (K.moon.y - S.y) * k, z + (K.moon.z - (Number(S.z) || 0) - ATLAS.moon.radius) * k, K.moon.a, born * k, 1, t);
+      if (ringsOn(game) && K.rings.cool <= 0 && !K.consume.on) { if (!over) ringGlow(ctx, x, y, s, K.rings.r * born, 1.4); liftedView(floor, K.rings, "atlasRings", sx, sy, z + St.radius * scale * V.ringLift, still ? 0 : K.rings.spin * .3, K.rings.r * born * k, 1, t); }
     }
     if (floor && worn && p && p.hp > 0) { // her aura ring, the hunger's weave and the carry's frost round her
       PT.x = cx(p); PT.y = cy(p); const [x, y] = toScreen(PT), A = ATLAS.aura, C = K.consume, W = ATLAS.hunger.weave;
