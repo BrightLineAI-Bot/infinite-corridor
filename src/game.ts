@@ -101,7 +101,7 @@ import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPA
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
 import { emberMeleeScale } from "./constellation.ts"; // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, riftStep, riftStepTo, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
+import { skillMeleeBonus, skillReachBonus, riftStep, riftStepAimed, riftAimResolve, RIFT_AIM_PLAY, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
 import { chargeScale, chargeGlyphCount, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, skillGlyphMods, normalizeSockets } from "./glyphs.ts";
@@ -129,7 +129,7 @@ import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): 
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
@@ -201,7 +201,7 @@ import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts"
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
-import { SHADOW_CLONE, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
+import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapSpan, hammerClapStrikeAt, clipHammerClap, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
@@ -5330,17 +5330,66 @@ export class Game {
   riftAimArmed() { return !!this.riftAim && this.riftAim.left > 0; }
   riftReach() { return riftReachOf(this.save); }
   armRiftAim(now = this.lastUpdateNow || 0) {
-    if (this.riftAimArmed()) { this.riftAim = null; const ok = riftStep(this, now); if (ok) this.riftFlashAt = now; return ok; } // pressed again: the plain step along the way you move
+    if (this.riftAimArmed()) { const P = this.riftAimPreview(now, true); this.riftAim = null; const ok = P?.ok ? riftStepAimed(this, now, P, P.air) : riftStep(this, now); if (ok) this.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move
     if (!riftStepReady(this)) return false;
-    this.riftAim = { left: RIFT_AIM.window }; this.message = RIFT_AIM.armed; return false; // armed, not cast
+    this.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; this.message = RIFT_AIM.armed; this.riftAimPreview(now, true); return false; // armed, not cast
   }
-  // The tap after arming: the point (the feet's point) and its drawn height `z` for the ring. True when it took the tap (armed).
-  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null) {
+  // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
+  // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
+  // the reach, or one the step cannot take, is met as far along its line as the step can go; the ring marks where it landed.
+  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) {
     if (!this.riftAimArmed()) return false;
-    this.riftAim = null; this._riftTarget = { x, y };
+    this.riftAim = null; this._riftTarget = { x, y, air: Number.isFinite(air) ? air : null };
     const ok = this.castCost(this.activateApertureSkill("rift-step")); this._riftTarget = null;
-    this.riftAimMark = { x, y, z: Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
+    const p = this.player, mx = ok ? p.x + .5 : x, my = ok ? p.y + .75 : y; // landed: the ring where the feet are now
+    this.riftAimMark = { x: mx, y: my, z: ok ? null : Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
     return true;
+  }
+  // RIFT_AIM_PLAY: the reticle while the aim is armed: where a step would land now (`riftAim.preview`: the feet's point, its air
+  // height, ok), toward the drag from the held button (`riftAim.drag`: a world direction, its length the share of the reach) or
+  // else the way the Wayfarer moves or faces, at the full reach. Worked out again at most every previewEvery seconds (`force`: now).
+  riftAimPreview(now = this.lastUpdateNow || 0, force = false) {
+    const A = this.riftAim; if (!A) return null;
+    if (!force && A.preview && A.due > 0) return A.preview;
+    A.due = RIFT_AIM_PLAY.previewEvery;
+    const p = this.player, d = A.drag || this.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = this.riftReach() * share;
+    const c = riftAimResolve(this, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now), P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null });
+    if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = p.x + .5 + d.x / m * reach; P.y = p.y + .75 + d.y / m * reach; P.ok = false; P.air = null; }
+    return P;
+  }
+  // One frame of the armed aim (game.update): the drag from the held button steers the reticle; letting the button go after a
+  // drag takes the step to it (a let-go with no drag leaves the aim armed for a tap, as before). `basis`: the view's screen axes
+  // in world terms ({ rx, ry, ux, uy }: screen right and screen up), for the drag.
+  tickRiftAim(dt, input, now) {
+    const A = this.riftAim; if (!A || !(A.left > 0)) return;
+    A.due -= dt;
+    if (A.action && A.held) {
+      if (input?.held?.(A.action) === true) {
+        const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
+        else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = this.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }
+      } else { A.held = false; if (A.drag) { const P = this.riftAimPreview(now, true); if (P?.ok) { this.placeRiftAim(P.x, P.y, now, null, P.air); return; } A.drag = null; this.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // nowhere that way: red, and the aim stays for a tap
+    }
+    if (A.due <= 0) this.riftAimPreview(now, true);
+  }
+  // The reticle's way with no drag: the way the Wayfarer moves; standing still, where Close View looks (closeViewAimYaw, so the
+  // reticle is in front of the camera), else the way they last moved or aimed (riftStep's own).
+  riftAimAhead() {
+    const p = this.player; if (this.movingNow && p.lastMoveVector && Math.hypot(p.lastMoveVector.x, p.lastMoveVector.y) > .1) return p.lastMoveVector;
+    if (this.riftAimWanted()) { const yaw = this.riftAimYaw ? Number(this.riftAimYaw()) : closeViewAimYaw(); if (Number.isFinite(yaw)) { const v = this._riftAhead || (this._riftAhead = { x: 0, y: 0 }); v.x = Math.cos(yaw); v.y = Math.sin(yaw); return v; } }
+    return p.lastMoveVector || this.save.lastAim || { x: 0, y: 1 };
+  }
+  // A drag of (gx, gy) CSS px on screen (y down) as a world vector whose length is the drag's share of `full` px (at most 1): the
+  // standard view's screen is the world's x/y; Close View's turns with the camera (closeViewAimYaw: screen up is where it looks).
+  aimDragWorld(gx, gy, full) {
+    const m = Math.hypot(gx, gy); if (!(m > 0)) return null; const k = Math.min(1, m / full) / m; let x = gx * k, y = gy * k;
+    if (this.riftAimWanted()) { const yaw = this.riftAimYaw ? Number(this.riftAimYaw()) : closeViewAimYaw(); /* riftAimYaw: a test's camera, as riftAimView */ if (Number.isFinite(yaw)) { const fx = Math.cos(yaw), fy = Math.sin(yaw), rx = -fy, ry = fx; const wx = rx * x - fx * y, wy = ry * x - fy * y; x = wx; y = wy; } }
+    return { x, y };
+  }
+  // A world tap while Rift Step's aim is armed (main.ts and the Proving Ground's worldtap: both views, the same call). `at`:
+  // { x, y } (the feet's point), with Close View's `z` (drawn) and `air` (levels) when it has them. True when the tap was taken.
+  riftAimTap(at, now = this.lastUpdateNow || 0) {
+    if (!at || !this.riftAimArmed()) return false;
+    return this.placeRiftAim(at.x, at.y, now, Number.isFinite(at.z) ? at.z : null, Number.isFinite(at.air) ? at.air : null);
   }
   // One frame's footing after the move (game.update): the deck the Wayfarer stands on now, or null for the ground. On a roof they
   // stay on it (or on a neighbour no higher); off it they fall from its height. A jump holding its height lands on a roof at the
@@ -13428,19 +13477,30 @@ export class Game {
   tickCloneCharge(held, now = this.lastUpdateNow || 0) {
     const c = this.shadowClone?.charging; if (!c) return;
     if (held) {
-      if (this.movingNow && this.player.lastMoveVector) { const v = this.player.lastMoveVector, m = Math.hypot(v.x, v.y) || 1; c.dir = { x: -v.x / m, y: -v.y / m }; }
-      const d = chargeDistance((now - c.start) / 1000); this.shadowClone.ox = c.dir.x * d; this.shadowClone.oy = c.dir.y * d;
+      if (this.movingNow && this.player.lastMoveVector && !c.aimed) { const v = this.player.lastMoveVector, m = Math.hypot(v.x, v.y) || 1; c.dir = { x: -v.x / m, y: -v.y / m }; } // aimed by a drag (CLONE_AIM): it goes where the drag points
+      const d = Math.min(chargeDistance((now - c.start) / 1000), c.aimed ? Math.max(SHADOW_CLONE.near, c.cap) : Infinity); this.shadowClone.ox = c.dir.x * d; this.shadowClone.oy = c.dir.y * d;
       const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}return;
     }
     {const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}}
     delete this.shadowClone.charging; this.shadowClone.until += now - c.start; this.message = "Your shadow settles there. Cast again to step into it.";
+    if (!c.aimed && (now - c.start) / 1000 >= CLONE_AIM.hold) { this.cloneAim = true; this.cloneAimLeft = CLONE_AIM.window; this.message = CLONE_AIM.armed; } // CLONE_AIM: a hold with no drag arms the tap, as Rift Step's does
   }
   // A tap while the clone waits to be set places it there (up to SHADOW_CLONE.placeRange away). True when it took the tap.
   placeShadowClone(x, y, now = this.lastUpdateNow || 0) {
     if (!this.cloneAim || !this.shadowCloneActive(now)) { this.cloneAim = false; return false; }
     const o = clampPlacement(x - (this.player.x + .5), y - (this.player.y + .45));
-    Object.assign(this.shadowClone, { ox: o.x, oy: o.y }); this.cloneAim = false; this.message = "Your shadow settles there.";
+    Object.assign(this.shadowClone, { ox: o.x, oy: o.y }); this.cloneAim = false; this.cloneAimLeft = 0; this.message = "Your shadow settles there.";
     return true;
+  }
+  // CLONE_AIM: is the clone's tap armed, and where is it (the reticle: the clone's feet and the reach of a placement; one object,
+  // reused)?
+  cloneAimArmed(now = this.lastUpdateNow || 0) { return !!this.cloneAim && this.shadowCloneActive(now) && !this.shadowClone.charging; }
+  cloneAimPoint() { const c = this.shadowClone; if (!c) return null; const P = this._cloneAimAt || (this._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = this.player.x + c.ox + .5; P.y = this.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
+  // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
+  // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
+  steerCloneCharge(input) {
+    const c = this.shadowClone?.charging; if (!c) return; const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
+    const w = this.aimDragWorld(g.x, g.y, CLONE_AIM.dragPx); if (!w) return; const m = Math.hypot(w.x, w.y) || 1; c.dir = { x: w.x / m, y: w.y / m }; c.cap = Math.min(1, m) * SHADOW_CLONE.distance; c.aimed = true;
   }
   // Release 387: from the clone's place, the way to the locked target (null with none).
   cloneAimFrom(at) {
@@ -13601,7 +13661,7 @@ export class Game {
       edgeArm(this, CASTABLES[`skill:${id}`]?.attr || null); } // Arcane Edge (Tim, 2026-11-19): a skill used arms it with its own element, and nothing else of the on-cast passives. Rift Step answers true only for a step taken (arming its aim returns false), so it arms once a step
     return result;
   }
-  activateApertureSkillEffect(id=this.save.magicSkills?.selected){if(this.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=this.lastUpdateNow||0,target=this._riftTarget;this._riftTarget=null;if(!target&&this._riftArm)return this.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target)this.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepTo(this,now,target):riftStep(this,now);if(ok)this.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(this.save)){this.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(this.save,'quickening')){this.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(this.save,id),state=this.save.magicSkills;if(!skill||!rank){this.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(this.save):0;if(aerial&&(this.aerialCasts||0)>=skill.airCasts){this.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){this.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(this.save,id)*(1+armorGlyphBonus(this.save).spellDuration)*skillGlyphMods(this.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */const cd=this.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */this.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:this.player.x,y:this.player.y,area:this.area,areaId:this.areaId()};this.message=`${skill.name} answers for ${state.active.remaining}s.`;this.sync();return true}
+  activateApertureSkillEffect(id=this.save.magicSkills?.selected){if(this.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=this.lastUpdateNow||0,target=this._riftTarget;this._riftTarget=null;if(!target&&this._riftArm)return this.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target&&this.riftAimArmed()){const P=this.riftAimPreview(now,true);this.riftAim=null;if(P?.ok){const ok=riftStepAimed(this,now,P,P.air);if(ok)this.riftFlashAt=now;return ok}}/* RIFT_AIM_PLAY: a tap while armed steps to the reticle */if(!target)this.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepAimed(this,now,target,target.air):riftStep(this,now);/* RIFT_AIM_PLAY: the player's aim (any direction, into the air) */if(ok)this.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(this.save)){this.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(this.save,'quickening')){this.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(this.save,id),state=this.save.magicSkills;if(!skill||!rank){this.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(this.save):0;if(aerial&&(this.aerialCasts||0)>=skill.airCasts){this.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){this.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(this.save,id)*(1+armorGlyphBonus(this.save).spellDuration)*skillGlyphMods(this.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */const cd=this.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */this.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:this.player.x,y:this.player.y,area:this.area,areaId:this.areaId()};this.message=`${skill.name} answers for ${state.active.remaining}s.`;this.sync();return true}
   skillCooldown(id){const skill=APERTURE_SKILLS[id];return skill.cooldown*(1-pairingMods(this.save).cooldown)*(1-armorGlyphBonus(this.save).spellCooldown)*skillGlyphMods(this.save,id).cooldown}
   allocate(s) {
     if (!this.save.statPoints || !Object.hasOwn(this.save.stats, s))
@@ -13803,6 +13863,7 @@ export class Game {
     if (this.reticle) this.reticle.life -= dt;
     if (this.riftAim && (this.riftAim.left -= dt) <= 0) this.riftAim = null; // RIFT_AIM.window: the armed aim lapses (only while the game runs)
     if (this.riftAimMark && (this.riftAimMark.life -= dt) <= 0) this.riftAimMark = null;
+    if (this.cloneAim && this.cloneAimLeft > 0 && (this.cloneAimLeft -= dt) <= 0) { this.cloneAim = false; this.cloneAimLeft = 0; } // CLONE_AIM.window: the clone's armed tap lapses
     let rawX = Number(input.state.x) || 0,
       rawY = Number(input.state.y) || 0,
       m = Math.hypot(rawX, rawY),
@@ -13830,7 +13891,7 @@ export class Game {
         aim=weapon&&(this.lockAim()||this.lockSeenDirection()||selectRangedAim(this.player,this.enemies,this.map,width,(weapon.carbine?CARBINE.range:weapon.speed*weapon.lifetime*AUTO_AIM.rangedScale)*(1+characterStats(this.save).attackReach),!!weapon.carbine)); // release 343; 347: a locked target first; the Carbine looks as far as its beam reaches
       toolAccepted=this.fireSecondary(now, aim || this.save.lastAim, "tool"); // the Aether Orrery charges while Tool is held
     } if(toolAccepted)this.cancelPendingMeleeContact('tool'); }this._toolInputUpdate=false;
-    if (this.shadowClone?.charging) this.tickCloneCharge(!!input.held?.(this.shadowClone.charging.action), now); // release 417
+    if (this.shadowClone?.charging) { this.steerCloneCharge(input); this.tickCloneCharge(!!input.held?.(this.shadowClone.charging.action), now); } // release 417; CLONE_AIM: the drag steers it
     if (this.orbit) this.tickOrbit(dt, now); // release 487: Orbit Volley
     this.tickMirage(dt); // release 649: Mirage of Blades
     tickOrrery(this, dt, now, !!input.held?.(this.orrery?.charge?.action || "tool"));
@@ -13882,7 +13943,8 @@ export class Game {
     if (input.consume("spell2")) { this.clearAttackBuffer(); this.pressSlot("b", "spell2", input, now); }
     if (input.consume("spell3")) { this.clearAttackBuffer(); this.pressSlot("c", "spell3", input, now); } // release 874: slot C
     }
-    if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim
+    if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); if (this.riftAimArmed()) { this.riftAim.action = q.action; this.riftAim.held = true; } } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim (still held: RIFT_AIM_PLAY's drag)
+    else if (this.riftAim) this.tickRiftAim(dt, input, now); // RIFT_AIM_PLAY: the reticle, the drag and the drag's let-go
     const dodgePressed = input.consume("dodge") || !!mountPress; if (dodgePressed) this.clearAttackBuffer();
     if (dodgePressed && !this.cursed("dodge", now)) { // release 737: NO DODGE
       const lockedForDodge = this.lockedTarget?.(), lockDx = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.x - p.x : 0, lockDy = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.y - p.y : 0;

@@ -418,8 +418,20 @@ const RIFT_DASH = [RIFT_RING_STD.dash, RIFT_RING_STD.dash], NO_DASH = [];
 function drawRiftAimStd(ctx, g, s, groundLift) {
   const p = g.player, C = RIFT_RING_STD, m = g.riftAimMark; ctx.save(); ctx.lineWidth = C.width;
   if (g.riftAimArmed?.()) { const r = Number(g.riftReach?.()) || 0, fx = p.x + .5, fy = p.y + .75; if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.(RIFT_DASH); ctx.beginPath(); ctx.ellipse(fx * s, (fy - groundLift(p.x, p.y)) * s, r * s, r * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash?.(NO_DASH); } }
+  if (g.riftAimArmed?.() && g.riftAim?.preview) { const P = g.riftAim.preview; drawAimReticleStd(ctx, P.x, P.y - groundLift(P.x - .5, P.y - .75), s, P.ok, Number.isFinite(P.air) ? P.air - (Number(g.elevationHere?.(P.x - .5, P.y - .75)) || 0) : 0); } // RIFT_AIM_PLAY: the reticle
+  { const c = g.cloneAimArmed?.() ? g.cloneAimPoint?.() : null; if (c) { const fx = p.x + .5, fy = p.y + .45; ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(RIFT_DASH); ctx.beginPath(); ctx.ellipse(fx * s, (fy - groundLift(p.x, p.y)) * s, c.range * s, c.range * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash?.(NO_DASH); drawAimReticleStd(ctx, c.x, c.y - groundLift(c.x - .5, c.y - .75), s, true, 0); } } // Shadow Clone's aim
   if (m && m.life > 0) { ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; ctx.beginPath(); ctx.ellipse(m.x * s, (m.y - groundLift(m.x - .5, m.y - .75)) * s, C.mark * s, C.mark * .6 * s, 0, 0, Math.PI * 2); ctx.stroke(); }
   ctx.restore();
+}
+// RIFT_AIM_PLAY's reticle in the standard view (close-view.ts aimReticle's twin): two rings and a cross on the point; an air point
+// (`up` levels over its ground) is drawn that high (`lift` tiles a level) with a dashed drop to its ground. No allocation.
+export const AIM_RETICLE_STD = { outer: .42, inner: .16, cross: .6, ok: "#e6d4ff", bad: "#ff5a5a", width: 2.4, lift: .34 };
+const AIM_DROP_DASH = [3, 4];
+function drawAimReticleStd(ctx, x, y, s, ok, up) {
+  const R = AIM_RETICLE_STD, h = Math.max(0, Number(up) || 0) * R.lift, cy = y - h; ctx.globalAlpha = .95; ctx.strokeStyle = ok ? R.ok : R.bad; ctx.lineWidth = R.width;
+  ctx.beginPath(); ctx.ellipse(x * s, cy * s, R.outer * s, R.outer * .6 * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x * s, cy * s, R.inner * s, R.inner * .6 * s, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo((x - R.cross) * s, cy * s); ctx.lineTo((x + R.cross) * s, cy * s); ctx.moveTo(x * s, (cy - R.cross * .6) * s); ctx.lineTo(x * s, (cy + R.cross * .6) * s); ctx.stroke();
+  if (h > .02) { ctx.globalAlpha = .6; ctx.setLineDash?.(AIM_DROP_DASH); ctx.beginPath(); ctx.moveTo(x * s, cy * s); ctx.lineTo(x * s, y * s); ctx.stroke(); ctx.setLineDash?.(NO_DASH); }
 }
 export function screenToWorld(g, w, h, x, y) {
   const c = cameraTransform(g, w, h);
@@ -3728,7 +3740,7 @@ export function render(ctx, g, w, h, now) {
     if (raise || (d.alpha ?? 1) < 1) { ctx.save(); if (raise) ctx.translate(0, -raise * s); if ((d.alpha ?? 1) < 1) ctx.globalAlpha = d.alpha; d.fn(); ctx.restore(); } else d.fn(); // release 615: a beneath-the-level rider is a dim shape
   }
   if (!worldCapture && !closeViewCapturing()) for (const e of g.enemies) if (e.ankyloDaze > 0 && !e.dead && visibleInCamera(e, l, t, r, b, 3)) { const L = groundLift(e.x, e.y) * s; ctx.save(); ctx.translate(0, -L); drawAnkyloConfused(ctx, e, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); ctx.restore(); } // Eye of the Ankylosaurus: the confused foes' tell (Close View: close-view-beast-ankylo.ts)
-  if (!worldCapture && !closeViewCapturing() && (g.riftAimArmed?.() || g.riftAimMark)) drawRiftAimStd(ctx, g, s, groundLift); // RIFT_AIM (2026-11-13): the aim in the standard view too
+  if (!worldCapture && !closeViewCapturing() && (g.riftAimArmed?.() || g.riftAimMark || g.cloneAimArmed?.())) drawRiftAimStd(ctx, g, s, groundLift); // RIFT_AIM (2026-11-13): the aim in the standard view too
   for (const o of g.map.objects) if (o.sigil && !o.unsealed && visibleInCamera(o, l, t, r, b) && seenInDungeon(g, o)) drawSigilMark(ctx, o, s, now); // the Pentagon's sigil doors, still sealed
   for (const o of g.map.objects) if (o.pentagonDoor && o.barred && !o.opened && visibleInCamera(o, l, t, r, b)) drawBars(ctx, o, s); // v6: an exterior shortcut door, bolted from within
   if (g.area === "dungeon" && (g.map.murals || g.map.sigils)) drawHallMarks(ctx, g.map, s, l, t, r, b); // release 795: murals carved in a grand hall's walls, the Watcher's sigil over doors, on banners and columns
