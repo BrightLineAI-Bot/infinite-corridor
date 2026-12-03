@@ -186,7 +186,10 @@ test('Close View: holding the Rift Step button arms the aim; the next tap picks 
   const { g, s } = rifter(SHACK), d = roofDeckById(g.map, SHACK.id), { y, x0 } = westApproach(g, d); g.riftAimView = () => true;
   open(g, x0 - 1, y, d.base); open(g, x0 - 2, y, d.base); stand(g, x0 - 2, y); g.lastUpdateNow = 1000;
   assert.equal(g.aimRiftStep(), false, 'armed, not cast'); assert.equal(g.riftAimArmed(), true); assert.equal(s.magicSkills.riftCharges, 1);
-  assert.equal(g.placeRiftAim(x0 + 40, y, 1000), true, 'the tap is taken'); assert.equal(g.riftAimMark.ok, false, 'red: out of reach'); assert.equal(s.magicSkills.riftCharges, 1, 'no cast');
+  // 2026-12-02 (Tim: the aim must go in any direction; rift-aim-play.test.ts): a tap past the reach is no longer refused; it is met at
+  // the reach along its line (RIFT_AIM_PLAY), so it casts. The exact one-point rule (riftStepTo above) still refuses it.
+  assert.equal(g.placeRiftAim(x0 + 40, y, 1000), true, 'the tap is taken'); assert.equal(g.riftAimMark.ok, true, 'met at the reach'); assert.equal(s.magicSkills.riftCharges, 0, 'cast');
+  s.magicSkills.riftCharges = 1; g.setRoofDeck(null); g.fall = null; stand(g, x0 - 2, y);
   g.aimRiftStep(); assert.equal(g.placeRiftAim(x0 + 1.5, y + .5, 1000), true); assert.equal(g.riftAimMark.ok, true); assert.equal(g.roofDeck?.id, d.id); assert.equal(s.magicSkills.riftCharges, 0);
   assert.equal(g.placeRiftAim(x0 + 1.5, y + .5, 1000), false, 'not armed: the tap goes on to its usual use');
   const k = rifter(SHACK).g; k.riftAimView = () => true; k.lastUpdateNow = 1000; k.aimRiftStep(); assert.equal(k.riftAimArmed(), true);

@@ -98,10 +98,10 @@ import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, 
 import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
-import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
+import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
 import { emberMeleeScale } from "./constellation.ts"; // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, riftStep, riftStepTo, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
+import { skillMeleeBonus, skillReachBonus, riftStep, riftStepAimed, riftAimResolve, RIFT_AIM_PLAY, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
 import { chargeScale, chargeGlyphCount, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, skillGlyphMods, normalizeSockets } from "./glyphs.ts";
@@ -129,7 +129,7 @@ import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): 
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
@@ -143,6 +143,7 @@ import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.ts
 import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.ts"; // the Spinosaurus's bleed (the Wayfarer's status)
 import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.ts"; // the Wild Stegosaurus in the big rooms
 import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.ts"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.ts"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
 import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
@@ -190,7 +191,7 @@ import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, gianti
 import { buildDomain, domainWait, domainArrival } from "./far-domains.ts";
 import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.ts"; // the Pentagon roofs' dwellers
 import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.ts";
-import { beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
+import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
 import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName } from "./hometowns.ts";
@@ -200,7 +201,7 @@ import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts"
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
-import { SHADOW_CLONE, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
+import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapSpan, hammerClapStrikeAt, clipHammerClap, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
@@ -236,7 +237,7 @@ const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clo
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
-export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
+export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["jumpUntil", "jumpStart", "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, golem: ["start", "nextAt", "sinkAt"], orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
@@ -244,7 +245,7 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
-export const RESUME_PLAYER_CLOCKS = ["castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt"];
+export const RESUME_PLAYER_CLOCKS = ["castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
 export const RESUME_GAME_CLOCKS = ["toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 export function shiftClocks(game, d) {
   if (!(d > 0)) return;
@@ -1436,6 +1437,10 @@ export function ordinaryThreat(ring) {
 }
 // Foes tuned to the Wayfarer (or harmless) keep regional threat alone; every other foe is "ordinary" here, its guardians and
 // elites included, so they stay proportionally above the trash around them.
+// The Stalker's health before its regional ramp (stalker.ts stalkerVitals with no ring multiplier: a full build's Gate Revenant health ×
+// beast endurance × STALKER.vitals.hpShare). The Ancient Ankylosaurus's world-beast row takes it (world-beasts.ts setBeastHealth).
+export function stalkerBaseHp(save, stats = {}) { return stalkerVitals(gateRevenantVitals(save, stats, true).hp * BEAST_THREAT.endurance, 1).hp; }
+setBeastHealth("stalker", stalkerBaseHp);
 export function wayfarerTuned(e) { return !!(e.worldBeast || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
@@ -3250,10 +3255,11 @@ export function updateEnemyAI(e, player, map, width, dt, now, sanctuary=null,onR
   e.hitStun = Math.max(0, (e.hitStun || 0) - dt);
   staggerGovernor(e, dt); // release 377: bosses and elites cannot be stagger-locked
   if (e.farBelow) { e.aggro = false; e.telegraph = 0; e.windupStagger = null; e.meleePhase = null; e.threatRange = null; } // VERTICAL_SEPARATION: the Wayfarer far above is out of its world: no notice, no windup, no shot
+  if (calmedFoe(e)) { e.aggro = false; e.telegraph = 0; e.windupStagger = null; e.meleePhase = null; e.threatRange = null; ai.mode = "patrol"; } // ankylo-calm.ts: the statue's calm or the Echo's confusion: it does not fight the Wayfarer (it still patrols and wanders below)
   const B = squad ? behaviourProfile(e) : null, b = B ? behaviourState(e, squad) : null;
   if (B) {
     squad.w = null; squad.disp = displace;
-    if (!e.aggro && !e.farBelow && toPlayer < 6 && hasLineOfSight(e, player, map, width)) e.aggro = true; // it sees the Wayfarer (review 975: in sight, not through a wall): the notice beat comes first (behaviourGate)
+    if (!e.aggro && !(e.farBelow||calmedFoe(e)) && toPlayer < 6 && hasLineOfSight(e, player, map, width)) e.aggro = true; // it sees the Wayfarer (review 975: in sight, not through a wall): the notice beat comes first (behaviourGate)
     if (behaviourGate(e, b, B, squad, legacyDrop)) { if (!(e.telegraph > 0)) { e.meleePhase = null; e.threatRange = null; } ai.mode = e.aggro ? "alert" : ai.mode; return false; }
     if (e.aggro && behaviourReact(e, b, B, squad, toPlayer, e.telegraph > 0, false, legacyDrop)) { ai.mode = "react"; return false; }
   }
@@ -3294,7 +3300,7 @@ export function updateEnemyAI(e, player, map, width, dt, now, sanctuary=null,onR
   let tx,
     ty,
     speed = 0.42;
-  if (!e.farBelow && (e.aggro || !B && toPlayer < 6)) { // review 975: an ordinary creature (B) notices the Wayfarer only in sight, above
+  if (!(e.farBelow||calmedFoe(e)) && (e.aggro || !B && toPlayer < 6)) { // review 975: an ordinary creature (B) notices the Wayfarer only in sight, above
     e.aggro=true;
     ai.mode = "chase";
     tx = player.x - e.x;
@@ -3333,7 +3339,7 @@ export function updateEnemyAI(e, player, map, width, dt, now, sanctuary=null,onR
   const moves=B&&B.moves&&e.range<2.5&&e.meleePatterns?.length?B.moves:e.meleePatterns,patternStartRange=e.range<2.5&&moves?.length?Math.max(...moves.map(id=>MELEE_PATTERNS[id]?.range||0)):0;
   if (B && b.comboLeft > 0 && !(e.cooldown > 0) && !(toPlayer <= patternStartRange + enemyBodyRadius(e) + .6 && hasLineOfSight(e, player, map, width))) { b.comboLeft = 0; afterBlow(e, b, B); } // out of reach: the chain ends
   const spaced=!!(B&&B.spacing&&e.range<2.5&&moves?.length&&!(b.comboLeft>0)),nextBlow=spaced&&MELEE_PATTERNS[moves[(e.meleePatternIndex||0)%moves.length]]; // review 975: a creature on its ring winds up only once its next blow can land (BEHAVIOUR.spacing.reach), not from the ring's edge
-  const inReach=!e.farBelow&&(nextBlow?toPlayer<=legacyBlowReach(e,nextBlow)*BEHAVIOUR.spacing.reach:(attackInRange(e, player)||toPlayer<=patternStartRange+enemyBodyRadius(e))) && e.cooldown <= 0 && hasLineOfSight(e, player, map, width, e.range>=2.5&&!e.instantStrike);
+  const inReach=!(e.farBelow||calmedFoe(e))&&(nextBlow?toPlayer<=legacyBlowReach(e,nextBlow)*BEHAVIOUR.spacing.reach:(attackInRange(e, player)||toPlayer<=patternStartRange+enemyBodyRadius(e))) && e.cooldown <= 0 && hasLineOfSight(e, player, map, width, e.range>=2.5&&!e.instantStrike);
   if (B && !inReach && B.spacing && e.range < 2.5 && ai.mode === "circle" && !(e.cooldown > 0) && !(b.press > 0) && !(b.rest > 0) && !(b.retreat > 0) && squadRequest(squad, e, b, B.pool)) b.press = B.press; // its turn: close in
   if (B && inReach && !(b.comboLeft > 0) && (b.rest > 0 || b.retreat > 0 || !(b.press > 0 && b.pool === (e.range >= 2.5 && !e.instantStrike ? "ranged" : B.pool)) && !squadRequest(squad, e, b, e.range >= 2.5 && !e.instantStrike ? "ranged" : B.pool))) return false; // no token: it waits
   if (
@@ -4481,6 +4487,7 @@ export class Game {
     applyVoidScars(this.save, this.map, this.areaStateId());
     if (area === "overworld") { applyDragonLava(this.save, this.map, this.rx, this.ry); this.dragonCatchUp(); } // release 709: the Crimson Tyrant's lava stays lava
     if (area === "overworld") this.layTurtleShells(); // a slain Mountain Turtle's shell, laid over the section from its record (turtle-shell.ts)
+    if (area === "overworld") this.layAnkyloStatue(); // the Ancient Ankylosaurus's stone statue, laid over its section from its record (ankylo-calm.ts)
     if (area === "dungeon") {
       // Wall glints were generated before the persistent overlay. A consumed wall must not regain a
       // floating treasure marker when the dungeon is loaded again.
@@ -5323,17 +5330,66 @@ export class Game {
   riftAimArmed() { return !!this.riftAim && this.riftAim.left > 0; }
   riftReach() { return riftReachOf(this.save); }
   armRiftAim(now = this.lastUpdateNow || 0) {
-    if (this.riftAimArmed()) { this.riftAim = null; const ok = riftStep(this, now); if (ok) this.riftFlashAt = now; return ok; } // pressed again: the plain step along the way you move
+    if (this.riftAimArmed()) { const P = this.riftAimPreview(now, true); this.riftAim = null; const ok = P?.ok ? riftStepAimed(this, now, P, P.air) : riftStep(this, now); if (ok) this.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move
     if (!riftStepReady(this)) return false;
-    this.riftAim = { left: RIFT_AIM.window }; this.message = RIFT_AIM.armed; return false; // armed, not cast
+    this.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; this.message = RIFT_AIM.armed; this.riftAimPreview(now, true); return false; // armed, not cast
   }
-  // The tap after arming: the point (the feet's point) and its drawn height `z` for the ring. True when it took the tap (armed).
-  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null) {
+  // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
+  // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
+  // the reach, or one the step cannot take, is met as far along its line as the step can go; the ring marks where it landed.
+  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) {
     if (!this.riftAimArmed()) return false;
-    this.riftAim = null; this._riftTarget = { x, y };
+    this.riftAim = null; this._riftTarget = { x, y, air: Number.isFinite(air) ? air : null };
     const ok = this.castCost(this.activateApertureSkill("rift-step")); this._riftTarget = null;
-    this.riftAimMark = { x, y, z: Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
+    const p = this.player, mx = ok ? p.x + .5 : x, my = ok ? p.y + .75 : y; // landed: the ring where the feet are now
+    this.riftAimMark = { x: mx, y: my, z: ok ? null : Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
     return true;
+  }
+  // RIFT_AIM_PLAY: the reticle while the aim is armed: where a step would land now (`riftAim.preview`: the feet's point, its air
+  // height, ok), toward the drag from the held button (`riftAim.drag`: a world direction, its length the share of the reach) or
+  // else the way the Wayfarer moves or faces, at the full reach. Worked out again at most every previewEvery seconds (`force`: now).
+  riftAimPreview(now = this.lastUpdateNow || 0, force = false) {
+    const A = this.riftAim; if (!A) return null;
+    if (!force && A.preview && A.due > 0) return A.preview;
+    A.due = RIFT_AIM_PLAY.previewEvery;
+    const p = this.player, d = A.drag || this.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = this.riftReach() * share;
+    const c = riftAimResolve(this, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now), P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null });
+    if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = p.x + .5 + d.x / m * reach; P.y = p.y + .75 + d.y / m * reach; P.ok = false; P.air = null; }
+    return P;
+  }
+  // One frame of the armed aim (game.update): the drag from the held button steers the reticle; letting the button go after a
+  // drag takes the step to it (a let-go with no drag leaves the aim armed for a tap, as before). `basis`: the view's screen axes
+  // in world terms ({ rx, ry, ux, uy }: screen right and screen up), for the drag.
+  tickRiftAim(dt, input, now) {
+    const A = this.riftAim; if (!A || !(A.left > 0)) return;
+    A.due -= dt;
+    if (A.action && A.held) {
+      if (input?.held?.(A.action) === true) {
+        const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
+        else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = this.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }
+      } else { A.held = false; if (A.drag) { const P = this.riftAimPreview(now, true); if (P?.ok) { this.placeRiftAim(P.x, P.y, now, null, P.air); return; } A.drag = null; this.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // nowhere that way: red, and the aim stays for a tap
+    }
+    if (A.due <= 0) this.riftAimPreview(now, true);
+  }
+  // The reticle's way with no drag: the way the Wayfarer moves; standing still, where Close View looks (closeViewAimYaw, so the
+  // reticle is in front of the camera), else the way they last moved or aimed (riftStep's own).
+  riftAimAhead() {
+    const p = this.player; if (this.movingNow && p.lastMoveVector && Math.hypot(p.lastMoveVector.x, p.lastMoveVector.y) > .1) return p.lastMoveVector;
+    if (this.riftAimWanted()) { const yaw = this.riftAimYaw ? Number(this.riftAimYaw()) : closeViewAimYaw(); if (Number.isFinite(yaw)) { const v = this._riftAhead || (this._riftAhead = { x: 0, y: 0 }); v.x = Math.cos(yaw); v.y = Math.sin(yaw); return v; } }
+    return p.lastMoveVector || this.save.lastAim || { x: 0, y: 1 };
+  }
+  // A drag of (gx, gy) CSS px on screen (y down) as a world vector whose length is the drag's share of `full` px (at most 1): the
+  // standard view's screen is the world's x/y; Close View's turns with the camera (closeViewAimYaw: screen up is where it looks).
+  aimDragWorld(gx, gy, full) {
+    const m = Math.hypot(gx, gy); if (!(m > 0)) return null; const k = Math.min(1, m / full) / m; let x = gx * k, y = gy * k;
+    if (this.riftAimWanted()) { const yaw = this.riftAimYaw ? Number(this.riftAimYaw()) : closeViewAimYaw(); /* riftAimYaw: a test's camera, as riftAimView */ if (Number.isFinite(yaw)) { const fx = Math.cos(yaw), fy = Math.sin(yaw), rx = -fy, ry = fx; const wx = rx * x - fx * y, wy = ry * x - fy * y; x = wx; y = wy; } }
+    return { x, y };
+  }
+  // A world tap while Rift Step's aim is armed (main.ts and the Proving Ground's worldtap: both views, the same call). `at`:
+  // { x, y } (the feet's point), with Close View's `z` (drawn) and `air` (levels) when it has them. True when the tap was taken.
+  riftAimTap(at, now = this.lastUpdateNow || 0) {
+    if (!at || !this.riftAimArmed()) return false;
+    return this.placeRiftAim(at.x, at.y, now, Number.isFinite(at.z) ? at.z : null, Number.isFinite(at.air) ? at.air : null);
   }
   // One frame's footing after the move (game.update): the deck the Wayfarer stands on now, or null for the ground. On a roof they
   // stay on it (or on a neighbour no higher); off it they fall from its height. A jump holding its height lands on a roof at the
@@ -6092,7 +6148,7 @@ export class Game {
   dinoDuelTick(dt) {
     if (!(dt > 0)) return [];
     if (this.enemies.some((e) => e.dinoFled && e.fleeDone)) this.enemies = this.enemies.filter((e) => !(e.dinoFled && e.fleeDone));
-    if (!this.enemies.some((e) => (e.kind === "spinoRex" || e.kind === "earthApato" || e.kind === "pachy" || e.kind === "triceratops") && (!e.dead || e.dinoDuel))) return []; // every pair's leader (dino-duel.ts DINO_DUEL.pairs) // (a duel's leader just eaten still has its duel to close)
+    if (!this.enemies.some((e) => (e.kind === "spinoRex" || e.kind === "earthApato" || e.kind === "pachy" || e.kind === "triceratops" || e.kind === "ankylo") && (!e.dead || e.dinoDuel))) return []; // every pair's leader (dino-duel.ts DINO_DUEL.pairs) // (a duel's leader just eaten still has its duel to close)
     const width = mapWidth(this.map, this.area), height = mapHeight(this.map, this.area);
     return tickDinoDuels(this.enemies, dt, {
       clock: Number(this.save.playSeconds) || 0, width, height,
@@ -8171,6 +8227,7 @@ export class Game {
 
   packHurt(source, amount, options = {}, now = performance.now()) {
     const p = this.player;
+    if (this.statueCalm || calmedFoe(source)) return false; // ankylo-calm.ts: no creature fights the Wayfarer by the Ancient Ankylosaurus's statue; a confused one does not either
     if (source?.illusion || !(amount > 0) || now <= (p.invulnerableUntil || 0) && !options.piercing) return false; // release 709: the Sunfall pierces a dodge
     if (options.jumpable && now < (this.jumpUntil || 0)) return false;
     if (source && isBodyBlow(options.source) && !this.bodyReach(source)) return false; // Tim (2026-11-04): a body blow does not carry five levels up or down (ELEVATION_REACH)
@@ -10196,7 +10253,7 @@ export class Game {
     if (e.mothChrysalis) this.hatchMoth(e); // release 708
     if (e.worldBeast === TURTLE_SHELL.beast && this.save.worldBeasts?.[e.worldBeast]) this._shellCycle = this.save.worldBeasts[e.worldBeast].cycle; // the kill's cycle, before the fall advances it
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) this.featKill(e); // Phase 6: milestone kills (on the beat; in the Magma Rivers)
-    if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); } // release 235
+    if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); if (e.worldBeast === ANKYLO_STATUE.beast) this.raiseAnkyloStatue(e); } // release 235
     if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) this.worldFeat("worldBeasts", 0); // Phase 6: Harvest's milestone, read from save.worldBeasts
     if (e.worldBeast) { const civ = openFarQuest(this.save, e.worldBeast, this.rx, this.ry); if (civ) { const C = farQuestInfo(civ); journalOnce(this.save, `far-quest:${civ}`, C.quest, C.name); setCompassChoice(this.save, { follow: { kind: "far", id: civ, name: C.name } }); /* 2026-11-19 (Tim): a new quest is a choice: the compass follows it */ (this.questNotices ||= []).push({ title: C.name.toUpperCase(), detail: "a new quest · follow your compass", kind: "discovery" }); } } // release 716
     if (e.stalker) { const won = stalkerSlain(this.save); if (ECHOES.stalker && this.save.echoes?.owned && !this.save.echoes.owned.stalker) { this.save.echoes.owned.stalker = true; won.echo = "stalker"; } /* release 699: Stalker's Mist */ for (let i = 0; i < STALKER.reward.drops; i++) this.obtainDrop("stalker"); for (const q of this.enemies) if (q.stalkerOf === e.id && !q.dead) { q.dead = true; q.noRewards = true; } journalOnce(this.save, `stalker-slain:${this.save.stalker.kills}`, `You killed the Stalker at ${this.rx},${this.ry}. It will hunt again, in time.`, "The Stalker"); this._stalkerWon = won; } // release 678
@@ -12306,6 +12363,47 @@ export class Game {
     (this.questNotices ||= []).push({ title: "THE SHELL-LABYRINTH", detail: "a gateway in the Turtle's shell · Act to enter", kind: "discovery" });
     return rec;
   }
+  // The Ancient Ankylosaurus's statue (ankylo-calm.ts). Its fall on the overworld turns it to stone where it fell; the statue before it,
+  // wherever it stood, crumbles (there is only ever one). Recorded in the save; each load of its section lays it again.
+  raiseAnkyloStatue(e) {
+    if (this.area !== "overworld" || !this.map) return null;
+    const at = statueSpot(this.map, e, mapWidth(this.map, this.area)), n = this.save.worldBeasts?.[ANKYLO_STATUE.beast]?.slain || 0, h = e.ankyloHeading;
+    const rec = { id: statueId(n), cycle: n, rx: this.rx, ry: this.ry, x: at.x, y: at.y, facing: e.facingX < 0 ? -1 : 1, yaw: h && Number.isFinite(h.x) && Number.isFinite(h.y) && (h.x || h.y) ? Math.atan2(h.y, h.x) : (e.facingX < 0 ? Math.PI : 0), at: Math.round(Number(this.save.playSeconds) || 0) };
+    const old = raiseAnkyloStatue(this.save, rec);
+    if (old && old.rx === this.rx && old.ry === this.ry) liftAnkyloStatue(this.map, old.id); // the old statue, here, crumbles as you watch
+    applyAnkyloStatue(this.map, rec);
+    const text = ANKYLO_STATUE.messages.rest + (old && (old.rx !== this.rx || old.ry !== this.ry) ? ` ${ANKYLO_STATUE.messages.moved}` : "");
+    this.message = `${this.message ? this.message + " " : ""}${text}`;
+    journalOnce(this.save, `ankylo-statue:${rec.id}`, `${ANKYLO_STATUE.messages.rest} (${this.rx}, ${this.ry})`, WORLD_BEASTS[ANKYLO_STATUE.beast].name);
+    (this.questNotices ||= []).push({ title: "A STONE CALM", detail: "the Ancient Ankylosaurus's statue · nothing here will fight you", kind: "discovery" });
+    return rec;
+  }
+  layAnkyloStatue() {
+    ensureAnkyloState(this.save);
+    if (takeGoneStatue(this.save, this.rx, this.ry)) { this.message = ANKYLO_STATUE.messages.gone; journalOnce(this.save, `ankylo-statue-gone:${this.rx},${this.ry}:${this.save.ankylo.statue?.id || ""}`, `${ANKYLO_STATUE.messages.gone} (${this.rx}, ${this.ry})`, WORLD_BEASTS[ANKYLO_STATUE.beast].name); }
+    const r = statueAt(this.save, this.rx, this.ry); if (r) applyAnkyloStatue(this.map, r);
+  }
+  // Eye of the Ankylosaurus (echoes.ts ANKYLO_ECHO; ankylo-calm.ts). Its clock (player.echoAnkyloAt) is a player clock: it holds
+  // through a pause and resumes as time left. A confused foe's time runs on dt, so a pause holds it too. `ankyloEyesAt`: the last pulse,
+  // for the art (runtime only).
+  ankyloEyes(dt, now) {
+    const p = this.player, E = ANKYLO_ECHO;
+    if (hasEcho(this.save, "ankylo") && p.hp > 0 && dt > 0) {
+      if (!(Number(p.echoAnkyloAt) > 0)) p.echoAnkyloAt = now + E.period * 1000;
+      else if (now >= p.echoAnkyloAt) { p.echoAnkyloAt = now + E.period * 1000; this.ankyloEyesAt = now; ankyloPulse(this.save, this.enemies, p.x, p.y, E); }
+    } else if (!hasEcho(this.save, "ankylo") && p.echoAnkyloAt) p.echoAnkyloAt = 0;
+    tickAnkyloDaze(this.enemies, dt, E, (a, q, n) => { if (!q || q.dead || unharmablePerson(q)) return; q.hp = Math.max(1, (Number(q.hp) || 0) - Math.min(n, Math.max(0, (Number(q.hp) || 0) - 1))); q.hitFlash = .18; }); // a confused blow never kills: the last blow is the Wayfarer's
+  }
+  // A calm beast with its own brain (the Stalker and its kin, a sea creature, a Far Array beast: ankylo-calm.ts CALM_WANDER) wanders: a slow
+  // turning walk, one bounded step a frame, on its own ground (a sea creature stays in its habitat's water). No pathfinding, no attack.
+  calmWander(e, dt, width) {
+    if (!(dt > 0)) return; const W = CALM_WANDER; let a = Number(e.calmWander); if (!Number.isFinite(a)) a = (hashSeed(String(e.id)) % 628) / 100;
+    a = (a + dt * W.turn) % (Math.PI * 2); e.calmWander = a;
+    const dx = Math.cos(a) * W.speed * dt, dy = Math.sin(a * .8) * W.speed * dt;
+    if (e.seaKind) { const hab = SEA_CREATURES[e.seaKind]?.habitat, ok = (x, y) => !!hab && SEA_HABITATS[hab]?.includes(tileUnder(this.map, width, x, y)?.kind); if (ok(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; } else e.calmWander = a + Math.PI * .5; }
+    else if (!this.moveGrounded(e, dx, dy)) e.calmWander = a + Math.PI * .5;
+    if (Math.abs(dx) > 1e-6) e.facingX = dx > 0 ? 1 : -1;
+  }
   layTurtleShells() {
     if (!this.save.turtleShells) ensureTurtleShells(this.save);
     for (const f of takeFaded(this.save, this.rx, this.ry)) { this.message = TURTLE_SHELL.messages.fade; journalOnce(this.save, `turtle-shell-faded:${f.id}`, `${TURTLE_SHELL.messages.fade} (${this.rx}, ${this.ry})`, WORLD_BEASTS[TURTLE_SHELL.beast].name); }
@@ -13379,19 +13477,30 @@ export class Game {
   tickCloneCharge(held, now = this.lastUpdateNow || 0) {
     const c = this.shadowClone?.charging; if (!c) return;
     if (held) {
-      if (this.movingNow && this.player.lastMoveVector) { const v = this.player.lastMoveVector, m = Math.hypot(v.x, v.y) || 1; c.dir = { x: -v.x / m, y: -v.y / m }; }
-      const d = chargeDistance((now - c.start) / 1000); this.shadowClone.ox = c.dir.x * d; this.shadowClone.oy = c.dir.y * d;
+      if (this.movingNow && this.player.lastMoveVector && !c.aimed) { const v = this.player.lastMoveVector, m = Math.hypot(v.x, v.y) || 1; c.dir = { x: -v.x / m, y: -v.y / m }; } // aimed by a drag (CLONE_AIM): it goes where the drag points
+      const d = Math.min(chargeDistance((now - c.start) / 1000), c.aimed ? Math.max(SHADOW_CLONE.near, c.cap) : Infinity); this.shadowClone.ox = c.dir.x * d; this.shadowClone.oy = c.dir.y * d;
       const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}return;
     }
     {const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}}
     delete this.shadowClone.charging; this.shadowClone.until += now - c.start; this.message = "Your shadow settles there. Cast again to step into it.";
+    if (!c.aimed && (now - c.start) / 1000 >= CLONE_AIM.hold) { this.cloneAim = true; this.cloneAimLeft = CLONE_AIM.window; this.message = CLONE_AIM.armed; } // CLONE_AIM: a hold with no drag arms the tap, as Rift Step's does
   }
   // A tap while the clone waits to be set places it there (up to SHADOW_CLONE.placeRange away). True when it took the tap.
   placeShadowClone(x, y, now = this.lastUpdateNow || 0) {
     if (!this.cloneAim || !this.shadowCloneActive(now)) { this.cloneAim = false; return false; }
     const o = clampPlacement(x - (this.player.x + .5), y - (this.player.y + .45));
-    Object.assign(this.shadowClone, { ox: o.x, oy: o.y }); this.cloneAim = false; this.message = "Your shadow settles there.";
+    Object.assign(this.shadowClone, { ox: o.x, oy: o.y }); this.cloneAim = false; this.cloneAimLeft = 0; this.message = "Your shadow settles there.";
     return true;
+  }
+  // CLONE_AIM: is the clone's tap armed, and where is it (the reticle: the clone's feet and the reach of a placement; one object,
+  // reused)?
+  cloneAimArmed(now = this.lastUpdateNow || 0) { return !!this.cloneAim && this.shadowCloneActive(now) && !this.shadowClone.charging; }
+  cloneAimPoint() { const c = this.shadowClone; if (!c) return null; const P = this._cloneAimAt || (this._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = this.player.x + c.ox + .5; P.y = this.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
+  // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
+  // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
+  steerCloneCharge(input) {
+    const c = this.shadowClone?.charging; if (!c) return; const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
+    const w = this.aimDragWorld(g.x, g.y, CLONE_AIM.dragPx); if (!w) return; const m = Math.hypot(w.x, w.y) || 1; c.dir = { x: w.x / m, y: w.y / m }; c.cap = Math.min(1, m) * SHADOW_CLONE.distance; c.aimed = true;
   }
   // Release 387: from the clone's place, the way to the locked target (null with none).
   cloneAimFrom(at) {
@@ -13552,7 +13661,7 @@ export class Game {
       edgeArm(this, CASTABLES[`skill:${id}`]?.attr || null); } // Arcane Edge (Tim, 2026-11-19): a skill used arms it with its own element, and nothing else of the on-cast passives. Rift Step answers true only for a step taken (arming its aim returns false), so it arms once a step
     return result;
   }
-  activateApertureSkillEffect(id=this.save.magicSkills?.selected){if(this.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=this.lastUpdateNow||0,target=this._riftTarget;this._riftTarget=null;if(!target&&this._riftArm)return this.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target)this.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepTo(this,now,target):riftStep(this,now);if(ok)this.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(this.save)){this.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(this.save,'quickening')){this.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(this.save,id),state=this.save.magicSkills;if(!skill||!rank){this.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(this.save):0;if(aerial&&(this.aerialCasts||0)>=skill.airCasts){this.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){this.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(this.save,id)*(1+armorGlyphBonus(this.save).spellDuration)*skillGlyphMods(this.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */const cd=this.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */this.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:this.player.x,y:this.player.y,area:this.area,areaId:this.areaId()};this.message=`${skill.name} answers for ${state.active.remaining}s.`;this.sync();return true}
+  activateApertureSkillEffect(id=this.save.magicSkills?.selected){if(this.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=this.lastUpdateNow||0,target=this._riftTarget;this._riftTarget=null;if(!target&&this._riftArm)return this.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target&&this.riftAimArmed()){const P=this.riftAimPreview(now,true);this.riftAim=null;if(P?.ok){const ok=riftStepAimed(this,now,P,P.air);if(ok)this.riftFlashAt=now;return ok}}/* RIFT_AIM_PLAY: a tap while armed steps to the reticle */if(!target)this.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepAimed(this,now,target,target.air):riftStep(this,now);/* RIFT_AIM_PLAY: the player's aim (any direction, into the air) */if(ok)this.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(this.save)){this.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(this.save,'quickening')){this.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(this.save,id),state=this.save.magicSkills;if(!skill||!rank){this.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(this.save):0;if(aerial&&(this.aerialCasts||0)>=skill.airCasts){this.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){this.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(this.save,id)*(1+armorGlyphBonus(this.save).spellDuration)*skillGlyphMods(this.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */const cd=this.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */this.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:this.player.x,y:this.player.y,area:this.area,areaId:this.areaId()};this.message=`${skill.name} answers for ${state.active.remaining}s.`;this.sync();return true}
   skillCooldown(id){const skill=APERTURE_SKILLS[id];return skill.cooldown*(1-pairingMods(this.save).cooldown)*(1-armorGlyphBonus(this.save).spellCooldown)*skillGlyphMods(this.save,id).cooldown}
   allocate(s) {
     if (!this.save.statPoints || !Object.hasOwn(this.save.stats, s))
@@ -13741,6 +13850,8 @@ export class Game {
     this.markWalked(); // DIG_GATES: the floor walked in an interior
     this.riderDown(); this.tickMount(dt); // release 748 (riderDown: never carry a rider lift over a frame)
     this.markFarBelow(); // VERTICAL_SEPARATION: who stands far below, for this frame's aim, blows, shots and creatures
+    this.statueCalm = statueCalmAt(this.save, this.area, this.rx, this.ry); markStatueCalm(this.enemies, this.statueCalm); // ankylo-calm.ts: the Ancient Ankylosaurus's statue calms its section
+    this.ankyloEyes(dt, now); // its Echo: the pulse of confusion, and the confused foes' time and blows
     this._astralDrainCredits=[];
     this.guardRemaining = Math.max(0, this.guardRemaining - dt);
     this.magicBuffRemaining = Math.max(0, this.magicBuffRemaining - dt);
@@ -13752,6 +13863,7 @@ export class Game {
     if (this.reticle) this.reticle.life -= dt;
     if (this.riftAim && (this.riftAim.left -= dt) <= 0) this.riftAim = null; // RIFT_AIM.window: the armed aim lapses (only while the game runs)
     if (this.riftAimMark && (this.riftAimMark.life -= dt) <= 0) this.riftAimMark = null;
+    if (this.cloneAim && this.cloneAimLeft > 0 && (this.cloneAimLeft -= dt) <= 0) { this.cloneAim = false; this.cloneAimLeft = 0; } // CLONE_AIM.window: the clone's armed tap lapses
     let rawX = Number(input.state.x) || 0,
       rawY = Number(input.state.y) || 0,
       m = Math.hypot(rawX, rawY),
@@ -13779,7 +13891,7 @@ export class Game {
         aim=weapon&&(this.lockAim()||this.lockSeenDirection()||selectRangedAim(this.player,this.enemies,this.map,width,(weapon.carbine?CARBINE.range:weapon.speed*weapon.lifetime*AUTO_AIM.rangedScale)*(1+characterStats(this.save).attackReach),!!weapon.carbine)); // release 343; 347: a locked target first; the Carbine looks as far as its beam reaches
       toolAccepted=this.fireSecondary(now, aim || this.save.lastAim, "tool"); // the Aether Orrery charges while Tool is held
     } if(toolAccepted)this.cancelPendingMeleeContact('tool'); }this._toolInputUpdate=false;
-    if (this.shadowClone?.charging) this.tickCloneCharge(!!input.held?.(this.shadowClone.charging.action), now); // release 417
+    if (this.shadowClone?.charging) { this.steerCloneCharge(input); this.tickCloneCharge(!!input.held?.(this.shadowClone.charging.action), now); } // release 417; CLONE_AIM: the drag steers it
     if (this.orbit) this.tickOrbit(dt, now); // release 487: Orbit Volley
     this.tickMirage(dt); // release 649: Mirage of Blades
     tickOrrery(this, dt, now, !!input.held?.(this.orrery?.charge?.action || "tool"));
@@ -13816,7 +13928,7 @@ export class Game {
     this.gloomTick(now); // the Gloomvast: a fallen one's Dark ends, spent decoys go
     this.phaseShieldStep(); // a linked-invulnerable creature the Wayfarer walked into turns solid again: ease them apart
     if (this.affixHazards?.length || this.enemies.some((e) => !e.dead && (e.affixes || e.auraBy || e.wardBy))) { const p = this.player, es = eliteStateInPlace(this.save).status; // release 657: affixes, auras, shamans
-      tickAffixes(this, dt, now, (n, kind) => { if (p.hp <= 0 || now < (p.invulnerableUntil || 0) || now < (p.dodgeUntil || 0)) return; p.hp -= Math.max(1, Math.ceil(n * damageTakenScale(this.save))); p.invulnerableUntil = now + 350; if (kind === BURNS.affix) this.burnNote(now); }, (d, dps) => { if (now >= (p.dodgeUntil || 0)) applyPoison(es, d, dps); }); }
+      tickAffixes(this, dt, now, (n, kind) => { if (p.hp <= 0 || this.statueCalm || now < (p.invulnerableUntil || 0) || now < (p.dodgeUntil || 0)) return; p.hp -= Math.max(1, Math.ceil(n * damageTakenScale(this.save))); p.invulnerableUntil = now + 350; if (kind === BURNS.affix) this.burnNote(now); }, (d, dps) => { if (now >= (p.dodgeUntil || 0)) applyPoison(es, d, dps); }); }
     if (this.playerFire) { const f = this.playerFire, p = this.player; f.left -= dt; f.tick -= dt; if (f.tick <= 0 && f.left > -dt && p.hp > 0) { f.tick += 1; p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil(f.dps * damageTakenScale(this.save)))); } if (f.left <= 0 || this.swimming) { this.playerFire = null; if (p.hp > 0) this.burnNote(now); } } // release 708: burning (water puts it out); the burn counts once it has passed (burnTick)
     this.burnTick(now); // world-routes.ts BURNS: a burn lived through
     if (this.enemies.some((e) => e.kitRole && !e.dead) || this.enemies.some((e) => e.kitAddOf && !e.dead)) tickBossKit(this, dt, now, (e, n) => this.spawnKitAdds(e, n, now)); // release 668
@@ -13831,7 +13943,8 @@ export class Game {
     if (input.consume("spell2")) { this.clearAttackBuffer(); this.pressSlot("b", "spell2", input, now); }
     if (input.consume("spell3")) { this.clearAttackBuffer(); this.pressSlot("c", "spell3", input, now); } // release 874: slot C
     }
-    if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim
+    if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); if (this.riftAimArmed()) { this.riftAim.action = q.action; this.riftAim.held = true; } } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim (still held: RIFT_AIM_PLAY's drag)
+    else if (this.riftAim) this.tickRiftAim(dt, input, now); // RIFT_AIM_PLAY: the reticle, the drag and the drag's let-go
     const dodgePressed = input.consume("dodge") || !!mountPress; if (dodgePressed) this.clearAttackBuffer();
     if (dodgePressed && !this.cursed("dodge", now)) { // release 737: NO DODGE
       const lockedForDodge = this.lockedTarget?.(), lockDx = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.x - p.x : 0, lockDy = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.y - p.y : 0;
@@ -14209,7 +14322,7 @@ export class Game {
       (shot)=>{
         const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;
         if(shot.jumpable&&now<this.jumpUntil)return;
-        if(safe||now<=(p.invulnerableUntil||0))return;
+        if(safe||this.statueCalm||now<=(p.invulnerableUntil||0))return; // ankylo-calm.ts: by the statue no shot lands on the Wayfarer
         if(enclosureShields(this,{x:shot.x-(Number(shot.dx)||0)*.8,y:shot.y-(Number(shot.dy)||0)*.8}))return; // release 696: the enclosure's walls stop it
         const enc=encumberedAny(this)||groundOn(this)?foeDealtScale(this.shotOwner(shot)):1; /* and Tainted Ground (ascetic-headdress.ts) */ // Encumbered: its shooter's shots deal less too
         p.hp-=Math.max(1,Math.ceil(shot.damage*enc*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.crippleVortex?this.vortexCut(this.shotOwner(shot)):0))); // Cripple Vortex: its shooter inside it
@@ -14224,7 +14337,7 @@ export class Game {
       wayfarerDamage, // Tim 2026-11-11: the Wayfarer's shots land at WAYFARER_DAMAGE.scale (hostile shots never reach foes)
       this.shotOccluder(), // Close View only: raised ground stops the Wayfarer's shots (tool-forms.ts RANGED_OCCLUSION)
     );
-    for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&now>(p.invulnerableUntil||0)){const owner=fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null;p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(owner))));this.noteHurtVisualImpact();this.parryBlow(owner,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it
+    for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&!this.statueCalm&&now>(p.invulnerableUntil||0)){const owner=fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null;p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(owner))));this.noteHurtVisualImpact();this.parryBlow(owner,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it
     const hammerState=this.resolveHammerfallStartup(),hammerObserved=hammerState.status==='pending'?hammerState.effect:null;this._hammerfallObserved=hammerObserved;
     if(this.effects.length)this.tickHammerClaps(dt); // the awakened Hammerfall's clap: its closing lines draw foes in (brawler-spells.ts HAMMER_CLAP.pull)
     if(this.effects.length)tickSpellFields(this.effects,this.enemies,this.projectiles,dt,now,(x,y)=>{const t=this.map.tiles[Math.floor(y+.6)*width+Math.floor(x+.5)];return !!t&&!t.blocked&&!t.environment});/* release 365: Gravity Well, Stillpoint */
@@ -14260,7 +14373,7 @@ export class Game {
     if (this.spinoBiteMark > 0) this.spinoBiteMark = Math.max(0, this.spinoBiteMark - dt * 1000 / SPINO_SCREEN.bite.ms); // the bite mark over the screen fades
     this.spinoInterloperTick(dt, now); // the Spinosaurus comes in on a stego or stag fight (spino-rex.ts)
     this.dinoDuelTick(dt); // the dino duel (dino-duel.ts): the verdict, the eaten loser, the escape
-    const eliteStatus=eliteStateInPlace(this.save).status;tickEliteStatus(eliteStatus,dt,n=>{if(now>(p.invulnerableUntil||0)){p.hp-=n;p.invulnerableUntil=now+350}});for(const h of this.eliteHazards)h.arming=Math.max(0,(h.arming||0)-dt);this.eliteHazards=tickEliteHazards(this.eliteHazards,dt);for(const h of this.eliteHazards)if(!(h.arming>0)&&Math.hypot(p.x-h.x,p.y-h.y)<=h.radius&&now>(h.nextHit||0)){p.hp-=h.damage;h.nextHit=now+1000;if(h.poison){const fresh=!(eliteStatus.poison>0);applyStrongPoison(eliteStatus,this.save.maxHp);if(fresh)this.message='The ooze burns. Strong poison — a Clearroot Ampoule ends it.'}}
+    const eliteStatus=eliteStateInPlace(this.save).status;tickEliteStatus(eliteStatus,dt,n=>{if(now>(p.invulnerableUntil||0)){p.hp-=n;p.invulnerableUntil=now+350}});for(const h of this.eliteHazards)h.arming=Math.max(0,(h.arming||0)-dt);this.eliteHazards=tickEliteHazards(this.eliteHazards,dt);for(const h of this.eliteHazards)if(!(h.arming>0)&&!this.statueCalm&&Math.hypot(p.x-h.x,p.y-h.y)<=h.radius&&now>(h.nextHit||0)){p.hp-=h.damage;h.nextHit=now+1000;if(h.poison){const fresh=!(eliteStatus.poison>0);applyStrongPoison(eliteStatus,this.save.maxHp);if(fresh)this.message='The ooze burns. Strong poison — a Clearroot Ampoule ends it.'}}
     for(const e of this.enemies){if(e.dead||!e.eliteId||!activeEnemySet.has(e)||sweepFrozen(e)||e.hitStop>0)continue;/* frozen: its elite moves wait (SWEEP_FREEZE) */e.eliteCooldown=Math.max(0,(e.eliteCooldown||0)-dt);const distance=Math.hypot(e.x-p.x,e.y-p.y);if(e.eliteModules.includes('gravity')&&distance<6&&!e.farBelow/* VERTICAL_SEPARATION */){if(e.eliteWindup>0){e.eliteWindup-=dt;if(e.eliteWindup<=0)e.eliteActive=1.15}else if(e.eliteActive>0){e.eliteActive-=dt;gravityPull(p,e,dt,1.65,6,(dx,dy)=>this.moveGrounded(p,dx,dy))/* release 734 (F1): through the collision mover */}else if(e.eliteCooldown<=0){e.eliteWindup=1.1;e.eliteCooldown=7}}if(e.eliteModules.some(m=>m==='trail'||m==='oozePool')&&e.eliteCooldown<=0){addEliteHazard(this.eliteHazards,{id:`elite-hazard-${e.id}-${now}`,owner:e.id,kind:'ooze',x:e.x,y:e.y,life:6,radius:1.15,damage:4,poison:true,nextHit:0},8);e.eliteCooldown=3.5}if(e.eliteModules.includes('summon')&&e.eliteCooldown<=0){const adds=this.enemies.filter(q=>!q.dead&&q.summonedBy===e.id);if(adds.length<3&&this.enemies.filter(q=>!q.dead&&q.summonedBy).length<6){const add=createCombatant(e.kind==='knifeChoir'?'glassMite':'ashling',e.x+1,e.y,false,[]);add.id=`summon-${e.id}-${now}-${adds.length}`;add.summonedBy=e.id;add.noRewards=true;this.enemies.push(add)}e.eliteCooldown=8}}
     for(const e of this.enemies){if(e.dead||e.domainFamily!=='rootbound'||!activeEnemySet.has(e)||sweepFrozen(e)||e.hitStop>0)continue;const previous=e.rootLastHp??e.hp;if(e.hp<previous)e.rootHealLock=3;e.rootLastHp=e.hp;e.rootHealLock=Math.max(0,(e.rootHealLock||0)-dt);if(e.rootboundRegeneration&&e.rootHealLock<=0&&e.hp<e.maxHp)e.hp=Math.min(e.maxHp,e.hp+dt*(e.domainBoss?2.4:1.1));e.rootAttackCooldown=Math.max(0,(e.rootAttackCooldown||0)-dt);if(e.rootGroundAttack&&e.rootAttackCooldown<=0&&!e.farBelow&&Math.hypot(e.x-p.x,e.y-p.y)<7){addEliteHazard(this.eliteHazards,{id:`root-eruption-${e.id}-${now}`,owner:e.id,kind:'root-eruption',x:p.x,y:p.y,life:2.4,arming:1.05,radius:e.domainManifestation?1.8:1.35,damage:e.domainBoss?10:6,nextHit:0},3);e.rootAttackCooldown=e.domainManifestation?4.5:6.5}}
     // Blight mire (landscape version 2): its murk lowers maximum health until the Wayfarer rests. Release 165: every
@@ -14312,7 +14425,7 @@ export class Game {
     // World adapter for sea creatures: habitat water under a footprint, a telegraphed hit, and the Bog Lurker's drag.
     const seaWorld={player:p,
       water:(hab,x,y)=>SEA_HABITATS[hab].includes(tileUnder(this.map,width,x,y)?.kind),
-      hurt:(n,e)=>{if(now<=(p.invulnerableUntil||0))return;n*=foeDealtScale(e);/* Encumbered */p.hp-=Math.max(1,Math.ceil(n*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(e))));p.invulnerableUntil=now+700;e.recoil=.2;this.parryBlow(e,now,n,null,null,PARRY_STRIKE)},
+      hurt:(n,e)=>{if(now<=(p.invulnerableUntil||0)||this.statueCalm||calmedFoe(e))return;n*=foeDealtScale(e);/* Encumbered */p.hp-=Math.max(1,Math.ceil(n*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(e))));p.invulnerableUntil=now+700;e.recoil=.2;this.parryBlow(e,now,n,null,null,PARRY_STRIKE)},
       pull:(e,k)=>{const m=Math.hypot(e.x-p.x,e.y-p.y)||1,nx=p.x+(e.x-p.x)/m*Math.min(k,m),ny=p.y+(e.y-p.y)/m*Math.min(k,m);if(footprintOpen(this.map,width,nx,ny,true)){p.x=nx;p.y=ny}},
       // Leviathans (W4): krakens raise bounded tentacles (summoned, no rewards) and the Stormkraken inks the sea.
       tentacles:(o)=>this.enemies.filter(q=>!q.dead&&q.summonedBy===o.id).length+seaSummons.filter(q=>q.summonedBy===o.id).length,
@@ -14329,6 +14442,7 @@ export class Game {
       if(!activeEnemySet.has(e)){this.performanceStats.dormantEnemies++;continue}
       if(e.hitStop>0&&foeHeld(e,dt*1000)){this.performanceStats.activeEnemies++;if(!sweepFrozen(e)){const ms=dt*1000,a=e.kitClock,b=e.affixClock;if(a)for(const k in a)if(Number.isFinite(a[k]))a[k]+=ms;if(b)for(const k in b)if(Number.isFinite(b[k]))b[k]+=ms;}continue} // hitstop-actors.ts: a struck foe pauses (its AI, movement, attacks and clocks); every other creature runs on
       if(!e.dead&&sweepFrozen(e)){this.performanceStats.activeEnemies++;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);continue} // great-sweep.ts SWEEP_FREEZE: frozen in place, it neither moves nor attacks (blows still land)
+      if(calmedFoe(e)&&!e.dead&&(e.stalker||e.stalkerKin||e.stalkerDecoy||e.seaKind||e.farArrayBoss||e.morphWorm||e.mirrorClone)){this.performanceStats.activeEnemies++;if(!fellIntoHazard)this.calmWander(e,dt,width);continue} // ankylo-calm.ts: the beasts with their own brains wander while calm, never attacking (blows still land on them)
       if(e.farArrayBoss==="listener"&&!e.dead){if(isMirror(e))tickMirrorListener(e,this.mirrorWorld(dt,now));const morphing=isMorph(e)&&tickMorphListener(e,this.mirrorWorld(dt,now));/* release 385: the Morphling */if(this.updateListener(e,now)||morphing)continue}
       if(e.morphWorm&&!e.dead){this.performanceStats.activeEnemies++;if(tickWorm(e,this.mirrorWorld(dt,now)))continue} // release 369: the mirror form
       if(e.mirrorClone&&!e.dead){this.performanceStats.activeEnemies++;if(tickReflection(e,this.mirrorWorld(dt,now)))continue}
@@ -14365,6 +14479,7 @@ export class Game {
         updateEnemyAI(e, lured ? lure.target : p, this.map, width, simulationDt, now, /^(ashling|glassMite|sparkWarden|ashenHound|veilMoth|rootBrute|coilStalker|cinderWisp|hollowMarshal|riftColossus|voidSentinel)-/.test(e.id)?sanctuary:null,lured?(shooter)=>{this.biteStegoBait(shooter,shooter.damage)}:(shooter,aim)=>{const cap=this.area==="dungeon"?32:64,room=Math.max(0,cap-this.projectiles.length);if(room)this.projectiles.push(...enemyProjectilePattern(shooter,aim,now,{activeCount:this.projectiles.length,cap}).slice(0,room).map(q=>bossPaced(shooter)?{...q,damage:q.damage*BOSS_PACE.damage}:q))/* release 421 */}, (subject, dx, dy) => this.moveGrounded(subject, dx, dy), lured ? null : squad) &&
         !(lured && (this.biteStegoBait(e, e.damage), true)) && // a lured blow lands on the bait, never on you
         now > (p.invulnerableUntil || 0) &&
+        !this.statueCalm && !calmedFoe(e) && // ankylo-calm.ts: by the statue, or confused by its Echo, no blow lands
         // Stegosaur's Grip: holding a wall is not a leap; a body blow that reaches the height (bodyReach) lands.
         (!(now < this.jumpUntil) || e.kind === "sparkWarden" || !!this.mountRide() || !!this.wallCling) && // Tim (2026-11-05): a mount's leap dodges nothing (on foot a jump still clears these blows; jumpable ground attacks pass under either)
         this.bodyReach(e) && // Tim (2026-11-04): a ground creature's blow does not reach the Wayfarer on a roof (ELEVATION_REACH)

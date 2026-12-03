@@ -28,7 +28,7 @@ test('the trim is data: endurance 8/3 (a third off), force 1.1, version 5; letha
       assert.ok(Math.abs(v.hp - o.hp * 2 / 3) <= 1, `${points} ${id}: health ${v.hp} against ${o.hp}`);
       assert.ok(Math.abs(v.damage - o.damage * 1.1) <= 1, `${points} ${id}: blows ${v.damage} against ${o.damage}`);
       assert.equal(v.damage, Math.max(1, Math.round(BEAST_BALANCE.damage * BEAST_THREAT.lethality * BEAST_THREAT.force * P.damageShare * r.toughness)));
-      const c = tuneWorldBeast(createCombatant(P.kind, 0, 0, true, []), s, id, {}); if (points >= 20) assert.equal(c.maxHp, v.hp, `${points} ${id}: the trimmed health is what it carries`);
+      const c = tuneWorldBeast(createCombatant(P.kind, 0, 0, true, []), s, id, {}); if (points >= 20 && !P.health) assert.equal(c.maxHp, v.hp, `${points} ${id}: the trimmed health is what it carries`); // a row with `health` (the Ancient Ankylosaurus: the Stalker's) carries that beast's health
     }
     assert.equal(gateRevenantVitals(s, {}).hp, Math.max(GATE_REVENANT.hpFloor, Math.round((r.hit * GATE_REVENANT.referenceHits + r.level * GATE_REVENANT.referenceLevelHp) * GATE_REVENANT.beastShare)), 'the Revenant is not a world beast');
   }

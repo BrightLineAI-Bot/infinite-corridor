@@ -1,4 +1,4 @@
-import { weaponArtCharge, javelinInFlight } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
+import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind } from './items.ts';
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
 import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.ts";
@@ -14,6 +14,7 @@ import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-swee
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { sampleShieldThrow } from './storm-winder.ts'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.ts'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
 import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.ts';
 import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.ts';
 import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.ts';
@@ -38,6 +39,7 @@ import { CLOSE_VIEW_BEASTS, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TR
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
 import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.ts"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
@@ -2280,6 +2282,24 @@ export function closeViewSurfacePick(g, w, h, x, y) {
     previous = t; }
   return null;
 }
+// RIFT_AIM_PLAY (constellation.ts; Tim, 2026-12-02): the aimed tap. As closeViewSurfacePick, the ground or a roof under the finger
+// ({ x, y, z }); but a tap on the sky (no ground under the ray within its march) or on a wall's face is a point in the air: where
+// the ray is `reach` tiles (flat) from the Wayfarer's feet, or just short of the wall, with its drawn height `z` and its height in
+// levels `air` (the game keeps it within the step's rise). Null only when the ray has no such point. Bounded as the surface pick.
+export function closeViewAimPick(g, w, h, x, y, reach = 0) {
+  const at = closeViewSurfacePick(g, w, h, x, y); if (at) return at;
+  if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
+  const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
+  const fx = footX(g.player), fy = footY(g.player), unit = map === RELIEF.map ? (map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, R = Math.max(.5, Number(reach) || 0);
+  let px = NaN, py = NaN, pz = NaN, away = false;
+  for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, d = Math.hypot(X - fx, Y - fy);
+    if (wallAt(map, X, Y)) break; // a wall's face: the last point in front of it
+    px = X; py = Y; pz = Z; if (d <= R) away = true; else if (away || d > R + CAM.shown + 1) break; } // out past the reach (the ray starts behind the Wayfarer)
+  if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
+  return { x: px, y: py, z: pz, air: pz / unit };
+}
+// The camera's facing for the aim's drag (game.ts aimDragWorld: screen up is where the view looks), NaN with no view.
+export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 export const RIFT_RING = Object.freeze({ armed: "#b48cff", ok: "#c9a8ff", bad: "#ff5a5a", width: 2, points: 28, mark: .45 });
 // A ring of radius r round (X, Y) at height Z, projected (no allocation: PROJ is reused).
 function worldRing(ctx, X, Y, Z, r) { const n = RIFT_RING.points; let open = false; ctx.beginPath();
@@ -2315,12 +2335,24 @@ function aerialRings(ctx, g, now) {
 // The aimed Rift Step (constellation.ts RIFT_AIM): while armed, its reach round the feet; after the tap, a ring on the point (red
 // when the step was refused) that fades.
 function riftAimRing(ctx, g) {
-  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark; if (!armed && !m) return; const p = g.player, C = RIFT_RING;
+  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark, clone = g?.cloneAimArmed?.() ? g.cloneAimPoint?.() : null; if (!armed && !m && !clone) return; const p = g.player, C = RIFT_RING;
   ctx.save(); ctx.lineWidth = C.width;
   if (armed) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0), r = Number(g.riftReach?.()) || 0;
-    if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); } }
+    if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); }
+    const P = g.riftAim?.preview; if (P) aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok); } // RIFT_AIM_PLAY: the reticle
+  if (clone) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0); ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(AIM_DASHES.clone); worldRing(ctx, fx, fy, z, clone.range); ctx.setLineDash?.(AIM_DASHES.none); aimReticle(ctx, g, clone.x, clone.y, null, true); }
   if (m && m.life > 0) { const z = Number.isFinite(m.z) ? m.z : Math.max(surfaceZ(g.map, m.x, m.y), deckSurfaceZ(g.map, m.x, m.y)); ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; worldRing(ctx, m.x, m.y, z, C.mark); }
   ctx.restore();
+}
+// RIFT_AIM_PLAY's reticle: two rings and a cross on the point (an air point also drops a line to the ground under it), bright when
+// the step can go there, red when it cannot. `air`: the point's height in levels, or null on the ground. No allocation.
+const AIM_DASHES = { clone: [4, 7], drop: [3, 4], none: [] };
+export const AIM_RETICLE = Object.freeze({ outer: .42, inner: .16, cross: .6, ok: "#e6d4ff", bad: "#ff5a5a", width: 2.4 });
+function aimReticle(ctx, g, X, Y, air, ok) {
+  const R = AIM_RETICLE, ground = Math.max(surfaceZ(g.map, X, Y), deckSurfaceZ(g.map, X, Y)), unit = g.map === RELIEF.map ? (g.map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, Z = Number.isFinite(air) ? Math.max(ground, air * unit) : ground;
+  ctx.globalAlpha = .95; ctx.strokeStyle = ok ? R.ok : R.bad; ctx.lineWidth = R.width; worldRing(ctx, X, Y, Z + .02, R.outer); worldRing(ctx, X, Y, Z + .02, R.inner);
+  ctx.beginPath(); let q = project(X - R.cross, Y, Z + .02); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X + R.cross, Y, Z + .02); if (q) ctx.lineTo(q.sx, q.sy); } q = project(X, Y - R.cross, Z + .02); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X, Y + R.cross, Z + .02); if (q) ctx.lineTo(q.sx, q.sy); } ctx.stroke();
+  if (Z > ground + .05) { ctx.globalAlpha = .6; ctx.setLineDash?.(AIM_DASHES.drop); ctx.beginPath(); q = project(X, Y, Z); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X, Y, ground); if (q) ctx.lineTo(q.sx, q.sy); } ctx.stroke(); ctx.setLineDash?.(AIM_DASHES.none); worldRing(ctx, X, Y, ground + .02, R.inner); }
 }
 export function closeViewProject(X, Y, Z = 0) { const q = CAM.valid ? project(X, Y, Z) : null; return q ? { sx: q.sx, sy: q.sy, depth: q.depth } : null; }
 // Where world (0, 0) lies in the ground texture, in device pixels, for the Wayfarer at (px, py), a texture W CSS px wide at scale
@@ -4288,6 +4320,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   // so a nearer creature of a roster kind (a pen's stag, the Stalker's copies) never takes a section beast's slot.
   admitRiddenTriceratops(g, Q, now, reduce, tier);
   admitHatchling(g, now, reduce, tier);
+  admitAnkyloStatue(g, now, tier);
   for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies); oi--) {
     const it = order[oi], foe = itemKind[it] === 1 ? boardFoe[it] : null;
     if (!foe || closeViewSectionBeast(foe) !== (pass === 0) || MODEL_STATE.admitted.has(it) || !closeViewBeastEligible(foe, g) || draws[itemRef[it]]?.enemy !== foe) continue;
@@ -4374,6 +4407,18 @@ function admitHatchling(g, now, reduce, tier) {
   BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y; E.target = BEAST_TARGET;
   const frame = sampleTriceratops(HATCH_CV.track, a, E); if (!frame) return;
   const B = MODEL_STATE.beasts; B.items[B.count++] = frame; B.hatchling = true;
+}
+// The Ancient Ankylosaurus's stone statue (ankylo-calm.ts): its stone body where it fell, posed still on its own track, at every tier (the
+// standard view's card is left out of the capture: renderer.ts). One statue at most stands in the world, so one body at most; it never takes
+// a beast's slot.
+const STATUE_CV = { track: null, id: '', env: { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: true, tier: 'full', target: null, dead: false } };
+function admitAnkyloStatue(g, now, tier) {
+  let o = null; if (g.area === 'overworld') for (const q of g.map?.objects || []) if (q.kind === 'ankyloStatue') { o = q; break; }
+  if (!o || !prepareCloseViewBeastMesh(ankyloStatueMesh(tier))) { STATUE_CV.track = null; return; }
+  if (!STATUE_CV.track || STATUE_CV.id !== o.id) { STATUE_CV.track = createAnkyloStatueTrack(); STATUE_CV.id = o.id; }
+  const E = STATUE_CV.env, x = o.x + .5, y = o.y + .75; E.x = x; E.y = y; E.z = surfaceZ(g.map, x, y); E.scale = ANKYLO_RIG.statueScale * ANKYLO_RIG.closeViewScale; E.now = now; E.tier = tier;
+  const frame = sampleAnkyloStatue(STATUE_CV.track, o, E); if (!frame) return;
+  const B = MODEL_STATE.beasts; B.items[B.count++] = frame;
 }
 // 2026-11-13 (Tim: "every interactable character should have a real 3D body in Close View"): the townsfolk (close-view-folk.ts).
 // Nearest first, up to FOLK_SLOT.maxFolk for the tier; past it, or without the GPU's beast program, a person keeps its card. A
@@ -4710,7 +4755,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         // Empty gear retains Hammerfall carry; accepted tools retain their flattened base pose.
         input.heldProfile=visualProfile==='hammer'?(g.save.activeWeaponSlot==='secondary'?'emitter':currentPrimary):acceptedTool==='great-sweep'?'great-sweep':acceptedTool&&visualRecord?.toolMotion?.v===1?visualRecord.toolMotion.baseKind:held;
         input.heldTool=offhandTool||(heldSweep||acceptedTool==='great-sweep'?'great-sweep':null); // the sweep returns to its carry, never to the primary; the Orrery floats over the open palm
-        input.primaryCarryStage=primaryStage;input.handProfile=held;input.cleaverFrame=cleaverFrame;input.artCharge=weaponArtCharge(g);/* weapon-arts.ts: a charge held */
+        input.primaryCarryStage=primaryStage;input.handProfile=held;input.cleaverFrame=cleaverFrame;input.artCharge=weaponArtCharge(g);/* weapon-arts.ts: a charge held */input.shieldThrow=who===player&&closeViewHeldToolKind(g.save)==='storm-winder'?sampleShieldThrow(g,state.shieldThrow||(state.shieldThrow={cock:0,release:0,follow:0,catch:0,weight:0,aim:0}),reduce):null;/* storm-winder.ts: the shield's throw (close-view-hero.ts shieldThrowPose) */
         input.alpha = actor.alpha * heroFadeIn(state, now, reduce); input.hitFlash = hit;
         input.tint[0] = actor.poison ? .72 : 1; input.tint[1] = 1; input.tint[2] = actor.poison ? .65 : 1;
         if (wraith > 0) for (let k = 0; k < 3; k++) input.tint[k] *= 1 - (1 - CLOSE_VIEW_SHADOW_FORMS.wraith.tint[k]) * wraith;
@@ -4755,6 +4800,8 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
           gear.profile = action.kind==='interact'&&shovelProfile?shovelProfile:form?.empowered && held === 'fist' ? '' : held==='emitter'?importedEmitterAppearance(visualRecord,visualAttack?null:rangedWeapon(g.save.equipment?.secondary),visualAttack):held; if(who===player&&gear.profile==='cinder-pike'&&javelinInFlight(g))gear.profile='';if(who===player&&gear.profile==='drivers-whip'&&now<(player.meleeUntil||0)&&player.meleeStrike?.shape==='lash')gear.profile='drivers-whip-out';/* drivers-whip.ts: the lash is out, lifted (lashPresentation); the grip alone in hand *//* weapon-arts.ts: thrown, so not in hand */const handsFree=aerialHandsFree(state.heroPose);if(handsFree)gear.profile='';/* AERIAL_HANDS_FREE: put away for Aerial Step's cast, back after it */ gear.primaryStage=primaryStage; gear.skin = heroGearSkin(g.save, gear.profile); /* cosmetics.ts: the skin worn for the type in hand (baked once, close-view-skins.ts) */ gear.leftSocket = state.heroFrame.leftSocket; gear.rightSocket = state.heroFrame.rightSocket;
           gear.drinkVial=action.kind==='drink'&&!state.heroFrame.powerSuit;gear.vialWeight=gear.drinkVial?state.heroPose.weight:0;gear.vialSocket=state.heroFrame[cleaverHandRoles(held,primaryStage).free];
           gear.alpha = actor.alpha; gear.tint = input.tint; gear.hitFlash = hit;
+          if(who===player&&gear.profile==='storm-winder'&&shieldOut(g))gear.profile=''; /* the shield is in the air (storm-winder.ts throw): not in her hand */
+          gear.veinGlow=gear.profile==='sky-hammer'?skyHammerVeinGlow(g,now,reduce,weaponArtCharge(g)):NaN;gear.veinWrath=gear.profile==='sky-hammer'?artWrath(g)/SKY_HAMMER.crater.wrath.cap:0; /* sky-hammer.ts: the veins' heat, and stored wrath turning them gold (close-view-models.ts writeCloseViewHeroGear) */
           gear.offhand = handsFree ? null : offhandTool; gear.offhandSkin = gear.offhand ? equippedSkin(g.save, 'secondary') : ''; gear.single = offhandSingle; gear.offhandSocket = offhandTool && !handsFree ? state.heroFrame.leftSocket /* source-left: the displayed right hand */ : null; gear.clock = input.nowMs; gear.still = reduce; const heroStart = offset;
           const equipped = writeCloseViewHeroEquipment(state.vertices, offset, gear, state.heroFrame);
           if (state.heroFrame.powerSuit && equipped === offset) return;
@@ -5389,6 +5436,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     card(f.x + .5, f.y + .62, z, z + r * 2, r, 0, DINO_ROCK_DRAW.alpha, 0, 0); }
   drawPachyDazeClose(g.player, card, reduce, now); // the Pachycephalosaurus's daze: stars circling over the Wayfarer's head (close-view-beast-pachy.ts)
   drawPachyGolemClose(g.player, card, reduce, now); // Dome Rush's Earth Golem: rocky plates and an amber glow round the Wayfarer (close-view-beast-pachy.ts)
+  drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)
   { const A = CONTINUOUS_ASSAULT; for (const fx of g.effects) { if (fx.kind !== "assault-lance" || !(fx.life > 0) || !finite(fx.x) || !finite(fx.y)) continue; // Continuous Assault: columns of light from high above (tool-forms.ts; the rings and scorch are on the floor)
     if (fx.delay > 0) { const fall = 1 - Math.min(1, fx.delay / A.lead); if (fall > 0) card(fx.x, fx.y, A.height * (1 - fall), A.height, A.width * .55, 11, .35 + .45 * fall, A.colors.glow, 0); continue; }

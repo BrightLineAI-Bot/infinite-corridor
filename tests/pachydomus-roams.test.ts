@@ -33,8 +33,8 @@ test('the rename: every player-facing string says the Pachydomus; ids, kind and 
 });
 
 test('the world-beast row: listed last, land only, minDepth 6, home in the deep woods, its numbers from PACHY_PROFILE', () => {
-  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-1), 'pachy', 'listed last: every older beast rolls as it did');
-  assert.deepEqual(WORLD_BEAST_IDS.slice(-4), ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
+  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-2), 'pachy', 'listed last: every older beast rolls as it did');
+  assert.deepEqual(WORLD_BEAST_IDS.slice(-5, -1), ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
   assert.equal(B.minDepth, 6); assert.equal(B.home, 'forest'); assert.equal(B.retreatMoves, 'walk'); assert.equal(B.dungeonChance, undefined);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], PACHY_PROFILE[k], k);
   assert.ok(B.rewardMarks >= WORLD_BEASTS.wildStego.rewardMarks && B.rewardMarks <= WORLD_BEASTS.earthApato.rewardMarks && B.rewardPerLevel === 20);
@@ -107,7 +107,7 @@ test('a real-game hunt starts tuned as a world beast, plays the Skull Drum, duel
 // "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be more common" (world-beasts.ts DINO_ROAMING).
 const oldRoll = (seed, id, cycle, rx, ry) => (hashSeed(`${seed}:world-beast:${id}:v1:${cycle}:${rx}:${ry}`) % 1000) / 1000;
 test('the dinosaurs by ring: one table, inner a tenth of the row, far out one shared chance, under the combined bound in both rings', () => {
-  assert.deepEqual(DINO_ROAMING.kinds, ['wildStego', 'spinoRex', 'earthApato', 'pachy']); assert.equal(DINO_ROAMING.inner, .1);
+  assert.deepEqual(DINO_ROAMING.kinds, ['wildStego', 'spinoRex', 'earthApato', 'pachy', 'ankylo']); assert.equal(DINO_ROAMING.inner, .1);
   assert.ok(DINO_ROAMING.far > WORLD_BEASTS.earthApato.chance && DINO_ROAMING.far <= .025);
   const inner = [9, 3], far = [FAR_REALMS.start + 5, 3]; assert.ok(farDistance(...inner) < FAR_REALMS.start && farDistance(...far) >= FAR_REALMS.start);
   for (const id of DINO_ROAMING.kinds) { assert.ok(isDinoRoamer(id)); assert.equal(beastClaimChance(id, ...inner), WORLD_BEASTS[id].chance * DINO_ROAMING.inner, id); assert.equal(beastClaimChance(id, ...far), DINO_ROAMING.far, id); }
