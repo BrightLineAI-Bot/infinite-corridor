@@ -1994,27 +1994,42 @@ function applyKarst(map, seed, rx, ry, held, hamlet, walls = false) {
 //   column from one side across), starting at a corner on its south face, each step one jump up (a share, `tower.landing`, are flat
 //   landings, never so many that the tower stands under `tower.minTop` levels): a 4x4 tower tops out about 15 levels up, a 5x5 about
 //   23 (the most is `maxLevel`; the great trees' crowns reach 30). The last `tower.mossTiers` steps are the mossy summit tiers
-//   (`karstMoss`), the rest bare limestone ledges (`karstStone`). Every higher step lies north of or beside the one before (a column
-//   climbed southward rises one level a tile), so the ordinary view never hides a step behind a taller one. Off any ledge but the
-//   lowest it is a long way down: the game's own falls (game.ts FALL, landscape.ts fallDamage: 4 levels or more kill) apply.
+//   (`karstMoss`), the rest bare limestone ledges (`karstStone`). On a switchback every higher step lies north of or beside the one
+//   before (a column climbed southward rises one level a tile), so the ordinary view never hides a step behind a taller one. Off any
+//   ledge but the lowest it is a long way down: the game's own falls (game.ts FALL, landscape.ts fallDamage: 4 levels or more kill) apply.
+//   Tim, 2026-12-03, added two more kinds (`tower.forms` mixes all three by the cell's hash): a spiral, whose steps wind round the
+//   tower and round its back, hidden in the ordinary view behind its own taller core until the Wayfarer climbs there and the tiles
+//   round her are drawn through (landscape-render.ts drawKarstBehind); and mobility towers (`lift`, `leap`, `chain`), "a playground"
+//   whose summit no walk or ordinary running jump reaches (`karstOrdinaryReach`, which is generous: any jump of up to three tiles to
+//   a level at most one up). Their chains: a two-level break (an aimed Rift Step's rise, constellation.ts RIFT_AIM.rise, or a wall
+//   cling, echoes.ts WALL_CLING), a three-tile gap to a crown a level higher (Aerial Step's held air and a jump from it, or a Rift Step
+//   of four tiles' reach), or both. A mobility tower stands `tower.clear` tiles from any other (so no neighbour's steps lead onto it),
+//   no bridge is strung to it, and most (`cache.crown`) hold a cache on the summit (`KARST_CROWN_CACHE`; never joined by a causeway).
 // - some others (`cenote.chance`) open a cenote at the cell's middle;
 // - between two towers whose facing steps stand within a level of each other and at least `bridge.minLevel` up, across `bridge.gap`
 //   tiles of open floor, a liana bridge may be strung at height (`lianaSkyBridge`, floating: karstSpan); `bridge.rail` of them are
 //   railed (karstRail: canStep never lets anyone step off one sideways), the rest are not, and a step off one is a fall.
 // A tower stands only whole, on open floor with a tile of floor round it (no water, protected ground, object or creature), and only
 // where its foot joins the plaza both ways and no ground joined before is cut off by it; a bridge only where it cuts nothing off and
-// leaves every tower's foot joined. So every exit, cache and summit is reached by walking and jumping one level at a time, and every
-// way down is the stair (or a fall, by choice). Creatures do not climb the towers (they are design ground: creatureSpot). A cache
+// leaves every tower's foot joined (a mobility tower's own tiles are left out of that split test, its crown standing apart on purpose).
+// So every exit, the summit cache and every summit but a mobility tower's are reached by walking and jumping one level at a time, and
+// every way down is the stair (or a fall, by choice). Creatures do not climb the towers (they are design ground: creatureSpot). A cache
 // (`cache.chance`) lies on the highest summit reached. Balance in this table and REGIONS_V33. Generation only; nothing per frame.
 export const KARST_V33 = {
   version: 33, maxLevel: 25,
-  tower: { cell: 8, chance: .72, sizes: [[4, 4, 4], [4, 5, 2], [5, 4, 2], [5, 5, 1]], landing: .08, minTop: 12, mossTiers: 4 },
+  tower: { cell: 8, chance: .72, sizes: [[4, 4, 4], [4, 5, 2], [5, 4, 2], [5, 5, 1]], landing: .08, minTop: 12, mossTiers: 4,
+    // Tim, 2026-12-03: three kinds mixed by the cell's hash. The switchbacks (rows, cols); spirals round a core that hides their back in
+    // the ordinary view (renderer.ts drawKarstBehind shows the Wayfarer's steps there); and mobility towers, whose summit no walk or
+    // ordinary jump reaches: `lift` breaks the stair with `lift.rise`-level steps (an aimed Rift Step's rise; a wall cling), `leap`
+    // is a stair and a crown `leap.gap` tiles apart (Aerial Step and a jump, or a Rift Step of `leap.gap + 1` reach), `chain` both.
+    forms: { rows: .225, cols: .225, spiral: .3, lift: .1, leap: .08, chain: .07 },
+    lift: { at: [.45, .75], rise: 2, twoFrom: 20 }, leap: { gap: 3, strip: 2, depths: [4, 5] }, clear: 3 },
   cenote: { chance: .12, jitter: .3, radius: [1.2, 2.3], rim: 1.1 },
   bridge: { minLevel: 5, gap: [2, 6], max: 4, tries: 12, rail: .5 },
   pinnacle: { chance: .012, max: 6 },
   fig: { chance: .03, max: 8 },
   trees: { density: .1, max: 32, forms: ["canopy", "canopy", "canopy", "spindle", "shrub"] },
-  cache: { chance: .6, name: "A cache on a karst tower's summit" },
+  cache: { chance: .6, name: "A cache on a karst tower's summit", crown: .8, crownName: "A cache on a karst crown no stair reaches" },
 };
 const karstCells = new Map();
 // A lattice cell of the karst field (version 33): a tower (its world corner x, y, size w by d, its climb `path` of [dx, dy] from the
@@ -2024,12 +2039,25 @@ export function karstCell(seed, cx, cy) {
   const T = KARST_V33.tower, C = KARST_V33.cenote, h = (k) => (hashSeed(`${seed}:karst:v33:${cx}:${cy}:${k}`) % 10007) / 10007, role = h("role");
   if (role < T.chance) {
     let pick = h("size") * T.sizes.reduce((n, s) => n + s[2], 0), w = 4, d = 4; for (const [a, b, wt] of T.sizes) { if ((pick -= wt) < 0) { w = a; d = b; break; } }
-    const ox = 1 + Math.floor(h("ox") * (T.cell - w - 1)), oy = 1 + Math.floor(h("oy") * (T.cell - d - 1)), rows = h("form") < .5, flip = h("flip") < .5, path = [];
-    if (rows) for (let r = 0; r < d; r++) { const y = d - 1 - r, east = (r % 2 === 0) !== flip; for (let k = 0; k < w; k++) path.push([east ? k : w - 1 - k, y]); } // from the south row northward
-    else for (let q = 0; q < w; q++) { const x = flip ? w - 1 - q : q, north = q % 2 === 0; for (let k = 0; k < d; k++) path.push([x, north ? d - 1 - k : k]); } // column by column from one side
-    const levels = []; let lv = 1, flat = 0; const most = path.length - T.minTop;
-    for (let k = 0; k < path.length; k++) { if (k > 0) { if (flat < most && k < path.length - 1 && h(`land${k}`) < T.landing) flat++; else lv++; } levels.push(lv); }
-    c = { kind: "tower", x: cx * T.cell + ox, y: cy * T.cell + oy, w, d, form: rows ? "rows" : "cols", path, levels, top: lv };
+    let f = h("form") * Object.values(T.forms).reduce((n, v) => n + v, 0), form = "rows"; for (const [k, v] of Object.entries(T.forms)) { if ((f -= v) < 0) { form = k; break; } }
+    const flip = h("flip") < .5, path = [], jumps = []; // jumps: the steps (by index) that rise more than a level, or cross a gap
+    const zig = (rows, W, D, x0 = 0) => { if (rows) for (let r = 0; r < D; r++) { const y = D - 1 - r, east = (r % 2 === 0) !== flip; for (let k = 0; k < W; k++) path.push([x0 + (east ? k : W - 1 - k), y]); } // from the south row northward
+      else for (let q = 0; q < W; q++) { const x = x0 + (flip ? W - 1 - q : q), north = q % 2 === 0; for (let k = 0; k < D; k++) path.push([x, north ? D - 1 - k : k]); } }; // column by column from one side
+    if (form === "leap" || form === "chain") { // a stair strip, a gap, a crown strip: each climbed up one column and down the next (never hidden), the crown one level over the stair's top
+      const L = T.leap; d = L.depths[Math.floor(h("depth") * L.depths.length)]; w = L.strip * 2 + L.gap;
+      for (const x0 of [0, L.strip + L.gap]) { if (x0) jumps.push(path.length); for (let q = 0; q < L.strip; q++) { const north = q % 2 === 0; for (let k = 0; k < d; k++) path.push([x0 + q, north ? d - 1 - k : k]); } }
+      if (form === "chain") jumps.unshift(d); // the stair's second column starts a Rift Step up
+    } else if (form === "spiral") { // round and round inward from the south-west (or south-east) corner: the far side of each turn lies behind the core
+      let x0 = 0, y0 = 0, x1 = w - 1, y1 = d - 1; const mx = (x) => (flip ? w - 1 - x : x);
+      while (x0 <= x1 && y0 <= y1) { for (let x = x0; x <= x1; x++) path.push([mx(x), y1]); for (let y = y1 - 1; y >= y0; y--) path.push([mx(x1), y]);
+        if (y0 < y1) for (let x = x1 - 1; x >= x0; x--) path.push([mx(x), y0]); if (x0 < x1) for (let y = y0 + 1; y < y1; y++) path.push([mx(x0), y]); x0++; y0++; x1--; y1--; }
+    } else { zig(form === "rows" || (form === "lift" && h("lrows") < .5), w, d); if (form === "lift") { const at = T.lift.at.slice(0, path.length >= T.lift.twoFrom ? 2 : 1); for (const a of at) jumps.push(Math.round(a * (path.length - 1))); } }
+    const rise = (k) => (jumps.includes(k) ? (form === "leap" || (form === "chain" && k !== d) ? 1 : T.lift.rise) : 1);
+    let over = path.reduce((n, _, k) => n + (k ? rise(k) : 1), 0) - KARST_V33.maxLevel; // too tall: that many flat landings, low down
+    const levels = []; let lv = 1, flat = 0; const most = path.length - T.minTop, mob = form === "lift" || form === "leap" || form === "chain";
+    for (let k = 0; k < path.length; k++) { if (k > 0) { if (!jumps.includes(k) && k < path.length - 1 && (over > 0 || (!mob && flat < most && h(`land${k}`) < T.landing))) { flat++; over--; } else lv += rise(k); } levels.push(lv); }
+    const ox = 1 + Math.floor(h("ox") * Math.max(0, T.cell - w - 1)), oy = 1 + Math.floor(h("oy") * Math.max(0, T.cell - d - 1));
+    c = { kind: "tower", x: cx * T.cell + ox, y: cy * T.cell + oy, w, d, form, mob, jumps, path, levels, top: lv };
   } else if (role < T.chance + C.chance) c = { kind: "cenote", x: (cx + .5 + (h("cx") - .5) * 2 * C.jitter) * T.cell, y: (cy + .5 + (h("cy") - .5) * 2 * C.jitter) * T.cell, r: C.radius[0] + h("r") * (C.radius[1] - C.radius[0]) };
   else c = { kind: "none" };
   if (karstCells.size >= 4096) karstCells.clear(); karstCells.set(key, c); return c;
@@ -2048,6 +2076,18 @@ export function karstFloorAt(seed, f, gx, gy, cellOf = (cx, cy) => karstCell(see
   if (latticeAt(S.fig, gy, gx) < K.pinnacle.chance) return { kind: "karstSpire", fam: 0 };
   const kind = valueNoise(`${seed}:karst:fern`, px / KARST.fern.scale, py / KARST.fern.scale) > KARST.fern.above ? "fernMoss" : valueNoise(`${seed}:karst:orchid`, px / KARST.orchid.scale, py / KARST.orchid.scale) > KARST.orchid.above ? "orchidMoss" : "rainLoam";
   return { kind, fam: 0 };
+}
+// What walking and ordinary running jumps reach from `start` (version 33's mobility towers must stay out of it): a step by canStep (a
+// jump climbs a level), or a running jump straight over one or two tiles of anything onto ground at most a level higher (game.ts
+// JUMP: a running jump clears two tiles at height, not three). Over-generous on purpose (no fall is judged), so what it misses no
+// walk reaches. Bounded: 1,024 tiles, twelve moves each.
+export const KARST_CROWN_CACHE = "karst-crown-cache-"; // the id prefix of a cache on a mobility tower's summit
+export function karstOrdinaryReach(map, start, walls = false) {
+  const T = map.tiles, seen = new Uint8Array(1024), q = [idx(start.x, start.y)], ok = (t) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind); seen[q[0]] = 1;
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % 32, y = (i - x) / 32, L = T[i].elev || 0;
+    for (const [dx, dy] of N4) for (let n = 1; n <= 3; n++) { const nx = x + dx * n, ny = y + dy * n; if (!inGrid(nx, ny)) break; const j = idx(nx, ny); if (seen[j] || !ok(T[j])) continue;
+      if ((T[j].elev || 0) > L + 1 || (n === 1 && walls && sideWalled(T[i], T[j], dx, dy))) continue; seen[j] = 1; q.push(j); } }
+  return seen;
 }
 const KARST_FIRM33 = { jungleRiver: "lianaBridge", cenoteWater: "cenoteRim", karstSpire: "rainLoam", stranglerFig: "rainLoam" }; // a held tile, or a crossing
 const KARST_FLOOR = new Set(["rainLoam", "fernMoss", "orchidMoss"]);
@@ -2101,22 +2141,28 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false) {
     const rest = spots.slice(1).sort((p, q) => (h(`spot${cx},${cy}:${p}`) % 9973) - (h(`spot${cx},${cy}:${q}`) % 9973));
     for (const [x0, y0] of [spots[0], ...rest]) { if (x0 < 1 || y0 < 1 || x0 + c.w - 1 > 30 || y0 + c.d - 1 > 30) continue;
       let ok = apronOk(idx(x0 + c.path[0][0], y0 + c.d)); for (let y = y0; y < y0 + c.d && ok; y++) for (let x = x0; x < x0 + c.w && ok; x++) if (!footOk(idx(x, y))) ok = false;
-      if (ok) { towers.push({ c, id: towers.length + 1, tiles: c.path.map(([x, y]) => idx(x0 + x, y0 + y)), foot: idx(x0 + c.path[0][0], y0 + c.d), on: false, firm: null }); break; } } }
+      // a mobility tower stands `tower.clear` tiles from any other (an ordinary running jump clears two): nothing but its own chain leads up
+      if (ok) ok = !towers.some((o) => (o.c.mob || c.mob) && Math.max(o.x0 - (x0 + c.w), x0 - (o.x0 + o.c.w), o.y0 - (y0 + c.d), y0 - (o.y0 + o.c.d)) < K.tower.clear);
+      if (ok) { towers.push({ c, x0, y0, id: towers.length + 1, tiles: c.path.map(([x, y]) => idx(x0 + x, y0 + y)), foot: idx(x0 + c.path[0][0], y0 + c.d), on: false, firm: null }); break; } } }
   const lay = (tw, on) => { if (on === tw.on) return; tw.on = on;
     if (on) { tw.firm = tw.tiles.map((i) => [T[i].kind, want[i], T[i].blocked]); tw.tiles.forEach((i, k) => { const t = T[i], L = tw.c.levels[k]; t.kind = L > tw.c.top - K.tower.mossTiers ? "karstMoss" : "karstStone"; t.elev = L; t.blocked = false; t.karstTower = tw.id; want[i] = 0; }); }
     else tw.tiles.forEach((i, k) => { const t = T[i]; t.kind = tw.firm[k][0]; want[i] = tw.firm[k][1]; t.blocked = tw.firm[k][2]; t.elev = 0; delete t.karstTower; }); };
+  // (a mobility tower's own tiles are left out of the split test: its crown is meant to stand apart from the ground it rose from)
+  const parts = () => { const p = floeParts(map, walls); for (const tw of towers) if (tw.on && tw.c.mob) for (const i of tw.tiles) p[i] = -1; return p; };
   if (towers.length) { const pre = floeParts(map, walls); for (const tw of towers) lay(tw, true);
-    if (splits(pre, floeParts(map, walls)) >= 0) { for (const tw of towers) lay(tw, false); for (const tw of towers) { lay(tw, true); if (splits(pre, floeParts(map, walls)) >= 0) lay(tw, false); } }
-    const seen = both(); for (const tw of towers) if (tw.on && !seen[tw.tiles[0]]) lay(tw, false); }
+    if (splits(pre, parts()) >= 0) { for (const tw of towers) lay(tw, false); for (const tw of towers) { lay(tw, true); if (splits(pre, parts()) >= 0) lay(tw, false); } }
+    const seen = both(); for (const tw of towers) if (tw.on && !seen[tw.tiles[0]]) lay(tw, false);
+    // a mobility tower's summit must stay out of reach of walking and ordinary running jumps (karstOrdinaryReach); one that is not goes
+    if (towers.some((tw) => tw.on && tw.c.mob)) { const walk = karstOrdinaryReach(map, start, walls); for (const tw of towers) if (tw.on && tw.c.mob && walk[tw.tiles[tw.tiles.length - 1]]) lay(tw, false); } }
   const laid = towers.filter((tw) => tw.on), towerOf = new Int16Array(1024).fill(-1); laid.forEach((tw, n) => tw.tiles.forEach((i) => { towerOf[i] = n; }));
   const feet = new Set(laid.map((tw) => tw.foot));
   // the liana bridges at height: across open floor between two towers' facing steps within a level of each other, cutting nothing off
   const spans = [];
-  for (const tw of laid) for (const i of tw.tiles) { const ax = i % 32, ay = (i - ax) / 32, La = T[i].elev; if (La < K.bridge.minLevel) continue;
+  for (const tw of laid) for (const i of tw.tiles) { const ax = i % 32, ay = (i - ax) / 32, La = T[i].elev; if (La < K.bridge.minLevel || tw.c.mob) continue;
     for (const [dx, dy] of [[1, 0], [0, 1]]) { const run = []; let x = ax + dx, y = ay + dy;
       while (inGrid(x, y) && run.length <= K.bridge.gap[1] && towerOf[idx(x, y)] < 0) { run.push(idx(x, y)); x += dx; y += dy; }
       if (!inGrid(x, y) || run.length < K.bridge.gap[0] || run.length > K.bridge.gap[1]) continue; const j = idx(x, y), other = towerOf[j]; if (other < 0 || other === towerOf[i]) continue;
-      const Lb = T[j].elev; if (Math.abs(La - Lb) > run.length + 1 || Lb < K.bridge.minLevel || run.some((q) => feet.has(q) || !floorOk(q))) continue;
+      const Lb = T[j].elev; if (laid[other].c.mob || Math.abs(La - Lb) > run.length + 1 || Lb < K.bridge.minLevel || run.some((q) => feet.has(q) || !floorOk(q))) continue;
       spans.push({ x: ax, y: ay, run, levels: run.map((_, k) => La + Math.round((Lb - La) * (k + 1) / (run.length + 1))), axis: dx ? "x" : "y", pair: `${Math.min(towerOf[i], other)}:${Math.max(towerOf[i], other)}` }); } }
   const paired = new Set(); let bridges = 0, rails = 0, tries = 0;
   for (const s of spans.sort(order("span"))) { if (bridges >= K.bridge.max || tries >= K.bridge.tries) break; if (paired.has(s.pair) || s.run.some((q) => !floorOk(q))) continue; tries++;
@@ -2141,13 +2187,16 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false) {
     const tops = laid.map((tw) => T[tw.tiles[tw.tiles.length - 1]]).filter((t) => seen[idx(t.x, t.y)] && !busy.has(idx(t.x, t.y))), top = Math.max(0, ...tops.map((t) => t.elev || 0)), best = tops.filter((t) => (t.elev || 0) === top);
     if (best.length) { const at = best[h("cache-at") % best.length]; map.objects.push({ id: `karst-cache-${rx}-${ry}`, kind: "chest", name: K.cache.name, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); busy.add(idx(at.x, at.y)); }
   }
+  // a cache on each mobility tower's summit (most of them): the reward for the chain that reaches it
+  for (const tw of laid) { const at = T[tw.tiles[tw.tiles.length - 1]]; if (!tw.c.mob || busy.has(idx(at.x, at.y)) || (h(`crown${tw.id}`) % 1000) / 1000 >= K.cache.crown) continue;
+    map.objects.push({ id: `${KARST_CROWN_CACHE}${rx}-${ry}-${at.x}-${at.y}`, kind: "chest", name: K.cache.crownName, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); busy.add(idx(at.x, at.y)); }
   // jungle trees (the Jungle's own) on the open floor, clear of the towers' feet and the bridges
   const S = karstKeys(seed), TR = K.trees, grove = [];
   for (const t of mine) { if (t.blocked || t.slope || (t.elev || 0) || busy.has(idx(t.x, t.y)) || t.x < 1 || t.y < 1 || t.x > 30 || t.y > 30 || !KARST_FLOOR.has(t.kind) || near(t)) continue;
     const gx = rx * 32 + t.x, gy = ry * 32 + t.y; if (latticeAt(S.tree, gx, gy) < TR.density) grove.push([t, latticeAt(S.tree, gy, gx)]); }
   grove.sort((a, b) => a[1] - b[1] || a[0].y - b[0].y || a[0].x - b[0].x);
   for (const [t, v] of grove.slice(0, TR.max)) { const form = TR.forms[Math.floor(v * 9973) % TR.forms.length]; map.objects.push({ id: `karstwood-${rx}-${ry}-${t.x}-${t.y}`, kind: "tree", x: t.x, y: t.y, state: "standing", actions: ["cut", "ignite"], environmental: true, forest: true, jungle: true, vegetationForm: form, scale: form === "canopy" ? 1.35 : form === "shrub" ? .8 : 1.15 }); }
-  if (laid.length) map.karstTowers = laid.length; if (bridges) { map.karstBridges = bridges; if (rails) map.karstRails = rails; }
+  if (laid.length) { map.karstTowers = laid.length; const forms = {}; for (const tw of laid) forms[tw.c.form] = (forms[tw.c.form] || 0) + 1; map.karstForms = forms; } if (bridges) { map.karstBridges = bridges; if (rails) map.karstRails = rails; }
   return touched;
 }
 // The Great Ranges (landscape version 30; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
@@ -2992,7 +3041,7 @@ function ensureClimbable(map, mask) {
     let changed = false;
     for (let i = 0; i < 1024; i++) {
       const t = map.tiles[i];
-      if (seen[i] || t.blocked || !(t.elev > 0) || t.landscape === "castle") continue;
+      if (seen[i] || t.blocked || !(t.elev > 0) || t.landscape === "castle" || t.karstTower) continue; // version 33: a karst mobility tower's crown stands out of a walker's reach on purpose
       let best = -1;
       for (const [dx, dy] of N4) { const j = idx(t.x + dx, t.y + dy), n = map.tiles[j]; if (n && seen[j] && !n.blocked) best = Math.max(best, (n.elev || 0) + 1); }
       if (best >= 0 && best < t.elev) { t.elev = best; changed = true; }
@@ -3048,6 +3097,7 @@ function buildSkyBridges(map, seed, rx, ry, mask) {
 function connectStranded(map, walls = false) {
   const convertible = (tt) => tt.landscape && tt.blocked && [...DEEP_WATER, "alienPool", "crystalSpire", "crag", "starVoid", "sleeperStone"].includes(tt.kind);
   for (const o of [...map.objects.filter((q) => q.actions?.length), ...(map.enemySpawns || [])]) {
+    if (String(o.id).startsWith(KARST_CROWN_CACHE)) continue; // version 33: a crown cache is reached by a mobility chain, never by a causeway
     const seen = reachableFromPlaza(map, undefined, walls), ox = Math.round(o.x), oy = Math.round(o.y);
     if (seen[idx(ox, oy)] || N4.some(([dx, dy]) => seen[idx(ox + dx, oy + dy)])) continue;
     let best = null;

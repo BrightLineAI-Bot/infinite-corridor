@@ -858,6 +858,28 @@ function drawAgain(ctx, list, s, draw) {
 }
 export function drawCanopyBehindTrunk(ctx, tiles, w, s, box, draw) { const list = canopyRepaintFor(tiles, w, box); return list.length ? drawAgain(ctx, list, s, draw) : 0; } // landscape 20's review: the whole repaint (every tree)
 export function drawCanopyAboveCrown(ctx, tiles, w, s, tr, draw) { const list = canopyAboveCrown(tiles, w, tr); return list.length ? drawAgain(ctx, list, s, draw) : 0; }
+// Karst Jungle spiral towers (landscape version 33; Tim, 2026-12-02: "when you go back there along the spiral on the back, you just
+// come into view... the tower becomes transparent"). Standard View draws a tower's taller inner ring over the lower back of its spiral.
+// While the Wayfarer stands on a tower tile hidden that way (`karstHidden`: a tile within `reach` rows south stands at least
+// `cover` of a tile row higher on screen than the rows between them), the hidden tiles of her own tower within `across` columns, `back`
+// rows north and `ahead` rows south of her are painted again over the front (`drawAgain`, its faint "behind" shade), so she and the
+// steps around her show through. At most (2 across + 1) x (back + ahead + 1) tiles, gathered into one reused list: nothing kept, nothing
+// allocated a frame, and nothing at all off a tower.
+export const KARST_SEE = { across: 2, back: 2, ahead: 1, reach: 6, cover: .5 };
+const karstSeeList = [];
+export function karstHidden(tiles, w, t) {
+  const L = landscapeTileLift(t, 1);
+  for (let j = 1; j <= KARST_SEE.reach; j++) { const n = tiles[(t.y + j) * w + t.x]; if (!n) break; if (landscapeTileLift(n, 1) - L >= j - 1 + KARST_SEE.cover) return true; }
+  return false;
+}
+export function drawKarstBehind(ctx, tiles, w, s, px, py, draw) {
+  const at = tiles[Math.floor(py + .75) * w + Math.floor(px + .5)]; if (!at?.karstTower || !karstHidden(tiles, w, at)) return 0;
+  const K = KARST_SEE; karstSeeList.length = 0;
+  for (let dy = -K.back; dy <= K.ahead; dy++) for (let dx = -K.across; dx <= K.across; dx++) {
+    const x = at.x + dx, y = at.y + dy; if (x < 0 || y < 0 || x >= w) continue;
+    const q = tiles[y * w + x]; if (q && q.karstTower === at.karstTower && karstHidden(tiles, w, q)) karstSeeList.push(q); }
+  return drawAgain(ctx, karstSeeList, s, draw);
+}
 // Release 645: each great tree's own look over its tiles (a tint), and leaves on its branches: tufts along a leafy branch,
 // a full spray at a tip, hanging below the wood. A handful of ellipses per tile, no state.
 // Release 679 (seasons.ts): the season of the woods the section belongs to (renderer.ts sets it each frame).

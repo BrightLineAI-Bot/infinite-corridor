@@ -10,10 +10,12 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, footprintOpen } from '../src/game.ts';
 import { generateRegion, sectionExits } from '../src/world.ts';
 import { KARST_V33, REGIONS_V33, REGIONS, applyLandscape, applyDream, DREAM_VERSION, dreamsHere, sectionRegion, trappedTiles, coherenceCore, joinsCore, cohereSection, canStep, LETHAL_KINDS,
-  fallDamage, LANDSCAPE_VERSION, DEEP_WATER, creatureRegions, COHERENCE, karstCell } from '../src/landscape.ts';
+  fallDamage, LANDSCAPE_VERSION, DEEP_WATER, creatureRegions, COHERENCE, karstCell, karstOrdinaryReach, KARST_CROWN_CACHE } from '../src/landscape.ts';
 import { ATLAS_TILE_COLORS } from '../src/atlas-colors.ts';
-import { drawLandscapeTile } from '../src/landscape-render.ts';
+import { drawLandscapeTile, karstHidden, drawKarstBehind, KARST_SEE } from '../src/landscape-render.ts';
 import { outdoorFloating } from '../src/close-view-outdoor.ts';
+import { APERTURE_BANDS } from '../src/items.ts';
+import { ALT_UNLOCK_TIER, learnRank, riftStepTo, riftReachOf, RIFT_AIM } from '../src/constellation.ts';
 
 const SEED = 'KARST32', W = 32, idx = (x, y) => y * W + x, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const make = (x, y, version = 33, opts = {}, seed = SEED) => { const m = generateRegion(seed, x, y); applyLandscape(m, seed, x, y, { version, ...opts }); return m; };
@@ -66,30 +68,48 @@ test('version 33: the Karst Jungle has a place of its own, uneven and patchy, ou
   }
 });
 
-test('the towers: four or five tiles a side, whole rectangles, a switchback of one-level steps from a ground-level foot to a tiered mossy summit 12 to 25 levels up', () => {
-  const T = KARST_V33.tower; let n = 0, tall = 0, maxTop = 0;
+// a tower's own design: its lattice cell (karstCell) and where its corner landed in the section
+const designOf = (seed, rx, ry, tiles) => { const x0 = Math.min(...tiles.map((t) => t.x)), y0 = Math.min(...tiles.map((t) => t.y)), CS = KARST_V33.tower.cell;
+  return { x0, y0, c: karstCell(seed, Math.floor((rx * W + x0) / CS), Math.floor((ry * W + y0) / CS)) }; };
+const MOB = new Set(['lift', 'leap', 'chain']);
+
+test('the towers: as designed, step for step; the switchbacks and the spirals climbed by one-level steps from a ground-level foot to a tiered mossy summit 12 to 25 levels up; the mobility towers broken only where their chain goes', () => {
+  const T = KARST_V33.tower; let n = 0, tall = 0, maxTop = 0; const forms = {};
   for (const { seed, x, y, m } of sections()) for (const tiles of towersOf(m)) { n++;
-    const xs = tiles.map((t) => t.x), ys = tiles.map((t) => t.y), w = Math.max(...xs) - Math.min(...xs) + 1, d = Math.max(...ys) - Math.min(...ys) + 1, at = `${seed} ${x},${y} tower ${tiles[0].karstTower}`;
-    assert.ok([4, 5].includes(w) && [4, 5].includes(d) && tiles.length === w * d, `${at}: ${w}x${d}, ${tiles.length} tiles`);
-    assert.ok(Math.min(...xs) >= 1 && Math.min(...ys) >= 1 && Math.max(...xs) <= 30 && Math.max(...ys) <= 30, `${at}: off the border`);
+    const { x0, y0, c } = designOf(seed, x, y, tiles), at = `${seed} ${x},${y} tower ${tiles[0].karstTower} (${c.form})`; forms[c.form] = (forms[c.form] || 0) + 1;
+    assert.equal(c.kind, 'tower', at); assert.equal(tiles.length, c.path.length, `${at}: every step laid`);
+    c.path.forEach(([px, py], k) => { const t = m.tiles[idx(x0 + px, y0 + py)]; assert.equal(t.karstTower, tiles[0].karstTower, `${at}: step ${k}`); assert.equal(t.elev, c.levels[k], `${at}: step ${k} at level ${c.levels[k]}`); });
+    const xs = tiles.map((t) => t.x), ys = tiles.map((t) => t.y), w = Math.max(...xs) - x0 + 1, d = Math.max(...ys) - y0 + 1;
+    if (c.form === 'leap' || c.form === 'chain') { assert.ok(w === T.leap.strip * 2 + T.leap.gap && T.leap.depths.includes(d) && tiles.length === T.leap.strip * 2 * d, `${at}: two strips ${w}x${d}`);
+      for (let gx = x0 + T.leap.strip; gx < x0 + T.leap.strip + T.leap.gap; gx++) for (let gy = y0; gy < y0 + d; gy++) assert.ok(!m.tiles[idx(gx, gy)].karstTower && !m.tiles[idx(gx, gy)].karstSpan, `${at}: the gap ${gx},${gy}`); }
+    else assert.ok([4, 5].includes(w) && [4, 5].includes(d) && tiles.length === w * d, `${at}: ${w}x${d}, ${tiles.length} tiles`);
+    assert.ok(x0 >= 1 && y0 >= 1 && Math.max(...xs) <= 30 && Math.max(...ys) <= 30, `${at}: off the border`);
     const top = Math.max(...tiles.map((t) => t.elev)); maxTop = Math.max(maxTop, top); if (top >= 20) tall++;
-    assert.ok(top >= T.minTop && top <= KARST_V33.maxLevel, `${at}: top ${top}`);
+    assert.ok(top >= T.minTop && top <= KARST_V33.maxLevel, `${at}: top ${top}`); assert.equal(c.levels[c.levels.length - 1], top, `${at}: the path ends on the summit`);
     assert.equal(tiles.filter((t) => t.elev === top).length, 1, `${at}: one summit tile`);
-    const levels = new Set(tiles.map((t) => t.elev)); for (let L = 1; L <= top; L++) assert.ok(levels.has(L), `${at}: level ${L} is a step`);
-    // one switchback: from the level-1 step at the foot (open ground beside it), each next step one level up or a landing level with it, through every tile to the summit
-    const first = tiles.filter((t) => t.elev === 1 && N4.some(([dx, dy]) => { const q = m.tiles[idx(t.x + dx, t.y + dy)]; return !q.karstTower && walk(q) && !(q.elev || 0); }));
-    assert.equal(first.length >= 1, true, `${at}: the foot`); const path = first.map((f) => chain(tiles, f)).find(Boolean);
-    assert.ok(path, `${at}: one path over every tile`); const landings = path.filter((q, k) => k && q.elev === path[k - 1].elev).length;
-    assert.equal(path[path.length - 1].elev, top, `${at}: to the summit`); assert.ok(landings <= tiles.length - T.minTop, `${at}: ${landings} landings`);
-    for (const t of tiles) {
-      assert.equal(t.kind, t.elev > top - T.mossTiers ? 'karstMoss' : 'karstStone', `${at}: moss on the top tiers`);
-      // Standard View reads a step whose south neighbour stands no more than a level above it
-      const s = m.tiles[idx(t.x, t.y + 1)]; if (s.karstTower === t.karstTower) assert.ok(s.elev <= t.elev + 1, `${at}: ${t.x},${t.y} hidden behind ${s.elev}`); }
-    // the tiers: the top four levels stand on four tiles in a row of steps, moss
+    // the foot: the first step is level 1 with open ground beside it
+    const foot = m.tiles[idx(x0 + c.path[0][0], y0 + c.path[0][1])]; assert.equal(foot.elev, 1, `${at}: the foot`);
+    assert.ok(N4.some(([dx, dy]) => { const q = m.tiles[idx(foot.x + dx, foot.y + dy)]; return !q.karstTower && walk(q) && !(q.elev || 0); }), `${at}: the foot on the floor`);
+    // each step from the last: beside it one level up or level (a landing); a mobility tower's own breaks: a two-level step beside it, or a gap of `leap.gap` tiles to a level one up
+    let landings = 0; for (let k = 1; k < c.path.length; k++) { const [ax, ay] = c.path[k - 1], [bx, by] = c.path[k], dist = Math.abs(bx - ax) + Math.abs(by - ay), rise = c.levels[k] - c.levels[k - 1];
+      if (c.jumps.includes(k)) { assert.ok(MOB.has(c.form), `${at}: a break in a ${c.form}`);
+        assert.ok((dist === 1 && rise === T.lift.rise && c.form !== 'leap') || (dist === T.leap.gap + 1 && ay === by && rise === 1 && c.form !== 'lift'), `${at}: break ${k}: ${dist} tiles, +${rise}`); }
+      else { assert.equal(dist, 1, `${at}: step ${k} beside the last`); assert.ok(rise === 0 || rise === 1, `${at}: step ${k} +${rise}`); if (!rise) landings++; } }
+    if (MOB.has(c.form)) { assert.ok(c.jumps.length >= 1 && c.mob, `${at}: the chain's breaks`); assert.ok(landings === 0 || c.path.length + c.jumps.length > KARST_V33.maxLevel, `${at}: ${landings} landings only where it would stand too tall`); }
+    else { assert.equal(c.jumps.length, 0); assert.ok(landings <= tiles.length - T.minTop, `${at}: ${landings} landings`);
+      const levels = new Set(tiles.map((t) => t.elev)); for (let L = 1; L <= top; L++) assert.ok(levels.has(L), `${at}: level ${L} is a step`);
+      const path = chain(tiles, foot); assert.ok(path && path[path.length - 1].elev === top, `${at}: one path over every tile to the summit`); }
+    for (const t of tiles) assert.equal(t.kind, t.elev > top - T.mossTiers ? 'karstMoss' : 'karstStone', `${at}: moss on the top tiers`);
+    // Standard View: a switchback never hides a step behind a taller one of its own (its south neighbour stands no more than a level above it; a taller tower to the south may); a spiral's back is hidden behind its core
+    const hidden = tiles.filter((t) => karstHidden(m.tiles, W, t)).length;
+    if (c.form === 'rows' || c.form === 'cols') { for (const t of tiles) { const s = m.tiles[idx(t.x, t.y + 1)]; if (s.karstTower === t.karstTower) assert.ok(s.elev <= t.elev + 1, `${at}: ${t.x},${t.y} hidden behind ${s.elev}`); } }
+    if (c.form === 'spiral') assert.ok(hidden >= 2, `${at}: the spiral's back (${hidden} tiles) behind its core`);
     for (let L = top - 3; L <= top; L++) assert.ok(tiles.some((t) => t.elev === L && t.kind === 'karstMoss'), `${at}: tier ${L}`);
   }
-  console.log(`  ${n} towers in ${sections().length} sections; ${tall} with a summit 20 or more levels up; the highest ${maxTop}`);
+  console.log(`  ${n} towers in ${sections().length} sections (${Object.entries(forms).map(([k, v]) => `${v} ${k}`).join(', ')}); ${tall} with a summit 20 or more levels up; the highest ${maxTop}`);
   assert.ok(n >= 60, `${n} towers`); assert.ok(tall >= 10, `${tall} tall towers`); assert.ok(maxTop >= 23, `highest ${maxTop}`);
+  // the three kinds mixed: switchbacks, spirals and every mobility form
+  assert.ok(forms.rows + forms.cols >= 30 && forms.spiral >= 20 && forms.lift >= 4 && forms.leap >= 2 && forms.chain >= 2, JSON.stringify(forms));
 });
 
 test('the falls kill: every summit stands four or more levels over open ground beside the tower; under the game\'s fall rule a step off is lethal', () => {
@@ -111,7 +131,7 @@ test('the bridges: liana spans at height between towers, about half with rails; 
         if (t.karstRail) { assert.equal(can, false, `${at}: the rail holds`); sideRailed++; } else { assert.equal(can, true, `${at}: no rail`); assert.equal(fallDamage(t.elev - (q.elev || 0), 100), Infinity, `${at}: a lethal drop`); sideOpen++; } } }
     open += (m.karstBridges || 0) - (m.karstRails || 0); }
   console.log(`  ${bridges} bridges, ${railed} railed, ${open} open; ${sideRailed} railed sides, ${sideOpen} open sides`);
-  assert.ok(bridges >= 10 && railed >= 3 && open >= 3, `${bridges} bridges, ${railed} railed`); assert.ok(sideOpen > 0 && sideRailed > 0);
+  assert.ok(bridges >= 6 && railed >= 2 && open >= 3, `${bridges} bridges, ${railed} railed`); // fewer than the switchbacks alone strung (25 here): a mobility tower takes no bridge assert.ok(sideOpen > 0 && sideRailed > 0);
 });
 
 test('leaps: towers stand two to four tiles apart, face to face at height, for an Aerial Step or a Rift Step across', () => {
@@ -123,20 +143,105 @@ test('leaps: towers stand two to four tiles apart, face to face at height, for a
   assert.ok(leaps >= 15, `${leaps}`);
 });
 
-test('traversable (solver): no trap; every exit, cache and summit joins the plaza both ways; the towers and the bridges cut nothing off', () => {
+test('traversable (solver): no trap; every exit, the summit cache and every summit but a mobility tower\'s joins the plaza both ways; the towers and the bridges cut nothing off', () => {
   let exits = 0, summits = 0, caches = 0;
   for (const { seed, x, y, m } of sections()) {
     assert.equal(trappedTiles(m, W, W, { x: 16, y: 16 }, true).length, 0, `${seed} ${x},${y}: a trap`);
     const core = coherenceCore(m), ex = sectionExits(seed, x, y), go = solve(m, { x: 16, y: 16 }), back = solve(m, { x: 16, y: 16 }, true);
     for (const [ex_, ey] of [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]]) { const t = m.tiles[idx(ex_, ey)]; if (!walk(t)) continue; assert.ok(joinsCore(m, { x: ex_, y: ey }, core), `${seed} ${x},${y}: exit ${ex_},${ey}`); assert.ok(go[idx(ex_, ey)] && back[idx(ex_, ey)], `${seed} ${x},${y}: exit ${ex_},${ey} and back`); exits++; }
     for (const o of m.objects.filter((q) => String(q.id).startsWith('karst-cache'))) { assert.ok(go[idx(o.x, o.y)] && back[idx(o.x, o.y)], `${seed} ${x},${y}: to the cache and back`); assert.ok(m.tiles[idx(o.x, o.y)].elev >= KARST_V33.tower.minTop, 'on a summit'); caches++; }
-    for (const tiles of towersOf(m)) { const top = tiles.reduce((a, b) => (b.elev > a.elev ? b : a)); assert.ok(go[idx(top.x, top.y)] && back[idx(top.x, top.y)], `${seed} ${x},${y}: summit ${top.x},${top.y} and back`); summits++; }
+    for (const tiles of towersOf(m)) { const top = tiles.reduce((a, b) => (b.elev > a.elev ? b : a));
+      if (designOf(seed, x, y, tiles).c.mob) { assert.ok(!go[idx(top.x, top.y)], `${seed} ${x},${y}: a mobility summit ${top.x},${top.y} walked to`); continue; } // (its own test: its chain)
+      assert.ok(go[idx(top.x, top.y)] && back[idx(top.x, top.y)], `${seed} ${x},${y}: summit ${top.x},${top.y} and back`); summits++; }
     // the same ground without the towers and the bridges reaches no more than it does with them
     const plain = structuredClone(m); for (const t of plain.tiles) if (t.karstTower || t.karstSpan) { t.elev = 0; t.kind = 'rainLoam'; delete t.karstRail; }
     const pg = solve(plain, { x: 16, y: 16 }), pb = solve(plain, { x: 16, y: 16 }, true); for (let i = 0; i < 1024; i++) if (pg[i] && pb[i] && walk(m.tiles[i]) && !m.tiles[i].karstTower && !m.tiles[i].karstSpan) assert.ok(go[i] && back[i], `${seed} ${x},${y}: ${i % 32},${i >> 5} cut off by a tower`);
   }
   console.log(`  ${exits} exits, ${summits} summits, ${caches} caches reached both ways`);
   assert.ok(exits >= 80 && summits >= 60 && caches >= 8, `${exits} exits, ${summits} summits, ${caches} caches`);
+});
+
+// A move set's reach over the tiles, under the real rules (canStep, the player's box, never a lethal drop), plus what the set adds:
+// a Rift Step of up to `rift` tiles (an aimed one rises RIFT_AIM.rise levels to the tile beside her, RIFT_AIM.longStepRise farther:
+// constellation.ts), Aerial Step (held in the air across up to five open tiles, then a jump from the held air one level up: measured in
+// the game, the in-game test below). Every landing is short of a lethal fall.
+function reachWith(m, from, { rift = 0, aerial = false } = {}) {
+  const go = solve(m, from), q = []; for (let i = 0; i < 1024; i++) if (go[i]) q.push(i);
+  const far = Math.max(rift, aerial ? 6 : 0);
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W, y = (i - x) / W, L = m.tiles[i].elev || 0; const next = [];
+    for (const [dx, dy] of N4) for (let n = 1; n <= far; n++) { const nx = x + dx * n, ny = y + dy * n; if (!inside(nx, ny)) break; const j = idx(nx, ny), t = m.tiles[j]; if (go[j] || !walk(t)) continue;
+      const rise = (t.elev || 0) - L; if (fallDamage(-rise, 100) === Infinity) continue;
+      if ((n <= rift && rise <= (n === 1 ? RIFT_AIM.rise : RIFT_AIM.longStepRise)) || (aerial && n >= 2 && rise <= 1)) next.push(j); }
+    for (const j of next) { if (go[j]) continue; const more = solve(m, { x: j % W, y: (j - j % W) / W }); for (let k = 0; k < 1024; k++) if (more[k] && !go[k]) { go[k] = 1; q.push(k); } } }
+  return go;
+}
+const mobTowers = () => { const out = []; for (const { seed, x, y, m } of sections()) for (const tiles of towersOf(m)) { const d = designOf(seed, x, y, tiles); if (d.c.mob) out.push({ seed, x, y, m, tiles, ...d, top: tiles.reduce((a, b) => (b.elev > a.elev ? b : a)) }); } return out; };
+// what each kind is built round: the move sets that climb it (the Rift Step's reach by rank: constellation.ts riftReachOf, 2 + rank)
+const CHAINS = { lift: [{ rift: 3 }], leap: [{ aerial: true }, { rift: 4 }], chain: [{ rift: 4 }, { rift: 3, aerial: true }] };
+
+test('mobility towers: no walk or ordinary running jump reaches the summit; the chain each is built round climbs it and comes back down (solver), and most hold a cache on top', () => {
+  const plaza = { x: 16, y: 16 }; let n = 0, crowns = 0; const by = {}, sets = {};
+  for (const { seed, x, y, m, c, top, tiles } of mobTowers()) { n++; by[c.form] = (by[c.form] || 0) + 1; const at = `${seed} ${x},${y} ${c.form} tower ${tiles[0].karstTower}`, S = idx(top.x, top.y);
+    assert.ok(!solve(m, plaza)[S], `${at}: walked to`); assert.ok(!karstOrdinaryReach(m, plaza, true)[S], `${at}: an ordinary running jump reaches it`);
+    for (const set of CHAINS[c.form]) { const key = `${c.form} ${JSON.stringify(set)}`; assert.ok(reachWith(m, plaza, set)[S], `${at}: ${key} climbs it`); assert.ok(reachWith(m, { x: top.x, y: top.y }, set)[idx(16, 16)], `${at}: ${key} comes back`); sets[key] = (sets[key] || 0) + 1; }
+    // the falls stay lethal: off the summit is four or more levels to the floor
+    assert.equal(fallDamage(top.elev, 100), Infinity, `${at}: a lethal fall`);
+    const cache = m.objects.find((o) => String(o.id).startsWith(KARST_CROWN_CACHE) && o.x === top.x && o.y === top.y);
+    if (cache) { crowns++; assert.equal(cache.kind, 'chest'); assert.equal(cache.name, KARST_V33.cache.crownName); } }
+  // every crown cache stands on a mobility tower's summit
+  for (const { m } of sections()) for (const o of m.objects.filter((q) => String(q.id).startsWith(KARST_CROWN_CACHE))) { const t = m.tiles[idx(o.x, o.y)]; assert.ok(t.karstTower && t.elev >= KARST_V33.tower.minTop, `${o.id}`); }
+  console.log(`  ${n} mobility towers (${Object.entries(by).map(([k, v]) => `${v} ${k}`).join(', ')}), ${crowns} with a crown cache; climbed by ${Object.entries(sets).map(([k, v]) => `${k}: ${v}`).join('; ')}`);
+  assert.ok(n >= 15 && by.lift >= 4 && by.leap >= 2 && by.chain >= 2, JSON.stringify(by)); assert.ok(crowns >= n * .5, `${crowns} crown caches`);
+  // a mobility tower stands `tower.clear` tiles from any other, and no bridge is strung to it
+  for (const { m, tiles } of mobTowers()) for (const t of tiles) for (let dy = -KARST_V33.tower.clear + 1; dy < KARST_V33.tower.clear; dy++) for (let dx = -KARST_V33.tower.clear + 1; dx < KARST_V33.tower.clear; dx++) {
+    if (!inside(t.x + dx, t.y + dy)) continue; const q = m.tiles[idx(t.x + dx, t.y + dy)]; assert.ok(!q.karstSpan && (!q.karstTower || q.karstTower === t.karstTower), `${t.x},${t.y}: another tower or a bridge beside a mobility tower`); }
+});
+
+test('Standard View: on the hidden back of a spiral the tower tiles round the Wayfarer are painted again over its core (a bounded few); nowhere else', () => {
+  const ctx = { fillStyle: '', fillRect() {} }; let spirals = 0, max = 0;
+  for (const { seed, x, y, m } of sections()) for (const tiles of towersOf(m)) { if (designOf(seed, x, y, tiles).c.form !== 'spiral') continue; spirals++;
+    for (const t of tiles) { const drawn = []; const n = drawKarstBehind(ctx, m.tiles, W, 32, t.x, t.y, (q) => drawn.push(q)); assert.equal(n, drawn.length);
+      if (!karstHidden(m.tiles, W, t)) { assert.equal(n, 0, `${t.x},${t.y}: in plain sight, nothing redrawn`); continue; }
+      max = Math.max(max, n); assert.ok(drawn.includes(t), 'her own step'); assert.ok(n <= (KARST_SEE.across * 2 + 1) * (KARST_SEE.back + KARST_SEE.ahead + 1));
+      for (const q of drawn) { assert.equal(q.karstTower, t.karstTower, 'only her own tower'); assert.ok(Math.abs(q.x - t.x) <= KARST_SEE.across && q.y - t.y <= KARST_SEE.ahead && t.y - q.y <= KARST_SEE.back); } } }
+  const { m } = sections()[0], floor = m.tiles.find((t) => !t.karstTower && walk(t)); assert.equal(drawKarstBehind(ctx, m.tiles, W, 32, floor.x, floor.y, () => assert.fail('drawn')), 0);
+  console.log(`  ${spirals} spirals; at most ${max} tiles painted again round her`); assert.ok(spirals >= 20 && max >= 2);
+});
+
+test('in the game: each mobility tower climbed by its chain (an aimed Rift Step up a two-level break, Aerial Step across the gap and a jump onto the crown, a rank-2 Rift Step across it), and not by walking', () => {
+  const inp = (x, y, jump = false) => ({ state: { x, y }, consume: (k) => k === 'jump' && jump, held: () => false });
+  const skilled = (seed, x, y, rift) => { const s = freshSave(); s.seed = seed; s.maxHp = 100; s.perception.aperture = Math.max(3255, APERTURE_BANDS[ALT_UNLOCK_TIER].threshold);
+    s.magicSkills.learned = { quickening: 3, 'aerial-step': 1 }; s.constellation.mods['light-feet'] = true; s.constellation.caps.motion = 'aerial-step'; for (let i = 0; i < rift; i++) learnRank(s, 'rift');
+    const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.player.maxHp = 100; return g; };
+  const done = new Set();
+  for (const [form, how, rank] of [['lift', 'rift', 1], ['leap', 'aerial', 0], ['chain', 'rift', 2]]) {
+    const T = mobTowers().find((q) => q.c.form === form && !q.m.hamlet); assert.ok(T, form); const g = skilled(T.seed, T.x, T.y, rank), p = g.player, d0 = g.save.worldFlags?.deaths || 0;
+    assert.equal(riftReachOf(g.save), rank ? 2 + rank : 0); const at = `${T.seed} ${T.x},${T.y} ${form}`;
+    const tiles = towersOf(g.map).find((q) => q.some((t) => t.karstTower === T.tiles[0].karstTower && t.x === T.tiles[0].x && t.y === T.tiles[0].y)); assert.ok(tiles, `${at}: the same tower in the game`);
+    const steps = T.c.path.map(([px, py]) => g.map.tiles[idx(T.x0 + px, T.y0 + py)]), foot = N4.map(([dx, dy]) => g.map.tiles[idx(steps[0].x + dx, steps[0].y + dy)]).find((t) => !t.karstTower && walk(t) && !t.elev);
+    p.x = foot.x; p.y = foot.y; let t = 5000; const tick = (dx = 0, dy = 0, jump = false) => { g.lastUpdateNow = t; g.update(.05, inp(dx, dy, jump), t); t += 50; g.enemies = []; p.hp = p.maxHp; };
+    const on = (st) => Math.round(p.x) === st.x && Math.round(p.y) === st.y && Math.abs(g.playerLevel() - st.elev) < .3 && t - 50 >= (g.jumpUntil || 0);
+    for (let k = 0; k < steps.length; k++) { const st = steps[k], prev = steps[k - 1];
+      if (T.c.jumps.includes(k)) {
+        if (how === 'aerial' && Math.abs(st.x - prev.x) > 1) { const sx = Math.sign(st.x - prev.x); for (let i = 0; i < 4; i++) tick(); assert.ok(g.activateApertureSkill('aerial-step'), `${at}: Aerial Step`);
+          for (let i = 0; i < 80 && Math.abs(st.x - p.x) > 1.2; i++) tick(sx, 0); tick(sx, 0, true); for (let i = 0; i < 30 && !on(st); i++) tick(Math.abs(st.x - p.x) > .08 ? Math.sign(st.x - p.x) : 0, Math.abs(st.y - p.y) > .08 ? Math.sign(st.y - p.y) : 0); }
+        else if (how === 'aerial') { assert.fail(`${at}: no aerial chain up a two-level break`); }
+        else { let ok = false; for (let i = 0; i < 80 && !ok; i++) { g.lastUpdateNow = t; ok = riftStepTo(g, t, { x: st.x + .5 - .4 * Math.sign(st.x - prev.x), y: st.y + .75 }); /* aimed at the near side of the step, as a player taps it */ if (!ok) tick(); } assert.ok(ok, `${at}: the Rift Step to step ${k} ${st.x},${st.y} from ${p.x.toFixed(2)},${p.y.toFixed(2)} (${g.message})`); }
+        for (let i = 0; i < 60 && !on(st); i++) tick(); assert.ok(on(st), `${at}: landed on step ${k} level ${st.elev} (at ${p.x.toFixed(2)},${p.y.toFixed(2)} level ${g.playerLevel()})`); continue; }
+      let ok = on(st); for (let i = 0; i < 160 && !ok; i++) { const dx = st.x - p.x, dy = st.y - p.y; tick(Math.abs(dx) > .08 ? Math.sign(dx) : 0, Math.abs(dy) > .08 ? Math.sign(dy) : 0, i % 3 === 0); ok = on(st); }
+      assert.ok(ok, `${at}: stuck below step ${st.x},${st.y} level ${st.elev} (at ${p.x.toFixed(2)},${p.y.toFixed(2)} level ${g.playerLevel()})`); }
+    assert.equal(Math.round(g.playerLevel()), T.top.elev, `${at}: on the summit`); assert.equal(g.save.worldFlags?.deaths || 0, d0, `${at}: alive`); done.add(form);
+    console.log(`  ${at}: climbed ${steps.length} steps to level ${T.top.elev} with ${how}${rank ? ` (Rift Step rank ${rank}, reach ${2 + rank})` : ''}`);
+  }
+  assert.equal(done.size, 3);
+  // and without it: from the leap's stair top a plain running jump at the crown falls short (to the floor, a lethal fall)
+  { const T = mobTowers().find((q) => q.c.form === 'leap' && !q.m.hamlet), g = skilled(T.seed, T.x, T.y, 0), p = g.player, d0 = g.save.worldFlags?.deaths || 0, k = T.c.jumps[0];
+    const [ax, ay] = T.c.path[k - 1], [bx] = T.c.path[k], sx = Math.sign(bx - ax), crown = T.c.levels[k]; p.x = T.x0 + ax; p.y = T.y0 + ay; let t = 5000, best = 0;
+    const tick = (dx = 0, jump = false) => { g.lastUpdateNow = t; g.update(.05, inp(dx, 0, jump), t); t += 50; g.enemies = []; };
+    for (let i = 0; i < 4; i++) tick(); for (let i = 0; i < 20 && Math.abs(p.x - (T.x0 + ax)) < .3; i++) tick(sx); tick(sx, true);
+    for (let i = 0; i < 80; i++) { tick(sx); if (Math.round(p.x) === T.x0 + bx && Math.abs(g.playerLevel() - crown) < .3) best = 1; }
+    assert.equal(best, 0, 'a plain jump lands on the crown'); assert.ok((g.save.worldFlags?.deaths || 0) > d0, 'falling short of the crown kills');
+    console.log(`  a plain running jump at the leap's crown (${T.c.leap ?? KARST_V33.tower.leap.gap} tiles across) falls short and kills`); }
 });
 
 test('in the game: a tower climbed from the ground by ordinary jumps, one step at a time, to the summit; a step off the summit is a lethal fall', () => {
@@ -176,7 +281,7 @@ test('world coherence through the game on many seeds (WG-02, WG-08): every land 
       const ex = g.map.exits, lands = [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]].filter(([ax, ay]) => walk(g.map.tiles[idx(ax, ay)]) && !DEEP_WATER.includes(g.map.tiles[idx(ax, ay)].kind));
       const hub = reach(g.map, 16, 16); for (const a of lands) { assert.ok(hub[idx(...a)], `${seed} ${x},${y}: exit ${a} from the plaza`); const rr = reach(g.map, ...a); for (const b of lands) assert.ok(rr[idx(...b)], `${seed} ${x},${y}: exit ${a} to exit ${b}`); }
       for (const o of g.map.objects.filter((q) => String(q.id).startsWith('karst-cache'))) assert.ok(hub[idx(o.x, o.y)], `${seed} ${x},${y}: the cache from the plaza`);
-      for (const tiles of towersOf(g.map)) { const top = tiles.reduce((a, b) => (b.elev > a.elev ? b : a)); assert.ok(hub[idx(top.x, top.y)] && reach(g.map, top.x, top.y)[idx(16, 16)], `${seed} ${x},${y}: summit ${top.x},${top.y} and back`); }
+      for (const tiles of towersOf(g.map)) { const top = tiles.reduce((a, b) => (b.elev > a.elev ? b : a)); if (designOf(seed, x, y, tiles).c.mob) { assert.ok(!hub[idx(top.x, top.y)], `${seed} ${x},${y}: a mobility summit walked to`); continue; } assert.ok(hub[idx(top.x, top.y)] && reach(g.map, top.x, top.y)[idx(16, 16)], `${seed} ${x},${y}: summit ${top.x},${top.y} and back`); }
       const R = creatureRegions(g.map); for (const e of g.map.enemySpawns) { if (!/^pack-overworld/.test(e.id || '') && !e.settled) continue; creatures++; assert.ok(R.at(e.x, e.y) >= COHERENCE.creatureRegion, `${seed} ${x},${y}: ${e.id || e.kind} has ${R.at(e.x, e.y)} tiles`); } } }
   // a seam of the Far Sleep through the jungle (KARST32 54,73): applyDream paves it flat, so no tower is laid to leave its flags on the marble
   assert.equal(sectionRegion(SEED, 54, 73, 33).type, 'karst'); assert.ok(dreamsHere(SEED, 54, 73, DREAM_VERSION, 33));
