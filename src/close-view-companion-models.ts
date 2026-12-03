@@ -308,11 +308,13 @@ const atlasAura=[bandMesh(bandStrips(.065),BAND_N,0)];
 // than Standard View's `ATLAS.hunger.weave.tilt` (.3 rad, not .62): the camera sits behind her, so steep rings at the weave's
 // reach would sweep across the screen (visual pass 4).
 const atlasWeave=[bandMesh(bandStrips(.055),BAND_N,.3)];
-// One ring in flight (the awakened volley, Titan's Hunger's rings), tipped toward its heading.
-const atlasRing=[bandMesh(bandStrips(.16),BAND_N,.35)];
+// One extra ring in flight (the awakened volley), tipped a little; atlas-stone.ts scales it by the ring's radius (it grows as it
+// flies, to about two tiles), so its band is finer in proportion than the stone's pair. Dissipating, it is drawn in turn as the
+// thinner and the faintest band (solid all the way: a faded lit model would dither), then it is gone.
+const atlasRing=[bandMesh(bandStrips(.075),BAND_N,.2)],atlasRingThin=[bandMesh(bandStrips(.045),BAND_N,.2)],atlasRingFaint=[bandMesh(bandStrips(.022),BAND_N,.2)];
 const atlasShard=[tube([[-.16,0,0,0],[0,0,0,.08],[.2,0,0,0]],AC.moon,0,0,0,4),lit(tube([[-.7,0,0,0],[-.3,0,0,.04],[-.1,0,0,0]],AC.ring,0,0,0,3))];
 const atlasMeteor=[part(ellipsoid(6,3),0,0,.16,.16,.16,.16,AC.moon,0,0,.16,0,true),lit(tube([[0,0,.3,.13],[.15,0,.8,.07],[.35,0,1.4,0]],AC.flame,0,0,0,5))];
-export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasRingsB,atlasAura,atlasWeave,atlasRing,atlasShard,atlasMeteor});
+export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasRingsB,atlasAura,atlasWeave,atlasRing,atlasRingThin,atlasRingFaint,atlasShard,atlasMeteor});
 export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATLAS_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
   sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS});
