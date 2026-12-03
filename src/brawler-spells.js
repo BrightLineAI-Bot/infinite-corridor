@@ -1,7 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1146-efacb18305a6';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1146-efacb18305a6';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1146-efacb18305a6';
-import { sampleCycloneMotion } from './action-motion.js?v=r1146-efacb18305a6'; // the Cyclone Heel's motion, shared with Close View
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1149-6f0ad00eced4';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1149-6f0ad00eced4';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1149-6f0ad00eced4';
+import { sampleCycloneMotion } from './action-motion.js?v=r1149-6f0ad00eced4'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1149-6f0ad00eced4'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes
@@ -678,7 +679,8 @@ export const BRAWLER_ECHO = { echoClone: 3, cloneArc: { shape: "arc", range: 1.7
 // How charged the dash punch is after `held` seconds of holding (0..1).
 export const fistCharge = (held) => Math.max(0, Math.min(1, (held - IRON_FISTS.tapGrace) / IRON_FISTS.chargeTime));
 // Whether a charge let go after `held` seconds of holding falls in the perfect window.
-export const fistPerfect = (held) => { const c = held - IRON_FISTS.tapGrace; return c >= IRON_FISTS.perfect[0] && c <= IRON_FISTS.perfect[1]; };
+// `widen`: Gathered Breath's window (game.ts chargeWindow; glyphs.ts CHARGE_GLYPH.window), widened about its middle.
+export const fistPerfect = (held, widen = 1) => { const c = held - IRON_FISTS.tapGrace, P = IRON_FISTS.perfect; return c >= perfectLo(P[0], P[1], widen) && c <= perfectHi(P[0], P[1], widen); };
 // The charge seconds (as fistCharge and fistPerfect read them) of the charge `c` ({ start, scale }) at `now` (ms): the tap grace
 // runs at its own pace, the charge past it `1 / scale` times as fast (Gathered Breath).
 export const fistHeld = (c, now) => { const h = Math.max(0, ((Number(now) || 0) - (Number(c?.start) || 0)) / 1000), k = Number(c?.scale) > 0 ? Math.min(1, c.scale) : 1; return h <= IRON_FISTS.tapGrace ? h : IRON_FISTS.tapGrace + (h - IRON_FISTS.tapGrace) / k; };
@@ -960,9 +962,10 @@ export function drawBrawler(ctx, game, toScreen, s, t, capture = null) {
   const c = game.fistCharge;
   if (c) { // charging: a ring tightening round the Wayfarer, brighter as it fills; the perfect window marked on it, flashing inside it
     const [x, y] = toScreen({ x: game.player.x + .5, y: game.player.y + .45 }), held = fistHeld(c, game.lastUpdateNow || 0), k = fistCharge(held), F = IRON_FISTS;
-    const span = F.perfect[1], fill = Math.max(.05, Math.min(1, (held - F.tapGrace) / span)), perfect = fistPerfect(held), R = s * (1.2 - .5 * k), top = -Math.PI / 2;
+    const wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, lo = perfectLo(F.perfect[0], F.perfect[1], wd), span = perfectHi(F.perfect[0], F.perfect[1], wd); // Gathered Breath: the wider window, drawn as it is judged
+    const fill = Math.max(.05, Math.min(1, (held - F.tapGrace) / span)), perfect = fistPerfect(held, wd), R = s * (1.2 - .5 * k), top = -Math.PI / 2;
     ctx.globalAlpha = .35; ctx.strokeStyle = "#3a2c20"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); // the track
-    ctx.globalAlpha = .9; ctx.strokeStyle = "#fff2a8"; ctx.beginPath(); ctx.arc(x, y, R, top + Math.PI * 2 * F.perfect[0] / span, top + Math.PI * 2); ctx.stroke(); // the perfect window
+    ctx.globalAlpha = .9; ctx.strokeStyle = "#fff2a8"; ctx.beginPath(); ctx.arc(x, y, R, top + Math.PI * 2 * lo / span, top + Math.PI * 2); ctx.stroke(); // the perfect window
     ctx.strokeStyle = perfect ? "#fff6d8" : k >= 1 ? "#ffe9b0" : "#ffb05a"; ctx.lineWidth = 2 + 3 * k; ctx.globalAlpha = .5 + .4 * k; ctx.beginPath(); ctx.arc(x, y, R, top, top + Math.PI * 2 * fill); ctx.stroke();
     if (perfect) { ctx.globalAlpha = .6; ctx.strokeStyle = "#fff2a8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R * 1.14, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = 1;

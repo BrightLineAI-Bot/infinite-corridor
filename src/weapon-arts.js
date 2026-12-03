@@ -29,13 +29,15 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1146-efacb18305a6"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1146-efacb18305a6";
-import { weaponKey } from "./items.js?v=r1146-efacb18305a6";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1146-efacb18305a6";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1146-efacb18305a6"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1146-efacb18305a6"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1146-efacb18305a6"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1149-6f0ad00eced4";
+import { weaponKey } from "./items.js?v=r1149-6f0ad00eced4";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1149-6f0ad00eced4"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1149-6f0ad00eced4";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1149-6f0ad00eced4"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1149-6f0ad00eced4"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1149-6f0ad00eced4"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1149-6f0ad00eced4"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -78,6 +80,10 @@ export const WEAPON_ARTS = Object.freeze({
     // charge (no ring: game.ts broilHoldBegin) and the rig's arms stab into the ground while Attack is held. Its numbers are
     // sentinel-rig.ts BROIL (the eruptions, the 4 s cap, Essence Walk's extension, the final burst).
     broil: Object.freeze({ weapon: "sentinel-rig", name: BROIL.name, share: BROIL.share, held: true, reach: BROIL.reach, radius: BROIL.final.radius, poseMs: BROIL.poseMs }),
+    // Titan's Hunger (Tim, 2026-12-03): the Atlas Stone's art. Not armed by presses (`hunger`): the stone's hits fill its hunger
+    // (atlas-stone.ts ATLAS.hunger, which sets `armed`); full, holding Attack past `hold.grace` consumes the stone (game.ts
+    // atlasConsumeBegin), a held art's trigger, so a tap stays a send, a recall or a perfect strike.
+    "titans-hunger": Object.freeze({ weapon: "atlas-stone", name: "Titan's Hunger", share: 1 /* its own weight; never released through release(): the nuke reads ATLAS.hunger.nuke.share */, held: true, hunger: true, radius: ATLAS.hunger.nuke.radius, poseMs: ATLAS.hunger.poseMs }),
   }),
   pools: Object.freeze({ shots: 4, streams: 2, flashes: 6, hits: 4 }),
   // The Ki Blast item's shot (ki-blast.ts; the art's old blast): `range` tiles at `speed`; it bursts on the first foe (or wall)
@@ -148,6 +154,12 @@ export const AWAKENED_ARTS = Object.freeze({
     // swing has nothing more of its own (awakened-arts.ts awakenedSwing takes it, so no crescent). Up: nothing more with Broil.
     "technomancers-edge": Object.freeze({ weapon: "sentinel-rig", passive: "broil", name: EDGE.name, text: `every arm chop leaves a crystalline blue slash hanging in the air for ${EDGE.life} s (up to ${EDGE.pool}); a foe that touches it is cut, again every ${EDGE.tick} s`, share: EDGE.share, everyChop: true,
       up: Object.freeze({ share: 0 }) }),
+    // The Atlas Stone (Tim, 2026-12-03; follow-up the same day): on every launch two extra rings fly off `spread` either side of
+    // the aim, growing with their distance from her, and dissipate; the stone keeps its own rings (atlas-stone.ts ATLAS.volley
+    // holds the numbers and throws them, so every launch, not every third: awakenedSwing has nothing to do). Up: with Titan's
+    // Hunger selected, `up.share` more.
+    "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws two extra rings off in two directions, growing as they fly from you until they dissipate; the stone keeps its own rings (and your own ring stays)", share: ATLAS.volley.share, everyChop: true,
+      up: ATLAS.volley.up }),
   }),
   pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
   flash: Object.freeze({ life: .4 }),
@@ -166,13 +178,14 @@ export function awakenedFor(save) {
 export const awakenedUp = (save, id) => !!id && awakenedFor(save) === id && artFor(save) === AWAKENED_ARTS.moves[id].passive;
 
 // ---------------------------------------------------------------- pure rules
-export function artWindow(held) {
+// `widen`: Gathered Breath's window (game.ts chargeWindow; glyphs.ts CHARGE_GLYPH.window), widened about its middle.
+export function artWindow(held, widen = 1) {
   const C = WEAPON_ARTS.charge, h = Number(held) || 0;
-  return h >= C.max ? "overcharge" : h < C.perfect[0] ? "early" : h <= C.perfect[1] ? "perfect" : "late";
+  return h >= C.max ? "overcharge" : h < perfectLo(C.perfect[0], C.perfect[1], widen) ? "early" : h <= perfectHi(C.perfect[0], C.perfect[1], widen) ? "perfect" : "late";
 }
 // The release's share of a normal hit for a charge held `held` s (after the grace).
-export function artShare(held) {
-  const C = WEAPON_ARTS.charge, h = Math.max(0, Number(held) || 0), w = artWindow(h);
+export function artShare(held, widen = 1) {
+  const C = WEAPON_ARTS.charge, h = Math.max(0, Number(held) || 0), w = artWindow(h, widen);
   if (w === "early") return C.early[0] + (C.early[1] - C.early[0]) * Math.min(1, h / C.perfect[0]);
   return w === "perfect" ? C.perfectShare : w === "late" ? C.late : C.overcharge;
 }
@@ -281,7 +294,7 @@ export function noteArtPress(game) {
   const id = artFor(game.save); if (!id) return false;
   const K = weaponArtsState(game);
   if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); K.latch = false; }
-  if (K.armed) return true;
+  if (K.armed || WEAPON_ARTS.arts[id].hunger) return K.armed; // Titan's Hunger is armed by its hunger, never by presses (atlas-stone.ts)
   K.presses = Math.min(WEAPON_ARTS.arm.presses, K.presses + 1);
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
   return K.armed;
@@ -309,7 +322,7 @@ function burst(game, x, y, r, amount, stun, knock, now) {
   return n;
 }
 function release(game, now, held) {
-  const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, w = artWindow(held), share = artShare(held), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
+  const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, w = artWindow(held, wd), share = artShare(held, wd), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
   if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
   K.armed = false; K.presses = 0;
@@ -459,7 +472,9 @@ export function tickWeaponArts(game, dt, now, held) {
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)
       if (typeof game.broilHoldBegin === "function" && game.broilHoldBegin(now)) { K.armed = false; K.presses = 0; K.rr = 0; } K.latch = true; }
-    else if (id !== "ki-blast" && id !== "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { H.on = true; H.held = 0; } // aimed when let go
+    else if (id === "titans-hunger" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Titan's Hunger: held past the grace with the hunger full, the stone is consumed (game.ts atlasConsumeBegin)
+      if (typeof game.atlasConsumeBegin === "function" && game.atlasConsumeBegin(now)) { K.armed = false; K.presses = 0; K.rr = 0; } K.latch = true; }
+    else if (id !== "ki-blast" && id !== "broil" && id !== "titans-hunger" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { H.on = true; H.held = 0; } // aimed when let go
   }
   if (K.pikeOut && (now < (p.dodgeUntil || 0) || p.attackVisual !== K.artRecord || (!K.windup.on && !javelinOn(K)))) { K.pikeOut = false; K.artRecord = null; } // cancelled, or home
   const W = K.windup; if (W.on) { if (!(p.hp > 0)) W.on = false; else if ((W.left -= dt) <= 0) launchJavelin(game); }
@@ -473,8 +488,8 @@ export function tickWeaponArts(game, dt, now, held) {
 }
 
 // ---------------------------------------------------------------- presentation (standard view; Close View draws it on the floor)
-function ring(ctx, x, y, R, held, C, still, t) {
-  const W = WEAPON_ARTS.charge, top = -Math.PI / 2, k = artFill(held), w = artWindow(held), a0 = top + Math.PI * 2 * W.perfect[0] / W.max, a1 = top + Math.PI * 2 * W.perfect[1] / W.max;
+function ring(ctx, x, y, R, held, C, still, t, wd = 1) { // `wd`: Gathered Breath's wider window, drawn as it is judged
+  const W = WEAPON_ARTS.charge, top = -Math.PI / 2, k = artFill(held), w = artWindow(held, wd), a0 = top + Math.PI * 2 * perfectLo(W.perfect[0], W.perfect[1], wd) / W.max, a1 = top + Math.PI * 2 * perfectHi(W.perfect[0], W.perfect[1], wd) / W.max;
   ctx.lineCap = "butt"; ctx.globalAlpha = .45; ctx.strokeStyle = C.track; ctx.lineWidth = Math.max(3, R * .12); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
   ctx.globalAlpha = .95; ctx.strokeStyle = C.perfect; ctx.beginPath(); ctx.arc(x, y, R, a0, a1); ctx.stroke();
   ctx.strokeStyle = w === "perfect" ? C.perfect : C.ring; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R, top, top + Math.PI * 2 * k); ctx.stroke();
@@ -522,7 +537,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
     const [px, py] = toScreen(centre(game));
     if (K.hold.on) { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
       if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
-      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t); }
+      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand
       ctx.globalAlpha = .9 * k; ctx.fillStyle = C.glint; star(ctx, gx, gy, s * .13 * k); ctx.globalAlpha = .3 * k; ctx.beginPath(); ctx.arc(gx, gy, s * .12, 0, 7); ctx.fill(); }
   } finally { ctx.restore(); }

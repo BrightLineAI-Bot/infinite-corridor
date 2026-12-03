@@ -7,15 +7,16 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1146-efacb18305a6";
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1146-efacb18305a6";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1146-efacb18305a6";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1146-efacb18305a6";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1146-efacb18305a6"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1146-efacb18305a6"; // the Driver's Whip's art (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1146-efacb18305a6"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1146-efacb18305a6"; // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1146-efacb18305a6"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1149-6f0ad00eced4";
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1149-6f0ad00eced4";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1149-6f0ad00eced4";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1149-6f0ad00eced4";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1149-6f0ad00eced4"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1149-6f0ad00eced4"; // the Driver's Whip's art (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1149-6f0ad00eced4"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1149-6f0ad00eced4";
+import { ATLAS } from "./atlas-stone.js?v=r1149-6f0ad00eced4"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1149-6f0ad00eced4"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 export const FIELD_PASSIVES = {
@@ -60,6 +61,8 @@ TOOL_FORMS.breach = { name: BREACH.name, text: `With the Driver's Whip: ${ARM} E
 { const C = SKY_HAMMER.crater; TOOL_FORMS["impact-crater"] = { name: "Impact Crater", text: `With the Sky Crash: ${ARM} You raise the hammer while you hold, then slam a crater ${C.radius} tiles across that erupts in a ring of ${C.spears} light spears hunting the foes near. Every 1% of your maximum health lost while you charge it (the robot's or rig's plating counts) makes the slam ${C.wrath.perShare}% harder, up to +${Math.round(C.wrath.cap * 100)}%. Scales with Might and Focus.` }; }
 // Technomancer's Broil (Tim, 2026-11-30; sentinel-rig.ts BROIL): the Sentinel Rig's art, held like the Cyclone Heel.
 TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WEAPON_ARTS.arm.presses} times to arm it (one charge is kept); then hold Attack: the arms stab into the ground and you stand still while you hold (up to ${BROIL.maxHold} s; longer while Essence Walk runs, burning ${BROIL.essence.staminaPerSec} stamina a second). Eruptions burst beneath up to ${BROIL.eruptions} foes within ${BROIL.reach} tiles every ${BROIL.tick} s (all of them under one foe if it stands alone); letting go ends it in a final burst ${BROIL.final.radius} tiles round you. Scales with Might and Finesse.` };
+// Titan's Hunger (Tim, 2026-12-03; atlas-stone.ts ATLAS.hunger): the Atlas Stone's art, armed by its hunger and held.
+{ const H = ATLAS.hunger; TOOL_FORMS["titans-hunger"] = { name: "Titan's Hunger", text: `With the Atlas Stone: the stone's hits fill a hunger (not Attack presses). Full, hold Attack: you lift the stone overhead and it swells with light for ${H.windup} s (let go and it is called off, the hunger kept), then bursts in a blast ${H.nuke.radius} tiles round you (${H.nuke.share}× a hit); its three rings weave round you for ${H.weave.seconds} s, striking and icing, and its moon shatters into ${H.meteors.count} meteors on your foes; then stone, rings and moon come back. Scales with Might.` }; }
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

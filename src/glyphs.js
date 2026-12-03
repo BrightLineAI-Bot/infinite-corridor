@@ -7,9 +7,9 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1146-efacb18305a6"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1146-efacb18305a6";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1146-efacb18305a6";
+import { unharmablePerson } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1149-6f0ad00eced4";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
@@ -47,7 +47,7 @@ export const GLYPHS = {
   tether: { name: "Tether", sigil: "⊸", color: "#6fd0c4", text: { melee: "Hits slow foes by 40% for 2 s.", tool: "Hits slow foes by 40% for 1.5 s.", spell: "Pulses drag foes toward the centre." }, hit: { melee: 2, tool: 1.5, spell: .35 } },
   still: { name: "Still", sigil: "▢", color: "#cfd6e0", text: { melee: "Hits freeze foes for 0.5 s.", tool: "Hits freeze foes for 0.6 s.", spell: "Pulses freeze foes for 0.4 s." }, hit: { melee: .5, tool: .6, spell: .4 } },
   // 2026-11-14 (CHARGE_GLYPH below): the same rule in every gear host; nothing in a spell or skill.
-  "gathered-breath": { name: "Gathered Breath", sigil: "≋", color: "#9fd9e6", text: { melee: "Every charged attack you have fills 30% sooner once the hold begins; each copy in your weapon, tool or armor compounds (two: about half the time; three: about a third). The charge ring shows a bead for each.", tool: "Every charged attack you have fills 30% sooner once the hold begins; each copy in your weapon, tool or armor compounds (two: about half the time; three: about a third). The charge ring shows a bead for each.", spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: "Every charged attack you have fills 30% sooner once the hold begins; each copy in your weapon, tool or armor compounds (two: about half the time; three: about a third). The charge ring shows a bead for each." } },
+  "gathered-breath": { name: "Gathered Breath", sigil: "≋", color: "#9fd9e6", text: { melee: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", tool: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each." } },
 };
 export const GLYPH_IDS = Object.keys(GLYPHS);
 // The first ten glyphs: the pool ordinary drops have always drawn from (glyphDrop's v1 stream). Frozen, so a seed's drops
@@ -65,7 +65,12 @@ export const GLYPH_V1_IDS = Object.freeze(["ignite", "chain", "pierce", "echo", 
 // three bring every key point to about a third (the fists' perfect window from .8 s to .27 s of charge, under four
 // frames' slip at 60 fps of it lost), so the charge stays a decision rather than vanishing; a fourth is past the point
 // where the floor starts to matter on the shortest charges.
-export const CHARGE_GLYPH = Object.freeze({ id: "gathered-breath", per: .7, floor: .15, dust: 12, drop: .01, hosts: Object.freeze(["melee", "tool", "armor"]) });
+// The window (Tim, 2026-12-03: "it should also increase the perfect timing window... make it easier for you to get perfect
+// timing"): every charged attack with a perfect window (the Iron Fists' charge, every weapon art's charge, the Quandrix slam)
+// has it `window.per` times as wide a copy, compounding (one 1.25, two 1.56, three 1.95), never past `window.cap`; centred where
+// it sat in the fill (perfectLo / perfectHi below), so its middle comes no sooner or later than before.
+export const CHARGE_GLYPH = Object.freeze({ id: "gathered-breath", per: .7, floor: .15, dust: 12, drop: .01, hosts: Object.freeze(["melee", "tool", "armor"]),
+  window: Object.freeze({ per: 1.25, cap: 2 }) });
 const CHARGE_HOST_SLOTS = { melee: "primary", tool: "secondary", armor: "armor" };
 // How many Gathered Breath glyphs are set in the equipped gear.
 export function chargeGlyphCount(save) {
@@ -78,6 +83,13 @@ export function chargeScale(save, span = 1) {
   const n = chargeGlyphCount(save); if (!n) return 1;
   return Math.min(1, Math.max(CHARGE_GLYPH.per ** n, CHARGE_GLYPH.floor / Math.max(1e-6, Number(span) || 1)));
 }
+// How many times as wide a perfect window is with the Gathered Breath set (1 with none; CHARGE_GLYPH.window).
+export function chargeWindowScale(save) { const n = chargeGlyphCount(save), W = CHARGE_GLYPH.window; return n ? Math.min(W.cap, W.per ** n) : 1; }
+// A perfect window [lo, hi] (s of charge) widened `k` times about its middle (k clamped to 1..CHARGE_GLYPH.window.cap; never
+// below 0). Pure; no allocation.
+const windowK = (k) => Math.max(1, Math.min(CHARGE_GLYPH.window.cap, Number(k) || 1));
+export const perfectLo = (lo, hi, k = 1) => { const w = windowK(k); return w === 1 ? lo : Math.max(0, (lo + hi) / 2 - (hi - lo) / 2 * w); }; // none set: the table's own edges, exactly
+export const perfectHi = (lo, hi, k = 1) => { const w = windowK(k); return w === 1 ? hi : (lo + hi) / 2 + (hi - lo) / 2 * w; };
 // Glyph dust to inscribe a glyph.
 export const glyphDustCost = (id) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.dust : DUST_PER_GLYPH;
 // Release 295 (Tim, 2026-10-22: "a glyph setting for the armor... movement or traversal... attack speed... dodges... cost less

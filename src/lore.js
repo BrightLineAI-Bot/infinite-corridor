@@ -4,9 +4,9 @@
 // fragments (about 20, differing by Reading) listed in the Reciter's Tome; a Reading whose fragments are all found is
 // mastered. Lines a player has heard are remembered (one bitset per voice), so nobody repeats a line until
 // that voice is exhausted. Pure data and rules: no DOM, no randomness beyond the seeded `pick` passed in.
-import { RECITATIONS } from "./recitations.js?v=r1146-efacb18305a6";
-import { hashSeed } from "./random.js?v=r1146-efacb18305a6";
-import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1146-efacb18305a6";
+import { RECITATIONS } from "./recitations.js?v=r1149-6f0ad00eced4";
+import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
+import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1149-6f0ad00eced4";
 
 export const LORE_VERSION = 1;
 // Distance bands, in sections from the origin (|rx| + |ry|).
@@ -194,6 +194,7 @@ export const ARCANA_REGIONS = {
     turves: { toward: "nw", from: 22, to: 48 }, // the Turves of Scarrow Moss (story version 8, 2026-11-26): between the Long Table and the Ash Orchards; to 48 straight-line so the whole home lies inside the far band (70 walked) even on the diagonal
     ribbons: { toward: "sw", from: 72, to: 110 }, // the Midwife's Ribbons (story version 9, 2026-11-28): the deep reaches beyond the Seven Bells' quarter; from 72 straight-line so the whole home lies past the far band (71 walked and more)
     biscuits: { toward: "e", from: 1000, to: 1100 }, // Biscuits for a Wake (story version 10, 2026-11-30): the first far thread with a home; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
+    bounds: { toward: "se", from: 140, to: 200 }, // the Bounds of Coldmere (story version 11, 2026-12-03): the deep reaches south-east, the first home between the Ribbons' 110 and the far realms; to 200 straight-line, so even on the diagonal (283 walked) the whole home lies in band `reaches`
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).

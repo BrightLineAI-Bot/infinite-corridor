@@ -1,8 +1,8 @@
 // The Doom Chaser's body and effects (release 710). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). An original black dragon wearing
 // the shared dragon body (crimson-dragon-render.ts drawDragonBody) in burnt-glass black, violet fire showing through its cracks.
-import { drawDragonBody } from "./crimson-dragon-render.js?v=r1146-efacb18305a6";
-import { DANGER } from "./monster-pack.js?v=r1146-efacb18305a6";
+import { drawDragonBody } from "./crimson-dragon-render.js?v=r1149-6f0ad00eced4";
+import { DANGER } from "./monster-pack.js?v=r1149-6f0ad00eced4";
 
 const TAU = Math.PI * 2;
 export const DOOM_ART = {

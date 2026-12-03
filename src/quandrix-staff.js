@@ -47,7 +47,9 @@
 //   is allocated per frame. Everything runs on frame time (dt), so pause and background stop it exactly. A reload drops the
 //   drifting hands; the held or let-go hand is saved (playerRuntime.quandrixHold, `release.record`, savedQuandrixHold) and
 //   resumes as let go (the button is up after a reload), on its charge clock, with the foes it holds, and bursts on time.
-import { unharmablePerson } from "./townsfolk.js?v=r1146-efacb18305a6"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { unharmablePerson } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1149-6f0ad00eced4"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+const windowOf = (game) => (typeof game?.chargeWindow === "function" ? game.chargeWindow() : 1);
 // combat.ts enemyBodyRadius, restated so this module stays a leaf (lattice-fields.ts reads its numbers).
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
 
@@ -101,12 +103,13 @@ export const QUANDRIX = Object.freeze({
 
 // ---------------------------------------------------------------- pure rules
 // The finishing burst's share of the staff's power for a slam (or suction) held `held` s and let go (or overcharged).
-export function slamWindow(held) {
+// `widen`: Gathered Breath's window (game.ts chargeWindow; glyphs.ts CHARGE_GLYPH.window), widened about its middle.
+export function slamWindow(held, widen = 1) {
   const S = QUANDRIX.slam, h = Number(held) || 0;
-  return h >= S.max ? "overcharge" : h < S.perfect[0] ? "early" : h <= S.perfect[1] ? "perfect" : "late";
+  return h >= S.max ? "overcharge" : h < perfectLo(S.perfect[0], S.perfect[1], widen) ? "early" : h <= perfectHi(S.perfect[0], S.perfect[1], widen) ? "perfect" : "late";
 }
-export function slamBurstShare(held) {
-  const B = QUANDRIX.slam.burst, S = QUANDRIX.slam, h = Math.max(0, Number(held) || 0), w = slamWindow(h);
+export function slamBurstShare(held, widen = 1) {
+  const B = QUANDRIX.slam.burst, S = QUANDRIX.slam, h = Math.max(0, Number(held) || 0), w = slamWindow(h, widen);
   if (w === "early") return B.early[0] + (B.early[1] - B.early[0]) * Math.min(1, h / S.perfect[0]);
   return w === "perfect" ? B.perfect : w === "late" ? B.late : B.overcharge;
 }
@@ -337,7 +340,7 @@ function finish(game, now, held) {
   const K = game.quandrix, H = K.hold, h = H.hand, S = QUANDRIX.slam;
   if (H.mode === "fist") burst(game, h.x, h.y, QUANDRIX.fist.burst.radius, QUANDRIX.fist.burst.share, QUANDRIX.fist.burst.stun, now, "fist");
   else if (H.released) { burst(game, h.x, h.y, S.burst.radius, S.burst.released, S.burst.stun, now, "released"); game.message = QUANDRIX.messages.released; } // let go early: its clock ran out
-  else { const w = slamWindow(held), src = (game._staffSrc ||= { melee: false, rr: 0 }); if (typeof game.chargedRelease === "function") src.rr = game.chargedRelease(); /* hit-cast-passives.ts Rapid Reload: the charged slam */ burst(game, h.x, h.y, S.burst.radius, slamBurstShare(held), S.burst.stun, now, w); if (src) src.rr = 0;
+  else { const wd = windowOf(game), w = slamWindow(held, wd), src = (game._staffSrc ||= { melee: false, rr: 0 }); if (typeof game.chargedRelease === "function") src.rr = game.chargedRelease(); /* hit-cast-passives.ts Rapid Reload: the charged slam */ burst(game, h.x, h.y, S.burst.radius, slamBurstShare(held, wd), S.burst.stun, now, w); if (src) src.rr = 0;
     if (w === "perfect") game.message = QUANDRIX.messages.perfect; else if (w === "overcharge") game.message = QUANDRIX.messages.overcharge; }
   h.on = false; clearHits(h); endHold(K);
 }
@@ -345,7 +348,7 @@ function tickHold(game, dt, now, held) {
   const K = game.quandrix, H = K.hold, h = H.hand, F = QUANDRIX.fist, S = QUANDRIX.slam, U = QUANDRIX.suction;
   if (!h?.on) { endHold(K); return; }
   if (!held && !H.released) { // let go: a slam in the gold window bursts now (the perfect release); anything else lingers on its clock
-    if (H.mode !== "fist" && slamWindow(H.held) === "perfect") { finish(game, now, H.held); return; }
+    if (H.mode !== "fist" && slamWindow(H.held, windowOf(game)) === "perfect") { finish(game, now, H.held); return; }
     H.released = true;
   }
   H.held += H.mode === "fist" ? dt : dt / (game.chargeQuicken ? game.chargeQuicken(S.perfect[0]) : 1); // the slam's charge (not the fist's grab time) fills sooner with Gathered Breath
@@ -479,8 +482,9 @@ function slamGlyph(ctx, x, y, u, C, t, suction, still) {
 // The perfect-release ring (the Carbine's charge-ring style): a dim track round (x, y), the perfect window lit gold on it, and
 // an arc filling from the top as the slam is held; inside the window the whole ring glows.
 // `breath`: Gathered Breath copies set (game.chargeGlyphs): one bead each beside the ring's start (2026-11-25).
-export function drawSlamRing(ctx, x, y, R, held, C, still, t, breath = 0) {
-  const S = QUANDRIX.slam, top = -Math.PI / 2, k = slamFill(held), w = slamWindow(held), a0 = top + Math.PI * 2 * S.perfect[0] / S.max, a1 = top + Math.PI * 2 * S.perfect[1] / S.max;
+// `wd`: Gathered Breath's wider window (game.ts chargeWindow), drawn as it is judged.
+export function drawSlamRing(ctx, x, y, R, held, C, still, t, breath = 0, wd = 1) {
+  const S = QUANDRIX.slam, top = -Math.PI / 2, k = slamFill(held), w = slamWindow(held, wd), a0 = top + Math.PI * 2 * perfectLo(S.perfect[0], S.perfect[1], wd) / S.max, a1 = top + Math.PI * 2 * perfectHi(S.perfect[0], S.perfect[1], wd) / S.max;
   ctx.lineCap = "butt"; ctx.globalAlpha = .45; ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(3, R * .12); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
   ctx.globalAlpha = .95; ctx.strokeStyle = C.perfect; ctx.beginPath(); ctx.arc(x, y, R, a0, a1); ctx.stroke(); // the perfect window
   ctx.strokeStyle = w === "perfect" ? C.perfect : C.core; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R, top, top + Math.PI * 2 * k); ctx.stroke();
@@ -521,7 +525,7 @@ export function drawQuandrix(ctx, game, toScreen, s, t, capture = null) {
       ctx.lineCap = "butt"; ctx.globalAlpha = .45; ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(3, R * .12); ctx.beginPath(); ctx.arc(hx, hy, R, 0, 7); ctx.stroke();
       ctx.globalAlpha = .95; ctx.strokeStyle = C.core; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(hx, hy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (H.on && H.hand?.on && H.mode !== "fist") { const P = game.player, [px, py] = toScreen({ x: P.x + .5, y: P.y + .45 }), [hx, hy] = toScreen(H.hand);
-      drawSlamRing(ctx, px, py, s * V.ring, H.held, C, still, t, game.chargeGlyphs?.() || 0); drawSlamRing(ctx, hx, hy, s * QUANDRIX.slam.radius * .45, H.held, C, still, t); }
+      drawSlamRing(ctx, px, py, s * V.ring, H.held, C, still, t, game.chargeGlyphs?.() || 0, windowOf(game)); drawSlamRing(ctx, hx, hy, s * QUANDRIX.slam.radius * .45, H.held, C, still, t, 0, windowOf(game)); }
     if (H.on && !H.released && H.hand?.on && H.mode === "fist") { const P = game.player, [px, py] = toScreen({ x: P.x + .5, y: P.y + .45 }), k = Math.min(1, H.held / QUANDRIX.fist.time);
       ctx.strokeStyle = C.core; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, s * V.ring, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); }
   } finally { ctx.restore(); }
