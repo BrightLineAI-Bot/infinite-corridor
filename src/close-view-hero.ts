@@ -11,7 +11,6 @@ import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
 import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.ts'; // the Carbine's stock, for its shouldered hold
 import { sampleSweepPose } from './great-sweep.ts'; // the Great Sweep's 360° swing clock (2026-11-14)
 import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.ts';
-import { WHIP_MOTION } from './drivers-whip.ts'; // the whip's Close View clock (whipLashPose)
 import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.ts';
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
@@ -1336,7 +1335,8 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
 // The Driver's Whip's lash (close-view-player-presentation.ts CLOSE_VIEW_WHIP_THROWS, sampleWhipThrow; 2026-11-30): the whip
 // hand thrown from the step's cock through the crack (the lifted lash unrolling from it, drivers-whip.ts WHIP_MOTION.close) into
 // the follow-through, the chest turning and leaning with it; the free arm swings a little the other way for balance. Reduced
-// motion holds the crack's pose (a still frame), faded in and out by the throw's weight. Solved on
+// motion keeps the arm's whole swing arc (cock, crack, follow-through), as the Verge Cleaver's slash and the daggers' cuts do,
+// with `reducedBody` of the chest's turn and lean (Tim, 2026-11-30: "keep the arm swinging for reduced motion"). Solved on
 // the scratch pose and blended in by the throw's weight, so both ends are the carry. No allocation (state.whipThrow is made with the state).
 // The Sky Crash (sky-hammer.ts; 2026-11-30): carried in one hand over the shoulder, the haft angled up and back and the
 // star-rock behind the head. A slam (`k` 0..1 of the accepted record) raises it overhead by `raiseEnd`, brings it down ahead
@@ -1364,7 +1364,7 @@ function skyHammerPose(asset,state,pose,k,raise,reducedMotion){
 }
 const WHIP_CLIPS=Object.freeze(['derived-whip-forehand','derived-whip-backhand','derived-whip-crack']);
 function whipLashPose(asset,state,pose,step,p,reducedMotion){
-  const w=sampleWhipThrow(step,p,state.whipThrow).weight,W=reducedMotion?sampleWhipThrow(step,WHIP_MOTION.close.at.crack,state.whipThrow):state.whipThrow; // reduced motion: the crack's pose held still, only faded in and out
+  const W=sampleWhipThrow(step,p,state.whipThrow),w=W.weight; // reduced motion swings the same arc (only the body's share is less, below)
   state.clip=WHIP_CLIPS[step-1];state.clipTime=p;state.primaryStep=step;
   if(!(w>0))return;
   const A=CLEAVER_ARM,m=A.sign,body=(reducedMotion?CLOSE_VIEW_WHIP_THROWS.reducedBody:1)*w,tw=W.twist*body,ln=W.lean*body;
@@ -1568,6 +1568,7 @@ const ART_POSE = Object.freeze({
   transpose: Object.freeze({ raise: 2.2, plant: 1.9, free: .6, bend: .36, crouch: .24, raiseEnd: .3, plantAt: .3, plantLen: .18 }),
   breach: Object.freeze({ raise: 2.7, crack: 1.55, elbow: .5, free: .95, spread: .55, arch: .16, bend: .34, crouch: .22, raiseEnd: .3, crackAt: .3, crackLen: .12 }), // the Driver's Whip's art (drivers-whip.ts BREACH): the whip high, cracked down, the free hand flung out
   charge: Object.freeze({ lean: .12, turn: .22, draw: .5, crouch: .5, drop: .12 }),
+  broil: Object.freeze({ raise: 1.6, plant: 1.5, free: .8, bend: .3, crouch: .3, raiseEnd: .3, plantAt: .3, plantLen: .18 }), // the Sentinel Rig's art (sentinel-rig.ts BROIL): her hands raised, then driven down with the arms into the ground (the transpose plant, deeper)
 });
 function weaponArtPose(state,pose,art,p,reducedMotion){
   const A=ART_POSE[art];if(!A)return;const env=Math.min(1,smoothstep(p/.08),smoothstep((1-p)/.22))*(reducedMotion?.7:1);if(!(env>0))return;
@@ -1579,7 +1580,7 @@ function weaponArtPose(state,pose,art,p,reducedMotion){
   else if(art==='ki-blast'){const k=smoothstep(p/A.at)*env;for(const [sh,el,side] of [[12,11,1],[22,21,-1]]){rotateX(pose,sh,-A.push*k);rotateZ(pose,sh,side*A.close*k);rotateX(pose,el,A.elbow*k);}rotateX(pose,27,A.lean*k);state.clip='derived-ki-blast';}
   else if(art==='blade-stream'){const whirl=reducedMotion?0:Math.sin(p*Math.PI*2*A.turns)*A.whirl;rotateZ(pose,12,-A.spread*env);rotateZ(pose,22,A.spread*env);rotateY(pose,27,whirl*env);rotateX(pose,27,A.lean*env);state.clip='derived-blade-stream';}
   else if(art==='breach'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.crackAt)/A.crackLen);rotateX(pose,22,(-A.raise*up+A.crack*down)*env);rotateX(pose,21,-A.elbow*up*(1-down)*env);rotateX(pose,12,-A.free*down*env);rotateZ(pose,12,A.spread*down*env);rotateX(pose,27,(-A.arch*up*(1-down)+A.bend*down)*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-breach';}
-  else if(art==='transpose'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
+  else if(art==='transpose'||art==='broil'){const up=smoothstep(p/A.raiseEnd),down=smoothstep((p-A.plantAt)/A.plantLen);rotateX(pose,22,(-A.raise*up+A.plant*down)*env);rotateX(pose,12,-A.free*down*env);rotateX(pose,27,A.bend*down*env);plantedCrouch(state.asset,state,pose,down*env,A.crouch);state.clip='derived-transpose';}
   state.clipTime=p;
 }
 // Holding a charge (input.artCharge 0..1): the weapon drawn back, the body coiled and low. Zero leaves the pose alone.
