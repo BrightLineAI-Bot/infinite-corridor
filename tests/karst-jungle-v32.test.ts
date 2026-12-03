@@ -28,12 +28,17 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), dist =
 // the same fingerprint as the Frozen Sea's, Great Ranges' and Cloudfells' tests
 const fp = (m) => createHash('sha1').update(JSON.stringify({ tiles: m.tiles, objects: m.objects, spawns: m.enemySpawns || null, canopy: m.canopy || null, mushrooms: m.mushrooms || null, weather: m.weather || null, landscape: m.landscape?.biome === 'dream' ? { ...m.landscape, version: 0 } : m.landscape || null })).digest('hex').slice(0, 16);
 const pinned = (seed, x, y, v) => { const m = generateRegion(seed, x, y); applyLandscape(m, seed, x, y, { version: v }); applyDream(m, seed, x, y, DREAM_VERSION); return m; };
-const visit = (seed, x, y, atlas = null) => { const s = freshSave(); s.seed = seed; if (atlas) s.atlas = atlas; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); return { g, s }; };
+// Landscape version 33 (the tall towers, tests/karst-towers-v33.test.ts) is current: a game load here pins the section to version 32, as a
+// journey that first saw it then, with every other generation version the atlas pins as a fresh load would (fresh ground is checked in
+// the last game test below).
+const load = (seed, x, y, atlas) => { const s = freshSave(); s.seed = seed; if (atlas) s.atlas = atlas; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); return { g, s }; };
+const at32 = (seed, x, y) => { const k = `${x},${y}`, e = load(seed, x, y, null).s.atlas[k]; return { [k]: { ...Object.fromEntries(Object.entries(e).filter(([f]) => /Version$|Place$/.test(f))), landscapeVersion: 32 } }; };
+const visit = (seed, x, y, atlas = at32(seed, x, y)) => load(seed, x, y, atlas);
 let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 48; x < 400 && n < 14; x += 3) for (let y = 48; y < 400 && n < 14; y += 5) { const r = sectionRegion(seed, x, y, 32); if (r.type !== 'karst' || r.hold < .5) continue; const m = make(x, y, 32, {}, seed); if (m.karst) { out.push({ seed, x, y, m }); n++; } } } return out; })();
 
 test('version 32 turns about half the far fenland into karst jungle, about 1.5-5% of far sections; every other region, the heartland and the near world keep their version 31 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 32); assert.deepEqual(Object.keys(REGIONS_V32.chance), ['swamp']); assert.equal(REGIONS_V32.minRing, 44); assert.equal(REGIONS_V32.to, 'karst');
+  assert.equal(LANDSCAPE_VERSION, 33); assert.deepEqual(Object.keys(REGIONS_V32.chance), ['swamp']); assert.equal(REGIONS_V32.minRing, 44); assert.equal(REGIONS_V32.to, 'karst');
   assert.ok(REGIONS_V32.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, karst = 0, from = 0, turned = 0, jungle = 0, jungleKept = 0;
@@ -215,10 +220,11 @@ test('older ground regenerates byte for byte: sections fingerprinted on main (5a
   const [seed, , x, y] = PINS.find((p) => sectionRegion(p[0], p[2], p[3], 32).type === 'karst'); assert.ok(!pinned(seed, x, y, 31).tiles.some((t) => t.landscape === 'karst') && make(x, y, 32, {}, seed).tiles.some((t) => t.landscape === 'karst'), 'the same ground first seen at 32 is karst jungle');
 });
 
-test('in the game: ground first seen at version 31 keeps its version 31 ground; new ground pins 32', () => {
+test('in the game: ground first seen at version 31 keeps its version 31 ground; ground first seen at 32 keeps 32; new ground pins the current version', () => {
   const { x, y, seed } = sections()[0], old = visit(seed, x, y, { [`${x},${y}`]: { landscapeVersion: 31 } });
   assert.equal(old.s.atlas[`${x},${y}`].landscapeVersion, 31); assert.ok(!old.g.map.tiles.some((t) => t.landscape === 'karst'), 'no karst jungle on version 31 ground');
   const now = visit(seed, x, y); assert.equal(now.s.atlas[`${x},${y}`].landscapeVersion, 32); assert.ok(now.g.map.tiles.some((q) => q.landscape === 'karst'));
+  const fresh = visit(seed, x, y, null); assert.equal(fresh.s.atlas[`${x},${y}`].landscapeVersion, LANDSCAPE_VERSION);
 });
 
 test('Close View: a humid green sky over a tall far line of towers; the floor reads as green growth, the ledges and rims as rock, the bridge as boards, the river and pools as water; pinnacles and figs stand up', () => {

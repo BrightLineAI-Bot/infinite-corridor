@@ -492,6 +492,10 @@ PAINT.karstSpire = (c, s, r) => { PAINT.karstMoss(c, s, r); c.fillStyle = "#0000
 PAINT.jungleRiver = (c, s, r) => { c.fillStyle = grad(c, 0, 0, s * .35, s, [[0, KJ.riverA], [1, KJ.riverB]]); c.fillRect(0, 0, s, s); c.strokeStyle = KJ.sheen + "44"; c.lineWidth = 1; for (let k = 0; k < 2; k++) { const y = s * (.25 + r() * .5), x = r() * s * .5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + s * .22, y - 2, x + s * .45, y); c.stroke(); } leafScatter(c, s, r, ["#6f9a34", "#b5762a"], 2); c.fillStyle = "#ffffff1c"; c.beginPath(); c.ellipse(s * (.3 + r() * .4), s * (.3 + r() * .4), s * .2, s * .05, 0, 0, TAU); c.fill(); };
 PAINT.lianaBridge = (c, s, r) => { PAINT.jungleRiver(c, s, r); c.fillStyle = "#00000040"; c.fillRect(s * .1, s * .12, s * .86, s * .84); for (let k = 0; k < 5; k++) { const x = s * (.1 + k * .17); c.fillStyle = KJ.pole[k % 2]; c.fillRect(x, s * .04, s * .15, s * .92); c.fillStyle = "#ffffff22"; c.fillRect(x, s * .04, s * .04, s * .92); }
   c.strokeStyle = KJ.liana; c.lineWidth = Math.max(1.5, s * .05); for (const y of [.24, .74]) { c.beginPath(); c.moveTo(s * .06, s * y); c.lineTo(s * .94, s * (y + (r() - .5) * .04)); c.stroke(); } c.fillStyle = KJ.frond[1]; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(r() * s, s * (r() < .5 ? .24 : .74), s * .05, s * .025, r() * 3, 0, TAU); c.fill(); } };
+// Version 33: a liana bridge strung between two karst towers at height: lashed poles across two liana ropes, leaves caught in them
+// (drawn floating by drawLianaSpan, turned along its axis, with its rails when it has them).
+PAINT.lianaSkyBridge = (c, s, r) => { c.fillStyle = "#24301a"; c.fillRect(0, 0, s, s); for (let k = 0; k < 5; k++) { const x = s * (.06 + k * .18); c.fillStyle = KJ.pole[k % 2]; c.fillRect(x, s * .1, s * .15, s * .8); c.fillStyle = "#ffffff26"; c.fillRect(x, s * .1, s * .04, s * .8); }
+  c.strokeStyle = KJ.liana; c.lineWidth = Math.max(1.5, s * .06); for (const y of [.16, .84]) { c.beginPath(); c.moveTo(0, s * y); c.lineTo(s, s * (y + (r() - .5) * .04)); c.stroke(); } c.fillStyle = KJ.frond[1]; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(r() * s, s * (r() < .5 ? .16 : .84), s * .05, s * .025, r() * 3, 0, TAU); c.fill(); } };
 PAINT.cenoteWater = (c, s, r) => { const g = c.createRadialGradient ? c.createRadialGradient(s * .45, s * .4, s * .05, s * .5, s * .5, s * .75) : null; if (g) { g.addColorStop(0, KJ.cenA); g.addColorStop(1, KJ.cenB); c.fillStyle = g; } else c.fillStyle = KJ.cenB; c.fillRect(0, 0, s, s);
   c.fillStyle = "#ffffff26"; c.beginPath(); c.moveTo(s * .2, 0); c.lineTo(s * .4, 0); c.lineTo(s * .62, s); c.lineTo(s * .42, s); c.closePath(); c.fill(); c.strokeStyle = "#d8fff855"; c.lineWidth = 1; c.beginPath(); c.ellipse(s * (.3 + r() * .4), s * (.4 + r() * .3), s * .14, s * .05, 0, 0, TAU); c.stroke();
   c.strokeStyle = KJ.root + "aa"; c.lineWidth = Math.max(1, s * .025); for (let k = 0; k < 2; k++) { const x = r() * s; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + (r() - .5) * s * .2, s * .3, x + (r() - .5) * s * .1, s * (.4 + r() * .3)); c.stroke(); } };
@@ -727,6 +731,22 @@ function drawLevelMarks(ctx, t, x, y, px, py, s, tiles, w) {
   }
 }
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// The Karst Jungle (version 33): a liana bridge strung between two towers floats at its height over the jungle floor: the floor under
+// it in its shade and its shadow far below (as a great tree's branch), its underside with lianas trailing, its deck turned along its
+// axis, and on a railed one (karstRail) posts and a rope along both its sides. Painted with the tile into the ground cache.
+function drawLianaSpan(ctx, t, x, y, s, tiles, w, px, py, variant) {
+  if (!behindPass) { const under = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => tiles?.[(y + dy) * w + x + dx]).find((n) => n && !n.karstSpan && !n.karstTower && !n.blocked && PAINT[n.kind] && !LETHAL_UNDER.has(n.kind)), tex = under && topTexture(under.kind, variant, s);
+    if (tex) { ctx.drawImage(tex, px, y * s, s + .5, s + .5); ctx.fillStyle = "#00000055"; ctx.fillRect(px, y * s, s + .5, s + .5); }
+    ctx.fillStyle = "#00000038"; ctx.beginPath(); ctx.ellipse(px + s / 2, y * s + s * .6, s * .46, s * .14, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = "#3a2c18"; ctx.fillRect(px, py + s, s + 1, s * .16); ctx.strokeStyle = KJ.liana; ctx.lineWidth = Math.max(1, s * .03); const d = t.detail || 0;
+  for (let k = 0; k < 2; k++) { const vx = px + s * ((d * (k + 3) % 67) / 67 * .8 + .1), len = s * (.3 + ((d >> k) % 4) * .14); ctx.beginPath(); ctx.moveTo(vx, py + s * 1.1); ctx.quadraticCurveTo(vx + s * .06, py + s * 1.1 + len * .5, vx - s * .02, py + s * 1.1 + len); ctx.stroke(); }
+  const tex = topTexture(t.kind, variant, s);
+  if (tex) { ctx.save(); ctx.translate(px + s / 2, py + s / 2); if (t.bridgeAxis === "y") ctx.rotate(Math.PI / 2); ctx.drawImage(tex, -s / 2, -s / 2, s + .5, s + .5); ctx.restore(); }
+  else { ctx.save(); ctx.translate(px, py); PAINT[t.kind](ctx, s, rand(variant + 1)); ctx.restore(); }
+  if (t.karstRail) { const H = s * .3, post = Math.max(1.5, s * .07); ctx.fillStyle = KJ.pole[1]; ctx.strokeStyle = "#c8a86a"; ctx.lineWidth = Math.max(1.5, s * .05);
+    const sides = t.bridgeAxis === "y" ? [[px + s * .04, py, px + s * .04, py + s], [px + s * .96, py, px + s * .96, py + s]] : [[px, py + s * .06, px + s, py + s * .06], [px, py + s * .94, px + s, py + s * .94]];
+    for (const [ax, ay, bx, by] of sides) { for (const f of [.15, .85]) ctx.fillRect(ax + (bx - ax) * f - post / 2, ay + (by - ay) * f - H, post, H); ctx.beginPath(); ctx.moveTo(ax, ay - H * .8); ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - H * .55, bx, by - H * .8); ctx.stroke(); } }
+}
 
 export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (!t?.landscape || !PAINT[t.kind]) return false;
@@ -744,6 +764,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (t.landscape === "arena" && t.look && DOMAIN_LOOKS[t.look]) { // release 724
     const K = domainKinds(t.look); if (t.kind === K.feature) { drawArenaFeature(ctx, t, x, y, s); return true; } if (t.kind === K.thicket) { drawArenaThicket(ctx, t, x, y, s, tiles, w); return true; }
     if (t.kind === DOMAIN_LOOKS[t.look].hazard.kind) { drawArenaHazard(ctx, t, x, y, s, tiles, w); return true; } }
+  if (lift > 0 && t.karstSpan && t.kind === "lianaSkyBridge") { drawLianaSpan(ctx, t, x, y, s, tiles, w, px, py, variant); return true; } // version 33: a liana bridge between karst towers floats
   if (lift > 0 && t.canopy && t.kind !== "canopyTrunk") { // release 633: a branch of the great tree hangs in the air: its underside, and its shadow far below
     if (!behindPass) { // the ground under it (a neighbour's floor, in the branch's shade: Tim, 2026-11-05, saw "dark (void/drop) between platforms"), and its shadow
       const under = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => tiles?.[(y + dy) * w + x + dx]).find((n) => n && !n.canopy && !n.blocked && PAINT[n.kind] && !LETHAL_UNDER.has(n.kind)), tex = under && topTexture(under.kind, variant, s);
