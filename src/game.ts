@@ -152,7 +152,7 @@ import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, note
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
-import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
+import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
@@ -5755,17 +5755,39 @@ export class Game {
   atlasPress(now, dir = null) {
     const p = this.player; if (!(p.hp > 0)) return "none";
     const glyphs = this.glyphLoadout("melee"), d = this.artAim(dir), range = primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range;
-    const boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, power = this.artPower(now) * (1 + (boxing?.damage || 0)) + this.imbueBonus(now);
-    const did = pressStone(this, now, d, power, range, this.atlasStrikeReach(now)); if (did !== "launch" && did !== "perfect") return did;
+    const did = pressStone(this, now, d, this.atlasAuraPower(now), range, this.atlasStrikeReach(now)); if (did !== "launch" && did !== "perfect" && did !== "relaunch") return did;
     noteArtPress(this); tesseractHarm(this.save, p, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost, as every swing
-    const ms = ATLAS.roll.poseMs; this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null;
-    if (did === "perfect") { // the strike: the awakened Iron Fists' roundhouse kick, the impulse that sends it flying back out (both views read the fist pose)
-      const K = ATLAS.perfect.kickMs; p.attackUntil = now + K; p.fistVisualUntil = now + K; const v = stampAttackVisual(p, "fist", K, d);
-      if (v) { v.fistStep = 4; v.fistLead = "right"; v.awakenedArt = "roundhouse"; v.atlasStrike = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + K; }
-      const n = Math.min(ATLAS.perfect.cap, this.atlas?.perfect || 0); this.message = `Perfect strike! +${Math.round(n * ATLAS.perfect.per * 100)}%`; return did; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
-    const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.atlasRoll = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + ms; } // both hands thrust forward, empty-handed (Close View's Hammerfall pose)
+    this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.meleeUntil = 0; p.meleeStrike = null; // from rest: lifted over her head (atlasPoseTick), thrown as it leaves her hands
+    if (did !== "launch") this.atlasPose(now, d, "atlas-push", ATLAS.push.poseMs); // as it comes home: a one-handed push, the palm driven out (close-view-hero.ts ART_POSE)
+    if (did === "perfect") { const n = Math.min(ATLAS.perfect.cap, this.atlas?.perfect || 0); this.message = `Perfect strike! +${Math.round(n * ATLAS.perfect.per * 100)}%`; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
     return did;
   }
+  // Her pose for the stone (an attack record wearing `weaponArt`, profile "atlas": no clip of its own; close-view-hero.ts
+  // weaponArtPose; atlas-stone.ts draws Standard View's arms from the same record).
+  atlasPose(now, d, art, ms, busy = ms) {
+    const p = this.player; p.attackUntil = now + busy; const v = stampAttackVisual(p, "atlas", ms, d); if (!v) return null;
+    v.weaponKind = "atlas-stone"; v.weaponArt = art; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); if (d && Math.hypot(d.x, d.y) > 0) v.facingYaw = Math.atan2(d.y, d.x); p.actionVisualUntil = now + ms; return v;
+  }
+  // Her pose follows the stone (presentation only): over her head while it is lifted, carried or swelling (one long record,
+  // refreshed; "atlas-carry" rises into it, "atlas-carry-held" holds), the throw as it leaves her hands, the blast's arms flung
+  // wide; set down (a dodge, a knockdown, a swell called off), the pose simply ends.
+  atlasPoseTick(now) {
+    const K = this.atlas, p = this.player; if (!K || !p) return; const S = K.stone, C = K.consume, v = p.attackVisual, mine = v && v.weaponKind === "atlas-stone" ? v.weaponArt : null;
+    const over = S.mode === "lift" || S.mode === "carry" || (C.on && !C.nuked), hold = mine === "atlas-carry" || mine === "atlas-carry-held" || mine === "atlas-hoist";
+    if (over) {
+      const art = C.on ? "atlas-hoist" : hold ? "atlas-carry-held" : "atlas-carry", end = Number(p.actionVisualUntil) || 0;
+      if ((C.on && mine !== "atlas-hoist") || !hold || now >= end - 120) { const L = ATLAS_VIEW.pose.holdMs, w = this.atlasPose(now, { x: S.dx, y: S.dy }, art, L, 60); if (w) w.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); }
+      p.attackUntil = Math.max(Number(p.attackUntil) || 0, now + 60); // a short hold: casting, tools and the rest still go (the record runs on actionVisualUntil)
+    } else if (hold && !C.on) { p.actionVisualUntil = now; p.attackUntil = Math.min(Number(p.attackUntil) || 0, now); } // set down: the pose ends
+    if (K.thrown !== this._atlasThrown) { const first = this._atlasThrown === undefined; this._atlasThrown = K.thrown; if (!first && S.mode === "out") this.atlasPose(now, { x: S.dx, y: S.dy }, "atlas-throw", ATLAS.throw.poseMs); }
+    const nuked = C.on && C.nuked; if (nuked && !this._atlasNuked) this.atlasPose(now, null, "atlas-blast", ATLAS.hunger.poseMs); this._atlasNuked = nuked;
+  }
+  // A normal hit's power (the stone's launches, rings, aura and carry): the art power (Might, Spellblade), Shadow Boxing, Imbue.
+  atlasAuraPower(now = this.lastUpdateNow || 0) { const boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null; return this.artPower(now) * (1 + (boxing?.damage || 0)) + this.imbueBonus(now); }
+  atlasAim() { return this.artAim(null); } // the carry let go: where she aims now
+  // The moon's and the shard's burst radius: Charged Air while a spell runs (as the Zipcaster's blasts) and armour burst radius.
+  atlasBurstScale(now = this.lastUpdateNow || 0) { return (fieldOn(this.save, "charged-air") && this.spellRunning(now) ? FIELD_PASSIVES["charged-air"].blast : 1) * (1 + (armorGlyphBonus(this.save).burstRadius || 0)); }
+  atlasVolatile() { const g = hostLoadout(this.save, "melee"); return g.has("volatile") ? { on: true, comet: g.resonant("comet") } : null; } // Volatile in the stone: the moon's and shard's bursts burst again
   // Her striking range for the perfect strike (ATLAS.perfect.reach): a melee reach, so it widens with Spellblade's reach and her
   // attack reach (characterStats attackReach: the reach affixes, Long Arm, Ember Form's skill reach, constellation.ts SKILL_MELEE),
   // as a punch's does.
@@ -5774,8 +5796,8 @@ export class Game {
   atlasConsumeBegin(now = this.lastUpdateNow || 0) {
     const p = this.player; if (!this.atlasOn() || !(p.hp > 0) || this.artBlocked(now) || !hungerFull(this)) return false;
     if (!consumeStone(this, now, this.artPower(now), this.chargedRelease())) return false;
-    const ms = ATLAS.hunger.poseMs, d = this.artAim(null); p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null; this.clearAttackBuffer(); this.cancelConsumeVisual("attack");
-    const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.atlasHunger = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); p.actionVisualUntil = now + ms; }
+    const d = this.artAim(null); p.meleeUntil = 0; p.meleeStrike = null; this.clearAttackBuffer(); this.cancelConsumeVisual("attack");
+    const v = this.atlasPose(now, d, "atlas-hoist", ATLAS_VIEW.pose.holdMs, 60); if (v) v.atlasHunger = true; // over her head as it swells (atlasPoseTick), then the blast (the arms flung wide)
     this.message = "Titan's Hunger!"; return true;
   }
   atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.ts's state, so a hold is seen (its presses are never counted)
@@ -5789,14 +5811,15 @@ export class Game {
       const K = this.weaponArts, rr = K ? K.rr : 0, C = this.atlas?.consume; if (K) K.rr = kind === "nuke" ? Number(C?.rr) || 0 : 0;
       try { return this.artBlow(e, amount, now, stun, x, y, knock); } finally { if (K) K.rr = rr; }
     }
-    alertEnemy(e); if (this.scatterCheck(e, kind === "ring", false, now)) return 0;
-    if (kind === "ring") {
-      const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), before = Math.max(0, e.hp);
+    alertEnemy(e); if (this.scatterCheck(e, kind === "ring" || kind === "pulse", false, now)) return 0;
+    if (kind === "ring" || kind === "pulse") { // a pulse of the Echo glyphs' (the rings, the moon, the shard): the glyphs as Echo strikes, on-hit Echoes, bounded (atlas-stone.ts pulseProc)
+      const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: true }, now), before = Math.max(0, e.hp);
       e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
       if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
       if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
-      this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
-      this.landHit(e, actual, now, (this._atlasRingSrc ||= { glyphHost: "melee", atlasRing: true })); return actual;
+      this.astralPlayerHit(e, actual);
+      if (pulseProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: true, origin: { x, y } }); this.landHit(e, actual, now, (this._atlasRingSrc ||= { glyphHost: "melee", atlasRing: true })); }
+      return actual;
     }
     const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
@@ -13968,7 +13991,7 @@ export class Game {
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
-    if (this.atlas || isAtlasStone(this.save.equipment?.primary)) tickAtlas(this, dt, now); // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
+    if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
@@ -14106,6 +14129,7 @@ export class Game {
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
+    if (!dodging && this.atlas?.stone?.mode === "carry") { x *= ATLAS.carry.move; y *= ATLAS.carry.move; } // the Atlas Stone carried overhead: a little slower (ATLAS.carry.move)
     if (TREE_FOOTING.straightHop && this.area === "overworld" && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0)) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);
       if (u && !u.canopy && (u.elev || 0) <= this.skyAir - TREE_FOOTING.gapBelow) { if (Math.abs(x) >= Math.abs(y)) y = 0; else x = 0; }

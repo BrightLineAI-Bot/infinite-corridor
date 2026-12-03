@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ATLAS, ATLAS_FIND, ATLAS_VIEW, atlasItem, isAtlasStone, ensureAtlasStone, chooseAtlasFinds, layAtlasFinds, atlasScent, openTitanPlinth, ringRadius, rollSeconds, perfectScale, perfectStacks,
-  savedAtlas, restoreAtlas, liveAtlas, hungerFull, hungerLabel, drawAtlasEffects, drawAtlasStoneStd, drawTitanPlinth, atlasStdDraw, pressStone } from '../src/atlas-stone.ts';
+  savedAtlas, restoreAtlas, liveAtlas, hungerFull, hungerLabel, drawAtlasEffects, drawAtlasStoneStd, drawTitanPlinth, atlasStdDraws, pressStone } from '../src/atlas-stone.ts';
 import { generateItem, FOUND_LOOT, foundLoot, weaponKey, weaponScaling, isValidItem, primaryProfile, primaryCarryKind } from '../src/items.ts';
 import { WEAPON_ARTS, AWAKENED_ARTS, artFor, awakenedFor } from '../src/weapon-arts.ts';
 import { SWEEP_FREEZE } from '../src/great-sweep.ts';
@@ -38,7 +38,9 @@ function arena({ lvl = 15, awake = false, echoes = 0, foes = [[2.5, 0]] as numbe
 }
 function frame(g: any, clock: any, held = false) { g.player.invulnerableUntil = clock.t + 1e6; g.update(DT, { state: { x: 0, y: 0 }, consume: () => false, held: (k: string) => k === 'attack' && held }, clock.t); clock.t += DT * 1000; }
 function idle(g: any, clock: any, n: number) { for (let i = 0; i < n; i++) frame(g, clock); }
-const send = (g: any, clock: any) => g.atlasPress(clock.t, { x: 1, y: 0 });
+// A press; from rest the stone is lifted over her head and thrown when the lift ends (Attack not held), so a launch runs on
+// until it leaves her hands (round 2: the overhead throw).
+const send = (g: any, clock: any) => { const d = g.atlasPress(clock.t, { x: 1, y: 0 }); if (d === 'launch') for (let i = 0; i < 40 && g.atlas.stone.mode === 'lift'; i++) frame(g, clock); return d; };
 const cx = (g: any) => g.player.x + .5, cy = (g: any) => g.player.y + .45;
 const dist = (g: any) => Math.hypot(g.atlas.stone.x - cx(g), g.atlas.stone.y - cy(g));
 function spy(g: any) { const log: any[] = []; const own = g.atlasBlow.bind(g); g.atlasBlow = (e: any, amount: number, now: number, kind: string, ...rest: any[]) => { log.push({ id: e.id, kind, amount, mode: g.atlas.stone.mode }); return own(e, amount, now, kind, ...rest); }; return log; }
@@ -58,6 +60,7 @@ test('the weapon: one frozen table; a Might primary, never held; its art, awaken
   assert.equal(weaponKey(w), 'atlas-stone'); assert.equal(weaponScaling(w), 'might'); assert.ok(isAtlasStone(w) && isValidItem(w)); assert.equal(primaryCarryKind(w), 'atlas');
   assert.equal(primaryProfile(w).range, R.range, 'its Reach is the roll\'s'); assert.equal(CLOSE_VIEW_HELD_GEAR.atlas.grip, 'one');
   assert.ok(R.minRecall < R.range && R.turn > 0 && P.reach > R.catch && P.cap * P.per <= .3 + 1e-9);
+  assert.ok([ATLAS.throw, ATLAS.push, ATLAS.carry, ATLAS.aura, ATLAS.pulse, ATLAS.pulse.volatile, ATLAS.hunger.weave].every(Object.isFrozen));
   assert.ok(['gear:atlas-stone', 'field:titans-hunger', 'awakened:ring-volley'].every((id) => PROGRESSION_ROWS.some((r: any) => r.id === id)));
   assert.equal(WEAPON_ARTS.arts['titans-hunger'].weapon, 'atlas-stone'); assert.equal(WEAPON_ARTS.arts['titans-hunger'].held, true); assert.equal(AWAKENED_ARTS.moves['ring-volley'].passive, 'titans-hunger');
   assert.ok(TOOL_FORMS['titans-hunger'].text.includes('Atlas Stone')); assert.equal(FOUND_LOOT['atlas-stone'].field, 'atlasStone'); assert.equal(FOUND_LOOT['atlas-stone'].stream, 'atlas-stone-loot:v1');
@@ -78,7 +81,7 @@ test('the follow: at rest the stone rolls along behind her, turning over as it g
 
 test('the roll: one press sends it to full range and home; each foe on its line struck once out and once home, as the roll (melee)', () => {
   const { g, clock } = arena({ foes: [[2.5, 0], [4, .4], [3, 2.5]] }); const log = spy(g); const src: any[] = []; const own = g.landHit.bind(g); g.landHit = (e: any, a: number, now: number, s: any) => { src.push(s); return own(e, a, now, s); };
-  assert.equal(send(g, clock), 'launch'); let far = 0, frames = 0;
+  assert.equal(send(g, clock), 'launch'); assert.equal(g.atlas.stone.mode, 'out', 'thrown'); let far = 0, frames = 0;
   for (; frames < 400 && g.atlas.stone.mode !== 'follow'; frames++) { frame(g, clock); far = Math.max(far, dist(g)); }
   assert.ok(far >= R.range + .5 && far <= R.range + .6 + 1e-6, `full range (${far.toFixed(2)})`);
   const by = (id: string, mode: string) => log.filter((q) => q.id === id && q.kind === 'roll' && q.mode === mode).length;
@@ -88,7 +91,7 @@ test('the roll: one press sends it to full range and home; each foe on its line 
   assert.ok(src.length > 0 && src.every((q) => isMeleeSource(q)), 'every roll hit is a melee source');
   assert.equal(send(g, clock), 'none', 'caught: the wait (recoverMs) before a plain send'); idle(g, clock, Math.ceil(R.recoverMs / 1000 / DT)); assert.equal(send(g, clock), 'launch');
   // it goes through primaryAttack too (Attack), with no swing and no cadence of the tool's
-  idle(g, clock, 400); g.attackAction = 'attack'; try { g.primaryAttack(clock.t, { x: 1, y: 0 }); } finally { g.attackAction = null; } assert.equal(g.atlas.stone.mode, 'out', 'Attack sends it');
+  idle(g, clock, 400); g.attackAction = 'attack'; try { g.primaryAttack(clock.t, { x: 1, y: 0 }); } finally { g.attackAction = null; } assert.equal(g.atlas.stone.mode, 'lift', 'Attack lifts it'); idle(g, clock, Math.ceil(ATLAS.throw.liftMs / 1000 / DT) + 1); assert.equal(g.atlas.stone.mode, 'out', 'and throws it');
   assert.equal(g.player.attackReadyAt || 0, 0, 'the tool\'s shared cooldown is never set by it');
 });
 
@@ -102,7 +105,7 @@ test('melee reach lengthens the roll (never its width); the moon, shards, rings 
   const { g: h, clock: c2 } = arena({ echoes: 2, foes: [[2, 0], [3, .8]] }); const seen: any[] = []; const own = h.landHit.bind(h); h.landHit = (e: any, a: number, now: number, s: any) => { seen.push({ melee: isMeleeSource(s), ring: !!s?.atlasRing }); return own(e, a, now, s); };
   const log = spy(h); send(h, c2); home(h, c2);
   assert.ok(seen.some((q) => q.ring && !q.melee), 'a ring hit: not melee'); assert.ok(seen.filter((q) => q.melee).length === log.filter((q) => q.kind === 'roll').length, 'only the roll\'s hits are melee');
-  assert.ok(log.some((q) => q.kind === 'plain'), 'the moon and its shard: plain blows (no on-hit)');
+  assert.ok(!log.some((q) => q.kind === 'plain') && log.some((q) => q.kind === 'ring'), 'no plain blows: rings and the aura strike as rings');
 });
 
 test('control: one stone; an early press recalls it at the minimum distance, a later one at once; a press as it turns or comes home does nothing', () => {
@@ -110,7 +113,7 @@ test('control: one stone; an early press recalls it at the minimum distance, a l
   send(g, clock); frame(g, clock); assert.ok(S.trav < R.minRecall); assert.equal(send(g, clock), 'recall'); assert.equal(S.mode, 'out', 'it rolls on to the minimum');
   while (S.mode === 'out') frame(g, clock); assert.equal(S.mode, 'turn'); assert.ok(Math.abs(S.trav - R.minRecall) < 1e-6, `turned at the minimum (${S.trav})`);
   assert.equal(send(g, clock), 'none', 'turning: nothing'); assert.equal(g.atlas.launches, 1);
-  while (S.mode === 'turn') frame(g, clock); assert.equal(S.mode, 'back'); assert.equal(send(g, clock), 'none', 'coming home, far off: nothing'); assert.equal(g.atlas.launches, 1, 'never a second stone');
+  while (S.mode === 'turn') frame(g, clock); assert.equal(S.mode, 'back'); assert.equal(send(g, clock), 'spent', 'coming home, far off: nothing (its strike used up)'); assert.equal(g.atlas.launches, 1, 'never a second stone');
   home(g, clock); idle(g, clock, 20);
   send(g, clock); idle(g, clock, 18); const d0 = S.trav; assert.ok(d0 > R.minRecall); assert.equal(send(g, clock), 'recall'); assert.equal(S.mode, 'turn', 'past the minimum: it turns at once');
   // recalled, each foe still takes one blow out and one home, and the rings follow the real distance
@@ -120,32 +123,31 @@ test('control: one stone; an early press recalls it at the minimum distance, a l
 });
 
 test('cadence: steady tapping sends it at a decent pace, slower than the Iron Fists and faster than the Sky Crash', () => {
-  const tap = (every: number, secs = 60) => { const { g, clock } = arena({ foes: [] }); let n = 0; for (let i = 0; i < secs / DT; i++) { if (i % every === 0) { const d = send(g, clock); if (d === 'launch' || d === 'perfect') n++; } frame(g, clock); } return n; };
+  const tap = (every: number, secs = 60) => { const { g, clock } = arena({ foes: [] }); let n = 0; for (let i = 0; i < secs / DT; i++) { if (i % every === 0) { const d = g.atlasPress(clock.t, { x: 1, y: 0 }); if (d === 'launch' || d === 'perfect' || d === 'relaunch') n++; } frame(g, clock); } return n; };
   const steady = tap(5); // a tap every 100 ms
   assert.ok(steady >= 50 && steady <= 140, `sends a minute, tapping: ${steady}`); assert.ok(steady < 200, 'below the Iron Fists (about 200 presses a minute)'); assert.ok(steady > 52, 'above the Sky Crash (about 52 slams a minute)');
 });
 
-test('the perfect strike: a press while it comes home within her striking range kicks it back out with +10% a stack (up to +30%); just outside does nothing; at rest a plain send', () => {
+test('the perfect strike: a press while it comes home within her striking range pushes it back out with +10% a stack (up to +30%); at rest a plain send', () => {
   const { g, clock } = arena({ foes: [] }); const S = g.atlas.stone, K = g.atlas, reach = g.atlasStrikeReach(clock.t);
   assert.ok(Math.abs(reach - P.reach) < 1e-9, `no reach bonus: the base range (${reach})`);
   send(g, clock); frame(g, clock); send(g, clock); const p0 = S.power;
-  ride(g, clock, reach + .02, reach + .3); assert.equal(send(g, clock), 'none', 'just outside her range: nothing'); assert.equal(S.mode, 'back', 'and nothing spoiled'); assert.equal(perfectStacks(g), 0);
   const d0 = ride(g, clock, R.catch + .3, reach); const at = [S.x, S.y]; assert.equal(send(g, clock), 'perfect', `inside her range (${d0.toFixed(2)} tiles)`);
   assert.equal(S.mode, 'out', 'kicked straight back out'); assert.deepEqual([S.x, S.y], at, 'from where she met it'); assert.equal(perfectStacks(g), 1); assert.ok(Math.abs(S.power - p0 * 1.1) < 1e-6, '+10%');
-  assert.ok(K.flashes.some((f: any) => f.kind === 'perfect' && f.life > 0), 'the impact'); const v = g.player.attackVisual; assert.ok(v && v.profile === 'fist' && v.atlasStrike, 'the kick pose');
+  assert.ok(K.flashes.some((f: any) => f.kind === 'perfect' && f.life > 0), 'the impact'); const v = g.player.attackVisual; assert.ok(v && v.profile === 'atlas' && v.weaponArt === 'atlas-push', 'the one-handed push');
   assert.equal(send(g, clock), 'recall', 'rolling out again: a press is a recall, not another strike');
   for (const n of [2, 3, 3]) { ride(g, clock, R.catch + .3, reach); assert.equal(send(g, clock), 'perfect'); assert.equal(perfectStacks(g), n, `stack ${n}`); send(g, clock); }
   assert.ok(Math.abs(S.power - p0 * perfectScale(3)) < 1e-6 && Math.abs(perfectScale(3) - 1.3) < 1e-9, 'capped at +30%');
   // missed: it reaches her side and comes to rest; the stacks are lost and the next send is a plain one
   home(g, clock); assert.equal(perfectStacks(g), 0, 'at her side: lost'); assert.equal(send(g, clock), 'none', 'the wait'); idle(g, clock, Math.ceil(R.recoverMs / 1000 / DT) + 1);
-  assert.equal(send(g, clock), 'launch', 'from rest: an ordinary send'); assert.ok(Math.abs(S.power - p0) < 1e-6, 'no buff'); assert.notEqual(g.player.attackVisual.profile, 'fist', 'the bowl, not the kick');
+  assert.equal(send(g, clock), 'launch', 'from rest: an ordinary send'); assert.ok(Math.abs(S.power - p0) < 1e-6, 'no buff'); assert.equal(g.player.attackVisual.weaponArt, 'atlas-throw', 'the overhead throw, not the push');
 });
 
 test('the strike range is her melee reach: a reach bonus (affixes, Ember Form, Long Arm) widens the window', () => {
   const plain = arena({ foes: [] }), long = arena({ foes: [] }); long.s.equipment.primary.affixes = [...(long.s.equipment.primary.affixes || []), { id: 'reach', value: .5 }];
   const r0 = plain.g.atlasStrikeReach(plain.clock.t), r1 = long.g.atlasStrikeReach(long.clock.t); assert.ok(r1 > r0 + .5, `wider: ${r0.toFixed(2)} -> ${r1.toFixed(2)} tiles`);
   const mid = (r0 + r1) / 2;
-  for (const [A, want] of [[plain, 'none'], [long, 'perfect']] as const) { send(A.g, A.clock); frame(A.g, A.clock); send(A.g, A.clock); ride(A.g, A.clock, r0 + .05, mid + .1); assert.equal(send(A.g, A.clock), want, `at ${dist(A.g).toFixed(2)} tiles`); }
+  for (const [A, want] of [[plain, 'spent'], [long, 'perfect']] as const) { send(A.g, A.clock); frame(A.g, A.clock); send(A.g, A.clock); ride(A.g, A.clock, r0 + .05, mid + .1); assert.equal(send(A.g, A.clock), want, `at ${dist(A.g).toFixed(2)} tiles`); }
   const src = readFileSync('src/game.ts', 'utf8'); assert.match(src, /atlasStrikeReach\([^)]*\) \{ return \(ATLAS\.perfect\.reach[^\n]*characterStats\(this\.save\)\.attackReach/, 'the base range times her melee reach (skill, affix and Long Arm reach)');
 });
 
@@ -153,13 +155,13 @@ test('the moon (one Echo glyph): rolling, it bursts on a foe and throws a meteor
   const { g, clock } = arena({ echoes: 1, foes: [[2.5, 0]] }); const log = spy(g); send(g, clock);
   let shard: any = null; for (let i = 0; i < 80 && !shard; i++) { frame(g, clock); shard = g.atlas.shards.find((q: any) => q.on); }
   assert.ok(shard, 'a shard thrown'); assert.equal(g.atlas.moon.on, false, 'the moon is spent'); assert.ok(g.atlas.moon.cool > 0 && g.atlas.moon.cool <= ATLAS.moon.reform);
-  assert.ok(g.atlas.flashes.some((f: any) => f.kind === 'moon'), 'its burst'); assert.ok(log.some((q) => q.kind === 'plain'), 'the burst strikes');
-  idle(g, clock, Math.ceil(ATLAS.moon.reform / DT) + 2); assert.equal(g.atlas.moon.on, true, 'it reforms');
+  assert.ok(g.atlas.flashes.some((f: any) => f.kind === 'moon'), 'its burst'); assert.ok(log.some((q) => q.kind === 'pulse'), 'the burst strikes (a pulse: the glyphs as Echo strikes)');
+  let back = false; for (let i = 0; i < Math.ceil(ATLAS.moon.reform / DT) + 2 && !back; i++) { frame(g, clock); back = g.atlas.moon.on; } assert.ok(back, 'it reforms'); // (and may burst again at once, on the foe it rolls home through)
   // the shard on its own: pierces `pierce` foes on its line, ends at `range` and bursts there
   const B = arena({ echoes: 1, foes: [[2, 0], [2.6, 0], [3.2, 0], [9, 5]] }); const L = spy(B.g); const q = B.g.atlas.shards[0];
   Object.assign(q, { on: true, seq: 1, x: cx(B.g) + 1, y: cy(B.g), dx: 1, dy: 0, left: ATLAS.shard.range, power: 100 }); q.n = 0; q.hits.fill(null);
   let n = 0; while (q.on && n++ < 100) frame(B.g, B.clock);
-  const hit = new Set(L.filter((x) => x.kind === 'plain').map((x) => x.id)); assert.equal(hit.size, ATLAS.shard.pierce, `pierced ${[...hit]}`); assert.ok(!hit.has('foe-2') && !hit.has('foe-3'));
+  const hit = new Set(L.filter((x) => x.kind === 'pulse').map((x) => x.id)); assert.equal(hit.size, ATLAS.shard.pierce, `pierced ${[...hit]}`); assert.ok(!hit.has('foe-2') && !hit.has('foe-3'));
   assert.ok(Math.abs(q.x - (cx(B.g) + 1 + ATLAS.shard.range)) < .05, 'flew its range'); assert.ok(B.g.atlas.flashes.some((f: any) => f.kind === 'shard'), 'and burst at its end');
 });
 
@@ -174,30 +176,32 @@ test('the rings (two Echo glyphs): they widen with distance and narrow home, ice
   assert.ok(freeze > 0); assert.equal(ATLAS.stone.radius, .62);
 });
 
-test('awakened: each launch throws the three rings off in three directions; they never come back and grow again round the stone', () => {
-  const { g, clock } = arena({ awake: true, foes: [[3, 0], [2.5, 1.6], [2.5, -1.6]] }); assert.equal(awakenedFor(g.save), 'ring-volley');
-  const log = spy(g); send(g, clock); const fly = g.atlas.flying.filter((q: any) => q.on); assert.equal(fly.length, 3);
-  const angles = fly.map((q: any) => Math.atan2(q.dy, q.dx)).sort((a: number, b: number) => a - b); assert.ok(Math.abs(angles[0] + ATLAS.volley.spread) < 1e-9 && Math.abs(angles[1]) < 1e-9 && Math.abs(angles[2] - ATLAS.volley.spread) < 1e-9, 'the aim and either side');
+test('awakened: each launch throws the stone\'s two rings off in two directions; they never come back and grow again round the stone; her aura ring stays', () => {
+  const { g, clock } = arena({ awake: true, foes: [[3, 0], [2.5, 1.6], [2.5, -1.6], [-1, .3]] }); assert.equal(awakenedFor(g.save), 'ring-volley');
+  const log = spy(g); send(g, clock); const fly = g.atlas.flying.filter((q: any) => q.on); assert.equal(fly.length, ATLAS.volley.count); assert.equal(ATLAS.volley.count, 2);
+  const angles = fly.map((q: any) => Math.atan2(q.dy, q.dx)).sort((a: number, b: number) => a - b); assert.ok(Math.abs(angles[0] + ATLAS.volley.spread) < 1e-9 && Math.abs(angles[1] - ATLAS.volley.spread) < 1e-9, 'either side of the aim');
   assert.equal(g.atlas.rings.cool, ATLAS.volley.reform, 'the stone is bare'); const d0 = fly.map((q: any) => Math.hypot(q.x - cx(g), q.y - cy(g)));
   idle(g, clock, 10); fly.forEach((q: any, i: number) => { if (q.on) assert.ok(Math.hypot(q.x - cx(g), q.y - cy(g)) > d0[i], 'flying away, never back'); });
-  idle(g, clock, 60); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 0, 'gone'); assert.equal(g.atlas.rings.cool, 0, 'grown back');
-  assert.ok(new Set(log.filter((q) => q.kind === 'ring').map((q) => q.id)).size >= 2, 'the volley strikes on its lines');
-  assert.equal(send(g, clock), 'launch'); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 3, 'the next launch: a new volley');
+  idle(g, clock, 60); assert.ok(log.some((q) => q.kind === 'ring' && q.id === 'foe-3'), 'her aura ring stays and strikes the foe behind her'); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 0, 'gone'); assert.equal(g.atlas.rings.cool, 0, 'grown back');
+  assert.ok(new Set(log.filter((q) => q.kind === 'ring' && q.id !== 'foe-3').map((q) => q.id)).size >= 2, 'the volley strikes on its lines');
+  assert.equal(send(g, clock), 'launch'); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 2, 'the next launch: a new volley');
 });
 
-test('Titan\'s Hunger: hits fill it (at most a roll\'s share each roll); full, a held Attack consumes the stone: the nuke, the rings at her target, a meteor rain, and it all comes back', () => {
+test('Titan\'s Hunger: hits fill it (at most a roll\'s share each roll); full, a held Attack lifts the stone, it swells, the blast bursts round her, the rings weave, a meteor rain, and it all comes back', () => {
   const { g, clock } = arena({ art: true, echoes: 2, foes: [[2, 0], [2.6, .5], [2.3, -.5]] }); assert.equal(artFor(g.save), 'titans-hunger');
   let last = 0; for (let k = 0; k < 3; k++) { send(g, clock); home(g, clock); idle(g, clock, 20); assert.ok(g.atlas.hunger - last <= ATLAS.hunger.perRoll * 2 + 1e-9 && g.atlas.hunger > last, `roll ${k}: +${(g.atlas.hunger - last).toFixed(2)}`); last = g.atlas.hunger; }
   while (!hungerFull(g)) { send(g, clock); home(g, clock); idle(g, clock, 12); } assert.ok(g.weaponArts.armed, 'full: armed'); assert.match(hungerLabel(g) || '', /HOLD ATTACK/);
   assert.equal(send(g, clock), 'launch', 'a tap is still a send (no clash)'); assert.equal(g.atlas.consume.on, false); home(g, clock); idle(g, clock, 12);
   const log = spy(g); let shook = 0; const ownShake = g.atlasShake.bind(g); g.atlasShake = (n: number) => { shook++; return ownShake(n); };
-  for (let i = 0; i < 15 && !g.atlas.consume.on; i++) frame(g, clock, true);
-  assert.equal(g.atlas.consume.on, true, 'held past the grace: consumed'); assert.equal(g.atlas.stone.mode, 'gone'); assert.equal(g.atlas.hunger, 0); assert.equal(g.weaponArts.armed, false);
-  idle(g, clock, Math.ceil(ATLAS.hunger.windup / DT) + 1); assert.ok(log.filter((q) => q.kind === 'nuke').length === 3, 'the nuke round her'); assert.equal(shook, 1);
-  assert.equal(g.atlas.flying.filter((q: any) => q.on && q.hunger).length, 3, 'three rings at her target');
-  let meteors = 0; for (let i = 0; i < 80 && g.atlas.consume.on; i++) { frame(g, clock); meteors = Math.max(meteors, liveAtlas(g).meteors); }
-  assert.ok(meteors > 1 && meteors <= ATLAS.pools.meteors, 'a rain of meteors'); assert.equal(log.filter((q) => q.kind === 'plain' && q.mode === 'gone').length >= ATLAS.hunger.meteors.count, true, 'every meteor lands on her foes');
-  assert.ok(log.some((q) => q.kind === 'ring' && q.id === 'foe-0'), 'the rings struck her target');
+  g.atlasPress(clock.t, { x: 1, y: 0 }); for (let i = 0; i < 15 && !g.atlas.consume.on; i++) frame(g, clock, true);
+  assert.equal(g.atlas.consume.on, true, 'held past the grace: consumed'); assert.equal(g.atlas.stone.mode, 'gone'); assert.equal(g.weaponArts.armed, false); assert.ok(hungerFull(g), 'the hunger is spent at the blast, not before');
+  const H = ATLAS.hunger; let n = 0; while (!g.atlas.consume.nuked && n++ < 60) frame(g, clock, true);
+  assert.ok(Math.abs(g.atlas.consume.t - H.windup) < DT + 1e-9, `the blast after the swell (${g.atlas.consume.t.toFixed(2)} s)`); assert.equal(g.atlas.hunger, 0);
+  assert.ok(log.filter((q) => q.kind === 'nuke').length === 3, 'the nuke round her'); assert.equal(shook, 1);
+  let meteors = 0, weave = 0; for (let i = 0; i < 160 && g.atlas.consume.on; i++) { frame(g, clock); meteors = Math.max(meteors, liveAtlas(g).meteors); }
+  weave = log.filter((q) => q.kind === 'ring' && q.mode === 'gone').length;
+  assert.ok(meteors > 1 && meteors <= ATLAS.pools.meteors, 'a rain of meteors'); assert.equal(log.filter((q) => q.kind === 'plain' && q.mode === 'gone').length >= H.meteors.count, true, 'every meteor lands on her foes');
+  const ticks = Math.floor(H.weave.seconds / H.weave.tick); assert.ok(weave >= 3 * (ticks - 1) && weave <= 3 * (ticks + 1), `the weave struck each foe every tick (${weave})`);
   assert.equal(g.atlas.consume.on, false); assert.equal(g.atlas.stone.mode, 'follow', 'the stone back'); assert.ok(g.atlas.stone.born > 0 || g.atlas.flashes.some((f: any) => f.kind === 'remat'), 'grown back in'); assert.equal(g.atlas.moon.on, true);
 });
 
@@ -215,7 +219,7 @@ test('save: additive at schema 14; exact resume mid-roll (with perfect stacks) a
   const struck = () => { const A = arena({ echoes: 2, foes: [[2.5, 0], [4, .5]] }); send(A.g, A.clock); ride(A.g, A.clock, R.catch + .3, A.g.atlasStrikeReach(A.clock.t)); assert.equal(send(A.g, A.clock), 'perfect'); idle(A.g, A.clock, 2); return A; };
   { const A = struck(); assert.equal(A.g.atlas.stone.mode, 'out'); assert.equal(perfectStacks(A.g), 1, 'just kicked: mid-roll with a perfect stack'); resume(A); }
   { const A = struck(); for (let i = 0; i < 200 && A.g.atlas.stone.mode !== 'back'; i++) frame(A.g, A.clock); idle(A.g, A.clock, 3); assert.equal(A.g.atlas.stone.mode, 'back', 'coming home after a strike'); assert.equal(perfectStacks(A.g), 1); resume(A); }
-  { const A = arena({ art: true, foes: [[2.5, 0], [3.5, .5]] }); A.g.atlas.hunger = ATLAS.hunger.need; for (let i = 0; i < 15 && !A.g.atlas.consume.on; i++) frame(A.g, A.clock, true); assert.ok(A.g.atlas.consume.on); idle(A.g, A.clock, 24); assert.ok(A.g.atlas.consume.nuked && A.g.atlas.consume.fired > 0); resume(A); }
+  { const A = arena({ art: true, foes: [[2.5, 0], [3.5, .5]] }); A.g.atlas.hunger = ATLAS.hunger.need; A.g.atlasPress(A.clock.t, { x: 1, y: 0 }); for (let i = 0; i < 15 && !A.g.atlas.consume.on; i++) frame(A.g, A.clock, true); assert.ok(A.g.atlas.consume.on); for (let i = 0; i < 34; i++) frame(A.g, A.clock, true); assert.ok(A.g.atlas.consume.nuked && A.g.atlas.consume.fired > 0); resume(A); }
   // another area: only the hunger comes along; an unknown record is dropped
   const A = arena({ art: true }); A.g.atlas.hunger = 5; send(A.g, A.clock); idle(A.g, A.clock, 5); const rec = savedAtlas(A.g, A.clock.t); const C: any = new Game(freshSave(), 0); C.save.equipment.primary = atlasItem(C.save); C.area = 'overworld';
   const K = restoreAtlas(C, { ...rec, where: 'elsewhere' }); assert.ok(rec.hunger >= 5); assert.equal(K.hunger, rec.hunger); assert.equal(K.stone.mode, 'follow'); assert.equal(restoreAtlas(C, { v: 9, hunger: 9 }).hunger, 0);
@@ -255,16 +259,17 @@ test('finds: one at every Infinite tier on their own versioned key; taken, it jo
 test('both views draw it with no NaN: the stone, moon and rings y-sorted in Standard View, lifted models in Close View within budget; calm under reduced motion', () => {
   const { g, clock } = arena({ art: true, echoes: 2, awake: true, foes: [[2.5, 0], [3, 1]] }); send(g, clock); idle(g, clock, 6); g.atlas.hunger = ATLAS.hunger.need;
   const r = recorder(); drawAtlasEffects(r.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1.5); assert.equal(r.calls.nan, 0);
-  const D = atlasStdDraw(g, r.ctx, 40, clock.t); assert.ok(D && Number.isFinite(D.y)); D.fn(); assert.equal(r.calls.nan, 0); assert.ok(r.calls.arc > 10);
+  const draws: any[] = []; assert.equal(atlasStdDraws(g, r.ctx, 40, clock.t, draws), 3, 'the stone, and her aura ring\'s far and near halves'); const D = draws[0]; assert.ok(D && Number.isFinite(D.y)); for (const d of draws) d.fn(); assert.equal(r.calls.nan, 0); assert.ok(r.calls.arc > 10);
+  assert.ok(draws[1].y < g.player.y && draws[2].y > g.player.y, 'the aura\'s far half sorts before her, its near half after');
   const q = recorder(); drawAtlasStoneStd(q.ctx, 50, 50, 20, 1.3, 0, 1, 1, .5, true); drawTitanPlinth(q.ctx, { x: 3, y: 4, state: 'closed' }, 40, 1000); drawTitanPlinth(q.ctx, { x: 3, y: 4, state: 'opened' }, 40, 1000); assert.equal(q.calls.nan, 0);
   // Close View: the floor capture takes every lifted record
   const took: string[] = []; const floor = { captureActor: (v: any) => { took.push(v.pres.kind); return true; } }; const c = recorder(); drawAtlasEffects(c.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 1.5, floor);
-  assert.ok(took.some((k) => /^atlasStone[0-3]$/.test(k)) && took.includes('atlasRing'), `lifted: ${took}`);
-  assert.ok([g.atlas.stone, g.atlas.moon, g.atlas.rings].every((r: any) => r.view.solid === true), 'granite, moon and rings stand solid (no torch fade)'); assert.ok(g.atlas.shards.every((r: any) => !r.view.solid));
+  assert.ok(took.some((k) => /^atlasStone[0-3]$/.test(k)) && took.includes('atlasRing') && took.includes('atlasAura'), `lifted: ${took}`);
+  assert.ok([g.atlas.stone, g.atlas.moon, g.atlas.rings, g.atlas.aura, ...g.atlas.weave].every((r: any) => r.view.solid === true), 'granite, moon, rings, aura and weave stand solid (no torch fade)'); assert.ok(g.atlas.shards.every((r: any) => !r.view.solid));
   assert.match(readFileSync('src/close-view.ts', 'utf8'), /const solid = d\.enemy \|\| \(useGL && \(closeViewFolkKind\(d\.object, g\) \|\| d\.nativeAux\?\.solid === true\)\)/, 'Close View reads the flag as it does a townsperson\'s body');
   for (const [k, n] of Object.entries(ATLAS_TRIANGLES)) { assert.ok(n > 0 && n <= 256, `${k}: ${n} triangles`); assert.ok(CLOSE_VIEW_EFFECT_MODELS[k], `${k} registered`); }
   // reduced motion: the same calls with no pulsing; the stone still rolls (mechanics unchanged)
   g.presentation = { reduceMotion: true, safeMode: true }; const z = recorder(); drawAtlasEffects(z.ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, 9); assert.equal(z.calls.nan, 0);
   let shook = 0; const keep = g.spinoShake; g.atlasShake(clock.t); shook = g.spinoShake === keep ? 0 : 1; assert.equal(shook, 0, 'no shake under reduced motion');
-  assert.match(readFileSync('src/renderer.ts', 'utf8'), /atlasStdDraw\(/); assert.match(readFileSync('src/combat-visuals.ts', 'utf8'), /drawAtlasEffects\(/);
+  assert.match(readFileSync('src/renderer.ts', 'utf8'), /atlasStdDraws\(g, ctx, s, now, draws\)/); assert.match(readFileSync('src/combat-visuals.ts', 'utf8'), /drawAtlasEffects\(/);
 });
