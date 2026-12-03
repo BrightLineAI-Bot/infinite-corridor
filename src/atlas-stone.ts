@@ -194,7 +194,7 @@ const hitList = () => new Array(ATLAS.roll.hits).fill(null);
 // as it does a townsperson's body); like any body they still thin where they stand between the camera and the Wayfarer.
 const solidRecord = (rec) => { rec.view.solid = true; return rec; };
 const freshShard = () => liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, n: 0, hits: hitList() });
-const freshRing = () => liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, life: 0, power: 0, spin: 0, n: 0, hits: hitList() });
+const freshRing = () => solidRecord(liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, life: 0, power: 0, spin: 0, n: 0, hits: hitList() })); // solid (the flying rings): never screen-door dithered at the fog's edge (visual pass 6)
 const freshMeteor = () => liftedRecord({ on: false, seq: 0, wait: 0, fall: 0, x: 0, y: 0, target: null, tid: "", power: 0 });
 const freshFlash = () => liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, dx: 0, dy: 0, kind: "" });
 export function createAtlasState(where = "") {
@@ -203,6 +203,7 @@ export function createAtlasState(where = "") {
     stone: solidRecord(liftedRecord({ mode: "follow", x: NaN, y: NaN, z: 0, dx: 1, dy: 0, left: 0, trav: 0, recall: false, turnT: 0, range: ATLAS.roll.range, roll: 0, power: 0, backT: 0, born: 0, liftT: 0, air: 9, spent: false, n: 0, hits: hitList() })),
     moon: solidRecord(liftedRecord({ on: true, a: 0, cool: 0, x: 0, y: 0, z: 0 })),
     rings: solidRecord(liftedRecord({ r: ATLAS.rings.rest, cool: 0, spin: 0, n: 0, hits: hitList() })),
+    ringsB: solidRecord(liftedRecord({ i: 1 })), // the pair's second band (Close View: one model a band, each within the triangle budget)
     aura: solidRecord(liftedRecord({ t: 0, spin: 0 })),
     weave: Array.from({ length: ATLAS.hunger.weave.rings }, () => solidRecord(liftedRecord({ i: 0 }))),
     consume: { on: false, t: 0, x: 0, y: 0, power: 0, rr: 0, nuked: false, fired: 0, next: 0, weaveT: 0, tick: 0, tid: "", target: null },
@@ -823,7 +824,7 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
       if (!lifted) drawAtlasStoneStd(ctx, x, y - St.radius * s * .5, St.radius * s, S.roll, S.dx, S.dy, bright ? 1.2 : 0, scale, still);
       const k = scale / born; // overhead and falling, the moon's orbit and the rings are drawn in with the stone
       if (moonOn(game) && K.moon.on && !swell) liftedView(floor, K.moon, "atlasMoon", sx + (K.moon.x - S.x) * k, sy + (K.moon.y - S.y) * k, z + (K.moon.z - (Number(S.z) || 0) - ATLAS.moon.radius) * k, K.moon.a, born * k, 1, t);
-      if (ringsOn(game) && K.rings.cool <= 0 && !K.consume.on) { if (!over) ringGlow(ctx, x, y, s, K.rings.r * born, 1.4); liftedView(floor, K.rings, "atlasRings", sx, sy, z + St.radius * scale * V.ringLift, still ? 0 : K.rings.spin * .3, K.rings.r * born * k, 1, t); }
+      if (ringsOn(game) && K.rings.cool <= 0 && !K.consume.on) { if (!over) ringGlow(ctx, x, y, s, K.rings.r * born, 1.4); const rz = z + St.radius * scale * V.ringLift, ry = still ? 0 : K.rings.spin * .3, rs = K.rings.r * born * k; liftedView(floor, K.rings, "atlasRings", sx, sy, rz, ry, rs, 1, t); if (K.ringsB) liftedView(floor, K.ringsB, "atlasRingsB", sx, sy, rz, ry, rs, 1, t); }
     }
     if (floor && worn && p && p.hp > 0) { // her aura ring, the hunger's weave and the carry's frost round her
       PT.x = cx(p); PT.y = cy(p); const [x, y] = toScreen(PT), A = ATLAS.aura, C = K.consume, W = ATLAS.hunger.weave;

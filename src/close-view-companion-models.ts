@@ -1,6 +1,6 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.ts';
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.ts';
 import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.ts';
 import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.ts'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
@@ -278,7 +278,7 @@ const zipRocket=rocketParts('x'),zipRocketFall=rocketParts('z');
 // the 256-triangle model budget (ATLAS_TRIANGLES, tests/atlas-stone.test.ts). The stone (radius ATLAS.stone.radius, standing on
 // the floor) has four roll frames (ATLAS_VIEW.close: `frames` of `frameRad`, the three star-line meridians' period, PI/3), so it
 // turns over as it rolls without a per-frame mesh.
-export const ATLAS_COLOURS=Object.freeze({granite:0x7d7a76,graniteDark:0x5a5753,gold:0xe8c25a,goldCore:0xfff1bf,moon:0xd4d8de,moonDark:0x8c929b,ring:0xbfe6ff,ringCore:0xf2fbff,ice:0x9fdcff,flame:0xffb35a});
+export const ATLAS_COLOURS=Object.freeze({granite:0x7d7a76,graniteDark:0x5a5753,gold:0xe8c25a,goldCore:0xfff1bf,moon:0xd4d8de,moonDark:0x8c929b,ring:0xbfe6ff,ringCore:0xf2fbff,ice:0x9fdcff,ringDeep:0x3f78b0,flame:0xffb35a});
 const AC=ATLAS_COLOURS,AR=.62;
 const atlasStoneFrame=(roll,bright=false)=>{const out=[part(ellipsoid(8,4),0,0,AR,AR,AR,AR,AC.granite,0,0,AR,0,true)];
   const rot=(u,v,w)=>{const c=Math.cos(roll),sn=Math.sin(roll);return[(u*c+w*sn)*AR*1.02,v*AR*1.02,AR+(-u*sn+w*c)*AR*1.02];}; // about the axle (Y): the top rolls forward
@@ -288,20 +288,31 @@ const atlasStoneFrame=(roll,bright=false)=>{const out=[part(ellipsoid(8,4),0,0,A
 const atlasStone0=atlasStoneFrame(0),atlasStone1=atlasStoneFrame(Math.PI/12),atlasStone2=atlasStoneFrame(Math.PI/6),atlasStone3=atlasStoneFrame(Math.PI/4);
 const atlasStoneLit0=atlasStoneFrame(0,true),atlasStoneLit1=atlasStoneFrame(Math.PI/12,true),atlasStoneLit2=atlasStoneFrame(Math.PI/6,true),atlasStoneLit3=atlasStoneFrame(Math.PI/4,true); // the star-lines blazing (carried as a lantern; the swell)
 const atlasMoon=[part(ellipsoid(6,3),0,0,.2,.2,.2,.2,AC.moon,0,0,.2,0,true),part(ellipsoid(4,1),.12,.08,.32,.06,.06,.02,AC.moonDark,0,0,.32,.5),part(ellipsoid(4,1),-.1,-.1,.3,.05,.05,.02,AC.moonDark,0,0,.3,-.4)];
-// The stone's two rings (round 2: "solid luminous bands"; radius 1 at scale 1, atlas-stone.ts scales them by the rings' radius),
-// tipped either way: each a thick icy band with a bright inner lane (Saturn-like banding), lit.
-const atlasRings=[lit(ring(1,0,.055,14,AC.ring,-.14)),lit(ring(.955,.006,.022,14,AC.ringCore,-.14)),lit(ring(.84,0,.05,14,AC.ice,.16))];
-// Her aura ring (the third ring, round her): a broad band and its bright lane, flat.
-const atlasAura=[lit(ring(1,0,.032,20,AC.ring,0)),lit(ring(.96,.006,.014,20,AC.ringCore,0))];
+// The rings as solid luminous bands (visual pass 6, round 2: "thick luminous bands"): each a flat lit ribbon (two-sided; the model
+// program draws both faces), its strips [inner radius, colour, outer radius, colour] coloured per vertex, so a strip grades from
+// one colour to the next: a deep-blue penumbra fading in, the inner icy stripe, a white core line, the outer pale stripe and the
+// penumbra fading out (Saturn-like banding, solid, never alpha: nothing dithers). `n` segments round, tipped `tilt` about X.
+// 5 strips x 2 triangles x 24 segments = 240 triangles a band, inside the 256 budget; the stone's pair is two models of one each.
+const bandMesh=(strips,n,tilt=0,z=0)=>{const ct=Math.cos(tilt),st=Math.sin(tilt),mesh=new Float32Array(strips.length*n*6*MESH_FLOATS);let k=0;
+  const put=(r,a,c)=>{const y0=Math.sin(a)*r;mesh[k++]=Math.cos(a)*r;mesh[k++]=y0*ct;mesh[k++]=z+y0*st;mesh[k++]=0;mesh[k++]=-st;mesh[k++]=ct;mesh[k++]=(c>>16)/255;mesh[k++]=((c>>8)&255)/255;mesh[k++]=(c&255)/255;};
+  for(const [r0,c0,r1,c1] of strips)for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;put(r0,a,c0);put(r1,a,c1);put(r1,b,c1);put(r0,a,c0);put(r1,b,c1);put(r0,b,c0);}
+  return lit({mesh,swing:0,px:0,pz:0});};
+// A band's strips at radius 1, `w` its half-width (the pair's broad bands; the aura and the weave, wide rings, finer in proportion).
+const bandStrips=(w,s=1)=>{const r=(f)=>s*(1+w*f);return[[r(-1),AC.ringDeep,r(-.55),AC.ice],[r(-.55),AC.ice,r(-.12),AC.ice],[r(-.12),AC.ringCore,r(.12),AC.ringCore],[r(.12),AC.ring,r(.55),AC.ring],[r(.55),AC.ring,r(1),AC.ringDeep]];};
+const BAND_N=24;
+// The stone's two rings (radius 1 at scale 1; atlas-stone.ts scales them by the rings' radius), tipped either way.
+const atlasRings=[bandMesh(bandStrips(.13),BAND_N,-.14)],atlasRingsB=[bandMesh(bandStrips(.12,.84),BAND_N,.16)];
+// Her aura ring (the third ring, round her), flat.
+const atlasAura=[bandMesh(bandStrips(.065),BAND_N,0)];
 // One ring of Titan's Hunger's weave (three, each yawed a third of a turn from the next: an armillary). Close View tips it less
 // than Standard View's `ATLAS.hunger.weave.tilt` (.3 rad, not .62): the camera sits behind her, so steep rings at the weave's
 // reach would sweep across the screen (visual pass 4).
-const atlasWeave=[lit(ring(1,0,.034,20,AC.ring,.3)),lit(ring(.965,0,.014,20,AC.ringCore,.3))];
-// One ring in flight (the awakened volley, Titan's Hunger's rings): a bright rim and its icy core, tipped toward its heading.
-const atlasRing=[lit(ring(1,0,.05,12,AC.ring,.35)),lit(ring(.85,0,.025,12,AC.ringCore,.35))];
+const atlasWeave=[bandMesh(bandStrips(.055),BAND_N,.3)];
+// One ring in flight (the awakened volley, Titan's Hunger's rings), tipped toward its heading.
+const atlasRing=[bandMesh(bandStrips(.16),BAND_N,.35)];
 const atlasShard=[tube([[-.16,0,0,0],[0,0,0,.08],[.2,0,0,0]],AC.moon,0,0,0,4),lit(tube([[-.7,0,0,0],[-.3,0,0,.04],[-.1,0,0,0]],AC.ring,0,0,0,3))];
 const atlasMeteor=[part(ellipsoid(6,3),0,0,.16,.16,.16,.16,AC.moon,0,0,.16,0,true),lit(tube([[0,0,.3,.13],[.15,0,.8,.07],[.35,0,1.4,0]],AC.flame,0,0,0,5))];
-export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasAura,atlasWeave,atlasRing,atlasShard,atlasMeteor});
+export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasRingsB,atlasAura,atlasWeave,atlasRing,atlasShard,atlasMeteor});
 export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATLAS_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
   sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS});
