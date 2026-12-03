@@ -3,6 +3,7 @@ import { ensureDragonLava } from "./crimson-dragon.ts";
 import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.ts";
 import { ASTRAL_PROFILE } from "./astral-worm.ts";
 import { PACHY_PROFILE, PACHY_KIND } from "./pachy.ts";
+import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.ts";
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -199,6 +200,20 @@ export const WORLD_BEASTS = {
     slain: "The Pachydomus staggers, its dome drops, and it lies down for good, as still as the rock it liked to be.",
     gone: "The Pachydomus has knocked you about enough, and wanders off after other meat. In time it will lie in wait somewhere else.",
   },
+  // The Ancient Ankylosaurus (Tim, 2026-12-02; ankylo.ts). Listed last, so it claims only sections no older beast claimed and every older
+  // beast's roll is as it was. It roams the land only (never the sea), walks home to the canyons (old stone among old stone) and is never
+  // seen passing. Its vitals are ANKYLO_PROFILE's (at the Earth Apatosaurus's level); its row chance is the Apatosaurus's .009 (inner ring
+  // ×DINO_ROAMING.inner). It never fights as bones: it dies into a stone statue that calms its section (ankylo-calm.ts).
+  ankylo: {
+    kind: ANKYLO_KIND, name: ANKYLO_PROFILE.name, chance: .009, minDepth: 6, cooldownSlain: 26, cooldownEscaped: 30,
+    hitsToKill: ANKYLO_PROFILE.hitsToKill, hpPerLevel: ANKYLO_PROFILE.hpPerLevel, damageShare: ANKYLO_PROFILE.damageShare, speed: ANKYLO_PROFILE.speed, attackGap: ANKYLO_PROFILE.attackGap, staggerResistance: ANKYLO_PROFILE.staggerResistance, rewardMarks: 205, rewardPerLevel: 20,
+    home: "canyon", retreatMoves: "walk", health: ANKYLO_PROFILE.health,
+    flee: "The Ancient Ankylosaurus lowers its heavy brows, swings its club once, and plods off toward the canyons, the ground grumbling under it.",
+    homeLine: "The Ancient Ankylosaurus walks down into the canyon and settles among the old stone, and from up here you cannot tell it from the rock.",
+    arrive: "The ground here is ploughed into long winding ridges and strewn with broken boulders, and deep round craters pock it where rocks have fallen from the sky. Something low and broad and very old lifts its head, its long white brows stirring. The Ancient Ankylosaurus is here.",
+    slain: "The Ancient Ankylosaurus sinks down on its folded legs and is still; its flesh dries and falls away, and its bones turn to stone where it lies.",
+    gone: "The Ancient Ankylosaurus has had enough of you, and plods away. In time it will settle somewhere else, as old things do.",
+  },
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
@@ -208,7 +223,9 @@ export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // stays under encounter-pacing's bound (.27 after ENCOUNTER.chanceScale, raised from .235 with Tim's approval, 2026-11-28: the twelve
 // other rows sum to .285, so four at .025 make .2695). Their roll is drawn at `resolution` steps (the others' at 1000), so the inner chances stay exact.
 // Every other beast's roll is unchanged, and the dinosaurs are listed last, so none of them takes a section from an older beast.
-export const DINO_ROAMING = { inner: .1, far: .025, kinds: ["wildStego", "spinoRex", "earthApato", "pachy"], resolution: 1e6 };
+// The Ancient Ankylosaurus (Tim, 2026-12-02) joins them; the five share the same far-out budget: `far` .02 (was .025 for four), so the
+// far ring's combined chance stays exactly .2695 (the twelve other rows .285 + five × .02 = .385, × .7) and the cap is not raised.
+export const DINO_ROAMING = { inner: .1, far: .02, kinds: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo"], resolution: 1e6 };
 export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // The chance beast `id` claims section (rx, ry) when free (before encounterChance).
 export function beastClaimChance(id, rx, ry) {
@@ -586,7 +603,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -659,7 +676,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -719,7 +736,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)
@@ -769,9 +786,14 @@ export function legacyBeastProfileVitals(profile, save, stats = {}) {
 }
 
 // Tunes a created combatant to the Wayfarer, as the Questing Beast is tuned.
+// A row whose `health` names another beast's health takes that beast's (Tim, 2026-12-02: the Ancient Ankylosaurus has the Stalker's health,
+// less than the other dinosaurs). The game hands the rule over once (setBeastHealth: game.ts, which holds the Stalker's), so this module
+// never imports it; the regional ramp (beastHealthTier) then applies as for every world beast, as it does to the Stalker's.
+const BEAST_HEALTH = {};
+export function setBeastHealth(name, fn) { BEAST_HEALTH[name] = fn; }
 export function tuneWorldBeast(c, save, id, stats = {}) {
   const B = WORLD_BEASTS[id]; if (!B) return c;
-  const v = beastProfileVitals(B, save, stats), hp = Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
+  const v = beastProfileVitals(B, save, stats), as = B.health && BEAST_HEALTH[B.health], hp = as ? Math.max(1, Math.round(as(save, stats))) : Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
   Object.assign(c, { worldBeast: id, boss: true, hp, maxHp: hp, damage, beastTuningVersion: BEAST_THREAT.version, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, evasive: true });
   return c;
 }

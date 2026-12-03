@@ -86,6 +86,13 @@ export const APATO_ECHO = { still: .25, radius: 1.6, maxRadius: 4, grow: .2, sec
 // `cooldown` ms after the golem ends. Its clocks (echoGolemArmUntil, echoGolemUntil, echoGolemReadyAt) are player clocks (paused
 // with the game, saved as time remaining for exact resume); the count and its last blow are saved beside them (game.ts).
 export const PACHY_ECHO = { window: 3000, hits: 3, perAttackMs: 200, seconds: 3, damage: .25, guard: .3, scale: 1.25, cooldown: 10000 };
+// Eye of the Ankylosaurus (its Echo; Tim, 2026-12-02: "When active it periodically confuses nearby enemies... they stop attacking
+// the Wayfarer, wander, and sometimes attack each other"). Every `period` s (a player clock, echoAnkyloAt, paused and resumed as the other
+// Echo clocks are) the foes within `radius` tiles, the nearest `maxFoes`, are confused for `seconds` s: they stop attacking her and wander.
+// Each ordinary one turns on the nearest other foe within `reach` tiles at `infight` % (hashed per foe and pulse), striking it for `share`
+// of its own damage every `every` s while the confusion lasts. A world beast or a boss is confused for only `bossShare` of the time and
+// never turns on the others (the Echo-system norm: big foes resist what holds ordinary ones). Its rules: ankylo-calm.ts.
+export const ANKYLO_ECHO = { period: 9, seconds: 3.5, radius: 5, maxFoes: 8, infight: 35, reach: 1.4, every: .8, share: .35, bossShare: .35 };
 export const ECHOES = {
   thunderhorn: { name: "Thunderhorn's Charge", cost: 2, trigger: "dodge", module: "ramCharge", text: "Your dodge becomes a charge: foes you pass through are trampled and staggered." },
   riftLynx: { name: "Lynx Pounce", cost: 2, trigger: "dodge", module: "blinkStrike", text: "Your first strike within 1.2 s of a dodge deals +60%." },
@@ -141,6 +148,10 @@ export const ECHOES = {
     text: `After a dodge, land ${PACHY_ECHO.hits} blows within ${PACHY_ECHO.window / 1000} s and you become an Earth Golem for ${PACHY_ECHO.seconds} s: +${Math.round(PACHY_ECHO.damage * 100)}% damage dealt and ${Math.round(PACHY_ECHO.guard * 100)}% less damage taken (then a ${PACHY_ECHO.cooldown / 1000} s rest).` },
   spinoRex: { name: "Spinosaur's Echo", cost: 2, trigger: "plunge", module: "spinoLeapSlam",
     text: `Your jump-attack slams echo: an afterimage of you slams the same ground ${SPINO_ECHO.delay} s later for ${Math.round(SPINO_ECHO.share * 100)}% of the damage.` },
+  // The Ancient Ankylosaurus (Tim, 2026-12-02): ANKYLO_ECHO above; game.ts ankyloEyes carries it out (ankylo-calm.ts ankyloPulse,
+  // tickAnkyloDaze). Taken as every world beast's is: certain on the first kill, or on load for a Wayfarer who has slain it already.
+  ankylo: { name: "Eye of the Ankylosaurus", cost: 2, trigger: "pulse", module: "ankyloWhirl",
+    text: `Every ${ANKYLO_ECHO.period} s your old gaze confuses the foes within ${ANKYLO_ECHO.radius} tiles for ${ANKYLO_ECHO.seconds} s: they stop attacking you and wander, and some turn on each other. World beasts and bosses shake it off sooner.` },
 };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as

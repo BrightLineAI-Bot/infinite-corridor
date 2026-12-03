@@ -20,10 +20,11 @@ export const DUEL_STRIKES = Object.freeze({
   spinoBite: ['head', 'neck'], spinoGrab: ['head', 'neck'], spinoBodySlam: ['head', 'neck'], spinoLeapSlam: ['head', 'neck'], spinoRoar: ['head'], spinoClaw: ['arms', 'head'], spinoTailSwipe: ['tail'], spinoRibSpears: ['arms'],
   apatoNeckSlam: ['head', 'neck'], apatoLash: ['head', 'neck'], apatoWrap: ['head', 'neck'], apatoStomp: ['legs'], apatoLeaves: ['head'],
   pachyHeadSlam: ['head', 'neck'], pachyCharge: ['head', 'neck'], pachyDomeRam: ['head', 'neck'], pachyDomeDrum: ['head', 'neck'], pachyClash: ['head', 'neck'], pachyBicycle: ['legs'], pachyJumpSlam: ['legs'],
+  ankyloTailClub: ['tail'], ankyloTailWave: ['tail'], ankyloLeaps: ['tail', 'legs'], ankyloWhirl: ['tail'], ankyloSlingVolley: ['tail'], ankyloSlingBombs: ['tail'],
   trikeGore: ['head', 'neck'], trikeHornSweep: ['head', 'neck'], trikeFrillBash: ['head', 'neck'],
   stegoBite: ['head', 'neck'], stegoJaws: ['head', 'neck'], stegoClaw: ['legs', 'head'], stegoRearSwipe: ['legs', 'head', 'neck'], stegoTailWhack: ['tail'], stegoTailSlam: ['tail'], stegoBuck: ['tail', 'legs'], stegoPounce: ['legs', 'head'], stegoTreeClub: ['head', 'neck'],
 });
-const LATER = Object.freeze(['pachy', 'triceratops']);
+const LATER = Object.freeze(['pachy', 'triceratops', 'ankylo']); // the Ancient Ankylosaurus (2026-12-02) leads its duels with all four
 const SPACE_A = new Uint8Array(40), SPACE_B = new Uint8Array(40); // at most 40 capsules a body (the Earth Apatosaurus has 21)
 function spaceMask(kind, e, out) { const strike = DUEL_STRIKES[e?.pack?.attack] || null, C = DUEL_CAPSULES[kind]; for (let i = 0; i < C.length; i++) out[i] = strike && strike.includes(C[i][3]) ? 0 : 1; }
 // [bone, to (a bone, or a point [f, r, u] in the first bone's frame), radius (model units), group]
@@ -50,6 +51,13 @@ export const DUEL_CAPSULES = Object.freeze({
     ['pelvis', 'tail1', .17, 'tail'], ['tail1', 'tail2', .13, 'tail'], ['tail2', 'tail3', .1, 'tail'], ['tail3', 'tail4', .07, 'tail'], ['tail4', 'tail5', .045, 'tail'],
     ['thighL', 'shinL', .12, 'legs'], ['shinL', 'metaL', .06, 'legs'], ['metaL', 'footL', .045, 'legs'], ['thighR', 'shinR', .12, 'legs'], ['shinR', 'metaR', .06, 'legs'], ['metaR', 'footR', .045, 'legs'],
     ['armL', 'foreL', .035, 'arms'], ['armR', 'foreR', .035, 'arms'],
+  ]),
+  // the Ancient Ankylosaurus (close-view-beast-ankylo.ts): its broad armoured barrel, short neck and head, its tail and club, four legs
+  ankylo: Object.freeze([
+    ['pelvis', 'spine', .42, 'trunk'], ['spine', 'chest', .42, 'trunk'], ['chest', 'neck', .26, 'trunk'], ['neck', 'head', .15, 'neck'], ['head', [.24, 0, -.04], .12, 'head'],
+    ['pelvis', 'tail1', .3, 'tail'], ['tail1', 'tail2', .18, 'tail'], ['tail2', 'tail3', .12, 'tail'], ['tail3', 'tail4', .08, 'tail'], ['tail4', 'tail5', .07, 'tail'], ['tail5', [-.1, 0, 0], .14, 'tail'],
+    ['thighL', 'shinL', .13, 'legs'], ['shinL', 'footHL', .1, 'legs'], ['thighR', 'shinR', .13, 'legs'], ['shinR', 'footHR', .1, 'legs'],
+    ['armL', 'foreL', .12, 'legs'], ['foreL', 'footFL', .09, 'legs'], ['armR', 'foreR', .12, 'legs'], ['foreR', 'footFR', .09, 'legs'],
   ]),
   // the wild Triceratops (close-view-beast-triceratops.ts): barrel, neck and frilled head, tail, four legs
   triceratops: Object.freeze([
