@@ -1681,7 +1681,7 @@ function writePartVertices(out, offset, mesh, V) {
   const nativeJump = V.nativeJump, nativeJumpBaseline = V.nativeJumpBaseline, nativePike = V.nativePike, cleaverRig = V.cleaverRig;
   const hammerStomp = V.hammerStomp, progress = V.progress, hammerWeight = V.hammerWeight;
   const poison = V.poison, paletteMap = V.paletteMap, shadowTint = V.shadowTint, tint = V.tint, flashK = V.flashK, gloomgorge = V.gloomgorge, drawnAlpha = V.drawnAlpha;
-  const mirroredArm = V.mirroredArm, axialSpin = V.axialSpin, spinC = V.spinC, spinS = V.spinS, levelC = V.levelC, levelS = V.levelS, heldTool = V.heldTool;
+  const mirroredArm = V.mirroredArm, axialSpin = V.axialSpin, spinC = V.spinC, spinS = V.spinS, levelC = V.levelC, levelS = V.levelS, heldTool = V.heldTool, litAdd = V.lit;
   const c = V.c, s = V.s, px = V.px, pz = V.pz, coilSway = V.coilSway, pivotY = V.pivotY, cc = V.cc, sc = V.sc;
   const jumpPart = V.jumpPart, pikeArm = V.pikeArm, pikeWeapon = V.pikeWeapon, cleaverArm = V.cleaverArm, cleaverWeapon = V.cleaverWeapon;
   const walkerBone = V.walkerBone, walkerArm = V.walkerArm, parentC = V.parentC, parentS = V.parentS, childC = V.childC, childS = V.childS, hammerPart = V.hammerPart;
@@ -1790,7 +1790,7 @@ function writePartVertices(out, offset, mesh, V) {
     const o=offset;offset+=MODEL_FLOATS;
     out[o]=x+(f*cy-worldY*sy)*size;out[o+1]=y+(f*sy+worldY*cy)*size;out[o+2]=root?z+worldZ*rootSquash*size+rootLift-ground:z+worldZ*size;
     out[o+3]=nf*cy-nv*sy;out[o+4]=nf*sy+nv*cy;out[o+5]=nw;
-    out[o+9]=(hidden ? 0 : gloomgorge ? drawnAlpha * Math.max(.32, Math.min(1, .45 + .75 * Math.max(0, w))) : drawnAlpha) + V.lit;
+    out[o+9]=(hidden ? 0 : gloomgorge ? drawnAlpha * Math.max(.32, Math.min(1, .45 + .75 * Math.max(0, w))) : drawnAlpha) + litAdd;
     let sourceRed,sourceGreen,sourceBlue;
     if(foundryRgb!==null){const j=i/MESH_FLOATS*3;sourceRed=foundryRgb[j];sourceGreen=foundryRgb[j+1];sourceBlue=foundryRgb[j+2];}
     else{sourceRed=mesh[i+6];sourceGreen=mesh[i+7];sourceBlue=mesh[i+8];}
