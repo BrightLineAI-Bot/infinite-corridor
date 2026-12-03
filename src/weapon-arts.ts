@@ -82,7 +82,7 @@ export const WEAPON_ARTS = Object.freeze({
     // Titan's Hunger (Tim, 2026-12-03): the Atlas Stone's art. Not armed by presses (`hunger`): the stone's hits fill its hunger
     // (atlas-stone.ts ATLAS.hunger, which sets `armed`); full, holding Attack past `hold.grace` consumes the stone (game.ts
     // atlasConsumeBegin), a held art's trigger, so a tap stays a send, a recall or a perfect strike.
-    "titans-hunger": Object.freeze({ weapon: "atlas-stone", name: "Titan's Hunger", share: ATLAS.hunger.nuke.share, held: true, hunger: true, radius: ATLAS.hunger.nuke.radius, poseMs: ATLAS.hunger.poseMs }),
+    "titans-hunger": Object.freeze({ weapon: "atlas-stone", name: "Titan's Hunger", share: 1 /* its own weight; never released through release(): the nuke reads ATLAS.hunger.nuke.share */, held: true, hunger: true, radius: ATLAS.hunger.nuke.radius, poseMs: ATLAS.hunger.poseMs }),
   }),
   pools: Object.freeze({ shots: 4, streams: 2, flashes: 6, hits: 4 }),
   // The Ki Blast item's shot (ki-blast.ts; the art's old blast): `range` tiles at `speed`; it bursts on the first foe (or wall)
