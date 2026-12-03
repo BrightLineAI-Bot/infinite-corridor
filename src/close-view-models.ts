@@ -6,6 +6,7 @@ import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-vie
 import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.ts'; // adventure creatures
 import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES } from './close-view-player-forms.ts';
 import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.ts';
+import { STRIDER_RIG } from './strider-rig.ts'; // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
 import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.ts';
 import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.ts';
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
@@ -1497,13 +1498,15 @@ export function writeCloseViewModel(out, offset, actor) {
   const tint = root && Number.isFinite(actor.hitReact) ? Math.max(flinch, Math.max(0, Math.min(1, actor.hitReact))) : flinch, drawnAlpha = mo ? alpha * mo.alpha : alpha;
   const turn0 = nativeCleaver?-cf.twist*cleaverLoad+turnLean:newCleaver?-cut.twist+turnLean:weightedFists?meleePose.twist+turnLean:(canonicalPrimary ? primaryStep===2?-.22:primaryStep===3?.06:.22 : fist ? fistStep === 2 ? -.10 : .10 : .21 * gen) * strike + .08 * cast + turnLean, turn = root ? turn0 + root.twist + mo.twist : turn0;
   const cy = Math.cos(yaw + turn), sy = Math.sin(yaw + turn);
-  const pitch0 = (nativeCleaver?cf.lean*cleaverLoad:0) -.10 * (chargingFist ? progress : 0) - .18 * windup * gen + (weightedFists?(meleePose.move==='dash'?.22:meleePose.move==='uppercut'?.16:.10)*meleePose.drive:(newCleaver&&!meleePose?CLEAVER_FOUR_SWEEP.nativeLean:.29 * gen) * strike) - .11 * tool - .12 * cast - .12 * jump -.07*(drink?.head||0) + .30*(shovel?.down||0)-.14*(shovel?.lever||0)+.22*place + .16 * stagger
+  const rigTilt = (kind === 'striderRig' || kind === 'striderMech') && Number.isFinite(actor.tilt) ? actor.tilt : 0; // the Strider Rig up a wall (strider-rig.ts STRIDER_RIG.wallClimb.tilt): nose up it
+  const pitch0 = rigTilt + (nativeCleaver?cf.lean*cleaverLoad:0) -.10 * (chargingFist ? progress : 0) - .18 * windup * gen + (weightedFists?(meleePose.move==='dash'?.22:meleePose.move==='uppercut'?.16:.10)*meleePose.drive:(newCleaver&&!meleePose?CLEAVER_FOUR_SWEEP.nativeLean:.29 * gen) * strike) - .11 * tool - .12 * cast - .12 * jump -.07*(drink?.head||0) + .30*(shovel?.down||0)-.14*(shovel?.lever||0)+.22*place + .16 * stagger
     + .09 * jumpSettle - .24 * flinch + (root ? 0 : 1.52 * fall) - 1.52 * knocked + (kind==='playerCinderPike'?.045:.075)*reach
     + (playerLike && actor.charge > 0 ? CLOSE_VIEW_SHADOW_FORMS.dash.nativeLean * Math.min(1, actor.charge) * (actor.reduceMotion ? .5 : 1) : 0), pitch = root ? pitch0 + root.lean + mo.lean + deathPitch : pitch0; // Shadow Boxing charge lean
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const base = secondary * (.012 * Math.sin(phase * 2) * (1 - moving) + .052 * Math.abs(beat) - .014 * heel)
+  const tiltHub = rigTilt ? .6 : 0; // the rig tilts about its hub (model z .6), not its feet: the hub stays under the rider
+  const base = tiltHub * (1 - cp) + secondary * (.012 * Math.sin(phase * 2) * (1 - moving) + .052 * Math.abs(beat) - .014 * heel)
     * (1 - fall) * (1 - knocked) - .075 * jumpSettle - .10 * stagger + (D ? deathSink(rig, deathPitch, deathRoll) : (kind === "pallidCrawler" ? .61 : .36) * fall) + .35 * knocked;
-  const shift0 = (weightedFists?(meleePose.move==='dash'?.25:.13)*meleePose.drive:(kind === 'playerCinderPike' ? primaryStep===3?.28:primaryStep===2?.19:.22 : .14 * gen) * strike) - .06 * tool + .05 * cast - .055 * jump - .08 * flinch, shift = root ? shift0 + (root.lunge + mo.lunge) / size : shift0;
+  const shift0 = -tiltHub * sp + (weightedFists?(meleePose.move==='dash'?.25:.13)*meleePose.drive:(kind === 'playerCinderPike' ? primaryStep===3?.28:primaryStep===2?.19:.22 : .14 * gen) * strike) - .06 * tool + .05 * cast - .055 * jump - .08 * flinch, shift = root ? shift0 + (root.lunge + mo.lunge) / size : shift0;
   const stride = kind === "pallidCrawler" ? .23 : .48;
   const hound = kind === "ashenHound";
   const foundry = kind.startsWith('foundry-');
@@ -1530,6 +1533,10 @@ export function writeCloseViewModel(out, offset, actor) {
     V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
   }
   // and the actor's values each part reads, once (the actor's shape varies with its caller: one load per part was a megamorphic lookup)
+  // The Strider Rig's burst dodge (close-view.ts sets actor.gather from strider-rig.ts striderBoost): its legs (swings 80-82)
+  // leave the gait for the gathered pose by that weight: the front leg bends in under the hub, the back two swing round behind
+  // (a turn about the hub's upright axis) and trail out, swept back by the thrust (STRIDER_RIG.view.boost).
+  const rigGather = (kind === 'striderRig' || kind === 'striderMech') && actor.gather > 0 ? Math.min(1, actor.gather) : 0, RB = STRIDER_RIG.view.boost;
   const actionId = actor.action, jointAttack = actor.action || actor.rootAttack, jointScale = actor.reduceMotion ? CREATURE_POSE.reduced.scale : 1, effectTime = actor.effectTime, carrying = !!actor.carrying;
   for (const { mesh, swing:sourceSwing, px, pz, axialSpin, carryingOnly, hammerPart, pikeArm, pikeWeapon, cleaverArm, cleaverWeapon, walkerBone, muzzle, heldTool, lit } of models[kind]) {
     const jumpPart=nativeJump||nativeJumpBaseline?JUMP_PARTS.get(mesh):null;
@@ -1600,12 +1607,13 @@ export function writeCloseViewModel(out, offset, actor) {
     // creature-motion.ts: the upright families' arms (CREATURE_MOTION.arms) come up into a guard and fling with a flinch.
     if (mo && mo.arm !== 0 && MOTION_ARMS.has(swing) && UPRIGHT.has(root.family)) angle = (angle ?? 0) + mo.arm;
     // A frozen secondary sway may evaluate to -0; canonical zero keeps paused/watched vertices byte-stable.
+    if (rigGather > 0 && swing >= 80 && swing <= 82) angle = (angle ?? 0) + ((swing === 80 ? RB.front : RB.rear) - (angle ?? 0)) * rigGather; // the burst's gather
     if (angle === 0) angle = 0;
     const spin = axialSpin && secondary && Number.isFinite(effectTime) ? effectTime / 2000 : 0, spinC = Math.cos(spin), spinS = Math.sin(spin);
     const c = Math.cos(angle), s = Math.sin(angle);
     // A raised right-hand tool stays level about the hand (heldTool) instead of tilting with the arm.
     const level=heldTool&&rightHeld&&tool>0?-angle*tool:0,levelC=Math.cos(level),levelS=Math.sin(level);
-    const cutYaw = newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
+    const cutYaw = rigGather > 0 && (swing === 81 || swing === 82) ? (swing === 81 ? RB.yaw : -RB.yaw) * rigGather : newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
       ? kind === 'playerCinderPike' ? 0 : hm * (kind === 'playerVergeCleaver' ? primaryStep===2?-1.18:primaryStep===3?.45:1.18 : .95) * Math.sin(progress * Math.PI * 2) * strike : 0;
     const cc = Math.cos(cutYaw), sc = Math.sin(cutYaw);
     const pivotY = playerLike && swing === heldSwing ? hm * (PLAYER_FORM_HANDS[kind.split(':')[0]]?.y ?? -.25) : rifle && swing === -heldSwing ? Math.sign(swing) * .25 : 0;
@@ -1811,7 +1819,7 @@ function semanticAngle(kind, swing, action, family, actionPhase, p, force, beat,
   // The Strider Rig's three legs (close-view-companion-models.ts striderRig, swings 80-82): a three-leg gait, each leg lifted in
   // turn (a third of a cycle apart) and set down; the angle turns the leg about the model's Y axis at its hip, so a leg behind
   // (its outward reach along -X at half) turns twice as far and the other way for the same lift. `moving` is the gait's weight.
-  if (kind === 'striderRig' && swing >= 80 && swing <= 82) { const k = swing - 80, lift = Math.max(0, Math.sin(phase - k * 2.0944)) * .7 * moving; return k ? 2 * lift : -lift; }
+  if ((kind === 'striderRig' || kind === 'striderMech') && swing >= 80 && swing <= 82) { const k = swing - 80, lift = Math.max(0, Math.sin(phase - k * 2.0944)) * .7 * moving; return k ? 2 * lift : -lift; } // (Ember Form's mech walks on the same three)
   if (kind.startsWith('foundry-')) {
     // These IDs are Foundry-local morphology joints, not the similarly numbered pack joints.
     const ranged = family === 'ranged', stab = family === 'stab', slam = family === 'slam';

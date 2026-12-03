@@ -126,16 +126,36 @@ for(let k=0;k<3;k++){const a=k*Math.PI*2/3,c=Math.cos(a),sn=Math.sin(a),sw=80+k,
   tube([[...P(.46,.9),.034],[...P(.58,.2),.026]],rigPlate,sw,px,.62,4), // the shin, plated
   tube([[...P(.58,.22),.026],[...P(.66,0),.004]],rigFoot,sw,px,.62,4), // the tapered foot
 );}
-// The robot on the rig (strider-rig.ts; close-view.ts draws it in the robot's place): a tall capsule hull, banded, one round lit eye
-// high on its face. Base at the saddle (model z 0), +X its heading.
+// Ember Form's mech (strider-rig.ts STRIDER_RIG.view.ember; close-view.ts fades it in over the rig as the rig grows with her):
+// the rig turned into a burly mech lower body that takes the Wayfarer's legs. A broad plated hip shell round her waist with a
+// skirt of plate down over her legs, ember vents and a hot band, the gatling and the rack bolted on, and three thick plated legs
+// on the rig's own hip sockets and swings (80, 81, 82: the same gait and the same burst gather), each a heavy thigh, a bulked
+// knee, a broad shin and a hoof. Model +X heading, +Z up, in tiles (at the rig's scale).
+const mechPlate=0x3d4248,mechHi=0x7a828b,mechDark=0x1d2024,mechGlow=0xff7a2a,mechJoint=0xb0602a;
+const striderMech=[
+  part(E6,0,0,.74,.3,.29,.22,mechPlate,0,0,.74,0,true), // the hip shell
+  tube([[0,0,.18,.2],[0,0,.68,.29]],mechDark,0,0,0,6), // the skirt of plate over her legs
+  block(.27,0,.6,.03,.14,.03,mechGlow),block(.24,0,.36,.03,.1,.025,mechGlow), // ember vents down its front
+  part(E6S,0,.27,.84,.12,.09,.08,mechHi,0,0,.84,0,true),part(E6S,0,-.27,.84,.12,.09,.08,mechHi,0,0,.84,0,true), // hip guards
+  block(.14,-.33,.68,.22,.06,.06,rigGun),block(.02,.33,.79,.1,.06,.08,mechDark), // the gatling and the rack, bolted on
+];
+for(let k=0;k<3;k++){const a=k*Math.PI*2/3,c=Math.cos(a),sn=Math.sin(a),sw=80+k,px=c*.16,P=(r,z)=>[c*r,sn*r,z];striderMech.push(
+  tube([[...P(.16,.62),.11],[...P(.45,.92),.085]],mechPlate,sw,px,.62,4), // the thigh, heavy
+  part(E6S,...P(.46,.93),.11,.11,.1,mechJoint,sw,px,.62), // the bulked knee
+  tube([[...P(.47,.88),.09],[...P(.62,.1),.07]],mechPlate,sw,px,.62,4), // the broad shin
+  tube([[...P(.62,.12),.1],[...P(.68,0),.075]],mechHi,sw,px,.62,4), // the hoof
+);}
+// The robot on the rig (strider-rig.ts; close-view.ts draws it in the robot's place): a short seated capsule hull (Tim, 2026-12-02:
+// the tall one towered over the small rig; about .58 tall, as STRIDER_RIG.view.seated.domeH shortens Standard View's), banded
+// below one round lit eye high on its face. Base at the saddle (model z 0), +X its heading.
 const domeBody=0x7d858e,domeBand=0x4b525a,domeEye=0xf3f6f8,domePupil=0x1d5163;
 const striderDome=[
-  part(ellipsoid(8,3),0,0,.6,.21,.21,.24,domeBody,0,0,.6,0,true),
-  tube([[0,0,.06,.2],[0,0,.6,.21]],domeBody,0,0,0,8),
-  part(ellipsoid(8,2),0,0,.06,.2,.2,.05,domeBody,0,0,.06,0,true),
-  tube([[0,0,.32,.215],[0,0,.36,.215]],domeBand,0,0,0,8),
-  part(ellipsoid(8,2),.19,0,.66,.03,.07,.07,domeBand),part(ellipsoid(8,2),.205,0,.66,.022,.055,.055,domeEye),part(E6S,.225,0,.66,.01,.028,.028,domePupil),
-  block(.185,0,.48,.03,.12,.018,domeBand),
+  part(ellipsoid(8,3),0,0,.36,.22,.22,.22,domeBody,0,0,.36,0,true),
+  tube([[0,0,.06,.21],[0,0,.36,.22]],domeBody,0,0,0,8),
+  part(ellipsoid(8,2),0,0,.06,.21,.21,.05,domeBody,0,0,.06,0,true),
+  tube([[0,0,.2,.225],[0,0,.235,.225]],domeBand,0,0,0,8),
+  part(ellipsoid(8,2),.2,0,.42,.03,.07,.07,domeBand),part(ellipsoid(8,2),.215,0,.42,.022,.055,.055,domeEye),part(E6S,.235,0,.42,.01,.028,.028,domePupil),
+  block(.2,0,.3,.03,.11,.016,domeBand),
 ];
 const striderJet=[
   tube([[0,0,0,.1],[.25,0,0,.07],[.55,0,0,0]],0xffb347,0,0,0,5),
@@ -253,7 +273,7 @@ const rocketParts=(axis)=>{const P=(u,r)=>axis==='x'?[u,0,0,r]:[0,0,-u,r];return
   tube([P(-.14,.04),P(.1,.04)],zipBody,0,0,0,6),tube([P(.1,.04),P(.2,0)],zipNose,0,0,0,6),tube([P(-.14,.05),P(-.08,.05)],zipFin,0,0,0,4),
   tube([P(-.14,.03),P(-.32,0)],zipFlame,0,0,0,5)];};
 const zipRocket=rocketParts('x'),zipRocketFall=rocketParts('z');
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderDome,striderJet,
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
   sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
