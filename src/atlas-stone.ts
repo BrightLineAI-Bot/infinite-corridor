@@ -30,10 +30,13 @@
 //   her (from `rest` to `max` at full range) and narrow as it comes home, the stone itself never changing size; every foe inside
 //   them takes a ring blow once a pass. Ring blows are ice: physical damage as the Great Sweep's (not melee: the full hit route
 //   with glyphHost "melee"), and each touches the Great Sweep's freeze meter (game.ts sweepFreezeHit, `freeze`), stacking as it.
-// AWAKENED (the ring volley, weapon-arts.ts AWAKENED_ARTS.moves["ring-volley"]): the awakened stone always wears its three rings,
-// and each launch throws them off in three directions (the aim and `spread` either side) instead of widening them: each flies
-// `range` tiles, piercing `pierce` foes, and never comes back; the stone grows a new set `reform` s later. Ice, as the rings'.
-// With Echo 2 too each volley ring is `echoUp` stronger; with Titan's Hunger selected, `up.share` more.
+// AWAKENED (the ring volley, weapon-arts.ts AWAKENED_ARTS.moves["ring-volley"]; Tim, 2026-12-03, follow-up: "it'll still maintain
+// the original ring structure... they'll just be two extra rings that fly off in two different directions"): the awakened stone
+// always wears its rings, and they stay on it (widening out and narrowing home as ever; her aura ring stays round her). Each
+// launch throws two EXTRA rings off in two directions (`spread` either side of the aim): each flies `range` tiles, growing with
+// its distance from her (`grow`: from `rest` to `max` tiles at full range), striking every foe inside it once (at most `pierce`),
+// then dissipates over `fade` s and is gone; it never comes back. Ice, as every ring, through the same pulse gate. With Echo 2
+// too each extra ring is `echoUp` stronger; with Titan's Hunger selected, `up.share` more.
 //
 // TITAN'S HUNGER (ATLAS.hunger; the stone's weapon art, a Lattice passive: "field:titans-hunger"): selected, the stone's hits fill
 // a hunger (`roll` a foe the stone itself strikes, `other` for the moon, shards and rings; at most `perRoll` a roll) instead of the
@@ -53,7 +56,7 @@
 // meteors, flashes, hit lists), reused. No per-frame allocation.
 import { hashSeed } from "./random.ts";
 import { SWEEP_FREEZE } from "./great-sweep.ts"; // the rings' ice: the Great Sweep's own freeze build-up (Tim, 2026-12-03)
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.ts";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
 
 export const ATLAS = Object.freeze({
   name: "Atlas Stone", key: "primary-atlas-stone", property: "titan",
@@ -100,8 +103,13 @@ export const ATLAS = Object.freeze({
   // The third ring stays round her as an aura: every `tick` s it strikes up to `cap` foes within `radius` tiles of her centre
   // (their body's edge) for `share` of a normal hit, ice as every ring. It stands `lift` tiles up (the drawing). It feeds no hunger.
   aura: Object.freeze({ radius: 1.5, tick: .5, share: .2, cap: 8, stun: .04, lift: .55 }),
-  // Awakened: each launch throws the stone's `count` rings off (the aim `spread` either side); her aura ring stays.
-  volley: Object.freeze({ count: 2, spread: .55, speed: 11, range: 5.5, radius: .5, pierce: 4, share: .45, echoUp: .15, reform: .9, life: 1, up: Object.freeze({ share: .1 }) }),
+  // Awakened (follow-up, Tim 2026-12-03): each launch throws `count` extra rings off (the aim `spread` either side); the stone
+  // keeps its own and her aura ring stays. Each grows with its distance from her (`grow`, tiles of radius: `rest` at her side,
+  // `max` at `range`; never shrinking), flies `range` tiles at `speed`, strikes at most `pierce` foes, and dissipates over `fade` s
+  // (no blows then). `life` caps a ring's whole flight and fade (s). `share` .45 -> .2 with the extras (the stone no longer gives
+  // up its pair): at .45 awakened rose 46% over Echo 2 alone at one foe; at .2 about 20% (Might 10, level 15, item power 17).
+  volley: Object.freeze({ count: 2, spread: .55, speed: 11, range: 5.5, pierce: 4, share: .2, echoUp: .15, life: 1.2, fade: .35,
+    grow: Object.freeze({ rest: .55, max: 2.1 }), up: Object.freeze({ share: .1 }) }),
   // Pulses (Tim, 2026-12-03, round 2: the passives that work on pulses and bursts work on the moon and rings): the moon's burst,
   // the shard (its flight and its burst) and every ring blow (the stone's pair, the aura, the volley, the hunger's weave) take the
   // weapon's glyphs as Echo strikes (glyphs.ts glyphHit, ctx.echo: they are the Echo glyphs' own strikes) and the on-hit Echoes
@@ -121,7 +129,7 @@ export const ATLAS = Object.freeze({
     // every `tick` s each foe within `radius` tiles of her (body edge) takes `share` of a normal hit, at most `cap` a tick, ice.
     weave: Object.freeze({ rings: 3, radius: 2.3, tick: .25, share: .3, seconds: 1.8, tilt: .62, spin: 2.6, cap: 10, stun: .05 }),
     meteors: Object.freeze({ count: 10, gap: .07, fall: .3, radius: .75, share: .3, spread: 3, stun: .1 }) }),
-  pools: Object.freeze({ shards: 6, rings: 2, meteors: 10, flashes: 12 }),
+  pools: Object.freeze({ shards: 6, rings: 4, meteors: 10, flashes: 12 }), // rings: two volleys of two in flight at once (a perfect strike soon after a throw)
   item: Object.freeze({ tier: "epic", above: 2 }), // a found stone: its tier and its power `above` the Wayfarer's level
   // Weathered grey granite with faint gold carved star-lines (Atlas bearing the heavens), a pale silver cratered moon, icy
   // blue-white rings; the hunger and the nuke in the star-lines' gold.
@@ -144,7 +152,11 @@ export const ATLAS_VIEW = Object.freeze({
   // The bands (tiles): `glow` the penumbra's width, `band` the ring's, the dark division `gap` at `gapAt` in, the bright lane
   // `lane` at `laneAt`, the glints `glint` rad long.
   band: Object.freeze({ glow: .26, glowA: .22, band: .1, bandA: .92, gap: .02, gapAt: .02, gapA: .5, lane: .03, laneAt: .022, glint: .5 }),
-  motes: 10, flyScale: .5,
+  motes: 10,
+  // The awakened volley's extra rings in flight (both views): `lift` tiles up, Standard View's `tilt` and band `width`, the floor's
+  // `glow`; Close View's `thin` models in turn as a ring dissipates (close-view-companion-models.ts: each band finer than the last).
+  // Close View rides them lower (`closeLift`): from behind her they would otherwise lie over the stone's own pair.
+  fly: Object.freeze({ lift: .55, closeLift: .2, tilt: .3, width: .85, glow: 1.2, thin: Object.freeze(["atlasRing", "atlasRingThin", "atlasRingFaint"]) }),
   shake: Object.freeze({ power: .35, ms: 220 }),
   // Her pose's held record (game.ts atlasPoseTick): one long record while the stone is over her head, refreshed before it ends;
   // close-view-hero.ts ART_POSE["atlas-carry"] rises into it over its first `rise` of the record.
@@ -194,7 +206,7 @@ const hitList = () => new Array(ATLAS.roll.hits).fill(null);
 // as it does a townsperson's body); like any body they still thin where they stand between the camera and the Wayfarer.
 const solidRecord = (rec) => { rec.view.solid = true; return rec; };
 const freshShard = () => liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, n: 0, hits: hitList() });
-const freshRing = () => solidRecord(liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, life: 0, power: 0, spin: 0, n: 0, hits: hitList() })); // solid (the flying rings): never screen-door dithered at the fog's edge (visual pass 6)
+const freshRing = () => solidRecord(liftedRecord({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, life: 0, fade: 0, r: 0, power: 0, spin: 0, n: 0, hits: hitList() })); // solid (the flying rings): never screen-door dithered at the fog's edge (visual pass 6)
 const freshMeteor = () => liftedRecord({ on: false, seq: 0, wait: 0, fall: 0, x: 0, y: 0, target: null, tid: "", power: 0 });
 const freshFlash = () => liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, dx: 0, dy: 0, kind: "" });
 export function createAtlasState(where = "") {
@@ -256,18 +268,12 @@ function blast(game, K, x, y, r, amount, now, stun, kind = "plain") {
 // A pulse's glyph and on-hit procs on foe `e` (game.ts atlasBlow asks): at most one each `icd` s a foe, `perSecond` in all.
 // The foe's last proc lives in a WeakMap (nothing kept for a foe that is gone; never saved: a reload starts its `icd` afresh).
 const PROC_AT = new WeakMap();
-export function pulseProc(game, e, now) {
-  const K = game?.atlas, P = ATLAS.pulse; if (!K || !e || typeof e !== "object") return false;
-  const last = PROC_AT.get(e); if (Number.isFinite(last) && now - last < P.icd * 1000 && now >= last) return false;
-  if (!(K.budget >= 1)) return false;
-  K.budget -= 1; PROC_AT.set(e, now); return true;
-}
+export const pulseProc = (game, e, now) => pulseGate(game?.atlas, ATLAS.pulse, PROC_AT, e, now); // sky-hammer.ts's shared gate (the Sky Crash's novas use it too)
 // Burst scale (Charged Air, armour burst radius: game.ts atlasBurstScale) and the Volatile burst a moon's or shard's burst throws.
 const burstScale = (game, now) => Math.max(.5, Math.min(3, Number(typeof game.atlasBurstScale === "function" ? game.atlasBurstScale(now) : 1) || 1));
 function volatileBurst(game, x, y, amount, now) {
-  const v = typeof game.atlasVolatile === "function" ? game.atlasVolatile() : null; if (!v || !v.on || typeof game.glyphWorld !== "function") return false;
-  const P = ATLAS.pulse.volatile, k = v.comet ? 1.5 : 1, r = P.radius * (v.comet ? 1.6 : 1) * burstScale(game, now);
-  game.glyphWorld(now).blast(x, y, r, Math.max(1, Math.round(amount * P.share * k)), { burst: true, chained: true }); return true;
+  const v = typeof game.atlasVolatile === "function" ? game.atlasVolatile() : null;
+  return pulseVolatile(game, v, ATLAS.pulse.volatile, burstScale(game, now), x, y, amount, now);
 }
 
 // ---------------------------------------------------------------- Attack (game.ts atlasPress): send, recall, the perfect strike
@@ -306,7 +312,7 @@ function launch(game, K, now, d, power, range, kind) {
   }
   S.mode = "out"; S.liftT = 0; S.air = 9; S.born = 0; // pushed on from where she met it
   flash(K, perfect ? "perfect" : "push", S.x, S.y, perfect ? P.ring.radius : P.ring.radius * .7, perfect ? P.ring.life : P.ring.life * .8, S.dx, S.dy); // the impulse
-  if (awakenedStone(game) && K.rings.cool <= 0) volley(game, K, now);
+  if (awakenedStone(game)) volley(game, K, now);
   return true;
 }
 // The throw lets go: the stone leaves her hands `release` tiles ahead, falling to the floor (and bouncing once) as it rolls.
@@ -324,7 +330,7 @@ export const atlasCarryLight = (game) => { if (!atlasWorn(game?.save)) return 1;
 function release(game, K, now) {
   const S = K.stone, p = game.player, T = ATLAS.throw; S.mode = "out"; S.liftT = 0; S.air = 0; S.born = 0; K.thrown = (K.thrown + 1) % 1e9; // game.ts atlasPoseTick: her throw
   S.x = cx(p) + S.dx * T.release; S.y = cy(p) + S.dy * T.release; flash(K, "throw", S.x, S.y, ATLAS.stone.radius, .28, S.dx, S.dy); // the rush of the throw
-  if (awakenedStone(game) && K.rings.cool <= 0) volley(game, K, now);
+  if (awakenedStone(game)) volley(game, K, now);
 }
 // Its centre's height above where it rests (presentation only): held overhead, falling from the throw, the one bounce.
 export function stoneHeight(S) {
@@ -344,14 +350,18 @@ export function launchStone(game, now, d, power, range = ATLAS.roll.range) {
   if (!launch(game, K, now, d, power, range, "rest")) return false; release(game, K, now); return true;
 }
 function turnAbout(K) { const S = K.stone; S.mode = "turn"; S.turnT = ATLAS.roll.turn; S.recall = false; clearHits(S); clearHits(K.rings); K.gain = Math.min(K.gain, ATLAS.hunger.perRoll); }
-// The awakened ring volley: the stone's rings thrown off along the aim, `spread` either side; they never come back. Her aura stays.
+// The awakened ring volley: two extra rings thrown off from the stone, `spread` either side of the aim; they never come back. The
+// stone keeps its own rings and her aura stays. The oldest ring in the pool gives way when it is full.
+// An extra ring's radius `d` tiles from her (never past `max`).
+export const volleyRadius = (d) => { const G = ATLAS.volley.grow, k = Math.max(0, Math.min(1, (Number(d) || 0) / ATLAS.volley.range)); return G.rest + (G.max - G.rest) * k; };
 function volley(game, K, now) {
   const V = ATLAS.volley, S = K.stone, up = typeof game.atlasVolleyUp === "function" && game.atlasVolleyUp(), share = V.share * (1 + (atlasEchoes(game) >= 2 ? V.echoUp : 0) + (up ? V.up.share : 0)), a0 = Math.atan2(S.dy, S.dx);
   for (let i = 0; i < V.count; i++) {
     const q = oldest(K.flying, (o) => o.on), a = a0 + (V.count > 1 ? (i / (V.count - 1) * 2 - 1) : 0) * V.spread; K.seq = (K.seq + 1) % 1e9;
-    Object.assign(q, { on: true, seq: K.seq, x: S.x, y: S.y, dx: Math.cos(a), dy: Math.sin(a), left: V.range, life: V.life, power: S.power * share, spin: i * 2.1 }); clearHits(q);
+    const p = game.player, d0 = p ? Math.hypot(S.x - cx(p), S.y - cy(p)) : 0;
+    Object.assign(q, { on: true, seq: K.seq, x: S.x, y: S.y, dx: Math.cos(a), dy: Math.sin(a), left: V.range, life: V.life, fade: 0, r: volleyRadius(d0), power: S.power * share, spin: i * 2.1 }); clearHits(q);
   }
-  K.rings.cool = V.reform; void now;
+  void now;
 }
 
 // ---------------------------------------------------------------- Titan's Hunger (weapon-arts.ts -> game.ts atlasConsumeBegin)
@@ -540,23 +550,28 @@ function tickShard(game, K, q, t, now) {
   }
 }
 function endShard(game, K, q, now) { const B = ATLAS.shard.burst, br = B.radius * burstScale(game, now); q.on = false; blast(game, K, q.x, q.y, br, q.power * B.share, now, ATLAS.shard.stun, "pulse"); flash(K, "shard", q.x, q.y, br, .4); volatileBurst(game, q.x, q.y, q.power * B.share, now); clearHits(q); }
+// An extra ring in flight: it grows with its distance from her (never shrinking) and strikes every foe inside it once (at most
+// `pierce`); at the end of its range (or a wall) it dissipates over `fade` s, drifting on and widening a little, and is gone.
 function tickRing(game, K, q, t, now) {
-  const V = ATLAS.volley; q.spin = (q.spin + 9 * t) % (Math.PI * 2);
+  const V = ATLAS.volley, p = game.player; q.spin = (q.spin + 9 * t) % (Math.PI * 2);
   q.life -= t; if (!(q.life > 0)) { endRing(K, q); return; }
+  if (q.fade > 0) { q.fade = Math.max(0, q.fade - t); q.r = Math.min(V.grow.max * 1.15, q.r + V.grow.max * .3 * t); q.x += q.dx * V.speed * .25 * t; q.y += q.dy * V.speed * .25 * t; if (!(q.fade > 0)) endRing(K, q); return; }
   const step = V.speed * t, n = Math.max(1, Math.ceil(step / ATLAS.roll.step)), d = Math.min(q.left, step) / n;
   for (let i = 0; i < n && q.on; i++) {
     const x1 = q.x + q.dx * d, y1 = q.y + q.dy * d;
-    if (!open(game, x1, y1)) { endRing(K, q); return; }
+    if (!open(game, x1, y1)) { dissipate(K, q); return; }
+    if (p) q.r = Math.max(q.r, volleyRadius(Math.hypot(x1 - cx(p), y1 - cy(p))));
     for (const e of game.enemies || []) {
       if (q.n >= V.pierce) break; if (!foeOk(game, e) || seen(q, e.id)) continue;
-      if (segDist(fx(e), fy(e), q.x, q.y, x1, y1) > V.radius + bodyR(e)) continue;
+      if (segDist(fx(e), fy(e), q.x, q.y, x1, y1) > q.r + pad(e) + .15) continue; // inside the ring, as the stone's own
       mark(q, e.id); strike(game, K, e, q.power, now, "ring", ATLAS.rings.stun);
     }
     q.x = x1; q.y = y1; q.left -= d;
-    if (q.left <= 1e-6 || q.n >= V.pierce) { endRing(K, q); return; }
+    if (q.left <= 1e-6) { dissipate(K, q); return; }
   }
 }
-function endRing(K, q) { if (q.on) flash(K, "ring", q.x, q.y, .55, .35); q.on = false; clearHits(q); }
+function dissipate(K, q) { q.left = 0; q.fade = ATLAS.volley.fade; flash(K, "ring", q.x, q.y, Math.min(1.2, q.r * .5), .35); }
+function endRing(K, q) { q.on = false; q.fade = 0; clearHits(q); }
 function tickMeteor(game, K, q, t, now) {
   const M = ATLAS.hunger.meteors;
   if (q.target && foeOk(game, q.target)) { q.x += (fx(q.target) - q.x) * Math.min(1, 10 * t); q.y += (fy(q.target) - q.y) * Math.min(1, 10 * t); } // tracking its foe as it falls
@@ -580,7 +595,7 @@ export function tickAtlas(game, dt, now) {
   const mx = cx(p) - K.lx, my = cy(p) - K.ly, mm = Math.hypot(mx, my);
   if (Number.isFinite(mm) && mm > 1e-3 && mm < 2) { K.hx = mx / mm; K.hy = my / mm; } K.lx = cx(p); K.ly = cy(p);
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
-  K.budget = Math.min(ATLAS.pulse.burst, (Number(K.budget) || 0) + ATLAS.pulse.perSecond * t);
+  refillPulse(K, ATLAS.pulse, t);
   if ((K.stone.mode === "carry" || K.stone.mode === "lift") && (now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0))) setDown(game, K, now); // a dodge or a knockdown: set down at her side
   tickStone(game, K, t, now);
   tickAuras(game, K, t, now);
@@ -603,7 +618,7 @@ export function savedAtlas(game, now = Number(game?.lastUpdateNow) || 0) {
     stone: { mode: S.mode, x: Number.isFinite(S.x) ? r3(S.x) : null, y: Number.isFinite(S.y) ? r3(S.y) : null, dx: r3(S.dx), dy: r3(S.dy), left: r3(S.left), trav: r3(S.trav), recall: S.recall, turnT: r3(S.turnT), range: r3(S.range), roll: r3(S.roll % (Math.PI * 2)), power: r3(S.power), backT: r3(S.backT), born: r3(S.born), liftT: r3(S.liftT), air: r3(S.air), spent: S.spent, hits: ids(S) },
     moon: { on: K.moon.on, a: r3(K.moon.a), cool: r3(K.moon.cool) }, rings: { r: r3(K.rings.r), cool: r3(K.rings.cool), spin: r3(K.rings.spin), hits: ids(K.rings) },
     shards: K.shards.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), power: r3(q.power), hits: ids(q) })),
-    flying: K.flying.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), life: r3(q.life), power: r3(q.power), spin: r3(q.spin), hits: ids(q) })),
+    flying: K.flying.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), life: r3(q.life), fade: r3(q.fade), r: r3(q.r), power: r3(q.power), spin: r3(q.spin), hits: ids(q) })),
     meteors: K.meteors.filter((q) => q.on).map((q) => ({ fall: r3(q.fall), x: r3(q.x), y: r3(q.y), tid: q.tid, power: r3(q.power) })),
     consume: C.on ? { t: r3(C.t), x: r3(C.x), y: r3(C.y), power: r3(C.power), rr: r3(C.rr), nuked: C.nuked, fired: C.fired, next: r3(C.next), weaveT: r3(C.weaveT), tick: r3(C.tick), tid: C.tid } : null };
   return out;
@@ -625,10 +640,10 @@ export function restoreAtlas(game, r, now = Number(game?.lastUpdateNow) || 0) {
     S.range = num(s.range, 1, R.range * 4, R.range); S.left = num(s.left, 0, S.range); S.trav = num(s.trav, 0, S.range); S.recall = s.recall === true; S.turnT = num(s.turnT, 0, R.turn); S.roll = num(s.roll, -1e3, 1e3); S.power = num(s.power, 0, 1e9); S.backT = num(s.backT, 0, R.maxBack); S.born = num(s.born, 0, ATLAS.stone.born); S.liftT = num(s.liftT, 0, ATLAS.throw.liftMs / 1000); S.air = num(s.air, 0, 9, 9); S.spent = s.spent === true; S.z = stoneHeight(S); fillHits(S, s.hits);
   }
   if (plain(r.moon)) { K.moon.on = r.moon.on !== false; K.moon.a = num(r.moon.a, 0, Math.PI * 2); K.moon.cool = num(r.moon.cool, 0, ATLAS.moon.reform); }
-  if (plain(r.rings)) { K.rings.r = num(r.rings.r, 0, ATLAS.rings.max, ATLAS.rings.rest); K.rings.cool = num(r.rings.cool, 0, ATLAS.volley.reform); K.rings.spin = num(r.rings.spin, 0, Math.PI * 2); fillHits(K.rings, r.rings.hits); }
+  if (plain(r.rings)) { K.rings.r = num(r.rings.r, 0, ATLAS.rings.max, ATLAS.rings.rest); K.rings.cool = 0; /* the stone keeps its rings through a volley now (an older record's re-forming wait is dropped) */ K.rings.spin = num(r.rings.spin, 0, Math.PI * 2); fillHits(K.rings, r.rings.hits); }
   for (const [i, q] of (Array.isArray(r.shards) ? r.shards : []).slice(0, K.shards.length).entries()) { if (!plain(q) || ![q.x, q.y, q.dx, q.dy].every(Number.isFinite)) continue; const o = K.shards[i]; Object.assign(o, { on: true, seq: ++K.seq, x: q.x, y: q.y, dx: q.dx, dy: q.dy, left: num(q.left, 0, ATLAS.shard.range), power: num(q.power, 0, 1e9) }); fillHits(o, q.hits); }
   for (const [i, q] of (Array.isArray(r.flying) ? r.flying : []).slice(0, K.flying.length).entries()) { if (!plain(q) || ![q.x, q.y, q.dx, q.dy].every(Number.isFinite)) continue; const o = K.flying[i], tid = typeof q.tid === "string" ? q.tid : "";
-    Object.assign(o, { on: true, seq: ++K.seq, x: q.x, y: q.y, dx: q.dx, dy: q.dy, left: num(q.left, 0, 50), life: num(q.life, 0, ATLAS.volley.life), power: num(q.power, 0, 1e9), spin: num(q.spin, 0, Math.PI * 2) }); fillHits(o, q.hits); }
+    Object.assign(o, { on: true, seq: ++K.seq, x: q.x, y: q.y, dx: q.dx, dy: q.dy, left: num(q.left, 0, 50), life: num(q.life, 0, ATLAS.volley.life), fade: num(q.fade, 0, ATLAS.volley.fade), r: num(q.r, ATLAS.volley.grow.rest, ATLAS.volley.grow.max * 1.15, ATLAS.volley.grow.rest), power: num(q.power, 0, 1e9), spin: num(q.spin, 0, Math.PI * 2) }); fillHits(o, q.hits); }
   for (const [i, q] of (Array.isArray(r.meteors) ? r.meteors : []).slice(0, K.meteors.length).entries()) { if (!plain(q) || !Number.isFinite(q.x) || !Number.isFinite(q.y)) continue; const o = K.meteors[i], tid = typeof q.tid === "string" ? q.tid : "";
     Object.assign(o, { on: true, seq: ++K.seq, wait: 0, fall: num(q.fall, 0, ATLAS.hunger.meteors.fall), x: q.x, y: q.y, tid, target: foeById(game, tid), power: num(q.power, 0, 1e9) }); }
   const c = r.consume; if (plain(c) && Number.isFinite(c.x) && Number.isFinite(c.y)) { const H = ATLAS.hunger, C = K.consume, tid = typeof c.tid === "string" ? c.tid : "";
@@ -865,10 +880,13 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
       const lift = s * .45 * up, len = s * .7; ctx.globalAlpha = .35; ctx.strokeStyle = L.ringGlow; ctx.lineWidth = Math.max(3, s * .12); ctx.beginPath(); ctx.moveTo(x - q.dx * len, y - q.dy * len - lift); ctx.lineTo(x, y - lift); ctx.stroke();
       ctx.globalAlpha = .9; ctx.strokeStyle = L.moonHi; ctx.lineWidth = Math.max(1.5, s * .05); ctx.stroke();
       ctx.save(); ctx.translate(x, y - lift); ctx.rotate(a); ctx.globalAlpha = 1; ctx.fillStyle = L.moon; ctx.beginPath(); ctx.moveTo(s * .16, 0); ctx.lineTo(0, s * .09); ctx.lineTo(-s * .12, s * .02); ctx.lineTo(-s * .05, -s * .08); ctx.closePath(); ctx.fill(); ctx.strokeStyle = L.moonDark; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
-    for (const q of K.flying) { if (!q.on) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT), sc = ATLAS_VIEW.flyScale;
-      if (liftedView(floor, q, "atlasRing", q.x, q.y, .55, still ? 0 : q.spin, sc, 1, t)) { ctx.globalAlpha = .2; ctx.fillStyle = L.ringGlow; ctx.beginPath(); ctx.ellipse(x, y, s * sc, s * sc * .4, 0, 0, 7); ctx.fill(); continue; }
-      const lift = s * .5 * up; ctx.globalAlpha = .3; ctx.strokeStyle = L.ringGlow; ctx.lineWidth = Math.max(2, s * .1); ctx.beginPath(); ctx.moveTo(x - q.dx * s * .9, y - q.dy * s * .9 - lift); ctx.lineTo(x, y - lift); ctx.stroke(); // its trail of frost
-      drawRingBand(ctx, x, y - lift, s, sc, .35, Math.atan2(q.dy, q.dx) + Math.PI / 2, 0, 1, still ? 1 : q.spin, .8); }
+    for (const q of K.flying) { if (!q.on) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT), F = ATLAS_VIEW.fly, fk = q.fade > 0 ? q.fade / ATLAS.volley.fade : 1, R = Math.max(.1, Number(q.r) || ATLAS.volley.grow.rest);
+      ringGlow(ctx, x, y, s, R, F.glow * fk); // its frost light on the floor, fading as it dissipates
+      if (floor) { // Close View: a solid lit band (never alpha: a faded model dithers); dissipating, it thins through the fade models and sinks
+        const stage = fk >= 1 ? 0 : Math.min(F.thin.length - 1, Math.floor((1 - fk) * F.thin.length));
+        if (liftedView(floor, q, F.thin[stage], q.x, q.y, F.closeLift * (.4 + .6 * fk), still ? 0 : q.spin * .2, R, 1, t)) continue; }
+      const lift = s * F.lift * up; ctx.globalAlpha = .3 * fk; ctx.strokeStyle = L.ringGlow; ctx.lineWidth = Math.max(2, s * .1); ctx.beginPath(); ctx.moveTo(x - q.dx * s * .9, y - q.dy * s * .9 - lift); ctx.lineTo(x, y - lift); ctx.stroke(); // its trail of frost
+      drawRingBand(ctx, x, y - lift, s, R, F.tilt, Math.atan2(q.dy, q.dx) + Math.PI / 2, 0, fk, still ? 1 : q.spin, F.width * (.4 + .6 * fk)); }
     for (const q of K.meteors) { if (!q.on) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT), M = ATLAS.hunger.meteors, k = Math.max(0, q.fall / M.fall), h = V.meteorHeight * k;
       ctx.globalAlpha = .25 + .4 * (1 - k); ctx.strokeStyle = "#ffb35a"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(x, y, M.radius * s * (.4 + .6 * (1 - k)), M.radius * s * .62 * (.4 + .6 * (1 - k)), 0, 0, 7); ctx.stroke(); // where it lands
       if (liftedView(floor, q, "atlasMeteor", q.x, q.y, h, 0, 1, 1, t)) continue;

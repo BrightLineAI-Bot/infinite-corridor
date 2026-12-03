@@ -222,7 +222,7 @@ const AWAKE_HINTS = { fissure: "Fissure: every third swing cracks the ground ahe
   "cripple-clones": "Cripple clones: every third lash calls a spectral copy of you that lashes crippled foes.",
   "starfall-wave": "Starfall wave: every third slam rolls a wave of light forward through every foe.",
   "technomancers-edge": `Technomancer's Edge: every chop leaves a crystalline slash in the air (up to ${EDGE.pool}).`,
-  "ring-volley": "Ring volley: every launch throws the stone's three rings off in three directions; a new set grows round it." };
+  "ring-volley": "Ring volley: each launch throws two extra rings that grow as they fly, then fade; the stone keeps its own." };
 for (const [id, arch, w] of [["fissure", ["brawler"], "Verge Cleaver"], ["returning-blades", ["blade"], "Fourfold Daggers"], ["lance", ["blade"], "Cinder Pike"], ["roundhouse", ["brawler"], "Iron Fists"], ["spell-runes", ["spellblade"], "Salvage Blade"], ["cripple-clones", ["blade"], "Driver's Whip"], ["starfall-wave", ["brawler", "spellblade"], "Sky Crash"], ["technomancers-edge", ["brawler", "blade"], "Sentinel Rig"], ["ring-volley", ["brawler"], "Atlas Stone"]]) {
   const m = AWAKENED_ARTS.moves[id];
   awake(id, m?.name, arch, AWAKE_HINTS[id], AWAKE(w), null, ["awakened", id]);

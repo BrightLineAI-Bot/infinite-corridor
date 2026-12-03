@@ -32,6 +32,7 @@
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
 import { weaponKey } from "./items.ts";
+import { perfectLo, perfectHi } from "./glyphs.ts"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.ts"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
 import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.ts"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
@@ -153,10 +154,11 @@ export const AWAKENED_ARTS = Object.freeze({
     // swing has nothing more of its own (awakened-arts.ts awakenedSwing takes it, so no crescent). Up: nothing more with Broil.
     "technomancers-edge": Object.freeze({ weapon: "sentinel-rig", passive: "broil", name: EDGE.name, text: `every arm chop leaves a crystalline blue slash hanging in the air for ${EDGE.life} s (up to ${EDGE.pool}); a foe that touches it is cut, again every ${EDGE.tick} s`, share: EDGE.share, everyChop: true,
       up: Object.freeze({ share: 0 }) }),
-    // The Atlas Stone (Tim, 2026-12-03): on every launch the stone's three rings fly off along the aim and `spread` either side and
-    // never come back; a new set grows `reform` s later (atlas-stone.ts ATLAS.volley holds the numbers and throws them, so every
-    // launch, not every third: awakenedSwing has nothing to do). Up: with Titan's Hunger selected, `up.share` more.
-    "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws the stone's two rings off in two directions; they never come back, and a new pair grows round the stone (your own ring stays)", share: ATLAS.volley.share, everyChop: true,
+    // The Atlas Stone (Tim, 2026-12-03; follow-up the same day): on every launch two extra rings fly off `spread` either side of
+    // the aim, growing with their distance from her, and dissipate; the stone keeps its own rings (atlas-stone.ts ATLAS.volley
+    // holds the numbers and throws them, so every launch, not every third: awakenedSwing has nothing to do). Up: with Titan's
+    // Hunger selected, `up.share` more.
+    "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws two extra rings off in two directions, growing as they fly from you until they dissipate; the stone keeps its own rings (and your own ring stays)", share: ATLAS.volley.share, everyChop: true,
       up: ATLAS.volley.up }),
   }),
   pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
@@ -176,13 +178,14 @@ export function awakenedFor(save) {
 export const awakenedUp = (save, id) => !!id && awakenedFor(save) === id && artFor(save) === AWAKENED_ARTS.moves[id].passive;
 
 // ---------------------------------------------------------------- pure rules
-export function artWindow(held) {
+// `widen`: Gathered Breath's window (game.ts chargeWindow; glyphs.ts CHARGE_GLYPH.window), widened about its middle.
+export function artWindow(held, widen = 1) {
   const C = WEAPON_ARTS.charge, h = Number(held) || 0;
-  return h >= C.max ? "overcharge" : h < C.perfect[0] ? "early" : h <= C.perfect[1] ? "perfect" : "late";
+  return h >= C.max ? "overcharge" : h < perfectLo(C.perfect[0], C.perfect[1], widen) ? "early" : h <= perfectHi(C.perfect[0], C.perfect[1], widen) ? "perfect" : "late";
 }
 // The release's share of a normal hit for a charge held `held` s (after the grace).
-export function artShare(held) {
-  const C = WEAPON_ARTS.charge, h = Math.max(0, Number(held) || 0), w = artWindow(h);
+export function artShare(held, widen = 1) {
+  const C = WEAPON_ARTS.charge, h = Math.max(0, Number(held) || 0), w = artWindow(h, widen);
   if (w === "early") return C.early[0] + (C.early[1] - C.early[0]) * Math.min(1, h / C.perfect[0]);
   return w === "perfect" ? C.perfectShare : w === "late" ? C.late : C.overcharge;
 }
@@ -319,7 +322,7 @@ function burst(game, x, y, r, amount, stun, knock, now) {
   return n;
 }
 function release(game, now, held) {
-  const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, w = artWindow(held), share = artShare(held), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
+  const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, w = artWindow(held, wd), share = artShare(held, wd), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
   if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
   K.armed = false; K.presses = 0;
@@ -485,8 +488,8 @@ export function tickWeaponArts(game, dt, now, held) {
 }
 
 // ---------------------------------------------------------------- presentation (standard view; Close View draws it on the floor)
-function ring(ctx, x, y, R, held, C, still, t) {
-  const W = WEAPON_ARTS.charge, top = -Math.PI / 2, k = artFill(held), w = artWindow(held), a0 = top + Math.PI * 2 * W.perfect[0] / W.max, a1 = top + Math.PI * 2 * W.perfect[1] / W.max;
+function ring(ctx, x, y, R, held, C, still, t, wd = 1) { // `wd`: Gathered Breath's wider window, drawn as it is judged
+  const W = WEAPON_ARTS.charge, top = -Math.PI / 2, k = artFill(held), w = artWindow(held, wd), a0 = top + Math.PI * 2 * perfectLo(W.perfect[0], W.perfect[1], wd) / W.max, a1 = top + Math.PI * 2 * perfectHi(W.perfect[0], W.perfect[1], wd) / W.max;
   ctx.lineCap = "butt"; ctx.globalAlpha = .45; ctx.strokeStyle = C.track; ctx.lineWidth = Math.max(3, R * .12); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
   ctx.globalAlpha = .95; ctx.strokeStyle = C.perfect; ctx.beginPath(); ctx.arc(x, y, R, a0, a1); ctx.stroke();
   ctx.strokeStyle = w === "perfect" ? C.perfect : C.ring; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R, top, top + Math.PI * 2 * k); ctx.stroke();
@@ -534,7 +537,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
     const [px, py] = toScreen(centre(game));
     if (K.hold.on) { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
       if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
-      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t); }
+      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand
       ctx.globalAlpha = .9 * k; ctx.fillStyle = C.glint; star(ctx, gx, gy, s * .13 * k); ctx.globalAlpha = .3 * k; ctx.beginPath(); ctx.arc(gx, gy, s * .12, 0, 7); ctx.fill(); }
   } finally { ctx.restore(); }

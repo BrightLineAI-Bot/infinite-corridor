@@ -3,7 +3,7 @@
 // minimum distance; a press as it comes home within her striking range kicks it straight back out with a stacking damage buff
 // (the perfect strike; the range widens with her melee reach). Echo 1: a
 // moon that bursts into a piercing meteor shard; Echo 2: rings that widen with distance, ice (the Great Sweep's freeze).
-// Awakened: the rings fly off in three directions each launch and grow back. Titan's Hunger: hits fill a hunger; full, a held
+// Awakened: the stone keeps its rings and two extra rings fly off each launch, growing, then dissipate. Titan's Hunger: hits fill a hunger; full, a held
 // Attack consumes the stone (a blast, the rings at her target, a rain of meteors), then it all comes back. Numbers: ATLAS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -176,13 +176,13 @@ test('the rings (two Echo glyphs): they widen with distance and narrow home, ice
   assert.ok(freeze > 0); assert.equal(ATLAS.stone.radius, .62);
 });
 
-test('awakened: each launch throws the stone\'s two rings off in two directions; they never come back and grow again round the stone; her aura ring stays', () => {
+test('awakened: each launch throws two extra rings off in two directions; they grow as they fly, never come back and dissipate; the stone keeps its rings; her aura ring stays', () => {
   const { g, clock } = arena({ awake: true, foes: [[3, 0], [2.5, 1.6], [2.5, -1.6], [-1, .3]] }); assert.equal(awakenedFor(g.save), 'ring-volley');
   const log = spy(g); send(g, clock); const fly = g.atlas.flying.filter((q: any) => q.on); assert.equal(fly.length, ATLAS.volley.count); assert.equal(ATLAS.volley.count, 2);
   const angles = fly.map((q: any) => Math.atan2(q.dy, q.dx)).sort((a: number, b: number) => a - b); assert.ok(Math.abs(angles[0] + ATLAS.volley.spread) < 1e-9 && Math.abs(angles[1] - ATLAS.volley.spread) < 1e-9, 'either side of the aim');
-  assert.equal(g.atlas.rings.cool, ATLAS.volley.reform, 'the stone is bare'); const d0 = fly.map((q: any) => Math.hypot(q.x - cx(g), q.y - cy(g)));
-  idle(g, clock, 10); fly.forEach((q: any, i: number) => { if (q.on) assert.ok(Math.hypot(q.x - cx(g), q.y - cy(g)) > d0[i], 'flying away, never back'); });
-  idle(g, clock, 60); assert.ok(log.some((q) => q.kind === 'ring' && q.id === 'foe-3'), 'her aura ring stays and strikes the foe behind her'); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 0, 'gone'); assert.equal(g.atlas.rings.cool, 0, 'grown back');
+  assert.equal(g.atlas.rings.cool, 0, 'the stone keeps its rings'); const d0 = fly.map((q: any) => Math.hypot(q.x - cx(g), q.y - cy(g))), r0 = fly.map((q: any) => q.r);
+  idle(g, clock, 10); fly.forEach((q: any, i: number) => { if (q.on) { assert.ok(Math.hypot(q.x - cx(g), q.y - cy(g)) > d0[i], 'flying away, never back'); assert.ok(q.r > r0[i], 'growing as it goes'); } });
+  idle(g, clock, 60); assert.ok(log.some((q) => q.kind === 'ring' && q.id === 'foe-3'), 'her aura ring stays and strikes the foe behind her'); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 0, 'dissipated'); assert.equal(g.atlas.rings.cool, 0, 'the stone never lost its rings');
   assert.ok(new Set(log.filter((q) => q.kind === 'ring' && q.id !== 'foe-3').map((q) => q.id)).size >= 2, 'the volley strikes on its lines');
   assert.equal(send(g, clock), 'launch'); assert.equal(g.atlas.flying.filter((q: any) => q.on).length, 2, 'the next launch: a new volley');
 });

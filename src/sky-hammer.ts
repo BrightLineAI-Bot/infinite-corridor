@@ -18,7 +18,10 @@
 // ECHO GLYPHS (SKY_HAMMER.echoes): each Echo glyph in the hammer (up to `max`) adds an afterimage hammer that falls on the same
 // spot `firstMs` (then `gapMs` more) after the slam, at the Echo's share (`shares`), as the Iron Fists' afterimage punches do. An
 // afterimage is an Echo copy (no new hit; no stagger) and raises no spears; instead each makes a small nova round the Wayfarer
-// (`nova`: magic, `share` of the magic power, within `radius`).
+// (`nova`: magic, `share` of the magic power, within `radius`). The novas are pulses (Tim, 2026-12-03, follow-up: the Atlas
+// Stone's route): each foe a nova strikes takes the weapon's glyphs as Echo strikes and the on-hit Echoes (game.ts hammerNova,
+// a source that is not melee), through the pulse gate below on the novas' own table (`pulse`: a per-foe `icd`, a `perSecond`
+// budget saved up to `burst`); a nova that strikes throws one Volatile burst with Volatile in the hammer (Comet: PULSE_COMET).
 //
 // AWAKENED (the Starfall wave, weapon-arts.ts AWAKENED_ARTS.moves["starfall-wave"]): every third slam also rolls a wave of light
 // forward, the Blunderbuss's great Arc Wave crescent (tool-forms.ts arcWaveTouches; game.ts launchStarWave), `wave.share` of the
@@ -58,6 +61,11 @@ export const SKY_HAMMER = Object.freeze({
   magic: Object.freeze({ base: 8 }), // the weapon's magic power: `base` + the magic channel's bonus (the blend), × glyph damage × armour spell damage
   spears: Object.freeze({ count: 3, share: .7, ring: .7, rise: .16, speed: 12, turn: 9, seek: 7, radius: .34, maxHits: 6, after: 1.6, life: 1.6, stun: .06 }),
   echoes: Object.freeze({ max: 2, firstMs: 150, gapMs: 140, shares: Object.freeze([.5, .3]), fall: .26, nova: Object.freeze({ radius: 1.7, share: .4, stun: .08 }) }),
+  // The novas' pulse gate (pulseGate below; follow-up 2026-12-03): their glyph and on-hit procs reach a foe at most once each
+  // `icd` s (shorter than the stone's: the two afterimages fall `gapMs` apart) and `perSecond` in all, `burst` saved up; a nova
+  // past either still lands its damage. `volatile`: the one Volatile burst a striking nova throws round her (`radius` tiles,
+  // `share` of the nova's blow; Charged Air and armour burst radius widen it, game.ts hammerBurstScale).
+  pulse: Object.freeze({ icd: .1, perSecond: 6, burst: 6, volatile: Object.freeze({ radius: 1.2, share: .5 }) }),
   wave: Object.freeze({ share: .8, speed: 8.5, range: 6.5, half: 1.15, pierce: 16, color: "#ffc93c", up: Object.freeze({ half: 1.5, share: .15 }) }), // `share` of the magic power: at the crescent's weight (weapon-arts.ts AWAKENED_ARTS balance pass)
   crater: Object.freeze({ radius: 2.2, share: 1, spears: 6, spearShare: .6, ring: 1.3, stun: .5, knock: .4, poseMs: 640,
     wrath: Object.freeze({ perShare: 1, cap: 1 }) }), // +1% slam damage per 1% of maximum health taken while charging, up to +100%
@@ -106,6 +114,30 @@ export const SKY_HAMMER_FIND = Object.freeze({
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+
+// ---------------------------------------------------------------- the pulse gate (shared: atlas-stone.ts pulseProc, the novas)
+// A pulse (a burst, a ring, a nova) takes the glyphs as Echo strikes and the on-hit Echoes only through this gate: foe `e` at most
+// once each `P.icd` s (its last proc in `procAt`, a WeakMap: nothing kept for a foe that is gone, never saved) and `K.budget`
+// procs in all, refilled `P.perSecond` a second up to `P.burst` (refillPulse, every frame). True when the proc goes through.
+export function pulseGate(K, P, procAt, e, now) {
+  if (!K || !e || typeof e !== "object") return false;
+  const last = procAt.get(e); if (Number.isFinite(last) && now - last < P.icd * 1000 && now >= last) return false;
+  if (!(K.budget >= 1)) return false;
+  K.budget -= 1; procAt.set(e, now); return true;
+}
+export const refillPulse = (K, P, t) => { K.budget = Math.min(P.burst, (Number(K.budget) || 0) + P.perSecond * t); };
+// Glyphs.ts Comet on a pulse's Volatile burst: `radius` times as wide, `damage` times as strong.
+export const PULSE_COMET = Object.freeze({ radius: 1.6, damage: 1.5 });
+// One Volatile burst at (x, y): `v` the host's Volatile ({ on, comet }, or null), `P` its table ({ radius, share }), `scale` the
+// burst radius (Charged Air, armour), `amount` the blow it bursts from. True when it burst.
+export function pulseVolatile(game, v, P, scale, x, y, amount, now) {
+  if (!v || !v.on || typeof game?.glyphWorld !== "function") return false;
+  const k = v.comet ? PULSE_COMET.damage : 1, r = P.radius * (v.comet ? PULSE_COMET.radius : 1) * scale;
+  game.glyphWorld(now).blast(x, y, r, Math.max(1, Math.round(amount * P.share * k)), { burst: true, chained: true }); return true;
+}
+// The novas' gate (game.ts hammerNova asks), on the hammer's own budget and table.
+const NOVA_AT = new WeakMap();
+export const novaProc = (game, e, now) => pulseGate(game?.skyHammer, SKY_HAMMER.pulse, NOVA_AT, e, now);
 export const isSkyHammer = (item) => !!item && (item.id === SKY_HAMMER.key || item.name === SKY_HAMMER.name || String(item.id || "").startsWith(`${SKY_HAMMER.key}-`));
 
 // ---------------------------------------------------------------- tiered finds (shared with storm-winder.ts)
@@ -226,7 +258,7 @@ const freshHammer = () => withView({ on: false, seq: 0, fired: false, wait: 0, l
 const freshFlash = () => withView({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "", wrath: 0 }, null);
 export function createHammerPools(where = "") {
   const P = SKY_HAMMER.pools;
-  return { where, seq: 0, swings: 0,
+  return { where, seq: 0, swings: 0, budget: SKY_HAMMER.pulse.burst, // the novas' pulse budget (pulseGate)
     slam: { on: false, left: 0, dx: 1, dy: 0, power: 0, magic: 0, at: 0, swing: 0 },
     senses: { n: 0, idle: 0 },
     spears: Array.from({ length: P.spears }, freshSpear), hammers: Array.from({ length: P.hammers }, freshHammer),
@@ -316,14 +348,17 @@ export function landSlam(game, now) {
   if (typeof game.hammerAwakened === "function") game.hammerAwakened(now, S.dx, S.dy, first);
   return struck;
 }
-// An afterimage hammer comes down: an Echo copy of the slam on its spot and a nova round the Wayfarer. No spears.
+// An afterimage hammer comes down: an Echo copy of the slam on its spot and a nova round the Wayfarer. No spears. The nova is a
+// pulse (game.ts hammerNova: the glyphs as Echo strikes and the on-hit Echoes through novaProc); striking, it throws one Volatile.
 function fireAfterimage(game, h, now) {
   const K = game.skyHammer, H = SKY_HAMMER.slam, E = SKY_HAMMER.echoes, p = game.player, ox = p.x + .5, oy = p.y + .45;
+  const blow = typeof game.hammerNova === "function" ? "hammerNova" : typeof game.hammerMagic === "function" ? "hammerMagic" : ""; let struck = 0;
   for (const e of game.enemies || []) {
     if (!foeOk(game, e)) continue;
     if (Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y) <= H.radius + pad(e) && typeof game.hammerEcho === "function") game.hammerEcho(e, h.power * h.share, now, h.x, h.y);
-    if (!e.dead && Math.hypot(e.x + .5 - ox, e.y + .45 - oy) <= E.nova.radius + pad(e) && typeof game.hammerMagic === "function") game.hammerMagic(e, h.nova, now, E.nova.stun);
+    if (!e.dead && blow && Math.hypot(e.x + .5 - ox, e.y + .45 - oy) <= E.nova.radius + pad(e)) { game[blow](e, h.nova, now, E.nova.stun, ox, oy); struck++; }
   }
+  if (struck) { const v = typeof game.hammerVolatile === "function" ? game.hammerVolatile() : null, sc = Math.max(.5, Math.min(3, Number(typeof game.hammerBurstScale === "function" ? game.hammerBurstScale(now) : 1) || 1)); pulseVolatile(game, v, SKY_HAMMER.pulse.volatile, sc, ox, oy, h.nova, now); }
   nova(K, ox, oy, E.nova.radius, .42);
 }
 // The slam's weight in Standard View: the game's existing screen shake (game.spinoShake, which the beasts' blows use; renderer.ts
@@ -384,6 +419,7 @@ export function tickSkyHammer(game, dt, now) {
   const Sn = K.senses; if (Sn.n > 0 && !sensesPaused(game)) { Sn.idle += t; if (Sn.idle >= sensesDecay(game)) { Sn.n = 0; Sn.idle = 0; } } // held still while Impact Crater charges
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
   for (const f of K.novas) if (f.life > 0) f.life = Math.max(0, f.life - t);
+  refillPulse(K, SKY_HAMMER.pulse, t);
   const S = K.slam;
   if (S.on) {
     const p = game.player;
