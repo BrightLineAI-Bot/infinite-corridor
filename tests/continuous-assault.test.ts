@@ -41,7 +41,7 @@ const full = CARBINE.charge.full + .1;
 test('a Lattice tool form, listed with the tools; numbers in CONTINUOUS_ASSAULT', () => {
   assert.ok(TOOL_FORMS['continuous-assault']); assert.ok(TOOL_FORM_KEYS.includes(KEY)); assert.equal(fieldForm(KEY).name, 'Continuous Assault');
   assert.ok(latticePassiveGroups().find((x) => x.id === 'tools').keys.includes(KEY));
-  assert.equal(A.count, 5); // 3 -> 5, tool balance pass 2026-12-04 assert.ok(A.gap >= .15 && A.gap <= .25); assert.ok(A.share >= .5 && A.share <= .7); assert.equal(A.radius, 1); assert.ok(A.threshold > 0 && A.threshold <= 1);
+  assert.equal(A.count, 5); /* 3 -> 5, tool balance pass 2026-12-04 */ assert.ok(A.gap >= .15 && A.gap <= .25); assert.ok(A.share >= .5 && A.share <= .7); assert.equal(A.radius, 1); assert.ok(A.threshold > 0 && A.threshold <= 1);
   assert.match(TOOL_FORMS['continuous-assault'].text, /Carbine/);
   // Drawn in from the Lattice like any tool form, and out again; it round-trips through a save.
   const { s } = arena(); assert.equal(toggleLatticePassive(s, KEY).ok, true); assert.ok(migrateSave(JSON.parse(JSON.stringify(s))).lattice.passives.includes(KEY));
