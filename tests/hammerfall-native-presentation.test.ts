@@ -9,7 +9,7 @@ test('hammer descent is derived only from its own delay and pulse; Echo waits in
  const fx=effect(),before=structuredClone(fx),a=hammerfallPresentation(fx,{}),b=hammerfallPresentation({...fx,delay:.16},{}),c=hammerfallPresentation({...fx,delay:-.01},{});
  assert.ok(a.lift>b.lift&&b.lift>c.lift);assert.equal(c.lift,0);assert.equal(c.alpha,1);
  assert.equal(hammerfallPresentation({...fx,pulseIndex:1,life:.125},{}).alpha,.5);
- assert.equal(hammerfallPresentation({...fx,echo:true,delay:.54},{}).lift,a.lift);
+ assert.equal(hammerfallPresentation({...fx,echo:true,delay:.54},{}),null);assert.ok(hammerfallPresentation({...fx,echo:true,delay:.22},{}).lift>0); // 2026-12-04 (Echo slaps): an Echo waits unseen, then falls for HAMMER_ECHO_SLAP.fall (was: hung at the top, .lift equal to the blow's)
  assert.equal(hammerfallPresentation({...fx,life:0},{}),null);assert.deepEqual(fx,before);
  assert.equal(a.x,fx.x);assert.equal(a.supportY,fx.y);
 });
@@ -22,9 +22,9 @@ test('one immutable closed hammer model stays within the existing mesh budget an
  }
 });
 test('capture keeps per-effect identity, warning and impact; rejected capture retains old hammer fallback',()=>{
- const a=effect(),b=effect({echo:true,delay:.54}),game={effects:[a,b],map:{},player:{}};
+ const a=effect(),b=effect({echo:true,delay:.2}),game={effects:[a,b],map:{},player:{}}; // 2026-12-04 (Echo slaps): the Echo in its own fall (was delay .54, now unseen while it waits)
  const accepted=context(),records=[];drawBrawler(accepted.ctx,game,q=>[q.x*32,q.y*32],32,1,{captureActor:q=>(records.push(q),true)});
- assert.deepEqual(records.map(q=>q.source),[a,b]);assert.equal(accepted.calls.filter(q=>q[0]==='fillRect').length,0);assert.equal(accepted.calls.filter(q=>q[0]==='arc').length,2);
+ assert.deepEqual(records.map(q=>q.source),[a,b]);assert.equal(accepted.calls.filter(q=>q[0]==='fillRect').length,0);assert.equal(accepted.calls.filter(q=>q[0]==='arc').length,1); /* 2026-12-04: the blow's landing mark only (an Echo slap draws none; was 2) */
  const fallback=context();drawBrawler(fallback.ctx,game,q=>[q.x*32,q.y*32],32,1,{captureActor:()=>false});assert.equal(fallback.calls.filter(q=>q[0]==='fillRect').length,4);
  const old=context();drawBrawler(old.ctx,game,q=>[q.x*32,q.y*32],32,1);assert.deepEqual(fallback.calls,old.calls);
  a.delay=0;a.pulseIndex=1;const hit=context();drawBrawler(hit.ctx,{...game,effects:[a]},q=>[q.x*32,q.y*32],32,1,{captureActor:()=>true});assert.equal(hit.calls.filter(q=>q[0]==='arc').length,3);
