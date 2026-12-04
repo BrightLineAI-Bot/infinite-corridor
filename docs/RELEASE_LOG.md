@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1153 (this merge, #827); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1154 (this merge, #828); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1154 | Claude | claude/tools-split-1 / #828 | tools leave game.ts (part 1): the Carbine and Hammerfall's golem and clap | Merged (#828); preview follows. |
 | 1153 | Claude | claude/cloudfront-echo-bolts / #827 | Cloudfront echo bolts replace the split pulse | Merged (#827); preview follows. |
 | 1152 | Claude | claude/cloudfront-dance / #826 | the Cloudfront's dance, remote and Echo pulse; tool button only | Merged (#826); preview follows. |
 | 1151 | Claude | claude/machine-queen | The Machine Queen: world boss (vacancy-only, ~1 in 190 sections), machine thralls by size class, escalating capped reinforcements with fixed reduced rewards, armour-corroding acid, The Queen's Etching Echo, theme The Remaking; save.machineQueen additive; new modules machine-queen, machine-thralls, machine-queen-hooks, machine-queen-render, close-view-beast-queen; fifteen test edits in nine files (Tim approved) | In flight. |
