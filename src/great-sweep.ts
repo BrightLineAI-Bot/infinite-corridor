@@ -7,7 +7,7 @@
 // and in both views. Without the Mirage of Blades passive the blade deals the damage: during the active window each tick hits
 // only the annular sector the blade crossed since the last tick (hilt to tip, around the Wayfarer), plus a small body bubble,
 // once per foe per swing. With Mirage of Blades the same swing is drawn, faster (it fits the blades' own cooldown), and deals
-// nothing: the thrown blades (game.ts mirageThrow, tool-forms.ts MIRAGE) keep their damage, count, timing and range.
+// nothing: the thrown blades (tool-sweep.ts mirageThrow, tool-forms.ts MIRAGE) keep their damage, count, timing and range.
 //
 // Timings (ms at tempo 1; the tool's cooldown modifiers scale every phase but hit-stop, as they scale the cooldown):
 //   windupMs 240 (the last holdMs 60 held at full cock): the blade drawn back behind the sweep shoulder, the body turned
