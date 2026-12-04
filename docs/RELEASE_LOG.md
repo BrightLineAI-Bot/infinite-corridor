@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1151 (this merge, the Machine Queen); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1152 (this merge, #826); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1152 | Claude | claude/cloudfront-dance / #826 | the Cloudfront's dance, remote and Echo pulse; tool button only | Merged (#826); preview follows. |
 | 1151 | Claude | claude/machine-queen | The Machine Queen: world boss (vacancy-only, ~1 in 190 sections), machine thralls by size class, escalating capped reinforcements with fixed reduced rewards, armour-corroding acid, The Queen's Etching Echo, theme The Remaking; save.machineQueen additive; new modules machine-queen, machine-thralls, machine-queen-hooks, machine-queen-render, close-view-beast-queen; fifteen test edits in nine files (Tim approved) | In flight. |
 | 1150 | Claude | claude/cloudfront / #824 | the Cloudfront, a magic storm-cloud tool | Merged (#824); preview `r1150-cd029c25354c`. |
 | 1149 | Claude | claude/weapon-followups / #822 | Atlas extra awakened rings, Sky Crash nova pulses, Gathered Breath widens perfect windows; no save change | Merged (#822). Published as `r1149-6f0ad00eced4` (Publish run 47166667121); review found no blockers. |
