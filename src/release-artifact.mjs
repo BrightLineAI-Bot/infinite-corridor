@@ -30,10 +30,10 @@ export function inventory(root, { ignoreGit = false } = {}) {
 export const inventoryDigest = files => sha256(JSON.stringify(Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)))));
 
 function versionText(text, token) {
-  return text.replaceAll("?v=1152", `?v=${token}`).replaceAll('const release = "1152"', `const release = "${token}"`)
-    .replaceAll('"Game release":"1152"', `"Game release":"${token}"`).replaceAll("${CACHE_PREFIX}v1152", "${CACHE_PREFIX}" + token)
-    .replaceAll("${PREFIX}pg1-r1152", "${PREFIX}" + token)
-    .replace(/\brelease\s*:\s*1152\b/g, `release: "${token}"`).replaceAll("Release 1152", `Release ${token}`);
+  return text.replaceAll("?v=1153", `?v=${token}`).replaceAll('const release = "1153"', `const release = "${token}"`)
+    .replaceAll('"Game release":"1153"', `"Game release":"${token}"`).replaceAll("${CACHE_PREFIX}v1153", "${CACHE_PREFIX}" + token)
+    .replaceAll("${PREFIX}pg1-r1153", "${PREFIX}" + token)
+    .replace(/\brelease\s*:\s*1153\b/g, `release: "${token}"`).replaceAll("Release 1153", `Release ${token}`);
 }
 
 // Freeze a complete release once. Preview assets are copies of these exact
