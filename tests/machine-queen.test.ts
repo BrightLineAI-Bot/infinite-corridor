@@ -8,7 +8,7 @@ import { arena, beast, run } from './pachy-harness.ts';
 import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, QUEEN_VACANCY, queenVacancy, queenVacancyRoll } from '../src/world-beasts.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
 import { QUEEN, QUEEN_KIND, QUEEN_PROFILE, QUEEN_ATTACKS, QUEEN_MOVES, QUEEN_ECHO, queenLive, queenPools, queenBlinkMode, queenBlinkChain, queenFlankAngle, queenTailMode, ensureQueenState, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, queenEtch, queenEtchScale } from '../src/machine-queen.ts';
-import { THRALL, THRALL_NEVER, thrallEligible, thrallClassOf, thrallTierAt, thrallScale, startThrall, tickThrall, tickQueenSection, reinforcementKind, liveThralls, resetThrallRuntime } from '../src/machine-thralls.ts';
+import { THRALL, THRALL_NEVER, thrallEligible, thrallClassOf, thrallTierAt, thrallScale, startThrall, tickThrall, tickQueenSection, reinforcementKind, liveThralls, liveReinforcements, resetThrallRuntime } from '../src/machine-thralls.ts';
 import { queenDamageLayers, queenReward } from '../src/machine-queen-hooks.ts';
 import { QUEEN_DANGER } from '../src/machine-queen-render.ts';
 import { queenMesh, thrallMesh, QUEEN_SKELETON, THRALL_SKELETON } from '../src/close-view-beast-queen.ts';
@@ -156,14 +156,14 @@ test('the changes: the creatures present turn one after another (at most three a
   assert.equal(pack.thrall, thrallClassOf({ scale: pack.scale })); assert.equal(warden.thrall, 'warden'); assert.equal(warden.thrallTime, THRALL.convert.arrive);
   assert.equal(warden.kind, 'rootBrute');
 });
-test('the spawner: first at 12 s, one every 9 s, never more than 8 live thralls, stronger with fight time, and nothing after her death', () => {
+test('the spawner: first at 12 s, one every 9 s, never more than 8 live reinforcements (changed creatures do not count), stronger with fight time, and nothing after her death', () => {
   const q = queenFoe(), list = [q], { h, made } = host(list); const t = [];
-  noRandom(() => { for (let i = 0; i < 1200; i++) { const n = made.length; tickQueenSection(h); if (made.length > n) t.push(q.queenFight.t); assert.ok(liveThralls(list) <= THRALL.spawner.cap); } });
-  assert.ok(Math.abs(t[0] - 12) < .11, `${t[0]}`); assert.ok(Math.abs(t[1] - t[0] - 9) < .11); assert.equal(liveThralls(list), THRALL.spawner.cap, 'capped');
+  noRandom(() => { for (let i = 0; i < 1200; i++) { const n = made.length; tickQueenSection(h); if (made.length > n) t.push(q.queenFight.t); assert.ok(liveReinforcements(list) <= THRALL.spawner.cap); } });
+  assert.ok(Math.abs(t[0] - 12) < .11, `${t[0]}`); assert.ok(Math.abs(t[1] - t[0] - 9) < .11); assert.equal(liveReinforcements(list), THRALL.spawner.cap, 'capped');
   assert.ok(made.every((e) => e.thrallReinforce && e.summonedBy === q.id && e.id.startsWith(`${q.id}:thrall:`))); assert.ok(made.at(-1).thrallTier > made[0].thrallTier, 'escalated');
   for (const e of made) { const { kind } = reinforcementKind(q, 0); assert.ok(MONSTER_PACK[kind] === undefined || !MONSTER_PACK[kind].unique); assert.ok(THRALL.spawner.kinds[e.thrall]?.includes(e.kind)); }
   // kill two: the spawner refills to the cap, then she dies and it stops
-  made[0].dead = made[1].dead = true; for (let i = 0; i < 200; i++) tickQueenSection(h); assert.equal(liveThralls(list), THRALL.spawner.cap);
+  made[0].dead = made[1].dead = true; for (let i = 0; i < 200; i++) tickQueenSection(h); assert.equal(liveReinforcements(list), THRALL.spawner.cap);
   q.dead = true; q.hp = 0; const n = made.length; made[2].dead = true; const late = foe('ashling', 'late'); list.push(late);
   for (let i = 0; i < 400; i++) tickQueenSection(h); assert.equal(made.length, n, 'no reinforcement after her death'); assert.equal(late.thrall, undefined, 'nothing changes after her death');
   // reinforcement spots stay inside the section's bounds
@@ -177,6 +177,11 @@ test('class moves are telegraphed and land; a reload drops a move under way', ()
     assert.ok(warned && hurts.length, `${e.thrall}: ${hurts}`); assert.equal(hurts[0], THRALL.moves[e.thrall].id);
     e.thrallAct.on = true; resetThrallRuntime(e); assert.equal(e.thrallAct.on, false); assert.ok(e.thrallNext >= THRALL.moves[e.thrall].first);
   }
+});
+test('the spawner\'s cap counts only reinforcements: a section crowded with changed creatures still gets them', () => {
+  const q = queenFoe(), orig = Array.from({ length: 12 }, (_, i) => foe('ashling', `c${i}`)), list = [q, ...orig], { h, made } = host(list);
+  noRandom(() => { for (let i = 0; i < 400; i++) { tickQueenSection(h); for (const e of list) if (e.thrall) tickThrall(e, { dt: .1, player: h.player, now: 0, hurt() {}, move() { return true; } }); } });
+  assert.ok(orig.every((e) => e.thrall), 'every creature present changed'); assert.ok(made.length >= 3, `${made.length}`); assert.ok(liveThralls(list) > THRALL.spawner.cap);
 });
 test('rewards: a reinforcement pays one mark and a quarter of an ordinary kill\'s experience, whatever its tier', () => {
   const g = new Game(freshSave(), 0); g.save.currency = 0; const xp = [];

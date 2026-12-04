@@ -33,7 +33,7 @@ export const THRALL = {
   // The change: one creature present when she came begins every `gap` s (in the creatures' order), at most `at` changing at once; a
   // change takes `time` s, and the art becomes the thrall at `swap`. A creature that arrives later changes at once (`arrive` s).
   convert: { gap: 1.1, at: 3, time: 1.6, arrive: 1.1, swap: .6 },
-  // The spawner: from `first` s into the fight, one thrall every `every` s while live thralls number under `cap`, each `dist` tiles from
+  // The spawner: from `first` s into the fight, one thrall every `every` s while live reinforcements number under `cap` (changed creatures do not count), each `dist` tiles from
   // the Wayfarer on an open tile within `bounds` (well inside the section's edges, so never on an exit), tried `tries` ways (hashed). Its
   // class by `order` (cycled), its kind from `kinds` (hashed).
   spawner: { first: 12, every: 9, cap: 8, dist: [6, 10], bounds: [3, 28], tries: 18,
@@ -182,7 +182,7 @@ export function tickQueenSection(h) {
   // the spawner
   if (q.aggro && F.t >= THRALL.spawner.first) {
     F.spawn -= dt;
-    if (F.spawn <= 0) { F.spawn = THRALL.spawner.every; let n = 0; for (const e of h.enemies) if (e.thrall && !e.dead) n++;
+    if (F.spawn <= 0) { F.spawn = THRALL.spawner.every; const n = liveReinforcements(h.enemies);
       if (n < THRALL.spawner.cap && spawnReinforcement(h, q, F)) begun++; }
   }
   return begun;
@@ -203,6 +203,8 @@ function spawnReinforcement(h, q, F) {
   e.thrallReinforce = true; e.summonedBy = q.id; startThrall(e, cls, thrallTierAt(F.t), true); h.seen.add(e.id); h.say?.(THRALL.text.spawn);
   return true;
 }
+// The live reinforcements (the spawner's cap counts only these: creatures that changed never crowd it out; Tim, 2026-12-04).
+export function liveReinforcements(list) { let n = 0; for (const e of list) if (e.thrallReinforce && !e.dead) n++; return n; }
 // The live thralls in a list of creatures.
 export function liveThralls(list) { let n = 0; for (const e of list) if (e.thrall && !e.dead) n++; return n; }
 // The seams' brightness and the plates' count the art reads for a thrall (its tier's).
