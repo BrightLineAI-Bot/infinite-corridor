@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1157 (this merge, #831); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1158 (this merge, #832); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1158 | Claude | claude/plague-turrets / #832 | Plague Mines turrets: Echo glyphs make mines shoot | Merged (#832); preview follows. |
 | 1157 | Claude | claude/cloudfront-fixes / #831 | Cloudfront fixes: echo strikes, Soaked, Swift, violet echo bolts | Merged (#831); preview follows. |
 | 1156 | Claude | claude/narrative-thread-1204 / #830 | The Swallows of Withy Fen, a far-realm thread (story version 12) | Merged (#830); preview follows. |
 | 1155 | Claude | claude/tools-split-2 / #829 | tools leave game.ts (part 2): Great Sweep, Mirage of Blades, Hammerfall's press and startup | Merged (#829); preview follows. |

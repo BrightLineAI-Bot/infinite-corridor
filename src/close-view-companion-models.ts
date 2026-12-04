@@ -104,6 +104,14 @@ const plagueMine=[
   part(E6L,.13,0,.075,.022,.022,.02,mineGlow),part(E6L,-.13,0,.075,.022,.022,.02,mineGlow),
 ];
 for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),sn=Math.sin(a);plagueMine.push(tube([[c*.13,sn*.13,.07,.024],[c*.23,sn*.23,.12,0]],mineBone,0,0,0,3));} // 48 + 24 + 36 + 24 = 132 triangles
+// The mine as an Echo turret (plague-mines.ts PLAGUE_MINES.turret; minePresentation turns it, +X toward its target): the pod with a
+// violet-black swivel dome on top, a bone barrel banded in seam out along +X, and the lit green bore at its mouth.
+const plagueTurret=[...plagueMine,
+  part(E6,0,0,.175,.075,.075,.05,mineSeam,0,0,.175,0,true),
+  tube([[.02,0,.185,.034],[.14,0,.2,.03],[.25,0,.215,.026]],mineBone,0,0,0,4),
+  tube([[.1,0,.197,.037],[.13,0,.2,.037]],mineSeam,0,0,0,4),
+  part(E6L,.265,0,.217,.022,.028,.028,mineGlow),
+]; // 132 + 24 + 16 + 8 + 12 = 192 triangles
 // The Strider Rig (strider-rig.ts; close-view.ts draws it under the rider, who sits on its saddle STRIDER_RIG.view.seat up):
 // a compact graphite hip hub under a leather saddle with a brass ring, a hip gatling on the right and a rocket rack on the left,
 // and three spindly machined legs (one ahead, two behind at 120 degrees), each a plated square-section thigh up to a brass knee
@@ -317,7 +325,7 @@ const atlasShard=[tube([[-.16,0,0,0],[0,0,0,.08],[.2,0,0,0]],AC.moon,0,0,0,4),li
 const atlasMeteor=[part(ellipsoid(6,3),0,0,.16,.16,.16,.16,AC.moon,0,0,.16,0,true),lit(tube([[0,0,.3,.13],[.15,0,.8,.07],[.35,0,1.4,0]],AC.flame,0,0,0,5))];
 export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasRingsB,atlasAura,atlasWeave,atlasRing,atlasRingThin,atlasRingFaint,atlasShard,atlasMeteor});
 export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATLAS_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
-export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,striderRig,striderMech,striderDome,striderJet,
+export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,plagueTurret,striderRig,striderMech,striderDome,striderJet,
   sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
