@@ -124,6 +124,11 @@ export const RUMOURS = Object.freeze({
   bounds: Object.freeze({ modes: [0, 1], set: "bounds", title: "Boundary stones in the crossings", from: 100,
     open: (save) => !threadFound(save, "bounds").length,
     line: (where) => `Boundary stones in the crossings ${where}, they say, cut with a C and a number, a peeled willow wand laid across each. Somebody's parish ends out there. No parish anybody knows of comes half so far.` }),
+  // 2026-12-04 (story version 12): the Swallows of Withy Fen, told by name and home until its first ring is found (then it is a
+  // quest). Its home lies a thousand sections out, so, as with the Biscuits, only someone standing 500 or more walked out tells it.
+  swallows: Object.freeze({ modes: [0, 1], set: "swallows", title: "Swallows' rings in the crossings", from: 500,
+    open: (save) => !threadFound(save, "swallows").length,
+    line: (where) => `Rings off swallows' legs in the crossings ${where}, they say, each with a leaf of a ringing book folded round it. Swallows, all that way out. Nobody can say what they find to eat.` }),
   // Phase 6 (2.7): from Infinite II, the nearest Revenant horde crossing not yet entered, while the first horde's certain reliquary
   // waits and the pool still holds something to find. Found by the horde's own hash (world-finds.ts nearestHorde).
   // Every offered goal can be completed (2026-11-25): told floor or not (`always`), like the strong lead: the first horde's reliquary
@@ -145,7 +150,7 @@ export const RUMOURS = Object.freeze({
   wonder: Object.freeze({ modes: [0, 1], title: "A wonder",
     line: (w, rx, ry) => `People speak of ${WONDERS.kinds[w.kind].name} ${compassWords(w.rx - rx, w.ry - ry)}, about ${w.d} section${w.d === 1 ? "" : "s"} off.` }),
 });
-export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "crater", "lamplighter", "bells", "washing", "turves", "ribbons", "biscuits", "bounds", "wonder"]);
+export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "crater", "lamplighter", "bells", "washing", "turves", "ribbons", "biscuits", "bounds", "swallows", "wonder"]);
 // The people whose idle words may become a rumour (by object id; the hamlets' folk and the Listener towns' cooks by kind, in
 // game.ts). Hollis is not one: his talk points the way to the Refuge's farm and quarry (refuge-lands.ts), which a rumour must not hide.
 export const RUMOUR_SPEAKERS = Object.freeze(["vendor-vela", "warden-oren", "keeper-sela", "cairn-keeper", "vendor-iona", "resident-tarn", "vendor-mora", "resident-esh"]);
