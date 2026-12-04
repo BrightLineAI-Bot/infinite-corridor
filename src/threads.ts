@@ -11,7 +11,7 @@ import { hashSeed } from "./random.ts";
 import { IDENTITY_FRAME, saveFrame } from "./journey-start.ts";
 import { READING_BANDS, READINGS, READING_ORDER, ARCANA_REGIONS, ARCANA_UNLOCKS, inArcanaHome, regionVersionOf, regionFrame, arcanaHint, readingRegionHint, readingKnown, arcanaHas, ensureArcanaState } from "./lore.ts";
 import { BELLS, bellsRung } from "./bells.ts";
-import { SURVEYOR, surveyorFound } from "./surveyor.ts";
+import { SURVEYOR, surveyorFound, surveyorReach } from "./surveyor.ts";
 import { TORN_PAGES, pagesFound } from "./torn-pages.ts";
 import { FAR_REALMS, farDistance } from "./far-realms.ts";
 import { REWARD_CARRIERS, threadReward } from "./quests.ts"; // progression Phase 7: what finishing a thread (or the Second Wayfarer's trail) gives
@@ -594,23 +594,57 @@ export function settleThreadLot(save, dungeonId, quiet = false) {
   if (!quiet) for (const id of threadsAwaiting(save, rx, ry, version)) setThreadDry(save, id, id === held ? 0 : threadDry(save, id) + 1);
   return held;
 }
-// The floor a piece may lie on in `map` (open floor away from the entry), or null when the map takes no piece at all.
+// The floor a piece may lie on in `map` (open floor away from the entry), or null when the map takes no piece at all. The rule
+// every crossing first generated before THREAD_FLOOR keeps (floor version 0).
 export function threadRelicFloor(map) {
   if (!map?.tiles?.length || map.multiLevel || map.arena || map.underwater || map.objects?.some((o) => o.kind === "threadRelic")) return null;
   const w = map.width || 24, entry = map.entry || { x: 4, y: 5 }, taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`));
   const open = map.tiles.filter((t) => !t.blocked && !t.environment && !t.structure && !t.chasm && t.x > 1 && t.y > 1 && t.x < w - 2 && Math.hypot(t.x - entry.x, t.y - entry.y) >= 6 && !taken.has(`${t.x},${t.y}`) && !/water|lava|pit|chasm|canyon|void|Gate/i.test(String(t.kind)));
   return open.length ? open : null;
 }
-// Lays the crossing's piece on open floor away from the entry: the piece found here (read), or the next one not yet found
+// Floor version 1 (2026-12-04; Tim: "If you're pointing at something you always get to where you're going — you don't get a dead
+// end"). Version 0's floor read a tile's name, so a Sunless Chasm (underlands.ts: its whole floor is `chasmLedge`) never held a
+// piece, and it picked among all open floor, so a piece could lie where no step from the entry reaches (across a drop, behind a
+// sealed gate). From version 1 (pinned once, on the crossing's history as `threadFloor`, the first time an ordinary crossing is
+// generated: game.ts generatePinnedDungeon) a piece lies only on floor the Wayfarer walks to from the entry with the real step
+// rules (surveyor.ts surveyorReach: never across lethal ground, a pit or a drop too high to climb, short of a sealed gate), by
+// what the tile is rather than its name: away from the entry if it can be (`far`), plain floor before themed ground, else
+// `near`. A crossing pinned before keeps version 0 exactly. `threadPieceSpot` is the one answer both placement (addThreadRelic,
+// thread-trails.ts settleCrossingThread) and the compass (thread-trails.ts, through game.ts's floor probe) read, so they never disagree.
+export const THREAD_FLOOR = Object.freeze({ version: 1, far: 6, near: 2 });
+const FLOOR_SHUN = /water|lava|pit|void|Gate|Stair/i; // not in water, on a stair or a gate (surveyorReach already shuns lethal kinds and pits)
+export const threadFloorOf = (save, dungeonId) => { const v = Number(save?.consequences?.dungeons?.[dungeonId]?.threadFloor); return Number.isInteger(v) && v > 0 ? v : 0; };
+// The tile the crossing's piece lies on in `map`, or null when the map holds none (pure; seeded per crossing).
+export function threadPieceSpot(map, save, dungeonId) {
+  if (threadFloorOf(save, dungeonId) < 1) { const open = threadRelicFloor(map); return open ? open[hashSeed(`${save?.seed}:threads-at:v1:${dungeonId}`) % open.length] : null; }
+  if (!map?.tiles?.length || map.multiLevel || map.arena || map.underwater || map.objects?.some((o) => o.kind === "threadRelic")) return null;
+  const w = map.width || 24, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: 4, y: 5 }, F = THREAD_FLOOR;
+  const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), reach = surveyorReach(map);
+  const fit = map.tiles.filter((t) => reach.has(t.y * w + t.x) && !t.structure && !t.chasm && t.x > 1 && t.y > 1 && t.x < w - 2 && t.y < h - 2 && !taken.has(`${t.x},${t.y}`) && !FLOOR_SHUN.test(String(t.kind)));
+  const far = (t) => Math.hypot(t.x - entry.x, t.y - entry.y) >= F.far, near = (t) => Math.hypot(t.x - entry.x, t.y - entry.y) >= F.near;
+  const pool = [(t) => far(t) && !t.environment, far, (t) => near(t) && !t.environment, near].map((f) => fit.filter(f)).find((l) => l.length);
+  return pool ? pool[hashSeed(`${save?.seed}:threads-at:f1:${dungeonId}`) % pool.length] : null;
+}
+// Lays the crossing's piece on its floor (threadPieceSpot): the piece found here (read), or the next one not yet found
 // (waiting); nothing when the thread is complete and none was found here. The thread is the crossing's own (threadHeld: its
 // roll, or from story version 7 the begun thread made certain there, THREAD_CERTAIN).
 export function addThreadRelic(map, save, dungeonId) {
-  const open = threadRelicFloor(map); if (!open) return null;
+  const at = threadPieceSpot(map, save, dungeonId); if (!at) return null;
   const id = threadHeld(save, dungeonId); if (!id) return null;
   const T = THREADS[id], found = threadFound(save, id), here = found.indexOf(dungeonId), index = here >= 0 ? here : found.length; if (index >= T.pieces.length) return null;
-  const at = open[hashSeed(`${save.seed}:threads-at:v1:${dungeonId}`) % open.length], read = here >= 0;
+  const read = here >= 0;
   const o = { id: `thread-${id}`, kind: "threadRelic", thread: id, index, relic: T.relic, colour: T.colour, name: `${T.title}${read ? ", read" : ""}`, x: at.x, y: at.y, dungeonId, state: read ? "read" : "waiting", actions: ["read"] };
   (map.objects ||= []).push(o); return o;
+}
+// After the rest of the floor is laid (game.ts loadArea: a cistern's pool, the terrain-hazard pass), a piece the Wayfarer can no
+// longer walk to moves to a spot it can: floor version 1 only (a crossing pinned before keeps its piece where it lay). Returns the
+// piece if it moved, else null.
+export function resettleThreadRelic(map, save, dungeonId) {
+  if (threadFloorOf(save, dungeonId) < 1) return null;
+  const o = map?.objects?.find((q) => q.kind === "threadRelic"); if (!o || !map.tiles?.length) return null;
+  const w = map.width || 24; if (surveyorReach(map).has(Math.round(o.y) * w + Math.round(o.x))) return null;
+  map.objects = map.objects.filter((q) => q !== o); const t = threadPieceSpot(map, save, dungeonId); map.objects.push(o);
+  if (!t) return null; o.x = t.x; o.y = t.y; return o;
 }
 // Reading it. Returns { ok, first, done, title, text, ending, message }.
 export function readThreadRelic(save, o) {
@@ -697,7 +731,7 @@ export function ensureThreadTrails(save) {
       if (!plainObject(t)) continue;
       const n = Math.max(0, Math.floor(Number(t.n)) || 0);
       if (t.none === true) out[id] = { ...t, n, none: true };
-      else if (Number.isInteger(t.rx) && Number.isInteger(t.ry) && typeof t.dungeon === "string" && ORDINARY.test(t.dungeon)) { const { none: _n, ...rest } = t; out[id] = { ...rest, n }; }
+      else if (Number.isInteger(t.rx) && Number.isInteger(t.ry) && typeof t.dungeon === "string" && ORDINARY.test(t.dungeon)) { const { none: _n, floor, ...rest } = t; out[id] = { ...rest, n, ...(Number.isInteger(floor) && floor > 0 ? { floor } : {}) }; } // `floor`: the floor version the crossing was probed at (THREAD_FLOOR)
     }
     lore.trails = out;
   }
