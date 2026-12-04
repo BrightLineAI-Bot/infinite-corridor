@@ -1397,6 +1397,32 @@ function shieldThrowPose(state,pose,T,reducedMotion){
   state.primaryGripResidual=solveArmFrame(state,pose,A.left,t);
   state.clip='derived-shield-throw';state.clipTime=clamp(Number(T.release)+Number(T.follow)*.5+Number(T.catch));
 }
+// The Cloudfront's dance (cloudfront.ts CLOUD_VIEW.dance; Tim, 2026-12-04): each press that splits or pops strikes a pose, both
+// arms together. `nw`: both up and out to her upper left (the left arm out at 45 degrees, the right crossing in front of her
+// chest pointing the same way); `ne` the mirror, to her upper right; `up` both straight up over her head. Each hand's target
+// from its own shoulder in arm reaches: [out (toward that arm's own side; negative crosses the body), up, forward]. `look` lifts
+// the head after the hands (rad; reduced motion `reducedBody` of it). Solved one arm then the other over the pose already made
+// (the gait, the carry), blended by the sample's weight, so both ends are the carry; the grip keeps its own turn. No allocation.
+export const CLOUD_DANCE_POSE = Object.freeze({
+  nw: Object.freeze({ left: Object.freeze([.68, .66, .22]), right: Object.freeze([-.86, .34, .5]), look: .14 }),
+  ne: Object.freeze({ left: Object.freeze([-.86, .34, .5]), right: Object.freeze([.68, .66, .22]), look: .14 }),
+  up: Object.freeze({ left: Object.freeze([.12, .97, .12]), right: Object.freeze([.12, .97, .12]), look: .24 }),
+  clips: Object.freeze({ nw: 'derived-cloud-dance-nw', ne: 'derived-cloud-dance-ne', up: 'derived-cloud-dance-up' }), reducedBody: .5 });
+function cloudDanceArm(state,pose,A,H,w){
+  build(state.asset,state,pose);
+  const g=state.global,m=A.sign,sh=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[sh+12],sy=g[sh+13],sz=g[sh+14],t=state.primaryTarget;
+  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  matrixQuat(state.primaryScratch,20,g,A.grip*16); // the grip keeps the turn the pose gave it
+  t[0]=g[h+12]*(1-w)+(sx+reach*m*H[0])*w;t[1]=g[h+13]*(1-w)+(sy+reach*H[1])*w;t[2]=g[h+14]*(1-w)+(sz+reach*H[2])*w;
+  return solveArmFrame(state,pose,A.left,t);
+}
+function cloudDancePose(state,pose,D,reducedMotion){
+  const P=CLOUD_DANCE_POSE,K=D&&Object.hasOwn(P.clips,D.key)?P[D.key]:null,w=clamp(Number(D?.weight)||0);if(!K||!(w>0))return;
+  rotateX(pose,4,-K.look*w*(reducedMotion?P.reducedBody:1));
+  cloudDanceArm(state,pose,SOURCE_RIGHT_ARM,K.left,w); // source-right: her left arm
+  state.primaryGripResidual=cloudDanceArm(state,pose,SOURCE_LEFT_ARM,K.right,w); // source-left: her right arm, the remote's
+  state.clip=P.clips[D.key];state.clipTime=w;
+}
 const WHIP_CLIPS=Object.freeze(['derived-whip-forehand','derived-whip-backhand','derived-whip-crack']);
 function whipLashPose(asset,state,pose,step,p,reducedMotion){
   const W=sampleWhipThrow(step,p,state.whipThrow),w=W.weight; // reduced motion swings the same arc (only the body's share is less, below)
@@ -1926,6 +1952,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(action?.kind==='melee'&&typeof action.awakenedArt==='string')awakenedArtPose(asset,state,state.pose,action.awakenedArt,p,input.reducedMotion,action.meleeAction?.contactMs>0&&action.meleeAction.durationMs>0?action.meleeAction.contactMs/action.meleeAction.durationMs:FIST_DESCRIPTORS.dash.contactMs/FIST_DESCRIPTORS.dash.durationMs,action.fistChain===true,action.cycloneWindup,action.cycloneRecover,action.cycloneEnter);
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
   if(input.shieldThrow&&input.shieldThrow.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge')shieldThrowPose(state,state.pose,input.shieldThrow,input.reducedMotion); // the Storm Winder's throw (SHIELD_THROW_POSE), over the gait and the tool record
+  if(input.cloudDance&&input.cloudDance.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')cloudDancePose(state,state.pose,input.cloudDance,input.reducedMotion); // the Cloudfront's dance (CLOUD_DANCE_POSE): yields to a flinch, a dodge, a knockdown and defeat
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
   if(!action&&Number.isFinite(input.landing))landingAbsorbPose(asset,state,state.pose,clamp(Number(input.landing)),input.reducedMotion);

@@ -31,10 +31,12 @@
 //   { v: 1, unlocked: bool (the forge recipe), forged: whole number, find: null | { v, i, rx, ry, state: "waiting" | "opened", x?, y? } }.
 // Exact resume (playerRuntime.plagueMines, savedPlagueMines / restorePlagueMines): the mines out and the gas clouds, in the area
 // they were laid, with their time, arming, power and strength; a hold under way is let go; the spikes and nova flashes (under a
-// second) are cleared, as the Shadow Clone's swing is. Another area, a death or a reload elsewhere clears them all.
+// second) are cleared, as the Shadow Clone's swing is. Another area, a death or a reload elsewhere clears them all. An Echo
+// turret (PLAGUE_MINES.turret) saves on its mine (additive: `tur`, `aim`, `cd`, `ch`, `li`; a mine saved without them is none);
+// its shots in flight and impact flashes are cleared as the spikes are, and its target is chosen again.
 //
 // Bounds: fixed pools made once per Game and reused (`max` mines, `cap` clouds, `max` nova flashes, `cap` spikes, each spike's
-// hit list `pierce` long); a foe's gas mark is one small hidden record, reused. Nothing is allocated per frame; every clock runs on
+// hit list `pierce` long, turret.cap shots, turret.pops flashes); a foe's gas mark is one small hidden record, reused. Nothing is allocated per frame; every clock runs on
 // the update's dt (pause and background stop it exactly). Low quality draws fewer puffs; reduced motion keeps them still.
 import { hashSeed } from "./random.ts";
 import { crippleStrength } from "./cripple.ts";
@@ -56,9 +58,29 @@ export const PLAGUE_MINES = Object.freeze({
   item: Object.freeze({ tier: "epic", above: 2 }), // the found satchel: tier, and its power `above` the Wayfarer's level
   forged: Object.freeze({ tier: "rare", above: 0 }), // a forged one
   look: Object.freeze({ clay: "#6b5a44", clayHi: "#8f7a5c", bone: "#d8ccb0", seam: "#2d1a3f", glow: "#9dff8a", violet: "#7b3bb0", deep: "#4b1d73", gas: "#86c95a", gasDeep: "#5a2b80", spike: "#e6dcc2",
-    novaLife: .45, drawn: 1.25 }), // the nova's drawn life (s); Standard View draws a mine `drawn` times its size, to read at phone size
+    novaLife: .45, drawn: 1.25, head: 1.3, shotLift: .22 }), // head: the Echo turret's head, a share over the pod's size; shotLift: Close View lifts the turret's shots and charge this far (tiles) off the floor // the nova's drawn life (s); Standard View draws a mine `drawn` times its size, to read at phone size
   view: Object.freeze({ scale: 1.15 }), // Close View's model scale (close-view-companion-models.ts plagueMine)
   messages: Object.freeze({ burst: (n) => `${n === 1 ? "The mine bursts" : `${n} mines burst`} into plague.`, none: "No mines are out to burst." }),
+  // ECHO TURRETS (Tim, 2026-12-04: "If you have Echo glyphs, the mines act as turrets. You place them down and they act as
+  // turrets."). The Echo glyphs in the tool when a mine is laid (at most `echoes`; a third adds nothing) make it a turret too:
+  // it keeps every rule above and, once armed, shoots at a foe within `range` tiles (to the foe's edge, line of sight clear).
+  // 1 Echo (`single`): a slow plague shot every `every` s, for `share` of the mine's power.
+  // 2 Echo (`heavy` + `light`): it charges a heavy shot for `charge` s (`share`, a splash of `splashShare` within `splash` tiles,
+  // `stacks` Cripple stacks), and while it charges it fires `count` light shots (`share` each), evenly spaced through the charge.
+  // A shot is a tool hit (game.ts mineBlow: tool glyphs, glyph procs, on-hit Echoes and Shock through landHit), never echoed
+  // again. Aim: the target you tapped when it is in range, else the foe auto aim is on (its mark, else the foe nearest you within
+  // `focusReach`), else the nearest foe in range. At most `cap` shots fly at once (a new one replaces the oldest) and `pops`
+  // impact flashes show; the turret goes with its mine.
+  turret: Object.freeze({
+    echoes: 2, range: 4.5, focusReach: 9, retarget: .2, turn: 12, // rad/s the head swivels (drawn; a shot is always loosed straight at its foe)
+    single: Object.freeze({ every: 1.1, share: .32, speed: 7 }),
+    heavy: Object.freeze({ charge: 1.8, share: .6, speed: 6, splash: .8, splashShare: .5, stacks: 1, stun: .1 }),
+    light: Object.freeze({ count: 3, share: .17, speed: 11 }),
+    width: .28, // tiles from its line that a shot strikes (plus the foe's body over .38)
+    flight: 5.5, // tiles a shot flies at most
+    home: 5, // rad/s a shot bends toward the foe it was loosed at (so a walking foe is not simply missed)
+    cap: 16, pops: 8, popLife: .45, flash: .12, // shots in flight, impact flashes, their life (s), the muzzle flash (s)
+  }),
 });
 export const PLAGUE_GAS = Object.freeze({
   cap: 4, // clouds at once; a new one replaces the oldest
@@ -201,23 +223,32 @@ export const gasTakenScale = (e, now) => (plagued(e, now) ? 1 + PLAGUE_GAS.taken
 export const plagueLeft = (e, now) => { const r = e?.[PLAGUED]; return r && r.until > now ? (r.until - now) / 1000 : 0; };
 
 // ---------------------------------------------------------------- the pools (runtime, game.plagueMines)
-const freshMine = () => ({ on: false, seq: 0, x: 0, y: 0, arm: 0, left: 0, power: 0, crip: 0, awake: false, dx: 1, dy: 0 });
+// A mine's turret (PLAGUE_MINES.turret): `tur` its Echo level (0 none), `aim` the head's angle (rad), `cd` the slow shot's wait,
+// `ch` the heavy charge (s), `li` light shots fired this charge; runtime only: `foe` its target, `rt` the retarget wait, `fl` the
+// muzzle flash, `glowView` Close View's capture spec for its charge (made the first time it is drawn, then reused).
+const freshMine = () => ({ on: false, seq: 0, x: 0, y: 0, arm: 0, left: 0, power: 0, crip: 0, awake: false, dx: 1, dy: 0, tur: 0, aim: 0, cd: 0, ch: 0, li: 0, foe: null, rt: 0, fl: 0, glowView: null });
+const freshShot = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, heavy: false, light: false, power: 0, crip: 0, foe: null, view: null });
+const freshPop = () => ({ life: 0, x: 0, y: 0, heavy: false, seq: 0 });
 const freshGas = () => ({ on: false, seq: 0, x: 0, y: 0, left: 0, tick: 0, power: 0, crip: 0 });
 const freshNova = () => ({ life: 0, x: 0, y: 0, r: 0 });
 const freshSpike = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, crip: 0, hits: new Array(PLAGUE_SPIKES.pierce).fill(null), n: 0 });
 export function createMinePools(where = "") {
   return { where, seq: 0, mines: Array.from({ length: PLAGUE_MINES.max }, freshMine), gas: Array.from({ length: PLAGUE_GAS.cap }, freshGas),
-    novas: Array.from({ length: PLAGUE_MINES.max }, freshNova), spikes: Array.from({ length: PLAGUE_SPIKES.cap }, freshSpike), hold: { on: false, held: 0, action: "tool" } };
+    novas: Array.from({ length: PLAGUE_MINES.max }, freshNova), spikes: Array.from({ length: PLAGUE_SPIKES.cap }, freshSpike), hold: { on: false, held: 0, action: "tool" },
+    shots: Array.from({ length: PLAGUE_MINES.turret.cap }, freshShot), pops: Array.from({ length: PLAGUE_MINES.turret.pops }, freshPop) };
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 const pools = (game) => (game.plagueMines ||= createMinePools(whereOf(game)));
 export const minesOut = (game) => { let n = 0; for (const m of game?.plagueMines?.mines || []) if (m.on) n++; return n; };
 export const gasLive = (game) => { let n = 0; for (const g of game?.plagueMines?.gas || []) if (g.on) n++; return n; };
 export const spikesLive = (game) => { let n = 0; for (const q of game?.plagueMines?.spikes || []) if (q.on) n++; return n; };
+export const turretShotsLive = (game) => { let n = 0; for (const q of game?.plagueMines?.shots || []) if (q.on) n++; return n; };
+export const turretsOut = (game) => { let n = 0; for (const m of game?.plagueMines?.mines || []) if (m.on && m.tur > 0) n++; return n; };
 export function clearPlagueMines(game) {
   const K = game?.plagueMines; if (!K) return;
   for (const m of K.mines) m.on = false; for (const g of K.gas) g.on = false; for (const f of K.novas) f.life = 0;
   for (const q of K.spikes) { q.on = false; q.n = 0; q.hits.fill(null); } K.hold.on = false; K.hold.held = 0;
+  for (const m of K.mines) m.foe = null; for (const q of K.shots || []) { q.on = false; q.foe = null; } for (const f of K.pops || []) f.life = 0;
 }
 // The tool button's count on the HUD ("2/4"; null with another tool).
 export const minesLabel = (game) => (isPlagueMines(game?.save?.equipment?.secondary) ? `${minesOut(game)}/${PLAGUE_MINES.max}` : null);
@@ -230,12 +261,14 @@ const DIR = { x: 1, y: 0 };
 function oldest(list, alive) { let o = list[0]; for (const q of list) { if (!alive(q)) return q; if (q.seq < o.seq) o = q; } return o; }
 
 // Lays one mine (the press's toss). `dir` the aim; `power`, `crip`: the mine's power and Cripple strength. Returns the mine.
-export function layMine(game, now, dir, power, crip, awake = false) {
+// `tur`: the Echo glyphs in the tool (PLAGUE_MINES.turret.echoes at most): the mine is a turret too.
+export function layMine(game, now, dir, power, crip, awake = false, tur = 0) {
   const K = pools(game), P = PLAGUE_MINES, p = game.player, d = unit(Number(dir?.x) || 0, Number(dir?.y) || 0, p.facing === "left" ? -1 : p.facing === "right" ? 1 : 0, p.facing === "up" ? -1 : p.facing === "down" ? 1 : 0);
   const cx = p.x + .5, cy = p.y + .45, dx = d.x, dy = d.y; let x = cx + dx * P.toss, y = cy + dy * P.toss; if (!stand(game, x, y)) { x = cx; y = cy; }
   const m = oldest(K.mines, (q) => q.on); if (m.on) explodeMine(game, m, now); // all `max` out: the oldest bursts (first in, first burst)
   K.seq = (K.seq + 1) % 1e9;
-  Object.assign(m, { on: true, seq: K.seq, x, y, arm: P.arm, left: P.life, power: Math.max(0, Number(power) || 0), crip: Math.max(0, Number(crip) || 0), awake: !!awake, dx, dy });
+  Object.assign(m, { on: true, seq: K.seq, x, y, arm: P.arm, left: P.life, power: Math.max(0, Number(power) || 0), crip: Math.max(0, Number(crip) || 0), awake: !!awake, dx, dy,
+    tur: Math.max(0, Math.min(P.turret.echoes, Math.floor(Number(tur) || 0))), aim: Math.atan2(dy, dx), cd: P.turret.single.every * .5, ch: 0, li: 0, foe: null, rt: 0, fl: 0 });
   K.where = whereOf(game);
   return m;
 }
@@ -249,7 +282,8 @@ function burst(game, cx, cy, r, amount, crip, stacks, stun, now) {
 }
 // A mine explodes: its nova, its gas, and (awakened) its spikes. The mine is gone.
 export function explodeMine(game, m, now) {
-  const K = pools(game), P = PLAGUE_MINES, G = PLAGUE_GAS; if (!m?.on) return false; m.on = false;
+  const K = pools(game), P = PLAGUE_MINES, G = PLAGUE_GAS; if (!m?.on) return false; m.on = false; m.foe = null; // its turret goes with it
+
   burst(game, m.x, m.y, P.nova.radius, m.power * P.nova.share, m.crip, P.nova.stacks, P.nova.stun, now);
   const f = K.novas.reduce((a, q) => (q.life < a.life ? q : a)); f.life = P.look.novaLife; f.x = m.x; f.y = m.y; f.r = P.nova.radius;
   const g = oldest(K.gas, (q) => q.on); K.seq = (K.seq + 1) % 1e9;
@@ -268,11 +302,13 @@ export function minesPress(game, now, dir, action = null) {
   if (action && minesOut(game) > 0) { if (K.hold.on) return false; K.hold.on = true; K.hold.held = 0; K.hold.action = action; game._mineAim = { x: Number(dir?.x) || 0, y: Number(dir?.y) || 0 }; return true; }
   return lay(game, now, dir);
 }
+// The Echo glyphs in the tool (game.ts glyphLoadout), at most PLAGUE_MINES.turret.echoes: a laid mine's turret level.
+export const minesEchoes = (game) => Math.min(PLAGUE_MINES.turret.echoes, typeof game?.glyphLoadout === "function" ? game.glyphLoadout("tool").count("echo") : 0);
 function lay(game, now, dir) {
   const P = PLAGUE_MINES; if (now < (game.toolReadyAt || 0)) return false;
   const d = unit(Number(dir?.x ?? game.save?.lastAim?.x) || 0, Number(dir?.y ?? game.save?.lastAim?.y) || 0, 1, 0), aim = { x: d.x, y: d.y };
   game.toolReadyAt = now + P.cooldown * 1000 * (typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1);
-  layMine(game, now, aim, typeof game.minesPower === "function" ? game.minesPower() : P.damage, typeof game.minesCripple === "function" ? game.minesCripple() : 0, !!game.save?.equipment?.secondary?.awakened);
+  layMine(game, now, aim, typeof game.minesPower === "function" ? game.minesPower() : P.damage, typeof game.minesCripple === "function" ? game.minesCripple() : 0, !!game.save?.equipment?.secondary?.awakened, minesEchoes(game));
   if (game.save) game.save.lastAim = aim;
   if (typeof game.minesTossed === "function") game.minesTossed(now, aim);
   return true;
@@ -291,12 +327,16 @@ export function tickPlagueMines(game, dt, now, held = false) {
     else { K.hold.on = false; lay(game, now, game._mineAim); }
   }
   for (const f of K.novas) if (f.life > 0) f.life = Math.max(0, f.life - t);
+  for (const f of K.pops) if (f.life > 0) f.life = Math.max(0, f.life - t);
+  let aimed = false;
   for (const m of K.mines) {
     if (!m.on) continue;
-    m.left -= t; if (!(m.left > 0)) { m.on = false; continue; }
+    m.left -= t; if (!(m.left > 0)) { m.on = false; m.foe = null; continue; }
     if (m.arm > 0) { m.arm = Math.max(0, m.arm - t); if (m.arm > 0) continue; }
     for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; if (Math.hypot(e.x + .5 - m.x, e.y + .45 - m.y) <= P.trigger + pad(e) + .38) { explodeMine(game, m, now); break; } }
+    if (m.on && m.tur > 0) { if (!aimed) { aimed = true; playerAim(game, now); } tickTurret(game, K, m, t, now); }
   }
+  AIM.lock = null; AIM.focus = null; // never kept past the frame (nor from one Game to another)
   for (const g of K.gas) {
     if (!g.on) continue;
     g.left -= t; g.tick -= t; const ticking = g.tick <= 0; if (ticking) g.tick += G.tick * Math.max(1, Math.ceil(-g.tick / G.tick + 1e-9)); // one tick however long the frame
@@ -322,14 +362,81 @@ export function tickPlagueMines(game, dt, now, held = false) {
     q.x = x1; q.y = y1;
     if (!(q.left > 0) || q.n >= S.pierce || !stand(game, x1, y1)) { q.on = false; q.n = 0; q.hits.fill(null); }
   }
+  if (K.shots) tickTurretShots(game, K, t, now);
 }
+
+// ---------------------------------------------------------------- the Echo turrets (PLAGUE_MINES.turret)
+// Whom the Wayfarer aims at this frame, worked out once a frame when any turret stands: `lock` the tapped target, `focus` the
+// foe auto aim is on (its fresh mark, else the foe nearest the Wayfarer within `focusReach`). One reused record, never saved.
+const AIM = { lock: null, focus: null };
+function playerAim(game, now) {
+  const Tu = PLAGUE_MINES.turret, p = game.player; AIM.lock = null; AIM.focus = null;
+  const l = typeof game.lockedTarget === "function" ? game.lockedTarget() : null; if (l && foeOk(game, l)) AIM.lock = l;
+  const mk = game.aimMark; if (mk && now < (Number(mk.until) || 0)) for (const e of game.enemies || []) if (e.id === mk.id) { if (foeOk(game, e)) AIM.focus = e; break; }
+  if (!AIM.focus && p) { let bd = Tu.focusReach; for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y) - pad(e); if (d <= bd) { bd = d; AIM.focus = e; } } }
+}
+// A foe a turret at `m` can shoot: alive, within range (to its edge) and in clear sight (sampled every half tile).
+function inReach(game, m, e) {
+  if (!e || !foeOk(game, e)) return false; const ex = e.x + .5, ey = e.y + .45, d = Math.hypot(ex - m.x, ey - m.y); if (d - pad(e) > PLAGUE_MINES.turret.range) return false;
+  const n = Math.floor(d * 2); for (let i = 1; i < n; i++) { const k = i / n; if (!stand(game, m.x + (ex - m.x) * k, m.y + (ey - m.y) * k)) return false; }
+  return true;
+}
+// The turret's target: the tapped target in range, else auto aim's foe in range, else the nearest in range. Null: none.
+export function turretTarget(game, m) {
+  if (inReach(game, m, AIM.lock)) return AIM.lock; if (inReach(game, m, AIM.focus)) return AIM.focus;
+  let best = null, bd = Infinity;
+  for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; const d = Math.hypot(e.x + .5 - m.x, e.y + .45 - m.y) - pad(e); if (d < bd && d <= PLAGUE_MINES.turret.range && inReach(game, m, e)) { bd = d; best = e; } }
+  return best;
+}
+function tickTurret(game, K, m, t, now) {
+  const Tu = PLAGUE_MINES.turret; if (m.fl > 0) m.fl = Math.max(0, m.fl - t);
+  m.rt -= t; if (m.rt <= 0 || (m.foe && !inReach(game, m, m.foe))) { m.rt = Tu.retarget; m.foe = turretTarget(game, m); }
+  const e = m.foe;
+  if (e) { const want = Math.atan2(e.y + .45 - m.y, e.x + .5 - m.x); let d = want - m.aim; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const step = Tu.turn * t; m.aim += Math.abs(d) <= step ? d : Math.sign(d) * step; m.aim -= Math.round(m.aim / (Math.PI * 2)) * Math.PI * 2; }
+  if (m.tur === 1) { m.cd = Math.max(0, m.cd - t); if (e && m.cd <= 0) { m.cd = Tu.single.every; fireTurret(K, m, e, false); } return; }
+  const H = Tu.heavy, Li = Tu.light; m.ch = Math.min(H.charge, m.ch + t);
+  if (e && m.li < Li.count && m.ch >= (m.li + 1) * H.charge / (Li.count + 1)) { m.li++; fireTurret(K, m, e, false, true); } // one light shot a frame at most
+  else if (e && m.ch >= H.charge) { m.ch = 0; m.li = 0; fireTurret(K, m, e, true); }
+}
+// Loose one shot from the turret at `m` toward `e` (from the pool: a new one replaces the oldest). `light`: a 2-Echo light shot.
+function fireTurret(K, m, e, heavy, light = false) {
+  const Tu = PLAGUE_MINES.turret, d = unit(e.x + .5 - m.x, e.y + .45 - m.y, Math.cos(m.aim), Math.sin(m.aim)), dx = d.x, dy = d.y, q = oldest(K.shots, (o) => o.on);
+  const kind = heavy ? Tu.heavy : light ? Tu.light : Tu.single; K.seq = (K.seq + 1) % 1e9;
+  q.on = true; q.seq = K.seq; q.x = m.x + dx * .2; q.y = m.y + dy * .2; q.dx = dx; q.dy = dy; q.left = Tu.flight / kind.speed; q.heavy = !!heavy; q.light = !heavy && !!light; q.power = m.power * kind.share; q.crip = m.crip; q.foe = e;
+  m.aim = Math.atan2(dy, dx); m.fl = Tu.flash;
+}
+function pop(K, x, y, heavy) { let f = K.pops[0]; for (const q of K.pops) if (q.life < f.life) f = q; f.life = PLAGUE_MINES.turret.popLife; f.x = x; f.y = y; f.heavy = heavy; K.seq = (K.seq + 1) % 1e9; f.seq = K.seq; }
+function tickTurretShots(game, K, t, now) {
+  const Tu = PLAGUE_MINES.turret, H = Tu.heavy;
+  for (const q of K.shots) {
+    if (!q.on) continue;
+    const f = q.foe; if (f && foeOk(game, f)) { const want = Math.atan2(f.y + .45 - q.y, f.x + .5 - q.x), now0 = Math.atan2(q.dy, q.dx); let d = want - now0; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const a = now0 + Math.max(-Tu.home * t, Math.min(Tu.home * t, d)); q.dx = Math.cos(a); q.dy = Math.sin(a); } else q.foe = null; // it bends toward its foe
+    const step = Math.min(q.left, t) * shotSpeed(q), x0 = q.x, y0 = q.y, x1 = x0 + q.dx * step, y1 = y0 + q.dy * step; q.left -= t;
+    let hit = null, ht = Infinity;
+    for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; const ex = e.x + .5, ey = e.y + .45; if (segDist(ex, ey, x0, y0, x1, y1) > Tu.width + pad(e) + .1) continue; const along = (ex - x0) * q.dx + (ey - y0) * q.dy; if (along < ht) { ht = along; hit = e; } }
+    if (hit) {
+      const hx = hit.x + .5, hy = hit.y + .45; q.on = false; q.foe = null; pop(K, hx, hy, q.heavy);
+      if (typeof game.mineBlow === "function") game.mineBlow(hit, q.power, now, true, q.heavy ? H.stun : 0);
+      if (q.heavy) {
+        if (!hit.dead && typeof game.crippleFoe === "function") game.crippleFoe(hit, H.stacks, q.crip);
+        for (const e of game.enemies || []) { if (e === hit || !foeOk(game, e) || Math.hypot(e.x + .5 - hx, e.y + .45 - hy) > H.splash + pad(e)) continue; if (typeof game.mineBlow === "function") game.mineBlow(e, q.power * H.splashShare, now, true, 0); }
+      }
+      continue;
+    }
+    q.x = x1; q.y = y1;
+    if (!(q.left > 0) || !stand(game, x1, y1)) { q.on = false; q.foe = null; if (q.heavy) pop(K, x1, y1, true); }
+  }
+}
+// A shot's speed (tiles a second): heavy, light (2 Echo) or the single slow shot (1 Echo).
+function shotSpeed(q) { const Tu = PLAGUE_MINES.turret; return q.heavy ? Tu.heavy.speed : q.light ? Tu.light.speed : Tu.single.speed; }
+
 function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy, k = L > 1e-9 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L)) : 0; return Math.hypot(px - ax - vx * k, py - ay - vy * k); }
 
 // ---------------------------------------------------------------- exact resume (playerRuntime.plagueMines)
 export function savedPlagueMines(game) {
   const K = game?.plagueMines; if (!K) return null;
   const mines = [], gas = [];
-  for (const m of K.mines) if (m.on) mines.push({ seq: m.seq, x: m.x, y: m.y, arm: m.arm, left: m.left, power: m.power, crip: m.crip, awake: m.awake, dx: m.dx, dy: m.dy });
+  for (const m of K.mines) if (m.on) mines.push({ seq: m.seq, x: m.x, y: m.y, arm: m.arm, left: m.left, power: m.power, crip: m.crip, awake: m.awake, dx: m.dx, dy: m.dy, ...(m.tur > 0 ? { tur: m.tur, aim: m.aim, cd: m.cd, ch: m.ch, li: m.li } : {}) }); // the Echo turret (additive): its level, head and clocks
   for (const g of K.gas) if (g.on) gas.push({ seq: g.seq, x: g.x, y: g.y, left: g.left, tick: g.tick, power: g.power, crip: g.crip });
   return mines.length || gas.length ? { v: 1, where: K.where, seq: K.seq, mines, gas } : null;
 }
@@ -340,7 +447,8 @@ export function restorePlagueMines(game, r) {
   const fin = (q) => plain(q) && Number.isFinite(q.x) && Number.isFinite(q.y); let n = 0, i = 0;
   K.seq = Math.floor(num(r.seq, 0, 1e9));
   for (const q of Array.isArray(r.mines) ? r.mines : []) { if (i >= K.mines.length || !fin(q)) continue; const left = num(q.left, 0, PLAGUE_MINES.life); if (!(left > 0)) continue;
-    Object.assign(K.mines[i++], { on: true, seq: Math.floor(num(q.seq, 0, 1e9)), x: q.x, y: q.y, arm: num(q.arm, 0, PLAGUE_MINES.arm), left, power: num(q.power, 0, 1e6), crip: num(q.crip, 0, 1e4), awake: q.awake === true, dx: num(q.dx, -1, 1, 1), dy: num(q.dy, -1, 1) }); n++; }
+    Object.assign(K.mines[i++], { on: true, seq: Math.floor(num(q.seq, 0, 1e9)), x: q.x, y: q.y, arm: num(q.arm, 0, PLAGUE_MINES.arm), left, power: num(q.power, 0, 1e6), crip: num(q.crip, 0, 1e4), awake: q.awake === true, dx: num(q.dx, -1, 1, 1), dy: num(q.dy, -1, 1),
+      tur: Math.floor(num(q.tur, 0, PLAGUE_MINES.turret.echoes)), aim: num(q.aim, -Math.PI, Math.PI), cd: num(q.cd, 0, PLAGUE_MINES.turret.single.every), ch: num(q.ch, 0, PLAGUE_MINES.turret.heavy.charge), li: Math.floor(num(q.li, 0, PLAGUE_MINES.turret.light.count)), foe: null, rt: 0, fl: 0 }); n++; } // a mine saved before the turrets: none
   i = 0;
   for (const q of Array.isArray(r.gas) ? r.gas : []) { if (i >= K.gas.length || !fin(q)) continue; const left = num(q.left, 0, PLAGUE_GAS.life); if (!(left > 0)) continue;
     Object.assign(K.gas[i++], { on: true, seq: Math.floor(num(q.seq, 0, 1e9)), x: q.x, y: q.y, left, tick: num(q.tick, 0, PLAGUE_GAS.tick), power: num(q.power, 0, 1e6), crip: num(q.crip, 0, 1e4) }); n++; }
@@ -353,7 +461,69 @@ const mineAlpha = (m) => Math.max(0, Math.min(1, m.left / .6));
 // Close View (close-view.ts captureActor): the mine as a squat pod (close-view-companion-models.ts plagueMine).
 export function minePresentation(m, t = 0) {
   if (!m?.on || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return null;
-  return { kind: "plagueMine", x: m.x, y: m.y, supportX: m.x, supportY: m.y, lift: 0, yaw: Math.atan2(m.dy, m.dx) + m.seq * .9, scale: PLAGUE_MINES.view.scale, pose: "idle", alpha: mineAlpha(m) };
+  return { kind: m.tur > 0 ? "plagueTurret" : "plagueMine", x: m.x, y: m.y, supportX: m.x, supportY: m.y, lift: 0, yaw: m.tur > 0 ? m.aim : Math.atan2(m.dy, m.dx) + m.seq * .9, scale: PLAGUE_MINES.view.scale, pose: "idle", alpha: mineAlpha(m) }; // an Echo turret: its barrel (+X) toward its target
+}
+// How far the turret's next shot has come (0..1): the heavy charge with 2 Echo, the slow shot's wait with 1; 0 with none.
+export const turretCharge = (m) => (!m?.on || !(m.tur > 0) ? 0 : m.tur >= 2 ? Math.max(0, Math.min(1, m.ch / PLAGUE_MINES.turret.heavy.charge)) : Math.max(0, Math.min(1, 1 - m.cd / PLAGUE_MINES.turret.single.every)));
+// The turret's head over a mine drawn at (x, y) pixels (`u` a tile; Standard View): a swivel dome, a bone barrel along `aim`
+// (seen from above, so its depth is squashed as the pod is), the bore lit by the charge (`k`), a flash as a shot leaves (`fl`).
+export function drawTurretHead(ctx, x, y, u, aim, tur, k, fl, alpha = 1, still = false, low = false, t = 0) {
+  const L = PLAGUE_MINES.look; u *= L.drawn * L.head; const c = Math.cos(aim), sn = Math.sin(aim) * .7, hx = x, hy = y - u * .07, bl = u * .3, bx = hx + c * bl, by = hy + sn * bl;
+  const pulse = still ? .5 : .5 + .5 * Math.sin(t * 9), heavy = tur >= 2, glow = heavy ? k : k * .6;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = "round";
+  if (heavy) { ctx.globalAlpha = alpha * .35; ctx.strokeStyle = L.seam; ctx.lineWidth = Math.max(2, u * .05); ctx.beginPath(); ctx.ellipse(hx, y, u * .27, u * .17, 0, 0, 7); ctx.stroke(); // the charge ring's track round the pod, then the charge
+    ctx.globalAlpha = alpha * (k >= 1 ? .75 + .25 * pulse : .9); ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1.5, u * .035); ctx.beginPath(); ctx.ellipse(hx, y, u * .27, u * .17, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.001, k)); ctx.stroke(); ctx.globalAlpha = alpha; }
+  ctx.strokeStyle = "#140a1e"; ctx.lineWidth = Math.max(3, u * .11); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); // the barrel's dark outline
+  ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(2, u * .065); ctx.beginPath(); ctx.moveTo(hx + c * u * .04, hy + sn * u * .04); ctx.lineTo(bx, by); ctx.stroke(); // the bone barrel
+  ctx.strokeStyle = L.seam; ctx.lineWidth = Math.max(1, u * .025); const mx = hx + c * u * .17, my = hy + sn * u * .17, pw = u * .045; ctx.beginPath(); ctx.moveTo(mx - sn * pw, my + c * pw); ctx.lineTo(mx + sn * pw, my - c * pw); ctx.stroke(); // a seam band round it
+  ctx.fillStyle = "#140a1e"; ctx.beginPath(); ctx.ellipse(hx, hy, u * .115, u * .085, 0, 0, 7); ctx.fill(); // the swivel dome
+  ctx.fillStyle = L.seam; ctx.beginPath(); ctx.ellipse(hx, hy, u * .095, u * .07, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = L.violet; ctx.beginPath(); ctx.ellipse(hx - u * .025, hy - u * .025, u * .045, u * .025, 0, 0, 7); ctx.fill(); // the dome's sheen
+  if (glow > .05) { ctx.globalAlpha = alpha * (low ? .4 : .3 + .35 * glow + (heavy && k >= 1 ? .2 * pulse : 0)); ctx.fillStyle = L.glow; ctx.beginPath(); ctx.arc(bx, by, u * (.06 + (heavy ? .11 : .04) * glow), 0, 7); ctx.fill(); } // the charge gathering at the mouth
+  ctx.globalAlpha = alpha; ctx.fillStyle = "#140a1e"; ctx.beginPath(); ctx.arc(bx, by, u * .045, 0, 7); ctx.fill();
+  ctx.globalAlpha = alpha * (.6 + .4 * glow); ctx.fillStyle = L.glow; ctx.beginPath(); ctx.arc(bx, by, u * (.03 + (heavy ? .035 : .012) * glow), 0, 7); ctx.fill(); // the lit bore
+  if (fl > 0) { const f = fl / PLAGUE_MINES.turret.flash; ctx.globalAlpha = alpha * f; ctx.fillStyle = "#e9ffd8"; ctx.beginPath(); ctx.arc(bx + c * u * .05, by + sn * u * .05, u * (.06 + .06 * f), 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+// One turret shot at (x, y) pixels flying (dx, dy): a light shot a small bright green droplet; the slow 1-Echo shot a larger green
+// one ringed in violet; the heavy shot a big dark-violet glob with a green heart and halo. Each trails a short streak behind.
+// `card`: Close View's standing card, drawn without the trail (a streak on a card reads as a smear across the floor).
+export function drawTurretShot(ctx, x, y, dx, dy, u, heavy, light, still = false, low = false, t = 0, seq = 0, card = false) {
+  const L = PLAGUE_MINES.look, r = u * (heavy ? .17 : light ? .075 : .11), tr = u * (heavy ? .6 : light ? .45 : .5), w = still ? 1 : 1 + .12 * Math.sin(t * 24 + seq), sy = dy * .7;
+  ctx.save(); ctx.lineCap = "round";
+  if (!card) { ctx.globalAlpha = heavy ? .55 : .45; ctx.strokeStyle = heavy ? L.violet : L.glow; ctx.lineWidth = r * 1.4; ctx.beginPath(); ctx.moveTo(x - dx * tr, y - sy * tr); ctx.lineTo(x, y); ctx.stroke(); } // the trail
+  ctx.globalAlpha = heavy ? (low ? .35 : .45) : low ? .2 : .3; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.arc(x, y, r * (heavy ? 1.9 : 1.7) * w, 0, 7); ctx.fill(); // the halo
+  ctx.globalAlpha = 1; ctx.fillStyle = "#140a1e"; ctx.beginPath(); ctx.arc(x, y, r * 1.15, 0, 7); ctx.fill(); // its dark rim, to read on any floor
+  ctx.fillStyle = heavy ? L.deep : light ? L.glow : L.violet; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  if (!light) { ctx.fillStyle = L.glow; ctx.beginPath(); ctx.arc(x, y, r * (heavy ? .6 : .58), 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#f2ffe8"; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .3, r * .28, 0, 7); ctx.fill(); // its glint
+  ctx.restore();
+}
+// Where a shot lands (Standard View and Close View's floor): a light shot a small splash; a heavy one a burst the size of its splash.
+function drawTurretPop(ctx, x, y, u, f, still) {
+  const L = PLAGUE_MINES.look, Tu = PLAGUE_MINES.turret, k = f.life / Tu.popLife, R = f.heavy ? Tu.heavy.splash * u * (still ? 1 : 1.05 - .5 * k) : u * (still ? .3 : .4 - .2 * k);
+  ctx.globalAlpha = (f.heavy ? .45 : .5) * k; ctx.fillStyle = f.heavy ? L.gasDeep : L.glow; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
+  if (f.heavy) { ctx.globalAlpha = .55 * k; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.ellipse(x, y, R * .5, R * .31, 0, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = .9 * k; ctx.strokeStyle = f.heavy ? L.violet : L.gas; ctx.lineWidth = Math.max(1.5, u * (f.heavy ? .07 : .04) * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
+  if (f.heavy) { ctx.fillStyle = L.deep; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + f.seq, rr = R * (.55 + .3 * (1 - k)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .62, u * .05 * k + 1, 0, 7); ctx.fill(); } } // droplets thrown out
+}
+// Close View's capture specs, one a pooled record (made the first time it is drawn, then reused): the turret's charge and flash
+// and each shot stand up off the floor as cards (sample: null) at PLAGUE_MINES.look.shotLift.
+const DRAW = { t: 0, still: false, low: false };
+function shotView(q) {
+  return { source: q, x: 0, y: 0, lift: PLAGUE_MINES.look.shotLift, height: .4, sample: () => null,
+    draw: (c, unit) => drawTurretShot(c, q.x * unit, q.y * unit, q.dx, q.dy, unit * .8, q.heavy, q.light, DRAW.still, DRAW.low, DRAW.t, q.seq, true) };
+}
+function glowView(m) {
+  return { source: m, x: 0, y: 0, lift: PLAGUE_MINES.look.shotLift, height: .4, sample: () => null, draw: (c, unit) => drawTurretGlow(c, m, unit) };
+}
+// The charge and the muzzle flash at the barrel's mouth (Close View's card; the 3D barrel itself is the model).
+function drawTurretGlow(c, m, unit) {
+  const L = PLAGUE_MINES.look, k = turretCharge(m), heavy = m.tur >= 2, a = m.aim, bx = (m.x + Math.cos(a) * .3) * unit, by = (m.y + Math.sin(a) * .3) * unit, pulse = DRAW.still ? 0 : .5 + .5 * Math.sin(DRAW.t * 9), glow = heavy ? k : k * .6;
+  c.save(); c.globalAlpha = .25 + .35 * glow + (heavy && k >= 1 ? .15 * pulse : 0); c.fillStyle = L.glow; c.beginPath(); c.arc(bx, by, unit * (.05 + (heavy ? .11 : .04) * glow), 0, 7); c.fill();
+  c.globalAlpha = .6 + .4 * glow; c.beginPath(); c.arc(bx, by, unit * (.025 + (heavy ? .035 : .012) * glow), 0, 7); c.fill();
+  if (m.fl > 0) { const f = m.fl / PLAGUE_MINES.turret.flash; c.globalAlpha = f; c.fillStyle = "#e9ffd8"; c.beginPath(); c.arc(bx, by, unit * (.06 + .06 * f), 0, 7); c.fill(); }
+  c.restore();
 }
 // A mine seen from above at (x, y) pixels; `u` a tile in pixels; `armed` lights it; `still` for reduced motion; `low` drops the glow.
 export function drawMineBody(ctx, x, y, u, t, armed = true, alpha = 1, still = false, low = false, seed = 0) {
@@ -407,12 +577,22 @@ export function drawPlagueMines(ctx, game, toScreen, s, t, capture = null) {
       ctx.globalAlpha = .35; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(3, s * .12); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke();
       ctx.globalAlpha = 1; ctx.fillStyle = L.spike; ctx.beginPath(); ctx.moveTo(x + q.dx * s * .12, y + q.dy * s * .12); ctx.lineTo(bx - q.dy * s * .07, by + q.dx * s * .07); ctx.lineTo(bx + q.dy * s * .07, by - q.dx * s * .07); ctx.closePath(); ctx.fill(); }
     ctx.globalAlpha = 1;
+    DRAW.t = t; DRAW.still = still; DRAW.low = low;
+    for (const f of K.pops || []) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT); drawTurretPop(ctx, x, y, s, f, still); } // the Echo turrets' shots landing, on the floor
+    ctx.globalAlpha = 1;
     for (const m of K.mines) {
       if (!m.on) continue;
       PT.x = m.x; PT.y = m.y; const [x, y] = toScreen(PT), al = mineAlpha(m), armed = !(m.arm > 0);
       const captured = capture?.captureActor?.({ source: m, x: m.x, y: m.y, lift: 0, height: .3, draw: (c, unit) => drawMineBody(c, m.x * unit, m.y * unit, unit, t, armed, al, still, low, m.seq), sample: () => minePresentation(m, t) });
-      if (captured) { if (!low && armed) { ctx.globalAlpha = (.3 + (still ? .1 : .1 * Math.sin(t * 6 + m.seq))) * al; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.ellipse(x, y, s * .28, s * .12, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } continue; } // Close View: the model, and its glow on the floor
+      if (captured) { if (!low && armed) { ctx.globalAlpha = (.3 + (still ? .1 : .1 * Math.sin(t * 6 + m.seq))) * al; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.ellipse(x, y, s * .28, s * .12, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Close View: the model, and its glow on the floor
+        if (m.tur > 0 && armed) { const v = (m.glowView ||= glowView(m)); v.x = m.x; v.y = m.y; capture.captureActor(v); // the turret's charge and flash, a card at its barrel
+          if (m.tur >= 2) { ctx.globalAlpha = .8 * al; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.ellipse(x, y, s * .36, s * .2, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * turretCharge(m)); ctx.stroke(); ctx.globalAlpha = 1; } } // the charge ring on the floor
+        continue; }
       drawMineBody(ctx, x, y, s, t, armed, al, still, low, m.seq);
+      if (m.tur > 0) drawTurretHead(ctx, x, y, s, m.aim, m.tur, armed ? turretCharge(m) : 0, m.fl, al, still, low, t);
     }
+    for (const q of K.shots || []) { if (!q.on) continue; // the Echo turrets' shots (Close View: cards lifted off the floor)
+      if (capture?.captureActor) { const v = (q.view ||= shotView(q)); v.x = q.x; v.y = q.y; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT); ctx.globalAlpha = .3; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.ellipse(x, y, s * (q.heavy ? .14 : .08), s * (q.heavy ? .06 : .035), 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; if (capture.captureActor(v)) continue; } // its shadow under it
+      PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT); drawTurretShot(ctx, x, y - s * .18, q.dx, q.dy, s, q.heavy, q.light, still, low, t, q.seq); }
   } finally { ctx.restore(); }
 }

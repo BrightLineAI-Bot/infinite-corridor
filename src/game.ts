@@ -3,7 +3,7 @@ import { playerFormPresentation } from './close-view-player-presentation.ts'; //
 import { canopyGateDestination } from './trees.ts';
 import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.ts";
 import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.ts";
-import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizeHammerfallStartup, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, stampCastVisual, cancelCastVisual } from "./action-motion.ts";
+import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, stampCastVisual, cancelCastVisual } from "./action-motion.ts";
 import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.ts";
 import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.ts";
 import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.ts";
@@ -83,7 +83,7 @@ import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickA
 import { TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
-import { stalkerCaught, stalkerTrapAttempt, cancelStalkerAct, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
+import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
 import { applyBossKit, tickBossKit } from "./boss-kit.ts";
 import { wonderRumour, wonderAt, STARFIELD_ROLL, starfieldChance, starfieldRolls, starPlaceAt, starPlaceOfId, setWonderTreeProbe } from "./wonders.ts";
 import { firstJourneyLine, rumourTurn, noteWonderLead, RUMOUR_SPEAKERS } from "./leads.ts"; // progression Phase 4: first-journey lines, rumours and the lead floor
@@ -94,7 +94,7 @@ import { roofDeckAt, roofDeckById, roofDeckIndex, roofDeckLevelOfTile, roofDeckN
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
-import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
+import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
@@ -154,7 +154,7 @@ import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
-import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
+import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
@@ -174,7 +174,7 @@ import { GREAT_MUSHROOMS } from "./great-mushrooms.ts";
 import { interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
 import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.ts"; // ordinary creature behaviour (Tim, 2026-11-14)
 import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
-import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, cancelPackAttack, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
+import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
 import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.ts";
 import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.ts";
 import { adoptExploration, ROW_BY_ID, stateV0, progressionState } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
@@ -207,7 +207,7 @@ import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
-import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapSpan, hammerClapStrikeAt, clipHammerClap, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
+import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { ORBIT, orbitLaunch, orbitCharge, orbitPerfect } from "./orbit-volley.ts"; // release 487
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -228,6 +228,11 @@ import { addSurveyorLink, takeSurveyorLink, SURVEYOR, addSurveyorStatue, visitSu
 import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone } from "./second-wayfarer.ts"; // the Second Wayfarer (narrative bible, section 4)
 import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.ts";
 import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.ts";
+import { AIM_MARK, autoAimable, mapWidth, projectileDirection } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+export { AIM_MARK, autoAimable, mapWidth, projectileDirection };
+import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
+import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.ts"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
+import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.ts"; // the Great Sweep's swing and freeze, Mirage of Blades
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Power Aegis (game.ts parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot).
@@ -993,13 +998,10 @@ export const DODGE_BURST = { chainRadius: .8 }; // release 481: a Chain armor gl
 // aims at the spot it was last seen, and for `memoryMs` after a lock drops (Close View lets go of a hiding foe at once) a shot
 // with nothing better goes there too, never back along the stick. A tapped ground aim counts only while its reticle shows.
 export const AIM_RESOLVE = { memoryMs: 2400 };
-export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
 const ART_PROFILE = Object.freeze({ shape: "staff", range: 0, arc: 0 }); // weapon-arts.ts: an art draws its own swing (game.ts artVisual)
 export const autoAimBody = (e) => Math.max(0, Number(e.bodyRadius) || 0, ((Number(e.scale) || 1) - 1) * .5);
-export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);
 const triceratopsAttackTarget = (e) => autoAimable(e) && !e.passingBeast &&
   !(e.kind === "triceratops" && e.triceratopsDisposition !== "bad" && !e.triceratopsBetrayed);
-export function mapWidth(map, area = "overworld") { return Math.max(1, Number(map?.width) || (area === "dungeon" ? 24 : 32)); }
 export function mapHeight(map, area = "overworld") { return Math.max(1, Number(map?.height) || Math.floor((map?.tiles?.length || mapWidth(map, area)) / mapWidth(map, area))); }
 export function deepDungeonProgress(save, id) {
   const history = dungeonHistory(save, id);
@@ -2452,14 +2454,6 @@ function walkerRetreatTopology(map, width, targets, old) {
   let changed = !old || old.width !== width || old.landscape !== !!map.landscape || old.doors !== doors || old.flags.length !== tiles.length;
   if (!changed) for (let i = 0; i < tiles.length; i++) if (old.flags[i] !== walkerTerrainFlag(tiles[i]) || old.heights[i] !== (Number(tiles[i]?.elev) || 0)) { changed = true; break; }
   return changed ? { width, landscape: !!map.landscape, doors, flags: Int16Array.from(tiles, walkerTerrainFlag), heights: Float64Array.from(tiles, t => Number(t?.elev) || 0) } : old;
-}
-export function projectileDirection(x, y, facing = "down") {
-  const m = Math.hypot(x, y);
-  if (m > 0.001) return { x: x / m, y: y / m };
-  const [a, b] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[
-    facing
-  ] || [0, 1];
-  return { x: a, y: b };
 }
 export function closeViewActionEligible(game){return !!game?.closeViewActionEligible?.();}
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
@@ -4856,8 +4850,8 @@ export class Game {
   restorePendingToolUse(raw,now){const q=normalizePendingToolUse(raw);if(!q||q.v!==1||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')||!(this.player.hp>0)){this.pendingToolUse=null;return false;}const{elapsedMs,remainingMs,...rest}=q;this.pendingToolUse={...rest,acceptedAt:now-elapsedMs,releaseAt:now+remainingMs};return true;}
   savedPendingMeleeContact(clock){const q=this.pendingMeleeContact;if(q?.v===3)return normalizePendingSwing(q);if(!q||q.v!==1)return null;const remainingMs=Math.max(0,Math.min(q.contactMs,q.releaseAt-clock)),elapsedMs=q.contactMs-remainingMs;return normalizePendingMeleeContact({...q,acceptedAt:undefined,releaseAt:undefined,elapsedMs,remainingMs});}
   restorePendingMeleeContact(raw,now){if(raw?.v===3){const w=normalizePendingSwing(raw),ok=!!w&&w.area===this.area&&w.areaId===this.areaId()&&w.levelId===String(this.map?.levelId||'root')&&this.player.hp>0&&this.swingWeaponKind()===w.weapon;this.pendingMeleeContact=ok?{...w,lastNow:now}:null;return ok;}const q=normalizePendingMeleeContact(raw);if(!q||q.v!==1||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')||!(this.player.hp>0)){this.pendingMeleeContact=null;return false;}const{elapsedMs,remainingMs,...rest}=q;this.pendingMeleeContact={...rest,acceptedAt:now-elapsedMs,releaseAt:now+remainingMs};return true;}
-  savedHammerfallStartup(){const q=this.hammerfallStartup;if(q?.v===1)return normalizeHammerfallStartup(q);const old=this.save.session.playerRuntime.hammerfallStartup;return Number.isInteger(old?.v)&&old.v>1?structuredClone(old):null;}
-  restoreHammerfallStartup(raw){const q=normalizeHammerfallStartup(raw);this.hammerfallStartup=q?.v===1?q:null;if(this.hammerfallStartup&&this.resolveHammerfallStartup().status!=='pending')this.hammerfallStartup=null;if(this.hammerfallStartup&&this.pendingToolUse)this.cancelPendingToolUse('dual-startup-restore');return !!this.hammerfallStartup;}
+  savedHammerfallStartup(){return savedHammerfallStartup(this);} // tool-hammerfall.ts: Hammerfall's Close View startup record
+  restoreHammerfallStartup(raw){return restoreHammerfallStartup(this,raw);}
   // Release 736 (review F8): lethal ground is judged where the Wayfarer ends up, not where the stick pointed. A step whose end
   // the Wayfarer cannot stand on (a blocked lava or abyss tile: walls stop them first) is tried out on a copy, and the
   // hazard is read where that copy stopped; ground the Wayfarer can enter (open lava, deep water, canyon) is unchanged.
@@ -5902,23 +5896,26 @@ export class Game {
   }
   // The Cloudfront (cloudfront.ts CLOUDFRONT): the hooks its rules call. Runtime game.cloudfront; saved playerRuntime.cloudfront.
   // Its power is a magic tool's (spellPower of its base on the tool's stat, Focus; the tool glyphs' damage; Spell Damage, as
-  // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs as Echo strikes and the
-  // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate.
+  // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs' on-hit rules and the
+  // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate. Only an
+  // echo bolt's blows (`echo`) are Echo strikes for the resonances (Ember Choir, Requiem, Starfall; Tim, 2026-12-04, fixes).
   cloudOn() { return isCloudfront(this.save.equipment?.secondary); }
+  cloudEchoPlan() { return echoPlan(hostLoadout(this.save, "tool")); } // the Echo glyphs in the tool: each bolt's echo bolts, at the tool's Echo delays and shares (cloudfront.ts queueEchoes)
+  cloudTempo() { return strikeTempo(hostLoadout(this.save, "tool")); } // Swift in the tool: the clouds strike sooner (cloudfront.ts CLOUDFRONT.tempo; asked once per bolt)
   cloudPower(now = this.lastUpdateNow || 0) { void now; return this.spellPower({ damage: CLOUDFRONT.damage }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
-  cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45) {
+  cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, echo = false) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
-    alertEnemy(e); const glyphs = this.glyphLoadout("tool"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: true }, now), before = Math.max(0, e.hp);
+    alertEnemy(e); const glyphs = this.glyphLoadout("tool"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: !!echo }, now), before = Math.max(0, e.hp);
     e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
     if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun); // Shock's micro-stagger (a quarter on a boss or an elite)
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); if (actual > 0) this.tesseractHitHeal("spell", now, e);
-    if (actual > 0 && cloudProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: true, origin: { x, y } }); this.landHit(e, actual, now, (this._cloudSrc ||= { glyphHost: "tool", cloudfront: true })); }
+    if (actual > 0 && cloudProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: !!echo, origin: { x, y } }); this.landHit(e, actual, now, (this._cloudSrc ||= { glyphHost: "tool", cloudfront: true })); }
     return actual;
   }
   cloudKnock(e, dx, dy) { if (!e || e.dead || !(e.hp > 0) || artAnchored(e)) return false; this.moveGrounded(e, dx, dy); return true; } // the wave's push (a foe that holds its ground is never moved)
   cloudVolatile() { const g = hostLoadout(this.save, "tool"); return g.has("volatile") ? { on: true, comet: g.resonant("comet") } : null; } // Volatile in the tool: a bolt bursts again
-  cloudUsed(now, what, dx = 0, dy = 0) { const p = this.player; p.attackUntil = now + 220; const d = what === "wave" ? { x: dx, y: dy } : this.save.lastAim || { x: 1, y: 0 }; const v = stampAttackVisual(p, "emitter", 220, d); if (v) v.toolAppearance = { v: 1, kind: "cloudfront" }; if (what === "pop") this.message = "Thunderclap!"; }
+  cloudUsed(now, what, dx = 0, dy = 0) { void now; void dx; void dy; if (what === "pop") this.message = "Thunderclap!"; } // no generic tool raise: a split or a pop strikes the dance's own pose (cloudfront.ts CLOUD_VIEW.dance), the wave alone none
   // The Storm Winder (storm-winder.ts STORM_WINDER): its power (magic for the portals, `physical` for her arrival), its blows,
   // the drawn use, and the blink's blocks (every blink's: the robot or suit, the drone, a mount, a boat, the Strider Rig, a glide,
   // swimming, diving, a fall, a knockdown or a stun).
@@ -10542,17 +10539,13 @@ export class Game {
   noteHurtVisualImpact() {
     if (this._hurtVisualWitness === false && this.ordinaryCloseViewBody()) this._hurtVisualWitness = true;
   }
-  resolveHammerfallStartup(observedOriginal=null){
-    const q=this.hammerfallStartup;if(!q||q.v!==1)return{status:'none',effect:null};
-    if(!(this.player?.hp>0)||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root'))return{status:'ended',effect:null};
-    const observed=observedOriginal===this._hammerfallObserved&&observedOriginal?.id===q.effectId,effect=observed?observedOriginal:(this.effects||[]).find(e=>e?.id===q.effectId),valid=effect?.id===q.effectId&&effect.kind==='hammerfall'&&effect.brawler===true&&effect.glyphHost==='tool'&&!effect.echo&&!effect.hostile&&Number.isFinite(effect.delay)&&effect.delay<=BRAWLER.hammerfall.delay&&Number.isFinite(effect.life)&&(observed&&effect.pulseIndex>0||effect.life>=0&&effect.life<=BRAWLER.hammerfall.lifetime)&&effect.pulse===99&&Number.isInteger(effect.pulseIndex)&&effect.pulseIndex>=0;
-    if(!valid)return{status:'ended',effect:null};
-    return{status:effect.pulseIndex>0?'released':'pending',effect};
-  }
-  reconcileHammerfallStartup(observedOriginal=null){const q=this.hammerfallStartup;if(!q||q.v!==1)return{released:false,ended:false};const r=this.resolveHammerfallStartup(observedOriginal);if(r.status==='pending')return{released:false,ended:false};this.hammerfallStartup=null;if(r.status==='released')return{released:true,ended:false};this.clearAttackBuffer();this.fistReleaseIntent=null;return{released:false,ended:true};}
-  clearHammerfallStartup(_reason='cancelled'){if(!this.hammerfallStartup)return false;this.hammerfallStartup=null;this.clearAttackBuffer?.();this.fistReleaseIntent=null;return true;}
-  startupGuardWait(now=0){if(this.pendingMeleeContact?.v===1)return Math.max(0,this.pendingMeleeContact.releaseAt-now);if(this.pendingToolUse?.v===1)return Math.max(0,this.pendingToolUse.releaseAt-now);const r=this.resolveHammerfallStartup();return r.status==='pending'?Math.max(0,(Number(r.effect.delay)||0)*1000):Infinity;}
-  toolUseBlocksPrimary(){return this.pendingMeleeContact?.v===1&&!this._toolInputUpdate||this.pendingToolUse?.v===1||this.resolveHammerfallStartup().status==='pending';}
+  // Hammerfall's Close View startup (tool-hammerfall.ts): the state machine every primary path asks. The Iron Fists side
+  // (fistReleaseIntent, thrown on the hammer's release in update) stays here.
+  resolveHammerfallStartup(observedOriginal=null){return resolveHammerfallStartup(this,observedOriginal);}
+  reconcileHammerfallStartup(observedOriginal=null){return reconcileHammerfallStartup(this,observedOriginal);}
+  clearHammerfallStartup(_reason='cancelled'){return clearHammerfallStartup(this,_reason);}
+  startupGuardWait(now=0){return startupGuardWait(this,now);}
+  toolUseBlocksPrimary(){return toolUseBlocksPrimary(this);}
   cancelPendingToolUse(_reason='cancelled'){const q=this.pendingToolUse;if(!q)return false;this.pendingToolUse=null;const v=this.player?.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id){v.toolUse={...v.toolUse,phase:'cancelled'};delete v.toolUse.releaseOffsetMs;v.presentationCancelled=true;}return true;}
   releasePendingToolUse(now=this.lastUpdateNow||0){
     const q=this.pendingToolUse;if(!q||q.v!==1||now<q.releaseAt)return{released:false,cancelled:false};
@@ -10674,103 +10667,18 @@ export class Game {
     if(q.queued&&(T.chain!=null?cur>=T.chain:cur>=T.recovery)){if(T.chain!=null)this.noteSwingChain(q);this.endSwing(q);this.attackAction='attack';try{this.primaryAttack(now);}finally{this.attackAction=null;}return;}
     if(cur>=T.recovery)this.endSwing(q);
   }
-  // ---- The Great Sweep's 360° swing (great-sweep.ts GREAT_SWEEP_SWING; Tim 2026-11-14). One record, game.toolSwing, saved with
-  // the journey (exact resume); the same clock, hit and drawing in every area and both views. `mirage`: the Mirage of Blades swing,
-  // drawn only (the thrown blades deal the damage).
-  startToolSwing(now,o){
-    const p=this.player,S=GREAT_SWEEP_SWING,mirage=o.mirage===true,tempo=sweepTempo(mirage?o.cooldownMs*S.mirage.fit/S.recoveryMs:this.toolCooldownScale()),T=sweepTimes(tempo,{});
-    const prior=mirage?normalizeAttackVisual(p.attackVisual):o.priorTool,deadline=mirage?attackVisualDeadline(p,prior):0,continuing=mirage?prior?.toolKind==='great-sweep'&&prior.toolMotion?.v===1&&!prior.presentationCancelled&&deadline>now:!!o.priorPose,direction=mirage?(continuing?-(prior.toolMotion.direction||1):1):(o.direction===-1?-1:1);
-    const aim=projectileDirection(this.save.lastAim?.x||0,this.save.lastAim?.y||0,p.facing),id=`sweep-${(this.save.effectCounter=(this.save.effectCounter||0)+1)}`;
-    this.toolSwing={v:GREAT_SWEEP_RECORD_VERSION,id,mirage,freeze:!mirage&&this.sweepAwakened()/* great-sweep.ts SWEEP_FREEZE */,direction,tempo,elapsedMs:0,lastNow:now,busy:this.toolSwingBusy(now),stopLeft:0,stopUsed:false,contacted:false,hits:[],area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),aim:{x:aim.x,y:aim.y},
-      payload:{damage:mirage?0:o.damage,radius:mirage?BRAWLER['great-sweep'].radius:o.radius,imbue:mirage?0:o.imbue||0,healShare:mirage?0:o.healShare||0,echoCopies:mirage?[]:o.echoCopies||[]}};
-    p.attackUntil=now+(mirage?200:240);
-    const visual=stampAttackVisual(p,'sweep',T.recovery,null);if(!visual)return;
-    const primary=this.save.equipment.primary?.id,priorPose=mirage?null:o.priorPose,baseKind=priorPose?prior.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';
-    visual.toolKind='great-sweep';if(!mirage)visual.heldTool=true;visual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};visual.sweepSwing={v:1,id,tempo};p.actionVisualUntil=now+T.recovery;
-  }
-  // One tick: advance the clock (held in hit-stop), then, in the active window, hit what the blade crossed since the last tick
-  // (hilt to tip, all round) and the body bubble, once each per swing. The hits land through updateEffects (one short-lived
-  // effect limited to those foes, `only`), so glyphs, Imbue, Shadow Boxing's heal and the frenzy work as for every tool blow.
-  // Cancels (Tim, 2026-11-14: "the animation cancels but the Great Sweep still deals all its damage"): when the player starts
-  // anything else (a primary or Fists attack, another tool use, a dodge, a jump, a spell), the rest of the sweep resolves at
-  // once (resolveToolSwing) and the swing ends. `busy` holds what was already under way when the swing started or last ticked
-  // (2 casting, 4 dodging, 8 a Fists charge; a jump cancels where it starts), so only something newly begun cancels. Death, a stun and a change of area drop it.
-  tickToolSwing(now){
-    const q=this.toolSwing;if(q?.v!==GREAT_SWEEP_RECORD_VERSION)return;
-    const p=this.player,S=GREAT_SWEEP_SWING;
-    if(!(p?.hp>0)||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')||now<(p.stunnedUntil||0)){this.toolSwing=null;return;} // a committed swing lands even if the gear changes under it, as an accepted tool shot does
-    const v=p.attackVisual,busy=this.toolSwingBusy(now),begun=busy&~(Number(q.busy)||0);q.busy=busy;
-    if(v?.sweepSwing?.id!==q.id||v.presentationCancelled||begun){this.resolveToolSwing(now);return;} // another action took the body: the rest of the blow lands now
-    let d=Math.max(0,Math.min(1000,now-(Number(q.lastNow)||now)));q.lastNow=now;
-    if(q.stopLeft>0){const held=Math.min(q.stopLeft,d);q.stopLeft-=held;d-=held;}
-    const T=sweepTimes(q.tempo,this._sweepT||(this._sweepT={})),prev=q.elapsedMs,cur=prev+d;q.elapsedMs=cur;
-    if(!q.mirage&&cur>T.windEnd&&prev<T.activeEnd){
-      const aim=Math.atan2(q.aim.y,q.aim.x),deg=Math.PI/180,hits=this.toolSwingHits(q,aim+sweepDamageAngle(Math.max(prev,T.windEnd),T,q.direction)*deg,aim+sweepDamageAngle(Math.min(cur,T.activeEnd),T,q.direction)*deg);
-      if(hits.length&&!q.stopUsed){q.stopUsed=true;const ms=this.hitStopConnect(now,'swing',hits,{ms:S.hitStopMs});q.stopMs=ms;if(ms>0){q.stopLeft=ms;p.attackUntil=Math.max(p.attackUntil||0,now)+ms;p.actionVisualUntil=(p.actionVisualUntil||now)+ms;v.hitStopMs=(Number(v.hitStopMs)||0)+ms;}}else if(hits.length&&q.stopMs>0)for(const e of hits)holdFoe(e,q.stopMs); // hit-stop (hitstop-actors.ts): the Wayfarer once, on the first hit; each foe the blade strikes pauses (later ones too)
-    }
-    if(cur>=T.recovery)this.toolSwing=null;
-  }
-  // What the Wayfarer has under way that a newly begun one cancels the swing: 2 casting, 4 dodging, 8 a Fists charge (a jump calls
-  // resolveToolSwing where it starts, so being put in the air by anything else does not cancel it).
-  // The awakened Great Sweep (great-sweep.ts SWEEP_FREEZE; Tim 2026-11-14): the equipped tool is the Great Sweep and is awakened.
-  sweepAwakened(){const t=this.save.equipment.secondary;return!!t?.awakened&&rangedWeapon(t)?.brawlerTool==='great-sweep';}
-  // Its freeze class: the stagger governor's (bosses, guardians, world beasts and Gate Revenants are 'boss'; the Stalker too).
-  sweepFreezeClass(e){const k=staggerClass(e);return k==='elite'?'elite':k||e?.staggerImmune?'boss':'ordinary';}
-  // One touch of a freezing blade. A foe that is leaving (a retreat, a passing beast, at play) or cannot be struck is not frozen.
-  sweepFreezeHit(e,amount){
-    if(!e||e.dead||e.untargetable||e.hidden||unharmablePerson(e)||e.retreating||e.fleeTo||e.passingBeast||e.playing||e.astralMount?.status==='mounted')return false;
-    const on=sweepFreezeTouch(e,this.sweepFreezeClass(e),amount);
-    if(on){const p=this.player;if(p&&p.heldBy===e.id){p.heldUntil=0;p.heldFirm=false;}this.cancelFrozenAttack(e,this.lastUpdateNow||0);} // frozen, it lets go of a held Wayfarer and drops its attack
-    return on;
-  }
-  // Tim, 2026-11-14: "Freezes cancel the attacks they're winding up." A freeze ends whatever the foe was preparing or doing, by
-  // each brain's own cancel: an ordinary or elite foe's telegraph, strike, melee pattern and elite wind-up; a pack beast's
-  // attack as a poise break ends it (monster-pack.ts cancelPackAttack); a Gate Revenant's (resetGateAttack); the Stalker's act
-  // (stalker.ts cancelStalkerAct); a surfaced sea creature's telegraphed strike. Hazards it laid that have not yet armed (pack
-  // effects, elite and domain hazards, affix and boss-kit hazards) are taken back, so nothing of the cancelled attack lands.
-  // Shots already loosed fly on. Once thawed it starts afresh (its boss-kit and affix clocks are held while frozen).
-  cancelFrozenAttack(e,now){
-    e.telegraph=0;e.strike=0;e.meleePhase=null;e.threatRange=null;e.windupStagger=null;e.strikeGeometry=null;e.attackAim=null;e.eliteWindup=0;e.eliteActive=0;
-    if(e.packKind)cancelPackAttack(e);
-    if(e.gatePredator)resetGateAttack(e);
-    if(e.stalker||e.stalkerKin||e.stalkerDecoy)cancelStalkerAct(e);
-    const sea=e.seaKind&&e.sea,sd=sea&&SEA_CREATURES[e.seaKind];if(sea&&sea.phase==='telegraph'&&['line','leap','ambush'].includes(sd?.pattern)){sea.phase='lurk';sea.t=0;}if(e.seaKind)e.seaTele=null;
-    const id=e.id,keep=(list,pending)=>{if(!Array.isArray(list)||!list.length)return list;let n=0;for(const q of list)if(!pending(q))list[n++]=q;list.length=n;return list;};
-    keep(this.packEffects,(f)=>f.owner===id&&f.arming>0);
-    keep(this.eliteHazards,(h)=>h.owner===id&&h.arming>0);
-    keep(this.affixHazards,(h)=>h.by===id&&now<h.armAt);
-  }
-  // Every frame: count the meters down; a filling meter slows its foe through the glyph slow (its own record, renewed briefly).
-  tickSweepFreezes(dt,now){
-    for(const e of this.enemies){if(!e.sweepFreeze)continue;if(e.dead){delete e.sweepFreeze;continue;}
-      if(sweepFrozen(e)){const ms=dt*1000,a=e.kitClock,b=e.affixClock;if(a)for(const k in a)if(Number.isFinite(a[k]))a[k]+=ms;if(b)for(const k in b)if(Number.isFinite(b[k]))b[k]+=ms;} // its boss-kit and affix moves wait out the freeze
-      const f=tickSweepFreeze(e,this.sweepFreezeClass(e),dt);if(!(f<1))continue;const g=e.glyphSlow,until=now+SWEEP_FREEZE.slowMs;
-      if(g?.frost){g.until=until;g.factor=f;}else if(g&&(g.until||0)>now){g.until=Math.max(g.until,until);g.factor=Math.min(Number(g.factor)||1,f);}else e.glyphSlow={until,factor:f,frost:true};}
-  }
-  toolSwingBusy(now){const p=this.player;return(now<(p.castUntil||0)?2:0)|(now<(p.dodgeUntil||0)?4:0)|(this.fistCharge?8:0);}
-  // The blow on the foes the blade touches sweeping from a0 to a1 (world radians), or, `full`, anywhere in the whole annulus;
-  // plus the body bubble; line of sight; once each per swing. The Echo glyph's repeats start with the first contact.
-  toolSwingHits(q,a0,a1,full=false){
-    const p=this.player,S=GREAT_SWEEP_SWING,P=q.payload,cx=p.x+.5,cy=p.y+.45,tip=P.radius,width=mapWidth(this.map,this.area);
-    if(!q.contacted){q.contacted=true;for(const c of P.echoCopies)this.effects.push({id:`${q.id}-echo-${c.index||1}`,kind:'great-sweep',brawler:true,x:cx,y:cy,life:BRAWLER['great-sweep'].lifetime,radius:tip,pulse:99,untilPulse:0,pulseIndex:0,hits:{},delay:c.delayMs/1000,damage:Math.max(1,Math.round(P.damage*c.share)),glyphHost:'tool',healShare:P.healShare,imbue:P.imbue*c.share,echo:true});} // the Echo glyph repeats the blow, as before
-    const hits=(this._sweepHits||=[]);hits.length=0;
-    for(const e of this.enemies){if(e.dead||e.untargetable||!this.bodyReach(e))continue;const id=String(e.id);if(q.hits.includes(id))continue;
-      const extra=Math.max(0,enemyBodyRadius(e)-.38),r=extra+S.foePad,ex=e.x+.5,ey=e.y+.45,range=Math.hypot(ex-cx,ey-cy);
-      if(range>S.bubble+extra&&!(full?range>=S.hilt-r&&range<=tip+r:sweptArcTouches(ex,ey,r,cx,cy,S.hilt,tip,a0,a1)))continue;
-      let open=true;const n=Math.ceil(range*4);for(let i=1;i<n&&open;i++)if(!tileOpen(this.map,width,cx+(ex-cx)*i/n,cy+(ey-cy)*i/n))open=false;if(!open)continue;
-      if(q.hits.length<S.maxHits)q.hits.push(id);hits.push(e);}
-    if(q.freeze)for(const e of hits)this.sweepFreezeHit(e,SWEEP_FREEZE.touch.blade); // the awakened Great Sweep: what the blade touches freezes (great-sweep.ts SWEEP_FREEZE)
-    if(hits.length)this.effects.push({id:`${q.id}-hit-${q.hits.length}`,kind:'great-sweep',brawler:true,swingHit:true,x:cx,y:cy,life:1e-4,radius:tip+8,pulse:99,untilPulse:0,pulseIndex:0,hits:{},only:hits.slice(),damage:P.damage,glyphHost:'tool',healShare:P.healShare,imbue:P.imbue});
-    return hits;
-  }
-  // A cancelled swing: every foe still inside the whole circle that the blade has not struck is struck now, with the same blow
-  // (the Mirage swing deals nothing and just ends); the swing's own drawing stops and the new action proceeds at once.
-  resolveToolSwing(now){
-    const q=this.toolSwing;if(q?.v!==GREAT_SWEEP_RECORD_VERSION)return;this.toolSwing=null;
-    const v=this.player?.attackVisual;if(v?.sweepSwing?.id===q.id&&!v.presentationCancelled)v.presentationCancelled=true;
-    if(q.mirage||q.elapsedMs>=sweepTimes(q.tempo,this._sweepT||(this._sweepT={})).activeEnd)return;
-    this.toolSwingHits(q,0,0,true);
-  }
+  // ---- The Great Sweep's 360° swing and its freeze (tool-sweep.ts; great-sweep.ts GREAT_SWEEP_SWING / SWEEP_FREEZE): the hooks
+  // its rules call, and the names tests, renderers and the Proving Ground use. game.toolSwing is saved with the journey.
+  startToolSwing(now,o){return startToolSwing(this,now,o);}
+  tickToolSwing(now){return tickToolSwing(this,now);}
+  sweepAwakened(){return sweepAwakened(this);}
+  sweepFreezeClass(e){return sweepFreezeClass(this,e);}
+  sweepFreezeHit(e,amount){return sweepFreezeHit(this,e,amount);} // atlas-stone.ts calls it too
+  cancelFrozenAttack(e,now){return cancelFrozenAttack(this,e,now);}
+  tickSweepFreezes(dt,now){return tickSweepFreezes(this,dt,now);}
+  toolSwingBusy(now){return toolSwingBusy(this,now);}
+  toolSwingHits(q,a0,a1,full=false){return toolSwingHits(this,q,a0,a1,full);}
+  resolveToolSwing(now){return resolveToolSwing(this,now);}
   swingFoeAhead(q,spec){
     const p=this.player,cx=p.x,cy=p.y;
     for(const e of this.enemies){if(e.dead||e.untargetable||e.hidden)continue;const dx=e.x-cx,dy=e.y-cy,dist=Math.hypot(dx,dy),gap=spec.lungeStop+Math.max(0,enemyBodyRadius(e)-.38);
@@ -10975,7 +10883,7 @@ export class Game {
     if (this.cursed("shoot", now)) return false; // release 737: NO SHOOT
     if (this.carbineOn()) { const accepted=this.carbinePress(now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts CARBINE: the Spark Coil at +CARBINE_RANK, a beam carbine
     if (this.minesOn()) { const accepted = minesPress(this, now, direction, action); return accepted; }
-    if (this.cloudOn()) { const did = cloudPress(this, now, this.shotAim(direction), !this._attackFiring); if (did) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return !!did; } // cloudfront.ts: split, pop, and (awakened, the Tool button only) the wave; the clouds strike on their own
+    if (this.cloudOn()) { if (this._attackFiring) return false; const did = cloudPress(this, now, this.shotAim(direction)); if (did) this.cancelConsumeVisual("tool"); return !!did; } // cloudfront.ts: split, pop and (awakened) the wave, from the Tool button only: Attack never touches the Cloudfront, even as the active slot (Tim, 2026-12-04: a tool, not a weapon); the clouds strike on their own
     if (this.zipOn()) { const accepted = zipPress(this, now, this.shotAim(direction)); if (accepted) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return accepted; } // zipcaster.ts: homing rockets from its own pool (never the shared shot list, so Cluster Shell and the rounds never read them)
     if (isStormWinder(this.save.equipment?.secondary)) return winderPress(this, now, direction, action); // storm-winder.ts: a tap opens a portal under a foe; a hold steps through one to it // plague-mines.ts: a tap lays a mine; with mines out, a hold bursts them all
     if (this.isOrrery()) { const accepted=orreryPress(this, now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts: the Aether Orrery's own tap, halo and charge
@@ -11322,148 +11230,28 @@ export class Game {
   }
   // The Carbine (tool-forms.ts CARBINE): the Spark Coil's upgraded form (items.ts CARBINE_RANK), a charged beam carbine.
   carbineOn() { return !!rangedWeapon(this.save.equipment?.secondary)?.carbine; }
-  // Runtime only, never saved: { charge: { held, action, dir } | null, traces: fixed slots of the afterglow (a trace also holds
-  // a charged beam's pending Continuous Assault volley), lances: Continuous Assault's fixed pool of strike effects }.
-  carbineState() {
-    return (this.carbine ||= { charge: null, pending: { on: false, action: "", aim: false, x: 0, y: 0 }, traces: Array.from({ length: CARBINE.trace.max }, () => ({ shot: null, x0: 0, y0: 0, x1: 0, y1: 0, k: 0, life: 0, where: "", assault: 0 })),
-      lances: Array.from({ length: CONTINUOUS_ASSAULT.maxLive }, () => ({ id: "", kind: "assault-lance", x: 0, y: 0, life: 0, radius: 0, pulse: 99, untilPulse: 0, damage: 0, pulseIndex: 0, hits: {}, delay: 0, glyphHost: null, damageType: "physical", track: "" })) });
-  }
-  // The Carbine raised (the simple-tool emitter visual with the carbine appearance), held `poseMs` so a charge restamps rarely.
-  carbinePose(now, d) {
-    const v = stampAttackVisual(this.player, "emitter", CARBINE.poseMs, d); this.player.attackUntil = now + ACTION_MOTION.toolMs;
-    if (!v) return; v.toolAppearance = { v: 1, kind: "carbine" }; this.player.actionVisualUntil = now + CARBINE.poseMs;
-  }
-  carbineAim(direction) { return this.shotAim(direction); } // AIM_RESOLVE: the lock, a fresh tap, then the given way
-  // A press: with a held button (`action`), the charge starts and the beam fires on release (tickCarbine); without one (auto
-  // attack), a tap beam fires at once. Refused while the last beam recovers, with no room for a shot, or with no round to fire.
-  // Reliable holds (Tim, 2026-11-25: "I can't just hit the button and hold it, then hit it and hold it"): a held press (with a
-  // button) that lands while the last beam recovers (`cadence`) is no longer dropped. It waits (`pending`, one fixed record) and
-  // its charge starts the moment the Carbine is ready if the button is still held; let go before then, it fires nothing (as a
-  // tap in the recovery always has). tickCarbine turns it into the charge through this same press, with every check.
-  carbinePress(now, direction, action = null) {
-    const K = this.carbineState(); if (K.charge) return false;
-    if (!(this.player.hp > 0)) return false;
-    if (now < (this.player.attackReadyAt || 0)) { if (!action || !K.pending) return false; const q = K.pending, m = direction ? Math.hypot(direction.x, direction.y) : 0; q.on = true; q.action = action; q.aim = m > 1e-6; q.x = q.aim ? direction.x / m : 0; q.y = q.aim ? direction.y / m : 0; return false; }
-    if (K.pending) K.pending.on = false;
-    if (sharedShotCount(this.projectiles) >= (this.area === "dungeon" ? 32 : 64)) return false;
-    const echoes = this.glyphLoadout("tool").count("echo"); if (!canFireRound(this.save, echoes)) { this.message = `${ROUNDS.messages.empty} (${roundIronCost(echoes)} a round).`; return false; }
-    const d = this.carbineAim(direction); this.save.lastAim = d; this.player.meleeUntil = 0; this.player.meleeStrike = null;
-    if (!action) return this.carbineFire(now, d, 0);
-    K.charge = { held: 0, action, dir: { x: d.x, y: d.y }, clone: this.cloneCarbineEligible(now) ? 0 : null /* CLONE_CARBINE: the clone charges with her */ }; this.carbinePose(now, d); return true;
-  }
-  // The beam after a hold of `held` s (0: a tap). Takes its rounds, then fires as full a beam as they paid for. Its damage is
-  // carbineBase (CARBINE.base + CARBINE.bonus × toolBonus: items.ts TOOL_SCALING.carbine, Finesse; × armor's spell damage) × the tool's glyph damage × the charge.
-  // `cloneHeld`: the seconds the Shadow Clone charged with her (CLONE_CARBINE; null: it did not), a tap's 0 by default.
-  carbineFire(now, d, held, cloneHeld = held) {
-    const C = CARBINE, weapon = rangedWeapon(this.save.equipment.secondary), glyphs = this.glyphLoadout("tool"), echoes = glyphs.count("echo"); if (!weapon?.carbine) return false;
-    const want = carbineRounds(held), round = this.takeRound(echoes); if (!round) return false;
-    let paid = 1; while (paid < want && spendRound(this.save, echoes)) paid++;
-    if (paid < want) { held = carbineAffordedHold(held, paid); this.message = paid > 1 ? `Rounds ran short: a part charge (${paid} of ${want}).` : "Rounds ran short: the charge fires as a single beam."; }
-    const cloneOut = this.cloneCarbineEligible(now), cloneCharge = cloneOut ? Math.min(Number(held) || 0, Number(cloneHeld) || 0) : null, boost = cloneCarbineBoost(cloneCharge); // CLONE_CARBINE: charging together strengthens both beams
-    const derived = characterStats(this.save), reach = 1 + derived.attackReach, k = carbineFill(held), ag = armorGlyphBonus(this.save);
-    const base = carbineBase(this.toolBonus(C.channel, derived), ag.spellDamage, this.magicBuffRemaining > 0), ox = this.player.x + .5 + d.x * .35, oy = this.player.y + .45 + d.y * .35;
-    const shot = { id: `shot-${this.save.dropCounter}-${now}-carbine`, x: ox, y: oy, bx: ox, by: oy, dx: d.x, dy: d.y, speed: C.speed, life: toolRange("carbine") / C.speed /* 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, to a wall, a foe or the map's edge (was C.range × reach) */, damage: Math.max(1, Math.round(Math.round(base) * glyphs.mods.damage * carbineShare(held) * boost)), damageType: weapon.damageType, path: "straight", age: 0, hits: {}, blastRadius: 0, glyphHost: "tool", pierce: glyphs.mods.pierce + carbinePierce(held), carbine: true, charge: k, carbineCharged: carbineCharged(held) /* RANGED_OCCLUSION.pierce: a charged beam passes raised ground */ };
-    if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; }
-    if (fieldOn(this.save, "charged-air") && this.spellRunning(now)) { const A = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + A.damage))); shot.scale = A.scale; shot.grow = A.grow; } // release 515: Charged Air
-    if (carbineCharged(held)) shot.rr = chargedRelease(this); // Rapid Reload: a charged beam (its fan and clone copies are the same release)
-    this.projectiles.push(shot); const trace = this.carbineTrace(shot, k);
-    this.player.attackReadyAt = now + C.cadence * 1000 * glyphs.mods.cooldown * (1 - ag.attackSpeed);
-    this.carbinePose(now, d);
-    if (cloneOut) this.cloneCarbineFire(shot, d, held, cloneCharge, glyphs.mods.pierce); // the clone's own beam (release 365; CLONE_CARBINE)
-    const plan = echoPlan(glyphs); echoEvent(this, "shot", now, { shot });
-    if (this.save.equipment.secondary?.awakened) for (const a of [-.21, .21]) { const c = Math.cos(a), sn = Math.sin(a); this.projectiles.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * .5)) }); } // awakened tool: a three-beam fan
-    if (plan) plan.copies.forEach((c, i) => (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "shot", shot: { ...shot, id: shot.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, damage: Math.max(1, Math.round(shot.damage * c.share)), echo: true } })); // Echo glyphs: copies of the beam
-    // Continuous Assault: set on this beam alone, after its copies were made, so only it calls a volley.
-    if (fieldOn(this.save, CONTINUOUS_ASSAULT.key) && assaultCharged(held)) { shot.assault = true; trace.assault = shot.damage; }
-    if (paid === want && carbineCharged(held)) this.message = k >= 1 ? C.messages.full : C.messages.release;
-    return true;
-  }
-  // CLONE_CARBINE: the Shadow Clone can charge and fire with her (standing out: not while placed, not the Shadow Boxing echo).
-  cloneCarbineEligible(now = this.lastUpdateNow || 0) { return this.shadowCloneActive(now) && !this.shadowClone.charging && !this.shadowClone.boxing; }
-  // The clone's beam beside hers: from where it stands, of its own charge (`cloneHeld` s), at SHADOW_CLONE.share. Rides on her
-  // rounds; carries no glyph procs and calls no Continuous Assault volley (her beam's flag is set after its copies).
-  cloneCarbineFire(shot, d, held, cloneHeld, glyphPierce) {
-    const at = clonePosition(this.player, this.shadowClone), cd = this.cloneCarbineAim(at, d, shot), sx = at.x + .5 + cd.x * .35, sy = at.y + .45 + cd.y * .35;
-    const q = { ...shot, id: `${shot.id}-shadow`, x: sx, y: sy, bx: sx, by: sy, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share * cloneCarbineRatio(held, cloneHeld))), glyphHost: null, shadow: true,
-      pierce: glyphPierce + carbinePierce(cloneHeld), charge: carbineFill(cloneHeld), carbineCharged: carbineCharged(cloneHeld), launchAt: [at.x, at.y] /* Close View occlusion: from the clone's own ground (shotOccluded) */ };
-    this.projectiles.push(q); return q;
-  }
-  // Where the clone's beam goes (CLONE_CARBINE): at her foe (the lock, else the foe her beam is aimed down) when the clone can see
-  // it; else the nearest foe the clone can see within CLONE_CARBINE.cone of her aim and the Carbine's reach; else along her aim.
-  cloneCarbineAim(at, d, shot) {
-    const map = this.map, w = mapWidth(map, this.area), lock = this.lockedTarget(), live = (e) => !!e && autoAimable(e);
-    const foe = live(lock) && !lock.hidden ? lock : this.shotSightFoe(shot);
-    if (foe && hasLineOfSight(foe, at, map, w, true)) return projectileDirection(foe.x - at.x, foe.y - at.y, this.player.facing);
-    const reach = CARBINE.range * (1 + characterStats(this.save).attackReach); let best = null, bd = Infinity;
-    for (const e of this.enemies) { if (!live(e)) continue; const ex = e.x - at.x, ey = e.y - at.y, m = Math.hypot(ex, ey); if (!(m > 1e-6) || m > reach || m >= bd || (ex * d.x + ey * d.y) / m < CLONE_CARBINE.cone || !hasLineOfSight(e, at, map, w, true)) continue; best = e; bd = m; }
-    return best ? projectileDirection(best.x - at.x, best.y - at.y, this.player.facing) : { x: d.x, y: d.y };
-  }
-  // The clone's charge glow for drawing (tool-forms.ts drawCarbine, close-view.ts): its muzzle (x, y), its centre (cx, cy), its aim
-  // (ax, ay) and fill k; null when it is not charging. One scratch object, no allocation.
-  cloneCarbineGlow(now = this.lastUpdateNow || 0) {
-    const c = this.carbine?.charge; if (!c || c.clone == null || !carbineCharged(c.clone) || !this.cloneCarbineEligible(now)) return null;
-    const G = (this._cloneGlow ||= { x: 0, y: 0, cx: 0, cy: 0, ax: 0, ay: 0, k: 0 }), P = this.player, sc = this.shadowClone;
-    G.cx = P.x + (Number(sc.ox) || 0) + .5; G.cy = P.y + (Number(sc.oy) || 0) + .45; G.ax = c.dir.x; G.ay = c.dir.y;
-    const e = this.lockedTarget(); if (e && !e.untargetable && !e.hidden) { const dx = e.x + .5 - G.cx, dy = e.y + .45 - G.cy, m = Math.hypot(dx, dy); if (m > 1e-6) { G.ax = dx / m; G.ay = dy / m; } }
-    G.x = G.cx + G.ax * CLONE_CARBINE.muzzle; G.y = G.cy + G.ay * CLONE_CARBINE.muzzle; G.k = carbineFill(c.clone); return G;
-  }
-  // The afterglow follows a beam while it flies and fades once it ends (fixed slots: a free one, else the oldest is reused).
-  carbineTrace(shot, k) {
-    const T = this.carbineState().traces; let slot = T[0]; for (const q of T) { if (q.life <= 0) { slot = q; break; } if (q.life < slot.life) slot = q; }
-    slot.shot = shot; slot.x0 = shot.bx; slot.y0 = shot.by; slot.x1 = shot.x; slot.y1 = shot.y; slot.k = k; slot.life = CARBINE.trace.life; slot.where = this.orreryWhere(); slot.assault = 0;
-    return slot;
-  }
-  // Continuous Assault: the nearest foe a laser may take, within CONTINUOUS_ASSAULT.seek of (x, y). No allocation.
-  assaultFoe(x, y) {
-    let best = null, bd = CONTINUOUS_ASSAULT.seek;
-    for (const e of this.enemies) { if (e.dead || e.untargetable || unharmablePerson(e) || e.ambient || e.passiveBehavior || !(e.hp > 0)) continue; const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d <= bd) { bd = d; best = e; } }
-    return best;
-  }
-  // A charged beam struck its first foe (the projectile hit hook): the volley comes down on it.
-  assaultHit(shot, e) {
-    const T = this.carbine?.traces; if (!T || !shot?.assault || e?.kind === "npc") return 0;
-    for (const q of T) if (q.shot === shot && q.assault > 0) { const damage = q.assault; q.assault = 0; shot.assault = false; return this.assaultVolley(e.x + .5, e.y + .45, e, damage); }
-    return 0;
-  }
-  // Calls up to CONTINUOUS_ASSAULT.count lasers on `foe` (or the foe nearest (x, y), else that point) from the fixed pool:
-  // Hammerfall's pattern, an effect with a delay and then one blow (updateEffects). A pool slot is free once it has left the
-  // effects list; at most `maxLive` lasers are ever live. Returns how many came.
-  assaultVolley(x, y, foe, damage) {
-    const A = CONTINUOUS_ASSAULT, K = this.carbineState(); foe ||= this.assaultFoe(x, y); if (foe) { x = foe.x + .5; y = foe.y + .45; }
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !(damage > 0)) return 0;
-    let live = 0; for (const fx of this.effects) if (fx.kind === "assault-lance" && fx.life > 0) live++;
-    let n = 0;
-    for (const L of K.lances) {
-      if (n >= A.count || live >= A.maxLive) break;
-      if (this.effects.includes(L)) continue;
-      for (const key in L.hits) delete L.hits[key];
-      L.id = `lance-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`; L.x = x; L.y = y; L.delay = A.lead + A.gap * n; L.life = A.life; L.radius = A.radius;
-      L.pulse = 99; L.untilPulse = 0; L.pulseIndex = 0; L.damage = Math.max(1, Math.round(damage * A.share)); L.track = foe ? foe.id : "";
-      this.effects.push(L); n++; live++;
-    }
-    return n;
-  }
-  // A frame: the charge grows while its button is held and fires on release; the afterglow follows its beam, then fades; a beam
-  // that ended without striking calls its volley where it ended; and every waiting laser tracks its foe.
-  tickCarbine(dt, now, held) {
-    const K = this.carbine, C = CARBINE; if (!K) return;
-    let where = null; for (const q of K.traces) { if (q.life <= 0) continue; where ??= this.orreryWhere(); if (q.where !== where) { q.life = 0; q.shot = null; q.assault = 0; continue; } if (q.shot && !q.shot.dead && this.projectiles.includes(q.shot)) { q.x1 = q.shot.x; q.y1 = q.shot.y; } else { q.shot = null; q.life = Math.max(0, q.life - dt); if (q.assault > 0) { const damage = q.assault; q.assault = 0; this.assaultVolley(q.x1, q.y1, null, damage); } } }
-    { const A = CONTINUOUS_ASSAULT; for (const L of this.effects) { if (L.kind !== "assault-lance" || !(L.delay > 0) || !L.track) continue; // tracking (no allocation)
-      let foe = null; for (const e of this.enemies) if (e.id === L.track) { foe = e; break; }
-      if (!foe || foe.dead || !(foe.hp > 0)) { foe = this.assaultFoe(L.x, L.y); L.track = foe ? foe.id : ""; if (!foe) continue; }
-      const dx = foe.x + .5 - L.x, dy = foe.y + .45 - L.y, m = Math.hypot(dx, dy), step = A.track * dt; if (m <= step) { L.x = foe.x + .5; L.y = foe.y + .45; } else if (m > 0) { L.x += dx / m * step; L.y += dy / m * step; } } }
-    const q = K.pending; if (q?.on) { // a held press waiting out the recovery (carbinePress)
-      if (!held || !this.carbineOn() || !(this.player.hp > 0) || now < (this.player.stunnedUntil || 0)) q.on = false;
-      else if (now >= (this.player.attackReadyAt || 0)) { q.on = false; const d = q.aim ? { x: q.x, y: q.y } : null; if (this.carbinePress(now, d, q.action)) this.cancelConsumeVisual('tool'); }
-    }
-    const c = K.charge; if (!c) return;
-    if (!this.carbineOn() || !(this.player.hp > 0) || now < (this.player.stunnedUntil || 0)) { K.charge = null; return; } // put away, fallen or knocked down: the charge is lost
-    { const aim = this.lockedDirection() || this.save.lastAim, m = aim ? Math.hypot(aim.x, aim.y) : 0; if (m > 1e-3) { c.dir.x = aim.x / m; c.dir.y = aim.y / m; } } // the muzzle follows the lock, else the aim
-    if (!this.cloneCarbineEligible(now)) c.clone = null; // CLONE_CARBINE: the clone ended (or was stepped into): its charge is gone
-    if (held) { const was = c.held; c.held = Math.min(c.held + (c.held < C.charge.grace ? dt : dt / this.chargeQuicken(C.charge.full - C.charge.grace)), C.charge.full + C.charge.grace); /* Gathered Breath: past the grace */ if (this.cloneCarbineEligible(now)) c.clone = Math.min(c.held, (c.clone ?? 0) + (c.held - was)); /* the clone charges with her, from when it stood out */ if (attackVisualDeadline(this.player, normalizeAttackVisual(this.player.attackVisual)) - now < C.charge.restampMs) this.carbinePose(now, c.dir); return; } // past full adds nothing: the cap
-    K.charge = null; const w = mapWidth(this.map, this.area), auto = this.lockedDirection() || selectRangedAim(this.player, this.enemies, this.map, w, C.range * (1 + characterStats(this.save).attackReach), true); // VERTICAL_SEPARATION: the Carbine takes aim far below
-    this.carbineFire(now, auto ? projectileDirection(auto.x, auto.y, this.player.facing) : { x: c.dir.x, y: c.dir.y }, c.held, c.clone);
-  }
+  // The Carbine (tool-carbine.ts): the hooks its rules call, and the names tests, renderers and the Proving Ground use.
+  // Runtime only, never saved: `carbine` { charge, pending, traces, lances } and the clone glow's scratch `_cloneGlow`.
+  carbineState() { return carbineState(this); }
+  carbinePose(now, d) { return carbinePose(this, now, d); }
+  carbineAim(direction) { return carbineAim(this, direction); }
+  carbinePress(now, direction, action = null) { return carbinePress(this, now, direction, action); }
+  carbineFire(now, d, held, cloneHeld = held) { return carbineFire(this, now, d, held, cloneHeld); }
+  cloneCarbineEligible(now = this.lastUpdateNow || 0) { return cloneCarbineEligible(this, now); }
+  cloneCarbineFire(shot, d, held, cloneHeld, glyphPierce) { return cloneCarbineFire(this, shot, d, held, cloneHeld, glyphPierce); }
+  cloneCarbineAim(at, d, shot) { return cloneCarbineAim(this, at, d, shot); }
+  cloneCarbineGlow(now = this.lastUpdateNow || 0) { return cloneCarbineGlow(this, now); } // close-view.ts and combat-visuals.ts call it with ?.()
+  carbineTrace(shot, k) { return carbineTrace(this, shot, k); }
+  assaultFoe(x, y) { return assaultFoe(this, x, y); }
+  assaultHit(shot, e) { return assaultHit(this, shot, e); }
+  assaultVolley(x, y, foe, damage) { return assaultVolley(this, x, y, foe, damage); }
+  tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
+  // For the tool modules (they never import game.ts): exactly the old calls on game.ts's own helpers.
+  armorBonus() { return armorGlyphBonus(this.save); }
+  mapTileOpen(map, width, x, y) { return tileOpen(map, width, x, y); } // tool-sweep.ts: the swing's line of sight
+  derivedStats() { return characterStats(this.save); }
+  sightFrom(e, at, proj = true) { return hasLineOfSight(e, at, this.map, mapWidth(this.map, this.area), proj); }
+  rangedAimWithin(range, below = false) { return selectRangedAim(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range, below); }
   // Spell slots A and B (release 115): each button casts whatever its slot holds. Release 309: or builds, or uses the item.
   // A slot button pressed (game.update). Rift Step answers on the press's end (Tim, 2026-11-13: one rule in both views): let go
   // within RIFT_AIM.hold seconds and it is the plain step along the way you move; hold it that long and it arms the aim (the reach
@@ -12128,57 +11916,7 @@ export class Game {
   // Release 493: Hammerfall and Great Sweep as tools (BRAWLER numbers). A tool's power: (Iron-Fists-style base + its power
   // × perPower + the melee bonus) × the tool glyph mods × every melee-damage multiplier.
   toolPower(ember = true) { const item = this.save.equipment.secondary, glyphs = hostLoadout(this.save, "tool"); return this.toolMight() * (ember ? this.emberScale() : 1) /* 2026-11-29: Might Mastery; Ember Form (not the golem's punches) */ * (IRON_FISTS.base + Math.max(1, Number(item?.power) || 1) * IRON_FISTS.perPower + this.toolBonus("melee")) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
-  brawlerTool(kind, now = this.lastUpdateNow || 0, direction = null) {
-    if(!this._toolInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
-    if (this.cursed("tools", now)) return false; // release 737: NO TOOLS (Hammerfall, Great Sweep, Mirage of Blades)
-    if (kind === 'great-sweep' && fieldOn(this.save, 'nanoknives')) { const accepted=this.mirageThrow(now); if(accepted){this.cancelConsumeVisual('tool');this.startToolSwing(now,{mirage:true,cooldownMs:MIRAGE.cooldown*1000*this.toolCooldownScale()});} return accepted; } // release 533; 649: Mirage of Blades (2026-11-14: he still swings it all the way round; the swing deals nothing)
-    const B = BRAWLER[kind], p = this.player, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null; if (!B || now < (this.toolReadyAt || 0)) return false;
-    if(kind==='great-sweep'&&this.closeViewActionEligible()){const counter=Number(this.save.toolUseCounter),effective=B.cooldown*1000*this.glyphLoadout('tool').mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed);if(toolUseStartupMs(kind,effective)==null||!Number.isSafeInteger(counter)||counter<0||counter>=Number.MAX_SAFE_INTEGER)return false;}
-    const priorTool=normalizeAttackVisual(p.attackVisual),priorDeadline=attackVisualDeadline(p,priorTool),continuing=priorTool?.toolKind==='great-sweep'&&priorTool.toolMotion?.v===1&&!priorTool.presentationCancelled&&priorDeadline>now,sweepDirection=continuing?-(priorTool.toolMotion.direction||1):1;
-    const priorPose=kind==='great-sweep'&&continuing?sampleToolActionMotion(priorTool,priorTool.durationMs-(priorDeadline-now)):null;
-    if (boxing && kind === "great-sweep") this.shadowBoxStep(B.radius * .6, now); // release 495: Shadow Boxing carries the sweep to the foe
-    const cx = p.x + .5, cy = p.y + .45;
-    this.toolReadyAt = now + B.cooldown * 1000 * this.glyphLoadout("tool").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed);
-    // Release 569 (Tim: "spell blade works for both. But charged air only works for the great sweep"): while a spell runs,
-    // Spellblade strengthens Hammerfall and the Great Sweep (more damage; the hammer reaches and the sweep spreads farther),
-    // and Charged Air the Great Sweep alone (more damage, a wider sweep).
-    const blade = this.spellbladeOn(now), air = kind === "great-sweep" && fieldOn(this.save, "charged-air") && this.spellRunning(now), SB = FIELD_PASSIVES.spellblade, CA = FIELD_PASSIVES["charged-air"];
-    const skillReach = characterStats(this.save).skillReach; // Ember Form's reach (constellation.ts SKILL_MELEE), on the melee tools too (Tim, 2026-11-19)
-    const fieldMult = (blade ? 1 + SB.damage : 1) * (air ? 1 + CA.damage : 1), fieldGrow = (kind === "great-sweep" && blade ? 1 + SB.reach / B.radius : 1) * (air ? CA.blast : 1) * (kind === "great-sweep" ? 1 + skillReach : 1);
-    if (kind === 'great-sweep') { const plan=echoPlan(this.glyphLoadout('tool')); this.startToolSwing(now,{mirage:false,damage:Math.max(1,Math.round(this.toolPower()*B.share*(1+(boxing?.damage||0))*fieldMult)),radius:B.radius*fieldGrow,imbue:this.imbueBonus(now),healShare:boxing?.heal||0,echoCopies:(plan?.copies||[]).map((c,i)=>({delayMs:BRAWLER_ECHO.toolGap*1000*(i+1),share:c.share,index:i+1})),priorTool,priorPose,direction:sweepDirection}); this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing), now, 1, true); this.cancelConsumeVisual('tool'); this.message = 'Great Sweep!'; return true; } // great-sweep.ts (2026-11-14): the blade itself, swung all the way round, deals the damage
-    if(kind==='great-sweep'&&this.closeViewActionEligible()){
-      const effectiveCooldown=B.cooldown*1000*this.glyphLoadout('tool').mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed),startupMs=toolUseStartupMs(kind,effectiveCooldown),counter=Number(this.save.toolUseCounter);if(startupMs==null||!Number.isSafeInteger(counter)||counter<0||counter>=Number.MAX_SAFE_INTEGER)return false;
-      const id=`tool-use-${counter+1}`,plan=echoPlan(this.glyphLoadout('tool')),effect={kind,brawler:true,life:B.lifetime,radius:B.radius*fieldGrow,pulse:99,damage:Math.max(1,Math.round(this.toolPower()*B.share*(1+(boxing?.damage||0))*fieldMult)),glyphHost:'tool',healShare:boxing?.heal||0,imbue:this.imbueBonus(now)},echoCopies=(plan?.copies||[]).map((c,i)=>({delayMs:BRAWLER_ECHO.toolGap*1000*(i+1),share:c.share,index:i+1}));
-      this.save.toolUseCounter=counter+1;p.attackUntil=now+240;const toolVisual=stampAttackVisual(p,'sweep',TOOL_ACTION_TIMING[kind].durationMs,null);if(!toolVisual)return false;const primary=this.save.equipment.primary?.id,baseKind=priorPose?priorTool.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';toolVisual.toolKind=kind;toolVisual.heldTool=true;toolVisual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction:sweepDirection,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};toolVisual.toolUse={v:1,id,startupMs,phase:'startup'};p.actionVisualUntil=now+toolVisual.durationMs;
-      this.pendingToolUse={v:1,id,toolKind:kind,area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+startupMs,startupMs,aim:projectileDirection(this.save.lastAim?.x||0,this.save.lastAim?.y||0,p.facing),payload:{v:1,family:'sweep',effect,pellets:0,spread:0,awakenedFan:false,echoCopies,cloneEligible:this.shadowCloneActive(now)&&!this.shadowClone.charging,cloneProfile:{...BRAWLER_ECHO.cloneArc,damage:primaryProfile(this.save.equipment.primary).damage+this.weaponBonus()}}};this.message='Great Sweep!';this.cancelConsumeVisual('tool');return true;
-    }
-    let visualAim = null;
-    const fx = (x, y, extra = {}) => { const e = { id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind, brawler: true, x, y, life: B.lifetime, radius: B.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower() * B.share * (1 + (boxing?.damage || 0)) * fieldMult)), pulseIndex: 0, hits: {}, glyphHost: "tool", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), ...extra }; if (fieldGrow !== 1) e.radius *= fieldGrow; /* release 495: boxing damage and heal; 569: Spellblade and Charged Air */ this.effects.push(e); return e; };
-    let main;
-    if (kind === "hammerfall") {
-      const reach = (B.reach + (boxing ? boxing.stick : 0) + (blade ? SB.reach : 0)) * (1 + skillReach); // release 495: with Shadow Boxing the hammer reaches farther; 569: Spellblade too
-      let { d, foe } = this.brawlerAim(reach + 1); if (!foe && direction && Math.hypot(direction.x, direction.y) > .01) d = projectileDirection(direction.x, direction.y, p.facing);
-      const fd = foe ? Math.hypot(foe.x + .5 - cx, foe.y + .45 - cy) : Infinity, at = fd <= reach + .5 ? { x: foe.x + .5, y: foe.y + .45 } : { x: cx + d.x * B.reach, y: cy + d.y * B.reach };
-      visualAim = d;
-      main = fx(at.x, at.y, { delay: B.delay, stun: B.stun });
-      if (fieldOn(this.save, "corridor-golem")) this.raiseGolem(at, now + B.delay * 1000); // release 535
-    } else main = fx(cx, cy); // Great Sweep: all round you
-    { const plan = echoPlan(this.glyphLoadout("tool")); if (plan && main) plan.copies.forEach((c, i) => this.effects.push({ ...main, id: main.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, delay: (main.delay || 0) + BRAWLER_ECHO.toolGap * (i + 1), damage: Math.max(1, Math.round(main.damage * c.share)), imbue: (main.imbue || 0) * c.share, echo: true })); } // release 503: Echo in the tool repeats the blow; 507: one more per Echo glyph, bang, bang, boom
-    // The awakened Hammerfall's clap (brawler-spells.ts HAMMER_CLAP; Tim, 2026-11-14): one per press, in addition to the hammer's
-    // blow and its Echo copies, waiting with the hammer and then on its own clock (saved with the area's effects).
-    if (kind === "hammerfall" && main && this.save.equipment.secondary?.awakened) { const C = HAMMER_CLAP, vx = Number(visualAim?.x) || 0, vy = Number(visualAim?.y) || 0, n = Math.hypot(vx, vy), ax = n > 1e-6 ? vx / n : 1, ay = n > 1e-6 ? vy / n : 0; fx(main.x, main.y, { kind: "hammer-clap", clap: 1, ax, ay, radius: C.length, spread: C.spread, delay: main.delay, life: hammerClapSpan(), untilPulse: hammerClapStrikeAt(), damage: Math.max(1, Math.round(this.toolPower() * C.share * (1 + (boxing?.damage || 0)) * fieldMult)), imbue: 0, stun: C.stun }); clipHammerClap(this.effects[this.effects.length - 1], (x, y) => this.quandrixOpen(x, y)); } // the lines never pass a wall: clipped once, here, and kept on the effect
-    this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing), now, 1, true); // release 503: the Shadow Clone swings along
-    p.attackUntil = now + 240;
-    const hammerDurationMs=B.delay*1000+B.lifetime*1000;
-    const visualMs=kind==='great-sweep'?TOOL_ACTION_TIMING['great-sweep'].durationMs:hammerDurationMs;
-    const toolVisual = stampAttackVisual(p, kind === "hammerfall" ? "hammer" : "sweep", visualMs, visualAim);
-    if (toolVisual && kind === "hammerfall") { Object.assign(toolVisual, { hammerEffectId: main.id, hammerDelayMs: B.delay * 1000, hammerRecoveryMs: B.lifetime * 1000 }); p.actionVisualUntil = now + hammerDurationMs; const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y); if (prior) toolVisual.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw)); }
-    if(kind==='hammerfall'&&this.closeViewActionEligible())this.hammerfallStartup={v:1,effectId:main.id,area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root')};
-    if (toolVisual && kind === "great-sweep") { const primary=this.save.equipment.primary?.id,baseKind=priorPose?priorTool.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';toolVisual.toolKind = "great-sweep";toolVisual.heldTool=true;toolVisual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction:sweepDirection,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};p.actionVisualUntil=now+visualMs; }
-    this.cancelConsumeVisual('tool');
-    this.message = kind === "hammerfall" ? "Hammerfall!" : "Great Sweep!";
-    return true;
-  }
+  brawlerTool(kind, now = this.lastUpdateNow || 0, direction = null) { return brawlerTool(this, kind, now, direction); } // tool-hammerfall.ts: the Hammerfall and Great Sweep press
   // The healing hot springs (landscape.ts HOT_SPRINGS; Tim, 2026-11-05). Called once a frame from update, after every blow of the
   // frame has landed and been guarded (`hurt`: health fell this frame). One state object for the journey's play, mutated in place
   // (no per-frame allocation); its clocks run on the frame's dt only, so paused or backgrounded time never counts.
@@ -13340,39 +13078,10 @@ export class Game {
     if (fractureKill(this.save, key, mode, e)) return { message: "The fracture strains. Something is coming through." };
     return null;
   }
-  // Release 649 (tool-forms.ts MIRAGE): the Great Sweep with Mirage of Blades throws a spinning great blade (more with Echo),
-  // out to its reach and home again to the Wayfarer. Runtime only: the blades are projectiles.
-  mirageThrow(now = this.lastUpdateNow || 0) {
-    if (now < (this.toolReadyAt || 0)) return false;
-    const M = MIRAGE, p = this.player, glyphs = this.glyphLoadout("tool"), cx = p.x + .5, cy = p.y + .45, foe = this.mirageFoe();
-    this.toolReadyAt = now + M.cooldown * 1000 * glyphs.mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed);
-    const d = foe ? projectileDirection(foe.x + .5 - cx, foe.y + .45 - cy, p.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing);
-    if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    const air = fieldOn(this.save, "charged-air") && this.spellRunning(now), CA = FIELD_PASSIVES["charged-air"], base = this.toolPower() * M.share * (air ? 1 + CA.damage : 1);
-    const plan = echoPlan(glyphs), shares = [1, ...(plan ? plan.copies.map((c) => c.share) : [])].slice(0, M.max), frost = this.sweepAwakened();
-    shares.forEach((share, i) => {
-      const live = this.projectiles.filter((q) => q.mirage && !q.dead);
-      if (live.length >= M.max) live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0) || a.born - b.born)[0].dead = true; // the oldest on its way home goes
-      const a = i ? (i % 2 ? 1 : -1) * M.spread * Math.ceil(i / 2) : 0, c = Math.cos(a), sn = Math.sin(a), blade = (this.mirageTurn = ((this.mirageTurn || 0) + 1) % 3);
-      this.projectiles.push({ id: `mirage-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, x: cx, y: cy, dx: d.x * c - d.y * sn, dy: d.x * sn + d.y * c, speed: M.speed, life: M.out / M.speed + M.back + 1, outFor: M.out / M.speed, damage: Math.max(1, Math.round(base * share * glyphs.mods.damage)), damageType: "physical", path: "straight", age: 0, hits: {}, glyphHost: "tool", pierce: 0, knife: true, mirage: true, ...(frost ? { sweepFreeze: true } : {}) /* the awakened Great Sweep: its blades freeze too */, blade: (blade + 2) % 3, born: now + i, grow: M.grow + (air ? CA.grow * 2 : 0), ...(air ? { scale: CA.scale } : {}), ...(i ? { echo: true } : {}) });
-    });
-    p.attackUntil = now + 200; stampAttackVisual(p, "mirage", 200, d); this.message = "Mirage of Blades!";
-    return true;
-  }
+  // Release 649 (tool-forms.ts MIRAGE): Mirage of Blades (tool-sweep.ts). mirageFoe stays here (pickMeleeTarget).
+  mirageThrow(now = this.lastUpdateNow || 0) { return mirageThrow(this, now); }
   mirageFoe(range = MIRAGE.range) { const t = this.reachLock(), p = this.player; return t && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= range ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), range)?.e || null; }
-  // One frame of the mirage blades: out for `outFor` s, then home on the Wayfarer until caught or `back` s have passed.
-  tickMirage(dt) {
-    const M = MIRAGE, p = this.player, px = p.x + .5, py = p.y + .45;
-    for (const q of this.projectiles) {
-      if (!q.mirage || q.dead) continue;
-      if (!q.returning && q.age >= q.outFor) { q.returning = true; q.backAt = q.age; q.hits = {}; } // a fresh cut on the way in
-      if (!q.returning) continue;
-      const ax = px - q.x, ay = py - q.y, dist = Math.hypot(ax, ay);
-      if (dist < M.catch || q.age - (q.backAt ?? q.age) >= M.back) { q.dead = true; continue; }
-      let turn = Math.atan2(ay, ax) - Math.atan2(q.dy, q.dx); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // it turns (an arc), never snaps round
-      const a = Math.atan2(q.dy, q.dx) + Math.max(-M.seekTurn * dt, Math.min(M.seekTurn * dt, turn)); q.dx = Math.cos(a); q.dy = Math.sin(a); q.speed = M.backSpeed;
-    }
-  }
+  tickMirage(dt) { return tickMirage(this, dt); }
   // Release 537 (tool-forms.ts CLUSTER): a bursting Bombard shell throws its bomblets (not hostile shells, not bomblets).
   clusterShell(shot) {
     if (shot.hostile || shot.bomblet || shot.glyphHost !== "tool" || !fieldOn(this.save, "cluster-shell")) return;
@@ -13383,50 +13092,15 @@ export class Game {
   }
   // Release 539: what shortens a tool's cooldown (its glyphs, armor's attack speed); Wellspring Ground also runs it down faster.
   toolCooldownScale() { return this.glyphLoadout("tool").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed); }
-  // The awakened Hammerfall's clap (brawler-spells.ts HAMMER_CLAP). clapClear: whether foe `e` can be seen from the clap's
-  // centre line, at the point level with it (clamped to the clipped ends): a clap never strikes or draws in a foe past a wall.
-  clapClear(fx, e) {
-    if (!fx?.clap || !e) return true;
-    const ex = e.x + .5, ey = e.y + .45, a = Math.max(-hammerClapEnd(fx, -1), Math.min(hammerClapEnd(fx, 1), (ex - fx.x) * fx.ax + (ey - fx.y) * fx.ay));
-    return hasLineOfSight({ x: fx.x + fx.ax * a, y: fx.y + fx.ay * a }, { x: ex, y: ey }, this.map, mapWidth(this.map, this.area), true);
-  }
-  // While a clap's lines close, each foe in its band is drawn toward the centre line at `pull` tiles a second (never past it),
-  // through the collision mover; anchored foes (bosses, elites, world beasts...) hold their ground. Called each frame before
-  // updateEffects; nothing allocated.
-  tickHammerClaps(dt) {
-    if (!(dt > 0)) return;
-    for (const fx of this.effects) {
-      if (!fx.clap || fx.delay > 0 || !(fx.life > 0) || hammerClapPose(hammerClapSpan() - fx.life)?.phase !== "close") continue;
-      for (const e of this.enemies) {
-        if (e.dead || e.untargetable || artAnchored(e)) continue;
-        const ex = e.x + .5, ey = e.y + .45; if (!hammerClapCatches(fx, ex, ey, Math.max(0, enemyBodyRadius(e) - .38)) || !this.clapClear(fx, e)) continue;
-        const across = (ey - fx.y) * fx.ax - (ex - fx.x) * fx.ay, m = Math.min(Math.abs(across), HAMMER_CLAP.pull * dt); if (!(m > 1e-6)) continue;
-        const k = across > 0 ? -m : m; this.moveGrounded(e, -fx.ay * k, fx.ax * k); // toward the centre line, across the aim
-      }
-    }
-  }
+  // Hammerfall's awakened clap and Corridor Golem (tool-hammerfall.ts): the hooks its rules call, and the names tests and the
+  // Proving Ground use. clapClear: whether a clap's centre line sees foe `e` (updateEffects' `admits`); tickHammerClaps: the
+  // closing lines draw foes in (each frame, before updateEffects).
+  clapClear(fx, e) { return clapClear(this, fx, e); }
+  tickHammerClaps(dt) { return tickHammerClaps(this, dt); }
   // Release 535 (tool-forms.ts GOLEM): the Hammerfall's Corridor Golem. `golem` and `golemReadyAt` are runtime only.
-  raiseGolem(at, start) {
-    if (this.golem || start < (this.golemReadyAt || 0)) return false;
-    this.golem = { x: at.x, y: at.y, start, nextAt: start + GOLEM.rise * 1000, punches: GOLEM.punches, targetId: null, sinkAt: null, face: 1, where: `${this.area}:${this.areaId()}` };
-    this.golemReadyAt = start + GOLEM.cooldown * 1000 * this.toolCooldownScale(); return true; // release 539: shortened like the tool's own cooldown
-  }
-  golemFoe(g) {
-    const live = (e) => e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y) <= GOLEM.range;
-    const held = this.enemies.find((e) => e.id === g.targetId); if (live(held)) return held;
-    let best = null, bd = Infinity; for (const e of this.enemies) { if (!live(e)) continue; const d = Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y); if (d < bd) { bd = d; best = e; } } return best;
-  }
-  tickGolem(now = this.lastUpdateNow || 0) {
-    const g = this.golem; if (!g) return;
-    if (g.where !== `${this.area}:${this.areaId()}`) { this.golem = null; return; } // a new area: it stays in the old floor
-    if (g.sinkAt) { if (now - g.sinkAt >= GOLEM.sink * 1000) this.golem = null; return; }
-    if (now < g.nextAt) return;
-    const foe = g.punches > 0 ? this.golemFoe(g) : null; if (!foe) { g.sinkAt = now; return; } // blows spent or no one near: back into the floor
-    const fx = foe.x + .5, fy = foe.y + .45, d = Math.hypot(fx - g.x, fy - g.y) || 1; // the dash: up to the foe, `reach` short
-    g.x = fx - (fx - g.x) / d * Math.min(d, GOLEM.reach); g.y = fy - (fy - g.y) / d * Math.min(d, GOLEM.reach); g.face = fx >= g.x ? 1 : -1;
-    this.effects.push({ id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "golem-punch", x: fx, y: fy, life: .2, radius: GOLEM.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower(false) * GOLEM.share)), pulseIndex: 0, hits: {}, glyphHost: "tool", stun: GOLEM.stun });
-    g.targetId = foe.id; g.punches--; g.punchAt = now; g.nextAt = now + GOLEM.gap * 1000;
-  }
+  raiseGolem(at, start) { return raiseGolem(this, at, start); }
+  golemFoe(g) { return golemFoe(this, g); }
+  tickGolem(now = this.lastUpdateNow || 0) { return tickGolem(this, now); }
   // Release 489 (brawler-spells.ts IRON_FISTS): the Iron Fists tool. A press of Tool throws the next punch of the combo while
   // its window is open; the dash punch starts a combo and charges while the button (`action`) is held. A world tap (no
   // button to hold) throws it at once. `fistCombo` and `fistCharge` are runtime only.

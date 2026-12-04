@@ -62,9 +62,23 @@ function clapModel() {
   for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .2; out.push(lit(tube([[Math.cos(a) * .3, Math.sin(a) * .3, .3, .02], [Math.cos(a + .15) * .62, Math.sin(a + .15) * .62, .22, .015], [Math.cos(a - .1) * .95, Math.sin(a - .1) * .95, .1, 0]], hex(L.bolt), 3))); }
   return out;
 }
+// An echo bolt (cloudfront.ts CLOUDFRONT.echo): the bolt's jagged path, slimmer than a bolt and in the Echo glyph's violet (Tim,
+// 2026-12-04, fixes: it should stand out from the bolts): a violet-white core with a violet strand flickering across it (the glow),
+// no fork, a violet flash at its foot. Two shapes.
+function echoBoltModel(seed, h = CLOUD_VIEW.close.lift) {
+  const pts = [], n = 7; for (let k = 0; k <= n; k++) { const f = k / n, j = k === 0 || k === n ? 0 : (mix(seed * 31 + k) - .5) * .5 * (1 - Math.abs(2 * f - 1) * .4), j2 = k === 0 || k === n ? 0 : (mix(seed * 17 + k) - .5) * .3; pts.push([j, j2, h * (1 - f)]); }
+  const glow = hex(L.echoGlow);
+  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .021]), hex(L.echoCore), 3)), lit(tube(pts.map(([x, y, z], k) => [x + (k % 2 ? .04 : -.035), y + .02, z, .009]), glow, 3)), lit(part(E42, 0, 0, 0, .13, .13, .03, glow, 0, 0, 0, 0, true))];
+}
+// An echo bolt's chain arc (as arcModel, length 1 along +X): a thin violet-white strand.
+function echoArcModel(seed) {
+  const pts = [], n = 6; for (let k = 0; k <= n; k++) { const f = k / n, j = k === 0 || k === n ? 0 : (mix(seed * 13 + k) - .5) * .22, z = k === 0 || k === n ? 0 : (mix(seed * 7 + k) - .5) * .14 + Math.sin(f * Math.PI) * .1; pts.push([f - .5, j, z]); }
+  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .016]), hex(L.echoCore), 3))];
+}
 export const CLOUD_MODELS = Object.freeze({ cloudfrontCloud: cloudModel(), cloudfrontFlash: cloudModel(true), cloudfrontRainCloud: cloudModel(false, true), cloudfrontRainFlash: cloudModel(true, true),
   cloudfrontBolt0: boltModel(1), cloudfrontBolt1: boltModel(2), cloudfrontBolt2: boltModel(3), cloudfrontArc0: arcModel(1), cloudfrontArc1: arcModel(2),
-  cloudfrontRain0: rainModel(0), cloudfrontRain1: rainModel(1), cloudfrontRain2: rainModel(2), cloudfrontWave: waveModel(), cloudfrontClap: clapModel() });
+  cloudfrontRain0: rainModel(0), cloudfrontRain1: rainModel(1), cloudfrontRain2: rainModel(2), cloudfrontWave: waveModel(), cloudfrontClap: clapModel(),
+  cloudfrontEchoBolt0: echoBoltModel(4), cloudfrontEchoBolt1: echoBoltModel(5), cloudfrontEchoArc: echoArcModel(3) });
 export const CLOUD_TRIANGLES = Object.freeze(Object.fromEntries(Object.entries(CLOUD_MODELS).map(([k, parts]) => [k, parts.reduce((a, p) => a + p.mesh.length / 27, 0)])));
 
 // ---------------------------------------------------------------- Standard View pieces
@@ -76,13 +90,15 @@ function jag(x0, y0, x1, y1, n, amp, seed) {
   return n;
 }
 function strokeJag(ctx, n) { ctx.beginPath(); ctx.moveTo(JAG[0], JAG[1]); for (let k = 1; k <= n; k++) ctx.lineTo(JAG[k * 2], JAG[k * 2 + 1]); ctx.stroke(); }
-// A lightning stroke in three passes (deep sheath, glow, white core), alpha `a`, width scale `w`; with a fork when `fork`.
-function drawStroke(ctx, x0, y0, x1, y1, s, a, seed, w = 1, fork = true, still = false) {
+// A lightning stroke in three passes (deep sheath, glow, white core), alpha `a`, width scale `w`; with a fork when `fork`. `pal`
+// its colours (a bolt's blue-white; an echo bolt's violet, ECHO_STROKE).
+const BOLT_STROKE = Object.freeze({ deep: L.boltDeep, glow: L.boltGlow, core: L.bolt }), ECHO_STROKE = Object.freeze({ deep: L.echoDeep, glow: L.echoGlow, core: L.echoCore });
+function drawStroke(ctx, x0, y0, x1, y1, s, a, seed, w = 1, fork = true, still = false, pal = BOLT_STROKE) {
   const n = 7, amp = Math.min(s * .55, Math.hypot(x1 - x0, y1 - y0) * .18); jag(x0, y0, x1, y1, n, amp, seed);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.globalAlpha = .22 * a; ctx.strokeStyle = L.boltDeep; ctx.lineWidth = Math.max(3, s * .2 * w); strokeJag(ctx, n);
-  ctx.globalAlpha = .55 * a; ctx.strokeStyle = L.boltGlow; ctx.lineWidth = Math.max(2, s * .085 * w); strokeJag(ctx, n);
-  ctx.globalAlpha = a; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1.2, s * .032 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = .22 * a; ctx.strokeStyle = pal.deep; ctx.lineWidth = Math.max(3, s * .2 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = .55 * a; ctx.strokeStyle = pal.glow; ctx.lineWidth = Math.max(2, s * .085 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = a; ctx.strokeStyle = pal.core; ctx.lineWidth = Math.max(1.2, s * .032 * w); strokeJag(ctx, n);
   if (fork && !still) { const k = 3, fx0 = JAG[k * 2], fy0 = JAG[k * 2 + 1], ex = fx0 + (mix(seed * 7) - .5) * s * 1.1, ey = fy0 + (y1 - y0) * .32; jag(fx0, fy0, ex, ey, 4, s * .25, seed + 99);
     ctx.globalAlpha = .45 * a; ctx.strokeStyle = L.boltGlow; ctx.lineWidth = Math.max(1.5, s * .05 * w); strokeJag(ctx, 4); ctx.globalAlpha = .85 * a; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, s * .018 * w); strokeJag(ctx, 4); }
 }
@@ -137,7 +153,7 @@ export function drawCloudGround(ctx, game, toScreen, s, t, floor = false) {
 }
 
 // ---------------------------------------------------------------- both views: the effects pass (combat-visuals.ts)
-const BOLT_KINDS = ["cloudfrontBolt0", "cloudfrontBolt1", "cloudfrontBolt2"], ARC_KINDS = ["cloudfrontArc0", "cloudfrontArc1"], RAIN_KINDS = ["cloudfrontRain0", "cloudfrontRain1", "cloudfrontRain2"];
+const BOLT_KINDS = ["cloudfrontBolt0", "cloudfrontBolt1", "cloudfrontBolt2"], ECHO_KINDS = ["cloudfrontEchoBolt0", "cloudfrontEchoBolt1"], ARC_KINDS = ["cloudfrontArc0", "cloudfrontArc1"], RAIN_KINDS = ["cloudfrontRain0", "cloudfrontRain1", "cloudfrontRain2"];
 export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
   const K = game?.cloudfront; if (!K) return; const still = quiet(game), low = lowTier(game), up = floor ? 0 : CLOUD_VIEW.up, worn = cloudWorn(game.save), rain = cloudAwake(game.save);
   ctx.save(); try {
@@ -180,12 +196,15 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
         for (let i = 0; i < n; i++) { const ox = (mix(i * 7 + 1) - .5) * 2 * R * s * .9, oy = (mix(i * 11 + 2) - .5) * 2 * R * s * .5, ph = still ? mix(i * 5) : (K.rainAnim * CLOUD_VIEW.rainFall + mix(i * 5)) % 1, gy = y + oy, sy = top + (gy - top) * ph;
           ctx.globalAlpha = .8 * (1 - ph * .3); ctx.strokeStyle = `${L.rainStreak}.95)`; ctx.beginPath(); ctx.moveTo(x + ox * .85 + s * .06, sy - s * .45); ctx.lineTo(x + ox * .85 - s * .02, sy); ctx.stroke();
           if (ph > .82) { ctx.globalAlpha = .5; ctx.strokeStyle = L.puddleHi; ctx.beginPath(); ctx.ellipse(x + ox * .85, gy, s * .06 * (ph - .8) * 5, s * .025 * (ph - .8) * 5, 0, 0, TAU); ctx.stroke(); } } } }
-    // the bolts and the chain arcs
-    for (const b of K.bolts) { if (!(b.life > 0)) continue; const k = b.life / b.max, flick = still ? .7 : (k > .55 ? 1 : .45 + .55 * mix(b.seed * 3 + Math.floor(t * 60))), a = Math.min(1, k * 1.6) * flick;
-      if (floor) { if (b.chain) { const yaw = Math.atan2(b.y1 - b.y0, b.x1 - b.x0), d = Math.hypot(b.x1 - b.x0, b.y1 - b.y0); if (d > .05 && liftedView(floor, b, ARC_KINDS[b.seed % 2], (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.max(b.z0, b.z1), yaw, d, 1, t)) continue; }
-        else if (liftedView(floor, b, BOLT_KINDS[b.seed % 3], b.x1, b.y1, 0, b.seed * .7, CLOUD_VIEW.close.boltScale, 1, t)) { PT.x = b.x1; PT.y = b.y1; const [x, y] = toScreen(PT); ctx.globalAlpha = .45 * a * (still ? .5 : 1); ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y, s * .7, s * .4, 0, 0, TAU); ctx.fill(); continue; } }
+    // the bolts and the chain arcs; an echo bolt (b.echo) thinner, fainter, unforked and violet (CLOUD_VIEW.echo); in Close View
+    // it stands on a soft violet glow on the floor
+    for (const b of K.bolts) { if (!(b.life > 0)) continue; const k = b.life / b.max, flick = still ? .7 : (k > .55 ? 1 : .45 + .55 * mix(b.seed * 3 + Math.floor(t * 60))), EV = CLOUD_VIEW.echo, a = Math.min(1, k * 1.6) * flick * (b.echo ? EV.alpha : 1);
+      if (floor) { if (b.chain) { const yaw = Math.atan2(b.y1 - b.y0, b.x1 - b.x0), d = Math.hypot(b.x1 - b.x0, b.y1 - b.y0); if (d > .05 && liftedView(floor, b, b.echo ? "cloudfrontEchoArc" : ARC_KINDS[b.seed % 2], (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.max(b.z0, b.z1), yaw, d, 1, t)) continue; }
+        else if (liftedView(floor, b, b.echo ? ECHO_KINDS[b.seed % 2] : BOLT_KINDS[b.seed % 3], b.x1, b.y1, 0, b.seed * .7, CLOUD_VIEW.close.boltScale, 1, t)) { PT.x = b.x1; PT.y = b.y1; const [x, y] = toScreen(PT), f = b.echo ? EV.impact : 1; ctx.globalAlpha = .45 * a * (still ? .5 : 1); ctx.fillStyle = b.echo ? L.echoGlow : L.flash;
+          if (b.echo) { const g = f * EV.glow; ctx.globalAlpha = .22 * a * (still ? .5 : 1); ctx.beginPath(); ctx.ellipse(x, y, s * .7 * g, s * .4 * g, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = .5 * a * (still ? .5 : 1); ctx.fillStyle = L.echoCore; } // the echo's violet glow, a white-violet heart
+          ctx.beginPath(); ctx.ellipse(x, y, s * .7 * f, s * .4 * f, 0, 0, TAU); ctx.fill(); continue; } }
       PT.x = b.x0; PT.y = b.y0; const [x0, y0] = toScreen(PT); PT.x = b.x1; PT.y = b.y1; const [x1, y1] = toScreen(PT);
-      drawStroke(ctx, x0, y0 - b.z0 * s * up, x1, y1 - b.z1 * s * up, s, a * (still ? .7 : 1), b.seed, b.chain ? .7 : 1, !b.chain && !low, still); }
+      drawStroke(ctx, x0, y0 - b.z0 * s * up, x1, y1 - b.z1 * s * up, s, a * (still ? .7 : 1), b.seed, (b.chain ? .7 : 1) * (b.echo ? EV.width : 1), !b.chain && !b.echo && !low, still, b.echo ? ECHO_STROKE : BOLT_STROKE); }
     // impacts, pops, splits and splashes
     for (const f of K.bursts) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, e = 1 - k, dim = still ? .5 : 1;
       if (f.kind === "impact") { const R = f.r * s * (still ? .8 : .4 + .8 * e); ctx.globalAlpha = .8 * k * dim; ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y, R * .5 * k + 2, R * .3 * k + 1, 0, 0, TAU); ctx.fill();
