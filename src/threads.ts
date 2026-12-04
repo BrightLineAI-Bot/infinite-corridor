@@ -77,9 +77,21 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // Story version 11 (2026-12-03, the daily narrative pass): the Bounds of Coldmere joins the shared roll of the deep reaches (band
 // `reaches`, 71 walked to FAR_REALMS.start - 1), home south-east, 140 to 200 straight-line (lore.ts ARCANA_REGIONS.sets.bounds),
 // splitting the slots of crossings first entered from then on and adding none; the budget stays 0.12. Crossings pinned at version
-// 0 to 10 roll exactly as before; at version 11 a crossing holds a piece exactly where version 10 would, and only the reaches'
-// shared slots are re-split. Nothing inside 71 walked or past 1000 straight-line changes.
-export const STORY_BUDGET = { version: 11, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12 }, firstTenGivesWay: 4 };
+// 0 to 10 roll exactly as before (threadIn, every region version); at version 11 a crossing holds a piece exactly where version 10
+// would, and only the reaches' shared slots are re-split. Nothing outside the reaches changes: not inside 71 walked, not past 1000
+// straight-line, and not the corners walked 1000 or more yet inside 1000 straight-line (band `deep`, never `reaches`). (Note
+// verified 2026-12-04: the rolls hold as written; the one thing they do not cover is story version 7's certainty, whose band test
+// (threadEligible) reads a thread's own band at any version from 7, so once the Bounds are begun a crossing in the reaches pinned
+// at version 7 to 10 but never yet dressed may hold its certain next stone, as the Ribbons' may since version 9. No crossing
+// already dressed changes: its `threadLot` is kept.)
+// Story version 12 (2026-12-04, the daily narrative pass): the Swallows of Withy Fen joins the shared roll of the far realms (band
+// `beyond`, past FAR_REALMS.start straight-line) at the far threads' weight, 3, home south, 1000 to 1100 straight-line (lore.ts
+// ARCANA_REGIONS.sets.swallows): the second far thread with a home, a quarter turn from the Biscuits' east. It splits the slots of
+// crossings first entered from then on and adds none; the budget stays 0.12. Crossings pinned at version 0 to 11 roll exactly as
+// before; at version 12 a crossing holds a piece exactly where version 11 would, and only the far realms' shared slots are
+// re-split. Nothing inside 1000 straight-line changes. As with every homed thread, once it is begun a far crossing pinned at
+// version 7 to 11 but never yet dressed may hold its certain next ring (threadEligible, above).
+export const STORY_BUDGET = { version: 12, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12, 12: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
@@ -345,6 +357,22 @@ export const THREADS = {
       "The last stone was cut by no mason. The C and the 11 are scratched with a knife, deep and patient, and the wand is laid across. Under it: \"Stone the eleventh and last, set by me, where I sat down. This is where Coldmere ends. Bumped: Lettice Orme, clerk, aged seventy-six, gently, head to the stone, and she did not cry, and was given a penny, so she will mind where we end.\"",
     ],
     ending: "Coldmere walked its bounds every spring and bumped the youngest on each stone, gently, with a penny after, so that someone would mind where the parish ended. Then there were fewer to walk them and fewer to bump, and every spring the stones stood a little farther out, though nobody moved them, until it took two people four days to reach the seventh and one woman all summer to reach the ninth. Lettice Orme, clerk, walked them last, and set the eleventh herself where she sat down. Coldmere ends there now. It is the largest parish there ever was. It has one soul in it, and she knows exactly where it ends." },
+  // The daily narrative pass (2026-12-04, story version 12; docs/narrative-bible.md section 6 item 7): the Swallows of Withy Fen.
+  // A far thread (band `beyond`, past 1000 straight-line) at the far threads' weight, home south, 1000 to 1100 straight-line: the
+  // second far thread with a home, so the Journal, a rumour and the compass can lead to it. A ringer rings the swallows of one barn
+  // for fifty years; when the barn comes down the swallows go on building on its third beam, in the air where it was, and at the
+  // last they take the beam with them to where they winter. Section 1's "made of what is read and remembered" (a place kept up by
+  // the ones who still come back to it) and "density, not matter", none of it said. It does not end on the Wayfarer.
+  swallows: { title: "The Swallows of Withy Fen", band: "beyond", relic: "swallowring", colour: "#c4ccd4", shared: { 12: ["beyond"] }, weight: { 12: 3 },
+    pieces: [
+      "A bird ring, aluminium, no bigger than a fingernail, stamped 4471 and INFORM WITHY FEN. Folded round it, a leaf from a ringing book, ruled in pencil: \"Hale's barn, Withy Fen. 4471, swallow, adult hen, ringed on the nest on the third beam. Five eggs. A warm evening, the cows in. E. Mossop.\" The ring is warm, as if it came off a leg a moment ago.",
+      "A second ring, 5102, the same stamp. The leaf: \"5102, young of 4471, ringed in the nest. 4471 back on the third beam, her fourth summer, the old nest mended with new mud. The Hales have gone to the town and the barn is let to nobody. I have the key, for the swallows. E.M.\"",
+      "A third ring, 5960. \"4471, her seventh summer. Old, for a swallow; few see a third. The fen is drained and the cows are sold and there are hardly flies enough for a wren, and still she comes back fat in April. Wherever she goes for the winter, there must be a great deal to eat. I should like to see it. E.M.\"",
+      "A fourth ring, 6218, its leaf folded and unfolded until it has gone soft as cloth. \"The barn came down in March, for its stone. 4471 came back in April to where the third beam was, eleven feet up, and built on it. I watched her do it. Five eggs. I rang the young from the ladder, set against nothing, and it held me too. I have told nobody. E.M.\"",
+      "A fifth ring, 6630. \"4471 again, her twelfth summer, which nobody would believe, with her young and theirs, nineteen birds, all on the beam. I am too old for the ladder now. I sit in the grass under where the barn was, and they come down beside me and look at me sideways, the way they do. They know the barn by me, I think, and I know it by them, and between us it stays up. E.M.\"",
+      "Overhead, an oak beam, whitewashed, stands eleven feet up on nothing, with a row of mud nests along it and swallows going in and out. Under it in the grass lies a ring worn so thin the number barely shows: 4471. Round it, the book's last leaf: \"They are going early this year, every one of them at once, and I have the feeling they mean to take the beam. Let them. I have the key still, if anybody wants the barn. E. Mossop, ringer.\"",
+    ],
+    ending: "Edie Mossop rang the swallows of Hale's barn at Withy Fen for fifty years and wrote every one in her book. The Hales went to the town, the fen was drained, and the barn came down for its stone, and the swallows came back to the third beam all the same, eleven feet up on nothing, and she rang their young from a ladder set against it. When she was too old for the ladder they came down to her. Then one autumn they went early, all at once, and took the beam. The key to the barn still hangs on its nail by her door, in case anybody wants it." },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
@@ -414,6 +442,7 @@ export const THREAD_GIFTS = Object.freeze({
   ribbons: Object.freeze({ marks: 60, label: "60 marks, her fees, folded in the last card" }), // story version 9: no ability; a little more than the near threads' gift, as it lies 71 or more sections out
   biscuits: Object.freeze({ marks: 100, label: "100 marks, folded in the last paper, for coming" }), // story version 10: no ability; more than the deep reaches' 60, as it lies a thousand sections out
   bounds: Object.freeze({ marks: 70, label: "70 marks, the bounds pennies, in a jar under the last stone" }), // story version 11: no ability; a little more than the Ribbons' 60, as its home lies 140 or more sections out
+  swallows: Object.freeze({ marks: 100, label: "100 marks, in the tin she kept the rings in" }), // story version 12: no ability; the Biscuits' gift, as it too lies a thousand sections out
 });
 export const THREAD_ORDER = Object.keys(THREADS);
 const FIRST_THREADS = THREAD_ORDER.filter((id) => !THREADS[id].wave && !THREADS[id].shared); // the first ten (release 627): what a crossing offered then, it still offers
@@ -653,6 +682,7 @@ export const THREAD_TRAILS = Object.freeze({
   ribbons: Object.freeze({ radius: 40, notice: "SENT FOR", unit: "ribbons", lead: "Margery Tull's ribbons, tied where a child came safe" }), // story version 9
   biscuits: Object.freeze({ radius: 40, notice: "SITTING UP", unit: "papers", lead: "The wake papers for Jos Pellow, sealed in black" }), // story version 10
   bounds: Object.freeze({ radius: 40, notice: "BEATING THE BOUNDS", unit: "stones", lead: "The bounds of Coldmere, walked by its last clerk" }), // story version 11
+  swallows: Object.freeze({ radius: 40, notice: "WHERE THEY WINTER", unit: "rings", lead: "Edie Mossop's rings, carried out by her swallows" }), // story version 12
 });
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // Normalises save.lore.trails (thread-trails.ts), save.lore.threadDry (THREAD_CERTAIN) and save.lore.threadGifts when present, in place (types.ts freshSave and
