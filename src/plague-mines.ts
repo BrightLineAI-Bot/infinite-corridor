@@ -10,6 +10,7 @@
 // A mine arms after `arm` s and lasts `life` s (then it fizzles). A press with no mines out lays at once; with mines out, the
 // press begins a hold: let go before `hold` s and it lays one, hold it to `hold` s and every mine out detonates at once (the
 // held press lays nothing, and needs no cooldown). The Attack button with the tool in hand (no held button) always lays.
+// LANDING (PLAGUE_MINES.landing): a pressed mine strikes the foes about its spot as it lands, a plain tool hit (no Cripple).
 // STEPPED ON: an armed mine explodes when a foe comes within `trigger` tiles of it (plus the foe's body).
 //
 // THE EXPLOSION: a nova (`nova`: every foe within `radius` takes `share` of the mine's power and `stacks` Cripple stacks), then a
@@ -56,6 +57,12 @@ export const PLAGUE_MINES = Object.freeze({
   life: 60, // seconds a mine waits, then fizzles
   hold: .4, // seconds held that detonate every mine out
   nova: Object.freeze({ share: 1, radius: 1.5, stacks: 2, stun: .16 }),
+  // THE LANDING HIT (Tim, 2026-12-04): a pressed mine strikes as it lands (it is tossed down at once, so as it is laid): every
+  // foe within `radius` tiles of its spot (plus the foe's body over .38, as the nova) takes `share` of its power as one plain tool
+  // hit (game.ts mineBlow: tool glyphs, procs and on-hit effects), with no Cripple, no gas and no stun. Only the press lays one
+  // (minesPress, the hold let go early, the Attack button); a mine restored on exact resume has landed already and never strikes
+  // again, and the landing never sets the mine off (it still arms after `arm` s and bursts as before).
+  landing: Object.freeze({ share: .45, radius: 1 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // the found satchel: tier, and its power `above` the Wayfarer's level
   forged: Object.freeze({ tier: "rare", above: 0 }), // a forged one
   look: Object.freeze({ clay: "#6b5a44", clayHi: "#8f7a5c", bone: "#d8ccb0", seam: "#2d1a3f", glow: "#9dff8a", violet: "#7b3bb0", deep: "#4b1d73", gas: "#86c95a", gasDeep: "#5a2b80", spike: "#e6dcc2",
@@ -81,8 +88,10 @@ export const PLAGUE_MINES = Object.freeze({
     // to bosses too): when a turret mine (Echo level >= `min`) explodes (stepped on, the hold's burst, first in first burst; never
     // the fizzle, a new area or death), it first looses `shots` heavy cannon shots (the 2-Echo heavy shot: its speed, splash,
     // Cripple stacks and stun) for `share` of its power at its target (the turret's own order), from the mine. No target, no shot.
-    // The same for 1 and 2 Echo: Tim asked for the cannon on any turret mine.
-    burst: Object.freeze({ min: 1, shots: 1, share: .6 }),
+    // `shots` by the mine's Echo level ([none, 1 Echo, 2 Echo]; Tim, 2026-12-04: a two-Echo mine fires two): the second leaves
+    // `stagger` tiles behind the first along the same line, at the same foe, so it lands a beat later rather than on top of it
+    // (both strike: a shot is spent only by the foe it hits). Every mine's burst fits the shot pool (max × the most shots <= cap).
+    burst: Object.freeze({ min: 1, shots: Object.freeze([0, 1, 2]), share: .6, stagger: .35 }),
     width: .28, // tiles from its line that a shot strikes (plus the foe's body over .38)
     flight: 5.5, // tiles a shot flies at most
     home: 5, // rad/s a shot bends toward the foe it was loosed at (so a walking foe is not simply missed)
@@ -317,12 +326,22 @@ function lay(game, now, dir) {
   const P = PLAGUE_MINES; if (now < (game.toolReadyAt || 0)) return false;
   const d = unit(Number(dir?.x ?? game.save?.lastAim?.x) || 0, Number(dir?.y ?? game.save?.lastAim?.y) || 0, 1, 0), aim = { x: d.x, y: d.y };
   game.toolReadyAt = now + P.cooldown * 1000 * (typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1);
-  layMine(game, now, aim, typeof game.minesPower === "function" ? game.minesPower() : P.damage, typeof game.minesCripple === "function" ? game.minesCripple() : 0, !!game.save?.equipment?.secondary?.awakened, minesEchoes(game));
+  const m = layMine(game, now, aim, typeof game.minesPower === "function" ? game.minesPower() : P.damage, typeof game.minesCripple === "function" ? game.minesCripple() : 0, !!game.save?.equipment?.secondary?.awakened, minesEchoes(game));
+  landMine(game, m, now);
   if (game.save) game.save.lastAim = aim;
   if (typeof game.minesTossed === "function") game.minesTossed(now, aim);
   return true;
 }
 
+// The landing hit (PLAGUE_MINES.landing): every foe about the mine's spot takes one plain tool hit (no Cripple). Returns how many.
+export function landMine(game, m, now) {
+  const L = PLAGUE_MINES.landing; if (!m?.on || !(L.share > 0) || typeof game.mineBlow !== "function") return 0; let n = 0;
+  for (const e of game.enemies || []) {
+    if (!foeOk(game, e) || Math.hypot(e.x + .5 - m.x, e.y + .45 - m.y) > L.radius + pad(e)) continue;
+    game.mineBlow(e, m.power * L.share, now, true, 0); n++;
+  }
+  return n;
+}
 // Every frame (game.ts update). `held`: the hold's button is down.
 export function tickPlagueMines(game, dt, now, held = false) {
   const K = game.plagueMines; if (!K) return;
@@ -409,19 +428,22 @@ function tickTurret(game, K, m, t, now) {
 }
 // Loose one shot from the turret at `m` toward `e` (from the pool: a new one replaces the oldest). `light`: a 2-Echo light shot;
 // `share`: its share of the mine's power when not its kind's own (the burst's cannon shot).
-function fireTurret(K, m, e, heavy, light = false, share = -1) {
+// `back`: tiles behind the muzzle it leaves from (the burst's second cannon shot).
+function fireTurret(K, m, e, heavy, light = false, share = -1, back = 0) {
   const Tu = PLAGUE_MINES.turret, d = unit(e.x + .5 - m.x, e.y + .45 - m.y, Math.cos(m.aim), Math.sin(m.aim)), dx = d.x, dy = d.y, q = oldest(K.shots, (o) => o.on);
   const kind = heavy ? Tu.heavy : light ? Tu.light : Tu.single; K.seq = (K.seq + 1) % 1e9;
-  q.on = true; q.seq = K.seq; q.x = m.x + dx * .2; q.y = m.y + dy * .2; q.dx = dx; q.dy = dy; q.left = Tu.flight / kind.speed; q.heavy = !!heavy; q.light = !heavy && !!light; q.power = m.power * (share >= 0 ? share : kind.share); q.crip = m.crip; q.foe = e;
+  q.on = true; q.seq = K.seq; q.x = m.x + dx * (.2 - back); q.y = m.y + dy * (.2 - back); q.dx = dx; q.dy = dy; q.left = Tu.flight / kind.speed; q.heavy = !!heavy; q.light = !heavy && !!light; q.power = m.power * (share >= 0 ? share : kind.share); q.crip = m.crip; q.foe = e;
   m.aim = Math.atan2(dy, dx); m.fl = Tu.flash;
 }
-// A turret mine bursting (PLAGUE_MINES.turret.burst): `shots` heavy shots at its target, chosen now in the turret's order. The
+// A turret mine bursting (PLAGUE_MINES.turret.burst): its Echo level's `shots` heavy shots at its target (one behind another), chosen now in the turret's order. The
 // Wayfarer's aim is worked out for this call and the frame's record put back as it was (a burst can come from a press, the
 // hold, or a foe stepping on the mine part way through tickPlagueMines), so nothing is kept past the frame.
+// The cannon shots a mine of Echo level `tur` fires as it bursts (PLAGUE_MINES.turret.burst.shots; a level past the table takes its last).
+export const burstShots = (tur) => { const S = PLAGUE_MINES.turret.burst.shots, t = Math.max(0, Math.floor(Number(tur) || 0)); return t < PLAGUE_MINES.turret.burst.min ? 0 : S[Math.min(t, S.length - 1)] || 0; };
 function burstShot(game, K, m, now) {
   const B = PLAGUE_MINES.turret.burst, lock = AIM.lock, focus = AIM.focus;
   playerAim(game, now); const e = turretTarget(game, m); AIM.lock = lock; AIM.focus = focus;
-  if (e) for (let i = 0; i < B.shots; i++) fireTurret(K, m, e, true, false, B.share);
+  const n = burstShots(m.tur); if (e) for (let i = 0; i < n; i++) fireTurret(K, m, e, true, false, B.share, i * B.stagger);
 }
 function pop(K, x, y, heavy) { let f = K.pops[0]; for (const q of K.pops) if (q.life < f.life) f = q; f.life = PLAGUE_MINES.turret.popLife; f.x = x; f.y = y; f.heavy = heavy; K.seq = (K.seq + 1) % 1e9; f.seq = K.seq; }
 function tickTurretShots(game, K, t, now) {

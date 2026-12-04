@@ -1,7 +1,7 @@
 // Plague Mines' turret burst shot (Tim, 2026-12-04: a turret mine that bursts into its gas should "shoot like the cannon at least
 // once", so Echo also does good damage on bosses and in point-blank crowds, where mines burst as they arm before their turret
-// fires). A mine with Echo glyphs (1 or 2) that explodes (stepped on, the hold's burst, first in first burst) first looses one
-// heavy cannon shot at its target, in the turret's order; never on the fizzle, a new area or death. Numbers:
+// fires). A mine with Echo glyphs (1 or 2) that explodes (stepped on, the hold's burst, first in first burst) first looses its cannon
+// (one heavy shot with 1 Echo, two with 2 since 2026-12-04) at its target, in the turret's order; never on the fizzle, a new area or death. Numbers:
 // plague-mines.ts PLAGUE_MINES.turret.burst.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,28 +36,29 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 const mineOf = (g: any) => g.plagueMines.mines.find((m: any) => m.on);
 const cannon = (log: any[], m: any) => log.filter((q) => q.full && near(q.amount, m.power * B.share) && near(q.stun, H.stun));
 
-test('the table: one heavy cannon shot a burst, for the heavy shot\'s share, from any turret mine', () => {
-  assert.ok(Object.isFrozen(B)); assert.equal(B.shots, 1); assert.equal(B.min, 1, 'a 1-Echo mine fires the cannon too');
+test('the table: heavy cannon shots a burst by Echo level (1 Echo one, 2 Echo two), for the heavy shot\'s share, from any turret mine', () => {
+  assert.ok(Object.isFrozen(B)); assert.deepEqual([...B.shots], [0, 1, 2]); assert.equal(B.min, 1, 'a 1-Echo mine fires the cannon too'); // 2026-12-04: was B.shots === 1 (Tim: two Echo, two shots)
   assert.equal(B.share, H.share, 'the 2-Echo heavy shot\'s share');
   assert.ok(B.share !== PLAGUE_MINES.nova.share && B.share !== H.share * H.splashShare && B.share !== PLAGUE_SPIKES.share, 'told apart from the nova, the splash and the spikes in these tests');
-  assert.ok(PLAGUE_MINES.max * B.shots <= Tu.cap, 'a burst of every mine fits the shot pool');
+  assert.ok(PLAGUE_MINES.max * Math.max(...B.shots) <= Tu.cap, 'a burst of every mine fits the shot pool');
 });
 
-test('point-blank: a foe standing on the mine bursts it as it arms; with 1 or 2 Echo the burst fires one cannon shot at it (heavy share, Cripple, stun)', () => {
+test('point-blank: a foe standing on the mine bursts it as it arms; with 1 Echo the burst fires one cannon shot at it, with 2 Echo two (heavy share, Cripple, stun)', () => {
   for (const echoes of [0, 1, 2, 3]) {
     const { g, clock } = arena({ echoes, foes: [[1.1, 0]] }); const log = spy(g);
     press(g, clock); const m = { ...mineOf(g) };
     run(g, clock, PLAGUE_MINES.arm + .1); assert.equal(minesOut(g), 0, `${echoes} Echo: burst on arming`);
     const before = log.length; run(g, clock, .5);
     const shots = cannon(log, m);
-    assert.equal(shots.length, echoes ? 1 : 0, `${echoes} Echo: ${echoes ? 'one cannon shot' : 'no shot'}`);
+    const want = echoes >= 2 ? 2 : echoes; // 2026-12-04: two Echo (and a third, which adds nothing) fire two; was 1 for any Echo
+    assert.equal(shots.length, want, `${echoes} Echo: ${want} cannon shot(s)`);
     if (echoes) {
       assert.equal(shots[0].id, 'foe-0'); assert.ok(log.length > before || shots[0].t <= clock.t, 'it lands');
       assert.ok(log.some((q) => near(q.amount, m.power * PLAGUE_MINES.nova.share)), 'the nova still bursts');
-      assert.ok(log.cr.filter((c) => c.id === 'foe-0' && c.n === H.stacks).length >= 1, 'the cannon Cripples');
+      assert.ok(log.cr.filter((c) => c.id === 'foe-0' && c.n === H.stacks).length >= want, 'each cannon shot Cripples');
       assert.equal(gasLive(g), 1, 'and the gas lingers');
     }
-    run(g, clock, 5); assert.equal(cannon(log, m).length, echoes ? 1 : 0, 'one shot a burst, never more');
+    run(g, clock, 5); assert.equal(cannon(log, m).length, want, 'its shots a burst, never more');
     assert.equal(turretShotsLive(g), 0);
   }
 });
@@ -70,18 +71,18 @@ test('the cannon splashes, is a tool hit and is never echoed', () => {
   const other = shot[0].id === 'foe-0' ? 'foe-1' : 'foe-0';
   assert.ok(log.some((q) => q.id === other && near(q.amount, m.power * B.share * H.splashShare)), 'the other foe takes the splash');
   assert.ok(landed >= 1); assert.equal(g.projectiles.length, 0, 'no Echo copy is queued'); assert.equal(g.effects.filter((f: any) => f.echo).length, 0);
-  const shares = [PLAGUE_MINES.nova.share, B.share, B.share * H.splashShare, PLAGUE_GAS.share].map((k) => m.power * k);
+  const shares = [PLAGUE_MINES.nova.share, B.share, B.share * H.splashShare, PLAGUE_GAS.share, PLAGUE_MINES.landing.share].map((k) => m.power * k); // 2026-12-04: + the landing hit
   for (const q of log) assert.ok(shares.some((a) => near(a, q.amount)), `no echo-share copies (${q.amount})`);
 });
 
-test('every burst path fires it: the hold\'s burst, first in first burst, explodeMine; a boss in range takes one cannon a mine', () => {
+test('every burst path fires it: the hold\'s burst, first in first burst, explodeMine; a boss in range takes each mine\'s cannon', () => {
   // the hold: two turret mines, the boss 2.5 tiles from both
   const { g, clock } = arena({ echoes: 2, foes: [[3.5, 1.5]] }); const log = spy(g);
   press(g, clock); press(g, clock, { x: 0, y: 1 }); run(g, clock, .4); const ms = g.plagueMines.mines.filter((m: any) => m.on).map((m: any) => ({ ...m }));
   assert.equal(ms.length, 2); g.toolReadyAt = 0; g.fireSecondary(clock.t, { x: 1, y: 0 }, 'tool');
   const n0 = log.length; for (let i = 0; i < Math.ceil(PLAGUE_MINES.hold / DT) + 2; i++) frame(g, clock, true);
   assert.equal(minesOut(g), 0, 'the hold burst both'); run(g, clock, 1.2);
-  assert.equal(log.slice(n0).filter((q) => q.full && near(q.amount, ms[0].power * B.share) && near(q.stun, H.stun)).length, 2, 'two mines, two cannon shots');
+  assert.equal(log.slice(n0).filter((q) => q.full && near(q.amount, ms[0].power * B.share) && near(q.stun, H.stun)).length, 4, 'two 2-Echo mines, two cannon shots each'); // 2026-12-04: was 2 (one a mine)
   // first in, first burst: lay a fifth with four turret mines out (the boss out of every trigger, in range of the first)
   const f = arena({ echoes: 1, foes: [[2.5, -2]] }); const lf = spy(f.g);
   for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) { press(f.g, f.clock, d); run(f.g, f.clock, .1); }

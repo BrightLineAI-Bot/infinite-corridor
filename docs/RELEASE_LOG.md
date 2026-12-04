@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1163 (this merge, #837); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1164 (this merge, #838); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1164 | Claude | claude/mines-landing / #838 | Plague Mines landing hit and double burst | Merged (#838); preview follows. |
 | 1163 | Claude | claude/tool-balance / #837 | Tool balance pass: Golem 6 punches, Carbine rifle, boosts, glyph fixes, trims | Merged (#837); preview follows. |
 | 1162 | Claude | claude/thread-compass / #836 | Thread compass never leads to a dead end | Merged (#836); preview follows. |
 | 1161 | Claude | claude/turret-burst / #835 | Plague Mines turrets fire their cannon on burst | Merged (#835); preview follows. |

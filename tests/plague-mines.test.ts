@@ -87,7 +87,7 @@ test('detonation: holding the tool bursts every mine out; a short press lays one
   idle(g, clock, 50); press(g, clock, 'tool', { x: 0, y: 1 }); frame(g, clock, true); frame(g, clock, false); assert.equal(minesOut(g), 2, 'a short press with mines out lays one on release');
   // stepping on: a foe on the spot bursts it once armed, not before
   const st = arena({ foes: [[1.2, 0]] }), e = st.g.enemies[0], log = spy(st.g);
-  press(st.g, st.clock); idle(st.g, st.clock, Math.floor(PLAGUE_MINES.arm / DT) - 2); assert.equal(minesOut(st.g), 1, 'arming'); assert.equal(lost(e), 0);
+  press(st.g, st.clock); const landed = lost(e); assert.ok(landed > 0, 'the landing hit'); idle(st.g, st.clock, Math.floor(PLAGUE_MINES.arm / DT) - 2); assert.equal(minesOut(st.g), 1, 'arming'); assert.equal(lost(e), landed, 'nothing more while it arms'); // 2026-12-04: was lost(e) === 0 (before the landing hit)
   idle(st.g, st.clock, 4); assert.equal(minesOut(st.g), 0, 'armed, stepped on: burst'); assert.ok(log.some((q) => q.full && Math.abs(q.amount - st.g.minesPower() * PLAGUE_MINES.nova.share) < 1e-6), 'the nova');
   // a foe walking onto a waiting mine
   const wk = arena({ foes: [[6, 0]] }); press(wk.g, wk.clock); idle(wk.g, wk.clock, 30); assert.equal(minesOut(wk.g), 1, 'no foe near: it waits');
@@ -208,9 +208,9 @@ test('parity: the mines stay in the band with the Needle Caster, Rift Bombard an
     const needleAll = dps('Needle Caster', { lvl, awake: true }), minesAll = dps('mines', { lvl, awake: true });
     const needleCrowd = dps('Needle Caster', { lvl, foes: crowd }), bombardCrowd = dps('Rift Bombard', { lvl, foes: crowd }), minesCrowd = dps('mines', { lvl, foes: crowd });
     const band = (x: number, lo: number, hi: number, what: string) => assert.ok(x >= lo && x <= hi, `L${lvl} ${what}: ${x.toFixed(2)} (${lo}-${hi})`);
-    band(mines / needle, .75, .95, 'mines / Needle Caster'); band(mines / bombard, .45, .85, 'mines / Rift Bombard'); /* rebased 2026-12-04 (tool balance pass: PLAGUE_MINES.power 1.4) */ band(mines / hammer, .6, 1.2, 'mines / Hammerfall'); /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */
+    band(mines / needle, .85, 1.15, 'mines / Needle Caster'); band(mines / bombard, .75, 1.05, 'mines / Rift Bombard'); band(mines / hammer, .9, 1.5, 'mines / Hammerfall'); /* rebased 2026-12-04 (the landing hit, PLAGUE_MINES.landing: about 1.29x on one foe) */  /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */
     band(minesAll / needleAll, .6, .85, 'awakened: mines / Needle Caster'); band(minesAll / mines, 1.5, 2.1, 'the spikes');
-    band(minesCrowd / bombardCrowd, .45, .85, 'a crowd: mines / Rift Bombard'); /* rebased 2026-12-04 (tool balance pass: PLAGUE_MINES.power 1.4) */ /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */ band(minesCrowd / needleCrowd, 3, 6.5, 'a crowd: mines / Needle Caster');
+    band(minesCrowd / bombardCrowd, .75, 1.05, 'a crowd: mines / Rift Bombard'); /* rebased 2026-12-04 (the landing hit, PLAGUE_MINES.landing: about 1.29x on one foe) */ /* rebased 2026-12-04 (tool balance pass: PLAGUE_MINES.power 1.4) */ /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */ band(minesCrowd / needleCrowd, 3, 6.5, 'a crowd: mines / Needle Caster');
   }
 });
 

@@ -45,7 +45,7 @@ test('in a kit: what Plague Mines add beside the whip keeps pace with what Hamme
   for (const lvl of [15, 30]) {
     const whip = dps(curve('whip', null, lvl)), wm = dps(curve('whip', 'mines', lvl)), clv = dps(curve('Verge Cleaver', null, lvl)), ch = dps(curve('Verge Cleaver', 'Hammerfall', lvl)), cb = dps(curve('Verge Cleaver', 'Rift Bombard', lvl));
     const add = (wm - whip) / (Math.max(ch, cb) - clv), pair = wm / Math.max(ch, cb);
-    assert.ok(add >= .65 && add <= 1.25, /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ `L${lvl}: the mines add ${(wm - whip).toFixed(0)}, the Might tool ${(Math.max(ch, cb) - clv).toFixed(0)} (${add.toFixed(2)})`); // 1.36-1.46 at the old .6 s cooldown
+    assert.ok(add >= .9 && add <= 1.6, /* rebased 2026-12-04 (the landing hit, PLAGUE_MINES.landing: 1.13 -> 1.47 at L15, 1.04 -> 1.35 at L30; was .65-1.25; Tim to judge) */ /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ `L${lvl}: the mines add ${(wm - whip).toFixed(0)}, the Might tool ${(Math.max(ch, cb) - clv).toFixed(0)} (${add.toFixed(2)})`); // 1.36-1.46 at the old .6 s cooldown
     assert.ok(pair >= .5 && pair <= 1.2, /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ `L${lvl}: whip and mines ${wm.toFixed(0)} against the Cleaver and its better tool ${Math.max(ch, cb).toFixed(0)} (${pair.toFixed(2)})`);
   }
 });
