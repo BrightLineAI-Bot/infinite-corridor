@@ -165,7 +165,7 @@ export function tickQueenSection(h) {
   const dt = h.dt; if (!(dt > 0)) return 0;
   const q = h.enemies.find((e) => e.kind === QUEEN_KIND && e.worldBeast); if (!q) return 0;
   const live = !q.dead && !q.retreating && !q.fleeTo && !(q.hp <= 0);
-  const F = q.queenFight && typeof q.queenFight === "object" ? q.queenFight : (q.queenFight = { t: 0, next: 0, spawn: THRALL.spawner.first, made: 0, first: false });
+  const F = q.queenFight && typeof q.queenFight === "object" ? q.queenFight : (q.queenFight = { t: 0, next: 0, spawn: 0, made: 0, first: false });
   if (!live) return 0; // after her death (or as she leaves) nothing new changes and no reinforcement comes; the thralls stay till killed
   if (q.aggro) F.t += dt;
   const C = THRALL.convert; let changing = 0, begun = 0;
