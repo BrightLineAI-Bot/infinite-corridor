@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Plague Mines turrets
+## Release 1158 — Plague Mines turrets
 
 Tim (2026-12-04): "If you have Echo glyphs, the mines act as turrets. You place them down and they act as turrets." Before this, Echo did nothing on the Plague Mines (a balance survey found ×1.0 in every scenario). Now a mine laid with Echo glyphs in the tool is also a turret: one Echo, a slow plague shot; two Echo, a charged heavy shot with a series of rapid light shots while it charges; a third Echo adds nothing (Echo stacks to two on tools). Mines keep every existing rule (arming, stepping on, the hold's burst, FIFO, the gas, the awakened spikes); a turret goes with its mine.
 
