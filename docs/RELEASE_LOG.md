@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1149 (this merge, #822); production serves `r1146-efacb18305a6` (Publish run 47024636611, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1150 (this merge, #824); production serves `r1146-efacb18305a6` (Publish run 47024636611, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1150 | Claude | claude/cloudfront / #824 | the Cloudfront, a magic storm-cloud tool | Merged (#824); preview follows. |
 | 1149 | Claude | claude/weapon-followups / #822 | Atlas extra awakened rings, Sky Crash nova pulses, Gathered Breath widens perfect windows; no save change | Merged (#822); preview follows. |
 | 1148 | Claude | claude/narrative-thread-1203 / #821 | The Bounds of Coldmere, a deep-reaches thread (story version 11); no save change | Merged (#821); preview follows. |
 | 1147 | Claude | claude/atlas-stone / #820 | the Atlas Stone, a rolling Might primary with moon, rings and Titan's Hunger; additive save at schema 14 | Merged (#820); preview follows. |

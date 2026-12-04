@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Cloudfront
+## Release 1150 — The Cloudfront
 
 Tim (2026-12-04): a new magic TOOL. A small dark storm cloud follows the Wayfarer and stays above her; a foe within about five tiles draws it over to drop a lightning bolt that chains to one or two more, then it drifts back, about once a second, on its own (magic damage, Focus). Struck foes are Shocked (a micro-stagger and a small bonus on the next hit taken). The Tool button splits it 1 → 3 → 6; extras hunt about twelve seconds and pop with a thunderclap; a press at six pops all five; the original never pops. Awakened: the original rains (Soaked: lightning chains farther and hits harder), the rain leaves puddles that carry a bolt to every foe in them, and a Tool press (never Attack; revised the same day) also sends a wave on its own cooldown. Found once per Infinite tier, then as loot.
 
