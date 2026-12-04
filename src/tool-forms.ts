@@ -35,7 +35,10 @@ import { drawStarWave } from "./sky-hammer.ts"; // the Sky Crash's Starfall wave
 //   edge meets the first burst's centre. Bomblets do not split again.
 // Pure numbers and drawing; game.ts runs them (fireSecondary, mirageThrow, tickMirage, raiseGolem, tickGolem, sunburst,
 // clusterShell).
-export const GOLEM = { share: .9, punches: 3, gap: .38, rise: .35, sink: .4, range: 4, radius: .9, stun: .25, cooldown: 6, reach: .7 };
+// Tool balance pass (Tim, 2026-12-04): `punches` 3 -> 6. Its whole life is rise + punches x gap + one more gap to find no
+// blow left + sink (.35 + 2.28 + .38 + .4 = 3.41 s), well inside `cooldown` (6 s; 4.5 with a Swift glyph), and a golem never rises
+// while one is up (raiseGolem). The fists alternate on the count (golemPresentation's fistStep), so any number of blows reads.
+export const GOLEM = { share: .9, punches: 6, gap: .38, rise: .35, sink: .4, range: 4, radius: .9, stun: .25, cooldown: 6, reach: .7 };
 // Fire Burst (release 547; Tim: "a spell... fire burst... launches out a series of fireballs that fly a short distance and
 // explode... look exactly like those [cracked ember shells]"): `count` cinder shells in a fan `spread` radians wide toward the
 // target, each flying `reach` tiles at `speed` (or to the first foe it meets) and bursting in the spell's radius for its
@@ -144,7 +147,7 @@ export const SUNBURST = { ricochets: 2, shards: 6, share: .3, spread: 2.4, speed
 // Lumen Spindle is plain again.
 // - The beam is a bolt flying `speed` tiles/s for `range` tiles (times the tool's reach), so it crosses the whole lock range
 //   (game.ts TARGET_LOCK.range, past the Close View lock's) in a fifth of a second. Projectiles step every .2 tiles, so a beam
-//   never skips a foe. It strikes one foe (plus any pierce from glyphs) and ends: a sniper's shot.
+//   never skips a foe. 2026-12-04: it passes through every foe in its line (`pierce`) and ends at a wall or the map's edge.
 // - A tap deals (`base` + `bonus` × the tool bonus) × armor's spell damage (× the magic buff) × the tool's glyph damage.
 //   `base` and `bonus` re-derive release 916's "2.7 × one Lumen Spindle shot" as the tool's own numbers: 2.7 × the Spindle's
 //   11 is 29.7 → 30, and the tool bonus counts 2.7 times. The tool bonus is release 918's single scaling table: items.ts
@@ -153,8 +156,8 @@ export const SUNBURST = { ricochets: 2, shards: 6, share: .3, spread: 2.4, speed
 //   hits as a Focus build's Lumen Carbine did. A magic shot: the damage type stays the Spark Coil's.
 // - A beam every `cadence` s (shortened like any tool: glyphs, armor's attack speed, Wellspring Ground). The Spindle: .36 s.
 // - Tap: the beam fires on release (or at once, from auto attack). Hold past `charge.grace` s: a charge glows at the muzzle,
-//   full at `charge.full` s, and the release fires a stronger beam: `charge.min` to `charge.max` × a tap, passing through up
-//   to `charge.pierce` foes, by how full it was. Holding past full adds nothing (the cap). Walking is not slowed.
+//   full at `charge.full` s, and the release fires a stronger beam: `charge.min` to `charge.max` × a tap, by how full it was.
+//   Every beam passes through every foe in its line (`pierce`). Holding past full adds nothing (the cap). Walking is not slowed.
 // - Rounds (ROUNDS): a tap takes `tap.rounds`; a charge takes 1 + ceil(fill × (charge.rounds − 1)): 2 up to half full, 3 past
 //   that. With fewer to hand, the charge fires as full as the rounds paid allow (a single round fires a tap). An empowered
 //   first round empowers the beam. Echo copies, the clone's copy and an awakened fan ride on those rounds.
@@ -248,23 +251,53 @@ export function sightLineZ(los, x, y) {
 export const sightBlocked = (top, line) => top > line - (RANGED_OCCLUSION.chest - RANGED_OCCLUSION.waist) + 1e-9;
 // Whether occlusion lets this shot pass through terrain regardless (a fully charged Carbine beam; "charged": any charge).
 export const shotPiercesTerrain = (p) => { const m = RANGED_OCCLUSION.pierce.carbine; return p?.carbine === true && (m === "full" ? Number(p.charge) >= 1 - 1e-9 : m === "charged" && p.carbineCharged === true); };
+// The rifle (tool balance pass, Tim 2026-12-04: "much higher single-target damage... every shot pierces everything... the charged
+// shot is the big hit, a critical kill shot"): `base` 30 -> 54 and `bonus` 2.7 -> 4.86 (1.8x a tap: about 150 a second tapping
+// one foe at level 15, Finesse 10); `charge.min`/`max` 1.3/2.4 -> 1.5/3 (a full charge, released and charged again as fast as the
+// cadence allows, about 200 a second); and `pierce`: every beam (tap or charge, its Echo, fan and clone copies) passes through
+// every foe in its line (a count no line reaches; was 0 for a tap and up to `charge.pierce` 2 for a full charge).
 export const CARBINE = {
   channel: "magic", // game.ts toolBonus channel; the stat is items.ts TOOL_SCALING.carbine ("stamina")
-  base: 30, bonus: 2.7,
+  base: 54, bonus: 4.86,
   range: 16, speed: 80, cadence: 1.05,
+  pierce: 999, // every foe in the line
+  // `firstChain` (with `pierce`): a beam's Chain arcs (and Storm Lattice's bursts, which ride on them) leap from the first foe it
+  // strikes only; every foe it passes through takes the full beam and every other glyph (Volatile's burst, Ignite, Leech, Heavy's
+  // stagger, Tether, Still). With arcs from every foe as well, a five-foe line took about ×10 a lone foe's damage with Chain, Heavy
+  // and Volatile (7,564 a second at level 15; 11,173 awakened), past the best pack tool (the awakened Rift Bombard); with this
+  // rule about 4,100 (5,300 awakened).
+  firstChain: true,
+  // `falloff` (with `pierce`): the beam keeps this share of its damage past each foe it strikes (the first full, then ×.85, ×.72,
+  // ×.61, ×.52 down a five-foe line: about 3.7 lone foes' worth). Volatile's burst rides on every foe it passes through, so a full
+  // beam down a line of five took ×1.7 more than a pack tool's best (5,901 a second at level 15 with Echo, Heavy and Volatile;
+  // 7,744 awakened, past the awakened Rift Bombard's 6,873 on a packed group); one foe is untouched.
+  falloff: .85,
   tap: { rounds: 1 },
-  charge: { grace: .2, full: 1.25, min: 1.3, max: 2.4, pierce: 2, rounds: 3, restampMs: 260 },
+  charge: { grace: .2, full: 1.25, min: 1.5, max: 3, rounds: 3, restampMs: 260 },
   poseMs: 600, // the raised-carbine visual each press (and charge restamp) holds
   trace: { life: .22, max: 6, width: .07 },
   colors: { beam: "#7fe7ff", core: "#eafcff", glow: 0x7fe7ff, breath: "#9fd9e6" /* glyphs.ts GLYPHS["gathered-breath"].color: the ring's beads */ },
   messages: { full: "The Carbine releases a full charge!", release: "The Carbine releases." },
 };
+// The glyph context of a tool shot's hit (game.ts, the projectile hit hook): { echo } as before; a Carbine beam past its first
+// foe (CARBINE.firstChain) also marks the hit `chained`, which glyphHit reads as "no Chain arcs from here". The beam is marked on
+// its first hit (`carbineStruck`; its Echo, fan and clone copies are made before it strikes, so each is marked on its own). Four
+// fixed records: no allocation.
+const SHOT_CTX = Object.freeze({ plain: Object.freeze({ echo: false }), echo: Object.freeze({ echo: true }), passed: Object.freeze({ echo: false, chained: true }), passedEcho: Object.freeze({ echo: true, chained: true }) });
+export function carbineProcCtx(shot) {
+  if (!shot?.carbine || !CARBINE.firstChain) return shot?.echo ? SHOT_CTX.echo : SHOT_CTX.plain;
+  if (!shot.carbineStruck) { shot.carbineStruck = true; return shot.echo ? SHOT_CTX.echo : SHOT_CTX.plain; }
+  return shot.echo ? SHOT_CTX.passedEcho : SHOT_CTX.passed;
+}
 // How full a charge held `held` s is: 0 below the grace, 1 at `full` and past it.
 export const carbineFill = (held) => { const C = CARBINE.charge, h = Number(held) || 0; return h < C.grace ? 0 : Math.max(0, Math.min(1, (h - C.grace) / (C.full - C.grace))); };
 export const carbineCharged = (held) => (Number(held) || 0) >= CARBINE.charge.grace;
 // The beam's multiple of a tap after a hold of `held` s (1 for a tap, below the grace).
 export const carbineShare = (held) => { const C = CARBINE.charge, k = carbineFill(held); return carbineCharged(held) ? C.min + (C.max - C.min) * k : 1; };
-export const carbinePierce = (held) => carbineCharged(held) ? Math.floor(carbineFill(held) * CARBINE.charge.pierce) : 0;
+// A Carbine beam has struck a foe and passes on (game.ts, the end of the projectile hit hook): it keeps CARBINE.falloff of its
+// damage. Any other shot is untouched.
+export function carbineThrough(shot) { if (shot?.carbine && !shot.hostile && CARBINE.falloff < 1) shot.damage = Math.max(1, Math.round(shot.damage * CARBINE.falloff)); }
+export const carbinePierce = (_held = 0) => CARBINE.pierce; // tool balance pass 2026-12-04: every beam, tap or charge, pierces every foe in its line
 // Rounds a beam takes: 1 for a tap, 2 up to half full, 3 past half.
 export const carbineRounds = (held) => carbineCharged(held) ? 1 + Math.ceil(carbineFill(held) * (CARBINE.charge.rounds - 1) - 1e-9) : CARBINE.tap.rounds;
 // The hold (s) that `paid` rounds can afford for a charge held `held` s: the same hold, or less when fewer rounds were paid.
@@ -321,10 +354,10 @@ export const cloneCarbineRatio = (held, cloneHeld) => carbineShare(cloneHeld ?? 
 //   (close-view.ts), the ring and scorch on the floor.
 export const CONTINUOUS_ASSAULT = {
   key: "continuous-assault",
-  threshold: .5, count: 3, lead: .2, gap: .2,
+  threshold: .5, count: 5 /* 3 -> 5, tool balance pass 2026-12-04 */, lead: .2, gap: .2,
   share: .5, radius: 1, seek: 3, track: 12,
   life: .45, // s the impact ring and scorch stay after the blow
-  maxLive: 9,
+  maxLive: 10, // two volleys (9 -> 10 with `count` 5: a charged release can come every ~1.2 s with Swift and Gathered Breath)
   height: 7, width: .11, // Close View column: tiles above the floor, half-width
   colors: { beam: "#7fe7ff", core: "#eafcff", ring: "#7fe7ff", scorch: "#0d2a33", glow: 0x7fe7ff, flash: 0xeafcff },
 };
@@ -525,9 +558,10 @@ export const ORRERY = {
   flag: "gear:aether-orrery",
   band: 13, // given once at Infinite III, like the brawler gear (APERTURE_BANDS index)
   base: 10, // its spell damage (SPELL_POWER's `damage`)
+  power: .75, // game.ts orreryPower's multiple (tool balance pass, 2026-12-04: 1 -> .75; it dealt 423 a second to one foe with no glyph at level 15, far above every other tool, and 1,261 with its best three glyphs)
   tap: { share: .66, cooldown: .4, speed: 10, life: .8, grow: .12, shedEvery: .08, shedFor: .8 }, // 2026-11-14: the orb flies TOOL_RANGE's unlimited range; it sheds pellets only over its first `shedFor` s (its old `life`), so a tap's pellet field is as before
   pellet: { share: .24, speed: 2.4, life: 1.5, grow: .06, turn: 2.39996 },
-  charge: { grace: .2, full: 1.6, max: 2.6, lockout: LOCKOUT, pulse: .2 },
+  charge: { grace: .2, full: 1.6, max: 2.6, lockout: LOCKOUT, pulse: .2, paced: true },
   cone: { share: .41, range: 3.3, half: .6 },
   big: { min: 1.2, max: 3.1, speed: 7.5, life: 1.4, grow: .5 }, // `life` is the pre-2026-11-14 flight; the great orb now flies TOOL_RANGE's unlimited range
   halo: { base: 1, max: 3, radius: 1.2, chargeRadius: 1.9, spin: 2.4, idle: 8, contact: .42, contactShare: .3, pulse: .3 },
@@ -544,6 +578,11 @@ export const ORRERY = {
 };
 
 // ---------------------------------------------------------------- pure rules
+// The charge's tempo (`charge.paced`, tool balance pass 2026-12-04): the tool glyphs' cooldown multiple (Swift .75, Heavy 1.25), read
+// once as a charge starts. The hold fills, the cone pulses and the overload comes that many times as long, so a Swift glyph quickens
+// the charge as it quickens the taps (it cost ×0.85 when only the taps were quicker) and a Heavy glyph slows it. Armor's attack
+// speed is not part of it. 1 when off or unknown.
+export function chargePace(game) { if (!ORRERY.charge.paced || typeof game?.glyphLoadout !== "function") return 1; const m = Number(game.glyphLoadout("tool")?.mods?.cooldown); return m > 0 ? m : 1; }
 export const orbTier = (echoes) => Math.min(ORRERY.halo.max, ORRERY.halo.base + Math.max(0, Math.floor(Number(echoes) || 0))); // 1, 2, 3 orbs for 0, 1, 2+ Echoes
 export const chargeShare = (held) => { const B = ORRERY.big, k = Math.max(0, Math.min(1, (held - ORRERY.charge.grace) / (ORRERY.charge.full - ORRERY.charge.grace))); return B.min + (B.max - B.min) * k; };
 export const overcharged = (held) => held > ORRERY.charge.max;
@@ -626,7 +665,7 @@ export function orreryPress(game, now, dir, action = null) {
   if (action && !S.charge) {
     if (now < (game.orreryLockUntil || 0)) { if (!fired) game.message = O.messages.locked; }
     else if (typeof game.takeRound === "function" && !canFireRound(game.save, echoes)) { if (!fired) game.message = `${ROUNDS.messages.empty} (${roundIronCost(echoes)} a round).`; } // ROUNDS: no charge with nothing to release
-    else S.charge = { held: 0, action, dir: { x: d.x, y: d.y }, pulse: 0 };
+    else S.charge = { held: 0, action, dir: { x: d.x, y: d.y }, pulse: 0, pace: chargePace(game) };
   }
   return fired || !!S.charge;
 }
@@ -655,11 +694,12 @@ export function tickOrrery(game, dt, now, held) {
   { const at = clonePlace(game, now); if (at) { const a = (h ? h.angle : now / 1000 * O.halo.spin) * 1.3; S.clonePt.x = at.x + Math.cos(a) * O.clone.orbit; S.clonePt.y = at.y + Math.sin(a) * O.clone.orbit * .8; } else S.clonePt.x = S.clonePt.y = 0; }
   const c = S.charge; if (!c) return;
   if (!held) { S.charge = null; if (c.held >= O.charge.grace) release(game, c, now); return; }
-  c.held += c.held < O.charge.grace ? dt : dt / (game.chargeQuicken ? game.chargeQuicken(O.charge.full - O.charge.grace) : 1); // Gathered Breath: past the grace
+  const pace = Number(c.pace) > 0 ? c.pace : 1; // ORRERY.charge.paced: Swift and Heavy set its tempo
+  c.held += (c.held < O.charge.grace ? dt : dt / (game.chargeQuicken ? game.chargeQuicken(O.charge.full - O.charge.grace) : 1)) / pace; // Gathered Breath: past the grace
   if (overcharged(c.held)) { S.charge = null; game.orreryLockUntil = now + O.charge.lockout * 1000; game.message = O.messages.over; return; }
   if (c.held < O.charge.grace) return;
   { const aim = game.lockedDirection?.() || game.save.lastAim; const m = aim ? Math.hypot(aim.x, aim.y) : 0; if (m > 1e-3) { c.dir.x = aim.x / m; c.dir.y = aim.y / m; } } // the cone follows the lock, else the aim (in place)
-  c.pulse -= dt; if (c.pulse > 0) return; c.pulse += O.charge.pulse;
+  c.pulse -= dt / pace; if (c.pulse > 0) return; c.pulse += O.charge.pulse;
   const power = game.orreryPower(), o = centre(game), pts = h ? h.pts : null, n = h ? h.n : 0, at = clonePlace(game, now), tether = at ? { ax: o.x, ay: o.y, bx: at.x, by: at.y } : null;
   for (const e of game.enemies) {
     if (!live(e)) continue; const ex = e.x + .5, ey = e.y + .45, b = bodyOf(game, e);

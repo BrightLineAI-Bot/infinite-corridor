@@ -6,6 +6,83 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1163 — Tool balance pass
+
+Tim approved a tool balance pass on 2026-12-04. The Hammerfall golem throws six punches. The Carbine becomes a rifle. Four low tools (Spark Coil, Needle Caster, Zipcaster, Plague Mines) are lifted toward the median. Swift on the Aether Orrery and Heavy on the Storm Winder are no longer net losses. The Arcanum names a duplicate glyph that adds nothing. Three outliers are trimmed: the tool Volatile share, the awakened Rift Bombard's fan, and the Orrery's power. Leech and all healing are unchanged.
+
+Measured with the tool harness: level 15, item power 17, epic, stat 10, foes with 1e9 HP, 30 s per job. That is 13 tools, plain and awakened, 30 loadouts, and the scenarios 1 foe, 5 packed and 5 line. Each tool is scored at its best policy: tap, hold 25 or hold 60 frames, the Carbine's charge-and-release, and the Orrery's short holds of 8, 10, 13 and 19 frames.
+
+| Tool | 1 foe, no glyph | 1 foe, best 3 glyphs | 5 packed, best | 5 line, best |
+|---|---|---|---|---|
+| Carbine | 85 → 190 | 342 → 766 | 704 → 1,280 | 2,502 → 4,368 |
+| Carbine (awakened) | 170 → 380 | 502 → 976 | 1,347 → 2,558 | 3,406 → 5,982 |
+| Aether Orrery | 603 → 443 | 1,974 → 1,251 | 5,221 → 2,991 | 7,794 → 4,564 |
+| Rift Bombard (awakened) | 299 → 227 | 726 → 526 | 10,661 → 6,873 | 6,752 → 4,716 |
+| Spark Coil | 84 → 134 | 292 → 428 | 571 → 820 | 2,036 → 2,830 |
+| Needle Caster | 106 → 140 | 370 → 442 | 722 → 853 | 2,581 → 2,908 |
+| Zipcaster | 108 → 150 | 288 → 363 | 785 → 961 | 817 → 1,070 |
+| Plague Mines | 80 → 101 | 218 → 262 | 1,189 → 1,422 | 745 → 909 |
+| Median of the 26 hosts | 137 → 150 | 420 → 445 | 1,957 → 1,971 | 2,420 → 2,720 |
+
+The Orrery's numbers come from its short-hold policy. With the standard policies it goes from 423 to 312 with no glyph and from 1,261 to 837 with its best glyphs.
+
+Other single-glyph changes:
+- Heavy on the Storm Winder, 5 packed: ×0.64 → ×1.05.
+- Swift on the Orrery, 1 foe: ×0.85 → ×1.00.
+
+Volatile across the field: a tool's best loadout with Volatile against its best without went from a median of ×1.18 to ×1.06 on 1 foe, and from ×2.05 to ×1.77 on 5 packed. Volatile alone against no glyph went from ×1.50 to ×1.35 on 1 foe. Volatile is now in 19 of the 26 single-foe best loadouts, down from 25. It is still in every pack and line best. Tools this pass did not touch keep their no-glyph damage. Their best loadouts are 3–16% lower, all through Volatile. The Hammerfall golem (the Corridor Golem field, 1 foe) goes from 180 to 221 a second.
+
+**CODE:**
+
+`src/tool-forms.ts`:
+- `GOLEM.punches` 3 → 6. The golem lives 3.41 s; its cooldown is 6 s, or 4.5 s with Swift.
+- `CARBINE`:
+  - `base` 30 → 54 and `bonus` 2.7 → 4.86 (×1.8).
+  - `charge.min`/`max` 1.3/2.4 → 1.5/3. `charge.pierce` 2 is removed.
+  - New fields: `pierce: 999`, `firstChain: true` and `falloff: .85`.
+  - `carbinePierce` returns `CARBINE.pierce` for a tap and a charge alike.
+- `carbineProcCtx(shot)`: past a beam's first foe (`shot.carbineStruck`), the hit's glyph context is `{ chained: true }`, so Chain does not arc again. The contexts are four frozen records.
+- `carbineThrough(shot)`: called at the end of game.ts's projectile hit hook. It thins a Carbine beam by `falloff` past each foe it strikes.
+- `CONTINUOUS_ASSAULT.count` 3 → 5; `maxLive` 9 → 10.
+- `ORRERY.power` .75: a new multiple in `orreryPower`.
+- `ORRERY.charge.paced` and `chargePace(game)`: the tool glyphs' cooldown multiple, read once when a charge starts and stored as `charge.pace`. `tickOrrery` divides the hold and the pulse by it.
+
+`src/storm-winder.ts`:
+- `STORM_WINDER.tapSlowLife`. `tap()` passes `toolCooldownScale()` to `openPortal`, so a tap portal lives `tap.life × max(1, pace)`.
+
+`src/tool-kit.ts`:
+- `AWAKENED_FAN` (`angle` .21, `share` .5, `byTool` with the Rift Bombard at .25) and `awakenedFanShare`.
+- `awakenedFan` takes a share.
+
+Damage shares:
+- `src/tool-shots.ts`: shot damage × `weapon.share ?? 1`.
+- `src/items.ts`: `share` 1.6 for the Spark Coil and 1.3 for the Needle Caster. Their upgraded forms are unchanged.
+- `src/game.ts` gearReadout shows the same share.
+- `src/zipcaster.ts`: `ZIPCASTER.share` 1.15 → 1.6.
+- `src/plague-mines.ts`: `PLAGUE_MINES.power` 1.4, a new multiple in `minesPower`.
+
+`src/glyphs.ts`:
+- Volatile's tool hit [1.2, .5] → [1.2, .35], with the text "35%". Melee and spell are unchanged.
+- `DUPLICATE_GLYPH_NOTE` and `duplicateGlyphNotes(glyphs, host)`. `socketGlyph` appends the note, and `describeHost` returns `notes`.
+
+`src/main.ts`:
+- The Arcanum host card shows the notes. Skill hosts get them too.
+
+`src/lattice-fields.ts`:
+- The golem field's text says "six".
+
+Tests: `tests/tool-balance-pass.test.ts`. These assertions were rebased:
+- `tests/carbine-tool.test.ts`
+- `tests/continuous-assault.test.ts`
+- `tests/golem-refinement.test.ts`
+- the two mines/Rift Bombard bands in `tests/plague-mines.test.ts`
+
+**BOUNDARY:** This pass changes data and adds one beam rule. It makes no save change: the only new runtime field is `charge.pace` on the Orrery's in-memory charge, plus `carbineStruck` on a live projectile. No generator, healing or Leech value changes. A Carbine beam's falloff lowers the damage, and so the Leech heal, on the foes past the first. The player's damage only goes down where Tim named a trim (Volatile on tools, the awakened Bombard's fan, the Orrery) and through the Carbine's falloff down a line. A single foe is never affected by the falloff.
+
+Pierce is not in the duplicate note: its count, reach and radius add up per copy. Armor hosts get no note.
+
+The Orrery's great orb can still be released just past its 0.2 s grace with no cooldown. That makes it the strongest single-foe tool, at about 3× the median, and the mechanic is unchanged pending Tim. The Storm Winder change lengthens portal life only above a cooldown scale of 1 (Heavy). Swift never shortens a portal. Every pool stays fixed. Continuous Assault's 10 slots hold two volleys of five.
+
 ## Release 1162 — Thread compass never leads to a dead end
 
 Tim (2026-12-04): "If you're pointing at something you always get to where you're going — you don't get a dead end." Pointing at a region where one of its crossings holds the piece is fine; pointing at a crossing that cannot hold it is not. A followed thread (threads.ts `THREAD_TRAILS`: washing, turves, ribbons, biscuits, bounds, swallows) pointed at the nearest crossing whose cheap rolls held its next piece (thread-trails.ts `wouldHold`), but the floor could refuse it: threads.ts `threadRelicFloor` rejected any tile whose kind matched /chasm/, and a Sunless Chasm (underlands.ts theme `chasm`) floors its whole map with `chasmLedge`, so it never held a piece; and the spot was picked among all open floor with no reachability check, so a piece could lie across a drop or behind a sealed gate. The compass moved on once the crossing was entered, so the player lost the trip. Measured with the real `Game.loadArea` over 20 journeys × 6 trail threads: 18 of 590 crossings pointed at were dead ends (13 no piece, 5 unreachable; 3.1%) at Aperture 0 and 11 of 582 (1.9%) at the highest; after, 0 of 578 at both.

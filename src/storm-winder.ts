@@ -35,6 +35,10 @@ export const STORM_WINDER = Object.freeze({
   text: "A round shield of iron-rimmed planks with a storm wound into its boss. Tap to hurl it at a foe: a portal tears open where it strikes and the shield flies back to your arm. Hold to throw it and step through the portal after it.",
   damage: 12, // items.ts RANGED_WEAPONS["secondary-storm-winder"].damage: the base of the tool's power
   tap: Object.freeze({ range: 7.5, empty: 3, radius: 1.1, share: 2.2, burstAt: .1, life: 1.3, cooldown: .55, cap: 6, stun: .15 }), // `life` past two taps' cadence: rapid taps keep two or three open, each under its own foe
+  tapSlowLife: true, // (tool balance pass, 2026-12-04): a tap portal stays open `tap.life` × the tool's cooldown scale when that is above 1 (a Heavy glyph)
+  // (a Heavy glyph: 1.25), never shorter. An open portal marks its foe (tapTarget seeks one not under a portal), so at Heavy's
+  // slower cadence the same two or three stay open and taps still spread over a pack; before, only two were open, the taps
+  // alternated between the same two foes and a packed group took ×0.64 (the 30 s survey), where one foe took ×1.11.
   hold: Object.freeze({ hold: .35, reach: 7.5, stop: .55, ring: .3, rings: 4, angles: 16, guardMs: 260, cooldown: 7 }),
   arrive: Object.freeze({ radius: 1.5, share: 3, stun: .35, knock: .35 }),
   portal: Object.freeze({ radius: 1.3, share: .6, tick: .5, life: 4 }),
@@ -146,14 +150,14 @@ export function holdTarget(game) {
   let best = null, bd = Infinity; for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; const d = Math.hypot(fx(e) - cx, fy(e) - cy); if (d <= R + bodyR(e) && d < bd) { bd = d; best = e; } }
   return best;
 }
-function openPortal(game, kind, x, y, foe, power) {
+function openPortal(game, kind, x, y, foe, power, pace = 1) { // `pace`: the tool's cooldown scale when a tap opens it (STORM_WINDER.tapSlowLife)
   const K = winderPools(game), T = STORM_WINDER.tap; let q;
   if (kind === "tap") { let n = 0; for (const o of K.portals) if (o.on && o.kind === "tap") n++; q = null;
     if (n >= T.cap) { for (const o of K.portals) if (o.on && o.kind === "tap" && (!q || o.seq < q.seq)) q = o; } // the cap: the oldest tap portal closes
     else for (const o of K.portals) if (!o.on) { q = o; break; } }
   else { for (const o of K.portals) if (o.on && o.kind === "lasting") { q = o; break; } if (!q) for (const o of K.portals) if (!o.on) { q = o; break; } if (!q) q = oldest(K.portals, (o) => o.on); } // one lasting portal: a new one replaces it
   K.seq = (K.seq + 1) % 1e9;
-  Object.assign(q, { on: true, seq: K.seq, kind, x, y, age: 0, life: kind === "tap" ? T.life : STORM_WINDER.portal.life, burst: false, tick: STORM_WINDER.portal.tick * .5, power: Math.max(0, Number(power) || 0), foe: foe || null });
+  Object.assign(q, { on: true, seq: K.seq, kind, x, y, age: 0, life: kind === "tap" ? T.life * (STORM_WINDER.tapSlowLife ? Math.max(1, Number(pace) || 1) : 1) : STORM_WINDER.portal.life, burst: false, tick: STORM_WINDER.portal.tick * .5, power: Math.max(0, Number(power) || 0), foe: foe || null });
   return q;
 }
 function burst(game, x, y, r, amount, now, stun, knock, physical) {
@@ -171,13 +175,13 @@ export function winderPress(game, now, dir, action = null) {
 }
 export function tap(game, now) {
   const K = winderPools(game), T = STORM_WINDER.tap; if (now < (game.toolReadyAt || 0)) return false;
-  game.toolReadyAt = now + T.cooldown * 1000 * (typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1);
+  const pace = typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1; game.toolReadyAt = now + T.cooldown * 1000 * pace;
   const p = game.player, foe = tapTarget(game), m = Math.hypot(K.aim.x, K.aim.y) || 1, power = typeof game.winderPower === "function" ? game.winderPower() : STORM_WINDER.damage;
   let x = p.x + .5 + K.aim.x / m * T.empty, y = p.y + .45 + K.aim.y / m * T.empty;
   if (foe) { x = fx(foe); y = fy(foe); } else if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = p.x + .5 + K.aim.x / m; y = p.y + .45 + K.aim.y / m; }
-  openPortal(game, "tap", x, y, foe, power * T.share); throwShield(K, p.x + .5, p.y + .45, x, y, false); // the shield hurled to where the portal opens
+  openPortal(game, "tap", x, y, foe, power * T.share, pace); throwShield(K, p.x + .5, p.y + .45, x, y, false); // the shield hurled to where the portal opens
   if (foe) { const E = STORM_WINDER.echo, n = Math.min(E.max, Math.max(0, Math.floor(Number(typeof game.winderEchoes === "function" ? game.winderEchoes() : 0) || 0)));
-    for (let i = 0; i < n; i++) { const e = tapTarget(game, true) || foe; openPortal(game, "tap", fx(e), fy(e), e, power * T.share * E.shares[Math.min(i, E.shares.length - 1)]); } } // Echo glyphs: more portals, under other foes
+    for (let i = 0; i < n; i++) { const e = tapTarget(game, true) || foe; openPortal(game, "tap", fx(e), fy(e), e, power * T.share * E.shares[Math.min(i, E.shares.length - 1)], pace); } } // Echo glyphs: more portals, under other foes
   const d = foe ? { x: x - p.x - .5, y: y - p.y - .45 } : { x: K.aim.x / m, y: K.aim.y / m }, dm = Math.hypot(d.x, d.y) || 1; d.x /= dm; d.y /= dm;
   if (game.save) game.save.lastAim = d;
   if (typeof game.winderUsed === "function") game.winderUsed(now, d);

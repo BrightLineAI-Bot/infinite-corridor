@@ -89,25 +89,25 @@ test('tap: one beam out to 16 tiles, past every lock range, cadence 1.05 s, 1 ro
   assert.ok(CARBINE.range >= TARGET_LOCK.range && CARBINE.range >= CLOSE_VIEW.lock.range + CLOSE_VIEW.lock.slack && CARBINE.range > BB.speed * BB.lifetime * 1.3);
   const { g, s } = arena({ foes: [[3 + 15, 9.1], [3 + 15.6, 9.1]] });
   assert.equal(g.fireSecondary(1000, { x: 1, y: 0 }), true); const beam = g.projectiles[0];
-  assert.equal(beam.pierce, 0); assert.ok(Math.abs(beam.speed * beam.life - toolRange('carbine')) < 1e-9 && toolRange('carbine') > CARBINE.range && beam.life <= 1); // 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, was CARBINE.range
+  assert.equal(beam.pierce, CARBINE.pierce); /* 2026-12-04: a tap pierces every foe in its line too (was 0) */ assert.ok(Math.abs(beam.speed * beam.life - toolRange('carbine')) < 1e-9 && toolRange('carbine') > CARBINE.range && beam.life <= 1); // 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, was CARBINE.range
   assert.equal(g.player.attackReadyAt, 1000 + CARBINE.cadence * 1000); assert.equal(g.fireSecondary(1000 + CARBINE.cadence * 1000 - 1, { x: 1, y: 0 }), false, 'refused while it recovers');
-  run(g, 8, 1000); const [near, behind] = lost(g); assert.ok(near > 0 && behind === 0, 'strikes the first foe 15 tiles off and stops');
+  run(g, 8, 1000); const [near, behind] = lost(g); assert.ok(near > 0 && behind > 0, 'strikes the first foe 15 tiles off and passes on through the next (2026-12-04: was "and stops")');
   assert.equal(s.rounds.loaded, 39);
   const { g: h } = arena({ foes: [[3 + 14, 12.1]] }); let down = true; const inp = input(() => down);
   h.fireSecondary(5000, { x: 1, y: 0 }, 'tool'); down = false; run(h, 1, 5000, inp); const tap = h.projectiles[0];
   assert.ok(tap && tap.carbine && tap.charge === 0 && tap.dy > 0, 'a held tap fires on release, auto aimed at the far foe');
 });
 
-test('charge: 1.3× to 2.4× a tap between grace .2 s and full 1.25 s, then the cap; pierce up to 2; rounds 2 or 3', () => {
-  const C = CARBINE.charge; assert.deepEqual([C.grace, C.full, C.min, C.max, C.pierce, C.rounds], [.2, 1.25, 1.3, 2.4, 2, 3]);
+test('charge: 1.5× to 3× a tap between grace .2 s and full 1.25 s, then the cap; every beam pierces all (2026-12-04); rounds 2 or 3', () => {
+  const C = CARBINE.charge; assert.deepEqual([C.grace, C.full, C.min, C.max, C.rounds], [.2, 1.25, 1.5, 3, 3]); // tool balance pass 2026-12-04: 1.3/2.4 -> 1.5/3, charge.pierce 2 -> CARBINE.pierce (all)
   assert.equal(carbineShare(0), 1); assert.equal(carbineShare(C.grace - .01), 1); assert.equal(carbineShare(C.grace), C.min); assert.equal(carbineShare(C.full), C.max); assert.equal(carbineShare(9), C.max);
   let prev = 0; for (let h = 0; h <= 3; h += .05) { const v = carbineShare(h); assert.ok(v >= prev - 1e-12 && Number.isFinite(v)); prev = v; }
-  assert.equal(carbinePierce(0), 0); assert.equal(carbinePierce(C.full), C.pierce); assert.equal(carbineFill(99), 1);
+  assert.equal(carbinePierce(0), CARBINE.pierce); assert.equal(carbinePierce(C.full), CARBINE.pierce); assert.equal(carbineFill(99), 1);
   assert.deepEqual([0, C.grace + .01, (C.grace + C.full) / 2, C.full - .01, C.full, 9].map(carbineRounds), [1, 2, 2, 3, 3, 3]);
   const { g } = arena({ foes: [[10, 9.1], [12, 9.1], [14, 9.1], [16, 9.1]] }); const { beam } = charge(g, 1000, C.full + 2);
   const { g: p } = arena(); p.fireSecondary(1000, { x: 1, y: 0 }); const one = p.projectiles[0].damage;
-  assert.equal(beam.charge, 1); assert.equal(beam.pierce, C.pierce); assert.ok(Math.abs(beam.damage - one * C.max) <= C.max, `${beam.damage} vs ${one} × ${C.max}`);
-  run(g, 8, 4000); assert.deepEqual(lost(g).map((n) => n > 0), [true, true, true, false], 'through two foes into a third');
+  assert.equal(beam.charge, 1); assert.equal(beam.pierce, CARBINE.pierce); assert.ok(Math.abs(beam.damage - one * C.max) <= C.max, `${beam.damage} vs ${one} × ${C.max}`);
+  run(g, 8, 4000); assert.deepEqual(lost(g).map((n) => n > 0), [true, true, true, true], 'through every foe in its line (2026-12-04)');
   // Rounds: full 3, part 2, tap 1; short of rounds a charge fires as full as they paid for.
   const { g: r, s } = arena(); s.rounds.loaded = 10; s.materials.cinderIron = 0;
   let t = charge(r, 1000, C.full + .1).t; assert.equal(s.rounds.loaded, 7);
@@ -129,9 +129,10 @@ test('Stamina scaling through release 918\'s table: Finesse raises the beam, Foc
   // The tool bonus (scaledBonus on the magic channel) reads Finesse exactly as magicBonus reads Focus.
   const a = freshSave(); a.stats.Finesse = 40; a.equipment.secondary = coil(); const b = freshSave(); b.stats.Focus = 40; b.equipment.secondary = coil();
   assert.equal(new Game(a, 0).toolBonus(CARBINE.channel), characterStats(b).magicBonus); assert.equal(scaledBonus(a, 'stamina', 'magic'), new Game(a, 0).toolBonus('magic'));
-  // Base: 2.7 × the Spindle's 11 (29.7 → 30), the tool bonus counted 2.7 times: the Lumen Carbine's tap, re-derived.
-  assert.equal(CARBINE.base, Math.round(RANGED_WEAPONS['secondary-lumen-spindle'].damage * 2.7)); assert.equal(CARBINE.bonus, 2.7);
-  const bonus = new Game(a, 0).toolBonus(CARBINE.channel), lumen = Math.round((11 + bonus) * 2.7), now = carbineBase(bonus); assert.ok(Math.abs(now - lumen) <= 1, `${now} vs Lumen Carbine ${lumen}`);
+  // Base: 2.7 × the Spindle's 11 (29.7 → 30), the tool bonus counted 2.7 times: the Lumen Carbine's tap, re-derived; × 1.8 since the
+  // tool balance pass (2026-12-04, the rifle): 54 and 4.86.
+  assert.equal(CARBINE.base, Math.round(Math.round(RANGED_WEAPONS['secondary-lumen-spindle'].damage * 2.7) * 1.8)); assert.ok(Math.abs(CARBINE.bonus - 2.7 * 1.8) < 1e-9);
+  const bonus = new Game(a, 0).toolBonus(CARBINE.channel), lumen = Math.round((11 + bonus) * 2.7 * 1.8), now = carbineBase(bonus); assert.ok(Math.abs(now - lumen) <= 1.5, `${now} vs 1.8 × the Lumen Carbine ${lumen}`);
   assert.ok(Math.abs(carbineBase(bonus, .2) - now * 1.2) < 1e-9, "armor's spell damage"); assert.ok(Math.abs(carbineBase(bonus, 0, true) - now * 1.4) < 1e-9, 'the magic buff');
 });
 
