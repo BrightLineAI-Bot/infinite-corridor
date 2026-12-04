@@ -11,6 +11,7 @@ import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
+import { drawCloudGround, drawStormBell } from "./cloudfront-view.ts"; // the Cloudfront (2026-12-04): puddles, shadows and the wave's wake under the actors; its weathervane find
 import { atlasStdDraws, drawTitanPlinth } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): the stone rolling behind her, y-sorted with the actors; its plinth find
 import { isAscetic, drawHermitShrine, drawAsceticGround } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its shrine find; the body and mask while worn // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
 import { isStormWinder, drawStormWinderStd, drawStormCairn, shieldOut, mysticArmorLeft, setShieldSigil } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): the round shield on her arm (not while thrown); its cairn find
@@ -3433,6 +3434,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "driversPost") { drawWhipPost(ctx, o, s, now); // the Driver's post (drivers-whip.ts)
+          } else if (o.kind === "stormBell") { drawStormBell(ctx, o, s, now); // the Cloudfront's weathervane (cloudfront-view.ts)
           } else if (o.kind === "titanPlinth") { drawTitanPlinth(ctx, o, s, now); // the Atlas Stone's titan plinth (atlas-stone.ts)
           } else if (o.kind === "hermitShrine") { drawHermitShrine(ctx, o, s, now); // the Ascetic's Headdress's hermit shrine (ascetic-headdress.ts)
           } else if (o.kind === "fallenStar") { drawFallenStar(ctx, o, s, now); // the Sky Crash's fallen star (sky-hammer.ts)
@@ -3737,6 +3739,7 @@ export function render(ctx, g, w, h, now) {
   { const fz = g.area === "overworld" ? g.droneFizzleFx : null; if (fz && now < fz.until && visibleInCamera(fz, l, t, r, b, 4)) { const under = tileUnder(g.map, mw, fz.x, fz.y); draws.push({ y: fz.y + .01, x: fz.x, lift: (fz.levels || 0) * LIFT_PER_LEVEL * tileLiftScale(under), inSky: true, fn: () => drawDroneFizzle(ctx, fz, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) }); } } // the drone fizzle
   if (closeViewCapturing()) closeViewTake(draws.splice(0), playerDraw); // CLOSE VIEW (2/3): the actors become billboards
   if (!worldCapture && !closeViewCapturing() && (g.ascetic || isAscetic(g.save.equipment?.primary))) { ASC_S = s; drawAsceticGround(ctx, g, ASC_AT, s, now / 1000); } // the Ascetic's Headdress: Tainted Ground and the gauge under the actors (ascetic-headdress.ts)
+  if (!worldCapture && !closeViewCapturing() && g.cloudfront) { ASC_S = s; drawCloudGround(ctx, g, ASC_AT, s, now / 1000); } // the Cloudfront: puddles, the clouds' shadows and the wave's wake under the actors (cloudfront-view.ts)
   draws.sort((a, b) => a.y - b.y);
   for (const d of draws) {
     const raise = (Number.isFinite(d.x) ? groundLift(d.x, d === playerDraw ? p.y : d.y) : 0) + (d.lift || 0);
