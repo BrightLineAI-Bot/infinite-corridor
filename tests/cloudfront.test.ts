@@ -3,7 +3,7 @@
 // micro-stagger and a bonus on the next hit taken) and drifts back. The tool button splits it 1 -> 3 -> 6; extras hunt for about
 // twelve seconds and pop in a thunderclap; a press at six pops them all; the original never pops. Awakened: the original rains
 // (Soaked: bolts chain farther and hit harder; puddles carry a bolt to every foe in them) and a TOOL press also sends a wave on
-// its own cooldown (Attack never does). Every cloud blow goes through its own pulse gate. Most tests drive the module directly
+// its own cooldown. Attack never touches it (Tim, 2026-12-04, revised: a tool, not a weapon), even as the active slot. Every cloud blow goes through its own pulse gate. Most tests drive the module directly
 // with a stub game (game.ts is large); two integration tests construct a full Game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -138,7 +138,6 @@ test('the wave: awakened, a TOOL press also sends it at the target on its own co
   const c = stub({ awake: true, foes: [[2, 0], [-4, 0]] }); c.g.lock = c.g.enemies[1]; tick(c.g, c.clock); press(c.g, c.clock); assert.ok(c.g.cloudfront.waves.find((w: any) => w.on).dx < -.99, 'the lock first');
   const d = stub({ awake: true, foes: [[3, 0]], walls: (x) => x > 12 }); tick(d.g, d.clock); press(d.g, d.clock); tick(d.g, d.clock, secs(.5)); assert.equal(liveCloudfront(d.g).waves, 0, 'a wall ends it');
   const e = stub({ awake: true, foes: [[2.5, 0]] }); e.g.enemies[0].anchored = true; tick(e.g, e.clock); press(e.g, e.clock); tick(e.g, e.clock, secs(.6)); assert.equal(e.pushes.length, 0);
-  assert.equal(cloudPress(e.g, e.clock.t + 1e6, { x: 1, y: 0 }, false).includes('wave'), false, 'a press from Attack never sends it');
 });
 
 test('finds: one at every Infinite tier on its own versioned key; laid only on new ground, last of the tier finds; taken, it joins the drops', () => {
@@ -214,7 +213,7 @@ test('both views draw it with no NaN; Close View lifts solid models within budge
 });
 
 // ---------------------------------------------------------------- integration (a full Game; at most two)
-test('in the game: Focus scales it; Attack never sends the wave or touches the weapon; Shock lands on the next weapon hit; a save resumes mid-split', async () => {
+test('in the game: Focus scales it; Attack never touches the Cloudfront (even as the active slot) and swings the weapon as ever; Shock lands on the next weapon hit; a save resumes mid-split', async () => {
   const { Game } = await import('../src/game.ts'); const { createCombatant } = await import('../src/combat.ts'); const { serializeSave, deserializeSave } = await import('../src/persistence.ts');
   const arena = (focus = 1, awake = true) => {
     const s: any = freshSave(); s.seed = 'CLOUD-GAME'; s.level = 15; s.stats.Focus = focus; s.equipment.secondary = { ...cloudItem(s, 0), ...(awake ? { awakened: { ...AWAKE } } : {}) };
@@ -229,10 +228,14 @@ test('in the game: Focus scales it; Attack never sends the wave or touches the w
   // Attack with the primary weapon: the weapon swings as ever; no wave, no split
   const ready0 = g.player.attackReadyAt || 0; g.attackAction = 'attack'; try { g.primaryAttack(clock.t, { x: 1, y: 0 }); } finally { g.attackAction = null; }
   assert.ok((g.player.attackReadyAt || 0) > ready0, 'the weapon\'s own attack happened'); assert.equal(liveCloudfront(g).waves, 0, 'no wave from Attack'); assert.equal(cloudsLive(g), 1, 'no split from Attack');
-  // the tool as the active slot: Attack splits (as every tool fires from Attack) but never sends the wave
-  s.activeWeaponSlot = 'secondary'; g.primaryAttack(clock.t, null); assert.equal(cloudsLive(g), 3); assert.equal(liveCloudfront(g).waves, 0, 'never the wave from Attack'); s.activeWeaponSlot = 'primary';
-  // the Tool button: the wave rides along
-  g.cloudfront.readyAt = 0; assert.ok(g.fireSecondary(clock.t, { x: 1, y: 0 })); assert.equal(cloudsLive(g), 6); assert.equal(liveCloudfront(g).waves, 1, 'the Tool button sends it');
+  // the tool as the active slot (Tim, 2026-12-04, revised): Attack, pressed or held, does nothing to the Cloudfront: no split, no pop, no wave, no pose
+  s.activeWeaponSlot = 'secondary'; for (let i = 0; i < 5; i++) { g.primaryAttack(clock.t, null); frame(g, clock); }
+  assert.equal(cloudsLive(g), 1, 'no split from Attack'); assert.equal(liveCloudfront(g).waves, 0, 'never the wave from Attack'); assert.equal(g.cloudfront.dance.key, '', 'no pose from Attack'); assert.equal(g.cloudfront.readyAt, 0, 'no cooldown spent');
+  s.activeWeaponSlot = 'primary';
+  // the Tool button: the split, and the wave rides along
+  assert.ok(g.fireSecondary(clock.t, { x: 1, y: 0 }, 'tool')); assert.equal(cloudsLive(g), 3); assert.equal(liveCloudfront(g).waves, 1, 'the Tool button sends it'); assert.equal(g.cloudfront.dance.key, 'nw', 'the first split strikes the up-left pose');
+  assert.equal(g.player.attackVisual?.toolAppearance?.kind === 'cloudfront', false, 'no generic tool raise');
+  g.cloudfront.readyAt = 0; assert.ok(g.fireSecondary(clock.t, { x: 1, y: 0 }, 'tool')); assert.equal(cloudsLive(g), 6);
   // Shock: the next weapon hit on a shocked foe lands harder (hit-cast-passives.ts passiveHit), once
   const e = g.enemies[1]; for (let i = 0; i < 80 && !shocked(e, clock.t); i++) frame(g, clock); assert.ok(shocked(e, clock.t), 'the bolts shock it');
   const hp0 = e.hp; g.landHit(e, 100, clock.t, 'melee'); assert.ok(hp0 - e.hp > 0, 'the bonus lands'); assert.equal(shocked(e, clock.t), false, 'taken');

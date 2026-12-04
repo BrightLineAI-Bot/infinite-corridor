@@ -62,9 +62,14 @@ function clapModel() {
   for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .2; out.push(lit(tube([[Math.cos(a) * .3, Math.sin(a) * .3, .3, .02], [Math.cos(a + .15) * .62, Math.sin(a + .15) * .62, .22, .015], [Math.cos(a - .1) * .95, Math.sin(a - .1) * .95, .1, 0]], hex(L.bolt), 3))); }
   return out;
 }
+// An Echo pulse: a jagged ring of lightning round the cloud (radius 1 at scale 1), a glow sheath and a white core.
+function pulseModel() {
+  const n = 12, pts = []; for (let i = 0; i <= n; i++) { const k = i % n, a = k * TAU / n, r = 1 + (k % 2 ? .1 : -.06) * (.6 + .8 * mix(k * 5 + 1)), z = (mix(k * 7 + 3) - .5) * .22; pts.push([Math.cos(a) * r, Math.sin(a) * r, z]); }
+  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .035]), hex(L.boltGlow), 3)), lit(tube(pts.map(([x, y, z]) => [x, y, z, .013]), hex(L.bolt), 3))];
+}
 export const CLOUD_MODELS = Object.freeze({ cloudfrontCloud: cloudModel(), cloudfrontFlash: cloudModel(true), cloudfrontRainCloud: cloudModel(false, true), cloudfrontRainFlash: cloudModel(true, true),
   cloudfrontBolt0: boltModel(1), cloudfrontBolt1: boltModel(2), cloudfrontBolt2: boltModel(3), cloudfrontArc0: arcModel(1), cloudfrontArc1: arcModel(2),
-  cloudfrontRain0: rainModel(0), cloudfrontRain1: rainModel(1), cloudfrontRain2: rainModel(2), cloudfrontWave: waveModel(), cloudfrontClap: clapModel() });
+  cloudfrontRain0: rainModel(0), cloudfrontRain1: rainModel(1), cloudfrontRain2: rainModel(2), cloudfrontWave: waveModel(), cloudfrontClap: clapModel(), cloudfrontPulse: pulseModel() });
 export const CLOUD_TRIANGLES = Object.freeze(Object.fromEntries(Object.entries(CLOUD_MODELS).map(([k, parts]) => [k, parts.reduce((a, p) => a + p.mesh.length / 27, 0)])));
 
 // ---------------------------------------------------------------- Standard View pieces
@@ -186,7 +191,7 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
         else if (liftedView(floor, b, BOLT_KINDS[b.seed % 3], b.x1, b.y1, 0, b.seed * .7, CLOUD_VIEW.close.boltScale, 1, t)) { PT.x = b.x1; PT.y = b.y1; const [x, y] = toScreen(PT); ctx.globalAlpha = .45 * a * (still ? .5 : 1); ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y, s * .7, s * .4, 0, 0, TAU); ctx.fill(); continue; } }
       PT.x = b.x0; PT.y = b.y0; const [x0, y0] = toScreen(PT); PT.x = b.x1; PT.y = b.y1; const [x1, y1] = toScreen(PT);
       drawStroke(ctx, x0, y0 - b.z0 * s * up, x1, y1 - b.z1 * s * up, s, a * (still ? .7 : 1), b.seed, b.chain ? .7 : 1, !b.chain && !low, still); }
-    // impacts, pops, splits and splashes
+    // impacts, pops, splits, Echo pulses and splashes
     for (const f of K.bursts) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, e = 1 - k, dim = still ? .5 : 1;
       if (f.kind === "impact") { const R = f.r * s * (still ? .8 : .4 + .8 * e); ctx.globalAlpha = .8 * k * dim; ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y, R * .5 * k + 2, R * .3 * k + 1, 0, 0, TAU); ctx.fill();
         ctx.globalAlpha = .7 * k * dim; ctx.strokeStyle = L.boltGlow; ctx.lineWidth = Math.max(1.2, s * .05 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .55, 0, 0, TAU); ctx.stroke();
@@ -205,6 +210,12 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
         ctx.globalAlpha = .7 * k * dim2; ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y - lift, s * .45 * (1 - e * .5), s * .26 * (1 - e * .5), 0, 0, TAU); ctx.fill();
         ctx.globalAlpha = .6 * k; ctx.strokeStyle = L.rim; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(x, y - lift, R, R * .5, 0, 0, TAU); ctx.stroke();
         if (!floor && !still) for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + f.x; drawStroke(ctx, x, y - lift, x + Math.cos(a) * R, y - lift + Math.sin(a) * R * .5, s * .6, k * .9, Math.floor(f.y * 17) + i, .5, false, still); } // arcs to the new clouds
+        continue; }
+      if (f.kind === "pulse") { const P = CLOUDFRONT.echoPulse, g = still ? 1 : P.ring + (1 - P.ring) * Math.sqrt(e), lift = s * f.z * up, dim2 = still ? .55 : 1; // an Echo pulse: a ring of lightning round the cloud
+        ctx.globalAlpha = .14 * k * dim2; ctx.fillStyle = L.boltGlow; ctx.beginPath(); ctx.ellipse(x, y, f.r * s, f.r * s * .58, 0, 0, TAU); ctx.fill(); // where it reaches, on the ground
+        ctx.globalAlpha = .6 * k * dim2; ctx.strokeStyle = L.boltGlow; ctx.lineWidth = Math.max(1.2, s * .035); ctx.beginPath(); ctx.ellipse(x, y, f.r * s, f.r * s * .58, 0, 0, TAU); ctx.stroke();
+        if (floor && liftedView(floor, f, "cloudfrontPulse", f.x, f.y, f.z * (CLOUD_VIEW.close.lift / CLOUDFRONT.cloud.lift), f.x * 3 + (still ? 0 : e * 1.5), f.r * g, 1, t)) continue;
+        const R = f.r * s * g, cy = y - lift, a0 = f.x * 3 + (still ? 0 : e * 1.5); for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6, b = a + TAU / 6; drawStroke(ctx, x + Math.cos(a) * R, cy + Math.sin(a) * R * .5, x + Math.cos(b) * R, cy + Math.sin(b) * R * .5, s * .55, k * dim2, Math.floor(f.x * 41 + f.y * 7) + i, .6, false, still); }
         continue; }
       if (f.kind === "splash") { ctx.fillStyle = L.foam; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + .2, d = f.r * s * (.4 + .8 * e); ctx.globalAlpha = .7 * k; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .55 - s * .3 * Math.sin(Math.PI * e) * (up ? 1 : 0), s * .05, 0, TAU); ctx.fill(); } }
     }
