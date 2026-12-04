@@ -4,6 +4,7 @@
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 
 export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
+export const TOOL_PRESS = Object.freeze({ ms: 360 }); // a simple tool's pace (tool-shots.ts; game.ts gearReadout), re-exported from game.ts
 export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);
 export function mapWidth(map, area = "overworld") { return Math.max(1, Number(map?.width) || (area === "dungeon" ? 24 : 32)); }
 export function projectileDirection(x, y, facing = "down") {

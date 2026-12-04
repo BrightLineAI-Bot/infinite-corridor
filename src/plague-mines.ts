@@ -76,6 +76,12 @@ export const PLAGUE_MINES = Object.freeze({
     single: Object.freeze({ every: 1.1, share: .32, speed: 7 }),
     heavy: Object.freeze({ charge: 1.8, share: .6, speed: 6, splash: .8, splashShare: .5, stacks: 1, stun: .1 }),
     light: Object.freeze({ count: 3, share: .17, speed: 11 }),
+    // ON BURST (Tim, 2026-12-04: a turret mine that bursts should "shoot like the cannon at least once", so it does good damage
+    // to bosses too): when a turret mine (Echo level >= `min`) explodes (stepped on, the hold's burst, first in first burst; never
+    // the fizzle, a new area or death), it first looses `shots` heavy cannon shots (the 2-Echo heavy shot: its speed, splash,
+    // Cripple stacks and stun) for `share` of its power at its target (the turret's own order), from the mine. No target, no shot.
+    // The same for 1 and 2 Echo: Tim asked for the cannon on any turret mine.
+    burst: Object.freeze({ min: 1, shots: 1, share: .6 }),
     width: .28, // tiles from its line that a shot strikes (plus the foe's body over .38)
     flight: 5.5, // tiles a shot flies at most
     home: 5, // rad/s a shot bends toward the foe it was loosed at (so a walking foe is not simply missed)
@@ -282,7 +288,9 @@ function burst(game, cx, cy, r, amount, crip, stacks, stun, now) {
 }
 // A mine explodes: its nova, its gas, and (awakened) its spikes. The mine is gone.
 export function explodeMine(game, m, now) {
-  const K = pools(game), P = PLAGUE_MINES, G = PLAGUE_GAS; if (!m?.on) return false; m.on = false; m.foe = null; // its turret goes with it
+  const K = pools(game), P = PLAGUE_MINES, G = PLAGUE_GAS; if (!m?.on) return false;
+  if (m.tur >= P.turret.burst.min) burstShot(game, K, m, now); // a turret mine fires its cannon as it bursts
+  m.on = false; m.foe = null; // its turret goes with it
 
   burst(game, m.x, m.y, P.nova.radius, m.power * P.nova.share, m.crip, P.nova.stacks, P.nova.stun, now);
   const f = K.novas.reduce((a, q) => (q.life < a.life ? q : a)); f.life = P.look.novaLife; f.x = m.x; f.y = m.y; f.r = P.nova.radius;
@@ -398,12 +406,21 @@ function tickTurret(game, K, m, t, now) {
   if (e && m.li < Li.count && m.ch >= (m.li + 1) * H.charge / (Li.count + 1)) { m.li++; fireTurret(K, m, e, false, true); } // one light shot a frame at most
   else if (e && m.ch >= H.charge) { m.ch = 0; m.li = 0; fireTurret(K, m, e, true); }
 }
-// Loose one shot from the turret at `m` toward `e` (from the pool: a new one replaces the oldest). `light`: a 2-Echo light shot.
-function fireTurret(K, m, e, heavy, light = false) {
+// Loose one shot from the turret at `m` toward `e` (from the pool: a new one replaces the oldest). `light`: a 2-Echo light shot;
+// `share`: its share of the mine's power when not its kind's own (the burst's cannon shot).
+function fireTurret(K, m, e, heavy, light = false, share = -1) {
   const Tu = PLAGUE_MINES.turret, d = unit(e.x + .5 - m.x, e.y + .45 - m.y, Math.cos(m.aim), Math.sin(m.aim)), dx = d.x, dy = d.y, q = oldest(K.shots, (o) => o.on);
   const kind = heavy ? Tu.heavy : light ? Tu.light : Tu.single; K.seq = (K.seq + 1) % 1e9;
-  q.on = true; q.seq = K.seq; q.x = m.x + dx * .2; q.y = m.y + dy * .2; q.dx = dx; q.dy = dy; q.left = Tu.flight / kind.speed; q.heavy = !!heavy; q.light = !heavy && !!light; q.power = m.power * kind.share; q.crip = m.crip; q.foe = e;
+  q.on = true; q.seq = K.seq; q.x = m.x + dx * .2; q.y = m.y + dy * .2; q.dx = dx; q.dy = dy; q.left = Tu.flight / kind.speed; q.heavy = !!heavy; q.light = !heavy && !!light; q.power = m.power * (share >= 0 ? share : kind.share); q.crip = m.crip; q.foe = e;
   m.aim = Math.atan2(dy, dx); m.fl = Tu.flash;
+}
+// A turret mine bursting (PLAGUE_MINES.turret.burst): `shots` heavy shots at its target, chosen now in the turret's order. The
+// Wayfarer's aim is worked out for this call and the frame's record put back as it was (a burst can come from a press, the
+// hold, or a foe stepping on the mine part way through tickPlagueMines), so nothing is kept past the frame.
+function burstShot(game, K, m, now) {
+  const B = PLAGUE_MINES.turret.burst, lock = AIM.lock, focus = AIM.focus;
+  playerAim(game, now); const e = turretTarget(game, m); AIM.lock = lock; AIM.focus = focus;
+  if (e) for (let i = 0; i < B.shots; i++) fireTurret(K, m, e, true, false, B.share);
 }
 function pop(K, x, y, heavy) { let f = K.pops[0]; for (const q of K.pops) if (q.life < f.life) f = q; f.life = PLAGUE_MINES.turret.popLife; f.x = x; f.y = y; f.heavy = heavy; K.seq = (K.seq + 1) % 1e9; f.seq = K.seq; }
 function tickTurretShots(game, K, t, now) {

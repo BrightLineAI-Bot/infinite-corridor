@@ -20,6 +20,12 @@ export const QUEEN_ART = Object.freeze({
   // proportions in units of her scaled tile (u): her height to the top of the aureole is about 2.7 u
   hip: 1.02, thigh: .46, shin: .46, cannon: .27, torso: .9, neck: .4, /* pass 10: a long neck carrying the crest */ upper: .52, fore: .5, hand: .2, claw: .2,
   tail: { n: 11, len: .14, w0: .1 },
+  // her hands (Tim, 2026-12-04: "they should look like hand claws, and they should turn into fists when she slams them down"): a porcelain
+  // back-of-hand plate, three long jointed fingers and an opposable thumb, each ending in a hooked talon. `curl` (0 open .. 1 a fist) bends
+  // every joint toward the palm by `bend` (rad a joint at full curl) and draws the fingers together; past `fist` the knuckle plates close
+  // into a fist. Lengths and widths in u.
+  hands: { palm: .1, palmW: .05, seg: [.075, .06], w: [.05, .04], talon: .075, talonW: .03, spread: .3, gap: .028, bend: [1.25, 1.35], talonBend: .9, rest: .18,
+    thumb: { at: .45, len: [.055, .045], out: .95, bend: .45 }, fist: .55 },
   // the mantle (pass 10): stiff porcelain plates falling from the shoulders down her back, and a train of them from the hips
   mantle: { cape: [[.98, .62, .24], [.9, .74, .2], [.8, .84, .16]], train: [[.78, .2], [.74, .16], [.7, .13]] }, crest: { ring: .27, rays: 9, long: .5, short: .22, spread: 2.3 },
 });
@@ -28,12 +34,15 @@ const A = QUEEN_ART;
 // ---------------------------------------------------------------- her pose: targets by pose, eased on her
 // lean (forward tilt, rad), crouch (0..1), near arm [shoulder, elbow] and far arm (rad, 0 = hanging, + = forward), tail curl, tail
 // reach, head tilt (+ = down/forward), jaw (0..1), legs apart (0..1).
+// twist (Close View: the chest turns into a swipe, rad). The hands pass (Tim, 2026-12-04): a Jekyll-and-Hyde contrast, the statue at rest
+// and a hunched, feral beast on two legs in attack: low, shoulders forward, head thrust out for the stalk, lunge and grab; wide twisting
+// swipes; slams that rear up high and crash down (with a shake, QUEEN_FERAL); "recover" rises a little past her rest before settling.
 export const QUEEN_POSES = {
   idle: { lean: -.04, crouch: -.36, aN: [-.3, .5], aF: [-.16, .4], curl: .08, reach: 1, head: -.06, jaw: 0, wide: .12 }, // pass 9-10: she stands tall and still, legs near straight, arms held back from the cuirass, the long mask bowed a little under the crest (a queen at rest, not a crouching beast)
-  clawWind: { lean: .28, crouch: .18, aN: [-2.1, 1.3], aF: [.5, .7], curl: .12, reach: 1, head: .15, jaw: .2, wide: .5 },
-  claw: { lean: .42, crouch: .22, aN: [1.55, .2], aF: [-.9, .9], curl: .05, reach: 1, head: .2, jaw: .35, wide: .6 },
-  grabWind: { lean: .22, crouch: .3, aN: [-1.4, .9], aF: [.3, .6], curl: .12, reach: 1, head: .1, jaw: .2, wide: .6 },
-  grabLunge: { lean: .7, crouch: .35, aN: [1.7, .05], aF: [-.6, .8], curl: -.05, reach: 1.1, head: .25, jaw: .5, wide: .9 },
+  clawWind: { lean: .5, crouch: .5, aN: [-2.45, 1.45], aF: [.7, .8], curl: .14, reach: 1, head: .45, jaw: .5, wide: .8, twist: .5 },
+  claw: { lean: .72, crouch: .45, aN: [1.95, .12], aF: [-1.1, 1], curl: .05, reach: 1, head: .5, jaw: .6, wide: .9, twist: -.55 },
+  grabWind: { lean: .62, crouch: .62, aN: [-1.2, 1.1], aF: [-.9, 1], curl: .12, reach: 1, head: .45, jaw: .45, wide: .9, twist: .2 },
+  grabLunge: { lean: .95, crouch: .5, aN: [1.75, .05], aF: [1.2, .3], curl: -.05, reach: 1.1, head: .45, jaw: .8, wide: 1, twist: -.15 },
   grabHold: { lean: .05, crouch: .1, aN: [2.45, .35], aF: [.6, .6], curl: .14, reach: 1, head: -.25, jaw: .35, wide: .5 },
   grabBite: { lean: .2, crouch: .12, aN: [2.2, .5], aF: [.7, .6], curl: .16, reach: 1, head: -.55, jaw: 1, wide: .5 },
   grabThrow: { lean: .5, crouch: .2, aN: [1.3, 0], aF: [-.8, .7], curl: .05, reach: 1, head: .2, jaw: .2, wide: .7 },
@@ -44,30 +53,58 @@ export const QUEEN_POSES = {
   spit: { lean: .28, crouch: .15, aN: [-.2, .6], aF: [-.3, .6], curl: .1, reach: 1, head: .45, jaw: 1, wide: .5 },
   vanish: { lean: .1, crouch: .2, aN: [.6, .6], aF: [.5, .6], curl: .2, reach: 1, head: -.1, jaw: .1, wide: .4 },
   emerge: { lean: .3, crouch: .4, aN: [2.6, .3], aF: [2.4, .3], curl: .2, reach: 1, head: .2, jaw: .6, wide: .6 },
-  fistCrouch: { lean: .25, crouch: .65, aN: [2.75, .25], aF: [2.6, .25], curl: .2, reach: 1, head: .2, jaw: .3, wide: .8 },
-  fistLeap: { lean: .1, crouch: .45, aN: [3, .15], aF: [2.9, .15], curl: .3, reach: .95, head: -.1, jaw: .6, wide: .3 },
-  fistSlam: { lean: .8, crouch: .7, aN: [.3, .12], aF: [.24, .16], curl: .06, reach: 1, head: .45, jaw: .8, wide: 1 },
-  frenzyWind: { lean: .55, crouch: .55, aN: [2.5, .5], aF: [.6, .7], curl: .1, reach: 1, head: .3, jaw: .6, wide: .9 },
-  frenzySlam: { lean: .78, crouch: .58, aN: [.42, .1], aF: [2.6, .45], curl: .05, reach: 1, head: .45, jaw: .9, wide: 1 },
-  stalk: { lean: .5, crouch: .32, aN: [-.55, .55], aF: [-.45, .5], curl: -.02, reach: 1.1, head: .25, jaw: .2, wide: .5 },
-  lungeWind: { lean: .35, crouch: .55, aN: [-.9, .7], aF: [-.8, .7], curl: .05, reach: 1, head: .2, jaw: .4, wide: .9 },
-  lunge: { lean: .8, crouch: .3, aN: [1.55, .1], aF: [1.35, .15], curl: -.08, reach: 1.15, head: .3, jaw: .9, wide: 1 },
-  recover: { lean: .18, crouch: .12, aN: [.3, .6], aF: [.2, .6], curl: .1, reach: 1, head: .1, jaw: .1, wide: .4 },
+  fistCrouch: { lean: .35, crouch: .8, aN: [2.2, .5], aF: [2.1, .5], curl: .2, reach: 1, head: .35, jaw: .5, wide: 1 },
+  fistLeap: { lean: -.38, crouch: .05, aN: [3.05, .1], aF: [2.95, .12], curl: .35, reach: .95, head: -.45, jaw: .8, wide: .4 },
+  fistSlam: { lean: 1.02, crouch: .92, aN: [.2, .08], aF: [.16, .1], curl: .02, reach: 1, head: .6, jaw: .9, wide: 1 },
+  frenzyWind: { lean: -.22, crouch: .3, aN: [3, .35], aF: [.5, .8], curl: .14, reach: 1, head: -.25, jaw: .7, wide: .9, twist: .3 },
+  frenzySlam: { lean: .98, crouch: .78, aN: [.3, .06], aF: [2.7, .45], curl: .04, reach: 1, head: .55, jaw: 1, wide: 1, twist: -.3 },
+  stalk: { lean: .82, crouch: .62, aN: [.55, .95], aF: [.45, .9], curl: -.04, reach: 1.1, head: .5, jaw: .35, wide: .75 },
+  lungeWind: { lean: .72, crouch: .8, aN: [-.7, 1.2], aF: [-.6, 1.15], curl: .06, reach: 1, head: .5, jaw: .6, wide: 1 },
+  lunge: { lean: 1, crouch: .45, aN: [1.75, .06], aF: [1.55, .12], curl: -.1, reach: 1.15, head: .45, jaw: 1, wide: 1 },
+  recover: { lean: -.1, crouch: -.12, aN: [-.2, .45], aF: [-.12, .4], curl: .08, reach: 1, head: -.22, jaw: 0, wide: .2 },
 };
+// The feral motion's numbers (visual only): a slam's impact shake (amp in u, freq rad/s, decay /s) on fistSlam and frenzySlam; how
+// long a strike is held into its recover phase before she rises (`hold`, s); and how fast she settles back to rest (`restRate`, /s:
+// about .9 s to settle, the deliberate recomposure).
+export const QUEEN_FERAL = Object.freeze({ shake: Object.freeze({ amp: .06, freq: 26, decay: 6.5, lean: .08 }), slams: Object.freeze(["fistSlam", "frenzySlam"]), hold: .22, restRate: 3.3 });
+// The pose she shows: her move's pose, but once a strike has been held `hold` s into its recover phase she rises ("recover"); the
+// time is kept on `mem` (her eased pose, or the Close View track), never saved.
+export function queenShownPose(e, now, mem) {
+  const P = e?.queenPose; if (!P || !QUEEN_POSES[P]) { mem.recAt = null; return P; }
+  if (e.pack?.phase === "recover" && P !== "recover") { if (mem.recAt == null) mem.recAt = now; return now - mem.recAt > QUEEN_FERAL.hold * 1000 ? "recover" : P; }
+  mem.recAt = null; return P;
+}
+// The impact shake now (0 when none): it starts when a slam pose begins (mem.slamAt, set by queenSlamTrack).
+export function queenSlamTrack(name, now, mem) { if (name !== mem.slamName) { mem.slamName = name; if (QUEEN_FERAL.slams.includes(name)) mem.slamAt = now; } const S = QUEEN_FERAL.shake, t = mem.slamAt == null ? 9 : (now - mem.slamAt) / 1000; return t < 1.2 ? S.amp * Math.exp(-S.decay * t) * Math.sin(S.freq * t) : 0; }
+// Each pose's hand curl [near, far]: 0 open (talons leading), 1 a fist. Blended like the rest of the pose: the fist forms over the wind-up
+// (fistCrouch, fistLeap, frenzyWind), holds through the slam and opens again in recover; the grab closes round the Wayfarer.
+export const QUEEN_HAND_CURL = Object.freeze({
+  idle: [.3, .3], clawWind: [.12, .3], claw: [0, .35], grabWind: [.08, .3], grabLunge: [0, .3], grabHold: [.82, .3], grabBite: [.86, .3], grabThrow: [.1, .35],
+  tailWind: [.4, .4], tailStab: [.45, .45], tailSweep: [.4, .4], spitWind: [.3, .3], spit: [.3, .3], vanish: [.35, .35], emerge: [.25, .25],
+  fistCrouch: [.75, .75], fistLeap: [1, 1], fistSlam: [1, 1], frenzyWind: [1, .55], frenzySlam: [1, .9], stalk: [.2, .2], lungeWind: [.12, .12], lunge: [0, 0], recover: [.35, .35],
+});
+export function queenHandCurl(e, name = e?.queenPose) {
+  const H = QUEEN_HAND_CURL[name] || QUEEN_HAND_CURL.idle;
+  return queenArmsSwap(e, name) ? [H[1], H[0]] : H; // the arms take turns, as queenPoseTarget
+}
 const KEYS = ["lean", "crouch", "curl", "reach", "head", "jaw", "wide"];
-export function queenPoseTarget(e) {
-  const P = QUEEN_POSES[e?.queenPose] || QUEEN_POSES.idle;
-  if (e?.queenPose === "frenzySlam" && (e.queenSwing | 0) % 2 === 0) return { ...P, aN: P.aF, aF: P.aN }; // the arms take turns (a rare pose: a copy is fine)
-  if (e?.queenArm === "L" && (e.queenPose === "claw" || e.queenPose === "clawWind")) return { ...P, aN: P.aF, aF: P.aN };
+export function queenPoseTarget(e, name = e?.queenPose) {
+  const P = QUEEN_POSES[name] || QUEEN_POSES.idle;
+  if (queenArmsSwap(e, name)) return { ...P, aN: P.aF, aF: P.aN, twist: -(P.twist || 0) }; // the arms take turns (a rare pose: a copy is fine)
   return P;
 }
+const queenArmsSwap = (e, name) => (name === "frenzySlam" && (e.queenSwing | 0) % 2 === 0) || (e?.queenArm === "L" && (name === "claw" || name === "clawWind"));
 function eased(e, now) {
-  const T = queenPoseTarget(e), d = e.queenDraw && typeof e.queenDraw === "object" ? e.queenDraw : (e.queenDraw = { t: now, lean: T.lean, crouch: T.crouch, curl: T.curl, reach: T.reach, head: T.head, jaw: T.jaw, wide: T.wide, aN0: T.aN[0], aN1: T.aN[1], aF0: T.aF[0], aF1: T.aF[1] });
+  let d = e.queenDraw; if (!d || typeof d !== "object") { const T = queenPoseTarget(e); d = e.queenDraw = { t: now, lean: T.lean, crouch: T.crouch, curl: T.curl, reach: T.reach, head: T.head, jaw: T.jaw, wide: T.wide, aN0: T.aN[0], aN1: T.aN[1], aF0: T.aF[0], aF1: T.aF[1], hN: .3, hF: .3 };
+    d.recAt = null; d.slamAt = null; d.slamName = null; d.shake = 0; }
+  const name = queenShownPose(e, now, d), T = queenPoseTarget(e, name);
   const dt = Math.max(0, Math.min(.1, ((Number(now) || 0) - (Number(d.t) || 0)) / 1000)); d.t = now;
-  const fast = e.queenPose === "claw" || e.queenPose === "frenzySlam" || e.queenPose === "lunge" || e.queenPose === "fistSlam" || e.queenPose === "tailStab" || e.queenPose === "grabLunge" || e.queenPose === "tailSweep";
-  const k = 1 - Math.exp(-dt * (fast ? 28 : e.queenPose ? 9 : 4.5)); // back to rest slowly: she settles like a statue (pass 11)
+  const fast = name === "claw" || name === "frenzySlam" || name === "lunge" || name === "fistSlam" || name === "tailStab" || name === "grabLunge" || name === "tailSweep";
+  const k = 1 - Math.exp(-dt * (fast ? 28 : name ? 9 : QUEEN_FERAL.restRate)); // back to rest slowly and deliberately: she recomposes like a statue
   for (const key of KEYS) d[key] += (T[key] - d[key]) * k;
+  const HC = queenHandCurl(e, name); d.hN = (Number(d.hN) || 0) + (HC[0] - (Number(d.hN) || 0)) * k; d.hF = (Number(d.hF) || 0) + (HC[1] - (Number(d.hF) || 0)) * k;
   d.aN0 += (T.aN[0] - d.aN0) * k; d.aN1 += (T.aN[1] - d.aN1) * k; d.aF0 += (T.aF[0] - d.aF0) * k; d.aF1 += (T.aF[1] - d.aF1) * k;
+  d.shake = queenSlamTrack(name, now, d);
   return d;
 }
 
@@ -105,9 +142,9 @@ export function drawQueenBody(ctx, e, k, b, u, flip, now, { reduce = false, alph
   const d = eased(e, now), t = reduce ? 0 : now / 1000, breath = reduce ? 0 : Math.sin(t * 1.6) * .012;
   const moving = e.queenPose === "stalk" || e.queenPose === "lunge", step = moving ? ((Number(e.x) || 0) + (Number(e.y) || 0)) * 3.1 : 0;
   ctx.save(); ctx.translate(k, b); ctx.scale(flip, 1); ctx.globalAlpha *= alpha; ctx.lineJoin = "round"; ctx.lineCap = "round";
-  const hipY = -(A.hip - d.crouch * .38 + breath) * u;
+  const sh = reduce ? 0 : d.shake, hipY = -(A.hip - d.crouch * .38 + breath - sh) * u, sl = d.lean + sh * QUEEN_FERAL.shake.lean / QUEEN_FERAL.shake.amp; // a slam's impact heaves her body
   at(HIP, -.02 * u, hipY);
-  at(CH, HIP.x + Math.sin(d.lean) * A.torso * u, HIP.y - Math.cos(d.lean) * A.torso * u);
+  at(CH, HIP.x + Math.sin(sl) * A.torso * u, HIP.y - Math.cos(sl) * A.torso * u);
   const nl = d.lean * .7 + d.head * .35; at(NK, CH.x + Math.sin(nl) * A.neck * u + .05 * u, CH.y - Math.cos(nl) * A.neck * u);
   const hl = d.lean * .5 + d.head; at(HD, NK.x + Math.sin(hl + .35) * .2 * u, NK.y - Math.cos(hl + .35) * .2 * u);
   // the tail, behind everything: from the pelvis back and up, its segments plates on sinew, its blade at the end
@@ -189,15 +226,56 @@ function arm(ctx, u, a1, a2, far, d, glow) {
   ctx.fillStyle = far ? A.plateDeep : A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .015);
   ctx.beginPath(); ctx.moveTo(EL.x - fy * .04 * u, EL.y + fx * .04 * u); ctx.lineTo(EL.x - fy * .14 * u - fx * .1 * u, EL.y + fx * .14 * u - fy * .1 * u); ctx.lineTo(WR.x - fy * .03 * u, WR.y + fx * .03 * u); ctx.closePath(); ctx.fill(); ctx.stroke();
   if (!far && glow > 0) seamLine(ctx, EL.x, EL.y, WR.x, WR.y, u, glow);
-  // the hand: a narrow palm and four long claws, fanned (wider open in a grab or a swipe)
-  const open = d.jaw * .3 + .25, hx = WR.x + fx * A.hand * u, hy = WR.y + fy * A.hand * u;
-  limb(ctx, WR.x, WR.y, hx, hy, .04 * u, .03 * u, u, far, false);
-  ctx.strokeStyle = far ? A.plateDeep : A.plate; ctx.lineWidth = Math.max(1.2, u * .022);
-  for (let i = 0; i < 4; i++) { const ca = fa + (i - 1.5) * open * .45, cx = hx + dirX(ca) * A.claw * u, cy = hy + dirY(ca) * A.claw * u, bx = cx + dirX(ca + .5) * .08 * u, by = cy + dirY(ca + .5) * .08 * u;
-    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(cx, cy, bx, by); ctx.stroke(); }
+  drawQueenHand(ctx, u, WR.x, WR.y, fa, far ? d.hF : d.hN, far, glow);
   // the shoulder: a rounded pauldron plate
   ctx.fillStyle = far ? A.plateShade : A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .018);
   ctx.beginPath(); ctx.ellipse(SH.x, SH.y, .13 * u, .09 * u, sa * .5, 0, TAU); ctx.fill(); ctx.stroke();
+}
+// A clawed hand from the wrist (x, y) along `fa` (0 = down, + = forward), curled by `c` (0..1) toward the palm (the - side: back when
+// the arm hangs, down when it reaches forward): the fingers and thumb are segments of red sinew under white plates with a knuckle
+// plate at each joint, ending in a hooked white talon with a red seam; curled past H.fist, a porcelain fist closes over the knuckles.
+export function drawQueenHand(ctx, u, x, y, fa, c, far, glow) {
+  const H = A.hands, cc = Math.max(0, Math.min(1, Number(c) || 0)), px = Math.cos(fa), py = -Math.sin(fa); // p: toward + angle (the back of the hand)
+  const kx = x + dirX(fa) * H.palm * u, ky = y + dirY(fa) * H.palm * u, plate = far ? A.plateDeep : A.plate, shade = far ? A.sinewDark : A.sinew;
+  const seg = (ax, ay, bx, by, w) => { ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(2, w * u + 2); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.strokeStyle = shade; ctx.lineWidth = Math.max(1.5, w * u); ctx.stroke(); ctx.strokeStyle = plate; ctx.lineWidth = Math.max(1, w * u * .55); ctx.beginPath(); ctx.moveTo(ax + (bx - ax) * .12, ay + (by - ay) * .12); ctx.lineTo(bx - (bx - ax) * .1, by - (by - ay) * .1); ctx.stroke(); };
+  const knuckle = (kx2, ky2, r) => { ctx.fillStyle = plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); ctx.arc(kx2, ky2, Math.max(1.2, r * u), 0, TAU); ctx.fill(); ctx.stroke(); };
+  const talon = (tx, ty, a, len, w) => { const ex = tx + dirX(a) * len, ey = ty + dirY(a) * len, hx = tx + dirX(a - H.talonBend * .5) * len * .6, hy = ty + dirY(a - H.talonBend * .5) * len * .6, nx = Math.cos(a), ny = -Math.sin(a);
+    const tip = a - H.talonBend, tx2 = ex + dirX(tip) * len * .25, ty2 = ey + dirY(tip) * len * .25;
+    ctx.fillStyle = far ? A.plateShade : A.shard; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .012);
+    ctx.beginPath(); ctx.moveTo(tx + nx * w * .5, ty + ny * w * .5); ctx.quadraticCurveTo(hx + nx * w * .9, hy + ny * w * .9, tx2, ty2); ctx.quadraticCurveTo(hx - nx * w * .1, hy - ny * w * .1, tx - nx * w * .5, ty - ny * w * .5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (glow > 0 && !far) { ctx.strokeStyle = A.seam; ctx.lineWidth = Math.max(1, u * .008); ctx.beginPath(); ctx.moveTo(tx + nx * w * .25, ty + ny * w * .25); ctx.quadraticCurveTo(hx + nx * w * .45, hy + ny * w * .45, ex, ey); ctx.stroke(); } };
+  const finger = (sx, sy, a0, scale, w0) => { let a = a0, fx2 = sx, fy2 = sy;
+    for (let j = 0; j < H.seg.length; j++) { a -= (j ? H.bend[j] * cc : H.bend[j] * cc + H.rest * (1 - cc)); const ex = fx2 + dirX(a) * H.seg[j] * scale * fold * u, ey = fy2 + dirY(a) * H.seg[j] * scale * fold * u;
+      seg(fx2, fy2, ex, ey, H.w[j] * w0); if (j === 1) knuckle(fx2, fy2, H.w[j] * w0 * .42); fx2 = ex; fy2 = ey; }
+    talon(fx2, fy2, a - H.rest * .5 - cc * .3, H.talon * scale * u * (1 - cc * .35 - f * .5), H.talonW * w0 * u); };
+  const f = Math.max(0, Math.min(1, (cc - H.fist) / (1 - H.fist))), fold = 1 - f * .55; // folded into the fist, the fingers shorten under it
+  // the far fingers first, then the palm, the near ones and the thumb over it
+  const spread = H.spread * (1 - cc * .85);
+  finger(kx + px * H.gap * u, ky + py * H.gap * u, fa + spread, .92, .9);
+  // the back of the hand: a porcelain plate over sinew from the wrist to the knuckles
+  ctx.fillStyle = shade; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .014);
+  ctx.beginPath(); ctx.moveTo(x + px * H.palmW * .35 * u, y + py * H.palmW * .35 * u); ctx.lineTo(kx + px * H.palmW * u, ky + py * H.palmW * u); ctx.lineTo(kx - px * H.palmW * .8 * u, ky - py * H.palmW * .8 * u); ctx.lineTo(x - px * H.palmW * .35 * u, y - py * H.palmW * .35 * u); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = plate; ctx.beginPath(); ctx.moveTo(x + px * H.palmW * .4 * u, y + py * H.palmW * .4 * u); ctx.quadraticCurveTo(kx + px * H.palmW * 1.25 * u - dirX(fa) * .03 * u, ky + py * H.palmW * 1.25 * u - dirY(fa) * .03 * u, kx + px * H.palmW * .9 * u, ky + py * H.palmW * .9 * u); ctx.lineTo(kx - px * H.palmW * .1 * u, ky - py * H.palmW * .1 * u); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  finger(kx, ky, fa, 1, 1);
+  finger(kx - px * H.gap * u, ky - py * H.gap * u, fa - spread, .88, .9);
+  // the fist: past H.fist the fingers are folded under, and a porcelain mass with four knuckle plates reads as a closed fist
+  if (f > 0) { const g = ctx.globalAlpha, cx = kx + dirX(fa) * .025 * u - px * .03 * u, cy = ky + dirY(fa) * .025 * u - py * .03 * u, rx = .075 * u, ry = .06 * u;
+    ctx.globalAlpha = g * f; ctx.fillStyle = plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .016);
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, -fa, 0, TAU); ctx.fill(); ctx.stroke();
+    // the knuckle plates: four overlapping porcelain caps along the fist's leading edge
+    for (let i = 0; i < 4; i++) { const o = (i - 1.5) * .03 * u, bx = cx + dirX(fa) * rx * .62 + px * o, by = cy + dirY(fa) * rx * .62 + py * o;
+      ctx.fillStyle = i % 2 ? (far ? A.plateDeep : A.plateShade) : plate; ctx.beginPath(); ctx.ellipse(bx, by, .026 * u, .02 * u, -fa, 0, TAU); ctx.fill(); ctx.stroke(); }
+    // the curled fingers' last joints showing under the fist, a dark line between each
+    ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .01);
+    for (let i = 0; i < 3; i++) { const o = (i - 1) * .03 * u, bx = cx - px * .03 * u + px * o * .2 + dirX(fa) * o, by = cy - py * .03 * u + py * o * .2 + dirY(fa) * o; ctx.beginPath(); ctx.moveTo(bx - px * .025 * u, by - py * .025 * u); ctx.lineTo(bx - px * .055 * u, by - py * .055 * u); ctx.stroke(); }
+    if (glow > 0 && !far) { ctx.strokeStyle = A.seam; ctx.lineWidth = Math.max(1, u * .01); ctx.beginPath(); ctx.moveTo(cx - dirX(fa) * rx * .6 - px * .02 * u, cy - dirY(fa) * rx * .6 - py * .02 * u); ctx.lineTo(cx + dirX(fa) * rx * .2 - px * .045 * u, cy + dirY(fa) * rx * .2 - py * .045 * u); ctx.stroke(); }
+    ctx.globalAlpha = g; }
+  // the thumb: from the palm side near the wrist, opposed to the fingers, curling in over them as the fist closes
+  const T = H.thumb, tx = x + dirX(fa) * H.palm * T.at * u - px * H.palmW * .7 * u, ty = y + dirY(fa) * H.palm * T.at * u - py * H.palmW * .7 * u;
+  let a = fa - T.out * (1 - cc * .6), fx2 = tx, fy2 = ty;
+  for (let j = 0; j < T.len.length; j++) { a += T.bend * cc * (j ? 1 : .5); const ex = fx2 + dirX(a) * T.len[j] * u, ey = fy2 + dirY(a) * T.len[j] * u; seg(fx2, fy2, ex, ey, H.w[j] * .9); if (j) knuckle(fx2, fy2, H.w[j] * .4); fx2 = ex; fy2 = ey; }
+  talon(fx2, fy2, a + .3 - cc * .6, H.talon * .7 * u * (1 - cc * .6), H.talonW * .85 * u);
 }
 function torso(ctx, u, d, glow, t) {
   const ux = CH.x - HIP.x, uy = CH.y - HIP.y, m = Math.hypot(ux, uy) || 1, ax = ux / m, ay = uy / m, nx = -ay, ny = ax; // n: toward her front
@@ -230,7 +308,7 @@ function torso(ctx, u, d, glow, t) {
   limb(ctx, nx0, ny0, NK.x, NK.y, .055 * u, .04 * u, u, false, false);
   for (let i = 1; i <= 3; i++) { const k = i / 4, x = nx0 + (NK.x - nx0) * k, y = ny0 + (NK.y - ny0) * k; ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.beginPath(); ctx.ellipse(x, y, .05 * u, .022 * u, Math.atan2(NK.y - ny0, NK.x - nx0) + Math.PI / 2, 0, TAU); ctx.fill(); ctx.stroke(); }
 }
-const CU = { neck: [1.07, .12], ctl: [1.01, .31], apex: [.9, .33], ctl2: [.79, .34], under: [.75, .17], back: [.79, -.02], top: [1.09, -.05], far: [.035, -.05] };
+const CU = { neck: [1.07, .12], ctl: [1.01, .3], apex: [.9, .317], ctl2: [.79, .326], under: [.75, .17], back: [.79, -.02], top: [1.09, -.05], far: [.035, -.05] };
 function cuirass(ctx, u, pt, nx, ny, glow) {
   const P = (a) => { const q = pt(a[0], a[1]); return [q.x, q.y]; };
   const shape = (da, ds) => { const o = (a) => P([a[0] + da, a[1] + ds]); const t = o(CU.top), n = o(CU.neck), c = o(CU.ctl), ap = o(CU.apex), c2 = o(CU.ctl2), un = o(CU.under), bk = o(CU.back);

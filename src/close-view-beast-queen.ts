@@ -15,7 +15,7 @@
 // allowance, it keeps its billboard (close-view.ts canModel: a thrall never takes its source creature's native body).
 //
 // No per-frame closures or allocation: scratch buffers at module scope, meshes built once per tier.
-import { QUEEN_ART, QUEEN_POSES, queenPoseTarget } from "./machine-queen-render.ts";
+import { QUEEN_ART, QUEEN_POSES, QUEEN_HAND_CURL, QUEEN_FERAL, queenPoseTarget, queenHandCurl, queenShownPose, queenSlamTrack } from "./machine-queen-render.ts";
 import { QUEEN } from "./machine-queen.ts";
 import { THRALL, thrallLook } from "./machine-thralls.ts";
 import {
@@ -29,7 +29,11 @@ export const QUEEN_RIG = Object.freeze({
   // her proportions (model units; the root bone carries the standard view's scale): hips .74 up, a long body, long arms
   hip: .74, thigh: .33, shin: .33, cannon: .2, hipWidth: .085, shoulderWidth: .16, upper: .37, fore: .36, hand: .13, crouchDrop: .26, rise: .3, bow: .3, /* rise (pass 10): a negative crouch (her tall rest) lifts the hips this much a unit, the legs near straight; bow (pass 11): the mask's rest tilt, face down under the upright crest like a statue's gaze */
   walk: Object.freeze({ stride: .62, stance: .6 }), settle: 6, stepAt: .08, stepTime: .4, turnRate: 3.4, attackTurnRate: 10, footLift: .08, bob: .005,
-  blendMs: 120, deathMs: 2600, hitMs: 300, breathe: .012,
+  // the hands (Tim, 2026-12-04): fingers on a knuckle bone and a talon bone, a thumb on its own, all curled by the pose's hand curl
+  // (QUEEN_HAND_CURL, 0 open .. 1 a fist): knuckle and talon bones pitch toward the palm by `knuck` and `tip` (rad at full curl), a
+  // little `rest` curl when open; the thumb by `thumb`. Model units: knuckles `palm` below the wrist, the first segment `seg` long.
+  hands: Object.freeze({ palm: .09, seg: .055, knuck: 1.5, tip: 1.55, rest: .12, thumb: .95 }),
+  blendMs: 120, restBlendMs: 850, deathMs: 2600, hitMs: 300, breathe: .012,
   seg: Object.freeze({ body: Object.freeze({ full: 14, balanced: 10, low: 6 }), limb: Object.freeze({ full: 9, balanced: 7, low: 5 }) }),
   crest: Object.freeze({ rays: Object.freeze({ full: 9, balanced: 7, low: 5 }), ring: .19, long: .46, short: .19, spread: 2.5 }),
 });
@@ -39,12 +43,12 @@ const G0 = QUEEN_RIG, A = QUEEN_ART;
 const NECK = .12;
 // The mantle's plates (pass 10): cape [forward, side, height, length, width] from the chest; train [length, width] from the hips.
 const MANTLE = Object.freeze({ cape: [[-.07, .08, 1.3, .62, .14], [-.09, .05, 1.26, .5, .12]], train: [[.46, .2], [.36, .16]] });
-const CUIRASS = Object.freeze({ at: (sd) => [.11, sd * .06, 1.167], r: [.088, .068, .074], turn: .31, droop: .21 }); // pass 14 (Tim): between the pass-8 and pass-13 sizes, a touch under halfway, so it does not jut; pass 9: fuller
-const KEYS = ["lean", "crouch", "curl", "reach", "head", "jaw", "wide", "aN0", "aN1", "aF0", "aF1"], K = KEYS.length;
+const CUIRASS = Object.freeze({ at: (sd) => [.11, sd * .06, 1.167], r: [.079, .061, .067], turn: .31, droop: .21 }); // pass 14 (Tim): between the pass-8 and pass-13 sizes, a touch under halfway, so it does not jut; hands pass (Tim): 10% smaller again; pass 9: fuller
+const KEYS = ["lean", "crouch", "curl", "reach", "head", "jaw", "wide", "aN0", "aN1", "aF0", "aF1", "hN", "hF", "twist"], K = KEYS.length;
 const KI = Object.freeze(Object.fromEntries(KEYS.map((k, i) => [k, i])));
-const vec = (p) => Float64Array.from(KEYS.map((k) => k === "aN0" ? p.aN[0] : k === "aN1" ? p.aN[1] : k === "aF0" ? p.aF[0] : k === "aF1" ? p.aF[1] : p[k] || 0));
-const POSE_VEC = Object.freeze(Object.fromEntries(Object.entries(QUEEN_POSES).map(([n, p]) => [n, vec(p)])));
-const DEAD_VEC = vec({ ...QUEEN_POSES.fistSlam, lean: .9, crouch: 1, head: .6, jaw: .2, aN: [.5, .3], aF: [.4, .3] });
+const vec = (p, hand = QUEEN_HAND_CURL.idle) => Float64Array.from(KEYS.map((k) => k === "aN0" ? p.aN[0] : k === "aN1" ? p.aN[1] : k === "aF0" ? p.aF[0] : k === "aF1" ? p.aF[1] : k === "hN" ? hand[0] : k === "hF" ? hand[1] : p[k] || 0));
+const POSE_VEC = Object.freeze(Object.fromEntries(Object.entries(QUEEN_POSES).map(([n, p]) => [n, vec(p, QUEEN_HAND_CURL[n])])));
+const DEAD_VEC = vec({ ...QUEEN_POSES.fistSlam, lean: .9, crouch: 1, head: .6, jaw: .2, aN: [.5, .3], aF: [.4, .3] }, [.55, .55]);
 
 // ------------------------------------------------------------------------------------------------ the queen's skeleton
 const B0 = (() => {
@@ -54,7 +58,7 @@ const B0 = (() => {
   let tx = -.08, tz = .72; add("tail1", "pelvis", [tx, 0, tz]); for (let i = 2; i <= 6; i++) { tx -= .11; tz -= i < 4 ? .02 : -.01; add("tail" + i, "tail" + (i - 1), [tx, 0, tz]); }
   for (const [side, s] of [["L", -1], ["R", 1]]) {
     const sy = s * G0.shoulderWidth, sz = 1.25;
-    add("arm" + side, "chest", [.03, sy, sz]); add("fore" + side, "arm" + side, [.03, sy, sz - G0.upper]); add("hand" + side, "fore" + side, [.03, sy, sz - G0.upper - G0.fore]);
+    add("arm" + side, "chest", [.03, sy, sz]); add("fore" + side, "arm" + side, [.03, sy, sz - G0.upper]); add("hand" + side, "fore" + side, [.03, sy, sz - G0.upper - G0.fore]); { const hz = sz - G0.upper - G0.fore, HN = G0.hands; add("knuck" + side, "hand" + side, [.03, sy, hz - HN.palm]); add("tip" + side, "knuck" + side, [.03, sy, hz - HN.palm - HN.seg]); add("thumb" + side, "hand" + side, [.015, sy - s * .022, hz - .035]); }
     const hy = s * G0.hipWidth;
     add("thigh" + side, "pelvis", [0, hy, G0.hip]); add("shin" + side, "thigh" + side, [0, hy, G0.hip - G0.thigh]); add("hock" + side, "shin" + side, [0, hy, G0.hip - G0.thigh - G0.shin]); add("foot" + side, "hock" + side, [0, hy, G0.hip - G0.thigh - G0.shin - G0.cannon]);
   }
@@ -129,9 +133,24 @@ function buildQueen(tier) {
     B.bone("fore" + sd).color(C.plate).ellipsoid({ at: at("fore" + sd, [.04, sy + s * .01, top - G0.upper - .16]), radius: [.044, .048, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
     B.color(C.plateShade).slab({ at: at("fore" + sd, [-.02, sy, top - G0.upper - .17]), F: [1, 0, 0], U: [0, 0, 1], thick: .012, points: [[0, .14], [-.09, .02], [-.02, -.15], [.01, .1]] });
     if (!low) B.color(C.seam, E_SEAM).ellipsoid({ at: at("fore" + sd, [.075, sy, top - G0.upper - .16]), radius: [.004, .008, .12], rings: 2, seg: 4 });
-    B.bone("hand" + sd); const hz = top - G0.upper - G0.fore;
-    B.color(C.sinew).ellipsoid({ at: at("hand" + sd, [.03, sy, hz - .05]), radius: [.035, .02, .06], rings: 2, seg: low ? 5 : 6 });
-    for (let c = 0; c < (low ? 3 : 4); c++) { const k = c / ((low ? 3 : 4) - 1) - .5; B.color(C.plate).lathe({ at: at("hand" + sd, [.03 + k * .06, sy, hz - .1]), F: [k * .5 + .25, 0, -1], rings: [[0, .012], [.08, .008], [.15, .001]], seg: low ? 3 : 5, caps: false }); } }
+    B.bone("hand" + sd); const hz = top - G0.upper - G0.fore, HN = G0.hands, kz = hz - HN.palm, tz = kz - HN.seg;
+    B.color(C.sinew).ellipsoid({ at: at("hand" + sd, [.03, sy, hz - .045]), radius: [.02, .032, .05], rings: 2, seg: low ? 5 : 6 });
+    if (low) { // the low tier: a block of fingers that folds into a fist, and two talons
+      B.bone("knuck" + sd).color(C.plate).ellipsoid({ at: at("knuck" + sd, [.03, sy, kz - .035]), radius: [.022, .034, .042], rings: 2, seg: 4 });
+      for (const k of [-1, 1]) B.bone("tip" + sd).color(C.plate).lathe({ at: at("tip" + sd, [.03, sy + k * .016, tz - .01]), F: [-.45, k * .08, -1], rings: [[0, .011], [.06, .001]], seg: 3, caps: false });
+    } else {
+      // the back of the hand: a porcelain plate; the knuckle ridge across it
+      B.color(C.plate).ellipsoid({ at: at("hand" + sd, [.043, sy, hz - .048]), radius: [.013, .036, .05], rings: full ? 4 : 3, seg: full ? 8 : 6 });
+      B.bone("knuck" + sd).color(C.plate).ellipsoid({ at: at("knuck" + sd, [.042, sy, kz + .004]), radius: [.016, .042, .015], rings: full ? 3 : 2, seg: full ? 8 : 6 });
+      for (let f = 0; f < 3; f++) { const k = f - 1, y = sy + k * .022, ln = f === 1 ? 1 : .9;
+        B.bone("knuck" + sd).color(C.plate).lathe({ at: at("knuck" + sd, [.035, y, kz]), F: [0, k * .06, -1], rings: [[0, .012], [HN.seg * ln, .01]], seg: 5, caps: false });
+        B.bone("tip" + sd).color(C.sinew).lathe({ at: at("tip" + sd, [.035, y, tz]), F: [-.15, k * .06, -1], rings: [[0, .01], [.04 * ln, .008]], seg: 4, caps: false });
+        B.color(C.plate).lathe({ at: at("tip" + sd, [.029, y, tz - .04 * ln]), F: [-.5, k * .05, -1], rings: [[0, .009], [.03, .006], [.06 * ln, .001]], seg: 4, caps: false });
+        if (full) B.color(C.seam, E_SEAM).lathe({ at: at("tip" + sd, [.033, y, tz - .044 * ln]), F: [-.5, k * .05, -1], rings: [[0, .003], [.04 * ln, .001]], seg: 3, caps: false }); }
+      // the thumb: opposed, from the palm side by the wrist, its own talon
+      B.bone("thumb" + sd).color(C.sinew).lathe({ at: at("thumb" + sd, [.015, sy - s * .022, hz - .035]), F: [-.45, -s * .4, -1], rings: [[0, .012], [.05, .009]], seg: 4, caps: false });
+      B.color(C.plate).lathe({ at: at("thumb" + sd, [-.004, sy - s * .036, hz - .074]), F: [-.7, -s * .15, -1], rings: [[0, .009], [.05, .001]], seg: 4, caps: false });
+    } }
   // the legs: long thighs and shins in sinew under plates, a reversed hock, three long toes; a spur at the knee
   for (const sd of ["L", "R"]) { const s = sd === "L" ? -1 : 1, hy = s * G0.hipWidth, z0 = G0.hip, z1 = z0 - G0.thigh, z2 = z1 - G0.shin, z3 = z2 - G0.cannon;
     B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[z0 + .03, .08, "thigh" + sd], [z0 - .15, .068, "thigh" + sd], [z1, .05, "thigh" + sd, "shin" + sd, .5], [z1 - .15, .04, "shin" + sd], [z2, .03, "shin" + sd, "hock" + sd, .5], [z2 - .1, .02, "hock" + sd], [z3 + .01, .018, "hock" + sd, "foot" + sd, .5]].map(([u, r, a, b, w]) => ({ at: [0, hy, u], rx: r, rz: r, bones: [a, b ?? a, w || 0] })) });
@@ -157,22 +176,22 @@ export function createQueenTrack() {
     pose: createPose(QUEEN_SKELETON),
     gait: createGait(LEGS.map((L, k) => ({ side: L.side * G0.hipWidth, fore: 0, phase: k * .5 }))),
     v: new Float64Array(K), shown: new Float64Array(K), from: new Float64Array(K), key: "", blendAt: -Infinity, blendFor: 0,
-    yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, hitSide: 1, deathAt: null, x: 0, y: 0, z: 0,
+    yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, hitSide: 1, deathAt: null, x: 0, y: 0, z: 0, recAt: null, slamAt: null, slamName: null, shake: 0,
     frame: { kind: "machineQueen", tier: "full", mesh: null, skin: null, boneCount: QUEEN_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(4), phase: "", contact: 0, cloud: false },
   };
 }
 const H = new Float64Array(3), T = new Float64Array(3), LEGB = new Int16Array(4), LENS = new Float64Array(3);
-export function queenPoseName(e, dead) { return dead ? "dead" : e?.queenPose && QUEEN_POSES[e.queenPose] ? e.queenPose : "idle"; }
+export function queenPoseName(e, dead, now = 0, mem = null) { if (dead) return "dead"; const P = mem ? queenShownPose(e, now, mem) : e?.queenPose; return P && QUEEN_POSES[P] ? P : "idle"; }
 function poseQueen(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit) {
   const P = tr.pose, V = tr.shown, moving = tr.gait.moving, cyc = tr.gait.phase * Math.PI * 2, cf = Math.cos(yaw), sf = Math.sin(yaw);
   resetPose(P);
   setEuler(P, BI.root, yaw, 0, 0); P.scl[BI.root] = S; resolveBone(P, BI.root, x, y, z);
   const lean = V[KI.lean] + (dead ? .4 * smooth(death / .4) : 0), crouch = clamp01(V[KI.crouch]), breathe = reduce ? 0 : Math.sin(t * 1.6) * G0.breathe;
-  setOffset(P, BI.pelvis, 0, 0, -crouch * G0.crouchDrop + Math.max(0, -V[KI.crouch]) * G0.rise - moving * G0.bob * (.5 - .5 * Math.cos(cyc * 2)) + breathe - (dead ? .45 * smooth(death / .5) : 0));
+  const sh = tr.shake || 0; setOffset(P, BI.pelvis, 0, 0, -sh * .6 - crouch * G0.crouchDrop + Math.max(0, -V[KI.crouch]) * G0.rise - moving * G0.bob * (.5 - .5 * Math.cos(cyc * 2)) + breathe - (dead ? .45 * smooth(death / .5) : 0));
   setEuler(P, BI.pelvis, reduce ? 0 : moving * .05 * Math.sin(cyc), lean * .45, 0); resolveBone(P, BI.pelvis);
   setEuler(P, BI.spine, 0, lean * .3 + .06 * hit, 0); resolveBone(P, BI.spine);
-  setEuler(P, BI.chest, reduce ? 0 : -moving * .06 * Math.sin(cyc), lean * .25, -hit * .1 * tr.hitSide); resolveBone(P, BI.chest);
+  setEuler(P, BI.chest, (reduce ? 0 : -moving * .06 * Math.sin(cyc)) + V[KI.twist], lean * .25 + sh * QUEEN_FERAL.shake.lean / QUEEN_FERAL.shake.amp, -hit * .1 * tr.hitSide); resolveBone(P, BI.chest);
   const head = V[KI.head];
   setEuler(P, BI.neck, 0, head * .35 - lean * .3, 0); resolveBone(P, BI.neck);
   setEuler(P, BI.head, 0, head * .45 - lean * .2 + G0.bow, 0); resolveBone(P, BI.head);
@@ -182,7 +201,11 @@ function poseQueen(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit) {
   for (const [sd, a1, a2] of [["R", V[KI.aN0], V[KI.aN1]], ["L", V[KI.aF0], V[KI.aF1]]]) { const sw = reduce ? 0 : moving * .25 * Math.sin(cyc + (sd === "L" ? Math.PI : 0));
     setEuler(P, BI["arm" + sd], 0, -(a1 + sw) - lean * .2, (sd === "L" ? -1 : 1) * .12); resolveBone(P, BI["arm" + sd]);
     setEuler(P, BI["fore" + sd], 0, -a2, 0); resolveBone(P, BI["fore" + sd]);
-    setEuler(P, BI["hand" + sd], 0, -a2 * .3, 0); resolveBone(P, BI["hand" + sd]); }
+    setEuler(P, BI["hand" + sd], 0, -a2 * .3, 0); resolveBone(P, BI["hand" + sd]);
+    const c = clamp01(V[sd === "R" ? KI.hN : KI.hF]), HN = G0.hands; // the fingers curl toward the palm; the thumb closes over them
+    setEuler(P, BI["knuck" + sd], 0, HN.rest * (1 - c) + HN.knuck * c, 0); resolveBone(P, BI["knuck" + sd]);
+    setEuler(P, BI["tip" + sd], 0, HN.rest * (1 - c) + HN.tip * c, 0); resolveBone(P, BI["tip" + sd]);
+    setEuler(P, BI["thumb" + sd], 0, HN.thumb * c, 0); resolveBone(P, BI["thumb" + sd]); }
   // the tail: back and up, curling forward over her back by `curl` (+ pitch: up), a slow sway
   const curl = V[KI.curl], reach = V[KI.reach];
   for (let i = 0; i < 6; i++) { const w = (i + 1) / 6, sway = reduce ? 0 : .08 * Math.sin(t * 1.3 - i * .7) * w;
@@ -203,10 +226,10 @@ export function sampleQueen(tr, e, env) {
   const gapMs = Number.isFinite(tr.at) ? now - tr.at : Infinity, dt = Number.isFinite(gapMs) ? Math.min(.1, Math.max(0, gapMs / 1000)) : 0; tr.at = now;
   const dead = !!env.dead; if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) { tr.deathAt = null; tr.x = env.x; tr.y = env.y; tr.z = env.z; }
   const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / G0.deathMs; if (death >= 1) return null;
-  const x = tr.x, y = tr.y, t = reduce ? 0 : now / 1000, name = queenPoseName(e, dead);
+  const x = tr.x, y = tr.y, t = reduce ? 0 : now / 1000, name = queenPoseName(e, dead, now, tr); tr.shake = dead || reduce ? 0 : queenSlamTrack(name, now, tr);
   let V = dead ? DEAD_VEC : POSE_VEC[name] || POSE_VEC.idle;
-  if (!dead && ((e.queenPose === "frenzySlam" && (e.queenSwing | 0) % 2 === 0) || (e.queenArm === "L" && (e.queenPose === "claw" || e.queenPose === "clawWind")))) { const p = queenPoseTarget(e); SWAP.set(vec(p)); V = SWAP; } // the arms take turns (a rare pose)
-  blendActs(tr, name + (V === SWAP ? ":L" : ""), V, K, now, gapMs, G0.blendMs, false, ACT_BLEND.shared);
+  if (!dead && name !== "idle") { const p = queenPoseTarget(e, name); if (p !== QUEEN_POSES[name]) { SWAP.set(vec(p, queenHandCurl(e, name))); V = SWAP; } } // the arms take turns (a rare pose)
+  blendActs(tr, name + (V === SWAP ? ":L" : ""), V, K, now, gapMs, name === "idle" ? G0.restBlendMs : G0.blendMs, false, ACT_BLEND.shared); // back to rest: a slow, deliberate recomposure
   const dx = env.x - tr.gait.x, dy = env.y - tr.gait.y, h = e.queenHeading; let aim = tr.yaw;
   if (h && (h.x * h.x + h.y * h.y) > 1e-4) aim = Math.atan2(h.y, h.x); else if (Number.isFinite(dx) && Math.hypot(dx, dy) > .004) aim = Math.atan2(dy, dx);
   if (!Number.isFinite(aim)) aim = e.facingX < 0 ? Math.PI : 0;
