@@ -14,7 +14,7 @@ import { echoEvent } from "./echoes.ts";
 import { echoPlan } from "./glyphs.ts";
 import { hashSeed } from "./random.ts";
 import { primaryCarryKind, rangedWeapon } from "./items.ts";
-import { TOOL_PRESS } from "./tool-kit.ts";
+import { TOOL_PRESS, awakenedFan, echoShotTimers } from "./tool-kit.ts";
 
 // Close View's delayed tool use (playerRuntime.pendingToolUse, v1): what a prepared shot or effect carries over a startup and a save.
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
@@ -49,6 +49,18 @@ export function releasePendingToolUse(game,now){
   }
   const v=game.player.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id&&v.toolUse.phase==='startup'&&!v.presentationCancelled){v.toolUse={...v.toolUse,phase:'released',releaseOffsetMs:q.startupMs};if(base&&q.payload.family==='shot')v.toolShotId=base.id;game.player.actionVisualUntil=now+(v.durationMs-q.startupMs);}
   return{released:true,cancelled:false};
+}
+// ---- Each tool's own steps (fireSimpleShot calls them in place; the Spark Coil and Needle Caster are table rows only).
+// The Rift Bombard's lob: with an aimed point (a tap, _shotAimPoint) the shell flies only that far, at least .08 s.
+function bombardLob(weapon, aimedDistance, projectileLifetime) { return Math.max(.08,Math.min(projectileLifetime,aimedDistance/weapon.speed)); }
+// 2026-11-14 (tool-forms.ts TOOL_RANGE): the Lumen Spindle flies a cast leg of its range, and back as far after a hit.
+function spindleLegs(shot, weapon, reachMultiplier) { shot.legRange = weapon.speed * weapon.lifetime * reachMultiplier; shot.life = TOOL_RANGE["lumen-spindle"].legs * shot.legRange / shot.speed; shot.turnAfter = shot.life; }
+// Sunburst Ricochet (the lumen-sunburst passive): the Spindle shot ricochets and bursts into shards (sunburst below).
+function sunburstShot(shot) { shot.ricochet = SUNBURST.ricochets; shot.sunburst = true; }
+// Release 533 (tool-forms.ts): the Blunderbuss's three-pellet cone, or with Arc Wave one wide wave.
+function blunderbussPellets(game, preparedProjectiles, shot, weapon, cone, reachMultiplier) {
+  if (fieldOn(game.save, "arc-wave")) { shot.arcWave = true; shot.damage = Math.max(1, Math.round(shot.damage * ARC_WAVE.share)); shot.grow = (shot.grow || 0) + ARC_WAVE.grow; shot.pierce = (shot.pierce || 0) + ARC_WAVE.pierce; shot.speed = ARC_WAVE.speed; shot.life = arcWaveLife(reachMultiplier); } // release 549: every pellet becomes a wave; 2026-11-14: slower, as far, in a wider cone (tool-forms.ts ARC_WAVE)
+  for (let i = 1; i < weapon.pellets; i++) { const a = (i % 2 ? 1 : -1) * cone * Math.ceil(i / 2), c = Math.cos(a), sn = Math.sin(a); preparedProjectiles.push({ ...shot, id: `${shot.id}-pellet${i}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {} }); }
 }
 // The simple shot (fireSecondary after its dispatch): the shot literal, then each tool's own steps between the shared steps,
 // in the order that fixes the rounding (glyph damage, empowered round, Sunburst flag, Charged Air, pellets and Arc Wave, clone,
@@ -89,7 +101,7 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
     dx: d.x,
     dy: d.y,
     speed: weapon.speed,
-    life: weapon.path==="grenade"&&aimedDistance!==null?Math.max(.08,Math.min(projectileLifetime,aimedDistance/weapon.speed)):projectileLifetime,
+    life: weapon.path==="grenade"&&aimedDistance!==null?bombardLob(weapon, aimedDistance, projectileLifetime):projectileLifetime, // the Rift Bombard lands where it was aimed
     damage: Math.round(
       // Release 529: a physical shot adds the melee bonus and armor's blow bonus; magic shots the magic bonus and spell damage.
       // Tim 2026-11-12: the bonus reads the tool's own scaling stat (items.ts TOOL_SCALING; the Needle Caster is Finesse now).
@@ -109,24 +121,21 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
     pierce: glyphs.mods.pierce,
   });
   const shot = preparedProjectiles[preparedProjectiles.length - 1];
-  if (weapon.legs) { shot.legRange = weapon.speed * weapon.lifetime * reachMultiplier; shot.life = TOOL_RANGE["lumen-spindle"].legs * shot.legRange / shot.speed; shot.turnAfter = shot.life; } // 2026-11-14 (tool-forms.ts TOOL_RANGE): the Spindle flies a cast leg of its range, and back as far after a hit
+  if (weapon.legs) spindleLegs(shot, weapon, reachMultiplier); // the Lumen Spindle
   if(toolVisual&&toolKind){toolVisual.toolShotId=shot.id;if(toolKind==='rift-bombard')shot.visualFlight={v:1,duration:shot.life};}
   shot.damage = Math.max(1, Math.round(shot.damage * glyphs.mods.damage));
   if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } // ROUNDS.empowered.damage: before the copies below, so pellets, Echoes, fan and clone carry it
-  if (weapon.path === "boomerang" && weapon.name === "Lumen Spindle" && fieldOn(game.save, "lumen-sunburst")) { shot.ricochet = SUNBURST.ricochets; shot.sunburst = true; } // Sunburst Ricochet: copies below (fan, Echo, clone) ricochet too
+  if (weapon.path === "boomerang" && weapon.name === "Lumen Spindle" && fieldOn(game.save, "lumen-sunburst")) sunburstShot(shot); // Sunburst Ricochet: copies below (fan, Echo, clone) ricochet too
   if (fieldOn(game.save, "charged-air") && game.spellRunning(now)) { const C = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + C.damage))); shot.scale = C.scale; shot.grow = C.grow; if (shot.blastRadius) shot.blastRadius *= C.blast; } // release 515: Charged Air
   const cone = weapon.pellets && fieldOn(game.save, "arc-wave") ? ARC_WAVE.spread : weapon.spread; // the pellets' cone: Arc Wave's wider one
-  if (weapon.pellets) { // release 533 (tool-forms.ts): the Blunderbuss's three-pellet cone, or with Arc Wave one wide wave
-    if (fieldOn(game.save, "arc-wave")) { shot.arcWave = true; shot.damage = Math.max(1, Math.round(shot.damage * ARC_WAVE.share)); shot.grow = (shot.grow || 0) + ARC_WAVE.grow; shot.pierce = (shot.pierce || 0) + ARC_WAVE.pierce; shot.speed = ARC_WAVE.speed; shot.life = arcWaveLife(reachMultiplier); } // release 549: every pellet becomes a wave; 2026-11-14: slower, as far, in a wider cone (tool-forms.ts ARC_WAVE)
-    for (let i = 1; i < weapon.pellets; i++) { const a = (i % 2 ? 1 : -1) * cone * Math.ceil(i / 2), c = Math.cos(a), sn = Math.sin(a); preparedProjectiles.push({ ...shot, id: `${shot.id}-pellet${i}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {} }); }
-  }
+  if (weapon.pellets) blunderbussPellets(game, preparedProjectiles, shot, weapon, cone, reachMultiplier); // the Blunderbuss
   const cloneEligible=game.shadowCloneActive(now)&&!game.shadowClone.charging&&!game.shadowClone.boxing;
   if (!delayed&&cloneEligible /* release 503: the Shadow Boxing echo only swings */) { const at = clonePosition(game.player, game.shadowClone), cd = game.cloneAimFrom(at) || d; preparedProjectiles.push({ ...shot, id: `${shot.id}-shadow`, x: at.x + .5 + cd.x * .35, y: at.y + .45 + cd.y * .35, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share)), glyphHost: null, shadow: true }); } // release 365; 387: at the locked target
   const plan = echoPlan(glyphs);
   if(!delayed)echoEvent(game, "shot", now, { shot });
-  if (game.save.equipment.secondary?.awakened) for (const a of [-.21, .21]) { const c = Math.cos(a), sn = Math.sin(a); preparedProjectiles.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * .5)) }); } // awakened tool: a three-shot fan
+  if (game.save.equipment.secondary?.awakened) awakenedFan(preparedProjectiles, shot); // awakened tool: a three-shot fan (tool-kit.ts)
   const great = arcWaveEcho(shot, cone); // tool-forms.ts ARC_WAVE_ECHO: with Arc Wave each Echo is one great, fast crescent
-  if (!delayed&&plan) plan.copies.forEach((c, i) => (game.glyphTimers ||= []).push({ at: now + c.delay, kind: "shot", shot: { ...shot, id: shot.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, damage: Math.max(1, Math.round(shot.damage * c.share)), echo: true, ...great } })); // release 507: a third shot with two Echo glyphs
+  if (!delayed&&plan) echoShotTimers(game, shot, plan, now, great); // release 507: a third shot with two Echo glyphs (tool-kit.ts)
   if (!delayed && shot.arcWave) retireArcWaves(game.projectiles, game.area); // tool-forms.ts ARC_WAVE.maxLive: the oldest crescents make room
   if(delayed){
     const counter=Number(game.save.toolUseCounter);if(!Number.isSafeInteger(counter)||counter<0||counter>=Number.MAX_SAFE_INTEGER)return false;

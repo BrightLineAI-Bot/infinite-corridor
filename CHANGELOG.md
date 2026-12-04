@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Code organisation: the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) move out of game.ts; no gameplay change.
 - Release 1155: Code organisation: the Great Sweep, Mirage of Blades and Hammerfall's press and startup move out of game.ts; no gameplay change.
 - Release 1154: Code organisation: the Carbine and Hammerfall's Corridor Golem and clap move to their own modules; no gameplay change.
 - Release 1153: the Cloudfront's echo bolts (Tim, 2026-12-04). Echo glyphs in the Cloudfront now make its lightning echo, as every other tool's shots do: each bolt a cloud strikes is followed a moment later by a fainter, thinner echo bolt from the same cloud on the same foe, for 60% (one Echo, 150 ms later) and, with two Echo glyphs, a third for 25% (300 ms); Afterimage makes them full strength. An echo bolt chains and Shocks like the bolt, at its share, but never carries through a puddle; pops, puddles and the wave are not echoed, and if its foe or its cloud is gone first it fizzles. Release 1152's Echo pulse on the splits is removed (it hurt clarity): a split strikes nothing now. With two Echo glyphs six clouds kept up deal about 242 a second to one foe in the tool harness (was 145; the Aether Orrery 226, the Storm Winder 268). No save change.
