@@ -154,7 +154,7 @@ import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
-import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
+import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
@@ -5893,19 +5893,21 @@ export class Game {
   }
   // The Cloudfront (cloudfront.ts CLOUDFRONT): the hooks its rules call. Runtime game.cloudfront; saved playerRuntime.cloudfront.
   // Its power is a magic tool's (spellPower of its base on the tool's stat, Focus; the tool glyphs' damage; Spell Damage, as
-  // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs as Echo strikes and the
-  // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate.
+  // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs' on-hit rules and the
+  // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate. Only an
+  // echo bolt's blows (`echo`) are Echo strikes for the resonances (Ember Choir, Requiem, Starfall; Tim, 2026-12-04, fixes).
   cloudOn() { return isCloudfront(this.save.equipment?.secondary); }
   cloudEchoPlan() { return echoPlan(hostLoadout(this.save, "tool")); } // the Echo glyphs in the tool: each bolt's echo bolts, at the tool's Echo delays and shares (cloudfront.ts queueEchoes)
+  cloudTempo() { return strikeTempo(hostLoadout(this.save, "tool")); } // Swift in the tool: the clouds strike sooner (cloudfront.ts CLOUDFRONT.tempo; asked once per bolt)
   cloudPower(now = this.lastUpdateNow || 0) { void now; return this.spellPower({ damage: CLOUDFRONT.damage }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
-  cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45) {
+  cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, echo = false) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
-    alertEnemy(e); const glyphs = this.glyphLoadout("tool"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: true }, now), before = Math.max(0, e.hp);
+    alertEnemy(e); const glyphs = this.glyphLoadout("tool"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: !!echo }, now), before = Math.max(0, e.hp);
     e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
     if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun); // Shock's micro-stagger (a quarter on a boss or an elite)
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); if (actual > 0) this.tesseractHitHeal("spell", now, e);
-    if (actual > 0 && cloudProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: true, origin: { x, y } }); this.landHit(e, actual, now, (this._cloudSrc ||= { glyphHost: "tool", cloudfront: true })); }
+    if (actual > 0 && cloudProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: !!echo, origin: { x, y } }); this.landHit(e, actual, now, (this._cloudSrc ||= { glyphHost: "tool", cloudfront: true })); }
     return actual;
   }
   cloudKnock(e, dx, dy) { if (!e || e.dead || !(e.hp > 0) || artAnchored(e)) return false; this.moveGrounded(e, dx, dy); return true; } // the wave's push (a foe that holds its ground is never moved)

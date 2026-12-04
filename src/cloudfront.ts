@@ -26,6 +26,13 @@
 // shot repeats (glyphs.ts echoPlan for the tool host: one Echo a copy at 60% after 150 ms, two a third at 25% after 300 ms;
 // Afterimage full strength). An echo bolt is the bolt again at its share: it chains, Shocks and (Volatile) bursts as the bolt
 // does, but conducts through no puddle. If its foe or its cloud is gone by then, it fizzles. Pops, puddles and waves never echo.
+// Only an echo bolt (and its chain) is an Echo strike for the glyphs' resonances (Ember Choir, Requiem, Starfall: glyphs.ts
+// ctx.echo); the bolt, its chain, puddles, pops and the wave are not (Tim, 2026-12-04, fixes). An echo bolt takes no Soaked
+// damage bonus (`echo.soaked` false), though it still chains Soaked's longer reach.
+// THE STRIKE TEMPO (CLOUDFRONT.tempo; Tim, 2026-12-04, fixes): Swift in the tool makes the clouds strike more often: a cloud's
+// whole strike cycle (the wait between its bolts `cloud.every`, its `linger` over the foe, and the times of its dart and its
+// drift home) scales by the tool cooldown multiple of each glyph in `tempo.glyphs` (glyphs.ts GLYPHS.swift.mods.tool.cooldown,
+// .75), as every other tool's shots come faster with it (game.ts cloudTempo, strikeTempo; read once per bolt, kept on the cloud).
 // Only the tool button presses it: Attack never touches the Cloudfront, even with the tool as the active slot (Tim, 2026-12-04,
 // revised: "it is a tool, not a weapon"; game.ts fireSecondary refuses Attack's press before cloudPress).
 // THE DANCE (CLOUD_VIEW.dance; presentation only, never saved): each press that splits or pops strikes a pose, held and eased
@@ -56,6 +63,7 @@
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
 import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
+import { GLYPHS } from "./glyphs.ts";
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
 // first build's (bolt 1, chain .6, pop .9, conduct .55, wave .6), which kept up at six clouds dealt 2.4x the best tool on one foe;
@@ -79,7 +87,14 @@ export const CLOUDFRONT = Object.freeze({
   // two); `chain` whether an echo bolt chains on as the bolt does (true: every tool's echo is the whole shot again at its share);
   // `conduct` whether it carries through puddles (false: puddle blows are never echoed). The pending echoes are a fixed pool
   // (`pools.echoes`, the soonest due replaced when full), dropped on save as every tool's pending Echo copies are.
-  echo: Object.freeze({ max: 2, chain: true, conduct: false }),
+  // `soaked` whether an echo bolt takes the Soaked damage multiple (false: Tim, 2026-12-04, fixes; Soaked's longer chain reach
+  // still applies). Only echo bolts are Echo strikes for the glyphs (game.ts cloudBlow's `echo`).
+  echo: Object.freeze({ max: 2, chain: true, conduct: false, soaked: false }),
+  // THE STRIKE TEMPO (Tim, 2026-12-04, fixes): a cloud's strike cycle (`cloud.every`, `linger`, the dart's and drift's times) x
+  // the tool cooldown multiple (glyphs.ts GLYPHS[id].mods.tool.cooldown) of each of `glyphs` in the tool (Swift: .75 each), never
+  // below `min`. Heavy's slower cooldown is not among them: it slows only the presses, as before. (Scaling `every` alone left
+  // Swift a net loss: the dart, linger and drift already took most of the .75 s.)
+  tempo: Object.freeze({ glyphs: Object.freeze(["swift"]), min: .5 }),
   rain: Object.freeze({ radius: 1.35, tick: .2, soak: 2.5, every: .55, life: 4.5, puddle: .55, conduct: .22, scatter: .85 }),
   soaked: Object.freeze({ damage: 1.35, range: 1.6 }),
   wave: Object.freeze({ cooldown: 4, speed: 9, range: 6, half: .9, depth: .45, knock: 1.1, share: .24, stun: .25, seek: 7, step: .2, hits: 12, start: .5 }),
@@ -90,7 +105,10 @@ export const CLOUDFRONT = Object.freeze({
   // water and foam.
   look: Object.freeze({ dark: "#23272f", mid: "#353b46", crown: "#6b7687", rim: "#b4c0d0", belly: "#12151b", rainDark: "#263449", rainMid: "#3f5470", rainCrown: "#6e85a3",
     bolt: "#e9f6ff", boltGlow: "#7ec8ff", boltDeep: "#3d7dff", flash: "#cfe9ff", shock: "#bfe3ff", rainStreak: "rgba(170,200,235,", puddle: "#162a3e", puddleHi: "#8fc4ee", puddleRim: "#4c7ea8",
-    water: "#3b86c4", waterDeep: "#1f5687", foam: "#eef8ff", soaked: "#6fb4ff" }),
+    water: "#3b86c4", waterDeep: "#1f5687", foam: "#eef8ff", soaked: "#6fb4ff",
+    // an echo bolt (Tim, 2026-12-04, fixes: it should stand out from the bolts): a violet-white core and strands in the Echo
+    // glyph's own violet (glyphs.ts GLYPHS.echo.color), a deeper violet sheath in Standard View
+    echoCore: "#f6efff", echoGlow: "#c9a7ff", echoDeep: "#7a56d0" }),
 });
 // Presentation only (no rule reads it): the rolling puffs, the flash, the rain streaks, Close View's lift and light.
 export const CLOUD_VIEW = Object.freeze({
@@ -104,9 +122,10 @@ export const CLOUD_VIEW = Object.freeze({
   // the hands, in arm reaches from each shoulder, are close-view-hero.ts CLOUD_DANCE_POSE.
   dance: Object.freeze({ poses: Object.freeze(["nw", "ne"]), pop: "up", rise: .1, hold: .45, fall: .25, still: Object.freeze({ hold: .35 }) }),
   // An echo bolt (CLOUDFRONT.echo) is drawn as a bolt, thinner (`width` of a bolt's strokes) and fainter (`alpha`), with no fork,
-  // a smaller impact (`impact` of a bolt's) and flash (`flash` s on the cloud, `light` of the torch's widening); Close View its own
-  // slimmer pale models (cloudfront-view.ts cloudfrontEchoBolt*, cloudfrontEchoArc).
-  echo: Object.freeze({ width: .55, alpha: .75, impact: .7, flash: .18, light: .5 }),
+  // a smaller impact (`impact` of a bolt's) and flash (`flash` s on the cloud, `light` of the torch's widening), in the Echo
+  // violet (CLOUDFRONT.look echoCore / echoGlow / echoDeep); Close View its own slimmer violet-white models (cloudfront-view.ts
+  // cloudfrontEchoBolt*, cloudfrontEchoArc) over a soft violet `glow` on the floor (that times the impact's flash).
+  echo: Object.freeze({ width: .55, alpha: .75, impact: .7, flash: .18, light: .5, glow: 1.6 }),
 });
 export const CLOUD_FIND = Object.freeze({
   v: 1, key: "cloudfront-find:v1", kind: "stormBell", tiers: 40,
@@ -148,7 +167,7 @@ function soak(e, now, s = CLOUDFRONT.rain.soak) { const u = SOAK.get(e) || 0; SO
 
 // ---------------------------------------------------------------- the runtime (game.cloudfront)
 const solid = (rec) => { rec.view.solid = true; return rec; }; // the cloud stands solid in Close View (never faded by the torch, never dithered)
-const freshCloud = (i) => solid(liftedRecord({ i, on: false, mode: "home", x: NaN, y: NaN, z: 0, foe: null, t: 0, life: 0, dartT: 0, linger: 0, born: 0, flash: 0, phase: i * 1.7, hx: 0, hy: 0 }));
+const freshCloud = (i) => solid(liftedRecord({ i, on: false, mode: "home", x: NaN, y: NaN, z: 0, foe: null, t: 0, life: 0, dartT: 0, linger: 0, born: 0, flash: 0, phase: i * 1.7, hx: 0, hy: 0, tempo: 1 }));
 const freshBolt = () => solid(liftedRecord({ on: false, life: 0, max: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, seed: 0, chain: false, echo: false }));
 const freshEcho = () => ({ on: false, wait: 0, cloud: null, foe: null, share: 0 }); // a pending echo bolt (runtime only; never saved)
 const freshPuddle = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, max: 1, zap: 0, seq: 0, used: -1 });
@@ -249,15 +268,25 @@ function sendWave(game, K, now, dir) {
   return true;
 }
 const powerOf = (game, now) => Math.max(0, Number(typeof game.cloudPower === "function" ? game.cloudPower(now) : CLOUDFRONT.damage) || 0);
-// A cloud blow: game.ts cloudBlow (magic; the tool glyphs as Echo strikes and the on-hit Echoes through the pulse gate).
-function blow(game, e, amount, now, stun, x, y) { return typeof game.cloudBlow === "function" ? Number(game.cloudBlow(e, amount, now, stun, x, y)) || 0 : 0; }
+// A cloud blow: game.ts cloudBlow (magic; the tool glyphs' on-hit rules and the on-hit Echoes through the pulse gate). `echo`
+// true only for an echo bolt's blows: those alone are Echo strikes for the glyphs' resonances (glyphs.ts ctx.echo).
+function blow(game, e, amount, now, stun, x, y, echo = false) { return typeof game.cloudBlow === "function" ? Number(game.cloudBlow(e, amount, now, stun, x, y, echo)) || 0 : 0; }
+// The strike tempo for a tool loadout (glyphs.ts hostLoadout(save, "tool")): the product of the tool cooldown multiples of the
+// glyphs in CLOUDFRONT.tempo.glyphs it holds (Swift .75 each), never below `min`. game.ts cloudTempo asks it once per bolt.
+export function strikeTempo(loadout) {
+  const T = CLOUDFRONT.tempo; let k = 1; if (!loadout || typeof loadout.count !== "function") return k;
+  for (const id of T.glyphs) { const m = Number(GLYPHS[id]?.mods?.tool?.cooldown); if (m > 0) for (let n = loadout.count(id); n > 0; n--) k *= m; }
+  return Math.max(T.min, Math.min(1, k));
+}
+const tempoOf = (game) => num(typeof game.cloudTempo === "function" ? game.cloudTempo() : 1, CLOUDFRONT.tempo.min, 1, 1);
 // The pulse gate's answer for foe `e` (game.ts cloudBlow asks): its own icd and budget (CLOUDFRONT.pulse).
 const PROC_AT = new WeakMap();
 export const cloudProc = (game, e, now) => pulseGate(game?.cloudfront, CLOUDFRONT.pulse, PROC_AT, e, now);
 
 // ---------------------------------------------------------------- the bolt
 // The bolt of cloud `c` on foe `e`: the strike, the chain (Soaked: farther and harder), Shock, the puddles' conduction; with Echo
-// glyphs in the tool, its echo bolts queued (CLOUDFRONT.echo). `echo`: the share of an echo bolt (0: the bolt itself).
+// glyphs in the tool, its echo bolts queued (CLOUDFRONT.echo). `echo`: the share of an echo bolt (0: the bolt itself); an echo
+// bolt's blows alone are Echo strikes, and it takes no Soaked damage bonus (`echo.soaked`).
 function strike(game, K, c, e, now, echo = 0) {
   const B = CLOUDFRONT.bolt, Sk = CLOUDFRONT.soaked, E = CLOUDFRONT.echo, scale = echo > 0 ? echo : 1, power = powerOf(game, now) * scale, P = K.picks; for (let i = 0; i < P.length; i++) P[i] = null;
   let n = 0, cur = e; P[n++] = e;
@@ -271,9 +300,9 @@ function strike(game, K, c, e, now, echo = 0) {
   if (echo) { c.flash = Math.max(c.flash, V.flash); K.light = Math.max(K.light, V.light); K.echoBolts = (K.echoBolts + 1) % 1e9; } else { c.flash = .3; K.light = 1; }
   const seq = (K.seq = (K.seq + 1) % 1e9);
   for (let i = 0; i < n; i++) {
-    const q = P[i]; if (!q) continue; const share = i === 0 ? B.share : B.chainShare, amt = power * share * (soaked(q, now) ? Sk.damage : 1);
+    const q = P[i]; if (!q) continue; const share = i === 0 ? B.share : B.chainShare, amt = power * share * (soaked(q, now) && (!echo || E.soaked) ? Sk.damage : 1);
     if (i > 0) { const a = P[i - 1]; boltFx(K, fx(a), fy(a), .5, fx(q), fy(q), .5, true, !!echo); }
-    blow(game, q, amt, now, B.stun, fx(q), fy(q)); shock(q, now);
+    blow(game, q, amt, now, B.stun, fx(q), fy(q), echo > 0); shock(q, now);
     if (!echo || E.conduct) conduct(game, K, q, now, power, seq);
   }
   if (n && typeof game.cloudVolatile === "function") pulseVolatile(game, game.cloudVolatile(), CLOUDFRONT.pulse.volatile, 1, sx, sy, power * B.share, now);
@@ -337,14 +366,14 @@ function tickCloud(game, K, c, t, now) {
     return;
   }
   if (c.mode === "dart") {
-    c.dartT += t; const left = moveTo(c, fx(c.foe), fy(c.foe) - .05, C.dart, t);
-    if (left <= C.reach) { strike(game, K, c, c.foe, now); c.mode = "strike"; c.linger = C.linger; c.t = C.every; }
+    c.dartT += t; const left = moveTo(c, fx(c.foe), fy(c.foe) - .05, C.dart / c.tempo, t);
+    if (left <= C.reach) { strike(game, K, c, c.foe, now); c.tempo = tempoOf(game); c.mode = "strike"; c.linger = C.linger * c.tempo; c.t = C.every * c.tempo; } // Swift: the cycle quickens (CLOUDFRONT.tempo; the dart and the drift home at 1 / tempo the speed)
     else if (c.dartT >= C.maxDart) { c.mode = "back"; c.foe = null; c.t = C.look; }
     return;
   }
   c.t -= t;
   if (c.mode === "strike") { if (c.foe) moveTo(c, fx(c.foe), fy(c.foe) - .05, C.dart, t); c.linger -= t; if (c.linger <= 0) { c.mode = "back"; c.foe = null; } return; }
-  if (moveTo(c, c.hx, c.hy, C.back, t) <= .3) c.mode = "home"; // drifting home
+  if (moveTo(c, c.hx, c.hy, C.back / c.tempo, t) <= .3) c.mode = "home"; // drifting home
 }
 // The awakened rain under the original cloud: Soaked, and the puddles it leaves.
 function tickRain(game, K, t, now) {
