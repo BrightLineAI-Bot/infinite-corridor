@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Hammerfall: heavier, and Echo slaps
+## Release 1165 — Hammerfall: heavier, and Echo slaps
 
 Tim approved two Hammerfall changes on 2026-12-04. First, raise its damage about 40% (it sat 22nd of 26 on one foe with no glyph). Second, with Echo glyphs, show its Echo copies as real slaps: one Echo, a second slap just after the first at 60%; two Echo, a third at 25%, with the same damage shares and timing as before.
 
