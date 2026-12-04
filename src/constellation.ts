@@ -520,6 +520,7 @@ export function awaken(save, slot) {
 function awakenedToolText(item, sentence = false) {
   if (rangedWeapon(item)?.brawlerTool === "great-sweep") return sentence ? "Whatever its blade touches now freezes (with Mirage of Blades, whatever the blades cut); bosses freeze after many touches." : "whatever its blade touches freezes (with Mirage of Blades, the blades too); bosses after many touches";
   if (rangedWeapon(item)?.brawlerTool === "hammerfall") return sentence ? `Clap: ${HAMMER_CLAP.text}.` : `Clap: ${HAMMER_CLAP.text}`;
+  if (rangedWeapon(item)?.cloudfront) return sentence ? "Your own cloud now rains: foes under it are Soaked (lightning chains farther and hits harder on them), puddles carry a bolt to every foe in them, and each tool press also sends a wave of water." : "Rain cloud: your own cloud rains and Soaks foes, puddles carry its bolts, and each tool press also sends a wave";
   return sentence ? "Every shot now fans into three." : "every shot fans into three";
 }
 // The Quandrix Staff's awakening is its own (quandrix-staff.ts QUANDRIX.slam): the held slam replaces the crescent. Every

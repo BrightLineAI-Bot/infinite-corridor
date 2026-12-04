@@ -198,9 +198,17 @@ test('old versions regenerate byte for byte: version-1 compounds and version-1/2
 });
 
 test('generation cost: version 2 placement stays within a small factor of version 1 (and the climb search is bounded)', (t) => {
-  const maps = placed.slice(0, 120).map(([seed, rx, ry, style]) => [seed, rx, ry, style]), time = (V) => { const t0 = performance.now(); for (const [seed, rx, ry, style] of maps) placeCompound(synth(seed, rx, ry), seed, rx, ry, { style }, exitsOpen, null, V); return performance.now() - t0; };
-  time(1); time(2); const v1 = time(1), v2 = time(2), c2 = (() => { const t0 = performance.now(); for (const [seed, X, Y] of corners.slice(0, 60)) for (let q = 0; q < 4; q++) placeCastleQuarter(synth(seed, X, q), seed, X, Y, q, 2); return performance.now() - t0; })(), c3 = (() => { const t0 = performance.now(); for (const [seed, X, Y] of corners.slice(0, 60)) for (let q = 0; q < 4; q++) placeCastleQuarter(synth(seed, X, q), seed, X, Y, q, 3); return performance.now() - t0; })();
-  t.diagnostic(`compounds: v1 ${(v1 / maps.length).toFixed(3)} ms, v2 ${(v2 / maps.length).toFixed(3)} ms a section; castle quarters: v2 ${(c2 / 240).toFixed(3)} ms, v3 ${(c3 / 240).toFixed(3)} ms`);
+  const maps = placed.slice(0, 120).map(([seed, rx, ry, style]) => [seed, rx, ry, style]), clock = (run) => { const t0 = performance.now(); run(); return performance.now() - t0; };
+  const compounds = (V) => () => { for (const [seed, rx, ry, style] of maps) placeCompound(synth(seed, rx, ry), seed, rx, ry, { style }, exitsOpen, null, V); };
+  const castles = (V) => () => { for (const [seed, X, Y] of corners.slice(0, 60)) for (let q = 0; q < 4; q++) placeCastleQuarter(synth(seed, X, q), seed, X, Y, q, V); };
+  // Shared CI runners stall unpredictably (a GC pause or a noisy neighbour once turned 27.8 ms into 97.7 ms), so each
+  // side is warmed once and then timed in interleaved rounds, keeping the best (minimum) round: a stall inflates one
+  // round of one side, never the best of several, while a real regression slows every round of its side.
+  const runs = { v1: compounds(1), v2: compounds(2), c2: castles(2), c3: castles(3) }, best = { v1: Infinity, v2: Infinity, c2: Infinity, c3: Infinity };
+  for (const run of Object.values(runs)) run();
+  for (let round = 0; round < 4; round++) for (const [key, run] of Object.entries(runs)) best[key] = Math.min(best[key], clock(run));
+  const { v1, v2, c2, c3 } = best;
+  t.diagnostic(`compounds: v1 ${(v1 / maps.length).toFixed(3)} ms, v2 ${(v2 / maps.length).toFixed(3)} ms a section; castle quarters: v2 ${(c2 / 240).toFixed(3)} ms, v3 ${(c3 / 240).toFixed(3)} ms (best of 4 rounds)`);
   assert.ok(v2 < v1 * 2 + 30, `compounds ${v1.toFixed(1)} → ${v2.toFixed(1)} ms`); assert.ok(c3 < c2 * 2 + 30, `castles ${c2.toFixed(1)} → ${c3.toFixed(1)} ms`);
   // the search is bounded: a court with no room tries at most `climb.tries` chains and gives up
   const m = synth('X', 0, 0, true), tower = [{ x: 10, y: 10 }], court = [{ x: 9, y: 10 }, { x: 11, y: 10 }]; assert.equal(planTowerClimb(m, tower, court, [], [], 'k'), null);

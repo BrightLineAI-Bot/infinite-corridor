@@ -11,6 +11,7 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
+import { takeShock } from "./cloudfront.ts"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
 import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.ts";
 import { queenEtchScale } from "./machine-queen.ts"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
 import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.ts"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
@@ -249,10 +250,11 @@ export function isMeleeSource(src) {
 export function passiveHit(game, e, actual, now, src = null) {
   if (!e || !(actual > 0) || !Number.isFinite(now)) return;
   const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0, gas = plagued(e, now), asc = asceticTakenScale(e, now) - 1;
-  if (!m && !vuln && !enc && !gas && !(asc > 0)) return;
+  const shk = src && typeof src === "object" && src.cloudfront === true ? 0 : takeShock(e, now); // the Cloudfront's Shock (cloudfront.ts): the next hit not a cloud's takes it
+  if (!m && !vuln && !enc && !gas && !(asc > 0) && !(shk > 0)) return;
   const reflected = !!src && typeof src === "object" && src.aegisReflected === true; // Power Aegis: a blow sent back (game.ts reflectBlow, turnShot)
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
-  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0); // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
+  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
   if (m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now) bonus += melee ? POWER_AEGIS.bonus : src && typeof src === "object" && src.glyphHost === "tool" ? POWER_AEGIS.toolBonus : 0; // Power Aegis
