@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1154 (this merge, #828); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1155 (this merge, #829); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1155 | Claude | claude/tools-split-2 / #829 | tools leave game.ts (part 2): Great Sweep, Mirage of Blades, Hammerfall's press and startup | Merged (#829); preview follows. |
 | 1154 | Claude | claude/tools-split-1 / #828 | tools leave game.ts (part 1): the Carbine and Hammerfall's golem and clap | Merged (#828); preview follows. |
 | 1153 | Claude | claude/cloudfront-echo-bolts / #827 | Cloudfront echo bolts replace the split pulse | Merged (#827); preview follows. |
 | 1152 | Claude | claude/cloudfront-dance / #826 | the Cloudfront's dance, remote and Echo pulse; tool button only | Merged (#826); preview follows. |
