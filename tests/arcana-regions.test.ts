@@ -32,8 +32,9 @@ test('the region table: every home is a known set with a compass sector, inside 
     if (THREADS[id]) { const bands = [THREADS[id].band, ...Object.values(THREADS[id].shared || {}).flat()]; for (let d = h.from; d <= h.to; d++) assert.ok(bands.some((b) => THREAD_BANDS[b][0] <= d && d <= THREAD_BANDS[b][1]), `${id}'s home lies inside its bands (${d})`); assert.equal(h.home, undefined, 'threads keep the budget; no rate of their own'); }
     else assert.ok(h.home > h.stray && h.stray > 0, `${id}: likelier at home, never fenced`);
     assert.match(arcanaHint(id), new RegExp(`^${ARCANA_REGIONS.words[h.toward]} of the Refuge, ${h.from} to ${h.to} sections out$`)); }
-  for (const id of THREAD_ORDER) if (THREADS[id].band === 'beyond' && id !== 'biscuits') { assert.equal(ARCANA_REGIONS.sets[id], undefined, `${id}: the far realms are its region`); assert.equal(arcanaHint(id), null); }
+  for (const id of THREAD_ORDER) if (THREADS[id].band === 'beyond' && id !== 'biscuits' && id !== 'swallows') { assert.equal(ARCANA_REGIONS.sets[id], undefined, `${id}: the far realms are its region`); assert.equal(arcanaHint(id), null); }
   assert.ok(ARCANA_REGIONS.sets.biscuits.from >= FAR_REALMS.start, 'story version 10: Biscuits for a Wake, the first far thread with a home, keeps it inside the far realms');
+  assert.ok(ARCANA_REGIONS.sets.swallows.from >= FAR_REALMS.start, 'story version 12: the Swallows of Withy Fen, the second, keeps it inside the far realms');
   for (const id of THREAD_ORDER) if (THREADS[id].band !== 'beyond') assert.ok(ARCANA_REGIONS.sets[id], `${id} has a home`);
   // A diagonal is a quadrant; a cardinal point is the Reading's compass quarter. From 2026-11-11 (Tim) a home's distance is
   // straight-line from the Refuge: the ferry's home is the north quarter from 7 to 18 out as the crow flies.
