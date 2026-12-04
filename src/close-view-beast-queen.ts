@@ -27,13 +27,19 @@ const hex = (s) => parseInt(s.slice(1), 16);
 export const QUEEN_RIG = Object.freeze({
   closeViewScale: 1,
   // her proportions (model units; the root bone carries the standard view's scale): hips .74 up, a long body, long arms
-  hip: .74, thigh: .33, shin: .33, cannon: .2, hipWidth: .085, shoulderWidth: .16, upper: .37, fore: .36, hand: .13, crouchDrop: .26,
-  walk: Object.freeze({ stride: .62, stance: .6 }), settle: 6, stepAt: .08, stepTime: .26, turnRate: 5, attackTurnRate: 10, footLift: .11, bob: .012,
+  hip: .74, thigh: .33, shin: .33, cannon: .2, hipWidth: .085, shoulderWidth: .16, upper: .37, fore: .36, hand: .13, crouchDrop: .26, rise: .3, bow: .3, /* rise (pass 10): a negative crouch (her tall rest) lifts the hips this much a unit, the legs near straight; bow (pass 11): the mask's rest tilt, face down under the upright crest like a statue's gaze */
+  walk: Object.freeze({ stride: .62, stance: .6 }), settle: 6, stepAt: .08, stepTime: .4, turnRate: 3.4, attackTurnRate: 10, footLift: .08, bob: .005,
   blendMs: 120, deathMs: 2600, hitMs: 300, breathe: .012,
   seg: Object.freeze({ body: Object.freeze({ full: 14, balanced: 10, low: 6 }), limb: Object.freeze({ full: 9, balanced: 7, low: 5 }) }),
   crest: Object.freeze({ rays: Object.freeze({ full: 9, balanced: 7, low: 5 }), ring: .19, long: .46, short: .19, spread: 2.5 }),
 });
 const G0 = QUEEN_RIG, A = QUEEN_ART;
+// The cuirass's bust forms (pass 8): where each sits on the chest (forward, side, height), its radii (forward, across, up), how far it turns out and down.
+// The neck's length past the first build (pass 10, a long neck carrying the crest): the head, jaw and crest stand this much higher.
+const NECK = .12;
+// The mantle's plates (pass 10): cape [forward, side, height, length, width] from the chest; train [length, width] from the hips.
+const MANTLE = Object.freeze({ cape: [[-.07, .08, 1.3, .62, .14], [-.09, .05, 1.26, .5, .12]], train: [[.46, .2], [.36, .16]] });
+const CUIRASS = Object.freeze({ at: (sd) => [.115, sd * .06, 1.165], r: [.105, .075, .084], turn: .32, droop: .22 }); // pass 9: fuller
 const KEYS = ["lean", "crouch", "curl", "reach", "head", "jaw", "wide", "aN0", "aN1", "aF0", "aF1"], K = KEYS.length;
 const KI = Object.freeze(Object.fromEntries(KEYS.map((k, i) => [k, i])));
 const vec = (p) => Float64Array.from(KEYS.map((k) => k === "aN0" ? p.aN[0] : k === "aN1" ? p.aN[1] : k === "aF0" ? p.aF[0] : k === "aF1" ? p.aF[1] : p[k] || 0));
@@ -44,7 +50,7 @@ const DEAD_VEC = vec({ ...QUEEN_POSES.fistSlam, lean: .9, crouch: 1, head: .6, j
 const B0 = (() => {
   const W = {}, out = [], add = (name, parent, w) => { W[name] = w; const p = parent ? W[parent] : [0, 0, 0]; out.push({ name, parent, at: [w[0] - p[0], w[1] - p[1], w[2] - p[2]] }); };
   add("root", null, [0, 0, 0]); add("pelvis", "root", [0, 0, G0.hip]); add("spine", "pelvis", [.01, 0, .95]); add("chest", "spine", [.03, 0, 1.18]);
-  add("neck", "chest", [.05, 0, 1.33]); add("head", "neck", [.08, 0, 1.5]); add("jaw", "head", [.1, 0, 1.47]); add("crest", "head", [.03, 0, 1.55]);
+  add("neck", "chest", [.05, 0, 1.33]); add("head", "neck", [.08, 0, 1.5 + NECK]); add("jaw", "head", [.1, 0, 1.47 + NECK]); add("crest", "head", [.03, 0, 1.55 + NECK]);
   let tx = -.08, tz = .72; add("tail1", "pelvis", [tx, 0, tz]); for (let i = 2; i <= 6; i++) { tx -= .11; tz -= i < 4 ? .02 : -.01; add("tail" + i, "tail" + (i - 1), [tx, 0, tz]); }
   for (const [side, s] of [["L", -1], ["R", 1]]) {
     const sy = s * G0.shoulderWidth, sz = 1.25;
@@ -79,28 +85,37 @@ function buildQueen(tier) {
     for (let k = 0; k <= 4; k++) { const th = -Math.PI * .45 + Math.PI * .9 * k / 4; pts.push([f0 + Math.cos(th) * rz * 1.08, Math.sin(th) * rx * 1.08, u - Math.abs(Math.sin(th)) * .03]); }
     B.color(C.plate).loft({ seg: 4, minSeg: 4, up: [0, 0, 1], sections: pts.map((p) => ({ at: p, rx: .012, rz: .008, bones: [bone, bone, 0] })) }); }
   // the breastplate and the pelvis plate: smooth porcelain shells
-  B.bone("chest").color(C.plate).ellipsoid({ at: at("chest", [.1, 0, 1.24]), radius: [.05, .13, .07], rings: low ? 3 : 5, seg: low ? 6 : 10 });
+  // the cuirass (pass 8, Tim 2026-12-04: "a little bit more busty"): a sculpted porcelain breastplate, the bust two full rounded forms
+  // set a little apart and turned out, over a collar plate; a statue's armour, not a body
+  B.bone("chest").color(C.plate).ellipsoid({ at: at("chest", [.075, 0, 1.25]), radius: [.04, .12, .05], rings: low ? 2 : 4, seg: low ? 5 : 9 });
+  for (const sd of [-1, 1]) B.bone("chest").color(C.plate).ellipsoid({ at: at("chest", CUIRASS.at(sd)), radius: CUIRASS.r, F: [1, sd * CUIRASS.turn, -CUIRASS.droop], rings: low ? 3 : 5, seg: low ? 6 : 10 });
+  if (!low) B.bone("chest").color(C.seam, E_SEAM).ellipsoid({ at: at("chest", [.1, 0, 1.12]), radius: [.006, .1, .006], rings: 2, seg: 4 }); // the red seam under the bust
   B.bone("pelvis").color(C.plate).ellipsoid({ at: at("pelvis", [.03, 0, .72]), radius: [.08, .14, .08], rings: low ? 3 : 4, seg: low ? 6 : 9 });
   // the spine: a row of plates down the back, each with a red seam (emissive) under its edge
   for (let i = 0; i < (low ? 4 : 7); i++) { const u = .78 + i * (low ? .14 : .085), bone = u > 1.1 ? "chest" : u > .9 ? "spine" : "pelvis";
     B.bone(bone).color(i % 2 ? C.plateShade : C.plate).ellipsoid({ at: at(bone, [-.08, 0, u]), radius: [.03, .05, .035], rings: 2, seg: low ? 5 : 6 });
     if (!low) B.color(C.seam, E_SEAM).ellipsoid({ at: at(bone, [-.07, 0, u - .04]), radius: [.012, .035, .006], rings: 2, seg: 4 }); }
+  // the mantle (pass 10): stiff porcelain plates falling from the shoulders down her back like a cape, and a train from the hips
+  if (!low) { for (const s of [-1, 1]) for (let i = 0; i < MANTLE.cape.length; i++) { const [f, side, z, len, w] = MANTLE.cape[i];
+      B.bone("chest").color(i % 2 ? C.plateShade : C.plate).slab({ at: at("chest", [f, s * side, z]), F: [-.28 - i * .08, s * .1, -1], U: [-.55, s, 0], thick: .012, points: [[0, -w * .5], [0, w * .5], [len * .7, w * .62], [len, w * .1], [len, -w * .2]] }); }
+    for (let i = 0; i < MANTLE.train.length; i++) { const [len, w] = MANTLE.train[i];
+      B.bone("pelvis").color(i % 2 ? C.plate : C.plateShade).slab({ at: at("pelvis", [-.1, 0, .76 - i * .02]), F: [-.6 - i * .35, 0, -1], U: [0, 1, 0], thick: .012, points: [[0, -w * .5], [0, w * .5], [len * .75, w * .45], [len, 0], [len * .75, -w * .45]] }); } }
   // the shoulders: rounded pauldrons
   for (const s of [-1, 1]) B.bone("chest").color(C.plate).ellipsoid({ at: at("chest", [.03, s * (G0.shoulderWidth + .01), 1.28]), radius: [.07, .06, .05], rings: low ? 2 : 4, seg: low ? 5 : 8 });
   // the neck: segmented, sinew between porcelain rings
-  B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[.045, 1.3, .045, .04, "chest"], [.06, 1.38, .035, .032, "neck"], [.075, 1.46, .032, .03, "neck", "head", .5], [.085, 1.52, .03, .03, "head"]].map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })) });
-  if (!low) for (let i = 0; i < 3; i++) { const u = 1.35 + i * .05; B.bone("neck").color(C.plate).lathe({ at: at("neck", [.06 + i * .008, 0, u]), F: [.15, 0, 1], rings: [[-.01, .042], [.01, .042]], seg: 7 }); }
+  B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[.045, 1.3, .045, .04, "chest"], [.06, 1.38 + NECK * .4, .035, .032, "neck"], [.075, 1.46 + NECK * .8, .03, .028, "neck", "head", .5], [.085, 1.52 + NECK, .03, .03, "head"]].map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })) });
+  if (!low) for (let i = 0; i < 3; i++) { const u = 1.35 + i * (.05 + NECK / 3); B.bone("neck").color(C.plate).lathe({ at: at("neck", [.06 + i * .008, 0, u]), F: [.15, 0, 1], rings: [[-.01, .042], [.01, .042]], seg: 7 }); }
   // the head: an elongated eyeless skull, long at the chin, angled forward and down; a dark seam down the face, a faint red glow under it
-  B.bone("head").color(C.plate).ellipsoid({ at: at("head", [.14, 0, 1.52]), radius: [.17, .07, .075], F: [.85, 0, -.5], rings: low ? 4 : 6, seg: low ? 7 : 12 });
-  B.color(C.plateShade).ellipsoid({ at: at("head", [.04, 0, 1.56]), radius: [.07, .065, .07], rings: low ? 3 : 4, seg: low ? 6 : 9 });
-  B.color(C.seamDark).ellipsoid({ at: at("head", [.2, 0, 1.5]), radius: [.11, .004, .012], F: [.85, 0, -.5], U: [.5, 0, .85], rings: 2, seg: 4 });
-  if (!low) B.color(C.seam, E_SEAM).ellipsoid({ at: at("head", [.16, 0, 1.535]), radius: [.06, .03, .01], F: [.85, 0, -.5], U: [.5, 0, .85], rings: 2, seg: 5 });
+  B.bone("head").color(C.plate).ellipsoid({ at: at("head", [.14, 0, 1.52 + NECK]), radius: [.17, .07, .075], F: [.85, 0, -.5], rings: low ? 4 : 6, seg: low ? 7 : 12 });
+  B.color(C.plateShade).ellipsoid({ at: at("head", [.04, 0, 1.56 + NECK]), radius: [.07, .065, .07], rings: low ? 3 : 4, seg: low ? 6 : 9 });
+  B.color(C.seamDark).ellipsoid({ at: at("head", [.2, 0, 1.5 + NECK]), radius: [.11, .004, .012], F: [.85, 0, -.5], U: [.5, 0, .85], rings: 2, seg: 4 });
+  if (!low) B.color(C.seam, E_SEAM).ellipsoid({ at: at("head", [.16, 0, 1.535 + NECK]), radius: [.06, .03, .01], F: [.85, 0, -.5], U: [.5, 0, .85], rings: 2, seg: 5 });
   // the jaw: a long plate under the face, hinged at the back (its own bone), a dark mouth and pale teeth inside
-  B.bone("jaw").color(C.plateShade).ellipsoid({ at: at("jaw", [.18, 0, 1.43]), radius: [.13, .05, .025], F: [.85, 0, -.5], rings: low ? 3 : 4, seg: low ? 6 : 8 });
-  B.color(C.sinewDark).ellipsoid({ at: at("jaw", [.17, 0, 1.455]), radius: [.11, .035, .012], F: [.85, 0, -.5], rings: 2, seg: low ? 5 : 6 });
-  if (full) for (let i = 0; i < 4; i++) for (const s of [-1, 1]) B.color(C.plate).lathe({ at: at("jaw", [.1 + i * .045, s * .03, 1.47 - i * .026]), F: [0, 0, 1], rings: [[0, .006], [.022, .001]], seg: 3, caps: false });
+  B.bone("jaw").color(C.plateShade).ellipsoid({ at: at("jaw", [.18, 0, 1.43 + NECK]), radius: [.13, .05, .025], F: [.85, 0, -.5], rings: low ? 3 : 4, seg: low ? 6 : 8 });
+  B.color(C.sinewDark).ellipsoid({ at: at("jaw", [.17, 0, 1.455 + NECK]), radius: [.11, .035, .012], F: [.85, 0, -.5], rings: 2, seg: low ? 5 : 6 });
+  if (full) for (let i = 0; i < 4; i++) for (const s of [-1, 1]) B.color(C.plate).lathe({ at: at("jaw", [.1 + i * .045, s * .03, 1.47 + NECK - i * .026]), F: [0, 0, 1], rings: [[0, .006], [.022, .001]], seg: 3, caps: false });
   // the aureole (crest bone): a thin porcelain ring in the (r, u) plane behind the head, and its blades: flat, long, fanned over the top
-  { B.bone("crest"); const CR = G0.crest, n = CR.rays[tier], R0 = CR.ring, cz = 1.6, cf = -.02, ring = [];
+  { B.bone("crest"); const CR = G0.crest, n = CR.rays[tier], R0 = CR.ring, cz = 1.6 + NECK, cf = -.02, ring = [];
     for (let k = 0; k <= (low ? 8 : 14); k++) { const a = Math.PI * (-.22 + 1.44 * k / (low ? 8 : 14)); ring.push([cf, Math.cos(a) * R0, cz + Math.sin(a) * R0]); }
     B.color(C.plate).loft({ seg: 4, minSeg: 4, up: [1, 0, 0], sections: ring.map((p) => ({ at: p, rx: .014, rz: .014, bones: ["crest", "crest", 0] })) });
     if (!low) B.color(C.seam, E_SEAM).loft({ seg: 4, minSeg: 4, up: [1, 0, 0], sections: ring.slice(1, -1).map((p) => ({ at: [p[0] + .012, p[1], p[2]], rx: .005, rz: .005, bones: ["crest", "crest", 0] })) });
@@ -154,15 +169,15 @@ function poseQueen(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit) {
   resetPose(P);
   setEuler(P, BI.root, yaw, 0, 0); P.scl[BI.root] = S; resolveBone(P, BI.root, x, y, z);
   const lean = V[KI.lean] + (dead ? .4 * smooth(death / .4) : 0), crouch = clamp01(V[KI.crouch]), breathe = reduce ? 0 : Math.sin(t * 1.6) * G0.breathe;
-  setOffset(P, BI.pelvis, 0, 0, -crouch * G0.crouchDrop - moving * G0.bob * (.5 - .5 * Math.cos(cyc * 2)) + breathe - (dead ? .45 * smooth(death / .5) : 0));
+  setOffset(P, BI.pelvis, 0, 0, -crouch * G0.crouchDrop + Math.max(0, -V[KI.crouch]) * G0.rise - moving * G0.bob * (.5 - .5 * Math.cos(cyc * 2)) + breathe - (dead ? .45 * smooth(death / .5) : 0));
   setEuler(P, BI.pelvis, reduce ? 0 : moving * .05 * Math.sin(cyc), lean * .45, 0); resolveBone(P, BI.pelvis);
   setEuler(P, BI.spine, 0, lean * .3 + .06 * hit, 0); resolveBone(P, BI.spine);
   setEuler(P, BI.chest, reduce ? 0 : -moving * .06 * Math.sin(cyc), lean * .25, -hit * .1 * tr.hitSide); resolveBone(P, BI.chest);
   const head = V[KI.head];
   setEuler(P, BI.neck, 0, head * .35 - lean * .3, 0); resolveBone(P, BI.neck);
-  setEuler(P, BI.head, 0, head * .45 - lean * .2, 0); resolveBone(P, BI.head);
+  setEuler(P, BI.head, 0, head * .45 - lean * .2 + G0.bow, 0); resolveBone(P, BI.head);
   setEuler(P, BI.jaw, 0, -.6 * clamp01(V[KI.jaw]), 0); resolveBone(P, BI.jaw); // its plate opens down and back
-  setEuler(P, BI.crest, 0, -head * .5 + lean * .15, 0); resolveBone(P, BI.crest); // the aureole stays upright behind the head
+  setEuler(P, BI.crest, 0, -head * .5 + lean * .15 - G0.bow, 0); resolveBone(P, BI.crest); // the aureole stays upright behind the head
   // arms: shoulder angle (0 hanging, + forward) and elbow, from the standard view's table; a little swing as she walks
   for (const [sd, a1, a2] of [["R", V[KI.aN0], V[KI.aN1]], ["L", V[KI.aF0], V[KI.aF1]]]) { const sw = reduce ? 0 : moving * .25 * Math.sin(cyc + (sd === "L" ? Math.PI : 0));
     setEuler(P, BI["arm" + sd], 0, -(a1 + sw) - lean * .2, (sd === "L" ? -1 : 1) * .12); resolveBone(P, BI["arm" + sd]);

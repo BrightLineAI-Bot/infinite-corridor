@@ -18,8 +18,10 @@ export const QUEEN_ART = Object.freeze({
   sinew: "#8e1020", sinewLit: "#c21a2e", sinewDark: "#4c0710", seam: "#ff3b4e", seamHot: "#ffd0d4", seamDark: "#3a0a10",
   acid: "#c4f53a", acidDeep: "#5f8c12", acidFoam: "#efffbf", mist: "rgba(190,24,40,", shard: "#f5f1ec",
   // proportions in units of her scaled tile (u): her height to the top of the aureole is about 2.7 u
-  hip: 1.02, thigh: .46, shin: .46, cannon: .27, torso: .9, neck: .28, upper: .52, fore: .5, hand: .2, claw: .2,
-  tail: { n: 11, len: .14, w0: .1 }, crest: { ring: .27, rays: 9, long: .5, short: .22, spread: 2.3 },
+  hip: 1.02, thigh: .46, shin: .46, cannon: .27, torso: .9, neck: .4, /* pass 10: a long neck carrying the crest */ upper: .52, fore: .5, hand: .2, claw: .2,
+  tail: { n: 11, len: .14, w0: .1 },
+  // the mantle (pass 10): stiff porcelain plates falling from the shoulders down her back, and a train of them from the hips
+  mantle: { cape: [[.98, .62, .24], [.9, .74, .2], [.8, .84, .16]], train: [[.78, .2], [.74, .16], [.7, .13]] }, crest: { ring: .27, rays: 9, long: .5, short: .22, spread: 2.3 },
 });
 const A = QUEEN_ART;
 
@@ -27,7 +29,7 @@ const A = QUEEN_ART;
 // lean (forward tilt, rad), crouch (0..1), near arm [shoulder, elbow] and far arm (rad, 0 = hanging, + = forward), tail curl, tail
 // reach, head tilt (+ = down/forward), jaw (0..1), legs apart (0..1).
 export const QUEEN_POSES = {
-  idle: { lean: .06, crouch: 0, aN: [.18, .55], aF: [.08, .5], curl: .1, reach: 1, head: .05, jaw: 0, wide: .2 },
+  idle: { lean: -.04, crouch: -.36, aN: [-.3, .5], aF: [-.16, .4], curl: .08, reach: 1, head: -.06, jaw: 0, wide: .12 }, // pass 9-10: she stands tall and still, legs near straight, arms held back from the cuirass, the long mask bowed a little under the crest (a queen at rest, not a crouching beast)
   clawWind: { lean: .28, crouch: .18, aN: [-2.1, 1.3], aF: [.5, .7], curl: .12, reach: 1, head: .15, jaw: .2, wide: .5 },
   claw: { lean: .42, crouch: .22, aN: [1.55, .2], aF: [-.9, .9], curl: .05, reach: 1, head: .2, jaw: .35, wide: .6 },
   grabWind: { lean: .22, crouch: .3, aN: [-1.4, .9], aF: [.3, .6], curl: .12, reach: 1, head: .1, jaw: .2, wide: .6 },
@@ -63,7 +65,7 @@ function eased(e, now) {
   const T = queenPoseTarget(e), d = e.queenDraw && typeof e.queenDraw === "object" ? e.queenDraw : (e.queenDraw = { t: now, lean: T.lean, crouch: T.crouch, curl: T.curl, reach: T.reach, head: T.head, jaw: T.jaw, wide: T.wide, aN0: T.aN[0], aN1: T.aN[1], aF0: T.aF[0], aF1: T.aF[1] });
   const dt = Math.max(0, Math.min(.1, ((Number(now) || 0) - (Number(d.t) || 0)) / 1000)); d.t = now;
   const fast = e.queenPose === "claw" || e.queenPose === "frenzySlam" || e.queenPose === "lunge" || e.queenPose === "fistSlam" || e.queenPose === "tailStab" || e.queenPose === "grabLunge" || e.queenPose === "tailSweep";
-  const k = 1 - Math.exp(-dt * (fast ? 28 : 9));
+  const k = 1 - Math.exp(-dt * (fast ? 28 : e.queenPose ? 9 : 4.5)); // back to rest slowly: she settles like a statue (pass 11)
   for (const key of KEYS) d[key] += (T[key] - d[key]) * k;
   d.aN0 += (T.aN[0] - d.aN0) * k; d.aN1 += (T.aN[1] - d.aN1) * k; d.aF0 += (T.aF[0] - d.aF0) * k; d.aF1 += (T.aF[1] - d.aF1) * k;
   return d;
@@ -111,6 +113,7 @@ export function drawQueenBody(ctx, e, k, b, u, flip, now, { reduce = false, alph
   // the tail, behind everything: from the pelvis back and up, its segments plates on sinew, its blade at the end
   tailPoints(d, u, t, reduce);
   drawTail(ctx, u, d, glow);
+  mantle(ctx, u, d, glow);
   // the far leg and arm, darker
   leg(ctx, u, d, -1, step, true);
   at(SH, CH.x - .03 * u, CH.y + .06 * u); arm(ctx, u, d.aF0, d.aF1, true, d, glow);
@@ -120,6 +123,21 @@ export function drawQueenBody(ctx, e, k, b, u, flip, now, { reduce = false, alph
   head(ctx, u, d, glow, t);
   at(SH, CH.x + .04 * u, CH.y + .08 * u); arm(ctx, u, d.aN0, d.aN1, false, d, glow);
   ctx.restore();
+}
+// The mantle: long tapering porcelain plates layered down her back from the shoulders (a stiff cape), and a train of shorter ones
+// trailing behind from the hips toward the ground. Drawn behind the body. Each plate: [top along the torso, length (u), width (u)].
+function mantle(ctx, u, d, glow) {
+  const ux = CH.x - HIP.x, uy = CH.y - HIP.y, m = Math.hypot(ux, uy) || 1, ax = ux / m, ay = uy / m, bx = ay, by = -ax; // b: toward her back
+  const M = A.mantle; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .016);
+  const plate = (x0, y0, dx, dy, len, w, shade) => { const ex = x0 + dx * len, ey = y0 + dy * len, px = -dy, py = dx;
+    ctx.fillStyle = shade; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .016); ctx.beginPath(); ctx.moveTo(x0 + px * w * .5, y0 + py * w * .5); ctx.quadraticCurveTo(x0 + dx * len * .6 + px * w * .62, y0 + dy * len * .6 + py * w * .62, ex + px * w * .08, ey + py * w * .08);
+    ctx.lineTo(ex - px * w * .02, ey - py * w * .02); ctx.quadraticCurveTo(x0 + dx * len * .55 - px * w * .3, y0 + dy * len * .55 - py * w * .3, x0 - px * w * .3, y0 - py * w * .3); ctx.closePath(); ctx.fill(); ctx.stroke(); return [ex, ey]; };
+  // the cape: down and a little back, the outer layers longer
+  for (let i = M.cape.length - 1; i >= 0; i--) { const [al, len, w] = M.cape[i], x0 = HIP.x + ux * al + bx * .2 * u, y0 = HIP.y + uy * al + by * .2 * u, dx = -ax * .9 + bx * (.34 + i * .08), dy = -ay * .9 + by * (.34 + i * .08), dm = Math.hypot(dx, dy) || 1;
+    const [ex, ey] = plate(x0, y0, dx / dm, dy / dm, len * u, w * u, i % 2 ? A.plateShade : A.plate); if (glow > 0 && i === 0) seamLine(ctx, x0 + bx * .01 * u, y0 + by * .01 * u, x0 + (ex - x0) * .5, y0 + (ey - y0) * .5, u, glow * .25); }
+  // the train: from the back of the hips, falling behind toward the ground
+  for (let i = M.train.length - 1; i >= 0; i--) { const [len, w] = M.train[i], x0 = HIP.x + bx * .1 * u, y0 = HIP.y + by * .1 * u + i * .02 * u, a = .2 + i * .16, dx = -ax * Math.cos(a) + bx * Math.sin(a), dy = -ay * Math.cos(a) + by * Math.sin(a), dm = Math.hypot(dx, dy) || 1;
+    plate(x0, y0, dx / dm, dy / dm, len * u * (1 + i * .12), w * u, i % 2 ? A.plate : A.plateShade); }
 }
 function tailPoints(d, u, t, reduce) {
   const n = A.tail.n, sway = reduce ? 0 : Math.sin(t * 1.3) * .05;
@@ -196,9 +214,9 @@ function torso(ctx, u, d, glow, t) {
   for (let i = 0; i < 5; i++) { const al = .5 + i * .11, w = .025 + i * .004;
     let p = pt(al, -.13); const x0 = p.x, y0 = p.y; p = pt(al + .07, .05); const x1 = p.x, y1 = p.y; p = pt(al + .02, .2); const x2 = p.x, y2 = p.y;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.lineWidth = Math.max(2, (w + .01) * u); ctx.strokeStyle = A.outline; ctx.stroke(); ctx.lineWidth = Math.max(1, w * u); ctx.strokeStyle = A.plate; ctx.stroke(); }
-  // the breastplate: a smooth porcelain shell high on the chest
-  ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .018);
-  ctx.beginPath(); q = pt(1.07, -.05); ctx.moveTo(q.x, q.y); q = pt(1.04, .16); ctx.lineTo(q.x, q.y); const bx = q.x, by = q.y; q = pt(.84, .22); ctx.quadraticCurveTo(bx + nx * .02 * u, by + ny * .02 * u, q.x, q.y); q = pt(.8, .02); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // the cuirass (pass 8, Tim 2026-12-04: "a little bit more busty in the chest"): a sculpted porcelain breastplate, the bust a full
+  // rounded form like a statue's armour, its far side a shade behind; a red seam under it, a cold highlight along its upper curve
+  cuirass(ctx, u, pt, nx, ny, glow);
   // the pelvis plate
   ctx.beginPath(); q = pt(.05, -.18); ctx.moveTo(q.x, q.y); q = pt(.24, -.06); ctx.lineTo(q.x, q.y); q = pt(.14, .18); ctx.lineTo(q.x, q.y); q = pt(-.08, .13); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
   // the spine: a row of segment plates down the back, a red seam between each
@@ -211,6 +229,23 @@ function torso(ctx, u, d, glow, t) {
   const nx0 = CH.x + nx * .02 * u, ny0 = CH.y + ny * .02 * u;
   limb(ctx, nx0, ny0, NK.x, NK.y, .055 * u, .04 * u, u, false, false);
   for (let i = 1; i <= 3; i++) { const k = i / 4, x = nx0 + (NK.x - nx0) * k, y = ny0 + (NK.y - ny0) * k; ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.beginPath(); ctx.ellipse(x, y, .05 * u, .022 * u, Math.atan2(NK.y - ny0, NK.x - nx0) + Math.PI / 2, 0, TAU); ctx.fill(); ctx.stroke(); }
+}
+const CU = { neck: [1.07, .12], ctl: [1.01, .33], apex: [.9, .37], ctl2: [.785, .38], under: [.75, .17], back: [.79, -.02], top: [1.09, -.05], far: [.035, -.05] };
+function cuirass(ctx, u, pt, nx, ny, glow) {
+  const P = (a) => { const q = pt(a[0], a[1]); return [q.x, q.y]; };
+  const shape = (da, ds) => { const o = (a) => P([a[0] + da, a[1] + ds]); const t = o(CU.top), n = o(CU.neck), c = o(CU.ctl), ap = o(CU.apex), c2 = o(CU.ctl2), un = o(CU.under), bk = o(CU.back);
+    ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.lineTo(n[0], n[1]); ctx.quadraticCurveTo(c[0], c[1], ap[0], ap[1]); ctx.quadraticCurveTo(c2[0], c2[1], un[0], un[1]); ctx.lineTo(bk[0], bk[1]); ctx.closePath(); };
+  ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .018);
+  ctx.fillStyle = A.plateShade; shape(CU.far[0], CU.far[1]); ctx.fill(); ctx.stroke(); // the far side, a shade behind
+  ctx.fillStyle = A.plate; shape(0, 0); ctx.fill(); ctx.stroke();
+  // the underside's shadow and a red seam where the plate meets the sinew
+  const un = P(CU.under), ap = P(CU.apex), c2 = P(CU.ctl2);
+  ctx.strokeStyle = A.plateDeep; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo(ap[0], ap[1]); ctx.quadraticCurveTo(c2[0], c2[1], un[0], un[1]); ctx.stroke();
+  if (glow > 0) { const a2 = P([.77, .1]); seamLine(ctx, un[0], un[1], a2[0], a2[1], u, glow * .5); }
+  // the highlight: a thin cold line along the upper curve, and a gentle sternum ridge
+  const n = P([1.04, .15]), c = P([.99, .3]), h = P([.92, .33]);
+  ctx.strokeStyle = "#fffaf4"; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); ctx.moveTo(n[0], n[1]); ctx.quadraticCurveTo(c[0], c[1], h[0], h[1]); ctx.stroke();
+  const r0 = P([1.05, .06]), r1 = P([.82, .08]); ctx.strokeStyle = A.plateShade; ctx.lineWidth = Math.max(1, u * .01); ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.lineTo(r1[0], r1[1]); ctx.stroke();
 }
 function head(ctx, u, d, glow, t) {
   // the face points along hl (0 = up): an elongated, eyeless porcelain mask, long at the chin; the jaw hinges open for the bite and spit
