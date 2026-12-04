@@ -14,7 +14,7 @@ import { echoEvent } from "./echoes.ts";
 import { echoPlan } from "./glyphs.ts";
 import { hashSeed } from "./random.ts";
 import { primaryCarryKind, rangedWeapon } from "./items.ts";
-import { TOOL_PRESS, awakenedFan, echoShotTimers } from "./tool-kit.ts";
+import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.ts";
 
 // Close View's delayed tool use (playerRuntime.pendingToolUse, v1): what a prepared shot or effect carries over a startup and a save.
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
@@ -105,7 +105,7 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
     damage: Math.round(
       // Release 529: a physical shot adds the melee bonus and armor's blow bonus; magic shots the magic bonus and spell damage.
       // Tim 2026-11-12: the bonus reads the tool's own scaling stat (items.ts TOOL_SCALING; the Needle Caster is Finesse now).
-      game.toolMight() /* 2026-11-29: Might Mastery (the Rift Bombard) */ * (weapon.damage + game.toolBonus(weapon.damageType === "physical" ? "melee" : "magic", derived)) * (weapon.damageType === "magic" ? 1 + game.armorBonus().spellDamage : 1 + game.armorBonus().attackDamage) * // release 335: armor Ignite on magic shots only
+      game.toolMight() /* 2026-11-29: Might Mastery (the Rift Bombard) */ * (weapon.damage + game.toolBonus(weapon.damageType === "physical" ? "melee" : "magic", derived)) * (weapon.share ?? 1) /* items.ts RANGED_WEAPONS `share` */ * (weapon.damageType === "magic" ? 1 + game.armorBonus().spellDamage : 1 + game.armorBonus().attackDamage) * // release 335: armor Ignite on magic shots only
         (weapon.damageType === "magic" && game.magicBuffRemaining > 0
           ? 1.4
           : 1),
@@ -133,7 +133,7 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
   if (!delayed&&cloneEligible /* release 503: the Shadow Boxing echo only swings */) { const at = clonePosition(game.player, game.shadowClone), cd = game.cloneAimFrom(at) || d; preparedProjectiles.push({ ...shot, id: `${shot.id}-shadow`, x: at.x + .5 + cd.x * .35, y: at.y + .45 + cd.y * .35, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share)), glyphHost: null, shadow: true }); } // release 365; 387: at the locked target
   const plan = echoPlan(glyphs);
   if(!delayed)echoEvent(game, "shot", now, { shot });
-  if (game.save.equipment.secondary?.awakened) awakenedFan(preparedProjectiles, shot); // awakened tool: a three-shot fan (tool-kit.ts)
+  if (game.save.equipment.secondary?.awakened) awakenedFan(preparedProjectiles, shot, awakenedFanShare(weapon.name)); // awakened tool: a three-shot fan (tool-kit.ts)
   const great = arcWaveEcho(shot, cone); // tool-forms.ts ARC_WAVE_ECHO: with Arc Wave each Echo is one great, fast crescent
   if (!delayed&&plan) echoShotTimers(game, shot, plan, now, great); // release 507: a third shot with two Echo glyphs (tool-kit.ts)
   if (!delayed && shot.arcWave) retireArcWaves(game.projectiles, game.area); // tool-forms.ts ARC_WAVE.maxLive: the oldest crescents make room

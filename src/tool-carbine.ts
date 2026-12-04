@@ -54,7 +54,7 @@ export function carbineFire(game, now, d, held, cloneHeld = held) {
   const cloneOut = game.cloneCarbineEligible(now), cloneCharge = cloneOut ? Math.min(Number(held) || 0, Number(cloneHeld) || 0) : null, boost = cloneCarbineBoost(cloneCharge); // CLONE_CARBINE: charging together strengthens both beams
   const derived = game.derivedStats(), reach = 1 + derived.attackReach, k = carbineFill(held), ag = game.armorBonus();
   const base = carbineBase(game.toolBonus(C.channel, derived), ag.spellDamage, game.magicBuffRemaining > 0), ox = game.player.x + .5 + d.x * .35, oy = game.player.y + .45 + d.y * .35;
-  const shot = { id: `shot-${game.save.dropCounter}-${now}-carbine`, x: ox, y: oy, bx: ox, by: oy, dx: d.x, dy: d.y, speed: C.speed, life: toolRange("carbine") / C.speed /* 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, to a wall, a foe or the map's edge (was C.range × reach) */, damage: Math.max(1, Math.round(Math.round(base) * glyphs.mods.damage * carbineShare(held) * boost)), damageType: weapon.damageType, path: "straight", age: 0, hits: {}, blastRadius: 0, glyphHost: "tool", pierce: glyphs.mods.pierce + carbinePierce(held), carbine: true, charge: k, carbineCharged: carbineCharged(held) /* RANGED_OCCLUSION.pierce: a charged beam passes raised ground */ };
+  const shot = { id: `shot-${game.save.dropCounter}-${now}-carbine`, x: ox, y: oy, bx: ox, by: oy, dx: d.x, dy: d.y, speed: C.speed, life: toolRange("carbine") / C.speed /* 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, to a wall, a foe or the map's edge (was C.range × reach) */, damage: Math.max(1, Math.round(Math.round(base) * glyphs.mods.damage * carbineShare(held) * boost)), damageType: weapon.damageType, path: "straight", age: 0, hits: {}, blastRadius: 0, glyphHost: "tool", pierce: carbinePierce(held) /* every foe in its line (CARBINE.pierce) */, carbine: true, charge: k, carbineCharged: carbineCharged(held) /* RANGED_OCCLUSION.pierce: a charged beam passes raised ground */ };
   if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; }
   if (fieldOn(game.save, "charged-air") && game.spellRunning(now)) { const A = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + A.damage))); shot.scale = A.scale; shot.grow = A.grow; } // release 515: Charged Air
   if (carbineCharged(held)) shot.rr = chargedRelease(game); // Rapid Reload: a charged beam (its fan and clone copies are the same release)
@@ -74,10 +74,10 @@ export function carbineFire(game, now, d, held, cloneHeld = held) {
 export function cloneCarbineEligible(game, now = game.lastUpdateNow || 0) { return game.shadowCloneActive(now) && !game.shadowClone.charging && !game.shadowClone.boxing; }
 // The clone's beam beside hers: from where it stands, of its own charge (`cloneHeld` s), at SHADOW_CLONE.share. Rides on her
 // rounds; carries no glyph procs and calls no Continuous Assault volley (her beam's flag is set after its copies).
-export function cloneCarbineFire(game, shot, d, held, cloneHeld, glyphPierce) {
+export function cloneCarbineFire(game, shot, d, held, cloneHeld, _glyphPierce) { // `_glyphPierce`: unused since every beam pierces all (CARBINE.pierce)
   const at = clonePosition(game.player, game.shadowClone), cd = game.cloneCarbineAim(at, d, shot), sx = at.x + .5 + cd.x * .35, sy = at.y + .45 + cd.y * .35;
   const q = { ...shot, id: `${shot.id}-shadow`, x: sx, y: sy, bx: sx, by: sy, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share * cloneCarbineRatio(held, cloneHeld))), glyphHost: null, shadow: true,
-    pierce: glyphPierce + carbinePierce(cloneHeld), charge: carbineFill(cloneHeld), carbineCharged: carbineCharged(cloneHeld), launchAt: [at.x, at.y] /* Close View occlusion: from the clone's own ground (shotOccluded) */ };
+    pierce: carbinePierce(cloneHeld), charge: carbineFill(cloneHeld), carbineCharged: carbineCharged(cloneHeld), launchAt: [at.x, at.y] /* Close View occlusion: from the clone's own ground (shotOccluded) */ };
   game.projectiles.push(q); return q;
 }
 // Where the clone's beam goes (CLONE_CARBINE): at her foe (the lock, else the foe her beam is aimed down) when the clone can see

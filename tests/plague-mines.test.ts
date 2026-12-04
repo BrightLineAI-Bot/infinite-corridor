@@ -208,9 +208,9 @@ test('parity: the mines stay in the band with the Needle Caster, Rift Bombard an
     const needleAll = dps('Needle Caster', { lvl, awake: true }), minesAll = dps('mines', { lvl, awake: true });
     const needleCrowd = dps('Needle Caster', { lvl, foes: crowd }), bombardCrowd = dps('Rift Bombard', { lvl, foes: crowd }), minesCrowd = dps('mines', { lvl, foes: crowd });
     const band = (x: number, lo: number, hi: number, what: string) => assert.ok(x >= lo && x <= hi, `L${lvl} ${what}: ${x.toFixed(2)} (${lo}-${hi})`);
-    band(mines / needle, .75, .95, 'mines / Needle Caster'); band(mines / bombard, .45, .7, 'mines / Rift Bombard'); band(mines / hammer, .6, 1.2, 'mines / Hammerfall'); /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */
+    band(mines / needle, .75, .95, 'mines / Needle Caster'); band(mines / bombard, .45, .85, 'mines / Rift Bombard'); /* rebased 2026-12-04 (tool balance pass: PLAGUE_MINES.power 1.4) */ band(mines / hammer, .6, 1.2, 'mines / Hammerfall'); /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */
     band(minesAll / needleAll, .6, .85, 'awakened: mines / Needle Caster'); band(minesAll / mines, 1.5, 2.1, 'the spikes');
-    band(minesCrowd / bombardCrowd, .45, .7, 'a crowd: mines / Rift Bombard'); /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */ band(minesCrowd / needleCrowd, 3, 6.5, 'a crowd: mines / Needle Caster');
+    band(minesCrowd / bombardCrowd, .45, .85, 'a crowd: mines / Rift Bombard'); /* rebased 2026-12-04 (tool balance pass: PLAGUE_MINES.power 1.4) */ /* rebased 2026-11-29 (the Might rework: Might Mastery on the Might tools; Tim to judge) */ band(minesCrowd / needleCrowd, 3, 6.5, 'a crowd: mines / Needle Caster');
   }
 });
 

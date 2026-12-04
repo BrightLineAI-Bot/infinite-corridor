@@ -41,7 +41,7 @@ const full = CARBINE.charge.full + .1;
 test('a Lattice tool form, listed with the tools; numbers in CONTINUOUS_ASSAULT', () => {
   assert.ok(TOOL_FORMS['continuous-assault']); assert.ok(TOOL_FORM_KEYS.includes(KEY)); assert.equal(fieldForm(KEY).name, 'Continuous Assault');
   assert.ok(latticePassiveGroups().find((x) => x.id === 'tools').keys.includes(KEY));
-  assert.equal(A.count, 3); assert.ok(A.gap >= .15 && A.gap <= .25); assert.ok(A.share >= .5 && A.share <= .7); assert.equal(A.radius, 1); assert.ok(A.threshold > 0 && A.threshold <= 1);
+  assert.equal(A.count, 5); // 3 -> 5, tool balance pass 2026-12-04 assert.ok(A.gap >= .15 && A.gap <= .25); assert.ok(A.share >= .5 && A.share <= .7); assert.equal(A.radius, 1); assert.ok(A.threshold > 0 && A.threshold <= 1);
   assert.match(TOOL_FORMS['continuous-assault'].text, /Carbine/);
   // Drawn in from the Lattice like any tool form, and out again; it round-trips through a save.
   const { s } = arena(); assert.equal(toggleLatticePassive(s, KEY).ok, true); assert.ok(migrateSave(JSON.parse(JSON.stringify(s))).lattice.passives.includes(KEY));
@@ -49,18 +49,18 @@ test('a Lattice tool form, listed with the tools; numbers in CONTINUOUS_ASSAULT'
   const closed = freshSave(); assert.equal(toggleLatticePassive(closed, KEY).ok, false, 'a closed Lattice takes nothing');
 });
 
-test('three lasers per charged release only: none for a tap, a charge below the threshold, or without the passive', () => {
+test('A.count lasers (five since 2026-12-04) per charged release only: none for a tap, a charge below the threshold, or without the passive', () => {
   assert.equal(assaultCharged(0), false); assert.equal(assaultCharged(CARBINE.charge.grace + .01), false);
   const half = CARBINE.charge.grace + A.threshold * (CARBINE.charge.full - CARBINE.charge.grace);
   assert.equal(assaultCharged(half + .001), true); assert.ok(carbineFill(half + .001) >= A.threshold);
   { const { g } = on({ foes: [[12, 9.1]] }); g.fireSecondary(1000, { x: 1, y: 0 }); run(g, 20, 1000); assert.equal(lances(g).length, 0, 'tap'); }
   { const { g } = on({ foes: [[12, 9.1]] }); const { t } = charge(g, 1000, .4); run(g, 20, t); assert.equal(lances(g).length, 0, 'below the threshold'); }
   { const { g } = arena({ foes: [[12, 9.1]] }); const { t } = charge(g, 1000, full); run(g, 20, t); assert.equal(lances(g).length, 0, 'no passive'); }
-  { const { g } = on({ foes: [[12, 9.1]] }); charge(g, 1000, .9); assert.ok(lances(g).length <= 3); run(g, 2, 3000); assert.equal(lances(g).length, 3, 'past the threshold'); }
-  // Exactly three, with an Echo glyph, the clone and an awakened fan: only the beam itself calls them.
+  { const { g } = on({ foes: [[12, 9.1]] }); charge(g, 1000, .9); assert.ok(lances(g).length <= A.count); run(g, 2, 3000); assert.equal(lances(g).length, A.count, 'past the threshold'); }
+  // Exactly A.count (three before 2026-12-04, five since), with an Echo glyph, the clone and an awakened fan: only the beam itself calls them.
   const item = coil(CARBINE_RANK); item.glyphs = ['echo', 'echo']; item.awakened = { resonance: 'afterimage', version: 1 };
   const { g } = on({ foes: [[12, 9.1], [12, 6.1], [12, 13.1]], item }); const { t } = charge(g, 1000, full); run(g, 6, t);
-  assert.equal(new Set(g.effects.filter((f) => f.kind === 'assault-lance').map((f) => f.id)).size, 3);
+  assert.equal(new Set(g.effects.filter((f) => f.kind === 'assault-lance').map((f) => f.id)).size, A.count);
 });
 
 test('timing: the first lands lead s after the volley, then one every gap s; Hammerfall\'s delay-then-blow', () => {
@@ -68,12 +68,12 @@ test('timing: the first lands lead s after the volley, then one every gap s; Ham
   // The beam crosses 7 tiles in under a frame or two; the volley is called the frame it strikes.
   let now = t, called = null; for (let i = 0; i < 6 && called === null; i++) { if (lances(g).length) called = now; now = run(g, 1, now); }
   assert.ok(called !== null); const L = lances(g).slice().sort((a, b) => a.delay - b.delay);
-  assert.equal(L.length, 3); assert.ok(L[0].delay <= A.lead + 1e-9 && L[0].delay >= A.lead - .1 - 1e-9, `first: ${L[0].delay}`);
-  for (let i = 1; i < 3; i++) assert.ok(Math.abs(L[i].delay - L[0].delay - A.gap * i) < 1e-9, `laser ${i}: ${L[i].delay}`);
+  assert.equal(L.length, A.count); assert.ok(L[0].delay <= A.lead + 1e-9 && L[0].delay >= A.lead - .1 - 1e-9, `first: ${L[0].delay}`);
+  for (let i = 1; i < A.count; i++) assert.ok(Math.abs(L[i].delay - L[0].delay - A.gap * i) < 1e-9, `laser ${i}: ${L[i].delay}`);
   // Each strikes once, at its time: count the blows as they land.
   const e = g.enemies[0]; let hp = e.hp, blows = [];
   for (let i = 0; i < 30; i++) { now = run(g, 1, now); if (e.hp < hp) blows.push(now); hp = e.hp; }
-  assert.equal(blows.length, 3, 'boom boom boom'); for (let i = 1; i < 3; i++) { const d = (blows[i] - blows[i - 1]) / 1000; assert.ok(d >= A.gap - .051 && d <= A.gap + .051, `gap ${d}`); }
+  assert.equal(blows.length, A.count, 'boom boom boom'); for (let i = 1; i < A.count; i++) { const d = (blows[i] - blows[i - 1]) / 1000; assert.ok(d >= A.gap - .051 && d <= A.gap + .051, `gap ${d}`); }
   assert.equal(lances(g).length, 0, 'gone once their rings fade');
 });
 
@@ -87,12 +87,12 @@ test('tracking and target choice: the struck foe, followed as it moves; else the
   { // A beam that strikes nothing (fired into the empty half of the room): the foe nearest where it ended, within seek.
     const { g, s } = on({ foes: [[3 + 16 * 0 + 2, 15.1]] }); s.lastAim = { x: 0, y: -1 }; g.enemies[0].x = 3; g.enemies[0].y = 9.55 - 16 - 1; // off the map end: none in reach
     g.enemies = []; const { t } = charge(g, 1000, full); run(g, 12, t) /* 2026-11-14: was 8 frames; the unlimited beam (tool-forms.ts TOOL_RANGE) crosses the 40-tile room before it ends */; const L = lances(g);
-    assert.equal(L.length, 3, 'still called, on the point'); assert.ok(L.every((q) => q.track === ''));
+    assert.equal(L.length, A.count, 'still called, on the point'); assert.ok(L.every((q) => q.track === ''));
   }
   { const { g } = on({ foes: [[20.4, 11.6]] }); // the beam runs 2 tiles above it, missing, and ends within seek of it
     g.map.tiles[10 * W + 20].blocked = true; // 2026-11-14: the beam's range is unlimited (tool-forms.ts TOOL_RANGE), so a wall ends it where its 16 tiles used to
     let down = true; const inp = input(() => down); g.fireSecondary(1000, { x: 1, y: 0 }, 'tool'); g.lockedDirection = () => ({ x: 1, y: 0 }); let t = run(g, Math.round(full / .05), 1000, inp); down = false; t = run(g, 8, t, inp);
-    const L = lances(g); assert.equal(L.length, 3); assert.ok(L.every((q) => q.track === 'foe0'), 'the nearest foe within seek of its end');
+    const L = lances(g); assert.equal(L.length, A.count); assert.ok(L.every((q) => q.track === 'foe0'), 'the nearest foe within seek of its end');
   }
   { // The foe falls before the lasers land: they turn to the next nearest within seek.
     const { g } = on({ foes: [[10, 9.1], [11, 10.1]] }); const { t } = charge(g, 1000, full); let now = run(g, 1, t);
@@ -106,7 +106,7 @@ test('damage and radius: each laser hits everything within 1 tile for share × t
   run(g, 30, t + 100); const fromLasers = g.enemies.map((e, i) => afterBeam[i] - e.hp);
   const beamLoss = before[0] - afterBeam[0], per = beamLoss * A.share; // both land through the same Wayfarer damage scale
   assert.ok(beamLoss > 0 && beam.damage > 0); assert.ok(fromLasers[1] > 0, 'the foe beside it, within the radius'); assert.equal(fromLasers[2], 0, 'a foe 2.3 tiles off is outside');
-  assert.ok(Math.abs(fromLasers[0] - 3 * per) <= 3 * per * .02 + 3, `three blows of ${per}: ${fromLasers[0]}`);
+  assert.ok(Math.abs(fromLasers[0] - A.count * per) <= A.count * per * .02 + A.count, `${A.count} blows of ${per}: ${fromLasers[0]}`);
   const tot = (finesse) => { const { g: q } = on({ foes: [[10, 9.1]], finesse }); const r = charge(q, 1000, full); run(q, 30, r.t); return 1e9 - q.enemies[0].hp; };
   assert.ok(tot(60) > tot(10) * 1.5, 'Stamina scales it');
 });

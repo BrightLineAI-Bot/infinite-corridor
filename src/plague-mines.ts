@@ -22,7 +22,7 @@
 // `range` tiles, pierces up to `pierce` foes (each once), strikes each for `share` of the power and lays `stacks` stacks; a wall
 // stops it. At most `cap` in flight (a new one replaces the oldest).
 //
-// The mine's power is fixed when it is laid: (PLAGUE_MINES.damage + the tool's Finesse bonus) × the tool glyphs' damage × armour's
+// The mine's power is fixed when it is laid: (PLAGUE_MINES.damage + the tool's Finesse bonus) × `power` × the tool glyphs' damage × armour's
 // attack damage (game.ts minesPower), and its Cripple strength PLAGUE_GAS.cripple of a Finesse source's (game.ts minesCripple).
 // Finding it (PLAGUE_MINES_FIND): one plague-sower's cairn a world, laid after generation as the very last object of its section
 // (game.ts loadArea, after the Driver's post), on ground not yet explored; then Sela's forge makes more (MINES_RECIPE).
@@ -45,6 +45,7 @@ export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",
   text: "A satchel of squat clay-and-bone pods, each sealed over a sickly green rot. Tap to toss one down; lay a fifth and the oldest bursts; hold to burst every one you have laid. A foe that steps on one bursts it too: a blast, then a cloud of crippling gas.",
   damage: 9, // the base of a mine's power (RANGED_WEAPONS["secondary-plague-mines"].damage)
+  power: 1.4, // game.ts minesPower's multiple (tool balance pass, 2026-12-04: 1 -> 1.4; 80 a second to one foe at level 15, the field's lowest). Modest, as it lifts the Echo turrets' shots too (their shares are of this power)
   cooldown: .9, // seconds between laid mines (× the tool's cooldown scale). .6 until the kit parity pass (2026-11-29): the mines keep their own
   // clock (as Hammerfall does), so beside a primary they add their whole damage; at .6 they added about 1.4x what Hammerfall or the Rift
   // Bombard adds beside the Verge Cleaver; at .9 about 1.05-1.15x (tests/cripple-kit-parity.test.ts)

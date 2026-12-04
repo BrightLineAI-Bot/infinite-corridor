@@ -16,9 +16,14 @@ export function projectileDirection(x, y, facing = "down") {
   return { x: a, y: b };
 }
 
-// An awakened tool's fan: two copies of `shot` at ±.21 rad and half its damage, pushed onto `list` (after the shot itself).
-export function awakenedFan(list, shot) {
-  for (const a of [-.21, .21]) { const c = Math.cos(a), sn = Math.sin(a); list.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * .5)) }); }
+// An awakened tool's fan: two copies of `shot` at ±`angle` rad and `share` of its damage, pushed onto `list` (after the shot
+// itself). `byTool` (by the tool's name): a tool whose fan takes its own share. The Rift Bombard's (tool balance pass, 2026-12-04:
+// .5 -> .25): its three shells land in one place and each blast catches the whole pack, so the fan doubled a pack's damage (10,661
+// a second with its best glyphs at level 15, three times the next tool); at .25 it adds half.
+export const AWAKENED_FAN = Object.freeze({ angle: .21, share: .5, byTool: Object.freeze({ "Rift Bombard": .25 }) });
+export const awakenedFanShare = (name) => AWAKENED_FAN.byTool[name] ?? AWAKENED_FAN.share;
+export function awakenedFan(list, shot, share = AWAKENED_FAN.share) {
+  for (const a of [-AWAKENED_FAN.angle, AWAKENED_FAN.angle]) { const c = Math.cos(a), sn = Math.sin(a); list.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * share)) }); }
 }
 // Echo glyphs (glyphs.ts echoPlan): one later copy of `shot` per planned copy, queued on game.glyphTimers (tickGlyphs fires
 // them). `extra` is spread last onto each copy (the Blunderbuss's Arc Wave Echo).
