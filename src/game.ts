@@ -228,6 +228,10 @@ import { addSurveyorLink, takeSurveyorLink, SURVEYOR, addSurveyorStatue, visitSu
 import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone } from "./second-wayfarer.ts"; // the Second Wayfarer (narrative bible, section 4)
 import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.ts";
 import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.ts";
+import { AIM_MARK, autoAimable, mapWidth, projectileDirection } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+export { AIM_MARK, autoAimable, mapWidth, projectileDirection };
+import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
+import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem } from "./tool-hammerfall.ts"; // Hammerfall's awakened clap and Corridor Golem
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Power Aegis (game.ts parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot).
@@ -993,13 +997,10 @@ export const DODGE_BURST = { chainRadius: .8 }; // release 481: a Chain armor gl
 // aims at the spot it was last seen, and for `memoryMs` after a lock drops (Close View lets go of a hiding foe at once) a shot
 // with nothing better goes there too, never back along the stick. A tapped ground aim counts only while its reticle shows.
 export const AIM_RESOLVE = { memoryMs: 2400 };
-export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
 const ART_PROFILE = Object.freeze({ shape: "staff", range: 0, arc: 0 }); // weapon-arts.ts: an art draws its own swing (game.ts artVisual)
 export const autoAimBody = (e) => Math.max(0, Number(e.bodyRadius) || 0, ((Number(e.scale) || 1) - 1) * .5);
-export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);
 const triceratopsAttackTarget = (e) => autoAimable(e) && !e.passingBeast &&
   !(e.kind === "triceratops" && e.triceratopsDisposition !== "bad" && !e.triceratopsBetrayed);
-export function mapWidth(map, area = "overworld") { return Math.max(1, Number(map?.width) || (area === "dungeon" ? 24 : 32)); }
 export function mapHeight(map, area = "overworld") { return Math.max(1, Number(map?.height) || Math.floor((map?.tiles?.length || mapWidth(map, area)) / mapWidth(map, area))); }
 export function deepDungeonProgress(save, id) {
   const history = dungeonHistory(save, id);
@@ -2452,14 +2453,6 @@ function walkerRetreatTopology(map, width, targets, old) {
   let changed = !old || old.width !== width || old.landscape !== !!map.landscape || old.doors !== doors || old.flags.length !== tiles.length;
   if (!changed) for (let i = 0; i < tiles.length; i++) if (old.flags[i] !== walkerTerrainFlag(tiles[i]) || old.heights[i] !== (Number(tiles[i]?.elev) || 0)) { changed = true; break; }
   return changed ? { width, landscape: !!map.landscape, doors, flags: Int16Array.from(tiles, walkerTerrainFlag), heights: Float64Array.from(tiles, t => Number(t?.elev) || 0) } : old;
-}
-export function projectileDirection(x, y, facing = "down") {
-  const m = Math.hypot(x, y);
-  if (m > 0.001) return { x: x / m, y: y / m };
-  const [a, b] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[
-    facing
-  ] || [0, 1];
-  return { x: a, y: b };
 }
 export function closeViewActionEligible(game){return !!game?.closeViewActionEligible?.();}
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
@@ -11323,148 +11316,27 @@ export class Game {
   }
   // The Carbine (tool-forms.ts CARBINE): the Spark Coil's upgraded form (items.ts CARBINE_RANK), a charged beam carbine.
   carbineOn() { return !!rangedWeapon(this.save.equipment?.secondary)?.carbine; }
-  // Runtime only, never saved: { charge: { held, action, dir } | null, traces: fixed slots of the afterglow (a trace also holds
-  // a charged beam's pending Continuous Assault volley), lances: Continuous Assault's fixed pool of strike effects }.
-  carbineState() {
-    return (this.carbine ||= { charge: null, pending: { on: false, action: "", aim: false, x: 0, y: 0 }, traces: Array.from({ length: CARBINE.trace.max }, () => ({ shot: null, x0: 0, y0: 0, x1: 0, y1: 0, k: 0, life: 0, where: "", assault: 0 })),
-      lances: Array.from({ length: CONTINUOUS_ASSAULT.maxLive }, () => ({ id: "", kind: "assault-lance", x: 0, y: 0, life: 0, radius: 0, pulse: 99, untilPulse: 0, damage: 0, pulseIndex: 0, hits: {}, delay: 0, glyphHost: null, damageType: "physical", track: "" })) });
-  }
-  // The Carbine raised (the simple-tool emitter visual with the carbine appearance), held `poseMs` so a charge restamps rarely.
-  carbinePose(now, d) {
-    const v = stampAttackVisual(this.player, "emitter", CARBINE.poseMs, d); this.player.attackUntil = now + ACTION_MOTION.toolMs;
-    if (!v) return; v.toolAppearance = { v: 1, kind: "carbine" }; this.player.actionVisualUntil = now + CARBINE.poseMs;
-  }
-  carbineAim(direction) { return this.shotAim(direction); } // AIM_RESOLVE: the lock, a fresh tap, then the given way
-  // A press: with a held button (`action`), the charge starts and the beam fires on release (tickCarbine); without one (auto
-  // attack), a tap beam fires at once. Refused while the last beam recovers, with no room for a shot, or with no round to fire.
-  // Reliable holds (Tim, 2026-11-25: "I can't just hit the button and hold it, then hit it and hold it"): a held press (with a
-  // button) that lands while the last beam recovers (`cadence`) is no longer dropped. It waits (`pending`, one fixed record) and
-  // its charge starts the moment the Carbine is ready if the button is still held; let go before then, it fires nothing (as a
-  // tap in the recovery always has). tickCarbine turns it into the charge through this same press, with every check.
-  carbinePress(now, direction, action = null) {
-    const K = this.carbineState(); if (K.charge) return false;
-    if (!(this.player.hp > 0)) return false;
-    if (now < (this.player.attackReadyAt || 0)) { if (!action || !K.pending) return false; const q = K.pending, m = direction ? Math.hypot(direction.x, direction.y) : 0; q.on = true; q.action = action; q.aim = m > 1e-6; q.x = q.aim ? direction.x / m : 0; q.y = q.aim ? direction.y / m : 0; return false; }
-    if (K.pending) K.pending.on = false;
-    if (sharedShotCount(this.projectiles) >= (this.area === "dungeon" ? 32 : 64)) return false;
-    const echoes = this.glyphLoadout("tool").count("echo"); if (!canFireRound(this.save, echoes)) { this.message = `${ROUNDS.messages.empty} (${roundIronCost(echoes)} a round).`; return false; }
-    const d = this.carbineAim(direction); this.save.lastAim = d; this.player.meleeUntil = 0; this.player.meleeStrike = null;
-    if (!action) return this.carbineFire(now, d, 0);
-    K.charge = { held: 0, action, dir: { x: d.x, y: d.y }, clone: this.cloneCarbineEligible(now) ? 0 : null /* CLONE_CARBINE: the clone charges with her */ }; this.carbinePose(now, d); return true;
-  }
-  // The beam after a hold of `held` s (0: a tap). Takes its rounds, then fires as full a beam as they paid for. Its damage is
-  // carbineBase (CARBINE.base + CARBINE.bonus × toolBonus: items.ts TOOL_SCALING.carbine, Finesse; × armor's spell damage) × the tool's glyph damage × the charge.
-  // `cloneHeld`: the seconds the Shadow Clone charged with her (CLONE_CARBINE; null: it did not), a tap's 0 by default.
-  carbineFire(now, d, held, cloneHeld = held) {
-    const C = CARBINE, weapon = rangedWeapon(this.save.equipment.secondary), glyphs = this.glyphLoadout("tool"), echoes = glyphs.count("echo"); if (!weapon?.carbine) return false;
-    const want = carbineRounds(held), round = this.takeRound(echoes); if (!round) return false;
-    let paid = 1; while (paid < want && spendRound(this.save, echoes)) paid++;
-    if (paid < want) { held = carbineAffordedHold(held, paid); this.message = paid > 1 ? `Rounds ran short: a part charge (${paid} of ${want}).` : "Rounds ran short: the charge fires as a single beam."; }
-    const cloneOut = this.cloneCarbineEligible(now), cloneCharge = cloneOut ? Math.min(Number(held) || 0, Number(cloneHeld) || 0) : null, boost = cloneCarbineBoost(cloneCharge); // CLONE_CARBINE: charging together strengthens both beams
-    const derived = characterStats(this.save), reach = 1 + derived.attackReach, k = carbineFill(held), ag = armorGlyphBonus(this.save);
-    const base = carbineBase(this.toolBonus(C.channel, derived), ag.spellDamage, this.magicBuffRemaining > 0), ox = this.player.x + .5 + d.x * .35, oy = this.player.y + .45 + d.y * .35;
-    const shot = { id: `shot-${this.save.dropCounter}-${now}-carbine`, x: ox, y: oy, bx: ox, by: oy, dx: d.x, dy: d.y, speed: C.speed, life: toolRange("carbine") / C.speed /* 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, to a wall, a foe or the map's edge (was C.range × reach) */, damage: Math.max(1, Math.round(Math.round(base) * glyphs.mods.damage * carbineShare(held) * boost)), damageType: weapon.damageType, path: "straight", age: 0, hits: {}, blastRadius: 0, glyphHost: "tool", pierce: glyphs.mods.pierce + carbinePierce(held), carbine: true, charge: k, carbineCharged: carbineCharged(held) /* RANGED_OCCLUSION.pierce: a charged beam passes raised ground */ };
-    if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; }
-    if (fieldOn(this.save, "charged-air") && this.spellRunning(now)) { const A = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + A.damage))); shot.scale = A.scale; shot.grow = A.grow; } // release 515: Charged Air
-    if (carbineCharged(held)) shot.rr = chargedRelease(this); // Rapid Reload: a charged beam (its fan and clone copies are the same release)
-    this.projectiles.push(shot); const trace = this.carbineTrace(shot, k);
-    this.player.attackReadyAt = now + C.cadence * 1000 * glyphs.mods.cooldown * (1 - ag.attackSpeed);
-    this.carbinePose(now, d);
-    if (cloneOut) this.cloneCarbineFire(shot, d, held, cloneCharge, glyphs.mods.pierce); // the clone's own beam (release 365; CLONE_CARBINE)
-    const plan = echoPlan(glyphs); echoEvent(this, "shot", now, { shot });
-    if (this.save.equipment.secondary?.awakened) for (const a of [-.21, .21]) { const c = Math.cos(a), sn = Math.sin(a); this.projectiles.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * .5)) }); } // awakened tool: a three-beam fan
-    if (plan) plan.copies.forEach((c, i) => (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "shot", shot: { ...shot, id: shot.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, damage: Math.max(1, Math.round(shot.damage * c.share)), echo: true } })); // Echo glyphs: copies of the beam
-    // Continuous Assault: set on this beam alone, after its copies were made, so only it calls a volley.
-    if (fieldOn(this.save, CONTINUOUS_ASSAULT.key) && assaultCharged(held)) { shot.assault = true; trace.assault = shot.damage; }
-    if (paid === want && carbineCharged(held)) this.message = k >= 1 ? C.messages.full : C.messages.release;
-    return true;
-  }
-  // CLONE_CARBINE: the Shadow Clone can charge and fire with her (standing out: not while placed, not the Shadow Boxing echo).
-  cloneCarbineEligible(now = this.lastUpdateNow || 0) { return this.shadowCloneActive(now) && !this.shadowClone.charging && !this.shadowClone.boxing; }
-  // The clone's beam beside hers: from where it stands, of its own charge (`cloneHeld` s), at SHADOW_CLONE.share. Rides on her
-  // rounds; carries no glyph procs and calls no Continuous Assault volley (her beam's flag is set after its copies).
-  cloneCarbineFire(shot, d, held, cloneHeld, glyphPierce) {
-    const at = clonePosition(this.player, this.shadowClone), cd = this.cloneCarbineAim(at, d, shot), sx = at.x + .5 + cd.x * .35, sy = at.y + .45 + cd.y * .35;
-    const q = { ...shot, id: `${shot.id}-shadow`, x: sx, y: sy, bx: sx, by: sy, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share * cloneCarbineRatio(held, cloneHeld))), glyphHost: null, shadow: true,
-      pierce: glyphPierce + carbinePierce(cloneHeld), charge: carbineFill(cloneHeld), carbineCharged: carbineCharged(cloneHeld), launchAt: [at.x, at.y] /* Close View occlusion: from the clone's own ground (shotOccluded) */ };
-    this.projectiles.push(q); return q;
-  }
-  // Where the clone's beam goes (CLONE_CARBINE): at her foe (the lock, else the foe her beam is aimed down) when the clone can see
-  // it; else the nearest foe the clone can see within CLONE_CARBINE.cone of her aim and the Carbine's reach; else along her aim.
-  cloneCarbineAim(at, d, shot) {
-    const map = this.map, w = mapWidth(map, this.area), lock = this.lockedTarget(), live = (e) => !!e && autoAimable(e);
-    const foe = live(lock) && !lock.hidden ? lock : this.shotSightFoe(shot);
-    if (foe && hasLineOfSight(foe, at, map, w, true)) return projectileDirection(foe.x - at.x, foe.y - at.y, this.player.facing);
-    const reach = CARBINE.range * (1 + characterStats(this.save).attackReach); let best = null, bd = Infinity;
-    for (const e of this.enemies) { if (!live(e)) continue; const ex = e.x - at.x, ey = e.y - at.y, m = Math.hypot(ex, ey); if (!(m > 1e-6) || m > reach || m >= bd || (ex * d.x + ey * d.y) / m < CLONE_CARBINE.cone || !hasLineOfSight(e, at, map, w, true)) continue; best = e; bd = m; }
-    return best ? projectileDirection(best.x - at.x, best.y - at.y, this.player.facing) : { x: d.x, y: d.y };
-  }
-  // The clone's charge glow for drawing (tool-forms.ts drawCarbine, close-view.ts): its muzzle (x, y), its centre (cx, cy), its aim
-  // (ax, ay) and fill k; null when it is not charging. One scratch object, no allocation.
-  cloneCarbineGlow(now = this.lastUpdateNow || 0) {
-    const c = this.carbine?.charge; if (!c || c.clone == null || !carbineCharged(c.clone) || !this.cloneCarbineEligible(now)) return null;
-    const G = (this._cloneGlow ||= { x: 0, y: 0, cx: 0, cy: 0, ax: 0, ay: 0, k: 0 }), P = this.player, sc = this.shadowClone;
-    G.cx = P.x + (Number(sc.ox) || 0) + .5; G.cy = P.y + (Number(sc.oy) || 0) + .45; G.ax = c.dir.x; G.ay = c.dir.y;
-    const e = this.lockedTarget(); if (e && !e.untargetable && !e.hidden) { const dx = e.x + .5 - G.cx, dy = e.y + .45 - G.cy, m = Math.hypot(dx, dy); if (m > 1e-6) { G.ax = dx / m; G.ay = dy / m; } }
-    G.x = G.cx + G.ax * CLONE_CARBINE.muzzle; G.y = G.cy + G.ay * CLONE_CARBINE.muzzle; G.k = carbineFill(c.clone); return G;
-  }
-  // The afterglow follows a beam while it flies and fades once it ends (fixed slots: a free one, else the oldest is reused).
-  carbineTrace(shot, k) {
-    const T = this.carbineState().traces; let slot = T[0]; for (const q of T) { if (q.life <= 0) { slot = q; break; } if (q.life < slot.life) slot = q; }
-    slot.shot = shot; slot.x0 = shot.bx; slot.y0 = shot.by; slot.x1 = shot.x; slot.y1 = shot.y; slot.k = k; slot.life = CARBINE.trace.life; slot.where = this.orreryWhere(); slot.assault = 0;
-    return slot;
-  }
-  // Continuous Assault: the nearest foe a laser may take, within CONTINUOUS_ASSAULT.seek of (x, y). No allocation.
-  assaultFoe(x, y) {
-    let best = null, bd = CONTINUOUS_ASSAULT.seek;
-    for (const e of this.enemies) { if (e.dead || e.untargetable || unharmablePerson(e) || e.ambient || e.passiveBehavior || !(e.hp > 0)) continue; const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d <= bd) { bd = d; best = e; } }
-    return best;
-  }
-  // A charged beam struck its first foe (the projectile hit hook): the volley comes down on it.
-  assaultHit(shot, e) {
-    const T = this.carbine?.traces; if (!T || !shot?.assault || e?.kind === "npc") return 0;
-    for (const q of T) if (q.shot === shot && q.assault > 0) { const damage = q.assault; q.assault = 0; shot.assault = false; return this.assaultVolley(e.x + .5, e.y + .45, e, damage); }
-    return 0;
-  }
-  // Calls up to CONTINUOUS_ASSAULT.count lasers on `foe` (or the foe nearest (x, y), else that point) from the fixed pool:
-  // Hammerfall's pattern, an effect with a delay and then one blow (updateEffects). A pool slot is free once it has left the
-  // effects list; at most `maxLive` lasers are ever live. Returns how many came.
-  assaultVolley(x, y, foe, damage) {
-    const A = CONTINUOUS_ASSAULT, K = this.carbineState(); foe ||= this.assaultFoe(x, y); if (foe) { x = foe.x + .5; y = foe.y + .45; }
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !(damage > 0)) return 0;
-    let live = 0; for (const fx of this.effects) if (fx.kind === "assault-lance" && fx.life > 0) live++;
-    let n = 0;
-    for (const L of K.lances) {
-      if (n >= A.count || live >= A.maxLive) break;
-      if (this.effects.includes(L)) continue;
-      for (const key in L.hits) delete L.hits[key];
-      L.id = `lance-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`; L.x = x; L.y = y; L.delay = A.lead + A.gap * n; L.life = A.life; L.radius = A.radius;
-      L.pulse = 99; L.untilPulse = 0; L.pulseIndex = 0; L.damage = Math.max(1, Math.round(damage * A.share)); L.track = foe ? foe.id : "";
-      this.effects.push(L); n++; live++;
-    }
-    return n;
-  }
-  // A frame: the charge grows while its button is held and fires on release; the afterglow follows its beam, then fades; a beam
-  // that ended without striking calls its volley where it ended; and every waiting laser tracks its foe.
-  tickCarbine(dt, now, held) {
-    const K = this.carbine, C = CARBINE; if (!K) return;
-    let where = null; for (const q of K.traces) { if (q.life <= 0) continue; where ??= this.orreryWhere(); if (q.where !== where) { q.life = 0; q.shot = null; q.assault = 0; continue; } if (q.shot && !q.shot.dead && this.projectiles.includes(q.shot)) { q.x1 = q.shot.x; q.y1 = q.shot.y; } else { q.shot = null; q.life = Math.max(0, q.life - dt); if (q.assault > 0) { const damage = q.assault; q.assault = 0; this.assaultVolley(q.x1, q.y1, null, damage); } } }
-    { const A = CONTINUOUS_ASSAULT; for (const L of this.effects) { if (L.kind !== "assault-lance" || !(L.delay > 0) || !L.track) continue; // tracking (no allocation)
-      let foe = null; for (const e of this.enemies) if (e.id === L.track) { foe = e; break; }
-      if (!foe || foe.dead || !(foe.hp > 0)) { foe = this.assaultFoe(L.x, L.y); L.track = foe ? foe.id : ""; if (!foe) continue; }
-      const dx = foe.x + .5 - L.x, dy = foe.y + .45 - L.y, m = Math.hypot(dx, dy), step = A.track * dt; if (m <= step) { L.x = foe.x + .5; L.y = foe.y + .45; } else if (m > 0) { L.x += dx / m * step; L.y += dy / m * step; } } }
-    const q = K.pending; if (q?.on) { // a held press waiting out the recovery (carbinePress)
-      if (!held || !this.carbineOn() || !(this.player.hp > 0) || now < (this.player.stunnedUntil || 0)) q.on = false;
-      else if (now >= (this.player.attackReadyAt || 0)) { q.on = false; const d = q.aim ? { x: q.x, y: q.y } : null; if (this.carbinePress(now, d, q.action)) this.cancelConsumeVisual('tool'); }
-    }
-    const c = K.charge; if (!c) return;
-    if (!this.carbineOn() || !(this.player.hp > 0) || now < (this.player.stunnedUntil || 0)) { K.charge = null; return; } // put away, fallen or knocked down: the charge is lost
-    { const aim = this.lockedDirection() || this.save.lastAim, m = aim ? Math.hypot(aim.x, aim.y) : 0; if (m > 1e-3) { c.dir.x = aim.x / m; c.dir.y = aim.y / m; } } // the muzzle follows the lock, else the aim
-    if (!this.cloneCarbineEligible(now)) c.clone = null; // CLONE_CARBINE: the clone ended (or was stepped into): its charge is gone
-    if (held) { const was = c.held; c.held = Math.min(c.held + (c.held < C.charge.grace ? dt : dt / this.chargeQuicken(C.charge.full - C.charge.grace)), C.charge.full + C.charge.grace); /* Gathered Breath: past the grace */ if (this.cloneCarbineEligible(now)) c.clone = Math.min(c.held, (c.clone ?? 0) + (c.held - was)); /* the clone charges with her, from when it stood out */ if (attackVisualDeadline(this.player, normalizeAttackVisual(this.player.attackVisual)) - now < C.charge.restampMs) this.carbinePose(now, c.dir); return; } // past full adds nothing: the cap
-    K.charge = null; const w = mapWidth(this.map, this.area), auto = this.lockedDirection() || selectRangedAim(this.player, this.enemies, this.map, w, C.range * (1 + characterStats(this.save).attackReach), true); // VERTICAL_SEPARATION: the Carbine takes aim far below
-    this.carbineFire(now, auto ? projectileDirection(auto.x, auto.y, this.player.facing) : { x: c.dir.x, y: c.dir.y }, c.held, c.clone);
-  }
+  // The Carbine (tool-carbine.ts): the hooks its rules call, and the names tests, renderers and the Proving Ground use.
+  // Runtime only, never saved: `carbine` { charge, pending, traces, lances } and the clone glow's scratch `_cloneGlow`.
+  carbineState() { return carbineState(this); }
+  carbinePose(now, d) { return carbinePose(this, now, d); }
+  carbineAim(direction) { return carbineAim(this, direction); }
+  carbinePress(now, direction, action = null) { return carbinePress(this, now, direction, action); }
+  carbineFire(now, d, held, cloneHeld = held) { return carbineFire(this, now, d, held, cloneHeld); }
+  cloneCarbineEligible(now = this.lastUpdateNow || 0) { return cloneCarbineEligible(this, now); }
+  cloneCarbineFire(shot, d, held, cloneHeld, glyphPierce) { return cloneCarbineFire(this, shot, d, held, cloneHeld, glyphPierce); }
+  cloneCarbineAim(at, d, shot) { return cloneCarbineAim(this, at, d, shot); }
+  cloneCarbineGlow(now = this.lastUpdateNow || 0) { return cloneCarbineGlow(this, now); } // close-view.ts and combat-visuals.ts call it with ?.()
+  carbineTrace(shot, k) { return carbineTrace(this, shot, k); }
+  assaultFoe(x, y) { return assaultFoe(this, x, y); }
+  assaultHit(shot, e) { return assaultHit(this, shot, e); }
+  assaultVolley(x, y, foe, damage) { return assaultVolley(this, x, y, foe, damage); }
+  tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
+  // For the tool modules (they never import game.ts): exactly the old calls on game.ts's own helpers.
+  armorBonus() { return armorGlyphBonus(this.save); }
+  derivedStats() { return characterStats(this.save); }
+  sightFrom(e, at, proj = true) { return hasLineOfSight(e, at, this.map, mapWidth(this.map, this.area), proj); }
+  rangedAimWithin(range, below = false) { return selectRangedAim(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range, below); }
   // Spell slots A and B (release 115): each button casts whatever its slot holds. Release 309: or builds, or uses the item.
   // A slot button pressed (game.update). Rift Step answers on the press's end (Tim, 2026-11-13: one rule in both views): let go
   // within RIFT_AIM.hold seconds and it is the plain step along the way you move; hold it that long and it arms the aim (the reach
@@ -13384,50 +13256,15 @@ export class Game {
   }
   // Release 539: what shortens a tool's cooldown (its glyphs, armor's attack speed); Wellspring Ground also runs it down faster.
   toolCooldownScale() { return this.glyphLoadout("tool").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed); }
-  // The awakened Hammerfall's clap (brawler-spells.ts HAMMER_CLAP). clapClear: whether foe `e` can be seen from the clap's
-  // centre line, at the point level with it (clamped to the clipped ends): a clap never strikes or draws in a foe past a wall.
-  clapClear(fx, e) {
-    if (!fx?.clap || !e) return true;
-    const ex = e.x + .5, ey = e.y + .45, a = Math.max(-hammerClapEnd(fx, -1), Math.min(hammerClapEnd(fx, 1), (ex - fx.x) * fx.ax + (ey - fx.y) * fx.ay));
-    return hasLineOfSight({ x: fx.x + fx.ax * a, y: fx.y + fx.ay * a }, { x: ex, y: ey }, this.map, mapWidth(this.map, this.area), true);
-  }
-  // While a clap's lines close, each foe in its band is drawn toward the centre line at `pull` tiles a second (never past it),
-  // through the collision mover; anchored foes (bosses, elites, world beasts...) hold their ground. Called each frame before
-  // updateEffects; nothing allocated.
-  tickHammerClaps(dt) {
-    if (!(dt > 0)) return;
-    for (const fx of this.effects) {
-      if (!fx.clap || fx.delay > 0 || !(fx.life > 0) || hammerClapPose(hammerClapSpan() - fx.life)?.phase !== "close") continue;
-      for (const e of this.enemies) {
-        if (e.dead || e.untargetable || artAnchored(e)) continue;
-        const ex = e.x + .5, ey = e.y + .45; if (!hammerClapCatches(fx, ex, ey, Math.max(0, enemyBodyRadius(e) - .38)) || !this.clapClear(fx, e)) continue;
-        const across = (ey - fx.y) * fx.ax - (ex - fx.x) * fx.ay, m = Math.min(Math.abs(across), HAMMER_CLAP.pull * dt); if (!(m > 1e-6)) continue;
-        const k = across > 0 ? -m : m; this.moveGrounded(e, -fx.ay * k, fx.ax * k); // toward the centre line, across the aim
-      }
-    }
-  }
+  // Hammerfall's awakened clap and Corridor Golem (tool-hammerfall.ts): the hooks its rules call, and the names tests and the
+  // Proving Ground use. clapClear: whether a clap's centre line sees foe `e` (updateEffects' `admits`); tickHammerClaps: the
+  // closing lines draw foes in (each frame, before updateEffects).
+  clapClear(fx, e) { return clapClear(this, fx, e); }
+  tickHammerClaps(dt) { return tickHammerClaps(this, dt); }
   // Release 535 (tool-forms.ts GOLEM): the Hammerfall's Corridor Golem. `golem` and `golemReadyAt` are runtime only.
-  raiseGolem(at, start) {
-    if (this.golem || start < (this.golemReadyAt || 0)) return false;
-    this.golem = { x: at.x, y: at.y, start, nextAt: start + GOLEM.rise * 1000, punches: GOLEM.punches, targetId: null, sinkAt: null, face: 1, where: `${this.area}:${this.areaId()}` };
-    this.golemReadyAt = start + GOLEM.cooldown * 1000 * this.toolCooldownScale(); return true; // release 539: shortened like the tool's own cooldown
-  }
-  golemFoe(g) {
-    const live = (e) => e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y) <= GOLEM.range;
-    const held = this.enemies.find((e) => e.id === g.targetId); if (live(held)) return held;
-    let best = null, bd = Infinity; for (const e of this.enemies) { if (!live(e)) continue; const d = Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y); if (d < bd) { bd = d; best = e; } } return best;
-  }
-  tickGolem(now = this.lastUpdateNow || 0) {
-    const g = this.golem; if (!g) return;
-    if (g.where !== `${this.area}:${this.areaId()}`) { this.golem = null; return; } // a new area: it stays in the old floor
-    if (g.sinkAt) { if (now - g.sinkAt >= GOLEM.sink * 1000) this.golem = null; return; }
-    if (now < g.nextAt) return;
-    const foe = g.punches > 0 ? this.golemFoe(g) : null; if (!foe) { g.sinkAt = now; return; } // blows spent or no one near: back into the floor
-    const fx = foe.x + .5, fy = foe.y + .45, d = Math.hypot(fx - g.x, fy - g.y) || 1; // the dash: up to the foe, `reach` short
-    g.x = fx - (fx - g.x) / d * Math.min(d, GOLEM.reach); g.y = fy - (fy - g.y) / d * Math.min(d, GOLEM.reach); g.face = fx >= g.x ? 1 : -1;
-    this.effects.push({ id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "golem-punch", x: fx, y: fy, life: .2, radius: GOLEM.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower(false) * GOLEM.share)), pulseIndex: 0, hits: {}, glyphHost: "tool", stun: GOLEM.stun });
-    g.targetId = foe.id; g.punches--; g.punchAt = now; g.nextAt = now + GOLEM.gap * 1000;
-  }
+  raiseGolem(at, start) { return raiseGolem(this, at, start); }
+  golemFoe(g) { return golemFoe(this, g); }
+  tickGolem(now = this.lastUpdateNow || 0) { return tickGolem(this, now); }
   // Release 489 (brawler-spells.ts IRON_FISTS): the Iron Fists tool. A press of Tool throws the next punch of the combo while
   // its window is open; the dash punch starts a combo and charges while the button (`action`) is held. A world tap (no
   // button to hold) throws it at once. `fistCombo` and `fistCharge` are runtime only.
