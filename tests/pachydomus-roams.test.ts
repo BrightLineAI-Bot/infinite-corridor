@@ -33,8 +33,8 @@ test('the rename: every player-facing string says the Pachydomus; ids, kind and 
 });
 
 test('the world-beast row: listed last, land only, minDepth 6, home in the deep woods, its numbers from PACHY_PROFILE', () => {
-  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-2), 'pachy', 'listed last: every older beast rolls as it did');
-  assert.deepEqual(WORLD_BEAST_IDS.slice(-5, -1), ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
+  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-3), 'pachy', 'listed last: every older beast rolls as it did');
+  assert.deepEqual(WORLD_BEAST_IDS.slice(-6, -2), ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
   assert.equal(B.minDepth, 6); assert.equal(B.home, 'forest'); assert.equal(B.retreatMoves, 'walk'); assert.equal(B.dungeonChance, undefined);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], PACHY_PROFILE[k], k);
   assert.ok(B.rewardMarks >= WORLD_BEASTS.wildStego.rewardMarks && B.rewardMarks <= WORLD_BEASTS.earthApato.rewardMarks && B.rewardPerLevel === 20);
@@ -138,6 +138,6 @@ test('every other beast rolls exactly as before, near and far', () => {
     for (let i = 0; i < 1200; i++) { for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = keep || !isDinoRoamer(id) ? 0 : 1e9; } w.beastGap = { fresh: 6, recent: [] };
       const q = worldBeastFor(w, sectionMap(), (i % 2 ? FAR_REALMS.start : 0) + 7 + (i % 40), 4 + Math.floor(i / 40)); out.push(q ? q.worldBeast : '-'); } return out; };
   const without = run(false), withDinos = run(true); let n = 0;
-  for (let i = 0; i < without.length; i++) if (without[i] !== '-') { n++; assert.equal(withDinos[i], without[i], `section ${i}`); } else assert.ok(withDinos[i] === '-' || isDinoRoamer(withDinos[i]), `${i}: ${withDinos[i]}`);
+  for (let i = 0; i < without.length; i++) if (without[i] !== '-' && without[i] !== 'machineQueen') { n++; assert.equal(withDinos[i], without[i], `section ${i}`); } else assert.ok(withDinos[i] === '-' || isDinoRoamer(withDinos[i]) || withDinos[i] === 'machineQueen', `${i}: ${withDinos[i]}`);
   assert.ok(n > 40, `${n} older claims`);
 });

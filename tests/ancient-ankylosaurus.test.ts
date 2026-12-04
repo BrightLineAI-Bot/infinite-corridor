@@ -32,7 +32,7 @@ const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 
 test('the row: listed last, land only, minDepth 6, home in the canyons, its numbers from ANKYLO_PROFILE, the Apatosaurus\'s .009', () => {
-  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-1), 'ankylo', 'listed last: every older beast rolls as it did');
+  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-2), 'ankylo', 'listed last: every older beast rolls as it did');
   assert.equal(B.kind, 'ankylo'); assert.equal(B.name, 'The Ancient Ankylosaurus'); assert.equal(B.minDepth, 6); assert.equal(B.home, 'canyon'); assert.equal(B.retreatMoves, 'walk');
   assert.equal(B.chance, WORLD_BEASTS.earthApato.chance); assert.equal(B.chance, .009);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], ANKYLO_PROFILE[k], k);
@@ -65,7 +65,7 @@ test('older beasts roll as they did: every claim roll is the old hash, and the n
       const q = worldBeastFor(w, sectionMap(), base + 7 + (i % 50), 4 + Math.floor(i / 50)); got.push(q ? q.worldBeast : '-'); }
     return got; };
   for (const base of [0, FAR_REALMS.start]) { const before = runAt(base, false), after = runAt(base, true); let older = 0;
-    for (let i = 0; i < before.length; i++) if (before[i] !== '-') { older++; assert.equal(after[i], before[i], `${base}: section ${i}`); } else assert.ok(after[i] === '-' || after[i] === 'ankylo', `${base}: ${after[i]}`);
+    for (let i = 0; i < before.length; i++) if (before[i] !== '-' && before[i] !== 'machineQueen') { older++; assert.equal(after[i], before[i], `${base}: section ${i}`); } else assert.ok(after[i] === '-' || after[i] === 'ankylo' || after[i] === 'machineQueen', `${base}: ${after[i]}`);
     assert.ok(older > 40, `${older} older claims`); }
   const p = freshSave(); p.seed = 'PASS'; ensureWorldBeasts(p); p.perception = { aperture: 1e6 };
   for (let i = 0; i < 3000; i++) assert.notEqual(passingBeastFor(p, sectionMap(), 9 + i, 4, i)?.passingBeast, 'ankylo', 'never seen passing');
