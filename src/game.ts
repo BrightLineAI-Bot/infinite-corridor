@@ -5905,7 +5905,7 @@ export class Game {
   // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs as Echo strikes and the
   // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate.
   cloudOn() { return isCloudfront(this.save.equipment?.secondary); }
-  cloudEchoes() { return hostLoadout(this.save, "tool").count("echo"); } // the Echo glyphs in the tool: the clouds pulse when they split (cloudfront.ts splitTo)
+  cloudEchoPlan() { return echoPlan(hostLoadout(this.save, "tool")); } // the Echo glyphs in the tool: each bolt's echo bolts, at the tool's Echo delays and shares (cloudfront.ts queueEchoes)
   cloudPower(now = this.lastUpdateNow || 0) { void now; return this.spellPower({ damage: CLOUDFRONT.damage }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;

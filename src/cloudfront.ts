@@ -21,9 +21,11 @@
 // (1 -> 3 -> 6); the extras each hunt on their own for `life` s, then pop. A press at the most pops every extra at once. Presses
 // wait `cooldown` s (the tool's cooldown modifiers apply); a pop needs `popAfter` s since the last split. A POP (CLOUDFRONT.pop):
 // a small thunderclap burst where the cloud was, `share` on every foe within `radius`. The ORIGINAL cloud never pops.
-// THE ECHO PULSE (CLOUDFRONT.echoPulse; Tim, 2026-12-04): with one Echo glyph in the tool the cloud that splits on the first
-// split pulses, a ring of lightning striking foes within a small radius (a cloud blow, so through the pulse gate as the rest);
-// with two, every cloud there pulses on the second split too. No Echo, no pulse; the pop is the same in every case.
+// ECHO BOLTS (CLOUDFRONT.echo; Tim, 2026-12-04, revised: replaces release 1152's split pulse): with Echo glyphs in the tool
+// every bolt a cloud strikes is followed a moment later by an echo bolt from the same cloud on the same foe, as every tool's
+// shot repeats (glyphs.ts echoPlan for the tool host: one Echo a copy at 60% after 150 ms, two a third at 25% after 300 ms;
+// Afterimage full strength). An echo bolt is the bolt again at its share: it chains, Shocks and (Volatile) bursts as the bolt
+// does, but conducts through no puddle. If its foe or its cloud is gone by then, it fizzles. Pops, puddles and waves never echo.
 // Only the tool button presses it: Attack never touches the Cloudfront, even with the tool as the active slot (Tim, 2026-12-04,
 // revised: "it is a tool, not a weapon"; game.ts fireSecondary refuses Attack's press before cloudPress).
 // THE DANCE (CLOUD_VIEW.dance; presentation only, never saved): each press that splits or pops strikes a pose, held and eased
@@ -49,9 +51,10 @@
 // Save: save.cloudfront (the finds; additive at schema 14, ensureCloudfront in types.ts freshSave and migrateSave) and
 // playerRuntime.cloudfront (savedCloudfront / restoreCloudfront): the press and wave cooldowns, the pulse budget, every extra
 // cloud's place and time left, the puddles, the waves in flight with their hit lists and the Soaked foes, in their area; the
-// clouds re-form hovering (a dart under way starts again), bolts and bursts in the air are dropped.
+// clouds re-form hovering (a dart under way starts again), bolts and bursts in the air and pending echo bolts are dropped (as
+// every tool's pending Echo copies are: game.ts glyphTimers are never saved).
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
-// `waves`, `bursts`, a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
+// `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
 import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
@@ -71,19 +74,17 @@ export const CLOUDFRONT = Object.freeze({
   shock: Object.freeze({ life: 1.5, bonus: .1, stun: .1 }),
   split: Object.freeze({ steps: Object.freeze([3, 6]), cooldown: 3, popAfter: .6, life: 12 }),
   pop: Object.freeze({ radius: 1.3, share: .36, stun: .25 }),
-  // THE ECHO PULSE (Tim, 2026-12-04): with Echo glyphs in the tool, a split makes clouds pulse. One Echo: on the first split
-  // (to steps[0]) the cloud that splits pulses; two or more: on the second split (to steps[1]) every cloud there already pulses
-  // too. A pulse is a ring of lightning round the cloud: `share` of the tool's power on every foe within `radius` of the spot
-  // under it, a `stun`, Shock. `life` s its ring is drawn; `ring` its drawn radius at the start, as a share of `radius`.
-  // Tuned (the pop-cycle harness, one foe two tiles off, 60 s): with two Echo glyphs a press-when-ready cycle goes from 81 to 91
-  // a second (+12%; five packed foes 200 -> 235), kept at six 133 -> 145; the Storm Winder, Aether Orrery and Hammerfall with the
-  // same two Echo glyphs deal 193-268 on one foe, so the Cloudfront stays below them. One Echo adds about 1%.
-  echoPulse: Object.freeze({ first: 1, second: 2, radius: 1.15, share: .6, stun: .1, life: .4, ring: .35 }),
+  // ECHO BOLTS (Tim, 2026-12-04, revised): the delays and shares are the Echo glyph's own for the tool (glyphs.ts echoPlan, via
+  // game.ts cloudEchoPlan); here only what the Cloudfront adds. `max` the copies a bolt takes at most (echoPlan gives one or
+  // two); `chain` whether an echo bolt chains on as the bolt does (true: every tool's echo is the whole shot again at its share);
+  // `conduct` whether it carries through puddles (false: puddle blows are never echoed). The pending echoes are a fixed pool
+  // (`pools.echoes`, the soonest due replaced when full), dropped on save as every tool's pending Echo copies are.
+  echo: Object.freeze({ max: 2, chain: true, conduct: false }),
   rain: Object.freeze({ radius: 1.35, tick: .2, soak: 2.5, every: .55, life: 4.5, puddle: .55, conduct: .22, scatter: .85 }),
   soaked: Object.freeze({ damage: 1.35, range: 1.6 }),
   wave: Object.freeze({ cooldown: 4, speed: 9, range: 6, half: .9, depth: .45, knock: 1.1, share: .24, stun: .25, seek: 7, step: .2, hits: 12, start: .5 }),
   pulse: Object.freeze({ icd: .3, perSecond: 6, burst: 8, volatile: Object.freeze({ radius: 1.1, share: .5 }) }),
-  pools: Object.freeze({ clouds: 6, bolts: 16, puddles: 8, waves: 2, bursts: 12 }),
+  pools: Object.freeze({ clouds: 6, bolts: 24, puddles: 8, waves: 2, bursts: 12, echoes: 12 }),
   item: Object.freeze({ tier: "epic", above: 2 }),
   // A rolling dark cumulus (slate and storm-blue, a paler crown), lightning white-blue; the awakened rain cloud a deeper blue;
   // water and foam.
@@ -102,6 +103,10 @@ export const CLOUD_VIEW = Object.freeze({
   // (`up`). `rise` s in, `hold` s held, `fall` s back; reduced motion `still`: no ease, the hold alone (shorter). Close View only:
   // the hands, in arm reaches from each shoulder, are close-view-hero.ts CLOUD_DANCE_POSE.
   dance: Object.freeze({ poses: Object.freeze(["nw", "ne"]), pop: "up", rise: .1, hold: .45, fall: .25, still: Object.freeze({ hold: .35 }) }),
+  // An echo bolt (CLOUDFRONT.echo) is drawn as a bolt, thinner (`width` of a bolt's strokes) and fainter (`alpha`), with no fork,
+  // a smaller impact (`impact` of a bolt's) and flash (`flash` s on the cloud, `light` of the torch's widening); Close View its own
+  // slimmer pale models (cloudfront-view.ts cloudfrontEchoBolt*, cloudfrontEchoArc).
+  echo: Object.freeze({ width: .55, alpha: .75, impact: .7, flash: .18, light: .5 }),
 });
 export const CLOUD_FIND = Object.freeze({
   v: 1, key: "cloudfront-find:v1", kind: "stormBell", tiers: 40,
@@ -144,22 +149,24 @@ function soak(e, now, s = CLOUDFRONT.rain.soak) { const u = SOAK.get(e) || 0; SO
 // ---------------------------------------------------------------- the runtime (game.cloudfront)
 const solid = (rec) => { rec.view.solid = true; return rec; }; // the cloud stands solid in Close View (never faded by the torch, never dithered)
 const freshCloud = (i) => solid(liftedRecord({ i, on: false, mode: "home", x: NaN, y: NaN, z: 0, foe: null, t: 0, life: 0, dartT: 0, linger: 0, born: 0, flash: 0, phase: i * 1.7, hx: 0, hy: 0 }));
-const freshBolt = () => solid(liftedRecord({ on: false, life: 0, max: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, seed: 0, chain: false }));
+const freshBolt = () => solid(liftedRecord({ on: false, life: 0, max: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, seed: 0, chain: false, echo: false }));
+const freshEcho = () => ({ on: false, wait: 0, cloud: null, foe: null, share: 0 }); // a pending echo bolt (runtime only; never saved)
 const freshPuddle = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, max: 1, zap: 0, seq: 0, used: -1 });
 const freshWave = () => solid(liftedRecord({ on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, age: 0, seq: 0, n: 0, hits: new Array(CLOUDFRONT.wave.hits).fill(null) }));
-const freshBurst = () => solid(liftedRecord({ life: 0, max: 1, x: 0, y: 0, z: 0, r: 0, kind: "" }));
+const freshBurst = () => solid(liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" }));
 export function createCloudState(where = "") {
   const P = CLOUDFRONT.pools;
   return { where, seq: 0, boltSeq: 0, readyAt: 0, popAt: 0, waveAt: 0, budget: CLOUDFRONT.pulse.burst, spin: 0, rainT: 0, puddleT: 0, light: 0, rainAnim: 0,
     clouds: Array.from({ length: P.clouds }, (_, i) => freshCloud(i)), bolts: Array.from({ length: P.bolts }, freshBolt), puddles: Array.from({ length: P.puddles }, freshPuddle),
     waves: Array.from({ length: P.waves }, freshWave), bursts: Array.from({ length: P.bursts }, freshBurst), rain: solid(liftedRecord({ on: false })),
-    picks: new Array(CLOUDFRONT.bolt.chains + 1).fill(null), std: null, dance: freshDance(), pulses: 0 };
+    echoes: Array.from({ length: P.echoes }, freshEcho), picks: new Array(CLOUDFRONT.bolt.chains + 1).fill(null), std: null, dance: freshDance(), echoBolts: 0 };
 }
 const freshDance = () => ({ key: "", age: 0 }); // the pose of the last press that split or popped (presentation only; never saved)
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 export const cloudState = (game) => (game.cloudfront ||= createCloudState(whereOf(game)));
 export const cloudsLive = (game) => { let n = 0; for (const c of game?.cloudfront?.clouds || []) if (c.on) n++; return n; };
 export const liveCloudfront = (game) => { const K = game?.cloudfront; let clouds = 0, bolts = 0, puddles = 0, waves = 0, bursts = 0; if (K) { for (const q of K.clouds) if (q.on) clouds++; for (const q of K.bolts) if (q.life > 0) bolts++; for (const q of K.puddles) if (q.on) puddles++; for (const q of K.waves) if (q.on) waves++; for (const q of K.bursts) if (q.life > 0) bursts++; } return { clouds, bolts, puddles, waves, bursts }; };
+export const echoesPending = (game) => { let n = 0; for (const q of game?.cloudfront?.echoes || []) if (q.on) n++; return n; }; // echo bolts queued, not yet struck
 
 const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && !e.friendly && Number(e.hp) > 0 && (typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
 const bodyR = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
@@ -168,8 +175,8 @@ const pcx = (p) => p.x + .5, pcy = (p) => p.y + .45;
 const open = (game, x, y) => typeof game.artOpen !== "function" || game.artOpen(x, y);
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }; // 0..1, pure
 function oldest(list, live, age) { let o = list[0]; for (const q of list) { if (!live(q)) return q; if (age(q) < age(o)) o = q; } return o; }
-function burst(K, kind, x, y, r, life) { const b = oldest(K.bursts, (q) => q.life > 0, (q) => q.life); b.kind = kind; b.x = x; b.y = y; b.z = 0; b.r = r; b.life = life; b.max = life; return b; }
-function boltFx(K, x0, y0, z0, x1, y1, z1, chain) { const b = oldest(K.bolts, (q) => q.life > 0, (q) => q.life), L = chain ? CLOUD_VIEW.chainLife : CLOUD_VIEW.boltLife; K.boltSeq = (K.boltSeq + 1) % 1e9; Object.assign(b, { on: true, life: L, max: L, x0, y0, z0, x1, y1, z1, seed: K.boltSeq, chain }); }
+function burst(K, kind, x, y, r, life) { const b = oldest(K.bursts, (q) => q.life > 0, (q) => q.life); b.kind = kind; b.x = x; b.y = y; b.r = r; b.life = life; b.max = life; return b; }
+function boltFx(K, x0, y0, z0, x1, y1, z1, chain, echo = false) { const b = oldest(K.bolts, (q) => q.life > 0, (q) => q.life), L = chain ? CLOUD_VIEW.chainLife : CLOUD_VIEW.boltLife; K.boltSeq = (K.boltSeq + 1) % 1e9; b.on = true; b.life = L; b.max = L; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1; b.seed = K.boltSeq; b.chain = chain; b.echo = echo; }
 // A cloud's home: the original over her; the extras on a turning ring round her.
 function homeOf(K, c, p) {
   const C = CLOUDFRONT.cloud; if (c.i === 0) { c.hx = pcx(p); c.hy = pcy(p) - .05; return; }
@@ -211,10 +218,7 @@ export function sampleCloudDance(game, out, still = false) {
 const cooldownScale = (game) => Math.max(.25, Math.min(4, Number(typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1) || 1));
 function ensureOriginal(game, K) { const c = K.clouds[0], p = game.player; if (c.on) return; c.on = true; c.mode = "home"; homeOf(K, c, p); c.x = c.hx; c.y = c.hy; c.z = liftOf(c); c.t = 0; c.born = CLOUDFRONT.cloud.born; c.foe = null; }
 function splitTo(game, K, target, now) {
-  const C = CLOUDFRONT.cloud, E = CLOUDFRONT.echoPulse, S = CLOUDFRONT.split, o = K.clouds[0]; let made = cloudsLive(game);
-  const echoes = Math.max(0, Math.floor(Number(typeof game.cloudEchoes === "function" ? game.cloudEchoes() : 0) || 0));
-  if (target === S.steps[0] && echoes >= E.first) echoPulse(game, K, o, now); // the cloud that splits
-  else if (target === S.steps[1] && echoes >= E.second) for (const c of K.clouds) if (c.on) echoPulse(game, K, c, now); // every cloud there already
+  const C = CLOUDFRONT.cloud, o = K.clouds[0]; let made = cloudsLive(game);
   for (let i = 1; i < K.clouds.length && made < target; i++) {
     const c = K.clouds[i]; if (c.on) continue;
     homeOf(K, c, game.player); Object.assign(c, { on: true, mode: "home", x: o.x, y: o.y, z: liftOf(o), foe: null, t: .25 + .12 * i, life: CLOUDFRONT.split.life, dartT: 0, linger: 0, born: C.born, flash: .25 }); made++; // each peels off the original and drifts to its place
@@ -223,16 +227,10 @@ function splitTo(game, K, target, now) {
   if (typeof game.cloudUsed === "function") game.cloudUsed(now, "split");
 }
 function popExtras(game, K, now) { for (let i = 1; i < K.clouds.length; i++) if (K.clouds[i].on) popCloud(game, K, K.clouds[i], now); if (typeof game.cloudUsed === "function") game.cloudUsed(now, "pop"); }
-// An Echo pulse round cloud `c` (CLOUDFRONT.echoPulse): every foe within `radius` of the spot under it. Counted on K.pulses.
-function echoPulse(game, K, c, now) {
-  const E = CLOUDFRONT.echoPulse, power = powerOf(game, now) * E.share;
-  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - c.x, fy(e) - c.y) <= E.radius + bodyR(e) - .38) { blow(game, e, power, now, E.stun, c.x, c.y); shock(e, now); }
-  burst(K, "pulse", c.x, c.y, E.radius, E.life).z = liftOf(c); K.pulses = ((K.pulses || 0) + 1) % 1e9;
-}
 // A thunderclap where an extra cloud is: every foe within `pop.radius` of the spot under it.
 function popCloud(game, K, c, now) {
   const P = CLOUDFRONT.pop, power = powerOf(game, now) * P.share;
-  c.on = false; c.foe = null; c.mode = "home";
+  c.on = false; c.foe = null; c.mode = "home"; dropEchoes(K, c); // its echo bolts still pending fizzle with it
   for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - c.x, fy(e) - c.y) <= P.radius + bodyR(e) - .38) { blow(game, e, power, now, P.stun, c.x, c.y); shock(e, now); }
   burst(K, "pop", c.x, c.y, P.radius, CLOUD_VIEW.popLife); K.light = 1;
 }
@@ -258,25 +256,49 @@ const PROC_AT = new WeakMap();
 export const cloudProc = (game, e, now) => pulseGate(game?.cloudfront, CLOUDFRONT.pulse, PROC_AT, e, now);
 
 // ---------------------------------------------------------------- the bolt
-// The bolt of cloud `c` on foe `e`: the strike, the chain (Soaked: farther and harder), Shock, the puddles' conduction.
-function strike(game, K, c, e, now) {
-  const B = CLOUDFRONT.bolt, Sk = CLOUDFRONT.soaked, power = powerOf(game, now), P = K.picks; for (let i = 0; i < P.length; i++) P[i] = null;
+// The bolt of cloud `c` on foe `e`: the strike, the chain (Soaked: farther and harder), Shock, the puddles' conduction; with Echo
+// glyphs in the tool, its echo bolts queued (CLOUDFRONT.echo). `echo`: the share of an echo bolt (0: the bolt itself).
+function strike(game, K, c, e, now, echo = 0) {
+  const B = CLOUDFRONT.bolt, Sk = CLOUDFRONT.soaked, E = CLOUDFRONT.echo, scale = echo > 0 ? echo : 1, power = powerOf(game, now) * scale, P = K.picks; for (let i = 0; i < P.length; i++) P[i] = null;
   let n = 0, cur = e; P[n++] = e;
-  while (n < P.length) { // the chain: the nearest foe not yet struck within reach of the last
+  while (n < P.length && (!echo || E.chain)) { // the chain: the nearest foe not yet struck within reach of the last
     const reach = B.chainRange * (soaked(cur, now) ? Sk.range : 1); let best = null, bd = Infinity;
     for (const q of game.enemies || []) { if (!foeOk(game, q)) continue; let seen = false; for (let i = 0; i < n; i++) if (P[i] === q) { seen = true; break; } if (seen) continue; const d = Math.hypot(fx(q) - fx(cur), fy(q) - fy(cur)); if (d <= reach + bodyR(q) - .38 && d < bd) { bd = d; best = q; } }
     if (!best) break; P[n++] = best; cur = best;
   }
-  const sx = fx(e), sy = fy(e); boltFx(K, c.x, c.y, Math.max(.6, c.z - .2), sx, sy, 0, false); burst(K, "impact", sx, sy, .55, CLOUD_VIEW.impact); c.flash = .3; K.light = 1;
+  const sx = fx(e), sy = fy(e), V = CLOUD_VIEW.echo; boltFx(K, c.x, c.y, Math.max(.6, c.z - .2), sx, sy, 0, false, !!echo);
+  burst(K, "impact", sx, sy, .55 * (echo ? V.impact : 1), CLOUD_VIEW.impact * (echo ? V.impact : 1));
+  if (echo) { c.flash = Math.max(c.flash, V.flash); K.light = Math.max(K.light, V.light); K.echoBolts = (K.echoBolts + 1) % 1e9; } else { c.flash = .3; K.light = 1; }
   const seq = (K.seq = (K.seq + 1) % 1e9);
   for (let i = 0; i < n; i++) {
     const q = P[i]; if (!q) continue; const share = i === 0 ? B.share : B.chainShare, amt = power * share * (soaked(q, now) ? Sk.damage : 1);
-    if (i > 0) { const a = P[i - 1]; boltFx(K, fx(a), fy(a), .5, fx(q), fy(q), .5, true); }
+    if (i > 0) { const a = P[i - 1]; boltFx(K, fx(a), fy(a), .5, fx(q), fy(q), .5, true, !!echo); }
     blow(game, q, amt, now, B.stun, fx(q), fy(q)); shock(q, now);
-    conduct(game, K, q, now, power, seq);
+    if (!echo || E.conduct) conduct(game, K, q, now, power, seq);
   }
   if (n && typeof game.cloudVolatile === "function") pulseVolatile(game, game.cloudVolatile(), CLOUDFRONT.pulse.volatile, 1, sx, sy, power * B.share, now);
   for (let i = 0; i < P.length; i++) P[i] = null;
+  if (!echo) queueEchoes(game, K, c, e);
+}
+// The echo bolts of a bolt just struck by cloud `c` on foe `e` (glyphs.ts echoPlan for the tool host, through game.ts
+// cloudEchoPlan): each a pending record in the fixed pool, due after its delay. None without an Echo glyph in the tool.
+function queueEchoes(game, K, c, e) {
+  const plan = typeof game.cloudEchoPlan === "function" ? game.cloudEchoPlan() : null, copies = plan?.copies; if (!Array.isArray(copies)) return;
+  for (let i = 0; i < copies.length && i < CLOUDFRONT.echo.max; i++) {
+    const share = num(copies[i]?.share, 0, 1), wait = num(copies[i]?.delay, 0, 2000) / 1000; if (!(share > 0)) continue;
+    const q = oldest(K.echoes, (o) => o.on, (o) => o.wait); q.on = true; q.wait = wait; q.cloud = c; q.foe = e; q.share = share;
+  }
+}
+// Every pending echo bolt of cloud `c` fizzles (it popped); with no `c`, every one (a new area, a reset, put away).
+function dropEchoes(K, c = null) { for (const q of K.echoes || []) if (q.on && (!c || q.cloud === c)) { q.on = false; q.cloud = null; q.foe = null; } }
+// The pending echo bolts, on the update's dt: each due one strikes from its cloud on its foe, or fizzles if either is gone
+// (the foe dead, or no longer among the foes; the cloud popped).
+function tickEchoes(game, K, t, now) {
+  for (const q of K.echoes) {
+    if (!q.on) continue; q.wait -= t; if (q.wait > 0) continue;
+    const c = q.cloud, e = q.foe, share = q.share; q.on = false; q.cloud = null; q.foe = null;
+    if (c && c.on && Number.isFinite(c.x) && Number.isFinite(c.y) && foeOk(game, e) && (game.enemies || []).includes(e)) strike(game, K, c, e, now, share);
+  }
 }
 // A bolt on foe `q` standing in a puddle: every foe in that puddle is shocked (once a puddle a bolt).
 function conduct(game, K, q, now, power, seq) {
@@ -355,8 +377,8 @@ function tickWave(game, K, q, t, now) {
   }
 }
 function endWave(K, q) { q.on = false; burst(K, "splash", q.x, q.y, CLOUDFRONT.wave.half * 1.2, .45); }
-function resetArea(game, K) { // a new area: the extras, bolts, puddles and waves go; the original is simply over her
-  for (const c of K.clouds) { c.on = false; c.foe = null; c.mode = "home"; c.x = NaN; c.y = NaN; }
+function resetArea(game, K) { // a new area: the extras, bolts, puddles, waves and pending echo bolts go; the original is simply over her
+  for (const c of K.clouds) { c.on = false; c.foe = null; c.mode = "home"; c.x = NaN; c.y = NaN; } if (!K.echoes) K.echoes = Array.from({ length: CLOUDFRONT.pools.echoes }, freshEcho); dropEchoes(K);
   for (const b of K.bolts) { b.on = false; b.life = 0; } for (const d of K.puddles) { d.on = false; d.zap = 0; } for (const q of K.waves) { q.on = false; q.hits.fill(null); q.n = 0; } for (const b of K.bursts) b.life = 0;
   for (let i = 0; i < K.picks.length; i++) K.picks[i] = null; K.light = 0; K.rain.on = false;
   if (K.dance) { K.dance.key = ""; K.dance.age = 0; } else K.dance = freshDance();
@@ -374,6 +396,7 @@ export function tickCloudfront(game, dt, now) {
   K.spin = (K.spin + CLOUDFRONT.cloud.spin * t) % TAU; K.light = Math.max(0, K.light - t / CLOUD_VIEW.light.life);
   for (const b of K.bolts) if (b.life > 0) { b.life = Math.max(0, b.life - t); if (!(b.life > 0)) b.on = false; }
   for (const b of K.bursts) if (b.life > 0) b.life = Math.max(0, b.life - t);
+  tickEchoes(game, K, t, now); // before the clouds: an echo queued this frame waits its whole delay
   for (const c of K.clouds) if (c.on) tickCloud(game, K, c, t, now);
   tickRain(game, K, t, now);
   for (const q of K.waves) if (q.on) tickWave(game, K, q, t, now);
