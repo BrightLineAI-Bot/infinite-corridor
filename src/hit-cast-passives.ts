@@ -12,6 +12,7 @@
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
 import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.ts";
+import { queenEtchScale } from "./machine-queen.ts"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
 import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.ts"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
@@ -197,7 +198,7 @@ function mark(e) {
 export const passiveMarkOf = (e) => e?.[MARK] || null;
 export const vulnerableUntil = (e) => Math.max(0, Number(e?.[MARK]?.vuln) || 0);
 // The damage multiple a foe takes now (Tempo's window), and the multiple a foe's blows deal (Arcane Edge's Dusk weaken).
-export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now) * asceticTakenScale(e, now); /* the Ascetic's Headdress (ascetic-headdress.ts) */ return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
+export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now) * asceticTakenScale(e, now) * queenEtchScale(e, now); /* the Ascetic's Headdress (ascetic-headdress.ts) */ return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
 // A blow that is no new hit (an Echo copy, a shard, an afterimage, an Orrery pulse) takes every damage-taken multiple a hit takes:
 // Tempo's window, Encumbered and Plague Mines' gas (Tim, 2026-11-29: Echo casts keep the Encumbered damage, and Tempo's mark raises
 // "all your damage"). It counts toward nothing (not Tempo's hits): only a real hit builds a mark.
