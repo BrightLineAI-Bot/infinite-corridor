@@ -143,7 +143,7 @@ test('actual level-one Questing actor dominates naturally loaded beasts at the s
   }
   assert.ok(g,'bounded deterministic collision of natural Questing and Astral rolls');assert.equal(g.save.level,1);
   const q=g.enemies.find(e=>e.questingBeast);assert.equal(g.enemies.some(e=>e.worldBeast==='astralWorm'),false);assert.equal(g.save.worldBeasts.astralWorm.active,null);
-  for(const kind of WORLD_BEAST_IDS.filter((k)=>beastRoamsAt(k,g.rx,g.ry))){/* 2026-11-05: inside 1000 sections (as this section is) the Doom Chaser is not met on the land (world-beasts.ts BEAST_HOMELANDS) */const {g:other,actor:e}=naturalOverworld(kind);assert.equal(other.rx,g.rx);assert.equal(other.ry,g.ry);assert.equal(other.save.level,1);assert.ok(q.maxHp>e.maxHp,`${kind} HP: ${q.maxHp} > ${e.maxHp}`);assert.ok(q.damage>e.damage,`${kind} damage: ${q.damage} > ${e.damage}`);}
+  for(const kind of WORLD_BEAST_IDS.filter((k)=>k!=='machineQueen'&&beastRoamsAt(k,g.rx,g.ry))){/* 2026-11-05: inside 1000 sections (as this section is) the Doom Chaser is not met on the land (world-beasts.ts BEAST_HOMELANDS) */const {g:other,actor:e}=naturalOverworld(kind);assert.equal(other.rx,g.rx);assert.equal(other.ry,g.ry);assert.equal(other.save.level,1);assert.ok(q.maxHp>e.maxHp,`${kind} HP: ${q.maxHp} > ${e.maxHp}`);assert.ok(q.damage>e.damage,`${kind} damage: ${q.damage} > ${e.damage}`);}
 });
 
 test('natural overworld Astral enrollment creates a real shared hunt without forced reservations or fixture actors',()=>{

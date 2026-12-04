@@ -230,7 +230,7 @@ function torso(ctx, u, d, glow, t) {
   limb(ctx, nx0, ny0, NK.x, NK.y, .055 * u, .04 * u, u, false, false);
   for (let i = 1; i <= 3; i++) { const k = i / 4, x = nx0 + (NK.x - nx0) * k, y = ny0 + (NK.y - ny0) * k; ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.beginPath(); ctx.ellipse(x, y, .05 * u, .022 * u, Math.atan2(NK.y - ny0, NK.x - nx0) + Math.PI / 2, 0, TAU); ctx.fill(); ctx.stroke(); }
 }
-const CU = { neck: [1.07, .12], ctl: [1.01, .33], apex: [.9, .37], ctl2: [.785, .38], under: [.75, .17], back: [.79, -.02], top: [1.09, -.05], far: [.035, -.05] };
+const CU = { neck: [1.07, .12], ctl: [1.01, .31], apex: [.9, .33], ctl2: [.79, .34], under: [.75, .17], back: [.79, -.02], top: [1.09, -.05], far: [.035, -.05] };
 function cuirass(ctx, u, pt, nx, ny, glow) {
   const P = (a) => { const q = pt(a[0], a[1]); return [q.x, q.y]; };
   const shape = (da, ds) => { const o = (a) => P([a[0] + da, a[1] + ds]); const t = o(CU.top), n = o(CU.neck), c = o(CU.ctl), ap = o(CU.apex), c2 = o(CU.ctl2), un = o(CU.under), bk = o(CU.back);

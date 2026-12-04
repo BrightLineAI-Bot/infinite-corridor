@@ -25,7 +25,7 @@ import {
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const QUEEN_RIG = Object.freeze({
-  closeViewScale: 1,
+  closeViewScale: .9, // pass 14 (Tim, 2026-12-04): a little smaller in Close View only, so her crest stays in frame
   // her proportions (model units; the root bone carries the standard view's scale): hips .74 up, a long body, long arms
   hip: .74, thigh: .33, shin: .33, cannon: .2, hipWidth: .085, shoulderWidth: .16, upper: .37, fore: .36, hand: .13, crouchDrop: .26, rise: .3, bow: .3, /* rise (pass 10): a negative crouch (her tall rest) lifts the hips this much a unit, the legs near straight; bow (pass 11): the mask's rest tilt, face down under the upright crest like a statue's gaze */
   walk: Object.freeze({ stride: .62, stance: .6 }), settle: 6, stepAt: .08, stepTime: .4, turnRate: 3.4, attackTurnRate: 10, footLift: .08, bob: .005,
@@ -39,7 +39,7 @@ const G0 = QUEEN_RIG, A = QUEEN_ART;
 const NECK = .12;
 // The mantle's plates (pass 10): cape [forward, side, height, length, width] from the chest; train [length, width] from the hips.
 const MANTLE = Object.freeze({ cape: [[-.07, .08, 1.3, .62, .14], [-.09, .05, 1.26, .5, .12]], train: [[.46, .2], [.36, .16]] });
-const CUIRASS = Object.freeze({ at: (sd) => [.115, sd * .06, 1.165], r: [.105, .075, .084], turn: .32, droop: .22 }); // pass 9: fuller
+const CUIRASS = Object.freeze({ at: (sd) => [.11, sd * .06, 1.167], r: [.088, .068, .074], turn: .31, droop: .21 }); // pass 14 (Tim): between the pass-8 and pass-13 sizes, a touch under halfway, so it does not jut; pass 9: fuller
 const KEYS = ["lean", "crouch", "curl", "reach", "head", "jaw", "wide", "aN0", "aN1", "aF0", "aF1"], K = KEYS.length;
 const KI = Object.freeze(Object.fromEntries(KEYS.map((k, i) => [k, i])));
 const vec = (p) => Float64Array.from(KEYS.map((k) => k === "aN0" ? p.aN[0] : k === "aN1" ? p.aN[1] : k === "aF0" ? p.aF[0] : k === "aF1" ? p.aF[1] : p[k] || 0));
