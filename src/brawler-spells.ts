@@ -25,7 +25,10 @@ const SWEEP_DRAW = {}; // reused each frame
 export const BRAWLER = {
   // Release 493 (Tim: "the hammer fall and the great sweep are tools"): tools now, each press costs `cooldown` s; damage is a
   // share of the tool's power (Game.toolPower), not of a spell.
-  hammerfall: { share: 1.8, radius: 1.5, reach: 2.6, delay: .32, stun: .6, cooldown: 1.2, lifetime: .25 },
+  // Hammerfall heavier (Tim, 2026-12-04: "raise Hammerfall's damage about 40%"): `share` 1.8 -> 2.52 (x1.4), and its awakened
+  // clap's with it (HAMMER_CLAP.share .6 -> .84), so the whole tool is about 40% heavier. The Corridor Golem's punches
+  // (tool-forms.ts GOLEM) are their own form and unchanged.
+  hammerfall: { share: 2.52, radius: 1.5, reach: 2.6, delay: .32, stun: .6, cooldown: 1.2, lifetime: .25 },
   "great-sweep": { share: 1.2, radius: 2.4, cooldown: 1, lifetime: .3 },
   // Release 485 (Tim: "a shield where you can put up this shield for like a second... it'll just like block damage"): every
   // blow is turned aside for `ms`. A fall into lava or a chasm is not a blow.
@@ -64,7 +67,7 @@ export const BRAWLER = {
 // through the collision mover (walls, bodies and lethal ground stop it); foes that hold their ground (weapon-arts.ts
 // artAnchored: bosses, elites, world beasts...) are not moved.
 // Pure numbers and geometry; drawHammerClap below draws it on the floor (both views: Close View projects this layer).
-export const HAMMER_CLAP = Object.freeze({ share: .6, length: 2.88, spread: 1.5, width: .3, extend: .12, hold: .1, sweep: .1, fade: .2, stun: .3,
+export const HAMMER_CLAP = Object.freeze({ share: .84 /* .6 until 2026-12-04 (BRAWLER.hammerfall: x1.4) */, length: 2.88, spread: 1.5, width: .3, extend: .12, hold: .1, sweep: .1, fade: .2, stun: .3,
   pull: 4, samples: 9, step: .25,
   colors: Object.freeze({ glow: "#ffcf7a", core: "#fff6dc", band: "#ffd58a", flash: "#fffbe8" }),
   text: "when the hammer lands, two parallel lines of energy slide apart from it and slam back together, drawing foes in" });
@@ -676,6 +679,23 @@ export const FIST_AFTERIMAGE = Object.freeze({ firstMs: 70, gapMs: 60, shares: O
 // Release 507 (Tim: "the first echo should be a second hammer. The second echo should be a third hammer... Bang bang boom...
 // slightly after each other"): each Echo copy of Hammerfall or Great Sweep lands `toolGap` s after the one before.
 export const BRAWLER_ECHO = { echoClone: 3, cloneArc: { shape: "arc", range: 1.75, arc: 160 }, toolGap: .22 };
+// Echo slaps (Tim, 2026-12-04: "Echo shows as real slaps"): each Hammerfall Echo copy (the same effect, `echo`, landing `toolGap`
+// s after the blow before it at its Echo share: 60%, then 25%) is drawn as a slap of its own, in both views. It shows nothing while
+// it waits its turn; `fall` s before it lands (as the blow before it lands) its hammer appears and comes down like the first, a
+// little smaller (`scale`) and fainter (`alpha`), its impact ring and flash at `ring` of the first's, and its hit-stop (the
+// impact's shake: hitstop-actors.ts stagger) read at `hitStop` of the blow's stagger (the foe's stagger itself is unchanged).
+// Each list is by slap: [the hammer itself, the first Echo, the second]. Under Reduced Motion or Safe Mode an Echo slap does not
+// fall: it shows only where it lands, fading. Presentation and hit-stop only: damage, timing and the Echo identity are the
+// effect's own (glyph resonances read `echo` exactly as before). Nothing stored; nothing allocated.
+export const HAMMER_ECHO_SLAP = Object.freeze({ fall: .22, scale: Object.freeze([1, .84, .7]), alpha: Object.freeze([1, .8, .62]),
+  ring: Object.freeze([1, .72, .5]), hitStop: Object.freeze([1, .6, .4]) });
+// Which slap a Hammerfall effect is: 0 the hammer's own blow (or any other effect), 1 its first Echo copy, 2 its second. Read
+// from the copy's id (tool-hammerfall.ts brawlerTool: `<blow>-echo`, `<blow>-echo2`), so copies saved before 2026-12-04 read
+// the same and no field is added.
+export function hammerEchoSlap(fx) {
+  if (fx?.kind !== 'hammerfall' || !fx.echo) return 0;
+  return typeof fx.id === 'string' && fx.id.endsWith('-echo2') ? 2 : 1;
+}
 // How charged the dash punch is after `held` seconds of holding (0..1).
 export const fistCharge = (held) => Math.max(0, Math.min(1, (held - IRON_FISTS.tapGrace) / IRON_FISTS.chargeTime));
 // Whether a charge let go after `held` seconds of holding falls in the perfect window.
@@ -742,18 +762,20 @@ export function fistBallAt(ms, homeMs, closesMs) {
 
 // Presentation only: the original effect owns delay, contact, expiry and Echo identity.
 // Conjure below the local roof/arch rather than pretending to fall from a ceiling.
-export function hammerfallPresentation(fx, map) {
+export function hammerfallPresentation(fx, map, reduce = false) {
   if (fx?.kind !== 'hammerfall' || !fx.brawler || !Number.isFinite(fx.delay) || !Number.isFinite(fx.life) || fx.life <= 0) return null;
+  const slap = hammerEchoSlap(fx), S = HAMMER_ECHO_SLAP, fall = slap ? S.fall : BRAWLER.hammerfall.delay;
+  if (slap && fx.delay > (reduce ? 0 : fall)) return null; // an Echo slap waits its turn unseen (HAMMER_ECHO_SLAP)
   let ceiling = interiorCeilingHeight(map) - .15;
   for (const dx of [-.45, 0, .45]) for (const dy of [-.2, 0, .2])
     if (interiorArchAt(map, fx.x + dx, fx.y + dy)) ceiling = Math.min(ceiling, INTERIOR_TRAVERSAL.archClearance - .15);
-  const scale = Math.min(1, Math.max(0, ceiling / 1.25));
-  const remaining = Math.max(0, Math.min(1, fx.delay / BRAWLER.hammerfall.delay));
-  // An Echo waits through its extra delay, then runs its own same descent.
+  const scale = Math.min(1, Math.max(0, ceiling / 1.25)) * S.scale[slap];
+  const remaining = Math.max(0, Math.min(1, fx.delay / fall));
+  // An Echo slap waits unseen through its extra delay, then runs its own shorter descent (HAMMER_ECHO_SLAP.fall).
   const lift = Math.min(1.1, Math.max(0, ceiling - 1.25 * scale)) * (2 * remaining - remaining * remaining);
   const struck = (fx.pulseIndex || 0) > 0;
   return {kind:'hammerfallConjuration', x:fx.x, y:fx.y, supportX:fx.x, supportY:fx.y,
-    lift, scale, yaw:0, pose:'idle', pace:0, alpha:struck ? Math.max(0, Math.min(1, fx.life / BRAWLER.hammerfall.lifetime)) : 1};
+    lift, scale, yaw:0, pose:'idle', pace:0, alpha:S.alpha[slap] * (struck ? Math.max(0, Math.min(1, fx.life / BRAWLER.hammerfall.lifetime)) : 1)};
 }
 // The awakened Hammerfall's clap (HAMMER_CLAP), on the floor at the impact (x, y: screen). Two straight lines of the hammer's
 // gold light along the aim, a soft glow under a white core, sliding apart parallel and slamming back; while they are apart the
@@ -790,11 +812,11 @@ function drawHammerClap(ctx, fx, x, y, s, still) {
   }
   ctx.globalAlpha = 1; ctx.lineCap = "butt"; ctx.lineJoin = "miter";
 }
-function drawFallingHammer(ctx, x, y, s, delay) {
-  const hy = y - s * 2.2 * Math.max(0, delay / BRAWLER.hammerfall.delay), w = s * .9, h = s * .5;
+function drawFallingHammer(ctx, x, y, s, delay, fall = BRAWLER.hammerfall.delay, k = 1) { // k: an Echo slap's size (HAMMER_ECHO_SLAP.scale)
+  const hy = y - s * 2.2 * Math.max(0, delay / fall), w = s * .9 * k, h = s * .5 * k;
   ctx.fillStyle = '#e8d3a2'; ctx.strokeStyle = '#5a4628'; ctx.lineWidth = 2;
   ctx.fillRect(x - w / 2, hy - h, w, h); ctx.strokeRect(x - w / 2, hy - h, w, h);
-  ctx.fillStyle = '#8a6a3e'; ctx.fillRect(x - s * .06, hy - h - s * .8, s * .12, s * .8);
+  ctx.fillStyle = '#8a6a3e'; ctx.fillRect(x - s * .06 * k, hy - h - s * .8 * k, s * .12 * k, s * .8 * k);
 }
 
 // Jump attacks (Tim, 2026-11-12: "All the weapons should have a jump attack. If you hit the weapon button when you're in the
@@ -919,16 +941,18 @@ export function drawBrawler(ctx, game, toScreen, s, t, capture = null) {
     if (fx.fistEcho && fx.delay > 0) continue; // an afterimage punch (FIST_AFTERIMAGE) shows only as it lands
     const [x, y] = toScreen(fx), R = fx.radius * s, fade = fx.fistEcho ? FIST_AFTERIMAGE.alpha : 1;
     if (fx.kind === "hammerfall") {
-      const native = hammerfallPresentation(fx, game.map);
+      const slap = hammerEchoSlap(fx), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode); // an Echo slap (HAMMER_ECHO_SLAP)
+      if (slap && fx.delay > (still ? 0 : HAMMER_ECHO_SLAP.fall)) continue; // waiting its turn: nothing shown yet
+      const native = hammerfallPresentation(fx, game.map, still);
       const captured = native && capture?.captureActor?.({source:fx, x:fx.x, y:fx.y, height:2.4,
-        sample:()=>hammerfallPresentation(fx, game.map),
-        draw:(c, unit)=>{if(fx.delay > 0)drawFallingHammer(c, fx.x * unit, fx.y * unit, unit, fx.delay);}});
-      ctx.strokeStyle = "#ffd58a99"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.setLineDash([]); // where it lands
+        sample:(_now, reduce)=>hammerfallPresentation(fx, game.map, reduce ?? still),
+        draw:(c, unit)=>{if(fx.delay > 0)drawFallingHammer(c, fx.x * unit, fx.y * unit, unit, fx.delay, slap ? HAMMER_ECHO_SLAP.fall : undefined, HAMMER_ECHO_SLAP.scale[slap]);}});
+      if (!slap) { ctx.strokeStyle = "#ffd58a99"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.setLineDash([]); } // where it lands (the first blow's mark serves its Echo slaps)
       if (fx.delay > 0) { // the hammer head comes down
-        if (!captured) drawFallingHammer(ctx, x, y, s, fx.delay);
-      } else { // the shock ring
-        const k = Math.max(0, fx.life / .25); ctx.globalAlpha = k; ctx.strokeStyle = "#ffe2a8"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R * (1.15 - .4 * k), 0, 7); ctx.stroke();
-        ctx.fillStyle = "#ffcf7a44"; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        if (!captured) { if (slap) ctx.globalAlpha = HAMMER_ECHO_SLAP.alpha[slap]; drawFallingHammer(ctx, x, y, s, fx.delay, slap ? HAMMER_ECHO_SLAP.fall : undefined, HAMMER_ECHO_SLAP.scale[slap]); ctx.globalAlpha = 1; }
+      } else { // the shock ring (an Echo slap's smaller and fainter)
+        const k = Math.max(0, fx.life / .25), q = HAMMER_ECHO_SLAP.ring[slap], r = slap ? R * HAMMER_ECHO_SLAP.scale[slap] : R; ctx.globalAlpha = k * q; ctx.strokeStyle = "#ffe2a8"; ctx.lineWidth = 4 * q; ctx.beginPath(); ctx.arc(x, y, r * (1.15 - .4 * k), 0, 7); ctx.stroke();
+        ctx.fillStyle = "#ffcf7a44"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
       }
     } else if (fx.kind === "hammer-clap") drawHammerClap(ctx, fx, x, y, s, !!(game.presentation?.reduceMotion || game.presentation?.safeMode)); // the awakened Hammerfall's clap
     else if (fx.kind === "great-sweep") {
