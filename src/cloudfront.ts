@@ -21,6 +21,16 @@
 // (1 -> 3 -> 6); the extras each hunt on their own for `life` s, then pop. A press at the most pops every extra at once. Presses
 // wait `cooldown` s (the tool's cooldown modifiers apply); a pop needs `popAfter` s since the last split. A POP (CLOUDFRONT.pop):
 // a small thunderclap burst where the cloud was, `share` on every foe within `radius`. The ORIGINAL cloud never pops.
+// THE ECHO PULSE (CLOUDFRONT.echoPulse; Tim, 2026-12-04): with one Echo glyph in the tool the cloud that splits on the first
+// split pulses, a ring of lightning striking foes within a small radius (a cloud blow, so through the pulse gate as the rest);
+// with two, every cloud there pulses on the second split too. No Echo, no pulse; the pop is the same in every case.
+// Only the tool button presses it: Attack never touches the Cloudfront, even with the tool as the active slot (Tim, 2026-12-04,
+// revised: "it is a tool, not a weapon"; game.ts fireSecondary refuses Attack's press before cloudPress).
+// THE DANCE (CLOUD_VIEW.dance; presentation only, never saved): each press that splits or pops strikes a pose, held and eased
+// back: the first split both arms up to her upper left, the second to her upper right, the pop both straight up. A refused press
+// strikes none; the wave alone strikes none. Close View only (Tim, 2026-12-04): the hero is posed (close-view-hero.ts
+// cloudDancePose) and holds a small black remote with four blue jewels in her right hand (close-view-sweep-gear.ts
+// HERO_CLOUD_REMOTE). Standard View is unchanged: the Wayfarer holds nothing for it and the cloud floats above.
 //
 // AWAKENED: the original cloud rains (CLOUDFRONT.rain); the extras never do. Foes under it (within `radius`) or standing in a
 // puddle are Soaked (`soak` s). A bolt on a Soaked foe hits `soaked.damage` times harder and chains `soaked.range` times farther.
@@ -61,6 +71,14 @@ export const CLOUDFRONT = Object.freeze({
   shock: Object.freeze({ life: 1.5, bonus: .1, stun: .1 }),
   split: Object.freeze({ steps: Object.freeze([3, 6]), cooldown: 3, popAfter: .6, life: 12 }),
   pop: Object.freeze({ radius: 1.3, share: .36, stun: .25 }),
+  // THE ECHO PULSE (Tim, 2026-12-04): with Echo glyphs in the tool, a split makes clouds pulse. One Echo: on the first split
+  // (to steps[0]) the cloud that splits pulses; two or more: on the second split (to steps[1]) every cloud there already pulses
+  // too. A pulse is a ring of lightning round the cloud: `share` of the tool's power on every foe within `radius` of the spot
+  // under it, a `stun`, Shock. `life` s its ring is drawn; `ring` its drawn radius at the start, as a share of `radius`.
+  // Tuned (the pop-cycle harness, one foe two tiles off, 60 s): with two Echo glyphs a press-when-ready cycle goes from 81 to 91
+  // a second (+12%; five packed foes 200 -> 235), kept at six 133 -> 145; the Storm Winder, Aether Orrery and Hammerfall with the
+  // same two Echo glyphs deal 193-268 on one foe, so the Cloudfront stays below them. One Echo adds about 1%.
+  echoPulse: Object.freeze({ first: 1, second: 2, radius: 1.15, share: .6, stun: .1, life: .4, ring: .35 }),
   rain: Object.freeze({ radius: 1.35, tick: .2, soak: 2.5, every: .55, life: 4.5, puddle: .55, conduct: .22, scatter: .85 }),
   soaked: Object.freeze({ damage: 1.35, range: 1.6 }),
   wave: Object.freeze({ cooldown: 4, speed: 9, range: 6, half: .9, depth: .45, knock: 1.1, share: .24, stun: .25, seek: 7, step: .2, hits: 12, start: .5 }),
@@ -79,6 +97,11 @@ export const CLOUD_VIEW = Object.freeze({
   up: .8, // Standard View: screen px a tile of height (x s)
   light: Object.freeze({ peak: .55, still: .2, life: .22 }), // Close View: the torch reaches 1 + `peak` times as far as a bolt lands, fading over `life` s (reduced motion `still`)
   close: Object.freeze({ lift: 2, scale: .5, boltScale: 1, rainLift: 0, waveLift: 0 }), // `scale`: the clouds' size in Close View (a small cloud, never a wall)
+  // THE DANCE (Tim, 2026-12-04): each press that splits or pops strikes a pose, held and eased back. `poses` by what the press
+  // did: the first split (to steps[0]) both arms up-left (`nw`), the second (to steps[1]) up-right (`ne`), the pop straight up
+  // (`up`). `rise` s in, `hold` s held, `fall` s back; reduced motion `still`: no ease, the hold alone (shorter). Close View only:
+  // the hands, in arm reaches from each shoulder, are close-view-hero.ts CLOUD_DANCE_POSE.
+  dance: Object.freeze({ poses: Object.freeze(["nw", "ne"]), pop: "up", rise: .1, hold: .45, fall: .25, still: Object.freeze({ hold: .35 }) }),
 });
 export const CLOUD_FIND = Object.freeze({
   v: 1, key: "cloudfront-find:v1", kind: "stormBell", tiers: 40,
@@ -124,14 +147,15 @@ const freshCloud = (i) => solid(liftedRecord({ i, on: false, mode: "home", x: Na
 const freshBolt = () => solid(liftedRecord({ on: false, life: 0, max: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, seed: 0, chain: false }));
 const freshPuddle = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, max: 1, zap: 0, seq: 0, used: -1 });
 const freshWave = () => solid(liftedRecord({ on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, age: 0, seq: 0, n: 0, hits: new Array(CLOUDFRONT.wave.hits).fill(null) }));
-const freshBurst = () => solid(liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" }));
+const freshBurst = () => solid(liftedRecord({ life: 0, max: 1, x: 0, y: 0, z: 0, r: 0, kind: "" }));
 export function createCloudState(where = "") {
   const P = CLOUDFRONT.pools;
   return { where, seq: 0, boltSeq: 0, readyAt: 0, popAt: 0, waveAt: 0, budget: CLOUDFRONT.pulse.burst, spin: 0, rainT: 0, puddleT: 0, light: 0, rainAnim: 0,
     clouds: Array.from({ length: P.clouds }, (_, i) => freshCloud(i)), bolts: Array.from({ length: P.bolts }, freshBolt), puddles: Array.from({ length: P.puddles }, freshPuddle),
     waves: Array.from({ length: P.waves }, freshWave), bursts: Array.from({ length: P.bursts }, freshBurst), rain: solid(liftedRecord({ on: false })),
-    picks: new Array(CLOUDFRONT.bolt.chains + 1).fill(null), std: null };
+    picks: new Array(CLOUDFRONT.bolt.chains + 1).fill(null), std: null, dance: freshDance(), pulses: 0 };
 }
+const freshDance = () => ({ key: "", age: 0 }); // the pose of the last press that split or popped (presentation only; never saved)
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 export const cloudState = (game) => (game.cloudfront ||= createCloudState(whereOf(game)));
 export const cloudsLive = (game) => { let n = 0; for (const c of game?.cloudfront?.clouds || []) if (c.on) n++; return n; };
@@ -144,7 +168,7 @@ const pcx = (p) => p.x + .5, pcy = (p) => p.y + .45;
 const open = (game, x, y) => typeof game.artOpen !== "function" || game.artOpen(x, y);
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }; // 0..1, pure
 function oldest(list, live, age) { let o = list[0]; for (const q of list) { if (!live(q)) return q; if (age(q) < age(o)) o = q; } return o; }
-function burst(K, kind, x, y, r, life) { const b = oldest(K.bursts, (q) => q.life > 0, (q) => q.life); b.kind = kind; b.x = x; b.y = y; b.r = r; b.life = life; b.max = life; return b; }
+function burst(K, kind, x, y, r, life) { const b = oldest(K.bursts, (q) => q.life > 0, (q) => q.life); b.kind = kind; b.x = x; b.y = y; b.z = 0; b.r = r; b.life = life; b.max = life; return b; }
 function boltFx(K, x0, y0, z0, x1, y1, z1, chain) { const b = oldest(K.bolts, (q) => q.life > 0, (q) => q.life), L = chain ? CLOUD_VIEW.chainLife : CLOUD_VIEW.boltLife; K.boltSeq = (K.boltSeq + 1) % 1e9; Object.assign(b, { on: true, life: L, max: L, x0, y0, z0, x1, y1, z1, seed: K.boltSeq, chain }); }
 // A cloud's home: the original over her; the extras on a turning ring round her.
 function homeOf(K, c, p) {
@@ -155,25 +179,42 @@ const liftOf = (c) => (c.i === 0 ? CLOUDFRONT.cloud.lift : CLOUDFRONT.cloud.extr
 
 // ---------------------------------------------------------------- the tool button (game.ts fireSecondary)
 // A press: a split (1 -> 3 -> 6) or, at six, the pop of every extra; awakened, the wave too when its own cooldown is ready.
-// Attack never sends the wave (Tim, 2026-12-04): with the tool as the active slot Attack splits or pops, as any tool fires.
-// Returns what it did: "split", "pop", "wave" (only the wave: the split was still waiting), "split+wave", "pop+wave" or "" (nothing).
-export function cloudPress(game, now, dir = null, waveOk = true) { // `waveOk` false: the press came from Attack (the tool as the active slot), which never sends the wave
+// Only the tool button presses it (Tim, 2026-12-04, revised): Attack never touches the Cloudfront, even as the active slot
+// (game.ts fireSecondary refuses it before this is called). A split or a pop strikes the dance's pose (CLOUD_VIEW.dance); the
+// wave alone strikes none. Returns what it did: "split", "pop", "wave" (only the wave: the split was still waiting),
+// "split+wave", "pop+wave" or "" (nothing).
+export function cloudPress(game, now, dir = null) {
   const K = cloudState(game), p = game.player, S = CLOUDFRONT.split; if (K.where !== whereOf(game)) resetArea(game, K);
   if (!p || !(p.hp > 0) || !cloudWorn(game.save)) return "";
   ensureOriginal(game, K);
   let did = "";
   const n = cloudsLive(game), next = nextSplit(n);
   if (now >= K.readyAt) {
-    if (next) { splitTo(game, K, next, now); did = "split"; K.readyAt = now + S.cooldown * 1000 * cooldownScale(game); K.popAt = now + S.popAfter * 1000; }
-    else if (now >= K.popAt) { popExtras(game, K, now); did = "pop"; K.readyAt = now + S.cooldown * 1000 * cooldownScale(game); }
+    if (next) { splitTo(game, K, next, now); did = "split"; K.readyAt = now + S.cooldown * 1000 * cooldownScale(game); K.popAt = now + S.popAfter * 1000; strikePose(K, next); }
+    else if (now >= K.popAt) { popExtras(game, K, now); did = "pop"; K.readyAt = now + S.cooldown * 1000 * cooldownScale(game); strikePose(K, 0); }
   }
-  if (waveOk && cloudAwake(game.save) && now >= K.waveAt && sendWave(game, K, now, dir)) { K.waveAt = now + CLOUDFRONT.wave.cooldown * 1000 * cooldownScale(game); did = did ? `${did}+wave` : "wave"; }
+  if (cloudAwake(game.save) && now >= K.waveAt && sendWave(game, K, now, dir)) { K.waveAt = now + CLOUDFRONT.wave.cooldown * 1000 * cooldownScale(game); did = did ? `${did}+wave` : "wave"; }
   return did;
+}
+// The dance's pose for a split to `to` clouds (0: the pop): restarted on every press that splits or pops.
+function strikePose(K, to) { const D = CLOUD_VIEW.dance, i = CLOUDFRONT.split.steps.indexOf(to); (K.dance ||= freshDance()).key = to ? D.poses[i] || D.poses[D.poses.length - 1] : D.pop; K.dance.age = 0; }
+// The dance's pose now (Close View reads it; presentation only): `out.key` "nw", "ne", "up" or "" and
+// `out.weight` 0..1 (eased in, held, eased out; `still`, reduced motion: the shorter hold alone, no ease). No allocation.
+export function sampleCloudDance(game, out, still = false) {
+  out.key = ""; out.weight = 0; const d = game?.cloudfront?.dance; if (!d || !d.key || !cloudWorn(game.save)) return out;
+  const D = CLOUD_VIEW.dance, a = Number(d.age) || 0;
+  if (still) { if (a < D.still.hold) { out.key = d.key; out.weight = 1; } return out; }
+  const end = D.rise + D.hold + D.fall; if (!(a < end)) return out;
+  const u = a < D.rise ? a / D.rise : a < D.rise + D.hold ? 1 : (end - a) / D.fall;
+  out.key = d.key; out.weight = u * u * (3 - 2 * u); return out;
 }
 const cooldownScale = (game) => Math.max(.25, Math.min(4, Number(typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1) || 1));
 function ensureOriginal(game, K) { const c = K.clouds[0], p = game.player; if (c.on) return; c.on = true; c.mode = "home"; homeOf(K, c, p); c.x = c.hx; c.y = c.hy; c.z = liftOf(c); c.t = 0; c.born = CLOUDFRONT.cloud.born; c.foe = null; }
 function splitTo(game, K, target, now) {
-  const C = CLOUDFRONT.cloud, o = K.clouds[0]; let made = cloudsLive(game);
+  const C = CLOUDFRONT.cloud, E = CLOUDFRONT.echoPulse, S = CLOUDFRONT.split, o = K.clouds[0]; let made = cloudsLive(game);
+  const echoes = Math.max(0, Math.floor(Number(typeof game.cloudEchoes === "function" ? game.cloudEchoes() : 0) || 0));
+  if (target === S.steps[0] && echoes >= E.first) echoPulse(game, K, o, now); // the cloud that splits
+  else if (target === S.steps[1] && echoes >= E.second) for (const c of K.clouds) if (c.on) echoPulse(game, K, c, now); // every cloud there already
   for (let i = 1; i < K.clouds.length && made < target; i++) {
     const c = K.clouds[i]; if (c.on) continue;
     homeOf(K, c, game.player); Object.assign(c, { on: true, mode: "home", x: o.x, y: o.y, z: liftOf(o), foe: null, t: .25 + .12 * i, life: CLOUDFRONT.split.life, dartT: 0, linger: 0, born: C.born, flash: .25 }); made++; // each peels off the original and drifts to its place
@@ -182,6 +223,12 @@ function splitTo(game, K, target, now) {
   if (typeof game.cloudUsed === "function") game.cloudUsed(now, "split");
 }
 function popExtras(game, K, now) { for (let i = 1; i < K.clouds.length; i++) if (K.clouds[i].on) popCloud(game, K, K.clouds[i], now); if (typeof game.cloudUsed === "function") game.cloudUsed(now, "pop"); }
+// An Echo pulse round cloud `c` (CLOUDFRONT.echoPulse): every foe within `radius` of the spot under it. Counted on K.pulses.
+function echoPulse(game, K, c, now) {
+  const E = CLOUDFRONT.echoPulse, power = powerOf(game, now) * E.share;
+  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - c.x, fy(e) - c.y) <= E.radius + bodyR(e) - .38) { blow(game, e, power, now, E.stun, c.x, c.y); shock(e, now); }
+  burst(K, "pulse", c.x, c.y, E.radius, E.life).z = liftOf(c); K.pulses = ((K.pulses || 0) + 1) % 1e9;
+}
 // A thunderclap where an extra cloud is: every foe within `pop.radius` of the spot under it.
 function popCloud(game, K, c, now) {
   const P = CLOUDFRONT.pop, power = powerOf(game, now) * P.share;
@@ -312,6 +359,7 @@ function resetArea(game, K) { // a new area: the extras, bolts, puddles and wave
   for (const c of K.clouds) { c.on = false; c.foe = null; c.mode = "home"; c.x = NaN; c.y = NaN; }
   for (const b of K.bolts) { b.on = false; b.life = 0; } for (const d of K.puddles) { d.on = false; d.zap = 0; } for (const q of K.waves) { q.on = false; q.hits.fill(null); q.n = 0; } for (const b of K.bursts) b.life = 0;
   for (let i = 0; i < K.picks.length; i++) K.picks[i] = null; K.light = 0; K.rain.on = false;
+  if (K.dance) { K.dance.key = ""; K.dance.age = 0; } else K.dance = freshDance();
   K.where = whereOf(game);
 }
 // Every frame (game.ts update). Runs on dt; nothing is allocated.
@@ -322,6 +370,7 @@ export function tickCloudfront(game, dt, now) {
   if (!worn || !p || !(p.hp > 0)) { if (K.clouds[0].on || cloudsLive(game)) resetArea(game, K); return; } // put away (or fallen): nothing in play
   ensureOriginal(game, K);
   refillPulse(K, CLOUDFRONT.pulse, t);
+  if (K.dance?.key) { const D = CLOUD_VIEW.dance; K.dance.age += t; if (K.dance.age >= Math.max(D.rise + D.hold + D.fall, D.still.hold)) { K.dance.key = ""; K.dance.age = 0; } } // the dance's pose runs on the update's dt (so it holds still while paused)
   K.spin = (K.spin + CLOUDFRONT.cloud.spin * t) % TAU; K.light = Math.max(0, K.light - t / CLOUD_VIEW.light.life);
   for (const b of K.bolts) if (b.life > 0) { b.life = Math.max(0, b.life - t); if (!(b.life > 0)) b.on = false; }
   for (const b of K.bursts) if (b.life > 0) b.life = Math.max(0, b.life - t);

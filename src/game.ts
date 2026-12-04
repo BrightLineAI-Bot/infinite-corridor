@@ -5902,6 +5902,7 @@ export class Game {
   // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs as Echo strikes and the
   // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate.
   cloudOn() { return isCloudfront(this.save.equipment?.secondary); }
+  cloudEchoes() { return hostLoadout(this.save, "tool").count("echo"); } // the Echo glyphs in the tool: the clouds pulse when they split (cloudfront.ts splitTo)
   cloudPower(now = this.lastUpdateNow || 0) { void now; return this.spellPower({ damage: CLOUDFRONT.damage }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
@@ -5915,7 +5916,7 @@ export class Game {
   }
   cloudKnock(e, dx, dy) { if (!e || e.dead || !(e.hp > 0) || artAnchored(e)) return false; this.moveGrounded(e, dx, dy); return true; } // the wave's push (a foe that holds its ground is never moved)
   cloudVolatile() { const g = hostLoadout(this.save, "tool"); return g.has("volatile") ? { on: true, comet: g.resonant("comet") } : null; } // Volatile in the tool: a bolt bursts again
-  cloudUsed(now, what, dx = 0, dy = 0) { const p = this.player; p.attackUntil = now + 220; const d = what === "wave" ? { x: dx, y: dy } : this.save.lastAim || { x: 1, y: 0 }; const v = stampAttackVisual(p, "emitter", 220, d); if (v) v.toolAppearance = { v: 1, kind: "cloudfront" }; if (what === "pop") this.message = "Thunderclap!"; }
+  cloudUsed(now, what, dx = 0, dy = 0) { void now; void dx; void dy; if (what === "pop") this.message = "Thunderclap!"; } // no generic tool raise: a split or a pop strikes the dance's own pose (cloudfront.ts CLOUD_VIEW.dance), the wave alone none
   // The Storm Winder (storm-winder.ts STORM_WINDER): its power (magic for the portals, `physical` for her arrival), its blows,
   // the drawn use, and the blink's blocks (every blink's: the robot or suit, the drone, a mount, a boat, the Strider Rig, a glide,
   // swimming, diving, a fall, a knockdown or a stun).
@@ -10971,7 +10972,7 @@ export class Game {
     if (this.cursed("shoot", now)) return false; // release 737: NO SHOOT
     if (this.carbineOn()) { const accepted=this.carbinePress(now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts CARBINE: the Spark Coil at +CARBINE_RANK, a beam carbine
     if (this.minesOn()) { const accepted = minesPress(this, now, direction, action); return accepted; }
-    if (this.cloudOn()) { const did = cloudPress(this, now, this.shotAim(direction), !this._attackFiring); if (did) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return !!did; } // cloudfront.ts: split, pop, and (awakened, the Tool button only) the wave; the clouds strike on their own
+    if (this.cloudOn()) { if (this._attackFiring) return false; const did = cloudPress(this, now, this.shotAim(direction)); if (did) this.cancelConsumeVisual("tool"); return !!did; } // cloudfront.ts: split, pop and (awakened) the wave, from the Tool button only: Attack never touches the Cloudfront, even as the active slot (Tim, 2026-12-04: a tool, not a weapon); the clouds strike on their own
     if (this.zipOn()) { const accepted = zipPress(this, now, this.shotAim(direction)); if (accepted) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return accepted; } // zipcaster.ts: homing rockets from its own pool (never the shared shot list, so Cluster Shell and the rounds never read them)
     if (isStormWinder(this.save.equipment?.secondary)) return winderPress(this, now, direction, action); // storm-winder.ts: a tap opens a portal under a foe; a hold steps through one to it // plague-mines.ts: a tap lays a mine; with mines out, a hold bursts them all
     if (this.isOrrery()) { const accepted=orreryPress(this, now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts: the Aether Orrery's own tap, halo and charge
