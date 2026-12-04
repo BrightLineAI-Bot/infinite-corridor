@@ -35,10 +35,11 @@ import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framewo
 import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.ts"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
 import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.ts";
 import { SIGIL_CELLS } from "./watcher.ts";
-import { CLOSE_VIEW_BEASTS, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts";
+import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
+import { drawQueenCloseFx } from "./close-view-beast-queen.ts"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
 import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
 import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.ts"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
@@ -4325,7 +4326,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies); oi--) {
     const it = order[oi], foe = itemKind[it] === 1 ? boardFoe[it] : null;
     if (!foe || closeViewSectionBeast(foe) !== (pass === 0) || MODEL_STATE.admitted.has(it) || !closeViewBeastEligible(foe, g) || draws[itemRef[it]]?.enemy !== foe) continue;
-    const spec = CLOSE_VIEW_BEASTS[foe.kind]; if (full(spec)) continue;
+    const spec = closeViewBeastSpec(foe); if (full(spec)) continue; // a machine thrall: its own body (close-view-beasts.ts closeViewBeastSpec)
     const kept = pass === 0, far = kept && itemDepth[it] > lodAt, use = far ? 'low' : spec.herd && tier === 'full' && tc >= TRICERATOPS_SLOT.fullBodies ? 'balanced' : tier; // far off, the cheaper low-tier mesh, never nothing
     if (!prepareCloseViewBeastMesh(spec.mesh(use, foe))) continue;
     let track = B.tracks.get(foe); if (!track) { track = spec.createTrack(); B.tracks.set(foe, track); }
@@ -4343,7 +4344,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   stageDuel(B.tracks, now); // the dino duel: the two bodies spaced, a held one drawn in the other's jaws (close-view-duel.ts)
   for (const [foe, track] of B.tracks) {
     if (track.seen === now) continue;
-    const spec = CLOSE_VIEW_BEASTS[foe.kind];
+    const spec = closeViewBeastSpec(foe);
     if (foe.dead && spec && !full(spec) && track.seen != null && now - track.seen < 4000) {
       BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = tier; BEAST_ENV.dead = true;
       const frame = spec.mesh(tier, foe) && prepareCloseViewBeastMesh(spec.mesh(tier, foe)) ? spec.sample(track, foe, BEAST_ENV) : null;
@@ -4916,7 +4917,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   const canModel = (it, foe) => {
     if (itemKind[it] !== 1 || !foe) return false;
     const capture = draws[itemRef[it]];
-    const reason = CLOSE_VIEW_HOOKS.art[foe.kind] ? 'custom-art'
+    const reason = foe.thrall ? 'thrall' /* a machine thrall never takes its source creature's native body: its own (admitBeasts) or its billboard */ : CLOSE_VIEW_HOOKS.art[foe.kind] ? 'custom-art'
       : foe.kind === 'voidWalker' ? (modelSupported('voidWalker') && stillworksWalkerRigPose(g.map, foe)
         && capture?.enemy === foe && typeof capture.nativePackEffects === 'function' ? null : 'walker-rig-fallback')
       : nativeCreatureCoverage(foe, draws[itemRef[it]], { mesh: modelSupported(actorModelKey(foe)), attachments: modelSupportsAttachments(actorModelKey(foe), 3) });
@@ -5437,6 +5438,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     card(f.x + .5, f.y + .62, z, z + r * 2, r, 0, DINO_ROCK_DRAW.alpha, 0, 0); }
   drawPachyDazeClose(g.player, card, reduce, now); // the Pachycephalosaurus's daze: stars circling over the Wayfarer's head (close-view-beast-pachy.ts)
   drawPachyGolemClose(g.player, card, reduce, now); // Dome Rush's Earth Golem: rocky plates and an amber glow round the Wayfarer (close-view-beast-pachy.ts)
+  drawQueenCloseFx(g.enemies, card, reduce, now); // the Machine Queen (close-view-beast-queen.ts)
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)
   { const A = CONTINUOUS_ASSAULT; for (const fx of g.effects) { if (fx.kind !== "assault-lance" || !(fx.life > 0) || !finite(fx.x) || !finite(fx.y)) continue; // Continuous Assault: columns of light from high above (tool-forms.ts; the rings and scorch are on the floor)
