@@ -149,6 +149,7 @@ test('60 s soak, cooldowns wiped every frame, clone recast: finite, bounded; and
     return JSON.stringify({ shots: g.projectiles.map((p) => [p.id, p.x, p.y, p.damage, p.shadow || false]), held: g.carbine.charge, rounds: g.save.rounds });
   };
   assert.equal(soak(), soak(), 'the same run twice gives the same state');
-  const src = fs.readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'), fire = src.slice(src.indexOf('  cloneCarbineEligible('), src.indexOf('  // The afterglow follows a beam'));
+  const src = fs.readFileSync(new URL('../src/tool-carbine.ts', import.meta.url), 'utf8'), from = src.indexOf('export function cloneCarbineEligible('), to = src.indexOf('// The afterglow follows a beam'); // the Carbine's module (tool-carbine.ts)
+  assert.ok(from >= 0 && to > from, 'both markers are in tool-carbine.ts'); const fire = src.slice(from, to);
   assert.ok(fire.length > 100 && !fire.includes('Math.random'), 'no Math.random');
 });
