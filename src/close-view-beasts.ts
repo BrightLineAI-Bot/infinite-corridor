@@ -23,6 +23,7 @@ import { createSpinoTrack, sampleSpino, spinoMesh, SPINO_RIG } from "./close-vie
 import { createApatoTrack, sampleApato, apatoMesh, APATO_RIG, createApatoCloneTrack, sampleApatoClone, apatoCloneMesh, CLONE_RIG } from "./close-view-beast-apato.ts"; // the Earth Apatosaurus (Tim, 2026-11-18)
 import { createPachyTrack, samplePachy, pachyMesh, PACHY_RIG } from "./close-view-beast-pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
+import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.ts"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 
@@ -98,6 +99,11 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   pachy: Object.freeze({ mesh: pachyMesh, createTrack: createPachyTrack, sample: samplePachy, get scale() { return PACHY_RIG.closeViewScale; } }),
   // the Ancient Ankylosaurus: its hide and plates, its club and brows, and its boulder (a bone of its own, where the game's boulder rolls)
   ankylo: Object.freeze({ mesh: ankyloMesh, createTrack: createAnkyloTrack, sample: sampleAnkylo, get scale() { return ANKYLO_RIG.closeViewScale; } }),
+  // the Machine Queen: porcelain plates on crimson sinew, her aureole, her bladed tail (close-view-beast-queen.ts)
+  machineQueen: Object.freeze({ mesh: queenMesh, createTrack: createQueenTrack, sample: sampleQueen, get scale() { return QUEEN_RIG.closeViewScale; } }),
+  // her machine thralls (not a creature kind: a thrall keeps its source kind; closeViewBeastSpec routes it here once its change has passed
+  // the swap): small bodies in the minion allowance, by class
+  machineThrall: Object.freeze({ mesh: thrallMesh, createTrack: createThrallTrack, sample: sampleThrall, minion: true, eligible: thrallBodyEligible, get scale() { return THRALL_RIG.closeViewScale; } }),
   apatoClone: Object.freeze({ mesh: apatoCloneMesh, createTrack: createApatoCloneTrack, sample: sampleApatoClone, minion: true, get scale() { return CLONE_RIG.closeViewScale; } }),
   // the Gaunt: the converted Rogue body, slimmed, hooded and armed per kind (close-view-beast-duelist.ts); their own slots
   // the Triceratops of the herds (all three dispositions share the hide); the ridden mount is admitted by close-view.ts itself
@@ -118,11 +124,14 @@ export function stalkerBodyEligible(e) {
 export function wormBodyEligible(e) { return !(e.untargetable && e.pack?.attack === 'wormRise'); }
 // Which allowance a body uses: 'minion' (BEAST_SLOT.minion: small, up to maxMinions) or 'beast' (BEAST_SLOT.maxBeasts).
 export function closeViewBeastAllowance(kind) { return CLOSE_VIEW_BEASTS[kind]?.minion ? 'minion' : 'beast'; }
+// The roster entry a foe uses: a machine thrall's own (whatever its source kind), else its kind's.
+export function closeViewBeastSpec(e) { return e?.thrall ? CLOSE_VIEW_BEASTS.machineThrall : CLOSE_VIEW_BEASTS[e?.kind]; }
 // Forms the body covers (`mesh(tier, foe)`: a beast with more than one body picks the one this foe shows). Hidden, veiled, illusory,
 // ridden or mounted states keep the billboard (their art owns them).
 // `scene` (optional: the game) lets a filter look at the other actors (a Worm with a rider on it).
 export function closeViewBeastEligible(e, scene = null) {
-  return !!e && Object.hasOwn(CLOSE_VIEW_BEASTS, e.kind) && !e.dead && e.hp > 0 && !e.hidden && !e.gloomVeil && !e.illusion
-    && !e.mount && !e.astralAllyOf && !e.seaKind && !e.foundryForm && CLOSE_VIEW_BEASTS[e.kind].eligible?.(e, scene) !== false;
+  const spec = e ? closeViewBeastSpec(e) : null; // a machine thrall: its own entry (closeViewBeastSpec)
+  return !!e && !!spec && (!!e.thrall || Object.hasOwn(CLOSE_VIEW_BEASTS, e.kind)) && !e.dead && e.hp > 0 && !e.hidden && !e.gloomVeil && !e.illusion
+    && !e.mount && !e.astralAllyOf && !e.seaKind && !e.foundryForm && spec.eligible?.(e, scene) !== false;
 }
 export { BEAST_SLOT };
