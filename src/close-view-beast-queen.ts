@@ -109,9 +109,9 @@ function buildQueen(tier) {
       if (!low && i % 2 === 0) B.color(C.seam, E_SEAM).lathe({ at: at("crest", [base[0] + .008, base[1], base[2]]), F: d, U: [1, 0, 0], rings: [[0, .008], [len * .7, .004], [len * .78, .001]], us: .5, seg: 3, caps: false }); } }
   // the arms: upper arm and forearm in sinew with porcelain plates; a fin along the forearm; long four-clawed hands
   for (const sd of ["L", "R"]) { const s = sd === "L" ? -1 : 1, sy = s * G0.shoulderWidth, top = 1.25;
-    B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[top + .02, .045, "arm" + sd], [top - .18, .035, "arm" + sd], [top - G0.upper, .03, "arm" + sd, "fore" + sd, .5], [top - G0.upper - .18, .026, "fore" + sd], [top - G0.upper - G0.fore + .01, .02, "fore" + sd, "hand" + sd, .5]].map(([u, r, a, b, w]) => ({ at: [.03, sy, u], rx: r, rz: r, bones: [a, b ?? a, w || 0] })) });
-    B.bone("arm" + sd).color(C.plate).ellipsoid({ at: at("arm" + sd, [.045, sy + s * .015, top - .16]), radius: [.04, .045, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
-    B.bone("fore" + sd).color(C.plate).ellipsoid({ at: at("fore" + sd, [.04, sy + s * .01, top - G0.upper - .16]), radius: [.035, .038, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
+    B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[top + .02, .056, "arm" + sd], [top - .18, .044, "arm" + sd], [top - G0.upper, .037, "arm" + sd, "fore" + sd, .5], [top - G0.upper - .18, .032, "fore" + sd], [top - G0.upper - G0.fore + .01, .02, "fore" + sd, "hand" + sd, .5]].map(([u, r, a, b, w]) => ({ at: [.03, sy, u], rx: r, rz: r, bones: [a, b ?? a, w || 0] })) });
+    B.bone("arm" + sd).color(C.plate).ellipsoid({ at: at("arm" + sd, [.045, sy + s * .015, top - .16]), radius: [.05, .056, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
+    B.bone("fore" + sd).color(C.plate).ellipsoid({ at: at("fore" + sd, [.04, sy + s * .01, top - G0.upper - .16]), radius: [.044, .048, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
     B.color(C.plateShade).slab({ at: at("fore" + sd, [-.02, sy, top - G0.upper - .17]), F: [1, 0, 0], U: [0, 0, 1], thick: .012, points: [[0, .14], [-.09, .02], [-.02, -.15], [.01, .1]] });
     if (!low) B.color(C.seam, E_SEAM).ellipsoid({ at: at("fore" + sd, [.075, sy, top - G0.upper - .16]), radius: [.004, .008, .12], rings: 2, seg: 4 });
     B.bone("hand" + sd); const hz = top - G0.upper - G0.fore;
@@ -119,9 +119,9 @@ function buildQueen(tier) {
     for (let c = 0; c < (low ? 3 : 4); c++) { const k = c / ((low ? 3 : 4) - 1) - .5; B.color(C.plate).lathe({ at: at("hand" + sd, [.03 + k * .06, sy, hz - .1]), F: [k * .5 + .25, 0, -1], rings: [[0, .012], [.08, .008], [.15, .001]], seg: low ? 3 : 5, caps: false }); } }
   // the legs: long thighs and shins in sinew under plates, a reversed hock, three long toes; a spur at the knee
   for (const sd of ["L", "R"]) { const s = sd === "L" ? -1 : 1, hy = s * G0.hipWidth, z0 = G0.hip, z1 = z0 - G0.thigh, z2 = z1 - G0.shin, z3 = z2 - G0.cannon;
-    B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[z0 + .03, .065, "thigh" + sd], [z0 - .15, .055, "thigh" + sd], [z1, .04, "thigh" + sd, "shin" + sd, .5], [z1 - .15, .032, "shin" + sd], [z2, .025, "shin" + sd, "hock" + sd, .5], [z2 - .1, .02, "hock" + sd], [z3 + .01, .018, "hock" + sd, "foot" + sd, .5]].map(([u, r, a, b, w]) => ({ at: [0, hy, u], rx: r, rz: r, bones: [a, b ?? a, w || 0] })) });
-    B.bone("thigh" + sd).color(C.plate).ellipsoid({ at: at("thigh" + sd, [.03, hy + s * .02, z0 - .14]), radius: [.05, .05, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
-    B.bone("shin" + sd).color(C.plate).ellipsoid({ at: at("shin" + sd, [.02, hy, z1 - .15]), radius: [.035, .035, .14], rings: low ? 3 : 4, seg: low ? 5 : 7 });
+    B.color(C.sinew).loft({ seg: segL, up: [1, 0, 0], sections: [[z0 + .03, .08, "thigh" + sd], [z0 - .15, .068, "thigh" + sd], [z1, .05, "thigh" + sd, "shin" + sd, .5], [z1 - .15, .04, "shin" + sd], [z2, .03, "shin" + sd, "hock" + sd, .5], [z2 - .1, .02, "hock" + sd], [z3 + .01, .018, "hock" + sd, "foot" + sd, .5]].map(([u, r, a, b, w]) => ({ at: [0, hy, u], rx: r, rz: r, bones: [a, b ?? a, w || 0] })) });
+    B.bone("thigh" + sd).color(C.plate).ellipsoid({ at: at("thigh" + sd, [.03, hy + s * .02, z0 - .14]), radius: [.062, .062, .15], rings: low ? 3 : 4, seg: low ? 5 : 8 });
+    B.bone("shin" + sd).color(C.plate).ellipsoid({ at: at("shin" + sd, [.02, hy, z1 - .15]), radius: [.044, .044, .14], rings: low ? 3 : 4, seg: low ? 5 : 7 });
     B.color(C.plate).lathe({ at: at("shin" + sd, [.03, hy, z1 + .01]), F: [1, 0, .3], rings: [[0, .02], [.08, .001]], seg: low ? 3 : 4, caps: false });
     B.bone("foot" + sd); for (let c = -1; c <= 1; c++) B.color(C.plateShade).lathe({ at: at("foot" + sd, [0, hy, z3 + .015]), F: [1, c * .3, -.05], rings: [[0, .016], [.12, .004]], seg: low ? 3 : 4, caps: false }); }
   // the tail: a loft of sinew through the six bones, a white plate on each segment, the last ones' seams lit; the curved blade at its end
@@ -168,10 +168,10 @@ function poseQueen(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit) {
     setEuler(P, BI["arm" + sd], 0, -(a1 + sw) - lean * .2, (sd === "L" ? -1 : 1) * .12); resolveBone(P, BI["arm" + sd]);
     setEuler(P, BI["fore" + sd], 0, -a2, 0); resolveBone(P, BI["fore" + sd]);
     setEuler(P, BI["hand" + sd], 0, -a2 * .3, 0); resolveBone(P, BI["hand" + sd]); }
-  // the tail: back and up, curling forward over her back by `curl`, a slow sway
+  // the tail: back and up, curling forward over her back by `curl` (+ pitch: up), a slow sway
   const curl = V[KI.curl], reach = V[KI.reach];
   for (let i = 0; i < 6; i++) { const w = (i + 1) / 6, sway = reduce ? 0 : .08 * Math.sin(t * 1.3 - i * .7) * w;
-    setEuler(P, TAIL_I[i], sway, -(curl * (i ? 1.05 : .5) + (i ? .06 : -.1)) + (i === 0 ? -lean * .4 : 0), 0); P.scl[TAIL_I[i]] = i ? 1 + (reach - 1) * .6 : 1; resolveBone(P, TAIL_I[i]); }
+    setEuler(P, TAIL_I[i], sway, curl * (i ? 1.05 : .5) - (i ? .02 : .1) + (i === 0 ? -lean * .4 : 0), 0); P.scl[TAIL_I[i]] = i ? 1 + (reach - 1) * .6 : 1; resolveBone(P, TAIL_I[i]); }
   // legs: planted by the gait, digitigrade (the hind-leg form: knee forward, hock behind)
   for (let k = 0; k < 2; k++) { const L = LEGS[k], top = BI[L.top], hi = top * 3, len = (G0.thigh + G0.shin + G0.cannon) * S;
     resolveBone(P, top); H[0] = P.wp[hi]; H[1] = P.wp[hi + 1]; H[2] = P.wp[hi + 2];

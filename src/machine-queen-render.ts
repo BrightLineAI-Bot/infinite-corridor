@@ -18,8 +18,8 @@ export const QUEEN_ART = Object.freeze({
   sinew: "#8e1020", sinewLit: "#c21a2e", sinewDark: "#4c0710", seam: "#ff3b4e", seamHot: "#ffd0d4", seamDark: "#3a0a10",
   acid: "#c4f53a", acidDeep: "#5f8c12", acidFoam: "#efffbf", mist: "rgba(190,24,40,", shard: "#f5f1ec",
   // proportions in units of her scaled tile (u): her height to the top of the aureole is about 2.7 u
-  hip: 1.02, thigh: .46, shin: .46, cannon: .27, torso: .8, neck: .28, upper: .52, fore: .5, hand: .2, claw: .2,
-  tail: { n: 11, len: .14, w0: .1 }, crest: { ring: .27, rays: 9, long: .62, short: .26, spread: 2.5 },
+  hip: 1.02, thigh: .46, shin: .46, cannon: .27, torso: .9, neck: .28, upper: .52, fore: .5, hand: .2, claw: .2,
+  tail: { n: 11, len: .14, w0: .1 }, crest: { ring: .27, rays: 9, long: .5, short: .22, spread: 2.3 },
 });
 const A = QUEEN_ART;
 
@@ -44,9 +44,9 @@ export const QUEEN_POSES = {
   emerge: { lean: .3, crouch: .4, aN: [2.6, .3], aF: [2.4, .3], curl: .2, reach: 1, head: .2, jaw: .6, wide: .6 },
   fistCrouch: { lean: .25, crouch: .65, aN: [2.75, .25], aF: [2.6, .25], curl: .2, reach: 1, head: .2, jaw: .3, wide: .8 },
   fistLeap: { lean: .1, crouch: .45, aN: [3, .15], aF: [2.9, .15], curl: .3, reach: .95, head: -.1, jaw: .6, wide: .3 },
-  fistSlam: { lean: .8, crouch: .7, aN: [1.05, 0], aF: [.95, .05], curl: .06, reach: 1, head: .45, jaw: .8, wide: 1 },
+  fistSlam: { lean: .8, crouch: .7, aN: [.3, .12], aF: [.24, .16], curl: .06, reach: 1, head: .45, jaw: .8, wide: 1 },
   frenzyWind: { lean: .55, crouch: .55, aN: [2.5, .5], aF: [.6, .7], curl: .1, reach: 1, head: .3, jaw: .6, wide: .9 },
-  frenzySlam: { lean: .78, crouch: .58, aN: [.95, 0], aF: [2.6, .45], curl: .05, reach: 1, head: .45, jaw: .9, wide: 1 },
+  frenzySlam: { lean: .78, crouch: .58, aN: [.42, .1], aF: [2.6, .45], curl: .05, reach: 1, head: .45, jaw: .9, wide: 1 },
   stalk: { lean: .5, crouch: .32, aN: [-.55, .55], aF: [-.45, .5], curl: -.02, reach: 1.1, head: .25, jaw: .2, wide: .5 },
   lungeWind: { lean: .35, crouch: .55, aN: [-.9, .7], aF: [-.8, .7], curl: .05, reach: 1, head: .2, jaw: .4, wide: .9 },
   lunge: { lean: .8, crouch: .3, aN: [1.55, .1], aF: [1.35, .15], curl: -.08, reach: 1.15, head: .3, jaw: .9, wide: 1 },
@@ -126,7 +126,7 @@ function tailPoints(d, u, t, reduce) {
   at(TAIL[0], HIP.x - .1 * u, HIP.y + .04 * u);
   let th = Math.PI - .25 - d.lean * .5; // back and a little down
   for (let i = 1; i <= n; i++) { th += d.curl * (1 + i * .06) + sway * Math.sin(i * .7 + t); const l = A.tail.len * d.reach * u * (1 - i * .025);
-    at(TAIL[i], TAIL[i - 1].x + Math.cos(th) * l, TAIL[i - 1].y + Math.sin(th) * l); }
+    at(TAIL[i], TAIL[i - 1].x + Math.cos(th) * l, Math.min(-.05 * u, TAIL[i - 1].y + Math.sin(th) * l)); } // it lies along the ground, never into it
 }
 function drawTail(ctx, u, d, glow) {
   const n = A.tail.n;
@@ -150,8 +150,8 @@ function leg(ctx, u, d, side, phase, far) {
   at(FT, fx, fy); at(AN, fx - .1 * u, fy - A.cannon * u * .92);
   at(T0, HIP.x + (far ? -.04 : .04) * u, HIP.y + .04 * u);
   knee(T0, AN, A.thigh * u, A.shin * u, KN, -1);
-  limb(ctx, T0.x, T0.y, KN.x, KN.y, .085 * u, .06 * u, u, far);
-  limb(ctx, KN.x, KN.y, AN.x, AN.y, .055 * u, .035 * u, u, far);
+  limb(ctx, T0.x, T0.y, KN.x, KN.y, .115 * u, .07 * u, u, far);
+  limb(ctx, KN.x, KN.y, AN.x, AN.y, .068 * u, .04 * u, u, far);
   limb(ctx, AN.x, AN.y, FT.x, FT.y, .035 * u, .025 * u, u, far, false);
   // the foot: three long toes splayed forward, white claws
   ctx.strokeStyle = far ? A.plateDeep : A.plate; ctx.lineWidth = Math.max(1.5, u * .03);
@@ -164,8 +164,8 @@ function arm(ctx, u, a1, a2, far, d, glow) {
   const lean = d.lean, sa = a1 + lean * .3;
   at(EL, SH.x + dirX(sa) * A.upper * u, SH.y + dirY(sa) * A.upper * u);
   const fa = sa + a2; at(WR, EL.x + dirX(fa) * A.fore * u, EL.y + dirY(fa) * A.fore * u);
-  limb(ctx, SH.x, SH.y, EL.x, EL.y, .07 * u, .05 * u, u, far);
-  limb(ctx, EL.x, EL.y, WR.x, WR.y, .055 * u, .035 * u, u, far);
+  limb(ctx, SH.x, SH.y, EL.x, EL.y, .088 * u, .06 * u, u, far);
+  limb(ctx, EL.x, EL.y, WR.x, WR.y, .066 * u, .04 * u, u, far);
   // the forearm's blade: a thin porcelain fin along the back of the forearm
   const fx = dirX(fa), fy = dirY(fa);
   ctx.fillStyle = far ? A.plateDeep : A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .015);
@@ -179,32 +179,32 @@ function arm(ctx, u, a1, a2, far, d, glow) {
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(cx, cy, bx, by); ctx.stroke(); }
   // the shoulder: a rounded pauldron plate
   ctx.fillStyle = far ? A.plateShade : A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .018);
-  ctx.beginPath(); ctx.ellipse(SH.x, SH.y, .1 * u, .075 * u, sa * .5, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(SH.x, SH.y, .13 * u, .09 * u, sa * .5, 0, TAU); ctx.fill(); ctx.stroke();
 }
 function torso(ctx, u, d, glow, t) {
   const ux = CH.x - HIP.x, uy = CH.y - HIP.y, m = Math.hypot(ux, uy) || 1, ax = ux / m, ay = uy / m, nx = -ay, ny = ax; // n: toward her front
   const pt = (along, side) => { TQ.x = HIP.x + ax * along * m + nx * side * u; TQ.y = HIP.y + ay * along * m + ny * side * u; return TQ; };
   // the body's sinew: hips, a narrow waist, a deep chest
   ctx.fillStyle = A.sinew; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .02);
-  ctx.beginPath(); let q = pt(0, .13); ctx.moveTo(q.x, q.y); q = pt(.4, .085); ctx.lineTo(q.x, q.y); q = pt(.78, .15); ctx.lineTo(q.x, q.y); q = pt(1.05, .1); ctx.lineTo(q.x, q.y);
-  q = pt(1.08, -.07); ctx.lineTo(q.x, q.y); q = pt(.75, -.11); ctx.lineTo(q.x, q.y); q = pt(.42, -.07); ctx.lineTo(q.x, q.y); q = pt(0, -.12); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); let q = pt(0, .17); ctx.moveTo(q.x, q.y); q = pt(.4, .1); ctx.lineTo(q.x, q.y); q = pt(.78, .25); ctx.lineTo(q.x, q.y); q = pt(1.05, .17); ctx.lineTo(q.x, q.y);
+  q = pt(1.08, -.1); ctx.lineTo(q.x, q.y); q = pt(.75, -.19); ctx.lineTo(q.x, q.y); q = pt(.42, -.09); ctx.lineTo(q.x, q.y); q = pt(0, -.16); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
   // muscle striations
   ctx.strokeStyle = A.sinewLit; ctx.lineWidth = Math.max(1, u * .01);
   for (let i = 0; i < 4; i++) { const a0 = .12 + i * .2; let p = pt(a0, -.06); const x0 = p.x, y0 = p.y; p = pt(a0 + .12, .06); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(p.x, p.y); ctx.stroke(); }
   // the rib-plates: curved white ribs from the spine round the front, the chest's last ones joined into a breastplate
   ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .014);
   for (let i = 0; i < 5; i++) { const al = .5 + i * .11, w = .025 + i * .004;
-    let p = pt(al, -.1); const x0 = p.x, y0 = p.y; p = pt(al + .07, .04); const x1 = p.x, y1 = p.y; p = pt(al + .02, .15); const x2 = p.x, y2 = p.y;
+    let p = pt(al, -.13); const x0 = p.x, y0 = p.y; p = pt(al + .07, .05); const x1 = p.x, y1 = p.y; p = pt(al + .02, .2); const x2 = p.x, y2 = p.y;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.lineWidth = Math.max(2, (w + .01) * u); ctx.strokeStyle = A.outline; ctx.stroke(); ctx.lineWidth = Math.max(1, w * u); ctx.strokeStyle = A.plate; ctx.stroke(); }
   // the breastplate: a smooth porcelain shell high on the chest
   ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .018);
-  ctx.beginPath(); q = pt(1.07, -.04); ctx.moveTo(q.x, q.y); q = pt(1.04, .12); ctx.lineTo(q.x, q.y); const bx = q.x, by = q.y; q = pt(.86, .17); ctx.quadraticCurveTo(bx + nx * .02 * u, by + ny * .02 * u, q.x, q.y); q = pt(.8, .02); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); q = pt(1.07, -.05); ctx.moveTo(q.x, q.y); q = pt(1.04, .16); ctx.lineTo(q.x, q.y); const bx = q.x, by = q.y; q = pt(.84, .22); ctx.quadraticCurveTo(bx + nx * .02 * u, by + ny * .02 * u, q.x, q.y); q = pt(.8, .02); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
   // the pelvis plate
-  ctx.beginPath(); q = pt(.05, -.14); ctx.moveTo(q.x, q.y); q = pt(.2, -.05); ctx.lineTo(q.x, q.y); q = pt(.12, .14); ctx.lineTo(q.x, q.y); q = pt(-.06, .1); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); q = pt(.05, -.18); ctx.moveTo(q.x, q.y); q = pt(.24, -.06); ctx.lineTo(q.x, q.y); q = pt(.14, .18); ctx.lineTo(q.x, q.y); q = pt(-.08, .13); ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fill(); ctx.stroke();
   // the spine: a row of segment plates down the back, a red seam between each
-  for (let i = 0; i < 8; i++) { const al = .04 + i * .135, p = pt(al, -.12 - .02 * Math.sin(i)); const x = p.x, y = p.y;
-    ctx.fillStyle = i % 2 ? A.plateShade : A.plate; ctx.strokeStyle = A.outline; ctx.beginPath(); ctx.ellipse(x, y, .055 * u, .035 * u, Math.atan2(ay, ax), 0, TAU); ctx.fill(); ctx.stroke();
-    if (glow > 0 && i < 7) { const n2 = pt(al + .07, -.12); seamLine(ctx, x - nx * .02 * u, y - ny * .02 * u, n2.x, n2.y, u, glow * .6); } }
+  for (let i = 0; i < 7 && glow > 0; i++) { const al = .04 + i * .135, p = pt(al, -.16 - .02 * Math.sin(i)), x = p.x, y = p.y, n2 = pt(al + .07, -.16); seamLine(ctx, x - nx * .02 * u, y - ny * .02 * u, n2.x, n2.y, u, glow * .3); } // the seams first, under the plates
+  for (let i = 0; i < 8; i++) { const al = .04 + i * .135, p = pt(al, -.16 - .02 * Math.sin(i));
+    ctx.fillStyle = i % 2 ? A.plateShade : A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); ctx.ellipse(p.x, p.y, .06 * u, .036 * u, Math.atan2(ay, ax), 0, TAU); ctx.fill(); ctx.stroke(); }
   // a dark seam down the front of the waist
   ctx.strokeStyle = A.seamDark; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); q = pt(.2, .07); ctx.moveTo(q.x, q.y); q = pt(.62, .08); ctx.lineTo(q.x, q.y); ctx.stroke();
   // the neck: segmented, its cords of sinew showing between rings of porcelain
@@ -243,7 +243,7 @@ function crest(ctx, u, cx, cy, d, glow, t) {
     const ca = Math.cos(a), sa = Math.sin(a), bx = ca * R * .85, by = sa * R * .85, ex = ca * (R + len), ey = sa * (R + len), px = -sa, py = ca;
     ctx.fillStyle = A.plate; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .014);
     ctx.beginPath(); ctx.moveTo(bx + px * w, by + py * w); ctx.quadraticCurveTo((bx + ex) / 2 + px * w * 1.2, (by + ey) / 2 + py * w * 1.2, ex, ey); ctx.quadraticCurveTo((bx + ex) / 2 - px * w * .9, (by + ey) / 2 - py * w * .9, bx - px * w, by - py * w); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (glow > 0) seamLine(ctx, bx, by, bx + (ex - bx) * .7, by + (ey - by) * .7, u, glow * .7);
+    if (glow > 0) seamLine(ctx, bx, by, bx + (ex - bx) * .45, by + (ey - by) * .45, u, glow * .3); // a short seam at each blade's root: the blades read white
     if (i % 2 === 0 && i > 0 && i < C.rays - 1) { const sx2 = ca * (R + len * .55) + px * w * 1.6, sy2 = sa * (R + len * .55) + py * w * 1.6; ctx.strokeStyle = A.plateShade; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); ctx.moveTo(bx + px * w * 1.4, by + py * w * 1.4); ctx.lineTo(sx2, sy2); ctx.stroke(); } }
   // the ring: a thin open band of porcelain, its gap below, behind the head
   ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(2, u * .06); ctx.beginPath(); ctx.arc(0, 0, R, Math.PI * .72, Math.PI * 2.28); ctx.stroke();
