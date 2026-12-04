@@ -8,9 +8,9 @@ import {
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const all = listTestFiles();
 const { weights, deep } = readTiers();
-const SHARDS = 4;
+const SHARDS = 6;
 
-test('every test file runs in exactly one of the four shards, in every tier', () => {
+test('every test file runs in exactly one of the six shards, in every tier', () => {
   for (const tier of TIERS) {
     const selected = selectTier(all, deep, tier);
     const seen = new Map<string, number>();
@@ -34,7 +34,7 @@ test('fast and deep split the full suite with no overlap; the deep tier is a sma
   assert.ok(!deep.includes('tests/prototype.test.ts'), 'the release assertions run on every pull request');
   assert.equal(new Set(deep).size, deep.length, 'no duplicates in tests/deep-tests.json');
   for (const file of deep) assert.ok(all.includes(file), `${file} exists`);
-  assert.ok(deep.length > 0 && deep.length <= all.length * 0.15, `deep tier is ${deep.length} of ${all.length} files`);
+  assert.ok(deep.length > 0 && deep.length <= all.length * 0.1, `deep tier is ${deep.length} of ${all.length} files`);
 });
 
 test('tower-seals runs alone, in its own process, in exactly one shard of the tier that holds it', () => {
@@ -80,11 +80,11 @@ test('npm test arguments: tier and shard from flags or the environment; everythi
   assert.throws(() => selectTier(all, deep, 'quick'), /--tier/);
 });
 
-test('workflows: PRs run the fast tier and main, preview and nightly the full suite, each in four shards', () => {
+test('workflows: PRs run the fast tier and main, preview and nightly the full suite, each in six shards', () => {
   const ci = read('.github/workflows/ci.yml'), preview = read('.github/workflows/preview.yml'), nightly = read('.github/workflows/nightly.yml');
   for (const [name, text] of Object.entries({ ci, preview, nightly })) {
-    assert.match(text, /fail-fast: false\n\s+matrix:\n\s+shard: \[1, 2, 3, 4\]/, `${name}: a four-shard matrix`);
-    assert.match(text, /TEST_SHARD: \$\{\{ matrix\.shard \}\}\/4/, `${name}: runs its shard of four`);
+    assert.match(text, /fail-fast: false\n\s+matrix:\n\s+shard: \[1, 2, 3, 4, 5, 6\]/, `${name}: a six-shard matrix`);
+    assert.match(text, /TEST_SHARD: \$\{\{ matrix\.shard \}\}\/6/, `${name}: runs its shard of six`);
     assert.doesNotMatch(text, /run: npm test -- /, `${name}: tier and shard come from the environment`);
     assert.doesNotMatch(text, /pull_request_target|workflow_run|secrets\./, name);
     for (const use of text.matchAll(/uses:\s*(\S+)/g)) assert.match(use[1], /^[\w-]+\/[\w-]+@[0-9a-f]{40}$/, `${name}: ${use[1]} is pinned by SHA`);

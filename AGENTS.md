@@ -8,7 +8,7 @@ Start with `docs/AGENT_CONTEXT.md` (current state and the owner's standing decis
 
 Node 22+; no dependencies (nothing to install). `npm test` must show at least 443 passing tests; never lower this floor or delete tests to meet it. `npm run build` produces the static PWA in `dist/`.
 
-Test tiers and shards (`scripts/test.mjs`): `npm test -- --tier=fast` skips the deep sweeps listed in `tests/deep-tests.json`, `--tier=deep` runs only them, and `--shard=i/n` runs one of n shards balanced by `tests/test-weights.json` (file → measured ms; refresh it when files get much slower or faster). Plain `npm test` still runs everything, and is what you run locally. PR CI runs the fast tier in 4 shards; pushes to main, previews and the nightly run the full suite in 4 shards.
+Test tiers and shards (`scripts/test.mjs`): `npm test -- --tier=fast` skips the deep sweeps listed in `tests/deep-tests.json`, `--tier=deep` runs only them, and `--shard=i/n` runs one of n shards balanced by `tests/test-weights.json` (file → measured ms; refresh it when files get much slower or faster). Plain `npm test` still runs everything, and is what you run locally. PR CI runs the fast tier in 6 shards; pushes to main, previews and the nightly run the full suite in 6 shards.
 
 ## Workflow — operator decisions 2026-10-14, 2026-10-15 and 2026-10-18
 
@@ -16,7 +16,7 @@ Test Bot is paused for this project. Claude builds directly, and testing, previe
 
 1. Work on a branch named `claude/<topic>`.
 2. Run `npm test` (and `npm run build` when the build or module list changed).
-3. Commit, push the branch, and open a PR against `main`. CI (`.github/workflows/ci.yml`) runs the fast test tier in four shards (one `test` check), `npm run build` and a preview rehearsal on the PR.
+3. Commit, push the branch, and open a PR against `main`. CI (`.github/workflows/ci.yml`) runs the fast test tier in six shards (one `test` check), `npm run build` and a preview rehearsal on the PR.
 4. When the task Tim gave is complete and CI is green, merge the PR yourself (a merge commit, through the PR).
 5. The merge starts `.github/workflows/preview.yml`: it tests and builds the merge commit, freezes the candidate artifact `r<N>-<commit12>`, publishes it to `gh-pages/previews/<id>/` and comments "Preview ready: <url>" on the merged PR (about 10–15 minutes). Give Tim that link. If the Preview run fails, report its log tail and fix the cause in a new PR.
 

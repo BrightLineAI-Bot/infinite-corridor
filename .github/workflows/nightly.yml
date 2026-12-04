@@ -1,6 +1,6 @@
 name: Nightly
 
-# The full test suite every night (and on demand), in four shards balanced by measured file time
+# The full test suite every night (and on demand), in six shards balanced by measured file time
 # (tests/test-weights.json), deep sweeps included. Tests only: nothing is built, stored or deployed.
 on:
   schedule:
@@ -20,13 +20,13 @@ defaults:
 
 jobs:
   shard:
-    name: test shard ${{ matrix.shard }}/4
+    name: test shard ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,10 +34,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: npm test (full, shard ${{ matrix.shard }}/4)
+      - name: npm test (full, shard ${{ matrix.shard }}/6)
         env:
           TEST_TIER: full
-          TEST_SHARD: ${{ matrix.shard }}/4
+          TEST_SHARD: ${{ matrix.shard }}/6
         run: npm test
 
   test:
