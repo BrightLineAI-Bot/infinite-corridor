@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1159 — The Machine Queen's hands and feral motion
+
+Tim (2026-12-04) asked for passes on the Machine Queen's hands (they read as angular spikes; they should be clawed hands that become fists when she slams), a bust about 10% smaller, and motion inspired by the feral transformed holy-beast bosses of gothic action games: beast-like, crouched and hunched when she attacks (on two legs, never on all fours), always returning to the regal statue pose.
+
+**CODE:** machine-queen-render.ts: drawQueenHand and QUEEN_ART.hands (back plate, three jointed fingers and a thumb, hooked talons; a fist with four knuckle plates past fist .55); QUEEN_HAND_CURL per pose [near, far] 0 open to 1 fist, swapped with the arm pose; QUEEN_FERAL (shake on slam start, recover hold .22 s, a recover pose overshooting rest height, restRate 3.3); hunched stalk/lunge/grab poses, wide swipes, rear-up slams; CU bulge .3/.317/.326. close-view-beast-queen.ts: knuckle, talon and thumb bones per hand curled by QUEEN_RIG.hands from the same curl table, a twist value for swipes, restBlendMs 850, a low-tier finger block that folds into a fist; CUIRASS radii [.079, .061, .067]. 34 of 40 bones; triangles 3854/2324/1140.
+
+**BOUNDARY:** Visual only: no move timing, hitbox, damage, save or generation change, and no Math.random. The return to rest runs inside the existing recover windows. Close View stays within the beast triangle budgets at every tier. Not tested on a device.
+
 ## Release 1158 — Plague Mines turrets
 
 Tim (2026-12-04): "If you have Echo glyphs, the mines act as turrets. You place them down and they act as turrets." Before this, Echo did nothing on the Plague Mines (a balance survey found ×1.0 in every scenario). Now a mine laid with Echo glyphs in the tool is also a turret: one Echo, a slow plague shot; two Echo, a charged heavy shot with a series of rapid light shots while it charges; a third Echo adds nothing (Echo stacks to two on tools). Mines keep every existing rule (arming, stepping on, the hold's burst, FIFO, the gas, the awakened spikes); a turret goes with its mine.
