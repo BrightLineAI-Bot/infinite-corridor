@@ -15,7 +15,7 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1164 (this merge, #838); production serves `r1149-6f0ad00eced4` (Publish run 47166667121, succeeded 2026-12-03; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1164 (this merge, #838); production serves `r1164-a1162b07e7ab` (Publish run 47431523634, succeeded 2026-12-04; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
@@ -521,6 +521,7 @@ Main is at r1164 (this merge, #838); production serves `r1149-6f0ad00eced4` (Pub
 
 | Release | Candidate | Published | Notes |
 |---|---|---|---|
+| 1164 | r1164-a1162b07e7ab | 2026-12-04 (UTC) | Includes r1150–r1164: the Cloudfront and its fixes, the Machine Queen and her hands, tools leave game.ts (parts 1–3), the Swallows of Withy Fen, Plague Mines turrets, burst cannon, landing hit and double burst, the thread compass dead-end fix, the tool balance pass. Fable review (1149→1164): no blockers; full suite 6,812 pass; 134 r1149 crossings re-entered identically; r1149 saves load and play on. Publish run 47431523634 succeeded; gh-pages release-identity names commit a1162b07e7ab. |
 | 1120 | r1120-51feed6ead49 | 2026-11-30 (UTC) | World beasts sized for full builds; Shatterpoint on poise breaks. Fable review (1119→1120): no blockers; r1119 saves with live beasts re-tune keeping wounds. Publish run 202 succeeded; gh-pages release-identity names commit 51feed6ead49. |
 | 1119 | r1119-7b1b4497a71f | 2026-11-29 | Includes r1107–r1119: the Cripple kit, the Frozen Sea, the Might rework, Beast Torment and endurance, the Iron Fists trim. Fable review (1106→1119): no blockers; 63 r1106 saves loaded. Publish run 201 succeeded; gh-pages release-identity names commit 7b1b4497a71f. |
 | 1106 | r1106-80d0893d6351 | 2026-11-29 | Hotfix: action menus open again (BODY_SWAP import), with r1105 (the Wraith cloak). Publish run 200. |
