@@ -7,19 +7,19 @@
 // last piece lay (then, with none there, round the middle of its home), and kept in the save, so the needle never moves while the
 // Wayfarer walks. Only when the next piece is read, or the crossing pointed at is entered without it, is the next one searched
 // for. With none in either window the compass points at the thread's home (lore.ts ARCANA_REGIONS), its nearest edge. Nothing here
-// places a piece or changes a roll: what a crossing holds is threads.js?v=r1149-6f0ad00eced4's alone. Like threadIn, it reads a start-1 journey's frame
+// places a piece or changes a roll: what a crossing holds is threads.js?v=r1164-a1162b07e7ab's alone. Like threadIn, it reads a start-1 journey's frame
 // only for the journey in play (journey-start.ts frameFor; main.ts and game.ts call it with the journey's Game made).
-// Save: save.lore.trails = { threadId: { n, rx, ry, dungeon } | { n, none: true } } (created on first use; additive, normalised by
+// Save: save.lore.trails = { threadId: { n, rx, ry, dungeon, floor? } | { n, none: true } } (created on first use; additive, normalised by
 // threads.ts ensureThreadTrails with save.lore.threadGifts; unknown ids kept). Pure rules: no DOM.
-import { THREADS, THREAD_TRAILS, STORY_BUDGET, threadIn, threadFound, storyVersionOf, threadHeld, threadDue, certainThread, settleThreadLot, threadRelicFloor } from "./threads.js?v=r1149-6f0ad00eced4";
-import { secondFootprintsIn } from "./second-wayfarer.js?v=r1149-6f0ad00eced4";
-import { ARCANA_REGIONS, arcanaHint, arcanaToward, regionVersionFor, regionVersionOf } from "./lore.js?v=r1149-6f0ad00eced4";
-import { saveStart, saveFrame } from "./journey-start.js?v=r1149-6f0ad00eced4";
-import { crossingAt } from "./quest-places.js?v=r1149-6f0ad00eced4";
-import { dungeonId, regionSettled } from "./world.js?v=r1149-6f0ad00eced4";
-import { openSeaQuick, farSleepSection } from "./landscape.js?v=r1149-6f0ad00eced4";
-import { hamletSection } from "./settlements.js?v=r1149-6f0ad00eced4";
-import { dreamHallRoll } from "./underlands.js?v=r1149-6f0ad00eced4";
+import { THREADS, THREAD_TRAILS, STORY_BUDGET, threadIn, threadFound, storyVersionOf, threadHeld, threadDue, certainThread, settleThreadLot, threadPieceSpot, THREAD_FLOOR } from "./threads.js?v=r1164-a1162b07e7ab";
+import { secondFootprintsIn } from "./second-wayfarer.js?v=r1164-a1162b07e7ab";
+import { ARCANA_REGIONS, arcanaHint, arcanaToward, regionVersionFor, regionVersionOf } from "./lore.js?v=r1164-a1162b07e7ab";
+import { saveStart, saveFrame } from "./journey-start.js?v=r1164-a1162b07e7ab";
+import { crossingAt } from "./quest-places.js?v=r1164-a1162b07e7ab";
+import { dungeonId, regionSettled } from "./world.js?v=r1164-a1162b07e7ab";
+import { openSeaQuick, farSleepSection } from "./landscape.js?v=r1164-a1162b07e7ab";
+import { hamletSection } from "./settlements.js?v=r1164-a1162b07e7ab";
+import { dreamHallRoll } from "./underlands.js?v=r1164-a1162b07e7ab";
 
 export const TRAIL_IDS = Object.freeze(Object.keys(THREAD_TRAILS));
 // The compass follow of a trail: { kind: "quest", id: "thread:<thread id>" } (types.ts normalizeCompassFollow), and back.
@@ -44,15 +44,26 @@ function wouldHold(save, cid) {
 }
 // Dresses a crossing's thread the first time it loads (game.ts, just before threads.ts addThreadRelic): from story version 7, the
 // begun thread made certain there, if any, decided once and counted (threads.ts settleThreadLot). A map that takes no piece (a
-// multi-level crossing, an arena) is not counted; nor is a crossing where the Second Wayfarer's footprints lie.
+// multi-level crossing, an arena; from floor version 1, one with no floor the Wayfarer can walk to: threads.ts threadPieceSpot)
+// is not counted; nor is a crossing where the Second Wayfarer's footprints lie.
 export function settleCrossingThread(map, save, cid) {
-  if (!threadRelicFloor(map)) return null;
+  if (!threadPieceSpot(map, save, cid)) return null;
   return settleThreadLot(save, cid, secondFootprintsIn(save?.seed, cid, storyVersionOf(save, cid), regionVersionOf(save, cid)));
 }
+// The floor probe (2026-12-04, threads.ts THREAD_FLOOR; Tim: "If you're pointing at something you always get to where you're going
+// — you don't get a dead end"): `(save, cid) => boolean`, whether crossing `cid`, entered now for the first time, lays a piece the
+// Wayfarer can walk to (game.ts threadFloorProbe: the crossing generated as a first entry would, on scratch history, and asked
+// threads.ts threadPieceSpot, the rule placement reads). game.ts sets it when it loads (it cannot be imported here: game.ts imports
+// this module); with none set (pure tests of this module alone) every crossing is taken as able, as before.
+let floorProbe = null;
+export function setTrailFloorProbe(fn) { floorProbe = typeof fn === "function" ? fn : null; }
+const floorHolds = (save, cid) => !floorProbe || !!floorProbe(save, cid);
 // The crossing the last piece was read in, as a section (the search's centre), or the Refuge.
 function lastSection(save, id) { const list = threadFound(save, id), m = ORDINARY.exec(String(list[list.length - 1] || "")); return m ? { rx: Number(m[1]), ry: Number(m[2]) } : { rx: 0, ry: 0 }; }
 // The nearest crossing not yet entered round (cx, cy) that holds thread `id` when entered, or null: { rx, ry, dungeon }. Never a
 // town, a hamlet, an island (a boat would be asked for) or a Sleeper's Hall; never a crossing that might be a Poison Crypt.
+// 2026-12-04: never a crossing whose floor would hold no piece the Wayfarer can walk to (the floor probe, asked last and only of
+// the ring's candidates in order, nearest first, so the answer is the nearest that truly holds it).
 export function nearestTrailCrossing(save, id, cx, cy, radius = THREAD_TRAILS[id]?.radius || 0) {
   const seed = save?.seed;
   const at = (x, y) => {
@@ -61,13 +72,13 @@ export function nearestTrailCrossing(save, id, cx, cy, radius = THREAD_TRAILS[id
     return { rx: x, ry: y, dungeon: cid };
   };
   for (let d = 0; d <= radius; d++) {
-    let best = null, bestD = Infinity;
+    const ring = [];
     for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
-      const e = dx * dx + dy * dy; if (e >= bestD) continue;
-      const p = at(cx + dx, cy + dy); if (p) { best = p; bestD = e; }
+      const p = at(cx + dx, cy + dy); if (p) ring.push([dx * dx + dy * dy, ring.length, p]);
     }
-    if (best) return best;
+    ring.sort((a, b) => a[0] - b[0] || a[1] - b[1]); // nearest first; on a tie, the first in scan order (as the search before chose)
+    for (const [, , p] of ring) if (floorHolds(save, p.dungeon)) return p;
   }
   return null;
 }
@@ -78,9 +89,12 @@ export function trailPlace(save, id) {
   if (!trailBegun(save, id)) return null;
   const n = threadFound(save, id).length, lore = save.lore, rec = plain(lore.trails) ? lore.trails[id] : null, due = threadDue(save, id);
   let t = plain(rec) && rec.n === n && !!rec.due === due && (rec.none === true || (typeof rec.dungeon === "string" && !entered(save, rec.dungeon))) ? rec : null; // `due`: the next crossing became certain (THREAD_CERTAIN)
+  // 2026-12-04: a crossing recorded before the floor probe (no `floor`) is asked once; one that would hold no reachable piece (a dead
+  // end the compass pointed at before) is searched again, so a journey pointed at one is pointed somewhere it can be found.
+  if (t && t.none !== true && t.floor !== THREAD_FLOOR.version && floorProbe) { if (floorHolds(save, t.dungeon)) { t = { ...t, floor: THREAD_FLOOR.version }; lore.trails = { ...lore.trails, [id]: t }; } else t = null; }
   if (!t) {
     const c = lastSection(save, id), m = homeAt(save, id, "middle"), p = nearestTrailCrossing(save, id, c.rx, c.ry) || (m && nearestTrailCrossing(save, id, m.rx, m.ry)); // then round the middle of its home
-    t = p ? { n, rx: p.rx, ry: p.ry, dungeon: p.dungeon } : { n, none: true }; if (due) t.due = true;
+    t = p ? { n, rx: p.rx, ry: p.ry, dungeon: p.dungeon, ...(floorProbe ? { floor: THREAD_FLOOR.version } : {}) } : { n, none: true }; if (due) t.due = true;
     lore.trails = { ...(plain(lore.trails) ? lore.trails : {}), [id]: t };
   }
   if (t.none !== true) return { rx: t.rx, ry: t.ry, dungeon: t.dungeon };

@@ -4,9 +4,9 @@
 // fragments (about 20, differing by Reading) listed in the Reciter's Tome; a Reading whose fragments are all found is
 // mastered. Lines a player has heard are remembered (one bitset per voice), so nobody repeats a line until
 // that voice is exhausted. Pure data and rules: no DOM, no randomness beyond the seeded `pick` passed in.
-import { RECITATIONS } from "./recitations.js?v=r1149-6f0ad00eced4";
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
-import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1149-6f0ad00eced4";
+import { RECITATIONS } from "./recitations.js?v=r1164-a1162b07e7ab";
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
+import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1164-a1162b07e7ab";
 
 export const LORE_VERSION = 1;
 // Distance bands, in sections from the origin (|rx| + |ry|).
@@ -163,6 +163,7 @@ export function nextReadingLine(save, readingId, rand, { pieceChance = .35, voic
 //   - The Torn Pages were already regional (each Reading's page lies in that Reading); their hint names where each missing
 //     Reading lies. The far threads (band `beyond`) of story versions 2 and 3 have no home: past 1000 the far realms are their
 //     region. Biscuits for a Wake (story version 10) is the first with one, so it can be led to; it still lies anywhere past 1000.
+//     The Swallows of Withy Fen (story version 12) is the second, south.
 // A crossing is pinned to a region version the first time its dungeon history is pinned (game.ts pinDungeonLayout,
 // `regionVersion`): one generated, visited or pinned before keeps version 0 and exactly what it offered. `live` gates the
 // pin: while false no crossing is pinned to version 1 and every placement is exactly as before. Never edit a home now it is
@@ -195,6 +196,7 @@ export const ARCANA_REGIONS = {
     ribbons: { toward: "sw", from: 72, to: 110 }, // the Midwife's Ribbons (story version 9, 2026-11-28): the deep reaches beyond the Seven Bells' quarter; from 72 straight-line so the whole home lies past the far band (71 walked and more)
     biscuits: { toward: "e", from: 1000, to: 1100 }, // Biscuits for a Wake (story version 10, 2026-11-30): the first far thread with a home; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
     bounds: { toward: "se", from: 140, to: 200 }, // the Bounds of Coldmere (story version 11, 2026-12-03): the deep reaches south-east, the first home between the Ribbons' 110 and the far realms; to 200 straight-line, so even on the diagonal (283 walked) the whole home lies in band `reaches`
+    swallows: { toward: "s", from: 1000, to: 1100 }, // the Swallows of Withy Fen (story version 12, 2026-12-04): the second far thread with a home, a quarter turn from the Biscuits' east; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).

@@ -7,7 +7,7 @@
 // and in both views. Without the Mirage of Blades passive the blade deals the damage: during the active window each tick hits
 // only the annular sector the blade crossed since the last tick (hilt to tip, around the Wayfarer), plus a small body bubble,
 // once per foe per swing. With Mirage of Blades the same swing is drawn, faster (it fits the blades' own cooldown), and deals
-// nothing: the thrown blades (game.ts mirageThrow, tool-forms.ts MIRAGE) keep their damage, count, timing and range.
+// nothing: the thrown blades (tool-sweep.ts mirageThrow, tool-forms.ts MIRAGE) keep their damage, count, timing and range.
 //
 // Timings (ms at tempo 1; the tool's cooldown modifiers scale every phase but hit-stop, as they scale the cooldown):
 //   windupMs 240 (the last holdMs 60 held at full cock): the blade drawn back behind the sweep shoulder, the body turned
@@ -23,7 +23,7 @@
 // Angles are degrees relative to the aim, positive clockwise on screen (from +x toward +y, y down), as melee-swing.ts. The
 // Wayfarer holds the sweep in the right hand (CLOSE_VIEW_HELD_GEAR), so the forehand starts on the aim's right (+90) and turns
 // counter-clockwise (`turn` -360); the next press within its visual alternates (direction -1: mirrored, from -90, +360).
-import { circleTouchesSector } from './melee-swing.js?v=r1149-6f0ad00eced4';
+import { circleTouchesSector } from './melee-swing.js?v=r1164-a1162b07e7ab';
 
 export const GREAT_SWEEP_SWING = Object.freeze({
   hilt: .3, // the blade's inner radius (tiles); the tip is BRAWLER['great-sweep'].radius (with Spellblade and Charged Air)

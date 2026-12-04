@@ -25,37 +25,38 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1149-6f0ad00eced4";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1149-6f0ad00eced4";
-import { freshViewportState } from "./foundry.js?v=r1149-6f0ad00eced4";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1149-6f0ad00eced4";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1149-6f0ad00eced4";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1149-6f0ad00eced4";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1149-6f0ad00eced4";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1149-6f0ad00eced4";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1149-6f0ad00eced4"; // the Driver's Whip's find (2026-11-29)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1149-6f0ad00eced4"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1149-6f0ad00eced4"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1149-6f0ad00eced4"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1149-6f0ad00eced4"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1149-6f0ad00eced4"; // the Zipcaster's find (2026-11-30)
-import { ATLAS } from "./atlas-stone.js?v=r1149-6f0ad00eced4"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1149-6f0ad00eced4"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1149-6f0ad00eced4";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1149-6f0ad00eced4";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1149-6f0ad00eced4";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1149-6f0ad00eced4";
-import { PAIRINGS } from "./spell-slots.js?v=r1149-6f0ad00eced4";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1149-6f0ad00eced4";
-import { MARGINALIA } from "./marginalia.js?v=r1149-6f0ad00eced4";
-import { POTIONS, potionKnown } from "./potions.js?v=r1149-6f0ad00eced4";
-import { INGREDIENTS } from "./meals.js?v=r1149-6f0ad00eced4";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1149-6f0ad00eced4";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1149-6f0ad00eced4";
-import { SEEDS } from "./skylands.js?v=r1149-6f0ad00eced4";
-import { tierCap } from "./stages.js?v=r1149-6f0ad00eced4"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1149-6f0ad00eced4"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1149-6f0ad00eced4"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1164-a1162b07e7ab";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1164-a1162b07e7ab";
+import { freshViewportState } from "./foundry.js?v=r1164-a1162b07e7ab";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1164-a1162b07e7ab";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1164-a1162b07e7ab";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1164-a1162b07e7ab";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1164-a1162b07e7ab";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1164-a1162b07e7ab";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1164-a1162b07e7ab"; // the Driver's Whip's find (2026-11-29)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1164-a1162b07e7ab"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1164-a1162b07e7ab"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1164-a1162b07e7ab"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1164-a1162b07e7ab"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1164-a1162b07e7ab"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1164-a1162b07e7ab"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1164-a1162b07e7ab"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1164-a1162b07e7ab"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1164-a1162b07e7ab";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1164-a1162b07e7ab";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1164-a1162b07e7ab";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1164-a1162b07e7ab";
+import { PAIRINGS } from "./spell-slots.js?v=r1164-a1162b07e7ab";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1164-a1162b07e7ab";
+import { MARGINALIA } from "./marginalia.js?v=r1164-a1162b07e7ab";
+import { POTIONS, potionKnown } from "./potions.js?v=r1164-a1162b07e7ab";
+import { INGREDIENTS } from "./meals.js?v=r1164-a1162b07e7ab";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1164-a1162b07e7ab";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1164-a1162b07e7ab";
+import { SEEDS } from "./skylands.js?v=r1164-a1162b07e7ab";
+import { tierCap } from "./stages.js?v=r1164-a1162b07e7ab"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1164-a1162b07e7ab"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1164-a1162b07e7ab"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -232,6 +233,7 @@ awake("sweep-freeze", "Great Sweep freeze", ["brawler"], "The awakened Great Swe
 awake("quandrix-slam", "Quandrix slam", ["caster"], "The awakened Quandrix Staff: hold Attack to slam your last hand down.", "Awakened Quandrix Staff: hold Attack [J] to slam the last hand down; let go in the ring's gold window for a perfect burst.", "The held slam replaces the crescent: the last hand cast slams down and keeps working until its charge runs out.", ["awakened", "quandrix-staff"]);
 awake("plague-spikes", "Plague spikes", ["blade"], `Awakened Plague Mines: every burst shoots ${PLAGUE_SPIKES.count} piercing bone spikes.`, "Awakened Plague Mines: lay and burst them [Q] as usual.", `Every mine that bursts also shoots ${PLAGUE_SPIKES.count} bone spikes, ahead, behind and to both sides; each pierces, strikes and lays Cripple.`, ["awakened", "plague-mines"]);
 awake("mystical-armor", "Mystical Armor", ["brawler", "spellblade"], `Awakened Storm Winder: each teleport through a portal clads you in Mystical Armor (+${Math.round(STORM_WINDER.armor.damage * 100)}% attack damage).`, "Awakened Storm Winder: hold the tool [Q] to step through a portal to your target, as usual.", `Every teleport through a portal grants Mystical Armor: +${Math.round(STORM_WINDER.armor.damage * 100)}% attack damage for ${STORM_WINDER.armor.life} s, refreshed on each pass.`, ["awakened", "storm-winder"]);
+awake("cloudfront-rain", "Rain cloud", ["caster", "spellblade"], "Awakened Cloudfront: your own cloud rains, soaking foes; tool presses also send a wave of water.", "Awakened Cloudfront: use the tool [Q] as usual; each press also sends a wave when it is ready.", `Your original cloud rains: foes under it are Soaked, and lightning on a Soaked foe chains farther and hits harder. The rain leaves puddles that carry a bolt to every foe standing in them. Each tool press also sends a wave of water at your target (every ${CLOUDFRONT.wave.cooldown} s) that pushes foes back and soaks them.`, ["awakened", "cloudfront"]);
 awake("tool-fan", "Fanned shots", ["gunner"], "An awakened tool fans every shot into three.", "Awakened tool: fire it [Q] as usual.", "Every shot of an awakened tool (other than Hammerfall and the Great Sweep) fans into three.", ["awakened", "tool"]);
 
 // ---------------------------------------------------------------- 1.7 Weapons, tools, armour and charm (never gated, in both modes)
@@ -250,6 +252,7 @@ gear("sky-hammer", SKY_HAMMER.name, "primary", ["brawler", "spellblade"], ["F", 
 gear("storm-winder", STORM_WINDER.name, "tool", ["brawler", "spellblade"], ["F", "A rare find at every Infinite tier: a storm-struck cairn in new ground; once found, it drops as loot too; never a milestone, never forged"], "Storm Winder: tap to open a portal under a foe; hold to step through to your target.", "Found on a storm-struck cairn; then as loot.", W("F", null, "H", "A rare find at every Infinite tier (storm-winder.ts STORM_WINDER_FIND): a storm-struck cairn on ground not yet explored"), "A tap opens a bursting portal under a foe; a hold teleports you to your target and leaves a lasting portal.");
 gear("sentinel-rig", "Sentinel Rig", "primary", ["brawler", "blade"], ["F", "A rare find at every Infinite tier: a fallen sentinel's harness in new ground; once found, it drops as loot too; never a milestone, never forged"], "Sentinel Rig: arms on your back chop left and right; Echo glyphs wake more (the third a cannon).", "Found at a fallen sentinel's harness; then as loot.", W("F", null, "H", "A rare find at every Infinite tier (sentinel-rig.ts SENTINEL_FIND): a fallen sentinel's harness on ground not yet explored"), "Mechanical arms on your back chop from either side; each Echo glyph wakes another arm, up to three (the third a cannon).");
 gear("zipcaster", ZIPCASTER.name, "tool", ["gunner", "brawler"], ["F", "A rare find at every Infinite tier: a rocketeer's cache in new ground; once found, it drops as loot too; never a milestone, never forged"], `Zipcaster: homing rockets that spread over your foes; every ${ROCKET_RAIN.every}th shot calls Rocket Rain.`, "Found in a rocketeer's cache; then as loot.", W("F", null, "H", "A rare find at every Infinite tier (zipcaster.ts ZIP_FIND): a rocketeer's cache on ground not yet explored"), `Homing rockets, one a foe; Echo glyphs and awakening add more. Every ${ROCKET_RAIN.every}th shot calls a rain of rockets.`);
+gear("cloudfront", CLOUDFRONT.name, "tool", ["caster", "spellblade"], ["F", "A rare find at every Infinite tier: a lightning-struck weathervane in new ground; once found, it drops as loot too; never a milestone, never forged"], "Cloudfront: a storm cloud follows you, striking nearby foes with chaining lightning; the tool splits it.", "Found at a lightning-struck weathervane; then as loot.", W("F", null, "H", "A rare find at every Infinite tier (cloudfront.ts CLOUD_FIND): a lightning-struck weathervane on ground not yet explored"), `A small storm cloud follows you and, on its own, darts to foes within ${CLOUDFRONT.cloud.sense} tiles and drops chaining lightning that Shocks them (your next hit on them lands harder). The tool splits it to three, then six (each extra hunts for ${CLOUDFRONT.split.life} s, then bursts in a thunderclap); at six it bursts every extra at once. Your first cloud never bursts.`);
 gear("ascetic-headdress", ASCETIC.name, "primary", ["caster", "spellblade"], ["F", "A rare find at every Infinite tier: a hermit's shrine in new ground; once found, it drops as loot too; never a milestone, never forged"], `Ascetic's Headdress: no attack; +${Math.round(ASCETIC.bonus * 100)}-${Math.round(ASCETIC.power.top * 100)}% other damage; a full gauge fires the Viscera Wave.`, "Found in a hermit's shrine; then as loot.", W("F", null, "H", "A rare find at every Infinite tier (ascetic-headdress.ts ASCETIC_FIND): a hermit's shrine on ground not yet explored"), "No basic attack: every other blow is stronger, and the gauge it fills bursts into a Viscera Wave that taints the ground.");
 gear("atlas-stone", ATLAS.name, "primary", ["brawler"], ["F", "A rare find at every Infinite tier: a titan's plinth in new ground; once found, it drops as loot too; never a milestone, never forged"], "Atlas Stone: a great stone rolls behind you; Attack bowls it out and back. Echo glyphs add a moon, then rings.", "Found on a titan's plinth; then as loot.", W("F", null, "H", "A rare find at every Infinite tier (atlas-stone.ts ATLAS_FIND): a titan's plinth on ground not yet explored"), "One great stone rolls out through your foes and back, once each way; press again to recall it, and push it as it comes home within reach to send it straight back harder (pressing too early spends that chance). Hold Attack at rest to carry it overhead, chilling foes round you; let go to throw it. One Echo glyph adds a moon that bursts into a meteor shard; two add two icy rings that widen with distance and a third that circles you, striking.");
 gear("verge-cleaver", "Verge Cleaver", "primary", ["brawler"], LOOT, "Verge Cleaver: a wide, heavy arc for crowds.", "Found as loot.", NEVER, "A wide, heavy arc.");
@@ -287,6 +290,7 @@ const ECHO_HINTS = {
   crystalCrab: "Geode Shell: being hurt cracks off shards that strike back.", stalker: "Stalker's Mist: your dodge turns you to mist that drains foes.",
   graveLantern: "Lantern Stillness: stand still a moment and you mend.", wildStego: "Stegosaur's Grip: jump into a wall and hold on.",
   earthApato: "Earth Resolve: attack standing still and a root sigil grows under you.", spinoRex: "Spinosaur's Echo: your jump-attack slams echo.", pachy: "Dome Rush: after a dodge, three blows turn you into an Earth Golem for a moment.", ankylo: "Eye of the Ankylosaurus: every few seconds your gaze confuses the foes round you.",
+  machineQueen: "The Queen's Etching: your hits leave a corroding mark that makes the foe take more damage.",
   triceratops: "Triceratops Chop: every third melee attack, two horn spikes chop down on your target.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
@@ -388,6 +392,7 @@ function awakenedHeld(save, which) {
   if (which === "any") return woke.length > 0;
   if (AWAKENED_ARTS.moves[which]) return woke.some((q) => q.slot === "primary" && weaponKey(q) === AWAKENED_ARTS.moves[which].weapon);
   if (which === "quandrix-staff") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "quandrix-staff");
+  if (which === "cloudfront") return woke.some((q) => q.slot === "secondary" && toolKey(q) === "cloudfront");
   if (which === "hammerfall" || which === "great-sweep") return woke.some((q) => q.slot === "secondary" && toolKey(q) === which);
   return woke.some((q) => q.slot === "secondary" && !["hammerfall", "great-sweep"].includes(toolKey(q)));
 }

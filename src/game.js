@@ -1,14 +1,14 @@
-import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, PLAYER_DRONE_VISUAL } from './actor-presentation.js?v=r1149-6f0ad00eced4';
-import { playerFormPresentation } from './close-view-player-presentation.js?v=r1149-6f0ad00eced4'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
-import { canopyGateDestination } from './trees.js?v=r1149-6f0ad00eced4';
-import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.js?v=r1149-6f0ad00eced4";
-import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.js?v=r1149-6f0ad00eced4";
-import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizeHammerfallStartup, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, stampCastVisual, cancelCastVisual } from "./action-motion.js?v=r1149-6f0ad00eced4";
-import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.js?v=r1149-6f0ad00eced4";
-import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.js?v=r1149-6f0ad00eced4";
-import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.js?v=r1149-6f0ad00eced4";
-import { mountAstralWalker, syncAstralMount, dismountAstralWalker, recordAstralRiderDamage, beginAstralBoarding, tickAstralBoarding, tickAstralRiderChoice, tickAstralFighterChoice } from "./astral-worm-mount.js?v=r1149-6f0ad00eced4";
-import { rangedWeapon, primaryProfile, SPELLS, affixValue, itemScore, itemTier, ITEM_TIERS, upgradeEquipment, APERTURE_SKILLS, skillRank, apertureBand, APERTURE_BANDS, normalizeItemUpgrade } from "./items.js?v=r1149-6f0ad00eced4";
+import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, PLAYER_DRONE_VISUAL } from './actor-presentation.js?v=r1164-a1162b07e7ab';
+import { playerFormPresentation } from './close-view-player-presentation.js?v=r1164-a1162b07e7ab'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
+import { canopyGateDestination } from './trees.js?v=r1164-a1162b07e7ab';
+import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.js?v=r1164-a1162b07e7ab";
+import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.js?v=r1164-a1162b07e7ab";
+import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, stampCastVisual, cancelCastVisual } from "./action-motion.js?v=r1164-a1162b07e7ab";
+import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.js?v=r1164-a1162b07e7ab";
+import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.js?v=r1164-a1162b07e7ab";
+import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.js?v=r1164-a1162b07e7ab";
+import { mountAstralWalker, syncAstralMount, dismountAstralWalker, recordAstralRiderDamage, beginAstralBoarding, tickAstralBoarding, tickAstralRiderChoice, tickAstralFighterChoice } from "./astral-worm-mount.js?v=r1164-a1162b07e7ab";
+import { rangedWeapon, primaryProfile, SPELLS, affixValue, itemScore, itemTier, ITEM_TIERS, upgradeEquipment, APERTURE_SKILLS, skillRank, apertureBand, APERTURE_BANDS, normalizeItemUpgrade } from "./items.js?v=r1164-a1162b07e7ab";
 import {
   generateRegion,
   regionSettled,
@@ -36,7 +36,7 @@ import {
   heartlandShackSection,
   hideDormantBossCue,
   DORMANT_BOSS,
-} from "./world.js?v=r1149-6f0ad00eced4";
+} from "./world.js?v=r1164-a1162b07e7ab";
 
 function applyFallenTreeCrossings(map) {
   for (const o of map?.objects || []) {
@@ -47,22 +47,22 @@ function applyFallenTreeCrossings(map) {
     }
   }
 }
-import { ensureSlots, slotted, pairingMods, slotReadiness, slotLabel, frameForm, slotTool, CASTABLES, availableCastables, SLOTS, SLOT_ACTIONS, toggleLantern } from "./spell-slots.js?v=r1149-6f0ad00eced4";
-import { pressOculusButton, tickOculus } from "./oculus.js?v=r1149-6f0ad00eced4"; // release 874: the Oculus; 2026-11-15: its own button
-import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.js?v=r1149-6f0ad00eced4";
-import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier } from "./stages.js?v=r1149-6f0ad00eced4";
-export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil } from "./stages.js?v=r1149-6f0ad00eced4"; // defence pack: the curve lives beside the beast references (stages.ts)
-import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.js?v=r1149-6f0ad00eced4";
-import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.js?v=r1149-6f0ad00eced4";
-import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.js?v=r1149-6f0ad00eced4";
-import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode } from "./vehicle-gates.js?v=r1149-6f0ad00eced4";
-import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.js?v=r1149-6f0ad00eced4";
-import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.js?v=r1149-6f0ad00eced4";
-import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.js?v=r1149-6f0ad00eced4";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.js?v=r1149-6f0ad00eced4";
-import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.js?v=r1149-6f0ad00eced4";
-import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.js?v=r1149-6f0ad00eced4";
-import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.js?v=r1149-6f0ad00eced4";
+import { ensureSlots, slotted, pairingMods, slotReadiness, slotLabel, frameForm, slotTool, CASTABLES, availableCastables, SLOTS, SLOT_ACTIONS, toggleLantern } from "./spell-slots.js?v=r1164-a1162b07e7ab";
+import { pressOculusButton, tickOculus } from "./oculus.js?v=r1164-a1162b07e7ab"; // release 874: the Oculus; 2026-11-15: its own button
+import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.js?v=r1164-a1162b07e7ab";
+import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier } from "./stages.js?v=r1164-a1162b07e7ab";
+export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil } from "./stages.js?v=r1164-a1162b07e7ab"; // defence pack: the curve lives beside the beast references (stages.ts)
+import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.js?v=r1164-a1162b07e7ab";
+import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.js?v=r1164-a1162b07e7ab";
+import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.js?v=r1164-a1162b07e7ab";
+import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode } from "./vehicle-gates.js?v=r1164-a1162b07e7ab";
+import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.js?v=r1164-a1162b07e7ab";
+import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.js?v=r1164-a1162b07e7ab";
+import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.js?v=r1164-a1162b07e7ab";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.js?v=r1164-a1162b07e7ab";
+import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.js?v=r1164-a1162b07e7ab";
+import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.js?v=r1164-a1162b07e7ab";
+import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.js?v=r1164-a1162b07e7ab";
 import {
   applyInteraction,
   validActions,
@@ -73,159 +73,167 @@ import {
   APERTURE_TIER_DUE,
   progressLead,
   actionDone,
-} from "./interactions.js?v=r1149-6f0ad00eced4";
-import { SEED_HUNT_PICK } from "./atlas-view.js?v=r1149-6f0ad00eced4"; // the compass pick of a seed hunt (2026-11-19)
-import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, REFUGE_CHECKPOINT, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.js?v=r1149-6f0ad00eced4";
-import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1149-6f0ad00eced4";
-import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.js?v=r1149-6f0ad00eced4"; // the Quandrix Staff (2026-11-13)
-import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.js?v=r1149-6f0ad00eced4"; // weapon arts (2026-11-13)
-import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickAwakenedArts } from "./awakened-arts.js?v=r1149-6f0ad00eced4"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
-import { TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1149-6f0ad00eced4"; // and the Aether Orrery (a magic tool)
-import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.js?v=r1149-6f0ad00eced4";
-import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1149-6f0ad00eced4";
-import { stalkerCaught, stalkerTrapAttempt, cancelStalkerAct, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.js?v=r1149-6f0ad00eced4"; // release 678: the Stalker
-import { applyBossKit, tickBossKit } from "./boss-kit.js?v=r1149-6f0ad00eced4";
-import { wonderRumour, wonderAt, STARFIELD_ROLL, starfieldChance, starfieldRolls, starPlaceAt, starPlaceOfId, setWonderTreeProbe } from "./wonders.js?v=r1149-6f0ad00eced4";
-import { firstJourneyLine, rumourTurn, noteWonderLead, RUMOUR_SPEAKERS } from "./leads.js?v=r1149-6f0ad00eced4"; // progression Phase 4: first-journey lines, rumours and the lead floor
-import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.js?v=r1149-6f0ad00eced4";
-import { sectionAtlasColor } from "./atlas-colors.js?v=r1149-6f0ad00eced4";
-import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.js?v=r1149-6f0ad00eced4"; // seed realms
-import { roofDeckAt, roofDeckById, roofDeckIndex, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.js?v=r1149-6f0ad00eced4"; // roof decks (Tim, 2026-11-12)
-import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.js?v=r1149-6f0ad00eced4";
-import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.js?v=r1149-6f0ad00eced4";
-import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.js?v=r1149-6f0ad00eced4"; // per-actor hit-stop (Tim, 2026-11-19)
-import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, normalizeToolSwing, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.js?v=r1149-6f0ad00eced4"; // the Great Sweep's 360° swing; its awakened freeze
-import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.js?v=r1149-6f0ad00eced4";
-import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.js?v=r1149-6f0ad00eced4"; import { socketCount, socketsShown } from "./glyphs.js?v=r1149-6f0ad00eced4"; // 2026-11-18: gearReadout
-import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.js?v=r1149-6f0ad00eced4"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
-import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.js?v=r1149-6f0ad00eced4"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
-import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.js?v=r1149-6f0ad00eced4";
-import { emberMeleeScale } from "./constellation.js?v=r1149-6f0ad00eced4"; // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, riftStep, riftStepAimed, riftAimResolve, RIFT_AIM_PLAY, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.js?v=r1149-6f0ad00eced4";
-import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.js?v=r1149-6f0ad00eced4";
-import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.js?v=r1149-6f0ad00eced4";
-import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, skillGlyphMods, normalizeSockets } from "./glyphs.js?v=r1149-6f0ad00eced4";
-import { hashSeed, rng, byHash } from "./random.js?v=r1149-6f0ad00eced4";
-import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.js?v=r1149-6f0ad00eced4"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.js?v=r1149-6f0ad00eced4";
-import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.js?v=r1149-6f0ad00eced4";
-import { WATCHER, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget } from "./watcher.js?v=r1149-6f0ad00eced4";
-import { WAYMARK_GUIDES, guideHost, guideLairBeast } from "./waymark-guides.js?v=r1149-6f0ad00eced4";
-import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.js?v=r1149-6f0ad00eced4";
-import { HORDE, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.js?v=r1149-6f0ad00eced4";
-import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.js?v=r1149-6f0ad00eced4';
-import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.js?v=r1149-6f0ad00eced4';
-import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.js?v=r1149-6f0ad00eced4';
-import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.js?v=r1149-6f0ad00eced4';
-import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.js?v=r1149-6f0ad00eced4';
-import{ensureSceneState,queueScene}from'./scenes.js?v=r1149-6f0ad00eced4';
-import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.js?v=r1149-6f0ad00eced4";
-import { varyDungeonLayout } from "./dungeon-variation.js?v=r1149-6f0ad00eced4";
-import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, DREAM_HALL, dreamHallRoll } from "./underlands.js?v=r1149-6f0ad00eced4";
-import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.js?v=r1149-6f0ad00eced4";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.js?v=r1149-6f0ad00eced4";
-import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.js?v=r1149-6f0ad00eced4";
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1149-6f0ad00eced4"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
-import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.js?v=r1149-6f0ad00eced4";
-import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.js?v=r1149-6f0ad00eced4"; // tall towers (the Upwells)
-import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.js?v=r1149-6f0ad00eced4";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.js?v=r1149-6f0ad00eced4"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
-import { outdoorLevelHeight } from "./close-view-outdoor.js?v=r1149-6f0ad00eced4"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
-import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.js?v=r1149-6f0ad00eced4";
-import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.js?v=r1149-6f0ad00eced4";
-import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labFogState } from "./labyrinths.js?v=r1149-6f0ad00eced4";
-import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.js?v=r1149-6f0ad00eced4"; // the Mountain Turtle's shell and its labyrinth
-import { CASTLES, castleCorner, castleAt, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology } from "./castles.js?v=r1149-6f0ad00eced4";
-import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.js?v=r1149-6f0ad00eced4"; // the Pentagon's finale arena, the Stillworks
-import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.js?v=r1149-6f0ad00eced4"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.js?v=r1149-6f0ad00eced4"; // 2026-11-30: Tesseract refinement
-import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.js?v=r1149-6f0ad00eced4"; // the Spinosaurus: big rooms and the interloper
-import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.js?v=r1149-6f0ad00eced4"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
-import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.js?v=r1149-6f0ad00eced4"; // the Spinosaurus's bleed (the Wayfarer's status)
-import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.js?v=r1149-6f0ad00eced4"; // the Wild Stegosaurus in the big rooms
-import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.js?v=r1149-6f0ad00eced4"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.js?v=r1149-6f0ad00eced4"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
-import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.js?v=r1149-6f0ad00eced4"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.js?v=r1149-6f0ad00eced4"; // its root venom (the Wayfarer's status)
-import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.js?v=r1149-6f0ad00eced4"; // Cripple damage (the Cripple kit): stacking damage over time on foes
-import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.js?v=r1149-6f0ad00eced4"; // the Ki Blast item (2026-11-29)
-import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.js?v=r1149-6f0ad00eced4"; // the Sky Crash (2026-11-30): a Might + Focus primary
-import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.js?v=r1149-6f0ad00eced4"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
-import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.js?v=r1149-6f0ad00eced4"; // the Storm Winder (2026-11-30): a Might + Focus tool
-import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.js?v=r1149-6f0ad00eced4"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
-import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.js?v=r1149-6f0ad00eced4"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
-import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.js?v=r1149-6f0ad00eced4"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
-import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.js?v=r1149-6f0ad00eced4"; // the Strider Rig (2026-11-30): an item you ride
-import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.js?v=r1149-6f0ad00eced4"; // the Infector Mite (an item)
-import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.js?v=r1149-6f0ad00eced4"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
-import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.js?v=r1149-6f0ad00eced4"; // Plague Mines (the Cripple kit, step 4)
-import { CRIPPLE_VORTEX, KNEECAPPER, vortexFoeCut, inVortex, normalizeVortex, savedVortex, vortexHeal, kneecapFlight } from "./cripple-spells.js?v=r1149-6f0ad00eced4"; // the Cripple kit's two spells
-import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.js?v=r1149-6f0ad00eced4"; // the Stego Bait: the severed tail, the item and its lure
-import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.js?v=r1149-6f0ad00eced4";
-import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.js?v=r1149-6f0ad00eced4"; // release 795: the grand halls' murals
-import { ADVENTURE_PENTAGON, ADVENTURE_LINKS, ADVENTURE_THEMES } from "./adventures.js?v=r1149-6f0ad00eced4"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
+} from "./interactions.js?v=r1164-a1162b07e7ab";
+import { SEED_HUNT_PICK } from "./atlas-view.js?v=r1164-a1162b07e7ab"; // the compass pick of a seed hunt (2026-11-19)
+import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, REFUGE_CHECKPOINT, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.js?v=r1164-a1162b07e7ab";
+import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1164-a1162b07e7ab";
+import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.js?v=r1164-a1162b07e7ab"; // the Quandrix Staff (2026-11-13)
+import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.js?v=r1164-a1162b07e7ab"; // weapon arts (2026-11-13)
+import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickAwakenedArts } from "./awakened-arts.js?v=r1164-a1162b07e7ab"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1164-a1162b07e7ab"; // and the Aether Orrery (a magic tool)
+import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.js?v=r1164-a1162b07e7ab";
+import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1164-a1162b07e7ab";
+import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.js?v=r1164-a1162b07e7ab"; // release 678: the Stalker
+import { applyBossKit, tickBossKit } from "./boss-kit.js?v=r1164-a1162b07e7ab";
+import { wonderRumour, wonderAt, STARFIELD_ROLL, starfieldChance, starfieldRolls, starPlaceAt, starPlaceOfId, setWonderTreeProbe } from "./wonders.js?v=r1164-a1162b07e7ab";
+import { firstJourneyLine, rumourTurn, noteWonderLead, RUMOUR_SPEAKERS } from "./leads.js?v=r1164-a1162b07e7ab"; // progression Phase 4: first-journey lines, rumours and the lead floor
+import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.js?v=r1164-a1162b07e7ab";
+import { sectionAtlasColor } from "./atlas-colors.js?v=r1164-a1162b07e7ab";
+import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.js?v=r1164-a1162b07e7ab"; // seed realms
+import { roofDeckAt, roofDeckById, roofDeckIndex, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.js?v=r1164-a1162b07e7ab"; // roof decks (Tim, 2026-11-12)
+import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.js?v=r1164-a1162b07e7ab";
+import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.js?v=r1164-a1162b07e7ab";
+import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.js?v=r1164-a1162b07e7ab"; // per-actor hit-stop (Tim, 2026-11-19)
+import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.js?v=r1164-a1162b07e7ab"; // the Great Sweep's 360° swing; its awakened freeze
+import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.js?v=r1164-a1162b07e7ab";
+import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.js?v=r1164-a1162b07e7ab"; import { socketCount, socketsShown } from "./glyphs.js?v=r1164-a1162b07e7ab"; // 2026-11-18: gearReadout
+import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.js?v=r1164-a1162b07e7ab"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
+import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.js?v=r1164-a1162b07e7ab"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
+import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.js?v=r1164-a1162b07e7ab";
+import { emberMeleeScale } from "./constellation.js?v=r1164-a1162b07e7ab"; // Ember Form's share on melee blows (2026-11-29)
+import { skillMeleeBonus, skillReachBonus, riftStep, riftStepAimed, riftAimResolve, RIFT_AIM_PLAY, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.js?v=r1164-a1162b07e7ab";
+import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.js?v=r1164-a1162b07e7ab";
+import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.js?v=r1164-a1162b07e7ab";
+import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, skillGlyphMods, normalizeSockets } from "./glyphs.js?v=r1164-a1162b07e7ab";
+import { hashSeed, rng, byHash } from "./random.js?v=r1164-a1162b07e7ab";
+import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.js?v=r1164-a1162b07e7ab"; // release 748: penning catches, the stable and riding
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.js?v=r1164-a1162b07e7ab";
+import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.js?v=r1164-a1162b07e7ab";
+import { WATCHER, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget } from "./watcher.js?v=r1164-a1162b07e7ab";
+import { WAYMARK_GUIDES, guideHost, guideLairBeast } from "./waymark-guides.js?v=r1164-a1162b07e7ab";
+import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.js?v=r1164-a1162b07e7ab";
+import { HORDE, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.js?v=r1164-a1162b07e7ab";
+import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.js?v=r1164-a1162b07e7ab';
+import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.js?v=r1164-a1162b07e7ab';
+import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.js?v=r1164-a1162b07e7ab';
+import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.js?v=r1164-a1162b07e7ab';
+import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.js?v=r1164-a1162b07e7ab';
+import{ensureSceneState,queueScene}from'./scenes.js?v=r1164-a1162b07e7ab';
+import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.js?v=r1164-a1162b07e7ab";
+import { varyDungeonLayout } from "./dungeon-variation.js?v=r1164-a1162b07e7ab";
+import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, DREAM_HALL, dreamHallRoll } from "./underlands.js?v=r1164-a1162b07e7ab";
+import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.js?v=r1164-a1162b07e7ab";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.js?v=r1164-a1162b07e7ab";
+import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.js?v=r1164-a1162b07e7ab";
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1164-a1162b07e7ab"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
+import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.js?v=r1164-a1162b07e7ab";
+import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.js?v=r1164-a1162b07e7ab"; // tall towers (the Upwells)
+import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.js?v=r1164-a1162b07e7ab";
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.js?v=r1164-a1162b07e7ab"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { outdoorLevelHeight } from "./close-view-outdoor.js?v=r1164-a1162b07e7ab"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
+import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.js?v=r1164-a1162b07e7ab";
+import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.js?v=r1164-a1162b07e7ab";
+import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labFogState } from "./labyrinths.js?v=r1164-a1162b07e7ab";
+import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.js?v=r1164-a1162b07e7ab"; // the Mountain Turtle's shell and its labyrinth
+import { CASTLES, castleCorner, castleAt, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology } from "./castles.js?v=r1164-a1162b07e7ab";
+import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.js?v=r1164-a1162b07e7ab"; // the Pentagon's finale arena, the Stillworks
+import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.js?v=r1164-a1162b07e7ab"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.js?v=r1164-a1162b07e7ab"; // 2026-11-30: Tesseract refinement
+import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.js?v=r1164-a1162b07e7ab"; // the Spinosaurus: big rooms and the interloper
+import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.js?v=r1164-a1162b07e7ab"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
+import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.js?v=r1164-a1162b07e7ab"; // the Spinosaurus's bleed (the Wayfarer's status)
+import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.js?v=r1164-a1162b07e7ab"; // the Wild Stegosaurus in the big rooms
+import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.js?v=r1164-a1162b07e7ab"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.js?v=r1164-a1162b07e7ab"; // the Machine Queen and her machine thralls (Tim, 2026-12-04): thin hooks only
+import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.js?v=r1164-a1162b07e7ab"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
+import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.js?v=r1164-a1162b07e7ab"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.js?v=r1164-a1162b07e7ab"; // its root venom (the Wayfarer's status)
+import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.js?v=r1164-a1162b07e7ab"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.js?v=r1164-a1162b07e7ab"; // the Ki Blast item (2026-11-29)
+import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.js?v=r1164-a1162b07e7ab"; // the Sky Crash (2026-11-30): a Might + Focus primary
+import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.js?v=r1164-a1162b07e7ab"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
+import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.js?v=r1164-a1162b07e7ab"; // the Storm Winder (2026-11-30): a Might + Focus tool
+import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.js?v=r1164-a1162b07e7ab"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
+import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.js?v=r1164-a1162b07e7ab"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
+import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.js?v=r1164-a1162b07e7ab"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
+import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.js?v=r1164-a1162b07e7ab"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
+import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.js?v=r1164-a1162b07e7ab"; // the Strider Rig (2026-11-30): an item you ride
+import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.js?v=r1164-a1162b07e7ab"; // the Infector Mite (an item)
+import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.js?v=r1164-a1162b07e7ab"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
+import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.js?v=r1164-a1162b07e7ab"; // Plague Mines (the Cripple kit, step 4)
+import { CRIPPLE_VORTEX, KNEECAPPER, vortexFoeCut, inVortex, normalizeVortex, savedVortex, vortexHeal, kneecapFlight } from "./cripple-spells.js?v=r1164-a1162b07e7ab"; // the Cripple kit's two spells
+import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.js?v=r1164-a1162b07e7ab"; // the Stego Bait: the severed tail, the item and its lure
+import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.js?v=r1164-a1162b07e7ab";
+import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.js?v=r1164-a1162b07e7ab"; // release 795: the grand halls' murals
+import { ADVENTURE_PENTAGON, ADVENTURE_LINKS, ADVENTURE_THEMES } from "./adventures.js?v=r1164-a1162b07e7ab"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
 useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 752: the roof dwellers live on the v7 Pentagon roof
-import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.js?v=r1149-6f0ad00eced4";
-import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.js?v=r1149-6f0ad00eced4";
-import { trackSeason, noteSeasonDiscovery } from "./seasons.js?v=r1149-6f0ad00eced4";
-import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.js?v=r1149-6f0ad00eced4";
-import { GREAT_MUSHROOMS } from "./great-mushrooms.js?v=r1149-6f0ad00eced4";
-import { interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.js?v=r1149-6f0ad00eced4";
-import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.js?v=r1149-6f0ad00eced4"; // ordinary creature behaviour (Tim, 2026-11-14)
-import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.js?v=r1149-6f0ad00eced4"; // squad tactics (Tim, 2026-11-15)
-import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, cancelPackAttack, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.js?v=r1149-6f0ad00eced4";
-import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.js?v=r1149-6f0ad00eced4";
-import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.js?v=r1149-6f0ad00eced4";
-import { adoptExploration, ROW_BY_ID, stateV0, progressionState } from "./progression.js?v=r1149-6f0ad00eced4"; // progression Phase 3: an Exploration journey from before its table keeps what it had
-import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.js?v=r1149-6f0ad00eced4"; import { openQuest, questTalk, questMeal, questClear, questEvent, questSpeak, questToken, questHome, questLay, questArrive, questGift, questCalled, QUEST_WORDS } from "./quest-places.js?v=r1149-6f0ad00eced4"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
-import { farCivAt } from "./far-realms.js?v=r1149-6f0ad00eced4"; import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.js?v=r1149-6f0ad00eced4"; // progression Phase 8: the Storm Halls' ground; the guardian roster
-import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.js?v=r1149-6f0ad00eced4"; // progression Phase 6: milestones, the Reliquary and pity
-import { setWorldLeadProbe } from "./world-leads.js?v=r1149-6f0ad00eced4"; // candidate-only physical verification
-import { ashenMeridianSection } from "./foundry.js?v=r1149-6f0ad00eced4";
-import { addStrange, touchStrange, BIZARRO, bizarroHere, abyssalFindHere, bizarroSpawns } from "./strange.js?v=r1149-6f0ad00eced4"; // and the bizarro pockets
-import { creditFind } from "./digging.js?v=r1149-6f0ad00eced4"; // seed realms: a cache's find
-import { DIG, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.js?v=r1149-6f0ad00eced4";
-import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.js?v=r1149-6f0ad00eced4";
-import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.js?v=r1149-6f0ad00eced4";
-import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.js?v=r1149-6f0ad00eced4";
-import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-dragon.js?v=r1149-6f0ad00eced4";
-import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.js?v=r1149-6f0ad00eced4";
-import { buildDomain, domainWait, domainArrival } from "./far-domains.js?v=r1149-6f0ad00eced4";
-import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.js?v=r1149-6f0ad00eced4"; // the Pentagon roofs' dwellers
-import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.js?v=r1149-6f0ad00eced4";
-import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.js?v=r1149-6f0ad00eced4";
-import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.js?v=r1149-6f0ad00eced4";
-import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.js?v=r1149-6f0ad00eced4";
-import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName } from "./hometowns.js?v=r1149-6f0ad00eced4";
-import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, chooseRescueSite, guardKind, guardId, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.js?v=r1149-6f0ad00eced4"; // the Triceratops hatchling
+import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.js?v=r1164-a1162b07e7ab";
+import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.js?v=r1164-a1162b07e7ab";
+import { trackSeason, noteSeasonDiscovery } from "./seasons.js?v=r1164-a1162b07e7ab";
+import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.js?v=r1164-a1162b07e7ab";
+import { GREAT_MUSHROOMS } from "./great-mushrooms.js?v=r1164-a1162b07e7ab";
+import { interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.js?v=r1164-a1162b07e7ab";
+import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.js?v=r1164-a1162b07e7ab"; // ordinary creature behaviour (Tim, 2026-11-14)
+import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.js?v=r1164-a1162b07e7ab"; // squad tactics (Tim, 2026-11-15)
+import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.js?v=r1164-a1162b07e7ab";
+import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.js?v=r1164-a1162b07e7ab";
+import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.js?v=r1164-a1162b07e7ab";
+import { adoptExploration, ROW_BY_ID, stateV0, progressionState } from "./progression.js?v=r1164-a1162b07e7ab"; // progression Phase 3: an Exploration journey from before its table keeps what it had
+import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.js?v=r1164-a1162b07e7ab"; import { openQuest, questTalk, questMeal, questClear, questEvent, questSpeak, questToken, questHome, questLay, questArrive, questGift, questCalled, QUEST_WORDS } from "./quest-places.js?v=r1164-a1162b07e7ab"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
+import { farCivAt } from "./far-realms.js?v=r1164-a1162b07e7ab"; import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.js?v=r1164-a1162b07e7ab"; // progression Phase 8: the Storm Halls' ground; the guardian roster
+import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.js?v=r1164-a1162b07e7ab"; // progression Phase 6: milestones, the Reliquary and pity
+import { setWorldLeadProbe } from "./world-leads.js?v=r1164-a1162b07e7ab"; // candidate-only physical verification
+import { ashenMeridianSection } from "./foundry.js?v=r1164-a1162b07e7ab";
+import { addStrange, touchStrange, BIZARRO, bizarroHere, abyssalFindHere, bizarroSpawns } from "./strange.js?v=r1164-a1162b07e7ab"; // and the bizarro pockets
+import { creditFind } from "./digging.js?v=r1164-a1162b07e7ab"; // seed realms: a cache's find
+import { DIG, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.js?v=r1164-a1162b07e7ab";
+import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.js?v=r1164-a1162b07e7ab";
+import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.js?v=r1164-a1162b07e7ab";
+import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.js?v=r1164-a1162b07e7ab";
+import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-dragon.js?v=r1164-a1162b07e7ab";
+import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.js?v=r1164-a1162b07e7ab";
+import { buildDomain, domainWait, domainArrival } from "./far-domains.js?v=r1164-a1162b07e7ab";
+import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.js?v=r1164-a1162b07e7ab"; // the Pentagon roofs' dwellers
+import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.js?v=r1164-a1162b07e7ab";
+import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.js?v=r1164-a1162b07e7ab";
+import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.js?v=r1164-a1162b07e7ab";
+import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.js?v=r1164-a1162b07e7ab";
+import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName } from "./hometowns.js?v=r1164-a1162b07e7ab";
+import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, chooseRescueSite, guardKind, guardId, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.js?v=r1164-a1162b07e7ab"; // the Triceratops hatchling
 const HATCH_SPOTS = Object.freeze([[-1, 0], [-1, .6], [-1, -.6], [0, 1], [0, -1], [1, 0], [-1.6, 0], [0, 1.6]]); // where the hatchling comes out beside the Wayfarer (tiles; mirrored to her facing)
-import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.js?v=r1149-6f0ad00eced4";
-import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.js?v=r1149-6f0ad00eced4";
-import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.js?v=r1149-6f0ad00eced4";
-import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1149-6f0ad00eced4";
-import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.js?v=r1149-6f0ad00eced4";
-import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.js?v=r1149-6f0ad00eced4"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.js?v=r1149-6f0ad00eced4"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
-import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapSpan, hammerClapStrikeAt, clipHammerClap, hammerClapPose, hammerClapEnd } from "./brawler-spells.js?v=r1149-6f0ad00eced4"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
-import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.js?v=r1149-6f0ad00eced4"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
-import { ORBIT, orbitLaunch, orbitCharge, orbitPerfect } from "./orbit-volley.js?v=r1149-6f0ad00eced4"; // release 487
-import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.js?v=r1149-6f0ad00eced4"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, edgeArm, isMeleeSource, settleCastWind, echoingRecast, recastBurst, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, RAPID_RELOAD, POWER_AEGIS, powerAegisOn, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.js?v=r1149-6f0ad00eced4"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
-import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.js?v=r1149-6f0ad00eced4";
-import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.js?v=r1149-6f0ad00eced4";
-import { unharmablePerson, keepPersonWhole } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { addIlse, meetIlse } from "./ilse.js?v=r1149-6f0ad00eced4";
-import { addBell, ringBell, BELL_GLIMPSES } from "./bells.js?v=r1149-6f0ad00eced4";
-import { addTornPage, readTornPage, PAGES_FINAL } from "./torn-pages.js?v=r1149-6f0ad00eced4"; // release 595
-import { addCrossingCache, addSectionCache, openWardrobeCache } from "./cosmetics.js?v=r1149-6f0ad00eced4"; // the Wardrobe caches (cosmetics plan step 2)
-import { addThreadRelic, readThreadRelic, storyVersionFor, settleArcanaRewards, settleArcanaUnlocks, settleThreadGifts, THREAD_TRAILS } from "./threads.js?v=r1149-6f0ad00eced4"; // release 627; the story budget (2026-11-05); arcana rewards (2026-11-11); thread gifts (2026-11-21)
-import { trailFollowId, trailPlace, settleCrossingThread } from "./thread-trails.js?v=r1149-6f0ad00eced4";
-import { BURNS, burnSource, moltenTile, MOLTEN } from "./world-routes.js?v=r1149-6f0ad00eced4"; // every offered goal can be completed: what the fire milestones count // 2026-11-21: a thread the compass can follow once begun
-import { addMargin, readMargin } from "./margins.js?v=r1149-6f0ad00eced4";
-import { DUELISTS, duelistPlan, duelistSpawns } from "./duelists.js?v=r1149-6f0ad00eced4"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
-import { addSurveyorLink, takeSurveyorLink, SURVEYOR, addSurveyorStatue, visitSurveyorStatue, surveyorStatueSection, addCairnKeeper, speakCairnKeeper, resettleSurveyorLink } from "./surveyor.js?v=r1149-6f0ad00eced4"; // release 505; 551: part two
-import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone } from "./second-wayfarer.js?v=r1149-6f0ad00eced4"; // the Second Wayfarer (narrative bible, section 4)
-import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.js?v=r1149-6f0ad00eced4";
-import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.js?v=r1149-6f0ad00eced4";
+import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.js?v=r1164-a1162b07e7ab";
+import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.js?v=r1164-a1162b07e7ab";
+import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.js?v=r1164-a1162b07e7ab";
+import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1164-a1162b07e7ab";
+import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.js?v=r1164-a1162b07e7ab";
+import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.js?v=r1164-a1162b07e7ab"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.js?v=r1164-a1162b07e7ab"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.js?v=r1164-a1162b07e7ab"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
+import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.js?v=r1164-a1162b07e7ab"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
+import { ORBIT, orbitLaunch, orbitCharge, orbitPerfect } from "./orbit-volley.js?v=r1164-a1162b07e7ab"; // release 487
+import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.js?v=r1164-a1162b07e7ab"; // the Verge Cleaver's Severed (2026-11-29)
+import { passiveHit, passiveCast, edgeArm, isMeleeSource, settleCastWind, echoingRecast, recastBurst, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, RAPID_RELOAD, POWER_AEGIS, powerAegisOn, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.js?v=r1164-a1162b07e7ab"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.js?v=r1164-a1162b07e7ab";
+import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.js?v=r1164-a1162b07e7ab";
+import { unharmablePerson, keepPersonWhole } from "./townsfolk.js?v=r1164-a1162b07e7ab"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { addIlse, meetIlse } from "./ilse.js?v=r1164-a1162b07e7ab";
+import { addBell, ringBell, BELL_GLIMPSES } from "./bells.js?v=r1164-a1162b07e7ab";
+import { addTornPage, readTornPage, PAGES_FINAL } from "./torn-pages.js?v=r1164-a1162b07e7ab"; // release 595
+import { addCrossingCache, addSectionCache, openWardrobeCache } from "./cosmetics.js?v=r1164-a1162b07e7ab"; // the Wardrobe caches (cosmetics plan step 2)
+import { addThreadRelic, resettleThreadRelic, threadPieceSpot, THREAD_FLOOR, readThreadRelic, storyVersionFor, settleArcanaRewards, settleArcanaUnlocks, settleThreadGifts, THREAD_TRAILS } from "./threads.js?v=r1164-a1162b07e7ab"; // release 627; the story budget (2026-11-05); arcana rewards (2026-11-11); thread gifts (2026-11-21)
+import { trailFollowId, trailPlace, settleCrossingThread, setTrailFloorProbe } from "./thread-trails.js?v=r1164-a1162b07e7ab";
+import { BURNS, burnSource, moltenTile, MOLTEN } from "./world-routes.js?v=r1164-a1162b07e7ab"; // every offered goal can be completed: what the fire milestones count // 2026-11-21: a thread the compass can follow once begun
+import { addMargin, readMargin } from "./margins.js?v=r1164-a1162b07e7ab";
+import { DUELISTS, duelistPlan, duelistSpawns } from "./duelists.js?v=r1164-a1162b07e7ab"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
+import { addSurveyorLink, takeSurveyorLink, SURVEYOR, addSurveyorStatue, visitSurveyorStatue, surveyorStatueSection, addCairnKeeper, speakCairnKeeper, resettleSurveyorLink } from "./surveyor.js?v=r1164-a1162b07e7ab"; // release 505; 551: part two
+import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone } from "./second-wayfarer.js?v=r1164-a1162b07e7ab"; // the Second Wayfarer (narrative bible, section 4)
+import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.js?v=r1164-a1162b07e7ab";
+import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.js?v=r1164-a1162b07e7ab";
+import { AIM_MARK, autoAimable, mapWidth, projectileDirection, TOOL_PRESS } from "./tool-kit.js?v=r1164-a1162b07e7ab"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+export { AIM_MARK, autoAimable, mapWidth, projectileDirection, TOOL_PRESS };
+import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.js?v=r1164-a1162b07e7ab"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
+import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.js?v=r1164-a1162b07e7ab"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
+import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.js?v=r1164-a1162b07e7ab"; // the Great Sweep's swing and freeze, Mirage of Blades
+import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePendingToolUse, savedPendingToolUse, restorePendingToolUse } from "./tool-shots.js?v=r1164-a1162b07e7ab"; // the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) and Close View's delayed tool use
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Power Aegis (game.ts parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot).
@@ -779,6 +787,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // that tier decides its size, daises, environments, Poison Crypt, guardian, horde and Gate Revenant for good.
   const ordinary = fresh && id.startsWith('dungeon:') && !id.includes(':deep-v');
   if (ordinary && history.ladder === undefined) history.ladder = { version: DUNGEON_LADDER.version, tier: ladderTier(save) };
+  if (ordinary && history.threadFloor === undefined) history.threadFloor = THREAD_FLOOR.version; // 2026-12-04: a thread's piece lies only where the Wayfarer can walk to it (threads.ts threadPieceSpot)
   const rungOf = (kind) => history.ladder ? ladderRoll(save.seed, id, kind, history.ladder.tier) : 'full';
   if (fresh && history.deepAnnex === undefined) { history.deepAnnex = ordinary || /:annex[23]$/.test(id) ? annexRecord(save.seed, id, chasmRoll(save.seed, id, starPlaceOfId(save, id))) : false; if (history.deepAnnex) history.dream = 0; if (history.deepAnnex?.floor === 3) history.generationOptions = { ...history.generationOptions, theme: annexThird(save.seed, history.deepAnnex.base) }; } // release 675: a Starfield Deep Annex floor
   if (fresh && history.mire === undefined) { const rung = !/:canopy$/.test(id) && !history.deepAnnex && rollMireCrypt(save.seed, id, history.layoutPool) ? rungOf('poisonCrypt') : null; history.mire = rung ? { version: MIRE_CRYPT.version, merged: 0, found: false, ...(rung === 'taste' ? { taste: true } : {}) } : false; } // release 303: the Poison Crypt; 319: a taste is a small one
@@ -844,6 +853,18 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (stegoKind && history.pachyRooms && map) { const q = pachyRoomSpawn(save.seed, id, map, stegoKind, history.pachyRooms, (map.enemySpawns || []).some((e) => e.stegoRoom || e.spinoRoom || e.apatoRoom)); if (q && !pachySlain(save, q.id) && !(map.enemySpawns ||= []).some((e) => e.id === q.id)) map.enemySpawns.push(q); }
   return map;
 }
+// The thread compass's floor probe (thread-trails.ts setTrailFloorProbe; threads.ts THREAD_FLOOR): whether crossing `cid`, entered
+// now for the first time, lays a thread piece the Wayfarer can walk to. The crossing is generated exactly as a first entry would
+// (generatePinnedDungeon), on scratch history, so nothing of the journey is pinned or changed, and asked threads.ts threadPieceSpot,
+// the rule placement reads. Run once per crossing the compass would point at (the answer is kept on the trail's record).
+export function threadFloorProbe(save, cid) {
+  if (!save?.consequences?.dungeons || !save.session) return true;
+  const was = save.consequences.dungeons[cid], dungeons = { ...save.consequences.dungeons };
+  if (was) dungeons[cid] = structuredClone(was); else delete dungeons[cid];
+  const scratch = { ...save, consequences: { ...save.consequences, dungeons } };
+  try { const map = generatePinnedDungeon(scratch, cid); return !!threadPieceSpot(map, scratch, cid); } catch { return false; }
+}
+setTrailFloorProbe(threadFloorProbe);
 // The Pentagon's shortcut links in a chamber (pentagon.ts pentagonLinkEnds): laid in from version 6; over a Pentagon begun
 // before, laid over its floor as objects only (its tiles stay as they were), once its history records the overlay version
 // (`pentLinks`, set the first time any chamber of it loads from now on). Placed last, after every dressing of the chamber,
@@ -991,13 +1012,10 @@ export const DODGE_BURST = { chainRadius: .8 }; // release 481: a Chain armor gl
 // aims at the spot it was last seen, and for `memoryMs` after a lock drops (Close View lets go of a hiding foe at once) a shot
 // with nothing better goes there too, never back along the stick. A tapped ground aim counts only while its reticle shows.
 export const AIM_RESOLVE = { memoryMs: 2400 };
-export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
 const ART_PROFILE = Object.freeze({ shape: "staff", range: 0, arc: 0 }); // weapon-arts.ts: an art draws its own swing (game.ts artVisual)
 export const autoAimBody = (e) => Math.max(0, Number(e.bodyRadius) || 0, ((Number(e.scale) || 1) - 1) * .5);
-export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);
 const triceratopsAttackTarget = (e) => autoAimable(e) && !e.passingBeast &&
   !(e.kind === "triceratops" && e.triceratopsDisposition !== "bad" && !e.triceratopsBetrayed);
-export function mapWidth(map, area = "overworld") { return Math.max(1, Number(map?.width) || (area === "dungeon" ? 24 : 32)); }
 export function mapHeight(map, area = "overworld") { return Math.max(1, Number(map?.height) || Math.floor((map?.tiles?.length || mapWidth(map, area)) / mapWidth(map, area))); }
 export function deepDungeonProgress(save, id) {
   const history = dungeonHistory(save, id);
@@ -1422,8 +1440,9 @@ export function skillReduction(save, foeCut = 0) {
 }
 // The share of a foe's blow that lands (see DAMAGE_LAYERS). `guarded`: a ward guard holds and this blow is one it takes.
 // `foeCut`: the skill-layer guard against the foe that dealt it (skillReduction), never past skillCap or the floor.
+installQueenHooks({ ensureAI: (c) => ensureAI(c), markArrival: (c) => markArrival(c), awardExperience: (s, n) => awardExperience(s, n), enemyDefeatNotice: (e, a) => enemyDefeatNotice(e, a), footprintOpen: (...a) => footprintOpen(...a), echoEvent: (...a) => echoEvent(...a), onConstellationKill: (g) => onConstellationKill(g) }); // machine-queen-hooks.ts: the game's helpers, handed over once
 export function damageTakenScale(save, guarded = false, stats = characterStats(save), foeCut = 0) {
-  const L = DAMAGE_LAYERS, layers = (1 - reductionGuard(stats.damageReduction)) * (1 - skillReduction(save, foeCut)) * (guarded ? L.guard : 1) * hurtScale(save);
+  const L = DAMAGE_LAYERS, Q = queenDamageLayers(save), layers = (1 - reductionGuard(stats.damageReduction) * Q.armor) * (1 - skillReduction(save, foeCut)) * (guarded ? L.guard : 1) * hurtScale(save) * Q.taken; // Q: the Machine Queen's armour corrosion (exactly 1 and 1 with no stacks)
   return Math.max(L.floor, layers) * (1 + THREAT_SIGIL.damage * threatStep(save));
 }
 export function reductionCurve(raw) { const D = DAMAGE_REDUCTION, r = Math.max(0, Number(raw) || 0); if (r <= D.soft) return r; const x = r - D.soft; return D.soft + (D.cap - D.soft) * x / (x + D.knee); }
@@ -1564,7 +1583,7 @@ export function scalingMight(save, scaling) {
 // (IRON_FISTS.holdWait). Before, it vanished in Standard View, so a hold begun inside the cadence was never a press: the
 // weapon art (weapon-arts.ts, armed by presses) stayed one press short and the hold charged nothing. A tap let go is dropped
 // as ever, so mashing is unchanged.
-export const PRIMARY_PRESS = Object.freeze({ ms: 420, heldWaitMs: 1000 }), TOOL_PRESS = Object.freeze({ ms: 360 });
+export const PRIMARY_PRESS = Object.freeze({ ms: 420, heldWaitMs: 1000 }); // TOOL_PRESS: tool-kit.ts (re-exported above)
 // Gear readout (Tim, 2026-11-18: Pack → Equipped showed tier, power, scaling and affixes, but not what the piece does). The
 // effective numbers of one piece as the Wayfarer wears it now: the hit before glyphs, timed buffs and the foe's own defence
 // (the same sums primaryAttack, fistPower and fireSecondary use), its reach and arc or its range, its pace, and for armor and
@@ -1601,7 +1620,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     const w = rangedWeapon(item);
     if (w) {
       const magic = w.damageType === "magic", bonus = scaledBonus(s, toolScaling(item), magic ? "magic" : "melee", d);
-      const shot = w.brawlerTool ? Math.round(IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower + bonus) : Math.round(w.damage + bonus), n = Math.max(1, Number(w.pellets) || 1);
+      const shot = w.brawlerTool ? Math.round(IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower + bonus) : Math.round((w.damage + bonus) * (w.share ?? 1) /* items.ts RANGED_WEAPONS `share` */), n = Math.max(1, Number(w.pellets) || 1);
       row("hit", w.brawlerTool ? "Damage a blow" : w.plagueMines ? "Damage a mine" /* plague-mines.ts: its nova, before the gas */ : w.zipcaster ? "Damage a rocket" /* zipcaster.ts */ : "Damage a shot", shot * n, `${shot}${n > 1 ? ` ×${n}` : ""} ${magic ? "magic" : "physical"}`);
       if (!w.brawlerTool && !w.orrery && w.speed > 0) row("range", "Range", w.speed * w.lifetime * (1 + d.attackReach), `${r2(w.speed * w.lifetime * (1 + d.attackReach))} tiles`);
       if (!w.brawlerTool && !w.orrery) { const sec = w.cooldown ?? TOOL_PRESS.ms / 1000; row("pace", "Pace", sec, `${r2(sec)} s a ${w.plagueMines ? "mine" : "shot"}`, "lower"); }
@@ -2450,19 +2469,7 @@ function walkerRetreatTopology(map, width, targets, old) {
   if (!changed) for (let i = 0; i < tiles.length; i++) if (old.flags[i] !== walkerTerrainFlag(tiles[i]) || old.heights[i] !== (Number(tiles[i]?.elev) || 0)) { changed = true; break; }
   return changed ? { width, landscape: !!map.landscape, doors, flags: Int16Array.from(tiles, walkerTerrainFlag), heights: Float64Array.from(tiles, t => Number(t?.elev) || 0) } : old;
 }
-export function projectileDirection(x, y, facing = "down") {
-  const m = Math.hypot(x, y);
-  if (m > 0.001) return { x: x / m, y: y / m };
-  const [a, b] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[
-    facing
-  ] || [0, 1];
-  return { x: a, y: b };
-}
 export function closeViewActionEligible(game){return !!game?.closeViewActionEligible?.();}
-const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
-function executablePreparedShot(raw){const out={};for(const k of PREPARED_SHOT_FIELDS)if(Object.hasOwn(raw||{},k))out[k]=k==='visualFlight'&&raw[k]?{...raw[k]}:raw[k];return out;}
-const PREPARED_EFFECT_FIELDS=['kind','brawler','life','radius','pulse','damage','glyphHost','healShare','imbue'];
-function executablePreparedEffect(raw){const out={};for(const k of PREPARED_EFFECT_FIELDS)if(Object.hasOwn(raw||{},k))out[k]=raw[k];return out;}
 export function updateProjectiles(
   projectiles,
   enemies,
@@ -2964,7 +2971,7 @@ export function actionReadiness(game, now = 0) {
       remaining: attack / 1000,
       duration: 0.36,
       active: !!game.save.toolMode,
-      rounds: minesLabel(game) ?? winderLabel(game, now) ?? roundsLabel(game.save, rangedWeapon(game.save.equipment?.secondary)), // Plague Mines: mines out of the most (plague-mines.ts minesLabel); // tool-forms.ts ROUNDS: the compact count, or null
+      rounds: minesLabel(game) ?? winderLabel(game, now) ?? cloudLabel(game, now) /* cloudfront.ts: clouds out of six, the split's and the wave's waits */ ?? roundsLabel(game.save, rangedWeapon(game.save.equipment?.secondary)), // Plague Mines: mines out of the most (plague-mines.ts minesLabel); // tool-forms.ts ROUNDS: the compact count, or null
       empowered: (game.save.rounds?.empowered || 0) > 0,
       available: !usesRounds(rangedWeapon(game.save.equipment?.secondary)) || canFireRound(game.save, toolEchoes(game.save)),
     },
@@ -3556,6 +3563,7 @@ export class Game {
     this.restoreHammerfallStartup(s.playerRuntime.hammerfallStartup);
     if (s.playerRuntime.plagueMines || this.plagueMines) restorePlagueMines(this, s.playerRuntime.plagueMines); // Plague Mines: the mines and gas resume where they were laid (the spikes and flashes are cleared)
     if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
+    if (s.playerRuntime.cloudfront || this.cloudfront) restoreCloudfront(this, s.playerRuntime.cloudfront, now); // the Cloudfront: mid-split, mid-rain and mid-wave resume (the clouds re-form hovering)
     if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
     if (s.playerRuntime.stormWinder || this.stormWinder) restoreStormWinder(this, s.playerRuntime.stormWinder, now); // the Storm Winder: the hold's wait, Mystical Armor, a lasting portal
@@ -4368,6 +4376,7 @@ export class Game {
       const plan = hauntPlan(this.save.seed, hid, { keep: area === "overworld" && !!(this.map.keep || this.map.greatBuilding?.castle), interior: inside, wild: area === "overworld" && !!(this.map.fogMoor || this.map.dream), depth: Math.abs(this.rx) + Math.abs(this.ry) });
       if (plan && !this.map.hauntPlaced) { this.map.hauntPlaced = true; const k = area === "overworld" && this.map.keep ? this.map.keep : null; this.map.enemySpawns.push(...hauntSpawns(this.map, mapWidth(this.map, area), this.save.seed, hid, plan, k && { x: k.x, y: k.y, w: k.w, h: k.h }, !k && this.map.greatBuilding?.castle ? (t) => !!(t.courtyard && t.greatBuilding) : null)); } } // release 735: a castle's courts, not the causeway outside its walls
     if (area === "overworld" && this.map.farDomain) { this.map.enemySpawns = this.map.enemySpawns.filter((e) => this.map.farDomain === "questingBeast" ? e.questingBeast : e.worldBeast === this.map.farDomain && !e.retreating); this.map.objects = (this.map.objects || []).filter((o) => o.domain); if (this.domainMessage) this.message = this.domainMessage; } this.domainMessage = null; // release 723: nothing lives in a domain but its beast
+    if (area === "dungeon") resettleThreadRelic(this.map, this.save, this.areaId()); // 2026-12-04: a thread's piece too (floor version 1: threads.ts THREAD_FLOOR)
     if (area === "dungeon") resettleSurveyorLink(this.map, this.save, this.areaId()); // 2026-11-19: a chain-link the floor as laid (a cistern's pool, the terrain-hazard pass) has cut off moves to where it can be reached
     this.enemies = this.map.enemySpawns.map(e => this.createEnemyFromSpawn(e,area));
     this.roofDwell = null; // roof-dwellers.ts: made below, once the section's objects are all laid
@@ -4448,6 +4457,7 @@ export class Game {
         return merged;
       });
       for(const saved of s.enemies||[])if(saved.respawned&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)&&this.enemies.filter(e=>e.respawned).length<RESPAWN.liveCap){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // building respawns: those left standing are there again
+      queenRestore(this, s.enemies); // the Machine Queen's reinforcement thralls come back as they were (bounded)
       for(const saved of s.enemies||[])if(saved.gloomFinale&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Gloomvast, spawned by its arena at run time (spawnGloomFinale), comes back as it was
       for (const saved of s.enemies || []) if (saved.spinoInterloper && saved.kind === "spinoRex" && !saved.dead && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // the Spinosaurus come in as an interloper, while it lives (spino-rex.ts)
       for(const saved of s.enemies||[])if((saved.gatePredator||saved.foundryId||saved.astralMountFixture||saved.riteFoe&&area==="overworld"&&this.rite?.key===riteKey(this.rx,this.ry)/* release 736 (F7): a Rite resumed keeps its foes */)&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);if(restored.gatePredator){tuneGatePredator(restored,this.save,characterStats(this.save));resetGateAttack(restored, true)}this.enemies.push(restored)}
@@ -4607,7 +4617,7 @@ export class Game {
     if (area === "overworld") { layWhipFind(this.map, this.save, this.rx, this.ry, this._whipFirstSeen === true); this._whipFirstSeen = false; const scent = whipScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Driver's post (drivers-whip.ts DRIVERS_WHIP_FIND): after the hive, the very last object of its section, on new ground only
     if (area === "overworld") { layMinesFind(this.map, this.save, this.rx, this.ry, this._minesFirstSeen === true); this._minesFirstSeen = false; const scent = minesScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND): after the Driver's post, the very last object of its section, on new ground only
     if (area === "overworld") { layStriderFind(this.map, this.save, this.rx, this.ry, this._striderFirstSeen === true); this._striderFirstSeen = false; const scent = striderScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Strider Rig's wreck (strider-rig.ts STRIDER_FIND): after the plague-sower's cairn, the very last object of its section, on new ground only
-    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines */ laySentinelFinds(this.map, this.save, tier, this.rx, this.ry, first); layZipFinds(this.map, this.save, tier, this.rx, this.ry, first); layAtlasFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Atlas Stone's titan plinths (2026-12-03), after them all */ /* the Sentinel Rig's harness and the Zipcaster's cache (2026-11-30): one a tier, the same rules, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry) || sentinelScent(this.save, this.rx, this.ry) || zipScent(this.save, this.rx, this.ry) || atlasScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
+    if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines */ laySentinelFinds(this.map, this.save, tier, this.rx, this.ry, first); layZipFinds(this.map, this.save, tier, this.rx, this.ry, first); layAtlasFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Atlas Stone's titan plinths (2026-12-03), after them all */ layCloudFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Cloudfront's weathervanes (2026-12-04), last */ /* the Sentinel Rig's harness and the Zipcaster's cache (2026-11-30): one a tier, the same rules, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry) || sentinelScent(this.save, this.rx, this.ry) || zipScent(this.save, this.rx, this.ry) || atlasScent(this.save, this.rx, this.ry) || cloudScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } if (this._statueGoneTold) { this._statueGoneTold = false; this.message = ANKYLO_STATUE.messages.gone; } /* the crumbled statue is told once, so no find's scent may cover it */ // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
@@ -4767,6 +4777,7 @@ export class Game {
         hammerfallStartup:this.savedHammerfallStartup(),
         plagueMines:savedPlagueMines(this), // Plague Mines (plague-mines.ts): the mines out and the gas, exactly resumed in their area
         ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
+        cloudfront:savedCloudfront(this, clock), // the Cloudfront (cloudfront.ts): the waits, the extras, puddles, waves and Soaked foes, in their area
         atlasStone:savedAtlas(this, clock), // the Atlas Stone (atlas-stone.ts): the stone mid-roll, its moon, rings, shards, meteors, the hunger and a consume, in its area
         skyHammer:savedSkyHammer(this), // the Sky Crash (sky-hammer.ts): Heightened Senses' stacks
         stormWinder:savedStormWinder(this, clock), // the Storm Winder (storm-winder.ts): the hold's wait, Mystical Armor and a lasting portal in its area
@@ -4846,12 +4857,12 @@ export class Game {
       curses: cursesOut(p.curses, clock), // release 737: the haunt curses, with what each has left (and the health FRAIL holds back)
     };
   }
-  savedPendingToolUse(clock){const q=this.pendingToolUse;if(!q||q.v!==1)return null;const remainingMs=Math.max(0,Math.min(q.startupMs,q.releaseAt-clock)),elapsedMs=q.startupMs-remainingMs;return normalizePendingToolUse({...q,acceptedAt:undefined,releaseAt:undefined,elapsedMs,remainingMs});}
-  restorePendingToolUse(raw,now){const q=normalizePendingToolUse(raw);if(!q||q.v!==1||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')||!(this.player.hp>0)){this.pendingToolUse=null;return false;}const{elapsedMs,remainingMs,...rest}=q;this.pendingToolUse={...rest,acceptedAt:now-elapsedMs,releaseAt:now+remainingMs};return true;}
+  savedPendingToolUse(clock){return savedPendingToolUse(this,clock);} // tool-shots.ts: Close View's delayed tool use
+  restorePendingToolUse(raw,now){return restorePendingToolUse(this,raw,now);}
   savedPendingMeleeContact(clock){const q=this.pendingMeleeContact;if(q?.v===3)return normalizePendingSwing(q);if(!q||q.v!==1)return null;const remainingMs=Math.max(0,Math.min(q.contactMs,q.releaseAt-clock)),elapsedMs=q.contactMs-remainingMs;return normalizePendingMeleeContact({...q,acceptedAt:undefined,releaseAt:undefined,elapsedMs,remainingMs});}
   restorePendingMeleeContact(raw,now){if(raw?.v===3){const w=normalizePendingSwing(raw),ok=!!w&&w.area===this.area&&w.areaId===this.areaId()&&w.levelId===String(this.map?.levelId||'root')&&this.player.hp>0&&this.swingWeaponKind()===w.weapon;this.pendingMeleeContact=ok?{...w,lastNow:now}:null;return ok;}const q=normalizePendingMeleeContact(raw);if(!q||q.v!==1||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')||!(this.player.hp>0)){this.pendingMeleeContact=null;return false;}const{elapsedMs,remainingMs,...rest}=q;this.pendingMeleeContact={...rest,acceptedAt:now-elapsedMs,releaseAt:now+remainingMs};return true;}
-  savedHammerfallStartup(){const q=this.hammerfallStartup;if(q?.v===1)return normalizeHammerfallStartup(q);const old=this.save.session.playerRuntime.hammerfallStartup;return Number.isInteger(old?.v)&&old.v>1?structuredClone(old):null;}
-  restoreHammerfallStartup(raw){const q=normalizeHammerfallStartup(raw);this.hammerfallStartup=q?.v===1?q:null;if(this.hammerfallStartup&&this.resolveHammerfallStartup().status!=='pending')this.hammerfallStartup=null;if(this.hammerfallStartup&&this.pendingToolUse)this.cancelPendingToolUse('dual-startup-restore');return !!this.hammerfallStartup;}
+  savedHammerfallStartup(){return savedHammerfallStartup(this);} // tool-hammerfall.ts: Hammerfall's Close View startup record
+  restoreHammerfallStartup(raw){return restoreHammerfallStartup(this,raw);}
   // Release 736 (review F8): lethal ground is judged where the Wayfarer ends up, not where the stick pointed. A step whose end
   // the Wayfarer cannot stand on (a blocked lava or abyss tile: walls stop them first) is tried out on a copy, and the
   // hazard is read where that copy stopped; ground the Wayfarer can enter (open lava, deep water, canyon) is unchanged.
@@ -5710,7 +5721,7 @@ export class Game {
   // damage) and its gas's Cripple strength; a blow (`full`: a hit, with glyph procs and on-hit effects; else a gas tick, which
   // takes the foe's damage-taken multiple as every damage over time does); the toss's look; the found or forged satchel.
   minesOn() { return isPlagueMines(this.save.equipment?.secondary); }
-  minesPower() { return (PLAGUE_MINES.damage + this.toolBonus("melee")) * this.glyphLoadout("tool").mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
+  minesPower() { return (PLAGUE_MINES.damage + this.toolBonus("melee")) * (PLAGUE_MINES.power ?? 1) * this.glyphLoadout("tool").mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
   minesCripple() { return crippleStrength(this.toolBonus("melee")) * PLAGUE_GAS.cripple; }
   mineBlow(e, amount, now = this.lastUpdateNow || 0, full = true, stun = 0) {
     if (!this.miteFoeOk(e) || !(amount > 0)) return 0;
@@ -5800,7 +5811,7 @@ export class Game {
     const v = this.atlasPose(now, d, "atlas-hoist", ATLAS_VIEW.pose.holdMs, 60); if (v) v.atlasHunger = true; // over her head as it swells (atlasPoseTick), then the blast (the arms flung wide)
     this.message = "Titan's Hunger!"; return true;
   }
-  atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.js?v=r1149-6f0ad00eced4's state, so a hold is seen (its presses are never counted)
+  atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.js?v=r1164-a1162b07e7ab's state, so a hold is seen (its presses are never counted)
   atlasShake(now = this.lastUpdateNow || 0) { if (this.presentation?.reduceMotion || this.presentation?.safeMode) return; const was = this.spinoShake && now < this.spinoShake.until ? this.spinoShake.power : 0; this.spinoShake = { at: now, until: now + ATLAS_VIEW.shake.ms, power: Math.max(ATLAS_VIEW.shake.power, was) }; }
   // A blow of the stone's: "roll" (the stone itself) and "nuke" (Titan's Hunger's blast) are artBlow, melee (the nuke a charged
   // release; a roll never is); "ring" the rings' ice: physical, the full hit route but not melee (glyphs, on-hit Echoes), the
@@ -5894,6 +5905,28 @@ export class Game {
     this.projectiles.push({ id: `star-wave-${now}`, x: p.x + .5 + dx / m * .6, y: p.y + .45 + dy / m * .6, dx: dx / m, dy: dy / m, speed: W.speed, life: W.range / W.speed, damage: Math.max(1, Math.round((Number(power) || 0) * (W.share + (up ? W.up.share : 0)))), damageType: "magic", path: "straight", age: 0, hits: {}, pierce: W.pierce, glyphHost: "melee", arcWave: true, waveHalf: up ? W.up.half : W.half, waveColor: W.color, starWave: true });
     retireArcWaves(this.projectiles, this.area); return true;
   }
+  // The Cloudfront (cloudfront.ts CLOUDFRONT): the hooks its rules call. Runtime game.cloudfront; saved playerRuntime.cloudfront.
+  // Its power is a magic tool's (spellPower of its base on the tool's stat, Focus; the tool glyphs' damage; Spell Damage, as
+  // orreryPower). A blow is magic: the foe's damage-taken multiple and the tool glyphs' damage; the glyphs' on-hit rules and the
+  // on-hit Echoes (a source that is not melee, `cloudfront`, which never takes Shock's bonus) only through its pulse gate. Only an
+  // echo bolt's blows (`echo`) are Echo strikes for the resonances (Ember Choir, Requiem, Starfall; Tim, 2026-12-04, fixes).
+  cloudOn() { return isCloudfront(this.save.equipment?.secondary); }
+  cloudEchoPlan() { return echoPlan(hostLoadout(this.save, "tool")); } // the Echo glyphs in the tool: each bolt's echo bolts, at the tool's Echo delays and shares (cloudfront.ts queueEchoes)
+  cloudTempo() { return strikeTempo(hostLoadout(this.save, "tool")); } // Swift in the tool: the clouds strike sooner (cloudfront.ts CLOUDFRONT.tempo; asked once per bolt)
+  cloudPower(now = this.lastUpdateNow || 0) { void now; return this.spellPower({ damage: CLOUDFRONT.damage }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
+  cloudBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, echo = false) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); const glyphs = this.glyphLoadout("tool"), dealt = glyphDamage(glyphs, e, amount * vulnScale(e, now), { echo: !!echo }, now), before = Math.max(0, e.hp);
+    e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
+    if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun); // Shock's micro-stagger (a quarter on a boss or an elite)
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); if (actual > 0) this.tesseractHitHeal("spell", now, e);
+    if (actual > 0 && cloudProc(this, e, now)) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: !!echo, origin: { x, y } }); this.landHit(e, actual, now, (this._cloudSrc ||= { glyphHost: "tool", cloudfront: true })); }
+    return actual;
+  }
+  cloudKnock(e, dx, dy) { if (!e || e.dead || !(e.hp > 0) || artAnchored(e)) return false; this.moveGrounded(e, dx, dy); return true; } // the wave's push (a foe that holds its ground is never moved)
+  cloudVolatile() { const g = hostLoadout(this.save, "tool"); return g.has("volatile") ? { on: true, comet: g.resonant("comet") } : null; } // Volatile in the tool: a bolt bursts again
+  cloudUsed(now, what, dx = 0, dy = 0) { void now; void dx; void dy; if (what === "pop") this.message = "Thunderclap!"; } // no generic tool raise: a split or a pop strikes the dance's own pose (cloudfront.ts CLOUD_VIEW.dance), the wave alone none
   // The Storm Winder (storm-winder.ts STORM_WINDER): its power (magic for the portals, `physical` for her arrival), its blows,
   // the drawn use, and the blink's blocks (every blink's: the robot or suit, the drone, a mount, a boat, the Strider Rig, a glide,
   // swimming, diving, a fall, a knockdown or a stun).
@@ -6911,6 +6944,7 @@ export class Game {
     if (o.kind === "hermitShrine") { const r = openHermitShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `hermit-shrine:${o.tier}`, r.message, ASCETIC.name); this.sync(); return r; } // the Ascetic's Headdress (ascetic-headdress.ts)
     if (o.kind === "stormCairn") { const r = openStormCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `storm-cairn:${o.tier}`, r.message, "The Storm Winder"); this.sync(); return r; } // the Storm Winder (storm-winder.ts)
     if (o.kind === "sentinelHarness") { const r = openSentinelHarness(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `sentinel-harness:${o.tier}`, r.message, "The Sentinel Rig"); this.sync(); return r; } // the Sentinel Rig (sentinel-rig.ts)
+    if (o.kind === "stormBell") { const r = openStormBell(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `storm-bell:${o.tier}`, r.message, CLOUDFRONT.name); this.sync(); return r; } // the Cloudfront (cloudfront.ts)
     if (o.kind === "titanPlinth") { const r = openTitanPlinth(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `titan-plinth:${o.tier}`, r.message, ATLAS.name); this.sync(); return r; } // the Atlas Stone (atlas-stone.ts)
     if (o.kind === "zipCache") { const r = openZipCache(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `zip-cache:${o.tier}`, r.message, "The Zipcaster"); this.sync(); return r; } // the Zipcaster (zipcaster.ts)
     if (o.kind === "striderWreck") { const r = openStriderWreck(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "strider-wreck", r.message, "The Strider Rig"); this.sync(); return r; } // the Strider Rig (strider-rig.ts)
@@ -7579,6 +7613,7 @@ export class Game {
     clearCrippleClones(this); // and the Cripple clones
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
     clearAtlas(this); // the Atlas Stone: a death ends the roll and all in flight (the hunger is kept)
+    clearCloudfront(this); // the Cloudfront: a death ends the extras, bolts, puddles and waves
     clearSkyHammer(this, false); clearStormWinder(this, true); // the Sky Crash's spears and Senses; the Storm Winder's portals and Mystical Armor
     clearWhipLashes(this); // and the whip's lingering lashes
     clearPlagueMines(this); // and the Plague Mines and their gas
@@ -9548,7 +9583,7 @@ export class Game {
       // Release 696: the Enclosure trap.
       penBreak: (id) => { const b = (game.builds || []).find((q) => q.id === id); if (b) breakBuild(game, b); },
       penOut: (e) => game.stalkerBreaksOut(e), // release 699: it tears free and leaves, still on the Wayfarer's trail
-      fogged: (e, time) => { // release 692: the sea's fog (Tim: "just use the fog from the sea fog"), banks round the Wayfarer, drawn by renderer.js?v=r1149-6f0ad00eced4's sea-fog code
+      fogged: (e, time) => { // release 692: the sea's fog (Tim: "just use the fog from the sea fog"), banks round the Wayfarer, drawn by renderer.js?v=r1164-a1162b07e7ab's sea-fog code
         game.stalkFog = { until: now + time * 1000, level: game.stalkFog?.level || 0, fog: [0, 1, 2, 3, 4].map((i) => ({ x: p.x + Math.cos(i * 1.257) * (i ? 4.5 : 0), y: p.y + Math.sin(i * 1.257) * (i ? 3.5 : 0), radius: i ? 5 : 6, swirl: i * 1.1 })) };
         game.message = "A fog rolls in, and the Stalker is gone into it."; },
       // The mist's rot: a share of maximum health gone until the Wayfarer rests (a dodge passes through; rot past it all kills).
@@ -10334,6 +10369,7 @@ export class Game {
     if (e.pentFinaleBeast && this.area === "dungeon" && this.map?.pentArena && !e.summonedBy && !e.illusion && !e.noRewards) this.pentagonArenaWon(e); // the Stillworks' beast falls: the seam opens (pentagon-arena.ts)
     if (e.roofDweller && e.roofBase) { const H = dungeonHistory(this.save, `${e.roofBase}:f1`); H.roofSlain = [...new Set([...(H.roofSlain || []), e.id])]; } // a roof dweller slain stays slain
     if (e.skyLoot && e.skyEcho && !e.summonedBy && this.map?.skyland) { const L = SKY_ISLES.echoLoot; for (let i = 0; i < e.skyLoot; i++) this.obtainDrop(`skyecho:${e.skyEcho}`, false, false, (this.map.skyTier || 0) * L.levelPerTier); e.skyLoot = 0; this.glyphNotice ||= `The echo of ${WORLD_BEASTS[e.skyEcho]?.name || "a beast"} leaves something behind: it is in your Pack.`; } // 2026-11-30: echoes on the islands drop loot (SKY_ISLES.echoLoot), once
+    if (e.thrallReinforce) return queenReward(this, e); // the Machine Queen's reinforcements: a small fixed reward, never scaled by tier (machine-thralls.ts THRALL.reward)
     if(e.noRewards){e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
     this.questKill(e); // progression Phase 8: a quest's step may count this foe (quest-places.ts questEvent)
@@ -10352,7 +10388,7 @@ export class Game {
     if (e.mothChrysalis) this.hatchMoth(e); // release 708
     if (e.worldBeast === TURTLE_SHELL.beast && this.save.worldBeasts?.[e.worldBeast]) this._shellCycle = this.save.worldBeasts[e.worldBeast].cycle; // the kill's cycle, before the fall advances it
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) this.featKill(e); // Phase 6: milestone kills (on the beat; in the Magma Rivers)
-    if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); if (e.worldBeast === ANKYLO_STATUE.beast) this.raiseAnkyloStatue(e); } // release 235
+    if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); if (e.worldBeast === ANKYLO_STATUE.beast) this.raiseAnkyloStatue(e); if (e.kind === "machineQueen") queenSlain(this, e); } // release 235
     if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) this.worldFeat("worldBeasts", 0); // Phase 6: Harvest's milestone, read from save.worldBeasts
     if (e.worldBeast) { const civ = openFarQuest(this.save, e.worldBeast, this.rx, this.ry); if (civ) { const C = farQuestInfo(civ); journalOnce(this.save, `far-quest:${civ}`, C.quest, C.name); setCompassChoice(this.save, { follow: { kind: "far", id: civ, name: C.name } }); /* 2026-11-19 (Tim): a new quest is a choice: the compass follows it */ (this.questNotices ||= []).push({ title: C.name.toUpperCase(), detail: "a new quest · follow your compass", kind: "discovery" }); } } // release 716
     if (e.stalker) { const won = stalkerSlain(this.save); if (ECHOES.stalker && this.save.echoes?.owned && !this.save.echoes.owned.stalker) { this.save.echoes.owned.stalker = true; won.echo = "stalker"; } /* release 699: Stalker's Mist */ for (let i = 0; i < STALKER.reward.drops; i++) this.obtainDrop("stalker"); for (const q of this.enemies) if (q.stalkerOf === e.id && !q.dead) { q.dead = true; q.noRewards = true; } journalOnce(this.save, `stalker-slain:${this.save.stalker.kills}`, `You killed the Stalker at ${this.rx},${this.ry}. It will hunt again, in time.`, "The Stalker"); this._stalkerWon = won; } // release 678
@@ -10514,41 +10550,16 @@ export class Game {
   noteHurtVisualImpact() {
     if (this._hurtVisualWitness === false && this.ordinaryCloseViewBody()) this._hurtVisualWitness = true;
   }
-  resolveHammerfallStartup(observedOriginal=null){
-    const q=this.hammerfallStartup;if(!q||q.v!==1)return{status:'none',effect:null};
-    if(!(this.player?.hp>0)||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root'))return{status:'ended',effect:null};
-    const observed=observedOriginal===this._hammerfallObserved&&observedOriginal?.id===q.effectId,effect=observed?observedOriginal:(this.effects||[]).find(e=>e?.id===q.effectId),valid=effect?.id===q.effectId&&effect.kind==='hammerfall'&&effect.brawler===true&&effect.glyphHost==='tool'&&!effect.echo&&!effect.hostile&&Number.isFinite(effect.delay)&&effect.delay<=BRAWLER.hammerfall.delay&&Number.isFinite(effect.life)&&(observed&&effect.pulseIndex>0||effect.life>=0&&effect.life<=BRAWLER.hammerfall.lifetime)&&effect.pulse===99&&Number.isInteger(effect.pulseIndex)&&effect.pulseIndex>=0;
-    if(!valid)return{status:'ended',effect:null};
-    return{status:effect.pulseIndex>0?'released':'pending',effect};
-  }
-  reconcileHammerfallStartup(observedOriginal=null){const q=this.hammerfallStartup;if(!q||q.v!==1)return{released:false,ended:false};const r=this.resolveHammerfallStartup(observedOriginal);if(r.status==='pending')return{released:false,ended:false};this.hammerfallStartup=null;if(r.status==='released')return{released:true,ended:false};this.clearAttackBuffer();this.fistReleaseIntent=null;return{released:false,ended:true};}
-  clearHammerfallStartup(_reason='cancelled'){if(!this.hammerfallStartup)return false;this.hammerfallStartup=null;this.clearAttackBuffer?.();this.fistReleaseIntent=null;return true;}
-  startupGuardWait(now=0){if(this.pendingMeleeContact?.v===1)return Math.max(0,this.pendingMeleeContact.releaseAt-now);if(this.pendingToolUse?.v===1)return Math.max(0,this.pendingToolUse.releaseAt-now);const r=this.resolveHammerfallStartup();return r.status==='pending'?Math.max(0,(Number(r.effect.delay)||0)*1000):Infinity;}
-  toolUseBlocksPrimary(){return this.pendingMeleeContact?.v===1&&!this._toolInputUpdate||this.pendingToolUse?.v===1||this.resolveHammerfallStartup().status==='pending';}
-  cancelPendingToolUse(_reason='cancelled'){const q=this.pendingToolUse;if(!q)return false;this.pendingToolUse=null;const v=this.player?.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id){v.toolUse={...v.toolUse,phase:'cancelled'};delete v.toolUse.releaseOffsetMs;v.presentationCancelled=true;}return true;}
-  releasePendingToolUse(now=this.lastUpdateNow||0){
-    const q=this.pendingToolUse;if(!q||q.v!==1||now<q.releaseAt)return{released:false,cancelled:false};
-    if(this.paused)return{released:false,cancelled:false};
-    if(!(this.player?.hp>0)||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')){this.cancelPendingToolUse('invalid-owner');return{released:false,cancelled:true};}
-    this.pendingToolUse=null;const cap=this.area==='dungeon'?32:64;
-    if(q.payload.family==='shot'&&sharedShotCount(this.projectiles)>=cap){const v=this.player?.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id){v.toolUse={...v.toolUse,phase:'cancelled'};delete v.toolUse.releaseOffsetMs;v.presentationCancelled=true;}return{released:false,cancelled:true};}
-    let base=null;
-    if(q.payload.family==='shot'){
-      const members=Array.isArray(q.payload.members)?q.payload.members:[q.payload.shot];
-      const originX=this.player.x+.5+q.aim.x*.35,originY=this.player.y+.45+q.aim.y*.35;
-      for(let i=0;i<members.length;i++){const src=executablePreparedShot(members[i]),p={...src,id:i?`${q.id}-child-${i}`:`${q.id}-base`,x:originX,y:originY,hits:{},age:0,toolUseNewborn:true};this.projectiles.push(p);if(!i)base=p;}
-      for(const e of q.payload.echoCopies||[])(this.glyphTimers||=[]).push({at:now+e.delayMs,kind:'shot',shot:{...executablePreparedShot(q.payload.shot),id:`${q.id}-echo-${e.index||1}`,hits:{},damage:Math.max(1,Math.round(q.payload.shot.damage*e.share)),echo:true,...arcWaveEcho(q.payload.shot,q.payload.spread)/* tool-forms.ts ARC_WAVE_ECHO */}});
-      if(q.payload.cloneEligible&&this.shadowCloneActive(now)&&!this.shadowClone.charging&&!this.shadowClone.boxing){const at=clonePosition(this.player,this.shadowClone),d=this.cloneAimFrom(at)||q.aim;this.projectiles.push({...executablePreparedShot(q.payload.shot),id:`${q.id}-shadow`,x:at.x+.5+d.x*.35,y:at.y+.45+d.y*.35,dx:d.x,dy:d.y,hits:{},age:0,damage:Math.max(1,Math.round(q.payload.shot.damage*SHADOW_CLONE.share)),glyphHost:null,shadow:true,toolUseNewborn:true});}
-      retireArcWaves(this.projectiles,this.area); // tool-forms.ts ARC_WAVE.maxLive: the oldest crescents make room
-      echoEvent(this,'shot',now,{shot:base});
-    }else{
-      const e=executablePreparedEffect(q.payload.effect),fx={...e,id:`${q.id}-effect`,x:this.player.x+.5,y:this.player.y+.45,hits:{},pulseIndex:0,untilPulse:0,toolUseNewborn:true};this.effects.push(fx);base=fx;
-      for(const c of q.payload.echoCopies||[])this.effects.push({...fx,id:`${q.id}-echo-${c.index||1}`,hits:{},delay:c.delayMs/1000,damage:Math.max(1,Math.round(fx.damage*c.share)),imbue:(fx.imbue||0)*c.share,echo:true,toolUseNewborn:true});
-      if(q.payload.cloneEligible&&q.payload.cloneProfile&&this.shadowCloneActive(now))this.cloneSwing({shape:'arc',range:1.75,arc:160,damage:(Number(q.payload.cloneProfile.damage)||1)-this.weaponBonus()},q.aim,now,1,true);
-    }
-    const v=this.player.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id&&v.toolUse.phase==='startup'&&!v.presentationCancelled){v.toolUse={...v.toolUse,phase:'released',releaseOffsetMs:q.startupMs};if(base&&q.payload.family==='shot')v.toolShotId=base.id;this.player.actionVisualUntil=now+(v.durationMs-q.startupMs);}
-    return{released:true,cancelled:false};
-  }
+  // Hammerfall's Close View startup (tool-hammerfall.ts): the state machine every primary path asks. The Iron Fists side
+  // (fistReleaseIntent, thrown on the hammer's release in update) stays here.
+  resolveHammerfallStartup(observedOriginal=null){return resolveHammerfallStartup(this,observedOriginal);}
+  reconcileHammerfallStartup(observedOriginal=null){return reconcileHammerfallStartup(this,observedOriginal);}
+  clearHammerfallStartup(_reason='cancelled'){return clearHammerfallStartup(this,_reason);}
+  startupGuardWait(now=0){return startupGuardWait(this,now);}
+  toolUseBlocksPrimary(){return toolUseBlocksPrimary(this);}
+  // Close View's delayed tool use (tool-shots.ts): the cancel and the release after the startup.
+  cancelPendingToolUse(_reason='cancelled'){return cancelPendingToolUse(this,_reason);}
+  releasePendingToolUse(now=this.lastUpdateNow||0){return releasePendingToolUse(this,now);}
   // Tim 2026-11-12: a cancel (dodge, a tool, a cast, a stun, a switch, leaving) before the Fourfold Daggers' second cut starts
   // drops that cut; the first has already landed at the press, and a second cut already struck stays struck.
   dropDaggerCut(){const list=this.glyphTimers;if(!list?.length)return false;const kept=list.filter(t=>t.kind!=='daggerCut');if(kept.length===list.length)return false;this.glyphTimers=kept;return true;}
@@ -10646,103 +10657,18 @@ export class Game {
     if(q.queued&&(T.chain!=null?cur>=T.chain:cur>=T.recovery)){if(T.chain!=null)this.noteSwingChain(q);this.endSwing(q);this.attackAction='attack';try{this.primaryAttack(now);}finally{this.attackAction=null;}return;}
     if(cur>=T.recovery)this.endSwing(q);
   }
-  // ---- The Great Sweep's 360° swing (great-sweep.ts GREAT_SWEEP_SWING; Tim 2026-11-14). One record, game.toolSwing, saved with
-  // the journey (exact resume); the same clock, hit and drawing in every area and both views. `mirage`: the Mirage of Blades swing,
-  // drawn only (the thrown blades deal the damage).
-  startToolSwing(now,o){
-    const p=this.player,S=GREAT_SWEEP_SWING,mirage=o.mirage===true,tempo=sweepTempo(mirage?o.cooldownMs*S.mirage.fit/S.recoveryMs:this.toolCooldownScale()),T=sweepTimes(tempo,{});
-    const prior=mirage?normalizeAttackVisual(p.attackVisual):o.priorTool,deadline=mirage?attackVisualDeadline(p,prior):0,continuing=mirage?prior?.toolKind==='great-sweep'&&prior.toolMotion?.v===1&&!prior.presentationCancelled&&deadline>now:!!o.priorPose,direction=mirage?(continuing?-(prior.toolMotion.direction||1):1):(o.direction===-1?-1:1);
-    const aim=projectileDirection(this.save.lastAim?.x||0,this.save.lastAim?.y||0,p.facing),id=`sweep-${(this.save.effectCounter=(this.save.effectCounter||0)+1)}`;
-    this.toolSwing={v:GREAT_SWEEP_RECORD_VERSION,id,mirage,freeze:!mirage&&this.sweepAwakened()/* great-sweep.ts SWEEP_FREEZE */,direction,tempo,elapsedMs:0,lastNow:now,busy:this.toolSwingBusy(now),stopLeft:0,stopUsed:false,contacted:false,hits:[],area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),aim:{x:aim.x,y:aim.y},
-      payload:{damage:mirage?0:o.damage,radius:mirage?BRAWLER['great-sweep'].radius:o.radius,imbue:mirage?0:o.imbue||0,healShare:mirage?0:o.healShare||0,echoCopies:mirage?[]:o.echoCopies||[]}};
-    p.attackUntil=now+(mirage?200:240);
-    const visual=stampAttackVisual(p,'sweep',T.recovery,null);if(!visual)return;
-    const primary=this.save.equipment.primary?.id,priorPose=mirage?null:o.priorPose,baseKind=priorPose?prior.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';
-    visual.toolKind='great-sweep';if(!mirage)visual.heldTool=true;visual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};visual.sweepSwing={v:1,id,tempo};p.actionVisualUntil=now+T.recovery;
-  }
-  // One tick: advance the clock (held in hit-stop), then, in the active window, hit what the blade crossed since the last tick
-  // (hilt to tip, all round) and the body bubble, once each per swing. The hits land through updateEffects (one short-lived
-  // effect limited to those foes, `only`), so glyphs, Imbue, Shadow Boxing's heal and the frenzy work as for every tool blow.
-  // Cancels (Tim, 2026-11-14: "the animation cancels but the Great Sweep still deals all its damage"): when the player starts
-  // anything else (a primary or Fists attack, another tool use, a dodge, a jump, a spell), the rest of the sweep resolves at
-  // once (resolveToolSwing) and the swing ends. `busy` holds what was already under way when the swing started or last ticked
-  // (2 casting, 4 dodging, 8 a Fists charge; a jump cancels where it starts), so only something newly begun cancels. Death, a stun and a change of area drop it.
-  tickToolSwing(now){
-    const q=this.toolSwing;if(q?.v!==GREAT_SWEEP_RECORD_VERSION)return;
-    const p=this.player,S=GREAT_SWEEP_SWING;
-    if(!(p?.hp>0)||q.area!==this.area||q.areaId!==this.areaId()||q.levelId!==String(this.map?.levelId||'root')||now<(p.stunnedUntil||0)){this.toolSwing=null;return;} // a committed swing lands even if the gear changes under it, as an accepted tool shot does
-    const v=p.attackVisual,busy=this.toolSwingBusy(now),begun=busy&~(Number(q.busy)||0);q.busy=busy;
-    if(v?.sweepSwing?.id!==q.id||v.presentationCancelled||begun){this.resolveToolSwing(now);return;} // another action took the body: the rest of the blow lands now
-    let d=Math.max(0,Math.min(1000,now-(Number(q.lastNow)||now)));q.lastNow=now;
-    if(q.stopLeft>0){const held=Math.min(q.stopLeft,d);q.stopLeft-=held;d-=held;}
-    const T=sweepTimes(q.tempo,this._sweepT||(this._sweepT={})),prev=q.elapsedMs,cur=prev+d;q.elapsedMs=cur;
-    if(!q.mirage&&cur>T.windEnd&&prev<T.activeEnd){
-      const aim=Math.atan2(q.aim.y,q.aim.x),deg=Math.PI/180,hits=this.toolSwingHits(q,aim+sweepDamageAngle(Math.max(prev,T.windEnd),T,q.direction)*deg,aim+sweepDamageAngle(Math.min(cur,T.activeEnd),T,q.direction)*deg);
-      if(hits.length&&!q.stopUsed){q.stopUsed=true;const ms=this.hitStopConnect(now,'swing',hits,{ms:S.hitStopMs});q.stopMs=ms;if(ms>0){q.stopLeft=ms;p.attackUntil=Math.max(p.attackUntil||0,now)+ms;p.actionVisualUntil=(p.actionVisualUntil||now)+ms;v.hitStopMs=(Number(v.hitStopMs)||0)+ms;}}else if(hits.length&&q.stopMs>0)for(const e of hits)holdFoe(e,q.stopMs); // hit-stop (hitstop-actors.ts): the Wayfarer once, on the first hit; each foe the blade strikes pauses (later ones too)
-    }
-    if(cur>=T.recovery)this.toolSwing=null;
-  }
-  // What the Wayfarer has under way that a newly begun one cancels the swing: 2 casting, 4 dodging, 8 a Fists charge (a jump calls
-  // resolveToolSwing where it starts, so being put in the air by anything else does not cancel it).
-  // The awakened Great Sweep (great-sweep.ts SWEEP_FREEZE; Tim 2026-11-14): the equipped tool is the Great Sweep and is awakened.
-  sweepAwakened(){const t=this.save.equipment.secondary;return!!t?.awakened&&rangedWeapon(t)?.brawlerTool==='great-sweep';}
-  // Its freeze class: the stagger governor's (bosses, guardians, world beasts and Gate Revenants are 'boss'; the Stalker too).
-  sweepFreezeClass(e){const k=staggerClass(e);return k==='elite'?'elite':k||e?.staggerImmune?'boss':'ordinary';}
-  // One touch of a freezing blade. A foe that is leaving (a retreat, a passing beast, at play) or cannot be struck is not frozen.
-  sweepFreezeHit(e,amount){
-    if(!e||e.dead||e.untargetable||e.hidden||unharmablePerson(e)||e.retreating||e.fleeTo||e.passingBeast||e.playing||e.astralMount?.status==='mounted')return false;
-    const on=sweepFreezeTouch(e,this.sweepFreezeClass(e),amount);
-    if(on){const p=this.player;if(p&&p.heldBy===e.id){p.heldUntil=0;p.heldFirm=false;}this.cancelFrozenAttack(e,this.lastUpdateNow||0);} // frozen, it lets go of a held Wayfarer and drops its attack
-    return on;
-  }
-  // Tim, 2026-11-14: "Freezes cancel the attacks they're winding up." A freeze ends whatever the foe was preparing or doing, by
-  // each brain's own cancel: an ordinary or elite foe's telegraph, strike, melee pattern and elite wind-up; a pack beast's
-  // attack as a poise break ends it (monster-pack.ts cancelPackAttack); a Gate Revenant's (resetGateAttack); the Stalker's act
-  // (stalker.ts cancelStalkerAct); a surfaced sea creature's telegraphed strike. Hazards it laid that have not yet armed (pack
-  // effects, elite and domain hazards, affix and boss-kit hazards) are taken back, so nothing of the cancelled attack lands.
-  // Shots already loosed fly on. Once thawed it starts afresh (its boss-kit and affix clocks are held while frozen).
-  cancelFrozenAttack(e,now){
-    e.telegraph=0;e.strike=0;e.meleePhase=null;e.threatRange=null;e.windupStagger=null;e.strikeGeometry=null;e.attackAim=null;e.eliteWindup=0;e.eliteActive=0;
-    if(e.packKind)cancelPackAttack(e);
-    if(e.gatePredator)resetGateAttack(e);
-    if(e.stalker||e.stalkerKin||e.stalkerDecoy)cancelStalkerAct(e);
-    const sea=e.seaKind&&e.sea,sd=sea&&SEA_CREATURES[e.seaKind];if(sea&&sea.phase==='telegraph'&&['line','leap','ambush'].includes(sd?.pattern)){sea.phase='lurk';sea.t=0;}if(e.seaKind)e.seaTele=null;
-    const id=e.id,keep=(list,pending)=>{if(!Array.isArray(list)||!list.length)return list;let n=0;for(const q of list)if(!pending(q))list[n++]=q;list.length=n;return list;};
-    keep(this.packEffects,(f)=>f.owner===id&&f.arming>0);
-    keep(this.eliteHazards,(h)=>h.owner===id&&h.arming>0);
-    keep(this.affixHazards,(h)=>h.by===id&&now<h.armAt);
-  }
-  // Every frame: count the meters down; a filling meter slows its foe through the glyph slow (its own record, renewed briefly).
-  tickSweepFreezes(dt,now){
-    for(const e of this.enemies){if(!e.sweepFreeze)continue;if(e.dead){delete e.sweepFreeze;continue;}
-      if(sweepFrozen(e)){const ms=dt*1000,a=e.kitClock,b=e.affixClock;if(a)for(const k in a)if(Number.isFinite(a[k]))a[k]+=ms;if(b)for(const k in b)if(Number.isFinite(b[k]))b[k]+=ms;} // its boss-kit and affix moves wait out the freeze
-      const f=tickSweepFreeze(e,this.sweepFreezeClass(e),dt);if(!(f<1))continue;const g=e.glyphSlow,until=now+SWEEP_FREEZE.slowMs;
-      if(g?.frost){g.until=until;g.factor=f;}else if(g&&(g.until||0)>now){g.until=Math.max(g.until,until);g.factor=Math.min(Number(g.factor)||1,f);}else e.glyphSlow={until,factor:f,frost:true};}
-  }
-  toolSwingBusy(now){const p=this.player;return(now<(p.castUntil||0)?2:0)|(now<(p.dodgeUntil||0)?4:0)|(this.fistCharge?8:0);}
-  // The blow on the foes the blade touches sweeping from a0 to a1 (world radians), or, `full`, anywhere in the whole annulus;
-  // plus the body bubble; line of sight; once each per swing. The Echo glyph's repeats start with the first contact.
-  toolSwingHits(q,a0,a1,full=false){
-    const p=this.player,S=GREAT_SWEEP_SWING,P=q.payload,cx=p.x+.5,cy=p.y+.45,tip=P.radius,width=mapWidth(this.map,this.area);
-    if(!q.contacted){q.contacted=true;for(const c of P.echoCopies)this.effects.push({id:`${q.id}-echo-${c.index||1}`,kind:'great-sweep',brawler:true,x:cx,y:cy,life:BRAWLER['great-sweep'].lifetime,radius:tip,pulse:99,untilPulse:0,pulseIndex:0,hits:{},delay:c.delayMs/1000,damage:Math.max(1,Math.round(P.damage*c.share)),glyphHost:'tool',healShare:P.healShare,imbue:P.imbue*c.share,echo:true});} // the Echo glyph repeats the blow, as before
-    const hits=(this._sweepHits||=[]);hits.length=0;
-    for(const e of this.enemies){if(e.dead||e.untargetable||!this.bodyReach(e))continue;const id=String(e.id);if(q.hits.includes(id))continue;
-      const extra=Math.max(0,enemyBodyRadius(e)-.38),r=extra+S.foePad,ex=e.x+.5,ey=e.y+.45,range=Math.hypot(ex-cx,ey-cy);
-      if(range>S.bubble+extra&&!(full?range>=S.hilt-r&&range<=tip+r:sweptArcTouches(ex,ey,r,cx,cy,S.hilt,tip,a0,a1)))continue;
-      let open=true;const n=Math.ceil(range*4);for(let i=1;i<n&&open;i++)if(!tileOpen(this.map,width,cx+(ex-cx)*i/n,cy+(ey-cy)*i/n))open=false;if(!open)continue;
-      if(q.hits.length<S.maxHits)q.hits.push(id);hits.push(e);}
-    if(q.freeze)for(const e of hits)this.sweepFreezeHit(e,SWEEP_FREEZE.touch.blade); // the awakened Great Sweep: what the blade touches freezes (great-sweep.ts SWEEP_FREEZE)
-    if(hits.length)this.effects.push({id:`${q.id}-hit-${q.hits.length}`,kind:'great-sweep',brawler:true,swingHit:true,x:cx,y:cy,life:1e-4,radius:tip+8,pulse:99,untilPulse:0,pulseIndex:0,hits:{},only:hits.slice(),damage:P.damage,glyphHost:'tool',healShare:P.healShare,imbue:P.imbue});
-    return hits;
-  }
-  // A cancelled swing: every foe still inside the whole circle that the blade has not struck is struck now, with the same blow
-  // (the Mirage swing deals nothing and just ends); the swing's own drawing stops and the new action proceeds at once.
-  resolveToolSwing(now){
-    const q=this.toolSwing;if(q?.v!==GREAT_SWEEP_RECORD_VERSION)return;this.toolSwing=null;
-    const v=this.player?.attackVisual;if(v?.sweepSwing?.id===q.id&&!v.presentationCancelled)v.presentationCancelled=true;
-    if(q.mirage||q.elapsedMs>=sweepTimes(q.tempo,this._sweepT||(this._sweepT={})).activeEnd)return;
-    this.toolSwingHits(q,0,0,true);
-  }
+  // ---- The Great Sweep's 360° swing and its freeze (tool-sweep.ts; great-sweep.ts GREAT_SWEEP_SWING / SWEEP_FREEZE): the hooks
+  // its rules call, and the names tests, renderers and the Proving Ground use. game.toolSwing is saved with the journey.
+  startToolSwing(now,o){return startToolSwing(this,now,o);}
+  tickToolSwing(now){return tickToolSwing(this,now);}
+  sweepAwakened(){return sweepAwakened(this);}
+  sweepFreezeClass(e){return sweepFreezeClass(this,e);}
+  sweepFreezeHit(e,amount){return sweepFreezeHit(this,e,amount);} // atlas-stone.ts calls it too
+  cancelFrozenAttack(e,now){return cancelFrozenAttack(this,e,now);}
+  tickSweepFreezes(dt,now){return tickSweepFreezes(this,dt,now);}
+  toolSwingBusy(now){return toolSwingBusy(this,now);}
+  toolSwingHits(q,a0,a1,full=false){return toolSwingHits(this,q,a0,a1,full);}
+  resolveToolSwing(now){return resolveToolSwing(this,now);}
   swingFoeAhead(q,spec){
     const p=this.player,cx=p.x,cy=p.y;
     for(const e of this.enemies){if(e.dead||e.untargetable||e.hidden)continue;const dx=e.x-cx,dy=e.y-cy,dist=Math.hypot(dx,dy),gap=spec.lungeStop+Math.max(0,enemyBodyRadius(e)-.38);
@@ -10947,104 +10873,14 @@ export class Game {
     if (this.cursed("shoot", now)) return false; // release 737: NO SHOOT
     if (this.carbineOn()) { const accepted=this.carbinePress(now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts CARBINE: the Spark Coil at +CARBINE_RANK, a beam carbine
     if (this.minesOn()) { const accepted = minesPress(this, now, direction, action); return accepted; }
+    if (this.cloudOn()) { if (this._attackFiring) return false; const did = cloudPress(this, now, this.shotAim(direction)); if (did) this.cancelConsumeVisual("tool"); return !!did; } // cloudfront.ts: split, pop and (awakened) the wave, from the Tool button only: Attack never touches the Cloudfront, even as the active slot (Tim, 2026-12-04: a tool, not a weapon); the clouds strike on their own
     if (this.zipOn()) { const accepted = zipPress(this, now, this.shotAim(direction)); if (accepted) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return accepted; } // zipcaster.ts: homing rockets from its own pool (never the shared shot list, so Cluster Shell and the rounds never read them)
     if (isStormWinder(this.save.equipment?.secondary)) return winderPress(this, now, direction, action); // storm-winder.ts: a tap opens a portal under a foe; a hold steps through one to it // plague-mines.ts: a tap lays a mine; with mines out, a hold bursts them all
     if (this.isOrrery()) { const accepted=orreryPress(this, now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts: the Aether Orrery's own tap, halo and charge
-    if (sharedShotCount(this.projectiles)/* Sunburst shards (SUNBURST.maxLive) and Arc Wave crescents (ARC_WAVE.maxLive) have their own caps */ >= (this.area==="dungeon"?32:64)) return false;
-    const weapon = rangedWeapon(this.save.equipment.secondary), glyphs = this.glyphLoadout("tool");
-    if (!weapon || now < (this.player.attackReadyAt || 0)) return false;
-    const acceptedToolKind = weapon.name === "Rift Bombard" ? "rift-bombard" : weapon.name === "Blunderbuss" ? "blunderbuss" : weapon.name === "Lumen Spindle" ? "lumen-spindle" : null;
-    if(acceptedToolKind&&this.closeViewActionEligible()){const c=Number(this.save.toolUseCounter);if(!Number.isSafeInteger(c)||c<0||c>=Number.MAX_SAFE_INTEGER)return false;}
-    let aimedDistance = null;
-    const d = this.shotAim(direction), q = this._shotAimPoint; // AIM_RESOLVE: the lock first (a tap or a stale aim never beats it), then a fresh tap
-    if (q) aimedDistance = Math.hypot(q.x-(this.player.x+.5),q.y-(this.player.y+.45));
-    this.save.lastAim = d;
-    const toolKind = acceptedToolKind;
-    const delayed=!!toolKind&&this.closeViewActionEligible(),effectiveCooldown=TOOL_PRESS.ms*glyphs.mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed),startupMs=delayed?toolUseStartupMs(toolKind,effectiveCooldown):null;
-    if(delayed&&startupMs==null)return false;
-    const round=usesRounds(weapon)?this.takeRound(glyphs.count("echo")):"none";if(!round)return false; // tool-forms.ts ROUNDS: empowered first, then the belt, then cinder iron
-    const preparedProjectiles=delayed?[]:this.projectiles;
-    const priorTool=normalizeAttackVisual(this.player.attackVisual),priorDeadline=attackVisualDeadline(this.player,priorTool);
-    const priorPose=toolKind&&priorTool?.toolKind===toolKind&&priorTool.toolMotion?.v===1&&!priorTool.presentationCancelled&&priorDeadline>now
-      ?sampleToolActionMotion(priorTool,priorTool.durationMs-(priorDeadline-now)):null;
-    this.cancelConsumeVisual(this._attackFiring ? 'attack' : 'tool');
-    this.player.attackReadyAt = now + effectiveCooldown;
-    this.player.attackUntil = now + ACTION_MOTION.toolMs;
-    const visualMs=TOOL_ACTION_TIMING[toolKind]?.durationMs||ACTION_MOTION.toolMs;
-    const toolVisual = stampAttackVisual(this.player, "emitter", visualMs, d);
-    const appearanceKind=simpleToolAppearanceKind(weapon);
-    if(toolVisual&&appearanceKind)toolVisual.toolAppearance={v:1,kind:appearanceKind};
-    if (toolVisual && toolKind) { const primary=this.save.equipment.primary?.id,baseKind=priorPose?priorTool.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';toolVisual.toolKind = toolKind;toolVisual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction:1,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};this.player.actionVisualUntil=now+visualMs; }
-    this.player.meleeUntil = 0;
-    this.player.meleeStrike = null;
-    const derived=characterStats(this.save),reachMultiplier=1+derived.attackReach,projectileLifetime=weapon.lifetime*reachMultiplier;
-    preparedProjectiles.push({
-      id: `shot-${this.save.dropCounter}-${now}`,
-      x: this.player.x + 0.5 + d.x * 0.35,
-      y: this.player.y + 0.45 + d.y * 0.35,
-      dx: d.x,
-      dy: d.y,
-      speed: weapon.speed,
-      life: weapon.path==="grenade"&&aimedDistance!==null?Math.max(.08,Math.min(projectileLifetime,aimedDistance/weapon.speed)):projectileLifetime,
-      damage: Math.round(
-        // Release 529: a physical shot adds the melee bonus and armor's blow bonus; magic shots the magic bonus and spell damage.
-        // Tim 2026-11-12: the bonus reads the tool's own scaling stat (items.ts TOOL_SCALING; the Needle Caster is Finesse now).
-        this.toolMight() /* 2026-11-29: Might Mastery (the Rift Bombard) */ * (weapon.damage + this.toolBonus(weapon.damageType === "physical" ? "melee" : "magic", derived)) * (weapon.damageType === "magic" ? 1 + armorGlyphBonus(this.save).spellDamage : 1 + armorGlyphBonus(this.save).attackDamage) * // release 335: armor Ignite on magic shots only
-          (weapon.damageType === "magic" && this.magicBuffRemaining > 0
-            ? 1.4
-            : 1),
-      ),
-      damageType: weapon.damageType,
-      path: weapon.path || "straight",
-      age: 0,
-      turnAfter: (weapon.turnAfter || weapon.lifetime / 2)*reachMultiplier,
-      returning: false,
-      hits: {},
-      blastRadius: weapon.radius || 0,
-      glyphHost: "tool",
-      pierce: glyphs.mods.pierce,
-    });
-    const shot = preparedProjectiles[preparedProjectiles.length - 1];
-    if (weapon.legs) { shot.legRange = weapon.speed * weapon.lifetime * reachMultiplier; shot.life = TOOL_RANGE["lumen-spindle"].legs * shot.legRange / shot.speed; shot.turnAfter = shot.life; } // 2026-11-14 (tool-forms.ts TOOL_RANGE): the Spindle flies a cast leg of its range, and back as far after a hit
-    if(toolVisual&&toolKind){toolVisual.toolShotId=shot.id;if(toolKind==='rift-bombard')shot.visualFlight={v:1,duration:shot.life};}
-    shot.damage = Math.max(1, Math.round(shot.damage * glyphs.mods.damage));
-    if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } // ROUNDS.empowered.damage: before the copies below, so pellets, Echoes, fan and clone carry it
-    if (weapon.path === "boomerang" && weapon.name === "Lumen Spindle" && fieldOn(this.save, "lumen-sunburst")) { shot.ricochet = SUNBURST.ricochets; shot.sunburst = true; } // Sunburst Ricochet: copies below (fan, Echo, clone) ricochet too
-    if (fieldOn(this.save, "charged-air") && this.spellRunning(now)) { const C = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + C.damage))); shot.scale = C.scale; shot.grow = C.grow; if (shot.blastRadius) shot.blastRadius *= C.blast; } // release 515: Charged Air
-    const cone = weapon.pellets && fieldOn(this.save, "arc-wave") ? ARC_WAVE.spread : weapon.spread; // the pellets' cone: Arc Wave's wider one
-    if (weapon.pellets) { // release 533 (tool-forms.ts): the Blunderbuss's three-pellet cone, or with Arc Wave one wide wave
-      if (fieldOn(this.save, "arc-wave")) { shot.arcWave = true; shot.damage = Math.max(1, Math.round(shot.damage * ARC_WAVE.share)); shot.grow = (shot.grow || 0) + ARC_WAVE.grow; shot.pierce = (shot.pierce || 0) + ARC_WAVE.pierce; shot.speed = ARC_WAVE.speed; shot.life = arcWaveLife(reachMultiplier); } // release 549: every pellet becomes a wave; 2026-11-14: slower, as far, in a wider cone (tool-forms.ts ARC_WAVE)
-      for (let i = 1; i < weapon.pellets; i++) { const a = (i % 2 ? 1 : -1) * cone * Math.ceil(i / 2), c = Math.cos(a), sn = Math.sin(a); preparedProjectiles.push({ ...shot, id: `${shot.id}-pellet${i}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {} }); }
-    }
-    const cloneEligible=this.shadowCloneActive(now)&&!this.shadowClone.charging&&!this.shadowClone.boxing;
-    if (!delayed&&cloneEligible /* release 503: the Shadow Boxing echo only swings */) { const at = clonePosition(this.player, this.shadowClone), cd = this.cloneAimFrom(at) || d; preparedProjectiles.push({ ...shot, id: `${shot.id}-shadow`, x: at.x + .5 + cd.x * .35, y: at.y + .45 + cd.y * .35, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share)), glyphHost: null, shadow: true }); } // release 365; 387: at the locked target
-    const plan = echoPlan(glyphs);
-    if(!delayed)echoEvent(this, "shot", now, { shot });
-    if (this.save.equipment.secondary?.awakened) for (const a of [-.21, .21]) { const c = Math.cos(a), sn = Math.sin(a); preparedProjectiles.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * .5)) }); } // awakened tool: a three-shot fan
-    const great = arcWaveEcho(shot, cone); // tool-forms.ts ARC_WAVE_ECHO: with Arc Wave each Echo is one great, fast crescent
-    if (!delayed&&plan) plan.copies.forEach((c, i) => (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "shot", shot: { ...shot, id: shot.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, damage: Math.max(1, Math.round(shot.damage * c.share)), echo: true, ...great } })); // release 507: a third shot with two Echo glyphs
-    if (!delayed && shot.arcWave) retireArcWaves(this.projectiles, this.area); // tool-forms.ts ARC_WAVE.maxLive: the oldest crescents make room
-    if(delayed){
-      const counter=Number(this.save.toolUseCounter);if(!Number.isSafeInteger(counter)||counter<0||counter>=Number.MAX_SAFE_INTEGER)return false;
-      const id=`tool-use-${counter+1}`,members=preparedProjectiles.map(p=>{const{x,y,id:_id,hits,age,toolUseNewborn,...rest}=p;return{...rest};}),echoCopies=(plan?.copies||[]).map((c,i)=>({delayMs:c.delay,share:c.share,index:i+1}));
-      this.save.toolUseCounter=counter+1;delete toolVisual.toolShotId;toolVisual.toolUse={v:1,id,startupMs,phase:'startup'};
-      this.pendingToolUse={v:1,id,toolKind,area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+startupMs,startupMs,aim:{...d},payload:{v:1,family:'shot',shot:{...members[0]},members,pellets:Math.max(0,(weapon.pellets||1)-1),spread:Number(cone)||0,awakenedFan:!!this.save.equipment.secondary?.awakened,echoCopies,cloneEligible}};
-    }
-    return true;
+    return fireSimpleShot(this, now, direction, action); // tool-shots.ts: Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard
   }
-  // Sunburst Ricochet (tool-forms.ts SUNBURST): a Spindle shot that has just reflected off a wall whose outward face is
-  // (nx, ny) breaks into a fan of shards. Bounded by SUNBURST.maxLive shards alive at once; returns how many were thrown.
-  sunburst(shot, nx, ny) {
-    if (!shot?.sunburst || shot.hostile) return 0;
-    let live = 0; for (const p of this.projectiles) if (p.shard && !p.dead) live++;
-    const S = SUNBURST, n = Math.min(S.shards, S.maxLive - live); if (n <= 0) return 0;
-    const m = Math.hypot(nx, ny) || 1, base = Math.atan2(ny / m, nx / m), damage = Math.max(1, Math.round((Number(shot.damage) || 0) * S.share)), burst = { hits: {}, cap: S.perEnemy };
-    for (let i = 0; i < n; i++) {
-      const a = base + S.spread * ((i + .5) / n - .5);
-      this.projectiles.push({ id: `${shot.id}-shard${shot.ricochet}-${i}`, x: shot.x + (nx / m) * S.lift, y: shot.y + (ny / m) * S.lift, dx: Math.cos(a), dy: Math.sin(a), speed: S.speed, life: S.life, damage, damageType: shot.damageType || "magic", path: "straight", age: 0, hits: {}, pierce: S.pierce, shard: true, burst, glyphHost: null, ...(shot.toolUseNewborn ? { toolUseNewborn: true } : {}) });
-    }
-    return n;
-  }
+  // Sunburst Ricochet (tool-forms.ts SUNBURST; tool-shots.ts): a Spindle shot off a wall breaks into shards; returns how many.
+  sunburst(shot, nx, ny) { return sunburst(this, shot, nx, ny); }
   // The Quandrix Staff (quandrix-staff.ts QUANDRIX): the hooks its rules call. Runtime game.quandrix; only the held or let-go hand is saved (playerRuntime.quandrixHold).
   quandrixEquipped() { return isQuandrixStaff(this.save.equipment?.primary); }
   quandrixMageHand() { return this.quandrixEquipped() && fieldOn(this.save, QUANDRIX.passive); } // the Mage's Hand passive works only with the staff
@@ -11293,148 +11129,28 @@ export class Game {
   }
   // The Carbine (tool-forms.ts CARBINE): the Spark Coil's upgraded form (items.ts CARBINE_RANK), a charged beam carbine.
   carbineOn() { return !!rangedWeapon(this.save.equipment?.secondary)?.carbine; }
-  // Runtime only, never saved: { charge: { held, action, dir } | null, traces: fixed slots of the afterglow (a trace also holds
-  // a charged beam's pending Continuous Assault volley), lances: Continuous Assault's fixed pool of strike effects }.
-  carbineState() {
-    return (this.carbine ||= { charge: null, pending: { on: false, action: "", aim: false, x: 0, y: 0 }, traces: Array.from({ length: CARBINE.trace.max }, () => ({ shot: null, x0: 0, y0: 0, x1: 0, y1: 0, k: 0, life: 0, where: "", assault: 0 })),
-      lances: Array.from({ length: CONTINUOUS_ASSAULT.maxLive }, () => ({ id: "", kind: "assault-lance", x: 0, y: 0, life: 0, radius: 0, pulse: 99, untilPulse: 0, damage: 0, pulseIndex: 0, hits: {}, delay: 0, glyphHost: null, damageType: "physical", track: "" })) });
-  }
-  // The Carbine raised (the simple-tool emitter visual with the carbine appearance), held `poseMs` so a charge restamps rarely.
-  carbinePose(now, d) {
-    const v = stampAttackVisual(this.player, "emitter", CARBINE.poseMs, d); this.player.attackUntil = now + ACTION_MOTION.toolMs;
-    if (!v) return; v.toolAppearance = { v: 1, kind: "carbine" }; this.player.actionVisualUntil = now + CARBINE.poseMs;
-  }
-  carbineAim(direction) { return this.shotAim(direction); } // AIM_RESOLVE: the lock, a fresh tap, then the given way
-  // A press: with a held button (`action`), the charge starts and the beam fires on release (tickCarbine); without one (auto
-  // attack), a tap beam fires at once. Refused while the last beam recovers, with no room for a shot, or with no round to fire.
-  // Reliable holds (Tim, 2026-11-25: "I can't just hit the button and hold it, then hit it and hold it"): a held press (with a
-  // button) that lands while the last beam recovers (`cadence`) is no longer dropped. It waits (`pending`, one fixed record) and
-  // its charge starts the moment the Carbine is ready if the button is still held; let go before then, it fires nothing (as a
-  // tap in the recovery always has). tickCarbine turns it into the charge through this same press, with every check.
-  carbinePress(now, direction, action = null) {
-    const K = this.carbineState(); if (K.charge) return false;
-    if (!(this.player.hp > 0)) return false;
-    if (now < (this.player.attackReadyAt || 0)) { if (!action || !K.pending) return false; const q = K.pending, m = direction ? Math.hypot(direction.x, direction.y) : 0; q.on = true; q.action = action; q.aim = m > 1e-6; q.x = q.aim ? direction.x / m : 0; q.y = q.aim ? direction.y / m : 0; return false; }
-    if (K.pending) K.pending.on = false;
-    if (sharedShotCount(this.projectiles) >= (this.area === "dungeon" ? 32 : 64)) return false;
-    const echoes = this.glyphLoadout("tool").count("echo"); if (!canFireRound(this.save, echoes)) { this.message = `${ROUNDS.messages.empty} (${roundIronCost(echoes)} a round).`; return false; }
-    const d = this.carbineAim(direction); this.save.lastAim = d; this.player.meleeUntil = 0; this.player.meleeStrike = null;
-    if (!action) return this.carbineFire(now, d, 0);
-    K.charge = { held: 0, action, dir: { x: d.x, y: d.y }, clone: this.cloneCarbineEligible(now) ? 0 : null /* CLONE_CARBINE: the clone charges with her */ }; this.carbinePose(now, d); return true;
-  }
-  // The beam after a hold of `held` s (0: a tap). Takes its rounds, then fires as full a beam as they paid for. Its damage is
-  // carbineBase (CARBINE.base + CARBINE.bonus × toolBonus: items.ts TOOL_SCALING.carbine, Finesse; × armor's spell damage) × the tool's glyph damage × the charge.
-  // `cloneHeld`: the seconds the Shadow Clone charged with her (CLONE_CARBINE; null: it did not), a tap's 0 by default.
-  carbineFire(now, d, held, cloneHeld = held) {
-    const C = CARBINE, weapon = rangedWeapon(this.save.equipment.secondary), glyphs = this.glyphLoadout("tool"), echoes = glyphs.count("echo"); if (!weapon?.carbine) return false;
-    const want = carbineRounds(held), round = this.takeRound(echoes); if (!round) return false;
-    let paid = 1; while (paid < want && spendRound(this.save, echoes)) paid++;
-    if (paid < want) { held = carbineAffordedHold(held, paid); this.message = paid > 1 ? `Rounds ran short: a part charge (${paid} of ${want}).` : "Rounds ran short: the charge fires as a single beam."; }
-    const cloneOut = this.cloneCarbineEligible(now), cloneCharge = cloneOut ? Math.min(Number(held) || 0, Number(cloneHeld) || 0) : null, boost = cloneCarbineBoost(cloneCharge); // CLONE_CARBINE: charging together strengthens both beams
-    const derived = characterStats(this.save), reach = 1 + derived.attackReach, k = carbineFill(held), ag = armorGlyphBonus(this.save);
-    const base = carbineBase(this.toolBonus(C.channel, derived), ag.spellDamage, this.magicBuffRemaining > 0), ox = this.player.x + .5 + d.x * .35, oy = this.player.y + .45 + d.y * .35;
-    const shot = { id: `shot-${this.save.dropCounter}-${now}-carbine`, x: ox, y: oy, bx: ox, by: oy, dx: d.x, dy: d.y, speed: C.speed, life: toolRange("carbine") / C.speed /* 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, to a wall, a foe or the map's edge (was C.range × reach) */, damage: Math.max(1, Math.round(Math.round(base) * glyphs.mods.damage * carbineShare(held) * boost)), damageType: weapon.damageType, path: "straight", age: 0, hits: {}, blastRadius: 0, glyphHost: "tool", pierce: glyphs.mods.pierce + carbinePierce(held), carbine: true, charge: k, carbineCharged: carbineCharged(held) /* RANGED_OCCLUSION.pierce: a charged beam passes raised ground */ };
-    if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; }
-    if (fieldOn(this.save, "charged-air") && this.spellRunning(now)) { const A = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + A.damage))); shot.scale = A.scale; shot.grow = A.grow; } // release 515: Charged Air
-    if (carbineCharged(held)) shot.rr = chargedRelease(this); // Rapid Reload: a charged beam (its fan and clone copies are the same release)
-    this.projectiles.push(shot); const trace = this.carbineTrace(shot, k);
-    this.player.attackReadyAt = now + C.cadence * 1000 * glyphs.mods.cooldown * (1 - ag.attackSpeed);
-    this.carbinePose(now, d);
-    if (cloneOut) this.cloneCarbineFire(shot, d, held, cloneCharge, glyphs.mods.pierce); // the clone's own beam (release 365; CLONE_CARBINE)
-    const plan = echoPlan(glyphs); echoEvent(this, "shot", now, { shot });
-    if (this.save.equipment.secondary?.awakened) for (const a of [-.21, .21]) { const c = Math.cos(a), sn = Math.sin(a); this.projectiles.push({ ...shot, id: `${shot.id}-fan${a}`, dx: shot.dx * c - shot.dy * sn, dy: shot.dx * sn + shot.dy * c, hits: {}, damage: Math.max(1, Math.round(shot.damage * .5)) }); } // awakened tool: a three-beam fan
-    if (plan) plan.copies.forEach((c, i) => (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "shot", shot: { ...shot, id: shot.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, damage: Math.max(1, Math.round(shot.damage * c.share)), echo: true } })); // Echo glyphs: copies of the beam
-    // Continuous Assault: set on this beam alone, after its copies were made, so only it calls a volley.
-    if (fieldOn(this.save, CONTINUOUS_ASSAULT.key) && assaultCharged(held)) { shot.assault = true; trace.assault = shot.damage; }
-    if (paid === want && carbineCharged(held)) this.message = k >= 1 ? C.messages.full : C.messages.release;
-    return true;
-  }
-  // CLONE_CARBINE: the Shadow Clone can charge and fire with her (standing out: not while placed, not the Shadow Boxing echo).
-  cloneCarbineEligible(now = this.lastUpdateNow || 0) { return this.shadowCloneActive(now) && !this.shadowClone.charging && !this.shadowClone.boxing; }
-  // The clone's beam beside hers: from where it stands, of its own charge (`cloneHeld` s), at SHADOW_CLONE.share. Rides on her
-  // rounds; carries no glyph procs and calls no Continuous Assault volley (her beam's flag is set after its copies).
-  cloneCarbineFire(shot, d, held, cloneHeld, glyphPierce) {
-    const at = clonePosition(this.player, this.shadowClone), cd = this.cloneCarbineAim(at, d, shot), sx = at.x + .5 + cd.x * .35, sy = at.y + .45 + cd.y * .35;
-    const q = { ...shot, id: `${shot.id}-shadow`, x: sx, y: sy, bx: sx, by: sy, dx: cd.x, dy: cd.y, hits: {}, damage: Math.max(1, Math.round(shot.damage * SHADOW_CLONE.share * cloneCarbineRatio(held, cloneHeld))), glyphHost: null, shadow: true,
-      pierce: glyphPierce + carbinePierce(cloneHeld), charge: carbineFill(cloneHeld), carbineCharged: carbineCharged(cloneHeld), launchAt: [at.x, at.y] /* Close View occlusion: from the clone's own ground (shotOccluded) */ };
-    this.projectiles.push(q); return q;
-  }
-  // Where the clone's beam goes (CLONE_CARBINE): at her foe (the lock, else the foe her beam is aimed down) when the clone can see
-  // it; else the nearest foe the clone can see within CLONE_CARBINE.cone of her aim and the Carbine's reach; else along her aim.
-  cloneCarbineAim(at, d, shot) {
-    const map = this.map, w = mapWidth(map, this.area), lock = this.lockedTarget(), live = (e) => !!e && autoAimable(e);
-    const foe = live(lock) && !lock.hidden ? lock : this.shotSightFoe(shot);
-    if (foe && hasLineOfSight(foe, at, map, w, true)) return projectileDirection(foe.x - at.x, foe.y - at.y, this.player.facing);
-    const reach = CARBINE.range * (1 + characterStats(this.save).attackReach); let best = null, bd = Infinity;
-    for (const e of this.enemies) { if (!live(e)) continue; const ex = e.x - at.x, ey = e.y - at.y, m = Math.hypot(ex, ey); if (!(m > 1e-6) || m > reach || m >= bd || (ex * d.x + ey * d.y) / m < CLONE_CARBINE.cone || !hasLineOfSight(e, at, map, w, true)) continue; best = e; bd = m; }
-    return best ? projectileDirection(best.x - at.x, best.y - at.y, this.player.facing) : { x: d.x, y: d.y };
-  }
-  // The clone's charge glow for drawing (tool-forms.ts drawCarbine, close-view.ts): its muzzle (x, y), its centre (cx, cy), its aim
-  // (ax, ay) and fill k; null when it is not charging. One scratch object, no allocation.
-  cloneCarbineGlow(now = this.lastUpdateNow || 0) {
-    const c = this.carbine?.charge; if (!c || c.clone == null || !carbineCharged(c.clone) || !this.cloneCarbineEligible(now)) return null;
-    const G = (this._cloneGlow ||= { x: 0, y: 0, cx: 0, cy: 0, ax: 0, ay: 0, k: 0 }), P = this.player, sc = this.shadowClone;
-    G.cx = P.x + (Number(sc.ox) || 0) + .5; G.cy = P.y + (Number(sc.oy) || 0) + .45; G.ax = c.dir.x; G.ay = c.dir.y;
-    const e = this.lockedTarget(); if (e && !e.untargetable && !e.hidden) { const dx = e.x + .5 - G.cx, dy = e.y + .45 - G.cy, m = Math.hypot(dx, dy); if (m > 1e-6) { G.ax = dx / m; G.ay = dy / m; } }
-    G.x = G.cx + G.ax * CLONE_CARBINE.muzzle; G.y = G.cy + G.ay * CLONE_CARBINE.muzzle; G.k = carbineFill(c.clone); return G;
-  }
-  // The afterglow follows a beam while it flies and fades once it ends (fixed slots: a free one, else the oldest is reused).
-  carbineTrace(shot, k) {
-    const T = this.carbineState().traces; let slot = T[0]; for (const q of T) { if (q.life <= 0) { slot = q; break; } if (q.life < slot.life) slot = q; }
-    slot.shot = shot; slot.x0 = shot.bx; slot.y0 = shot.by; slot.x1 = shot.x; slot.y1 = shot.y; slot.k = k; slot.life = CARBINE.trace.life; slot.where = this.orreryWhere(); slot.assault = 0;
-    return slot;
-  }
-  // Continuous Assault: the nearest foe a laser may take, within CONTINUOUS_ASSAULT.seek of (x, y). No allocation.
-  assaultFoe(x, y) {
-    let best = null, bd = CONTINUOUS_ASSAULT.seek;
-    for (const e of this.enemies) { if (e.dead || e.untargetable || unharmablePerson(e) || e.ambient || e.passiveBehavior || !(e.hp > 0)) continue; const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d <= bd) { bd = d; best = e; } }
-    return best;
-  }
-  // A charged beam struck its first foe (the projectile hit hook): the volley comes down on it.
-  assaultHit(shot, e) {
-    const T = this.carbine?.traces; if (!T || !shot?.assault || e?.kind === "npc") return 0;
-    for (const q of T) if (q.shot === shot && q.assault > 0) { const damage = q.assault; q.assault = 0; shot.assault = false; return this.assaultVolley(e.x + .5, e.y + .45, e, damage); }
-    return 0;
-  }
-  // Calls up to CONTINUOUS_ASSAULT.count lasers on `foe` (or the foe nearest (x, y), else that point) from the fixed pool:
-  // Hammerfall's pattern, an effect with a delay and then one blow (updateEffects). A pool slot is free once it has left the
-  // effects list; at most `maxLive` lasers are ever live. Returns how many came.
-  assaultVolley(x, y, foe, damage) {
-    const A = CONTINUOUS_ASSAULT, K = this.carbineState(); foe ||= this.assaultFoe(x, y); if (foe) { x = foe.x + .5; y = foe.y + .45; }
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !(damage > 0)) return 0;
-    let live = 0; for (const fx of this.effects) if (fx.kind === "assault-lance" && fx.life > 0) live++;
-    let n = 0;
-    for (const L of K.lances) {
-      if (n >= A.count || live >= A.maxLive) break;
-      if (this.effects.includes(L)) continue;
-      for (const key in L.hits) delete L.hits[key];
-      L.id = `lance-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`; L.x = x; L.y = y; L.delay = A.lead + A.gap * n; L.life = A.life; L.radius = A.radius;
-      L.pulse = 99; L.untilPulse = 0; L.pulseIndex = 0; L.damage = Math.max(1, Math.round(damage * A.share)); L.track = foe ? foe.id : "";
-      this.effects.push(L); n++; live++;
-    }
-    return n;
-  }
-  // A frame: the charge grows while its button is held and fires on release; the afterglow follows its beam, then fades; a beam
-  // that ended without striking calls its volley where it ended; and every waiting laser tracks its foe.
-  tickCarbine(dt, now, held) {
-    const K = this.carbine, C = CARBINE; if (!K) return;
-    let where = null; for (const q of K.traces) { if (q.life <= 0) continue; where ??= this.orreryWhere(); if (q.where !== where) { q.life = 0; q.shot = null; q.assault = 0; continue; } if (q.shot && !q.shot.dead && this.projectiles.includes(q.shot)) { q.x1 = q.shot.x; q.y1 = q.shot.y; } else { q.shot = null; q.life = Math.max(0, q.life - dt); if (q.assault > 0) { const damage = q.assault; q.assault = 0; this.assaultVolley(q.x1, q.y1, null, damage); } } }
-    { const A = CONTINUOUS_ASSAULT; for (const L of this.effects) { if (L.kind !== "assault-lance" || !(L.delay > 0) || !L.track) continue; // tracking (no allocation)
-      let foe = null; for (const e of this.enemies) if (e.id === L.track) { foe = e; break; }
-      if (!foe || foe.dead || !(foe.hp > 0)) { foe = this.assaultFoe(L.x, L.y); L.track = foe ? foe.id : ""; if (!foe) continue; }
-      const dx = foe.x + .5 - L.x, dy = foe.y + .45 - L.y, m = Math.hypot(dx, dy), step = A.track * dt; if (m <= step) { L.x = foe.x + .5; L.y = foe.y + .45; } else if (m > 0) { L.x += dx / m * step; L.y += dy / m * step; } } }
-    const q = K.pending; if (q?.on) { // a held press waiting out the recovery (carbinePress)
-      if (!held || !this.carbineOn() || !(this.player.hp > 0) || now < (this.player.stunnedUntil || 0)) q.on = false;
-      else if (now >= (this.player.attackReadyAt || 0)) { q.on = false; const d = q.aim ? { x: q.x, y: q.y } : null; if (this.carbinePress(now, d, q.action)) this.cancelConsumeVisual('tool'); }
-    }
-    const c = K.charge; if (!c) return;
-    if (!this.carbineOn() || !(this.player.hp > 0) || now < (this.player.stunnedUntil || 0)) { K.charge = null; return; } // put away, fallen or knocked down: the charge is lost
-    { const aim = this.lockedDirection() || this.save.lastAim, m = aim ? Math.hypot(aim.x, aim.y) : 0; if (m > 1e-3) { c.dir.x = aim.x / m; c.dir.y = aim.y / m; } } // the muzzle follows the lock, else the aim
-    if (!this.cloneCarbineEligible(now)) c.clone = null; // CLONE_CARBINE: the clone ended (or was stepped into): its charge is gone
-    if (held) { const was = c.held; c.held = Math.min(c.held + (c.held < C.charge.grace ? dt : dt / this.chargeQuicken(C.charge.full - C.charge.grace)), C.charge.full + C.charge.grace); /* Gathered Breath: past the grace */ if (this.cloneCarbineEligible(now)) c.clone = Math.min(c.held, (c.clone ?? 0) + (c.held - was)); /* the clone charges with her, from when it stood out */ if (attackVisualDeadline(this.player, normalizeAttackVisual(this.player.attackVisual)) - now < C.charge.restampMs) this.carbinePose(now, c.dir); return; } // past full adds nothing: the cap
-    K.charge = null; const w = mapWidth(this.map, this.area), auto = this.lockedDirection() || selectRangedAim(this.player, this.enemies, this.map, w, C.range * (1 + characterStats(this.save).attackReach), true); // VERTICAL_SEPARATION: the Carbine takes aim far below
-    this.carbineFire(now, auto ? projectileDirection(auto.x, auto.y, this.player.facing) : { x: c.dir.x, y: c.dir.y }, c.held, c.clone);
-  }
+  // The Carbine (tool-carbine.ts): the hooks its rules call, and the names tests, renderers and the Proving Ground use.
+  // Runtime only, never saved: `carbine` { charge, pending, traces, lances } and the clone glow's scratch `_cloneGlow`.
+  carbineState() { return carbineState(this); }
+  carbinePose(now, d) { return carbinePose(this, now, d); }
+  carbineAim(direction) { return carbineAim(this, direction); }
+  carbinePress(now, direction, action = null) { return carbinePress(this, now, direction, action); }
+  carbineFire(now, d, held, cloneHeld = held) { return carbineFire(this, now, d, held, cloneHeld); }
+  cloneCarbineEligible(now = this.lastUpdateNow || 0) { return cloneCarbineEligible(this, now); }
+  cloneCarbineFire(shot, d, held, cloneHeld, glyphPierce) { return cloneCarbineFire(this, shot, d, held, cloneHeld, glyphPierce); }
+  cloneCarbineAim(at, d, shot) { return cloneCarbineAim(this, at, d, shot); }
+  cloneCarbineGlow(now = this.lastUpdateNow || 0) { return cloneCarbineGlow(this, now); } // close-view.ts and combat-visuals.ts call it with ?.()
+  carbineTrace(shot, k) { return carbineTrace(this, shot, k); }
+  assaultFoe(x, y) { return assaultFoe(this, x, y); }
+  assaultHit(shot, e) { return assaultHit(this, shot, e); }
+  assaultVolley(x, y, foe, damage) { return assaultVolley(this, x, y, foe, damage); }
+  tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
+  // For the tool modules (they never import game.ts): exactly the old calls on game.js?v=r1164-a1162b07e7ab's own helpers.
+  armorBonus() { return armorGlyphBonus(this.save); }
+  mapTileOpen(map, width, x, y) { return tileOpen(map, width, x, y); } // tool-sweep.ts: the swing's line of sight
+  derivedStats() { return characterStats(this.save); }
+  sightFrom(e, at, proj = true) { return hasLineOfSight(e, at, this.map, mapWidth(this.map, this.area), proj); }
+  rangedAimWithin(range, below = false) { return selectRangedAim(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range, below); }
   // Spell slots A and B (release 115): each button casts whatever its slot holds. Release 309: or builds, or uses the item.
   // A slot button pressed (game.update). Rift Step answers on the press's end (Tim, 2026-11-13: one rule in both views): let go
   // within RIFT_AIM.hold seconds and it is the plain step along the way you move; hold it that long and it arms the aim (the reach
@@ -12085,7 +11801,7 @@ export class Game {
   // foe (glyph damage; glyph procs and the frenzy blow only when `full`).
   isOrrery() { return !!rangedWeapon(this.save.equipment?.secondary)?.orrery; }
   orreryWhere() { return `${this.area}:${this.areaId()}`; }
-  orreryPower() { return this.spellPower({ damage: ORRERY.base }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
+  orreryPower() { return (ORRERY.power ?? 1) * this.spellPower({ damage: ORRERY.base }, toolScaling(this.save.equipment.secondary) || "magic") * hostLoadout(this.save, "tool").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   bodyRadius(e) { return enemyBodyRadius(e); }
   orreryStrike(e, amount, now = this.lastUpdateNow || 0, full = false) {
     if (!e || e.dead || e.untargetable || e.hidden || unharmablePerson(e)) return 0;
@@ -12099,57 +11815,7 @@ export class Game {
   // Release 493: Hammerfall and Great Sweep as tools (BRAWLER numbers). A tool's power: (Iron-Fists-style base + its power
   // × perPower + the melee bonus) × the tool glyph mods × every melee-damage multiplier.
   toolPower(ember = true) { const item = this.save.equipment.secondary, glyphs = hostLoadout(this.save, "tool"); return this.toolMight() * (ember ? this.emberScale() : 1) /* 2026-11-29: Might Mastery; Ember Form (not the golem's punches) */ * (IRON_FISTS.base + Math.max(1, Number(item?.power) || 1) * IRON_FISTS.perPower + this.toolBonus("melee")) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
-  brawlerTool(kind, now = this.lastUpdateNow || 0, direction = null) {
-    if(!this._toolInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
-    if (this.cursed("tools", now)) return false; // release 737: NO TOOLS (Hammerfall, Great Sweep, Mirage of Blades)
-    if (kind === 'great-sweep' && fieldOn(this.save, 'nanoknives')) { const accepted=this.mirageThrow(now); if(accepted){this.cancelConsumeVisual('tool');this.startToolSwing(now,{mirage:true,cooldownMs:MIRAGE.cooldown*1000*this.toolCooldownScale()});} return accepted; } // release 533; 649: Mirage of Blades (2026-11-14: he still swings it all the way round; the swing deals nothing)
-    const B = BRAWLER[kind], p = this.player, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null; if (!B || now < (this.toolReadyAt || 0)) return false;
-    if(kind==='great-sweep'&&this.closeViewActionEligible()){const counter=Number(this.save.toolUseCounter),effective=B.cooldown*1000*this.glyphLoadout('tool').mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed);if(toolUseStartupMs(kind,effective)==null||!Number.isSafeInteger(counter)||counter<0||counter>=Number.MAX_SAFE_INTEGER)return false;}
-    const priorTool=normalizeAttackVisual(p.attackVisual),priorDeadline=attackVisualDeadline(p,priorTool),continuing=priorTool?.toolKind==='great-sweep'&&priorTool.toolMotion?.v===1&&!priorTool.presentationCancelled&&priorDeadline>now,sweepDirection=continuing?-(priorTool.toolMotion.direction||1):1;
-    const priorPose=kind==='great-sweep'&&continuing?sampleToolActionMotion(priorTool,priorTool.durationMs-(priorDeadline-now)):null;
-    if (boxing && kind === "great-sweep") this.shadowBoxStep(B.radius * .6, now); // release 495: Shadow Boxing carries the sweep to the foe
-    const cx = p.x + .5, cy = p.y + .45;
-    this.toolReadyAt = now + B.cooldown * 1000 * this.glyphLoadout("tool").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed);
-    // Release 569 (Tim: "spell blade works for both. But charged air only works for the great sweep"): while a spell runs,
-    // Spellblade strengthens Hammerfall and the Great Sweep (more damage; the hammer reaches and the sweep spreads farther),
-    // and Charged Air the Great Sweep alone (more damage, a wider sweep).
-    const blade = this.spellbladeOn(now), air = kind === "great-sweep" && fieldOn(this.save, "charged-air") && this.spellRunning(now), SB = FIELD_PASSIVES.spellblade, CA = FIELD_PASSIVES["charged-air"];
-    const skillReach = characterStats(this.save).skillReach; // Ember Form's reach (constellation.ts SKILL_MELEE), on the melee tools too (Tim, 2026-11-19)
-    const fieldMult = (blade ? 1 + SB.damage : 1) * (air ? 1 + CA.damage : 1), fieldGrow = (kind === "great-sweep" && blade ? 1 + SB.reach / B.radius : 1) * (air ? CA.blast : 1) * (kind === "great-sweep" ? 1 + skillReach : 1);
-    if (kind === 'great-sweep') { const plan=echoPlan(this.glyphLoadout('tool')); this.startToolSwing(now,{mirage:false,damage:Math.max(1,Math.round(this.toolPower()*B.share*(1+(boxing?.damage||0))*fieldMult)),radius:B.radius*fieldGrow,imbue:this.imbueBonus(now),healShare:boxing?.heal||0,echoCopies:(plan?.copies||[]).map((c,i)=>({delayMs:BRAWLER_ECHO.toolGap*1000*(i+1),share:c.share,index:i+1})),priorTool,priorPose,direction:sweepDirection}); this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing), now, 1, true); this.cancelConsumeVisual('tool'); this.message = 'Great Sweep!'; return true; } // great-sweep.ts (2026-11-14): the blade itself, swung all the way round, deals the damage
-    if(kind==='great-sweep'&&this.closeViewActionEligible()){
-      const effectiveCooldown=B.cooldown*1000*this.glyphLoadout('tool').mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed),startupMs=toolUseStartupMs(kind,effectiveCooldown),counter=Number(this.save.toolUseCounter);if(startupMs==null||!Number.isSafeInteger(counter)||counter<0||counter>=Number.MAX_SAFE_INTEGER)return false;
-      const id=`tool-use-${counter+1}`,plan=echoPlan(this.glyphLoadout('tool')),effect={kind,brawler:true,life:B.lifetime,radius:B.radius*fieldGrow,pulse:99,damage:Math.max(1,Math.round(this.toolPower()*B.share*(1+(boxing?.damage||0))*fieldMult)),glyphHost:'tool',healShare:boxing?.heal||0,imbue:this.imbueBonus(now)},echoCopies=(plan?.copies||[]).map((c,i)=>({delayMs:BRAWLER_ECHO.toolGap*1000*(i+1),share:c.share,index:i+1}));
-      this.save.toolUseCounter=counter+1;p.attackUntil=now+240;const toolVisual=stampAttackVisual(p,'sweep',TOOL_ACTION_TIMING[kind].durationMs,null);if(!toolVisual)return false;const primary=this.save.equipment.primary?.id,baseKind=priorPose?priorTool.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';toolVisual.toolKind=kind;toolVisual.heldTool=true;toolVisual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction:sweepDirection,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};toolVisual.toolUse={v:1,id,startupMs,phase:'startup'};p.actionVisualUntil=now+toolVisual.durationMs;
-      this.pendingToolUse={v:1,id,toolKind:kind,area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+startupMs,startupMs,aim:projectileDirection(this.save.lastAim?.x||0,this.save.lastAim?.y||0,p.facing),payload:{v:1,family:'sweep',effect,pellets:0,spread:0,awakenedFan:false,echoCopies,cloneEligible:this.shadowCloneActive(now)&&!this.shadowClone.charging,cloneProfile:{...BRAWLER_ECHO.cloneArc,damage:primaryProfile(this.save.equipment.primary).damage+this.weaponBonus()}}};this.message='Great Sweep!';this.cancelConsumeVisual('tool');return true;
-    }
-    let visualAim = null;
-    const fx = (x, y, extra = {}) => { const e = { id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind, brawler: true, x, y, life: B.lifetime, radius: B.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower() * B.share * (1 + (boxing?.damage || 0)) * fieldMult)), pulseIndex: 0, hits: {}, glyphHost: "tool", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), ...extra }; if (fieldGrow !== 1) e.radius *= fieldGrow; /* release 495: boxing damage and heal; 569: Spellblade and Charged Air */ this.effects.push(e); return e; };
-    let main;
-    if (kind === "hammerfall") {
-      const reach = (B.reach + (boxing ? boxing.stick : 0) + (blade ? SB.reach : 0)) * (1 + skillReach); // release 495: with Shadow Boxing the hammer reaches farther; 569: Spellblade too
-      let { d, foe } = this.brawlerAim(reach + 1); if (!foe && direction && Math.hypot(direction.x, direction.y) > .01) d = projectileDirection(direction.x, direction.y, p.facing);
-      const fd = foe ? Math.hypot(foe.x + .5 - cx, foe.y + .45 - cy) : Infinity, at = fd <= reach + .5 ? { x: foe.x + .5, y: foe.y + .45 } : { x: cx + d.x * B.reach, y: cy + d.y * B.reach };
-      visualAim = d;
-      main = fx(at.x, at.y, { delay: B.delay, stun: B.stun });
-      if (fieldOn(this.save, "corridor-golem")) this.raiseGolem(at, now + B.delay * 1000); // release 535
-    } else main = fx(cx, cy); // Great Sweep: all round you
-    { const plan = echoPlan(this.glyphLoadout("tool")); if (plan && main) plan.copies.forEach((c, i) => this.effects.push({ ...main, id: main.id + (i ? `-echo${i + 1}` : "-echo"), hits: {}, delay: (main.delay || 0) + BRAWLER_ECHO.toolGap * (i + 1), damage: Math.max(1, Math.round(main.damage * c.share)), imbue: (main.imbue || 0) * c.share, echo: true })); } // release 503: Echo in the tool repeats the blow; 507: one more per Echo glyph, bang, bang, boom
-    // The awakened Hammerfall's clap (brawler-spells.ts HAMMER_CLAP; Tim, 2026-11-14): one per press, in addition to the hammer's
-    // blow and its Echo copies, waiting with the hammer and then on its own clock (saved with the area's effects).
-    if (kind === "hammerfall" && main && this.save.equipment.secondary?.awakened) { const C = HAMMER_CLAP, vx = Number(visualAim?.x) || 0, vy = Number(visualAim?.y) || 0, n = Math.hypot(vx, vy), ax = n > 1e-6 ? vx / n : 1, ay = n > 1e-6 ? vy / n : 0; fx(main.x, main.y, { kind: "hammer-clap", clap: 1, ax, ay, radius: C.length, spread: C.spread, delay: main.delay, life: hammerClapSpan(), untilPulse: hammerClapStrikeAt(), damage: Math.max(1, Math.round(this.toolPower() * C.share * (1 + (boxing?.damage || 0)) * fieldMult)), imbue: 0, stun: C.stun }); clipHammerClap(this.effects[this.effects.length - 1], (x, y) => this.quandrixOpen(x, y)); } // the lines never pass a wall: clipped once, here, and kept on the effect
-    this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing), now, 1, true); // release 503: the Shadow Clone swings along
-    p.attackUntil = now + 240;
-    const hammerDurationMs=B.delay*1000+B.lifetime*1000;
-    const visualMs=kind==='great-sweep'?TOOL_ACTION_TIMING['great-sweep'].durationMs:hammerDurationMs;
-    const toolVisual = stampAttackVisual(p, kind === "hammerfall" ? "hammer" : "sweep", visualMs, visualAim);
-    if (toolVisual && kind === "hammerfall") { Object.assign(toolVisual, { hammerEffectId: main.id, hammerDelayMs: B.delay * 1000, hammerRecoveryMs: B.lifetime * 1000 }); p.actionVisualUntil = now + hammerDurationMs; const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y); if (prior) toolVisual.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw)); }
-    if(kind==='hammerfall'&&this.closeViewActionEligible())this.hammerfallStartup={v:1,effectId:main.id,area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root')};
-    if (toolVisual && kind === "great-sweep") { const primary=this.save.equipment.primary?.id,baseKind=priorPose?priorTool.toolMotion.baseKind:primary==='primary-cinder-pike'?'cinder-pike':primary==='primary-verge-cleaver'?'verge-cleaver':'salvage-blade';toolVisual.toolKind = "great-sweep";toolVisual.heldTool=true;toolVisual.toolMotion={v:1,entry:priorPose?[priorPose.yaw,priorPose.side,priorPose.up,priorPose.forward,priorPose.weight]:[0,0,0,0,0],direction:sweepDirection,baseKind,carry:primaryCarryKind(this.save.equipment.primary)/* the carry as accepted (items.ts) */};p.actionVisualUntil=now+visualMs; }
-    this.cancelConsumeVisual('tool');
-    this.message = kind === "hammerfall" ? "Hammerfall!" : "Great Sweep!";
-    return true;
-  }
+  brawlerTool(kind, now = this.lastUpdateNow || 0, direction = null) { return brawlerTool(this, kind, now, direction); } // tool-hammerfall.ts: the Hammerfall and Great Sweep press
   // The healing hot springs (landscape.ts HOT_SPRINGS; Tim, 2026-11-05). Called once a frame from update, after every blow of the
   // frame has landed and been guarded (`hurt`: health fell this frame). One state object for the journey's play, mutated in place
   // (no per-frame allocation); its clocks run on the frame's dt only, so paused or backgrounded time never counts.
@@ -12480,7 +12146,7 @@ export class Game {
   }
   layAnkyloStatue() {
     ensureAnkyloState(this.save);
-    if (takeGoneStatue(this.save, this.rx, this.ry)) { this.message = ANKYLO_STATUE.messages.gone; journalOnce(this.save, `ankylo-statue-gone:${this.rx},${this.ry}:${this.save.ankylo.statue?.id || ""}`, `${ANKYLO_STATUE.messages.gone} (${this.rx}, ${this.ry})`, WORLD_BEASTS[ANKYLO_STATUE.beast].name); }
+    if (takeGoneStatue(this.save, this.rx, this.ry)) { this.message = ANKYLO_STATUE.messages.gone; this._statueGoneTold = true; journalOnce(this.save, `ankylo-statue-gone:${this.rx},${this.ry}:${this.save.ankylo.statue?.id || ""}`, `${ANKYLO_STATUE.messages.gone} (${this.rx}, ${this.ry})`, WORLD_BEASTS[ANKYLO_STATUE.beast].name); }
     const r = statueAt(this.save, this.rx, this.ry); if (r) applyAnkyloStatue(this.map, r);
   }
   // Eye of the Ankylosaurus (echoes.ts ANKYLO_ECHO; ankylo-calm.ts). Its clock (player.echoAnkyloAt) is a player clock: it holds
@@ -13311,93 +12977,23 @@ export class Game {
     if (fractureKill(this.save, key, mode, e)) return { message: "The fracture strains. Something is coming through." };
     return null;
   }
-  // Release 649 (tool-forms.ts MIRAGE): the Great Sweep with Mirage of Blades throws a spinning great blade (more with Echo),
-  // out to its reach and home again to the Wayfarer. Runtime only: the blades are projectiles.
-  mirageThrow(now = this.lastUpdateNow || 0) {
-    if (now < (this.toolReadyAt || 0)) return false;
-    const M = MIRAGE, p = this.player, glyphs = this.glyphLoadout("tool"), cx = p.x + .5, cy = p.y + .45, foe = this.mirageFoe();
-    this.toolReadyAt = now + M.cooldown * 1000 * glyphs.mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed);
-    const d = foe ? projectileDirection(foe.x + .5 - cx, foe.y + .45 - cy, p.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing);
-    if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    const air = fieldOn(this.save, "charged-air") && this.spellRunning(now), CA = FIELD_PASSIVES["charged-air"], base = this.toolPower() * M.share * (air ? 1 + CA.damage : 1);
-    const plan = echoPlan(glyphs), shares = [1, ...(plan ? plan.copies.map((c) => c.share) : [])].slice(0, M.max), frost = this.sweepAwakened();
-    shares.forEach((share, i) => {
-      const live = this.projectiles.filter((q) => q.mirage && !q.dead);
-      if (live.length >= M.max) live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0) || a.born - b.born)[0].dead = true; // the oldest on its way home goes
-      const a = i ? (i % 2 ? 1 : -1) * M.spread * Math.ceil(i / 2) : 0, c = Math.cos(a), sn = Math.sin(a), blade = (this.mirageTurn = ((this.mirageTurn || 0) + 1) % 3);
-      this.projectiles.push({ id: `mirage-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, x: cx, y: cy, dx: d.x * c - d.y * sn, dy: d.x * sn + d.y * c, speed: M.speed, life: M.out / M.speed + M.back + 1, outFor: M.out / M.speed, damage: Math.max(1, Math.round(base * share * glyphs.mods.damage)), damageType: "physical", path: "straight", age: 0, hits: {}, glyphHost: "tool", pierce: 0, knife: true, mirage: true, ...(frost ? { sweepFreeze: true } : {}) /* the awakened Great Sweep: its blades freeze too */, blade: (blade + 2) % 3, born: now + i, grow: M.grow + (air ? CA.grow * 2 : 0), ...(air ? { scale: CA.scale } : {}), ...(i ? { echo: true } : {}) });
-    });
-    p.attackUntil = now + 200; stampAttackVisual(p, "mirage", 200, d); this.message = "Mirage of Blades!";
-    return true;
-  }
+  // Release 649 (tool-forms.ts MIRAGE): Mirage of Blades (tool-sweep.ts). mirageFoe stays here (pickMeleeTarget).
+  mirageThrow(now = this.lastUpdateNow || 0) { return mirageThrow(this, now); }
   mirageFoe(range = MIRAGE.range) { const t = this.reachLock(), p = this.player; return t && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= range ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), range)?.e || null; }
-  // One frame of the mirage blades: out for `outFor` s, then home on the Wayfarer until caught or `back` s have passed.
-  tickMirage(dt) {
-    const M = MIRAGE, p = this.player, px = p.x + .5, py = p.y + .45;
-    for (const q of this.projectiles) {
-      if (!q.mirage || q.dead) continue;
-      if (!q.returning && q.age >= q.outFor) { q.returning = true; q.backAt = q.age; q.hits = {}; } // a fresh cut on the way in
-      if (!q.returning) continue;
-      const ax = px - q.x, ay = py - q.y, dist = Math.hypot(ax, ay);
-      if (dist < M.catch || q.age - (q.backAt ?? q.age) >= M.back) { q.dead = true; continue; }
-      let turn = Math.atan2(ay, ax) - Math.atan2(q.dy, q.dx); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // it turns (an arc), never snaps round
-      const a = Math.atan2(q.dy, q.dx) + Math.max(-M.seekTurn * dt, Math.min(M.seekTurn * dt, turn)); q.dx = Math.cos(a); q.dy = Math.sin(a); q.speed = M.backSpeed;
-    }
-  }
-  // Release 537 (tool-forms.ts CLUSTER): a bursting Bombard shell throws its bomblets (not hostile shells, not bomblets).
-  clusterShell(shot) {
-    if (shot.hostile || shot.bomblet || shot.glyphHost !== "tool" || !fieldOn(this.save, "cluster-shell")) return;
-    const turn = (hashSeed(shot.id) / 4294967296) * Math.PI * 2; // release 539: a fresh line through the burst for every shell (from its id, so a replay matches)
-    for (let i = 0; i < CLUSTER.count; i++) { const a = turn + i * Math.PI * 2 / CLUSTER.count, c = Math.cos(a), sn = Math.sin(a); // evenly round it: two at opposite ends
-      const r = (shot.blastRadius || 2) * CLUSTER.radius; // release 539: it flies its own blast radius, so that blast's edge meets the first burst's centre
-      this.projectiles.push({ id: `${shot.id}-cluster${i}`, x: shot.x, y: shot.y, dx: c, dy: sn, speed: CLUSTER.speed, life: r / CLUSTER.speed, damage: Math.max(1, Math.round(shot.damage * CLUSTER.share)), damageType: shot.damageType, path: "grenade", age: 0, hits: {}, blastRadius: r, glyphHost: "tool", bomblet: true, ...(shot.toolUseNewborn ? { toolUseNewborn: true } : {}) }); }
-  }
+  tickMirage(dt) { return tickMirage(this, dt); }
+  // Release 537 (tool-forms.ts CLUSTER): a bursting Bombard shell throws its bomblets (tool-shots.ts).
+  clusterShell(shot) { return clusterShell(this, shot); }
   // Release 539: what shortens a tool's cooldown (its glyphs, armor's attack speed); Wellspring Ground also runs it down faster.
   toolCooldownScale() { return this.glyphLoadout("tool").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed); }
-  // The awakened Hammerfall's clap (brawler-spells.ts HAMMER_CLAP). clapClear: whether foe `e` can be seen from the clap's
-  // centre line, at the point level with it (clamped to the clipped ends): a clap never strikes or draws in a foe past a wall.
-  clapClear(fx, e) {
-    if (!fx?.clap || !e) return true;
-    const ex = e.x + .5, ey = e.y + .45, a = Math.max(-hammerClapEnd(fx, -1), Math.min(hammerClapEnd(fx, 1), (ex - fx.x) * fx.ax + (ey - fx.y) * fx.ay));
-    return hasLineOfSight({ x: fx.x + fx.ax * a, y: fx.y + fx.ay * a }, { x: ex, y: ey }, this.map, mapWidth(this.map, this.area), true);
-  }
-  // While a clap's lines close, each foe in its band is drawn toward the centre line at `pull` tiles a second (never past it),
-  // through the collision mover; anchored foes (bosses, elites, world beasts...) hold their ground. Called each frame before
-  // updateEffects; nothing allocated.
-  tickHammerClaps(dt) {
-    if (!(dt > 0)) return;
-    for (const fx of this.effects) {
-      if (!fx.clap || fx.delay > 0 || !(fx.life > 0) || hammerClapPose(hammerClapSpan() - fx.life)?.phase !== "close") continue;
-      for (const e of this.enemies) {
-        if (e.dead || e.untargetable || artAnchored(e)) continue;
-        const ex = e.x + .5, ey = e.y + .45; if (!hammerClapCatches(fx, ex, ey, Math.max(0, enemyBodyRadius(e) - .38)) || !this.clapClear(fx, e)) continue;
-        const across = (ey - fx.y) * fx.ax - (ex - fx.x) * fx.ay, m = Math.min(Math.abs(across), HAMMER_CLAP.pull * dt); if (!(m > 1e-6)) continue;
-        const k = across > 0 ? -m : m; this.moveGrounded(e, -fx.ay * k, fx.ax * k); // toward the centre line, across the aim
-      }
-    }
-  }
+  // Hammerfall's awakened clap and Corridor Golem (tool-hammerfall.ts): the hooks its rules call, and the names tests and the
+  // Proving Ground use. clapClear: whether a clap's centre line sees foe `e` (updateEffects' `admits`); tickHammerClaps: the
+  // closing lines draw foes in (each frame, before updateEffects).
+  clapClear(fx, e) { return clapClear(this, fx, e); }
+  tickHammerClaps(dt) { return tickHammerClaps(this, dt); }
   // Release 535 (tool-forms.ts GOLEM): the Hammerfall's Corridor Golem. `golem` and `golemReadyAt` are runtime only.
-  raiseGolem(at, start) {
-    if (this.golem || start < (this.golemReadyAt || 0)) return false;
-    this.golem = { x: at.x, y: at.y, start, nextAt: start + GOLEM.rise * 1000, punches: GOLEM.punches, targetId: null, sinkAt: null, face: 1, where: `${this.area}:${this.areaId()}` };
-    this.golemReadyAt = start + GOLEM.cooldown * 1000 * this.toolCooldownScale(); return true; // release 539: shortened like the tool's own cooldown
-  }
-  golemFoe(g) {
-    const live = (e) => e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y) <= GOLEM.range;
-    const held = this.enemies.find((e) => e.id === g.targetId); if (live(held)) return held;
-    let best = null, bd = Infinity; for (const e of this.enemies) { if (!live(e)) continue; const d = Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y); if (d < bd) { bd = d; best = e; } } return best;
-  }
-  tickGolem(now = this.lastUpdateNow || 0) {
-    const g = this.golem; if (!g) return;
-    if (g.where !== `${this.area}:${this.areaId()}`) { this.golem = null; return; } // a new area: it stays in the old floor
-    if (g.sinkAt) { if (now - g.sinkAt >= GOLEM.sink * 1000) this.golem = null; return; }
-    if (now < g.nextAt) return;
-    const foe = g.punches > 0 ? this.golemFoe(g) : null; if (!foe) { g.sinkAt = now; return; } // blows spent or no one near: back into the floor
-    const fx = foe.x + .5, fy = foe.y + .45, d = Math.hypot(fx - g.x, fy - g.y) || 1; // the dash: up to the foe, `reach` short
-    g.x = fx - (fx - g.x) / d * Math.min(d, GOLEM.reach); g.y = fy - (fy - g.y) / d * Math.min(d, GOLEM.reach); g.face = fx >= g.x ? 1 : -1;
-    this.effects.push({ id: `tool-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "golem-punch", x: fx, y: fy, life: .2, radius: GOLEM.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.toolPower(false) * GOLEM.share)), pulseIndex: 0, hits: {}, glyphHost: "tool", stun: GOLEM.stun });
-    g.targetId = foe.id; g.punches--; g.punchAt = now; g.nextAt = now + GOLEM.gap * 1000;
-  }
+  raiseGolem(at, start) { return raiseGolem(this, at, start); }
+  golemFoe(g) { return golemFoe(this, g); }
+  tickGolem(now = this.lastUpdateNow || 0) { return tickGolem(this, now); }
   // Release 489 (brawler-spells.ts IRON_FISTS): the Iron Fists tool. A press of Tool throws the next punch of the combo while
   // its window is open; the dash punch starts a combo and charges while the button (`action`) is held. A world tap (no
   // button to hold) throws it at once. `fistCombo` and `fistCharge` are runtime only.
@@ -14008,6 +13604,7 @@ export class Game {
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
     if (this.sentinel) tickSentinel(this, dt, now, !!input.held?.("attack"), now < (this.essenceUntil || 0)); // sentinel-rig.ts: the cannon's pulses, Technomancer's Broil (held while Attack is) and Edge's slashes
     if (this.zipcaster) tickZipcaster(this, dt, now); // zipcaster.ts: the rockets and Rocket Rain
+    if (this.cloudfront || this.cloudOn()) tickCloudfront(this, dt, now); // cloudfront.ts: the clouds, bolts, rain, puddles and waves
     if (this.whipLashes) tickWhipLashes(this, dt, now); // drivers-whip.ts: the whip's lashes linger as an S and strike each foe that enters, once
     if (this.area === "overworld" && (this.map?.canopy || this.map?.keep)) this.touchCrownRest(); // a great tree's crown, or a keep's
     if (this.area === "dungeon" && this.map?.canyon) this.canyonTick(dt, now); // Canyon craters
@@ -14433,7 +14030,7 @@ export class Game {
         p.invulnerableUntil=now+700;
       },
       (shot, e) => shot.aegisReflected ? this.reflectDamage(e, shot.damage) /* Power Aegis: a foe's blow sent back (bossCap) */ : (e.kind === "nanobotKnight" && this.scatterCheck(e, shot.damageType === "physical", !!shot.glyphHost && glyphsReachSwarm(this.glyphLoadout(shot.glyphHost)), now)) ? 0 : (shot.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(shot.glyphHost), e, shot.damage, { echo: !!shot.echo }, now) : shot.damage) * (shot.echo || shot.shard || shot.minor ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a shot that is not a new hit (an Echo copy, a sunburst shard, a minor bolt) takes it here; a hit takes it in landHit (passiveHit)
-      (shot, e, dealt, actual) => { this.astralPlayerHit(e,actual); if (shot.orrery) orreryOnHit(this, shot, e, now); /* the Aether Orrery's combos */ if (shot.mirage && shot.sweepFreeze && !shot.hostile) this.sweepFreezeHit(e, SWEEP_FREEZE.touch.mirage); /* the awakened Great Sweep's Mirage blades freeze what they cut */ if (shot.assault) this.assaultHit(shot, e); /* Continuous Assault */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.frenzyBlow(e); /* balance pack (C10): a tool shot is a blow (its sunburst shards are not more blows) */ if (shot.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(shot.glyphHost), e, dealt, { echo: !!shot.echo }); if (actual > 0) this.tesseractHitHeal(shot.glyphHost === "spell" || shot.damageType === "magic" ? "spell" : "melee", now, e); } if (shot.glyphHost === "spell" && !shot.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.landHit(e, actual, now, shot); /* on-hit Echoes: a blow, as the frenzy counts one */ },
+      (shot, e, dealt, actual) => { this.astralPlayerHit(e,actual); if (shot.orrery) orreryOnHit(this, shot, e, now); /* the Aether Orrery's combos */ if (shot.mirage && shot.sweepFreeze && !shot.hostile) this.sweepFreezeHit(e, SWEEP_FREEZE.touch.mirage); /* the awakened Great Sweep's Mirage blades freeze what they cut */ if (shot.assault) this.assaultHit(shot, e); /* Continuous Assault */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.frenzyBlow(e); /* balance pack (C10): a tool shot is a blow (its sunburst shards are not more blows) */ if (shot.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(shot.glyphHost), e, dealt, carbineProcCtx(shot)); if (actual > 0) this.tesseractHitHeal(shot.glyphHost === "spell" || shot.damageType === "magic" ? "spell" : "melee", now, e); } if (shot.glyphHost === "spell" && !shot.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.landHit(e, actual, now, shot); /* on-hit Echoes: a blow, as the frenzy counts one */ carbineThrough(shot); /* CARBINE.falloff: the beam thins past each foe */ },
       (this.packEffects || []).filter(f => f.kind === "psyWall" && !(f.arming > 0)), // swept wall contact precedes actor collision at every substep
       (bx, by) => { const b = buildOn(this, bx, by); if (b) strikeBuild(this, b); }, // release 265: a build absorbs the shot
       (shot, nx, ny) => this.sunburst(shot, nx, ny), // Sunburst Ricochet
@@ -14505,6 +14102,7 @@ export class Game {
     // Actor death decisions wait for the existing end-of-frame hull mitigation.
     this._astralDamagePending=true;
     if (this.area === "overworld" || this.area === "dungeon") this.tickWorldBeasts(dt); // release 239 (release 249: in dungeons too)
+    queenSectionTick(this, dt); // the Machine Queen's section: changes, her spawner, the armour corrosion (machine-queen-hooks.ts)
     if (this.area === "dungeon" && this.map?.pentArena) this.tickPentagonArena(dt); // the Stillworks' beast wakes
     if (this.area === "dungeon" && this.map?.deepLair) this.containDeepLair(); // the-deep.ts DEEP_SPECIALS `contain`: a lair beast set back on open ground
     this.tickStalker(dt, now); // release 678
@@ -14569,6 +14167,7 @@ export class Game {
       }
       if(e.blobRemnant){e.remnantLeft-=dt;e.fleeFade=Math.max(0,Math.min(1,e.remnantLeft/BLOB_SPLIT.fade));if(e.remnantLeft<=0)e.remnantGone=true;continue} // release 259: the Blob's left-behind mass fades
       if(e.packKind&&e.astralMount?.status==="boarding"){this.performanceStats.activeEnemies++;if(!fellIntoHazard&&!e.dead)tickAstralBoarding(e,dt,this.astralMountHost());continue}
+      if(e.thrall&&!e.dead&&!fellIntoHazard&&queenFoeFrame(e,packWorld)){this.performanceStats.activeEnemies++;continue} // a machine thrall changing, or in its class move (machine-thralls.ts)
       if(e.packKind){refreshMarineBeast(e,this.map,width,this.area);this.performanceStats.activeEnemies++;const zone=this.astralRiderHeld(e)||e.retreating||e.fleeTo||e.passingBeast?null:packWorld.sanctuary/* release 609 (Codex play-test, issue 4): any harmless retreating or passing beast walks through a sanctuary, not only the Walker */;if(zone){enforceSanctuary(e,zone);if(Math.hypot(p.x-zone.x,p.y-zone.y)<zone.radius)continue}const roam=isDungeonRoamer(e,this.area)&&!e.retreating,ox=e.x,oy=e.y;if(!fellIntoHazard&&!e.dead)updatePackMonster(e,lure?.has(e)?lureWorld:packWorld);if(roam&&!this.roamerInBounds(e)){e.x=ox;e.y=oy}if(zone)enforceSanctuary(e,zone);continue}
       if(e.seaKind){this.performanceStats.activeEnemies++;if(!fellIntoHazard&&!e.dead)updateSeaCreature(e,lure?.has(e)?seaLure:seaWorld,dt);continue}
       if(e.encounterGroup&&!this.activatedEncounterGroups.has(e.encounterGroup)){this.activatedEncounterGroups.add(e.encounterGroup);this.performanceStats.encounterActivations++}

@@ -7,9 +7,9 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1149-6f0ad00eced4";
+import { unharmablePerson } from "./townsfolk.js?v=r1164-a1162b07e7ab"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1164-a1162b07e7ab";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
@@ -43,13 +43,24 @@ export const GLYPHS = {
   leech: { name: "Leech", sigil: "♁", color: "#d4495a", text: { melee: "Heal 12% of damage dealt (at least 2% of max health a hit).", tool: "Heal 8% of damage dealt (at least 1.2% of max health a hit).", spell: "Heal 5% of damage dealt (at least 0.8% of max health a hit)." }, hit: { melee: .12, tool: .08, spell: .05 }, floor: { melee: .02, tool: .012, spell: .008 } }, // release 281: floor = share of max health per hit (Tim: "I'm not getting health")
   heavy: { name: "Heavy", sigil: "▼", color: "#b9a37a", text: { melee: "+35% damage, 25% slower, staggers.", tool: "+35% damage, 25% slower, staggers.", spell: "+35% damage, 25% longer recovery." }, mods: { melee: { damage: 1.35, cooldown: 1.25 }, tool: { damage: 1.35, cooldown: 1.25 }, spell: { damage: 1.35, cooldown: 1.25 } } },
   swift: { name: "Swift", sigil: "»", color: "#7fe0a8", text: { melee: "25% faster, -15% damage.", tool: "25% faster, -15% damage.", spell: "30% faster recovery, -15% damage." }, mods: { melee: { damage: .85, cooldown: .75 }, tool: { damage: .85, cooldown: .75 }, spell: { damage: .85, cooldown: .7 } } },
-  volatile: { name: "Volatile", sigil: "✶", color: "#ffd25c", text: { melee: "Kills burst for 6 + 40% of the blow.", tool: "Shots burst on impact for 50%.", spell: "Kills inside the spell burst for 6 + 40%." }, hit: { melee: [1.6, .4], tool: [1.2, .5], spell: [1.6, .4] } },
+  volatile: { name: "Volatile", sigil: "✶", color: "#ffd25c", text: { melee: "Kills burst for 6 + 40% of the blow.", tool: "Shots burst on impact for 35%.", spell: "Kills inside the spell burst for 6 + 40%." }, hit: { melee: [1.6, .4], tool: [1.2, .35], spell: [1.6, .4] } }, // tool share .5 -> .35 (tool balance pass, 2026-12-04: it was in every best tool loadout; strong, no longer mandatory)
   tether: { name: "Tether", sigil: "⊸", color: "#6fd0c4", text: { melee: "Hits slow foes by 40% for 2 s.", tool: "Hits slow foes by 40% for 1.5 s.", spell: "Pulses drag foes toward the centre." }, hit: { melee: 2, tool: 1.5, spell: .35 } },
   still: { name: "Still", sigil: "▢", color: "#cfd6e0", text: { melee: "Hits freeze foes for 0.5 s.", tool: "Hits freeze foes for 0.6 s.", spell: "Pulses freeze foes for 0.4 s." }, hit: { melee: .5, tool: .6, spell: .4 } },
   // 2026-11-14 (CHARGE_GLYPH below): the same rule in every gear host; nothing in a spell or skill.
   "gathered-breath": { name: "Gathered Breath", sigil: "≋", color: "#9fd9e6", text: { melee: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", tool: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each." } },
 };
 export const GLYPH_IDS = Object.keys(GLYPHS);
+// Duplicate glyphs (tool balance pass, 2026-12-04): these rules only ask whether a host holds the glyph (glyphHit's `has`), so a
+// second copy in the same weapon, tool, spell or skill adds nothing. The Arcanum's host card and the socketing message say so.
+// Pierce is not here: its reach, radius and pierce count do add up per copy (hostLoadout). Armor is not a host here: its bonuses add.
+export const DUPLICATE_GLYPH_NOTE = Object.freeze({ ids: Object.freeze(["ignite", "chain", "volatile", "tether", "still"]), hosts: Object.freeze(["melee", "tool", "spell", "skill"]), text: (name) => `A second ${name} adds nothing.` });
+// The notes for a host's glyph list (ids, nulls allowed): one per glyph set more than once that adds nothing again. `host`: "melee",
+// "tool", "spell" (or a spell's id), "skill", "armor". Pure.
+export function duplicateGlyphNotes(glyphs, host) {
+  const D = DUPLICATE_GLYPH_NOTE, h = HOSTS.includes(host) || host === "skill" || host === "armor" ? host : String(host || "").startsWith("skill:") ? "skill" : "spell";
+  if (!D.hosts.includes(h) || !Array.isArray(glyphs)) return [];
+  return D.ids.filter((id) => glyphs.filter((q) => q === id).length > 1).map((id) => D.text(GLYPHS[id].name));
+}
 // The first ten glyphs: the pool ordinary drops have always drawn from (glyphDrop's v1 stream). Frozen, so a seed's drops
 // stay what they were however many glyphs are added after them.
 export const GLYPH_V1_IDS = Object.freeze(["ignite", "chain", "pierce", "echo", "leech", "heavy", "swift", "volatile", "tether", "still"]);
@@ -358,7 +369,8 @@ export function socketGlyph(save, host, index, glyphId) {
   if (glyphId) save.glyphs[glyphId] -= 1;
   list[index] = glyphId || null;
   const lit = host === "armor" ? armorTriads(save).fresh : []; // release 529: an armor triad is discovered as it is set
-  return { ok: true, message: (glyphId ? `${GLYPHS[glyphId].name} set.` : prior ? `${GLYPHS[prior].name} returned to your pack.` : "Socket already empty.") + (lit.length ? ` Triad discovered: ${TRIADS[lit[0]].name}. ${TRIADS[lit[0]].armorText}` : "") };
+  const twice = glyphId && DUPLICATE_GLYPH_NOTE.ids.includes(glyphId) && list.filter((q) => q === glyphId).length > 1 ? duplicateGlyphNotes([glyphId, glyphId], host) : []; // DUPLICATE_GLYPH_NOTE
+  return { ok: true, message: (glyphId ? `${GLYPHS[glyphId].name} set.` : prior ? `${GLYPHS[prior].name} returned to your pack.` : "Socket already empty.") + (twice.length ? ` ${twice[0]}` : "") + (lit.length ? ` Triad discovered: ${TRIADS[lit[0]].name}. ${TRIADS[lit[0]].armorText}` : "") };
 }
 // Release 295 (Tim: "a preset... so that you can save the glyphs that you have on your current... equipment. And then when
 // you get a new piece of gear, you can just apply the preset"): remember a gear host's layout, and set it on whatever is
@@ -404,5 +416,5 @@ export function describeHost(save, host) {
   // Unreleased (Tim's log: triads read "✦ undefined: undefined"): entries resolve through resonanceInfo, which knows triads.
   const resonances = host === "armor" ? triadsOf(l.glyphs).map((id) => ({ id, name: TRIADS[id].name, pair: TRIADS[id].pair, text: TRIADS[id].armorText }))
     : l.resonances.map((id) => resonanceInfo(id) && { id, ...resonanceInfo(id) }).filter(Boolean);
-  return { glyphs: l.glyphs.map((id) => ({ id, name: GLYPHS[id].name, text: GLYPHS[id].text[host] })), resonances };
+  return { glyphs: l.glyphs.map((id) => ({ id, name: GLYPHS[id].name, text: GLYPHS[id].text[host] })), resonances, notes: duplicateGlyphNotes(socketsFor(save, host), host) /* DUPLICATE_GLYPH_NOTE: the host's own sockets */ };
 }

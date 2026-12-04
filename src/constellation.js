@@ -8,18 +8,18 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1149-6f0ad00eced4";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1149-6f0ad00eced4"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1149-6f0ad00eced4";
-import { pairingMods } from "./spell-slots.js?v=r1149-6f0ad00eced4";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1149-6f0ad00eced4";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1149-6f0ad00eced4";
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1149-6f0ad00eced4"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1149-6f0ad00eced4";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1149-6f0ad00eced4"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1149-6f0ad00eced4"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1149-6f0ad00eced4"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1164-a1162b07e7ab"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1164-a1162b07e7ab";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1164-a1162b07e7ab"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1164-a1162b07e7ab";
+import { pairingMods } from "./spell-slots.js?v=r1164-a1162b07e7ab";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1164-a1162b07e7ab";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1164-a1162b07e7ab";
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1164-a1162b07e7ab"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1164-a1162b07e7ab";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1164-a1162b07e7ab"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1164-a1162b07e7ab"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1164-a1162b07e7ab"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -520,6 +520,7 @@ export function awaken(save, slot) {
 function awakenedToolText(item, sentence = false) {
   if (rangedWeapon(item)?.brawlerTool === "great-sweep") return sentence ? "Whatever its blade touches now freezes (with Mirage of Blades, whatever the blades cut); bosses freeze after many touches." : "whatever its blade touches freezes (with Mirage of Blades, the blades too); bosses after many touches";
   if (rangedWeapon(item)?.brawlerTool === "hammerfall") return sentence ? `Clap: ${HAMMER_CLAP.text}.` : `Clap: ${HAMMER_CLAP.text}`;
+  if (rangedWeapon(item)?.cloudfront) return sentence ? "Your own cloud now rains: foes under it are Soaked (lightning chains farther and hits harder on them), puddles carry a bolt to every foe in them, and each tool press also sends a wave of water." : "Rain cloud: your own cloud rains and Soaks foes, puddles carry its bolts, and each tool press also sends a wave";
   return sentence ? "Every shot now fans into three." : "every shot fans into three";
 }
 // The Quandrix Staff's awakening is its own (quandrix-staff.ts QUANDRIX.slam): the held slam replaces the crescent. Every

@@ -7,10 +7,11 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { unharmablePerson } from "./townsfolk.js?v=r1149-6f0ad00eced4"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1149-6f0ad00eced4";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1149-6f0ad00eced4";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1149-6f0ad00eced4"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1164-a1162b07e7ab"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { unharmablePerson } from "./townsfolk.js?v=r1164-a1162b07e7ab"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1164-a1162b07e7ab";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1164-a1162b07e7ab";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1164-a1162b07e7ab"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -152,6 +153,10 @@ export const ECHOES = {
   // tickAnkyloDaze). Taken as every world beast's is: certain on the first kill, or on load for a Wayfarer who has slain it already.
   ankylo: { name: "Eye of the Ankylosaurus", cost: 2, trigger: "pulse", module: "ankyloWhirl",
     text: `Every ${ANKYLO_ECHO.period} s your old gaze confuses the foes within ${ANKYLO_ECHO.radius} tiles for ${ANKYLO_ECHO.seconds} s: they stop attacking you and wander, and some turn on each other. World beasts and bosses shake it off sooner.` },
+  // The Machine Queen (Tim, 2026-12-04): QUEEN_ECHO (machine-queen.ts); echoEvent "hit" etches the mark, hit-cast-passives.ts vulnScale
+  // reads it. Taken as every world beast's is: certain on the first kill, or on load for a Wayfarer who has slain her already.
+  machineQueen: { name: "The Queen's Etching", cost: 2, trigger: "hit", module: "queenClaw",
+    text: `Your hits etch a corroding mark into a foe: +${Math.round(QUEEN_ECHO.taken * 100)}% damage taken per mark, up to ${QUEEN_ECHO.max} marks, for ${QUEEN_ECHO.seconds} s after your last hit (bosses and world beasts: half).` },
 };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as
@@ -462,7 +467,7 @@ export function chopHornVerts(P, rx, ry, yo = 0, out = new Float32Array(48)) {
 }
 
 export function echoEvent(game, event, now, data = {}) {
-  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); return void echoHit(game, now, data.enemy, data.damage); }
+  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
   if (event === "spell") game.passiveCast?.(now); // hit-cast-passives.ts: Arcane Edge, Glyph Mine, Casting Wind, Echoing Cast (with or without Echoes set)
   const save = game.save, p = game.player, eq = activeEchoes(save), world = game.glyphWorld(now), dmg = echoDamage(save), me = centre(p);
   if (!eq.length) return;

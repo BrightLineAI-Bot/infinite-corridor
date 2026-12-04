@@ -10,10 +10,10 @@
 // - Mirage of Blades: the three thrown blades as Standard View draws them (tool-forms.ts sweepBlade: a greatsword, a great
 //   axe and a shuriken), the same outline, size (× MIRAGE.size) and colours, laid flat and spun about the vertical.
 // No allocation per frame; every mesh is inside the triangle budgets the tests check.
-import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1149-6f0ad00eced4';
-import { rangedWeapon } from './items.js?v=r1149-6f0ad00eced4';
-import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1149-6f0ad00eced4';
-import { skinnedGearParts } from './close-view-skins.js?v=r1149-6f0ad00eced4'; // weapon and tool skins (cosmetics.ts), baked once each
+import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1164-a1162b07e7ab';
+import { rangedWeapon } from './items.js?v=r1164-a1162b07e7ab';
+import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1164-a1162b07e7ab';
+import { skinnedGearParts } from './close-view-skins.js?v=r1164-a1162b07e7ab'; // weapon and tool skins (cosmetics.ts), baked once each
 
 const FLOATS = 10; // close-view-models.ts MODEL_FLOATS (position, normal, RGB, alpha); a test pins the two together
 // ---------------------------------------------------------------- the Great Sweep (held gear recipe space)
@@ -114,7 +114,7 @@ export const MIRAGE_BLADE_MODELS = Object.freeze({ mirageSword: mirageModel('gre
 // grip, an iron rim proud of its edge, an iron boss bearing the Watcher's sigil lit blue (0x5aa6ff, lit in close-view-gl.ts)
 // set into a socket, with two inlaid channels of the same light. 94 triangles. Held in the right hand whenever it is equipped, as the Great Sweep (writeCloseViewHeldTool),
 // and the hand's own gear while the tool is used.
-export const STORM_SHIELD_FORM = Object.freeze({ z: .86, radius: .27, thick: .02, rim: .015, boss: .07, inlay: Object.freeze({ socket: .066, at: .165, len: .075, w: .007 }), colors: Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x5aa6ff /* blue, lit (close-view-gl.ts emissive) */, pupil: 0x1d2330, socket: 0x1b1d22, inlay: 0x5ba6ff /* the channels: the sigil's blue a step off (still within close-view-gl.js?v=r1149-6f0ad00eced4's emissive match) */ }) });
+export const STORM_SHIELD_FORM = Object.freeze({ z: .86, radius: .27, thick: .02, rim: .015, boss: .07, inlay: Object.freeze({ socket: .066, at: .165, len: .075, w: .007 }), colors: Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x5aa6ff /* blue, lit (close-view-gl.ts emissive) */, pupil: 0x1d2330, socket: 0x1b1d22, inlay: 0x5ba6ff /* the channels: the sigil's blue a step off (still within close-view-gl.js?v=r1164-a1162b07e7ab's emissive match) */ }) });
 export const HERO_STORM_SHIELD = (() => {
   const F = STORM_SHIELD_FORM, C = F.colors, X = .17, Y = -.25, Z = F.z, R = F.radius;
   return Object.freeze([
@@ -131,12 +131,28 @@ export const HERO_STORM_SHIELD = (() => {
   ]);
 })();
 export const STORM_SHIELD_TRIANGLES = HERO_STORM_SHIELD.reduce((a, p) => a + p.mesh.length, 0) / MESH_FLOATS / 3;
-// 'great-sweep', 'orrery' or 'storm-winder' when that tool is equipped, else ''.
+// The Cloudfront's remote (cloudfront.ts; Tim, 2026-12-04: "a small black rectangular prism about the size and shape of a TV
+// remote control... near its far end one blue jewel on each of its four long faces... it looks like nothing much"): a matte
+// black bar in the recipe (its length along Z from `z[0]` below the grip to `z[1]`, `half` its half-width across Y and half-
+// thickness across X), and four small blue jewels ringing it `jewel.from` below its far end, one proud of each long face, none
+// on the end. The jewels' blue is lit (close-view-gl.ts emissive, as the Storm Winder's sigil). 44 triangles. Held in the right
+// hand whenever it is equipped, as the Storm Winder's shield (writeCloseViewHeldTool); the generic tool emitter is not drawn.
+export const CLOUD_REMOTE_FORM = Object.freeze({ z: Object.freeze([.73, .96]), half: Object.freeze([.017, .032]), jewel: Object.freeze({ from: .03, r: .013, flat: .006 }), colors: Object.freeze({ body: 0x16171a, jewel: 0x5aa6ff }) });
+export const HERO_CLOUD_REMOTE = (() => {
+  const F = CLOUD_REMOTE_FORM, C = F.colors, X = .17, Y = -.25, zc = (F.z[0] + F.z[1]) / 2, hz = (F.z[1] - F.z[0]) / 2, J = F.jewel, jz = F.z[1] - J.from, [tx, ty] = F.half;
+  return Object.freeze([
+    block(X, Y, zc, tx, ty, hz, C.body), // the bar (12)
+    part(ellipsoid(4, 1), X + tx, Y, jz, J.flat, J.r, J.r, C.jewel), part(ellipsoid(4, 1), X - tx, Y, jz, J.flat, J.r, J.r, C.jewel), // the jewels on the two broad faces (16)
+    part(ellipsoid(4, 1), X, Y + ty, jz, J.r * .8, J.flat, J.r, C.jewel), part(ellipsoid(4, 1), X, Y - ty, jz, J.r * .8, J.flat, J.r, C.jewel), // and on the two narrow sides (16)
+  ]);
+})();
+export const CLOUD_REMOTE_TRIANGLES = HERO_CLOUD_REMOTE.reduce((a, p) => a + p.mesh.length, 0) / MESH_FLOATS / 3;
+// 'great-sweep', 'orrery', 'storm-winder' or 'cloudfront' when that tool is equipped, else ''.
 export function closeViewHeldToolKind(save) {
   const w = rangedWeapon(save?.equipment?.secondary);
-  return w?.brawlerTool === 'great-sweep' ? 'great-sweep' : w?.orrery ? 'orrery' : w?.stormWinder ? 'storm-winder' : '';
+  return w?.brawlerTool === 'great-sweep' ? 'great-sweep' : w?.orrery ? 'orrery' : w?.stormWinder ? 'storm-winder' : w?.cloudfront ? 'cloudfront' : '';
 }
-export const HELD_TOOL_TRIANGLES = Object.freeze({ 'great-sweep': GREAT_SWEEP_HELD_TRIANGLES, orrery: ORRERY_HELD_TRIANGLES, 'storm-winder': STORM_SHIELD_TRIANGLES });
+export const HELD_TOOL_TRIANGLES = Object.freeze({ 'great-sweep': GREAT_SWEEP_HELD_TRIANGLES, orrery: ORRERY_HELD_TRIANGLES, 'storm-winder': STORM_SHIELD_TRIANGLES, cloudfront: CLOUD_REMOTE_TRIANGLES });
 // Skins on the held tool (`gear.offhandSkin`): baked once each, within the held tool's own triangles (its share of the hero's
 // reservation is fixed): the Great Sweep's Crystalline stub is its shape; the Orrery's ball and spheres are recoloured.
 const ORRERY_PARTS = Object.freeze([coreMesh, ...moonMeshes].map((mesh) => Object.freeze({ mesh, px: 0, py: 0, pz: 0 })));
@@ -156,8 +172,8 @@ export function writeCloseViewHeldTool(out, offset, gear, limit = out?.length ??
   if (!Object.hasOwn(HELD_TOOL_TRIANGLES, kind) || !finiteSocket(m) || !Number.isSafeInteger(offset) || offset < 0) return offset;
   const need = HELD_TOOL_TRIANGLES[kind] * 3 * FLOATS; if (offset + need > Math.min(out.length, limit)) return offset;
   const ax = Math.hypot(m[0], m[1], m[2]), ay = Math.hypot(m[4], m[5], m[6]), az = Math.hypot(m[8], m[9], m[10]); if (Math.min(ax, ay, az) < 1e-6) return offset;
-  if (kind === 'great-sweep' || kind === 'storm-winder') { // the hero gear transform (close-view-models.ts writeCloseViewHeroGear), scale .82
-    const k = .82, parts = kind === 'storm-winder' ? HERO_STORM_SHIELD : gear.offhandSkin ? skinnedGearParts(HERO_GREAT_SWEEP, 'great-sweep:held', gear.offhandSkin, GREAT_SWEEP_HELD_TRIANGLES, HELD_SKIN_SHAPES) : HERO_GREAT_SWEEP;
+  if (kind === 'great-sweep' || kind === 'storm-winder' || kind === 'cloudfront') { // the hero gear transform (close-view-models.ts writeCloseViewHeroGear), scale .82
+    const k = .82, parts = kind === 'storm-winder' ? HERO_STORM_SHIELD : kind === 'cloudfront' ? HERO_CLOUD_REMOTE : gear.offhandSkin ? skinnedGearParts(HERO_GREAT_SWEEP, 'great-sweep:held', gear.offhandSkin, GREAT_SWEEP_HELD_TRIANGLES, HELD_SKIN_SHAPES) : HERO_GREAT_SWEEP;
     for (const p of parts) for (let i = 0; i < p.mesh.length; i += MESH_FLOATS) { const a = p.mesh;
       const x = (a[i + 2] + p.pz - .79) * k, y = -(a[i] + p.px - .17) * k, z = -(a[i + 1] + .25) * k;
       out[offset++] = m[12] + m[0] / ax * x + m[4] / ay * y + m[8] / az * z; out[offset++] = m[13] + m[1] / ax * x + m[5] / ay * y + m[9] / az * z; out[offset++] = m[14] + m[2] / ax * x + m[6] / ay * y + m[10] / az * z;

@@ -11,9 +11,9 @@
 // loading its section lays the shell over the generated tiles at runtime. A section with no record is exactly as generated.
 // One shell stands at a time (`keep`): the next Turtle's fall fades the old one (its labyrinth's state is dropped), and the next
 // visit to where it lay says so.
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
-import { LABYRINTHS } from "./labyrinths.js?v=r1149-6f0ad00eced4";
-import { coherenceCore, coherenceHub, joinsCore, LETHAL_KINDS } from "./landscape.js?v=r1149-6f0ad00eced4";
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
+import { LABYRINTHS } from "./labyrinths.js?v=r1164-a1162b07e7ab";
+import { coherenceCore, coherenceHub, joinsCore, LETHAL_KINDS } from "./landscape.js?v=r1164-a1162b07e7ab";
 
 export const TURTLE_SHELL = {
   version: 1,

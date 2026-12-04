@@ -1,4 +1,4 @@
-import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1149-6f0ad00eced4";
+import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1164-a1162b07e7ab";
 // Dungeon Monster Pack v1: ten composable creatures built from shared attribute tables.
 //
 // A pack monster is a composition of five reusable parts, each defined once below:
@@ -8,22 +8,23 @@ import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1149-
 // grafts one borrowed attack onto some individuals, so the same ten monsters keep producing
 // new combinations. Nothing here touches the save, the DOM, or randomness: every choice is a
 // pure function of stable ids, so the simulation stays deterministic.
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1149-6f0ad00eced4";
-import { hashSeed, byHash } from "./random.js?v=r1149-6f0ad00eced4";
-import { updateAstralActor } from "./astral-worm.js?v=r1149-6f0ad00eced4";
-import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1149-6f0ad00eced4"; // world-boss pacing (Tim, 2026-11-18)
-import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1149-6f0ad00eced4"; // adventure creatures (Tim, 2026-11-11)
-import { onStegoTailSevered } from "./stego-bait.js?v=r1149-6f0ad00eced4";
-import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1149-6f0ad00eced4";
-import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1149-6f0ad00eced4"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
-import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1149-6f0ad00eced4"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
-import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.js?v=r1149-6f0ad00eced4"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
-import { calmedFoe } from "./ankylo-calm.js?v=r1149-6f0ad00eced4"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
-import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1149-6f0ad00eced4"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1149-6f0ad00eced4"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
-import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1149-6f0ad00eced4"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
-import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1149-6f0ad00eced4"; // ordinary creature behaviour (Tim, 2026-11-14)
-import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1149-6f0ad00eced4"; // squad tactics (Tim, 2026-11-15)
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1164-a1162b07e7ab";
+import { hashSeed, byHash } from "./random.js?v=r1164-a1162b07e7ab";
+import { updateAstralActor } from "./astral-worm.js?v=r1164-a1162b07e7ab";
+import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1164-a1162b07e7ab"; // world-boss pacing (Tim, 2026-11-18)
+import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1164-a1162b07e7ab"; // adventure creatures (Tim, 2026-11-11)
+import { onStegoTailSevered } from "./stego-bait.js?v=r1164-a1162b07e7ab";
+import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1164-a1162b07e7ab";
+import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1164-a1162b07e7ab"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
+import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1164-a1162b07e7ab"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
+import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.js?v=r1164-a1162b07e7ab"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
+import { QUEEN_ATTACKS, QUEEN_START, QUEEN_RUN, installQueenKit, queenFrame, queenTick, queenCan, queenHeading, resetQueenRuntime, queenPoseDefaults } from "./machine-queen.js?v=r1164-a1162b07e7ab"; // the Machine Queen (Tim, 2026-12-04)
+import { calmedFoe } from "./ankylo-calm.js?v=r1164-a1162b07e7ab"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
+import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1164-a1162b07e7ab"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1164-a1162b07e7ab"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
+import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1164-a1162b07e7ab"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
+import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1164-a1162b07e7ab"; // ordinary creature behaviour (Tim, 2026-11-14)
+import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1164-a1162b07e7ab"; // squad tactics (Tim, 2026-11-15)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -350,6 +351,7 @@ export const ATTACK_MODULES = {
   ...PACHY_ATTACKS, // the Pachycephalosaurus (pachy.ts; every other number is in PACHY)
   ...APATO_ATTACKS, // the Earth Apatosaurus and its tree clones (earth-apato.ts; every other number is in APATO and APATO_CLONE)
   ...ANKYLO_ATTACKS, // the Ancient Ankylosaurus (ankylo.ts; every other number is in ANKYLO)
+  ...QUEEN_ATTACKS, // the Machine Queen (machine-queen.ts; every other number is in QUEEN)
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
   ...Object.fromEntries(Object.entries(DUELISTS.attacks).map(([id, A]) => [id, { id, name: A.name, range: [...A.range], cooldown: A.cooldown, windup: A.windup, active: A.active, recover: A.recover, damage: A.damage, los: true, ...(A.jumpable ? { jumpable: true } : {}), tags: ["melee", "blade"], text: A.text }])),
@@ -940,6 +942,15 @@ export const MONSTER_PACK = {
     palette: ["#8a7a5c", "#c9b98e", "#e8e4da", "#3a3226"], render: "ankylo", tags: ["beast", "elder", "dinosaur"],
     lore: "A low, broad dinosaur on four thick legs, older than anything else that walks: its back a shell of bony plates and knobs in earth-brown and sand, spikes along its flanks, a great club at the end of its tail, and over its small eyes long white eyebrows that droop like an old man's. It slams its tail and sends a wave of earth winding along the ground, slings rocks, calls stones down from the sky, raises a boulder and rolls it, rides it or bats it about, leaps and slams its tail three times running, and spins on its tail like a top. It never fights as bones: when it dies it turns to stone where it fell, and while the statue stands nothing near it will fight.",
   },
+  // The Machine Queen (Tim, 2026-12-04): a roaming world beast only (world-beasts.ts WORLD_BEASTS.machineQueen), never an ordinary
+  // creature (unique). Her numbers and pose fields: machine-queen.ts QUEEN; her machine thralls: machine-thralls.ts.
+  machineQueen: {
+    id: "machineQueen", name: "The Machine Queen", epithet: "She Who Remakes", unique: true,
+    stats: [360, 18, 0], form: { scale: 1.55 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: ["queenClaw", "queenGrab", "queenTail", "queenAcid", "queenBlink", "queenFists", "queenFrenzy", "queenChase"], bossAttacks: [],
+    palette: ["#f1ece6", "#b3121f", "#5a0d14", "#2a1416"], render: "machineQueen", tags: ["humanoid", "machine", "elder"],
+    lore: "Tall and slender, she walks like a queen: porcelain-white plates over raw red sinew, a ribbed spine, arms longer than her legs ending in long clawed hands, a bladed tail, and above an eyeless face a tall crest of white plates and spines. Where she walks the creatures change: plates close over them, red light runs in their seams, and they turn on you as her machine thralls. When she fights she drops low and goes feral.",
+  },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
   pachy: {
@@ -1077,6 +1088,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "spinoRex" ? spinoPoseDefaults() : {}),
     ...(kind === "pachy" ? { ...pachyPoseDefaults(), pachyForm: "flesh", pachyShift: 0, pachyArmorLeft: 0, pachyArmorUsed: 0 } : {}),
     ...(kind === "ankylo" ? ankyloPoseDefaults() : {}),
+    ...(kind === "machineQueen" ? queenPoseDefaults() : {}),
   };
   return fields;
 }
@@ -1127,6 +1139,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "wildStego") { enemy.stegoPose = null; enemy.stegoAir = 0; enemy.stegoRoll = 0; enemy.stegoTree = null; enemy.stegoClimb = 0; enemy.stegoClimbDir = null; enemy.stegoSwim = 0; } // a move, a hop or a climb never resumes mid-way; its tail, tail wear and plates are kept
   if (enemy.kind === "spinoRex") { enemy.spinoFossil = enemy.spinoFossil === true; Object.assign(enemy, spinoPoseDefaults(), { spinoFossil: enemy.spinoFossil, spinoShed: enemy.spinoFossil ? 1 : 0 }); delete enemy.spinoArriving; } // a move, a grab or the shed never resumes mid-way; once bone, it stays bone
   if (enemy.spinoHeldBy) delete enemy.spinoHeldBy; // a creature in the Spinosaurus's jaws is let go by a reload
+  if (enemy.kind === "machineQueen") resetQueenRuntime(enemy); // the Machine Queen: no move or hazard resumes; whatever she held is let go
   if (enemy.kind === "ankylo") resetAnkyloRuntime(enemy); // the Ancient Ankylosaurus: no move, boulder or hazard resumes; its heading is kept
   if (enemy.kind === "pachy") resetPachyRuntime(enemy); // the Pachycephalosaurus: no move or hazard resumes; its form, armor time and disguise are kept
   if (enemy.kind === "earthApato" || enemy.kind === "apatoClone") resetApatoRuntime(enemy); else { if (enemy.apatoHeldBy) delete enemy.apatoHeldBy; } // the Earth Apatosaurus: no move, hazard, coil or latch resumes; its saplings are kept
@@ -1563,6 +1576,7 @@ export const BOSS_POISE = {
   wildStego: { hits: [12, 17, 24], guard: 9, breakTime: 2.4 },
   spinoRex: { hits: [13, 18, 25], guard: 9, breakTime: 2.4 },
   pachy: { hits: [12, 17, 24], guard: 9, breakTime: 2.2 },
+  machineQueen: { hits: [14, 19, 27], guard: 10, breakTime: 2.2 }, // the Machine Queen: she staggers, but rarely
   ankylo: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the Ancient Ankylosaurus: a hide like a wall
   nanobotKnight: { hits: [10, 15, 22], guard: 9, breakTime: 2.4 },
   voidWalker: { hits: [12, 17, 24], guard: 10, breakTime: 2.4 },
@@ -1883,6 +1897,7 @@ function endAttack(e, s) {
   if (e.kind === "wildStego") { e.stegoPose = null; e.stegoAir = 0; e.stegoRoll = 0; e.stegoTree = null; e.stegoGrab = null; } // its water, tail, plates and climb are its own state, not the move's
   if (e.kind === "spinoRex") { e.spinoPose = null; e.spinoAir = 0; e.spinoDig = 0; e.spinoGrab = null; } // whatever it held is let go on its next frame (spinoTick: s.spinoHolding)
   if (e.kind === "pachy") { e.pachyPose = null; e.pachyAir = 0; s.windupTotal = 0; }
+  if (e.kind === "machineQueen") { e.queenPose = null; s.windupTotal = 0; } // a hold is let go on her next frame (queenFrame: the grab's guard)
   if (e.kind === "ankylo") { e.ankyloPose = null; e.ankyloSpin = 0; s.windupTotal = 0; if (!e.ankyloRide) e.ankyloAir = 0; } // a ride ends on its next frame (ankyloFrame sets it down)
   if (e.kind === "earthApato" || e.kind === "apatoClone") { e.apatoPose = null; e.apatoNeckReach = 0; e.apatoStepLift = 0; if (e.apatoLash) e.apatoLash.on = false; if (e.apatoBeam) e.apatoBeam.on = false; if (e.apatoWrap) e.apatoWrap.on = false; s.windupTotal = 0; } // whatever it holds is let go on its next frame (apatoTick)
 }
@@ -1901,6 +1916,7 @@ const START = {
   ...TRIKE_START,
   ...PACHY_START, // the Pachycephalosaurus (pachy.ts)
   ...ANKYLO_START, // the Ancient Ankylosaurus (ankylo.ts)
+  ...QUEEN_START, // the Machine Queen (machine-queen.ts)
   ...APATO_START, // the Earth Apatosaurus (earth-apato.ts)
   giantArcs(e, s) { s.tele = { type: "ring", radius: GIANT.arcRange }; e.giantPose = "arcs"; }, // release 397: the arcs' reach, shown while it crackles
   giantShock(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: GIANT.shockRadius }; e.giantPose = "point"; },
@@ -2269,6 +2285,7 @@ const RUN = {
   ...TRIKE_RUN,
   ...PACHY_RUN, // the Pachycephalosaurus (pachy.ts)
   ...ANKYLO_RUN, // the Ancient Ankylosaurus (ankylo.ts)
+  ...QUEEN_RUN, // the Machine Queen (machine-queen.ts)
   ...APATO_RUN, // the Earth Apatosaurus (earth-apato.ts)
   dragonStrafe(e, s, w) {
     const A = ATTACK_MODULES.dragonStrafe, d = s.data, D = DRAGON.strafe;
@@ -4388,6 +4405,7 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "wildStego" && !stegoCan(e, s, w, id)) return false; // STEGO: water, plates, the buck rule, the rare tree
   if (e.kind === "spinoRex" && !spinoCan(e, s, w, id)) return false; // SPINO: bone-only moves, the tail behind it
   if (e.kind === "pachy" && !pachyCan(e, s, w, id)) return false; // PACHY: its forms, the caps, the ambush
+  if (e.kind === "machineQueen" && !queenCan(e, s, w, id)) return false; // QUEEN: the caps
   if (e.kind === "ankylo" && !ankyloCan(e, s, w, id)) return false; // ANKYLO: one boulder, the caps
   if ((e.kind === "earthApato" || e.kind === "apatoClone") && !apatoCan(e, s, w, id)) return false; // APATO: the caps, the beams' saplings, the coil
   if (attack.hurtBelow && !((Number(e.hp) || 0) < (Number(e.maxHp) || 0) * attack.hurtBelow)) return false; // release 708: a heal only once it is hurt
@@ -5113,12 +5131,13 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
   const s = e.pack && e.pack.v === MONSTER_PACK_VERSION ? e.pack : (e.pack = freshPackState()), dt = w.dt;
   if (e.kind === "pachy" && pachyFrame(e, s, w)) return; // the Pachycephalosaurus: its shots, its armor, the rock disguise, its form turns (pachy.ts)
+  if (e.kind === "machineQueen" && queenFrame(e, s, w)) return; // the Machine Queen: her streaks, acid, rings and the grab's guard (machine-queen.ts)
   if (e.kind === "ankylo" && ankyloFrame(e, s, w)) return; // the Ancient Ankylosaurus: its rocks, wave, boulder and lava (ankylo.ts)
   if (e.kind === "earthApato") apatoFx(e, w); // its seeds, roots, hands, rocks, spires, leaves and waves (bounded pools on itself)
   if (e.kind === "apatoClone" && dt > 0 && apatoCloneTick(e, s, w)) return; // a tree clone: its life, its maker, its coil
@@ -5186,6 +5205,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "spinoRex" && spinoTick(e, s, w, p, d)) return; // SPINO: the fossil shed, its prey first, one-off jumps and grabs
   if (e.kind === "triceratops" && !friendlyTriceratops && trikeDuelTick(e, s, w, p, d)) return; // its duels (trike-duel.ts)
   if (e.kind === "pachy" && pachyTick(e, s, w, p, d)) return; // PACHY: its hunger, its prey, its duel
+  if (e.kind === "machineQueen" && queenTick(e, s, w, p, d)) return; // QUEEN: her turn, her escape
   if (e.kind === "ankylo" && ankyloTick(e, s, w, p, d)) return; // ANKYLO: it turns its broad body toward you
   if (e.kind === "earthApato" && apatoTick(e, s, w, p, d)) return; // APATO: its turn, its hold, its duel
   if (def.duelistKin && duelHopStep(e, s, w)) return; // the Gaunt: a hop in flight always lands
@@ -5229,7 +5249,7 @@ export function updatePackMonster(e, w) {
   const hold = def.adventureKin && advHold(e), moved = hold || w.move(e, v.x / m * speed, v.y / m * speed, { phase: !!move.phases });
   s.moveFailed = !moved; if (!moved && !move.phases) w.detour?.(e, speed);
   if (def.duelistKin) s.duelStuck = moved ? 0 : (s.duelStuck || 0) + dt; // the Gaunt: walled in on foot for a while, it hops (duelTick)
-  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
+  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
   if (s.gap > 0) return;
   if (hunting && (e.inRock || !w.los(e, w.player))) return; // move toward the player first; never begin a grab/sky attack from an unseen room (release 437: nor from inside rock; it comes out to you first)
   if (B) { packTokenAttack(e, s, w, B, b, d); return; } // enemy-behaviour.ts: the attack tokens, and the shape of the blow
@@ -6043,6 +6063,8 @@ installApatoKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 // The Ancient Ankylosaurus's module (ankylo.ts) likewise.
 installAnkyloKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, cue: dinoCue, duelReachPoint, duelPair, duelWinner, blowComing: dinoBlowComing,
   woundRival: (w, source, q, amount, weight = 1) => stegoWoundRival(w, source, q, amount, weight), duelReach: DINO_DUEL.spacing.reach, duelGap: DINO_DUEL.spacing.gap, duelSlack: DINO_DUEL.spacing.slack });
+// The Machine Queen's module (machine-queen.ts) likewise.
+installQueenKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 // The Pachycephalosaurus's module (pachy.ts) likewise.
 installPachyKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, duelReachPoint, cue: dinoCue, feeds: dinoFeeds, duelWinner, blowComing: dinoBlowComing, duelPair, prey: stegoPrey,
   woundRival: (w, source, q, amount, weight = 1) => stegoWoundRival(w, source, q, amount, weight), duelReach: DINO_DUEL.spacing.reach, duelGap: DINO_DUEL.spacing.gap, duelSlack: DINO_DUEL.spacing.slack });

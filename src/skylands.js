@@ -27,7 +27,7 @@
 // stands at every stair's foot (SKY_DAIS): paid, it chooses the climb's mode and makes sure of a fight; unpaid, the climb rolls as
 // before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
 // now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
-import { hashSeed, byHash } from "./random.js?v=r1149-6f0ad00eced4";
+import { hashSeed, byHash } from "./random.js?v=r1164-a1162b07e7ab";
 
 export const SKYLANDS = {
   version: 3, /* release 585: 2 = the stone skyway ascent; 587: 3 = floating discs */ macro: 8, chance: .65, minDepth: 14, maxTier: 20, hpPerTier: .6, damagePerTier: .25,

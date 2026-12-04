@@ -23,8 +23,8 @@
 // Save (additive at schema 14, normalised by ensureInfectorMite in freshSave and migrateSave): save.infectorMite =
 //   { v: 1, unlocked: bool (the recipe), find: null | { v, i, rx, ry, state: "waiting" | "opened", x?, y? } },
 // and save.consumables.infectorMite (a whole number, absent until the first one).
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
-import { CRIPPLE, crippleStrength } from "./cripple.js?v=r1149-6f0ad00eced4";
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
+import { CRIPPLE, crippleStrength } from "./cripple.js?v=r1164-a1162b07e7ab";
 
 export const MITE = Object.freeze({
   item: "infectorMite", name: "Infector Mite",

@@ -8,7 +8,7 @@
 // not yet had), because the Corridor meets people out of order; the fifth waits for the Far Sleep and for three earlier
 // meetings. Each meeting is spoken once and remembered in save.lore.ilse (the meetings had, as a string of digits; additive,
 // normalised here). All writing is original to the game. Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
 
 export const ILSE = { chance: .045, minDepth: 3, finalAfter: 3 };
 export const ILSE_MEETINGS = {

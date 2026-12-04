@@ -12,17 +12,17 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
-import { crossingRolled } from "./world.js?v=r1149-6f0ad00eced4";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1149-6f0ad00eced4";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1149-6f0ad00eced4";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1149-6f0ad00eced4";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1149-6f0ad00eced4";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1149-6f0ad00eced4"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1149-6f0ad00eced4"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1149-6f0ad00eced4";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1149-6f0ad00eced4"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { threadFound } from "./threads.js?v=r1149-6f0ad00eced4"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1149-6f0ad00eced4"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
+import { crossingRolled } from "./world.js?v=r1164-a1162b07e7ab";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1164-a1162b07e7ab";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1164-a1162b07e7ab";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1164-a1162b07e7ab";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1164-a1162b07e7ab";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1164-a1162b07e7ab"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1164-a1162b07e7ab"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1164-a1162b07e7ab";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1164-a1162b07e7ab"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { threadFound } from "./threads.js?v=r1164-a1162b07e7ab"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1164-a1162b07e7ab"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -124,6 +124,11 @@ export const RUMOURS = Object.freeze({
   bounds: Object.freeze({ modes: [0, 1], set: "bounds", title: "Boundary stones in the crossings", from: 100,
     open: (save) => !threadFound(save, "bounds").length,
     line: (where) => `Boundary stones in the crossings ${where}, they say, cut with a C and a number, a peeled willow wand laid across each. Somebody's parish ends out there. No parish anybody knows of comes half so far.` }),
+  // 2026-12-04 (story version 12): the Swallows of Withy Fen, told by name and home until its first ring is found (then it is a
+  // quest). Its home lies a thousand sections out, so, as with the Biscuits, only someone standing 500 or more walked out tells it.
+  swallows: Object.freeze({ modes: [0, 1], set: "swallows", title: "Swallows' rings in the crossings", from: 500,
+    open: (save) => !threadFound(save, "swallows").length,
+    line: (where) => `Rings off swallows' legs in the crossings ${where}, they say, each with a leaf of a ringing book folded round it. Swallows, all that way out. Nobody can say what they find to eat.` }),
   // Phase 6 (2.7): from Infinite II, the nearest Revenant horde crossing not yet entered, while the first horde's certain reliquary
   // waits and the pool still holds something to find. Found by the horde's own hash (world-finds.ts nearestHorde).
   // Every offered goal can be completed (2026-11-25): told floor or not (`always`), like the strong lead: the first horde's reliquary
@@ -145,7 +150,7 @@ export const RUMOURS = Object.freeze({
   wonder: Object.freeze({ modes: [0, 1], title: "A wonder",
     line: (w, rx, ry) => `People speak of ${WONDERS.kinds[w.kind].name} ${compassWords(w.rx - rx, w.ry - ry)}, about ${w.d} section${w.d === 1 ? "" : "s"} off.` }),
 });
-export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "crater", "lamplighter", "bells", "washing", "turves", "ribbons", "biscuits", "bounds", "wonder"]);
+export const RUMOUR_ORDER = Object.freeze(["hatchling", "awakening", "horde", "crater", "lamplighter", "bells", "washing", "turves", "ribbons", "biscuits", "bounds", "swallows", "wonder"]);
 // The people whose idle words may become a rumour (by object id; the hamlets' folk and the Listener towns' cooks by kind, in
 // game.ts). Hollis is not one: his talk points the way to the Refuge's farm and quarry (refuge-lands.ts), which a rumour must not hide.
 export const RUMOUR_SPEAKERS = Object.freeze(["vendor-vela", "warden-oren", "keeper-sela", "cairn-keeper", "vendor-iona", "resident-tarn", "vendor-mora", "resident-esh"]);

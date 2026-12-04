@@ -1155,6 +1155,30 @@ BOSS_SONGS.stoneRemembers = {
   dark: { shade: .35, sub: .85, shadow: [1], toll: { every: 4, steps: [5, 13], ints: [13, 18] }, sag: .3, skip: .1 },
   mix: { bed: .9, groove: .8, motion: .5, lead: .8 }, echo: .4, reverb: .65,
 };
+// The Machine Queen (Tim, 2026-12-04: "cold, regal, choral-mechanical menace"): C Phrygian, slow and upright; a choir holding cold
+// open chords over a harpsichord that ticks like a mechanism, a bell struck on the flat second, a low pulse of timpani and frame drum
+// marching in step, and a horn line that rises with ceremony and settles a half-step too low.
+BOSS_SONGS.remaking = {
+  id: "remaking", name: "The Remaking", mood: "cold and regal, a choir sung by a machine",
+  bpm: 64, swing: 0, root: 48, mode: "phrygian", leadOct: 1, pedal: true, boss: true, intensityFloor: .5,
+  pad: "choir", arp: "harpsichord", leads: ["choir", "horn", "choir", "strings"], arpOct: 1,
+  chords: ["1", "2", "1", "7", "6", "2", "7:sus4", "1"],
+  bass: { calm: [[0, "R", 16]], combat: [[0, "R", 2], [2, "R", 2], [4, "R", 2], [6, "5", 2], [8, "R", 2], [10, "R", 2], [12, "7", 4]] },
+  drums: { calm: { timp: "X..............." }, combat: { timp: "X.......X.......", frame: "x.x.x.x.x.x.x.x." }, drive: { timp: "X...X...X...X.x.", frame: "x.x.x.x.x.x.x.x.", tom: "....o.......o..." } },
+  arps: { calm: "0.2.0.2.1.2.0.2.", busy: "0.2.4.2.0.2.4.2." },
+  motifs: {
+    a: [[0, 4, 6], [6, 2, 2], [8, 0, 8], [16, 3, 4], [20, 1, 4], [24, 5, 8]],
+    a2: [[0, 0, 4], [4, 2, 4], [8, 4, 8], [16, 6, 8], [24, 3, 8]],
+    b: [[0, 7, 8], [8, 5, 4], [12, 7, 4], [16, 8, 8], [24, 5, 8]],
+    c: [[0, 6, 6], [6, 3, 2], [8, 2, 8], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  // Overt: the flat second grinds in a cluster under the choir, the strings scrape at the bridge, and the music drops out for two
+  // beats before the cadence, as if the mechanism had stopped to look at you.
+  dissonance: [1], dark: { shade: .5, sub: .8, cluster: 2, pont: 12, drop: 2, vowel: "oo" },
+  mix: { bed: .9, groove: .9, motion: .65, lead: .85 }, echo: .3, reverb: .7,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // Short scored moments, 2-6 s. Played in the current song's key (its tonic pitch class, around middle C), in their own
@@ -1352,6 +1376,8 @@ export const LINER_NOTES = [
     story: "A thick skull used as a drum. Timpani and toms pound out a head-butting rhythm that charges, stops dead and slams again, a low horn bellows over a cello, and the music drops away for a beat before each blow lands." },
   { id: "stoneRemembers", beast: "The Ancient Ankylosaurus", title: "The Stone Remembers", moment: "The Ancient Ankylosaurus rolling its boulder", feel: "awe", menace: "understated",
     story: "Very slow and very old: a tread of timpani like stone footfalls, a bell that tolls as if from under the ground, and a cello and horn whose line keeps winding back to where it began, the way old things remember. Nothing in it hurries, and nothing in it stops." },
+  { id: "remaking", beast: "The Machine Queen", title: "The Remaking", moment: "The Machine Queen as the creatures around her change", feel: "urgent", menace: "overt",
+    story: "Cold and regal, and not quite alive. A choir holds open chords that never warm, a harpsichord ticks under it like a mechanism, and a bell strikes on the flat second. The horn rises like a procession and settles a half-step too low, every time." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];

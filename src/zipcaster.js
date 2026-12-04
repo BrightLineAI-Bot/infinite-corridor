@@ -36,13 +36,13 @@
 //
 // Bounds: fixed pools per Game (game.zipcaster: `rocket.pool` rockets, ROCKET_RAIN drops, `flashes` bursts, a `salvo.max` pick
 // list); nothing allocated per frame apart from Close View's capture closures; everything on the update's dt.
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1149-6f0ad00eced4"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1164-a1162b07e7ab"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
 
 export const ZIPCASTER = Object.freeze({
   name: "Zipcaster", key: "secondary-zipcaster", property: "rockets",
   text: "A wrist launcher that fires little homing rockets. Each shot finds its own foe; every ninth calls a rain of rockets from the sky. Echo glyphs add rockets.",
   damage: 9, // the base of a rocket's power (items.ts RANGED_WEAPONS["secondary-zipcaster"].damage)
-  share: 1.15, // a rocket's share of that power (balance pass 2026-11-30: one rocket a shot sits with the Needle Caster and Hammerfall)
+  share: 1.6, // a rocket's share of that power (balance pass 2026-11-30: 1.15, one rocket a shot with the Needle Caster and Hammerfall; tool balance pass 2026-12-04: 1.6, to the middle of the field: 108 a second to one foe at level 15 was 17th of 26)
   cooldown: .55, // seconds between shots, before the tool's cooldown modifiers
   salvo: Object.freeze({ base: 1, fan: 2, fanShare: .5, perEcho: 1, echoShare: .5, max: 5, spread: .34 }),
   rocket: Object.freeze({ speed: 10.5, turn: 4.2, home: .7, life: 1.5, radius: .22, blast: .62, stun: .12, seek: 9, pool: 16, launch: .35 }),

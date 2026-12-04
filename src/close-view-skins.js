@@ -12,8 +12,8 @@
 // one lit face. Every skin is the same weapon in a different material: same grip, silhouette and reach.
 // The Wraithsteel palette (step 3, `kind: 'iron'`) recolours the same way into blackened iron with smoked edges, and grows small
 // hooked barbs with one lit seam face where the cap leaves room (the same baking, the same caps).
-import { MESH_FLOATS } from './close-view-mesh.js?v=r1149-6f0ad00eced4';
-import { cosmetic } from './cosmetics.js?v=r1149-6f0ad00eced4';
+import { MESH_FLOATS } from './close-view-mesh.js?v=r1164-a1162b07e7ab';
+import { cosmetic } from './cosmetics.js?v=r1164-a1162b07e7ab';
 
 // The game's Close View emissive colours (close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.emissive; a test keeps the two equal). A part in
 // one of these colours is the weapon's own glow.

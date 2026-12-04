@@ -7,14 +7,14 @@
 // Tome keeps the thread as a book. A crossing holds at most one thread piece (`chance`, by seed; `minDepth` from the Refuge).
 // All writing is original to the game. Pure rules: no DOM. Save: save.lore.threads = { threadId: [dungeonId, ...] } (additive,
 // normalised by ensureThreadState).
-import { hashSeed } from "./random.js?v=r1149-6f0ad00eced4";
-import { IDENTITY_FRAME, saveFrame } from "./journey-start.js?v=r1149-6f0ad00eced4";
-import { READING_BANDS, READINGS, READING_ORDER, ARCANA_REGIONS, ARCANA_UNLOCKS, inArcanaHome, regionVersionOf, regionFrame, arcanaHint, readingRegionHint, readingKnown, arcanaHas, ensureArcanaState } from "./lore.js?v=r1149-6f0ad00eced4";
-import { BELLS, bellsRung } from "./bells.js?v=r1149-6f0ad00eced4";
-import { SURVEYOR, surveyorFound } from "./surveyor.js?v=r1149-6f0ad00eced4";
-import { TORN_PAGES, pagesFound } from "./torn-pages.js?v=r1149-6f0ad00eced4";
-import { FAR_REALMS, farDistance } from "./far-realms.js?v=r1149-6f0ad00eced4";
-import { REWARD_CARRIERS, threadReward } from "./quests.js?v=r1149-6f0ad00eced4"; // progression Phase 7: what finishing a thread (or the Second Wayfarer's trail) gives
+import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
+import { IDENTITY_FRAME, saveFrame } from "./journey-start.js?v=r1164-a1162b07e7ab";
+import { READING_BANDS, READINGS, READING_ORDER, ARCANA_REGIONS, ARCANA_UNLOCKS, inArcanaHome, regionVersionOf, regionFrame, arcanaHint, readingRegionHint, readingKnown, arcanaHas, ensureArcanaState } from "./lore.js?v=r1164-a1162b07e7ab";
+import { BELLS, bellsRung } from "./bells.js?v=r1164-a1162b07e7ab";
+import { SURVEYOR, surveyorFound, surveyorReach } from "./surveyor.js?v=r1164-a1162b07e7ab";
+import { TORN_PAGES, pagesFound } from "./torn-pages.js?v=r1164-a1162b07e7ab";
+import { FAR_REALMS, farDistance } from "./far-realms.js?v=r1164-a1162b07e7ab";
+import { REWARD_CARRIERS, threadReward } from "./quests.js?v=r1164-a1162b07e7ab"; // progression Phase 7: what finishing a thread (or the Second Wayfarer's trail) gives
 
 export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025, fourth: .04, fifth: .025 }; // third (release 707): the wave 3 roll, made only where the first two rolls found nothing; fourth (2026-11-04): the wave 4 roll, made only where the first three found nothing (a little likelier: the near band is small and its crossings are mostly spoken for); fifth (2026-11-05): the wave 5 roll, made only where the first four found nothing
 // later: threads written after release 627 (`wave` 2 and on) are rolled separately, only in crossings that hold none of the first
@@ -77,9 +77,21 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // Story version 11 (2026-12-03, the daily narrative pass): the Bounds of Coldmere joins the shared roll of the deep reaches (band
 // `reaches`, 71 walked to FAR_REALMS.start - 1), home south-east, 140 to 200 straight-line (lore.ts ARCANA_REGIONS.sets.bounds),
 // splitting the slots of crossings first entered from then on and adding none; the budget stays 0.12. Crossings pinned at version
-// 0 to 10 roll exactly as before; at version 11 a crossing holds a piece exactly where version 10 would, and only the reaches'
-// shared slots are re-split. Nothing inside 71 walked or past 1000 straight-line changes.
-export const STORY_BUDGET = { version: 11, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12 }, firstTenGivesWay: 4 };
+// 0 to 10 roll exactly as before (threadIn, every region version); at version 11 a crossing holds a piece exactly where version 10
+// would, and only the reaches' shared slots are re-split. Nothing outside the reaches changes: not inside 71 walked, not past 1000
+// straight-line, and not the corners walked 1000 or more yet inside 1000 straight-line (band `deep`, never `reaches`). (Note
+// verified 2026-12-04: the rolls hold as written; the one thing they do not cover is story version 7's certainty, whose band test
+// (threadEligible) reads a thread's own band at any version from 7, so once the Bounds are begun a crossing in the reaches pinned
+// at version 7 to 10 but never yet dressed may hold its certain next stone, as the Ribbons' may since version 9. No crossing
+// already dressed changes: its `threadLot` is kept.)
+// Story version 12 (2026-12-04, the daily narrative pass): the Swallows of Withy Fen joins the shared roll of the far realms (band
+// `beyond`, past FAR_REALMS.start straight-line) at the far threads' weight, 3, home south, 1000 to 1100 straight-line (lore.ts
+// ARCANA_REGIONS.sets.swallows): the second far thread with a home, a quarter turn from the Biscuits' east. It splits the slots of
+// crossings first entered from then on and adds none; the budget stays 0.12. Crossings pinned at version 0 to 11 roll exactly as
+// before; at version 12 a crossing holds a piece exactly where version 11 would, and only the far realms' shared slots are
+// re-split. Nothing inside 1000 straight-line changes. As with every homed thread, once it is begun a far crossing pinned at
+// version 7 to 11 but never yet dressed may hold its certain next ring (threadEligible, above).
+export const STORY_BUDGET = { version: 12, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12, 12: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
@@ -345,6 +357,22 @@ export const THREADS = {
       "The last stone was cut by no mason. The C and the 11 are scratched with a knife, deep and patient, and the wand is laid across. Under it: \"Stone the eleventh and last, set by me, where I sat down. This is where Coldmere ends. Bumped: Lettice Orme, clerk, aged seventy-six, gently, head to the stone, and she did not cry, and was given a penny, so she will mind where we end.\"",
     ],
     ending: "Coldmere walked its bounds every spring and bumped the youngest on each stone, gently, with a penny after, so that someone would mind where the parish ended. Then there were fewer to walk them and fewer to bump, and every spring the stones stood a little farther out, though nobody moved them, until it took two people four days to reach the seventh and one woman all summer to reach the ninth. Lettice Orme, clerk, walked them last, and set the eleventh herself where she sat down. Coldmere ends there now. It is the largest parish there ever was. It has one soul in it, and she knows exactly where it ends." },
+  // The daily narrative pass (2026-12-04, story version 12; docs/narrative-bible.md section 6 item 7): the Swallows of Withy Fen.
+  // A far thread (band `beyond`, past 1000 straight-line) at the far threads' weight, home south, 1000 to 1100 straight-line: the
+  // second far thread with a home, so the Journal, a rumour and the compass can lead to it. A ringer rings the swallows of one barn
+  // for fifty years; when the barn comes down the swallows go on building on its third beam, in the air where it was, and at the
+  // last they take the beam with them to where they winter. Section 1's "made of what is read and remembered" (a place kept up by
+  // the ones who still come back to it) and "density, not matter", none of it said. It does not end on the Wayfarer.
+  swallows: { title: "The Swallows of Withy Fen", band: "beyond", relic: "swallowring", colour: "#c4ccd4", shared: { 12: ["beyond"] }, weight: { 12: 3 },
+    pieces: [
+      "A bird ring, aluminium, no bigger than a fingernail, stamped 4471 and INFORM WITHY FEN. Folded round it, a leaf from a ringing book, ruled in pencil: \"Hale's barn, Withy Fen. 4471, swallow, adult hen, ringed on the nest on the third beam. Five eggs. A warm evening, the cows in. E. Mossop.\" The ring is warm, as if it came off a leg a moment ago.",
+      "A second ring, 5102, the same stamp. The leaf: \"5102, young of 4471, ringed in the nest. 4471 back on the third beam, her fourth summer, the old nest mended with new mud. The Hales have gone to the town and the barn is let to nobody. I have the key, for the swallows. E.M.\"",
+      "A third ring, 5960. \"4471, her seventh summer. Old, for a swallow; few see a third. The fen is drained and the cows are sold and there are hardly flies enough for a wren, and still she comes back fat in April. Wherever she goes for the winter, there must be a great deal to eat. I should like to see it. E.M.\"",
+      "A fourth ring, 6218, its leaf folded and unfolded until it has gone soft as cloth. \"The barn came down in March, for its stone. 4471 came back in April to where the third beam was, eleven feet up, and built on it. I watched her do it. Five eggs. I rang the young from the ladder, set against nothing, and it held me too. I have told nobody. E.M.\"",
+      "A fifth ring, 6630. \"4471 again, her twelfth summer, which nobody would believe, with her young and theirs, nineteen birds, all on the beam. I am too old for the ladder now. I sit in the grass under where the barn was, and they come down beside me and look at me sideways, the way they do. They know the barn by me, I think, and I know it by them, and between us it stays up. E.M.\"",
+      "Overhead, an oak beam, whitewashed, stands eleven feet up on nothing, with a row of mud nests along it and swallows going in and out. Under it in the grass lies a ring worn so thin the number barely shows: 4471. Round it, the book's last leaf: \"They are going early this year, every one of them at once, and I have the feeling they mean to take the beam. Let them. I have the key still, if anybody wants the barn. E. Mossop, ringer.\"",
+    ],
+    ending: "Edie Mossop rang the swallows of Hale's barn at Withy Fen for fifty years and wrote every one in her book. The Hales went to the town, the fen was drained, and the barn came down for its stone, and the swallows came back to the third beam all the same, eleven feet up on nothing, and she rang their young from a ladder set against it. When she was too old for the ladder they came down to her. Then one autumn they went early, all at once, and took the beam. The key to the barn still hangs on its nail by her door, in case anybody wants it." },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
@@ -414,6 +442,7 @@ export const THREAD_GIFTS = Object.freeze({
   ribbons: Object.freeze({ marks: 60, label: "60 marks, her fees, folded in the last card" }), // story version 9: no ability; a little more than the near threads' gift, as it lies 71 or more sections out
   biscuits: Object.freeze({ marks: 100, label: "100 marks, folded in the last paper, for coming" }), // story version 10: no ability; more than the deep reaches' 60, as it lies a thousand sections out
   bounds: Object.freeze({ marks: 70, label: "70 marks, the bounds pennies, in a jar under the last stone" }), // story version 11: no ability; a little more than the Ribbons' 60, as its home lies 140 or more sections out
+  swallows: Object.freeze({ marks: 100, label: "100 marks, in the tin she kept the rings in" }), // story version 12: no ability; the Biscuits' gift, as it too lies a thousand sections out
 });
 export const THREAD_ORDER = Object.keys(THREADS);
 const FIRST_THREADS = THREAD_ORDER.filter((id) => !THREADS[id].wave && !THREADS[id].shared); // the first ten (release 627): what a crossing offered then, it still offers
@@ -565,23 +594,57 @@ export function settleThreadLot(save, dungeonId, quiet = false) {
   if (!quiet) for (const id of threadsAwaiting(save, rx, ry, version)) setThreadDry(save, id, id === held ? 0 : threadDry(save, id) + 1);
   return held;
 }
-// The floor a piece may lie on in `map` (open floor away from the entry), or null when the map takes no piece at all.
+// The floor a piece may lie on in `map` (open floor away from the entry), or null when the map takes no piece at all. The rule
+// every crossing first generated before THREAD_FLOOR keeps (floor version 0).
 export function threadRelicFloor(map) {
   if (!map?.tiles?.length || map.multiLevel || map.arena || map.underwater || map.objects?.some((o) => o.kind === "threadRelic")) return null;
   const w = map.width || 24, entry = map.entry || { x: 4, y: 5 }, taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`));
   const open = map.tiles.filter((t) => !t.blocked && !t.environment && !t.structure && !t.chasm && t.x > 1 && t.y > 1 && t.x < w - 2 && Math.hypot(t.x - entry.x, t.y - entry.y) >= 6 && !taken.has(`${t.x},${t.y}`) && !/water|lava|pit|chasm|canyon|void|Gate/i.test(String(t.kind)));
   return open.length ? open : null;
 }
-// Lays the crossing's piece on open floor away from the entry: the piece found here (read), or the next one not yet found
+// Floor version 1 (2026-12-04; Tim: "If you're pointing at something you always get to where you're going — you don't get a dead
+// end"). Version 0's floor read a tile's name, so a Sunless Chasm (underlands.ts: its whole floor is `chasmLedge`) never held a
+// piece, and it picked among all open floor, so a piece could lie where no step from the entry reaches (across a drop, behind a
+// sealed gate). From version 1 (pinned once, on the crossing's history as `threadFloor`, the first time an ordinary crossing is
+// generated: game.ts generatePinnedDungeon) a piece lies only on floor the Wayfarer walks to from the entry with the real step
+// rules (surveyor.ts surveyorReach: never across lethal ground, a pit or a drop too high to climb, short of a sealed gate), by
+// what the tile is rather than its name: away from the entry if it can be (`far`), plain floor before themed ground, else
+// `near`. A crossing pinned before keeps version 0 exactly. `threadPieceSpot` is the one answer both placement (addThreadRelic,
+// thread-trails.ts settleCrossingThread) and the compass (thread-trails.ts, through game.js?v=r1164-a1162b07e7ab's floor probe) read, so they never disagree.
+export const THREAD_FLOOR = Object.freeze({ version: 1, far: 6, near: 2 });
+const FLOOR_SHUN = /water|lava|pit|void|Gate|Stair/i; // not in water, on a stair or a gate (surveyorReach already shuns lethal kinds and pits)
+export const threadFloorOf = (save, dungeonId) => { const v = Number(save?.consequences?.dungeons?.[dungeonId]?.threadFloor); return Number.isInteger(v) && v > 0 ? v : 0; };
+// The tile the crossing's piece lies on in `map`, or null when the map holds none (pure; seeded per crossing).
+export function threadPieceSpot(map, save, dungeonId) {
+  if (threadFloorOf(save, dungeonId) < 1) { const open = threadRelicFloor(map); return open ? open[hashSeed(`${save?.seed}:threads-at:v1:${dungeonId}`) % open.length] : null; }
+  if (!map?.tiles?.length || map.multiLevel || map.arena || map.underwater || map.objects?.some((o) => o.kind === "threadRelic")) return null;
+  const w = map.width || 24, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: 4, y: 5 }, F = THREAD_FLOOR;
+  const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), reach = surveyorReach(map);
+  const fit = map.tiles.filter((t) => reach.has(t.y * w + t.x) && !t.structure && !t.chasm && t.x > 1 && t.y > 1 && t.x < w - 2 && t.y < h - 2 && !taken.has(`${t.x},${t.y}`) && !FLOOR_SHUN.test(String(t.kind)));
+  const far = (t) => Math.hypot(t.x - entry.x, t.y - entry.y) >= F.far, near = (t) => Math.hypot(t.x - entry.x, t.y - entry.y) >= F.near;
+  const pool = [(t) => far(t) && !t.environment, far, (t) => near(t) && !t.environment, near].map((f) => fit.filter(f)).find((l) => l.length);
+  return pool ? pool[hashSeed(`${save?.seed}:threads-at:f1:${dungeonId}`) % pool.length] : null;
+}
+// Lays the crossing's piece on its floor (threadPieceSpot): the piece found here (read), or the next one not yet found
 // (waiting); nothing when the thread is complete and none was found here. The thread is the crossing's own (threadHeld: its
 // roll, or from story version 7 the begun thread made certain there, THREAD_CERTAIN).
 export function addThreadRelic(map, save, dungeonId) {
-  const open = threadRelicFloor(map); if (!open) return null;
+  const at = threadPieceSpot(map, save, dungeonId); if (!at) return null;
   const id = threadHeld(save, dungeonId); if (!id) return null;
   const T = THREADS[id], found = threadFound(save, id), here = found.indexOf(dungeonId), index = here >= 0 ? here : found.length; if (index >= T.pieces.length) return null;
-  const at = open[hashSeed(`${save.seed}:threads-at:v1:${dungeonId}`) % open.length], read = here >= 0;
+  const read = here >= 0;
   const o = { id: `thread-${id}`, kind: "threadRelic", thread: id, index, relic: T.relic, colour: T.colour, name: `${T.title}${read ? ", read" : ""}`, x: at.x, y: at.y, dungeonId, state: read ? "read" : "waiting", actions: ["read"] };
   (map.objects ||= []).push(o); return o;
+}
+// After the rest of the floor is laid (game.ts loadArea: a cistern's pool, the terrain-hazard pass), a piece the Wayfarer can no
+// longer walk to moves to a spot it can: floor version 1 only (a crossing pinned before keeps its piece where it lay). Returns the
+// piece if it moved, else null.
+export function resettleThreadRelic(map, save, dungeonId) {
+  if (threadFloorOf(save, dungeonId) < 1) return null;
+  const o = map?.objects?.find((q) => q.kind === "threadRelic"); if (!o || !map.tiles?.length) return null;
+  const w = map.width || 24; if (surveyorReach(map).has(Math.round(o.y) * w + Math.round(o.x))) return null;
+  map.objects = map.objects.filter((q) => q !== o); const t = threadPieceSpot(map, save, dungeonId); map.objects.push(o);
+  if (!t) return null; o.x = t.x; o.y = t.y; return o;
 }
 // Reading it. Returns { ok, first, done, title, text, ending, message }.
 export function readThreadRelic(save, o) {
@@ -653,6 +716,7 @@ export const THREAD_TRAILS = Object.freeze({
   ribbons: Object.freeze({ radius: 40, notice: "SENT FOR", unit: "ribbons", lead: "Margery Tull's ribbons, tied where a child came safe" }), // story version 9
   biscuits: Object.freeze({ radius: 40, notice: "SITTING UP", unit: "papers", lead: "The wake papers for Jos Pellow, sealed in black" }), // story version 10
   bounds: Object.freeze({ radius: 40, notice: "BEATING THE BOUNDS", unit: "stones", lead: "The bounds of Coldmere, walked by its last clerk" }), // story version 11
+  swallows: Object.freeze({ radius: 40, notice: "WHERE THEY WINTER", unit: "rings", lead: "Edie Mossop's rings, carried out by her swallows" }), // story version 12
 });
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // Normalises save.lore.trails (thread-trails.ts), save.lore.threadDry (THREAD_CERTAIN) and save.lore.threadGifts when present, in place (types.ts freshSave and
@@ -667,7 +731,7 @@ export function ensureThreadTrails(save) {
       if (!plainObject(t)) continue;
       const n = Math.max(0, Math.floor(Number(t.n)) || 0);
       if (t.none === true) out[id] = { ...t, n, none: true };
-      else if (Number.isInteger(t.rx) && Number.isInteger(t.ry) && typeof t.dungeon === "string" && ORDINARY.test(t.dungeon)) { const { none: _n, ...rest } = t; out[id] = { ...rest, n }; }
+      else if (Number.isInteger(t.rx) && Number.isInteger(t.ry) && typeof t.dungeon === "string" && ORDINARY.test(t.dungeon)) { const { none: _n, floor, ...rest } = t; out[id] = { ...rest, n, ...(Number.isInteger(floor) && floor > 0 ? { floor } : {}) }; } // `floor`: the floor version the crossing was probed at (THREAD_FLOOR)
     }
     lore.trails = out;
   }
