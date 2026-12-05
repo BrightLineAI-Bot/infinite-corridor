@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Perfect Rhythm: double stacks on the beat
+## Release 1169 — Perfect Rhythm: double stacks on the beat
 
 Tim, 2026-12-05: "perfect rhythm can do two stacks instead of one." A charged punch that is both pressed on the beat and let go in its perfect window (the rhythm blow) adds two Perfect Rhythm stacks when it lands; a plain perfect release still adds one. The cap stays 10; the all-damage part (stacks 1–5) still rides every blow the Wayfarer lands, the held Cyclone Heel's spins included, and the fists-only part (6–10) only the punches. Measured with the rhythm bench (weapons harness, 50 fps, level 15, one foe): rhythm play reaches 5 stacks at 3.2 s (was 5.5 s) and the cap at 6.6 s (was 11.2 s), 1,285/s over 20 s (was 1,230) and 1,382/s over 60 s (was 1,364); with three Gathered Breath 1.5 s / 3.3 s (was 2.7 s / 5.6 s), 2,678/s and 2,768/s (were 2,624 and 2,750). Mashing (624/s) and plain perfect charges (706/s, 791/s) are unchanged.
 
