@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1178 (this merge, #850); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1179 (this merge, #851); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1179 | Claude | claude/spells-split-3 / #851 | Spells split part 3 | Merged (#851); preview follows. |
 | 1178 | Claude | claude/lantern-wards / #850 | The Lantern Wards (landscape version 34) | Merged (#850); preview follows. |
 | 1177 | Claude | claude/spell-fixes / #849 | Spell fixes and boosts | Merged (#849); preview follows. |
 | 1176 | Claude | claude/atlas-split / #848 | Atlas split, part 1: travel and waypoints | Merged (#848); preview follows. |
