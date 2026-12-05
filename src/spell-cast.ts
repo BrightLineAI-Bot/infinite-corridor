@@ -8,10 +8,10 @@
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
 import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
-import { AIM_MARK, AUTO_AIM, mapWidth, projectileDirection } from "./tool-kit.ts";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
 import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.ts";
 import { CRIPPLE } from "./cripple.ts";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexFoeCut, vortexHeal } from "./cripple-spells.ts";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.ts";
 import { FIRE_BURST } from "./tool-forms.ts";
 import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.ts";
 import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.ts";
@@ -110,6 +110,18 @@ export function castSpellEffect(game, spellId = null) {
   game.message = `${spell.name} answers.`;
   return true;
 }
+// Echo on a spell that throws shots (Fire Burst, Kneecapper; spell fixes, Tim 2026-12-05: "make Echo work as on the other
+// spells"): as a placed spell's Echo recasts it once it has ended (castSpellEffect: `delay` its lifetime, at echoPlan's share),
+// each shot from `from` on is thrown again (tool-kit.ts echoShotTimers, from where she stands, the same way) once it has flown
+// its course: its own life plus the plan's delay, at the plan's share (50%, 75% with two Echo glyphs, all of it with
+// Afterimage). A Kneecapper copy lays its Cripple at that share of the strength. One copy a shot (a spell's plan has one).
+export function echoSpellShots(game, glyphs, from, now) {
+  const plan = echoPlan(glyphs); if (!plan) return 0; const list = game.projectiles, end = list.length; let n = 0;
+  for (let i = Math.max(0, from); i < end; i++) { const q = list[i], lead = Math.max(0, Number(q.life) || 0) * 1000;
+    for (const c of plan.copies) { const at = { ...plan, copies: [{ delay: lead + c.delay, share: c.share }] };
+      echoShotTimers(game, q, at, now, q.kneecap ? { kneecap: { ...q.kneecap, power: q.kneecap.power * c.share } } : undefined); n++; } }
+  return n;
+}
 // Release 547 (tool-forms.ts FIRE_BURST): a fan of cinder shells toward the lock, else the nearest foe in reach, else the way
 // you face; each bursts (the projectile detonation) where it lands or on the first foe it meets.
 export function castFireBurst(game, spell, cds, key, now = game.lastUpdateNow || 0) {
@@ -122,6 +134,7 @@ export function castFireBurst(game, spell, cds, key, now = game.lastUpdateNow ||
   for (let i = 0; i < F.count; i++) { const a = (F.count > 1 ? i / (F.count - 1) - .5 : 0) * F.spread, c = Math.cos(a), sn = Math.sin(a);
     game.projectiles.push({ id: `fire-burst-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, x: cx + d.x * .3, y: cy + d.y * .3, dx: d.x * c - d.y * sn, dy: d.x * sn + d.y * c, speed: F.speed, life: F.reach * glyphs.mods.range / F.speed, damage, damageType: "magic", path: "grenade", age: 0, hits: {}, blastRadius: spell.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, fireBomb: true }); }
   centerShell=game.projectiles[game.projectiles.length-Math.ceil(F.count/2)];
+  echoSpellShots(game, glyphs, game.projectiles.length - F.count, now); // Echo (spell fixes, 2026-12-05): the fan again once it has landed
   cds[key] = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   game.recordCastVisual(spell.id,{},'cast',{origin:{x:centerShell.x,y:centerShell.y},target:{x:centerShell.x,y:centerShell.y},aim:d,sourceId:centerShell.id});
   echoEvent(game, "spell", now); game.message = `${spell.name}!`;
@@ -141,24 +154,40 @@ export function castCrippleVortex(game, spell, cds, key, now = game.lastUpdateNo
   if ((cds[key] || 0) > 0) { game.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
   if (!game.payCast(spell)) return false;
   const V = CRIPPLE_VORTEX, was = game.crippleVortex, radius = V.radius * game.glyphLoadout("spell", spell.id).mods.radius;
-  game.crippleVortex = { v: V.v, left: V.duration, dur: V.duration, trickle: was ? was.trickle : 0 /* the first stack at once */, power: Math.min(V.maxPower, game.spellPower(spell, "stamina") * game.spellMul(spell) * V.perStack), radius, healSec: was?.healSec, healGiven: was?.healGiven || 0 };
+  // Swift (spell fixes, 2026-12-05: it was a pure loss here, the aura's cooldown already shorter than its life): the spell's
+  // cooldown multipliers run its clocks instead, as they run every other spell's: the pulses come `every` s apart, and the
+  // stacks they lay are as much stronger as the pulses are quicker (a foe's Cripple ticks on its own clock, so the strength
+  // stands in for it). Heavy, the Pairing and armor scale them the same way (Heavy slows them).
+  const every = vortexEvery(spell.cooldown > 0 ? game.spellCooldownFor(spell) / spell.cooldown : 1), tempo = V.trickle.every / every;
+  game.crippleVortex = { v: V.v, left: V.duration, dur: V.duration, trickle: was ? Math.min(was.trickle, every) : 0 /* the first pulse at once */, power: Math.min(V.maxPower, game.spellPower(spell, "stamina") * game.spellMul(spell) * V.perStack * tempo), radius, every, healSec: was?.healSec, healGiven: was?.healGiven || 0 };
   cds[key] = game.spellCooldownFor(spell); echoEvent(game, "spell", now);
   game.message = was ? "The vortex turns on, renewed." : "A vortex of rot turns round you.";
   return true;
 }
 // The share a foe's blow loses to the aura (0 without it, or for a foe outside it).
 export function vortexCut(game, e) { const r = game.crippleVortex; if (!r || !e || e.isPlayer || !(r.left > 0)) return 0; const p = game.player; return inVortex(e, p.x + .5, p.y + .45, r.radius || CRIPPLE_VORTEX.radius) ? vortexFoeCut(e, staggerClass(e)) : 0; }
-// Per frame, after the Cripple ticks (tickGlyphs): the trickle of stacks, the leech, the clock. Nothing allocated.
+// Per frame, after the Cripple ticks (tickGlyphs): the trickle's pulses, the leech, the clock. Nothing allocated but a pulse.
 export function tickCrippleVortex(game, dt, now) {
   const r = game.crippleVortex; if (!r) return; const V = CRIPPLE_VORTEX, p = game.player;
   if (!(p.hp > 0) || !(r.left > 0)) { game.crippleVortex = null; return; }
-  const cx = p.x + .5, cy = p.y + .45, R = r.radius || V.radius; r.trickle -= dt; const lay = r.trickle <= 0; if (lay) r.trickle += V.trickle.every; if (r.trickle <= 0) r.trickle = V.trickle.every;
-  let dealt = 0, laid = 0;
+  const cx = p.x + .5, cy = p.y + .45, R = r.radius || V.radius, every = r.every > 0 ? r.every : V.trickle.every; r.trickle -= dt; const lay = r.trickle <= 0; if (lay) r.trickle += every; if (r.trickle <= 0) r.trickle = every;
+  let dealt = 0;
   for (const e of game.enemies) { if (e.dead || e.isPlayer || e.farBelow || !inVortex(e, cx, cy, R)) continue;
-    dealt += Number(e._crippleDealt) || 0;
-    if (lay && laid < V.trickle.foes && game.miteFoeOk(e)) { game.crippleFoe(e, V.trickle.stacks, r.power); laid++; } }
+    dealt += Number(e._crippleDealt) || 0; }
+  if (lay) vortexPulse(game, r, cx, cy, R);
   const heal = Math.min(vortexHeal(r, dealt, game.save.maxHp || 60, now), Math.max(0, (game.save.maxHp || 60) - p.hp)); if (heal > 0) p.hp += heal;
   r.left -= dt; if (!(r.left > 0)) { game.crippleVortex = null; game.message = "The vortex unwinds."; }
+}
+// One pulse of the aura (spell fixes, 2026-12-05): a spell blow like any other (game.effects, glyphHost "spell", so updateEffects
+// lands it and every on-hit glyph rides on it) whose hit lays the trickle's stacks (game.ts, `cripple`: at most `foes` foes, as
+// the trickle always did). Echo: a second pulse `echoGap` s later at echoPlan's share, laying stacks of that share's strength.
+// `vortexPulse`: drawn by drawCrippleSpells, and never counted as a lingering field or a spell running (game.ts ownSpellFx).
+export function vortexPulse(game, r, x, y, radius) {
+  const T = CRIPPLE_VORTEX.trickle, pulse = { id: `spell-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, kind: "cripple-vortex", vortexPulse: true, x, y, life: T.life, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(vortexBlow(r.power, r.every))), pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: "cripple-vortex", cripple: { stacks: T.stacks, power: r.power, foes: T.foes, laid: 0 } };
+  game.effects.push(pulse);
+  const plan = echoPlan(game.glyphLoadout("spell", "cripple-vortex"));
+  if (plan) for (let i = 0; i < plan.copies.length; i++) { const c = plan.copies[i]; game.effects.push({ ...pulse, id: `${pulse.id}-echo${i ? i + 1 : ""}`, hits: {}, delay: T.echoGap * (i + 1) + c.delay / 1000, damage: Math.max(1, Math.round(pulse.damage * c.share)), echo: true, cripple: { ...pulse.cripple, power: r.power * c.share, laid: 0 } }); }
+  return pulse;
 }
 // Kneecapper: one lobbed ball (path "grenade", `lob`: it flies over foes) bursting where it lands; the burst lays the stacks.
 export function castKneecapper(game, spell, cds, key, now = game.lastUpdateNow || 0) {
@@ -171,6 +200,7 @@ export function castKneecapper(game, spell, cds, key, now = game.lastUpdateNow |
   if (foe) game.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
   const power = game.spellPower(spell, "stamina") * game.spellMul(spell);
   game.projectiles.push({ id: `kneecapper-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, x: cx, y: cy, dx: d.x, dy: d.y, speed: dist / flight, life: flight, lobSpan: flight, damage: Math.max(1, Math.round(power)), damageType: "magic", path: "grenade", lob: true, age: 0, hits: {}, blastRadius: K.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, kneecap: { stacks: K.stacks, power: Math.min(CRIPPLE.maxPower, power * K.perStack) } });
+  echoSpellShots(game, glyphs, game.projectiles.length - 1, now); // Echo (spell fixes, 2026-12-05): the ball again once it has burst
   cds[key] = game.spellCooldownFor(spell); echoEvent(game, "spell", now); game.message = `${spell.name}!`;
   return true;
 }
@@ -192,7 +222,7 @@ export function launchOrbit(game, timedOut = false, now = game.lastUpdateNow || 
   const t = game.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : game.meleeTargetWithin(ORBIT.reach)?.e, d = foe ? projectileDirection(foe.x - p.x, foe.y - p.y, p.facing) : projectileDirection(game.save.lastAim?.x || 0, game.save.lastAim?.y || 0, p.facing);
   const at = foe ? { x: foe.x + .5, y: foe.y + .45 } : { x: cx + d.x * ORBIT.reach, y: cy + d.y * ORBIT.reach };
   if (foe) game.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-  o.flight = { x: cx, y: cy, tx: at.x, ty: at.y, radius: L.radius, perfect: L.perfect, damage: Math.max(1, Math.round(power * L.share)), rr: !timedOut && (orbitPerfect(held) || orbitCharge(held) >= RAPID_RELOAD.orbitFill) ? chargedRelease(game) : 0 }; // Rapid Reload: a charged launch
+  o.flight = { x: cx, y: cy, tx: at.x, ty: at.y, radius: L.radius * glyphs.mods.radius /* Pierce (spell fixes, 2026-12-05): +30% radius, as on every spell */, grow: glyphs.mods.radius, perfect: L.perfect, damage: Math.max(1, Math.round(power * L.share)), rr: !timedOut && (orbitPerfect(held) || orbitCharge(held) >= RAPID_RELOAD.orbitFill) ? chargedRelease(game) : 0 }; // Rapid Reload: a charged launch
   if (!o.essence) cds["spell:orbit-volley"] = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown); // Essence Walk: orbs gathered for stamina leave the cooldown running as it was
   game.message = timedOut ? "The orbs go on their own." : L.perfect ? "A perfect volley!" : "The volley flies.";
   return true;
@@ -209,7 +239,7 @@ export function tickOrbit(game, dt, now = game.lastUpdateNow || 0) {
   const burst = { id: `spell-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, kind: "orbit-volley", x: f.x, y: f.y, life: .3, radius: f.radius, pulse: 99, untilPulse: 0, damage: f.damage, pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: "orbit-volley", rr: f.rr || 0 };
   game.effects.push(burst); if (o.recast) game.effects.push(recastBurst(burst)); // Echoing Cast
   { const plan = echoPlan(game.glyphLoadout("spell", "orbit-volley")); if (plan) game.effects.push({ ...burst, id: burst.id + "-echo", hits: {}, delay: .2, damage: Math.max(1, Math.round(burst.damage * plan.share)), echo: true }); } // release 503: Echo bursts the ball again
-  if (f.perfect) { const V = ORBIT.vortex; game.effects.push({ ...burst, id: burst.id + "-vortex", kind: "gravity-well", radius: V.radius, life: V.life, pulse: V.pulse, untilPulse: V.pulse, damage: Math.max(1, Math.round(f.damage * V.share)), hits: {} }); }
+  if (f.perfect) { const V = ORBIT.vortex; game.effects.push({ ...burst, id: burst.id + "-vortex", kind: "gravity-well", radius: V.radius * (Number(f.grow) > 0 ? f.grow : 1) /* Pierce */, life: V.life, pulse: V.pulse, untilPulse: V.pulse, damage: Math.max(1, Math.round(f.damage * V.share)), hits: {} }); }
   game.orbit = null;
 }
 export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0) {

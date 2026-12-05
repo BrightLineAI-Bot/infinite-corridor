@@ -463,7 +463,7 @@ export function drawCleaverRushBlade(ctx, game, s, lift = 0) {
 // `gate` points put in (scaled in linearly below that). Focus 1, the starting value, adds exactly nothing. Recasting while it
 // runs sets it back to the full `seconds` (it never stacks). It does not count as "a spell running" (Spellblade, Charged Air),
 // so a Might build gains nothing through those passives either. `sparks` bounds the hit flashes drawn (a fixed ring).
-export const IMBUE = { seconds: 20, focus: .3, magic: .18, gate: 100, sparks: 8, sparkLife: .3 };
+export const IMBUE = { seconds: 20, focus: .3, magic: .18, gate: 20 /* 100 before the spell boosts (Tim, 2026-12-05): the magic-bonus share whole by Focus 21 */, sparks: 8, sparkLife: .3 };
 // The aura, motes and hit flashes (drawBrawlerAuras): crimson with a dark edge.
 export const IMBUE_COLORS = { glow: "#d4143a38", rim: "#ff2e4d", edge: "#2a0610", mote: "#ff5a6e", spark: "#ff3a55" };
 const IMBUE_RIM = [[IMBUE_COLORS.edge, 3.5], [IMBUE_COLORS.rim, 1.5]], IMBUE_RAYS = [[IMBUE_COLORS.edge, 4], [IMBUE_COLORS.spark, 2]]; // dark under, red over

@@ -101,6 +101,10 @@ export function chargeWindowScale(save) { const n = chargeGlyphCount(save), W = 
 const windowK = (k) => Math.max(1, Math.min(CHARGE_GLYPH.window.cap, Number(k) || 1));
 export const perfectLo = (lo, hi, k = 1) => { const w = windowK(k); return w === 1 ? lo : Math.max(0, (lo + hi) / 2 - (hi - lo) / 2 * w); }; // none set: the table's own edges, exactly
 export const perfectHi = (lo, hi, k = 1) => { const w = windowK(k); return w === 1 ? hi : (lo + hi) / 2 + (hi - lo) / 2 * w; };
+// Whether glyph `id` may be set in `host` ("melee", "tool", "armor", a spell's id or "skill:<id>"). Gathered Breath works only in
+// gear (CHARGE_GLYPH.hosts): a spell or skill socket is not offered it (spell fixes, Tim 2026-12-05: "if it is not meant for
+// spells... stop offering it in spell sockets"); one a save already holds there stays and may be taken out. Pure.
+export const glyphFitsHost = (id, host) => id !== CHARGE_GLYPH.id || CHARGE_GLYPH.hosts.includes(host);
 // Glyph dust to inscribe a glyph.
 export const glyphDustCost = (id) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.dust : DUST_PER_GLYPH;
 // Release 295 (Tim, 2026-10-22: "a glyph setting for the armor... movement or traversal... attack speed... dodges... cost less
@@ -363,6 +367,7 @@ export function socketGlyph(save, host, index, glyphId) {
   if (!list || index < 0 || index >= list.length) return { ok: false, message: "That socket does not exist." };
   if (glyphId && !GLYPHS[glyphId]) return { ok: false, message: "Unknown glyph." };
   if (glyphId && (host === "melee" || host === "tool" || host === "armor") && !socketOpen(save, index)) return { ok: false, locked: true, message: FIFTH_SOCKET.hint }; // 2026-11-30: the fifth socket waits for 1,000 sections out
+  if (glyphId && !glyphFitsHost(glyphId, host)) return { ok: false, message: `${GLYPHS[glyphId].name}: ${GLYPHS[glyphId].text[String(host).startsWith("skill:") ? "skill" : "spell"]}` }; // glyphFitsHost
   if (glyphId && !(save.glyphs[glyphId] > 0)) return { ok: false, message: `No ${GLYPHS[glyphId].name} glyph to set.` };
   const prior = list[index];
   if (prior) save.glyphs[prior] += 1; // glyphs always come back out intact
