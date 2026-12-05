@@ -47,7 +47,7 @@ function applyFallenTreeCrossings(map) {
     }
   }
 }
-import { ensureSlots, slotted, pairingMods, slotReadiness, slotLabel, frameForm, slotTool, CASTABLES, availableCastables, SLOTS, SLOT_ACTIONS, toggleLantern } from "./spell-slots.ts";
+import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier } from "./stages.ts";
@@ -76,7 +76,7 @@ import {
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
 import { ensurePerceptionInPlace, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
-import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
@@ -101,10 +101,10 @@ import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPA
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
 import { emberMeleeScale } from "./constellation.ts"; // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, riftStep, riftStepAimed, riftAimResolve, RIFT_AIM_PLAY, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
+import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
-import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, skillGlyphMods, normalizeSockets } from "./glyphs.ts";
+import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
 import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.ts";
@@ -204,13 +204,13 @@ import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts"
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
-import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields, cloneEchoes } from "./late-spells.ts";
+import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, edgeArm, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -231,6 +231,9 @@ import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirecti
 export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
 import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
 import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
+import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
+import { AERIAL, RIFT_FLASH, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
+export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
 import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
 import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.ts"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
@@ -239,7 +242,6 @@ import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePe
 import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
-const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
@@ -268,7 +270,6 @@ export function shiftClocks(game, d) {
 // take the cost below zero, so a dodge gave stamina back. It never costs less than DODGE_COST.min (at the glyph cap it is 6).
 // Tim, 2026-11-05 ("I need infinite dodge"): `min` 0 (was 1.5): enough reduction makes a dodge free, never a refund.
 export const DODGE_COST = { base: 15, min: 0 };
-export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 export const EQUIPMENT_CAPACITY = 60;
 // Tim, 2026-11-30 (skylands.ts SKY_ISLES): a Skyland on islands. The round under way (history.skyWave) is placed on its own island, so
 // a reload mid-run finds the round it left (its fallen restored from the area's record by id); a cleared run opens the chest
@@ -3335,7 +3336,7 @@ export const FALL_RESCUE = { rift: "Rift Step tears you out of the fall onto the
 // never lifts) — and the Wayfarer walks, jumps and lands there as on ground. Cast falling, it stops the fall where it is and its
 // damage counts afresh from there. When it ends the fall goes on from the held height under FALL (lethal stays lethal). At most
 // APERTURE_SKILLS["aerial-step"].airCasts casts between touches of real ground (`aerialCasts`; standing on air is not ground).
-export const AERIAL = { capped: "Aerial Step answers only twice before your feet touch ground.", caught: "Aerial Step catches you and holds you level." };
+// Its messages (AERIAL) and the catch at a cast (aerialCast) live in spell-skills.ts (spells split, part 3).
 // QA 926: how a death on lethal ground is named on waking ("<words> — recovered at ..."), by the tile it took the Wayfarer on:
 // its mark first (a glacier's crevasse, a lunar rille or a marrowworks sump, all lethal `abyss`; a chasm's `canyon` open to the stars), then its kind,
 // then the water kinds; `other` for anything else lethal. Before, every hazard but the canyon said "Lost beneath the water".
@@ -5036,13 +5037,7 @@ export class Game {
   aerialHeld() { const f = this.fall; return !!f && Number.isFinite(f.hold) && this.aerialActive() && this.fallApplies() && f.z <= f.hold + 1e-6; }
   // The level the held air counts as for stepping (canStep's airElev), or null.
   aerialFloor() { return this.aerialHeld() ? Math.floor(this.fall.z + 1e-6) : null; }
-  // At a cast: one more this airtime; in a fall, the fall stops where it is and counts afresh from there.
-  aerialCast() {
-    const a = this.save.magicSkills.active; this.aerialCasts = (this.aerialCasts || 0) + 1;
-    { const gl = this.glide; if (gl && this.area === "overworld" && this.fallApplies() && Number.isFinite(gl.z)) { this.glide = null; this.fall = { z: gl.z, vz: 0, from: gl.z, scale: tileLiftScale({ canopy: !!this.map?.canopy }), t: 0 }; } } // a great tree's freefall (or glide) is caught too: the held air takes over from it (glideHome stays: it ends when the feet touch ground)
-    const f = this.fall && this.fallApplies() ? this.fall : null;
-    if (f) { f.hold = f.z; f.vz = 0; f.from = f.z; f.t = 0; delete f.rollT; a.hold = f.z; } else a.hold = this.playerLevel();
-  }
+  aerialCast() { return aerialCast(this); } // at a cast: one more this airtime, and a fall held where it is (spell-skills.ts)
   // FALL, for Close View's falling pose: is this a fall from FALL.pose levels or more over the ground below, and how long until it lands
   // there (ms, at the fall's speed; the ground under the Wayfarer now)? Read only. Never while Aerial Step holds it.
   fallPoseDue() { const f = this.fall; return !!f && this.fallArea() && !this.aerialHeld() && f.from - this.elevationHere(this.player.x, this.player.y) >= FALL.pose; }
@@ -5160,55 +5155,12 @@ export class Game {
   riftAimWanted() { return this.riftAimView ? !!this.riftAimView() : closeViewShowing(this); } // which view picks the point (main.ts worldtap: Close View's surface pick, else the standard view's tile); both aim since 2026-11-13
   riftAimArmed() { return !!this.riftAim && this.riftAim.left > 0; }
   riftReach() { return riftReachOf(this.save); }
-  armRiftAim(now = this.lastUpdateNow || 0) {
-    if (this.riftAimArmed()) { const P = this.riftAimPreview(now, true); this.riftAim = null; const ok = P?.ok ? riftStepAimed(this, now, P, P.air) : riftStep(this, now); if (ok) this.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move
-    if (!riftStepReady(this)) return false;
-    this.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; this.message = RIFT_AIM.armed; this.riftAimPreview(now, true); return false; // armed, not cast
-  }
-  // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
-  // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
-  // the reach, or one the step cannot take, is met as far along its line as the step can go; the ring marks where it landed.
-  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) {
-    if (!this.riftAimArmed()) return false;
-    this.riftAim = null; this._riftTarget = { x, y, air: Number.isFinite(air) ? air : null };
-    const ok = this.castCost(this.activateApertureSkill("rift-step")); this._riftTarget = null;
-    const p = this.player, mx = ok ? p.x + .5 : x, my = ok ? p.y + .75 : y; // landed: the ring where the feet are now
-    this.riftAimMark = { x: mx, y: my, z: ok ? null : Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
-    return true;
-  }
-  // RIFT_AIM_PLAY: the reticle while the aim is armed: where a step would land now (`riftAim.preview`: the feet's point, its air
-  // height, ok), toward the drag from the held button (`riftAim.drag`: a world direction, its length the share of the reach) or
-  // else the way the Wayfarer moves or faces, at the full reach. Worked out again at most every previewEvery seconds (`force`: now).
-  riftAimPreview(now = this.lastUpdateNow || 0, force = false) {
-    const A = this.riftAim; if (!A) return null;
-    if (!force && A.preview && A.due > 0) return A.preview;
-    A.due = RIFT_AIM_PLAY.previewEvery;
-    const p = this.player, d = A.drag || this.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = this.riftReach() * share;
-    const c = riftAimResolve(this, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now), P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null });
-    if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = p.x + .5 + d.x / m * reach; P.y = p.y + .75 + d.y / m * reach; P.ok = false; P.air = null; }
-    return P;
-  }
-  // One frame of the armed aim (game.update): the drag from the held button steers the reticle; letting the button go after a
-  // drag takes the step to it (a let-go with no drag leaves the aim armed for a tap, as before). `basis`: the view's screen axes
-  // in world terms ({ rx, ry, ux, uy }: screen right and screen up), for the drag.
-  tickRiftAim(dt, input, now) {
-    const A = this.riftAim; if (!A || !(A.left > 0)) return;
-    A.due -= dt;
-    if (A.action && A.held) {
-      if (input?.held?.(A.action) === true) {
-        const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
-        else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = this.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }
-      } else { A.held = false; if (A.drag) { const P = this.riftAimPreview(now, true); if (P?.ok) { this.placeRiftAim(P.x, P.y, now, null, P.air); return; } A.drag = null; this.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // nowhere that way: red, and the aim stays for a tap
-    }
-    if (A.due <= 0) this.riftAimPreview(now, true);
-  }
-  // The reticle's way with no drag: the way the Wayfarer moves; standing still, where Close View looks (closeViewAimYaw, so the
-  // reticle is in front of the camera), else the way they last moved or aimed (riftStep's own).
-  riftAimAhead() {
-    const p = this.player; if (this.movingNow && p.lastMoveVector && Math.hypot(p.lastMoveVector.x, p.lastMoveVector.y) > .1) return p.lastMoveVector;
-    if (this.riftAimWanted()) { const yaw = this.riftAimYaw ? Number(this.riftAimYaw()) : closeViewAimYaw(); if (Number.isFinite(yaw)) { const v = this._riftAhead || (this._riftAhead = { x: 0, y: 0 }); v.x = Math.cos(yaw); v.y = Math.sin(yaw); return v; } }
-    return p.lastMoveVector || this.save.lastAim || { x: 0, y: 1 };
-  }
+  // Rift Step's aim (armed, placed, its reticle, a frame of it, its way ahead): src/spell-skills.ts (spells split, part 3).
+  armRiftAim(now = this.lastUpdateNow || 0) { return armRiftAim(this, now); }
+  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) { return placeRiftAim(this, x, y, now, z, air); }
+  riftAimPreview(now = this.lastUpdateNow || 0, force = false) { return riftAimPreview(this, now, force); }
+  tickRiftAim(dt, input, now) { return tickRiftAim(this, dt, input, now); }
+  riftAimAhead() { return riftAimAhead(this); }
   // A drag of (gx, gy) CSS px on screen (y down) as a world vector whose length is the drag's share of `full` px (at most 1): the
   // standard view's screen is the world's x/y; Close View's turns with the camera (closeViewAimYaw: screen up is where it looks).
   aimDragWorld(gx, gy, full) {
@@ -10914,36 +10866,19 @@ export class Game {
   tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
   // For the tool modules (they never import game.ts): exactly the old calls on game.ts's own helpers.
   armorBonus() { return armorGlyphBonus(this.save); }
+  tesseractHarm(share) { return tesseractHarm(this.save, this.player, share); } // spell-skills.ts castCost: a Tesseract's castHarm
+  attackHits(player, enemies, map, width, profile, direction) { return primaryAttackHits(player, enemies, map, width, profile, direction); } // spell-clone.ts cloneSwing
+  alertFoe(e) { alertEnemy(e); } // spell-clone.ts cloneSwing
   mapTileOpen(map, width, x, y) { return tileOpen(map, width, x, y); } // tool-sweep.ts: the swing's line of sight
   derivedStats() { return characterStats(this.save); }
   sightFrom(e, at, proj = true) { return hasLineOfSight(e, at, this.map, mapWidth(this.map, this.area), proj); }
   meleeTargetWithin(reach) { return pickMeleeTarget(this.player, this.enemies, this.map, mapWidth(this.map, this.area), reach); } // spell-cast.ts: auto aim's foe within `reach`
   rangedAimWithin(range, below = false) { return selectRangedAim(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range, below); }
-  // Spell slots A and B (release 115): each button casts whatever its slot holds. Release 309: or builds, or uses the item.
-  // A slot button pressed (game.update). Rift Step answers on the press's end (Tim, 2026-11-13: one rule in both views): let go
-  // within RIFT_AIM.hold seconds and it is the plain step along the way you move; hold it that long and it arms the aim (the reach
-  // ring, then a tap on the world picks the point: placeRiftAim). A press already let go (a key tap inside one frame) steps at once.
-  // Everything else casts on the press, as before.
-  pressSlot(slot, action, input, now = this.lastUpdateNow || 0, moving = false) {
-    const c = slotTool(this.save, slot) ? null : slotted(this.save, slot);
-    if (c?.kind === "skill" && c.id === "rift-step" && input?.held?.(action) === true) { this.riftPress = { slot, action, held: 0 }; return false; }
-    return this.castSlot(slot, now, moving);
-  }
-  // Rift Step held (RIFT_AIM.hold): arm the aim through the slot's own checks (castSlot: an empty slot, a curse).
-  aimRiftStep(now = this.lastUpdateNow || 0, slot = null) { this._riftArm = true; try { return slot ? this.castSlot(slot, now) : this.activateApertureSkill("rift-step"); } finally { this._riftArm = false; } }
-  // `moving`: Build pressed while the stick is pushed (the utility button always passed it; slot D keeps that).
-  castSlot(slot, now = this.lastUpdateNow || 0, moving = false) {
-    const t = slotTool(this.save, slot);
-    if (t?.tool === "lantern") { const r = toggleLantern(this.save); this.message = r.message; return true; } // the Lantern (spell-slots.ts LANTERN): light or shutter it
-    if (t?.tool === "robot" || t?.tool === "drone") return this.pressFrame(t.tool, now); // slot D (2026-11-15): the frame's forms, in any slot
-    if (t) return t.tool === "build" ? this.pressBuild(moving) : this.useButtonItem(t.item, now);
-    const c = slotted(this.save, slot);
-    if (!c) { this.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }
-    if (c.kind !== "skill" && this.penned(now)) return false; // release 697 (Tim: "you should be able to use items" in a pen): only spells are refused there
-    this.castAction = SLOT_ACTIONS[slot] || "spell"; try { return this.castCost(c.kind === "skill" ? this.activateApertureSkill(c.id) : this.castSpell(c.id)); } finally { this.castAction = null; } // release 417: the button a held Shadow Clone listens to
-  }
-  // A Tesseract's castHarm: health lost with each cast that answers (never below TESSERACTS.harmFloor). Returns the cast's result.
-  castCost(ok) { if (ok) tesseractHarm(this.save, this.player, armorGlyphBonus(this.save).castHarm); return ok; }
+  // Slot buttons A-D (a press, a cast, a Tesseract's cost per cast, a key, Rift Step held): src/spell-skills.ts (spells split, part 3).
+  pressSlot(slot, action, input, now = this.lastUpdateNow || 0, moving = false) { return pressSlot(this, slot, action, input, now, moving); }
+  aimRiftStep(now = this.lastUpdateNow || 0, slot = null) { return aimRiftStep(this, now, slot); }
+  castSlot(slot, now = this.lastUpdateNow || 0, moving = false) { return castSlot(this, slot, now, moving); }
+  castCost(ok) { return castCost(this, ok); }
   // A Tesseract's health on hit (meleeHeal on a melee hit, spellHeal on a magic one, hitHeal on either): a share of maximum health
   // per landed hit, at most TESSERACTS.hitHealCap of it in any one second (`hitHealSec`, not saved), whatever lands.
   tesseractHitHeal(kind, now = this.lastUpdateNow || 0, target = null) {
@@ -10959,14 +10894,8 @@ export class Game {
     const cap = target && eliteOrStronger(target) && sanctuaryOn(this.save) ? TESSERACTS.hitHealCapElite : TESSERACTS.hitHealCap;
     const n = Math.min(want, max * cap - this.hitHealGiven, max - p.hp); if (!(n > 0)) return 0; p.hp += n; this.hitHealGiven += n; return n;
   }
-  castKey(key) {
-    const c = CASTABLES[key]; if (!c || !availableCastables(this.save).includes(key)) { this.message = "Not learned yet."; return false; }
-    if (c.kind !== "skill" && this.penned(this.lastUpdateNow || 0)) return false; // release 697
-    return this.castCost(c.kind === "skill" ? this.activateApertureSkill(c.id) : this.castSpell(c.id));
-  }
-  // Release 874's fixed utility button is slot D (2026-11-15): it does what D holds, as A, B and C do theirs. Build and the
-  // Robot or Drone answer exactly as the utility button did (pressBuild with `moving`, pressFrame).
-  pressUtility(now = this.lastUpdateNow || 0, moving = false) { return this.castSlot("d", now, moving); }
+  castKey(key) { return castKey(this, key); }
+  pressUtility(now = this.lastUpdateNow || 0, moving = false) { return pressUtility(this, now, moving); }
   // The Oculus button (2026-11-15, under the compass; key O): one tap switches Close View (oculus.ts pressOculusButton).
   pressOculus(now = this.lastUpdateNow || 0) { return pressOculusButton(this, now, (x, y) => footprintOpen(this.map, mapWidth(this.map, this.area), x, y)); }
   // Release 875 (Tim: the robot suit or the drone, "either, or... one or the other"): the utility button names one form. Ashore,
@@ -12529,100 +12458,31 @@ export class Game {
   cancelFistPresentation(now = this.lastUpdateNow || 0) {
     if (this.player?.attackVisual?.profile === 'fist') this.cancelAttackPresentation(now);
   }
-  // Release 365 (late-spells.ts): the Shadow Clone. A press deploys it; a press while it lasts carries you to it.
-  shadowCloneActive(now = this.lastUpdateNow || 0) { return !!this.shadowClone && now < this.shadowClone.until; }
-  // Release 515 (lattice-fields.ts): your own spells in play, and the lingering ones (fields) you stand in.
-  ownSpellFx(lingering = false) { return (this.effects || []).filter((e) => e.glyphHost === "spell" && !e.hostile && !e.vortexPulse /* a Cripple Vortex pulse: the aura's blow, not a field (spell-cast.ts vortexPulse) */ && !(e.delay > 0) && e.life > 0 && (!lingering || (e.radius > 0 && ((SPELLS[e.glyphSpell]?.lifetime || 0) >= FIELD.minLife || String(e.id).endsWith("-vortex"))))); }
-  spellRunning(now = this.lastUpdateNow || 0) { return now < (this.aegisUntil || 0) || now < (this.boxingUntil || 0) || !!this.orbit || (this.shadowCloneActive(now) && !this.shadowClone.marginalia && !this.shadowClone.boxing) || this.ownSpellFx().length > 0; }
-  inOwnField() { const p = this.player, x = p.x + .5, y = p.y + .45; return this.ownSpellFx(true).some((e) => Math.hypot(e.x - x, e.y - y) <= e.radius); }
+  // The Shadow Clone, and your own spells in play (ownSpellFx, spellRunning, inOwnField, spellbladeOn): src/spell-clone.ts; Rift
+  // Step's button flash (riftFlashLeft): src/spell-skills.ts (spells split, part 3).
+  shadowCloneActive(now = this.lastUpdateNow || 0) { return shadowCloneActive(this, now); }
+  ownSpellFx(lingering = false) { return ownSpellFx(this, lingering); }
+  spellRunning(now = this.lastUpdateNow || 0) { return spellRunning(this, now); }
+  inOwnField() { return inOwnField(this); }
   spellBuffLeft(id, now = this.lastUpdateNow || 0) { return spellBuffLeft(this, id, now); }
-  // Release 519: an instant Rift Step (no glyphs riding after it) still lights its button for `RIFT_FLASH` s.
-  riftFlashLeft(now = this.lastUpdateNow || 0) { const t = (now - (this.riftFlashAt ?? -Infinity)) / 1000; return t >= 0 && t < RIFT_FLASH ? 1 - t / RIFT_FLASH : 0; }
-  spellbladeOn(now = this.lastUpdateNow || 0) { return fieldOn(this.save, "spellblade") && this.spellRunning(now); }
+  riftFlashLeft(now = this.lastUpdateNow || 0) { return riftFlashLeft(this, now); }
+  spellbladeOn(now = this.lastUpdateNow || 0) { return spellbladeOn(this, now); }
   spellCooldownFor(spell) { return spellCooldownFor(this, spell); }
   essencePrice(id) { return essencePrice(this, id); }
   essenceLocked(id, now = this.lastUpdateNow || 0) { return essenceLocked(this, id, now); }
   essenceCostFor(id, now = this.lastUpdateNow || 0) { return essenceCostFor(this, id, now); }
   followUpPress(spell, now = this.lastUpdateNow || 0) { return followUpPress(this, spell, now); }
   essenceCast(spell, cds, key, spellId, remaining, now = this.lastUpdateNow || 0) { return essenceCast(this, spell, cds, key, spellId, remaining, now); }
-  castShadowClone(spell, cds, key, now = this.lastUpdateNow || 0) {
-    if (this.shadowCloneActive(now) && !this.shadowClone.boxing) { // release 503: a Shadow Boxing echo is replaced, not stepped into
-      if (this.shadowClone.charging) this.tickCloneCharge(false, now); // release 417
-      const origin={x:this.player.x+.5,y:this.player.y+.45},sourceUntil=this.shadowClone.until,at = clonePosition(this.player, this.shadowClone), w = this.glyphWorld(now);
-      if (!w.canStand(at.x, at.y)) { this.shadowClone.blockedUntil = now + SHADOW_CLONE.blockedFor * 1000; this.message = "Blocked: you cannot stand where your shadow is."; return false; }
-      (this.glyphVisuals ||= []).push({ kind: "arc", x: this.player.x + .5, y: this.player.y + .45, tx: at.x + .5, ty: at.y + .45, color: "#7a5fc0", life: .3, max: .3 });
-      this.player.x = at.x; this.player.y = at.y; this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, now + 150);
-      this.recordCastVisual(spell.id,{},'swap',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil});
-      this.shadowClone = null; this.cloneAim = false; this.message = "You step into your shadow."; this.sync(); return true;
-    }
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    const o = cloneOffset(this.movingNow ? this.player.lastMoveVector : null, this.save.lastAim, SHADOW_CLONE.near); // release 417: right next to you
-    this.shadowClone = { ox: o.x, oy: o.y, until: now + spell.lifetime * 1000 }; this.cloneAim = false;
-    if (this.castAction) this.shadowClone.charging = { action: this.castAction, start: now, dir: { x: o.x / SHADOW_CLONE.near, y: o.y / SHADOW_CLONE.near } };
-    cds[key] = spell.cooldown * this.glyphLoadout("spell", spell.id).mods.cooldown /* release 467 (Codex audit I002): Heavy and Swift count */ * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown);
-    {const origin={x:this.player.x+.5,y:this.player.y+.45},at=clonePosition(this.player,this.shadowClone);this.recordCastVisual(spell.id,{},'create',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil:this.shadowClone.until});}
-    echoEvent(this, "spell", now);
-    this.message = this.shadowClone.charging ? "Hold to send your shadow farther; let go to set it." : "Your shadow stands beside you. Cast again to step into it.";
-    return true;
-  }
-  // Release 417: while the button that cast it is held, the shadow travels over the floor (behind you while you move, else on
-  // its way out); letting go settles the clone where the shadow is. `held` is whether that button is still down.
-  tickCloneCharge(held, now = this.lastUpdateNow || 0) {
-    const c = this.shadowClone?.charging; if (!c) return;
-    if (held) {
-      if (this.movingNow && this.player.lastMoveVector && !c.aimed) { const v = this.player.lastMoveVector, m = Math.hypot(v.x, v.y) || 1; c.dir = { x: -v.x / m, y: -v.y / m }; } // aimed by a drag (CLONE_AIM): it goes where the drag points
-      const d = Math.min(chargeDistance((now - c.start) / 1000), c.aimed ? Math.max(SHADOW_CLONE.near, c.cap) : Infinity); this.shadowClone.ox = c.dir.x * d; this.shadowClone.oy = c.dir.y * d;
-      const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}return;
-    }
-    {const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}}
-    delete this.shadowClone.charging; this.shadowClone.until += now - c.start; this.message = "Your shadow settles there. Cast again to step into it.";
-    if (!c.aimed && (now - c.start) / 1000 >= CLONE_AIM.hold) { this.cloneAim = true; this.cloneAimLeft = CLONE_AIM.window; this.message = CLONE_AIM.armed; } // CLONE_AIM: a hold with no drag arms the tap, as Rift Step's does
-  }
-  // A tap while the clone waits to be set places it there (up to SHADOW_CLONE.placeRange away). True when it took the tap.
-  placeShadowClone(x, y, now = this.lastUpdateNow || 0) {
-    if (!this.cloneAim || !this.shadowCloneActive(now)) { this.cloneAim = false; return false; }
-    const o = clampPlacement(x - (this.player.x + .5), y - (this.player.y + .45));
-    Object.assign(this.shadowClone, { ox: o.x, oy: o.y }); this.cloneAim = false; this.cloneAimLeft = 0; this.message = "Your shadow settles there.";
-    return true;
-  }
-  // CLONE_AIM: is the clone's tap armed, and where is it (the reticle: the clone's feet and the reach of a placement; one object,
-  // reused)?
-  cloneAimArmed(now = this.lastUpdateNow || 0) { return !!this.cloneAim && this.shadowCloneActive(now) && !this.shadowClone.charging; }
-  cloneAimPoint() { const c = this.shadowClone; if (!c) return null; const P = this._cloneAimAt || (this._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = this.player.x + c.ox + .5; P.y = this.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
-  // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
-  // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
-  steerCloneCharge(input) {
-    const c = this.shadowClone?.charging; if (!c) return; const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
-    const w = this.aimDragWorld(g.x, g.y, CLONE_AIM.dragPx); if (!w) return; const m = Math.hypot(w.x, w.y) || 1; c.dir = { x: w.x / m, y: w.y / m }; c.cap = Math.min(1, m) * SHADOW_CLONE.distance; c.aimed = true;
-  }
-  // Release 387: from the clone's place, the way to the locked target (null with none).
-  cloneAimFrom(at) {
-    const e = this.lockedTarget(); if (!e || e.untargetable || e.hidden) return null;
-    const dx = e.x + .5 - (at.x + .5), dy = e.y + .45 - (at.y + .45), m = Math.hypot(dx, dy) || 1; return { x: dx / m, y: dy / m };
-  }
-  // The clone's copy of a swing: the same blow from where it stands, at `share` of the damage (release 387: toward the
-  // locked target when there is one).
-  // Tim (2026-11-19): the clone's swing is a melee source (hit-cast-passives.ts isMeleeSource, CLONE_HIT): it gets what her own
-  // swing gets, at SHADOW_CLONE.share: Spellblade's damage, armor Volatile, Imbue Weapon's magic share, Ember Skin, Arcane Edge (a
-  // clone blow in the same attack rides the charge her blow took; alone it takes one), Pocket Time, Power Aegis, a Tesseract's
-  // melee heal. Reach: a copy of her swing (`profile`) already carries hers (Ember Form, Spellblade); the clone's own arc (`arc`:
-  // BRAWLER_ECHO.cloneArc, with the fists and the melee tools) is stretched here as a punch is.
-  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false) { // bonusScale: a primary swing's glyph damage on the weapon bonus (swingBonus); echoed: the Shadow Clone's own Echo of a swing (late-spells.ts cloneEchoes)
-    if (!this.shadowCloneActive(now) || this.shadowClone.charging) return;
-    const blade = this.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
-    if (arc) profile = { ...profile, range: (profile.range + (blade ? SB.reach : 0)) * (1 + characterStats(this.save).skillReach) };
-    const at = clonePosition(this.player, this.shadowClone), body = { ...this.player, x: at.x, y: at.y }; dir = this.cloneAimFrom(at) || dir;
-    const hits = primaryAttackHits(body, this.enemies.filter((e) => !e.untargetable), this.map, mapWidth(this.map, this.area), profile, dir);
-    const share = SHADOW_CLONE.share * scale, mult = (1 + armorGlyphBonus(this.save).attackDamage) * (blade ? 1 + SB.damage : 1) * this.emberScale() /* Ember Form's share (2026-11-29) */, imbue = Math.round(this.imbueBonus(now) * share);
-    for (const e of hits) { if (unharmablePerson(e) || e.dead) continue; alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round((profile.damage + this.weaponBonus() * bonusScale) * mult * share)) + imbue); if (imbue > 0) imbueSpark(this, e.x + .5, e.y + .45, now); e.hitFlash = .18; if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } const dealt = Math.max(0, before - Math.max(0, e.hp)); this.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) this.tesseractHitHeal("melee", now, e); } // the clone's blow is hers: an on-hit Echo hit, and melee
-    this.shadowClone.swingUntil = now + 240; this.shadowClone.swingDir = { x: dir.x, y: dir.y };
-    if (!echoed) for (const c of this.cloneEchoesNow("melee") || []) (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "cloneStrike", profile, dir: { x: dir.x, y: dir.y }, scale: scale * c.share, bonusScale }); // Echo in the Shadow Clone (late-spells.ts cloneEchoes): `profile` is already stretched
-  }
-  // Echo in the Shadow Clone's own sockets: [{ delay, share }] for a blow of `host` ("melee" a swing, "tool" a shot), or null (no
-  // Echo there, or no cast clone out: a Shadow Boxing echo and a Marginalia shadow take none).
-  cloneEchoesNow(host, now = this.lastUpdateNow || 0) { const c = this.shadowClone; return this.shadowCloneActive(now) && !c.charging && !c.boxing && !c.marginalia ? cloneEchoes(this.glyphLoadout("spell", "shadow-clone"), host) : null; }
-  // The clone's tool shot `shot` just fired: its Echo copies, queued (glyphTimers "cloneShot"; each fires from where the clone stands then).
-  cloneEchoShot(shot, now = this.lastUpdateNow || 0) { for (const c of this.cloneEchoesNow("tool", now) || []) (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "cloneShot", shot: { ...shot, id: `${shot.id}-echo`, hits: {}, age: 0, damage: Math.max(1, Math.round(shot.damage * c.share)), echo: true } }); }
+  castShadowClone(spell, cds, key, now = this.lastUpdateNow || 0) { return castShadowClone(this, spell, cds, key, now); }
+  tickCloneCharge(held, now = this.lastUpdateNow || 0) { return tickCloneCharge(this, held, now); }
+  placeShadowClone(x, y, now = this.lastUpdateNow || 0) { return placeShadowClone(this, x, y, now); }
+  cloneAimArmed(now = this.lastUpdateNow || 0) { return cloneAimArmed(this, now); }
+  cloneAimPoint() { return cloneAimPoint(this); }
+  steerCloneCharge(input) { return steerCloneCharge(this, input); }
+  cloneAimFrom(at) { return cloneAimFrom(this, at); }
+  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false) { return cloneSwing(this, profile, dir, now, scale, arc, bonusScale, echoed); }
+  cloneEchoesNow(host, now = this.lastUpdateNow || 0) { return cloneEchoesNow(this, host, now); }
+  cloneEchoShot(shot, now = this.lastUpdateNow || 0) { return cloneEchoShot(this, shot, now); }
   // Release 309 (Tim: "we can click on a monster... and then that'll just be the targeting... our blasts and attacks and swings
   // will go towards the... monster that we clicked... until we click on another monster"; "rift step will still go in the
   // direction that you're pointing"). Tapping a creature locks it; while it lives and stays near, swings aim at it when it is
@@ -12753,15 +12613,10 @@ export class Game {
   }
   useUpgradeSphere(kind){const key=kind==='armor'?'armorSphere':'weaponSphere',armor=kind==='armor'?this.save.equipment.armor:null,cap=armor?8:12,now=armor?(armor.power||0):(this.save.weaponLevel||0);if(!(this.save.materials[key]>0)||(kind==='armor'&&!armor))return false;if(now>=cap){this.message=`The ${armor?'armor':'weapon'} is already past what a sphere can add.`;return false}/* release 736 (review F12): a sphere never lowers gear (it capped a +12 weapon at +8) and is kept when it cannot help */this.save.materials[key]--;if(armor)armor.power=now+1;else{this.save.weaponLevel=now+1;this.player.weaponLevel=this.save.weaponLevel}this.message=`${kind==='armor'?'Armor':'Weapon'} sphere fused. The upgrade is permanent.`;this.sync();return true}
   upgradeEquipmentSlot(slot){const result=upgradeEquipment(this.save,slot);this.message=result.message;if(result.ok){syncCharacterStats(this.save);this.player.maxStamina=this.save.maxStamina;this.sync()}return result}
-  activateApertureSkill(id = this.save.magicSkills?.selected) {
-    const before={x:this.player.x,y:this.player.y,shots:this.projectiles.length,effects:this.effects.length};
-    const result = this.activateApertureSkillEffect(id);
-    if (result) { const now=this.lastUpdateNow||0;this.player.castUntil=now+ACTION_MOTION.castMs;this.cancelConsumeVisual('cast');this.cancelAttackPresentation(now);this.cancelFists(now);/* 2026-11-13: so does a cast */this.recordCastVisual(id,before,'activate');
-      edgeArm(this, CASTABLES[`skill:${id}`]?.attr || null); } // Arcane Edge (Tim, 2026-11-19): a skill used arms it with its own element, and nothing else of the on-cast passives. Rift Step answers true only for a step taken (arming its aim returns false), so it arms once a step
-    return result;
-  }
-  activateApertureSkillEffect(id=this.save.magicSkills?.selected){if(this.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=this.lastUpdateNow||0,target=this._riftTarget;this._riftTarget=null;if(!target&&this._riftArm)return this.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target&&this.riftAimArmed()){const P=this.riftAimPreview(now,true);this.riftAim=null;if(P?.ok){const ok=riftStepAimed(this,now,P,P.air);if(ok)this.riftFlashAt=now;return ok}}/* RIFT_AIM_PLAY: a tap while armed steps to the reticle */if(!target)this.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepAimed(this,now,target,target.air):riftStep(this,now);/* RIFT_AIM_PLAY: the player's aim (any direction, into the air) */if(ok)this.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(this.save)){this.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(this.save,'quickening')){this.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(this.save,id),state=this.save.magicSkills;if(!skill||!rank){this.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(this.save):0;if(aerial&&(this.aerialCasts||0)>=skill.airCasts){this.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){this.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(this.save,id)*(1+armorGlyphBonus(this.save).spellDuration)*skillGlyphMods(this.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */const cd=this.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */this.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:this.player.x,y:this.player.y,area:this.area,areaId:this.areaId()};this.message=`${skill.name} answers for ${state.active.remaining}s.`;this.sync();return true}
-  skillCooldown(id){const skill=APERTURE_SKILLS[id];return skill.cooldown*(1-pairingMods(this.save).cooldown)*(1-armorGlyphBonus(this.save).spellCooldown)*skillGlyphMods(this.save,id).cooldown}
+  // Aperture skills (Rift Step, Aerial Step, the forms) and their cooldown: src/spell-skills.ts (spells split, part 3).
+  activateApertureSkill(id = this.save.magicSkills?.selected) { return activateApertureSkill(this, id); }
+  activateApertureSkillEffect(id = this.save.magicSkills?.selected) { return activateApertureSkillEffect(this, id); }
+  skillCooldown(id) { return skillCooldown(this, id); }
   allocate(s) {
     if (!this.save.statPoints || !Object.hasOwn(this.save.stats, s))
       return false;
