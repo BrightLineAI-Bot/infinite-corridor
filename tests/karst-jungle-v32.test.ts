@@ -38,7 +38,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 48; x < 400 && n < 14; x += 3) for (let y = 48; y < 400 && n < 14; y += 5) { const r = sectionRegion(seed, x, y, 32); if (r.type !== 'karst' || r.hold < .5) continue; const m = make(x, y, 32, {}, seed); if (m.karst) { out.push({ seed, x, y, m }); n++; } } } return out; })();
 
 test('version 32 turns about half the far fenland into karst jungle, about 1.5-5% of far sections; every other region, the heartland and the near world keep their version 31 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 33); assert.deepEqual(Object.keys(REGIONS_V32.chance), ['swamp']); assert.equal(REGIONS_V32.minRing, 44); assert.equal(REGIONS_V32.to, 'karst');
+  assert.equal(LANDSCAPE_VERSION, 34); assert.deepEqual(Object.keys(REGIONS_V32.chance), ['swamp']); assert.equal(REGIONS_V32.minRing, 44); assert.equal(REGIONS_V32.to, 'karst');
   assert.ok(REGIONS_V32.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, karst = 0, from = 0, turned = 0, jungle = 0, jungleKept = 0;

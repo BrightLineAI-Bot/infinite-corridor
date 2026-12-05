@@ -504,6 +504,43 @@ PAINT.stranglerFig = (c, s, r) => { PAINT.rainLoam(c, s, r); c.fillStyle = "#000
   c.strokeStyle = KJ.figBark[1]; c.lineWidth = Math.max(2, s * .08); for (const [a, b] of [[.22, .44], [.78, .56], [.4, .5], [.62, .48]]) { c.beginPath(); c.moveTo(s * a, s * .9); c.quadraticCurveTo(s * (a + b) / 2, s * .62, s * b, s * .34); c.stroke(); }
   c.strokeStyle = KJ.figBark[0]; c.lineWidth = Math.max(1, s * .03); for (const [a, b] of [[.28, .58], [.72, .42]]) { c.beginPath(); c.moveTo(s * a, s * .86); c.lineTo(s * b, s * .4); c.stroke(); }
   for (let k = 0; k < 7; k++) { c.fillStyle = KJ.figCrown[k % 3]; c.beginPath(); c.arc(s * (.28 + r() * .44), s * (.12 + r() * .24), s * (.16 + r() * .08), 0, TAU); c.fill(); } c.fillStyle = "#ffffff1a"; c.beginPath(); c.arc(s * .4, s * .14, s * .12, 0, TAU); c.fill(); };
+// The Lantern Wards (landscape version 34): a still-lit city. Rose cobbles with worn joints between the blocks, rose flagstones laid in
+// courses on the forecourts and squares, lawns and flower beds in the gardens, teal canal water with lantern light on it, stone canal
+// bridges, lantern towers of rose brick with a lit window (drawn on their faces: wardsFace), roof gardens on the landings, verdigris
+// copper roofs, a fountain's basin, a lamp on its post, and a sky-bridge's gilded deck between two balustrades (drawn floating by
+// drawCitySpan). All drawn once into the static ground cache: the windows and lamps glow without a frame's work.
+const LW = { cobA: "#a8456a", cobB: "#7e2f4e", joint: "#4a1a2c", flagA: "#dc7a88", flagB: "#b85a6a", grassA: "#64a654", grassB: "#3e7a38", bloom: ["#ff7ab4", "#ffd46a", "#f4f0ff", "#c46cff"],
+  canalA: "#28a6b4", canalB: "#0c5a6e", glow: "#ffd27a", brickA: "#cc5468", brickB: "#8e2e44", mortar: "#5a1e2e", window: ["#ffd36a", "#ffb84a", "#3a2030"], roofA: "#4cb8a0", roofB: "#237a68",
+  terrA: "#86b860", terrB: "#5a8a44", stone: "#e2c494", rail: "#f6dca0" };
+const cobbles = (c, s, r, a, b, n) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, a], [1, b]]); c.fillRect(0, 0, s, s); c.strokeStyle = LW.joint + "aa"; c.lineWidth = Math.max(1, s * .03);
+  for (let y = 0; y < n; y++) { const off = (y % 2) * s / (n * 2); for (let x = -1; x < n; x++) { c.beginPath(); c.ellipse(off + (x + .5) * s / n, (y + .5) * s / n, s / n * .42, s / n * .38, 0, 0, TAU); c.stroke(); } }
+  c.fillStyle = "#ffffff18"; for (let k = 0; k < 4; k++) c.fillRect(r() * s, r() * s, s * .08, s * .04); };
+PAINT.cityCobble = (c, s, r) => cobbles(c, s, r, LW.cobA, LW.cobB, 4);
+PAINT.cityFlags = (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, LW.flagA], [1, LW.flagB]]); c.fillRect(0, 0, s, s); c.strokeStyle = LW.mortar + "88"; c.lineWidth = Math.max(1, s * .025);
+  for (const y of [0, .5]) { c.beginPath(); c.moveTo(0, s * y); c.lineTo(s, s * y); c.stroke(); const off = y ? .3 : .65; c.beginPath(); c.moveTo(s * off, s * y); c.lineTo(s * off, s * (y + .5)); c.stroke(); }
+  c.fillStyle = "#ffffff1c"; for (let k = 0; k < 3; k++) { c.fillRect(r() * s * .8, r() * s * .8, s * .14, s * .05); } };
+PAINT.cityGrass = (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, LW.grassA], [1, LW.grassB]]); c.fillRect(0, 0, s, s); c.strokeStyle = "#9ad27a88"; c.lineWidth = 1;
+  for (let k = 0; k < 10; k++) { const x = r() * s, y = r() * s; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * s * .08, y - s * .08); c.stroke(); } };
+PAINT.cityBloom = (c, s, r) => { PAINT.cityGrass(c, s, r); for (let k = 0; k < 9; k++) { const x = r() * s, y = r() * s, rad = Math.max(1.2, s * (.03 + r() * .03)); c.fillStyle = LW.bloom[k % 4]; c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill(); c.fillStyle = "#fff6c8"; c.beginPath(); c.arc(x, y, rad * .35, 0, TAU); c.fill(); } };
+PAINT.canalWater = (c, s, r) => { c.fillStyle = grad(c, 0, 0, s * .4, s, [[0, LW.canalA], [1, LW.canalB]]); c.fillRect(0, 0, s, s); c.strokeStyle = "#d8fbff55"; c.lineWidth = 1;
+  for (let k = 0; k < 2; k++) { const y = s * (.25 + r() * .5), x = r() * s * .5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + s * .22, y - 2, x + s * .45, y); c.stroke(); }
+  c.fillStyle = LW.glow + "55"; c.beginPath(); c.ellipse(s * (.3 + r() * .4), s * (.3 + r() * .4), s * .06, s * .22, 0, 0, TAU); c.fill(); }; // a lantern's light lying on the water
+PAINT.canalBridge = (c, s, r) => { c.fillStyle = grad(c, 0, 0, 0, s, [[0, LW.stone], [1, "#b89464"]]); c.fillRect(0, 0, s, s); c.strokeStyle = "#7a5a3a88"; c.lineWidth = Math.max(1, s * .025);
+  for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(s * k / 4, 0); c.lineTo(s * k / 4, s); c.stroke(); } c.fillStyle = "#00000022"; c.fillRect(0, 0, s, s * .08); c.fillRect(0, s * .92, s, s * .08); };
+PAINT.cityTower = (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, LW.brickA], [1, LW.brickB]]); c.fillRect(0, 0, s, s); c.strokeStyle = LW.mortar + "99"; c.lineWidth = Math.max(1, s * .02);
+  for (let y = 1; y < 4; y++) { c.beginPath(); c.moveTo(0, s * y / 4); c.lineTo(s, s * y / 4); c.stroke(); } for (let y = 0; y < 4; y++) for (let x = (y % 2) * .5; x < 3; x++) { c.beginPath(); c.moveTo(s * (x + .25) / 3 * 1.0, s * y / 4); c.lineTo(s * (x + .25) / 3, s * (y + 1) / 4); c.stroke(); }
+  c.fillStyle = "#ffffff20"; c.fillRect(0, 0, s, s * .06); };
+PAINT.cityTerrace = (c, s, r) => { PAINT.cityFlags(c, s, r); c.fillStyle = grad(c, 0, 0, s, s, [[0, LW.terrA], [1, LW.terrB]]); c.fillRect(s * .1, s * .1, s * .32, s * .32); c.fillRect(s * .58, s * .58, s * .32, s * .32); for (let k = 0; k < 4; k++) { c.fillStyle = LW.bloom[k]; c.beginPath(); c.arc(s * (.2 + (k % 2) * .5 + r() * .1), s * (.2 + (k >> 1) * .5 + r() * .1), Math.max(1, s * .03), 0, TAU); c.fill(); } };
+PAINT.cityRoof = (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, LW.roofA], [1, LW.roofB]]); c.fillRect(0, 0, s, s); c.strokeStyle = "#16564a99"; c.lineWidth = Math.max(1, s * .03);
+  for (let k = 1; k < 5; k++) { c.beginPath(); c.moveTo(s * k / 5, 0); c.lineTo(s * k / 5, s); c.stroke(); } c.fillStyle = "#c8fff044"; c.fillRect(0, 0, s, s * .08); c.fillStyle = "#e8d08a"; c.fillRect(s * .46, s * .44, s * .08, s * .12); };
+PAINT.citySkyBridge = (c, s, r) => { c.fillStyle = "#6a3a3a"; c.fillRect(0, 0, s, s); c.fillStyle = grad(c, 0, 0, 0, s, [[0, LW.stone], [1, "#c09a5a"]]); c.fillRect(0, s * .14, s, s * .72); c.strokeStyle = "#8a6a3a99"; c.lineWidth = Math.max(1, s * .02);
+  for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(s * k / 4, s * .14); c.lineTo(s * k / 4, s * .86); c.stroke(); } c.fillStyle = LW.rail; c.fillRect(0, s * .1, s, s * .06); c.fillRect(0, s * .84, s, s * .06); };
+PAINT.cityFountain = (c, s, r) => { PAINT.cityFlags(c, s, r); c.fillStyle = "#e8d8c0"; c.beginPath(); c.arc(s * .5, s * .52, s * .46, 0, TAU); c.fill(); const g = c.createRadialGradient ? c.createRadialGradient(s * .45, s * .45, s * .04, s * .5, s * .52, s * .4) : null;
+  if (g) { g.addColorStop(0, "#c8fbff"); g.addColorStop(1, "#1f8fa0"); c.fillStyle = g; } else c.fillStyle = "#3ab0c0"; c.beginPath(); c.arc(s * .5, s * .52, s * .38, 0, TAU); c.fill();
+  c.fillStyle = "#f2e6d2"; c.beginPath(); c.arc(s * .5, s * .5, s * .1, 0, TAU); c.fill(); c.strokeStyle = "#ffffffaa"; c.lineWidth = Math.max(1, s * .025); for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .4; c.beginPath(); c.moveTo(s * .5, s * .46); c.quadraticCurveTo(s * (.5 + Math.cos(a) * .2), s * .2, s * (.5 + Math.cos(a) * .3), s * (.5 + Math.sin(a) * .2)); c.stroke(); } };
+PAINT.cityLamp = (c, s, r) => { PAINT.cityFlags(c, s, r); const g = c.createRadialGradient ? c.createRadialGradient(s * .5, s * .3, 0, s * .5, s * .3, s * .5) : null; if (g) { g.addColorStop(0, "#ffe08acc"); g.addColorStop(1, "#ffe08a00"); c.fillStyle = g; c.fillRect(0, 0, s, s); }
+  c.fillStyle = "#00000044"; c.beginPath(); c.ellipse(s * .56, s * .86, s * .16, s * .06, 0, 0, TAU); c.fill(); c.fillStyle = "#2a1e26"; c.fillRect(s * .46, s * .3, s * .08, s * .56); c.fillRect(s * .38, s * .82, s * .24, s * .06);
+  c.fillStyle = "#3a2a30"; c.fillRect(s * .36, s * .14, s * .28, s * .2); c.fillStyle = LW.glow; c.fillRect(s * .4, s * .17, s * .2, s * .14); c.fillStyle = "#fff6d8"; c.fillRect(s * .46, s * .2, s * .08, s * .08); };
 // Release 723: the Thornglass Caldera (far-domains.ts): black basalt seamed with fire, a worn fighting floor, ground strewn with
 // shards, and crystals as tall as towers bursting out of the rock (drawn whole on their tile, in the static ground cache).
 const crack = (c, s, r, n, col) => { c.strokeStyle = col; c.lineWidth = Math.max(1, s * .035); for (let i = 0; i < n; i++) { let x = r() * s, y = r() * s; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 3; k++) { x += (r() - .5) * s * .5; y += (r() - .5) * s * .5; c.lineTo(x, y); } c.stroke(); } };
@@ -692,7 +729,7 @@ function hexagon(c, x, y, rad) { c.beginPath(); for (let i = 0; i < 6; i++) { co
 function flagstones(c, s, r, a, b) { c.fillStyle = b; c.fillRect(0, 0, s, s); for (let y = 0; y < s; y += s / 2) for (let x = 0; x < s; x += s / 2) { c.fillStyle = r() < .5 ? a : "#827a71"; c.fillRect(x + 1, y + 1, s / 2 - 2, s / 2 - 2); } }
 function bricks(c, s, r) { c.strokeStyle = "#2c2926"; c.lineWidth = 1; for (let row = 0, y = 0; y < s; y += s / 4, row++) { c.beginPath(); c.moveTo(0, y); c.lineTo(s, y); c.stroke(); for (let x = (row % 2) * s / 4; x < s; x += s / 2) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + s / 4); c.stroke(); } } }
 
-const FACE = { karst: ["#97a197", "#3a4a3e"], floes: ["#8ed2e4", "#2f7c98"], ranges: ["#6c7494", "#2c3246"], fells: ["#8a8c85", "#4e5049"], oasis: ["#d9b38a", "#8f6440"], magma: ["#6a3024", "#160b09"], marrow: ["#536a62", "#121a19"], regolith: ["#9aa1ad", "#3f444e"], glacier: ["#dff3fc", "#7fb6da"], terraces: ["#ece0c6", "#c08f5a"], reckoning: ["#262c52", "#090a12"], arcology: ["#3a3e46", "#14161a"], underlands: ["#2e2a33", "#0d0b10"], volcanic: ["#3a2b25", "#140d0b"], mountains: ["#4f4a45", "#26231f"], desert: ["#a8743d", "#6b4422"], alien: ["#4a3878", "#1d1533"], dream: ["#c9c2dc", "#7d7698"], castle: ["#57504a", "#2a2623"], coast: ["#a68b56", "#6d5933"], pillars: ["#b8744a", "#6e3b22"], fog: ["#5d6762", "#323836"], jungle: ["#2c4a24", "#14240f"], trunk: ["#6b4a2c", "#2e1d10"], biomech: ["#3f434b", "#1b1c20"], salt: ["#cfc8b6", "#8f8877"], crystal: ["#5a7a8a", "#2a3d48"], fungal: ["#4f3d52", "#241b26"], petrified: ["#6f6c66", "#3a3834"], savanna: ["#a8873a", "#5e4a1c"], reef: ["#c9a888", "#7a5c44"], amber: ["#8f4c22", "#4a2410"], obsidian: ["#2a2830", "#0c0b0e"] }; // 591: sandstone mesa walls
+const FACE = { wards: ["#b84a60", "#5a1e30"], karst: ["#97a197", "#3a4a3e"], floes: ["#8ed2e4", "#2f7c98"], ranges: ["#6c7494", "#2c3246"], fells: ["#8a8c85", "#4e5049"], oasis: ["#d9b38a", "#8f6440"], magma: ["#6a3024", "#160b09"], marrow: ["#536a62", "#121a19"], regolith: ["#9aa1ad", "#3f444e"], glacier: ["#dff3fc", "#7fb6da"], terraces: ["#ece0c6", "#c08f5a"], reckoning: ["#262c52", "#090a12"], arcology: ["#3a3e46", "#14161a"], underlands: ["#2e2a33", "#0d0b10"], volcanic: ["#3a2b25", "#140d0b"], mountains: ["#4f4a45", "#26231f"], desert: ["#a8743d", "#6b4422"], alien: ["#4a3878", "#1d1533"], dream: ["#c9c2dc", "#7d7698"], castle: ["#57504a", "#2a2623"], coast: ["#a68b56", "#6d5933"], pillars: ["#b8744a", "#6e3b22"], fog: ["#5d6762", "#323836"], jungle: ["#2c4a24", "#14240f"], trunk: ["#6b4a2c", "#2e1d10"], biomech: ["#3f434b", "#1b1c20"], salt: ["#cfc8b6", "#8f8877"], crystal: ["#5a7a8a", "#2a3d48"], fungal: ["#4f3d52", "#241b26"], petrified: ["#6f6c66", "#3a3834"], savanna: ["#a8873a", "#5e4a1c"], reef: ["#c9a888", "#7a5c44"], amber: ["#8f4c22", "#4a2410"], obsidian: ["#2a2830", "#0c0b0e"] }; // 591: sandstone mesa walls
 
 function makeCanvas(size) {
   if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(size, size);
@@ -747,6 +784,31 @@ function drawLianaSpan(ctx, t, x, y, s, tiles, w, px, py, variant) {
     const sides = t.bridgeAxis === "y" ? [[px + s * .04, py, px + s * .04, py + s], [px + s * .96, py, px + s * .96, py + s]] : [[px, py + s * .06, px + s, py + s * .06], [px, py + s * .94, px + s, py + s * .94]];
     for (const [ax, ay, bx, by] of sides) { for (const f of [.15, .85]) ctx.fillRect(ax + (bx - ax) * f - post / 2, ay + (by - ay) * f - H, post, H); ctx.beginPath(); ctx.moveTo(ax, ay - H * .8); ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - H * .55, bx, by - H * .8); ctx.stroke(); } }
 }
+// The Lantern Wards (version 34): a lantern tower's face: a cornice under each ledge and a window in each level's band, two to a tile,
+// most of them lit warm (by the tile's detail and the band, so the same face always shows the same windows). Painted with the tile into
+// the ground cache; bounded by the tower's height (22 levels at most: 44 windows a tile).
+function wardsFace(ctx, t, px, py, s, lift, level) {
+  const tower = t.cityTower, d = t.detail || 0, band = LIFT_PER_LEVEL * s; ctx.fillStyle = "#f0c8a0aa"; ctx.fillRect(px, py + s, s + 1, Math.min(lift, s * .05));
+  if (!tower) return; const n = Math.ceil(level), ww = s * .16, wh = Math.max(1.5, band * .46);
+  for (let k = 0; k < n; k++) { const y0 = py + s + k * band + band * .3; if (y0 + wh > py + s + lift) break;
+    for (let j = 0; j < 2; j++) { const lit = ((d * 7 + k * 13 + j * 29) % 11) < 8; ctx.fillStyle = lit ? LW.window[(d + k + j) % 2] : LW.window[2]; ctx.fillRect(px + s * (.2 + j * .44), y0, ww, wh); } }
+}
+// The Lantern Wards (version 34): a sky-bridge strung between two lantern towers floats at its height over the street: the street under
+// it in its shade and its shadow below, a stone arch under the deck, the deck turned along its axis, and a balustrade along both sides
+// (every city bridge has one: canStep keeps the walker on it). Painted with the tile into the ground cache.
+function drawCitySpan(ctx, t, x, y, s, tiles, w, px, py, variant) {
+  if (!behindPass) { const under = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => tiles?.[(y + dy) * w + x + dx]).find((n) => n && !n.citySpan && !n.cityTower && !n.blocked && PAINT[n.kind] && !LETHAL_UNDER.has(n.kind)), tex = under && topTexture(under.kind, variant, s);
+    if (tex) { ctx.drawImage(tex, px, y * s, s + .5, s + .5); ctx.fillStyle = "#00000055"; ctx.fillRect(px, y * s, s + .5, s + .5); }
+    ctx.fillStyle = "#00000038"; ctx.beginPath(); ctx.ellipse(px + s / 2, y * s + s * .6, s * .46, s * .14, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = "#7a3448"; ctx.fillRect(px, py + s, s + 1, s * .2); ctx.fillStyle = "#4a1a2c"; ctx.beginPath(); ctx.ellipse(px + s / 2, py + s * 1.2, s * .4, s * .1, 0, 0, Math.PI); ctx.fill(); // the arch under the deck
+  const tex = topTexture(t.kind, variant, s);
+  if (tex) { ctx.save(); ctx.translate(px + s / 2, py + s / 2); if (t.bridgeAxis === "y") ctx.rotate(Math.PI / 2); ctx.drawImage(tex, -s / 2, -s / 2, s + .5, s + .5); ctx.restore(); }
+  else { ctx.save(); ctx.translate(px, py); PAINT[t.kind](ctx, s, rand(variant + 1)); ctx.restore(); }
+  const H = s * .28, post = Math.max(1.5, s * .08); ctx.fillStyle = LW.rail; ctx.strokeStyle = LW.rail; ctx.lineWidth = Math.max(1.5, s * .06);
+  const sides = t.bridgeAxis === "y" ? [[px + s * .06, py, px + s * .06, py + s], [px + s * .94, py, px + s * .94, py + s]] : [[px, py + s * .1, px + s, py + s * .1], [px, py + s * .9, px + s, py + s * .9]];
+  for (const [ax, ay, bx, by] of sides) { for (const f of [.2, .8]) ctx.fillRect(ax + (bx - ax) * f - post / 2, ay + (by - ay) * f - H, post, H); ctx.beginPath(); ctx.moveTo(ax, ay - H); ctx.lineTo(bx, by - H); ctx.stroke(); }
+  if ((t.detail || 0) % 3 === 0) { ctx.fillStyle = LW.glow; ctx.fillRect(px + s * .44, py - H - s * .12, s * .12, s * .12); } // now and then a lantern on the rail
+}
 
 export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (!t?.landscape || !PAINT[t.kind]) return false;
@@ -764,6 +826,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (t.landscape === "arena" && t.look && DOMAIN_LOOKS[t.look]) { // release 724
     const K = domainKinds(t.look); if (t.kind === K.feature) { drawArenaFeature(ctx, t, x, y, s); return true; } if (t.kind === K.thicket) { drawArenaThicket(ctx, t, x, y, s, tiles, w); return true; }
     if (t.kind === DOMAIN_LOOKS[t.look].hazard.kind) { drawArenaHazard(ctx, t, x, y, s, tiles, w); return true; } }
+  if (lift > 0 && t.citySpan && t.kind === "citySkyBridge") { drawCitySpan(ctx, t, x, y, s, tiles, w, px, py, variant); return true; } // version 34: a sky-bridge between lantern towers floats
   if (lift > 0 && t.karstSpan && t.kind === "lianaSkyBridge") { drawLianaSpan(ctx, t, x, y, s, tiles, w, px, py, variant); return true; } // version 33: a liana bridge between karst towers floats
   if (lift > 0 && t.canopy && t.kind !== "canopyTrunk") { // release 633: a branch of the great tree hangs in the air: its underside, and its shadow far below
     if (!behindPass) { // the ground under it (a neighbour's floor, in the branch's shade: Tim, 2026-11-05, saw "dark (void/drop) between platforms"), and its shadow
@@ -784,6 +847,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
     if (t.landscape === "ranges") { const snow = t.kind === "rangeSnow" || t.kind === "summitSnow" || t.kind === "crestPinnacle"; ctx.fillStyle = snow ? "#f4f8fcd9" : t.kind === "foothillGrass" || t.kind === "colTrail" ? "#7e8c4ccc" : "#9aa2bc99"; ctx.fillRect(px, py + s, s + 1, Math.min(lift, s * (snow ? .1 : .05))); if (snow) { ctx.fillStyle = "#e9f1fab0"; const d = t.detail || 0; for (let k = 0; k < 2; k++) { const dx = s * ((d * (k + 7) % 79) / 79 * .8 + .08), len = Math.min(lift, s * (.14 + ((d >> k) % 4) * .06)); ctx.beginPath(); ctx.moveTo(px + dx - s * .06, py + s); ctx.lineTo(px + dx + s * .06, py + s); ctx.lineTo(px + dx, py + s + len); ctx.fill(); } } ctx.fillStyle = "#1c203055"; const d = t.detail || 0; for (let k = 0; k < 3; k++) ctx.fillRect(px + s * (.15 + ((d * (k + 3)) % 71) / 71 * .7), py + s + Math.min(lift, s * .1), 1.5, Math.max(0, lift - s * .1)); } // the Great Ranges: a snow cornice or a turf lip over each face, snow runnels, and dark gullies down the slate
     if (t.landscape === "floes") { const snow = t.kind === "bergSnow" || t.kind === "ridgeIce"; ctx.fillStyle = snow ? "#f8fbffe0" : "#e2ecfacc"; ctx.fillRect(px, py + s, s + 1, Math.min(lift, s * (snow ? .09 : .05))); ctx.fillStyle = "#2f88a855"; const d = t.detail || 0; for (let k = 0; k < 2; k++) ctx.fillRect(px + s * ((d * (k + 3) % 71) / 71 * .8 + .1), py + s, 1.5, lift); } // the Frozen Sea: a snow lip on each ice edge, blue veins down the face
     if (t.landscape === "karst") { const moss = t.kind === "karstMoss" || t.kind === "karstSpire"; ctx.fillStyle = moss ? "#5f9e44e0" : "#7fa86acc"; ctx.fillRect(px, py + s, s + 1, Math.min(lift, s * (moss ? .1 : .05))); const d = t.detail || 0; ctx.strokeStyle = "#3f8a2ecc"; ctx.lineWidth = Math.max(1, s * .03); for (let k = 0; k < 2 + (d % 2); k++) { const vx = px + s * ((d * (k + 3) % 71) / 71 * .8 + .1), len = Math.min(lift, s * (.18 + ((d >> k) % 5) * .08)); ctx.beginPath(); ctx.moveTo(vx, py + s); ctx.quadraticCurveTo(vx + s * .05, py + s + len * .5, vx - s * .02, py + s + len); ctx.stroke(); } ctx.fillStyle = "#2b3a2e44"; for (let k = 0; k < 3; k++) ctx.fillRect(px + s * (.12 + ((d * (k + 5)) % 67) / 67 * .76), py + s + Math.min(lift, s * .1), 1.5, Math.max(0, lift - s * .1)); } // the Karst Jungle: moss over each ledge, lianas hanging down the limestone, dark fluting
+    if (t.landscape === "wards") wardsFace(ctx, t, px, py, s, lift, level); // the Lantern Wards: rows of windows, most of them lit
     if (t.landscape === "magma") { ctx.fillStyle = "#ff7a1f40"; ctx.fillRect(px, y * s + s - Math.min(lift, s * .12), s + 1, Math.min(lift, s * .12)); } // the Magma Rivers: the melt's glow at each cliff foot
     if (t.landscape === "marrow") { ctx.fillStyle = t.kind === "ribCrest" || t.kind === "vertebraWay" ? "#e6dcc08c" : "#9fb8a855"; const d = t.detail || 0, n = 3 + (d % 2); for (let k = 0; k < n; k++) ctx.fillRect(px + s * (k + .5 + ((d >> k) % 3) * .08) / n - .75, py + s, 1.5, lift); } // the Marrowworks: ribbed faces
     if (t.landscape === "terraces") { ctx.fillStyle = "#fffdf6cc"; const d = t.detail || 0; for (let k = 0; k < 3; k++) { const dx = s * ((d * (k + 3) % 89) / 89 * .86 + .04), len = Math.min(lift, s * (.12 + ((d >> k) % 5) * .05)); ctx.fillRect(px + dx, py + s, Math.max(1.5, s * .06), len); } } // Terrace Springs: white flowstone dripping from each lip
@@ -917,7 +981,7 @@ function animate(ctx, t, px, py, s) {
 }
 
 // Atlas colour for a section's landscape (null when plain).
-export function landscapeAtlasColor(biome) { return ({ mountains: "#d9e3ea", desert: "#d6b26e", coast: "#3f7fa3", alien: "#9a6fe0", dream: "#b9a8e8", castle: "#8a7f73", sea: "#1d4f7a", isles: "#4f9fb0", lake: "#4a90c8", swamp: "#5d6b3c", blight: "#7cbf3a", forest: "#2f5a34", frost: "#dce9f2", lunar: "#b4b7bf", volcanic: "#3a2420", terraces: "#bfe0d8", reckoning: "#2c3270", glacier: "#8fc6e4", regolith: "#9eabc2", marrow: "#446357", magma: "#8a2e14", oasis: "#d8c8a2", fells: "#98a491", ranges: "#7b986b", floes: "#7eb0bc", karst: "#46804a" })[biome] || null; }
+export function landscapeAtlasColor(biome) { return ({ mountains: "#d9e3ea", desert: "#d6b26e", coast: "#3f7fa3", alien: "#9a6fe0", dream: "#b9a8e8", castle: "#8a7f73", sea: "#1d4f7a", isles: "#4f9fb0", lake: "#4a90c8", swamp: "#5d6b3c", blight: "#7cbf3a", forest: "#2f5a34", frost: "#dce9f2", lunar: "#b4b7bf", volcanic: "#3a2420", terraces: "#bfe0d8", reckoning: "#2c3270", glacier: "#8fc6e4", regolith: "#9eabc2", marrow: "#446357", magma: "#8a2e14", oasis: "#d8c8a2", fells: "#98a491", ranges: "#7b986b", floes: "#7eb0bc", karst: "#46804a", wards: "#a05a66" })[biome] || null; }
 
 // Pit edges: every walkable tile beside lava, a chasm, a canyon or deep water gets a crumbling, lit lip on that side
 // and a shadow falling into the hazard, so a drop is never a surprise. Runs for every map, landscape or not.
