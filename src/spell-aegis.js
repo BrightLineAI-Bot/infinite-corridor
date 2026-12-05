@@ -8,11 +8,11 @@
 // module never imports game.ts and holds no state: the per-frame parry state stays on the Game under the same names
 // (`_parryHit`, `_parryBack`, `_parryFoe`, `_parryShot`, `_parryBolt`, `_parryCarried`, `_reflectFoe`, `_reflecting`,
 // `aegisUntil`, `aegisPerfectUntil`, `powerAegisUntil`, `imbueUntil`, ...), reset by game.ts update as before.
-import { AIM_MARK, projectileDirection } from "./tool-kit.js?v=r1180-f5a370df4f0f";
-import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.js?v=r1180-f5a370df4f0f";
-import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.js?v=r1180-f5a370df4f0f";
-import { ATTACK_MODULES, staggerClass } from "./monster-pack.js?v=r1180-f5a370df4f0f";
-import { unharmablePerson } from "./townsfolk.js?v=r1180-f5a370df4f0f";
+import { AIM_MARK, projectileDirection } from "./tool-kit.js?v=r1182-1ae83b064066";
+import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.js?v=r1182-1ae83b064066";
+import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.js?v=r1182-1ae83b064066";
+import { ATTACK_MODULES, staggerClass } from "./monster-pack.js?v=r1182-1ae83b064066";
+import { unharmablePerson } from "./townsfolk.js?v=r1182-1ae83b064066";
 
 // Power Aegis (parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot). game.ts imports both for its damage paths.

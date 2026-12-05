@@ -8,15 +8,15 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1180-f5a370df4f0f";
-import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1180-f5a370df4f0f";
-import { SPELLS } from "./items.js?v=r1180-f5a370df4f0f";
-import { echoEvent } from "./echoes.js?v=r1180-f5a370df4f0f";
-import { imbueSpark } from "./brawler-spells.js?v=r1180-f5a370df4f0f";
-import { mapWidth } from "./tool-kit.js?v=r1180-f5a370df4f0f";
-import { pairingMods } from "./spell-slots.js?v=r1180-f5a370df4f0f";
-import { unharmablePerson } from "./townsfolk.js?v=r1180-f5a370df4f0f";
-import { wayfarerDamage } from "./combat.js?v=r1180-f5a370df4f0f";
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1182-1ae83b064066";
+import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1182-1ae83b064066";
+import { SPELLS } from "./items.js?v=r1182-1ae83b064066";
+import { echoEvent } from "./echoes.js?v=r1182-1ae83b064066";
+import { imbueSpark } from "./brawler-spells.js?v=r1182-1ae83b064066";
+import { mapWidth } from "./tool-kit.js?v=r1182-1ae83b064066";
+import { pairingMods } from "./spell-slots.js?v=r1182-1ae83b064066";
+import { unharmablePerson } from "./townsfolk.js?v=r1182-1ae83b064066";
+import { wayfarerDamage } from "./combat.js?v=r1182-1ae83b064066";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 

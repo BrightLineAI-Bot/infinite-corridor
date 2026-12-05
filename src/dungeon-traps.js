@@ -13,7 +13,7 @@
 // Every trap warns before it fires (`warn` s) and rests after (`rest` s). Jumping clears star shots and darts, as it clears
 // the old traps; lava blobs must be dodged. Damage is `base` + `perLevel` × the Wayfarer's level. Pure rules and data;
 // game.ts calls tickNewTraps, main.ts draws them.
-import { hashSeed } from "./random.js?v=r1180-f5a370df4f0f";
+import { hashSeed } from "./random.js?v=r1182-1ae83b064066";
 
 // Release 525 (Tim: "the trap should do more damage. All across the board... the pitfall trap... you trigger it. And... two
 // seconds before the ground falls out. And you die if you stay on the ground. But you can just move"): every trap hits for

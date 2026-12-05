@@ -4,29 +4,29 @@ function drawShadowBody(ctx,x,y,s){
     ctx.beginPath(); ctx.arc(x, y - s * .32, s * .15, 0, 7); ctx.fill(); // hood
     ctx.fillStyle = "#b48cff"; ctx.fillRect(x - s * .07, y - s * .34, s * .04, s * .03); ctx.fillRect(x + s * .03, y - s * .34, s * .04, s * .03); // eyes
 }
-import { drawHatchVisuals } from "./hatchling-render.js?v=r1180-f5a370df4f0f"; // the Triceratops hatchling
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1180-f5a370df4f0f";
-import { projectileVisualPoint } from "./actor-presentation.js?v=r1180-f5a370df4f0f";
-import { SHADOW_CLONE } from "./late-spells.js?v=r1180-f5a370df4f0f";
-import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.js?v=r1180-f5a370df4f0f";
-import { drawOrbit } from "./orbit-volley.js?v=r1180-f5a370df4f0f";
-import { drawToolForms, drawOrrery, shotFade } from "./tool-forms.js?v=r1180-f5a370df4f0f";
-import { drawQuandrix } from "./quandrix-staff.js?v=r1180-f5a370df4f0f"; // the Quandrix Staff (2026-11-13)
-import { drawStrider } from "./strider-rig.js?v=r1180-f5a370df4f0f"; // the Strider Rig (2026-11-30)
-import { drawSentinel } from "./sentinel-rig.js?v=r1180-f5a370df4f0f"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
-import { drawZipcaster } from "./zipcaster.js?v=r1180-f5a370df4f0f"; // the Zipcaster (2026-11-30): rockets, their bursts, Rocket Rain
-import { drawMites } from "./infector-mite.js?v=r1180-f5a370df4f0f"; // the Infector Mite (2026-11-29)
-import { drawCrippleSpells } from "./cripple-spells.js?v=r1180-f5a370df4f0f";
-import { drawCrippleClones, lashPresentation } from "./drivers-whip.js?v=r1180-f5a370df4f0f";
-import { drawPlagueMines } from "./plague-mines.js?v=r1180-f5a370df4f0f"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
-import { drawSkyHammerEffects } from "./sky-hammer.js?v=r1180-f5a370df4f0f";
-import { drawCloudfront } from "./cloudfront-view.js?v=r1180-f5a370df4f0f"; // the Cloudfront (2026-12-04): clouds, bolts, rain, puddles, the wave (Close View: lifted as models)
-import { drawAtlasEffects } from "./atlas-stone.js?v=r1180-f5a370df4f0f"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
-import { drawAsceticEffects } from "./ascetic-headdress.js?v=r1180-f5a370df4f0f"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
-import { drawStormWinder } from "./storm-winder.js?v=r1180-f5a370df4f0f"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
-import { drawWeaponArts } from "./weapon-arts.js?v=r1180-f5a370df4f0f"; // weapon arts (2026-11-13)
-import { drawProcFlashes } from "./hit-cast-passives.js?v=r1180-f5a370df4f0f"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
-import { drawAwakenedArts } from "./awakened-arts.js?v=r1180-f5a370df4f0f"; // awakened arts (2026-11-13)
+import { drawHatchVisuals } from "./hatchling-render.js?v=r1182-1ae83b064066"; // the Triceratops hatchling
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1182-1ae83b064066";
+import { projectileVisualPoint } from "./actor-presentation.js?v=r1182-1ae83b064066";
+import { SHADOW_CLONE } from "./late-spells.js?v=r1182-1ae83b064066";
+import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.js?v=r1182-1ae83b064066";
+import { drawOrbit } from "./orbit-volley.js?v=r1182-1ae83b064066";
+import { drawToolForms, drawOrrery, shotFade } from "./tool-forms.js?v=r1182-1ae83b064066";
+import { drawQuandrix } from "./quandrix-staff.js?v=r1182-1ae83b064066"; // the Quandrix Staff (2026-11-13)
+import { drawStrider } from "./strider-rig.js?v=r1182-1ae83b064066"; // the Strider Rig (2026-11-30)
+import { drawSentinel } from "./sentinel-rig.js?v=r1182-1ae83b064066"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
+import { drawZipcaster } from "./zipcaster.js?v=r1182-1ae83b064066"; // the Zipcaster (2026-11-30): rockets, their bursts, Rocket Rain
+import { drawMites } from "./infector-mite.js?v=r1182-1ae83b064066"; // the Infector Mite (2026-11-29)
+import { drawCrippleSpells } from "./cripple-spells.js?v=r1182-1ae83b064066";
+import { drawCrippleClones, lashPresentation } from "./drivers-whip.js?v=r1182-1ae83b064066";
+import { drawPlagueMines } from "./plague-mines.js?v=r1182-1ae83b064066"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
+import { drawSkyHammerEffects } from "./sky-hammer.js?v=r1182-1ae83b064066";
+import { drawCloudfront } from "./cloudfront-view.js?v=r1182-1ae83b064066"; // the Cloudfront (2026-12-04): clouds, bolts, rain, puddles, the wave (Close View: lifted as models)
+import { drawAtlasEffects } from "./atlas-stone.js?v=r1182-1ae83b064066"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
+import { drawAsceticEffects } from "./ascetic-headdress.js?v=r1182-1ae83b064066"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
+import { drawStormWinder } from "./storm-winder.js?v=r1182-1ae83b064066"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
+import { drawWeaponArts } from "./weapon-arts.js?v=r1182-1ae83b064066"; // weapon arts (2026-11-13)
+import { drawProcFlashes } from "./hit-cast-passives.js?v=r1182-1ae83b064066"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
+import { drawAwakenedArts } from "./awakened-arts.js?v=r1182-1ae83b064066"; // awakened arts (2026-11-13)
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
 export function triceratopsHornFrame(shot) {

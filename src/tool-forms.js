@@ -1,7 +1,7 @@
-import { unharmablePerson } from "./townsfolk.js?v=r1180-f5a370df4f0f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { stampAttackVisual } from "./action-motion.js?v=r1180-f5a370df4f0f";
-import { hashSeed } from "./random.js?v=r1180-f5a370df4f0f";
-import { drawStarWave } from "./sky-hammer.js?v=r1180-f5a370df4f0f"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
+import { unharmablePerson } from "./townsfolk.js?v=r1182-1ae83b064066"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { stampAttackVisual } from "./action-motion.js?v=r1182-1ae83b064066";
+import { hashSeed } from "./random.js?v=r1182-1ae83b064066";
+import { drawStarWave } from "./sky-hammer.js?v=r1182-1ae83b064066"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").

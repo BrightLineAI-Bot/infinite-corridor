@@ -1,4 +1,4 @@
-import { projectileVisualHeight } from "./actor-presentation.js?v=r1180-f5a370df4f0f";
+import { projectileVisualHeight } from "./actor-presentation.js?v=r1182-1ae83b064066";
 const TAU=Math.PI*2;
 export const ENEMY_PROJECTILE_CAP=64;
 export const DUNGEON_THREAT_TUNING_VERSION=1;

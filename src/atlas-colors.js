@@ -1,5 +1,5 @@
-import { DOMAIN_ATLAS } from "./domain-looks.js?v=r1180-f5a370df4f0f";
-import { bizarroTint } from "./strange.js?v=r1180-f5a370df4f0f"; // the bizarro pockets: the Atlas shows them as off as they look
+import { DOMAIN_ATLAS } from "./domain-looks.js?v=r1182-1ae83b064066";
+import { bizarroTint } from "./strange.js?v=r1182-1ae83b064066"; // the bizarro pockets: the Atlas shows them as off as they look
 // Atlas colours (release 559; Tim, 2026-10-29: "the colors on the atlas. When you zoom out, they don't correspond to the
 // tiles that you actually visited... I want to see the world that I actually am exploring not like some fake picture...
 // those places will actually look like what they actually look like").

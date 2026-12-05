@@ -17,9 +17,9 @@
 // in a hand that does not know what letters are (Tim, 2026-11-19): who wrote it is never said. All writing is original to the game. Pure rules: no DOM.
 // Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y } } (additive, created when the
 // trail begins; normalised by ensureSecondWayfarer, unknown fields kept).
-import { hashSeed } from "./random.js?v=r1180-f5a370df4f0f";
-import { regionVersionOf } from "./lore.js?v=r1180-f5a370df4f0f";
-import { threadIn, storyVersionOf } from "./threads.js?v=r1180-f5a370df4f0f";
+import { hashSeed } from "./random.js?v=r1182-1ae83b064066";
+import { regionVersionOf } from "./lore.js?v=r1182-1ae83b064066";
+import { threadIn, storyVersionOf } from "./threads.js?v=r1182-1ae83b064066";
 
 export const SECOND_WAYFARER = {
   storyVersion: 5,       // crossings pinned at this story version or later may hold the footprints (threads.ts STORY_BUDGET)

@@ -1,7 +1,7 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1180-f5a370df4f0f';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1180-f5a370df4f0f';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1180-f5a370df4f0f'; // the whip's Close View clock (its cock, crack and follow-through shares)
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1182-1ae83b064066';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1182-1ae83b064066';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1182-1ae83b064066'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
