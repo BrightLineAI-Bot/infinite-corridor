@@ -22,7 +22,7 @@ Main is at r1181 (this merge, #852); production serves `r1180-f5a370df4f0f` (Pub
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1181 | Claude | claude/wayglass-home / #852 | Make home at the Wayglass | Merged (#852); preview follows. |
-| 1180 | Claude | claude/king-cobra | The King Cobra world beast (swallow/coil mash-out grabs, eats creatures, lethal heavy venom, hypnosis, shed-skin freezing husks, Echo Shed Husk) and one shared world-beast pool (total rate unchanged, dinosaurs rarer inner); save.kingCobra additive; new modules king-cobra, king-cobra-hooks, king-cobra-render, close-view-beast-cobra; eleven test-file edits (Tim approved) | In flight. |
+| 1180 | Claude | claude/king-cobra | The King Cobra world beast (swallow/coil mash-out grabs, eats creatures, lethal heavy venom, hypnosis, shed-skin freezing husks, Echo Shed Husk) and one shared world-beast pool (total rate unchanged, dinosaurs rarer inner); save.kingCobra additive; new modules king-cobra, king-cobra-hooks, king-cobra-render, close-view-beast-cobra; eleven test-file edits (Tim approved) | Merged as f5a370df4 (#845). Published in r1180. |
 | 1179 | Claude | claude/spells-split-3 / #851 | Spells split part 3 | Merged (#851); preview follows. |
 | 1178 | Claude | claude/lantern-wards / #850 | The Lantern Wards (landscape version 34) | Merged (#850); preview follows. |
 | 1177 | Claude | claude/spell-fixes / #849 | Spell fixes and boosts | Merged (#849); preview follows. |

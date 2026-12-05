@@ -22,6 +22,9 @@ test('lighting a Listener town Wayglass opens the home choice; Act at it again d
   const lit = g.interact(); assert.ok(s.checkpoints[key], 'Act lights it as before'); assert.match(lit.message, new RegExp(`${t.name} can be your home now`));
   assert.equal(g.interactionRequested, glass.id, 'the choice opens as it is lit');
   assert.deepEqual(g.wayglassHome(glass), { key, name: t.name });
+  // Act at it again, from a spot by the glass where nothing else is in reach (the home choice comes last: release 1181 review).
+  const spot = [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1]].map(([dx, dy]) => ({ x: glass.x + dx, y: glass.y + dy })).find((p) => { Object.assign(g.player, p); return !g.nearestObject(); });
+  assert.ok(spot, 'a free spot by the glass'); Object.assign(g.player, spot);
   g.interactionRequested = null; const again = g.interact();
   assert.equal(again.ok, true); assert.equal(g.interactionRequested, glass.id, 'a lit town Wayglass still answers Act'); assert.equal(homeKey(s), '0,0', 'opening the choice sets nothing');
 });
@@ -62,4 +65,21 @@ test('the Wayglass panel draws the button; the Atlas button stays and moves the 
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /game\.wayglassHome\(o\)/); assert.match(main, /wayglassSetHome/); assert.match(main, /makeHomeAtWayglass\(id\)/);
   assert.match(main, /b\.id = "mapSetHome"/); assert.match(main, /r = game\.makeHome\(k\)/);
+});
+
+test('the home choice never takes Act from what stands by the glass (the Deep shaft, the town cache, the Array Mouth)', () => {
+  const { s, g, glass } = atTown(); g.interact(); g.interactionRequested = null; assert.ok(g.wayglassHome(glass));
+  const snap = migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(5000)))); // a real save and resume, as a player has it
+  let checked = 0;
+  for (const o of g.map.objects) {
+    if (o === glass || Math.hypot(o.x - glass.x, o.y - glass.y) >= 2.5) continue;
+    for (const [dx, dy] of [[.6, 0], [-.6, 0], [0, .6], [0, -.6], [.4, .4], [-.4, -.4]]) {
+      const h = new Game(structuredClone(snap), 6000); assert.equal(`${h.rx},${h.ry}`, `${g.rx},${g.ry}`);
+      Object.assign(h.player, { x: o.x + dx, y: o.y + dy });
+      h.sync(); const q = h.nearestObject(); if (!q || q.id !== o.id) continue; // stand where plain Act reached it before release 1181
+      h.interact(); assert.notEqual(h.interactionRequested, glass.id, `${o.kind} keeps Act`); checked++;
+    }
+  }
+  assert.ok(checked >= 3, `things by the glass were tried (${checked})`);
+  assert.equal(homeKey(s), '0,0');
 });
