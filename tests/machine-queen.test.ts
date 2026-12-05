@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, QUEEN_VACANCY, queenVacancy, queenVacancyRoll } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL, poolClaim, poolEligible } from '../src/world-beasts.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
 import { QUEEN, QUEEN_KIND, QUEEN_PROFILE, QUEEN_ATTACKS, QUEEN_MOVES, QUEEN_ECHO, queenLive, queenPools, queenBlinkMode, queenBlinkChain, queenFlankAngle, queenTailMode, ensureQueenState, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, queenEtch, queenEtchScale } from '../src/machine-queen.ts';
 import { THRALL, THRALL_NEVER, thrallEligible, thrallClassOf, thrallTierAt, thrallScale, startThrall, tickThrall, tickQueenSection, reinforcementKind, liveThralls, liveReinforcements, resetThrallRuntime } from '../src/machine-thralls.ts';
@@ -30,7 +30,7 @@ const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw ne
 
 // ------------------------------------------------------------------------------------------------ the row and the vacancy
 test('the row: listed last, chance 0 (the pacing sum unchanged), minDepth 6, home on the glass, its numbers from QUEEN_PROFILE, never passing', () => {
-  const B = WORLD_BEASTS.machineQueen; assert.equal(WORLD_BEAST_IDS.at(-1), 'machineQueen', 'listed last: every older beast rolls as it did');
+  const B = WORLD_BEASTS.machineQueen; assert.equal(WORLD_BEAST_IDS.at(-2), 'machineQueen', 'listed after every older beast (the King Cobra after her)');
   assert.equal(B.kind, QUEEN_KIND); assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'glass');
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], QUEEN_PROFILE[k], k);
   for (const at of [[9, 3], [FAR_REALMS.start + 5, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: ${total}`); assert.equal(beastClaimChance('machineQueen', ...at), 0); }
@@ -40,26 +40,19 @@ test('the row: listed last, chance 0 (the pacing sum unchanged), minDepth 6, hom
   assert.ok(MONSTER_PACK.machineQueen.unique && PACK_KINDS.includes('machineQueen')); assert.deepEqual(MONSTER_PACK.machineQueen.attacks, QUEEN_MOVES);
 });
 
-test('older beasts claim exactly as before; she takes only vacancies a busy older beast\'s own roll would have claimed', () => {
-  const runAt = (base, withQueen) => { const w = freshSave(); w.seed = 'QUEEN-OLD'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; const got = [], why = [];
-    for (let i = 0; i < 1500; i++) { for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = id === 'machineQueen' ? (withQueen ? 0 : 1e9) : (i % 3 === 0 && id !== 'astralWorm' ? 5 : 0); } w.beastGap = { fresh: 6, recent: [] };
-      const rx = base + 7 + (i % 50), ry = 4 + Math.floor(i / 50), busy = WORLD_BEAST_IDS.filter((id) => w.worldBeasts[id].cooldown > 0 && id !== 'machineQueen');
-      const vac = queenVacancy(w, rx, ry, busy), q = worldBeastFor(w, sectionMap(), rx, ry); got.push(q ? q.worldBeast : '-'); why.push(vac); }
-    return { got, why }; };
-  for (const base of [0, FAR_REALMS.start]) { const before = runAt(base, false).got, { got: after, why } = runAt(base, true); let older = 0, hers = 0;
-    for (let i = 0; i < before.length; i++) {
-      if (before[i] !== '-') { older++; assert.equal(after[i], before[i], `${base}: section ${i}`); continue; }
-      if (after[i] === 'machineQueen') { hers++; assert.ok(why[i], 'a vacancy: some busy older beast would have claimed it'); } else assert.equal(after[i], '-'); }
-    assert.ok(older > 40, `${older} older claims`); assert.ok(hers > 3, `${base}: ${hers} vacancies taken`); }
-  // the vacancy roll is a pure hash of the seed, her cycle and the section
-  const s = freshSave(); s.seed = 'VAC'; ensureWorldBeasts(s); assert.equal(queenVacancyRoll(s, 12, 5), (hashSeed('VAC:world-beast:machineQueen:vacancy:v1:0:12:5') % 1000) / 1000);
-  assert.equal(QUEEN_VACANCY.share, .5); assert.deepEqual(QUEEN_VACANCY.skip, ['astralWorm']);
+test('the world-beast pool (2026-12-05): she is an ordinary member, picked among the free beasts as often as any other; never at sea', () => {
+  assert.equal(POOL.busyShare, .5, 'her vacancy\'s share, folded into the pool\'s total');
+  const w = freshSave(); w.seed = 'QUEEN-OLD'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; const all = () => true, picks = {}; let n = 0;
+  for (let i = 0; i < 20000; i++) { const id = poolClaim(w, FAR_REALMS.start + 7 + (i % 200), 4 + Math.floor(i / 200), all); if (id) { n++; picks[id] = (picks[id] || 0) + 1; } }
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(w, id, FAR_REALMS.start + 9, 5)); assert.ok(ids.includes('machineQueen'));
+  assert.ok(picks.machineQueen > n / ids.length * .7 && picks.machineQueen < n / ids.length * 1.3, `${picks.machineQueen} of ${n}`);
   // never at sea, never inside her minDepth
   const sea = freshSave(); sea.seed = 'Q-SEA'; ensureWorldBeasts(sea); sea.perception = { aperture: 1e6 };
   for (let i = 0; i < 400; i++) { for (const id of WORLD_BEAST_IDS) { sea.worldBeasts[id].active = null; sea.worldBeasts[id].cooldown = id === 'machineQueen' ? 0 : 3; } sea.beastGap = { fresh: 6, recent: [] }; assert.notEqual(worldBeastFor(sea, sectionMap('ocean'), 20 + i, 3)?.worldBeast, 'machineQueen'); }
+  assert.equal(poolEligible(w, 'machineQueen', 3, 2), false, 'inside her minDepth');
 });
 
-test('a walk: she adds meetings only in vacancies, a few per thousand sections, and the union of claims stays inside the rows\' budget', () => {
+test('a walk: she is met a few times per thousand sections, and the meetings stay inside the rows\' budget', () => {
   const walk = (queen) => { const s = freshSave(); s.seed = 'Q-WALK'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; if (!queen) s.worldBeasts.machineQueen.cooldown = 1e12; const met = {};
     for (let i = 0; i < 20000; i++) { const rx = FAR_REALMS.start + 7 + (i % 400), ry = 3 + Math.floor(i / 400); noteSectionVisit(s, `${rx},${ry}`); const q = worldBeastFor(s, sectionMap(), rx, ry); if (q) { met[q.worldBeast] = (met[q.worldBeast] || 0) + 1; worldBeastSlain(s, q.worldBeast); } }
     return met; };

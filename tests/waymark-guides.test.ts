@@ -183,7 +183,7 @@ test('the Journal says where each mark leads', () => {
 
 const PINNED = [
   ["PIN1", 13, 5, 1, "646f8e530ad2989c"],
-  ["PIN1", 25, -4, 1, "4bff9e60df4dd9f3"],
+  ["PIN1", 25, -4, 1, "ae08e048d68d7fa0"], // 2026-12-05 world-beast pool: no beast -> voidWalker on first load (terrain unchanged)
   ["PIN1", -14, 15, 1, "26ed7ce98c4dce4d"],
   ["PIN1", 13, 24, 1, "6e8476c54e6841e7"],
   ["PIN1", 20, 10, 1, "cff87e349c807dee"],
@@ -200,7 +200,7 @@ const PINNED = [
   ["PIN2", 14, 25, 1, "c0fb7be7cdbb44be"],
   ["PIN2", 20, 9, 1, "a1aaf2d53d40dd8a"],
   ["PIN2", 30, 1, 1, "ca8827d5006c57ea"],
-  ["PIN2", -11, 18, 1, "a7960345f3ba29ca"],
+  ["PIN2", -11, 18, 1, "ccdfcad75dffa813"], // 2026-12-05 world-beast pool: no beast -> psychicCrystal on first load (terrain unchanged)
   ["PIN2", 18, 31, 1, "685b0b6651d7aff1"],
   ["PIN2", 19, 6, 1, "d87a5cb0ae105abb"],
   ["PIN2", 28, -5, 1, "33f82893bb0f95fa"],
@@ -208,12 +208,12 @@ const PINNED = [
   ["PIN2", 19, 24, 1, "78817edc90d5da70"],
   ["PIN1", 14, 5, 0, "d685b93f437343c8"],
   ["PIN1", 13, 6, 0, "900c063890c8b611"],
-  ["PIN1", 26, -4, 0, "f0a75a0cc96adccf"],
-  ["PIN1", 25, -3, 0, "56ac7a55529297a5"],
+  ["PIN1", 26, -4, 0, "f0339bdf4ea96742"], // 2026-12-05 world-beast pool: psychicCrystal -> no beast on first load (terrain unchanged)
+  ["PIN1", 25, -3, 0, "9b4d94cc2d97d042"], // 2026-12-05 world-beast pool: morphingBlob -> no beast on first load (terrain unchanged)
   ["PIN1", -13, 15, 0, "ee1ccb78ea8d786a"],
-  ["PIN1", -14, 16, 0, "cb3f23e0636d7307"], // tall towers (tall-towers.ts): this new ground now holds an Upwell (main: b7abbbed7a354a44)
-  ["PIN1", 14, 24, 0, "7b9170eb50a377e2"],
-  ["PIN1", 13, 25, 0, "3039fa3928dade38"],
+  ["PIN1", -14, 16, 0, "d53ef7bd9b4de16c"], // 2026-12-05 world-beast pool: voidWalker -> no beast on first load (terrain unchanged) // tall towers (tall-towers.ts): this new ground now holds an Upwell (main: b7abbbed7a354a44)
+  ["PIN1", 14, 24, 0, "40f4aa72e7683a15"], // 2026-12-05 world-beast pool: psychicCrystal -> no beast on first load (terrain unchanged)
+  ["PIN1", 13, 25, 0, "fc800294daa6f8b1"], // 2026-12-05 world-beast pool: no beast -> morphingBlob on first load (terrain unchanged)
   ["PIN1", 21, 10, 0, "da9026a75501d14e"],
   ["PIN1", 20, 11, 0, "486f126dc880b277"],
   ["PIN1", 31, 1, 0, "9f3b04d0f30f2dff"],
@@ -221,9 +221,9 @@ const PINNED = [
   ["PIN1", -11, 20, 0, "a2f2b07daa883f65"],
   ["PIN1", -12, 21, 0, "20ce73b63011e694"],
   ["PIN1", 21, 31, 0, "df220481f2db127f"],
-  ["PIN1", 20, 32, 0, "9a775ea1579ecca6"],
+  ["PIN1", 20, 32, 0, "2085e4a0e0d929e4"], // 2026-12-05 world-beast pool: no beast -> mountainTurtle on first load (terrain unchanged)
   ["PIN1", 19, 4, 0, "dbe2591e16ad84b6"],
-  ["PIN1", 18, 5, 0, "f26e609cd24e325d"],
+  ["PIN1", 18, 5, 0, "67df9f50bc9e4370"], // 2026-12-05 world-beast pool: no beast -> morphingBlob on first load (terrain unchanged)
   ["PIN1", 30, -7, 0, "2dfd2898bf2b389d"],
   ["PIN1", 29, -6, 0, "5326e92c8259b0e6"],
   ["PIN1", -8, 14, 0, "517090a4ebfb45f8"],

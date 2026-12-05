@@ -44,10 +44,11 @@ export const COBRA = {
   caps: { globs: 3, puddles: 4, fangs: 6, husks: 4, bursts: 10 },
   // Its long body: `points` points `spacing` tiles apart trail behind its head along the way it went (so the body follows the head's own
   // path); the head weaves `weave` tiles side to side every `wave` tiles travelled (the S-curve). `radius`: its girth (tiles), thickest at
-  // `thick` of the way down; the hood spreads `hood` × the girth.
+  // `thick` of the way down; the hood spreads to `hood` × the neck's width at its widest (a narrow spade: Tim, 2026-12-05), opening and
+  // folding at `hoodEase` (about 0.35 s to spread) while the column rises and lowers at `ease`.
   // Smaller (Tim, 2026-12-05: "a little bit too big, bring him down a little"): spacing .3 → .25 (9 → 7.5 tiles long), weave .28 → .26,
   // wave 2.4 → 2.7 (under three curves along it, a long lazy S), with MONSTER_PACK.kingCobra's scale 1.45 → 1.2 (girth, head and hood 17% smaller in both views); the reaches with it.
-  body: { points: 30, spacing: .25, weave: .26, wave: 2.7, radius: .26, thick: .3, hood: 2.6, rearHeight: 1.9, ease: 5 },
+  body: { points: 30, spacing: .25, weave: .26, wave: 2.7, radius: .26, thick: .3, hood: 2.4, rearHeight: 1.9, ease: 5, hoodEase: 8 },
   // 1. Swallow: a lane `reach` long and `width` wide marked through the windup; the lunge takes `lunge` s. Caught, the Wayfarer is inside
   // `inside` s: a bite of `1 / ticks` of the move's damage every `inside / ticks` s, the Cobra healing `heal` of its maximum health each
   // time; the bulge runs head to tail; then she is expelled past the tail end (`expel` tiles beyond it) and knocked down `knock` s. The
@@ -238,7 +239,7 @@ export function cobraFrame(e, s, w) {
   if (!e.cobraHeading) face(e, w.player.x - e.x, w.player.y - e.y);
   F.clock += w.dt;
   stepTrail(e, F); tickPools(e, w);
-  const k = Math.min(1, w.dt * COBRA.body.ease); e.cobraRear += ((Number(e.cobraRearTo) || 0) - (Number(e.cobraRear) || 0)) * k; e.cobraHood += ((Number(e.cobraHoodTo) || 0) - (Number(e.cobraHood) || 0)) * k;
+  const k = Math.min(1, w.dt * COBRA.body.ease); e.cobraRear += ((Number(e.cobraRearTo) || 0) - (Number(e.cobraRear) || 0)) * k; e.cobraHood += ((Number(e.cobraHoodTo) || 0) - (Number(e.cobraHood) || 0)) * Math.min(1, w.dt * COBRA.body.hoodEase);
   if (F.digest > 0) { F.digest = Math.max(0, F.digest - w.dt); if (e.cobraBulge === 2) { e.cobraGulp = 1 - F.digest / COBRA.feast.digest; if (F.digest <= 0) { e.cobraBulge = 0; e.cobraGulp = 0; } } }
   shedCheck(e, s, w, F);
   return false;
