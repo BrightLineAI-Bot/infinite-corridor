@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../src/game.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { hashSeed } from '../src/random.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, ENCOUNTER, beastRoamsAt, beastClaimRoll, beastClaimChance } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, ENCOUNTER, beastRoamsAt, beastClaimRoll, beastClaimChance, poolClaim } from '../src/world-beasts.ts';
 import { ASTRAL, startAstralMove } from '../src/astral-worm.ts';
 import { ASTRAL_PAIR } from '../src/astral-encounters.ts';
 import { ECHOES, echoEvent } from '../src/echoes.ts';
@@ -47,10 +47,10 @@ function naturalOverworldAt(kind='astralWorm', options={}) {
   const rx=6,ry=0;
   for(let n=0;n<(options.role?200000:20000);n++) {
     const seed=`ASTRAL-OVERWORLD-${kind}-${n}`;
-    if(beastClaimRoll({seed},kind,0,rx,ry)>=beastClaimChance(kind,rx,ry)*ENCOUNTER.chanceScale)continue; /* 2026-11-28: the dinosaurs roll by ring (DINO_ROAMING) */
-    if(options.role && (alignment(seed)!==options.role || options.mounted && roll(`${seed}:astral-mount:v1:0`)>=ASTRAL_PAIR.mountedShare || roll(`${seed}:world-beast:voidWalker:v1:0:${rx}:${ry}`,1000)<WORLD_BEASTS.voidWalker.chance*ENCOUNTER.chanceScale))continue;
+    if(options.role && (alignment(seed)!==options.role || options.mounted && roll(`${seed}:astral-mount:v1:0`)>=ASTRAL_PAIR.mountedShare))continue;
     const save=freshSave();save.seed=seed;save.level=1;save.perception.aperture=1e6;/* release 273: Aperture-tier gate */save.session.rx=rx;save.session.ry=ry;save.questingBeast.cooldown=999;
     for(const id of WORLD_BEAST_IDS)save.worldBeasts[id].cooldown=id===kind||options.role&&id==='voidWalker'?0:999;
+    if(poolClaim(save,rx,ry,(id)=>save.worldBeasts[id].cooldown===0)!==kind)continue; /* 2026-12-05: the world-beast pool picks which free beast claims (world-beasts.ts POOL) */
     const g=new Game(save,0),actor=g.enemies.find(e=>e.worldBeast===kind);
     const rider=g.enemies.find(e=>e.astralCompanionOf===actor?.id);
     if(actor&&(!options.role||rider)&&(!options.marine||actor.marine))return {g,save,actor,rider};

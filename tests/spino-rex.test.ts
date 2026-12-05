@@ -63,7 +63,7 @@ test('registry: a huge unique world beast of the land, ten moves (two bone-only)
   const def = MONSTER_PACK.spinoRex, B = WORLD_BEASTS.spinoRex;
   assert.deepEqual(validateMonster(def), []); assert.ok(PACK_KINDS.includes('spinoRex')); assert.equal(def.render, 'spinoRex'); assert.ok(def.unique && !def.noEcho); assert.equal(def.name, 'The Spinosaurus');
   assert.equal(ATTACKS.length, 10); for (const id of ATTACKS) assert.ok(ATTACK_MODULES[id] && SETUP[id], id); assert.deepEqual(SPINO.fossilOnly, ['spinoBoneVolley', 'spinoRibSpears']);
-  assert.equal(WORLD_BEAST_IDS.at(-5), 'spinoRex', 'listed last: every older beast rolls as it did'); assert.equal(B.kind, 'spinoRex'); assert.ok(BEAST_APERTURE.spinoRex); assert.ok(PLACEMENT.bigBeasts.includes('spinoRex')); assert.ok(BOSS_POISE.spinoRex);
+  assert.equal(WORLD_BEAST_IDS.at(-6), 'spinoRex', 'listed last: every older beast rolls as it did'); assert.equal(B.kind, 'spinoRex'); assert.ok(BEAST_APERTURE.spinoRex); assert.ok(PLACEMENT.bigBeasts.includes('spinoRex')); assert.ok(BOSS_POISE.spinoRex);
   const e = createCombatant('spinoRex', 0, 0, true, []), stego = createCombatant('wildStego', 0, 0, true, []); assert.ok(e.scale > stego.scale, 'bigger than the Wild Stegosaurus');
   assert.deepEqual([e.spinoPose, e.spinoAir, e.spinoGrab, e.spinoDig, e.spinoFossil, e.spinoShed], [null, 0, null, 0, false, 0]);
   assert.equal(staggerClass({ spinoRoom: true }), 'boss'); assert.equal(staggerClass({ spinoInterloper: 'x' }), 'boss');
@@ -231,7 +231,7 @@ function onlySpino(s) { ensureWorldBeasts(s); for (const id of WORLD_BEAST_IDS) 
 test('the open world: it claims a land section now and then, rarely; never at sea, never near home, never passing', () => {
   const s = freshSave(); s.seed = 'SPINO-ROAM'; onlySpino(s); let land = 0, tries = 0;
   for (let i = 0; i < 600; i++) { s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.spinoRex.active = null; tries++; const q = worldBeastFor(s, sectionMap(), 1009 + i, 3); if (q) { assert.equal(q.kind, 'spinoRex'); land++; } }
-  assert.ok(land > 0 && land < tries * .05, `${land} of ${tries}`); assert.ok(WORLD_BEASTS.spinoRex.chance <= WORLD_BEASTS.wildStego.chance);
+  assert.ok(land > 0 && land < tries * .15, `${land} of ${tries}`); /* 2026-12-05, the world-beast pool: the only free beast takes every pick, its busy fellows counting at POOL.busyShare */ assert.ok(WORLD_BEASTS.spinoRex.chance <= WORLD_BEASTS.wildStego.chance);
   for (let i = 0; i < 300; i++) { s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.spinoRex.active = null; assert.equal(worldBeastFor(s, sectionMap('ocean'), 9 + i, 5), null, 'never at sea'); }
   for (let i = 0; i < 60; i++) { s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.spinoRex.active = null; assert.equal(worldBeastFor(s, sectionMap(), 1, 2), null, 'never near home'); }
   assert.ok(PASSING.not.includes('spinoRex')); const a = freshSave(); a.seed = 'PASS'; ensureWorldBeasts(a); a.perception = { aperture: 1e6 };

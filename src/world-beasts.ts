@@ -5,6 +5,7 @@ import { ASTRAL_PROFILE } from "./astral-worm.ts";
 import { PACHY_PROFILE, PACHY_KIND } from "./pachy.ts";
 import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.ts";
 import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.ts";
+import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.ts";
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -215,10 +216,9 @@ export const WORLD_BEASTS = {
     slain: "The Ancient Ankylosaurus sinks down on its folded legs and is still; its flesh dries and falls away, and its bones turn to stone where it lies.",
     gone: "The Ancient Ankylosaurus has had enough of you, and plods away. In time it will settle somewhere else, as old things do.",
   },
-  // The Machine Queen (Tim, 2026-12-04; machine-queen.ts, her thralls machine-thralls.ts). Listed last, so every older beast's roll is as
-  // it was. Her row `chance` is 0: she adds nothing to the per-section budget (encounter-pacing's .27 bound is untouched). She claims only
-  // a VACANCY (QUEEN_VACANCY below): a section an older beast's own roll would have claimed had it not been busy elsewhere or cooling down,
-  // and that no free beast claimed. She walks home to the glass and is never seen passing.
+  // The Machine Queen (Tim, 2026-12-04; machine-queen.ts, her thralls machine-thralls.ts). Her row `chance` is 0: she adds nothing to the
+  // per-section total (encounter-pacing's .27 bound is untouched). Since the pool (POOL below, 2026-12-05) she is an ordinary member,
+  // picked as often as any other free beast eligible there. She walks home to the glass and is never seen passing.
   machineQueen: {
     kind: QUEEN_KIND, name: QUEEN_PROFILE.name, chance: 0, minDepth: 6, cooldownSlain: 28, cooldownEscaped: 30,
     hitsToKill: QUEEN_PROFILE.hitsToKill, hpPerLevel: QUEEN_PROFILE.hpPerLevel, damageShare: QUEEN_PROFILE.damageShare, speed: QUEEN_PROFILE.speed, attackGap: QUEEN_PROFILE.attackGap, staggerResistance: QUEEN_PROFILE.staggerResistance, rewardMarks: 230, rewardPerLevel: 23,
@@ -228,6 +228,19 @@ export const WORLD_BEASTS = {
     arrive: "The creatures here move wrongly: white plates close over their hides and red light runs in their seams. Above them stands something tall and pale, its crest of white spines catching the light. The Machine Queen is here.",
     slain: "The Machine Queen folds slowly to her knees, her crest bowed; the red in her seams gutters and goes dark, and she is still, white as bone.",
     gone: "The Machine Queen has remade enough here. She walks away without looking back; somewhere else, the creatures will begin to change.",
+  },
+  // The King Cobra (Tim, 2026-12-05; king-cobra.ts). Its row `chance` is 0, as the Machine Queen's: it adds nothing to the per-section
+  // total; it is an ordinary member of the pool (POOL below), picked as often as any other. It walks home to the Dune Sea and is never
+  // seen passing.
+  kingCobra: {
+    kind: COBRA_KIND, name: COBRA_PROFILE.name, chance: 0, minDepth: 6, cooldownSlain: 28, cooldownEscaped: 30,
+    hitsToKill: COBRA_PROFILE.hitsToKill, hpPerLevel: COBRA_PROFILE.hpPerLevel, damageShare: COBRA_PROFILE.damageShare, speed: COBRA_PROFILE.speed, attackGap: COBRA_PROFILE.attackGap, staggerResistance: COBRA_PROFILE.staggerResistance, rewardMarks: 225, rewardPerLevel: 22,
+    home: "dunes", retreatMoves: "walk",
+    flee: "The King Cobra folds its hood and lowers its head, and its long grey body pours away through the grass toward the dunes, on and on.",
+    homeLine: "The King Cobra slides down into the sand of the Dune Sea; the last of its tail goes under, and the sand is smooth again.",
+    arrive: "Long furrows wind through the ground here in S-curves, and a grey husk of shed skin, spotted black, lies stretched across the path, longer than a cart. Something lifts out of the grass ahead and spreads a broad hood. The King Cobra is here.",
+    slain: "The King Cobra's hood folds; its head comes down slowly, and the long grey body lies still in its last curve.",
+    gone: "The King Cobra has fed well enough here. It pours away through the grass and is gone; somewhere else, something will be swallowed whole.",
   },
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
@@ -242,20 +255,49 @@ export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // far ring's combined chance stays exactly .2695 (the twelve other rows .285 + five × .02 = .385, × .7) and the cap is not raised.
 export const DINO_ROAMING = { inner: .1, far: .02, kinds: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo"], resolution: 1e6 };
 export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
-// The Machine Queen's vacancy (Tim, 2026-12-04: "don't raise the encounter-pacing cap; fit the Queen under it, least disruptive"). Her row
-// chance is 0. After every other beast has rolled, when none claimed the section, she may claim it if one of the `from` beasts is BUSY
-// (holding a section elsewhere, retreating, or cooling down) and its own roll for this section is below its claim chance × encounterChance:
-// the section that beast would have taken. Then her own roll (hashed: the seed, the section, her cycle) must fall below `share`. So she
-// takes only sections the existing budget already gave to some beast, the union of all claims never exceeds what the rows allow, and no
-// row's chance (and no older roll) changes. `from`: every beast before her in WORLD_BEASTS except the Doom Chaser's homeland rule's
-// unused rolls (beastRoamsAt) and the Astral Worm (a companion beast, not a roamer of the overworld budget).
-export const QUEEN_VACANCY = { id: "machineQueen", share: .5, skip: ["astralWorm"] };
-export function queenVacancyRoll(save, rx, ry) { const q = save.worldBeasts?.[QUEEN_VACANCY.id]; return (hashSeed(`${save.seed}:world-beast:${QUEEN_VACANCY.id}:vacancy:v1:${q?.cycle || 0}:${rx}:${ry}`) % 1000) / 1000; }
-// Whether the vacancy is open in section (rx, ry): some busy older beast's own roll would have claimed it. Pure (reads, changes nothing).
-export function queenVacancy(save, rx, ry, busy) {
-  for (const id of busy) { if (id === QUEEN_VACANCY.id || QUEEN_VACANCY.skip.includes(id) || !beastRoamsAt(id, rx, ry)) continue;
-    const q = save.worldBeasts[id]; if (beastClaimRoll(save, id, q.cycle, rx, ry) < beastClaimChance(id, rx, ry) * encounterChance(save)) return id; }
-  return null;
+// The world-beast pool (Tim, 2026-12-05: "All the world bosses will just go into a pool. Once you reach the necessary tiers, you have a
+// rare chance of getting any world boss... It's fun to see what you get"). It replaces the Machine Queen's vacancy (2026-12-04), which
+// the King Cobra shared. A section a beast could claim (the buffer between meetings full, no beast or Questing Beast there) rolls ONCE:
+// - the TOTAL: the chance some beast claims it is what the rows' own rolls gave together, 1 − Π(1 − p) over the beasts ELIGIBLE here,
+//   each p its row's claim chance (beastClaimChance: the dinosaurs' ring rule) × encounterChance. A beast busy elsewhere (holding a
+//   section, retreating) or cooling down counts at `busyShare` of its p from Aperture tier `busyFrom` (0 below it): before, its own roll
+//   was lost while it was busy, and from that tier the Queen's vacancy took back half of those sections (its share .5); so the totals
+//   stay what they were, ring by ring and tier by tier (the report's table);
+// - the PICK: one beast among the eligible ones that are FREE, by `weight` (1 each: none is systematically rarer; the dinosaurs keep
+//   Tim's ring rule, `dinoInner` of a share inside the far realms' line, 2026-11-28). A beast with chance 0 (the Machine Queen, the
+//   King Cobra) adds nothing to the total and is picked as often as any other.
+// ELIGIBLE (gates, never frequencies): its row's minDepth; its Aperture tier (BEAST_APERTURE); its homeland (BEAST_HOMELANDS: the Doom
+// Chaser only beyond his line); ground it could stand on and retreat from in this section (placementRegions: the sea for the marine beasts).
+// Hashed (the seed, the section, `n` the sum of every beast's cycle, so a new hunt rolls afresh): no Math.random. Claims are stored
+// (save.worldBeasts[id].active), never derived from the section, so a beast already holding a section, retreating or cooling keeps it;
+// lairs, statues and everything else saved are untouched. A new beast joins by its row alone: the pool is WORLD_BEAST_IDS.
+// `busyFrom`: the Aperture tier from which busy beasts count at `busyShare` (the Machine Queen's tier, where the vacancy began: below it
+// nothing took a busy beast's sections back, so a busy beast counts nothing there and every tier's total stays as it was).
+export const POOL = { version: 1, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner } };
+// Whether beast `id` may be met at section (rx, ry) at all (its gates, not whether it is free). Pure.
+export function poolEligible(save, id, rx, ry) {
+  const B = WORLD_BEASTS[id]; return !!B && Math.abs(rx) + Math.abs(ry) >= B.minDepth && beastUnlocked(save, id) && beastRoamsAt(id, rx, ry);
+}
+// Its pick weight there. Pure.
+export function poolWeight(id, rx, ry) { return isDinoRoamer(id) && farDistance(Number(rx) || 0, Number(ry) || 0) < FAR_REALMS.start ? POOL.weight.dinoInner : 1; }
+// The pool's cycle: every hunt that ends (a kill, an escape, a wander) moves it, so a section rolls afresh after one.
+export function poolCycle(save) { let n = 0; for (const id of WORLD_BEAST_IDS) n += Math.max(0, Math.floor(Number(save.worldBeasts?.[id]?.cycle) || 0)); return n; }
+export function poolRoll(save, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool:v${POOL.version}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+export function poolPickRoll(save, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-pick:v${POOL.version}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+// The total chance from `ids` (eligible beasts), `free(id)` true for the free ones. Pure.
+export function poolTotal(save, ids, free, rx, ry) {
+  const busy = apertureTier(save?.perception?.aperture || 0) >= POOL.busyFrom ? POOL.busyShare : 0;
+  let none = 1; for (const id of ids) none *= 1 - Math.min(1, beastClaimChance(id, rx, ry) * encounterChance(save)) * (free(id) ? 1 : busy);
+  return 1 - none;
+}
+// Which beast (if any) claims section (rx, ry) from the pool. `free(id)`: not holding, retreating or cooling. `ground(id)`: it has
+// ground here (placementRegions), asked only when the roll is low enough to need it. Pure but for `ground`'s own work.
+export function poolClaim(save, rx, ry, free, ground = () => true) {
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
+  if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null; // most sections stop here, with no ground work done
+  const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
+  const open = here.filter(free); let sum = 0; for (const id of open) sum += poolWeight(id, rx, ry); if (!(sum > 0)) return null;
+  let k = poolPickRoll(save, rx, ry) * sum; for (const id of open) { k -= poolWeight(id, rx, ry); if (k < 0) return id; } return open[open.length - 1];
 }
 // The chance beast `id` claims section (rx, ry) when free (before encounterChance).
 export function beastClaimChance(id, rx, ry) {
@@ -633,7 +675,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -647,9 +689,18 @@ export function placementRegions(map, here) {
   return { ok };
 }
 // Ground a beast can be placed on: open land, or open sea for the marine beasts.
+const MARINE_BEASTS = new Set(["voidWalker", "psychicCrystal", "astralWorm", "lightningGiant", "mountainTurtle", "wildStego"]); // release 261: the Turtle walks the sea on ice (the Wild Stegosaurus swims it)
 function beastGround(here, t) {
-  const marine = here === "voidWalker" || here === "psychicCrystal" || here === "astralWorm" || here === "lightningGiant" || here === "mountainTurtle" || here === "wildStego"; // release 261: the Turtle walks the sea on ice (the Wild Stegosaurus swims it)
+  const marine = MARINE_BEASTS.has(here);
   return marine && marineTileOpen(t) || here === "astralWorm" && astralSpawnWater(t) || !t.blocked && !t.structure && !t.environment && !LETHAL_KINDS.has(t.kind);
+}
+// POOL: whether beast `id` has ground in this section a fresh claim could stand on (worldBeastFor's own test below), and the key of the
+// beasts that answer alike (the same ground, retreat and size), so one section asks placementRegions a handful of times at most.
+const groundKey = (id) => `${MARINE_BEASTS.has(id) ? 1 : 0}${id === "astralWorm" ? 1 : 0}:${WORLD_BEASTS[id]?.retreatMoves || "walk"}:${PLACEMENT.bigBeasts.includes(id) ? 1 : 0}`;
+function hasGround(map, id) {
+  const ok = placementRegions(map, id).ok;
+  for (const t of map.tiles) if (t.x > 7 && t.y > 7 && t.x < 24 && t.y < 24 && ok[t.y * 32 + t.x] && beastGround(id, t)) return true;
+  return false;
 }
 export const isWorldBeastKind = (kind) => WORLD_BEAST_IDS.some((id) => WORLD_BEASTS[id].kind === kind);
 
@@ -706,7 +757,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -731,19 +782,17 @@ export function worldBeastFor(save, map, rx, ry) {
   const qb = save.questingBeast?.active, held = qb && qb.rx === rx && qb.ry === ry;
   let here = WORLD_BEAST_IDS.find((id) => { const a = save.worldBeasts[id].active; return a && !a.dungeon && !astralReservedCompanion(save,id) && a.rx === rx && a.ry === ry; }), claimed = false;
   const passed = save.beastGap?.passed === true; // sightings (2026-11-11): kept if a claim here finds no ground
-  let busy = null; // QUEEN_VACANCY: the older beasts busy elsewhere or cooling down as this section is entered
-  for (const id of WORLD_BEAST_IDS) { // cooldowns run down as sections are entered, and a free beast may claim this one
-    const B = WORLD_BEASTS[id], q = save.worldBeasts[id];
-    if (q.active) { if (!(q.active.rx === rx && q.active.ry === ry)) (busy ||= []).push(id); continue; }
-    if (q.cooldown > 0) { q.cooldown--; (busy ||= []).push(id); continue; }
-    if (id === QUEEN_VACANCY.id) { // the Machine Queen: only a vacancy (her row chance is 0, so the roll below never claims for her)
-      if (here || held || Math.abs(rx) + Math.abs(ry) < B.minDepth || !beastUnlocked(save, id) || !encounterReady(save) || !busy) continue;
-      if (!queenVacancy(save, rx, ry, busy) || queenVacancyRoll(save, rx, ry) >= QUEEN_VACANCY.share) continue;
-      q.active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true; continue; }
-    if (here || held || Math.abs(rx) + Math.abs(ry) < B.minDepth || !beastUnlocked(save, id) || !encounterReady(save)) continue; // release 261: the buffer between meetings (273: and the Aperture)
-    if (!beastRoamsAt(id, rx, ry)) continue; // BEAST_HOMELANDS: the Doom Chaser claims no section inside his `beyond` (listed last, so no other beast's roll moves); beyond it he rolls as before release 760
-    if (beastClaimRoll(save, id, q.cycle, rx, ry) >= beastClaimChance(id, rx, ry) * encounterChance(save)) continue; // DINO_ROAMING: the dinosaurs by ring; every other beast's roll as it was
-    q.active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true;
+  const freeNow = new Set(); // POOL: the beasts free as this section is entered (not holding, retreating or cooling down)
+  for (const id of WORLD_BEAST_IDS) { // cooldowns run down as sections are entered
+    const q = save.worldBeasts[id];
+    if (q.active) continue;
+    if (q.cooldown > 0) { q.cooldown--; continue; }
+    freeNow.add(id);
+  }
+  if (!here && !held && encounterReady(save)) { // release 261: the buffer between meetings (273: and the Aperture, a pool gate)
+    const regions = new Map(), ground = (id) => { const k = groundKey(id); if (!regions.has(k)) regions.set(k, hasGround(map, id)); return regions.get(k); };
+    const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground);
+    if (id) { save.worldBeasts[id].active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true; }
   }
   if (!here) return null;
   const q = save.worldBeasts[here];
@@ -771,7 +820,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)

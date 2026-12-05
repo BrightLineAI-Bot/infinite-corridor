@@ -33,8 +33,8 @@ test('the rename: every player-facing string says the Pachydomus; ids, kind and 
 });
 
 test('the world-beast row: listed last, land only, minDepth 6, home in the deep woods, its numbers from PACHY_PROFILE', () => {
-  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-3), 'pachy', 'listed last: every older beast rolls as it did');
-  assert.deepEqual(WORLD_BEAST_IDS.slice(-6, -2), ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
+  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-4), 'pachy', 'listed after every older beast');
+  assert.deepEqual(WORLD_BEAST_IDS.slice(-7, -3), ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
   assert.equal(B.minDepth, 6); assert.equal(B.home, 'forest'); assert.equal(B.retreatMoves, 'walk'); assert.equal(B.dungeonChance, undefined);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], PACHY_PROFILE[k], k);
   assert.ok(B.rewardMarks >= WORLD_BEASTS.wildStego.rewardMarks && B.rewardMarks <= WORLD_BEASTS.earthApato.rewardMarks && B.rewardPerLevel === 20);
@@ -49,7 +49,7 @@ test('it claims land sections deterministically, never at sea, never near home, 
   const walk = () => { const s = freshSave(); s.seed = 'PACHY-ROAM'; onlyPachy(s); const out = [];
     for (let i = 0; i < 4000; i++) { s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.pachy.active = null; const q = worldBeastFor(s, sectionMap(), 9 + i, 3); if (q) out.push(`${9 + i}:${q.kind}:${q.worldBeast}:${q.x},${q.y}`); }
     return out; };
-  const a = walk(); assert.ok(a.length > 0, 'it claims now and then'); assert.ok(a.length < 4000 * .02, `rarely: ${a.length}`); assert.deepEqual(walk(), a, 'the same seed claims the same sections');
+  const a = walk(); assert.ok(a.length > 0, 'it claims now and then'); assert.ok(a.length < 4000 * .15, `rarely: ${a.length}`); /* 2026-12-05, the world-beast pool: the only free beast takes every pick, its busy fellows counting at POOL.busyShare */ assert.deepEqual(walk(), a, 'the same seed claims the same sections');
   for (const line of a) assert.ok(line.includes(':pachy:pachy:'), line);
   const s = freshSave(); s.seed = 'PACHY-ROAM'; onlyPachy(s);
   for (let i = 0; i < 2000; i++) { s.beastGap = { fresh: 6, recent: [] }; s.worldBeasts.pachy.active = null; assert.equal(worldBeastFor(s, sectionMap('ocean'), 9 + i, 3), null, 'never at sea'); }
@@ -58,14 +58,12 @@ test('it claims land sections deterministically, never at sea, never near home, 
   for (let i = 0; i < 3000; i++) { const q = passingBeastFor(p, sectionMap(), 9 + i, 4, i); assert.notEqual(q?.passingBeast, 'pachy'); }
 });
 
-test('every older beast rolls as it did: the new row only takes sections no older beast claimed', () => {
-  const run = (withPachy) => { const s = freshSave(); s.seed = 'OLD-ROLLS'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; if (!withPachy) s.worldBeasts.pachy.cooldown = 1e9; const out = [];
-    for (let i = 0; i < 1500; i++) { for (const id of WORLD_BEAST_IDS) { s.worldBeasts[id].active = null; if (id !== 'pachy' || withPachy) s.worldBeasts[id].cooldown = 0; } s.beastGap = { fresh: 6, recent: [] };
-      const q = worldBeastFor(s, sectionMap(), 7 + (i % 50), 4 + Math.floor(i / 50)); out.push(q ? q.worldBeast : '-'); }
+test('the world-beast pool (2026-12-05) claims deterministically, and the Pachydomus is among what it picks', () => {
+  const run = () => { const s = freshSave(); s.seed = 'OLD-ROLLS'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; const out = [];
+    for (let i = 0; i < 1500; i++) { for (const id of WORLD_BEAST_IDS) { s.worldBeasts[id].active = null; s.worldBeasts[id].cooldown = 0; } s.beastGap = { fresh: 6, recent: [] };
+      const q = worldBeastFor(s, sectionMap(), FAR_REALMS.start + 7 + (i % 50), 4 + Math.floor(i / 50)); out.push(q ? q.worldBeast : '-'); }
     return out; };
-  const before = run(false), after = run(true); let older = 0, pachy = 0;
-  for (let i = 0; i < before.length; i++) { if (before[i] !== '-') { older++; assert.equal(after[i], before[i], `section ${i}`); } else { assert.ok(after[i] === '-' || after[i] === 'pachy', `section ${i}: ${after[i]}`); if (after[i] === 'pachy') pachy++; } }
-  assert.ok(older > 50, `${older} older claims compared`);
+  const a = run(); assert.deepEqual(run(), a, 'the same seed claims the same sections'); assert.ok(a.filter((x) => x !== '-').length > 50); assert.ok(a.includes('pachy'), 'far out it is met');
 });
 
 test('an old save gains the row cleanly: additive, every older entry and unknown field kept', () => {
@@ -126,18 +124,14 @@ test('for a fixed seed an inner section rolls far rarer than a far one, and the 
     assert.ok(inner * 5 < far, `${id}: ${inner} inner against ${far} far`);
   }
   // and through worldBeastFor: the Spinosaurus alone, the same sections near and far
-  const walk = (base) => { const w = freshSave(); w.seed = 'DINO-RINGS'; ensureWorldBeasts(w); for (const id of WORLD_BEAST_IDS) w.worldBeasts[id].cooldown = id === 'spinoRex' ? 0 : 1e9; w.perception = { aperture: 1e6 }; let n = 0;
-    for (let i = 0; i < 2700; i++) { w.beastGap = { fresh: 6, recent: [] }; w.worldBeasts.spinoRex.active = null; if (worldBeastFor(w, sectionMap(), base + (i % 900), 3 + Math.floor(i / 900))) n++; } return n; }; // 900 sections a row, all inside (or all beyond) the line
+  // 2026-12-05, the world-beast pool: the ring rule is the dinosaurs' pick weight (POOL.weight.dinoInner) among the free beasts
+  const walk = (base) => { const w = freshSave(); w.seed = 'DINO-RINGS'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; let n = 0;
+    for (let i = 0; i < 9000; i++) { w.beastGap = { fresh: 6, recent: [] }; for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = 0; } if (worldBeastFor(w, sectionMap(), base + (i % 900), 3 + Math.floor(i / 900))?.worldBeast === 'spinoRex') n++; } return n; }; // 900 sections a row, all inside (or all beyond) the line
   const near = walk(9), farOut = walk(FAR_REALMS.start + 9); assert.ok(farOut > 0 && near * 5 < farOut, `${near} near, ${farOut} far`);
 });
-test('every other beast rolls exactly as before, near and far', () => {
+test('every other beast\'s own claim roll hashes exactly as before, near and far', () => {
   const s = freshSave(); s.seed = 'OTHER-ROLLS';
   for (const id of WORLD_BEAST_IDS.filter((k) => !isDinoRoamer(k))) for (let i = 0; i < 400; i++) for (const rx of [9 + i, FAR_REALMS.start + 9 + i]) {
     const ry = 3 + (i % 7), c = i % 3; assert.equal(beastClaimRoll(s, id, c, rx, ry), oldRoll(s.seed, id, c, rx, ry), `${id} ${rx},${ry}`); }
-  const run = (keep) => { const w = freshSave(); w.seed = 'OTHER-ROLLS'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; const out = [];
-    for (let i = 0; i < 1200; i++) { for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = keep || !isDinoRoamer(id) ? 0 : 1e9; } w.beastGap = { fresh: 6, recent: [] };
-      const q = worldBeastFor(w, sectionMap(), (i % 2 ? FAR_REALMS.start : 0) + 7 + (i % 40), 4 + Math.floor(i / 40)); out.push(q ? q.worldBeast : '-'); } return out; };
-  const without = run(false), withDinos = run(true); let n = 0;
-  for (let i = 0; i < without.length; i++) if (without[i] !== '-' && without[i] !== 'machineQueen') { n++; assert.equal(withDinos[i], without[i], `section ${i}`); } else assert.ok(withDinos[i] === '-' || isDinoRoamer(withDinos[i]) || withDinos[i] === 'machineQueen', `${i}: ${withDinos[i]}`);
-  assert.ok(n > 40, `${n} older claims`);
+  // 2026-12-05, the world-beast pool: these rolls no longer pick the beast (POOL: one roll, one pick); their hash is kept as it was
 });

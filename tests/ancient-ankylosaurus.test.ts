@@ -32,7 +32,7 @@ const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 
 test('the row: listed last, land only, minDepth 6, home in the canyons, its numbers from ANKYLO_PROFILE, the Apatosaurus\'s .009', () => {
-  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-2), 'ankylo', 'listed last: every older beast rolls as it did');
+  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-3), 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
   assert.equal(B.kind, 'ankylo'); assert.equal(B.name, 'The Ancient Ankylosaurus'); assert.equal(B.minDepth, 6); assert.equal(B.home, 'canyon'); assert.equal(B.retreatMoves, 'walk');
   assert.equal(B.chance, WORLD_BEASTS.earthApato.chance); assert.equal(B.chance, .009);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], ANKYLO_PROFILE[k], k);
@@ -57,16 +57,16 @@ test('the rings: five dinosaurs share the far budget .02, the inner ring a tenth
   assert.ok(Math.abs(out - .02 * k * N) < .02 * k * N * .15, `far ${out}`); assert.ok(near * 10 < out, `${near} near, ${out} far`);
 });
 
-test('older beasts roll as they did: every claim roll is the old hash, and the new row only takes sections no older beast claimed', () => {
+test('older beasts roll as they did (their own claim hash), it joins the world-beast pool (2026-12-05), never passing, never at sea', () => {
   const s = freshSave(); s.seed = 'ANKYLO-OLD';
   for (const id of WORLD_BEAST_IDS.filter((q) => q !== 'ankylo')) for (let i = 0; i < 60; i++) { const n = isDinoRoamer(id) ? 1e6 : 1000; assert.equal(beastClaimRoll(s, id, i % 3, 9 + i, 4), (hashSeed(`${s.seed}:world-beast:${id}:v1:${i % 3}:${9 + i}:4`) % n) / n, id); }
-  const runAt = (base, withAnkylo) => { const w = freshSave(); w.seed = 'ANKYLO-OLD'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; const got = [];
-    for (let i = 0; i < 1500; i++) { for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = id === 'ankylo' && !withAnkylo ? 1e9 : 0; } w.beastGap = { fresh: 6, recent: [] };
+  // the pool (world-beasts.ts POOL): one hashed pick among the free beasts; the same section claims the same beast twice over
+  const runAt = (base) => { const w = freshSave(); w.seed = 'ANKYLO-OLD'; ensureWorldBeasts(w); w.perception = { aperture: 1e6 }; const got = [];
+    for (let i = 0; i < 1500; i++) { for (const id of WORLD_BEAST_IDS) { w.worldBeasts[id].active = null; w.worldBeasts[id].cooldown = 0; } w.beastGap = { fresh: 6, recent: [] };
       const q = worldBeastFor(w, sectionMap(), base + 7 + (i % 50), 4 + Math.floor(i / 50)); got.push(q ? q.worldBeast : '-'); }
     return got; };
-  for (const base of [0, FAR_REALMS.start]) { const before = runAt(base, false), after = runAt(base, true); let older = 0;
-    for (let i = 0; i < before.length; i++) if (before[i] !== '-' && before[i] !== 'machineQueen') { older++; assert.equal(after[i], before[i], `${base}: section ${i}`); } else assert.ok(after[i] === '-' || after[i] === 'ankylo' || after[i] === 'machineQueen', `${base}: ${after[i]}`);
-    assert.ok(older > 40, `${older} older claims`); }
+  for (const base of [0, FAR_REALMS.start]) { const a = runAt(base), b = runAt(base); assert.deepEqual(a, b, `${base}: deterministic`); assert.ok(a.filter((x) => x !== '-').length > 40, `${base}: claims`); }
+  assert.ok(runAt(FAR_REALMS.start).includes('ankylo'), 'far out it is met');
   const p = freshSave(); p.seed = 'PASS'; ensureWorldBeasts(p); p.perception = { aperture: 1e6 };
   for (let i = 0; i < 3000; i++) assert.notEqual(passingBeastFor(p, sectionMap(), 9 + i, 4, i)?.passingBeast, 'ankylo', 'never seen passing');
   const sea = freshSave(); sea.seed = 'ANKYLO-SEA'; ensureWorldBeasts(sea); sea.perception = { aperture: 1e6 }; for (const id of WORLD_BEAST_IDS) sea.worldBeasts[id].cooldown = id === 'ankylo' ? 0 : 1e9;
