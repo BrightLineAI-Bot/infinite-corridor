@@ -1,6 +1,6 @@
 // Candidate-only natural Lantern recovery. No production persistence imports,
 // storage access, fetch or Game construction occurs until an explicit UI action.
-import { unsupportedVersion } from './types.js?v=r1166-42f71d1ff5f8';
+import { unsupportedVersion } from './types.js?v=r1170-f8c3495a1cb6';
 export const RECOVERY_CONTEXT=Object.freeze({lab:'recovery',scenario:'natural-lantern-leap-reload',seed:'LANTERN-RELOAD',rx:7,ry:4,actorId:'pack-overworld:7:4:0'});
 const FORMAT='ic-proving-ground-recovery',VERSION=1,STORE='checkpoint',KEY='natural-lantern-leap-reload';
 const plain=q=>!!q&&typeof q==='object'&&!Array.isArray(q)&&(Object.getPrototypeOf(q)===Object.prototype||Object.getPrototypeOf(q)===null);

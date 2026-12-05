@@ -10,8 +10,8 @@
 //   → the corner towers (4); the far wall's gatehouse tower (4) → a bridge over the courtyard (4) → the keep's wall walk (4)
 //   → jump up to the keep's upper floor (5) → jump up to its crown (6), where a Keep Rest and the keep's cache wait.
 // Creatures hold the courtyard, the wall walk and the towers (they cannot change level). Bounded: one keep a section, built once.
-import { hashSeed, byHash } from "./random.js?v=r1166-42f71d1ff5f8";
-import { canStep } from "./landscape.js?v=r1166-42f71d1ff5f8";
+import { hashSeed, byHash } from "./random.js?v=r1170-f8c3495a1cb6";
+import { canStep } from "./landscape.js?v=r1170-f8c3495a1cb6";
 
 export const KEEPS = {
   version: 1,

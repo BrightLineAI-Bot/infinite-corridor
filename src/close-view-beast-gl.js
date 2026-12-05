@@ -5,7 +5,7 @@
 // It shades as those models do (close-view-gl.ts MODEL_FS: the same light floor, warm and cool rims, late fog), with one
 // difference: emissive parts are marked per vertex by channel instead of by an exact colour, so a beast's core, coils and
 // lightning can brighten, fade and flicker with its attacks without touching the shared colour list.
-import { BEAST_SLOT } from "./close-view-beast-rig.js?v=r1166-42f71d1ff5f8";
+import { BEAST_SLOT } from "./close-view-beast-rig.js?v=r1170-f8c3495a1cb6";
 
 const glf = (v) => Number(v).toFixed(4), NB = BEAST_SLOT.maxBones * 3;
 export const BEAST_VERTEX_FLOATS = 13; // position 3, normal 3, colour 3, skin 4 (bone, emissive channel, second bone, its weight)

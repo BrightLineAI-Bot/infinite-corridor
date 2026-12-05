@@ -16,9 +16,9 @@
 // (the Watcher's pattern: recorded in the save the first time, so ground seen before is never changed). Each cache opens to one
 // skin of its rarity the Wayfarer does not own yet, chosen by the seed and the cache's site; skins of types the Wayfarer does not
 // use still drop. Pure rules: no DOM, no GL.
-import { hashSeed } from './random.js?v=r1166-42f71d1ff5f8';
-import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1166-42f71d1ff5f8';
-import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1166-42f71d1ff5f8'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { hashSeed } from './random.js?v=r1170-f8c3495a1cb6';
+import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1170-f8c3495a1cb6';
+import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1170-f8c3495a1cb6'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -73,7 +73,7 @@ const CRYSTAL_STD = Object.freeze({
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
-// with the seams' cold ghost-green (close-view-skins.js?v=r1166-42f71d1ff5f8's Wraithsteel light, 0xaab7aa).
+// with the seams' cold ghost-green (close-view-skins.js?v=r1170-f8c3495a1cb6's Wraithsteel light, 0xaab7aa).
 const WRAITH_STD = Object.freeze({
   bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
   pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),

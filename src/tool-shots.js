@@ -6,15 +6,15 @@
 // `game._shotAimPoint`): no state here. game.ts keeps a method of the same name for each (`fireSecondary` keeps the dispatch to
 // the other tools and ends in fireSimpleShot), the hooks its rules call and the names tests and the Proving Ground use.
 // The Rift Bombard's blast (the detonation callback of updateProjectiles) and the projectile pipeline stay in game.ts.
-import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1166-42f71d1ff5f8";
-import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.js?v=r1166-42f71d1ff5f8";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1166-42f71d1ff5f8";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1166-42f71d1ff5f8";
-import { echoEvent } from "./echoes.js?v=r1166-42f71d1ff5f8";
-import { echoPlan } from "./glyphs.js?v=r1166-42f71d1ff5f8";
-import { hashSeed } from "./random.js?v=r1166-42f71d1ff5f8";
-import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1166-42f71d1ff5f8";
-import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1166-42f71d1ff5f8";
+import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1170-f8c3495a1cb6";
+import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.js?v=r1170-f8c3495a1cb6";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1170-f8c3495a1cb6";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1170-f8c3495a1cb6";
+import { echoEvent } from "./echoes.js?v=r1170-f8c3495a1cb6";
+import { echoPlan } from "./glyphs.js?v=r1170-f8c3495a1cb6";
+import { hashSeed } from "./random.js?v=r1170-f8c3495a1cb6";
+import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1170-f8c3495a1cb6";
+import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1170-f8c3495a1cb6";
 
 // Close View's delayed tool use (playerRuntime.pendingToolUse, v1): what a prepared shot or effect carries over a startup and a save.
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];

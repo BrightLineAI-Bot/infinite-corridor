@@ -1,8 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1166-42f71d1ff5f8';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1166-42f71d1ff5f8';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1166-42f71d1ff5f8';
-import { sampleCycloneMotion } from './action-motion.js?v=r1166-42f71d1ff5f8'; // the Cyclone Heel's motion, shared with Close View
-import { perfectLo, perfectHi } from './glyphs.js?v=r1166-42f71d1ff5f8'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1170-f8c3495a1cb6';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1170-f8c3495a1cb6';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1170-f8c3495a1cb6';
+import { sampleCycloneMotion } from './action-motion.js?v=r1170-f8c3495a1cb6'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1170-f8c3495a1cb6'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes
@@ -640,7 +640,10 @@ export const IRON_FISTS = {
   // Might rework (Tim, 2026-11-29, package C2): perfectShare and beatShare 1.25 -> 1.3 (rhythmBonus unchanged), and every step
   // charges without Echo glyphs (`echoes` 0 on the jab and the uppercut; the awakened kick's too, weapon-arts.ts roundhouse).
   // Echo glyphs in the fists now add afterimage punches instead (FIST_AFTERIMAGE).
-  perfect: [.8, 1.04], perfectShare: 1.3,
+  // Perfect Rhythm (Tim, 2026-12-05; PERFECT_RHYTHM below): perfectShare 1.3 -> 2.3, so a punch let go in its perfect window
+  // is worth the charge's time once the stacks are up (with 1.3 a perfect charge every step dealt ~.48 of mashing; it now builds
+  // the stacks and passes mashing). The rhythm blow (on the beat and perfect) does not read it, so it is unchanged.
+  perfect: [.8, 1.04], perfectShare: 2.3,
   // The fists trim (Tim, 2026-11-29: "bring the fists back down"; they stay the most damaging weapon): every step's `share` and
   // `chargeShare`, and `rhythmBonus` (13 -> 9.1), scaled together by .7 (Tim's choice; the kick's too, weapon-arts.ts roundhouse), so
   // taps, charges, perfect timing and the rhythm keep their relative rewards. Stand and swing at human rate, best glyphs: about
@@ -727,6 +730,66 @@ export function fistStatusLevel(game, now) {
   if (!game || game.damageNumbers === false) return 0;
   const h = game.fistCharge, c = game.fistCombo, lv = h ? Number(h.level) || 0 : c && now <= c.until ? Number(c.level) || 0 : 0;
   return lv > 0 && game.fistsEquipped?.() ? lv : 0;
+}
+// PERFECT RHYTHM (Tim, 2026-12-05: "each perfect timing adds a stack... it buffs all your damage up to a point, then further
+// stacks buff only your fist attacks... after a certain amount of time it would break even and surpass basic mashing... then you
+// get to keep the buff for a while"). Each Iron Fists punch let go inside its perfect window (fistPerfect: the window Gathered
+// Breath widens; a rhythm blow counts too) that reaches a foe adds a stack, up to `cap`. Stacks 1..`all.upTo` each add `all.per`
+// to ALL the Wayfarer's damage (combat.ts wayfarerDamage, set for the frame by Game.update); every stack past that adds
+// `fists.per` to the fists' punches only (game.ts fistPunch: the step, its kick and its afterimages; the Cyclone Heel and
+// other arts take the all-damage part only). Fists at cap: x(1 + .25) x (1 + .20) = x1.5.
+// The clock: `linger` s after the last perfect punch the stacks start to fall, one every `fade` s (a perfect punch stops the
+// fall and restarts the linger). A missed timing costs nothing (forgiving: a press that is not perfect neither adds nor
+// removes a stack). The clock runs on update time (dt), so a pause or the app in the background stops it.
+// Runtime game.fistRhythm { stacks, idle (s since the last perfect punch, past the linger minus a fade per stack lost), at (ms of
+// the last stack, the HUD cue) }; saved at playerRuntime.fistRhythm { v, stacks, idle } (additive, schema 14) and resumed
+// exactly; a death or a journey by Wayglass clears it.
+// `perfectShare` above was raised with it (1.3 -> 2.3) so a perfect charge is worth its time once the stacks are up. Measured
+// with the weapons harness (50 fps, level 15, no glyph, one foe; charges pressed as the gate allows, let go at the window's
+// start): mashing 626/s; perfect charges reach 5 stacks at 5.5 s and the cap at 11 s, their rate passes mashing's about 6 s in
+// and settles at 791/s (+26%). Three Gathered Breath (charges .36 s): the cap in 5.6 s, 1,591/s, about four-fifths of mashing
+// that spent the same three sockets on Echo, Ignite and Pierce (1,996/s).
+// Double stacks on the beat (Tim, 2026-12-05): `gain` is the stacks a landed punch adds by kind: a plain perfect release 1, the
+// rhythm blow (a charge started on the beat AND let go in its perfect window) 2, so the phases go by faster; the cap holds.
+export const PERFECT_RHYTHM = Object.freeze({ v: 1, name: "Perfect Rhythm", cap: 10, linger: 6, fade: .5, cueMs: 450,
+  gain: Object.freeze({ perfect: 1, rhythm: 2 }),
+  all: Object.freeze({ upTo: 5, per: .05 }), fists: Object.freeze({ per: .04 }) }); // HUD: styles.css .rhythm-pips (violet all, gold fists)
+const rhythmN = (n) => Math.max(0, Math.min(PERFECT_RHYTHM.cap, Math.floor(Number(n) || 0)));
+export const rhythmStacks = (game) => rhythmN(game?.fistRhythm?.stacks);
+// The all-damage share (every blow the Wayfarer lands) at `n` stacks, and the fists-only share past it.
+export const rhythmAllBonus = (n) => PERFECT_RHYTHM.all.per * Math.min(rhythmN(n), PERFECT_RHYTHM.all.upTo);
+export const rhythmFistBonus = (n) => PERFECT_RHYTHM.fists.per * Math.max(0, rhythmN(n) - PERFECT_RHYTHM.all.upTo);
+// The HUD's label at `n` stacks (made once: no string per frame).
+const RHYTHM_LABELS = Array.from({ length: PERFECT_RHYTHM.cap + 1 }, (_, n) => n ? `+${Math.round(rhythmAllBonus(n) * 100)}%${n > PERFECT_RHYTHM.all.upTo ? ` \u00b7 fists +${Math.round(rhythmFistBonus(n) * 100)}%` : ""}` : "");
+export const rhythmLabel = (n) => RHYTHM_LABELS[rhythmN(n)];
+// A perfect punch that reached a foe: `gain[kind]` more stacks (to the cap; "rhythm" for the rhythm blow, else "perfect"), and the
+// linger starts again. Returns the stacks.
+export function gainFistRhythm(game, now, kind = "perfect") {
+  const r = game.fistRhythm ||= { stacks: 0, idle: 0, at: 0 }, add = PERFECT_RHYTHM.gain[kind === "rhythm" ? "rhythm" : "perfect"];
+  r.stacks = Math.min(PERFECT_RHYTHM.cap, rhythmN(r.stacks) + add); r.idle = 0; r.at = Number(now) || 0; return r.stacks;
+}
+// The clock (Game.update's dt, s): past the linger a stack falls every `fade` s; none left, the record goes. No allocation.
+export function tickFistRhythm(game, dt) {
+  const r = game?.fistRhythm; if (!r) return; const R = PERFECT_RHYTHM;
+  r.idle = Math.max(0, Number(r.idle) || 0) + Math.max(0, Math.min(1, Number(dt) || 0)); r.stacks = rhythmN(r.stacks);
+  while (r.stacks > 0 && r.idle >= R.linger) { r.stacks--; r.idle -= R.fade; }
+  if (!r.stacks) game.fistRhythm = null;
+}
+// The seconds until the next stack falls (the HUD's bar), and whether they are falling now.
+export const rhythmLeft = (game) => { const r = game?.fistRhythm; if (!r || !rhythmStacks(game)) return 0; return Math.max(0, PERFECT_RHYTHM.linger - (Number(r.idle) || 0)); };
+export const rhythmFading = (game) => !!game?.fistRhythm && (Number(game.fistRhythm.idle) || 0) > PERFECT_RHYTHM.linger - PERFECT_RHYTHM.fade + 1e-9 && rhythmStacks(game) > 0;
+// The saved record (playerRuntime.fistRhythm): v 1 checked and bounded; a newer version kept as it is; anything else, none.
+export function normalizeFistRhythm(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (Number.isInteger(raw.v) && raw.v > PERFECT_RHYTHM.v) return structuredClone(raw);
+  if (raw.v !== PERFECT_RHYTHM.v) return null;
+  const stacks = rhythmN(raw.stacks), idle = Number(raw.idle); if (!stacks) return null;
+  return { ...raw, v: PERFECT_RHYTHM.v, stacks, idle: Number.isFinite(idle) ? Math.max(0, Math.min(PERFECT_RHYTHM.linger, idle)) : 0 };
+}
+export const savedFistRhythm = (game) => { const n = rhythmStacks(game); return n ? { v: PERFECT_RHYTHM.v, stacks: n, idle: Math.round(Math.max(0, Number(game.fistRhythm.idle) || 0) * 1000) / 1000 } : null; };
+export function restoreFistRhythm(game, raw, now = 0) {
+  const r = normalizeFistRhythm(raw); game.fistRhythm = r?.v === PERFECT_RHYTHM.v ? { stacks: r.stacks, idle: r.idle, at: Number(now) - PERFECT_RHYTHM.cueMs - 1 } : null;
+  return rhythmStacks(game);
 }
 // The ball at `ms` after the step (home at `homeMs`, the window's start; gone after `closesMs`, its end): `along` is how far out
 // along the blow (FIST_STEP_VIEW.reach at full), `side` how far toward the striking shoulder (0 at home), `home` whether it is

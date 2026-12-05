@@ -13,7 +13,7 @@
 //     Folded Seam's displacement), or to a far corner of the same dungeon from below.
 // Generation is pinned: overworld sections first seen from 289 on (atlas `watcherVersion`), and dungeons first entered from
 // 289 on (history `watcherVersion`); nothing changes in places already explored. Pure data and placement; game.ts calls in.
-import { hashSeed, rng } from "./random.js?v=r1166-42f71d1ff5f8";
+import { hashSeed, rng } from "./random.js?v=r1170-f8c3495a1cb6";
 
 export const WATCHER = {
   version: 1,

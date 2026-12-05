@@ -48,7 +48,7 @@
 //   fields kept. `unlocked`: a find has been taken, so the hammer drops as loot from then on (items.ts FOUND_LOOT).
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
-import { hashSeed } from "./random.js?v=r1166-42f71d1ff5f8";
+import { hashSeed } from "./random.js?v=r1170-f8c3495a1cb6";
 
 export const SKY_HAMMER = Object.freeze({
   name: "Sky Crash", key: "primary-sky-hammer", property: "star",

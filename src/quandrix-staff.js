@@ -47,8 +47,8 @@
 //   is allocated per frame. Everything runs on frame time (dt), so pause and background stop it exactly. A reload drops the
 //   drifting hands; the held or let-go hand is saved (playerRuntime.quandrixHold, `release.record`, savedQuandrixHold) and
 //   resumes as let go (the button is up after a reload), on its charge clock, with the foes it holds, and bursts on time.
-import { unharmablePerson } from "./townsfolk.js?v=r1166-42f71d1ff5f8"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1166-42f71d1ff5f8"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { unharmablePerson } from "./townsfolk.js?v=r1170-f8c3495a1cb6"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1170-f8c3495a1cb6"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const windowOf = (game) => (typeof game?.chargeWindow === "function" ? game.chargeWindow() : 1);
 // combat.ts enemyBodyRadius, restated so this module stays a leaf (lattice-fields.ts reads its numbers).
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
@@ -61,10 +61,11 @@ export const QUANDRIX = Object.freeze({
   // Verge Cleaver's damage per second at the same weapon bonus (the share varies with the beast's body); at .4, about .84 to 1.04.
   // .36 with the faster hands (release 1070), .4 again with the old hands (2026-11-26: .94 to 1.10 of the Cleaver), then .33, then .355
   // (Tim, 2026-11-26: tap spam sits "behind the Might build"; Focus builds have spells to make up the difference); .33 measured .79 to .92, too low (Tim: "eighty percent is too low"); .355 measures .84 to .98.
+  // .39 in the weapon boosts (Tim, 2026-12-05: the base staff "maybe a little bit"; it sat at .54 of the median weapon form).
   // `speed`, `life`, `rehit` (Tim, 2026-11-26: back to the values before release 1070, which flew them at 3.025 tiles/s for
   // 1.6 s, rehit .218): the reach (speed x life, items.ts PRIMARY_PROFILES 4.84) and the blows per tile (speed x rehit .66)
   // are the same either way. `step`: the most a hand moves between wall and body checks (no tunnelling on a long frame).
-  hand: Object.freeze({ cadenceMs: 420, speed: 2.2, life: 2.2, radius: .35, rehit: .3, share: .355, maxLive: 5, lift: .45, stun: .08, step: .2 }),
+  hand: Object.freeze({ cadenceMs: 420, speed: 2.2, life: 2.2, radius: .35, rehit: .3, share: .39, maxLive: 5, lift: .45, stun: .08, step: .2 }),
   hold: Object.freeze({ grace: .2, feet: 0 }), // `feet`: how far ahead of the Wayfarer's centre a hold with no earlier hand is made (tiles)
   // Let go before the charge is done (Tim, 2026-11-14): the hand lingers, keeps working and bursts when its clock runs out.
   // `tapWhileLive`: while one lingers a held press is a plain hand (one hold at a time). `record`: its saved shape's version.
