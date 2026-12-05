@@ -8,7 +8,12 @@ export const MELEE_PATTERNS={longReach:{id:'longReach',name:'Long Reach',range:2
 // applied once where it meets a foe's health. Healing, stuns and knockback keep the unscaled amount.
 export const WAYFARER_DAMAGE={scale:.9};
 // The health a Wayfarer blow of `amount` takes: 0 for a blow that would have rounded to nothing, otherwise at least 1.
-export function wayfarerDamage(amount){const n=Number(amount)||0;if(!(n>=.5))return 0;return Math.max(1,Math.round(n*WAYFARER_DAMAGE.scale))}
+// Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM, 2026-12-05): its all-damage share for the frame. Game.update sets it from
+// its own stacks as the frame starts and puts it back to 1 as it ends, so a blow outside a frame (or another Game) never takes it.
+let wayfarerBoost=1;
+export function setWayfarerBoost(k){const n=Number(k);wayfarerBoost=Number.isFinite(n)&&n>=1&&n<=4?n:1;return wayfarerBoost}
+export const wayfarerBoostNow=()=>wayfarerBoost;
+export function wayfarerDamage(amount){const n=(Number(amount)||0)*wayfarerBoost;if(!(n>=.5))return 0;return Math.max(1,Math.round(n*WAYFARER_DAMAGE.scale))}
 export function meleePatternsFor(kind,boss=false,traits=[]){const table={ashling:['lunge'],glassMite:['hop'],ashenHound:['zigzag'],rootBrute:['slam'],hollowMarshal:['longReach','lunge'],riftColossus:['slam','longReach'],mireApostle:['slam'],knifeChoir:['zigzag','longReach']},ids=[...(table[kind]||['longReach'])];if(traits.includes('swift')&&!ids.includes('lunge'))ids.push('lunge');if(boss&&!ids.includes('slam'))ids.push('slam');return ids.slice(0,boss?2:1)}
 export function enemyBodyRadius(enemy){return Math.max(.28,Number(enemy?.bodyRadius)||.38)}
 export function normalizedDirection(x,y,facing='down'){const length=Math.hypot(Number(x)||0,Number(y)||0);if(length>.001)return{x:x/length,y:y/length};const fallback={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[facing]||[0,1];return{x:fallback[0],y:fallback[1]}}

@@ -120,14 +120,15 @@ function dps(play, { awakened = true, seconds = 30 } = {}) {
   return { dps: (hp - g.enemies[0].hp) / seconds / g.fistPower(), effects: g.effects.length };
 }
 
-test('damage per second: the perfect charge rhythm is the clear top; perfect taps beat mashing; off-rhythm charging is no better than perfect taps', () => {
+test('damage per second: the perfect charge rhythm is the clear top; perfect taps beat mashing; off-rhythm perfect charges beat mashing (Perfect Rhythm)', () => {
   for (const awakened of [true, false]) {
     const mash = Math.max(...[1, 2, 3, 4, 5, 6].map((n) => dps(masher(n), { awakened }).dps)), tap = dps(taps, { awakened }).dps, rhythm = dps(charger(0), { awakened }).dps;
     const off = Math.max(...[-60, -20, GATE * (F.beat[1] - F.beat[0]) + 20, 150].map((o) => dps(charger(o), { awakened }).dps));
     const best = Math.max(mash, tap), edge = rhythm / best;
     assert.ok(tap > mash, `${awakened ? 'awakened' : 'unawakened'}: perfect taps ${tap.toFixed(2)} beat mashing ${mash.toFixed(2)}`);
-    assert.ok(edge >= 1.12 && edge <= 1.35, /* 1.15 before 2026-11-29: C2 raised the on-beat tap (beatShare 1.3) more than the rhythm blow, whose flat bonus is unchanged */ `${awakened ? 'awakened' : 'unawakened'}: rhythm ${rhythm.toFixed(2)} is ${((edge - 1) * 100).toFixed(1)}% above ${best.toFixed(2)}`);
-    assert.ok(off <= tap, `off-rhythm charging ${off.toFixed(2)} is no better than perfect taps ${tap.toFixed(2)}`);
+    assert.ok(edge >= 1.45 && edge <= 1.95, /* 1.15 before 2026-11-29: C2 raised the on-beat tap (beatShare 1.3) more than the rhythm blow, whose flat bonus is unchanged. 1.12-1.35 before 2026-12-05: Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM) stacks on perfect let-goes, which on-beat taps are not; measured 1.66 awakened, 1.79 unawakened */ `${awakened ? 'awakened' : 'unawakened'}: rhythm ${rhythm.toFixed(2)} is ${((edge - 1) * 100).toFixed(1)}% above ${best.toFixed(2)}`);
+    // 2026-12-05 (Perfect Rhythm; perfectShare 1.3 -> 2.3): perfect charges off the beat now build the stacks and pass mashing (was: off <= tap)
+    assert.ok(off > mash && off < rhythm, `off-rhythm perfect charging ${off.toFixed(2)} between mashing ${mash.toFixed(2)} and the rhythm ${rhythm.toFixed(2)}`);
     // mashing is not made worse: the measured rates before the rhythm (r953 pending: 8.37, 8.66, 8.92 awakened at every 2, 3, 6 frames)
     // 2026-11-29, the fists trim: every share x.7 (brawler-spells.ts IRON_FISTS), so the same rates in fists' power x.69
     if (awakened) for (const [n, was] of [[2, 8.37 * .69], [3, 8.66 * .69], [6, 8.92 * .69]]) assert.ok(dps(masher(n)).dps >= was - .01, `mashing every ${n} frames`);

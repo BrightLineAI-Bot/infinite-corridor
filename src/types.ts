@@ -3,7 +3,7 @@ import { normalizeCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual
 import{ensureBleed}from'./bleed.ts';import{ensureSpinoState}from'./spino-rex.ts';import{ensureApatoPoison}from'./apato-poison.ts';
 import{freshEliteState,ensureEliteState}from'./elites.ts';import{ensureRot}from'./water-traversal.ts';import{ensureBoatState,ensureWood}from'./boats.ts';import{ensureSlots,ensureLantern}from'./spell-slots.ts';import{ensureWanderer,ensureReciters}from'./travelers.ts';import{ensureQuestingBeast}from'./questing-beast.ts';import{ensureFarArray}from'./far-array.ts';
 import{normalizeMapMarks}from'./atlas-view.ts';import{ensureLattice}from'./transit-lattice.ts';import{ensureHometowns}from'./hometowns.ts';import{freshCorridorStory,freshWorldSteward,ensureCorridorSystems}from'./story.ts';
-import{ensureTowerSight,ensureSeedHunts}from'./tall-towers.ts';import{normalizeShadowDash,normalizeArtRush}from'./brawler-spells.ts';
+import{ensureTowerSight,ensureSeedHunts}from'./tall-towers.ts';import{normalizeShadowDash,normalizeArtRush,normalizeFistRhythm}from'./brawler-spells.ts';
 import{freshViewportState,ensureViewportState}from'./foundry.ts';import{normalizeRoofDeck}from'./roof-decks.ts';/* roof decks: playerRuntime.roofDeck (additive, schema 14) */
 import{ensureTownsfolkPeace}from'./townsfolk.ts';import{ensureCosmetics}from'./cosmetics.ts';/* skins (cosmetics plan step 2) *//* Tim 2026-11-20: townsfolk cannot be harmed */
 import{freshSceneState,ensureSceneState}from'./scenes.ts';
@@ -205,6 +205,7 @@ export function ensureAttackVisualRuntime(save) {
     if (Object.hasOwn(runtime, "triceratopsDrill")) runtime.triceratopsDrill = normalizeTriceratopsDrill(runtime.triceratopsDrill);
     if (Object.hasOwn(runtime, "shadowDash")) runtime.shadowDash = normalizeShadowDash(runtime.shadowDash); // Shadow Boxing's charge (brawler-spells.ts)
     if (Object.hasOwn(runtime, "artRush")) runtime.artRush = normalizeArtRush(runtime.artRush); // the Verge Cleaver's Lava Slash rush (brawler-spells.ts LAVA_RUSH)
+    if (Object.hasOwn(runtime, "fistRhythm")) runtime.fistRhythm = normalizeFistRhythm(runtime.fistRhythm); // Perfect Rhythm's stacks and clock (brawler-spells.ts PERFECT_RHYTHM)
   }
   if(save)save.toolUseCounter=!Object.hasOwn(save,'toolUseCounter')?0:Number.isSafeInteger(save.toolUseCounter)&&save.toolUseCounter>=0?save.toolUseCounter:Number.MAX_SAFE_INTEGER;
   if (save) save.fistOpeningHand = save.fistOpeningHand === 'left' || save.fistOpeningHand === 'right' ? save.fistOpeningHand : null;
