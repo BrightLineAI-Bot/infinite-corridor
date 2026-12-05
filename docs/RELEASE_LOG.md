@@ -15,7 +15,7 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1180 (this merge, #845); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1180 (this merge, #845); production serves `r1180-f5a370df4f0f` (Publish run 47567922519, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
@@ -534,6 +534,7 @@ Main is at r1180 (this merge, #845); production serves `r1170-f8c3495a1cb6` (Pub
 
 | Release | Candidate | Published | Notes |
 |---|---|---|---|
+| 1180 | r1180-f5a370df4f0f | 2026-12-05 (UTC) | Includes r1171–r1180: the spells split (parts 1–3) and Atlas split part 1 (behaviour-identical), the r1177 spell fixes and boosts, Lantern Wards (landscape v34) and the King Cobra with the shared world-beast pool. Two reviews (r1170→r1179, r1179→r1180) found no blockers. Publish run 47567922519 succeeded; gh-pages release-identity names the candidate. |
 | 1170 | r1170-f8c3495a1cb6 | 2026-12-05 (UTC) | Includes r1167–r1170: Iron Fists Perfect Rhythm and its double stacks on the beat, the weapon fixes (Heavy and Swift on the whole blow, auto-aim contact reach, the Atlas Stone tracking moving foes, Swift on the Atlas Stone and Cyclone Heel, a second melee Echo) and boosts (Cinder Pike, Fourfold Daggers, Driver's Whip, Quandrix Staff), and the Sentinel Rig boost. Fable review (1166→1170): no blockers. Publish run 47511737307 succeeded; gh-pages release-identity names commit f8c3495a1cb6. |
 | 1166 | r1166-42f71d1ff5f8 | 2026-12-05 (UTC) | Hammerfall ×1.4 with its falling hammers kept (r1165–r1166). Fable review (1164→1166): no blockers; full suite 6,806 pass. Publish run 47461535684 succeeded; gh-pages release-identity names commit 42f71d1ff5f8. |
 | 1164 | r1164-a1162b07e7ab | 2026-12-04 (UTC) | Includes r1150–r1164: the Cloudfront and its fixes, the Machine Queen and her hands, tools leave game.ts (parts 1–3), the Swallows of Withy Fen, Plague Mines turrets, burst cannon, landing hit and double burst, the thread compass dead-end fix, the tool balance pass. Fable review (1149→1164): no blockers; full suite 6,812 pass; 134 r1149 crossings re-entered identically; r1149 saves load and play on. Publish run 47431523634 succeeded; gh-pages release-identity names commit a1162b07e7ab. |
