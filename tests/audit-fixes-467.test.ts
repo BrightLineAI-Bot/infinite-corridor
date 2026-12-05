@@ -63,7 +63,7 @@ test('F006: every Wayglass can be walked to; the Lattice Wayglass at CLOUD-WORLD
 });
 
 test('I002: Swift and Heavy change Shadow Clone recovery; I003: a stronger slow takes hold at once', () => {
-  const src = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'); assert.match(src, /cds\[key\] = spell\.cooldown \* this\.glyphLoadout\("spell", spell\.id\)\.mods\.cooldown/);
+  const src = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'); assert.match(readFileSync(new URL('../src/spell-clone.ts', import.meta.url), 'utf8'), /cds\[key\] = spell\.cooldown \* game\.glyphLoadout\("spell", spell\.id\)\.mods\.cooldown/);
   assert.match(src, /hits:\{\},\.\.\.\(!shot\.hostile&&shot\.glyphHost\?\{glyphHost:shot\.glyphHost\}:\{\}\)/, 'I001: the Bombard blast keeps its host');
   const e = { speedMultiplier: 1, glyphSlow: { factor: .6, until: 5000 } }; tickGlyphStatus([e], .016, 1000); assert.equal(e.speedMultiplier, .6);
   e.glyphSlow = { factor: .5, until: 5000 }; tickGlyphStatus([e], .016, 1100); assert.equal(e.speedMultiplier, .5, 'the stronger slow');

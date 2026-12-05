@@ -74,7 +74,7 @@ test('Aerial Step is a discipline at Aperture 6 for one point, with no prerequis
   // the Arcanum draws it (main.ts), and the Game casts it
   const main = readFileSync('src/main.ts', 'utf8');
   assert.match(main, /bid==='motion'&&aerialDiscipline\(save\)/); assert.match(main, /act:\(\)=>learnAerialStep\(save\)/); assert.match(main, /b\.caps\.map\(c=>capstoneOf\(save,c\)\)/);
-  assert.match(readFileSync('src/game.ts', 'utf8'), /if\(id==='aerial-step'&&aerialStepBlocked\(this\.save\)\)/);
+  assert.match(readFileSync('src/spell-skills.ts', 'utf8'), /if\(id==='aerial-step'&&aerialStepBlocked\(game\.save\)\)/);
 });
 
 test('Rift Step keeps its gate (Aperture 18) in Exploration, as in Classic', () => {
