@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, GAME_NESTED_CLOCKS } from '../src/game.ts';
 import { createCombatant, wayfarerDamage, wayfarerBoostNow, WAYFARER_DAMAGE } from '../src/combat.ts';
-import { IRON_FISTS, PERFECT_RHYTHM, rhythmAllBonus, rhythmFistBonus, rhythmStacks, rhythmLabel, normalizeFistRhythm, tickFistRhythm, fistHeld, fistPerfect } from '../src/brawler-spells.ts';
+import { IRON_FISTS, PERFECT_RHYTHM, fistOnBeat, CYCLONE_HOLD, rhythmAllBonus, rhythmFistBonus, rhythmStacks, rhythmLabel, normalizeFistRhythm, tickFistRhythm, fistHeld, fistPerfect } from '../src/brawler-spells.ts';
 import { CHARGE_GLYPH } from '../src/glyphs.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 
@@ -35,6 +35,8 @@ const lost = (g: any) => g.enemies.reduce((a: number, e: any) => a + (1e9 - e.hp
 const perfectNow = (g: any, t: number) => fistPerfect(fistHeld(g.fistCharge, t), g.chargeWindow());
 const policies: any = {
   mash: () => [true, false],
+  // the rhythm blow: a fresh press on the beat (or as the gate opens at the start), held to the perfect window
+  rhythm: (g: any, t: number) => { if (g.fistCharge) return [false, !perfectNow(g, t)]; const ok = fistOnBeat(g.fistBeat, t) || (!g.fistBeat && t >= (g.fistRecoverUntil || 0)); return [ok, ok]; },
   // perfect charges: hold Attack (held over the gate, so never on the beat), let go on the first frame inside the perfect window
   perfect: (g: any, t: number, st: any) => { if (g.fistCharge) { if (perfectNow(g, t)) return [false, false]; return [false, true]; } return [true, true]; },
   // charges let go early (never perfect): a missed timing every time
@@ -173,4 +175,46 @@ test('the payoff: perfect charges break even with mashing within seconds and pas
   // 60 s of perfect play: finite, stacks never past the cap, the effects list bounded
   let maxFx = 0, maxStacks = 0; play('perfect', 60, {}, (g) => { maxFx = Math.max(maxFx, g.effects.length); maxStacks = Math.max(maxStacks, g.fistRhythm?.stacks || 0); });
   assert.ok(maxFx < 30, `${maxFx} effects`); assert.equal(maxStacks, R.cap);
+});
+
+// Double stacks on the beat (Tim, 2026-12-05): the rhythm blow (a charge started on the beat and let go in its perfect window)
+// adds PERFECT_RHYTHM.gain.rhythm stacks, a plain perfect release gain.perfect; the cap holds.
+test('double stacks: the table; the rhythm blow adds two, a plain perfect release one; the callouts are unchanged', () => {
+  assert.ok(Object.isFrozen(R.gain)); assert.deepEqual({ ...R.gain }, { perfect: 1, rhythm: 2 }); assert.equal(R.cap, 10);
+  // plain perfect charges (held over the gate: never on the beat): every gain is one
+  { const { g, clock } = arena(), st = {}, jumps: number[] = []; let last = 0;
+    for (let i = 0; i < Math.round(12 / DT); i++) { const [p, h] = policies.perfect(g, clock.t, st); frame(g, clock, p, h); const n = rhythmStacks(g); if (n > last) jumps.push(n - last); last = n; }
+    assert.ok(jumps.length >= 5 && jumps.every((j) => j === R.gain.perfect), `perfect: ${jumps}`); }
+  // rhythm play: the first charge (no beat yet) is a plain perfect release, +1; every one after is a rhythm blow, +2, to the cap
+  const { g, clock } = arena(), seen: [number, string][] = []; let last = 0;
+  for (let i = 0; i < Math.round(10 / DT); i++) { const [p, h] = policies.rhythm(g, clock.t); frame(g, clock, p, h); const n = rhythmStacks(g); if (n !== last) seen.push([n - last, g.message]); last = n; }
+  assert.deepEqual(seen.map((x) => x[0]), [1, 2, 2, 2, 2, 1], `rhythm jumps ${seen.map((x) => x[0])}`);
+  assert.match(seen[0][1], new RegExp(`Perfect! ${R.name} 1/10\\.`));
+  assert.match(seen[1][1], new RegExp(`Perfect rhythm! ${R.name} 3/10\\.`));
+  assert.match(seen[4][1], new RegExp(`Perfect rhythm! ${R.name} 9/10\\.`));
+  assert.match(seen[5][1], new RegExp(`Perfect rhythm! ${R.name} 10/10\\.`), '9 -> 10: the cap holds');
+  assert.equal(g.fistRhythm.stacks, R.cap);
+  // at the cap a rhythm blow adds none past it and says where it stands
+  for (let i = 0; i < Math.round(3 / DT); i++) { const [p, h] = policies.rhythm(g, clock.t); frame(g, clock, p, h); assert.ok(g.fistRhythm.stacks <= R.cap); }
+  assert.equal(rhythmStacks(g), R.cap); assert.match(g.message, new RegExp(`${R.name} 10/10\\.`));
+  // 60 s of rhythm play: finite, bounded
+  let maxFx = 0; for (let i = 0; i < Math.round(60 / DT); i++) { const [p, h] = policies.rhythm(g, clock.t); frame(g, clock, p, h); maxFx = Math.max(maxFx, g.effects.length); }
+  assert.ok(maxFx < 30, `${maxFx} effects`); assert.ok(g.effects.every((e: any) => Number.isFinite(e.damage ?? 0)));
+});
+
+test('the all-damage part rides the Cyclone Heel\'s spins; the fists-only part does not', () => {
+  const spun = (stacks: number) => { const { s, g, clock } = arena(); s.lattice.passives = ['field:ki-blast'];
+    for (let k = 0; k < 3; k++) { frame(g, clock, true, false); for (let i = 0; i < 40; i++) frame(g, clock); }
+    assert.equal(g.weaponArts.armed, true, 'armed');
+    const hold = () => { if (stacks) g.fistRhythm = { stacks, idle: 0, at: 0 }; };
+    hold(); frame(g, clock, true, true); for (let i = 0; i < 20; i++) { hold(); frame(g, clock, false, true); } // past the grace: spinning
+    assert.equal(g.cycloneHeel?.mode, 'held', 'spinning'); const ticks0 = g.cycloneHeel.ticks, before = lost(g);
+    for (let i = 0; i < 60; i++) { hold(); frame(g, clock, false, true); }
+    assert.equal(g.cycloneHeel?.mode, 'held'); assert.ok(g.cycloneHeel.ticks - ticks0 >= 4, 'ticks struck');
+    return { dealt: lost(g) - before, ticks: g.cycloneHeel.ticks - ticks0 }; };
+  const z = spun(0), five = spun(R.all.upTo), cap = spun(R.cap);
+  assert.equal(five.ticks, z.ticks); assert.equal(cap.ticks, z.ticks); assert.ok(z.dealt > 0);
+  assert.ok(Math.abs(five.dealt / z.dealt - (1 + rhythmAllBonus(R.all.upTo))) < .02, `spins at ${R.all.upTo} stacks: ${five.dealt} vs ${z.dealt}`);
+  assert.ok(Math.abs(cap.dealt / five.dealt - 1) < .01, `past ${R.all.upTo} stacks the spins take no more: ${cap.dealt} vs ${five.dealt}`);
+  void CYCLONE_HOLD;
 });

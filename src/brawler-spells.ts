@@ -749,7 +749,10 @@ export function fistStatusLevel(game, now) {
 // start): mashing 626/s; perfect charges reach 5 stacks at 5.5 s and the cap at 11 s, their rate passes mashing's about 6 s in
 // and settles at 791/s (+26%). Three Gathered Breath (charges .36 s): the cap in 5.6 s, 1,591/s, about four-fifths of mashing
 // that spent the same three sockets on Echo, Ignite and Pierce (1,996/s).
+// Double stacks on the beat (Tim, 2026-12-05): `gain` is the stacks a landed punch adds by kind: a plain perfect release 1, the
+// rhythm blow (a charge started on the beat AND let go in its perfect window) 2, so the phases go by faster; the cap holds.
 export const PERFECT_RHYTHM = Object.freeze({ v: 1, name: "Perfect Rhythm", cap: 10, linger: 6, fade: .5, cueMs: 450,
+  gain: Object.freeze({ perfect: 1, rhythm: 2 }),
   all: Object.freeze({ upTo: 5, per: .05 }), fists: Object.freeze({ per: .04 }) }); // HUD: styles.css .rhythm-pips (violet all, gold fists)
 const rhythmN = (n) => Math.max(0, Math.min(PERFECT_RHYTHM.cap, Math.floor(Number(n) || 0)));
 export const rhythmStacks = (game) => rhythmN(game?.fistRhythm?.stacks);
@@ -759,10 +762,11 @@ export const rhythmFistBonus = (n) => PERFECT_RHYTHM.fists.per * Math.max(0, rhy
 // The HUD's label at `n` stacks (made once: no string per frame).
 const RHYTHM_LABELS = Array.from({ length: PERFECT_RHYTHM.cap + 1 }, (_, n) => n ? `+${Math.round(rhythmAllBonus(n) * 100)}%${n > PERFECT_RHYTHM.all.upTo ? ` \u00b7 fists +${Math.round(rhythmFistBonus(n) * 100)}%` : ""}` : "");
 export const rhythmLabel = (n) => RHYTHM_LABELS[rhythmN(n)];
-// A perfect punch that reached a foe: one more stack (to the cap), and the linger starts again. Returns the stacks.
-export function gainFistRhythm(game, now) {
-  const r = game.fistRhythm ||= { stacks: 0, idle: 0, at: 0 };
-  r.stacks = Math.min(PERFECT_RHYTHM.cap, rhythmN(r.stacks) + 1); r.idle = 0; r.at = Number(now) || 0; return r.stacks;
+// A perfect punch that reached a foe: `gain[kind]` more stacks (to the cap; "rhythm" for the rhythm blow, else "perfect"), and the
+// linger starts again. Returns the stacks.
+export function gainFistRhythm(game, now, kind = "perfect") {
+  const r = game.fistRhythm ||= { stacks: 0, idle: 0, at: 0 }, add = PERFECT_RHYTHM.gain[kind === "rhythm" ? "rhythm" : "perfect"];
+  r.stacks = Math.min(PERFECT_RHYTHM.cap, rhythmN(r.stacks) + add); r.idle = 0; r.at = Number(now) || 0; return r.stacks;
 }
 // The clock (Game.update's dt, s): past the linger a stack falls every `fade` s; none left, the record goes. No allocation.
 export function tickFistRhythm(game, dt) {
