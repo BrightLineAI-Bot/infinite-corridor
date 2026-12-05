@@ -3,6 +3,13 @@
 For a fresh agent picking up Infinite Corridor. Workflow, commands and the release checklist are in `AGENTS.md`; code-level detail per release is in `docs/HERMES_PROJECT_FIELD_GUIDE.md` (the release sections at the top). Last updated 2026-11-07.
 
 
+## Standing decision: splitting game.ts by turn — Tim, 2026-12-05
+
+`src/game.ts` is being broken into modules one area at a time, each split behaviour-identical (no gameplay, balance, save or presentation change, proved with a before/after identity harness, as the tools split and the spells split were):
+- Spells and skills: in progress (part 1, the cast pipeline, is `src/spell-cast.ts`; parts 2–3 follow).
+- The next region (world/Atlas) turn: move the Atlas out of `game.ts` into its own module as part of that turn.
+- The next narrative (questing) turn: move the questing code (quests, threads' game hooks, quest tracking) out of `game.ts` into its own module as part of that turn.
+
 ## Verified r853 production and cloud preflight — 2026-11-09
 
 Production is verified at r853-a53725ea58a7 after Publish 42649614970. The desktop scratch witness showed both imported tool appearances with active WebGL2, and Astra cleared the exact r851→r853 diff. Options → System matched with the journey paused and no recent errors. Main is the tooling-only #508 merge fded90917 after r853. The manual Frozen candidate render preflight is available for cloud evidence, with dispatch and production ownership kept separate. The next gameplay branch is the accepted healing-drink presentation.
