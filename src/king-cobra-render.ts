@@ -9,17 +9,16 @@ const TAU = Math.PI * 2;
 // Tim's colours: grey with black spots; a pale belly and throat; venom green.
 export const COBRA_ART = Object.freeze({
   scale: "#8f8d88", scaleLight: "#b4b1ab", scaleDark: "#5f5d59", outline: "#1c1b1a", spot: "#141414", belly: "#ddd6c4", bellyLine: "#a59d88",
-  eye: "#1a1208", eyeGlint: "#f6e7b0", gaze: "rgba(255,214,120,", mouth: "#7a2b33", fang: "#f6f2e6", tongue: "#3a0d16",
+  eye: "#1a1208", eyeGlint: "#f6e7b0", gaze: "rgba(255,214,120,", mouth: "#7a2b33", mouthIn: "#ecd2cc", fang: "#efe6cf", tongue: "#3a0d16",
   venom: "#7dd34a", venomDeep: "#2f6a1a", venomFoam: "#d8ff9a", husk: "rgba(214,208,192,", huskEdge: "rgba(120,114,100,",
 });
 const A = COBRA_ART;
 export const COBRA_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", edge: "rgba(255,130,210,.72)" });
-const OPEN_MOUTH = new Set(["lunge", "spit", "bite", "flurry", "feast", "hypno", "recoil"]);
 const N = COBRA.body.points;
 // The body's drawn shape (both views; presentation only): the rear's column (`rearN` points pulled `pull` of the way in to a point `anchor`
 // tiles a unit behind the head, the head `lean` forward, the column bowed back `arch` at its middle: a swan's neck, not a post); the coil (the front `share` wound `turns` times, `r` out, rising `rise` to the head,
 // turning a full circle each `spin` ms; the rest of the body drawn in after it over `draw` points; its loops drawn `chunk` points at a time).
-export const COBRA_SHAPE = Object.freeze({ rearN: 7, pull: .88, anchor: .55, lean: .25, arch: .35, coil: Object.freeze({ share: .62, turns: 2.6, r: .55, rise: .9, spin: 900, draw: 8, chunk: 3 }) });
+export const COBRA_SHAPE = Object.freeze({ rearN: 10, rise: .6, liftPow: 2, leanN: 3, pull: .88, anchor: .55, lean: .25, arch: .35, coil: Object.freeze({ share: .62, turns: 2.6, r: .55, rise: .9, spin: 900, draw: 8, chunk: 3 }) });
 // The hood (Tim, 2026-12-05: "a tall, narrow spade, the neck itself spread by its ribs, not a disc round the head"): it runs down the
 // neck from `from` to `to` points behind the head (the head sits on its upper edge), widest `peak` of the way down, its upper edge `top`
 // of that width and closing to `tail` where it meets the neck; `ribs` ribs a side fan out as it spreads. Seen edge on (the Cobra side on
@@ -29,10 +28,26 @@ export const COBRA_SHAPE = Object.freeze({ rearN: 7, pull: .88, anchor: .55, lea
 // Sway (reared only): the raised column and head sway `sway` tiles at `swayRate` rad/s; `hypno` tiles at `hypnoRate` under the gaze; each
 // strike bobs the head `bob` tiles at `bobRate` rad/s.
 export const COBRA_HOOD = Object.freeze({ from: .45, to: 5.5, peak: .28, top: .6, tail: 0, straight: .7, ribs: 5, edge: .2, flap: .9, rim: .2, bars: Object.freeze([.42, .6, .78]),
-  len: 2.6, wide: 1, eye: .13, tilt: .14, sway: .07, swayRate: 1.15, hypno: .2, hypnoRate: 2.3, bob: .2, bobRate: 13 });
+  len: 2.7, wide: 1.15, eye: .14, bridge: .45, tilt: .14, sway: .07, swayRate: 1.15, hypno: .2, hypnoRate: 2.3, bob: .2, bobRate: 13 });
 // Where the spots sit on the hood's back (s down it, v across it), fixed.
 const HOOD_SPOTS = Object.freeze([[.2, -.62], [.24, .6], [.42, -.78], [.46, .74], [.55, -.4], [.58, .42], [.7, -.62], [.74, .6], [.36, -.32], [.33, .3]]);
 export const COBRA_BOB_POSES = new Set(["lunge", "bite", "flurry", "spit", "feast"]);
+// The rise (Tim, 2026-12-05: "the bend looks like an unnatural angle rather than a snake's curve"): along the rearing front (t: 0 at the
+// head, 1 where it meets the ground) how far each point is drawn in toward the column's foot (all of the way over the top, easing to none
+// over the last `rise` of it) and how high it is lifted ((1 - t) ^ `liftPow`: steep in the column, flat where it meets the ground). The
+// two together lay a J curve, never a corner; both views use them. The head leans out over the last `leanN` points.
+const smooth01 = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+export const cobraRisePull = (t) => smooth01((1 - t) / COBRA_SHAPE.rise);
+export const cobraRiseLift = (t) => Math.pow(Math.max(0, 1 - t), COBRA_SHAPE.liftPow);
+// The jaw and fangs (both views; presentation only; Tim, 2026-12-05: folding fangs and rows of small teeth, a wide gape): how wide each
+// pose opens the mouth (0..1), eased at `ease`/s; Standard View drops the lower jaw `gape` girths at full, Close View swings it `jawMax`
+// rad (past 120 degrees at the strike's peak). The two long fangs lie folded flat back along the roof of the mouth (`fold` rad from
+// pointing straight back) while it is shut and swing forward and down to `erect` rad as it opens, following the gape at `lag`/s (a beat
+// behind it): folded below `from` of the gape, fully out from `full`. Standard View draws them `len` girths long, bowed `curve`. Rows of
+// small hooked teeth line both jaws: `teeth` a side, `tooth` girths long (Close View: `rows` rows a jaw).
+export const COBRA_JAW = Object.freeze({ open: Object.freeze({ lunge: .9, swallow: .7, spit: .75, bite: .85, flurry: .7, feast: .8, recoil: .6, spitWind: .25, biteWind: .2, flurryWind: .25, expel: .3 }),
+  ease: 14, lag: 9, from: .12, full: .7, fold: 0, erect: 1.75, len: .8, curve: .22, gape: 1.6, jawMax: 2.2, teeth: 6, tooth: .13, rows: Object.freeze({ full: 2, balanced: 1, low: 0 }) });
+export const cobraFangOut = (open) => smooth01((open - COBRA_JAW.from) / (COBRA_JAW.full - COBRA_JAW.from));
 // Scratch: the body's screen points (x, y on the ground, lift above it), filled each draw.
 const SX = new Float32Array(N), SY = new Float32Array(N), SL = new Float32Array(N), SR = new Float32Array(N);
 const P = { x: 0, y: 0 };
@@ -51,10 +66,10 @@ function layBody(e, s, ox, oy, u, now, reduce) {
     for (let i = 1; i < n; i++) { const a = i / n * TAU * C.turns + (reduce ? 0 : now / C.spin), r = R * (1.05 + .25 * (i / n)); SX[i] = cx + Math.cos(a) * r; SY[i] = cy + Math.sin(a) * r * .5; SL[i] = (1 - i / n) * u * C.rise; }
     SX[0] = cx + Math.cos(.4) * R * .8; SY[0] = cy; SL[0] = u * C.rise * 1.25;
     const dx = SX[n - 1] - x0, dy = SY[n - 1] - y0; for (let i = n; i < N; i++) { const k = Math.max(0, 1 - (i - n + 1) / C.draw); SX[i] += dx * k; SY[i] += dy * k; } }
-  else if (rear > .01) { // the rear: the front rises into a column a little behind the head (the head stays near where it is)
+  else if (rear > .01) { // the rear: a J curve up from the ground into a column a little behind the head, bowed back, the head leaning out over it
     const bx = SX[0] - h.x * u * Sh.anchor, by = SY[0] - h.y * u * Sh.anchor;
-    for (let i = 0; i < rearN; i++) { const t = i / rearN, k = rear * Sh.pull * (1 - t * .2), arch = Math.sin(Math.PI * t) * Sh.arch * u * rear; SX[i] = SX[i] + (bx - SX[i]) * k - h.x * arch; SY[i] = SY[i] + (by - SY[i]) * k - h.y * arch * .5; SL[i] = rear * B.rearHeight * u * Math.pow(1 - t, 1.15); }
-    SX[0] += h.x * u * Sh.lean * rear; SY[0] += h.y * u * Sh.lean * .5 * rear;
+    for (let i = 0; i < rearN; i++) { const t = i / rearN, pk = cobraRisePull(t), k = rear * Sh.pull * pk, arch = Math.sin(Math.PI * t) * pk * Sh.arch * u * rear, ln = Math.max(0, 1 - i / Sh.leanN), lean = Sh.lean * u * rear * ln * ln;
+      SX[i] = SX[i] + (bx - SX[i]) * k - h.x * (arch - lean); SY[i] = SY[i] + (by - SY[i]) * k - h.y * (arch - lean) * .5; SL[i] = rear * B.rearHeight * u * cobraRiseLift(t); }
     if (!reduce && !e.dead) { // reared, it sways: the column and head side to side (wider and slower-lidded under the gaze); a strike bobs the head down and forward
       const H = COBRA_HOOD, gz = e.cobraPose === "hypno" || e.cobraPose === "hypnoWind", t = now / 1000, sw = u * (H.sway * rear + (gz ? H.hypno : 0)) * Math.sin(t * (gz ? H.hypnoRate : H.swayRate) + (e.x || 0) * .7), bob = COBRA_BOB_POSES.has(e.cobraPose) ? u * H.bob * Math.max(0, Math.sin(t * H.bobRate)) : 0;
       for (let i = 0; i < rearN; i++) { const k = Math.pow(1 - i / rearN, 1.4); SX[i] += -h.y * sw * k + h.x * bob * k; SY[i] += h.x * sw * k * .5 + h.y * bob * k * .5; SL[i] -= bob * k * .6; } } }
@@ -77,7 +92,9 @@ export function drawCobraBody(ctx, e, s, now, ox = 0, oy = 0, { reduce = false, 
   const rear = Math.max(0, Math.min(1, Number(e.cobraRear) || 0)), hood = Math.max(0, Math.min(1, Number(e.cobraHood) || 0)), h = e.cobraHeading || { x: e.facingX < 0 ? -1 : 1, y: 0 };
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = "round"; ctx.lineJoin = "round";
   // its shadow along the ground
-  ctx.globalAlpha = alpha * .25; ctx.strokeStyle = "#000"; for (let i = N - 1; i > 0; i--) { ctx.lineWidth = Math.max(1, SR[i] * 2.3); ctx.beginPath(); ctx.moveTo(SX[i] + SR[i] * .3, SY[i] + SR[i] * .45); ctx.lineTo(SX[i - 1] + SR[i] * .3, SY[i - 1] + SR[i] * .45); ctx.stroke(); }
+  // (one stroke, so the rearing column's points, gathered at its foot, don't stack into a dark blot)
+  ctx.globalAlpha = alpha * .25; ctx.strokeStyle = "#000"; ctx.lineWidth = Math.max(1, SR[Math.floor(N * COBRA.body.thick)] * 2.1); ctx.beginPath(); ctx.moveTo(SX[N - 1] + SR[N - 1] * .3, SY[N - 1] + SR[N - 1] * .45);
+  for (let i = N - 2; i >= 0; i--) ctx.lineTo(SX[i] + SR[i] * .3, SY[i] + SR[i] * .45); ctx.stroke();
   ctx.globalAlpha = alpha;
   tube(ctx, N - 1, 0, A.outline, 1.0 + .12);
   tube(ctx, N - 1, 0, dead ? A.scaleDark : A.scale, .88);
@@ -85,9 +102,14 @@ export function drawCobraBody(ctx, e, s, now, ox = 0, oy = 0, { reduce = false, 
   // the coil's loops: drawn again one segment at a time (outline, grey, ridge), back to front, so each loop shows its edge over the one
   // under it instead of melting into one grey mass
   if (e.cobraCoilAt && !dead) { const n = Math.floor(N * COBRA_SHAPE.coil.share), c = COBRA_SHAPE.coil.chunk; for (let i = n - 1; i > 0; i -= c) { const j = Math.max(0, i - c); run(ctx, i, j, A.outline, 1.12); run(ctx, i, j, A.scale, .88); run(ctx, i, j, A.scaleLight, .3, .28); } }
-  // the raised neck's belly: pale scutes facing the camera when it faces down the screen
-  if (rear > .2 && !e.cobraCoilAt && h.y > -.35) { ctx.globalAlpha = alpha * Math.min(1, (rear - .2) * 2); tube(ctx, 7, 0, A.belly, .55, -.05); ctx.strokeStyle = A.bellyLine; ctx.lineWidth = 1;
-    for (let i = 1; i < 7; i++) { const y = SY[i] - SL[i], x = SX[i], r = SR[i] * .5; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); } ctx.globalAlpha = alpha; }
+  // the raised neck's belly: pale scutes facing the camera when it faces down the screen, fading in as the body lifts off the ground (no
+  // hard edge at the bend); neat ventral bands across it, square to the curve
+  if (rear > .2 && !e.cobraCoilAt && h.y > -.35) { const top = SL[0] || 1; let from = 0; while (from < COBRA_SHAPE.rearN && SL[from + 1] / top > .28) from++;
+    ctx.globalAlpha = alpha * Math.min(1, (rear - .2) * 2); ctx.strokeStyle = A.belly; ctx.lineWidth = Math.max(1, SR[2] * 1.1); ctx.beginPath(); ctx.moveTo(SX[from + 1], SY[from + 1] - SL[from + 1] + SR[from + 1] * .05);
+    for (let i = from; i >= 0; i--) ctx.lineTo(SX[i], SY[i] - SL[i] + SR[i] * .05); ctx.stroke();
+    ctx.strokeStyle = A.bellyLine; ctx.lineWidth = 1; ctx.globalAlpha *= .6; ctx.beginPath();
+    for (let i = from; i > 0; i--) { const mx = (SX[i] + SX[i - 1]) / 2, my = (SY[i] - SL[i] + SY[i - 1] - SL[i - 1]) / 2, dx = SX[i - 1] - SX[i], dy = SY[i - 1] - SL[i - 1] - SY[i] + SL[i], m = Math.hypot(dx, dy) || 1, w = SR[i] * .5;
+      ctx.moveTo(mx - dy / m * w, my + dx / m * w); ctx.lineTo(mx + dy / m * w, my - dx / m * w); } ctx.stroke(); ctx.globalAlpha = alpha; }
   // the black spots: a fixed pattern down the body, on either side of the ridge
   ctx.fillStyle = A.spot;
   for (let i = 2; i < N - 1; i++) { const k = spotAt(i); if (k > 6) continue; const dx = SX[i - 1] - SX[i + 1], dy = (SY[i - 1] - SL[i - 1]) - (SY[i + 1] - SL[i + 1]), m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m, side = k % 2 ? 1 : -1, r = SR[i];
@@ -97,20 +119,22 @@ export function drawCobraBody(ctx, e, s, now, ox = 0, oy = 0, { reduce = false, 
   ctx.restore();
   return u;
 }
-const HK = 12, ELX = new Float32Array(HK + 1), ELY = new Float32Array(HK + 1), ERX = new Float32Array(HK + 1), ERY = new Float32Array(HK + 1), ECX = new Float32Array(HK + 1), ECY = new Float32Array(HK + 1), ENX = new Float32Array(HK + 1), ENY = new Float32Array(HK + 1), EHW = new Float32Array(HK + 1);
+const HK = 12, ENR = new Float32Array(HK + 1), ECX = new Float32Array(HK + 1), ECY = new Float32Array(HK + 1), ENX = new Float32Array(HK + 1), ENY = new Float32Array(HK + 1), EHW = new Float32Array(HK + 1);
 const Q = { x: 0, y: 0 };
 function spineAt(fi) { const i = Math.max(0, Math.min(N - 2, Math.floor(fi))), f = Math.max(0, Math.min(1, fi - i)); Q.x = SX[i] + (SX[i + 1] - SX[i]) * f; Q.y = SY[i] - SL[i] + ((SY[i + 1] - SL[i + 1]) - (SY[i] - SL[i])) * f; return Q; }
-const neckR = (fi) => { const i = Math.max(0, Math.min(N - 2, Math.floor(fi))), k = Math.max(0, Math.min(1, fi - i)); return (SR[i] + (SR[i + 1] - SR[i]) * k) * .95; };
+const neckR = (fi) => { const i = Math.max(0, Math.min(N - 2, Math.floor(fi))), k = Math.max(0, Math.min(1, fi - i)); return (SR[i] + (SR[i + 1] - SR[i]) * k) * .88; };
 export const cobraHoodShape = (s) => { const H = COBRA_HOOD; return s < H.peak ? H.top + (1 - H.top) * Math.sin(Math.PI / 2 * s / H.peak) : H.tail + (1 - H.tail) * (.5 + .5 * Math.cos(Math.PI * (s - H.peak) / (1 - H.peak))); };
 // A point on the hood: `s` down it, `v` across it (-1 one edge, 1 the other).
 function hoodPt(s, v) { const k = Math.min(HK - 1, Math.floor(s * HK)), f = s * HK - k, cx = ECX[k] + (ECX[k + 1] - ECX[k]) * f, cy = ECY[k] + (ECY[k + 1] - ECY[k]) * f, w = (EHW[k] + (EHW[k + 1] - EHW[k]) * f) * v;
   Q.x = cx + (ENX[k] + (ENX[k + 1] - ENX[k]) * f) * w; Q.y = cy + (ENY[k] + (ENY[k + 1] - ENY[k]) * f) * w; return Q; }
 // Its outline: `pad` px beyond the edges, but none where it closes into the neck (so no seam across the neck there).
-function hoodPath(ctx, grow, pad = 0) { const pd = (k) => pad * (k === HK ? 0 : 1); ctx.beginPath(); ctx.moveTo(ECX[0] + ENX[0] * (EHW[0] * grow + pad), ECY[0] + ENY[0] * (EHW[0] * grow + pad));
-  for (let k = 1; k <= HK; k++) ctx.lineTo(ECX[k] + ENX[k] * (EHW[k] * grow + pd(k)), ECY[k] + ENY[k] * (EHW[k] * grow + pd(k)));
-  for (let k = HK; k >= 0; k--) ctx.lineTo(ECX[k] - ENX[k] * (EHW[k] * grow + pd(k)), ECY[k] - ENY[k] * (EHW[k] * grow + pd(k)));
+// `grow` < 1 (the pale face inside its rim) closes toward the neck's own belly stripe at the bottom, so the two meet without a step.
+const hw = (k, grow) => grow >= 1 ? EHW[k] : ENR[k] * .58 + (EHW[k] - ENR[k]) * grow;
+function hoodPath(ctx, grow, pad = 0) { const last = pad > 0 ? HK - 1 : HK, pd = (k) => pad * Math.max(0, 1 - k / last); ctx.beginPath(); ctx.moveTo(ECX[0] + ENX[0] * (hw(0, grow) + pad), ECY[0] + ENY[0] * (hw(0, grow) + pad));
+  for (let k = 1; k <= last; k++) ctx.lineTo(ECX[k] + ENX[k] * (hw(k, grow) + pd(k)), ECY[k] + ENY[k] * (hw(k, grow) + pd(k)));
+  for (let k = last; k >= 0; k--) ctx.lineTo(ECX[k] - ENX[k] * (hw(k, grow) + pd(k)), ECY[k] - ENY[k] * (hw(k, grow) + pd(k)));
   // its upper edge: a shallow round shoulder behind the head
-  const tx = ECX[0] - (ECX[1] - ECX[0]) * 1.4, ty = ECY[0] - (ECY[1] - ECY[0]) * 1.4; const up = Math.hypot(tx - ECX[0], ty - ECY[0]) || 1; ctx.quadraticCurveTo(tx + (ECX[0] - tx) * (1 - grow) - (ECX[0] - tx) / up * pad, ty + (ECY[0] - ty) * (1 - grow) - (ECY[0] - ty) / up * pad, ECX[0] + ENX[0] * (EHW[0] * grow + pad), ECY[0] + ENY[0] * (EHW[0] * grow + pad)); ctx.closePath(); }
+  const g = Math.min(1, grow), tx = ECX[0] - (ECX[1] - ECX[0]) * 1.4, ty = ECY[0] - (ECY[1] - ECY[0]) * 1.4; const up = Math.hypot(tx - ECX[0], ty - ECY[0]) || 1; ctx.quadraticCurveTo(tx + (ECX[0] - tx) * (1 - g) - (ECX[0] - tx) / up * pad, ty + (ECY[0] - ty) * (1 - g) - (ECY[0] - ty) / up * pad, ECX[0] + ENX[0] * (hw(0, grow) + pad), ECY[0] + ENY[0] * (hw(0, grow) + pad)); ctx.closePath(); }
 function drawHood(ctx, e, r, rear, spread, h, t, reduce) {
   const H = COBRA_HOOD, coil = !!e.cobraCoilAt, to = coil ? 2.4 : H.to, rk = Math.max(0, Math.min(1, (rear - .2) / .5)), ay = Math.abs(h.y);
   // how it faces the camera: flat on the ground it is seen from above (its back); reared, its face turns with the heading, edge on side on
@@ -120,9 +144,8 @@ function drawHood(ctx, e, r, rear, spread, h, t, reduce) {
   spineAt(H.from); const x0 = Q.x, y0 = Q.y; spineAt(to); const x1 = Q.x, y1 = Q.y; let tx = x1 - x0, ty = y1 - y0; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
   for (let k = 0; k <= HK; k++) { const s = k / HK; spineAt(H.from + (to - H.from) * s); Q.x += (x0 + (x1 - x0) * s - Q.x) * H.straight; Q.y += (y0 + (y1 - y0) * s - Q.y) * H.straight;
     let nx = -ty, ny = tx; if (nx * -h.x + ny * -h.y * .3 < 0) { nx = -nx; ny = -ny; } // n points behind the Cobra (its flap side when side on)
-    const sh = cobraHoodShape(s), nr = neckR(H.from + (to - H.from) * s), hw = (nr + wide * sh * view) * (1 - side) + (nr * .55 + wide * sh * .22) * side, back = side * (r * .55 + wide * sh * H.flap * .5);
-    ECX[k] = Q.x + nx * back; ECY[k] = Q.y + ny * back; ENX[k] = nx; ENY[k] = ny; EHW[k] = hw;
-    ELX[k] = ECX[k] + nx * hw; ELY[k] = ECY[k] + ny * hw; ERX[k] = ECX[k] - nx * hw; ERY[k] = ECY[k] - ny * hw; }
+    const sh = cobraHoodShape(s), nr = neckR(H.from + (to - H.from) * s), half = (nr + wide * sh * view) * (1 - side) + (nr * .55 + wide * sh * .22) * side, back = side * (r * .55 + wide * sh * H.flap * .5);
+    ECX[k] = Q.x + nx * back; ECY[k] = Q.y + ny * back; ENX[k] = nx; ENY[k] = ny; EHW[k] = half; ENR[k] = nr; }
   ctx.fillStyle = A.outline; hoodPath(ctx, 1, 2.5); ctx.fill();
   ctx.fillStyle = A.scale; hoodPath(ctx, 1); ctx.fill();
   const lw = Math.max(1, r * .07);
@@ -136,46 +159,97 @@ function drawHood(ctx, e, r, rear, spread, h, t, reduce) {
     ctx.globalAlpha = .45 * spread; ctx.strokeStyle = A.scaleDark; ctx.lineWidth = lw;
     for (let i = 1; i <= H.ribs; i++) { const s0 = .1 + .72 * i / (H.ribs + 1), s1 = Math.min(1, s0 + .06 + .3 * (1 - spread)); for (let v = -1; v <= 1; v += 2) { hoodPt(s0, v * .1); const x0 = Q.x, y0 = Q.y; hoodPt(s1, v * .85); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(Q.x, Q.y); ctx.stroke(); } }
     ctx.globalAlpha = .35 * spread; ctx.lineWidth = Math.max(1, r * .22); hoodPt(.42, -.62); ctx.beginPath(); ctx.moveTo(Q.x, Q.y); hoodPt(.16, 0); ctx.lineTo(Q.x, Q.y); hoodPt(.42, .62); ctx.lineTo(Q.x, Q.y); ctx.stroke();
-    ctx.globalAlpha = 1; ctx.strokeStyle = A.scaleLight; ctx.lineWidth = Math.max(1, neckR(to) * .5); hoodPt(.02, 0); ctx.beginPath(); ctx.moveTo(Q.x, Q.y); hoodPt(.98, 0); ctx.lineTo(Q.x, Q.y); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.strokeStyle = A.scaleLight; const rl = neckR(to) / .88; ctx.lineWidth = Math.max(1, rl * .6); hoodPt(0, 0); ctx.beginPath(); ctx.moveTo(Q.x, Q.y - rl * .28); hoodPt(1, 0); ctx.lineTo(Q.x, Q.y - rl * .28); ctx.stroke();
     ctx.fillStyle = A.spot; const sr = r * (.16 + .06 * view); for (let j = 0; j < HOOD_SPOTS.length; j++) { hoodPt(HOOD_SPOTS[j][0], HOOD_SPOTS[j][1]); ctx.beginPath(); ctx.ellipse(Q.x, Q.y, sr * (side > .5 ? .6 : 1), sr * .75, 0, 0, TAU); ctx.fill(); }
     if (side > .3 && rk > .5 && h.y > -.35) { ctx.strokeStyle = A.belly; ctx.globalAlpha = Math.min(1, (side - .3) * 3); ctx.lineWidth = Math.max(1, r * .2); hoodPt(.05, -.82); ctx.beginPath(); ctx.moveTo(Q.x, Q.y); for (let k = 1; k <= 8; k++) { hoodPt(k / 8 * .95, -.82); ctx.lineTo(Q.x, Q.y); } ctx.stroke(); ctx.globalAlpha = 1; } }
   if (!reduce && (e.cobraPose === "hypno" || e.cobraPose === "hypnoWind")) { hoodPt(.3, 0); const cx = Q.x, cy = Q.y, hw = EHW[4] * 1.2, hh = Math.hypot(ECX[HK] - ECX[0], ECY[HK] - ECY[0]) * .6 + r;
     ctx.strokeStyle = A.gaze + ".5)"; ctx.lineWidth = Math.max(1, r * .12); for (let i = 0; i < 3; i++) { const k = (t * 1.2 + i / 3) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(cx, cy, hw * (1 + k * 1.6), hh * (1 + k * 1.2), 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; }
 }
+// The jaw's eased gape and the fangs' swing, per Cobra (presentation only; never saved).
+const JAW = new WeakMap();
+function jawOf(e, now, pose, dead, reduce) {
+  let m = JAW.get(e); if (!m) { m = { at: now, open: 0, fang: 0 }; JAW.set(e, m); }
+  const J = COBRA_JAW, dt = Math.max(0, Math.min(.1, (now - m.at) / 1000)), to = dead ? .3 : J.open[pose] || 0; m.at = now;
+  if (reduce || !(dt > 0)) { m.open = to; m.fang = cobraFangOut(to); return m; }
+  m.open += (to - m.open) * Math.min(1, dt * J.ease); m.fang += (cobraFangOut(m.open) - m.fang) * Math.min(1, dt * J.lag); return m;
+}
+// Head-local point: `f` along the head (in head lengths from its centre), `s` across it (in half widths).
+const HP = { x: 0, y: 0, ax: 0, ay: 0, px: 0, py: 0, L: 0, W: 0 };
+const hp = (cx, cy, f, s) => { Q.x = cx + HP.ax * HP.L * f + HP.px * HP.W * s; Q.y = cy + HP.ay * HP.L * f + HP.py * HP.W * s; return Q; };
+// The head's outline, nape to snout and back (f, s): a broad, flat spade, widest at the temples, a blunt rounded snout.
+const HEAD_OUTLINE = Object.freeze([[-.46, .56], [-.2, .96], [.08, 1], [.3, .8], [.48, .44], [.56, 0], [.48, -.44], [.3, -.8], [.08, -1], [-.2, -.96], [-.46, -.56]]);
+// `drop` (the lower jaw): each point lowered by its share of the way from the hinge at the back of the head to the snout.
+const dropAt = (f) => Math.max(0, Math.min(1, (f + .46) / 1.02));
+function headPath(ctx, cx, cy, grow, drop = 0) {
+  const O = HEAD_OUTLINE, n = O.length; ctx.beginPath();
+  for (let i = 0; i <= n; i++) { const a = O[i % n], b = O[(i + 1) % n]; hp(cx, cy, a[0] * grow, a[1] * grow); const ax = Q.x, ay = Q.y + drop * dropAt(a[0]); hp(cx, cy, b[0] * grow, b[1] * grow); Q.y += drop * dropAt(b[0]); const mx = (ax + Q.x) / 2, my = (ay + Q.y) / 2;
+    if (i === 0) ctx.moveTo(mx, my); else ctx.quadraticCurveTo(ax, ay, mx, my); }
+  ctx.closePath(); }
+// The screen height of the head's lower edge at `f` (the lower of the two sides `s` out): where things hanging from the upper jaw show.
+const lowEdge = (cx, cy, f, s) => { hp(cx, cy, f, s); const y = Q.y; hp(cx, cy, f, -s); return Math.max(y, Q.y); };
+// A row of small hooked teeth along each side of a jaw (centre cx, cy): `dir` 1 hang down from the upper jaw, -1 stand up from the lower.
+function teeth(ctx, cx, cy, dir, len, drop = 0) {
+  if (len < .8) return; const n = COBRA_JAW.teeth; ctx.strokeStyle = A.fang; ctx.lineWidth = Math.max(1, len * .35); ctx.beginPath();
+  for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < n; i++) { const f0 = .34 - i * .08; const s0 = (.42 + i * .07) * .9, ey = dir > 0 ? lowEdge(cx, cy, f0 * .9, s0 * 1.05) : 0; hp(cx, cy, f0 * .9, s0 * sd); const x = Q.x, y = (dir > 0 ? ey : Q.y) + drop * dropAt(f0); ctx.moveTo(x, y); ctx.quadraticCurveTo(x, y + dir * len * .7, x - HP.ax * len * .35, y + dir * len - HP.ay * len * .35); }
+  ctx.stroke(); }
 function drawHoodAndHead(ctx, e, u, rear, hood, h, now, reduce, dead) {
-  const H = COBRA_HOOD, hx = SX[0], hy = SY[0] - SL[0], r = SR[1] * 1.05, pose = e.cobraPose, t = now / 1000, spread = dead ? 0 : hood;
+  const H = COBRA_HOOD, J = COBRA_JAW, r = SR[1] * 1.05, pose = e.cobraPose, t = now / 1000, spread = dead ? 0 : hood, front = rear > .45 && h.y > -.08 && !e.cobraCoilAt;
   if (spread > .04) drawHood(ctx, e, r, rear, spread, h, t, reduce);
-  // the head: broad, a little flat, a rounded snout; held level on top of the hood, tilted a touch forward toward its aim (seen from
-  // above on the ground; foreshortened when it looks at the camera)
-  const open = OPEN_MOUTH.has(pose) && !dead, flick = !dead && !reduce && !open && Math.sin(t * 2.3 + (e.x || 0)) > .93;
-  let ax = h.x, ay = h.y * .55 + rear * H.tilt; const am = Math.hypot(ax, ay) || 1, fore = Math.max(.62, Math.min(1, am)); ax /= am; ay /= am;
-  const L = r * H.len * fore, W = r * H.wide, px = -ay, py = ax, tipx = hx + ax * L * .62, tipy = hy + ay * L * .62, bx = hx - ax * L * .38, by = hy - ay * L * .38;
-  if (flick) { const fk = r * (.7 + .35 * Math.sin(t * 40)); ctx.strokeStyle = A.tongue; ctx.lineWidth = Math.max(1, r * .1); ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(tipx + ax * fk, tipy + ay * fk);
-    ctx.lineTo(tipx + ax * (fk + r * .3) + px * r * .18, tipy + ay * (fk + r * .3) + py * r * .18); ctx.moveTo(tipx + ax * fk, tipy + ay * fk); ctx.lineTo(tipx + ax * (fk + r * .3) - px * r * .18, tipy + ay * (fk + r * .3) - py * r * .18); ctx.stroke(); }
-  if (open) { // the jaws wide: the lower jaw drops, the pink mouth and two long fangs
-    const gape = r * (pose === "lunge" || pose === "feast" ? 1.1 : .75);
-    ctx.fillStyle = A.outline; ctx.beginPath(); ctx.moveTo(bx + px * W * .5, by + py * W * .5); ctx.lineTo(tipx + ax * r * .3 + px * gape * .3, tipy + ay * r * .3 + py * gape * .3 + gape * .5); ctx.lineTo(bx - px * W * .5, by - py * W * .5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = A.mouth; ctx.beginPath(); ctx.moveTo(bx + px * W * .35, by + py * W * .35); ctx.lineTo(tipx + ax * r * .2, tipy + ay * r * .2 + gape * .45); ctx.lineTo(bx - px * W * .35, by - py * W * .35); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = A.fang; for (let sd = -1; sd <= 1; sd += 2) { const fx = tipx - ax * r * .25 + px * W * .25 * sd, fy = tipy - ay * r * .25 + py * W * .25 * sd; ctx.beginPath(); ctx.moveTo(fx - r * .08, fy); ctx.lineTo(fx + r * .08, fy); ctx.lineTo(fx, fy + gape * .4); ctx.closePath(); ctx.fill(); } }
-  // the outline: from the back of the head out over the temples (its widest), in along the jaw to a rounded snout
-  for (let pass = 0; pass < 2; pass++) { const g = pass ? 0 : 2, Wg = W + g; ctx.fillStyle = pass ? (dead ? A.scaleDark : A.scale) : A.outline; ctx.beginPath();
-    ctx.moveTo(bx - ax * g + px * Wg * .72, by - ay * g + py * Wg * .72);
-    ctx.bezierCurveTo(hx - ax * L * .18 + px * Wg * 1.02, hy - ay * L * .18 + py * Wg * 1.02, hx + ax * L * .3 + px * Wg * .9, hy + ay * L * .3 + py * Wg * .9, tipx - ax * L * .12 + px * Wg * .52, tipy - ay * L * .12 + py * Wg * .52);
-    ctx.quadraticCurveTo(tipx + ax * (L * .1 + g), tipy + ay * (L * .1 + g), tipx - ax * L * .12 - px * Wg * .52, tipy - ay * L * .12 - py * Wg * .52);
-    ctx.bezierCurveTo(hx + ax * L * .3 - px * Wg * .9, hy + ay * L * .3 - py * Wg * .9, hx - ax * L * .18 - px * Wg * 1.02, hy - ay * L * .18 - py * Wg * 1.02, bx - ax * g - px * Wg * .72, by - ay * g - py * Wg * .72);
-    ctx.quadraticCurveTo(bx - ax * (L * .12 + g), by - ay * (L * .12 + g), bx - ax * g + px * Wg * .72, by - ay * g + py * Wg * .72); ctx.fill(); }
-  // the crown: big smooth plates on top (a light sheen; faint seams: the back pair split down the middle, the curve in front of them, the snout's edge)
-  ctx.fillStyle = A.scaleLight; ctx.globalAlpha = .55; ctx.beginPath(); ctx.ellipse(hx + ax * L * .02, hy + ay * L * .02, W * .55, L * .32, Math.atan2(ay, ax) + Math.PI / 2, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.strokeStyle = A.scaleDark; ctx.lineWidth = Math.max(1, r * .05); ctx.globalAlpha = .45; ctx.beginPath();
-  ctx.moveTo(hx - ax * L * .02, hy - ay * L * .02); ctx.lineTo(hx - ax * L * .34, hy - ay * L * .34);
-  ctx.moveTo(hx - ax * L * .12 + px * W * .6, hy - ay * L * .12 + py * W * .6); ctx.quadraticCurveTo(hx + ax * L * .12, hy + ay * L * .12, hx - ax * L * .12 - px * W * .6, hy - ay * L * .12 - py * W * .6);
-  ctx.moveTo(hx + ax * L * .4 + px * W * .42, hy + ay * L * .4 + py * W * .42); ctx.quadraticCurveTo(hx + ax * L * .56, hy + ay * L * .56, hx + ax * L * .4 - px * W * .42, hy + ay * L * .4 - py * W * .42); ctx.stroke(); ctx.globalAlpha = 1;
-  // the eyes: small and dark, with a glint (gold and glowing while it holds a gaze); shut when dead
+  // the head: broad and a little flat, longer than wide, held level on the neck, tilted a touch toward its aim (from above on the ground;
+  // a little foreshortened when it looks at the camera), its nape growing out of the neck
+  let ax = h.x, ay = h.y * .55 + rear * H.tilt; const am = Math.hypot(ax, ay) || 1, fore = Math.max(.9, Math.min(1, am)); ax /= am; ay /= am;
+  HP.ax = ax; HP.ay = ay; HP.px = -ay; HP.py = ax; HP.L = r * H.len * fore; HP.W = r * H.wide;
+  const hx = SX[0] + ax * HP.L * .2, hy = SY[0] - SL[0] + ay * HP.L * .2, jaw = jawOf(e, now, pose, dead, reduce), gape = r * J.gape * jaw.open, open = gape > r * .08;
+  spineAt(1.1); const nx0 = Q.x, ny0 = Q.y, nr = neckR(1.1) / .88;
+  // the neck into the nape: one shape from the neck's girth to the back of the skull, sharing the head's outline and grey
+  // (the outline starts a little up the bridge, so the grey laid over it hides its base and no line crosses the neck)
+  const neck = (grow, col) => { const g = grow > 1 ? 2 : 0, nx = g ? nx0 + (hx - nx0) * .18 : nx0, ny = g ? ny0 + (hy - ny0) * .18 : ny0; ctx.fillStyle = col; ctx.beginPath(); const dx = hx - nx, dy = hy - ny, m = Math.hypot(dx, dy) || 1, qx = -dy / m, qy = dx / m;
+    ctx.moveTo(nx + qx * (nr * .88 + g), ny + qy * (nr * .88 + g)); hp(hx, hy, -.3, .78 * grow); ctx.quadraticCurveTo(nx * .4 + Q.x * .6 + qx * nr * .1, ny * .4 + Q.y * .6 + qy * nr * .1, Q.x, Q.y);
+    hp(hx, hy, -.3, -.78 * grow); ctx.lineTo(Q.x, Q.y); const bx = Q.x, by = Q.y; ctx.quadraticCurveTo(nx * .4 + bx * .6 - qx * nr * .1, ny * .4 + by * .6 - qy * nr * .1, nx - qx * (nr * .88 + g), ny - qy * (nr * .88 + g)); ctx.closePath(); ctx.fill(); };
+  // the lower jaw and the open mouth: pale jaw, pale pink-white lining, the dark throat at its back
+  if (open) { const dn = gape; // the lower jaw swings down from its hinge at the back of the head: pale outside, pink-white within
+    ctx.fillStyle = A.outline; headPath(ctx, hx, hy, .9, dn); ctx.fill(); ctx.fillStyle = A.belly; headPath(ctx, hx, hy, .84, dn); ctx.fill();
+    ctx.fillStyle = A.mouthIn; ctx.beginPath(); hp(hx, hy, -.3, .66); ctx.moveTo(Q.x, Q.y); hp(hx, hy, .5, .3); ctx.lineTo(Q.x, Q.y); hp(hx, hy, .5, -.3); ctx.lineTo(Q.x, Q.y); hp(hx, hy, -.3, -.66); ctx.lineTo(Q.x, Q.y);
+    hp(hx, hy, .4, -.42); ctx.lineTo(Q.x, Q.y + dn * dropAt(.4)); hp(hx, hy, .4, .42); ctx.lineTo(Q.x, Q.y + dn * dropAt(.4)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = A.mouth; hp(hx, hy, -.18, 0); ctx.beginPath(); ctx.ellipse(Q.x, Q.y + dn * .12, HP.W * .26, dn * .1 + 1, 0, 0, TAU); ctx.fill(); // the throat
+    ctx.fillStyle = A.belly; hp(hx, hy, .2, 0); ctx.beginPath(); ctx.ellipse(Q.x, Q.y + dn * dropAt(.2) * .85, HP.W * .12, HP.L * .14 + 1, Math.atan2(ay, ax) + Math.PI / 2, 0, TAU); ctx.fill(); // the tongue's sheath
+    teeth(ctx, hx, hy, -1, r * J.tooth * jaw.open, dn); }
+  // the upper jaw's small teeth, then the two long fangs (drawn under the skull, so only what hangs below the jaw shows): folded back
+  // along the roof while it is shut, swinging forward and down as it opens (a beat behind the jaw); slender, curved, ivory, green at the tip
+  if (open && !dead) teeth(ctx, hx, hy, 1, r * J.tooth * jaw.open);
+  if (jaw.fang > .04 && !dead) { const a = J.fold + (J.erect - J.fold) * jaw.fang, ca = Math.cos(a), sa = Math.sin(a), fl = r * J.len * (.45 + .55 * jaw.fang), dx = -ax * ca, dy = -ay * ca + sa;
+    for (let sd = -1; sd <= 1; sd += 2) { const fy = lowEdge(hx, hy, .42, .62) - r * .05; hp(hx, hy, .42, .3 * sd); const fx = Q.x, tx = fx + dx * fl, ty = fy + dy * fl, cx = (fx + tx) / 2 + ax * fl * J.curve, cy = (fy + ty) / 2 + ay * fl * J.curve;
+      ctx.strokeStyle = A.fang; ctx.lineWidth = Math.max(1, r * .1); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke();
+      ctx.strokeStyle = A.venom; ctx.lineWidth = Math.max(1, r * .055); ctx.beginPath(); ctx.moveTo(fx + (tx - fx) * .74 + (cx - (fx + tx) / 2) * .3, fy + (ty - fy) * .74 + (cy - (fy + ty) / 2) * .3); ctx.lineTo(tx, ty); ctx.stroke(); } }
+  // outline, then grey: neck and head together, so the join has no seam
+  // (looking at the camera over a raised hood, what shows under the chin is the pale throat, its outline inside the hood's face)
+  const throat = front && h.y > .3 && spread > .3, grey = dead ? A.scaleDark : A.scale;
+  // (over a spread hood seen from the side, the hood itself carries the head: a bridge there would cut a grey notch into its pale face)
+  const bridge = throat || spread < H.bridge;
+  if (bridge && !throat) neck(1.05, A.outline); ctx.fillStyle = A.outline; headPath(ctx, hx, hy, 1.06); ctx.fill();
+  if (bridge) neck(1, throat ? A.belly : grey);
+  // the raised neck's pale belly runs on over the bridge to the chin, so it does not stop short of the head
+  if (bridge && !throat && rear > .2 && !e.cobraCoilAt && h.y > -.35) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, (rear - .2) * 2); ctx.strokeStyle = A.belly; ctx.lineWidth = Math.max(1, SR[2] * 1.1);
+    ctx.beginPath(); ctx.moveTo(nx0, ny0 + SR[1] * .05); hp(hx, hy, -.3, 0); ctx.lineTo(Q.x, Q.y); ctx.stroke(); ctx.globalAlpha = a0; } ctx.fillStyle = grey; headPath(ctx, hx, hy, 1); ctx.fill();
+  // the pale lip along each jaw, under a dark mouth line
+  ctx.lineCap = "round"; for (let sd = -1; sd <= 1; sd += 2) { ctx.strokeStyle = A.belly; ctx.globalAlpha = .7; ctx.lineWidth = Math.max(1, r * .08); ctx.beginPath(); hp(hx, hy, .52, .3 * sd); ctx.moveTo(Q.x, Q.y); hp(hx, hy, .36, .76 * sd); const qx = Q.x, qy = Q.y; hp(hx, hy, .02, .97 * sd); ctx.quadraticCurveTo(qx, qy, Q.x, Q.y); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.strokeStyle = A.scaleDark; ctx.lineWidth = Math.max(1, r * .04); ctx.stroke(); }
+  // the crown: gently domed (a faint sheen), its big plates' seams: the pair at the back, the broad one between the eyes, the snout's edge
+  ctx.fillStyle = A.scaleLight; ctx.globalAlpha = .35; hp(hx, hy, .02, 0); ctx.beginPath(); ctx.ellipse(Q.x, Q.y, HP.W * .5, HP.L * .3, Math.atan2(ay, ax) + Math.PI / 2, 0, TAU); ctx.fill();
+  ctx.strokeStyle = A.scaleDark; ctx.lineWidth = Math.max(1, r * .05); ctx.globalAlpha = .5; ctx.beginPath();
+  hp(hx, hy, -.06, 0); ctx.moveTo(Q.x, Q.y); hp(hx, hy, -.4, 0); ctx.lineTo(Q.x, Q.y);
+  hp(hx, hy, -.1, .55); ctx.moveTo(Q.x, Q.y); hp(hx, hy, .06, 0); const cx0 = Q.x, cy0 = Q.y; hp(hx, hy, -.1, -.55); ctx.quadraticCurveTo(cx0, cy0, Q.x, Q.y);
+  hp(hx, hy, .36, .4); ctx.moveTo(Q.x, Q.y); hp(hx, hy, .5, 0); const cx1 = Q.x, cy1 = Q.y; hp(hx, hy, .36, -.4); ctx.quadraticCurveTo(cx1, cy1, Q.x, Q.y); ctx.stroke(); ctx.globalAlpha = 1;
+  // the eyes: small and dark, set in toward the front of the head's sides under a faint brow (gold and glowing while it holds a gaze); shut when dead
   const gaze = pose === "hypno" || pose === "hypnoWind";
-  for (let sd = -1; sd <= 1; sd += 2) { const ex = hx + ax * L * .22 + px * W * .74 * sd, ey = hy + ay * L * .22 + py * W * .74 * sd, er = r * H.eye;
+  for (let sd = -1; sd <= 1; sd += 2) { hp(hx, hy, .2, .64 * sd); const ex = Q.x, ey = Q.y, er = r * H.eye;
+    ctx.strokeStyle = A.scaleDark; ctx.lineWidth = Math.max(1, r * .07); ctx.beginPath(); hp(hx, hy, .08, .5 * sd); ctx.moveTo(Q.x, Q.y); hp(hx, hy, .2, .46 * sd); const bx = Q.x, by = Q.y; hp(hx, hy, .32, .56 * sd); ctx.quadraticCurveTo(bx, by, Q.x, Q.y); ctx.stroke();
     if (dead) { ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, r * .08); ctx.beginPath(); ctx.moveTo(ex - er, ey); ctx.lineTo(ex + er, ey); ctx.stroke(); continue; }
     if (gaze) { ctx.fillStyle = A.gaze + (reduce ? ".6)" : (.45 + .35 * Math.sin(t * 9)).toFixed(2) + ")"); ctx.beginPath(); ctx.arc(ex, ey, er * 3, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = gaze ? "#ffcf5a" : A.eye; ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill(); ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(ex - er * .35, ey - er * .4, er * .4, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = gaze ? "#ffcf5a" : A.eye; ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill(); ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(ex - er * .3, ey - er * .35, er * .35, 0, TAU); ctx.fill(); }
+  // the tongue: thin, dark and forked, flicked out now and then while the mouth is shut
+  if (!dead && !reduce && !open && Math.sin(t * 2.3 + (e.x || 0)) > .93) { hp(hx, hy, .56, 0); const tx = Q.x, ty = Q.y, fk = r * (.7 + .35 * Math.sin(t * 40)); ctx.strokeStyle = A.tongue; ctx.lineWidth = Math.max(1, r * .07); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + ax * fk, ty + ay * fk);
+    ctx.lineTo(tx + ax * (fk + r * .3) + HP.px * r * .16, ty + ay * (fk + r * .3) + HP.py * r * .16); ctx.moveTo(tx + ax * fk, ty + ay * fk); ctx.lineTo(tx + ax * (fk + r * .3) - HP.px * r * .16, ty + ay * (fk + r * .3) - HP.py * r * .16); ctx.stroke(); }
 }
 
 // ---------------------------------------------------------------- it, in the world

@@ -10,7 +10,7 @@
 // front of the body winds round what it holds, rising toward the head. Bounded: 36 bones, the triangle counts below; no allocation
 // per frame.
 import { COBRA, cobraBodyPoint } from "./king-cobra.ts";
-import { COBRA_ART, COBRA_SHAPE, COBRA_HOOD, COBRA_BOB_POSES, cobraGirth, cobraHoodShape } from "./king-cobra-render.ts";
+import { COBRA_ART, COBRA_SHAPE, COBRA_HOOD, COBRA_BOB_POSES, COBRA_JAW, cobraGirth, cobraHoodShape, cobraRisePull, cobraRiseLift, cobraFangOut } from "./king-cobra-render.ts";
 import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, setWorldAxes, writeSkin, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
@@ -23,10 +23,10 @@ export const COBRA_RIG = Object.freeze({
   step: .2, radius: .22, flat: .86,
   // the standard view's tile size per unit of scale (king-cobra-render.ts: u = s * scale * .8)
   tile: .8,
-  // the rear (the standard view's COBRA_SHAPE column, in the round): the front `rearN` points rise, drawn in toward the column's foot
-  // (behind the head): all but the last third of them right in (`bend`), so the neck stands up as a column out of the body, bowed back
+  // the rear (the standard view's COBRA_SHAPE column, in the round): the front `rearN` points rise along the standard view's own J curve
+  // (cobraRisePull / cobraRiseLift: drawn in toward the column's foot over the top, easing out to the ground; no corner), bowed back
   // `arch` of the standard view's own bow
-  rearN: 9, bend: 3, arch: .4,
+  rearN: 10, arch: .4,
   // the bulge (as the standard view): `wayfarer` or `creature` times as thick at the meal, easing off over `span` points
   bulge: Object.freeze({ wayfarer: 1.9, creature: 1.45, span: 3, from: .12, to: .84 }),
   // the hood (Tim, 2026-12-05: a tall narrow spade down the neck, not a disc round the head): each leaf a curved sheet over the
@@ -44,7 +44,7 @@ export const COBRA_RIG = Object.freeze({
   seg: Object.freeze({ full: 16, balanced: 12, low: 8 }),
 });
 const G = COBRA_RIG;
-const OPEN = Object.freeze({ lunge: .9, swallow: .7, spit: .75, bite: .85, flurry: .7, feast: .8, recoil: .6, spitWind: .25, biteWind: .2, flurryWind: .25, expel: .3 });
+const OPEN = COBRA_JAW.open; // how wide each pose opens the mouth (shared with the standard view)
 const VENOM = new Set(["spitWind", "spit", "biteWind", "bite", "flurryWind", "flurry", "recoil"]);
 const GAZE = Object.freeze({ hypnoWind: 2.2, hypno: 3.4 });
 
@@ -57,11 +57,12 @@ const B0 = (() => {
   const out = [{ name: "root", parent: null, at: [0, 0, 0] }];
   for (let i = 0; i < NB; i++) out.push({ name: "s" + i, parent: "root", at: [-i * G.step, 0, RZ[i]] });
   out.push({ name: "head", parent: "root", at: [.02, 0, RZ[0]] }, { name: "jaw", parent: "head", at: [.04, 0, -.05] }, { name: "tongue", parent: "head", at: [G.head.len * 1.1, 0, -.04] });
+  for (const sd of [-1, 1]) out.push({ name: sd < 0 ? "fangL" : "fangR", parent: "head", at: [G.head.len * 1.38, sd * G.head.wide * .32, -G.head.deep * .35] }); // the fangs' hinges
   for (const sd of ["L", "R"]) G.hood.at.forEach((a, k) => out.push({ name: "hood" + sd + k, parent: "root", at: [-a * G.step, 0, RZ[a]] }));
   return out;
 })();
 export const COBRA_SKELETON = defineSkeleton(B0);
-const BI = COBRA_SKELETON.index, SI = Int16Array.from({ length: NB }, (_, i) => BI["s" + i]), HOOD_BONES = Int16Array.from(["hoodL0", "hoodL1", "hoodR0", "hoodR1"], (n) => BI[n]);
+const BI = COBRA_SKELETON.index, SI = Int16Array.from({ length: NB }, (_, i) => BI["s" + i]), HOOD_BONES = Int16Array.from(["hoodL0", "hoodL1", "hoodR0", "hoodR1"], (n) => BI[n]), FANG_BONES = Int16Array.from(["fangL", "fangR"], (n) => BI[n]);
 const loc = (b, p) => { const i = BI[b] * 3, w = COBRA_SKELETON.bindWorld; return [p[0] - w[i], p[1] - w[i + 1], p[2] - w[i + 2]]; };
 const spotAt = (i) => ((i * 7919 + 13) % 11); // the standard view's own fixed pattern (which segments carry spots, and where)
 let PAL = null;
@@ -91,25 +92,42 @@ function buildCobra(tier) {
       const nr = Math.cos(a) * side, nu = Math.sin(a), at = [-i * G.step - (big < 1 ? G.step * .45 : 0), nr * rx, RZ[i] + nu * rz];
       B.bone(b).color(C.spot).ellipsoid({ at: loc(b, at), F: [1, 0, 0], U: [0, nr, nu], radius: [G.step * G.spot.len * big * (.85 + (k % 3) * .12), rx * G.spot.wide * big, .012], rings: 2, seg: full ? 7 : 5 }); }
     if (!low && k < 3) B.color(C.spot).ellipsoid({ at: loc(b, [-i * G.step - G.step * .5, 0, RZ[i] + rz]), F: [1, 0, 0], U: [0, 0, 1], radius: [G.step * .22, rx * .2, .01], rings: 2, seg: 5 }); }
-  // the head: broad and a little flat, big plates on its crown, a rounded snout, a pale lip; small eyes that hold the gaze's glow; fangs that drip venom
+  // the head (Tim, 2026-12-05: "it looks like it's floating"): broad and a little flat, a gently domed crown with big plates, a blunt
+  // rounded snout, a pale lip under a clear mouth line, small dark eyes under a faint brow; two slender ivory fangs, green at the
+  // tip, inside the upper jaw (seen only when it opens). The neck grows into it: one skin from the neck's points to the skull.
   const hb = RZ[0], H = (p) => loc("head", [p[0] + .02, p[1], p[2] + hb]), HD = G.head, L = HD.len, Wd = HD.wide, D = HD.deep;
+  B.loft({ seg: Math.max(8, seg), minSeg: 6, up: [0, 0, 1], caps: false, tone: (i, k, st) => (st < -.5 ? C.belly : st > .85 ? C.scaleLight : C.scale), sections: [
+    { at: [-2 * G.step, 0, RZ[2]], rx: RX[2], rz: RZ[2], bones: ["s2", "s2", 0] }, { at: [-G.step, 0, RZ[1]], rx: RX[1], rz: RZ[1], bones: ["s1", "s1", 0] },
+    { at: [0, 0, RZ[0]], rx: RX[0], rz: RZ[0], bones: ["s0", "s0", 0] }, { at: [L * .3, 0, hb + .01], rx: (RX[0] + Wd) * .5, rz: (RZ[0] + D) * .5, bones: ["s0", "head", .6] },
+    { at: [L * .7, 0, hb + .015], rx: Wd * .92, rz: D * .9, bones: ["head", "head", 0] }] });
   B.bone("head").color(C.scale).ellipsoid({ at: H([L * .75, 0, .02]), radius: [L, Wd, D], rings: low ? 4 : 6, seg: low ? 8 : 14 });
   // the crown's big plates: the pair at the back, the one between the eyes, a shade lighter and standing a touch proud
   for (const [f0, y0, rf, rw] of CROWN) if (!low || rf > .2) B.color(C.scaleLight).ellipsoid({ at: H([L * f0, Wd * y0, D * .86]), radius: [L * rf, Wd * rw, D * .2], rings: 2, seg: low ? 5 : 8 });
-  B.color(C.scaleLight).ellipsoid({ at: H([L * 1.4, 0, .0]), radius: [L * .36, Wd * .6, D * .62], rings: low ? 2 : 4, seg: low ? 5 : 9 });
-  B.color(C.belly).ellipsoid({ at: H([L * .85, 0, -D * .5]), radius: [L * .85, Wd * .82, D * .32], rings: 2, seg: low ? 5 : 9 });
+  B.color(C.scaleLight).ellipsoid({ at: H([L * 1.38, 0, .0]), radius: [L * .38, Wd * .64, D * .66], rings: low ? 2 : 4, seg: low ? 5 : 9 }); // the blunt snout
+  B.color(C.belly).ellipsoid({ at: H([L * .85, 0, -D * .5]), radius: [L * .85, Wd * .84, D * .32], rings: 2, seg: low ? 5 : 9 }); // the pale lip
+  if (!low) B.color(C.outline).ellipsoid({ at: H([L * .85, 0, -D * .3]), radius: [L * .87, Wd * .86, .006], rings: 2, seg: 10 }); // the mouth line
+  B.color(C.mouthIn).ellipsoid({ at: H([L * .85, 0, -D * .62]), radius: [L * .7, Wd * .62, .01], rings: 2, seg: low ? 5 : 8 }); // the palate
   for (const sd of [-1, 1]) {
-    B.color(IRIS, E_EYE).ellipsoid({ at: H([L * 1.18, sd * Wd * .8, D * .38]), radius: [.03, .02, .024], rings: 2, seg: low ? 4 : 7 });
-    if (!low) B.color(C.eyeGlint, E_EYE).ellipsoid({ at: H([L * 1.26, sd * Wd * .87, D * .5]), radius: [.012, .009, .009], rings: 2, seg: 4 });
-    B.color(C.fang).lathe({ at: H([L * 1.45, sd * Wd * .3, -D * .5]), F: [.25, 0, -1], rings: [[0, .016], [.07, .001]], seg: low ? 3 : 5, caps: false });
-    B.color(C.venom, E_VENOM).ellipsoid({ at: H([L * 1.5, sd * Wd * .3, -D * .5 - .07]), radius: [.014, .014, .019], rings: 2, seg: 4 });
+    B.color(C.eye).ellipsoid({ at: H([L * 1.18, sd * Wd * .8, D * .38]), radius: [.026, .017, .021], rings: 2, seg: low ? 4 : 7 });
+    if (!low) B.color(C.eyeGlint, E_EYE).ellipsoid({ at: H([L * 1.23, sd * Wd * .86, D * .46]), radius: [.009, .007, .007], rings: 2, seg: 4 });
+    if (!low) B.color(C.scaleDark).ellipsoid({ at: H([L * 1.14, sd * Wd * .7, D * .66]), F: [1, sd * .2, 0], radius: [L * .2, .022, .018], rings: 2, seg: 5 }); // the brow
+    // the fang, on its hinge: long, down from the front of the upper jaw and curving back, its tip green (folded back along the roof when shut)
+    const fb = sd < 0 ? "fangL" : "fangR", FP = (p) => loc(fb, [p[0] + .02, p[1], p[2] + hb]);
+    B.bone(fb).color(C.fang).lathe({ at: FP([L * 1.38, sd * Wd * .32, -D * .35]), F: [.3, 0, -1], rings: [[0, .012], [.05, .008]], seg: low ? 3 : 5, caps: false });
+    B.color(C.venom).lathe({ at: FP([L * 1.38 + .014, sd * Wd * .32, -D * .35 - .049]), F: [-.2, 0, -1], rings: [[0, .008], [.035, .001]], seg: low ? 3 : 5, caps: false });
+    // the upper jaw's rows of small hooked teeth
+    for (let row = 0; row < COBRA_JAW.rows[tier]; row++) for (let k = 0; k < COBRA_JAW.teeth - 1; k++)
+      B.bone("head").color(C.fang).lathe({ at: H([L * (1.22 - k * .13), sd * Wd * (.58 + k * .05) * (1 - row * .22), -D * .42]), F: [-.4, 0, -1], rings: [[0, .006], [.026, .001]], seg: 3, caps: false });
+    B.bone("head");
   }
-  // its throat behind the head (the neck's skin runs into it)
-  B.color(C.scale).ellipsoid({ at: H([.0, 0, 0]), radius: [.16, RX[0] * 1.1, RZ[0] * 1.1], rings: low ? 3 : 4, seg: low ? 6 : 10 });
-  // the jaw and the mouth's dark red lining (seen when it opens)
+  // the lower jaw (pale, its lining pale pink-white), swinging open on bites and spits
   const J = (p) => loc("jaw", [p[0] + .06, p[1], p[2] + hb - .05]);
   B.bone("jaw").color(C.belly).ellipsoid({ at: J([L * .75, 0, -.015]), radius: [L * .92, Wd * .82, .04], rings: low ? 3 : 4, seg: low ? 6 : 10 });
-  B.color(C.mouth).ellipsoid({ at: J([L * .75, 0, .024]), radius: [L * .78, Wd * .66, .014], rings: 2, seg: low ? 5 : 8 });
+  B.color(C.mouthIn).ellipsoid({ at: J([L * .75, 0, .024]), radius: [L * .78, Wd * .66, .014], rings: 2, seg: low ? 5 : 8 });
+  if (!low) B.color(C.mouth).ellipsoid({ at: J([L * .3, 0, .03]), radius: [L * .25, Wd * .3, .01], rings: 2, seg: 6 }); // the throat's dark opening
+  B.color(C.mouthIn).ellipsoid({ at: J([L * .95, 0, .036]), radius: [.045, .018, .012], rings: 2, seg: low ? 4 : 6 }); // the tongue's sheath
+  for (let row = 0; row < COBRA_JAW.rows[tier]; row++) for (let k = 0; k < COBRA_JAW.teeth - 1; k++) for (const sd of [-1, 1]) // the lower jaw's teeth
+    B.color(C.fang).lathe({ at: J([L * (1.2 - k * .13), sd * Wd * (.56 + k * .05) * (1 - row * .22), .022]), F: [-.4, 0, 1], rings: [[0, .006], [.024, .001]], seg: 3, caps: false });
   // the tongue: forked, flicked out now and then
   const T = (p) => loc("tongue", [p[0] + G.head.len * 1.1, p[1], p[2] + hb - .04]);
   B.bone("tongue").color(C.tongue).lathe({ at: T([0, 0, 0]), F: [1, 0, 0], rings: [[0, .012], [G.tongue.reach, .008]], seg: 4, caps: false });
@@ -140,7 +158,7 @@ export function createCobraTrack() {
   return {
     pose: createPose(COBRA_SKELETON),
     pts: new Float64Array((NB + 1) * 3), // this frame's spine points (world), the head's first
-    rear: 0, hood: 0, open: 0, yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, hitSide: 1, deathAt: null, x: 0, y: 0, z: 0,
+    rear: 0, hood: 0, open: 0, fang: 0, yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, hitSide: 1, deathAt: null, x: 0, y: 0, z: 0,
     frame: { kind: "kingCobra", tier: "full", mesh: null, skin: null, boneCount: COBRA_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(4), phase: "", contact: 0, cloud: false },
   };
@@ -160,8 +178,8 @@ function layPoints(tr, e, env, S, K, t, reduce, dead, sink) {
     // the rest of the body drawn in after the coil (the standard view's own)
     const dx = pts[(n - 1) * 3] - x0, dy = pts[(n - 1) * 3 + 1] - y0; for (let i = n; i < NB; i++) { const k = Math.max(0, 1 - (i - n + 1) / Cc.draw); pts[i * 3] += dx * k; pts[i * 3 + 1] += dy * k; }
   } else if (tr.rear > .01) { const n = G.rearN, rr = tr.rear, H = COBRA.body.rearHeight * K, bx = pts[0] - hx * Sh.anchor * K, by = pts[1] - hy * Sh.anchor * K;
-    for (let i = 0; i < n; i++) { const s = i / n, up = Math.pow(1 - s, 1.15), k = rr * Sh.pull * Math.min(1, (1 - s) * G.bend), lean = Sh.lean * K * rr * (1 - s) * (1 - s);
-      const arch = Math.sin(Math.PI * s) * Sh.arch * G.arch * K * rr; // the column bowed back at its middle (the standard view's swan neck)
+    for (let i = 0; i < n; i++) { const s = i / n, up = cobraRiseLift(s), pk = cobraRisePull(s), k = rr * Sh.pull * pk, ln = Math.max(0, 1 - i / Sh.leanN), lean = Sh.lean * K * rr * ln * ln;
+      const arch = Math.sin(Math.PI * s) * pk * Sh.arch * G.arch * K * rr; // the column bowed back at its middle (the standard view's swan neck)
       pts[i * 3] += (bx - pts[i * 3]) * k + hx * (lean - arch); pts[i * 3 + 1] += (by - pts[i * 3 + 1]) * k + hy * (lean - arch); pts[i * 3 + 2] += rr * H * up; }
     if (!reduce && !dead) { // the standard view's sway (wider under the gaze) and the strikes' head bob
       const Hd = COBRA_HOOD, gzP = e.cobraPose === "hypno" || e.cobraPose === "hypnoWind", sw = K * (Hd.sway * rr + (gzP ? Hd.hypno : 0)) * Math.sin(t * (gzP ? Hd.hypnoRate : Hd.swayRate) + (Number(e.x) || 0) * .7), bob = COBRA_BOB_POSES.has(e.cobraPose) ? K * Hd.bob * Math.max(0, Math.sin(t * Hd.bobRate)) : 0;
@@ -206,7 +224,10 @@ export function sampleCobra(tr, e, env) {
   { const b = BI.head, dx = pts[NB * 3] - pts[0], dy = pts[NB * 3 + 1] - pts[1], bx = pts[0] - pts[3], by = pts[1] - pts[4], w = clamp01(tr.rear * 1.6 + (e.cobraCoilAt ? 1 : 0));
     const fx = bx + (dx - bx) * w + hit * .12 * tr.hitSide * -Math.sin(yaw), fy = by + (dy - by) * w + hit * .12 * tr.hitSide * Math.cos(yaw), fz = -.04 - .1 * clamp01(tr.open) * (1 - tr.rear) - (dead ? .05 : 0);
     placeAt(P, b, pts[0], pts[1], pts[2]); aimWorld(P, b, 0, fx, fy, fz, 0, 0, 1); resolveBone(P, b); }
-  setEuler(P, BI.jaw, 0, .75 * clamp01(tr.open), 0); resolveBone(P, BI.jaw);
+  setEuler(P, BI.jaw, 0, COBRA_JAW.jawMax * clamp01(tr.open), 0); resolveBone(P, BI.jaw);
+  // the fangs: folded back along the roof while it is shut, swinging forward and down as the jaw opens (a beat behind it)
+  tr.fang = first || reduce || !(dt > 0) ? cobraFangOut(tr.open) : tr.fang + (cobraFangOut(tr.open) - tr.fang) * Math.min(1, dt * COBRA_JAW.lag);
+  for (let k = 0; k < 2; k++) { const b = FANG_BONES[k]; setEuler(P, b, 0, (COBRA_JAW.erect - COBRA_JAW.fold) * (1 - tr.fang), 0); P.scl[b] = .7 + .3 * tr.fang; resolveBone(P, b); }
   // the tongue: out now and then while the mouth is shut (and flickering through the gaze)
   { const shut = tr.open < .15 && !dead, flick = shut && !reduce && (Math.sin(t * G.tongue.every + (Number(e.id) || 0)) > G.tongue.show || name === "hypno"), wag = flick ? Math.sin(t * 40) * .25 : 0;
     setEuler(P, BI.tongue, wag, 0, 0); setOffset(P, BI.tongue, flick ? .06 : -.16, 0, 0); P.scl[BI.tongue] = flick ? 1 : .2; resolveBone(P, BI.tongue); }
