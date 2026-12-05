@@ -8,6 +8,7 @@
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
 import { QUEEN_ECHO, queenEtch } from "./machine-queen.ts"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.ts"; // the King Cobra's Echo (Tim, 2026-12-05)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { rng } from "./random.ts";
 import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.ts";
@@ -157,6 +158,10 @@ export const ECHOES = {
   // reads it. Taken as every world beast's is: certain on the first kill, or on load for a Wayfarer who has slain her already.
   machineQueen: { name: "The Queen's Etching", cost: 2, trigger: "hit", module: "queenClaw",
     text: `Your hits etch a corroding mark into a foe: +${Math.round(QUEEN_ECHO.taken * 100)}% damage taken per mark, up to ${QUEEN_ECHO.max} marks, for ${QUEEN_ECHO.seconds} s after your last hit (bosses and world beasts: half).` },
+  // The King Cobra (Tim, 2026-12-05): COBRA_ECHO (king-cobra.ts); king-cobra-hooks.ts cobraEchoGuard gives the blow back and lays the
+  // husk, cobraEchoTick lets it freeze the foes that touch it. Taken as every world beast's is: certain on the first kill, or on load.
+  kingCobra: { name: "Shed Husk", cost: 2, trigger: "hurt", module: "cobraRecoil",
+    text: `When you are hurt, ${COBRA_ECHO.chance}% of the time (at most once every ${COBRA_ECHO.cooldown} s) you take nothing: a husk of your skin falls away instead. It lies ${COBRA_ECHO.life} s (at most ${COBRA_ECHO.max} at once), and foes that touch it freeze (bosses and world beasts only after several touches).` },
 };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as
