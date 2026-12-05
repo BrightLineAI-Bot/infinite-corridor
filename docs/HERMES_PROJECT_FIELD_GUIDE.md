@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Hammerfall's hammers restored
+
+Tim (2026-12-05) on release 1165's Echo slaps: the full-size falling hammers are part of Hammerfall's identity, and more slaps would get busy. This release restores the drawing and keeps the damage.
+
+**CODE:** Reverts release 1165's presentation: `HAMMER_ECHO_SLAP`, `hammerEchoSlap`, the per-slap fall/scale/alpha/ring in `hammerfallPresentation` and `drawBrawler`, and the scaled hit-stop in game.ts's effect hit hook are gone, so every Echo copy is drawn and stops as before 1165. `BRAWLER.hammerfall.share` 2.52 and `HAMMER_CLAP.share` .84 (release 1165's ×1.4) stay. `tests/hammerfall-echo-slaps.test.ts` keeps its damage, 60 s bound and exact-resume tests; the slap-drawing tests are removed with the feature, and `tests/hammerfall-native-presentation.test.ts` returns to its pre-1165 assertions.
+
+**BOUNDARY:** No save change (schema 14); the Echo copies were always ordinary area effects. Damage is unchanged from release 1165 (one foe no glyph 147, best 3 about 526). Not tested on a device.
+
 ## Release 1165 — Hammerfall: heavier, and Echo slaps
 
 Tim approved two Hammerfall changes on 2026-12-04. First, raise its damage about 40% (it sat 22nd of 26 on one foe with no glyph). Second, with Echo glyphs, show its Echo copies as real slaps: one Echo, a second slap just after the first at 60%; two Echo, a third at 25%, with the same damage shares and timing as before.
