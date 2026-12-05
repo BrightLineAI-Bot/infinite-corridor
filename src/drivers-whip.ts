@@ -48,10 +48,11 @@ export const DRIVERS_WHIP = Object.freeze({
   // and its S (DRIVERS_WHIP.lash): `curl` the S's sway either side of the aim line (tiles; + bellies first to the aim's right, so
   // the backhand mirrors the forehand), `tip` the S's full width at its far end (tiles). The crack is nearly straight, widest at the tip.
   steps: Object.freeze([
-    Object.freeze({ name: "forehand", share: .6, stacks: 1, bend: 1, curl: .45, tip: .8 }),
-    Object.freeze({ name: "backhand", share: .6, stacks: 1, bend: -1, curl: -.45, tip: .8 }),
-    Object.freeze({ name: "crack", share: .8, stacks: 2, bend: 0, curl: .12, tip: 1 }),
-  ]), // ×0.8 in the Cripple kit balance pass (Tim, 2026-11-29; was .75/.75/1): the kit led a Might build ~1.3x on one foe early
+    Object.freeze({ name: "forehand", share: .84, stacks: 1, bend: 1, curl: .45, tip: .8 }),
+    Object.freeze({ name: "backhand", share: .84, stacks: 1, bend: -1, curl: -.45, tip: .8 }),
+    Object.freeze({ name: "crack", share: 1.12, stacks: 2, bend: 0, curl: .12, tip: 1 }),
+  ]), // ×0.8 in the Cripple kit balance pass (Tim, 2026-11-29; was .75/.75/1): the kit led a Might build ~1.3x on one foe early;
+  // ×1.4 in the weapon boosts (Tim, 2026-12-05; was .6/.6/.8): the whip sat at .53-.95 of the median weapon form
   // A lash's hit (Tim, 2026-11-30: "an S that lingers for about a second, wider at the far end, slimmer near the Wayfarer"): the
   // S runs from the hand `profile.range` tiles along the aim (its reach grows with the reach bonuses, as before), its centre line
   // `samples` points (one full sine of `curl`), its width from `widthNear` at the hand to the step's `tip`. A foe whose body

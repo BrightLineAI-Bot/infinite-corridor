@@ -70,12 +70,14 @@ export const SENTINEL_RIG = Object.freeze({
   cycle: Object.freeze([Object.freeze(["left"]), Object.freeze(["left", "right"]), Object.freeze(["left", "right", "cannon"])]),
   window: 1.2, // seconds: a press later than this after the last starts the cycle again
   hilt: .35, // the chop's inner radius (tiles)
+  // Weapon boosts (Tim, 2026-12-05): the chops' and the cannon's shares x1.4 (.95 -> 1.33; 1.35 -> 1.89): the rig without Broil
+  // sat at .61 of the median weapon form, and lower once Swift no longer came nearly free (weapon fixes). Broil is unchanged.
   chops: Object.freeze({
-    left: Object.freeze({ side: "left", from: -115, to: 15, share: .95 }),
-    right: Object.freeze({ side: "right", from: 115, to: -15, share: .95 }),
+    left: Object.freeze({ side: "left", from: -115, to: 15, share: 1.33 }),
+    right: Object.freeze({ side: "right", from: 115, to: -15, share: 1.33 }),
   }),
   stun: Object.freeze({ ordinary: .18, boss: .08 }), recoil: .16,
-  cannon: Object.freeze({ share: 1.35, speed: 13, range: 7, radius: .3, burst: .95, splash: .5, stun: .25, knock: .25, pool: 4, flashes: 4, flash: .32 }),
+  cannon: Object.freeze({ share: 1.89, speed: 13, range: 7, radius: .3, burst: .95, splash: .5, stun: .25, knock: .25, pool: 4, flashes: 4, flash: .32 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // the found rig: tier, and its power `above` the Wayfarer's level
   // The look. `chopMs` the drawn sweep of a chop (presentation only; the hit lands at the press), `settleMs` its return to rest,
   // `pulseMs` the cannon's recoil. Standard View: shoulders `shoulder` tiles either side, `back` tiles up; a chop's tip reaches

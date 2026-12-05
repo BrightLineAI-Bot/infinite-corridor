@@ -55,11 +55,13 @@ export const PRIMARY_SWINGS = Object.freeze({
   // hit-stops, chained fast; the third step loops back to the first (`chainMs` on the finisher).
   'fourfold-daggers': Object.freeze({
     hilt: .15, bubble: .48, foePad: .1, bufferMs: 150, lungeFrom: .3, lungeStop: .7, lungeCone: .5, knockback: .15,
-    extraShare: .78, // the mean step cadence over the old 420 ms press: the Echo and the Shadow Clone keep their damage per second
+    // Weapon boosts (Tim, 2026-12-05): every step's share and extraShare x1.3 (.6/.6/.7 -> .78/.78/.91; .78 -> 1.014): the daggers sat
+    // at .62-.75 of the median weapon form (the weapons survey's all-round score).
+    extraShare: 1.014, // the mean step cadence over the old 420 ms press: the Echo and the Shadow Clone keep their damage per second
     steps: Object.freeze([
-      Object.freeze({ name: 'right-cut', side: .28, windupMs: 110, holdMs: 20, activeMs: 60, hitStopMs: 40, followEndMs: 220, chainMs: 230, recoveryMs: 360, lunge: .12, from: 95, to: -50, cock: 25, overshoot: -22, share: .6 }),
-      Object.freeze({ name: 'left-cut', side: -.28, windupMs: 90, holdMs: 0, activeMs: 60, hitStopMs: 40, followEndMs: 200, chainMs: 220, recoveryMs: 340, lunge: .12, from: -95, to: 50, cock: -25, overshoot: 22, share: .6 }),
-      Object.freeze({ name: 'cross', side: .28, pair: true, windupMs: 160, holdMs: 40, activeMs: 70, hitStopMs: 60, followEndMs: 300, chainMs: 360, recoveryMs: 460, lunge: .2, from: 95, to: -50, cock: 30, overshoot: -25, share: .7 }),
+      Object.freeze({ name: 'right-cut', side: .28, windupMs: 110, holdMs: 20, activeMs: 60, hitStopMs: 40, followEndMs: 220, chainMs: 230, recoveryMs: 360, lunge: .12, from: 95, to: -50, cock: 25, overshoot: -22, share: .78 }),
+      Object.freeze({ name: 'left-cut', side: -.28, windupMs: 90, holdMs: 0, activeMs: 60, hitStopMs: 40, followEndMs: 200, chainMs: 220, recoveryMs: 340, lunge: .12, from: -95, to: 50, cock: -25, overshoot: 22, share: .78 }),
+      Object.freeze({ name: 'cross', side: .28, pair: true, windupMs: 160, holdMs: 40, activeMs: 70, hitStopMs: 60, followEndMs: 300, chainMs: 360, recoveryMs: 460, lunge: .2, from: 95, to: -50, cock: 30, overshoot: -25, share: .91 }),
     ]),
   }),
   // The Cinder Pike (Tim, 2026-11-14): a draw back, a thrust whose damage follows the spear tip out along its line, a
@@ -71,11 +73,13 @@ export const PRIMARY_SWINGS = Object.freeze({
   // long (close-view-models.ts CLOSE_VIEW_HERO_WEAPON_FORM.pike, 1.79 recipe x .82), less the .22 drawn head.
   'cinder-pike': Object.freeze({
     shaft: 1.25, hilt: .3, bubble: .48, foePad: .1, bufferMs: 150, lungeFrom: .35, lungeStop: .9, lungeCone: .5, knockback: .2, width: .12,
-    extraShare: 1.17,
+    // Weapon boosts (Tim, 2026-12-05): every thrust's share and extraShare x1.4 (1.17/1.12/1.33 -> 1.638/1.568/1.862; 1.17 -> 1.638):
+    // the pike sat at .49-.66 of the median weapon form (one foe on its thin line: five packed is one foe).
+    extraShare: 1.638,
     steps: Object.freeze([
-      Object.freeze({ name: 'thrust', thrust: true, draw: .55, windupMs: 200, holdMs: 40, activeMs: 80, hitStopMs: 50, followEndMs: 360, chainMs: 380, recoveryMs: 560, lunge: .3, from: 0, to: 0, cock: 0, overshoot: 0, share: 1.17 }),
-      Object.freeze({ name: 'high-thrust', thrust: true, draw: .6, windupMs: 170, holdMs: 20, activeMs: 80, hitStopMs: 50, followEndMs: 330, chainMs: 360, recoveryMs: 540, lunge: .25, from: 0, to: 0, cock: 0, overshoot: 0, share: 1.12 }),
-      Object.freeze({ name: 'lunge-thrust', thrust: true, draw: .45, windupMs: 280, holdMs: 60, activeMs: 90, hitStopMs: 80, followEndMs: 470, chainMs: 560, recoveryMs: 720, lunge: .5, from: 0, to: 0, cock: 0, overshoot: 0, share: 1.33 }),
+      Object.freeze({ name: 'thrust', thrust: true, draw: .55, windupMs: 200, holdMs: 40, activeMs: 80, hitStopMs: 50, followEndMs: 360, chainMs: 380, recoveryMs: 560, lunge: .3, from: 0, to: 0, cock: 0, overshoot: 0, share: 1.638 }),
+      Object.freeze({ name: 'high-thrust', thrust: true, draw: .6, windupMs: 170, holdMs: 20, activeMs: 80, hitStopMs: 50, followEndMs: 330, chainMs: 360, recoveryMs: 540, lunge: .25, from: 0, to: 0, cock: 0, overshoot: 0, share: 1.568 }),
+      Object.freeze({ name: 'lunge-thrust', thrust: true, draw: .45, windupMs: 280, holdMs: 60, activeMs: 90, hitStopMs: 80, followEndMs: 470, chainMs: 560, recoveryMs: 720, lunge: .5, from: 0, to: 0, cock: 0, overshoot: 0, share: 1.862 }),
     ]),
   }),
 });

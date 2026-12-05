@@ -111,7 +111,7 @@ test('daggers: presses buffer about 150 ms before the chain point and chain fast
 
 test('daggers: damage per second within 10% of the old two-cut press, single target, through the real damage code', () => {
   const g = overworld('daggers', false), cut = wayfarerDamage((PRIMARY_PROFILES['primary-fourfold-daggers'].damage + g.weaponBonus()) * FOURFOLD_DAGGERS.share);
-  const old = 2 * cut * 1000 / 432; // two cuts a 420 ms press, at the 16 ms frame the old press rounded up to
+  const old = 2 * cut * 1000 / 432 * 1.3; // two cuts a 420 ms press, at the 16 ms frame the old press rounded up to; x1.3: the weapon boosts (Tim, 2026-12-05: every step's share x1.3)
   const log = fight(g, [foe(g, .8, 0, 'f')], { ms: 12000, dt: 16 }), dps = log.reduce((a, q) => a + q.dealt, 0) / 12;
   assert.ok(Math.abs(dps / old - 1) <= .1, `single ${dps.toFixed(1)} vs ${old.toFixed(1)}`);
 });
@@ -150,7 +150,7 @@ test('pike: a draw-back, then the hit follows the tip out along the line; a foe 
 });
 
 test('pike: damage per second within 10% of the old 420 ms press, single target and a line of foes', () => {
-  const g = overworld('pike', false), plain = wayfarerDamage(PRIMARY_PROFILES['primary-cinder-pike'].damage + g.weaponBonus()), old = plain * 1000 / 432;
+  const g = overworld('pike', false), plain = wayfarerDamage(PRIMARY_PROFILES['primary-cinder-pike'].damage + g.weaponBonus()), old = plain * 1000 / 432 * 1.4; // x1.4: the weapon boosts (Tim, 2026-12-05: every thrust's share x1.4)
   const one = fight(g, [foe(g, 1.6, 0, 'f')], { ms: 12000, dt: 16 }).reduce((a, q) => a + q.dealt, 0) / 12;
   assert.ok(Math.abs(one / old - 1) <= .1, `single ${one.toFixed(1)} vs ${old.toFixed(1)}`);
   const h = overworld('pike', false), line = fight(h, [foe(h, 1, 0, 'a'), foe(h, 1.6, 0, 'b'), foe(h, 2.2, 0, 'c')], { ms: 12000, dt: 16 }).reduce((a, q) => a + q.dealt, 0) / 12;

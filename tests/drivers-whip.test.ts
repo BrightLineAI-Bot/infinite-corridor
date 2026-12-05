@@ -208,10 +208,10 @@ test('parity: the whip keeps up with the Cinder Pike and the Verge Cleaver, plai
     const pikeArt = dps('Cinder Pike', { lvl, art: 'cinder-javelin' }), whipArt = dps('whip', { lvl, art: 'breach' });
     const pikeAll = dps('Cinder Pike', { lvl, awake: true, art: 'cinder-javelin' }), cleaverAll = dps('Verge Cleaver', { lvl, awake: true, art: 'lava-slash' }), whipClones = dps('whip', { lvl, awake: true }), whipAll = dps('whip', { lvl, awake: true, art: 'breach' });
     const band = (x: number, lo: number, hi: number, what: string) => assert.ok(x >= lo && x <= hi, `L${lvl} ${what}: ${x.toFixed(2)} (${lo}-${hi})`);
-    band(whip / pike, .84, 1, 'whip / pike'); band(whip / cleaver, .45, .6, 'whip / cleaver'); /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ // ~.9 since the kit balance pass (Tim, 2026-11-29: lashes ×0.8; the mines carry the pair)
+    band(whip / pike, .75, 1, 'whip / pike'); band(whip / cleaver, .6, .8, 'whip / cleaver'); /* rebased 2026-12-05 (weapon boosts: the whip's lashes x1.4, the pike's thrusts x1.4: L15 .82 and .72, L30 .82 and .68) */ /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ // ~.9 since the kit balance pass (Tim, 2026-11-29: lashes ×0.8; the mines carry the pair)
     band(whipArt / pikeArt, .9, 1.12, 'whip + Breach / pike + Cinder Javelin');
     band(whipClones / whip, 1.08, 1.3, 'the clones add about a fifth');
-    band(whipAll / pikeAll, .95, 1.2, 'awakened with its art / the pike\'s'); band(whipAll / cleaverAll, .65, .9, 'awakened with its art / the Cleaver\'s'); /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ // ~1.22-1.25 with Breach ×1.5
+    band(whipAll / pikeAll, .95, 1.2, 'awakened with its art / the pike\'s'); band(whipAll / cleaverAll, .75, 1, 'awakened with its art / the Cleaver\'s'); /* rebased 2026-12-05 (weapon boosts: .92 at L15, .87 at L30) */ /* rebased 2026-11-29 (the Might rework: the Cleaver's shares x1.25 and Might Mastery put it ahead at the same level; Tim to judge) */ // ~1.22-1.25 with Breach ×1.5
   }
 });
 
