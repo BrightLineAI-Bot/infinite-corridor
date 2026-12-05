@@ -6,7 +6,7 @@ For a fresh agent picking up Infinite Corridor. Workflow, commands and the relea
 ## Standing decision: splitting game.ts by turn — Tim, 2026-12-05
 
 `src/game.ts` is being broken into modules one area at a time, each split behaviour-identical (no gameplay, balance, save or presentation change, proved with a before/after identity harness, as the tools split and the spells split were):
-- Spells and skills: in progress (part 1, the cast pipeline, is `src/spell-cast.ts`; parts 2–3 follow).
+- Spells and skills: in progress (part 1, the cast pipeline, is `src/spell-cast.ts`; part 2, Power Aegis and the brawler spells' runtime, is `src/spell-aegis.ts`; part 3, the Shadow Clone, slot buttons and Aperture skills, follows).
 - The next region (world/Atlas) turn: move the Atlas out of `game.ts` into its own module as part of that turn.
 - The next narrative (questing) turn: move the questing code (quests, threads' game hooks, quest tracking) out of `game.ts` into its own module as part of that turn.
 

@@ -207,11 +207,11 @@ import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-mor
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, edgeArm, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, POWER_AEGIS, powerAegisOn, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { passiveHit, passiveCast, edgeArm, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -231,18 +231,13 @@ import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDu
 import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
 export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, projectileDirection, TOOL_PRESS };
 import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
+import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
 export { CAST_GESTURES };
 import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
 import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.ts"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
 import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.ts"; // the Great Sweep's swing and freeze, Mirage of Blades
 import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePendingToolUse, savedPendingToolUse, restorePendingToolUse } from "./tool-shots.ts"; // the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) and Close View's delayed tool use
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
-// Power Aegis (game.ts parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
-// creature's blow (that, and it may be one of its moving bolts, sent back as a shot).
-const PARRY_STRIKE = 1, PARRY_PACK = 3;
-// Tim, 2026-11-19: "reflected damage can count as your own hit". The `src` a direct reflect (reflectBlow) hands landHit: a hit of
-// the Wayfarer's, but not melee, not a tool shot and no charged release (hit-cast-passives.ts passiveHit reads `aegisReflected`).
-const REFLECT_HIT = Object.freeze({ aegisReflected: true });
 const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
@@ -11484,27 +11479,11 @@ export class Game {
     const q = this.artRush; this.artRush = null; if (!q) return;
     this.markDashAfter(q, "cleaver", now); refundArtCharge(this, q.art);
   }
-  shadowBoxStep(reach, now = this.lastUpdateNow || 0) {
-    const B = BRAWLER["shadow-boxing"], p = this.player, w = this.glyphWorld(now), t = this.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach + B.stick)?.e;
-    if (!foe) return false;
-    const gap = () => Math.hypot(foe.x - p.x, foe.y - p.y), stop = Math.max(.8, reach * .7);
-    if (gap() <= reach * .9 || gap() > reach + B.stick + 1) return false;
-    const x0 = p.x, y0 = p.y; // presentation only: the carry's after-images (markShadowTrail) start here
-    for (let i = 0; i < 40 && gap() > stop; i++) { const d = projectileDirection(foe.x - p.x, foe.y - p.y, p.facing), nx = p.x + d.x * .25, ny = p.y + d.y * .25; if (!w.canStand(nx, ny) || !this.moveGuardedCombatStep(nx, ny)) break; }
-    p.meleeAim = projectileDirection(foe.x - p.x, foe.y - p.y, p.facing); this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    markShadowTrail(this, x0, y0, now); // the Great Sweep's carry, the fists' later steps and the airborne carries: drawn crossing (writes no gameplay state)
-    return true;
-  }
+  // Shadow Boxing's step and Imbue Weapon's melee share: src/spell-aegis.ts (spells split, part 2).
+  shadowBoxStep(reach, now = this.lastUpdateNow || 0) { return shadowBoxStep(this, reach, now); }
+  imbueBonus(now = this.lastUpdateNow || 0) { return imbueBonus(this, now); }
   // Release 483 (brawler-spells.ts): a swing's damage before the target's own defences: the weapon, the melee bonus, the
   // melee glyph mods and every melee-damage multiplier (armor glyphs, meals, pages, the empowered robot).
-  // Imbue Weapon (brawler-spells.ts IMBUE): the magic damage each melee hit adds while it runs, else 0. Focus alone (with the
-  // magic bonus once Focus is in), the Imbue spell's own glyph damage mod and the spell-damage multipliers (armor glyphs,
-  // meals, pages, the empowered robot); no melee multiplier touches it.
-  imbueBonus(now = this.lastUpdateNow || 0) {
-    if (!(now < (this.imbueUntil || 0))) return 0;
-    const n = imbueAmount(this.save.stats?.Focus, characterStats(this.save).magicBonus) * this.glyphLoadout("spell", "imbue-weapon").mods.damage * (1 + armorGlyphBonus(this.save).spellDamage);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  }
   // The weapon's normal hit before Might Mastery and Ember Form (the Quandrix Staff's hands and the hatchling read this).
   meleeCore() { const glyphs = hostLoadout(this.save, "melee"); return (primaryProfile(this.save.equipment.primary).damage + this.weaponBonus()) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); } // the glyphs' damage on the whole blow (swingBonus)
   // A normal hit of the weapon as a melee blow: Might Mastery when the weapon scales with Might, Ember Form's share (never on the
@@ -11514,135 +11493,20 @@ export class Game {
   primaryMight() { return scalingMight(this.save, weaponScaling(this.save.equipment.primary)); }
   toolMight() { return scalingMight(this.save, toolScaling(this.save.equipment.secondary)); }
   emberScale() { return emberMeleeScale(this.save); } // constellation.ts EMBER_FORM_MELEE: 1 unless Ember Form holds
-  // Where a brawler spell goes: the swing's own aim (the lock, else auto aim within `reach`, else the way you face). Returns
-  // { d: unit direction, foe }.
-  brawlerAim(reach) {
-    const w = mapWidth(this.map, this.area), t = this.reachLock(), locked = t && !t.untargetable && !t.hidden ? t : null, pick = locked ? null : pickMeleeTarget(this.player, this.enemies, this.map, w, reach), foe = locked || pick?.e || null;
-    const d = foe ? projectileDirection(foe.x - this.player.x, foe.y - this.player.y, this.player.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, this.player.facing);
-    if (foe) this.aimMark = { id: foe.id, until: (this.lastUpdateNow || 0) + AIM_MARK.ms };
-    return { d, foe };
-  }
-  brawlerEffect(spell, x, y, damage, extra = {}) {
-    const fx = { id: `spell-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: spell.id, brawler: true, x, y, life: spell.lifetime, radius: spell.radius, pulse: spell.pulse, untilPulse: 0, damage: Math.max(1, Math.round(damage)), pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: spell.id, ...extra };
-    this.effects.push(fx); return fx;
-  }
-  // Power Aegis (hit-cast-passives.ts POWER_AEGIS): every damage path a foe's blow, shot or blast reports here once its damage
-  // is taken (the Aegis turns it aside at the end of the frame). `foe`: the creature behind it (null: none known); `carried`: the
-  // damage the blow carried; `shot`: the game projectile that struck (turned round here, in place), else null; `attack`: the
-  // move's id where the path knows it; `how`: PARRY_STRIKE (a creature's own blow: the parry may stagger it), PARRY_PACK (that,
-  // and it may be one of its moving bolts), 0 (a shot or a blast: no stagger). Returns whether the blow is parried: inside the
-  // live window and never a command grab (aegisGrab). The first parried blow of a frame is the one that goes back; the window
-  // closes at the end of that frame (one parry a cast). Allocates nothing; reflected damage never parries (`_reflecting`).
-  parryBlow(foe, now = this.lastUpdateNow || 0, carried = 0, shot = null, attack = null, how = 0) {
-    if (foe && typeof foe === "object" && foe.kind === "gateRevenant" && now < (this.aegisUntil || 0)) foe.aegisTurned = true; // progression Phase 8: Power Aegis's quest (a Revenant's blow turned)
-    if (this._reflecting || !(now < (this.aegisPerfectUntil || 0)) || !(now < (this.aegisUntil || 0))) return false;
-    const body = foe && typeof foe === "object" ? foe : null;
-    if (this.aegisGrab(body, attack, now)) return false; // a command grab goes through; the Aegis blocks its damage as always
-    this._parryHit = true;
-    if (body && how & PARRY_STRIKE && !this._parryFoe) this._parryFoe = body; // the stagger (perfectParry)
-    if (this._parryBack) return true; // only the first goes back
-    this._parryBack = true; this._reflectFoe = body; this._parryCarried = Math.max(0, Number(carried) || 0);
-    this._parryShot = !!shot && this.turnShot(shot, now);
-    this._parryBolt = !shot && (how & PARRY_PACK) === PARRY_PACK && this.packBoltSpent();
-    return true;
-  }
-  // Command grabs are never parried (POWER_AEGIS.grabs, any ATTACK_MODULES move tagged "grab", the Stalker's ape arm, the sea's
-  // biting draggers, and any blow from the creature holding the Wayfarer).
-  aegisGrab(foe, attack, now) {
-    const P = POWER_AEGIS, id = attack || foe?.pack?.attack || null, p = this.player;
-    if (id && (P.grabs.includes(id) || !!ATTACK_MODULES[id]?.tags?.includes("grab"))) return true;
-    if (!foe) return false;
-    if (foe.stalkAct && P.stalkerGrabs.includes(foe.stalkAct.kind)) return true;
-    if (foe.seaKind && P.seaGrabs.includes(foe.seaKind)) return true;
-    return foe.id != null && p.heldBy === foe.id && now < (p.heldUntil || 0);
-  }
-  // A parried blow's riders (burn, poison, bleed, confusion, slow, stun, curses, the frenzy) are not laid (packWorld reads this).
-  parryWard() { return this._parryHit === true; }
-  // A creature's moving bolt (an orb, a dart, debris) that struck this frame: spent (life 0) and still beside the Wayfarer.
-  packBoltSpent() {
-    const p = this.player;
-    for (const f of this.packEffects || []) if (!(f.life > 0) && (Number(f.vx) || Number(f.vy)) && Math.hypot(f.x - p.x, f.y - p.y) <= 2) return true;
-    return false;
-  }
-  // Who loosed a game projectile: its owner mark, else the creature whose id begins its own.
-  shotOwner(q) {
-    const id = q?.visualOwnerId || q?.ownerId; if (id) { for (const e of this.enemies) if (e.id === id) return e; return null; }
-    const s = typeof q?.id === "string" ? q.id : "";
-    let best = null; for (const e of this.enemies) { const k = typeof e.id === "string" ? e.id.length : 0; if (k && s.length > k && s.charCodeAt(k) === 58 && s.startsWith(e.id) && (!best || k > best.id.length)) best = e; }
-    return best;
-  }
-  // Where a reflect goes: `foe` while it can be struck, else the nearest foe that can within POWER_AEGIS.seek tiles of (x, y).
-  reflectTarget(foe, x, y) {
-    const ok = (e) => e && !e.dead && e.hp > 0 && !unharmablePerson(e) && !e.untargetable && !e.illusion && !e.astralAllyOf;
-    if (ok(foe) && this.enemies.includes(foe)) return foe;
-    let best = null, bd = POWER_AEGIS.seek;
-    for (const e of this.enemies) { if (!ok(e) || e.ambient || e.passiveBehavior) continue; /* never a creature at peace */ const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d <= bd) { bd = d; best = e; } }
-    return best;
-  }
-  // A reflect's damage on `e`: a boss-class foe (staggerClass "boss": bosses, world beasts, room beasts) takes at most bossCap of
-  // its maximum health from one.
-  reflectDamage(e, n) { const P = POWER_AEGIS; n = Number(n) || 0; return staggerClass(e) === "boss" ? Math.min(n, Math.max(1, Math.round((Number(e.maxHp) || 0) * P.bossCap))) : n; }
-  // A parried game projectile turns round where it struck: friendly, gold, faster, homing on whoever loosed it (else the nearest
-  // foe), carrying POWER_AEGIS.reflect of its damage. It is the Wayfarer's own shot (Tim, 2026-11-19: "reflected damage can count
-  // as your own hit"): the projectile hit path gives it the frenzy blow, on-hit Echoes and passives and kill credit as any of hers,
-  // but no glyphs (no tool, spell or weapon loosed it), no charged release, and its damage is the reflect's alone (`aegisReflected`).
-  turnShot(q, now) {
-    const P = POWER_AEGIS, to = this.reflectTarget(this.shotOwner(q), q.x, q.y);
-    let dx = -(Number(q.dx) || 0), dy = -(Number(q.dy) || 0); if (to) { dx = to.x + .5 - q.x; dy = to.y + .45 - q.y; }
-    const m = Math.hypot(dx, dy) || 1;
-    Object.assign(q, { dead: false, impact: null, hostile: false, aegisReflected: true, aegisAt: now, minor: false, glyphHost: null, rr: 0, echo: false, shard: false, dx: dx / m, dy: dy / m, speed: (Number(q.speed) || 4) * P.shotSpeed, life: P.shotLife, age: 0,
-      damage: Math.max(1, Math.round((Number(q.damage) || 1) * P.reflect)), pierce: 0, path: "straight", homingTurnRate: 0, splitAfter: null, jumpable: false, seekId: to ? to.id : null, seekTurn: P.shotTurn });
-    if (q.hits && typeof q.hits === "object") { for (const k in q.hits) delete q.hits[k]; } else q.hits = {};
-    return true;
-  }
-  // The parried blow goes back (end of the frame, once every creature has moved): a shot already turned; a creature's bolt is
-  // sent back from the Wayfarer as a shot; anything else lands on its maker (reflectBlow).
-  aegisReflect(now) {
-    const P = POWER_AEGIS, n = this._parryCarried * P.reflect;
-    if (this._parryShot || !(n > 0)) return 0;
-    if (this._parryBolt) { const p = this.player, cap = this.area === "dungeon" ? 32 : 64, x = p.x + .5, y = p.y + .45, to = this.reflectTarget(this._reflectFoe, x, y);
-      if (to && this.projectiles.length < cap) { const dx = to.x + .5 - x, dy = to.y + .45 - y, m = Math.hypot(dx, dy) || 1;
-        this.projectiles.push({ id: `aegis-bolt-${Math.round(now)}`, x: x + dx / m * .5, y: y + dy / m * .5, dx: dx / m, dy: dy / m, speed: P.boltSpeed, life: P.shotLife, age: 0, damage: Math.max(1, Math.round(n)), hostile: false, aegisReflected: true, aegisAt: now, path: "straight", hits: {}, seekId: to.id, seekTurn: P.shotTurn });
-        return n; } }
-    return this.reflectBlow(this._reflectFoe, n, now);
-  }
-  // Direct reflected damage on the creature that made the blow, with a gold flash on it (brawler-spells.ts drawPowerAegis). It is
-  // the Wayfarer's own hit (landHit with REFLECT_HIT: on-hit Echoes and passives, the frenzy blow, kill credit); `_reflecting` holds
-  // throughout, so nothing it sets off parries.
-  reflectBlow(foe, n, now = this.lastUpdateNow || 0) {
-    if (!foe || foe.dead || !(foe.hp > 0) || unharmablePerson(foe) || foe.untargetable || foe.illusion || foe.astralAllyOf || !this.enemies.includes(foe)) return 0;
-    const d = Math.max(1, Math.round(this.reflectDamage(foe, n))), before = foe.hp;
-    this._reflecting = true;
-    try {
-      foe.hp -= d; foe.hitFlash = .18; foe.aggro = true; foe.hitStun = Math.max(Number(foe.hitStun) || 0, staggerClass(foe) ? .1 : .18); // as a shot's hit; the stagger governor bounds it
-      const actual = Math.max(0, before - Math.max(0, foe.hp));
-      this.astralPlayerHit(foe, actual);
-      if (foe.hp <= 0 && !foe.dead) { foe.dead = true; this.defeatEnemy(foe); } // kill credit, as a shot's (updateProjectiles onDefeat)
-      this.frenzyBlow(foe); this.landHit(foe, actual, now, REFLECT_HIT); // the Wayfarer's own hit (Tim, 2026-11-19), in the order a shot's lands
-    } finally { this._reflecting = false; }
-    this.reflectFlashAt = now; this.reflectFlashX = foe.x; this.reflectFlashY = foe.y;
-    return d;
-  }
-  // A perfect parry: the window closes (one a cast), the Aegis is ready again, part of an Essence Walk price comes back, the
-  // empowerment starts, a foe that struck from within `reach` tiles staggers (bosses, world beasts and elites `bossShare`), and the
-  // parried blow goes back (aegisReflect).
-  perfectParry(now = this.lastUpdateNow || 0, foe = null) {
-    const P = POWER_AEGIS, p = this.player;
-    this.aegisPerfectUntil = 0;
-    if (!powerAegisOn(this.save)) return false;
-    const cds = (this.save.magicSkills ||= {}).cooldowns ||= {}; cds["spell:aegis"] = 0; this.aegisLockUntil = 0;
-    if (this.aegisPaid > 0 && p.hp > 0) p.stamina = Math.min(Number(this.save.maxStamina) || Number(p.stamina) || 0, (Number(p.stamina) || 0) + this.aegisPaid * P.staminaShare);
-    this.aegisPaid = 0;
-    this.powerAegisUntil = now + P.buffMs; this.parryFlashAt = now; this.parryCue = true; // main.ts plays the cue (NOTICE_SOUNDS.parry)
-    let staggered = false;
-    if (foe && !foe.dead && !unharmablePerson(foe) && !foe.staggerImmune && !foe.untargetable && this.enemies.includes(foe) && Math.hypot(foe.x - p.x, foe.y - p.y) <= P.reach) {
-      foe.hitStun = Math.max(Number(foe.hitStun) || 0, staggerClass(foe) ? P.stun * P.bossShare : P.stun); foe.hitFlash = Math.max(Number(foe.hitFlash) || 0, .18); staggered = true; // the stagger governor (monster-pack.ts) still bounds it
-    }
-    this.hitStopConnect(now, "parry", staggered ? [foe] : []); // hitstop-actors.ts: the Wayfarer and the foe she parried pause
-    const back = this.aegisReflect(now) > 0 || this._parryShot;
-    this.message = `Perfect! The Aegis parries${back ? " and sends it back" : ""}${staggered ? "; your foe reels" : ""}. Power Aegis: ${P.buffMs / 1000} s.`;
-    return true;
-  }
+  // Where a brawler spell goes and its effect; Power Aegis's parry, reflect and perfect parry: src/spell-aegis.ts (spells split, part 2).
+  brawlerAim(reach) { return brawlerAim(this, reach); }
+  brawlerEffect(spell, x, y, damage, extra = {}) { return brawlerEffect(this, spell, x, y, damage, extra); }
+  parryBlow(foe, now = this.lastUpdateNow || 0, carried = 0, shot = null, attack = null, how = 0) { return parryBlow(this, foe, now, carried, shot, attack, how); }
+  aegisGrab(foe, attack, now) { return aegisGrab(this, foe, attack, now); }
+  parryWard() { return parryWard(this); }
+  packBoltSpent() { return packBoltSpent(this); }
+  shotOwner(q) { return shotOwner(this, q); }
+  reflectTarget(foe, x, y) { return reflectTarget(this, foe, x, y); }
+  reflectDamage(e, n) { return reflectDamage(this, e, n); }
+  turnShot(q, now) { return turnShot(this, q, now); }
+  aegisReflect(now) { return aegisReflect(this, now); }
+  reflectBlow(foe, n, now = this.lastUpdateNow || 0) { return reflectBlow(this, foe, n, now); }
+  perfectParry(now = this.lastUpdateNow || 0, foe = null) { return perfectParry(this, now, foe); }
   castBrawler(spell, cds, key, now = this.lastUpdateNow || 0) { return castBrawler(this, spell, cds, key, now); }
   // The Aether Orrery (tool-forms.ts): its power is spell power (Focus and magic bonus, SPELL_POWER) for ORRERY.base, times the
   // tool's glyph damage and the Pairing's and armor's spell damage. orreryStrike lands one of its pulses or contact hits on a
