@@ -33,7 +33,7 @@ function dps(primary, beast, ring = 200, secs = 6, dist = 2.2) {
 }
 
 test('the Quandrix Staff\'s hands: .33 of the staff\'s power each (.32, .4, .36 with release 1070\'s faster hands; .33 2026-11-26), a data-table number', () => {
-  assert.equal(QUANDRIX.hand.share, .355);
+  assert.equal(QUANDRIX.hand.share, .39); // .355 -> .39 in the weapon boosts (Tim, 2026-12-05: the base staff "maybe a little bit")
 });
 
 test('at the same weapon bonus the Quandrix Staff now deals close to the Verge Cleaver\'s damage to a world beast at ring 200', () => {
