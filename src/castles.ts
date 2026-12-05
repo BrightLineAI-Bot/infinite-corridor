@@ -46,6 +46,16 @@ export function castleCorner(rx, ry) {
 export const quarterSection = (X, Y, q) => ({ rx: q % 2 ? X : X - 1, ry: q >= 2 ? Y : Y - 1 });
 // A quarter's local (u, v), (0, 0) its outer corner and (Q-1, Q-1) beside the castle's corner point, in its section's tiles.
 export function quarterXY(q, u, v) { const Q = CASTLES.Q; return { x: q % 2 ? Q - 1 - u : 32 - Q + u, y: q >= 2 ? Q - 1 - v : 32 - Q + v }; }
+// The corner of a section a castle may take (pure: its corner, quarter and the castle's own roll, before the checks that need the world's
+// state in castleAt): the quarter's tiles and the causeway its outer gate lays toward the plaza (`way`, tile indices), or null. The
+// Lantern Wards (landscape.ts applyWards, version 34) raise no tower there, so a castle laid later (placeCastleQuarter) never cuts a
+// tower's climb in two.
+export function castleQuarterMay(seed, rx, ry) {
+  const c = castleCorner(rx, ry); if (!c || (hashSeed(`${seed}:castle:v1:${c.X}:${c.Y}`) % 1000) / 1000 >= CASTLES.chance) return null;
+  const a = quarterXY(c.q, 0, 0), b = quarterXY(c.q, CASTLES.Q - 1, CASTLES.Q - 1), R = castleLayout(seed, c.X, c.Y).quarters[c.q], way = [];
+  if (R.outer) { let { x, y } = R.outer.out; for (let n = 0; n < 64 && !(Math.abs(x - 16) <= 2 && Math.abs(y - 16) <= 2); n++) { way.push(I(x, y)); if (x !== 16) x += Math.sign(16 - x); else y += Math.sign(16 - y); } } // as placeCastleQuarter's
+  return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y), way };
+}
 
 // Is there a castle on this corner? `sectionExits` and `isSettlement(rx, ry)` are the world's; `seen(rx, ry)` says a section was
 // explored before castles (so the castle cannot stand).

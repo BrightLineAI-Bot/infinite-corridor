@@ -47,7 +47,7 @@ function applyFallenTreeCrossings(map) {
     }
   }
 }
-import { ensureSlots, slotted, pairingMods, slotReadiness, slotLabel, frameForm, slotTool, CASTABLES, availableCastables, SLOTS, SLOT_ACTIONS, toggleLantern } from "./spell-slots.ts";
+import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier } from "./stages.ts";
@@ -75,8 +75,8 @@ import {
   actionDone,
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
-import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, REFUGE_CHECKPOINT, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
-import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
+import { ensurePerceptionInPlace, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
@@ -101,10 +101,10 @@ import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPA
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
 import { emberMeleeScale } from "./constellation.ts"; // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, riftStep, riftStepAimed, riftAimResolve, RIFT_AIM_PLAY, riftStepReady, riftReachOf, RIFT_AIM, tickRiftCharges, skillDurationScale, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, ALT_PASSIVES, altChosen, aerialChargesNow, tickAerialCharges, aerialStepBlocked } from "./constellation.ts";
+import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
-import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, skillGlyphMods, normalizeSockets } from "./glyphs.ts";
+import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
 import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.ts";
@@ -133,7 +133,7 @@ import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewA
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
-import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labFogState } from "./labyrinths.ts";
+import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight } from "./labyrinths.ts";
 import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.ts"; // the Mountain Turtle's shell and its labyrinth
 import { CASTLES, castleCorner, castleAt, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology } from "./castles.ts";
 import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.ts"; // the Pentagon's finale arena, the Stillworks
@@ -165,7 +165,7 @@ import { CRIPPLE_VORTEX, normalizeVortex, savedVortex } from "./cripple-spells.t
 import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.ts"; // the Stego Bait: the severed tail, the item and its lure
 import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.ts";
 import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.ts"; // release 795: the grand halls' murals
-import { ADVENTURE_PENTAGON, ADVENTURE_LINKS, ADVENTURE_THEMES } from "./adventures.ts"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
+import { ADVENTURE_PENTAGON, ADVENTURE_LINKS } from "./adventures.ts"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
 useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 752: the roof dwellers live on the v7 Pentagon roof
 import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.ts";
 import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.ts";
@@ -205,13 +205,13 @@ import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts"
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
-import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
+import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, edgeArm, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -228,17 +228,21 @@ import { addSurveyorLink, takeSurveyorLink, SURVEYOR, addSurveyorStatue, visitSu
 import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone } from "./second-wayfarer.ts"; // the Second Wayfarer (narrative bible, section 4)
 import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.ts";
 import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.ts";
-import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
-export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, projectileDirection, TOOL_PRESS };
+import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
 import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
 import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
+import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
+import { AERIAL, RIFT_FLASH, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
+export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
 import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
 import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.ts"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
 import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.ts"; // the Great Sweep's swing and freeze, Mirage of Blades
 import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePendingToolUse, savedPendingToolUse, restorePendingToolUse } from "./tool-shots.ts"; // the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) and Close View's delayed tool use
+import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
+export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
-const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
@@ -267,7 +271,6 @@ export function shiftClocks(game, d) {
 // take the cost below zero, so a dodge gave stamina back. It never costs less than DODGE_COST.min (at the glyph cap it is 6).
 // Tim, 2026-11-05 ("I need infinite dodge"): `min` 0 (was 1.5): enough reduction makes a dodge free, never a refund.
 export const DODGE_COST = { base: 15, min: 0 };
-export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 export const EQUIPMENT_CAPACITY = 60;
 // Tim, 2026-11-30 (skylands.ts SKY_ISLES): a Skyland on islands. The round under way (history.skyWave) is placed on its own island, so
 // a reload mid-run finds the round it left (its fallen restored from the area's record by id); a cleared run opens the chest
@@ -483,24 +486,6 @@ function dressDeepFloor(map, floor) {
     if ((dx || dy) && t && !t.blocked && !t.environment && !map.objects.some((o) => o.x === x && o.y === y) && !map.objects.some((o) => o.kind === "emberDoor")) map.objects.push({ id: "ember-door", kind: "emberDoor", name: "Ember Door", x, y, state: "open", actions: ["burn"] }); }
   return map;
 }
-// Stable, area-scoped ids shared by traversal receipts and the dungeon Atlas. Ordinary Cube doorways are tile geometry,
-// so expose small synthetic door records without changing the pinned generator or its maps.
-export const dungeonDoorId=(areaId,door)=>`${String(areaId)}::${String(door?.id||`doorway-${door?.x}-${door?.y}`)}`;
-const dungeonDoorCache=new WeakMap();
-function dungeonDoorCandidate(areaId,o){const d={...o,id:dungeonDoorId(areaId,o),objectId:o.id,synthetic:false};for(const key of['state','opened','unlocked','unsealed','sealed','barred','blocked'])Object.defineProperty(d,key,{enumerable:true,configurable:true,get:()=>o[key]});return d;}
-export function currentDungeonDoors(map,areaId){
- if(!map||typeof map!=='object')return[];const cached=dungeonDoorCache.get(map);if(cached&&cached.areaId===areaId&&cached.objects===map.objects&&cached.tiles===map.tiles)return cached.list;
- const objects=(map?.objects||[]).filter(o=>['buildingStair','pentShortcut','labGate','exit'].includes(o.kind)||o.kind==='dungeon'&&o.buildingDoor).map(o=>dungeonDoorCandidate(areaId,o));
- if(map.building?.roomMaze){
-  const occupied=new Set(objects.map(d=>`${d.x},${d.y}`));
-  for(const t of map.tiles||[])if(t?.doorway&&!occupied.has(`${t.x},${t.y}`))objects.push({id:dungeonDoorId(areaId,t),objectId:null,kind:'doorway',name:'Doorway',x:t.x,y:t.y,synthetic:true});
- }
- dungeonDoorCache.set(map,{areaId,objects:map.objects,tiles:map.tiles,list:objects});return objects;
-}
-export const currentDungeonDoorIds=(map,areaId)=>currentDungeonDoors(map,areaId).map(d=>d.id);
-export function dungeonDoorAreaState(save,areaId){const raw=save?.dungeonDoorNavigation,nav=raw?.schema===1&&raw.areas&&typeof raw.areas==='object'&&!Array.isArray(raw.areas)?raw:ensureDungeonDoorNavigation(save),key=String(areaId);return nav.areas[key]||=( {arrivalDoorId:null,seenDoorIds:[],visitedDoorIds:[],waypointDoorIds:[]} );}
-export function setDungeonDoorWaypoint(save,areaId,doorId,on=true){const state=dungeonDoorAreaState(save,areaId),id=String(doorId||''),prefix=`${areaId}::`;if(!id.startsWith(prefix))return false;const has=state.waypointDoorIds.includes(id);if(!on){state.waypointDoorIds=state.waypointDoorIds.filter(q=>q!==id);return has;}if(has)return true;if(state.waypointDoorIds.length>=3)return false;state.waypointDoorIds=[...state.waypointDoorIds,id];return true;}
-export function recordDungeonDoorTraversal(save,{fromAreaId,fromDoorId,toAreaId=fromAreaId,toDoorId=null}){const from=dungeonDoorAreaState(save,fromAreaId),source=String(fromDoorId||'');if(!source.startsWith(`${fromAreaId}::`))return false;if(!from.visitedDoorIds.includes(source))from.visitedDoorIds.push(source);from.visitedDoorIds=from.visitedDoorIds.slice(-512);if(toDoorId){const target=String(toDoorId),to=dungeonDoorAreaState(save,toAreaId);if(!target.startsWith(`${toAreaId}::`))return true;if(!to.visitedDoorIds.includes(target))to.visitedDoorIds.push(target);to.visitedDoorIds=to.visitedDoorIds.slice(-512);to.arrivalDoorId=target;}return true;}
 // A labyrinth chamber as this journey left it: keys already taken are gone, sealed doors whose key you hold are open, a
 // shortcut opened from the far side is open from the hall too (all kept on the labyrinth's first chamber's history).
 function labyrinthState(save, map) {
@@ -518,55 +503,6 @@ function adventureWaystoneState(save, map) {
     const list = save.consequences?.dungeons?.[`${o.pentBase}:f1`]?.advWaystones, others = (Array.isArray(list) ? list : []).filter((w) => w && w.id !== o.chamberId && typeof w.id === "string" && Number.isFinite(w.x) && Number.isFinite(w.y));
     o.actions = ["rest", ...others.map((w) => `travel:${w.waystone}`)]; o.actionLabels = { ...(o.actionLabels || {}), ...Object.fromEntries(others.map((w) => [`travel:${w.waystone}`, ADVENTURE_PENTAGON.waystone.travel(w.name)])), [WAYSTONE_WARP.out]: WAYSTONE_WARP.outLabel(waystoneOutTarget(save)?.name || WAYSTONE_WARP.gateName) }; } // Waystone warp: Travel out (interactions.ts validActions offers it; `actions` stays as generated)
   return map;
-}
-// Waystone warp (Tim, 2026-11-28: "you get lost... until you find the shortcut central hub, and then... it'll be easy for you to
-// get to that central area. So you don't have to traverse the whole Pentagon again"). Two ways, both through the Wayglass line:
-// - into a Pentagon: every Waystone of a version-11 Pentagon the Wayfarer has rested at (the base history's `advWaystones`, and
-//   its `advRest`, so rests from before this release count) joins the Atlas's Wayglass list (restedWaystones), named for its
-//   Pentagon's theme, its hall or ward, and its ring (|cx| + |cy|). Taken wherever Wayglass travel is (Game.travelToWaystone):
-//   a plain arrival at the stone, not a rest; resting is left to the Wayfarer.
-// - out of one: "Travel out" at any Waystone returns to the last Wayglass used (`save.waystoneWarp.lastWayglass`, types.ts),
-//   where Wayglass travel would set you down, or with none to the Pentagon's outer gate (pentagonFrontDoor). Never in a fight.
-// Older Pentagons (before version 11) have no Waystones, so nothing changes for them; no generation changes.
-export const WAYSTONE_WARP = Object.freeze({
-  prefix: "waystone:", // the Atlas list's value for a Waystone: the prefix and its chamber's id
-  out: "travelOut", gateName: "the outer gate",
-  clear: 3, // an arrival stands at least this many tiles from any living creature (a small, bounded search of the hall's floor)
-  search: 10, // how far from the stone that search looks, in tiles
-  fightReach: 14, // a hunting creature this near (or a guardian anywhere awake) keeps Travel out shut, as the autosave reads a fight
-  group: "Pentagon Waystones",
-  label: (theme, place, ring) => `Waystone · ${theme} Pentagon, ${place} (ring ${ring})`,
-  outLabel: (name) => `Travel out · ${name}`,
-  messages: Object.freeze({
-    unknown: "That Waystone does not know you yet. Rest against it first.",
-    sealed: "Waystone travel answers only where Wayglass travel does. Reach an exit, or use a Crossing Sigil.",
-    displaced: "Wayglass travel cannot find you after the displacement. Reach a physical Wayglass, or die, to restore the line.",
-    arrived: (name) => `The Wayglass line folds, and you stand beside ${name}. Its warmth is at your back.`,
-    fight: "Not with something hunting you. The stone will wait until the fight is done.",
-    out: (name) => `You lay a hand on the stone, and the Wayglass line carries you out to ${name}. Nothing carried was lost.`,
-    gate: "You lay a hand on the stone, and it sets you down outside, at the Pentagon's outer gate. Nothing carried was lost.",
-    notPentagon: "The stone is cold.",
-  }),
-});
-// The Waystone a Travel out returns to: the last Wayglass used, unless the Wayglass line cannot find you (a displacement), or null.
-export function waystoneOutTarget(save) { const c = save?.waystoneWarp?.lastWayglass; return !save?.session?.displacementJourney && validCheckpoint(c) ? c : null; }
-// One rested Waystone's Atlas entry, or null (not a version-11 Pentagon's Waystone chamber). Bounded memo of labels by chamber id.
-const WAYSTONE_LABELS = new Map();
-function waystoneEntry(id, w) {
-  const q = parsePentagonId(id); if (!q || q.V < ADVENTURE_PENTAGON.version || !Number.isFinite(w?.x) || !Number.isFinite(w?.y)) return null;
-  let label = WAYSTONE_LABELS.get(id);
-  if (label === undefined) { const P = pentagonPlan(q.seed, q.cx, q.cy, q.V), node = P.adventure ? P.nodes[q.n] : null;
-    label = node && (node.kind === "waystone" || node.waystone) ? WAYSTONE_WARP.label(ADVENTURE_THEMES[P.adventure.primary]?.name || PENTAGON.name, node.kind === "waystone" ? node.name : String(node.name || "").split(" · ")[0], Math.abs(q.cx) + Math.abs(q.cy)) : null;
-    if (WAYSTONE_LABELS.size > 64) WAYSTONE_LABELS.clear(); WAYSTONE_LABELS.set(id, label); }
-  return label ? { key: `${WAYSTONE_WARP.prefix}${id}`, id, base: q.base, cx: q.cx, cy: q.cy, ring: Math.abs(q.cx) + Math.abs(q.cy), x: w.x, y: w.y, name: w.name || ADVENTURE_PENTAGON.waystone.name, label } : null;
-}
-// Every Waystone rested at in this journey, ordered by ring, then section, then name: the Atlas's Waystone entries.
-export function restedWaystones(save) {
-  const D = save?.consequences?.dungeons, out = [], seen = new Set(); if (!D || typeof D !== "object") return out;
-  for (const k in D) { if (!k.startsWith("pentagon:") || !k.endsWith(":f1")) continue; const H = D[k], p = parsePentagonId(k); if (!H || typeof H !== "object" || !p || p.V < ADVENTURE_PENTAGON.version) continue;
-    for (const w of [...(Array.isArray(H.advWaystones) ? H.advWaystones : []), ...(H.advRest ? [H.advRest] : [])]) {
-      if (!w || typeof w.id !== "string" || seen.has(w.id) || parsePentagonId(w.id)?.base !== p.base) continue; const e = waystoneEntry(w.id, w); if (e) { seen.add(w.id); out.push(e); } } }
-  return out.sort((a, b) => a.ring - b.ring || a.cx - b.cx || a.cy - b.cy || a.label.localeCompare(b.label));
 }
 // TOWER_SEAL (great-buildings.ts): a compound or castle floor holding the tower's key, as this journey left it: once taken (kept on
 // the tower's first floor's history, `labKeys`) the key is gone.
@@ -1007,7 +943,6 @@ const ART_PROFILE = Object.freeze({ shape: "staff", range: 0, arc: 0 }); // weap
 export const autoAimBody = (e) => Math.max(0, Number(e.bodyRadius) || 0, ((Number(e.scale) || 1) - 1) * .5);
 const triceratopsAttackTarget = (e) => autoAimable(e) && !e.passingBeast &&
   !(e.kind === "triceratops" && e.triceratopsDisposition !== "bad" && !e.triceratopsBetrayed);
-export function mapHeight(map, area = "overworld") { return Math.max(1, Number(map?.height) || Math.floor((map?.tiles?.length || mapWidth(map, area)) / mapWidth(map, area))); }
 export function deepDungeonProgress(save, id) {
   const history = dungeonHistory(save, id);
   const p = history.deep ||= { version: 1, defeatedWingIds: [], defeatedFinalIds: [], gateOpened: false, completed: false, rewardClaimed: false, activeAnchor: null };
@@ -2066,9 +2001,6 @@ export const SECTION_TERRAIN = Object.freeze({ keep: 12 }); // the section, its 
 // crossing, the edge just crossed does not take the Wayfarer back until they have been `depth` tiles inside it or `ms` have
 // passed; for that moment it holds like the rest of the section's border. Arrival points and map generation are unchanged.
 export const EDGE_HOLD = Object.freeze({ depth: .75, ms: 450 });
-// Fixes from a 20-hour playthrough (I14): said when Return home or Wayglass travel finds a displaced Wayfarer with no way on
-// (Game.routeOut); `near`, the tiles beside a physical Wayglass that count as reaching it.
-export const DISPLACEMENT_STRAND = Object.freeze({ message: "Nothing here leads on. The Wayglass line finds you after all.", near: Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) });
 // Open seas (release 152): what a walker hears at a lane that opens on open sea (Game.seaBeyondLane, transitionSection).
 export const SEA_REFUSAL = "Open sea lies beyond. You need a boat to cross it.";
 // Perf spikes (Tim's r937 probe: a 68 ms `update` on the frame he crossed into a new section, about half of it generating the
@@ -3093,7 +3025,7 @@ export function hasLineOfSight(enemy, player, map, width, projectile=false, allo
 }
 // Objects that do not keep Act from building a skiff at the water's edge (release 263).
 export const SHORE_PASSIVE = ["tree", "rock"];
-export const REGION_BANNER = { again: 300, kinds: { wild: "Wild country", sea: "Open sea", mountains: "Mountains", desert: "Desert", alien: "Strange growth", swamp: "Fenland", lakes: "Lake country", isles: "Islands", dream: "The Far Sleep", ashfields: "Ashfields", glasslands: "Glasslands", emberlands: "Emberlands", forest: "Forest", frost: "Frostlands", lunar: "Moonlands", volcanic: "Firelands", pillars: "Pillar lands", fog: "Fog moors", jungle: "Jungle", biomech: "Carapace wastes", salt: "Salt marsh", crystal: "Crystal fields", fungal: "Sporewood", petrified: "Petrified wood", savanna: "Savanna", reef: "Reef flats", amber: "Amberwood", obsidian: "Obsidian fields", terraces: "Terrace springs", reckoning: "Reckoning fields", glacier: "Rimeglacier", regolith: "Lunar waste", marrow: "Marrowworks", magma: "Magma rivers", oasis: "Oasis ergs", fells: "Cloudfells", ranges: "Great ranges", floes: "Frozen sea", karst: "Karst jungle" } }; // release 573; 579; 583
+export const REGION_BANNER = { again: 300, kinds: { wild: "Wild country", sea: "Open sea", mountains: "Mountains", desert: "Desert", alien: "Strange growth", swamp: "Fenland", lakes: "Lake country", isles: "Islands", dream: "The Far Sleep", ashfields: "Ashfields", glasslands: "Glasslands", emberlands: "Emberlands", forest: "Forest", frost: "Frostlands", lunar: "Moonlands", volcanic: "Firelands", pillars: "Pillar lands", fog: "Fog moors", jungle: "Jungle", biomech: "Carapace wastes", salt: "Salt marsh", crystal: "Crystal fields", fungal: "Sporewood", petrified: "Petrified wood", savanna: "Savanna", reef: "Reef flats", amber: "Amberwood", obsidian: "Obsidian fields", terraces: "Terrace springs", reckoning: "Reckoning fields", glacier: "Rimeglacier", regolith: "Lunar waste", marrow: "Marrowworks", magma: "Magma rivers", oasis: "Oasis ergs", fells: "Cloudfells", ranges: "Great ranges", floes: "Frozen sea", karst: "Karst jungle", wards: "Lantern wards" } }; // release 573; 579; 583
 // Release 557 (Tim: "a lot of these weight glasses are on small little... areas... it activates the boat... or if there's
 // someone nearby, it'll talk to them... prioritize the weight glass... a hard rule... there's like an area... around the
 // way glass where... you can't make a boat"): within `reach` tiles of a Wayglass (any checkpoint, the Lighthouse Buoy too)
@@ -3108,35 +3040,6 @@ export const WAYGLASS_ZONE = { kinds: ["checkpoint", "relayNode", "relayTerminal
 // `worldBeast` (Tim: "The first time you kill it, there's a hundred percent chance you'll get a sigil, and its echo. But
 // each time [after], there's a twenty percent chance") is the percent chance after a beast's first spoils.
 export const SIGIL_DROPS = { worldBeast: 20, gateRevenant: 1, deepGuardian: 3, threefold: 6 };
-// Using one (Tim, 2026-11-05: "a crossing sigil should still get you out of a labyrinth or the Pentagon. If you can't teleport
-// from where you are, a crossing sigil should still work, across all dungeons and realities... even if you're in a boss fight,
-// even if you're in the Rite. If you use it, you leave... a crossing sigil is a sure-fire 'I'm out of here'"). Game.useCrossingSigil:
-// anywhere the Wayfarer lives (not while felled or falling to a death). Tim, 2026-11-28: "Crossing sigils should just take you
-// out of the dungeon and should just take you to the front door of the dungeon, or the Pentagon... that's just how they work."
-// Inside any interior (a dungeon, a labyrinth, the Deep, a building, a Pentagon chamber, its Stillworks or walkway) it takes you
-// out to the front door and no farther (Game.sigilWayOut): where the ordinary way out leads (Game.leaveDungeon: the entrance; a
-// Mislaid Threshold aborts back to its source; a dive surfaces at its buoy), and for a Pentagon its outer gate
-// (pentagonFrontDoor), never the door of the chamber you are in. No Wayglass is chosen from inside. In the open world it takes
-// you to the chosen Wayglass, or the active one. It never targets a Waystone. A Rite burning here is broken (that attempt is
-// spent; the strange tree keeps its others); a dungeon boss fight left unfinished starts again (the Stillworks as after a death).
-// `guard`: ms of the arrival's invulnerability, as after a Return Ember.
-export const CROSSING_SIGIL = {
-  guard: 2000,
-  messages: {
-    none: "No Crossing Sigil remains.",
-    tooLate: "Too late: the Crossing Sigil needs a living hand.",
-    out: (where, left) => `The Crossing Sigil burns away and tears you out to ${where}. ${left} left.`,
-    boss: "The fight you left behind will begin again.",
-    door: (place) => `the front door of ${place}`,
-    dive: "the surface, beside the dive buoy",
-    threshold: "where the Mislaid Threshold took you from",
-    burn: (where, left) => `Burn a Crossing Sigil ×${left}: out to ${where}`,
-    inside: (where) => `From in here a Crossing Sigil takes you out to ${where}, and no farther.`,
-    waystone: "A Crossing Sigil never reaches a Waystone. Choose a Wayglass.",
-  },
-};
-// A place's name inside a sentence: "The Pentagon" reads "the Pentagon".
-const theName = (name) => String(name || "").replace(/^The /, "the ");
 // A world beast's or the Questing Beast's first kill since release 263 gives its Sigil and Echo for certain. The record is
 // save.worldBeasts[id].spoils / save.questingBeast.spoils (additive), so beasts slain before 263 count as new once.
 export function takeFirstSpoils(save, e) {
@@ -3434,7 +3337,7 @@ export const FALL_RESCUE = { rift: "Rift Step tears you out of the fall onto the
 // never lifts) — and the Wayfarer walks, jumps and lands there as on ground. Cast falling, it stops the fall where it is and its
 // damage counts afresh from there. When it ends the fall goes on from the held height under FALL (lethal stays lethal). At most
 // APERTURE_SKILLS["aerial-step"].airCasts casts between touches of real ground (`aerialCasts`; standing on air is not ground).
-export const AERIAL = { capped: "Aerial Step answers only twice before your feet touch ground.", caught: "Aerial Step catches you and holds you level." };
+// Its messages (AERIAL) and the catch at a cast (aerialCast) live in spell-skills.ts (spells split, part 3).
 // QA 926: how a death on lethal ground is named on waking ("<words> — recovered at ..."), by the tile it took the Wayfarer on:
 // its mark first (a glacier's crevasse, a lunar rille or a marrowworks sump, all lethal `abyss`; a chasm's `canyon` open to the stars), then its kind,
 // then the water kinds; `other` for anything else lethal. Before, every hazard but the canyon said "Lost beneath the water".
@@ -4087,6 +3990,8 @@ export class Game {
     memo.set(key2, spawns); return spawns;
   }
   // Release 419: lands the Wayfarer soundly on the dungeon floor after any arrival (settleDungeonArrival).
+  pinLayout(id) { pinDungeonLayout(this.save, id); } // atlas.ts travelToWaystone: the crossing's versions pinned before it is entered
+  relocateStranded(entity, map, width) { return relocateIfStranded(entity, map, width); } // atlas.ts travelToWaystone: off any blocked tile
   settleArrival(guardians=true){if(this.area!=="dungeon"||!this.map?.tiles?.length)return false;const to=settleDungeonArrival(this.map,mapWidth(this.map,"dungeon"),this.player,this.enemies,guardians&&!this.map.skyIsles/* 2026-11-30: an island is smaller than ARRIVAL.clear; its round stands back (SKY_ISLES.layout.arrive) */);if(to){this.player.x=to.x;this.player.y=to.y}this.updateDungeonDiscovery(true);return!!to}
   // DUNGEON_CHARTING (dungeon-framework.ts): this floor's charting, or null where it has no fog to chart. The walkable ground is worked
   // out once per map (from the ways in and where the Wayfarer stands); the share charted is read from the floor's own fog record.
@@ -5058,83 +4963,14 @@ export class Game {
     if (n(j.from) != null) this.jumpFrom = n(j.from); if (n(j.skyAir) != null) this.skyAir = n(j.skyAir); if (n(j.scale) > 0) this.skyAirScale = n(j.scale); if (n(j.dur) > 0) this.jumpDur = n(j.dur); this.liftDrop = j.liftDrop === true; this.skyHopGap = j.hopGap === true; this.deckHop = j.deckHop === true && this.skyAir != null;
     const k = j.keel; this.keelLine = k && typeof k === "object" && Number.isInteger(k.x) && Number.isInteger(k.y) ? { x: k.x, y: k.y } : null; // TREE_KEEL: the branch the jump left from
   }
-  // Release 734 (S6/F2): where a death or Wayglass travel lands. A checkpoint with a null or NaN coordinate (a damaged save)
-  // threw on every death or stranded the Wayfarer at x=null; the active one is repaired to the Ember Refuge instead.
-  safeCheckpoint(c = this.save.activeCheckpoint) {
-    if (validCheckpoint(c)) return c;
-    const home = this.save.checkpoints?.["0,0"], fallback = validCheckpoint(home) ? home : { ...REFUGE_CHECKPOINT };
-    if (c === this.save.activeCheckpoint) this.save.activeCheckpoint = fallback;
-    return fallback;
-  }
-  travelToCheckpoint(key = null) {
-    let strandedHome = false;
-    const chosen = key ? this.save.checkpoints?.[key] : this.save.activeCheckpoint;
-    if (!chosen || (key && !validCheckpoint(chosen))) return false;
-    const c = this.safeCheckpoint(chosen); // release 734
-    if (this.rite) { this.message = ASCENDANCY.messages.sealed; return false; } // the Rite of Ascendancy seals Wayglass travel (and returnHome); a Crossing Sigil breaks the rite before it travels
-    if(this.save.session.displacementJourney){if(this.area!=="overworld"||this.routeOut()){this.message="Wayglass travel cannot find you after the displacement. Reach a physical Wayglass—or die—to restore the line, or use a Crossing Sigil.";return false}this.save.session.displacementJourney=null;strandedHome=true} // fixes from a 20-hour playthrough (I14): ground with no way on (routeOut) lets the line find you, sigil or none
-    if (this.area === "dungeon") {
-      this.message =
-        "Wayglass travel is sealed inside a dungeon. Reach an exit, die and restart at the entrance, or use a Crossing Sigil.";
-      return false;
-    }
-    this.snapshotArea();
-    this.rx = c.rx;
-    this.ry = c.ry;
-    this.loadArea("overworld", false);
-    this.player.x = c.x;
-    this.player.y = c.y;
-    this.projectiles = [];
-    this.effects = [];
-    this.traversal = null;
-    this.clearCarriedStates(); // release 736 (review F8): you arrive on your feet, not gliding, swimming or held
-    this.noteWayglass(c); // Waystone warp: the last Wayglass used
-    this.message = `${strandedHome ? DISPLACEMENT_STRAND.message + " " : ""}Returned to ${c.name || "the active checkpoint"}. Nothing carried was lost.`;
-    this.sync();
-    return true;
-  }
-  // Fixes from a 20-hour playthrough (I14): after a Watcher's-tomb fold (session.displacementJourney) Wayglass travel and Return
-  // home wait for a physical Wayglass, a death or a Crossing Sigil. Ground the Wayfarer cannot walk out of, with no sigil and
-  // nothing to die to, held a player there for good. Whether they can walk on from where they stand, by the real movement rules
-  // (reachableFrom, thin walls included): to a lane into a section they can enter (not one onto sea they cannot cross), or to a
-  // physical Wayglass here. Overworld only; aboard a skiff, in the robot, gliding or lifted, or on ground without heights, always.
-  routeOut() {
-    const M = this.map, p = this.player; if (this.area !== "overworld" || !M?.landscape || !M.exits || M.pentagon || aboard(this.save) || this.mechUp() || this.glide || this.droneLift || this.wading()) return true;
-    const go = reachableFrom(M, 32, 32, { x: Math.max(0, Math.min(31, Math.floor(p.x + .5))), y: Math.max(0, Math.min(31, Math.floor(p.y + .72))) }, true), at = (x, y) => x >= 0 && y >= 0 && x < 32 && y < 32 && !!go[y * 32 + x];
-    for (const o of M.objects || []) if (o.kind === "checkpoint") for (const [dx, dy] of DISPLACEMENT_STRAND.near) if (at(Math.round(o.x) + dx, Math.round(o.y) + dy)) return true;
-    const E = M.exits; for (const [dx, dy, x, y] of [[-1, 0, 0, E.west], [1, 0, 31, E.east], [0, -1, E.north, 0], [0, 1, E.south, 31]]) for (let k = -1; k <= 1; k++) if (at(dy ? x + k : x, dx ? y + k : y) && !this.seaBeyondLane(dx, dy)) return true;
-    return false;
-  }
-  returnToCheckpoint() {
-    return this.travelToCheckpoint();
-  }
-  // Waystone warp (WAYSTONE_WARP): the last Wayglass used, kept for a Waystone's Travel out (save.waystoneWarp, types.ts).
-  noteWayglass(c) { if (!validCheckpoint(c)) return; const w = this.save.waystoneWarp && typeof this.save.waystoneWarp === "object" ? this.save.waystoneWarp : (this.save.waystoneWarp = {}); w.lastWayglass = { rx: c.rx, ry: c.ry, x: c.x, y: c.y, name: c.name || "Wayglass" }; }
-  // Waystone warp, in: from the Atlas's Wayglass list (`key`: WAYSTONE_WARP.prefix and the chamber's id, or the id) to a Waystone
-  // rested at, wherever Wayglass travel answers (never inside a dungeon, the Deep or a Pentagon, in the Rite of Ascendancy or after
-  // a displacement). A plain arrival, not a rest: on clear floor beside the stone, no creature within WAYSTONE_WARP.clear, the
-  // states that belonged to where you were cleared as by Wayglass travel; a skiff sailed is rowed back to its dock by its crew.
-  travelToWaystone(key) {
-    const W = WAYSTONE_WARP, M = W.messages, id = String(key || "").startsWith(W.prefix) ? String(key).slice(W.prefix.length) : String(key || "");
-    const w = restedWaystones(this.save).find((q) => q.id === id); if (!w) { this.message = M.unknown; return false; }
-    if (this.rite) { this.message = ASCENDANCY.messages.sealed; return false; }
-    if (this.save.session.displacementJourney) { this.message = M.displaced; return false; }
-    if (this.area === "dungeon") { this.message = M.sealed; return false; }
-    const late = this.sigilBlocked(); if (late) { this.message = late; return false; }
-    const P = parsePentagonId(id), plan = pentagonPlan(P.seed, P.cx, P.cy, P.V), p = this.player;
-    if (aboard(this.save)) { disembark(this.save, ensureBoatState(this.save).home); p.sailVx = p.sailVy = 0; } // as when a skiff is carried onto ground
-    this.snapshotArea();
-    this.save.session.dungeonReturn = { ...pentagonFrontDoor(plan) }; // a way out with no door taken: the outer gate (each door still lets you out by itself)
-    this.save.session.activeDungeonId = id; this.save.session.activeDungeonLevelId = null; this.save.session.viewportDungeonHuntId = null; this.save.session.activeDisplacement = null;
-    pinDungeonLayout(this.save, id); const h = dungeonHistory(this.save, id); h.visits++; h.visitOpen = true;
-    this.loadArea("dungeon", false);
-    const stone = this.map.objects.find((o) => o.kind === "pentWaystone") || w, at = buildingArrival(this.map, stone.x, stone.y); p.x = at.x; p.y = at.y;
-    relocateIfStranded(p, this.map, mapWidth(this.map, "dungeon")); this.settleArrival(); this.clearOfCreatures();
-    this.projectiles = []; this.effects = []; this.traversal = null; this.clearCarriedStates(); this.fallen = null; this.jumpUntil = 0;
-    p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (this.lastUpdateNow || 0) + 1500);
-    this.message = M.arrived(stone.name || w.name); this.defeatNotice = { title: ADVENTURE_PENTAGON.waystone.notice, detail: w.label, kind: "discovery", sound: "shortcut" };
-    this.sync(); return true;
-  }
+  // The Atlas's travel (atlas.ts): Wayglass travel, Return home, the routeOut check after a displacement.
+  safeCheckpoint(c = this.save.activeCheckpoint) { return safeCheckpoint(this, c); }
+  travelToCheckpoint(key = null) { return travelToCheckpoint(this, key); }
+  routeOut() { return routeOut(this); }
+  returnToCheckpoint() { return returnToCheckpoint(this); }
+  // Waystone warp (atlas.ts WAYSTONE_WARP): the last Wayglass used, in and out of a Pentagon by its Waystones.
+  noteWayglass(c) { return noteWayglass(this, c); }
+  travelToWaystone(key) { return travelToWaystone(this, key); }
   // An arrival with a living creature within WAYSTONE_WARP.clear tiles moves to the nearest floor reachable from it (within
   // WAYSTONE_WARP.search) that is clear of them all; bounded by the search square. Returns whether it moved.
   clearOfCreatures() {
@@ -5149,23 +4985,7 @@ export class Game {
   // Is a fight under way here: a hunting creature within WAYSTONE_WARP.fightReach, or an awake guardian or boss anywhere on the floor.
   waystoneFight() { const p = this.player, R = WAYSTONE_WARP.fightReach;
     return this.enemies.some((e) => e && !e.dead && !e.friendly && !(e.hp <= 0) && (e.aggro || e.pentArenaAwake) && (Math.hypot(e.x - p.x, e.y - p.y) <= R || e.boss || e.pentBoss || e.pentFinaleBeast || isDungeonGuardian(e))); }
-  // Waystone warp, out: from a Waystone to the last Wayglass used (where Wayglass travel would set you down), or to the Pentagon's
-  // outer gate with none. Never in a fight, a boss's above all, nor once fallen; a walk out, never a crossing left unresolved.
-  travelOutOfPentagon(o) {
-    const W = WAYSTONE_WARP, M = W.messages, B = this.map?.building, P = this.area === "dungeon" && B?.pentagon && B.adventure ? parsePentagonId(this.areaId()) : null;
-    if (!P || o?.kind !== "pentWaystone") return { ok: false, message: (this.message = M.notPentagon) };
-    const late = this.sigilBlocked(); if (late) return { ok: false, message: (this.message = late) };
-    if (this.rite) return { ok: false, message: (this.message = ASCENDANCY.messages.sealed) };
-    if (this.waystoneFight()) return { ok: false, message: (this.message = M.fight) };
-    const to = waystoneOutTarget(this.save), gate = pentagonFrontDoor(pentagonPlan(P.seed, P.cx, P.cy, P.V));
-    dungeonHistory(this.save, this.areaId()).visitOpen = false; // a walk, not a crossing left unexplored (as the dais's Transit)
-    this.save.session.dungeonReturn = to ? { rx: to.rx, ry: to.ry, x: to.x, y: to.y } : { ...gate };
-    if (!this.leaveDungeon("")) return { ok: false, message: this.message };
-    this.landSafely(); this.clearCarriedStates(); this.fallen = null; this.jumpUntil = 0; this.traversal = null;
-    this.message = to ? M.out(to.name || "the Wayglass") : M.gate;
-    this.defeatNotice = { title: "TRAVEL OUT", detail: to ? to.name || "the Wayglass" : W.gateName, kind: "discovery", sound: "shortcut" };
-    this.sync(); return { ok: true, message: this.message };
-  }
+  travelOutOfPentagon(o) { return travelOutOfPentagon(this, o); }
   // ---------------------------------------------------------------- glyphs (release 98)
   glyphLoadout(host, spellId = null) {
     const l = hostLoadout(this.save, host, spellId), fresh = discoverResonances(this.save, l);
@@ -5219,13 +5039,7 @@ export class Game {
   aerialHeld() { const f = this.fall; return !!f && Number.isFinite(f.hold) && this.aerialActive() && this.fallApplies() && f.z <= f.hold + 1e-6; }
   // The level the held air counts as for stepping (canStep's airElev), or null.
   aerialFloor() { return this.aerialHeld() ? Math.floor(this.fall.z + 1e-6) : null; }
-  // At a cast: one more this airtime; in a fall, the fall stops where it is and counts afresh from there.
-  aerialCast() {
-    const a = this.save.magicSkills.active; this.aerialCasts = (this.aerialCasts || 0) + 1;
-    { const gl = this.glide; if (gl && this.area === "overworld" && this.fallApplies() && Number.isFinite(gl.z)) { this.glide = null; this.fall = { z: gl.z, vz: 0, from: gl.z, scale: tileLiftScale({ canopy: !!this.map?.canopy }), t: 0 }; } } // a great tree's freefall (or glide) is caught too: the held air takes over from it (glideHome stays: it ends when the feet touch ground)
-    const f = this.fall && this.fallApplies() ? this.fall : null;
-    if (f) { f.hold = f.z; f.vz = 0; f.from = f.z; f.t = 0; delete f.rollT; a.hold = f.z; } else a.hold = this.playerLevel();
-  }
+  aerialCast() { return aerialCast(this); } // at a cast: one more this airtime, and a fall held where it is (spell-skills.ts)
   // FALL, for Close View's falling pose: is this a fall from FALL.pose levels or more over the ground below, and how long until it lands
   // there (ms, at the fall's speed; the ground under the Wayfarer now)? Read only. Never while Aerial Step holds it.
   fallPoseDue() { const f = this.fall; return !!f && this.fallArea() && !this.aerialHeld() && f.from - this.elevationHere(this.player.x, this.player.y) >= FALL.pose; }
@@ -5343,55 +5157,12 @@ export class Game {
   riftAimWanted() { return this.riftAimView ? !!this.riftAimView() : closeViewShowing(this); } // which view picks the point (main.ts worldtap: Close View's surface pick, else the standard view's tile); both aim since 2026-11-13
   riftAimArmed() { return !!this.riftAim && this.riftAim.left > 0; }
   riftReach() { return riftReachOf(this.save); }
-  armRiftAim(now = this.lastUpdateNow || 0) {
-    if (this.riftAimArmed()) { const P = this.riftAimPreview(now, true); this.riftAim = null; const ok = P?.ok ? riftStepAimed(this, now, P, P.air) : riftStep(this, now); if (ok) this.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move
-    if (!riftStepReady(this)) return false;
-    this.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; this.message = RIFT_AIM.armed; this.riftAimPreview(now, true); return false; // armed, not cast
-  }
-  // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
-  // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
-  // the reach, or one the step cannot take, is met as far along its line as the step can go; the ring marks where it landed.
-  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) {
-    if (!this.riftAimArmed()) return false;
-    this.riftAim = null; this._riftTarget = { x, y, air: Number.isFinite(air) ? air : null };
-    const ok = this.castCost(this.activateApertureSkill("rift-step")); this._riftTarget = null;
-    const p = this.player, mx = ok ? p.x + .5 : x, my = ok ? p.y + .75 : y; // landed: the ring where the feet are now
-    this.riftAimMark = { x: mx, y: my, z: ok ? null : Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
-    return true;
-  }
-  // RIFT_AIM_PLAY: the reticle while the aim is armed: where a step would land now (`riftAim.preview`: the feet's point, its air
-  // height, ok), toward the drag from the held button (`riftAim.drag`: a world direction, its length the share of the reach) or
-  // else the way the Wayfarer moves or faces, at the full reach. Worked out again at most every previewEvery seconds (`force`: now).
-  riftAimPreview(now = this.lastUpdateNow || 0, force = false) {
-    const A = this.riftAim; if (!A) return null;
-    if (!force && A.preview && A.due > 0) return A.preview;
-    A.due = RIFT_AIM_PLAY.previewEvery;
-    const p = this.player, d = A.drag || this.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = this.riftReach() * share;
-    const c = riftAimResolve(this, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now), P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null });
-    if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = p.x + .5 + d.x / m * reach; P.y = p.y + .75 + d.y / m * reach; P.ok = false; P.air = null; }
-    return P;
-  }
-  // One frame of the armed aim (game.update): the drag from the held button steers the reticle; letting the button go after a
-  // drag takes the step to it (a let-go with no drag leaves the aim armed for a tap, as before). `basis`: the view's screen axes
-  // in world terms ({ rx, ry, ux, uy }: screen right and screen up), for the drag.
-  tickRiftAim(dt, input, now) {
-    const A = this.riftAim; if (!A || !(A.left > 0)) return;
-    A.due -= dt;
-    if (A.action && A.held) {
-      if (input?.held?.(A.action) === true) {
-        const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
-        else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = this.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }
-      } else { A.held = false; if (A.drag) { const P = this.riftAimPreview(now, true); if (P?.ok) { this.placeRiftAim(P.x, P.y, now, null, P.air); return; } A.drag = null; this.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // nowhere that way: red, and the aim stays for a tap
-    }
-    if (A.due <= 0) this.riftAimPreview(now, true);
-  }
-  // The reticle's way with no drag: the way the Wayfarer moves; standing still, where Close View looks (closeViewAimYaw, so the
-  // reticle is in front of the camera), else the way they last moved or aimed (riftStep's own).
-  riftAimAhead() {
-    const p = this.player; if (this.movingNow && p.lastMoveVector && Math.hypot(p.lastMoveVector.x, p.lastMoveVector.y) > .1) return p.lastMoveVector;
-    if (this.riftAimWanted()) { const yaw = this.riftAimYaw ? Number(this.riftAimYaw()) : closeViewAimYaw(); if (Number.isFinite(yaw)) { const v = this._riftAhead || (this._riftAhead = { x: 0, y: 0 }); v.x = Math.cos(yaw); v.y = Math.sin(yaw); return v; } }
-    return p.lastMoveVector || this.save.lastAim || { x: 0, y: 1 };
-  }
+  // Rift Step's aim (armed, placed, its reticle, a frame of it, its way ahead): src/spell-skills.ts (spells split, part 3).
+  armRiftAim(now = this.lastUpdateNow || 0) { return armRiftAim(this, now); }
+  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) { return placeRiftAim(this, x, y, now, z, air); }
+  riftAimPreview(now = this.lastUpdateNow || 0, force = false) { return riftAimPreview(this, now, force); }
+  tickRiftAim(dt, input, now) { return tickRiftAim(this, dt, input, now); }
+  riftAimAhead() { return riftAimAhead(this); }
   // A drag of (gx, gy) CSS px on screen (y down) as a world vector whose length is the drag's share of `full` px (at most 1): the
   // standard view's screen is the world's x/y; Close View's turns with the camera (closeViewAimYaw: screen up is where it looks).
   aimDragWorld(gx, gy, full) {
@@ -6028,6 +5799,8 @@ export class Game {
           list.push({kind:'primaryEcho',life:PRIMARY_ECHO_VISUAL.life,max:PRIMARY_ECHO_VISUAL.life,actual:{x:g.x,y:g.y,dx:g.dx,dy:g.dy,range:p.range,arc:p.arc,shape:p.shape},memory:t.echoVisual||null});}
       }
       else if (t.kind === "daggerCut") { if (this.primaryStrike && this.player.hp > 0 && t.areaId === this.areaId() && isFourfoldDaggers(this.save.equipment.primary)) this.recordPrimaryConsequences(this.primaryStrike(now, null, { daggerCut: 1, aim: t.aim, share: t.share, echoed: t.echoed }) || []); } // the Fourfold Daggers' second cut
+      else if (t.kind === "cloneStrike") this.cloneSwing(t.profile, t.dir, now, t.scale, false, t.bonusScale, true); // Echo in the Shadow Clone (cloneEchoesNow); nothing once it has gone
+      else if (t.kind === "cloneShot") { if (this.shadowCloneActive(now) && !this.shadowClone.charging) { const at = clonePosition(this.player, this.shadowClone), d = this.cloneAimFrom(at) || { x: t.shot.dx, y: t.shot.dy }; this.projectiles.push({ ...t.shot, x: at.x + .5 + d.x * .35, y: at.y + .45 + d.y * .35, dx: d.x, dy: d.y }); } }
       else if (t.kind === "shot") { const p = this.player; this.projectiles.push({ ...t.shot, x: p.x + .5 + t.shot.dx * .35, y: p.y + .45 + t.shot.dy * .35 }); if (isArcCrescent(t.shot)) retireArcWaves(this.projectiles, this.area); } // an Echo's great wave: room under ARC_WAVE.maxLive
     }
     this.glyphVisuals = (this.glyphVisuals || []).filter((v) => (v.life -= dt) > 0);
@@ -6044,30 +5817,9 @@ export class Game {
     }
     return width;
   }
-  // Stuck? (Atlas button): dungeons return you to this level's entrance; the overworld moves you to the nearest
-  // ground that can walk back to the section's plaza. Free, with a short cooldown; nothing is lost.
-  unstick(now = performance.now()) {
-    if (now < (this.unstickReadyAt || 0)) { this.message = `Catch your breath: Stuck? is ready in ${Math.ceil((this.unstickReadyAt - now) / 1000)} s.`; return false; }
-    const p = this.player, width = mapWidth(this.map, this.area), height = mapHeight(this.map, this.area);
-    let to = null;
-    if (this.area === "dungeon") { const e = this.map.entry || this.map.objects?.find((o) => o.kind === "exit"); if (e) to = { x: e.x, y: e.y }; this.message = "You retrace your steps to this level's entrance."; }
-    else {
-      const plaza = { x: 16, y: 16 }, here = { x: Math.floor(p.x + .5), y: Math.floor(p.y + .72) };
-      const free = this.map.landscape ? canReturnTo(this.map, width, height, plaza)[here.y * width + here.x] : 1;
-      const near = this.map.landscape ? nearestReturnable(this.map, width, height, plaza, here) : null;
-      to = free && near && near.d < 1 ? plaza : near || plaza;
-      this.message = to === plaza ? "You find your way back to the heart of the section." : "You scramble out onto ground that leads somewhere.";
-    }
-    if (!to) { this.message = "There is nowhere safer to go."; return false; }
-    p.x = to.x; p.y = to.y; this.traversal = null; this.jumpUntil = 0; this.ledgeHint = null;
-    this.unstickReadyAt = now + 30000;
-    if (this.area === "dungeon") this.updateDungeonDiscovery(true);
-    this.sync();
-    return true;
-  }
-  returnHome() {
-    return this.travelToCheckpoint(this.save.checkpoints?.[homeKey(this.save)] ? homeKey(this.save) : "0,0"); // release 371: the chosen home
-  }
+  // Stuck? (the Atlas button; atlas.ts).
+  unstick(now = performance.now()) { return unstick(this, now); }
+  returnHome() { return returnHome(this); }
   leaveDungeon(message = "You return to the dungeon entrance.", options = {}) {
     const q = this.save.session.dungeonReturn || this.save.activeCheckpoint;
     if (!q) return false;
@@ -8292,54 +8044,10 @@ export class Game {
       }
     };
   }
-  // Release 449 (Tim: "Crossing sigil is still not something I can use"): it is usable from the Atlas and Supplies.
-  // CROSSING_SIGIL (Tim, 2026-11-05: "a sure-fire 'I'm out of here'"): it answers anywhere the Wayfarer is alive, inside or out;
-  // 2026-11-28: from inside, out to the front door only (sigilWayOut); `key` is a Wayglass, used in the open world only.
-  sigilBlocked() {
-    const p = this.player;
-    return !(p.hp > 0) || this.fallen || this._fatalFall || this._fatalFallPending || this.save.session?.holeDeath ? CROSSING_SIGIL.messages.tooLate : null;
-  }
-  // Where a sigil takes you from inside an interior, or null in the open world: { where, door, dive }. `where` names it for the
-  // message and the Atlas button; `door` is the Pentagon's outer gate (pentagonFrontDoor) when inside any part of a Pentagon,
-  // else null (the ordinary way out, session.dungeonReturn); `dive`: it surfaces at the buoy. Pure: nothing is changed.
-  sigilWayOut() {
-    if (this.area !== "dungeon") return null;
-    const M = CROSSING_SIGIL.messages, id = String(this.areaId() || "");
-    if (id.startsWith("dive:") || this.map?.underwater) return { where: M.dive, door: null, dive: true };
-    if (this.save.session?.activeDisplacement) return { where: M.threshold, door: null, dive: false };
-    const P = parsePentagonId(id) || parsePentagonFinaleId(id) || parsePentagonArenaId(id);
-    if (P) { let door = null; try { door = pentagonFrontDoor(pentagonPlan(P.seed, P.cx, P.cy, P.V)); } catch { door = null; } return { where: M.door(theName(PENTAGON.name)), door: validCheckpoint(door) ? door : null, dive: false }; }
-    return { where: M.door(theName(this.map?.name || "the dungeon")), door: null, dive: false };
-  }
-  useCrossingSigil(key = null) {
-    const c = this.save.consumables, S = CROSSING_SIGIL;
-    if (!(c?.crossingSigil > 0)) { this.message = S.messages.none; return false; }
-    const blocked = this.sigilBlocked(); if (blocked) { this.message = blocked; return false; }
-    const way = this.sigilWayOut(), chosen = !way && key && validCheckpoint(this.save.checkpoints?.[key]) ? key : null, notes = []; // never a Waystone: only save.checkpoints
-    c.crossingSigil--;
-    if (this.rite) { this.riteFailed(); notes.push(this.message); } // the Rite of Ascendancy: this attempt is lost, the strange tree stays
-    this.save.session.displacementJourney = null; // a sigil finds you even where the Wayglass line cannot
-    let where = null;
-    if (way) {
-      if (this.calmBossFights()) notes.push(S.messages.boss);
-      if (way.door) this.save.session.dungeonReturn = { ...way.door }; // a Pentagon: its outer gate, not the chamber's door
-      else if (!validCheckpoint(this.save.session.dungeonReturn)) this.save.session.dungeonReturn = { ...this.safeCheckpoint() }; // a damaged way back: the active Wayglass
-      this.canyonDrill = {};
-      this.leaveDungeon("", { sigil: true });
-      if (way.dive) this.save.session.breath = DIVE.breath; // surfaced at the buoy, as by the line
-      else this.landSafely();
-      where = way.where;
-    } else {
-      const to = this.save.checkpoints?.[chosen] || this.safeCheckpoint();
-      if (this.travelToCheckpoint(chosen)) { this.landSafely(); where = to.name || "the Wayglass"; }
-      else { c.crossingSigil++; return false; } // nothing moved (travelToCheckpoint said why): the sigil is kept
-    }
-    this.clearCarriedStates(); this.fallen = null; this.jumpUntil = 0; this.traversal = null;
-    const p = this.player; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (this.lastUpdateNow || 0) + S.guard);
-    this.message = [S.messages.out(where || "safe ground", c.crossingSigil), ...notes].join(" ");
-    this.sync();
-    return true;
-  }
+  // The Crossing Sigil from the Atlas and Supplies (atlas.ts CROSSING_SIGIL).
+  sigilBlocked() { return sigilBlocked(this); }
+  sigilWayOut() { return sigilWayOut(this); }
+  useCrossingSigil(key = null) { return useCrossingSigil(this, key); }
   // A crossing sigil's arrival in the open world: never inside a wall, on lava, in deep water or a chasm.
   landSafely() {
     if (this.area !== "overworld" || !this.map) return false;
@@ -11161,36 +10869,19 @@ export class Game {
   tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
   // For the tool modules (they never import game.ts): exactly the old calls on game.ts's own helpers.
   armorBonus() { return armorGlyphBonus(this.save); }
+  tesseractHarm(share) { return tesseractHarm(this.save, this.player, share); } // spell-skills.ts castCost: a Tesseract's castHarm
+  attackHits(player, enemies, map, width, profile, direction) { return primaryAttackHits(player, enemies, map, width, profile, direction); } // spell-clone.ts cloneSwing
+  alertFoe(e) { alertEnemy(e); } // spell-clone.ts cloneSwing
   mapTileOpen(map, width, x, y) { return tileOpen(map, width, x, y); } // tool-sweep.ts: the swing's line of sight
   derivedStats() { return characterStats(this.save); }
   sightFrom(e, at, proj = true) { return hasLineOfSight(e, at, this.map, mapWidth(this.map, this.area), proj); }
   meleeTargetWithin(reach) { return pickMeleeTarget(this.player, this.enemies, this.map, mapWidth(this.map, this.area), reach); } // spell-cast.ts: auto aim's foe within `reach`
   rangedAimWithin(range, below = false) { return selectRangedAim(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range, below); }
-  // Spell slots A and B (release 115): each button casts whatever its slot holds. Release 309: or builds, or uses the item.
-  // A slot button pressed (game.update). Rift Step answers on the press's end (Tim, 2026-11-13: one rule in both views): let go
-  // within RIFT_AIM.hold seconds and it is the plain step along the way you move; hold it that long and it arms the aim (the reach
-  // ring, then a tap on the world picks the point: placeRiftAim). A press already let go (a key tap inside one frame) steps at once.
-  // Everything else casts on the press, as before.
-  pressSlot(slot, action, input, now = this.lastUpdateNow || 0, moving = false) {
-    const c = slotTool(this.save, slot) ? null : slotted(this.save, slot);
-    if (c?.kind === "skill" && c.id === "rift-step" && input?.held?.(action) === true) { this.riftPress = { slot, action, held: 0 }; return false; }
-    return this.castSlot(slot, now, moving);
-  }
-  // Rift Step held (RIFT_AIM.hold): arm the aim through the slot's own checks (castSlot: an empty slot, a curse).
-  aimRiftStep(now = this.lastUpdateNow || 0, slot = null) { this._riftArm = true; try { return slot ? this.castSlot(slot, now) : this.activateApertureSkill("rift-step"); } finally { this._riftArm = false; } }
-  // `moving`: Build pressed while the stick is pushed (the utility button always passed it; slot D keeps that).
-  castSlot(slot, now = this.lastUpdateNow || 0, moving = false) {
-    const t = slotTool(this.save, slot);
-    if (t?.tool === "lantern") { const r = toggleLantern(this.save); this.message = r.message; return true; } // the Lantern (spell-slots.ts LANTERN): light or shutter it
-    if (t?.tool === "robot" || t?.tool === "drone") return this.pressFrame(t.tool, now); // slot D (2026-11-15): the frame's forms, in any slot
-    if (t) return t.tool === "build" ? this.pressBuild(moving) : this.useButtonItem(t.item, now);
-    const c = slotted(this.save, slot);
-    if (!c) { this.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }
-    if (c.kind !== "skill" && this.penned(now)) return false; // release 697 (Tim: "you should be able to use items" in a pen): only spells are refused there
-    this.castAction = SLOT_ACTIONS[slot] || "spell"; try { return this.castCost(c.kind === "skill" ? this.activateApertureSkill(c.id) : this.castSpell(c.id)); } finally { this.castAction = null; } // release 417: the button a held Shadow Clone listens to
-  }
-  // A Tesseract's castHarm: health lost with each cast that answers (never below TESSERACTS.harmFloor). Returns the cast's result.
-  castCost(ok) { if (ok) tesseractHarm(this.save, this.player, armorGlyphBonus(this.save).castHarm); return ok; }
+  // Slot buttons A-D (a press, a cast, a Tesseract's cost per cast, a key, Rift Step held): src/spell-skills.ts (spells split, part 3).
+  pressSlot(slot, action, input, now = this.lastUpdateNow || 0, moving = false) { return pressSlot(this, slot, action, input, now, moving); }
+  aimRiftStep(now = this.lastUpdateNow || 0, slot = null) { return aimRiftStep(this, now, slot); }
+  castSlot(slot, now = this.lastUpdateNow || 0, moving = false) { return castSlot(this, slot, now, moving); }
+  castCost(ok) { return castCost(this, ok); }
   // A Tesseract's health on hit (meleeHeal on a melee hit, spellHeal on a magic one, hitHeal on either): a share of maximum health
   // per landed hit, at most TESSERACTS.hitHealCap of it in any one second (`hitHealSec`, not saved), whatever lands.
   tesseractHitHeal(kind, now = this.lastUpdateNow || 0, target = null) {
@@ -11206,14 +10897,8 @@ export class Game {
     const cap = target && eliteOrStronger(target) && sanctuaryOn(this.save) ? TESSERACTS.hitHealCapElite : TESSERACTS.hitHealCap;
     const n = Math.min(want, max * cap - this.hitHealGiven, max - p.hp); if (!(n > 0)) return 0; p.hp += n; this.hitHealGiven += n; return n;
   }
-  castKey(key) {
-    const c = CASTABLES[key]; if (!c || !availableCastables(this.save).includes(key)) { this.message = "Not learned yet."; return false; }
-    if (c.kind !== "skill" && this.penned(this.lastUpdateNow || 0)) return false; // release 697
-    return this.castCost(c.kind === "skill" ? this.activateApertureSkill(c.id) : this.castSpell(c.id));
-  }
-  // Release 874's fixed utility button is slot D (2026-11-15): it does what D holds, as A, B and C do theirs. Build and the
-  // Robot or Drone answer exactly as the utility button did (pressBuild with `moving`, pressFrame).
-  pressUtility(now = this.lastUpdateNow || 0, moving = false) { return this.castSlot("d", now, moving); }
+  castKey(key) { return castKey(this, key); }
+  pressUtility(now = this.lastUpdateNow || 0, moving = false) { return pressUtility(this, now, moving); }
   // The Oculus button (2026-11-15, under the compass; key O): one tap switches Close View (oculus.ts pressOculusButton).
   pressOculus(now = this.lastUpdateNow || 0) { return pressOculusButton(this, now, (x, y) => footprintOpen(this.map, mapWidth(this.map, this.area), x, y)); }
   // Release 875 (Tim: the robot suit or the drone, "either, or... one or the other"): the utility button names one form. Ashore,
@@ -11626,41 +11311,9 @@ export class Game {
     const stair = { id: "annex-stair", kind: "annexStair", name: `Annex Stair · down to floor ${A.floor + 1}`, x: at.x, y: at.y, state: "open", actions: ["descend"], toId: annexFloorId(A.base, A.floor + 1), floor: A.floor + 1 };
     this.map.objects.push(stair); return stair;
   }
-  toggleDungeonDoorWaypoint(doorId) {
-    if(this.area!=="dungeon"||!(this.map.building?.labyrinth||this.map.building?.pentagon))return false;
-    const areaId=this.areaId(),state=this.save.dungeonDoorNavigation?.areas?.[areaId];
-    if(state?.waypointDoorIds.includes(doorId))return setDungeonDoorWaypoint(this.save,areaId,doorId,false);
-    const door=currentDungeonDoors(this.map,areaId).find(d=>d.id===doorId);
-    if(!door||door.state==="hidden")return false;
-    const known=this.map.building.pentagon?state?.seenDoorIds?.includes(doorId)||state?.visitedDoorIds?.includes(doorId):!door.secretDoor&&labFogState(this.map,door.x,door.y)>0;
-    return !!known&&setDungeonDoorWaypoint(this.save,areaId,doorId);
-  }
-  noteInternalDoorCrossings(fromX,fromY,toX,toY) {
-    const map=this.map;
-    if(this.area!=="dungeon"||!map?.building?.roomMaze)return;
-    if(this._doorCrossing?.map!==map)this._doorCrossing={map,x:fromX,y:fromY,sides:new Map()};
-    const track=this._doorCrossing;
-    if(Math.hypot(fromX-track.x,fromY-track.y)>.15)track.sides.clear(); // teleport/relocation, not a walk through a door
-    track.x=toX;track.y=toY;
-    const areaId=this.areaId(),w=mapWidth(map,"dungeon"),free=(x,y)=>{const t=map.tiles[y*w+x];return t&&t.x===x&&t.y===y&&!t.blocked};
-    for(const door of currentDungeonDoors(map,areaId)){
-      if(door.kind!=="doorway"&&door.kind!=="labGate")continue;
-      const {x,y,id}=door;
-      if(Math.abs(toX-x)>1.35||Math.abs(toY-y) > 1.6 || door.kind==="labGate"&&door.state!=="open"){track.sides.delete(id);continue}
-      const ew=free(x-1,y)&&free(x+1,y),ns=free(x,y-1)&&free(x,y+1);
-      const horizontal=door.kind==="labGate"||ew&&!ns;
-      if(door.kind==="doorway"&&ew===ns){track.sides.delete(id);continue}
-      const a=horizontal?fromX-x:fromY+.25-y,b=horizontal?toX-x:toY+.25-y;
-      const lane=horizontal?toY+.25-y:toX-x;
-      if(Math.abs(lane)>.49){track.sides.delete(id);continue}
-      const end=Math.abs(b)>.51?Math.sign(b):0;
-      const approach=track.sides.get(id)||((Math.abs(a)>.51)?Math.sign(a):0);
-      if(end&&approach&&end!==approach){
-        recordDungeonDoorTraversal(this.save,{fromAreaId:areaId,fromDoorId:id,toDoorId:id});
-        track.sides.set(id,end);
-      }else if(approach||end)track.sides.set(id,end||approach);
-    }
-  }
+  // The dungeon Atlas's door waypoints and the doorways walked through (atlas.ts).
+  toggleDungeonDoorWaypoint(doorId) { return toggleDungeonDoorWaypoint(this, doorId); }
+  noteInternalDoorCrossings(fromX,fromY,toX,toY) { return noteInternalDoorCrossings(this, fromX, fromY, toX, toY); }
   exactBuildingReciprocal(source,fromAreaId,fromNode) {
     const doors=currentDungeonDoors(this.map,this.areaId());
     const pairedId=source.counterpartId||(/^lab-pass-\d+$/.test(source.id)&&Number.isInteger(fromNode)?`lab-pass-${fromNode}`:null);
@@ -12808,94 +12461,31 @@ export class Game {
   cancelFistPresentation(now = this.lastUpdateNow || 0) {
     if (this.player?.attackVisual?.profile === 'fist') this.cancelAttackPresentation(now);
   }
-  // Release 365 (late-spells.ts): the Shadow Clone. A press deploys it; a press while it lasts carries you to it.
-  shadowCloneActive(now = this.lastUpdateNow || 0) { return !!this.shadowClone && now < this.shadowClone.until; }
-  // Release 515 (lattice-fields.ts): your own spells in play, and the lingering ones (fields) you stand in.
-  ownSpellFx(lingering = false) { return (this.effects || []).filter((e) => e.glyphHost === "spell" && !e.hostile && !(e.delay > 0) && e.life > 0 && (!lingering || (e.radius > 0 && ((SPELLS[e.glyphSpell]?.lifetime || 0) >= FIELD.minLife || String(e.id).endsWith("-vortex"))))); }
-  spellRunning(now = this.lastUpdateNow || 0) { return now < (this.aegisUntil || 0) || now < (this.boxingUntil || 0) || !!this.orbit || (this.shadowCloneActive(now) && !this.shadowClone.marginalia && !this.shadowClone.boxing) || this.ownSpellFx().length > 0; }
-  inOwnField() { const p = this.player, x = p.x + .5, y = p.y + .45; return this.ownSpellFx(true).some((e) => Math.hypot(e.x - x, e.y - y) <= e.radius); }
+  // The Shadow Clone, and your own spells in play (ownSpellFx, spellRunning, inOwnField, spellbladeOn): src/spell-clone.ts; Rift
+  // Step's button flash (riftFlashLeft): src/spell-skills.ts (spells split, part 3).
+  shadowCloneActive(now = this.lastUpdateNow || 0) { return shadowCloneActive(this, now); }
+  ownSpellFx(lingering = false) { return ownSpellFx(this, lingering); }
+  spellRunning(now = this.lastUpdateNow || 0) { return spellRunning(this, now); }
+  inOwnField() { return inOwnField(this); }
   spellBuffLeft(id, now = this.lastUpdateNow || 0) { return spellBuffLeft(this, id, now); }
-  // Release 519: an instant Rift Step (no glyphs riding after it) still lights its button for `RIFT_FLASH` s.
-  riftFlashLeft(now = this.lastUpdateNow || 0) { const t = (now - (this.riftFlashAt ?? -Infinity)) / 1000; return t >= 0 && t < RIFT_FLASH ? 1 - t / RIFT_FLASH : 0; }
-  spellbladeOn(now = this.lastUpdateNow || 0) { return fieldOn(this.save, "spellblade") && this.spellRunning(now); }
+  riftFlashLeft(now = this.lastUpdateNow || 0) { return riftFlashLeft(this, now); }
+  spellbladeOn(now = this.lastUpdateNow || 0) { return spellbladeOn(this, now); }
   spellCooldownFor(spell) { return spellCooldownFor(this, spell); }
   essencePrice(id) { return essencePrice(this, id); }
   essenceLocked(id, now = this.lastUpdateNow || 0) { return essenceLocked(this, id, now); }
   essenceCostFor(id, now = this.lastUpdateNow || 0) { return essenceCostFor(this, id, now); }
   followUpPress(spell, now = this.lastUpdateNow || 0) { return followUpPress(this, spell, now); }
   essenceCast(spell, cds, key, spellId, remaining, now = this.lastUpdateNow || 0) { return essenceCast(this, spell, cds, key, spellId, remaining, now); }
-  castShadowClone(spell, cds, key, now = this.lastUpdateNow || 0) {
-    if (this.shadowCloneActive(now) && !this.shadowClone.boxing) { // release 503: a Shadow Boxing echo is replaced, not stepped into
-      if (this.shadowClone.charging) this.tickCloneCharge(false, now); // release 417
-      const origin={x:this.player.x+.5,y:this.player.y+.45},sourceUntil=this.shadowClone.until,at = clonePosition(this.player, this.shadowClone), w = this.glyphWorld(now);
-      if (!w.canStand(at.x, at.y)) { this.shadowClone.blockedUntil = now + SHADOW_CLONE.blockedFor * 1000; this.message = "Blocked: you cannot stand where your shadow is."; return false; }
-      (this.glyphVisuals ||= []).push({ kind: "arc", x: this.player.x + .5, y: this.player.y + .45, tx: at.x + .5, ty: at.y + .45, color: "#7a5fc0", life: .3, max: .3 });
-      this.player.x = at.x; this.player.y = at.y; this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, now + 150);
-      this.recordCastVisual(spell.id,{},'swap',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil});
-      this.shadowClone = null; this.cloneAim = false; this.message = "You step into your shadow."; this.sync(); return true;
-    }
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    const o = cloneOffset(this.movingNow ? this.player.lastMoveVector : null, this.save.lastAim, SHADOW_CLONE.near); // release 417: right next to you
-    this.shadowClone = { ox: o.x, oy: o.y, until: now + spell.lifetime * 1000 }; this.cloneAim = false;
-    if (this.castAction) this.shadowClone.charging = { action: this.castAction, start: now, dir: { x: o.x / SHADOW_CLONE.near, y: o.y / SHADOW_CLONE.near } };
-    cds[key] = spell.cooldown * this.glyphLoadout("spell", spell.id).mods.cooldown /* release 467 (Codex audit I002): Heavy and Swift count */ * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown);
-    {const origin={x:this.player.x+.5,y:this.player.y+.45},at=clonePosition(this.player,this.shadowClone);this.recordCastVisual(spell.id,{},'create',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil:this.shadowClone.until});}
-    echoEvent(this, "spell", now);
-    this.message = this.shadowClone.charging ? "Hold to send your shadow farther; let go to set it." : "Your shadow stands beside you. Cast again to step into it.";
-    return true;
-  }
-  // Release 417: while the button that cast it is held, the shadow travels over the floor (behind you while you move, else on
-  // its way out); letting go settles the clone where the shadow is. `held` is whether that button is still down.
-  tickCloneCharge(held, now = this.lastUpdateNow || 0) {
-    const c = this.shadowClone?.charging; if (!c) return;
-    if (held) {
-      if (this.movingNow && this.player.lastMoveVector && !c.aimed) { const v = this.player.lastMoveVector, m = Math.hypot(v.x, v.y) || 1; c.dir = { x: -v.x / m, y: -v.y / m }; } // aimed by a drag (CLONE_AIM): it goes where the drag points
-      const d = Math.min(chargeDistance((now - c.start) / 1000), c.aimed ? Math.max(SHADOW_CLONE.near, c.cap) : Infinity); this.shadowClone.ox = c.dir.x * d; this.shadowClone.oy = c.dir.y * d;
-      const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}return;
-    }
-    {const v=this.player.castVisual;if(v?.spellKind==='shadow-clone'&&v.variant==='create'&&v.sourceUntil===this.shadowClone.until){const at=clonePosition(this.player,this.shadowClone),target={x:at.x+.5,y:at.y+.45},dx=target.x-v.origin.x,dy=target.y-v.origin.y,m=Math.hypot(dx,dy)||1;this.player.castVisual={...v,target,aim:{...v.aim,x:dx/m,y:dy/m}};}}
-    delete this.shadowClone.charging; this.shadowClone.until += now - c.start; this.message = "Your shadow settles there. Cast again to step into it.";
-    if (!c.aimed && (now - c.start) / 1000 >= CLONE_AIM.hold) { this.cloneAim = true; this.cloneAimLeft = CLONE_AIM.window; this.message = CLONE_AIM.armed; } // CLONE_AIM: a hold with no drag arms the tap, as Rift Step's does
-  }
-  // A tap while the clone waits to be set places it there (up to SHADOW_CLONE.placeRange away). True when it took the tap.
-  placeShadowClone(x, y, now = this.lastUpdateNow || 0) {
-    if (!this.cloneAim || !this.shadowCloneActive(now)) { this.cloneAim = false; return false; }
-    const o = clampPlacement(x - (this.player.x + .5), y - (this.player.y + .45));
-    Object.assign(this.shadowClone, { ox: o.x, oy: o.y }); this.cloneAim = false; this.cloneAimLeft = 0; this.message = "Your shadow settles there.";
-    return true;
-  }
-  // CLONE_AIM: is the clone's tap armed, and where is it (the reticle: the clone's feet and the reach of a placement; one object,
-  // reused)?
-  cloneAimArmed(now = this.lastUpdateNow || 0) { return !!this.cloneAim && this.shadowCloneActive(now) && !this.shadowClone.charging; }
-  cloneAimPoint() { const c = this.shadowClone; if (!c) return null; const P = this._cloneAimAt || (this._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = this.player.x + c.ox + .5; P.y = this.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
-  // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
-  // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
-  steerCloneCharge(input) {
-    const c = this.shadowClone?.charging; if (!c) return; const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
-    const w = this.aimDragWorld(g.x, g.y, CLONE_AIM.dragPx); if (!w) return; const m = Math.hypot(w.x, w.y) || 1; c.dir = { x: w.x / m, y: w.y / m }; c.cap = Math.min(1, m) * SHADOW_CLONE.distance; c.aimed = true;
-  }
-  // Release 387: from the clone's place, the way to the locked target (null with none).
-  cloneAimFrom(at) {
-    const e = this.lockedTarget(); if (!e || e.untargetable || e.hidden) return null;
-    const dx = e.x + .5 - (at.x + .5), dy = e.y + .45 - (at.y + .45), m = Math.hypot(dx, dy) || 1; return { x: dx / m, y: dy / m };
-  }
-  // The clone's copy of a swing: the same blow from where it stands, at `share` of the damage (release 387: toward the
-  // locked target when there is one).
-  // Tim (2026-11-19): the clone's swing is a melee source (hit-cast-passives.ts isMeleeSource, CLONE_HIT): it gets what her own
-  // swing gets, at SHADOW_CLONE.share: Spellblade's damage, armor Volatile, Imbue Weapon's magic share, Ember Skin, Arcane Edge (a
-  // clone blow in the same attack rides the charge her blow took; alone it takes one), Pocket Time, Power Aegis, a Tesseract's
-  // melee heal. Reach: a copy of her swing (`profile`) already carries hers (Ember Form, Spellblade); the clone's own arc (`arc`:
-  // BRAWLER_ECHO.cloneArc, with the fists and the melee tools) is stretched here as a punch is.
-  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1) { // bonusScale: a primary swing's glyph damage on the weapon bonus (swingBonus)
-    if (!this.shadowCloneActive(now) || this.shadowClone.charging) return;
-    const blade = this.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
-    if (arc) profile = { ...profile, range: (profile.range + (blade ? SB.reach : 0)) * (1 + characterStats(this.save).skillReach) };
-    const at = clonePosition(this.player, this.shadowClone), body = { ...this.player, x: at.x, y: at.y }; dir = this.cloneAimFrom(at) || dir;
-    const hits = primaryAttackHits(body, this.enemies.filter((e) => !e.untargetable), this.map, mapWidth(this.map, this.area), profile, dir);
-    const share = SHADOW_CLONE.share * scale, mult = (1 + armorGlyphBonus(this.save).attackDamage) * (blade ? 1 + SB.damage : 1) * this.emberScale() /* Ember Form's share (2026-11-29) */, imbue = Math.round(this.imbueBonus(now) * share);
-    for (const e of hits) { if (unharmablePerson(e) || e.dead) continue; alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round((profile.damage + this.weaponBonus() * bonusScale) * mult * share)) + imbue); if (imbue > 0) imbueSpark(this, e.x + .5, e.y + .45, now); e.hitFlash = .18; if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } const dealt = Math.max(0, before - Math.max(0, e.hp)); this.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) this.tesseractHitHeal("melee", now, e); } // the clone's blow is hers: an on-hit Echo hit, and melee
-    this.shadowClone.swingUntil = now + 240; this.shadowClone.swingDir = { x: dir.x, y: dir.y };
-  }
+  castShadowClone(spell, cds, key, now = this.lastUpdateNow || 0) { return castShadowClone(this, spell, cds, key, now); }
+  tickCloneCharge(held, now = this.lastUpdateNow || 0) { return tickCloneCharge(this, held, now); }
+  placeShadowClone(x, y, now = this.lastUpdateNow || 0) { return placeShadowClone(this, x, y, now); }
+  cloneAimArmed(now = this.lastUpdateNow || 0) { return cloneAimArmed(this, now); }
+  cloneAimPoint() { return cloneAimPoint(this); }
+  steerCloneCharge(input) { return steerCloneCharge(this, input); }
+  cloneAimFrom(at) { return cloneAimFrom(this, at); }
+  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false) { return cloneSwing(this, profile, dir, now, scale, arc, bonusScale, echoed); }
+  cloneEchoesNow(host, now = this.lastUpdateNow || 0) { return cloneEchoesNow(this, host, now); }
+  cloneEchoShot(shot, now = this.lastUpdateNow || 0) { return cloneEchoShot(this, shot, now); }
   // Release 309 (Tim: "we can click on a monster... and then that'll just be the targeting... our blasts and attacks and swings
   // will go towards the... monster that we clicked... until we click on another monster"; "rift step will still go in the
   // direction that you're pointing"). Tapping a creature locks it; while it lives and stays near, swings aim at it when it is
@@ -13026,15 +12616,10 @@ export class Game {
   }
   useUpgradeSphere(kind){const key=kind==='armor'?'armorSphere':'weaponSphere',armor=kind==='armor'?this.save.equipment.armor:null,cap=armor?8:12,now=armor?(armor.power||0):(this.save.weaponLevel||0);if(!(this.save.materials[key]>0)||(kind==='armor'&&!armor))return false;if(now>=cap){this.message=`The ${armor?'armor':'weapon'} is already past what a sphere can add.`;return false}/* release 736 (review F12): a sphere never lowers gear (it capped a +12 weapon at +8) and is kept when it cannot help */this.save.materials[key]--;if(armor)armor.power=now+1;else{this.save.weaponLevel=now+1;this.player.weaponLevel=this.save.weaponLevel}this.message=`${kind==='armor'?'Armor':'Weapon'} sphere fused. The upgrade is permanent.`;this.sync();return true}
   upgradeEquipmentSlot(slot){const result=upgradeEquipment(this.save,slot);this.message=result.message;if(result.ok){syncCharacterStats(this.save);this.player.maxStamina=this.save.maxStamina;this.sync()}return result}
-  activateApertureSkill(id = this.save.magicSkills?.selected) {
-    const before={x:this.player.x,y:this.player.y,shots:this.projectiles.length,effects:this.effects.length};
-    const result = this.activateApertureSkillEffect(id);
-    if (result) { const now=this.lastUpdateNow||0;this.player.castUntil=now+ACTION_MOTION.castMs;this.cancelConsumeVisual('cast');this.cancelAttackPresentation(now);this.cancelFists(now);/* 2026-11-13: so does a cast */this.recordCastVisual(id,before,'activate');
-      edgeArm(this, CASTABLES[`skill:${id}`]?.attr || null); } // Arcane Edge (Tim, 2026-11-19): a skill used arms it with its own element, and nothing else of the on-cast passives. Rift Step answers true only for a step taken (arming its aim returns false), so it arms once a step
-    return result;
-  }
-  activateApertureSkillEffect(id=this.save.magicSkills?.selected){if(this.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=this.lastUpdateNow||0,target=this._riftTarget;this._riftTarget=null;if(!target&&this._riftArm)return this.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target&&this.riftAimArmed()){const P=this.riftAimPreview(now,true);this.riftAim=null;if(P?.ok){const ok=riftStepAimed(this,now,P,P.air);if(ok)this.riftFlashAt=now;return ok}}/* RIFT_AIM_PLAY: a tap while armed steps to the reticle */if(!target)this.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepAimed(this,now,target,target.air):riftStep(this,now);/* RIFT_AIM_PLAY: the player's aim (any direction, into the air) */if(ok)this.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(this.save)){this.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(this.save,'quickening')){this.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(this.save,id),state=this.save.magicSkills;if(!skill||!rank){this.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(this.save):0;if(aerial&&(this.aerialCasts||0)>=skill.airCasts){this.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){this.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(this.save,id)*(1+armorGlyphBonus(this.save).spellDuration)*skillGlyphMods(this.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */const cd=this.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */this.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:this.player.x,y:this.player.y,area:this.area,areaId:this.areaId()};this.message=`${skill.name} answers for ${state.active.remaining}s.`;this.sync();return true}
-  skillCooldown(id){const skill=APERTURE_SKILLS[id];return skill.cooldown*(1-pairingMods(this.save).cooldown)*(1-armorGlyphBonus(this.save).spellCooldown)*skillGlyphMods(this.save,id).cooldown}
+  // Aperture skills (Rift Step, Aerial Step, the forms) and their cooldown: src/spell-skills.ts (spells split, part 3).
+  activateApertureSkill(id = this.save.magicSkills?.selected) { return activateApertureSkill(this, id); }
+  activateApertureSkillEffect(id = this.save.magicSkills?.selected) { return activateApertureSkillEffect(this, id); }
+  skillCooldown(id) { return skillCooldown(this, id); }
   allocate(s) {
     if (!this.save.statPoints || !Object.hasOwn(this.save.stats, s))
       return false;
@@ -13730,7 +13315,7 @@ export class Game {
         if (!unharmablePerson(e)) this.defeatEnemy(e);
       },
       (fx, e) => ((fx.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, fx.damage, { echo: !!fx.echo }, now) : fx.damage) + (fx.imbue > 0 && !unharmablePerson(e) ? (imbueSpark(this, e.x + .5, e.y + .45, now), Math.round(fx.imbue)) : 0)) * (fx.echo || fx.afterimage ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a blow that is not a new hit (an Echo's pulse, an afterimage's slam) takes it here; a hit takes it in landHit (passiveHit) // release 335: a spell's pulses keep the glyphs it was cast with; Imbue Weapon: a punch's or tool blow's magic share
-      (fx, e, dealt, actual) => { if (fx.kneecap && !fx.hostile) this.crippleFoe(e, fx.kneecap.stacks, fx.kneecap.power); /* Kneecapper's intense Cripple (cripple-spells.ts) */ if (fx.brawler && !fx.hostile && fx.stun > 0 && !unharmablePerson(e)) this.hitStopConnect(now, "stagger", [e], { stun: fx.stun }); /* hitstop-actors.ts: a hard-staggering blow (Hammerfall, its clap, a charged Iron Fist) pauses the Wayfarer and each foe it strikes */ this.astralPlayerHit(e,actual); if (!fx.hostile && !unharmablePerson(e) && actual > 0 && (fx.kind === "gravity-well" || fx.clap)) this.pullBuild(e, actual, now); /* Encumbered: the Gravity Well (and the perfect Orbit Volley's vortex) and the Hammerfall's clap pull */ if (fx.brawler && !fx.echo) this.frenzyBlow(e); /* balance pack (C10): so is a punch */ if (fx.healShare && actual > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + Math.min(dealt, actual / WAYFARER_DAMAGE.scale) * fx.healShare); /* the heal keeps the unscaled blow */ /* release 493: Shadow Boxing heals from punches */ if (fx.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, dealt, { echo: !!fx.echo, origin: { x: fx.x, y: fx.y }, pulled: fx.kind === "gravity-well" || !!fx.clap }); if (actual > 0) this.tesseractHitHeal(fx.glyphHost === "spell" || fx.damageType === "magic" ? "spell" : "melee", now, e); } if (fx.glyphHost === "spell" && !fx.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!fx.hostile && !fx.echo && !fx.afterimage) this.landHit(e, actual, now, fx); /* on-hit Echoes (never the Spinosaur's afterimage: an Echo's own slam) */ },
+      (fx, e, dealt, actual) => { if (fx.kneecap && !fx.hostile) this.crippleFoe(e, fx.kneecap.stacks, fx.kneecap.power); /* Kneecapper's intense Cripple (cripple-spells.ts) */ if (fx.cripple && !fx.hostile && fx.cripple.laid < fx.cripple.foes && this.miteFoeOk(e) && this.crippleFoe(e, fx.cripple.stacks, fx.cripple.power) > 0) fx.cripple.laid++; /* a Cripple Vortex pulse's stacks (spell-cast.ts vortexPulse) */ if (fx.brawler && !fx.hostile && fx.stun > 0 && !unharmablePerson(e)) this.hitStopConnect(now, "stagger", [e], { stun: fx.stun }); /* hitstop-actors.ts: a hard-staggering blow (Hammerfall, its clap, a charged Iron Fist) pauses the Wayfarer and each foe it strikes */ this.astralPlayerHit(e,actual); if (!fx.hostile && !unharmablePerson(e) && actual > 0 && (fx.kind === "gravity-well" || fx.clap)) this.pullBuild(e, actual, now); /* Encumbered: the Gravity Well (and the perfect Orbit Volley's vortex) and the Hammerfall's clap pull */ if (fx.brawler && !fx.echo) this.frenzyBlow(e); /* balance pack (C10): so is a punch */ if (fx.healShare && actual > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + Math.min(dealt, actual / WAYFARER_DAMAGE.scale) * fx.healShare); /* the heal keeps the unscaled blow */ /* release 493: Shadow Boxing heals from punches */ if (fx.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, dealt, { echo: !!fx.echo, origin: { x: fx.x, y: fx.y }, pulled: fx.kind === "gravity-well" || !!fx.clap }); if (actual > 0) this.tesseractHitHeal(fx.glyphHost === "spell" || fx.damageType === "magic" ? "spell" : "melee", now, e); } if (fx.glyphHost === "spell" && !fx.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!fx.hostile && !fx.echo && !fx.afterimage) this.landHit(e, actual, now, fx); /* on-hit Echoes (never the Spinosaur's afterimage: an Echo's own slam) */ },
       wayfarerDamage, // Tim 2026-11-11: spell pulses, blasts and punches land at WAYFARER_DAMAGE.scale (hostile effects are skipped)
       (fx, e) => this.clapClear(fx, e), // the awakened Hammerfall's clap strikes only foes it can see from its centre line
     );

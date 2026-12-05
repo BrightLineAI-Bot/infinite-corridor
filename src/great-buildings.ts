@@ -24,6 +24,10 @@ export const BUILDINGS = {
   chance: .09, minRing: 4,
   machine: ["glasslands", "biomech", "emberlands", "ashfields", "crystal", "obsidian", "alien"], // apartments stand here
   apartmentShare: .3, // elsewhere, this share are apartments and the rest keeps
+  // The Lantern Wards (landscape.ts WARDS, landscape version 34; Tim's list: "living cities (towers, sky-bridges, enterable buildings)"):
+  // in a section of the wards a great building stands this often (in place of `chance`) and is always an apartment block, the city's
+  // buildings you can go into. Only ground first seen at version 34 is in the wards, so no older section's roll changes.
+  wards: { region: "wards", chance: .45, style: "apartment", clear: 2 },
   breach: .35, // share with a broken back, a second way in
   // Tim: "you should be able to get on the roofs of these buildings, not all of them, but some of them... sections of the roof
   // ... crumbling... get on top of the roof and look out... you can hop off... if you don't have the drone... you'll die".
@@ -92,8 +96,9 @@ export const buildingFloorId = (base, floor) => `${base}:f${floor}`;
 export function buildingHere(seed, rx, ry, region) {
   if (Math.abs(rx) + Math.abs(ry) < BUILDINGS.minRing) return null;
   const h = (k) => (hashSeed(`${seed}:great-building:v1:${rx}:${ry}:${k}`) % 10000) / 10000;
-  if (h("roll") >= BUILDINGS.chance) return null;
-  const style = BUILDINGS.machine.includes(region?.type) || h("style") < BUILDINGS.apartmentShare ? "apartment" : "keep", S = BUILDINGS.styles[style];
+  const city = region?.type === BUILDINGS.wards.region; // the Lantern Wards: more often, and always apartments
+  if (h("roll") >= (city ? BUILDINGS.wards.chance : BUILDINGS.chance)) return null;
+  const style = city ? BUILDINGS.wards.style : BUILDINGS.machine.includes(region?.type) || h("style") < BUILDINGS.apartmentShare ? "apartment" : "keep", S = BUILDINGS.styles[style];
   return { style, floors: S.floors[0] + Math.floor(h("floors") * (S.floors[1] - S.floors[0] + 1)) };
 }
 
@@ -171,7 +176,10 @@ export function placeBuildingV2(map, seed, rx, ry, plan, exitsOpen, doorOk = nul
   const lane = (x, y) => (near(ex.north, x) && y <= 16) || (near(ex.south, x) && y >= 16) || (near(ex.west, y) && x <= 16) || (near(ex.east, y) && x >= 16) || (Math.abs(y - 16) <= 1 && (between(x, ex.north) || between(x, ex.south))) || (Math.abs(x - 16) <= 1 && (between(y, ex.west) || between(y, ex.east))) || (x >= 13 && x <= 19 && y >= 13 && y <= 19);
   const objAt = (x, y) => (map.objects || []).some((o) => !o.decor && !o.environmental && !CLEAR_OBJECTS.has(o.kind) && Math.round(o.x) === x && Math.round(o.y) === y);
   const natural = (t) => !!t && !t.structure && !t.buildingId && !t.canopy && !t.keep && !t.greatBuilding && !WET.test(t.kind || "") && !(t.environment && t.environment !== "tree") && (t.elev || 0) <= 2;
-  const ground = (x, y) => natural(map.tiles[I(x, y)]) && !lane(x, y) && !objAt(x, y);
+  // the Lantern Wards (landscape.ts applyWards, version 34): a building stands `BUILDINGS.wards.clear` tiles off a lantern tower or a
+  // sky-bridge, so it never walls in a tower's foot or the street a climb starts from (only a wards map has `cityTowers`)
+  const C = BUILDINGS.wards.clear, city = map.cityTowers ? (x, y) => { for (let b = -C; b <= C; b++) for (let a = -C; a <= C; a++) { const t = map.tiles[I(x + a, y + b)]; if (x + a >= 0 && x + a < 32 && t && (t.cityTower || t.citySpan)) return true; } return false; } : () => false;
+  const ground = (x, y) => natural(map.tiles[I(x, y)]) && !lane(x, y) && !objAt(x, y) && !city(x, y);
   const open = (x, y) => { const t = map.tiles[I(x, y)]; return natural(t) && !t.blocked && !t.slope && !(t.elev > 0) && !objAt(x, y); };
   const h = (k) => hashSeed(`${seed}:great-building-spot:v2:${rx}:${ry}:${k}`), R = BUILDINGS.roof, shape = plan.shape || "rect";
   let tries = 0, doorMiss = 0;

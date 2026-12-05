@@ -74,7 +74,7 @@ test('Aerial Step is a discipline at Aperture 6 for one point, with no prerequis
   // the Arcanum draws it (main.ts), and the Game casts it
   const main = readFileSync('src/main.ts', 'utf8');
   assert.match(main, /bid==='motion'&&aerialDiscipline\(save\)/); assert.match(main, /act:\(\)=>learnAerialStep\(save\)/); assert.match(main, /b\.caps\.map\(c=>capstoneOf\(save,c\)\)/);
-  assert.match(readFileSync('src/game.ts', 'utf8'), /if\(id==='aerial-step'&&aerialStepBlocked\(this\.save\)\)/);
+  assert.match(readFileSync('src/spell-skills.ts', 'utf8'), /if\(id==='aerial-step'&&aerialStepBlocked\(game\.save\)\)/);
 });
 
 test('Rift Step keeps its gate (Aperture 18) in Exploration, as in Classic', () => {
@@ -135,7 +135,7 @@ test('weapons are never gated: the Iron Fists, Hammerfall and Great Sweep drop i
 });
 
 test('Classic is unchanged: today\'s tables byte for byte, every gate as before, and a Classic journey reads only today\'s rules', () => {
-  assert.equal(hash([SPELLS, APERTURE_SKILLS, BRANCHES, ALT_PASSIVES]), '3119cbf1340e4520', 'the spell, discipline and constellation tables'); // 2026-12-02: Glyph Mine's constellation text says the next spell sets its sigils off. 2026-11-29: + Cripple Vortex and Kneecapper (cripple-spells.ts); Essence Walk's text names its stamina-cast power; Ember Form's description names its melee share (the Might rework)
+  assert.equal(hash([SPELLS, APERTURE_SKILLS, BRANCHES, ALT_PASSIVES]), '2577da076f7ee5a2', 'the spell, discipline and constellation tables'); // 2026-12-05: spell boosts (Orbit Volley's text 350%, Stillpoint's and Gravity Well's pulses, Cripple Vortex's text) // 2026-12-02: Glyph Mine's constellation text says the next spell sets its sigils off. 2026-11-29: + Cripple Vortex and Kneecapper (cripple-spells.ts); Essence Walk's text names its stamina-cast power; Ember Form's description names its melee share (the Might rework)
   for (const s of [freshSave(), classicSave(), migrateSave(JSON.parse(JSON.stringify(freshSave())))]) {
     assert.ok(!exploring(s));
     for (const id of ['cinder-dart', ...LATER]) assert.ok(spellOpen(s, id), id);

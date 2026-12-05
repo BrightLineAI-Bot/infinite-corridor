@@ -3,11 +3,15 @@
 For a fresh agent picking up Infinite Corridor. Workflow, commands and the release checklist are in `AGENTS.md`; code-level detail per release is in `docs/HERMES_PROJECT_FIELD_GUIDE.md` (the release sections at the top). Last updated 2026-11-07.
 
 
+## Standing decision: Cripple Vortex stays as tuned in r1177 — Tim, 2026-12-05
+
+Cripple Vortex keeps `CRIPPLE_VORTEX.perStack` at .075 and its stagger about once a second. Its base damage is low, so the stacking is what makes it worth taking; do not trim it.
+
 ## Standing decision: splitting game.ts by turn — Tim, 2026-12-05
 
 `src/game.ts` is being broken into modules one area at a time, each split behaviour-identical (no gameplay, balance, save or presentation change, proved with a before/after identity harness, as the tools split and the spells split were):
-- Spells and skills: in progress (part 1, the cast pipeline, is `src/spell-cast.ts`; part 2, Power Aegis and the brawler spells' runtime, is `src/spell-aegis.ts`; part 3, the Shadow Clone, slot buttons and Aperture skills, follows).
-- The next region (world/Atlas) turn: move the Atlas out of `game.ts` into its own module as part of that turn.
+- Spells and skills: done in three parts: the cast pipeline is `src/spell-cast.ts`; Power Aegis and the brawler spells' runtime are `src/spell-aegis.ts`; the Shadow Clone and the spell-state queries are `src/spell-clone.ts`; the slot buttons, Aperture skills, Rift Step's aim and Aerial Step's catch are `src/spell-skills.ts`. `spellPower` stays in `game.ts` with the weapon and tool bonus maths, as do `updateEffects`, the update loop's hooks and the queued glyph timers that fire the clone's Echo copies.
+- The Atlas (region turn): in progress. Part 1 is `src/atlas.ts`: the Atlas's travel and waypoints (Wayglass travel, Return home, Stuck?, the Crossing Sigil, Waystone warp with its Wayglass-list entries, and the dungeon Atlas's door waypoints and doorway crossings). Still in `game.ts`, for later parts: the dungeon Atlas's reveal and charting, the Upwell lookout and seed hunt, the Atlas probes main.ts reads, and last the section's `save.atlas` record written in `loadArea` (it holds every generator's version pin, so move it only when no branch is adding a pin). The Atlas Stone is a weapon and stays for a weapons split. The Atlas drawing itself is in `main.ts` and `atlas-view.ts`.
 - The next narrative (questing) turn: move the questing code (quests, threads' game hooks, quest tracking) out of `game.ts` into its own module as part of that turn.
 
 ## Verified r853 production and cloud preflight — 2026-11-09

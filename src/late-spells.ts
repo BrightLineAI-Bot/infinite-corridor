@@ -22,7 +22,18 @@
 // spawn where the shadow is when you pick up your finger"): a press sets the shadow `near` you; holding the button carries it
 // outward at `grow` tiles a second (after `tapGrace` seconds, so a tap is the shortest hold) up to `distance`; letting go
 // settles the clone there. `placeRange` stays the farthest a placement may reach.
+import { GLYPHS, echoPlan } from "./glyphs.ts";
 export const SHADOW_CLONE = { distance: 5, placeRange: 5, share: .5, blockedFor: 1, near: 1, grow: 6, tapGrace: .12 };
+// Echo in the Shadow Clone's own sockets (spell fixes, Tim 2026-12-05: "make the clone's casts/swings honour Echo as the
+// player's do (bounded)"): each of the cast clone's swings and tool shots is followed by an echo of it from where the clone then
+// stands, as her own are by an Echo in her weapon or tool: after that host's Echo delay (glyphs.ts GLYPHS.echo.echo: a swing's
+// 250 ms, a shot's 150 ms), at the Echo's spell share (echoPlan: 50%, 75% with two Echo glyphs, all of it with Afterimage) of
+// the clone's blow. One echo a blow (a spell's plan has one copy), never an echo of an echo; nothing for a Shadow Boxing echo or
+// a Marginalia shadow. Returns [{ delay ms, share }] or null. Pure.
+export function cloneEchoes(loadout, host) {
+  const plan = loadout ? echoPlan(loadout) : null; if (!plan) return null;
+  const d = Number(GLYPHS.echo.echo[host]?.[0]) || 0; return plan.copies.map((c, i) => ({ delay: d * (i + 1), share: c.share }));
+}
 // CLONE_AIM (Tim, 2026-12-02: Shadow Clone "doesn't let you aim in any direction"; it aims as Rift Step does): while the button
 // is held, a drag from it points where the shadow travels (`dragPx` CSS px is the full distance; under `dragDead` px is no drag);
 // a hold of `hold` seconds or more with no drag arms the tap for `window` seconds (the release-365 tap, unreachable since 417):

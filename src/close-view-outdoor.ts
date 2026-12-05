@@ -124,11 +124,16 @@ export const OUTDOOR = f({
     rainforest: f({ zenith: [64, 128, 170], horizon: [208, 226, 206], haze: [176, 204, 178], ridge: [70, 108, 82], ridgeH: .13, rough: 1,
       sun: [255, 240, 196], sunAz: 210, sunEl: 40, sunK: .6, ambient: [.5, .6, .52], clouds: .55, grade: [.99, 1.03, .97, 1.02],
       crown: [40, 104, 44], bark: [86, 70, 48], frost: 0 }),
+    // the Lantern Wards (landscape 34): a long violet dusk over a lit city, the horizon glowing amber with its lanterns, the first stars out,
+    // a low rose sun, and a tall broken far line of towers
+    lantern: f({ stars: .45, zenith: [42, 36, 92], horizon: [246, 178, 132], haze: [204, 140, 140], ridge: [76, 44, 66], ridgeH: .14, rough: 1,
+      sun: [255, 196, 170], sunAz: 200, sunEl: 12, sunK: .55, ambient: [.58, .5, .6], clouds: .2, grade: [1.04, .98, 1.02, 1.03],
+      crown: [56, 104, 60], bark: [86, 60, 50], frost: 0 }),
   }),
   // which sky a section's ground takes (its landscape biome or region ground; else its most common tile)
   skyOf: f({ desert: "desert", mountains: "cold", frost: "cold", coast: "sea", sea: "sea", isles: "sea", lake: "temperate", swamp: "fen", blight: "fen",
     alien: "wild", castle: "temperate", forest: "temperate", jungle: "temperate", savanna: "desert", salt: "desert", pillars: "desert", lunar: "moon",
-    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
+    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", wards: "lantern", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
     petrified: "waste", reef: "sea", snowField: "cold", glass: "waste", ash: "waste", ember: "waste" }),
   // Sky moods (Tim, 2026-11-11: "We can have sunset, we can have sunrise, we can have night sky, we can have clouds. We can have
   // stormy, overcast."). A mood is laid over the region's sky, not instead of it: each biome colour is scaled by `light` and
@@ -162,7 +167,7 @@ export const OUTDOOR = f({
   lightning: f({ slot: 2600, chance: .45, flicker: f([110, .65, 70]), lift: .25 }),
   // surface classes for the ground detail (the shader's outdoorDetail): the first pattern a tile's kind matches
   surfaces: f([
-    f(["grass", /grass|moss|forest|jungle|meadow|savanna|fen|bog|loam|refuge|canopyLeaf|fringe|mat$/i]),
+    f(["grass", /grass|moss|forest|jungle|meadow|savanna|fen|bog|loam|refuge|canopyLeaf|fringe|mat$|^cityBloom$/i]), // (the Lantern Wards' flower beds)
     f(["sand", /sand|dune|beach|salt|mesa|desert|pillarGround|reefFlat|ashDrift|sulfurCrust/i]),
     f(["snow", /snow|ice|frost|peak|sinter|seaIce|firn|serac/i]),
     f(["rock", /rock|crag|stone|trail|basalt|rim|slope|crater|shale|moon|hoodoo|regolith|ejecta|rille|ribCrest|marrowGutter|cinderPlain|cinderCone|scoriaLevee|pahoehoe|crustBridge/i]),
@@ -181,6 +186,8 @@ export const OUTDOOR = f({
     f({ test: /^crag$/, h: 1.3, jitter: .7, perLevel: .18, mat: 0, inset: .04, taper: .12 }),
     f({ test: /^karstSpire$/, h: 2.4, jitter: .7, perLevel: .1, mat: 0, inset: .16, taper: .72 }), // the Karst Jungle: a bare fluted limestone pinnacle on a crown
     f({ test: /^stranglerFig$/, h: 1.9, jitter: .4, mat: 5, inset: .26, taper: .25 }), // and a strangler fig's cage of roots
+    f({ test: /^cityLamp$/, h: 1.7, jitter: .1, mat: 1, inset: .38, taper: .2 }), // the Lantern Wards: a lantern on its post
+    f({ test: /^cityFountain$/, h: .45, jitter: .05, mat: 1, inset: .04, taper: .05 }), // and a fountain's basin
     f({ test: /Spire$|Cluster$|Stack$/, h: 2.1, jitter: .8, mat: 2, inset: .14, taper: .7 }),
     f({ test: /^fallenMonolith$/, h: .7, jitter: .1, mat: 3, inset: .1, taper: .05 }),
     f({ test: /Monolith$/, h: 2.8, jitter: .2, mat: 3, inset: .12, taper: .08 }),
@@ -620,7 +627,7 @@ export function outdoorSurfaceZ(R, x, y) {
 // face, 2 a pit's wall, 3 a pit's floor). Each tile's top, and a face down every edge where it stands above its neighbour
 // (or the section's edge, down to the ground beyond). Pure.
 // A great tree's branch or leaf pad: it floats, held by a limb from the trunk, with nothing under it. Pure.
-export const outdoorFloating = (t) => !!t && (t.canopy === true && t.kind !== "canopyTrunk" || t.towerStep === true || t.karstSpan === true && t.kind === "lianaSkyBridge") && !t.blocked && (Number(t.elev) || 0) > 0; // a tall tower's steps float too (tall-towers.ts); and a liana bridge between karst towers (landscape.ts KARST_V33)
+export const outdoorFloating = (t) => !!t && (t.canopy === true && t.kind !== "canopyTrunk" || t.towerStep === true || t.karstSpan === true && t.kind === "lianaSkyBridge" || t.citySpan === true && t.kind === "citySkyBridge") && !t.blocked && (Number(t.elev) || 0) > 0; // a tall tower's steps float too (tall-towers.ts); and a liana bridge between karst towers (landscape.ts KARST_V33)
 export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   if (!R) return { data: new Float32Array(0), verts: 0 }; const { w, h, top, ramp, corner } = R, tiles = map.tiles || [], W = w + 1, Tr = OUTDOOR.terrain, TT = R.tower?.any ? R.tower.level : null, towerFace = TT ? OUTDOOR.towering.face.minDrop : 0;
   if (w * h > Tr.maxTiles) return { data: new Float32Array(0), verts: 0 };
@@ -649,6 +656,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
     const dk = Tr.deck, bark = col.map((v) => v * .78), under = [a, b, c, d].map((p) => [p[0], p[1], p[2] - dk]);
     put(under[0], 0, 0, -1, bark, 1); put(under[2], 0, 0, -1, bark, 1); put(under[1], 0, 0, -1, bark, 1); put(under[0], 0, 0, -1, bark, 1); put(under[3], 0, 0, -1, bark, 1); put(under[2], 0, 0, -1, bark, 1);
     const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5);
+    if (t?.citySpan && t.kind === "citySkyBridge") { const z = (a[2] + b[2] + c[2] + d[2]) / 4 + Tr.rail, Y = t.bridgeAxis === "y"; for (const o of [.06, .94]) limb(Y ? [x + o, y, z] : [x, y + o, z], Y ? [x + o, y + 1, z] : [x + 1, y + o, z], Tr.railR * 1.6, Tr.railR * 1.6, col.map((v) => Math.min(1, v * 1.1))); return; } // a lantern tower's sky-bridge (landscape.ts WARDS): no limb; a stone balustrade along each side
     if (t?.karstSpan && t.kind === "lianaSkyBridge") { if (t.karstRail) { const z = (a[2] + b[2] + c[2] + d[2]) / 4 + Tr.rail, Y = t.bridgeAxis === "y"; for (const o of [.06, .94]) limb(Y ? [x + o, y, z] : [x, y + o, z], Y ? [x + o, y + 1, z] : [x + 1, y + o, z], Tr.railR, Tr.railR, bark); } return; } // a liana bridge hangs from the towers: no limb; a railed one has a rope along each side
     let best = -1, bd = Infinity; for (const j of trunks) { const d2 = (j % w + .5 - x - .5) ** 2 + (Math.floor(j / w) + .5 - y - .5) ** 2; if (d2 < bd) { bd = d2; best = j; } }
     if (best < 0 || Math.sqrt(bd) > Tr.limbReach) return;

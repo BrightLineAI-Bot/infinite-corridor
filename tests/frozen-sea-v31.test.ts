@@ -32,7 +32,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 48; x < 400 && n < 14; x += 3) for (let y = 48; y < 400 && n < 14; y += 5) { const r = sectionRegion(seed, x, y, 31); if (r.type !== 'floes' || r.hold < .5) continue; const m = make(x, y, 31, {}, seed); if (m.floes) { out.push({ seed, x, y, m }); n++; } } } return out; })();
 
 test('version 31 turns some far Frostlands and lake country into a frozen sea, about 1.5-5% of far sections; every other region, the heartland and the near world keep their version 30 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 33); assert.deepEqual(Object.keys(REGIONS_V31.chance), ['frost', 'lakes']); assert.equal(REGIONS_V31.minRing, 48); assert.equal(REGIONS_V31.to, 'floes');
+  assert.equal(LANDSCAPE_VERSION, 34); assert.deepEqual(Object.keys(REGIONS_V31.chance), ['frost', 'lakes']); assert.equal(REGIONS_V31.minRing, 48); assert.equal(REGIONS_V31.to, 'floes');
   assert.ok(REGIONS_V31.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, floes = 0, from = 0, turned = 0;
@@ -158,7 +158,7 @@ test('world coherence through the game on many seeds (WG-02, WG-08): every land 
   let loaded = 0, creatures = 0;
   for (const seed of ['FLOE31', 'WG-F1', 'WG-F2', 'WG-F3', 'WG-F4', 'WG-F5']) { let n = 0;
     for (let x = 49; x < 500 && n < 3; x += 7) for (let y = 51; y < 500 && n < 3; y += 9) { if (sectionRegion(seed, x, y, 31).type !== 'floes' || sectionRegion(seed, x, y, 31).hold < .5) continue;
-      const { g, s } = visit(seed, x, y); if (!g.map.floes || g.map.tiles.some((t) => t.pentagon)) continue; n++; /* a Pentagon's roof (pentagon.ts) joins its own sections, as on any land */ loaded++; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 33);
+      const { g, s } = visit(seed, x, y); if (!g.map.floes || g.map.tiles.some((t) => t.pentagon)) continue; n++; /* a Pentagon's roof (pentagon.ts) joins its own sections, as on any land */ loaded++; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 34);
       const ex = g.map.exits, lands = [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]].filter(([ax, ay]) => walk(g.map.tiles[idx(ax, ay)]) && !DEEP_WATER.includes(g.map.tiles[idx(ax, ay)].kind));
       const hub = reach(g.map, 16, 16); for (const a of lands) { assert.ok(hub[idx(...a)], `${seed} ${x},${y}: exit ${a} from the plaza`); const r = reach(g.map, ...a); for (const b of lands) assert.ok(r[idx(...b)], `${seed} ${x},${y}: exit ${a} to exit ${b}`); }
       for (const o of g.map.objects.filter((q) => String(q.id).startsWith('floes-cache'))) assert.ok(hub[idx(o.x, o.y)], `${seed} ${x},${y}: the cache from the plaza`);
@@ -183,7 +183,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
   for (const { seed, x, y, m } of sections().slice(0, 8)) assert.equal(fp(make(x, y, 31, {}, seed)), fp(m), `${x},${y}`);
   const { x, y, seed } = sections()[1], one = visit(seed, x, y), two = visit(seed, x, y);
   assert.equal(JSON.stringify(one.g.map.tiles), JSON.stringify(two.g.map.tiles)); assert.deepEqual(one.g.map.objects.map((o) => o.id), two.g.map.objects.map((o) => o.id));
-  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 33); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'floes'));
+  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 34); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'floes'));
   assert.equal(one.s.schemaVersion ?? 14, 14);
   const h = make(x, y, 31, { hamlet: true }, seed); assert.ok(h.tiles.some((t) => t.landscape === 'floes')); assert.ok(h.tiles.filter((t) => t.landscape === 'floes').every((t) => !t.elev && !t.blocked));
   assert.ok(!h.objects.some((o) => String(o.id).startsWith('floes-')));
@@ -197,7 +197,7 @@ test('older ground regenerates byte for byte: sections fingerprinted on main (c3
 test('in the game: ground first seen at version 30 keeps its version 30 ground; new ground pins 31', () => {
   const { x, y, seed } = sections()[0], old = visit(seed, x, y, { [`${x},${y}`]: { landscapeVersion: 30 } });
   assert.equal(old.s.atlas[`${x},${y}`].landscapeVersion, 30); assert.ok(!old.g.map.tiles.some((t) => t.landscape === 'floes'), 'no frozen sea on version 30 ground');
-  const now = visit(seed, x, y); assert.equal(now.s.atlas[`${x},${y}`].landscapeVersion, 33); assert.ok(now.g.map.tiles.some((q) => q.landscape === 'floes'));
+  const now = visit(seed, x, y); assert.equal(now.s.atlas[`${x},${y}`].landscapeVersion, 34); assert.ok(now.g.map.tiles.some((q) => q.landscape === 'floes'));
 });
 
 test('Close View: a polar dusk over a flat far line of ice; the ice reads as snow and ice, the leads as water, the blades stand up as ice', () => {
