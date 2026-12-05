@@ -410,7 +410,8 @@ test('the cadence (2.7), simulated now that every route is live: the numbers, ag
 
 test('wired: no new module; the game reports every deed; no model names', () => {
   const game = readFileSync('src/game.ts', 'utf8');
-  for (const m of [/this\.questKill\(e\)/, /questPlaceCleared\("skyland"/, /questHome\(this\.save, v\.id\)/, /on: "salvage", with: toolKey/, /this\.questArea\(area\)/, /foe\.aegisTurned = true/, /o\.kind === "questToken"\) return this\.questTokenAct\(o\)/, /rosterGuardianKind\(/]) assert.match(game, m);
+  for (const m of [/this\.questKill\(e\)/, /questPlaceCleared\("skyland"/, /questHome\(this\.save, v\.id\)/, /on: "salvage", with: toolKey/, /this\.questArea\(area\)/, /o\.kind === "questToken"\) return this\.questTokenAct\(o\)/, /rosterGuardianKind\(/]) assert.match(game, m);
+  assert.match(readFileSync('src/spell-aegis.ts', 'utf8'), /foe\.aegisTurned = true/); // spells split part 2: parryBlow moved to spell-aegis.ts
   for (const f of ['src/quests.ts', 'src/quest-places.ts', 'src/world-finds.ts']) assert.ok(!/claude|opus|sonnet|fable/i.test(readFileSync(f, 'utf8')), f);
   assert.ok(ensureQuests(freshSave())); assert.ok(questLeadCount(freshSave()) === 0); assert.ok(THREAD_BANDS.beyond);
 });
