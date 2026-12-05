@@ -198,7 +198,7 @@ import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCur
 import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
-import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName } from "./hometowns.ts";
+import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome } from "./hometowns.ts";
 import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, chooseRescueSite, guardKind, guardId, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.ts"; // the Triceratops hatchling
 const HATCH_SPOTS = Object.freeze([[-1, 0], [-1, .6], [-1, -.6], [0, 1], [0, -1], [1, 0], [-1.6, 0], [0, 1.6]]); // where the hatchling comes out beside the Wayfarer (tiles; mirrored to her facing)
 import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts";
@@ -6247,8 +6247,30 @@ export class Game {
   wayglassNear(usable = true) {
     if (this.area !== "overworld") return null;
     let f = null, d = WAYGLASS_ZONE.reach;
-    for (const o of this.map.objects || []) { if (!WAYGLASS_ZONE.kinds.includes(o.kind)) continue; const n = Math.hypot(o.x - this.player.x, o.y - this.player.y); if (n < d && (!usable || validActions(o, this.save).length)) { f = o; d = n; } }
+    for (const o of this.map.objects || []) { if (!WAYGLASS_ZONE.kinds.includes(o.kind)) continue; const n = Math.hypot(o.x - this.player.x, o.y - this.player.y); if (n < d && (!usable || validActions(o, this.save).length || this.wayglassHome(o))) { f = o; d = n; } } // a lit town Wayglass that can be made home still answers
     return f;
+  }
+  // Make home at the Wayglass (Tim, 2026-12-05: "add it to the Wayglass too"): the lit Wayglass of a Listener town (or Ember
+  // Refuge's, should it ever have one) that is not home yet offers "Make <town> my home"; { key, name } or null.
+  wayglassHome(o) {
+    if (this.area !== "overworld" || o?.kind !== "checkpoint") return null;
+    const key = `${this.rx},${this.ry}`; if (!homeCandidate(this.save, key) || homeKey(this.save) === key || !this.save.checkpoints?.[key]) return null;
+    return { key, name: townAt(this.save, this.rx, this.ry)?.name || "Ember Refuge" };
+  }
+  // Set home (hometowns.ts setHome: it refuses an unlit Wayglass) and move the Beast Hotel's door at once: it stands where you
+  // are when this section became home, and leaves this section when home went elsewhere (placeBeastHotel, as a load does).
+  makeHome(key) {
+    const r = setHome(this.save, key); this.message = r.message;
+    if (r.ok && this.area === "overworld" && this.map) this.placeBeastHotel();
+    return r;
+  }
+  // The Wayglass panel's "Make <town> my home" (main.ts): the Wayglass `id` within WAYGLASS_ZONE.reach, as Act found it.
+  makeHomeAtWayglass(id) {
+    const o = (this.map?.objects || []).find((q) => q.id === id && q.kind === "checkpoint");
+    if (!o || this.area !== "overworld" || Math.hypot(o.x - this.player.x, o.y - this.player.y) >= WAYGLASS_ZONE.reach) return { ok: false, message: (this.message = "Stand at the Wayglass to make this town your home.") };
+    const h = this.wayglassHome(o);
+    if (!h) return { ok: false, message: (this.message = homeKey(this.save) === `${this.rx},${this.ry}` ? `${homeName(this.save)} is already home.` : !this.save.checkpoints?.[`${this.rx},${this.ry}`] && homeCandidate(this.save, `${this.rx},${this.ry}`) ? "Light that town's Wayglass first." : "Only Ember Refuge or a town raised where a Listener fell can be home.") };
+    return this.makeHome(h.key);
   }
   // Roof report (Tim, 2026-11-04: a roof hatch "took several presses of Act"): on a great building's or compound's roof, what
   // Act reaches is measured from the tile under the feet (as movement reads it). Standing on the hatch or any of the 8 tiles round
@@ -6527,6 +6549,8 @@ export class Game {
       };
     this.talkVisual = { id: o.id, at: this.lastUpdateNow || 0 }; // presentation only: Close View townsfolk gesture as they are spoken to (close-view-folk.ts)
     if (o.kind === "checkpoint" && (action === "threatUp" || action === "threatDown")) return this.setThreatSigil(action === "threatUp" ? 1 : -1); // the Threat Sigil, at any Wayglass
+    if (o.kind === "checkpoint" && action === "makeHome") return this.makeHomeAtWayglass(o.id); // make home at the Wayglass
+    if (o.kind === "checkpoint" && !action && this.wayglassHome(o)) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name || "Wayglass"}: make ${this.wayglassHome(o).name} your home?`) }; } // a lit town Wayglass: Act opens the choice
     if (o.kind === "reliquary") return this.openReliquaryHere(o); // progression Phase 6
     if (o.kind === "beastHotelBed") return this.beastHotelVisit(o.mountId);
     if (o.kind === "hatchMama") return this.hatchMamaTalk(o); // the Triceratops hatchling's rescue (hatchling.ts)
@@ -6831,6 +6855,7 @@ export class Game {
       this.save.checkpoints[this.rx + "," + this.ry] =
         this.save.activeCheckpoint;
       this.noteWayglass(this.save.activeCheckpoint); // Waystone warp: the last Wayglass used
+      const home = this.wayglassHome(o); if (home) { this.message = `${this.message ? `${this.message} ` : ""}${home.name} can be your home now.`; r.message = this.message; this.interactionRequested = o.id; } // make home at the Wayglass: the choice opens as it is lit
     } else if (r.transition === "chest") {
       this.obtainDrop(o.rewardSource || "chest");
       if (this.area === "dungeon" && !this.map?.skyland) { const sk = this.grantSeedFind("dungeon", `${this.areaStateId()}:${o.id}`); if (sk) this.message = `${this.message} Among it lies a ${SEEDS[sk].name}.`; } // travel seeds (SEED_FINDS.dungeon)
@@ -7944,7 +7969,7 @@ export class Game {
       .filter((q) =>
         Math.hypot(q.x - x, q.y - y) < 0.9 &&
         Math.hypot(q.x - this.player.x, q.y - this.player.y) < 1.5 &&
-        validActions(q, this.save).length,
+        (validActions(q, this.save).length || this.wayglassHome(q)),
       )
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     if (!o) {

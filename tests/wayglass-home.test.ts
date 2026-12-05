@@ -1,0 +1,65 @@
+// Make home at the Wayglass (Tim, 2026-12-05: "add it to the Wayglass too"): a Listener town's lit Wayglass offers
+// "Make <town> my home" (Game.wayglassHome / makeHomeAtWayglass; main.ts openInteraction draws the button), not an ordinary
+// Wayglass and not a town that is already home. The Beast Hotel's door follows at once (Game.makeHome -> placeBeastHotel).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ensureHometowns, homeKey } from '../src/hometowns.ts';
+import { relayCoordinate } from '../src/relay-network.ts';
+import { Game } from '../src/game.ts';
+import { freshSave, migrateSave } from '../src/types.ts';
+
+const felled = () => { const s = freshSave(); s.seed = 'HOME'; s.relayNetwork = { version: 1, nodes: {}, fragments: 0, coordinate: relayCoordinate(s) }; s.farArray.listeners = 1; s.farArray.quiet = true; delete s.farArray.moves; delete s.farArray.atMouth; ensureHometowns(s); return s; };
+const atTown = () => {
+  const s = felled(), t = s.hometowns.towns[0], g = new Game(s, 0); g.rx = t.rx; g.ry = t.ry; g.loadArea('overworld');
+  const glass = g.map.objects.find((o) => o.kind === 'checkpoint'); Object.assign(g.player, { x: glass.x, y: glass.y + 1 });
+  return { s, t, g, glass, key: `${t.rx},${t.ry}` };
+};
+
+test('lighting a Listener town Wayglass opens the home choice; Act at it again does too', () => {
+  const { s, t, g, glass, key } = atTown();
+  assert.equal(g.wayglassHome(glass), null, 'not while unlit');
+  const lit = g.interact(); assert.ok(s.checkpoints[key], 'Act lights it as before'); assert.match(lit.message, new RegExp(`${t.name} can be your home now`));
+  assert.equal(g.interactionRequested, glass.id, 'the choice opens as it is lit');
+  assert.deepEqual(g.wayglassHome(glass), { key, name: t.name });
+  g.interactionRequested = null; const again = g.interact();
+  assert.equal(again.ok, true); assert.equal(g.interactionRequested, glass.id, 'a lit town Wayglass still answers Act'); assert.equal(homeKey(s), '0,0', 'opening the choice sets nothing');
+});
+
+test('an ordinary Wayglass offers no home, and the town that is home offers it no more', () => {
+  const s = felled(), g = new Game(s, 0); let seen = 0;
+  for (let i = 1; i <= 40 && seen < 3; i++) {
+    const rx = i, ry = -i % 7; g.rx = rx; g.ry = ry; g.loadArea('overworld'); const glass = g.map.objects.find((o) => o.kind === 'checkpoint'); if (!glass) continue; seen++;
+    s.checkpoints[`${rx},${ry}`] = { rx, ry, x: glass.x, y: glass.y, name: glass.name };
+    assert.equal(g.wayglassHome(glass), null, `${rx},${ry}`);
+    Object.assign(g.player, { x: glass.x, y: glass.y + 1 }); assert.equal(g.makeHomeAtWayglass(glass.id).ok, false); assert.equal(homeKey(s), '0,0');
+  }
+  assert.ok(seen >= 1, 'some ordinary Wayglasses were tried');
+  const { s: s2, g: g2, glass, key } = atTown(); s2.checkpoints[key] = { rx: g2.rx, ry: g2.ry, x: glass.x, y: glass.y, name: glass.name }; s2.hometowns.home = key;
+  assert.equal(g2.wayglassHome(glass), null); const r = g2.makeHomeAtWayglass(glass.id); assert.equal(r.ok, false); assert.match(r.message, /already home/);
+});
+
+test('Make <town> my home sets save.hometowns.home, survives a reload, and needs you at the Wayglass', () => {
+  const { s, t, g, glass, key } = atTown(); g.interact(); g.interactionRequested = null;
+  Object.assign(g.player, { x: glass.x + 6, y: glass.y }); assert.equal(g.makeHomeAtWayglass(glass.id).ok, false, 'from across the town'); assert.equal(homeKey(s), '0,0');
+  Object.assign(g.player, { x: glass.x + 2, y: glass.y }); const r = g.makeHomeAtWayglass(glass.id);
+  assert.equal(r.ok, true); assert.match(r.message, new RegExp(`${t.name} is home now`)); assert.equal(g.message, r.message);
+  assert.equal(s.hometowns.home, key); assert.equal(migrateSave(JSON.parse(JSON.stringify(s))).hometowns.home, key);
+  assert.equal(g.wayglassHome(glass), null, 'offered no more');
+});
+
+test('the Beast Hotel door appears in the new home at once, and leaves it when home goes elsewhere', () => {
+  const { s, g, glass, key } = atTown(); g.interact();
+  assert.equal(g.map.objects.some((o) => o.beastHotelDoor), false, 'no door before');
+  g.makeHomeAtWayglass(glass.id);
+  const door = g.map.objects.find((o) => o.beastHotelDoor); assert.ok(door, 'placed without a reload'); assert.equal(door.id, `beast-hotel-door:${key}`);
+  assert.equal(g.enterBeastHotel(door).ok, true, 'and it opens');
+  const h = new Game(s, 0); h.rx = g.rx; h.ry = g.ry; h.loadArea('overworld'); assert.equal(h.map.objects.filter((o) => o.beastHotelDoor).length, 1, 'one door after a load too');
+  assert.equal(h.makeHome('0,0').ok, true); assert.equal(h.map.objects.some((o) => o.beastHotelDoor), false, 'no stale door once home is the Refuge');
+});
+
+test('the Wayglass panel draws the button; the Atlas button stays and moves the door too', () => {
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /game\.wayglassHome\(o\)/); assert.match(main, /wayglassSetHome/); assert.match(main, /makeHomeAtWayglass\(id\)/);
+  assert.match(main, /b\.id = "mapSetHome"/); assert.match(main, /r = game\.makeHome\(k\)/);
+});

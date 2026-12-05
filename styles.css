@@ -1341,3 +1341,5 @@ body.proving-ground .now-playing { display: none !important; }
 .wardrobe-skin-type { font-size: .74rem; color: #cfc3a8; }
 .wardrobe-skin-list { display: flex; flex-wrap: wrap; gap: .3rem; }
 .wardrobe-skin.locked { min-width: 44px; color: #6f6a60; border-style: dashed; background: repeating-linear-gradient(135deg, #ffffff08 0 6px, #0000 6px 12px); cursor: default; }
+/* Make home at the Wayglass (Tim, 2026-12-05): the lit Listener town Wayglass's "Make <town> my home", a full-width thumb target */
+#wayglassSetHome{display:block;width:100%;min-height:44px;margin:4px 0 8px;padding:8px 12px;border:1px solid #f0c070;border-radius:8px;background:#3a2c14;color:#ffe2a8;font-weight:700;overflow-wrap:anywhere;touch-action:manipulation}
