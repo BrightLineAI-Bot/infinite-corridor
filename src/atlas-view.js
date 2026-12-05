@@ -2,19 +2,19 @@
 // a worldview … zoom to region … see more of the map at large"). Pure helpers for main.ts: the zoom range, framing a
 // set of sections, and the places a player can jump to (the explored world, each region they have heard, and the
 // towns, districts and Wayglasses inside it), plus the shared optional route-panel renderer.
-import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1164-a1162b07e7ab";
-import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1164-a1162b07e7ab"; // 2026-11-21: a followed thread (the Washing at Sallowby)
-import { nearestCrossing } from "./leads.js?v=r1164-a1162b07e7ab"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
-import { exploring } from "./journey-start.js?v=r1164-a1162b07e7ab";
-import { questOfFollow } from "./quests.js?v=r1164-a1162b07e7ab"; import { questTarget } from "./quest-places.js?v=r1164-a1162b07e7ab"; // progression Phase 7: a followed quest
-import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1164-a1162b07e7ab";
-import { hamletSection, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1164-a1162b07e7ab";
-import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1164-a1162b07e7ab";
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1164-a1162b07e7ab";
-import { labFogOf, labFogState } from "./labyrinths.js?v=r1164-a1162b07e7ab";
-import { TALL_TOWERS } from "./tall-towers.js?v=r1164-a1162b07e7ab";
-import { sectionSignals } from "./world.js?v=r1164-a1162b07e7ab"; import { wonderAt } from "./wonders.js?v=r1164-a1162b07e7ab"; import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1164-a1162b07e7ab"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
-import { worldBeastsHeld } from "./world-beasts.js?v=r1164-a1162b07e7ab"; import { guideHost } from "./waymark-guides.js?v=r1164-a1162b07e7ab";
+import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1166-42f71d1ff5f8";
+import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1166-42f71d1ff5f8"; // 2026-11-21: a followed thread (the Washing at Sallowby)
+import { nearestCrossing } from "./leads.js?v=r1166-42f71d1ff5f8"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
+import { exploring } from "./journey-start.js?v=r1166-42f71d1ff5f8";
+import { questOfFollow } from "./quests.js?v=r1166-42f71d1ff5f8"; import { questTarget } from "./quest-places.js?v=r1166-42f71d1ff5f8"; // progression Phase 7: a followed quest
+import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1166-42f71d1ff5f8";
+import { hamletSection, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1166-42f71d1ff5f8";
+import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1166-42f71d1ff5f8";
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1166-42f71d1ff5f8";
+import { labFogOf, labFogState } from "./labyrinths.js?v=r1166-42f71d1ff5f8";
+import { TALL_TOWERS } from "./tall-towers.js?v=r1166-42f71d1ff5f8";
+import { sectionSignals } from "./world.js?v=r1166-42f71d1ff5f8"; import { wonderAt } from "./wonders.js?v=r1166-42f71d1ff5f8"; import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1166-42f71d1ff5f8"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
+import { worldBeastsHeld } from "./world-beasts.js?v=r1166-42f71d1ff5f8"; import { guideHost } from "./waymark-guides.js?v=r1166-42f71d1ff5f8";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
 export const DUNGEON_DOOR_WAYPOINTS = { max: 3 };

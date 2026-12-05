@@ -1,7 +1,7 @@
 // Shared leaf helpers for the tool modules (tool-carbine.ts, tool-hammerfall.ts, ...). A tool module never imports game.ts
 // (which imports it), so the small pure pieces of game.ts that tools need live here; game.ts imports them and re-exports the
 // old names unchanged (renderer.ts and the tests import `mapWidth` and the rest from game.ts).
-import { unharmablePerson } from "./townsfolk.js?v=r1164-a1162b07e7ab"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { unharmablePerson } from "./townsfolk.js?v=r1166-42f71d1ff5f8"; // Tim (2026-11-20): no non-hostile person can be harmed
 
 export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
 export const TOOL_PRESS = Object.freeze({ ms: 360 }); // a simple tool's pace (tool-shots.ts; game.ts gearReadout), re-exported from game.ts

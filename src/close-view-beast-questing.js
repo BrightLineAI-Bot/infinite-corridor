@@ -6,11 +6,11 @@
 // (monster-pack.ts ATTACK_MODULES.qb*, QB_MOVES, QB_ORB): the rend lands as its wind-up ends, every flurry swipe on its strike
 // tick, the pounce rises, dives and lands with the game's phases, the spiral turns with its orbs, the wave lands its slam,
 // the barrage gallops. Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale, QB_MOVES } from "./monster-pack.js?v=r1164-a1162b07e7ab";
+import { ATTACK_MODULES, packWindupScale, QB_MOVES } from "./monster-pack.js?v=r1166-42f71d1ff5f8";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, boneLocalToWorld, writeSkin, poseAnimalLeg,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1164-a1162b07e7ab";
+} from "./close-view-beast-rig.js?v=r1166-42f71d1ff5f8";
 
 export const QB_RIG = Object.freeze({
   closeViewScale: 1.25, // the beasts share the Giant's Close View size (Tim, 2026-11-11)

@@ -21,7 +21,7 @@
 // takes their cooldowns and text, combat-visuals.ts draws (drawCrippleSpells), main.ts shows the cards. The aura is one small
 // record (game.crippleVortex), saved in playerRuntime.crippleVortex for exact resume; nothing is allocated per frame, and the
 // drawing is a fixed number of strokes and motes.
-import { crippleCap, crippleStacks } from "./cripple.js?v=r1164-a1162b07e7ab";
+import { crippleCap, crippleStacks } from "./cripple.js?v=r1166-42f71d1ff5f8";
 
 export const CRIPPLE_VORTEX = Object.freeze({
   v: 1, id: "cripple-vortex", name: "Cripple Vortex",

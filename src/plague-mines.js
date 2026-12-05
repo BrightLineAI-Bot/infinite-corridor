@@ -39,8 +39,8 @@
 // Bounds: fixed pools made once per Game and reused (`max` mines, `cap` clouds, `max` nova flashes, `cap` spikes, each spike's
 // hit list `pierce` long, turret.cap shots, turret.pops flashes); a foe's gas mark is one small hidden record, reused. Nothing is allocated per frame; every clock runs on
 // the update's dt (pause and background stop it exactly). Low quality draws fewer puffs; reduced motion keeps them still.
-import { hashSeed } from "./random.js?v=r1164-a1162b07e7ab";
-import { crippleStrength } from "./cripple.js?v=r1164-a1162b07e7ab";
+import { hashSeed } from "./random.js?v=r1166-42f71d1ff5f8";
+import { crippleStrength } from "./cripple.js?v=r1166-42f71d1ff5f8";
 
 export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",

@@ -1,8 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1164-a1162b07e7ab';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1164-a1162b07e7ab';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1164-a1162b07e7ab';
-import { sampleCycloneMotion } from './action-motion.js?v=r1164-a1162b07e7ab'; // the Cyclone Heel's motion, shared with Close View
-import { perfectLo, perfectHi } from './glyphs.js?v=r1164-a1162b07e7ab'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1166-42f71d1ff5f8';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1166-42f71d1ff5f8';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1166-42f71d1ff5f8';
+import { sampleCycloneMotion } from './action-motion.js?v=r1166-42f71d1ff5f8'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1166-42f71d1ff5f8'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes
@@ -25,7 +25,9 @@ const SWEEP_DRAW = {}; // reused each frame
 export const BRAWLER = {
   // Release 493 (Tim: "the hammer fall and the great sweep are tools"): tools now, each press costs `cooldown` s; damage is a
   // share of the tool's power (Game.toolPower), not of a spell.
-  hammerfall: { share: 1.8, radius: 1.5, reach: 2.6, delay: .32, stun: .6, cooldown: 1.2, lifetime: .25 },
+  // Hammerfall heavier (Tim, 2026-12-04: about 40%): `share` 1.8 -> 2.52, and its awakened clap's with it (HAMMER_CLAP.share .6 -> .84).
+  // The falling hammers and their Echo copies are drawn as they always were (Tim, 2026-12-05: they are Hammerfall's look).
+  hammerfall: { share: 2.52, radius: 1.5, reach: 2.6, delay: .32, stun: .6, cooldown: 1.2, lifetime: .25 },
   "great-sweep": { share: 1.2, radius: 2.4, cooldown: 1, lifetime: .3 },
   // Release 485 (Tim: "a shield where you can put up this shield for like a second... it'll just like block damage"): every
   // blow is turned aside for `ms`. A fall into lava or a chasm is not a blow.
@@ -64,7 +66,7 @@ export const BRAWLER = {
 // through the collision mover (walls, bodies and lethal ground stop it); foes that hold their ground (weapon-arts.ts
 // artAnchored: bosses, elites, world beasts...) are not moved.
 // Pure numbers and geometry; drawHammerClap below draws it on the floor (both views: Close View projects this layer).
-export const HAMMER_CLAP = Object.freeze({ share: .6, length: 2.88, spread: 1.5, width: .3, extend: .12, hold: .1, sweep: .1, fade: .2, stun: .3,
+export const HAMMER_CLAP = Object.freeze({ share: .84 /* .6 until 2026-12-04 (BRAWLER.hammerfall: x1.4) */, length: 2.88, spread: 1.5, width: .3, extend: .12, hold: .1, sweep: .1, fade: .2, stun: .3,
   pull: 4, samples: 9, step: .25,
   colors: Object.freeze({ glow: "#ffcf7a", core: "#fff6dc", band: "#ffd58a", flash: "#fffbe8" }),
   text: "when the hammer lands, two parallel lines of energy slide apart from it and slam back together, drawing foes in" });
