@@ -3,7 +3,7 @@
 import { MONSTER_PACK } from "./monster-pack.ts";
 import { hasEcho } from "./echoes.ts";
 import { SWEEP_FREEZE } from "./great-sweep.ts";
-import { COBRA, COBRA_KIND, COBRA_ECHO, doseCobraVenom, tickCobraVenom, ensureCobraState, startHypno, tickHypno, hypnoStep, clearCobraPools, cobraBodyAt, cobraEchoRoll, echoHusks, echoHuskAt } from "./king-cobra.ts";
+import { COBRA, COBRA_KIND, COBRA_ECHO, doseCobraVenom, tickCobraVenom, clearCobraVenom, ensureCobraState, startHypno, tickHypno, hypnoStep, clearCobraPools, cobraBodyAt, cobraEchoRoll, echoHusks, echoHuskAt } from "./king-cobra.ts";
 
 let UNIQUE = null; // the pack's unique kinds (never changed), gathered once: never eaten
 const uniqueKinds = () => (UNIQUE ||= new Set(Object.values(MONSTER_PACK).filter((d) => d.unique).map((d) => d.id)));
@@ -42,6 +42,15 @@ export function cobraHypnoInput(game, input, dt) {
   if (!(tickHypno(h, dt, presses) > 0)) { game.cobraHypno = null; game.message = COBRA.text.hypnoEnd; return null; }
   return hypnoStep(p.x, p.y, e.x, e.y, STEP);
 }
+// Held by a Cobra's grab (the Swallow, the Coil): a dodge no longer slips it (Tim, 2026-12-05: "mash out, not dodge out"). Each attack or
+// dodge press this frame is taken and counted into the Cobra's `cobraMash` (king-cobra.ts grabTick: each takes time off the hold, down to
+// a floor). Called before the firm hold takes every other action (game.ts update). No on-screen text: the player just has to know it.
+export function cobraGrabInput(game, input, now) {
+  const p = game.player; if (!p?.heldFirm || !(now < (p.heldUntil || 0))) return false;
+  const e = cobraById(game, p.heldBy); if (!e || e.dead || !(e.cobraInside || e.cobraCoilAt)) return false;
+  let n = 0; if (input.consume?.("attack")) n++; if (input.consume?.("dodge")) n++;
+  if (n) e.cobraMash = (Number(e.cobraMash) || 0) + n; return true;
+}
 // Whether the Wayfarer is inside a Cobra just now (the renderer draws no Wayfarer then).
 export function cobraHidesPlayer(game) {
   const p = game?.player, id = p?.heldBy; if (id == null || !(Number(game.lastUpdateNow || 0) < (p.heldUntil || 0))) return false;
@@ -74,6 +83,8 @@ export function cobraEchoTick(game, dt, now) {
   if (!live && L.length) for (const q of L) q.on = false;
 }
 export const cobraEchoHusks = (game) => echoHusks(game);
+// The Wayfarer's fall (game.ts, beside the bleed and the root venom): the venom and the gaze end with it.
+export function cobraPlayerFell(game) { clearCobraVenom(game.save); game.cobraHypno = null; }
 // defeatEnemy: its death. A swallowed Wayfarer comes out where the bulge was, a coiled one is let go; its spell on her ends; its hazards go.
 export function cobraSlain(game, e) {
   const p = game.player;

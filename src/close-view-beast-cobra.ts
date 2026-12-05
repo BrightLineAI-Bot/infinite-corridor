@@ -24,8 +24,9 @@ export const COBRA_RIG = Object.freeze({
   // the standard view's tile size per unit of scale (king-cobra-render.ts: u = s * scale * .8)
   tile: .8,
   // the rear (the standard view's COBRA_SHAPE column, in the round): the front `rearN` points rise, drawn in toward the column's foot
-  // (behind the head) the more the higher they stand, so the neck curves up out of the body rather than bending at a corner
-  rearN: 9, bend: 1.6,
+  // (behind the head): all but the last third of them right in (`bend`), so the neck stands up as a column out of the body, bowed back
+  // `arch` of the standard view's own bow
+  rearN: 9, bend: 3, arch: .4,
   // the bulge (as the standard view): `wayfarer` or `creature` times as thick at the meal, easing off over `span` points
   bulge: Object.freeze({ wayfarer: 1.9, creature: 1.45, span: 3, from: .12, to: .84 }),
   // the hood: each leaf's outline (forward, out) in model units from its bone; folded it lies `fold` rad down the neck's side at `shut`
@@ -144,8 +145,9 @@ function layPoints(tr, e, env, S, K, t, reduce, dead, sink) {
     // the rest of the body drawn in after the coil (the standard view's own)
     const dx = pts[(n - 1) * 3] - x0, dy = pts[(n - 1) * 3 + 1] - y0; for (let i = n; i < NB; i++) { const k = Math.max(0, 1 - (i - n + 1) / Cc.draw); pts[i * 3] += dx * k; pts[i * 3 + 1] += dy * k; }
   } else if (tr.rear > .01) { const n = G.rearN, rr = tr.rear, H = COBRA.body.rearHeight * K, bx = pts[0] - hx * Sh.anchor * K, by = pts[1] - hy * Sh.anchor * K;
-    for (let i = 0; i < n; i++) { const s = i / n, up = Math.pow(1 - s, 1.15), k = rr * Sh.pull * Math.min(1, up * G.bend), lean = Sh.lean * K * rr * (1 - s) * (1 - s);
-      pts[i * 3] += (bx - pts[i * 3]) * k + hx * lean; pts[i * 3 + 1] += (by - pts[i * 3 + 1]) * k + hy * lean; pts[i * 3 + 2] += rr * H * up; } }
+    for (let i = 0; i < n; i++) { const s = i / n, up = Math.pow(1 - s, 1.15), k = rr * Sh.pull * Math.min(1, (1 - s) * G.bend), lean = Sh.lean * K * rr * (1 - s) * (1 - s);
+      const arch = Math.sin(Math.PI * s) * Sh.arch * G.arch * K * rr; // the column bowed back at its middle (the standard view's swan neck)
+      pts[i * 3] += (bx - pts[i * 3]) * k + hx * (lean - arch); pts[i * 3 + 1] += (by - pts[i * 3 + 1]) * k + hy * (lean - arch); pts[i * 3 + 2] += rr * H * up; } }
   // one past the head, along its look, for the head's own aim
   pts[NB * 3] = pts[0] + hx * .3; pts[NB * 3 + 1] = pts[1] + hy * .3; pts[NB * 3 + 2] = pts[2] - .05 * tr.rear;
 }

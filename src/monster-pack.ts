@@ -957,7 +957,7 @@ export const MONSTER_PACK = {
   // (unique). Its numbers and pose fields: king-cobra.ts COBRA.
   kingCobra: {
     id: "kingCobra", name: "The King Cobra", epithet: "The Hooded Hunger", unique: true,
-    stats: [340, 18, 0], form: { scale: 1.45 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    stats: [340, 18, 0], form: { scale: 1.2 }, sizeClass: "huge", movement: "walk", brain: "duelist",
     attacks: COBRA_MOVES, bossAttacks: [],
     palette: ["#9a9894", "#1a1a1c", "#d9d4c8", "#7dd34a"], render: "kingCobra", tags: ["beast", "serpent", "elder"],
     lore: "A snake so long that its tail is still coming out of the grass when its head is on you: grey scales spotted black, a pale belly, and a broad hood it spreads when it rises. It swallows what it catches whole, creatures and Wayfarers alike, coils round what it cannot swallow, spits and bites venom, and with its hood spread its eyes can walk you to it. Strike it and it may simply leave its skin behind.",

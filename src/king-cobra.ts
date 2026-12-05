@@ -45,15 +45,20 @@ export const COBRA = {
   // Its long body: `points` points `spacing` tiles apart trail behind its head along the way it went (so the body follows the head's own
   // path); the head weaves `weave` tiles side to side every `wave` tiles travelled (the S-curve). `radius`: its girth (tiles), thickest at
   // `thick` of the way down; the hood spreads `hood` × the girth.
-  body: { points: 30, spacing: .3, weave: .28, wave: 2.4, radius: .26, thick: .3, hood: 2.6, rearHeight: 1.9, ease: 5 },
+  // Smaller (Tim, 2026-12-05: "a little bit too big, bring him down a little"): spacing .3 → .25 (9 → 7.5 tiles long), weave .28 → .26,
+  // wave 2.4 → 2.7 (under three curves along it, a long lazy S), with MONSTER_PACK.kingCobra's scale 1.45 → 1.2 (girth, head and hood 17% smaller in both views); the reaches with it.
+  body: { points: 30, spacing: .25, weave: .26, wave: 2.7, radius: .26, thick: .3, hood: 2.6, rearHeight: 1.9, ease: 5 },
   // 1. Swallow: a lane `reach` long and `width` wide marked through the windup; the lunge takes `lunge` s. Caught, the Wayfarer is inside
   // `inside` s: a bite of `1 / ticks` of the move's damage every `inside / ticks` s, the Cobra healing `heal` of its maximum health each
   // time; the bulge runs head to tail; then she is expelled past the tail end (`expel` tiles beyond it) and knocked down `knock` s. The
   // hold's own clock is `inside + guard` s (the backstop). A whiff costs it `whiff` s more recovery.
-  swallow: { reach: 4.4, width: .9, lunge: .28, inside: 3.2, ticks: 4, heal: .012, expel: .9, knock: .9, guard: .6, whiff: .7 },
+  // Mashed out (Tim, 2026-12-05: "mash out, not dodge out"): once swallowed, a dodge no longer slips it; each attack or dodge press takes
+  // `mash` s off the time left inside, down to `floor` s (as the hypnosis). Fewer bites land the sooner she is out.
+  swallow: { reach: 3.9, width: .9, lunge: .28, inside: 3.2, ticks: 4, heal: .012, expel: .9, knock: .9, guard: .6, whiff: .7, mash: .25, floor: .5 },
   // 2. Coil: a ring of `r` round the Wayfarer, followed until `lockAt` s before it closes. Caught, `squeezes` squeezes `every` s apart,
-  // each `share` of the move's damage; then it lets go and she is pushed `push` tiles off.
-  coil: { r: 1.35, lockAt: .25, follow: 3.5, squeezes: 4, every: .55, share: .3, push: 1.6, first: .35 },
+  // each `share` of the move's damage; then it lets go and she is pushed `push` tiles off. The hold lasts `hold` s (the first squeeze at
+  // `first`, the last at `first + 3 × every`); each attack or dodge press takes `mash` s off what is left, down to `floor` s.
+  coil: { r: 1.2, lockAt: .25, follow: 3.5, squeezes: 4, every: .55, share: .3, push: 1.6, first: .35, hold: 2.35, mash: .2, floor: .45 },
   // 3. The feast: an ordinary creature within `reach` tiles (looking at no more than `scan` creatures, nearest first), no bigger than
   // `maxShare` of the Cobra's own health; a lunge of `lunge` s. A creature caught is swallowed (no reward: it pays the Wayfarer nothing)
   // and the Cobra heals `heal` of its maximum health; the bulge runs down its body for `digest` s. A Wayfarer in the lane is bitten.
@@ -62,7 +67,7 @@ export const COBRA = {
   // s (a burn every `puddle.tick` s, `puddle.share` of the move's damage; jumpable).
   spit: { speed: 9, range: 9, r: .4, width: .8, puddle: { r: .9, life: 4.5, tick: .6, share: .18 } },
   // 5. Venom Bite: a lane `reach` long, `width` wide; the bite lands the move's damage and the venom (COBRA.venom).
-  bite: { reach: 2.6, width: .8, lunge: .2 },
+  bite: { reach: 2.3, width: .8, lunge: .2 },
   // 6. Hypnosis: the gaze reaches `range` tiles in a cone of `arc` degrees (marked the whole windup). Caught (no dodge, no ward), the
   // Wayfarer walks toward it at `walk` of her pace for `seconds` s, standing still once within `stop` tiles of its body; every attack or
   // dodge pressed takes `mash` s off what is left, down to `floor` s. It ends early if the Cobra dies or she falls. Never two at once:
@@ -74,10 +79,10 @@ export const COBRA = {
   shed: { chance: 30, cooldown: 12, slide: 3.4, time: .35, husk: { life: 10, r: .85, slow: .45, slowFor: .4, freezeAfter: .8, freeze: 1.4 } },
   // 8. Rapid Strike: `bites` bites `every` s apart after the windup, each `reach` before its head, `r` round, `share` of the move's damage;
   // each bite's spot is marked from the bite before (the first through the windup); the head turns at most `track` radians a bite.
-  flurry: { bites: 6, every: .17, reach: 1.9, r: .75, share: .3, lurch: .14, track: .35, firstWarn: .5 },
+  flurry: { bites: 6, every: .17, reach: 1.7, r: .75, share: .3, lurch: .14, track: .35, firstWarn: .5 },
   // 9. Retreating Bite: struck while between moves, `chance` % (hashed) at most once every `gap` s: it darts `dist` tiles back in `time`
   // s; fang marks hang where it bit (two parallel streaks `len` long), live after `arm` s, for `life` s, a single bite of `share`.
-  recoil: { chance: 45, gap: 6, dist: 3.4, time: .32, len: 1.3, apart: .32, r: .3, arm: .12, life: 1.1, share: .6 },
+  recoil: { chance: 45, gap: 6, dist: 3, time: .32, len: 1.3, apart: .32, r: .3, arm: .12, life: 1.1, share: .6 },
   text: {
     swallow: "Its jaws close over you and you are swallowed whole!",
     expel: "The Cobra heaves, and you are spat out of its tail end into the dirt.",
@@ -91,28 +96,28 @@ export const COBRA = {
     feast: "The Cobra snatches up a creature and swallows it whole.",
   },
 };
-// The venom (Tim: a heavy poison as a data table; ticks a share of the Wayfarer's maximum health, about 5–10% of it in all, never killing
-// a full-health Wayfarer on its own). A bite doses `ticks` ticks, one every `every` s, each `perTick` of her maximum health (paid in whole points, the rest carried):
-// 8 × 1% = 8% in all over 8 s. A bite while the venom runs refills it to `ticks` (it never stacks past one dose). A tick never takes her
-// below `floor` health: the venom alone never kills, however low she is. Potions do not cure it; only time does.
-export const COBRA_VENOM = { ticks: 8, every: 1, perTick: .01, floor: 1,
+// The venom (Tim, 2026-12-05: "5% of max health per tick, 8 ticks over 8 seconds ... it CAN kill"). A bite doses `ticks` ticks, one every
+// `every` s, each `perTick` of her maximum health (paid in whole points, the rest carried): 8 × 5% = 40% in all over 8 s. A bite while the
+// venom runs refills it to `ticks` (it never stacks past one dose). `floor`: the health a tick leaves her at least; 0, so the venom can kill
+// (it was 1 until Tim's change). Potions do not cure it; only time does, or a fall (game.ts: it ends with her death).
+export const COBRA_VENOM = { ticks: 8, every: 1, perTick: .05, floor: 0,
   icon: { fang: "#f4f1e8", venom: "#7dd34a", rim: "#1f3a10", track: "rgba(14,30,8,.55)", size: .3, lift: 1.95 } };
 // Its Echo, the Shed Husk (echoes.ts ECHOES.kingCobra): when the Wayfarer is hurt, `chance` % (hashed per hurt) that she takes nothing and a
 // husk falls off her instead, at most once every `cooldown` s. The husk lies `life` s, `r` round; a foe touching it gains a freeze touch
 // (the Great Sweep's freeze meter, great-sweep.ts SWEEP_FREEZE: an ordinary foe freezes at one, bosses and world beasts need several),
 // one touch per foe every `retouch` s. At most `max` husks (the oldest gives way).
-export const COBRA_ECHO = { chance: 35, cooldown: 9, life: 8, r: .8, retouch: 1.5, max: 4 };
+export const COBRA_ECHO = { chance: 35, cooldown: 6 /* Tim, 2026-12-05: was 9 */, life: 8, r: .8, retouch: 1.5, max: 4 };
 // The moves (spread into monster-pack.ts ATTACK_MODULES). Times are seconds; `damage` multiplies its damage. The big hits (the Swallow,
 // the Coil, the full Rapid Strike, the Venom Bite) take a third of a strong build's health or more; the rest chip.
 export const COBRA_ATTACKS = {
-  cobraSwallow: { id: "cobraSwallow", name: "Swallow", range: [1, 4.6], cooldown: 11, windup: .85, active: 4.6, recover: .8, damage: 1.68, tags: ["grab", "melee"], text: "It rears, hood flared, a lane marked before it, and lunges with its jaws wide. Dodge through it. Caught, you are swallowed whole and spat out of its tail end." },
-  cobraCoil: { id: "cobraCoil", name: "Coil", range: [0, 3.2], cooldown: 10, windup: .8, active: 3, recover: .7, damage: 1.3, tags: ["grab", "melee"], text: "Its body sweeps round in a ring marked about you. Get out of the ring before it closes, or it squeezes you." },
+  cobraSwallow: { id: "cobraSwallow", name: "Swallow", range: [1, 4.1], cooldown: 11, windup: .85, active: 4.6, recover: .8, damage: 1.68, tags: ["grab", "melee"], text: "It rears, hood flared, a lane marked before it, and lunges with its jaws wide. Dodge through it. Caught, you are swallowed whole and spat out of its tail end." },
+  cobraCoil: { id: "cobraCoil", name: "Coil", range: [0, 2.9], cooldown: 10, windup: .8, active: 3, recover: .7, damage: 1.3, tags: ["grab", "melee"], text: "Its body sweeps round in a ring marked about you. Get out of the ring before it closes, or it squeezes you." },
   cobraFeast: { id: "cobraFeast", name: "Feast", range: [0, 30], cooldown: 14, windup: .6, active: .6, recover: .6, damage: .7, tags: ["melee"], text: "It turns on a creature near it, lunges and swallows it whole, and is the stronger for it. Do not stand between them." },
   cobraSpit: { id: "cobraSpit", name: "Venom Spit", range: [2.5, 9], cooldown: 6, windup: .6, active: .5, recover: .5, damage: .5, tags: ["ranged", "ground"], text: "It rears and spits a glob of venom along the marked lane; a puddle of venom lies where it lands." },
-  cobraBite: { id: "cobraBite", name: "Venom Bite", range: [0, 2.8], cooldown: 7, windup: .55, active: .3, recover: .55, damage: 1, tags: ["melee"], text: "It draws its head back and bites along the marked lane. The venom burns on for eight seconds after." },
-  cobraHypno: { id: "cobraHypno", name: "Hypnosis", range: [2, 7.5], cooldown: 16, windup: 1.1, active: .4, recover: .7, damage: 0, tags: ["gaze"], text: "It rises, hood spreading, its gaze marked before it. Meet it and you walk to it, unable to strike; mash attack or dodge to wake sooner. Roll out of the cone." },
-  cobraFlurry: { id: "cobraFlurry", name: "Rapid Strike", range: [0, 3], cooldown: 9, windup: .75, active: 1.3, recover: .8, damage: 1, tags: ["melee"], text: "It rears back with its hood up, then strikes six times as fast as you can see, each bite marked. Back away, or roll out to its side." },
-  cobraRecoil: { id: "cobraRecoil", name: "Retreating Bite", range: [0, 3.2], cooldown: 6, windup: .12, active: .45, recover: .45, damage: 1, tags: ["melee", "evade"], text: "Struck, it darts back away from you, biting as it goes: its fang marks hang in the air a moment. Do not chase into them." },
+  cobraBite: { id: "cobraBite", name: "Venom Bite", range: [0, 2.5], cooldown: 7, windup: .55, active: .3, recover: .55, damage: 1, tags: ["melee"], text: "It draws its head back and bites along the marked lane. The venom burns on for eight seconds after." },
+  cobraHypno: { id: "cobraHypno", name: "Hypnosis", range: [2, 7.5], cooldown: 16, windup: 1.1, active: .4, recover: .7, damage: 0, tags: ["gaze"], text: "It rises, hood spreading, its gaze marked before it. Meet it and you walk to it, unable to strike. Roll out of the cone." },
+  cobraFlurry: { id: "cobraFlurry", name: "Rapid Strike", range: [0, 2.7], cooldown: 9, windup: .75, active: 1.3, recover: .8, damage: 1, tags: ["melee"], text: "It rears back with its hood up, then strikes six times as fast as you can see, each bite marked. Back away, or roll out to its side." },
+  cobraRecoil: { id: "cobraRecoil", name: "Retreating Bite", range: [0, 2.9], cooldown: 6, windup: .12, active: .45, recover: .45, damage: 1, tags: ["melee", "evade"], text: "Struck, it darts back away from you, biting as it goes: its fang marks hang in the air a moment. Do not chase into them." },
 };
 export const COBRA_MOVES = Object.keys(COBRA_ATTACKS);
 // The moves the shared brain picks from (the Retreating Bite is its answer to being struck, never picked).
@@ -191,7 +196,7 @@ function stepTrail(e, F) {
   const h = (j + 1) % N; T[h * 2] = e.x - uy * w; T[h * 2 + 1] = e.y + ux * w; F.head = h;
 }
 // The pose contract's resting values.
-export const cobraPoseDefaults = () => ({ cobraPose: null, cobraRear: 0, cobraHood: 0, cobraRearTo: 0, cobraHoodTo: 0, cobraBulge: 0, cobraGulp: 0, cobraCoilAt: null, cobraInside: false });
+export const cobraPoseDefaults = () => ({ cobraPose: null, cobraRear: 0, cobraHood: 0, cobraRearTo: 0, cobraHoodTo: 0, cobraBulge: 0, cobraGulp: 0, cobraCoilAt: null, cobraInside: false, cobraGrabLeft: 0, cobraGrabTotal: 0, cobraMash: 0 });
 // A reload: no move or hazard resumes mid-way (its pools cleared, its body laid out again); its heading is kept. Whatever it held is let
 // go on its next frame (cobraFrame: the grab's guard).
 export function resetCobraRuntime(e) { Object.assign(e, cobraPoseDefaults()); clearCobraPools(e); if (e.cobraFx) { layTrail(e, e.cobraFx); e.cobraFx.lastHp = NaN; e.cobraFx.digest = 0; } e.untargetable = false; delete e.cobraPreyId; return e; }
@@ -243,7 +248,7 @@ function letGo(e, s, w, quiet = false) {
   const inside = !!e.cobraInside; w.release?.(e); if (s?.data) s.data.done = true;
   if (inside && w.player.hp > 0) { const at = cobraBodyAt(e, 1, P2), b = cobraBodyAt(e, .94, P1), dx = at.x - b.x, dy = at.y - b.y, m = hyp(dx, dy) || 1, x = at.x + dx / m * COBRA.swallow.expel, y = at.y + dy / m * COBRA.swallow.expel;
     if (open(w, x, y)) w.carry?.(x, y); else w.carry?.(at.x, at.y); burst(e, at.x, at.y, .8, 4, .5); if (!quiet && !e.dead) { w.stun?.(COBRA.swallow.knock); w.say?.(COBRA.text.expel); } }
-  e.cobraInside = false; e.cobraCoilAt = null; if (e.cobraBulge === 1) { e.cobraBulge = 0; e.cobraGulp = 0; }
+  e.cobraInside = false; e.cobraCoilAt = null; e.cobraGrabLeft = 0; e.cobraMash = 0; if (e.cobraBulge === 1) { e.cobraBulge = 0; e.cobraGulp = 0; }
 }
 // The shed: health lost since its last frame, from any blow, given back now and then (a chance per hit, hashed; a cooldown).
 function shedCheck(e, s, w, F) {
@@ -293,6 +298,14 @@ export const COBRA_START = {
   cobraRecoil(e, s, w) { const d = s.data, p = w.player, dx = e.x - p.x, dy = e.y - p.y, m = hyp(dx, dy) || 1; d.back = { x: dx / m, y: dy / m }; d.from = { x: e.x, y: e.y }; d.bit = false; s.windupTotal = s.t;
     s.tele = { type: "lane", aim: { x: -d.back.x, y: -d.back.y }, length: K.bodyRadius(e) + COBRA.recoil.len, width: COBRA.recoil.apart * 2 + .4 }; e.cobraPose = "recoil"; rear(e, .35, .8); face(e, -d.back.x, -d.back.y); },
 };
+// The grab's hold (the Swallow's, the Coil's): `e.cobraGrabLeft` s left of `e.cobraGrabTotal`; the presses the game counts while she is
+// held (king-cobra-hooks.ts cobraGrabInput, into `e.cobraMash`) each take `T.mash` s off, down to `T.floor` (as tickHypno). Runtime only.
+function grabStart(e, seconds) { e.cobraGrabLeft = seconds; e.cobraGrabTotal = seconds; e.cobraMash = 0; }
+export function grabTick(e, dt, T) {
+  const n = Math.max(0, Math.floor(Number(e.cobraMash) || 0)); e.cobraMash = 0; let left = Number(e.cobraGrabLeft) || 0;
+  if (n > 0) left = Math.max(Math.min(left, T.floor), left - n * T.mash);
+  e.cobraGrabLeft = left = Math.max(0, left - Math.max(0, Number(dt) || 0)); return left;
+}
 export const COBRA_RUN = {
   cobraSwallow(e, s, w) {
     const S = COBRA.swallow, d = s.data, p = w.player;
@@ -301,30 +314,30 @@ export const COBRA_RUN = {
     if (!d.caught) { // the lunge: along its lane, jaws wide
       d.lunge += w.dt; if (d.lunge <= S.lunge) lurch(e, w, d.aim.x, d.aim.y, (S.reach / S.lunge) * w.dt);
       const hx = e.x + d.aim.x * (K.bodyRadius(e) + .3), hy = e.y + d.aim.y * (K.bodyRadius(e) + .3);
-      if (hyp(p.x - hx, p.y - hy) <= S.width && p.hp > 0 && w.spinoHold?.(e, S.inside + S.guard)) { d.caught = true; d.inside = 0; d.n = 0; e.cobraPose = "swallow"; e.cobraInside = true; e.cobraBulge = 1; e.cobraGulp = 0; rear(e, 0, .2); burst(e, hx, hy, .7, 4, .4); w.say?.(COBRA.text.swallow); w.cobraSwallowed?.(); w.shake?.(.15, .2); return; }
+      if (hyp(p.x - hx, p.y - hy) <= S.width && p.hp > 0 && w.spinoHold?.(e, S.inside + S.guard)) { d.caught = true; d.inside = 0; d.n = 0; grabStart(e, S.inside); e.cobraPose = "swallow"; e.cobraInside = true; e.cobraBulge = 1; e.cobraGulp = 0; rear(e, 0, .2); burst(e, hx, hy, .7, 4, .4); w.say?.(COBRA.text.swallow); w.cobraSwallowed?.(); w.shake?.(.15, .2); return; }
       if (d.lunge > S.lunge + .08) { e.cobraPose = "recover"; rear(e, 0, 0); K.toPhase(s, "recover", A_("cobraSwallow").recover + S.whiff); }
       return; }
     if (d.done) { if (s.phase === "active") K.toPhase(s, "recover", A_("cobraSwallow").recover); return; }
     if (!(p.hp > 0)) { letGo(e, s, w, true); K.toPhase(s, "recover", A_("cobraSwallow").recover); return; }
     // inside: the bulge runs down its body; a bite every beat, and it heals
-    d.inside += w.dt; const u = Math.min(1, d.inside / S.inside); e.cobraGulp = u; const at = cobraBodyAt(e, .12 + .84 * u, P2); w.carry?.(at.x, at.y);
+    const left = grabTick(e, w.dt, S); d.inside += w.dt; const u = Math.min(1, 1 - left / S.inside); e.cobraGulp = u; // the bulge by the hold's share gone; the bites by the time really spent inside const at = cobraBodyAt(e, .12 + .84 * u, P2); w.carry?.(at.x, at.y);
     const beat = S.inside / S.ticks; if (d.n < S.ticks && d.inside >= beat * (d.n + .5)) { d.n++; hit(e, w, dmg(e, "cobraSwallow", 1 / S.ticks), "cobraSwallow", { piercing: true, grab: true }); e.hp = Math.min(Number(e.maxHp) || e.hp, (Number(e.hp) || 0) + (Number(e.maxHp) || 0) * S.heal); cobraPools(e).lastHp = e.hp; }
-    if (d.inside >= S.inside || s.t <= 0) { e.cobraPose = "expel"; letGo(e, s, w); K.toPhase(s, "recover", A_("cobraSwallow").recover); }
+    if (!(left > 0) || s.t <= 0) { e.cobraPose = "expel"; letGo(e, s, w); K.toPhase(s, "recover", A_("cobraSwallow").recover); }
   },
   cobraCoil(e, s, w) {
     const C = COBRA.coil, d = s.data, p = w.player;
     if (s.phase === "windup") { // the ring follows the Wayfarer until it locks
       if (s.t > C.lockAt) { const k = Math.min(1, w.dt * C.follow); d.mark.x += (p.x - d.mark.x) * k; d.mark.y += (p.y - d.mark.y) * k; } if (s.tele) { s.tele.x = d.mark.x; s.tele.y = d.mark.y; s.tele.locked = s.t <= C.lockAt; }
       if (s.t <= 0) { s.tele = null; e.cobraPose = "coil";
-        if (hyp(p.x - d.mark.x, p.y - d.mark.y) <= C.r + .1 && p.hp > 0 && w.spinoHold?.(e, C.squeezes * C.every + C.first + .5)) { d.caught = true; d.next = C.first; e.cobraCoilAt = { x: p.x, y: p.y }; w.say?.(COBRA.text.coil); w.shake?.(.12, .2); }
+        if (hyp(p.x - d.mark.x, p.y - d.mark.y) <= C.r + .1 && p.hp > 0 && w.spinoHold?.(e, C.squeezes * C.every + C.first + .5)) { d.caught = true; d.next = C.first; grabStart(e, C.hold); e.cobraCoilAt = { x: p.x, y: p.y }; w.say?.(COBRA.text.coil); w.shake?.(.12, .2); }
         else { e.cobraPose = "recover"; rear(e, 0, 0); K.toPhase(s, "recover", A_("cobraCoil").recover); return; }
         K.toPhase(s, "active", A_("cobraCoil").active); } return; }
     if (s.phase === "recover") { if (s.t <= 0) { e.cobraPose = null; rear(e, 0, 0); } return; }
     if (d.done) { K.toPhase(s, "recover", A_("cobraCoil").recover); return; }
     if (!(p.hp > 0)) { letGo(e, s, w, true); K.toPhase(s, "recover", A_("cobraCoil").recover); return; }
-    w.carry?.(e.cobraCoilAt.x, e.cobraCoilAt.y); d.next -= w.dt;
+    w.carry?.(e.cobraCoilAt.x, e.cobraCoilAt.y); d.next -= w.dt; const left = grabTick(e, w.dt, C);
     if (d.n < C.squeezes && d.next <= 0) { d.n++; d.next = C.every; hit(e, w, dmg(e, "cobraCoil", C.share), "cobraCoil", { piercing: true, grab: true }); burst(e, p.x, p.y, 1, 0, .3); w.shake?.(.1, .12); }
-    if (d.n >= C.squeezes && d.next <= C.every * .4 || s.t <= 0) { const dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; letGo(e, s, w, true); w.throwPlayer?.(e, { x: dx / m, y: dy / m }, C.push); e.cobraPose = "recover"; K.toPhase(s, "recover", A_("cobraCoil").recover); }
+    if (!(left > 0) || s.t <= 0) { const dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; letGo(e, s, w, true); w.throwPlayer?.(e, { x: dx / m, y: dy / m }, C.push); e.cobraPose = "recover"; K.toPhase(s, "recover", A_("cobraCoil").recover); }
   },
   cobraFeast(e, s, w) {
     const Fe = COBRA.feast, d = s.data, p = w.player;
@@ -438,14 +451,15 @@ export function clearCobraVenom(save) { ensureCobraState(save).venom = freshVeno
 // One tick's share of health: `perTick` of maximum health (a fraction; the ticks pay it in whole points, carrying the rest in `owed`, so a
 // whole dose is `perTick * ticks` of her health rounded, however small her health: 8% of 60 is 5).
 export const venomTick = (maxHp) => Math.max(0, (Number(maxHp) || 0) * COBRA_VENOM.perTick);
-// One frame of venom against health `hp`: returns the health to take now (0 most frames; never so much that `hp` falls below the floor).
+// One frame of venom against health `hp`: returns the health to take now (0 most frames; with a `floor` above 0, never so much that `hp`
+// falls below it).
 // `out.gone` true the frame it runs out.
 const VOUT = { damage: 0, gone: false };
 export function tickCobraVenom(save, dt, maxHp, hp) {
   VOUT.damage = 0; VOUT.gone = false; const r = venomRecord(save); if (!(r.left > 0) || !(dt > 0)) return VOUT;
   r.t -= dt;
   while (r.t <= 0 && r.left > 0) { r.left--; r.t += COBRA_VENOM.every; r.owed += venomTick(maxHp); const n = r.left > 0 ? Math.floor(r.owed + 1e-9) : Math.round(r.owed); VOUT.damage += n; r.owed -= n; }
-  if (VOUT.damage > 0) VOUT.damage = Math.max(0, Math.min(VOUT.damage, (Number(hp) || 0) - COBRA_VENOM.floor));
+  if (VOUT.damage > 0 && COBRA_VENOM.floor > 0) VOUT.damage = Math.max(0, Math.min(VOUT.damage, (Number(hp) || 0) - COBRA_VENOM.floor));
   if (!(r.left > 0)) { r.left = 0; r.t = 0; r.owed = 0; VOUT.gone = true; }
   return VOUT;
 }

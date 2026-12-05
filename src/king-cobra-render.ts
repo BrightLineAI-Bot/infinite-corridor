@@ -17,9 +17,9 @@ export const COBRA_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", edge: 
 const OPEN_MOUTH = new Set(["lunge", "spit", "bite", "flurry", "feast", "hypno", "recoil"]);
 const N = COBRA.body.points;
 // The body's drawn shape (both views; presentation only): the rear's column (`rearN` points pulled `pull` of the way in to a point `anchor`
-// tiles a unit behind the head, the head `lean` forward); the coil (the front `share` wound `turns` times, `r` out, rising `rise` to the head,
-// turning a full circle each `spin` ms; the rest of the body drawn in after it over `draw` points).
-export const COBRA_SHAPE = Object.freeze({ rearN: 7, pull: .88, anchor: .55, lean: .25, coil: Object.freeze({ share: .62, turns: 2.6, r: .55, rise: .9, spin: 900, draw: 8 }) });
+// tiles a unit behind the head, the head `lean` forward, the column bowed back `arch` at its middle: a swan's neck, not a post); the coil (the front `share` wound `turns` times, `r` out, rising `rise` to the head,
+// turning a full circle each `spin` ms; the rest of the body drawn in after it over `draw` points; its loops drawn `chunk` points at a time).
+export const COBRA_SHAPE = Object.freeze({ rearN: 7, pull: .88, anchor: .55, lean: .25, arch: .6, coil: Object.freeze({ share: .62, turns: 2.6, r: .55, rise: .9, spin: 900, draw: 8, chunk: 3 }) });
 // Scratch: the body's screen points (x, y on the ground, lift above it), filled each draw.
 const SX = new Float32Array(N), SY = new Float32Array(N), SL = new Float32Array(N), SR = new Float32Array(N);
 const P = { x: 0, y: 0 };
@@ -40,10 +40,16 @@ function layBody(e, s, ox, oy, u, now, reduce) {
     const dx = SX[n - 1] - x0, dy = SY[n - 1] - y0; for (let i = n; i < N; i++) { const k = Math.max(0, 1 - (i - n + 1) / C.draw); SX[i] += dx * k; SY[i] += dy * k; } }
   else if (rear > .01) { // the rear: the front rises into a column a little behind the head (the head stays near where it is)
     const bx = SX[0] - h.x * u * Sh.anchor, by = SY[0] - h.y * u * Sh.anchor;
-    for (let i = 0; i < rearN; i++) { const t = i / rearN, k = rear * Sh.pull * (1 - t * .2); SX[i] = SX[i] + (bx - SX[i]) * k; SY[i] = SY[i] + (by - SY[i]) * k; SL[i] = rear * B.rearHeight * u * Math.pow(1 - t, 1.15); }
+    for (let i = 0; i < rearN; i++) { const t = i / rearN, k = rear * Sh.pull * (1 - t * .2), arch = Math.sin(Math.PI * t) * Sh.arch * u * rear; SX[i] = SX[i] + (bx - SX[i]) * k - h.x * arch; SY[i] = SY[i] + (by - SY[i]) * k - h.y * arch * .5; SL[i] = rear * B.rearHeight * u * Math.pow(1 - t, 1.15); }
     SX[0] += h.x * u * Sh.lean * rear; SY[0] += h.y * u * Sh.lean * .5 * rear; }
   if (e.cobraBulge > 0) { const g = Math.max(0, Math.min(1, Number(e.cobraGulp) || 0)), at = (.12 + .84 * g) * (N - 1), big = e.cobraBulge === 1 ? 1.9 : 1.45;
     for (let i = 0; i < N; i++) { const d = Math.abs(i - at); if (d < 3) SR[i] *= 1 + (big - 1) * (1 - d / 3); } }
+}
+// One stroke along points `from` down to `to` (a loop's stretch of the coil: no seams inside it), at the stretch's mean girth.
+function run(ctx, from, to, color, widthK, lift = 0) {
+  let r = 0; for (let i = from; i >= to; i--) r += SR[i]; r /= from - to + 1;
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, r * 2 * widthK); ctx.beginPath(); ctx.moveTo(SX[from], SY[from] - SL[from] - lift * SR[from]);
+  for (let i = from - 1; i >= to; i--) ctx.lineTo(SX[i], SY[i] - SL[i] - lift * SR[i]); ctx.stroke();
 }
 function tube(ctx, from, to, color, widthK, lift = 0) {
   ctx.strokeStyle = color;
@@ -60,6 +66,9 @@ export function drawCobraBody(ctx, e, s, now, ox = 0, oy = 0, { reduce = false, 
   tube(ctx, N - 1, 0, A.outline, 1.0 + .12);
   tube(ctx, N - 1, 0, dead ? A.scaleDark : A.scale, .88);
   tube(ctx, N - 1, 0, A.scaleLight, .3, .28);
+  // the coil's loops: drawn again one segment at a time (outline, grey, ridge), back to front, so each loop shows its edge over the one
+  // under it instead of melting into one grey mass
+  if (e.cobraCoilAt && !dead) { const n = Math.floor(N * COBRA_SHAPE.coil.share), c = COBRA_SHAPE.coil.chunk; for (let i = n - 1; i > 0; i -= c) { const j = Math.max(0, i - c); run(ctx, i, j, A.outline, 1.12); run(ctx, i, j, A.scale, .88); run(ctx, i, j, A.scaleLight, .3, .28); } }
   // the raised neck's belly: pale scutes facing the camera when it faces down the screen
   if (rear > .2 && !e.cobraCoilAt && h.y > -.35) { ctx.globalAlpha = alpha * Math.min(1, (rear - .2) * 2); tube(ctx, 7, 0, A.belly, .55, -.05); ctx.strokeStyle = A.bellyLine; ctx.lineWidth = 1;
     for (let i = 1; i < 7; i++) { const y = SY[i] - SL[i], x = SX[i], r = SR[i] * .5; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); } ctx.globalAlpha = alpha; }
@@ -164,7 +173,8 @@ export function drawEchoHusks(ctx, husks, s, now = 0) {
   for (const q of husks) { if (!q.on) continue; any = true; const k = q.t / (q.life || 1); drawHusk(ctx, (q.x + .5) * s, (q.y + .72) * s, .8, .6, s * 1.1, s * .1, Math.max(0, Math.min(1, (1 - k) * 4)) * .9, now); }
   return any;
 }
-// The hypnosis cue over the Wayfarer's head: a slowly turning golden spiral, a ring emptying with the time left, and the hint to mash.
+// The hypnosis cue over the Wayfarer's head: a slowly turning golden spiral and a ring emptying with the time left. No instruction text
+// (Tim, 2026-12-05): mashing attack or dodge still shortens it; the player just has to know it.
 // (x, y): the feet in pixels. `left`, `total`: seconds.
 export function drawHypnoCue(ctx, x, y, s, left, total, now = 0, quiet = false) {
   if (!(left > 0)) return false; const cx = x, cy = y - s * 1.55, r = s * .28, k = Math.max(0, Math.min(1, left / (total || 1))), spin = quiet ? 0 : now / 600;
@@ -173,8 +183,6 @@ export function drawHypnoCue(ctx, x, y, s, left, total, now = 0, quiet = false) 
   ctx.strokeStyle = "#ffcf5a"; ctx.beginPath(); ctx.arc(cx, cy, r * 1.35, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
   ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = Math.max(1.5, r * .14); ctx.beginPath();
   for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU * 2.5 + spin, rr = r * i / 40; const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke();
-  ctx.font = `bold ${Math.max(10, Math.round(s * .26))}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.fillStyle = "#ffe9a8";
-  const hint = "MASH ATTACK / DODGE"; ctx.strokeText(hint, cx, cy + r * 1.6); ctx.fillText(hint, cx, cy + r * 1.6);
   ctx.restore(); return true;
 }
 // A husk's freeze on the Wayfarer: pale scales locked round her legs (drawn at her feet while frozen).
