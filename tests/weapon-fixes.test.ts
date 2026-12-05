@@ -143,7 +143,7 @@ test('boosts: the low performers\' data tables (pike x1.4, daggers x1.3, whip la
   assert.ok(close(daggers.steps.map((q: any) => q.share), [.78, .78, .91]) && daggers.extraShare === 1.014, 'Fourfold Daggers x1.3 (was .6/.6/.7)');
   assert.equal(FOURFOLD_DAGGERS.share, .55, 'the Echo replay\'s cut share is scaled through extraShare, not here');
   assert.ok(close(DRIVERS_WHIP.steps.map((q: any) => q.share), [.84, .84, 1.12]), 'Driver\'s Whip lashes x1.4 (was .6/.6/.8)');
-  assert.ok(close([SENTINEL_RIG.chops.left.share, SENTINEL_RIG.chops.right.share, SENTINEL_RIG.cannon.share], [1.33, 1.33, 1.89]), 'Sentinel Rig x1.4 (was .95/.95/1.35)');
+  assert.ok(close([SENTINEL_RIG.chops.left.share, SENTINEL_RIG.chops.right.share, SENTINEL_RIG.cannon.share], [2.15, 2.15, 2.8]), 'Sentinel Rig x1.4 (was .95/.95/1.35), then the Sentinel Rig boost 2026-12-05 (tests/sentinel-boost.test.ts)');
   assert.equal(QUANDRIX.hand.share, .39, 'Quandrix Staff hands (was .355)');
   // Each extraShare stays the mean of its steps' shares (the Echo and the Clone keep their part of the swing).
   for (const w of [pike, daggers]) { const mean = w.steps.reduce((a: number, q: any) => a + q.share, 0) / w.steps.length; assert.ok(Math.abs(w.extraShare / mean - (w === pike ? 1.638 / ((1.638 + 1.568 + 1.862) / 3) : 1.014 / ((.78 + .78 + .91) / 3))) < 1e-9); }

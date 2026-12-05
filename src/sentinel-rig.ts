@@ -65,19 +65,23 @@ export const SENTINEL_RIG = Object.freeze({
   profile: Object.freeze({ shape: "rig", range: 2.05, arc: 130, damage: 8 }),
   // Scaling: Might and Finesse together (items.ts WEAPON_SCALING 'might+stamina', a SCALING_BLENDS row; Might Mastery at BLEND_MASTERY's share).
   // `share`: every chop and cannon blast lands this much more with 1, 2 or 3 arms (the arms take the place of the Echo's delayed copy,
-  // which adds about half a blow to every other weapon; balance pass 2026-11-30).
-  arms: Object.freeze({ base: 1, perEcho: 1, max: 3, share: Object.freeze([1, 1.18, 1.3]) }),
+  // which adds about half a blow to every other weapon; balance pass 2026-11-30; Sentinel Rig boost 2026-12-05: 1.18/1.3 -> 1.25/1.45,
+  // so the Echo glyphs that wake the arms are the rig's best build, not a tax on it).
+  arms: Object.freeze({ base: 1, perEcho: 1, max: 3, share: Object.freeze([1, 1.25, 1.45]) }),
   cycle: Object.freeze([Object.freeze(["left"]), Object.freeze(["left", "right"]), Object.freeze(["left", "right", "cannon"])]),
   window: 1.2, // seconds: a press later than this after the last starts the cycle again
   hilt: .35, // the chop's inner radius (tiles)
   // Weapon boosts (Tim, 2026-12-05): the chops' and the cannon's shares x1.4 (.95 -> 1.33; 1.35 -> 1.89): the rig without Broil
   // sat at .61 of the median weapon form, and lower once Swift no longer came nearly free (weapon fixes). Broil is unchanged.
+  // Sentinel Rig boost (Tim, 2026-12-05, "boost the Sentinel Rig a lot"): chops 1.33 -> 2.15; the cannon 1.89 -> 2.8 a hit, its burst
+  // .95 -> 1.3 tiles, its splash .5 -> .6; the arms' shares above; Edge's slash .2 -> .24. The rig sat at .65 of the median weapon
+  // form (rank 34 of 35); now about 1.0 (awakened 1.2, with Broil 1.3, awakened with Broil 1.5). Broil's own numbers are unchanged.
   chops: Object.freeze({
-    left: Object.freeze({ side: "left", from: -115, to: 15, share: 1.33 }),
-    right: Object.freeze({ side: "right", from: 115, to: -15, share: 1.33 }),
+    left: Object.freeze({ side: "left", from: -115, to: 15, share: 2.15 }),
+    right: Object.freeze({ side: "right", from: 115, to: -15, share: 2.15 }),
   }),
   stun: Object.freeze({ ordinary: .18, boss: .08 }), recoil: .16,
-  cannon: Object.freeze({ share: 1.89, speed: 13, range: 7, radius: .3, burst: .95, splash: .5, stun: .25, knock: .25, pool: 4, flashes: 4, flash: .32 }),
+  cannon: Object.freeze({ share: 2.8, speed: 13, range: 7, radius: .3, burst: 1.3, splash: .6, stun: .25, knock: .25, pool: 4, flashes: 4, flash: .32 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // the found rig: tier, and its power `above` the Wayfarer's level
   // The look. `chopMs` the drawn sweep of a chop (presentation only; the hit lands at the press), `settleMs` its return to rest,
   // `pulseMs` the cannon's recoil. Standard View: shoulders `shoulder` tiles either side, `back` tiles up; a chop's tip reaches
@@ -104,7 +108,7 @@ export const EDGE = Object.freeze({
   pool: 5, // slashes live at once; a new one replaces the oldest
   life: .9, fade: .3, // seconds a slash hangs; the last `fade` it fades
   tick: .35, // a foe is struck at most once every `tick` s by one slash
-  share: .2, // a strike's share of a hit
+  share: .24, // a strike's share of a hit (Sentinel Rig boost 2026-12-05: .2 -> .24)
   radius: 1.3, // the slash hangs along the chop's arc this far from where she stood
   width: .24, // half its thickness (tiles)
   hits: 8, // foes one slash remembers (a further foe waits for a free slot)
