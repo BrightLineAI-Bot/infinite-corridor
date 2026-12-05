@@ -43,7 +43,7 @@ test('no scattered .75 reduction clamp is left: every hit and reference reads th
   for (const f of readdirSync(dir)) if (f.endsWith('.ts')) { const src = readFileSync(new URL(f, dir), 'utf8');
     for (const m of src.matchAll(/Math\.min\(\s*0?\.75\s*,[^;\n]{0,80}(damageReduction|guard|veil)/g)) bad.push(`${f}: ${m[0]}`); }
   assert.deepEqual(bad, []);
-  const g = String(Game.prototype.update) + String(Game.prototype.packHurt) + String(Game.prototype.frenzyTick);
+  const g = String(Game.prototype.update) + String(Game.prototype.updateFrame) + String(Game.prototype.packHurt) + String(Game.prototype.frenzyTick);
   assert.ok((g.match(/damageTakenScale\(/g) || []).length >= 8, 'shots, blasts, sea creatures, contact, packs, burns, affixes, the frenzy');
   assert.ok(!/1\s*-\s*Math\.min\(\s*\.75/.test(g));
 });
