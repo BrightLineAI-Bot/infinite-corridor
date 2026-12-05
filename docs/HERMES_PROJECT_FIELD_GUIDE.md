@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Sentinel Rig boost
+
+Tim asked on 2026-12-05 to "boost the Sentinel Rig a lot to make it more powerful". After release 1168 the rig was 34th of 35 weapon forms in the weapons survey (best 3-glyph loadout, geometric mean of 1 foe and 5 packed, over the median form): base .65, awakened .81, with Broil .99, awakened with Broil 1.16. Now base 1.02, awakened 1.23, with Broil 1.31, awakened with Broil 1.52 (the Verge Cleaver's awakened form with its art is 1.38 on the same, raised median).
+
+**CODE:** `src/sentinel-rig.ts` data tables only: `SENTINEL_RIG.chops.left/right.share` 1.33 -> 2.15; `SENTINEL_RIG.arms.share` [1, 1.18, 1.3] -> [1, 1.25, 1.45] (`rigArmShare`: every chop and cannon blast with 1, 2 or 3 arms, and through the chop's base the awakened slash); `SENTINEL_RIG.cannon.share` 1.89 -> 2.8, `cannon.burst` .95 -> 1.3 tiles (the drawn burst ring reads the same number), `cannon.splash` .5 -> .6; `EDGE.share` .2 -> .24. `tests/sentinel-boost.test.ts` pins the numbers and checks them in play (the cannon against the awakened slash through `artBlow`, three arms against one, the wider splash); `tests/weapon-fixes.test.ts` now pins the chops and cannon at 2.15/2.15/2.8.
+
+**BOUNDARY:** No logic, save or schema change; no new module. Broil (`BROIL`), the other weapons, the glyphs and Leech are unchanged. The pools that bound the rig (`cannon.pool` 4 pulses, `cannon.flashes`, `EDGE.pool` 5 slashes of `EDGE.hits` 8 foes, three arms) are unchanged; the wider burst only tests more foes in the existing per-burst loop. Echo glyphs in the rig (arms) are now its best all-round build rather than Swift/Volatile ones.
+
 ## Release 1168 — Weapon fixes and boosts
 
 Tim approved six weapon changes on 2026-12-05 from the weapons survey (35 weapon forms, level 15, item power 17, the weapon's own stat 10, real `Game` input): five fixes and boosts for the forms at the bottom of the table.
