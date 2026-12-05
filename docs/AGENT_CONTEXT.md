@@ -3,6 +3,10 @@
 For a fresh agent picking up Infinite Corridor. Workflow, commands and the release checklist are in `AGENTS.md`; code-level detail per release is in `docs/HERMES_PROJECT_FIELD_GUIDE.md` (the release sections at the top). Last updated 2026-11-07.
 
 
+## Standing decision: Cripple Vortex stays as tuned in r1177 — Tim, 2026-12-05
+
+Cripple Vortex keeps `CRIPPLE_VORTEX.perStack` at .075 and its stagger about once a second. Its base damage is low, so the stacking is what makes it worth taking; do not trim it.
+
 ## Standing decision: splitting game.ts by turn — Tim, 2026-12-05
 
 `src/game.ts` is being broken into modules one area at a time, each split behaviour-identical (no gameplay, balance, save or presentation change, proved with a before/after identity harness, as the tools split and the spells split were):
