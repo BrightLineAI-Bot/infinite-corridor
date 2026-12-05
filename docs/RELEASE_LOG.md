@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1170 (this merge, #844); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1172 (this merge, #846); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1172 | Claude | claude/spells-split / #846 | Spells split, part 1: the cast pipeline | Merged (#846); preview follows. |
 | 1170 | Claude | claude/sentinel-boost / #844 | Sentinel Rig boost | Merged (#844); preview follows. |
 | 1169 | Claude | claude/rhythm-double / #843 | Perfect Rhythm: double stacks on the beat | Merged (#843); preview follows. |
 | 1168 | Claude | claude/weapon-fixes / #842 | Weapon fixes and boosts | Merged (#842); preview follows. |
