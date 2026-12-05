@@ -121,23 +121,23 @@ test('Cripple Vortex: it heals a share of the Cripple ticking inside, never past
   let last = g.player.hp, worst = 0, start = now.t; run(g, 4, now, () => { for (const e of g.enemies) g.crippleFoe(e, 1, 50); if (now.t - start >= 1000) { worst = Math.max(worst, g.player.hp - last); last = g.player.hp; start = now.t; } });
   const cap = g.save.maxHp * CRIPPLE_VORTEX.healCap; assert.ok(g.player.hp > 10, 'it heals'); assert.ok(worst > cap * .5 && worst <= cap + 1e-6, `at most ${cap} a second (${worst})`);
   // weak Cripple: the heal is the leech share of what ticked
-  const w = arena({ foes: [[1, 0]], maxHp: 1e5 }), wn = { t: 1000 }; cast(w, 'cripple-vortex', wn); w.player.hp = 10; w.crippleFoe(w.enemies[0], 10, .2); w.crippleVortex.power = .2; // a weak trickle too, so the cap never binds
+  const w = arena({ foes: [[1, 0]], maxHp: 1e5 }), wn = { t: 1000 }; cast(w, 'cripple-vortex', wn); w.player.hp = 10; w.crippleFoe(w.enemies[0], 10, .2); w.crippleVortex.power = .2; w.crippleVortex.trickle = w.crippleVortex.every = 99; // a weak trickle too, so the cap never binds; 2026-12-05: and no pulse, whose blow is not Cripple
   const before = w.enemies[0].hp, hp0 = w.player.hp; run(w, 2, wn); const ticked = before - w.enemies[0].hp;
   assert.ok(Math.abs((w.player.hp - hp0) - ticked * CRIPPLE_VORTEX.leech) < 1e-6, `leech ${(w.player.hp - hp0)} of ${ticked}`);
   // the trickle: one stack every `every` seconds on a foe inside, none outside
   const t = arena({ foes: [[1, 0], [6, 0]] }), tn = { t: 1000 }; cast(t, 'cripple-vortex', tn); run(t, CRIPPLE_VORTEX.trickle.every * 2.5, tn);
   assert.equal(crippleStacks(t.enemies[0]), 3 * CRIPPLE_VORTEX.trickle.stacks, 'one at once, then one every 2 s'); assert.equal(crippleStacks(t.enemies[1]), 0);
-  assert.ok(t.crippleVortex.power < t.spellPower(SPELLS['kneecapper'], 'stamina') * KNEECAPPER.perStack, 'its stacks are weaker than Kneecapper\'s');
+  assert.ok(CRIPPLE_VORTEX.trickle.stacks < KNEECAPPER.stacks, 'one stack a pulse where Kneecapper lays six at once'); // 2026-12-05: its stacks were weaker than Kneecapper's; the boost (perStack .025 -> .075) makes each stronger, the build stays gentler
 });
 
 test('Cripple Vortex follows the Wayfarer, lasts its duration, renews on a recast and resumes exactly with its time left', () => {
   const g = arena({ foes: [[1, 0], [8, 0]] }), now = { t: 1000 }; cast(g, 'cripple-vortex', now);
   assert.equal(g.spellBuffLeft('cripple-vortex'), 1);
-  run(g, DT, now); assert.equal(crippleStacks(g.enemies[0]), 1, 'the first stack at once'); g.crippleFoe(g.enemies[1], 99, 1); assert.equal(g.vortexCut(g.enemies[1]), 0);
+  run(g, DT * 2, now); assert.equal(crippleStacks(g.enemies[0]), 1, 'the first stack at once'); g.crippleFoe(g.enemies[1], 99, 1); assert.equal(g.vortexCut(g.enemies[1]), 0); // 2026-12-05: DT * 2, the first pulse lands the frame after the cast
   g.player.x = 17; assert.ok(g.vortexCut(g.enemies[1]) > 0, 'the aura went with her'); assert.equal(g.vortexCut(g.enemies[0]), 0);
   run(g, 2.1, now); assert.equal(crippleStacks(g.enemies[0]), 1, 'the foe she left keeps only the stack it caught at the cast');
   g.player.x = 10; run(g, 3, now);
-  const left = g.crippleVortex.left; assert.ok(Math.abs(left - (CRIPPLE_VORTEX.duration - 5.1 - DT)) < .05);
+  const left = g.crippleVortex.left; assert.ok(Math.abs(left - (CRIPPLE_VORTEX.duration - 5.1 - DT * 2)) < .05);
   // exact resume: through the save and a fresh Game
   const text = serializeSave(g.exportSnapshot(now.t)), back: any = deserializeSave(text);
   assert.ok(Math.abs(back.session.playerRuntime.crippleVortex.left - left) < 1e-9); assert.equal(back.session.playerRuntime.crippleVortex.healGiven, undefined, 'the heal budget is not saved');
