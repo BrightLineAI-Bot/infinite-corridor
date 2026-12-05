@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Sentinel Rig boost
+## Release 1170 — Sentinel Rig boost
 
 Tim asked on 2026-12-05 to "boost the Sentinel Rig a lot to make it more powerful". After release 1168 the rig was 34th of 35 weapon forms in the weapons survey (best 3-glyph loadout, geometric mean of 1 foe and 5 packed, over the median form): base .65, awakened .81, with Broil .99, awakened with Broil 1.16. Now base 1.02, awakened 1.23, with Broil 1.31, awakened with Broil 1.52 (the Verge Cleaver's awakened form with its art is 1.38 on the same, raised median).
 
