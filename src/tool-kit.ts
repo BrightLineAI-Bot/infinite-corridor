@@ -8,6 +8,7 @@ export const AUTO_AIM = { meleeExtra: 3, rangedScale: 2.2, facingBias: .75, spel
 export const TOOL_PRESS = Object.freeze({ ms: 360 }); // a simple tool's pace (tool-shots.ts; game.ts gearReadout), re-exported from game.ts
 export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);
 export function mapWidth(map, area = "overworld") { return Math.max(1, Number(map?.width) || (area === "dungeon" ? 24 : 32)); }
+export function mapHeight(map, area = "overworld") { return Math.max(1, Number(map?.height) || Math.floor((map?.tiles?.length || mapWidth(map, area)) / mapWidth(map, area))); }
 export function projectileDirection(x, y, facing = "down") {
   const m = Math.hypot(x, y);
   if (m > 0.001) return { x: x / m, y: y / m };

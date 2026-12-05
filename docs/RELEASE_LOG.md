@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1174 (this merge, #847); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1176 (this merge, #848); production serves `r1170-f8c3495a1cb6` (Publish run 47511737307, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1176 | Claude | claude/atlas-split / #848 | Atlas split, part 1: travel and waypoints | Merged (#848); preview follows. |
 | 1174 | Claude | claude/spells-split-2 / #847 | Spells split, part 2: Power Aegis and the brawler runtime | Merged (#847); preview follows. |
 | 1172 | Claude | claude/spells-split / #846 | Spells split, part 1: the cast pipeline | Merged (#846); preview follows. |
 | 1170 | Claude | claude/sentinel-boost / #844 | Sentinel Rig boost | Merged (#844); preview follows. |
