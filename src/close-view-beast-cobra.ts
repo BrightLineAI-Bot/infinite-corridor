@@ -10,7 +10,7 @@
 // front of the body winds round what it holds, rising toward the head. Bounded: 36 bones, the triangle counts below; no allocation
 // per frame.
 import { COBRA, cobraBodyPoint } from "./king-cobra.ts";
-import { COBRA_ART, COBRA_SHAPE, COBRA_HOOD, COBRA_BOB_POSES, COBRA_JAW, cobraGirth, cobraHoodShape, cobraRisePull, cobraRiseLift, cobraFangOut } from "./king-cobra-render.ts";
+import { COBRA_ART, COBRA_SHAPE, COBRA_HOOD, COBRA_BOB_POSES, COBRA_JAW, COBRA_CHEVRONS, cobraGirth, cobraHoodShape, cobraRisePull, cobraRiseLift, cobraFangOut } from "./king-cobra-render.ts";
 import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, setWorldAxes, writeSkin, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
@@ -32,10 +32,10 @@ export const COBRA_RIG = Object.freeze({
   // the hood (Tim, 2026-12-05: a tall narrow spade down the neck, not a disc round the head): each leaf a curved sheet over the
   // standard view's own outline (COBRA_HOOD: from under the head down the neck, widest near the top, closing into the neck; COBRA.body.hood
   // × the neck's width, `wide` of that here: seen in the round it reads wider), `rows` ribs fanning out and `drop` of the width down toward the edge, the edge cupped `cup` of the width forward,
-  // its faces `thick` apart; the top row's middle raised `shoulder` (a round upper edge). Each leaf rides two bones (on spine points
+  // its faces `thick` apart; the top row's middle raised `shoulder` and its width drawn in `round` (a round upper edge, no corners). Each leaf rides two bones (on spine points
   // `at`); folded it lies `fold` rad back along the neck's side at `shut` of its size, and opens with the pose's hood.
   hood: Object.freeze({ at: Object.freeze([1, 4]), rows: Object.freeze({ full: 9, balanced: 7, low: 5 }), cols: Object.freeze({ full: 5, balanced: 4, low: 3 }),
-    drop: .16, cup: .3, thick: .012, shoulder: .07, fold: 1.35, shut: .28, wide: .8 }),
+    drop: .16, cup: .3, thick: .012, shoulder: .07, fold: 1.35, shut: .28, wide: .8, round: .35 }),
   // the head (model units): its length, breadth and depth; the spots: each spotted segment's patch (a share of the spacing and girth)
   head: Object.freeze({ len: .3, wide: .21, deep: .11 }), spot: Object.freeze({ len: .5, wide: .42 }),
   ripple: Object.freeze({ rate: 2.2, wave: .5, amp: .03 }),
@@ -67,9 +67,8 @@ const loc = (b, p) => { const i = BI[b] * 3, w = COBRA_SKELETON.bindWorld; retur
 const spotAt = (i) => ((i * 7919 + 13) % 11); // the standard view's own fixed pattern (which segments carry spots, and where)
 let PAL = null;
 const pal = () => PAL ||= Object.fromEntries(Object.entries(COBRA_ART).filter(([, v]) => typeof v === "string" && v[0] === "#").map(([k, v]) => [k, hex(v)]));
-// the hood's markings: the dark bands across the throat (on the neck's points, as the standard view's COBRA_HOOD.bars); the black spots on
-// its back (s down the hood, v across a leaf, size in model units)
-const HOOD_SPOTS = Object.freeze([[.22, .62, .05], [.44, .76, .045], [.38, .4, .04], [.6, .55, .05], [.72, .72, .035], [.16, .38, .035]]);
+// the hood's markings: the dark bands across the throat (on the neck's points, as the standard view's COBRA_HOOD.bars); its back carries
+// the chevrons (COBRA_CHEVRONS), not spots
 // the crown's plates (forward and across as shares of the head's length and breadth, then their half sizes)
 const CROWN = Object.freeze([[.55, -.3, .3, .3], [.55, .3, .3, .3], [1.0, 0, .26, .3], [1.05, -.5, .2, .18], [1.05, .5, .2, .18]]);
 const E_EYE = 1, E_VENOM = 2; // emit channels: the gaze (emitK[0]), the venom on its fangs (emitK[1])
@@ -84,10 +83,11 @@ function buildCobra(tier) {
   sections.push({ at: [-(NB - 1 + .7) * G.step, 0, RZ[NB - 1]], rx: 0, rz: 0, bones: ["s" + (NB - 1), "s" + (NB - 1), 0] });
   B.color(C.scale).loft({ seg, minSeg: 6, up: [0, 0, 1], sections, tone: (i, k, st) => {
     if (st < -.5) return C.belly;
-    return st > .85 ? C.scaleLight : st < -.3 ? C.scaleDark : C.scale; } });
+    return st > .85 ? C.ridge : st < -.3 ? C.scaleDark : C.scale; } });
   // the spots themselves (full and balanced): flat black patches on either side of the ridge, the standard view's pattern
   // (every tier: they are what it is; the low tier only the larger ones)
-  for (let i = 1; i < NB - 1; i++) { const k = spotAt(i); if (k > 6 || (low && k > 4)) continue; const sd = k % 2 ? 1 : -1, rx = RX[i], rz = RZ[i], b = "s" + i;
+  // (none on the hood's stretch of the neck: its back is plain but for the chevrons; Tim, 2026-12-05)
+  for (let i = Math.ceil(COBRA_HOOD.to); i < NB - 1; i++) { const k = spotAt(i); if (k > 6 || (low && k > 4)) continue; const sd = k % 2 ? 1 : -1, rx = RX[i], rz = RZ[i], b = "s" + i;
     for (const [a, side, big] of [[.55 + (k % 3) * .12, sd, 1], [.35, -sd, .7]]) { if (big < 1 && (low || k > 3)) continue;
       const nr = Math.cos(a) * side, nu = Math.sin(a), at = [-i * G.step - (big < 1 ? G.step * .45 : 0), nr * rx, RZ[i] + nu * rz];
       B.bone(b).color(C.spot).ellipsoid({ at: loc(b, at), F: [1, 0, 0], U: [0, nr, nu], radius: [G.step * G.spot.len * big * (.85 + (k % 3) * .12), rx * G.spot.wide * big, .012], rings: 2, seg: full ? 7 : 5 }); }
@@ -96,15 +96,16 @@ function buildCobra(tier) {
   // rounded snout, a pale lip under a clear mouth line, small dark eyes under a faint brow; two slender ivory fangs, green at the
   // tip, inside the upper jaw (seen only when it opens). The neck grows into it: one skin from the neck's points to the skull.
   const hb = RZ[0], H = (p) => loc("head", [p[0] + .02, p[1], p[2] + hb]), HD = G.head, L = HD.len, Wd = HD.wide, D = HD.deep;
-  B.loft({ seg: Math.max(8, seg), minSeg: 6, up: [0, 0, 1], caps: false, tone: (i, k, st) => (st < -.5 ? C.belly : st > .85 ? C.scaleLight : C.scale), sections: [
+  B.loft({ seg: Math.max(8, seg), minSeg: 6, up: [0, 0, 1], caps: false, tone: (i, k, st) => (st < -.5 ? C.belly : st > .85 ? C.ridge : C.scale), sections: [
     { at: [-2 * G.step, 0, RZ[2]], rx: RX[2], rz: RZ[2], bones: ["s2", "s2", 0] }, { at: [-G.step, 0, RZ[1]], rx: RX[1], rz: RZ[1], bones: ["s1", "s1", 0] },
     { at: [0, 0, RZ[0]], rx: RX[0], rz: RZ[0], bones: ["s0", "s0", 0] }, { at: [L * .3, 0, hb + .01], rx: (RX[0] + Wd) * .5, rz: (RZ[0] + D) * .5, bones: ["s0", "head", .6] },
     { at: [L * .7, 0, hb + .015], rx: Wd * .92, rz: D * .9, bones: ["head", "head", 0] }] });
   B.bone("head").color(C.scale).ellipsoid({ at: H([L * .75, 0, .02]), radius: [L, Wd, D], rings: low ? 4 : 6, seg: low ? 8 : 14 });
-  // the crown's big plates: the pair at the back, the one between the eyes, a shade lighter and standing a touch proud
-  for (const [f0, y0, rf, rw] of CROWN) if (!low || rf > .2) B.color(C.scaleLight).ellipsoid({ at: H([L * f0, Wd * y0, D * .86]), radius: [L * rf, Wd * rw, D * .2], rings: 2, seg: low ? 5 : 8 });
-  B.color(C.scaleLight).ellipsoid({ at: H([L * 1.38, 0, .0]), radius: [L * .38, Wd * .64, D * .66], rings: low ? 2 : 4, seg: low ? 5 : 9 }); // the blunt snout
-  B.color(C.belly).ellipsoid({ at: H([L * .85, 0, -D * .5]), radius: [L * .85, Wd * .84, D * .32], rings: 2, seg: low ? 5 : 9 }); // the pale lip
+  // the crown's big plates: the pair at the back, the one between the eyes, barely a shade lighter and standing a touch proud (a soft
+  // modelling of the dome, not patches)
+  for (const [f0, y0, rf, rw] of CROWN) if (!low || rf > .2) B.color(C.ridge).ellipsoid({ at: H([L * f0, Wd * y0, D * .86]), radius: [L * rf, Wd * rw, D * .2], rings: 2, seg: low ? 5 : 8 });
+  B.color(C.scale).ellipsoid({ at: H([L * 1.36, 0, .0]), radius: [L * .42, Wd * .52, D * .56], rings: low ? 2 : 4, seg: low ? 5 : 9 }); // the blunt snout: a wedge's end, not a ball
+  B.color(C.belly).ellipsoid({ at: H([L * .85, 0, -D * .5]), radius: [L * .85, Wd * .78, D * .3], rings: 2, seg: low ? 5 : 9 }); // the pale lip
   if (!low) B.color(C.outline).ellipsoid({ at: H([L * .85, 0, -D * .3]), radius: [L * .87, Wd * .86, .006], rings: 2, seg: 10 }); // the mouth line
   B.color(C.mouthIn).ellipsoid({ at: H([L * .85, 0, -D * .62]), radius: [L * .7, Wd * .62, .01], rings: 2, seg: low ? 5 : 8 }); // the palate
   for (const sd of [-1, 1]) {
@@ -134,16 +135,25 @@ function buildCobra(tier) {
   for (const sd of [-1, 1]) B.lathe({ at: T([G.tongue.reach, 0, 0]), F: [1, sd * .45, 0], rings: [[0, .008], [.06, .001]], seg: 3, caps: false });
   // the hood: two leaves, each a cupped sheet down the neck (the pale face toward its aim, the grey back behind), ribs fanning across them
   const HO = G.hood, rows = HO.rows[tier], cols = HO.cols[tier], hf = COBRA_HOOD.from, ht = COBRA_HOOD.to, xa = -HO.at[0] * G.step, xb = -HO.at[1] * G.step;
-  const hoodAt = (s) => { const fi = hf + (ht - hf) * s, i = Math.min(NB - 2, Math.floor(fi)), nr = RX[i] + (RX[i + 1] - RX[i]) * (fi - i); return { x: -fi * G.step, w: nr + nr * (COBRA.body.hood - 1) * HO.wide * cobraHoodShape(s), nr }; };
+  const hoodAt = (s) => { const fi = hf + (ht - hf) * s, i = Math.min(NB - 2, Math.floor(fi)), nr = RX[i] + (RX[i + 1] - RX[i]) * (fi - i); return { x: -fi * G.step, w: nr + nr * (COBRA.body.hood - 1) * HO.wide * cobraHoodShape(s) * (1 - HO.round * Math.max(0, 1 - s * (rows - 1))), nr }; };
   const hoodPt = (s, c) => { const a = hoodAt(s), y = a.w * c, x = a.x - HO.drop * a.w * c + (s === 0 ? HO.shoulder * (1 - c * c) : 0); return [x, y, -HO.cup * a.w * c * c]; };
   for (const [sd, top, bot] of [[-1, "hoodL0", "hoodL1"], [1, "hoodR0", "hoodR1"]]) {
     const wB = (x) => Math.max(0, Math.min(1, (x - xa) / (xb - xa)));
-    for (const [face, tone] of [[1, (r) => (r % 2 ? C.scale : C.scaleDark)], [-1, (r, c) => (c === cols - 1 ? C.scale : r % 2 || c === 0 ? C.belly : C.bellyLine)]]) {
+    // (both faces plain: the grey back, the pale face inside its grey rim; no rib hatching)
+    for (const [face, tone] of [[1, () => C.scale], [-1, (r, c) => (c === cols - 1 ? C.scale : C.belly)]]) {
       const grid = []; for (let r = 0; r < rows; r++) { const row = []; for (let c = 0; c < cols; c++) { const p = hoodPt(r / (rows - 1), c / (cols - 1)); row.push([p[0], sd * p[1], RZ[HO.at[0]] + p[2] + face * HO.thick]); } grid.push(row); }
       B.sheet({ grid, vertBones: (r, c) => [top, bot, wB(grid[r][c][0])], tone }); }
-    // the back's black spots
-    for (const [s, v, z] of HOOD_SPOTS) { if (low && z < .045) continue; const p = hoodPt(s, v), wb = wB(p[0]), b = wb < .5 ? top : bot;
-      B.bone(b).color(C.spot).ellipsoid({ at: loc(b, [p[0], sd * p[1], RZ[HO.at[0]] + p[2] + HO.thick * 2.2]), F: [1, 0, 0], U: [0, sd * 2 * HO.cup * v, 1], radius: [z, z * .8, .004], rings: 2, seg: low ? 5 : 7 }); }
+    // the back's chevrons (Tim's drawing, 2026-12-05; the standard view's COBRA_CHEVRONS): pale bands nested in a V pointing down the
+    // neck, each a thin ribbon lying just over the grey back and following its cup, a slightly wider dark ribbon under it for its edge
+    // (not on low); no spots on the hood
+    const CH = COBRA_CHEVRONS, nv = low ? 3 : 5;
+    // (over the middle they wrap the neck's own back, which shows between the leaves)
+    // (and ride the neck's own bones there, so the V stays whole while the leaves fold)
+    const onNeck = (p) => { const fi = Math.max(0, Math.min(NB - 1.001, -p[0] / G.step)), i = Math.floor(fi), rx = RX[i] + (RX[i + 1] - RX[i]) * (fi - i); return Math.abs(p[1]) < rx * .9 ? ["s" + i, "s" + (i + 1), fi - i] : null; };
+    const neckTop = (y, x) => { const fi = Math.max(0, Math.min(NB - 1.001, -x / G.step)), i = Math.floor(fi), f = fi - i, rz = RZ[i] + (RZ[i + 1] - RZ[i]) * f, rx = RX[i] + (RX[i + 1] - RX[i]) * f; return rz + rz * Math.sqrt(Math.max(0, 1 - (y / rx) * (y / rx))); };
+    for (const bd of CH.bands) for (const [lift, ex, col] of low ? [[2.2, 0, C.belly]] : [[1.7, .025, C.scaleDark], [2.4, 0, C.belly]]) {
+      const vm = Math.min(CH.edgeIn, (bd.apex - CH.top) / CH.rise), grid = [0, 1].map((k) => Array.from({ length: nv }, (_, c) => { const v = c / (nv - 1) * vm, p = hoodPt(Math.max(0, Math.min(1, bd.apex - CH.rise * v + (k ? bd.w + ex : -ex))), v); return [p[0], sd * p[1], Math.max(RZ[HO.at[0]] + p[2], neckTop(v === 0 ? 0 : p[1], p[0])) + HO.thick * lift]; }));
+      B.color(col).sheet({ grid, vertBones: (r, c) => onNeck(grid[r][c]) || [top, bot, wB(grid[r][c][0])] }); }
   }
   // the dark bands across the throat (the neck's underside, which faces its aim when it rears)
   for (const s of COBRA_HOOD.bars) { const fi = COBRA_HOOD.from + (COBRA_HOOD.to - COBRA_HOOD.from) * s, i = Math.round(fi), b = "s" + i;

@@ -33,3 +33,23 @@ test('the Close View head (fangs and teeth included) stays inside the bone and t
   const budget = { full: 5000, balanced: 3000, low: 1200 };
   for (const [tier, max] of Object.entries(budget)) { const m = cobraMesh(tier), tris = (m.indices?.length ?? m.index?.length ?? 0) / 3; assert.ok(tris > 0 && tris <= max, `${tier}: ${tris}`); }
 });
+
+test('the back of the hood carries nested pale chevrons pointing down the neck, and the outline is one weight', async () => {
+  const { COBRA_CHEVRONS, COBRA_INK, COBRA_HOOD } = await import('../src/king-cobra-render.ts');
+  const B = COBRA_CHEVRONS.bands; assert.ok(B.length >= 2 && B.length <= 3, 'two or three Vs, as in the drawing');
+  for (let j = 0; j < B.length; j++) { assert.ok(B[j].apex > 0 && B[j].apex + B[j].w < 1, 'inside the hood'); if (j) assert.ok(B[j].apex >= B[j - 1].apex + B[j - 1].w, 'nested, not overlapping'); }
+  assert.ok(COBRA_CHEVRONS.rise > 0, 'the arms rise toward the head: the V points down the neck');
+  assert.ok(COBRA_INK.line > 0 && COBRA_INK.line < .1);
+  assert.ok(COBRA_HOOD.len / COBRA_HOOD.wide >= 2.5, 'the head is clearly longer than wide');
+});
+
+test('Standard View draws the whole cobra without throwing in every pose, hood up and down (a recording canvas)', async () => {
+  const { drawKingCobra } = await import('../src/king-cobra-render.ts');
+  const { cobraPools } = await import('../src/king-cobra.ts');
+  const calls = { stroke: 0, fill: 0 }, noop = () => {};
+  const ctx = new Proxy({}, { get: (t, k) => k === 'stroke' ? () => { calls.stroke++; } : k === 'fill' ? () => { calls.fill++; } : k in t ? t[k] : noop, set: (t, k, v) => { t[k] = v; return true; } });
+  for (const pose of ['rear', 'hypno', 'bite', 'spit', 'lunge', 'coil', 'swallow', undefined]) for (const hy of [-.95, 0, .9]) for (const hood of [0, 1]) {
+    const e = { kind: 'kingCobra', x: 5, y: 5, facingX: 1, cobraPose: pose, cobraRear: pose === 'bite' ? .15 : pose ? 1 : 0, cobraHood: hood, cobraHeading: { x: Math.sqrt(1 - hy * hy), y: hy }, cobraCoilAt: pose === 'coil' ? { x: 6, y: 5 } : null };
+    cobraPools(e); assert.equal(drawKingCobra(ctx, e, 40, 1234), true); }
+  assert.ok(calls.stroke > 0 && calls.fill > 0);
+});
