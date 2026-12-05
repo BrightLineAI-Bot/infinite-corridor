@@ -10,7 +10,7 @@
 // Proving Ground's combat lab put them in the world.
 //
 // Every number they use is in DUELISTS. Nothing here touches the save, the DOM or randomness: every choice is hashed from stable ids.
-import { hashSeed } from "./random.js?v=r1170-f8c3495a1cb6";
+import { hashSeed } from "./random.js?v=r1180-f5a370df4f0f";
 
 export const DUELIST_KINDS = Object.freeze(["gauntDuelist", "gauntCutthroat", "gauntLongarm"]);
 const TAU = Math.PI * 2;

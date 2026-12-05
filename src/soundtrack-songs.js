@@ -1179,6 +1179,28 @@ BOSS_SONGS.remaking = {
   dissonance: [1], dark: { shade: .5, sub: .8, cluster: 2, pont: 12, drop: 2, vowel: "oo" },
   mix: { bed: .9, groove: .9, motion: .65, lead: .85 }, echo: .3, reverb: .7,
 };
+// The King Cobra (Tim, 2026-12-05): A Aeolian, slow and swaying; a ney winds a line that coils back on itself over a dulcimer that
+// ticks like scales sliding over stone, a frame drum that sways in threes against the bar, and strings that hold their breath. Understated:
+// a beating drone (two voices a little apart, like a held stare), a shadow tone a half-step over the root, and the strings sag.
+BOSS_SONGS.hoodedGaze = {
+  id: "hoodedGaze", name: "The Hooded Gaze", mood: "slow, swaying and watchful, a held stare",
+  bpm: 66, swing: .1, root: 45, mode: "aeolian", leadOct: 1, pedal: true, boss: true, intensityFloor: .45,
+  pad: "strings", arp: "dulcimer", leads: ["strings", "ney", "cello", "strings"], arpOct: 1,
+  chords: ["1", "7", "6", "7", "1", "4", "6", "5:sus4"],
+  bass: { calm: [[0, "R", 12], [12, "5", 4]], combat: [[0, "R", 3], [3, "R", 3], [6, "5", 2], [8, "R", 3], [11, "R", 3], [14, "7", 2]] },
+  drums: { calm: { frame: "X.....x.....x..." }, combat: { frame: "X..x..X..x..X.x.", timp: "X..............." }, drive: { frame: "X..x..X..x..X.x.", tom: "..o..o..o..o..o.", timp: "X.......X......." } },
+  arps: { calm: "0..2..1..2..0...", busy: "0.2.1.2.0.2.1.2." },
+  motifs: {
+    a: [[0, 4, 6], [6, 3, 2], [8, 4, 4], [12, 2, 4], [16, 1, 6], [22, 2, 2], [24, 0, 8]],
+    a2: [[0, 0, 4], [4, 1, 4], [8, 2, 6], [14, 1, 2], [16, 3, 8], [24, 1, 8]],
+    b: [[0, 7, 6], [6, 6, 2], [8, 4, 8], [16, 5, 4], [20, 4, 4], [24, 0, 8]],
+    c: [[0, 5, 4], [4, 3, 4], [8, 2, 4], [12, 1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .45, sub: .8, shadow: [1], beat: .6, sag: .25 },
+  mix: { bed: .85, groove: .8, motion: .55, lead: .9 }, echo: .45, reverb: .7,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // Short scored moments, 2-6 s. Played in the current song's key (its tonic pitch class, around middle C), in their own
@@ -1378,6 +1400,8 @@ export const LINER_NOTES = [
     story: "Very slow and very old: a tread of timpani like stone footfalls, a bell that tolls as if from under the ground, and a cello and horn whose line keeps winding back to where it began, the way old things remember. Nothing in it hurries, and nothing in it stops." },
   { id: "remaking", beast: "The Machine Queen", title: "The Remaking", moment: "The Machine Queen as the creatures around her change", feel: "urgent", menace: "overt",
     story: "Cold and regal, and not quite alive. A choir holds open chords that never warm, a harpsichord ticks under it like a mechanism, and a bell strikes on the flat second. The horn rises like a procession and settles a half-step too low, every time." },
+  { id: "hoodedGaze", beast: "The King Cobra", title: "The Hooded Gaze", moment: "The King Cobra rising with its hood spread", feel: "awe", menace: "understated",
+    story: "Slow and swaying, and it never takes its eyes off you. A ney winds a line that keeps coiling back on itself, a dulcimer ticks like scales sliding over stone, and a frame drum sways in threes against the bar. Under it two low voices beat a little apart, like a stare held too long." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];

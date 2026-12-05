@@ -1,10 +1,10 @@
 // The Machine Queen's hooks into the game (Tim, 2026-12-04): game.ts calls only these, each one line. Everything else lives in
 // machine-queen.ts (her moves and the armour corrosion) and machine-thralls.ts (the thralls, the changes, the spawner, the escalation).
 // The game's own helpers are handed over once (installQueenHooks, from game.ts), so this module never imports game.ts.
-import { createCombatant } from "./combat.js?v=r1170-f8c3495a1cb6";
-import { resetPackRuntime, MONSTER_PACK } from "./monster-pack.js?v=r1170-f8c3495a1cb6";
-import { QUEEN, QUEEN_KIND, inQueenPool, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, ensureQueenState, clearQueenPools } from "./machine-queen.js?v=r1170-f8c3495a1cb6";
-import { THRALL, tickThrall, tickQueenSection, resetThrallRuntime } from "./machine-thralls.js?v=r1170-f8c3495a1cb6";
+import { createCombatant } from "./combat.js?v=r1180-f5a370df4f0f";
+import { resetPackRuntime, MONSTER_PACK } from "./monster-pack.js?v=r1180-f5a370df4f0f";
+import { QUEEN, QUEEN_KIND, inQueenPool, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, ensureQueenState, clearQueenPools } from "./machine-queen.js?v=r1180-f5a370df4f0f";
+import { THRALL, tickThrall, tickQueenSection, resetThrallRuntime } from "./machine-thralls.js?v=r1180-f5a370df4f0f";
 
 let G = null, UNIQUE = null; // UNIQUE: the pack's unique kinds (never changed), gathered once // { ensureAI, markArrival, awardExperience, enemyDefeatNotice, footprintOpen, echoEvent, onConstellationKill }
 export function installQueenHooks(kit) { G = kit; }

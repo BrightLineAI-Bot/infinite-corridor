@@ -8,12 +8,12 @@
 //
 // Body units u are the standard view's (a tile times the actor's scale). Read lazily: monster-pack.ts reaches close-view.ts,
 // which loads this module before briar-stag-render.ts and monster-pack.ts have finished loading.
-import { STAG_ART } from "./briar-stag-render.js?v=r1170-f8c3495a1cb6";
-import { ATTACK_MODULES, packWindupScale, STAG } from "./monster-pack.js?v=r1170-f8c3495a1cb6";
+import { STAG_ART } from "./briar-stag-render.js?v=r1180-f5a370df4f0f";
+import { ATTACK_MODULES, packWindupScale, STAG } from "./monster-pack.js?v=r1180-f5a370df4f0f";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, poseAnimalLeg,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1170-f8c3495a1cb6";
+} from "./close-view-beast-rig.js?v=r1180-f5a370df4f0f";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const STAG_RIG = Object.freeze({

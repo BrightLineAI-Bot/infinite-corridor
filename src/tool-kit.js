@@ -1,12 +1,14 @@
 // Shared leaf helpers for the tool modules (tool-carbine.ts, tool-hammerfall.ts, ...). A tool module never imports game.ts
 // (which imports it), so the small pure pieces of game.ts that tools need live here; game.ts imports them and re-exports the
 // old names unchanged (renderer.ts and the tests import `mapWidth` and the rest from game.ts).
-import { unharmablePerson } from "./townsfolk.js?v=r1170-f8c3495a1cb6"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { unharmablePerson } from "./townsfolk.js?v=r1180-f5a370df4f0f"; // Tim (2026-11-20): no non-hostile person can be harmed
 
 export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
+export const AUTO_AIM = { meleeExtra: 3, rangedScale: 2.2, facingBias: .75, spellScale: 1.6 }; // release 479: spellScale, how far past a spell's range auto target looks for a foe (the spell still lands within its range, toward it) (game.ts re-exports it)
 export const TOOL_PRESS = Object.freeze({ ms: 360 }); // a simple tool's pace (tool-shots.ts; game.ts gearReadout), re-exported from game.ts
 export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);
 export function mapWidth(map, area = "overworld") { return Math.max(1, Number(map?.width) || (area === "dungeon" ? 24 : 32)); }
+export function mapHeight(map, area = "overworld") { return Math.max(1, Number(map?.height) || Math.floor((map?.tiles?.length || mapWidth(map, area)) / mapWidth(map, area))); }
 export function projectileDirection(x, y, facing = "down") {
   const m = Math.hypot(x, y);
   if (m > 0.001) return { x: x / m, y: y / m };

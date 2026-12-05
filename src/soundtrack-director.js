@@ -11,10 +11,10 @@
 // - A world beast or boss in the fight switches to its own theme (BOSS_THEMES, by bossKey), or the shared boss track.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1170-f8c3495a1cb6";
-import { apertureTier } from "./world.js?v=r1170-f8c3495a1cb6";
-import { townAt } from "./hometowns.js?v=r1170-f8c3495a1cb6";
-import { seededRandom } from "./soundtrack.js?v=r1170-f8c3495a1cb6";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1180-f5a370df4f0f";
+import { apertureTier } from "./world.js?v=r1180-f5a370df4f0f";
+import { townAt } from "./hometowns.js?v=r1180-f5a370df4f0f";
+import { seededRandom } from "./soundtrack.js?v=r1180-f5a370df4f0f";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,
@@ -74,6 +74,7 @@ export const BOSS_THEMES = {
   tremorWorm: "underTheFloor", voidWalker: "walkerBetween", wildStego: "fernsAndPlates",
   spinoRex: "riverStalker", "spinoRex:fossil": "bonesHunt", earthApato: "rootedColossus", /* the Earth Apatosaurus (Tim, 2026-11-18) */
   machineQueen: "remaking", /* the Machine Queen (Tim, 2026-12-04) */
+  kingCobra: "hoodedGaze", /* the King Cobra (Tim, 2026-12-05) */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
   pachy: "skullDrum", /* the Pachydomus (Tim, 2026-11-27): the roaming world beast (2026-11-28) by its id, one of a big room or an ambush by its kind (DIRECTOR.themedBeasts) */
   astralWorm: "coilOfStars", questingBeast: "quarryBays", stalker: "eyesBehind", listener: "whatListens",

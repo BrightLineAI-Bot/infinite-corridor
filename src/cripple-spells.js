@@ -9,8 +9,10 @@
 //     other skill guards under `skillCap`, and the `floor` still holds: it never takes the reductions past their caps.
 //   - The Wayfarer heals `leech` of the Cripple damage that ticks on foes inside (whatever laid it), at most `healCap` of her
 //     maximum health in any one second (its own budget, beside the hit-heal budget of tesseracts.ts).
-//   - Every `trickle.every` seconds it lays `trickle.stacks` Cripple stack on each foe inside (at most `trickle.foes` foes),
-//     its strength `perStack` of the cast's power: a slow build of its own, well below Kneecapper's.
+//   - Every `trickle.every` seconds it pulses (spell-cast.ts vortexPulse): a spell blow of `blow` of the cast's power on each foe
+//     inside, which lays `trickle.stacks` Cripple stack on it (at most `trickle.foes` foes), its strength `perStack` of the
+//     cast's power: one stack at a time where Kneecapper lays six. The pulse is an ordinary spell effect, so the spell's glyphs
+//     ride on it (2026-12-05; before, the aura laid stacks and no glyph touched them).
 // Kneecapper: a ball of crippling energy lobbed in a short arc (`arc` tiles high at its peak) to the lock, else the nearest foe
 // in reach, else `reach` tiles ahead. It flies over foes and bursts where it lands (or on a wall): one blow of the cast's power
 // in `radius`, and an intense Cripple, `stacks` stacks at once (over half the ordinary cap of 10, a boss's whole cap of 6) at
@@ -21,7 +23,7 @@
 // takes their cooldowns and text, combat-visuals.ts draws (drawCrippleSpells), main.ts shows the cards. The aura is one small
 // record (game.crippleVortex), saved in playerRuntime.crippleVortex for exact resume; nothing is allocated per frame, and the
 // drawing is a fixed number of strokes and motes.
-import { crippleCap, crippleStacks } from "./cripple.js?v=r1170-f8c3495a1cb6";
+import { crippleCap, crippleStacks } from "./cripple.js?v=r1180-f5a370df4f0f";
 
 export const CRIPPLE_VORTEX = Object.freeze({
   v: 1, id: "cripple-vortex", name: "Cripple Vortex",
@@ -33,10 +35,16 @@ export const CRIPPLE_VORTEX = Object.freeze({
   cut: .05, // the most a foe inside deals less, at its stack cap (linear below)
   leech: .2, // share of the Cripple damage ticking on foes inside that heals the Wayfarer
   healCap: .02, // at most this share of maximum health a second
-  trickle: Object.freeze({ every: 2, stacks: 1, foes: 16 }),
-  perStack: .025, // strength of each stack it lays: this share of the cast's power, a tick
+  // The trickle (spell fixes, Tim 2026-12-05: "route its hits through the normal spell blow"; boost: `every` 2 -> 1 s): every
+  // `every` s the aura pulses, one spell blow (a short effect, game.ts updateEffects, so every on-hit glyph, Echo and Leech
+  // ride on it) of `blow` of the cast's power on each foe inside that lays `stacks` Cripple on at most `foes` of them. The
+  // spell's cooldown multipliers (Swift, Heavy, the Pairing, armor) scale `every` as they scale a cooldown, kept within
+  // [`min`, `max`] s. `life`: how long a pulse's ring shows; `echoGap`: s after it that an Echo's pulse follows.
+  trickle: Object.freeze({ every: 1, stacks: 1, foes: 16, min: .25, max: 4, life: .2, echoGap: .25 }),
+  perStack: .075, // strength of each stack it lays: this share of the cast's power, a tick (.025 before the 2026-12-05 boost)
+  blow: .1, // each pulse's blow: this share of the cast's power
   maxPower: 1e4, // a bound on a saved strength
-  text: "An aura of rot turns round you for 12 s and goes where you go. Foes inside deal up to 5% less damage the more Cripple stacks they carry, and catch a stack of Cripple every 2 s; you heal from the Cripple damage ticking on them (at most 2% of your health a second). Cast again to renew it.",
+  text: "An aura of rot turns round you for 12 s and goes where you go. Every second it pulses, striking foes inside and laying a stack of Cripple on each; they deal up to 5% less damage the more Cripple stacks they carry, and you heal from the Cripple damage ticking on them (at most 2% of your health a second). Glyphs ride on its pulses; Swift quickens them, Heavy slows them. Cast again to renew it.",
   // The look: a soft violet-green swirl on the ground. `arms` turning strokes and `motes` drifting points, fixed counts.
   look: Object.freeze({ arms: 3, motes: 8, spin: .9, ring: "#9b6ad0", glow: "#a6ec5c", deep: "#3a1660", floorWeight: 1.6 }),
 });
@@ -78,8 +86,14 @@ export function normalizeVortex(r) {
   if (!plain(r) || r.v !== CRIPPLE_VORTEX.v) return null;
   const V = CRIPPLE_VORTEX, dur = num(r.dur, 0, V.duration * 4, V.duration), left = num(r.left, 0, dur);
   if (!(left > 0)) return null;
-  return { ...r, v: V.v, left, dur, trickle: num(r.trickle, 0, V.trickle.every, V.trickle.every), power: num(r.power, 0, V.maxPower), radius: num(r.radius, .5, V.radius * 3, V.radius) };
+  const every = r.every === undefined ? null : num(r.every, V.trickle.min, V.trickle.max, V.trickle.every); // a record from before 2026-12-05 has none: the table's
+  return { ...r, v: V.v, left, dur, trickle: num(r.trickle, 0, every ?? V.trickle.max, V.trickle.every), power: num(r.power, 0, V.maxPower), radius: num(r.radius, .5, V.radius * 3, V.radius), ...(every === null ? {} : { every }) };
 }
+// The trickle's period for a cast whose cooldown multipliers come to `cdScale` (game.ts spellCooldownFor over the table's).
+export const vortexEvery = (cdScale) => num(CRIPPLE_VORTEX.trickle.every * (Number.isFinite(Number(cdScale)) ? Number(cdScale) : 1), CRIPPLE_VORTEX.trickle.min, CRIPPLE_VORTEX.trickle.max, CRIPPLE_VORTEX.trickle.every);
+// A pulse's blow for a record whose stacks are `power` strong, pulsing `every` s apart (both are shares of the same cast's power;
+// the stacks carry the pulses' tempo, game.ts castCrippleVortex, which the blow does not: quicker pulses already strike more).
+export const vortexBlow = (power, every = CRIPPLE_VORTEX.trickle.every) => Math.max(0, Number(power) || 0) * (Number(every) > 0 ? every / CRIPPLE_VORTEX.trickle.every : 1) * CRIPPLE_VORTEX.blow / CRIPPLE_VORTEX.perStack;
 export const savedVortex = (r) => { const n = normalizeVortex(r); if (!n) return null; const { healSec, healGiven, ...keep } = n; return keep; }; // the per-second heal budget is not saved
 // The Wayfarer's heal now: `leech` of the Cripple `dealt` inside, within what this second's budget has left. Updates the budget.
 export function vortexHeal(r, dealt, maxHp, now) {
@@ -100,7 +114,7 @@ export function drawCrippleSpells(ctx, game, toScreen, s, t, capture = null) {
   ctx.save(); try {
     if (r && r.left > 0 && game.player) drawVortex(ctx, game.player, r, toScreen, s, t, still, low, !!capture);
     for (const p of game.projectiles) if (p.kneecap && !p.dead) drawKneecapShot(ctx, p, toScreen, s, t, still, capture);
-    for (const fx of game.effects) if (fx.kneecap && fx.life > 0) drawKneecapBurst(ctx, fx, toScreen, s, still);
+    for (const fx of game.effects) if (fx.kneecap && fx.life > 0) drawKneecapBurst(ctx, fx, toScreen, s, still); else if (fx.vortexPulse && fx.life > 0 && !(fx.delay > 0)) drawVortexPulse(ctx, fx, toScreen, s, still);
   } finally { ctx.restore(); }
 }
 // `floor`: Close View, where it lies on the lit, textured floor and is drawn bolder (`floorWeight`) to read at the same strength.
@@ -112,6 +126,12 @@ function drawVortex(ctx, pl, r, toScreen, s, t, still, low, floor = false) {
   ctx.globalAlpha = Math.min(1, .55 * k) * fade; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1, s * .035 * k);
   for (let k = 0; k < L.arms; k++) { ctx.beginPath(); const a0 = spin + k * Math.PI * 2 / L.arms; for (let i = 0; i <= 10; i++) { const q = i / 10, a = a0 + q * 2.2, rr = R * (.35 + .6 * q); i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.stroke(); }
   if (!low) { ctx.fillStyle = L.glow; for (let i = 0; i < L.motes; i++) { const a = -spin * 1.4 + i * Math.PI * 2 / L.motes, rr = R * (.55 + .35 * Math.sin(i * 1.7 + (still ? 0 : t * 1.3))); ctx.globalAlpha = .6 * fade; ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, Math.max(1.2, s * .045), 0, 7); ctx.fill(); } }
+  ctx.globalAlpha = 1;
+}
+// A pulse of the aura (2026-12-05): a violet ring that swells out to the aura's edge and fades.
+function drawVortexPulse(ctx, fx, toScreen, s, still) {
+  const L = CRIPPLE_VORTEX.look, k = 1 - Math.max(0, fx.life) / CRIPPLE_VORTEX.trickle.life; PT.x = fx.x; PT.y = fx.y; const [x, y] = toScreen(PT), R = fx.radius * s * (still ? 1 : .55 + .45 * k);
+  ctx.globalAlpha = (fx.echo ? .35 : .6) * (1 - k); ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
   ctx.globalAlpha = 1;
 }
 function drawBall(ctx, x, y, s, t, still) {

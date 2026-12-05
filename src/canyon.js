@@ -17,8 +17,8 @@
 // - Caverns, a lava stream and an underground pool (each with a crossing), a ravine spanned by a bridge, the wreck in the
 //   deepest cavern, creatures in the caverns. The outer rock cannot be drilled.
 // Save: additive at schema 14 (the crater's dungeon history: `canyon` { caveIns, sealed, drilled: [tile indexes] }).
-import { hashSeed, rng } from "./random.js?v=r1170-f8c3495a1cb6";
-import { LETHAL_KINDS } from "./landscape.js?v=r1170-f8c3495a1cb6";
+import { hashSeed, rng } from "./random.js?v=r1180-f5a370df4f0f";
+import { LETHAL_KINDS } from "./landscape.js?v=r1180-f5a370df4f0f";
 
 export const CANYON = {
   version: 1,
