@@ -24,7 +24,7 @@ test('the curve: a data table, 1 at Might 1, concave, x1.33 at 21, x1.58 at 81 a
 });
 
 test('C2: the fists\' timing rewards 1.3, every step and the kick charge with no Echo glyph; the Cleaver\'s shares x1.25', () => {
-  assert.equal(IRON_FISTS.perfectShare, 1.3); assert.equal(IRON_FISTS.beatShare, 1.3); assert.equal(IRON_FISTS.rhythmBonus, 9.1 /* 13 before the 2026-11-29 fists trim (x.7 with every share) */);
+  assert.equal(IRON_FISTS.perfectShare, 2.3 /* 1.3 from C2 until 2026-12-05: Perfect Rhythm */); assert.equal(IRON_FISTS.beatShare, 1.3); assert.equal(IRON_FISTS.rhythmBonus, 9.1 /* 13 before the 2026-11-29 fists trim (x.7 with every share) */);
   assert.ok(IRON_FISTS.punches.every((p: any) => !p.echoes)); assert.equal(AWAKENED_ARTS.moves.roundhouse.echoes, 0);
   const g = game(1); for (const step of [1, 2, 3]) assert.equal(g.fistChargeable(step), true, `step ${step} charges`);
   const C = PRIMARY_SWINGS['verge-cleaver']; assert.deepEqual(C.steps.map((s: any) => s.share), [1.35 * 1.25, 1.35 * 1.25, 2.1 * 1.25]); assert.equal(C.extraShare, 1.6 * 1.25);

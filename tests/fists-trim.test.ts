@@ -50,7 +50,7 @@ test('the punch gate honours the melee glyphs\' cooldown multiplier: Heavy slows
 
 test('the trimmed shares: x.7 together, so the rewards keep their proportions', () => {
   assert.deepEqual(F.punches.map((p) => [p.share, p.chargeShare]), [[.98, 1.54], [.63, .84], [1.68, 1.12]]);
-  assert.equal(F.rhythmBonus, 9.1); assert.equal(F.perfectShare, 1.3); assert.equal(F.beatShare, 1.3);
+  assert.equal(F.rhythmBonus, 9.1); assert.equal(F.perfectShare, 2.3 /* 1.3 before 2026-12-05: Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM) */); assert.equal(F.beatShare, 1.3);
   const K = AWAKENED_ARTS.moves.roundhouse; assert.deepEqual([K.share, K.chargeShare], [1.96, 1.12]);
   assert.ok(K.share >= Math.max(...F.punches.map((p) => p.share)), 'the kick is still the strongest step');
 });
