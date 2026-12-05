@@ -6247,7 +6247,7 @@ export class Game {
   wayglassNear(usable = true) {
     if (this.area !== "overworld") return null;
     let f = null, d = WAYGLASS_ZONE.reach;
-    for (const o of this.map.objects || []) { if (!WAYGLASS_ZONE.kinds.includes(o.kind)) continue; const n = Math.hypot(o.x - this.player.x, o.y - this.player.y); if (n < d && (!usable || validActions(o, this.save).length || this.wayglassHome(o))) { f = o; d = n; } } // a lit town Wayglass that can be made home still answers
+    for (const o of this.map.objects || []) { if (!WAYGLASS_ZONE.kinds.includes(o.kind)) continue; const n = Math.hypot(o.x - this.player.x, o.y - this.player.y); if (n < d && (!usable || validActions(o, this.save).length)) { f = o; d = n; } }
     return f;
   }
   // Make home at the Wayglass (Tim, 2026-12-05: "add it to the Wayglass too"): the lit Wayglass of a Listener town (or Ember
@@ -6256,6 +6256,14 @@ export class Game {
     if (this.area !== "overworld" || o?.kind !== "checkpoint") return null;
     const key = `${this.rx},${this.ry}`; if (!homeCandidate(this.save, key) || homeKey(this.save) === key || !this.save.checkpoints?.[key]) return null;
     return { key, name: townAt(this.save, this.rx, this.ry)?.name || "Ember Refuge" };
+  }
+  // A lit town Wayglass that can be made home (wayglassHome), within WAYGLASS_ZONE.reach: Act reaches it only when nothing else is
+  // in reach (release 1181 review: letting it take Act first hid the Deep shaft and the town cache 1 tile from it).
+  homeGlassNear() {
+    if (this.area !== "overworld") return null;
+    let f = null, d = WAYGLASS_ZONE.reach;
+    for (const o of this.map.objects || []) { if (o.kind !== "checkpoint") continue; const n = Math.hypot(o.x - this.player.x, o.y - this.player.y); if (n < d && this.wayglassHome(o)) { f = o; d = n; } }
+    return f;
   }
   // Set home (hometowns.ts setHome: it refuses an unlit Wayglass) and move the Beast Hotel's door at once: it stands where you
   // are when this section became home, and leaves this section when home went elsewhere (placeBeastHotel, as a load does).
@@ -6532,7 +6540,7 @@ export class Game {
             q.id === objectId &&
             this.reachOf(q) < 1.5,
         )
-      : (this.wayglassNear() || this.nearestObject()); // release 557: the Wayglass first
+      : (this.wayglassNear() || this.nearestObject() || this.homeGlassNear()); // release 557: the Wayglass first; a lit town Wayglass's home choice last
     // Wood (release 119): with nothing else to act on, Act at deep water's edge builds a skiff from wood.
     if (!o && !objectId) { const d = this.digAhead(); if (d) return d; } // release 225: Act facing a dungeon wall digs
     if (!o && !objectId && this.shoreWater()) return this.buildSkiffHere();
