@@ -85,8 +85,8 @@ export const COBRA_INK = Object.freeze({ line: .04, ridge: .3, belly: .55, belly
 // The back of the hood (Tim's drawing, 2026-12-05: "the back of the hood will have chevron patterns", no spots there): plain grey with
 // pale bands nested in a V pointing down the neck, each `w` of the hood's length deep, its point `apex` of the way down, its arms rising
 // `rise` of the way up the hood for each half width out (running on out to the edge). Thin dark edges `edge` of the outline's weight.
-// (Close View's leaves have a free upper edge: there the arms stop `top` short of it rather than run off it, and `edgeIn` of the way out, inside the leaf's curled rim.)
-export const COBRA_CHEVRONS = Object.freeze({ bands: Object.freeze([Object.freeze({ apex: .32, w: .12 }), Object.freeze({ apex: .64, w: .12 })]), rise: .34, edge: .6, top: .04, edgeIn: .93 });
+// (Close View paints the same bands into the hood's skin: its rows run along these lines.)
+export const COBRA_CHEVRONS = Object.freeze({ bands: Object.freeze([Object.freeze({ apex: .32, w: .12 }), Object.freeze({ apex: .64, w: .12 })]), rise: .34, edge: .6 });
 // The head's frame and the hood's view this frame (module scratch; set by layHead/layHood before drawing).
 const HD = { x: 0, y: 0, r: 0, nx0: 0, ny0: 0, nr: 0, gape: 0, open: false, bridge: false, throat: false, belly: false, jaw: null };
 const HV = { on: false, front: false, side: 0, view: 1, rk: 0, spread: 0 };
