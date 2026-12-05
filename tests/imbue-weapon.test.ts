@@ -64,7 +64,7 @@ test('zero Focus adds zero; the amount grows with Focus and with the magic bonus
   assert.equal(imbueAmount(0, 500), 0); assert.equal(imbueAmount(undefined, 500), 0); assert.equal(imbueAmount(NaN, NaN), 0);
   let last = 0; for (const f of [2, 10, 50, 100, 200, 400]) { const n = imbueAmount(f, 100); assert.ok(n > last && Number.isFinite(n), `Focus ${f}: ${n}`); last = n; }
   assert.ok(imbueAmount(200, 300) > imbueAmount(200, 100), 'magic bonus counts');
-  assert.ok(imbueAmount(5, 300) < imbueAmount(5, 0) + IMBUE.magic * 300 * .05, 'and is gated by Focus put in');
+  assert.ok(imbueAmount(5, 300) < imbueAmount(5, 0) + IMBUE.magic * 300 * .25, 'and is gated by Focus put in'); // 2026-12-05: IMBUE.gate 100 -> 20 (Focus 5: 4/20 of the share, was 4/100)
   // In the game: a Might build (Focus 1) swings exactly as hard with it as without.
   const g = arena(build('might')); g.update(.05, idle, 1000); g.castSpell('imbue-weapon');
   assert.equal(g.imbueBonus(1100), 0); assert.ok(g.imbueUntil > 1000, 'it still runs (the aura shows)');

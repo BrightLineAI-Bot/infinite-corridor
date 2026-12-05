@@ -11,7 +11,7 @@
 // (a small Gravity Well, `vortex`). Left alone past `window` s, the orbs go on their own as a plain ball. The ball flies at
 // `speed` tiles a second, bursts on the first foe it reaches or at the aim, in `radius` (`bigRadius` when charged).
 // Pure numbers and drawing; game.ts runs it (castOrbitVolley, tickOrbit).
-export const ORBIT = { minOrbs: 3, maxOrbs: 7, charge: 2.4, perfectFrom: 2.0, window: 3.2, chargeBonus: 1, perfect: 2.4, speed: 12, radius: 1.1, bigRadius: 1.6, reach: 7, orbitRadius: 1.15, spin: 3.2, vortex: { radius: 2.2, life: 1.6, pulse: .4, share: .15 } };
+export const ORBIT = { minOrbs: 3, maxOrbs: 7, charge: 2.4, perfectFrom: 2.0, window: 3.2, chargeBonus: 1, perfect: 3.5 /* 2.4 before the spell boosts (Tim, 2026-12-05) */, speed: 12, radius: 1.1, bigRadius: 1.6, reach: 7, orbitRadius: 1.15, spin: 3.2, vortex: { radius: 2.2, life: 1.6, pulse: .4, share: .15 } };
 
 // How far the charge has come (0..1) after `held` seconds, and whether that is the perfect moment.
 export const orbitCharge = (held) => Math.max(0, Math.min(1, held / ORBIT.charge));
