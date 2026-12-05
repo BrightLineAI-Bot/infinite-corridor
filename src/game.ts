@@ -3,7 +3,7 @@ import { playerFormPresentation } from './close-view-player-presentation.ts'; //
 import { canopyGateDestination } from './trees.ts';
 import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.ts";
 import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.ts";
-import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, stampCastVisual, cancelCastVisual } from "./action-motion.ts";
+import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, cancelCastVisual } from "./action-motion.ts";
 import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.ts";
 import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.ts";
 import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.ts";
@@ -79,8 +79,8 @@ import { ensurePerceptionInPlace, ensureDungeonDoorNavigation, validCheckpoint, 
 import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
-import { awakenedSwing, awakenedArtRelease, runeStruck, awakenedSpellCast, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
-import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, FIRE_BURST, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
+import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
@@ -95,7 +95,7 @@ import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, c
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
-import { weaponKey, generateItem, spellOpen, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
+import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
@@ -148,7 +148,7 @@ import { cobraWorld, cobraHypnoInput, cobraGrabInput, cobraPlayerFell, cobraVeno
 import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.ts"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
-import { CRIPPLE, applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
@@ -161,7 +161,7 @@ import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, re
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
 import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.ts"; // Plague Mines (the Cripple kit, step 4)
-import { CRIPPLE_VORTEX, KNEECAPPER, vortexFoeCut, inVortex, normalizeVortex, savedVortex, vortexHeal, kneecapFlight } from "./cripple-spells.ts"; // the Cripple kit's two spells
+import { CRIPPLE_VORTEX, normalizeVortex, savedVortex } from "./cripple-spells.ts"; // the Cripple kit's two spells
 import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.ts"; // the Stego Bait: the severed tail, the item and its lure
 import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.ts";
 import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.ts"; // release 795: the grand halls' murals
@@ -207,12 +207,11 @@ import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-mor
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
-import { ORBIT, orbitLaunch, orbitCharge, orbitPerfect } from "./orbit-volley.ts"; // release 487
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, edgeArm, isMeleeSource, settleCastWind, echoingRecast, recastBurst, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, RAPID_RELOAD, POWER_AEGIS, powerAegisOn, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { passiveHit, passiveCast, edgeArm, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, POWER_AEGIS, powerAegisOn, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -229,8 +228,10 @@ import { addSurveyorLink, takeSurveyorLink, SURVEYOR, addSurveyorStatue, visitSu
 import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone } from "./second-wayfarer.ts"; // the Second Wayfarer (narrative bible, section 4)
 import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.ts";
 import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.ts";
-import { AIM_MARK, autoAimable, mapWidth, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
-export { AIM_MARK, autoAimable, mapWidth, projectileDirection, TOOL_PRESS };
+import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, projectileDirection, TOOL_PRESS };
+import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
+export { CAST_GESTURES };
 import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
 import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.ts"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
 import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.ts"; // the Great Sweep's swing and freeze, Mirage of Blades
@@ -271,11 +272,6 @@ export function shiftClocks(game, d) {
 // take the cost below zero, so a dodge gave stamina back. It never costs less than DODGE_COST.min (at the glyph cap it is 6).
 // Tim, 2026-11-05 ("I need infinite dodge"): `min` 0 (was 1.5): enough reduction makes a dodge free, never a refund.
 export const DODGE_COST = { base: 15, min: 0 };
-export const CAST_GESTURES=Object.freeze({
-  'cinder-dart':'focus-forward','ember-ring':'outward-ring','grave-sun':'raised-orb','shadow-clone':'dusk-split','gravity-well':'compression','stillpoint':'time-ward',
-  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','orbit-volley':'orbit-gather','cripple-vortex':'outward-ring','kneecapper':'focus-forward',
-  'ember-form':'form-rise',quickening:'acceleration','veil-guard':'body-ward','force-channel':'power-draw','aerial-step':'traversal-brace','rift-step':'rift-fold',
-});
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 export const EQUIPMENT_CAPACITY = 60;
 // Tim, 2026-11-30 (skylands.ts SKY_ISLES): a Skyland on islands. The round under way (history.skyWave) is placed on its own island, so
@@ -992,7 +988,6 @@ export const TARGET_LOCK = { range: 16, pick: 1.35, meleeSlack: 1.2, meleeReach:
 // longer range"): farther again (meleeExtra was 3, rangedScale 1.6); reach is measured to a creature's edge (`autoAimBody`)
 // so big ones are found sooner; foes roughly ahead of you win over ones a little nearer behind (`facingBias` tiles); and
 // nothing that cannot be hit (hidden, untargetable, ambient, allies, people) draws the aim.
-export const AUTO_AIM = { meleeExtra: 3, rangedScale: 2.2, facingBias: .75, spellScale: 1.6 }; // release 479: spellScale, how far past a spell's range auto target looks for a foe (the spell still lands within its range, toward it)
 // release 469: meleeExtra 3 (was 5): auto aim reaches less far for a swing
 // Release 499 (Tim: "if a dungeon will [spawn] in that tile, sometimes it can be spawned in a building. If there's a building
 // in that tile, no other changes beyond that"): in a section first seen from this release on (atlas `indoorDungeonVersion`),
@@ -11174,6 +11169,7 @@ export class Game {
   mapTileOpen(map, width, x, y) { return tileOpen(map, width, x, y); } // tool-sweep.ts: the swing's line of sight
   derivedStats() { return characterStats(this.save); }
   sightFrom(e, at, proj = true) { return hasLineOfSight(e, at, this.map, mapWidth(this.map, this.area), proj); }
+  meleeTargetWithin(reach) { return pickMeleeTarget(this.player, this.enemies, this.map, mapWidth(this.map, this.area), reach); } // spell-cast.ts: auto aim's foe within `reach`
   rangedAimWithin(range, below = false) { return selectRangedAim(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range, below); }
   // Spell slots A and B (release 115): each button casts whatever its slot holds. Release 309: or builds, or uses the item.
   // A slot button pressed (game.update). Rift Step answers on the press's end (Tim, 2026-11-13: one rule in both views): let go
@@ -11257,84 +11253,9 @@ export class Game {
     if (!(item === "submersible" && !aboard(this.save) && this.save.mech?.built) && !((this.save.consumables?.[item] || 0) > 0)) { this.message = "None left."; return false; }
     return this.useConsumable(item, now);
   }
-  castSpell(spellId = null) {
-    const id=spellId&&SPELLS[spellId]?spellId:(this.save.equippedSpell||'ember-ring'),priorVisual=this.player.castVisual,before={effects:this.effects.length,shots:this.projectiles.length,clone:!!this.shadowCloneActive(this.lastUpdateNow||0),orbit:!!this.orbit&&!this.orbit.flight,x:this.player.x,y:this.player.y};
-    const result = this.castSpellEffect(spellId);
-    if (result) { const now=this.lastUpdateNow||0;this.player.castUntil=now+ACTION_MOTION.castMs;this.cancelConsumeVisual('cast');this.cancelAttackPresentation(now);this.cancelFists(now);/* 2026-11-13: so does a cast */if(this.player.castVisual===priorVisual)this.recordCastVisual(id,before);awakenedSpellCast(this,now);/* awakened-arts.ts: Transpose's seal pulses */ echoingRecast(this,before.effects,before.shots,now);/* Echoing Cast: every 4th cast repeats */ }
-    return result;
-  }
-  recordCastVisual(spellKind,before={},variant='cast',accepted=null){
-    const p=this.player;let origin=accepted?.origin||{x:(before.x??p.x)+.5,y:(before.y??p.y)+.45},target=accepted?.target||null,aim=accepted?.aim||null;
-    const shot=this.projectiles[before.shots],fx=this.effects[before.effects];
-    if(!target){if(shot)target={x:shot.x,y:shot.y};else if(fx)target={x:fx.x,y:fx.y};else if(spellKind==='orbit-volley'&&before.orbit&&this.orbit?.flight){origin={x:this.orbit.flight.x,y:this.orbit.flight.y};target={x:this.orbit.flight.tx,y:this.orbit.flight.ty};}else if(spellKind==='rift-step')target={x:p.x+.5,y:p.y+.45};}
-    if(!aim){if(shot&&Math.hypot(shot.dx||0,shot.dy||0)>.001)aim={x:shot.dx,y:shot.dy};else if(target&&Math.hypot(target.x-origin.x,target.y-origin.y)>.001)aim={x:target.x-origin.x,y:target.y-origin.y};else aim=projectileDirection(this.save.lastAim?.x||0,this.save.lastAim?.y||0,p.facing);}
-    if(spellKind==='shadow-clone'&&variant==='cast')variant=before.clone?'swap':'create';else if(spellKind==='orbit-volley')variant=before.orbit?'launch':'gather';
-    let profile=CAST_GESTURES[spellKind]||'neutral-cast';if(spellKind==='shadow-clone'&&variant==='swap')profile='dusk-swap';if(spellKind==='orbit-volley'&&variant==='launch')profile='orbit-launch';
-    return stampCastVisual(p,{spellKind,variant,profile,aim,origin,...(target?{target}:{}),...(accepted?.sourceId?{sourceId:accepted.sourceId}:{}),...(Number.isFinite(accepted?.sourceUntil)?{sourceUntil:accepted.sourceUntil}:{})});
-  }
-  castSpellEffect(spellId = null) {
-    if (this.cursed("spells")) return false; // release 737: NO SPELLS
-    if(!spellId&&this.save.magicSkills?.selected&&skillRank(this.save,this.save.magicSkills.selected)>0)return this.activateApertureSkill(this.save.magicSkills.selected);
-    if (spellId && SPELLS[spellId]) this.save.equippedSpell = spellId; // the readied spell is the glyph host
-    const spell = SPELLS[this.save.equippedSpell] || SPELLS["ember-ring"], cds = (this.save.magicSkills ||= {}).cooldowns ||= {}, key = `spell:${spell.id}`, remaining = spellId ? cds[key] || 0 : this.spellCooldownRemaining; // slots use per-spell cooldowns; the legacy call keeps its single one
-    if (exploring(this.save) && !spellOpen(this.save, spell.id)) { this.message = `${spell.name} is not yours yet.`; return false; } // progression Phase 3: Exploration's level gates (Classic never reaches this)
-    if (remaining > 0 && this.essenceCostFor(spell.id) != null && !this.followUpPress(spell)) return this.essenceCast(spell, cds, key, spellId, remaining); // Essence Walk (2026-11-05)
-    if (remaining > 0 && this.essenceLocked(spell.id) && (this.lastUpdateNow || 0) < (this.essenceUntil || 0)) { this.message = `${spell.name} is locked: your stamina ran out. It recovers in ${Math.ceil(remaining)}s.`; return false; }
-    if (spell.id === "shadow-clone") return this.castShadowClone(spell, cds, key); // release 365
-    if (spell.brawler) return this.castBrawler(spell, cds, key); // release 483
-    if (spell.id === "orbit-volley") return this.castOrbitVolley(spell, cds, key); // release 487
-    if (spell.id === "fire-burst") return this.castFireBurst(spell, cds, key); // release 547
-    if (spell.vortex) return this.castCrippleVortex(spell, cds, key); // the Cripple kit (cripple-spells.ts)
-    if (spell.kneecap) return this.castKneecapper(spell, cds, key);
-    if (remaining > 0) {
-      this.message = `${spell.name} recovers in ${Math.ceil(remaining)}s.`;
-      return false;
-    }
-    let x = this.player.x + 0.5,
-      y = this.player.y + 0.45;
-    // Release 347: spells land on a locked target. Release 479 (Tim: "the spells... just get cast in some random direction, they
-    // should just get cast at whatever enemy... I'm targeting... either it's auto target or... the enemy that I have... tab
-    // targeted"): a tap left over from earlier no longer sends a spell off to where it was. Release 481 (Tim: "first lock then
-    // enemy then tap"): a target you locked first; then auto target, the foe nearest you (and ahead) within
-    // AUTO_AIM.spellScale × the spell's range; then a spot you tapped just now (while its reticle shows). With none of them,
-    // the spell lands where you stand, as before.
-    { const now = this.lastUpdateNow || 0, t = this.reachLock(); let foe = t && !t.untargetable && !t.hidden ? t : null;
-      if (this.reticle && !(this.reticle.life > 0)) this.save.pendingAim = null; // the tap's reticle has faded: the aim is stale
-      if (!foe) foe = pickMeleeTarget(this.player, this.enemies, this.map, mapWidth(this.map, this.area), spell.maxRange * AUTO_AIM.spellScale)?.e || null;
-      if (foe) { this.save.pendingAim = { x: foe.x + .5, y: foe.y + .45 }; this.aimMark = { id: foe.id, until: now + AIM_MARK.ms }; } }
-    if (this.save.pendingAim) {
-      const dx = this.save.pendingAim.x - x,
-        dy = this.save.pendingAim.y - y,
-        m = Math.hypot(dx, dy),
-        scale = m > spell.maxRange ? spell.maxRange / m : 1;
-      x += dx * scale;
-      y += dy * scale;
-      this.save.pendingAim = null;
-    }
-    const glyphs = this.glyphLoadout("spell", spell.id), cast = {
-      id: `spell-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`,
-      kind: spell.id,
-      x,
-      y,
-      life: spell.lifetime,
-      radius: spell.radius * glyphs.mods.radius,
-      pulse: spell.pulse,
-      untilPulse: 0,
-      damage: Math.max(1, Math.round(this.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage))), // release 335: armor Ignite scales the whole spell
-      pulseIndex: 0,
-      hits: {},
-      glyphHost: "spell",
-      glyphSpell: spell.id,
-    };
-    this.effects.push(cast);
-    const plan = echoPlan(glyphs);
-    if (plan) this.effects.push({ ...cast, id: cast.id + "-echo", hits: {}, delay: spell.lifetime, damage: Math.max(1, Math.round(cast.damage * plan.share)), echo: true });
-    const cooldown = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown);
-    cds[key] = cooldown; if (!spellId) this.spellCooldownRemaining = cooldown;
-    echoEvent(this, "spell", this.lastUpdateNow || 0);
-    this.message = `${spell.name} answers.`;
-    return true;
-  }
+  castSpell(spellId = null) { return castSpell(this, spellId); }
+  recordCastVisual(spellKind,before={},variant='cast',accepted=null) { return recordCastVisual(this, spellKind, before, variant, accepted); }
+  castSpellEffect(spellId = null) { return castSpellEffect(this, spellId); }
   // Balance pack (C7): a spell's power before its glyph, Pairing and armor multipliers (SPELL_POWER): Focus counts beyond the
   // flat magic bonus, so a Focus build casts about as hard as a Might build swings.
   // Essence Walk (brawler-spells.ts ESSENCE_WALK.staminaCastPower): while a cast paid in stamina runs (essenceCast), `_essencePower`
@@ -11346,108 +11267,16 @@ export class Game {
   // the Iron Fists' fistPower and the tools always did.
   swingBonus(glyphs = hostLoadout(this.save, "melee")) { return this.weaponBonus() * glyphs.mods.damage; }
   toolBonus(channel = "melee", derived = characterStats(this.save)) { return scaledBonus(this.save, toolScaling(this.save.equipment.secondary), channel, derived); } // items.ts TOOL_SCALING
-  // Release 547 (tool-forms.ts FIRE_BURST): a fan of cinder shells toward the lock, else the nearest foe in reach, else the way
-  // you face; each bursts (the projectile detonation) where it lands or on the first foe it meets.
-  castFireBurst(spell, cds, key, now = this.lastUpdateNow || 0) {
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    const p = this.player, cx = p.x + .5, cy = p.y + .45, t = this.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), spell.maxRange * AUTO_AIM.spellScale)?.e || null;
-    const d = foe ? projectileDirection(foe.x + .5 - cx, foe.y + .45 - cy, p.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing), glyphs = this.glyphLoadout("spell", spell.id), F = FIRE_BURST;
-    if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    const damage = Math.max(1, Math.round(this.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage)));
-    let centerShell=null;
-    for (let i = 0; i < F.count; i++) { const a = (F.count > 1 ? i / (F.count - 1) - .5 : 0) * F.spread, c = Math.cos(a), sn = Math.sin(a);
-      this.projectiles.push({ id: `fire-burst-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, x: cx + d.x * .3, y: cy + d.y * .3, dx: d.x * c - d.y * sn, dy: d.x * sn + d.y * c, speed: F.speed, life: F.reach * glyphs.mods.range / F.speed, damage, damageType: "magic", path: "grenade", age: 0, hits: {}, blastRadius: spell.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, fireBomb: true }); }
-    centerShell=this.projectiles[this.projectiles.length-Math.ceil(F.count/2)];
-    cds[key] = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown);
-    this.recordCastVisual(spell.id,{},'cast',{origin:{x:centerShell.x,y:centerShell.y},target:{x:centerShell.x,y:centerShell.y},aim:d,sourceId:centerShell.id});
-    echoEvent(this, "spell", now); this.message = `${spell.name}!`;
-    return true;
-  }
-  // The Cripple kit's spells (cripple-spells.ts). `payCast`: a spell's stamina (SPELLS[id].stamina), checked and spent only once
-  // the cast will go (never negative; under Essence Walk the walk's own price must be left over too). `spellMul`: the glyph,
-  // Pairing and armor multipliers every spell takes.
-  payCast(spell) {
-    const p = this.player, cost = Math.max(0, Math.round(Number(spell?.stamina) || 0)), need = cost + Math.max(0, Number(this._essencePaying) || 0);
-    if (!((p.stamina || 0) >= need)) { this.message = `${spell.name} needs ${cost} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
-    p.stamina = Math.max(0, (p.stamina || 0) - cost); return true;
-  }
-  spellMul(spell) { return this.glyphLoadout("spell", spell.id).mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
-  // Cripple Vortex: the aura (game.crippleVortex, saved as playerRuntime.crippleVortex). A recast while it runs renews it.
-  castCrippleVortex(spell, cds, key, now = this.lastUpdateNow || 0) {
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    if (!this.payCast(spell)) return false;
-    const V = CRIPPLE_VORTEX, was = this.crippleVortex, radius = V.radius * this.glyphLoadout("spell", spell.id).mods.radius;
-    this.crippleVortex = { v: V.v, left: V.duration, dur: V.duration, trickle: was ? was.trickle : 0 /* the first stack at once */, power: Math.min(V.maxPower, this.spellPower(spell, "stamina") * this.spellMul(spell) * V.perStack), radius, healSec: was?.healSec, healGiven: was?.healGiven || 0 };
-    cds[key] = this.spellCooldownFor(spell); echoEvent(this, "spell", now);
-    this.message = was ? "The vortex turns on, renewed." : "A vortex of rot turns round you.";
-    return true;
-  }
-  // The share a foe's blow loses to the aura (0 without it, or for a foe outside it).
-  vortexCut(e) { const r = this.crippleVortex; if (!r || !e || e.isPlayer || !(r.left > 0)) return 0; const p = this.player; return inVortex(e, p.x + .5, p.y + .45, r.radius || CRIPPLE_VORTEX.radius) ? vortexFoeCut(e, staggerClass(e)) : 0; }
-  // Per frame, after the Cripple ticks (tickGlyphs): the trickle of stacks, the leech, the clock. Nothing allocated.
-  tickCrippleVortex(dt, now) {
-    const r = this.crippleVortex; if (!r) return; const V = CRIPPLE_VORTEX, p = this.player;
-    if (!(p.hp > 0) || !(r.left > 0)) { this.crippleVortex = null; return; }
-    const cx = p.x + .5, cy = p.y + .45, R = r.radius || V.radius; r.trickle -= dt; const lay = r.trickle <= 0; if (lay) r.trickle += V.trickle.every; if (r.trickle <= 0) r.trickle = V.trickle.every;
-    let dealt = 0, laid = 0;
-    for (const e of this.enemies) { if (e.dead || e.isPlayer || e.farBelow || !inVortex(e, cx, cy, R)) continue;
-      dealt += Number(e._crippleDealt) || 0;
-      if (lay && laid < V.trickle.foes && this.miteFoeOk(e)) { this.crippleFoe(e, V.trickle.stacks, r.power); laid++; } }
-    const heal = Math.min(vortexHeal(r, dealt, this.save.maxHp || 60, now), Math.max(0, (this.save.maxHp || 60) - p.hp)); if (heal > 0) p.hp += heal;
-    r.left -= dt; if (!(r.left > 0)) { this.crippleVortex = null; this.message = "The vortex unwinds."; }
-  }
-  // Kneecapper: one lobbed ball (path "grenade", `lob`: it flies over foes) bursting where it lands; the burst lays the stacks.
-  castKneecapper(spell, cds, key, now = this.lastUpdateNow || 0) {
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    const K = KNEECAPPER, p = this.player, cx = p.x + .5, cy = p.y + .45, glyphs = this.glyphLoadout("spell", spell.id), reach = K.reach * glyphs.mods.range, t = this.reachLock();
-    const foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), spell.maxRange * AUTO_AIM.spellScale)?.e || null;
-    const d = foe ? projectileDirection(foe.x + .5 - cx, foe.y + .45 - cy, p.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing);
-    const dist = foe ? Math.min(reach, Math.hypot(foe.x + .5 - cx, foe.y + .45 - cy)) : reach, flight = kneecapFlight(dist);
-    if (!this.payCast(spell)) return false;
-    if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    const power = this.spellPower(spell, "stamina") * this.spellMul(spell);
-    this.projectiles.push({ id: `kneecapper-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, x: cx, y: cy, dx: d.x, dy: d.y, speed: dist / flight, life: flight, lobSpan: flight, damage: Math.max(1, Math.round(power)), damageType: "magic", path: "grenade", lob: true, age: 0, hits: {}, blastRadius: K.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, kneecap: { stacks: K.stacks, power: Math.min(CRIPPLE.maxPower, power * K.perStack) } });
-    cds[key] = this.spellCooldownFor(spell); echoEvent(this, "spell", now); this.message = `${spell.name}!`;
-    return true;
-  }
-  // Release 487 (orbit-volley.ts): the first press gathers the orbs, the second launches them; left alone they go by
-  // themselves when the window closes. `this.orbit` is runtime only: { start, where, flight? }.
-  castOrbitVolley(spell, cds, key, now = this.lastUpdateNow || 0) {
-    const o = this.orbit;
-    if (o && !o.flight) return this.launchOrbit(false, now);
-    if (o?.flight) { this.message = "The volley is still in flight."; return false; }
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    this.orbit = { start: now, where: `${this.area}:${this.areaId()}` }; echoEvent(this, "spell", now);
-    this.message = "Orbs gather round you. Press again to launch them: launch while they glow gold for a perfect volley.";
-    return true;
-  }
-  launchOrbit(timedOut = false, now = this.lastUpdateNow || 0) {
-    const o = this.orbit, spell = SPELLS["orbit-volley"]; if (!o || o.flight) return false;
-    const held = (now - o.start) / 1000, L = orbitLaunch(held, timedOut), glyphs = this.glyphLoadout("spell", spell.id), p = this.player, cx = p.x + .5, cy = p.y + .45, cds = this.save.magicSkills.cooldowns;
-    const power = this.spellPower(spell) * (o.essence ? essenceCastScale() : 1) /* Essence Walk: orbs gathered for stamina launch stronger */ * glyphs.mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage);
-    const t = this.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), ORBIT.reach)?.e, d = foe ? projectileDirection(foe.x - p.x, foe.y - p.y, p.facing) : projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing);
-    const at = foe ? { x: foe.x + .5, y: foe.y + .45 } : { x: cx + d.x * ORBIT.reach, y: cy + d.y * ORBIT.reach };
-    if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-    o.flight = { x: cx, y: cy, tx: at.x, ty: at.y, radius: L.radius, perfect: L.perfect, damage: Math.max(1, Math.round(power * L.share)), rr: !timedOut && (orbitPerfect(held) || orbitCharge(held) >= RAPID_RELOAD.orbitFill) ? chargedRelease(this) : 0 }; // Rapid Reload: a charged launch
-    if (!o.essence) cds["spell:orbit-volley"] = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown); // Essence Walk: orbs gathered for stamina leave the cooldown running as it was
-    this.message = timedOut ? "The orbs go on their own." : L.perfect ? "A perfect volley!" : "The volley flies.";
-    return true;
-  }
-  tickOrbit(dt, now = this.lastUpdateNow || 0) {
-    const o = this.orbit; if (!o) return;
-    if (o.where !== `${this.area}:${this.areaId()}`) { this.orbit = null; return; } // a new area: the orbs scatter
-    if (!o.flight) { if ((now - o.start) / 1000 >= ORBIT.window) this.launchOrbit(true, now); return; }
-    const f = o.flight, w = mapWidth(this.map, this.area), blocked = (x, y) => { const tile = this.map.tiles[Math.floor(y) * w + Math.floor(x)]; return !tile || tile.blocked; };
-    const near = () => this.enemies.find((e) => !e.dead && !e.untargetable && !e.hidden && Math.hypot(e.x + .5 - f.x, e.y + .45 - f.y) <= .6 + Math.max(0, enemyBodyRadius(e) - .38));
-    const dist = Math.hypot(f.tx - f.x, f.ty - f.y), stepLen = ORBIT.speed * dt;
-    if (!near() && dist > stepLen) { const nx = f.x + (f.tx - f.x) / dist * stepLen, ny = f.y + (f.ty - f.y) / dist * stepLen; if (!blocked(nx, ny)) { f.x = nx; f.y = ny; if (!near()) return; } }
-    else if (!near()) { f.x = f.tx; f.y = f.ty; }
-    const burst = { id: `spell-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "orbit-volley", x: f.x, y: f.y, life: .3, radius: f.radius, pulse: 99, untilPulse: 0, damage: f.damage, pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: "orbit-volley", rr: f.rr || 0 };
-    this.effects.push(burst); if (o.recast) this.effects.push(recastBurst(burst)); // Echoing Cast
-    { const plan = echoPlan(this.glyphLoadout("spell", "orbit-volley")); if (plan) this.effects.push({ ...burst, id: burst.id + "-echo", hits: {}, delay: .2, damage: Math.max(1, Math.round(burst.damage * plan.share)), echo: true }); } // release 503: Echo bursts the ball again
-    if (f.perfect) { const V = ORBIT.vortex; this.effects.push({ ...burst, id: burst.id + "-vortex", kind: "gravity-well", radius: V.radius, life: V.life, pulse: V.pulse, untilPulse: V.pulse, damage: Math.max(1, Math.round(f.damage * V.share)), hits: {} }); }
-    this.orbit = null;
-  }
+  castFireBurst(spell, cds, key, now = this.lastUpdateNow || 0) { return castFireBurst(this, spell, cds, key, now); }
+  payCast(spell) { return payCast(this, spell); }
+  spellMul(spell) { return spellMul(this, spell); }
+  castCrippleVortex(spell, cds, key, now = this.lastUpdateNow || 0) { return castCrippleVortex(this, spell, cds, key, now); }
+  vortexCut(e) { return vortexCut(this, e); }
+  tickCrippleVortex(dt, now) { return tickCrippleVortex(this, dt, now); }
+  castKneecapper(spell, cds, key, now = this.lastUpdateNow || 0) { return castKneecapper(this, spell, cds, key, now); }
+  castOrbitVolley(spell, cds, key, now = this.lastUpdateNow || 0) { return castOrbitVolley(this, spell, cds, key, now); }
+  launchOrbit(timedOut = false, now = this.lastUpdateNow || 0) { return launchOrbit(this, timedOut, now); }
+  tickOrbit(dt, now = this.lastUpdateNow || 0) { return tickOrbit(this, dt, now); }
   // Jump attacks (Tim, 2026-11-12; brawler-spells.ts PLUNGE, PLUNGE_PROFILES, PLUNGE_DIVE). `plunge` is { start, until, lift0,
   // kind, area, areaId, dive: { id } | null } while the Wayfarer drops (runtime only: a reload lands the jump that is left as
   // an ordinary jump, with no slam); `plungeSpent` holds one plunge per jump; `plungeRecoverUntil` is the landing recovery.
@@ -11814,16 +11643,7 @@ export class Game {
     this.message = `Perfect! The Aegis parries${back ? " and sends it back" : ""}${staggered ? "; your foe reels" : ""}. Power Aegis: ${P.buffMs / 1000} s.`;
     return true;
   }
-  castBrawler(spell, cds, key, now = this.lastUpdateNow || 0) {
-    if ((cds[key] || 0) > 0) { this.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
-    const B = BRAWLER[spell.id], p = this.player, cx = p.x + .5, cy = p.y + .45;
-    cds[key] = spell.cooldown * this.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown);
-    if (spell.essence) { this.essenceUntil = now + ESSENCE_WALK.seconds * 1000; echoEvent(this, "spell", now); this.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
-    if (spell.id === "imbue-weapon") { this.imbueUntil = now + IMBUE.seconds * 1000; echoEvent(this, "spell", now); const n = wayfarerDamage(this.imbueBonus(now)); this.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; return true; } // Imbue Weapon (2026-11-04)
-    if (spell.id === "aegis") { this.aegisUntil = now + B.ms; this.aegisPerfectUntil = powerAegisOn(this.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; this.aegisPaid = 0; echoEvent(this, "spell", now); this.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
-    if (spell.id === "shadow-boxing") { this.boxingUntil = now + B.seconds * 1000; echoEvent(this, "spell", now); this.message = "Shadow Boxing: your swings follow your foe."; if (echoPlan(this.glyphLoadout("spell", spell.id)) && !this.shadowCloneActive(now)) { const o = cloneOffset(null, this.save.lastAim, SHADOW_CLONE.near); this.shadowClone = { ox: o.x, oy: o.y, until: now + BRAWLER_ECHO.echoClone * 1000, boxing: true }; this.message += " An echo of you boxes beside you."; } return true; } // release 485; 503: Echo spawns a short melee clone
-    return false;
-  }
+  castBrawler(spell, cds, key, now = this.lastUpdateNow || 0) { return castBrawler(this, spell, cds, key, now); }
   // The Aether Orrery (tool-forms.ts): its power is spell power (Focus and magic bonus, SPELL_POWER) for ORRERY.base, times the
   // tool's glyph damage and the Pairing's and armor's spell damage. orreryStrike lands one of its pulses or contact hits on a
   // foe (glyph damage; glyph procs and the frenzy blow only when `full`).
@@ -13130,54 +12950,16 @@ export class Game {
   ownSpellFx(lingering = false) { return (this.effects || []).filter((e) => e.glyphHost === "spell" && !e.hostile && !(e.delay > 0) && e.life > 0 && (!lingering || (e.radius > 0 && ((SPELLS[e.glyphSpell]?.lifetime || 0) >= FIELD.minLife || String(e.id).endsWith("-vortex"))))); }
   spellRunning(now = this.lastUpdateNow || 0) { return now < (this.aegisUntil || 0) || now < (this.boxingUntil || 0) || !!this.orbit || (this.shadowCloneActive(now) && !this.shadowClone.marginalia && !this.shadowClone.boxing) || this.ownSpellFx().length > 0; }
   inOwnField() { const p = this.player, x = p.x + .5, y = p.y + .45; return this.ownSpellFx(true).some((e) => Math.hypot(e.x - x, e.y - y) <= e.radius); }
-  // Release 517 (Tim: "shadow Boxing... The spell button doesn't show the duration... similar to every other spell"): how
-  // much of a cast spell's effect is left, 0..1, for the button's draining fill (as Aperture skills show theirs).
-  spellBuffLeft(id, now = this.lastUpdateNow || 0) {
-    const S = SPELLS[id]; if (!S) return 0;
-    const left = (until, ms) => until > now && ms > 0 ? Math.min(1, (until - now) / ms) : 0;
-    if (id === "shadow-boxing") return left(this.boxingUntil || 0, BRAWLER["shadow-boxing"].seconds * 1000);
-    if (id === "aegis") return left(this.aegisUntil || 0, BRAWLER.aegis.ms);
-    if (id === "imbue-weapon") return left(this.imbueUntil || 0, IMBUE.seconds * 1000);
-    if (id === "essence-walk") return left(this.essenceUntil || 0, ESSENCE_WALK.seconds * 1000);
-    if (id === "cripple-vortex") { const r = this.crippleVortex; return r && r.left > 0 && r.dur > 0 ? Math.min(1, r.left / r.dur) : 0; } // cripple-spells.ts
-    if (id === "shadow-clone") return this.shadowCloneActive(now) && !this.shadowClone.marginalia && !this.shadowClone.boxing ? left(this.shadowClone.until, S.lifetime * 1000) : 0;
-    if (id === "orbit-volley" && this.orbit) return this.orbit.flight ? 1 : Math.max(0, 1 - (now - this.orbit.start) / 1000 / ORBIT.window); // release 519: the gathering window, then the flight
-    const fx = this.ownSpellFx().filter((e) => e.glyphSpell === id && !e.echo && !String(e.id).endsWith("-vortex")); // release 519: every spell, quick ones too
-    return fx.length && S.lifetime > 0 ? Math.min(1, Math.max(...fx.map((e) => e.life)) / S.lifetime) : 0;
-  }
+  spellBuffLeft(id, now = this.lastUpdateNow || 0) { return spellBuffLeft(this, id, now); }
   // Release 519: an instant Rift Step (no glyphs riding after it) still lights its button for `RIFT_FLASH` s.
   riftFlashLeft(now = this.lastUpdateNow || 0) { const t = (now - (this.riftFlashAt ?? -Infinity)) / 1000; return t >= 0 && t < RIFT_FLASH ? 1 - t / RIFT_FLASH : 0; }
   spellbladeOn(now = this.lastUpdateNow || 0) { return fieldOn(this.save, "spellblade") && this.spellRunning(now); }
-  // A spell's cooldown in seconds as it would start now: its glyphs, the Pairing and the armor/meal/page reductions (each capped).
-  spellCooldownFor(spell) { const n = (Number(spell?.cooldown) || 0) * this.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(this.save).cooldown) * (1 - armorGlyphBonus(this.save).spellCooldown); return Number.isFinite(n) ? Math.max(0, n) : 0; }
-  // Essence Walk (brawler-spells.ts ESSENCE_WALK): the stamina spell `id` costs while it recovers, or null when Essence Walk is
-  // not running, does not apply to it (ESSENCE_WALK.exempt), or the spell is locked out (an Aegis spent down to empty).
-  essencePrice(id) { const sp = SPELLS[id]; return sp ? essenceSpellCost(id, this.spellCooldownFor(sp)) : null; }
-  essenceLocked(id, now = this.lastUpdateNow || 0) { return essenceLockout(id) && id === "aegis" && now < (this.aegisLockUntil || 0) && (this.save.magicSkills?.cooldowns?.[`spell:${id}`] || 0) > 0; }
-  essenceCostFor(id, now = this.lastUpdateNow || 0) { return SPELLS[id] && now < (this.essenceUntil || 0) && !essenceExempt(id) && !this.essenceLocked(id, now) ? this.essencePrice(id) : null; }
-  // A press that does not need the spell to have recovered (stepping into your Shadow Clone; launching gathered orbs, or
-  // pressing while they fly): Essence Walk leaves it alone and it costs nothing.
-  followUpPress(spell, now = this.lastUpdateNow || 0) { return (spell.id === "shadow-clone" && this.shadowCloneActive(now) && !this.shadowClone.boxing) || (spell.id === "orbit-volley" && !!this.orbit); }
-  // Casts a recovering spell for stamina under Essence Walk: the spell's own cast runs as if it were ready, then its cooldown
-  // goes back to what was left of it (the cast neither starts nor shortens it), and the stamina is spent only if it cast.
-  essenceCast(spell, cds, key, spellId, remaining, now = this.lastUpdateNow || 0) {
-    const cost = this.essencePrice(spell.id), p = this.player;
-    if (!((p.stamina || 0) >= cost)) { this.message = `Essence Walk: ${spell.name} needs ${cost} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
-    const legacy = this.spellCooldownRemaining; cds[key] = 0; if (!spellId) this.spellCooldownRemaining = 0;
-    let ok = false;
-    this._essencePaying = cost; // Casting Wind: a cast paid in stamina gives back at most half of it
-    this._essencePower = essenceCastScale(); // ESSENCE_WALK.staminaCastPower: this one cast is stronger (game.ts spellPower)
-    try { ok = !!this.castSpell(spellId ? spell.id : null); }
-    finally { cds[key] = remaining; this.spellCooldownRemaining = legacy; this._essencePaying = 0; this._essencePower = 0; }
-    if (!ok) { settleCastWind(this, false); return false; }
-    if (spell.id === "orbit-volley" && this.orbit && !this.orbit.flight) this.orbit.essence = true; // its launch leaves the cooldown alone, and takes the stamina cast's power (launchOrbit)
-    p.stamina = Math.max(0, p.stamina - cost); settleCastWind(this, true);
-    if (spell.id === "aegis") this.aegisPaid = cost; // Power Aegis: a perfect parry gives back POWER_AEGIS.staminaShare of it
-    this.message = `${this.message} (Essence Walk: ${cost} stamina.)`;
-    // ESSENCE_WALK.lockout: spent down too far for another, it is locked for its whole cooldown, Essence Walk or not.
-    if (essenceLockout(spell.id) && spell.id === "aegis" && p.stamina < cost) { const full = this.spellCooldownFor(spell); cds[key] = Math.max(cds[key] || 0, full); this.aegisLockUntil = now + full * 1000; this.message += ` Your stamina is spent: ${spell.name} is locked for ${Math.ceil(full)}s.`; }
-    return true;
-  }
+  spellCooldownFor(spell) { return spellCooldownFor(this, spell); }
+  essencePrice(id) { return essencePrice(this, id); }
+  essenceLocked(id, now = this.lastUpdateNow || 0) { return essenceLocked(this, id, now); }
+  essenceCostFor(id, now = this.lastUpdateNow || 0) { return essenceCostFor(this, id, now); }
+  followUpPress(spell, now = this.lastUpdateNow || 0) { return followUpPress(this, spell, now); }
+  essenceCast(spell, cds, key, spellId, remaining, now = this.lastUpdateNow || 0) { return essenceCast(this, spell, cds, key, spellId, remaining, now); }
   castShadowClone(spell, cds, key, now = this.lastUpdateNow || 0) {
     if (this.shadowCloneActive(now) && !this.shadowClone.boxing) { // release 503: a Shadow Boxing echo is replaced, not stepped into
       if (this.shadowClone.charging) this.tickCloneCharge(false, now); // release 417

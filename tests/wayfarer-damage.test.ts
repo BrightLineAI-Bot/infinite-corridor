@@ -127,7 +127,7 @@ test('the character sheet and spell text show the scaled damage, whole, as a pla
     'now +${wayfarerDamage(imbueAmount(save.stats?.Focus,characterStats(save).magicBonus))} a hit', 'power ${wayfarerDamage(show.damage)} · reach', '+${wayfarerDamage(r * 2)} melee and +${wayfarerDamage(r * 2)} spell damage'])
     assert.ok(src.includes(shown), `main.ts shows ${shown}`);
   assert.ok(!/\+\$\{derived\.(meleeBonus|magicBonus)\}/.test(src) && !src.includes('+${characterStats(save).magicBonus} spell damage'), 'no unscaled damage line is left');
-  assert.ok(game.includes('const n = wayfarerDamage(this.imbueBonus(now)); this.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.`'));
+  assert.ok(readFileSync(new URL('../src/spell-cast.ts', import.meta.url), 'utf8').includes('const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.`')); // spells split part 1: castBrawler moved to spell-cast.ts
   // The numbers: whole, and exactly what a plain hit of that size takes from a foe.
   const s = freshSave(); s.level = 30; s.stats = { ...s.stats, Might: 34, Focus: 36 }; const st = characterStats(s);
   for (const n of [st.meleeBonus, st.magicBonus, 7, 2, 107.4, 1]) { const shown = wayfarerDamage(n); assert.ok(Number.isInteger(shown), `${n} -> ${shown}`); assert.equal(shown, Math.max(1, Math.round(n * .9))); }
