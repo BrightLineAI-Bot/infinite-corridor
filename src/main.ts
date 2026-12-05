@@ -277,7 +277,7 @@ const UTILITY_TOOL_ICONS = { build: () => UTILITY_ICONS.build, robot: () => ITEM
 let slotOfAction = null; // built on first use (updateHud), not at module load
 import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.ts"; // Rapid Reload's pips (Tim, 2026-11-19)
 import { WORLD_WAIT, BRANCHES, BRANCH_IDS, NODE_EFFECTS, POINT_EVERY, pointsEarned, pointsFree, hasNode, branchCaps, learnRank, learnMod, learnExtra, chooseCap, respec, respecCost, awakenCheck, awaken, awakenedText, AWAKEN_COST, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, altOpen, altChosen, toggleAlt, passiveForm, PASSIVE_KEYS, toggleLatticePassive, latticePassiveGroups, learnAerialStep, capstoneOf, aerialDiscipline } from "./constellation.ts";
-import { homeName, homeKey, homeCandidate, setHome, townAt } from "./hometowns.ts";
+import { homeName, homeKey, homeCandidate, townAt } from "./hometowns.ts";
 import { DUNGEON_TRAPS } from "./dungeon-traps.ts";
 import { FIELD_KEYS, TOOL_FORM_KEYS, fieldForm } from "./lattice-fields.ts";
 import { ensureLattice, latticeOpen, latticeWhy, latticeCountLine, latticeSlots, nextSlotCost, unlockSlot, latticePassives, latticeEchoes, TRANSIT_LATTICE, LATTICE_LORE, KINDS as LATTICE_KINDS } from "./transit-lattice.ts";
@@ -2367,7 +2367,7 @@ function updateMapTravelButton() {
   // the Wayglass picked in the list, or where you stand, whichever is a town that can be home; the Wayglass list used to win
   // even when you had tapped the town. A town whose Wayglass is unlit says so on the button.
   const homeTarget = () => [mapView.selected && `${mapView.selected.rx},${mapView.selected.ry}`, selectedWayglassKey(), `${game.rx},${game.ry}`].find((k) => k && homeCandidate(save, k) && k !== homeKey(save)) || null;
-  { let b = $("#mapSetHome"); if (!b) { b = document.createElement("button"); b.id = "mapSetHome"; b.type = "button"; $("#mapHome").after(b); b.onclick = () => { const k = homeTarget(), r = setHome(save, k); game.message = r.message; const d = $("#mapDetail"); if (d) d.textContent = r.message; persist(); updateMapTravelButton(); drawMap(); }; }
+  { let b = $("#mapSetHome"); if (!b) { b = document.createElement("button"); b.id = "mapSetHome"; b.type = "button"; $("#mapHome").after(b); b.onclick = () => { const k = homeTarget(), r = game.makeHome(k); /* Make home at the Wayglass: Game.makeHome is setHome, and moves the Beast Hotel door at once */ game.message = r.message; const d = $("#mapDetail"); if (d) d.textContent = r.message; persist(); updateMapTravelButton(); drawMap(); }; }
     const k = homeTarget(), can = !!k;
     b.hidden = !can; if (can) { const [x, y] = k.split(",").map(Number), t = townAt(save, x, y); b.disabled = !save.checkpoints?.[k]; b.textContent = `Make ${t ? t.name : "Ember Refuge"} my home${b.disabled ? " (light its Wayglass first)" : ""}`; b.title = b.disabled ? "Light its Wayglass first." : ""; } }
   // The Threat Sigil (game.ts THREAT_SIGIL): its step, and − / + while you stand at a Wayglass (Game.setThreatSigil).
@@ -3901,6 +3901,8 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
       "Enter now, or record that you are leaving this crossing unexplored. You may return later; defeated enemies and collected supplies stay changed.";
   // Release 191: written lore (summit stones, ruins, wrecks) is shown when you touch the object.
   else description.textContent = o.lore ? (o.role ? `${o.role}. ` : "") + o.lore : o.role || "";
+  // Make home at the Wayglass (Tim, 2026-12-05: "add it to the Wayglass too"): a Listener town's lit Wayglass, not yet home.
+  const wayHome = game.wayglassHome(o); if (wayHome) description.textContent = `Lit. ${wayHome.name} rose where a Listener fell, and it can be your home: the Atlas returns you here, the Beast Hotel stands here, and its farm, quarry and lands regrow as you explore.`;
   if (o.kind === "visceraAltar") { const d = declaredMode(save); description.textContent += ` You hold ${visceraHeld(save)} Divine Viscera.${o.stairDais ? (d ? ` Chosen for your next climb: ${SKY_MODES.names[d]}.` : " Nothing is chosen: the sky will decide your next climb.") : ""}`; } // 2026-11-30: the count, on every dais
   body.append(title);
   if (description.textContent) body.append(description);
@@ -3936,6 +3938,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         ),
       );
     }
+  if (wayHome) { const b = uiButton(`Make ${wayHome.name} my home`, () => { const r = game.makeHomeAtWayglass(id); persist(); openInteraction(id); const m = document.createElement("p"); m.textContent = r.message; body.append(m); }); b.id = "wayglassSetHome"; body.append(b); }
   body.append(uiButton("Return to world", resume));
   if (!panel.open) panel.showModal();
 }
