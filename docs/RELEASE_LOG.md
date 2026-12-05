@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1167 (this merge, #841); production serves `r1166-42f71d1ff5f8` (Publish run 47461535684, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1168 (this merge, #842); production serves `r1166-42f71d1ff5f8` (Publish run 47461535684, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1168 | Claude | claude/weapon-fixes / #842 | Weapon fixes and boosts | Merged (#842); preview follows. |
 | 1167 | Claude | claude/perfect-rhythm / #841 | Iron Fists: Perfect Rhythm | Merged (#841); preview follows. |
 | 1166 | Claude | claude/hammer-look-restore / #840 | Hammerfall's falling hammers restored (damage boost kept) | Merged (#840); preview follows. |
 | 1165 | Claude | claude/hammerfall-slaps / #839 | Hammerfall: heavier, and Echo slaps | Merged (#839); preview follows. |
