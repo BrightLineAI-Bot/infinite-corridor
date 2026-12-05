@@ -2318,7 +2318,7 @@ test("shelter hazards and concealed displacement traps are rare deterministic in
 
 test("shelter creature gifts are once-only and displacement travel is explicitly guarded",()=>{
   const s=freshSave(),c={id:"gift",kind:"shelterCreature",name:"Hearth Moth",gift:"aperture",state:"watching",actions:["commune"]};assert.equal(applyInteraction(c,"commune",s,"overworld:2:3:g1").ok,true);const value=s.perception.aperture;applyInteraction(c,"commune",s,"overworld:2:3:g1");assert.equal(s.perception.aperture,value);
-  const game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8");assert.match(game,/activeDisplacement/);assert.match(game,/displacementJourney/);assert.match(game,/guardian lives/);assert.match(game,/Reach a physical Wayglass/);
+  const game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8")+readFileSync(new URL("../src/atlas.ts",import.meta.url),"utf8");assert.match(game,/activeDisplacement/);assert.match(game,/displacementJourney/);assert.match(game,/guardian lives/);assert.match(game,/Reach a physical Wayglass/);
 });
 
 test("canyons kill grounded wayfarers but do not block either side's projectiles",()=>{
