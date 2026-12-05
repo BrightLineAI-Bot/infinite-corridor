@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Lantern Wards (landscape version 34)
+## Release 1178 — The Lantern Wards (landscape version 34)
 
 The daily world-regions work. Every land on Tim's list already had a deep region except "living cities (towers, sky-bridges, enterable buildings)": the Upwells and the great buildings stand alone, with no city around them. The Lantern Wards are that city: a still-lit quarter on a grid of eight-tile blocks, with streets, canals, squares and gardens, lantern towers climbed by ordinary jumps, sky-bridges at height and, more often than anywhere else, an apartment block you can go into.
 
