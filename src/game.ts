@@ -62,7 +62,7 @@ import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
 import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
-import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
+import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.ts";
 import {
   applyInteraction,
   validActions,
@@ -207,7 +207,7 @@ import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-mor
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clampPlacement, clonePosition, chargeDistance, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueAmount, imbueSpark, ESSENCE_WALK, essenceSpellCost, essenceExempt, essenceLockout, essenceCastScale } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { ORBIT, orbitLaunch, orbitCharge, orbitPerfect } from "./orbit-volley.ts"; // release 487
@@ -250,7 +250,7 @@ const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clo
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["jumpUntil", "jumpStart", "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
-export const GAME_NESTED_CLOCKS = { lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, golem: ["start", "nextAt", "sinkAt"], orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
+export const GAME_NESTED_CLOCKS = { lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, golem: ["start", "nextAt", "sinkAt"], orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
@@ -2677,7 +2677,11 @@ export function daggerCutHits(player, enemies, map, width, profile, direction, c
 // Release 469 (Tim: "the targeting seems a little bit long... I'll be moving past enemies and the targeting won't hit them... I
 // don't know where it's aiming"): a foe already within the swing's reach (`core`) always comes before one auto aim would
 // have to reach for, whichever way you face; among those, the nearer and the one ahead first. Returns { e, d } or null.
-export function pickMeleeTarget(player, enemies, map, width, reach, core = reach) {
+// Weapon fixes (Tim, 2026-12-05): with `contact` (the swing's own reach: Game.meleeAimAt), a foe the blow can actually touch
+// comes first of all: within `contact` plus the swing's contact pad (primaryAttackHits: bodyRadius - .38, not the whole body
+// radius `autoAimBody` the "in reach" test reads). Before, a foe 1.8 tiles ahead counted as in reach (core = reach +
+// TARGET_LOCK.meleeSlack, to its body's edge) and won over one standing a tile behind, so a 1.7-tile blade swung at air forever.
+export function pickMeleeTarget(player, enemies, map, width, reach, core = reach, contact = null) {
   const out = [];
   for (const e of enemies) {
     if (!autoAimable(e) || e.farBelow) continue; // release 419; VERTICAL_SEPARATION: never a creature far below
@@ -2705,7 +2709,7 @@ export function pickMeleeTarget(player, enemies, map, width, reach, core = reach
       out.push({ e, d, distance, alignment: d.x * f.x + d.y * f.y });
     }
   }
-  const score = (q) => q.distance - autoAimBody(q.e) - q.alignment * AUTO_AIM.facingBias, inReach = (q) => q.distance - autoAimBody(q.e) <= core ? 0 : 1; // release 419: ahead of you counts; 469: in reach first
+  const touch = contact == null ? -1 : Number(contact), score = (q) => q.distance - autoAimBody(q.e) - q.alignment * AUTO_AIM.facingBias, inReach = (q) => (touch >= 0 && q.distance - Math.max(0, enemyBodyRadius(q.e) - .38) <= touch ? 0 : 1) + (q.distance - autoAimBody(q.e) <= core ? 0 : 2); // release 419: ahead of you counts; 469: in reach first; weapon fixes: a foe the blow touches before all
   out.sort(
     (a, b) =>
       inReach(a) - inReach(b) ||
@@ -3567,6 +3571,7 @@ export class Game {
     if (s.playerRuntime.cloudfront || this.cloudfront) restoreCloudfront(this, s.playerRuntime.cloudfront, now); // the Cloudfront: mid-split, mid-rain and mid-wave resume (the clouds re-form hovering)
     if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
+    restoreFistRhythm(this, this.player.hp > 0 ? s.playerRuntime.fistRhythm : null, now); // Perfect Rhythm: the stacks and their clock resume exactly
     if (s.playerRuntime.stormWinder || this.stormWinder) restoreStormWinder(this, s.playerRuntime.stormWinder, now); // the Storm Winder: the hold's wait, Mystical Armor, a lasting portal
     if (this.sentinel) clearSentinel(this); if (s.playerRuntime.sentinelBroil && this.player.hp > 0) restoreBroil(this, s.playerRuntime.sentinelBroil); // the Sentinel Rig: a Broil held resumes on its ticks (Attack is no longer held, so it ends in its burst)
     if (s.playerRuntime.striderRig || this.strider) restoreStrider(this, s.playerRuntime.striderRig); // the Strider Rig: the salvo clock and a burst dodge resume
@@ -4781,6 +4786,7 @@ export class Game {
         cloudfront:savedCloudfront(this, clock), // the Cloudfront (cloudfront.ts): the waits, the extras, puddles, waves and Soaked foes, in their area
         atlasStone:savedAtlas(this, clock), // the Atlas Stone (atlas-stone.ts): the stone mid-roll, its moon, rings, shards, meteors, the hunger and a consume, in its area
         skyHammer:savedSkyHammer(this), // the Sky Crash (sky-hammer.ts): Heightened Senses' stacks
+        fistRhythm:savedFistRhythm(this)??(Number.isInteger(this.save.session.playerRuntime.fistRhythm?.v)&&this.save.session.playerRuntime.fistRhythm.v>PERFECT_RHYTHM.v?structuredClone(this.save.session.playerRuntime.fistRhythm):null), // Perfect Rhythm (brawler-spells.ts): its stacks and clock (additive, schema 14; a newer record kept opaque)
         stormWinder:savedStormWinder(this, clock), // the Storm Winder (storm-winder.ts): the hold's wait, Mystical Armor and a lasting portal in its area
         sentinelBroil:savedBroil(this), // the Sentinel Rig (sentinel-rig.ts): Technomancer's Broil held, on its own clock and ticks
         striderRig:savedStrider(this), // the Strider Rig (strider-rig.ts): its salvo clock and a burst dodge under way
@@ -5006,6 +5012,7 @@ export class Game {
     this.toolSwing = null;
     this.clearHammerfallStartup('world-reset');
     this.fistReleaseIntent=null;this.fistQueued=null;this.fistCombo=null;this.fistBeat=null;this.fistFlash=null;this.fistCharge=null;this.cycloneHeel=null;
+    this.fistRhythm=null; // Perfect Rhythm ends with a death or a journey by Wayglass
     const p = this.player;
     p.heldUntil = p.stunnedUntil = p.slowUntil = p.confusedUntil = 0; p.heldBy = null; p.slowFactor = 1;
     this.cobraHypno = null; // the King Cobra's gaze
@@ -5763,12 +5770,22 @@ export class Game {
   atlasVolleyUp() { return awakenedUp(this.save, "ring-volley"); } // the awakened volley with Titan's Hunger selected
   // The catch's wait (recoverMs) quickened by the glyphs' cooldown and armour attack speed, never below a third.
   atlasRecoverScale() { return Math.max(1 / 3, this.glyphLoadout("melee").mods.cooldown * (1 - armorGlyphBonus(this.save).attackSpeed)); }
+  // The roll's pace (atlas-stone.ts ATLAS.pace; weapon fixes, Tim 2026-12-05): the same glyph cooldown and armour attack speed
+  // quicken (Swift) or slow (Heavy) the stone's roll out, its turn and its roll home, as they do every swing's clock.
+  atlasPace() { return 1 / this.atlasRecoverScale(); }
+  // The foe a send is aimed at (atlas-stone.ts ATLAS.seek): the lock, else the foe auto aim just chose for this press (aimMark).
+  atlasTarget(now = this.lastUpdateNow || 0) {
+    const t = this.reachLock(); if (t && !t.untargetable && !t.hidden && !t.dead) return t;
+    const m = this.aimMark; if (!m || !(now < m.until)) return null;
+    for (const e of this.enemies) if (e.id === m.id) return e.dead || e.untargetable || e.hidden ? null : e;
+    return null;
+  }
   // A press (primaryAttack): send, recall or the perfect relaunch (atlas-stone.ts pressStone). Its reach is a melee reach: the
   // profile's range by characterStats attackReach and the glyphs' range. A send arms nothing (Titan's Hunger is fed by hits).
   atlasPress(now, dir = null) {
     const p = this.player; if (!(p.hp > 0)) return "none";
     const glyphs = this.glyphLoadout("melee"), d = this.artAim(dir), range = primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range;
-    const did = pressStone(this, now, d, this.atlasAuraPower(now), range, this.atlasStrikeReach(now)); if (did !== "launch" && did !== "perfect" && did !== "relaunch") return did;
+    const did = pressStone(this, now, d, this.atlasAuraPower(now), range, this.atlasStrikeReach(now), this.atlasTarget(now)); if (did !== "launch" && did !== "perfect" && did !== "relaunch") return did;
     noteArtPress(this); tesseractHarm(this.save, p, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost, as every swing
     this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.meleeUntil = 0; p.meleeStrike = null; // from rest: lifted over her head (atlasPoseTick), thrown as it leaves her hands
     if (did !== "launch") this.atlasPose(now, d, "atlas-push", ATLAS.push.poseMs); // as it comes home: a one-handed push, the palm driven out (close-view-hero.ts ART_POSE)
@@ -10592,7 +10609,7 @@ export class Game {
     p.attackUntil=p.meleeUntil=p.actionVisualUntil=now+T.recovery;p.meleeStrike=null; // the strike geometry is set at contact
     this.pendingMeleeContact={v:3,id:`melee-${(this.save.effectCounter=(this.save.effectCounter||0)+1)}`,weapon:kind,step,tempo,elapsedMs:0,lastNow:now,stopLeft:0,stopUsed:false,lunged:0,lungeDone:false,contacted:false,queued:false,hits:[],
       area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),aim:{x:geometry.dx,y:geometry.dy},
-      payload:{kind:'swing',weaponKind:kind,primaryStep:step,profile:structuredClone(profile),meleeBonus:this.weaponBonus(),attackDamage:armor.attackDamage,imbue:this.imbueBonus(now),spellblade:this.spellbladeOn(now),boxing:boxing?structuredClone(boxing):null,awakened:!!this.save.equipment.primary?.awakened,primaryMotion:structuredClone(visual.primaryMotion||null),support:this.playerLevel()}};
+      payload:{kind:'swing',weaponKind:kind,primaryStep:step,profile:structuredClone(profile),meleeBonus:this.swingBonus(),attackDamage:armor.attackDamage,imbue:this.imbueBonus(now),spellblade:this.spellbladeOn(now),boxing:boxing?structuredClone(boxing):null,awakened:!!this.save.equipment.primary?.awakened,primaryMotion:structuredClone(visual.primaryMotion||null),support:this.playerLevel()}};
   }
   // Per-actor hit-stop (hitstop-actors.ts; Tim, 2026-11-19): a qualifying connect pauses the Wayfarer once and each foe it struck,
   // nothing else. Returns the ms the Wayfarer's new stop holds (0: refused by the gap or a running stop, or joined to one begun
@@ -10794,7 +10811,7 @@ export class Game {
     if (cleaverAccepted && this.ordinaryCloseViewBody()) {
       attackVisual.cleaverChoreography = acceptCleaverChoreography(priorAttackVisual, this.consumeLogicalNow(now));
     }
-    if(cleaverAccepted){const quick=attackVisual.primaryMotion?.v===3,T=quick?CLOSE_VIEW_MELEE_TIMING.cleaverQuick:CLOSE_VIEW_MELEE_TIMING.cleaver,contactMs=Math.max(1,Math.min(T.contactMs,acceptedCooldown)),id=`melee-${(this.save.effectCounter=(this.save.effectCounter||0)+1)}`,stats=characterStats(this.save),armor=armorGlyphBonus(this.save),boxing=now<(this.boxingUntil||0)?BRAWLER['shadow-boxing']:null;attackVisual.durationMs=T.durationMs;attackVisual.meleeAction={v:quick?2:1,kind:'verge-cleaver',move:'cleaver',contactMs,durationMs:T.durationMs};this.player.actionVisualUntil=now+T.durationMs;this.pendingMeleeContact={v:1,id,action:{...attackVisual.meleeAction},area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+contactMs,contactMs,aim:{x:geometry.dx,y:geometry.dy},payload:{kind:'cleaver',profile:structuredClone(profile),meleeBonus:this.weaponBonus(),attackDamage:armor.attackDamage,imbue:this.imbueBonus(now),spellblade:this.spellbladeOn(now),boxing:boxing?structuredClone(boxing):null,awakened:!!this.save.equipment.primary?.awakened,primaryMotion:structuredClone(attackVisual.primaryMotion),support:this.playerLevel()}};return[];}
+    if(cleaverAccepted){const quick=attackVisual.primaryMotion?.v===3,T=quick?CLOSE_VIEW_MELEE_TIMING.cleaverQuick:CLOSE_VIEW_MELEE_TIMING.cleaver,contactMs=Math.max(1,Math.min(T.contactMs,acceptedCooldown)),id=`melee-${(this.save.effectCounter=(this.save.effectCounter||0)+1)}`,stats=characterStats(this.save),armor=armorGlyphBonus(this.save),boxing=now<(this.boxingUntil||0)?BRAWLER['shadow-boxing']:null;attackVisual.durationMs=T.durationMs;attackVisual.meleeAction={v:quick?2:1,kind:'verge-cleaver',move:'cleaver',contactMs,durationMs:T.durationMs};this.player.actionVisualUntil=now+T.durationMs;this.pendingMeleeContact={v:1,id,action:{...attackVisual.meleeAction},area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+contactMs,contactMs,aim:{x:geometry.dx,y:geometry.dy},payload:{kind:'cleaver',profile:structuredClone(profile),meleeBonus:this.swingBonus(glyphs),attackDamage:armor.attackDamage,imbue:this.imbueBonus(now),spellblade:this.spellbladeOn(now),boxing:boxing?structuredClone(boxing):null,awakened:!!this.save.equipment.primary?.awakened,primaryMotion:structuredClone(attackVisual.primaryMotion),support:this.playerLevel()}};return[];}
     // The Driver's Whip (Tim, 2026-11-30): a lash's hit is an S swept from the hand that lingers (drivers-whip.ts castLash,
     // DRIVERS_WHIP.lash); its first frame strikes what is in it now, and tickWhipLashes strikes each foe that enters it later, once.
     const whipS = lash ? castLash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, profile.range, this.whipCombo?.step || 1) : null;
@@ -10812,7 +10829,7 @@ export class Game {
     const pounce = isEcho || followCut || !hits.some((q) => !unharmablePerson(q)) ? 1 : pounceBonus(this, now);
     // The swing's physical damage on each foe it strikes (foe-independent until the Nanobot's scatter and the glyphs), before the
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
-    const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.weaponBonus())) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale(); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
+    const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.swingBonus(glyphs))) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale(); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
     // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
     const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig };
     if (rig && !isEcho) { // sentinel-rig.ts: the chop's look, the cannon's pulse (a whole hit, its own share), the awakened slash
@@ -10823,16 +10840,16 @@ export class Game {
     for (const e of hits) this.meleeHitFoe(e, strike, now);
     if (!isEcho && !followCut && contact) { let struck = null; for (const e of hits) if (!unharmablePerson(e) && !e.dead) { struck = e; break; } chopSwing(this, now, struck, swingBase, geometry.dx, geometry.dy); } // Triceratops Chop: once a swing, at its contact (echoes.ts)
     if (daggers && !followCut) (this.glyphTimers ||= []).push({ at: now + FOURFOLD_DAGGERS.gapMs, kind: "daggerCut", aim: { x: geometry.dx, y: geometry.dy }, share: isEcho ? echo.share : 1, echoed: isEcho, areaId: this.areaId() }); // the second cut ("//")
-    if (!isEcho && !followCut && contact) this.cloneSwing(profile, { x: geometry.dx, y: geometry.dy }, now, extra); // release 365: the Shadow Clone swings too
+    if (!isEcho && !followCut && contact) this.cloneSwing(profile, { x: geometry.dx, y: geometry.dy }, now, extra, false, glyphs.mods.damage); // release 365: the Shadow Clone swings too
     // Awakened primary: every third swing releases the weapon's own awakened move (awakened-arts.ts: Fissure, Returning blades,
     // Lance, Spell runes) from a normal hit (the crescent's base). The piercing crescent stays only as the fallback for a weapon
     // with no move of its own (none today) and carries the weapon's glyphs.
-    if (!isEcho && !followCut && contact && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
-      this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.weaponBonus())) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
+    if (!isEcho && !followCut && contact && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
+      this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
     const plan = !isEcho && !followCut && contact && !rig /* the rig's Echo glyphs are arms (sentinel-rig.ts) */ && echoPlan(glyphs);
     if (plan) {
       const memory=committed&&committed.weaponKind!=='fourfold-daggers'/* the daggers' echo is drawn as before (no memory) */?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:committed.weaponKind||'verge-cleaver',...(committed.primaryMotion?{primaryMotion:structuredClone(committed.primaryMotion)}:{primaryStep:Number(committed.primaryStep)||1}),support:committed.support}:!committed&&attackVisual&&['cinder-pike','verge-cleaver'].includes(attackVisual.weaponKind)?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:attackVisual.weaponKind,...(attackVisual.primaryMotion?{primaryMotion:structuredClone(attackVisual.primaryMotion)}:{primaryStep:attackVisual.primaryStep||1}),support:this.playerLevel()}:null;
-      (this.glyphTimers ||= []).push({ at: now + plan.delay, kind: "strike", share: plan.share * extra, echoVisual:memory });
+      for (const c of plan.copies) (this.glyphTimers ||= []).push({ at: now + c.delay, kind: "strike", share: c.share * extra, echoVisual:memory }); // each Echo copy (glyphs.ts echoPlan: two Echo glyphs, a third at `third.melee`)
     }
     this.reconcileConsequences();
     this.attackProfile = profile;
@@ -11017,7 +11034,7 @@ export class Game {
     if (foe) this.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
     this.cycloneHeel = { v: C.v, area: this.area, areaId: this.areaId(), levelId: String(this.map?.levelId || "root"), foe: "", mode: "held", action: typeof action === "string" ? action.slice(0, 32) : "attack",
       fromX: p.x, fromY: p.y, toX: p.x, toY: p.y, dirX: d.x, dirY: d.y, stop: 0, limit: 0, durationMs: CYCLONE_HELD_MAX_MS, windupMs: C.windupMs, recoverMs: C.recoverMs, enter: 0, elapsedMs: 0, travelled: 0, arrived: false,
-      heldMs: 0, nextTickMs: C.windupMs + CYCLONE_HOLD.tick * 1000, ticks: 0, released: false, level: 0, perfect: false };
+      heldMs: 0, nextTickMs: C.windupMs + this.cycloneTickMs(), ticks: 0, released: false, level: 0, perfect: false };
     this._cycloneHeld = true; this._cycloneLoop = null;
     p.meleeAim = { x: d.x, y: d.y }; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + IRON_FISTS.guardMs); // i-frames as the cross's rush, at the start
     this.fistCharge = null; this.fistBeat = null; this.fistQueued = null; this.clearAttackBuffer(); this.cancelConsumeVisual("attack"); cancelCastVisual(p);
@@ -11035,6 +11052,10 @@ export class Game {
     p.actionVisualUntil = now + ms; const logicalNow = now - (this.presentationPausedMs || 0); visual.poseMs = Math.max(0, logicalNow); visual.facingYaw = Math.atan2(q.dirY, q.dirX); visual.fistStep = 4; visual.fistLead = "right"; visual.awakenedArt = "cyclone-heel";
     visual.cycloneWindup = kind === 0 ? q.windupMs / ms : .02; visual.cycloneRecover = kind === 2 ? .45 : .02; if (kind > 0) visual.cycloneEnter = 1;
   }
+  // The held spin's tick (ms). Weapon fixes (Tim, 2026-12-05): Swift in the fists quickens it by Swift's own cooldown share (its
+  // damage cut was applied while the spin kept its pace, so Swift was a loss here); Heavy leaves it as it was (Tim: leave Cyclone
+  // Heel as it is), and nothing else changes it.
+  cycloneTickMs() { return CYCLONE_HOLD.tick * 1000 * GLYPHS.swift.mods.melee.cooldown ** hostLoadout(this.save, "melee").count("swift"); }
   // Each frame of the held spin (cycloneSteer): its clock, the ticks, the stamina it burns, and the let-go.
   cycloneHeldSteer(dt, now) {
     const q = this.cycloneHeel, p = this.player, H = CYCLONE_HOLD, C = CYCLONE_HEEL, step = Math.max(0, Number(dt) || 0);
@@ -11044,7 +11065,7 @@ export class Game {
     if (spinning) q.heldMs = Math.min(hardMs, q.elapsedMs - q.windupMs);
     const over = q.heldMs >= capMs - 1e-6, burn = spinning ? (over && essence ? H.essence.staminaPerSec : H.staminaPerSec) : 0;
     if (burn > 0) p.stamina = Math.max(0, (Number(p.stamina) || 0) - burn * step);
-    while (q.ticks < 1000 && q.elapsedMs + 1e-6 >= q.nextTickMs && q.nextTickMs <= q.windupMs + Math.min(q.heldMs, hardMs) + 1e-6) { q.ticks++; q.nextTickMs += H.tick * 1000; this.cycloneHeldTick(q, now); }
+    while (q.ticks < 1000 && q.elapsedMs + 1e-6 >= q.nextTickMs && q.nextTickMs <= q.windupMs + Math.min(q.heldMs, hardMs) + 1e-6) { q.ticks++; q.nextTickMs += this.cycloneTickMs(); this.cycloneHeldTick(q, now); }
     p.meleeAim = { x: q.dirX, y: q.dirY };
     const loop = spinning ? Math.floor((q.elapsedMs - q.windupMs) / H.loopMs) : -1; if (loop > 0 && loop !== this._cycloneLoop) { this._cycloneLoop = loop; this.cycloneVisual(now, 1); }
     const end = !this._cycloneHeld || (over && !essence) || q.heldMs >= hardMs - 1e-6 || (burn > 0 && !(p.stamina > 0));
@@ -11320,6 +11341,10 @@ export class Game {
   // holds its power multiple, so every spell's power read during that cast takes it; it is 0 (no boost) at every other moment.
   spellPower(spell, scaling = "magic") { const S = SPELL_POWER, focus = scalingRanks(scaling, statRank, this.save) ?? statRank(this.save, "Focus"), boost = this._essencePower > 1 ? this._essencePower : 1; return ((Number(spell.damage) || 0) * S.base + (Number(scaledBonus(this.save, scaling, "magic")) || 0) + S.focus * (focus - 1)) * S.scale * boost; } // a magic tool may name its scaling stat (TOOL_SCALING); spells are Focus
   weaponBonus() { return scaledBonus(this.save, weaponScaling(this.save.equipment.primary), "melee"); } // Tim 2026-11-12 (items.ts WEAPON_SCALING)
+  // Weapon fixes (Tim, 2026-12-05): the melee glyphs' damage (Heavy, Swift) scale the whole blow of a swung primary, the weapon
+  // bonus as well as the profile's damage (it once touched only the profile, so Heavy cost damage and Swift was nearly free), as
+  // the Iron Fists' fistPower and the tools always did.
+  swingBonus(glyphs = hostLoadout(this.save, "melee")) { return this.weaponBonus() * glyphs.mods.damage; }
   toolBonus(channel = "melee", derived = characterStats(this.save)) { return scaledBonus(this.save, toolScaling(this.save.equipment.secondary), channel, derived); } // items.ts TOOL_SCALING
   // Release 547 (tool-forms.ts FIRE_BURST): a fan of cinder shells toward the lock, else the nearest foe in reach, else the way
   // you face; each bursts (the projectile detonation) where it lands or on the first foe it meets.
@@ -11652,7 +11677,7 @@ export class Game {
     return Number.isFinite(n) && n > 0 ? n : 0;
   }
   // The weapon's normal hit before Might Mastery and Ember Form (the Quandrix Staff's hands and the hatchling read this).
-  meleeCore() { const glyphs = hostLoadout(this.save, "melee"); return (primaryProfile(this.save.equipment.primary).damage * glyphs.mods.damage + this.weaponBonus()) * (1 + armorGlyphBonus(this.save).attackDamage); }
+  meleeCore() { const glyphs = hostLoadout(this.save, "melee"); return (primaryProfile(this.save.equipment.primary).damage + this.weaponBonus()) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); } // the glyphs' damage on the whole blow (swingBonus)
   // A normal hit of the weapon as a melee blow: Might Mastery when the weapon scales with Might, Ember Form's share (never on the
   // Quandrix Staff, a magic weapon). Weapon arts, plunges and the Ki Blast's fallback read it.
   meleePower() { return this.meleeCore() * this.primaryMight() * (isQuandrixStaff(this.save.equipment.primary) ? 1 : this.emberScale()); }
@@ -13071,14 +13096,15 @@ export class Game {
     const radius = (P.radius + (this.spellbladeOn(now) ? FIELD_PASSIVES.spellblade.reach : 0)) * (1 + characterStats(this.save).skillReach); // the melee buffs' reach on a punch (Tim, 2026-11-19): Spellblade's, Ember Form's (constellation.ts SKILL_MELEE)
     const reachOut = kick ? 0 : .7, at = { x: p.x + .5 + d.x * reachOut, y: p.y + .45 + d.y * reachOut }, landed = this.enemies.some((e) => !e.dead && !e.untargetable && !e.hidden && Math.hypot(e.x + .5 - at.x, e.y + .45 - at.y) <= radius + Math.max(0, enemyBodyRadius(e) - .38));
     const before = step === 1 ? [] : this.fistCombo?.landed || [], finisher = step === 3 && before[0] && before[1], full = perfect ? 1 : Math.max(0, Math.min(1, Number(charge) || 0)), rhythm = onBeat === true && perfect === true; // a charge started on the beat, let go in its perfect window
-    const effect={ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: kick ? "fist-kick" : step === 3 ? "fist-uppercut" : "iron-fist", brawler: true, x: at.x, y: at.y, life: step >= 3 ? .3 : .25, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.fistPower() * ((rhythm ? P.share * F.beatShare : (P.share + (P.chargeShare || 0) * full) * (perfect ? F.perfectShare : 1) * (onBeat ? F.beatShare : 1)) * (finisher ? F.finisher : 1) + (rhythm ? F.rhythmBonus : 0)) * (1 + (boxing?.damage || 0)))), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: finisher ? F.finisherStun : Math.max(P.stun || 0, .3 * full), finisher: !!finisher, ...(onBeat ? { onBeat: true } : {}) };
+    const stacks = perfect && landed ? gainFistRhythm(this, now, rhythm ? "rhythm" : "perfect") : 0; // PERFECT_RHYTHM: a perfect punch that reaches a foe adds gain.perfect stacks, the rhythm blow gain.rhythm (this blow takes them)
+    const effect={ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: kick ? "fist-kick" : step === 3 ? "fist-uppercut" : "iron-fist", brawler: true, x: at.x, y: at.y, life: step >= 3 ? .3 : .25, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.fistPower() * ((rhythm ? P.share * F.beatShare : (P.share + (P.chargeShare || 0) * full) * (perfect ? F.perfectShare : 1) * (onBeat ? F.beatShare : 1)) * (finisher ? F.finisher : 1) + (rhythm ? F.rhythmBonus : 0)) * (1 + (boxing?.damage || 0)) * (1 + rhythmFistBonus(rhythmStacks(this))) /* PERFECT_RHYTHM: the fists-only stacks */)), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: finisher ? F.finisherStun : Math.max(P.stun || 0, .3 * full), finisher: !!finisher, ...(onBeat ? { onBeat: true } : {}) };
     if (full > 0 || perfect) effect.rr = chargedRelease(this); // Rapid Reload: a charged (or perfect) punch is a charged release
     const delayed=this.attackAction==='attack'||this._fistInputUpdate===true; // Tim 2026-11-14: the Close View interior contact delay, in every area and both views
     if(!delayed){this.effects.push(effect);this.fistChop(effect,d,now);this.fistAfterimages(effect);}
     if (step === 1) this.save.fistOpeningHand = fistLead; // kept for older readers: always the right now
     this.fistCombo = { step, until: now + F.window * 1000, landed: [...before, delayed ? false : landed], lead: fistLead, level: fistCalloutLevel(perfect, onBeat) /* the HUD status meter (FIST_CALLOUT): presentation only */ }; // the chain loops: after the last step the cross comes next
     this.fistRecoverUntil = Math.max(this.fistRecoverUntil || 0, now + this.fistGateMs()); this.fistQueued = null;
-    this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step, ax: d.x, ay: d.y }; if (rhythm) this.fistFlash = { at: now, rhythm: true }; // the next beat: the ball goes out with this step and is home as its window opens
+    this.fistBeat = { at: now, ...fistBeatWindow(now, this.fistRecoverUntil), step, ax: d.x, ay: d.y }; if (rhythm || stacks) this.fistFlash = { at: now, rhythm: true }; // the next beat: the ball goes out with this step and is home as its window opens
     if(!delayed)this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, d, now, 1, true); // release 503: the Shadow Clone throws a plain arc swing with each step
     const chained = now < (p.fistVisualUntil || 0) || now < (p.actionVisualUntil || 0); // a step thrown out of the last one's guard (Close View starts it from the guard)
     this.cancelConsumeVisual('attack');
@@ -13086,7 +13112,7 @@ export class Game {
     p.attackUntil = now + 240; p.meleeUntil = now + 240; p.fistVisualUntil = now + ACTION_MOTION.meleeMs; const visual = stampAttackVisual(p, "fist", 240, d); if (visual) { visual.fistStep = step; visual.fistLead = fistLead; visual.fistCharge = full; if (perfect) visual.fistPerfect = true; if (kick) visual.awakenedArt = "roundhouse"; if (chained) visual.fistChain = true; visual.poseMs = prior?.now ?? Math.max(0, logicalNow); visual.fistGaitPhase = prior?.gaitPhase ?? (Number(p.walkPhase) || 0) * Math.PI; visual.fistSpeed = prior?.speed ?? 0; visual.facingYaw = prior ? Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw)) : Math.atan2(d.y, d.x); }
     if(delayed){const move=kick?'kick':step===1?'dash':step===2?'jab':'uppercut',contactMs=T.contactMs,id=`melee-${effect.id}`;if(visual){visual.durationMs=T.durationMs;visual.meleeAction={v:1,kind:'iron-fists',move,contactMs,durationMs:T.durationMs};p.actionVisualUntil=now+T.durationMs;}this.pendingMeleeContact={v:1,id,action:{v:1,kind:'iron-fists',move,contactMs,durationMs:T.durationMs},area:this.area,areaId:this.areaId(),levelId:String(this.map?.levelId||'root'),acceptedAt:now,releaseAt:now+contactMs,contactMs,aim:{...d},payload:{kind:'fist',effect:structuredClone(effect),step,landedBefore:[...before],cloneDamage:primaryProfile(this.save.equipment.primary).damage,cloneEligible:this.shadowCloneActive(now)}};}
     noteArtPress(this); // weapon-arts.ts: each step is a press
-    const name = P.name, strong = rhythm ? " Perfect rhythm!" : perfect ? " Perfect!" : full >= 1 ? " Fully charged!" : onBeat ? " Perfect timing!" : "";
+    const name = P.name, strong = (rhythm ? " Perfect rhythm!" : perfect ? " Perfect!" : full >= 1 ? " Fully charged!" : onBeat ? " Perfect timing!" : "") + (stacks ? ` ${PERFECT_RHYTHM.name} ${stacks}/${PERFECT_RHYTHM.cap}.` : ""); // the cue: the stacks it earned (a rhythm blow's jump of two shows in the pips)
     this.message = kick ? `${AWAKENED_ARTS.messages.kick}${strong}` : finisher ? `${name}! All three landed.${strong}` : `${name}.${strong}`;
     return true;
   }
@@ -13214,14 +13240,14 @@ export class Game {
   // clone blow in the same attack rides the charge her blow took; alone it takes one), Pocket Time, Power Aegis, a Tesseract's
   // melee heal. Reach: a copy of her swing (`profile`) already carries hers (Ember Form, Spellblade); the clone's own arc (`arc`:
   // BRAWLER_ECHO.cloneArc, with the fists and the melee tools) is stretched here as a punch is.
-  cloneSwing(profile, dir, now, scale = 1, arc = false) {
+  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1) { // bonusScale: a primary swing's glyph damage on the weapon bonus (swingBonus)
     if (!this.shadowCloneActive(now) || this.shadowClone.charging) return;
     const blade = this.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
     if (arc) profile = { ...profile, range: (profile.range + (blade ? SB.reach : 0)) * (1 + characterStats(this.save).skillReach) };
     const at = clonePosition(this.player, this.shadowClone), body = { ...this.player, x: at.x, y: at.y }; dir = this.cloneAimFrom(at) || dir;
     const hits = primaryAttackHits(body, this.enemies.filter((e) => !e.untargetable), this.map, mapWidth(this.map, this.area), profile, dir);
     const share = SHADOW_CLONE.share * scale, mult = (1 + armorGlyphBonus(this.save).attackDamage) * (blade ? 1 + SB.damage : 1) * this.emberScale() /* Ember Form's share (2026-11-29) */, imbue = Math.round(this.imbueBonus(now) * share);
-    for (const e of hits) { if (unharmablePerson(e) || e.dead) continue; alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round((profile.damage + this.weaponBonus()) * mult * share)) + imbue); if (imbue > 0) imbueSpark(this, e.x + .5, e.y + .45, now); e.hitFlash = .18; if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } const dealt = Math.max(0, before - Math.max(0, e.hp)); this.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) this.tesseractHitHeal("melee", now, e); } // the clone's blow is hers: an on-hit Echo hit, and melee
+    for (const e of hits) { if (unharmablePerson(e) || e.dead) continue; alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round((profile.damage + this.weaponBonus() * bonusScale) * mult * share)) + imbue); if (imbue > 0) imbueSpark(this, e.x + .5, e.y + .45, now); e.hitFlash = .18; if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } const dealt = Math.max(0, before - Math.max(0, e.hp)); this.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) this.tesseractHitHeal("melee", now, e); } // the clone's blow is hers: an on-hit Echo hit, and melee
     this.shadowClone.swingUntil = now + 240; this.shadowClone.swingDir = { x: dir.x, y: dir.y };
   }
   // Release 309 (Tim: "we can click on a monster... and then that'll just be the targeting... our blasts and attacks and swings
@@ -13259,7 +13285,7 @@ export class Game {
   meleeAimAt(range, width) {
     const core = range + TARGET_LOCK.meleeSlack, now = this.lastUpdateNow || 0, mark = (e, d) => { if (e) this.aimMark = { id: e.id, until: now + AIM_MARK.ms }; return d; };
     const locked = this.reachLock() && this.lockedDirection(range + TARGET_LOCK.meleeReach); if (locked) return mark(this.lockedTarget(), locked); // VERTICAL_SEPARATION: a swing never goes for a lock far below
-    const pick = pickMeleeTarget(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core);
+    const pick = pickMeleeTarget(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core, range);
     return pick ? mark(pick.e, pick.d) : null;
   }
   lockedDirection(within = Infinity) {
@@ -13531,7 +13557,10 @@ export class Game {
     }
   }
 
-  update(dt, input, now) {
+  // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
+  // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
+  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { return this.updateFrame(dt, input, now); } finally { setWayfarerBoost(1); } }
+  updateFrame(dt, input, now) {
     if (this.passingNote) { this.message = this.passingNote; this.passingNote = null; } // release 569: said after the section's other notes
     if (this.area === "dungeon" && this.map?.skyland) this.tickSkyland(dt); // release 571
     this.lastUpdateNow = now;
@@ -13604,6 +13633,7 @@ export class Game {
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
     if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
+    if (this.fistRhythm) tickFistRhythm(this, dt); // brawler-spells.ts PERFECT_RHYTHM: the linger and the fall (update time: a pause stops it)
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts

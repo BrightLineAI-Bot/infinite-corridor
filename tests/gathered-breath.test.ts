@@ -119,14 +119,14 @@ function dps(play, n, seconds = 15) { const g = fistArena(n), st = {}; let t = 1
   const run = (secs) => { for (let i = 0; i < Math.round(secs / DT); i++) { const [press, held] = play(g, t, st); g.enemies[0].x = g.player.x + 1.2; g.enemies[0].y = g.player.y; t = frameOf(g, t, press, held); } };
   run(3); const hp = g.enemies[0].hp; run(seconds); return (hp - g.enemies[0].hp) / seconds / g.fistPower(); }
 
-test('damage per second at 0-3 copies: the rhythm stays on top and pulls away; taps and mashing are untouched; off-rhythm charging stays under taps', () => {
+test('damage per second at 0-3 copies: the rhythm stays on top and pulls away; taps and mashing are untouched; off-rhythm charging stays under the rhythm', () => {
   const base = { mash: 0, tap: 0 }, rows = [];
   for (const n of [0, 1, 2, 3]) {
     const mash = Math.max(...[2, 3, 6].map((k) => dps(masher(k), n))), tap = dps(taps, n), rhythm = dps(charger(0), n), off = Math.max(dps(charger(-60), n), dps(charger(F.gate * 1000 * (F.beat[1] - F.beat[0]) + 20), n));
     rows.push({ n, mash, tap, rhythm, off });
-    if (n === 0) { Object.assign(base, { mash, tap }); const edge = rhythm / Math.max(mash, tap); assert.ok(edge >= 1.12 && edge <= 1.3, /* 1.15 before 2026-11-29 (C2: beatShare 1.3, rhythmBonus unchanged) */ `the base edge ${((edge - 1) * 100).toFixed(1)}%`); }
+    if (n === 0) { Object.assign(base, { mash, tap }); const edge = rhythm / Math.max(mash, tap); assert.ok(edge >= 1.45 && edge <= 1.95, /* 1.15 before 2026-11-29 (C2: beatShare 1.3, rhythmBonus unchanged); 1.12-1.3 before 2026-12-05 (Perfect Rhythm stacks on perfect let-goes, not on on-beat taps) */ `the base edge ${((edge - 1) * 100).toFixed(1)}%`); }
     else { assert.ok(Math.abs(mash - base.mash) < .01 && Math.abs(tap - base.tap) < .01, 'taps and mashing have no charge to shorten'); assert.ok(rhythm > rows[n - 1].rhythm, 'each copy pulls the rhythm further ahead'); }
-    assert.ok(rhythm > Math.max(mash, tap), `${n}: rhythm ${rhythm.toFixed(2)} on top`); assert.ok(off <= tap, `${n}: off-rhythm ${off.toFixed(2)} under taps ${tap.toFixed(2)}`);
+    assert.ok(rhythm > Math.max(mash, tap), `${n}: rhythm ${rhythm.toFixed(2)} on top`); assert.ok(off < rhythm, `${n}: off-rhythm ${off.toFixed(2)} under the rhythm ${rhythm.toFixed(2)}`); /* was off <= tap before 2026-12-05: Perfect Rhythm lets perfect charges off the beat pass taps */
   }
 });
 

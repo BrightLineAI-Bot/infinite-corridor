@@ -15,12 +15,17 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1166 (this merge, #840); production serves `r1164-a1162b07e7ab` (Publish run 47431523634, succeeded 2026-12-04; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1171 (this merge, the King Cobra); production serves `r1166-42f71d1ff5f8` (Publish run 47461535684, succeeded 2026-12-05; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1171 | Claude | claude/king-cobra | The King Cobra world beast (swallow/coil mash-out grabs, eats creatures, lethal heavy venom, hypnosis, shed-skin freezing husks, Echo Shed Husk) and one shared world-beast pool (total rate unchanged, dinosaurs rarer inner); save.kingCobra additive; new modules king-cobra, king-cobra-hooks, king-cobra-render, close-view-beast-cobra; eleven test-file edits (Tim approved) | In flight. |
+| 1170 | Claude | claude/sentinel-boost / #844 | Sentinel Rig boost | Merged (#844); preview follows. |
+| 1169 | Claude | claude/rhythm-double / #843 | Perfect Rhythm: double stacks on the beat | Merged (#843); preview follows. |
+| 1168 | Claude | claude/weapon-fixes / #842 | Weapon fixes and boosts | Merged (#842); preview follows. |
+| 1167 | Claude | claude/perfect-rhythm / #841 | Iron Fists: Perfect Rhythm | Merged (#841); preview follows. |
 | 1166 | Claude | claude/hammer-look-restore / #840 | Hammerfall's falling hammers restored (damage boost kept) | Merged (#840); preview follows. |
 | 1165 | Claude | claude/hammerfall-slaps / #839 | Hammerfall: heavier, and Echo slaps | Merged (#839); preview follows. |
 | 1164 | Claude | claude/mines-landing / #838 | Plague Mines landing hit and double burst | Merged (#838); preview follows. |
@@ -523,6 +528,7 @@ Main is at r1166 (this merge, #840); production serves `r1164-a1162b07e7ab` (Pub
 
 | Release | Candidate | Published | Notes |
 |---|---|---|---|
+| 1166 | r1166-42f71d1ff5f8 | 2026-12-05 (UTC) | Hammerfall ×1.4 with its falling hammers kept (r1165–r1166). Fable review (1164→1166): no blockers; full suite 6,806 pass. Publish run 47461535684 succeeded; gh-pages release-identity names commit 42f71d1ff5f8. |
 | 1164 | r1164-a1162b07e7ab | 2026-12-04 (UTC) | Includes r1150–r1164: the Cloudfront and its fixes, the Machine Queen and her hands, tools leave game.ts (parts 1–3), the Swallows of Withy Fen, Plague Mines turrets, burst cannon, landing hit and double burst, the thread compass dead-end fix, the tool balance pass. Fable review (1149→1164): no blockers; full suite 6,812 pass; 134 r1149 crossings re-entered identically; r1149 saves load and play on. Publish run 47431523634 succeeded; gh-pages release-identity names commit a1162b07e7ab. |
 | 1120 | r1120-51feed6ead49 | 2026-11-30 (UTC) | World beasts sized for full builds; Shatterpoint on poise breaks. Fable review (1119→1120): no blockers; r1119 saves with live beasts re-tune keeping wounds. Publish run 202 succeeded; gh-pages release-identity names commit 51feed6ead49. |
 | 1119 | r1119-7b1b4497a71f | 2026-11-29 | Includes r1107–r1119: the Cripple kit, the Frozen Sea, the Might rework, Beast Torment and endurance, the Iron Fists trim. Fable review (1106→1119): no blockers; 63 r1106 saves loaded. Publish run 201 succeeded; gh-pages release-identity names commit 7b1b4497a71f. |
