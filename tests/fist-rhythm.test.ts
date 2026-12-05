@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
 import { Game, GAME_NESTED_CLOCKS } from '../src/game.ts';
 import { createCombatant } from '../src/combat.ts';
-import { IRON_FISTS, FIST_STEP_VIEW, fistBallAt, fistBeatWindow, fistOnBeat, drawBrawler } from '../src/brawler-spells.ts';
+import { IRON_FISTS, FIST_STEP_VIEW, fistBallAt, fistBeatWindow, fistOnBeat, drawBrawler, PERFECT_RHYTHM, rhythmAllBonus } from '../src/brawler-spells.ts';
 import { AWAKENED_ARTS } from '../src/weapon-arts.ts';
 import { normalizeSockets, socketGlyph } from '../src/glyphs.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
@@ -95,7 +95,8 @@ test('a charge started in the window is perfect: it carries the beat, and let go
   assert.equal(rhythm.flagged, true); assert.equal(rhythm.flash, true, 'the ring flashes as the hold starts'); assert.equal(offRhythm.flagged, false); assert.equal(offRhythm.flash, false);
   assert.match(rhythm.msg, /Perfect rhythm/); assert.equal(rhythm.perfect, true); assert.match(offRhythm.msg, /Perfect!/); assert.doesNotMatch(offRhythm.msg, /rhythm/);
   // the foe's defence scales both alike: compare them (each within its own rounding)
-  const want = (J.share * F.beatShare + F.rhythmBonus) / ((J.share + J.chargeShare) * F.perfectShare);
+  const want = (J.share * F.beatShare + F.rhythmBonus) / ((J.share + J.chargeShare) * F.perfectShare)
+    * (1 + rhythmAllBonus(PERFECT_RHYTHM.gain.rhythm)) / (1 + rhythmAllBonus(PERFECT_RHYTHM.gain.perfect)); // 2026-12-05: each blow takes the Perfect Rhythm stacks it earns, two for the rhythm blow, one for a plain perfect release
   assert.ok(Math.abs(rhythm.dealt / offRhythm.dealt - want) < .01 * want, `the on-beat tap plus the rhythm bonus: ${rhythm.dealt} vs ${offRhythm.dealt} (power ${power.toFixed(1)})`);
   assert.ok(Math.abs(shortOn.dealt / shortOff.dealt - F.beatShare) < .05, 'a short charge started on the beat carries the beat share');
   assert.ok(rhythm.dealt > offRhythm.dealt * 2);
