@@ -83,3 +83,20 @@ test('the home choice never takes Act from what stands by the glass (the Deep sh
   assert.ok(checked >= 3, `things by the glass were tried (${checked})`);
   assert.equal(homeKey(s), '0,0');
 });
+
+test('by a lit town Wayglass, a hold of Act still calls the hatchling and a tap opens the home choice (release 1183)', () => {
+  const { s, g, glass } = atTown(); g.interact(); g.interactionRequested = null;
+  s.mounts.hatchling.owned = true; s.mounts.hatchling.out = null; assert.equal(g.actCallable(), true);
+  const spot = [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [0, -2], [-2, 0], [2, 0]].map(([dx, dy]) => ({ x: glass.x + dx, y: glass.y + dy })).find((p) => { Object.assign(g.player, p); return !g.nearestObject() && !g.wayglassNear() && g.homeGlassNear()?.id === glass.id; });
+  assert.ok(spot, 'a spot by the glass with nothing else in reach'); Object.assign(g.player, spot);
+  // hold: the mountHold fills and calls him; the home choice does not open
+  g.interact(); assert.ok(g.mountHold, 'Act arms the hold'); assert.equal(g.interactionRequested ?? null, null, 'not opened on the press');
+  for (let t = 0; t < 1; t += .1) g.mountHoldTick(.1, true);
+  assert.ok(s.mounts.hatchling.out, 'the hold called him'); assert.equal(g.interactionRequested ?? null, null, 'the home choice stayed shut');
+  g.mountHoldTick(.1, false); assert.equal(g.interactionRequested ?? null, null, 'letting go of a finished hold opens nothing');
+  // tap: let go before the hold fills, and the home choice opens
+  g.interact(); g.mountHoldTick(.1, true); g.mountHoldTick(.1, false);
+  assert.equal(g.interactionRequested, glass.id, 'a tap opens the home choice'); assert.match(g.message, /your home\?/);
+  // with nothing to call, the press opens it at once
+  s.mounts.hatchling.owned = false; g.interactionRequested = null; g.interact(); assert.equal(g.interactionRequested, glass.id);
+});

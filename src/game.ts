@@ -6272,6 +6272,8 @@ export class Game {
     if (r.ok && this.area === "overworld" && this.map) this.placeBeastHotel();
     return r;
   }
+  // Open a lit town Wayglass's home choice (main.ts openInteraction draws it).
+  homeChoice(o) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name || "Wayglass"}: make ${this.wayglassHome(o)?.name || "this town"} your home?`) }; }
   // The Wayglass panel's "Make <town> my home" (main.ts): the Wayglass `id` within WAYGLASS_ZONE.reach, as Act found it.
   makeHomeAtWayglass(id) {
     const o = (this.map?.objects || []).find((q) => q.id === id && q.kind === "checkpoint");
@@ -6540,7 +6542,10 @@ export class Game {
             q.id === objectId &&
             this.reachOf(q) < 1.5,
         )
-      : (this.wayglassNear() || this.nearestObject() || this.homeGlassNear()); // release 557: the Wayglass first; a lit town Wayglass's home choice last
+      : (this.wayglassNear() || this.nearestObject()); // release 557: the Wayglass first
+    // A lit town Wayglass's home choice (homeGlassNear) answers only when nothing else is in reach: a tap opens it, and a hold still
+    // calls or dismisses the mount (release 1183; Tim, 2026-12-06: "Fix"), so it is decided once the hold is let go or fills.
+    const homeGlass = !o && !objectId && !action ? this.homeGlassNear() : null;
     // Wood (release 119): with nothing else to act on, Act at deep water's edge builds a skiff from wood.
     if (!o && !objectId) { const d = this.digAhead(); if (d) return d; } // release 225: Act facing a dungeon wall digs
     if (!o && !objectId && this.shoreWater()) return this.buildSkiffHere();
@@ -6549,7 +6554,8 @@ export class Game {
     if (o && !objectId && SHORE_PASSIVE.includes(o.kind) && this.shoreWater() && canBuildSkiff(this.save)) return this.buildSkiffHere();
     // Tim, 2026-11-18: Act with nothing near no longer calls the mount or gets you down; it arms the hold (mountHoldTick, MOUNT_RIDE.callHold),
     // and a tap reads as it did before mounts.
-    if (!o && !objectId && !action && this.actCallable()) this.mountHold = { t: 0, shown: null };
+    if (!o && !objectId && !action && this.actCallable()) { this.mountHold = { t: 0, shown: null, glass: homeGlass?.id || null }; if (homeGlass) return { ok: true, message: this.message }; }
+    if (!o && homeGlass) return this.homeChoice(homeGlass); // nothing to call: the home choice opens at once
     if (!o)
       return {
         ok: false,
@@ -6558,7 +6564,7 @@ export class Game {
     this.talkVisual = { id: o.id, at: this.lastUpdateNow || 0 }; // presentation only: Close View townsfolk gesture as they are spoken to (close-view-folk.ts)
     if (o.kind === "checkpoint" && (action === "threatUp" || action === "threatDown")) return this.setThreatSigil(action === "threatUp" ? 1 : -1); // the Threat Sigil, at any Wayglass
     if (o.kind === "checkpoint" && action === "makeHome") return this.makeHomeAtWayglass(o.id); // make home at the Wayglass
-    if (o.kind === "checkpoint" && !action && this.wayglassHome(o)) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name || "Wayglass"}: make ${this.wayglassHome(o).name} your home?`) }; } // a lit town Wayglass: Act opens the choice
+    if (o.kind === "checkpoint" && !action && this.wayglassHome(o)) return this.homeChoice(o); // a lit town Wayglass: Act opens the choice
     if (o.kind === "reliquary") return this.openReliquaryHere(o); // progression Phase 6
     if (o.kind === "beastHotelBed") return this.beastHotelVisit(o.mountId);
     if (o.kind === "hatchMama") return this.hatchMamaTalk(o); // the Triceratops hatchling's rescue (hatchling.ts)
@@ -8992,7 +8998,7 @@ export class Game {
   // A finished hold waits for the button to be released.
   mountHoldTick(dt, held) {
     const q = this.mountHold; if (!q) return null;
-    if (!held || !this.actCallable() || aboard(this.save)) { this.mountHold = null; if (q.t >= 0 && q.shown && this.message === q.shown) this.message = "Nothing nearby responds."; return null; } // let go early: the tap reads as it did before mounts
+    if (!held || !this.actCallable() || aboard(this.save)) { this.mountHold = null; if (q.t >= 0 && q.glass) { const g = this.homeGlassNear(); if (g?.id === q.glass) { if (this.message === q.shown) this.message = ""; return this.homeChoice(g); } } if (q.t >= 0 && q.shown && this.message === q.shown) this.message = "Nothing nearby responds."; return null; } // a tap by a lit town Wayglass opens its home choice // let go early: the tap reads as it did before mounts
     if (q.t < 0) return null;
     q.t += dt;
     if (q.t < MOUNT_RIDE.callHold) { if (!q.shown) this.message = q.shown = this.hatchlingCallable() ? (this.save.mounts.hatchling.out ? "Sending him to rest…" : "Calling your Triceratops…") : ridingMount(this.save) ? "Getting down…" : "Calling your mount…"; return null; }
