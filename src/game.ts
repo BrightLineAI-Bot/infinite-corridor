@@ -10625,6 +10625,21 @@ export class Game {
   // The Driver's Whip's lingering S (drivers-whip.ts): who it may strike (as the press's own filter) and the open ground it runs on.
   whipLashFoe(e) { return !!e && !e.dead && !e.untargetable && !unharmablePerson(e) && this.bodyReach(e); }
   whipOpen(x, y) { return tileOpen(this.map, mapWidth(this.map, this.area), x, y); }
+  // The crack at the lash's tip (drivers-whip.ts whipCrack, DRIVERS_WHIP.crack): who it may strike (a splash's rules: no friend,
+  // summon, ally or bystander, as Breach's blast; and the S's own reach above and below), and its blow: a weapon art's blow (the
+  // glyphs, on-hit Echoes, a light stagger) with no Rapid Reload charge, as the Sky Hammer's (hammerBlow); an Echo copy's crack
+  // as an Echo's (no new hit, no stagger; echoTakenScale), as the hammer's afterimages (hammerEcho).
+  whipCrackFoe(e) { return this.miteFoeOk(e) && this.whipLashFoe(e); }
+  whipCrackBlow(e, amount, now, x, y, echo = false) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+    if (!echo) { const K = this.weaponArts, rr = K ? K.rr : 0; if (K) K.rr = 0; try { return this.artBlow(e, amount, now, DRIVERS_WHIP.crack.stun, x, y, 0); } finally { if (K) K.rr = rr; } }
+    alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
+    const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage(dealt * echoTakenScale(e, now));
+    const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), g, e, dealt, { echo: true, origin: { x, y } });
+    return actual;
+  }
   fireSecondary(now = 0, direction = null, action = null) {
     if(!this._toolInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
     if (this.penned(now)) return false;
