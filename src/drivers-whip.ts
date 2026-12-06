@@ -68,6 +68,17 @@ export const DRIVERS_WHIP = Object.freeze({
   forged: Object.freeze({ tier: "rare", above: 0 }), // a forged copy
   look: Object.freeze({ sleeve: "#2e322d", hide: "#2a1c22", hideHi: "#5b3a4a", grip: "#6b4a2e", band: "#c6a46f", cracker: "#9dff8a", crack: "#e9ffd0", glow: "#a6ec5c",
     crackLife: .2, coil: .34 }), // Standard View: the crack's flash (s) and the coil's size (tiles)
+  // The crack at the tip (Tim, 2026-12-06: "a crack-like explosion at the end of the whip ... when you attack, it's definitely a
+  // crack explosion at the end"; then "if you space it correctly and hit an enemy with the crack, they should take the hit and the
+  // crack"; then "about 20% extra damage"). Once per lash (Echo copies too: each is a lash of its own, its hit already scaled by
+  // the copy's share), when the hide is fully out (`lash.unfurl` s after the press): every foe whose body is within `radius` tiles
+  // of the S's tip (where it ends, walls cut) takes `share` of the lash's hit (its `base`, before the glyphs, as the S's own hit),
+  // whether or not the S struck it: a foe the S struck there takes both (the sweet spot); one nearer the hand only the S; one by
+  // the tip the S missed only the crack. At most `maxFoes` a crack; `stun` (s) a light stagger (a quarter on bosses and elites,
+  // game.ts artBlow; an Echo copy's crack none, and no on-hit Echoes). Drawn (both views): a white flash and a ring out to
+  // `radius` over `flash` s with `sparks` sparks thrown off (reduced motion: the flash alone, `stillFlash` s, no sparks or ring);
+  // a sweet-spot hit brightens it (`sweet`, the ring and flash scale) and pops "CRACK" over the tip for `pop` s.
+  crack: Object.freeze({ radius: .9, share: .2, maxFoes: 6, stun: .1, flash: .26, stillFlash: .12, sparks: 6, sweet: 1.5, pop: .5 }),
 });
 // One find per world (the Infector hive's pattern, infector-mite.ts MITE_FIND, farther out and on its own key): a Driver's
 // post in the open world, laid after generation as the very last object of its section (game.ts loadArea, after the hive), in
@@ -329,7 +340,8 @@ export function breachRelease(game, now, power) {
 // ---------------------------------------------------------------- the lash's lingering S (runtime, game.whipLashes)
 const freshS = () => ({ on: false, seq: 0, age: 0, step: 1, curl: 0, tip: 0, range: 0, ox: 0, oy: 0, dx: 1, dy: 0, n: 0, cut: false,
   xs: new Float64Array(DRIVERS_WHIP.lash.samples), ys: new Float64Array(DRIVERS_WHIP.lash.samples), ws: new Float64Array(DRIVERS_WHIP.lash.samples),
-  hits: new Array(DRIVERS_WHIP.lash.maxHits).fill(null), nh: 0, hit: null });
+  hits: new Array(DRIVERS_WHIP.lash.maxHits).fill(null), nh: 0, hit: null,
+  cracked: false, crackAge: 0, tx: 0, ty: 0, cn: 0, sweet: 0 }); // the crack at the tip (DRIVERS_WHIP.crack): fired, when, where, how many it struck and how many of those the S struck too
 export function createLashPool(open = null) { return { seq: 0, open, lashes: Array.from({ length: DRIVERS_WHIP.lash.pool }, freshS) }; }
 const lashPool = (game) => (game.whipLashes ||= createLashPool(typeof game.whipOpen === "function" ? (x, y) => game.whipOpen(x, y) : null));
 // The S of combo step `step` into lash record `L`: from (ox, oy) along (dx, dy), `range` tiles. `open(x, y)` false: a wall; the
@@ -366,7 +378,7 @@ export function lashTouches(L, x, y, r = .38, open = null) {
   return true;
 }
 const lashHas = (L, e) => { for (let i = 0; i < L.nh; i++) if (L.hits[i] === e) return true; return false; };
-function endLash(L) { L.on = false; L.hit = null; for (let i = 0; i < L.nh; i++) L.hits[i] = null; L.nh = 0; }
+function endLash(L) { L.on = false; L.hit = null; for (let i = 0; i < L.nh; i++) L.hits[i] = null; L.nh = 0; L.cracked = false; L.crackAge = 0; L.cn = 0; L.sweet = 0; }
 // A lash (game.ts primaryAttack): its S into the pool (a free record, else the oldest's), walls cut. The caller sets `hit` (the
 // swing's record for game.meleeHitFoe) once its damage is known.
 export function castLash(game, ox, oy, dx, dy, range, step) {
@@ -389,6 +401,7 @@ export function tickWhipLashes(game, dt, now = 0) {
   const t = num(dt, 0, .25), S = DRIVERS_WHIP.lash; let struck = false;
   for (const L of K.lashes) {
     if (!L.on) continue; L.age += t; if (!(L.age < S.linger)) { endLash(L); continue; }
+    if (!L.cracked && L.hit && L.age >= S.unfurl - 1e-9) { whipCrack(game, L, now); struck = struck || L.cn > 0; } // the crack, once the hide is out
     if (!L.hit || L.nh >= L.hits.length) continue;
     for (const e of game.enemies || []) {
       if (lashHas(L, e) || !game.whipLashFoe(e) || !lashTouches(L, e.x + .5, e.y + .45, bodyR(e), K.open)) continue;
@@ -396,6 +409,25 @@ export function tickWhipLashes(game, dt, now = 0) {
     }
   }
   if (struck && typeof game.reconcileConsequences === "function") game.reconcileConsequences();
+}
+// The crack at lash `L`'s tip (DRIVERS_WHIP.crack), once: each foe within `radius` (plus its body beyond a standard one) of the
+// tip, with open ground between, takes `share` of the lash's hit through game.whipCrackBlow (game.ts: as a weapon art's blow;
+// an Echo copy's as an Echo's), whether or not the S struck it (the S's foes there: the sweet spot, counted in `sweet`). At most
+// `maxFoes`. Who may be struck: game.whipCrackFoe (no person, friend, summon or ally; not far above or below). Nothing allocated.
+export function whipCrack(game, L, now = 0) {
+  if (!L || !L.on || L.cracked || L.n < 1) return 0;
+  const C = DRIVERS_WHIP.crack, H = L.hit, tx = L.xs[L.n - 1], ty = L.ys[L.n - 1], open = game.whipLashes?.open || null;
+  L.cracked = true; L.crackAge = L.age; L.tx = tx; L.ty = ty; L.cn = 0; L.sweet = 0;
+  const amount = Math.max(0, Number(H?.base) || 0) * C.share; if (!(amount > 0)) return 0;
+  for (const e of game.enemies || []) {
+    if (L.cn >= C.maxFoes) break;
+    if (!e || e.dead || (typeof game.whipCrackFoe === "function" ? !game.whipCrackFoe(e) : !foeOk(game, e))) continue;
+    const ex = e.x + .5, ey = e.y + .45, d = Math.hypot(ex - tx, ey - ty); if (d > C.radius + Math.max(0, bodyR(e) - .38)) continue;
+    if (open) { const k = Math.ceil(d * 4); let wall = false; for (let j = 1; j < k; j++) if (!open(tx + (ex - tx) * j / k, ty + (ey - ty) * j / k)) { wall = true; break; } if (wall) continue; }
+    const sweet = lashHas(L, e); L.cn++; if (sweet) L.sweet++;
+    if (typeof game.whipCrackBlow === "function") game.whipCrackBlow(e, amount, now, tx, ty, !!H.isEcho);
+  }
+  return L.cn;
 }
 export function clearWhipLashes(game) { const K = game?.whipLashes; if (K) for (const L of K.lashes) endLash(L); }
 export const lashesLive = (game) => { let n = 0; for (const L of game?.whipLashes?.lashes || []) if (L.on) n++; return n; };
@@ -513,8 +545,30 @@ function drawSLash(ctx, L, sx, sy, s, age, still, floor = false) {
     ctx.globalAlpha = .7 * fade * (1 - c); ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); ctx.arc(X1, Y1, r * 1.25, 0, 7); ctx.stroke();
     const ha = Math.atan2(sy(L.oy + uy) - sy(L.oy), sx(L.ox + ux) - sx(L.ox)), cx = X1 + Math.cos(ha) * r * .9, cy = Y1 + Math.sin(ha) * r * .9;
     ctx.strokeStyle = Lk.glow; ctx.lineWidth = Math.max(1.5, s * .035); ctx.beginPath(); ctx.arc(cx, cy, r * .8, ha - .9, ha + .9); ctx.stroke(); }
+  if (L.cracked) drawCrackBurst(ctx, L, sx, sy, s, age - L.crackAge, still);
   if (out >= 1 && keep > .02 && shown > 0) { ctx.globalAlpha = fade; ctx.fillStyle = Lk.cracker; ctx.beginPath(); ctx.arc(X1, Y1, Math.max(2, s * .055), 0, 7); ctx.fill(); } // the cracker, at the hide's end
   ctx.restore();
+}
+// The crack's burst at a lash's tip, `a` s after it cracked (DRIVERS_WHIP.crack): a white flash, a ring thrown out to the crack's
+// radius and `sparks` sparks flying off (their angles from the lash's seq, so nothing is stored or allocated); a sweet-spot hit
+// (L.sweet) brighter and wider, with a "CRACK" popping over the tip. `still` (reduced motion): the brief flash alone.
+const POP = { s: -1, font: "" }; // the pop's font, made again only when the tile size changes
+const popFont = (s) => { if (POP.s !== s) { POP.s = s; POP.font = `bold ${Math.max(8, Math.round(s * .4))}px sans-serif`; } return POP.font; };
+function drawCrackBurst(ctx, L, sx, sy, s, a, still) {
+  const C = DRIVERS_WHIP.crack, Lk = DRIVERS_WHIP.look, X = sx(L.tx), Y = sy(L.ty), sw = L.sweet > 0 ? C.sweet : 1;
+  if (still) { if (a < 0 || a >= C.stillFlash) return; ctx.globalAlpha = .85 * (1 - a / C.stillFlash); ctx.fillStyle = Lk.crack; ctx.beginPath(); ctx.arc(X, Y, s * C.radius * .3 * sw, 0, 7); ctx.fill(); ctx.globalAlpha = 1; return; }
+  if (a >= 0 && a < C.flash) {
+    const c = a / C.flash, R = s * C.radius * sw;
+    ctx.globalAlpha = (1 - c) * (L.sweet ? 1 : .85); ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(X, Y, R * (.22 + .18 * c), 0, 7); ctx.fill(); // the flash
+    ctx.globalAlpha = .9 * (1 - c); ctx.strokeStyle = L.sweet ? Lk.crack : Lk.glow; ctx.lineWidth = Math.max(1.5, s * (L.sweet ? .07 : .045) * (1 - c * .5)); ctx.beginPath(); ctx.arc(X, Y, R * (.35 + .65 * c), 0, 7); ctx.stroke(); // the ring, out to the radius
+    ctx.globalAlpha = 1 - c; ctx.strokeStyle = Lk.crack; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); // the sparks
+    for (let i = 0; i < C.sparks; i++) { const ang = (L.seq * 2.399 + i * 2 * Math.PI / C.sparks + (i & 1) * .35) % (2 * Math.PI), r0 = R * (.2 + .7 * c), r1 = r0 + R * (.18 + .1 * (i % 3)); ctx.moveTo(X + Math.cos(ang) * r0, Y + Math.sin(ang) * r0); ctx.lineTo(X + Math.cos(ang) * r1, Y + Math.sin(ang) * r1); }
+    ctx.stroke();
+  }
+  if (L.sweet && a >= 0 && a < C.pop && typeof ctx.fillText === "function") { const c = a / C.pop; // the sweet spot's pop
+    ctx.globalAlpha = 1 - c * c; ctx.fillStyle = Lk.crack; ctx.strokeStyle = "#1a0f14"; ctx.lineWidth = Math.max(2, s * .06); ctx.textAlign = "center"; ctx.font = popFont(s);
+    const py = Y - s * (.45 + .35 * c); if (typeof ctx.strokeText === "function") ctx.strokeText("CRACK", X, py); ctx.fillText("CRACK", X, py); }
+  ctx.globalAlpha = 1;
 }
 // Every live lash (main.ts's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
 export function drawWhipLashes(ctx, game, sx, sy, s, floor = false) {
