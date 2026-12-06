@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Driver's Whip crack
+## Release 1185 — Driver's Whip crack
 
 Tim (2026-12-06): "The Driver's Whip can have a crack-like explosion at the end of the whip ... when you attack, it's definitely a crack explosion at the end", then "if you space it correctly and hit an enemy with the crack, they should take the hit and the crack", then "about 20% extra damage". Every lash cracks at its tip once its hide is out; the crack is a small splash that rewards spacing the tip onto a foe.
 

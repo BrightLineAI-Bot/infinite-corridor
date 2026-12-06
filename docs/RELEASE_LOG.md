@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1184 (this merge, #855); production serves `r1184-6dea9b410ec0` (Publish run 47640960393, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1185 (this merge, #856); production serves `r1184-6dea9b410ec0` (Publish run 47640960393, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1185 | Claude | claude/whip-crack / #856 | The Driver's Whip cracks at its tip | Merged (#856); preview follows. |
 | 1184 | Claude | claude/wayglass-shore-fix / #855 | Home choice opens at dock-town Wayglasses again | Merged (#855); preview follows. |
 | 1183 | Claude | claude/wayglass-hold-fix / #854 | Hold Act calls your companion by a town Wayglass | Merged (#854); preview follows. |
 | 1182 | Claude | claude/wayglass-act-fix / #853 | Wayglass home choice no longer takes Act | Merged (#853); preview follows. |
