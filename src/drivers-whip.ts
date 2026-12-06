@@ -37,6 +37,7 @@
 // death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
 import { hashSeed } from "./random.ts";
 import { crippleStacks, clearCripple } from "./cripple.ts";
+import { shakeQuiet } from "./spino-rex.ts"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
@@ -78,7 +79,11 @@ export const DRIVERS_WHIP = Object.freeze({
   // game.ts artBlow; an Echo copy's crack none, and no on-hit Echoes). Drawn (both views): a white flash and a ring out to
   // `radius` over `flash` s with `sparks` sparks thrown off (reduced motion: the flash alone, `stillFlash` s, no sparks or ring);
   // a sweet-spot hit brightens it (`sweet`, the ring and flash scale) and pops "CRACK" over the tip for `pop` s.
-  crack: Object.freeze({ radius: .9, share: .2, maxFoes: 6, stun: .1, flash: .26, stillFlash: .12, sparks: 6, sweet: 1.5, pop: .5 }),
+  // A sweet-spot crack (an Echo copy's too) also gives the view a small shake (Tim, 2026-12-06): the game's existing screen shake
+  // (game.spinoShake, renderer.ts shakeOffset), `shake` its power (at most `shake` × 9 px: under 2 px, below the Sky Crash slam's
+  // .22) for `shakeMs` ms, never weaker than one already running, and none with Options → Screen shake off, Reduce motion or
+  // Safe mode (spino-rex.ts shakeQuiet).
+  crack: Object.freeze({ radius: .9, share: .2, maxFoes: 6, stun: .1, flash: .26, stillFlash: .12, sparks: 6, sweet: 1.5, pop: .5, shake: .18, shakeMs: 110 }),
 });
 // One find per world (the Infector hive's pattern, infector-mite.ts MITE_FIND, farther out and on its own key): a Driver's
 // post in the open world, laid after generation as the very last object of its section (game.ts loadArea, after the hive), in
@@ -427,7 +432,17 @@ export function whipCrack(game, L, now = 0) {
     const sweet = lashHas(L, e); L.cn++; if (sweet) L.sweet++;
     if (typeof game.whipCrackBlow === "function") game.whipCrackBlow(e, amount, now, tx, ty, !!H.isEcho);
   }
+  if (L.sweet > 0) crackShake(game, now);
   return L.cn;
+}
+// The sweet spot's small shake (DRIVERS_WHIP.crack `shake`, `shakeMs`): the game's existing screen shake, written in place (as
+// sky-hammer.ts slamShake), never weaker than one already running; nothing when the view keeps still (spino-rex.ts shakeQuiet:
+// Screen shake off, Reduce motion or Safe mode). Presentation only.
+function crackShake(game, now) {
+  const C = DRIVERS_WHIP.crack; if (shakeQuiet(game.presentation)) return;
+  const q = game.spinoShake, was = q && now < q.until ? Number(q.power) || 0 : 0; if (was >= C.shake) return;
+  const o = q && typeof q === "object" ? q : (game.spinoShake = { at: 0, until: 0, power: 0 });
+  o.at = now; o.until = now + C.shakeMs; o.power = C.shake;
 }
 export function clearWhipLashes(game) { const K = game?.whipLashes; if (K) for (const L of K.lashes) endLash(L); }
 export const lashesLive = (game) => { let n = 0; for (const L of game?.whipLashes?.lashes || []) if (L.on) n++; return n; };
