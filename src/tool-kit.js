@@ -1,7 +1,7 @@
 // Shared leaf helpers for the tool modules (tool-carbine.ts, tool-hammerfall.ts, ...). A tool module never imports game.ts
 // (which imports it), so the small pure pieces of game.ts that tools need live here; game.ts imports them and re-exports the
 // old names unchanged (renderer.ts and the tests import `mapWidth` and the rest from game.ts).
-import { unharmablePerson } from "./townsfolk.js?v=r1182-1ae83b064066"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { unharmablePerson } from "./townsfolk.js?v=r1184-6dea9b410ec0"; // Tim (2026-11-20): no non-hostile person can be harmed
 
 export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
 export const AUTO_AIM = { meleeExtra: 3, rangedScale: 2.2, facingBias: .75, spellScale: 1.6 }; // release 479: spellScale, how far past a spell's range auto target looks for a foe (the spell still lands within its range, toward it) (game.ts re-exports it)

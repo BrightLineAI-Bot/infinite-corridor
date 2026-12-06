@@ -35,8 +35,8 @@
 // read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
 // samples in preallocated typed arrays and at most `lash.maxHits` foes; runtime only, never saved: a reload, a new area or a
 // death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
-import { hashSeed } from "./random.js?v=r1182-1ae83b064066";
-import { crippleStacks, clearCripple } from "./cripple.js?v=r1182-1ae83b064066";
+import { hashSeed } from "./random.js?v=r1184-6dea9b410ec0";
+import { crippleStacks, clearCripple } from "./cripple.js?v=r1184-6dea9b410ec0";
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
@@ -472,7 +472,7 @@ export function lashHideSpan(age, still = false) {
   const S = DRIVERS_WHIP.lash, B = WHIP_MOTION.back; SPAN.out = still ? 1 : Math.min(1, Math.max(0, age) / S.unfurl); SPAN.keep = 1 - smooth((age - B[0]) / (B[1] - B[0]));
   return SPAN;
 }
-// One lash's S on the floor (main.js?v=r1182-1ae83b064066's combat overlay, both views: Close View draws it on its floor), from its record: the band
+// One lash's S on the floor (main.js?v=r1184-6dea9b410ec0's combat overlay, both views: Close View draws it on its floor), from its record: the band
 // is the area it strikes (the same samples and widths lashTouches reads) with a lit scar down its centre line, the hide runs
 // along that line, tapering from the hand to the tip, unfurling over `lash.unfurl` s with a glowing loop at its front, the
 // cracker's snap at the tip, then the hide drawn back to the hand (WHIP_MOTION) while the band and the scar linger and fade.
@@ -516,7 +516,7 @@ function drawSLash(ctx, L, sx, sy, s, age, still, floor = false) {
   if (out >= 1 && keep > .02 && shown > 0) { ctx.globalAlpha = fade; ctx.fillStyle = Lk.cracker; ctx.beginPath(); ctx.arc(X1, Y1, Math.max(2, s * .055), 0, 7); ctx.fill(); } // the cracker, at the hide's end
   ctx.restore();
 }
-// Every live lash (main.js?v=r1182-1ae83b064066's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
+// Every live lash (main.js?v=r1184-6dea9b410ec0's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
 export function drawWhipLashes(ctx, game, sx, sy, s, floor = false) {
   const K = game?.whipLashes; if (!K) return;
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);

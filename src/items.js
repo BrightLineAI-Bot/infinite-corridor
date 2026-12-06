@@ -1,26 +1,26 @@
-import{normalizeSockets}from'./glyphs.js?v=r1182-1ae83b064066';
-import{rng,pick}from'./random.js?v=r1182-1ae83b064066';
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1182-1ae83b064066';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1182-1ae83b064066';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1182-1ae83b064066';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1182-1ae83b064066';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1182-1ae83b064066';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import{normalizeSockets}from'./glyphs.js?v=r1184-6dea9b410ec0';
+import{rng,pick}from'./random.js?v=r1184-6dea9b410ec0';
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1184-6dea9b410ec0';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1184-6dea9b410ec0';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1184-6dea9b410ec0';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1184-6dea9b410ec0';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1184-6dea9b410ec0';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1182-1ae83b064066';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1184-6dea9b410ec0';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1182-1ae83b064066';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1184-6dea9b410ec0';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1182-1ae83b064066';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1184-6dea9b410ec0';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1182-1ae83b064066';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1184-6dea9b410ec0';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1182-1ae83b064066';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1182-1ae83b064066';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1182-1ae83b064066';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1184-6dea9b410ec0';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1184-6dea9b410ec0';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1184-6dea9b410ec0';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1182-1ae83b064066';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1184-6dea9b410ec0';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1182-1ae83b064066';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1184-6dea9b410ec0';/* progression Phase 7: a quest's or thread's spell waits until earned */
 export const ITEM_TABLE={primary:[['Cinder Pike','reach'],['Verge Cleaver','impact']],secondary:[['Lumen Spindle','focus'],['Needle Caster','quick'],['Rift Bombard','blast']],armor:[['Kiln Mantle','guard'],['Glassweave Coat','stamina']],charm:[['Quiet Compass','discovery']]};
 export const ITEM_TIERS=['common','rare','epic','relic'];
 // `share` (tool balance pass, Tim 2026-12-04: the low performers to the middle of the field): a simple shot's multiple of

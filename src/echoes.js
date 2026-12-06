@@ -7,12 +7,12 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1182-1ae83b064066"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1182-1ae83b064066"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { unharmablePerson } from "./townsfolk.js?v=r1182-1ae83b064066"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1182-1ae83b064066";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1182-1ae83b064066";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1182-1ae83b064066"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1184-6dea9b410ec0"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1184-6dea9b410ec0"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { unharmablePerson } from "./townsfolk.js?v=r1184-6dea9b410ec0"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1184-6dea9b410ec0";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1184-6dea9b410ec0";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1184-6dea9b410ec0"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;

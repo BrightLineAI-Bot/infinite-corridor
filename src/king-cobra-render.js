@@ -3,7 +3,7 @@
 // pose contract (e.cobraPose, e.cobraRear, e.cobraHood, e.cobraBulge, e.cobraGulp, e.cobraCoilAt). Its ground: venom globs and
 // puddles, fang marks in the air, shed husks, bursts; the Echo's husks; the HUD's venom icon and the hypnosis cue. Pure drawing: no state
 // but what it is handed, nothing allocated per frame beyond canvas calls (its scratch points are module-level).
-import { COBRA, cobraPools, cobraBodyPoint } from "./king-cobra.js?v=r1182-1ae83b064066";
+import { COBRA, cobraPools, cobraBodyPoint } from "./king-cobra.js?v=r1184-6dea9b410ec0";
 
 const TAU = Math.PI * 2;
 // Tim's colours: grey with black spots; a pale belly and throat; venom green.
