@@ -86,7 +86,7 @@ import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes
 import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
 import { applyBossKit, tickBossKit } from "./boss-kit.ts";
 import { wonderRumour, wonderAt, STARFIELD_ROLL, starfieldChance, starfieldRolls, starPlaceAt, starPlaceOfId, setWonderTreeProbe } from "./wonders.ts";
-import { firstJourneyLine, rumourTurn, noteWonderLead, RUMOUR_SPEAKERS } from "./leads.ts"; // progression Phase 4: first-journey lines, rumours and the lead floor
+import { firstJourneyLine, noteWonderLead } from "./leads.ts"; // progression Phase 4: first-journey lines, rumours and the lead floor
 import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.ts";
 import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
@@ -178,9 +178,9 @@ import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.t
 import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
 import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.ts";
 import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.ts";
-import { adoptExploration, ROW_BY_ID, stateV0, progressionState } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
-import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.ts"; import { openQuest, questTalk, questMeal, questClear, questEvent, questSpeak, questToken, questHome, questLay, questArrive, questGift, questCalled, QUEST_WORDS } from "./quest-places.ts"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
-import { farCivAt } from "./far-realms.ts"; import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.ts"; // progression Phase 8: the Storm Halls' ground; the guardian roster
+import { adoptExploration, ROW_BY_ID, progressionState } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
+import { questTalk, questMeal, questEvent, questHome, questCalled } from "./quest-places.ts"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
+import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.ts"; // progression Phase 8: the guardian roster
 import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.ts"; // progression Phase 6: milestones, the Reliquary and pity
 import { setWorldLeadProbe } from "./world-leads.ts"; // candidate-only physical verification
 import { ashenMeridianSection } from "./foundry.ts";
@@ -199,7 +199,7 @@ import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorl
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
 import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome } from "./hometowns.ts";
-import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, chooseRescueSite, guardKind, guardId, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.ts"; // the Triceratops hatchling
+import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.ts"; // the Triceratops hatchling
 const HATCH_SPOTS = Object.freeze([[-1, 0], [-1, .6], [-1, -.6], [0, 1], [0, -1], [1, 0], [-1.6, 0], [0, 1.6]]); // where the hatchling comes out beside the Wayfarer (tiles; mirrored to her facing)
 import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts";
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
@@ -242,6 +242,7 @@ import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFr
 import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePendingToolUse, savedPendingToolUse, restorePendingToolUse } from "./tool-shots.ts"; // the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) and Close View's delayed tool use
 import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
+import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
@@ -9093,70 +9094,22 @@ export class Game {
     m.recovery.encounterStarted = true; this.refreshBeastHotel(); this.sync();
     return { ok: true, message: (this.message = "Defeat the hostile Triceratops occupying this bed, then return here to retrieve your companion.") };
   }
-  // Progression Phase 4 (docs/progression-design.md 2.5 G2, 2.6): while fewer than LEADS.floor leads stand, one of the people who
-  // already speak (leads.ts RUMOUR_SPEAKERS, the hamlets' folk and the Listener towns' cooks) tells a rumour in place of an idle line. Overworld only.
-  rumourInstead(o) {
-    if (this.area !== "overworld" || !o || !(RUMOUR_SPEAKERS.includes(o.id) || (o.cook && !o.refugeFarmer) || (o.kind === "npc" && o.settlement && o.settlement !== "ember-refuge"))) return null;
-    const t = rumourTurn(this.save, o.id || o.name || "", this.rx, this.ry); if (!t) return null;
-    if (t.first) this.leadNotice = true; // main.ts: the first lead's banner, once (hints.ts)
-    return t.text;
-  }
+  // Leads: a rumour in place of an idle line while the lead floor is short (quest-run.ts).
+  rumourInstead(o) { return rumourInstead(this, o); }
   // ---------------------------------------------------------------- the Triceratops hatchling (hatchling.ts)
-  // The rescue: his mother at the Beast Hotel gives the quest; the site (version-pinned from the seed and the hometown, on previewed
-  // ground that joins the section's edges) is kept on the quest. Previews never touch the save.
-  hatchMamaTalk(o) {
-    const h = ensureMounts(this.save).hatchling, q = h.quest, Q = HATCHLING.quest, M = Q.messages;
-    if (h.owned) return { ok: true, message: (this.message = M.thanks) };
-    if (!hatchMamaHere(this.save)) return { ok: false, message: (this.message = "The straw is empty.") }; // progression Phase 3: not before Infinite II in Exploration
-    if (q.state === "active") return { ok: true, message: (this.message = `${M.already} (${q.rx},${q.ry} on your Atlas.)`) };
-    const from = homeKey(this.save), site = chooseRescueSite(this.save.seed, from, (rx, ry) => !!seedHuntGround(walkerCrossingMap(this.save, rx, ry)));
-    Object.assign(q, { state: "active", v: Q.version, scaled: Q.scaled, from, rx: site.rx, ry: site.ry, guards: Array.from({ length: Q.guards }, (_, i) => guardId(i)), cleared: [] });
-    journalOnce(this.save, "hatchling:quest", `${M.offer} (${site.rx},${site.ry})`, "Beast Hotel");
-    setCompassChoice(this.save, { follow: { kind: "rescue" } }); // 2026-11-19 (Tim): taking the quest points the compass at it
-    (this.questNotices ||= []).push({ title: Q.names.quest.toUpperCase(), detail: `${site.rx},${site.ry} · marked on the Atlas`, kind: "discovery" });
-    if (o) o.state = "sick";
-    return { ok: true, message: (this.message = M.offer), quest: q };
-  }
-  // On every overworld load of the site: the pen (its spot chosen once, on open level ground the rules can walk to, and kept) and the
-  // guards not yet driven off. Objects and actors laid over the place as loaded: never a tile, never a generator change.
-  placeHatchRescue() {
-    const h = this.save.mounts?.hatchling, q = h?.quest; if (this.area !== "overworld" || !q || q.state !== "active" || h.owned || q.rx !== this.rx || q.ry !== this.ry) return null;
-    const M = this.map, W = mapWidth(M, this.area), Q = HATCHLING.quest, seed = this.save.seed;
-    const stands = (x, y) => Number.isFinite(x) && Number.isFinite(y) && footprintOpen(M, W, x, y) && !footprintHazard(M, W, x, y);
-    if (!stands(q.x, q.y)) {
-      const P = seedHuntSpots(M), list = P?.ground || [];
-      let t = list.length ? list[hashSeed(`${seed}:hatchling-pen:v${Q.version}`) % list.length] : null;
-      if (!t) t = M.tiles.filter((u) => stands(u.x, u.y) && !(Number(u.elev) > 0)).sort((a, b) => Math.hypot(a.x - 16, a.y - 16) - Math.hypot(b.x - 16, b.y - 16) || a.y - b.y || a.x - b.x)[0];
-      if (!t) return null; q.x = t.x; q.y = t.y;
-    }
-    if (M.objects.some((o) => o.kind === "hatchPen")) return null;
-    const pen = { id: "hatch-pen", kind: "hatchPen", name: Q.names.pen, x: q.x, y: q.y, state: "guarded", actions: ["free"] }; M.objects.push(pen);
-    for (let i = 0; i < Q.guards; i++) {
-      const id = guardId(i); if (q.cleared.includes(id) || this.enemies.some((e) => e.id === id)) continue;
-      let at = null; for (let k = 0; k < 8 && !at; k++) { const a = (i / Q.guards + k / 8) * Math.PI * 2, x = Math.round(q.x + Math.cos(a) * Q.ring), y = Math.round(q.y + Math.sin(a) * Q.ring); if (stands(x, y)) at = { x, y }; }
-      const e = this.createEnemyFromSpawn({ id, kind: guardKind(seed, i, q.v || Q.version), ...(at || { x: q.x, y: q.y }) }, "overworld"); this.enemies.push(e);
-      if (Number(q.scaled) >= 1) { this.scaleToRegion(e); e.hatchScaled = true; } // HATCHLING.quest.scaled: the guards take their region here, on every visit (the fresh-section pass skips them)
-    }
-    pen.state = this.hatchGuardsLeft() ? "guarded" : "open";
-    const k = `hatch:${this.rx},${this.ry}`; if (this._hatchTold !== k) { this._hatchTold = k; (this.questNotices ||= []).push({ title: Q.names.quest.toUpperCase(), detail: Q.messages.arrive, kind: "discovery" }); }
-    return pen;
-  }
-  hatchGuardsLeft() { let n = 0; for (const e of this.enemies) if (!e.dead && e.hp > 0 && String(e.id).startsWith("hatchling-guard:")) n++; return n; }
-  hatchGuardDown(e) {
-    const q = this.save.mounts?.hatchling?.quest; if (!q || q.state !== "active" || q.cleared.includes(e.id)) return;
-    q.cleared.push(e.id); const pen = this.map.objects?.find((o) => o.kind === "hatchPen"); if (pen) pen.state = this.hatchGuardsLeft() ? "guarded" : "open";
-  }
-  freeHatchling(o) {
-    const h = ensureMounts(this.save).hatchling, q = h.quest, Q = HATCHLING.quest;
-    if (h.owned || q.state !== "active") { this.map.objects = this.map.objects.filter((u) => u !== o); return { ok: false, message: (this.message = "The pen is empty.") }; }
-    if (this.hatchGuardsLeft()) return { ok: false, message: (this.message = Q.messages.guarded) };
-    this.map.objects = this.map.objects.filter((u) => u !== o);
-    h.owned = true; q.state = "rescued"; h.form = "baby"; if (ridingMount(this.save)) this.dismount();
-    this.sendHatchlingOut({ x: o.x, y: o.y });
-    journalOnce(this.save, "hatchling:rescued", `${Q.messages.freed} (${q.rx},${q.ry})`, "Beast Hotel");
-    (this.questNotices ||= []).push({ title: "TRICERATOPS HATCHLING", detail: "your companion · hold Act to call or rest him · Pack → Supplies", kind: "discovery" });
-    this.sync(); return { ok: true, message: (this.message = Q.messages.freed) };
-  }
+  // The hatchling's rescue quest (quest-run.ts): the offer, the pen and guards laid over the site, the guards down, the freeing.
+  hatchMamaTalk(o) { return hatchMamaTalk(this, o); }
+  placeHatchRescue() { return placeHatchRescue(this); }
+  hatchGuardsLeft() { return hatchGuardsLeft(this); }
+  hatchGuardDown(e) { return hatchGuardDown(this, e); }
+  freeHatchling(o) { return freeHatchling(this, o); }
+  // game.ts's own helpers, for the rescue quest in quest-run.ts (whether the mother is in the straw, the rescue site's ground test, the pen's
+  // footing and its spot list).
+  hatchMamaOpen() { return hatchMamaHere(this.save); }
+  crossingHuntGround(rx, ry) { return seedHuntGround(walkerCrossingMap(this.save, rx, ry)); }
+  openFoot(map, width, x, y) { return footprintOpen(map, width, x, y); }
+  hazardFoot(map, width, x, y) { return footprintHazard(map, width, x, y); }
+  huntSpots(map) { return seedHuntSpots(map); }
   // Out and back (the hold of Act). He comes out beside the Wayfarer on open ground, never in a wall or a hazard.
   hatchSpot(x, y) {
     const M = this.map, W = mapWidth(M, this.area), ok = (a, b) => footprintOpen(M, W, a, b) && !footprintHazard(M, W, a, b), f = this.player.facing === "left" ? 1 : -1;
@@ -9974,75 +9927,20 @@ export class Game {
     for (const q of notes) { (this.questNotices ||= []).push({ title: q.title, detail: q.detail, kind: "discovery" }); this.message = q.text; journalOnce(this.save, `world-find:${q.id}`, q.text, WORLD_JOURNAL[q.route] || "Reliquaries"); }
   }
   // ---------------------------------------------------------------- progression Phase 7 (quests.ts, quest-places.ts)
-  // A quest whose gate is met opens once (Exploration: while its ability is withheld; Classic: while today's rules do not give it):
-  // a banner, a Journal line, its places resolved and saved; the Journal's Leads list it and following it points the compass.
-  settleQuests() {
-    const tier = APERTURE_BANDS.indexOf(apertureBand(this.save.perception?.aperture || 0)), out = [];
-    for (const id of QUEST_IDS) {
-      const Q = QUESTS[id], giverAt = this.questGiverAt(Q);
-      if (questOpen(this.save, id) && giverAt) { questState(this.save, id).giverAt = giverAt; continue; } // Phase 8: the quarry keeper moves with home
-      if (!questDue(this.save, id, tier, ["owned", "open"].includes(stateV0(this.save, ROW_BY_ID[Q.ability])))) continue;
-      openQuest(this.save, id, { giverAt }); out.push(id);
-      (this.questNotices ||= []).push({ title: QUEST_WORDS.open, detail: `${Q.title} · ${Q.giver ? `${Q.giverName} asks for you` : "far out, something calls"} · Journal → Leads`, kind: "quest" });
-      journalOnce(this.save, `quest:${id}:open`, `${Q.title}. ${Q.giver ? `${Q.giverName} ${Q.giver === "quarry-keeper" ? "at the Refuge quarry" : "at the Refuge"} has work for you.` : Q.opened || ""} ${Q.steps.map((q) => q.text).join(" ")}`, "Quests");
-    }
-    for (const id of QUEST_IDS) { const g = questGift(this.save, id); if (!g) continue; // a quest's gift, handed once as it opens (or, opened before gifts, now)
-      (this.questNotices ||= []).push({ title: QUEST_WORDS.gift, detail: `${QUESTS[id].title} · ${QUESTS[id].giverName} gives you ${g.label}`, kind: "quest" }); journalOnce(this.save, `quest:${id}:gift`, g.line, "Quests"); }
-    return out;
-  }
-  // Where a quest's giver stands, when it is not the Refuge itself: Shale at the quarry (refuge-lands.ts), which belongs to home.
-  questGiverAt(Q) { if (Q?.giver !== "quarry-keeper") return null; const q = this.refugeLandsWhere()?.quarry; return q && Number.isInteger(q.rx) ? { rx: q.rx, ry: q.ry } : null; }
-  // A place cleared that a quest's step may ask for (`place`: a quest-places.ts kind). Completed quests grant their ability.
-  questPlaceCleared(place, at = {}) { this.questDone(questClear(this.save, place, at)); }
-  // Completed quests grant their ability (world-finds.ts grantWorld: Exploration earned; Classic early, or the consolation).
-  questDone(ids) {
-    for (const id of ids || []) { const Q = QUESTS[id], n = grantWorld(this.save, Q.ability, "b", id); (this.questNotices ||= []).push({ title: QUEST_WORDS.done, detail: Q.title, kind: "quest" }); journalOnce(this.save, `quest:${id}:done`, Q.done, "Quests"); if (n) this.worldNotices([n]); }
-  }
+  // Quests open, give, complete and reward (quest-run.ts).
+  settleQuests() { return settleQuests(this); }
+  questGiverAt(Q) { return questGiverAt(this, Q); }
+  questPlaceCleared(place, at = {}) { return questPlaceCleared(this, place, at); }
+  questDone(ids) { return questDone(this, ids); }
   // ---------------------------------------------------------------- progression Phase 8 (quests.ts, quest-places.ts)
-  // The section the Wayfarer's deed counts for (in a crossing, the section it opens from), and the tags of the area (quests.ts
-  // step `where`): the Hollow Husk, a canyon crater, a Pentagon, the Storm Halls.
-  questSection() { const r = this.area === "dungeon" ? this.save.session?.dungeonReturn : null; return { rx: Number.isInteger(r?.rx) ? r.rx : this.rx, ry: Number.isInteger(r?.ry) ? r.ry : this.ry }; }
-  questWhere() {
-    const out = [], M = this.map || {};
-    if (this.area === "dungeon" && M.seedRealm?.realm === "husk") out.push("husk");
-    if (this.area === "dungeon" && isCanyonId(this.areaId())) out.push("canyon");
-    if (this.area === "dungeon" && M.building?.pentagon) out.push("pentagon");
-    if (this.area === "overworld" && farCivAt(this.save.seed, this.rx + .5, this.ry + .5)?.id === "storm") out.push("storm");
-    return out;
-  }
-  // A foe felled: a quest's step may count it, or lay what it leaves (a heart, a sigil) where it fell.
-  questKill(e) {
-    if (!e || e.summonedBy || e.illusion || e.astralCompanionOf || !QUEST_IDS.some((id) => questOpen(this.save, id))) return;
-    const at = this.questSection(), r = questEvent(this.save, { on: "kill", kind: e.kind, where: this.questWhere(), far: Math.hypot(at.rx, at.ry), aegis: !!e.aegisTurned, force: this.save.magicSkills?.active?.id === "force-channel",
-      areaId: String(this.areaId()), x: e.x, y: e.y, rx: at.rx, ry: at.ry, at: Math.floor(Number(this.save.playSeconds) || 0) });
-    for (const o of r.lay) { (this.map.objects ||= []).push(o); this.message = `${o.name} lies where it fell. Act to collect it.`; }
-    this.questDone(r.done);
-  }
-  // Act on a quest token: collect it (a heart, a sigil) or wind it (the metronome).
-  questTokenAct(o) {
-    const r = questToken(this.save, o.token, o.at || null); this.map.objects = (this.map.objects || []).filter((q) => q !== o);
-    if (!r) return { ok: false, message: (this.message = `${o.name} crumbles: it was for a quest no longer waiting.`) };
-    this.message = r.step.need ? `${o.name}: ${r.n} of ${r.need}.${r.n >= r.need && !r.done.length ? ` ${r.step.needs ? "" : "Now take them back."}` : ""}`.trim() : `You wind the ${o.name.toLowerCase()}. It ticks, and everything on the islands starts to move on its beat.`;
-    if (r.step.need && r.n >= r.need && QUESTS[r.id].steps.some((q) => q.on === "speak")) this.message = `${o.name}: ${r.n} of ${r.need}. Take them to ${QUESTS[r.id].giverName}.`;
-    this.questDone(r.done); this.sync(); return { ok: true, message: this.message };
-  }
-  // A word with a quest's giver: a delivery, else their own words about it. Returns the line, or null.
-  questSpeakTo(o) { if (!o?.id) return null; const r = questSpeak(this.save, o.id); this.questDone(r.done); return r.line; }
-  // Open floor near the Wayfarer, for something a quest lays (the metronome).
-  questSpot() {
-    const p = this.player || {}, w = mapWidth(this.map, this.area), T = this.map?.tiles || [], x0 = Math.round(Number(p.x) || 0), y0 = Math.round(Number(p.y) || 0);
-    for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = x0 + dx, y = y0 + dy, t = T[y * w + x];
-      if (t && !t.blocked && x > 0 && y > 0 && !(this.map.objects || []).some((o) => Math.round(o.x) === x && Math.round(o.y) === y)) return { x, y }; }
-    return { x: x0, y: y0 };
-  }
-  // As an area loads: the tokens a quest left in it laid again (and the metronome on its Skyland); a place pointed at that turns
-  // out empty gives way to the next (quest-places.ts questArrive).
-  questArea(area) {
-    if (!QUEST_IDS.some((id) => questOpen(this.save, id))) return;
-    const id = String(this.areaId()), ret = this.save.session?.dungeonReturn, sky = area === "dungeon" && isSkyland(id) && Number.isInteger(ret?.rx) ? { rx: ret.rx, ry: ret.ry } : null, spot = this.questSpot();
-    for (const o of questLay(this.save, { areaId: id, skyland: sky, x: spot.x, y: spot.y })) if (!(this.map.objects ||= []).some((q) => q.id === o.id)) this.map.objects.push(o);
-    questArrive(this.save, { area, rx: this.rx, ry: this.ry, areaId: id, objects: this.map.objects || [], enemies: [...(this.enemies || []), ...(this.map.enemySpawns || [])], horde: area === "dungeon" && !!this.save.consequences?.dungeons?.[id]?.horde });
-  }
+  // A quest's steps: where a deed counts, kills, tokens, givers, and an area's arrival (quest-run.ts).
+  questSection() { return questSection(this); }
+  questWhere() { return questWhere(this); }
+  questKill(e) { return questKill(this, e); }
+  questTokenAct(o) { return questTokenAct(this, o); }
+  questSpeakTo(o) { return questSpeakTo(this, o); }
+  questSpot() { return questSpot(this); }
+  questArea(area) { return questArea(this, area); }
   // Where a reliquary is recorded: the dungeon area (a Deep floor by its floor; a labyrinth floor by its level), or the section.
   reliquaryArea(area = this.area) { if (area !== "dungeon") return `overworld:${this.rx},${this.ry}`; const id = this.areaStateId(); return this.map?.deepFloor ? `${id}:f${this.map.deepFloor}` : id; }
   // An end came here: a reliquary is laid when one is due (world-routes.ts reliquaryDue). `at`: where (a chest, a foe), else the Wayfarer.

@@ -15,13 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1186 (this merge, #857); production serves `r1184-6dea9b410ec0` (Publish run 47640960393, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1187 (this merge, #858); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1186 | Claude | claude/hammerfall-twin-golems / #857 | Hammerfall raises two golems | Merged (#857); preview follows. |
+| 1187 | Claude | claude/questing-split / #858 | Questing split (part 1): the quest run moves to src/quest-run.ts | Merged (#858); preview follows. |
+| 1186 | Claude | claude/hammerfall-twin-golems / #857 | Hammerfall raises two golems | Merged (#857). Previewed as r1186-95a8ca3b4aac. Published (run 47660274747). |
 | 1185 | Claude | claude/whip-crack / #856 | The Driver's Whip cracks at its tip | Merged (#856); preview follows. |
 | 1184 | Claude | claude/wayglass-shore-fix / #855 | Home choice opens at dock-town Wayglasses again | Merged (#855); preview follows. |
 | 1183 | Claude | claude/wayglass-hold-fix / #854 | Hold Act calls your companion by a town Wayglass | Merged (#854); preview follows. |
@@ -540,6 +541,7 @@ Main is at r1186 (this merge, #857); production serves `r1184-6dea9b410ec0` (Pub
 
 | Release | Candidate | Published | Notes |
 |---|---|---|---|
+| 1186 | r1186-95a8ca3b4aac | 2026-12-06 (UTC) | Includes r1185–r1186: the Driver's Whip cracks at the tip (a sweet spot taking the hit and the crack, about 20% extra), and Hammerfall raises two golems of three punches each. Review r1184→r1186 found no blockers; full npm test 6905 pass. Publish run 47660274747 succeeded; gh-pages release-identity names the candidate. |
 | 1184 | r1184-6dea9b410ec0 | 2026-12-06 (UTC) | Includes r1183–r1184: hold Act calls the companion by a town Wayglass (a tap opens the home choice), and the fix (from the r1183 pre-publish review) so dock-town Wayglasses open the home choice again. Review r1182→r1184 found no blockers. Publish run 47640960393 succeeded; gh-pages release-identity names the candidate. |
 | 1182 | r1182-1ae83b064066 | 2026-12-05 (UTC) | Includes r1181–r1182: make a Listener town your home at its Wayglass, and the fix (from the r1181 pre-publish review) so its home choice never takes Act from the Deep shaft, town cache or anything else beside the glass. Review r1180→r1182 found no blockers (noted the hold-Act call by the glass, fixed in r1183). Publish run 47582551150 succeeded; gh-pages release-identity names the candidate. |
 | 1180 | r1180-f5a370df4f0f | 2026-12-05 (UTC) | Includes r1171–r1180: the spells split (parts 1–3) and Atlas split part 1 (behaviour-identical), the r1177 spell fixes and boosts, Lantern Wards (landscape v34) and the King Cobra with the shared world-beast pool. Two reviews (r1170→r1179, r1179→r1180) found no blockers. Publish run 47567922519 succeeded; gh-pages release-identity names the candidate. |
