@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Hold Act calls your companion by a town Wayglass
+
+The pre-publish review of release 1182 noted that within WAYGLASS_ZONE.reach of a lit Listener-town Wayglass that is not home, with nothing else in Act reach, an Act press opened the home choice and never armed the mount hold (MOUNT_RIDE.callHold), so a hold could not call or dismiss the mount or the hatchling there. Tim (2026-12-06): "Fix".
+
+**CODE:** game.ts interact picks `wayglassNear() || nearestObject()` again and keeps homeGlassNear() aside (`homeGlass`). With nothing else to act on and a companion callable (actCallable), the press arms mountHold as everywhere and tags it with the glass's id (`mountHold.glass`); mountHoldTick, on a release before the hold fills, opens the home choice if that glass is still homeGlassNear (a filled hold calls or dismisses as before and opens nothing). With nothing callable, the press opens the choice at once. New Game.homeChoice(o) sets interactionRequested and the "make <town> your home?" message; interact's Act-at-a-lit-town-Wayglass branch uses it too. Dig and the shore skiff are asked before it, as in release 1180. tests/wayglass-home.test.ts adds the hold and tap case (it fails on release 1182).
+
+**BOUNDARY:** No save, generator or balance change; ordinary Wayglasses, lighting, travel, the Threat Sigil and every other Act target are as in release 1182.
+
 ## Release 1182 — Wayglass home choice no longer takes Act
 
 The pre-publish review of release 1181 found that a lit Listener-town Wayglass that is not yet home took every plain Act within WAYGLASS_ZONE.reach (2.5 tiles), because Game.wayglassNear counted it and interact asks wayglassNear before nearestObject. The Deep shaft and the town cache stand 1 tile from that Wayglass, so plain Act could no longer reach them, and the Array Mouth, the Listening Stone and the town's people lost part of their reach.
