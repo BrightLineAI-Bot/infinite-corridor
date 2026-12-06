@@ -84,7 +84,9 @@ test('region version 1: exactly the same crossings hold a thread piece, at the s
     for (const tid of Object.keys(ARCANA_REGIONS.sets)) { if (!THREADS[tid]) continue; const bands = [THREADS[tid].band, ...Object.values(THREADS[tid].shared || {}).flat()]; if (!bands.some((b) => inBand(b, x, y))) continue;
       const r = (rate[tid] ||= { h: 0, nh: 0, a: 0, na: 0 }); if (inArcanaHome(tid, x, y)) { r.nh++; if (t === tid) r.h++; } else { r.na++; if (t === tid) r.a++; } } }
   assert.ok(n >= 59000, `${n} crossings`);
-  for (const [tid, r] of Object.entries(rate)) { const x = (r.h / r.nh) / (r.a / r.na); assert.ok(x > 2.2, `${tid}: ${x.toFixed(1)} times likelier at home`); assert.ok(r.a > 0, `${tid}: still found away from home`); }
+  // A home that begins past 200 straight-line (the Grafts of Orley Bottom, story version 13: 220 to 300) has no section in this
+  // sample, which stops at 200 walked; its own test measures it (tests/thread-grafts.test.ts).
+  for (const [tid, r] of Object.entries(rate)) { if (!r.nh) { assert.ok(ARCANA_REGIONS.sets[tid].from > 200, `${tid}: a home inside the sample is sampled`); continue; } const x = (r.h / r.nh) / (r.a / r.na); assert.ok(x > 2.2, `${tid}: ${x.toFixed(1)} times likelier at home`); assert.ok(r.a > 0, `${tid}: still found away from home`); }
   // Past 1000 straight-line no thread has a home: version 1 rolls there exactly as version 0.
   for (const [seed, id] of spread(1450, 1452, 3000, 'far')) for (const v of [2, 3, 4]) assert.equal(threadIn(seed, id, v, 1), threadIn(seed, id, v, 0));
   assert.ok(farDistance(1451, 0) >= FAR_REALMS.start);
