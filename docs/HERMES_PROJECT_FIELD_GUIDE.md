@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Home choice at dock-town Wayglasses
+
+The pre-publish review of release 1183 found that in a Listener town whose Wayglass stands on a dock over deep water (seed S53's Saltford: every spot by the glass is a shore spot), Act by the lit, not-yet-home glass no longer opened the home choice: release 1183 took homeGlassNear() out of interact's picked object, so the `!o` shore line ran first and buildSkiffHere refused ("Too near the Wayglass"). 1 of 60 sampled towns was affected.
+
+**CODE:** game.ts interact: the dig line and the shore-skiff line also need `!homeGlass`, so by a home-able glass they stay out of it, as when release 1182's picker set `o` there. The skiff could not be built there anyway (buildSkiffHere refuses within WAYGLASS_ZONE.reach). tests/wayglass-home.test.ts adds a dock-town case (seed S53) that fails on release 1183.
+
+**BOUNDARY:** Away from a home-able town Wayglass, dig and the shore skiff are unchanged; the hold and tap of release 1183 are unchanged. No save, generator or balance change.
+
 ## Release 1183 — Hold Act calls your companion by a town Wayglass
 
 The pre-publish review of release 1182 noted that within WAYGLASS_ZONE.reach of a lit Listener-town Wayglass that is not home, with nothing else in Act reach, an Act press opened the home choice and never armed the mount hold (MOUNT_RIDE.callHold), so a hold could not call or dismiss the mount or the hatchling there. Tim (2026-12-06): "Fix".

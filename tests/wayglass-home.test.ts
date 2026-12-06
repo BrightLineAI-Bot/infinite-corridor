@@ -100,3 +100,17 @@ test('by a lit town Wayglass, a hold of Act still calls the hatchling and a tap 
   // with nothing to call, the press opens it at once
   s.mounts.hatchling.owned = false; g.interactionRequested = null; g.interact(); assert.equal(g.interactionRequested, glass.id);
 });
+
+test('at a dock town, whose Wayglass stands over deep water, Act still reaches the home choice (release 1184)', () => {
+  const s = freshSave(); s.seed = 'S53'; s.relayNetwork = { version: 1, nodes: {}, fragments: 0, coordinate: relayCoordinate(s) }; s.farArray.listeners = 1; s.farArray.quiet = true; delete s.farArray.moves; delete s.farArray.atMouth; ensureHometowns(s);
+  s.materials = { ...(s.materials || {}), wood: 99, stone: 99 };
+  const t = s.hometowns.towns[0], g = new Game(s, 0); g.rx = t.rx; g.ry = t.ry; g.loadArea('overworld');
+  const glass = g.map.objects.find((o) => o.kind === 'checkpoint'); Object.assign(g.player, { x: glass.x, y: glass.y + 1 }); g.interact(); g.interactionRequested = null;
+  let shore = 0, opened = 0;
+  for (let dy = -2.5; dy <= 2.5; dy += .5) for (let dx = -2.5; dx <= 2.5; dx += .5) {
+    Object.assign(g.player, { x: glass.x + dx, y: glass.y + dy }); g.sync();
+    if (g.nearestObject() || g.wayglassNear() || g.homeGlassNear()?.id !== glass.id || !g.shoreWater()) continue;
+    shore++; g.interactionRequested = null; g.interact(); if (g.interactionRequested === glass.id) opened++;
+  }
+  assert.ok(shore >= 1, `S53's first town is a dock town (${t.name})`); assert.equal(opened, shore, 'every shore spot by the glass opens the home choice');
+});

@@ -6547,8 +6547,10 @@ export class Game {
     // calls or dismisses the mount (release 1183; Tim, 2026-12-06: "Fix"), so it is decided once the hold is let go or fills.
     const homeGlass = !o && !objectId && !action ? this.homeGlassNear() : null;
     // Wood (release 119): with nothing else to act on, Act at deep water's edge builds a skiff from wood.
-    if (!o && !objectId) { const d = this.digAhead(); if (d) return d; } // release 225: Act facing a dungeon wall digs
-    if (!o && !objectId && this.shoreWater()) return this.buildSkiffHere();
+    // By a lit town Wayglass's home choice, dig and the shore skiff stay out of it, as in release 1182 (release 1184: a dock town's
+    // Wayglass stands over deep water, and the skiff's "Too near the Wayglass" refusal took every Act there).
+    if (!o && !objectId && !homeGlass) { const d = this.digAhead(); if (d) return d; } // release 225: Act facing a dungeon wall digs
+    if (!o && !objectId && !homeGlass && this.shoreWater()) return this.buildSkiffHere();
     // Release 263 (Tim: "if I go to the edge of the water and hit action, I should be building a boat and getting on that
     // boat and moving"): at the water's edge a tree or rock beside you no longer takes the press when a skiff can be built.
     if (o && !objectId && SHORE_PASSIVE.includes(o.kind) && this.shoreWater() && canBuildSkiff(this.save)) return this.buildSkiffHere();
