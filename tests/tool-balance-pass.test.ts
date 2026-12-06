@@ -37,15 +37,15 @@ const dealt = (g: any) => g.enemies.reduce((a: number, e: any) => a + (1e9 - e.h
 const PACK = [[1.1, 0], [.8, .8], [.8, -.8], [-1, .3], [-.6, -.9]];
 const LINE = [[1.6, 0], [2.4, .3], [3.2, -.3], [4, .2], [4.6, 0]];
 
-test('the Hammerfall golem throws six punches, and its whole life fits inside its cooldown even with a Swift glyph', () => {
-  assert.equal(GOLEM.punches, 6);
-  const life = GOLEM.rise + GOLEM.punches * GOLEM.gap + GOLEM.gap + GOLEM.sink;
+test('the Hammerfall golems throw six punches between them, and their whole life fits inside its cooldown even with a Swift glyph', () => {
+  assert.equal(GOLEM.punches * GOLEM.count, 6);
+  const life = GOLEM.rise + (GOLEM.count - 1) * GOLEM.stagger + GOLEM.punches * GOLEM.gap + GOLEM.gap + GOLEM.sink;
   assert.ok(life < GOLEM.cooldown * GLYPHS.swift.mods.tool.cooldown, `life ${life} s within ${GOLEM.cooldown * .75} s`);
   const { game: g } = createLabFixture({ lab: 'creature-assets', scenario: 'corridor-golem', now: 100000 }); const q = g.golem; assert.ok(q);
   const a = Object.assign(createCombatant('rootBrute', q.x + .3, q.y), { id: 'held', hp: 1e6, maxHp: 1e6 }); g.enemies = [a];
   let n = 0; const fists = new Set();
-  for (let i = 0; i < 20 && !q.sinkAt; i++) { g.tickGolem(q.nextAt); const fx = g.effects.at(-1); if (fx?.kind === 'golem-punch' && !fx.counted) { fx.counted = true; n++; updateEffects([fx], g.enemies, .01); } }
-  assert.equal(n, 6, 'six blows, then it sinks'); assert.ok(q.sinkAt); assert.ok(a.hp < a.maxHp);
+  for (let i = 0; i < 20 && g.golems.some((o) => !o.sinkAt); i++) { g.tickGolem(Math.min(...g.golems.filter((o) => !o.sinkAt).map((o) => o.nextAt))); for (const fx of g.effects) if (fx?.kind === 'golem-punch' && !fx.counted) { fx.counted = true; n++; updateEffects([fx], g.enemies, .01); } }
+  assert.equal(n, 6, 'six blows, then they sink'); assert.ok(q.sinkAt); assert.ok(a.hp < a.maxHp);
 });
 
 test('the Carbine is a rifle: every beam pierces every foe in its line, thinning past each; a full charge is three taps; five sky lasers', () => {

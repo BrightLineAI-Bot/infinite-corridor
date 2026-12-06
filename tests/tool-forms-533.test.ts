@@ -74,9 +74,9 @@ test('Corridor Golem: a Hammerfall blow raises one golem that punches up to thre
   assert.equal(g.fireSecondary(1000, { x: 1, y: 0 }), true); assert.ok(g.golem, 'it rises');
   assert.equal(g.fireSecondary(1000 + 1300, { x: 1, y: 0 }), true); assert.equal(g.golemReadyAt, 1000 + 320 + GOLEM.cooldown * 1000, 'one at a time');
   let t = 1000; const punches = () => g.effects.filter((e) => e.kind === 'golem-punch');
-  for (let i = 0; i < 40 && g.golem && !g.golem.sinkAt; i++) { t += 100; g.tickGolem(t); for (const e of punches()) if (!e.done) { e.done = true; const f = g.enemies.find((q) => Math.hypot(q.x + .5 - e.x, q.y + .45 - e.y) < .1); if (f) { f.hp -= e.damage; if (f.hp <= 0) f.dead = true; } } }
-  assert.equal(punches().length, GOLEM.punches); assert.ok(punches().every((e) => e.glyphHost === 'tool' && e.damage > 0));
-  assert.ok(g.golem.sinkAt, 'blows spent: it sinks'); g.tickGolem(t + GOLEM.sink * 1000 + 1); assert.equal(g.golem, null);
+  for (let i = 0; i < 40 && g.golems.some((q) => !q.sinkAt); i++) { t += 100; g.tickGolem(t); for (const e of punches()) if (!e.done) { e.done = true; const f = g.enemies.find((q) => Math.hypot(q.x + .5 - e.x, q.y + .45 - e.y) < .1); if (f) { f.hp -= e.damage; if (f.hp <= 0) f.dead = true; } } }
+  assert.equal(punches().length, GOLEM.punches * GOLEM.count); assert.ok(punches().every((e) => e.glyphHost === 'tool' && e.damage > 0));
+  assert.ok(g.golems.every((q) => q.sinkAt), 'blows spent: they sink'); g.tickGolem(t + GOLEM.sink * 1000 + 1); assert.equal(g.golem, null);
 });
 
 test('without the Corridor Golem the hammer raises nothing', () => {
@@ -97,7 +97,7 @@ test('Cluster Shell: a bursting Bombard shell throws two bomblets that burst in 
 test('the tool forms draw without ctx.roundRect (older Safari and Chrome)', async () => {
   const { drawToolForms } = await import('../src/tool-forms.ts');
   const calls = []; const ctx = new Proxy({}, { get: (t, k) => k === 'roundRect' ? undefined : (k in t ? t[k] : (...a) => calls.push(k)), set: (t, k, v) => { t[k] = v; return true; } });
-  const game = { lastUpdateNow: 5000, player: { x: 0, y: 0 }, effects: [], projectiles: [], knives: null, golem: { x: 1, y: 1, start: 4000, face: 1, sinkAt: null } };
+  const game = { lastUpdateNow: 5000, player: { x: 0, y: 0 }, effects: [], projectiles: [], knives: null, golems: [{ x: 1, y: 1, start: 4000, face: 1, sinkAt: null }] };
   drawToolForms(ctx, game, (q) => [q.x * 40, q.y * 40], 40, 0);
   assert.equal(calls.filter((k) => k === 'save').length, calls.filter((k) => k === 'restore').length); assert.ok(calls.includes('arcTo'));
 });

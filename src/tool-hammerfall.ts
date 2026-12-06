@@ -2,7 +2,7 @@
 // with the Great Sweep), its Close View startup (the state machine and its save record), the awakened clap and the Corridor
 // Golem. Moved out of game.ts unchanged: every function takes the Game first and calls the Game's own methods through `game.`
 // (tests replace some of them on the instance); the runtime stays on the Game (`game.hammerfallStartup`, `game.toolReadyAt`,
-// `game.golem`, `game.golemReadyAt`): no state here. game.ts keeps a method of the same name for each (the hooks its rules
+// `game.golems`, `game.golemReadyAt`): no state here. game.ts keeps a method of the same name for each (the hooks its rules
 // call, and the names tests and the Proving Ground use). The Iron Fists side of the startup (fistReleaseIntent) stays in game.ts.
 import { BRAWLER, BRAWLER_ECHO, HAMMER_CLAP, hammerClapEnd, hammerClapPose, hammerClapSpan, hammerClapCatches, hammerClapStrikeAt, clipHammerClap } from "./brawler-spells.ts";
 import { GOLEM, MIRAGE } from "./tool-forms.ts";
@@ -37,27 +37,47 @@ export function tickHammerClaps(game, dt) {
     }
   }
 }
-// Release 535 (tool-forms.ts GOLEM): the Hammerfall's Corridor Golem. `golem` and `golemReadyAt` are runtime only.
+// Release 535 (tool-forms.ts GOLEM): the Hammerfall's Corridor Golem; 2026-12-06: twin golems. `golems` (at most GOLEM.count,
+// each { x, y, start, nextAt, punches, targetId, sinkAt, face, where, punchAt }) and `golemReadyAt` are runtime only.
+// No new pair rises while either golem is up, or before `golemReadyAt`.
 export function raiseGolem(game, at, start) {
-  if (game.golem || start < (game.golemReadyAt || 0)) return false;
-  game.golem = { x: at.x, y: at.y, start, nextAt: start + GOLEM.rise * 1000, punches: GOLEM.punches, targetId: null, sinkAt: null, face: 1, where: `${game.area}:${game.areaId()}` };
+  if (game.golems?.length || start < (game.golemReadyAt || 0)) return false;
+  const where = `${game.area}:${game.areaId()}`, list = game.golems = [];
+  for (let i = 0; i < GOLEM.count; i++) {
+    const side = GOLEM.count > 1 ? (i % 2 ? 1 : -1) * Math.ceil((i + 1) / 2) : 0, ox = at.x + side * GOLEM.offset;
+    const x = side && game.quandrixOpen?.(ox, at.y) === false ? at.x : ox; // side by side; on the blow itself where its side is a wall
+    list.push({ x, y: at.y, start, nextAt: start + (GOLEM.rise + i * GOLEM.stagger) * 1000, punches: GOLEM.punches, targetId: null, sinkAt: null, face: 1, where });
+  }
   game.golemReadyAt = start + GOLEM.cooldown * 1000 * game.toolCooldownScale(); return true; // release 539: shortened like the tool's own cooldown
 }
+// Golem `g`'s foe: the one it holds while that lives and stays in `range`; else the nearest in range that its twin does not
+// hold, else the nearest (both on the one when only one is near).
 export function golemFoe(game, g) {
   const live = (e) => e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y) <= GOLEM.range;
   const held = game.enemies.find((e) => e.id === g.targetId); if (live(held)) return held;
-  let best = null, bd = Infinity; for (const e of game.enemies) { if (!live(e)) continue; const d = Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y); if (d < bd) { bd = d; best = e; } } return best;
+  let best = null, bd = Infinity, free = null, fd = Infinity;
+  for (const e of game.enemies) {
+    if (!live(e)) continue; const d = Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y); if (d < bd) { bd = d; best = e; }
+    if (d < fd && !heldByTwin(game, g, e.id)) { fd = d; free = e; }
+  }
+  return free || best;
 }
-export function tickGolem(game, now = game.lastUpdateNow || 0) {
-  const g = game.golem; if (!g) return;
-  if (g.where !== `${game.area}:${game.areaId()}`) { game.golem = null; return; } // a new area: it stays in the old floor
-  if (g.sinkAt) { if (now - g.sinkAt >= GOLEM.sink * 1000) game.golem = null; return; }
-  if (now < g.nextAt) return;
-  const foe = g.punches > 0 ? game.golemFoe(g) : null; if (!foe) { g.sinkAt = now; return; } // blows spent or no one near: back into the floor
+function heldByTwin(game, g, id) { const list = game.golems; if (list) for (const o of list) if (o !== g && !o.sinkAt && o.targetId === id) return true; return false; }
+function tickOneGolem(game, g, now) {
+  if (g.sinkAt) return now - g.sinkAt < GOLEM.sink * 1000; // false: sunk, gone
+  if (now < g.nextAt) return true;
+  const foe = g.punches > 0 ? game.golemFoe(g) : null; if (!foe) { g.sinkAt = now; return true; } // blows spent or no one near: back into the floor
   const fx = foe.x + .5, fy = foe.y + .45, d = Math.hypot(fx - g.x, fy - g.y) || 1; // the dash: up to the foe, `reach` short
   g.x = fx - (fx - g.x) / d * Math.min(d, GOLEM.reach); g.y = fy - (fy - g.y) / d * Math.min(d, GOLEM.reach); g.face = fx >= g.x ? 1 : -1;
   game.effects.push({ id: nextEffectId(game.save, "tool"), kind: "golem-punch", x: fx, y: fy, life: .2, radius: GOLEM.radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(game.toolPower(false) * GOLEM.share)), pulseIndex: 0, hits: {}, glyphHost: "tool", stun: GOLEM.stun });
   g.targetId = foe.id; g.punches--; g.punchAt = now; g.nextAt = now + GOLEM.gap * 1000;
+  return true;
+}
+export function tickGolem(game, now = game.lastUpdateNow || 0) {
+  const list = game.golems; if (!list?.length) return;
+  const here = `${game.area}:${game.areaId()}`; let n = 0;
+  for (let i = 0; i < list.length; i++) { const g = list[i]; if (g && g.where === here && tickOneGolem(game, g, now)) list[n++] = g; } // a new area: they stay in the old floor
+  list.length = n; // in place: nothing allocated
 }
 
 // Hammerfall's Close View startup (game.hammerfallStartup; playerRuntime.hammerfallStartup in the save): the hammer has been

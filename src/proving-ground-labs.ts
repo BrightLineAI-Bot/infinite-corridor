@@ -779,7 +779,7 @@ function creatureAssetFixture(scenario,seed,now){
       state={activeId:save.magicSkills.active?.id,rank:save.magicSkills.active?.rank,remaining:save.magicSkills.active?.remaining};
     }else if(spec.id==="corridor-golem"){
       save.equipment.secondary=combatAssetGear("secondary","Hammerfall");save.perception.aperture=APERTURE_BANDS[13].threshold;save.farArray.listeners=Math.max(1,save.farArray.listeners||0);ensureLattice(save);save.lattice.passives=["field:corridor-golem"];const activated=game.fireSecondary(now,save.lastAim,"tool");if(!activated||!game.golem)throw new Error("Creature Asset Lab could not raise the Corridor Golem through Hammerfall.");
-      state={raised:!!game.golem,where:game.golem.where,start:game.golem.start,punches:game.golem.punches,tool:save.equipment.secondary.name,field:fieldOn(save,"corridor-golem")};
+      state={raised:!!game.golem,golems:game.golems.length/* the twin golems (2026-12-06) */,where:game.golem.where,start:game.golem.start,punches:game.golem.punches,tool:save.equipment.secondary.name,field:fieldOn(save,"corridor-golem")};
     }else if(spec.id==="shadow-clone"){
       const activated=game.castSpell("shadow-clone");if(!activated||!game.shadowCloneActive(now))throw new Error(`Creature Asset Lab could not cast Shadow Clone: ${game.message}`);
       state={active:game.shadowCloneActive(now),offset:{x:game.shadowClone.ox,y:game.shadowClone.oy},until:game.shadowClone.until,spell:save.equippedSpell};
