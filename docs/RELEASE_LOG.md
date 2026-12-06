@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1186 (this merge, #857); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1187 (this merge, #858); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1187 | Claude | claude/questing-split / #858 | Questing split (part 1): the quest run moves to src/quest-run.ts | Merged (#858); preview follows. |
 | 1186 | Claude | claude/hammerfall-twin-golems / #857 | Hammerfall raises two golems | Merged (#857). Previewed as r1186-95a8ca3b4aac. Published (run 47660274747). |
 | 1185 | Claude | claude/whip-crack / #856 | The Driver's Whip cracks at its tip | Merged (#856); preview follows. |
 | 1184 | Claude | claude/wayglass-shore-fix / #855 | Home choice opens at dock-town Wayglasses again | Merged (#855); preview follows. |
