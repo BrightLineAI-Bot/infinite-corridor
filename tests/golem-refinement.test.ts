@@ -10,15 +10,15 @@ import { MODEL_FLOATS, MODEL_MAX_VERTICES, modelTriangleCount, writeCloseViewMod
 function fixture(){const {game:g}=createLabFixture({lab:'creature-assets',scenario:'corridor-golem',now:100000});assert.ok(g.golem);g.enemies=[];return g;}
 function foe(id,x,y){return Object.assign(createCombatant('rootBrute',x,y),{id,hp:100000,maxHp:100000});}
 function mesh(p,reduceMotion){const out=new Float32Array(MODEL_MAX_VERTICES*MODEL_FLOATS),n=writeCloseViewModel(out,0,{...p,z:p.lift,phase:0,reduceMotion});assert.equal(n/MODEL_FLOATS,528);assert.ok(out.slice(0,n).every(Number.isFinite));return Array.from(out.slice(0,n)).filter((_,i)=>i%MODEL_FLOATS<3);}
-test('actual Hammerfall Golem retains six blows (three before 2026-12-04), one living target and radius multihits',()=>{
- const g=fixture(),q=g.golem,start=q.start,ready=g.golemReadyAt;const a=foe('held',q.x+.3,q.y),b=foe('nearby',q.x+.6,q.y);g.enemies=[a,b];
+test('actual Hammerfall Golem throws its three blows (six from one golem 2026-12-04; two golems of three 2026-12-06), one living target and radius multihits',()=>{
+ const g=fixture(),q=g.golem;g.golem=q;/* the first golem alone (an old single golem) */const start=q.start,ready=g.golemReadyAt;const a=foe('held',q.x+.3,q.y),b=foe('nearby',q.x+.6,q.y);g.enemies=[a,b];
  assert.equal(golemPresentation(q,start-1),null);assert.equal(golemPresentation(q,start).alpha,0);assert.ok(golemPresentation(q,start+GOLEM.rise*500).lift<0);
- g.tickGolem(q.nextAt-1);assert.equal(q.punches,6);
- for(let i=0;i<6;i++){
-  const at=q.nextAt;g.tickGolem(at);assert.equal(q.punchAt,at);assert.equal(q.nextAt,at+GOLEM.gap*1000);assert.equal(q.punches,5-i);assert.equal(q.targetId,a.id);
+ g.tickGolem(q.nextAt-1);assert.equal(q.punches,GOLEM.punches);
+ for(let i=0;i<GOLEM.punches;i++){
+  const at=q.nextAt;g.tickGolem(at);assert.equal(q.punchAt,at);assert.equal(q.nextAt,at+GOLEM.gap*1000);assert.equal(q.punches,GOLEM.punches-1-i);assert.equal(q.targetId,a.id);
   const fx=g.effects.at(-1);assert.equal(fx.kind,'golem-punch');assert.equal(fx.glyphHost,'tool');assert.equal(fx.radius,GOLEM.radius);const hp=[a.hp,b.hp];updateEffects([fx],g.enemies,.01);assert.ok(a.hp<hp[0]&&b.hp<hp[1]);
  }
- assert.equal(g.effects.filter(e=>e.kind==='golem-punch').length,6);assert.equal(g.golemReadyAt,ready);
+ assert.equal(g.effects.filter(e=>e.kind==='golem-punch').length,GOLEM.punches);assert.equal(g.golemReadyAt,ready);
  g.tickGolem(q.nextAt);assert.ok(q.sinkAt);assert.equal(q.start,start);assert.ok(golemPresentation(q,q.sinkAt+GOLEM.sink*500).lift<0);g.tickGolem(q.sinkAt+GOLEM.sink*1000);assert.equal(g.golem,null);
 });
 test('real retarget and reposition stay immediate; event-derived alternating fists recover continuously in both motion modes',()=>{

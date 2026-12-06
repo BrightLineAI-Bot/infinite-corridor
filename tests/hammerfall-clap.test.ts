@@ -128,7 +128,7 @@ test('the Corridor Golem still rises from an awakened hammer, and the clap rides
   assert.equal(g.brawlerTool('hammerfall', 2000), true);
   assert.ok(g.golem, 'the golem rises where the hammer lands'); assert.equal(g.golem.punches, GOLEM.punches);
   const main = g.effects.find((e) => e.kind === 'hammerfall'), clap = g.effects.find((e) => e.kind === 'hammer-clap');
-  assert.ok(main && clap); assert.equal(g.golem.x, main.x); assert.equal(g.golem.y, main.y);
+  assert.ok(main && clap); assert.ok(Math.abs(g.golem.x - main.x) <= GOLEM.offset + 1e-9); assert.equal(g.golem.y, main.y);
   let t = 2000, punches = 0, claps = 0; const seen = new Set();
   for (let i = 0; i < 120; i++) { t += 20; g.update(DT, idle, t); for (const e of g.effects) if (!seen.has(e.id)) { seen.add(e.id); if (e.kind === 'golem-punch') punches++; if (e.kind === 'hammer-clap') claps++; } }
   assert.ok(punches >= 1, `the golem punched (${punches})`); assert.equal(claps, 1, 'one clap rode along');
