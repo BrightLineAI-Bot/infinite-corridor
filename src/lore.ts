@@ -197,6 +197,7 @@ export const ARCANA_REGIONS = {
     biscuits: { toward: "e", from: 1000, to: 1100 }, // Biscuits for a Wake (story version 10, 2026-11-30): the first far thread with a home; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
     bounds: { toward: "se", from: 140, to: 200 }, // the Bounds of Coldmere (story version 11, 2026-12-03): the deep reaches south-east, the first home between the Ribbons' 110 and the far realms; to 200 straight-line, so even on the diagonal (283 walked) the whole home lies in band `reaches`
     swallows: { toward: "s", from: 1000, to: 1100 }, // the Swallows of Withy Fen (story version 12, 2026-12-04): the second far thread with a home, a quarter turn from the Biscuits' east; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
+    grafts: { toward: "ne", from: 220, to: 300 }, // the Grafts of Orley Bottom (story version 13, 2026-12-06): the deep reaches north-east, the reaches' third home, beyond the Bounds' 200; to 300 straight-line, so even on the diagonal (425 walked) the whole home lies in band `reaches`
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).

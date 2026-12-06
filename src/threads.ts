@@ -91,7 +91,15 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // before; at version 12 a crossing holds a piece exactly where version 11 would, and only the far realms' shared slots are
 // re-split. Nothing inside 1000 straight-line changes. As with every homed thread, once it is begun a far crossing pinned at
 // version 7 to 11 but never yet dressed may hold its certain next ring (threadEligible, above).
-export const STORY_BUDGET = { version: 12, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12, 12: .12 }, firstTenGivesWay: 4 };
+// Story version 13 (2026-12-06, the daily narrative pass): the Grafts of Orley Bottom joins the shared roll of the deep reaches
+// (band `reaches`, 71 walked to FAR_REALMS.start - 1) beside the Ribbons and the Bounds, home north-east, 220 to 300 straight-line
+// (lore.ts ARCANA_REGIONS.sets.grafts), splitting the slots of crossings first entered from then on and adding none; the budget
+// stays 0.12. Crossings pinned at version 0 to 12 roll exactly as before (threadIn, every region version); at version 13 a
+// crossing holds a piece exactly where version 12 would, and only the reaches' shared slots are re-split. Nothing outside the
+// reaches changes: not inside 71 walked, not past 1000 straight-line, not the corners walked 1000 or more yet inside 1000
+// straight-line. As with every homed thread, once it is begun a crossing in the reaches pinned at version 7 to 12 but never yet
+// dressed may hold its certain next graft (threadEligible, above).
+export const STORY_BUDGET = { version: 13, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12, 12: .12, 13: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
@@ -373,6 +381,22 @@ export const THREADS = {
       "Overhead, an oak beam, whitewashed, stands eleven feet up on nothing, with a row of mud nests along it and swallows going in and out. Under it in the grass lies a ring worn so thin the number barely shows: 4471. Round it, the book's last leaf: \"They are going early this year, every one of them at once, and I have the feeling they mean to take the beam. Let them. I have the key still, if anybody wants the barn. E. Mossop, ringer.\"",
     ],
     ending: "Edie Mossop rang the swallows of Hale's barn at Withy Fen for fifty years and wrote every one in her book. The Hales went to the town, the fen was drained, and the barn came down for its stone, and the swallows came back to the third beam all the same, eleven feet up on nothing, and she rang their young from a ladder set against it. When she was too old for the ladder they came down to her. Then one autumn they went early, all at once, and took the beam. The key to the barn still hangs on its nail by her door, in case anybody wants it." },
+  // The daily narrative pass (2026-12-06, story version 13; docs/narrative-bible.md section 6 item 5): the Grafts of Orley Bottom.
+  // A thread of the deep reaches (band `reaches`), home north-east, 220 to 300 straight-line: the reaches' third home, beyond the
+  // Bounds' 200 and a quarter turn from them. A grafter carries the last scions of an old apple out into country nobody farms and
+  // sets them on whatever will take them, until something out there sets its own wood on his. Section 1's "made of what is read
+  // and remembered" (a thing kept by being carried on into what will hold it) and "density, not matter" (a stock that is not wood
+  // still takes), none of it said. It does not end on the Wayfarer.
+  grafts: { title: "The Grafts of Orley Bottom", band: "reaches", relic: "graft", colour: "#a8b878", shared: { 13: ["reaches"] },
+    pieces: [
+      "A stick of apple wood no longer than a finger, set in a cleft hawthorn stock, bound in bast and sealed with wax. A strip of lead is wired to it, scratched ORLEY RUSSET. Round the stock, a note: \"The last tree at Orley Bottom is hollow to the fork. Every Orley Russet there ever was is that one tree, grafted on and on. I will put it on whatever will take it. G. Lusk, grafter.\"",
+      "A second scion, on a rowan growing out of a wall where no rowan should have found soil. The same lead label. \"Took. It fruited the second year, small and red through like a rowan berry, and russet on the tongue all the same. Rub off the rowan's own shoots every spring, or the stock takes back what it lent. G.L.\"",
+      "A third scion, bound to a stock with bark like wet slate and leaves that turn after you as you pass. \"I do not know what this is, and nobody past the last farm would tell me. It took better than the hawthorn. The fruit is clear as water to the core and tastes of the Russet and of something I have no word for. I ate two. G.L.\"",
+      "A fourth label, still wired to its scion, and the scion still bound to its stock, though the stock is not wood: grey, a little warm, and it stood quite still in its field the whole time he worked. \"It let me. It made no sound when I cut it, nor when I bound it. In spring there was blossom all along the scion, pink at the edge, the Russet's own. I did not stay for the fruit. G.L.\"",
+      "A fifth scion, and a letter in a shakier hand. \"The old tree at Orley Bottom came down in the March gales. It does not matter now; the Russet is out here, on a dozen stocks that never heard of Orley. At a good union you cannot say where the one ends and the other begins. That is how you know it took. I am no longer sure which side of the cut was doing the taking. G.L.\"",
+      "A young apple tree, waist-high, standing alone, a lead label on its leader: ORLEY RUSSET, in his hand. Low on the trunk is a second union that is not his work: a scion of no wood you know, dark and jointed, bound in his bast and sealed with his wax, and it has taken. It has no label. Whoever set it did not think it needed a name, or had none to give.",
+    ],
+    ending: "Gideon Lusk grafted the last Orley Russet onto whatever would take it: a hawthorn in a lane, a rowan in a wall, a tree nobody past the last farm would name, and things that were not trees and stood still for him. The tree at Orley Bottom came down in the March gales, and the Russet went on out there, on stocks that had never heard of it, tasting of each. At the last of them something has done as much for him, with his bast and his wax, and set its own wood on his apple. At a good union nobody can say where the one ends and the other begins. It took." },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
@@ -443,6 +467,7 @@ export const THREAD_GIFTS = Object.freeze({
   biscuits: Object.freeze({ marks: 100, label: "100 marks, folded in the last paper, for coming" }), // story version 10: no ability; more than the deep reaches' 60, as it lies a thousand sections out
   bounds: Object.freeze({ marks: 70, label: "70 marks, the bounds pennies, in a jar under the last stone" }), // story version 11: no ability; a little more than the Ribbons' 60, as its home lies 140 or more sections out
   swallows: Object.freeze({ marks: 100, label: "100 marks, in the tin she kept the rings in" }), // story version 12: no ability; the Biscuits' gift, as it too lies a thousand sections out
+  grafts: Object.freeze({ marks: 80, label: "80 marks, wrapped in bast at the foot of the last tree" }), // story version 13: no ability; a little more than the Bounds' 70, as its home lies 220 or more sections out
 });
 export const THREAD_ORDER = Object.keys(THREADS);
 const FIRST_THREADS = THREAD_ORDER.filter((id) => !THREADS[id].wave && !THREADS[id].shared); // the first ten (release 627): what a crossing offered then, it still offers
@@ -717,6 +742,7 @@ export const THREAD_TRAILS = Object.freeze({
   biscuits: Object.freeze({ radius: 40, notice: "SITTING UP", unit: "papers", lead: "The wake papers for Jos Pellow, sealed in black" }), // story version 10
   bounds: Object.freeze({ radius: 40, notice: "BEATING THE BOUNDS", unit: "stones", lead: "The bounds of Coldmere, walked by its last clerk" }), // story version 11
   swallows: Object.freeze({ radius: 40, notice: "WHERE THEY WINTER", unit: "rings", lead: "Edie Mossop's rings, carried out by her swallows" }), // story version 12
+  grafts: Object.freeze({ radius: 40, notice: "WHATEVER WILL TAKE IT", unit: "grafts", lead: "Gideon Lusk's grafts, the last Orley Russet" }), // story version 13
 });
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // Normalises save.lore.trails (thread-trails.ts), save.lore.threadDry (THREAD_CERTAIN) and save.lore.threadGifts when present, in place (types.ts freshSave and
