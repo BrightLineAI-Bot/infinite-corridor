@@ -6,9 +6,9 @@
 // Hints come from three places: a scan (hintScan) of what the journey now holds against what it has been shown (a new ability,
 // a gate opening on Exploration, the first constellation point); an event main.ts notices (a foe Encumbered); and a lead heard
 // for the first time (game.ts leadNotice). The first scan of a journey notes what it already holds as seen, without a word.
-import { ensureHints, HINT_RECORD } from "./journey-start.js?v=r1184-6dea9b410ec0";
-import { hintSubjectsHeld, hintFor } from "./progression.js?v=r1184-6dea9b410ec0";
-import { pointsFree, pointsSpent } from "./constellation.js?v=r1184-6dea9b410ec0";
+import { ensureHints, HINT_RECORD } from "./journey-start.js?v=r1186-95a8ca3b4aac";
+import { hintSubjectsHeld, hintFor } from "./progression.js?v=r1186-95a8ca3b4aac";
+import { pointsFree, pointsSpent } from "./constellation.js?v=r1186-95a8ca3b4aac";
 
 export const HINT_BUDGET = Object.freeze({
   onScreen: 1, // one card at once

@@ -11,10 +11,10 @@
 // - A world beast or boss in the fight switches to its own theme (BOSS_THEMES, by bossKey), or the shared boss track.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1184-6dea9b410ec0";
-import { apertureTier } from "./world.js?v=r1184-6dea9b410ec0";
-import { townAt } from "./hometowns.js?v=r1184-6dea9b410ec0";
-import { seededRandom } from "./soundtrack.js?v=r1184-6dea9b410ec0";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1186-95a8ca3b4aac";
+import { apertureTier } from "./world.js?v=r1186-95a8ca3b4aac";
+import { townAt } from "./hometowns.js?v=r1186-95a8ca3b4aac";
+import { seededRandom } from "./soundtrack.js?v=r1186-95a8ca3b4aac";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,

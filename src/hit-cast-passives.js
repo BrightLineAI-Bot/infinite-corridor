@@ -11,14 +11,14 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { takeShock } from "./cloudfront.js?v=r1184-6dea9b410ec0"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1184-6dea9b410ec0";
-import { queenEtchScale } from "./machine-queen.js?v=r1184-6dea9b410ec0"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1184-6dea9b410ec0"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1184-6dea9b410ec0"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1184-6dea9b410ec0";
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1184-6dea9b410ec0"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1184-6dea9b410ec0"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { takeShock } from "./cloudfront.js?v=r1186-95a8ca3b4aac"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1186-95a8ca3b4aac";
+import { queenEtchScale } from "./machine-queen.js?v=r1186-95a8ca3b4aac"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1186-95a8ca3b4aac"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1186-95a8ca3b4aac"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1186-95a8ca3b4aac";
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1186-95a8ca3b4aac"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1186-95a8ca3b4aac"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits

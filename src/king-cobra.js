@@ -30,8 +30,8 @@
 //   e.cobraRear (0 on the ground .. 1 reared up), e.cobraHood (0 folded .. 1 flared), e.cobraBulge (0 none, 1 the Wayfarer, 2 a creature),
 //   e.cobraGulp (0 .. 1: the bulge's place from head to tail), e.cobraCoilAt ({ x, y } or null: what it coils round), e.cobraInside
 //   (true while the Wayfarer is inside), e.cobraHeading { x, y }, e.cobraFx (the pools and the body's trail).
-import { hashSeed } from "./random.js?v=r1184-6dea9b410ec0";
-import { THRALL_NEVER } from "./machine-thralls.js?v=r1184-6dea9b410ec0";
+import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
+import { THRALL_NEVER } from "./machine-thralls.js?v=r1186-95a8ca3b4aac";
 
 const TAU = Math.PI * 2;
 export const COBRA_KIND = "kingCobra";

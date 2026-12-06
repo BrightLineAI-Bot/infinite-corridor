@@ -1,9 +1,9 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1184-6dea9b410ec0';
-import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1184-6dea9b410ec0';
-import { CLOUD_MODELS } from './cloudfront-view.js?v=r1184-6dea9b410ec0'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
-import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1184-6dea9b410ec0'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1186-95a8ca3b4aac';
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1186-95a8ca3b4aac';
+import { CLOUD_MODELS } from './cloudfront-view.js?v=r1186-95a8ca3b4aac'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
+import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1186-95a8ca3b4aac'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);

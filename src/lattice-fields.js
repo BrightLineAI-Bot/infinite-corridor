@@ -7,16 +7,16 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1184-6dea9b410ec0";
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1184-6dea9b410ec0";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1184-6dea9b410ec0";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1184-6dea9b410ec0";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1184-6dea9b410ec0"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1184-6dea9b410ec0"; // the Driver's Whip's art (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1184-6dea9b410ec0"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1184-6dea9b410ec0";
-import { ATLAS } from "./atlas-stone.js?v=r1184-6dea9b410ec0"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1184-6dea9b410ec0"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1186-95a8ca3b4aac";
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1186-95a8ca3b4aac";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1186-95a8ca3b4aac";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1186-95a8ca3b4aac";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1186-95a8ca3b4aac"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1186-95a8ca3b4aac"; // the Driver's Whip's art (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1186-95a8ca3b4aac"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1186-95a8ca3b4aac";
+import { ATLAS } from "./atlas-stone.js?v=r1186-95a8ca3b4aac"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1186-95a8ca3b4aac"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
@@ -39,7 +39,7 @@ export const FIELD_PASSIVES = {
 export const TOOL_FORMS = {
   "arc-wave": { name: "Arc Wave", text: "The Blunderbuss's three shots become crescent waves along the same cone: each sweeps through every foe in its path. Still physical, and scales with Finesse like the Blunderbuss." /* Tim 2026-11-12: the Blunderbuss scales with the stamina stat */ },
   "cluster-shell": { name: "Cluster Shell", text: "When a Rift Bombard shell bursts, two bomblets fly off a short way and burst again. Still physical (Might)." }, // release 537
-  "corridor-golem": { name: "Corridor Golem", text: "A Hammerfall blow raises a stone golem where it lands: it dashes to the nearest foe and punches up to six times, turning to the next when one falls, then sinks back into the floor. One at a time, at most every 6 s (less with faster tool recovery). Still physical (Might)." }, // release 535
+  "corridor-golem": { name: "Corridor Golem", text: "A Hammerfall blow raises two stone golems side by side where it lands: each dashes to the nearest foe (another than its twin's when it can) and punches up to three times, turning to the next when one falls, then sinks back into the floor. One pair at a time, at most every 6 s (less with faster tool recovery). Still physical (Might)." }, // release 535; twin golems 2026-12-06
   "lumen-sunburst": { name: "Sunburst Ricochet", text: `A Lumen Spindle shot that strikes a wall ricochets off it, cutting on through foes, and breaks into a sunburst of ${SUNBURST.shards} small shards, each striking a foe once for ${Math.round(SUNBURST.share * 100)}% of the shot. Up to ${SUNBURST.ricochets} ricochets a shot; one that ricocheted on its way out comes back the same way and bursts again. Still magic (Focus).` }, // tool-forms.ts SUNBURST
   "continuous-assault": { name: "Continuous Assault", text: `With the Carbine: a charged beam released at least ${Math.round(CONTINUOUS_ASSAULT.threshold * 100)}% full calls ${CONTINUOUS_ASSAULT.count} lasers down from the sky, ${CONTINUOUS_ASSAULT.gap} s apart, onto the foe it strikes (or the one nearest where it ends). Each tracks its foe and strikes everything within ${CONTINUOUS_ASSAULT.radius} tile for ${Math.round(CONTINUOUS_ASSAULT.share * 100)}% of the beam. Nothing with any other tool. Grows with Finesse, as the Carbine does.` }, // tool-forms.ts CONTINUOUS_ASSAULT; 2026-11-12 replaces the Lumen Carbine (now the Carbine tool)
 

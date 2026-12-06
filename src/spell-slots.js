@@ -4,8 +4,8 @@
 // always-on bonus while both are in place, discovered the first time the pair is slotted. Spells now keep their own
 // cooldowns (`magicSkills.cooldowns["spell:<id>"]`), so two spells can share the buttons.
 // Data and pure rules; game.ts casts, main.ts draws the buttons and the Arcanum.
-import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen } from "./items.js?v=r1184-6dea9b410ec0";
-import { aerialChargesNow } from "./constellation.js?v=r1184-6dea9b410ec0";
+import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen } from "./items.js?v=r1186-95a8ca3b4aac";
+import { aerialChargesNow } from "./constellation.js?v=r1186-95a8ca3b4aac";
 
 export const ATTRIBUTES = {
   // icon (release 157): the element's mark beside every spell and discipline in the Arcanum.

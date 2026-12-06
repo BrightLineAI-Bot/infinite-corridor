@@ -1,9 +1,9 @@
 // The King Cobra's hooks into the game (Tim, 2026-12-05): game.ts calls only these, each one line. Everything else lives in king-cobra.ts
 // (its moves, pools, body, venom, hypnosis and the Echo's numbers). This module never imports game.ts: the game hands itself in.
-import { MONSTER_PACK } from "./monster-pack.js?v=r1184-6dea9b410ec0";
-import { hasEcho } from "./echoes.js?v=r1184-6dea9b410ec0";
-import { SWEEP_FREEZE } from "./great-sweep.js?v=r1184-6dea9b410ec0";
-import { COBRA, COBRA_KIND, COBRA_ECHO, doseCobraVenom, tickCobraVenom, clearCobraVenom, ensureCobraState, startHypno, tickHypno, hypnoStep, clearCobraPools, cobraBodyAt, cobraEchoRoll, echoHusks, echoHuskAt } from "./king-cobra.js?v=r1184-6dea9b410ec0";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1186-95a8ca3b4aac";
+import { hasEcho } from "./echoes.js?v=r1186-95a8ca3b4aac";
+import { SWEEP_FREEZE } from "./great-sweep.js?v=r1186-95a8ca3b4aac";
+import { COBRA, COBRA_KIND, COBRA_ECHO, doseCobraVenom, tickCobraVenom, clearCobraVenom, ensureCobraState, startHypno, tickHypno, hypnoStep, clearCobraPools, cobraBodyAt, cobraEchoRoll, echoHusks, echoHuskAt } from "./king-cobra.js?v=r1186-95a8ca3b4aac";
 
 let UNIQUE = null; // the pack's unique kinds (never changed), gathered once: never eaten
 const uniqueKinds = () => (UNIQUE ||= new Set(Object.values(MONSTER_PACK).filter((d) => d.unique).map((d) => d.id)));

@@ -18,8 +18,8 @@
 // - Loot: reinforcements drop an item only `trashDrop` of the time (auto-picked up and salvaged as always); champions and
 //   rares drop more and give more experience.
 // Bounded: one reinforcement roll a frame at most, a fixed number of tile checks per spawn, the live cap.
-import { hashSeed, byHash } from "./random.js?v=r1184-6dea9b410ec0";
-import { rollAffixes, SHAMAN } from "./affixes.js?v=r1184-6dea9b410ec0";
+import { hashSeed, byHash } from "./random.js?v=r1186-95a8ca3b4aac";
+import { rollAffixes, SHAMAN } from "./affixes.js?v=r1186-95a8ca3b4aac";
 
 export const FRACTURED = {
   modes: {

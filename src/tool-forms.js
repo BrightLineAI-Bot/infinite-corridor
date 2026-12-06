@@ -1,7 +1,7 @@
-import { unharmablePerson } from "./townsfolk.js?v=r1184-6dea9b410ec0"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { stampAttackVisual } from "./action-motion.js?v=r1184-6dea9b410ec0";
-import { hashSeed } from "./random.js?v=r1184-6dea9b410ec0";
-import { drawStarWave } from "./sky-hammer.js?v=r1184-6dea9b410ec0"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
+import { unharmablePerson } from "./townsfolk.js?v=r1186-95a8ca3b4aac"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { stampAttackVisual } from "./action-motion.js?v=r1186-95a8ca3b4aac";
+import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
+import { drawStarWave } from "./sky-hammer.js?v=r1186-95a8ca3b4aac"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").
@@ -38,7 +38,13 @@ import { drawStarWave } from "./sky-hammer.js?v=r1184-6dea9b410ec0"; // the Sky 
 // Tool balance pass (Tim, 2026-12-04): `punches` 3 -> 6. Its whole life is rise + punches x gap + one more gap to find no
 // blow left + sink (.35 + 2.28 + .38 + .4 = 3.41 s), well inside `cooldown` (6 s; 4.5 with a Swift glyph), and a golem never rises
 // while one is up (raiseGolem). The fists alternate on the count (golemPresentation's fistStep), so any number of blows reads.
-export const GOLEM = { share: .9, punches: 6, gap: .38, rise: .35, sink: .4, range: 4, radius: .9, stun: .25, cooldown: 6, reach: .7 };
+// Twin golems (Tim, 2026-12-06: "instead of having one golem that does six punches, let's have two golems that do three
+// punches each"): a blow raises `count` golems side by side, `offset` tiles left and right of where it lands (on the blow
+// itself where that spot is a wall), each with `punches` blows: the same 2 x 3 = 6 punches of `share` a blow. They rise
+// together; the second's blows come `stagger` s after the first's, so the pair reads as two. Each picks its own foe, another
+// than its twin's while one is in reach. No new pair rises while either is up. Life: rise + stagger + punches x gap + gap +
+// sink (.35 + .19 + 1.14 + .38 + .4 = 2.46 s). `golems` on the Game is runtime only, at most `count` long.
+export const GOLEM = { share: .9, count: 2, punches: 3, offset: .55, stagger: .19, gap: .38, rise: .35, sink: .4, range: 4, radius: .9, stun: .25, cooldown: 6, reach: .7 };
 // Fire Burst (release 547; Tim: "a spell... fire burst... launches out a series of fireballs that fly a short distance and
 // explode... look exactly like those [cracked ember shells]"): `count` cinder shells in a fan `spread` radians wide toward the
 // target, each flying `reach` tiles at `speed` (or to the first foe it meets) and bursting in the spell's radius for its
@@ -389,8 +395,8 @@ export function golemPresentation(g, now) {
     fistStep:(GOLEM.punches-g.punches)%2===0?2:1,pace:0,alpha:up>0?1:0};
 }
 // The golem: a squat stone figure with yellow sigil eyes, rising out of the floor and sinking back.
-export function drawGolem(ctx, game, toScreen, s, clock = game.lastUpdateNow || 0, shadow = true) {
-  const g = game.golem, now = clock; if (!g || now < g.start) return;
+export function drawGolem(ctx, game, toScreen, s, clock = game.lastUpdateNow || 0, shadow = true, g = game.golem) {
+  const now = clock; if (!g || now < g.start) return;
   const up = g.sinkAt ? Math.max(0, 1 - (now - g.sinkAt) / (GOLEM.sink * 1000)) : Math.min(1, (now - g.start) / (GOLEM.rise * 1000)), [x, y] = toScreen(g), H = s * 1.05 * up, W = s * .75, f = g.face || 1;
   if(shadow){ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(x, y + s * .3, W * .7, s * .16, 0, 0, 7); ctx.fill();}
   ctx.save(); try { ctx.beginPath(); ctx.rect(x - s, y + s * .32 - s * 1.6, s * 2, s * 1.6); ctx.clip(); // below the floor line it is still in the ground
@@ -416,12 +422,14 @@ export function mirageBladePresentation(p) {
   return { kind: MIRAGE_BLADE_VIEW.kinds[(Number(p.blade) || 0) % MIRAGE_BLADE_VIEW.kinds.length] /* 2026-11-14: Standard View's own blade (sweepBlade), in 3D */, x: p.x, y: p.y, supportX: p.x, supportY: p.y, lift: MIRAGE_BLADE_VIEW.lift, yaw: (age * MIRAGE.spin) % (Math.PI * 2), scale, pose: 'idle', pace: 0, phase: 0, amount: 0 };
 }
 export function drawToolForms(ctx, game, toScreen, s, t, capture = null) {
-  const g=game.golem,clock=capture?.now??game.lastUpdateNow??0;
-  const captured=g&&clock>=g.start&&capture?.captureActor?.({source:g,x:g.x,y:g.y+.32,height:1.5,
-    draw:(c,unit)=>drawGolem(c,game,q=>[q.x*unit,q.y*unit],unit,clock,false),
-    sample:(now)=>golemPresentation(g,now)});
-  if(captured){const [x,y]=toScreen(g);ctx.fillStyle='#00000033';ctx.beginPath();ctx.ellipse(x,y+s*.3,s*.75*.7,s*.16,0,0,7);ctx.fill();}
-  else drawGolem(ctx, game, toScreen, s);
+  const clock=capture?.now??game.lastUpdateNow??0;
+  for(const g of game.golems||[]){ // the Hammerfall's twin golems (at most GOLEM.count)
+    const captured=clock>=g.start&&capture?.captureActor?.({source:g,x:g.x,y:g.y+.32,height:1.5,
+      draw:(c,unit)=>drawGolem(c,game,q=>[q.x*unit,q.y*unit],unit,clock,false,g),
+      sample:(now)=>golemPresentation(g,now)});
+    if(captured){const [x,y]=toScreen(g);ctx.fillStyle='#00000033';ctx.beginPath();ctx.ellipse(x,y+s*.3,s*.75*.7,s*.16,0,0,7);ctx.fill();}
+    else drawGolem(ctx, game, toScreen, s, game.lastUpdateNow || 0, true, g);
+  }
   for (const fx of game.effects) if (fx.fireBurst && fx.life > 0) { const [x, y] = toScreen(fx), k = 1 - fx.life / .32, R = fx.radius * s * (.5 + .6 * k); const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(255,236,160,${.9 * (1 - k)})`); g.addColorStop(.5, `rgba(255,128,40,${.7 * (1 - k)})`); g.addColorStop(1, "rgba(160,40,10,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); } // release 547: Fire Burst's flame
   { // Sunburst Ricochet's shards: one path for all of them (they are many and small); streaks only at full motion and quality
     const pr = game.presentation || {}, still = pr.reduceMotion || pr.safeMode || pr.effectiveQuality === "low"; let any = false;

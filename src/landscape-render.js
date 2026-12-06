@@ -1,11 +1,11 @@
 // Landscape Pack drawing: high-detail procedural textures for overland geography, cached per (kind, variant, tile
 // size) in offscreen canvases, plus per-frame animation (surf, glow) and pseudo-3D elevation: a raised tile's top is
 // drawn shifted up by its level and a shaded cliff face fills the drop below it.
-import { SEASONS } from "./seasons.js?v=r1184-6dea9b410ec0";
-import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1184-6dea9b410ec0";
-import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1184-6dea9b410ec0";
-import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1184-6dea9b410ec0";
-import { BIZARRO } from "./strange.js?v=r1184-6dea9b410ec0"; // the bizarro pockets
+import { SEASONS } from "./seasons.js?v=r1186-95a8ca3b4aac";
+import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1186-95a8ca3b4aac";
+import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1186-95a8ca3b4aac";
+import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1186-95a8ca3b4aac";
+import { BIZARRO } from "./strange.js?v=r1186-95a8ca3b4aac"; // the bizarro pockets
 
 const TAU = Math.PI * 2;
 const cache = new Map();

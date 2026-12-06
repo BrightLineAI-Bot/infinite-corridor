@@ -25,38 +25,38 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1184-6dea9b410ec0";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1184-6dea9b410ec0";
-import { freshViewportState } from "./foundry.js?v=r1184-6dea9b410ec0";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1184-6dea9b410ec0";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1184-6dea9b410ec0";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1184-6dea9b410ec0";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1184-6dea9b410ec0";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1184-6dea9b410ec0";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1184-6dea9b410ec0"; // the Driver's Whip's find (2026-11-29)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1184-6dea9b410ec0"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1184-6dea9b410ec0"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1184-6dea9b410ec0"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1184-6dea9b410ec0"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1184-6dea9b410ec0"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1184-6dea9b410ec0"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1184-6dea9b410ec0"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1184-6dea9b410ec0"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1184-6dea9b410ec0";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1184-6dea9b410ec0";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1184-6dea9b410ec0";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1184-6dea9b410ec0";
-import { PAIRINGS } from "./spell-slots.js?v=r1184-6dea9b410ec0";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1184-6dea9b410ec0";
-import { MARGINALIA } from "./marginalia.js?v=r1184-6dea9b410ec0";
-import { POTIONS, potionKnown } from "./potions.js?v=r1184-6dea9b410ec0";
-import { INGREDIENTS } from "./meals.js?v=r1184-6dea9b410ec0";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1184-6dea9b410ec0";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1184-6dea9b410ec0";
-import { SEEDS } from "./skylands.js?v=r1184-6dea9b410ec0";
-import { tierCap } from "./stages.js?v=r1184-6dea9b410ec0"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1184-6dea9b410ec0"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1184-6dea9b410ec0"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1186-95a8ca3b4aac";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1186-95a8ca3b4aac";
+import { freshViewportState } from "./foundry.js?v=r1186-95a8ca3b4aac";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1186-95a8ca3b4aac";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1186-95a8ca3b4aac";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1186-95a8ca3b4aac";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1186-95a8ca3b4aac";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1186-95a8ca3b4aac";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1186-95a8ca3b4aac"; // the Driver's Whip's find (2026-11-29)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1186-95a8ca3b4aac"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1186-95a8ca3b4aac"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1186-95a8ca3b4aac"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1186-95a8ca3b4aac"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1186-95a8ca3b4aac"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1186-95a8ca3b4aac"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1186-95a8ca3b4aac"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1186-95a8ca3b4aac"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1186-95a8ca3b4aac";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1186-95a8ca3b4aac";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1186-95a8ca3b4aac";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1186-95a8ca3b4aac";
+import { PAIRINGS } from "./spell-slots.js?v=r1186-95a8ca3b4aac";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1186-95a8ca3b4aac";
+import { MARGINALIA } from "./marginalia.js?v=r1186-95a8ca3b4aac";
+import { POTIONS, potionKnown } from "./potions.js?v=r1186-95a8ca3b4aac";
+import { INGREDIENTS } from "./meals.js?v=r1186-95a8ca3b4aac";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1186-95a8ca3b4aac";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1186-95a8ca3b4aac";
+import { SEEDS } from "./skylands.js?v=r1186-95a8ca3b4aac";
+import { tierCap } from "./stages.js?v=r1186-95a8ca3b4aac"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1186-95a8ca3b4aac"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1186-95a8ca3b4aac"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -209,7 +209,7 @@ art("mages-hand", "Set it in a Transit Lattice passive slot, equip the Quandrix 
 art("rapid-reload", "Set it in a Transit Lattice passive slot. Every charged release counts, whatever the weapon or tool.", ["gunner"], W("c", "R2", "D", "Land 200 charged releases"), "Rapid Reload: charged releases come back sooner.");
 art("arc-wave", FORM("Blunderbuss"), ["gunner"], W("b", "Sea", "D", "Salvage three shipwrecks with the Blunderbuss equipped"), "Arc Wave: the Blunderbuss fires crescent waves through every foe.");
 art("cluster-shell", FORM("Rift Bombard"), ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool"), "Cluster Shell: Rift Bombard shells throw bomblets as they burst.");
-art("corridor-golem", FORM("Hammerfall"), ["brawler", "beastcaller"], W("b", "Under", "D", "Defeat five Earth Golems in canyon craters, collect their hearts, and give them to the quarry keeper"), "Corridor Golem: a Hammerfall blow raises a stone golem that fights.");
+art("corridor-golem", FORM("Hammerfall"), ["brawler", "beastcaller"], W("b", "Under", "D", "Defeat five Earth Golems in canyon craters, collect their hearts, and give them to the quarry keeper"), "Corridor Golem: a Hammerfall blow raises two stone golems that fight.");
 art("lumen-sunburst", FORM("Lumen Spindle"), ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool"), "Sunburst Ricochet: Spindle shots ricochet off walls and burst into shards.");
 art("continuous-assault", FORM("Carbine"), ["gunner"], W("d", "R5", "X", "The Tinker's Tags: tag 7, burnt into the copper by the robots, and their sky lasers with it"), "Continuous Assault: a charged Carbine beam calls lasers from the sky.");
 art("nanoknives", FORM("Great Sweep"), ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mirage of Blades: each Great Sweep throws a spinning blade that comes home.");
