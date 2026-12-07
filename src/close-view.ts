@@ -47,6 +47,7 @@ import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pach
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
 import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.ts"; // the Earth Apatosaurus's standing hazards (cards)
+import { drawMimicCloseFx } from "./close-view-beast-mimic.ts"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
 import { stageDuel } from "./close-view-duel.ts"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
 import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.ts"; // version 4: the GPU scene
 import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.ts"; // 2026-11-13: the townsfolk's skinned bodies
@@ -346,7 +347,7 @@ export const CLOSE_VIEW = Object.freeze({
       // the Wayfarer, the framing asks for all of itself, and the boom pulls back by `perTile` a tile the farther duellist stands past
       // `fits` tiles from her, up to `pull` tiles (walls still bound it, as the threat's own `pull`), so both and she stay in view.
       duel: Object.freeze({ range: 16, fits: 4, perTile: .45, pull: 5 }),
-      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, sunTitan: 3 }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
+      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, sunTitan: 3, mimicEye: 3 }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
     // Look mode (Tim, 2026-11-13: "hold down on the compass to activate pinch-to-zoom... if you're talking to someone you can
     // zoom in on their face or body to see what they look like"). Runtime only (closeViewLook*; nothing is saved). A press on
     // the compass held `holdMs` (moving less than `holdSlop` px) toggles it; a shorter tap still steps the compass. In it a
@@ -4309,7 +4310,7 @@ export function resolveCloseViewPlayerFacing(trackYaw, desiredYaw, { elapsed = 0
 // each admitted beast's billboard is suppressed (its floor effects and telegraphs stay where they are drawn now). A slain
 // beast's track plays its death to the end from where it fell. Render-only: nothing here touches the game.
 const BEAST_SIGHT_FRAME = { far: Infinity }; // this frame's fog far edge, for a kept beast's distant mesh (CLOSE_VIEW_BEAST_SIGHT.lod)
-const BEAST_FADE = 2.4, BEAST_TARGET = { x: 0, y: 0 }, BEAST_ENV = { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: BEAST_TARGET, dead: false };
+const BEAST_FADE = 2.4, BEAST_TARGET = { x: 0, y: 0 }, BEAST_ENV = { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: BEAST_TARGET, dead: false, map: null }; // map: the ground under it (the Mimic Eye's skin may match it)
 const DINO_ROCK_DRAW = Object.freeze({ from: 4.5, still: 1.6, size: .6, alpha: .92 }); // the dino duel's falling rock: from `from` tiles up, a disc `size` of its ring (drawn with the spell lights and shots)
 // Close View worm pass 2: small minions (the Tremor Worm's field tentacles: `minion` in the roster) count against their own allowance
 // (BEAST_SLOT.minion.maxMinions), so they never crowd a beast out of its slot; the frame's total stays bounded by both.
@@ -4335,7 +4336,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     let track = B.tracks.get(foe); if (!track) { track = spec.createTrack(); B.tracks.set(foe, track); }
     // the standard view's own scale (u = tile x scale), times the beast's Close View presentation factor
     BEAST_ENV.x = boardWX[it]; BEAST_ENV.y = boardWY[it]; BEAST_ENV.z = surfaceZ(g.map, foe.x + .5, foe.y + .75); BEAST_ENV.scale = Math.max(.6, Number(foe.scale) || 1) * (spec.scale || 1);
-    BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = use; BEAST_ENV.dead = false;
+    BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = use; BEAST_ENV.dead = false; BEAST_ENV.map = g.map;
     const frame = spec.sample(track, foe, BEAST_ENV); if (!frame) continue;
     // A beast stands solid through most of the distance fade ordinary creatures take (pass 3, 2026-11-11: a boss the height of
     // a house that thins at mid range loses its scale); it still fades out at the fog's edge. A beast of your section does not:
@@ -5445,6 +5446,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now)); // the Sun Titan (close-view-beast-sun.ts)
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)
+  drawMimicCloseFx(g.enemies, card, reduce, now); // the Mimic Eye: its eye beams from each pupil (depth-tested: the far one behind its head), its flying pieces and bolts (close-view-beast-mimic.ts)
   { const A = CONTINUOUS_ASSAULT; for (const fx of g.effects) { if (fx.kind !== "assault-lance" || !(fx.life > 0) || !finite(fx.x) || !finite(fx.y)) continue; // Continuous Assault: columns of light from high above (tool-forms.ts; the rings and scorch are on the floor)
     if (fx.delay > 0) { const fall = 1 - Math.min(1, fx.delay / A.lead); if (fall > 0) card(fx.x, fx.y, A.height * (1 - fall), A.height, A.width * .55, 11, .35 + .45 * fall, A.colors.glow, 0); continue; }
     const k = Math.max(0, Math.min(1, fx.life / A.life)), w = A.width * (.4 + .6 * k); card(fx.x, fx.y, 0, A.height, w, 11, .85 * k, A.colors.glow, 0); card(fx.x, fx.y, 0, A.height, w * .4, 11, k, A.colors.flash, 0);
