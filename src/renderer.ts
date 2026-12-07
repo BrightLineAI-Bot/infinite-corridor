@@ -1,3 +1,4 @@
+import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
 import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.ts"; // the Triceratops hatchling
 import { FOURFOLD_DAGGERS, isQuandrixStaff } from "./items.ts"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
@@ -31,6 +32,8 @@ import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFr
 import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
+import { drawSunTitan, drawSunGround, drawSunDark, drawNovaFlame, drawSunVoidIcon } from "./sun-titan-render.ts"; // the Sun Titan (Tim, 2026-12-06)
+import { novaFlameNow } from "./sun-titan-hooks.ts";
 import { drawEarthResolveSigil } from "./apato-render.ts";
 import { insideResolve, chopSpikePose, TRICERATOPS_CHOP, golemOn, golemScale, PACHY_ECHO } from "./echoes.ts"; // the Earth Apatosaurus's root venom; Triceratops Chop's spikes; Dome Rush's Earth Golem
 import { drawAnkylo, drawAnkyloGround, drawAnkyloStatue, drawAnkyloConfused, drawAnkyloGaze } from "./ankylo-render.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02): its body, ground, statue and Echo
@@ -3228,6 +3231,7 @@ export function render(ctx, g, w, h, now) {
   drawPackTelegraphs(ctx,g.enemies.filter(e=>e.packKind&&!e.gloomVeil&&shownInDungeon(g,e)),s,now,(e)=>visibleInCamera(e,l,t,r,b,10),{ ground: groundLift, body: crystalLift, reduceMotion: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() });
   for (const e of g.enemies) if (e.kind === "ankylo" && e.ankyloFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawAnkyloGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Ancient Ankylosaurus (ankylo-render.ts): its wave, stones, lava and boulder
   for (const e of g.enemies) if (e.kind === "kingCobra" && e.cobraFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCobraGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the King Cobra (king-cobra-render.ts): venom, husks, fang marks, bursts
+  for (const e of g.enemies) if (e.kind === "sunTitan" && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
   for (const e of g.enemies) if (e.kind === "mimicEye" && e.mimicFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawMimicGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Mimic Eye (mimic-eye-render.ts): beams, debris, broken ground, copies' shots
   if (g.cobraHusks) drawEchoHusks(ctx, g.cobraHusks, s, now); // its Echo, the Shed Husk: the husks the Wayfarer shed
   for (const e of g.enemies) if (e.kind === "machineQueen" && e.queenFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawQueenGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Machine Queen (machine-queen-render.ts): streaks, acid, rings, bursts
@@ -3445,6 +3449,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "threadRelic") { drawThreadRelic(ctx, o, s, now); // release 627
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
+          } else if (o.kind === "nunchakuRack") { drawNunchakuRack(ctx, o, s, now); // the Nunchaku's rack (tool-nunchaku.ts)
           } else if (o.kind === "driversPost") { drawWhipPost(ctx, o, s, now); // the Driver's post (drivers-whip.ts)
           } else if (o.kind === "stormBell") { drawStormBell(ctx, o, s, now); // the Cloudfront's weathervane (cloudfront-view.ts)
           } else if (o.kind === "titanPlinth") { drawTitanPlinth(ctx, o, s, now); // the Atlas Stone's titan plinth (atlas-stone.ts)
@@ -3523,6 +3528,7 @@ export function render(ctx, g, w, h, now) {
             ctx.fillRect((e.x + .5 - .4*flashScale) * s, (e.y + .45 - .42*flashScale) * s, s * .8*flashScale, s * .75*flashScale);
             ctx.restore();
           }
+          if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
           if (e.kind === "kingCobra") { drawKingCobra(ctx, e, s, now, ox, oy, g.presentation); return; } // the King Cobra (king-cobra-render.ts)
           if (e.kind === "mimicEye") { drawMimicEye(ctx, e, s, now, ox, oy, g.presentation); return; } // the Mimic Eye (mimic-eye-render.ts)
           if (e.kind === "machineQueen") { drawMachineQueen(ctx, e, s, now, ox, oy, g.presentation); return; } // the Machine Queen (machine-queen-render.ts)
@@ -3673,6 +3679,7 @@ export function render(ctx, g, w, h, now) {
       if (whipInHand) drawDriversWhipStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.meleeUntil || 0) && p.meleeStrike?.shape === "lash", p.meleeStrike || g.save.lastAim, lashOut(g), !!(g.presentation?.reduceMotion || g.presentation?.safeMode), p.walkPhase || 0, g.weaponArts?.art === "breach" ? weaponArtCharge(g) : 0, now / 1000); // the Driver's Whip in hand: a grip and a coil; while it lashes the lash is drawn as its S on the floor (drivers-whip.ts drawWhipLashes) // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style
       if (hammerInHand) { const v = p.attackVisual, until = Math.max(p.attackUntil || 0, p.actionVisualUntil || 0) /* main.ts hides attackUntil from the draw: the visual's own end (the visual passes, 2026-12-02: the slam was never drawn) */, swing = v?.weaponKind === "sky-hammer" && !v.weaponArt && now < until ? 1 - (until - now) / SKY_HAMMER.slam.durationMs : -1, raise = g.weaponArts?.art === "impact-crater" ? weaponArtCharge(g) : 0; drawSkyHammerStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, v?.weaponArt === "impact-crater" && now < until ? .55 + .45 * (1 - (until - now) / 260) : swing, v?.aim || p.meleeAim || g.save.lastAim, raise, artWrath(g) / SKY_HAMMER.crater.wrath.cap, now / 1000, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); } // the Sky Crash: over the shoulder; raised by Impact Crater's charge (redder with its wrath), swung down ahead on a slam
       if (!suited && !mech && !kd && !handsFree && isStormWinder(g.save.equipment?.secondary)) drawStormWinderStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, g.save.activeWeaponSlot === "secondary" ? p.facing : p.facing === "left" ? "right" : p.facing === "right" ? "left" : p.facing === "up" ? "up" : "downOff", now / 1000, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), shieldOut(g), mysticArmorLeft(g) > 0 ? 1 : 0, g); // the Storm Winder in hand: the shield on her arm (gone while thrown; Mystical Armor lights its rim)
+      if (!suited && !mech && !kd && !handsFree && isNunchaku(g.save.equipment?.secondary) && (g.save.activeWeaponSlot === "secondary" || p.attackVisual?.toolAppearance?.kind === "nunchaku" && now < (p.attackUntil || 0))) drawNunchakuStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, p.attackVisual?.toolAppearance?.kind === "nunchaku" && now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, g.nunchaku?.side || 1); // the Nunchaku in hand (tool-nunchaku.ts)
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isPlagueMines(g.save.equipment?.secondary)) drawMinePodStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now / 1000); // Plague Mines in hand: a pod on its cord at the hip
       if (seatInfo) drawMountFront(ctx); // release 748: a riding bowl's near rim over the rider
       // Stegosaur's Grip: holding a wall, both hands reach up onto it (a still pose; nothing moves, so Reduced Motion is unchanged).
@@ -3814,6 +3821,11 @@ export function render(ctx, g, w, h, now) {
     const fade = Math.min(1, (g.inkUntil - now) / 600), px = (p.x + .5) * s, py = (p.y + .6) * s, grad = ctx.createRadialGradient(px, py, s * 1.4, px, py, s * 4.5);
     grad.addColorStop(0, "rgba(6,10,18,0)"); grad.addColorStop(1, `rgba(6,10,18,${.92 * fade})`);
     ctx.fillStyle = grad; ctx.fillRect(l * s, t * s, (r - l) * s, (b - t) * s);
+  }
+  { // the Sun Titan's dark over everything, and the Nova Lion's flame (sun-titan-render.ts)
+    const quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode);
+    if (!closeViewCapturing()) for (const e of g.enemies) if (e.kind === "sunTitan" && e.sunFx?.dark?.on && visibleInCamera(e, l, t, r, b, 12)) drawSunDark(ctx, e, s, now, { quiet });
+    if (!closeViewCapturing()) drawNovaFlame(ctx, novaFlameNow(g, now), s, now, quiet);
   }
   { // The Gloomvast's Dark (haunts.ts GLOOM_FINALE): the view darkened to a small light round the Wayfarer (one cached mask), then
     // its cold lights (decoys and itself, alike) and their warnings over the dark
@@ -3978,7 +3990,7 @@ export function render(ctx, g, w, h, now) {
     ctx.fillRect(0, 0, w, h);
   }
   { const quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode); // the Spinosaurus: its bite mark over the screen, and the Wayfarer's bleed icon with the still cure's ring (bleed.ts)
-    if (g.spinoBiteMark > 0) drawSpinoBiteOverlay(ctx, w, h, g.spinoBiteMark, quiet); if (g.save?.bleed?.left > 0) drawBleedIcon(ctx, w / 2 + s * .5 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); if (g.save?.apatoPoison?.stacks > 0) drawPoisonIcon(ctx, w / 2 + s * (g.save?.bleed?.left > 0 ? 1.05 : .5) + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); if (g.save?.machineQueen?.corrosion?.stacks > 0) drawCorrosionIcon(ctx, w / 2 - s * .5 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); /* the Machine Queen's armour corrosion, to the left of the bleed and the poison */ if (g.save?.kingCobra?.venom?.left > 0) drawVenomIcon(ctx, w / 2 - s * (g.save?.machineQueen?.corrosion?.stacks > 0 ? 1.05 : .5) + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); /* the King Cobra's venom */ if (g.cobraHypno?.left > 0) drawHypnoCue(ctx, w / 2 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.cobraHypno.left, g.cobraHypno.total, now, quiet); /* its gaze: mash to wake */ { const fz = (Number(g.player?.cobraFrozenUntil) || 0) - (g.lastUpdateNow || now); if (fz > 0) drawHuskFreeze(ctx, w / 2 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, fz / 1000); } }
+    if (g.spinoBiteMark > 0) drawSpinoBiteOverlay(ctx, w, h, g.spinoBiteMark, quiet); if (g.save?.bleed?.left > 0) drawBleedIcon(ctx, w / 2 + s * .5 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); if (g.save?.apatoPoison?.stacks > 0) drawPoisonIcon(ctx, w / 2 + s * (g.save?.bleed?.left > 0 ? 1.05 : .5) + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); if (g.save?.machineQueen?.corrosion?.stacks > 0) drawCorrosionIcon(ctx, w / 2 - s * .5 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); /* the Machine Queen's armour corrosion, to the left of the bleed and the poison */ if (g.save?.kingCobra?.venom?.left > 0) drawVenomIcon(ctx, w / 2 - s * (g.save?.machineQueen?.corrosion?.stacks > 0 ? 1.05 : .5) + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); /* the King Cobra's venom */ if (g.save?.sunTitan?.cripple) drawSunVoidIcon(ctx, w / 2 + s * 1.6 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.save, now, quiet); /* the Sun Titan's void (Cripple) */ if (g.cobraHypno?.left > 0) drawHypnoCue(ctx, w / 2 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, g.cobraHypno.left, g.cobraHypno.total, now, quiet); /* its gaze: mash to wake */ { const fz = (Number(g.player?.cobraFrozenUntil) || 0) - (g.lastUpdateNow || now); if (fz > 0) drawHuskFreeze(ctx, w / 2 + spinoShakeAt.x, h / 2 + s * .7 + spinoShakeAt.y, s, fz / 1000); } }
   if (!worldCapture && !closeViewCapturing()) { const doomed = !!g.fallDoomed?.(); drawLowHealth(ctx, g, w, h, now, doomed); if (doomed) drawFallDoom(ctx, g, w, h, now); } // LOW_HEALTH_EDGE yields to the fall cue (one red cue at a time). FALL_RESCUE: a fall that would kill where it lands pulses red at the edges (over the light and darkness)
   // Area label, plus the player's height wherever the map has levels (operator ask 2026-10-14).
   ctx.font = "12px monospace";

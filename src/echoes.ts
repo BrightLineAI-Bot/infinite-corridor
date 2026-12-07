@@ -9,6 +9,7 @@
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
 import { QUEEN_ECHO, queenEtch } from "./machine-queen.ts"; // the Machine Queen's Echo (Tim, 2026-12-04)
 import { COBRA_ECHO } from "./king-cobra.ts"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.ts"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
 import { MIMIC_ECHO } from "./mimic-eye.ts"; // the Mimic Eye's Echo (Tim, 2026-12-06)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { rng } from "./random.ts";
@@ -163,6 +164,10 @@ export const ECHOES = {
   // husk, cobraEchoTick lets it freeze the foes that touch it. Taken as every world beast's is: certain on the first kill, or on load.
   kingCobra: { name: "Shed Husk", cost: 2, trigger: "hurt", module: "cobraRecoil",
     text: `When you are hurt, ${COBRA_ECHO.chance}% of the time (at most once every ${COBRA_ECHO.cooldown} s) you take nothing: a husk of your skin falls away instead. It lies ${COBRA_ECHO.life} s (at most ${COBRA_ECHO.max} at once), and foes that touch it freeze (bosses and world beasts only after several touches).` },
+  // The Sun Titan (Tim, 2026-12-06): the Nova Lion, a persistent flamethrower. SUN_ECHO (sun-titan.ts); sun-titan-hooks.ts sunEchoTick pours
+  // it. Taken as every world beast's is: certain on the first kill, or on load for a Wayfarer who has slain it already.
+  sunTitan: { name: "Nova Lion", cost: 2, trigger: "move", module: "sunBreath",
+    text: `While you move, now and then (${SUN_ECHO.chance}% each second of moving, at most once every ${SUN_ECHO.cooldown} s) a lion's flame pours from you for ${SUN_ECHO.seconds} s. It turns after the nearest foe within ${SUN_ECHO.range} tiles, scorching everything in its cone and setting it burning.` },
   // The Mimic Eye (Tim, 2026-12-06): MIMIC_ECHO (mimic-eye.ts); mimic-eye-hooks.ts mimicEchoTool fires the other preset's tool after a
   // tool use is accepted. Taken as every world beast's is: certain on the first kill, or on load.
   mimicEye: { name: "Mimicry", cost: 2, trigger: "tool", module: "mimicTool",
@@ -273,7 +278,7 @@ export function echoDrop(save, enemy, guardian, n, certain = false) {
 export const VOID_ECHO = { cooldown: 4000, delay: 500, radius: 1, range: 5, damage: 1.1 };
 
 // ---------------------------------------------------------------- effects
-const echoDamage = (save) => 6 + Math.round(1.5 * (save.level || 1));
+export const echoDamage = (save) => 6 + Math.round(1.5 * (save.level || 1)); // exported for the Nova Lion (sun-titan-hooks.ts)
 function nearest(game, x, y, radius, skip = null) {
   return game.enemies.filter((e) => !e.dead && !e.untargetable && !unharmablePerson(e) && e !== skip && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius).sort((a, b) => Math.hypot(a.x + .5 - x, a.y + .45 - y) - Math.hypot(b.x + .5 - x, b.y + .45 - y));
 }

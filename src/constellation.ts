@@ -519,6 +519,7 @@ export function awaken(save, slot) {
 // An awakened tool: the Hammerfall claps (brawler-spells.ts HAMMER_CLAP), the Great Sweep freezes what its blades touch (great-sweep.ts SWEEP_FREEZE); every other tool fans its shots.
 function awakenedToolText(item, sentence = false) {
   if (rangedWeapon(item)?.brawlerTool === "great-sweep") return sentence ? "Whatever its blade touches now freezes (with Mirage of Blades, whatever the blades cut); bosses freeze after many touches." : "whatever its blade touches freezes (with Mirage of Blades, the blades too); bosses after many touches";
+  if (rangedWeapon(item)?.nunchaku) return sentence ? "Prismatic Burst: every third slash that lands implodes at the first foe it struck; linked with the Iron Fists, in its element with all three of the Chromatic statuses." : "Prismatic Burst: every third slash that lands implodes at its first foe (linked: every Chromatic status)"; // tool-nunchaku.ts NUNCHAKU.prismatic
   if (rangedWeapon(item)?.brawlerTool === "hammerfall") return sentence ? `Clap: ${HAMMER_CLAP.text}.` : `Clap: ${HAMMER_CLAP.text}`;
   if (rangedWeapon(item)?.cloudfront) return sentence ? "Your own cloud now rains: foes under it are Soaked (lightning chains farther and hits harder on them), puddles carry a bolt to every foe in them, and each tool press also sends a wave of water." : "Rain cloud: your own cloud rains and Soaks foes, puddles carry its bolts, and each tool press also sends a wave";
   return sentence ? "Every shot now fans into three." : "every shot fans into three";
