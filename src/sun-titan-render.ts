@@ -22,7 +22,7 @@ const A = SUN_ART;
 // Its drawn shape (presentation only; tiles at the Titan's own scale as a world beast, 1.89: 1.4 × the boss form's 1.35; `u` the drawing's
 // unit at that scale, in tiles; `lioness` hers at her own scale). `len` the body, `legs` their length, `depth` the chest's,
 // `orb` the head's radius, `flares` the corona's count and reach, `tail` its sweep, `ruff` the neck flares.
-export const SUN_SHAPE = Object.freeze({ base: 1.89, u: .8, lioness: .58, len: 2.5, legs: 1.0, depth: .9, waist: .62, haunch: .8, orb: .44, flares: 18, reach: .72, ruff: 7, tail: 1.5, stride: 9, lift: .16, smoke: 7, breathBlobs: 12 });
+export const SUN_SHAPE = Object.freeze({ base: 1.89, u: .8, lioness: .58, len: 2.5, legs: 1.0, depth: .9, waist: .62, haunch: .8, orb: .44, flares: 18, reach: .72, ruff: 10, tail: 1.5, stride: 9, lift: .16, smoke: 7, breathBlobs: 12 });
 const S = SUN_SHAPE;
 // The poses' body offsets (tiles; facing right): head forward/up, body drop, front and back leg spread, tail raise. Read by sunPoseAt.
 export const SUN_POSES = Object.freeze({
@@ -55,105 +55,202 @@ export const SUN_POSES = Object.freeze({
 const LIONESS_POSE = (e) => { const s = e.pack; if (!s?.attack) return "rest"; if (s.phase === "windup") return s.attack === "leapSlam" ? "pounceWind" : "biteWind"; return s.attack === "leapSlam" ? "pounce" : "bite"; };
 
 // ---------------------------------------------------------------- the body
-// Module-level scratch (nothing allocated per draw): the pose blended, the joints.
+// The drawing's frame (tiles of the unit `u`; facing right; y down; the ground at 0): high withers over a deep chest, a lean waist, a
+// round haunch; long legs jointed at the elbow and wrist (the knee and hock behind), solved to their paws; a neck that carries the head
+// high and forward. The lioness has the same frame, leaner and lower, and a red lioness head of her own (Tim, 2026-12-07) instead of a sun.
+// `back` the topline rump to withers, `under` the underline chest to buttock (the neck is laid between them from the head); `fore` and
+// `hind` the leg segments, `foreW` / `hindW` their widths at each joint and the paw; `top` / `throat` where the neck meets the head.
+export const SUN_FRAME = Object.freeze({
+  lion: Object.freeze({
+    back: [[-1.32, -1.42], [-1.22, -1.78], [-.85, -1.96], [-.3, -1.85], [.22, -1.9], [.62, -2.1]],
+    under: [[1.2, -1.52], [1.1, -1.12], [.72, -.97], [.2, -1.1], [-.35, -1.26], [-.78, -1.14], [-1.16, -1.16]],
+    shoulder: [.66, -1.5], hip: [-.9, -1.56], head: [1.45, -2.5], tail: [-1.22, -1.72], top: [-.2, -.2], throat: [.12, .26],
+    fore: [.6, .58, .14], hind: [.62, .58, .4], foreW: [.42, .3, .19, .19], hindW: [.56, .34, .18, .17], paw: [.22, .11], tailW: [.14, .07], tailLen: 1.5,
+    muscle: Object.freeze({ shoulder: [.62, -1.6, .46, .52], haunch: [-.86, -1.58, .5, .5] }),
+  }),
+  lioness: Object.freeze({
+    back: [[-1.16, -1.26], [-1.08, -1.52], [-.76, -1.63], [-.25, -1.53], [.25, -1.57], [.56, -1.7]],
+    under: [[.98, -1.3], [.92, -1.0], [.6, -.9], [.16, -1.0], [-.35, -1.1], [-.72, -1.0], [-1.02, -1.04]],
+    shoulder: [.56, -1.24], hip: [-.8, -1.3], head: [1.3, -1.86], tail: [-1.08, -1.5], top: [-.16, -.12], throat: [.08, .18],
+    fore: [.5, .5, .12], hind: [.52, .48, .34], foreW: [.32, .23, .14, .14], hindW: [.44, .27, .14, .13], paw: [.17, .085], tailW: [.1, .05], tailLen: 1.35,
+    muscle: Object.freeze({ shoulder: [.55, -1.32, .36, .4], haunch: [-.76, -1.34, .4, .4] }),
+  }),
+});
+// The lioness's head (Tim, 2026-12-07: a real lioness head, red, no mane; a deeper red toward a dark muzzle; a jaw that opens to bite).
+const LIONESS_HEAD = Object.freeze({ r: .299, muzzle: [.299, .081, .218, .149], jaw: [.23, .196, .196, .086], ear: .161, eye: [.092, -.057, .046], nose: [.437, .034, .063], eyeC: "#ffb02e",
+  red: "#c4261c", deep: "#8e1410", snout: "#5a0e0c", noseC: "#1c0606", tooth: "#f3e6c8" });
+
 const P = { hx: 0, hy: 0, drop: 0, front: 0, back: 0, tail: 0, head: 1 };
 function poseOf(name) { return SUN_POSES[name] || SUN_POSES.rest; }
 function blendPose(e, lioness) { const q = poseOf(lioness ? LIONESS_POSE(e) : (e.sunPose || "rest")); for (const k in P) P[k] = q[k]; return P; }
-const J = { sx: 0, sy: 0, hx: 0, hy: 0, cx: 0, cy: 0 }; // shoulder, hip, chest top (local, tiles)
-// A limb: hip or shoulder (x, y) to the paw, bent at the knee; `swing` its angle (radians), `bend` the knee's.
-// Drawn as a muscled upper leg (a wide stroke to the knee), the slimmer lower leg and a broad paw; `grow` widens every part (the outline).
-function limb(ctx, x, y, len, swing, bend, u, w, grow, col) {
-  const kx = x + Math.sin(swing) * len * .5, ky = y + Math.cos(swing) * len * .5, px = kx + Math.sin(swing + bend) * len * .5, py = ky + Math.cos(swing + bend) * len * .5;
-  ctx.strokeStyle = col; ctx.fillStyle = col;
-  ctx.lineWidth = w * .78 + grow; ctx.beginPath(); ctx.moveTo(kx * u, ky * u); ctx.lineTo(px * u, py * u); ctx.stroke();
-  ctx.lineWidth = w * 1.45 + grow; ctx.beginPath(); ctx.moveTo(x * u, (y - .12) * u); ctx.lineTo((x + (kx - x) * .55) * u, (y + (ky - y) * .55) * u); ctx.stroke();
-  ctx.lineWidth = w * 1.05 + grow; ctx.beginPath(); ctx.moveTo((x + (kx - x) * .5) * u, (y + (ky - y) * .5) * u); ctx.lineTo(kx * u, ky * u); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse((px + .07) * u, (py - .02) * u, w * .8 + grow / 2, w * .45 + grow / 2, 0, 0, TAU); ctx.fill();
-}
-// The torso: a deep chest, a tucked waist, a round haunch (local tiles; facing right; y up negative).
-function torsoPath(ctx, u, top, drop) {
-  const L = S.len / 2, t = top + drop;
-  ctx.moveTo(-L * u, (t + .15) * u);
-  ctx.bezierCurveTo(-L * u, (t - .42) * u, (-L * .5) * u, (t - .48) * u, 0, (t - .44) * u); // the back, over the haunch
-  ctx.bezierCurveTo((L * .4) * u, (t - .46) * u, (L * .8) * u, (t - .78) * u, (L * 1.05) * u, (t - .3) * u); // the withers, high, up to the neck
-  ctx.bezierCurveTo((L * 1.12) * u, (t + .25) * u, (L * .9) * u, (t + S.depth - .1) * u, (L * .6) * u, (t + S.depth - .12) * u); // the chest
-  ctx.bezierCurveTo((L * .2) * u, (t + S.depth - .05) * u, (-L * .1) * u, (t + S.waist) * u, (-L * .45) * u, (t + S.haunch - .05) * u); // the belly, tucked
-  ctx.bezierCurveTo((-L * .85) * u, (t + S.haunch + .05) * u, (-L * 1.05) * u, (t + .55) * u, -L * u, (t + .15) * u); // the haunch
+// Module scratch (nothing allocated per draw): the torso outline's points, the legs' joints.
+const PTS = new Float64Array(64); let NPT = 0;
+const LEG = new Float64Array(16), JNT = new Float64Array(2), HEAD = { x: 0, y: 0 }, TAILP = new Float64Array(20), TIP = { x: 0, y: 0 };
+const push = (x, y) => { PTS[NPT * 2] = x; PTS[NPT * 2 + 1] = y; NPT++; };
+// A closed smooth curve through PTS (Catmull-Rom as Béziers), in units of u.
+function smoothClosed(ctx, u) {
+  const n = NPT, X = (i) => PTS[((i + n) % n) * 2] * u, Y = (i) => PTS[((i + n) % n) * 2 + 1] * u;
+  ctx.moveTo(X(0), Y(0));
+  for (let i = 0; i < n; i++) ctx.bezierCurveTo(X(i) + (X(i + 1) - X(i - 1)) / 6, Y(i) + (Y(i + 1) - Y(i - 1)) / 6, X(i + 1) - (X(i + 2) - X(i)) / 6, Y(i + 1) - (Y(i + 2) - Y(i)) / 6, X(i + 1), Y(i + 1));
   ctx.closePath();
 }
-// The neck: from the withers up to where the orb sits.
-function neckPath(ctx, u, top, drop, hx, hy) {
-  const L = S.len / 2, t = top + drop, nx = L * 1.05 + .3 + hx, ny = t - .65 + hy;
-  ctx.moveTo((L * .55) * u, (t - .3) * u); ctx.quadraticCurveTo((L * .95) * u, (t - .75) * u, nx * u, (ny - .15) * u);
-  ctx.lineTo((nx + .2) * u, (ny + .3) * u); ctx.quadraticCurveTo((L * 1.1) * u, (t + .35) * u, (L * .75) * u, (t + .45) * u); ctx.closePath();
-  J.hx = nx + .12; J.hy = ny;
+// The torso and neck as one outline: the topline, up the neck's crest to the head, down the throat, the underline back to the rump.
+function torsoPoints(F, dy, hx, hy) {
+  NPT = 0; for (const p of F.back) push(p[0], p[1] + dy);
+  const w = F.back[F.back.length - 1], tx = hx + F.top[0], ty = hy + F.top[1], bx = hx + F.throat[0], by = hy + F.throat[1], c = F.under[0];
+  push(w[0] + (tx - w[0]) * .5, w[1] + dy + (ty - w[1] - dy) * .5 - .06); push(tx, ty); push(bx, by); push((bx + c[0]) / 2 + .05, (by + c[1] + dy) / 2);
+  for (const p of F.under) push(p[0], p[1] + dy);
 }
-// The tail: a curve from the rump; `raise` (-1 swept forward low .. 1 coiled high).
-const T = { x: 0, y: 0 };
-function tailPath(ctx, u, top, drop, raise, sway) {
-  const L = S.len / 2, t = top + drop, x0 = -L * .95, y0 = t - .05, tl = S.tail;
-  const mx = x0 - tl * .55, my = y0 + .5 - raise * .5 + sway * .1, ex = x0 - tl * (.85 - Math.max(0, -raise) * .4) + Math.max(0, -raise) * tl * 1.2, ey = y0 - .25 - raise * .75 + sway * .15;
-  ctx.moveTo(x0 * u, y0 * u); ctx.quadraticCurveTo(mx * u, my * u, ex * u, ey * u); T.x = ex; T.y = ey;
+// Two-bone IK in the drawing's plane: from (ax, ay) to (bx, by) with segments l1, l2; `pole` +1 bends the joint back, -1 forward.
+function ik(ax, ay, bx, by, l1, l2, pole) {
+  let dx = bx - ax, dy = by - ay; const raw = Math.hypot(dx, dy) || 1e-6, d = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, raw)); dx /= raw; dy /= raw;
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  JNT[0] = ax + dx * a - dy * h * pole; JNT[1] = ay + dy * a + dx * h * pole;
+}
+// A leg's joints into LEG (top, middle joint, low joint, paw: x, y each). Forelegs bend the elbow back, hind legs the knee forward.
+function legJoints(F, hind, x, y, px, py) {
+  const L = hind ? F.hind : F.fore, lx = px + (hind ? -.16 : -.04), ly = py - L[2];
+  ik(x, y, lx, ly, L[0], L[1], hind ? -1 : 1);
+  LEG[0] = x; LEG[1] = y; LEG[2] = JNT[0]; LEG[3] = JNT[1]; LEG[4] = lx; LEG[5] = ly; LEG[6] = px; LEG[7] = py;
+}
+// The leg as one tapered shape: offsets either side of the joints, round at each joint, and the paw.
+function legShape(ctx, F, hind, u, grow) {
+  const W = hind ? F.hindW : F.foreW, g = grow / u;
+  ctx.beginPath();
+  for (let side = 0; side < 2; side++) {
+    for (let k = 0; k < 4; k++) { const i = side ? 3 - k : k, i0 = Math.max(0, i - 1), i1 = Math.min(3, i + 1);
+      let dx = LEG[i1 * 2] - LEG[i0 * 2], dy = LEG[i1 * 2 + 1] - LEG[i0 * 2 + 1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const w = W[i] / 2 + g, sx = -dy * w * (side ? -1 : 1), sy = dx * w * (side ? -1 : 1);
+      if (!side && !k) ctx.moveTo((LEG[i * 2] + sx) * u, (LEG[i * 2 + 1] + sy) * u); else ctx.lineTo((LEG[i * 2] + sx) * u, (LEG[i * 2 + 1] + sy) * u); }
+  }
+  ctx.closePath(); ctx.fill(); ctx.beginPath(); // (each part filled on its own: windings never cancel)
+  for (let i = 1; i < 3; i++) { ctx.moveTo((LEG[i * 2] + W[i] / 2 + g) * u, LEG[i * 2 + 1] * u); ctx.arc(LEG[i * 2] * u, LEG[i * 2 + 1] * u, (W[i] / 2 + g) * u, 0, TAU); }
+  const pw = F.paw; ctx.moveTo((LEG[6] + .06 + pw[0] + g) * u, (LEG[7] - pw[1]) * u); ctx.ellipse((LEG[6] + .06) * u, (LEG[7] - pw[1]) * u, (pw[0] + g) * u, (pw[1] + g) * u, 0, 0, TAU);
+}
+// The tail as a tapered shape through a quadratic from its root, raised (1: coiled high) or swept low and forward (-1); TIP is its end.
+function tailShape(ctx, F, u, dy, raise, sway, dead, grow) {
+  const x0 = F.tail[0], y0 = F.tail[1] + dy, tl = F.tailLen, g = grow / u;
+  let mx = x0 - tl * .55, my = y0 + .5 - raise * .5 + sway * .1, ex = x0 - tl * (.85 - Math.max(0, -raise) * .4) + Math.max(0, -raise) * tl * 1.2, ey = y0 - .25 - raise * .75 + sway * .15;
+  if (dead) { mx = x0 - tl * .5; my = -.12; ex = x0 - tl * 1.05; ey = -.1; }
+  const n = 9; for (let i = 0; i <= n; i++) { const k = i / n, a = (1 - k) * (1 - k), b = 2 * (1 - k) * k, c = k * k; TAILP[i * 2] = a * x0 + b * mx + c * ex; TAILP[i * 2 + 1] = a * y0 + b * my + c * ey; }
+  TIP.x = ex; TIP.y = ey;
+  ctx.beginPath();
+  for (let side = 0; side < 2; side++) for (let k = 0; k <= n; k++) { const i = side ? n - k : k, i0 = Math.max(0, i - 1), i1 = Math.min(n, i + 1);
+    let dx = TAILP[i1 * 2] - TAILP[i0 * 2], ddy = TAILP[i1 * 2 + 1] - TAILP[i0 * 2 + 1]; const l = Math.hypot(dx, ddy) || 1; dx /= l; ddy /= l;
+    const w = (F.tailW[0] + (F.tailW[1] - F.tailW[0]) * i / n) / 2 + g, sg = side ? -1 : 1;
+    if (!side && !k) ctx.moveTo((TAILP[i * 2] - ddy * w * sg) * u, (TAILP[i * 2 + 1] + dx * w * sg) * u); else ctx.lineTo((TAILP[i * 2] - ddy * w * sg) * u, (TAILP[i * 2 + 1] + dx * w * sg) * u); }
+  ctx.closePath();
+}
+// The lioness's head at (x, y) (unit u, facing right): skull, ears, muzzle, the jaw open by `bite` (0..1). `grow` the outline pass.
+function lionessHeadShape(ctx, x, y, u, bite, grow) {
+  const H = LIONESS_HEAD, g = grow / u, r = H.r + g, m = H.muzzle, j = H.jaw;
+  ctx.beginPath();
+  ctx.moveTo((x + r) * u, y * u); ctx.arc(x * u, y * u, r * u, 0, TAU);
+  for (let q = 0; q < 2; q++) { const ex = q ? .06 : -.1, k = q ? .9 : 1; const bx = x + ex, by = y - H.r * .8; ctx.moveTo((bx - .09 * k - g) * u, (by + .04) * u); ctx.lineTo((bx - .02) * u, (by - H.ear * k - g * 1.5) * u); ctx.lineTo((bx + .08 * k + g) * u, (by + .05) * u); ctx.closePath(); }
+  ctx.moveTo((x + m[0] + m[2] + g) * u, (y + m[1]) * u); ctx.ellipse((x + m[0]) * u, (y + m[1]) * u, (m[2] + g) * u, (m[3] + g) * u, -.12, 0, TAU);
+  const ja = bite * .55; ctx.moveTo((x + .02) * u, (y + j[1] * .6) * u); ctx.ellipse((x + j[0] * Math.cos(ja)) * u, (y + j[1] + j[0] * Math.sin(ja) * .9) * u, (j[2] + g) * u, (j[3] + g) * u, ja, 0, TAU);
+}
+function drawLionessHead(ctx, x, y, u, bite, ow, dead, voidK) {
+  const H = LIONESS_HEAD, m = H.muzzle, j = H.jaw, ja = bite * .55;
+  ctx.fillStyle = A.outline; lionessHeadShape(ctx, x, y, u, bite, ow); ctx.fill();
+  if (bite > .2) { ctx.fillStyle = "#2a0606"; ctx.beginPath(); ctx.ellipse((x + .26) * u, (y + .15 + bite * .06) * u, .13 * u, (.04 + bite * .07) * u, ja * .5, 0, TAU); ctx.fill(); } // the open mouth
+  const gr = ctx.createRadialGradient((x - .05) * u, (y - .08) * u, .02 * u, (x + .1) * u, y * u, .5 * u); gr.addColorStop(0, "#e2402c"); gr.addColorStop(.55, H.red); gr.addColorStop(1, H.deep);
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x * u, y * u, H.r * u, 0, TAU); ctx.fill();
+  for (let q = 0; q < 2; q++) { const ex = q ? .06 : -.1, k = q ? .9 : 1; const bx = x + ex, by = y - H.r * .8; ctx.fillStyle = k < 1 ? H.red : H.deep; ctx.beginPath(); ctx.moveTo((bx - .09 * k) * u, (by + .04) * u); ctx.lineTo((bx - .02) * u, (by - H.ear * k) * u); ctx.lineTo((bx + .08 * k) * u, (by + .05) * u); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = H.deep; ctx.beginPath(); ctx.ellipse((x + j[0] * Math.cos(ja)) * u, (y + j[1] + j[0] * Math.sin(ja) * .9) * u, j[2] * u, j[3] * u, ja, 0, TAU); ctx.fill();
+  if (bite > .2) { ctx.fillStyle = H.tooth; ctx.beginPath(); ctx.moveTo((x + .3) * u, (y + .14) * u); ctx.lineTo((x + .33) * u, (y + .22) * u); ctx.lineTo((x + .36) * u, (y + .14) * u); ctx.fill(); }
+  const mg = ctx.createLinearGradient((x + .1) * u, 0, (x + .42) * u, 0); mg.addColorStop(0, H.red); mg.addColorStop(1, H.snout);
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse((x + m[0]) * u, (y + m[1]) * u, m[2] * u, m[3] * u, -.12, 0, TAU); ctx.fill();
+  ctx.fillStyle = H.noseC; ctx.beginPath(); ctx.ellipse((x + H.nose[0]) * u, (y + H.nose[1]) * u, H.nose[2] * u, H.nose[2] * .75 * u, 0, 0, TAU); ctx.fill();
+  if (!dead) { ctx.fillStyle = H.eyeC; ctx.beginPath(); ctx.ellipse((x + H.eye[0]) * u, (y + H.eye[1]) * u, H.eye[2] * u, H.eye[2] * .6 * u, -.2, 0, TAU); ctx.fill(); }
+  else { ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo((x + H.eye[0] - .04) * u, (y + H.eye[1]) * u); ctx.lineTo((x + H.eye[0] + .04) * u, (y + H.eye[1]) * u); ctx.stroke(); }
+  if (voidK > 0) { ctx.globalAlpha *= .35 * voidK; ctx.fillStyle = A.voidInk + "1)"; ctx.beginPath(); ctx.arc((x - .06) * u, (y - .04) * u, H.r * .9 * u, Math.PI, TAU); ctx.fill(); }
+}
+// A colour between two #rrggbb colours (the legs darkening with the void). A short string per call: only while void-touched.
+const VOID_LEG = "#1a0c22";
+function mixHex(a, b, k) { if (!(k > 0)) return a; k = Math.min(1, k); const c = (i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, "0"); return "#" + c(1) + c(3) + c(5); }
+function legGrad(ctx, u, top, bot, c0, c1) { const g = ctx.createLinearGradient(0, top * u, 0, bot * u); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
+// The legs' state for one draw (set by drawSunTitan; module scratch), the paw's place (PAW), and one leg drawn.
+const LS = { F: null, dead: false, inAir: false, front: 0, back: 0, move: 0, cyc: 0, sx: 0, sy: 0, hx: 0, hy: 0, u: 1 }, PAW = new Float64Array(2);
+// The paws: planted under the shoulder and hip, spread by the pose, striding while it walks; in the air reaching and trailing; dead, sprawled.
+function pawAt(hind, near) {
+  const F = LS.F, ph = LS.cyc + (hind ? Math.PI : 0) + (near ? 0 : Math.PI * .5), st = Math.sin(ph) * .32 * LS.move, lift = Math.max(0, Math.cos(ph)) * .16 * LS.move;
+  if (LS.dead) { PAW[0] = hind ? LS.hx - .95 - (near ? 0 : .25) : LS.sx + .95 + (near ? 0 : .25); PAW[1] = -.08; return; }
+  if (LS.inAir) { const L = hind ? F.hind : F.fore, reach = L[0] + L[1] + L[2];
+    if (hind) { PAW[0] = LS.hx - .25 + Math.min(0, LS.back) * .9 - (near ? 0 : .12); PAW[1] = LS.hy + reach * .72; } else { PAW[0] = LS.sx + .2 + Math.max(0, LS.front) * .8 + (near ? 0 : .1); PAW[1] = LS.sy + reach * .7; } return; }
+  if (hind) PAW[0] = LS.hx + .06 + LS.back * .7 - st - (near ? 0 : .14); else PAW[0] = LS.sx + .04 + LS.front * .7 + st + (near ? 0 : .12); PAW[1] = -lift;
+}
+function drawLeg(ctx, hind, near, grow, col) {
+  pawAt(hind, near); legJoints(LS.F, hind, hind ? LS.hx + (near ? 0 : .08) : LS.sx - (near ? 0 : .06), hind ? LS.hy : LS.sy, PAW[0], PAW[1]); ctx.fillStyle = col; legShape(ctx, LS.F, hind, LS.u, grow); ctx.fill();
 }
 // Draws the lion (or a lioness). Returns true.
 export function drawSunTitan(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   if (e.sunHidden && !e.dead) return true; // in its dark: nothing but the dark (drawSunDark)
-  const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), lioness = e.kind !== "sunTitan";
+  const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), lioness = e.kind !== "sunTitan", F = lioness ? SUN_FRAME.lioness : SUN_FRAME.lion;
   const fade = e.fleeFade != null ? Math.max(0, Math.min(1, e.fleeFade)) : 1, dead = !!e.dead, t = reduce ? 0 : now / 1000;
   const scale = lioness ? (Number(e.scale) || 1) * S.lioness : (Number(e.scale) || S.base) / S.base, u = s * scale * S.u, f = (e.facingX ?? 1) < 0 ? -1 : 1;
-  const air = (Number(e.sunAir) || 0) * s, gx = (e.x + .5 + ox) * s, gy = (e.y + .72 + oy) * s, comet = lioness ? 0 : Math.max(0, Math.min(1, Number(e.sunComet) || 0));
-  const voidK = lioness ? .75 : e.sunVoidMax > 0 ? Math.max(0, Math.min(1, (Number(e.sunVoid) || 0) / e.sunVoidMax * 1.6)) : 0;
-  const glow = lioness ? .35 : Math.max(0, Math.min(1.2, Number(e.sunGlow) || 0)), stun = Math.max(0, Math.min(1, Number(e.poiseBreak) || 0));
+  const air = dead ? 0 : (Number(e.sunAir) || 0) * s, gx = (e.x + .5 + ox) * s, gy = (e.y + .72 + oy) * s, comet = lioness || dead ? 0 : Math.max(0, Math.min(1, Number(e.sunComet) || 0));
+  const voidK = lioness ? .8 : e.sunVoidMax > 0 ? Math.max(0, Math.min(1, (Number(e.sunVoid) || 0) / e.sunVoidMax * 1.6)) : 0;
+  const glow = lioness ? 0 : Math.max(0, Math.min(1.2, Number(e.sunGlow) || 0)), stun = Math.max(0, Math.min(1, Number(e.poiseBreak) || 0));
   // its shadow on the ground (stays down while it leaps)
-  ctx.save(); ctx.globalAlpha = .28 * fade * (1 - comet * .5); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(gx, gy, S.len * .62 * u / Math.max(1, 1 + air / s * .25), .3 * u, 0, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = .28 * fade * (1 - comet * .5); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(gx + (dead ? f * .2 * u : 0), gy, S.len * (dead ? .78 : .62) * u / Math.max(1, 1 + air / s * .25), .3 * u, 0, 0, TAU); ctx.fill(); ctx.restore();
   if (comet > 0) drawComet(ctx, e, gx, gy - air - 1.4 * u, u, comet, t, fade);
   if (comet >= .98) return true;
-  const pose = blendPose(e, lioness), move = Math.max(0, Math.min(1, Number(e.sunMove) || 0)), stride = reduce ? 0 : Math.sin(t * S.stride * (.6 + .6 * move)) * move;
-  const breathe = reduce ? 0 : Math.sin(t * 2.1) * .03, top = -(S.legs + S.depth) - breathe, drop = dead ? .9 : pose.drop, sway = reduce ? 0 : Math.sin(t * 1.7);
+  const pose = blendPose(e, lioness), move = dead ? 0 : Math.max(0, Math.min(1, Number(e.sunMove) || 0)), cyc = reduce ? 0 : t * S.stride * (.6 + .6 * move);
+  const breathe = reduce || dead ? 0 : Math.sin(t * 2.1) * .025, sway = reduce || dead ? 0 : Math.sin(t * 1.7);
+  // the body's lift (drop lowers it; dead it lies on the ground) and the head's place
+  const dy = dead ? .78 : pose.drop * .5 + breathe;
+  if (dead) { HEAD.x = F.head[0] + .45; HEAD.y = lioness ? -LIONESS_HEAD.r - .02 : -S.orb * .9 - .02; }
+  else { HEAD.x = F.head[0] + pose.hx * .9; HEAD.y = F.head[1] + pose.hy * .9 + dy * .8; }
+  const bite = lioness ? (dead ? .25 : (e.pack?.attack && e.pack.phase !== "windup" ? 1 : 0)) : 0;
   ctx.save(); ctx.translate(gx, gy - air); if (stun > 0 && !reduce && !dead) ctx.rotate(Math.sin(t * 7) * .05 * stun);
-  if (!lioness && e.sunTwist && !reduce) ctx.rotate(e.sunTwist * .35 * f);
+  if (!lioness && e.sunTwist && !reduce && !dead) ctx.rotate(e.sunTwist * .35 * f);
   ctx.scale(f, 1); ctx.globalAlpha = fade * (1 - comet);
-  const L = S.len / 2, lj = S.legs, tBody = top + drop, shY = tBody + .35, hipY = tBody + .4, bentFront = pose.front, bentBack = pose.back;
-  const lw = .24 * u, ow = Math.max(2, u * .07);
-  // the limbs' swings: far pair (darker, behind), near pair; a walking stride when it moves, the pose's spread otherwise
-  const far = (grow, col) => { limb(ctx, L * .62, shY, lj * (dead ? .7 : 1), bentFront * .9 - stride * .45, dead ? 1.2 : -.25 - bentFront * .2, u, lw, grow, col); limb(ctx, -L * .7, hipY, lj, bentBack * .9 + stride * .45, dead ? -1.2 : .45 + Math.max(0, -bentBack) * .3, u, lw, grow, col); };
-  const near = (grow, col) => { limb(ctx, L * .5, shY, lj * (dead ? .7 : 1), bentFront - stride * -.45, dead ? 1.1 : -.2 - bentFront * .25, u, lw, grow, col); limb(ctx, -L * .8, hipY, lj, bentBack + stride * -.45, dead ? -1.1 : .5 + Math.max(0, -bentBack) * .3, u, lw, grow, col); };
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  // 1. the outline: every part stroked wide in the outline colour
-  far(ow * 2, A.outline); near(ow * 2, A.outline);
-  ctx.strokeStyle = A.outline; ctx.fillStyle = A.outline;
-  ctx.beginPath(); tailPath(ctx, u, top, drop, pose.tail + (Number(e.sunTail) || 0) * -1.6, sway); ctx.lineWidth = .16 * u + ow * 2; ctx.stroke();
-  ctx.beginPath(); torsoPath(ctx, u, top, drop); ctx.lineWidth = ow * 2; ctx.stroke(); ctx.fill();
-  ctx.beginPath(); neckPath(ctx, u, top, drop, pose.hx, pose.hy); ctx.stroke(); ctx.fill();
-  // 2. the fills, back to front: far legs, tail, body, neck, near legs
-  far(0, A.goldFar);
-  ctx.beginPath(); tailPath(ctx, u, top, drop, pose.tail + (Number(e.sunTail) || 0) * -1.6, sway); ctx.lineWidth = .16 * u; ctx.strokeStyle = A.gold; ctx.stroke();
-  ctx.fillStyle = A.gold; ctx.beginPath(); torsoPath(ctx, u, top, drop); ctx.fill();
-  ctx.beginPath(); neckPath(ctx, u, top, drop, pose.hx, pose.hy); ctx.fill();
-  near(0, A.gold);
-  // the near legs' red paws and their shade (the lower leg a deeper gold)
-  ctx.globalAlpha = fade * (1 - comet) * .8; near(-lw * .62, A.goldDeep); ctx.globalAlpha = fade * (1 - comet);
-  // shading inside the silhouette: the belly's light, the back's depth, the red along the spine and the flank's flame marks
-  ctx.save(); ctx.beginPath(); torsoPath(ctx, u, top, drop); ctx.clip();
-  ctx.fillStyle = A.belly; ctx.globalAlpha *= .55; ctx.beginPath(); ctx.ellipse(L * .15 * u, (tBody + S.depth * .78) * u, L * .8 * u, .2 * u, 0, 0, TAU); ctx.fill();
-  ctx.globalAlpha = fade * (1 - comet) * .5; ctx.fillStyle = A.goldDeep; ctx.beginPath(); ctx.ellipse(-L * .55 * u, (tBody + .25) * u, L * .5 * u, .45 * u, 0, 0, TAU); ctx.fill();
-  ctx.globalAlpha = fade * (1 - comet) * .85; ctx.strokeStyle = A.red; ctx.lineWidth = .09 * u; ctx.beginPath(); ctx.moveTo(-L * .95 * u, (tBody - .3) * u); ctx.bezierCurveTo(-L * .4 * u, (tBody - .5) * u, L * .4 * u, (tBody - .42) * u, L * .95 * u, (tBody - .55) * u); ctx.stroke();
-  ctx.fillStyle = A.red; for (let i = 0; i < 3; i++) { const x = (-L * .2 + i * .34) * u, y = (tBody - .2 + i * .04) * u, h = (.42 - i * .06) * u; // flame licks up the flank
-    ctx.beginPath(); ctx.moveTo(x - .09 * u, y + h); ctx.quadraticCurveTo(x - .1 * u, y + h * .3, x - .02 * u, y); ctx.quadraticCurveTo(x + .03 * u, y + h * .45, x + .09 * u, y + h); ctx.closePath(); ctx.fill(); }
-  if (voidK > 0) { const g = ctx.createLinearGradient(0, (tBody - .6) * u, 0, (tBody + S.depth) * u); g.addColorStop(0, A.voidInk + (.85 * voidK) + ")"); g.addColorStop(1, A.voidInk + (.25 * voidK) + ")");
-    ctx.globalAlpha = fade * (1 - comet); ctx.fillStyle = g; ctx.fillRect(-L * 1.3 * u, (tBody - 1) * u, L * 2.6 * u, (S.depth + 1.2) * u); }
+  const ow = Math.max(1.5, u * .065), sx = F.shoulder[0], sy = F.shoulder[1] + dy, hx = F.hip[0], hy = F.hip[1] + dy, inAir = air > s * .05;
+  // the paws: planted under the shoulder and hip, spread by the pose, striding while it walks; in the air, reaching and trailing
+  LS.F = F; LS.dead = dead; LS.inAir = inAir; LS.front = pose.front; LS.back = pose.back; LS.move = move; LS.cyc = cyc; LS.sx = sx; LS.sy = sy; LS.hx = hx; LS.hy = hy; LS.u = u;
+  const leg = drawLeg;
+  const raise = dead ? 0 : pose.tail + (Number(e.sunTail) || 0) * -1.6;
+  // 1. the outline: every part filled a little larger in the outline colour (one seamless silhouette)
+  for (let q = 0; q < 2; q++) { leg(ctx, q === 1, false, ow, A.outline); leg(ctx, q === 1, true, ow, A.outline); }
+  tailShape(ctx, F, u, dy, raise, sway, dead, ow); ctx.fillStyle = A.outline; ctx.fill();
+  torsoPoints(F, dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u); ctx.strokeStyle = A.outline; ctx.lineWidth = ow * 2; ctx.lineJoin = "round"; ctx.stroke(); ctx.fillStyle = A.outline; ctx.fill();
+  // 2. the far legs (in shadow), the tail, the body, the near legs
+    leg(ctx, false, false, 0, legGrad(ctx, u, sy, 0, mixHex(A.goldDeep, VOID_LEG, voidK * .6), mixHex(A.goldFar, VOID_LEG, voidK * .5))); leg(ctx, true, false, 0, legGrad(ctx, u, hy, 0, mixHex(A.goldDeep, VOID_LEG, voidK * .6), mixHex(A.goldFar, VOID_LEG, voidK * .5)));
+  leg(ctx, false, true, 0, legGrad(ctx, u, sy, 0, mixHex(A.gold, VOID_LEG, voidK * .55), mixHex(A.goldDeep, VOID_LEG, voidK * .45))); leg(ctx, true, true, 0, legGrad(ctx, u, hy, 0, mixHex(A.gold, VOID_LEG, voidK * .55), mixHex(A.goldDeep, VOID_LEG, voidK * .45))); // the near legs: the body over their tops (one seamless shape)
+  tailShape(ctx, F, u, dy, raise, sway, dead, 0); { const g = ctx.createLinearGradient(F.tail[0] * u, 0, TIP.x * u, 0); g.addColorStop(0, A.gold); g.addColorStop(.65, A.goldDeep); g.addColorStop(1, A.red); ctx.fillStyle = g; } ctx.fill();
+  torsoPoints(F, dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u);
+  { const top = F.back[2][1] + dy, bot = F.under[2][1] + dy, g = ctx.createLinearGradient(0, top * u, 0, bot * u); g.addColorStop(0, A.goldDeep); g.addColorStop(.3, A.gold); g.addColorStop(.7, A.gold); g.addColorStop(1, A.belly); ctx.fillStyle = g; } ctx.fill();
+  // shading inside the body: the red along its topline, the shoulder's and haunch's muscle, the flank's flame marks, its shade underneath
+  ctx.save(); ctx.clip();
+  const al = ctx.globalAlpha, M = F.muscle;
+  ctx.globalAlpha = al * .85; ctx.fillStyle = A.red; ctx.beginPath(); NPT = 0; for (const p of F.back) push(p[0], p[1] + dy - .02); for (let i = F.back.length - 1; i >= 0; i--) push(F.back[i][0], F.back[i][1] + dy + (lioness ? .07 : .1));
+  smoothClosed(ctx, u); ctx.fill();
+  for (let q = 0; q < 2; q++) { const m = q ? M.haunch : M.shoulder, mx = m[0], my = m[1] + dy, g = ctx.createRadialGradient((mx - .08) * u, (my - .12) * u, .05 * u, mx * u, my * u, m[2] * 1.2 * u);
+    g.addColorStop(0, "rgba(255,236,160,.55)"); g.addColorStop(.7, "rgba(248,211,110,.12)"); g.addColorStop(1, "rgba(140,80,20,.28)"); ctx.globalAlpha = al; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(mx * u, my * u, m[2] * u, m[3] * u, 0, 0, TAU); ctx.fill(); }
+  { const g = ctx.createLinearGradient(0, (F.under[2][1] + dy - .25) * u, 0, (F.under[2][1] + dy) * u); g.addColorStop(0, "rgba(120,60,10,0)"); g.addColorStop(1, "rgba(120,60,10,.3)"); ctx.fillStyle = g; ctx.fillRect(-1.6 * u, (F.under[2][1] + dy - .3) * u, 3.2 * u, .4 * u); }
+  if (!lioness) { ctx.globalAlpha = al * .9; ctx.fillStyle = A.red; for (let i = 0; i < 3; i++) { const x = -.3 + i * .3, y = -1.7 + dy + i * .03, h = .42 - i * .06; // flame licks up the flank
+      ctx.beginPath(); ctx.moveTo((x - .08) * u, (y + h) * u); ctx.quadraticCurveTo((x - .1) * u, (y + h * .3) * u, (x - .02) * u, y * u); ctx.quadraticCurveTo((x + .03) * u, (y + h * .45) * u, (x + .08) * u, (y + h) * u); ctx.closePath(); ctx.fill(); } }
+  if (voidK > 0) { const g = ctx.createLinearGradient(0, (F.back[2][1] + dy - .1) * u, 0, (F.under[2][1] + dy) * u); g.addColorStop(0, A.voidInk + (.9 * voidK) + ")"); g.addColorStop(.6, A.voidInk + (.45 * voidK) + ")"); g.addColorStop(1, A.voidInk + (.12 * voidK) + ")");
+    ctx.globalAlpha = al; ctx.fillStyle = g; ctx.fillRect(-1.6 * u, -2.8 * u, 3.6 * u, 2.8 * u); }
+  if (lioness) { const g = ctx.createRadialGradient(HEAD.x * u, HEAD.y * u, .1 * u, HEAD.x * u, HEAD.y * u, .75 * u); g.addColorStop(0, "rgba(196,38,28,.95)"); g.addColorStop(1, "rgba(196,38,28,0)"); // the gold neck reddening into her red head
+    ctx.globalAlpha = al; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(HEAD.x * u, HEAD.y * u, .75 * u, 0, TAU); ctx.fill(); }
   ctx.restore();
+  // the neck's ruff: flames along its crest up into the corona (the lion only)
+  if (!lioness) { const w = F.back[F.back.length - 1], n = S.ruff, tx = HEAD.x + F.top[0], ty = HEAD.y + F.top[1];
+    for (let i = 0; i < n; i++) { const k = (i + .5) / n, x = w[0] + (tx - w[0]) * k, y = w[1] + dy + (ty - w[1] - dy) * k, len = (.3 + .3 * k) * (dead ? .5 : 1 + (reduce ? 0 : .12 * Math.sin(t * 6 + i * 1.9))), a = -2.3 + k * .4;
+      ctx.fillStyle = i % 2 ? A.coronaGold : A.coronaRed; ctx.globalAlpha = fade * (dead ? .5 : 1); ctx.beginPath(); ctx.moveTo((x - .07) * u, (y + .05) * u); ctx.quadraticCurveTo((x + Math.cos(a) * len * .5 + .03) * u, (y + Math.sin(a) * len * .5) * u, (x + Math.cos(a) * len) * u, (y + Math.sin(a) * len) * u); ctx.quadraticCurveTo((x + .04) * u, (y - .05) * u, (x + .09) * u, (y + .06) * u); ctx.closePath(); ctx.fill(); } ctx.globalAlpha = fade * (1 - comet); }
   // the tail's burning tuft
-  ctx.beginPath(); tailPath(ctx, u, top, drop, pose.tail + (Number(e.sunTail) || 0) * -1.6, sway);
-  flameTuft(ctx, T.x * u, T.y * u, (lioness ? .22 : .32) * u, t, dead ? .3 : 1);
+  flameTuft(ctx, TIP.x * u, TIP.y * u, (lioness ? .2 : .32) * u, t, dead ? .35 : 1);
+  if (lioness) drawLionessHead(ctx, HEAD.x, HEAD.y, u, bite, ow, dead, voidK);
   // void smoke rising off the back
-  if (voidK > 0 && !reduce) smoke(ctx, u, tBody, t, voidK * fade, e.id);
+  if (voidK > 0 && !reduce && !dead) smoke(ctx, u, F.back[2][1] + dy + .3, t, voidK * fade, e.id);
   ctx.restore();
-  // the head: the solar orb (drawn unflipped, but placed by the flipped neck)
-  const hxWorld = gx + f * J.hx * u, hyWorld = gy - air + J.hy * u;
-  drawOrb(ctx, hxWorld, hyWorld, u, lioness ? .55 : 1, dead ? 0 : glow * pose.head, t, fade * (1 - comet), voidK, dead, lioness, reduce);
-  if (!lioness && !dead && e.sunPose === "breath") drawBreathStream(ctx, e, hxWorld, hyWorld, s, t, fade);
-  if (e.hitFlash > 0 && !dead) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2) * fade; ctx.fillStyle = "#fff6ea"; ctx.beginPath(); ctx.ellipse(gx, gy - air - (S.legs + .4) * u, S.len * .55 * u, .55 * u, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  // the lion's head: the solar orb (drawn unflipped, placed by the flipped frame)
+  if (!lioness) { const hxW = gx + f * HEAD.x * u, hyW = gy - air + HEAD.y * u;
+    drawOrb(ctx, hxW, hyW, u, 1, dead ? 0 : glow * pose.head, t, fade * (1 - comet), voidK, dead, false, reduce);
+    if (!dead && e.sunPose === "breath") drawBreathStream(ctx, e, hxW, hyW, s, t, fade); }
+  if (e.hitFlash > 0 && !dead) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2) * fade; ctx.fillStyle = "#fff6ea"; ctx.beginPath(); ctx.ellipse(gx, gy - air - 1.5 * u, S.len * .55 * u, .55 * u, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   return true;
 }
 // A burning tuft: red outer lobes, gold within, a hot core; flickering.
@@ -176,9 +273,14 @@ function smoke(ctx, u, tBody, t, k, id) {
 // The orb: its penumbra (a faint halo), the corona of flares (its mane: gold and red, longer as it charges), the white-hot core. No face.
 function drawOrb(ctx, x, y, u, size, glow, t, alpha, voidK, dead, lioness, reduce) {
   if (!(alpha > 0)) return;
-  const r = S.orb * u * size * (dead ? .7 : 1 + .1 * glow + (reduce ? 0 : .03 * Math.sin(t * 6))), reach = S.reach * u * size * (.75 + .55 * glow);
+  const r = S.orb * u * size * (dead ? .92 : 1 + .1 * glow + (reduce ? 0 : .03 * Math.sin(t * 6))), reach = S.reach * u * size * (.75 + .55 * glow);
   ctx.save();
-  if (dead) { ctx.globalAlpha = alpha; ctx.fillStyle = A.outline; ctx.beginPath(); ctx.arc(x, y, r * 1.08, 0, TAU); ctx.fill(); ctx.fillStyle = A.redDeep; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.fillStyle = A.ember; ctx.globalAlpha = alpha * .6; ctx.beginPath(); ctx.arc(x - r * .2, y - r * .2, r * .5, 0, TAU); ctx.fill(); ctx.restore(); return; }
+  if (dead) { // fallen: the sun gone ember-dark on its body, a faint corona still about it
+    ctx.globalAlpha = alpha * .45; ctx.fillStyle = A.redDeep; for (let i = 0; i < S.flares; i++) { const a = (i + .5) / S.flares * TAU, len = r + reach * .45, w = r * .3;
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .85 - Math.sin(a) * w, y + Math.sin(a) * r * .85 + Math.cos(a) * w); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.lineTo(x + Math.cos(a) * r * .85 + Math.sin(a) * w, y + Math.sin(a) * r * .85 - Math.cos(a) * w); ctx.closePath(); ctx.fill(); }
+    ctx.globalAlpha = alpha; ctx.fillStyle = A.outline; ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, TAU); ctx.fill();
+    const g = ctx.createRadialGradient(x - r * .25, y - r * .25, r * .1, x, y, r); g.addColorStop(0, A.ember); g.addColorStop(.5, A.redDeep); g.addColorStop(1, "#3a0a08");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore(); return; }
   // the penumbra
   const pen = ctx.createRadialGradient(x, y, r * .8, x, y, r + reach * 2.2); pen.addColorStop(0, A.penumbra + (.45 * alpha * (.5 + .5 * glow)) + ")"); pen.addColorStop(1, A.penumbra + "0)");
   ctx.fillStyle = pen; ctx.beginPath(); ctx.arc(x, y, r + reach * 2.2, 0, TAU); ctx.fill();

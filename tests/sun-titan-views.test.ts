@@ -74,3 +74,23 @@ test('Close View cards: its suns, marks, crescents, eruptions, flames, the flame
   assert.ok(cards > 30); assert.equal(dark, 5, 'the dark: stacked solid cards across the zone');
   let quiet = 0; drawSunCloseFx([titan()], () => { quiet++; }, true, 0, null); assert.equal(quiet, 0, 'nothing out, nothing drawn');
 });
+
+test('fallen, the Titan keeps its head: the orb lies ember-dark on its body at full size, never a dot; the lioness keeps her red head', async () => {
+  const { SUN_SHAPE, SUN_FRAME } = await import('../src/sun-titan-render.ts');
+  const arcs = []; const ctx = new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'arc' ? (x, y, r) => arcs.push([x, y, r]) : () => {}, set: () => true });
+  const s = 32, e = titan({ dead: true, scale: SUN_SHAPE.base }), u = s * SUN_SHAPE.u; drawSunTitan(ctx, e, s, 1000);
+  const gx = (e.x + .5) * s, gy = (e.y + .72) * s, orb = arcs.filter(([x, y, r]) => r >= SUN_SHAPE.orb * u * .85);
+  assert.ok(orb.length, 'the orb is drawn at its size'); for (const [x, y, r] of orb) { assert.ok(x > gx + SUN_FRAME.lion.head[0] * u * .9, 'in front, where its head lies'); assert.ok(y + r <= gy + 1 && y + r >= gy - .3 * u, 'resting on the ground'); }
+  arcs.length = 0; drawSunTitan(ctx, { id: 9, kind: 'sunLioness', x: 3, y: 3, hp: 0, maxHp: 5, dead: true, facingX: 1 }, s, 1000);
+  assert.ok(arcs.length > 0, 'her head (a skull, not a ball of light) is drawn');
+});
+
+test('Close View lioness: a jointed body on twelve bones, a jaw that opens to bite, a red head, the gait planting her paws', () => {
+  assert.equal(LIONESS_SKELETON.count, BEAST_SLOT.minion.maxBones); for (const n of ['head', 'jaw', 'tail', 'thighL', 'shinL', 'armR', 'foreR']) assert.ok(n in LIONESS_SKELETON.index, n);
+  const m = lionessMesh('full'); let red = 0; for (let i = 0; i < m.colors.length; i += 3) if (m.colors[i] > .6 && m.colors[i + 1] < .25 && m.colors[i + 2] < .2) red++; assert.ok(red > 40, 'a red head');
+  const jawAt = (attack) => { const tr = createLionessTrack(), L = { id: 3, kind: 'sunLioness', hp: 5, x: 2, y: 2, pack: attack }; let F; for (let i = 0; i < 20; i++) F = sampleLioness(tr, L, { now: 1000 + i * 33, x: 2, y: 2, z: 0, scale: 1, tier: 'full', target: { x: 4, y: 2 } }); const j = LIONESS_SKELETON.index.jaw * 12; return Array.from(F.skin.slice(j, j + 12)); };
+  const shut = jawAt(null), open = jawAt({ attack: 'bite', phase: 'strike' }); assert.notDeepEqual(shut.map((v) => v.toFixed(3)), open.map((v) => v.toFixed(3)), 'the jaw opens');
+  const tr = createLionessTrack(), L = { id: 4, kind: 'sunLioness', hp: 5, x: 2, y: 2, pack: null }; let lifted = 0;
+  for (let i = 0; i < 60; i++) { const F = sampleLioness(tr, L, { now: 1000 + i * 33, x: 2 + i * .05, y: 2, z: 0, scale: 1, tier: 'full' }); for (let k = 0; k < 4; k++) if (F.feet[k * 2 + 1] > 0) lifted++; for (const v of F.skin) assert.ok(Number.isFinite(v)); }
+  assert.ok(lifted > 10, 'she walks: her paws lift and plant');
+});

@@ -10,7 +10,7 @@
 import { SUN_ART, SUN_POSES } from "./sun-titan-render.ts";
 import { SUN, SUN_ECHO, sunHeading, sunDarkLevel } from "./sun-titan.ts";
 import {
-  blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
+  blendActs, ACT_BLEND, defineSkeleton, solveTwoBone, aimWorld, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
 } from "./close-view-beast-rig.ts";
 
@@ -22,11 +22,11 @@ export const SUN_RIG = Object.freeze({
   settle: 7, stepAt: .1, stepTime: .26, turnRate: 4, attackTurnRate: 9, footLift: .12, bob: .02,
   blendMs: 140, deathMs: 2600, hitMs: 300, landMs: 480,
   breathe: Object.freeze({ rate: 1.4, chest: .012 }),
-  seg: Object.freeze({ hide: Object.freeze({ full: 18, balanced: 13, low: 8 }), leg: Object.freeze({ full: 10, balanced: 8, low: 5 }) }),
-  flares: Object.freeze({ full: 30, balanced: 18, low: 9 }), orb: .23, reach: .27,
+  seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 14, low: 8 }), leg: Object.freeze({ full: 10, balanced: 8, low: 5 }) }),
+  flares: Object.freeze({ full: 40, balanced: 22, low: 9 }), orb: .23, reach: .27,
   emit: Object.freeze({ orb: .7, orbCharge: .8, flare: .35, flareCharge: .45 }), // the glow of the orb and of its corona, at rest and fully charged (sunGlow 1)
   // its lionesses (the minion allowance)
-  lioness: Object.freeze({ closeViewScale: 1.05, seg: Object.freeze({ full: 9, balanced: 7, low: 4 }) }),
+  lioness: Object.freeze({ closeViewScale: 1.15 }),
 });
 const G0 = SUN_RIG;
 const KEYS = ["hx", "hy", "drop", "front", "back", "tail", "head"], K = KEYS.length;
@@ -82,10 +82,12 @@ function buildMesh(tier, voided) {
     if (st > .55) c = lerpHex(c, C.deep, .35); if (st > .9 && f > -.55 && f < .45) c = C.red;
     c = lerpHex(c, C.belly, smooth(clamp01((-.1 - st) / .6)));
     if (!low && st > .2 && st < .7 && ((i + k) % 5 === 0) && f > -.3 && f < .2) c = lerpHex(c, C.red, .45); // flame marks on the flank
+    { const sh = Math.exp(-((f - .26) ** 2) / .012), hu = Math.exp(-((f + .48) ** 2) / .012), side = 1 - Math.abs(st); // the shoulder's and haunch's muscle catch the light
+      if (st > -.4 && st < .75) c = lerpHex(c, C.light, (sh + hu) * side * .45); }
     return shade(c, .4 + .6 * clamp01(st + .3)); };
   B.color(C.gold).loft({ seg: G0.seg.hide[tier], sections: HIDE.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
   // the neck's ruff: red-gold flares down the back of the neck
-  for (let i = 0; i < (low ? 2 : 4); i++) { const f = .36 + i * .08, u = .92 + i * .05; for (const s of low ? [0] : [-1, 1]) B.bone(i < 2 ? 'chest' : 'neck').color(i % 2 ? C.cr : C.cg, E_FLARE).lathe({ at: at(i < 2 ? 'chest' : 'neck', [f, s * .05, u]), F: [-.6, s * .4, .7], rings: [[0, .05], [.16, .004]], seg: low ? 3 : 5, caps: false }); }
+  for (let i = 0; i < (low ? 2 : full ? 6 : 4); i++) { const n = low ? 2 : full ? 6 : 4, k = i / (n - 1), f = .32 + k * .28, u = .9 + k * .18, len = .16 + .1 * k; for (const s of low ? [0] : [-1, 1]) B.bone(k < .5 ? 'chest' : 'neck').color(i % 2 ? C.cr : C.cg, E_FLARE).lathe({ at: at(k < .5 ? 'chest' : 'neck', [f, s * .06, u]), F: [-.55, s * .45, .75], rings: [[0, .055], [len * .5, .035], [len, .003]], seg: low ? 3 : 4, caps: false }); }
   // the orb: a white-hot sphere (its own channel) backed by a molten shell set behind it (red from behind, the flare channel)
   B.bone('head').color(C.cr, E_FLARE).ellipsoid({ at: [-.07, 0, 0], radius: [G0.orb * .95, G0.orb * .96, G0.orb * .96], rings: low ? 4 : 6, seg: low ? 7 : 11 });
   B.color(C.core, E_ORB).ellipsoid({ at: [.03, 0, 0], radius: [G0.orb, G0.orb, G0.orb], rings: low ? 5 : full ? 9 : 7, seg: low ? 8 : full ? 14 : 11 });
@@ -210,49 +212,117 @@ export function sampleSun(tr, e, env) {
 }
 
 // ------------------------------------------------------------------------------------------------ the lioness (the minion allowance)
-// A small body: ten bones (the minion limit is BEAST_SLOT.minion.maxBones), legs that swing from the hip and shoulder, an ember for a head.
+// A sleek lioness on twelve bones (BEAST_SLOT.minion.maxBones): the pelvis is the root and carries the whole torso (no chest bone, so
+// the head can have a jaw); a red lioness head (Tim, 2026-12-07: a real lioness head, no mane, red from the neck up, a deeper red toward
+// a dark muzzle, amber eyes) with a jaw that opens to bite; a tail with a small flame at its tip; legs jointed at the elbow and knee
+// (two bones each: the lower bone carries the forearm and paw, or the shin, hock and paw, its chord upright in the bind pose so the
+// two-bone solver can aim it), planted by the shared gait. Gold, with black void shading over the back.
+export const LIONESS = Object.freeze({
+  pelvis: [-.28, .5], head: [.5, .66], jaw: [.6, .6], tail: [-.5, .56],
+  hip: [-.3, .085, .48], shoulder: [.24, .08, .46], upper: .2, lowerHind: .28, lowerFore: .26,
+  walk: Object.freeze({ stride: .42, stance: .62 }), turn: 7, deathMs: 1200, bite: .55, face: Object.freeze({ red: 0xc4261c, deep: 0x7e1410, muzzle: 0x4a0b0a, nose: 0x1c0606, eye: 0xffb02e, tooth: 0xf3e6c8 }),
+});
+const LZ = LIONESS;
 const LIONESS_BONES = (() => { const out = [], W = {}, add = (n, p, w) => { W[n] = w; const q = p ? W[p] : [0, 0, 0]; out.push({ name: n, parent: p, at: [w[0] - q[0], w[1] - q[1], w[2] - q[2]] }); };
-  add('root', null, [0, 0, 0]); add('pelvis', 'root', [-.3, 0, .55]); add('chest', 'pelvis', [.25, 0, .55]); add('head', 'chest', [.52, 0, .74]); add('tail1', 'pelvis', [-.48, 0, .55]); add('tail2', 'tail1', [-.78, 0, .42]);
-  for (const [s, k] of [['L', -1], ['R', 1]]) { add('hind' + s, 'pelvis', [-.32, k * .1, .5]); add('front' + s, 'chest', [.25, k * .1, .48]); }
+  add('pelvis', null, [LZ.pelvis[0], 0, LZ.pelvis[1]]); add('head', 'pelvis', [LZ.head[0], 0, LZ.head[1]]); add('jaw', 'head', [LZ.jaw[0], 0, LZ.jaw[1]]); add('tail', 'pelvis', [LZ.tail[0], 0, LZ.tail[1]]);
+  for (const [s, k] of [['L', -1], ['R', 1]]) {
+    add('thigh' + s, 'pelvis', [LZ.hip[0], k * LZ.hip[1], LZ.hip[2]]); add('shin' + s, 'thigh' + s, [LZ.hip[0], k * LZ.hip[1], LZ.hip[2] - LZ.upper]);
+    add('arm' + s, 'pelvis', [LZ.shoulder[0], k * LZ.shoulder[1], LZ.shoulder[2]]); add('fore' + s, 'arm' + s, [LZ.shoulder[0], k * LZ.shoulder[1], LZ.shoulder[2] - LZ.upper]);
+  }
   return out; })();
 export const LIONESS_SKELETON = defineSkeleton(LIONESS_BONES);
 const LB = LIONESS_SKELETON.index;
+const LLEGS = [
+  { top: 'thighL', low: 'shinL', hind: true, side: -1 }, { top: 'armL', low: 'foreL', hind: false, side: -1 },
+  { top: 'thighR', low: 'shinR', hind: true, side: 1 }, { top: 'armR', low: 'foreR', hind: false, side: 1 },
+];
+const LLEG_TOP = Int16Array.from(LLEGS.map((L) => LB[L.top])), LLEG_LOW = Int16Array.from(LLEGS.map((L) => LB[L.low]));
 function buildLionessMesh(tier) {
-  const B = meshBuilder(LIONESS_SKELETON, TIER_DETAIL[tier]), seg = G0.lioness.seg[tier], low = tier === 'low', C = C0;
-  const tone = (i, k, st) => lerpHex(lerpHex(C.gold, C.belly, smooth(clamp01((-.1 - st) / .6))), C.ink, .55 * clamp01(st + .4));
-  B.color(C.gold).loft({ seg, minSeg: 4, sections: [[-.48, .56, 0, 0, 'pelvis'], [-.44, .56, .1, .12, 'pelvis'], [-.3, .55, .12, .14, 'pelvis'], [-.05, .56, .1, .11, 'pelvis', 'chest', .5], [.2, .55, .12, .16, 'chest'], [.36, .62, .1, .12, 'chest', 'head', .3], [.46, .7, .07, .07, 'head'], [.5, .73, 0, 0, 'head']]
-    .filter((_, i, a) => !low || i % 2 === 0 || i === a.length - 1).map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
-  B.bone('head').color(C.ember, E_ORB).ellipsoid({ at: [.04, 0, .02], radius: [.1, .1, .1], rings: low ? 3 : 4, seg: low ? 5 : 7 });
-  B.color(C.gold).loft({ seg: 4, minSeg: 3, sections: [[-.48, .55, .025, 'tail1'], [-.78, .42, .02, 'tail2'], [-.9, .48, 0, 'tail2']].map(([f, u, r, b]) => ({ at: [f, 0, u], rx: r, rz: r, bones: [b, b, 0] })), tone: () => C.redDeep });
-  for (const n of ['hindL', 'hindR', 'frontL', 'frontR']) { const i = LB[n] * 3, W = LIONESS_SKELETON.bindWorld;
-    B.color(C.gold).loft({ seg: low ? 3 : 5, minSeg: 3, up: [1, 0, 0], sections: [[.02, .065], [-.2, .045], [-.46, .03], [-.5, .03]].map(([u, r]) => ({ at: [W[i], W[i + 1], W[i + 2] + u], rx: r, rz: r, bones: [n, n, 0] })), tone: (k) => lerpHex(C.gold, C.ink, .3 + k * .1) });
-    if (!low) B.bone(n).color(lerpHex(C.gold, C.ink, .45)).ellipsoid({ at: [.04, 0, -.5], radius: [.06, .045, .025], rings: 2, seg: 5 }); }
+  const B = meshBuilder(LIONESS_SKELETON, TIER_DETAIL[tier]), low = tier === 'low', full = tier === 'full', C = C0, HC = LZ.face;
+  const lat = (bone, p) => { const i = LB[bone] * 3, w = LIONESS_SKELETON.bindWorld; return [p[0] - w[i], p[1] - w[i + 1], p[2] - w[i + 2]]; };
+  const voidTone = (c, st) => lerpHex(c, C.ink, .78 * smooth(clamp01((st + .15) / 1.05))); // black void shading from the back down
+  // the body: rump to the throat; the neck lifts into the head and turns red (Tim: the gold neck blending into the red head)
+  const BODY = [[-.52, .52, 0, 0, 'pelvis'], [-.5, .52, .07, .08, 'pelvis'], [-.42, .52, .12, .13, 'pelvis'], [-.28, .53, .12, .12, 'pelvis'], [-.12, .54, .1, .1, 'pelvis'],
+    [.04, .53, .11, .13, 'pelvis'], [.18, .52, .13, .16, 'pelvis'], [.3, .55, .12, .14, 'pelvis'], [.4, .61, .085, .09, 'pelvis', 'head', .4], [.47, .65, .07, .075, 'pelvis', 'head', .85], [.5, .67, 0, 0, 'head']];
+  const rows = low ? BODY.filter((_, i) => i % 2 === 0 || i === BODY.length - 1) : BODY;
+  B.color(C.gold).loft({ seg: full ? 9 : low ? 5 : 7, minSeg: low ? 4 : 5, sections: rows.map(([f, u, rx, rz, a, b2, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b2 ?? a, w || 0] })),
+    tone: (i, k, st) => { const f = rows[i][0]; let c = lerpHex(C.gold, C.belly, smooth(clamp01((-.15 - st) / .6))); c = voidTone(c, st);
+      return f > .34 ? lerpHex(c, HC.red, smooth((f - .34) / .14)) : c; } });
+  // the head: a red skull, a deeper red muzzle and its dark nose, ears, amber eyes; the lower jaw on its own bone (it opens to bite)
+  B.bone('head').color(HC.red).ellipsoid({ at: [.03, 0, .01], radius: [.125, .095, .095], rings: low ? 3 : 5, seg: low ? 6 : 9 });
+  B.color(HC.deep).ellipsoid({ at: [.135, 0, -.03], radius: [.095, .066, .056], rings: low ? 3 : 4, seg: low ? 5 : 8 });
+  B.color(HC.muzzle).ellipsoid({ at: [.215, 0, -.014], radius: [.032, .034, .026], rings: 2, seg: low ? 4 : 6 });
+  if (!low) { for (const k of [-1, 1]) {
+      B.color(HC.red).lathe({ at: [-.03, k * .055, .07], F: [-.25, k * .35, 1], rings: [[0, .035], [.07, .004]], seg: 4, caps: true });
+      B.color(HC.eye, E_ORB).ellipsoid({ at: [.085, k * .052, .035], radius: [.016, .012, .012], rings: 2, seg: 4 }); } }
+  B.bone('jaw').color(HC.deep).ellipsoid({ at: [.065, 0, -.03], radius: [.085, .05, .027], rings: low ? 2 : 3, seg: low ? 4 : 7 });
+  if (full) B.color(HC.tooth).ellipsoid({ at: [.1, 0, -.004], radius: [.035, .03, .006], rings: 2, seg: 5 });
+  // the tail: long and thin, its last stretch red, a small flame at its tip
+  B.color(C.gold).loft({ seg: low ? 3 : 5, minSeg: 3, sections: [[-.48, .54, .03, 'pelvis', 'tail', .5], [-.62, .45, .024, 'tail'], [-.78, .38, .02, 'tail'], [-.9, .42, .016, 'tail'], [-.94, .46, 0, 'tail']]
+    .map(([f, u, r, a, b2, w]) => ({ at: [f, 0, u], rx: r, rz: r, bones: [a, b2 ?? a, w || 0] })), tone: (i) => i > 2 ? C.red : voidTone(C.gold, .5) });
+  if (!low) B.bone('tail').color(C.flame, E_FLARE).lathe({ at: lat('tail', [-.93, 0, .45]), F: [-.4, 0, 1], rings: [[0, .03], [.09, .002]], seg: 4, caps: false });
+  // legs: a muscled upper leg blended into the body, the lower leg (forearm and paw, or shin, hock and paw) and a paw
+  for (const L of LLEGS) {
+    const W = LIONESS_SKELETON.bindWorld, i = LB[L.top] * 3, x = W[i], y = W[i + 1], z = W[i + 2], up = [1, 0, 0];
+    const top = L.hind ? [[.04, .09, .11, 'pelvis', L.top, .5], [-.06, .075, .088, L.top], [-.16, .045, .05, L.top], [-.21, .04, .042, L.top, L.low, .5]]
+      : [[.03, .065, .075, 'pelvis', L.top, .5], [-.08, .052, .058, L.top], [-.21, .038, .04, L.top, L.low, .5]];
+    B.color(C.gold).loft({ seg: low ? 3 : 5, minSeg: low ? 3 : 4, up, caps: false, sections: (low ? [top[0], top[top.length - 1]] : top).map(([u, rx, rz, a, b2, w]) => ({ at: [x, y, z + u], rx, rz, bones: [a, b2 ?? a, w || 0] })),
+      tone: (k, kk, st) => voidTone(L.side > 0 ? C.gold : lerpHex(C.gold, C.deep, .3), (st + 1) * .35) });
+    const lowR = L.hind ? [[-.21, .04, .042, 0], [-.3, .03, .032, -.06], [-.36, .028, .03, -.07], [-.45, .026, .028, -.01], [-.48, .03, .03, 0]]
+      : [[-.21, .038, .04, 0], [-.33, .03, .032, 0], [-.43, .027, .028, .005], [-.46, .03, .03, .01]];
+    B.color(C.gold).loft({ seg: low ? 3 : 5, minSeg: low ? 3 : 4, up, sections: (low ? [lowR[0], lowR[lowR.length - 1]] : full ? lowR : lowR.filter((_, k) => k !== 1)).map(([u, rx, rz, df], i0) => ({ at: [x + df, y, z + u], rx, rz, bones: [i0 === 0 ? L.top : L.low, L.low, i0 === 0 ? .5 : 0] })),
+      tone: () => voidTone(lerpHex(C.gold, C.deep, .25), .2) });
+    if (!low) B.bone(L.low).color(lerpHex(C.light, C.ink, .2)).ellipsoid({ at: lat(L.low, [x + .03, y, z - .465]), radius: [.05, .035, .018], rings: 2, seg: full ? 6 : 5 });
+  }
   return B.done();
 }
 export function lionessMesh(tier = 'full') { return meshFor(tier, 'lioness'); }
 export function createLionessTrack() {
-  return { pose: createPose(LIONESS_SKELETON), at: NaN, x: NaN, y: NaN, yaw: NaN, phase: 0, deathAt: null,
+  return { pose: createPose(LIONESS_SKELETON), at: NaN, yaw: NaN, deathAt: null, deathDir: 1, hitAt: -Infinity, hp: NaN, bite: 0,
+    gait: createGait(LLEGS.map((L, k) => ({ side: L.side * (L.hind ? LZ.hip[1] : LZ.shoulder[1]), fore: L.hind ? LZ.hip[0] : LZ.shoulder[0], phase: WALK_PHASE[k] }))),
     frame: { kind: 'sunLioness', tier: 'full', mesh: null, skin: null, boneCount: LIONESS_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(8), phase: '', contact: 0, cloud: false } };
 }
+const LH = new Float64Array(3), LT = new Float64Array(3), LJ = new Float64Array(3), LPOLE = new Float64Array(3);
 export function sampleLioness(tr, e, env) {
   const now = env.now, reduce = !!env.reduce, S = Math.max(.25, Math.min(4, Number(env.scale) || 1)), dead = !!env.dead;
   const dt = Number.isFinite(tr.at) ? Math.min(.1, Math.max(0, (now - tr.at) / 1000)) : 0; tr.at = now;
-  if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) tr.deathAt = null; const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / 1200; if (death >= 1) return null;
-  const moved = Number.isFinite(tr.x) ? Math.hypot(env.x - tr.x, env.y - tr.y) : 0; let aim = Number.isFinite(tr.yaw) ? tr.yaw : (e.facingX < 0 ? Math.PI : 0);
-  if (moved > .002) aim = Math.atan2(env.y - tr.y, env.x - tr.x); else if (env.target) aim = Math.atan2(env.target.y - env.y, env.target.x - env.x);
-  if (!Number.isFinite(tr.yaw)) tr.yaw = aim; tr.yaw += Math.atan2(Math.sin(aim - tr.yaw), Math.cos(aim - tr.yaw)) * Math.min(1, dt * 8); tr.x = env.x; tr.y = env.y;
-  tr.phase += moved * 2.4 / Math.max(.3, S); const P = tr.pose, sw = reduce ? 0 : Math.sin(tr.phase * Math.PI * 2) * Math.min(1, moved / Math.max(1e-4, dt * 3 || 1) * 3) * .6;
-  const atk = e.pack?.attack ? (e.pack.phase === 'windup' ? -1 : 1) : 0;
-  resetPose(P); setEuler(P, LB.root, tr.yaw, 0, dead ? 1.3 * smooth(death * 3) : 0); P.scl[LB.root] = S; resolveBone(P, LB.root, env.x, env.y, env.z);
-  setOffset(P, LB.pelvis, 0, 0, atk < 0 ? -.08 : 0); setEuler(P, LB.pelvis, 0, atk > 0 ? -.12 : 0, 0); resolveBone(P, LB.pelvis);
-  setEuler(P, LB.chest, 0, atk < 0 ? .1 : atk > 0 ? -.05 : 0, 0); resolveBone(P, LB.chest); setEuler(P, LB.head, 0, atk > 0 ? .25 : 0, 0); resolveBone(P, LB.head);
-  setEuler(P, LB.tail1, reduce ? 0 : .2 * Math.sin(now / 400), -.2, 0); resolveBone(P, LB.tail1); setEuler(P, LB.tail2, 0, .3, 0); resolveBone(P, LB.tail2);
-  for (const [n, k] of [['hindL', 1], ['hindR', -1], ['frontL', -1], ['frontR', 1]]) { setEuler(P, LB[n], 0, sw * k + (atk > 0 && n.startsWith('front') ? -.7 : 0), 0); resolveBone(P, LB[n]); }
+  if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) tr.deathAt = null; const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / LZ.deathMs; if (death >= 1) return null;
+  const dx = env.x - tr.gait.x, dy = env.y - tr.gait.y; let aim = Number.isFinite(tr.yaw) ? tr.yaw : (e.facingX < 0 ? Math.PI : 0);
+  if (Number.isFinite(dx) && Math.hypot(dx, dy) > .003) aim = Math.atan2(dy, dx); else if (env.target) aim = Math.atan2(env.target.y - env.y, env.target.x - env.x);
+  if (!Number.isFinite(tr.yaw)) tr.yaw = aim; if (!dead) tr.yaw += Math.atan2(Math.sin(aim - tr.yaw), Math.cos(aim - tr.yaw)) * Math.min(1, dt * LZ.turn);
+  const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw), t = reduce ? 0 : now / 1000;
+  if (!dead && Number.isFinite(tr.hp) && e.hp < tr.hp) tr.hitAt = now; tr.hp = e.hp;
+  const ph = e.pack?.attack ? e.pack.phase : null, wind = ph === 'windup' ? 1 : 0, strike = ph && ph !== 'windup' ? 1 : 0;
+  const biteTo = dead ? .3 : strike ? 1 : wind * .25; tr.bite = reduce || !(dt > 0) ? biteTo : tr.bite + (biteTo - tr.bite) * Math.min(1, dt * 14);
+  for (let k = 0; k < 4; k++) { const L = LLEGS[k]; tr.gait.side[k] = L.side * (L.hind ? LZ.hip[1] : LZ.shoulder[1]) * S; tr.gait.fore[k] = (L.hind ? LZ.hip[0] : LZ.shoulder[0]) * S; }
+  stepGait(tr.gait, env.x, env.y, yaw, now, { stride: LZ.walk.stride * S, stance: LZ.walk.stance, settle: 8, still: dead || !!strike, snapDistance: 2 * S, stepAt: .06 * S, stepTime: .2, maxStepping: 2 });
+  const P = tr.pose, moving = tr.gait.moving, cyc = tr.gait.phase * Math.PI * 2, hitK = (now - tr.hitAt) < 260 ? kick((now - tr.hitAt) / 1000, 16, 10) : 0;
+  const crouch = wind * .06 + (dead ? .32 * smooth(death * 3) : 0), bob = moving * .012 * (.5 - .5 * Math.cos(cyc * 2));
+  resetPose(P);
+  setEuler(P, LB.pelvis, yaw, (dead ? 0 : wind * .06 - strike * .04) + .1 * hitK, dead ? 1.3 * smooth(death * 3) * tr.deathDir : 0); P.scl[LB.pelvis] = S;
+  const px = env.x + cf * LZ.pelvis[0] * S, py = env.y + sf * LZ.pelvis[0] * S, pz = env.z + (LZ.pelvis[1] - crouch - bob) * S;
+  resolveBone(P, LB.pelvis, px - LZ.pelvis[0], py, pz - LZ.pelvis[1]);
+  let look = 0; if (env.target && !dead) { const a = Math.atan2(env.target.y - env.y, env.target.x - env.x) - yaw; look = Math.max(-.7, Math.min(.7, Math.atan2(Math.sin(a), Math.cos(a)))) * .6; }
+  setEuler(P, LB.head, look, -wind * .15 + strike * .2 + (dead ? .4 : 0) + (reduce ? 0 : .03 * Math.sin(t * 1.3)), 0); resolveBone(P, LB.head);
+  setEuler(P, LB.jaw, 0, tr.bite * LZ.bite, 0); resolveBone(P, LB.jaw);
+  setEuler(P, LB.tail, reduce ? 0 : .25 * Math.sin(t * 1.7) + moving * .15 * Math.sin(cyc), .35 - wind * .3, 0); resolveBone(P, LB.tail);
+  for (let k = 0; k < 4; k++) {
+    const L = LLEGS[k], top = LLEG_TOP[k], low = LLEG_LOW[k]; resolveBone(P, top); LH[0] = P.wp[top * 3]; LH[1] = P.wp[top * 3 + 1]; LH[2] = P.wp[top * 3 + 2];
+    const lift = tr.gait.out[k * 4 + 2]; LT[0] = tr.gait.out[k * 4]; LT[1] = tr.gait.out[k * 4 + 1]; LT[2] = env.z + (.03 + lift * .09) * S;
+    if (strike && !L.hind) { const r = .22 * S; LT[0] += cf * r; LT[1] += sf * r; LT[2] += .08 * S; } // the forepaws reach as she bites
+    if (dead) { const a = L.hind ? -1 : 1, r = .35 * S; LT[0] = LH[0] + cf * a * r - sf * L.side * .25 * S * tr.deathDir; LT[1] = LH[1] + sf * a * r + cf * L.side * .25 * S * tr.deathDir; LT[2] = env.z + .05 * S; }
+    LPOLE[0] = cf * (L.hind ? 1 : -1); LPOLE[1] = sf * (L.hind ? 1 : -1); LPOLE[2] = 0;
+    const l2 = (L.hind ? LZ.lowerHind : LZ.lowerFore) * S;
+    solveTwoBone(LH, LT, LZ.upper * S, l2, LPOLE, LJ);
+    aimWorld(P, top, -3, LJ[0] - LH[0], LJ[1] - LH[1], LJ[2] - LH[2], cf, sf, 0); resolveBone(P, top);
+    aimWorld(P, low, -3, LT[0] - LJ[0], LT[1] - LJ[1], LT[2] - LJ[2], cf, sf, 0); resolveBone(P, low);
+    tr.frame.feet[k * 2] = tr.gait.out[k * 4 + 3]; tr.frame.feet[k * 2 + 1] = lift;
+  }
   writeSkin(P);
-  const F = tr.frame; F.emitK[0] = 1.3 * (dead ? 1 - death : 1); F.emitK[1] = 0; F.emitK[2] = 0; F.emitK[3] = 0; F.emitA.fill(1);
-  F.tier = env.tier || 'full'; F.mesh = lionessMesh(F.tier); F.skin = P.skin; F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - death : 1); F.hit = Math.max(0, Math.min(1, Number(e.hitFlash) || 0)) * .8;
-  F.x = env.x; F.y = env.y; F.z = env.z; F.yaw = tr.yaw; F.scale = S; F.air = 0; F.shadow = 1; F.phase = atk ? 'attack' : 'walk'; F.contact = 0; F.cloud = false;
+  const F = tr.frame; F.emitK[0] = .8 * (dead ? 1 - death : 1); F.emitK[1] = 1.1 * (dead ? 1 - death : 1); F.emitK[2] = 0; F.emitK[3] = 0; F.emitA.fill(1);
+  F.tier = env.tier || 'full'; F.mesh = lionessMesh(F.tier); F.skin = P.skin; F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .7) / .3) : 1); F.hit = Math.max(0, Math.min(1, Number(e.hitFlash) || 0)) * .8;
+  F.x = env.x; F.y = env.y; F.z = env.z; F.yaw = yaw; F.scale = S; F.air = 0; F.shadow = 1; F.phase = strike ? 'bite' : wind ? 'crouch' : moving > .1 ? 'walk' : 'rest'; F.contact = 0; F.cloud = false;
   return F;
 }
 
