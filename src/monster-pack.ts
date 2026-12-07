@@ -4466,7 +4466,7 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "machineQueen" && !queenCan(e, s, w, id)) return false; // QUEEN: the caps
   if (e.kind === "kingCobra" && !cobraCan(e, s, w, id)) return false; // COBRA: the caps, its prey, the hypnosis's gap
   if (e.kind === "sunTitan" && !sunCan(e, s, w, id)) return false; // SUN: the caps, one dark, never from its dark
-  if (e.kind === "mimicEye" && (!mimicCan(e, s, w, id) || (e.mimicForm === "spinoRex" && !spinoCan(e, s, w, id)))) return false; // MIMIC: its forms, its copies, the caps (as the Spinosaurus, its tail rule too)
+  if (e.kind === "mimicEye" && (!mimicCan(e, s, w, id) || (e.mimicForm === "spinoRex" && !spinoCan(e, s, w, id)) || (e.mimicForm === "sunTitan" && !sunCan(e, s, w, id)))) return false; // MIMIC: its forms, its copies, the caps (as the Spinosaurus, its tail rule too)
   if (e.kind === "ankylo" && !ankyloCan(e, s, w, id)) return false; // ANKYLO: one boulder, the caps
   if ((e.kind === "earthApato" || e.kind === "apatoClone") && !apatoCan(e, s, w, id)) return false; // APATO: the caps, the beams' saplings, the coil
   if (attack.hurtBelow && !((Number(e.hp) || 0) < (Number(e.maxHp) || 0) * attack.hurtBelow)) return false; // release 708: a heal only once it is hurt

@@ -1,7 +1,8 @@
 // The Mimic Eye's body layout (Tim, 2026-12-06): its art's numbers and the side-view skeleton both views lay it by (the standard view,
 // mimic-eye-render.ts, traces it; Close View, close-view-beast-mimic.ts, reads the same points in the round). A leaf: it imports
-// nothing, so neither view's import order can meet it half-made (the render module and the Close View roster import each other's
-// neighbours). Allocation-free: every point lives in the arrays below, laid afresh each call.
+// nothing but random.ts (itself a leaf), so neither view's import order can meet it half-made (the render module and the Close View
+// roster import each other's neighbours). Allocation-free: every point lives in the arrays below, laid afresh each call.
+import { hashSeed } from "./random.ts";
 const TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 // Its art: hues in degrees. `hue` its resting green; `drift` how far its colour wanders (degrees) and how fast (`driftRate`); `ripple`
@@ -198,3 +199,89 @@ export function layMimicBody(st, pose, blowK, phase, moving, dead, tSec, curlNow
 export const MIMIC_LAID = Object.freeze({ NS, TN, MIDX, MIDY, TOPX, TOPY, BOTX, BOTY, NX, NY, TLX, TLY, TLZ, TLW, TLA, J, SIL, NEAR_F, NEAR_H, FAR_F, FAR_H, headPt });
 // The same points by name, for the standard view's tracing (mimic-eye-render.ts).
 export { SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, TLA, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton };
+
+// ---------------------------------------------------------------- its skin's changes (Tim, 2026-12-07)
+// "It can change color randomly ... different patterns and different skin tones. Sometimes ... match the background of the world, and
+// sometimes it just changes to different colors. I like the way it is already ... sometimes it can just change randomly." Presentation
+// only: no save field, no gameplay. Each view keeps its own memory (mimicSkinTick's `mem`), and both pick the same schemes at the same
+// times, all hashed from the beast's id.
+// `slot`: a change comes every `slot` s, each one moved up to `jitter` s either way (so 8 to 20 s apart), and `moveShare` of its move
+// starts change it too. Each change is to its own look (`ownShare`: palette 0, today's green bands), the ground it stands on
+// (`groundShare`; held `groundHold` s on a new kind of ground before it follows) or another palette entry; it cross-fades over `fade` s
+// (an instant swap with reduced motion), a faint shimmer (`shimmer`) running over it while it does. A palette entry: its body's
+// [hue, saturation, lightness], its bands' or marks' and its pattern. Matching the ground: the ground's colour, its saturation and
+// lightness held within `sat` and `light`, its marks `bandLight` darker and `bandSat` richer, in one of the ground `patterns`, its
+// colour drifting only `drift` as far as its own does (so it stays the ground's).
+export const MIMIC_SKIN = Object.freeze({
+  slot: 14, jitter: 3, fade: .6, moveShare: .15, ownShare: .45, groundShare: .25, groundHold: .5, shimmer: .35,
+  patterns: Object.freeze(["bands", "spots", "net", "speckle", "plain"]),
+  ground: Object.freeze({ sat: Object.freeze([14, 58]), light: Object.freeze([24, 74]), bandLight: -16, bandSat: 8, drift: .15, patterns: Object.freeze(["speckle", "spots", "net", "plain"]) }),
+  palettes: Object.freeze([
+    Object.freeze({ id: "own", body: Object.freeze([MIMIC_ART.hue, MIMIC_ART.skin[0], MIMIC_ART.skin[1]]), band: Object.freeze([MIMIC_ART.hue + 18, MIMIC_ART.band[0], MIMIC_ART.band[1]]), pattern: "bands" }),
+    Object.freeze({ id: "ember", body: Object.freeze([16, 62, 42]), band: Object.freeze([44, 82, 56]), pattern: "spots" }),
+    Object.freeze({ id: "dusk", body: Object.freeze([268, 34, 38]), band: Object.freeze([300, 52, 64]), pattern: "net" }),
+    Object.freeze({ id: "sand", body: Object.freeze([38, 46, 58]), band: Object.freeze([24, 44, 34]), pattern: "speckle" }),
+    Object.freeze({ id: "ash", body: Object.freeze([210, 8, 50]), band: Object.freeze([215, 12, 22]), pattern: "bands" }),
+    Object.freeze({ id: "reef", body: Object.freeze([186, 56, 40]), band: Object.freeze([50, 86, 58]), pattern: "spots" }),
+    Object.freeze({ id: "moss", body: Object.freeze([86, 38, 32]), band: Object.freeze([58, 56, 54]), pattern: "net" }),
+    Object.freeze({ id: "rose", body: Object.freeze([344, 44, 54]), band: Object.freeze([352, 58, 32]), pattern: "plain" }),
+    Object.freeze({ id: "night", body: Object.freeze([228, 40, 24]), band: Object.freeze([196, 80, 60]), pattern: "speckle" }),
+    Object.freeze({ id: "gold", body: Object.freeze([46, 70, 50]), band: Object.freeze([20, 72, 28]), pattern: "bands" }),
+  ]),
+});
+const SKIN_GROUND = -1;
+// hashSeed, its bits stirred (keys differing only in their last digits otherwise land close together)
+const mix = (v) => { let h = hashSeed(v); h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
+const u32 = (v) => mix(v) / 4294967296;
+// When the change before `t` s came (slot `n`: 0 is its start, its own look) and when the next one comes. Pure; into `out`.
+function changeAt(id, n) { const S = MIMIC_SKIN; return n <= 0 ? -Infinity : n * S.slot + S.jitter * (2 * u32(`${id}:mimic-skin-at:${n}`) - 1); }
+export function mimicSkinSlot(id, t, out = { n: 0, at: 0, next: 0 }) {
+  const n0 = Math.max(0, Math.floor(t / MIMIC_SKIN.slot)); let n = 0;
+  for (let k = n0 + 1; k >= Math.max(0, n0 - 1); k--) if (changeAt(id, k) <= t) { n = k; break; }
+  out.n = n; out.at = changeAt(id, n); out.next = changeAt(id, n + 1); return out;
+}
+// The scheme a change `key` ("s<slot>" or "m<move>") goes to: a palette index (0 its own look) or SKIN_GROUND. Pure.
+export function mimicSkinPick(id, key) {
+  if (key === "s0") return 0; const S = MIMIC_SKIN, u = u32(`${id}:mimic-skin:${key}`);
+  if (u < S.ownShare) return 0; if (u < S.ownShare + S.groundShare) return SKIN_GROUND;
+  return 1 + mix(`${id}:mimic-skin-p:${key}`) % (S.palettes.length - 1);
+}
+export const mimicSkinOnMove = (id, seq) => u32(`${id}:mimic-skin-move:${seq}`) < MIMIC_SKIN.moveShare;
+const scheme = () => ({ h: 0, s: 0, l: 0, bh: 0, bs: 0, bl: 0, p: 0, idx: 0, hex: null, drift: 1 });
+function copyScheme(a, b) { a.h = b.h; a.s = b.s; a.l = b.l; a.bh = b.bh; a.bs = b.bs; a.bl = b.bl; a.p = b.p; a.idx = b.idx; a.hex = b.hex; a.drift = b.drift; return a; }
+const PAT = MIMIC_SKIN.patterns;
+function paletteScheme(o, i) { const P = MIMIC_SKIN.palettes[i]; o.h = P.body[0]; o.s = P.body[1]; o.l = P.body[2]; o.bh = P.band[0]; o.bs = P.band[1]; o.bl = P.band[2]; o.p = PAT.indexOf(P.pattern); o.idx = i; o.hex = null; o.drift = 1; return o; }
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+// "#rrggbb" to the ground's scheme (its marks a darker, richer tone of it), pattern hashed from the change's key.
+function groundScheme(o, hex, id, key) {
+  const v = parseInt(String(hex).slice(1, 7), 16), r = ((v >> 16) & 255) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0; if (d > 1e-6) h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const sat = d > 1e-6 ? d / (1 - Math.abs(2 * l - 1)) : 0, G = MIMIC_SKIN.ground;
+  o.h = h * 60; o.s = clampN(sat * 100, G.sat[0], G.sat[1]); o.l = clampN(l * 100, G.light[0], G.light[1]);
+  o.bh = o.h; o.bs = clampN(o.s + G.bandSat, 0, 100); o.bl = clampN(o.l + G.bandLight, 8, 90); o.p = PAT.indexOf(G.patterns[mix(`${id}:mimic-skin-g:${key}`) % G.patterns.length]); o.idx = SKIN_GROUND; o.hex = hex; o.drift = G.drift; return o;
+}
+const SLOT = { n: 0, at: 0, next: 0 };
+// One view's skin memory (made once a beast): the change it is fading from and to, when it began, the slot and move it has seen, the
+// ground it is matching. `out` the blend each frame: body h/s/l, marks bh/bs/bl, `pa` the pattern fading out and `pb` the one fading
+// in (MIMIC_SKIN.patterns indices), `k` how far (0..1), `shimmer` the fade's shimmer strength, `drift` how far its colour may drift.
+export function mimicSkinMemory() { return { init: false, from: scheme(), to: scheme(), at: -1e9, key: "", slot: -1, slotAt: 0, nextAt: -1, seq: null, gCand: null, gSince: 0,
+  out: { h: 0, s: 0, l: 0, bh: 0, bs: 0, bl: 0, pa: 0, pb: 0, k: 1, shimmer: 0, idx: 0, drift: 1 } }; }
+function lerpHue(a, b, k) { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * k; }
+function blendInto(o, A, B, k) { o.h = lerpHue(A.h, B.h, k); o.s = A.s + (B.s - A.s) * k; o.l = A.l + (B.l - A.l) * k; o.bh = lerpHue(A.bh, B.bh, k); o.bs = A.bs + (B.bs - A.bs) * k; o.bl = A.bl + (B.bl - A.bl) * k; o.drift = A.drift + (B.drift - A.drift) * k; }
+function resolveTo(K, id, key, ground) { const i = mimicSkinPick(id, key);
+  if (i === SKIN_GROUND && ground) groundScheme(K.to, ground, id, key); else paletteScheme(K.to, i === SKIN_GROUND ? 1 + mix(`${id}:mimic-skin-p:${key}`) % (MIMIC_SKIN.palettes.length - 1) : i); }
+function startChange(K, t, k) { const o = K.out; K.from.h = o.h; K.from.s = o.s; K.from.l = o.l; K.from.bh = o.bh; K.from.bs = o.bs; K.from.bl = o.bl; K.from.p = k >= .5 ? K.to.p : K.from.p; K.from.idx = K.to.idx; K.from.hex = K.to.hex; K.from.drift = o.drift; K.at = t; }
+// Each frame, in either view: `nowMs` its clock, `seq` its move count (e.pack.seq), `ground` the ground's colour under it ("#rrggbb",
+// or null where none is known: a ground change then takes another palette entry). Returns K.out. No allocation but on a change.
+export function mimicSkinTick(K, id, nowMs, seq, reduce = false, ground = null) {
+  const S = MIMIC_SKIN, t = (Number(nowMs) || 0) / 1000, o = K.out, k0 = o.k;
+  if (!(t >= K.slotAt && t < K.nextAt)) { mimicSkinSlot(id, t, SLOT); K.slotAt = SLOT.at; K.nextAt = SLOT.next;
+    if (SLOT.n !== K.slot) { K.slot = SLOT.n; const key = "s" + SLOT.n; if (K.init) { startChange(K, Math.min(t, SLOT.at), k0); resolveTo(K, id, key, ground); K.key = key; } /* fading from when it came: both views agree */ else { resolveTo(K, id, key, ground); copyScheme(K.from, K.to); K.at = -1e9; K.key = key; } } }
+  K.init = true;
+  if (seq !== K.seq) { if (K.seq != null && seq != null && mimicSkinOnMove(id, seq)) { const key = "m" + seq; startChange(K, t, k0); resolveTo(K, id, key, ground); K.key = key; } K.seq = seq; }
+  if (K.to.idx === SKIN_GROUND && ground && ground !== K.to.hex) { // a new kind of ground under it: follow it once it has stood there a moment
+    if (ground !== K.gCand) { K.gCand = ground; K.gSince = t; } else if (t - K.gSince >= S.groundHold) { startChange(K, t, k0); groundScheme(K.to, ground, id, K.key); } }
+  const k = reduce ? 1 : Math.max(0, Math.min(1, (t - K.at) / S.fade)), e = k * k * (3 - 2 * k);
+  blendInto(o, K.from, K.to, e); o.pa = K.from.p; o.pb = K.to.p; o.k = e; o.idx = K.to.idx; o.shimmer = reduce || k >= 1 ? 0 : Math.sin(Math.PI * k) * S.shimmer;
+  return o;
+}

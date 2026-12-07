@@ -334,7 +334,7 @@ export const SUN_CARDS = Object.freeze({ head: 1.55, orb: .22, shot: .28, fang: 
 export function drawSunCloseFx(enemies, card, reduce = false, now = 0, nova = null) {
   const Cd = SUN_CARDS, t = reduce ? 0 : now / 1000;
   for (const e of enemies || []) {
-    if (e.kind !== 'sunTitan') continue; const F = e.sunFx; if (!F) continue;
+    if (e.kind !== 'sunTitan' && e.kind !== 'mimicEye') continue; const F = e.sunFx; if (!F) continue; // the Mimic Eye's Sun Titan form too
     for (const q of F.orbs) if (q.on) { card(q.x + .5, q.y + .62, .9 - Cd.orb, .9 + Cd.orb, Cd.orb * 1.8, 11, .55, Cd.glow, 0); card(q.x + .5, q.y + .62, .9 - Cd.orb * .6, .9 + Cd.orb * .6, Cd.orb * .7, 11, 1, Cd.hot, 0); }
     for (const q of F.shots) if (q.on) { card(q.x + .5, q.y + .62, 1 - Cd.shot, 1 + Cd.shot, Cd.shot * 1.6, 11, .8, Cd.red, 0); card(q.x + .5, q.y + .62, 1 - Cd.shot * .5, 1 + Cd.shot * .5, Cd.shot, 11, 1, Cd.hot, 0); }
     for (const q of F.fangs) { if (!q.on) continue; const k = q.t / (q.life || 1), al = (q.t >= SUN.bite.arm ? 1 : .45) * Math.max(0, 1 - k * k) * (q.spent ? .5 : 1);

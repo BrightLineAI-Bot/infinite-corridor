@@ -11,7 +11,9 @@ import { MONSTER_PACK } from "./monster-pack.ts";
 import { drawPackMonster } from "./monster-render.ts";
 import { drawStalker } from "./stalker-render.ts";
 import { STALKER } from "./stalker.ts";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.ts";
+import { drawSunTitan } from "./sun-titan-render.ts";
+import { ATLAS_TILE_COLORS } from "./atlas-colors.ts";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, MIMIC_SKIN, mimicSkinMemory, mimicSkinTick, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.ts";
 export { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody }; // the layout lives in mimic-eye-body.ts (a leaf); kept here for its readers
 
 const TAU = Math.PI * 2;
@@ -31,7 +33,11 @@ const smooth = (x) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
 // Each beast's drawing memory (made once): its last spot (its gait), its blow's start, its colour's warmth, the form it left.
 const MEM = new WeakMap();
 const REACH = { k: 0, hold: 0, dist: 0, ax: 0, ay: 0 };
-function memOf(e) { let m = MEM.get(e); if (!m) { m = { x: e.x, y: e.y, phase: 0, speed: 0, at: -1, blowN: 0, blowAt: -1e9, heat: 0, form: null, lastForm: null, proxy: null, proxyKind: null, curl: NaN }; MEM.set(e, m); } return m; }
+function memOf(e) { let m = MEM.get(e); if (!m) { m = { x: e.x, y: e.y, phase: 0, speed: 0, at: -1, blowN: 0, blowAt: -1e9, heat: 0, form: null, lastForm: null, proxy: null, proxyKind: null, curl: NaN, skin: mimicSkinMemory() }; MEM.set(e, m); } return m; }
+// The ground's colour under it (the Atlas's colour of that tile's kind: what its skin matches), or null.
+export function mimicGroundHex(map, x, y) {
+  const w = Number(map?.width) || 0, t = w > 0 ? map.tiles?.[Math.floor(y + .5) * w + Math.floor(x + .5)] : null; return (t && ATLAS_TILE_COLORS[t.kind]) || null;
+}
 
 // ---------------------------------------------------------------- tracing (pass 0: outline, 1: fill, 2: the shimmer)
 function torsoPath(ctx, U) {
@@ -93,6 +99,37 @@ function tailBands(ctx, U, bandC) {
     ctx.closePath(); ctx.fill();
   }
 }
+// Its patterns (MIMIC_SKIN.patterns: bands, spots, net, speckle, plain), drawn in the marks' colour inside the body (clipped) and along
+// the tail. Where each spot and speck sits: fixed tables, laid once (a section along the body, a share across it from the back down,
+// a radius in units of U).
+const fr = (x) => x - Math.floor(x), jit = (i, k) => fr(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
+const SPOTS = Object.freeze(Array.from({ length: NS - 1 }, (_, i) => Object.freeze([i + .6 + .5 * jit(i, 1), .18 + .5 * jit(i, 2), .1 + .07 * jit(i, 3)])));
+const SPECKS = Object.freeze(Array.from({ length: 34 }, (_, i) => Object.freeze([.3 + (NS - .8) * fr(i * .618), .08 + .8 * jit(i, 4), .028 + .025 * jit(i, 5)])));
+function bodyAt(f, t, out) { const i = Math.max(0, Math.min(NS - 1, Math.floor(f))), k = Math.min(1, f - i), tx = lerp(TOPX[i], TOPX[i + 1], k), ty = lerp(TOPY[i], TOPY[i + 1], k), bx = lerp(BOTX[i], BOTX[i + 1], k), by = lerp(BOTY[i], BOTY[i + 1], k);
+  out.x = lerp(tx, bx, t); out.y = lerp(ty, by, t); return out; }
+function torsoPattern(ctx, U, p, bandC) {
+  if (p === 0) { for (let b = 1; b < NS - 1; b += 2) { ctx.fillStyle = bandC(b); ctx.beginPath(); ctx.moveTo(TOPX[b] * U, TOPY[b] * U); ctx.lineTo(TOPX[b + 1] * U, TOPY[b + 1] * U); ctx.lineTo(BOTX[b + 1] * U, BOTY[b + 1] * U); ctx.lineTo(BOTX[b] * U, BOTY[b] * U); ctx.closePath(); ctx.fill(); } return; }
+  if (p === 1) { for (const q of SPOTS) { bodyAt(q[0], q[1], PT); ctx.fillStyle = bandC(q[0]); ctx.beginPath(); ctx.ellipse(PT.x * U, PT.y * U, q[2] * 1.35 * U, q[2] * U, .3, 0, TAU); ctx.fill(); } return; }
+  if (p === 2) { ctx.strokeStyle = bandC(NS / 2); ctx.lineWidth = Math.max(1, .07 * U); ctx.beginPath(); // diamonds: zigzags each way across it
+    for (let b = 0; b < NS; b += 2) { bodyAt(b, 0, PT); ctx.moveTo(PT.x * U, PT.y * U); bodyAt(b + 2, .5, PT); ctx.lineTo(PT.x * U, PT.y * U); bodyAt(b, 1, PT); ctx.lineTo(PT.x * U, PT.y * U);
+      bodyAt(b + 2, 0, PT); ctx.moveTo(PT.x * U, PT.y * U); bodyAt(b, .5, PT); ctx.lineTo(PT.x * U, PT.y * U); bodyAt(b + 2, 1, PT); ctx.lineTo(PT.x * U, PT.y * U); } ctx.stroke(); return; }
+  if (p === 3) { ctx.fillStyle = bandC(NS / 2); ctx.beginPath(); for (const q of SPECKS) { bodyAt(q[0], q[1], PT); ctx.moveTo(PT.x * U + q[2] * U, PT.y * U); ctx.arc(PT.x * U, PT.y * U, q[2] * U, 0, TAU); } ctx.fill(); }
+}
+const tailAt = (i, t, out) => { out.x = lerp(TEX[i * 4], TEX[i * 4 + 2], t); out.y = lerp(TEX[i * 4 + 1], TEX[i * 4 + 3], t); return out; };
+function tailPattern(ctx, U, p, bandC) {
+  if (p === 0) { tailBands(ctx, U, bandC); return; }
+  if (p === 4) return; layTailEdges(U, .9);
+  if (p === 1) { for (let i = 3; i <= TN - 4; i += 4) { tailAt(i, .3 + .4 * jit(i, 6), PT); const r = TLW[i] * U * .5; ctx.fillStyle = bandC(NS + i / 3); ctx.beginPath(); ctx.ellipse(PT.x, PT.y, r * 1.2, r, 0, 0, TAU); ctx.fill(); } return; }
+  if (p === 2) { ctx.strokeStyle = bandC(NS + 4); ctx.lineWidth = Math.max(1, .05 * U); ctx.beginPath();
+    for (let ph = 0; ph < 2; ph++) for (let i = 1; i <= TN - 3; i += 2) { tailAt(i, ((i >> 1) + ph) % 2 ? .15 : .85, PT); if (i === 1) ctx.moveTo(PT.x, PT.y); else ctx.lineTo(PT.x, PT.y); } ctx.stroke(); return; }
+  if (p === 3) { ctx.fillStyle = bandC(NS + 4); ctx.beginPath(); for (let i = 2; i <= TN - 3; i += 2) { tailAt(i, .2 + .6 * jit(i, 7), PT); const r = Math.max(.02, TLW[i] * .18) * U; ctx.moveTo(PT.x + r, PT.y); ctx.arc(PT.x, PT.y, r, 0, TAU); } ctx.fill(); }
+}
+// A pattern, or two crossfading (the one going at 1 - k, the one coming at k).
+function patterns(ctx, SK, fn, U, bandC) {
+  const keep = ctx.globalAlpha;
+  if (SK.pa === SK.pb || SK.k >= 1) { fn(ctx, U, SK.pb, bandC); return; }
+  ctx.globalAlpha = keep * (1 - SK.k); fn(ctx, U, SK.pa, bandC); ctx.globalAlpha = keep * SK.k; fn(ctx, U, SK.pb, bandC); ctx.globalAlpha = keep;
+}
 const tailInFront = () => SIL.reach > .3 || TLZ[TN >> 1] > B.tail.front; // a grab throws it out past its near side
 function limbStroke(ctx, U, L, w1, w2, extra, color, foot) {
   ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -147,7 +184,7 @@ function drawBeam(ctx, e, i, s, face, tSec, quiet, alpha) {
   ctx.fillStyle = A.laserCore; ctx.beginPath(); ctx.arc(PUP.x, PUP.y, Math.max(1.5, MIMIC.laser.width * .4 * s), 0, TAU); ctx.fill(); // the flare at its pupil
   ctx.globalAlpha = keep;
 }
-export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1, dead = false, hues = null } = {}) {
+export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1, dead = false, hues = null, ground = null } = {}) {
   const m = memOf(e), tSec = reduce ? 0 : now / 1000, U = s * (Number(e.scale) || 1.3) * A.unit, face = (e.facingX || 1) >= 0 ? 1 : -1;
   const dtm = m.at >= 0 ? Math.max(0, Math.min(.25, (now - m.at) / 1000)) : 0; m.at = now;
   const mv = Math.hypot(e.x - m.x, e.y - m.y); m.x = e.x; m.y = e.y; m.speed = lerp(m.speed, dtm > 0 ? mv / dtm : 0, Math.min(1, dtm * 8));
@@ -161,10 +198,12 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   { const R = mimicGrabReach(e, m, dtm, reduce, REACH); // a tail grab: the tail itself out to her and round her, in its own units
     if (R.k > 0) { const k = R.dist / ((Number(e.scale) || 1.3) * A.unit); mimicGrabTarget(R.k, R.hold, R.ax * face * k, R.ay * k, 1); } }
   layMimicBody(st, pose, blowK, m.phase, moving, dead, reduce ? 0 : tSec, m.curl);
-  // its colours: a drift, a ripple along it, warming as it fights; washed out to a shimmer by its cloak, greyed in death
-  const cloak = clamp01(Number(e.mimicCloak) || 0), baseH = A.hue + A.drift * Math.sin(tSec * A.driftRate + (e.id ? String(e.id).length : 0)) + (A.warm - A.hue) * m.heat;
-  const gs = dead ? .25 : 1 - cloak * .6, skin = hsl(baseH, A.skin[0] * gs, A.skin[1]), far = hsl(baseH, A.far[0] * gs, A.far[1]);
-  const bandC = (i) => hsl(baseH + A.ripple * Math.sin(tSec * A.rippleRate - i * .9) + 18, A.band[0] * gs, A.band[1] + 6 * Math.sin(tSec * .7 + i));
+  // its colours: its skin's scheme (MIMIC_SKIN: its own green bands most often, sometimes the ground's or another), a drift, a ripple
+  // along it, warming as it fights; washed out to a shimmer by its cloak, greyed in death
+  const SK = mimicSkinTick(m.skin, e.id, now, e.pack?.seq ?? null, reduce, ground), dH = A.drift * SK.drift * Math.sin(tSec * A.driftRate + (e.id ? String(e.id).length : 0)) + (A.warm - A.hue) * m.heat;
+  const cloak = clamp01(Number(e.mimicCloak) || 0), baseH = SK.h + dH, sr = Math.min(1.3, SK.s / A.skin[0]), dl = (SK.l - A.skin[1]) * .5;
+  const gs = dead ? .25 : 1 - cloak * .6, skin = hsl(baseH, SK.s * gs, SK.l), far = hsl(baseH, A.far[0] * sr * gs, SK.l - (A.skin[1] - A.far[1]));
+  const bandC = (i) => hsl(SK.bh + dH + A.ripple * SK.drift * Math.sin(tSec * A.rippleRate - i * .9), SK.bs * gs, SK.bl + 6 * Math.sin(tSec * .7 + i));
   const fade = alpha * (1 - cloak * (1 - MIMIC.cloak.alpha));
   ctx.save(); ctx.translate(X, Y); ctx.scale(face, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
   // its shadow
@@ -187,29 +226,29 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   silhouette(ctx, U, 0, skin, null);
   // its markings, inside the body: bands across it, a pale flank stripe, the belly's edge, the crest's tips
   ctx.save(); torsoPath(ctx, U); ctx.clip();
-  for (let b = 1; b < NS - 1; b += 2) { ctx.fillStyle = bandC(b); ctx.beginPath(); ctx.moveTo(TOPX[b] * U, TOPY[b] * U); ctx.lineTo(TOPX[b + 1] * U, TOPY[b + 1] * U); ctx.lineTo(BOTX[b + 1] * U, BOTY[b + 1] * U); ctx.lineTo(BOTX[b] * U, BOTY[b] * U); ctx.closePath(); ctx.fill(); }
-  ctx.strokeStyle = hsl(baseH + 40, A.stripe[0] * gs, A.stripe[1]); ctx.lineWidth = .12 * U; ctx.beginPath();
+  patterns(ctx, SK, torsoPattern, U, bandC);
+  ctx.strokeStyle = hsl(baseH + 40, A.stripe[0] * sr * gs, A.stripe[1] + dl); ctx.lineWidth = .12 * U; ctx.beginPath();
   for (let i = 1; i < NS; i++) { const x = lerp(MIDX[i], BOTX[i], .35), y = lerp(MIDY[i], BOTY[i], .35); if (i === 1) ctx.moveTo(x * U, y * U); else ctx.lineTo(x * U, y * U); } ctx.stroke();
-  ctx.fillStyle = hsl(baseH + 10, A.belly[0] * gs, A.belly[1]); ctx.beginPath(); ctx.moveTo(BOTX[0] * U, BOTY[0] * U);
+  ctx.fillStyle = hsl(baseH + 10, A.belly[0] * sr * gs, A.belly[1] + dl); ctx.beginPath(); ctx.moveTo(BOTX[0] * U, BOTY[0] * U);
   for (let i = 0; i <= NS; i++) ctx.lineTo(lerp(BOTX[i], MIDX[i], .18) * U, lerp(BOTY[i], MIDY[i], .18) * U); for (let i = NS; i >= 0; i--) ctx.lineTo(BOTX[i] * U, BOTY[i] * U); ctx.fill();
   ctx.restore();
   // the tail (swung round in front of it by the whip: over the body, its own outline then fill) and its bands
   if (tailInFront()) { tailStroke(ctx, U, A.outlineK * 2, A.outline); tailStroke(ctx, U, 0, skin); }
-  tailBands(ctx, U, bandC);
+  patterns(ctx, SK, tailPattern, U, bandC);
   // the casque: a ridge line and its rim; the mouth line; the nostril
   ctx.save(); headPath(ctx, U, SIL.gape); ctx.clip();
-  ctx.fillStyle = hsl(baseH + 25, A.casque[0] * gs, A.casque[1] - 8); ctx.beginPath(); headPt(-.66, -.82, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(-.34, -.66, PT); ctx.lineTo(PT.x * U, PT.y * U);
+  ctx.fillStyle = hsl(baseH + 25, A.casque[0] * sr * gs, A.casque[1] - 8 + dl); ctx.beginPath(); headPt(-.66, -.82, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(-.34, -.66, PT); ctx.lineTo(PT.x * U, PT.y * U);
   headPt(.0, -.44, PT); ctx.lineTo(PT.x * U, PT.y * U); headPt(-.4, -.18, PT); ctx.lineTo(PT.x * U, PT.y * U); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = hsl(baseH + 50, A.stripe[0] * gs, A.stripe[1]); ctx.lineWidth = .07 * U; ctx.beginPath(); headPt(.84, .1, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(.3, .22, PT); ctx.quadraticCurveTo((PT.x + .1) * U, (PT.y + .02) * U, PT.x * U, PT.y * U); headPt(-.25, .1, PT); ctx.lineTo(PT.x * U, PT.y * U); ctx.stroke();
+  ctx.strokeStyle = hsl(baseH + 50, A.stripe[0] * sr * gs, A.stripe[1] + dl); ctx.lineWidth = .07 * U; ctx.beginPath(); headPt(.84, .1, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(.3, .22, PT); ctx.quadraticCurveTo((PT.x + .1) * U, (PT.y + .02) * U, PT.x * U, PT.y * U); headPt(-.25, .1, PT); ctx.lineTo(PT.x * U, PT.y * U); ctx.stroke();
   ctx.restore();
   ctx.strokeStyle = A.mouth; ctx.lineWidth = Math.max(1, .045 * U); ctx.beginPath(); headPt(.97, -.01, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(.45, .14 + SIL.gape * .1, PT2); ctx.quadraticCurveTo(lerp(PT.x, PT2.x, .5) * U, (lerp(PT.y, PT2.y, .5) + .03) * U, PT2.x * U, PT2.y * U); ctx.stroke();
   if (SIL.gape > .2) { ctx.fillStyle = A.mouth; ctx.beginPath(); headPt(.95, .0, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(.85, .1 + SIL.gape * .22, PT); ctx.lineTo(PT.x * U, PT.y * U); headPt(.55, .14 + SIL.gape * .1, PT); ctx.lineTo(PT.x * U, PT.y * U); ctx.closePath(); ctx.fill(); }
   ctx.fillStyle = A.mouth; headPt(.86, -.12, PT); ctx.beginPath(); ctx.arc(PT.x * U, PT.y * U, .03 * U, 0, TAU); ctx.fill();
   // a knuckle crease on the near limbs (one short stroke at each joint, inside the silhouette)
-  ctx.strokeStyle = hsl(baseH, A.skin[0] * gs, A.skin[1] - 16); ctx.lineWidth = Math.max(1, .035 * U);
+  ctx.strokeStyle = hsl(baseH, SK.s * gs, SK.l - 16); ctx.lineWidth = Math.max(1, .035 * U);
   for (const L of NEAR) { const dx = L.fx - L.ax, dy = L.fy - L.ay, mm = Math.hypot(dx, dy) || 1; ctx.beginPath(); ctx.moveTo((L.kx - dy / mm * .06) * U, (L.ky + dx / mm * .06) * U); ctx.lineTo((L.kx + dy / mm * .06) * U, (L.ky - dx / mm * .06) * U); ctx.stroke(); }
   // the near limbs' own edge where they cross the body (a slightly darker skin line, never the black outline)
-  const edge = hsl(baseH, A.skin[0] * gs, A.skin[1] - 20);
+  const edge = hsl(baseH, SK.s * gs, SK.l - 20);
   if (st > .2 || pose === "kick") { limbStroke(ctx, U, NEAR_H, .3, .22, .06, edge, true); limbStroke(ctx, U, NEAR_H, .3, .22, 0, skin, true); }
   limbStroke(ctx, U, NEAR_F, .27, .21, .06, edge, SIL.fist ? "fist" : true); limbStroke(ctx, U, NEAR_F, .27, .21, 0, skin, SIL.fist ? "fist" : true);
   if (pose === "spin") { ctx.strokeStyle = A.shimmer + ".55)"; ctx.lineWidth = Math.max(1, .06 * U); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(MIDX[0] * U, MIDY[0] * U + .1 * U, (2.2 + k * .25) * U, (.55 + k * .08) * U, 0, Math.PI * (.85 + k * .05), Math.PI * (1.7 - k * .1)); ctx.stroke(); } }
@@ -239,13 +278,14 @@ function drawTongue(ctx, X, Y, U, s, face, x1, y1, tk, alpha) {
 // Where its mouth is, on screen, for the tongue (after drawMimicBody laid the skeleton).
 function mouthAt(X, Y, U, face, out) { headPt(.94, .04, out); out.x = X + out.x * U * face; out.y = Y + out.y * U; return out; }
 
+const REDUCED = Object.freeze({ reduceMotion: true });
 // The form it borrowed, drawn by that beast's own art (a proxy over it: its kind and size; never changes the beast).
 function formProxy(e, id, m, ox, oy) {
   const R = MIMIC_FORMS[id]; if (!R) return null;
   if (!m.proxy || m.proxyKind !== id) { m.proxy = Object.create(e); m.proxyKind = id; }
   const q = m.proxy, def = MONSTER_PACK[R.kind];
   q.kind = R.kind; q.x = e.x + ox; q.y = e.y + oy; q.facingX = e.facingX; q.hitFlash = e.hitFlash;
-  q.scale = (R.own ? STALKER.size : (def?.form?.scale || 1)) * R.size;
+  q.scale = (R.own ? STALKER.size : (R.base || def?.form?.scale || 1)) * R.size;
   if (R.extra) Object.assign(q, R.extra);
   if (id === "stalker") { const a = e.mimicStalk || { form: "cat", kind: "prowl", t: 0, total: 1 }; q.stalkForm = a.form; q.stalkAct = a; q.stalkLift = Number(e.mimicStalkLift) || 0; q.stalkGhosts = null; q.stalkHide = 0; }
   return q;
@@ -253,6 +293,7 @@ function formProxy(e, id, m, ox, oy) {
 function drawForm(ctx, e, id, s, now, ox, oy, reduce, m) {
   const q = formProxy(e, id, m, ox, oy); if (!q) return false;
   if (id === "stalker") { drawStalker(ctx, q, s, now, reduce); return true; }
+  if (id === "sunTitan") { drawSunTitan(ctx, q, s, now, 0, 0, reduce ? REDUCED : null); return true; } // the Titan's own art (sun-titan-render.ts)
   return drawPackMonster(ctx, q, s, now, (e.facingX || 1) >= 0 ? "right" : "left");
 }
 // The change of form: pale rippling bands across where it stands.
@@ -272,8 +313,8 @@ function drawCopies(ctx, e, X, Y, U, face, tSec, reduce) {
     ctx.save(); ctx.globalAlpha = .45 + .55 * left; ctx.fillStyle = c; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, .025 * U);
     ctx.beginPath(); ctx.moveTo(x, y - r * 1.5); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.5); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
 }
-export function drawMimicEye(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
-  const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), fade = e.fleeFade != null ? clamp01(e.fleeFade) : 1, m = memOf(e), tSec = reduce ? 0 : now / 1000;
+export function drawMimicEye(ctx, e, s, now, ox = 0, oy = 0, presentation = null, map = null) {
+  const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), fade = e.fleeFade != null ? clamp01(e.fleeFade) : 1, m = memOf(e), tSec = reduce ? 0 : now / 1000, ground = mimicGroundHex(map, e.x, e.y);
   const X = (e.x + ox + .5) * s, Y = (e.y + oy + A.feet) * s, stun = clamp01(Number(e.poiseBreak) || 0), U = s * (Number(e.scale) || 1.3) * A.unit;
   if (e.mimicForm !== m.form) { if (m.form) m.lastForm = m.form; m.form = e.mimicForm || null; }
   const shim = clamp01(Number(e.mimicShimmer) || 0);
@@ -281,9 +322,10 @@ export function drawMimicEye(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   if (stun > 0 && !reduce && !e.dead) { const sway = Math.sin(tSec * 7) * .05 * stun; ctx.translate(X, Y); ctx.rotate(sway); ctx.translate(-X, -Y); }
   if (e.mimicForm && !e.dead) {
     ctx.globalAlpha = fade * (1 - shim * .75); drawForm(ctx, e, e.mimicForm, s, now, ox, oy, reduce, m);
-    if (shim > 0) { ctx.globalAlpha = 1; drawMimicBody(ctx, e, s, now, X, Y, { reduce, alpha: fade * shim * .8 }); }
+    if (shim > 0) { ctx.globalAlpha = 1; drawMimicBody(ctx, e, s, now, X, Y, { reduce, alpha: fade * shim * .8, ground }); }
   } else {
-    drawMimicBody(ctx, e, s, now, X, Y, { reduce, alpha: fade, dead: !!e.dead });
+    drawMimicBody(ctx, e, s, now, X, Y, { reduce, alpha: fade, dead: !!e.dead, ground });
+    const sk = m.skin.out.shimmer * (1 - clamp01(Number(e.mimicCloak) || 0)); if (sk > 0 && !e.dead && !reduce) drawShimmer(ctx, X, Y, U, sk * fade, tSec, reduce); // its skin changing
     if (shim > 0 && m.lastForm && !e.dead) { ctx.globalAlpha = fade * shim * .7; drawForm(ctx, e, m.lastForm, s, now, ox, oy, reduce, m); ctx.globalAlpha = 1; }
     const face = (e.facingX || 1) >= 0 ? 1 : -1, cloak = clamp01(Number(e.mimicCloak) || 0);
     // the tongue: a pink lash from its mouth along its aim, tapering to a sticky bulb (a tail grab is the tail itself: drawMimicBody)

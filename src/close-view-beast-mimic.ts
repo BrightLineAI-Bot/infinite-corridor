@@ -7,7 +7,8 @@
 // that beast's own Close View body (its roster entry, on a proxy over the Mimic Eye), switching at the shimmer's middle.
 // Bounded: 40 bones (BEAST_SLOT.maxBones 40), the triangle counts within BEAST_SLOT.triangles per tier (tests); no allocation per frame.
 import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicGrabReach } from "./mimic-eye.ts";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID as L, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget } from "./mimic-eye-body.ts";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID as L, MIMIC_SKIN, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, mimicSkinMemory, mimicSkinTick } from "./mimic-eye-body.ts";
+import { ATLAS_TILE_COLORS } from "./atlas-colors.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
 import { STALKER } from "./stalker.ts";
 import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, boneLocalToWorld } from "./close-view-beast-rig.ts";
@@ -200,8 +201,67 @@ function buildMimic(tier) {
   B.color(PAL.tongue).loft({ seg: 6, minSeg: 5, up: [0, 0, 1], caps: false, sections: [{ at: BIND.mouth, rx: G.tongue.r[0] * M, rz: G.tongue.r[0] * M, bones: ["tongue0", "tongue0", 0] }, { at: [BIND.mouth[0] + .05, 0, BIND.mouth[2]], rx: G.tongue.r[1] * M, rz: G.tongue.r[1] * M, bones: ["tongue1", "tongue1", 0] }] });
   B.bone("tongue1").color(PAL.tongue).ellipsoid({ at: [G.tongue.tip[0] * M * .5, 0, 0], radius: [G.tongue.tip[0] * M, G.tongue.tip[1] * M, G.tongue.tip[1] * M], rings: low ? 3 : 4, seg: low ? 6 : 8 }); // the sticky bulb
   if (!low) B.bone("tongue1").color(PAL.tongueTip).ellipsoid({ at: [G.tongue.tip[0] * M * 1.2, 0, 0], radius: [G.tongue.tip[0] * M * .32, G.tongue.tip[1] * M * .8, G.tongue.tip[1] * M * .8], rings: 2, seg: 6 }); // its darker pad
-  return B.done();
+  return paintable(B.done());
 }
+
+// ------------------------------------------------------------------------------------------------ its skin's changes (vertex colours)
+// The skin's schemes (MIMIC_SKIN, mimicSkinTick: the same changes as the standard view's) repaint the mesh's vertex colours in place,
+// never rebuilding it: each vertex has a role (which of the palette's parts it was built in) and, on the body, the tail and the upper
+// limbs, its share of each pattern's marks (spots, net, speckle; laid once from where it sits in the bind pose). Its own look (palette 0)
+// is the colours it was built with; another scheme recolours by role and mixes the marks' colour in by those shares; a change
+// crossfades the two. The band rings (emit channels 0 and 1) fade out with a pattern that is not bands. `paint.stamp` moves when the
+// colours change: the beast renderer re-sends that mesh's colours then (close-view-beast-gl.ts), and only then (a change's fade, or
+// stepping onto a new ground while it matches it). One mesh a tier, shared, so two Mimic Eyes in sight at once wear one skin.
+const R_FIXED = 0, R_SKIN = 1, R_DARK = 2, R_BELLY = 3, R_STRIPE = 4, R_CASQUE = 5, R_COOL = 6, R_TAILBAND = 7, ROLES = 8;
+export const MIMIC_PAINT = Object.freeze({ spots: Object.freeze([9, 11, 10, .3, .18]), net: Object.freeze([6.5, .2, .1]), speck: Object.freeze([13, .8]), step: 1 / 40 });
+const near = (c, i, hexv) => Math.abs(c[i] - ((hexv >> 16) & 255) / 255) + Math.abs(c[i + 1] - ((hexv >> 8) & 255) / 255) + Math.abs(c[i + 2] - (hexv & 255) / 255) < .01;
+const sm = (x) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
+function paintable(mesh) {
+  const n = mesh.vertexCount, c = mesh.colors, role = new Uint8Array(n), mask = new Float32Array(n * 3), tail = new Set(TAIL_AT.map((_, k) => BI["t" + k]));
+  const body = new Set([...SPINE_AT.map((_, k) => BI["sp" + k]), ...tail, BI.armR, BI.armL, BI.legR, BI.legL, BI.root]), Sp = MIMIC_PAINT.spots, Nt = MIMIC_PAINT.net, Sk = MIMIC_PAINT.speck;
+  for (let i = 0; i < n; i++) { const o = i * 3, emit = Math.round(mesh.skin[i * 4 + 1]), bone = Math.round(mesh.skin[i * 4]);
+    role[i] = emit === 1 ? R_COOL : emit !== 0 ? R_FIXED : near(c, o, PAL.skin) ? R_SKIN : near(c, o, PAL.dark) ? (tail.has(bone) ? R_TAILBAND : R_DARK) : near(c, o, PAL.belly) ? R_BELLY
+      : near(c, o, PAL.stripe) ? R_STRIPE : near(c, o, PAL.casque) ? R_CASQUE : R_FIXED;
+    if (!body.has(bone) || role[i] === R_FIXED || role[i] === R_COOL) continue;
+    const x = mesh.positions[o], y = mesh.positions[o + 1], z = mesh.positions[o + 2];
+    mask[o] = sm((Math.sin(Sp[0] * x + 1.3) * Math.sin(Sp[1] * y + .7) * Math.sin(Sp[2] * z + 2.1) - Sp[3]) / Sp[4]);
+    mask[o + 1] = Math.max(sm((Nt[1] - Math.abs(Math.sin(Nt[0] * (x + z)))) / Nt[2]), sm((Nt[1] - Math.abs(Math.sin(Nt[0] * (x - z) + 1))) / Nt[2]));
+    const h = Math.sin(Math.floor(x * Sk[0]) * 12.9898 + Math.floor(y * Sk[0]) * 78.233 + Math.floor(z * Sk[0]) * 37.719) * 43758.5453; mask[o + 2] = h - Math.floor(h) > Sk[1] ? 1 : 0; }
+  return Object.freeze({ ...mesh, paint: { stamp: 0, sig: new Float64Array(9).fill(NaN), orig: Float32Array.from(c), role, mask, rgb: new Float32Array(ROLES * 3 * 2), band: new Float32Array(2) } });
+}
+function hslRgb(h, s, l, out, o) { s = clamp01(s / 100); l = clamp01(l / 100); h = ((h % 360) + 360) % 360; const a = s * Math.min(l, 1 - l);
+  for (let j = 0; j < 3; j++) { const k = ([0, 8, 4][j] + h / 30) % 12; out[o + j] = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); } }
+// The roles' colours for one scheme (h/s/l, bh/bs/bl) into rgb[at..]: as the standard view shades the same parts.
+const HUE_OF = [0, 0, 0, 10, 40, 25, 0, 0];
+function schemeRgb(rgb, at, h, s, l, bh, bs, bl) {
+  const sr = Math.min(1.3, s / A.skin[0]), dl = (l - A.skin[1]) * .5;
+  hslRgb(h, s, l, rgb, at + R_SKIN * 3); hslRgb(h, s, l - 14, rgb, at + R_DARK * 3); hslRgb(h + HUE_OF[R_BELLY], A.belly[0] * sr, A.belly[1] + dl, rgb, at + R_BELLY * 3);
+  hslRgb(h + HUE_OF[R_STRIPE], A.stripe[0] * sr, A.stripe[1] + dl, rgb, at + R_STRIPE * 3); hslRgb(h + HUE_OF[R_CASQUE], A.casque[0] * sr, A.casque[1] - 8 + dl, rgb, at + R_CASQUE * 3);
+  hslRgb(bh, bs, bl + 8, rgb, at + R_COOL * 3); hslRgb(bh, bs, bl, rgb, at + R_TAILBAND * 3); hslRgb(bh, bs, bl, rgb, at + R_FIXED * 3); } // R_FIXED's slot holds the marks' colour
+// One vertex's colour under a scheme: its own (palette 0), or its role's with the marks mixed in. Into out[0..2].
+const VC = new Float32Array(3);
+function vertexRgb(P, i, own, rgb, at, p, out) {
+  const o = i * 3, r = P.role[i];
+  if (own || r === R_FIXED) { out[0] = P.orig[o]; out[1] = P.orig[o + 1]; out[2] = P.orig[o + 2]; return; }
+  const q = at + (r === R_TAILBAND && p !== 0 ? R_SKIN : r) * 3; out[0] = rgb[q]; out[1] = rgb[q + 1]; out[2] = rgb[q + 2];
+  const m = p === 1 ? P.mask[o] : p === 2 ? P.mask[o + 1] : p === 3 ? P.mask[o + 2] : 0;
+  if (m > 0) { const b = at + R_FIXED * 3; out[0] += (rgb[b] - out[0]) * m; out[1] += (rgb[b + 1] - out[1]) * m; out[2] += (rgb[b + 2] - out[2]) * m; }
+}
+// Paint `mesh` for the blend `SK` (mimicSkinTick's out) and the two schemes it runs between (K.from, K.to). True when it changed.
+export function paintMimicMesh(mesh, K) {
+  const P = mesh?.paint; if (!P) return false; const SK = K.out, A_ = K.from, B_ = K.to, kq = Math.round(SK.k / MIMIC_PAINT.step) * MIMIC_PAINT.step;
+  const ownA = A_.idx === 0 && A_.p === 0, ownB = B_.idx === 0 && B_.p === 0, G_ = P.sig;
+  if (G_[0] === A_.idx && G_[1] === A_.p && G_[2] === A_.h && G_[3] === A_.l && G_[4] === B_.idx && G_[5] === B_.p && G_[6] === B_.h && G_[7] === B_.l && G_[8] === kq) return false;
+  G_[0] = A_.idx; G_[1] = A_.p; G_[2] = A_.h; G_[3] = A_.l; G_[4] = B_.idx; G_[5] = B_.p; G_[6] = B_.h; G_[7] = B_.l; G_[8] = kq;
+  schemeRgb(P.rgb, 0, A_.h, A_.s, A_.l, A_.bh, A_.bs, A_.bl); schemeRgb(P.rgb, ROLES * 3, B_.h, B_.s, B_.l, B_.bh, B_.bs, B_.bl);
+  const c = mesh.colors, n = mesh.vertexCount;
+  for (let i = 0; i < n; i++) { const o = i * 3; vertexRgb(P, i, ownB, P.rgb, ROLES * 3, B_.p, VC);
+    if (kq < 1) { const x = VC[0], y = VC[1], z = VC[2]; vertexRgb(P, i, ownA, P.rgb, 0, A_.p, VC); c[o] = VC[0] + (x - VC[0]) * kq; c[o + 1] = VC[1] + (y - VC[1]) * kq; c[o + 2] = VC[2] + (z - VC[2]) * kq; }
+    else { c[o] = VC[0]; c[o + 1] = VC[1]; c[o + 2] = VC[2]; } }
+  P.band[0] = A_.p === 0 ? 1 : 0; P.band[1] = B_.p === 0 ? 1 : 0; P.stamp++; return true;
+}
+// The ground's colour under it (the Atlas's colour of that tile's kind), or null.
+const groundHex = (map, x, y) => { const w = Number(map?.width) || 0, t = w > 0 ? map.tiles?.[Math.floor(y + .5) * w + Math.floor(x + .5)] : null; return (t && ATLAS_TILE_COLORS[t.kind]) || null; };
 const MESH = new Map();
 export function mimicMesh(tier = "full", foe = null) {
   const form = foe ? shownForm(foe) : null; if (form) { const spec = formSpec(form); if (spec) return spec.mesh(tier, formProxy(foe, form)); }
@@ -226,7 +286,7 @@ function shownForm(e) {
 const PROXY = new WeakMap();
 function formProxy(e, id) {
   let q = PROXY.get(e); if (!q || q._mimicForm !== id) { q = Object.create(e); q._mimicForm = id; PROXY.set(e, q); }
-  const R = MIMIC_FORMS[id], def = MONSTER_PACK[R.kind]; q.kind = R.kind; q.scale = (R.own ? STALKER.size : (def?.form?.scale || 1)) * R.size; if (R.extra) Object.assign(q, R.extra);
+  const R = MIMIC_FORMS[id], def = MONSTER_PACK[R.kind]; q.kind = R.kind; q.scale = (R.own ? STALKER.size : (R.base || def?.form?.scale || 1)) * R.size; if (R.extra) Object.assign(q, R.extra);
   if (id === "stalker") { const a = e.mimicStalk || { form: "cat", kind: "prowl", t: 0, total: 1 }; q.stalkForm = a.form; q.stalkAct = a; q.stalkLift = Number(e.mimicStalkLift) || 0; }
   return q;
 }
@@ -234,7 +294,7 @@ function formProxy(e, id) {
 // ------------------------------------------------------------------------------------------------ the track
 export function createMimicTrack() {
   return {
-    pose: createPose(MIMIC_SKELETON), forms: {},
+    pose: createPose(MIMIC_SKELETON), forms: {}, skin: mimicSkinMemory(),
     st: 0, heat: 0, open: 0, phase: 0, curl: NaN, yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, deathAt: null, blowN: 0, blowAt: -1e9, lx: NaN, ly: NaN,
     frame: { kind: "mimicEye", tier: "full", mesh: null, skin: null, boneCount: MIMIC_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(4), phase: "", contact: 0, cloud: false },
@@ -313,9 +373,11 @@ export function sampleMimic(tr, e, env) {
     place(P, BI.tongue1, tk > .02 ? fx - lx * back : mx + .02, tk > .02 ? rx - rx * back : 0, tk > .02 ? tz - lz * back : mz); P.scl[BI.tongue1] = tk > .02 ? 1 : .2; resolveBone(P, BI.tongue1); }
   writeSkin(P);
   const F = tr.frame, life = dead ? Math.max(0, 1 - death * 2) : 1, cloak = clamp01(Number(e.mimicCloak) || 0), laser = pose === "laser" ? 1 : pose === "laserWind" ? .45 : 0, pulse = reduce ? 0 : .5 + .5 * Math.sin(t * 18);
-  F.emitK[0] = .62 * life; F.emitK[1] = .62 * life; F.emitK[2] = life * (laser > 0 ? 1.4 + 1.6 * laser * (.8 + .2 * pulse) : .0); F.emitK[3] = 0;
-  F.emitA[0] = clamp01(1 - tr.heat); F.emitA[1] = clamp01(tr.heat); F.emitA[2] = 1; F.emitA[3] = 1;
   F.tier = env.tier || "full"; F.mesh = mimicMesh(F.tier); F.skin = P.skin;
+  const SK = mimicSkinTick(tr.skin, e.id, now, e.pack?.seq ?? null, reduce, groundHex(env.map, e.x, e.y)); paintMimicMesh(F.mesh, tr.skin); // its skin's scheme (shared with the standard view's)
+  const bands = SK.pa === SK.pb ? (SK.pb === 0 ? 1 : 0) : (SK.pa === 0 ? 1 - SK.k : 0) + (SK.pb === 0 ? SK.k : 0); // the band rings, with a banded pattern only
+  F.emitK[0] = .62 * life; F.emitK[1] = .62 * life; F.emitK[2] = life * (laser > 0 ? 1.4 + 1.6 * laser * (.8 + .2 * pulse) : .0); F.emitK[3] = 0;
+  F.emitA[0] = clamp01(1 - tr.heat) * bands; F.emitA[1] = clamp01(tr.heat) * bands; F.emitA[2] = 1; F.emitA[3] = 1;
   F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .7) / .3) : 1) * (1 - cloak * .88) * (form === null && Number(e.mimicShimmer) > 0 ? 1 - clamp01(Number(e.mimicShimmer)) * .5 : 1);
   F.hit = Math.max(0, Math.min(1, Number(e.hitFlash) || 0)) * .8 + Math.max(0, hit) * .4;
   F.x = env.x; F.y = env.y; F.z = env.z; F.yaw = yaw; F.scale = S; F.air = 0; F.shadow = 1 - cloak * .8; F.phase = mimicPoseName(e); F.contact = 0; F.cloud = false;

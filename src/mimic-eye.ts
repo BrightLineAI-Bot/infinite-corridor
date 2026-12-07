@@ -45,6 +45,7 @@ import { hashSeed } from "./random.ts";
 import { THRALL_NEVER } from "./machine-thralls.ts";
 import { STALKER } from "./stalker.ts";
 import { MIMIC_ART, MIMIC_BODY, laySkeleton, headPt } from "./mimic-eye-body.ts";
+import { sunFrame, sunPools, clearSunPools, sunPoseDefaults } from "./sun-titan.ts"; // the Sun Titan form runs the Titan's own moves on its own pools
 
 const TAU = Math.PI * 2;
 export const MIMIC_KIND = "mimicEye";
@@ -114,8 +115,8 @@ export const MIMIC = {
 // what it fights with in that form (ATTACK_MODULES ids, two or three of that beast's own); `size`: of that beast's own scale (a
 // copy a little smaller than the real thing); `extra`: pose fields its art needs set (the Triceratops's hostile coat). A row whose
 // `kind` the pack does not hold (a beast not merged yet), or whose moves are not all known, is never chosen (mimicFormsReady).
-// The Sun Titan joins as one more row once it is merged (Tim's note): sunTitan: { kind: "sunTitan", moves: [two or three of its moves],
-// size: .85 }. tests/mimic-eye.test.ts has its placeholder test, skipped until MONSTER_PACK.sunTitan exists.
+// The Sun Titan's row (Tim, 2026-12-07): its Bite, Flame Lash and Pounce, run by sun-titan.ts's own code on the Mimic Eye's own
+// e.sunFx pools (sunFrame ticks them while it holds the form; cleared when it leaves it, dies or reloads), drawn by the Titan's art.
 export const MIMIC_FORMS = {
   // the Stalker is no pack creature (stalker.ts): `own`, its moves are the Mimic Eye's copies of the Stalker's (MIMIC_ATTACKS mimicPounce,
   // ...) and its art is the Stalker's own (stalker-render.ts drawStalker)
@@ -125,6 +126,9 @@ export const MIMIC_FORMS = {
   // the hostile Triceratops (Tim: "the bad Triceratops"): a herd Triceratops of disposition "bad" (monster-pack.ts TRICERATOPS_HERDS,
   // trike-duel.ts trikeDuels), whose moves against the Wayfarer are the pack's ramCharge, heavySweep and shockwave
   triceratops: { kind: "triceratops", moves: ["ramCharge", "heavySweep", "shockwave"], size: .9, extra: { triceratopsDisposition: "bad" } },
+  // `base`: the scale its art is laid at (sun-titan-render.ts SUN_SHAPE.base, a world beast's: its drawing divides by it), so `size`
+  // is of the Titan as it roams
+  sunTitan: { kind: "sunTitan", moves: ["sunBite", "sunLash", "sunPounce"], size: .8, base: 1.89 },
 };
 export const MIMIC_FORM_IDS = Object.keys(MIMIC_FORMS);
 // Its Echo, Mimicry (echoes.ts ECHOES.mimicEye): when the Wayfarer uses her tool, `chance` % (hashed per use) that the tool of her other
@@ -242,10 +246,10 @@ function burst(e, x, y, r, kind, total = .45) { const q = take(mimicPools(e).bur
 // The pose contract's resting values.
 export const mimicPoseDefaults = () => ({ mimicPose: null, mimicStand: 0, mimicStandTo: 0, mimicCloak: 0, mimicCloakTo: 0, mimicForm: null, mimicShimmer: 0, mimicTongue: 0, mimicReach: 0, mimicTongueAim: null, mimicTail: null, mimicGrabLeft: 0, mimicGrabTotal: 0, mimicMash: 0, mimicHolding: false, mimicStalk: null, mimicStalkLift: 0, mimicBlow: 0 });
 // The pose fields its forms' moves write (their beasts' own pose contracts); cleared when a form ends or a move ends in one.
-const FORM_POSE = { spinoPose: null, spinoAir: 0, spinoDig: 0, spinoGrab: null, stagPose: null, stagAir: 0, duelPose: null };
+const FORM_POSE = { spinoPose: null, spinoAir: 0, spinoDig: 0, spinoGrab: null, stagPose: null, stagAir: 0, duelPose: null, ...sunPoseDefaults() };
 // A reload: no move, form, copy, hazard or hold resumes (its pools cleared; its own moves back); its heading is kept.
 export function resetMimicRuntime(e) {
-  Object.assign(e, mimicPoseDefaults(), FORM_POSE); clearMimicPools(e); if (e.mimicFx) { e.mimicFx.lastHp = NaN; e.mimicFx.formLeft = 0; }
+  Object.assign(e, mimicPoseDefaults(), FORM_POSE); clearMimicPools(e); clearSunPools(e); if (e.mimicFx) { e.mimicFx.lastHp = NaN; e.mimicFx.formLeft = 0; }
   e.packAttacks = [...MIMIC_PICKED]; e.untargetable = false; return e;
 }
 
@@ -277,7 +281,7 @@ function enterForm(e, w, id) {
 }
 export function leaveForm(e, w, quiet = false) {
   if (!e.mimicForm) return; const F = mimicPools(e); e.mimicForm = null; e.mimicShimmer = 1; F.formLeft = 0; F.formFor = 0; F.shiftAt = F.clock;
-  Object.assign(e, FORM_POSE); e.mimicStalk = null; e.mimicStalkLift = 0; e.packAttacks = [...MIMIC_PICKED];
+  Object.assign(e, FORM_POSE); clearSunPools(e); e.mimicStalk = null; e.mimicStalkLift = 0; e.packAttacks = [...MIMIC_PICKED];
   burst(e, e.x, e.y, 1.2, 3, .6); if (!quiet) w?.say?.(MIMIC.text.revert);
 }
 
@@ -331,7 +335,7 @@ export function mimicFrame(e, s, w) {
   if (!(w.dt > 0)) return false;
   const F = mimicPools(e), holding = !!(s && s.attack === "mimicGrab" && s.data?.caught && !s.data.done);
   if (w.held?.(e) && (!holding || e.dead || !(w.player.hp > 0))) letGo(e, s, w); // never held without its grab
-  if (e.dead) { if (e.mimicHolding) letGo(e, s, w); clearMimicPools(e); if (e.mimicForm) leaveForm(e, w, true); e.mimicCloak = 0; e.mimicCloakTo = 0; e.untargetable = false; for (const b of F.beams) b.on = false; return true; }
+  if (e.dead) { if (e.mimicHolding) letGo(e, s, w); clearMimicPools(e); clearSunPools(e); if (e.mimicForm) leaveForm(e, w, true); e.mimicCloak = 0; e.mimicCloakTo = 0; e.untargetable = false; for (const b of F.beams) b.on = false; return true; }
   if (!holding && e.mimicHolding) e.mimicHolding = false;
   if (!e.mimicHeading) face(e, w.player.x - e.x, w.player.y - e.y);
   F.clock += w.dt;
@@ -339,10 +343,17 @@ export function mimicFrame(e, s, w) {
   e.mimicCloak += ((Number(e.mimicCloakTo) || 0) - (Number(e.mimicCloak) || 0)) * Math.min(1, w.dt * B.cloak);
   e.mimicShimmer = Math.max(0, (Number(e.mimicShimmer) || 0) - w.dt * B.shimmer);
   tickPools(e, w); tickCopies(F);
+  if (e.mimicForm === "sunTitan") sunFormFrame(e, s, w); // the Sun Titan's fangs, fire and crescents, on its own e.sunFx
   if (e.mimicForm === "spinoRex" && s?.attack) { const q = e.spinoHeading; if (q && Number.isFinite(q.x) && Number.isFinite(q.y) && (q.x || q.y)) face(e, q.x, q.y); } // a borrowed Spinosaurus move turns it
   if (e.mimicForm) { F.formLeft -= w.dt; F.formFor += w.dt; if ((F.formLeft <= 0 && !s?.attack) || F.formFor > MIMIC.shift.life[1] + MIMIC.shift.guard) { if (s?.attack) K?.endAttack?.(e, s); leaveForm(e, w); } }
   learnCheck(e, w, F);
   return false;
+}
+// As the Sun Titan: its quarry is always the Wayfarer (the Pounce's mark follows it), its pools tick (sun-titan.ts sunFrame), and a
+// borrowed move turns it (sun-titan.ts face writes e.sunHeading).
+function sunFormFrame(e, s, w) {
+  const G = sunPools(e); G.focusLeft = 0; G.prey = false; G.tx = w.player.x; G.ty = w.player.y; sunFrame(e, s, w);
+  if (s?.attack) { const q = e.sunHeading; if (q && Number.isFinite(q.x) && Number.isFinite(q.y) && (q.x || q.y)) face(e, q.x, q.y); }
 }
 // A blow landed on it with no source the game named (a headless world, or damage from elsewhere): the learning reads the world's
 // own sign of the Wayfarer's blows (a shot of hers beside it, a spell of hers on it, her swing). The game names the source itself
@@ -607,6 +618,7 @@ export function mimicTick(e, s, w, p) {
   if (s.attack || s.broken > 0 || e.hitStun > 0) return false;
   turnToward(e, p.x, p.y, MIMIC.turn, w.dt);
   if (e.mimicForm === "spinoRex") { const h = mimicHeading(e), q = e.spinoHeading; if (q && typeof q === "object") { q.x = h.x; q.y = h.y; } else e.spinoHeading = { x: h.x, y: h.y }; } // the Spinosaurus's moves read its own heading
+  if (e.mimicForm === "sunTitan") { const h = mimicHeading(e), q = e.sunHeading; if (q && typeof q === "object") { q.x = h.x; q.y = h.y; } else e.sunHeading = { x: h.x, y: h.y }; } // and the Sun Titan's
   if (e.mimicForm === "stalker" && !e.mimicStalk) e.mimicStalk = { form: "cat", kind: "prowl", t: 0, total: 1 };
   return false;
 }

@@ -8,6 +8,8 @@ import { MIMIC, MIMIC_KIND, MIMIC_ATTACKS, MIMIC_MOVES, MIMIC_PICKED, MIMIC_STAL
   mimicPools, mimicLive, mimicFormsReady, mimicFormPick, mimicFormLife, leaveForm, mimicBlowKind, mimicLearn, mimicHolds, mimicGrabTick, mimicBeamPlan,
   mimicBeamProgress, mimicFunnelEligible, mimicEyeAim, resetMimicRuntime, onMimicScar } from '../src/mimic-eye.ts';
 import { mimicGrabInput, mimicLandHit } from '../src/mimic-eye-hooks.ts';
+import { SUN, sunLive } from '../src/sun-titan.ts';
+import { SUN_SHAPE } from '../src/sun-titan-render.ts';
 import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
 import { freshSave } from '../src/types.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -63,7 +65,7 @@ test('camouflage: it fades (never wholly gone), slips round to her side, shows i
 
 // ------------------------------------------------------------------------------------------------ shapeshift
 test('forms: the data table rows are all ready (each beast in the pack or the Stalker\'s own); picks are hashed, never the same twice running', () => {
-  assert.deepEqual(MIMIC_FORM_IDS, ['stalker', 'briarStag', 'spinoRex', 'triceratops']);
+  assert.deepEqual(MIMIC_FORM_IDS, ['stalker', 'briarStag', 'spinoRex', 'triceratops', 'sunTitan']);
   for (const id of MIMIC_FORM_IDS) { const R = MIMIC_FORMS[id]; assert.ok(R.moves.length >= 2 && R.moves.length <= 3, id); for (const m of R.moves) assert.ok(ATTACK_MODULES[m], `${id}: ${m}`); assert.ok(R.size > 0 && R.size <= 1.2, id); }
   assert.deepEqual(mimicFormsReady(MONSTER_PACK, ATTACK_MODULES), MIMIC_FORM_IDS);
   assert.deepEqual(mimicFormsReady({}, ATTACK_MODULES), ['stalker'], 'a beast the pack lacks is never chosen');
@@ -73,9 +75,24 @@ test('forms: the data table rows are all ready (each beast in the pack or the St
     const L = mimicFormLife(e, n); assert.ok(L >= MIMIC.shift.life[0] && L <= MIMIC.shift.life[1]); }
   assert.equal(seen.size, MIMIC_FORM_IDS.length, 'every form comes up'); assert.equal(mimicFormPick(e, 0, []), null);
 });
-test('a Sun Titan row joins after merge (placeholder: skipped until MONSTER_PACK.sunTitan exists)', { skip: !MONSTER_PACK.sunTitan && 'the Sun Titan is not merged yet' }, () => {
-  assert.ok(MIMIC_FORMS.sunTitan, 'add sunTitan: { kind: "sunTitan", moves: [two or three of its moves], size: .85 } to MIMIC_FORMS');
+test('the Sun Titan form: its Bite, Flame Lash and Pounce, the Titan\'s own code on its own pools (bounded), marked first; cleared on leaving, death and reload', () => {
+  assert.deepEqual(MIMIC_FORMS.sunTitan, { kind: 'sunTitan', moves: ['sunBite', 'sunLash', 'sunPounce'], size: .8, base: SUN_SHAPE.base });
   assert.ok(mimicFormsReady(MONSTER_PACK, ATTACK_MODULES).includes('sunTitan'));
+  noRandom(() => { for (const [m, y] of [['sunBite', 20.9], ['sunLash', 21.2], ['sunPounce', 24]]) {
+    const peak = {}; const r = fire(m, { form: 'sunTitan', seconds: 6, player: { x: 20, y }, each: (w, e) => { for (const k of Object.keys(SUN.caps)) peak[k] = Math.max(peak[k] || 0, sunLive(e, k)); } });
+    assert.ok(r.started, `${m} fired`); assert.ok(r.w.hurts.length >= 1, `${m} landed`); assert.equal(r.teleBeforeHit, true, `${m}: marked first`);
+    assert.equal(r.e.mimicForm, 'sunTitan', `still in form through ${m}`); assert.ok(r.e.sunFx, `${m}: its own e.sunFx`);
+    for (const k of Object.keys(SUN.caps)) assert.ok((peak[k] || 0) <= SUN.caps[k], `${m} ${k} ${peak[k]}`);
+    if (m === 'sunLash') assert.ok(peak.flames >= 1, 'the lash leaves fire'); if (m === 'sunPounce') assert.ok(peak.waves >= 1, 'the pounce raises crescents');
+    if (m === 'sunPounce') assert.ok(Math.abs(r.e.y - 20) > 1.5, 'it leapt toward her');
+    // leaving the form clears what it left (no Titan fire outlives the Titan's shape), and the Titan's pose fields
+    const e = r.e; e.sunPose = 'bite'; leaveForm(e, r.w); for (const k of Object.keys(SUN.caps)) assert.equal(sunLive(e, k), 0, `${m}: ${k} cleared on leaving`); assert.equal(e.sunPose, null);
+  } });
+  // a reload and death clear its pools too
+  const r = fire('sunLash', { form: 'sunTitan', seconds: 1.6, player: { x: 20, y: 21.2 } }), e = r.e; assert.ok(sunLive(e, 'flames') + sunLive(e, 'bursts') > 0, 'fire live mid-lash');
+  resetMimicRuntime(e); assert.equal(sunLive(e, 'flames'), 0); assert.equal(e.mimicForm, null);
+  const r2 = fire('sunLash', { form: 'sunTitan', seconds: 1.6, player: { x: 20, y: 21.2 } }); r2.e.hp = 0; r2.e.dead = true; run(r2.w, .1);
+  for (const k of Object.keys(SUN.caps)) assert.equal(sunLive(r2.e, k), 0, `dead: ${k}`); assert.equal(r2.e.mimicForm, null);
 });
 test('shapeshift: it takes a form for a bounded time, fights with that beast\'s moves only, then changes back (and on death or a reload)', () => {
   const w = arena({ player: { x: 20, y: 22 } }), e = beast(w, MIMIC_KIND, { id: 'shift', hp: 1e6 }); mimicPools(e);
