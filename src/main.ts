@@ -37,7 +37,7 @@ import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
 import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO, DANGER } from "./monster-pack.ts";
 import { STEGO_BAIT } from "./stego-bait.ts"; // the Stego Bait (Pack → Supplies)
 import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.ts";
-import { NUNCHAKU, nunchakuRecipeOpen, nunchakuLinked, nunchakuLinks, nextElement, linkCap } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): its link pips and Sela's recipe
+import { NUNCHAKU, nunchakuRecipeOpen, nunchakuLinked, nunchakuLinks, nextElement, linkCap, isNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): its link pips and Sela's recipe
 import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.ts"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
 import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.ts"; import { ATLAS, drawAtlasStoneStd, hungerLabel, perfectStacks, isAtlasStone } from "./atlas-stone.ts"; /* the Atlas Stone (2026-12-03): its icon, the hunger and the perfect stacks on the buff line */ import { ASCETIC, isAscetic, asceticBonus, groundLeft, drawAsceticMask } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
 import { mysticArmorLeft } from "./storm-winder.ts"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
@@ -274,6 +274,13 @@ const MOUNT_CONTROL_ICONS = {
   bash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-6 4-10 10-10 3 0 5 2 5 5 0 3-3 5-7 5z" fill="#c9a36a" stroke="#4a3418" stroke-width=".8"/><path d="M14 9l6-5M17 13l6-2M6 12l-3-4" stroke="#f4ead2" stroke-width="1.6" stroke-linecap="round"/><path d="M20 16l2 1M19 19l2 2M17 20l0 3" stroke="#ffe08a" stroke-width="1.4" stroke-linecap="round"/></svg>',
   horn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h9" stroke="#e0b45a" stroke-width="1.4" stroke-dasharray="2 2" stroke-linecap="round"/><path d="M10 9.5l11 2.5-11 2.5c-1-1.6-1-3.4 0-5z" fill="#f4ead2" stroke="#4a3418" stroke-width=".8"/><circle cx="21" cy="12" r="1.2" fill="#ffe08a"/></svg>',
 };
+// The Tool button's own icon for a tool that has one (2026-12-07, Tim: the Tool button "shows only TOOL"), keyed by the tool,
+// drawn above the button's word. The first is the Nunchaku: two staves on a chain, one flung out on a gold arc. A tool without
+// a row keeps the plain word.
+const TOOL_BUTTON_ICONS = {
+  nunchaku: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.6a9.6 9.6 0 0 1 9 8.6" fill="none" stroke="#ffd36a" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><g stroke-linecap="round"><path d="M4.6 21.4 8.4 9.8M13.4 6.6l7.4 6.8" stroke="#2a1a0e" stroke-width="4"/><path d="M4.6 21.4 8.4 9.8M13.4 6.6l7.4 6.8" stroke="#a8703f" stroke-width="2.6"/><path d="M5.2 19.6 8 11M14.6 7.2l5.4 5" stroke="#e0ac72" stroke-width=".8"/></g><path d="M8.6 9.2q1.4-3.6 4.6-2.8" fill="none" stroke="#d6dadd" stroke-width="1.3" stroke-dasharray="1.3 .8"/><circle cx="8.5" cy="9.6" r="1.1" fill="#d8d2c4"/><circle cx="13.3" cy="6.6" r="1.1" fill="#d8d2c4"/><circle cx="20.8" cy="13.4" r="1.1" fill="#d8d2c4"/></svg>',
+};
+let toolButtonIcon = ""; // the icon the Tool button shows now (updateHud writes it only when it changes)
 const UTILITY_TOOL_ICONS = { build: () => UTILITY_ICONS.build, robot: () => ITEM_ICONS.submersible, drone: () => UTILITY_ICONS.drone };
 let slotOfAction = null; // built on first use (updateHud), not at module load
 import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.ts"; // Rapid Reload's pips (Tim, 2026-11-19)
@@ -3081,6 +3088,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
   }
   // Tim, 2026-11-18: riding a Triceratops, Jump reads as its landing (Stomp; the Silly Goose's Drill), and back to Jump on getting down.
   { const ab = hudEl('[data-action="interact"]'), h = game.mountHoldProgress?.() || 0; if (ab) { hudSet(ab, "class:holding", h > 0); hudSet(ab, "--hold", `${Math.round(h * 100)}%`); } } // hold Act: the call fills the button (MOUNT_RIDE.callHold)
+  { const tb = hudEl('[data-action="tool"]'), key = isNunchaku(save.equipment?.secondary) ? "nunchaku" : ""; if (tb && key !== toolButtonIcon) { toolButtonIcon = key; if (TOOL_BUTTON_ICONS[key]) tb.innerHTML = `<span class="tool-icon">${TOOL_BUTTON_ICONS[key]}</span>Tool`; else tb.textContent = "Tool"; tb.classList.toggle("with-icon", !!TOOL_BUTTON_ICONS[key]); } } // the Tool button's icon (TOOL_BUTTON_ICONS)
   { const jb = hudEl('[data-action="jump"]'); if (jb) { hudSet(jb, "text", mountJump ? mountJump.jump : "Jump"); hudSet(jb, "class:mount-control", !!mountJump); } }
   { const pb = hudEl('[data-action="potion"]'); if (pb) hudSet(pb, "data-tier", potionToDrink(save)); } // release 339: the bottle takes the tier's colour
   // Release 261: the spell preset button shows which preset (1 or 2) is in the slots (the slots are lettered, so no clash).
