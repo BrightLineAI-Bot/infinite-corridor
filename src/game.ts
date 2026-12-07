@@ -2710,7 +2710,7 @@ export function updateTraps(objects, player, dt, jumping = false, maxHp = 0, lev
   }
   return objects;
 }
-export function updateEffects(effects, enemies, dt, onDefeat = () => {}, damageFor = (fx) => fx.damage, onHit = () => {}, landed = (n) => n, admits = null) { // admits(fx, e): an extra say over a clap's hits (game.ts clapClear: never past a wall)
+export function updateEffects(effects, enemies, dt, onDefeat = () => {}, damageFor = (fx) => fx.damage, onHit = () => {}, landed = (n) => n, admits = null) { // admits(fx, e): an extra say over a clap's hits (game.ts clapClear: never past a wall) and a punch's (an effect with reachX: game.ts fistReaches)
   for (const fx of effects) {
     const stepDt=fx.toolUseNewborn===true?0:dt;if(fx.toolUseNewborn===true)delete fx.toolUseNewborn;
     if (fx.delay > 0) { fx.delay -= stepDt; continue; }
@@ -2726,7 +2726,7 @@ export function updateEffects(effects, enemies, dt, onDefeat = () => {}, damageF
           e.dead || e.untargetable || unharmablePerson(e) /* Tim (2026-11-20): no pulse, blast, punch or field of the Wayfarer's touches a person */ || e.farBelow /* VERTICAL_SEPARATION */ ||
           (fx.clap ? !hammerClapCatches(fx, e.x + 0.5, e.y + 0.45, Math.max(0, enemyBodyRadius(e) - 0.38)) || (admits && !admits(fx, e)) /* the awakened Hammerfall's clap: the rectangle between its closing lines (brawler-spells.ts HAMMER_CLAP) */ :
           Math.hypot(e.x + 0.5 - fx.x, e.y + 0.45 - fx.y) >
-            fx.radius + Math.max(0, enemyBodyRadius(e) - 0.38))
+            fx.radius + Math.max(0, enemyBodyRadius(e) - 0.38) || (admits && Number.isFinite(fx.reachX) && !admits(fx, e)) /* a punch: never past a wall (game.ts fistReaches) */)
         )
           continue;
         const key = `${fx.pulseIndex}:${e.id}`;
@@ -10364,7 +10364,7 @@ export class Game {
       this.recordPrimaryConsequences(hits);
       return{released:true,cancelled:false,hits};
     }
-    if(q.payload.kind==='fist'){const src=q.payload.effect,out=src.kind==='fist-kick'?0:.7/* the kick spins round her */,at={x:this.player.x+.5+q.aim.x*out,y:this.player.y+.45+q.aim.y*out},fx={...src,x:at.x,y:at.y,hits:{},pulseIndex:0,untilPulse:0,toolUseNewborn:true},landed=this.enemies.some(e=>!e.dead&&!e.untargetable&&!e.hidden&&Math.hypot(e.x+.5-at.x,e.y+.45-at.y)<=fx.radius+Math.max(0,enemyBodyRadius(e)-.38));this.effects.push(fx);this.fistChop(fx,q.aim,now);this.fistAfterimages(fx);if(src.kind!=='cyclone-heel')nunchakuFistLanded(this,now,src.onBeat===true,landed);/* tool-nunchaku.ts: a link */if(this.fistCombo?.step===q.payload.step&&Array.isArray(this.fistCombo.landed))this.fistCombo.landed[this.fistCombo.landed.length-1]=landed;if(q.payload.cloneEligible)this.cloneSwing({...BRAWLER_ECHO.cloneArc,damage:Number(q.payload.cloneDamage)||1},q.aim,now);return{released:true,cancelled:false};}
+    if(q.payload.kind==='fist'){const src=q.payload.effect,out=src.kind==='fist-kick'?0:.7/* the kick spins round her */,at={x:this.player.x+.5+q.aim.x*out,y:this.player.y+.45+q.aim.y*out},fx={...src,x:at.x,y:at.y,reachX:this.player.x+.5,reachY:this.player.y+.45/* fistReaches: the punch stops at a wall */,hits:{},pulseIndex:0,untilPulse:0,toolUseNewborn:true},landed=this.enemies.some(e=>!e.dead&&!e.untargetable&&!e.hidden&&Math.hypot(e.x+.5-at.x,e.y+.45-at.y)<=fx.radius+Math.max(0,enemyBodyRadius(e)-.38)&&this.fistReaches(fx,e));this.effects.push(fx);this.fistChop(fx,q.aim,now);this.fistAfterimages(fx);if(src.kind!=='cyclone-heel')nunchakuFistLanded(this,now,src.onBeat===true,landed);/* tool-nunchaku.ts: a link */if(this.fistCombo?.step===q.payload.step&&Array.isArray(this.fistCombo.landed))this.fistCombo.landed[this.fistCombo.landed.length-1]=landed;if(q.payload.cloneEligible)this.cloneSwing({...BRAWLER_ECHO.cloneArc,damage:Number(q.payload.cloneDamage)||1},q.aim,now);return{released:true,cancelled:false};}
     return{released:false,cancelled:true};
   }
   clearAttackBuffer() { this.attackBufferUntil = 0; this.attackBufferToolUse=false; this.attackBufferHoldOnly=false; }
@@ -10638,9 +10638,20 @@ export class Game {
     }
     return made;
   }
+  // Iron Fists stop at walls (2026-12-07): a punch (and its afterimages, which copy reachX/reachY) reaches foe `e` only when
+  // the line from the Wayfarer's centre as it landed (fx.reachX, fx.reachY) to the foe's centre crosses no blocked tile:
+  // quandrixOpen (the Nunchaku's slash test), sampled every quarter tile as a swing's (primaryAttackHits). An effect without
+  // reachX reaches as before. Only a blocked tile of the map cuts it (past the map's edge there is no tile, so no wall). Bounded,
+  // no allocation.
+  fistReaches(fx, e) {
+    const ox = fx?.reachX, oy = fx?.reachY; if (!Number.isFinite(ox) || !Number.isFinite(oy) || !e) return true;
+    const dx = e.x + .5 - ox, dy = e.y + .45 - oy, steps = Math.ceil(Math.hypot(dx, dy) * 4), w = mapWidth(this.map, this.area), h = (this.map?.tiles?.length || 0) / w;
+    for (let i = 1; i < steps; i++) { const x = ox + dx * i / steps, y = oy + dy * i / steps; if (x >= 0 && y >= 0 && x < w && y < h && !this.quandrixOpen(x, y)) return false; }
+    return true;
+  }
   fistChop(fx, aim, now) {
     let foe = null, best = Infinity;
-    for (const e of this.enemies) { if (e.dead || e.untargetable || e.hidden || unharmablePerson(e)) continue; const d = Math.hypot(e.x + .5 - fx.x, e.y + .45 - fx.y); if (d <= fx.radius + Math.max(0, enemyBodyRadius(e) - .38) && d < best) { best = d; foe = e; } }
+    for (const e of this.enemies) { if (e.dead || e.untargetable || e.hidden || unharmablePerson(e)) continue; const d = Math.hypot(e.x + .5 - fx.x, e.y + .45 - fx.y); if (d <= fx.radius + Math.max(0, enemyBodyRadius(e) - .38) && d < best && this.fistReaches(fx, e)) { best = d; foe = e; } }
     return chopSwing(this, now, foe, Number(fx.damage) || 0, Number(aim?.x) || 0, Number(aim?.y) || 0);
   }
   // A Triceratops Chop spike (echoes.ts TRICERATOPS_CHOP): `amount` physical damage before the Wayfarer's damage scale, through it
@@ -10740,7 +10751,7 @@ export class Game {
   cycloneHeldTick(q, now) {
     const p = this.player, C = CYCLONE_HEEL, H = CYCLONE_HOLD, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null;
     const damage = Math.max(1, Math.round(this.fistPower() * H.tickShare * (1 + (boxing?.damage || 0))));
-    this.effects.push({ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "cyclone-heel", brawler: true, swingHit: true, x: p.x + .5, y: p.y + .45, life: 1e-4, radius: H.radius * (1 + characterStats(this.save).skillReach), pulse: 99, untilPulse: 0, damage, pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: C.stun });
+    this.effects.push({ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "cyclone-heel", brawler: true, swingHit: true, x: p.x + .5, y: p.y + .45, reachX: p.x + .5, reachY: p.y + .45 /* fistReaches: never past a wall */, life: 1e-4, radius: H.radius * (1 + characterStats(this.save).skillReach), pulse: 99, untilPulse: 0, damage, pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: C.stun });
     this.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(this.save.equipment.primary).damage }, { x: q.dirX, y: q.dirY }, now, 1, true);
   }
   // The let-go: the finishing blast round her, its size and weight grown with the time spun (brawler-spells.ts cycloneBlast),
@@ -10781,7 +10792,7 @@ export class Game {
   // One turn's blow: an effect resolved this frame by updateEffects (each foe once; melee glyphs, Imbue, Shadow Boxing's heal).
   cycloneSpin(q, foe, now) {
     const p = this.player, C = CYCLONE_HEEL, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, imbue = this.imbueBonus(now), healShare = boxing?.heal || 0;
-    const blow = (x, y, radius, damage, only, hits) => this.effects.push({ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "cyclone-heel", brawler: true, swingHit: true, x, y, life: 1e-4, radius, pulse: 99, untilPulse: 0, damage, pulseIndex: 0, hits, glyphHost: "melee", healShare, imbue, stun: C.stun, ...(only ? { only } : {}) });
+    const blow = (x, y, radius, damage, only, hits) => this.effects.push({ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: "cyclone-heel", brawler: true, swingHit: true, x, y, reachX: p.x + .5, reachY: p.y + .45 /* fistReaches: never past a wall */, life: 1e-4, radius, pulse: 99, untilPulse: 0, damage, pulseIndex: 0, hits, glyphHost: "melee", healShare, imbue, stun: C.stun, ...(only ? { only } : {}) });
     const held = q.mode === "shadow" && foe && Math.hypot(foe.x - p.x, foe.y - p.y) <= q.stop + C.shadow.leash; // still at her foe (a foe carried off past the leash is not struck through the air)
     if (held) { blow(foe.x + .5, foe.y + .45, .5, q.power, [foe], {}); if (q.splash > 0) blow(p.x + .5, p.y + .45, C.radius, q.splash, null, { [`1:${foe.id}`]: true }); } // every turn on her foe; a touch of it on foes at her leg
     else blow(p.x + .5, p.y + .45, C.radius, q.power, null, {});
@@ -12403,10 +12414,10 @@ export class Game {
     for (let k = .25; k <= dist + 1e-6; k += .25) { const nx = p.x + d.x * .25, ny = p.y + d.y * .25; if (!w.canStand(nx, ny) || !this.moveGuardedCombatStep(nx, ny)) break; }
     if (P.rush) markShadowTrail(this, rushX, rushY, now, boxing ? "carry" : "rush"); // the rush stays instant; only its drawing shows the crossing (presentation only). Tim 2026-11-14: the plain cross rush leaves after-images too, like a dodge
     const radius = (P.radius + (this.spellbladeOn(now) ? FIELD_PASSIVES.spellblade.reach : 0)) * (1 + characterStats(this.save).skillReach); // the melee buffs' reach on a punch (Tim, 2026-11-19): Spellblade's, Ember Form's (constellation.ts SKILL_MELEE)
-    const reachOut = kick ? 0 : .7, at = { x: p.x + .5 + d.x * reachOut, y: p.y + .45 + d.y * reachOut }, landed = this.enemies.some((e) => !e.dead && !e.untargetable && !e.hidden && Math.hypot(e.x + .5 - at.x, e.y + .45 - at.y) <= radius + Math.max(0, enemyBodyRadius(e) - .38));
+    const reachOut = kick ? 0 : .7, at = { x: p.x + .5 + d.x * reachOut, y: p.y + .45 + d.y * reachOut }, reachFrom = { reachX: p.x + .5, reachY: p.y + .45 } /* fistReaches: from her centre, after the rush */, landed = this.enemies.some((e) => !e.dead && !e.untargetable && !e.hidden && Math.hypot(e.x + .5 - at.x, e.y + .45 - at.y) <= radius + Math.max(0, enemyBodyRadius(e) - .38) && this.fistReaches(reachFrom, e));
     const before = step === 1 ? [] : this.fistCombo?.landed || [], finisher = step === 3 && before[0] && before[1], full = perfect ? 1 : Math.max(0, Math.min(1, Number(charge) || 0)), rhythm = onBeat === true && perfect === true; // a charge started on the beat, let go in its perfect window
     const stacks = perfect && landed ? gainFistRhythm(this, now, rhythm ? "rhythm" : "perfect") : 0; // PERFECT_RHYTHM: a perfect punch that reaches a foe adds gain.perfect stacks, the rhythm blow gain.rhythm (this blow takes them)
-    const effect={ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: kick ? "fist-kick" : step === 3 ? "fist-uppercut" : "iron-fist", brawler: true, x: at.x, y: at.y, life: step >= 3 ? .3 : .25, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.fistPower() * ((rhythm ? P.share * F.beatShare : (P.share + (P.chargeShare || 0) * full) * (perfect ? F.perfectShare : 1) * (onBeat ? F.beatShare : 1)) * (finisher ? F.finisher : 1) + (rhythm ? F.rhythmBonus : 0)) * (1 + (boxing?.damage || 0)) * (1 + rhythmFistBonus(rhythmStacks(this))) /* PERFECT_RHYTHM: the fists-only stacks */)), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: finisher ? F.finisherStun : Math.max(P.stun || 0, .3 * full), finisher: !!finisher, ...(onBeat ? { onBeat: true } : {}) };
+    const effect={ id: `fist-${(this.save.effectCounter = (this.save.effectCounter || 0) + 1)}`, kind: kick ? "fist-kick" : step === 3 ? "fist-uppercut" : "iron-fist", brawler: true, x: at.x, y: at.y, ...reachFrom, life: step >= 3 ? .3 : .25, radius, pulse: 99, untilPulse: 0, damage: Math.max(1, Math.round(this.fistPower() * ((rhythm ? P.share * F.beatShare : (P.share + (P.chargeShare || 0) * full) * (perfect ? F.perfectShare : 1) * (onBeat ? F.beatShare : 1)) * (finisher ? F.finisher : 1) + (rhythm ? F.rhythmBonus : 0)) * (1 + (boxing?.damage || 0)) * (1 + rhythmFistBonus(rhythmStacks(this))) /* PERFECT_RHYTHM: the fists-only stacks */)), pulseIndex: 0, hits: {}, glyphHost: "melee", healShare: boxing?.heal || 0, imbue: this.imbueBonus(now), stun: finisher ? F.finisherStun : Math.max(P.stun || 0, .3 * full), finisher: !!finisher, ...(onBeat ? { onBeat: true } : {}) };
     if (full > 0 || perfect) effect.rr = chargedRelease(this); // Rapid Reload: a charged (or perfect) punch is a charged release
     const delayed=this.attackAction==='attack'||this._fistInputUpdate===true; // Tim 2026-11-14: the Close View interior contact delay, in every area and both views
     if(!delayed){this.effects.push(effect);this.fistChop(effect,d,now);this.fistAfterimages(effect);nunchakuFistLanded(this,now,onBeat===true,landed);/* tool-nunchaku.ts: a link */}
@@ -13292,7 +13303,7 @@ export class Game {
       (fx, e) => ((fx.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, fx.damage, { echo: !!fx.echo }, now) : fx.damage) + (fx.imbue > 0 && !unharmablePerson(e) ? (imbueSpark(this, e.x + .5, e.y + .45, now), Math.round(fx.imbue)) : 0)) * (fx.echo || fx.afterimage ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a blow that is not a new hit (an Echo's pulse, an afterimage's slam) takes it here; a hit takes it in landHit (passiveHit) // release 335: a spell's pulses keep the glyphs it was cast with; Imbue Weapon: a punch's or tool blow's magic share
       (fx, e, dealt, actual) => { if (fx.kneecap && !fx.hostile) this.crippleFoe(e, fx.kneecap.stacks, fx.kneecap.power); /* Kneecapper's intense Cripple (cripple-spells.ts) */ if (fx.cripple && !fx.hostile && fx.cripple.laid < fx.cripple.foes && this.miteFoeOk(e) && this.crippleFoe(e, fx.cripple.stacks, fx.cripple.power) > 0) fx.cripple.laid++; /* a Cripple Vortex pulse's stacks (spell-cast.ts vortexPulse) */ if (fx.brawler && !fx.hostile && fx.stun > 0 && !unharmablePerson(e)) this.hitStopConnect(now, "stagger", [e], { stun: fx.stun }); /* hitstop-actors.ts: a hard-staggering blow (Hammerfall, its clap, a charged Iron Fist) pauses the Wayfarer and each foe it strikes */ this.astralPlayerHit(e,actual); if (!fx.hostile && !unharmablePerson(e) && actual > 0 && (fx.kind === "gravity-well" || fx.clap)) this.pullBuild(e, actual, now); /* Encumbered: the Gravity Well (and the perfect Orbit Volley's vortex) and the Hammerfall's clap pull */ if (fx.brawler && !fx.echo) this.frenzyBlow(e); /* balance pack (C10): so is a punch */ if (fx.healShare && actual > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + Math.min(dealt, actual / WAYFARER_DAMAGE.scale) * fx.healShare); /* the heal keeps the unscaled blow */ /* release 493: Shadow Boxing heals from punches */ if (fx.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(fx.glyphHost, fx.glyphSpell), e, dealt, { echo: !!fx.echo, origin: { x: fx.x, y: fx.y }, pulled: fx.kind === "gravity-well" || !!fx.clap }); if (actual > 0) this.tesseractHitHeal(fx.glyphHost === "spell" || fx.damageType === "magic" ? "spell" : "melee", now, e); } if (fx.glyphHost === "spell" && !fx.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!fx.hostile && !fx.echo && !fx.afterimage) this.landHit(e, actual, now, fx); /* on-hit Echoes (never the Spinosaur's afterimage: an Echo's own slam) */ },
       wayfarerDamage, // Tim 2026-11-11: spell pulses, blasts and punches land at WAYFARER_DAMAGE.scale (hostile effects are skipped)
-      (fx, e) => this.clapClear(fx, e), // the awakened Hammerfall's clap strikes only foes it can see from its centre line
+      (fx, e) => fx.clap ? this.clapClear(fx, e) : this.fistReaches(fx, e), // the awakened Hammerfall's clap strikes only foes it can see from its centre line; a punch, only foes no wall stands before (fistReaches)
     );
     const hammerTransition=this.reconcileHammerfallStartup(hammerObserved);this._hammerfallObserved=null;
     if(hammerTransition.released&&p.hp>0&&!this.paused){let accepted=false;if(this.fistReleaseIntent){const intent=this.fistReleaseIntent;this.fistReleaseIntent=null;if(now<=intent.expiresAt&&this.fistsEquipped()&&!this.cursed('attack',now)&&!this.penned(now)){this._fistInputUpdate=true;try{accepted=this.fistPunch(intent.step,intent.charge,now,intent.direction,intent.perfect===true,intent.onBeat===true)===true;}finally{this._fistInputUpdate=false;}}}if(!accepted)this.tickAttackBuffer(now,input);}
