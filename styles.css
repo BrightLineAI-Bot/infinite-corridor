@@ -76,6 +76,13 @@ body {
 .rhythm-pips[data-count="6"] i:nth-child(n+6):nth-child(-n+6), .rhythm-pips[data-count="7"] i:nth-child(n+6):nth-child(-n+7), .rhythm-pips[data-count="8"] i:nth-child(n+6):nth-child(-n+8), .rhythm-pips[data-count="9"] i:nth-child(n+6):nth-child(-n+9), .rhythm-pips[data-count="10"] i:nth-child(n+6):nth-child(-n+10) { background: #ffd36a; border-color: #fff4d0; box-shadow: 0 0 4px #ffd36a; }
 .rhythm-pips::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--rhythm-left, 1) * 79px); height: 1px; background: #e6c47a; }
 .rhythm-label { margin-left: 2px; color: #e6c47a; font-size: 8.5px; font-weight: 800; line-height: 1; letter-spacing: .02em; white-space: nowrap; text-shadow: 1px 1px #000; }
+/* The Nunchaku's links (tool-nunchaku.ts NUNCHAKU.link): a pip a link to 16, lit in the next element's colour; the tier marks at 5, 10 and 16. */
+.link-pips { gap: 1px; height: 8px; }
+.link-pips i { width: 4px; height: 5px; border-color: #4a4038; }
+.link-pips i:nth-child(5), .link-pips i:nth-child(10), .link-pips i:nth-child(16) { border-color: #c9c2b2; }
+.link-pips[data-el="flame"] i.on { background: #ff8a3d; border-color: #ffe0c8; box-shadow: 0 0 3px #ff8a3d; }
+.link-pips[data-el="frost"] i.on { background: #9fe3ff; border-color: #eefaff; box-shadow: 0 0 3px #9fe3ff; }
+.link-pips[data-el="void"] i.on { background: #b07cff; border-color: #efe4ff; box-shadow: 0 0 3px #b07cff; }
 .rhythm-pips.gain { animation: rhythmGain .45s ease-out; }
 .rhythm-pips.fading i { animation: rhythmFade .5s steps(2) infinite; }
 @keyframes rhythmGain { 0% { transform: scale(1.08); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
