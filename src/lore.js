@@ -4,9 +4,9 @@
 // fragments (about 20, differing by Reading) listed in the Reciter's Tome; a Reading whose fragments are all found is
 // mastered. Lines a player has heard are remembered (one bitset per voice), so nobody repeats a line until
 // that voice is exhausted. Pure data and rules: no DOM, no randomness beyond the seeded `pick` passed in.
-import { RECITATIONS } from "./recitations.js?v=r1186-95a8ca3b4aac";
-import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
-import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1186-95a8ca3b4aac";
+import { RECITATIONS } from "./recitations.js?v=r1196-6425bea0b618";
+import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
+import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1196-6425bea0b618";
 
 export const LORE_VERSION = 1;
 // Distance bands, in sections from the origin (|rx| + |ry|).
@@ -197,6 +197,7 @@ export const ARCANA_REGIONS = {
     biscuits: { toward: "e", from: 1000, to: 1100 }, // Biscuits for a Wake (story version 10, 2026-11-30): the first far thread with a home; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
     bounds: { toward: "se", from: 140, to: 200 }, // the Bounds of Coldmere (story version 11, 2026-12-03): the deep reaches south-east, the first home between the Ribbons' 110 and the far realms; to 200 straight-line, so even on the diagonal (283 walked) the whole home lies in band `reaches`
     swallows: { toward: "s", from: 1000, to: 1100 }, // the Swallows of Withy Fen (story version 12, 2026-12-04): the second far thread with a home, a quarter turn from the Biscuits' east; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
+    grafts: { toward: "ne", from: 220, to: 300 }, // the Grafts of Orley Bottom (story version 13, 2026-12-06): the deep reaches north-east, the reaches' third home, beyond the Bounds' 200; to 300 straight-line, so even on the diagonal (425 walked) the whole home lies in band `reaches`
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).

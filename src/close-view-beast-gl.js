@@ -5,7 +5,7 @@
 // It shades as those models do (close-view-gl.ts MODEL_FS: the same light floor, warm and cool rims, late fog), with one
 // difference: emissive parts are marked per vertex by channel instead of by an exact colour, so a beast's core, coils and
 // lightning can brighten, fade and flicker with its attacks without touching the shared colour list.
-import { BEAST_SLOT } from "./close-view-beast-rig.js?v=r1186-95a8ca3b4aac";
+import { BEAST_SLOT } from "./close-view-beast-rig.js?v=r1196-6425bea0b618";
 
 const glf = (v) => Number(v).toFixed(4), NB = BEAST_SLOT.maxBones * 3;
 export const BEAST_VERTEX_FLOATS = 13; // position 3, normal 3, colour 3, skin 4 (bone, emissive channel, second bone, its weight)
@@ -64,7 +64,7 @@ export function disposeBeastGL(gl, s, destroyProgram = false) {
 // Upload a mesh once (per context). False keeps the beast on its billboard.
 export function prepareBeastMesh(gl, s, mesh) {
   if (!s || s.failed || !mesh || gl.isContextLost?.()) return false;
-  if (s.meshes.has(mesh)) return true;
+  if (s.meshes.has(mesh)) { if (mesh.paint) repaintBeastMesh(gl, s.meshes.get(mesh), mesh); return true; }
   let r = null;
   try {
     const n = mesh.vertexCount, data = new Float32Array(n * BEAST_VERTEX_FLOATS);
@@ -80,11 +80,19 @@ export function prepareBeastMesh(gl, s, mesh) {
     for (const [name, size] of [['a_pos', 3], ['a_nrm', 3], ['a_col', 3], ['a_skin', 4]]) { const loc = A[name]; if (loc !== undefined && loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, BEAST_VERTEX_FLOATS * 4, off * 4); } off += size; }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, r.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
     if (typeof gl.getError === 'function') { const error = gl.getError(); if (typeof error === 'number' && error !== gl.NO_ERROR) throw new Error('beast upload'); }
+    if (mesh.paint) { r.data = data; r.stamp = mesh.paint.stamp; } // a mesh that repaints itself (the Mimic Eye's skin) keeps its vertex data to re-send
     s.meshes.set(mesh, r); s.uploadBytes += data.byteLength + mesh.indices.byteLength; return true;
   } catch {
     if (r) { if (r.vbo) gl.deleteBuffer(r.vbo); if (r.ibo) gl.deleteBuffer(r.ibo); if (r.vao) gl.deleteVertexArray(r.vao); }
     s.failed = true; return false;
   } finally { gl.bindVertexArray(null); }
+}
+// A repainted mesh (`mesh.paint.stamp` moved: close-view-beast-mimic.ts paintMimicMesh): its new vertex colours re-sent in one buffer
+// write. Only when the stamp moves; nothing allocated.
+function repaintBeastMesh(gl, r, mesh) {
+  if (!r?.data || r.stamp === mesh.paint.stamp) return; const d = r.data, c = mesh.colors, n = mesh.vertexCount;
+  for (let i = 0; i < n; i++) { const o = i * BEAST_VERTEX_FLOATS + 6; d[o] = c[i * 3]; d[o + 1] = c[i * 3 + 1]; d[o + 2] = c[i * 3 + 2]; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, r.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); gl.bindBuffer(gl.ARRAY_BUFFER, null); r.stamp = mesh.paint.stamp;
 }
 // Draw the frame's beasts in one actor phase (pass 1: silhouette through walls, skipping a frame marked `noSil`; 0: the body). Returns draw calls.
 export function drawBeastsGL(gl, s, beasts, pass, cam, light, silhouette) {

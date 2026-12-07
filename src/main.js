@@ -1,80 +1,81 @@
-import { BOAT, forgeSubmersible } from "./boats.js?v=r1186-95a8ca3b4aac"; // release 311
-import { createSoundtrack } from "./soundtrack.js?v=r1186-95a8ca3b4aac";
-import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds } from "./soundtrack-director.js?v=r1186-95a8ca3b4aac";
-import { createBackgroundMusic } from "./background-music.js?v=r1186-95a8ca3b4aac"; // 2026-11-19: Music in background
-import { createBattleSfx } from "./battle-sfx.js?v=r1186-95a8ca3b4aac"; // the dino duel's sounds of battle (Tim, 2026-11-14)
-import { swingIndicator, drawSwingSweep } from "./melee-swing.js?v=r1186-95a8ca3b4aac"; // the weighted swing's sweep, on the Close View floor (2026-11-14)
-import { BLEED } from "./bleed.js?v=r1186-95a8ca3b4aac"; // the bleed status line
-import { subGate, droneGate, setMechMode, MECH_POWER } from "./vehicle-gates.js?v=r1186-95a8ca3b4aac";
-import { CANYON } from "./canyon.js?v=r1186-95a8ca3b4aac"; // 2026-11-30: the Atlas marks craters once the robot is yours (crater-gate.ts)
-import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1186-95a8ca3b4aac"; // release 393; 541: preset gear
-import { mountWardrobe } from "./wardrobe.js?v=r1186-95a8ca3b4aac"; import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1186-95a8ca3b4aac"; // the Wardrobe shows an active form // Pack → Wardrobe: the Wayfarer's live preview and quick swap
-import { FRACTURED } from "./fractured.js?v=r1186-95a8ca3b4aac"; // release 651: Fractured mode
-import { SLING, ensureSling, toSling, fromSling, equipFromSling } from "./sling.js?v=r1186-95a8ca3b4aac"; // release 543
-import { surveyorChainPath, surveyorComplete, SURVEYOR, SURVEYOR_NOTES } from "./surveyor.js?v=r1186-95a8ca3b4aac"; // release 551; 559
-import { SMITHY, smithOpen, salvageItem, reforgeAffix, addSocket, masterwork, reforgePreview, SALVAGE_YIELD, setSalvageYield, salvageYieldMode, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1186-95a8ca3b4aac";
-import { MEAL, INGREDIENTS, INGREDIENT_IDS, mealName, mealPrice, mealPercent } from "./meals.js?v=r1186-95a8ca3b4aac"; // release 447
-import { MARGINALIA, RULES as MARGIN_RULES, marginRun, ensureMarginalia } from "./marginalia.js?v=r1186-95a8ca3b4aac"; // release 459 // release 395 // release 315; 321: the drone
-import { POTIONS, potionChoice, setPotionChoice, craftPotion, potionToDrink, potionsReady } from "./potions.js?v=r1186-95a8ca3b4aac"; // release 339; 341
-import { BUILD, BUILD_KINDS, ensureBuild, setBuildKind, setContinuousBuild, activeBuildKind, PEN_COST, costText } from "./building.js?v=r1186-95a8ca3b4aac";
-import { MOUNT_RIDE, MOUNT_BEASTS, SADDLE_NAMES, ensureMounts, mountName, mountLifeText, persistentMount, TRICERATOPS_CONTROLS } from "./beast-mounts.js?v=r1186-95a8ca3b4aac"; // release 748: the stable
-import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.js?v=r1186-95a8ca3b4aac";
-import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.js?v=r1186-95a8ca3b4aac";
-import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.js?v=r1186-95a8ca3b4aac";
-import { drawPentagonSigilIcon } from "./renderer.js?v=r1186-95a8ca3b4aac";
-import { closeViewAimPick } from "./close-view.js?v=r1186-95a8ca3b4aac"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
-import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL } from "./close-view.js?v=r1186-95a8ca3b4aac"; // Close View (2026-11-06): interiors from behind the Wayfarer
-import { renderTimings } from "./renderer.js?v=r1186-95a8ca3b4aac";
-import { createProbe, createDodgeWatch, PROBE } from "./diagnostic-probe.js?v=r1186-95a8ca3b4aac";
-import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDungeonDoors, sectionTerrainCacheStats, greatTreeKnown, greatTreeProbe, pentagonSensed, restedWaystones, WAYSTONE_WARP, CROSSING_SIGIL } from "./game.js?v=r1186-95a8ca3b4aac";
-import { IMBUE, imbueAmount, ESSENCE_WALK, essenceExempt, FIST_CALLOUT, fistStatusLevel, PERFECT_RHYTHM, rhythmStacks, rhythmLabel, rhythmLeft, rhythmFading } from "./brawler-spells.js?v=r1186-95a8ca3b4aac"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
-import { sectionAtlasColor } from "./atlas-colors.js?v=r1186-95a8ca3b4aac";
-import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.js?v=r1186-95a8ca3b4aac"; // release 573; biomeFor: a section a tall tower's lookout charted
-import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1186-95a8ca3b4aac";
-import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.js?v=r1186-95a8ca3b4aac";
-import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatchling.js?v=r1186-95a8ca3b4aac"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
-import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.js?v=r1186-95a8ca3b4aac";
-import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO, DANGER } from "./monster-pack.js?v=r1186-95a8ca3b4aac";
-import { STEGO_BAIT } from "./stego-bait.js?v=r1186-95a8ca3b4aac"; // the Stego Bait (Pack → Supplies)
-import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.js?v=r1186-95a8ca3b4aac";
-import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.js?v=r1186-95a8ca3b4aac"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
-import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.js?v=r1186-95a8ca3b4aac"; import { ATLAS, drawAtlasStoneStd, hungerLabel, perfectStacks, isAtlasStone } from "./atlas-stone.js?v=r1186-95a8ca3b4aac"; /* the Atlas Stone (2026-12-03): its icon, the hunger and the perfect stacks on the buff line */ import { ASCETIC, isAscetic, asceticBonus, groundLeft, drawAsceticMask } from "./ascetic-headdress.js?v=r1186-95a8ca3b4aac"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
-import { mysticArmorLeft } from "./storm-winder.js?v=r1186-95a8ca3b4aac"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
-import { MITE, MITE_RECIPE, craftInfectorMite, miteRecipeOpen, mitesCarried } from "./infector-mite.js?v=r1186-95a8ca3b4aac";
-import { STRIDER_RIG, STRIDER_RECIPE, forgeStriderRig, rebuildStriderRig, striderRecipeOpen, rigsKept, striderRiding } from "./strider-rig.js?v=r1186-95a8ca3b4aac"; // the Strider Rig (2026-11-30): Pack → Supplies, its forge row at Sela's
-import { KI_BLAST_ITEM, forgeKiBlast, kiBlastOpen, kiBlastsCarried } from "./ki-blast.js?v=r1186-95a8ca3b4aac"; // the Ki Blast item (2026-11-29): Pack → Supplies, its forge row at Sela's // the Infector Mite (Pack → Supplies, a slot set to Item)
-import { CRIPPLE_VORTEX, KNEECAPPER } from "./cripple-spells.js?v=r1186-95a8ca3b4aac"; // the Cripple kit's spells: their cards in the Arcanum
-import { CRIPPLE } from "./cripple.js?v=r1186-95a8ca3b4aac"; // Cripple damage (the Infector Mite's text)
-import { ROOF_KINDS, ROOF_DWELLERS } from "./roof-dwellers.js?v=r1186-95a8ca3b4aac";
-import { curseDef } from "./haunts.js?v=r1186-95a8ca3b4aac"; // release 737: the haunt curses on the HUD
-import { activeFarQuest, farQuestInfo } from "./far-realms.js?v=r1186-95a8ca3b4aac"; // release 716 // release 403: staggerClass marks bosses on the dungeon map
-import { drawPackPortrait } from "./monster-render.js?v=r1186-95a8ca3b4aac";
-import { landscapeAtlasColor, drawRockslides } from "./landscape-render.js?v=r1186-95a8ca3b4aac";
-import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
-import { ensureReciters, libraryBooks, setReciterMode, resetReciter } from "./travelers.js?v=r1186-95a8ca3b4aac";
-import { compendium } from "./progression.js?v=r1186-95a8ca3b4aac"; // the progression table and its compendium (docs/progression-design.md, Phase 1)
-import { startCards, START_KIT, PROGRESSION_MODES, switchProgression, switchText } from "./progression.js?v=r1186-95a8ca3b4aac"; // Phase 2: the creator's cards and the mode switch
-import { modeInfo, progressionMode, EXPLORATION, WAYFARER_BODY, wayfarerBody } from "./journey-start.js?v=r1186-95a8ca3b4aac"; // and the Wayfarer's body (presentation only)
-import { howToPage, hintFor } from "./progression.js?v=r1186-95a8ca3b4aac"; // Phase 4: how-to pages and hint text (docs/progression-design.md 4A)
-import { pathsModel, pathsHeaderText, pathsReason, bandOpensText, listenerGated, PATHS, PATHS_WORDS } from "./paths.js?v=r1186-95a8ca3b4aac"; // Paths, the progression view (part 1): the model, the locked reasons
-import { HINT_BUDGET, HINT_MODES, hintMode, hintQueue, hintScan, offerHint, hintStep, dismissHint, packDot, clearPackDot } from "./hints.js?v=r1186-95a8ca3b4aac"; // Phase 4: first-use hints
-import { milestonesUnderWay, worldWithheld, WORLD_ROUTE_OF, MILESTONE_FOR, featCount, milestoneLine } from "./world-routes.js?v=r1186-95a8ca3b4aac"; // Phase 6: milestones under way; what Exploration withholds
-import { questOfFollow, questStep, questState, threadReward, storyWithheld, STORY_SEEN, carrierOf, SEEDED_IDS, THREAD_REWARDS } from "./quests.js?v=r1186-95a8ca3b4aac"; import { questLeads } from "./quest-places.js?v=r1186-95a8ca3b4aac"; // Phase 7: quests and thread rewards
-import { refineView, REFINE_WORDS } from "./tesseract-refine.js?v=r1186-95a8ca3b4aac"; import { visceraShop, buyVisceraForm, buyVisceraRumour } from "./world-finds.js?v=r1186-95a8ca3b4aac"; // Phase 8: Divine Viscera at Sela's forge and every smith
-import { rumourLeads, compassCaption, noteFollow, leadDot } from "./leads.js?v=r1186-95a8ca3b4aac"; // Phase 4: leads, rumours, the first-session caption, the Journal dot
-import { READINGS, READING_ORDER, bookProgress, ensureLore, readingAt, readingKnown, takeCompletedReading, inArcanaHome, ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1186-95a8ca3b4aac";
-import { hamletSection, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1186-95a8ca3b4aac";
-import { linksKnown } from "./linked-dungeons.js?v=r1186-95a8ca3b4aac";
-import { DIG } from "./digging.js?v=r1186-95a8ca3b4aac";
-import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.js?v=r1186-95a8ca3b4aac";
-import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.js?v=r1186-95a8ca3b4aac";
-import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed } from "./glimpses.js?v=r1186-95a8ca3b4aac";
-import { startGlimpse, paintRule } from "./glimpse-render.js?v=r1186-95a8ca3b4aac";
-import { eldersHeard, elderProgress, ruleRows } from "./elders.js?v=r1186-95a8ca3b4aac";
-import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.js?v=r1186-95a8ca3b4aac";
-import { questingBeastHoldNote } from "./questing-beast.js?v=r1186-95a8ca3b4aac";
-import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.js?v=r1186-95a8ca3b4aac";
-import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene } from "./scenes.js?v=r1186-95a8ca3b4aac";
+import { BOAT, forgeSubmersible } from "./boats.js?v=r1196-6425bea0b618"; // release 311
+import { createSoundtrack } from "./soundtrack.js?v=r1196-6425bea0b618";
+import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds } from "./soundtrack-director.js?v=r1196-6425bea0b618";
+import { createBackgroundMusic } from "./background-music.js?v=r1196-6425bea0b618"; // 2026-11-19: Music in background
+import { createBattleSfx } from "./battle-sfx.js?v=r1196-6425bea0b618"; // the dino duel's sounds of battle (Tim, 2026-11-14)
+import { swingIndicator, drawSwingSweep } from "./melee-swing.js?v=r1196-6425bea0b618"; // the weighted swing's sweep, on the Close View floor (2026-11-14)
+import { BLEED } from "./bleed.js?v=r1196-6425bea0b618"; // the bleed status line
+import { subGate, droneGate, setMechMode, MECH_POWER } from "./vehicle-gates.js?v=r1196-6425bea0b618";
+import { CANYON } from "./canyon.js?v=r1196-6425bea0b618"; // 2026-11-30: the Atlas marks craters once the robot is yours (crater-gate.ts)
+import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1196-6425bea0b618"; // release 393; 541: preset gear
+import { mountWardrobe } from "./wardrobe.js?v=r1196-6425bea0b618"; import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1196-6425bea0b618"; // the Wardrobe shows an active form // Pack → Wardrobe: the Wayfarer's live preview and quick swap
+import { FRACTURED } from "./fractured.js?v=r1196-6425bea0b618"; // release 651: Fractured mode
+import { SLING, ensureSling, toSling, fromSling, equipFromSling } from "./sling.js?v=r1196-6425bea0b618"; // release 543
+import { surveyorChainPath, surveyorComplete, SURVEYOR, SURVEYOR_NOTES } from "./surveyor.js?v=r1196-6425bea0b618"; // release 551; 559
+import { SMITHY, smithOpen, salvageItem, reforgeAffix, addSocket, masterwork, reforgePreview, SALVAGE_YIELD, setSalvageYield, salvageYieldMode, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1196-6425bea0b618";
+import { MEAL, INGREDIENTS, INGREDIENT_IDS, mealName, mealPrice, mealPercent } from "./meals.js?v=r1196-6425bea0b618"; // release 447
+import { MARGINALIA, RULES as MARGIN_RULES, marginRun, ensureMarginalia } from "./marginalia.js?v=r1196-6425bea0b618"; // release 459 // release 395 // release 315; 321: the drone
+import { POTIONS, potionChoice, setPotionChoice, craftPotion, potionToDrink, potionsReady } from "./potions.js?v=r1196-6425bea0b618"; // release 339; 341
+import { BUILD, BUILD_KINDS, ensureBuild, setBuildKind, setContinuousBuild, activeBuildKind, PEN_COST, costText } from "./building.js?v=r1196-6425bea0b618";
+import { MOUNT_RIDE, MOUNT_BEASTS, SADDLE_NAMES, ensureMounts, mountName, mountLifeText, persistentMount, TRICERATOPS_CONTROLS } from "./beast-mounts.js?v=r1196-6425bea0b618"; // release 748: the stable
+import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.js?v=r1196-6425bea0b618";
+import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.js?v=r1196-6425bea0b618";
+import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.js?v=r1196-6425bea0b618";
+import { drawPentagonSigilIcon } from "./renderer.js?v=r1196-6425bea0b618";
+import { closeViewAimPick } from "./close-view.js?v=r1196-6425bea0b618"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
+import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL } from "./close-view.js?v=r1196-6425bea0b618"; // Close View (2026-11-06): interiors from behind the Wayfarer
+import { renderTimings } from "./renderer.js?v=r1196-6425bea0b618";
+import { createProbe, createDodgeWatch, PROBE } from "./diagnostic-probe.js?v=r1196-6425bea0b618";
+import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDungeonDoors, sectionTerrainCacheStats, greatTreeKnown, greatTreeProbe, pentagonSensed, restedWaystones, WAYSTONE_WARP, CROSSING_SIGIL } from "./game.js?v=r1196-6425bea0b618";
+import { IMBUE, imbueAmount, ESSENCE_WALK, essenceExempt, FIST_CALLOUT, fistStatusLevel, PERFECT_RHYTHM, rhythmStacks, rhythmLabel, rhythmLeft, rhythmFading } from "./brawler-spells.js?v=r1196-6425bea0b618"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
+import { sectionAtlasColor } from "./atlas-colors.js?v=r1196-6425bea0b618";
+import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.js?v=r1196-6425bea0b618"; // release 573; biomeFor: a section a tall tower's lookout charted
+import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1196-6425bea0b618";
+import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.js?v=r1196-6425bea0b618";
+import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatchling.js?v=r1196-6425bea0b618"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
+import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.js?v=r1196-6425bea0b618";
+import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO, DANGER } from "./monster-pack.js?v=r1196-6425bea0b618";
+import { STEGO_BAIT } from "./stego-bait.js?v=r1196-6425bea0b618"; // the Stego Bait (Pack → Supplies)
+import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.js?v=r1196-6425bea0b618";
+import { NUNCHAKU, nunchakuRecipeOpen, nunchakuLinked, nunchakuLinks, nextElement, linkCap, isNunchaku } from "./tool-nunchaku.js?v=r1196-6425bea0b618"; // the Nunchaku (2026-12-07): its link pips and Sela's recipe
+import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.js?v=r1196-6425bea0b618"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
+import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.js?v=r1196-6425bea0b618"; import { ATLAS, drawAtlasStoneStd, hungerLabel, perfectStacks, isAtlasStone } from "./atlas-stone.js?v=r1196-6425bea0b618"; /* the Atlas Stone (2026-12-03): its icon, the hunger and the perfect stacks on the buff line */ import { ASCETIC, isAscetic, asceticBonus, groundLeft, drawAsceticMask } from "./ascetic-headdress.js?v=r1196-6425bea0b618"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
+import { mysticArmorLeft } from "./storm-winder.js?v=r1196-6425bea0b618"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
+import { MITE, MITE_RECIPE, craftInfectorMite, miteRecipeOpen, mitesCarried } from "./infector-mite.js?v=r1196-6425bea0b618";
+import { STRIDER_RIG, STRIDER_RECIPE, forgeStriderRig, rebuildStriderRig, striderRecipeOpen, rigsKept, striderRiding } from "./strider-rig.js?v=r1196-6425bea0b618"; // the Strider Rig (2026-11-30): Pack → Supplies, its forge row at Sela's
+import { KI_BLAST_ITEM, forgeKiBlast, kiBlastOpen, kiBlastsCarried } from "./ki-blast.js?v=r1196-6425bea0b618"; // the Ki Blast item (2026-11-29): Pack → Supplies, its forge row at Sela's // the Infector Mite (Pack → Supplies, a slot set to Item)
+import { CRIPPLE_VORTEX, KNEECAPPER } from "./cripple-spells.js?v=r1196-6425bea0b618"; // the Cripple kit's spells: their cards in the Arcanum
+import { CRIPPLE } from "./cripple.js?v=r1196-6425bea0b618"; // Cripple damage (the Infector Mite's text)
+import { ROOF_KINDS, ROOF_DWELLERS } from "./roof-dwellers.js?v=r1196-6425bea0b618";
+import { curseDef } from "./haunts.js?v=r1196-6425bea0b618"; // release 737: the haunt curses on the HUD
+import { activeFarQuest, farQuestInfo } from "./far-realms.js?v=r1196-6425bea0b618"; // release 716 // release 403: staggerClass marks bosses on the dungeon map
+import { drawPackPortrait } from "./monster-render.js?v=r1196-6425bea0b618";
+import { landscapeAtlasColor, drawRockslides } from "./landscape-render.js?v=r1196-6425bea0b618";
+import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
+import { ensureReciters, libraryBooks, setReciterMode, resetReciter } from "./travelers.js?v=r1196-6425bea0b618";
+import { compendium } from "./progression.js?v=r1196-6425bea0b618"; // the progression table and its compendium (docs/progression-design.md, Phase 1)
+import { startCards, START_KIT, PROGRESSION_MODES, switchProgression, switchText } from "./progression.js?v=r1196-6425bea0b618"; // Phase 2: the creator's cards and the mode switch
+import { modeInfo, progressionMode, EXPLORATION, WAYFARER_BODY, wayfarerBody } from "./journey-start.js?v=r1196-6425bea0b618"; // and the Wayfarer's body (presentation only)
+import { howToPage, hintFor } from "./progression.js?v=r1196-6425bea0b618"; // Phase 4: how-to pages and hint text (docs/progression-design.md 4A)
+import { pathsModel, pathsHeaderText, pathsReason, bandOpensText, listenerGated, PATHS, PATHS_WORDS } from "./paths.js?v=r1196-6425bea0b618"; // Paths, the progression view (part 1): the model, the locked reasons
+import { HINT_BUDGET, HINT_MODES, hintMode, hintQueue, hintScan, offerHint, hintStep, dismissHint, packDot, clearPackDot } from "./hints.js?v=r1196-6425bea0b618"; // Phase 4: first-use hints
+import { milestonesUnderWay, worldWithheld, WORLD_ROUTE_OF, MILESTONE_FOR, featCount, milestoneLine } from "./world-routes.js?v=r1196-6425bea0b618"; // Phase 6: milestones under way; what Exploration withholds
+import { questOfFollow, questStep, questState, threadReward, storyWithheld, STORY_SEEN, carrierOf, SEEDED_IDS, THREAD_REWARDS } from "./quests.js?v=r1196-6425bea0b618"; import { questLeads } from "./quest-places.js?v=r1196-6425bea0b618"; // Phase 7: quests and thread rewards
+import { refineView, REFINE_WORDS } from "./tesseract-refine.js?v=r1196-6425bea0b618"; import { visceraShop, buyVisceraForm, buyVisceraRumour } from "./world-finds.js?v=r1196-6425bea0b618"; // Phase 8: Divine Viscera at Sela's forge and every smith
+import { rumourLeads, compassCaption, noteFollow, leadDot } from "./leads.js?v=r1196-6425bea0b618"; // Phase 4: leads, rumours, the first-session caption, the Journal dot
+import { READINGS, READING_ORDER, bookProgress, ensureLore, readingAt, readingKnown, takeCompletedReading, inArcanaHome, ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1196-6425bea0b618";
+import { hamletSection, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1196-6425bea0b618";
+import { linksKnown } from "./linked-dungeons.js?v=r1196-6425bea0b618";
+import { DIG } from "./digging.js?v=r1196-6425bea0b618";
+import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.js?v=r1196-6425bea0b618";
+import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.js?v=r1196-6425bea0b618";
+import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed } from "./glimpses.js?v=r1196-6425bea0b618";
+import { startGlimpse, paintRule } from "./glimpse-render.js?v=r1196-6425bea0b618";
+import { eldersHeard, elderProgress, ruleRows } from "./elders.js?v=r1196-6425bea0b618";
+import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.js?v=r1196-6425bea0b618";
+import { questingBeastHoldNote } from "./questing-beast.js?v=r1196-6425bea0b618";
+import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.js?v=r1196-6425bea0b618";
+import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene } from "./scenes.js?v=r1196-6425bea0b618";
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -202,7 +203,7 @@ function openShop(vendorId = "vendor-vela") {
   if (!panel.open) panel.showModal();
 }
 
-import { loadSave, sizeText, journeySizeText, saveGame, autosaveDue, fightUnderway, setWriteTimingListener, flushSaves, loadSettings, saveSettings, effectiveQuality, getActiveSlot, setActiveSlot, listJourneySlots, journeyStats, createJourney, renameJourney, duplicateJourney, deleteJourney, exportJourney, importJourney, recoverJourney, storageReport, saveBlocked, markSlotDamaged, createExclusiveOperation, commitNewJourneyTransition } from "./persistence.js?v=r1186-95a8ca3b4aac";
+import { loadSave, sizeText, journeySizeText, saveGame, autosaveDue, fightUnderway, setWriteTimingListener, flushSaves, loadSettings, saveSettings, effectiveQuality, getActiveSlot, setActiveSlot, listJourneySlots, journeyStats, createJourney, renameJourney, duplicateJourney, deleteJourney, exportJourney, importJourney, recoverJourney, storageReport, saveBlocked, markSlotDamaged, createExclusiveOperation, commitNewJourneyTransition } from "./persistence.js?v=r1196-6425bea0b618";
 import {
   Game,
   actionReadiness,
@@ -219,15 +220,15 @@ import {
   toughness,
   THREAT_SIGIL,
   threatStep,
-} from "./game.js?v=r1186-95a8ca3b4aac";
-import { createInput } from "./input.js?v=r1186-95a8ca3b4aac";
-import { render as baseRender, renderScaleForViewport } from "./renderer.js?v=r1186-95a8ca3b4aac";
-import { STATS, freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.js?v=r1186-95a8ca3b4aac";
-import { SPELLS, explorationGateOpen, ITEM_TIERS, itemTier, itemScore, describeAffixes, compareItemStats, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, APERTURE_SKILLS, availableApertureSkills, skillRank, learnApertureSkill, apertureBand, APERTURE_BANDS, spellOpen, scalingOf, SCALING_LABELS, scaledGearNames } from "./items.js?v=r1186-95a8ca3b4aac";
-import { TESSERACTS, ensureTesseracts, setTesseract, shatterTesseract, tesseractLine, tesseractClassText } from "./tesseracts.js?v=r1186-95a8ca3b4aac";
-import { PENTAGON_LORE, PENTAGON_FINDING, inscriptionsRead } from "./pentagon.js?v=r1186-95a8ca3b4aac";
-import { GLYPHS, GLYPH_IDS, RESONANCES, TRIADS, socketGlyph, craftGlyph, describeHost, glyphDustCost, DUST_PER_GLYPH, SPELL_SOCKETS, LAYOUT_HOSTS, saveGlyphLayout, applyGlyphLayout, FIFTH_SOCKET, socketOpen, socketShown, duplicateGlyphNotes, glyphFitsHost } from "./glyphs.js?v=r1186-95a8ca3b4aac";
-import { ECHOES, ECHO_IDS, NOTCHES, notchesUsed, toggleEcho, toggleLatticeEcho } from "./echoes.js?v=r1186-95a8ca3b4aac";
+} from "./game.js?v=r1196-6425bea0b618";
+import { createInput } from "./input.js?v=r1196-6425bea0b618";
+import { render as baseRender, renderScaleForViewport } from "./renderer.js?v=r1196-6425bea0b618";
+import { STATS, freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.js?v=r1196-6425bea0b618";
+import { SPELLS, explorationGateOpen, ITEM_TIERS, itemTier, itemScore, describeAffixes, compareItemStats, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, APERTURE_SKILLS, availableApertureSkills, skillRank, learnApertureSkill, apertureBand, APERTURE_BANDS, spellOpen, scalingOf, SCALING_LABELS, scaledGearNames } from "./items.js?v=r1196-6425bea0b618";
+import { TESSERACTS, ensureTesseracts, setTesseract, shatterTesseract, tesseractLine, tesseractClassText } from "./tesseracts.js?v=r1196-6425bea0b618";
+import { PENTAGON_LORE, PENTAGON_FINDING, inscriptionsRead } from "./pentagon.js?v=r1196-6425bea0b618";
+import { GLYPHS, GLYPH_IDS, RESONANCES, TRIADS, socketGlyph, craftGlyph, describeHost, glyphDustCost, DUST_PER_GLYPH, SPELL_SOCKETS, LAYOUT_HOSTS, saveGlyphLayout, applyGlyphLayout, FIFTH_SOCKET, socketOpen, socketShown, duplicateGlyphNotes, glyphFitsHost } from "./glyphs.js?v=r1196-6425bea0b618";
+import { ECHOES, ECHO_IDS, NOTCHES, notchesUsed, toggleEcho, toggleLatticeEcho } from "./echoes.js?v=r1196-6425bea0b618";
 // Release 291: names and HUD glyphs for items on a preset's Build button.
 // Release 293 (Tim: "convincing symbols... relevant and easy to discern"): solid, filled item icons (spells stay line drawings).
 const ITEM_NAMES = { restorativeDraught: "Restorative Draught", highPotion: "High Potion", maxPotion: "Max Potion", ironbarkTonic: "Ironbark Tonic", lumenPhial: "Lumen Phial", clearrootAmpoule: "Clearroot Ampoule", hullShield: "Hull Shield", submersible: "Submersible Frame", infectorMite: "Infector Mite", kiBlast: "Ki Blast", striderRig: "Strider Rig" }; // a literal, like the others: this table is read at startup (startup-ui-readiness runs it without imports); MITE.name says the same
@@ -255,8 +256,8 @@ const ITEM_ICONS = {
   submersible: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.6" width="2.6" height="7" rx=".8" fill="#8f979f"/><rect x="16.4" y="2.6" width="2.6" height="7" rx=".8" fill="#8f979f"/><circle cx="12" cy="10" r="7" fill="#c9cfd6" stroke="#3a4048" stroke-width="1"/><circle cx="12" cy="9.4" r="4.2" fill="#2a6f86" stroke="#3a4048" stroke-width="1"/><path d="M10 7.8a2.6 2.6 0 0 1 3-1" stroke="#ffffff" stroke-width="1" fill="none"/><path d="M5.6 11.6 2.8 14.4l.6 2.6M18.4 11.6l2.8 2.8-.6 2.6" stroke="#7d858e" stroke-width="1.6" fill="none" stroke-linecap="round"/><rect x="8.4" y="16.4" width="2.4" height="3.4" fill="#7d858e"/><rect x="13.2" y="16.4" width="2.4" height="3.4" fill="#7d858e"/><path d="M7.8 20.4h3.6M12.6 20.4h3.6" stroke="#4b525a" stroke-width="1.6" stroke-linecap="round"/></svg>',  // release 315: the robot
   hullShield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 14.4h18.8l-2.8 5.6H5.4z" fill="#8a5a32" stroke="#3e2614" stroke-width="1"/><path d="M12 2.4 17.4 4.4v4.3c0 3.3-2.3 5.4-5.4 6.6-3.1-1.2-5.4-3.3-5.4-6.6V4.4z" fill="#3fb6c8" stroke="#d8f6fb" stroke-width="1.2"/><path d="M12 5.4v6.4M9.4 7.8h5.2" stroke="#0f3a42" stroke-width="1.4" stroke-linecap="round"/><path d="M1.6 21.4c2-1 4-1 6 0s4 1 6 0 4-1 6 0 2.6.5 3 .3" stroke="#7fc6e6" stroke-width="1.2" fill="none"/></svg>',
 };
-import { LANTERN, lanternLit, slotToolName, buffLeft, slotTool, CASTABLES, ATTRIBUTES, PAIRINGS, pairKey, slotted, setSlot, availableCastables, activePairing, ensureSlots , togglePreset, PRESETS, BUTTON_ITEMS, assignPresetItem, SLOTS, SLOT_ACTIONS, SLOT_ORDER, slotLabel, FRAME_TOOLS, setPresetSlot } from "./spell-slots.js?v=r1186-95a8ca3b4aac";
-import { OCULUS, drawOculusDais, oculusTarget, oculusAvailable } from "./oculus.js?v=r1186-95a8ca3b4aac"; // release 874: the Oculus's dais and warp
+import { LANTERN, lanternLit, slotToolName, buffLeft, slotTool, CASTABLES, ATTRIBUTES, PAIRINGS, pairKey, slotted, setSlot, availableCastables, activePairing, ensureSlots , togglePreset, PRESETS, BUTTON_ITEMS, assignPresetItem, SLOTS, SLOT_ACTIONS, SLOT_ORDER, slotLabel, FRAME_TOOLS, setPresetSlot } from "./spell-slots.js?v=r1196-6425bea0b618";
+import { OCULUS, drawOculusDais, oculusTarget, oculusAvailable } from "./oculus.js?v=r1196-6425bea0b618"; // release 874: the Oculus's dais and warp
 // Release 874: the utility button's icons. Build keeps the release-265 hammer; the frame shows the robot or, in drone mode, a
 // small rotor drone; the Oculus is an eye of light in a stone ring.
 const UTILITY_ICONS = {
@@ -273,20 +274,27 @@ const MOUNT_CONTROL_ICONS = {
   bash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-6 4-10 10-10 3 0 5 2 5 5 0 3-3 5-7 5z" fill="#c9a36a" stroke="#4a3418" stroke-width=".8"/><path d="M14 9l6-5M17 13l6-2M6 12l-3-4" stroke="#f4ead2" stroke-width="1.6" stroke-linecap="round"/><path d="M20 16l2 1M19 19l2 2M17 20l0 3" stroke="#ffe08a" stroke-width="1.4" stroke-linecap="round"/></svg>',
   horn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h9" stroke="#e0b45a" stroke-width="1.4" stroke-dasharray="2 2" stroke-linecap="round"/><path d="M10 9.5l11 2.5-11 2.5c-1-1.6-1-3.4 0-5z" fill="#f4ead2" stroke="#4a3418" stroke-width=".8"/><circle cx="21" cy="12" r="1.2" fill="#ffe08a"/></svg>',
 };
+// The Tool button's own icon for a tool that has one (2026-12-07, Tim: the Tool button "shows only TOOL"), keyed by the tool,
+// drawn above the button's word. The first is the Nunchaku: two staves on a chain, one flung out on a gold arc. A tool without
+// a row keeps the plain word.
+const TOOL_BUTTON_ICONS = {
+  nunchaku: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.6a9.6 9.6 0 0 1 9 8.6" fill="none" stroke="#ffd470" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><g stroke-linecap="round"><path d="M4.6 21.4 8.4 9.8M13.4 6.6l7.4 6.8" stroke="#2a1a0e" stroke-width="4"/><path d="M4.6 21.4 8.4 9.8M13.4 6.6l7.4 6.8" stroke="#a8703f" stroke-width="2.6"/><path d="M5.2 19.6 8 11M14.6 7.2l5.4 5" stroke="#e0ac72" stroke-width=".8"/></g><path d="M8.6 9.2q1.4-3.6 4.6-2.8" fill="none" stroke="#d6dadd" stroke-width="1.3" stroke-dasharray="1.3 .8"/><circle cx="8.5" cy="9.6" r="1.1" fill="#d8d2c4"/><circle cx="13.3" cy="6.6" r="1.1" fill="#d8d2c4"/><circle cx="20.8" cy="13.4" r="1.1" fill="#d8d2c4"/></svg>',
+};
+let toolButtonIcon = ""; // the icon the Tool button shows now (updateHud writes it only when it changes)
 const UTILITY_TOOL_ICONS = { build: () => UTILITY_ICONS.build, robot: () => ITEM_ICONS.submersible, drone: () => UTILITY_ICONS.drone };
 let slotOfAction = null; // built on first use (updateHud), not at module load
-import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.js?v=r1186-95a8ca3b4aac"; // Rapid Reload's pips (Tim, 2026-11-19)
-import { WORLD_WAIT, BRANCHES, BRANCH_IDS, NODE_EFFECTS, POINT_EVERY, pointsEarned, pointsFree, hasNode, branchCaps, learnRank, learnMod, learnExtra, chooseCap, respec, respecCost, awakenCheck, awaken, awakenedText, AWAKEN_COST, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, altOpen, altChosen, toggleAlt, passiveForm, PASSIVE_KEYS, toggleLatticePassive, latticePassiveGroups, learnAerialStep, capstoneOf, aerialDiscipline } from "./constellation.js?v=r1186-95a8ca3b4aac";
-import { homeName, homeKey, homeCandidate, townAt } from "./hometowns.js?v=r1186-95a8ca3b4aac";
-import { DUNGEON_TRAPS } from "./dungeon-traps.js?v=r1186-95a8ca3b4aac";
-import { FIELD_KEYS, TOOL_FORM_KEYS, fieldForm } from "./lattice-fields.js?v=r1186-95a8ca3b4aac";
-import { ensureLattice, latticeOpen, latticeWhy, latticeCountLine, latticeSlots, nextSlotCost, unlockSlot, latticePassives, latticeEchoes, TRANSIT_LATTICE, LATTICE_LORE, KINDS as LATTICE_KINDS } from "./transit-lattice.js?v=r1186-95a8ca3b4aac";
-import { currentObjective, validActions, dungeonHistory, journalOnce, journalDisplayEntries, STAT_RESPEC, BODY_SWAP } from "./interactions.js?v=r1186-95a8ca3b4aac";
-import { retiredJournalEntry } from "./townsfolk.js?v=r1186-95a8ca3b4aac"; // Tim (2026-11-20): townsfolk cannot be harmed
-import { applyDungeonDiscovery, dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1186-95a8ca3b4aac";
-import { LAB_FOG, labFogOf, labFogAt, labFogState } from "./labyrinths.js?v=r1186-95a8ca3b4aac"; // LAB_FOG: a labyrinth chamber's map shows only what has been seen
-import { worldStewardReport } from "./story.js?v=r1186-95a8ca3b4aac";
-import { ensureViewportState,acceptViewportHunt,deferViewportHunt,archiveViewportHunt,foundryTrialDecision,foundryAdmission,huntIntegrationDiagnostics } from "./foundry.js?v=r1186-95a8ca3b4aac";
+import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.js?v=r1196-6425bea0b618"; // Rapid Reload's pips (Tim, 2026-11-19)
+import { WORLD_WAIT, BRANCHES, BRANCH_IDS, NODE_EFFECTS, POINT_EVERY, pointsEarned, pointsFree, hasNode, branchCaps, learnRank, learnMod, learnExtra, chooseCap, respec, respecCost, awakenCheck, awaken, awakenedText, AWAKEN_COST, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, altOpen, altChosen, toggleAlt, passiveForm, PASSIVE_KEYS, toggleLatticePassive, latticePassiveGroups, learnAerialStep, capstoneOf, aerialDiscipline } from "./constellation.js?v=r1196-6425bea0b618";
+import { homeName, homeKey, homeCandidate, townAt } from "./hometowns.js?v=r1196-6425bea0b618";
+import { DUNGEON_TRAPS } from "./dungeon-traps.js?v=r1196-6425bea0b618";
+import { FIELD_KEYS, TOOL_FORM_KEYS, fieldForm } from "./lattice-fields.js?v=r1196-6425bea0b618";
+import { ensureLattice, latticeOpen, latticeWhy, latticeCountLine, latticeSlots, nextSlotCost, unlockSlot, latticePassives, latticeEchoes, TRANSIT_LATTICE, LATTICE_LORE, KINDS as LATTICE_KINDS } from "./transit-lattice.js?v=r1196-6425bea0b618";
+import { currentObjective, validActions, dungeonHistory, journalOnce, journalDisplayEntries, STAT_RESPEC, BODY_SWAP } from "./interactions.js?v=r1196-6425bea0b618";
+import { retiredJournalEntry } from "./townsfolk.js?v=r1196-6425bea0b618"; // Tim (2026-11-20): townsfolk cannot be harmed
+import { applyDungeonDiscovery, dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1196-6425bea0b618";
+import { LAB_FOG, labFogOf, labFogAt, labFogState } from "./labyrinths.js?v=r1196-6425bea0b618"; // LAB_FOG: a labyrinth chamber's map shows only what has been seen
+import { worldStewardReport } from "./story.js?v=r1196-6425bea0b618";
+import { ensureViewportState,acceptViewportHunt,deferViewportHunt,archiveViewportHunt,foundryTrialDecision,foundryAdmission,huntIntegrationDiagnostics } from "./foundry.js?v=r1196-6425bea0b618";
 import {
   generateRegion as generateWorldRegion,
   generateDungeon,
@@ -298,18 +306,18 @@ import {
   perceived,
   wayfindingTargets, sectionSignals,
   wayfindingCues,
-} from "./world.js?v=r1186-95a8ca3b4aac";
-import { warmWayfindingSignals, keptSectionSignals } from "./world.js?v=r1186-95a8ca3b4aac";
-import { bellsRung, BELLS, BELL_GLIMPSES, BELL_FINAL } from "./bells.js?v=r1186-95a8ca3b4aac"; // release 431
-import { pagesFound, PAGE_TEXT, PAGES_FINAL, TORN_PAGES } from "./torn-pages.js?v=r1186-95a8ca3b4aac"; // release 595
-import { THREADS, THREAD_ORDER, threadsStarted, threadFound, arcanaProgress, arcanaUnlockFrom } from "./threads.js?v=r1186-95a8ca3b4aac"; // release 627; arcana regions (2026-11-11)
-import { trailLeads } from "./thread-trails.js?v=r1186-95a8ca3b4aac"; // 2026-11-21: a thread the compass can follow once begun (the Washing at Sallowby)
-import { SECOND_WAYFARER, SECOND_SIGHTINGS, SECOND_ENDING, SECOND_FOOTPRINTS, secondBegun, secondFound, secondNext, secondTraceText } from "./second-wayfarer.js?v=r1186-95a8ca3b4aac"; // the Second Wayfarer
-import { ILSE_MEETINGS, ilseMet } from "./ilse.js?v=r1186-95a8ca3b4aac"; // the Journal's Arcana tab
-import { WORLD_BEASTS, retreatsUnderWay } from "./world-beasts.js?v=r1186-95a8ca3b4aac"; // release 605
-import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1186-95a8ca3b4aac"; // feel pass 1: fixed 60 Hz steps, interpolated drawing
-import { PROVING_GROUND_HANDOFF, provingGroundOptionRows, provingGroundAccess, handoffRecord, writeHandoff } from "./proving-ground-handoff.js?v=r1186-95a8ca3b4aac"; // release 791
-import { TRAINING_YARD, yardOffer, yardRequest, yardSetup } from "./training-yard.js?v=r1186-95a8ca3b4aac"; // progression Phase 5: the how-to page's Try it
+} from "./world.js?v=r1196-6425bea0b618";
+import { warmWayfindingSignals, keptSectionSignals } from "./world.js?v=r1196-6425bea0b618";
+import { bellsRung, BELLS, BELL_GLIMPSES, BELL_FINAL } from "./bells.js?v=r1196-6425bea0b618"; // release 431
+import { pagesFound, PAGE_TEXT, PAGES_FINAL, TORN_PAGES } from "./torn-pages.js?v=r1196-6425bea0b618"; // release 595
+import { THREADS, THREAD_ORDER, threadsStarted, threadFound, arcanaProgress, arcanaUnlockFrom } from "./threads.js?v=r1196-6425bea0b618"; // release 627; arcana regions (2026-11-11)
+import { trailLeads } from "./thread-trails.js?v=r1196-6425bea0b618"; // 2026-11-21: a thread the compass can follow once begun (the Washing at Sallowby)
+import { SECOND_WAYFARER, SECOND_SIGHTINGS, SECOND_ENDING, SECOND_FOOTPRINTS, secondBegun, secondFound, secondNext, secondTraceText } from "./second-wayfarer.js?v=r1196-6425bea0b618"; // the Second Wayfarer
+import { ILSE_MEETINGS, ilseMet } from "./ilse.js?v=r1196-6425bea0b618"; // the Journal's Arcana tab
+import { WORLD_BEASTS, retreatsUnderWay } from "./world-beasts.js?v=r1196-6425bea0b618"; // release 605
+import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1196-6425bea0b618"; // feel pass 1: fixed 60 Hz steps, interpolated drawing
+import { PROVING_GROUND_HANDOFF, provingGroundOptionRows, provingGroundAccess, handoffRecord, writeHandoff } from "./proving-ground-handoff.js?v=r1196-6425bea0b618"; // release 791
+import { TRAINING_YARD, yardOffer, yardRequest, yardSetup } from "./training-yard.js?v=r1196-6425bea0b618"; // progression Phase 5: the how-to page's Try it
 const $ = (s) => document.querySelector(s),
   canvas = $("#game"),
   ctx = canvas.getContext("2d", { alpha: false }), // release 159: opaque; render() paints every pixel
@@ -1933,7 +1941,7 @@ async function handOverJourney(button,{yard=null,say=optionMessage,place="the Pr
   if(saveBlocked())return say(`This journey is not being saved just now, so ${place} cannot take a copy of it.`,true);
   const target=new URL(PROVING_GROUND_HANDOFF.entryPath,location.href).href;button.disabled=true;say(`Saving your journey for ${place}…`);
   try{if(!navigator.onLine){const reg=await navigator.serviceWorker?.getRegistration?.(target);if(!reg?.scope?.endsWith("/proving-ground/"))throw new Error("it needs one online visit before it works offline")}
-    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release: "r1186-95a8ca3b4aac",slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
+    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release: "r1196-6425bea0b618",slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
     if(result.busy){button.disabled=false;return say("Another journey operation is already finishing.",true)}
     leavingForProvingGround=true;setTimeout(()=>{leavingForProvingGround=false},5000);location.assign(target)}
   catch(error){button.disabled=false;say(`Could not enter ${place} (${error?.message||error}). Your journey is unchanged.`,true)}}
@@ -1958,7 +1966,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
   // bug report needs: release, browser, screen, recent errors and the active journey's save.
-  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release: "r1186-95a8ca3b4aac",copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=JSON.stringify(data);try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release r1186-95a8ca3b4aac\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
+  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release: "r1196-6425bea0b618",copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=JSON.stringify(data);try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release r1196-6425bea0b618\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
     // a new build, waits for it to take over (at most 15 s), saves, and reloads; with nothing new it simply reloads.
     const latest=uiButton("Get latest release",async()=>{latest.disabled=true;optionMessage("Checking for the latest release…");try{const reg=await navigator.serviceWorker?.getRegistration?.();if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker){optionMessage("Downloading the latest release…");await new Promise((done)=>{const check=()=>{if(worker.state==="activated"||worker.state==="redundant")done()};worker.addEventListener("statechange",check);check();setTimeout(done,15000)})}}}catch(error){console.warn("Release check failed; reloading the current build.",error)}optionMessage("Reloading…");await persist();await flushSaves?.();location.reload()});
     grid.append(pre,copy,latest);provingGroundRows(grid); // release 791
@@ -1970,7 +1978,7 @@ async function renderSettings(category){const grid=document.createElement("div")
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
    grid.append(probeNote);
    if(probe.running)grid.append(uiButton("Stop probe now",()=>{probe.stop();try{localStorage.setItem(PROBE_REPORT_KEY,JSON.stringify(probe.report))}catch{}renderOptions("System")}));
-   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release: "r1186-95a8ca3b4aac",browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
+   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release: "r1196-6425bea0b618",browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
    if(storedProbeReport()&&!probe.running)grid.append(uiButton("Copy probe report",async()=>{const text=JSON.stringify(storedProbeReport());try{await navigator.clipboard.writeText(text);optionMessage(`Probe report copied (${Math.ceil(text.length/1024)} KB). Paste it to Claude.`)}catch{downloadText(`corridor-probe-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the probe report was downloaded as a file instead.")}}));
 }
   optionsBody.append(grid);
@@ -3037,6 +3045,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
   hudSet(hudEl("#staminaBar"),"max",save.maxStamina);
   hudSet(hudEl("#staminaBar"),"value",stamina);
   // Release 257: Lightning Giant shock pips (shown only while charged or knocked down).
+  { const on = nunchakuLinked(game), n = on ? Math.min(linkCap(), nunchakuLinks(game)) : 0, el = hudEl("#linkPips"); hudSet(el,"class:off",!on); if (on && el) { hudSet(el,"data-el",nextElement(game)); const pips = el.children; for (let i = 0; i < pips.length && i < linkCap(); i++) hudSet(pips[i],"class:on",i < n); } } // the Nunchaku's links (tool-nunchaku.ts): a pip a link, coloured by the next element, the tier marks at NUNCHAKU.link.tiers
   { const n = rhythmStacks(game), el = hudEl("#rhythmPips"), nw = game.lastUpdateNow ?? now, R = PERFECT_RHYTHM; hudSet(el,"class:off",!n); hudSet(el,"data-count",String(n)); if (n) { hudSet(el,"class:fading",rhythmFading(game)); hudSet(el,"class:gain",nw - (Number(game.fistRhythm?.at) || 0) < R.cueMs); hudSet(el,"--rhythm-left",String(Math.round(rhythmLeft(game) / R.linger * 50) / 50)); hudSet(el.lastElementChild,"text",rhythmLabel(n)); } } // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): a pip a stack (violet: all damage; gold: the fists), the linger bar, a pulse as a stack is earned
   { const pips = hudEl("#reloadPips"), n = reloadPips(game); hudSet(pips,"class:off",n < 0); hudSet(pips,"data-count",String(Math.max(0, n))); } // Rapid Reload (hit-cast-passives.ts): charged releases that hit, toward the refund
   { const pips = hudEl("#shockPips"), stunned = now < (game.player.stunnedUntil || 0) && !(now < (game.player.dazedUntil || 0)) /* a Pachycephalosaurus daze is no lightning stun */, count = stunned ? 3 : Math.max(0, Math.min(3, game.player.shockCount || 0)); hudSet(pips,"class:off",!count); hudSet(pips,"class:stunned",stunned); hudSet(pips,"data-count",String(count)); }
@@ -3079,6 +3088,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
   }
   // Tim, 2026-11-18: riding a Triceratops, Jump reads as its landing (Stomp; the Silly Goose's Drill), and back to Jump on getting down.
   { const ab = hudEl('[data-action="interact"]'), h = game.mountHoldProgress?.() || 0; if (ab) { hudSet(ab, "class:holding", h > 0); hudSet(ab, "--hold", `${Math.round(h * 100)}%`); } } // hold Act: the call fills the button (MOUNT_RIDE.callHold)
+  { const tb = hudEl('[data-action="tool"]'), key = isNunchaku(save.equipment?.secondary) ? "nunchaku" : ""; if (tb && key !== toolButtonIcon) { toolButtonIcon = key; if (TOOL_BUTTON_ICONS[key]) tb.innerHTML = `<span class="tool-icon">${TOOL_BUTTON_ICONS[key]}</span>Tool`; else tb.textContent = "Tool"; tb.classList.toggle("with-icon", !!TOOL_BUTTON_ICONS[key]); } } // the Tool button's icon (TOOL_BUTTON_ICONS)
   { const jb = hudEl('[data-action="jump"]'); if (jb) { hudSet(jb, "text", mountJump ? mountJump.jump : "Jump"); hudSet(jb, "class:mount-control", !!mountJump); } }
   { const pb = hudEl('[data-action="potion"]'); if (pb) hudSet(pb, "data-tier", potionToDrink(save)); } // release 339: the bottle takes the tier's colour
   // Release 261: the spell preset button shows which preset (1 or 2) is in the slots (the slots are lettered, so no clash).
@@ -3860,6 +3870,7 @@ function openKitchen(cookId,note=''){pauseForOverlay();if(pausePanel.open)pauseP
 function upgradeLabel(cost){if(cost.eligible)return cost.refine?`Refine to +${cost.rank+1} · ${cost.amount} Divine Viscera (you hold ${visceraHeld(save)})`:`Strengthen · ${cost.amount} ${cost.kind==='weaponSphere'?'weapon':'armor'} sphere${cost.amount===1?'':'s'}`;
  if(refinementOpen(save))return`Refinement limit reached (+${REFINEMENT.max})`;return`${lateUpgradeOpen(save)?'Upgrade limit reached':`Limit reached (Infinite IV + second Gate: +${LATE_UPGRADE.ranks})`} · ${refinementHint(save)}`}
 function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('forge'));const h=document.createElement('h2'),intro=document.createElement('p');h.textContent='Sela’s Sphere Forge';intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
+if(nunchakuRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Make a pair of ${NUNCHAKU.name} · ${NUNCHAKU.recipe.cinderIron} cinder iron, ${NUNCHAKU.recipe.lumenDust} lumen dust`;row.append(t,uiButton('Make',()=>{game.forgeNunchaku();persist();openForge()}));body.append(row)} // the Nunchaku, once its rack was found (tool-nunchaku.ts NUNCHAKU.recipe)
  if(kiBlastOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Seal a ${KI_BLAST_ITEM.name} · ${KI_BLAST_ITEM.cost.lumenDust} lumen dust (${kiBlastsCarried(save)} carried)`;const b=uiButton('Seal',()=>{game.message=forgeKiBlast(save).message;persist();openForge()});if((Number(save.materials?.lumenDust)||0)<KI_BLAST_ITEM.cost.lumenDust||kiBlastsCarried(save)>=KI_BLAST_ITEM.cap){b.disabled=true;b.title=`Needs ${KI_BLAST_ITEM.cost.lumenDust} lumen dust`;}row.append(t,b);body.append(row)} // the Ki Blast item (ki-blast.ts), once the fists' Lattice art is earned
  if(rigsKept(save)&&(save.striderRig?.broken||Number(save.striderRig?.plate??1)<1)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`${save.striderRig.broken?'Rebuild':'Re-plate'} the ${STRIDER_RIG.name} · ${STRIDER_RIG.plate.rebuild} cinder iron (plating ${Math.round(100*(Number(save.striderRig.plate)||0))}%)`;const b=uiButton('Rebuild',()=>{game.message=rebuildStriderRig(save).message;persist();openForge()});if((Number(save.materials?.cinderIron)||0)<STRIDER_RIG.plate.rebuild){b.disabled=true;b.title=`Needs ${STRIDER_RIG.plate.rebuild} cinder iron`;}row.append(t,b);body.append(row)} // the Strider Rig's plating (strider-rig.ts STRIDER_RIG.plate)
  if(striderRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Build a ${STRIDER_RIG.name} · ${STRIDER_RECIPE.cinderIron} cinder iron (${rigsKept(save)} kept)`;const b=uiButton('Build',()=>{game.message=forgeStriderRig(save).message;persist();openForge()});if((Number(save.materials?.cinderIron)||0)<STRIDER_RECIPE.cinderIron||rigsKept(save)>=STRIDER_RIG.cap){b.disabled=true;b.title=`Needs ${STRIDER_RECIPE.cinderIron} cinder iron`;}row.append(t,b);body.append(row)} // the Strider Rig (strider-rig.ts), once a wreck was salvaged

@@ -3,7 +3,7 @@
 // and shallows), never the blight's toxic water or rivers. It has its own hull: hits taken aboard are shared with it,
 // and a hull at zero sinks the skiff, which the Shipwright's crew returns to its home dock.
 // Data and pure rules; game.ts calls in from movement, interaction, damage and section loading.
-import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
+import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
 
 export const BOAT = {
   price: { currency: 120, cinderIron: 2 },

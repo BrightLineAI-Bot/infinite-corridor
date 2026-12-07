@@ -76,6 +76,16 @@ body {
 .rhythm-pips[data-count="6"] i:nth-child(n+6):nth-child(-n+6), .rhythm-pips[data-count="7"] i:nth-child(n+6):nth-child(-n+7), .rhythm-pips[data-count="8"] i:nth-child(n+6):nth-child(-n+8), .rhythm-pips[data-count="9"] i:nth-child(n+6):nth-child(-n+9), .rhythm-pips[data-count="10"] i:nth-child(n+6):nth-child(-n+10) { background: #ffd36a; border-color: #fff4d0; box-shadow: 0 0 4px #ffd36a; }
 .rhythm-pips::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--rhythm-left, 1) * 79px); height: 1px; background: #e6c47a; }
 .rhythm-label { margin-left: 2px; color: #e6c47a; font-size: 8.5px; font-weight: 800; line-height: 1; letter-spacing: .02em; white-space: nowrap; text-shadow: 1px 1px #000; }
+/* The Nunchaku's links (tool-nunchaku.ts NUNCHAKU.link): a pip a link to 16, lit in the next element's colour; the tier marks at 5, 10 and 16. */
+/* 2026-12-07 (Tim: "too small"): pips 8 x 9 px (the Perfect Rhythm pips are 5 x 6), 2 px apart, a wider gap after each tier mark.
+   The row takes no width of its own (it runs on under the level line), so the HP and stamina bars keep their size. */
+.link-pips { gap: 2px; height: 13px; margin-top: 4px; width: 0; overflow: visible; }
+.link-pips i { flex: none; width: 8px; height: 9px; border-color: #5a5046; }
+.link-pips i:nth-child(5), .link-pips i:nth-child(10), .link-pips i:nth-child(16) { border-color: #c9c2b2; }
+.link-pips i:nth-child(5), .link-pips i:nth-child(10) { margin-right: 4px; }
+.link-pips[data-el="flame"] i.on { background: #ff8a3d; border-color: #ffe0c8; box-shadow: 0 0 4px #ff8a3d; }
+.link-pips[data-el="frost"] i.on { background: #9fe3ff; border-color: #eefaff; box-shadow: 0 0 4px #9fe3ff; }
+.link-pips[data-el="void"] i.on { background: #b07cff; border-color: #efe4ff; box-shadow: 0 0 4px #b07cff; }
 .rhythm-pips.gain { animation: rhythmGain .45s ease-out; }
 .rhythm-pips.fading i { animation: rhythmFade .5s steps(2) infinite; }
 @keyframes rhythmGain { 0% { transform: scale(1.08); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
@@ -1109,6 +1119,10 @@ body.reduce-motion #oculusWarp { display: none; }
 /* An item in a slot (A, B or C) shows its drawn icon at the symbol's size. */
 .buttons button.spell .slot-sym svg { display: block; width: 22px; height: 22px; margin: 0 auto; pointer-events: none; }
 /* Tool rounds (tool-forms.ts ROUNDS): the count turns gold while empowered rounds are held. */
+/* 2026-12-07: a tool with its own icon (main.ts TOOL_BUTTON_ICONS) shows it above the word. */
+.action-diamond button.core.tool.with-icon { padding-top: 2px; line-height: 1; }
+.action-diamond button.core.tool .tool-icon { display: block; width: 26px; height: 26px; margin: 0 auto 1px; pointer-events: none; filter: drop-shadow(0 1px 1px #000a); }
+.action-diamond button.core.tool .tool-icon svg { display: block; width: 100%; height: 100%; }
 .buttons button.tool.empowered::after { color: #ffd86a; text-shadow: 0 0 3px #b8860b; }
 /* HUD 2026-11-13 (Tim: "make Jump and Dodge the two largest buttons... Jump has been hard to hit... keep it compact"): the cross
    keeps its places (Tool, Act, Jump in the middle, Dodge, Attack) inside the same 3.56 x 3.24 cluster, but Jump (1.14) and Dodge

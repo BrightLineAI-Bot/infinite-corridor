@@ -1,7 +1,7 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1186-95a8ca3b4aac';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1186-95a8ca3b4aac';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1186-95a8ca3b4aac'; // the whip's Close View clock (its cock, crack and follow-through shares)
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1196-6425bea0b618';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1196-6425bea0b618';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1196-6425bea0b618'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -32,6 +32,7 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   emitter: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'spark-coil': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
   'needle-caster': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),
+  'nunchaku': Object.freeze({ hand: 'right', scale: .9, grip: 'one' }), // the Nunchaku (2026-12-07): the pair in the right hand, beside the fists
   'plague-mines': Object.freeze({ hand: 'right', scale: .9, grip: 'one' }), // Plague Mines (2026-11-29): a pod in the right hand
   carbine: Object.freeze({ hand: 'right', scale: .8, grip: 'one' }), // the Spark Coil's upgraded form, compact; in the right hand, shouldered with the left on the fore-end by CARBINE_HOLD (not the rifle raise)
   'lumen-spindle': Object.freeze({ hand: 'right', scale: .8, grip: 'one' }),

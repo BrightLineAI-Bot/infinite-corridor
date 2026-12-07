@@ -47,8 +47,8 @@
 //   is allocated per frame. Everything runs on frame time (dt), so pause and background stop it exactly. A reload drops the
 //   drifting hands; the held or let-go hand is saved (playerRuntime.quandrixHold, `release.record`, savedQuandrixHold) and
 //   resumes as let go (the button is up after a reload), on its charge clock, with the foes it holds, and bursts on time.
-import { unharmablePerson } from "./townsfolk.js?v=r1186-95a8ca3b4aac"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1186-95a8ca3b4aac"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { unharmablePerson } from "./townsfolk.js?v=r1196-6425bea0b618"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1196-6425bea0b618"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const windowOf = (game) => (typeof game?.chargeWindow === "function" ? game.chargeWindow() : 1);
 // combat.ts enemyBodyRadius, restated so this module stays a leaf (lattice-fields.ts reads its numbers).
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);

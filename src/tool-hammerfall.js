@@ -4,16 +4,16 @@
 // (tests replace some of them on the instance); the runtime stays on the Game (`game.hammerfallStartup`, `game.toolReadyAt`,
 // `game.golems`, `game.golemReadyAt`): no state here. game.ts keeps a method of the same name for each (the hooks its rules
 // call, and the names tests and the Proving Ground use). The Iron Fists side of the startup (fistReleaseIntent) stays in game.ts.
-import { BRAWLER, BRAWLER_ECHO, HAMMER_CLAP, hammerClapEnd, hammerClapPose, hammerClapSpan, hammerClapCatches, hammerClapStrikeAt, clipHammerClap } from "./brawler-spells.js?v=r1186-95a8ca3b4aac";
-import { GOLEM, MIRAGE } from "./tool-forms.js?v=r1186-95a8ca3b4aac";
-import { TOOL_ACTION_TIMING, toolUseStartupMs, normalizeAttackVisual, attackVisualDeadline, sampleToolActionMotion, stampAttackVisual, recentHeroPresentation, normalizeHammerfallStartup } from "./action-motion.js?v=r1186-95a8ca3b4aac";
-import { primaryProfile, primaryCarryKind } from "./items.js?v=r1186-95a8ca3b4aac";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1186-95a8ca3b4aac";
-import { echoPlan } from "./glyphs.js?v=r1186-95a8ca3b4aac";
-import { artAnchored } from "./weapon-arts.js?v=r1186-95a8ca3b4aac";
-import { enemyBodyRadius } from "./combat.js?v=r1186-95a8ca3b4aac";
-import { unharmablePerson } from "./townsfolk.js?v=r1186-95a8ca3b4aac"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { nextEffectId, projectileDirection } from "./tool-kit.js?v=r1186-95a8ca3b4aac";
+import { BRAWLER, BRAWLER_ECHO, HAMMER_CLAP, hammerClapEnd, hammerClapPose, hammerClapSpan, hammerClapCatches, hammerClapStrikeAt, clipHammerClap } from "./brawler-spells.js?v=r1196-6425bea0b618";
+import { GOLEM, MIRAGE } from "./tool-forms.js?v=r1196-6425bea0b618";
+import { TOOL_ACTION_TIMING, toolUseStartupMs, normalizeAttackVisual, attackVisualDeadline, sampleToolActionMotion, stampAttackVisual, recentHeroPresentation, normalizeHammerfallStartup } from "./action-motion.js?v=r1196-6425bea0b618";
+import { primaryProfile, primaryCarryKind } from "./items.js?v=r1196-6425bea0b618";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1196-6425bea0b618";
+import { echoPlan } from "./glyphs.js?v=r1196-6425bea0b618";
+import { artAnchored } from "./weapon-arts.js?v=r1196-6425bea0b618";
+import { enemyBodyRadius } from "./combat.js?v=r1196-6425bea0b618";
+import { unharmablePerson } from "./townsfolk.js?v=r1196-6425bea0b618"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { nextEffectId, projectileDirection } from "./tool-kit.js?v=r1196-6425bea0b618";
 
 // The awakened Hammerfall's clap (brawler-spells.ts HAMMER_CLAP). clapClear: whether foe `e` can be seen from the clap's
 // centre line, at the point level with it (clamped to the clipped ends): a clap never strikes or draws in a foe past a wall.

@@ -8,8 +8,8 @@
 // Each cut is a hash of the seed, the glyph, its refinement count and the line (`stream`): a reload from before a refinement gives
 // the same line for the same choice, so reloading never fishes for a better roll; the next roll on a glyph moves only when a
 // refinement is paid for.
-import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
-import { TESSERACTS, ensureTesseracts, tesseractLine } from "./tesseracts.js?v=r1186-95a8ca3b4aac";
+import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
+import { TESSERACTS, ensureTesseracts, tesseractLine } from "./tesseracts.js?v=r1196-6425bea0b618";
 
 export const TESSERACT_REFINE = Object.freeze({ base: 3, step: 1, cap: 10, stream: "tesseract-refine:v1" });
 

@@ -15,13 +15,13 @@
 // allowance, it keeps its billboard (close-view.ts canModel: a thrall never takes its source creature's native body).
 //
 // No per-frame closures or allocation: scratch buffers at module scope, meshes built once per tier.
-import { QUEEN_ART, QUEEN_POSES, QUEEN_HAND_CURL, QUEEN_FERAL, queenPoseTarget, queenHandCurl, queenShownPose, queenSlamTrack } from "./machine-queen-render.js?v=r1186-95a8ca3b4aac";
-import { QUEEN } from "./machine-queen.js?v=r1186-95a8ca3b4aac";
-import { THRALL, thrallLook } from "./machine-thralls.js?v=r1186-95a8ca3b4aac";
+import { QUEEN_ART, QUEEN_POSES, QUEEN_HAND_CURL, QUEEN_FERAL, queenPoseTarget, queenHandCurl, queenShownPose, queenSlamTrack } from "./machine-queen-render.js?v=r1196-6425bea0b618";
+import { QUEEN } from "./machine-queen.js?v=r1196-6425bea0b618";
+import { THRALL, thrallLook } from "./machine-thralls.js?v=r1196-6425bea0b618";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1186-95a8ca3b4aac";
+} from "./close-view-beast-rig.js?v=r1196-6425bea0b618";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const QUEEN_RIG = Object.freeze({

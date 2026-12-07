@@ -8,12 +8,12 @@
 // It follows the pose contract the standard view reads (e.pachyPose, pachyAir, pachyForm, pachyShift, pachyDisguised) through the
 // standard view's own pose table (PACHY_POSES), so both views agree; nothing here reads attack timing or changes the game.
 // Body units u are the standard view's (a tile times the actor's scale); the root carries S = env.scale.
-import { PACHY_ART, PACHY_POSES, PACHY_DAZE_ART, pachyPoseName, pachyLook, pachyDazeLeft } from "./pachy-render.js?v=r1186-95a8ca3b4aac";
-import { PACHY_ECHO } from "./echoes.js?v=r1186-95a8ca3b4aac"; // Dome Rush's Earth Golem (drawPachyGolemClose)
+import { PACHY_ART, PACHY_POSES, PACHY_DAZE_ART, pachyPoseName, pachyLook, pachyDazeLeft } from "./pachy-render.js?v=r1196-6425bea0b618";
+import { PACHY_ECHO } from "./echoes.js?v=r1196-6425bea0b618"; // Dome Rush's Earth Golem (drawPachyGolemClose)
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1186-95a8ca3b4aac";
+} from "./close-view-beast-rig.js?v=r1196-6425bea0b618";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const PACHY_RIG = Object.freeze({

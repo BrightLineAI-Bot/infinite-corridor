@@ -1,22 +1,24 @@
 // Spells leave game.ts (part 3; Tim, 2026-12-05: a behaviour-identical split). The Shadow Clone's runtime (late-spells.ts holds
 // its numbers and geometry): the cast and the swap into it (castShadowClone), the charge while its button is held
 // (tickCloneCharge, steerCloneCharge), the tap that places it (placeShadowClone, cloneAimArmed, cloneAimPoint), its copy of a
-// swing toward the locked target (cloneAimFrom, cloneSwing) and the Echo in its own sockets (cloneEchoesNow, cloneEchoShot; the
+// swing toward the locked target (cloneAimFrom, cloneSwing; with the Driver's Whip a lash and its crack: cloneLashFoe,
+// cloneCrackBlow) and the Echo in its own sockets (cloneEchoesNow, cloneEchoShot; the
 // queued "cloneStrike"/"cloneShot" glyph timers still fire from game.ts); and the spell-state queries the Lattice fields read
 // (shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn). Each function takes the Game first and calls every
 // Game method through `game.` (tests and the Proving Ground replace some on the instance); game.ts keeps a one-line delegating
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1186-95a8ca3b4aac";
-import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1186-95a8ca3b4aac";
-import { SPELLS } from "./items.js?v=r1186-95a8ca3b4aac";
-import { echoEvent } from "./echoes.js?v=r1186-95a8ca3b4aac";
-import { imbueSpark } from "./brawler-spells.js?v=r1186-95a8ca3b4aac";
-import { mapWidth } from "./tool-kit.js?v=r1186-95a8ca3b4aac";
-import { pairingMods } from "./spell-slots.js?v=r1186-95a8ca3b4aac";
-import { unharmablePerson } from "./townsfolk.js?v=r1186-95a8ca3b4aac";
-import { wayfarerDamage } from "./combat.js?v=r1186-95a8ca3b4aac";
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1196-6425bea0b618";
+import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1196-6425bea0b618";
+import { SPELLS } from "./items.js?v=r1196-6425bea0b618";
+import { echoEvent } from "./echoes.js?v=r1196-6425bea0b618";
+import { imbueSpark } from "./brawler-spells.js?v=r1196-6425bea0b618";
+import { mapWidth } from "./tool-kit.js?v=r1196-6425bea0b618";
+import { pairingMods } from "./spell-slots.js?v=r1196-6425bea0b618";
+import { unharmablePerson } from "./townsfolk.js?v=r1196-6425bea0b618";
+import { wayfarerDamage } from "./combat.js?v=r1196-6425bea0b618";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1196-6425bea0b618";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 
@@ -89,16 +91,43 @@ export function cloneAimFrom(game, at) {
 // clone blow in the same attack rides the charge her blow took; alone it takes one), Pocket Time, Power Aegis, a Tesseract's
 // melee heal. Reach: a copy of her swing (`profile`) already carries hers (Ember Form, Spellblade); the clone's own arc (`arc`:
 // BRAWLER_ECHO.cloneArc, with the fists and the melee tools) is stretched here as a punch is.
-export function cloneSwing(game, profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false) { // bonusScale: a primary swing's glyph damage on the weapon bonus (swingBonus); echoed: the Shadow Clone's own Echo of a swing (late-spells.ts cloneEchoes)
+// Tim (2026-12-07): with the Driver's Whip the clone's swing is a lash as hers is (drivers-whip.ts castLash, from the clone, of the
+// step her press took; `step` carries it to the clone's Echo copies): the same S, lingering, each foe in it struck once by the
+// swing's blow (cloneLashFoe), and the crack at its tip (DRIVERS_WHIP.crack: `share` of that blow, before Imbue, through
+// cloneCrackBlow), so a foe at the sweet spot takes the swing and the crack. Its lashes are a pool of their own (game.cloneLashes,
+// DRIVERS_WHIP.lash.clonePool) and never shake the view. Every other weapon (and an `arc` swing) strikes as before.
+export function cloneSwing(game, profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false, step = 0) { // bonusScale: a primary swing's glyph damage on the weapon bonus (swingBonus); echoed: the Shadow Clone's own Echo of a swing (late-spells.ts cloneEchoes)
   if (!game.shadowCloneActive(now) || game.shadowClone.charging) return;
   const blade = game.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
   if (arc) profile = { ...profile, range: (profile.range + (blade ? SB.reach : 0)) * (1 + game.derivedStats().skillReach) };
-  const at = clonePosition(game.player, game.shadowClone), body = { ...game.player, x: at.x, y: at.y }; dir = game.cloneAimFrom(at) || dir;
-  const hits = game.attackHits(body, game.enemies.filter((e) => !e.untargetable), game.map, mapWidth(game.map, game.area), profile, dir);
+  const at = clonePosition(game.player, game.shadowClone); dir = game.cloneAimFrom(at) || dir;
+  const lash = !arc && profile.shape === "lash" && isDriversWhip(game.save?.equipment?.primary), n = lash ? Math.max(1, Math.min(DRIVERS_WHIP.steps.length, Math.floor(Number(step) || Number(game.whipCombo?.step) || 1))) : 0;
+  const L = lash ? castLash(game, at.x + .5, at.y + .45, dir.x, dir.y, profile.range, n, true) : null;
+  const hits = L ? lashFirstHits(game, L, game.enemies, game.cloneLashes?.open || null) : game.attackHits({ ...game.player, x: at.x, y: at.y }, game.enemies.filter((e) => !e.untargetable), game.map, mapWidth(game.map, game.area), profile, dir);
   const share = SHADOW_CLONE.share * scale, mult = (1 + game.armorBonus().attackDamage) * (blade ? 1 + SB.damage : 1) * game.emberScale() /* Ember Form's share (2026-11-29) */, imbue = Math.round(game.imbueBonus(now) * share);
-  for (const e of hits) { if (unharmablePerson(e) || e.dead) continue; game.alertFoe(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round((profile.damage + game.weaponBonus() * bonusScale) * mult * share)) + imbue); if (imbue > 0) imbueSpark(game, e.x + .5, e.y + .45, now); e.hitFlash = .18; if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); } const dealt = Math.max(0, before - Math.max(0, e.hp)); game.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) game.tesseractHitHeal("melee", now, e); } // the clone's blow is hers: an on-hit Echo hit, and melee
+  const H = { clone: true, isEcho: !!echoed, base: Math.max(1, Math.round((profile.damage + game.weaponBonus() * bonusScale) * mult * share)), imbue }; // the clone's blow on each foe (foe-independent); a lash keeps it to strike later and to crack
+  if (L) L.hit = H;
+  for (const e of hits) game.cloneLashFoe(e, H, now);
   game.shadowClone.swingUntil = now + 240; game.shadowClone.swingDir = { x: dir.x, y: dir.y };
-  if (!echoed) for (const c of game.cloneEchoesNow("melee") || []) (game.glyphTimers ||= []).push({ at: now + c.delay, kind: "cloneStrike", profile, dir: { x: dir.x, y: dir.y }, scale: scale * c.share, bonusScale }); // Echo in the Shadow Clone (late-spells.ts cloneEchoes): `profile` is already stretched
+  if (!echoed) for (const c of game.cloneEchoesNow("melee") || []) (game.glyphTimers ||= []).push({ at: now + c.delay, kind: "cloneStrike", profile, dir: { x: dir.x, y: dir.y }, scale: scale * c.share, bonusScale, step: n }); // Echo in the Shadow Clone (late-spells.ts cloneEchoes): `profile` is already stretched
+}
+// One foe struck by the clone's swing (or entering its lash's S later: drivers-whip.ts tickWhipLashes), from its record `H`
+// (cloneSwing: `base` the blow, `imbue` Imbue Weapon's share). The clone's blow is hers: an on-hit Echo hit, and melee.
+export function cloneLashFoe(game, e, H, now = game.lastUpdateNow || 0) {
+  if (!e || unharmablePerson(e) || e.dead) return; game.alertFoe(e); const before = Math.max(0, e.hp), imbue = H.imbue;
+  e.hp -= wayfarerDamage(H.base + imbue); if (imbue > 0) imbueSpark(game, e.x + .5, e.y + .45, now); e.hitFlash = .18;
+  if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); }
+  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) game.tesseractHitHeal("melee", now, e);
+}
+// The crack at the tip of the clone's lash (drivers-whip.ts whipCrack): `amount` (DRIVERS_WHIP.crack.share of the clone's blow) on
+// foe `e`, with the crack's light stun (`bossStun` of it on a boss or elite); an Echo copy's crack no stun. A second blow of the
+// same swing, so no new on-hit Echo hit (landHit). Never shakes the view.
+export function cloneCrackBlow(game, e, amount, now, x, y, echo = false) {
+  if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+  const C = DRIVERS_WHIP.crack; game.alertFoe(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount)));
+  e.hitFlash = Math.max(e.hitFlash || 0, .18); if (!echo && C.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? C.stun * C.bossStun : C.stun);
+  if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); }
+  return Math.max(0, before - Math.max(0, e.hp));
 }
 // Echo in the Shadow Clone's own sockets: [{ delay, share }] for a blow of `host` ("melee" a swing, "tool" a shot), or null (no
 // Echo there, or no cast clone out: a Shadow Boxing echo and a Marginalia shadow take none).

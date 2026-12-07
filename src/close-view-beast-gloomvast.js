@@ -11,11 +11,11 @@
 // gloom down, draws its corona down into its mouth and looses the grave lights, gathers and plunges, and draws the light into
 // itself as it calls the Dark. Veiled among its cold lights it keeps the standard view's billboard (close-view-beasts.ts).
 // Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1186-95a8ca3b4aac";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1196-6425bea0b618";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, solveTwoBone, writeSkin, meshBuilder,
   clamp01, smooth, span, kick, wobble,
-} from "./close-view-beast-rig.js?v=r1186-95a8ca3b4aac";
+} from "./close-view-beast-rig.js?v=r1196-6425bea0b618";
 
 // the pose vector: body lean (+ forward), head (+ thrown back), mouth open, hand target (forward, out, up; in the upper body's
 // frame), veil spread (+ raised and out), veil sweep (+ wrapped forward), body swell, corona drawn in (+ in, - flared),

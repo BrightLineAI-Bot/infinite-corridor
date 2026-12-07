@@ -19,10 +19,10 @@
 //   roofAt(map, x, y)  -> is the tile (x, y) of this overworld section the Pentagon's roof (walkable roof the Wayfarer can stand on)?
 //   roofSpots(map)     -> the roof tiles of this section, [{ x, y }], in a stable order.
 // Until wired, a tile flagged `pentRoof` counts as roof (no tile has that flag today, so nothing spawns).
-import { reductionGuard } from "./stages.js?v=r1186-95a8ca3b4aac"; // defence pack: the gear reduction ceiling (DAMAGE_REDUCTION.cap)
-import { hashSeed } from "./random.js?v=r1186-95a8ca3b4aac";
-import { LETHAL_KINDS } from "./landscape.js?v=r1186-95a8ca3b4aac";
-import { MONSTER_PACK, MOVEMENT_MODES, ATTACK_MODULES } from "./monster-pack.js?v=r1186-95a8ca3b4aac";
+import { reductionGuard } from "./stages.js?v=r1196-6425bea0b618"; // defence pack: the gear reduction ceiling (DAMAGE_REDUCTION.cap)
+import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
+import { LETHAL_KINDS } from "./landscape.js?v=r1196-6425bea0b618";
+import { MONSTER_PACK, MOVEMENT_MODES, ATTACK_MODULES } from "./monster-pack.js?v=r1196-6425bea0b618";
 
 export const ROOF_DWELLERS = {
   version: 1, // the plan's hash namespace; a new plan takes a new version (Pentagons already walked keep theirs)

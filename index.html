@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=r1186-95a8ca3b4aac" />
+    <link rel="stylesheet" href="./styles.css?v=r1196-6425bea0b618" />
     <title>Infinite Corridor</title>
   </head>
   <body>
@@ -27,6 +27,7 @@
             <div id="shockPips" class="shock-pips off" role="status" aria-label="Lightning shock"><i></i><i></i><i></i></div>
             <div id="reloadPips" class="shock-pips reload-pips off" role="status" aria-label="Rapid Reload"><i></i><i></i><i></i></div>
             <div id="rhythmPips" class="shock-pips rhythm-pips off" role="status" aria-label="Perfect Rhythm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b class="rhythm-label"></b></div>
+            <div id="linkPips" class="shock-pips link-pips off" role="status" aria-label="Nunchaku links"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           </div>
           <span id="progressCompact"><small id="xpCompact"></small><small id="apCompact"></small></span
           ><button
@@ -174,7 +175,7 @@
       </dialog>
     </main>
     <script type="module">
-      const release = "r1186-95a8ca3b4aac";
+      const release = "r1196-6425bea0b618";
       const params = new URLSearchParams(location.search);
       const entry = params.get("dev") === "proving-ground"
         ? "./src/proving-ground.js"
