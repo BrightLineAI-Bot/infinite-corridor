@@ -38,7 +38,8 @@
 //     "copyWind" | "copy" | "recover";
 //   e.mimicStand (0 on all fours .. 1 upright), e.mimicCloak (0 seen .. 1 a shimmer), e.mimicForm (null or a MIMIC_FORMS id),
 //   e.mimicShimmer (1 at a change of form, easing to 0), e.mimicHeading { x, y }, e.mimicTongue (0 in .. 1 at full reach) with
-//   e.mimicTongueAim { x, y }, e.mimicTail ("tongue" | "tail": what a grab used), e.mimicFx (its pools: beams, debris, scars,
+//   e.mimicTongueAim { x, y }, e.mimicTail ("tongue" | "tail": what a grab used), e.mimicReach (tiles: how far a grab's
+//   lash, or she, is from its middle), e.mimicFx (its pools: beams, debris, scars,
 //   copies, bolts, blasts, marks, bursts), e.mimicStalk (the Stalker form's act, the Stalker's art reads it).
 import { hashSeed } from "./random.ts";
 import { THRALL_NEVER } from "./machine-thralls.ts";
@@ -84,10 +85,11 @@ export const MIMIC = {
   // marked from the blow before (the first through the windup); it turns at most `track` radians a blow and steps `lurch` in.
   combo: { strikes: 4, every: .34, reach: 1.5, r: .8, share: .38, lurch: .2, track: .35, blows: ["chop", "punch", "kick", "punch"] },
   tail: { r: 2.3 },
-  // the grab: a lane `reach` long, `width` wide, the tongue or tail out in `lunge` s. Caught, she is drawn `close` tiles before it and
-  // punched `punches` times `every` s apart (the first at `first`), each `share` of the move's damage; then thrown `throw` tiles. The
+  // the grab: a lane `reach` long, `width` wide, the tongue or tail out in `lunge` s. Caught, she is reeled in from where she was
+  // caught to `close` tiles before it (in 1 / `reel` s, as the tongue or tail draws back) and punched `punches` times `every` s apart
+  // (the first at `first`), each `share` of the move's damage; then thrown `throw` tiles. The
   // hold lasts `hold` s; each attack or dodge press takes `mash` s off what is left, down to `floor` s (king-cobra.ts grabTick's rule).
-  grab: { reach: 4.6, width: .7, lunge: .25, close: .9, hold: 2.6, punches: 4, every: .5, first: .35, share: .3, throw: 1.8, mash: .22, floor: .5, guard: .6 },
+  grab: { reach: 4.6, width: .7, lunge: .25, reel: 4, close: .9, hold: 2.6, punches: 4, every: .5, first: .35, share: .3, throw: 1.8, mash: .22, floor: .5, guard: .6 },
   // 7. Upheaval: `waves` waves `every` s apart. Each marks where she stands (`r` round), then `pieces` pieces (floor tiles, or bits of a
   // structure where a wall stands) rise from a ring `ring` tiles out, `lift` high in `rise` s, and fly together onto the mark in `fly`
   // s: `share` of the move's damage where they meet. Each piece leaves broken ground (`scar`: `life` s, `r` round; on it she is slowed
@@ -175,6 +177,22 @@ export function mimicEyeSpot(e, i, out = { x: 0, y: 0, z: 0 }) {
   const fwd = EYE_PT.x * k, lat = side * MIMIC_BODY.eye.out * MIMIC_BODY.head * k;
   out.x = e.x + h.x * fwd - h.y * lat; out.y = e.y + h.y * fwd + h.x * lat; out.z = -EYE_PT.y * k; return out;
 }
+// Where a grab's tongue or tail is (both views; presentation only, never saved): `dist` how far she is from its middle in tiles and
+// `ax`/`ay` which way (world): e.mimicReach, the grab's own (its lash's end as it shoots out, then where it caught her, then as it reels
+// her in: the hold's carry, below), else as far as e.mimicTongue has flown; for a tail grab, `k` how far the tail is out (0 coiled at
+// its side .. 1 on her) and `hold` how far its tip has wrapped her (0 .. 1), drawing back when she is let go at
+// MIMIC_BODY.tail.grab.retract a second. `mem` is the view's own memory; `snap` (reduced motion) skips the easing.
+export function mimicGrabReach(e, mem, dt, snap, out) {
+  const G = MIMIC.grab, R = MIMIC_BODY.tail.grab, grab = !e.dead && (e.mimicPose === "grab" || !!e.mimicHolding), tail = grab && e.mimicTail === "tail", held = !!e.mimicHolding && !e.dead;
+  const tk = Math.max(0, Math.min(1, Number(e.mimicTongue) || 0)), shot = !held && e.mimicPose === "grab" ? tk : 0, step = Math.max(0, Number(dt) || 0), near = bodyR(e) + G.close;
+  const want = tail ? (held ? 1 : shot) : 0;
+  if (!(mem.gk >= 0) || snap || want >= mem.gk) mem.gk = want; else mem.gk = Math.max(want, mem.gk - R.retract * step);
+  const hw = tail && held ? 1 : 0; if (!(mem.gh >= 0) || snap) mem.gh = hw; else mem.gh = hw > mem.gh ? Math.min(hw, mem.gh + R.wrap * step) : Math.max(hw, mem.gh - R.retract * step);
+  const at = Number(e.mimicReach) > 0 ? Number(e.mimicReach) : 0; // the grab's own reach (gameplay), else as far as the lash has flown
+  if (held) { mem.gd = at || near; const h = mimicHeading(e); mem.gx = h.x; mem.gy = h.y; }
+  else if (shot > 0) { mem.gd = at || Math.max(near * .5, G.reach * shot); const a = e.mimicTongueAim || mimicHeading(e), al = hyp(Number(a.x) || 0, Number(a.y) || 0) || 1; mem.gx = (Number(a.x) || 0) / al; mem.gy = (Number(a.y) || 0) / al; }
+  out.k = mem.gk; out.hold = mem.gh; out.dist = Number(mem.gd) || near; out.ax = Number(mem.gx) || 0; out.ay = Number(mem.gy) || 0; return out;
+}
 export function mimicHeading(e) { const h = e.mimicHeading; if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y) || !(h.x || h.y)) e.mimicHeading = { x: e.facingX < 0 ? -1 : 1, y: 0 }; return e.mimicHeading; }
 function face(e, x, y) { const m = hyp(x, y); if (!(m > 1e-9)) return; const h = mimicHeading(e); h.x = x / m; h.y = y / m; if (Math.abs(h.x) > .05) e.facingX = h.x >= 0 ? 1 : -1; }
 function turnToward(e, x, y, rate, dt) { const h = mimicHeading(e), cur = Math.atan2(h.y, h.x), diff = wrapAngle(Math.atan2(y - e.y, x - e.x) - cur), a = cur + Math.max(-rate * dt, Math.min(rate * dt, diff)); face(e, Math.cos(a), Math.sin(a)); }
@@ -222,7 +240,7 @@ export function clearMimicPools(e, copiesToo = true) { const F = e.mimicFx; if (
 function burst(e, x, y, r, kind, total = .45) { const q = take(mimicPools(e).bursts); if (!q) return; q.on = true; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; q.kind = kind; }
 
 // The pose contract's resting values.
-export const mimicPoseDefaults = () => ({ mimicPose: null, mimicStand: 0, mimicStandTo: 0, mimicCloak: 0, mimicCloakTo: 0, mimicForm: null, mimicShimmer: 0, mimicTongue: 0, mimicTongueAim: null, mimicTail: null, mimicGrabLeft: 0, mimicGrabTotal: 0, mimicMash: 0, mimicHolding: false, mimicStalk: null, mimicStalkLift: 0, mimicBlow: 0 });
+export const mimicPoseDefaults = () => ({ mimicPose: null, mimicStand: 0, mimicStandTo: 0, mimicCloak: 0, mimicCloakTo: 0, mimicForm: null, mimicShimmer: 0, mimicTongue: 0, mimicReach: 0, mimicTongueAim: null, mimicTail: null, mimicGrabLeft: 0, mimicGrabTotal: 0, mimicMash: 0, mimicHolding: false, mimicStalk: null, mimicStalkLift: 0, mimicBlow: 0 });
 // The pose fields its forms' moves write (their beasts' own pose contracts); cleared when a form ends or a move ends in one.
 const FORM_POSE = { spinoPose: null, spinoAir: 0, spinoDig: 0, spinoGrab: null, stagPose: null, stagAir: 0, duelPose: null };
 // A reload: no move, form, copy, hazard or hold resumes (its pools cleared; its own moves back); its heading is kept.
@@ -345,7 +363,7 @@ export function mimicWorldBlow(e, w) {
 function letGo(e, s, w, thrown = false) {
   w.release?.(e); if (s?.data) s.data.done = true;
   if (thrown && e.mimicHolding && w.player.hp > 0 && !e.dead) { const h = mimicHeading(e); w.throwPlayer?.(e, { x: h.x, y: h.y }, MIMIC.grab.throw); }
-  e.mimicHolding = false; e.mimicGrabLeft = 0; e.mimicMash = 0; e.mimicTongue = 0;
+  e.mimicHolding = false; e.mimicGrabLeft = 0; e.mimicMash = 0; e.mimicTongue = 0; e.mimicReach = 0;
 }
 
 // ---------------------------------------------------------------- the moves
@@ -488,14 +506,14 @@ export const MIMIC_RUN = {
     if (s.phase === "windup") { if (s.t <= 0) { s.tele = null; e.mimicPose = "grab"; d.lunge = 0; K.toPhase(s, "active", A_("mimicGrab").active); } return; }
     if (s.phase === "recover") { e.mimicTongue = 0; settle(e, s); return; }
     if (!d.caught) { // the tongue or tail snaps out along the lane
-      d.lunge += w.dt; const out = Math.min(1, d.lunge / G.lunge), reach = bodyR(e) * .5 + d.len * out; e.mimicTongue = out;
+      d.lunge += w.dt; const out = Math.min(1, d.lunge / G.lunge), reach = bodyR(e) * .5 + d.len * out; e.mimicTongue = out; e.mimicReach = reach;
       if (laneDist(p.x, p.y, e.x, e.y, d.aim.x, d.aim.y, reach) <= G.width && p.hp > 0 && w.spinoHold?.(e, G.hold + G.guard)) {
-        d.caught = true; d.next = G.first; mimicGrabStart(e, G.hold); e.mimicHolding = true; e.mimicPose = "hold"; w.say?.(MIMIC.text.grab); w.shake?.(.1, .15); return; }
-      if (d.lunge > G.lunge + .12) { e.mimicTongue = 0; recoverTo(e, s, "mimicGrab", .4); }
+        d.caught = true; d.from = hyp(p.x - e.x, p.y - e.y); d.tk0 = e.mimicTongue; e.mimicReach = d.from; d.next = G.first; mimicGrabStart(e, G.hold); e.mimicHolding = true; e.mimicPose = "hold"; w.say?.(MIMIC.text.grab); w.shake?.(.1, .15); return; }
+      if (d.lunge > G.lunge + .12) { e.mimicTongue = 0; e.mimicReach = 0; recoverTo(e, s, "mimicGrab", .4); }
       return; }
     if (d.done) { K.toPhase(s, "recover", A_("mimicGrab").recover); return; }
     if (!(p.hp > 0)) { letGo(e, s, w); K.toPhase(s, "recover", A_("mimicGrab").recover); return; }
-    const h = mimicHeading(e), r = bodyR(e) + G.close; e.mimicTongue = Math.max(0, e.mimicTongue - w.dt * 4); w.carry?.(e.x + h.x * r, e.y + h.y * r);
+    const h = mimicHeading(e), r = bodyR(e) + G.close, from = Math.max(r, Number(d.from) || r); e.mimicTongue = Math.max(0, e.mimicTongue - w.dt * G.reel); const rr = r + (from - r) * Math.min(1, e.mimicTongue / Math.max(.05, Number(d.tk0) || 1)); e.mimicReach = rr; w.carry?.(e.x + h.x * rr, e.y + h.y * rr); // reeled in as the tongue or tail draws back
     const left = mimicGrabTick(e, w.dt, G); d.next -= w.dt;
     if (d.n < G.punches && d.next <= 0) { d.n++; d.next = G.every; e.mimicPose = d.n % 2 ? "punch" : "chop"; e.mimicBlow = (Number(e.mimicBlow) || 0) + 1; hit(e, w, dmg(e, "mimicGrab", G.share), "mimicGrab", { piercing: true, grab: true }); burst(e, p.x, p.y, .5, 2, .25); w.shake?.(.08, .1); }
     if (!(left > 0) || s.t <= 0) { e.mimicPose = "kick"; letGo(e, s, w, true); recoverTo(e, s, "mimicGrab"); }
@@ -594,7 +612,7 @@ export function mimicTick(e, s, w, p) {
 }
 // monster-pack.ts endAttack: a move's pose ends with it (a hold is let go on its next frame: mimicFrame's guard).
 export function mimicEndAttack(e, s) {
-  e.mimicPose = null; e.mimicTongue = 0; if (!e.mimicForm) e.mimicStandTo = 0; if (e.mimicCloakTo > 0) e.mimicCloakTo = 0; s.windupTotal = 0;
+  e.mimicPose = null; e.mimicTongue = 0; e.mimicReach = 0; if (!e.mimicForm) e.mimicStandTo = 0; if (e.mimicCloakTo > 0) e.mimicCloakTo = 0; s.windupTotal = 0;
   if (e.mimicFx) for (const b of e.mimicFx.beams) b.on = false;
   if (e.mimicForm) { Object.assign(e, FORM_POSE); e.mimicStalkLift = 0; if (e.mimicForm === "stalker") e.mimicStalk = { form: e.mimicStalk?.form === "ape" ? "ape" : "cat", kind: "prowl", t: 0, total: 1 }; }
 }

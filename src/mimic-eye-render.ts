@@ -6,12 +6,12 @@
 // drawMimicGround: the eye beams (and the sweep each will make, through the windup), the upheaval's pieces and broken ground, the
 // copied bolts and bursts. Pure drawing: it reads the beast's fields and pools and never changes them. Allocation-free per frame but
 // for colour strings (cached, bounded) and a per-beast memory made once.
-import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicEyeSpot } from "./mimic-eye.ts";
+import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicEyeSpot, mimicGrabReach } from "./mimic-eye.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
 import { drawPackMonster } from "./monster-render.ts";
 import { drawStalker } from "./stalker-render.ts";
 import { STALKER } from "./stalker.ts";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.ts";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.ts";
 export { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody }; // the layout lives in mimic-eye-body.ts (a leaf); kept here for its readers
 
 const TAU = Math.PI * 2;
@@ -30,6 +30,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (x) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
 // Each beast's drawing memory (made once): its last spot (its gait), its blow's start, its colour's warmth, the form it left.
 const MEM = new WeakMap();
+const REACH = { k: 0, hold: 0, dist: 0, ax: 0, ay: 0 };
 function memOf(e) { let m = MEM.get(e); if (!m) { m = { x: e.x, y: e.y, phase: 0, speed: 0, at: -1, blowN: 0, blowAt: -1e9, heat: 0, form: null, lastForm: null, proxy: null, proxyKind: null, curl: NaN }; MEM.set(e, m); } return m; }
 
 // ---------------------------------------------------------------- tracing (pass 0: outline, 1: fill, 2: the shimmer)
@@ -61,7 +62,7 @@ function neckPath(ctx, U) { // a thick join from the shoulders into the head
 // winding into its coil, never a chain of round segments. A whipped tail's depth (TLZ) is squashed into the height.
 const TEX = new Float32Array((TN + 1) * 4), TSY = new Float32Array(TN + 1);
 function layTailEdges(U, inset) {
-  const q = B.tail.squash;
+  const q = lerp(B.tail.squash, 1, SIL.reach); // reaching to grab, its depth is where she stands on the ground
   for (let i = 0; i <= TN; i++) TSY[i] = TLY[i] + TLZ[i] * q;
   for (let i = 0; i <= TN; i++) {
     const a = Math.max(0, i - 1), b = Math.min(TN, i + 1), dx = TLX[b] - TLX[a], dy = TSY[b] - TSY[a], m = Math.hypot(dx, dy) || 1, w = TLW[i] * inset;
@@ -92,7 +93,7 @@ function tailBands(ctx, U, bandC) {
     ctx.closePath(); ctx.fill();
   }
 }
-const tailInFront = () => TLZ[TN >> 1] > B.tail.front;
+const tailInFront = () => SIL.reach > .3 || TLZ[TN >> 1] > B.tail.front; // a grab throws it out past its near side
 function limbStroke(ctx, U, L, w1, w2, extra, color, foot) {
   ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.lineWidth = (w1 + extra) * U; ctx.beginPath(); ctx.moveTo(L.ax * U, L.ay * U); ctx.lineTo(L.kx * U, L.ky * U); ctx.stroke();
@@ -155,7 +156,10 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   if ((Number(e.mimicBlow) || 0) !== m.blowN) { m.blowN = Number(e.mimicBlow) || 0; m.blowAt = now; }
   const blowK = clamp01((now - m.blowAt) / 260), fighting = !!pose && pose !== "recover";
   m.heat = lerp(m.heat, fighting ? 1 : 0, Math.min(1, dtm * A.warmRate * .5));
-  m.curl = mimicTailEase(m.curl, pose, dead, e.mimicTail === "tail", dtm, reduce); // the tail winds and unwinds, never jumps
+  m.curl = mimicTailEase(m.curl, e.mimicHolding ? "hold" : pose, dead, e.mimicTail === "tail", dtm, reduce); // the tail winds and unwinds, never jumps
+  mimicWhipClock(m, pose, now, reduce); // its spin: a weighted sweep, the tip following through (mimic-eye-body.ts whipYaw)
+  { const R = mimicGrabReach(e, m, dtm, reduce, REACH); // a tail grab: the tail itself out to her and round her, in its own units
+    if (R.k > 0) { const k = R.dist / ((Number(e.scale) || 1.3) * A.unit); mimicGrabTarget(R.k, R.hold, R.ax * face * k, R.ay * k, 1); } }
   layMimicBody(st, pose, blowK, m.phase, moving, dead, reduce ? 0 : tSec, m.curl);
   // its colours: a drift, a ripple along it, warming as it fights; washed out to a shimmer by its cloak, greyed in death
   const cloak = clamp01(Number(e.mimicCloak) || 0), baseH = A.hue + A.drift * Math.sin(tSec * A.driftRate + (e.id ? String(e.id).length : 0)) + (A.warm - A.hue) * m.heat;
@@ -216,6 +220,22 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   if (hues) { hues.skin = skin; hues.base = baseH; }
   return { U, face };
 }
+// The tongue, from its mouth to (`x1`, `y1`) px (where it strikes: A.tongueShape.lift over the ground, at her middle): a filled lash
+// tapering from the mouth (A.tongueShape.w), bowed while it flies (`tk` < 1), ending in a sticky bulb with a darker pad and a gloss.
+function drawTongue(ctx, X, Y, U, s, face, x1, y1, tk, alpha) {
+  const T = A.tongueShape; mouthAt(X, Y, U, face, PT); const x0 = PT.x, y0 = PT.y, len = Math.hypot(x1 - x0, y1 - y0) || 1, dx = (x1 - x0) / len, dy = (y1 - y0) / len;
+  x1 -= dx * Math.min(len * .5, T.tip[0] * U * 1.2); y1 -= dy * Math.min(len * .5, T.tip[0] * U * 1.2); // its bulb ends on her
+  const bow = .2 * s * (1 - tk), mx = (x0 + x1) / 2 - dy * bow, my = (y0 + y1) / 2 + dx * bow, nx = -dy, ny = dx;
+  const w0 = T.w[0] * U, w1 = T.w[1] * U, keep = ctx.globalAlpha; ctx.globalAlpha = alpha;
+  const lash = () => { ctx.beginPath(); ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.quadraticCurveTo(mx + nx * (w0 + w1) / 2, my + ny * (w0 + w1) / 2, x1 + nx * w1, y1 + ny * w1);
+    ctx.lineTo(x1 - nx * w1, y1 - ny * w1); ctx.quadraticCurveTo(mx - nx * (w0 + w1) / 2, my - ny * (w0 + w1) / 2, x0 - nx * w0, y0 - ny * w0); ctx.closePath(); };
+  ctx.lineJoin = "round"; ctx.strokeStyle = A.tongueEdge; ctx.lineWidth = Math.max(1.5, .05 * U); lash(); ctx.stroke(); ctx.fillStyle = A.tongue; ctx.fill();
+  const a = Math.atan2(dy, dx), cx = x1 + dx * T.tip[0] * U * .6, cy = y1 + dy * T.tip[0] * U * .6; // the bulb, a little past the lash's end
+  ctx.fillStyle = A.tongue; ctx.beginPath(); ctx.ellipse(cx, cy, T.tip[0] * U, T.tip[1] * U, a, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.tongueTip; ctx.beginPath(); ctx.ellipse(cx + dx * T.tip[0] * U * T.cup, cy + dy * T.tip[0] * U * T.cup, T.tip[0] * U * .5, T.tip[1] * U * .82, a, 0, TAU); ctx.fill(); // its sticky pad
+  ctx.fillStyle = A.tongueGloss; ctx.beginPath(); ctx.ellipse(cx - dx * T.tip[0] * U * .25 - nx * T.tip[1] * U * .4, cy - dy * T.tip[0] * U * .25 - ny * T.tip[1] * U * .4, T.tip[0] * U * .28, T.tip[1] * U * .18, a, 0, TAU); ctx.fill();
+  ctx.globalAlpha = keep;
+}
 // Where its mouth is, on screen, for the tongue (after drawMimicBody laid the skeleton).
 function mouthAt(X, Y, U, face, out) { headPt(.94, .04, out); out.x = X + out.x * U * face; out.y = Y + out.y * U; return out; }
 
@@ -266,17 +286,11 @@ export function drawMimicEye(ctx, e, s, now, ox = 0, oy = 0, presentation = null
     drawMimicBody(ctx, e, s, now, X, Y, { reduce, alpha: fade, dead: !!e.dead });
     if (shim > 0 && m.lastForm && !e.dead) { ctx.globalAlpha = fade * shim * .7; drawForm(ctx, e, m.lastForm, s, now, ox, oy, reduce, m); ctx.globalAlpha = 1; }
     const face = (e.facingX || 1) >= 0 ? 1 : -1, cloak = clamp01(Number(e.mimicCloak) || 0);
-    // the tongue (or for a grab, maybe the tail): a sticky lash along its aim
-    const tk = clamp01(Number(e.mimicTongue) || 0), aim = e.mimicTongueAim;
-    if (tk > 0 && aim && !e.dead) { const grab = e.mimicPose === "grab" || e.mimicPose === "hold", reach = (grab ? MIMIC.grab.reach : MIMIC.tongue.reach) * tk * s;
-      const useTail = grab && e.mimicTail === "tail"; let x0, y0;
-      if (useTail) { const q = TN >> 2; x0 = X + TLX[q] * U * face; y0 = Y + (TLY[q] + TLZ[q] * B.tail.squash) * U; } else { mouthAt(X, Y, U, face, PT); x0 = PT.x; y0 = PT.y; }
-      const x1 = x0 + aim.x * reach, y1 = y0 + aim.y * reach * .9, mx = (x0 + x1) / 2 - aim.y * .2 * s * (1 - tk), my = (y0 + y1) / 2 + aim.x * .2 * s * (1 - tk);
-      ctx.globalAlpha = fade * (1 - cloak * .8); ctx.lineCap = "round";
-      ctx.strokeStyle = useTail ? A.outline : A.tongueEdge; ctx.lineWidth = Math.max(3, (useTail ? .26 : .17) * U); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
-      ctx.strokeStyle = useTail ? hsl(A.hue, A.skin[0], A.skin[1]) : A.tongue; ctx.lineWidth = Math.max(2, (useTail ? .18 : .11) * U); ctx.stroke();
-      ctx.fillStyle = useTail ? hsl(A.hue, A.skin[0], A.skin[1] - 8) : A.tongueTip; ctx.strokeStyle = useTail ? A.outline : A.tongueEdge; ctx.lineWidth = Math.max(1, .04 * U);
-      ctx.beginPath(); ctx.arc(x1, y1, (useTail ? .14 : .19) * U, 0, TAU); ctx.fill(); ctx.stroke(); }
+    // the tongue: a pink lash from its mouth along its aim, tapering to a sticky bulb (a tail grab is the tail itself: drawMimicBody)
+    const tk = clamp01(Number(e.mimicTongue) || 0), aim = e.mimicTongueAim, grab = e.mimicPose === "grab" || e.mimicPose === "hold" || !!e.mimicHolding;
+    if (tk > 0 && aim && !e.dead && !(grab && e.mimicTail === "tail")) { let ax = aim.x, ay = aim.y, d = MIMIC.tongue.reach * tk; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+      if (grab) { d = REACH.dist; ax = REACH.ax; ay = REACH.ay; } // where she is, reeled in (drawMimicBody's mimicGrabReach, just now)
+      drawTongue(ctx, X, Y, U, s, face, X + ax * d * s, Y + (ay * d - A.tongueShape.lift) * s, tk, fade * (1 - cloak * .8)); }
     if (!e.dead) drawCopies(ctx, e, X, Y, U, face, tSec, reduce);
     if (e.hitFlash > 0 && !e.dead) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.3, e.hitFlash * 2) * fade * (1 - cloak); ctx.fillStyle = "#fff6ea"; ctx.beginPath(); ctx.ellipse(X, Y - 1.3 * U, 1.6 * U, 1 * U, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
   }
