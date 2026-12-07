@@ -232,7 +232,7 @@ import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirecti
 export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
 import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
 import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
-import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
+import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
 import { AERIAL, RIFT_FLASH, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
 export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
@@ -5803,7 +5803,7 @@ export class Game {
           list.push({kind:'primaryEcho',life:PRIMARY_ECHO_VISUAL.life,max:PRIMARY_ECHO_VISUAL.life,actual:{x:g.x,y:g.y,dx:g.dx,dy:g.dy,range:p.range,arc:p.arc,shape:p.shape},memory:t.echoVisual||null});}
       }
       else if (t.kind === "daggerCut") { if (this.primaryStrike && this.player.hp > 0 && t.areaId === this.areaId() && isFourfoldDaggers(this.save.equipment.primary)) this.recordPrimaryConsequences(this.primaryStrike(now, null, { daggerCut: 1, aim: t.aim, share: t.share, echoed: t.echoed }) || []); } // the Fourfold Daggers' second cut
-      else if (t.kind === "cloneStrike") this.cloneSwing(t.profile, t.dir, now, t.scale, false, t.bonusScale, true); // Echo in the Shadow Clone (cloneEchoesNow); nothing once it has gone
+      else if (t.kind === "cloneStrike") this.cloneSwing(t.profile, t.dir, now, t.scale, false, t.bonusScale, true, t.step); // Echo in the Shadow Clone (cloneEchoesNow); nothing once it has gone
       else if (t.kind === "cloneShot") { if (this.shadowCloneActive(now) && !this.shadowClone.charging) { const at = clonePosition(this.player, this.shadowClone), d = this.cloneAimFrom(at) || { x: t.shot.dx, y: t.shot.dy }; this.projectiles.push({ ...t.shot, x: at.x + .5 + d.x * .35, y: at.y + .45 + d.y * .35, dx: d.x, dy: d.y }); } }
       else if (t.kind === "shot") { const p = this.player; this.projectiles.push({ ...t.shot, x: p.x + .5 + t.shot.dx * .35, y: p.y + .45 + t.shot.dy * .35 }); if (isArcCrescent(t.shot)) retireArcWaves(this.projectiles, this.area); } // an Echo's great wave: room under ARC_WAVE.maxLive
     }
@@ -12445,7 +12445,9 @@ export class Game {
   cloneAimPoint() { return cloneAimPoint(this); }
   steerCloneCharge(input) { return steerCloneCharge(this, input); }
   cloneAimFrom(at) { return cloneAimFrom(this, at); }
-  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false) { return cloneSwing(this, profile, dir, now, scale, arc, bonusScale, echoed); }
+  cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false, step = 0) { return cloneSwing(this, profile, dir, now, scale, arc, bonusScale, echoed, step); }
+  cloneLashFoe(e, H, now = this.lastUpdateNow || 0) { return cloneLashFoe(this, e, H, now); } // the Shadow Clone's lash (drivers-whip.ts tickWhipLashes)
+  cloneCrackBlow(e, amount, now, x, y, echo = false) { return cloneCrackBlow(this, e, amount, now, x, y, echo); } // and its crack (drivers-whip.ts whipCrack)
   cloneEchoesNow(host, now = this.lastUpdateNow || 0) { return cloneEchoesNow(this, host, now); }
   cloneEchoShot(shot, now = this.lastUpdateNow || 0) { return cloneEchoShot(this, shot, now); }
   // Release 309 (Tim: "we can click on a monster... and then that'll just be the targeting... our blasts and attacks and swings
@@ -12833,7 +12835,7 @@ export class Game {
     if (this.sentinel) tickSentinel(this, dt, now, !!input.held?.("attack"), now < (this.essenceUntil || 0)); // sentinel-rig.ts: the cannon's pulses, Technomancer's Broil (held while Attack is) and Edge's slashes
     if (this.zipcaster) tickZipcaster(this, dt, now); // zipcaster.ts: the rockets and Rocket Rain
     if (this.cloudfront || this.cloudOn()) tickCloudfront(this, dt, now); // cloudfront.ts: the clouds, bolts, rain, puddles and waves
-    if (this.whipLashes) tickWhipLashes(this, dt, now); // drivers-whip.ts: the whip's lashes linger as an S and strike each foe that enters, once
+    if (this.whipLashes || this.cloneLashes) tickWhipLashes(this, dt, now); // drivers-whip.ts: the whip's lashes linger as an S and strike each foe that enters, once
     if (this.area === "overworld" && (this.map?.canopy || this.map?.keep)) this.touchCrownRest(); // a great tree's crown, or a keep's
     if (this.area === "dungeon" && this.map?.canyon) this.canyonTick(dt, now); // Canyon craters
     if (this.area === "dungeon") this.tickCharting(); // DUNGEON_CHARTING (dungeon-framework.ts): the floor's Aperture and its charting

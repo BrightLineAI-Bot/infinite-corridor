@@ -33,8 +33,8 @@
 //
 // Bounds: the clones, their lash flashes and Breach's blasts are fixed pools made once per Game and reused; Breach's sources are
 // read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
-// samples in preallocated typed arrays and at most `lash.maxHits` foes; runtime only, never saved: a reload, a new area or a
-// death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
+// samples in preallocated typed arrays and at most `lash.maxHits` foes; the Shadow Clone's (game.cloneLashes) a second fixed pool
+// of `lash.clonePool`, ended too when the clone goes; runtime only, never saved: a reload, a new area or a death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
 import { hashSeed } from "./random.ts";
 import { crippleStacks, clearCripple } from "./cripple.ts";
 import { shakeQuiet } from "./spino-rex.ts"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
@@ -61,7 +61,9 @@ export const DRIVERS_WHIP = Object.freeze({
   // it then takes the lash's hit once (at most `maxHits` foes a lash). `pool` live at once (three lashes and their glyph echoes at
   // the fastest press; a further one replaces the oldest). Drawn: the hide unfurls over `unfurl` s (under reduced motion too, since 2026-12-02),
   // the area's band at `band` alpha, both fading over the linger.
-  lash: Object.freeze({ widthNear: .3, linger: 1, samples: 13, pool: 6, maxHits: 24, unfurl: .1, band: .24 }),
+  // `clonePool`: the Shadow Clone's own lashes (spell-clone.ts cloneSwing; game.cloneLashes), a pool of their own so they never
+  // push the Wayfarer's out of hers nor steer her hand (lashOut); a further one replaces the oldest (its crack long fired).
+  lash: Object.freeze({ widthNear: .3, linger: 1, samples: 13, pool: 6, clonePool: 4, maxHits: 24, unfurl: .1, band: .24 }),
   window: 1.1, // seconds: a press later than this after the last begins the combo again
   cripple: .5, // the strength of its stacks, as a share of a Finesse source's (cripple.ts crippleStrength of the weapon bonus)
   stun: Object.freeze({ ordinary: .14, boss: .06 }), recoil: .12, // a light stagger a lash (the stagger governor still applies)
@@ -79,11 +81,12 @@ export const DRIVERS_WHIP = Object.freeze({
   // game.ts artBlow; an Echo copy's crack none, and no on-hit Echoes). Drawn (both views): a white flash and a ring out to
   // `radius` over `flash` s with `sparks` sparks thrown off (reduced motion: the flash alone, `stillFlash` s, no sparks or ring);
   // a sweet-spot hit brightens it (`sweet`, the ring and flash scale) and pops "CRACK" over the tip for `pop` s.
-  // A sweet-spot crack (an Echo copy's too) also gives the view a small shake (Tim, 2026-12-06): the game's existing screen shake
+  // A sweet-spot crack of her own original lash gives the view a small shake (Tim, 2026-12-06; 2026-12-07: never an Echo copy's
+  // nor the Shadow Clone's): the game's existing screen shake
   // (game.spinoShake, renderer.ts shakeOffset), `shake` its power (at most `shake` × 9 px: under 2 px, below the Sky Crash slam's
   // .22) for `shakeMs` ms, never weaker than one already running, and none with Options → Screen shake off, Reduce motion or
   // Safe mode (spino-rex.ts shakeQuiet).
-  crack: Object.freeze({ radius: .9, share: .2, maxFoes: 6, stun: .1, flash: .26, stillFlash: .12, sparks: 6, sweet: 1.5, pop: .5, shake: .18, shakeMs: 110 }),
+  crack: Object.freeze({ radius: .9, share: .2, maxFoes: 6, stun: .1, bossStun: .25, flash: .26, stillFlash: .12, sparks: 6, sweet: 1.5, pop: .5, shake: .18, shakeMs: 110 }), // bossStun: the stun's share on a boss or elite (artBlow's quarter; the Shadow Clone's crack reads it)
 });
 // One find per world (the Infector hive's pattern, infector-mite.ts MITE_FIND, farther out and on its own key): a Driver's
 // post in the open world, laid after generation as the very last object of its section (game.ts loadArea, after the hive), in
@@ -347,8 +350,12 @@ const freshS = () => ({ on: false, seq: 0, age: 0, step: 1, curl: 0, tip: 0, ran
   xs: new Float64Array(DRIVERS_WHIP.lash.samples), ys: new Float64Array(DRIVERS_WHIP.lash.samples), ws: new Float64Array(DRIVERS_WHIP.lash.samples),
   hits: new Array(DRIVERS_WHIP.lash.maxHits).fill(null), nh: 0, hit: null,
   cracked: false, crackAge: 0, tx: 0, ty: 0, cn: 0, sweet: 0 }); // the crack at the tip (DRIVERS_WHIP.crack): fired, when, where, how many it struck and how many of those the S struck too
-export function createLashPool(open = null) { return { seq: 0, open, lashes: Array.from({ length: DRIVERS_WHIP.lash.pool }, freshS) }; }
-const lashPool = (game) => (game.whipLashes ||= createLashPool(typeof game.whipOpen === "function" ? (x, y) => game.whipOpen(x, y) : null));
+export function createLashPool(open = null, size = DRIVERS_WHIP.lash.pool) { return { seq: 0, open, lashes: Array.from({ length: size }, freshS) }; }
+const lashOpen = (game) => (typeof game.whipOpen === "function" ? (x, y) => game.whipOpen(x, y) : null);
+const lashPool = (game) => (game.whipLashes ||= createLashPool(lashOpen(game)));
+// The Shadow Clone's lashes (Tim, 2026-12-07): a pool of their own (DRIVERS_WHIP.lash.clonePool), made once per Game, runtime only
+// as hers (never saved: exact resume, a new area, a death or the clone's end clears them).
+const cloneLashPool = (game) => (game.cloneLashes ||= createLashPool(lashOpen(game), DRIVERS_WHIP.lash.clonePool));
 // The S of combo step `step` into lash record `L`: from (ox, oy) along (dx, dy), `range` tiles. `open(x, y)` false: a wall; the
 // S stops at the last open point before it (checked every quarter tile). Pure on `L`; nothing allocated.
 export function traceLash(L, ox, oy, dx, dy, range, step, open = null) {
@@ -386,42 +393,51 @@ const lashHas = (L, e) => { for (let i = 0; i < L.nh; i++) if (L.hits[i] === e) 
 function endLash(L) { L.on = false; L.hit = null; for (let i = 0; i < L.nh; i++) L.hits[i] = null; L.nh = 0; L.cracked = false; L.crackAge = 0; L.cn = 0; L.sweet = 0; }
 // A lash (game.ts primaryAttack): its S into the pool (a free record, else the oldest's), walls cut. The caller sets `hit` (the
 // swing's record for game.meleeHitFoe) once its damage is known.
-export function castLash(game, ox, oy, dx, dy, range, step) {
-  const K = lashPool(game); let f = null, old = null;
+export function castLash(game, ox, oy, dx, dy, range, step, clone = false) {
+  const K = clone ? cloneLashPool(game) : lashPool(game); let f = null, old = null;
   for (const L of K.lashes) { if (!L.on) { f = L; break; } if (!old || L.age > old.age) old = L; }
   f ||= old; endLash(f); traceLash(f, ox, oy, dx, dy, range, step, K.open);
   K.seq = (K.seq + 1) % 1e9; f.seq = K.seq; f.on = true; f.age = 0; return f;
 }
 // The foes a lash strikes on its first frame (each marked, so the linger never strikes it again). Allocates the result only, as
 // primaryAttackHits does.
-export function lashFirstHits(game, L, enemies) {
-  const out = [], open = game.whipLashes?.open || null;
+export function lashFirstHits(game, L, enemies, open = game.whipLashes?.open || null) {
+  const out = [];
   for (const e of enemies || []) { if (L.nh >= L.hits.length) break; if (typeof game.whipLashFoe === "function" && !game.whipLashFoe(e)) continue; if (!lashTouches(L, e.x + .5, e.y + .45, bodyR(e), open)) continue; L.hits[L.nh++] = e; out.push(e); }
   return out;
 }
-// Every frame (game.ts update): each live lash ages; while it lingers, each foe that enters it takes its hit once (game.meleeHitFoe).
+// Every frame (game.ts update): each live lash ages; while it lingers, each foe that enters it takes its hit once (game.meleeHitFoe;
+// the Shadow Clone's, game.cloneLashFoe). The clone's lashes end with the clone (gone, stepped into, or its time out).
 export function tickWhipLashes(game, dt, now = 0) {
-  const K = game.whipLashes; if (!K) return;
+  if (!game.whipLashes && !game.cloneLashes) return;
   if (!(game.player?.hp > 0)) { clearWhipLashes(game); return; }
-  const t = num(dt, 0, .25), S = DRIVERS_WHIP.lash; let struck = false;
+  const C = game.cloneLashes; if (C && typeof game.shadowCloneActive === "function" && !game.shadowCloneActive(now)) for (const L of C.lashes) if (L.on) endLash(L);
+  const t = num(dt, 0, .25); let struck = tickPool(game, game.whipLashes, t, now);
+  if (tickPool(game, C, t, now)) struck = true;
+  if (struck && typeof game.reconcileConsequences === "function") game.reconcileConsequences();
+}
+function tickPool(game, K, t, now) {
+  if (!K) return false; const S = DRIVERS_WHIP.lash; let struck = false;
   for (const L of K.lashes) {
     if (!L.on) continue; L.age += t; if (!(L.age < S.linger)) { endLash(L); continue; }
-    if (!L.cracked && L.hit && L.age >= S.unfurl - 1e-9) { whipCrack(game, L, now); struck = struck || L.cn > 0; } // the crack, once the hide is out
+    if (!L.cracked && L.hit && L.age >= S.unfurl - 1e-9) { whipCrack(game, L, now, K.open); struck = struck || L.cn > 0; } // the crack, once the hide is out
     if (!L.hit || L.nh >= L.hits.length) continue;
     for (const e of game.enemies || []) {
       if (lashHas(L, e) || !game.whipLashFoe(e) || !lashTouches(L, e.x + .5, e.y + .45, bodyR(e), K.open)) continue;
-      L.hits[L.nh++] = e; game.meleeHitFoe(e, L.hit, now); struck = true; if (L.nh >= L.hits.length) break;
+      L.hits[L.nh++] = e; if (L.hit.clone) game.cloneLashFoe(e, L.hit, now); else game.meleeHitFoe(e, L.hit, now); struck = true; if (L.nh >= L.hits.length) break;
     }
   }
-  if (struck && typeof game.reconcileConsequences === "function") game.reconcileConsequences();
+  return struck;
 }
 // The crack at lash `L`'s tip (DRIVERS_WHIP.crack), once: each foe within `radius` (plus its body beyond a standard one) of the
 // tip, with open ground between, takes `share` of the lash's hit through game.whipCrackBlow (game.ts: as a weapon art's blow;
-// an Echo copy's as an Echo's), whether or not the S struck it (the S's foes there: the sweet spot, counted in `sweet`). At most
-// `maxFoes`. Who may be struck: game.whipCrackFoe (no person, friend, summon or ally; not far above or below). Nothing allocated.
-export function whipCrack(game, L, now = 0) {
+// an Echo copy's as an Echo's; the Shadow Clone's through game.cloneCrackBlow), whether or not the S struck it (the S's foes
+// there: the sweet spot, counted in `sweet`). At most `maxFoes`. Who may be struck: game.whipCrackFoe (no person, friend, summon
+// or ally; not far above or below). Only her own original lash's sweet spot shakes the view (never an Echo copy's or the clone's).
+// Nothing allocated.
+export function whipCrack(game, L, now = 0, open = game.whipLashes?.open || null) {
   if (!L || !L.on || L.cracked || L.n < 1) return 0;
-  const C = DRIVERS_WHIP.crack, H = L.hit, tx = L.xs[L.n - 1], ty = L.ys[L.n - 1], open = game.whipLashes?.open || null;
+  const C = DRIVERS_WHIP.crack, H = L.hit, tx = L.xs[L.n - 1], ty = L.ys[L.n - 1];
   L.cracked = true; L.crackAge = L.age; L.tx = tx; L.ty = ty; L.cn = 0; L.sweet = 0;
   const amount = Math.max(0, Number(H?.base) || 0) * C.share; if (!(amount > 0)) return 0;
   for (const e of game.enemies || []) {
@@ -430,9 +446,10 @@ export function whipCrack(game, L, now = 0) {
     const ex = e.x + .5, ey = e.y + .45, d = Math.hypot(ex - tx, ey - ty); if (d > C.radius + Math.max(0, bodyR(e) - .38)) continue;
     if (open) { const k = Math.ceil(d * 4); let wall = false; for (let j = 1; j < k; j++) if (!open(tx + (ex - tx) * j / k, ty + (ey - ty) * j / k)) { wall = true; break; } if (wall) continue; }
     const sweet = lashHas(L, e); L.cn++; if (sweet) L.sweet++;
-    if (typeof game.whipCrackBlow === "function") game.whipCrackBlow(e, amount, now, tx, ty, !!H.isEcho);
+    if (H.clone) { if (typeof game.cloneCrackBlow === "function") game.cloneCrackBlow(e, amount, now, tx, ty, !!H.isEcho); }
+    else if (typeof game.whipCrackBlow === "function") game.whipCrackBlow(e, amount, now, tx, ty, !!H.isEcho);
   }
-  if (L.sweet > 0) crackShake(game, now);
+  if (L.sweet > 0 && !H.isEcho && !H.clone) crackShake(game, now);
   return L.cn;
 }
 // The sweet spot's small shake (DRIVERS_WHIP.crack `shake`, `shakeMs`): the game's existing screen shake, written in place (as
@@ -444,8 +461,9 @@ function crackShake(game, now) {
   const o = q && typeof q === "object" ? q : (game.spinoShake = { at: 0, until: 0, power: 0 });
   o.at = now; o.until = now + C.shakeMs; o.power = C.shake;
 }
-export function clearWhipLashes(game) { const K = game?.whipLashes; if (K) for (const L of K.lashes) endLash(L); }
+export function clearWhipLashes(game) { const K = game?.whipLashes, C = game?.cloneLashes; if (K) for (const L of K.lashes) endLash(L); if (C) for (const L of C.lashes) endLash(L); }
 export const lashesLive = (game) => { let n = 0; for (const L of game?.whipLashes?.lashes || []) if (L.on) n++; return n; };
+export const cloneLashesLive = (game) => { let n = 0; for (const L of game?.cloneLashes?.lashes || []) if (L.on) n++; return n; };
 
 // ---------------------------------------------------------------- presentation
 const PT = { x: 0, y: 0 };
@@ -587,9 +605,10 @@ function drawCrackBurst(ctx, L, sx, sy, s, a, still) {
 }
 // Every live lash (main.ts's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
 export function drawWhipLashes(ctx, game, sx, sy, s, floor = false) {
-  const K = game?.whipLashes; if (!K) return;
+  const K = game?.whipLashes, C = game?.cloneLashes; if (!K && !C) return;
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
-  for (const L of K.lashes) if (L.on) drawSLash(ctx, L, sx, sy, s, L.age, still, floor);
+  if (K) for (const L of K.lashes) if (L.on) drawSLash(ctx, L, sx, sy, s, L.age, still, floor);
+  if (C) for (const L of C.lashes) if (L.on) drawSLash(ctx, L, sx, sy, s, L.age, still, floor); // the Shadow Clone's, from where it stood
 }
 // The newest live lash while its hide is out (before it is drawn back: WHIP_MOTION.back), else null: Standard View's hand
 // follows it (drawDriversWhipStd). One pass over the fixed pool.

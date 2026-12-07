@@ -1,6 +1,6 @@
 // The Driver's Whip crack, follow-up to release 1185 (Tim, 2026-12-06): an Echo copy of the whip cracks at its tip the same way
 // (DRIVERS_WHIP.crack: radius, share of the copy's own hit, the sweet spot, maxFoes, no stagger as an Echo, the flash), and a
-// crack that lands on the sweet spot gives the view a small shake through the game's existing screen shake (game.spinoShake,
+// crack of her own lash (since 2026-12-07 not an Echo copy's) that lands on the sweet spot gives the view a small shake through the game's existing screen shake (game.spinoShake,
 // renderer.ts shakeOffset), none with Options → Screen shake off, Reduce motion or Safe mode, and none off the sweet spot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -105,10 +105,11 @@ test('off the sweet spot no shake: a crack alone (the S missed), the S alone (ne
   }
 });
 
-test('an Echo copy\'s sweet spot shakes as well; a stronger shake already running is never weakened', () => {
-  const t = tipOf(), { g, clock } = arena([[0, 0]]); place(g.enemies[0], t.x - .25, t.y);
+test('an Echo copy\'s sweet spot does not shake (Tim, 2026-12-07: only her own lash); a stronger shake already running is never weakened', () => {
+  const t = tipOf(), { g, clock } = arena([[0, 0]]); place(g.enemies[0], t.x - .25, t.y); const before = g.spinoShake;
   echoCopy(g, clock, .5); idle(g, clock, Math.ceil(S.unfurl / DT) + 1);
-  assert.ok(g.spinoShake && Math.abs(g.spinoShake.power - C.shake) < 1e-12, 'the copy\'s sweet spot');
+  const L = g.whipLashes.lashes.find((q: any) => q.on && q.cracked); assert.equal(L.hit.isEcho, true); assert.equal(L.sweet, 1, 'the copy hit the sweet spot');
+  assert.equal(g.spinoShake, before, 'the copy\'s sweet spot writes no shake');
   const b = arena([[0, 0]]); place(b.g.enemies[0], t.x - .25, t.y); const big = { at: b.clock.t, until: b.clock.t + 5000, power: .8 }; b.g.spinoShake = big;
   press(b.g, b.clock); idle(b.g, b.clock, Math.ceil(S.unfurl / DT) + 1);
   assert.equal(b.g.spinoShake, big); assert.equal(big.power, .8); assert.equal(big.until, 1000 + 5000, 'a roar\'s shake stands');
