@@ -112,3 +112,15 @@ test('without the fists: a plain slash tool (no links, no beat, no crescents, no
   assert.equal(linkTier(99), NUNCHAKU.link.tiers.length);
   for (const e of [{}, { bodyRadius: .1 }, { bodyRadius: .9 }, null]) assert.equal(enemyBodyRadius(e), combatBodyRadius(e), 'the body radius as combat.ts');
 });
+
+test('a nunchaku blow on the beat marks its foe for the beat-kill feat (Tim, 2026-12-07); off the beat it does not', () => {
+  const one = (offBeat: boolean) => {
+    const { g, clock } = arena(); frame(g, clock, 'attack'); run(g, clock, 120);
+    const b = g.fistBeat, t = offBeat ? b.closes + 30 : b.opens + 5; while (clock.t < t - DT * 1000) frame(g, clock);
+    g.toolReadyAt = 0; assert.equal(press(g, t), true); const fx = slashFx(g).pop(); run(g, clock, 300); return { g, fx };
+  };
+  const on = one(false), off = one(true);
+  assert.equal(on.fx.onBeat, true, 'the on-beat slash carries the beat'); assert.ok(!off.fx.onBeat, 'an off-beat slash does not');
+  assert.ok(Number.isFinite(on.g.enemies[0]._beatAt), 'landHit marked the foe struck on the beat');
+  assert.ok(!Number.isFinite(off.g.enemies[0]._beatAt), 'no mark off the beat');
+});

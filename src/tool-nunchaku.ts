@@ -202,7 +202,7 @@ function hitEffect(game, kind, x, y, list, damage, extra) {
 function resolveStrike(game, N, k, now) {
   k.on = false; const p = game.player; if (!p || !(p.hp > 0)) return;
   const reach = slashFoes(game, N, k), hits = N.scratch, cx = p.x + .5, cy = p.y + .45, S = NUNCHAKU.slash;
-  if (hits.length) { hitEffect(game, "nunchaku", cx, cy, hits, k.damage, { healShare: k.heal, imbue: k.imbue, ...(k.echo ? { echo: true } : {}) });
+  if (hits.length) { hitEffect(game, "nunchaku", cx, cy, hits, k.damage, { healShare: k.heal, imbue: k.imbue, ...(k.echo ? { echo: true } : {}), ...(k.onBeat && k.main && !k.echo ? { onBeat: true } : {}) /* game.ts landHit: a kill on the beat counts for the beatKills feat (Tim, 2026-12-07) */ });
     for (const e of hits) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? S.stun * .25 : S.stun); }
   drawSlash(N, cx, cy, k, reach);
   if (k.main && hits.length) {
