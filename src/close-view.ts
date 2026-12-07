@@ -344,7 +344,7 @@ export const CLOSE_VIEW = Object.freeze({
       // the Wayfarer, the framing asks for all of itself, and the boom pulls back by `perTile` a tile the farther duellist stands past
       // `fits` tiles from her, up to `pull` tiles (walls still bound it, as the threat's own `pull`), so both and she stay in view.
       duel: Object.freeze({ range: 16, fits: 4, perTile: .45, pull: 5 }),
-      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3 }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
+      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, mimicEye: 3 }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
     // Look mode (Tim, 2026-11-13: "hold down on the compass to activate pinch-to-zoom... if you're talking to someone you can
     // zoom in on their face or body to see what they look like"). Runtime only (closeViewLook*; nothing is saved). A press on
     // the compass held `holdMs` (moving less than `holdSlop` px) toggles it; a shorter tap still steps the compass. In it a

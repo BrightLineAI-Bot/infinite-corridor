@@ -292,6 +292,7 @@ const ECHO_HINTS = {
   earthApato: "Earth Resolve: attack standing still and a root sigil grows under you.", spinoRex: "Spinosaur's Echo: your jump-attack slams echo.", pachy: "Dome Rush: after a dodge, three blows turn you into an Earth Golem for a moment.", ankylo: "Eye of the Ankylosaurus: every few seconds your gaze confuses the foes round you.",
   machineQueen: "The Queen's Etching: your hits leave a corroding mark that makes the foe take more damage.",
   kingCobra: "Shed Husk: now and then a blow falls on a husk of your skin instead, and the husk freezes foes that touch it.",
+  mimicEye: "Mimicry: now and then your tool fires the tool of your other preset too.",
   triceratops: "Triceratops Chop: every third melee attack, two horn spikes chop down on your target.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {

@@ -1201,6 +1201,28 @@ BOSS_SONGS.hoodedGaze = {
   dark: { shade: .45, sub: .8, shadow: [1], beat: .6, sag: .25 },
   mix: { bed: .85, groove: .8, motion: .55, lead: .9 }, echo: .45, reverb: .7,
 };
+// The Mimic Eye (Tim, 2026-12-06): D Dorian, quick and sidelong; a harpsichord pattern that never sits in one place, a celesta and a
+// flute that answer the lead a beat late as if copying it, pizzicato-like strings and a light frame drum that skips. Understated: a
+// shadow tone over the fourth, held lead notes that slip, soft pulse hits that go missing, and a darker choir under it all.
+BOSS_SONGS.borrowedSkin = {
+  id: "borrowedSkin", name: "Borrowed Skin", mood: "quick and sidelong, never quite where you look",
+  bpm: 82, swing: .14, root: 50, mode: "dorian", leadOct: 1, pedal: false, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "harpsichord", leads: ["celesta", "flute", "strings", "celesta"], arpOct: 1,
+  chords: ["1", "4", "7", "1", "3", "4", "5:sus4", "5"],
+  bass: { calm: [[0, "R", 6], [8, "5", 6]], combat: [[0, "R", 2], [3, "R", 1], [4, "5", 2], [8, "R", 2], [10, "7", 2], [12, "5", 2], [14, "R", 2]] },
+  drums: { calm: { frame: "X.....x...x....." }, combat: { frame: "X..x.x..X..x.x..", timp: "X..............." }, drive: { frame: "X..x.x..X..x.x.x", tom: "...o...o...o..o.", timp: "X.......X......." } },
+  arps: { calm: "0.1.2...0.2.1...", busy: "0120210201202102" },
+  motifs: {
+    a: [[0, 4, 2], [2, 5, 2], [4, 4, 2], [6, 2, 2], [8, 4, 4], [12, 1, 4], [16, 4, 2], [18, 5, 2], [20, 7, 4], [24, 4, 8]],
+    a2: [[0, 2, 2], [2, 3, 2], [4, 2, 2], [6, 0, 2], [8, 1, 4], [12, -1, 4], [16, 2, 4], [20, 4, 4], [24, 0, 8]],
+    b: [[0, 6, 4], [4, 6, 2], [6, 4, 2], [8, 6, 4], [12, 3, 4], [16, 4, 2], [18, 2, 2], [20, 3, 4], [24, 0, 8]],
+    c: [[0, 4, 4], [4, 3, 4], [8, 1, 4], [12, 1, 4], [16, 1, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 0, 1, 1],
+  dark: { shade: .4, sub: .7, shadow: [3], sag: .3, skip: .15, vowel: "oo" },
+  mix: { bed: .8, groove: .9, motion: .75, lead: .85 }, echo: .5, reverb: .6,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // Short scored moments, 2-6 s. Played in the current song's key (its tonic pitch class, around middle C), in their own
@@ -1402,6 +1424,8 @@ export const LINER_NOTES = [
     story: "Cold and regal, and not quite alive. A choir holds open chords that never warm, a harpsichord ticks under it like a mechanism, and a bell strikes on the flat second. The horn rises like a procession and settles a half-step too low, every time." },
   { id: "hoodedGaze", beast: "The King Cobra", title: "The Hooded Gaze", moment: "The King Cobra rising with its hood spread", feel: "awe", menace: "understated",
     story: "Slow and swaying, and it never takes its eyes off you. A ney winds a line that keeps coiling back on itself, a dulcimer ticks like scales sliding over stone, and a frame drum sways in threes against the bar. Under it two low voices beat a little apart, like a stare held too long." },
+  { id: "borrowedSkin", beast: "The Mimic Eye", title: "Borrowed Skin", moment: "The Mimic Eye standing up out of the colours of the ground", feel: "urgent", menace: "understated",
+    story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];
