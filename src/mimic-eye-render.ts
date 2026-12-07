@@ -200,7 +200,7 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   layMimicBody(st, pose, blowK, m.phase, moving, dead, reduce ? 0 : tSec, m.curl);
   // its colours: its skin's scheme (MIMIC_SKIN: its own green bands most often, sometimes the ground's or another), a drift, a ripple
   // along it, warming as it fights; washed out to a shimmer by its cloak, greyed in death
-  const SK = mimicSkinTick(m.skin, e.id, now, e.pack?.seq ?? null, reduce, ground), dH = A.drift * SK.drift * Math.sin(tSec * A.driftRate + (e.id ? String(e.id).length : 0)) + (A.warm - A.hue) * m.heat;
+  const SK = mimicSkinTick(m.skin, e.id, now, e.pack?.seq ?? null, reduce, ground, e.pack?.attack ?? null), dH = A.drift * SK.drift * Math.sin(tSec * A.driftRate + (e.id ? String(e.id).length : 0)) + (A.warm - A.hue) * m.heat * SK.warm;
   const cloak = clamp01(Number(e.mimicCloak) || 0), baseH = SK.h + dH, sr = Math.min(1.3, SK.s / A.skin[0]), dl = (SK.l - A.skin[1]) * .5;
   const gs = dead ? .25 : 1 - cloak * .6, skin = hsl(baseH, SK.s * gs, SK.l), far = hsl(baseH, A.far[0] * sr * gs, SK.l - (A.skin[1] - A.far[1]));
   const bandC = (i) => hsl(SK.bh + dH + A.ripple * SK.drift * Math.sin(tSec * A.rippleRate - i * .9), SK.bs * gs, SK.bl + 6 * Math.sin(tSec * .7 + i));

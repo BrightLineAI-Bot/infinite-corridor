@@ -212,9 +212,22 @@ export { SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, T
 // [hue, saturation, lightness], its bands' or marks' and its pattern. Matching the ground: the ground's colour, its saturation and
 // lightness held within `sat` and `light`, its marks `bandLight` darker and `bandSat` richer, in one of the ground `patterns`, its
 // colour drifting only `drift` as far as its own does (so it stays the ground's).
+// Its signature moves (Tim, 2026-12-07: "some different moves ... always changes the same color and it has the same color scheme or
+// pattern"): `moves` maps a move (mimic-eye.ts MIMIC_ATTACKS id) to its own skin, a palette and a pattern, no two the same. Each start of
+// one fades to that skin with no roll and holds it through the move; `after` s past the move's end the clock changes it again (a
+// roll, as a slot's), and runs on from there. Its colour drifts only `signatureDrift` as far as its own does, so it reads the same
+// every time. Its
+// other moves (copies and borrowed forms' moves included) roll `moveShare` as before.
 export const MIMIC_SKIN = Object.freeze({
   slot: 14, jitter: 3, fade: .6, moveShare: .15, ownShare: .45, groundShare: .25, groundHold: .5, shimmer: .35,
-  patterns: Object.freeze(["bands", "spots", "net", "speckle", "plain"]),
+  patterns: Object.freeze(["bands", "spots", "net", "speckle", "plain"]), after: 8, signatureDrift: .15,
+  moves: Object.freeze({
+    mimicLasers: Object.freeze({ palette: "night", pattern: "speckle" }),
+    mimicUpheaval: Object.freeze({ palette: "sand", pattern: "spots" }),
+    mimicGrab: Object.freeze({ palette: "ember", pattern: "bands" }),
+    mimicTongue: Object.freeze({ palette: "rose", pattern: "spots" }),
+    mimicTailWhip: Object.freeze({ palette: "gold", pattern: "net" }),
+  }),
   ground: Object.freeze({ sat: Object.freeze([14, 58]), light: Object.freeze([24, 74]), bandLight: -16, bandSat: 8, drift: .15, patterns: Object.freeze(["speckle", "spots", "net", "plain"]) }),
   palettes: Object.freeze([
     Object.freeze({ id: "own", body: Object.freeze([MIMIC_ART.hue, MIMIC_ART.skin[0], MIMIC_ART.skin[1]]), band: Object.freeze([MIMIC_ART.hue + 18, MIMIC_ART.band[0], MIMIC_ART.band[1]]), pattern: "bands" }),
@@ -263,22 +276,32 @@ function groundScheme(o, hex, id, key) {
 const SLOT = { n: 0, at: 0, next: 0 };
 // One view's skin memory (made once a beast): the change it is fading from and to, when it began, the slot and move it has seen, the
 // ground it is matching. `out` the blend each frame: body h/s/l, marks bh/bs/bl, `pa` the pattern fading out and `pb` the one fading
-// in (MIMIC_SKIN.patterns indices), `k` how far (0..1), `shimmer` the fade's shimmer strength, `drift` how far its colour may drift.
-export function mimicSkinMemory() { return { init: false, from: scheme(), to: scheme(), at: -1e9, key: "", slot: -1, slotAt: 0, nextAt: -1, seq: null, gCand: null, gSince: 0,
-  out: { h: 0, s: 0, l: 0, bh: 0, bs: 0, bl: 0, pa: 0, pb: 0, k: 1, shimmer: 0, idx: 0, drift: 1 } }; }
+// in (MIMIC_SKIN.patterns indices), `k` how far (0..1), `shimmer` the fade's shimmer strength, `drift` how far its colour may drift, `warm` how far
+// its fighting warmth turns it (its own look only: another skin keeps its colours through a fight).
+export function mimicSkinMemory() { return { init: false, hold: null, quiet: -Infinity, resume: false, from: scheme(), to: scheme(), at: -1e9, key: "", slot: -1, slotAt: 0, nextAt: -1, seq: null, gCand: null, gSince: 0,
+  out: { h: 0, s: 0, l: 0, bh: 0, bs: 0, bl: 0, pa: 0, pb: 0, k: 1, shimmer: 0, idx: 0, drift: 1, warm: 1 } }; }
 function lerpHue(a, b, k) { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * k; }
-function blendInto(o, A, B, k) { o.h = lerpHue(A.h, B.h, k); o.s = A.s + (B.s - A.s) * k; o.l = A.l + (B.l - A.l) * k; o.bh = lerpHue(A.bh, B.bh, k); o.bs = A.bs + (B.bs - A.bs) * k; o.bl = A.bl + (B.bl - A.bl) * k; o.drift = A.drift + (B.drift - A.drift) * k; }
+function blendInto(o, A, B, k) { o.h = lerpHue(A.h, B.h, k); o.s = A.s + (B.s - A.s) * k; o.l = A.l + (B.l - A.l) * k; o.bh = lerpHue(A.bh, B.bh, k); o.bs = A.bs + (B.bs - A.bs) * k; o.bl = A.bl + (B.bl - A.bl) * k; o.drift = A.drift + (B.drift - A.drift) * k; o.warm = (A.idx === 0 ? 1 - k : 0) + (B.idx === 0 ? k : 0); }
 function resolveTo(K, id, key, ground) { const i = mimicSkinPick(id, key);
   if (i === SKIN_GROUND && ground) groundScheme(K.to, ground, id, key); else paletteScheme(K.to, i === SKIN_GROUND ? 1 + mix(`${id}:mimic-skin-p:${key}`) % (MIMIC_SKIN.palettes.length - 1) : i); }
 function startChange(K, t, k) { const o = K.out; K.from.h = o.h; K.from.s = o.s; K.from.l = o.l; K.from.bh = o.bh; K.from.bs = o.bs; K.from.bl = o.bl; K.from.p = k >= .5 ? K.to.p : K.from.p; K.from.idx = K.to.idx; K.from.hex = K.to.hex; K.from.drift = o.drift; K.at = t; }
+// A signature move's skin into o (its palette, its pattern), or false for a move without one.
+export function mimicSkinSignature(move, o = scheme()) {
+  const M = move ? MIMIC_SKIN.moves[move] : null; if (!M) return false; const i = MIMIC_SKIN.palettes.findIndex((p) => p.id === M.palette); if (i < 0) return false;
+  paletteScheme(o, i); o.p = PAT.indexOf(M.pattern); o.drift = MIMIC_SKIN.signatureDrift; return o;
+}
 // Each frame, in either view: `nowMs` its clock, `seq` its move count (e.pack.seq), `ground` the ground's colour under it ("#rrggbb",
-// or null where none is known: a ground change then takes another palette entry). Returns K.out. No allocation but on a change.
-export function mimicSkinTick(K, id, nowMs, seq, reduce = false, ground = null) {
+// or null where none is known: a ground change then takes another palette entry), `move` the move it is in (e.pack.attack). Returns
+// K.out. No allocation but on a change.
+export function mimicSkinTick(K, id, nowMs, seq, reduce = false, ground = null, move = null) {
   const S = MIMIC_SKIN, t = (Number(nowMs) || 0) / 1000, o = K.out, k0 = o.k;
   if (!(t >= K.slotAt && t < K.nextAt)) { mimicSkinSlot(id, t, SLOT); K.slotAt = SLOT.at; K.nextAt = SLOT.next;
-    if (SLOT.n !== K.slot) { K.slot = SLOT.n; const key = "s" + SLOT.n; if (K.init) { startChange(K, Math.min(t, SLOT.at), k0); resolveTo(K, id, key, ground); K.key = key; } /* fading from when it came: both views agree */ else { resolveTo(K, id, key, ground); copyScheme(K.from, K.to); K.at = -1e9; K.key = key; } } }
+    if (SLOT.n !== K.slot) { K.slot = SLOT.n; const key = "s" + SLOT.n; if (K.init && (K.hold || t < K.quiet)) { /* a signature skin held: the clock waits */ } else if (K.init) { startChange(K, Math.min(t, SLOT.at), k0); resolveTo(K, id, key, ground); K.key = key; } /* fading from when it came: both views agree */ else { resolveTo(K, id, key, ground); copyScheme(K.from, K.to); K.at = -1e9; K.key = key; } } }
   K.init = true;
-  if (seq !== K.seq) { if (K.seq != null && seq != null && mimicSkinOnMove(id, seq)) { const key = "m" + seq; startChange(K, t, k0); resolveTo(K, id, key, ground); K.key = key; } K.seq = seq; }
+  if (K.hold && move !== K.hold) { K.hold = null; K.quiet = t + S.after; K.resume = true; } // its signature move ended: the clock resumes from here
+  if (K.resume && !K.hold && t >= K.quiet) { K.resume = false; const key = "r" + K.seq; startChange(K, t, k0); resolveTo(K, id, key, ground); K.key = key; } // its next change, `after` s on
+  if (seq !== K.seq) { if (K.seq != null && seq != null) { if (S.moves[move]) { startChange(K, t, k0); mimicSkinSignature(move, K.to); K.key = "v" + seq; K.hold = move; K.resume = false; }
+      else if (mimicSkinOnMove(id, seq)) { const key = "m" + seq; startChange(K, t, k0); resolveTo(K, id, key, ground); K.key = key; } } K.seq = seq; }
   if (K.to.idx === SKIN_GROUND && ground && ground !== K.to.hex) { // a new kind of ground under it: follow it once it has stood there a moment
     if (ground !== K.gCand) { K.gCand = ground; K.gSince = t; } else if (t - K.gSince >= S.groundHold) { startChange(K, t, k0); groundScheme(K.to, ground, id, K.key); } }
   const k = reduce ? 1 : Math.max(0, Math.min(1, (t - K.at) / S.fade)), e = k * k * (3 - 2 * k);

@@ -374,7 +374,7 @@ export function sampleMimic(tr, e, env) {
   writeSkin(P);
   const F = tr.frame, life = dead ? Math.max(0, 1 - death * 2) : 1, cloak = clamp01(Number(e.mimicCloak) || 0), laser = pose === "laser" ? 1 : pose === "laserWind" ? .45 : 0, pulse = reduce ? 0 : .5 + .5 * Math.sin(t * 18);
   F.tier = env.tier || "full"; F.mesh = mimicMesh(F.tier); F.skin = P.skin;
-  const SK = mimicSkinTick(tr.skin, e.id, now, e.pack?.seq ?? null, reduce, groundHex(env.map, e.x, e.y)); paintMimicMesh(F.mesh, tr.skin); // its skin's scheme (shared with the standard view's)
+  const SK = mimicSkinTick(tr.skin, e.id, now, e.pack?.seq ?? null, reduce, groundHex(env.map, e.x, e.y), e.pack?.attack ?? null); paintMimicMesh(F.mesh, tr.skin); // its skin's scheme (shared with the standard view's)
   const bands = SK.pa === SK.pb ? (SK.pb === 0 ? 1 : 0) : (SK.pa === 0 ? 1 - SK.k : 0) + (SK.pb === 0 ? SK.k : 0); // the band rings, with a banded pattern only
   F.emitK[0] = .62 * life; F.emitK[1] = .62 * life; F.emitK[2] = life * (laser > 0 ? 1.4 + 1.6 * laser * (.8 + .2 * pulse) : .0); F.emitK[3] = 0;
   F.emitA[0] = clamp01(1 - tr.heat) * bands; F.emitA[1] = clamp01(tr.heat) * bands; F.emitA[2] = 1; F.emitA[3] = 1;

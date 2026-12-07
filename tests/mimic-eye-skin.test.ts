@@ -3,8 +3,8 @@
 // both views. Presentation only: hashed from its id, no save field, nothing it changes on the beast.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MIMIC_ART, MIMIC_SKIN, mimicSkinMemory, mimicSkinTick, mimicSkinSlot, mimicSkinPick, mimicSkinOnMove } from '../src/mimic-eye-body.ts';
-import { MIMIC_KIND, mimicPools } from '../src/mimic-eye.ts';
+import { MIMIC_ART, MIMIC_SKIN, mimicSkinMemory, mimicSkinTick, mimicSkinSlot, mimicSkinPick, mimicSkinOnMove, mimicSkinSignature } from '../src/mimic-eye-body.ts';
+import { MIMIC_KIND, MIMIC_ATTACKS, MIMIC_PICKED, MIMIC_FORMS, MIMIC_COPY_MOVES, mimicPools } from '../src/mimic-eye.ts';
 import { drawMimicEye, mimicGroundHex } from '../src/mimic-eye-render.ts';
 import { mimicMesh, paintMimicMesh, createMimicTrack, sampleMimic, MIMIC_SKELETON } from '../src/close-view-beast-mimic.ts';
 import '../src/close-view-beasts.ts';
@@ -117,4 +117,40 @@ test('Close View GL: a repainted mesh re-sends its colours once per change, in o
   assert.equal(prepareBeastMesh(gl, s, m), true); assert.equal(datas, 2); assert.equal(subs, 0);
   prepareBeastMesh(gl, s, m); assert.equal(subs, 0, 'nothing changed: nothing sent');
   m.paint.stamp++; prepareBeastMesh(gl, s, m); prepareBeastMesh(gl, s, m); assert.equal(subs, 1, 'one write for the change'); assert.equal(datas, 2);
+});
+
+// ------------------------------------------------------------------------------------------------ signature moves (Tim, 2026-12-07)
+const SIG = Object.keys(MIMIC_SKIN.moves);
+test('signature moves: its own moves, 4 or 5 of them, no two sharing a skin; copies and borrowed forms have none', () => {
+  assert.ok(SIG.length >= 4 && SIG.length <= 5, SIG.join());
+  const borrowed = new Set([...Object.values(MIMIC_FORMS).flatMap((R) => R.moves), ...Object.values(MIMIC_COPY_MOVES).flat()]);
+  for (const m of SIG) { assert.ok(MIMIC_ATTACKS[m] && MIMIC_PICKED.includes(m), `${m} is its own move`); assert.ok(!borrowed.has(m), `${m} is not a copy or a form's`);
+    const R = MIMIC_SKIN.moves[m]; assert.ok(MIMIC_SKIN.palettes.some((p) => p.id === R.palette) && R.palette !== 'own', m); assert.ok(MIMIC_SKIN.patterns.includes(R.pattern), m); }
+  assert.equal(new Set(SIG.map((m) => MIMIC_SKIN.moves[m].palette)).size, SIG.length, 'no two share a palette');
+  assert.equal(new Set(SIG.map((m) => `${MIMIC_SKIN.moves[m].palette}:${MIMIC_SKIN.moves[m].pattern}`)).size, SIG.length, 'no two share a skin');
+  assert.equal(mimicSkinSignature('mimicCombo'), false); assert.equal(mimicSkinSignature(null), false);
+});
+test('signature moves: each start always gives that move\'s skin, for every id, seed and moment; held through the move, then the clock again', () => {
+  noRandom(() => { for (const m of SIG) { const want = mimicSkinSignature(m), P = MIMIC_SKIN.palettes[want.idx];
+    for (let j = 0; j < 40; j++) { const id = `${['mimicEye', 'world-beast:mimicEye', 'seed'][j % 3]}:${j * 7919}`, K = mimicSkinMemory(), t0 = 5000 + j * 3373;
+      mimicSkinTick(K, id, t0, 10 + j, false, j % 2 ? '#2a4a2b' : null, null); // as it was, whatever that is
+      for (let t = 0; t <= 1000; t += 50) mimicSkinTick(K, id, t0 + 100 + t, 11 + j, false, null, m);
+      const o = K.out; assert.equal(o.idx, want.idx, `${m} ${id}`); assert.equal(o.pb, want.p); assert.equal(o.k, 1); assert.ok(Math.abs((((o.h - P.body[0]) % 360) + 540) % 360 - 180) < 1e-6 && Math.abs(o.l - P.body[2]) < 1e-9, `${m} ${o.h} ${o.l}`);
+      assert.equal(MIMIC_SKIN.patterns[o.pb], MIMIC_SKIN.moves[m].pattern); } }
+    // held through a long move across slot changes; `after` s past its end the clock changes it again
+    const m = 'mimicUpheaval', id = 'hold', K = mimicSkinMemory(); mimicSkinTick(K, id, 1000, 1, false, null, null);
+    for (let t = 1100; t < 60000; t += 100) { mimicSkinTick(K, id, t, 2, false, null, m); assert.equal(K.out.idx, mimicSkinSignature(m).idx, `held at ${t}`); }
+    for (let t = 60000; t < 60000 + MIMIC_SKIN.after * 1000 - 100; t += 100) { mimicSkinTick(K, id, t, 2, false, null, null); assert.equal(K.to.idx, mimicSkinSignature(m).idx, `waits after the move ${t}`); }
+    const key0 = K.key; mimicSkinTick(K, id, 60000 + MIMIC_SKIN.after * 1000 + 100, 2, false, null, null); assert.notEqual(K.key, key0, 'the clock resumes');
+    // reduced motion: at once
+    const Kr = mimicSkinMemory(); mimicSkinTick(Kr, id, 1000, 1, true); const r = mimicSkinTick(Kr, id, 1050, 2, true, null, 'mimicLasers'); assert.equal(r.idx, mimicSkinSignature('mimicLasers').idx); assert.equal(r.k, 1); assert.equal(r.shimmer, 0); });
+});
+test('signature moves: other moves still roll moveShare; over an hour with fights its own look is still the most common', () => {
+  const K = mimicSkinMemory(); let changes = 0; mimicSkinTick(K, 'roll', 0, 0, false, null, null); let key = K.key, n = 0;
+  for (let seq = 1; seq <= 3000; seq++) { const t = seq * 5; mimicSkinTick(K, 'roll', t, seq, false, null, 'mimicCombo'); if (K.key !== key) { changes++; key = K.key; } n++; } // 5 ms apart: no slot change between
+  assert.ok(Math.abs(changes / n - MIMIC_SKIN.moveShare) < .03, `${changes}/${n}`);
+  for (const id of ['a', 'world-beast:mimicEye:0', 'zz']) { const H = mimicSkinMemory(), c = new Map(); let seq = 0, mv = null, until = 0;
+    for (let t = 0; t < 3600e3; t += 100) { if (t % 300e3 < 60e3 && t % 4000 === 0) { seq++; mv = MIMIC_PICKED[(seq * 5 + id.length) % MIMIC_PICKED.length]; until = t + 2500; } // a minute's fight in every five, a move every 4 s
+      const o = mimicSkinTick(H, id, t, seq, false, '#2a4a2b', t < until ? mv : null); c.set(o.idx, (c.get(o.idx) || 0) + 1); }
+    for (const [k, v] of c) if (k !== 0) assert.ok(v < c.get(0), `${id}: scheme ${k} (${v}) under its own (${c.get(0)})`); }
 });
