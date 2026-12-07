@@ -85,7 +85,7 @@ export const nextElement = (game) => NUNCHAKU.elements[(Number(game?.nunchaku?.e
 
 // ---------------------------------------------------------------- runtime state (made once per Game; nothing per frame)
 const freshStrike = () => ({ on: false, wait: 0, dx: 1, dy: 0, side: 1, damage: 0, base: 0, imbue: 0, heal: 0, echo: false, share: 1, main: false, onBeat: false, el: -1, tier: 0, far: 0, fists: false });
-const freshCrescent = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, waveHalf: NUNCHAKU.crescent.half, left: 0, el: 0, tier: 1, damage: 0, base: 0, frost: 1, n: 0, ids: ["", "", "", "", "", ""], rr: 0, echo: false, age: 0 });
+const freshCrescent = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, waveHalf: NUNCHAKU.crescent.half, left: 0, el: 0, side: 1 /* drawing only: the swoosh's head */, tier: 1, damage: 0, base: 0, frost: 1, n: 0, ids: ["", "", "", "", "", ""], rr: 0, echo: false, age: 0 });
 const freshSlash = () => ({ on: false, life: 0, x: 0, y: 0, dx: 1, dy: 0, side: 1, el: -1, far: 0, echo: false });
 const freshBurst = () => ({ on: false, life: 0, x: 0, y: 0, el: -1 });
 const whereOf = (game) => `${game.area}:${game.areaId?.() ?? ""}`;
@@ -173,9 +173,9 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
   return true;
 }
 function pressVisual(game, now, d) {
-  const p = game.player; p.attackUntil = now + 240; p.meleeUntil = 0; p.meleeStrike = null;
+  const p = game.player; p.attackUntil = now + NUNCHAKU_VIEW.swing.ms; p.meleeUntil = 0; p.meleeStrike = null;
   game.cancelConsumeVisual?.("tool");
-  const v = stampAttackVisual(p, "emitter", 240, d); if (v) v.toolAppearance = { v: 1, kind: "nunchaku" };
+  const v = stampAttackVisual(p, "emitter", NUNCHAKU_VIEW.swing.ms, d); if (v) v.toolAppearance = { v: 1, kind: "nunchaku" };
 }
 function queueStrike(game, N, now, wait, d, side, damage, base, imbue, heal, echo, share, main, onBeat, el, tier, far, fists) {
   let k = null; for (const q of N.strikes) if (!q.on) { k = q; break; }
@@ -211,7 +211,7 @@ function resolveStrike(game, N, k, now) {
     if (k.fists && nunchakuLinked(game)) { noteLink(N, "tool", k.onBeat); if (k.onBeat && game.fistRhythm) game.fistRhythm.idle = 0; } // Perfect Rhythm held, never raised
     if (game.save.equipment.secondary?.awakened) { N.hits++; if (N.hits % NUNCHAKU.prismatic.every === 0) prismaticBurst(game, N, first, k, now); }
   }
-  if (k.el >= 0 && k.tier > 0) { const T = NUNCHAKU.tiers[k.tier]; launchCrescent(game, N, cx, cy, k.dx, k.dy, k.el, k.tier, k.damage * T.share, k.base, k.echo ? NUNCHAKU.echo.frost : 1, k.echo, 0, T.range); }
+  if (k.el >= 0 && k.tier > 0) { const T = NUNCHAKU.tiers[k.tier]; launchCrescent(game, N, cx, cy, k.dx, k.dy, k.el, k.tier, k.damage * T.share, k.base, k.echo ? NUNCHAKU.echo.frost : 1, k.echo, 0, T.range, k.side); }
 }
 function drawSlash(N, x, y, k, reach) {
   let v = N.slashes[0]; for (const q of N.slashes) { if (!q.on) { v = q; break; } if (q.life < v.life) v = q; }
@@ -240,11 +240,11 @@ export function elementTouch(game, e, el, tier, amount, base, frost = 1, now = g
     if (step > 0 && dist > 1e-6) game.moveGrounded(e, dx / dist * step, dy / dist * step);
   }
 }
-function launchCrescent(game, N, cx, cy, dx, dy, el, tier, damage, base, frost, echo, rr, range) {
+function launchCrescent(game, N, cx, cy, dx, dy, el, tier, damage, base, frost, echo, rr, range, side = 1) {
   const C = NUNCHAKU.crescent; let c = null, old = null;
   for (const q of N.crescents) { if (!q.on) { c = q; break; } if (!old || q.seq < old.seq) old = q; }
   c ||= old; // the pool is full: the oldest gives way
-  Object.assign(c, { on: true, seq: ++N.seq, x: cx + dx * C.out, y: cy + dy * C.out, dx, dy, waveHalf: C.half, left: range, el, tier, damage: Math.max(1, Math.round(damage)), base, frost, n: 0, rr, echo, age: 0 });
+  Object.assign(c, { on: true, seq: ++N.seq, x: cx + dx * C.out, y: cy + dy * C.out, dx, dy, waveHalf: C.half, left: range, el, tier, damage: Math.max(1, Math.round(damage)), base, frost, n: 0, rr, echo, age: 0, side: side < 0 ? -1 : 1 });
   for (let i = 0; i < c.ids.length; i++) c.ids[i] = "";
   return c;
 }
@@ -293,7 +293,7 @@ function releaseTorrent(game, N, now) {
   const perfect = f >= lo && f <= hi, p = game.player, S = NUNCHAKU.slash, boxing = now < (game.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, blade = game.spellbladeOn(now);
   const slash = game.toolPower() * S.share * (1 + (boxing?.damage || 0)) * (blade ? 1 + FIELD_PASSIVES.spellblade.damage : 1), share = (T.base + T.perTier * tier) * (perfect ? T.perfectMul : 1);
   const rr = game.chargedRelease(), cx = p.x + .5, cy = p.y + .45, a0 = Math.atan2(H.dy, H.dx), R = NUNCHAKU.tiers[tier];
-  for (let el = 0; el < 3; el++) { const a = a0 + (el - 1) * T.spread; launchCrescent(game, N, cx, cy, Math.cos(a), Math.sin(a), el, tier, slash * share, slash, 1, false, rr, R.range); }
+  for (let el = 0; el < 3; el++) { const a = a0 + (el - 1) * T.spread; launchCrescent(game, N, cx, cy, Math.cos(a), Math.sin(a), el, tier, slash * share, slash, 1, false, rr, R.range, el === 0 ? -1 : 1); }
   N.links = 0; N.idle = 0; // spent
   game.fistCombo = null; game.fistBeat = null; game.fistQueued = null; // the chain ends with it
   pressVisual(game, now, { x: H.dx, y: H.dy });
@@ -406,25 +406,146 @@ export function openNunchakuRack(save, o, store) {
 }
 
 // ---------------------------------------------------------------- drawing (Standard View; Close View's floor through combat-visuals.ts)
+// The look (Tim, 2026-12-07: "the slashes don't look good ... thin straight lines from the character to the foe, like a whip").
+// Drawing only: nothing here touches a hit shape, damage or timing. Every crescent and the slash's trail is a SWOOSH: a curved
+// band narrow at its tail that sweeps out to a wide, blunt head (on the side the swing ends), built into one fixed buffer and
+// filled in layers of solid colour (no gradients, no shadowBlur, nothing allocated a frame). Flame: a glow, an orange body, a
+// yellow core and a white-hot heart, with flickering tongues licking back off its trailing edge. Frost: a pale-blue crystal,
+// shard points along its leading edge, facet lines across it and a few glints. Void: a rent in space, a near-black tear with a
+// magenta and violet rim, both edges jagged, faint stars inside. The pair itself whips round through the slash's angle (from
+// `swing.from`° on the side it starts, to `swing.to`° past the aim on the other) in `swing.whip` ms, trailed by a short wide
+// arc. Reduced motion or Safe mode: the swing is drawn at its end and nothing flickers or twinkles; the low quality tier keeps
+// the shapes and drops the facets, glints and stars. Close View stands the crescents and the slash up as cards over the foes
+// (close-view.ts captureActor, one card spec per pooled record, made once) instead of laying them on its floor.
+const swooshStyle = (glow, body, core, hot, extra) => Object.freeze({ glow, body, core, hot, ...extra });
+export const NUNCHAKU_VIEW = Object.freeze({
+  swing: Object.freeze({ ms: 240, from: 80, to: 35, whip: 130, lead: .5, hand: .12, held: .28, chain: .12, free: .34, wood: "#7a4e2c", grain: "#b88552", outline: "#2a1a0e", cap: "#d8d2c4", link: "#9aa0a2" }),
+  trail: Object.freeze({ radius: 1, width: .28, alpha: .78, echo: .45 }), // tiles from her centre; the slash still reaches NUNCHAKU.slash.far
+  crescent: Object.freeze({ radius: 1, back: .66, arc: 1.12, width: .5, fadeIn: .05, fadeOut: .7, echo: .5 }), // radius/width in tiles; arc: half its sweep (rad)
+  swoosh: Object.freeze({ seg: 15, lowSeg: 12, tail: .03, grow: 1.7, cap: .75, spiral: .14 }), // spiral: the tail sits this share nearer the centre than the head
+  card: Object.freeze({ scale: 1, height: 1.2, lift: .9, reach: 1.4, radius: .85 }), // Close View: the card's size (x the actor sprite box, 2.1 tiles wide: the swoosh fits unclipped), the swoosh's height, the slash card's distance ahead, the crescent's radius there
+  styles: Object.freeze({
+    flame: swooshStyle("#ff3d14", "#ff7a24", "#ffc23d", "#fff3c4", { glowAlpha: .38, red: "#d62a10", tongue: .95, flicker: 17 }),
+    frost: swooshStyle("#3f9dff", "#8fdcff", "#d9f6ff", "#ffffff", { glowAlpha: .32, shard: .85, every: 3, facet: "#e9fbff", deep: "#5ab4ea", glint: "#ffffff" }),
+    void: swooshStyle("#6a1fd6", "#e04cff", "#07020f", "#ff8ae0", { glowAlpha: .34, jag: .5, inner: "#1c0a36", star: "#f6ecff" }),
+    steel: swooshStyle("#bcd6f0", "#e3eaf0", "#ffffff", "#ffffff", { glowAlpha: .3 }),
+    echo: swooshStyle("#7c58c8", "#c9a7ff", "#efe4ff", "#ffffff", { glowAlpha: .25 }),
+  }),
+});
 const elColor = (el) => el >= 0 ? NUNCHAKU.colors[NUNCHAKU.elements[el]] : NUNCHAKU.colors.steel;
+const DEG = Math.PI / 180;
 const AT = { x: 0, y: 0 };
 const screenOf = (toScreen, x, y) => { AT.x = x; AT.y = y; return toScreen(AT); };
-export function drawNunchaku(ctx, game, toScreen, s, t = 0) {
+// The swing's angle `elapsed` ms after the press: from the start side to past the aim, eased out (a whip), held at its end.
+export function swingAngle(aim, side, elapsed, still = false) {
+  const W = NUNCHAKU_VIEW.swing, k = still ? 1 : Math.max(0, Math.min(1, (Number(elapsed) || 0) / W.whip)), e = 1 - (1 - k) * (1 - k) * (1 - k);
+  return aim + side * (-W.from + (W.from + W.to) * e) * DEG;
+}
+// The swoosh buffer: the leading (outer) edge then the trailing (inner) edge, x/y pairs; one buffer for every swoosh drawn.
+const SW_MAX = 16, SW = new Float64Array(4 * (SW_MAX + 1)), SW_CAP = { x: 0, y: 0, n: 0 };
+const MODE = Object.freeze({ plain: 0, flame: 1, frost: 2, void: 3 });
+const hashOf = (i, m) => ((i * 7 + m * 3) % 5) / 4 - .5; // a fixed jag per point (-.5 .. .5)
+// Fills SW for a swoosh round (cx, cy) at radius R from angle a0 (tail) to a1 (head), `W` px wide at its head; `mode` shapes its
+// edges (amplitude `amp` of the style's own), `t` the flicker clock (0 when still).
+function buildSwoosh(cx, cy, R, a0, a1, W, n, mode, amp, t) {
+  const S = NUNCHAKU_VIEW.swoosh, St = NUNCHAKU_VIEW.styles, IN = 2 * (n + 1);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, a = a0 + (a1 - a0) * u, w = W * (S.tail + (1 - S.tail) * Math.pow(u, S.grow)), ca = Math.cos(a), sa = Math.sin(a);
+    let ro = R * (1 - S.spiral * (1 - u)), ri = ro - w;
+    if (mode === MODE.flame && i % 2 === 1 && i < n) ri -= amp * St.flame.tongue * w * (.55 + .45 * Math.sin(t * St.flame.flicker + i * 2.1)); // tongues lick back off the trailing edge
+    else if (mode === MODE.flame && i < n) ro += amp * .12 * w * Math.sin(t * St.flame.flicker * .7 + i * 1.3);
+    if (mode === MODE.frost && i > 0 && i < n) { if (i % St.frost.every === 1) ro += amp * St.frost.shard * W * (.3 + .7 * u); else if (i % St.frost.every === 2) ri -= amp * .25 * w; } // shard points on the leading edge, notches behind
+    if (mode === MODE.void && i > 0 && i < n) { const sh = t ? .25 * Math.sin(t * 9 + i * 1.7) : 0; ro += amp * St.void.jag * W * (hashOf(i, 1) + sh); ri -= amp * St.void.jag * w * (hashOf(i, 4) + .5 - sh); }
+    SW[2 * i] = cx + ca * ro; SW[2 * i + 1] = cy + sa * ro; SW[IN + 2 * i] = cx + ca * ri; SW[IN + 2 * i + 1] = cy + sa * ri;
+  }
+  const ah = a1 + Math.sign(a1 - a0) * S.cap * W / Math.max(1, R), rh = R - W * .45; // the blunt head: curved round past a1
+  SW_CAP.x = cx + Math.cos(ah) * rh; SW_CAP.y = cy + Math.sin(ah) * rh; SW_CAP.n = n;
+}
+function traceSwoosh(ctx) {
+  const n = SW_CAP.n, IN = 2 * (n + 1);
+  ctx.beginPath(); ctx.moveTo(SW[0], SW[1]); for (let i = 1; i <= n; i++) ctx.lineTo(SW[2 * i], SW[2 * i + 1]);
+  ctx.quadraticCurveTo(SW_CAP.x, SW_CAP.y, SW[IN + 2 * n], SW[IN + 2 * n + 1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(SW[IN + 2 * i], SW[IN + 2 * i + 1]);
+  ctx.closePath();
+}
+function fillSwoosh(ctx, cx, cy, R, a0, a1, W, n, mode, amp, t, color, alpha) {
+  if (!(W > .5) || !(R > 1) || !(alpha > .01)) return;
+  buildSwoosh(cx, cy, R, a0, a1, W, n, mode, amp, t); ctx.globalAlpha = Math.min(1, alpha); ctx.fillStyle = color; traceSwoosh(ctx); ctx.fill();
+}
+// One styled swoosh: `el` 0 flame, 1 frost, 2 void, -1 steel; `echo` the Echo's violet ghost. Draws in layers; leaves alpha set.
+export function drawSwoosh(ctx, el, echo, cx, cy, R, a0, a1, W, alpha, t = 0, still = false, low = false) {
+  const V = NUNCHAKU_VIEW, St = V.styles, n = low ? V.swoosh.lowSeg : V.swoosh.seg, tt = still ? 0 : t, dir = Math.sign(a1 - a0) || 1;
+  if (echo || el < 0) { const C = echo ? St.echo : St.steel;
+    fillSwoosh(ctx, cx, cy, R + W * .12, a0 - dir * .06, a1, W * 1.35, n, 0, 0, 0, C.glow, alpha * C.glowAlpha);
+    fillSwoosh(ctx, cx, cy, R, a0, a1, W, n, 0, 0, 0, C.body, alpha * .85);
+    fillSwoosh(ctx, cx, cy, R - W * .08, a0 + dir * .08, a1, W * .42, n, 0, 0, 0, C.core, alpha); return; }
+  if (el === 0) { const F = St.flame, fl = tt ? .08 * Math.sin(tt * 13) : 0;
+    fillSwoosh(ctx, cx, cy, R + W * .18, a0 - dir * .08, a1, W * (1.45 + fl), n, MODE.flame, 1.2, tt + .4, F.glow, alpha * F.glowAlpha); // the heat's glow
+    fillSwoosh(ctx, cx, cy, R + W * .06, a0 - dir * .03, a1, W * 1.12, n, MODE.flame, 1.1, tt + .2, F.red, alpha * .9); // red at the edges
+    fillSwoosh(ctx, cx, cy, R, a0, a1, W, n, MODE.flame, 1, tt, F.body, alpha * .95);
+    fillSwoosh(ctx, cx, cy, R - W * .05, a0 + dir * .1, a1, W * .62, n, MODE.flame, .6, tt + .9, F.core, alpha);
+    fillSwoosh(ctx, cx, cy, R - W * .12, a0 + dir * .3, a1, W * .28, n, 0, 0, 0, F.hot, alpha); return; } // the white-hot heart
+  if (el === 1) { const Fr = St.frost;
+    fillSwoosh(ctx, cx, cy, R + W * .14, a0 - dir * .06, a1, W * 1.3, n, MODE.frost, .8, 0, Fr.glow, alpha * Fr.glowAlpha);
+    fillSwoosh(ctx, cx, cy, R, a0, a1, W, n, MODE.frost, 1, 0, Fr.body, alpha * .92);
+    if (!low) { const m = SW_CAP.n, IN = 2 * (m + 1); // facets: each shard's two faces, one lit, one in shadow
+      for (let i = 1; i < m; i += Fr.every) { const j = Math.min(m, i + 1), h = Math.max(0, i - 1);
+        ctx.globalAlpha = alpha * .85; ctx.fillStyle = Fr.facet; ctx.beginPath(); ctx.moveTo(SW[2 * h], SW[2 * h + 1]); ctx.lineTo(SW[2 * i], SW[2 * i + 1]); ctx.lineTo(SW[IN + 2 * i], SW[IN + 2 * i + 1]); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = alpha * .6; ctx.fillStyle = Fr.deep; ctx.beginPath(); ctx.moveTo(SW[2 * i], SW[2 * i + 1]); ctx.lineTo(SW[2 * j], SW[2 * j + 1]); ctx.lineTo(SW[IN + 2 * i], SW[IN + 2 * i + 1]); ctx.closePath(); ctx.fill(); } }
+    fillSwoosh(ctx, cx, cy, R - W * .04, a0 + dir * .12, a1, W * .4, n, 0, 0, 0, Fr.core, alpha * .9);
+    fillSwoosh(ctx, cx, cy, R - W * .06, a0 + dir * .35, a1, W * .16, n, 0, 0, 0, Fr.hot, alpha);
+    if (!low) { ctx.fillStyle = Fr.glint; for (let k = 0; k < 4; k++) { // glints: four-point stars along it
+      const u = .22 + k * .22, a = a0 + (a1 - a0) * u, r = R - W * (.1 + .3 * ((k * 3) % 4) / 3) * (.3 + u), g = W * (.16 + .1 * u) * (still ? .8 : .45 + .55 * Math.abs(Math.sin(t * 7 + k * 2.3))), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      ctx.globalAlpha = alpha; ctx.beginPath(); ctx.moveTo(x, y - g); ctx.lineTo(x + g * .22, y); ctx.lineTo(x, y + g); ctx.lineTo(x - g * .22, y); ctx.closePath(); ctx.moveTo(x - g, y); ctx.lineTo(x, y + g * .22); ctx.lineTo(x + g, y); ctx.lineTo(x, y - g * .22); ctx.closePath(); ctx.fill(); } }
+    return; }
+  const Vd = St.void; // a rent in space
+  fillSwoosh(ctx, cx, cy, R + W * .2, a0 - dir * .1, a1, W * 1.5, n, MODE.void, 1.3, tt, Vd.glow, alpha * Vd.glowAlpha); // the distortion round it
+  fillSwoosh(ctx, cx, cy, R + W * .04, a0, a1, W * 1.08, n, MODE.void, 1, tt, Vd.body, alpha); // the magenta rim
+  fillSwoosh(ctx, cx, cy, R - W * .02, a0 + dir * .03, a1, W * .96, n, MODE.void, .95, tt + .3, Vd.hot, alpha * .8); // its pink inner lip
+  fillSwoosh(ctx, cx, cy, R - W * .07, a0 + dir * .06, a1, W * .84, n, MODE.void, .9, tt + .6, Vd.core, alpha); // the dark of the tear
+  if (!low) { fillSwoosh(ctx, cx, cy, R - W * .2, a0 + dir * .3, a1, W * .3, n, 0, 0, 0, Vd.inner, alpha * .9);
+    ctx.fillStyle = Vd.star; for (let k = 0; k < 5; k++) { // faint stars inside
+      const u = .3 + k * .15, a = a0 + (a1 - a0) * u, w = W * (NUNCHAKU_VIEW.swoosh.tail + Math.pow(u, NUNCHAKU_VIEW.swoosh.grow)), r = R - W * .1 - w * (.25 + .12 * (k % 3)), z = Math.max(1, W * (k % 2 ? .07 : .1));
+      ctx.globalAlpha = alpha * (still ? .8 : .45 + .55 * Math.abs(Math.sin(t * 5 + k * 1.9))); ctx.fillRect(cx + Math.cos(a) * r - z / 2, cy + Math.sin(a) * r - z / 2, z, z); } }
+}
+const lowTier = (game) => game?.presentation?.effectiveQuality === "low";
+// Close View cards: one spec per pooled slash or crescent, made the first time it is drawn there (the pools are fixed).
+const CARDS = new WeakMap(), noModel = () => null;
+function cardOf(q, slash) {
+  let c = CARDS.get(q); if (c) return c;
+  const K = NUNCHAKU_VIEW.card;
+  c = { source: q, x: 0, y: 0, lift: 0, height: K.height, spriteScale: K.scale, solid: false, t: 0, still: false, low: false, sample: noModel, draw: null };
+  c.draw = slash ? (ctx, unit) => slashCard(ctx, unit, q, c) : (ctx, unit) => crescentCard(ctx, unit, q, c);
+  CARDS.set(q, c); return c;
+}
+const crescentAlpha = (c) => { const V = NUNCHAKU_VIEW.crescent; return Math.max(0, Math.min(1, c.age / V.fadeIn, c.left / V.fadeOut)) * (c.echo ? V.echo : 1); };
+function crescentCard(ctx, unit, q, c) { // an arch standing over the floor, its tail on the side the swing began
+  if (!q.on) return; const V = NUNCHAKU_VIEW, R = V.card.radius * unit, side = q.side || 1, up = -Math.PI / 2;
+  ctx.save(); drawSwoosh(ctx, q.el, q.echo, q.x * unit, (q.y - V.card.lift) * unit + R * .55, R, up - side * V.crescent.arc, up + side * V.crescent.arc, V.crescent.width * unit, crescentAlpha(q), c.t, c.still, c.low); ctx.restore();
+}
+function slashCard(ctx, unit, v, c) { // the slash stood up: a near-vertical swoosh, tilted to the press's side, its head sweeping down
+  if (!v.on) return; const V = NUNCHAKU_VIEW, S = NUNCHAKU.slash, R = V.trail.radius * 1.3 * unit, side = v.side || 1, base = side > 0 ? 0 : Math.PI, tilt = side * S.tilt * DEG;
+  const e = (S.life - v.life) * 1000, k = c.still ? 1 : Math.max(.15, Math.min(1, e / V.swing.whip)), a0 = base - side * 1.0 + tilt, a1 = a0 + side * 2 * k;
+  const fade = c.still ? 1 : Math.max(0, Math.min(1, v.life / Math.max(.01, S.life - V.swing.whip / 1000)));
+  ctx.save(); drawSwoosh(ctx, v.el, v.echo, (v.x + v.dx * V.card.reach) * unit - side * R * .8, (v.y + v.dy * V.card.reach - V.card.lift) * unit, R, a0, a1, V.trail.width * 1.3 * unit, V.trail.alpha * fade, c.t, c.still, c.low); ctx.restore();
+}
+export function drawNunchaku(ctx, game, toScreen, s, t = 0, capture = null) {
   const N = game?.nunchaku; if (!N) return;
-  const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), S = NUNCHAKU.slash, tilt = S.tilt * Math.PI / 180;
-  ctx.save(); ctx.lineCap = "round";
-  for (const v of N.slashes) {
-    if (!v.on) continue; const k = Math.max(0, Math.min(1, v.life / S.life)), a = Math.atan2(v.dy, v.dx) + v.side * tilt, ux = Math.cos(a), uy = Math.sin(a);
-    const [x0, y0] = screenOf(toScreen, v.x + ux * S.near, v.y + uy * S.near), [x1, y1] = screenOf(toScreen, v.x + ux * v.far, v.y + uy * v.far), [mx, my] = screenOf(toScreen, v.x + ux * (S.near + v.far) / 2 - uy * v.side * .25, v.y + uy * (S.near + v.far) / 2 + ux * v.side * .25);
-    ctx.globalAlpha = (v.echo ? .45 : .9) * (still ? 1 : k); ctx.strokeStyle = v.echo ? NUNCHAKU.colors.echo : elColor(v.el); ctx.lineWidth = Math.max(2, s * (v.echo ? .06 : .09));
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
-    ctx.globalAlpha *= .6; ctx.strokeStyle = "#fff8e8"; ctx.lineWidth = Math.max(1, s * .025); ctx.stroke();
+  const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), low = lowTier(game), S = NUNCHAKU.slash, V = NUNCHAKU_VIEW, cap = capture?.captureActor;
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const v of N.slashes) { // the trail behind the swinging pair: a short, wide arc (Close View: the slash stood up)
+    if (!v.on) continue;
+    if (cap && !v.echo) { const c = cardOf(v, true); c.x = v.x + v.dx * V.card.reach; c.y = v.y + v.dy * V.card.reach; c.t = t; c.still = still; c.low = low; if (cap(c)) continue; }
+    const e = (S.life - Math.max(0, v.life)) * 1000, aim = Math.atan2(v.dy, v.dx), a0 = swingAngle(aim, v.side, 0, false), a1 = swingAngle(aim, v.side, e, still);
+    const fade = still ? 1 : e <= V.swing.whip ? 1 : Math.max(0, 1 - (e - V.swing.whip) / Math.max(1, S.life * 1000 - V.swing.whip)), [x, y] = screenOf(toScreen, v.x, v.y);
+    drawSwoosh(ctx, v.el, v.echo, x, y, V.trail.radius * s, a0, a1, V.trail.width * s, (v.echo ? V.trail.echo : V.trail.alpha) * fade, t, still, low);
   }
   for (const c of N.crescents) {
-    if (!c.on) continue; const A = ARC_WAVE_SHAPE, R = c.waveHalf / Math.sin(A.span), h = Math.atan2(c.dy, c.dx), [cx, cy] = screenOf(toScreen, c.x - c.dx * A.back * R, c.y - c.dy * A.back * R);
-    ctx.globalAlpha = c.echo ? .5 : A.alpha; ctx.strokeStyle = elColor(c.el); ctx.lineWidth = Math.max(2, s * A.line);
-    ctx.beginPath(); ctx.arc(cx, cy, R * s, h - A.span * .55, h + A.span * .55); ctx.stroke();
+    if (!c.on) continue;
+    if (cap) { const k = cardOf(c, false); k.x = c.x; k.y = c.y; k.t = t; k.still = still; k.low = low; if (cap(k)) continue; }
+    const C = V.crescent, R = C.radius * s, h = Math.atan2(c.dy, c.dx), side = c.side || 1, [cx, cy] = screenOf(toScreen, c.x - c.dx * C.back * C.radius, c.y - c.dy * C.back * C.radius);
+    drawSwoosh(ctx, c.el, c.echo, cx, cy, R, h - side * C.arc, h + side * C.arc, C.width * s, crescentAlpha(c), t, still, low);
   }
+  ctx.globalAlpha = 1;
   for (const b of N.bursts) {
     if (!b.on) continue; const k = 1 - Math.max(0, b.life) / NUNCHAKU.prismatic.life, [x, y] = screenOf(toScreen, b.x, b.y), r = NUNCHAKU.prismatic.radius * s * (still ? 1 : 1 - .7 * k);
     ctx.globalAlpha = .8 * (1 - k * .6); ctx.lineWidth = Math.max(2, s * .07);
@@ -434,12 +555,27 @@ export function drawNunchaku(ctx, game, toScreen, s, t = 0) {
   if (tc && game.player) { const p = game.player, [x, y] = screenOf(toScreen, p.x + .5, p.y + .45); ctx.globalAlpha = .85; ctx.lineWidth = Math.max(2, s * .05); ctx.strokeStyle = tc.perfect ? "#ffd36a" : elColor(Math.floor(t * 6) % 3); ctx.beginPath(); ctx.arc(x, y, s * .62, -Math.PI / 2, -Math.PI / 2 + tc.fill * Math.PI * 2); ctx.stroke(); }
   ctx.restore();
 }
-// The pair in her hand (Standard View): two short staves on a chain; mid-swing the far stave flies out along the aim.
-export function drawNunchakuStd(ctx, cx, cy, s, facing, swinging = false, aim = null, side = 1) {
-  const C = NUNCHAKU.colors, f = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[facing] || [0, 1];
-  const ax = swinging && aim && Math.hypot(aim.x, aim.y) > .01 ? aim.x / Math.hypot(aim.x, aim.y) : f[0], ay = swinging && aim && Math.hypot(aim.x, aim.y) > .01 ? aim.y / Math.hypot(aim.x, aim.y) : f[1];
-  const hx = cx + ax * s * .22 - ay * s * .14 * side, hy = cy + ay * s * .12 + s * .1, len = s * .26;
+function stave(ctx, s, x0, y0, x1, y1) { // one stave mid-swing: a dark outline, the wood, a lighter grain
+  const Wv = NUNCHAKU_VIEW.swing; ctx.strokeStyle = Wv.outline; ctx.lineWidth = Math.max(3, s * .1); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.strokeStyle = Wv.wood; ctx.lineWidth = Math.max(2, s * .07); ctx.stroke(); ctx.strokeStyle = Wv.grain; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke();
+}
+// The pair in her hand (Standard View): two short staves on a chain. `leftMs` (>= 0 while a press's visual runs: its
+// actionVisualUntil less now) whips them round through the slash's angle (swingAngle), the held stave leading, the chain
+// taut, the free stave flung out; `still` (Reduced motion, Safe mode) draws the swing at its end.
+export function drawNunchakuStd(ctx, cx, cy, s, facing, swinging = false, aim = null, side = 1, leftMs = -1, still = false) {
+  const C = NUNCHAKU.colors, Wv = NUNCHAKU_VIEW.swing, f = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[facing] || [0, 1];
+  const al = swinging && aim ? Math.hypot(aim.x, aim.y) : 0, ax = al > .01 ? aim.x / al : f[0], ay = al > .01 ? aim.y / al : f[1];
   ctx.save(); ctx.lineCap = "round";
+  if (swinging && leftMs >= 0) {
+    const sd = side < 0 ? -1 : 1, th = swingAngle(Math.atan2(ay, ax), sd, Wv.ms - leftMs, still), lead = th + sd * Wv.lead, px = cx + ax * s * Wv.hand, py = cy + ay * s * Wv.hand * .6 + s * .08;
+    const ex = px + Math.cos(lead) * s * Wv.held, ey = py + Math.sin(lead) * s * Wv.held, bx = ex + Math.cos(th) * s * Wv.chain, by = ey + Math.sin(th) * s * Wv.chain, tx = bx + Math.cos(th) * s * Wv.free, ty = by + Math.sin(th) * s * Wv.free;
+    stave(ctx, s, px, py, ex, ey);
+    ctx.strokeStyle = Wv.link; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(bx, by); ctx.stroke(); // the chain
+    stave(ctx, s, bx, by, tx, ty);
+    ctx.fillStyle = Wv.cap; ctx.beginPath(); ctx.arc(tx, ty, Math.max(1.5, s * .04), 0, 7); ctx.fill(); // the free stave's iron cap
+    ctx.restore(); return;
+  }
+  const hx = cx + ax * s * .22 - ay * s * .14 * side, hy = cy + ay * s * .12 + s * .1, len = s * .26;
   ctx.strokeStyle = C.wood; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - ay * len * .2, hy + len * .9); ctx.stroke(); // the held stave
   const ex = hx - ay * len * .2, ey = hy + len * .9, bx = swinging ? ex + ax * len * 1.1 : ex + s * .06, by = swinging ? ey + ay * len * 1.1 : ey + s * .12;
   ctx.strokeStyle = C.chain; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(bx, by); ctx.stroke(); // the chain
