@@ -881,6 +881,16 @@ const heroZipcaster = (() => { const X = .17, Y = -.25; return Object.freeze([
   ...[[-.025, -.025], [.025, -.025], [-.025, .025], [.025, .025]].map(([a, b]) => heldTube([[X + a, Y + b, .96, .018], [X + a, Y + b, 1.0, .014]], 4, 0xffc35a)), // the tube mouths (32)
   heldTube([[X, Y + .07, .8, .012], [X, Y + .07, .9, .012]], 3, 0xe2574a), // the red arming stripe (6)
 ]); })();
+// The Nunchaku in hand (tool-nunchaku.ts; 2026-12-07): the held stave from the fist, a short iron chain, and the free stave
+// hanging off it, its tip banded in the three Chromatic colours. 6-sided staves; 60 triangles.
+const heroNunchaku = (() => { const X = .17, Y = -.25; return Object.freeze([
+  heldTube([[X, Y, .62, .022], [X, Y, .92, .02]], 6, 0x5a3a22), // the held stave (12)
+  heldTube([[X, Y, .92, .006], [X + .02, Y - .04, 1.0, .006]], 3, 0x8d918f), // the chain (6)
+  heldTube([[X + .02, Y - .04, 1.0, .02], [X + .1, Y - .2, 1.22, .022]], 6, 0x5a3a22), // the free stave (12)
+  heldTube([[X + .093, Y - .186, 1.2, .024], [X + .1, Y - .2, 1.22, .024]], 6, 0xff8a3d), // its bands: flame (12)
+  heldTube([[X + .086, Y - .172, 1.18, .024], [X + .093, Y - .186, 1.2, .024]], 3, 0x9fe3ff), // frost (6)
+  heldTube([[X + .079, Y - .158, 1.16, .024], [X + .086, Y - .172, 1.18, .024]], 6, 0xb07cff), // void (12)
+]); })();
 // The Sky Crash for the imported hero (sky-hammer.ts; 2026-11-30): an iron haft from a knobbed butt in the fist to a brass
 // band, and on its end a broken lump of fallen star: two faceted rock shells set off-centre so it reads misshapen, cracked
 // open all through by blue light from a core inside. +Z runs from the fist along the haft. 96 triangles, the largest held
@@ -931,7 +941,7 @@ const heroSkyHammer = (() => {
 // The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
 // carried as on the off arm, in the hand while it is thrown.
 const heroStormWinder = HERO_STORM_SHIELD;
-const HERO_GEAR = Object.freeze({'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
+const HERO_GEAR = Object.freeze({nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
