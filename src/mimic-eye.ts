@@ -43,6 +43,7 @@
 import { hashSeed } from "./random.ts";
 import { THRALL_NEVER } from "./machine-thralls.ts";
 import { STALKER } from "./stalker.ts";
+import { MIMIC_ART, MIMIC_BODY, laySkeleton, headPt } from "./mimic-eye-body.ts";
 
 const TAU = Math.PI * 2;
 export const MIMIC_KIND = "mimicEye";
@@ -77,7 +78,8 @@ export const MIMIC = {
   // side of the Wayfarer and turns through a sweep hashed between `sweep` degrees (never past `maxSweep`), the two turning opposite
   // ways (so they cross), over `time` s; each with its own wobble of pace (`wobble`, never turning it back). A beam bites once every
   // `tick` s while she stands in it, `share` of the move's damage a bite.
-  laser: { beams: 2, length: 9, width: .3, spread: 40, sweep: [150, 230], maxSweep: 240, time: 2.6, wobble: .35, tick: .3, share: .3, eye: .32, lift: .9 },
+  // `length` (tiles): about a screen across (Tim, 2026-12-07: each beam reaches the far side of what you see); walls still stop it
+  laser: { beams: 2, length: 16, width: .3, spread: 40, sweep: [150, 230], maxSweep: 240, time: 2.6, wobble: .35, tick: .3, share: .3, look: -.35 },
   // 6. Kung Fu: up to `strikes` blows `every` s apart, each `reach` before it, `r` round, `share` of the move's damage; each blow's spot is
   // marked from the blow before (the first through the windup); it turns at most `track` radians a blow and steps `lurch` in.
   combo: { strikes: 4, every: .34, reach: 1.5, r: .8, share: .38, lurch: .2, track: .35, blows: ["chop", "punch", "kick", "punch"] },
@@ -139,7 +141,7 @@ export const MIMIC_ATTACKS = {
   mimicCopyShot: { id: "mimicCopyShot", name: "Copied Tool", range: [2, 10], cooldown: 6, windup: .6, active: 1.2, recover: .5, damage: 1, tags: ["ranged", "copy"], text: "Struck by your tool, it learns the shot: three bolts fly down the marked lanes." },
   mimicCopyBlast: { id: "mimicCopyBlast", name: "Copied Spell", range: [1.5, 9], cooldown: 8, windup: .7, active: .9, recover: .5, damage: 1, tags: ["ranged", "copy"], text: "Struck by your spell, it learns the casting: a ring follows you and bursts once it locks." },
   mimicTongue: { id: "mimicTongue", name: "Tongue Lash", range: [1.5, 6.5], cooldown: 6, windup: .55, active: .7, recover: .45, damage: .7, tags: ["melee"], text: "Its tongue shoots out along the marked lane and sticks: it reels you in." },
-  mimicLasers: { id: "mimicLasers", name: "Eye Lasers", range: [2, 9], cooldown: 15, windup: 1.1, active: 2.8, recover: .8, damage: 1, tags: ["ranged", "beam"], text: "Each eye fires a long beam and the two sweep round in opposite ways, crossing. Both sweeps are marked: find the gap, or roll through a beam." },
+  mimicLasers: { id: "mimicLasers", name: "Eye Lasers", range: [2, 14], cooldown: 15, windup: 1.1, active: 2.8, recover: .8, damage: 1, tags: ["ranged", "beam"], text: "Each eye fires a long beam and the two sweep round in opposite ways, crossing. Both sweeps are marked: find the gap, or roll through a beam." },
   mimicCombo: { id: "mimicCombo", name: "Kung Fu", range: [0, 2.6], cooldown: 7, windup: .6, active: 1.6, recover: .7, damage: 1, tags: ["melee", "combo"], text: "It stands and chops, punches and kicks, each blow's spot marked. Back away, or roll out to its side." },
   mimicTailWhip: { id: "mimicTailWhip", name: "Tail Whip", range: [0, 2.6], cooldown: 6.5, windup: .65, active: .45, recover: .6, damage: 1, tags: ["melee"], text: "It stands and spins, its tail whipping round the marked ring. Get out of the ring." },
   mimicGrab: { id: "mimicGrab", name: "Snatch and Pummel", range: [.8, 4.6], cooldown: 12, windup: .75, active: 3.6, recover: .7, damage: 1.25, tags: ["grab", "melee"], text: "Its tongue or tail snaps out along the marked lane; caught, you are pulled in and pummelled. Struggle to cut it short." },
@@ -163,6 +165,16 @@ const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const wrapAngle = (a) => ((a % TAU) + TAU * 1.5) % TAU - Math.PI;
 const unitHash = (key) => (hashSeed(key) % 10000) / 10000;
 export const isMimic = (e) => e?.kind === MIMIC_KIND;
+// Where eye `i` is (0 its left, 1 its right): over the ground (x, y, in tiles) and how high (z, tiles), from the same layout both
+// views draw (mimic-eye-body.ts MIMIC_BODY.eye, laid for its stance; the head raised as it fires, MIMIC.laser.look). Each beam starts
+// here; Close View finds the same spot on its eye bone. Writes `out` and returns it.
+const EYE_PT = { x: 0, y: 0 }, SPOT = { x: 0, y: 0, z: 0 };
+export function mimicEyeSpot(e, i, out = { x: 0, y: 0, z: 0 }) {
+  const h = mimicHeading(e), pose = e.mimicPose, st = Math.max(0, Math.min(1, Number(e.mimicStand) || 0)), k = (Number(e.scale) || 1.3) * MIMIC_ART.unit, side = i === 0 ? -1 : 1;
+  laySkeleton(st, 0, 0, pose === "laser" || pose === "laserWind" ? MIMIC.laser.look : 0); headPt(MIMIC_BODY.eye.at[0], MIMIC_BODY.eye.at[1], EYE_PT);
+  const fwd = EYE_PT.x * k, lat = side * MIMIC_BODY.eye.out * MIMIC_BODY.head * k;
+  out.x = e.x + h.x * fwd - h.y * lat; out.y = e.y + h.y * fwd + h.x * lat; out.z = -EYE_PT.y * k; return out;
+}
 export function mimicHeading(e) { const h = e.mimicHeading; if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y) || !(h.x || h.y)) e.mimicHeading = { x: e.facingX < 0 ? -1 : 1, y: 0 }; return e.mimicHeading; }
 function face(e, x, y) { const m = hyp(x, y); if (!(m > 1e-9)) return; const h = mimicHeading(e); h.x = x / m; h.y = y / m; if (Math.abs(h.x) > .05) e.facingX = h.x >= 0 ? 1 : -1; }
 function turnToward(e, x, y, rate, dt) { const h = mimicHeading(e), cur = Math.atan2(h.y, h.x), diff = wrapAngle(Math.atan2(y - e.y, x - e.x) - cur), a = cur + Math.max(-rate * dt, Math.min(rate * dt, diff)); face(e, Math.cos(a), Math.sin(a)); }
@@ -185,7 +197,7 @@ export function mimicPools(e) {
   const fx = {
     v: MIMIC.version, clock: 0, lastHp: NaN, hits: 0, shifts: 0, shiftAt: -1e9, formLeft: 0, formFor: 0, learned: 0, funnelled: 0,
     // the eye beams: where each starts and which way it turns, how far; its angle now, its reach (walls) and its next bite
-    beams: pool(C.beams, () => ({ on: false, a0: 0, dir: 1, sweep: 0, a: 0, len: 0, next: 0, rate: 1, x: 0, y: 0 })),
+    beams: pool(C.beams, () => ({ on: false, a0: 0, dir: 1, sweep: 0, a: 0, len: 0, next: 0, rate: 1, x: 0, y: 0, z: 0 })),
     // the upheaval's pieces: where each tore from, where it flies, its age; `wave` the mark it flies to; `stone` a structure's piece
     debris: pool(C.debris, () => ({ on: false, x0: 0, y0: 0, x: 0, y: 0, lift: 0, t: 0, mark: -1, stone: false, spin: 0 })),
     // the broken ground a piece left
@@ -440,11 +452,11 @@ export const MIMIC_RUN = {
   },
   mimicLasers(e, s, w) {
     const L = MIMIC.laser, d = s.data, p = w.player, F = mimicPools(e);
-    if (s.phase === "windup") { if (s.t <= 0) { e.mimicPose = "laser"; d.t = 0; for (const b of F.beams) { b.on = true; b.a = b.a0; b.next = 0; } K.toPhase(s, "active", Math.max(A_("mimicLasers").active, L.time)); } return; }
+    if (s.phase === "windup") { if (s.t <= 0) { e.mimicPose = "laser"; d.t = 0; F.beams.forEach((b, i) => { b.on = true; b.a = b.a0; b.next = 0; mimicEyeSpot(e, i, SPOT); b.x = SPOT.x; b.y = SPOT.y; b.z = SPOT.z; b.len = beamReach(w, b.x, b.y, b.a, L.length); }); K.toPhase(s, "active", Math.max(A_("mimicLasers").active, L.time)); } return; }
     if (s.phase === "recover") { settle(e, s); return; }
-    d.t += w.dt; const u = d.t / L.time, h = mimicHeading(e), px = -h.y, py = h.x;
-    for (let i = 0; i < F.beams.length; i++) { const b = F.beams[i]; if (!b.on) continue; const side = i === 0 ? -1 : 1;
-      b.a = b.a0 + b.dir * b.sweep * mimicBeamProgress(u, b.rate); b.x = e.x + h.x * bodyR(e) * .6 + px * side * L.eye; b.y = e.y + h.y * bodyR(e) * .6 + py * side * L.eye;
+    d.t += w.dt; const u = d.t / L.time;
+    for (let i = 0; i < F.beams.length; i++) { const b = F.beams[i]; if (!b.on) continue;
+      b.a = b.a0 + b.dir * b.sweep * mimicBeamProgress(u, b.rate); mimicEyeSpot(e, i, SPOT); b.x = SPOT.x; b.y = SPOT.y; b.z = SPOT.z; // from its own eye
       b.len = beamReach(w, b.x, b.y, b.a, L.length); b.next -= w.dt;
       if (b.next <= 0 && segDist(p.x, p.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) <= L.width + .25 && hit(e, w, dmg(e, "mimicLasers", L.share), "mimicLasers", { beam: true })) { b.next = L.tick; burst(e, p.x, p.y, .4, 2, .2); } }
     if (u >= 1 || s.t <= 0) { for (const b of F.beams) b.on = false; s.tele = null; recoverTo(e, s, "mimicLasers"); }

@@ -18,10 +18,10 @@ export const MIMIC_ART = Object.freeze({
 });
 
 // ---------------------------------------------------------------- the skeleton (local: facing +x, y up is negative; units of U)
-const SIL = { gape: 0, fist: false }; // the mouth's gape and whether the hands are fists (upright)
+const SIL = { gape: 0, fist: false, whip: 0 }; // the mouth's gape and whether the hands are fists (upright)
 const J = { px: 0, py: 0, sx: 0, sy: 0, cx: 0, cy: 0, hx: 0, hy: 0, ha: 0, tx: 0, ty: 0 };
 const NS = 12, TOPX = new Float32Array(NS + 1), TOPY = new Float32Array(NS + 1), BOTX = new Float32Array(NS + 1), BOTY = new Float32Array(NS + 1), MIDX = new Float32Array(NS + 1), MIDY = new Float32Array(NS + 1), NX = new Float32Array(NS + 1), NY = new Float32Array(NS + 1);
-const TN = 26, TLX = new Float32Array(TN + 1), TLY = new Float32Array(TN + 1), TLW = new Float32Array(TN + 1);
+const TN = 40, TLX = new Float32Array(TN + 1), TLY = new Float32Array(TN + 1), TLZ = new Float32Array(TN + 1), TLW = new Float32Array(TN + 1);
 function ik(ax, ay, fx, fy, l1, l2, bend, out) {
   let dx = fx - ax, dy = fy - ay, d = Math.hypot(dx, dy) || 1e-6; const maxD = (l1 + l2) * .999; if (d > maxD) { fx = ax + dx / d * maxD; fy = ay + dy / d * maxD; dx = fx - ax; dy = fy - ay; d = maxD; }
   const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), mx = ax + dx / d * a, my = ay + dy / d * a;
@@ -29,7 +29,10 @@ function ik(ax, ay, fx, fy, l1, l2, bend, out) {
 }
 // Lays the body for stance `st` (0 on all fours, 1 upright), lean `lean` (radians, + forward), breath `br`.
 export const MIMIC_BODY = Object.freeze({ head: 1.3, quad: { px: -.95, py: -1.2, ang: -.05, len: 1.95, arch: .36 }, biped: { px: -.2, py: -1.42, ang: -1.12, len: 1.62, arch: .2 },
-  top: [.4, .52], bot: [.3, .34], tail: { quad: .95, biped: 1.15, curl: .42, turns: 1.45 }, arm: [.66, .64], leg: [.68, .84] });
+  // `eye`: the turrets on the head (headPt's units), each `out` to its side (times `head`); both views and the beams start there
+  eye: { at: [.24, -.17], out: .3 },
+  top: [.4, .52], bot: [.3, .34], tail: { len: 3.5, lead: .32, rise: [.12, -.18], lean: [-.25, -.4], coil: [.43, .08], coilUp: [.3, .06], turns: 1.6, ease: .12,
+    w: [.3, 1.35, .022], sway: .06, squash: .35, uncurl: 4.5, front: .35, floor: -.04, lift: .9, band: [3, 2, 4] }, arm: [.66, .64], leg: [.68, .84] });
 const B = MIMIC_BODY;
 function laySkeleton(st, lean, br, look) {
   const Q = B.quad, P = B.biped, ang = lerp(Q.ang, P.ang, st) + lean, len = lerp(Q.len, P.len, st);
@@ -43,22 +46,37 @@ function laySkeleton(st, lean, br, look) {
     const top = B.top[0] + B.top[1] * Math.sin(Math.PI * Math.pow(t, .8)) + br * .02, bot = B.bot[0] + B.bot[1] * Math.sin(Math.PI * t) + .06 * (1 - t);
     MIDX[i] = x; MIDY[i] = y; NX[i] = ux; NY[i] = uy; TOPX[i] = x + ux * top; TOPY[i] = y + uy * top; BOTX[i] = x - ux * bot; BOTY[i] = y - uy * bot; }
 }
-// The tail: from the pelvis back and down, then curled up on itself (upright, it reaches the ground first: a third leg). `curl` 1 a
-// full curl, 0 straight out; `whip` (radians) swings a straightened tail round (the spin).
+// The tail: one tube laid by its curvature along its length (Tim, 2026-12-07). From the pelvis it runs back (`lead` of its length,
+// gently bending), then winds under itself into a flat spiral whose bend tightens toward the tip (radius `coil[0]` to `coil[1]`, or
+// `coilUp` upright: a smaller, rounder coil that rests on the ground behind it, a third foot), `turns` round. `curl` 1 is the full
+// coil and 0 straight out behind; the views ease it between poses (B.tail.uncurl per second), so it unwinds and winds smoothly.
+// `whip` (radians) swings the whole tail round its root, about the vertical: TLZ is how far each point stands toward the viewer
+// (the standard view squashes it into the height, Close View lays it in the round). TLW is the tube's half width: thick at the hip,
+// a fine point at the spiral's heart, thin enough that the turns never touch.
 function layTail(st, curl, sway, whip) {
-  const T = B.tail, rx = MIDX[0] - NX[0] * .05, ry = MIDY[0] + .12, n1 = 9;
-  if (curl < .3) { // the whip: straight out behind, swung round toward the viewer and forward (squashed: it turns in depth)
-    const L = 2.5, a = Math.PI + whip;
-    for (let i = 0; i <= TN; i++) { const k = i / TN; TLX[i] = rx + Math.cos(a) * L * k; TLY[i] = ry + Math.sin(a) * L * k * .35 + Math.abs(Math.sin(whip)) * k * .25 - k * k * .1; TLW[i] = .3 * Math.pow(1 - k, .85) + .035; }
-    return; }
-  const ex = rx - lerp(T.quad, T.biped, st), ey = lerp(ry + .3, -.06, st), cr = T.curl, cx = ex - cr * .1, cy = ey - cr;
-  for (let i = 0; i <= TN; i++) {
-    let x, y; const w = .3 * Math.pow(1 - i / TN, .85) + .035;
-    if (i <= n1) { const k = i / n1, bend = Math.sin(k * Math.PI) * (.22 + sway * .06) * (1 - st * .7); x = lerp(rx, ex, k); y = lerp(ry, ey, k) + bend; }
-    else { const k = (i - n1) / (TN - n1), turn = k * T.turns * TAU * curl, rr = cr * (1 - .8 * k);
-      x = cx - Math.cos(Math.PI / 2 + turn) * rr; y = cy + Math.sin(Math.PI / 2 + turn) * rr; }
-    TLX[i] = x; TLY[i] = y; TLW[i] = w;
+  const T = B.tail, rx = MIDX[0] - NX[0] * .05, ry = MIDY[0] + .12, ds = T.len / TN, c = Math.cos(whip), sn = Math.sin(whip);
+  const r0 = lerp(T.coil[0], T.coilUp[0], st), r1 = lerp(T.coil[1], T.coilUp[1], st), lead = T.lead, lc = T.len * (1 - lead);
+  // the coil's total turn for linearly shrinking radius: (lc / (r0 - r1)) * ln(r0 / r1); scaled to `turns` by the radius' slope
+  const k0 = (lc / (r0 - r1)) * Math.log(r0 / r1) / (T.turns * TAU), rr0 = r0 * k0, rr1 = r1 * k0;
+  let th = Math.PI + lerp(T.rise[0], T.rise[1], st), x = 0, y = 0;
+  TLX[0] = rx; TLY[0] = ry; TLZ[0] = 0; TLW[0] = T.w[0] + T.w[2];
+  for (let i = 1; i <= TN; i++) {
+    const u = (i - .5) / TN; let kap;
+    if (u < lead) kap = lerp(T.lean[0], T.lean[1], st) / (lead * T.len) * (1 + sway * T.sway * 4);
+    else { const v = (u - lead) / (1 - lead), ramp = Math.min(1, v / T.ease), on = ramp * ramp * (3 - 2 * ramp); kap = -on / (rr0 + (rr1 - rr0) * v); }
+    th += kap * curl * ds;
+    x += Math.cos(th) * ds; y += Math.sin(th) * ds;
+    TLX[i] = x; TLY[i] = y; TLW[i] = T.w[0] * Math.pow(1 - i / TN, T.w[1]) + T.w[2];
   }
+  // never through the ground: a part-curled tail hanging too low is lifted, turned up about its root just enough (a smooth function
+  // of the pose, so it never jumps), at most `lift` radians
+  for (let pass = 0; pass < 3; pass++) {
+    let w = -1, low = T.floor - ry; for (let i = 1; i <= TN; i++) if (TLY[i] > low) { low = TLY[i]; w = i; } if (w < 0) break;
+    const rho = Math.hypot(TLX[w], TLY[w]), a = Math.atan2(TLY[w], TLX[w]), t = Math.max(-1, Math.min(1, (T.floor - ry) / rho)), b1 = Math.asin(t), b2 = Math.PI - b1;
+    const d1 = Math.atan2(Math.sin(b1 - a), Math.cos(b1 - a)), d2 = Math.atan2(Math.sin(b2 - a), Math.cos(b2 - a)), phi = Math.max(-T.lift, Math.min(T.lift, Math.abs(d1) < Math.abs(d2) ? d1 : d2));
+    const cp = Math.cos(phi), sp = Math.sin(phi); for (let i = 1; i <= TN; i++) { const px = TLX[i], py = TLY[i]; TLX[i] = px * cp - py * sp; TLY[i] = px * sp + py * cp; }
+  }
+  for (let i = 0; i <= TN; i++) { const px = i ? TLX[i] : 0, py = i ? TLY[i] : 0; TLX[i] = rx + px * c; TLZ[i] = -px * sn; TLY[i] = ry + py; } // then swung round by the whip
 }
 
 const headPt = (x, y, out) => { const c = Math.cos(J.ha), sn = Math.sin(J.ha); x *= B.head; y *= B.head; out.x = J.hx + x * c - y * sn; out.y = J.hy + x * sn + y * c; return out; };
@@ -90,17 +108,29 @@ function layLimbs(st, phase, moving, pose, blowK) {
   ik(hx + .05, hy - .04, lerp(hx + .12 + sw0, hx - .3 + sw0 * .5, st), lerp(-up0, -up0 * .6, st) - .02, H1, H2, 1, FAR_H);
 }
 
-// The whole body for a pose (both views lay it: Close View reads the same points in the round). `tSec` 0 holds it still.
-export function layMimicBody(st, pose, blowK, phase, moving, dead, tSec) {
+// How curled its tail wants to be in a pose (1 the full coil, 0 straight out); the views ease toward it (mimicTailEase).
+// `tailGrab` when its grab reaches with the tail (e.mimicTail "tail"): the coil loosens to throw it.
+export function mimicTailCurl(pose, dead, tailGrab = false) {
+  return pose === "spin" ? 0 : pose === "spinWind" ? .6 : tailGrab && (pose === "grab" || pose === "hold") ? .2 : tailGrab && pose === "grabWind" ? .55 : dead ? .5 : 1;
+}
+// One step of the eased curl (`cur` the last, `dt` seconds): it unwinds and winds at B.tail.uncurl per second; `snap` (reduced
+// motion, or the first frame) goes straight there.
+export function mimicTailEase(cur, pose, dead, tailGrab, dt, snap) {
+  const want = mimicTailCurl(pose, dead, tailGrab); if (snap || !Number.isFinite(cur)) return want;
+  const d = want - cur, step = B.tail.uncurl * Math.max(0, dt); return Math.abs(d) <= step ? want : cur + Math.sign(d) * step;
+}
+// The whole body for a pose (both views lay it: Close View reads the same points in the round). `tSec` 0 holds it still; `curlNow`
+// (optional) the tail's eased curl, else the pose's own.
+export function layMimicBody(st, pose, blowK, phase, moving, dead, tSec, curlNow = NaN) {
   const br = Math.sin(tSec * 1.6), lean = pose === "kick" ? -.18 : pose === "punch" || pose === "hold" ? .1 * Math.sin(Math.PI * blowK) : pose === "upheaval" ? .25 : 0;
   laySkeleton(st, lean, br, pose === "laser" || pose === "laserWind" ? -.35 : 0);
-  const curl = pose === "spin" ? 0 : pose === "spinWind" ? .6 : dead ? .5 : 1, whip = pose === "spin" ? lerp(-.6, 2.4, blowK) : 0;
-  layTail(st, curl, Math.sin(tSec * 1.3), whip);
+  const curl = Number.isFinite(curlNow) ? curlNow : mimicTailCurl(pose, dead), whip = pose === "spin" ? lerp(-.6, 2.4, blowK) : 0;
+  SIL.whip = whip; layTail(st, curl, Math.sin(tSec * 1.3), whip);
   layLimbs(st, phase, moving, pose, blowK);
   SIL.gape = pose === "tongue" || pose === "tongueWind" || pose === "grab" ? (pose === "tongueWind" ? .35 : .8) : pose === "laser" ? .25 : dead ? .3 : 0;
   SIL.fist = st > .5;
 }
 // The laid body's points (read-only views for Close View): the spine, its back and belly lines, the tail, the limbs, the head.
-export const MIMIC_LAID = Object.freeze({ NS, TN, MIDX, MIDY, TOPX, TOPY, BOTX, BOTY, NX, NY, TLX, TLY, TLW, J, SIL, NEAR_F, NEAR_H, FAR_F, FAR_H, headPt });
+export const MIMIC_LAID = Object.freeze({ NS, TN, MIDX, MIDY, TOPX, TOPY, BOTX, BOTY, NX, NY, TLX, TLY, TLZ, TLW, J, SIL, NEAR_F, NEAR_H, FAR_F, FAR_H, headPt });
 // The same points by name, for the standard view's tracing (mimic-eye-render.ts).
-export { SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton };
+export { SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton };

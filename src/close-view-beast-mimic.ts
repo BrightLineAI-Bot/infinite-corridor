@@ -6,31 +6,46 @@
 // cool or warm (two emissive band sets crossfaded as it fights), and its cloak fades it to a dither. In a borrowed form it is drawn by
 // that beast's own Close View body (its roster entry, on a proxy over the Mimic Eye), switching at the shimmer's middle.
 // Bounded: 27 bones (BEAST_SLOT.maxBones 40), the triangle counts within BEAST_SLOT.triangles per tier (tests); no allocation per frame.
-import { MIMIC_FORMS, mimicEyeAim, mimicHeading } from "./mimic-eye.ts";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID as L, layMimicBody } from "./mimic-eye-body.ts";
+import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading } from "./mimic-eye.ts";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID as L, layMimicBody, mimicTailEase } from "./mimic-eye-body.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
 import { STALKER } from "./stalker.ts";
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick } from "./close-view-beast-rig.ts";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, boneLocalToWorld } from "./close-view-beast-rig.ts";
 
 const TAU = Math.PI * 2;
 export const MIMIC_RIG = Object.freeze({
   closeViewScale: 1,
   unit: MIMIC_ART.unit, // model units per layout unit (the standard view's u = tile x scale x unit)
-  side: Object.freeze({ arm: .3, leg: .3 }), // the limbs' roots out to each side (layout units)
+  // The limbs (Tim, 2026-12-06: "the legs ... they're not connected"): each one skin from inside the body out. `at` the torso section
+  // its root sits on; `side` how far out the root, the elbow (knee) and the wrist (ankle) sit, as shares of the torso's half width
+  // there (under 1 at the root: the shoulder swells out of the flank, never stuck on it; over 1 at the elbow: a chameleon's splay);
+  // `r` the radii (layout units): inside the body, the shoulder (hip), mid upper, elbow (knee), mid lower (the forearm's swell), wrist.
+  limb: Object.freeze({
+    arm: Object.freeze({ at: 11, side: Object.freeze([.6, 1.75, 1.35]), r: Object.freeze([.26, .21, .16, .12, .135, .085]) }),
+    leg: Object.freeze({ at: 1, side: Object.freeze([.75, 1.8, 1.4]), r: Object.freeze([.34, .3, .22, .14, .155, .095]) }) }),
+  // the grasping feet (zygodactyl: a bundle of toes forward, one back): each bundle's reach forward (+) or back (-), its radius at the
+  // wrist and mid-way, its lift off the ground at mid-way (layout units); `fist` the hand's size when it stands and fights
+  foot: Object.freeze({ lift: .1, lifted: .15, bundles: Object.freeze([[.3, .085, .07], [-.24, .07, .055]]), arch: .07, fist: .62 }),
+  tailFine: .55, tailBand: 6, // from this share of the tail on (its coil), full detail lofts a section at every point
   flat: .58, // the body's breadth over its depth (a chameleon is narrow from side to side)
-  eye: Object.freeze({ at: Object.freeze([.24, -.17]), out: .3, r: .2 }), // the turrets: on the head (its outline's units), out to each side, their radius
+  eye: Object.freeze({ at: MIMIC_BODY.eye.at, out: MIMIC_BODY.eye.out, r: .2, pupil: .6 }), // the turrets: where both views put them (MIMIC_BODY.eye), their radius, the pupil's place along each (shares of it)
   tongue: Object.freeze({ r: .05, tip: .11 }),
   band: Object.freeze({ cool: 1.012, warm: 1.024, at: Object.freeze([2, 4, 6, 8]) }),
   ease: 6, blowMs: 260, deathMs: 1800, deathRoll: 1.3, deathLift: .28, hitMs: 300, shimmerSwap: .5,
   seg: Object.freeze({ full: 14, balanced: 10, low: 7 }),
 });
 const G = MIMIC_RIG, M = G.unit, HS = MIMIC_BODY.head;
-const TAIL_AT = Object.freeze([0, 3, 6, 9, 12, 15, 18, 22]); // tail bones on the tail's points
-const LIMBS = Object.freeze([["armR", "foreR", 1, "arm"], ["armL", "foreL", -1, "arm"], ["legR", "shinR", 1, "leg"], ["legL", "shinL", -1, "leg"]]);
+const TAIL_AT = Object.freeze(Array.from({ length: 14 }, (_, k) => k * 3)); // tail bones on every third of the tail's points (to its spiral's heart)
+const LIMBS = Object.freeze([["armR", "foreR", 1, "arm", "handR"], ["armL", "foreL", -1, "arm", "handL"], ["legR", "shinR", 1, "leg", "footR"], ["legL", "shinL", -1, "leg", "footL"]]);
 const SPINE_AT = Object.freeze([0, 4, 8, 12]);
 
 // ------------------------------------------------------------------------------------------------ the bind layout
 const toF = (x) => x * M, toU = (y) => -y * M;
+// The torso's half width at a section of the resting (all fours) body, in model units: the limbs' roots and splay are shares of it.
+const LIMB_SIDE = (() => { layMimicBody(0, null, 0, 0, false, false, 0); const o = {};
+  for (const kind of ["arm", "leg"]) { const C = G.limb[kind], i = C.at, top = Math.hypot(L.TOPX[i] - L.MIDX[i], L.TOPY[i] - L.MIDY[i]), bot = Math.hypot(L.BOTX[i] - L.MIDX[i], L.BOTY[i] - L.MIDY[i]), rx = (top + bot) / 2 * M * G.flat;
+    o[kind] = Object.freeze(C.side.map((k) => k * rx)); }
+  return Object.freeze(o); })();
 const BIND = (() => {
   layMimicBody(0, null, 0, 0, false, false, 0);
   const sp = SPINE_AT.map((i) => [toF(L.MIDX[i]), 0, toU(L.MIDY[i])]), out = { sp, mid: [], top: [], bot: [], n: [], tail: [], tw: [] };
@@ -39,18 +54,19 @@ const BIND = (() => {
   out.head = [toF(L.J.hx), 0, toU(L.J.hy)]; out.ha = L.J.ha;
   const hp = { x: 0, y: 0 }; L.headPt(.3, .2, hp); out.jaw = [toF(hp.x), 0, toU(hp.y)]; L.headPt(.94, .04, hp); out.mouth = [toF(hp.x), 0, toU(hp.y)];
   L.headPt(G.eye.at[0], G.eye.at[1], hp); out.eye = [toF(hp.x), 0, toU(hp.y)];
-  out.limb = {}; for (const [up, lo, sd, kind] of LIMBS) { const Q = sd > 0 ? (kind === "arm" ? L.NEAR_F : L.NEAR_H) : (kind === "arm" ? L.FAR_F : L.FAR_H), r = sd * G.side[kind] * M;
-    out.limb[up] = [toF(Q.ax), r, toU(Q.ay)]; out.limb[lo] = [toF(Q.kx), r, toU(Q.ky)]; out.limb[lo + "End"] = [toF(Q.fx), r, toU(Q.fy)]; }
+  out.limb = {}; for (const [up, lo, sd, kind, hand] of LIMBS) { const Q = sd > 0 ? (kind === "arm" ? L.NEAR_F : L.NEAR_H) : (kind === "arm" ? L.FAR_F : L.FAR_H), S = LIMB_SIDE[kind];
+    out.limb[up] = [toF(Q.ax), sd * S[0], toU(Q.ay)]; out.limb[lo] = [toF(Q.kx), sd * S[1], toU(Q.ky)]; out.limb[hand] = out.limb[lo + "End"] = [toF(Q.fx), sd * S[2], toU(Q.fy)]; }
   return out;
 })();
-// bones: root; four along the spine; the head, jaw, two eyes, the tongue's root and tip; each limb's upper and lower; eight along the tail
+// bones: root; four along the spine; the head, jaw, two eyes, the tongue's root and tip; each limb's upper, lower and foot; fourteen
+// along the tail (37 in all)
 const B0 = (() => {
   const b = [{ name: "root", parent: null, at: [0, 0, 0] }];
   SPINE_AT.forEach((_, k) => b.push({ name: "sp" + k, parent: "root", at: BIND.sp[k] }));
   b.push({ name: "head", parent: "root", at: BIND.head }, { name: "jaw", parent: "root", at: BIND.jaw });
   for (const sd of [1, -1]) b.push({ name: sd > 0 ? "eyeR" : "eyeL", parent: "root", at: [BIND.eye[0], sd * G.eye.out * M * HS, BIND.eye[2]] });
   b.push({ name: "tongue0", parent: "root", at: BIND.mouth }, { name: "tongue1", parent: "root", at: [BIND.mouth[0] + .05, 0, BIND.mouth[2]] });
-  for (const [up, lo] of LIMBS) b.push({ name: up, parent: "root", at: BIND.limb[up] }, { name: lo, parent: "root", at: BIND.limb[lo] });
+  for (const [up, lo, , , hand] of LIMBS) b.push({ name: up, parent: "root", at: BIND.limb[up] }, { name: lo, parent: "root", at: BIND.limb[lo] }, { name: hand, parent: "root", at: BIND.limb[hand] });
   TAIL_AT.forEach((i, k) => b.push({ name: "t" + k, parent: "root", at: BIND.tail[i] }));
   return b;
 })();
@@ -115,11 +131,12 @@ function buildMimic(tier) {
   // the pale flank stripe, each side
   for (const sd of [1, -1]) for (let i = 2; i < L.NS - 1; i += low ? 4 : 2) { const s0 = torsoSection(i), [ba] = spineBones(i), at = [s0.at[0], sd * s0.rx * .96, s0.at[2] - s0.rz * .25];
     B.bone(ba).color(PAL.stripe).ellipsoid({ at: loc(ba, at), F: [1, 0, 0], U: [0, sd, 0], radius: [.34 * M, .012, .05 * M], rings: 2, seg: 5 }); }
-  // the tail: one skin from the hips round its curl
-  const tail = []; for (let i = 0; i <= L.TN; i += low ? 3 : 2) tail.push({ at: BIND.tail[i], rx: BIND.tw[i], rz: BIND.tw[i], bones: tailBones(i) });
-  if (tail[tail.length - 1].at !== BIND.tail[L.TN]) tail.push({ at: BIND.tail[L.TN], rx: BIND.tw[L.TN], rz: BIND.tw[L.TN], bones: tailBones(L.TN) });
+  // the tail: one tapering tube lofted along its spiral from inside the hips to the fine point at its heart, skinned to its bones;
+  // its bands rings round the tube (so they turn with it)
+  const tail = [], tix = [-1]; for (let i = 0; i <= L.TN; i += low ? 3 : full && i >= G.tailFine * L.TN ? 1 : 2) { tail.push({ at: BIND.tail[i], rx: BIND.tw[i], rz: BIND.tw[i], bones: tailBones(i) }); tix.push(i); } // finer where the coil tightens
+  if (tail[tail.length - 1].at !== BIND.tail[L.TN]) { tail.push({ at: BIND.tail[L.TN], rx: BIND.tw[L.TN], rz: BIND.tw[L.TN], bones: tailBones(L.TN) }); tix.push(L.TN); }
   tail.unshift({ at: BIND.mid[1], rx: torso[1].rx * .9, rz: torso[1].rz * .8, bones: ["sp0", "sp0", 0] });
-  B.color(PAL.skin).loft({ seg: Math.max(6, seg - 4), minSeg: 5, up: [0, 1, 0], sections: tail, caps: true, tone: (i) => (i % 3 === 1 ? PAL.dark : PAL.skin) });
+  B.color(PAL.skin).loft({ seg: Math.max(6, seg - 4), minSeg: 5, up: [0, 1, 0], sections: tail, caps: true, tone: (i) => (tix[i] >= 0 && (tix[i] + 1) % G.tailBand < G.tailBand / 2 ? PAL.dark : PAL.skin) }); // its bands: every G.tailBand points along the tube
   // the head: a long skull under its casque, the snout, the lower jaw, the mouth line
   const H = (p) => loc("head", [hd[0] + p[0] * Math.cos(BIND.ha) + p[2] * Math.sin(BIND.ha), p[1], hd[2] - p[0] * Math.sin(BIND.ha) + p[2] * Math.cos(BIND.ha)]), hs = M * HS;
   B.bone("head").color(PAL.skin).ellipsoid({ at: H([.28 * hs, 0, .05 * hs]), radius: [.62 * hs, .27 * hs, .32 * hs], rings: low ? 4 : 6, seg: low ? 8 : 14 });
@@ -134,12 +151,22 @@ function buildMimic(tier) {
   for (const sd of [1, -1]) { const e = sd > 0 ? "eyeR" : "eyeL", r = G.eye.r * hs;
     B.bone(e).color(PAL.skin).lathe({ at: [-r * .55, 0, 0], F: [1, 0, 0], rings: [[0, r * .8], [r * .35, r], [r * .8, r * .82], [r * 1.05, r * .5], [r * 1.12, 0]], seg: low ? 7 : 11, caps: false });
     if (!low) B.color(PAL.dark).lathe({ at: [r * .2, 0, 0], F: [1, 0, 0], rings: [[0, r * 1.01], [r * .06, r * 1.01]], seg: 11, caps: false });
-    B.color(PAL.pupil, E_EYE).ellipsoid({ at: [r * .56, 0, 0], radius: [r * .08, r * .26, r * .26], rings: 2, seg: low ? 5 : 8 }); }
-  // the limbs: one skin each, shoulder to wrist (hip to ankle), with a clasping foot (two toe bundles) or, upright, a fist
-  for (const [up, lo, sd, kind] of LIMBS) { const a = BIND.limb[up], k = BIND.limb[lo], f = BIND.limb[lo + "End"], w1 = (kind === "arm" ? .15 : .17) * M, w2 = (kind === "arm" ? .115 : .125) * M;
-    B.color(PAL.skin).loft({ seg: Math.max(6, seg - 4), minSeg: 5, up: [0, 1, 0], caps: true, sections: [{ at: a, rx: w1 * 1.2, rz: w1 * 1.2, bones: [up, up, 0] }, { at: k, rx: w1, rz: w1, bones: [up, lo, .5] }, { at: f, rx: w2, rz: w2, bones: [lo, lo, 0] }] });
-    for (const t of [1, -1]) B.bone(lo).color(PAL.skin).ellipsoid({ at: loc(lo, [f[0] + t * .09 * M, f[1], f[2] - .03 * M]), F: [t, 0, -.3], radius: [.1 * M, .06 * M, .05 * M], rings: 2, seg: low ? 5 : 7 });
-    if (kind === "arm") B.color(PAL.skin).ellipsoid({ at: loc(lo, f), radius: [.13 * M, .12 * M, .13 * M], rings: low ? 3 : 4, seg: low ? 6 : 8 }); }
+    B.color(PAL.pupil, E_EYE).ellipsoid({ at: [r * (G.eye.pupil - .04), 0, 0], radius: [r * .08, r * .26, r * .26], rings: 2, seg: low ? 5 : 8 }); }
+  // the limbs: one skin each, from inside the body (on its spine bone) through the shoulder or hip (blended from the spine into the
+  // limb), the upper limb, the elbow or knee, the forearm's or shin's swell, to the wrist; then the grasping foot on its own bone
+  const F_ = G.foot, lim = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
+  for (const [up, lo, sd, kind, hand] of LIMBS) { const C = G.limb[kind], R = C.r.map((x) => x * M), a = BIND.limb[up], k = BIND.limb[lo], f = BIND.limb[hand];
+    const [s0, s1, sw] = spineBones(C.at), m = BIND.mid[C.at], inside = [m[0] + (a[0] - m[0]) * .2, sd * LIMB_SIDE[kind][0] * .15, m[2] + (a[2] - m[2]) * .2], wr = [f[0], f[1], f[2] + F_.lift * M];
+    const deep = { at: inside, rx: R[0], rz: R[0] * 1.1, bones: [s0, s1, sw] }, sh = { at: lim(inside, a, .78), rx: R[1], rz: R[1] * 1.12, bones: [s0, up, .55] };
+    B.color(PAL.skin).loft({ seg: Math.max(7, seg - 3), minSeg: 6, up: [1, 0, 0], caps: true, tone: (i, kk, st) => (i <= 1 && st > .4 ? PAL.dark : PAL.skin), sections: [
+      deep, sh, { at: lim(a, k, .45), rx: R[2], rz: R[2], bones: [up, up, 0] }, { at: k, rx: R[3], rz: R[3] * 1.1, bones: [up, lo, .5] },
+      { at: lim(k, wr, .4), rx: R[4], rz: R[4], bones: [lo, lo, 0] }, { at: lim(k, wr, .9), rx: R[5], rz: R[5], bones: [lo, hand, .3] }, { at: wr, rx: R[5] * .92, rz: R[5] * .92, bones: [lo, hand, .7] }] });
+    // the foot: two toe bundles (two toes one way, three the other), splayed fore and aft from the wrist and gripping the ground; a
+    // claw at each tip. Standing, its hand bone draws them in to a fist.
+    for (const [reach, r0, r1] of F_.bundles) { const dir = Math.sign(reach), tip = [f[0] + reach * M, f[1], f[2] + .015 * M], mid = [f[0] + reach * .5 * M, f[1], f[2] + F_.arch * M];
+      B.color(PAL.skin).loft({ seg: low ? 5 : 7, minSeg: 5, up: [0, 1, 0], caps: false, tone: (i) => (i >= 2 ? PAL.dark : PAL.skin), sections: [
+        { at: wr, rx: r0 * M * .9, rz: r0 * M, bones: [hand, hand, 0] }, { at: mid, rx: r1 * M * 1.15, rz: r1 * M * .8, bones: [hand, hand, 0] },
+        { at: tip, rx: r1 * M * .55, rz: r1 * M * .45, bones: [hand, hand, 0] }, { at: [tip[0] + dir * .06 * M, tip[1], tip[2] - .01 * M], rx: 0, rz: 0, bones: [hand, hand, 0] }] }); } }
   // the tongue: a pink lash between its two bones, a sticky tip
   B.color(PAL.tongue).loft({ seg: 6, minSeg: 5, up: [0, 0, 1], caps: false, sections: [{ at: BIND.mouth, rx: G.tongue.r * M, rz: G.tongue.r * M, bones: ["tongue0", "tongue0", 0] }, { at: [BIND.mouth[0] + .05, 0, BIND.mouth[2]], rx: G.tongue.r * M, rz: G.tongue.r * M, bones: ["tongue1", "tongue1", 0] }] });
   B.bone("tongue1").color(PAL.tongueTip).ellipsoid({ at: [0, 0, 0], radius: [G.tongue.tip * M, G.tongue.tip * M, G.tongue.tip * M], rings: 3, seg: 6 });
@@ -178,12 +205,12 @@ function formProxy(e, id) {
 export function createMimicTrack() {
   return {
     pose: createPose(MIMIC_SKELETON), forms: {},
-    st: 0, heat: 0, open: 0, phase: 0, yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, deathAt: null, blowN: 0, blowAt: -1e9, lx: NaN, ly: NaN,
+    st: 0, heat: 0, open: 0, phase: 0, curl: NaN, yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, deathAt: null, blowN: 0, blowAt: -1e9, lx: NaN, ly: NaN,
     frame: { kind: "mimicEye", tier: "full", mesh: null, skin: null, boneCount: MIMIC_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(4), phase: "", contact: 0, cloud: false },
   };
 }
-const EYE = { a: 0, pitch: 0 }, HP = { x: 0, y: 0 };
+const EYE = { a: 0, pitch: 0 }, HP = { x: 0, y: 0 }, PUPIL = [0, 0, 0];
 export const mimicPoseName = (e) => e?.dead ? "dead" : e?.mimicForm ? "form" : e?.mimicPose || (Number(e?.mimicStand) > .5 ? "stand" : "prowl");
 export function sampleMimic(tr, e, env) {
   const form = shownForm(e);
@@ -205,7 +232,8 @@ export function sampleMimic(tr, e, env) {
   const moving = !dead && !reduce && dt > 0 && mv / dt > .35; if (moving) tr.phase += dt * (4 + mv / dt * 2.2);
   if (!dead && Number.isFinite(tr.hp) && e.hp < tr.hp) tr.hitAt = now; tr.hp = e.hp;
   const hitT = (now - tr.hitAt) / 1000, hit = hitT < G.hitMs / 1000 ? kick(hitT, 14, 9) : 0, sink = dead ? .08 * Math.min(1, death * 3) : 0;
-  layMimicBody(tr.st, pose, blowK, tr.phase, moving, dead, t);
+  tr.curl = mimicTailEase(tr.curl, pose, dead, e.mimicTail === "tail", dt, first || reduce); // the tail winds and unwinds, never jumps
+  layMimicBody(tr.st, pose, blowK, tr.phase, moving, dead, t, tr.curl);
   const fall = dead ? Math.min(1, death * 2.5) : 0, roll = fall * fall * G.deathRoll; // it keels onto its side
   resetPose(P); setEuler(P, BI.root, yaw, 0, roll); P.scl[BI.root] = S; resolveBone(P, BI.root, env.x, env.y, env.z - sink * S + Math.sin(roll) * G.deathLift * S);
   // the spine
@@ -220,13 +248,25 @@ export function sampleMimic(tr, e, env) {
   for (let i = 0; i < 2; i++) { mimicEyeAim(e, i, t, EYE); const rel = EYE.a - yaw, side = i === 0 ? -1 : 1; // eye 0 on its left
     frameOf(Math.cos(rel), Math.sin(rel), EYE.pitch * .6, -Math.sin(rel), Math.cos(rel), 0, LF); // f along the look, r level beside it
     const b = side > 0 ? BI.eyeR : BI.eyeL; place(P, b, toF(HP.x), side * G.eye.out * M * HS, toU(HP.y)); resolveBone(P, b); }
+  // where its pupils are this frame (presentation only, never saved): each beam stands up from there (drawMimicCloseFx)
+  { let cv = e.mimicEyeCV; if (!cv) { cv = { x: new Float64Array(2), y: new Float64Array(2), z: new Float64Array(2), gz: 0, at: -1 }; Object.defineProperty(e, "mimicEyeCV", { value: cv, enumerable: false, configurable: true, writable: true }); }
+    for (let i = 0; i < 2; i++) { boneLocalToWorld(P, i ? "eyeR" : "eyeL", G.eye.r * M * HS * G.eye.pupil, 0, 0, PUPIL); cv.x[i] = PUPIL[0]; cv.y[i] = PUPIL[1]; cv.z[i] = PUPIL[2]; }
+    cv.gz = env.z; cv.at = now; }
   // the limbs: upper from root to joint, lower from joint to the hand or foot
-  for (const [up, lo, sd, kind] of LIMBS) { const Q = sd > 0 ? (kind === "arm" ? L.NEAR_F : L.NEAR_H) : (kind === "arm" ? L.FAR_F : L.FAR_H), r = sd * G.side[kind] * M;
-    frameOf((Q.kx - Q.ax) * M, 0, -(Q.ky - Q.ay) * M, 0, 1, 0, LF); place(P, BI[up], toF(Q.ax), r, toU(Q.ay)); resolveBone(P, BI[up]);
-    frameOf((Q.fx - Q.kx) * M, 0, -(Q.fy - Q.ky) * M, 0, 1, 0, LF); place(P, BI[lo], toF(Q.kx), r, toU(Q.ky)); resolveBone(P, BI[lo]); }
+  // the limbs: upper from the shoulder (hip) to the elbow (knee), lower on to the wrist (ankle), each splayed as its bind; the foot on
+  // its own bone, level on the ground (its toes grip it whatever the shin does), along the shin when lifted (a kick), and drawn in to
+  // a fist when it stands and fights
+  for (const [up, lo, sd, kind, hand] of LIMBS) { const Q = sd > 0 ? (kind === "arm" ? L.NEAR_F : L.NEAR_H) : (kind === "arm" ? L.FAR_F : L.FAR_H), S = LIMB_SIDE[kind];
+    frameOf((Q.kx - Q.ax) * M, sd * (S[1] - S[0]), -(Q.ky - Q.ay) * M, 0, 1, 0, LF); place(P, BI[up], toF(Q.ax), sd * S[0], toU(Q.ay)); resolveBone(P, BI[up]);
+    frameOf((Q.fx - Q.kx) * M, sd * (S[2] - S[1]), -(Q.fy - Q.ky) * M, 0, 1, 0, LF); place(P, BI[lo], toF(Q.kx), sd * S[1], toU(Q.ky)); resolveBone(P, BI[lo]);
+    const fist = kind === "arm" && L.SIL.fist, grounded = Q.fy > -G.foot.lifted;
+    if (fist || !grounded) frameOf((Q.fx - Q.kx) * M, sd * (S[2] - S[1]), -(Q.fy - Q.ky) * M, 0, 1, 0, LF); else frameOf(1, 0, 0, 0, 1, 0, LF);
+    place(P, BI[hand], toF(Q.fx), sd * S[2], toU(Q.fy)); P.scl[BI[hand]] = fist ? G.foot.fist : 1; resolveBone(P, BI[hand]); }
   // the tail
-  for (let k = 0; k < TAIL_AT.length; k++) { const i = TAIL_AT[k], j = Math.min(L.TN, i + 3), a = j > i ? i : i - 3;
-    frameOf((L.TLX[j] - L.TLX[a]) * M, 0, -(L.TLY[j] - L.TLY[a]) * M, 0, 1, 0, LF); place(P, BI["t" + k], toF(L.TLX[i]), 0, toU(L.TLY[i])); resolveBone(P, BI["t" + k]); }
+  // the tail: each bone on its point of the laid spiral, along it; swung round by the whip (TLZ its side), its level turned with it
+  { const wc = Math.cos(L.SIL.whip), ws = Math.sin(L.SIL.whip);
+    for (let k = 0; k < TAIL_AT.length; k++) { const i = TAIL_AT[k], j = Math.min(L.TN, i + 3), a = j > i ? i : i - 3;
+      frameOf((L.TLX[j] - L.TLX[a]) * M, (L.TLZ[j] - L.TLZ[a]) * M, -(L.TLY[j] - L.TLY[a]) * M, ws, wc, 0, LF); place(P, BI["t" + k], toF(L.TLX[i]), L.TLZ[i] * M, toU(L.TLY[i])); resolveBone(P, BI["t" + k]); } }
   // the tongue: from the mouth along its aim (in the root's frame), out as far as the pose sends it
   { L.headPt(.94, .04, HP); const tk = dead ? 0 : clamp01(Number(e.mimicTongue) || 0), ta = e.mimicTongueAim, grab = pose === "grab" || pose === "hold";
     const reach = tk * (grab ? 4.6 : 6.5) / S, ax = ta ? ta.x * Math.cos(yaw) + ta.y * Math.sin(yaw) : 1, ay = ta ? -ta.x * Math.sin(yaw) + ta.y * Math.cos(yaw) : 0, mx = toF(HP.x), mz = toU(HP.y);
@@ -243,3 +283,28 @@ export function sampleMimic(tr, e, env) {
   return F;
 }
 export const mimicBone = (tr, name) => { const i = BI[name]; return [tr.pose.wp[i * 3], tr.pose.wp[i * 3 + 1], tr.pose.wp[i * 3 + 2]]; };
+
+// ------------------------------------------------------------------------------------------------ what stands above the floor
+// Its eye beams, the upheaval's flying pieces and its copied bolts, drawn with the scene's camera-facing cards (close-view.ts `card`:
+// kind 11 an added glow of the colour given, depth-tested against the bodies, so the far eye's beam passes behind its head and the
+// near eye's in front; kind 0 a dark disc). The floor's part (the sweeps, the marks, the broken ground) comes with the standard view's
+// capture (drawMimicGround). Bounded by its pools (MIMIC.caps) and MIMIC_CARDS; nothing allocated.
+// `card(X, Y, z0, z1, halfWidth, kind, alpha, colour, light, absolute)`.
+export const MIMIC_CARDS = Object.freeze({ beamCards: 40, beamW: .1, beamGrow: .06, glow: 0xff4a78, core: 0xfff0f4, flare: .2, debris: .3, debrisZ: .1, bolt: .14, boltTrail: 3, shot: 0xffd27a, spell: 0xc68cff, live: 250 });
+export function drawMimicCloseFx(enemies, card, reduce = false, now = 0) {
+  const Cd = MIMIC_CARDS, t = reduce ? 0 : now / 1000;
+  for (const e of enemies || []) {
+    if (e.kind !== "mimicEye" || e.dead) continue; const F = e.mimicFx; if (!F) continue;
+    const cv = e.mimicEyeCV, live = !!cv && Math.abs(now - cv.at) < Cd.live, flick = reduce ? 1 : .9 + .1 * Math.sin(t * 40);
+    for (let i = 0; i < F.beams.length; i++) { const b = F.beams[i]; if (!b.on) continue; // one column from its pupil to the end of its line
+      const ex = b.x + Math.cos(b.a) * b.len + .5, ey = b.y + Math.sin(b.a) * b.len + .62, sx = live ? cv.x[i] : b.x + .5, sy = live ? cv.y[i] : b.y + .62;
+      const gz = live ? cv.gz : 0, sz = live ? cv.z[i] : gz + (Number(b.z) || 1), n = Cd.beamCards, step = Math.hypot(ex - sx, ey - sy) / n, dz = Math.abs(sz - gz) / n;
+      for (let k = 0; k <= n; k++) { const u = k / n, x = sx + (ex - sx) * u, y = sy + (ey - sy) * u, z = sz + (gz + .15 - sz) * u, w = (Cd.beamW + Cd.beamGrow * u) * flick, gap = dz * 1.2 + step * .5;
+        card(x, y, z - w - gap, z + w + gap, Math.max(w * 1.6, step * .8), 11, .42, Cd.glow, 0, true); card(x, y, z - w * .4 - gap, z + w * .4 + gap, Math.max(w * .5, step * .6), 11, .85, Cd.core, 0, true); } // overlapping: one unbroken beam
+      card(sx, sy, sz - Cd.flare, sz + Cd.flare, Cd.flare * 1.2, 11, .9, Cd.core, 0, true); // the flare at its pupil
+      card(ex, ey, gz, gz + .5, .4, 11, .5, Cd.glow, 0, true); } // where it strikes
+    for (const d of F.debris) { if (!d.on) continue; const z = Cd.debrisZ + (Number(d.lift) || 0); card(d.x + .5, d.y + .62, z - Cd.debris, z + Cd.debris, Cd.debris, 0, .95, 0, 0); }
+    for (const q of F.bolts) { if (!q.on) continue; const m = Math.hypot(q.vx, q.vy) || 1, dx = q.vx / m, dy = q.vy / m, c = q.magic ? Cd.spell : Cd.shot, z = .55;
+      for (let j = 0; j <= Cd.boltTrail; j++) { const k = 1 - j / (Cd.boltTrail + 1), r = Cd.bolt * k; card(q.x + .5 - dx * j * .2, q.y + .62 - dy * j * .2, z - r, z + r, r, 11, .9 * k, c, 0); } }
+  }
+}

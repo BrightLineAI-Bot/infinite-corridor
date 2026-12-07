@@ -6,12 +6,12 @@
 // drawMimicGround: the eye beams (and the sweep each will make, through the windup), the upheaval's pieces and broken ground, the
 // copied bolts and bursts. Pure drawing: it reads the beast's fields and pools and never changes them. Allocation-free per frame but
 // for colour strings (cached, bounded) and a per-beast memory made once.
-import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading } from "./mimic-eye.ts";
+import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicEyeSpot } from "./mimic-eye.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
 import { drawPackMonster } from "./monster-render.ts";
 import { drawStalker } from "./stalker-render.ts";
 import { STALKER } from "./stalker.ts";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.ts";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.ts";
 export { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody }; // the layout lives in mimic-eye-body.ts (a leaf); kept here for its readers
 
 const TAU = Math.PI * 2;
@@ -30,7 +30,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (x) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
 // Each beast's drawing memory (made once): its last spot (its gait), its blow's start, its colour's warmth, the form it left.
 const MEM = new WeakMap();
-function memOf(e) { let m = MEM.get(e); if (!m) { m = { x: e.x, y: e.y, phase: 0, speed: 0, at: -1, blowN: 0, blowAt: -1e9, heat: 0, form: null, lastForm: null, proxy: null, proxyKind: null }; MEM.set(e, m); } return m; }
+function memOf(e) { let m = MEM.get(e); if (!m) { m = { x: e.x, y: e.y, phase: 0, speed: 0, at: -1, blowN: 0, blowAt: -1e9, heat: 0, form: null, lastForm: null, proxy: null, proxyKind: null, curl: NaN }; MEM.set(e, m); } return m; }
 
 // ---------------------------------------------------------------- tracing (pass 0: outline, 1: fill, 2: the shimmer)
 function torsoPath(ctx, U) {
@@ -56,10 +56,43 @@ function neckPath(ctx, U) { // a thick join from the shoulders into the head
   const i = NS, j = NS - 2; ctx.beginPath(); ctx.moveTo(TOPX[j] * U, TOPY[j] * U); headPt(-.5, -.3, PT); ctx.quadraticCurveTo(TOPX[i] * U, TOPY[i] * U, PT.x * U, PT.y * U);
   headPt(-.1, .3, PT2); ctx.lineTo(PT2.x * U, PT2.y * U); ctx.quadraticCurveTo(BOTX[i] * U, BOTY[i] * U, BOTX[j] * U, BOTY[j] * U); ctx.closePath();
 }
-function tailStroke(ctx, U, extra, color) {
-  ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (let i = 0; i < TN; i++) { ctx.lineWidth = Math.max(1, (TLW[i] * 2 + extra) * U); ctx.beginPath(); ctx.moveTo(TLX[i] * U, TLY[i] * U); ctx.lineTo(TLX[i + 1] * U, TLY[i + 1] * U); ctx.stroke(); }
+// The tail as one tube (Tim, 2026-12-07): its two edges laid off the spine by the half width (TLW) along each point's normal, then
+// traced as one smooth closed outline (midpoint quadratics) with a round point at the tip, so it reads as a single tapering body
+// winding into its coil, never a chain of round segments. A whipped tail's depth (TLZ) is squashed into the height.
+const TEX = new Float32Array((TN + 1) * 4), TSY = new Float32Array(TN + 1);
+function layTailEdges(U, inset) {
+  const q = B.tail.squash;
+  for (let i = 0; i <= TN; i++) TSY[i] = TLY[i] + TLZ[i] * q;
+  for (let i = 0; i <= TN; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(TN, i + 1), dx = TLX[b] - TLX[a], dy = TSY[b] - TSY[a], m = Math.hypot(dx, dy) || 1, w = TLW[i] * inset;
+    TEX[i * 4] = (TLX[i] - dy / m * w) * U; TEX[i * 4 + 1] = (TSY[i] + dx / m * w) * U; TEX[i * 4 + 2] = (TLX[i] + dy / m * w) * U; TEX[i * 4 + 3] = (TSY[i] - dx / m * w) * U;
+  }
 }
+function tailPath(ctx, U, inset) {
+  layTailEdges(U, inset); ctx.beginPath(); ctx.moveTo(TEX[0], TEX[1]);
+  for (let i = 1; i < TN; i++) ctx.quadraticCurveTo(TEX[i * 4], TEX[i * 4 + 1], (TEX[i * 4] + TEX[i * 4 + 4]) / 2, (TEX[i * 4 + 1] + TEX[i * 4 + 5]) / 2);
+  const n = TN * 4; ctx.lineTo(TEX[n], TEX[n + 1]);
+  { const dx = TLX[TN] - TLX[TN - 1], dy = TSY[TN] - TSY[TN - 1], m = Math.hypot(dx, dy) || 1, w = TLW[TN] * 2; // the round point
+    ctx.quadraticCurveTo((TLX[TN] + dx / m * w) * U, (TSY[TN] + dy / m * w) * U, TEX[n + 2], TEX[n + 3]); }
+  for (let i = TN - 1; i > 0; i--) ctx.quadraticCurveTo(TEX[i * 4 + 2], TEX[i * 4 + 3], (TEX[i * 4 + 2] + TEX[i * 4 - 2]) / 2, (TEX[i * 4 + 3] + TEX[i * 4 - 1]) / 2);
+  ctx.lineTo(TEX[2], TEX[3]); // left open at the hip: its outline never draws a seam across the root (fill closes it)
+}
+function tailStroke(ctx, U, extra, color) {
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineJoin = "round"; tailPath(ctx, U, 1); ctx.fill();
+  if (extra > 0) { ctx.lineWidth = extra * U; ctx.stroke(); }
+}
+// Its bands: short stretches of the tube between two cross-sections (so each band lies across the tube wherever it turns), inset
+// from the edge so the outline stays whole.
+function tailBands(ctx, U, bandC) {
+  layTailEdges(U, .9); const step = B.tail.band;
+  for (let i = step[0]; i + step[1] <= TN - 2; i += step[2]) {
+    const j = i + step[1]; ctx.fillStyle = bandC(NS + i / 3); ctx.beginPath(); ctx.moveTo(TEX[i * 4], TEX[i * 4 + 1]);
+    for (let k = i + 1; k <= j; k++) ctx.lineTo(TEX[k * 4], TEX[k * 4 + 1]);
+    for (let k = j; k >= i; k--) ctx.lineTo(TEX[k * 4 + 2], TEX[k * 4 + 3]);
+    ctx.closePath(); ctx.fill();
+  }
+}
+const tailInFront = () => TLZ[TN >> 1] > B.tail.front;
 function limbStroke(ctx, U, L, w1, w2, extra, color, foot) {
   ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.lineWidth = (w1 + extra) * U; ctx.beginPath(); ctx.moveTo(L.ax * U, L.ay * U); ctx.lineTo(L.kx * U, L.ky * U); ctx.stroke();
@@ -72,7 +105,7 @@ function limbStroke(ctx, U, L, w1, w2, extra, color, foot) {
 }
 
 // ---------------------------------------------------------------- the body
-const EYE = { a: 0, pitch: 0 };
+const EYE = { a: 0, pitch: 0 }, PUP = { x: 0, y: 0 }; // PUP: the last eye's pupil (its beam leaves from there)
 function drawEye(ctx, U, e, i, tSec, near, cx, cy, r, skin, laserK, quiet) {
   mimicEyeAim(e, i, quiet ? 0 : tSec, EYE);
   const h = mimicHeading(e), rel = EYE.a - Math.atan2(h.y, h.x), out = i === 0 ? -1 : 1, lat = Math.sin(rel) * out * (near ? 1 : -1);
@@ -82,14 +115,14 @@ function drawEye(ctx, U, e, i, tSec, near, cx, cy, r, skin, laserK, quiet) {
   ctx.strokeStyle = A.eyeRing; ctx.lineWidth = Math.max(1, r * .12);
   const px = fwd * r * .5 * (1 - .35 * Math.max(0, lat)), py = -EYE.pitch * r * .45;
   for (let k = 1; k <= 2; k++) { const f = 1 - k * .3; ctx.beginPath(); ctx.ellipse(cx + px * (1 - f) * .9, cy + py * (1 - f) * .9, r * f, r * f * (.8 + .2 * Math.max(0, lat)), 0, 0, TAU); ctx.stroke(); }
-  const pr = r * (.17 + .13 * Math.max(0, lat)) * (near ? 1 : .8);
+  const pr = r * (.17 + .13 * Math.max(0, lat)) * (near ? 1 : .8); PUP.x = cx + px; PUP.y = cy + py;
   if (laserK > 0) { ctx.fillStyle = A.laserGlow + (.25 + .45 * laserK) + ")"; ctx.beginPath(); ctx.arc(cx + px, cy + py, pr * (2 + 2 * laserK), 0, TAU); ctx.fill(); }
   ctx.fillStyle = laserK > .5 ? A.laser : A.pupil; ctx.beginPath(); ctx.arc(cx + px, cy + py, pr, 0, TAU); ctx.fill();
   ctx.fillStyle = laserK > .5 ? A.laserCore : A.glint; ctx.beginPath(); ctx.arc(cx + px - pr * .3, cy + py - pr * .35, pr * .35, 0, TAU); ctx.fill();
 }
 // One pass over the silhouette: the tail, torso, neck, head and near limbs, in `color` widened by `extra` (the outline) or not.
 function silhouette(ctx, U, extra, color, bandsFn) {
-  tailStroke(ctx, U, extra, color);
+  if (!tailInFront()) tailStroke(ctx, U, extra, color);
   limbStroke(ctx, U, NEAR_H, .3, .22, extra, color, true);
   ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = extra * U; ctx.lineJoin = "round";
   torsoPath(ctx, U); ctx.fill(); if (extra > 0) ctx.stroke();
@@ -99,6 +132,20 @@ function silhouette(ctx, U, extra, color, bandsFn) {
   if (bandsFn) bandsFn();
 }
 
+// Eye i's beam, from its pupil (PUP, just drawn; the body's frame: translated to its feet, flipped to its facing) to the beam's far
+// end on the ground (the beam's own line: from mimicEyeSpot along its angle as far as walls let it). The far eye's beam is drawn
+// before the body (it passes behind the head), the near eye's after (in front of it): Tim, 2026-12-07.
+function drawBeam(ctx, e, i, s, face, tSec, quiet, alpha) {
+  const b = e.mimicFx?.beams?.[i]; if (!b || !b.on) return;
+  const ex = (b.x - e.x + Math.cos(b.a) * b.len) * s * face, ey = (b.y - e.y + Math.sin(b.a) * b.len + .6 - A.feet) * s, keep = ctx.globalAlpha;
+  ctx.globalAlpha = alpha; ctx.lineCap = "round";
+  ctx.strokeStyle = A.laserGlow + ".28)"; ctx.lineWidth = Math.max(6, MIMIC.laser.width * 3.2 * s); ctx.beginPath(); ctx.moveTo(PUP.x, PUP.y); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.strokeStyle = A.laser; ctx.lineWidth = Math.max(3, MIMIC.laser.width * 1.4 * s * (quiet ? 1 : .85 + .15 * Math.sin(tSec * 40))); ctx.stroke();
+  ctx.strokeStyle = A.laserCore; ctx.lineWidth = Math.max(1.5, MIMIC.laser.width * .5 * s); ctx.stroke();
+  ctx.fillStyle = A.laserGlow + ".5)"; ctx.beginPath(); ctx.arc(ex, ey, s * .35, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.laserCore; ctx.beginPath(); ctx.arc(PUP.x, PUP.y, Math.max(1.5, MIMIC.laser.width * .4 * s), 0, TAU); ctx.fill(); // the flare at its pupil
+  ctx.globalAlpha = keep;
+}
 export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1, dead = false, hues = null } = {}) {
   const m = memOf(e), tSec = reduce ? 0 : now / 1000, U = s * (Number(e.scale) || 1.3) * A.unit, face = (e.facingX || 1) >= 0 ? 1 : -1;
   const dtm = m.at >= 0 ? Math.max(0, Math.min(.25, (now - m.at) / 1000)) : 0; m.at = now;
@@ -108,7 +155,8 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   if ((Number(e.mimicBlow) || 0) !== m.blowN) { m.blowN = Number(e.mimicBlow) || 0; m.blowAt = now; }
   const blowK = clamp01((now - m.blowAt) / 260), fighting = !!pose && pose !== "recover";
   m.heat = lerp(m.heat, fighting ? 1 : 0, Math.min(1, dtm * A.warmRate * .5));
-  layMimicBody(st, pose, blowK, m.phase, moving, dead, reduce ? 0 : tSec);
+  m.curl = mimicTailEase(m.curl, pose, dead, e.mimicTail === "tail", dtm, reduce); // the tail winds and unwinds, never jumps
+  layMimicBody(st, pose, blowK, m.phase, moving, dead, reduce ? 0 : tSec, m.curl);
   // its colours: a drift, a ripple along it, warming as it fights; washed out to a shimmer by its cloak, greyed in death
   const cloak = clamp01(Number(e.mimicCloak) || 0), baseH = A.hue + A.drift * Math.sin(tSec * A.driftRate + (e.id ? String(e.id).length : 0)) + (A.warm - A.hue) * m.heat;
   const gs = dead ? .25 : 1 - cloak * .6, skin = hsl(baseH, A.skin[0] * gs, A.skin[1]), far = hsl(baseH, A.far[0] * gs, A.far[1]);
@@ -129,6 +177,7 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   const laserK = pose === "laser" ? 1 : pose === "laserWind" ? .4 + .3 * Math.sin(tSec * 18) : 0, quiet = reduce;
   const nearI = face > 0 ? 1 : 0;
   drawEye(ctx, U, e, 1 - nearI, tSec, false, fx, fy, fr, far, laserK, quiet);
+  drawBeam(ctx, e, 1 - nearI, s, face, tSec, quiet, alpha); // the far beam, behind the head and body
   // the silhouette: one outline pass, one fill pass
   silhouette(ctx, U, A.outlineK * 2, A.outline, null);
   silhouette(ctx, U, 0, skin, null);
@@ -140,9 +189,9 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   ctx.fillStyle = hsl(baseH + 10, A.belly[0] * gs, A.belly[1]); ctx.beginPath(); ctx.moveTo(BOTX[0] * U, BOTY[0] * U);
   for (let i = 0; i <= NS; i++) ctx.lineTo(lerp(BOTX[i], MIDX[i], .18) * U, lerp(BOTY[i], MIDY[i], .18) * U); for (let i = NS; i >= 0; i--) ctx.lineTo(BOTX[i] * U, BOTY[i] * U); ctx.fill();
   ctx.restore();
-  // the tail's bands
-  ctx.lineCap = "butt"; for (let i = 2; i < TN - 1; i += 3) { ctx.strokeStyle = bandC(NS + i / 2); ctx.lineWidth = Math.max(1, TLW[i] * 2 * U * .92); ctx.beginPath(); ctx.moveTo(TLX[i] * U, TLY[i] * U); ctx.lineTo(TLX[i + 1] * U, TLY[i + 1] * U); ctx.stroke(); }
-  ctx.lineCap = "round";
+  // the tail (swung round in front of it by the whip: over the body, its own outline then fill) and its bands
+  if (tailInFront()) { tailStroke(ctx, U, A.outlineK * 2, A.outline); tailStroke(ctx, U, 0, skin); }
+  tailBands(ctx, U, bandC);
   // the casque: a ridge line and its rim; the mouth line; the nostril
   ctx.save(); headPath(ctx, U, SIL.gape); ctx.clip();
   ctx.fillStyle = hsl(baseH + 25, A.casque[0] * gs, A.casque[1] - 8); ctx.beginPath(); headPt(-.66, -.82, PT); ctx.moveTo(PT.x * U, PT.y * U); headPt(-.34, -.66, PT); ctx.lineTo(PT.x * U, PT.y * U);
@@ -162,6 +211,7 @@ export function drawMimicBody(ctx, e, s, now, X, Y, { reduce = false, alpha = 1,
   if (pose === "spin") { ctx.strokeStyle = A.shimmer + ".55)"; ctx.lineWidth = Math.max(1, .06 * U); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(MIDX[0] * U, MIDY[0] * U + .1 * U, (2.2 + k * .25) * U, (.55 + k * .08) * U, 0, Math.PI * (.85 + k * .05), Math.PI * (1.7 - k * .1)); ctx.stroke(); } }
   // the near eye, on top
   headPt(.2, -.14, PT); drawEye(ctx, U, e, nearI, tSec, true, PT.x * U, PT.y * U, .27 * U * B.head, skin, laserK, quiet);
+  drawBeam(ctx, e, nearI, s, face, tSec, quiet, alpha); // the near beam, over it
   ctx.restore();
   if (hues) { hues.skin = skin; hues.base = baseH; }
   return { U, face };
@@ -220,7 +270,7 @@ export function drawMimicEye(ctx, e, s, now, ox = 0, oy = 0, presentation = null
     const tk = clamp01(Number(e.mimicTongue) || 0), aim = e.mimicTongueAim;
     if (tk > 0 && aim && !e.dead) { const grab = e.mimicPose === "grab" || e.mimicPose === "hold", reach = (grab ? MIMIC.grab.reach : MIMIC.tongue.reach) * tk * s;
       const useTail = grab && e.mimicTail === "tail"; let x0, y0;
-      if (useTail) { x0 = X + TLX[4] * U * face; y0 = Y + TLY[4] * U; } else { mouthAt(X, Y, U, face, PT); x0 = PT.x; y0 = PT.y; }
+      if (useTail) { const q = TN >> 2; x0 = X + TLX[q] * U * face; y0 = Y + (TLY[q] + TLZ[q] * B.tail.squash) * U; } else { mouthAt(X, Y, U, face, PT); x0 = PT.x; y0 = PT.y; }
       const x1 = x0 + aim.x * reach, y1 = y0 + aim.y * reach * .9, mx = (x0 + x1) / 2 - aim.y * .2 * s * (1 - tk), my = (y0 + y1) / 2 + aim.x * .2 * s * (1 - tk);
       ctx.globalAlpha = fade * (1 - cloak * .8); ctx.lineCap = "round";
       ctx.strokeStyle = useTail ? A.outline : A.tongueEdge; ctx.lineWidth = Math.max(3, (useTail ? .26 : .17) * U); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
@@ -236,7 +286,7 @@ export function drawMimicEye(ctx, e, s, now, ox = 0, oy = 0, presentation = null
 }
 
 // ---------------------------------------------------------------- its ground
-const gx = (x, s) => (x + .5) * s, gy = (y, s) => (y + .6) * s;
+const gx = (x, s) => (x + .5) * s, gy = (y, s) => (y + .6) * s, SPOT = { x: 0, y: 0, z: 0 };
 function sweepArc(ctx, b, bx, by, s, R) { // where a beam starts, which way it turns and how far: a faint sector, its edge, an arrowhead
   const x = gx(bx, s), y = gy(by, s), a0 = b.a0, a1 = b.a0 + b.dir * b.sweep, steps = 18;
   ctx.fillStyle = MIMIC_DANGER.faint; ctx.beginPath(); ctx.moveTo(x, y); for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * i / steps; ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } ctx.closePath(); ctx.fill();
@@ -256,22 +306,15 @@ export function drawMimicGround(ctx, e, s, now = 0, { quiet = false, capture = f
     ctx.closePath(); ctx.fill(); ctx.strokeStyle = A.crack + ".8)"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath();
     for (let i = 0; i < 4; i++) { const an = q.ang * 2 + i * 1.7; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * r * 1.1, y + Math.sin(an) * r * .6); } ctx.stroke(); }
   ctx.globalAlpha = 1;
+  // the eye beams' sweeps through the windup (on the floor, so Close View shows them too): from where each eye stands over the
+  // ground, as long as the beam; the beams themselves are drawn with the body (drawBeam) and, in Close View, standing in the air
+  if (e.mimicPose === "laserWind") for (let i = 0; i < F.beams.length; i++) { mimicEyeSpot(e, i, SPOT); sweepArc(ctx, F.beams[i], SPOT.x, SPOT.y, s, MIMIC.laser.length * s); }
+  // the upheaval's marks fill as the pieces fly in
+  for (const q of F.marks) { if (!q.on) continue; const k = clamp01(q.t / (q.total || 1)), x = gx(q.x, s), y = gy(q.y, s), r = q.r * s;
+    ctx.fillStyle = MIMIC_DANGER.fill; ctx.strokeStyle = MIMIC_DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = MIMIC_DANGER.fill; ctx.beginPath(); ctx.ellipse(x, y, r * k, r * .6 * k, 0, 0, TAU); ctx.fill(); }
   if (!capture) {
-    // the eye beams: through the windup, each beam's whole sweep; then the beams themselves
-    if (e.mimicPose === "laserWind") { const h = mimicHeading(e), px = -h.y, py = h.x;
-      for (let i = 0; i < F.beams.length; i++) { const b = F.beams[i], side = i === 0 ? -1 : 1; sweepArc(ctx, b, e.x + h.x * .3 + px * side * MIMIC.laser.eye, e.y + h.y * .3 + py * side * MIMIC.laser.eye, s, MIMIC.laser.length * s); } }
-    const U = s * (Number(e.scale) || 1.3) * A.unit, face = (e.facingX || 1) >= 0 ? 1 : -1, look = e.mimicPose === "laser" || e.mimicPose === "laserWind" ? -.35 : 0;
-    laySkeleton(clamp01(Number(e.mimicStand) || 0), 0, 0, look); // where its eyes are: each beam leaves its own eye
-    for (let i = 0; i < F.beams.length; i++) { const b = F.beams[i]; if (!b.on) continue; const nearI = face > 0 ? 1 : 0; headPt(i === nearI ? .2 : .4, i === nearI ? -.14 : -.28, PT);
-      const x = (e.x + .5) * s + PT.x * U * face, y = (e.y + A.feet) * s + PT.y * U, ex = gx(b.x + Math.cos(b.a) * b.len, s), ey = gy(b.y + Math.sin(b.a) * b.len, s);
-      ctx.strokeStyle = A.laserGlow + ".28)"; ctx.lineWidth = Math.max(6, MIMIC.laser.width * 3.2 * s); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
-      ctx.strokeStyle = A.laser; ctx.lineWidth = Math.max(3, MIMIC.laser.width * 1.4 * s * (quiet ? 1 : .85 + .15 * Math.sin(t * 40))); ctx.stroke();
-      ctx.strokeStyle = A.laserCore; ctx.lineWidth = Math.max(1.5, MIMIC.laser.width * .5 * s); ctx.stroke();
-      ctx.fillStyle = A.laserGlow + ".5)"; ctx.beginPath(); ctx.arc(ex, ey, s * .35, 0, TAU); ctx.fill(); }
-    // the upheaval: the marks fill as the pieces fly in; the pieces rise, spin and fly, their shadows on the ground
-    for (const q of F.marks) { if (!q.on) continue; const k = clamp01(q.t / (q.total || 1)), x = gx(q.x, s), y = gy(q.y, s), r = q.r * s;
-      ctx.fillStyle = MIMIC_DANGER.fill; ctx.strokeStyle = MIMIC_DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = MIMIC_DANGER.fill; ctx.beginPath(); ctx.ellipse(x, y, r * k, r * .6 * k, 0, 0, TAU); ctx.fill(); }
+    // the upheaval's pieces rise, spin and fly, their shadows on the ground
     for (const d of F.debris) { if (!d.on) continue; const x = gx(d.x, s), y = gy(d.y, s), lift = d.lift * s, sz = s * .62, rot = d.spin + (quiet ? 0 : d.t * 5);
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(x, y, sz * .6, sz * .25, 0, 0, TAU); ctx.fill();
       ctx.save(); ctx.translate(x, y - lift); ctx.rotate(rot * .3);
