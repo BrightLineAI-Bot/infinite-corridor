@@ -26,6 +26,7 @@ import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close
 import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.ts"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
 import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.ts"; // the King Cobra (Tim, 2026-12-05)
 import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
+import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 
@@ -109,6 +110,9 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // small bodies in the minion allowance. In its dark (hidden) it keeps the billboard, which draws nothing then.
   sunTitan: Object.freeze({ mesh: sunMesh, createTrack: () => createSunTrack('sunTitan'), sample: sampleSun, get scale() { return SUN_RIG.closeViewScale; } }),
   sunLioness: Object.freeze({ mesh: lionessMesh, createTrack: createLionessTrack, sample: sampleLioness, minion: true, get scale() { return SUN_RIG.lioness.closeViewScale; } }),
+  // the Mimic Eye: the chameleon on all fours or upright, its turret eyes on their own bones; in a borrowed form, that beast's own body
+  // (close-view-beast-mimic.ts, on a proxy over it)
+  mimicEye: Object.freeze({ mesh: mimicMesh, createTrack: createMimicTrack, sample: sampleMimic, get scale() { return MIMIC_RIG.closeViewScale; } }),
   // her machine thralls (not a creature kind: a thrall keeps its source kind; closeViewBeastSpec routes it here once its change has passed
   // the swap): small bodies in the minion allowance, by class
   machineThrall: Object.freeze({ mesh: thrallMesh, createTrack: createThrallTrack, sample: sampleThrall, minion: true, eligible: thrallBodyEligible, get scale() { return THRALL_RIG.closeViewScale; } }),
@@ -123,6 +127,7 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
 // The Stalker's skinned body covers the cat and the ape. Its pool (a silver puddle, a mouth rising out of the floor), its mist (wisps
 // wheeling round the Wayfarer) and the tide (it is the first wave) are flat or vapour art the standard view owns; the small copies and
 // decoys keep their billboards too (and leave the beast slot to the Stalker itself).
+installMimicRoster(CLOSE_VIEW_BEASTS); // its forms are drawn by their own entries
 export function stalkerBodyEligible(e) {
   return !e.stalkerKin && !e.stalkerDecoy && e.stalkForm !== 'pool' && e.stalkForm !== 'mist' && e.stalkAct?.kind !== 'tide';
 }
