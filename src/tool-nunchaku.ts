@@ -16,7 +16,8 @@
 // beat (and a charge started there can be a rhythm blow). It keeps the fist chain alive (its `until`) without moving its step.
 // A landed press of one button within `link.window` s of a landed press of the other adds a link (`link.beatGain` on the
 // beat); Echo copies, afterimages, misses and same-button presses add nothing and break nothing. With no link gained for
-// `link.lapse` s the links fall one tier. A death, a new area or unequipping either clears them; a dodge or cast clears the beat
+// `link.lapse` s the links fall one tier. A fist charge counts from its press: while it is held neither the window nor the lapse
+// runs (tickNunchaku), so charged fists woven with the nunchaku link as tapped ones do. A death, a new area or unequipping either clears them; a dodge or cast clears the beat
 // and any Torrent charge, never the links. Perfect Rhythm: the nunchaku never adds stacks; a landed on-beat press holds them.
 //
 // CHROMATIC SLASH (NUNCHAKU.tiers, at `link.tiers` links): from tier 1 each press also looses a crescent of the next element
@@ -57,7 +58,7 @@ export const NUNCHAKU = Object.freeze({
   elements: Object.freeze(["flame", "frost", "void"]),
   colors: Object.freeze({ flame: "#ff8a3d", frost: "#9fe3ff", void: "#b07cff", steel: "#d8d2c4", chain: "#8d918f", wood: "#5a3a22", echo: "#c9a7ff" }),
   // index = tier (0 has no crescent): share of the slash, range (tiles), flame burn (s), frost touch, void pull (tiles), pullBuild x
-  tiers: Object.freeze([null, tier3(.30, 3, 2, .25, .30, 1), tier3(.50, 3.5, 2.5, .35, .45, 1.5), tier3(.75, 4, 3, .50, .60, 2)]),
+  tiers: Object.freeze([null, tier3(.60, 3, 2, .25, .30, 1), tier3(1.15, 3.5, 2.5, .35, .45, 1.5), tier3(1.95, 4, 3, .50, .60, 2)]),
   burnShare: .25, // flame: the burn's damage a second as a share of the slash
   crescent: Object.freeze({ speed: 14, pierce: 6, pool: 6, half: .55, keep: .6, step: .25, out: .4 }),
   prismatic: Object.freeze({ every: 3, radius: 1.6, share: 1.2, life: .3 }),
@@ -307,8 +308,11 @@ export function tickNunchaku(game, dt, now, held = false) {
   const p = game.player; if (!p || !(p.hp > 0)) { clearNunchaku(game); return; }
   const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, .25) : 0;
   if (!nunchakuLinked(game)) dropLinks(N);
-  N.since += step;
-  if (N.links > 0 && !N.hold.on) { N.idle += step; if (N.idle >= NUNCHAKU.link.lapse) { N.links = lapsedLinks(N.links); N.idle = 0; } } // a lapse: one tier down
+  // A fist charge counts from its press (Tim, 2026-12-07): while one is held the link window and the lapse wait for its let-go,
+  // so a charged fist links as a tapped one does (the window then runs through its contact as for a tap).
+  const fistHold = !!game.fistCharge && linkHostOn(game);
+  if (!fistHold) N.since += step;
+  if (N.links > 0 && !N.hold.on && !fistHold) { N.idle += step; if (N.idle >= NUNCHAKU.link.lapse) { N.links = lapsedLinks(N.links); N.idle = 0; } } // a lapse: one tier down
   for (const k of N.strikes) if (k.on && (k.wait -= step) <= 1e-9) resolveStrike(game, N, k, now);
   tickCrescents(game, N, step, now);
   for (const v of N.slashes) if (v.on && (v.life -= step) <= 0) v.on = false;
