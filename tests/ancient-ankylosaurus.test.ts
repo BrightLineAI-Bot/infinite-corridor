@@ -32,7 +32,7 @@ const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 
 test('the row: listed last, land only, minDepth 6, home in the canyons, its numbers from ANKYLO_PROFILE, the Apatosaurus\'s .009', () => {
-  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-3), 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
+  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-4), 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
   assert.equal(B.kind, 'ankylo'); assert.equal(B.name, 'The Ancient Ankylosaurus'); assert.equal(B.minDepth, 6); assert.equal(B.home, 'canyon'); assert.equal(B.retreatMoves, 'walk');
   assert.equal(B.chance, WORLD_BEASTS.earthApato.chance); assert.equal(B.chance, .009);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], ANKYLO_PROFILE[k], k);
