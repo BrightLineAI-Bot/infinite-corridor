@@ -21,7 +21,7 @@ Main is at r1193 (this merge, #864); production serves `r1186-95a8ca3b4aac` (Pub
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1193 | Claude | claude/nunchaku-charged-links / #864 | Nunchaku: charged fists build links, and the weave's balance | Merged (#864); preview follows. |
+| 1193 | Claude | claude/nunchaku-charged-links / #864 | Nunchaku: charged fists build links, and the weave's balance | Merged (#864). Previewed as r1193-369f944f7498. |
 | 1192 | Claude | claude/nova-lion / #863 | The Sun Titan world beast (solar-orb lion; bite, fang launch, orbs, flame lash, flamethrower, comet, pounce, inky blackness with void Cripple and Worm/lioness summons, eruptions; Triceratops priority; Echo Nova Lion flamethrower); save.sunTitan additive; new modules sun-titan, sun-titan-hooks, sun-titan-render, close-view-beast-sun; existing-test edits (Tim approved) | In flight. |
 | 1191 | Claude | claude/nunchaku / #862 | The Nunchaku: a Might tool that weaves with the Iron Fists | Merged (#862). Previewed as r1191-44a67ab3a811. |
 | 1190 | Claude | claude/clone-whip-lash / #861 | Shadow Clone whip lashes and cracks; only your own lash shakes | Merged (#861). Previewed as r1190-1affc1605189. |
