@@ -21,13 +21,25 @@ export const MIMIC_RIG = Object.freeze({
   // there (under 1 at the root: the shoulder swells out of the flank, never stuck on it; over 1 at the elbow: a chameleon's splay);
   // `r` the radii (layout units): inside the body, the shoulder (hip), mid upper, elbow (knee), mid lower (the forearm's swell), wrist.
   limb: Object.freeze({
-    arm: Object.freeze({ at: 11, side: Object.freeze([.6, 1.75, 1.35]), r: Object.freeze([.26, .21, .16, .12, .135, .085]) }),
-    leg: Object.freeze({ at: 1, side: Object.freeze([.75, 1.8, 1.4]), r: Object.freeze([.34, .3, .22, .14, .155, .095]) }) }),
+    arm: Object.freeze({ at: 11, side: Object.freeze([.6, 1.75, 1.35]), r: Object.freeze([.36, .33, .23, .13, .15, .088]) }),
+    leg: Object.freeze({ at: 1, side: Object.freeze([.75, 1.8, 1.4]), r: Object.freeze([.56, .52, .35, .17, .18, .1]) }) }),
+  // the masses the limbs come out from under, fixed to the body (on the spine): the shoulder's and the haunch's swell over each limb's
+  // root (radii f, r, u in layout units; `out` how far out to the side as a share of the root's own; `up` raised toward the back), and
+  // the pelvis under the hips (both sides: the weight sits on it standing)
+  mass: Object.freeze({ arm: Object.freeze({ r: Object.freeze([.42, .25, .38]), out: .9, up: .1 }), leg: Object.freeze({ r: Object.freeze([.58, .32, .52]), out: .9, up: .05 }),
+    pelvis: Object.freeze({ r: Object.freeze([.5, 1.3, .38]), down: .5 }) }),
+  // the torso's section: its body (`body`: a share of the laid depth) and a narrower keel along its back (a chameleon is tall and thin,
+  // never round): the keel's centre (`at`, a share of the back's height), its half depth and its breadth (shares of the body's)
+  torso: Object.freeze({ body: .92, keel: Object.freeze({ at: .45, depth: .6, breadth: .55 }) }),
   // the grasping feet (zygodactyl: a bundle of toes forward, one back): each bundle's reach forward (+) or back (-), its radius at the
   // wrist and mid-way, its lift off the ground at mid-way (layout units); `fist` the hand's size when it stands and fights
   foot: Object.freeze({ lift: .1, lifted: .15, bundles: Object.freeze([[.3, .085, .07], [-.24, .07, .055]]), arch: .07, fist: .62 }),
   tailFine: .55, tailBand: 6, // from this share of the tail on (its coil), full detail lofts a section at every point
-  flat: .58, // the body's breadth over its depth (a chameleon is narrow from side to side)
+  flat: .52, // the body's breadth over its depth (a chameleon is narrow from side to side)
+  // the casque's ridge: [forward, up, its breadth in the head's plane, its thickness] from the skull's top to its crest (head units);
+  // the sockets round the turrets' roots
+  casque: Object.freeze({ ridge: Object.freeze([[.15, .18, .3, .2], [-.08, .36, .27, .15], [-.3, .52, .2, .09], [-.5, .66, .11, .045], [-.6, .72, .03, .02]]),
+    socket: Object.freeze({ f: -.03, out: .7, r: Object.freeze([.25, .17, .24]) }) }),
   eye: Object.freeze({ at: MIMIC_BODY.eye.at, out: MIMIC_BODY.eye.out, r: .2, pupil: .6 }), // the turrets: where both views put them (MIMIC_BODY.eye), their radius, the pupil's place along each (shares of it)
   tongue: Object.freeze({ r: .05, tip: .11 }),
   band: Object.freeze({ cool: 1.012, warm: 1.024, at: Object.freeze([2, 4, 6, 8]) }),
@@ -115,7 +127,12 @@ function spineBones(i) { const f = i / 4, a = Math.min(3, Math.floor(f)), b = Ma
 function tailBones(i) { let k = 0; while (k < TAIL_AT.length - 1 && TAIL_AT[k + 1] <= i) k++; const a = TAIL_AT[k], b = TAIL_AT[Math.min(TAIL_AT.length - 1, k + 1)]; return ["t" + k, "t" + Math.min(TAIL_AT.length - 1, k + 1), b > a ? clamp01((i - a) / (b - a)) : 0]; }
 function torsoSection(i, grow = 1) {
   const m = BIND.mid[i], t = BIND.top[i], b = BIND.bot[i], n = BIND.n[i], top = Math.hypot(t[0] - m[0], t[2] - m[2]), bot = Math.hypot(b[0] - m[0], b[2] - m[2]), c = (top - bot) / 2, rz = (top + bot) / 2 * grow;
-  return { at: [m[0] + n[0] * c, 0, m[2] + n[2] * c], rx: rz * G.flat, rz, bones: spineBones(i) };
+  return { at: [m[0] + n[0] * c, 0, m[2] + n[2] * c], rx: rz * G.flat, rz: rz * G.torso.body, bones: spineBones(i) };
+}
+// The keel along its back at section i: narrower than the body, rising to the crest line, so the body's section is tall and thin
+function keelSection(i, grow = 1) {
+  const K = G.torso.keel, m = BIND.mid[i], t = BIND.top[i], n = BIND.n[i], top = Math.hypot(t[0] - m[0], t[2] - m[2]), body = torsoSection(i, grow);
+  return { at: [m[0] + n[0] * top * K.at, 0, m[2] + n[2] * top * K.at], rx: body.rx * K.breadth, rz: top * K.depth * grow, bones: body.bones };
 }
 function buildMimic(tier) {
   const low = tier === "low", full = tier === "full", seg = G.seg[tier], B = meshBuilder(MIMIC_SKELETON, low ? .4 : full ? 1 : .7);
@@ -123,9 +140,12 @@ function buildMimic(tier) {
   const torso = []; for (let i = 0; i <= L.NS; i++) torso.push(torsoSection(i));
   const hd = BIND.head; torso.push({ at: [hd[0] - .06, 0, hd[2] - .02], rx: .2 * M * HS, rz: .32 * M * HS, bones: ["sp3", "head", .7] });
   B.color(PAL.skin).loft({ seg, minSeg: 6, up: [0, 0, 1], sections: torso, caps: true, tone: (i, k, st) => (st < -.55 ? PAL.belly : st > .9 ? PAL.dark : PAL.skin) });
+  const keel = []; for (let i = 1; i < L.NS; i++) keel.push(keelSection(i));
+  if (!low) B.color(PAL.skin).loft({ seg: Math.max(6, seg - 2), minSeg: 6, up: [0, 0, 1], sections: keel, caps: true, tone: (i, k, st) => (st > .7 ? PAL.dark : PAL.skin) });
   // its bands: two sets over the same places, cool and warm, crossfaded (full and balanced)
   if (!low) for (const [grow, col, ch] of [[G.band.cool, PAL.cool, E_COOL], [G.band.warm, PAL.warm, E_WARM]]) for (const i of G.band.at) {
-    const a = torsoSection(i, grow), b = torsoSection(i + 1, grow); B.color(col, ch).loft({ seg, minSeg: 6, up: [0, 0, 1], sections: [a, b], caps: false }); }
+    const a = torsoSection(i, grow), b = torsoSection(i + 1, grow); B.color(col, ch).loft({ seg, minSeg: 6, up: [0, 0, 1], sections: [a, b], caps: false });
+    B.color(col, ch).loft({ seg: Math.max(6, seg - 2), minSeg: 6, up: [0, 0, 1], sections: [keelSection(i, grow), keelSection(i + 1, grow)], caps: false }); } // over the keel too: each band one ring round the whole body
   // the crest: small spines along its back
   if (!low) for (let i = 1; i < L.NS - 1; i += 2) { const t = BIND.top[i], n = BIND.n[i], [ba] = spineBones(i); B.bone(ba).color(PAL.dark).lathe({ at: loc(ba, t), F: n, rings: [[0, .05 * M], [.14 * M, 0]], seg: 4, caps: false }); }
   // the pale flank stripe, each side
@@ -138,22 +158,30 @@ function buildMimic(tier) {
   tail.unshift({ at: BIND.mid[1], rx: torso[1].rx * .9, rz: torso[1].rz * .8, bones: ["sp0", "sp0", 0] });
   B.color(PAL.skin).loft({ seg: Math.max(6, seg - 4), minSeg: 5, up: [0, 1, 0], sections: tail, caps: true, tone: (i) => (tix[i] >= 0 && (tix[i] + 1) % G.tailBand < G.tailBand / 2 ? PAL.dark : PAL.skin) }); // its bands: every G.tailBand points along the tube
   // the head: a long skull under its casque, the snout, the lower jaw, the mouth line
-  const H = (p) => loc("head", [hd[0] + p[0] * Math.cos(BIND.ha) + p[2] * Math.sin(BIND.ha), p[1], hd[2] - p[0] * Math.sin(BIND.ha) + p[2] * Math.cos(BIND.ha)]), hs = M * HS;
+  const Hm = (p) => [hd[0] + p[0] * Math.cos(BIND.ha) + p[2] * Math.sin(BIND.ha), p[1], hd[2] - p[0] * Math.sin(BIND.ha) + p[2] * Math.cos(BIND.ha)], H = (p) => loc("head", Hm(p)), hs = M * HS; // Hm: model (bind) space, for lofts; H: the head bone's own
   B.bone("head").color(PAL.skin).ellipsoid({ at: H([.28 * hs, 0, .05 * hs]), radius: [.62 * hs, .27 * hs, .32 * hs], rings: low ? 4 : 6, seg: low ? 8 : 14 });
   B.color(PAL.skin).lathe({ at: H([.5 * hs, 0, .02 * hs]), F: [1, 0, -.08], rings: [[0, .26 * hs], [.3 * hs, .2 * hs], [.5 * hs, .08 * hs], [.53 * hs, 0]], rs: .85, seg: low ? 6 : 10, caps: false });
   // the casque: a tall thin helmet rising back from the brow (the standard view's outline)
-  const cq = [[-.4, .1], [-.6, .7], [-.36, .62], [.0, .46], [.3, .32], [.1, .12]].map(([x, y]) => [x * hs, y * hs]);
-  B.color(PAL.casque).slab({ at: H([0, 0, 0]), points: cq, thick: .2 * hs, bevel: full ? .03 : 0 });
+  // the casque: a blade grown out of the skull, thick where it rises and thin at its crest, lofted up and back along its ridge
+  const CQ = G.casque; B.color(PAL.skin).loft({ seg: low ? 6 : 10, minSeg: 6, up: [0, 1, 0], caps: true, sections: CQ.ridge.map(([f, u, w, th], i) => ({ at: Hm([f * hs, 0, u * hs]), rx: w * hs, rz: th * hs, bones: ["head", "head", 0] })),
+    tone: (i, k, st) => (i >= CQ.ridge.length - 2 ? PAL.casque : PAL.skin) });
+  // the turrets' sockets: a swell of the skull round each turret's root, so the eye rises out of the head
+  for (const sd of [1, -1]) B.bone("head").color(PAL.skin).ellipsoid({ at: loc("head", [BIND.eye[0] + CQ.socket.f * hs, sd * G.eye.out * M * HS * CQ.socket.out, BIND.eye[2]]), radius: CQ.socket.r.map((x) => x * hs), rings: low ? 3 : 4, seg: low ? 6 : 9 });
   B.color(PAL.skin).ellipsoid({ at: H([-.12 * hs, 0, .3 * hs]), F: [-.6, 0, .8], radius: [.36 * hs, .14 * hs, .2 * hs], rings: low ? 3 : 4, seg: low ? 6 : 9 }); // the casque's swell into the skull
   if (!low) B.color(PAL.mouth).ellipsoid({ at: H([.55 * hs, 0, -.12 * hs]), F: [1, 0, -.1], radius: [.45 * hs, .23 * hs, .008], rings: 2, seg: 8 });
   B.bone("jaw").color(PAL.belly).ellipsoid({ at: loc("jaw", [BIND.jaw[0] + .18 * hs, 0, BIND.jaw[2] + .02 * hs]), F: [1, 0, -.15], radius: [.42 * hs, .21 * hs, .1 * hs], rings: low ? 3 : 4, seg: low ? 6 : 10 });
   // the turret eyes: a scaly cone round a pinhole pupil (the laser's glow), each on its own bone, aimed by the pose
   for (const sd of [1, -1]) { const e = sd > 0 ? "eyeR" : "eyeL", r = G.eye.r * hs;
-    B.bone(e).color(PAL.skin).lathe({ at: [-r * .55, 0, 0], F: [1, 0, 0], rings: [[0, r * .8], [r * .35, r], [r * .8, r * .82], [r * 1.05, r * .5], [r * 1.12, 0]], seg: low ? 7 : 11, caps: false });
-    if (!low) B.color(PAL.dark).lathe({ at: [r * .2, 0, 0], F: [1, 0, 0], rings: [[0, r * 1.01], [r * .06, r * 1.01]], seg: 11, caps: false });
+    B.bone(e).color(PAL.skin).lathe({ at: [-r * .55, 0, 0], F: [1, 0, 0], rings: [[-r * .2, r * 1.05], [r * .35, r], [r * .8, r * .82], [r * 1.05, r * .5], [r * 1.12, 0]], seg: low ? 7 : 11, caps: false });
     B.color(PAL.pupil, E_EYE).ellipsoid({ at: [r * (G.eye.pupil - .04), 0, 0], radius: [r * .08, r * .26, r * .26], rings: 2, seg: low ? 5 : 8 }); }
   // the limbs: one skin each, from inside the body (on its spine bone) through the shoulder or hip (blended from the spine into the
   // limb), the upper limb, the elbow or knee, the forearm's or shin's swell, to the wrist; then the grasping foot on its own bone
+  // the shoulders and haunches: masses fixed to the body over each limb's root, the limb coming out from under them; the pelvis
+  for (const [up, , sd, kind] of LIMBS) { const Ms = G.mass[kind], C = G.limb[kind], a = BIND.limb[up], m = BIND.mid[C.at], n = BIND.n[C.at], [s0, s1, sw] = spineBones(C.at);
+    B.bone(sw < .5 ? s0 : s1).color(PAL.skin).ellipsoid({ at: loc(sw < .5 ? s0 : s1, [a[0] + n[0] * Ms.up * M, sd * LIMB_SIDE[kind][0] * Ms.out, a[2] + n[2] * Ms.up * M]), F: [m[0] - BIND.mid[Math.max(0, C.at - 1)][0], 0, m[2] - BIND.mid[Math.max(0, C.at - 1)][2]],
+      radius: Ms.r.map((x) => x * M), rings: low ? 3 : 5, seg: low ? 6 : 10 }); }
+  if (!low) { const Pv = G.mass.pelvis, i = G.limb.leg.at, m = BIND.mid[i], b = BIND.bot[i], d = Math.hypot(b[0] - m[0], b[2] - m[2]), n = BIND.n[i];
+    B.bone("sp0").color(PAL.skin).ellipsoid({ at: loc("sp0", [m[0] - n[0] * d * Pv.down, 0, m[2] - n[2] * d * Pv.down]), F: [1, 0, 0], radius: [Pv.r[0] * M, Pv.r[1] * LIMB_SIDE.leg[0], Pv.r[2] * M], rings: low ? 3 : 5, seg: low ? 6 : 10 }); }
   const F_ = G.foot, lim = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
   for (const [up, lo, sd, kind, hand] of LIMBS) { const C = G.limb[kind], R = C.r.map((x) => x * M), a = BIND.limb[up], k = BIND.limb[lo], f = BIND.limb[hand];
     const [s0, s1, sw] = spineBones(C.at), m = BIND.mid[C.at], inside = [m[0] + (a[0] - m[0]) * .2, sd * LIMB_SIDE[kind][0] * .15, m[2] + (a[2] - m[2]) * .2], wr = [f[0], f[1], f[2] + F_.lift * M];
