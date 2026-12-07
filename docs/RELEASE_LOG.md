@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1194 (this merge, #PR); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1194 (this merge, #865); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1194 | Claude | claude/mimic-eye | The Mimic Eye world beast (camouflage, shapeshifts incl. the Sun Titan, copies your moves, tongue, two eye lasers, kung fu, tail whip, tail grab, Upheaval; random and move-signature skins; Echo Mimicry); save.mimicEye additive; new modules mimic-eye, mimic-eye-hooks, mimic-eye-body, mimic-eye-render, close-view-beast-mimic; existing-test edits (Tim approved) | In flight. |
+| 1194 | Claude | claude/mimic-eye / #865 | The Mimic Eye world beast (camouflage, shapeshifts incl. the Sun Titan, copies your moves, tongue, two eye lasers, kung fu, tail whip, tail grab, Upheaval; random and move-signature skins; Echo Mimicry); save.mimicEye additive; new modules mimic-eye, mimic-eye-hooks, mimic-eye-body, mimic-eye-render, close-view-beast-mimic; existing-test edits (Tim approved) | In flight. |
 | 1193 | Claude | claude/nunchaku-charged-links / #864 | Nunchaku: charged fists build links, and the weave's balance | Merged (#864); preview follows. |
 | 1192 | Claude | claude/nova-lion / #863 | The Sun Titan world beast (solar-orb lion; bite, fang launch, orbs, flame lash, flamethrower, comet, pounce, inky blackness with void Cripple and Worm/lioness summons, eruptions; Triceratops priority; Echo Nova Lion flamethrower); save.sunTitan additive; new modules sun-titan, sun-titan-hooks, sun-titan-render, close-view-beast-sun; existing-test edits (Tim approved) | In flight. |
 | 1191 | Claude | claude/nunchaku / #862 | The Nunchaku: a Might tool that weaves with the Iron Fists | Merged (#862). Previewed as r1191-44a67ab3a811. |
