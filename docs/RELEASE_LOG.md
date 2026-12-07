@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1189 (this merge, #860); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1190 (this merge, #861); production serves `r1186-95a8ca3b4aac` (Publish run 47660274747, succeeded 2026-12-06; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1190 | Claude | claude/clone-whip-lash / #861 | Shadow Clone whip lashes and cracks; only your own lash shakes | Merged (#861); preview follows. |
 | 1189 | Claude | claude/whip-echo-crack / #860 | Driver's Whip: Echo cracks pinned, and a sweet-spot screen shake | Merged (#860). Previewed as r1189-2e6419f1286b. |
 | 1188 | Claude | claude/thread-grafts / #859 | The Grafts of Orley Bottom: a deep-reaches thread at story version 13 | Merged (#859). Previewed as r1188-50ee4e7162f7. |
 | 1187 | Claude | claude/questing-split / #858 | Questing split (part 1): the quest run moves to src/quest-run.ts | Merged (#858). Previewed as r1187-53d83deeb6e8. |

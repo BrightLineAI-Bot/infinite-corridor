@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Shadow Clone whip lashes and cracks
+## Release 1190 — Shadow Clone whip lashes and cracks
 
 Tim (2026-12-07), follow-up to releases 1185 and 1189: the Shadow Clone's whip swing lashes and cracks like hers, and only her own original lash shakes the view. Before, the clone's copy of a whip press (spell-clone.ts `cloneSwing`, from game.ts `primaryAttack`) and its own Echo copies (glyph timer `cloneStrike`) were a plain 20° line (`primaryAttackHits` with the whip profile's `arc`) with no S and no crack; and since release 1189 an Echo copy's sweet-spot crack shook the view as her lash's did.
 
