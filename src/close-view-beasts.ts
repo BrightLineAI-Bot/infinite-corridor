@@ -25,6 +25,7 @@ import { createPachyTrack, samplePachy, pachyMesh, PACHY_RIG } from "./close-vie
 import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
 import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.ts"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
 import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.ts"; // the King Cobra (Tim, 2026-12-05)
+import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 
@@ -104,6 +105,10 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   machineQueen: Object.freeze({ mesh: queenMesh, createTrack: createQueenTrack, sample: sampleQueen, get scale() { return QUEEN_RIG.closeViewScale; } }),
   // the King Cobra: a spine of thirty bones laid along the game's own trail, its hood two leaves that flare as it rears (close-view-beast-cobra.ts)
   kingCobra: Object.freeze({ mesh: cobraMesh, createTrack: createCobraTrack, sample: sampleCobra, get scale() { return COBRA_RIG.closeViewScale; } }),
+  // the Sun Titan: a golden lion with a blinding sun for a head, its corona the mane (its void-touched hide a second mesh); its lionesses
+  // small bodies in the minion allowance. In its dark (hidden) it keeps the billboard, which draws nothing then.
+  sunTitan: Object.freeze({ mesh: sunMesh, createTrack: () => createSunTrack('sunTitan'), sample: sampleSun, get scale() { return SUN_RIG.closeViewScale; } }),
+  sunLioness: Object.freeze({ mesh: lionessMesh, createTrack: createLionessTrack, sample: sampleLioness, minion: true, get scale() { return SUN_RIG.lioness.closeViewScale; } }),
   // her machine thralls (not a creature kind: a thrall keeps its source kind; closeViewBeastSpec routes it here once its change has passed
   // the swap): small bodies in the minion allowance, by class
   machineThrall: Object.freeze({ mesh: thrallMesh, createTrack: createThrallTrack, sample: sampleThrall, minion: true, eligible: thrallBodyEligible, get scale() { return THRALL_RIG.closeViewScale; } }),
