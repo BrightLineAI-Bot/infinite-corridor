@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1196 (this merge, #867); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1197 (this merge, #868); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1197 | Claude | claude/watcher-shrines / #868 | Watcher's shrines fold you every time; the panel closes when you're carried away | Merged (#868); preview follows. |
 | 1196 | Claude | claude/nunchaku-visuals / #867 | Nunchaku: fire, ice and void swooshes, a visible swing, bigger pips; the forge row | Merged (#867). Previewed as r1196-6425bea0b618. Published 2026-12-07. |
 | 1195 | Claude | claude/fists-walls / #866 | The Iron Fists stop at walls | Merged (#866). Previewed as r1195-90ca2b030b2b. Published in r1196. |
 | 1194 | Claude | claude/mimic-eye / #865 | The Mimic Eye world beast (camouflage, shapeshifts incl. the Sun Titan, copies your moves, tongue, two eye lasers, kung fu, tail whip, tail grab, Upheaval; random and move-signature skins; Echo Mimicry); save.mimicEye additive; new modules mimic-eye, mimic-eye-hooks, mimic-eye-body, mimic-eye-render, close-view-beast-mimic; existing-test edits (Tim approved) | In flight. |

@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Watcher's shrines fold you every time (2026-12-07)
+## Release 1197 — Watcher's shrines fold you every time (2026-12-07)
 
 Tim (2026-12-07): "So they shouldn't just be dead. You should be able to go back to the same shrine and go either to the same place or a different place or use one of the seeds... it takes you just to a random dungeon and you pop out at a random place, that's fine... it's not really like farming a dungeon." He also hit the object panel staying open after the fold, its buttons then answering "Nothing nearby responds."
 
