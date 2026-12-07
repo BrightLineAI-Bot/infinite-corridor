@@ -77,3 +77,13 @@ test('the runtime is never saved; pause holds it exactly; the save round-trips',
   const back: any = migrateSave(JSON.parse(text)); assert.deepEqual(back.nunchaku, g.save.nunchaku); assert.equal(isNunchaku(back.equipment.secondary), true);
   const g2: any = new Game(back, clock.t); assert.equal(g2.nunchaku ?? null, null, 'a reload starts with no links');
 });
+
+test("Sela's forge panel shows the Nunchaku row: the recipe block is live code, not trailing a line comment", async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const lines = src.split('\n').filter(l => l.includes('nunchakuRecipeOpen(save)'));
+  assert.equal(lines.length, 1, 'one forge row');
+  const at = lines[0].indexOf('nunchakuRecipeOpen(save)'), before = lines[0].slice(0, at);
+  assert.ok(!before.includes('//'), 'no // ahead of the recipe check on its line');
+  assert.ok(lines[0].includes('game.forgeNunchaku()'), 'its Make button forges');
+});
