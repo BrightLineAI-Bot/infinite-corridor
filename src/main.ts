@@ -2324,7 +2324,7 @@ const ATLAS_SYMBOLS=[
   {kind:"bossCue",label:"Major Danger",description:"A boss-scale or exceptional threat is associated with this section."},
   {kind:"skyStair",label:"Sky Stair",description:"A way into the Skylands, and you never know what waits: a divine challenge of echoes of the beasts you have felled, a cloud hold of winged things whose gate drops you far off, both at once, or a sky gate that simply throws you across the map. The Ascension Dais at its foot takes Divine Viscera to choose what waits and be sure of a fight; up there, the islands can be run again harder, for more viscera. Marked under Places."}, // release 571; 589: four modes; 2026-11-30: the dais and the islands
   {kind:"canyonCrater",label:"Canyon Crater",description:"Where something fell from the sky. Marked once the robot is yours: its auger drills the crater's clods down to the wreck and its Divine Viscera. Before then its mouth is sealed with hard clay."}, // 2026-11-30 (crater-gate.ts)
-  {kind:"watcherTomb",label:"Watcher's shrine",description:"A pristine tomb with the Watcher's sigil. Touched, it folds the Corridor and carries you somewhere else, once. Marked under Places."}, // release 465
+  {kind:"watcherTomb",label:"Watcher's shrine",description:"A pristine tomb with the Watcher's sigil. Touched, it folds the Corridor and carries you somewhere far off, every time it is touched. Marked under Places."}, // release 465
   {kind:"ruinMarker",label:"Unusual Site",description:"An inspectable ruin or signal site that may reveal lore, objectives, or a distant lead."},
   {kind:"lastDeath",label:"Last death",description:"The latest place the Wayfarer fell. Dungeon deaths mark their entrance section here and their exact discovered floor locally; the mark is never a waypoint or travel target."},
 ];
@@ -3920,7 +3920,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
   for (const action of validActions(o, save)) {
       const labels = {
         speak: o.elder ? "Listen" : "Speak",
-        touch: "Touch",
+        touch: (o.kind === "watcherTomb" && o.actionLabels?.touch) || "Touch", // WATCHER_REFOLD: the shrine's own label
         chip: "Chip stone",
         dig: "Dig",
         trade: "Trade",
@@ -3953,9 +3953,15 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
   body.append(uiButton("Return to world", resume));
   if (!panel.open) panel.showModal();
 }
+// Tim, 2026-12-07: an action that carried the Wayfarer away (a Watcher's fold, any crossing or travel) left this panel up on
+// the old object's buttons, each press "Nothing nearby responds." Moved to another area or section, or the object gone from
+// this map: the panel closes and the world shows where you are.
+const interactionPlace = () => `${game.area}|${game.rx},${game.ry}|${game.areaStateId?.() ?? ""}`;
 function performInteraction(id, action) {
+  const before = interactionPlace();
   const result = game.interact(action, id);
   persist();
+  if (interactionPlace() !== before || !game.map?.objects?.some((q) => q.id === id)) { resume(); return; }
   if (
     result?.ok &&
     ["enter", "exit", "bypass", "restore", "sever", "transit", "travelOut"].includes(action)
