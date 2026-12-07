@@ -36,5 +36,8 @@ test('damage rate at level 15, weaving vs mashing the fists, per tier (the repor
   console.log(`# fists ${base.toFixed(1)}/s; weave by tier ${tiers.map((r) => (r * 100).toFixed(1) + '%').join(' ')}`);
   assert.ok(tiers[0] > -.2 && tiers[0] < .05, `tier 0 near the fists: ${tiers[0]}`);
   assert.ok(tiers[1] > tiers[0] && tiers[2] > tiers[1] && tiers[3] > tiers[2], 'each tier more');
-  assert.ok(tiers[3] < .45, `tier 3 bounded: ${tiers[3]}`);
+  // 2026-12-07 (Tim): the Chromatic crescents are the weave's extra over charged fists (NUNCHAKU.tiers shares .60/1.15/1.95), so
+  // against mashed fists the tapped weave gains more than before (was < .45); still bounded, and below the fists' charged play
+  // (tests/nunchaku-charged-links.test.ts).
+  assert.ok(tiers[3] < 1, `tier 3 bounded: ${tiers[3]}`);
 });
