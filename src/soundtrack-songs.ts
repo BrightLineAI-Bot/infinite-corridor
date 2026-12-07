@@ -1201,6 +1201,28 @@ BOSS_SONGS.hoodedGaze = {
   dark: { shade: .45, sub: .8, shadow: [1], beat: .6, sag: .25 },
   mix: { bed: .85, groove: .8, motion: .55, lead: .9 }, echo: .45, reverb: .7,
 };
+// The Sun Titan (Tim, 2026-12-06): C Dorian, proud and blazing; horns call over a choir that holds a bright open chord, the lute and
+// harpsichord flicker like flares, and timpani pace like a great cat's tread. Overt: a cluster grinds under the brightness like heat
+// you cannot look at, a low rumble rolls beneath it, and before the cadence the music drops out for two beats, as its light goes out.
+BOSS_SONGS.secondSun = {
+  id: "secondSun", name: "The Second Sun", mood: "proud and blazing, a heat that will not let you look",
+  bpm: 74, swing: .05, root: 48, mode: "dorian", leadOct: 1, pedal: true, boss: true, intensityFloor: .5,
+  pad: "strings", arp: "lute", leads: ["horn", "strings", "horn", "choir"], arpOct: 1,
+  chords: ["1", "4", "7", "3", "1", "4", "5", "7:sus4"],
+  bass: { calm: [[0, "R", 12], [12, "5", 4]], combat: [[0, "R", 2], [2, "R", 2], [4, "5", 2], [6, "R", 2], [8, "R", 2], [10, "8", 2], [12, "5", 2], [14, "R", 2]] },
+  drums: { calm: { timp: "X.......x......." }, combat: { timp: "X.....X.X.......", frame: "x..x..x.x..x..x." }, drive: { timp: "X.....X.X.....x.", tom: "..o...o...o...o.", frame: "x..x..x.x..x..x." } },
+  arps: { calm: "0...2...4...2...", busy: "0.2.4.2.0.2.4.7." },
+  motifs: {
+    a: [[0, 4, 6], [6, 5, 2], [8, 7, 4], [12, 6, 4], [16, 5, 8], [24, 3, 8]],
+    a2: [[0, 6, 4], [4, 7, 4], [8, 8, 6], [14, 7, 2], [16, 6, 8], [24, 4, 8]],
+    b: [[0, 7, 6], [6, 8, 2], [8, 9, 8], [16, 10, 4], [20, 8, 4], [24, 7, 8]],
+    c: [[0, 4, 4], [4, 3, 4], [8, 6, 4], [12, 5, 4], [16, 6, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .3, sub: .75, rumble: .5, drop: 2 },
+  mix: { bed: .9, groove: .9, motion: .7, lead: .9 }, echo: .35, reverb: .65,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // Short scored moments, 2-6 s. Played in the current song's key (its tonic pitch class, around middle C), in their own
@@ -1402,6 +1424,8 @@ export const LINER_NOTES = [
     story: "Cold and regal, and not quite alive. A choir holds open chords that never warm, a harpsichord ticks under it like a mechanism, and a bell strikes on the flat second. The horn rises like a procession and settles a half-step too low, every time." },
   { id: "hoodedGaze", beast: "The King Cobra", title: "The Hooded Gaze", moment: "The King Cobra rising with its hood spread", feel: "awe", menace: "understated",
     story: "Slow and swaying, and it never takes its eyes off you. A ney winds a line that keeps coiling back on itself, a dulcimer ticks like scales sliding over stone, and a frame drum sways in threes against the bar. Under it two low voices beat a little apart, like a stare held too long." },
+  { id: "secondSun", beast: "The Sun Titan", title: "The Second Sun", moment: "The Sun Titan blazing up as it charges", feel: "awe", menace: "overt",
+    story: "A second sun has come down to hunt. Horns call proudly over a bright open choir, the lute flickers like flares, and the timpani pace like a great cat's tread. Under the brightness something grinds, like heat you cannot look at, and before each cadence the music goes out for two beats, the way its light does." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];

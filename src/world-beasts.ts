@@ -6,6 +6,7 @@ import { PACHY_PROFILE, PACHY_KIND } from "./pachy.ts";
 import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.ts";
 import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.ts";
 import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.ts";
+import { SUN_PROFILE, SUN_KIND } from "./sun-titan.ts";
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -241,6 +242,19 @@ export const WORLD_BEASTS = {
     arrive: "Long furrows wind through the ground here in S-curves, and a grey husk of shed skin, spotted black, lies stretched across the path, longer than a cart. Something lifts out of the grass ahead and spreads a broad hood. The King Cobra is here.",
     slain: "The King Cobra's hood folds; its head comes down slowly, and the long grey body lies still in its last curve.",
     gone: "The King Cobra has fed well enough here. It pours away through the grass and is gone; somewhere else, something will be swallowed whole.",
+  },
+  // The Sun Titan (Tim, 2026-12-06; sun-titan.ts). Its row `chance` is 0, as the King Cobra's: it adds nothing to the per-section total;
+  // it is an ordinary member of the pool (POOL below), picked as often as any other. It walks home to the firelands and is never seen
+  // passing.
+  sunTitan: {
+    kind: SUN_KIND, name: SUN_PROFILE.name, chance: 0, minDepth: 6, cooldownSlain: 28, cooldownEscaped: 30,
+    hitsToKill: SUN_PROFILE.hitsToKill, hpPerLevel: SUN_PROFILE.hpPerLevel, damageShare: SUN_PROFILE.damageShare, speed: SUN_PROFILE.speed, attackGap: SUN_PROFILE.attackGap, staggerResistance: SUN_PROFILE.staggerResistance, rewardMarks: 230, rewardPerLevel: 23,
+    home: "firelands", retreatMoves: "walk",
+    flee: "The Sun Titan's light dims to an ember's. It turns its blazing head away and pads off toward the firelands, unhurried, its burning tail swaying.",
+    homeLine: "The Sun Titan walks into the heat-shimmer of the firelands, and its light is lost among the fires.",
+    arrive: "The grass here is scorched in long sweeps, and the ground is pocked with glassy craters. Ahead, something stands up out of the haze that is too bright to look at, and it has the body of a lion. The Sun Titan is here.",
+    slain: "The Sun Titan sinks down onto its forepaws. Its flares draw in, the corona thins, and the light where its head was dims to a coal and goes out.",
+    gone: "The Sun Titan has hunted enough here. Its light moves off over the hills like a second sunset, and is gone.",
   },
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
@@ -675,7 +689,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -757,7 +771,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -820,7 +834,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)
