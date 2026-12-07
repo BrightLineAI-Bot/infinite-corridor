@@ -109,7 +109,7 @@ import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
 import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.ts";
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
-import { WATCHER, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget } from "./watcher.ts";
+import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget } from "./watcher.ts";
 import { WAYMARK_GUIDES, guideHost, guideLairBeast } from "./waymark-guides.ts";
 import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.ts";
 import { HORDE, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.ts";
@@ -6320,11 +6320,19 @@ export class Game {
     return f;
   }
   // Release 289 (Tim: "they could also be teleportation traps... in a dungeon... or in a shack... teleporting you somewhere
-  // in the map or... a new location"): a pristine Watcher's tomb, touched once, folds the Wayfarer away. Above ground it is
+  // in the map or... a new location"): a pristine Watcher's tomb folds the Wayfarer away (above ground every time: WATCHER_REFOLD). Above ground it is
   // the shelter Folded Seam's displacement (a pocket crossing, then a section 8-14 away); below, a far corner of the dungeon.
   touchWatcherTomb(o){
-    const key=`watcher-tomb:${o.id}`;if(this.save.worldFlags[key]||o.state==="opened"){this.message="The tomb's lid lies still. The eye is closed.";return{ok:false,message:this.message};}
-    if(this.area==="overworld"){this.save.worldFlags[key]=true;o.state="opened";journalOnce(this.save,"watcher-tomb","A pristine tomb bore the Watcher's sigil, bright and haloed. Touched, it folded the corridor: the eye closed, and still it saw, and you were elsewhere.","The Watcher");this.startDisplacement(o,false);this.message="The eye in the lid opens. The corridor folds, and you are carried through it.";return{ok:true,message:this.message};}
+    const key=`watcher-tomb:${o.id}`;
+    // WATCHER_REFOLD (Tim, 2026-12-07): above ground a tomb is never spent. Use 0 is the fold it always was; a tomb whose fold
+    // was used (its displacement-trigger flag, set by every save that touched it) folds again as use n, a fresh crossing.
+    if(this.area==="overworld"){const R=WATCHER_REFOLD;if(this.save.session.activeDisplacement){this.message=R.messages.folding;return{ok:false,message:this.message};}
+      const fold=this.save.worldFlags[`displacement-trigger:${this.rx},${this.ry}:${o.id}`]?watcherFoldCount(this.save,o.id)+1:0;
+      this.save.worldFlags[key]=true;o.state="opened";journalOnce(this.save,"watcher-tomb","A pristine tomb bore the Watcher's sigil, bright and haloed. Touched, it folded the corridor: the eye closed, and still it saw, and you were elsewhere.","The Watcher");
+      if(fold){dropRefoldCrossings(this.save);this.save.worldFlags[watcherFoldFlag(o.id)]=fold;}
+      if(!this.startDisplacement(o,false,fold)){this.message="The sigil flickers, but the corridor will not fold here.";return{ok:false,message:this.message};}
+      o.state="opened";this.message=fold?R.messages.again:R.messages.first;return{ok:true,message:this.message,fold};}
+    if(this.save.worldFlags[key]||o.state==="opened"){this.message="The tomb's lid lies still. The eye is closed.";return{ok:false,message:this.message};}
     if(this.area==="dungeon"){const width=mapWidth(this.map,this.area),to=dungeonFoldTarget(this.playerFloor(),width,this.player,`${this.save.seed}:watcher-fold:v1:${o.id}`);if(!to){this.message="The sigil flickers, but there is nowhere here for it to carry you.";return{ok:false,message:this.message};}
       this.save.worldFlags[key]=true;o.state="opened";journalOnce(this.save,"watcher-tomb","A pristine tomb bore the Watcher's sigil, bright and haloed. Touched, it folded the corridor: the eye closed, and still it saw, and you were elsewhere.","The Watcher");
       this.player.x=to.x;this.player.y=to.y-.2;this.player.invulnerableUntil=Math.max(this.player.invulnerableUntil||0,(this.lastUpdateNow||0)+800);this.message="The eye in the lid opens. The halls fold, and you stand somewhere else in them.";this.sync();return{ok:true,message:this.message};}
@@ -6536,10 +6544,12 @@ export class Game {
   }
   // A section description for choosing a retreat's home (world-beasts.ts beginRetreat): generated only when a home needs it.
   retreatProbe() { const seed = this.save.seed, gen = this.save.worldGeneration; return (x, y) => { let g = null; const region = () => (g ||= generateRegion(seed, x, y, gen)); return { get biome() { return biomeFor(seed, x, y); }, get dominant() { return region().dominant; }, get canyon() { return region().environment?.kind === "canyon"; }, get dungeon() { return (region().objects || []).some((o) => o.kind === "dungeon"); }, get forest() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "forest"; }, get firelands() { return BEAST_FOREST.fire.includes(sectionRegion(seed, x, y, BEAST_FOREST.regions).type); } }; }; } // release 241; 609: shared with replanRetreat; 705: the deep woods
-  startDisplacement(o,hidden=false){
-    const key=`displacement-trigger:${this.rx},${this.ry}:${o.id}`;if(this.save.worldFlags[key])return false;this.save.worldFlags[key]=true;o.state='used';o.consumed=true;
-    const h=hashSeed(this.save.seed+":displacement:"+this.rx+":"+this.ry+":"+o.id),distance=8+h%7,sign=h&1?1:-1,destination={rx:this.rx+(h&2?distance:Math.floor(distance/2))*sign,ry:this.ry+(h&2?Math.floor(distance/2):distance)*(h&4?1:-1)};
-    this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDisplacement={id:"displacement:"+this.rx+":"+this.ry+":"+o.id,source:{...this.save.session.dungeonReturn},destination,hidden};this.save.session.activeDungeonId=this.save.session.activeDisplacement.id;const history=dungeonHistory(this.save,this.save.session.activeDungeonId);history.visits++;history.visitOpen=true;
+  // `fold`: a Watcher's tomb used again (WATCHER_REFOLD): use n >= 1 skips the spent-trigger check and mixes `:fold<n>` into the
+  // destination's hash and the crossing id; 0 (every Folded Seam, a tomb's first use) is exactly as before.
+  startDisplacement(o,hidden=false,fold=0){
+    const key=`displacement-trigger:${this.rx},${this.ry}:${o.id}`;if(this.save.worldFlags[key]&&!(fold>0))return false;this.save.worldFlags[key]=true;o.state='used';o.consumed=true;const tag=refoldSuffix(fold);
+    const h=hashSeed(this.save.seed+":displacement:"+this.rx+":"+this.ry+":"+o.id+tag),distance=8+h%7,sign=h&1?1:-1,destination={rx:this.rx+(h&2?distance:Math.floor(distance/2))*sign,ry:this.ry+(h&2?Math.floor(distance/2):distance)*(h&4?1:-1)};
+    this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDisplacement={id:"displacement:"+this.rx+":"+this.ry+":"+o.id+tag,source:{...this.save.session.dungeonReturn},destination,hidden};this.save.session.activeDungeonId=this.save.session.activeDisplacement.id;const history=dungeonHistory(this.save,this.save.session.activeDungeonId);history.visits++;history.visitOpen=true;
     if(hidden){recordRevelationLead(this.save,'displacement',o.id);journalOnce(this.save,`hidden-displacement:${o.id}`,'A concealed Folded Seam displaced you only after you crossed fully inside a shelter. Triggered seams keep a faint scar; untouched shelters reveal nothing.','Shelter hazards');this.defeatNotice={title:'HIDDEN SEAM TRIGGERED',detail:'the shelter folds into an unknown crossing',kind:'discovery'}}
     this.loadArea("dungeon");this.player.x=this.map.entry?.x??4;this.player.y=this.map.entry?.y??5;this.settleArrival();/* release 439 */this.message=hidden?'The floor opens without warning. Space folds around you.':'The threshold folds the room into somewhere else.';this.sync();return true;
   }
@@ -7778,7 +7788,7 @@ export class Game {
   // session holds only { id, kind, from, dest } (validSeedRealmState) beside the usual dungeon return and snapshot.
   offerSeedMenu(o) {
     const held = realmSeedKinds().filter((k) => seedCount(this.save, k) > 0);
-    o.actionLabels = { ...o.actionLabels, ...Object.fromEntries(held.map((k) => [`realmSeed:${k}`, `${SEED_REALMS.text.offer(SEEDS[k].name)} (${seedCount(this.save, k)} held): ${SEED_REALMS[realmOfSeed(k)].name}`])), touch: o.state === "opened" ? "Touch the tomb" : "Touch the tomb (it folds you away, once)" };
+    o.actionLabels = { ...o.actionLabels, ...Object.fromEntries(held.map((k) => [`realmSeed:${k}`, `${SEED_REALMS.text.offer(SEEDS[k].name)} (${seedCount(this.save, k)} held): ${SEED_REALMS[realmOfSeed(k)].name}`])), touch: WATCHER_REFOLD.touchLabel };
     this.interactionRequested = o.id; return { ok: true, message: (this.message = "The Watcher's sigil stirs at the seed you carry. Offer it, or touch the tomb.") };
   }
   enterSeedRealm(o, kind) {
