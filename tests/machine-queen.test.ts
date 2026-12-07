@@ -30,7 +30,7 @@ const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw ne
 
 // ------------------------------------------------------------------------------------------------ the row and the vacancy
 test('the row: listed last, chance 0 (the pacing sum unchanged), minDepth 6, home on the glass, its numbers from QUEEN_PROFILE, never passing', () => {
-  const B = WORLD_BEASTS.machineQueen; assert.equal(WORLD_BEAST_IDS.at(-3), 'machineQueen', 'listed after every older beast (the King Cobra after her)');
+  const B = WORLD_BEASTS.machineQueen; assert.equal(WORLD_BEAST_IDS.at(-4), 'machineQueen', 'listed after every older beast (the King Cobra after her)');
   assert.equal(B.kind, QUEEN_KIND); assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'glass');
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], QUEEN_PROFILE[k], k);
   for (const at of [[9, 3], [FAR_REALMS.start + 5, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: ${total}`); assert.equal(beastClaimChance('machineQueen', ...at), 0); }

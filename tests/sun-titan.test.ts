@@ -26,7 +26,7 @@ const POOL_KEYS = Object.keys(SUN.caps);
 
 // ------------------------------------------------------------------------------------------------ the row and the pool
 test('the row: last, chance 0 (the pacing sum unchanged), minDepth 6, Aperture 8, home in the firelands, numbers from SUN_PROFILE, never passing or called by a lair', () => {
-  const B = WORLD_BEASTS.sunTitan; assert.equal(WORLD_BEAST_IDS.at(-1), 'sunTitan', 'after every older beast');
+  const B = WORLD_BEASTS.sunTitan; assert.equal(WORLD_BEAST_IDS.at(-2), 'sunTitan', 'after every older beast (the Mimic Eye after it)');
   assert.equal(B.kind, SUN_KIND); assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'firelands'); assert.equal(B.name, 'The Sun Titan');
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], SUN_PROFILE[k], k);
   for (const at of [[9, 3], [FAR_REALMS.start + 5, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: ${total}`); assert.equal(beastClaimChance('sunTitan', ...at), 0); }

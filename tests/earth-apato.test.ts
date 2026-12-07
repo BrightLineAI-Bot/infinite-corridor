@@ -42,7 +42,7 @@ test('registry: a huge unique land beast with eleven moves, its tree clone a min
   for (const id of [...MOVES, ...CLONE_MOVES]) { const A = ATTACK_MODULES[id]; assert.equal(A, APATO_ATTACKS[id], id); assert.ok(APATO_START[id] && APATO_RUN[id], `${id} runs`);
     for (const k of ['name', 'cooldown', 'windup', 'recover', 'damage', 'text']) assert.ok(A[k] !== undefined && A[k] !== '', `${id}.${k}`);
     assert.ok(Array.isArray(A.range) && A.range[0] <= A.range[1] && A.tags.length, id); }
-  const W = WORLD_BEASTS.earthApato; assert.equal(Object.keys(WORLD_BEASTS).at(-6), 'earthApato', 'listed last: every older beast rolls as it did');
+  const W = WORLD_BEASTS.earthApato; assert.equal(Object.keys(WORLD_BEASTS).at(-7), 'earthApato', 'listed last: every older beast rolls as it did');
   assert.ok(W.hitsToKill && W.damageShare && BEAST_APERTURE.earthApato && PLACEMENT.bigBeasts.includes('earthApato') && PASSING.not.includes('earthApato'));
   assert.deepEqual(APATO.caps, { saplings: 6, clones: 3, roots: 6, hands: 4, spires: 6, leaves: 12, rocks: 8, seeds: 6, waves: 6 });
   assert.ok(APATO.hydra.roots <= APATO.caps.roots && APATO.hands.count <= APATO.caps.hands && APATO.spires.count <= APATO.caps.spires && APATO.leaves.fan <= APATO.caps.leaves && APATO.seeds.count <= APATO.caps.seeds);
