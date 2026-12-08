@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1202 (this merge, #PRNUM); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1202 (this merge, #874); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1202 | Claude | claude/gourd-writing-wrap / #PRNUM | Bender's Gourd: writing painted onto the lobes, 溺れ神 slanted | Merged (#PRNUM); preview follows. |
+| 1202 | Claude | claude/gourd-writing-wrap / #874 | Bender's Gourd: rounded Close View model, writing painted on, 溺れ神 slanted, standing water effects | Merged (#874); preview follows. |
 | 1201 | Claude | claude/gourd-strap / #873 | Bender's Gourd: strap off the face, framed writing, item icon and Close View model | Merged (#873); preview follows. |
 | 1200 | Claude | claude/benders-gourd / #872 | Bender's Gourd: a water magic weapon with tap fists, ward and perfect parry, Tide Fist, whirlpool, Slipstream | Merged (#872); preview follows. |
 | 1199 | Claude | claude/scene-engine / #871 | The pixel scene engine: story scenes in pixel art, The Sky redrawn, a Scene Theatre | Merged (#871); preview follows. |
