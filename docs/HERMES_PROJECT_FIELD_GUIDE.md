@@ -6,6 +6,32 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Bender's Gourd: the writing painted on
+
+Tim (2026-12-08, after r1201) said the Close View writing looked like a sign floating off the gourd; it should be painted onto each lobe's round surface. He also set 溺れ神 on a slant across the big lobe: 45° clockwise from the gourd's long axis (allowed 40–65°), seen with the gourd upright and the spout up. It reads from its upper-right end down, 溺 → れ → 神, and tilts with the gourd when worn. 通路 stays upright.
+
+**CODE:** `src/benders-gourd-view.ts`:
+- **Slant.** `GOURD_LOOK.writing[i].tilt` holds the angle in degrees, clockwise from the axis seen upright, and `.lobe` names the lobe. The column, its characters and its frame all rotate together.
+- **Standard View** (sprite, large view and icon; `gourdBody`):
+  - `wrapTo` and `frameLoop` place points through the module scratch `WR`. Each point is wrapped onto its lobe as on a ball of `paint.wrap` × the lobe's radius (drawn at R·sin(d/R)), so the column narrows toward its ends.
+  - The frame is now a closed path, each side in `paint.segs` pieces; at sprite size the faint box is the same path, filled.
+  - The lobes' highlight and shade are laid back over the writing at alpha `paint.sheen`.
+- **Close View** (`buildGourdModels`):
+  - Each lobe's ellipsoid (`close.mesh` sides and bands) is turned so its pole lies on its column's line, with a face centred on its back. That keeps facet edges out of the strokes.
+  - `gourdScript` is now two parts, one per lobe (lower 98 triangles, upper 90; total 188). `gourdSlung` is 254 now that the upper lobe uses 3 bands.
+  - The script is built in the lobe's unit space. Column coordinates are arc lengths from the lobe's backmost point along the column (D) and across it (E). Each vertex is ray-cast from the lobe centre onto the faceted surface `gourdSlung` draws, then lifted `close.lift` (0.8%) × the lobe's smallest radius along that facet's normal.
+  - Strokes and frame sides are split, by bisection, wherever they cross from one face's plane to another, so they bend with the surface.
+  - The parts use the lobe's centre, radii and smooth normals, so the writing shades exactly like the lobe under it.
+- **Tests:**
+  - `tests/gourd-icon-close-view.test.ts`: every script vertex is within 2.5 × lift outside the lobe's actual facets and faces outward; the lift is 0.5–1%; the tilt is 40–65° with 溺 at the upper-right end of the icon's column; 通路 stays upright.
+  - `tests/gourd-strap-frame.test.ts`: the frame is checked as a slanted, wrapped path.
+
+**BOUNDARY:**
+- No rules, numbers, saves or generation change.
+- Turning the lobes' facets changes the silhouette of the Close View lobes a little; they are still the same ellipsoids.
+- The Close View model stays static (no rope sway or spout water).
+- The Pack's 54 px icon still cannot be truly read.
+
 ## Release 1201 — Bender's Gourd: strap, frames, icon and Close View
 
 Tim (2026-12-08, after r1200) asked for four things. The sling must not cross the Wayfarer's face. Each writing group needs a frame. The Gourd needs an item icon whose writing can be read. It also needs a Close View model, built the way the Sentinel Rig's harness is.

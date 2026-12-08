@@ -9,10 +9,10 @@ import { GOURD_LOOK, GOURD_MODELS, GOURD_CLOSE_KINDS, drawGourdIcon } from '../s
 import { modelSupported, modelTriangleCount, writeCloseViewModel, MODEL_FLOATS } from '../src/close-view-models.ts';
 import { PRIMARY_CARRY_MODEL } from '../src/items.ts';
 
-const C = GOURD_LOOK.colors;
+const C = GOURD_LOOK.colors, L_WRITING = GOURD_LOOK.writing;
 // A canvas stub: counts fillText, stroke rects by colour, path points (through translate/rotate, so they land on the canvas), NaN.
 function recorder() {
-  const st: any = { strokeStyle: '', fillStyle: '', lineWidth: 1, globalAlpha: 1, lineCap: '', lineJoin: '', lineDashOffset: 0 }, out = { fillText: 0, rects: [] as any[], pts: [] as number[][], bad: 0 };
+  const st: any = { strokeStyle: '', fillStyle: '', lineWidth: 1, globalAlpha: 1, lineCap: '', lineJoin: '', lineDashOffset: 0 }, out = { fillText: 0, rects: [] as any[], pts: [] as number[][], paths: [] as any[], bad: 0 }; let cur: number[][] = [];
   let m = [1, 0, 0, 1, 0, 0]; const stack: number[][] = [];
   const map = (x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
   const num = (a: any[]) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) out.bad++; };
@@ -24,7 +24,9 @@ function recorder() {
     if (k === 'rotate') return (a: number) => { num([a]); const c = Math.cos(a), s = Math.sin(a); m = [m[0] * c + m[2] * s, m[1] * c + m[3] * s, m[2] * c - m[0] * s, m[3] * c - m[1] * s, m[4], m[5]]; };
     if (k === 'scale') return (x: number, y: number) => { m = [m[0] * x, m[1] * x, m[2] * y, m[3] * y, m[4], m[5]]; };
     if (k === 'fillText' || k === 'strokeText') return () => { out.fillText++; };
-    if (k === 'moveTo' || k === 'lineTo') return (x: number, y: number) => { num([x, y]); out.pts.push(map(x, y)); };
+    if (k === 'beginPath') return () => { cur = []; };
+    if (k === 'moveTo' || k === 'lineTo') return (x: number, y: number) => { num([x, y]); const q = map(x, y); out.pts.push(q); cur.push(q); };
+    if (k === 'stroke') return () => out.paths.push({ color: t.strokeStyle, pts: cur.slice() });
     if (k === 'strokeRect') return (...a: number[]) => { num(a); out.rects.push({ color: t.strokeStyle, a }); };
     return (...a: any[]) => num(a);
   }, set: (t, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) out.bad++; t[k] = v; return true; } });
@@ -36,7 +38,13 @@ test('the icon: the gourd upright in its box, both writing groups framed and in 
     const { ctx, out } = recorder(); if (label.startsWith('Pack')) ctx.scale(GOURD_LOOK.icon.scale, GOURD_LOOK.icon.scale);
     drawGourdIcon(ctx, 0, 0, size);
     assert.equal(out.bad, 0, `${label}: no NaN`); assert.equal(out.fillText, 0, `${label}: no text drawn as a font`);
-    assert.equal(out.rects.filter((r) => r.color === C.mark).length, GOURD_LOOK.writing.length, `${label}: one yellow frame per writing group`);
+    const m = GOURD_LOOK.paint.segs, frames = out.paths.filter((q: any) => q.color === C.mark && q.pts.length === 4 * m + 1);
+    assert.equal(frames.length, GOURD_LOOK.writing.length, `${label}: one yellow frame per writing group`);
+    // upright (spout up, screen y down): 溺れ神's column leans clockwise by its tilt, its top end (溺) to the gourd's right; 通路 upright
+    for (const [i, w] of GOURD_LOOK.writing.entries()) { const P = frames[i].pts, dx = P[m][0] - P[0][0], dy = P[0][1] - P[m][1], lean = Math.atan2(dx, dy) * 180 / Math.PI;
+      assert.ok(Math.abs(lean - w.tilt) < 8, `${label} ${w.text.join('')}: the column leans ${lean.toFixed(1)}° clockwise (tilt ${w.tilt}°)`); }
+    { const P = frames[0].pts, cx = P.reduce((a, q) => a + q[0], 0) / P.length, cy = P.reduce((a, q) => a + q[1], 0) / P.length, first = out.paths.find((q: any) => q.color === C.mark && q.pts.length > 4 * m + 1).pts[0];
+      assert.ok(first[0] > cx && first[1] < cy, `${label}: 溺 (the first stroke drawn) at the column's upper-right end`); }
     const k = label.startsWith('Pack') ? GOURD_LOOK.icon.scale : 1, half = size / 2 * k + 1;
     for (const [x, y] of out.pts) assert.ok(Math.abs(x) <= half && Math.abs(y) <= half, `${label}: (${x.toFixed(1)}, ${y.toFixed(1)}) inside the box`);
     // the full strokes, not the sprite's three marks: 溺 alone is drawn with more points than three marks per character
@@ -68,7 +76,7 @@ test('Close View: both parts are models within one actor slot each, the pair wit
   assert.ok(total <= 512, `the gourd ${total} triangles (the Sentinel Rig's whole rig: ${rig}, held to 512)`);
 });
 
-test('Close View: slung diagonally (spout above her left shoulder, big lobe at her right hip), right shoulder clear, framed writing on its back', () => {
+test('Close View: slung diagonally (spout above her left shoulder, big lobe at her right hip), right shoulder clear, framed writing painted on its lobes', () => {
   const V = GOURD_LOOK.close, pts: number[][] = [];
   for (const p of GOURD_MODELS.gourdSlung) for (let i = 0; i < p.mesh.length; i += 9) pts.push([p.mesh[i] + p.px, p.mesh[i + 1], p.mesh[i + 2] + p.pz]);
   const top = pts.reduce((a, b) => (b[2] > a[2] ? b : a));
@@ -76,14 +84,25 @@ test('Close View: slung diagonally (spout above her left shoulder, big lobe at h
   assert.ok(V.lower[1] > .05 && V.lower[2] < 1 && V.lower[3] > V.upper[3], 'the larger lobe low on her right');
   assert.ok(!pts.some(([x, y, z]) => x < -.12 && y > .1 && z > 1.05 && z < 1.35), 'nothing behind her right shoulder');
   assert.ok(V.lower[0] + V.lower[3] <= -.14, 'the lobe sits behind her back (the body reaches x -0.14)');
-  // the writing: yellow, laid outside the lobes' backs (never inside them), framed
-  const [script] = GOURD_MODELS.gourdScript; assert.equal(GOURD_MODELS.gourdScript.length, 1);
-  const col = [script.mesh[6], script.mesh[7], script.mesh[8]].map((v) => Math.round(v * 255)), mark = parseInt(C.mark.slice(1), 16);
-  assert.deepEqual(col, [mark >> 16, (mark >> 8) & 255, mark & 255], 'the writing in the mark yellow');
-  for (let i = 0; i < script.mesh.length; i += 9) { const x = script.mesh[i], y = script.mesh[i + 1], z = script.mesh[i + 2];
-    const inside = [V.lower, V.upper].some((q) => ((x - q[0]) / q[3]) ** 2 + ((y - q[1]) / q[4]) ** 2 + ((z - q[2]) / q[5]) ** 2 < 1);
-    assert.ok(!inside && x < -.3, `writing vertex (${x.toFixed(3)}, ${y.toFixed(3)}, ${z.toFixed(3)}) on a lobe's back`);
-    assert.ok(script.mesh[i + 3] < 0, 'wound to face out of her back'); }
+  // the writing, painted on: one part per lobe, in the mark yellow; every vertex just outside that lobe's own faceted surface (the
+  // gourdSlung mesh: a ray from the lobe's centre through the vertex meets it within a hair below), and its normal facing out
+  assert.equal(GOURD_MODELS.gourdScript.length, 2); const mark = parseInt(C.mark.slice(1), 16);
+  for (const [li, q] of [V.lower, V.upper].entries()) {
+    const script = GOURD_MODELS.gourdScript[li], lobe = GOURD_MODELS.gourdSlung[li], eps = V.lift * Math.min(q[3], q[4], q[5]);
+    assert.deepEqual([script.mesh[6], script.mesh[7], script.mesh[8]].map((v) => Math.round(v * 255)), [mark >> 16, (mark >> 8) & 255, mark & 255], 'the mark yellow');
+    const tri: number[][][] = []; for (let i = 0; i < lobe.mesh.length; i += 27) tri.push([0, 1, 2].map((j) => [lobe.mesh[i + j * 9] + lobe.px, lobe.mesh[i + j * 9 + 1], lobe.mesh[i + j * 9 + 2] + lobe.pz]));
+    const hitAt = (d: number[]) => { let best = Infinity; for (const [A, B, Cn] of tri) { const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [Cn[0] - A[0], Cn[1] - A[1], Cn[2] - A[2]], o = [q[0] - A[0], q[1] - A[1], q[2] - A[2]];
+      const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-12) continue;
+      const u = (o[0] * p[0] + o[1] * p[1] + o[2] * p[2]) / det; if (u < -1e-9 || u > 1 + 1e-9) continue; const r = [o[1] * e1[2] - o[2] * e1[1], o[2] * e1[0] - o[0] * e1[2], o[0] * e1[1] - o[1] * e1[0]];
+      const v = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / det; if (v < -1e-9 || u + v > 1 + 1e-9) continue; const t = (e2[0] * r[0] + e2[1] * r[1] + e2[2] * r[2]) / det; if (t > 0) best = Math.min(best, t); } return best; };
+    for (let i = 0; i < script.mesh.length; i += 9) { const P = [script.mesh[i] + script.px, script.mesh[i + 1], script.mesh[i + 2] + script.pz], D = [P[0] - q[0], P[1] - q[1], P[2] - q[2]], dist = Math.hypot(...D), d = D.map((v) => v / dist);
+      const gap = dist - hitAt(d);
+      assert.ok(gap > 0 && gap <= 2.5 * eps, `${li ? 'upper' : 'lower'} vertex (${P.map((v) => v.toFixed(3))}): ${gap.toFixed(5)} outside the lobe's surface (lift ${eps.toFixed(5)})`);
+      assert.ok(P[0] < q[0], 'on the lobe\'s back, toward the camera');
+      const n = [script.mesh[i + 3], script.mesh[i + 4], script.mesh[i + 5]]; assert.ok(n[0] * D[0] + n[1] * D[1] + n[2] * D[2] > 0, 'its normal faces out, shaded as the lobe under it'); }
+  }
+  assert.ok(V.lift >= .005 && V.lift <= .01, 'lifted 0.5-1% of the lobe\'s radius');
+  const lower = L_WRITING[0]; assert.ok(lower.tilt >= 40 && lower.tilt <= 65 && lower.text[0] === '溺', '溺れ神 slanted 40-65° clockwise, 溺 at its top end'); assert.equal(L_WRITING[1].tilt, 0, '通路 upright');
 });
 
 test('Close View: written on her body like the Sentinel Rig, never on the robot or the suit; nothing held in her hands', () => {

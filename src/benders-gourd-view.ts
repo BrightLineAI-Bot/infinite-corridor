@@ -30,9 +30,16 @@ export const GOURD_LOOK = Object.freeze({
   // across (tiles; the two groups sit on opposite sides) and a character's size (tiles). Below `readPx` pixels a character is drawn
   // as a few yellow marks in its place instead (the top-down sprite is too small to read).
   writing: Object.freeze([
-    Object.freeze({ text: Object.freeze(["溺", "れ", "神"]), along: .2, across: .045, size: .105 }), // "drowned god", on the large lower lobe
-    Object.freeze({ text: Object.freeze(["通", "路"]), along: .57, across: -.03, size: .08 }), // "passage", on the upper lobe, the other side
+    Object.freeze({ text: Object.freeze(["溺", "れ", "神"]), lobe: "lower", along: .2, across: .045, size: .105, tilt: 45 }), // "drowned god", on the large lower lobe, slanted across its belly (Tim: 40-65°)
+    Object.freeze({ text: Object.freeze(["通", "路"]), lobe: "upper", along: .57, across: -.03, size: .08, tilt: 0 }), // "passage", on the upper lobe, the other side, upright
   ]),
+  // Painted on, not pasted (Tim, 2026-12-08, after r1201): `tilt` slants a column, its characters and frame with it: degrees
+  // clockwise from the gourd's long axis seen standing upright, spout up (the column's top end leans toward the gourd's right;
+  // 溺れ神 reads from its upper-right end down to the lower-left; Tim: 45°, within 40-65°; 通路 stays upright). Worn, it tilts with
+  // the gourd. Standard View wraps the writing round its lobe as on a ball `wrap` x the lobe's
+  // radius (a point d from the lobe's centre is drawn at R sin(d / R): the column narrows toward its ends) and lays the lobe's
+  // light and shade back over it at `sheen` alpha; the frame's sides are drawn in `segs` pieces so they bend with it.
+  paint: Object.freeze({ wrap: 1.2, sheen: .3, segs: 6 }),
   readPx: 14,
   // The frame (a cartouche) round each writing group, in the writing's own frame: `pad` inside it and `line` its stroke, both
   // as fractions of a character's size; below `readPx` it is a faint box (`faint` alpha) behind the marks, and below `minPx` a
@@ -66,7 +73,11 @@ export const GOURD_LOOK = Object.freeze({
     tie: Object.freeze([Object.freeze([-.258, -.125, 1.35, .058]), Object.freeze([-.254, -.14, 1.39, .058])]), knot: Object.freeze([-.3, -.175, 1.37]),
     ends: Object.freeze([Object.freeze([-.32, -.2, 1.2]), Object.freeze([-.33, -.23, 1.02])]), ropeR: .016, twist: .012, tassel: .03, // the ends hang off her left of the neck, clear of the upper lobe and its writing
     sling: Object.freeze([Object.freeze([-.13, -.17, 1.2]), Object.freeze([0, -.16, 1.27]), Object.freeze([.12, -.1, 1.15]), Object.freeze([.12, .12, .88]), Object.freeze([-.06, .19, .8])]), slingR: .018,
-    script: Object.freeze([Object.freeze({ lobe: "lower", size: .075, across: .03 }), Object.freeze({ lobe: "upper", size: .056, across: -.015 })]), stroke: .1, pad: .16, line: .07, lift: .016, frameSegs: 4,
+    script: Object.freeze([Object.freeze({ lobe: "lower", size: .075, across: 0 }), Object.freeze({ lobe: "upper", size: .056, across: 0 })]), stroke: .1, pad: .16, line: .07,
+    // painted on (Tim, after r1201): every vertex laid on the lobe's own faceted surface (`mesh`: its ellipsoid's sides and bands,
+    // as gourdSlung builds it), `lift` x its smallest radius out along the facet's normal; strokes and frame sides split where they
+    // cross a facet's edge, so they bend with the lobe; shaded by the lobe's own smooth normal.
+    mesh: Object.freeze({ lower: Object.freeze([8, 3]), upper: Object.freeze([8, 3]) }), lift: .008, frameSegs: 1,
   }),
   ward: Object.freeze({ radius: .62, height: .7 }),
   ring: Object.freeze({ radius: .55, faint: .16, lit: .7 }),
@@ -132,6 +143,20 @@ function rope(ctx, ax, ay, bx, by, w, qx = NaN, qy = NaN) {
   for (let i = 0; i < 3; i++) { ctx.setLineDash(DASH); ctx.lineDashOffset = -i * seg; ctx.strokeStyle = C.ropeStripes[i]; path(); ctx.stroke(); }
   ctx.setLineDash(NODASH); ctx.lineDashOffset = 0; ctx.lineCap = "round";
 }
+// The writing's column -> gourdBody's frame (WR: the group being drawn; module scratch, nothing allocated a frame): (a along the
+// column toward its top, c toward the characters' right) from its centre, slanted, then wrapped round the lobe as on a ball.
+const WR = { ctx: null, cxg: 0, off: 0, lx: 0, R: 1, ct: 1, st: 0 };
+function wrapTo(a, c, move = false) {
+  let x = WR.cxg + a * WR.ct - c * WR.st - WR.lx, y = WR.off + a * WR.st + c * WR.ct; const d = Math.hypot(x, y);
+  if (d > 1e-6) { const f = WR.R * Math.sin(Math.min(d / WR.R, 1.5)) / d; x *= f; y *= f; }
+  if (move) WR.ctx.moveTo(WR.lx + x, y); else WR.ctx.lineTo(WR.lx + x, y);
+}
+// The frame round a column: its four sides, each in `m` pieces so it bends with the wrap.
+function frameLoop(a0, a1, c0, c1, m) {
+  WR.ctx.beginPath(); wrapTo(a0, c0, true);
+  for (let j = 1; j <= m; j++) wrapTo(a0 + (a1 - a0) * j / m, c0); for (let j = 1; j <= m; j++) wrapTo(a1, c0 + (c1 - c0) * j / m);
+  for (let j = 1; j <= m; j++) wrapTo(a1 - (a1 - a0) * j / m, c1); for (let j = 1; j <= m; j++) wrapTo(a0, c1 - (c1 - c0) * j / m); WR.ctx.closePath();
+}
 // The gourd along the axis (x0, y0) -> (x1, y1) in pixels (base -> the stopper's top). `water`: 0..1 shimmer at the mouth.
 // `sway`: the hanging rope ends' swing (radians).
 function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0, readPx = L.readPx) { // readPx: the writing's full strokes from this character size (the icon draws them smaller)
@@ -153,16 +178,26 @@ function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0, readPx = L.readPx
     ctx.strokeStyle = C.sashDark; ctx.beginPath(); ctx.moveTo(wx - w / 6, -h); ctx.lineTo(wx + w / 6, h); ctx.stroke();
     ctx.fillStyle = C.sash; ctx.beginPath(); ctx.moveTo(wx, h * .7); ctx.lineTo(wx - L.sash.tail * s * .5, h + L.sash.tail * s); ctx.lineTo(wx + w * .1, h + L.sash.tail * s * .7); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   // the writing, vertical down each lobe (a character's up is toward the spout; read top to bottom), in yellow brush strokes
-  for (const w of L.writing) { const k = w.size * s, read = k >= readPx, n = w.text.length, top = X(w.along) + k * n / 2, off = w.across * s;
-    { const Fr = L.frame, p = k * Fr.pad, x0 = top - n * k - p, len = n * k + 2 * p, y0 = off - k / 2 - p, wid = k + 2 * p; // the cartouche, aligned with the column
-      if (read) { for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.mark : C.markShade; ctx.globalAlpha = pass ? 1 : .45; ctx.lineWidth = Math.max(1, k * Fr.line) + (pass ? 0 : Math.max(1, k * .04)); ctx.lineJoin = "miter"; ctx.strokeRect(x0, y0, len, wid); } }
-      else if (k >= Fr.minPx) { ctx.fillStyle = C.mark; ctx.globalAlpha = Fr.faint; ctx.fillRect(x0, y0, len, wid); }
+  // the writing, down each lobe (a character's up is toward the spout; read top to bottom along its column, slanted `tilt`), in
+  // yellow brush strokes, wrapped round the lobe (L.paint) and its frame bent with it
+  const Pt = L.paint;
+  for (const w of L.writing) { const k = w.size * s, read = k >= readPx, n = w.text.length, top = k * n / 2, off = w.across * s, cxg = X(w.along), lobe = w.lobe === "upper" ? L.upper : L.lower,
+    lx = X(lobe[0]), R = lobe[1] * s * Pt.wrap, tr = w.tilt * Math.PI / 180, ct = Math.cos(tr), st = Math.sin(tr);
+    WR.ctx = ctx; WR.cxg = cxg; WR.off = off; WR.lx = lx; WR.R = R; WR.ct = ct; WR.st = st; const to = wrapTo;
+    { const Fr = L.frame, p = k * Fr.pad, a0 = -top - p, a1 = top + p, c0 = -k / 2 - p, c1 = k / 2 + p, m = Pt.segs; // the cartouche, round the column
+      if (read) { for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.mark : C.markShade; ctx.globalAlpha = pass ? 1 : .45; ctx.lineWidth = Math.max(1, k * Fr.line) + (pass ? 0 : Math.max(1, k * .04)); ctx.lineJoin = "miter"; frameLoop(a0, a1, c0, c1, m); ctx.stroke(); } }
+      else if (k >= Fr.minPx) { ctx.fillStyle = C.mark; ctx.globalAlpha = Fr.faint; frameLoop(a0, a1, c0, c1, m); ctx.fill(); }
       ctx.globalAlpha = 1; }
     for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.mark : C.markShade; ctx.globalAlpha = pass ? 1 : .45; ctx.lineWidth = Math.max(1, k * (read ? .09 : .14) + (pass ? 0 : Math.max(1, k * .05))); ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.beginPath();
       for (let c = 0; c < n; c++) { const strokes = read ? GOURD_GLYPHS[w.text[c]] : SMALL, ax = top - c * k, pad = k * .08, u = k - pad * 2; // char box: along from ax (its top) down by k
-        for (const st of strokes) for (let i = 0; i < st.length; i += 2) { const px = ax - pad - st[i + 1] * u, py = off + (st[i] - .5) * u; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } }
+        for (const sk of strokes) for (let i = 0; i < sk.length; i += 2) to(ax - pad - sk[i + 1] * u, (sk[i] - .5) * u, i === 0); }
       ctx.stroke(); } }
+  WR.ctx = null;
+  // the lobes' light and shade laid back over the writing (painted on the gourd, not pasted over it)
+  for (let j = 0; j < 2; j++) { const f = j ? L.upper[0] : L.lower[0], r = j ? L.upper[1] : L.lower[1];
+    ctx.globalAlpha = Pt.sheen; ctx.fillStyle = C.shellLit; ctx.beginPath(); ctx.ellipse(X(f) + r * s * .15, -r * s * .4, r * s * .35, r * s * .2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C.shellDark; ctx.beginPath(); ctx.ellipse(X(f) - r * s * .1, r * s * .5, r * s * .6, r * s * .28, 0, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
   // the stopper in the mouth and its dark cap
   { const m = X(L.mouth), sl = L.stopper.len * s, sr = L.stopper.r * s; ctx.fillStyle = C.cap; ctx.strokeStyle = C.line; ctx.lineWidth = lw; ctx.beginPath(); ctx.rect(m - sl * .3, -nr * 1.15, sl * .35, nr * 2.3); ctx.fill();
@@ -225,20 +260,62 @@ export function drawGourdIcon(ctx, cx, cy, size) {
 function buildGourdModels() {
   const V = L.close, Cc = (h) => parseInt(h.slice(1), 16), tube = (pts, color, sides) => part(curvedTube(pts, sides), 0, 0, 0, 1, 1, 1, Cc(color)), lobe = (q, sides, bands, color) => part(ellipsoid(sides, bands), q[0], q[1], q[2], q[3], q[4], q[5], Cc(color), 0, q[0], q[2], 0, true);
   const K = V.knot, R = V.ropeR, W = V.twist, rope = (end, dy, color) => tube([[K[0], K[1] + dy, K[2], R], [(K[0] + end[0]) / 2 - W, (K[1] + end[1]) / 2 + dy + W, (K[2] + end[2]) / 2, R], [end[0], end[1] + dy, end[2], R * .8]], color, 3);
-  const slung = [lobe(V.lower, 8, 3, C.shell), lobe(V.upper, 8, 2, C.shell), tube(V.sash, C.sash, 8), tube(V.tail, C.sash, 3), tube(V.neck, C.shell, 6), tube(V.stopper, C.cap, 6),
+  // the lobes' writing frames: along (toward the spout) and across (the characters' right, seen from behind) in model space, then in
+  // each lobe's unit space with the arc-length radii they run on; each lobe's facets are turned so one column of faces runs up
+  // its column of writing (its pole on the column's line, a face centred on its back): fewer edges cross the strokes
+  const ay = V.upper[1] - V.lower[1], az = V.upper[2] - V.lower[2], an = Math.hypot(ay, az), Ay = ay / an, Az = az / an, Ny = Az, Nz = -Ay;
+  const lobeFrame = {}, unitOf = {};
+  for (let gi = 0; gi < L.writing.length; gi++) { const S = V.script[gi], q = V[S.lobe], tr = L.writing[gi].tilt * Math.PI / 180, ct = Math.cos(tr), st = Math.sin(tr), M = V.mesh[S.lobe];
+    // the column's line (D, up it) and across it (E, the characters' right), in model space, then in the lobe's unit space
+    const Dy = Ay * ct + Ny * st, Dz = Az * ct + Nz * st, Ey = -Ay * st + Ny * ct, Ez = -Az * st + Nz * ct, RD = 1 / Math.hypot(Dy / q[4], Dz / q[5]), RE = 1 / Math.hypot(Ey / q[4], Ez / q[5]);
+    let dy = Dy / q[4], dz = Dz / q[5], m = Math.hypot(dy, dz); dy /= m; dz /= m; let ey = Ey / q[4], ez = Ez / q[5]; const k = ey * dy + ez * dz; ey -= k * dy; ez -= k * dz; m = Math.hypot(ey, ez); ey /= m; ez /= m;
+    const al = Math.atan2(-dy, dz), ca = Math.cos(al), sa = Math.sin(al);
+    lobeFrame[S.lobe] = { D: [0, dy, dz], E: [0, ey, ez], RD, RE };
+    unitOf[S.lobe] = ellipsoid(M[0], M[1]).map((T) => T.map(([x, y, z]) => [x, y * ca - z * sa, y * sa + z * ca])); }
+  const lobeTurned = (q, name, color) => part(unitOf[name], q[0], q[1], q[2], q[3], q[4], q[5], Cc(color), 0, q[0], q[2], 0, true);
+  const slung = [lobeTurned(V.lower, "lower", C.shell), lobeTurned(V.upper, "upper", C.shell), tube(V.sash, C.sash, 8), tube(V.tail, C.sash, 3), tube(V.neck, C.shell, 6), tube(V.stopper, C.cap, 6),
     part(ellipsoid(6, 1), V.cap[0], V.cap[1], V.cap[2], V.cap[3], V.cap[4], V.cap[5], Cc(C.cap)), tube(V.tie, C.ropeBase, 6),
     rope(V.ends[0], -W, C.ropeStripes[0]), rope(V.ends[0], W, C.ropeStripes[2]), rope(V.ends[1], -W, C.ropeStripes[1]), rope(V.ends[1], W, C.ropeStripes[0]), // the two ends, each two strands twisted
     ...V.ends.map((e, i) => part(ellipsoid(4, 1), e[0], e[1], e[2] - V.tassel * .6, V.tassel * .6, V.tassel * .6, V.tassel, Cc(i ? C.ropeStripes[2] : C.ropeStripes[1]))), // their tassels
     tube(V.sling.map((q) => [q[0], q[1], q[2], V.slingR]), C.sling, 3)];
-  // the writing: (along, across) on a lobe's back -> model space, laid onto the lobe's surface (`lift` off it)
-  const ay = L.close.upper[1] - L.close.lower[1], az = L.close.upper[2] - L.close.lower[2], an = Math.hypot(ay, az), Ay = ay / an, Az = az / an, Ny = Az, Nz = -Ay; // along: toward the spout; across: the characters' right
-  const tris = [], at = (q, a, c) => { const y = q[1] + Ay * a + Ny * c, z = q[2] + Az * a + Nz * c, dy = (y - q[1]) / q[4], dz = (z - q[2]) / q[5]; return [q[0] - q[3] * Math.sqrt(Math.max(.05, 1 - dy * dy - dz * dz)) - V.lift, y, z]; };
-  const ribbon = (q, a0, c0, a1, c1, w) => { const da = a1 - a0, dc = c1 - c0, m = Math.hypot(da, dc) || 1, na = -dc / m * w / 2, nc = da / m * w / 2, p = at(q, a0 + na, c0 + nc), r = at(q, a1 + na, c1 + nc), t = at(q, a1 - na, c1 - nc), u = at(q, a0 - na, c0 - nc); if (((r[1] - p[1]) * (t[2] - p[2]) - (r[2] - p[2]) * (t[1] - p[1])) > 0) tris.push([p, t, r], [p, u, t]); else tris.push([p, r, t], [p, t, u]); }; // wound to face out of her back (-x)
-  for (let gi = 0; gi < L.writing.length; gi++) { const w = L.writing[gi], S = V.script[gi], q = V[S.lobe], k = S.size, n = w.text.length, top = k * n / 2, pad = k * .08, u = k - pad * 2;
-    for (let c = 0; c < n; c++) for (const st of GOURD_GLYPHS[w.text[c]]) for (let i = 2; i < st.length; i += 2) ribbon(q, top - c * k - pad - st[i - 1] * u, S.across + (st[i - 2] - .5) * u, top - c * k - pad - st[i + 1] * u, S.across + (st[i] - .5) * u, k * V.stroke);
-    const p = k * V.pad, a0 = -top - p, a1 = top + p, c0 = S.across - k / 2 - p, c1 = S.across + k / 2 + p, lw = k * V.line; // the frame round the column
-    for (let j = 0; j < V.frameSegs; j++) { const b0 = a0 + (a1 - a0) * j / V.frameSegs, b1 = a0 + (a1 - a0) * (j + 1) / V.frameSegs; ribbon(q, b0, c0, b1, c0, lw); ribbon(q, b0, c1, b1, c1, lw); } /* the long sides in pieces, so they follow the lobe's curve */ ribbon(q, a0, c0 - lw / 2, a0, c1 + lw / 2, lw); ribbon(q, a1, c0 - lw / 2, a1, c1 + lw / 2, lw); }
-  return Object.freeze({ gourdSlung: Object.freeze(slung), gourdScript: Object.freeze([part(tris, 0, 0, 0, 1, 1, 1, Cc(C.mark))]) });
+  // the writing, painted on each lobe's back: (a along toward the spout, c toward the characters' right) as arc lengths from the
+  // lobe's backmost point -> a direction from its centre -> the hit on its faceted surface, lifted along that facet's normal
+  const parts = [];
+  for (let gi = 0; gi < L.writing.length; gi++) {
+    const w = L.writing[gi], S = V.script[gi], q = V[S.lobe], unit = unitOf[S.lobe], k = S.size, n = w.text.length, top = k * n / 2, pad = k * .08, u = k - pad * 2;
+    const lift = V.lift * Math.min(q[3], q[4], q[5]), { D, E, RD, RE } = lobeFrame[S.lobe];
+    const hit = (pa, pc) => { // -> [facet, t, dx, dy, dz] for column-local (pa, pc)
+      const th = pa / RD, ph = (S.across + pc) / RE, cth = Math.cos(th), cph = Math.cos(ph);
+      let dx = -cth * cph, dy = D[1] * Math.sin(th) * cph + E[1] * Math.sin(ph), dz = D[2] * Math.sin(th) * cph + E[2] * Math.sin(ph); const m = Math.hypot(dx, dy, dz); dx /= m; dy /= m; dz /= m;
+      for (let f = 0; f < unit.length; f++) { const [A, B, Cn] = unit[f], e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [Cn[0] - A[0], Cn[1] - A[1], Cn[2] - A[2]];
+        const px = dy * e2[2] - dz * e2[1], py = dz * e2[0] - dx * e2[2], pz = dx * e2[1] - dy * e2[0], det = e1[0] * px + e1[1] * py + e1[2] * pz; if (Math.abs(det) < 1e-12) continue;
+        const tx = -A[0], ty = -A[1], tz = -A[2], uu = (tx * px + ty * py + tz * pz) / det; if (uu < -1e-9 || uu > 1 + 1e-9) continue;
+        const qx = ty * e1[2] - tz * e1[1], qy = tz * e1[0] - tx * e1[2], qz = tx * e1[1] - ty * e1[0], vv = (dx * qx + dy * qy + dz * qz) / det; if (vv < -1e-9 || uu + vv > 1 + 1e-9) continue;
+        const t = (e2[0] * qx + e2[1] * qy + e2[2] * qz) / det; if (t > 0) return [f, t, dx, dy, dz]; }
+      return [-1, 1, dx, dy, dz]; };
+    const local = (pa, pc) => { // the painted point in the lobe's unit space: on its facet, lifted out along the facet's (model-space) normal
+      const [f, t, dx, dy, dz] = hit(pa, pc), P = [dx * t, dy * t, dz * t]; if (f < 0) return P;
+      const [A, B, Cn] = unit[f], e1 = [(B[0] - A[0]) * q[3], (B[1] - A[1]) * q[4], (B[2] - A[2]) * q[5]], e2 = [(Cn[0] - A[0]) * q[3], (Cn[1] - A[1]) * q[4], (Cn[2] - A[2]) * q[5]];
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; if (nx * P[0] * q[3] + ny * P[1] * q[4] + nz * P[2] * q[5] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const m = Math.hypot(nx, ny, nz) || 1; return [P[0] + nx / m * lift / q[3], P[1] + ny / m * lift / q[4], P[2] + nz / m * lift / q[5]]; };
+    // a stroke's centreline split wherever it crosses a facet's edge (bisected), then a ribbon of quads along it
+    // the facets' planes (a band's quad is two coplanar triangles: one face, no edge between them)
+    const plane = unit.map((T) => { const [A, B, Cn] = T, e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [Cn[0] - A[0], Cn[1] - A[1], Cn[2] - A[2]], nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0], m = Math.hypot(nx, ny, nz) || 1;
+      return [nx / m, ny / m, nz / m].map((v) => Math.round(v * 1e4)).join(); });
+    const face = (pa, pc) => { const f = hit(pa, pc)[0]; return f < 0 ? '' : plane[f]; };
+    const tris = [], cut = (a0, c0, a1, c1, out, depth) => { const f0 = face(a0, c0), f1 = face(a1, c1);
+      if (f0 === f1 || depth > 5) { out.push(a1, c1); return; }
+      let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (face(a0 + (a1 - a0) * mid, c0 + (c1 - c0) * mid) === f0) lo = mid; else hi = mid; }
+      out.push(a0 + (a1 - a0) * lo, c0 + (c1 - c0) * lo); cut(a0 + (a1 - a0) * hi, c0 + (c1 - c0) * hi, a1, c1, out, depth + 1); }; // the bend at the edge (lo: still on this face), then on past it
+    const ribbon = (a0, c0, a1, c1, wd) => { const da = a1 - a0, dc = c1 - c0, m = Math.hypot(da, dc) || 1, na = -dc / m * wd / 2, nc = da / m * wd / 2, pts = [a0, c0]; cut(a0, c0, a1, c1, pts, 0);
+      for (let i = 2; i < pts.length; i += 2) { const p = local(pts[i - 2] + na, pts[i - 1] + nc), r = local(pts[i] + na, pts[i + 1] + nc), t = local(pts[i] - na, pts[i + 1] - nc), v = local(pts[i - 2] - na, pts[i - 1] - nc); tris.push([p, r, t], [p, t, v]); } };
+    for (let c = 0; c < n; c++) for (const sk of GOURD_GLYPHS[w.text[c]]) for (let i = 2; i < sk.length; i += 2) ribbon(top - c * k - pad - sk[i - 1] * u, (sk[i - 2] - .5) * u, top - c * k - pad - sk[i + 1] * u, (sk[i] - .5) * u, k * V.stroke);
+    const p = k * V.pad, a0 = -top - p, a1 = top + p, c0 = -k / 2 - p, c1 = k / 2 + p, lw = k * V.line, m = V.frameSegs; // the frame round the column, its long sides in pieces
+    for (let j = 0; j < m; j++) { const b0 = a0 + (a1 - a0) * j / m, b1 = a0 + (a1 - a0) * (j + 1) / m; ribbon(b0, c0, b1, c0, lw); ribbon(b0, c1, b1, c1, lw); }
+    ribbon(a0, c0 - lw / 2, a0, c1 + lw / 2, lw); ribbon(a1, c0 - lw / 2, a1, c1 + lw / 2, lw);
+    // in the lobe's unit space at its centre and radii, smooth: the lobe's own normal under each mark, so it shades as the gourd does
+    parts.push(part(tris, q[0], q[1], q[2], q[3], q[4], q[5], Cc(C.mark), 0, q[0], q[2], 0, true)); }
+  return Object.freeze({ gourdSlung: Object.freeze(slung), gourdScript: Object.freeze(parts) });
 }
 export const GOURD_MODELS = buildGourdModels();
 export const GOURD_CLOSE_KINDS = Object.freeze(Object.keys(GOURD_MODELS));
