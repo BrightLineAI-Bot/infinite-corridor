@@ -41,12 +41,12 @@
 // charge at once (the Tide Fist is ready, or the vortex if off cooldown) and Riptide lasts `riptide.counterMs` longer.
 //
 // Bounded: every record is in fixed pools made once (game.gourd); nothing is allocated per frame; everything runs on dt or the
-// game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex and Riptide clocks and Slipstream's clock
+// game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
 import { unharmablePerson } from "./townsfolk.ts"; // no non-hostile person can be harmed
 import { perfectLo, perfectHi } from "./glyphs.ts";
-import { soakFoe } from "./cloudfront.ts"; // Soaked is the Cloudfront's status, reused
+import { soakFoe, electrified, cloudWorn } from "./cloudfront.ts"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
 import { pulseGate, refillPulse } from "./sky-hammer.ts"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
 import { hashSeed } from "./random.ts";
 import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.ts";
@@ -104,6 +104,16 @@ export const BENDERS_GOURD = Object.freeze({
   messages: Object.freeze({ parry: "Riptide! The water turns the blow aside.", counter: "Riptide Counter: the tide surges.", perfect: "A perfect clap!", crash: "Tide Crash!" }),
 });
 const G = BENDERS_GOURD;
+// STORM HANDS (Tim, 2026-12-08: "I really want the Cloudfront and the Bender's Gourd to work together"). With the gourd in hand and
+// the Cloudfront worn, a water hit of hers (a fist, the Tide Fist, a vortex tick, the clap, Tide Crash; not an Echo copy or the
+// Shadow Clone's fist) on a foe the Cloudfront has electrified (cloudfront.ts electrified) charges her water for `ms`: every
+// gourd blow then deals `share` more as lightning (game.ts gourdBlow, through gourdStormShare). Another such hit refreshes the
+// time; it never stacks. Storm Hands never electrifies a foe, so it cannot keep itself up without the clouds. The clock is
+// game.gourdStormUntil (GAME_CLOCKS and RESUME_GAME_CLOCKS). `look`: the crackle on the water fists (cloudfront-view.ts draws it):
+// `arcs` jagged arcs a fist, `r` tiles round it, `jags` points each, re-struck `rate` times a second.
+// The Cloudfront's side of the pair is Conductive (cloudfront.ts CLOUDFRONT.soaked). Balance: tests/gourd-cloudfront-balance.test.ts.
+export const GOURD_STORM = Object.freeze({ ms: 5000, share: .25, // .25: Tim, 2026-12-08 (the measured .2 raised)
+  look: Object.freeze({ arcs: 3, r: .42, jags: 4, rate: 14, core: "#f2fbff", glow: "#8fd3ff", width: .035, alpha: .85 }) });
 
 // ---------------------------------------------------------------- pure rules
 // Seconds after the grace at which the medium and full points come, for Gathered Breath's scale `k` (game.chargeQuicken(span)).
@@ -194,6 +204,19 @@ const anchoredStun = (e, s, k) => (gourdAnchored(e) ? s * k : s);
 // The flags gourdBlow reads; made once.
 const OWN = Object.freeze({ echo: false, tick: false, imbue: true, rr: 0 }), ECHO = Object.freeze({ echo: true, tick: false, imbue: false, rr: 0 }), TICK = Object.freeze({ echo: false, tick: true, imbue: false, rr: 0 }), CLONE = Object.freeze({ echo: false, tick: false, imbue: false, rr: 0, clone: true });
 const PERFECT = { echo: false, tick: false, imbue: true, rr: 0 };
+
+// ---------------------------------------------------------------- Storm Hands (GOURD_STORM)
+const stormReady = (game) => equipped(game) && cloudWorn(game.save);
+// Whether Storm Hands is on now (her water crackles): its clock, the gourd in hand and the Cloudfront worn.
+export const gourdStormOn = (game, now = nowOf(game)) => now < (Number(game?.gourdStormUntil) || 0) && stormReady(game);
+// The lightning share every gourd blow adds now (game.ts gourdBlow): GOURD_STORM.share while Storm Hands is on, else 0.
+export const gourdStormShare = (game, now = nowOf(game)) => (gourdStormOn(game, now) ? GOURD_STORM.share : 0);
+// A gourd blow of hers just landed on foe `e` (game.ts gourdBlow; `o` its flags): on an electrified foe Storm Hands starts or is
+// refreshed (never stacked). Echo copies and the clone's fist never start it. Returns whether it did.
+export function gourdStormHit(game, e, now, o = null) {
+  if (o?.echo || o?.clone || !stormReady(game) || !electrified(e, now)) return false;
+  game.gourdStormUntil = now + GOURD_STORM.ms; return true;
+}
 
 // ---------------------------------------------------------------- Slipstream
 // One landed water hit of hers. `tick`: a vortex tick (at most one stack each `tickGapMs`).
