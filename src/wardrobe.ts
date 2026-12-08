@@ -26,7 +26,7 @@ import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL
 import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel } from './close-view-models.ts';
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
-import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook } from './cosmetics.ts';
+import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
 import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.ts';
 import { primaryCarryKind, rangedWeapon, itemTier, toolKey } from './items.ts';
 import { wayfarerBody } from './journey-start.ts';
@@ -264,9 +264,10 @@ export function wardrobeSkinRows(save) {
 }
 // The Armour row (cosmetics step 4): the body skins (cosmetics.ts COSMETIC_BODY_TYPES), Default and each found or locked, as above.
 // Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.
+// A story's skin (cosmetics.ts COSMETIC_GIFTS: Callow's suit) is listed only once owned: no locked "?" for it, as no cache holds it.
 export function wardrobeArmourRows(save) {
   return COSMETIC_BODY_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: true, worn: wornSkin(save, t.id),
-    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
+    skins: skinsForType(t.id).filter((c) => !giftSkin(c.id) || ownsSkin(save, c.id)).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
 }
 // Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
 export const wardrobeWear = (save, type, id) => wearSkin(save, type, id);

@@ -2042,15 +2042,30 @@ function actor(
     const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
       for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
     };
+    const SU = STD_ARMOUR?.suit || null; // Callow's suit (cosmetics.ts COSMETIC_GIFTS): the plain body's rects in red and bone, its own marks and faceplate
+    const callowBody = (T, H) => { const [x, y, w, h] = T; // the torso rect: a bone yoke, a bone chevron under it, the sides shaded; the belt band on the hips (or low on his body rect)
+      rect(SU.side, x, y, w * .1, h); rect(SU.side, x + w * .9, y, w * .1, h); rect(SU.band, x, y, w, h * .13);
+      for (let i = 0; i < 3; i++) { const cx = w * (.1 + .13 * i), cy = y + h * (.17 + .075 * i); rect(SU.band, x + cx, cy, w * .15, h * .075); rect(SU.band, x + w - cx - w * .15, cy, w * .15, h * .075); }
+      if (H) rect(SU.band, H[0], H[1], H[2], H[3] * .32); else { rect(SU.band, x, y + h * .64, w, h * .075); rect(SU.bandShade, x + w * .44, y + h * .64, w * .12, h * .075); rect(SU.side, x + w * .47, y + h * .74, w * .06, h * .26); } };
+    const callowHead = (Hd, V) => { const [vx, vy, vw, vh] = V, cx = vx + vw / 2; // the red hood, and the faceplate: taller than the plain visor, a stepped point at the chin
+      rect(SU.hood, ...Hd); rect(SU.mask, vx - vw * .06, vy - vh * .3, vw * 1.12, vh * 1.3); rect(SU.mask, vx + vw * .16, vy + vh, vw * .68, vh * .28); rect(SU.mask, vx + vw * .34, vy + vh * 1.28, vw * .32, vh * .24);
+      rect(SU.mark, cx - vw * .07, vy - vh * .3, vw * .14, vh * .55); // the red stripe on the brow, down to the slit
+      rect(SU.eye, vx + vw * .02, vy + vh * .2, vw * .96, vh * .2); // one dark slit across the eyes (the cheek bars are left to Close View: at this size they read as eyes)
+      rect(SU.side, vx + vw * .12, vy + vh * 1.02, vw * .12, vh * .16); rect(SU.side, vx + vw * .76, vy + vh * 1.02, vw * .12, vh * .16); }; // the filter vents
     if (STD_ARMOUR?.ascetic) drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], STD_ARMOUR.ascetic, STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine); // the Ascetic's Headdress: the gaunt body and the gold mask (ascetic-headdress.ts ASCETIC_BODY)
     else if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
     else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
-      rect(p[1], ...F.torso); rect(p[1], ...F.hips); if (STD_ARMOUR) armourMarks(); // under her braid
+      rect(SU ? SU.body : p[1], ...F.torso); rect(SU ? SU.body : p[1], ...F.hips); if (SU) callowBody(F.torso, F.hips); else if (STD_ARMOUR) armourMarks(); // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
-      rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]);
-      rect("#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect("#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (STD_ARMOUR) armourLegs();
+      if (SU) callowHead(F.head, F.visor); else { rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]); }
+      rect(SU ? SU.boot : "#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect(SU ? SU.boot : "#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (!SU && STD_ARMOUR) armourLegs();
       if (facing === "up") { for (const [x, y, w, h] of B.back) rect(B.hair, side > 0 ? x : -x - w, y, w, h); } // from behind: from the nape out over the shoulder
       if (facing !== "up") { rect(B.hair, bx, B.top - B.plait * .5, B.width, B.plait * .5); B.plaits.forEach((y, i) => rect(i & 1 ? B.shade : B.hair, bx + (i & 1 ? B.width * .15 : 0), B.top + y, B.width * (i & 1 ? .7 : 1), B.plait)); rect(B.tie, bx + B.width * .1, B.top + B.tieAt, B.width * .8, B.tieH); rect(B.hair, bx + B.width * .2, B.top + B.tieAt + B.tieH, B.width * .6, B.tuft); }
+    } else if (SU) { // Callow's suit, his: the same rects as the plain body below
+    rect(SU.body, -0.22, -0.57, 0.44, 0.5); callowBody([-0.22, -0.57, 0.44, 0.5], null);
+    callowHead([-0.18, -0.76, 0.36, 0.28], [-0.12, -0.69, 0.24, 0.14]);
+    rect(SU.boot, -0.2, -0.08, 0.13, 0.12);
+    rect(SU.boot, 0.07, -0.08, 0.13, 0.12);
     } else {
     rect(p[1], -0.22, -0.57, 0.44, 0.5);
     rect(p[0], -0.18, -0.76, 0.36, 0.28);

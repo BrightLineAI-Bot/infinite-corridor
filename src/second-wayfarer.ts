@@ -20,6 +20,7 @@
 import { hashSeed } from "./random.ts";
 import { regionVersionOf } from "./lore.ts";
 import { threadIn, storyVersionOf } from "./threads.ts";
+import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.ts"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
 
 export const SECOND_WAYFARER = {
   storyVersion: 5,       // crossings pinned at this story version or later may hold the footprints (threads.ts STORY_BUDGET)
@@ -60,6 +61,17 @@ export const SECOND_TRACES = [
 export const SECOND_LAST_WORDS = "NO ONE IS AHEAD OF YOU NOW";
 export const SECOND_HAND = `On a flat stone at her head there is other writing, in blood, dried dark. The hand is wrong. The letters are large and square and pressed hard, each one built from short separate strokes, as if whoever made them had copied their shapes without knowing they were letters, or what a finger was for. The strokes shake, and the lines run uneven, and yet it is careful, almost beautiful, like a first try at something. It says: ${SECOND_LAST_WORDS}. Bare footprints, set down too far apart, lead away from her back the way you came.`;
 export const SECOND_ENDING = `A lamp-oil seller from Larrow Ford bought a suit like yours off a peddler, second-hand, and from then on everyone she met thanked her for things you had done: bread at the black stone, a ribbon for a hound, half a honey cake for a man carried out of a crossing. Nobody looked past the mask. She carried their thanks a section ahead of you for a long way, kept it as well as she could, and set it down where you would find it. She meant to go home under her own name. Something walked the last sections behind her, nearer than you were. You leave her as you found her, with what she kept for you, and walk on. The writing goes with you, in that unpractised hand: ${SECOND_LAST_WORDS}.`;
+// Callow's suit (cosmetics.ts CALLOW_SUIT; Tim, 2026-12-08: "just a cosmetic"): the trail's end gives it, once; never taken back.
+// The line read just before the ending (whose last words stay the closing line) where it is first given: beside her (`found`), or on the shore where the last sighting passed
+// at sea (`shore`). Journeys that finished the trail before it existed are given it on load (ensureCallowSuit), silently.
+export const SECOND_SUIT = {
+  found: "Under the green-grey cloth lies another suit, folded small and never worn: red, and white. It was never hers. You take that one. (Callow's suit: Pack → Wardrobe.)",
+  shore: "Above the water's reach, where her footprints end, a bundle is left on a flat stone: a suit folded small and never worn, red, and white. You take it. (Callow's suit: Pack → Wardrobe.)",
+};
+// Gives Callow's suit when the trail is done and it is not owned yet. True when newly given. Idempotent.
+export function grantCallowSuit(save) { return secondDone(save) && !ownsSkin(save, CALLOW_SUIT) ? grantSkin(save, CALLOW_SUIT) : false; }
+// Normalisation (migrateSave, after ensureSecondWayfarer and ensureCosmetics): a journey whose trail is done owns the suit.
+export function ensureCallowSuit(save) { if (save?.lore?.second !== undefined) grantCallowSuit(save); return save; }
 // A sighting whose section has no open ground (open sea): it passes on arrival.
 export const SECOND_PASSED = (at) => `Their footprints run down to the water's edge here and do not come up again. Out on the water, small and far, someone in a suit like yours is rowing. The boat turns toward ${at.rx}, ${at.ry}.`;
 export const SECOND_PASSED_LAST = `Their footprints run down to the water's edge and do not come up again. Out on the water a small boat turns slowly with no one at the oars. Someone lies in the bottom of it, very still, green-grey cloth folded under her head and a lock of grey hair tied with thread in her hands. Along the near side of the boat, written large in something dark red, in a hand that shakes and does not seem to know what letters are, it says: ${SECOND_LAST_WORDS}.`;
@@ -168,8 +180,8 @@ function advance(save, i) {
   return { index: i, total: s.found, done, next: done ? null : s.trail[s.found] };
 }
 function passSecondSighting(save, i) {
-  const r = advance(save, i), s = state(save); s.passed = [...s.passed.filter((n) => n !== i), i]; const text = secondTraceText(save, i);
-  return { ...r, first: true, passed: true, text, message: `${text}${r.done ? ` ${SECOND_ENDING}` : ` (${SECOND_WAYFARER.title}: ${r.total} of ${SECOND_WAYFARER.sightings}.)`}` };
+  const r = advance(save, i), s = state(save); s.passed = [...s.passed.filter((n) => n !== i), i]; const text = secondTraceText(save, i), suit = r.done && grantCallowSuit(save);
+  return { ...r, first: true, passed: true, text, suit, message: `${text}${r.done ? `${suit ? ` ${SECOND_SUIT.shore}` : ""} ${SECOND_ENDING}` : ` (${SECOND_WAYFARER.title}: ${r.total} of ${SECOND_WAYFARER.sightings}.)`}` };
 }
 // Reading what was left. Returns { ok, first, done, index, text, next, message }.
 export function readSecondTrace(save, o) {
@@ -177,8 +189,8 @@ export function readSecondTrace(save, o) {
   const i = o.index;
   if (i < s.found) { const text = secondTraceText(save, i); return { ok: true, first: false, index: i, text, message: text }; }
   if (i !== s.found) return { ok: false, message: "Nothing here to read." };
-  const r = advance(save, i), text = secondTraceText(save, i); o.state = "read"; o.name = secondTraceName(i, false); o.landmark = false;
-  return { ok: true, first: true, done: r.done, index: i, next: r.next, text, message: `${text}${r.done ? ` ${SECOND_ENDING}` : ` (${SECOND_WAYFARER.title}: ${r.total} of ${SECOND_WAYFARER.sightings}.)`}` };
+  const r = advance(save, i), text = secondTraceText(save, i), suit = r.done && grantCallowSuit(save); o.state = "read"; o.name = secondTraceName(i, false); o.landmark = false;
+  return { ok: true, first: true, done: r.done, index: i, next: r.next, text, suit, message: `${text}${r.done ? `${suit ? ` ${SECOND_SUIT.found}` : ""} ${SECOND_ENDING}` : ` (${SECOND_WAYFARER.title}: ${r.total} of ${SECOND_WAYFARER.sightings}.)`}` };
 }
 // The words of trace `i`, naming the section after it (as kept in the trail).
 // A sighting passed on arrival (no open ground) reads as the water's edge instead.

@@ -113,9 +113,34 @@ export const COSMETICS = Object.freeze([
     std: Object.freeze({ armour: Object.freeze({ arm: '#8fc7e6', armLit: '#c9ecfb', hand: '#e6f7ff', shoulder: '#d6f1fc', prism: '#f1ddf6', edge: '#5d8fb0' }) }) }),
   ...WRAITH_ARMOUR,
 ]);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries(COSMETICS.map((c) => [c.id, c])));
+// ---- the story's skins: given by a story's end, never by a cache (not in COSMETICS: the caches' pools, "N of M found" and the
+// cache tables leave them out); owned and worn like any other skin. `from`: what gives it. The Wardrobe lists one only once owned.
+// Callow's suit (Tim 2026-12-08): the end of the Second Wayfarer's trail (second-wayfarer.ts: Wenna Callow, of Larrow Ford, found
+// beside the folded suit she bought second-hand). "A red and white Wayfarer suit... different markings and colours and patterns...
+// the Wayfarer could have a different mask too... just a cosmetic." The Wayfarer's own cut and silhouette, the cloth in another
+// dye: deep red, with bone-white banding, and (Tim, the same day: "the masks should just be different. It's like a different
+// technology") a mask of another make. `close.kit` 'callow' (close-view-player-forms.ts CLOSE_VIEW_CALLOW_KIT): the standard
+// kit's cut in bone and red, the pack kept, and a faceted bone-white faceplate with a red stripe down its ridge to one dark slit
+// across the eyes, a red bar down each cheek and filter vents at the mouth, in the standard kit's triangle budget. `close.shade` 4 (close-view-hero-gl.ts
+// callowCloth): the cloth deep red with a bone chevron banding through it, the leather and gloves bone white, the hood red.
+// `std.armour.suit`: the Standard View sprite (renderer.ts drawCallowStd): a red body with a bone yoke, chevron and belt band,
+// the red hood, and the same faceplate: a bone plate with a stepped point at the chin, the red brow stripe, the dark slit, the vents. Nothing added to a frame.
+export const CALLOW_SUIT = 'callow:armour';
+export const CALLOW_SUIT_LOOK = Object.freeze({
+  red: '#8c1c22', redDark: '#5c1116', bone: '#e8e0cf', boneShade: '#bfb49d', hood: '#6e161b', mask: '#ece6d8', mark: '#b3202a', eye: '#2a0b0d', boot: '#3b1a17',
+  // the Close View shader's colours (linear 0..1; close-view-hero-gl.ts callowSuit reads the same numbers: a test keeps them equal)
+  close: Object.freeze({ redLow: Object.freeze([.20, .028, .036]), redHigh: Object.freeze([.56, .085, .095]), bone: Object.freeze([.86, .82, .73]), lens: Object.freeze([.62, .09, .09]) }),
+});
+export const COSMETIC_GIFTS = Object.freeze([
+  Object.freeze({ id: CALLOW_SUIT, name: "Callow's suit", set: 'callow', type: 'armour', rarity: 'gift', from: 'second',
+    close: Object.freeze({ kit: 'callow', shade: 4 }),
+    std: Object.freeze({ armour: Object.freeze({ suit: Object.freeze({ body: CALLOW_SUIT_LOOK.red, side: CALLOW_SUIT_LOOK.redDark, band: CALLOW_SUIT_LOOK.bone, bandShade: CALLOW_SUIT_LOOK.boneShade,
+      hood: CALLOW_SUIT_LOOK.hood, mask: CALLOW_SUIT_LOOK.mask, mark: CALLOW_SUIT_LOOK.mark, eye: CALLOW_SUIT_LOOK.eye, boot: CALLOW_SUIT_LOOK.boot }) }) }) }),
+]);
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => COSMETICS.filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS].filter((c) => c.type === type);
+export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);
 // `recordsMax`: the most site records kept (opened records beyond it are dropped oldest first).
@@ -179,6 +204,7 @@ export function cosmeticsFound(save) { let n = 0; for (const s of COSMETICS) if 
 // The Proving Ground's hook (scratch saves only): every skin owned, and `set` (a COSMETIC_SETS id, optional) worn on every type it has.
 export function grantAllCosmetics(save, set = '') {
   for (const s of COSMETICS) grantSkin(save, s.id);
+  for (const s of COSMETIC_GIFTS) grantSkin(save, s.id); // the story's skins too (the lab's Wardrobe shows them)
   if (set) for (const s of COSMETICS) if (s.set === set) wearSkin(save, s.type, s.id);
   return save;
 }
