@@ -76,6 +76,7 @@ import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-networ
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.ts";
 import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene } from "./scenes.ts";
+import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -1812,6 +1813,24 @@ function playGlimpse(id,{replay=false,after=null}={}){
   glimpseRun=startGlimpse($("#glimpseCanvas"),id,{reduceMotion:!!settings.reduceMotion,quality:currentQuality(),onEnd:finish});
   root.onclick=()=>{if(performance.now()-started>900)finish()};
 }
+// The Scene Theatre (2026-12-08, Tim: "I'm going to want to be able to dictate scenes to you"): one pixel scene or
+// sequence full-screen over the paused game. A tap skips to the next shot (or closes a still scene and a finished
+// story); going to the background closes it. It writes no facts, Journal entries or Glimpse sightings.
+let theatreRun=null;
+function playTheatre(entry){
+  if(theatreRun||glimpseRun||sceneRuntime.active)return;
+  for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();
+  pauseForOverlay();
+  const root=document.createElement("section"),canvas=document.createElement("canvas"),hint=document.createElement("p"),started=performance.now();
+  root.className="glimpse";root.id="sceneTheatre";root.setAttribute("aria-label",`Scene Theatre: ${entry.title}`);canvas.setAttribute("role","img");canvas.setAttribute("aria-label",entry.title);canvas.style.imageRendering="pixelated";
+  hint.className="glimpse-hint shown";hint.textContent=entry.kind==="scene"?"Tap to close":"Tap to skip";root.append(canvas,hint);document.body.append(root);fitCanvas(canvas);
+  let player=null;
+  const onHide=()=>{if(document.hidden)close()};
+  const close=()=>{if(!theatreRun)return;theatreRun=null;document.removeEventListener("visibilitychange",onHide);player?.stop();root.remove();openOptions()};
+  theatreRun={entry,close};document.addEventListener("visibilitychange",onHide);
+  player=playTheatreEntry(canvas,entry,{reduceMotion:!!(settings.reduceMotion||settings.safeMode),onEnd:close});
+  root.onclick=()=>{if(performance.now()-started>400)player.skip()};
+}
 // The Arcana (Tim, 2026-11-02: "an arcana panel in the journal which has all these like threads. And all these little like story
 // beats... I would like to see... where they're going"): every story told across crossings, how far you have followed it, what
 // you have read of it, and where to look for the rest. Pieces not yet found are never shown, only counted.
@@ -1973,6 +1992,9 @@ async function renderSettings(category){const grid=document.createElement("div")
     // Release 193: preview every Glimpse (for judging them; nothing is recorded).
     const glimpsePreviews=document.createElement("div");glimpsePreviews.className="settings-grid";for(const id of GLIMPSE_ORDER.filter((q)=>glimpseAllowed(q,settings.familySafe)))glimpsePreviews.append(uiButton(GLIMPSES[id].name,()=>playGlimpse(id,{replay:true,after:()=>openOptions()})));
     const gRow=document.createElement("div"),gText=document.createElement("span");gRow.className="setting-row";gText.innerHTML="<strong>Glimpse previews</strong><br><small>Play each first-person Glimpse. Previews do not count as finding them.</small>";gRow.append(gText,glimpsePreviews);grid.append(gRow);
+    // 2026-12-08: the Scene Theatre plays every pixel scene, story and Glimpse painting full-screen. Nothing is recorded.
+    const theatreList=document.createElement("div");theatreList.className="settings-grid";for(const entry of theatreEntries())theatreList.append(uiButton(entry.title,()=>playTheatre(entry)));
+    const tRow=document.createElement("div"),tText=document.createElement("span");tRow.className="setting-row";tRow.id="sceneTheatreRow";tText.innerHTML="<strong>Scene Theatre</strong><br><small>Play each pixel scene, story and Glimpse. Tap to skip ahead or close. Nothing is recorded.</small>";tRow.append(tText,theatreList);grid.append(tRow);
    // Diagnostic probe (release 165): record five minutes of play, then copy the report.
    const probeNote=document.createElement("p");probeNote.className="options-note";const saved=storedProbeReport();
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
@@ -3140,12 +3162,20 @@ function setBuffFill(button, f) {
   hudSet(button, "class:buffing", f > 0); if (fill) fill.style.width = `${Math.round(f * 1000) / 10}%`;
 }
 let nextSlowUiRefresh = 0;
-const sceneRuntime={active:null,plan:null,shot:0,started:0,revealSkip:false,image:null,wasPaused:false};
+const sceneRuntime={active:null,plan:null,shot:0,started:0,revealSkip:false,image:null,wasPaused:false,pixel:null,lastNow:0};
+// 2026-12-08 (Tim: "Yes, let's put it in the game"): a plan whose shots all name a pixel `scene` is drawn by the pixel
+// engine on a canvas (pixel-story.ts), painted from tickScene on the main loop's clock: no timer of its own, so closing,
+// skipping, pausing or backgrounding leaves nothing running. The painted atlas (`panel`) stays the fallback.
+const SCENE_PIXEL_HIDE=["#sceneArt","#sceneActors",".scene-vignette"];
+function pixelSceneStart(){const seq=storySequence(sceneRuntime.plan);if(!seq)return null;const root=$("#storyScene"),canvas=document.createElement("canvas");canvas.id="scenePixels";canvas.setAttribute("role","img");canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;z-index:1";root.prepend(canvas);for(const q of SCENE_PIXEL_HIDE)root.querySelector(q).hidden=true;root.querySelector(".scene-copy").style.cssText="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";$("#sceneSkip").style.cssText="position:absolute;z-index:2;right:12px;top:max(12px,env(safe-area-inset-top))";return{canvas,painter:createStoryPainter(canvas,seq,{reducedMotion:!!(settings.reduceMotion||settings.safeMode)})}}
+function pixelSceneStop(){const p=sceneRuntime.pixel;if(!p)return;sceneRuntime.pixel=null;p.painter.stop();p.canvas.remove();const root=$("#storyScene");for(const q of SCENE_PIXEL_HIDE)root.querySelector(q).hidden=false;root.querySelector(".scene-copy").style.cssText="";$("#sceneSkip").style.cssText=""}
+function pixelSceneDraw(now){const p=sceneRuntime.pixel;if(p)p.painter.draw(p.painter.shotStart(sceneRuntime.shot)+Math.max(0,now-sceneRuntime.started)/1000)}
 function scenePanelPosition(panel){return{0:["0%","0%"],1:["100%","0%"],2:["0%","100%"],3:["100%","100%"]}[panel]||["0%","0%"]}
-function startScene(id,{replay=false}={}){const plan=scenePlaybackPlan(save,id,{reduceMotion:settings.reduceMotion||settings.safeMode,quality:currentQuality(),replay});if(!plan)return false;sceneRuntime.active=id;sceneRuntime.plan=plan;sceneRuntime.shot=plan.startShot||0;sceneRuntime.started=performance.now();sceneRuntime.revealSkip=false;sceneRuntime.wasPaused=game.paused;sceneRuntime.image=new Image();sceneRuntime.image.src="./assets/story-scenes-v1.png";game.setPaused(true,performance.now());showSceneShot();return true}
-function showSceneShot(){const root=$("#storyScene"),shot=sceneRuntime.plan.shots[sceneRuntime.shot],[x,y]=scenePanelPosition(shot.panel),actors=$("#sceneActors");root.hidden=false;$("#sceneArt").style.backgroundImage="url('./assets/story-scenes-v1.png')";root.dataset.effect=shot.effect;root.dataset.camera=shot.camera;root.style.setProperty("--scene-duration",`${shot.duration}ms`);$("#sceneArt").style.setProperty("--scene-x",x);$("#sceneArt").style.setProperty("--scene-y",y);$("#sceneArt").setAttribute("aria-label",`${sceneRuntime.plan.title}: ${shot.caption}`);actors.replaceChildren();for(const cue of shot.choreography||[]){const actor=document.createElement("div");actor.className="scene-actor";actor.dataset.actor=cue.actor;actor.dataset.cue=cue.cue;actor.style.setProperty("--actor-x",`${cue.to?.[0]??50}%`);actor.style.setProperty("--actor-y",`${cue.to?.[1]??55}%`);actor.textContent=cue.actor==="wayfarer"?"◆":"◇";actors.append(actor)}$("#sceneTitle").textContent=sceneRuntime.plan.title;$("#sceneCaption").textContent=shot.caption;$("#sceneSkip").hidden=!sceneRuntime.revealSkip}
-function finishScene(){const replay=sceneRuntime.plan?.replay,id=sceneRuntime.active;if(!replay)commitScene(save,id);$("#storyScene").hidden=true;$("#sceneArt").style.backgroundImage="none";$("#sceneActors").replaceChildren();sceneRuntime.image=null;sceneRuntime.active=null;sceneRuntime.plan=null;if(!sceneRuntime.wasPaused)game.setPaused(false,performance.now());persist()}
-function tickScene(now){if(!sceneRuntime.active){const pending=save.scenes?.pending;if(pending)startScene(pending.sceneId);return false}const shot=sceneRuntime.plan.shots[sceneRuntime.shot];if(now-sceneRuntime.started>=shot.duration){sceneRuntime.shot++;if(sceneRuntime.shot>=sceneRuntime.plan.shots.length)finishScene();else{sceneRuntime.started=now;if(!sceneRuntime.plan.replay){const pending=save.scenes?.pending;if(pending){pending.shot=sceneRuntime.shot;pending.elapsed=0}persist()}showSceneShot()}}return true}
+function startScene(id,{replay=false}={}){const plan=scenePlaybackPlan(save,id,{reduceMotion:settings.reduceMotion||settings.safeMode,quality:currentQuality(),replay});if(!plan)return false;sceneRuntime.active=id;sceneRuntime.plan=plan;sceneRuntime.shot=plan.startShot||0;sceneRuntime.started=performance.now();sceneRuntime.revealSkip=false;sceneRuntime.wasPaused=game.paused;sceneRuntime.lastNow=sceneRuntime.started;sceneRuntime.pixel=hasPixelStory(plan)?pixelSceneStart():null;if(!sceneRuntime.pixel){sceneRuntime.image=new Image();sceneRuntime.image.src="./assets/story-scenes-v1.png"}game.setPaused(true,performance.now());showSceneShot();return true}
+function showSceneShot(){if(sceneRuntime.pixel){const shot=sceneRuntime.plan.shots[sceneRuntime.shot],p=sceneRuntime.pixel;$("#storyScene").hidden=false;p.canvas.setAttribute("aria-label",`${sceneRuntime.plan.title}: ${shot.caption}`);$("#sceneTitle").textContent=sceneRuntime.plan.title;$("#sceneCaption").textContent=shot.caption;$("#sceneSkip").hidden=!sceneRuntime.revealSkip;p.painter.refit();pixelSceneDraw(performance.now());return}const root=$("#storyScene"),shot=sceneRuntime.plan.shots[sceneRuntime.shot],[x,y]=scenePanelPosition(shot.panel),actors=$("#sceneActors");root.hidden=false;$("#sceneArt").style.backgroundImage="url('./assets/story-scenes-v1.png')";root.dataset.effect=shot.effect;root.dataset.camera=shot.camera;root.style.setProperty("--scene-duration",`${shot.duration}ms`);$("#sceneArt").style.setProperty("--scene-x",x);$("#sceneArt").style.setProperty("--scene-y",y);$("#sceneArt").setAttribute("aria-label",`${sceneRuntime.plan.title}: ${shot.caption}`);actors.replaceChildren();for(const cue of shot.choreography||[]){const actor=document.createElement("div");actor.className="scene-actor";actor.dataset.actor=cue.actor;actor.dataset.cue=cue.cue;actor.style.setProperty("--actor-x",`${cue.to?.[0]??50}%`);actor.style.setProperty("--actor-y",`${cue.to?.[1]??55}%`);actor.textContent=cue.actor==="wayfarer"?"◆":"◇";actors.append(actor)}$("#sceneTitle").textContent=sceneRuntime.plan.title;$("#sceneCaption").textContent=shot.caption;$("#sceneSkip").hidden=!sceneRuntime.revealSkip}
+function finishScene(){const replay=sceneRuntime.plan?.replay,id=sceneRuntime.active;if(!replay)commitScene(save,id);pixelSceneStop();$("#storyScene").hidden=true;$("#sceneArt").style.backgroundImage="none";$("#sceneActors").replaceChildren();sceneRuntime.image=null;sceneRuntime.active=null;sceneRuntime.plan=null;if(!sceneRuntime.wasPaused)game.setPaused(false,performance.now());persist()}
+function tickScene(now){if(!sceneRuntime.active){const pending=save.scenes?.pending;if(pending)startScene(pending.sceneId);return false}const gap=now-(sceneRuntime.lastNow||now);sceneRuntime.lastNow=now;if(gap>250||pausePanel.open)sceneRuntime.started+=gap; // the shot clock holds while paused or in the background
+  const shot=sceneRuntime.plan.shots[sceneRuntime.shot];if(now-sceneRuntime.started>=shot.duration){sceneRuntime.shot++;if(sceneRuntime.shot>=sceneRuntime.plan.shots.length)finishScene();else{sceneRuntime.started=now;if(!sceneRuntime.plan.replay){const pending=save.scenes?.pending;if(pending){pending.shot=sceneRuntime.shot;pending.elapsed=0}persist()}showSceneShot()}}if(sceneRuntime.active)pixelSceneDraw(now);return true}
 $("#storyScene").onclick=()=>{if(!sceneRuntime.active)return;if(!sceneRuntime.revealSkip){sceneRuntime.revealSkip=true;showSceneShot()}else finishScene()};$("#sceneSkip").onclick=e=>{e.stopPropagation();finishScene()};
 // Release 167: between frames, generate the sections the next crossing's compass cues will ask about, so crossing into
 // a new section no longer generates five to ten of them inside one frame. Idle time is used while it lasts; a busy
@@ -3237,7 +3267,7 @@ function frame(now) {
   measured("input",()=>input.update(dt));
   closeViewLookActions(game, input.state); // Look mode ends on Attack, Dodge, a spell (Rift Step too) or the Tool; Action and Jump keep it
   // Release 199: while a Glimpse plays nothing else runs: no keys, no update, whatever has tried to resume the game.
-  if (glimpseRun) { game.setPaused(true, now); return; }
+  if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
   if (input.consume("pause")) game.paused ? resume() : pause();
   if (viewportSeq) input.reset(); // Viewport Closed: everything but pause is ignored until the Wayfarer wakes
   if (input.consume("map")) openMap();
