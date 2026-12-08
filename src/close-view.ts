@@ -1,5 +1,5 @@
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
-import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind } from './items.ts';
+import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd } from './items.ts';
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
 import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.ts";
 import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.ts";
@@ -11,6 +11,7 @@ import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, cre
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
 import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.ts";
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.ts'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
+import { GOURD_CLOSE_KINDS } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
@@ -4131,6 +4132,7 @@ const MODEL_STATE = {
   heroSwim: { stroke: 0, tread: 0, move: 0, weight: 1 }, swimPhases: new Float64Array(2), waterline: new Float32Array(4), waterRing: new Float32Array(4),
   strider: { kind: 'striderRig', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false, gather: 0 },
   striderMech: { kind: 'striderMech', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false, gather: 0 }, // Ember Form's mech (the rig transformed) // the Strider Rig under the rider
+  gourd: { kind: 'gourdSlung', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Bender's Gourd on her back (one record, its kind set per part)
   sentinel: { kind: 'sentinelHarness', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Sentinel Rig's harness and arms (one record, its kind set per part)
   skiff: { kind: 'playerSkiff', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1.3, alpha: 1, reduceMotion: false },
   heroAction: { kind: '', profile: '', phase: 0, durationMs: 0, yaw: 0 },
@@ -4898,6 +4900,13 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       for (let i = 0; i < P.arms + 1; i++) {
         k.kind = i === 0 ? 'sentinelHarness' : i === 1 ? closeArmKind('left', P.left) : i === 2 ? closeArmKind('right', P.right) : P.cannon.stab ? 'sentinelCannonStab' : P.cannon.recoil > 0 ? 'sentinelCannonFire' : 'sentinelCannon';
         const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); } } }
+  // The Bender's Gourd (benders-gourd-view.ts GOURD_MODELS): slung on her back at her body's yaw and height, as the Sentinel Rig's
+  // harness (outside the actor cap; the two are never worn together); never on the robot or the power suit.
+  { const wearer = !form && isBendersGourd(g.save?.equipment?.primary) ? state.tracks.get(player) : null;
+    if (wearer?.actor && wearer.at === now) { const a = wearer.actor, k = state.gourd;
+      k.x = a.x; k.y = a.y; k.yaw = a.yaw; k.reduceMotion = reduce; k.alpha = a.alpha ?? 1;
+      k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true) + (closeViewStriding(g) ? closeViewStriderGait(g, wearer, now, reduce).bob + striderSettle(g) + striderBoost(g).lift + (STRIDER_RIG.view.ember.sink - STRIDER_RIG.view.seat) * striderMorph(g).m : 0); // riding the Strider
+      for (const kind of GOURD_CLOSE_KINDS) { k.kind = kind; const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); } } }
   const admitAux = (it, d) => {
     const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;
