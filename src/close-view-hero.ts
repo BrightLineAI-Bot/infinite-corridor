@@ -1,4 +1,4 @@
-import { sampleMoonbeamPose } from './moonbeam-view.ts';
+import { sampleMoonbeamPose, MOONBEAM_SHOULDER_POSE } from './moonbeam-view.ts';
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
@@ -493,8 +493,12 @@ function lungeStance(state,pose,k,scale=1){
   for(let side=0;side<2;side++){const left=side===0,o=side*10;target[0]=data[o];target[1]=data[o+1];target[2]=data[o+2]+(left?L.front:-L.back)*scale*k;solveLeg(state,pose,left,target,k,state.hammerLegSides[side]);}
 }
 const MOON_POSE={};
+const MOON_SHOULDER_KEYS=['side','up','forward','yaw','pitch','twist','lean'];
 function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion){
  const P=sampleMoonbeamPose(action?.kind==='melee'?action.moonbeamMove:'slash1',profile==='moonphase'?'empowered':'base',action?.kind==='melee'?p:0,action?.moonbeamContact,MOON_POSE),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
+ // Blend the raised hand and grip frame together. A committed contact (carry=0) keeps
+ // the accepted pose exactly, including the already-approved medium-charge dash.
+ if(P.carry>0)for(const key of MOON_SHOULDER_KEYS)P[key]+=(MOONBEAM_SHOULDER_POSE[key]-P[key])*P.carry;
  rotateY(pose,27,P.twist*m*body);rotateX(pose,24,P.lean*body);rotateX(pose,A.free,-.18*P.weight*body);build(asset,state,pose);
  const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget,R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
  t[0]=g[sh+12]+R*P.side*m;t[1]=g[sh+13]+R*P.up;t[2]=g[sh+14]+R*P.forward;

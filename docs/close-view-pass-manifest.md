@@ -2,6 +2,10 @@
 
 Updated: 2026-12-08. This is the work record for the owner's Close View notes and subsequent independent refinement passes. Deployment authority remains the current conversation and `AGENTS.md`; this file does not grant publishing permission. Older checkpoints below are historical; `docs/RELEASE_LOG.md` records the latest verified live identity.
 
+## Moonbeam r1209 visual refinement — 2026-12-08
+
+Owner steering after the exact r1208 screenshots: remove one cyan half of the empowered blade, widen its black spine about 2–2.5 times, add finer connected white inlay, and rest it over the left shoulder. Preserve the dash, which the owner explicitly approved. The rapier auger should travel slowly and appear about chest width; implemented tuning is 2.5 tiles/s with unchanged range/re-hit rules and a roughly 0.4-tile Close View spiral. Original r1208 comparison captures are retained under the coordinator's `.asset-review/moonphase-r1208-screenshots` folder. Native/imported carry, elbow alignment, blade clearance and committed-pose preservation have focused regressions. Exact r1209 CI/Preview and fresh screenshots remain open; this section is not publication authority.
+
 ## Moon Phase r1208 correction — 2026-12-08
 
 The owner clarified that the weapon is **Moon Phase**, the empowered greatblade form is **Moonbeam**, and both belong in the anatomical **left hand** like other primary swords. The focused follow-up corrects imported/native/Standard View attachments and mirrored movement, display names, shrine/forge/awakening/HUD text, and prototype item-name normalization. Stable internal IDs and schema-14 records remain unchanged; no attack tuning or charge/resource rules change. The r1207 screenshots are not acceptance of the corrected model. Exact r1208 CI, Preview and normal-speed visual checks remain required. Production stays r1206.

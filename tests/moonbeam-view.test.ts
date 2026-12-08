@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MOONBEAM_GEAR, MOONPHASE_GEAR, MOONBEAM_LOOK, MOONBEAM_EFFECT_MODELS, MOONBEAM_EFFECT_SLOTS, MOONBEAM_EFFECT_TRIANGLES, moonbeamEffectBudget, moonbeamEffectPlan, writeMoonbeamEffectSlot, sampleMoonbeamPose, moonbeamHeldProfile, drawMoonbeamHeld, drawMoonbeamEffects } from '../src/moonbeam-view.ts';
+import { MOONBEAM_GEAR, MOONPHASE_GEAR, MOONBEAM_LOOK, MOONBEAM_SHOULDER_POSE, MOONBEAM_EFFECT_MODELS, MOONBEAM_EFFECT_SLOTS, MOONBEAM_EFFECT_TRIANGLES, moonbeamEffectBudget, moonbeamEffectPlan, writeMoonbeamEffectSlot, sampleMoonbeamPose, moonbeamHeldProfile, drawMoonbeamHeld, drawMoonbeamEffects } from '../src/moonbeam-view.ts';
 import { heroGearParts, writeCloseViewHeroGear, writeCloseViewModel, modelTriangleCount, MODEL_FLOATS } from '../src/close-view-models.ts';
 import { closeViewHandRoles, closeViewHeldHand } from '../src/close-view-player-presentation.ts';
 import { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from '../src/close-view-hero.ts';
@@ -22,17 +22,20 @@ test('crossed energy cuts share forward travel but occupy vertical then horizont
 });
 const moonbeamEffectTrianglesForTest=(kind:string)=>MOONBEAM_EFFECT_MODELS[kind].length/27;
 test('Moonbeam solid held meshes retain the left anatomical socket and existing gear budget',()=>{
- assert.equal(count(MOONBEAM_GEAR),32);assert.equal(count(MOONPHASE_GEAR),88);
+ assert.equal(count(MOONBEAM_GEAR),32);assert.equal(count(MOONPHASE_GEAR),96);
  for(const [name,parts] of [['moonbeam',MOONBEAM_GEAR],['moonphase',MOONPHASE_GEAR]] as const){assert.equal(heroGearParts(name),parts);assert.equal(closeViewHeldHand(name),'left');assert.equal(closeViewHandRoles(name).grip,'rightSocket');assert.ok(parts.every(p=>p.mesh.every(Number.isFinite)));assert.ok(count(parts)<=96);}
  assert.equal(closeViewHandRoles('salvage-blade').grip,'rightSocket');
- const C=MOONBEAM_LOOK,spine=MOONPHASE_GEAR[3].mesh;let top=-Infinity;for(let i=2;i<spine.length;i+=9)top=Math.max(top,spine[i]);assert.ok(Math.abs(top-(C.base+(C.phaseTip-C.base)*.8))<1e-6);
- assert.equal(MOONPHASE_GEAR.length,10,'three chevrons visible from each side');
+ const C=MOONBEAM_LOOK,cyan=MOONPHASE_GEAR[2].mesh,spine=MOONPHASE_GEAR[3].mesh;let top=-Infinity,minY=Infinity,maxY=-Infinity;for(let i=0;i<spine.length;i+=9){top=Math.max(top,spine[i+2]);minY=Math.min(minY,spine[i+1]);maxY=Math.max(maxY,spine[i+1]);}assert.ok(Math.abs(top-(C.base+(C.phaseTip-C.base)*.8))<1e-6);assert.ok(Math.abs((maxY-minY)/.096-2.2916666667)<1e-6,'black spine is exactly 2.29x its former base width');
+ for(let i=1;i<cyan.length;i+=9)assert.ok(cyan[i]>=-.25-1e-7,'cyan wedge never crosses the removed broadface half-plane');
+ for(let i=0;i<cyan.length;i+=27){const ax=cyan[i+9]-cyan[i],ay=cyan[i+10]-cyan[i+1],az=cyan[i+11]-cyan[i+2],bx=cyan[i+18]-cyan[i],by=cyan[i+19]-cyan[i+1],bz=cyan[i+20]-cyan[i+2];assert.ok(Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx)>1e-9,'closed wedge faces stay nondegenerate');}
+ const edgeStations=[[C.base,.31,.045],[1.23,.25,.04],[1.33,.30,.037],[1.67,.17,.03],[1.76,.22,.026],[C.phaseTip,.006,.004]],spineStations=[[C.base,.11,.049],[C.base+(C.phaseTip-C.base)*C.spineShare,.045,.025]],sample=(stations:number[][],z:number,n:number)=>{let i=1;while(i<stations.length-1&&z>stations[i][0])i++;const a=stations[i-1],b=stations[i],t=Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0])));return a[n]+(b[n]-a[n])*t;};
+ const inlays=MOONPHASE_GEAR.slice(4);assert.equal(MOONPHASE_GEAR.length,18,'four chevrons and three connecting ribbons are present on both broadfaces');assert.equal(inlays.length,14);assert.ok(inlays.some(p=>p.mesh[0]<.17)&&inlays.some(p=>p.mesh[0]>.17));assert.ok(inlays.every(p=>p.mesh.every(Number.isFinite)),'white inlay remains valid on both faces');for(const p of inlays){const side=Math.sign(p.mesh[0]-.17);for(let i=0;i<p.mesh.length;i+=9){const x=p.mesh[i],y=p.mesh[i+1],z=p.mesh[i+2],edge=-.25+sample(edgeStations,z,1),spineEdge=-.25+sample(spineStations,z,1),face=.17+side*(sample(edgeStations,z,2)+.002);assert.ok(y>spineEdge+.004&&y<edge-.004,'each white vertex stays clear of spine and cyan edge at its own height');assert.ok(Math.abs(x-face)<1e-6,'white face follows local cyan thickness');assert.ok(p.mesh[i+3]*side>.99,'white broadface normal points outward');}}
 });
 test('gear writer follows source-right anatomical-left socket in front and rear views',()=>{
- for(const yaw of [0,Math.PI]){const c=Math.cos(yaw),s=Math.sin(yaw),socket=(x:number)=>Float32Array.of(c,s,0,0,-s,c,0,0,0,0,1,0,x,2,1,1),left=socket(300),right=socket(3),out=new Float32Array(3000);const end=writeCloseViewHeroGear(out,0,{profile:'moonphase',primaryStage:null,leftSocket:left,rightSocket:right});assert.equal(end,88*3*MODEL_FLOATS);for(let i=0;i<end;i+=MODEL_FLOATS)assert.ok(out[i]<10,'uses anatomical-left socket, never the distant opposite hand');}
+ for(const yaw of [0,Math.PI]){const c=Math.cos(yaw),s=Math.sin(yaw),socket=(x:number)=>Float32Array.of(c,s,0,0,-s,c,0,0,0,0,1,0,x,2,1,1),left=socket(300),right=socket(3),out=new Float32Array(3000);const end=writeCloseViewHeroGear(out,0,{profile:'moonphase',primaryStage:null,leftSocket:left,rightSocket:right});assert.equal(end,96*3*MODEL_FLOATS);for(let i=0;i<end;i+=MODEL_FLOATS)assert.ok(out[i]<10,'uses anatomical-left socket, never the distant opposite hand');}
 });
-test('native body stays unchanged and native held mesh stays within its separate reservation',()=>{
- assert.equal(modelTriangleCount('playerMoonbeam'),modelTriangleCount('playerUnarmed'));assert.equal(modelTriangleCount('playerMoonphase'),modelTriangleCount('playerUnarmed'));
+test('native rapier body stays unchanged and empowered elbow and gear remain inside their budgets',()=>{
+ assert.equal(modelTriangleCount('playerMoonbeam'),modelTriangleCount('playerUnarmed'));assert.equal(modelTriangleCount('playerMoonphase'),modelTriangleCount('playerUnarmed')+12,'empowered fallback adds one elbow ring within the existing body budget');
  for(const kind of ['playerMoonbeam','playerMoonphase','playerMoonbeamGear','playerMoonphaseGear'])for(const pose of ['idle','attack']){const out=new Float32Array(256*3*10);const n=writeCloseViewModel(out,0,{kind,pose,x:2,y:3,z:0,yaw:.7,phase:0,pace:0,amount:.3,moonbeamMove:'slash1',moonbeamContact:.3});assert.equal(n,modelTriangleCount(kind)*30);assert.ok(out.slice(0,n).every(Number.isFinite));assert.ok(modelTriangleCount(kind)<=256);}
 });
 
@@ -50,7 +53,7 @@ test('Standard View puts Moon Phase in the left hand for every facing',()=>{
  for(const [facing,side] of [['up',-1],['down',1],['right',-1],['left',1]] as const)for(const empowered of [false,true]){
   const shifts:number[][]=[];const ctx:any=new Proxy({translate(x:number,y:number){shifts.push([x,y]);}},{get(o,k){return k in o?o[k]:()=>{};},set(o,k,v){o[k]=v;return true;}});
   drawMoonbeamHeld(ctx,100,100,32,facing,empowered);
-  assert.equal(shifts[0][0],100+side*.22*32);assert.equal(shifts[0][1],100+.18*32);
+  assert.equal(shifts[0][0],100+side*(empowered?.25:.22)*32);assert.equal(shifts[0][1],100+(empowered?-.14:.18)*32);
  }
 });
 test('native Moonbeam vertices carry tip-up and guard overhead point-down in both views',()=>{
@@ -59,7 +62,7 @@ test('native Moonbeam vertices carry tip-up and guard overhead point-down in bot
   const blade=parts[2].mesh,vertexStart=parts[0].mesh.length/9+parts[1].mesh.length/9;let low=Infinity,high=-Infinity;
   for(let i=2;i<blade.length;i+=9){low=Math.min(low,blade[i]);high=Math.max(high,blade[i]);}
   const ends=(pose:string,move:string)=>{const out=new Float32Array(modelTriangleCount(kind)*30);const n=writeCloseViewModel(out,0,{kind,pose,x:2,y:3,z:.2,yaw,phase:0,pace:0,amount:.3,moonbeamMove:move,moonbeamContact:.3,reduceMotion});assert.equal(n,out.length);const base=[0,0,0],tip=[0,0,0];let nb=0,nt=0;for(let i=0;i<blade.length;i+=9){const b=Math.abs(blade[i+2]-low)<1e-6,t=Math.abs(blade[i+2]-high)<1e-6;if(!b&&!t)continue;const dst=b?base:tip,o=(vertexStart+i/9)*10;for(let j=0;j<3;j++)dst[j]+=out[o+j];if(b)nb++;else nt++;}for(let j=0;j<3;j++){base[j]/=nb;tip[j]/=nt;}const dz=tip[2]-base[2],length=Math.hypot(...tip.map((v,i)=>v-base[i]));return{base,vertical:dz/length};};
-  const carry=ends('idle','slash1'),guard=ends('attack','guard');assert.ok(carry.vertical>.45,`${kind}: carry points up`);assert.ok(guard.vertical<-.8,`${kind}: guard points down`);assert.ok(guard.base[2]>carry.base[2]+.2,`${kind}: guard raises the hilt`);
+  const carry=ends('idle','slash1'),guard=ends('attack','guard');if(kind==='playerMoonphaseGear')assert.ok(Math.abs(carry.vertical-Math.sin(MOONBEAM_SHOULDER_POSE.pitch))<.01,'asymmetric blade centroids slope back over the shoulder; the separate fitting test measures its exact axis');else assert.ok(carry.vertical>.45,`${kind}: carry points up`);assert.ok(guard.vertical<-.8,`${kind}: guard points down`);if(kind==='playerMoonbeamGear')assert.ok(guard.base[2]>carry.base[2]+.2,`${kind}: guard raises the hilt`);
  }
 });
 test('accepted combo poses have distinct contacts and return to the tip-up carry',()=>{
@@ -79,6 +82,7 @@ test('fixed effect slots and all quality tiers obey exact triangle bounds with f
  assert.ok(moonbeamEffectBudget('unknown')<=moonbeamEffectBudget('low'));const slots=MOONBEAM_EFFECT_SLOTS.slice();
  for(const tier of ['low','balanced','full'])for(const reduce of [false,true]){const g=scene(),before=JSON.stringify(g),n=moonbeamEffectPlan(g,reduce,tier),out=new Float32Array(MOONBEAM_EFFECT_TRIANGLES*30+1).fill(1234),end=moonbeamEffectBudget(tier)*30;let at=0;assert.ok(n<=(reduce?12:32));for(let i=0;i<n;i++){assert.equal(slots[i],MOONBEAM_EFFECT_SLOTS[i]);at=writeMoonbeamEffectSlot(out,at,end,MOONBEAM_EFFECT_SLOTS[i]);}assert.ok(at<=end);assert.equal(out[end],1234);assert.ok(out.slice(0,at).every(Number.isFinite));for(let i=3;i<at;i+=10)assert.ok(Math.abs(Math.hypot(out[i],out[i+1],out[i+2])-1)<1e-5);assert.equal(JSON.stringify(g),before);}
  for(const m of Object.values(MOONBEAM_EFFECT_MODELS)){assert.ok(m.length/27<=96);assert.ok(m.every(Number.isFinite));}
+ const augerGame:any={save:{moonbeam:{daggers:0}},player:{x:0,y:0},presentation:{quality:'full'},moonbeam:{flashes:[],shots:[{on:true,kind:'auger',x:1,y:2,dx:1,dy:0,width:.45,age:.1,wait:0}]}};assert.equal(moonbeamEffectPlan(augerGame,false,'full'),1);const augerSlot=MOONBEAM_EFFECT_SLOTS[0],augerMesh=MOONBEAM_EFFECT_MODELS.auger,ys=[];for(let i=1;i<augerMesh.length;i+=9)ys.push(augerMesh[i]*augerSlot.scale);const visualWidth=Math.max(...ys)-Math.min(...ys);assert.equal(augerSlot.scale,.55);assert.ok(visualWidth>=.38&&visualWidth<=.43,`auger visual width ${visualWidth} stays near chest width`);
  const S=MOONBEAM_EFFECT_SLOTS[0],tiny=new Float32Array(12).fill(99);assert.equal(writeMoonbeamEffectSlot(tiny,0,12,S),0);assert.ok(tiny.every(x=>x===99));
 });
 test('Standard draw balances canvas state and Close View capture omits billboard effects',()=>{
