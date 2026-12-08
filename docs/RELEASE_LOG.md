@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1198 (this merge, #870); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1199 (this merge, #871); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1199 | Claude | claude/scene-engine / #871 | The pixel scene engine: story scenes in pixel art, The Sky redrawn, a Scene Theatre | Merged (#871); preview follows. |
 | 1198 | Claude | claude/callow-suit / #870 | Callow's suit: a red and white suit and mask for finishing the Second Wayfarer's trail | Merged (#870); preview follows. |
 | 1197 | Claude | claude/watcher-shrines / #868 | Watcher's shrines fold you every time; the panel closes when you're carried away | Merged (#868); preview follows. |
 | 1196 | Claude | claude/nunchaku-visuals / #867 | Nunchaku: fire, ice and void swooshes, a visible swing, bigger pips; the forge row | Merged (#867). Previewed as r1196-6425bea0b618. Published 2026-12-07. |
