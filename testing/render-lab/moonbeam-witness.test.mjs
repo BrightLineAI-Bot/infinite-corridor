@@ -10,6 +10,7 @@ test('Moonbeam staging names all five public fixtures and the readback is observ
   assert.match(MOONBEAM_READ_EXPRESSION, /elapsed:h\.elapsed/); assert.match(MOONBEAM_READ_EXPRESSION, /times:h\.a\?\.times/);
   const runner=readFileSync(new URL('./run.mjs',import.meta.url),'utf8'),source=readFileSync(new URL('./moonbeam-witness.mjs',import.meta.url),'utf8');
   assert.match(runner,/cases\.unshift\(\.\.\.MOONBEAM_CASES\)/,'Moonbeam cases run before baseline cases');
+  assert.match(runner,/onProgress:partial=>[\s\S]*entry\.witness=partial[\s\S]*checkpoint\('scenario-witness-progress'\)/,'partial witness state is checkpointed while the scenario runs');
   assert.doesNotMatch(source,/await wait\((650|1500|850|380)\)/,'scenario timing follows logical progress, not fixed wall holds');
   assert.doesNotMatch(source,/\.update\(|moonbeamPress\(|moonbeamState\(|input\.held/,'witness has no synthetic mechanics');
 });
@@ -18,6 +19,12 @@ test('logical progress polling is bounded and does not synthesize held mechanics
   let reads=0, waits=0;
   const result=await logicalWait(async()=>({step:++reads}),async()=>{waits++},q=>q.step===99,3);
   assert.equal(result.observed,false);assert.equal(result.samples.length,3);assert.equal(reads,3);assert.equal(waits,3);
+});
+
+test('logical receipts retain only a bounded tail of normalized observations', async () => {
+  let reads=0;
+  const result=await logicalWait(async()=>({step:++reads}),async()=>{},()=>false,20);
+  assert.equal(result.samples.length,12);assert.deepEqual(result.samples.map(q=>q.step),[9,10,11,12,13,14,15,16,17,18,19,20]);
 });
 
 test('held input always releases J through ordinary CDP key events', async () => {
@@ -71,6 +78,25 @@ test('a tap waits only for the physical hold before keyUp, then observes release
   const result=await moonbeamWitness('moonbeam-moon-phase',tools);
   assert.equal(result.status,'blocked');
   assert.deepEqual(events.slice(0,2),['keyDown','keyUp']);
+});
+
+test('rapier capture waits for a mid-strike frame and streams the completed phase before a later failure', async () => {
+  const rapier={...base,uses:0},times={grace:.12,light:.18,medium:.65,full:1.3,safe:1};
+  const age0={...rapier,combo:1,ready:.28,visual:{weapon:'moonbeam',move:'slash1',form:'base',duration:280,elapsed:0,remaining:280}};
+  const middle={...age0,ready:.14,visual:{...age0.visual,elapsed:112,remaining:168}};
+  const recovered={...age0,ready:0,visual:{...age0.visual,elapsed:240,remaining:40}};
+  const states=[rapier,rapier,{...rapier,hold:{elapsed:.01,times}},age0,middle,recovered,recovered];
+  let index=0,current=null;const captures=[],progress=[],input=[];
+  const result=await moonbeamWitness('moonbeam-rapier',{
+    call:async(method,args)=>input.push([method,args.key,args.type]),wait:async()=>{},
+    evaluate:async expression=>expression.includes('#pgCollapse')?true:(current=index<states.length?states[index++]:recovered),
+    capture:async name=>{captures.push({name,progress:current?.visual?.elapsed/current?.visual?.duration});return name;},
+    onProgress:async partial=>progress.push(structuredClone(partial)),
+  });
+  assert.equal(result.status,'blocked');
+  const tapCapture=captures.find(q=>q.name==='rapier-tap-1');assert.ok(tapCapture);assert.equal(tapCapture.progress,.4);
+  assert.ok(progress.some(q=>q.phases.some(p=>p.name==='stationary-tap-1'&&p.observed)),'the successful phase survives the later timeout');
+  assert.ok(input.some(row=>row[2]==='keyUp'));
 });
 
 test('Rephrase evidence retains and captures a projectile visible only during tap recovery', async () => {

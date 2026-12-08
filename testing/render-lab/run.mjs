@@ -176,7 +176,11 @@ try {
     checkpoint('scenario-witness');
     const witness = moonbeam ? moonbeamWitness.bind(null, scenario) : summit ? summitWitness : closeView ? closeViewWitness.bind(null, scenario)
       : scenario === CLEAVER_CASE && Number(/^r(\d+)-/.exec(candidate.id)?.[1]) >= 863 ? cleaverWitness : null;
-    const witnessTools={call,evaluate,wait,capture};
+    const witnessTools={call,evaluate,wait,capture,onProgress:partial=>{
+      entry.witness=partial;
+      if(moonbeam)entry.progressionWitnessReceipt=partial;
+      checkpoint('scenario-witness-progress');
+    }};
     if(witness) entry.witness=await witness(witnessTools);
     if(moonbeam) entry.progressionWitnessReceipt=entry.witness;
     if(scenario.startsWith('routing-crawl-') && entry.witness?.status==='observed'){
