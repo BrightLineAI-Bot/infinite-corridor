@@ -1,5 +1,5 @@
 // The Bender's Gourd's water as Close View models (Tim, after r1202: "real 3D water"). benders-gourd-view.ts GOURD_WATER_MODELS:
-// the fist on its column, the Tide Fist and its crown, the clap's palms, the vortex, the ward's ring (two halves and a sheet), the
+// the fist on its column, the Tide Fist and its crown, the clap's palms, the vortex and its rim crests, the ward's wall of wave crests (two halves, and its splash as it collapses), the
 // Tide Crash's pool, Slipstream's wake and Storm Hands' crackle. gourdWaterPlan fills a fixed pool of slots from game.gourd in
 // priority order; close-view.ts writes them with writeGourdWaterSlot into the room it reserves (GOURD_WATER_TRIANGLES, the
 // largest tier budget), outside the actor cap, never past a tier's budget nor the buffer. Also: the back pack is left off the
@@ -15,18 +15,18 @@ import { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseV
 const W = GOURD_LOOK.water, TIERS = ['full', 'balanced', 'low'] as const;
 // Every effect at once, on its largest frame: every fist of hers and every echo fist risen (crashes among them), the Tide Fist
 // slamming, the clap, the ward, the vortex, three pools, Slipstream at the cap while she moves, Storm Hands on.
-function scene(now = 5000, storm = true) {
+function scene(now = 5000, storm = true, worst = false) {
   const game: any = { player: { x: 10, y: 10, facing: 'right', hp: 10 }, lastUpdateNow: now, enemies: [], save: { equipment: {
     primary: { id: G.key, name: G.name, slot: 'primary', power: 1, property: G.property }, secondary: storm ? { id: 'secondary-cloudfront-t1', name: 'Cloudfront', slot: 'secondary', power: 1, property: 'tempest' } : null } } }, K = gourdState(game);
-  const all = (pool: any[], kind: string) => pool.forEach((r, i) => Object.assign(r, { on: true, kind, phase: i % 2 ? 'fade' : 'rise', seq: i, hand: i % 2 ? 1 : -1, x: 13 + i * .3, y: 10.5, dx: 1, dy: .2, t: .03, crash: i === 1, scale: kind === 'own' ? 1 : G.extra.scale }));
+  const all = (pool: any[], kind: string) => pool.forEach((r, i) => Object.assign(r, { on: true, kind, phase: i % 2 ? 'fade' : 'rise', seq: i, hand: i % 2 ? 1 : -1, x: 13 + i * .3, y: 10.5, dx: 1, dy: .2, t: .03, crash: worst || i === 1, scale: kind === 'own' ? 1 : G.extra.scale, ix: worst ? 0 : i % 2 }));
   all(K.ripples, 'own'); all(K.extras, 'echo');
   K.pools.forEach((q: any, i: number) => Object.assign(q, { on: true, x: 12 + i, y: 11, left: 1 }));
   Object.assign(K.tide, { life: G.tide.life * .7, x: 12, y: 10.5, ax: 1, ay: 0, r: G.tide.slam, punch: false });
-  Object.assign(K.clap, { life: G.clap.life * .75, x: 13, y: 10.5, ax: 1, ay: 0, neg: G.clap.spread, pos: G.clap.spread, kind: 'perfect', echo: false });
-  game.gourdWardUntil = now + G.ward.ms * .8; game.gourdPerfectUntil = now + 100; game.gourdStormUntil = storm ? now + 1e6 : 0;
+  Object.assign(K.clap, { life: G.clap.life * (worst ? .6 : .75), x: 13, y: 10.5, ax: 1, ay: 0, neg: G.clap.spread, pos: G.clap.spread, kind: 'perfect', echo: false });
+  game.gourdWardUntil = worst ? now - 100 : now + G.ward.ms * .8; game.gourdPerfectUntil = now + 100; game.gourdStormUntil = storm ? now + 1e6 : 0;
   Object.assign(K.vortex, { on: true, x: 13, y: 10.5, ax: 1, ay: 0, age: .4 });
   const S = K.slip; S.n = G.slipstream.cap; S.max = true; S.k = 1; S.count = G.slipstream.trail; S.head = 0;
-  for (let i = 0; i < S.count; i++) { S.trail[i * 2] = 10.5 - (S.count - 1 - i) * .25; S.trail[i * 2 + 1] = 10.8; }
+  for (let i = 0; i < S.count; i++) { const b = S.count - 1 - i; S.trail[i * 2] = 10.5 - b * .25; S.trail[i * 2 + 1] = 10.8 + (worst && b > 1 ? (b - 1) * .2 : 0); } // worst: she has just turned
   return game;
 }
 // close-view.ts's loop: each slot in plan order while it fits the tier's budget (and the buffer)
@@ -40,7 +40,7 @@ test('the water\'s vertex layout is the model program\'s; every model fits one a
   assert.equal(WATER_FLOATS, MODEL_FLOATS); assert.equal(WATER_LIT_ALPHA, LIT_ALPHA);
   for (const [k, m] of Object.entries(GOURD_WATER_MODELS)) { const t = gourdWaterTriangles(k); assert.ok(t > 0 && t * 3 <= MODEL_MAX_VERTICES, `${k}: ${t} triangles (at most 256)`); assert.ok(m.every(Number.isFinite), k); }
   assert.ok(W.budget.low < W.budget.balanced && W.budget.balanced <= W.budget.full, 'smaller on the lower tiers');
-  assert.equal(GOURD_WATER_TRIANGLES, W.budget.full); assert.equal(GOURD_WATER_TRIANGLES, 1536, 'six 256-triangle actor slots');
+  assert.equal(GOURD_WATER_TRIANGLES, W.budget.full); assert.equal(GOURD_WATER_TRIANGLES, 2048, 'eight 256-triangle actor slots');
   assert.equal(gourdWaterBudget('nonsense'), W.budget.low, 'an unknown tier takes the smallest');
   const cv = fs.readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
   assert.match(cv, /GOURD_CLOSE_TRIANGLES \* 3 \+ GOURD_WATER_TRIANGLES \* 3/, 'close-view.ts reserves the water\'s room in the model buffer');
@@ -55,10 +55,11 @@ test('everything at once: the plan stays within its fixed slots, each tier\'s bu
     assert.ok(offset > 0 && offset <= gourdWaterBudget(tier) * 3 * MODEL_FLOATS, `${tier}: ${offset / MODEL_FLOATS / 3} triangles of ${gourdWaterBudget(tier)}`);
     for (let i = 0; i < offset; i++) assert.ok(Number.isFinite(out[i]), `${tier}: float ${i}`);
     const kinds = new Set(GOURD_WATER_SLOTS.slice(0, n).map((s) => s.kind));
-    assert.ok(kinds.has('waterWard') && kinds.has('waterWardSheet') && kinds.has('waterFist') && kinds.has('waterColumn') && kinds.has('waterCrown') && kinds.has('waterPalm') && kinds.has('waterVortex') && kinds.has('waterPool'), `${tier}: ${[...kinds]}`);
+    assert.ok(kinds.has('waterWard') && kinds.has('waterWardB') && kinds.has('waterFist') && kinds.has('waterColumn') && kinds.has('waterCrown') && kinds.has('waterPalm') && kinds.has('waterVortex') && kinds.has('waterPool'), `${tier}: ${[...kinds]}`);
     assert.equal(GOURD_WATER_SLOTS[0].kind, 'waterWard', 'the ward first: it is never the one left out');
-    if (tier === 'low') { assert.ok(!kinds.has('waterWake') && !kinds.has('waterCrackle'), `the low tier: no wake, the one-arc crackle (${[...kinds]})`); assert.ok(kinds.has('waterCrackleLow')); }
-    else assert.ok(kinds.has('waterWake') && kinds.has('waterCrackle'), `${tier}: the wake and the crackle`);
+    assert.ok(kinds.has('waterTrail') && kinds.has('waterWake') && kinds.has('waterSlipRing'), `${tier}: Slipstream's wake on every tier (${[...kinds]})`);
+    if (tier === 'low') { assert.ok(!kinds.has('waterCrackle'), `the low tier: the one-arc crackle (${[...kinds]})`); assert.ok(kinds.has('waterCrackleLow')); }
+    else assert.ok(kinds.has('waterCrackle'), `${tier}: the crackle`);
     assert.equal(writeAll(scene(), 5016, tier).n, n); assert.equal(GOURD_WATER_SLOTS[0], first, 'the same slot records every frame');
     // a buffer too small: nothing past it
     const tiny = new Float32Array(300 * MODEL_FLOATS), r = writeAll(scene(), 5000, tier, false, tiny); assert.ok(r.offset <= tiny.length);
@@ -108,13 +109,14 @@ test('the back pack is left off the hero\'s kit while the gourd is slung on her 
 });
 
 test('the slots hold the most the plan can ask for at once', () => {
-  const g = scene(); const n = gourdWaterPlan(g, 10.5, 10.8, 0, .3, 5000, false, 'full'); assert.equal(n, W.slots, `${n} of ${W.slots}`);
+  // the worst frame: every fist a crash pair, the ward collapsing (its halves and its splash), the clap meeting, a turn's spray
+  const g = scene(5000, true, true); const n = gourdWaterPlan(g, 10.5, 10.8, 0, .3, 5000, false, 'full'); assert.equal(n, W.slots, `${n} of ${W.slots}`);
 });
 
 test('Storm Hands in Close View: each risen fist\'s crackle is written on that fist (its place and height); none without Storm Hands', () => {
   const n = gourdWaterPlan(scene(), 10.5, 10.8, 0, .3, 5000, false, 'full'); let crackles = 0;
   for (let i = 1; i < n; i++) { const k = GOURD_WATER_SLOTS[i]; if (k.kind !== 'waterCrackle') continue; crackles++; const f = GOURD_WATER_SLOTS[i - 1];
-    assert.equal(f.kind, 'waterFist'); assert.equal(k.x, f.x); assert.equal(k.y, f.y); assert.equal(k.lift, f.lift); assert.ok(k.lift > .3, 'up on the fist, not on the floor'); }
+    assert.equal(f.kind, 'waterFist'); assert.equal(k.x, f.x); assert.equal(k.y, f.y); assert.equal(k.lift, f.lift); assert.ok(k.lift > .2, 'up on the fist, not on the floor (the second Echo\'s hand lands knuckles down, its centre ~.23 up)'); }
   assert.equal(crackles, G.pools.ripples + G.pools.extras, 'one on every risen fist');
   const m = gourdWaterPlan(scene(5000, false), 10.5, 10.8, 0, .3, 5000, false, 'full');
   assert.ok(!GOURD_WATER_SLOTS.slice(0, m).some((s) => s.kind.startsWith('waterCrackle')), 'no crackle without Storm Hands');
