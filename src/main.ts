@@ -3063,7 +3063,12 @@ function robotTag(save, item) {
 function hudSet(el,key,value){if(!el)return;let m=hudLast.get(el);if(!m)hudLast.set(el,m={});if(m[key]===value)return;m[key]=value;
   if(key==="text")el.textContent=value;else if(key==="max"||key==="value")el[key]=value;else if(key.startsWith("--")||key==="transform")key==="transform"?el.style.transform=value:el.style.setProperty(key,value);else if(key.startsWith("class:"))el.classList.toggle(key.slice(6),value);else if(key.startsWith("data-"))el.dataset[key.slice(5)]=value;else el.setAttribute(key,value)}
 function updateHud(now) { closePan.sync(); // Close View's crescent and lock button: shown only while Close View is
-  { const lv = fistStatusLevel(game, game.lastUpdateNow ?? now), el = hudEl("#fistStatus"); const moon = game.moonbeamEquipped() ? moonbeamHud(game) : null; hudSet(el,"text",moon ? (moon.form === "great" ? `Moon Phase · ${moon.uses}/10` : `Moon · ${Math.floor(moon.gauge)}%`) + (moon.stance && moon.stanceRemaining > 0 ? ` · counter ${moon.stanceRemaining.toFixed(1)}s` : "") : FIST_CALLOUT.text[lv]); hudSet(el,"class:off",!lv && !moon); hudSet(el,"class:rhythm",!moon && lv===FIST_CALLOUT.rhythm); hudSet(el,"class:moonbeam",!!moon); hudSet(el,"--moon-fill",String(moon ? (moon.form === "great" ? moon.uses / 10 : moon.gauge / 100) : 0)); } // the Iron Fists' status meter (brawler-spells.ts FIST_CALLOUT): written only when its level changes, in both views
+  { const lv = fistStatusLevel(game, game.lastUpdateNow ?? now), el = hudEl("#fistStatus"), moon = game.moonbeamEquipped() ? moonbeamHud(game) : null;
+    if (moon) { hudSet(el,"text",(moon.form === "great" ? `Moon Phase · ${moon.uses}/10` : `Moon · ${Math.floor(moon.gauge)}%`) + (moon.stance && moon.stanceRemaining > 0 ? ` · counter ${moon.stanceRemaining.toFixed(1)}s` : "")); hudSet(el,"class:off",false); hudSet(el,"class:rhythm",false); }
+    else { hudSet(el,"text",FIST_CALLOUT.text[lv]); hudSet(el,"class:off",!lv); hudSet(el,"class:rhythm",lv===FIST_CALLOUT.rhythm); }
+    hudSet(el,"class:moonbeam",!!moon); hudSet(el,"--moon-fill",String(moon ? (moon.form === "great" ? moon.uses / 10 : moon.gauge / 100) : 0));
+  } // both weapon meters share the existing status row; hudSet writes only on change
+
   const health = Math.max(0, Math.ceil(game.player.hp)),
     stamina = Math.max(0, Math.ceil(game.player.stamina)),
     next = Math.max(1, save.nextXp || 30);
