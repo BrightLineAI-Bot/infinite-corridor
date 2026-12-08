@@ -1,3 +1,4 @@
+import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd } from './items.ts';
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
@@ -4069,10 +4070,10 @@ const MODEL_LIMIT = Object.freeze({ low: 8, balanced: 14, full: 20 });
 // the place round it (`light`: reach, strength; `glow`: its colour), taking one of the placed-light slots.
 export const CLOSE_VIEW_PROPS = Object.freeze({ version: 1, cap: 6,
   crystal: Object.freeze({ hover: .78, bob: .07, bobSec: 2.6, turnSec: 9, scale: Object.freeze([1, 1, 1.12, 1.3]) }),
-  objects: Object.freeze({ apertureMemory: "apertureCrystal", apertureRelic: "apertureCrystal", apertureDoor: "apertureRift", emberDoor: "wayEmber", deepStair: "wayDeep", towerLookout: "towerLookout", towerRope: "towerRope" }), // tall towers: the lookout and the Long Rope
+  objects: Object.freeze({ moonbeamShrine: "moonbeamShrine", apertureMemory: "apertureCrystal", apertureRelic: "apertureCrystal", apertureDoor: "apertureRift", emberDoor: "wayEmber", deepStair: "wayDeep", towerLookout: "towerLookout", towerRope: "towerRope" }), // tall towers: the lookout and the Long Rope
   dais: Object.freeze({ turnSec: 4, open: .25, fade: .8 }),
   light: Object.freeze({ reach: 2.2, strength: .8, height: .7 }),
-  glow: Object.freeze({ apertureCrystal: Object.freeze([.77, .55, 1]), apertureRift: Object.freeze([.5, .9, 1]), oculusDais: Object.freeze([.5, .9, 1]), wayEmber: Object.freeze([.95, .64, .36]), wayDeep: Object.freeze([1, .82, .35]), towerLookout: Object.freeze([1, .85, .54]) }) });
+  glow: Object.freeze({ moonbeamShrine: Object.freeze([.18,.8,.78]), apertureCrystal: Object.freeze([.77, .55, 1]), apertureRift: Object.freeze([.5, .9, 1]), oculusDais: Object.freeze([.5, .9, 1]), wayEmber: Object.freeze([.95, .64, .36]), wayDeep: Object.freeze([1, .82, .35]), towerLookout: Object.freeze([1, .85, .54]) }) });
 // A prop's pose this frame: how high it floats above the floor (lift), its turn (yaw) and its size (scale). Pure.
 export function closeViewPropPose(kind, o, now, reduce = false) {
   const P = CLOSE_VIEW_PROPS, t = reduce ? 0 : (Number(now) || 0) / 1000, seed = (((Number(o?.x) || 0) * 7 + (Number(o?.y) || 0) * 13) % 17 + 17) % 17, TAU = Math.PI * 2;
@@ -4122,7 +4123,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + MOONBEAM_EFFECT_TRIANGLES * 3 + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   playerRepresentation: 'absent', hero: null, heroAsset: null, heroPose: null, heroFrame: null, heroRequested: false, heroWaitFrom: NaN, heroFadeFrom: NaN,
@@ -4504,6 +4505,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const next = writeCloseViewModel(state.vertices, offset, actor);
     if (next === offset) return false;
     offset = next; count++;
+    if(actor.kind==='playerMoonbeam'||actor.kind==='playerMoonphase'){const bodyKind=actor.kind;actor.kind=bodyKind+'Gear';offset=writeCloseViewModel(state.vertices,offset,actor);actor.kind=bodyKind;}
     return true;
   };
   // CLOSE_VIEW_VISIBILITY.silhouette: the vertex runs that take the silhouette pass (GLF.silRuns), merged when contiguous
@@ -4658,9 +4660,10 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       dashDX = SD.x - who.x; dashDY = SD.y - who.y; wraith = SD.wraith;
     }
     const recoil = reduce || who === player ? 0 : MODEL_TIMING.recoilTiles * Math.min(1, (who.recoil || 0) / MODEL_TIMING.hitSec);
-    const acceptedPrimary=visualProfile==='melee'&&['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig'].includes(visualRecord?.weaponKind)?visualRecord.weaponKind:null,currentPrimary=closeViewPrimaryWeaponKind(g.save.equipment?.primary),primaryHeld=visualAttack&&visualProfile==='melee'?acceptedPrimary||'melee':visualAttack&&acceptedTool&&acceptedCarry(visualRecord)||currentPrimary;
+    const acceptedPrimary=visualProfile==='melee'&&['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam'].includes(visualRecord?.weaponKind)?visualRecord.weaponKind:null,currentPrimary=closeViewPrimaryWeaponKind(g.save.equipment?.primary),primaryHeld=visualAttack&&visualProfile==='melee'?acceptedPrimary||'melee':visualAttack&&acceptedTool&&acceptedCarry(visualRecord)||currentPrimary;
     const heldSweep = who === player && !visualAttack && ordinary && heldToolKind(player) === 'great-sweep'; // the Great Sweep stays drawn between uses
     let held = heldSweep ? 'great-sweep' : visualAttack ? visualProfile==='melee'?primaryHeld:visualProfile==='hammer'?'':acceptedTool || (knownProfile ? visualProfile : 'fist') : closeViewRestingHeld(form, g.save.activeWeaponSlot === 'secondary', charge, primaryHeld);
+    if(held==='moonbeam')held=moonbeamHeldProfile(g,visualRecord,visualAttack&&acceptedPrimary==='moonbeam');
     // 2026-11-14 (Tim: the Orrery "in his right hand all the time"; the Great Sweep held "whenever it's equipped", on the right
     // shoulder; "two weapons out"): the equipped Great Sweep or Aether Orrery rides in the right hand while the primary, whatever
     // it is, stays in the left, through idle, walking, the tool's own use and one-handed swings. A primary that needs both hands
@@ -4679,7 +4682,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       cleaverFrame=meleeRoute.legacyCleaverFrame?sampleCleaverChoreography(visualRecord,logicalNow):null;
       if(!cleaverFrame&&meleeAction?.v!==2&&meleeAction?.v!==3&&(!primaryStage||visualRecord?.cleaverChoreography?.retired===true))cleaverFrame=cleaverCarryFrame();
     }
-    const activeKind = who===player&&held==='cinder-pike'?'playerCinderPike':who===player&&held==='verge-cleaver'?'playerVergeCleaver':visualAttack ? knownProfile ? PLAYER_VISUAL_KIND[visualProfile] : "playerUnarmed" : null;
+    const activeKind = who===player&&ordinary&&(held==='moonbeam'||held==='moonphase')?(held==='moonphase'?'playerMoonphase':'playerMoonbeam'):who===player&&held==='cinder-pike'?'playerCinderPike':who===player&&held==='verge-cleaver'?'playerVergeCleaver':visualAttack ? knownProfile ? PLAYER_VISUAL_KIND[visualProfile] : "playerUnarmed" : null;
     // Special native forms retain their existing tool recipe. Only the normal imported
     // stomp (and its normal native fallback) has empty held gear in this pass.
     const formKind = who === player && form ? (form.kind === 'playerRobot' && closeViewStriding(g) ? 'striderDome' /* the robot rides the rig as a capsule dome */ : playerFormModelKey(form, visualProfile==='hammer'?'hammer':held)) : null;
@@ -4692,6 +4695,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       x: boardWX[it] - recoil * Math.cos(track.yaw) + dashDX, y: boardWY[it] - recoil * Math.sin(track.yaw) + dashDY, z: surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY) + closeViewActorLift(d, true) + (presentation?.bodyLift || 0) + waterZ, yaw: track.yaw,
       phase: watched ? 0 : track.phase + ((presentation?.bodyLift > 0 || presentation?.action === 'pack' && ['hover', 'fly', 'phase'].includes(who.movement)) && !reduce ? now / 500 : 0), pace: carried ? 0 : track.pace, pose, amount, turn: stunned || watched ? 0 : turn, reduceMotion: reduce,
       scale: (who === player && form ? (formKind === 'striderDome' ? STRIDER_RIG.view.closeScale : form.scale) : presentation?.scale ?? 1) * (who === player ? golemScale(player, now, reduce) : 1) /* Dome Rush's Earth Golem (echoes.ts PACHY_ECHO) */, stagger: presentation?.stagger || 0,
+      moonbeamMove: visualRecord?.moonbeamMove, moonbeamContact: visualRecord?.moonbeamContactMs / (visualRecord?.durationMs || 1),
       primaryStep: visualRecord?.primaryStep, primaryMotion: visualRecord?.primaryMotion, primaryStage, meleeAction, cleaverFrame,
       jumpAir: who===player&&pose==='jump'?ordinaryJumpPresentation(g,now,d.jumpLift,d.jumpBaseMs):null,
       toolAction: who===player&&visualAttack&&acceptedTool&&visualRecord?.toolUse&&!stunned&&!bodyHit&&now>=(player.dodgeUntil||0)?visualRecord:null,
@@ -4767,6 +4771,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.alpha = actor.alpha * heroFadeIn(state, now, reduce); input.hitFlash = hit;
         input.tint[0] = actor.poison ? .72 : 1; input.tint[1] = 1; input.tint[2] = actor.poison ? .65 : 1;
         if (wraith > 0) for (let k = 0; k < 3; k++) input.tint[k] *= 1 - (1 - CLOSE_VIEW_SHADOW_FORMS.wraith.tint[k]) * wraith;
+        action.moonbeamMove=visualRecord?.moonbeamMove;action.moonbeamContact=visualRecord?.moonbeamContactMs/(visualRecord?.durationMs||1);
         action.kind = ''; action.profile = acceptedTool || (visualProfile === 'melee' && ['cinder-pike','verge-cleaver'].includes(held) ? held : visualProfile || held); action.phase = amount; action.poseMs = undefined; action.primaryStep = visualRecord?.primaryStep; action.primaryMotion=visualRecord?.primaryMotion; action.fistStep = undefined; action.fistLead = undefined; action.fistCharge = undefined; action.fistChain = undefined; action.toolKind=visualRecord?.toolKind;action.toolMotion=visualRecord?.toolMotion;action.toolUse=visualRecord?.toolUse;action.sweepSwing=visualRecord?.sweepSwing;/* great-sweep.ts: the 360° swing's own clock */action.weaponArt=attack&&typeof visualRecord?.weaponArt==='string'?visualRecord.weaponArt:undefined;action.awakenedArt=attack&&typeof visualRecord?.awakenedArt==='string'?visualRecord.awakenedArt:undefined/* awakened-arts.ts: the awakened move's pose */;action.cycloneWindup=attack?visualRecord?.cycloneWindup:undefined;action.cycloneRecover=attack?visualRecord?.cycloneRecover:undefined;action.cycloneEnter=attack?visualRecord?.cycloneEnter:undefined;/* the Cyclone Heel's phases (action-motion.ts sampleCycloneMotion) *//* weapon-arts.ts */
         action.durationMs = visualRecord?.durationMs || (tool ? MODEL_TIMING.toolMs : ACTION_MOTION.meleeMs); action.yaw = actor.yaw;
         action.primaryStage = primaryStage; action.jumpAir = null;
@@ -4914,6 +4919,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const hz = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true), tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low';
     const n = gourdWaterPlan(g, hx, hy, hz, a ? a.yaw : 0, now, reduce, tier), end = Math.min(state.vertices.length, offset + gourdWaterBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = GOURD_WATER_SLOTS[i]; if (offset + gourdWaterTriangles(S.kind) * 3 * MODEL_FLOATS > end) break; /* this and the rest (lower in the plan's priority) are left out */ if (S.ground) S.z = surfaceZ(g.map, S.x, S.y) + S.lift; offset = writeGourdWaterSlot(state.vertices, offset, end, S); } }
+  if(g.moonbeam){const tier=Q.glScale===1?'full':Q.relief?'balanced':'low',n=moonbeamEffectPlan(g,reduce,tier),end=Math.min(state.vertices.length,offset+moonbeamEffectBudget(tier)*3*MODEL_FLOATS);for(let i=0;i<n;i++){const S=MOONBEAM_EFFECT_SLOTS[i];S.z+=surfaceZ(g.map,S.x,S.y);offset=writeMoonbeamEffectSlot(state.vertices,offset,end,S);}}
   const admitAux = (it, d) => {
     const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;

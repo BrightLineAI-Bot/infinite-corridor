@@ -1,8 +1,16 @@
 # Close View development and publication manifest
 
-Updated: 2026-11-20. This is the work record for the owner's Close View notes and subsequent independent refinement passes. Deployment authority remains the current conversation and `AGENTS.md`; this file does not grant publishing permission. Older checkpoints below are historical; `docs/RELEASE_LOG.md` records the latest verified live identity.
+Updated: 2026-12-08. This is the work record for the owner's Close View notes and subsequent independent refinement passes. Deployment authority remains the current conversation and `AGENTS.md`; this file does not grant publishing permission. Older checkpoints below are historical; `docs/RELEASE_LOG.md` records the latest verified live identity.
+
+## Moonbeam r1207 candidate — 2026-12-08
+
+Moonbeam is implemented on `codex/moonbeam-design`, following [the complete weapon contract](moonbeam-design.md). Includes both forms, persistent gauge/ten-use resource, directional light dodge and medium thrust, one-intent charge buffering, finite counter/overhold windows, Gathered Breath compensation, intrinsic Encumbered, Rephrase, rare shrine/forge and the isolated Moonbeam Weapon Lab. Focused tests and build pass. The fresh source review exposed wall occlusion, copied wall-blast attenuation, floor/death cleanup, native guard pitch and record-preservation defects; these were corrected with regressions. CI, exact Preview, normal-speed hosted visual checks and phone performance remain separate gates. Production remains r1206; no Moonbeam publication claimed.
 
 Verified live on 2026-11-09: r860-7df1ae3e3e1b, commit 7df1ae3e3e1b7f8ce79e44855cbef6623a7fab26, tree ebf51648774c496840596c9ce8aa70c525894ce2. Astra found no blockers from r857. Publish 42713761172 succeeded. Pages and Options → System matched. Journey storage showed 250 KB and recent errors were empty.
+
+## Queued Moonbeam weapon design — 2026-12-08
+
+The owner-approved Moonbeam behavior, persistence boundaries, unresolved tuning decisions, staged implementation plan and acceptance matrix are preserved in [the Moonbeam weapon design manifest](moonbeam-design.md). It specifies a right-handed rapier that transforms only from a full moon meter plus a completed full hold, ten persisted accepted-action uses, the base and empowered action sets, and the final Lattice passive name **Rephrase**. This is a feature specification only: no runtime stage, test gate, Preview or publication is claimed complete.
 
 
 ## Progression reliability and polish — 2026-11-20
