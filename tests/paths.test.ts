@@ -50,7 +50,7 @@ test('the 10-hour save: the Listener chain on the Ladder, the six quests as next
   assert.equal(m.ladder.next.band, 'Infinite III'); assert.equal(m.ladder.next.listener, true); assert.equal(m.ladder.held, false);
   assert.deepEqual(m.ladder.chain.map((c) => [c.id, c.done]), [['aperture', false], ['relays', true], ['mouth', true], ['listener', false]]);
   assert.deepEqual(m.ladder.compass, { pin: { rx: 47, ry: 58, name: 'The Far Array' } });
-  assert.deepEqual(m.ladder.opens, ['6 spells: Shadow Boxing, Imbue Weapon, Orbit Volley, Stillpoint, Cripple Vortex, Kneecapper', 'the Transit Lattice and 8 passives' /* 2026-12-08: and Riptide Counter (the Bender's Gourd's); 2026-11-29: and Breach the Multiverse; 2026-11-30: and Impact Crater, and Technomancer's Broil; 2026-12-03: and Titan's Hunger */, 'secondary forms', "Essence Walk's quest"]);
+  assert.deepEqual(m.ladder.opens, ['6 spells: Shadow Boxing, Imbue Weapon, Orbit Volley, Stillpoint, Cripple Vortex, Kneecapper', 'the Transit Lattice and 9 passives' /* 2026-12-08: and Rephrase (Moonbeam), and Riptide Counter (the Bender's Gourd's); 2026-11-29: and Breach the Multiverse; 2026-11-30: and Impact Crater, and Technomancer's Broil; 2026-12-03: and Titan's Hunger */, 'secondary forms', "Essence Walk's quest"]);
   for (const id of ['field:corridor-golem', 'field:tempo', 'field:blade-stream', 'glyph-mine', 'field:arc-wave', 'field:power-aegis']) assert.equal(entryOf(m, id).state, 'next', id);
   assert.equal(m.header.reach, 2.04);
   assert.equal(entryOf(m, 'field:tempo').bold, true); assert.equal(entryOf(m, 'field:power-aegis').bold, true); assert.equal(entryOf(m, 'field:corridor-golem').bold, false);
