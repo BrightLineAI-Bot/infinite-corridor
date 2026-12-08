@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Bender's Gourd: the waves as one body
+## Release 1206 — Bender's Gourd: the waves as one body
 
 Tim, after r1205: "the waves are starting to get nice, but they still look pretty bad"; the crests read as separate pieces of material floating around. The ward and the vortex rim must each be one cohesive wave: the wall's top edge rising into each crest and curling over, crests flowing into one another, foam attached on the lips and rim; the vortex collapsing inward and bursting at its clap, tied to the palms meeting.
 
