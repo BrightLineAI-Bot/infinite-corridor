@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1203 (this merge, #875); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1204 (this merge, #PRNUM); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1204 | Claude | claude/gourd-water-3d / #PRNUM | Bender's Gourd: real 3D water in Close View, ward ring, Slipstream wake, grey square removed | Merged (#PRNUM); preview follows. |
 | 1203 | Claude | claude/gourd-cloudfront / #875 | Bender's Gourd and Cloudfront together: Conductive and Storm Hands | Merged (#875); preview follows. |
 | 1202 | Claude | claude/gourd-writing-wrap / #874 | Bender's Gourd: rounded Close View model, writing painted on, 溺れ神 slanted, standing water effects | Merged (#874); preview follows. |
 | 1201 | Claude | claude/gourd-strap / #873 | Bender's Gourd: strap off the face, framed writing, item icon and Close View model | Merged (#873); preview follows. |

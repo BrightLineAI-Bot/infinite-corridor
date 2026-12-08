@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Bender's Gourd: Close View water as models
+## Release 1204 — Bender's Gourd: Close View water as models
 
 Tim, after r1202: the gourd's attacks in the real Close View should be real 3D water (a fist with knuckles on a curving column, the Tide Fist slamming knuckles down with a splash crown, the clap's palms, Tide Crash's two fists and pool, a swirling vortex), the ward a ring of rising water that reads as a shield from any angle without hiding her, Slipstream's capped trail clearly visible from the default camera, and the grey square near her left shoulder gone.
 
