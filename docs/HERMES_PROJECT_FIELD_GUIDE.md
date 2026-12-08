@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Bender's Gourd: waves and hands
+## Release 1205 — Bender's Gourd: waves and hands
 
 Tim, after r1204: the ward should be a wall of curling wave crests (the crests of a great wave as a shape reference only), not mushrooms; it rises at the press, holds, and crashes down into a splash; the perfect parry flashes white or pale cyan, not gold; the vortex's rim gets the same crests travelling round; the hands "don't look good at all" (better water fists, the one-two pair staggered apart, a Tide Fist 2.5-3x a tap fist with a surge and splash, Echo hands); Slipstream needs a readable wake that grows with the stacks and has a clear full state. The gourd model itself is unchanged.
 
