@@ -14,7 +14,7 @@ export const MOONBEAM = Object.freeze({
   medium: Object.freeze({ share: 1.8, dash: 2.1, speed: 10, width: .55 }),
   stance: Object.freeze({ radius: 3.5, pull: 1.5, maxPull: 8, hug: .8 }),
   counter: Object.freeze({ share: 2.2, beamShare: 1.3, reach: 9, evade: 1, swordShare: .25, stun: .6, resistantStunShare: .25 }),
-  auger: Object.freeze({ share: 2, speed: 6, range: 7, width: .45, rephraseRange: 10, turn: 2.4, seek: 5, repeat: 1.5, rehit: .3 }),
+  auger: Object.freeze({ share: 2, speed: 2.5, range: 7, width: .45, rephraseRange: 10, turn: 2.4, seek: 5, repeat: 1.5, rehit: .3 }),
   great: Object.freeze({ cadence: .6, reach: 2.2, share: 1.35, arc: 150, waveShare: .75, waveSpeed: 7, waveRange: 7, width: .85,
     blastRadius: 1.5, blastShare: .55, lightShare: 1.1, mediumTick: .2, mediumTickShare: .12,
     mediumShare: 2, dash: 4.5, speed: 12, endpointShare: 1.2, pull: 2, spin: .65, spinTick: .16, spinShare: .35,

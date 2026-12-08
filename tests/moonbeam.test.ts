@@ -27,6 +27,7 @@ function run(g, seconds, held = false, dt = .01) {
 function hold(g, seconds) { assert.equal(moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'), true); run(g, seconds, true); }
 function release(g) { tickMoonbeam(g, 0, g.time, { held: () => false }); }
 const full = M.hold.grace + M.hold.full;
+const augerWindow = distance => M.contact.auger + distance / M.auger.speed + .1;
 
 test('tap has real startup, three-step order and confirmed-only gauge', () => {
   const g = arena(); foe(g); moonbeamPress(g); assert.equal(g.hits.length, 0); run(g, M.contact.rapier - .01); assert.equal(g.hits.length, 0);
@@ -40,8 +41,14 @@ test('release tiers are light flurry, medium lunge, full auger', () => {
   assert.equal(light.visuals.some(q => q.move === 'flurry'), true); assert.equal(light.hits.filter(q => q.origin === 'direct').length, 3);
   assert.ok(light.player.x < 0, 'default evasive step goes back');
   const medium = arena(); foe(medium, 1.8); hold(medium, .9); release(medium); run(medium, .5); assert.ok(medium.player.x > 2); assert.ok(medium.hits.length);
-  const high = arena(); foe(high, 4); hold(high, full + .1); assert.ok(moonbeamCounterOpen(high)); release(high); run(high, 1);
+  const high = arena(); foe(high, 4); hold(high, full + .1); assert.ok(moonbeamCounterOpen(high)); release(high); run(high, augerWindow(4));
   assert.ok(high.visuals.some(q => q.move === 'auger')); assert.ok(high.hits.some(q => q.phase === 'auger'));
+});
+
+test('full-charge auger travels slowly across its unchanged bounded range', () => {
+  const g = arena(); hold(g, full + .02); release(g); run(g, M.contact.auger + .01);
+  const q = g.moonbeam.shots.find(q => q.on && q.kind === 'auger'); assert.ok(q); assert.equal(q.speed, 2.5); assert.ok(q.left <= M.auger.range && q.left > M.auger.range - .1);
+  const x = q.x, left = q.left; run(g, .4); assert.ok(Math.abs((q.x - x) - M.auger.speed * .4) < .03); assert.ok(Math.abs(q.left - (left - M.auger.speed * .4)) < .03); assert.equal(M.auger.rehit, .3);
 });
 test('full awakened gauge transforms once without an attack-use charge', () => {
   const g = arena({ awake: true, gauge: 100 }); hold(g, full + .05);
@@ -83,7 +90,7 @@ test('empowered light crossed shots; full spin to dash consumes a single use', (
 test('Gathered Breath shortens both windows, boosts only rapier final attacks', () => {
   const a = arena({ scale: 1 }), b = arena({ scale: .7 }); foe(a, 3); foe(b, 3);
   hold(a, full + .02); hold(b, full * .7 + .02); assert.ok(moonbeamCounterOpen(a) && moonbeamCounterOpen(b));
-  release(a); release(b); run(a, 1); run(b, 1); assert.ok(b.hits.find(q => q.phase === 'auger').n > a.hits.find(q => q.phase === 'auger').n);
+  release(a); release(b); run(a, augerWindow(3)); run(b, augerWindow(3)); assert.ok(b.hits.find(q => q.phase === 'auger').n > a.hits.find(q => q.phase === 'auger').n);
   const x = arena({ uses: 3 }), y = arena({ uses: 3, scale: .7 }); hold(x, .45); hold(y, .45 * .7); release(x); release(y); run(x, .2); run(y, .2);
   assert.equal(x.moonbeam.shots.find(q => q.on).share, y.moonbeam.shots.find(q => q.on).share);
   const expired = arena({ scale: .7 }); hold(expired, (full + M.hold.safe) * .7 + .01); assert.equal(expired.player.stamina, 70);

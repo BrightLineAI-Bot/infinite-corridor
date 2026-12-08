@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1209: give empowered Moonbeam a single cyan edge, thicker black spine, connected white inlay and left-shoulder carry. Preserve the dash; slow the full-charge auger and widen its Close View spiral to chest scale.
+
 - Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
 
 - Moonbeam: a Focus-led hybrid rapier with a persistent ten-attack Moon Phase, tiered mobile charges and counters, Rephrase light attacks, inherent Encumbered, a rare shrine/forge route, and an isolated Moonbeam Weapon Lab.
@@ -1628,6 +1630,8 @@ The following summaries reconcile recent Git history into project records. They 
 - **Verification evidence:** current tests cover hunt lifecycle, domain topology, and migration initialization. No historical Android validation is asserted.
 
 ## Unreleased
+
+- Release 1209: give empowered Moonbeam a single cyan edge, thicker black spine, connected white inlay and left-shoulder carry. Preserve the dash; slow the full-charge auger and widen its Close View spiral to chest scale.
 
 - Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
 
