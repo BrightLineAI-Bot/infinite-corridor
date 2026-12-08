@@ -15,22 +15,22 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1206 (this merge, #878); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1206 (#878); production serves `r1206-1292b1c016c4` (Publish run 48066091659, succeeded 2026-12-08; gh-pages release-identity and workflow live-site check verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1206 | Claude | claude/gourd-waves-2 / #878 | Bender's Gourd: the ward and whirlpool waves as one body; the whirlpool collapses inward and bursts | Merged (#878); preview follows. |
-| 1205 | Claude | claude/gourd-waves / #877 | Bender's Gourd: wave-crest ward and vortex, new water hands, echo hands, Slipstream wake | Merged (#877); preview follows. |
-| 1204 | Claude | claude/gourd-water-3d / #876 | Bender's Gourd: real 3D water in Close View, ward ring, Slipstream wake, grey square removed | Merged (#876); preview follows. |
-| 1203 | Claude | claude/gourd-cloudfront / #875 | Bender's Gourd and Cloudfront together: Conductive and Storm Hands | Merged (#875); preview follows. |
-| 1202 | Claude | claude/gourd-writing-wrap / #874 | Bender's Gourd: rounded Close View model, writing painted on, 溺れ神 slanted, standing water effects | Merged (#874); preview follows. |
-| 1201 | Claude | claude/gourd-strap / #873 | Bender's Gourd: strap off the face, framed writing, item icon and Close View model | Merged (#873); preview follows. |
-| 1200 | Claude | claude/benders-gourd / #872 | Bender's Gourd: a water magic weapon with tap fists, ward and perfect parry, Tide Fist, whirlpool, Slipstream | Merged (#872); preview follows. |
-| 1199 | Claude | claude/scene-engine / #871 | The pixel scene engine: story scenes in pixel art, The Sky redrawn, a Scene Theatre | Merged (#871); preview follows. |
-| 1198 | Claude | claude/callow-suit / #870 | Callow's suit: a red and white suit and mask for finishing the Second Wayfarer's trail | Merged (#870); preview follows. |
-| 1197 | Claude | claude/watcher-shrines / #868 | Watcher's shrines fold you every time; the panel closes when you're carried away | Merged (#868); preview follows. |
+| 1206 | Claude | claude/gourd-waves-2 / #878 | Bender's Gourd: the ward and whirlpool waves as one body; the whirlpool collapses inward and bursts | Merged (#878); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1205 | Claude | claude/gourd-waves / #877 | Bender's Gourd: wave-crest ward and vortex, new water hands, echo hands, Slipstream wake | Merged (#877); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1204 | Claude | claude/gourd-water-3d / #876 | Bender's Gourd: real 3D water in Close View, ward ring, Slipstream wake, grey square removed | Merged (#876); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1203 | Claude | claude/gourd-cloudfront / #875 | Bender's Gourd and Cloudfront together: Conductive and Storm Hands | Merged (#875); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1202 | Claude | claude/gourd-writing-wrap / #874 | Bender's Gourd: rounded Close View model, writing painted on, 溺れ神 slanted, standing water effects | Merged (#874); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1201 | Claude | claude/gourd-strap / #873 | Bender's Gourd: strap off the face, framed writing, item icon and Close View model | Merged (#873); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1200 | Claude | claude/benders-gourd / #872 | Bender's Gourd: a water magic weapon with tap fists, ward and perfect parry, Tide Fist, whirlpool, Slipstream | Merged (#872); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1199 | Claude | claude/scene-engine / #871 | The pixel scene engine: story scenes in pixel art, The Sky redrawn, a Scene Theatre | Merged (#871); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1198 | Claude | claude/callow-suit / #870 | Callow's suit: a red and white suit and mask for finishing the Second Wayfarer's trail | Merged (#870); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
+| 1197 | Claude | claude/watcher-shrines / #868 | Watcher's shrines fold you every time; the panel closes when you're carried away | Merged (#868); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
 | 1196 | Claude | claude/nunchaku-visuals / #867 | Nunchaku: fire, ice and void swooshes, a visible swing, bigger pips; the forge row | Merged (#867). Previewed as r1196-6425bea0b618. Published 2026-12-07. |
 | 1195 | Claude | claude/fists-walls / #866 | The Iron Fists stop at walls | Merged (#866). Previewed as r1195-90ca2b030b2b. Published in r1196. |
 | 1194 | Claude | claude/mimic-eye / #865 | The Mimic Eye world beast (camouflage, shapeshifts incl. the Sun Titan, copies your moves, tongue, two eye lasers, kung fu, tail whip, tail grab, Upheaval; random and move-signature skins; Echo Mimicry); save.mimicEye additive; new modules mimic-eye, mimic-eye-hooks, mimic-eye-body, mimic-eye-render, close-view-beast-mimic; existing-test edits (Tim approved) | In flight. |
@@ -560,6 +560,7 @@ Main is at r1206 (this merge, #878); production serves `r1196-6425bea0b618` (Pub
 
 | Release | Candidate | Published | Notes |
 |---|---|---|---|
+| 1206 | r1206-1292b1c016c4 | 2026-12-08 (UTC) | Includes r1197–r1206: Watcher shrine refolds, Callow's suit, the pixel scene engine, and Bender's Gourd with its visual follow-ups and Cloudfront synergy. Fresh Astra source reviews of the full r1196→r1206 diff found no blockers (Tim's authorized fallback); exact-commit CI 48039402191 and Preview 48039402405 succeeded. Tim explicitly authorized publication in this session. [Publish run 48066091659](https://github.com/BrightLineAI-Bot/infinite-corridor/actions/runs/48066091659) succeeded, including artifact verification and the live-site check. Fetched gh-pages identity: commit `1292b1c016c4523ed954c6a878f3ccf622927a9e`, tree `626fab0ec334234321cccfd0158c2542a05c4fbd`. Published index and System-label source encode the candidate; no new interactive browser or physical-phone check claimed. |
 | 1186 | r1186-95a8ca3b4aac | 2026-12-06 (UTC) | Includes r1185–r1186: the Driver's Whip cracks at the tip (a sweet spot taking the hit and the crack, about 20% extra), and Hammerfall raises two golems of three punches each. Review r1184→r1186 found no blockers; full npm test 6905 pass. Publish run 47660274747 succeeded; gh-pages release-identity names the candidate. |
 | 1184 | r1184-6dea9b410ec0 | 2026-12-06 (UTC) | Includes r1183–r1184: hold Act calls the companion by a town Wayglass (a tap opens the home choice), and the fix (from the r1183 pre-publish review) so dock-town Wayglasses open the home choice again. Review r1182→r1184 found no blockers. Publish run 47640960393 succeeded; gh-pages release-identity names the candidate. |
 | 1182 | r1182-1ae83b064066 | 2026-12-05 (UTC) | Includes r1181–r1182: make a Listener town your home at its Wayglass, and the fix (from the r1181 pre-publish review) so its home choice never takes Act from the Deep shaft, town cache or anything else beside the glass. Review r1180→r1182 found no blockers (noted the hold-Act call by the glass, fixed in r1183). Publish run 47582551150 succeeded; gh-pages release-identity names the candidate. |
