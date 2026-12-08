@@ -242,6 +242,7 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "quandrix-staff": "own", // its hands, slam ticks and bursts (game.ts quandrixPower: meleePower, armor attack damage)
   "sky-hammer": "spell-damage", // the Sky Crash's light spears, novas and Starfall wave (game.ts hammerMagicPower)
   "secondary-storm-winder": "spell-damage", // the Storm Winder's portals (game.ts winderPower)
+  "benders-gourd": "own", // the Bender's Gourd: fists, Tide Fist, vortex ticks, clap, Tide Crash (game.ts gourdPower: meleePower, armor attack damage)
   "secondary-cloudfront": "spell-damage", // the Cloudfront's bolts, chains, puddles, pops and wave (game.ts cloudPower)
 });
 // The seal's bonus a magic source of route "own" adds itself (0 for any other source, or outside the seal).

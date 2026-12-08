@@ -15,6 +15,7 @@ import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (20
 import { BREACH } from "./drivers-whip.ts"; // the Driver's Whip's art (2026-11-29)
 import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30)
 import { BROIL } from "./sentinel-rig.ts";
+import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 
@@ -66,6 +67,8 @@ TOOL_FORMS.breach = { name: BREACH.name, text: `With the Driver's Whip: ${ARM} E
 TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WEAPON_ARTS.arm.presses} times to arm it (one charge is kept); then hold Attack: the arms stab into the ground and you stand still while you hold (up to ${BROIL.maxHold} s; longer while Essence Walk runs, burning ${BROIL.essence.staminaPerSec} stamina a second). Eruptions burst beneath up to ${BROIL.eruptions} foes within ${BROIL.reach} tiles every ${BROIL.tick} s (all of them under one foe if it stands alone); letting go ends it in a final burst ${BROIL.final.radius} tiles round you. Scales with Might and Finesse.` };
 // Titan's Hunger (Tim, 2026-12-03; atlas-stone.ts ATLAS.hunger): the Atlas Stone's art, armed by its hunger and held.
 { const H = ATLAS.hunger; TOOL_FORMS["titans-hunger"] = { name: "Titan's Hunger", text: `With the Atlas Stone: the stone's hits fill a hunger (not Attack presses). Full, hold Attack: you lift the stone overhead and it swells with light for ${H.windup} s (let go and it is called off, the hunger kept), then bursts in a blast ${H.nuke.radius} tiles round you (${H.nuke.share}× a hit); its three rings weave round you for ${H.weave.seconds} s, striking and icing, and its moon shatters into ${H.meteors.count} meteors on your foes; then stone, rings and moon come back. Scales with Might.` }; }
+// Riptide Counter (Tim, 2026-12-08; benders-gourd.ts BENDERS_GOURD.riptide): the Bender's Gourd's passive (it has no armed art).
+{ const R = BENDERS_GOURD.riptide; TOOL_FORMS["riptide-counter"] = { name: "Riptide Counter", text: `With the Bender's Gourd: a perfect parry with its ward fills your charge at once (the Tide Fist is ready, or the vortex when it is off cooldown), and Riptide lasts ${R.counterMs / 1000} s longer (${(R.ms + R.counterMs) / 1000} s in all). Nothing with any other weapon. Grows with Focus, as the gourd does.` }; }
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

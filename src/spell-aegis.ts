@@ -13,6 +13,7 @@ import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.ts";
 import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.ts";
 import { ATTACK_MODULES, staggerClass } from "./monster-pack.ts";
 import { unharmablePerson } from "./townsfolk.ts";
+import { gourdPerfectOpen } from "./benders-gourd.ts"; // the Bender's Gourd's ward: a perfect parry without the reflect (2026-12-08)
 
 // Power Aegis (parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot). game.ts imports both for its damage paths.
@@ -61,8 +62,14 @@ export function brawlerEffect(game, spell, x, y, damage, extra = {}) {
 // closes at the end of that frame (one parry a cast). Allocates nothing; reflected damage never parries (`_reflecting`).
 export function parryBlow(game, foe, now = game.lastUpdateNow || 0, carried = 0, shot = null, attack = null, how = 0) {
   if (foe && typeof foe === "object" && foe.kind === "gateRevenant" && now < (game.aegisUntil || 0)) foe.aegisTurned = true; // progression Phase 8: Power Aegis's quest (a Revenant's blow turned)
-  if (game._reflecting || !(now < (game.aegisPerfectUntil || 0)) || !(now < (game.aegisUntil || 0))) return false;
+  if (game._reflecting) return false;
   const body = foe && typeof foe === "object" ? foe : null;
+  if (!(now < (game.aegisPerfectUntil || 0)) || !(now < (game.aegisUntil || 0))) { // not the Aegis's window: the Bender's Gourd's ward may parry it (no reflect)
+    if (!gourdPerfectOpen(game, now) || game.aegisGrab(body, attack, now)) return false;
+    game._parryHit = true; game._gourdParry = true;
+    if (body && how & PARRY_STRIKE && !game._parryFoe) game._parryFoe = body; // the stagger (benders-gourd.ts gourdPerfectParry)
+    return true; // a parried shot is swallowed: it is spent as it struck, never turned
+  }
   if (game.aegisGrab(body, attack, now)) return false; // a command grab goes through; the Aegis blocks its damage as always
   game._parryHit = true;
   if (body && how & PARRY_STRIKE && !game._parryFoe) game._parryFoe = body; // the stagger (perfectParry)

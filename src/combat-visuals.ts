@@ -12,6 +12,7 @@ import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.ts";
 import { drawOrbit } from "./orbit-volley.ts";
 import { drawToolForms, drawOrrery, shotFade } from "./tool-forms.ts";
 import { drawQuandrix } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
+import { drawGourd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08)
 import { drawStrider } from "./strider-rig.ts"; // the Strider Rig (2026-11-30)
 import { drawSentinel } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
 import { drawNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): its slashes, crescents, Prismatic Bursts and the Torrent ring
@@ -124,6 +125,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawHatchVisuals(ctx, game, toScreen, s, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), !!projectedShots); // the Triceratops hatchling's beams, bolts, whirls, chill, heals and buffs
   drawOrrery(ctx, game, toScreen, s, t, projectedShots); // the Aether Orrery
   drawQuandrix(ctx, game, toScreen, s, t, projectedShots); // the Quandrix Staff: hands, the fist, the slam, suction and the ring
+  drawGourd(ctx, game, toScreen, s, t, projectedShots); // the Bender's Gourd: ripples, fists, the ward, the vortex, the clap and Slipstream's trail
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
