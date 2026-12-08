@@ -14,7 +14,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth; in float v_crystal
 flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
 // weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
@@ -54,7 +54,23 @@ vec3 asceticGold(vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
   return mix(vec3(.34,.20,.05),vec3(.92,.70,.28),smoothstep(.05,.75,l))*(.7+.45*turn*turn);
 }
+// Callow's suit (cosmetics.ts CALLOW_SUIT_LOOK.close: the same numbers): the source's red cloth dyed a deep red (its painted
+// shading kept), with a bone chevron banding through it laid in the texture's own space, so it rides the cloth through every
+// pose at no cost but a few ALU; the leather, straps, gloves and collar bone white; on the head, the leather hood red and the
+// source's silver mask bone (it is behind the kit's faceplate: close-view-player-forms.ts CLOSE_VIEW_CALLOW), the white hair
+// kept, the lenses a dark red.
+vec3 callowCloth(vec3 c) {
+  float l=dot(c,vec3(.2126,.7152,.0722)),hi=max(c.r,max(c.g,c.b)),sat=(hi-min(c.r,min(c.g,c.b)))/max(hi,.02);
+  if(v_class==4) return vec3(.62,.09,.09)*clamp(l/.7,0.0,1.0);
+  vec3 red=mix(vec3(.2,.028,.036),vec3(.56,.085,.095),smoothstep(.04,.42,l)),bone=vec3(.86,.82,.73)*mix(.62,1.04,smoothstep(.05,.55,l));
+  if(v_layer==1||v_class==0) { if(l>.5&&sat<.14) return c; return mix(bone,red,smoothstep(.16,.32,sat)); } // hair; hood red, mask bone
+  float isRed=smoothstep(.18,.38,(c.r-max(c.g,c.b))/max(c.r,.01))*(1.0-smoothstep(.18,.45,abs(c.g-c.b)/max(max(c.g,c.b),.015)));
+  float t=v_uv.y*7.0+abs(fract(v_uv.x*3.5)-.5)*2.4,f=fract(t),aa=fwidth(t)*1.5;
+  float band=smoothstep(.86-aa,.86,f)*(1.0-smoothstep(.94,.94+aa,f))*(1.0-smoothstep(.05,.12,fwidth(t))); // faded out where the band is finer than a pixel or two (far off), so it never shimmers or blotches
+  return mix(bone,mix(red,bone*.9,band*.85),isRed);
+}
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>3.5) return callowCloth(c); // Callow's suit
   if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress
   if(u_body>1.5&&(v_class==4||v_layer==1||v_class==0)) return wraithHood(c); // the Wraith's hood: lenses, mask and hair
   // Only the two added aperture lenses: all original mask/hair triangles remain source-painted.
