@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Bender's Gourd
+## Release 1200 — Bender's Gourd
 
 Tim (2026-12-08) approved the spec: a magic primary of water fists bent from a two-lobed gourd on the Wayfarer's back. His decisions were Tide Crash as the awakened move, a mirror hand as the Echo, and Riptide Counter as the Lattice passive (no armed weapon art). The ward always rises first. The Tide Fist slams by default and punches on a drag. A parry gives a stun and Riptide, with no reflect. Ember Form turns the water to steam, Soaked foes freeze ×1.5, and she keeps her full walk speed throughout. Later the same day he added Slipstream (a base property, stronger when awakened), passing through foes at the cap, and the gourd's look: slung diagonally with its spout over her left shoulder, a yellow sash, shimenawa-like ropes and the writing 溺れ神 ("drowned god") and 通路 ("passage") in yellow.
 
