@@ -147,8 +147,8 @@ const cx = (e) => e.x + .5, cy = (e) => e.y + .45;
 const within = (e, x, y, r) => Math.hypot(cx(e) - x, cy(e) - y) <= r + Math.max(0, enemyBodyRadius(e) - .38);
 
 // ---------------------------------------------------------------- runtime state (game.gourd, never saved but Slipstream's stacks)
-const newRipple = () => ({ on: false, kind: "own", phase: "run", seq: 0, hand: 1, x: 0, y: 0, dx: 1, dy: 0, tx: 0, ty: 0, foe: null, left: 0, t: 0, power: 0, share: 0, crash: false, radius: 0, scale: 1 });
-const newQueue = () => ({ on: false, what: "fist", left: 0, x: 0, y: 0, ax: 1, ay: 0, foe: null, power: 0, hand: 1, crash: false });
+const newRipple = () => ({ on: false, kind: "own", phase: "run", seq: 0, hand: 1, x: 0, y: 0, dx: 1, dy: 0, tx: 0, ty: 0, foe: null, left: 0, t: 0, power: 0, share: 0, crash: false, radius: 0, scale: 1, ix: 0 }); // ix: which Echo copy (visual only)
+const newQueue = () => ({ on: false, what: "fist", left: 0, x: 0, y: 0, ax: 1, ay: 0, foe: null, power: 0, hand: 1, crash: false, ix: 0 });
 const newSplash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" });
 const newPool = () => ({ on: false, x: 0, y: 0, left: 0 });
 export function gourdState(game) {
@@ -320,10 +320,11 @@ export function throwFist(game, now, dx, dy) {
 }
 function queueEchoes(game, what, x, y, ax, ay, foe, amount, hand, crash) {
   const K = game.gourd, plan = typeof game.gourdEchoPlan === "function" ? game.gourdEchoPlan() : null;
+  let ix = 0;
   for (const copy of plan?.copies || []) {
     let slot = null; for (const q of K.queue) { if (!q.on) { slot = q; break; } if (!slot || q.left < slot.left) slot = q; }
     slot.on = true; slot.what = what; slot.left = Math.max(0, Number(copy.delay) || 0) / 1000; slot.x = x; slot.y = y; slot.ax = ax; slot.ay = ay;
-    slot.foe = foe ? foe.id : null; slot.power = amount * (Number(copy.share) || 0); slot.hand = hand; slot.crash = crash;
+    slot.foe = foe ? foe.id : null; slot.power = amount * (Number(copy.share) || 0); slot.hand = hand; slot.crash = crash; slot.ix = ix++; // ix: the copy's place (visual only: the first a mirror hand, the second from above)
   }
 }
 // A ripple's frame: it runs (homing on its foe) to its target in short steps; a wall makes it rise at the wall's face.
@@ -355,7 +356,7 @@ function fireQueued(game, q, now) {
   if (q.what === "clap") { clapAt(game, now, q.x, q.y, q.ax, q.ay, q.power, "early", true); return; }
   const e = findFoe(game, q.foe), r = freeSlot(K.extras); r.seq = ++K.seq;
   const x = e && hittable(e) ? cx(e) : q.x, y = e && hittable(e) ? cy(e) : q.y;
-  launch(r, "echo", x, y, x, y, null, q.power, 1, q.hand, q.crash, G.extra.scale); r.phase = "rise"; r.t = 0;
+  launch(r, "echo", x, y, x, y, null, q.power, 1, q.hand, q.crash, G.extra.scale); r.phase = "rise"; r.t = 0; r.ix = q.ix | 0;
 }
 
 // ---------------------------------------------------------------- the press and the hold
