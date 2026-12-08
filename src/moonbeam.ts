@@ -18,7 +18,7 @@ export const MOONBEAM = Object.freeze({
   great: Object.freeze({ cadence: .6, reach: 2.2, share: 1.35, arc: 150, waveShare: .75, waveSpeed: 7, waveRange: 7, width: .85,
     blastRadius: 1.5, blastShare: .55, lightShare: 1.1, mediumTick: .2, mediumTickShare: .12,
     mediumShare: 2, dash: 4.5, speed: 12, endpointShare: 1.2, pull: 2, spin: .65, spinTick: .16, spinShare: .35,
-    spinDirections: 4, spinWaveShare: .18, crossGap: .12, crossVerticalWidth: .22, crossHorizontalWidth: .85 }),
+    spinDirections: 4, spinWaveShare: .18, crossGap: .12, crossVerticalWidth: .22, crossHorizontalWidth: .85, fullRefund: 2 }),
   rephrase: Object.freeze({ hits: 3, daggers: 3, daggerShare: .3, swordCount: 6, echoShare: .35, echoDelay: .16 }),
   pools: Object.freeze({ shots: 48, queued: 24, hits: 64, flashes: 12, maxStep: .2, substeps: 16 }),
 });
@@ -59,11 +59,12 @@ function action(g, now, d, move, form = durable(g).uses > 0 ? 'great' : 'rapier'
   const times = { grace: M.hold.grace * scale, light: M.hold.light * scale, medium: M.hold.medium * scale, full: M.hold.full * scale, safe: M.hold.safe * scale };
   return { id: ++k.seq, move, form, dx: u.x, dy: u.y, x: c.x, y: c.y, power: clamp(g.moonbeamPower?.(now), 0, 1e9, 1),
     times, finalShare: Math.min(M.breath.cap, 1 + (1 - scale) * M.breath.perSavedFraction),
-    rephrase: rep(g), age: 0, rr: 0, phase: 0, hits: [], credit: [], tapCredited: false, origin: 'direct', spent: false };
+    rephrase: rep(g), age: 0, rr: 0, phase: 0, hits: [], credit: [], tapCredited: false, origin: 'direct', spent: false,
+    useBefore: 0, fullRefundEligible: false, fullRefundPaid: false };
 }
 function commit(g, a, now, move) {
   const k = moonbeamState(g); a.move = move;
-  if (!a.spent) { a.spent = true; if (a.form === 'great') durable(g).uses = Math.max(0, finite(durable(g).uses) - 1); }
+  if (!a.spent) { a.spent = true; if (a.form === 'great') { a.useBefore = Math.floor(clamp(durable(g).uses, 0, M.uses)); durable(g).uses = Math.max(0, a.useBefore - 1); } }
   if (move !== 'tap' && !a.rr) a.rr = g.chargedRelease?.() || 0;
   const cd = a.form === 'great' ? M.great.cadence : M.tap.cadence;
   k.ready = cd * clamp(g.moonbeamCooldownScale?.(), .1, 5, 1);
@@ -214,6 +215,7 @@ function release(g, h, now) {
   const t = h.elapsed - a.times.grace;
   if (t < a.times.light) { tap(g, a, now); return; }
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
+  a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
   if (level === 'medium' && h.move) { const d = unit(h.move); a.dx = d.x; a.dy = d.y; }
   if (a.form === 'great') {
     if (level === 'light') {
@@ -328,6 +330,13 @@ function tickAction(g, dt, now) {
     if (a.form === 'great') { areaHit(g, a, now, 'endpoint', M.great.endpointShare, M.great.blastRadius, c.x, c.y); flash(g, a, 'burst', c.x, c.y, M.great.blastRadius);
       if (a.rephrase) { queue(g, a, 'burst', M.rephrase.echoDelay, { share: M.great.endpointShare * M.rephrase.echoShare, origin: 'rephrase' });
         queue(g, { ...a, dx: -a.dx, dy: -a.dy, credit: [] }, 'copy', M.rephrase.echoDelay, { origin: 'rephrase', share: a.dashShare * M.rephrase.echoShare, length: a.travel + .6, width: M.medium.width, moveName: 'return-dash' }); } }
+    // Only the owning full action's completed endpoint pays this receipt. A whiff still completes;
+    // cancellation never reaches here, and queued/returning copies cannot call this path. The next
+    // buffered action is admitted on the following step, after the last-use refund restores its form.
+    if (a.form === 'great' && a.move === 'full' && a.origin === 'direct' && a.spent && a.fullRefundEligible && !a.fullRefundPaid) {
+      a.fullRefundPaid = true;
+      const s = durable(g); if (s.v === 1) s.uses = Math.min(M.uses, s.uses + M.great.fullRefund);
+    }
     k.action = null;
   }
 }
@@ -422,6 +431,7 @@ function validAction(raw) {
   a.id = Math.floor(clamp(a.id, 0, 1e12)); a.age = clamp(a.age, 0, 10); a.rr = clamp(a.rr, 0, 1e12); a.phase = clamp(a.phase, 0, 100);
   a.times = { ...(plain(a.times) ? a.times : {}), ...Object.fromEntries(['grace', 'light', 'medium', 'full', 'safe'].map(key => [key, clamp(a.times?.[key], M.hold[key] * .1, M.hold[key], M.hold[key])])) };
   a.finalShare = clamp(a.finalShare, 1, M.breath.cap, 1);
+  a.useBefore = Math.floor(clamp(a.useBefore, 0, M.uses)); a.fullRefundEligible = a.fullRefundEligible === true; a.fullRefundPaid = a.fullRefundPaid === true;
   a.origin = ['direct', 'echo', 'clone', 'rephrase', 'dagger', 'sword', 'tick'].includes(a.origin) ? a.origin : 'echo';
   return a;
 }

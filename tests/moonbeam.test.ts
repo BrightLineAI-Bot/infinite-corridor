@@ -78,7 +78,7 @@ test('empowered light crossed shots; full spin to dash consumes a single use', (
   const light = arena({ uses: 4 }); hold(light, .45); release(light); run(light, .2); assert.equal(light.save.moonbeam.uses, 3);
   assert.equal(light.moonbeam.shots.filter(q => q.on && q.kind === 'cross').length, 2);
   const fullg = arena({ uses: 4 }); foe(fullg, 1); hold(fullg, full + .1); release(fullg); run(fullg, 1.5);
-  assert.equal(fullg.save.moonbeam.uses, 3); assert.ok(fullg.player.x > 4); assert.ok(fullg.hits.some(q => q.phase.startsWith('spin'))); assert.ok(fullg.hits.some(q => q.phase === 'dash'));
+  assert.equal(fullg.save.moonbeam.uses, 5); assert.ok(fullg.player.x > 4); assert.ok(fullg.hits.some(q => q.phase.startsWith('spin'))); assert.ok(fullg.hits.some(q => q.phase === 'dash'));
 });
 test('Gathered Breath shortens both windows, boosts only rapier final attacks', () => {
   const a = arena({ scale: 1 }), b = arena({ scale: .7 }); foe(a, 3); foe(b, 3);
@@ -311,4 +311,52 @@ test('empowered light energy planes cross at right angles along one aim, overhea
   assert.equal(vertical.returnEcho, true); assert.equal(horizontal.returnEcho, true);
   const r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, savedMoonbeamRuntime(g));
   assert.equal(r.moonbeam.shots.find(q => q.on && q.plane === 'horizontal').width, M.great.crossHorizontalWidth);
+});
+test('completed empowered full attack refunds two uses once, gaining one up to ten independent of victims or extras', () => {
+  for (const starting of [1, 5, 10]) for (const targets of [0, 3]) {
+    const g = arena({ uses: starting, rephrase: true }); for (let i = 0; i < targets; i++) foe(g, 1.5 + i * .1);
+    g.moonbeamEchoPlan = () => ({ copies: [{ delay: .05, share: .5 }] });
+    hold(g, full + .01); release(g); assert.equal(g.save.moonbeam.uses, starting - 1); run(g, 1.3);
+    const expected = Math.min(M.uses, starting - 1 + 2); assert.equal(g.save.moonbeam.uses, expected); assert.equal(g.moonbeam.action, null);
+    run(g, 3); assert.equal(g.save.moonbeam.uses, expected, 'copies and returns cannot refund again');
+  }
+});
+test('cancelled full attacks, missed overhold windows and medium attacks receive no refund', () => {
+  for (const cancel of ['swap', 'death', 'clear', 'blocked']) {
+    const g = arena({ uses: 3 }); hold(g, full + .01); release(g); run(g, .3);
+    if (cancel === 'swap') g.save.equipment.primary = { id: 'other' };
+    else if (cancel === 'death') g.player.hp = 0;
+    else if (cancel === 'clear') clearMoonbeam(g);
+    else g.moonbeamBlocked = () => true;
+    run(g, 2); assert.equal(g.save.moonbeam.uses, 2, cancel);
+  }
+  const held = arena({ uses: 3 }); hold(held, full + M.hold.safe + .01); run(held, 2); assert.equal(held.save.moonbeam.uses, 2);
+  const medium = arena({ uses: 3 }); hold(medium, .9); release(medium); run(medium, 2); assert.equal(medium.save.moonbeam.uses, 2);
+});
+test('full completion refund survives a reload immediately before the endpoint and a paid receipt never replays', () => {
+  const g = arena({ uses: 1 }); hold(g, full + .01); release(g); run(g, M.great.spin + .3);
+  assert.equal(g.moonbeam.action.mode, 'dash'); assert.equal(g.save.moonbeam.uses, 0);
+  const raw = savedMoonbeamRuntime(g), r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, raw);
+  run(g, .2); run(r, .2); assert.equal(g.save.moonbeam.uses, 2); assert.equal(r.save.moonbeam.uses, 2); assert.equal(g.player.x, r.player.x);
+  const settled = savedMoonbeamRuntime(r), again = arena(); again.save = structuredClone(r.save); again.player = structuredClone(r.player); restoreMoonbeamRuntime(again, settled); run(again, 2); assert.equal(again.save.moonbeam.uses, 2);
+  raw.action.fullRefundPaid = true; const paid = arena(); paid.save = structuredClone(r.save); paid.player = structuredClone(r.player); restoreMoonbeamRuntime(paid, raw); run(paid, .2); assert.equal(paid.save.moonbeam.uses, 2);
+});
+test('a next charge buffered behind the final empowered full attack sees the refunded empowered form', () => {
+  const g = arena({ uses: 1 }); hold(g, full + .01); release(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack');
+  run(g, 1.03, true); assert.equal(g.moonbeam.action, null); assert.equal(g.save.moonbeam.uses, 2);
+  run(g, .01, true); assert.ok(g.moonbeam.hold); assert.equal(g.moonbeam.hold.a.form, 'great');
+});
+test('real Game full-action dispatch and snapshot receipt refund the last use only at completion', async () => {
+  const { arena: realArena, frame: realFrame, run: realRun } = await import('./gourd-helpers.ts');
+  const { moonbeamItem } = await import('../src/moonbeam-find.ts');
+  const { g, s, clock } = realArena({ foes: 0 });
+  s.equipment.primary = { ...moonbeamItem(s), awakened: { resonance: 'wildfire', version: 1 } }; s.moonbeam.uses = 1;
+  realFrame(g, clock, 'attack', 'attack'); realRun(g, clock, 1500, 'attack'); realFrame(g, clock);
+  assert.equal(s.moonbeam.uses, 0); assert.equal(g.moonbeam.action.mode, 'spin');
+  realRun(g, clock, 950); assert.equal(g.moonbeam.action.mode, 'dash');
+  const snapshot = g.exportSnapshot(clock.t); assert.equal(snapshot.session.playerRuntime.moonbeam.action.fullRefundEligible, true);
+  assert.equal(snapshot.session.playerRuntime.moonbeam.action.fullRefundPaid, false);
+  restoreMoonbeamRuntime(g, snapshot.session.playerRuntime.moonbeam); realRun(g, clock, 400);
+  assert.equal(s.moonbeam.uses, 2); assert.equal(g.moonbeam.action, null);
+  const done = g.exportSnapshot(clock.t); restoreMoonbeamRuntime(g, done.session.playerRuntime.moonbeam); realRun(g, clock, 1200); assert.equal(s.moonbeam.uses, 2);
 });
