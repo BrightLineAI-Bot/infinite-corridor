@@ -244,7 +244,7 @@ function drawAsceticStd(ctx, rect, at, R, female, facing, small = false) { // sm
 // The Wardrobe's Standard View preview (wardrobe.ts): the Wayfarer's own sprite alone, facing the viewer and standing still, drawn
 // by actor() with the three globals above set as the game sets them around its own draw, and restored after (even if the draw
 // throws), so the game's drawing never sees the preview's values. `x`, `y` in tiles of `s` device pixels, as actor() takes them.
-export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.activeWeaponSlot === "secondary") { // tool: the tool in hand (no staff drawn)
+export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.activeWeaponSlot === "secondary", facing = "down") { // tool: the tool in hand (no staff drawn); facing: her body and the slung gourd (the held weapons stay as facing down)
   const handsFree = STD_HANDS_FREE, salvage = STD_SALVAGE, body = STD_BODY, look = STD_LOOK, pike = STD_PIKE, whip = STD_WHIP, hammer = STD_HAMMER, armour = STD_ARMOUR, q = save?.equipment?.primary;
   try {
     const L = stdWeaponLook(save);
@@ -252,10 +252,10 @@ export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.acti
     const rigArms = isSentinelRig(q) ? rigArmsFor(hostLoadout(save, "melee").count("echo")) : 0, rigGame = rigArms ? { save, player: null } : null;
     const gourd = isBendersGourd(q); // the gourd is worn whichever hand is out
     if (rigArms) drawSentinelRigStd(ctx, rigGame, (x + .5) * s, (y + .45) * s, s, "down", 0, "back", rigArms, true);
-    if (gourd) drawGourdBack(ctx, (x + .5) * s, (y + .45) * s, s, "down", "back", true);
-    actor(ctx, x, y, s, "player", "down", 0, "idle");
+    if (gourd) drawGourdBack(ctx, (x + .5) * s, (y + .45) * s, s, facing, "back", true);
+    actor(ctx, x, y, s, "player", facing, 0, "idle");
     if (rigArms) drawSentinelRigStd(ctx, rigGame, (x + .5) * s, (y + .45) * s, s, "down", 0, "front", rigArms, true);
-    if (gourd) drawGourdBack(ctx, (x + .5) * s, (y + .45) * s, s, "down", "front", true);
+    if (gourd) drawGourdBack(ctx, (x + .5) * s, (y + .45) * s, s, facing, "front", true);
     if (!tool && isQuandrixStaff(q)) drawQuandrixStaff(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, quandrixStaffColors(L.staff));
     if (STD_PIKE) drawCinderPikeStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, L.pike);
     if (STD_WHIP) drawDriversWhipStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, null);

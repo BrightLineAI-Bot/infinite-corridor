@@ -6,6 +6,28 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1201 — Bender's Gourd: strap, frames, icon and Close View
+
+Tim (2026-12-08, after r1200) asked for four things. The sling must not cross the Wayfarer's face. Each writing group needs a frame. The Gourd needs an item icon whose writing can be read. It also needs a Close View model, built the way the Sentinel Rig's harness is.
+
+**CODE:** `src/benders-gourd-view.ts`:
+- `gourdStrapPoints(facing)` and `gourdStrap` draw the sling between `GOURD_LOOK.strap` points that start at the torso's top. The sling is clipped even-odd to the torso box minus the head box. `drawGourdBack` draws it in the front layer facing down or up (over the gourd when her back is to us) and down her near side in profile.
+- `renderer.ts drawWayfarerSprite` takes a `facing`.
+- The frames (`GOURD_LOOK.frame`) are drawn in the writing's rotated frame inside `gourdBody`: an outline from `readPx`, a faint fill from `minPx`, otherwise none. `gourdBody` takes a `readPx` override.
+- `drawGourdIcon(ctx, cx, cy, size)` (`GOURD_LOOK.icon`) draws the gourd upright with full strokes. `main.ts`: `itemIconDescriptor` gives the family `gourd`; `gearIcon` draws it on a canvas `icon.scale` times larger; the forge row gets a `forgePx` icon.
+- `GOURD_MODELS` (`gourdSlung` 238 triangles, `gourdScript` 188) is built once from `GOURD_LOOK.close` and spread into `CLOSE_VIEW_EFFECT_MODELS`. `gourdScript` is the `GOURD_GLYPHS` strokes as ribbons laid onto the lobes' backs, wound outward, with frames in pieces.
+- `close-view.ts` writes both models at her body's yaw and height, the same way as the Sentinel Rig (`state.gourd`, `!form && isBendersGourd`).
+- `PRIMARY_CARRY_MODEL` stays `ascetic`.
+- Tests: `tests/gourd-strap-frame.test.ts`, `tests/gourd-icon-close-view.test.ts`.
+
+**BOUNDARY:**
+- No rules, numbers, saves or generation change.
+- The Pack icon is only 54 CSS px. Its characters are about 4 to 5 CSS px, drawn in full strokes but not truly legible there. The forge row's 128 px icon is the readable one.
+- The find (the shrine) has no icon surface; the shrine itself shows the cracked gourd.
+- Close View models are static: no rope sway and no water at the spout.
+- Each model fits one 256-triangle actor slot, and together they stay under the 512 the Sentinel Rig is held to. They are written outside the actor cap, like the rig, so on a full scene they drop rather than overflow.
+- The model was placed against the native body. The imported hero has not been checked on a device.
+
 ## Release 1200 — Bender's Gourd
 
 Tim (2026-12-08) approved the spec: a magic primary of water fists bent from a two-lobed gourd on the Wayfarer's back. His decisions were Tide Crash as the awakened move, a mirror hand as the Echo, and Riptide Counter as the Lattice passive (no armed weapon art). The ward always rises first. The Tide Fist slams by default and punches on a drag. A parry gives a stun and Riptide, with no reflect. Ember Form turns the water to steam, Soaked foes freeze ×1.5, and she keeps her full walk speed throughout. Later the same day he added Slipstream (a base property, stronger when awakened), passing through foes at the cap, and the gourd's look: slung diagonally with its spout over her left shoulder, a yellow sash, shimenawa-like ropes and the writing 溺れ神 ("drowned god") and 通路 ("passage") in yellow.

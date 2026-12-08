@@ -9,6 +9,7 @@
 // shoulder so the spout pokes up past the left of her head; a rope sling across her chest from the left shoulder to the right hip.
 // Her right shoulder is kept clear (a weapon resting there never meets it). The water pours from the spout.
 import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.ts";
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.ts"; // Close View: the gourd slung on her back (GOURD_MODELS)
 
 export const GOURD_LOOK = Object.freeze({
   // The slung gourd in sprite units (a tile = 1; from her body centre, x + .5, y + .45 tiles). `u` runs to HER left, `v` down.
@@ -33,11 +34,40 @@ export const GOURD_LOOK = Object.freeze({
     Object.freeze({ text: Object.freeze(["通", "路"]), along: .57, across: -.03, size: .08 }), // "passage", on the upper lobe, the other side
   ]),
   readPx: 14,
+  // The frame (a cartouche) round each writing group, in the writing's own frame: `pad` inside it and `line` its stroke, both
+  // as fractions of a character's size; below `readPx` it is a faint box (`faint` alpha) behind the marks, and below `minPx` a
+  // character it is left out (it would only add noise).
+  frame: Object.freeze({ pad: .16, line: .07, faint: .2, minPx: 5 }),
+  // The item icon (main.ts gearIcon and the forge row): the gourd stood upright, `fill` of the box's height, its writing in full
+  // strokes from `readPx` drawing units a character (the Pack's smaller group is about 5.5 of its 72); the Pack's 72-unit icon is drawn on a canvas `scale` times as large and the
+  // forge row's at `forgePx` CSS pixels, where the writing reads.
+  icon: Object.freeze({ fill: .96, readPx: 4, scale: 2, forgePx: 128 }),
+  // The sling (tiles from her body centre; `u` toward her left): from her left shoulder's corner down to her right hip, never over
+  // her head. `head`: a box round the sprite's head (renderer.ts STD_FEMALE.head and the plain body's, both drawn from 0.37 tiles
+  // below the centre) the sling is clipped out of; `torso`: the box it is clipped to. Profile: down her near side.
+  strap: Object.freeze({ shoulder: Object.freeze([.2, -.2]), hip: Object.freeze([-.16, .22]), side: Object.freeze([Object.freeze([.02, -.2]), Object.freeze([-.09, .2])]),
+    head: Object.freeze([-.19, -.41, .38, .305]), torso: Object.freeze([-.25, -.21, .5, .53]), width: .065, core: .035 }),
   // The palette (Tim, 2026-12-08): a light-brown body a little darker than tan, a yellow sash, a near-black cap and stopper, red,
   // yellow and white twisted through the ropes, yellow brush marks a touch deeper than the sash (readable on the body).
   colors: Object.freeze({ shell: "#b5875a", shellLit: "#d0a877", shellDark: "#7c5632", line: "#3e2814", sash: "#f2c22e", sashDark: "#b88a12", cap: "#1c1410", capLit: "#3a2c24",
     ropeBase: "#efe6d2", ropeStripes: Object.freeze(["#c8282d", "#f2c22e", "#fbf7ee"]), ropeShade: "#6e5a44", sling: "#c9a86a", slingDark: "#5e4526", mark: "#f0b400", markShade: "#4a2c10", // the writing: a touch deeper than the sash, with a faint dark under-stroke
     water: "#5ab4e6", waterLit: "#c8ecff", waterDeep: "#1f6fa8", foam: "#f2fbff", ward: "#8fd4ff", perfect: "#ffe7a0", grey: "#8b95a0", teal: "#5fe0d0", white: "#ffffff", steam: "#f3e2d6" }),
+  // Close View (GOURD_MODELS; close-view.ts writes them at her body's yaw and height, as the Sentinel Rig's harness): model space,
+  // x forward (her back is -x), z up, her LEFT -Y. Lobes [x, y, z, rx, ry, rz]; tubes [x, y, z, r] points. The big lobe low on
+  // her right hip, the spout above her left shoulder, her right shoulder clear. `script`: the writing on the lobes' backs (the
+  // real strokes as flat ribbons laid on the lobe, `lift` off it), each group's char `size`, its column's centre on the lobe and
+  // `across` (+: toward her right, the characters' right seen from behind), `stroke` and the frame's `pad` and `line` (of a
+  // char). Two models, each within one 256-triangle actor slot; the pair within the 512 the Sentinel Rig's whole rig is held to.
+  close: Object.freeze({
+    lower: Object.freeze([-.3, .12, .8, .15, .18, .19]), upper: Object.freeze([-.27, -.03, 1.12, .1, .115, .115]),
+    sash: Object.freeze([Object.freeze([-.292, .05, .955, .07]), Object.freeze([-.284, .02, 1.015, .07])]), tail: Object.freeze([Object.freeze([-.33, .04, .97, .02]), Object.freeze([-.35, .07, .9, .006])]),
+    neck: Object.freeze([Object.freeze([-.27, -.06, 1.2, .042]), Object.freeze([-.25, -.16, 1.44, .04])]),
+    stopper: Object.freeze([Object.freeze([-.25, -.16, 1.44, .05]), Object.freeze([-.246, -.175, 1.5, .05])]), cap: Object.freeze([-.244, -.182, 1.53, .045, .045, .04]),
+    tie: Object.freeze([Object.freeze([-.258, -.125, 1.35, .058]), Object.freeze([-.254, -.14, 1.39, .058])]), knot: Object.freeze([-.3, -.175, 1.37]),
+    ends: Object.freeze([Object.freeze([-.32, -.2, 1.2]), Object.freeze([-.33, -.23, 1.02])]), ropeR: .016, twist: .012, tassel: .03, // the ends hang off her left of the neck, clear of the upper lobe and its writing
+    sling: Object.freeze([Object.freeze([-.13, -.17, 1.2]), Object.freeze([0, -.16, 1.27]), Object.freeze([.12, -.1, 1.15]), Object.freeze([.12, .12, .88]), Object.freeze([-.06, .19, .8])]), slingR: .018,
+    script: Object.freeze([Object.freeze({ lobe: "lower", size: .075, across: .03 }), Object.freeze({ lobe: "upper", size: .056, across: -.015 })]), stroke: .1, pad: .16, line: .07, lift: .016, frameSegs: 4,
+  }),
   ward: Object.freeze({ radius: .62, height: .7 }),
   ring: Object.freeze({ radius: .55, faint: .16, lit: .7 }),
   trail: Object.freeze({ alpha: .1, grow: .3, max: .55, bright: .8 }),
@@ -104,7 +134,7 @@ function rope(ctx, ax, ay, bx, by, w, qx = NaN, qy = NaN) {
 }
 // The gourd along the axis (x0, y0) -> (x1, y1) in pixels (base -> the stopper's top). `water`: 0..1 shimmer at the mouth.
 // `sway`: the hanging rope ends' swing (radians).
-function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0) {
+function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0, readPx = L.readPx) { // readPx: the writing's full strokes from this character size (the icon draws them smaller)
   const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), lw = Math.max(1.2, s * .028);
   ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang); ctx.lineJoin = "round"; ctx.lineCap = "round";
   const X = (f) => f * len;
@@ -123,7 +153,11 @@ function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0) {
     ctx.strokeStyle = C.sashDark; ctx.beginPath(); ctx.moveTo(wx - w / 6, -h); ctx.lineTo(wx + w / 6, h); ctx.stroke();
     ctx.fillStyle = C.sash; ctx.beginPath(); ctx.moveTo(wx, h * .7); ctx.lineTo(wx - L.sash.tail * s * .5, h + L.sash.tail * s); ctx.lineTo(wx + w * .1, h + L.sash.tail * s * .7); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   // the writing, vertical down each lobe (a character's up is toward the spout; read top to bottom), in yellow brush strokes
-  for (const w of L.writing) { const k = w.size * s, read = k >= L.readPx, n = w.text.length, top = X(w.along) + k * n / 2, off = w.across * s;
+  for (const w of L.writing) { const k = w.size * s, read = k >= readPx, n = w.text.length, top = X(w.along) + k * n / 2, off = w.across * s;
+    { const Fr = L.frame, p = k * Fr.pad, x0 = top - n * k - p, len = n * k + 2 * p, y0 = off - k / 2 - p, wid = k + 2 * p; // the cartouche, aligned with the column
+      if (read) { for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.mark : C.markShade; ctx.globalAlpha = pass ? 1 : .45; ctx.lineWidth = Math.max(1, k * Fr.line) + (pass ? 0 : Math.max(1, k * .04)); ctx.lineJoin = "miter"; ctx.strokeRect(x0, y0, len, wid); } }
+      else if (k >= Fr.minPx) { ctx.fillStyle = C.mark; ctx.globalAlpha = Fr.faint; ctx.fillRect(x0, y0, len, wid); }
+      ctx.globalAlpha = 1; }
     for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.mark : C.markShade; ctx.globalAlpha = pass ? 1 : .45; ctx.lineWidth = Math.max(1, k * (read ? .09 : .14) + (pass ? 0 : Math.max(1, k * .05))); ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.beginPath();
       for (let c = 0; c < n; c++) { const strokes = read ? GOURD_GLYPHS[w.text[c]] : SMALL, ax = top - c * k, pad = k * .08, u = k - pad * 2; // char box: along from ax (its top) down by k
@@ -143,6 +177,23 @@ function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0) {
   if (water > 0) { const k = .5 + .5 * Math.sin(t * 9), m = X(L.mouth) + L.stopper.len * s; ctx.fillStyle = C.waterLit; ctx.globalAlpha = .55 * water * (.6 + .4 * k); ctx.beginPath(); ctx.arc(m, 0, s * (.05 + .03 * k), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.restore();
 }
+// The sling's two ends for a facing, in tiles from her body centre (screen x, y), into `out` [x0, y0, x1, y1].
+export function gourdStrapPoints(facing, out = [0, 0, 0, 0]) {
+  const T = L.strap, l = leftOf(facing);
+  if (l) { out[0] = T.shoulder[0] * l; out[1] = T.shoulder[1]; out[2] = T.hip[0] * l; out[3] = T.hip[1]; }
+  else { const b = facing === "left" ? 1 : -1; out[0] = T.side[0][0] * b; out[1] = T.side[0][1]; out[2] = T.side[1][0] * b; out[3] = T.side[1][1]; }
+  return out;
+}
+const STRAP = [0, 0, 0, 0];
+// The sling, clipped to her torso and out of her head's box (even-odd), so it never crosses her face or the back of her head.
+function gourdStrap(ctx, cx, cy, s, facing) {
+  const T = L.strap, P = gourdStrapPoints(facing, STRAP), H = T.head, B = T.torso;
+  ctx.save(); try {
+    ctx.beginPath(); ctx.rect(cx + B[0] * s, cy + B[1] * s, B[2] * s, B[3] * s); ctx.rect(cx + H[0] * s, cy + H[1] * s, H[2] * s, H[3] * s); ctx.clip("evenodd");
+    ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx + P[0] * s, cy + P[1] * s); ctx.lineTo(cx + P[2] * s, cy + P[3] * s);
+    ctx.strokeStyle = C.slingDark; ctx.lineWidth = Math.max(2.5, s * T.width); ctx.stroke(); ctx.strokeStyle = C.sling; ctx.lineWidth = Math.max(1.5, s * T.core); ctx.stroke();
+  } finally { ctx.restore(); }
+}
 // The gourd slung on her back, around her sprite (renderer.ts). `layer` "back": before the body (behind her unless her back is to the
 // camera); "front": after it (the whole gourd when she faces up; the chest sling when she faces the camera). (cx, cy): her body
 // centre in pixels; `water` 0..1 (the spout alive while she bends).
@@ -151,17 +202,46 @@ export function drawGourdBack(ctx, cx, cy, s, facing, layer, still = false, t = 
   ctx.save(); try {
     if (l) {
       if ((layer === "front") === back) gourdBody(ctx, cx + L.base[0] * l * s, cy + L.base[1] * s, cx + L.tip[0] * l * s, cy + L.tip[1] * s, s, still ? water * .6 : water, t, sway);
-      if (layer === "front" && facing === "down") { // the sling across her chest: her left shoulder (screen right) down to her right hip
-        ctx.lineCap = "round"; ctx.strokeStyle = C.slingDark; ctx.lineWidth = Math.max(2.5, s * .065); ctx.beginPath(); ctx.moveTo(cx + .15 * l * s, cy - .3 * s); ctx.lineTo(cx - .15 * l * s, cy + .14 * s); ctx.stroke();
-        ctx.strokeStyle = C.sling; ctx.lineWidth = Math.max(1.5, s * .035); ctx.stroke(); }
-      if (layer === "front" && back) { ctx.lineCap = "round"; ctx.strokeStyle = C.sling; ctx.lineWidth = Math.max(1.5, s * .035); ctx.beginPath(); ctx.moveTo(cx + .15 * l * s, cy - .3 * s); ctx.lineTo(cx + L.base[0] * l * s, cy + .1 * s); ctx.stroke(); } // the sling over the shoulder, seen from behind
+      if (layer === "front") gourdStrap(ctx, cx, cy, s, facing); // the sling: across her chest from the left shoulder to the right hip; seen from behind, across her back and over the gourd
     } else if (layer === "back") { // in profile: behind her, the tip tipped back over her shoulder
       const b = facing === "left" ? 1 : -1, S = L.side;
       gourdBody(ctx, cx + S.base[0] * b * s, cy + S.base[1] * s, cx + Math.abs(S.tip[0]) * b * s, cy + S.tip[1] * s, s, still ? water * .6 : water, t, sway);
-    } else { const b = facing === "left" ? 1 : -1; ctx.lineCap = "round"; ctx.strokeStyle = C.sling; ctx.lineWidth = Math.max(1.5, s * .035); ctx.beginPath(); ctx.moveTo(cx + b * .05 * s, cy - .3 * s); ctx.lineTo(cx - b * .08 * s, cy + .12 * s); ctx.stroke(); } // the sling over her near shoulder
+    } else gourdStrap(ctx, cx, cy, s, facing); // in profile: the sling down her near side
   } finally { ctx.restore(); }
 }
 
+// The item icon: the gourd stood upright, centred on (cx, cy) in a square `size` across (the Pack's 72 units; the forge row's
+// larger canvas), its writing framed and in full strokes. No fillText. Upright so the columns read straight down.
+export function drawGourdIcon(ctx, cx, cy, size) {
+  // along the axis (tiles): the lower lobe's bottom to the stopper's top, so the gourd's height is `fill` of the box
+  const I = L.icon, A = Math.hypot(L.tip[0] - L.base[0], L.tip[1] - L.base[1]), lo = L.lower[0] * A - L.lower[1] * 1.08, hi = L.mouth * A + L.stopper.len,
+    s = size * I.fill / (hi - lo), by = cy + size * I.fill / 2 + lo * s; // the base point, so the lobe's bottom sits on the box's lower edge
+  ctx.save(); try { gourdBody(ctx, cx, by, cx, by - A * s, s, 0, 0, 0, I.readPx); } finally { ctx.restore(); }
+}
+// ---------------------------------------------------------------- Close View: the gourd slung on her back
+// Built once at load (data only). `gourdSlung`: the lobes, the sash, the neck, the near-black stopper and cap, the two twisted ropes
+// (red, yellow and white) at two lengths with their tassels, and the sling across her chest; `gourdScript`: 溺れ神 and 通路 in
+// yellow framed columns on the lobes' backs, the same hand-authored strokes as Standard View.
+function buildGourdModels() {
+  const V = L.close, Cc = (h) => parseInt(h.slice(1), 16), tube = (pts, color, sides) => part(curvedTube(pts, sides), 0, 0, 0, 1, 1, 1, Cc(color)), lobe = (q, sides, bands, color) => part(ellipsoid(sides, bands), q[0], q[1], q[2], q[3], q[4], q[5], Cc(color), 0, q[0], q[2], 0, true);
+  const K = V.knot, R = V.ropeR, W = V.twist, rope = (end, dy, color) => tube([[K[0], K[1] + dy, K[2], R], [(K[0] + end[0]) / 2 - W, (K[1] + end[1]) / 2 + dy + W, (K[2] + end[2]) / 2, R], [end[0], end[1] + dy, end[2], R * .8]], color, 3);
+  const slung = [lobe(V.lower, 8, 3, C.shell), lobe(V.upper, 8, 2, C.shell), tube(V.sash, C.sash, 8), tube(V.tail, C.sash, 3), tube(V.neck, C.shell, 6), tube(V.stopper, C.cap, 6),
+    part(ellipsoid(6, 1), V.cap[0], V.cap[1], V.cap[2], V.cap[3], V.cap[4], V.cap[5], Cc(C.cap)), tube(V.tie, C.ropeBase, 6),
+    rope(V.ends[0], -W, C.ropeStripes[0]), rope(V.ends[0], W, C.ropeStripes[2]), rope(V.ends[1], -W, C.ropeStripes[1]), rope(V.ends[1], W, C.ropeStripes[0]), // the two ends, each two strands twisted
+    ...V.ends.map((e, i) => part(ellipsoid(4, 1), e[0], e[1], e[2] - V.tassel * .6, V.tassel * .6, V.tassel * .6, V.tassel, Cc(i ? C.ropeStripes[2] : C.ropeStripes[1]))), // their tassels
+    tube(V.sling.map((q) => [q[0], q[1], q[2], V.slingR]), C.sling, 3)];
+  // the writing: (along, across) on a lobe's back -> model space, laid onto the lobe's surface (`lift` off it)
+  const ay = L.close.upper[1] - L.close.lower[1], az = L.close.upper[2] - L.close.lower[2], an = Math.hypot(ay, az), Ay = ay / an, Az = az / an, Ny = Az, Nz = -Ay; // along: toward the spout; across: the characters' right
+  const tris = [], at = (q, a, c) => { const y = q[1] + Ay * a + Ny * c, z = q[2] + Az * a + Nz * c, dy = (y - q[1]) / q[4], dz = (z - q[2]) / q[5]; return [q[0] - q[3] * Math.sqrt(Math.max(.05, 1 - dy * dy - dz * dz)) - V.lift, y, z]; };
+  const ribbon = (q, a0, c0, a1, c1, w) => { const da = a1 - a0, dc = c1 - c0, m = Math.hypot(da, dc) || 1, na = -dc / m * w / 2, nc = da / m * w / 2, p = at(q, a0 + na, c0 + nc), r = at(q, a1 + na, c1 + nc), t = at(q, a1 - na, c1 - nc), u = at(q, a0 - na, c0 - nc); if (((r[1] - p[1]) * (t[2] - p[2]) - (r[2] - p[2]) * (t[1] - p[1])) > 0) tris.push([p, t, r], [p, u, t]); else tris.push([p, r, t], [p, t, u]); }; // wound to face out of her back (-x)
+  for (let gi = 0; gi < L.writing.length; gi++) { const w = L.writing[gi], S = V.script[gi], q = V[S.lobe], k = S.size, n = w.text.length, top = k * n / 2, pad = k * .08, u = k - pad * 2;
+    for (let c = 0; c < n; c++) for (const st of GOURD_GLYPHS[w.text[c]]) for (let i = 2; i < st.length; i += 2) ribbon(q, top - c * k - pad - st[i - 1] * u, S.across + (st[i - 2] - .5) * u, top - c * k - pad - st[i + 1] * u, S.across + (st[i] - .5) * u, k * V.stroke);
+    const p = k * V.pad, a0 = -top - p, a1 = top + p, c0 = S.across - k / 2 - p, c1 = S.across + k / 2 + p, lw = k * V.line; // the frame round the column
+    for (let j = 0; j < V.frameSegs; j++) { const b0 = a0 + (a1 - a0) * j / V.frameSegs, b1 = a0 + (a1 - a0) * (j + 1) / V.frameSegs; ribbon(q, b0, c0, b1, c0, lw); ribbon(q, b0, c1, b1, c1, lw); } /* the long sides in pieces, so they follow the lobe's curve */ ribbon(q, a0, c0 - lw / 2, a0, c1 + lw / 2, lw); ribbon(q, a1, c0 - lw / 2, a1, c1 + lw / 2, lw); }
+  return Object.freeze({ gourdSlung: Object.freeze(slung), gourdScript: Object.freeze([part(tris, 0, 0, 0, 1, 1, 1, Cc(C.mark))]) });
+}
+export const GOURD_MODELS = buildGourdModels();
+export const GOURD_CLOSE_KINDS = Object.freeze(Object.keys(GOURD_MODELS));
 // ---------------------------------------------------------------- the shrine in the world
 export function drawGourdShrine(ctx, o, s, now = 0) {
   const cx = (o.x + .5) * s, cy = (o.y + .75) * s, open = o.state === "opened", pulse = open ? 0 : .5 + .5 * Math.sin(now / 520 + o.x);
