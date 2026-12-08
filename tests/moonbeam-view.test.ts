@@ -21,19 +21,37 @@ test('crossed energy cuts share forward travel but occupy vertical then horizont
  assert.ok(overhead.pitch>horizontal.pitch+.8,'body pose follows the same two actual contact times');
 });
 const moonbeamEffectTrianglesForTest=(kind:string)=>MOONBEAM_EFFECT_MODELS[kind].length/27;
-test('Moonbeam solid held meshes retain the right anatomical socket and existing gear budget',()=>{
+test('Moonbeam solid held meshes retain the left anatomical socket and existing gear budget',()=>{
  assert.equal(count(MOONBEAM_GEAR),32);assert.equal(count(MOONPHASE_GEAR),88);
- for(const [name,parts] of [['moonbeam',MOONBEAM_GEAR],['moonphase',MOONPHASE_GEAR]] as const){assert.equal(heroGearParts(name),parts);assert.equal(closeViewHeldHand(name),'right');assert.equal(closeViewHandRoles(name).grip,'leftSocket');assert.ok(parts.every(p=>p.mesh.every(Number.isFinite)));assert.ok(count(parts)<=96);}
+ for(const [name,parts] of [['moonbeam',MOONBEAM_GEAR],['moonphase',MOONPHASE_GEAR]] as const){assert.equal(heroGearParts(name),parts);assert.equal(closeViewHeldHand(name),'left');assert.equal(closeViewHandRoles(name).grip,'rightSocket');assert.ok(parts.every(p=>p.mesh.every(Number.isFinite)));assert.ok(count(parts)<=96);}
  assert.equal(closeViewHandRoles('salvage-blade').grip,'rightSocket');
  const C=MOONBEAM_LOOK,spine=MOONPHASE_GEAR[3].mesh;let top=-Infinity;for(let i=2;i<spine.length;i+=9)top=Math.max(top,spine[i]);assert.ok(Math.abs(top-(C.base+(C.phaseTip-C.base)*.8))<1e-6);
  assert.equal(MOONPHASE_GEAR.length,10,'three chevrons visible from each side');
 });
-test('gear writer follows source-left anatomical-right socket in front and rear views',()=>{
- for(const yaw of [0,Math.PI]){const c=Math.cos(yaw),s=Math.sin(yaw),socket=(x:number)=>Float32Array.of(c,s,0,0,-s,c,0,0,0,0,1,0,x,2,1,1),left=socket(3),right=socket(300),out=new Float32Array(3000);const end=writeCloseViewHeroGear(out,0,{profile:'moonphase',primaryStage:null,leftSocket:left,rightSocket:right});assert.equal(end,88*3*MODEL_FLOATS);for(let i=0;i<end;i+=MODEL_FLOATS)assert.ok(out[i]<10,'uses anatomical-right socket, never the distant opposite hand');}
+test('gear writer follows source-right anatomical-left socket in front and rear views',()=>{
+ for(const yaw of [0,Math.PI]){const c=Math.cos(yaw),s=Math.sin(yaw),socket=(x:number)=>Float32Array.of(c,s,0,0,-s,c,0,0,0,0,1,0,x,2,1,1),left=socket(300),right=socket(3),out=new Float32Array(3000);const end=writeCloseViewHeroGear(out,0,{profile:'moonphase',primaryStage:null,leftSocket:left,rightSocket:right});assert.equal(end,88*3*MODEL_FLOATS);for(let i=0;i<end;i+=MODEL_FLOATS)assert.ok(out[i]<10,'uses anatomical-left socket, never the distant opposite hand');}
 });
 test('native body stays unchanged and native held mesh stays within its separate reservation',()=>{
  assert.equal(modelTriangleCount('playerMoonbeam'),modelTriangleCount('playerUnarmed'));assert.equal(modelTriangleCount('playerMoonphase'),modelTriangleCount('playerUnarmed'));
  for(const kind of ['playerMoonbeam','playerMoonphase','playerMoonbeamGear','playerMoonphaseGear'])for(const pose of ['idle','attack']){const out=new Float32Array(256*3*10);const n=writeCloseViewModel(out,0,{kind,pose,x:2,y:3,z:0,yaw:.7,phase:0,pace:0,amount:.3,moonbeamMove:'slash1',moonbeamContact:.3});assert.equal(n,modelTriangleCount(kind)*30);assert.ok(out.slice(0,n).every(Number.isFinite));assert.ok(modelTriangleCount(kind)<=256);}
+});
+
+test('both native forms carry their hilt on the anatomical left in front and rear views',()=>{
+ for(const kind of ['playerMoonbeamGear','playerMoonphaseGear'])for(const yaw of [0,Math.PI]){
+  const out=new Float32Array(modelTriangleCount(kind)*30);writeCloseViewModel(out,0,{kind,pose:'idle',x:0,y:0,z:0,yaw,phase:0,pace:0,amount:0});
+  let side=0;const count=MOONBEAM_GEAR[0].mesh.length/9;
+  for(let i=0;i<count;i++)side+=-out[i*10]*Math.sin(yaw)+out[i*10+1]*Math.cos(yaw);
+  assert.ok(side/count<-.15,`${kind} hilt remains on the left at yaw ${yaw}`);
+ }
+ assert.equal(closeViewHeldHand('verge-cleaver'),'left');assert.equal(closeViewHeldHand('blunderbuss'),'right');
+});
+
+test('Standard View puts Moon Phase in the left hand for every facing',()=>{
+ for(const [facing,side] of [['up',-1],['down',1],['right',-1],['left',1]] as const)for(const empowered of [false,true]){
+  const shifts:number[][]=[];const ctx:any=new Proxy({translate(x:number,y:number){shifts.push([x,y]);}},{get(o,k){return k in o?o[k]:()=>{};},set(o,k,v){o[k]=v;return true;}});
+  drawMoonbeamHeld(ctx,100,100,32,facing,empowered);
+  assert.equal(shifts[0][0],100+side*.22*32);assert.equal(shifts[0][1],100+.18*32);
+ }
 });
 test('native Moonbeam vertices carry tip-up and guard overhead point-down in both views',()=>{
  for(const [kind,parts] of [['playerMoonbeamGear',MOONBEAM_GEAR],['playerMoonphaseGear',MOONPHASE_GEAR]] as const)for(const yaw of [0,Math.PI])for(const reduceMotion of [false,true]){
@@ -53,8 +71,8 @@ test('accepted combo poses have distinct contacts and return to the tip-up carry
  assert.equal(moonbeamHeldProfile({save:{moonbeam:{uses:0}}},{moonbeamForm:'empowered'},true),'moonphase');
 });
 const meta=JSON.parse(fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.json',import.meta.url),'utf8')),bytes=fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.bin',import.meta.url)),asset=decodeCloseViewHero(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
-test('existing imported Wayfarer poses both Moonbeam forms with finite right-hand attachment',()=>{
- for(const heldProfile of ['moonbeam','moonphase'])for(const move of ['slash1','slash2','thrust','light','medium','full','guard','auger','transform'])for(const phase of [0,.3,.7,1])for(const reducedMotion of [false,true]){const state=createHeroPoseState(asset),frame=createHeroFrame(asset);assert.equal(sampleCloseViewHero(asset,state,{heldProfile,handProfile:heldProfile,nowMs:1000,reducedMotion,x:0,y:0,groundZ:0,liftZ:0,yaw:0,height:1.38,speed:0,gaitPhase:0,alpha:1,tint:[1,1,1],action:{kind:'melee',profile:'melee',phase,moonbeamMove:move,moonbeamContact:.3}},frame),true);assert.equal(state.clip,heldProfile==='moonphase'?'derived-moonphase':'derived-moonbeam');assert.ok(frame.leftSocket.every(Number.isFinite));assert.ok(Number.isFinite(state.primaryGripResidual));}
+test('existing imported Wayfarer poses both Moonbeam forms with finite left-hand attachment',()=>{
+ for(const heldProfile of ['moonbeam','moonphase'])for(const move of ['slash1','slash2','thrust','light','medium','full','guard','auger','transform'])for(const phase of [0,.3,.7,1])for(const reducedMotion of [false,true]){const state=createHeroPoseState(asset),frame=createHeroFrame(asset);assert.equal(sampleCloseViewHero(asset,state,{heldProfile,handProfile:heldProfile,nowMs:1000,reducedMotion,x:0,y:0,groundZ:0,liftZ:0,yaw:0,height:1.38,speed:0,gaitPhase:0,alpha:1,tint:[1,1,1],action:{kind:'melee',profile:'melee',phase,moonbeamMove:move,moonbeamContact:.3}},frame),true);assert.equal(state.clip,heldProfile==='moonphase'?'derived-moonphase':'derived-moonbeam');assert.ok(frame.rightSocket.every(Number.isFinite));assert.ok(Number.isFinite(state.primaryGripResidual));}
 });
 function scene(){return{presentation:{},moonbeam:{shots:Array.from({length:48},(_,i)=>({on:true,kind:['wave','cross','auger','dagger','sword'][i%5],x:i*.1,y:2,dx:1,dy:0,width:.8,age:.1,wait:0,returning:i%2===0})),flashes:Array.from({length:12},(_,i)=>({on:true,kind:['burst','spin','counter-beam'][i%3],x:2,y:3,dx:1,dy:0,radius:2,life:.2}))}};}
 test('fixed effect slots and all quality tiers obey exact triangle bounds with finite normals',()=>{

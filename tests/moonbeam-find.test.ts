@@ -83,5 +83,5 @@ test('forging is locked before the shrine, atomic on pack refusal, spends once a
   const stored: any[] = [], one = forgeMoonbeam(save, (gear) => { stored.push(gear); return true; }), two = forgeMoonbeam(save, (gear) => { stored.push(gear); return true; });
   assert.equal(one.ok, true); assert.equal(two.ok, true); assert.deepEqual(stored.map((gear) => gear.id), ['primary-moonbeam-forged-1', 'primary-moonbeam-forged-2']);
   assert.equal(save.moonbeam.forged, 2); assert.deepEqual(save.materials, { ...save.materials, cinderIron: 0, lumenDust: 0 });
-  assert.match(one.message, /Forged Moonbeam/); assert.equal(moonbeamItem(save, false).id, 'primary-moonbeam');
+  assert.match(one.message, /Forged Moon Phase/); assert.equal(moonbeamItem(save, false).id, 'primary-moonbeam'); assert.equal(moonbeamItem(save, false).name, 'Moon Phase');
 });

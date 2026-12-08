@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
+
 - Moonbeam: a Focus-led hybrid rapier with a persistent ten-attack Moon Phase, tiered mobile charges and counters, Rephrase light attacks, inherent Encumbered, a rare shrine/forge route, and an isolated Moonbeam Weapon Lab.
 
 - Release 1206: Bender's Gourd, the waves as one body (Tim, 2026-12-08, after r1205: "the crests read as separate pieces floating around"). The ward is now one continuous wave of water round her: its wall rises smoothly into curling crests that roll over outward and flow into one another along the rim, with foam on the lips and all along the rim line; it rises as one, turns as one, then sinks and spreads back into the ground with no pieces flying off. The vortex's rim is the same kind of wave curling inward over the eye. When the vortex ends (at the clap or the auto-clap) it now falls in on itself as the palms close, spinning faster as it shrinks, and bursts out of the eye in a crown of crests as the palms meet. Standard View draws both as one connected body with a foam rim and attached lips. Drawing only.
@@ -1626,6 +1628,8 @@ The following summaries reconcile recent Git history into project records. They 
 - **Verification evidence:** current tests cover hunt lifecycle, domain topology, and migration initialization. No historical Android validation is asserted.
 
 ## Unreleased
+
+- Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
 
 - Moonbeam: a Focus-led hybrid rapier with a persistent ten-attack Moon Phase, tiered mobile charges and counters, Rephrase light attacks, inherent Encumbered, a rare shrine/forge route, and an isolated Moonbeam Weapon Lab. follow-on prototype: Gate Revenant
 - More frequent first-pinned encounters, increased player-scaled health/damage floors, actual1.5× player-base pursuit, passing rift wraiths, rapid fireball/lob bursts, sustained breath and finite stationary barrage. Predator-only; shelter and normal terrain retained. Isolated work, not published or assigned a release number.

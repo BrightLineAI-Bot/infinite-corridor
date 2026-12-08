@@ -11,8 +11,8 @@ export const MOONBEAM_FIND = Object.freeze({
   scent: 1,
   away: 5,
   edge: 2,
-  name: 'Moonbeam shrine',
-  opened: 'Moonbeam shrine (empty)',
+  name: 'Moon Phase shrine',
+  opened: 'Moon Phase shrine (empty)',
 });
 
 export const MOONBEAM_RECIPE = Object.freeze({ cinderIron: 12, lumenDust: 10 });
@@ -28,12 +28,12 @@ export const moonbeamRecipeOpen = (save) => record(save)?.unlocked === true;
 
 export function forgeMoonbeam(save, store) {
   const R = MOONBEAM_RECIPE, materials = (save.materials ||= {}), iron = Math.max(0, Number(materials.cinderIron) || 0), dust = Math.max(0, Number(materials.lumenDust) || 0);
-  if (!moonbeamRecipeOpen(save)) return { ok: false, message: 'Find Moonbeam at its shrine before forging copies.' };
-  if (iron < R.cinderIron || dust < R.lumenDust) return { ok: false, message: `Moonbeam requires ${R.cinderIron} cinder iron and ${R.lumenDust} lumen dust (you have ${iron} and ${dust}).` };
+  if (!moonbeamRecipeOpen(save)) return { ok: false, message: 'Find Moon Phase at its shrine before forging copies.' };
+  if (iron < R.cinderIron || dust < R.lumenDust) return { ok: false, message: `Moon Phase requires ${R.cinderIron} cinder iron and ${R.lumenDust} lumen dust (you have ${iron} and ${dust}).` };
   const state = record(save); state.forged += 1; const item = moonbeamItem(save, true);
   if (typeof store === 'function' && store(item) === false) { state.forged -= 1; return { ok: false, message: 'Your pack is full.' }; }
   materials.cinderIron = iron - R.cinderIron; materials.lumenDust = dust - R.lumenDust;
-  return { ok: true, item, message: `Forged Moonbeam for ${R.cinderIron} cinder iron and ${R.lumenDust} lumen dust. It is in your pack.` };
+  return { ok: true, item, message: `Forged Moon Phase for ${R.cinderIron} cinder iron and ${R.lumenDust} lumen dust. It is in your pack.` };
 }
 
 export function moonbeamFindCandidate(seed, i) {
@@ -68,7 +68,7 @@ export const moonbeamShrineObject = (find) => ({
   y: find.y,
   state: find.state === 'opened' ? 'opened' : 'closed',
   actions: find.state === 'opened' ? [] : ['open'],
-  actionLabels: { open: 'Take Moonbeam' },
+  actionLabels: { open: 'Take Moon Phase' },
 });
 
 export function layMoonbeamFind(map, save, rx, ry, firstSeen) {
@@ -87,18 +87,18 @@ export function moonbeamScent(save, rx, ry) {
   const find = save?.moonbeam?.v === 1 ? save.moonbeam.find : null; if (!find || find.state !== 'waiting' || !Number.isFinite(find.x) || !Number.isFinite(find.y)) return null;
   const dx = find.rx - rx, dy = find.ry - ry; if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > MOONBEAM_FIND.scent) return null;
   const direction = `${dy < 0 ? 'north' : dy > 0 ? 'south' : ''}${dx > 0 ? 'east' : dx < 0 ? 'west' : ''}`;
-  return `Moonbeam shrine nearby: ${direction}, one section away.`;
+  return `Moon Phase shrine nearby: ${direction}, one section away.`;
 }
 
 export function openMoonbeamShrine(save, object, store) {
   const state = record(save), find = state?.find;
   const canonical = object?.kind === 'moonbeamShrine' && !!find && object.id === `moonbeam-shrine:${find.rx},${find.ry}` && Number.isFinite(find.x) && Number.isFinite(find.y) && object.x === find.x && object.y === find.y;
   if (!canonical) return { ok: false, first: false, message: 'Nothing here to take.' };
-  if (find.state === 'opened') { Object.assign(object, { state: 'opened', actions: [], name: MOONBEAM_FIND.opened }); return { ok: true, first: false, message: 'Moonbeam has already been taken.' }; }
+  if (find.state === 'opened') { Object.assign(object, { state: 'opened', actions: [], name: MOONBEAM_FIND.opened }); return { ok: true, first: false, message: 'Moon Phase has already been taken.' }; }
   if (find.state !== 'waiting') return { ok: false, first: false, message: 'Nothing here to take.' };
   const item = moonbeamItem(save, false);
-  if (typeof store === 'function' && store(item) === false) return { ok: false, first: false, message: 'Your pack is full: make room to take Moonbeam.' };
+  if (typeof store === 'function' && store(item) === false) return { ok: false, first: false, message: 'Your pack is full: make room to take Moon Phase.' };
   Object.assign(object, { state: 'opened', actions: [], name: MOONBEAM_FIND.opened });
   find.state = 'opened'; state.unlocked = true;
-  return { ok: true, first: true, item, message: `Moonbeam is in your pack. Forge copies for ${MOONBEAM_RECIPE.cinderIron} cinder iron and ${MOONBEAM_RECIPE.lumenDust} lumen dust.` };
+  return { ok: true, first: true, item, message: `Moon Phase is in your pack. Forge copies for ${MOONBEAM_RECIPE.cinderIron} cinder iron and ${MOONBEAM_RECIPE.lumenDust} lumen dust.` };
 }

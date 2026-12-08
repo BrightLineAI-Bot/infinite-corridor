@@ -495,7 +495,7 @@ function lungeStance(state,pose,k,scale=1){
 const MOON_POSE={};
 function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion){
  const P=sampleMoonbeamPose(action?.kind==='melee'?action.moonbeamMove:'slash1',profile==='moonphase'?'empowered':'base',action?.kind==='melee'?p:0,action?.moonbeamContact,MOON_POSE),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
- rotateY(pose,27,P.twist*body);rotateX(pose,24,P.lean*body);rotateX(pose,A.free,-.18*P.weight*body);build(asset,state,pose);
+ rotateY(pose,27,P.twist*m*body);rotateX(pose,24,P.lean*body);rotateX(pose,A.free,-.18*P.weight*body);build(asset,state,pose);
  const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget,R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
  t[0]=g[sh+12]+R*P.side*m;t[1]=g[sh+13]+R*P.up;t[2]=g[sh+14]+R*P.forward;
  state.primaryGripResidual=solveArm(state,pose,A.left,t,P.yaw*m,P.pitch);state.clip=profile==='moonphase'?'derived-moonphase':'derived-moonbeam';state.clipTime=p;
