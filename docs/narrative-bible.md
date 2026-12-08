@@ -89,6 +89,10 @@ and there nothing below happens.
   hesitate or flee for a moment on first noticing the Wayfarer: 3 to 8 in a hundred at full strength, scaled from 0.3 at level 1 to 1.25
   from level 50; one at a time, then none for 25 seconds; struck, it fights. Never rats, bosses, elites, world beasts or guardians.
 
+*Ruling (Tim, 2026-12-08, with the Watcher's arc, section 9).* The Wayfarer is the main character, not the centre of the Corridor's
+story. The arc ends with the Wayfarer made something small in something vast. The fear stays an undercurrent: on ground first seen
+after the Watcher falls it runs higher (section 9), but it is never explained and never preached.
+
 ### What the Corridor is made of (Tim, 2026-10-29)
 
 Tim's words, lightly edited for reading: "The dungeon water is not water... it's the classic trope of: this is what your mind can perceive them as. The dungeon water is just a very different state of... the composition of the corridor in those places, that we perceive as water... it's more fluid and less concrete than the surrounding sections of the corridor. Some sections of the corridor are more concrete than others. The shovel is just a mental tool... a manifestation of the idea of burrowing and tunneling... into the density of the corridor. All these creatures and all these things are just manifestations in the Wayfarer's viewport. He's jacked in in some way... it doesn't necessarily even matter if he's experiencing it like us, through a game, or if his consciousness is inhabiting the Wayfarer, because that's essentially the same thing: you are dictating motion through consciousness and interacting with literally ones and zeros, or electrical signals, that have been configured in a way to indicate water and land and monsters."
@@ -123,6 +127,49 @@ Tim: "The roof is just another path. There could be gargoyles and angels and dem
 "The whole goal of this experiment, of this game, is to help me have a non-traditional thought. I'm putting all of my thoughts into this game so that through exploration and interactions and discovery I can arrive at a non-traditional thought." And on the Pentagon lore: "It shouldn't be overdone... it's not going to lead to a full story... these are just interesting thoughts and experiments."
 
 What this settles, for us: lore is offered as material to think with, not as a plot to solve. Keep it sparse, uncertain and unforced: a line here, a contradiction there, never a reveal, never an explanation, never a quest that "answers" it. Several readings should stay open at once. When in doubt, cut.
+
+*Ruling (Tim, 2026-12-08).* The Watcher's arc (section 9) gives the game a point and an ending without breaking this. It is a spine
+that runs alongside an open game, not a plot the game moves you through. Its ending answers nothing. The Watcher is never named for
+what it is, and it never speaks. Felled, it closes its lid and the view goes on. Touched, it leaves the Wayfarer small in something
+vast. Either way the readings below stay open. Section 1 stays "never stated in the game".
+
+### The Watcher (Tim, 2026-10-22 and 2026-12-08)
+
+The sigil that dominates the Corridor is the Watcher's: an eyelid, shut; below it an eye, open; a stroke through both that runs on
+past the edge of the stone; and under them, the tools for reaching it. Even when the eye is closed, it sees. "The listener is there,
+listening, but the symbol that dominates the corridor is the watcher" (src/watcher.ts).
+
+For us:
+- **The Wayfarer came for something lost.** A dreamer goes after a key in the same way (the Randolph Carter stories, already the
+  voice of the Far Sleep; section 2). What it was is never said.
+- **The Corridor is a membrane, not a place.** Tim: "it just exists, it's not here or there... something you can perceive and
+  interact with... like being thrown into the ocean: the perceptions are imposed upon you." This is "density, not matter" and
+  "everything met is a rendering" (below), felt from the inside. The farther out, the less a human mind has to render with.
+- **The far realms are trials of the mind.** Every entity, reality and change of form and substance is a test of how much can be
+  perceived and still held together. The Aperture is that test, counted.
+- **The Watcher is the all-in-one: the gate and the key at once.** It is the attention that holds every page by watching it. It is
+  also the one who watches. Tim's note on the sigil says "the watcher, the wanderer" in one breath. Three readings, none confirmed:
+  (a) the Corridor's own attention; (b) someone who walked out first and read so long they became the reading; (c) the one at the
+  screen.
+- **Why it can be fought.** The Wayfarer is unread, the one thing on no page. When the unread walks into the eye that sees
+  everything, one of them gives way. The fight is the eye trying to read the Wayfarer onto a page, as every Torn Page breaks off
+  just before it describes its reader.
+- **How the game says it:** never directly. It speaks only through the sigil, the shrines that fold you, the Lidwardens who keep the
+  way shut, and one Glimpse at the very end, through your own eyes. The Watcher never speaks.
+
+### A second way to the secret (a later step; Tim, 2026-12-08)
+
+Section 1's truths are not the prize of the Watcher's arc, and the arc must not spend them. The arc leads to the Watcher. A separate
+way, hidden and optional, leads toward the Silver Key: the gate at the Corridor's core.
+
+The proposal is a door in the Far Sleep (36 sections out and beyond) that only the Uncut Key opens, once all six of its wards are cut
+(section 9). Behind it would lie a short run of Glimpses, not a quest:
+- the reciters washing out into what is remembered;
+- the human residue thinning to Edge-Light;
+- a room that holds every Wayglass.
+
+It would carry no Journal entry, no compass and no reward beyond what is seen. This is not designed yet. Build it only after the arc,
+and only when Tim asks.
 
 ---
 
@@ -480,3 +527,184 @@ Quests as the way abilities are earned (Tim, 2026-11-19; a future direction, not
 Precedents already in the game: Bell Toll (finish the Seven Bells) and Lamplighter's Light (finish the Lamplighter's Round), from release 886 (`lore.ts` `ARCANA_PASSIVES`), are passives earned from quests.
 
 For this bible, the direction means quests become the main way a Wayfarer's kit grows. Threads, regional quests and places will carry abilities, so the story's map and the build's map come to be the same map. Writing for those quests follows the rules above: subtle, never explained, and kept to the story budget (section 6, item 6), so a new quest takes a thread slot rather than adding density.
+
+---
+
+## 9. The Watcher's arc (Tim, 2026-12-08)
+
+Tim: "I want there to be a point." He also wants this: "There's going to be a narrative structure that doesn't move you through the
+game; the game is the game... but there's going to be something that is a cohesive structure throughout it." What follows is a spine
+across the whole game that ends at the Watcher, past 1000.
+
+The game stays open. Most beats are things a player already does, and they gather quietly in the Journal under **The Watcher**, the
+heading the shrines already write to. Only the ending is a quest. This is a proposal until each step is built; the numbers are first
+drafts and belong in one data table, `WATCHER_ARC`.
+
+### The movements
+
+1. **The Lid** (the near lands). The sigil is seen long before it is understood: shrines, tombs, inlays and daises, and shrines that
+   fold you somewhere else (releases 289, 301, 1197).
+2. **What Answered** (the relays, the Far Array). The Listener is the herald. Each kill opens a stage (`stageOf`). The Bells and the
+   Chain belong here.
+3. **Being Read** (the far and deep bands). The Torn Pages, Tesseracts, the Pentagons' "Eye That Does Not Close", Wenna Callow and
+   the dread.
+4. **The Open Eye** (past 1000). The far threads, then the final quest.
+5. **Coda.** The fight, either ending, and waking at Ember Refuge.
+
+### The Uncut Key: what ties the witnesses together
+
+A key with no wards cut: blank, tarnished and heavier than its size. Its bow is the sigil's eye. Each witness journey, finished,
+cuts one ward. Nobody cuts it; a ward is simply there afterwards, in a shape from that journey. The Journal counts it ("the Uncut Key:
+3 of 6 wards"). Never say what it opens.
+
+**Where the blank comes from:**
+- found on the dead: it lies with the first witness piece the player finishes; or
+- given: past 1000, a hushed traveller hands it over to a player who has none ("A key nobody cut. Take it. It's no use to me.").
+
+So no one is shut out for lacking witnesses.
+
+**What it does:**
+- Each ward cut reveals one hidden way in as a rumour (`save.leads.rumours`): rows marked ✦ in the threshold table below.
+- Holding the key, with any number of wards, is part of the gate.
+- Six wards also open the second way to the secret (section 1; a later step).
+
+| Witness | Its ward | Beats that show it moving the story | When they fire (existing triggers) |
+|---|---|---|---|
+| The Seven Bells | **the Door**, cut like a door seen from a road | The fourth bell's Glimpse ends with the walker passing a Watcher's shrine without looking at it. *Seven at the Door* (scene): the Daughter's door has a keyhole shaped like the sigil's eye. | Ringing the fourth bell; ringing the seventh (`bells.ts`) |
+| The Surveyor's Chain | **the Measure**, the twelfth link straightened | Link 6's note: a line "measured to an eye, which measured back". *The Last Map* (scene): under the chain, the Atlas shows one bearing past 1000, then it is gone. | Reading link 6; reaching the statue (`surveyor.ts`) |
+| The Torn Pages | **the Page**, a ward like a torn edge | From the fourth page on, a shut eyelid is drawn in the margin. *The Last Book* (scene): the Tome writes your Journal, and the last line is the lid. | Each page read; the last page (`torn-pages.ts`) |
+| The Second Wayfarer | **the Suit**, a ward like a folded collar | Her third sighting stands at a Watcher's shrine. *The Folded Suit* (scene): hands fold it; the ward is in hers. | The third sighting; the sixth (`second-wayfarer.ts`) |
+| Five threads finished | **the Thread**, five turns of wire | From the third thread ended, the Tome's new book carries the sigil as a watermark. The fifth plays a Glimpse, *Five Things on a Ring*: someone else's hands threading relics onto a key ring. | A thread's end (`thread:<id>:end`); the fifth end |
+| A Pentagon's end | **the Fold**, a ward bent back on itself | Reading *The Eye That Does Not Close* mural adds one Journal line. Opening the Pentagon's reliquary plays *Inside the Lid* (a Glimpse from inside a wall, as the eye sees). | The mural read (`pentagon-halls.ts` `unclosingEye`); the reliquary opened (`feats.reliquary`) |
+
+### The gate: the quest begins
+
+The quest begins when all three hold:
+- reach 1000 sections out, straight line;
+- fell three Listeners (`farArray.listeners >= 3`);
+- hold the Uncut Key.
+
+A hushed traveller past 1000 then says the eye is "kept, out there", and the scene *Kept, Out There* plays: a fire on a far ridge,
+and another answering it. Then the compass takes up the quest.
+
+### The Lidwardens and their keeps
+
+The Lidwardens are a people past 1000 who keep the eye shut and the Wayfarer out: the dread made into an order. They speak little,
+and only in hushed lines. Their front doors do not open to fighting; wardens come while the gate stands. They hold real places built
+from the existing architecture:
+- **Watch-keeps.** Great Keeps (`keeps.ts`). Signal fires burn on the crown at night.
+- **Lidwarden castles.** Great Castles (`castles.ts`) across four sections. The keep's door is sealed until the Keep Key, held by a
+  Key Warden; there is the climb up the keep's face to the lever, and the roof exit (`great-buildings.ts` `TOWER_SEAL`).
+- **Lidwarden hamlets.** Hamlets beside the castles, whose wardens bar the road, and whose folk hush.
+
+**How they are chosen, and pinned.** When the quest begins, the save keeps one site per threshold:
+1. Take a point on a seeded bearing between 1000 out and the eye.
+2. Take the nearest castle corner on the castle grid (`CASTLES.every`) whose four sections are all unexplored, or for a watch-keep
+   the nearest unexplored section.
+3. That site is forced, as a waymark guide's host is forced (`waymark-guides.ts`), and marked Lidwarden when first seen (atlas
+   `lidVersion`).
+
+No explored section changes, and every site is stored once in `save.watcher.sites`, never re-rolled.
+
+### The four thresholds: three ways into each
+
+Any one way passes a threshold. None of them is the front door.
+
+| Threshold | Way 1 | Way 2 | Way 3 |
+|---|---|---|---|
+| **The Lid**: which way? | A key on a skeleton in a bone crypt, beside its tomb; the note gives a bearing ✦ (Bells) | Dig under a Watcher's shrine with the shovel into a tunnel whose wall is cut with the bearing ✦ (Chain) | Climb a watch-keep's crown at night and read the fires |
+| **The Eye**: the Lidwarden castle | The sewer: a flooded run under the gate quarter's wing that comes up in the keep's court ✦ (Pages) | The unlatched window: the climb up the keep's face to the lever, or the roof by glider ✦ (Pentagon) | A deserter's Keep Key, on a dead Lidwarden in a crossing nearby ✦ (Second Wayfarer) |
+| **The Slash**: the way folds | A pair of Watcher's daises | A shrine refolded six times (`watcher-folds`) ✦ (threads) | The shelter's Folded Seam |
+| **The Tools**: the last membrane | Dig down into the density | Pole the skiff across thin water that would kill the Wayfarer on foot | The Unseen Crossing door (Aperture annex) |
+
+The ways without ✦ are found by exploring alone. ✦ marks the ways a ward reveals as a rumour. The Slash folds go only to sections
+already saved; nothing is regenerated.
+
+### The eye and the fight
+
+The eye lies 1400 to 1700 out, on a seeded bearing, on unexplored ground (the `farDomainTarget` pattern). The arena is the sigil
+mosaic (`placeWatcherDungeon`), unfinished at its edges, or going on. Four phases, one for each part of the sigil, each reusing what
+exists:
+1. **Lid:** darkness, with sound and pressure fields.
+2. **Eye:** projectiles that hit it freeze and come back (the Listener's mirror, at most 10).
+3. **Slash:** the arena refolds between its quarters.
+4. **Tools:** it uses the Wayfarer's own kit, as the mirror's reflections do.
+
+The Listener's caps bound actors and projectiles. The choice of "close the last line" darkens the Lid phase; "leave it open"
+lengthens the Eye phase.
+
+### The two endings
+
+**The Lid Comes Down.** Fell the Watcher. It gives:
+- one Watcher boon, chosen from three, at about three Listener boons' worth each (`WATCHER_ARC.boons`, for example +9 melee, +9 spell
+  and tool damage, +36 health, +9% damage resistance, +15% speed);
+- one more stage (the Watched stage, a `STAGES` step);
+- the world beasts catch up once;
+- the Threat Sigil's top step rises from 10 to 15 (`WATCHER_ARC.threatMax`).
+
+**Through the Gate** (hidden). If, when the Watcher falls, all four are held, its last breath asks for Touch, not the killing blow:
+- the Torn Pages whole;
+- the last line left open;
+- Wenna's suit folded and carried (offered at her body);
+- every line of the Far Sleep's key-holding dreamer heard.
+
+Touched, the Wayfarer becomes one point among many, the sigil one tile in a mosaic of thousands. It gives everything the Lid gives,
+and the **Watcher's Mantle**: a form with its own body, the suit with the face covering gone and the open eye where the face was (it
+joins the wardrobe). While the form lasts:
+- it senses hidden doors and foes through walls (`sight` tiles);
+- it freezes projectiles that hit it and returns them (at most `freeze`);
+- it folds a short way (`fold` tiles, every `foldEvery` s).
+
+First drafts: `WATCHER_ARC.mantle = { duration: 20, cooldown: 120, sight: 6, freeze: 10, fold: 4, foldEvery: 6 }`.
+
+Striking instead of touching gives the Lid; nothing is lost, and the eye opens again farther out. None of the four is ever listed;
+each leaves one odd line when met.
+
+### After either ending
+
+The Wayfarer wakes at the Wayglass of Ember Refuge, as after a death, with the world, the explored ground and the whole kit kept.
+Ground first seen afterwards carries `watcherVersion` 2:
+- shrines stand opened;
+- a new pool of hushed lines plays ("They kept it shut for a reason.");
+- the dread scale rises (`WAYFARER_DREAD`);
+- a new set of Glimpses: dwellers watching a figure come back from the eye.
+
+Ground seen before keeps exactly what it had. The eye opens again farther out, at 2500 and then 4000 (`WATCHER_ARC.reopen`), each
+time on unexplored ground with new Lidwarden sites, one stage higher. A deep-reaches lead-in, one hushed line about "the ones who
+keep it", plays before 1000.
+
+### Key scenes (scenes.ts; each plays once and replays from the Journal)
+
+| Beat | Scene |
+|---|---|
+| The first shrine fold | *The Eye That Does Not Close* |
+| The first Listener felled | *What Answered* |
+| The witness beats | *Seven at the Door*, *The Last Map*, *The Last Book*, *The Folded Suit*, *Five Things on a Ring*, *Inside the Lid* |
+| The gate | *Kept, Out There* |
+| Each threshold | *The Lid*, *The Eye*, *The Slash*, *The Tools*: the way you took, seen briefly |
+| The arena | *The Watcher Seen* |
+| The endings | *The Lid Comes Down*; *Through the Gate* |
+| Waking | *Through Your Own Eyes*: the Refuge in first person; someone flinches |
+
+### Save (additive, schema 14; one `ensureWatcher` in freshSave and migrateSave, unknown fields kept)
+
+- `save.watcher = { v, key, wards: [witness ids], begun, target: {rx, ry}, sites: { lid, eye, slash, tools }, ways: { lid, eye,
+  slash, tools }, felled, ascended, boons: [], at: [rings], mantle: { ready } }`
+- `save.lore.second.suit` (true): the suit carried.
+- Atlas `lidVersion` (Lidwarden sites); atlas `watcherVersion` 2 (ground after an ending).
+- Scenes use the existing `save.scenes`; rumours use `save.leads.rumours`.
+
+### Build order (each a small release)
+
+1. Scenes for the existing beats, and the Watcher heading in the Journal.
+2. The Uncut Key: the blank, the six wards with their beats, and ward rumours (`watcher.key`, `wards`).
+3. The gate, *Kept, Out There*, the target and the Lidwarden sites (`begun`, `target`, `sites`, `lidVersion`). Test across many
+   seeds that sites lie only on unexplored ground.
+4. The Lid threshold and the watch-keeps.
+5. The Eye threshold: the Lidwarden castle, sewer, window and deserter's key.
+6. The Slash and the Tools.
+7. The fight, the Lid ending, the Watcher boon and waking at the Refuge (`felled`, `boons`, `at`). Prove mid-fight exact resume.
+8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
+9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
+10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
+11. Later, and only when asked: the second way to the secret (section 1).
