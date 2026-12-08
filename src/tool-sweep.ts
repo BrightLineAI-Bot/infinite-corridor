@@ -16,6 +16,8 @@ import { enemyBodyRadius } from "./combat.ts";
 import { staggerClass, cancelPackAttack, resetGateAttack } from "./monster-pack.ts";
 import { cancelStalkerAct } from "./stalker.ts";
 import { SEA_CREATURES } from "./sea-creatures.ts";
+import { soaked } from "./cloudfront.ts"; // a Soaked foe freezes faster (the Bender's Gourd, 2026-12-08)
+import { BENDERS_GOURD } from "./benders-gourd.ts";
 import { holdFoe } from "./hitstop-actors.ts";
 import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { echoPlan } from "./glyphs.ts";
@@ -67,7 +69,8 @@ export function sweepFreezeClass(game, e){const k=staggerClass(e);return k==='el
 // One touch of a freezing blade. A foe that is leaving (a retreat, a passing beast, at play) or cannot be struck is not frozen.
 export function sweepFreezeHit(game, e,amount){
   if(!e||e.dead||e.untargetable||e.hidden||unharmablePerson(e)||e.retreating||e.fleeTo||e.passingBeast||e.playing||e.astralMount?.status==='mounted')return false;
-  const on=sweepFreezeTouch(e,game.sweepFreezeClass(e),amount);
+  const wet=soaked(e,game.lastUpdateNow||0)?BENDERS_GOURD.soakedFreeze:1; // Soaked foes freeze faster (benders-gourd.ts BENDERS_GOURD.soakedFreeze)
+  const on=sweepFreezeTouch(e,game.sweepFreezeClass(e),amount*wet);
   if(on){const p=game.player;if(p&&p.heldBy===e.id){p.heldUntil=0;p.heldFirm=false;}game.cancelFrozenAttack(e,game.lastUpdateNow||0);} // frozen, it lets go of a held Wayfarer and drops its attack
   return on;
 }

@@ -127,8 +127,11 @@ export function actorContactContext(game, subject, dx, dy) {
       || other.y + r < Math.min(subject.y, subject.y + dy) || other.y - r > Math.max(subject.y, subject.y + dy)) return;
     c.candidates.push(other); c.candidateBottoms.push(actorContactBottom(other)); c.candidateTops.push(actorContactTop(other, game));
   };
-  if (subject === game.player) { for (const e of game.enemies || []) if (ordinaryContactEnemy(e)) add(e, enemyBodyRadius(e)); }
-  else add(game.player, ACTOR_CONTACT.playerRadius);
+  // The Bender's Gourd's Slipstream at its cap (benders-gourd.ts slipThrough): ordinary foes and elites neither block her nor are
+  // blocked by her; bosses, world beasts and the other heavy foes still do. Walls and terrain are untouched.
+  const slip = typeof game.gourdSlipThrough === "function" && game.gourd?.slip?.max === true;
+  if (subject === game.player) { for (const e of game.enemies || []) if (ordinaryContactEnemy(e) && !(slip && game.gourdSlipThrough(e))) add(e, enemyBodyRadius(e)); }
+  else if (!(slip && game.gourdSlipThrough(subject))) add(game.player, ACTOR_CONTACT.playerRadius);
   return c.candidates.length ? c : null;
 }
 export function actorContactStats(game) {

@@ -1,7 +1,7 @@
 import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
 import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.ts"; // the Triceratops hatchling
-import { FOURFOLD_DAGGERS, isQuandrixStaff } from "./items.ts"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
+import { FOURFOLD_DAGGERS, isQuandrixStaff, isBendersGourd } from "./items.ts"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
 import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf, FOE_MARKS, FOE_MARK_ROW, foeMarksOf, foeMarksShown, drawFoeMarks, foeMarksSeenReset, foeMarksSeenAdd, foeLabelled } from "./hit-cast-passives.ts"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
 import { ACTION_MOTION } from "./action-motion.ts"; // the Cinder Pike's standard-view thrust clock
 import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade } from "./brawler-spells.ts";
@@ -11,6 +11,7 @@ const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
+import { drawGourdBack, drawGourdShrine } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
 import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
 import { drawCloudGround, drawStormBell } from "./cloudfront-view.ts"; // the Cloudfront (2026-12-04): puddles, shadows and the wave's wake under the actors; its weathervane find
 import { atlasStdDraws, drawTitanPlinth } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): the stone rolling behind her, y-sorted with the actors; its plinth find
@@ -249,9 +250,12 @@ export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.acti
     const L = stdWeaponLook(save);
     STD_HANDS_FREE = false; STD_SALVAGE = L.jitte; STD_LOOK = L; STD_PIKE = !tool && L.type === "cinder-pike"; STD_WHIP = !tool && isDriversWhip(q); STD_HAMMER = !tool && isSkyHammer(q); STD_RIG = !tool && isSentinelRig(q); STD_BODY = wayfarerBody(save); STD_ARMOUR = bodyLook(save).std;
     const rigArms = isSentinelRig(q) ? rigArmsFor(hostLoadout(save, "melee").count("echo")) : 0, rigGame = rigArms ? { save, player: null } : null;
+    const gourd = isBendersGourd(q); // the gourd is worn whichever hand is out
     if (rigArms) drawSentinelRigStd(ctx, rigGame, (x + .5) * s, (y + .45) * s, s, "down", 0, "back", rigArms, true);
+    if (gourd) drawGourdBack(ctx, (x + .5) * s, (y + .45) * s, s, "down", "back", true);
     actor(ctx, x, y, s, "player", "down", 0, "idle");
     if (rigArms) drawSentinelRigStd(ctx, rigGame, (x + .5) * s, (y + .45) * s, s, "down", 0, "front", rigArms, true);
+    if (gourd) drawGourdBack(ctx, (x + .5) * s, (y + .45) * s, s, "down", "front", true);
     if (!tool && isQuandrixStaff(q)) drawQuandrixStaff(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, quandrixStaffColors(L.staff));
     if (STD_PIKE) drawCinderPikeStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, save?.lastAim, L.pike);
     if (STD_WHIP) drawDriversWhipStd(ctx, (x + .5) * s, (y + .45) * s, s, "down", false, null);
@@ -3464,6 +3468,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "threadRelic") { drawThreadRelic(ctx, o, s, now); // release 627
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
+          } else if (o.kind === "gourdShrine") { drawGourdShrine(ctx, o, s, now); // the Bender's Gourd's shrine (benders-gourd.ts)
           } else if (o.kind === "nunchakuRack") { drawNunchakuRack(ctx, o, s, now); // the Nunchaku's rack (tool-nunchaku.ts)
           } else if (o.kind === "driversPost") { drawWhipPost(ctx, o, s, now); // the Driver's post (drivers-whip.ts)
           } else if (o.kind === "stormBell") { drawStormBell(ctx, o, s, now); // the Cloudfront's weathervane (cloudfront-view.ts)
@@ -3672,6 +3677,8 @@ export function render(ctx, g, w, h, now) {
       if (rushLean) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(rushLean); ctx.translate(-fx, -fy); }
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 0); // Aerial Step: the rings' far halves, behind the legs
       if (rigOnBack && !kd) drawSentinelRigStd(ctx, g, rigX, rigY, s, p.facing, now, "back", rigArmsNow, rigStill); // the Sentinel Rig: the harness and the arms behind her
+      const gourdOnBack = !suited && !mech && !kd && isBendersGourd(g.save.equipment?.primary), gourdWater = gourdOnBack && g.gourd && (g.gourd.press.on || g.gourd.vortex.on) ? 1 : 0; // the Bender's Gourd: slung across her back whenever it is her primary
+      if (gourdOnBack) drawGourdBack(ctx, rigX, rigY, s, p.facing, "back", rigStill, now / 1000, gourdWater);
       if (suited) { if (rigOn) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + striderStdSaddleY(g, (p.y + .82) * s - lift, s, now)); ctx.clip(); } /* seated on the Strider Rig: drawn down to the saddle (strider-rig.ts view.seated) */ drawPowerSuit(ctx, p.x, p.y - (lift + mechLift + hover + seat) / s, s, p.facing, now, Math.floor(p.walkPhase || 0), now < (p.attackUntil || 0), g.mechBoosting || seaSuit); if (rigOn) ctx.restore(); } else if (rigDome) drawStriderDomeStd(ctx, (p.x + .5) * s, (p.y + .82) * s - lift, s, p.facing, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), striderStdGait(g, now), striderBoost(g)); else actor(
         ctx,
         p.x + (seatInfo ? seatInfo.dx / s : 0), // release 748: on the mount's back
@@ -3689,6 +3696,7 @@ export function render(ctx, g, w, h, now) {
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 1); // Aerial Step: the near halves, over them
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isQuandrixStaff(g.save.equipment?.primary)) drawQuandrixStaff(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, quandrixStaffColors(stdWeaponLook(g.save).staff)); // the Quandrix Staff in hand (2026-11-13)
       if (rigOnBack && !kd) drawSentinelRigStd(ctx, g, rigX, rigY, s, p.facing, now, "front", rigArmsNow, rigStill); // the arms that come round in front of her, and the cannon over her head
+      if (gourdOnBack) drawGourdBack(ctx, rigX, rigY, s, p.facing, "front", rigStill, now / 1000, gourdWater); // the chest sling (or the whole gourd, her back to us)
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isZipcaster(g.save.equipment?.secondary)) drawZipcasterStd(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Zipcaster's pod on her forearm
       if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike);
       if (whipInHand) drawDriversWhipStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.meleeUntil || 0) && p.meleeStrike?.shape === "lash", p.meleeStrike || g.save.lastAim, lashOut(g), !!(g.presentation?.reduceMotion || g.presentation?.safeMode), p.walkPhase || 0, g.weaponArts?.art === "breach" ? weaponArtCharge(g) : 0, now / 1000); // the Driver's Whip in hand: a grip and a coil; while it lashes the lash is drawn as its S on the floor (drivers-whip.ts drawWhipLashes) // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style

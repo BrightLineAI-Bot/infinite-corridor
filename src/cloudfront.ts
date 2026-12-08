@@ -164,6 +164,9 @@ export const shocked = (e, now) => { const u = e && typeof e === "object" ? SHOC
 export const soaked = (e, now) => { const u = e && typeof e === "object" ? SOAK.get(e) : undefined; return u !== undefined && u > now; };
 function shock(e, now) { SHOCK.set(e, now + CLOUDFRONT.shock.life * 1000); }
 function soak(e, now, s = CLOUDFRONT.rain.soak) { const u = SOAK.get(e) || 0; SOAK.set(e, Math.max(u, now + s * 1000)); }
+// Soaked laid by another source (the Bender's Gourd's vortex and tide pools, benders-gourd.ts, 2026-12-08): the same status, the
+// same WeakMap, so a Cloudfront bolt reads it as its own rain's. `secs` of Soaked from `now` (never shortens one already longer).
+export function soakFoe(e, now, secs = CLOUDFRONT.rain.soak) { if (e && typeof e === "object" && Number.isFinite(now) && secs > 0) soak(e, now, secs); }
 
 // ---------------------------------------------------------------- the runtime (game.cloudfront)
 const solid = (rec) => { rec.view.solid = true; return rec; }; // the cloud stands solid in Close View (never faded by the torch, never dithered)

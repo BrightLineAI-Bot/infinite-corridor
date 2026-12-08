@@ -6,6 +6,57 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1200 — Bender's Gourd
+
+Tim (2026-12-08) approved the spec: a magic primary of water fists bent from a two-lobed gourd on the Wayfarer's back. His decisions were Tide Crash as the awakened move, a mirror hand as the Echo, and Riptide Counter as the Lattice passive (no armed weapon art). The ward always rises first. The Tide Fist slams by default and punches on a drag. A parry gives a stun and Riptide, with no reflect. Ember Form turns the water to steam, Soaked foes freeze ×1.5, and she keeps her full walk speed throughout. Later the same day he added Slipstream (a base property, stronger when awakened), passing through foes at the cap, and the gourd's look: slung diagonally with its spout over her left shoulder, a yellow sash, shimenawa-like ropes and the writing 溺れ神 ("drowned god") and 通路 ("passage") in yellow.
+
+**CODE:** Two new modules, both in `scripts/build.mjs` and in both service-worker lists.
+
+- `src/benders-gourd.ts` holds the rules. Every number is in the `BENDERS_GOURD` table, and all state lives in fixed pools on `game.gourd`.
+  - Press: `gourdPress` is called from `primaryAttack`, which exempts the gourd from the cadence early-return so a hold's clock starts on the press. A buffered press is owed and thrown when ready.
+  - Hold: `tickGourd` raises the ward at `hold.grace` and fills the charge from then. `tiers.medium` and `tiers.full` are scaled by `chargeScale` and never narrower than `tiers.minWidth`.
+  - Moves: the Tide Fist is `tideFist`, and the vortex is `erupt`, `tickVortex` and `clapVortex`. Vortex ticks go through `sky-hammer.ts` `pulseGate`. Soaking reuses the Cloudfront's status through the new `cloudfront.ts` `soakFoe`.
+  - Parry: `spell-aegis.ts` `parryBlow` sets `_gourdParry` inside `gourdPerfectOpen`, and the update tail calls `gourdPerfectParry`. A blow later in the ward is cut by `ward.late`. `hit-cast-passives.ts` applies the larger of Riptide and Power Aegis, never both.
+  - Slipstream: `slipHit`, `tickSlip`, `slipMove` and `gourdSlipSpeed` feed the movement multiplier additively under `slipstream.ceiling`. `actor-contact.ts` skips foes where `game.gourdSlipThrough(e)` at the cap. Leaving the cap calls `releasePhaseOverlap`.
+  - Find and forge: `GOURD_FIND` uses the key `benders-gourd-find:v1` and is laid after the Nunchaku's rack in `loadArea`. `GOURD_RECIPE` is the forge recipe.
+- `src/benders-gourd-view.ts` holds the drawing. `GOURD_LOOK` holds the palette, geometry, rope sway spring and writing placement, and `GOURD_GLYPHS` holds the characters' hand-authored strokes; nothing uses `fillText`.
+  - `drawGourdBack` draws the gourd from `renderer.ts` around the sprite whenever it is the primary, including the menu sprite.
+  - `drawGourd` draws the water from `combat-visuals.ts`: ripples, fists, the pour from the spout, the ward, the vortex, the clap, tide pools, the charge ring and Slipstream's trail and ring.
+  - `drawGourdShrine` draws the find in the world.
+- Smaller changes elsewhere:
+  - `items.ts`: `BENDERS_GOURD_ITEM`, `isBendersGourd`, `ensureBendersGourd`, the profile, scaling and carry rows.
+  - `types.ts`: `ensureBendersGourd` in `freshSave` and `migrateSave`.
+  - `game.ts`: the hooks, new `GAME_CLOCKS` and `RESUME_GAME_CLOCKS` entries, and `playerRuntime.gourdSlip`.
+  - `weapon-arts.ts`: `MAGIC_DAMAGE_SOURCES["benders-gourd"] = "own"`.
+  - `lattice-fields.ts`: `TOOL_FORMS["riptide-counter"]`.
+  - `progression.ts`: rows for the art, the awakened move and the gear.
+  - `constellation.ts`: the awakening text.
+  - `tool-sweep.ts`: Soaked foes freeze ×`soakedFreeze`.
+  - `main.ts`: the forge row and the charge buzz.
+- Tests: `tests/benders-gourd`, `gourd-parry`, `gourd-vortex`, `gourd-find`, `gourd-echo-clone`, `gourd-slipstream`, `gourd-gathered-breath`, `gourd-stress` and `gourd-balance` (each `.test.ts`), plus `tests/gourd-helpers.ts`.
+
+**BOUNDARY:** The save change is additive at schema 14. `save.bendersGourd` is `{ v, unlocked, forged, find }`, kept unknown fields, idempotent. Exact resume keeps the ward recharge, the vortex cooldown, Riptide, Slipstream's clock and its stacks. The live water is dropped on a reload, so a churning vortex ends without a clap.
+
+The find is version-pinned (`v1`). It is laid only on a section's first sight among sections not yet explored, as the last object. A section loads byte for byte the same with the shrine absent, waiting or taken.
+
+Balance (tests/gourd-balance.test.ts, level 15 Focus, matched relic gear, 30 fps):
+
+- taps are 1.027× the Quandrix Staff's taps;
+- the vortex from press to perfect clap on a single foe is 0.66× the gourd's taps;
+- held Tide Fists are 0.89× the gourd's taps.
+
+Gathered Breath never shortens the .12 s grace or the .5 s ward. It widens the parry and clap windows and brings the tiers sooner, down to the band's floor.
+
+Slipstream adds movement speed only. It is additive and capped at a 0.6 total bonus (the game had no global movement cap). At the cap she passes ordinary foes and elites, never bosses or the other heavy foes. World beasts already use their own contact rules, so Slipstream changes nothing there. Passing through does no damage and is not invulnerability.
+
+Everything is bounded: fixed pools for ripples (4), extra hands (4), the Echo queue (4), splashes (12), tide pools (3), up to 6 grabbed foes, 8 passed foes and 8 trail points. Nothing is allocated per frame.
+
+Not built yet:
+
+- the Close View model (Close View shows her hands free);
+- an inventory icon (the writing reads only at a large size; the sprite shows yellow marks in its place);
+- a third writing group.
+
 ## Release 1199 — The pixel scene engine (2026-12-08)
 
 Tim (2026-12-08), on the first test scene: "beautiful... that's what we need"; then: "let's put it in the game. I'm going to want to be able to dictate scenes to you." The engine is the foundation for the Watcher's arc scenes (narrative bible section 9) and for redrawing the Glimpses.

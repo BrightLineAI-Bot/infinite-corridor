@@ -9,6 +9,7 @@
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's awakening (2026-12-08)
 import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.ts";
 import { HAMMER_CLAP } from "./brawler-spells.ts"; // the awakened Hammerfall's clap (2026-11-14)
 import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.ts";
@@ -526,8 +527,10 @@ function awakenedToolText(item, sentence = false) {
 }
 // The Quandrix Staff's awakening is its own (quandrix-staff.ts QUANDRIX.slam): the held slam replaces the crescent. Every
 // other primary has its own move (weapon-arts.ts AWAKENED_ARTS, run by awakened-arts.ts), found by the weapon it belongs to.
+// The Bender's Gourd's awakening is its own too (benders-gourd.ts BENDERS_GOURD.crash): Tide Crash, run by its own press.
+const GOURD_AWAKE = Object.freeze({ name: "Tide Crash", text: `every ${BENDERS_GOURD.crash.every}rd fist is brought down by both hands, striking all within ${BENDERS_GOURD.crash.radius} tiles and leaving a tide pool that Soaks; Slipstream grows faster (+${Math.round(BENDERS_GOURD.slipstream.awakenedPer * 100)}% a stack)` });
 function awakenedMove(item) {
-  const key = weaponKey(item); for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
+  const key = weaponKey(item); if (key === "benders-gourd") return GOURD_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
 export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";
