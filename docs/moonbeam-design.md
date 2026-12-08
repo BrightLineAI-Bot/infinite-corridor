@@ -1,0 +1,143 @@
+# Moonbeam weapon design manifest
+
+Status: owner-approved design implemented as the r1207 candidate on `codex/moonbeam-design`. Focused runtime, actual-Game, save, acquisition, geometry and release-consistency checks pass locally; build passes. The initial full local run was stopped after a Windows symlink-permission failure and while new registry cardinalities were corrected. Exact GitHub CI, Preview and hosted visual acceptance remain pending. This is not a publication or a physical-phone performance claim; `AGENTS.md` still governs release authority.
+
+## Fixed identity and boundaries
+
+Moonbeam is a magic-primary weapon with smaller additive contributions from Might and Finesse. The provisional blend is full-weight Focus plus quarter-weight Might and quarter-weight Finesse; final curves and caps remain pending balance work. Every Moonbeam form deals primarily magic damage and uses this same blend unless a later approved tuning table explicitly divides a compound action. Focus must remain dominant rather than merely sharing an equal three-way scale.
+
+The unempowered weapon is a long, thin rapier with a wide pale hilt and modest reach comparable to the existing Salvage Blade. Its quick basic sequence is slash, slash, thrust. The existing Wayfarer carries it forward with the point angled up in the anatomical **right hand**. Front and rear inspection must establish the hand assignment; screen position or a renamed socket is not sufficient. Do not replace the Wayfarer, invent a new wielder, or add setting lore as part of this feature.
+
+Moonbeam has a base form and an empowered form. A full moon meter alone does not transform it. Transformation is checked when a hold reaches the full-charge threshold: the gauge must be full at that moment. A partial charge remains a base-form action. The transformation produces a cyan/teal jagged triangular greatblade. A black spine runs about 80% of the blade length, with the blade tip continuing beyond it, and white chevrons pattern the blade. The hilt must stay proportionate rather than becoming oversized.
+
+Empowerment grants ten accepted attack uses. Each accepted combo step or discrete accepted action spends one use, regardless of how many enemies it hits; a multi-target swing, beam, crescent, explosion or repeating contact does not spend once per victim. An accepted whiff spends one use. Refused input spends none; spawned follow-ups and passive copies spend no additional uses. The meter and remaining-use state survive equipment swaps and save/reload. Moonbeam being unequipped suspends its state: attacks with another weapon gain no Moonbeam damage, meter, Rephrase effect or use spending. Transformation consumes the filled meter. The tenth accepted action keeps its snapshotted empowered form until its lawful follow-ups finish, even though the remaining-use counter is zero; subsequent attacks return to the rapier.
+
+## Meter and transformation contract
+
+- Only confirmed hits made by base-form Moonbeam accrue moon meter. Whiffs cannot farm it.
+- Charged base-form hits contribute more than ordinary confirmed hits. Exact contribution values for normal, light, medium, counter and full-charge contacts are tuning data, not fixed here.
+- Confirmed hits on distinct enemies and separate authored flurry contacts can each fill the meter; the ten-use action-wide accounting is the empowered cost, not a cap on rapier meter gain. An auger has a separate cumulative per-enemy credit ledger: one normal credit, or at most 1.5 with Rephrase, despite repeated damage. Copies and reflected/passive derivatives never refill the meter. All ledgers remain bounded and deterministic.
+- Transformation is sampled exactly when the hold reaches its full-charge threshold, not when the press or hold is first admitted. An already-running auger or another lawful confirmed base-form hit may fill the gauge during the new charge and allow transformation when that threshold is subsequently reached. A partial hold never transforms.
+- Entering the base full counter stance locks that accepted action to the rapier. If its gauge fills after the counter stance has begun, it cannot flip into Moon Phase; the next eligible full charge may transform instead.
+- Swapping away, saving, pausing, reloading or resuming at a phase boundary must preserve the meter, empowered state, remaining uses and any lawful in-progress action without granting a second transformation or consumption.
+
+## Base-form actions
+
+### Basic sequence
+
+Three quick accepted inputs cycle slash → slash → thrust while the Wayfarer remains stationary, then repeat. The base sequence uses the ordinary primary-weapon reach scaling, including lawful reach modifiers, from its modest Salvage-like baseline. Each accepted step is one action for empowerment-use accounting if a saved or future transition makes that accounting relevant; contacts remain bounded independently of the number of enemies intersected.
+
+### Light hold
+
+Light charge performs a flurry and repositions in any current movement-stick direction, including forward. The reposition grants a brief 0.11-second invulnerability window. The accepted/committed direction and remaining invulnerability phase must survive exact resume without extending or replaying it. Repositioning uses the ordinary legal movement and body-collision contract rather than phasing through solid actors or geometry.
+
+### Medium hold
+
+Medium charge performs a short piercing thrust in the current movement-stick direction. With no movement input it falls back to the normal target aim. It grants no invulnerability. It uses collision-safe movement and piercing contact; exact distance, damage, timing and maximum credited targets remain tuning data.
+
+### Full hold while the moon meter is not full
+
+The Wayfarer holds the rapier overhead with its point down, creating a moderate pull. This stance has two approved outcomes:
+
+1. If a legal incoming attack enters the counter window, Moonbeam parries it, stuns that attack's source, performs a dodge into a thrust, and then releases a long bidirectional beam.
+2. If no attack is countered and the hold is released, the Wayfarer remains stationary for a flourish that produces a spiral, piercing auger. Its repeating damage may contact an enemy more than once, but that enemy grants moon-meter credit at most once for this action.
+
+The counter must identify and stun only the lawful source of the parried attack. Counter eligibility, invulnerability, stun duration, pull strength, beam dimensions, auger duration and tick rate remain pending tuning. Once this counter stance is entered, later meter gain cannot transform the current action.
+
+The rapier counter stance has a finite safe full-charge window. At its end the stance drops automatically and applies one substantial stamina charge; it does **not** enter a continuous drain and cannot be held indefinitely. If the one-time charge exhausts stamina, the stance still ends normally. The window duration and stamina amount are provisional tuning data. Paused or backgrounded logical time does not advance the window, and save/reload must preserve its elapsed logical phase rather than restarting it to farm indefinite guarding.
+
+The full stance and the no-hit auger remain stationary. Pulls and damage do not permit locomotion to drift the Wayfarer, and body collision remains active around the stationary body.
+
+Gathered Breath shortens all Moonbeam charge timing, including this finite counter window. Because that leaves less counter opportunity, it also raises the base rapier full counter and no-hit auger damage. It does not add damage to the empowered full spin, radial crescents, immediate medium dash or endpoint blast; their shorter charge time is the complete Gathered Breath benefit.
+
+## Empowered actions
+
+The greatblade's basic attacks are slower horizontal swings. Each launches a long-range piercing crescent; on reaching a wall, that crescent explodes. World impact must be resolved from bounded collision queries, and one crescent cannot create unbounded impacts or projectiles.
+
+- **Light hold:** the same any-direction reposition as rapier light, including forward, with the same brief 0.11-second invulnerability window; one overhead strike followed by one horizontal strike produces the crossed beams. The accepted light action spends one use for the entire authored sequence, not one per reposition, strike, beam, target or intersection.
+- **Medium hold:** a moderate pull begins during windup. Blade-tip contact may deal bounded repeating ticks during that windup. The Wayfarer then performs a collision-safe damaging dash in the current movement-stick direction, falling back to normal target aim when neutral, with a blue wake and an endpoint blast. It grants no invulnerability. The whole medium action spends one use.
+- **Full hold:** a one-second stationary spin applies a pull and releases radial crescents, then flows immediately into the medium dash and endpoint blast with no second windup. The whole full action spends one use.
+
+Exact swing speed, ranges, pull strengths, damage shares, tick cadence, projectile counts, wall-blast radius, dash distance and crescent lifetime are pending tuning. “Long-range” must not be implemented as an unbounded world ray.
+
+## Buffered charge and manual chaining
+
+Both forms allow the player to begin charging the **next** Moonbeam action while the current attack, authored sequence or dash is still playing. There is one finite buffered intent, never a queue: further presses cannot stack additional future attacks, dodges, dashes or invulnerability. Releasing the buffered hold records the tier selected by its lawful held duration. That selected action begins at the current action's first lawful recovery point, without truncating its owned contacts or follow-ups. This permits seamless manual chains but never automatic repeats.
+
+The buffered intent preserves its held/released phase, committed movement direction, target-aim fallback and selected tier across pause and exact reload. It must not replay the current action or duplicate a release after resume. Swapping away cancels the pending Moonbeam intent without spending meter or an empowered use, while the durable meter and uses continue to survive the swap. A buffered intent does not reserve the form in which it began charging: if the current action is the tenth empowered use, the current action and its lawful follow-ups finish empowered, then the buffered next action resolves at recovery as a base-form action. A refused or cancelled buffer grants no dodge, invulnerability, hit, meter or Rephrase copy.
+
+## Lattice passive: Rephrase
+
+**Rephrase** is the final passive name and supersedes the working names **Recycle** and **Post Phase**. UI, data and tests should use Rephrase; compatibility aliases are appropriate only if an implementation prototype has already persisted an older working name.
+
+Rephrase returns attenuated copies after the originating attack has travelled its outgoing distance. A returned copy is owned by its originating accepted Moonbeam action. It cannot recursively trigger Rephrase, add moon meter, spend another empowered use, or manufacture any other on-hit gauge credit.
+
+Approved returned forms are:
+
+- Base normal confirmed hits bank floating daggers, to a bank of three, then fire them as a volley. The precise release trigger if fewer than three are banked, and behavior when the weapon is swapped before release, remain design details to settle before implementation.
+- Base light returns two daggers.
+- Base medium returns three daggers.
+- A successful base counter returns six slender light-greatswords descending onto the target area.
+- The no-hit base full-release auger returns a longer, homing auger. Across all repeating outbound and returned contacts, one enemy may contribute at most 1.5 phase credit for that accepted action.
+- Empowered attacks return attenuated copies after their outgoing distance. Their exact attenuation, returned geometry and whether compound actions copy every authored component or a single bounded summary are pending design choices; they must not silently double the original at full strength.
+
+All spawned daggers, swords, beams, crescents, blasts, wakes and augers require explicit caps and deterministic ownership. Enemy work, active projectiles, repeated contacts and world-movement queries must remain bounded. Rephrase must coexist with existing form, tool, spell, Echo, clone and passive systems without taking their action ownership, copying their attacks, or allowing them to copy Moonbeam's spawned extras.
+
+All Moonbeam forms inherently build the existing **Encumbered** condition from landed hits and successful pulls. Whiffs and pulls that move or affect no legal target build none. Use the existing Encumbered ownership, cap, resistance and boss rules rather than creating a Moonbeam-only status. Repeating ticks and multi-target actions require explicit bounded per-enemy credit so one accepted action cannot inflate buildup through frame rate or overlap count.
+
+## HUD and player feedback
+
+Use a compact moon gauge presented as combat status and positioned so it does not cover a touch control. Before transformation it shows meter fill. Once empowered it shows the ten remaining accepted uses. It must communicate full-meter readiness separately from an already empowered state and must restore exactly after reload. The final iconography, labels, colors outside the approved cyan/teal weapon identity, accessibility treatment and compact/portrait placement remain a UI design pass.
+
+## Acquisition
+
+Moonbeam is found once per world at a rare shrine, then additional copies can be forged after the shrine weapon is successfully stored. The version-pinned shrine candidate uses its own deterministic hash stream, selects an unexplored section in the Manhattan ring from 32 through 48 sections, and appends a bounded shrine object only on the section's first sight. It must not regenerate or edit terrain, move existing objects, alter pinned ground, grant the item merely by loading, or replace an unavailable/previously seen destination with a mutation to that section. An unavailable destination advances through the bounded candidate sequence.
+
+Opening the shrine grants the base rare item exactly once and unlocks the recipe only after inventory storage succeeds. A full pack leaves the shrine waiting and grants nothing. Forged copies cost 12 cinder iron and 10 lumen dust, receive stable increasing forged IDs, and spend materials only after storage succeeds. This acquisition is not a new mandatory quest and adds no invented narrative beyond utility labels and directions.
+
+## Persistence and compatibility contract
+
+Any durable state is additive within save schema 14 and normalized through both fresh-save and migration paths. At minimum, the design anticipates a versioned Moonbeam record for meter, form, remaining uses, accepted-action ownership and any resume-critical phase data. Old saves must receive safe defaults. Unknown top-level and nested future fields must survive migration, import/export and exact resume. Malformed values must normalize conservatively without awarding meter, a transformation or extra uses.
+
+Pause, backgrounding, JSON round-trip and reload must preserve committed direction, accepted action, elapsed logical phase, already-credited enemies, projectile/return ownership, counter source and movement receipt where those values are still live. Resume must neither replay already-applied damage nor lose still-pending lawful damage. Death behavior, interrupted actions and cross-area/projectile restoration need an explicit implementation decision and tests before runtime work is called complete.
+
+## Pending design and balance decisions
+
+These are intentionally unresolved and must not be guessed during implementation:
+
+- Magic/Might/Finesse weights, stat curves, caps, upgrade interaction and buff/debuff order;
+- damage, poise/stun, charge thresholds, counter safe-window/one-time stamina cost, Gathered Breath counter/auger compensation, Encumbered buildup, meter contributions, use-reset lifecycle and all timing/range/pull/projectile caps;
+- exact Rephrase dagger-bank release behavior, empowered-copy summaries and attenuation;
+- interaction details for Echo, clones, death, action interruption, area transitions and buffs where the existing system does not already dictate a single result;
+- final HUD placement across phone layouts, reduced-motion/flash treatment, audio and accessibility feedback;
+- final collision responses at thin walls, corners, ceilings, doors, ramps, moving bodies and dense enemy groups.
+
+## Staged implementation plan
+
+1. **Data and save contract:** add balance tables and versioned schema-14 normalization; prove defaults, unknown-field retention and round trips before connecting combat.
+2. **Base weapon and presentation:** add right-handed rapier carry, slash/slash/thrust, charge admission and bounded base action receipts without transformation or Rephrase.
+3. **Moon meter and transformation:** add confirmed-hit accrual, full-meter/full-hold gate, persisted form and ten-use accounting.
+4. **Empowered action set:** add greatblade geometry, swings, crescents, collision-safe movement, pulls and bounded impacts.
+5. **Rephrase:** add nonrecursive ownership, base returns and the approved 1.5 phase-credit cap, then empowered attenuated returns.
+6. **HUD and Proving Ground exposure:** add compact touch-safe status and isolated fixtures for every action, interrupt and resume phase.
+7. **Integration and acceptance:** run full regression, build, exact Preview and hosted/device checks. Balance and physical-phone performance require measured evidence; automated tests alone do not close them.
+
+No stage may be described as delivered solely because this manifest exists or because an earlier stage's source checks pass.
+
+## Acceptance matrix
+
+| Area | Required evidence before completion |
+| --- | --- |
+| Save schema 14 | Fresh save, every supported migration, JSON round-trip, malformed normalization, unknown top-level and nested field preservation, and pause/reload at every live action phase. |
+| Full resume | Resume before contact, after partial repeating contact, during pull, counter safe window and its one-time stamina charge, either light's 0.11-second invulnerability phase, dodge/thrust, beam/auger, transformation threshold, dash, wake/blast, a held or released buffered intent and Rephrase return without duplicate or missing effects. Pause freezes the window; reload cannot reset it, extend invulnerability, reapply its one-time cost or duplicate the buffered release. |
+| Proving Ground | Isolated fixtures for base and empowered normal/light/medium/full actions, legal and refused counter, no-hit release, meter threshold, all ten uses, swap-away/off-weapon actions and Rephrase forms. Scratch storage must remain isolated from journeys. |
+| Movement and body blocking | Base normals, the full stance and no-hit auger remain stationary. Both light repositions accept every stick direction including forward and grant exactly 0.11 seconds of invulnerability. Both medium movements use current stick direction or normal target aim when neutral and grant no invulnerability. Repositioning, counter movement and empowered dashes respect actual solid-body collision plus walls, doors, corners, elevation and endpoint recovery; no tunnelling, embedding or body-block bypass. |
+| Counter stamina | The finite safe full-charge window auto-drops the stance and applies one substantial stamina charge exactly once, never a continuous drain. Verify provisional window/cost data, exhaustion, pause/background freeze and exact reload continuity. |
+| Meter and uses | Confirmed base hits on distinct enemies and separate authored flurry contacts accrue; charged hits accrue more; whiffs and extras accrue none. Exercise gauge fill before press, during charge from an existing auger, immediately before the full threshold, and after counter-stance entry: only a full gauge sampled at the threshold transforms, and an entered counter stance cannot flip. Each empowered accepted action spends once regardless of targets/ticks; swap/reload preserves exact values. |
+| Buffered chaining | In both forms, begin the next hold during every current attack/sequence/dash, release at each tier, and prove exactly one intent starts at lawful recovery. Cover hold/release across reload, buffer cancellation on weapon swap, body-blocked movement, refusal with an occupied buffer, no stacked dodge/invulnerability, and the tenth-use transition where the current follow-ups finish empowered but the buffered next action starts in base form. |
+| Echo and clones | Moonbeam Echo/clone copies retain captured damage and presentation but generate no meter, uses or further copies; attacks belonging to other weapons, tools, spells and forms receive no Moonbeam benefits. Spawned extras cannot be echoed, cloned or rephrased recursively. |
+| Death and interruption | Test death and every higher-priority interruption at each committed phase, including a pending counter and return. Adopt and document one exact rule for surviving/cancelling state without duplication. |
+| Buffs and scaling | Table-driven Magic-primary plus lesser Might/Finesse contribution, upgrade and buff ordering, caps and negative/malformed values; measured comparison against existing weapons before final tuning. |
+| Gathered Breath and Encumbered | Gathered Breath shortens every charge and the counter window, boosts only the base full counter/auger compensation, and adds no empowered-full damage. Every form's landed hits and successful pulls build existing Encumbered within its ordinary ownership/cap/resistance rules; whiffs do not. |
+| Geometry and ownership | Right-hand carry from front/rear, rapier and greatblade silhouettes, 80% black spine, white chevrons, proportionate hilt, wall impacts, piercing limits, counter-source identity and per-enemy repeat-credit ledger. |
+| Bounds and performance | Maximum concurrent enemies, projectiles, returned copies, repeated contacts and world queries asserted under dense combat. Measure desktop and physical-phone frame rate, frame pacing, thermals and touch-control clearance at supported quality tiers; include reduced motion and background/resume. |

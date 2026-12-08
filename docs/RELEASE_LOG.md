@@ -21,6 +21,7 @@ Main is at r1206 (#878); production serves `r1206-1292b1c016c4` (Publish run 480
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1207 | Codex | codex/moonbeam-design | Moonbeam weapon: rapier/Moon Phase, buffered tiered charges, Rephrase, persistent resources and rare shrine/forge | In preparation from freshly fetched r1206 main ba80f7718; 77 focused checks and local build pass; corrected source reviewed without remaining blockers. Initial local full run stopped after Windows symlink permission failure and registry corrections. Exact GitHub CI, Preview and hosted visual acceptance pending. Not published. |
 | 1206 | Claude | claude/gourd-waves-2 / #878 | Bender's Gourd: the ward and whirlpool waves as one body; the whirlpool collapses inward and bursts | Merged (#878); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
 | 1205 | Claude | claude/gourd-waves / #877 | Bender's Gourd: wave-crest ward and vortex, new water hands, echo hands, Slipstream wake | Merged (#877); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
 | 1204 | Claude | claude/gourd-water-3d / #876 | Bender's Gourd: real 3D water in Close View, ward ring, Slipstream wake, grey square removed | Merged (#876); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |

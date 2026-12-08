@@ -530,7 +530,7 @@ function awakenedToolText(item, sentence = false) {
 // The Bender's Gourd's awakening is its own too (benders-gourd.ts BENDERS_GOURD.crash): Tide Crash, run by its own press.
 const GOURD_AWAKE = Object.freeze({ name: "Tide Crash", text: `every ${BENDERS_GOURD.crash.every}rd fist is brought down by both hands, striking all within ${BENDERS_GOURD.crash.radius} tiles and leaving a tide pool that Soaks; Slipstream grows faster (+${Math.round(BENDERS_GOURD.slipstream.awakenedPer * 100)}% a stack)` });
 function awakenedMove(item) {
-  const key = weaponKey(item); if (key === "benders-gourd") return GOURD_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
+  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moon Phase", text: "fill the moon with landed rapier attacks, then fully charge to transform for ten attack uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
 export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";

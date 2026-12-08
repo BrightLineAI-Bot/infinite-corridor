@@ -13,6 +13,8 @@ const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // `grip`: 'one' one-handed, 'rifle' trigger hand plus a support hand under the barrel while
 // firing, 'pike' the existing two-handed polearm frame.
 export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
+  moonbeam: Object.freeze({ hand: 'right', scale: 1, grip: 'one' }),
+  moonphase: Object.freeze({ hand: 'right', scale: 1, grip: 'one' }),
   melee: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   ascetic: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   atlas: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Atlas Stone (2026-12-03): nothing in hand, no mesh; the stone rolls behind her (atlas-stone.ts) // the Ascetic's Headdress (2026-11-30): nothing in hand, no mesh; listed so every primary has a held entry (the grip is the one an unlisted kind already got)
