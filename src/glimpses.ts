@@ -12,7 +12,9 @@ export const GLIMPSES = {
   lanternFaceted: { name: "The Lantern, Faceted", human: .55, seconds: 12, eyes: "compound", reduced: [.2, .6, .92] },
   theRule: { name: "The Rule", human: 0, seconds: 13, eyes: "none", reduced: [.25, .6, .95] },
   // Release 199: the first batch of the full suite.
-  theSky: { name: "The Sky", human: .95, seconds: 15, eyes: "two", reduced: [.2, .45, .75] },
+  // 2026-12-08 (Tim: "put it in the game"): `pixel` names the PIXEL_SEQUENCES entry that draws this Glimpse with the pixel
+  // engine (pixel-scenes.ts, pixel-story.ts); Glimpses without it keep their painted renderer (glimpse-render.ts).
+  theSky: { name: "The Sky", human: .95, seconds: 15, eyes: "two", reduced: [.2, .45, .75], pixel: "glimpseSky" },
   rainAtWindow: { name: "Rain at the Window", human: 1, seconds: 14, eyes: "two", reduced: [.2, .59, .85] },
   underTheIce: { name: "Under the Ice", human: .45, seconds: 13, eyes: "two", reduced: [.2, .6, .75] },
   theSpheres: { name: "The Spheres", human: .1, seconds: 14, eyes: "none", reduced: [.2, .5, .9] },

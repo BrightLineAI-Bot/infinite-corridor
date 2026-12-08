@@ -8,6 +8,7 @@ import { SCENES } from "./glimpse-scenes.ts";
 import { HORROR } from "./glimpse-horror.ts";
 import { LEGEND } from "./glimpse-legend.ts";
 import { paintHand } from "./glimpse-hand.ts";
+import { startPixelGlimpse } from "./pixel-story.ts";
 
 // ------------------------------------------------------------------ The Wagon at Dusk
 // You sit on a wagon bench; your worn hands hold the reins. The road unrolls through birches toward a setting sun, a
@@ -393,6 +394,7 @@ export function drawGlimpse(ctx, id, t, w, h, state) {
 // into one another. Returns { stop() }.
 export function startGlimpse(canvas, id, { reduceMotion = false, quality = "balanced", onEnd = () => {}, now = () => performance.now(), frame = (cb) => requestAnimationFrame(cb) } = {}) {
   const def = GLIMPSES[id]; if (!def) { onEnd(); return { stop() {} }; }
+  if (def.pixel) return startPixelGlimpse(canvas, def.pixel, { reduceMotion, onEnd, frame }); // drawn by the pixel engine (2026-12-08)
   const scale = Math.min(quality === "low" ? 1 : 2, globalThis.devicePixelRatio || 1);
   const w = Math.round((canvas.clientWidth || innerWidth) * scale), h = Math.round((canvas.clientHeight || innerHeight) * scale);
   canvas.width = w; canvas.height = h;
