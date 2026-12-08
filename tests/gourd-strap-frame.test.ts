@@ -21,6 +21,7 @@ function recorder() {
     if (k === 'clip') return (rule: string) => clips.push({ rule, rects: subRects.slice() });
     if (k === 'strokeRect') return (...a: number[]) => rects.push({ color: t.strokeStyle, a });
     if (k === 'fillRect') return (...a: number[]) => fills.push({ color: t.fillStyle, alpha: t.globalAlpha, a });
+    if (k === 'fill') return () => fills.push({ color: t.fillStyle, alpha: t.globalAlpha, a: [], pts: pts.slice() });
     return () => {};
   }, set: (t, k, v) => { t[k] = v; return true; } });
   return { ctx, paths, clips, rects, fills };
@@ -51,13 +52,18 @@ test('in every facing the sling is drawn on the torso, below its top, and clippe
   }
 });
 
-test('a frame round each writing group: an outline when large; at sprite size a faint box or nothing', () => {
-  const big = recorder(); drawGourdBack(big.ctx, 300, 300, 330, 'down', 'back', true);
-  const frames = big.rects.filter((r) => r.color === C.mark); assert.equal(frames.length, GOURD_LOOK.writing.length, 'one outline a group');
-  for (const [i, w] of GOURD_LOOK.writing.entries()) { const [, , len, wid] = frames[i].a, k = w.size * 330, p = k * GOURD_LOOK.frame.pad;
-    assert.ok(Math.abs(len - (w.text.length * k + 2 * p)) < 1e-6 && Math.abs(wid - (k + 2 * p)) < 1e-6, `${w.text.join('')}: the column and its padding`); }
+test('a frame round each writing group, slanted with its column (溺れ神 by its tilt, 通路 upright) and wrapped round the lobe: an outline when large; at sprite size a faint box or nothing', () => {
+  // the frame is a closed path of 4 x paint.segs pieces in gourdBody's own frame (x along the gourd toward the spout, y the characters' right)
+  const big = recorder(), m = GOURD_LOOK.paint.segs; drawGourdBack(big.ctx, 300, 300, 330, 'down', 'back', true);
+  const frames = big.paths.filter((q: any) => q.color === C.mark && q.pts.length === 4 * m + 1); assert.equal(frames.length, GOURD_LOOK.writing.length, 'one outline a group');
+  for (const [i, w] of GOURD_LOOK.writing.entries()) { const P = frames[i].pts, k = w.size * 330, p = k * GOURD_LOOK.frame.pad, len = w.text.length * k + 2 * p, wid = k + 2 * p;
+    let per = 0; for (let j = 1; j < P.length; j++) per += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]);
+    assert.ok(per <= 2 * (len + wid) + 1e-6 && per > .85 * 2 * (len + wid), `${w.text.join('')}: the column and its padding, a little narrowed by the wrap (${per.toFixed(1)} of ${(2 * (len + wid)).toFixed(1)})`);
+    const side = Math.atan2(P[m][1] - P[0][1], P[m][0] - P[0][0]) * 180 / Math.PI; // its first long side runs up the column
+    assert.ok(Math.abs(side - w.tilt) < 8, `${w.text.join('')}: the frame slanted ${side.toFixed(1)}° with its column (tilt ${w.tilt}°)`); }
   const small = recorder(); drawGourdBack(small.ctx, 300, 300, 48, 'down', 'back', true);
-  assert.equal(small.rects.filter((r) => r.color === C.mark).length, 0, 'no outline at sprite size');
+  assert.equal(small.paths.filter((q: any) => q.color === C.mark && q.pts.length === 4 * m + 1).length, 0, 'no outline at sprite size');
+  assert.ok(small.fills.some((q) => q.color === C.mark), 'a faint box behind the large group\'s marks');
   for (const f of small.fills.filter((q) => q.color === C.mark)) assert.ok(f.alpha <= GOURD_LOOK.frame.faint + 1e-9, 'only faint');
   const tiny = recorder(); drawGourdBack(tiny.ctx, 300, 300, 24, 'down', 'back', true); assert.equal(tiny.fills.filter((q) => q.color === C.mark).length, 0, 'left out when tiny');
   assert.ok(Object.isFrozen(GOURD_LOOK.frame) && GOURD_LOOK.frame.pad > 0 && GOURD_LOOK.frame.line > 0);
