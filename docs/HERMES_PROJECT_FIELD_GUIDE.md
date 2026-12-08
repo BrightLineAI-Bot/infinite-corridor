@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Bender's Gourd: the writing painted on
+## Release 1202 — Bender's Gourd: the writing painted on
 
 Tim (2026-12-08, after r1201) said the Close View writing looked like a sign floating off the gourd; it should be painted onto each lobe's round surface. He also set 溺れ神 on a slant across the big lobe: 45° clockwise from the gourd's long axis (allowed 40–65°), seen with the gourd upright and the spout up. It reads from its upper-right end down, 溺 → れ → 神, and tilts with the gourd when worn. 通路 stays upright.
 
