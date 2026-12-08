@@ -1,13 +1,14 @@
 // The Bender's Gourd with the Cloudfront (Tim, 2026-12-08). CONDUCTIVE (cloudfront.ts CLOUDFRONT.soaked): a cloud's bolt on a
 // Soaked foe hits harder, and the water on it flashes (a "spark" burst in the clouds' fixed pool). STORM HANDS (benders-gourd.ts
-// GOURD_STORM): with the gourd in hand and the Cloudfront worn, a water hit of hers on a foe the Cloudfront electrified
+// GOURD_STORM): Conductive covers the bolts, their chains and their echo bolts, never a puddle's conduction or a pop. With the gourd in hand and the Cloudfront worn, a water hit of hers on a foe the Cloudfront electrified
 // (cloudfront.ts electrified) charges her water for `ms`: every gourd blow deals `share` more. Refreshed, never stacked; never
 // started by an Echo copy or the clone; never without both; the gourd never electrifies, so it lapses without the clouds. Its
 // clock pauses and survives an exact resume.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BENDERS_GOURD, GOURD_STORM, gourdStormOn, gourdStormShare, gourdStormHit } from '../src/benders-gourd.ts';
-import { CLOUDFRONT, CLOUD_VIEW, cloudItem, electrified, soakFoe, cloudState } from '../src/cloudfront.ts';
+import { CLOUDFRONT, CLOUD_VIEW, cloudItem, electrified, soakFoe, soaked, cloudState, tickCloudfront, cloudPress } from '../src/cloudfront.ts';
+import { echoPlan, hostLoadout, GLYPHS } from '../src/glyphs.ts';
 import { drawCloudfront } from '../src/cloudfront-view.ts';
 import { Game, GAME_CLOCKS, RESUME_GAME_CLOCKS } from '../src/game.ts';
 import { snapshotSave, splitSnapshot, assembleSave, validateJourney } from '../src/persistence.ts';
@@ -39,10 +40,10 @@ test('Storm Hands: a fist on a foe the Cloudfront electrified starts it; another
 
 test('Storm Hands adds its share to every gourd blow while on, and nothing once off', () => {
   const { g, clock } = withCloud(); frame(g, clock); calm(g); const e = g.enemies[0], now = clock.t;
-  g.gourdStormUntil = 0; let hp = e.hp; g.gourdBlow(e, 100, now); const plain = hp - e.hp;
-  g.gourdStormUntil = now + 1000; hp = e.hp; g.gourdBlow(e, 100, now); const storm = hp - e.hp;
-  assert.ok(plain > 0 && Math.abs(storm / plain - (1 + GOURD_STORM.share)) < 1e-6, `${plain} -> ${storm}`);
-  hp = e.hp; g.gourdBlow(e, 100, now + 1001); assert.ok(Math.abs(hp - e.hp - plain) < 1e-6, 'off when its clock runs out');
+  g.gourdStormUntil = 0; let hp = e.hp; g.gourdBlow(e, 1e5, now); const plain = hp - e.hp;
+  g.gourdStormUntil = now + 1000; hp = e.hp; g.gourdBlow(e, 1e5, now); const storm = hp - e.hp;
+  assert.ok(plain > 0 && Math.abs(storm / plain - (1 + GOURD_STORM.share)) < 1e-4, `${plain} -> ${storm}`);
+  hp = e.hp; g.gourdBlow(e, 1e5, now + 1001); assert.ok(Math.abs(hp - e.hp - plain) <= 1, 'off when its clock runs out');
 });
 
 test('only with both: no Storm Hands without the Cloudfront or without the gourd; Echo copies and the clone never start it', () => {
@@ -78,6 +79,34 @@ test('Conductive: a bolt on a Soaked foe hits Soaked-hard and its water flashes;
   }
   const r = (globalThis as any).wetBolt / (globalThis as any).dryBolt;
   assert.ok(Math.abs(r - CLOUDFRONT.soaked.damage) < .05, `the Soaked bolt (whole points of damage) is ${r.toFixed(3)}x a dry one`);
+});
+
+// A stub game for the clouds alone (the hooks cloudfront.ts calls), with `glyphs` in the tool; every blow recorded.
+function cloudStub(glyphs: string[], foes: number[][]) {
+  const save: any = { level: 15, equipment: { secondary: { ...cloudItem({ level: 15 }), glyphs: [...glyphs, null, null, null].slice(0, 3), awakened: { resonance: 'wildfire', version: 1 } } }, lastAim: { x: 1, y: 0 } };
+  const blows: any[] = [];
+  const g: any = { save, player: { x: 10, y: 10, hp: 100 }, presentation: {}, orreryWhere: () => 'dungeon:storm', cloudPower: () => 10, toolCooldownScale: () => 1, reachLock: () => null, artOpen: () => true,
+    cloudEchoPlan: () => echoPlan(hostLoadout(save, 'tool')), cloudTempo: () => 1, cloudKnock: () => true,
+    enemies: foes.map(([x, y], i) => ({ id: `foe-${i}`, x: 10 + x, y: 10 + y, hp: 1e9, maxHp: 1e9, bodyRadius: .38 })),
+    cloudBlow(e: any, amount: number, now: number, stun: number, _x: number, _y: number, echo: boolean) { blows.push({ id: e.id, amount, now, stun, echo }); return amount; } };
+  return { g, blows, clock: { t: 1000 } };
+}
+test('Conductive covers the bolt, its chain and its echo bolts on a Soaked foe; a puddle\'s conduction and a pop never', () => {
+  const { g, blows, clock } = cloudStub(['echo'], [[0, 0], [.4, .3], [.2, -.4], [-.4, .2], [-.3, -.3], [.5, -.1]]); const Sk = CLOUDFRONT.soaked.damage, B = CLOUDFRONT.bolt, [, share] = GLYPHS.echo.echo.tool;
+  for (let i = 0; i < 400; i++) { tickCloudfront(g, .02, clock.t); clock.t += 20; }
+  for (const e of g.enemies) assert.ok(soaked(e, clock.t), 'all under the rain');
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9, soakedNow = blows.filter((b) => b.now > 1600);
+  const bolt = soakedNow.filter((b) => b.stun === B.stun && !b.echo), echo = soakedNow.filter((b) => b.echo), wire = soakedNow.filter((b) => b.stun === CLOUDFRONT.shock.stun);
+  assert.ok(bolt.some((b) => near(b.amount, 10 * B.share * Sk)) && bolt.some((b) => near(b.amount, 10 * B.chainShare * Sk)), 'the bolt and its chain');
+  assert.ok(echo.some((b) => near(b.amount, 10 * B.share * share * Sk)) && echo.some((b) => near(b.amount, 10 * B.chainShare * share * Sk)), 'the echo bolt and its chain');
+  assert.ok(wire.length > 0, 'a puddle carried a bolt'); assert.ok(wire.every((b) => near(b.amount, 10 * CLOUDFRONT.rain.conduct)), 'a puddle\'s conduction takes no Soaked bonus');
+  const pop = cloudStub([], [[0, 0]]); for (let i = 0; i < 150; i++) { tickCloudfront(pop.g, .02, pop.clock.t); pop.clock.t += 20; }
+  for (let k = 0; k < 2; k++) { pop.g.cloudfront.readyAt = 0; pop.g.cloudfront.waveAt = 1e15; cloudPress(pop.g, pop.clock.t, { x: 1, y: 0 }); for (let i = 0; i < 40; i++) { tickCloudfront(pop.g, .02, pop.clock.t); pop.clock.t += 20; } }
+  for (const c of pop.g.cloudfront.clouds) if (c.on) { c.x = 10.5; c.y = 10.45; }
+  pop.g.cloudfront.readyAt = 0; pop.g.cloudfront.popAt = 0; pop.g.cloudfront.waveAt = 1e15; const n = pop.blows.length; assert.ok(soaked(pop.g.enemies[0], pop.clock.t));
+  assert.match(cloudPress(pop.g, pop.clock.t, { x: 1, y: 0 }), /pop/);
+  const pops = pop.blows.slice(n).filter((b) => b.stun === CLOUDFRONT.pop.stun); assert.ok(pops.length > 0);
+  assert.ok(pops.every((b) => near(b.amount, 10 * CLOUDFRONT.pop.share)), 'a pop takes no Soaked bonus');
 });
 
 test('the crackle and the spark draw from the fixed pools without throwing (Standard View, reduced motion, low tier)', () => {

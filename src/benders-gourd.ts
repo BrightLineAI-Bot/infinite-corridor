@@ -112,7 +112,7 @@ const G = BENDERS_GOURD;
 // game.gourdStormUntil (GAME_CLOCKS and RESUME_GAME_CLOCKS). `look`: the crackle on the water fists (cloudfront-view.ts draws it):
 // `arcs` jagged arcs a fist, `r` tiles round it, `jags` points each, re-struck `rate` times a second.
 // The Cloudfront's side of the pair is Conductive (cloudfront.ts CLOUDFRONT.soaked). Balance: tests/gourd-cloudfront-balance.test.ts.
-export const GOURD_STORM = Object.freeze({ ms: 5000, share: .2,
+export const GOURD_STORM = Object.freeze({ ms: 5000, share: .25, // .25: Tim, 2026-12-08 (the measured .2 raised)
   look: Object.freeze({ arcs: 3, r: .42, jags: 4, rate: 14, core: "#f2fbff", glow: "#8fd3ff", width: .035, alpha: .85 }) });
 
 // ---------------------------------------------------------------- pure rules

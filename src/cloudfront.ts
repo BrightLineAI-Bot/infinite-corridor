@@ -27,8 +27,9 @@
 // Afterimage full strength). An echo bolt is the bolt again at its share: it chains, Shocks and (Volatile) bursts as the bolt
 // does, but conducts through no puddle. If its foe or its cloud is gone by then, it fizzles. Pops, puddles and waves never echo.
 // Only an echo bolt (and its chain) is an Echo strike for the glyphs' resonances (Ember Choir, Requiem, Starfall: glyphs.ts
-// ctx.echo); the bolt, its chain, puddles, pops and the wave are not (Tim, 2026-12-04, fixes). An echo bolt takes no Soaked
-// damage bonus (`echo.soaked` false), though it still chains Soaked's longer reach.
+// ctx.echo); the bolt, its chain, puddles, pops and the wave are not (Tim, 2026-12-04, fixes). An echo bolt takes the Soaked
+// damage bonus as the bolt does (`echo.soaked` true: Tim, 2026-12-08, Conductive; it was false from 2026-12-04) and chains
+// Soaked's longer reach.
 // THE STRIKE TEMPO (CLOUDFRONT.tempo; Tim, 2026-12-04, fixes): Swift in the tool makes the clouds strike more often: a cloud's
 // whole strike cycle (the wait between its bolts `cloud.every`, its `linger` over the foe, and the times of its dart and its
 // drift home) scales by the tool cooldown multiple of each glyph in `tempo.glyphs` (glyphs.ts GLYPHS.swift.mods.tool.cooldown,
@@ -90,9 +91,10 @@ export const CLOUDFRONT = Object.freeze({
   // two); `chain` whether an echo bolt chains on as the bolt does (true: every tool's echo is the whole shot again at its share);
   // `conduct` whether it carries through puddles (false: puddle blows are never echoed). The pending echoes are a fixed pool
   // (`pools.echoes`, the soonest due replaced when full), dropped on save as every tool's pending Echo copies are.
-  // `soaked` whether an echo bolt takes the Soaked damage multiple (false: Tim, 2026-12-04, fixes; Soaked's longer chain reach
+  // `soaked` whether an echo bolt takes the Soaked damage multiple (true: Tim, 2026-12-08, Conductive covers the bolts, their
+  // chains and their echo bolts; false from 2026-12-04 until then; Soaked's longer chain reach
   // still applies). Only echo bolts are Echo strikes for the glyphs (game.ts cloudBlow's `echo`).
-  echo: Object.freeze({ max: 2, chain: true, conduct: false, soaked: false }),
+  echo: Object.freeze({ max: 2, chain: true, conduct: false, soaked: true }),
   // THE STRIKE TEMPO (Tim, 2026-12-04, fixes): a cloud's strike cycle (`cloud.every`, `linger`, the dart's and drift's times) x
   // the tool cooldown multiple (glyphs.ts GLYPHS[id].mods.tool.cooldown) of each of `glyphs` in the tool (Swift: .75 each), never
   // below `min`. Heavy's slower cooldown is not among them: it slows only the presses, as before. (Scaling `every` alone left
@@ -101,8 +103,8 @@ export const CLOUDFRONT = Object.freeze({
   rain: Object.freeze({ radius: 1.35, tick: .2, soak: 2.5, every: .55, life: 4.5, puddle: .55, conduct: .22, scatter: .85 }),
   // CONDUCTIVE (Tim, 2026-12-08, the Bender's Gourd with the Cloudfront): Soaked already made a bolt (and its chain) hit harder;
   // `damage` was 1.35 before the gourd's synergy and is raised rather than stacked with a second rule. Soaked comes from the
-  // awakened rain and wave, the gourd's vortex and its Tide Crash pools (benders-gourd.ts, through soakFoe). An echo bolt never
-  // takes it (`echo.soaked`). tests/gourd-cloudfront-balance.test.ts holds the pair in the top band.
+  // awakened rain and wave, the gourd's vortex and its Tide Crash pools (benders-gourd.ts, through soakFoe). It covers the bolts,
+  // their chains and their echo bolts (`echo.soaked`, Tim 2026-12-08); a puddle's conduction and a pop never take it. tests/gourd-cloudfront-balance.test.ts holds the pair in the top band.
   soaked: Object.freeze({ damage: 1.5, range: 1.6 }),
   // ELECTRIFIED (Tim, 2026-12-08): every foe a cloud's lightning strikes (a bolt, its chain, a puddle's conduction, a pop) is
   // electrified for `life` s. Unlike Shock it is not taken by the next hit: it is only read (the Bender's Gourd's Storm Hands,
@@ -304,7 +306,7 @@ export const cloudProc = (game, e, now) => pulseGate(game?.cloudfront, CLOUDFRON
 // ---------------------------------------------------------------- the bolt
 // The bolt of cloud `c` on foe `e`: the strike, the chain (Soaked: farther and harder), Shock, the puddles' conduction; with Echo
 // glyphs in the tool, its echo bolts queued (CLOUDFRONT.echo). `echo`: the share of an echo bolt (0: the bolt itself); an echo
-// bolt's blows alone are Echo strikes, and it takes no Soaked damage bonus (`echo.soaked`).
+// bolt's blows alone are Echo strikes; it takes the Soaked damage bonus as the bolt does (`echo.soaked`).
 function strike(game, K, c, e, now, echo = 0) {
   const B = CLOUDFRONT.bolt, Sk = CLOUDFRONT.soaked, E = CLOUDFRONT.echo, scale = echo > 0 ? echo : 1, power = powerOf(game, now) * scale, P = K.picks; for (let i = 0; i < P.length; i++) P[i] = null;
   let n = 0, cur = e; P[n++] = e;
