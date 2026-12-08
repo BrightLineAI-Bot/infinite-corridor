@@ -1826,8 +1826,8 @@ function playTheatre(entry){
   hint.className="glimpse-hint shown";hint.textContent=entry.kind==="scene"?"Tap to close":"Tap to skip";root.append(canvas,hint);document.body.append(root);fitCanvas(canvas);
   let player=null;
   const onHide=()=>{if(document.hidden)close()};
-  const close=()=>{if(!theatreRun)return;theatreRun=null;document.removeEventListener("visibilitychange",onHide);player?.stop();root.remove();openOptions()};
-  theatreRun={entry,close};document.addEventListener("visibilitychange",onHide);
+  const close=()=>{if(!theatreRun)return;theatreRun=null;document.removeEventListener('visibilitychange',onHide);player?.stop();root.remove();openOptions()};
+  theatreRun={entry,close};document.addEventListener('visibilitychange',onHide);
   player=playTheatreEntry(canvas,entry,{reduceMotion:!!(settings.reduceMotion||settings.safeMode),onEnd:close});
   root.onclick=()=>{if(performance.now()-started>400)player.skip()};
 }

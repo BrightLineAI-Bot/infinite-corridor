@@ -168,7 +168,7 @@ test('the game wires the engine in: story canvas from tickScene, clean stop, The
   assert.match(main, /if \(glimpseRun \|\| theatreRun\) \{ game\.setPaused\(true, now\); return; \}/);
   assert.match(main, /<strong>Scene Theatre<\/strong>/);
   assert.match(main, /for\(const entry of theatreEntries\(\)\)/);
-  assert.match(main, /document\.addEventListener\("visibilitychange",onHide\)/, 'the Theatre closes in the background');
+  assert.match(main, /document\.addEventListener\('visibilitychange',onHide\)/, 'the Theatre closes in the background');
   assert.doesNotMatch(main.slice(main.indexOf('function playTheatre'), main.indexOf('// The Arcana')), /witnessGlimpse|commitScene|journal\.push|facts\[/, 'the Theatre records nothing');
   assert.match(render, /if \(def\.pixel\) return startPixelGlimpse/);
   for (const m of ['pixel-scene', 'pixel-figures', 'pixel-compose', 'pixel-scenes', 'pixel-story']) {
