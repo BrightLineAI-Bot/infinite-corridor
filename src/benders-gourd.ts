@@ -156,7 +156,7 @@ export function gourdState(game) {
     where: "", seq: 0, hand: 1, taps: 0, lastFoe: null, lastAt: -Infinity, owed: 0, owedDx: 1, owedDy: 0, budget: G.vortex.pulse.burst, procAt: new WeakMap(), cue: 0,
     press: { on: false, released: false, held: 0, action: "", dx: 1, dy: 0, ward: false, tier: 0, vortex: false, spent: false, dragged: false, ddx: 0, ddy: 0, dk: 0 },
     vortex: { on: false, x: 0, y: 0, ax: 1, ay: 0, age: 0, tick: 0, power: 0, n: 0, grab: Array.from({ length: G.vortex.maxPull }, () => null) },
-    clap: { life: 0, x: 0, y: 0, ax: 1, ay: 0, neg: 0, pos: 0, kind: "", echo: false },
+    clap: { life: 0, x: 0, y: 0, ax: 1, ay: 0, neg: 0, pos: 0, kind: "", echo: false, vortex: false }, // vortex: it ends a vortex (drawing only: the whirlpool collapses and bursts with it)
     tide: { life: 0, x: 0, y: 0, ax: 1, ay: 0, r: 0, punch: false },
     ripples: Array.from({ length: G.pools.ripples }, newRipple),
     extras: Array.from({ length: G.pools.extras }, newRipple), // echo and clone fists (their own pool)
@@ -430,14 +430,14 @@ function clapAt(game, now, x, y, ax, ay, amount, w, echo = false) {
       if (blow(game, e, amount, now, anchoredStun(e, C.stun, C.anchoredStun), x, y, o) > 0) landed++;
     }
   } finally { PERFECT.rr = 0; }
-  const fx = K.clap; fx.life = C.life; fx.x = x; fx.y = y; fx.ax = ax; fx.ay = ay; fx.neg = neg; fx.pos = pos; fx.kind = w; fx.echo = echo;
+  const fx = K.clap; fx.life = C.life; fx.x = x; fx.y = y; fx.ax = ax; fx.ay = ay; fx.neg = neg; fx.pos = pos; fx.kind = w; fx.echo = echo; fx.vortex = false;
   if (landed && !echo) slipHit(game, now);
   return landed;
 }
 function clapVortex(game, now, auto) {
   const K = game.gourd, V = K.vortex; if (!V.on) return;
   const w = clapWindow(V.age, widenOf(game), auto), amount = V.power * clapShare(w);
-  clapAt(game, now, V.x, V.y, V.ax, V.ay, amount, w, false);
+  clapAt(game, now, V.x, V.y, V.ax, V.ay, amount, w, false); K.clap.vortex = true;
   if (w === "perfect") game.message = G.messages.perfect;
   queueEchoes(game, "clap", V.x, V.y, V.ax, V.ay, null, amount, 1, false);
   dropVortex(V); game.gourdVortexReadyAt = now + G.vortex.cooldown * 1000; K.press.vortex = false; K.press.spent = true;

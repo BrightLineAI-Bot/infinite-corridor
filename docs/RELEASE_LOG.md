@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1205 (this merge, #877); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1206 (this merge, #878); production serves `r1196-6425bea0b618` (Publish run 47848483553, succeeded 2026-12-07; gh-pages release-identity verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1206 | Claude | claude/gourd-waves-2 / #878 | Bender's Gourd: the ward and whirlpool waves as one body; the whirlpool collapses inward and bursts | Merged (#878); preview follows. |
 | 1205 | Claude | claude/gourd-waves / #877 | Bender's Gourd: wave-crest ward and vortex, new water hands, echo hands, Slipstream wake | Merged (#877); preview follows. |
 | 1204 | Claude | claude/gourd-water-3d / #876 | Bender's Gourd: real 3D water in Close View, ward ring, Slipstream wake, grey square removed | Merged (#876); preview follows. |
 | 1203 | Claude | claude/gourd-cloudfront / #875 | Bender's Gourd and Cloudfront together: Conductive and Storm Hands | Merged (#875); preview follows. |
