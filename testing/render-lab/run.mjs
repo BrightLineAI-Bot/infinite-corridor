@@ -9,6 +9,7 @@ import { verifyCandidate } from '../../scripts/pages-release.mjs';
 import { assess, capturedWebGLFrames, classifyRenderer, safePath, diagnosticsModulePath, diagnosticsFromRows } from './evidence.mjs';
 import { disjointPaths, bounded, stopBrowser, normalBrowserFlags, waitForBrowserScene, navigationObservation } from './resources.mjs';
 import { cleaverWitness, closeViewWitness, routePanelWitness, summitWitness, CLEAVER_CASE, STILLWORKS_CASES, SUMMIT_CASE } from './close-view-witness.mjs';
+import { moonbeamWitness, MOONBEAM_CASES } from './moonbeam-witness.mjs';
 const args = process.argv.slice(2), option = name => { const i=args.indexOf(`--${name}`); return i<0?undefined:args[i+1]; };
 const candidatePath=option('candidate'), expected=option('digest'), output=option('out');
 if (!candidatePath || !/^[a-f0-9]{64}$/.test(expected||'') || !output) throw Error('Usage: node testing/render-lab/run.mjs --candidate DIR --digest TRUSTED_SHA256 --out NEW_DIR [--chromium PATH]');
@@ -91,12 +92,21 @@ try {
   // An old frozen artifact need not contain the newer fixtures.
   cases.push(...STILLWORKS_CASES.filter(id => fixtures.includes(`"${id}"`)));
   if (fixtures.includes(`"${SUMMIT_CASE}"`)) cases.push(SUMMIT_CASE);
+  const moonbeamModule=!!candidate.files.preview['src/moonbeam.js'], moonbeamRegistry=/\bid\s*:\s*["']moonbeam["']/.test(fixtures);
+  const moonbeamFixtures=MOONBEAM_CASES.filter(id=>fixtures.includes(`"${id}"`));
+  if(moonbeamModule||moonbeamRegistry||moonbeamFixtures.length){
+    if(!moonbeamModule||!moonbeamRegistry||moonbeamFixtures.length!==MOONBEAM_CASES.length)
+      throw Error(`Moonbeam staging incomplete: module=${moonbeamModule}, registry=${moonbeamRegistry}, fixtures=${moonbeamFixtures.length}/${MOONBEAM_CASES.length}`);
+    cases.unshift(...MOONBEAM_CASES); // Capture the new candidate scope before any older slow/blocked baseline fixture.
+    receipt.moonbeamStaging={status:'required',module:'src/moonbeam.js',lab:'moonbeam',scenarios:[...MOONBEAM_CASES],input:'ordinary CDP keyboard events',approval:'progression witness only; no automatic visual approval'};
+  }else receipt.moonbeamStaging={status:'not-present',reason:'Frozen artifact has no Moonbeam module or lab registry; baseline cases unchanged'};
   for(const scenario of cases) {
     const start=events.length, entry={scenario,status:'blocked',samples:[],errors:[],captures:[]};receipt.scenarios.push(entry);
     checkpoint('scenario-navigate');
     const closeView=STILLWORKS_CASES.includes(scenario);
     const summit=scenario===SUMMIT_CASE;
-    const query=new URLSearchParams({dev:'proving-ground',lab:summit?'landscape':closeView?'close-view':'combat-assets',env:'test-tile',scenario,seed:closeView?'CINDER-VERGE-47':'RENDER-LAB-1',variant:'0',size:'standard',reveal:'normal',cvQuality:receipt.requestedCloseViewQuality});
+    const moonbeam=MOONBEAM_CASES.includes(scenario);
+    const query=new URLSearchParams({dev:'proving-ground',lab:moonbeam?'moonbeam':summit?'landscape':closeView?'close-view':'combat-assets',env:'test-tile',scenario,seed:closeView?'CINDER-VERGE-47':'RENDER-LAB-1',variant:'0',size:'standard',reveal:'normal',cvQuality:receipt.requestedCloseViewQuality,...(moonbeam?{overworldCloseView:'1'}:{})});
     const navigation=await call('Page.navigate',{url:`${origin}/?${query}`});
     if(navigation.errorText || !navigation.loaderId || !navigation.frameId) throw Error('Browser did not start the expected document navigation');
     const observe=()=>navigationObservation(events.slice(start),sessionId,navigation);
@@ -113,6 +123,10 @@ try {
     checkpoint('scenario-ready');
     const ready=await waitForBrowserScene(()=>evaluate('!!document.querySelector("#scenarioPause") && !!globalThis.provingGroundGame?.()'));
     if(!ready)throw Error(`scenario did not boot: ${scenario}`);
+    if(moonbeam){
+      entry.developerPanelHidden=await evaluate(`(() => { const b=document.querySelector('#pgCollapse'); if(b?.getAttribute('aria-expanded')==='true')b.click(); return b?.getAttribute('aria-expanded')==='false'; })()`);
+      if(!entry.developerPanelHidden)throw Error(`Moonbeam developer panel did not hide through its public control: ${scenario}`);
+    }
     const capture=async suffix=>{
       const name=`${scenario}${suffix ? '-' + suffix : ''}.png`;
       const screenshot=await call('Page.captureScreenshot',{format:'png'});
@@ -160,10 +174,11 @@ try {
     checkpoint('scenario-screenshot');
     entry.screenshot=await capture();
     checkpoint('scenario-witness');
-    const witness = summit ? summitWitness : closeView ? closeViewWitness.bind(null, scenario)
+    const witness = moonbeam ? moonbeamWitness.bind(null, scenario) : summit ? summitWitness : closeView ? closeViewWitness.bind(null, scenario)
       : scenario === CLEAVER_CASE && Number(/^r(\d+)-/.exec(candidate.id)?.[1]) >= 863 ? cleaverWitness : null;
     const witnessTools={call,evaluate,wait,capture};
     if(witness) entry.witness=await witness(witnessTools);
+    if(moonbeam) entry.progressionWitnessReceipt=entry.witness;
     if(scenario.startsWith('routing-crawl-') && entry.witness?.status==='observed'){
       const panel=await routePanelWitness(scenario,witnessTools);
       if(panel){
