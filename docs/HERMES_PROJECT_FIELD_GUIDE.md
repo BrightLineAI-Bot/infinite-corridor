@@ -6,6 +6,25 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Bender's Gourd and Cloudfront
+
+Tim (2026-12-08): "the Bender's gourd works with the clouds as well, so the Cloudfront will do extra lightning damage to characters that are soaked. And if you use it with the Cloudfront and you attack a character that is getting electrified, it'll give your hands a lightning damage bonus, buffed for a period of time."
+
+**CODE:**
+- Conductive is the existing Soaked rule, raised rather than doubled: `cloudfront.ts CLOUDFRONT.soaked.damage` 1.35 → 1.5 on a bolt and its chain (an echo bolt still takes none, `echo.soaked`). A strike that takes it lays a `spark` burst in the clouds' own `bursts` pool (`CLOUD_VIEW.spark`).
+- Electrified: `cloudfront.ts` `ELEC` (a WeakMap like Shock and Soaked) is set wherever a foe is Shocked (a bolt, its chain, a puddle's conduction, a pop) for `CLOUDFRONT.electrified.life` s. `electrified(e, now)` only reads it; unlike Shock no hit takes it. Never saved.
+- Storm Hands: `benders-gourd.ts GOURD_STORM` (`ms` 5000, `share` .2, `look` for the crackle). `gourdStormHit` starts or refreshes `game.gourdStormUntil` to `now + ms` when a landed gourd blow (not an Echo copy or the clone's fist) strikes an electrified foe with the gourd in hand and the Cloudfront worn. `gourdStormShare` is `share` while the clock runs and both are equipped, else 0. `game.ts gourdBlow` multiplies the blow by `1 + gourdStormShare` before glyphs and vulnerability, and calls `gourdStormHit` after a landed hit. `gourdStormUntil` is in `GAME_CLOCKS` and `RESUME_GAME_CLOCKS`.
+- Drawing: `cloudfront-view.ts drawCloudfront` draws the `spark` burst and, while `gourdStormOn`, `stormCrackle` on each live gourd ripple and extra (two passes of a few jagged arcs, re-struck `look.rate` a second, still under reduced motion, one arc on the low tier). `benders-gourd-view.ts` is untouched.
+- Tests: `tests/gourd-storm-hands.test.ts`, `tests/gourd-cloudfront-balance.test.ts`.
+
+**BOUNDARY:** No save schema change: the only new state is the `gourdStormUntil` clock, which pauses and survives exact resume as the gourd's other clocks do. Electrified, like Shock, is dropped by a reload. Storm Hands never electrifies, so it lapses `ms` after the clouds stop striking. It needs both the gourd and the Cloudfront at the moment of the hit and of the bonus. Nothing new is allocated per frame: the spark reuses the bursts pool and the crackle draws from the gourd's existing ripple pools.
+
+Balance (tests/gourd-cloudfront-balance.test.ts, level 15 Focus, matched relic primaries, the Cloudfront at power 17, 30 fps, 12 s). The table is printed in the test output:
+- With the Cloudfront, the gourd deals 1.34× the gourd alone on a world beast (taps 479.6 dmg/s) and 1.44× on a pack of five (the vortex rotation, 741.0).
+- That is 1.12× the best other magic primary with the Cloudfront on a world beast (the Sky Crash, 429.2) and 1.05× on the pack (the Quandrix Staff, 703.5).
+- With the Cloudfront awakened, it deals 1.03× the staff's (beast) and 1.02× (pack).
+- With the clouds striking beside her fists, Storm Hands is up about 98% of the time. Conductive alone moves the pair only about 1%: the clouds' share is small.
+
 ## Release 1201 — Bender's Gourd: strap, frames, icon and Close View
 
 Tim (2026-12-08, after r1200) asked for four things. The sling must not cross the Wayfarer's face. Each writing group needs a frame. The Gourd needs an item icon whose writing can be read. It also needs a Close View model, built the way the Sentinel Rig's harness is.
