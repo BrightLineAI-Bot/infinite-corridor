@@ -6,30 +6,56 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Release 1202 — Bender's Gourd: the writing painted on
+## Release 1202 — Bender's Gourd: the writing painted on, the Close View gourd rebuilt
 
-Tim (2026-12-08, after r1201) said the Close View writing looked like a sign floating off the gourd; it should be painted onto each lobe's round surface. He also set 溺れ神 on a slant across the big lobe: 45° clockwise from the gourd's long axis (allowed 40–65°), seen with the gourd upright and the spout up. It reads from its upper-right end down, 溺 → れ → 神, and tilts with the gourd when worn. 通路 stays upright.
+Tim (2026-12-08, after r1201) said the Close View writing looked like a sign floating off the gourd; it should be painted onto each lobe's round surface. He also set 溺れ神 on a slant across the big lobe: 45° clockwise from the gourd's long axis (allowed 40–65°), seen with the gourd upright and the spout up. It reads from its upper-right end down, 溺 → れ → 神, and tilts with the gourd when worn. 通路 stays upright. Reviewing that build he asked for a thinner Standard View outline, the slanted frame kept inside its lobe, a properly rebuilt Close View gourd (he called the old one "horrendous") and the attacks checked in both views.
 
 **CODE:** `src/benders-gourd-view.ts`:
 - **Slant.** `GOURD_LOOK.writing[i].tilt` holds the angle in degrees, clockwise from the axis seen upright, and `.lobe` names the lobe. The column, its characters and its frame all rotate together.
 - **Standard View** (sprite, large view and icon; `gourdBody`):
+  - The outline is `GOURD_LOOK.outline.width` × size (0.014, about half the old width), at least `outline.min` px.
   - `wrapTo` and `frameLoop` place points through the module scratch `WR`. Each point is wrapped onto its lobe as on a ball of `paint.wrap` × the lobe's radius (drawn at R·sin(d/R)), so the column narrows toward its ends.
-  - The frame is now a closed path, each side in `paint.segs` pieces; at sprite size the faint box is the same path, filled.
+  - Each group's writing and frame are clipped to an ellipse inset `paint.inset` of its lobe plus the outline, so the slanted frame's corners never cross the lobe's edge.
+  - The frame is a closed path, each side in `paint.segs` pieces; at sprite size the faint box is the same path, filled (from `frame.minPx`, now 4.5 px).
   - The lobes' highlight and shade are laid back over the writing at alpha `paint.sheen`.
-- **Close View** (`buildGourdModels`):
-  - Each lobe's ellipsoid (`close.mesh` sides and bands) is turned so its pole lies on its column's line, with a face centred on its back. That keeps facet edges out of the strokes.
-  - `gourdScript` is now two parts, one per lobe (lower 98 triangles, upper 90; total 188). `gourdSlung` is 254 now that the upper lobe uses 3 bands.
-  - The script is built in the lobe's unit space. Column coordinates are arc lengths from the lobe's backmost point along the column (D) and across it (E). Each vertex is ray-cast from the lobe centre onto the faceted surface `gourdSlung` draws, then lifted `close.lift` (0.8%) × the lobe's smallest radius along that facet's normal.
-  - Strokes and frame sides are split, by bisection, wherever they cross from one face's plane to another, so they bend with the surface.
-  - The parts use the lobe's centre, radii and smooth normals, so the writing shades exactly like the lobe under it.
+- **Close View model** (`buildGourdModels`, `GOURD_LOOK.close`):
+  - One lathe on one axis (`origin`, `dir`, `scale`): `lowerProfile` and `upperProfile` are [t, r] rings, 16 sides round, with smooth normals taken from the profile's slope. The lobes are centred on one axis by construction, and the sash, stopper and white tie are smooth bands on the same lathe that never dip inside the shell.
+  - Six models, each within one 256-triangle slot: `gourdLower` 240, `gourdUpper` (with the neck) 256, `gourdFittings` (sash and tail, stopper, cap, tie) 206, `gourdRopes` (two twisted ropes per end at two lengths, tassels, and a sling Catmull-Rom-rounded from the tie over her left shoulder, across her chest and back to the sash) 216, `gourdScriptLower` 152 and `gourdScriptUpper` 106. The total is 1112 (`GOURD_CLOSE_TRIANGLES`), held under a budget of 1200.
+  - The writing maps column coordinates, rotated by the tilt, onto the lathe: along the axis and round the lobe as arc ÷ radius. Each point lies on the lathe's own planar facet, lifted `close.lift` × the lobe's radius along the facet normal, and is shaded with the lathe's smooth normal. Strokes and frame sides are split by bisection wherever they cross a facet edge.
+  - `close-view.ts` reserves `GOURD_CLOSE_TRIANGLES * 3` vertices in the model buffer and writes every `GOURD_CLOSE_KINDS` model at her body's yaw and height (`state.gourd`).
+- **The water** (`drawGourd`):
+  - In Close View the standing water is handed over as upright cards through `capture.captureActor`, with `sample` null so no model is used: each rising fist (column and fist), the Tide Fist, the clap's two palms, and the ward as one card holding its whole ring of columns. The floor keeps the ripples, the slam's shock ring, pools, walls of water, the vortex and the trail.
+  - There is one spec per fixed slot (`UP`, `UP_AT`: the ripple and extra pools, the Tide Fist, two palms and the ward), made once and reused every frame.
+  - A refused card is drawn flat, exactly as in the Standard View.
+  - New shapes, all data in `GOURD_LOOK.fist`, `.tide`, `.clap` and `trail.rim`:
+    - `fistShape`: a clenched fist with four knuckles, finger seams, a thumb and a wrist.
+    - `riseRings` and `riseColumn`: the ripple rings and the column the fist rises on.
+    - The Tide Fist comes down knuckles first into a shock ring and a crown of spray.
+    - `palmShape`: the clap's palms.
+    - `wardRing`: the ward's columns, drawn far ones first.
+    - At full Slipstream stacks the footprints get a foam rim.
 - **Tests:**
-  - `tests/gourd-icon-close-view.test.ts`: every script vertex is within 2.5 × lift outside the lobe's actual facets and faces outward; the lift is 0.5–1%; the tilt is 40–65° with 溺 at the upper-right end of the icon's column; 通路 stays upright.
-  - `tests/gourd-strap-frame.test.ts`: the frame is checked as a slanted, wrapped path.
+  - `tests/gourd-icon-close-view.test.ts` (rewritten for the new shape):
+    - six kinds, each within a slot, a total of at most 1200, and the reservation in `close-view.ts`;
+    - writing the models exactly fills that room and never overruns a short buffer;
+    - every lathe ring is round and centred on the axis, the lower lobe is the larger, and the lobes meet at the waist;
+    - the sash sits on the shell at the waist, and the tassels hang at two lengths;
+    - the cap is above her left shoulder, nothing is behind her right shoulder, the lobes are behind her back, and the axis leans to her left;
+    - every script vertex lies within 2.5 × lift outside the lobe's actual facets, on its back, with its normal facing out;
+    - each column's principal direction on the lobe leans by its tilt from the axis (measured 45.4° for 溺れ神), and 溺 is at the upper-right end.
+  - `tests/gourd-close-view-water.test.ts` (new):
+    - seven upright cards, none with a model, all finite and bounded by the slots;
+    - the same spec objects are reused next frame;
+    - refused cards fall back to the Standard View drawing.
+  - `tests/gourd-strap-frame.test.ts` is unchanged and still passes.
 
 **BOUNDARY:**
-- No rules, numbers, saves or generation change.
-- Turning the lobes' facets changes the silhouette of the Close View lobes a little; they are still the same ellipsoids.
+- No rules, numbers, saves or generation change. The water's timings and reaches are untouched.
+- Budget: the gourd is about 4.4 actor slots, written outside the actor cap into room reserved for it. The buffer holds at least 26 slots of 256 triangles (20 creatures, 6 props, plus trail and swap slots); the Sentinel Rig is about 300 triangles and is never worn with it.
+- Her hands carry nothing, so no carry model (up to 220 triangles) is drawn. The gourd is the largest object nearest the camera, which is where a round silhouette matters.
+- From behind, the axis leans about 18° to her left. 溺れ神 therefore reads about 27° clockwise of screen vertical, and the 45° shows against the gourd's own axis and against 通路, which leans the other way.
 - The Close View model stays static (no rope sway or spout water).
+- The upright cards share Close View's sprite atlas: the ward is one card, not ten, so it never crowds out creatures.
 - The Pack's 54 px icon still cannot be truly read.
 
 ## Release 1201 — Bender's Gourd: strap, frames, icon and Close View

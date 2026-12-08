@@ -30,7 +30,7 @@ export const GOURD_LOOK = Object.freeze({
   // across (tiles; the two groups sit on opposite sides) and a character's size (tiles). Below `readPx` pixels a character is drawn
   // as a few yellow marks in its place instead (the top-down sprite is too small to read).
   writing: Object.freeze([
-    Object.freeze({ text: Object.freeze(["溺", "れ", "神"]), lobe: "lower", along: .2, across: .045, size: .105, tilt: 45 }), // "drowned god", on the large lower lobe, slanted across its belly (Tim: 40-65°)
+    Object.freeze({ text: Object.freeze(["溺", "れ", "神"]), lobe: "lower", along: .2, across: 0, size: .1, tilt: 45 }), // "drowned god", on the large lower lobe, slanted across its belly (Tim: 40-65°)
     Object.freeze({ text: Object.freeze(["通", "路"]), lobe: "upper", along: .57, across: -.03, size: .08, tilt: 0 }), // "passage", on the upper lobe, the other side, upright
   ]),
   // Painted on, not pasted (Tim, 2026-12-08, after r1201): `tilt` slants a column, its characters and frame with it: degrees
@@ -39,12 +39,14 @@ export const GOURD_LOOK = Object.freeze({
   // the gourd. Standard View wraps the writing round its lobe as on a ball `wrap` x the lobe's
   // radius (a point d from the lobe's centre is drawn at R sin(d / R): the column narrows toward its ends) and lays the lobe's
   // light and shade back over it at `sheen` alpha; the frame's sides are drawn in `segs` pieces so they bend with it.
-  paint: Object.freeze({ wrap: 1.2, sheen: .3, segs: 6 }),
+  paint: Object.freeze({ wrap: 1, sheen: .3, segs: 6, inset: .06 }), // `inset`: the writing is clipped inside its lobe's outline by this x the lobe's radius
+  // The gourd's dark outline (Tim, after r1202: half as thick): `width` x the sprite unit, never under `min` pixels.
+  outline: Object.freeze({ width: .014, min: .7 }),
   readPx: 14,
   // The frame (a cartouche) round each writing group, in the writing's own frame: `pad` inside it and `line` its stroke, both
   // as fractions of a character's size; below `readPx` it is a faint box (`faint` alpha) behind the marks, and below `minPx` a
   // character it is left out (it would only add noise).
-  frame: Object.freeze({ pad: .16, line: .07, faint: .2, minPx: 5 }),
+  frame: Object.freeze({ pad: .16, line: .07, faint: .2, minPx: 4.5 }),
   // The item icon (main.ts gearIcon and the forge row): the gourd stood upright, `fill` of the box's height, its writing in full
   // strokes from `readPx` drawing units a character (the Pack's smaller group is about 5.5 of its 72); the Pack's 72-unit icon is drawn on a canvas `scale` times as large and the
   // forge row's at `forgePx` CSS pixels, where the writing reads.
@@ -60,28 +62,41 @@ export const GOURD_LOOK = Object.freeze({
     ropeBase: "#efe6d2", ropeStripes: Object.freeze(["#c8282d", "#f2c22e", "#fbf7ee"]), ropeShade: "#6e5a44", sling: "#c9a86a", slingDark: "#5e4526", mark: "#f0b400", markShade: "#4a2c10", // the writing: a touch deeper than the sash, with a faint dark under-stroke
     water: "#5ab4e6", waterLit: "#c8ecff", waterDeep: "#1f6fa8", foam: "#f2fbff", ward: "#8fd4ff", perfect: "#ffe7a0", grey: "#8b95a0", teal: "#5fe0d0", white: "#ffffff", steam: "#f3e2d6" }),
   // Close View (GOURD_MODELS; close-view.ts writes them at her body's yaw and height, as the Sentinel Rig's harness): model space,
-  // x forward (her back is -x), z up, her LEFT -Y. Lobes [x, y, z, rx, ry, rz]; tubes [x, y, z, r] points. The big lobe low on
-  // her right hip, the spout above her left shoulder, her right shoulder clear. `script`: the writing on the lobes' backs (the
-  // real strokes as flat ribbons laid on the lobe, `lift` off it), each group's char `size`, its column's centre on the lobe and
-  // `across` (+: toward her right, the characters' right seen from behind), `stroke` and the frame's `pad` and `line` (of a
-  // char). Two models, each within one 256-triangle actor slot; the pair within the 512 the Sentinel Rig's whole rig is held to.
+  // x forward (her back is -x), z up, her LEFT -Y. Slung diagonally: the spout above her left shoulder, her right shoulder clear.
+  // `script`: the writing painted on the lobes' backs (the real strokes as ribbons on the lathe's facets, `lift` x the lobe's
+  // radius off it), each group's column centred at `t` on the axis, its char `size`, `stroke` and the frame's `pad` and `line`
+  // (of a char). Six models, each within one 256-triangle actor slot; 1112 in all (budget 1200), reserved in close-view.ts's
+  // model buffer (written outside the actor cap, as the Sentinel Rig's harness; the two are never worn together).
   close: Object.freeze({
-    lower: Object.freeze([-.3, .12, .8, .15, .18, .19]), upper: Object.freeze([-.27, -.03, 1.12, .1, .115, .115]),
-    sash: Object.freeze([Object.freeze([-.292, .05, .955, .07]), Object.freeze([-.284, .02, 1.015, .07])]), tail: Object.freeze([Object.freeze([-.33, .04, .97, .02]), Object.freeze([-.35, .07, .9, .006])]),
-    neck: Object.freeze([Object.freeze([-.27, -.06, 1.2, .042]), Object.freeze([-.25, -.16, 1.44, .04])]),
-    stopper: Object.freeze([Object.freeze([-.25, -.16, 1.44, .05]), Object.freeze([-.246, -.175, 1.5, .05])]), cap: Object.freeze([-.244, -.182, 1.53, .045, .045, .04]),
-    tie: Object.freeze([Object.freeze([-.258, -.125, 1.35, .058]), Object.freeze([-.254, -.14, 1.39, .058])]), knot: Object.freeze([-.3, -.175, 1.37]),
-    ends: Object.freeze([Object.freeze([-.32, -.2, 1.2]), Object.freeze([-.33, -.23, 1.02])]), ropeR: .016, twist: .012, tassel: .03, // the ends hang off her left of the neck, clear of the upper lobe and its writing
-    sling: Object.freeze([Object.freeze([-.13, -.17, 1.2]), Object.freeze([0, -.16, 1.27]), Object.freeze([.12, -.1, 1.15]), Object.freeze([.12, .12, .88]), Object.freeze([-.06, .19, .8])]), slingR: .018,
-    script: Object.freeze([Object.freeze({ lobe: "lower", size: .075, across: 0 }), Object.freeze({ lobe: "upper", size: .056, across: 0 })]), stroke: .1, pad: .16, line: .07,
-    // painted on (Tim, after r1201): every vertex laid on the lobe's own faceted surface (`mesh`: its ellipsoid's sides and bands,
-    // as gourdSlung builds it), `lift` x its smallest radius out along the facet's normal; strokes and frame sides split where they
-    // cross a facet's edge, so they bend with the lobe; shaded by the lobe's own smooth normal.
-    mesh: Object.freeze({ lower: Object.freeze([8, 3]), upper: Object.freeze([8, 3]) }), lift: .008, frameSegs: 1,
+    // One lathe along one axis (Tim, after r1202: round, organic lobes on a shared axis, the sash seated in the waist): `origin` the
+    // bottom of the lower lobe, `dir` up the gourd toward the spout (leaning back so both lobes rest on her back). Profiles: [t, r]
+    // rings (tiles along the axis, radius), `sides` round; smooth normals from the profile's slope. The lower lobe (bottom to the
+    // waist) and the upper lobe with its neck are separate models; so are the gear (sash, stopper, cap, ropes, sling) and each
+    // lobe's writing.
+    origin: Object.freeze([-.3, .05, .74]), dir: Object.freeze([.22, -.3, .93]), sides: 16, scale: .68, // `scale`: the whole gourd (profiles, gear, ropes) about `origin`; the sling is in model space
+    lowerProfile: Object.freeze([[0, 0], [.03, .1], [.075, .152], [.13, .181], [.2, .19], [.27, .178], [.325, .148], [.37, .108], [.41, .07]].map(Object.freeze)),
+    upperProfile: Object.freeze([[.41, .07], [.45, .093], [.495, .116], [.555, .124], [.615, .108], [.66, .074], [.7, .047], [.85, .042], [.875, .048]].map(Object.freeze)),
+    sash: Object.freeze({ t: .41, r: .079, width: .055, thick: .009, sides: 12, tail: Object.freeze([.03, .1]) }), // round the waist; its knot's tail [out, down]
+    stopper: Object.freeze({ t0: .86, t1: .915, r: .044, sides: 8 }), cap: Object.freeze({ t: .925, r: .043, h: .028 }),
+    tie: Object.freeze({ t: .79, r: .058, width: .036, sides: 8 }), // the white rope ring round the neck's top
+    // the two loose ends: from a knot on the neck's outer side (`knot`: [t, out]) straight down, `ends` long, each two strands
+    // twisted (`strands` colours: index into colors.ropeStripes), a tassel at each end
+    ropes: Object.freeze({ knot: Object.freeze([.79, .062]), ends: Object.freeze([.17, .33]), r: .014, twist: .011, strands: Object.freeze([Object.freeze([0, 2]), Object.freeze([1, 0])]), tassel: Object.freeze([.026, .06]) }),
+    // the sling: from the white tie (its side toward her) over her left shoulder, across her chest to her right hip and back
+    // round to the sash's right side; the points between in model space
+    sling: Object.freeze([Object.freeze([-.08, -.13, 1.26]), Object.freeze([.03, -.15, 1.25]), Object.freeze([.11, -.1, 1.16]), Object.freeze([.1, .1, .94]), Object.freeze([.02, .14, .92]), Object.freeze([-.08, .13, .95])]), slingR: .014, slingSteps: 2,
+    // the writing, painted on (column centred at `t` on the lobe's back; characters `size` tiles), its frame and lift as before
+    script: Object.freeze([Object.freeze({ lobe: "lower", t: .2, size: .075 }), Object.freeze({ lobe: "upper", t: .555, size: .055 })]), stroke: .1, pad: .16, line: .07, lift: .008,
   }),
   ward: Object.freeze({ radius: .62, height: .7 }),
+  // the water's shapes (tiles): a tap fist `size` across rising `rise` up on its column out of `rings` ripples; the crash's fist;
+  // the Tide Fist `size`, dropped from `drop` onto the floor, its shock ring (share of the slam's reach, growing) and `spray`
+  // droplets `sprayH` high; the clap's palms `palm` tall at `at` of each wall's half length, the burst while they are `burst` apart
+  fist: Object.freeze({ size: .24, crash: .32, rise: .42, wrist: Object.freeze([.9, .38]), knuckle: .36, ripple: Object.freeze({ rings: 2, r0: .9, grow: 1.1, alpha: .8 }) }),
+  tide: Object.freeze({ size: .42, drop: .7, shock: Object.freeze([.55, .5]), spray: 10, sprayH: .22 }),
+  clap: Object.freeze({ palm: .5, at: 0, burst: .25 }),
   ring: Object.freeze({ radius: .55, faint: .16, lit: .7 }),
-  trail: Object.freeze({ alpha: .1, grow: .3, max: .55, bright: .8 }),
+  trail: Object.freeze({ alpha: .1, grow: .3, max: .55, bright: .8, rim: .03 }),
 });
 const L = GOURD_LOOK, C = L.colors, G = BENDERS_GOURD;
 // The characters' brush strokes, hand-authored: each stroke a polyline of points (x, y) in a unit box, x right and y down, in
@@ -160,7 +175,7 @@ function frameLoop(a0, a1, c0, c1, m) {
 // The gourd along the axis (x0, y0) -> (x1, y1) in pixels (base -> the stopper's top). `water`: 0..1 shimmer at the mouth.
 // `sway`: the hanging rope ends' swing (radians).
 function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0, readPx = L.readPx) { // readPx: the writing's full strokes from this character size (the icon draws them smaller)
-  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), lw = Math.max(1.2, s * .028);
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), lw = Math.max(L.outline.min, s * L.outline.width);
   ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang); ctx.lineJoin = "round"; ctx.lineCap = "round";
   const X = (f) => f * len;
   // the neck: a cylinder from the upper lobe to the mouth
@@ -184,6 +199,7 @@ function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0, readPx = L.readPx
   for (const w of L.writing) { const k = w.size * s, read = k >= readPx, n = w.text.length, top = k * n / 2, off = w.across * s, cxg = X(w.along), lobe = w.lobe === "upper" ? L.upper : L.lower,
     lx = X(lobe[0]), R = lobe[1] * s * Pt.wrap, tr = w.tilt * Math.PI / 180, ct = Math.cos(tr), st = Math.sin(tr);
     WR.ctx = ctx; WR.cxg = cxg; WR.off = off; WR.lx = lx; WR.R = R; WR.ct = ct; WR.st = st; const to = wrapTo;
+    const rr = lobe[1] * s, ins = rr * Pt.inset + lw; ctx.save(); ctx.beginPath(); ctx.ellipse(lx, 0, Math.max(1, rr * 1.08 - ins), Math.max(1, rr - ins), 0, 0, 7); ctx.clip(); // inside the lobe's outline, never peeling past it
     { const Fr = L.frame, p = k * Fr.pad, a0 = -top - p, a1 = top + p, c0 = -k / 2 - p, c1 = k / 2 + p, m = Pt.segs; // the cartouche, round the column
       if (read) { for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.mark : C.markShade; ctx.globalAlpha = pass ? 1 : .45; ctx.lineWidth = Math.max(1, k * Fr.line) + (pass ? 0 : Math.max(1, k * .04)); ctx.lineJoin = "miter"; frameLoop(a0, a1, c0, c1, m); ctx.stroke(); } }
       else if (k >= Fr.minPx) { ctx.fillStyle = C.mark; ctx.globalAlpha = Fr.faint; frameLoop(a0, a1, c0, c1, m); ctx.fill(); }
@@ -192,7 +208,8 @@ function gourdBody(ctx, x0, y0, x1, y1, s, water, t, sway = 0, readPx = L.readPx
       ctx.beginPath();
       for (let c = 0; c < n; c++) { const strokes = read ? GOURD_GLYPHS[w.text[c]] : SMALL, ax = top - c * k, pad = k * .08, u = k - pad * 2; // char box: along from ax (its top) down by k
         for (const sk of strokes) for (let i = 0; i < sk.length; i += 2) to(ax - pad - sk[i + 1] * u, (sk[i] - .5) * u, i === 0); }
-      ctx.stroke(); } }
+      ctx.stroke(); }
+    ctx.restore(); }
   WR.ctx = null;
   // the lobes' light and shade laid back over the writing (painted on the gourd, not pasted over it)
   for (let j = 0; j < 2; j++) { const f = j ? L.upper[0] : L.lower[0], r = j ? L.upper[1] : L.lower[1];
@@ -254,71 +271,90 @@ export function drawGourdIcon(ctx, cx, cy, size) {
   ctx.save(); try { gourdBody(ctx, cx, by, cx, by - A * s, s, 0, 0, 0, I.readPx); } finally { ctx.restore(); }
 }
 // ---------------------------------------------------------------- Close View: the gourd slung on her back
-// Built once at load (data only). `gourdSlung`: the lobes, the sash, the neck, the near-black stopper and cap, the two twisted ropes
-// (red, yellow and white) at two lengths with their tassels, and the sling across her chest; `gourdScript`: 溺れ神 and 通路 in
-// yellow framed columns on the lobes' backs, the same hand-authored strokes as Standard View.
+// Built once at load (data only); see buildGourdModels below.
+// A model part from authored triangles with their own normals ([x, y, z, nx, ny, nz] per corner), in the mesh layout part() makes.
+function meshPart(tris, color) {
+  const mesh = new Float32Array(tris.length * 27), r = (color >> 16) / 255, g = ((color >> 8) & 255) / 255, b = (color & 255) / 255; let k = 0;
+  for (const T of tris) for (const v of T) { const m = Math.hypot(v[3], v[4], v[5]) || 1; mesh[k++] = v[0]; mesh[k++] = v[1]; mesh[k++] = v[2]; mesh[k++] = v[3] / m; mesh[k++] = v[4] / m; mesh[k++] = v[5] / m; mesh[k++] = r; mesh[k++] = g; mesh[k++] = b; }
+  return { mesh, swing: 0, px: 0, pz: 0 };
+}
+// The gourd's frame in Close View's model space: origin O, axis A (up the gourd), B (out of her back, toward the camera behind
+// her), E (the writing's right seen from behind: B x A).
+function gourdFrame() {
+  const V = L.close, n = (v) => { const m = Math.hypot(...v) || 1; return v.map((q) => q / m); }, A = n(V.dir), back = [-1, 0, 0], d = back[0] * A[0] + back[1] * A[1] + back[2] * A[2];
+  const B = n([back[0] - d * A[0], back[1] - d * A[1], back[2] - d * A[2]]), E = [B[1] * A[2] - B[2] * A[1], B[2] * A[0] - B[0] * A[2], B[0] * A[1] - B[1] * A[0]];
+  const sc = V.scale, at = (t, r = 0, phi = 0) => { const c = Math.cos(phi), sn = Math.sin(phi); return [0, 1, 2].map((i) => V.origin[i] + (A[i] * t + r * (c * B[i] + sn * E[i])) * sc); };
+  return { O: V.origin, A, B, E, at };
+}
+// A lathe round the axis: its rings' corners, smooth normals (the profile's slope) and triangles; `cell(t, phi)` finds a point on
+// its faceted surface (for the writing): [ring, side, point, smooth normal, facet normal], or null off the profile.
+function lathe(F, prof, N) {
+  const ring = prof.map(([t, r], j) => { const p = prof[Math.max(0, j - 1)], q = prof[Math.min(prof.length - 1, j + 1)], dr = (q[1] - p[1]) / ((q[0] - p[0]) || 1);
+    return Array.from({ length: N }, (_, i) => { const phi = i * Math.PI * 2 / N, c = Math.cos(phi), sn = Math.sin(phi), P = F.at(t, r, phi), rad = [0, 1, 2].map((k) => c * F.B[k] + sn * F.E[k]);
+      return [...P, ...(r > 1e-6 ? [0, 1, 2].map((k) => rad[k] - F.A[k] * dr) : F.A.map((v) => -v))]; }); });
+  const tris = [];
+  for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < N; i++) { const i1 = (i + 1) % N, a = ring[j][i], b = ring[j][i1], c = ring[j + 1][i1], d = ring[j + 1][i];
+    if (prof[j][1] < 1e-6) tris.push([a, c, d]); else tris.push([a, b, c], [a, c, d]); }
+  const cell = (t, phi) => { let j = -1; for (let q = 0; q < prof.length - 1; q++) if (t >= prof[q][0] && t <= prof[q + 1][0]) { j = q; break; } if (j < 0) return null;
+    const f = ((phi / (Math.PI * 2 / N)) % N + N) % N, i = Math.floor(f) % N, u = f - Math.floor(f), v = (t - prof[j][0]) / ((prof[j + 1][0] - prof[j][0]) || 1), i1 = (i + 1) % N;
+    const a = ring[j][i], b = ring[j][i1], c = ring[j + 1][i1], d = ring[j + 1][i], mix = (k) => (1 - v) * ((1 - u) * a[k] + u * b[k]) + v * ((1 - u) * d[k] + u * c[k]);
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const sm = [mix(3), mix(4), mix(5)]; if (fn[0] * sm[0] + fn[1] * sm[1] + fn[2] * sm[2] < 0) fn = fn.map((x) => -x); const m = Math.hypot(...fn) || 1;
+    return [j, i, [mix(0), mix(1), mix(2)], sm, fn.map((x) => x / m)]; };
+  return { tris, cell };
+}
+// Built once at load (data only): `gourdLower` and `gourdUpper` (the two lobes, one lathe on one axis: round, smooth, centred),
+// `gourdGear` (the yellow sash seated in the waist, the near-black stopper and cap, the white tie, the two twisted rope ends at two
+// lengths with their tassels, the sling across her chest) and `gourdScriptLower`/`gourdScriptUpper` (溺れ神 and 通路 painted on).
 function buildGourdModels() {
-  const V = L.close, Cc = (h) => parseInt(h.slice(1), 16), tube = (pts, color, sides) => part(curvedTube(pts, sides), 0, 0, 0, 1, 1, 1, Cc(color)), lobe = (q, sides, bands, color) => part(ellipsoid(sides, bands), q[0], q[1], q[2], q[3], q[4], q[5], Cc(color), 0, q[0], q[2], 0, true);
-  const K = V.knot, R = V.ropeR, W = V.twist, rope = (end, dy, color) => tube([[K[0], K[1] + dy, K[2], R], [(K[0] + end[0]) / 2 - W, (K[1] + end[1]) / 2 + dy + W, (K[2] + end[2]) / 2, R], [end[0], end[1] + dy, end[2], R * .8]], color, 3);
-  // the lobes' writing frames: along (toward the spout) and across (the characters' right, seen from behind) in model space, then in
-  // each lobe's unit space with the arc-length radii they run on; each lobe's facets are turned so one column of faces runs up
-  // its column of writing (its pole on the column's line, a face centred on its back): fewer edges cross the strokes
-  const ay = V.upper[1] - V.lower[1], az = V.upper[2] - V.lower[2], an = Math.hypot(ay, az), Ay = ay / an, Az = az / an, Ny = Az, Nz = -Ay;
-  const lobeFrame = {}, unitOf = {};
-  for (let gi = 0; gi < L.writing.length; gi++) { const S = V.script[gi], q = V[S.lobe], tr = L.writing[gi].tilt * Math.PI / 180, ct = Math.cos(tr), st = Math.sin(tr), M = V.mesh[S.lobe];
-    // the column's line (D, up it) and across it (E, the characters' right), in model space, then in the lobe's unit space
-    const Dy = Ay * ct + Ny * st, Dz = Az * ct + Nz * st, Ey = -Ay * st + Ny * ct, Ez = -Az * st + Nz * ct, RD = 1 / Math.hypot(Dy / q[4], Dz / q[5]), RE = 1 / Math.hypot(Ey / q[4], Ez / q[5]);
-    let dy = Dy / q[4], dz = Dz / q[5], m = Math.hypot(dy, dz); dy /= m; dz /= m; let ey = Ey / q[4], ez = Ez / q[5]; const k = ey * dy + ez * dz; ey -= k * dy; ez -= k * dz; m = Math.hypot(ey, ez); ey /= m; ez /= m;
-    const al = Math.atan2(-dy, dz), ca = Math.cos(al), sa = Math.sin(al);
-    lobeFrame[S.lobe] = { D: [0, dy, dz], E: [0, ey, ez], RD, RE };
-    unitOf[S.lobe] = ellipsoid(M[0], M[1]).map((T) => T.map(([x, y, z]) => [x, y * ca - z * sa, y * sa + z * ca])); }
-  const lobeTurned = (q, name, color) => part(unitOf[name], q[0], q[1], q[2], q[3], q[4], q[5], Cc(color), 0, q[0], q[2], 0, true);
-  const slung = [lobeTurned(V.lower, "lower", C.shell), lobeTurned(V.upper, "upper", C.shell), tube(V.sash, C.sash, 8), tube(V.tail, C.sash, 3), tube(V.neck, C.shell, 6), tube(V.stopper, C.cap, 6),
-    part(ellipsoid(6, 1), V.cap[0], V.cap[1], V.cap[2], V.cap[3], V.cap[4], V.cap[5], Cc(C.cap)), tube(V.tie, C.ropeBase, 6),
-    rope(V.ends[0], -W, C.ropeStripes[0]), rope(V.ends[0], W, C.ropeStripes[2]), rope(V.ends[1], -W, C.ropeStripes[1]), rope(V.ends[1], W, C.ropeStripes[0]), // the two ends, each two strands twisted
-    ...V.ends.map((e, i) => part(ellipsoid(4, 1), e[0], e[1], e[2] - V.tassel * .6, V.tassel * .6, V.tassel * .6, V.tassel, Cc(i ? C.ropeStripes[2] : C.ropeStripes[1]))), // their tassels
-    tube(V.sling.map((q) => [q[0], q[1], q[2], V.slingR]), C.sling, 3)];
-  // the writing, painted on each lobe's back: (a along toward the spout, c toward the characters' right) as arc lengths from the
-  // lobe's backmost point -> a direction from its centre -> the hit on its faceted surface, lifted along that facet's normal
-  const parts = [];
+  const V = L.close, F = gourdFrame(), Cc = (h) => parseInt(h.slice(1), 16), N = V.sides;
+  const lowerL = lathe(F, V.lowerProfile, N), upperL = lathe(F, V.upperProfile, N), shell = [...V.lowerProfile, ...V.upperProfile.slice(1)];
+  const shellR = (t) => { for (let q = 0; q < shell.length - 1; q++) if (t >= shell[q][0] && t <= shell[q + 1][0]) return shell[q][1] + (shell[q + 1][1] - shell[q][1]) * (t - shell[q][0]) / ((shell[q + 1][0] - shell[q][0]) || 1); return 0; };
+  const sc = V.scale, ring = (t0, t1, r, sides, color) => { const w = t1 - t0, R0 = (t) => Math.max(r, shellR(t) + S.thick); // a smooth band round the axis, never inside the shell
+    const b = lathe(F, [[t0, R0(t0) - S.thick * .6], [t0 + w * .25, R0(t0 + w * .25)], [t1 - w * .25, R0(t1 - w * .25)], [t1, R0(t1) - S.thick * .6]], sides); return meshPart(b.tris, Cc(color)); };
+  const tube = (pts, color, sides) => part(curvedTube(pts, sides), 0, 0, 0, 1, 1, 1, Cc(color));
+  // gear
+  const S = V.sash, St = V.stopper, Cp = V.cap, Ti = V.tie, R = V.ropes, cap = F.at(Cp.t), knot = F.at(R.knot[0], R.knot[1], -Math.PI / 2); // the knot on the neck's outer side (her left)
+  const sashKnot = F.at(S.t, S.r, -Math.PI / 3), tailEnd = [sashKnot[0] - S.tail[0] * .5 * sc, sashKnot[1] - S.tail[0] * sc, sashKnot[2] - S.tail[1] * sc];
+  const gear = [ring(S.t - S.width / 2, S.t + S.width / 2, S.r, S.sides, C.sash), tube([[...sashKnot, .018], [...tailEnd, .006]], C.sash, 3),
+    ring(St.t0, St.t1, St.r, St.sides, C.cap), part(ellipsoid(8, 2), cap[0], cap[1], cap[2], Cp.r * sc, Cp.r * sc, Cp.h * sc, Cc(C.cap), 0, cap[0], cap[2], 0, true),
+    ring(Ti.t - Ti.width / 2, Ti.t + Ti.width / 2, Ti.r, Ti.sides, C.ropeBase)], ropes = [];
+  R.ends.forEach((L0, e) => { const len = L0 * sc, tw = R.twist * sc, rr = R.r * sc, ta = R.tassel[0] * sc, tl = R.tassel[1] * sc, end = [knot[0], knot[1] - .01 * e, knot[2] - len];
+    R.strands[e].forEach((ci, k) => { const sg = k ? 1 : -1; ropes.push(tube([[knot[0], knot[1] + sg * tw, knot[2], rr], [knot[0] - tw * .5, knot[1] - sg * tw, knot[2] - len * .35, rr], [knot[0] + tw * .5, knot[1] + sg * tw, knot[2] - len * .7, rr], [end[0], end[1] - sg * tw * .5, end[2], rr * .8]], C.ropeStripes[ci], 3)); });
+    ropes.push(tube([[end[0], end[1], end[2] + .005, ta * .5], [end[0], end[1], end[2] - tl * .4, ta], [end[0], end[1], end[2] - tl, ta * .6]], e ? C.ropeStripes[1] : C.ropeStripes[2], 6)); });
+  const sr = V.slingR, s0 = F.at(Ti.t, Ti.r, Math.PI), s1 = F.at(S.t, S.r, Math.PI / 2);
+  const sp = [s0, ...V.sling, s1], smooth = []; // rounded through its points (Catmull-Rom, `slingSteps` a span)
+  for (let i = 0; i < sp.length - 1; i++) { const p0 = sp[Math.max(0, i - 1)], p1 = sp[i], p2 = sp[i + 1], p3 = sp[Math.min(sp.length - 1, i + 2)];
+    for (let j = 0; j < V.slingSteps; j++) { const u = j / V.slingSteps, u2 = u * u, u3 = u2 * u;
+      smooth.push([0, 1, 2].map((k) => .5 * (2 * p1[k] + (p2[k] - p0[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * u3)).concat(sr)); } }
+  ropes.push(tube([...smooth, [...s1, sr]], C.sling, 4));
+  // the writing, painted on: column-local (pa up the column, pc to the characters' right) -> slanted by its tilt -> along the axis
+  // (t) and round the lobe (phi = arc / radius) from its backmost line -> a point on the lathe's own facet, lifted along its
+  // normal; strokes split wherever they cross a facet's edge (bisected); shaded by the lathe's smooth normal there
+  const script = [];
   for (let gi = 0; gi < L.writing.length; gi++) {
-    const w = L.writing[gi], S = V.script[gi], q = V[S.lobe], unit = unitOf[S.lobe], k = S.size, n = w.text.length, top = k * n / 2, pad = k * .08, u = k - pad * 2;
-    const lift = V.lift * Math.min(q[3], q[4], q[5]), { D, E, RD, RE } = lobeFrame[S.lobe];
-    const hit = (pa, pc) => { // -> [facet, t, dx, dy, dz] for column-local (pa, pc)
-      const th = pa / RD, ph = (S.across + pc) / RE, cth = Math.cos(th), cph = Math.cos(ph);
-      let dx = -cth * cph, dy = D[1] * Math.sin(th) * cph + E[1] * Math.sin(ph), dz = D[2] * Math.sin(th) * cph + E[2] * Math.sin(ph); const m = Math.hypot(dx, dy, dz); dx /= m; dy /= m; dz /= m;
-      for (let f = 0; f < unit.length; f++) { const [A, B, Cn] = unit[f], e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [Cn[0] - A[0], Cn[1] - A[1], Cn[2] - A[2]];
-        const px = dy * e2[2] - dz * e2[1], py = dz * e2[0] - dx * e2[2], pz = dx * e2[1] - dy * e2[0], det = e1[0] * px + e1[1] * py + e1[2] * pz; if (Math.abs(det) < 1e-12) continue;
-        const tx = -A[0], ty = -A[1], tz = -A[2], uu = (tx * px + ty * py + tz * pz) / det; if (uu < -1e-9 || uu > 1 + 1e-9) continue;
-        const qx = ty * e1[2] - tz * e1[1], qy = tz * e1[0] - tx * e1[2], qz = tx * e1[1] - ty * e1[0], vv = (dx * qx + dy * qy + dz * qz) / det; if (vv < -1e-9 || uu + vv > 1 + 1e-9) continue;
-        const t = (e2[0] * qx + e2[1] * qy + e2[2] * qz) / det; if (t > 0) return [f, t, dx, dy, dz]; }
-      return [-1, 1, dx, dy, dz]; };
-    const local = (pa, pc) => { // the painted point in the lobe's unit space: on its facet, lifted out along the facet's (model-space) normal
-      const [f, t, dx, dy, dz] = hit(pa, pc), P = [dx * t, dy * t, dz * t]; if (f < 0) return P;
-      const [A, B, Cn] = unit[f], e1 = [(B[0] - A[0]) * q[3], (B[1] - A[1]) * q[4], (B[2] - A[2]) * q[5]], e2 = [(Cn[0] - A[0]) * q[3], (Cn[1] - A[1]) * q[4], (Cn[2] - A[2]) * q[5]];
-      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; if (nx * P[0] * q[3] + ny * P[1] * q[4] + nz * P[2] * q[5] < 0) { nx = -nx; ny = -ny; nz = -nz; }
-      const m = Math.hypot(nx, ny, nz) || 1; return [P[0] + nx / m * lift / q[3], P[1] + ny / m * lift / q[4], P[2] + nz / m * lift / q[5]]; };
-    // a stroke's centreline split wherever it crosses a facet's edge (bisected), then a ribbon of quads along it
-    // the facets' planes (a band's quad is two coplanar triangles: one face, no edge between them)
-    const plane = unit.map((T) => { const [A, B, Cn] = T, e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [Cn[0] - A[0], Cn[1] - A[1], Cn[2] - A[2]], nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0], m = Math.hypot(nx, ny, nz) || 1;
-      return [nx / m, ny / m, nz / m].map((v) => Math.round(v * 1e4)).join(); });
-    const face = (pa, pc) => { const f = hit(pa, pc)[0]; return f < 0 ? '' : plane[f]; };
-    const tris = [], cut = (a0, c0, a1, c1, out, depth) => { const f0 = face(a0, c0), f1 = face(a1, c1);
-      if (f0 === f1 || depth > 5) { out.push(a1, c1); return; }
-      let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (face(a0 + (a1 - a0) * mid, c0 + (c1 - c0) * mid) === f0) lo = mid; else hi = mid; }
-      out.push(a0 + (a1 - a0) * lo, c0 + (c1 - c0) * lo); cut(a0 + (a1 - a0) * hi, c0 + (c1 - c0) * hi, a1, c1, out, depth + 1); }; // the bend at the edge (lo: still on this face), then on past it
+    const w = L.writing[gi], Sg = V.script[gi], lat = Sg.lobe === "upper" ? upperL : lowerL, prof = Sg.lobe === "upper" ? V.upperProfile : V.lowerProfile, k = Sg.size, n = w.text.length, top = k * n / 2, pad = k * .08, u = k - pad * 2;
+    const tr = w.tilt * Math.PI / 180, ct = Math.cos(tr), st = Math.sin(tr), rMax = Math.max(...prof.map((q) => q[1])), lift = V.lift * rMax * sc;
+    const radiusAt = (t) => { for (let q = 0; q < prof.length - 1; q++) if (t >= prof[q][0] && t <= prof[q + 1][0]) { const f = (t - prof[q][0]) / ((prof[q + 1][0] - prof[q][0]) || 1); return prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f; } return prof.at(-1)[1]; };
+    const look = (pa, pc) => { const al = pa * ct - pc * st, ac = pa * st + pc * ct, t = Sg.t + al, r = Math.max(.02, radiusAt(t)); return lat.cell(t, ac / r); };
+    const face = (pa, pc) => { const q = look(pa, pc); return q ? q[0] * 1000 + q[1] : -1; };
+    const pt = (pa, pc) => { const q = look(pa, pc); if (!q) return null; const [, , P, sm, fn] = q; return [P[0] + fn[0] * lift, P[1] + fn[1] * lift, P[2] + fn[2] * lift, ...sm]; };
+    const tris = [], cut = (a0, c0, a1, c1, out, depth) => { const f0 = face(a0, c0), f1 = face(a1, c1); if (f0 === f1 || depth > 8) { out.push(a1, c1); return; }
+      let lo = 0, hi = 1; for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; if (face(a0 + (a1 - a0) * mid, c0 + (c1 - c0) * mid) === f0) lo = mid; else hi = mid; }
+      out.push(a0 + (a1 - a0) * lo, c0 + (c1 - c0) * lo); cut(a0 + (a1 - a0) * hi, c0 + (c1 - c0) * hi, a1, c1, out, depth + 1); };
     const ribbon = (a0, c0, a1, c1, wd) => { const da = a1 - a0, dc = c1 - c0, m = Math.hypot(da, dc) || 1, na = -dc / m * wd / 2, nc = da / m * wd / 2, pts = [a0, c0]; cut(a0, c0, a1, c1, pts, 0);
-      for (let i = 2; i < pts.length; i += 2) { const p = local(pts[i - 2] + na, pts[i - 1] + nc), r = local(pts[i] + na, pts[i + 1] + nc), t = local(pts[i] - na, pts[i + 1] - nc), v = local(pts[i - 2] - na, pts[i - 1] - nc); tris.push([p, r, t], [p, t, v]); } };
+      for (let i = 2; i < pts.length; i += 2) { const p = pt(pts[i - 2] + na, pts[i - 1] + nc), r = pt(pts[i] + na, pts[i + 1] + nc), t = pt(pts[i] - na, pts[i + 1] - nc), v = pt(pts[i - 2] - na, pts[i - 1] - nc); if (p && r && t && v) tris.push([p, r, t], [p, t, v]); } };
     for (let c = 0; c < n; c++) for (const sk of GOURD_GLYPHS[w.text[c]]) for (let i = 2; i < sk.length; i += 2) ribbon(top - c * k - pad - sk[i - 1] * u, (sk[i - 2] - .5) * u, top - c * k - pad - sk[i + 1] * u, (sk[i] - .5) * u, k * V.stroke);
-    const p = k * V.pad, a0 = -top - p, a1 = top + p, c0 = -k / 2 - p, c1 = k / 2 + p, lw = k * V.line, m = V.frameSegs; // the frame round the column, its long sides in pieces
-    for (let j = 0; j < m; j++) { const b0 = a0 + (a1 - a0) * j / m, b1 = a0 + (a1 - a0) * (j + 1) / m; ribbon(b0, c0, b1, c0, lw); ribbon(b0, c1, b1, c1, lw); }
-    ribbon(a0, c0 - lw / 2, a0, c1 + lw / 2, lw); ribbon(a1, c0 - lw / 2, a1, c1 + lw / 2, lw);
-    // in the lobe's unit space at its centre and radii, smooth: the lobe's own normal under each mark, so it shades as the gourd does
-    parts.push(part(tris, q[0], q[1], q[2], q[3], q[4], q[5], Cc(C.mark), 0, q[0], q[2], 0, true)); }
-  return Object.freeze({ gourdSlung: Object.freeze(slung), gourdScript: Object.freeze(parts) });
+    const p = k * V.pad, a0 = -top - p, a1 = top + p, c0 = -k / 2 - p, c1 = k / 2 + p, lw = k * V.line; // the frame round the column (bent at each facet edge)
+    ribbon(a0, c0, a1, c0, lw); ribbon(a0, c1, a1, c1, lw); ribbon(a0, c0 - lw / 2, a0, c1 + lw / 2, lw); ribbon(a1, c0 - lw / 2, a1, c1 + lw / 2, lw);
+    script.push(Object.freeze([meshPart(tris, Cc(C.mark))])); }
+  return Object.freeze({ gourdLower: Object.freeze([meshPart(lowerL.tris, Cc(C.shell))]), gourdUpper: Object.freeze([meshPart(upperL.tris, Cc(C.shell))]), gourdFittings: Object.freeze(gear), gourdRopes: Object.freeze(ropes),
+    gourdScriptLower: script[0], gourdScriptUpper: script[1] });
 }
 export const GOURD_MODELS = buildGourdModels();
 export const GOURD_CLOSE_KINDS = Object.freeze(Object.keys(GOURD_MODELS));
+// Its triangles in all (close-view.ts reserves them in the model buffer: written outside the actor cap, it never takes a creature's room).
+export const GOURD_CLOSE_TRIANGLES = Object.values(GOURD_MODELS).reduce((n, parts) => n + parts.reduce((a, p) => a + p.mesh.length / 27, 0), 0);
 // ---------------------------------------------------------------- the shrine in the world
 export function drawGourdShrine(ctx, o, s, now = 0) {
   const cx = (o.x + .5) * s, cy = (o.y + .75) * s, open = o.state === "opened", pulse = open ? 0 : .5 + .5 * Math.sin(now / 520 + o.x);
@@ -340,23 +376,77 @@ export function drawGourdShrine(ctx, o, s, now = 0) {
 // ---------------------------------------------------------------- the water
 const ARC = Object.freeze([0, 1, 2]); // the vortex's three spiral arms
 const SPOUT = { x: 0, y: 0 };
-function fistShape(ctx, x, y, a, r, alpha, steam) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = alpha;
-  ctx.fillStyle = steam ? C.steam : C.water; ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(1, r * .12);
-  ctx.beginPath(); ctx.ellipse(0, 0, r, r * .82, 0, 0, 7); ctx.fill(); ctx.stroke(); // the fist
-  ctx.fillStyle = steam ? C.white : C.waterLit; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(r * .7, k * r * .32, r * .2, 0, 7); ctx.fill(); } // knuckles
-  ctx.fillStyle = C.waterDeep; ctx.globalAlpha = alpha * .5; ctx.beginPath(); ctx.ellipse(-r * .2, r * .25, r * .35, r * .2, 0, 0, 7); ctx.fill();
+function fistShape(ctx, x, y, a, r, alpha, steam) { // a clenched fist of water pointing along `a`: the back of the hand, four knuckles, the thumb across, the wrist
+  const F = L.fist; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = alpha;
+  ctx.fillStyle = steam ? C.steam : C.water; ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(1, r * .1);
+  ctx.beginPath(); ctx.moveTo(-r * F.wrist[0], -r * F.wrist[1]); ctx.lineTo(-r * .35, -r * .72); ctx.quadraticCurveTo(r * .55, -r * .95, r * .85, -r * .45); ctx.lineTo(r * .85, r * .45); ctx.quadraticCurveTo(r * .55, r * .95, -r * .35, r * .72); ctx.lineTo(-r * F.wrist[0], r * F.wrist[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); // the hand and wrist
+  ctx.fillStyle = steam ? C.white : C.waterLit; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(r * .78, (k - 1.5) * r * F.knuckle, r * .2, 0, 7); ctx.fill(); ctx.stroke(); } // the knuckles
+  ctx.strokeStyle = C.waterDeep; ctx.lineWidth = Math.max(1, r * .09); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(r * .62, (k - 1) * r * F.knuckle); ctx.lineTo(r * .25, (k - 1) * r * F.knuckle * .8); ctx.stroke(); } // the curled fingers' seams
+  ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(1, r * .16); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-r * .1, r * .62); ctx.quadraticCurveTo(r * .35, r * .55, r * .5, r * .1); ctx.stroke(); // the thumb across
   ctx.restore();
 }
+// The ripple rings on the floor round (x, y) where a fist rises (`w` the fist's size in px, `k` how far it has risen).
+function riseRings(ctx, x, y, w, k, alpha) {
+  const R = L.fist.ripple; ctx.globalAlpha = alpha * R.alpha; ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(1, w * .18);
+  for (let i = 0; i < R.rings; i++) { const rr = w * (R.r0 + R.grow * (k + i * .5)); ctx.beginPath(); ctx.ellipse(x, y, rr, rr * .45, 0, 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+// The tapering column of water from the floor at (x, y) up `h` px to its fist.
+function riseColumn(ctx, x, y, h, w, alpha, steam) {
+  ctx.globalAlpha = alpha * .65; ctx.fillStyle = steam ? C.steam : C.water; ctx.beginPath(); ctx.moveTo(x - w * .55, y); ctx.quadraticCurveTo(x - w * .2, y - h * .5, x - w * .32, y - h); ctx.lineTo(x + w * .32, y - h); ctx.quadraticCurveTo(x + w * .2, y - h * .5, x + w * .55, y); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+// An open palm of water standing `ph` px tall on the floor at (x, y), its four fingers up.
+function palmShape(ctx, x, y, ph, alpha, edge, steam, lw) {
+  ctx.globalAlpha = alpha; ctx.fillStyle = steam ? C.steam : C.water; ctx.strokeStyle = edge; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.ellipse(x, y - ph * .55, ph * .42, ph * .55, 0, 0, 7); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 4; i++) { const fx = x + (i - 1.5) * ph * .2; ctx.beginPath(); ctx.moveTo(fx, y - ph * .95); ctx.lineTo(fx, y - ph * 1.25); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+// One of the ward's columns of water, `h` px tall on the floor at (x, y), its rim gold in the perfect part.
+function wardColumn(ctx, x, y, h, u, rim, steam) {
+  ctx.globalAlpha = .55; ctx.fillStyle = steam ? C.steam : C.water; ctx.fillRect(x - u * .045, y - h, u * .09, h);
+  ctx.globalAlpha = .9; ctx.fillStyle = rim; ctx.fillRect(x - u * .05, y - h - u * .02, u * .1, u * .04); ctx.globalAlpha = 1;
+}
+// The ward's columns round (x, y) (her feet), the far ones first; `t` < 0: still (no bobbing).
+function wardRing(ctx, x, y, u, spin, grow, t, rim, steam) {
+  const n = G.ward.columns, W = L.ward;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + spin, sn = Math.sin(a); if ((sn >= 0) !== (pass === 1)) continue;
+    const h = W.height * u * grow * (t < 0 ? 1 : .85 + .15 * Math.sin(t * 12 + i)); wardColumn(ctx, x + Math.cos(a) * W.radius * u, y + sn * W.radius * u * .5, h, u, rim, steam); }
+}
+// Close View: the water that stands up (the fists on their columns, the Tide Fist, the clap's palms, the ward's columns) is
+// handed to close-view.ts as upright cards (capture.captureActor; no model: sample is null); the floor keeps the ripples, rings,
+// pools, the vortex and the trail. One spec per slot, made once and reused (the pools are fixed: no allocation a frame).
+const UP = [];
+const UP_AT = Object.freeze({ ripples: 0, extras: G.pools.ripples, tide: G.pools.ripples + G.pools.extras, palms: G.pools.ripples + G.pools.extras + 1, ward: G.pools.ripples + G.pools.extras + 3 }); // slots: the pools, the Tide Fist, two palms, the ward (one card)
+const noModel = () => null;
+function upSpec(i) {
+  let u = UP[i]; if (u) return u;
+  u = UP[i] = { source: { gourdUp: i }, x: 0, y: 0, lift: 0, height: 1, kind: 0, a: 0, r: 0, h: 0, w: 0, alpha: 1, steam: false, edge: "", draw: null, sample: noModel };
+  u.draw = (c, unit) => upDraw(c, u, unit); return u;
+}
+function upDraw(c, u, unit) {
+  const x = u.x * unit, y = u.y * unit;
+  if (u.kind === 0) { riseColumn(c, x, y, u.h * unit, u.w * unit, u.alpha, u.steam); fistShape(c, x, y - u.h * unit, u.a, u.r * unit, u.alpha, u.steam); }
+  else if (u.kind === 1) palmShape(c, x, y, u.h * unit, u.alpha, u.edge, u.steam, Math.max(1, unit * .03));
+  else wardRing(c, x, y, unit, u.a, u.h, u.w, u.edge, u.steam);
+}
+// Hands spec slot `i` to Close View as an upright card at world (x, y) `height` tiles tall; false in the Standard View.
+function standUp(capture, i, x, y, height) {
+  if (typeof capture?.captureActor !== "function") return null;
+  const u = upSpec(i); u.x = x; u.y = y; u.height = height; return u;
+}
+const offer = (capture, u) => !!u && capture.captureActor(u);
 // The water of the gourd: everything in game.gourd (Standard View; Close View's floor through `capture`).
 export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
-  const K = game?.gourd; if (!K) return; void capture;
+  const K = game?.gourd; if (!K) return;
   const still = stillOf(game), p = game.player, now = Number(game.lastUpdateNow) || 0, steam = typeof game.emberScale === "function" && game.emberScale() > 1; // Ember Form: scalding steam
   ctx.save(); try {
     // Slipstream's trail: faint water at her feet, growing with the stacks; bright at the cap, with a ring as it is reached
     const SL = K.slip; if (SL.n > 0 && SL.count > 1) { const N = G.slipstream.trail, k = SL.k, bright = SL.max;
       for (let j = 1; j < SL.count; j++) { const i = (SL.head - 1 - j + N * 2) % N, [x, y] = toScreen({ x: SL.trail[i * 2], y: SL.trail[i * 2 + 1] }), f = 1 - j / SL.count;
-        ctx.globalAlpha = Math.min(1, (bright ? L.trail.bright : L.trail.alpha + L.trail.max * k) * f); ctx.fillStyle = bright ? C.waterLit : C.water; ctx.beginPath(); ctx.ellipse(x, y, s * (.12 + L.trail.grow * k * f), s * (.05 + .08 * k * f), 0, 0, 7); ctx.fill(); }
+        ctx.globalAlpha = Math.min(1, (bright ? L.trail.bright : L.trail.alpha + L.trail.max * k) * f); ctx.fillStyle = bright ? C.waterLit : C.water; ctx.beginPath(); ctx.ellipse(x, y, s * (.12 + L.trail.grow * k * f), s * (.05 + .08 * k * f), 0, 0, 7); ctx.fill();
+        if (bright) { ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(1, s * L.trail.rim); ctx.stroke(); } } // at the cap each footprint's rim of foam
       ctx.globalAlpha = 1; }
     if (SL.ring > 0) { const [x, y] = toScreen({ x: p.x + .5, y: p.y + .8 }), f = SL.ring / G.slipstream.through.ring; ctx.globalAlpha = f; ctx.strokeStyle = C.waterLit; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.ellipse(x, y, s * (.3 + (still ? 0 : .35 * (1 - f))), s * (.14 + (still ? 0 : .15 * (1 - f))), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     // tide pools
@@ -376,10 +466,11 @@ export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
     }
     // the ward: water columns round her; the perfect part has a gold rim
     if (now < (Number(game.gourdWardUntil) || 0)) {
-      const left = (Number(game.gourdWardUntil) - now) / G.ward.ms, perfect = now < (Number(game.gourdPerfectUntil) || 0), n = G.ward.columns, W = L.ward;
-      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (still ? 0 : t * 1.5), x = fx + Math.cos(a) * W.radius * s, y = fy + Math.sin(a) * W.radius * s * .5, h = W.height * s * Math.min(1, left * 3 + .2) * (still ? 1 : .85 + .15 * Math.sin(t * 12 + i));
-        ctx.globalAlpha = .55; ctx.fillStyle = steam ? C.steam : C.water; ctx.fillRect(x - s * .045, y - h, s * .09, h);
-        ctx.globalAlpha = .9; ctx.fillStyle = perfect ? C.perfect : C.foam; ctx.fillRect(x - s * .05, y - h - s * .02, s * .1, s * .04); }
+      const left = (Number(game.gourdWardUntil) - now) / G.ward.ms, perfect = now < (Number(game.gourdPerfectUntil) || 0), W = L.ward;
+      const rim = perfect ? C.perfect : C.foam, grow = Math.min(1, left * 3 + .2), spin = still ? 0 : t * 1.5;
+      const u = standUp(capture, UP_AT.ward, p.x + .5, p.y + .8, W.height + W.radius * .5 + .3); // Close View: the whole ring on one upright card at her feet (her body hides the columns behind her)
+      if (u) { u.kind = 2; u.a = spin; u.h = grow; u.w = still ? -1 : t; u.edge = rim; u.steam = steam; }
+      if (!offer(capture, u)) wardRing(ctx, fx, fy, s, spin, grow, still ? -1 : t, rim, steam);
       ctx.globalAlpha = 1;
     }
     if (now - (Number(game.gourdParryFlashAt) || -1e9) < 400) { const f = 1 - (now - game.gourdParryFlashAt) / 400; ctx.globalAlpha = f; ctx.strokeStyle = C.perfect; ctx.lineWidth = Math.max(2, s * .08); ctx.beginPath(); ctx.ellipse(fx, fy - s * .3, s * (.6 + (still ? 0 : .5 * (1 - f))), s * (.35 + (still ? 0 : .3 * (1 - f))), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -391,13 +482,24 @@ export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
       if (gold) { ctx.globalAlpha = still ? .7 : .5 + .4 * Math.sin(t * 24); ctx.strokeStyle = C.perfect; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.ellipse(x, y, R * 1.05, R * .58, 0, 0, 7); ctx.stroke(); }
       ctx.globalAlpha = 1; }
     // the clap's two hands slamming together across the aim
-    const CL = K.clap; if (CL.life > 0) { const [x, y] = toScreen(CL), f = CL.life / G.clap.life, close = still ? 0 : Math.max(0, (f - .5) * 2), nx = -CL.ay, ny = CL.ax, Lh = G.clap.length / 2 * s;
+    const CL = K.clap; if (CL.life > 0) { const [x, y] = toScreen(CL), f = CL.life / G.clap.life, close = still ? 0 : Math.max(0, (f - .5) * 2), nx = -CL.ay, ny = CL.ax, Lh = G.clap.length / 2 * s, P0 = L.clap;
       for (const sd of [-1, 1]) { const d = (sd < 0 ? CL.neg : CL.pos) * s * close, hx = x + nx * sd * d, hy = y + ny * sd * d * .55;
         ctx.globalAlpha = (CL.echo ? G.extra.alpha : 1) * Math.min(1, f * 1.6); ctx.strokeStyle = steam ? C.steam : C.water; ctx.lineWidth = Math.max(3, s * .16); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hx - CL.ax * Lh, hy - CL.ay * Lh * .55); ctx.lineTo(hx + CL.ax * Lh, hy + CL.ay * Lh * .55); ctx.stroke();
-        ctx.strokeStyle = CL.kind === "perfect" ? C.perfect : C.foam; ctx.lineWidth = Math.max(1, s * .04); ctx.stroke(); }
+        ctx.strokeStyle = CL.kind === "perfect" ? C.perfect : C.foam; ctx.lineWidth = Math.max(1, s * .04); ctx.stroke();
+        // a palm of water standing up off the wall of water, its fingers toward the aim, facing the other hand
+        const P = L.clap, d0 = (sd < 0 ? CL.neg : CL.pos) * close, wx = CL.x + nx * sd * d0 + CL.ax * G.clap.length / 2 * P.at, wy = CL.y + ny * sd * d0 + CL.ay * G.clap.length / 2 * P.at, edge = CL.kind === "perfect" ? C.perfect : C.foam, al = ctx.globalAlpha * .9;
+        const u = standUp(capture, UP_AT.palms + (sd < 0 ? 0 : 1), wx, wy, P.palm * 1.3 + .2); if (u) { u.kind = 1; u.h = P.palm; u.alpha = al; u.edge = edge; u.steam = steam; }
+        if (!offer(capture, u)) palmShape(ctx, hx + CL.ax * Lh * P.at, hy + CL.ay * Lh * P.at * .55, s * P.palm, al, edge, steam, Math.max(1, s * .03)); }
+      if (close < P0.burst) { const k = 1 - close / P0.burst; ctx.globalAlpha = k * .9; ctx.fillStyle = C.foam; for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2, d = s * (.2 + .4 * k); ctx.beginPath(); ctx.arc(x + Math.cos(q) * d, y + Math.sin(q) * d * .55 - s * .25, s * .05, 0, 7); ctx.fill(); } } // the burst where they meet
       ctx.globalAlpha = 1; }
     // the Tide Fist
-    const TF = K.tide; if (TF.life > 0) { const [x, y] = toScreen(TF), f = TF.life / G.tide.life; fistShape(ctx, x, y - s * (TF.punch ? .3 : .25 + .4 * f), Math.atan2(TF.ay, TF.ax), s * .36, Math.min(1, f * 1.5), steam); }
+    const TF = K.tide; if (TF.life > 0) { const [x, y] = toScreen(TF), f = TF.life / G.tide.life, T = L.tide, al = Math.min(1, f * 1.5);
+      if (!TF.punch) { const k = 1 - f, R = TF.r * s * (T.shock[0] + T.shock[1] * k); ctx.globalAlpha = al * .35; ctx.fillStyle = C.water; ctx.beginPath(); ctx.ellipse(x, y, R, R * .5, 0, 0, 7); ctx.fill(); // the slam's shock on the floor, and its crown of spray
+        ctx.globalAlpha = al * .9; ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.ellipse(x, y, R, R * .5, 0, 0, 7); ctx.stroke();
+        ctx.fillStyle = C.waterLit; for (let i = 0; i < T.spray; i++) { const q = i / T.spray * Math.PI * 2, d = R * (.75 + .25 * ((i * 7) % 3) / 2), hh = s * T.sprayH * (1 - k * .6); ctx.beginPath(); ctx.ellipse(x + Math.cos(q) * d, y + Math.sin(q) * d * .5 - hh, s * .045, s * .09, 0, 0, 7); ctx.fill(); } }
+      const up = TF.punch ? .3 : T.drop * f, fa = TF.punch ? Math.atan2(TF.ay, TF.ax) : Math.PI / 2, u = standUp(capture, UP_AT.tide, TF.x, TF.y, up + T.size * 2 + .2);
+      if (u) { u.kind = 0; u.a = fa; u.r = T.size; u.h = up; u.w = 0; u.alpha = al; u.steam = steam; }
+      if (!offer(capture, u)) fistShape(ctx, x, y - s * up, fa, s * T.size, al, steam); ctx.globalAlpha = 1; } // the slam knuckles down onto the floor
     // the water pours from the spout (above her left shoulder) down to each of her fists while it runs out along the ground
     { let first = true; const sp = gourdSpout(fx, fy - .35 * s, s, p.facing, SPOUT);
       for (const r of K.ripples) { if (!r.on || r.phase !== "run") continue; const [x, y] = toScreen(r);
@@ -407,7 +509,11 @@ export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
     // ripples and fists (hers, then the echo and clone hands, fainter and smaller)
     for (const pool of [K.ripples, K.extras]) for (const r of pool) { if (!r.on) continue; const [x, y] = toScreen(r), a = Math.atan2(r.dy, r.dx), al = r.kind === "own" ? 1 : G.extra.alpha;
       if (r.phase === "run") { ctx.globalAlpha = .8 * al; ctx.strokeStyle = C.waterLit; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.moveTo(x - Math.cos(a - .5) * s * .3, y - Math.sin(a - .5) * s * .3 * .55); ctx.lineTo(x, y); ctx.lineTo(x - Math.cos(a + .5) * s * .3, y - Math.sin(a + .5) * s * .3 * .55); ctx.stroke(); } // the V-wake
-      else { const rise = r.phase === "rise" ? Math.min(1, r.t / G.fist.contact) : 1, fade = r.phase === "fade" ? 1 - r.t / G.fist.fade : 1; fistShape(ctx, x + r.hand * s * .05, y - s * .25 * rise, r.crash ? 0 : a, s * (r.crash ? .3 : .17) * r.scale, al * fade, steam); } }
+      else { const rise = r.phase === "rise" ? Math.min(1, r.t / G.fist.contact) : 1, fade = r.phase === "fade" ? 1 - r.t / G.fist.fade : 1, rr = s * (r.crash ? L.fist.crash : L.fist.size) * r.scale, h = s * L.fist.rise * rise * (r.crash ? 1.4 : 1) * r.scale;
+        const fa = r.crash ? -Math.PI / 2 : Math.cos(a) < 0 ? Math.PI + .5 * -r.hand : -.5 * r.hand; riseRings(ctx, x, y, rr, rise, al * fade); // rising from its ripple, knuckles up and out (the crash's straight up)
+        const u = standUp(capture, (pool === K.ripples ? UP_AT.ripples : UP_AT.extras) + pool.indexOf(r), r.x, r.y, (h + rr * 2) / s + .2);
+        if (u) { u.kind = 0; u.a = fa; u.r = rr / s; u.h = h / s; u.w = rr / s; u.alpha = al * fade; u.steam = steam; } if (offer(capture, u)) continue;
+        riseColumn(ctx, x, y, h, rr, al * fade, steam); fistShape(ctx, x + r.hand * s * .05, y - h, fa, rr, al * fade, steam); } }
     for (const f of K.splashes) { if (!(f.life > 0)) continue; const [x, y] = toScreen(f), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.2 - .3 * k); ctx.globalAlpha = .55 * k; ctx.strokeStyle = f.kind === "parry" ? C.perfect : C.foam; ctx.lineWidth = Math.max(1.5, s * .05 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .55, 0, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = 1;
   } finally { ctx.restore(); }
