@@ -112,7 +112,7 @@ export const LABORATORIES = [
   { id: "test-tile", label: "Standard Test Tile", status: "implemented", description: "One fixed overworld section with water, a chasm, raised blocks with stairs, a building and a dungeon door, for trying creatures and interactions." },
   { id: "combat", label: "Monster & Elite Combat Arena", status: "implemented", description: "Pick an environment and a creature, then press Start test." },
   { id: "combat-assets", label: "Combat Asset Lab", status: "implemented", description: "Close View production gallery for representative weapons, tools, spells, and monster forms in a generated interior." },
-  { id: "moonbeam", label: "Moonbeam Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moon Phase, counter and Rephrase scenarios using production controls." },
+  { id: "moonbeam", label: "Moon Phase Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moonbeam, counter and Rephrase scenarios using production controls." },
   { id: "creature-assets", label: "Creature Asset Lab", status: "implemented", description: "Close View production roster, Foundry morphology, and decorated-variant witnesses in generated interior geometry." },
   { id: "triceratops-recovery", label: "Triceratops Recovery Lab", status: "implemented", description: "Scratch capture dispositions, riding injury, and Beast Hotel recovery for the Triceratops." },
   { id: "wayglass", label: "Wayglass, Checkpoint & Compass Lab", status: "implemented", description: "Production navigation, recovery, migration, Atlas, and dual-arrow fixtures." },
@@ -148,11 +148,11 @@ const UNDERLANDS = [...LAYOUTS.map((id) => ({ id: `layout-${id}`, label: `${id[0
 const DEEP = [{id:"legacy-v1",label:"Legacy v1 Threefold expedition"},...DEEP_ARCHETYPE_IDS.map((id) => ({ id, label: `${id[0].toUpperCase()}${id.slice(1)} deep expedition` }))];
 const CREATURES = [...Object.keys(CREATURE_FORMS).filter(id=>!MONSTER_PACK[id]?.prototypeOnly||MONSTER_PACK[id]?.adventureKin||MONSTER_PACK[id]?.duelistKin /* the adventure creatures (and the Gaunt) can be tried here */), ...Object.keys(ELITE_DEFINITIONS).filter((id)=>!Object.hasOwn(CREATURE_FORMS,id)),...Object.keys(MELEE_PATTERNS).map(id=>`pattern-${id}`),"pattern-elite-combination","pattern-wall-interruption","pattern-multiple-attackers",...PACK_KINDS.map(id=>`pack-boss-${id}`)].map((id)=>({id,label:id.replace(/([A-Z])/g," $1").replaceAll('-',' ').replace(/^./,c=>c.toUpperCase())}));
 const MOONBEAM_ASSETS = [
-  { id: "moonbeam-rapier", label: "Moonbeam · rapier and charge tiers", primary: "Moonbeam", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "rapier", echoPrimary: true },
-  { id: "moonbeam-transform", label: "Moonbeam · full moon transformation", primary: "Moonbeam", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "transform", echoPrimary: true },
-  { id: "moonbeam-moon-phase", label: "Moonbeam · ten-use Moon Phase", primary: "Moonbeam", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "great", echoPrimary: true },
-  { id: "moonbeam-counter", label: "Moonbeam · counter window and overhold", primary: "Moonbeam", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "counter", passive: "rephrase" },
-  { id: "moonbeam-rephrase", label: "Moonbeam · Rephrase", primary: "Moonbeam", tool: "Cloudfront", spell: "shadow-clone", foe: "ashling", moonbeam: "rapier", passive: "rephrase", echoPrimary: true },
+  { id: "moonbeam-rapier", label: "Moon Phase · rapier and charge tiers", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "rapier", echoPrimary: true },
+  { id: "moonbeam-transform", label: "Moon Phase · full moon transformation", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "transform", echoPrimary: true },
+  { id: "moonbeam-moon-phase", label: "Moon Phase · ten-use Moonbeam", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "great", echoPrimary: true },
+  { id: "moonbeam-counter", label: "Moon Phase · counter window and overhold", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "counter", passive: "rephrase" },
+  { id: "moonbeam-rephrase", label: "Moon Phase · Rephrase", primary: "Moon Phase", tool: "Cloudfront", spell: "shadow-clone", foe: "ashling", moonbeam: "rapier", passive: "rephrase", echoPrimary: true },
 ];
 const COMBAT_ASSETS = [
   { id: "blade-spark-ashling", label: "Salvage Blade + Spark Coil · Ashling", primary: "Salvage Blade", tool: "Spark Coil", spell: "ember-ring", foe: "ashling" },
@@ -666,7 +666,7 @@ export function restoreRoomRoutingFixture(fixture, snapshot, now = 0) {
 
 function combatAssetGear(slot, name) {
   if (slot === "primary") {
-    const id = name === "Moonbeam" ? "primary-moonbeam" : name === "Salvage Blade" ? "salvage-blade" : name === "Cinder Pike" ? "primary-cinder-pike" : name === "Iron Fists" ? "primary-iron-fists" : "primary-verge-cleaver";
+    const id = name === "Moon Phase" ? "primary-moonbeam" : name === "Salvage Blade" ? "salvage-blade" : name === "Cinder Pike" ? "primary-cinder-pike" : name === "Iron Fists" ? "primary-iron-fists" : "primary-verge-cleaver";
     return normalizeItemUpgrade(normalizeSockets({ id, name, slot, power: 12, property: name === "Iron Fists" ? "brawler" : "impact", tier: "relic", affixes: [] }));
   }
   if (name === "Blunderbuss") return normalizeItemUpgrade(normalizeSockets({ id: "secondary-needle-caster", name: "Needle Caster", slot, basePower: 6, power: 12, upgradeRank: 6, property: "quick", tier: "relic", affixes: [] }));

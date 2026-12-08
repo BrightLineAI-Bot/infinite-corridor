@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import {
   MOONBEAM_ITEM, PRIMARY_PROFILES, PRIMARY_CARRY_MODEL, SCALING_BLENDS, SCALING_LABELS,
-  WEAPON_SCALING, ensureMoonbeam, isMoonbeam, isValidItem, primaryCarryKind, primaryProfile,
+  WEAPON_SCALING, ensureMoonbeam, isMoonbeam, isValidItem, normalizeItemUpgrade, primaryCarryKind, primaryProfile,
   scaledGearNames, scalingRanks, weaponKey, weaponScaling,
 } from '../src/items.ts';
 
@@ -15,13 +15,17 @@ const item = (extra: Record<string, unknown> = {}) => ({
 
 test('Moonbeam identity is an ordinary valid primary with its own profile, carry and readout names', () => {
   const w: any = item();
-  assert.deepEqual(MOONBEAM_ITEM, { name: 'Moonbeam', key: 'primary-moonbeam', property: 'lunar' });
+  assert.deepEqual(MOONBEAM_ITEM, { name: 'Moon Phase', key: 'primary-moonbeam', property: 'lunar' });
   assert.equal(isMoonbeam(w), true); assert.equal(isMoonbeam({ ...w, id: 'primary-moonbeam-forged' }), true);
   assert.equal(isValidItem(w), true); assert.equal(isValidItem({ ...w, property: 'wrong' }), false);
   assert.equal(primaryProfile(w), PRIMARY_PROFILES[MOONBEAM_ITEM.key]); assert.equal(primaryProfile(w).shape, 'moonbeam');
   assert.equal(weaponKey(w), 'moonbeam'); assert.equal(primaryCarryKind(w), 'moonbeam'); assert.equal(PRIMARY_CARRY_MODEL.moonbeam, 'moonbeam');
   assert.equal(weaponScaling(w), 'moonbeam'); assert.equal(SCALING_LABELS.moonbeam, 'Focus + lesser Might + Finesse');
-  for (const stat of ['magic', 'might', 'stamina']) assert.ok(scaledGearNames(stat).includes('Moonbeam'), stat);
+  for (const stat of ['magic', 'might', 'stamina']) assert.ok(scaledGearNames(stat).includes('Moon Phase'), stat);
+  const legacy: any = { ...w, name: 'Moonbeam', future: { kept: true } };
+  assert.equal(isMoonbeam(legacy), true); assert.deepEqual(normalizeItemUpgrade(legacy), { ...legacy, name: 'Moon Phase', basePower: 12, upgradeRank: 0 });
+  const nameOnly: any = { name: 'Moonbeam', slot: 'primary', power: 9, property: 'lunar', tier: 'rare', affixes: [] };
+  assert.equal(isMoonbeam(nameOnly), true); assert.equal(normalizeItemUpgrade(nameOnly).name, 'Moon Phase');
 });
 
 test('fresh and missing Moonbeam state default once and normalization is idempotent', () => {
@@ -56,7 +60,7 @@ test('migration retains a valid powered and awakened Moonbeam item', () => {
   save.equipment.primary = moon; save.inventory.push({ ...moon, id: 'primary-moonbeam-spare' });
   const migrated: any = migrateSave(clone(save));
   for (const w of [migrated.equipment.primary, migrated.inventory.at(-1)]) {
-    assert.equal(isValidItem(w), true); assert.equal(w.name, 'Moonbeam'); assert.equal(w.property, 'lunar');
+    assert.equal(isValidItem(w), true); assert.equal(w.name, 'Moon Phase'); assert.equal(w.property, 'lunar');
     assert.equal(w.power, 31); assert.equal(w.basePower, 25); assert.equal(w.upgradeRank, 6);
     assert.deepEqual(w.awakened, { resonance: 'wildfire', future: 3 });
   }

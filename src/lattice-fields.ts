@@ -72,7 +72,7 @@ TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WE
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
-TOOL_FORMS.rephrase = { name: "Rephrase", text: "With Moonbeam: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. In Moon Phase, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
+TOOL_FORMS.rephrase = { name: "Rephrase", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
 
 export const TOOL_FORM_KEYS = Object.keys(TOOL_FORMS).map((id) => `field:${id}`);
 export function fieldForm(key) {

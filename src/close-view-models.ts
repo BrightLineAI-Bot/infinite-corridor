@@ -1156,7 +1156,7 @@ function nativeJumpFrames(actor,beat,stride,jump,settle,connection){
 
 const CLEAVER_FRAME_KEYS = ['side','up','forward','yaw','pitch','twist','lean'];
 // Ordinary Wayfarer kinds that carry a right-hand tool (CLOSE_VIEW_HELD_GEAR); special forms keep their own grips.
-const NATIVE_RIGHT_HELD = new Set(['playerTool','playerOrrery','playerMoonbeam','playerMoonphase','playerMoonbeamGear','playerMoonphaseGear']);
+const NATIVE_RIGHT_HELD = new Set(['playerTool','playerOrrery']);
 function nativeCleaverBone(start, end) {
   const delta = end.map((value, i) => value - start[i]);
   const length = Math.hypot(...delta);
@@ -1516,7 +1516,8 @@ export function writeCloseViewModel(out, offset, actor) {
   const flashK = root && actor.impactFlash > 0 ? Math.min(1, actor.impactFlash) * CREATURE_MOTION.impact.flashAmount : 0;
   const ground = root && GROUND_FAMILIES.has(root.family) ? groundLift * size : 0; // set down on the floor (CREATURE_GROUND)
   const tint = root && Number.isFinite(actor.hitReact) ? Math.max(flinch, Math.max(0, Math.min(1, actor.hitReact))) : flinch, drawnAlpha = mo ? alpha * mo.alpha : alpha;
-  const turn0 = nativeCleaver?-cf.twist*cleaverLoad+turnLean:newCleaver?-cut.twist+turnLean:weightedFists?meleePose.twist+turnLean:(canonicalPrimary ? primaryStep===2?-.22:primaryStep===3?.06:.22 : fist ? fistStep === 2 ? -.10 : .10 : .21 * gen) * strike + .08 * cast + turnLean, turn = root ? turn0 + root.twist + mo.twist : turn0;
+  const moonPose=(kind.startsWith('playerMoonbeam')||kind.startsWith('playerMoonphase'))?sampleMoonbeamPose(pose==='attack'?actor.moonbeamMove:'slash1',kind.startsWith('playerMoonphase')?'empowered':'base',pose==='attack'?progress:0,actor.moonbeamContact,NATIVE_MOON_POSE):null;
+  const turn0 = moonPose?-moonPose.twist*(actor.reduceMotion?.5:1)+turnLean:nativeCleaver?-cf.twist*cleaverLoad+turnLean:newCleaver?-cut.twist+turnLean:weightedFists?meleePose.twist+turnLean:(canonicalPrimary ? primaryStep===2?-.22:primaryStep===3?.06:.22 : fist ? fistStep === 2 ? -.10 : .10 : .21 * gen) * strike + .08 * cast + turnLean, turn = root ? turn0 + root.twist + mo.twist : turn0;
   const cy = Math.cos(yaw + turn), sy = Math.sin(yaw + turn);
   const rigTilt = (kind === 'striderRig' || kind === 'striderMech') && Number.isFinite(actor.tilt) ? actor.tilt : 0; // the Strider Rig up a wall (strider-rig.ts STRIDER_RIG.wallClimb.tilt): nose up it
   const pitch0 = rigTilt + (nativeCleaver?cf.lean*cleaverLoad:0) -.10 * (chargingFist ? progress : 0) - .18 * windup * gen + (weightedFists?(meleePose.move==='dash'?.22:meleePose.move==='uppercut'?.16:.10)*meleePose.drive:(newCleaver&&!meleePose?CLEAVER_FOUR_SWEEP.nativeLean:.29 * gen) * strike) - .11 * tool - .12 * cast - .12 * jump -.07*(drink?.head||0) + .30*(shovel?.down||0)-.14*(shovel?.lever||0)+.22*place + .16 * stagger
@@ -1541,7 +1542,7 @@ export function writeCloseViewModel(out, offset, actor) {
   const hammerWeight=kind==='playerHammerStomp'?hammerFrames(progress):0;
   const nativeJump=ordinaryNativeJump(actor),nativeJumpBaseline=pose==='jump'&&ordinaryJumpKind(kind)&&!kind.startsWith('playerIronFists');if(nativeJump||nativeJumpBaseline)nativeJumpFrames(actor,beat,stride,jump,jumpSettle,nativeJump);
   const nativePike=kind==='playerCinderPike'&&['idle','walk','attack','drink','collect','openChest','placeStone'].includes(pose);if(nativePike)nativePikeFrame(pose==='attack'?progress:0,primaryStep);
-  const moonPose=(kind.startsWith('playerMoonbeam')||kind.startsWith('playerMoonphase'))?sampleMoonbeamPose(pose==='attack'?actor.moonbeamMove:'slash1',kind.startsWith('playerMoonphase')?'empowered':'base',pose==='attack'?progress:0,actor.moonbeamContact,NATIVE_MOON_POSE):null;
+
   const freeSwing=drinking||collecting||placingStone?-heldSwing:0;
   const walkerGesture=kind==='voidWalker'&&Number.isFinite(actor.walkerGesture)?Math.max(0,Math.min(1,actor.walkerGesture)):0;
   { // the actor's share of the vertex loop (writePartVertices), once per model
@@ -1636,7 +1637,7 @@ export function writeCloseViewModel(out, offset, actor) {
     const c = Math.cos(angle), s = Math.sin(angle);
     // A raised right-hand tool stays level about the hand (heldTool) instead of tilting with the arm.
     const level=heldTool&&rightHeld&&tool>0?-angle*tool:0,levelC=Math.cos(level),levelS=Math.sin(level);
-    const cutYaw = moonPose&&swing===heldSwing?moonPose.yaw:rigGather > 0 && (swing === 81 || swing === 82) ? (swing === 81 ? RB.yaw : -RB.yaw) * rigGather : newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
+    const cutYaw = moonPose&&swing===heldSwing?-hm*moonPose.yaw:rigGather > 0 && (swing === 81 || swing === 82) ? (swing === 81 ? RB.yaw : -RB.yaw) * rigGather : newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
       ? kind === 'playerCinderPike' ? 0 : hm * (kind === 'playerVergeCleaver' ? primaryStep===2?-1.18:primaryStep===3?.45:1.18 : .95) * Math.sin(progress * Math.PI * 2) * strike : 0;
     const cc = Math.cos(cutYaw), sc = Math.sin(cutYaw);
     const pivotY = playerLike && swing === heldSwing ? hm * (PLAYER_FORM_HANDS[kind.split(':')[0]]?.y ?? -.25) : rifle && swing === -heldSwing ? Math.sign(swing) * .25 : 0;

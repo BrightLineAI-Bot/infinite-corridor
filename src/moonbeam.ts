@@ -3,7 +3,7 @@
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots and per-phase hit ledgers; secondary attacks never generate resources.
 export const MOONBEAM = Object.freeze({
-  key: 'primary-moonbeam', name: 'Moonbeam', damageType: 'magic', passive: 'rephrase', version: 1,
+  key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
   hold: Object.freeze({ grace: .12, light: .18, medium: .65, full: 1.3, safe: 1, penalty: 30 }),
   breath: Object.freeze({ perSavedFraction: 1, cap: 2 }),

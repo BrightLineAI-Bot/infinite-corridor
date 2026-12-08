@@ -74,7 +74,7 @@ test('additive unknown future action records survive a real Game snapshot', () =
 test('Moonbeam own awakening and Rephrase are visible without generic crescent claims', () => {
   const { s } = room();
   assert.ok(TOOL_FORM_KEYS.includes('field:rephrase'));
-  assert.match(awakenedText(s.equipment.primary), /Moon Phase/);
+  assert.match(awakenedText(s.equipment.primary), /Moonbeam/);
   assert.doesNotMatch(awakenedText(s.equipment.primary), /every third swing/);
 });
 
