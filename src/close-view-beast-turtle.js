@@ -11,11 +11,11 @@
 //
 // Body units are the standard view's (a tile times the actor's scale). monster-pack.ts reaches close-view.ts, which loads this
 // module before monster-pack.ts has finished loading, so its tables are read lazily (never at module load).
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1196-6425bea0b618";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1206-1292b1c016c4";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1196-6425bea0b618";
+} from "./close-view-beast-rig.js?v=r1206-1292b1c016c4";
 
 export const TURTLE_RIG = Object.freeze({
   closeViewScale: 1.25, // drawn a quarter larger than the standard view, like every Close View beast (presentation only)

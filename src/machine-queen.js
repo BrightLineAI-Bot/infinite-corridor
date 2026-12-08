@@ -32,7 +32,7 @@
 //     "stalk" | "lungeWind" | "lunge" | "recover";
 //   e.queenArm ("L" | "R": the arm of the current swipe or slam), e.queenSwing (the swipe or slam count, for alternation),
 //   e.queenAir (tiles off the ground), e.queenHide (0 whole .. 1 gone: the Shatter Step), e.queenHeading { x, y }, e.queenFx (the pools).
-import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
+import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
 
 const TAU = Math.PI * 2;
 export const QUEEN_KIND = "machineQueen";

@@ -2,8 +2,8 @@
 // for a few seconds through someone's, or something's, eyes. This module holds the catalogue and the rules (where a
 // Glimpse may surface, how rarely it repeats, which fragment it gives); the drawing lives in glimpse-render.ts.
 // Pure data and rules: no DOM.
-import { readingAt, bookPieces, ensureLore, creditPiece } from "./lore.js?v=r1196-6425bea0b618";
-import { saveFrame } from "./journey-start.js?v=r1196-6425bea0b618";
+import { readingAt, bookPieces, ensureLore, creditPiece } from "./lore.js?v=r1206-1292b1c016c4";
+import { saveFrame } from "./journey-start.js?v=r1206-1292b1c016c4";
 
 // `human` places a Glimpse on the drift from human residue (1) to the wholly unhuman (0). Near Ember Refuge the
 // Corridor offers mostly human Glimpses, far out mostly unhuman ones, but every region keeps some of the other end.
@@ -12,7 +12,9 @@ export const GLIMPSES = {
   lanternFaceted: { name: "The Lantern, Faceted", human: .55, seconds: 12, eyes: "compound", reduced: [.2, .6, .92] },
   theRule: { name: "The Rule", human: 0, seconds: 13, eyes: "none", reduced: [.25, .6, .95] },
   // Release 199: the first batch of the full suite.
-  theSky: { name: "The Sky", human: .95, seconds: 15, eyes: "two", reduced: [.2, .45, .75] },
+  // 2026-12-08 (Tim: "put it in the game"): `pixel` names the PIXEL_SEQUENCES entry that draws this Glimpse with the pixel
+  // engine (pixel-scenes.ts, pixel-story.ts); Glimpses without it keep their painted renderer (glimpse-render.ts).
+  theSky: { name: "The Sky", human: .95, seconds: 15, eyes: "two", reduced: [.2, .45, .75], pixel: "glimpseSky" },
   rainAtWindow: { name: "Rain at the Window", human: 1, seconds: 14, eyes: "two", reduced: [.2, .59, .85] },
   underTheIce: { name: "Under the Ice", human: .45, seconds: 13, eyes: "two", reduced: [.2, .6, .75] },
   theSpheres: { name: "The Spheres", human: .1, seconds: 14, eyes: "none", reduced: [.2, .5, .9] },

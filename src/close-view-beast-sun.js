@@ -7,12 +7,12 @@
 // (SUN_POSES), crossfading with the shared blendActs; nothing here reads attack timing or changes the game. Its lionesses have a small body
 // of their own in the minion allowance (an ember for a head, the void on them always). Its suns, fang marks, crescents, flames, eruptions,
 // the dark and the Nova Lion's flame stand up as cards (drawSunCloseFx). No per-frame closures or allocation: scratch at module scope.
-import { SUN_ART, SUN_POSES } from "./sun-titan-render.js?v=r1196-6425bea0b618";
-import { SUN, SUN_ECHO, sunHeading, sunDarkLevel } from "./sun-titan.js?v=r1196-6425bea0b618";
+import { SUN_ART, SUN_POSES } from "./sun-titan-render.js?v=r1206-1292b1c016c4";
+import { SUN, SUN_ECHO, sunHeading, sunDarkLevel } from "./sun-titan.js?v=r1206-1292b1c016c4";
 import {
   blendActs, ACT_BLEND, defineSkeleton, solveTwoBone, aimWorld, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1196-6425bea0b618";
+} from "./close-view-beast-rig.js?v=r1206-1292b1c016c4";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const SUN_RIG = Object.freeze({

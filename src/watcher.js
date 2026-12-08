@@ -13,7 +13,7 @@
 //     Folded Seam's displacement), or to a far corner of the same dungeon from below.
 // Generation is pinned: overworld sections first seen from 289 on (atlas `watcherVersion`), and dungeons first entered from
 // 289 on (history `watcherVersion`); nothing changes in places already explored. Pure data and placement; game.ts calls in.
-import { hashSeed, rng } from "./random.js?v=r1196-6425bea0b618";
+import { hashSeed, rng } from "./random.js?v=r1206-1292b1c016c4";
 
 export const WATCHER = {
   version: 1,
@@ -23,6 +23,35 @@ export const WATCHER = {
   dungeonFloor: .2,   // chance a dungeon rolls for the sigil inlay; about 1 in 3 has room, so ~6%
   foldMinTiles: 10,   // a tomb below ground carries the Wayfarer at least this far
 };
+
+// The Watcher's refold (Tim, 2026-12-07: "it takes you just to a random dungeon and you pop out at a random place, that's
+// fine... it's just going some place randomly"). An overworld shrine or shelter tomb is never spent: every Touch folds the
+// Wayfarer into a pocket crossing (Game.startDisplacement) and out at a section 8-14 away. The first use is the fold it always
+// was (crossing `displacement:<rx>:<ry>:<id>`, the same destination); each later use n mixes `:fold<n>` into the crossing id
+// and the destination's hash, so a fresh crossing is laid and the destination re-rolled. The count of later uses is kept in
+// save.worldFlags[`watcher-folds:<id>`] (a number; no growing record), and the previous refold crossings' snapshots are
+// dropped when a new one is laid, so at most one refold crossing is ever kept. Dungeon and crypt tombs are unchanged.
+export const WATCHER_REFOLD = Object.freeze({
+  flag: "watcher-folds:",       // + tomb id: how many times it has folded the Wayfarer after the first (a whole number)
+  suffix: ":fold",              // + n: mixed into the crossing id and the destination hash for use n >= 1
+  maxCount: 1e9,                // a count read back is clamped to this (damaged saves)
+  refoldId: /^displacement:.+:fold\d+$/,
+  touchLabel: "Touch the tomb (it folds you somewhere else)",
+  messages: Object.freeze({
+    first: "The eye in the lid opens. The corridor folds, and you are carried through it.",
+    again: "The eye in the lid opens again. The corridor folds somewhere new, and you are carried through it.",
+    folding: "The corridor is folded around you already. The eye will not open twice at once.",
+  }),
+});
+export const watcherFoldFlag = (id) => `${WATCHER_REFOLD.flag}${id}`;
+export function watcherFoldCount(save, id) { const n = Math.floor(Number(save?.worldFlags?.[watcherFoldFlag(id)])); return Number.isFinite(n) && n > 0 ? Math.min(n, WATCHER_REFOLD.maxCount) : 0; }
+export const refoldSuffix = (n) => (n > 0 ? `${WATCHER_REFOLD.suffix}${n}` : "");
+// Drop the snapshots (and unresolved histories) of earlier refold crossings: called as a new one is laid, from the open world.
+export function dropRefoldCrossings(save) {
+  const R = WATCHER_REFOLD.refoldId, areas = save?.session?.areas, dungeons = save?.consequences?.dungeons;
+  if (areas && typeof areas === "object") for (const k of Object.keys(areas)) { const j = k.indexOf(":level:"); if (R.test(j > 0 ? k.slice(0, j) : k)) delete areas[k]; }
+  if (dungeons && typeof dungeons === "object") for (const k of Object.keys(dungeons)) if (R.test(k) && !dungeons[k]?.resolved) delete dungeons[k];
+}
 
 // The sigil as tile offsets from the eye: { dx, dy, part, lift }. `lift` is the shrine platform height.
 function line(ax, ay, bx, by) { const out = [], n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let i = 0; i <= n; i++) out.push([Math.round(ax + (bx - ax) * i / n), Math.round(ay + (by - ay) * i / n)]); return out; }

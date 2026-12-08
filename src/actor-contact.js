@@ -1,6 +1,6 @@
-import { enemyBodyRadius } from "./combat.js?v=r1196-6425bea0b618";
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1196-6425bea0b618";
-import { phaseShielded } from "./affixes.js?v=r1196-6425bea0b618";
+import { enemyBodyRadius } from "./combat.js?v=r1206-1292b1c016c4";
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1206-1292b1c016c4";
+import { phaseShielded } from "./affixes.js?v=r1206-1292b1c016c4";
 
 export const ACTOR_CONTACT = Object.freeze({ playerRadius: .26, step: .16, maxSteps: 256, epsilon: 1e-7 });
 // Solid dodges (Tim, 2026-11-25: "Dodge should not take you through enemies. Like Elden Ring, you can get boxed in and you
@@ -127,8 +127,11 @@ export function actorContactContext(game, subject, dx, dy) {
       || other.y + r < Math.min(subject.y, subject.y + dy) || other.y - r > Math.max(subject.y, subject.y + dy)) return;
     c.candidates.push(other); c.candidateBottoms.push(actorContactBottom(other)); c.candidateTops.push(actorContactTop(other, game));
   };
-  if (subject === game.player) { for (const e of game.enemies || []) if (ordinaryContactEnemy(e)) add(e, enemyBodyRadius(e)); }
-  else add(game.player, ACTOR_CONTACT.playerRadius);
+  // The Bender's Gourd's Slipstream at its cap (benders-gourd.ts slipThrough): ordinary foes and elites neither block her nor are
+  // blocked by her; bosses, world beasts and the other heavy foes still do. Walls and terrain are untouched.
+  const slip = typeof game.gourdSlipThrough === "function" && game.gourd?.slip?.max === true;
+  if (subject === game.player) { for (const e of game.enemies || []) if (ordinaryContactEnemy(e) && !(slip && game.gourdSlipThrough(e))) add(e, enemyBodyRadius(e)); }
+  else if (!(slip && game.gourdSlipThrough(subject))) add(game.player, ACTOR_CONTACT.playerRadius);
   return c.candidates.length ? c : null;
 }
 export function actorContactStats(game) {

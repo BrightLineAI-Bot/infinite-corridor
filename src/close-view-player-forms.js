@@ -1,6 +1,6 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
-import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1196-6425bea0b618';
+import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1206-1292b1c016c4';
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -396,6 +396,49 @@ const asceticKit=[],asceticKitF=[];
   const w0=wring(Wr.y-Wr.h/2,1),w1=wring(Wr.y+Wr.h/2,.96);for(let k=0;k<Wr.sides;k++){const j=(k+1)%Wr.sides;quad(wrap,w0[k],w0[j],w1[j],w1[k]);}
   tri(asceticKitF,24,K.rag,[0,Wr.y,Wr.cz],wrap);
 }
+// Callow's suit (cosmetics.ts 'callow:armour', Tim 2026-12-08: given at the end of the Second Wayfarer's trail; "a red and white
+// Wayfarer suit... different markings and colours and patterns"; "the masks should just be different. It's like a different
+// technology... her crystallisation in the Corridor was just different"). Drawn in place of the standard kit while the skin is
+// worn, never on the suit; the hero shader dyes the body itself (close-view-hero-gl.ts u_body 4: the cloth deep red with a bone
+// chevron banding, the leather bone white, the hood red). This kit is the standard kit's cut in bone and red (the pack, its
+// lantern and its straps kept; the breastplate, thigh plates and greaves bone white with red rims, the knee cops red; no status
+// lights, and the greaves without their rims), and a mask of its own over the face: a faceted bone-white plate in eight flat
+// facets meeting on a raised centre ridge (where the source mask is one smooth curve), a red stripe down the ridge from the brow
+// to one narrow dark slit across the eyes, a short red bar down each cheek under the slit's ends, and two filter vents at the mouth. The plate
+// rides the head (node 3) like the Ascetic's mask, so her head re-fits it once (close-view-hero.ts sculptOverlays). No more
+// triangles than the standard kit (CLOSE_VIEW_CALLOW_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES): the same loop, the same cost.
+export const CLOSE_VIEW_CALLOW = Object.freeze({
+  colors: Object.freeze({ bone: 0xddd4c3, boneShade: 0xb9ae99, red: 0x8e1d24, redLit: 0xb3262e, slit: 0x1d0608, vent: 0x3a2a28 }),
+  // the plate: z at (x, y) is front - curve x^2 - arch (y - centre)^2, plus `ridge` along the centre line; its outline points [x, y]
+  // (the left half; mirrored), the centre line's three points [y] (brow, middle, chin), `proud` how far the marks stand off it
+  plate: Object.freeze({ front: .17, curve: 2.4, arch: 1.5, centre: 2.17, ridge: .016, proud: .007,
+    edge: Object.freeze([Object.freeze([-.118, 2.285]), Object.freeze([-.134, 2.15]), Object.freeze([-.072, 2.048])]), line: Object.freeze([2.312, 2.17, 2.024]) }),
+  stripe: Object.freeze({ w: .013, top: 2.302, slitGap: .008 }), // the red stripe on the brow, down to the slit
+  cheeks: Object.freeze({ x: .082, lean: .008, top: 2.18, bottom: 2.128, w: .009 }), // a short red bar down each cheek under the slit's ends (mirrored): x at the top, inward lean at the foot, half-width
+  slit: Object.freeze({ y: 2.2, h: .013, x: .112 }), // across the eyes, to `x` either side
+  vents: Object.freeze([Object.freeze([.064, 2.072])]), vent: Object.freeze({ w: .014, h: .01 }), // [x, y] (mirrored), half sizes
+});
+const callowKit=[];
+{
+  const C=CLOSE_VIEW_CALLOW,K=C.colors,P=C.plate,add=(node,color,core,v,glow=1)=>callowKit.push({node,color,glow,core,vertices:v}),quad=(v,a,b,c,d)=>v.push(a,b,c,a,c,d);
+  // the standard kit's pieces, recoloured: [index, colour] (kit order: 0 breastplate, 1 its rim, 6-9 the pack and lantern,
+  // 10-11 the straps, 12/17 thigh plates, 13/18 their rims, 14/19 greaves, 16/21 knee cops); 2-5 the lights and 15/20 the greaves' rims left out
+  for(const [i,color] of [[0,K.bone],[1,K.red],[6],[7],[8],[9],[10],[11],[12,K.bone],[13,K.red],[14,K.bone],[16,K.red],[17,K.bone],[18,K.red],[19,K.bone],[21,K.red]])
+    callowKit.push(color===undefined?kit[i]:{...kit[i],color});
+  const z=(x,y,d=0)=>P.front-P.curve*x*x-P.arch*(y-P.centre)*(y-P.centre)+P.ridge*Math.max(0,1-Math.abs(x)/.06)+d,at=(x,y,d=0)=>[x,y,z(x,y,d)];
+  const core=[0,P.centre,-.05],plate=[];
+  for(const side of [-1,1]){const e=P.edge.map(([x,y])=>at(x*side,y)),[T,R,B]=P.line.map(y=>at(0,y)),f=(a,b,c)=>side<0?plate.push(a,b,c):plate.push(a,c,b);
+    f(T,e[0],R);f(e[0],e[1],R);f(e[1],e[2],R);f(e[2],B,R);}
+  add(3,K.bone,core,plate,1.15); // lifted a little, so the bone stays white in shade
+  const S=C.stripe,L=C.slit,stripe=[],w=S.w,band=(y0,y1,ww)=>quad(stripe,at(-ww,y1,P.proud),at(ww,y1,P.proud),at(ww,y0,P.proud),at(-ww,y0,P.proud));
+  band(L.y+L.h+S.slitGap,S.top,w);
+  const Ck=C.cheeks;for(const side of [-1,1]){const x0=side*Ck.x,x1=side*(Ck.x-Ck.lean);quad(stripe,at(x0-Ck.w,Ck.top,P.proud),at(x0+Ck.w,Ck.top,P.proud),at(x1+Ck.w,Ck.bottom,P.proud),at(x1-Ck.w,Ck.bottom,P.proud));}
+  add(3,K.red,core,stripe);
+  const slit=[];for(const side of [-1,1]){const x0=0,x1=side*L.x;quad(slit,at(x0,L.y+L.h,P.proud*1.2),at(x1,L.y+L.h*.7,P.proud*1.2),at(x1,L.y-L.h*.7,P.proud*1.2),at(x0,L.y-L.h,P.proud*1.2));}
+  add(3,K.slit,core,slit);
+  const vents=[],V=C.vent;for(const side of [-1,1])for(const [x,y] of C.vents){const cx=x*side;quad(vents,at(cx-V.w,y+V.h,P.proud),at(cx+V.w,y+V.h,P.proud),at(cx+V.w,y-V.h,P.proud),at(cx-V.w,y-V.h,P.proud));}
+  add(3,K.vent,core,vents);
+}
 // The empowered suit's own additions, after drawPowerSuit: a smooth helmet with one smoked visor
 // band and a side module with a stub antenna, and a compact life-support pack with hoses to the
 // chest and a dim amber status light. The helmet is bound to the Head bone around the rendered
@@ -481,9 +524,12 @@ export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerEmberForm: emberForm,
 });
 
-export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1196-6425bea0b618';
+export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1206-1292b1c016c4';
 // The Ascetic's Headdress kits (his, and hers with the chest wrap): one bone a piece, as the crystal kit.
 export const CLOSE_VIEW_ASCETIC_KIT = Object.freeze(asceticKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_ASCETIC_KIT_TRIANGLES = asceticKit.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_ASCETIC_KIT_F = Object.freeze(asceticKitF.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES = asceticKitF.reduce((n,p)=>n+p.vertices.length/3,0);
+// Callow's suit's kit (one bone a piece, as the standard kit).
+export const CLOSE_VIEW_CALLOW_KIT = Object.freeze(callowKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+export const CLOSE_VIEW_CALLOW_KIT_TRIANGLES = callowKit.reduce((n,p)=>n+p.vertices.length/3,0);

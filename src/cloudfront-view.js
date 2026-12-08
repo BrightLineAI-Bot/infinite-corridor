@@ -5,9 +5,10 @@
 // and flashes on the floor; a bolt briefly widens the torch (cloudfront.ts cloudLight). Reduced motion and safe mode tone the
 // flashes down and hold the rolling still. Presentation only: nothing here changes a rule. No allocation per frame: one scratch
 // array for the bolts' jags, the pools' own records for the captures.
-import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked } from "./cloudfront.js?v=r1196-6425bea0b618";
-import { liftedView } from "./sky-hammer.js?v=r1196-6425bea0b618";
-import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1196-6425bea0b618";
+import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked } from "./cloudfront.js?v=r1206-1292b1c016c4";
+import { liftedView } from "./sky-hammer.js?v=r1206-1292b1c016c4";
+import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1206-1292b1c016c4"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1206-1292b1c016c4";
 
 const L = CLOUDFRONT.look, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -211,6 +212,13 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
         ctx.globalAlpha = .7 * k * dim; ctx.strokeStyle = L.boltGlow; ctx.lineWidth = Math.max(1.2, s * .05 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .55, 0, 0, TAU); ctx.stroke();
         if (!still) { ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + f.x * 3, r0 = R * .3, r1 = R * (.7 + .5 * e); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * .55 - s * .1 * e); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 * .55 - s * .3 * e); } ctx.stroke(); } // sparks
         continue; }
+      if (f.kind === "spark") { const S = CLOUD_VIEW.spark, R = f.r * s * (still ? .8 : .45 + .75 * e); // Conductive: the water on a Soaked foe flashes with the strike
+        ctx.globalAlpha = .55 * k * dim; ctx.fillStyle = L.soaked; ctx.beginPath(); ctx.ellipse(x, y - s * .25, R * .55, R * .4, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = .9 * k * dim; ctx.fillStyle = L.bolt; ctx.beginPath(); ctx.ellipse(x, y - s * .25, R * .22 * k + 1, R * .16 * k + 1, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath();
+        for (let i = 0; i < (still ? 3 : S.rays); i++) { const a = mix(Math.floor(f.x * 53 + f.y * 17) + i) * TAU, r0 = R * .2, r1 = R * (.65 + .35 * mix(i * 9 + Math.floor(f.y * 7))), bend = (mix(i * 3 + Math.floor(f.x * 11)) - .5) * .8;
+          ctx.moveTo(x + Math.cos(a) * r0, y - s * .25 + Math.sin(a) * r0 * .6); ctx.lineTo(x + Math.cos(a + bend) * r1 * .6, y - s * .25 + Math.sin(a + bend) * r1 * .36); ctx.lineTo(x + Math.cos(a) * r1, y - s * .25 + Math.sin(a) * r1 * .6); }
+        ctx.stroke(); continue; }
       if (f.kind === "pop") { const R = f.r * s * (still ? .9 : .3 + .8 * Math.sqrt(e)), lift = s * CLOUDFRONT.cloud.extraLift * up * (1 - e * .6);
         if (floor) liftedView(floor, f, "cloudfrontClap", f.x, f.y, .1, f.x * 3, f.r * (still ? .9 : .3 + .8 * Math.sqrt(e)), 1, t);
         ctx.globalAlpha = .12 * k * dim; ctx.fillStyle = L.boltGlow; ctx.beginPath(); ctx.ellipse(x, y, R, R * .58, 0, 0, TAU); ctx.fill();
@@ -229,10 +237,23 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
     }
     // the marks: Soaked (drops) and Shocked (sparks) on the foes
     const now = Number(game.lastUpdateNow) || 0;
+    if (game.gourd && gourdStormOn(game, now)) for (const pool of STORM_POOLS) for (const r of game.gourd[pool] || []) if (r.on && !(floor && r.phase !== "run")) { PT.x = r.x; PT.y = r.y; const [x, y] = toScreen(PT); stormCrackle(ctx, x, y - (r.phase === "run" ? 0 : s * .3), s * (r.scale || 1), r.seq, t, still, low); } // Storm Hands: the water fists crackle (Close View: on the ripples only; a risen fist is a model and its crackle with it, benders-gourd-view.ts waterCrackle)
     if (!low) for (const e of game.enemies || []) { if (!e || e.dead) continue; const w = soaked(e, now), z = shocked(e, now); if (!w && !z) continue; PT.x = e.x + .5; PT.y = e.y + .45; const [x, y] = toScreen(PT), top = y - s * (floor ? .1 : .75);
       if (w) { ctx.fillStyle = L.soaked; for (let i = 0; i < 3; i++) { const ph = still ? .3 : (t * 1.6 + i / 3) % 1; ctx.globalAlpha = .8 * (1 - ph); ctx.beginPath(); ctx.ellipse(x + (i - 1) * s * .16, top + ph * s * .4, s * .035, s * .05, 0, 0, TAU); ctx.fill(); } }
       if (z && !still) { ctx.strokeStyle = L.shock; ctx.lineWidth = 1; ctx.globalAlpha = .8; ctx.beginPath(); for (let i = 0; i < 3; i++) { const a = mix(Math.floor(t * 18) * 3 + i + (e.x * 7 | 0)) * TAU, r = s * .28; ctx.moveTo(x + Math.cos(a) * r * .4, top + s * .2 + Math.sin(a) * r * .3); ctx.lineTo(x + Math.cos(a) * r, top + s * .2 + Math.sin(a) * r * .6); } ctx.stroke(); } }
   } finally { ctx.restore(); }
+}
+
+// Storm Hands (benders-gourd.ts GOURD_STORM): a few jagged arcs round a water fist at (x, y), re-struck `look.rate` times a
+// second (held still under reduced motion; fewer arcs on the low tier). No allocation: the path is drawn twice (a glow, a core).
+const STORM_POOLS = Object.freeze(["ripples", "extras"]);
+function stormCrackle(ctx, x, y, s, seq, t, still, low) {
+  const C = GOURD_STORM.look, n = low ? 1 : C.arcs, beat = still ? 0 : Math.floor(t * C.rate), r = C.r * s;
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.globalAlpha = C.alpha * (pass ? 1 : .55) * (still ? .6 : 1); ctx.strokeStyle = pass ? C.core : C.glow; ctx.lineWidth = Math.max(1, s * C.width * (pass ? 1 : 2.4)); ctx.lineCap = "round"; ctx.beginPath();
+    for (let a = 0; a < n; a++) { const a0 = mix(seq * 13 + a * 7 + beat * 101) * TAU; ctx.moveTo(x + Math.cos(a0) * r * .25, y + Math.sin(a0) * r * .18);
+      for (let j = 1; j <= C.jags; j++) { const f = j / C.jags, ang = a0 + (mix(seq * 7 + a * 5 + j + beat * 37) - .5) * 1.3; ctx.lineTo(x + Math.cos(ang) * r * (.25 + .75 * f), y + Math.sin(ang) * r * (.18 + .5 * f) - s * .12 * f); } }
+    ctx.stroke(); }
 }
 
 // ---------------------------------------------------------------- the find in the world: a lightning-struck weathervane

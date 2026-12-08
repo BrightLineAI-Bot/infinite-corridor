@@ -7,20 +7,22 @@
 // A module of its own rather than great-sweep.ts: great-sweep.ts is a leaf that brawler-spells.ts, atlas-stone.ts,
 // hit-cast-passives.ts and the Close View import, and this runtime needs brawler-spells.ts, items.ts, combat.ts and the enemy
 // brains, which would put great-sweep.ts in import cycles. Only game.ts imports this module.
-import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.js?v=r1196-6425bea0b618";
-import { BRAWLER } from "./brawler-spells.js?v=r1196-6425bea0b618";
-import { MIRAGE } from "./tool-forms.js?v=r1196-6425bea0b618";
-import { normalizeAttackVisual, attackVisualDeadline, stampAttackVisual } from "./action-motion.js?v=r1196-6425bea0b618";
-import { rangedWeapon, primaryCarryKind } from "./items.js?v=r1196-6425bea0b618";
-import { enemyBodyRadius } from "./combat.js?v=r1196-6425bea0b618";
-import { staggerClass, cancelPackAttack, resetGateAttack } from "./monster-pack.js?v=r1196-6425bea0b618";
-import { cancelStalkerAct } from "./stalker.js?v=r1196-6425bea0b618";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1196-6425bea0b618";
-import { holdFoe } from "./hitstop-actors.js?v=r1196-6425bea0b618";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1196-6425bea0b618";
-import { echoPlan } from "./glyphs.js?v=r1196-6425bea0b618";
-import { unharmablePerson } from "./townsfolk.js?v=r1196-6425bea0b618"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { AIM_MARK, mapWidth, projectileDirection } from "./tool-kit.js?v=r1196-6425bea0b618";
+import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.js?v=r1206-1292b1c016c4";
+import { BRAWLER } from "./brawler-spells.js?v=r1206-1292b1c016c4";
+import { MIRAGE } from "./tool-forms.js?v=r1206-1292b1c016c4";
+import { normalizeAttackVisual, attackVisualDeadline, stampAttackVisual } from "./action-motion.js?v=r1206-1292b1c016c4";
+import { rangedWeapon, primaryCarryKind } from "./items.js?v=r1206-1292b1c016c4";
+import { enemyBodyRadius } from "./combat.js?v=r1206-1292b1c016c4";
+import { staggerClass, cancelPackAttack, resetGateAttack } from "./monster-pack.js?v=r1206-1292b1c016c4";
+import { cancelStalkerAct } from "./stalker.js?v=r1206-1292b1c016c4";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1206-1292b1c016c4";
+import { soaked } from "./cloudfront.js?v=r1206-1292b1c016c4"; // a Soaked foe freezes faster (the Bender's Gourd, 2026-12-08)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1206-1292b1c016c4";
+import { holdFoe } from "./hitstop-actors.js?v=r1206-1292b1c016c4";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1206-1292b1c016c4";
+import { echoPlan } from "./glyphs.js?v=r1206-1292b1c016c4";
+import { unharmablePerson } from "./townsfolk.js?v=r1206-1292b1c016c4"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { AIM_MARK, mapWidth, projectileDirection } from "./tool-kit.js?v=r1206-1292b1c016c4";
 
 // ---- The Great Sweep's 360° swing (great-sweep.ts GREAT_SWEEP_SWING; Tim 2026-11-14). One record, game.toolSwing, saved with
 // the journey (exact resume); the same clock, hit and drawing in every area and both views. `mirage`: the Mirage of Blades swing,
@@ -67,7 +69,8 @@ export function sweepFreezeClass(game, e){const k=staggerClass(e);return k==='el
 // One touch of a freezing blade. A foe that is leaving (a retreat, a passing beast, at play) or cannot be struck is not frozen.
 export function sweepFreezeHit(game, e,amount){
   if(!e||e.dead||e.untargetable||e.hidden||unharmablePerson(e)||e.retreating||e.fleeTo||e.passingBeast||e.playing||e.astralMount?.status==='mounted')return false;
-  const on=sweepFreezeTouch(e,game.sweepFreezeClass(e),amount);
+  const wet=soaked(e,game.lastUpdateNow||0)?BENDERS_GOURD.soakedFreeze:1; // Soaked foes freeze faster (benders-gourd.ts BENDERS_GOURD.soakedFreeze)
+  const on=sweepFreezeTouch(e,game.sweepFreezeClass(e),amount*wet);
   if(on){const p=game.player;if(p&&p.heldBy===e.id){p.heldUntil=0;p.heldFirm=false;}game.cancelFrozenAttack(e,game.lastUpdateNow||0);} // frozen, it lets go of a held Wayfarer and drops its attack
   return on;
 }

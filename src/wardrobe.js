@@ -21,16 +21,16 @@
 // Step 4 (the Crystalline armour, cosmetics.ts COSMETIC_BODY_TYPES): an Armour row for the body skins (Default and each found or
 // locked), worn over any armour; the preview poses it as close-view.ts does (cosmetics.ts bodyLook: the hero's kit and shader look).
 // Step 5 (the Wraith armour): a second entry in the same row; wearing one armour skin replaces the other.
-import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1196-6425bea0b618';
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1196-6425bea0b618';
-import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel } from './close-view-models.js?v=r1196-6425bea0b618';
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1196-6425bea0b618';
-import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1196-6425bea0b618';
-import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook } from './cosmetics.js?v=r1196-6425bea0b618';
-import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1196-6425bea0b618';
-import { primaryCarryKind, rangedWeapon, itemTier, toolKey } from './items.js?v=r1196-6425bea0b618';
-import { wayfarerBody } from './journey-start.js?v=r1196-6425bea0b618';
-import { drawWayfarerSprite } from './renderer.js?v=r1196-6425bea0b618';
+import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1206-1292b1c016c4';
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1206-1292b1c016c4';
+import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel } from './close-view-models.js?v=r1206-1292b1c016c4';
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1206-1292b1c016c4';
+import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1206-1292b1c016c4';
+import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1206-1292b1c016c4';
+import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1206-1292b1c016c4';
+import { primaryCarryKind, rangedWeapon, itemTier, toolKey } from './items.js?v=r1206-1292b1c016c4';
+import { wayfarerBody } from './journey-start.js?v=r1206-1292b1c016c4';
+import { drawWayfarerSprite } from './renderer.js?v=r1206-1292b1c016c4';
 
 export const WARDROBE = Object.freeze({
   // the camera: `distance` tiles in front of the Wayfarer, its eye at `eye` tiles, looking at `target` tiles up (a slight
@@ -150,7 +150,7 @@ export function wardrobeBounds(st, out = {}) {
   if (!(z1 > z0)) { const B = WARDROBE.camera.bounds; out.r = B.r; out.z0 = B.z0; out.z1 = B.z1; return out; }
   out.r = r * WARDROBE.camera.pad; out.z0 = Math.min(0, z0); out.z1 = z1; return out; // pad: the Orrery's spheres keep their own heading as she turns
 }
-// The camera's projection for close-view-gl.js?v=r1196-6425bea0b618's `project()` convention (forward, right = (-fy, fx), pitch down positive).
+// The camera's projection for close-view-gl.js?v=r1206-1292b1c016c4's `project()` convention (forward, right = (-fy, fx), pitch down positive).
 // `bounds` (wardrobeBounds): the camera looks at the middle of the extent from the same slight downward angle, and the lens is
 // the longest (at most C.lens) that keeps every point of the extent's cylinder, at any angle of the turn, inside the margin.
 export function wardrobeCamera(w, h, out = {}, bounds = WARDROBE.camera.bounds) {
@@ -264,9 +264,10 @@ export function wardrobeSkinRows(save) {
 }
 // The Armour row (cosmetics step 4): the body skins (cosmetics.ts COSMETIC_BODY_TYPES), Default and each found or locked, as above.
 // Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.
+// A story's skin (cosmetics.ts COSMETIC_GIFTS: Callow's suit) is listed only once owned: no locked "?" for it, as no cache holds it.
 export function wardrobeArmourRows(save) {
   return COSMETIC_BODY_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: true, worn: wornSkin(save, t.id),
-    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
+    skins: skinsForType(t.id).filter((c) => !giftSkin(c.id) || ownsSkin(save, c.id)).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
 }
 // Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
 export const wardrobeWear = (save, type, id) => wearSkin(save, type, id);

@@ -7,14 +7,14 @@
 // Tome keeps the thread as a book. A crossing holds at most one thread piece (`chance`, by seed; `minDepth` from the Refuge).
 // All writing is original to the game. Pure rules: no DOM. Save: save.lore.threads = { threadId: [dungeonId, ...] } (additive,
 // normalised by ensureThreadState).
-import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
-import { IDENTITY_FRAME, saveFrame } from "./journey-start.js?v=r1196-6425bea0b618";
-import { READING_BANDS, READINGS, READING_ORDER, ARCANA_REGIONS, ARCANA_UNLOCKS, inArcanaHome, regionVersionOf, regionFrame, arcanaHint, readingRegionHint, readingKnown, arcanaHas, ensureArcanaState } from "./lore.js?v=r1196-6425bea0b618";
-import { BELLS, bellsRung } from "./bells.js?v=r1196-6425bea0b618";
-import { SURVEYOR, surveyorFound, surveyorReach } from "./surveyor.js?v=r1196-6425bea0b618";
-import { TORN_PAGES, pagesFound } from "./torn-pages.js?v=r1196-6425bea0b618";
-import { FAR_REALMS, farDistance } from "./far-realms.js?v=r1196-6425bea0b618";
-import { REWARD_CARRIERS, threadReward } from "./quests.js?v=r1196-6425bea0b618"; // progression Phase 7: what finishing a thread (or the Second Wayfarer's trail) gives
+import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
+import { IDENTITY_FRAME, saveFrame } from "./journey-start.js?v=r1206-1292b1c016c4";
+import { READING_BANDS, READINGS, READING_ORDER, ARCANA_REGIONS, ARCANA_UNLOCKS, inArcanaHome, regionVersionOf, regionFrame, arcanaHint, readingRegionHint, readingKnown, arcanaHas, ensureArcanaState } from "./lore.js?v=r1206-1292b1c016c4";
+import { BELLS, bellsRung } from "./bells.js?v=r1206-1292b1c016c4";
+import { SURVEYOR, surveyorFound, surveyorReach } from "./surveyor.js?v=r1206-1292b1c016c4";
+import { TORN_PAGES, pagesFound } from "./torn-pages.js?v=r1206-1292b1c016c4";
+import { FAR_REALMS, farDistance } from "./far-realms.js?v=r1206-1292b1c016c4";
+import { REWARD_CARRIERS, threadReward } from "./quests.js?v=r1206-1292b1c016c4"; // progression Phase 7: what finishing a thread (or the Second Wayfarer's trail) gives
 
 export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025, fourth: .04, fifth: .025 }; // third (release 707): the wave 3 roll, made only where the first two rolls found nothing; fourth (2026-11-04): the wave 4 roll, made only where the first three found nothing (a little likelier: the near band is small and its crossings are mostly spoken for); fifth (2026-11-05): the wave 5 roll, made only where the first four found nothing
 // later: threads written after release 627 (`wave` 2 and on) are rolled separately, only in crossings that hold none of the first
@@ -635,7 +635,7 @@ export function threadRelicFloor(map) {
 // rules (surveyor.ts surveyorReach: never across lethal ground, a pit or a drop too high to climb, short of a sealed gate), by
 // what the tile is rather than its name: away from the entry if it can be (`far`), plain floor before themed ground, else
 // `near`. A crossing pinned before keeps version 0 exactly. `threadPieceSpot` is the one answer both placement (addThreadRelic,
-// thread-trails.ts settleCrossingThread) and the compass (thread-trails.ts, through game.js?v=r1196-6425bea0b618's floor probe) read, so they never disagree.
+// thread-trails.ts settleCrossingThread) and the compass (thread-trails.ts, through game.js?v=r1206-1292b1c016c4's floor probe) read, so they never disagree.
 export const THREAD_FLOOR = Object.freeze({ version: 1, far: 6, near: 2 });
 const FLOOR_SHUN = /water|lava|pit|void|Gate|Stair/i; // not in water, on a stair or a gate (surveyorReach already shuns lethal kinds and pits)
 export const threadFloorOf = (save, dungeonId) => { const v = Number(save?.consequences?.dungeons?.[dungeonId]?.threadFloor); return Number.isInteger(v) && v > 0 ? v : 0; };

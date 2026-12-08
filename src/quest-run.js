@@ -1,27 +1,27 @@
 // The quest run (questing split, part 1; Tim, 2026-12-05: "when we do the narrative turn, break out all the questing into its own
-// module off game.js?v=r1196-6425bea0b618"). Moved verbatim from game.ts, behaviour-identical: each function takes the Game first and reaches every Game
+// module off game.js?v=r1206-1292b1c016c4"). Moved verbatim from game.ts, behaviour-identical: each function takes the Game first and reaches every Game
 // method and field through `game.`; game.ts keeps a one-line method of the same name and parameters for each. No state is kept
 // here: the runtime stays on the Game (questNotices, message, leadNotice, _hatchTold) and the save (quests, mounts.hatchling,
 // the compass choice). The data and rules are quests.ts and quest-places.ts (the progression quests), leads.ts (rumours) and
 // hatchling.ts (the rescue). What a new quest hooks into: questDone (completion and reward), questKill / questTokenAct /
 // questSpeakTo / questPlaceCleared (its steps' deeds), questArea (an area's arrival: tokens laid again, empty places giving way)
 // and settleQuests (opening, gifts, the giver's place the compass reads).
-import { RUMOUR_SPEAKERS, rumourTurn } from "./leads.js?v=r1196-6425bea0b618";
-import { ensureMounts, ridingMount } from "./beast-mounts.js?v=r1196-6425bea0b618";
-import { HATCHLING, chooseRescueSite, guardId, guardKind } from "./hatchling.js?v=r1196-6425bea0b618";
-import { homeKey } from "./hometowns.js?v=r1196-6425bea0b618";
-import { journalOnce } from "./interactions.js?v=r1196-6425bea0b618";
-import { setCompassChoice } from "./types.js?v=r1196-6425bea0b618";
-import { mapWidth } from "./tool-kit.js?v=r1196-6425bea0b618";
-import { hashSeed } from "./random.js?v=r1196-6425bea0b618";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1196-6425bea0b618";
-import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.js?v=r1196-6425bea0b618";
-import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1196-6425bea0b618";
-import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.js?v=r1196-6425bea0b618";
-import { grantWorld } from "./world-finds.js?v=r1196-6425bea0b618";
-import { isCanyonId } from "./canyon.js?v=r1196-6425bea0b618";
-import { farCivAt } from "./far-realms.js?v=r1196-6425bea0b618";
-import { isSkyland } from "./skylands.js?v=r1196-6425bea0b618";
+import { RUMOUR_SPEAKERS, rumourTurn } from "./leads.js?v=r1206-1292b1c016c4";
+import { ensureMounts, ridingMount } from "./beast-mounts.js?v=r1206-1292b1c016c4";
+import { HATCHLING, chooseRescueSite, guardId, guardKind } from "./hatchling.js?v=r1206-1292b1c016c4";
+import { homeKey } from "./hometowns.js?v=r1206-1292b1c016c4";
+import { journalOnce } from "./interactions.js?v=r1206-1292b1c016c4";
+import { setCompassChoice } from "./types.js?v=r1206-1292b1c016c4";
+import { mapWidth } from "./tool-kit.js?v=r1206-1292b1c016c4";
+import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1206-1292b1c016c4";
+import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.js?v=r1206-1292b1c016c4";
+import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1206-1292b1c016c4";
+import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.js?v=r1206-1292b1c016c4";
+import { grantWorld } from "./world-finds.js?v=r1206-1292b1c016c4";
+import { isCanyonId } from "./canyon.js?v=r1206-1292b1c016c4";
+import { farCivAt } from "./far-realms.js?v=r1206-1292b1c016c4";
+import { isSkyland } from "./skylands.js?v=r1206-1292b1c016c4";
 
 // ---------------------------------------------------------------- leads (leads.ts)
 // Progression Phase 4 (docs/progression-design.md 2.5 G2, 2.6): while fewer than LEADS.floor leads stand, one of the people who
