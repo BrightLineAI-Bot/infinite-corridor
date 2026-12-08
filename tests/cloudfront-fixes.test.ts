@@ -1,6 +1,7 @@
 // The Cloudfront fixes (Tim, 2026-12-04): (1) only echo bolts are Echo strikes for the glyphs' resonances (game.ts cloudBlow's
 // `echo`; glyphs.ts ctx.echo: Ember Choir, Requiem, Starfall); the bolt, its chain, puddles, pops and the wave are not, and the
-// tool glyphs' damage still applies to every blow. (2) An echo bolt takes no Soaked damage bonus (CLOUDFRONT.echo.soaked).
+// tool glyphs' damage still applies to every blow. (2) An echo bolt takes the Soaked damage bonus as the bolt does (CLOUDFRONT.echo.soaked; Tim, 2026-12-08, Conductive:
+// until then it took none).
 // (3) Swift makes the clouds strike sooner (CLOUDFRONT.tempo, strikeTempo, game.ts cloudTempo). (4) Echo bolts are violet:
 // Close View's violet-white models and floor glow, Standard View's violet strokes, within the old triangle budget.
 import test from 'node:test';
@@ -28,7 +29,7 @@ function stub(glyphs: (string | null)[] = [], foes = [[3, 0]] as number[][], { a
 const tick = (g: any, clock: any, n = 1) => { for (let i = 0; i < n; i++) { tickCloudfront(g, DT, clock.t); clock.t += DT * 1000; } };
 
 test('the fixes live in the frozen tables', () => {
-  assert.equal(CLOUDFRONT.echo.soaked, false); assert.ok(Object.isFrozen(CLOUDFRONT.tempo) && Object.isFrozen(CLOUDFRONT.tempo.glyphs));
+  assert.equal(CLOUDFRONT.echo.soaked, true); assert.ok(Object.isFrozen(CLOUDFRONT.tempo) && Object.isFrozen(CLOUDFRONT.tempo.glyphs));
   assert.deepEqual([...CLOUDFRONT.tempo.glyphs], ['swift']); assert.ok(CLOUDFRONT.tempo.min > 0 && CLOUDFRONT.tempo.min < 1);
   assert.equal(CLOUDFRONT.look.echoGlow, GLYPHS.echo.color, 'the echo bolt wears the Echo glyph\'s violet');
   assert.ok(CLOUD_VIEW.echo.glow >= 1);
@@ -73,12 +74,12 @@ test('fix 1 in the game: Ember Choir doubles only an echo bolt on a burning foe;
   { const none = realGame([]), heavy = realGame(['heavy']); assert.ok(Math.abs(heavy.cloudPower() / none.cloudPower() - GLYPHS.heavy.mods.tool.damage) < 1e-9, 'Heavy\'s damage on the power every blow is cut from'); }
 });
 
-test('fix 2: an echo bolt on a Soaked foe takes no Soaked damage bonus; the bolt still does', () => {
+test('fix 2 (Conductive, 2026-12-08): an echo bolt on a Soaked foe takes the Soaked damage bonus as the bolt does', () => {
   const s = stub(['echo'], [[0, 0]], { awake: true }); let i = 0; while (!s.blows.length && i++ < 500) tick(s.g, s.clock);
   const t0 = s.blows[0].now; tick(s.g, s.clock, 15);
   const bolt = s.blows.find((b) => b.now === t0), echo = s.blows.find((b) => b.echo);
   assert.ok(near(bolt.amount, 10 * B.share * CLOUDFRONT.soaked.damage), `the bolt is Soaked-hard (${bolt.amount})`);
-  assert.ok(echo && near(echo.amount, 10 * B.share * SHARE), `the echo is not (${echo?.amount})`);
+  assert.ok(echo && near(echo.amount, 10 * B.share * SHARE * CLOUDFRONT.soaked.damage), `the echo is too (${echo?.amount})`);
 });
 
 test('fix 3: Swift quickens a cloud\'s strike cycle by its tool cooldown multiple; Heavy does not slow it', () => {

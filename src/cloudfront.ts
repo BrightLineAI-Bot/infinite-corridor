@@ -27,8 +27,9 @@
 // Afterimage full strength). An echo bolt is the bolt again at its share: it chains, Shocks and (Volatile) bursts as the bolt
 // does, but conducts through no puddle. If its foe or its cloud is gone by then, it fizzles. Pops, puddles and waves never echo.
 // Only an echo bolt (and its chain) is an Echo strike for the glyphs' resonances (Ember Choir, Requiem, Starfall: glyphs.ts
-// ctx.echo); the bolt, its chain, puddles, pops and the wave are not (Tim, 2026-12-04, fixes). An echo bolt takes no Soaked
-// damage bonus (`echo.soaked` false), though it still chains Soaked's longer reach.
+// ctx.echo); the bolt, its chain, puddles, pops and the wave are not (Tim, 2026-12-04, fixes). An echo bolt takes the Soaked
+// damage bonus as the bolt does (`echo.soaked` true: Tim, 2026-12-08, Conductive; it was false from 2026-12-04) and chains
+// Soaked's longer reach.
 // THE STRIKE TEMPO (CLOUDFRONT.tempo; Tim, 2026-12-04, fixes): Swift in the tool makes the clouds strike more often: a cloud's
 // whole strike cycle (the wait between its bolts `cloud.every`, its `linger` over the foe, and the times of its dart and its
 // drift home) scales by the tool cooldown multiple of each glyph in `tempo.glyphs` (glyphs.ts GLYPHS.swift.mods.tool.cooldown,
@@ -43,6 +44,9 @@
 //
 // AWAKENED: the original cloud rains (CLOUDFRONT.rain); the extras never do. Foes under it (within `radius`) or standing in a
 // puddle are Soaked (`soak` s). A bolt on a Soaked foe hits `soaked.damage` times harder and chains `soaked.range` times farther.
+// CONDUCTIVE (Tim, 2026-12-08): that Soaked bonus is the Bender's Gourd's half of the pair (its vortex and Tide Crash pools Soak
+// through soakFoe); a strike that takes it flashes on the foe (a "spark" burst). Every foe the lightning strikes is ELECTRIFIED
+// for `electrified.life` s, which the gourd's Storm Hands reads (benders-gourd.ts GOURD_STORM).
 // The rain leaves puddles (`every` s one, `life` s each, `radius`, a fixed pool of `pools.puddles`, the oldest replaced): a bolt
 // striking a foe that stands in a puddle shocks every foe in that puddle (`conduct` of a bolt, Shocked), each puddle once a bolt.
 // THE WAVE (CLOUDFRONT.wave; Tim, 2026-12-04, revised: the TOOL button, never Attack): awakened, a tool press also sends a wave
@@ -87,16 +91,25 @@ export const CLOUDFRONT = Object.freeze({
   // two); `chain` whether an echo bolt chains on as the bolt does (true: every tool's echo is the whole shot again at its share);
   // `conduct` whether it carries through puddles (false: puddle blows are never echoed). The pending echoes are a fixed pool
   // (`pools.echoes`, the soonest due replaced when full), dropped on save as every tool's pending Echo copies are.
-  // `soaked` whether an echo bolt takes the Soaked damage multiple (false: Tim, 2026-12-04, fixes; Soaked's longer chain reach
+  // `soaked` whether an echo bolt takes the Soaked damage multiple (true: Tim, 2026-12-08, Conductive covers the bolts, their
+  // chains and their echo bolts; false from 2026-12-04 until then; Soaked's longer chain reach
   // still applies). Only echo bolts are Echo strikes for the glyphs (game.ts cloudBlow's `echo`).
-  echo: Object.freeze({ max: 2, chain: true, conduct: false, soaked: false }),
+  echo: Object.freeze({ max: 2, chain: true, conduct: false, soaked: true }),
   // THE STRIKE TEMPO (Tim, 2026-12-04, fixes): a cloud's strike cycle (`cloud.every`, `linger`, the dart's and drift's times) x
   // the tool cooldown multiple (glyphs.ts GLYPHS[id].mods.tool.cooldown) of each of `glyphs` in the tool (Swift: .75 each), never
   // below `min`. Heavy's slower cooldown is not among them: it slows only the presses, as before. (Scaling `every` alone left
   // Swift a net loss: the dart, linger and drift already took most of the .75 s.)
   tempo: Object.freeze({ glyphs: Object.freeze(["swift"]), min: .5 }),
   rain: Object.freeze({ radius: 1.35, tick: .2, soak: 2.5, every: .55, life: 4.5, puddle: .55, conduct: .22, scatter: .85 }),
-  soaked: Object.freeze({ damage: 1.35, range: 1.6 }),
+  // CONDUCTIVE (Tim, 2026-12-08, the Bender's Gourd with the Cloudfront): Soaked already made a bolt (and its chain) hit harder;
+  // `damage` was 1.35 before the gourd's synergy and is raised rather than stacked with a second rule. Soaked comes from the
+  // awakened rain and wave, the gourd's vortex and its Tide Crash pools (benders-gourd.ts, through soakFoe). It covers the bolts,
+  // their chains and their echo bolts (`echo.soaked`, Tim 2026-12-08); a puddle's conduction and a pop never take it. tests/gourd-cloudfront-balance.test.ts holds the pair in the top band.
+  soaked: Object.freeze({ damage: 1.5, range: 1.6 }),
+  // ELECTRIFIED (Tim, 2026-12-08): every foe a cloud's lightning strikes (a bolt, its chain, a puddle's conduction, a pop) is
+  // electrified for `life` s. Unlike Shock it is not taken by the next hit: it is only read (the Bender's Gourd's Storm Hands,
+  // benders-gourd.ts GOURD_STORM). Nothing else electrifies a foe; never saved (as Shock).
+  electrified: Object.freeze({ life: 1.5 }),
   wave: Object.freeze({ cooldown: 4, speed: 9, range: 6, half: .9, depth: .45, knock: 1.1, share: .24, stun: .25, seek: 7, step: .2, hits: 12, start: .5 }),
   pulse: Object.freeze({ icd: .3, perSecond: 6, burst: 8, volatile: Object.freeze({ radius: 1.1, share: .5 }) }),
   pools: Object.freeze({ clouds: 6, bolts: 24, puddles: 8, waves: 2, bursts: 12, echoes: 12 }),
@@ -112,6 +125,8 @@ export const CLOUDFRONT = Object.freeze({
 });
 // Presentation only (no rule reads it): the rolling puffs, the flash, the rain streaks, Close View's lift and light.
 export const CLOUD_VIEW = Object.freeze({
+  // A lightning strike on a Soaked foe (Conductive): a spark flash on it, `r` tiles, `life` s (a burst in the fixed pool).
+  spark: Object.freeze({ r: .7, life: .32, rays: 7 }),
   roll: .9, flicker: .14, boltLife: .24, chainLife: .2, impact: .3, popLife: .45, waveFoam: 9, rainStreaks: 28, rainFall: 2.6,
   up: .8, // Standard View: screen px a tile of height (x s)
   light: Object.freeze({ peak: .55, still: .2, life: .22 }), // Close View: the torch reaches 1 + `peak` times as far as a bolt lands, fading over `life` s (reduced motion `still`)
@@ -157,12 +172,14 @@ export const openStormBell = (save, o, store) => openTierFind(save, "cloudfront"
   (t) => `A weathervane blackened by lightning (Infinite tier ${t}): a small dark cloud tears itself free of it and settles over your head, grumbling. The ${CLOUDFRONT.name} is yours.`);
 
 // ---------------------------------------------------------------- Shock and Soaked (keyed by the foe: nothing kept for a foe that is gone)
-const SHOCK = new WeakMap(), SOAK = new WeakMap();
+const SHOCK = new WeakMap(), SOAK = new WeakMap(), ELEC = new WeakMap();
 // Shock's bonus on foe `e`, taken: the next hit that is not a cloud's (hit-cast-passives.ts passiveHit). 0 when none.
 export function takeShock(e, now) { if (!e || typeof e !== "object") return 0; const u = SHOCK.get(e); if (u === undefined) return 0; SHOCK.delete(e); return u > now ? CLOUDFRONT.shock.bonus : 0; }
 export const shocked = (e, now) => { const u = e && typeof e === "object" ? SHOCK.get(e) : undefined; return u !== undefined && u > now; };
 export const soaked = (e, now) => { const u = e && typeof e === "object" ? SOAK.get(e) : undefined; return u !== undefined && u > now; };
-function shock(e, now) { SHOCK.set(e, now + CLOUDFRONT.shock.life * 1000); }
+function shock(e, now) { SHOCK.set(e, now + CLOUDFRONT.shock.life * 1000); ELEC.set(e, now + CLOUDFRONT.electrified.life * 1000); }
+// Whether foe `e` is electrified now: struck by a cloud's lightning within CLOUDFRONT.electrified.life s (only read, never taken).
+export const electrified = (e, now) => { const u = e && typeof e === "object" ? ELEC.get(e) : undefined; return u !== undefined && u > now; };
 function soak(e, now, s = CLOUDFRONT.rain.soak) { const u = SOAK.get(e) || 0; SOAK.set(e, Math.max(u, now + s * 1000)); }
 // Soaked laid by another source (the Bender's Gourd's vortex and tide pools, benders-gourd.ts, 2026-12-08): the same status, the
 // same WeakMap, so a Cloudfront bolt reads it as its own rain's. `secs` of Soaked from `now` (never shortens one already longer).
@@ -289,7 +306,7 @@ export const cloudProc = (game, e, now) => pulseGate(game?.cloudfront, CLOUDFRON
 // ---------------------------------------------------------------- the bolt
 // The bolt of cloud `c` on foe `e`: the strike, the chain (Soaked: farther and harder), Shock, the puddles' conduction; with Echo
 // glyphs in the tool, its echo bolts queued (CLOUDFRONT.echo). `echo`: the share of an echo bolt (0: the bolt itself); an echo
-// bolt's blows alone are Echo strikes, and it takes no Soaked damage bonus (`echo.soaked`).
+// bolt's blows alone are Echo strikes; it takes the Soaked damage bonus as the bolt does (`echo.soaked`).
 function strike(game, K, c, e, now, echo = 0) {
   const B = CLOUDFRONT.bolt, Sk = CLOUDFRONT.soaked, E = CLOUDFRONT.echo, scale = echo > 0 ? echo : 1, power = powerOf(game, now) * scale, P = K.picks; for (let i = 0; i < P.length; i++) P[i] = null;
   let n = 0, cur = e; P[n++] = e;
@@ -303,8 +320,9 @@ function strike(game, K, c, e, now, echo = 0) {
   if (echo) { c.flash = Math.max(c.flash, V.flash); K.light = Math.max(K.light, V.light); K.echoBolts = (K.echoBolts + 1) % 1e9; } else { c.flash = .3; K.light = 1; }
   const seq = (K.seq = (K.seq + 1) % 1e9);
   for (let i = 0; i < n; i++) {
-    const q = P[i]; if (!q) continue; const share = i === 0 ? B.share : B.chainShare, amt = power * share * (soaked(q, now) && (!echo || E.soaked) ? Sk.damage : 1);
+    const q = P[i]; if (!q) continue; const wet = soaked(q, now) && (!echo || E.soaked), share = i === 0 ? B.share : B.chainShare, amt = power * share * (wet ? Sk.damage : 1);
     if (i > 0) { const a = P[i - 1]; boltFx(K, fx(a), fy(a), .5, fx(q), fy(q), .5, true, !!echo); }
+    if (wet) burst(K, "spark", fx(q), fy(q), CLOUD_VIEW.spark.r, CLOUD_VIEW.spark.life); // Conductive: the water flashes with the strike
     blow(game, q, amt, now, B.stun, fx(q), fy(q), echo > 0); shock(q, now);
     if (!echo || E.conduct) conduct(game, K, q, now, power, seq);
   }
