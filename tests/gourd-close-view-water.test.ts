@@ -1,7 +1,7 @@
-// The Bender's Gourd's water standing up in Close View (Tim, after r1202: the attacks in the real Close View). The fists on their
-// columns, the Tide Fist, the clap's two palms and the ward are handed to close-view.ts as upright cards (capture.captureActor,
-// no model); the floor keeps the ripples, rings, pools, the vortex and Slipstream's trail. One spec per fixed slot, reused every
-// frame (no allocation), bounded by the pools; the Standard View draws them flat as before.
+// The Bender's Gourd's water in Close View's floor layer (Tim, after r1202: the attacks in the real Close View). The fists on their
+// columns, the Tide Fist, the clap's two palms, the ward and the rest that stands up are Close View models now
+// (benders-gourd-view.ts GOURD_WATER_MODELS; tests/gourd-water-models.test.ts); the floor keeps the ripples, rings, pools, the
+// vortex's spiral and Slipstream's trail. The Standard View draws them all flat as before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BENDERS_GOURD as G, gourdState } from '../src/benders-gourd.ts';
@@ -29,26 +29,14 @@ function scene(now = 1000) {
 }
 const toScreen = (q: any) => [200 + (q.x - 10) * 40, 200 + (q.y - 10) * 40];
 
-test('Close View: the fists, the Tide Fist, the palms and the ward stand up as cards (no model), one reused spec a slot; the Standard View draws them flat', () => {
+test('Close View: the standing water is models (gourd-water-models.test.ts), so the floor layer hands over no cards and draws only the floor; the Standard View draws it all flat', () => {
   const game = scene(), seen: any[] = [], capture = { captureActor: (spec: any) => { seen.push(spec); return true; } };
   const a = stub(); drawGourd(a.ctx, game, toScreen, 40, 1.2, capture);
-  assert.equal(a.out.bad, 0, 'no NaN on the floor');
-  // two of hers rising (a tap and a crash), the mirror hand, the Tide Fist, two palms, the ward: seven cards
-  assert.equal(seen.length, 7, `${seen.length} cards`);
-  const max = G.pools.ripples + G.pools.extras + 1 + 2 + 1;
-  for (const u of seen) {
-    assert.equal(u.sample(), null, 'no model: drawn as an upright card'); assert.ok(u.source && typeof u.source === 'object', 'a stable source');
-    assert.ok([u.x, u.y, u.height].every(Number.isFinite) && u.height > 0 && u.height < 2.35, `a card ${u.height.toFixed(2)} tall, inside the card`);
-    const c = stub(); u.draw(c.ctx, 40); assert.equal(c.out.bad, 0, 'its card draws finite'); assert.ok(c.out.calls > 0, 'and draws something');
-  }
-  assert.ok(seen.length <= max, `bounded by the slots (${max})`);
-  // the next frame reuses the very same specs (nothing allocated for them)
-  const again: any[] = []; drawGourd(stub().ctx, game, toScreen, 40, 1.3, { captureActor: (spec: any) => { again.push(spec); return true; } });
-  assert.equal(again.length, seen.length); for (let i = 0; i < seen.length; i++) assert.equal(again[i], seen[i], 'the same spec object');
-  // a refused card falls back to the flat drawing (the Standard View path)
-  const flat = stub(), none = stub(); drawGourd(flat.ctx, game, toScreen, 40, 1.2, { captureActor: () => false }); drawGourd(none.ctx, game, toScreen, 40, 1.2, null);
-  assert.equal(flat.out.calls, none.out.calls, 'refused cards are drawn flat, exactly as the Standard View draws them');
+  assert.equal(a.out.bad, 0, 'no NaN on the floor'); assert.equal(seen.length, 0, 'no upright cards any more');
+  assert.ok(a.out.calls > 0, 'the floor still has its rings, pools, the vortex\'s spiral and the trail');
+  const none = stub(); drawGourd(none.ctx, game, toScreen, 40, 1.2, null); assert.equal(none.out.bad, 0);
   assert.ok(none.out.calls > a.out.calls, 'the Standard View draws the standing water itself');
+  const again = stub(); drawGourd(again.ctx, game, toScreen, 40, 1.3, capture); assert.equal(again.out.calls, a.out.calls, 'the same floor every frame');
 });
 
 test('the water\'s shapes are data (GOURD_LOOK), frozen, and the ward fits its card', () => {

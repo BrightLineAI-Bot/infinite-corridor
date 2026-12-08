@@ -8,7 +8,7 @@
 // thick rope; slung diagonally across her back, the big lobe low on her right hip, the neck, cap and spout rising above her LEFT
 // shoulder so the spout pokes up past the left of her head; a rope sling across her chest from the left shoulder to the right hip.
 // Her right shoulder is kept clear (a weapon resting there never meets it). The water pours from the spout.
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.ts";
+import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-gourd.ts"; // GOURD_STORM: Storm Hands' crackle on the Close View fists
 import { ellipsoid, curvedTube, part } from "./close-view-mesh.ts"; // Close View: the gourd slung on her back (GOURD_MODELS)
 
 export const GOURD_LOOK = Object.freeze({
@@ -100,12 +100,14 @@ export const GOURD_LOOK = Object.freeze({
   // Close View's water as real models (GOURD_WATER_MODELS; Tim, after r1202): written by close-view.ts from a fixed pool of
   // `slots` records into its own reserved room (GOURD_WATER_TRIANGLES, the largest `budget`), outside the actor cap, in the
   // priority order of the plan (the ward, the Tide Fist, her own fists, the clap, the vortex, the pools, then the echo fists and
-  // Slipstream's wake); a slot that would pass the tier's `budget` (triangles) is left out. `echoes`/`wake`: written on that tier.
+  // Slipstream's wake); a slot that would pass the tier's `budget` (triangles) is left out. `echoes`/`wakeOn`: written on that tier.
   // Model units are tiles, x forward, z up, her left -y. Materials (`mats`, by index): the water's body, its lit streaks, the foam
   // and the deep core; `alpha` each (below 1 the model program dithers it: see-through), `lit`: lit from within (it reads in a
   // dark room); the fifth, a thin veil (the ward's sheet, the vortex's wall). `palette`: water, Ember Form's steam, and the gold the perfect parts take on their foam and streaks.
+  // `slots` holds the most the plan can ask for at once (the ward's 3, the Tide Fist's 2, 13 for her fists with their columns,
+  // the crash's pair and Storm Hands' crackle, 2 palms, the vortex, 3 pools, 13 for the echo fists, 3 wakes: 40).
   water: Object.freeze({
-    slots: 36, budget: Object.freeze({ full: 1536, balanced: 1152, low: 640 }), echoes: Object.freeze({ full: true, balanced: true, low: false }), wake: Object.freeze({ full: true, balanced: true, low: false }),
+    slots: 40, budget: Object.freeze({ full: 1536, balanced: 1152, low: 640 }), echoes: Object.freeze({ full: true, balanced: true, low: false }), wakeOn: Object.freeze({ full: true, balanced: true, low: false }),
     mats: Object.freeze({ alpha: Object.freeze([.62, .85, 1, .42, .4]), lit: Object.freeze([true, true, true, true, true]) }),
     palette: Object.freeze({ water: Object.freeze(["#5ab4e6", "#c8ecff", "#f2fbff", "#1f6fa8", "#9fdcff"]), steam: Object.freeze(["#e8d6ca", "#fbf3ee", "#ffffff", "#9a8a80", "#f4e9e2"]), gold: Object.freeze(["#ffe7a0", "#fff3cf"]) }),
     wave: Object.freeze({ amount: .12, speed: 9 }), // the columns' and ward's bob (x their height), still with reduced motion
@@ -505,9 +507,22 @@ function waterWake() {
   for (let k = 0; k < 6; k++) { const sd = k % 2 ? 1 : -1; wEll(o, [-.2 - k * .1, sd * (.3 + k * .05), .28 - k * .025], [.04, .04, .05], 4, 2, always(WF), k * 2.1); }
   return o;
 }
+// Storm Hands' crackle round a fist (radius 1): GOURD_STORM.look's `arcs` jagged arcs (one on the low tier) out from its middle,
+// each segment a cross of two ribbons (it reads from any side): a wide glow and a narrow core. Turned to a new pose `rate` times a
+// second (gourdWaterPlan), so it re-strikes as the 2D crackle does.
+function waterCrackle(arcs) {
+  const o = [], S = GOURD_STORM.look, n = S.jags, rnd = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  for (let a = 0; a < arcs; a++) { const th = rnd(a * 3 + 1) * TAU, ph = (rnd(a * 3 + 2) - .5) * 1.6; let prev = [Math.cos(th) * .2, Math.sin(th) * .2, Math.sin(ph) * .2];
+    for (let j = 1; j <= n; j++) { const f = j / n, t2 = th + (rnd(a * 11 + j) - .5) * 1.3, p2 = ph + (rnd(a * 13 + j) - .5) * 1.1, r = .2 + .8 * f, next = [Math.cos(t2) * Math.cos(p2) * r, Math.sin(t2) * Math.cos(p2) * r, Math.sin(p2) * r + .25 * f];
+      for (const [wd, mat] of [[.13, WB], [.045, WL]]) for (const ax of [[0, 0, 1], [0, 1, 0]]) { const d = [next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]]; let q = [d[1] * ax[2] - d[2] * ax[1], d[2] * ax[0] - d[0] * ax[2], d[0] * ax[1] - d[1] * ax[0]]; const m = Math.hypot(...q) || 1; q = q.map((v) => v / m * wd * (1 - f * .4));
+        const A = prev.map((v, k) => v + q[k]), B = prev.map((v, k) => v - q[k]), C2 = next.map((v, k) => v - q[k]), D = next.map((v, k) => v + q[k]), nm = ax; wTri(o, A, B, C2, mat, 0, nm, nm, nm); wTri(o, A, C2, D, mat, 0, nm, nm, nm); }
+      prev = next; } }
+  return o;
+}
 const freezeMesh = (list) => Float32Array.from(list);
 export const GOURD_WATER_MODELS = Object.freeze({ waterFist: freezeMesh(waterFist()), waterColumn: freezeMesh(waterColumn(L.water.fist.bow)), waterPalm: freezeMesh(waterPalm()),
-  waterCrown: freezeMesh(waterCrown()), waterVortex: freezeMesh(waterVortex()), waterWard: freezeMesh(waterWard(G.ward.columns, 0)), waterWardB: freezeMesh(waterWard(G.ward.columns, 1)), waterWardSheet: freezeMesh(waterWardSheet()), waterPool: freezeMesh(waterPool()), waterWake: freezeMesh(waterWake()) });
+  waterCrown: freezeMesh(waterCrown()), waterVortex: freezeMesh(waterVortex()), waterWard: freezeMesh(waterWard(G.ward.columns, 0)), waterWardB: freezeMesh(waterWard(G.ward.columns, 1)), waterWardSheet: freezeMesh(waterWardSheet()), waterPool: freezeMesh(waterPool()), waterWake: freezeMesh(waterWake()),
+  waterCrackle: freezeMesh(waterCrackle(GOURD_STORM.look.arcs)), waterCrackleLow: freezeMesh(waterCrackle(1)) });
 export const gourdWaterTriangles = (kind) => (Object.hasOwn(GOURD_WATER_MODELS, kind) ? GOURD_WATER_MODELS[kind].length / WIN / 3 : 0);
 // The room close-view.ts reserves for the water (triangles): the largest tier's budget. 1536 = six of the 256-triangle actor
 // slots (MODEL_LIMIT.full is 20 of them); every slot's model is at most 256.
@@ -516,7 +531,8 @@ export const gourdWaterBudget = (tier) => L.water.budget[tier] ?? L.water.budget
 // The palettes (rgb 0..1 by material): water and steam, each plain and with the perfect parts' gold; made once.
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const WATER_PALETTES = Object.freeze([false, true].flatMap((steam) => [false, true].map((gold) => { const P = L.water.palette, base = steam ? P.steam : P.water;
-  return Float32Array.from(base.flatMap((h, m) => rgbOf(gold && (m === WL || m === WF) ? P.gold[m === WF ? 0 : 1] : h))); }))); // [water, water gold, steam, steam gold]
+  return Float32Array.from(base.flatMap((h, m) => rgbOf(gold && (m === WL || m === WF) ? P.gold[m === WF ? 0 : 1] : h))); })).concat([Float32Array.from([0, 1, 2, 3, 4].flatMap((m) => rgbOf(m === WL || m === WF ? GOURD_STORM.look.core : GOURD_STORM.look.glow)))])); // [water, water gold, steam, steam gold, Storm Hands' lightning]
+const STORM_PALETTE = 4;
 const MAT_ALPHA = Float32Array.from(L.water.mats.alpha), MAT_LIT = Float32Array.from(L.water.mats.lit, (b) => (b ? WATER_LIT_ALPHA : 0));
 // The slots (fixed, made once; gourdWaterPlan fills the first n each frame). `ground`: z is the floor's height at (x, y) plus
 // `lift` (close-view.ts sets it); else z is set here (from her height).
@@ -544,7 +560,7 @@ export function writeGourdWaterSlot(out, offset, end, S) {
 }
 // The plan: game.gourd -> the first n slots, in priority order (what is left out on a small budget comes last). Nothing is
 // allocated. (hx, hy, hz, hyaw): her feet in Close View's world and her body's yaw.
-const PLAN = { n: 0, palette: 0 };
+const PLAN = { n: 0, palette: 0, storm: false, low: false, still: false, beat: 0 }; // storm: Storm Hands is on (its crackle on the fists)
 function take(kind, x, y, lift = 0) {
   if (PLAN.n >= GOURD_WATER_SLOTS.length) return null;
   const S = GOURD_WATER_SLOTS[PLAN.n++]; S.kind = kind; S.x = x; S.y = y; S.z = 0; S.lift = lift; S.ground = true; S.yaw = 0; S.pitch = 0; S.roll = 0; S.sx = S.sy = S.sz = 1; S.alpha = 1; S.wave = 0; S.t = 0; S.palette = PLAN.palette; return S;
@@ -552,23 +568,28 @@ function take(kind, x, y, lift = 0) {
 // A fist (and its column) rising from a ripple at (x, y): `size` across, on a column w wide and h tall bowing toward yaw, knuckles
 // tipped `pitch`; `pair`: two fists side by side (the crash).
 function fistOnColumn(x, y, yaw, size, w, h, pitch, roll, alpha, pair, wave, t) {
-  const c = take("waterColumn", x, y); if (!c) return; c.yaw = yaw; c.sx = c.sy = w; c.sz = Math.max(.01, h); c.alpha = alpha; c.wave = wave; c.t = t;
+  const c = take("waterColumn", x, y); if (!c) return null; c.yaw = yaw; c.sx = c.sy = w; c.sz = Math.max(.01, h); c.alpha = alpha; c.wave = wave; c.t = t;
   const cy = Math.cos(yaw), sy = Math.sin(yaw), top = L.water.fist.bow * w, cp = Math.cos(pitch), sp = Math.sin(pitch), W = WATER_WRIST;
   const wx = (W[0] * cp + W[2] * sp) * size, wz = (W[2] * cp - W[0] * sp) * size; // the wrist's end from the fist's centre, pitched
+  let last = null;
   for (let k = 0; k < (pair ? 2 : 1); k++) { const lat = pair ? (k ? .5 : -.5) * L.water.fist.crash.gap * size : 0, fx = top - wx, fy = lat;
-    const f = take("waterFist", x + fx * cy - fy * sy, y + fx * sy + fy * cy, h - wz); if (!f) return; f.yaw = yaw; f.pitch = pitch; f.roll = pair ? (k ? roll : -roll) : roll; f.sx = f.sy = f.sz = size; f.alpha = alpha; }
+    const f = take("waterFist", x + fx * cy - fy * sy, y + fx * sy + fy * cy, h - wz); if (!f) return null; last = f; f.yaw = yaw; f.pitch = pitch; f.roll = pair ? (k ? roll : -roll) : roll; f.sx = f.sy = f.sz = size; f.alpha = alpha; }
+  return last;
 }
 function ripplesToSlots(pool, tw, wv) {
   const F = L.water.fist, Cr = F.crash;
   for (const r of pool) { if (!r.on || r.phase === "run") continue;
     const rise = r.phase === "rise" ? Math.min(1, r.t / G.fist.contact) : 1, fade = r.phase === "fade" ? 1 - r.t / G.fist.fade : 1, sc = Number(r.scale) || 1, al = (r.kind === "own" ? 1 : G.extra.alpha) * Math.max(0, fade);
     const yaw = Math.atan2(r.dy, r.dx), side = (r.crash ? 0 : r.hand * F.side) * sc, x = r.x - Math.sin(yaw) * side, y = r.y + Math.cos(yaw) * side;
-    fistOnColumn(x, y, yaw, (r.crash ? Cr.size : F.size) * sc, (r.crash ? Cr.w : F.w) * sc, (r.crash ? Cr.h : F.h) * sc * (.35 + .65 * rise), r.crash ? Cr.pitch : F.pitch, r.crash ? F.roll : -r.hand * F.roll, al, r.crash, wv * .5, tw); }
+    const f = fistOnColumn(x, y, yaw, (r.crash ? Cr.size : F.size) * sc, (r.crash ? Cr.w : F.w) * sc, (r.crash ? Cr.h : F.h) * sc * (.35 + .65 * rise), r.crash ? Cr.pitch : F.pitch, r.crash ? F.roll : -r.hand * F.roll, al, r.crash, wv * .5, tw);
+    if (f && PLAN.storm) { const k = take(PLAN.low ? "waterCrackleLow" : "waterCrackle", f.x, f.y, f.lift); if (k) { const b = PLAN.beat + (r.seq | 0) * 7; // Storm Hands: the crackle on this fist, re-struck each beat
+      k.sx = k.sy = k.sz = GOURD_STORM.look.r * sc * (r.crash ? 1.9 : 1.6); k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha * (PLAN.still ? .6 : 1) * Math.max(.3, al); k.palette = STORM_PALETTE; } } }
 }
 export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier = "balanced") {
   PLAN.n = 0; const K = game?.gourd; if (!K || !Number.isFinite(hx + hy + hz + hyaw + now)) return 0;
   const W = L.water, still = !!reduce || stillOf(game), sec = now / 1000, steam = typeof game.emberScale === "function" && game.emberScale() > 1, base = steam ? 2 : 0;
   const tw = still ? 0 : sec * W.wave.speed, wv = still ? 0 : W.wave.amount; PLAN.palette = base;
+  PLAN.storm = gourdStormOn(game, now); PLAN.low = tier === "low"; PLAN.still = still; PLAN.beat = still ? 0 : Math.floor(sec * GOURD_STORM.look.rate);
   // the ward: a ring of columns rising round her feet (gold-crowned in the perfect part)
   const until = Number(game.gourdWardUntil) || 0;
   if (now < until) { const left = (until - now) / G.ward.ms, grow = still ? 1 : Math.min(1, .2 + G.ward.ms * (1 - left) / 1000 / W.ward.grow), s = take("waterWard", hx, hy);
@@ -599,7 +620,7 @@ export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier
   // the echo and clone fists (fainter, smaller)
   if (W.echoes[tier] !== false) ripplesToSlots(K.extras, tw, wv);
   // Slipstream at the cap: a bow wave and spray at her feet and at two of her last footprints (only while she moves)
-  const SL = K.slip; if (W.wake[tier] !== false && SL.max && SL.count > 2) { const N = G.slipstream.trail;
+  const SL = K.slip; if (W.wakeOn[tier] !== false && SL.max && SL.count > 2) { const N = G.slipstream.trail;
     for (let k = 0; k < W.wake.steps.length; k++) { const j = W.wake.steps[k]; if (j + 1 >= SL.count) break;
       const i = (SL.head - 1 - j + N * 2) % N, i2 = (i - 1 + N) % N, x = SL.trail[i * 2], y = SL.trail[i * 2 + 1], dx = x - SL.trail[i2 * 2], dy = y - SL.trail[i2 * 2 + 1]; if (!(Math.hypot(dx, dy) > .02)) continue;
       const s = take("waterWake", k === 0 ? hx : x, k === 0 ? hy : y); if (s) { s.yaw = Math.atan2(dy, dx); s.sx = s.sy = s.sz = W.wake.size * W.wake.shrink ** k; s.alpha = 1 - k * .25; s.wave = wv * 2; s.t = tw + k; } } }
