@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1206 (#878); production serves `r1206-1292b1c016c4` (Publish run 48066091659, succeeded 2026-12-08; gh-pages release-identity and workflow live-site check verified). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1207 (#880); production serves `r1206-1292b1c016c4` (Publish run 48066091659, succeeded 2026-12-08; gh-pages release-identity and workflow live-site check verified). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1207 | Codex | codex/moonbeam-design | Moonbeam weapon: rapier/Moon Phase, buffered tiered charges, Rephrase, persistent resources and rare shrine/forge | In preparation from freshly fetched r1206 main ba80f7718; 82 focused checks and local build pass; corrected source reviewed without remaining blockers. Initial local full run stopped after Windows symlink permission failure and registry corrections. Exact GitHub CI, Preview and hosted visual acceptance pending. Not published. |
+| 1207 | Codex | codex/moonbeam-design | Moonbeam weapon: rapier/Moon Phase, buffered tiered charges, Rephrase, persistent resources and rare shrine/forge | Merged (#880) as 3d2caaa0dfb6; exact-head CI 48095966088, main full CI 48097269297 and Preview 48097269604 succeeded. Frozen Preview r1207-3d2caaa0dfb6; hosted visual acceptance remains open (Companion Diagnostics click: BROWSER_UNAVAILABLE). WebGL evidence run 48100002622 verified the artifact and retained six actual frames with imported hero, but hit the browser probe deadline during rapier checks; no visual approval or further scenarios claimed. Tooling PR #881. Not published. |
 | 1206 | Claude | claude/gourd-waves-2 / #878 | Bender's Gourd: the ward and whirlpool waves as one body; the whirlpool collapses inward and bursts | Merged (#878); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
 | 1205 | Claude | claude/gourd-waves / #877 | Bender's Gourd: wave-crest ward and vortex, new water hands, echo hands, Slipstream wake | Merged (#877); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
 | 1204 | Claude | claude/gourd-water-3d / #876 | Bender's Gourd: real 3D water in Close View, ward ring, Slipstream wake, grey square removed | Merged (#876); Published in `r1206-1292b1c016c4` on 2026-12-08 (Publish run 48066091659). |
