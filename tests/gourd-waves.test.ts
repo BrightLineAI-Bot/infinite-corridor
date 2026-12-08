@@ -1,5 +1,5 @@
 // The Bender's Gourd's wave pass (Tim, after r1204): the ward a wall of curling wave crests that surges up, stands and crashes
-// into a splash ring, its perfect-parry flash white and pale cyan (not gold); the vortex's rim crests; the tap fists' one-two
+// into a splash ring (after r1205: one continuous wave that sinks as one; tests/gourd-wave-body.test.ts), its perfect-parry flash white and pale cyan (not gold); the vortex's rim crests; the tap fists' one-two
 // pair staggered apart; a Tide Fist 2.5-3x a tap fist; the Echo hands (the first Echo a mirror hand from the other side, the
 // second a fist from above), visual only; Slipstream's wake growing with the stacks, bounded and off her feet.
 import test from 'node:test';
@@ -25,17 +25,17 @@ test('the ward\'s life: it surges up at the press (overshooting), stands, then c
   assert.equal(P(NaN).on, false); assert.doesNotThrow(() => gourdWardPhase(null as any, 0));
 });
 
-test('the ward in Close View: two halves of crest wall standing; on collapse they sink and a splash crown spreads; a perfect parry flashes white and pale cyan', () => {
+test('the ward in Close View: one wave in three arcs standing; on collapse it sinks and spreads as one; a perfect parry flashes white and pale cyan', () => {
   const g = base(); g.gourdWardUntil = 5000 + 300;
-  let s = slots(g); assert.deepEqual(s.slice(0, 2).map((q) => q.kind), ['waterWard', 'waterWardB']); const hold = s[0].sz;
+  let s = slots(g); assert.deepEqual(s.slice(0, 3).map((q) => q.kind), ['waterWard', 'waterWard', 'waterWard']); const hold = s[0].sz;
   g.gourdWardUntil = 5000 - L.ward.collapse * 500; s = slots(g);
-  assert.ok(s[0].kind === 'waterWard' && s[0].sz < hold && s[0].alpha < 1, 'collapsing: lower and fading'); assert.ok(s.some((q) => q.kind === 'waterSlipRing'), 'its splash: a spreading ring of crests');
+  assert.ok(s[0].kind === 'waterWard' && s[0].sz < hold && s[0].alpha < 1, 'collapsing: lower and fading'); assert.ok(!s.some((q) => q.kind === 'waterSlipRing' || q.kind === 'waterCrown'), 'no pieces apart from it');
   g.gourdWardUntil = 5000 + 300; g.gourdParryFlashAt = 4950; s = slots(g); const flash = s[0].palette;
   g.gourdParryFlashAt = -1e9; assert.notEqual(flash, slots(g)[0].palette, 'the flash has its own palette');
   const F = W.palette.flash; assert.ok(Array.isArray(F) || Object.isFrozen(F));
   for (const c of F) { const r = parseInt(c.slice(1, 3), 16), gg = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16); assert.ok(b >= r && b >= gg - 1, `${c}: white or pale cyan, never gold`); }
   // every crest model is a curl: wide at its root, many triangles, finite
-  for (const k of ['waterWard', 'waterWardB', 'waterVortexCrests', 'waterPool', 'waterFlick', 'waterSlipRing']) assert.ok(gourdWaterTriangles(k) > 0 && GOURD_WATER_MODELS[k].every(Number.isFinite), k);
+  for (const k of ['waterWard', 'waterWardLow', 'waterVortexRim', 'waterVortexRimLow', 'waterPool', 'waterFlick', 'waterSlipRing']) assert.ok(gourdWaterTriangles(k) > 0 && GOURD_WATER_MODELS[k].every(Number.isFinite), k);
 });
 
 test('the Standard View ward: crests drawn (not the old columns), its flash ring white or pale cyan and never the gold', () => {
@@ -50,7 +50,7 @@ test('the Standard View ward: crests drawn (not the old columns), its flash ring
 
 test('the vortex\'s rim crests travel round with it (the same model, turned with time); still under reduced motion', () => {
   const g = base(); Object.assign(g.gourd.vortex, { on: true, x: 13, y: 10.5, ax: 1, ay: 0, age: .1 });
-  const yaw = (t: number, still = false) => slots(g, t, 'full', still).find((q) => q.kind === 'waterVortexCrests')!.yaw;
+  const yaw = (t: number, still = false) => slots(g, t, 'full', still).find((q) => q.kind === 'waterVortexRim')!.yaw;
   assert.notEqual(yaw(5000), yaw(5100), 'turning'); assert.equal(yaw(5000, true), yaw(5100, true), 'reduced motion: still');
   assert.equal(W.vortex.heights.length >= 1 && W.vortex.crests > 0, true);
 });

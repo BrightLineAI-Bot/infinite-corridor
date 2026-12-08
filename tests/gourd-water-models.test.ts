@@ -1,5 +1,5 @@
 // The Bender's Gourd's water as Close View models (Tim, after r1202: "real 3D water"). benders-gourd-view.ts GOURD_WATER_MODELS:
-// the fist on its column, the Tide Fist and its crown, the clap's palms, the vortex and its rim crests, the ward's wall of wave crests (two halves, and its splash as it collapses), the
+// the fist on its column, the Tide Fist and its crown, the clap's palms, the vortex and its rim (one wave swirling round, three arcs), the ward (one continuous wave round her, three arcs), the
 // Tide Crash's pool, Slipstream's wake and Storm Hands' crackle. gourdWaterPlan fills a fixed pool of slots from game.gourd in
 // priority order; close-view.ts writes them with writeGourdWaterSlot into the room it reserves (GOURD_WATER_TRIANGLES, the
 // largest tier budget), outside the actor cap, never past a tier's budget nor the buffer. Also: the back pack is left off the
@@ -55,8 +55,8 @@ test('everything at once: the plan stays within its fixed slots, each tier\'s bu
     assert.ok(offset > 0 && offset <= gourdWaterBudget(tier) * 3 * MODEL_FLOATS, `${tier}: ${offset / MODEL_FLOATS / 3} triangles of ${gourdWaterBudget(tier)}`);
     for (let i = 0; i < offset; i++) assert.ok(Number.isFinite(out[i]), `${tier}: float ${i}`);
     const kinds = new Set(GOURD_WATER_SLOTS.slice(0, n).map((s) => s.kind));
-    assert.ok(kinds.has('waterWard') && kinds.has('waterWardB') && kinds.has('waterFist') && kinds.has('waterColumn') && kinds.has('waterCrown') && kinds.has('waterPalm') && kinds.has('waterVortex') && kinds.has('waterPool'), `${tier}: ${[...kinds]}`);
-    assert.equal(GOURD_WATER_SLOTS[0].kind, 'waterWard', 'the ward first: it is never the one left out');
+    assert.ok(kinds.has(tier === 'low' ? 'waterWardLow' : 'waterWard') && kinds.has(tier === 'low' ? 'waterVortexRimLow' : 'waterVortexRim') && kinds.has('waterFist') && kinds.has('waterColumn') && kinds.has('waterCrown') && kinds.has('waterPalm') && kinds.has('waterVortex') && kinds.has('waterPool'), `${tier}: ${[...kinds]}`);
+    assert.equal(GOURD_WATER_SLOTS[0].kind, tier === 'low' ? 'waterWardLow' : 'waterWard', 'the ward first: it is never the one left out');
     assert.ok(kinds.has('waterTrail') && kinds.has('waterWake') && kinds.has('waterSlipRing'), `${tier}: Slipstream's wake on every tier (${[...kinds]})`);
     if (tier === 'low') { assert.ok(!kinds.has('waterCrackle'), `the low tier: the one-arc crackle (${[...kinds]})`); assert.ok(kinds.has('waterCrackleLow')); }
     else assert.ok(kinds.has('waterCrackle'), `${tier}: the crackle`);
@@ -109,7 +109,7 @@ test('the back pack is left off the hero\'s kit while the gourd is slung on her 
 });
 
 test('the slots hold the most the plan can ask for at once', () => {
-  // the worst frame: every fist a crash pair, the ward collapsing (its halves and its splash), the clap meeting, a turn's spray
+  // the worst frame: every fist a crash pair, the ward sinking (its three arcs), the clap meeting, a turn's spray
   const g = scene(5000, true, true); const n = gourdWaterPlan(g, 10.5, 10.8, 0, .3, 5000, false, 'full'); assert.equal(n, W.slots, `${n} of ${W.slots}`);
 });
 

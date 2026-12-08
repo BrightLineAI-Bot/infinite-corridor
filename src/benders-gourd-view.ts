@@ -88,12 +88,12 @@ export const GOURD_LOOK = Object.freeze({
     // the writing, painted on (column centred at `t` on the lobe's back; characters `size` tiles), its frame and lift as before
     script: Object.freeze([Object.freeze({ lobe: "lower", t: .2, size: .075 }), Object.freeze({ lobe: "upper", t: .555, size: .055 })]), stroke: .1, pad: .16, line: .07, lift: .008,
   }),
-  // The ward in both views (Tim, after r1204: "a wall of wave crests, not mushrooms"): a hollow wall of water round her whose top is
-  // a ring of `crests` curling crests (hooking outward, varied heights, foam claws at their tips), turning `spin` rad/s. It surges
-  // up over `rise` s, stands while the ward holds and crashes down over `collapse` s after it ends, into a splash ring spreading
-  // `splash` x its radius. A perfect parry flashes its foam white and pale cyan for `flash` s (never gold). Standard View: radius
-  // and height in tiles, `curl` a crest's hook (x its height).
-  ward: Object.freeze({ radius: .62, height: .5, crests: 9, heights: Object.freeze([1, .72, .9, .62, .96, .78, .66, 1, .84]), curl: .55, spin: .8, rise: .12, collapse: .32, splash: .7, flash: .4 }),
+  // The ward in both views (Tim, after r1204 and r1205: "one cohesive wave, not pieces"): one continuous body of water round her
+  // whose wall rises smoothly into curling crests that flow into one another along the rim (the shape: water.waves.ward), turning
+  // `spin` rad/s as one. It surges up over `rise` s, stands while the ward holds, then sinks and spreads back into the ground over
+  // `collapse` s after it ends. A perfect parry flashes its foam white and pale cyan for `flash` s (never gold). Standard View:
+  // radius and height in tiles.
+  ward: Object.freeze({ radius: .62, height: .85, spin: 1.4, rise: .12, collapse: .32, flash: .4 }),
   // the water's shapes (tiles): a tap fist `size` across rising `rise` up on its column out of `rings` ripples, the one-two pair
   // `side` apart across the aim and `stagger` along it; the crash's fist; the Tide Fist `size` (Tim: 2.5-3x a tap fist), dropped from
   // `drop`, its shock ring (share of the slam's reach, growing), `spray` droplets `sprayH` high and its surge `surge` x its size
@@ -119,8 +119,8 @@ export const GOURD_LOOK = Object.freeze({
   // `slots` holds the most the plan can ask for at once (tests/gourd-water-models.test.ts asserts it). The budget rose with the wave pass's
   // fuller fists (Tim: "the hands don't look good"): 2048 = eight 256-triangle actor slots of the twenty the creatures have.
   water: Object.freeze({
-    slots: 54, budget: Object.freeze({ full: 2048, balanced: 1536, low: 768 }), echoes: Object.freeze({ full: true, balanced: true, low: false }), wakeOn: Object.freeze({ full: true, balanced: true, low: true }),
-    mats: Object.freeze({ alpha: Object.freeze([.72, .9, 1, .42, .4]), lit: Object.freeze([true, true, true, true, true]) }),
+    slots: 56, budget: Object.freeze({ full: 2048, balanced: 1536, low: 768 }), echoes: Object.freeze({ full: true, balanced: true, low: false }), wakeOn: Object.freeze({ full: true, balanced: true, low: true }),
+    mats: Object.freeze({ alpha: Object.freeze([.72, .9, 1, .42, .4]), lit: Object.freeze([false, true, true, false, true]) }),
     palette: Object.freeze({ water: Object.freeze(["#5ab4e6", "#c8ecff", "#f2fbff", "#1f6fa8", "#9fdcff"]), steam: Object.freeze(["#e8d6ca", "#fbf3ee", "#ffffff", "#9a8a80", "#f4e9e2"]), gold: Object.freeze(["#ffe7a0", "#fff3cf"]),
       flash: Object.freeze(["#9fe2ff", "#ffffff", "#ffffff", "#5ab4e6", "#d6f4ff"]) }),
     wave: Object.freeze({ amount: .12, speed: 9 }), // the bob (x the height) of what stands, still with reduced motion
@@ -140,10 +140,22 @@ export const GOURD_LOOK = Object.freeze({
     // ahead (they read from behind her, not edge on); the splash where they meet (`burst` radius, `burstH` tall)
     palm: Object.freeze({ h: 1.3, rise: .3, cup: .45, burst: .55, burstH: .5 }),
     // its bowl and funnel: radius `r` x G.vortex.radius, `h` x that tall, `spin` rad/s; `crests` riding its lip (heights, half width)
-    vortex: Object.freeze({ r: .82, h: .5, spin: 2.6, crests: 6, heights: Object.freeze([.42, .3, .38, .26, .4, .33]), crestW: .13 }),
+    vortex: Object.freeze({ r: .82, h: .5, spin: 2.6, crests: 6, heights: Object.freeze([.42, .3, .38, .26, .4, .33]), crestW: .13,
+      // its end at the clap (G.clap.life): over the first `collapse` of the clap it falls in on itself (radius to `inR`, height to
+      // `inH`, turning `inSpin` x faster); then a crown of crests bursts out of the eye (radius `burst` [from, to] x G.vortex.radius,
+      // `burstH` tall)
+      collapse: .5, flatH: .7, inR: .1, inH: .15, inSpin: 3, burst: Object.freeze([.12, .62]), burstH: 1.1 }),
     // the ward: radius, height (tiles), turning `spin`; its wall `wall` of the height, the crests above (heights, half width) and
     // the splash ring it collapses into (`splashH` tall)
-    ward: Object.freeze({ r: .64, h: .95, spin: .8, wall: .58, crests: 9, heights: Object.freeze([.42, .3, .38, .26, .44, .33, .28, .4, .35]), crestW: .2, splash: .7, splashH: .4 }),
+    ward: Object.freeze({ r: .64, h: .95, spin: 1.4, crests: 6, sink: .3 }), // sink: how far it spreads as it sinks into the floor
+    // One continuous wave round a ring (waveArc): `copies` identical arcs of `per` crests (heights relative), each column's profile
+    // rising from the floor at radius `base` up to the rim at `wall`, the crests `rise` higher, its top turning over by `trough`
+    // (between crests) to `curl` (at a crest, radians) toward `dir` (+1 outward, -1 inward), its lip swept `lean` rad along the
+    // ring as it curls (the crests flow into one another); `cols` x `rows` (the low tier's `low`), the rows finer toward the lip
+    // (`fine`); materials by row from the base (deep) up to the lip (foam). Every arc is at most 256 triangles.
+    waves: Object.freeze({
+      ward: Object.freeze({ copies: 3, per: 2, heights: Object.freeze([1, .74]), base: 1.02, wall: .5, rise: .42, trough: .55, curl: 3.6, dir: 1, lean: .32, shape: .7, from: .5, tight: 1.1, lip: 1.2, cols: 16, rows: 8, low: Object.freeze([8, 5]), fine: .62, mats: Object.freeze([3, 0, 0, 0, 0, 1, 1, 2]) }),
+      vortex: Object.freeze({ copies: 3, per: 2, heights: Object.freeze([1, .78]), base: 1, wall: .44, rise: .42, trough: .5, curl: 3.6, dir: -1, lean: .55, shape: .7, from: .5, tight: 1.1, lip: 1.2, cols: 14, rows: 8, low: Object.freeze([8, 5]), fine: .62, mats: Object.freeze([3, 0, 0, 0, 1, 1, 2, 2]) }) }),
     pool: Object.freeze({ lift: .015, alpha: .8, crests: 6, heights: Object.freeze([.16, .1, .14, .09, .15, .12]), crestW: .14 }), // the Tide Crash's pool: a water disc, a foam lip, small crests round it
     // Slipstream: the ribbon `width` [none, all the stacks] (tiles each side), x `capWide` at the cap, growing `spread` a step back,
     // `taper` at her heels, starting `heel` tiles behind her feet; its `rise` (tiles) and `alpha` [low, cap]; only while she moves
@@ -511,31 +523,43 @@ function crestRing(o, n, k0, step, z0, hs, out, w) {
   for (let k = k0; k < n; k += step) { const a = k / n * TAU, c = Math.cos(a), s = Math.sin(a), d = out ? [c, s] : [-s, c];
     crest(o, [c * (out ? .98 : 1), s * (out ? .98 : 1), z0], d, hs[k % hs.length], w, k * 1.7); }
 }
-// The ward (radius 1, 1 tall): a hollow wall of water round her, its top a ring of curling crests hooking outward at varied
-// heights with foam claws; in two halves (each half the wall and every other crest) so each stays within one actor slot.
-function waterWard(half) {
-  const o = [], W = L.water.ward, N = 18;
-  wLathe(o, [[1.06, 0], [1.01, .28], [1, W.wall]].map(([r, z]) => [r, z]), N, (i, j) => (j === 0 ? WB : WV), (i) => i * .8, 0, 0);
-  const keep = []; for (let i = 0; i < o.length; i += WIN * 3) { const a = Math.atan2(o[i + 1] + o[i + WIN + 1] + o[i + WIN * 2 + 1], o[i] + o[i + WIN] + o[i + WIN * 2]); if ((((a + TAU) % TAU) < Math.PI) === (half === 0)) for (let k = 0; k < WIN * 3; k++) keep.push(o[i + k]); }
-  crestRing(keep, W.crests, half, 2, W.wall - .04, W.heights, true, W.crestW);
-  return keep;
+// One arc of a continuous wave round the vertical axis (waveArc; L.water.waves): 1/`copies` of the ring holding `per` crests, so
+// `copies` of it turned by TAU/copies close the ring seamlessly (each column's profile depends only on its place in a crest, and
+// the arc's ends are troughs). Each column is a turtle path in (radius, height): up the wall from the floor, then turning over
+// toward `dir`, a little at the troughs (the rim's rounded lip) and a full hook at the crests; the lip also sweeps along the ring
+// (`lean`) so each crest leans into the next. One sheet with smooth normals: deep at the base, lit higher, foam on the lip and all
+// along the rim line, nothing apart from it.
+const WAVE_SUB = 12; // turtle steps per row (build time only)
+function waveArc(S, cols, rows) {
+  const o = [], span = TAU / S.copies, P = [];
+  for (let i = 0; i <= cols; i++) { const a = i / cols * span, f = a / span * S.per, k = Math.min(S.per - 1, Math.floor(f)), u = f - k;
+    const c = Math.sin(Math.PI * u ** S.shape) ** 2, H = S.heights[k % S.heights.length], top = S.wall + S.rise * H * c, len = top + S.rise * H * c * S.lip + .04, turn = S.trough + (S.curl - S.trough) * c;
+    const col = []; let r = S.base, z = 0;
+    for (let j = 0; j <= rows; j++) { const v = j / rows;
+      if (j > 0) for (let q = 1; q <= WAVE_SUB; q++) { const v0 = (j - 1 + (q - 1) / WAVE_SUB) / rows, v1 = (j - 1 + q / WAVE_SUB) / rows, ds = len * (v1 ** S.fine - v0 ** S.fine), vm = (v0 + v1) / 2;
+        const T = turn * Math.min(1, Math.max(0, (vm - S.from) / (1 - S.from)) ** S.tight), th = Math.PI / 2 - T; r += S.dir * Math.cos(th) * ds; z += Math.sin(th) * ds; }
+      const aa = a + S.lean * c * Math.max(0, (v - S.from) / (1 - S.from)) ** 2 * (S.dir > 0 ? 1 : -1);
+      col.push([Math.cos(aa) * r, Math.sin(aa) * r, Math.max(0, z), u, k]); }
+    P.push(col); }
+  // smooth normals from the grid (across the columns and along each one), pointing away from the hollow of the curl
+  const N = P.map((col, i) => col.map((p, j) => { const A = P[Math.max(0, i - 1)][j], B = P[Math.min(cols, i + 1)][j], C = col[Math.max(0, j - 1)], D = col[Math.min(rows, j + 1)];
+    const tx = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], ty = [D[0] - C[0], D[1] - C[1], D[2] - C[2]]; let n = [tx[1] * ty[2] - tx[2] * ty[1], tx[2] * ty[0] - tx[0] * ty[2], tx[0] * ty[1] - tx[1] * ty[0]];
+    if ((n[0] * p[0] + n[1] * p[1]) * S.dir < 0) n = n.map((q) => -q); return n; }));
+  const mat = (j) => S.mats[Math.min(S.mats.length - 1, Math.floor(j / rows * S.mats.length))];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const a0 = P[i][j], b0 = P[i + 1][j], c0 = P[i + 1][j + 1], d0 = P[i][j + 1], m = mat(j), ph = (i / cols) * S.per * TAU;
+    wTri(o, a0, b0, c0, m, ph, N[i][j], N[i + 1][j], N[i + 1][j + 1]); wTri(o, a0, c0, d0, m, ph, N[i][j], N[i + 1][j + 1], N[i][j + 1]); }
+  return o;
 }
-// The vortex (radius 1, 1 tall): a low swirling bowl leaning in round the eye, three foam bands spiralling up to its lip, a funnel in
-// the eye; its rim's crests are their own model (waterVortexCrests), turning with it.
+// The vortex's bowl (radius 1, 1 tall; its rim is waveArc's L.water.waves.vortex, turning with it): the slope down into the eye,
+// three foam bands spiralling down it, a funnel in the eye.
 function waterVortex() {
-  const o = [], N = 12, prof = [[1, 0], [.94, .3], [.84, .48], [.74, .54], [.66, .44]];
-  wLathe(o, prof, N, (i, j) => (j === 3 ? WL : j === 0 ? WB : WV), (i) => i * .9);
+  const o = [], N = 12, prof = [[.98, .36], [.8, .3], [.55, .18], [.3, .07], [.12, .02]];
+  wLathe(o, prof, N, (i, j) => (j === 0 ? WB : j === 3 ? WD : WV), (i) => i * .9);
   wLathe(o, [[.03, 0], [.06, .5], [.13, 1], [.21, 1.3]], 8, (i, j) => ((i + j * 2) % 4 === 0 ? WF : (i + j * 2) % 4 === 2 ? WL : WB));
-  const on = (u, a) => { const f = u * 3, j = Math.min(2, Math.floor(f)), v = f - j, r = prof[j][0] + (prof[j + 1][0] - prof[j][0]) * v + .015, z = prof[j][1] + (prof[j + 1][1] - prof[j][1]) * v; return [Math.cos(a) * r, Math.sin(a) * r, z]; };
+  const on = (u, a) => { const f = u * 3, j = Math.min(2, Math.floor(f)), v = f - j, r = prof[j][0] + (prof[j + 1][0] - prof[j][0]) * v, z = prof[j][1] + (prof[j + 1][1] - prof[j][1]) * v + .015; return [Math.cos(a) * r, Math.sin(a) * r, z]; };
   for (let arm = 0; arm < 3; arm++) for (let k = 0; k < 8; k++) { const u0 = k / 8, u1 = (k + 1) / 8, a0 = arm * TAU / 3 + u0 * 1.8, a1 = arm * TAU / 3 + u1 * 1.8, w = .07;
     const p0 = on(u0, a0), p1 = on(u1, a1), q0 = on(Math.max(0, u0 - w), a0 + .2), q1 = on(Math.max(0, u1 - w), a1 + .2);
     wTri(o, p0, p1, q1, WF, arm, null, null, null, [0, 0, .3]); wTri(o, p0, q1, q0, WF, arm, null, null, null, [0, 0, .3]); }
-  return o;
-}
-// The vortex's rim: crests riding round its lip, curling the way it turns (it turns clockwise seen from above: -angle).
-function waterVortexCrests() {
-  const o = [], V = L.water.vortex; for (let k = 0; k < V.crests; k++) { const a = k / V.crests * TAU, c = Math.cos(a), s = Math.sin(a);
-    crest(o, [c * .74, s * .74, .5], [s, -c], V.heights[k % V.heights.length], V.crestW, k * 1.9); }
   return o;
 }
 // The clap's palm (1 tall): face toward +y, fingers up and a little cupped toward the other hand, foam fingertips and rim, the heel on
@@ -603,7 +627,8 @@ function waterCrackle(arcs) {
 }
 const freezeMesh = (list) => Float32Array.from(list);
 export const GOURD_WATER_MODELS = Object.freeze({ waterFist: freezeMesh(waterFist()), waterColumn: freezeMesh(waterColumn(L.water.fist.bow)), waterSurge: freezeMesh(waterSurge()), waterPalm: freezeMesh(waterPalm()),
-  waterCrown: freezeMesh(waterCrown()), waterVortex: freezeMesh(waterVortex()), waterVortexCrests: freezeMesh(waterVortexCrests()), waterWard: freezeMesh(waterWard(0)), waterWardB: freezeMesh(waterWard(1)),
+  waterCrown: freezeMesh(waterCrown()), waterVortex: freezeMesh(waterVortex()), waterVortexRim: freezeMesh(waveArc(L.water.waves.vortex, L.water.waves.vortex.cols, L.water.waves.vortex.rows)), waterVortexRimLow: freezeMesh(waveArc(L.water.waves.vortex, ...L.water.waves.vortex.low)),
+  waterWard: freezeMesh(waveArc(L.water.waves.ward, L.water.waves.ward.cols, L.water.waves.ward.rows)), waterWardLow: freezeMesh(waveArc(L.water.waves.ward, ...L.water.waves.ward.low)),
   waterPool: freezeMesh(waterPool()), waterWake: freezeMesh(waterWake()), waterFlick: freezeMesh(waterFlick()), waterSpray: freezeMesh(waterSpray()), waterSlipRing: freezeMesh(waterSlipRing()),
   waterCrackle: freezeMesh(waterCrackle(GOURD_STORM.look.arcs)), waterCrackleLow: freezeMesh(waterCrackle(1)) });
 // Slipstream's trail ribbon is written along her last footprints (writeGourdWaterSlot, kind "waterTrail"): `trail` - 1 spans of
@@ -751,7 +776,17 @@ function slipToSlots(game, K, hx, hy, hz, now, tier) {
   const w = take("waterWake", hx, hy); if (w) { w.yaw = yaw; w.sx = w.sy = w.sz = S.bow; w.alpha = 1; w.palette = pal; w.wave = PLAN.wv * 2; w.t = PLAN.tw; } // the bow wave at her feet
   const r = take("waterSlipRing", hx, hy); if (r) { r.sx = r.sy = S.ring; r.sz = S.ringH; r.yaw = PLAN.still ? 0 : -now / 1000 * S.ringSpin; r.alpha = .95; r.palette = pal; } // the slip-through cue
 }
-const WARD_KINDS = Object.freeze(["waterWard", "waterWardB"]), VORTEX_KINDS = Object.freeze(["waterVortex", "waterVortexCrests"]);
+// A ring of waveArc arcs (one body of water) at (x, y): radius r, h tall, turned yaw.
+function ringOf(kind, x, y, r, h, yaw, alpha, wave, t, pal) {
+  const n = kind.startsWith("waterVortex") ? W_WAVES.vortex.copies : W_WAVES.ward.copies;
+  for (let c = 0; c < n; c++) { const s = take(kind, x, y); if (!s) return; s.sx = s.sy = r; s.sz = h; s.yaw = yaw + c * TAU / n; s.alpha = alpha; s.wave = wave; s.t = t; s.palette = pal; }
+}
+// The vortex at (x, y): its bowl and its rim of swirling crests, radius r, h tall, turned yaw.
+function vortexAt(x, y, r, h, yaw, alpha, pal) {
+  const s = take("waterVortex", x, y); if (s) { s.sx = s.sy = r; s.sz = h; s.yaw = yaw; s.alpha = alpha; s.wave = PLAN.wv * .4; s.t = PLAN.tw; s.palette = pal; }
+  ringOf(PLAN.low ? "waterVortexRimLow" : "waterVortexRim", x, y, r, h, yaw, alpha, PLAN.wv * .8, PLAN.tw, pal);
+}
+const W_WAVES = L.water.waves;
 export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier = "balanced") {
   PLAN.n = 0; TRAIL.n = 0; const K = game?.gourd; if (!K || !Number.isFinite(hx + hy + hz + hyaw + now)) return 0;
   const W = L.water, still = !!reduce || stillOf(game), sec = now / 1000, steam = typeof game.emberScale === "function" && game.emberScale() > 1, base = steam ? 2 : 0;
@@ -760,9 +795,8 @@ export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier
   // the ward: a hollow wall of water round her feet, its top a ring of curling crests; it surges up, stands, then crashes down
   // into a splash ring. A perfect parry flashes its foam white and pale cyan.
   const WP = gourdWardPhase(game, now, still);
-  if (WP.on) { const Wd = W.ward, h = Wd.h * WP.grow * (1 - WP.fall) ** 2, pal = WP.flash > 0 && base === 0 ? FLASH_PALETTE : base, al = WP.fall > 0 ? 1 - WP.fall : 1;
-    if (h > .02) for (const kind of WARD_KINDS) { const s = take(kind, hx, hy); if (s) { s.sx = s.sy = Wd.r * (1 + WP.fall * .25); s.sz = h; s.yaw = still ? 0 : sec * Wd.spin; s.alpha = al; s.wave = wv * .6; s.t = tw; s.palette = pal; } }
-    if (WP.fall > 0) { const c = take("waterSlipRing", hx, hy); if (c) { c.sx = c.sy = Wd.r * (1 + WP.fall * Wd.splash); c.sz = Wd.splashH * (1 - WP.fall * .7); c.yaw = still ? 0 : sec * Wd.spin; c.alpha = 1 - WP.fall; c.wave = wv; c.t = tw; c.palette = pal; } } } // its splash: a ring of crests spreading as it falls
+  if (WP.on) { const Wd = W.ward, pal = WP.flash > 0 && base === 0 ? FLASH_PALETTE : base, sink = WP.fall, h = Wd.h * WP.grow * (1 - sink) ** 1.5, r = Wd.r * (.88 + .12 * Math.min(1, WP.grow)) * (1 + sink * Wd.sink);
+    if (h > .02) ringOf(PLAN.low ? "waterWardLow" : "waterWard", hx, hy, r, h, still ? 0 : sec * Wd.spin, 1 - sink * sink, wv * .5, tw, pal); } // one body: it rises, turns, sinks as one
   // the Tide Fist: a big fist (Tim: 2.5-3x a tap fist) driving in down-forward (the slam) or level (the punch, dragged) with its
   // surge behind it, and its splash crown where it lands; else the fist gathering over her left shoulder while held
   const TF = K.tide, T = W.tide;
@@ -781,10 +815,15 @@ export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier
   const CL = K.clap; if (CL.life > 0) { const f = CL.life / G.clap.life, close = still ? 0 : Math.max(0, (f - .5) * 2), nx = -CL.ay, ny = CL.ax, up = still ? 1 : Math.min(1, (1 - f) / W.palm.rise), yaw = Math.atan2(CL.ay, CL.ax);
     for (let sd = -1; sd <= 1; sd += 2) { const d = (sd < 0 ? CL.neg : CL.pos) * close, s = take("waterPalm", CL.x + nx * sd * d, CL.y + ny * sd * d, -(1 - up) * W.palm.h * .8);
       if (s) { s.yaw = yaw - sd * W.palm.cup; s.sx = s.sz = W.palm.h; s.sy = -sd * W.palm.h; s.alpha = (CL.echo ? G.extra.alpha : 1) * Math.min(1, f * 1.6); s.palette = base + (CL.kind === "perfect" ? 1 : 0); s.wave = wv * .4; s.t = tw; } }
-    if (close < L.clap.burst && !still) { const c = take("waterCrown", CL.x, CL.y); if (c) { const q = 1 - close / L.clap.burst; c.sx = c.sy = W.palm.burst * (.4 + .6 * q); c.sz = W.palm.burstH * q; c.alpha = q; c.palette = base + (CL.kind === "perfect" ? 1 : 0); } } } // the burst where they meet
+    if (close < L.clap.burst && !still && !CL.vortex) { const c = take("waterCrown", CL.x, CL.y); if (c) { const q = 1 - close / L.clap.burst; c.sx = c.sy = W.palm.burst * (.4 + .6 * q); c.sz = W.palm.burstH * q; c.alpha = q; c.palette = base + (CL.kind === "perfect" ? 1 : 0); } } } // the burst where they meet
   // the vortex: its swirl turning round the eye, the funnel in it, crests riding its rim the way it turns; gold in the clap's perfect band
-  const V = K.vortex; if (V.on) { const R = G.vortex.radius, w = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, Pf = G.clap.perfect, mid = (Pf[0] + Pf[1]) / 2, half = (Pf[1] - Pf[0]) / 2 * w, pal = base + (V.age >= mid - half && V.age <= mid + half ? 1 : 0), yaw = still ? 0 : -sec * W.vortex.spin;
-    for (const kind of VORTEX_KINDS) { const s = take(kind, V.x, V.y); if (s) { s.sx = s.sy = R * W.vortex.r; s.sz = R * W.vortex.h; s.yaw = yaw; s.alpha = .95; s.wave = wv * (kind === "waterVortex" ? .4 : 1.2); s.t = tw; s.palette = pal; } } }
+  const V = K.vortex, VW = W.vortex; if (V.on) { const R = G.vortex.radius, w = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, Pf = G.clap.perfect, mid = (Pf[0] + Pf[1]) / 2, half = (Pf[1] - Pf[0]) / 2 * w, pal = base + (V.age >= mid - half && V.age <= mid + half ? 1 : 0), yaw = still ? 0 : -sec * VW.spin;
+    vortexAt(V.x, V.y, R * VW.r, R * VW.h, yaw, .95, pal); }
+  else if (CL.life > 0 && CL.vortex) { // its end at the clap: it falls in on itself as the palms close, then a crown of crests bursts out of the eye as they meet
+    const k = 1 - CL.life / G.clap.life, R = G.vortex.radius, pal = base + (CL.kind === "perfect" ? 1 : 0);
+    if (k < VW.collapse) { const e = still ? .5 : (k / VW.collapse) ** 1.4, sp = still ? 0 : -sec * VW.spin * (1 + VW.inSpin * e);
+      vortexAt(CL.x, CL.y, R * VW.r * (1 - (1 - VW.inR) * e), R * VW.h * (1 - (1 - VW.inH) * e), sp, .95, pal); }
+    else if (!still) { const b = (k - VW.collapse) / (1 - VW.collapse), B = VW.burst; ringOf(PLAN.low ? "waterWardLow" : "waterWard", CL.x, CL.y, R * (B[0] + (B[1] - B[0]) * Math.sqrt(b)), VW.burstH * Math.sin(Math.PI * Math.min(1, b * 1.15)), sec * 2, 1 - b * b, wv, tw, pal); } }
   // the Tide Crash's pools
   for (const q of K.pools) { if (!q.on) continue; const s = take("waterPool", q.x, q.y, W.pool.lift); if (s) { s.sx = s.sy = G.crash.pool.radius; s.sz = 1; s.yaw = still ? 0 : sec * .4; s.alpha = W.pool.alpha * Math.min(1, q.left / .4); s.wave = wv; s.t = tw; } }
   // the echo and clone fists (fainter)
@@ -870,15 +909,37 @@ function crestShape(ctx, x, y, dx, dy, h, w, alpha, foam, water) {
 // The ward round (x, y) (her feet): a wall of water whose top is a ring of curling crests hooking outward, turning; the far half
 // first. `grow` its height (rise), `fall` its collapse (it sinks and a splash ring spreads), `flash` a perfect parry's brightness.
 function wardWall(ctx, x, y, u, spin, grow, fall, flash, steam) {
-  const W = L.ward, R = W.radius * u * (1 + fall * .2), H = W.height * u * grow * (1 - fall) ** 2, water = steam ? C.steam : flash > 0 ? C.waterLit : C.water, foam = steam || flash > 0 ? C.white : C.foam, al = 1 - fall;
-  if (fall > 0) { const r = R * (1 + fall * W.splash); ctx.globalAlpha = al * .8; ctx.strokeStyle = foam; ctx.lineWidth = Math.max(1.5, u * .06 * al); ctx.beginPath(); ctx.ellipse(x, y, r, r * .5, 0, 0, 7); ctx.stroke(); } // the splash ring
-  if (H < 1) { ctx.globalAlpha = 1; return; }
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.globalAlpha = al * (pass ? .42 : .3); ctx.fillStyle = water; ctx.beginPath(); ctx.ellipse(x, y - H * .5, R, R * .5, 0, pass ? 0 : Math.PI, pass ? Math.PI : Math.PI * 2); ctx.lineTo(x + (pass ? -R : R), y); ctx.ellipse(x, y, R, R * .5, 0, pass ? Math.PI : 0, pass ? 0 : Math.PI, !pass); ctx.closePath(); ctx.fill(); // the wall's half
-    for (let i = 0; i < W.crests; i++) { const a = i / W.crests * Math.PI * 2 + spin, sn = Math.sin(a), cs = Math.cos(a); if ((sn >= 0) !== (pass === 1)) continue;
-      const h = H * .85 * W.heights[i % W.heights.length], m = Math.hypot(cs, sn * .5) || 1; crestShape(ctx, x + cs * R, y + sn * R * .5 - H * .5, cs / m, sn * .5 / m, h, u * .16, al, foam, water); }
-    if (pass) { ctx.globalAlpha = al * .7; ctx.strokeStyle = foam; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.ellipse(x, y, R, R * .5, 0, 0, Math.PI); ctx.stroke(); } } // the foam where it meets the floor
+  const W = L.ward, S = L.water.waves.ward, R = W.radius * u * (.88 + .12 * Math.min(1, grow)) * (1 + fall * L.water.ward.sink), H = W.height * u * grow * (1 - fall) ** 1.5;
+  if (H < 1) return;
+  waveRing2D(ctx, x, y, R, H, spin, S, 1 - fall * fall, steam ? C.steam : flash > 0 ? C.waterLit : C.water, steam || flash > 0 ? C.white : C.foam, 1);
+}
+// One continuous wave round (x, y) in the Standard View (wardWall, the vortex's rim): R px radius, H px tall, turned `spin`, from a
+// waveArc spec S (crests, heights, curl toward S.dir). Its far half, then its near half: each one filled body (the floor ellipse up
+// to a top edge that rises into every crest), a deeper band at its foot, foam all along the rim line, and at each crest a lip
+// curling over from the rim (rooted on it, the same water) with foam along it. Nothing apart from the body; nothing allocated.
+const WAVE2D = 24; // samples per half
+function waveRing2D(ctx, x, y, R, H, spin, S, alpha, water, foam, flatK) {
+  const n = S.copies * S.per, flat = .5 * flatK;
+  for (let pass = 0; pass < 2; pass++) { const a0 = pass ? 0 : Math.PI; // far half (screen up: sin < 0) first
+    for (let layer = 0; layer < 2; layer++) { ctx.globalAlpha = alpha * (layer ? .35 : pass ? .5 : .32); ctx.fillStyle = layer ? C.waterDeep : water; ctx.beginPath();
+      for (let i = 0; i <= WAVE2D; i++) { const a = a0 + i / WAVE2D * Math.PI, h = waveTop(S, a - spin, n) * H * (layer ? .35 : 1); const px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * flat - h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      for (let i = WAVE2D; i >= 0; i--) { const a = a0 + i / WAVE2D * Math.PI; ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R * flat); } ctx.closePath(); ctx.fill(); }
+    ctx.globalAlpha = alpha * .9; ctx.strokeStyle = foam; ctx.lineWidth = Math.max(1, H * .06); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); // the rim's foam line
+    for (let i = 0; i <= WAVE2D; i++) { const a = a0 + i / WAVE2D * Math.PI, h = waveTop(S, a - spin, n) * H, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * flat - h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
+    for (let k = 0; k < n; k++) { const a = spin + (k + WAVE_PEAK) / n * TAU, sn = Math.sin(a); if ((sn >= 0) !== (pass === 1)) continue; // each crest's lip, curling over from the rim
+      const cs = Math.cos(a), hk = S.heights[k % S.heights.length], top = (S.wall + S.rise * hk) * H, px = x + cs * R, py = y + sn * R * flat - top;
+      const ox = cs * S.dir, oy = sn * flat * S.dir, tx = -sn * (S.dir > 0 ? 1 : -1), ty = cs * flat * (S.dir > 0 ? 1 : -1), om = Math.hypot(ox, oy) || 1, d = H * S.rise * hk * .85;
+      const dx = (ox / om) * (1 - S.lean) + tx * S.lean, dy = (oy / om) * (1 - S.lean) + ty * S.lean, ex = px + dx * d, ey = py + dy * d * .6 + d * .75, w = H * .26 * hk;
+      ctx.globalAlpha = alpha * .85; ctx.fillStyle = water; ctx.beginPath(); ctx.moveTo(px - dx * w, py + w * .6); ctx.quadraticCurveTo(px + dx * d * .55, py - d * .55, ex, ey); // up over the top to the tip
+      ctx.quadraticCurveTo(px + dx * d * .45, py + d * .05, px + dx * w * .3, py + w); ctx.closePath(); ctx.fill(); // under the curl back to the rim
+      ctx.globalAlpha = alpha; ctx.strokeStyle = foam; ctx.lineWidth = Math.max(1, H * .07); ctx.beginPath(); ctx.moveTo(px - dx * w * .8, py + w * .2); ctx.quadraticCurveTo(px + dx * d * .55, py - d * .55, ex, ey); ctx.stroke(); } }
   ctx.globalAlpha = 1;
+}
+// The rim's height (of the whole) at angle a round a ring of n crests from spec S (as waveArc's columns: troughs between crests).
+const WAVE_PEAK = .5 ** (1 / .7); // where in a crest's span its peak is (S.shape .7)
+function waveTop(S, a, n) {
+  const f = ((a / TAU) % 1 + 1) % 1 * n, k = Math.floor(f), u = f - k, c = Math.sin(Math.PI * u ** S.shape) ** 2;
+  return S.wall + S.rise * S.heights[k % S.heights.length] * c;
 }
 // Slipstream's wake in the Standard View along her footprints (newest first in TRAIL, filled by slipTrail): a ribbon of water with
 // foam edges that widens with the stacks, crest flicks at its edges, spray where she turns; at the cap a bow wave at her feet and
@@ -956,14 +1017,18 @@ export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
     if (WP.on && !cv) wardWall(ctx, fx, fy, s, still ? 0 : t * L.ward.spin, WP.grow, WP.fall, WP.flash, steam);
     if (WP.flash > 0) { const f = WP.flash; ctx.globalAlpha = f; ctx.strokeStyle = f > .5 ? C.white : C.flash; ctx.lineWidth = Math.max(2, s * .08); ctx.beginPath(); ctx.ellipse(fx, fy - s * .3, s * (.6 + (still ? 0 : .5 * (1 - f))), s * (.35 + (still ? 0 : .3 * (1 - f))), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     // the vortex: three spiral arms turning, curling crests riding its rim the way it turns, the gold pulse in the clap's perfect band
-    const V = K.vortex; if (V.on) { const [x, y] = toScreen(V), R = G.vortex.radius * s, spin = still ? 0 : -t * 5, w = game.chargeWindow ? game.chargeWindow() : 1, Pf = G.clap.perfect, mid = (Pf[0] + Pf[1]) / 2, half = (Pf[1] - Pf[0]) / 2 * w, gold = V.age >= mid - half && V.age <= mid + half, VW = L.water.vortex;
-      ctx.globalAlpha = .25; ctx.fillStyle = C.waterDeep; ctx.beginPath(); ctx.ellipse(x, y, R, R * .55, 0, 0, 7); ctx.fill();
+    const V = K.vortex, VW = L.water.vortex, VS = L.water.waves.vortex, CLv = K.clap; let vOn = V.on, vx = V.x, vy = V.y, vR = 1, vH = 1, vSpin = still ? 0 : -t * 5, burst = -1;
+    if (!vOn && CLv.life > 0 && CLv.vortex) { const k = 1 - CLv.life / G.clap.life; vx = CLv.x; vy = CLv.y; // its end at the clap: in on itself, then the burst
+      if (k < VW.collapse) { const e = still ? .5 : (k / VW.collapse) ** 1.4; vOn = true; vR = 1 - (1 - VW.inR) * e; vH = 1 - (1 - VW.inH) * e; vSpin *= 1 + VW.inSpin * e; } else if (!still) burst = (k - VW.collapse) / (1 - VW.collapse); }
+    if (vOn) { VP.x = vx; VP.y = vy; const [x, y] = toScreen(VP), R = G.vortex.radius * s * VW.r * vR, spin = vSpin, w = game.chargeWindow ? game.chargeWindow() : 1, Pf = G.clap.perfect, mid = (Pf[0] + Pf[1]) / 2, half = (Pf[1] - Pf[0]) / 2 * w, gold = V.on && V.age >= mid - half && V.age <= mid + half;
+      ctx.globalAlpha = .3; ctx.fillStyle = C.waterDeep; ctx.beginPath(); ctx.ellipse(x, y, R, R * .55, 0, 0, 7); ctx.fill(); // the bowl
       ctx.globalAlpha = .85; ctx.strokeStyle = steam ? C.steam : C.waterLit; ctx.lineWidth = Math.max(2, s * .06);
       for (const k of ARC) { ctx.beginPath(); for (let i = 0; i <= 12; i++) { const f = i / 12, r = R * (1 - f * .9), q = spin + k * Math.PI * 2 / 3 + f * 3.2; i ? ctx.lineTo(x + Math.cos(q) * r, y + Math.sin(q) * r * .55) : ctx.moveTo(x + Math.cos(q) * r, y + Math.sin(q) * r * .55); } ctx.stroke(); }
-      for (let i = 0; i < VW.crests; i++) { const a = spin * .6 + i / VW.crests * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a), dx = sn, dy = -cs * .55, m = Math.hypot(dx, dy) || 1; // tangent, the way it turns
-        crestShape(ctx, x + cs * R, y + sn * R * .55, dx / m, dy / m, s * VW.heights[i % VW.heights.length] * 1.8, s * VW.crestW * .8, .95, steam ? C.white : C.foam, steam ? C.steam : C.water); }
+      waveRing2D(ctx, x, y, R, G.vortex.radius * s * VW.h * vH * L.water.vortex.flatH, spin * .6, VS, .95, steam ? C.steam : C.water, steam ? C.white : C.foam, 1.1); // its rim: one wave swirling round
       if (gold) { ctx.globalAlpha = still ? .7 : .5 + .4 * Math.sin(t * 24); ctx.strokeStyle = C.perfect; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.ellipse(x, y, R * 1.05, R * .58, 0, 0, 7); ctx.stroke(); }
       ctx.globalAlpha = 1; }
+    if (burst >= 0) { VP.x = vx; VP.y = vy; const [x, y] = toScreen(VP), B = VW.burst, R = G.vortex.radius * s * (B[0] + (B[1] - B[0]) * Math.sqrt(burst)); // the crown of crests bursting out of the eye
+      waveRing2D(ctx, x, y, R, s * VW.burstH * Math.sin(Math.PI * Math.min(1, burst * 1.15)), t * 2, L.water.waves.ward, 1 - burst * burst, steam ? C.steam : C.waterLit, C.white, 1); }
     // the clap's two hands slamming together across the aim
     const CL = K.clap; if (CL.life > 0) { const [x, y] = toScreen(CL), f = CL.life / G.clap.life, close = still ? 0 : Math.max(0, (f - .5) * 2), nx = -CL.ay, ny = CL.ax, Lh = G.clap.length / 2 * s, P0 = L.clap;
       for (let sd = -1; sd <= 1; sd += 2) { const d = (sd < 0 ? CL.neg : CL.pos) * s * close, hx = x + nx * sd * d, hy = y + ny * sd * d * .55;
@@ -1008,4 +1073,4 @@ export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
     ctx.globalAlpha = 1;
   } finally { ctx.restore(); }
 }
-const RP = { x: 0, y: 0 }; // a fist's spot (fixed)
+const RP = { x: 0, y: 0 }, VP = { x: 0, y: 0 }; // a fist's spot, the vortex's (fixed)
