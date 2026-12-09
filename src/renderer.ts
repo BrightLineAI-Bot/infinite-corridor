@@ -1,4 +1,4 @@
-import { drawMoonbeamHeld, moonbeamEmpowered, drawMoonbeamShrine } from './moonbeam-view.ts';
+import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { isMoonbeam } from './items.ts';
 import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
@@ -3701,7 +3701,7 @@ export function render(ctx, g, w, h, now) {
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 1); // Aerial Step: the near halves, over them
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isQuandrixStaff(g.save.equipment?.primary)) drawQuandrixStaff(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, quandrixStaffColors(stdWeaponLook(g.save).staff)); // the Quandrix Staff in hand (2026-11-13)
       if (rigOnBack && !kd) drawSentinelRigStd(ctx, g, rigX, rigY, s, p.facing, now, "front", rigArmsNow, rigStill); // the arms that come round in front of her, and the cannon over her head
-      if(moonbeamInHand){const v=p.attackVisual,end=Math.max(p.attackUntil||0,p.actionVisualUntil||0),active=v?.weaponKind==='moonbeam'&&now<end;drawMoonbeamHeld(ctx,rigX,rigY,s,p.facing,active?v.moonbeamForm==='empowered':moonbeamEmpowered(g),active?v:null,active?Math.max(0,Math.min(1,1-(end-now)/(v.durationMs||1))):0);}
+      if(moonbeamInHand){const F=moonbeamStandardForm(g,now);drawMoonbeamHeld(ctx,rigX,rigY,s,p.facing,F.empowered,F.record,F.phase);}
       if (gourdOnBack) drawGourdBack(ctx, rigX, rigY, s, p.facing, "front", rigStill, now / 1000, gourdWater); // the chest sling (or the whole gourd, her back to us)
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isZipcaster(g.save.equipment?.secondary)) drawZipcasterStd(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Zipcaster's pod on her forearm
       if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike);

@@ -39,7 +39,13 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
   - the charge and lunge stance for both forms;
   - 60 s of cooldown-wiped spam with bounded, finite pools, plans and trail at every tier.
 
-`tests/moonbeam-shoulder.test.ts` re-pins the medium native hashes and the medium/full/light imported hashes, which changed on purpose. Automated tests do not establish on-device performance.
+`tests/moonbeam-shoulder.test.ts` re-pins the medium native hashes and the medium/full/light imported hashes, which changed on purpose. Close View draws every Moonbeam effect `MOONBEAM_CLOSE_VIEW_DY` (.37) further in y, because actors stand at y + .82 there while the rules' centre is y + .45. Before this, effects sat about a third of a tile off the Wayfarer and the foes they hit. Standard View's choice of drawn form moved into `moonbeamStandardForm` in `moonbeam-view.ts` without changing its behaviour, which `tests/moonbeam-standard-form.test.ts` now covers:
+
+- While a Moonbeam attack's presentation runs, the form drawn is that attack's form.
+- Otherwise Moonbeam is drawn while uses remain, carried on the shoulder, and the rapier when none remain.
+- Awakening and reduced motion make no difference.
+
+Automated tests do not establish on-device performance.
 
 ## Release 1211 — Moon Phase refinements
 

@@ -138,17 +138,20 @@ export const MOONBEAM_FX=Object.freeze({
  core:0xf1ffff,edge:0x90ffff,teal:0x29d5ce,deep:0x1f9fae,
  // Crescents: open over `grow` s, fade over the last `fade` of their range, drawn up to `lead` tiles ahead (where the blade
  // is at contact) and `lift` higher, both settling onto the true path over `settle` tiles; returning copies at `ghost` alpha.
- wave:Object.freeze({grow:.12,fade:.3,lead:.9,lift:.3,settle:2.5,alpha:.9,ghost:.5,size:1.15}),
+ wave:Object.freeze({grow:.12,fade:.3,lead:.9,lift:.3,settle:2.5,alpha:1,ghost:.5,size:1.15}),
  beam:Object.freeze({reveal:.22,bloom:.18,sheath:1.7,z:.9}), // counter beam: reach revealed over .22 of its life, sheath peak
- blast:Object.freeze({ring:1.2,dome:.75,peak:.25,share:.85}), // shock ring to 1.2x radius share; dome blooms to .75 at t .25 then collapses
+ blast:Object.freeze({ring:1.2,dome:.55,peak:.25,solid:.35,share:.85,lead:.7}), // shock ring to 1.2x radius share; a solid (undithered) flash dome blooms to .55
+                                                              // at t .25, stays solid to .35, then collapses and fades; the dash's endpoint blast is drawn `lead` tiles ahead, where
+                                                              // the blade point is, rather than under the Wayfarer's feet
  swirl:Object.freeze({share:.75,turn:2.2,z:.55}),             // spin flash: a band of wind round the body
  auger:Object.freeze({spin:9,scale:.55}),                     // rad/s about its axis (none in reduced motion)
  sword:Object.freeze({drop:9,top:3.2,ground:-.12}),           // falling swords: z = drop * wait^2 (capped), tip in the ground on landing
  dagger:Object.freeze({orbit:.38,z:1.75,turn:1.5}),           // banked daggers circle over the head
- wake:Object.freeze({great:1,rapier:.45,alpha:.75,follow:.55,followScale:.85}),
- pull:Object.freeze({period:.55,inner:.55,rings:2,alpha:.75,glow:.45}), // inward rings while a charge pulls, the rapier's foot glow
+ wake:Object.freeze({great:1,rapier:.45,alpha:.75,follow:.55,followScale:1.1,followAlpha:.95}),
+ pull:Object.freeze({period:.45,inner:.45,rings:3,alpha:.85,glow:.45,reach:2.4,early:.4}), // inward rings while a charge pulls (faint from the light tier,
+                                                              // full once Moonbeam's pull starts; drawn from `reach` tiles so they stay in view), the rapier's foot glow
  transform:Object.freeze({rise:1.2,ring:1.4}),
- trail:Object.freeze({samples:10,ms:Object.freeze({base:90,empowered:140}),from:.38,alpha:.8}),
+ trail:Object.freeze({samples:10,ms:Object.freeze({base:80,empowered:110}),from:.62,alpha:.6}),
 });
 const FX=MOONBEAM_FX,FXC={core:rgb(FX.core),edge:rgb(FX.edge),teal:rgb(FX.teal),deep:rgb(FX.deep)};
 function fxTri(M,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz);if(!(l>1e-12))return;nx/=l;ny/=l;nz/=l;for(const p of [a,b,c]){M.p.push(p[0],p[1],p[2],nx,ny,nz,p[3],p[4],p[5]);M.uv.push(p[6],p[7]);}}
@@ -203,15 +206,15 @@ export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){
  // The dash: a tapering wake from where it began to where he is, and (Moonbeam) the wave that follows close behind him.
  const a=K.action;if(a?.mode==='dash'&&live&&Number.isFinite(a.startX+a.startY)){const great=a.form==='great',W=FX.wake,len=Math.hypot(px-a.startX,py-a.startY),yaw=Math.atan2(py-a.startY,px-a.startX),S=len>.05?put('wake',(px+a.startX)/2,(py+a.startY)/2,.04):null;
   if(S){S.yaw=yaw;S.sx=Math.max(.1,Math.min(5,len/1.4));S.scale=great?W.great:W.rapier;S.alpha=W.alpha*(great?1:.8);}
-  if(great&&len>.3){const F=put('crescent',px-Math.cos(yaw)*W.follow,py-Math.sin(yaw)*W.follow,.6);if(F){F.yaw=yaw;F.scale=W.followScale;F.alpha=.8;}}}
+  if(great&&len>.3){const F=put('crescent',px-Math.cos(yaw)*W.follow,py-Math.sin(yaw)*W.follow,.6);if(F){F.yaw=yaw;F.scale=W.followScale;F.sx=W.followScale;F.alpha=W.followAlpha;}}}
  // A held charge: Moonbeam's pull draws rings inward from the pull's reach; the rapier gathers a glow at its feet, and its
  // counter stance (which also pulls) draws fainter rings. Reduced motion keeps still rings.
- const h=K.hold;if(h?.a&&live){const T=h.a.times||{},el=Number(h.elapsed)-(Number(T.grace)||0),c=clamp(el/(Number(T.full)||1)),great=h.a.form==='great',P=FX.pull,pulling=great?el>=(Number(T.medium)||Infinity):!!h.stance;
-  if(pulling){const R=Number(MOONBEAM.stance?.radius)||3.5;for(let i=0;i<(reduce?1:P.rings);i++){const f=reduce?.4:((el/P.period)+i/P.rings)%1,S=put('ring',px,py,.03);if(!S)break;S.scale=Math.max(P.inner,R*(1-f));S.alpha=(great?1:.6)*P.alpha*(.3+.7*f);S.yaw=f*2;}}
+ const h=K.hold;if(h?.a&&live){const T=h.a.times||{},el=Number(h.elapsed)-(Number(T.grace)||0),c=clamp(el/(Number(T.full)||1)),great=h.a.form==='great',P=FX.pull,pull=great?(el>=(Number(T.medium)||Infinity)?1:el>=(Number(T.light)||Infinity)?P.early:0):h.stance?.6:0;
+  if(pull>0){const R=Math.min(P.reach,Number(MOONBEAM.stance?.radius)||3.5);for(let i=0;i<(reduce?1:P.rings);i++){const f=reduce?.4:((el/P.period)+i/P.rings)%1,S=put('ring',px,py,.03);if(!S)break;S.scale=Math.max(P.inner,R*(1-f));S.alpha=pull*P.alpha*(.3+.7*f);S.yaw=f*2;}}
   if(!great&&el>0){const S=put('ring',px,py,.02);if(S){S.scale=.35+.25*c;S.alpha=P.glow*(.4+.6*c);}}}
  // Flashes (fixed pool of twelve): blasts bloom and collapse, the counter's lance, the spin's wind, a sword's landing.
  if(Array.isArray(K.flashes))for(let i=0;i<Math.min(K.flashes.length,12);i++){const f=K.flashes[i];if(!f?.on||!Number.isFinite(f.x+f.y))continue;const t=1-clamp((Number(f.life)||0)/.3),yaw=Math.atan2(f.dy||0,f.dx||1),r=Math.max(.2,Math.min(20,Number(f.radius)||1));
-  if(f.kind==='burst'){const S=put('blast',f.x,f.y,.03);if(S){S.scale=Math.min(4,r)*FX.blast.share;S.t=t;}}
+  if(f.kind==='burst'){const d=Math.hypot(f.dx||0,f.dy||0),lead=live&&d>0&&Math.hypot(f.x-px,f.y-py)<.3?FX.blast.lead/d:0,S=put('blast',f.x+(f.dx||0)*lead,f.y+(f.dy||0)*lead,.03);if(S){S.scale=Math.min(4,r)*FX.blast.share;S.t=t;}}
   else if(f.kind==='counter-beam'){const S=put('beam',f.x,f.y,FX.beam.z);if(S){S.yaw=yaw;S.sx=Math.max(.2,Math.min(16,r/.6));S.t=t;}const B=put('blast',f.x,f.y,.9);if(B){B.scale=.55;B.t=Math.min(1,t*1.6);}}
   else if(f.kind==='spin'){const S=put('swirl',f.x,f.y,FX.swirl.z);if(S){S.scale=Math.min(4,r)*FX.swirl.share;S.yaw=yaw+(reduce?0:t*FX.swirl.turn);S.t=t;}}
   else if(f.kind==='sword'){const B=put('blast',f.x,f.y,.02);if(B){B.scale=Math.min(2,r);B.t=t;}const S=put('sword',f.x,f.y,FX.sword.ground);if(S){S.yaw=yaw;S.alpha=1-t;S.t=t;}}}
@@ -224,15 +227,16 @@ export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){
   else if(q.kind==='sword'){const w=Math.max(0,Number(q.wait)||0),S=put('sword',q.x,q.y,Math.min(FX.sword.top,.05+FX.sword.drop*w*w));if(!S)continue;S.yaw=yaw;S.alpha=.9;S.t=0;}}
  // Banked daggers circle overhead (still in reduced motion).
  const bank=Math.max(0,Math.min(3,Number(game.save?.moonbeam?.daggers)||0));if(live)for(let i=0;i<bank;i++){const D=FX.dagger,ang=i*Math.PI*2/3+(reduce?0:now/1000*D.turn),S=put('dagger',px+Math.cos(ang)*D.orbit,py+Math.sin(ang)*D.orbit,D.z);if(!S)break;S.yaw=ang;S.scale=.8;S.sx=.8;S.alpha=.7;}
- // The transformation: a shock ring at the chest and a crescent moon rising overhead.
- const v=pl?.attackVisual;if(live&&v?.weaponKind==='moonbeam'&&v.moonbeamMove==='transform'&&now<(Number(pl.attackUntil)||0)){const p=clamp(1-((Number(pl.attackUntil)||0)-now)/(Number(v.durationMs)||700)),B=put('blast',px,py,.9);if(B){B.scale=FX.transform.ring;B.t=p;}const S=put('crescent',px,py,1.1+FX.transform.rise*ease(p));if(S){S.roll=Math.PI/2;S.yaw=Math.atan2(v.aim?.y||0,v.aim?.x||1)+Math.PI/2;S.scale=.7;S.sx=.7;S.alpha=.9*(1-p*p);}}
+ // The transformation: a ring spreading over the ground and a crescent moon rising overhead (a flat halo, so it reads from
+ // every camera; a dome here hid the Wayfarer).
+ const v=pl?.attackVisual;if(live&&v?.weaponKind==='moonbeam'&&v.moonbeamMove==='transform'&&now<(Number(pl.attackUntil)||0)){const p=clamp(1-((Number(pl.attackUntil)||0)-now)/(Number(v.durationMs)||700)),B=put('ring',px,py,.05);if(B){B.scale=.3+FX.transform.ring*ease(p);B.yaw=p*2;B.alpha=.9*(1-p);}const S=put('crescent',px,py,1.1+FX.transform.rise*ease(p));if(S){S.yaw=Math.atan2(v.aim?.y||0,v.aim?.x||1);S.age=p*.7;S.scale=.7;S.sx=.7;S.alpha=.9*(1-p*p);}}
  return PLAN.n;}
 // Per-vertex animation of one slot: alpha (and for blasts and beams a radial scale) from the slot's clock and the vertex's (u, v).
 function fxAnim(S,u,v,out){let a=1,rs=1,zs=1;const t=clamp(S.t);
  switch(S.kind){
-  case'crescent':{const g=ease((Number(S.age)||0)/FX.wave.grow),open=Math.abs(2*u-1);a=open<=g*1.02?1:Math.max(0,1-(open-g)/.15);a*=v===0?1:v===.5?.85:.55;break;}
+  case'crescent':{const g=ease((Number(S.age)||0)/FX.wave.grow),open=Math.abs(2*u-1);a=open<=g*1.02?1:Math.max(0,1-(open-g)/.15);a*=v===0?1:v===.5?.95:.72;break;}
   case'beam':{const r=ease(t/FX.beam.reveal),open=Math.abs(2*u-1);a=(open<=r?1:0)*Math.pow(1-t,.7);if(v===1){rs=1+(FX.beam.sheath-1)*(t<FX.beam.bloom?t/FX.beam.bloom:1-(t-FX.beam.bloom)/(1-FX.beam.bloom));a*=.75;}break;}
-  case'blast':{if(v===1){rs=.25+(FX.blast.ring-.25)*ease(t);zs=1;a=Math.pow(1-t,1.2);}else{const k=t<FX.blast.peak?ease(t/FX.blast.peak):1-ease((t-FX.blast.peak)/(1-FX.blast.peak));rs=.05+FX.blast.dome*k;zs=rs;a=.9*(1-t);}break;}
+  case'blast':{if(v===1){rs=.25+(FX.blast.ring-.25)*ease(t);zs=1;a=Math.pow(1-t,1.2);}else{const k=t<FX.blast.peak?ease(t/FX.blast.peak):1-ease((t-FX.blast.peak)/(1-FX.blast.peak));rs=.05+FX.blast.dome*k;zs=rs;a=t<FX.blast.solid?1:Math.pow(1-(t-FX.blast.solid)/(1-FX.blast.solid),2);}break;}
   case'swirl':{const head=.3+.7*ease(t/.4);a=(u<=head?.35+.65*u/head:0)*(1-t);break;}
   case'auger':a=.35+.65*u;break;
   case'dagger':a=v===1?u:1;break;
@@ -257,6 +261,9 @@ export function writeMoonbeamEffectSlot(out,offset,end,S){
 // The blade's trail in Close View: a fixed ring of recent blade samples (base and tip, world space) drawn as a two-sided
 // ribbon that fades with age, so every cut leaves the arc the blade really swept. Imported hero only; no allocation after
 // createMoonbeamTrail. Strikes only: never the carry, the charge, the guard or the transformation.
+// Close View stands actors at (x + .5, y + .82) while the rules' centre is (x + .5, y + .45): effects planned at rule positions
+// move this far in y there so they sit on the Wayfarer and on the foes they hit (the blade trail is already in world space).
+export const MOONBEAM_CLOSE_VIEW_DY=.37;
 export const MOONBEAM_TRAIL_TRIANGLES=(FX.trail.samples-1)*4;
 const TRAIL_MOVES=Object.freeze(['slash1','slash2','thrust','normal','light','medium','full','counter','auger']);
 export function createMoonbeamTrail(){return{n:0,head:0,at:new Float64Array(FX.trail.samples),p:new Float64Array(FX.trail.samples*6),ms:FX.trail.ms.base,last:-1};}
@@ -277,10 +284,17 @@ export function writeMoonbeamTrail(out,offset,end,T,now,reduce=false){
 // Corners of one ribbon quad: (sample, side) with side 0 the base and 1 the tip; both faces, the tip edge bright.
 const TRAIL_CORNERS=Object.freeze([0,0,0,1,1,1,0,0,1,1,1,0, 0,0,1,1,0,1,0,0,1,0,1,1]);
 function trailQuad(out,o,P,a,b,fa,fb){const ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[b]-P[a],vy=P[b+1]-P[a+1],vz=P[b+2]-P[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
- for(let i=0;i<24;i+=2){const s=TRAIL_CORNERS[i],tip=TRAIL_CORNERS[i+1],at=(s?b:a)+tip*3,sg=i<12?1:-1,col=tip?FXC.core:FXC.teal,al=(s?fb:fa)*(tip?1:.35);
+ for(let i=0;i<24;i+=2){const s=TRAIL_CORNERS[i],tip=TRAIL_CORNERS[i+1],at=(s?b:a)+tip*3,sg=i<12?1:-1,col=tip?FXC.core:FXC.teal,al=(s?fb:fa)*(tip?1:.12);
   out[o++]=P[at];out[o++]=P[at+1];out[o++]=P[at+2];out[o++]=nx*sg;out[o++]=ny*sg;out[o++]=nz*sg;out[o++]=col[0];out[o++]=col[1];out[o++]=col[2];out[o++]=2+al;}
  return o;}
 const POSE={},PT={x:0,y:0};
+// Standard View's drawn Moon Phase follows the form (Tim, r1212): while an attack's presentation runs it shows the form that
+// attack was made with (so the last Moonbeam swing keeps its blade until it ends, and the transformation shows Moonbeam from
+// the moment the form changes); otherwise Moonbeam while uses remain, else the rapier. Awakening and reduced motion do not
+// change it. Returns the visual record and its phase too, so the caller draws the pose without recomputing.
+const STD_FORM={empowered:false,record:null,phase:0};
+export function moonbeamStandardForm(g,now){const p=g?.player,v=p?.attackVisual,end=Math.max(Number(p?.attackUntil)||0,Number(p?.actionVisualUntil)||0),active=v?.weaponKind==='moonbeam'&&now<end;
+ STD_FORM.empowered=active?v.moonbeamForm==='empowered':moonbeamEmpowered(g);STD_FORM.record=active?v:null;STD_FORM.phase=active?Math.max(0,Math.min(1,1-(end-now)/(Number(v.durationMs)||1))):0;return STD_FORM;}
 export function drawMoonbeamHeld(ctx,cx,cy,s,facing,empowered=false,record=null,phase=0){const P=sampleMoonbeamPose(record?.moonbeamMove,empowered?'empowered':'base',record?phase:0,record?.moonbeamContactMs/(record?.durationMs||1),POSE),hand=facing==='up'?-1:facing==='down'?1:facing==='right'?-1:1,x=cx+hand*(.22+.03*P.carry)*s,y=cy+(.18-.32*P.carry)*s,aim=record?.aim?Math.atan2(record.aim.y,record.aim.x):-Math.PI/2+.27*hand,a0=record?aim-P.yaw:aim,carryAim=facing==='right'?-2.65:facing==='left'?-.49:facing==='up'?-2.15:-.95,a=a0+Math.atan2(Math.sin(carryAim-a0),Math.cos(carryAim-a0))*P.carry;ctx.save();try{ctx.translate(x,y);ctx.rotate(a);ctx.lineWidth=Math.max(1,s*.025);ctx.strokeStyle='#d9b45c';ctx.beginPath();ctx.moveTo(0,-s*.13);ctx.lineTo(0,s*.13);ctx.moveTo(-s*.15,0);ctx.lineTo(s*.06,0);ctx.stroke();if(empowered){ctx.fillStyle='#29d5ce';ctx.beginPath();ctx.moveTo(s*.06,0);ctx.lineTo(s*.46,s*.13);ctx.lineTo(s*.52,s*.19);ctx.lineTo(s*1.25,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#101a22';ctx.lineWidth=s*.12;ctx.beginPath();ctx.moveTo(s*.06,0);ctx.lineTo(s,0);ctx.stroke();ctx.strokeStyle='#f1ffff';ctx.lineWidth=Math.max(1,s*.018);for(let i=0;i<4;i++){const z=(.23+i*.20)*s;ctx.beginPath();ctx.moveTo(z,s*.055);ctx.lineTo(z+s*.07,s*.13);ctx.lineTo(z,s*.19);ctx.stroke();}}else{ctx.strokeStyle='#cceef0';ctx.beginPath();ctx.moveTo(s*.03,0);ctx.lineTo(s*.9,0);ctx.stroke();}}finally{ctx.restore();}}
 // Standard View: the same slots drawn flat with the canvas, shaped like their Close View forms (a filled lunar crescent, a
 // tapered lance, a ring that blooms out round a collapsing disc, a tapering wake, falling swords on their streaks).
