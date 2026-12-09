@@ -6,6 +6,41 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Moon Phase effects and two-handed Moonbeam
+
+**CODE:** These changes are visuals only.
+
+- `moonbeam-view.ts` adds three pose channels to `MOONBEAM_POSE_CHANNELS`: `aim` (the rapier's free arm reaching forward), `stride` (the lunge's leg split) and `wide` (feet apart and a slight crouch, from `MOONBEAM_STANCE`).
+- It re-keys the charge and medium hold for both forms. The charge draws the blade back in a wide, slight crouch. The release holds a deep lunge, left leg forward. The empowered medium is two-handed and replaces the old one-handed dash pose.
+- `sampleMoonbeamPose` returns `two`, the two-handed share, read from the pose weight for the moves in `MOONBEAM_TWO_HAND`. It is always 0 for the rapier, the shoulder rest, guard, counter and auger.
+- `close-view-hero.ts` solves Moonbeam's two-handed grip in three steps:
+  - `moonbeamTwoHandReach` keeps the grip where both arms can reach.
+  - The left hand is solved as before.
+  - `moonbeamSupportSolve` mirrors the left fist onto the right hand from `asset.rest` and solves the right arm onto `MOONBEAM_SUPPORT_GRIP`, a fitted placement of Fist1.L in Weapon.R's frame. Up to three passes move the main grip by any miss.
+  
+  The result is blended by `two` in `state.other`, so no new pose state is added. `moonbeamAimHand` drives the rapier's aiming arm. `lungeStance` takes optional `wide` and `crouch` values; their defaults leave every other weapon unchanged.
+- `close-view.ts` holds the gait still while the player's Moonbeam medium glide is shown, and records and draws the blade trail.
+- Effects are rebuilt from the `MOONBEAM_FX` table. There are nine shaped meshes (crescent 64, beam 96, auger 96, dagger 64, sword 64, blast 88, swirl 48, wake 64, ring 64 triangles), each vertex carrying a (u, v) used to animate its alpha and radial scale (`fxAnim`).
+- `moonbeamEffectPlan` uses module-level state only, so it allocates nothing per frame. It places crescents ahead toward the blade at contact, a lance with a parry burst, blasts, a helical auger, daggers, falling swords with landing bursts, a dash wake with a following wave, pull rings and a foot glow while holding, and the transformation ring and rising moon. Its new `reserve` argument keeps the blade trail's triangles inside the tier budget.
+- The blade trail (`createMoonbeamTrail`, `recordMoonbeamTrail`, `writeMoonbeamTrail`) is a fixed ring of 10 blade samples drawn as a 36-triangle ribbon.
+- The Standard View `drawMoonbeamEffects` draws the same shapes.
+
+**BOUNDARY:**
+
+- No rule, timing, contact time, travel, pull, damage, use, gauge, targeting, hit-ledger, save or generation change.
+- Gear budgets are unchanged: hero equipment 220, Moonbeam gear exactly 96, rapier 78, native bodies 214/226.
+- Effects keep the 32-slot pool (12 in reduced motion) and the 1024/640/320 tier budgets, with every effect mesh at 96 triangles or fewer.
+- Reduced motion stops the auger roll, the dagger orbit and the ring motion, as well as the whole-body spin.
+- The native fallback rig keeps one hand and has no aiming arm or wide stance.
+- No new module, dependency or workflow.
+- `tests/moonbeam-two-hand.test.ts` checks:
+  - the right hand landing on the pommel within 4 mm and 0.01 of rotation at every two-handed frame;
+  - one-handed rapier, shoulder rest, guard and counter;
+  - the charge and lunge stance for both forms;
+  - 60 s of cooldown-wiped spam with bounded, finite pools, plans and trail at every tier.
+
+`tests/moonbeam-shoulder.test.ts` re-pins the medium native hashes and the medium/full/light imported hashes, which changed on purpose. Automated tests do not establish on-device performance.
+
 ## Release 1211 — Moon Phase refinements
 
 **CODE:** Visuals only. `moonbeam-view.ts` replaces the per-move formulas with `MOONBEAM_KEYS`: per form, per move, keyframes over twelve pose channels (`MOONBEAM_POSE_CHANNELS`: hand side/up/forward as shares of arm reach, blade yaw/pitch/roll, torso twist and lean, free arm, lunge, whole-body spin, weight), baked once into Float64Arrays and sampled with Catmull-Rom; k 0..1 runs start to contact and 1..2 contact to end, so every hit keeps its contact time. Rests are `MOONBEAM_GARDE_POSE` (rapier en garde, blade forward and a little up, off arm back), `MOONBEAM_WALK_POSE` and `MOONBEAM_SHOULDER_POSE` (Moonbeam's spine on top of the left shoulder, grip in front at shoulder height); the r1209 dash is reproduced exactly (`approvedDash`). `close-view-hero.ts` `moonbeamPose` applies twist, lean, free arm, a mirrored left-foot `lungeStance` and `sweepSpin` for the spin, and pulls an out-of-reach grip target back along the shoulder line so the hand always lands on it. The fist's thumb points down socket -X, so the imported hero draws grip-turned copies (`MOONBEAM_HERO_GEAR`, `MOONPHASE_HERO_GEAR`): the blade leaves the thumb side of the fist. Both forms share one golden hilt (`MOONBEAM_HILT`: grip, pommel, a quillon bar that runs into the knuckle bow, swept rings); the rapier adds the second ring, a ricasso and a slimmer blade (78 triangles); Moonbeam keeps exactly 96 with a triangular-section wedge, the black spine and one connected zigzag inlay per broadface (`MOONPHASE_INLAY`). The native fallback keeps its r1210 sleeve rig (`MOONBEAM_NATIVE_SHOULDER_POSE`). `game.ts` maps the press-time `hold` visual to the new `charge` pose instead of the guard, so taps no longer flash the guard for a frame. The Lattice passive Rephrase is shown as Guiding Moonlight (internal id `rephrase`, stored as `field:rephrase`).

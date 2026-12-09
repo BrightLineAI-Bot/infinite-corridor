@@ -69,18 +69,20 @@ function originalNativeVertices(out:Float32Array){
  for(let side=0;side<6;side++)for(const vertex of [0,1,8,0,8,11]){const start=140*30+side*120+vertex*10;result.set(out.subarray(start,start+10),at);at+=10;}
  result.set(out.subarray(140*30+720,172*30),at);at+=240;result.set(out.subarray(172*30),at);return result;
 }
-test('approved dash and committed attack poses preserve every original native vertex and imported pose',()=>{
+test('two-handed thrust and committed attack poses preserve every original native vertex and imported pose',()=>{
  const cases=[
-  ['medium',0,0,'db17fd20b00c1668aac6bc99adbc43c74e3908e9c0a610ea1f1a64993869c280','43cf1a4196c732a67eb2cd0958257e651b2d5ed716b999137ee84266c057355e'],
-  ['medium',.3,0,'d58e6098f798f909a3dcf6b74794b7b7b8331d98650d9c58229651c963c7145b','43cf1a4196c732a67eb2cd0958257e651b2d5ed716b999137ee84266c057355e'],
-  ['medium',.6,0,'01df05cedc0139572f5b42a2484957ba78798277d8907fb06d335d8d3942a930','43cf1a4196c732a67eb2cd0958257e651b2d5ed716b999137ee84266c057355e'],
+  ['medium',0,0,'2470a5ab515ad4f580a368df6e01424c9cd660573840115e0bc43cec0e2c8e58','4deafea34b0155c3d55316eb870b592c91d6a282c1c4e3f84cf88ca702ce8477'],
+  ['medium',.3,0,'155bab736f1c46a8e0a70c5ca9d2962d9172f1b456e57e155eea80401d0786a3','e17c09a842b600b58e2e67d641d5b7513d0ae8a54a097feac2502731cb782927'],
+  ['medium',.6,0,'9062b0a7c5c302dce54e27cbe055bc3d944fde96ed0854e6f9377cd75673e77b','6c540a1d2c2db07ac02cf0814a9890f15e2c12be354c4ab98372bb4cbcea5367'],
   ['guard',.3,.3,'d1c24ab1f115e54663021f42aea3240804492d8963f5ee4c0a7e1f97e70cf1fe','3996afb7fae26dac796b961c0cb69038d6fc641c0f6c5324faba174db00c6b6d'],
-  ['full',.3,.3,'03b798419d70b3b7f765c9f80b5e1b428b3d270777455d6473c2d1c028069719','95bf96110bb96cae45332ab74909c1fb846836cb14c914cb59a3320596ba6b1f'],
-  ['light',.3,.3,'4a4bb1d114210cf7c1da928e3d73bffae96a73c86f1af38d550924d9a40ec706','575319e62435cdbebe3eea752233bf49e1e14d8251953d5313a028168ef19218'],
+  ['full',.3,.3,'03b798419d70b3b7f765c9f80b5e1b428b3d270777455d6473c2d1c028069719','7406f4c528c7c9bcc2c153965b7350154c27c0e4e7b9d16aa7ff377a39c17648'],
+  ['light',.3,.3,'4a4bb1d114210cf7c1da928e3d73bffae96a73c86f1af38d550924d9a40ec706','fab0df4623493399868c5bcb6acdbc98d61a27a0413771967227fa0e73981b34'],
  ] as const;
- // 2026-12-09: the imported hero hashes change only because the fist now turns the grip (socket -X runs up the blade);
- // the approved dash keeps its committed blade line (straight ahead) and grip within 5 mm of r1210 (0.3651,-0.1993,0.9710).
- for(const phase of [0,.3,.6]){const {frame}=imported({action:{kind:'melee',profile:'melee',phase,moonbeamMove:'medium',moonbeamContact:0}}),s=frame.rightSocket,l=Math.hypot(s[0],s[1],s[2]);assert.ok(-s[0]/l>.9999,'dash blade points straight ahead');assert.ok(Math.hypot(s[12]-.3651,s[13]+.1993,s[14]-.9710)<.005,'dash grip unchanged');}
+ // 2026-12-09 (Moon Phase effects): Tim replaced the empowered dash with the two-handed charged thrust (both hands on the
+ // hilt, lunge held through the glide), and full/light are now swung two-handed, so those imported hashes and the medium
+ // native hashes are re-pinned; guard and the full/light native bodies are unchanged. The thrust keeps the blade leading
+ // ahead of a centred, forward grip that the IK reaches.
+ for(const phase of [0,.3,.6]){const {state,frame}=imported({action:{kind:'melee',profile:'melee',phase,moonbeamMove:'medium',moonbeamContact:0}}),s=frame.rightSocket,l=Math.hypot(s[0],s[1],s[2]);assert.ok(-s[0]/l>.95,'thrust blade leads straight ahead');assert.ok(s[12]>.3&&Math.abs(s[13])<.06,'thrust grip is forward and centred');assert.ok(state.primaryGripResidual<1e-5);}
  for(const [move,phase,contact,nativeHash,heroHash] of cases){
   assert.equal(sampleMoonbeamPose(move,'empowered',phase,contact).carry,0);
   const body=native({pose:'attack',moonbeamMove:move,moonbeamContact:contact,amount:phase});assert.equal(hash(originalNativeVertices(body)),nativeHash,move);

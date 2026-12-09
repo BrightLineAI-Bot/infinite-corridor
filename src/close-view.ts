@@ -1,4 +1,4 @@
-import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot } from './moonbeam-view.ts';
+import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd } from './items.ts';
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
@@ -4563,14 +4563,16 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     else if (!stunned && (attack || winding || walkerRig?.aim || charge != null || monsterAction?.leapActive || dist > 3)) track.yaw = targetYaw;
     else if (stunned) targetYaw = track.yaw;
     else track.yaw += yawDelta * (1 - Math.exp(-elapsed * MODEL_TIMING.turnRate));
+    // Moon Phase's charged thrust (Tim, 2026-12-09): he holds the lunge and glides; the travel never plays a walk or run cycle.
+    const moonGlide = who === player && visualAttack && visualRecord?.weaponKind === 'moonbeam' && visualRecord.moonbeamMove === 'medium';
     if(importedDodge&&Number.isFinite(dodgeSeed?.gaitPhase)){track.dodgeUntil=player.dodgeUntil;track.phase=dodgeSeed.gaitPhase;track.pace=Math.max(0,Math.min(1,(Number(dodgeSeed.speed)||0)/MODEL_TIMING.strideSpeed));}
-    else if (!leavingImportedDodge&&!stunned && dist < 3) track.phase = (track.phase + dist * MODEL_TIMING.walkRadians) % (Math.PI * 2);
-    const speed = !stunned && !watched && elapsed > 0 && dist < 3 ? Math.min(1, dist / elapsed / MODEL_TIMING.strideSpeed) : 0;
+    else if (!leavingImportedDodge&&!stunned && !moonGlide && dist < 3) track.phase = (track.phase + dist * MODEL_TIMING.walkRadians) % (Math.PI * 2);
+    const speed = !stunned && !watched && !moonGlide && elapsed > 0 && dist < 3 ? Math.min(1, dist / elapsed / MODEL_TIMING.strideSpeed) : 0;
     // Presentation lean (+ accelerating, - stopping). Held between renders: a same-time re-render
     // (no elapsed time) cannot invent a stop, and an imported dodge keeps the lean it started from
     // (the roll clip blends over it), so accepted phase zero reproduces the previous pose exactly.
     if (!Number.isFinite(track.lean) || elapsed > 0 && !importedDodge && !leavingImportedDodge) track.lean = Math.max(-1, Math.min(1, (speed - track.pace) * 1.6));
-    if (stunned || watched) track.pace = 0;
+    if (stunned || watched || moonGlide) track.pace = 0;
     else if(!importedDodge&&!leavingImportedDodge)track.pace += (speed - track.pace) * (1 - Math.exp(-elapsed * 14));
     if(leavingImportedDodge)track.dodgeUntil=null;
     if (who.hp < track.hp) { const I = CREATURE_MOTION.impact; track.blow = Math.max(0, Math.min(1, (track.hp - who.hp) / Math.max(1, Number(who.maxHp) || 1) / I.heavyShare)); if (who.bhv?.stagger > 0) track.blow = 1; track.hitAt = now; } // the blow's weight (CREATURE_MOTION.impact)
@@ -4808,6 +4810,8 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.carbineRecoil = input.carbineHold && visualAttack && visualProfile === 'emitter' && !g.carbine?.charge ? carbineRecoil(amount, reduce) : 0;
         input.action = action.kind ? action : null;
         if (sampleCloseViewHero(asset, state.heroPose, input, state.heroFrame) && state.heroFrame.ready) {
+          if (who === player) { const T = state.moonTrail || (state.moonTrail = createMoonbeamTrail()); state.moonTrailNow = input.nowMs; /* moonbeam-view.ts: the blade's swept arc, from the real socket */
+            recordMoonbeamTrail(T, input.nowMs, state.heroFrame.rightSocket, held === 'moonphase', (held === 'moonbeam' || held === 'moonphase') && visualAttack && visualRecord?.weaponKind === 'moonbeam' && moonbeamTrailActive(visualRecord.moonbeamMove, amount, visualRecord.moonbeamContactMs / (visualRecord.durationMs || 1))); }
           CAM.bodyYaw = action.yaw;
           const gear = state.heroGear; gear.packOff = !form && isBendersGourd(g.save?.equipment?.primary); // the Bender's Gourd is slung where the pack hangs: the pack is left off
           gear.profile = action.kind==='interact'&&shovelProfile?shovelProfile:form?.empowered && held === 'fist' ? '' : held==='emitter'?importedEmitterAppearance(visualRecord,visualAttack?null:rangedWeapon(g.save.equipment?.secondary),visualAttack):held; if(who===player&&gear.profile==='cinder-pike'&&javelinInFlight(g))gear.profile='';if(who===player&&gear.profile==='drivers-whip'&&now<(player.meleeUntil||0)&&player.meleeStrike?.shape==='lash')gear.profile='drivers-whip-out';/* drivers-whip.ts: the lash is out, lifted (lashPresentation); the grip alone in hand *//* weapon-arts.ts: thrown, so not in hand */const handsFree=aerialHandsFree(state.heroPose);if(handsFree)gear.profile='';/* AERIAL_HANDS_FREE: put away for Aerial Step's cast, back after it */ gear.primaryStage=primaryStage; gear.skin = heroGearSkin(g.save, gear.profile); /* cosmetics.ts: the skin worn for the type in hand (baked once, close-view-skins.ts) */ gear.leftSocket = state.heroFrame.leftSocket; gear.rightSocket = state.heroFrame.rightSocket;
@@ -4919,7 +4923,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const hz = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true), tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low';
     const n = gourdWaterPlan(g, hx, hy, hz, a ? a.yaw : 0, now, reduce, tier), end = Math.min(state.vertices.length, offset + gourdWaterBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = GOURD_WATER_SLOTS[i]; if (offset + gourdWaterTriangles(S.kind) * 3 * MODEL_FLOATS > end) break; /* this and the rest (lower in the plan's priority) are left out */ if (S.ground) S.z = surfaceZ(g.map, S.x, S.y) + S.lift; offset = writeGourdWaterSlot(state.vertices, offset, end, S); } }
-  if(g.moonbeam){const tier=Q.glScale===1?'full':Q.relief?'balanced':'low',n=moonbeamEffectPlan(g,reduce,tier),end=Math.min(state.vertices.length,offset+moonbeamEffectBudget(tier)*3*MODEL_FLOATS);for(let i=0;i<n;i++){const S=MOONBEAM_EFFECT_SLOTS[i];S.z+=surfaceZ(g.map,S.x,S.y);offset=writeMoonbeamEffectSlot(state.vertices,offset,end,S);}}
+  if(g.moonbeam){const tier=Q.glScale===1?'full':Q.relief?'balanced':'low',trail=state.moonTrail?.n>1,n=moonbeamEffectPlan(g,reduce,tier,trail?MOONBEAM_TRAIL_TRIANGLES:0),end=Math.min(state.vertices.length,offset+moonbeamEffectBudget(tier)*3*MODEL_FLOATS);for(let i=0;i<n;i++){const S=MOONBEAM_EFFECT_SLOTS[i];S.z+=surfaceZ(g.map,S.x,S.y);offset=writeMoonbeamEffectSlot(state.vertices,offset,end,S);}if(trail)offset=writeMoonbeamTrail(state.vertices,offset,end,state.moonTrail,state.moonTrailNow,reduce);}
   const admitAux = (it, d) => {
     const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;
