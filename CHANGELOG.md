@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Moon Phase refinements (visuals only; rules, timings, damage, uses and saves unchanged). The rapier gets a golden swept hilt with pommel, knuckle bow, quillons and ricasso, a natural left-hand grip and an en garde idle; Moonbeam grows from the same golden hilt (the guard shows past the spine and under the edge), rests its spine on the left shoulder, and its wedge, spine and connected white inlay are reshaped. Every attack in both forms is re-keyed with anticipation, strike, follow-through and recovery, a left-foot lunge on thrusts and a whole-body turn on the spin; the counter stance and hold no longer flash a guard frame on taps. The Lattice passive Rephrase is now called Guiding Moonlight (internal id `rephrase`).
+- Release 1211: Moon Phase refinements (visuals only; rules, timings, damage, uses and saves unchanged). The rapier gets a golden swept hilt with pommel, knuckle bow, quillons and ricasso, a natural left-hand grip and an en garde idle; Moonbeam grows from the same golden hilt (the guard shows past the spine and under the edge), rests its spine on the left shoulder, and its wedge, spine and connected white inlay are reshaped. Every attack in both forms is re-keyed with anticipation, strike, follow-through and recovery, a left-foot lunge on thrusts and a whole-body turn on the spin; the counter stance and hold no longer flash a guard frame on taps. The Lattice passive Rephrase is now called Guiding Moonlight (internal id `rephrase`).
 
 - Release 1210: Moon Phase preserves the chosen direction of a charged dash released while queued behind an earlier attack, including exact resume.
 
