@@ -1,7 +1,9 @@
 // Moonbeam's prototype acquisition: one deterministic rare shrine find on unvisited ground, then forgeable copies.
-// This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
+// This module appends one object after terrain generation; it never edits tiles or regenerates a section. The shrine never
+// grants gear on load; the one exception is the one-time Moon Phase gift (giftMoonPhase, below), which the production start runs.
 import { hashSeed } from './random.ts';
-import { ensureMoonbeam, MOONBEAM_ITEM } from './items.ts';
+import { ensureMoonbeam, ensureMoonPhaseGift, isMoonbeam, MOONBEAM_GIFT, MOONBEAM_ITEM } from './items.ts';
+import { normalizeSockets } from './glyphs.ts';
 
 export const MOONBEAM_FIND = Object.freeze({
   v: 1,
@@ -101,4 +103,33 @@ export function openMoonbeamShrine(save, object, store) {
   Object.assign(object, { state: 'opened', actions: [], name: MOONBEAM_FIND.opened });
   find.state = 'opened'; state.unlocked = true;
   return { ok: true, first: true, item, message: `Moon Phase is in your pack. Forge copies for ${MOONBEAM_RECIPE.cinderIron} cinder iron and ${MOONBEAM_RECIPE.lumenDust} lumen dust.` };
+}
+
+// The Moon Phase gift (Tim, 2026-12-09: "give everyone in the game a free Moon Phase"; items.ts MOONBEAM_GIFT). Once per journey:
+// an ordinary, un-awakened Moon Phase at the level a shrine find has (moonbeamItem, upgrade rank 0, no awakening) goes into the
+// pack. It is never equipped and the current weapon is never changed. A journey that already holds one (equipped, in the pack,
+// in a build preset's gear or in the sling) is only marked 'owned': a second ordinary copy would be a spare the game salvages.
+// A full pack still takes it (as the Aether Orrery's re-gift does), so nothing is salvaged for room and the gift is never lost;
+// the record is written in the same step as the push. The shrine is left as it was: it is still found in the world, gives its
+// own copy and unlocks forging. Pure on the save; main.ts calls it through Game.giftMoonPhase for production journeys only,
+// so Proving Ground scratch and handoff saves (which build their Games directly) never receive it.
+// Returns null when already settled, else { given, item, message }.
+const GIFT_STORES = ['equipment', 'inventory', 'presetGear', 'sling'];
+export function holdsMoonPhase(save) {
+  const stack = GIFT_STORES.map((k) => save?.[k]);
+  for (let n = 0; stack.length && n < 4096; n++) {
+    const o = stack.pop(); if (!o || typeof o !== 'object') continue;
+    if (!Array.isArray(o) && isMoonbeam(o) && o.slot === 'primary') return true;
+    for (const v of Array.isArray(o) ? o : Object.values(o)) if (v && typeof v === 'object') stack.push(v);
+  }
+  return false;
+}
+export function giftMoonPhase(save) {
+  if (!save || typeof save !== 'object' || ensureMoonPhaseGift(save)) return null;
+  const G = MOONBEAM_GIFT;
+  if (holdsMoonPhase(save)) { save[G.flag] = 'owned'; return { given: false, item: null, message: null }; }
+  const item = normalizeSockets({ ...moonbeamItem(save, false), id: G.id });
+  if (!Array.isArray(save.inventory)) save.inventory = [];
+  save.inventory.push(item); save[G.flag] = 'given';
+  return { given: true, item, message: G.message };
 }
