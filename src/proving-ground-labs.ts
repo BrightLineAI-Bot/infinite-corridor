@@ -1,12 +1,13 @@
 import { ensureMoonbeam } from "./items.ts";
+import { ensureTreasureAnnexes, TREASURE_ANNEX } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
 import { RECOVERY_CONTEXT } from './proving-ground-recovery.ts';
 import { ordinaryContactEnemy } from './actor-contact.ts';
-import { Game, footprintOpen, hasLineOfSight, skySummitLanding } from "./game.ts";
+import { Game, footprintOpen, hasLineOfSight, skySummitLanding, generatePinnedDungeon } from "./game.ts";
 import { PENTAGON, pentagonPlan, pentagonVaultId } from "./pentagon.ts"; // the Close View lab
 import { PENTAGON_ARENA, pentagonArenaId } from "./pentagon-arena.ts";
-import { ensureCloseView, CLOSE_VIEW_HOOKS, closeViewThemeLivedIn } from "./close-view.ts";
+import { ensureCloseView, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PLACES, closeViewThemeLivedIn } from "./close-view.ts";
 import { BUILDINGS, buildingHere } from "./great-buildings.ts";
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding, carveCloseViewCrawl } from "./close-view-room-routing.ts";
 import { sectionRegion, LANDSCAPE_VERSION, interiorTileLevel, interiorSurfaceHeight, elevationAt } from "./landscape.ts";
@@ -124,6 +125,7 @@ export const LABORATORIES = [
   { id: "recovery", label: "Save, Death & Recovery Lab", status: "implemented", description: "Memory-only recovery fixtures and an explicit candidate-scoped natural Lantern checkpoint." },
   { id: "scenes", label: "Narrative Scene Lab", status: "implemented", description: "Consequence-free production scene-state and ritual fixtures." },
   { id: "records", label: "Atlas, Journal, Bestiary & Symbols Lab", status: "implemented", description: "Dense Atlas, death marker, codex grouping, symbols, and place records." },
+  { id: "treasure-annex", label: "Treasure Annex Lab", status: "implemented", description: "A real ordinary crossing holding a treasure annex (pinned to hold one on the scratch save): sealed at its threshold, woken, or at its shrine, for each approach; and in Close View." },
   { id: "close-view", label: "Close View Lab (prototype)", status: "implemented", description: "A Pentagon floor, or a great building's, seen through Close View: the low third-person camera of interiors, on a scratch save with Close View on." },
 ];
 
@@ -226,6 +228,7 @@ export function scenariosForLab(lab) {
   if(lab==="inventory")return INVENTORY;
   if(lab==="magic")return MAGIC;
   if(lab==="close-view")return CLOSE_VIEW_LAB;
+  if(lab==="treasure-annex")return TREASURE_ANNEX_LAB;
   if(SIMPLE[lab])return SIMPLE[lab].map(id=>({id,label:id.replaceAll("-"," ").replace(/^./,c=>c.toUpperCase())}));
   return [];
 }
@@ -1189,6 +1192,50 @@ function questTokenRecoveryFixture(seed, now) {
 
 function stateFixture(lab,scenario,seed,variant,now){const {save,game}=gameForOverworld(seed,0,0,now),diagnostics={state:scenario,scratch:true};if(lab==="hunts"){if(scenario!=="empty-viewport"){save.viewport.activeHuntId="lab-hunt";save.viewport.contracts["lab-hunt"]={id:"lab-hunt",title:"Diagnostic Hunt",status:scenario.includes("completed")?"completed":scenario.includes("failed")?"failed":scenario.includes("located")?"target-located":"tracking",target:{rx:3,ry:-2}}}Object.assign(diagnostics,{viewport:save.viewport,creatures:Object.keys(CREATURE_FORMS),elites:Object.keys(ELITE_DEFINITIONS)})}if(lab==="inventory"){save.inventory=Array.from({length:scenario==="full-pack"?60:12},(_,i)=>generateItem(`${seed}:lab-item:${scenario}:${i}`,1+i));const candidate=save.inventory[0];if(scenario==='empty-slot')save.equipment[candidate.slot]=null;if(scenario.includes('upgrade')){save.materials.weaponSphere=20;save.materials.armorSphere=20;const slot=scenario.startsWith('armor')?'armor':'primary';diagnostics.upgrade=upgradeEquipment(save,slot)}if(scenario==='insufficient-spheres')diagnostics.upgrade=upgradeEquipment(save,'primary');Object.assign(diagnostics,{comparison:compareItemStats(candidate,save.equipment[candidate.slot]),tiers:ITEM_TIERS,inventoryCount:save.inventory.length,equipment:save.equipment,currency:save.currency})}if(lab==="magic"){let value=36;const bandScenario=scenario.match(/^band-(.+)$/);if(bandScenario)value=APERTURE_BANDS.find(b=>b.id===bandScenario[1])?.threshold||0;save.perception.aperture=value;save.apertureBand=apertureBand(value).id;const skill=Object.values(APERTURE_SKILLS).find(q=>scenario.startsWith(q.id));if(skill){const rank=Number(scenario.match(/rank-(\d+)/)?.[1]||1);for(let i=0;i<rank;i++)learnApertureSkill(save,skill.id);save.magicSkills.selected=skill.id}if(scenario.startsWith('aerial-')){save.magicSkills.learned['aerial-step']=1;save.magicSkills.selected='aerial-step';game.activateApertureSkill('aerial-step')}Object.assign(diagnostics,{aperture:value,band:save.apertureBand,skill:save.magicSkills.selected,rank:save.magicSkills.selected?save.magicSkills.learned[save.magicSkills.selected]:0,active:save.magicSkills.active,cooldowns:save.magicSkills.cooldowns,skills:Object.keys(APERTURE_SKILLS)})}if(lab==="performance"){diagnostics.workload={enemySpawns:game.map.enemySpawns.length,objects:game.map.objects.length,tiles:game.map.tiles.length,preset:scenario}}if(lab==="recovery"){if(scenario.includes("death"))save.lastDeath={schema:1,sequence:1,areaKind:scenario.startsWith("dungeon")?"dungeon":"overworld",rx:0,ry:0,x:16,y:16,label:"Diagnostic death",valid:true};if(scenario==="serialized")diagnostics.roundTrip=roundTripScratch(save).version;if(scenario==="legacy-migration")diagnostics.migrated=migrateSave({version:9,seed,checkpoints:save.checkpoints}).version;if(scenario==="corrupted-state")diagnostics.recovered=migrateSave({version:13,seed,manualWaypoint:{rx:"bad"},checkpoints:null}).version}if(lab==="scenes"){save.scenes.pending=scenario==="idle"?[]:[{id:scenario,variant:variant%3,status:scenario==="interrupted"?"interrupted":"queued"}];diagnostics.scenes=save.scenes}if(lab==="records"){save.lastDeath={schema:1,sequence:1,areaKind:"overworld",rx:0,ry:0,x:18,y:18,label:"Diagnostic death",valid:true};save.codex.features[scenario]={encountered:1,name:scenario};Object.assign(diagnostics,{atlasSymbols:["checkpoint","shrine","ruinMarker","dungeon","lastDeath"],codex:save.codex})}game.sync();return{lab,scenario,label:scenario.replaceAll("-"," "),seed,variant,save,game,production:true,diagnostics}}
 
+// The Treasure Annex Lab (treasure-annex.ts): a real ordinary crossing for the seed, pinned on the scratch save to hold an annex
+// (`treasureAnnex` set before its first generation, so the roll is skipped; the plan is the production one), loaded through the
+// production loader. Sealed scenarios stand just outside the threshold's reach, so walking in wakes it; woken ones stand at the
+// threshold; shrine ones before the altar. "Close View" scenarios let this lab's crossings use Close View (CLOSE_VIEW_HOOKS.places,
+// this page only); in play ordinary crossings stay in Standard View. Scratch state only.
+const TREASURE_ANNEX_LAB = Object.keys(TREASURE_ANNEX.types).flatMap((type) => [
+  { id: `${type}-threshold`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: sealed, before the threshold`, type, stage: "sealed", at: "near" },
+  { id: `${type}-woken`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: woken, at the threshold`, type, stage: "woken", at: "threshold" },
+  { id: `${type}-shrine`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: open, before the altar`, type, stage: "open", at: "altar" },
+  { id: `${type}-close-view`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: woken, in Close View`, type, stage: "woken", at: "threshold", close: true },
+]);
+const LAB_ANNEX_SITES = new Map();
+export function findLabAnnex(seed, type) {
+  const key = `${seed}|${type}`; if (LAB_ANNEX_SITES.has(key)) return LAB_ANNEX_SITES.get(key);
+  let found = null;
+  for (let k = 0; k < 400 && !found; k++) {
+    const rx = 3 + (k % 17), ry = -2 - Math.floor(k / 17), id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-gate`, scratch = scratchSave(seed);
+    scratch.consequences.dungeons[id] = { treasureAnnex: TREASURE_ANNEX.version };
+    const plan = generatePinnedDungeon(scratch, id)?.treasureAnnex; if (plan?.type === type) found = { id, rx, ry, plan };
+  }
+  LAB_ANNEX_SITES.set(key, found); return found;
+}
+function treasureAnnexFixture(scenario, seed, now) {
+  const spec = TREASURE_ANNEX_LAB.find((q) => q.id === scenario) || TREASURE_ANNEX_LAB[0], found = findLabAnnex(seed, spec.type);
+  if (!found) throw new Error(`No ${spec.type} annex found for seed ${seed}.`);
+  const save = scratchSave(seed), back = { rx: found.rx, ry: found.ry, x: 16, y: 16 };
+  if (spec.close) { save.closeView = true; ensureCloseView(save); }
+  CLOSE_VIEW_HOOKS.places = spec.close ? Object.freeze({ ...CLOSE_VIEW_PLACES.allowed, crossing: true }) : null; // this page only
+  Object.assign(save.session, { area: "overworld", rx: back.rx, ry: back.ry, x: 16, y: 16 }); Object.assign(save.position, { area: "overworld", rx: back.rx, ry: back.ry, x: 16, y: 16 });
+  save.consequences.dungeons[found.id] = { treasureAnnex: TREASURE_ANNEX.version };
+  if (spec.stage !== "sealed") ensureTreasureAnnexes(save).sites[found.id] = { stage: spec.stage === "woken" && spec.type === "lamps" ? "woken" : "open", lit: [] };
+  const game = new Game(save, now); game.installSystems();
+  save.session.activeDungeonId = found.id; save.session.dungeonReturn = back; game.loadArea("dungeon", false);
+  const plan = game.map.treasureAnnex, W = game.map.width, T = game.map.tiles;
+  let at = plan.threshold;
+  if (spec.at === "altar") { const [ix, iy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][plan.dir]; at = { x: plan.altar.x - ix, y: plan.altar.y - iy }; }
+  if (spec.at === "near") { // the nearest floor, by walking, just past the threshold's reach
+    const R = TREASURE_ANNEX.trigger.reach + 1, seen = new Set([plan.threshold.y * W + plan.threshold.x]), q = [plan.threshold];
+    for (let n = 0; n < q.length; n++) { const p = q[n]; if (Math.max(Math.abs(p.x - plan.threshold.x), Math.abs(p.y - plan.threshold.y)) >= R) { at = p; break; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = p.x + dx, y = p.y + dy, i = y * W + x; if (x < 0 || y < 0 || x >= W || seen.has(i) || !T[i] || T[i].blocked) continue; seen.add(i); q.push({ x, y }); } }
+  }
+  game.player.x = at.x; game.player.y = at.y; game._annexTile = at.y * W + at.x; game.sync(); game.updateDungeonDiscovery(true);
+  return { lab: "treasure-annex", scenario: spec.id, label: spec.label, seed, variant: 0, save, game, production: true,
+    diagnostics: { annex: { id: found.id, type: plan.type, style: plan.style, stage: ensureTreasureAnnexes(save).sites[found.id]?.stage || "sealed", threshold: plan.threshold, altar: plan.altar, depth: plan.depth, far: plan.far } } };
+}
 export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVING_SEED,variant=0,sizeProfile="standard",revealMode="normal",environment="dungeon-hollow",now=0}={}) {
   const cleanSeed=String(seed||DEFAULT_PROVING_SEED).slice(0,80),cleanVariant=Math.max(0,Math.min(999,Number(variant)||0));
   if(lab===RECOVERY_CONTEXT.lab&&scenario===RECOVERY_CONTEXT.scenario)return naturalLanternRecoveryFixture(now);
@@ -1206,6 +1253,7 @@ export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVIN
   else if(lab==="underlands")fixture=underlandsFixture(scenario,cleanSeed,cleanVariant,now);
   else if(lab==="deep-dungeon")fixture=deepFixture(scenario,cleanSeed,cleanVariant,now);
   else if(lab==="threefold")fixture=deepFixture("threefold",cleanSeed,cleanVariant,now,true);
+  else if(lab==="treasure-annex")fixture=treasureAnnexFixture(scenario,cleanSeed,now);
   else if(lab==="landscape")fixture=landscapeFixture(scenario,cleanSeed,now);
   else if(lab==="combat"){fixture=combatFixture(scenario,cleanSeed,cleanVariant,now,environment);if(fixture.game.area!=="dungeon")return fixture}
   else if(lab==="wayglass")return navigationFixture(WAYGLASS_SCENARIOS.some(q=>q.id===scenario)?scenario:"unactivated-wayglass",cleanSeed,now);
@@ -1245,6 +1293,7 @@ export function teleportTargets(fixture) {
   if(fixture.lab==="close-view"&&fixture.scenario==="terrain-dig-return"&&fixture.diagnostics?.traversal?.found)targets.push({id:"excavation-ramp",label:"Excavation ramp",x:fixture.diagnostics.traversal.origin.x,y:fixture.diagnostics.traversal.origin.y});
   if(["combat-assets","creature-assets","moonbeam"].includes(fixture.lab)&&fixture.diagnostics?.placement?.player)targets.push({id:"gallery-start",label:"Gallery start",x:fixture.diagnostics.placement.player.x,y:fixture.diagnostics.placement.player.y});
   if(map.entry)targets.push({id:"entry",label:"Entrance",x:map.entry.x,y:map.entry.y});
+  if(map.treasureAnnex){const A=map.treasureAnnex;targets.push({id:"annex-threshold",label:"Annex threshold",x:A.threshold.x,y:A.threshold.y},{id:"annex-door",label:"Annex door",x:A.door.x,y:A.door.y})} // the Treasure Annex Lab
   const foe=fixture.lab==="combat"&&fixture.game.enemies?.find(e=>!e.dead&&!e.ambient),near=foe&&map.tiles.find(t=>!t.blocked&&!t.environment&&!["canyon","river","dungeonWater","bridge"].includes(t.kind)&&Math.hypot(t.x-foe.x,t.y-foe.y)>=3&&Math.hypot(t.x-foe.x,t.y-foe.y)<=4.5);
   if(near)targets.push({id:"near-combatant",label:"Near the combatants",x:near.x,y:near.y});
   if(map.hub)targets.push({id:"hub",label:"Hub",x:map.hub.x,y:map.hub.y});
