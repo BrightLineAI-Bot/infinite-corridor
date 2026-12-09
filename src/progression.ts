@@ -180,7 +180,7 @@ form("rift-wake", ["blade"], W("R", null, "X", "A reliquary, from the seeded poo
 form("fold", ["blade"], W("V", "R5", "D", "Divine Viscera"), "Quick Fold: Rift Step recovers faster.");
 form("anchor", ["blade"], W("c", "Under", "D", "Clear 10 Deep floors"), "Rift Echo: Rift Step leaves a burst where you stood.");
 
-// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (8) and the Arcana passives (2)
+// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (8) and the Arcana passives (3)
 const LT = ["a", "A Transit Lattice pick: Infinite III and one Listener felled", { tier: TRANSIT_LATTICE.openTier, listeners: TRANSIT_LATTICE.openListeners }];
 const field = (id, arch, v1, hint) => add("lattice", `field:${id}`, FIELD_PASSIVES[id]?.name, arch, LT, v1, hint, LATTICE, "Drawn into the Transit Lattice once it opened.", ["field", id]);
 field("sanctum", ["warden"], W("a", "R4", "D", "Free when the Lattice opens"), "Sanctum: inside your own lingering spell, take less and mend.");
@@ -191,9 +191,11 @@ field("drift-field", ["caster"], W("c", "Sky", "D", "Glide 1,000 tiles"), "Drift
 field("tempo", ["blade"], W("b", "Sky", "D", "Climb a Sky Stair at least 50 sections out, wind the metronome on its first island, then clear the Skyland on its beat (moved from an Ember Foundry Pentagon, a theme not in the world)"), "Tempo: every 5th hit on one foe opens a window. Hit it again, now.");
 field("shatterpoint", ["blade", "brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Shatterpoint: break a foe's poise and the next blows land heavier.");
 field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from the Ember Refuge, use Aegis to turn a Gate Revenant's blow, then defeat it"), "Power Aegis: a perfect Aegis parry strikes back.");
-const arcana = (key, from, hint) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", "R1", "D", `${from}, unchanged`), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
+const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");
+// 2026-12-09: the third, opened only by the Hiders of Pinfold Lane's end (a far thread, home west 1000 to 1100), in either mode.
+arcana("passive:found-you", "the Hiders of Pinfold Lane", "Found You: the first blow you land on each foe deals more.", "R5", "The Hiders of Pinfold Lane, a far thread, west of the Refuge, 1000 to 1100 sections out");
 
 // ---------------------------------------------------------------- 1.5 Weapon arts and tool forms (14)
 const art = (id, controls, arch, v1, hint) => add("arts", `field:${id}`, TOOL_FORMS[id]?.name, arch, LT, v1, hint, controls, "Drawn into the Transit Lattice once it opened.", ["field", id]);

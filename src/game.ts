@@ -5970,7 +5970,7 @@ export class Game {
     // 2026-11-11: the passives the sets earn (lore.ts ARCANA_UNLOCKS), once each, announced and journalled.
     // 2026-11-21: what a thread with no ability leaves at its end (threads.ts THREAD_GIFTS), once, announced and journalled.
     const gifts = settleThreadGifts(this.save, (id, g) => { (this.questNotices ||= []).push({ title: "ARCANA", detail: g.label, kind: "quest" }); journalOnce(this.save, `thread-gift:${id}`, `${g.label[0].toUpperCase()}${g.label.slice(1)}.`, "Arcana"); });
-    const opened = settleArcanaUnlocks(this.save, (id, u) => { (this.questNotices ||= []).push({ title: "ARCANA", detail: `${u.name} opens`, kind: "quest" }); journalOnce(this.save, `arcana:${id}`, `${u.name} opens to you.${u.text ? ` ${u.text}` : ""}`, "Arcana"); });
+    const opened = settleArcanaUnlocks(this.save, (id, u) => { (this.questNotices ||= []).push({ title: "ARCANA", detail: `${u.name} opens${u.line ? ` · ${u.line}` : ""}`, kind: "quest" }); journalOnce(this.save, `arcana:${id}`, `${u.line ? `${u.line} ` : ""}${u.name} opens to you.${u.text ? ` ${u.text}` : ""}`, "Arcana"); }); // 2026-12-09: an unlock's own `line` (Found You) is said as it opens
     return [...paid, ...gifts, ...opened];
   }
   // Bell Toll (lore.ts ARCANA_PASSIVES, earned with the Seven Bells): a heavy blow stuns every foe near the one struck.
