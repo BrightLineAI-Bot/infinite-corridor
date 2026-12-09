@@ -13,8 +13,8 @@ import { generateItem } from './items.ts';
 import { ownedV0 } from './progression.ts';
 import { nextFromPool, grantWorld } from './world-finds.ts';
 import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.ts';
-import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite } from './treasure-annex-state.ts';
-export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite };
+import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash } from './treasure-annex-state.ts';
+export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash };
 
 // What the altar keeps (ANNEX_TREASURE.forms: the loot and gift forms only; the one-time world finds keep their own finds). The
 // piece is relic tier at the Wayfarer's level plus `power`; its affixes are rolled at `affixLevel` (relic grade).
@@ -50,6 +50,8 @@ export function annexMisses(save) {
 }
 export const annexChance = (misses) => { const R = TREASURE_ANNEX.rate; return Math.min(R.cap, R.base + R.step * Math.max(0, misses)); };
 export const annexRoll = (seed, id, misses) => rng(`${seed}:${TREASURE_ANNEX.stream}:roll:${id}`)() < annexChance(misses);
+// Turning crossings (TURNING): a flat roll of their own, made before the annex's, on crossings first generated from this version on.
+export const turningRoll = (seed, id) => rng(`${seed}:${TURNING.stream}:roll:${id}`)() < TURNING.rate;
 
 // ---------------------------------------------------------------- planning (pure; the same plan for the same map every load)
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -108,12 +110,13 @@ const OPEN_CODES = new Set(['A', 'F', 'D', 'B']);
 
 // The annex's plan over `map` (as generated), or null when it has no room. { id, type, style, inscription, door, threshold, dir,
 // cells: [{ i, x, y, kind, blocked }], gate: { i, x, y }, lamps: [{ id, x, y, order }], altar: { x, y }, sill: [i] }.
-export function planTreasureAnnex(map, seed, id) {
+// `turning` (TURNING): a turning crossing's plan: its threshold deeper in (`TURNING.depthShare`), and its lanterns and floor sigils.
+export function planTreasureAnnex(map, seed, id, turning = false) {
   const W = map?.width, tiles = map?.tiles; if (!W || !tiles?.length || map.multiLevel || map.arena) return null;
-  const memo = `${seed}|${id}|${tiles.length}|${W}`; if (PLANS.has(memo)) return PLANS.get(memo);
-  const plan = planFresh(map, seed, id); if (PLANS.size >= 8) PLANS.delete(PLANS.keys().next().value); PLANS.set(memo, plan); return plan;
+  const memo = `${seed}|${id}|${tiles.length}|${W}${turning ? '|turning' : ''}`; if (PLANS.has(memo)) return PLANS.get(memo);
+  const plan = planFresh(map, seed, id, !!turning); if (PLANS.size >= 8) PLANS.delete(PLANS.keys().next().value); PLANS.set(memo, plan); return plan;
 }
-function planFresh(map, seed, id) {
+function planFresh(map, seed, id, turning = false) {
   const T = TREASURE_ANNEX, W = map.width, tiles = map.tiles, Hh = Math.floor(tiles.length / W), N = W * Hh, entry = map.entry;
   if (!entry) return null;
   const start = Math.round(entry.y) * W + Math.round(entry.x); if (!standable(tiles[start])) return null;
@@ -121,7 +124,7 @@ function planFresh(map, seed, id) {
   while (head < tail) { const i = queue[head++], x = i % W, y = (i - x) / W; for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy, j = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= Hh || dist[j] >= 0 || !standable(tiles[j])) continue; dist[j] = dist[i] + 1; if (dist[j] > far) far = dist[j]; queue[tail++] = j; } }
   const solid = new Uint8Array(N); for (let i = 0; i < N; i++) { const t = tiles[i]; solid[i] = t && t.blocked && !t.environment && !t.structure && !t.doorway && !t.chasm && !t.realm && (/Wall$/.test(String(t.kind)) || !NOT_SOLID.test(String(t.kind))) ? 1 : 0; }
   const taken = new Set(); for (const q of [...(map.objects || []), ...(map.enemySpawns || [])]) if (Number.isFinite(q?.x) && Number.isFinite(q?.y)) taken.add(Math.round(q.y) * W + Math.round(q.x));
-  const need = Math.ceil(far * T.site.depthShare), candidates = [];
+  const need = Math.ceil(far * (turning ? TURNING.depthShare : T.site.depthShare)), candidates = [];
   for (let i = 0; i < N; i++) if (dist[i] >= need && dist[i] > 0 && !tiles[i].elev && !tiles[i].environment && !taken.has(i)) candidates.push(i);
   candidates.sort((a, b) => hashSeed(`${seed}:${T.stream}:site:${id}:${a}`) - hashSeed(`${seed}:${T.stream}:site:${id}:${b}`));
   const style = T.styles[Math.floor(rng(`${seed}:${T.stream}:style:${id}`)() * T.styles.length)], inscription = Math.floor(rng(`${seed}:${T.stream}:words:${id}`)() * INSCRIPTIONS.length);
@@ -138,13 +141,58 @@ function planFresh(map, seed, id) {
         for (let d = 0; d < L.depth; d++) for (let a = -H1; a <= H1; a++) { const i = at(a, d), c = L.grid[d][a + H1]; cells.push({ i, x: i % W, y: (i - (i % W)) / W, kind: CODE_KIND[c], blocked: !OPEN_CODES.has(c) }); }
         const g = at(L.gate, L.veil), al = at(0, L.back - 1), dr = at(0, 0), sill = [];
         for (let y = ty - T.sill.reach; y <= ty + T.sill.reach; y++) for (let x = tx - T.sill.reach; x <= tx + T.sill.reach; x++) { const i = y * W + x; if (x < 0 || y < 0 || x >= W || y >= Hh || dist[i] < 0 || tiles[i].elev || tiles[i].environment || !/Floor$|^floor$|Stone$|Ledge$|ground/i.test(String(tiles[i].kind))) continue; sill.push(i); }
-        return Object.freeze({ v: T.version, id, type, style, inscription, dir: k, door: { x: dr % W, y: (dr - dr % W) / W }, threshold: { x: tx, y: ty }, depth: dist[th], far,
+        const extra = turning ? turningDressing(tiles, W, Hh, dist, taken, cells, dist[th], seed, id, tx, ty) : null;
+        return Object.freeze({ v: T.version, id, type, style, inscription, dir: k, door: { x: dr % W, y: (dr - dr % W) / W }, threshold: { x: tx, y: ty }, depth: dist[th], far, ...extra,
           cells: Object.freeze(cells), gate: { i: g, x: g % W, y: (g - g % W) / W }, altar: { x: al % W, y: (al - al % W) / W }, sill: Object.freeze(sill),
           lamps: Object.freeze(L.lamps.map((q, n) => { const i = at(q.a, q.d); return Object.freeze({ id: `annex-lamp:${id}:${n}`, x: i % W, y: (i - i % W) / W, order: q.order }); })) });
       }
     }
   }
   return null;
+}
+
+// A turning crossing's dressing (TURNING): seeded floor tiles on the way in, from the second stage's start to just short of the
+// threshold, none on a tile anything stands on or the annex covers: lanterns against a wall, `lanternGap` apart; floor sigils in
+// the open. `turning` is the version; `salt` seeds each tile's stagger (turningLevel).
+function turningDressing(tiles, W, Hh, dist, taken, cells, depth, seed, id, tx, ty) {
+  const U = TURNING, from = Math.ceil(U.stages[1] * depth), annex = new Set(cells.map((c) => c.i)), lanterns = [], sigils = [], pool = [];
+  for (let i = 0; i < dist.length; i++) if (dist[i] >= from && dist[i] <= depth - 3 && !taken.has(i) && !annex.has(i) && !tiles[i].elev && !tiles[i].environment) pool.push(i);
+  pool.sort((a, b) => hashSeed(`${seed}:${U.stream}:dress:${id}:${a}`) - hashSeed(`${seed}:${U.stream}:dress:${id}:${b}`));
+  const walled = (i) => { const x = i % W, y = (i - x) / W; return DIRS.some(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < W && ny < Hh && solidish(tiles[ny * W + nx]); }); };
+  const apart = (list, i, gap) => { const x = i % W, y = (i - x) / W; return list.every((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) >= gap) && Math.max(Math.abs(tx - x), Math.abs(ty - y)) > TREASURE_ANNEX.sill.reach + 1; };
+  for (const i of pool) { const x = i % W, y = (i - x) / W;
+    if (lanterns.length < U.lanterns && walled(i) && apart(lanterns, i, U.lanternGap) && apart(sigils, i, 2)) lanterns.push(Object.freeze({ x, y }));
+    else if (sigils.length < U.sigils && !walled(i) && apart(sigils, i, U.lanternGap) && apart(lanterns, i, 2)) sigils.push(Object.freeze({ x, y })); }
+  return { turning: U.version, salt: hashSeed(`${seed}:${U.stream}:salt:${id}`) | 0, lanterns: Object.freeze(lanterns), sigils: Object.freeze(sigils) };
+}
+const solidish = (t) => !!t && t.blocked && !t.environment;
+
+// A turning crossing's walking field (TURNING): steps from the entry for every tile walked ground as generated (-1 otherwise; an
+// annex's own tiles are never counted), kept off the map's own data (not enumerable) and made once a map.
+export function turningField(map) {
+  const plan = map?.treasureAnnex; if (!plan?.turning || !map.tiles || !map.entry) return null;
+  if (map._turning?.plan === plan) return map._turning;
+  const W = map.width, tiles = map.tiles, Hh = Math.floor(tiles.length / W), N = W * Hh, dist = new Int32Array(N).fill(-1), queue = new Int32Array(N);
+  const ok = (t) => standable(t) && (!t.annex || t.kind === 'annexSill'), start = Math.round(map.entry.y) * W + Math.round(map.entry.x);
+  if (ok(tiles[start])) { let head = 0, tail = 0; dist[start] = 0; queue[tail++] = start;
+    while (head < tail) { const i = queue[head++], x = i % W, y = (i - x) / W; for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy, j = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= Hh || dist[j] >= 0 || !ok(tiles[j])) continue; dist[j] = dist[i] + 1; queue[tail++] = j; } } }
+  const field = { plan, W, H: Hh, dist };
+  Object.defineProperty(map, '_turning', { value: field, configurable: true, enumerable: false, writable: true });
+  return field;
+}
+// The Wayfarer's step on a turning crossing: her deepest reach (saved on the site, so it resumes exactly), and a shimmer for each
+// tile near her that turns with it (a fixed pool on the Game, made once; the renderer draws none under reduced motion).
+export function turningStep(g, plan, now = 0) {
+  const F = turningField(g.map); if (!F) return false;
+  const p = tileOf(g), i = p.y * F.W + p.x, d = p.x >= 0 && p.y >= 0 && p.x < F.W && p.y < F.H ? F.dist[i] : -1;
+  const sites = g.save?.treasureAnnexes?.sites, was = Math.max(0, Math.floor(Number(sites?.[plan.id]?.reach) || 0)); if (!(d > was)) return false;
+  const site = annexSite(g.save, plan.id); if (!site) return false; site.reach = d;
+  const S = TURNING.shimmer, pool = (g.annexShimmer ||= { at: new Float64Array(S.pool * 3).fill(-1e15), next: 0 }), R = S.radius;
+  for (let y = Math.max(0, p.y - R); y <= Math.min(F.H - 1, p.y + R); y++) for (let x = Math.max(0, p.x - R); x <= Math.min(F.W - 1, p.x + R); x++) {
+    const j = y * F.W + x, dj = F.dist[j]; if (dj < 0) continue;
+    if (turningLevel(dj, j, d, plan.depth, plan.salt) > turningLevel(dj, j, was, plan.depth, plan.salt)) { const k = pool.next; pool.at[k * 3] = x; pool.at[k * 3 + 1] = y; pool.at[k * 3 + 2] = now; pool.next = (k + 1) % S.pool; }
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------- laying it over the loaded map
@@ -196,7 +244,8 @@ function reveal(g, plan) {
 export function treasureAnnexArrive(g, now = 0) {
   g.annexBloom = null; g._annexTile = -1;
   const plan = g.area === 'dungeon' ? g.map?.treasureAnnex : null; if (!plan) return false;
-  const site = annexSite(g.save, plan.id); if (!site || site.stage === 'sealed') return false;
+  if (plan.turning) { turningField(g.map); if (g.annexShimmer) g.annexShimmer.at.fill(-1e15); } // turning crossings: the field drawn from, and no shimmer carried in
+  const site = plan.turning && !g.save?.treasureAnnexes?.sites?.[plan.id] ? null : annexSite(g.save, plan.id); if (!site || site.stage === 'sealed') return false;
   applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
   const p = tileOf(g), t = g.map.tiles[p.y * g.map.width + p.x]; if (t?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; } // never left inside a wall the annex raised
   const gone = ((Number(g.save.playSeconds) || 0) - (Number(site.wokeAt) || 0)) * 1000;
@@ -208,6 +257,7 @@ export function treasureAnnexTick(g, now = 0) {
   if (g.annexBloom && !(now - g.annexBloom.t0 < BLOOM.ms)) g.annexBloom = null; // the bloom is over
   const plan = g.area === 'dungeon' ? g.map?.treasureAnnex : null; if (!plan) return false;
   const p = tileOf(g), at = p.y * g.map.width + p.x; if (at === g._annexTile) return false; g._annexTile = at;
+  if (plan.turning) turningStep(g, plan, now); // turning crossings: the ground behind her turns as she goes deeper
   if (Math.max(Math.abs(p.x - plan.threshold.x), Math.abs(p.y - plan.threshold.y)) > TREASURE_ANNEX.trigger.reach) return false;
   const site = annexSite(g.save, plan.id); if (!site || site.stage !== 'sealed') return false;
   return wakeTreasureAnnex(g, plan, site, now);

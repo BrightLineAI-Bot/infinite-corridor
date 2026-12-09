@@ -1,7 +1,8 @@
 // Treasure annexes, drawn (treasure-annex.ts): the shrine's tiles, its lamps and altar, and the waking's bloom. Three styles
 // (ember, verdigris, moonstone), each a small palette (ANNEX_PAINT). Everything is drawn with fixed strings and arcs: no gradients
 // or objects made per frame. The bloom's motes come from a fixed pool made once (MOTES).
-import { BLOOM } from './treasure-annex-state.ts';
+import { BLOOM, TURNING, turningLevel, turningHash } from './treasure-annex-state.ts';
+import { dungeonTileVisibility } from './dungeon-framework.ts';
 
 export const ANNEX_PAINT = Object.freeze({
   ember: Object.freeze({ floor: ['#5c4630', '#634c35'], line: '#2a1d12', inlay: '#a27a3e', accent: '#e8b456', glow: '#ffd27a', wall: ['#3b2c20', '#46352a'], course: '#1f160f', void: '#0c0705', mote: '#ffcf6a', stone: '#9a8160', robe: '#b59c78', shade: '#00000055' }),
@@ -171,5 +172,58 @@ export function annexCoffinDraws(ctx, g, s, now, quiet = false) {
   const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, W = g?.map?.width, T = g?.map?.tiles; if (!plan || !W || !T) return live;
   annexCoffinDoors(plan); DOOR_FRAME.ctx = ctx; DOOR_FRAME.s = s; DOOR_FRAME.now = now; DOOR_FRAME.quiet = !!quiet;
   for (let k = 0; k < DOORS.draws.length; k++) { const d = DOORS.draws[k], t = T[d.object.y * W + d.object.x]; if (t?.annex && t.kind === 'annexArch') live.push(d); }
+  return live;
+}
+
+// ---------------------------------------------------------------- turning crossings (TURNING; treasure-annex.ts turningStep)
+// The ground she has walked, turned: drawn over the floor each frame for the tiles in view only (a fixed amount of work a tile, no
+// objects made). Stage 1: gold flecks and a warm light in the stone; 2: the walls beside it take gilt seams, the floor an inlay,
+// and the floor sigils show; 3: the paving is the shrine's own. Tiles the shrine has laid (annex tiles) are left to their painter.
+// A tile that has just turned shimmers (TURNING.shimmer; none under reduced motion).
+const levelAt = (F, x, y, reach, plan) => { const j = y * F.W + x; return x < 0 || y < 0 || x >= F.W || y >= F.H ? 0 : turningLevel(F.dist[j], j, reach, plan.depth, plan.salt); };
+const reachOf = (g, plan) => Math.max(0, Math.floor(Number(g.save?.treasureAnnexes?.sites?.[plan.id]?.reach) || 0));
+export function drawTurningGround(ctx, g, s, now, l, t, r, b, quiet = false) {
+  const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, F = g?.map?._turning; if (!plan?.turning || !F || F.plan !== plan) return 0;
+  const reach = reachOf(g, plan); if (!(reach > 0)) return 0;
+  const P = paint(plan.style), W = F.W, T = g.map.tiles, depth = plan.depth, salt = plan.salt, x0 = Math.max(0, l | 0), y0 = Math.max(0, t | 0), x1 = Math.min(W, Math.ceil(r)), y1 = Math.min(F.H, Math.ceil(b));
+  let drawn = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = y * W + x, q = T[i]; if (!q || q.annex) continue;
+    const px = x * s, py = y * s;
+    if (F.dist[i] >= 0) { const L = turningLevel(F.dist[i], i, reach, depth, salt); if (!L || dungeonTileVisibility(g.map, x, y) === 'unseen') continue; drawn++;
+      if (L >= 3) flag(ctx, P, px, py, s, q.detail ?? ((x * 7 + y * 3) & 7));
+      else { ctx.fillStyle = P.glow; ctx.globalAlpha = L === 1 ? .1 : .13; ctx.fillRect(px, py, s + 1, s + 1);
+        if (L >= 2) { ctx.globalAlpha = .55; ctx.strokeStyle = P.inlay; ctx.lineWidth = Math.max(1, s * .025); ctx.strokeRect(px + s * .18, py + s * .18, s * .64, s * .64); } }
+      ctx.globalAlpha = 1; ctx.fillStyle = L >= 3 ? P.accent : P.glow; const f = Math.max(2, s * .065);
+      for (let k = 0; k < TURNING.flecks + (L - 1); k++) { const u = turningHash(i * 5 + k, salt, 0), v = turningHash(i * 5 + k, salt, 1); ctx.fillRect(px + s * (.08 + u * .8), py + s * (.08 + v * .8), f, f); }
+      ctx.globalAlpha = 1; continue; }
+    if (!q.blocked) continue;
+    const L = Math.max(levelAt(F, x - 1, y, reach, plan), levelAt(F, x + 1, y, reach, plan), levelAt(F, x, y - 1, reach, plan), levelAt(F, x, y + 1, reach, plan)); if (L < 2 || dungeonTileVisibility(g.map, x, y) === 'unseen') continue; drawn++;
+    ctx.fillStyle = P.accent; ctx.globalAlpha = L >= 3 ? .9 : .65; const w = Math.max(1, s * .03), off = (((x + y) & 1) * .5 + .25) * s; // gilt seams in the wall's courses
+    ctx.fillRect(px, py + s * .33, s + 1, w); ctx.fillRect(px, py + s * .66, s + 1, w); ctx.fillRect(px + off, py + s * .33, w, s * .33); ctx.globalAlpha = 1;
+  }
+  // the floor sigils, once their tile has turned far enough: the Watcher's sigil, bright in the stone
+  for (let k = 0; k < plan.sigils.length; k++) { const q = plan.sigils[k]; if (q.x < x0 - 1 || q.x > x1 || q.y < y0 - 1 || q.y > y1 || levelAt(F, q.x, q.y, reach, plan) < 2) continue;
+    const C = ANNEX_COFFIN, cx = (q.x + .5) * s, cy = (q.y + .4) * s, R = s * .15; // the Watcher's own light, as in the coffin doors: a dark inlay and the sigil bright in it
+    ctx.fillStyle = C.inner; ctx.globalAlpha = .7; ctx.beginPath(); ctx.ellipse(cx, cy + R * .4, s * .4, s * .44, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .4; ctx.strokeStyle = C.halo; ctx.fillStyle = C.halo; sigil(ctx, cx, cy, R, s, 3);
+    ctx.globalAlpha = .95; ctx.strokeStyle = C.sigil; ctx.fillStyle = C.sigil; sigil(ctx, cx, cy, R, s, 1.1); ctx.globalAlpha = 1; }
+  // the shimmer of the tiles just turned
+  const pool = g.annexShimmer, S = TURNING.shimmer;
+  if (pool && !quiet) for (let k = 0; k < S.pool; k++) { const age = now - pool.at[k * 3 + 2]; if (!(age >= 0 && age < S.ms)) continue;
+    const u = age / S.ms, px = pool.at[k * 3] * s, py = pool.at[k * 3 + 1] * s; ctx.fillStyle = P.glow; ctx.globalAlpha = .3 * (1 - u); ctx.fillRect(px, py, s, s);
+    ctx.fillStyle = P.mote; ctx.globalAlpha = .9 * (1 - u); for (let m = 0; m < 3; m++) ctx.fillRect(px + s * (.2 + m * .3), py + s * (.8 - u * .6 - m * .1), 2.5, 2.5); ctx.globalAlpha = 1; }
+  return drawn;
+}
+// A turning crossing's lanterns, lit once their tile has turned far enough: render-only records (never map objects), made once per
+// plan, drawn as the annex's lit lamp stands (Close View stands them up as the annexLamp model: CLOSE_VIEW_PROPS).
+const LANTERNS = { plan: null, draws: [], live: [] };
+export function turningLanternDraws(ctx, g, s, now, quiet = false) {
+  const live = LANTERNS.live; live.length = 0;
+  const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, F = g?.map?._turning; if (!plan?.turning || !F || F.plan !== plan) return live;
+  if (LANTERNS.plan !== plan) { LANTERNS.plan = plan; LANTERNS.draws = plan.lanterns.map((q, n) => { const o = { id: `turning-lamp:${plan.id}:${n}`, kind: 'annexTurnLamp', x: q.x, y: q.y, state: 'lit', order: 1, annex: plan.style }; return { object: o, x: o.x, y: o.y, fn: () => drawAnnexLamp(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.now, DOOR_FRAME.quiet) }; }); }
+  const reach = reachOf(g, plan); if (!(reach > 0)) return live;
+  DOOR_FRAME.ctx = ctx; DOOR_FRAME.s = s; DOOR_FRAME.now = now; DOOR_FRAME.quiet = !!quiet;
+  for (let k = 0; k < LANTERNS.draws.length; k++) { const d = LANTERNS.draws[k], j = d.y * F.W + d.x; if (turningLevel(F.dist[j], j, reach, plan.depth, plan.salt) >= 2) live.push(d); }
   return live;
 }
