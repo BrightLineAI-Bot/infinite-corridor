@@ -18,6 +18,7 @@ import { queenEtchScale } from "./machine-queen.ts"; // the Machine Queen's Echo
 import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.ts"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
+import { ARCANA_PASSIVES, arcanaHas } from "./lore.ts"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
 import { CRIPPLE, crippleStacks } from "./cripple.ts"; // the overhead marks (FOE_MARKS): Cripple's stack pip
 import { freezeRow } from "./great-sweep.ts"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
@@ -165,7 +166,7 @@ export const PASSIVE_TEXT = {
 // ---------------------------------------------------------------- who has what
 export const castNodeOn = (save, id) => !!save?.constellation?.mods?.[id];
 const fieldHeld = (save, id) => latticePassives(save).includes(`field:${id}`);
-const B_TEMPO = 1, B_SHATTER = 2, B_POCKET = 4, B_EDGE = 8, B_RELOAD = 16, B_AEGIS = 32;
+const B_TEMPO = 1, B_SHATTER = 2, B_POCKET = 4, B_EDGE = 8, B_RELOAD = 16, B_AEGIS = 32, B_FOUND = 64;
 function state(game) {
   let S = game._hcp;
   if (!S) {
@@ -184,6 +185,7 @@ function mask(game, now) {
   const s = game.save; let m = 0;
   if (fieldHeld(s, "tempo")) m |= B_TEMPO; if (fieldHeld(s, "shatterpoint")) m |= B_SHATTER; if (fieldHeld(s, "rapid-reload")) m |= B_RELOAD; if (fieldHeld(s, "power-aegis")) m |= B_AEGIS;
   if (castNodeOn(s, "pocket-time")) m |= B_POCKET; if (castNodeOn(s, "arcane-edge")) m |= B_EDGE;
+  if (arcanaHas(s, "passive:found-you")) m |= B_FOUND; // lore.ts ARCANA_UNLOCKS: earned once, at the Hiders of Pinfold Lane's end
   S.maskAt = now; S.maskSave = s; S.mask = m; return m;
 }
 export const rapidReloadOn = (save) => fieldHeld(save, "rapid-reload");
@@ -195,7 +197,7 @@ export const powerAegisLeft = (game, now) => { const u = Number(game?.powerAegis
 const MARK = Symbol("hitCastMark");
 function mark(e) {
   let r = e[MARK];
-  if (!r) { r = { n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
+  if (!r) { r = { found: false, n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
   return r;
 }
 export const passiveMarkOf = (e) => e?.[MARK] || null;
@@ -260,6 +262,7 @@ export function passiveHit(game, e, actual, now, src = null) {
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
   let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk + hunt; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
+  if (m & B_FOUND && !reflected) { const r = mark(e); if (!r.found) { r.found = true; bonus += ARCANA_PASSIVES["found-you"].bonus; } } // Found You: the first hit you land on each foe
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
   { const tool = !!src && typeof src === "object" && src.glyphHost === "tool" && !melee; // Power Aegis and the gourd's Riptide: the larger applies, never both
     const aegis = m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now ? (melee ? POWER_AEGIS.bonus : tool ? POWER_AEGIS.toolBonus : 0) : 0;

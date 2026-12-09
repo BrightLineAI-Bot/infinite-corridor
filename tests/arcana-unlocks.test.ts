@@ -17,10 +17,11 @@ import { LAB_FOG, labFogLook, labFogState } from '../src/labyrinths.ts';
 
 const finish = {
   bells: (s) => { s.lore.bells = '1234567'; }, lamplighter: (s) => { (s.lore.threads ||= {}).lamplighter = THREADS.lamplighter.pieces.map((_, i) => `d${i}`); },
+  hiders: (s) => { (s.lore.threads ||= {}).hiders = THREADS.hiders.pieces.map((_, i) => `d${i}`); },
 };
 
-test('the mapping: only the two passives Tim chose, each earned by finishing its set', () => {
-  assert.deepEqual(Object.keys(ARCANA_UNLOCKS).sort(), ['passive:bell-toll', 'passive:lamplight']);
+test('the mapping: only the passives Tim chose, each earned by finishing its set', () => {
+  assert.deepEqual(Object.keys(ARCANA_UNLOCKS).sort(), ['passive:bell-toll', 'passive:found-you', 'passive:lamplight']);
   assert.equal(ARCANA_UNLOCKS['passive:bell-toll'].from, 'bells'); assert.equal(ARCANA_UNLOCKS['passive:lamplight'].from, 'lamplighter');
   for (const [id, u] of Object.entries(ARCANA_UNLOCKS)) { assert.equal(u.kind, 'passive'); assert.ok(u.name && u.text, id); assert.equal(arcanaUnlockFrom(u.from), id); }
   for (const from of ['letters', 'beekeeper', 'surveyor', 'toolmaker', 'pages']) assert.equal(arcanaUnlockFrom(from), null, `${from} opens nothing yet`);
