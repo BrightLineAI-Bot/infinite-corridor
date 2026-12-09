@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1212 (this merge, #887); production serves `r1210-e2d88487a9fe` (Publish run 48260469341, succeeded 2026-12-09; exact artifact and live-site checks passed). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1213 (this merge, #PRNUM); production serves `r1210-e2d88487a9fe` (Publish run 48260469341, succeeded 2026-12-09; exact artifact and live-site checks passed). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1213 | Claude | claude/moonphase-effects / #PRNUM | Moon Phase effects, two-handed Moonbeam and charged thrust poses | Merged (#PRNUM); preview follows. |
 | 1212 | Claude | claude/moonphase-balance / #887 | Moon Phase balance: counter aims at the parried foe, reach counts body size, full charge refunds one use, Moonbeam and rapier damage up | Merged (#887); preview follows. |
 | 1211 | Claude | claude/moonphase-refine / #886 | Moon Phase refinements: golden hilt, natural left grip, re-keyed attacks, Guiding Moonlight | Merged (#886); preview follows. |
 | 1210 | Codex | codex/moonphase-buffer-direction | Preserve released buffered charge direction and exact resume | Published in `r1210-e2d88487a9fe` on 2026-12-09 (Publish run 48260469341). |
