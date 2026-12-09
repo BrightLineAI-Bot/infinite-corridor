@@ -1,5 +1,9 @@
 # Close View development and publication manifest
 
+## Moon Phase publication correction — 2026-12-09
+
+Tim authorized publication of the completed Moon Phase batch. Fresh Astra review of all changes since live r1206 found one blocker: a released buffered medium charge lost its committed movement direction. r1210 corrects admission and adds uninterrupted/resumed and live-neutral regressions. All other reviewed source changes had no blockers. Focused runtime tests (50), integration/save/render/acquisition/release checks (37) and build pass; exact CI/Preview and corrected hosted acceptance are pending. r1209 has 396 original gameplay captures covering rapier combos, movement, transformation, empowered attacks and slow auger; its WebGL run is partial evidence, not overall acceptance. Six falling Rephrase swords, return-copy visual coverage and physical-phone performance remain open follow-up coverage. Production remains r1206 until Publish and live verification.
+
 Updated: 2026-12-08. This is the work record for the owner's Close View notes and subsequent independent refinement passes. Deployment authority remains the current conversation and `AGENTS.md`; this file does not grant publishing permission. Older checkpoints below are historical; `docs/RELEASE_LOG.md` records the latest verified live identity.
 
 ## Moonbeam r1209 visual refinement — 2026-12-08

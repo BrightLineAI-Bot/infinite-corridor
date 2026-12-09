@@ -1,5 +1,11 @@
 # Infinite Corridor Field Guide
 
+## Release 1210 — Moon Phase buffered direction
+
+**CODE:** A charge released while buffered preserves its committed movement direction when admitted, including snapshot/reload; a still-held charge continues to follow current directional input.
+
+**BOUNDARY:** No damage, charge-window, projectile, acquisition or save-schema changes. Preserve schema 14, targeting fallback for neutral input, Proving Ground isolation and the approved left-handed Moon Phase/Moonbeam presentation.
+
 ## Current release policy
 
 **Superseded 2026-10-18:** previews and publishing now run on GitHub Actions (`.github/workflows/preview.yml` and `publish.yml`); Tim's PC, Hermes and the Discord cards are retired. The current rule is in `AGENTS.md` (Publishing) and `docs/github-actions-release.md`. The text below is historical.

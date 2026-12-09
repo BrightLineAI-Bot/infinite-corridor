@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1210: Moon Phase preserves the chosen direction of a charged dash released while queued behind an earlier attack, including exact resume.
+
 - Release 1209: give empowered Moonbeam a single cyan edge, thicker black spine, connected white inlay and left-shoulder carry. Preserve the dash; slow the full-charge auger and widen its Close View spiral to chest scale.
 
 - Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
