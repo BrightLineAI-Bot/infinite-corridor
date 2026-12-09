@@ -32,6 +32,7 @@ import { sectionAtlasColor } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
 import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
+import { RELIC_HUNTER, hunterProgress } from "./relic-hunter.ts"; // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatchling.ts"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
 import { CREATURE_TRAITS, wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
 import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind, staggerClass, FRENZY, STEGO, DANGER } from "./monster-pack.ts";
@@ -540,6 +541,16 @@ const hints=hintQueue(),hintPos={x:NaN,y:NaN,map:null};let hintCheckedAt=-1e9,hi
 const hintCard=(()=>{const c=document.createElement("aside"),t=document.createElement("span"),how=document.createElement("button"),x=document.createElement("button");c.id="hintCard";c.className="hint-card";c.setAttribute("role","status");c.hidden=true;t.className="hint-text";how.type="button";how.className="hint-how";how.textContent="How to";x.type="button";x.className="hint-close";x.setAttribute("aria-label","Dismiss hint");x.textContent="✕";c.append(t,how,x);($("#messageViewport")?.parentElement||document.body).append(c);return{c,t,how,x}})();
 function hideHint(){clearTimeout(hintFade);hintCard.c.classList.remove("visible");hintCard.c.hidden=true;dismissHint(hints)}
 hintCard.x.onclick=()=>hideHint();
+// The Relic Hunter's card (relic-hunter-run.ts; Tim, 2026-12-09): "RELIC IN RANGE" with "Let's hunt for it", or, during a hunt,
+// "ANOTHER RELIC IN RANGE" with "Hunt this one instead" (the hunt goes on unless it is tapped). The hint card's look and place; it
+// fades by itself, ✕ lets it go. It shows only what game.relicOffer holds, and only one at a time.
+const relicCard=(()=>{const c=document.createElement("aside"),t=document.createElement("span"),go=document.createElement("button"),x=document.createElement("button");c.id="relicCard";c.className="hint-card relic-card";c.setAttribute("role","status");c.hidden=true;t.className="hint-text";go.type="button";go.className="hint-how";x.type="button";x.className="hint-close";x.setAttribute("aria-label","Dismiss");x.textContent="✕";c.append(t,go,x);($("#messageViewport")?.parentElement||document.body).append(c);return{c,t,go,x,offer:null,fade:0}})();
+function hideRelicCard(){clearTimeout(relicCard.fade);relicCard.c.classList.remove("visible");relicCard.c.hidden=true;relicCard.offer=null}
+relicCard.x.onclick=()=>{game.relicOffer=null;hideRelicCard()};
+relicCard.go.onclick=()=>{const r=game.huntRelic();hideRelicCard();if(r?.ok)persistSoon()};
+function watchRelicOffer(){const o=game.relicOffer||null;if(o===relicCard.offer)return;if(!o){hideRelicCard();return}
+  relicCard.offer=o;relicCard.t.textContent=`${o.another?"Another relic":"Relic"} in range: ${o.detail}`;relicCard.go.textContent=o.button;relicCard.c.hidden=false;relicCard.c.classList.toggle("still",!!(settings.reduceMotion||settings.safeMode));requestAnimationFrame(()=>relicCard.c.classList.add("visible"));
+  clearTimeout(relicCard.fade);relicCard.fade=setTimeout(()=>{if(game.relicOffer===o)game.relicOffer=null;hideRelicCard()},RELIC_HUNTER.notice.gap*2000)}
 function showHint(h){
   if(h.kind==="banner"){questQueue.push({title:h.title,detail:h.text,kind:"discovery"});return}
   hintCard.t.textContent=h.text;hintCard.how.hidden=!h.howTo;hintCard.how.onclick=()=>{hideHint();openJournal(`howto:${h.howTo}`)};
@@ -569,6 +580,7 @@ function updateWorldNotices() {
   if(game.defeatNotice){const notice=game.defeatNotice;game.defeatNotice=null;showEventBanner(notice.title,notice.detail,notice.kind);if(notice.sound)playNoticeSound(notice.sound);questBannerFreeAt=performance.now()+QUEST_BANNER.gap;}
   watchQuests(performance.now());
   watchHints(performance.now()); // Progression Phase 4
+  watchRelicOffer(); // the Relic Hunter's card
   {const done=takeCompletedReading();if(done)showEventBanner("RECITATION COMPLETE",`${done==="elders"?"The Elder Wanderers":READINGS[done].name} · Mastered`,"discovery");} // release 191 (Tim)
   if(game.glimpseCue){const cue=game.glimpseCue;game.glimpseCue=null;const id=glimpseRun?null:glimpseFor(save,cue,game.rx,game.ry,Math.random,{family:settings.familySafe});if(id)playGlimpse(id)} // release 193
   for (const e of game.enemies) if (!e.dead && (e.boss || e.apertureEncounter) && !announcedThreats.has(e.id)) {
@@ -2730,6 +2742,13 @@ function openPack(tab) {
         for (const k of HATCHLING.formIds) { const F2 = HATCHLING.forms[k], b = uiButton(`${F2.name}${h.form === k ? " ✓" : ""}`, () => { const r = game.chooseHatchlingForm(k); game.message = r.message; persist(); openPack("supplies"); }); b.title = formUnlocked(h, k) ? F2.text : "Not grown yet"; b.disabled = !formUnlocked(h, k) || h.form === k; line.append(b); }
         hr.append(line); }
       body.append(hr); }
+    if (save.relicHunt?.spider?.owned) { // The Relic Hunter (relic-hunter.ts; Tim, 2026-12-09): its level, what it senses, out or resting
+      const q = hunterProgress(save), sp = save.relicHunt.spider, rr = document.createElement("div"), rt = document.createElement("strong"), rp = document.createElement("p"); rr.className = "item consumable stable relic-hunter";
+      rt.textContent = `${RELIC_HUNTER.name} · level ${q.level}${sp.out ? (sp.lock ? " · hunting" : " · out") : " · resting"}`;
+      rp.textContent = `A clockwork spider. It rides on your shoulder and hops down to walk you toward relics and unique sites it senses, in dungeons, digs and Pentagons too: within ${q.stats.tiles} tiles${q.stats.sections ? ` and ${q.stats.sections} section${q.stats.sections === 1 ? "" : "s"} round you in the open world` : " here"}, its side telling ${q.stats.dirs === 4 ? "left, right, ahead or behind" : q.stats.dirs === 8 ? "the eight ways" : "the way within a few degrees"}. ${q.max ? "Fully grown." : `${q.xp}/${q.next} toward level ${q.level + 1}: it learns from every find made while it is out.`}${sp.lock ? ` Hunting ${sp.lock.name}.` : ""}`;
+      const line = document.createElement("div"); line.className = "stable-mount";
+      line.append(uiButton(sp.out ? "Rest in the pack" : "Bring it out", () => { game.toggleRelicHunter(); persist(); openPack("supplies"); }));
+      rr.append(rt, rp, line); body.append(rr); }
     { // Release 748 (Tim, 2026-11-04): the stable, up to MOUNT_RIDE.cap caught beasts. Ride calls one beside you (as Act with nothing near does).
       const q = ensureMounts(save), sr = document.createElement("div"), stt = document.createElement("strong"), sp = document.createElement("p"); sr.className = "item consumable stable";
       const temporaryCount = q.stable.filter(m => !persistentMount(m)).length;

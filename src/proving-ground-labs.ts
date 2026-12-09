@@ -1,4 +1,5 @@
 import { ensureMoonbeam } from "./items.ts";
+import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
 import { RECOVERY_CONTEXT } from './proving-ground-recovery.ts';
@@ -207,7 +208,7 @@ const MAGIC=[...Object.keys(APERTURE_SKILLS).flatMap(id=>Array.from({length:APER
 const SIMPLE={performance:["overworld-baseline","overworld-stress","dungeon-baseline","projectile-stress"],recovery:["natural-lantern-leap-reload","quest-token-recovery","active-rest-point","active-wayglass","overworld-death","dungeon-death","serialized","legacy-migration","corrupted-state"],scenes:["idle","exceptional-arrival","deep-resolution","relay-transformation","aperture-ritual","interrupted"],records:["dense-atlas","all-symbols","navigation-symbols","death-marker","dungeon-map","journal-features","bestiary-groups","elite-vocabulary","creature-image","place-records"]};
 
 export function scenariosForLab(lab) {
-  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }];
+  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB];
   if (lab === "shelters") return SHELTERS;
   if (lab === "ordinary-dungeon") return ORDINARY;
   if (lab === "forge") return FORGE;
@@ -968,6 +969,30 @@ function testTileFixture(now) {
   stampTestTile(game.map); game.enemies = []; Object.assign(game.player, TEST_TILE.start); game.sync();
   return { lab: "test-tile", scenario: "standard", label: "Standard test tile", seed: TEST_TILE.seed, variant: 0, save, game, testTile: true, production: true };
 }
+// The Relic Hunter (relic-hunter.ts; Tim, 2026-12-09), tried on scratch ground: the spider is given at a level on the copy, and a
+// few relic and site objects are laid round the Wayfarer (a fallen star, a moonlit shrine, a chest; in the dungeon a Pentagon
+// relic, disturbed earth and a reliquary beside the floor's own chests), so it hops down, walks beside her and offers a hunt.
+// Nothing is written anywhere but the scratch save in memory.
+export const RELIC_HUNTER_LAB = Object.freeze([
+  { id: "relic-hunter", label: "Relic Hunter · level 1, open ground", level: 1 },
+  { id: "relic-hunter-max", label: "Relic Hunter · full level, a hunt locked", level: RELIC_HUNTER.levels.length, lock: true },
+  { id: "relic-hunter-dungeon", label: "Relic Hunter · in a dungeon", level: 3, dungeon: true },
+]);
+function relicHunterFixture(scenario, seed, now) {
+  const spec = RELIC_HUNTER_LAB.find((q) => q.id === scenario) || RELIC_HUNTER_LAB[0];
+  const base = spec.dungeon ? ordinaryFixture("hollow", seed, 0, now) : testTileFixture(now), { save, game } = base;
+  const R = ensureRelicHunt(save), sp = R.spider; sp.owned = true; sp.out = true; sp.perched = true; sp.xp = RELIC_HUNTER.levels[spec.level - 1].xp; sp.level = hunterLevel(sp.xp);
+  const p = game.player, W = game.map.width || 32, H = game.map.height || Math.floor(game.map.tiles.length / W), used = new Set((game.map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`));
+  const open = game.map.tiles.filter((t) => t && !t.blocked && !t.structure && !t.environment && !(t.elev > 0) && t.x > 1 && t.y > 1 && t.x < W - 2 && t.y < H - 2 && !used.has(`${t.x},${t.y}`)).map((t) => ({ t, d: Math.hypot(t.x - p.x, t.y - p.y), a: Math.atan2(t.y - p.y, t.x - p.x) }));
+  const near = (lo, hi, a) => open.filter((q) => q.d >= lo && q.d <= hi).sort((x, y) => Math.abs(Math.atan2(Math.sin(x.a - a), Math.cos(x.a - a))) - Math.abs(Math.atan2(Math.sin(y.a - a), Math.cos(y.a - a))) || x.d - y.d)[0]?.t;
+  const lay = (o, lo, hi, a) => { const t = near(lo, hi, a); if (!t) return null; used.add(`${t.x},${t.y}`); open.splice(open.findIndex((q) => q.t === t), 1); const out = { ...o, x: t.x, y: t.y }; game.map.objects.push(out); return out; };
+  const laid = spec.dungeon
+    ? [lay({ id: "lab-relic:pent", kind: "pentRelic", relic: 0, name: "A relic of the Fivefold Court", state: "waiting", actions: ["read"], lore: "A lab relic." }, 5, 9, 0), lay({ id: "lab-relic:dig", kind: "digSpot", name: "Disturbed earth", state: "buried", actions: ["dig"] }, 4, 8, Math.PI), lay({ id: "lab-relic:reliquary", kind: "reliquary", site: "lab", name: "Reliquary", state: "closed", actions: ["open"] }, 7, 11, Math.PI / 2)]
+    : [lay({ id: "lab-relic:star", kind: "fallenStar", tier: 0, name: "A fallen star", state: "closed", actions: ["open"], actionLabels: { open: "Look" } }, 6, 9, 0), lay({ id: "lab-relic:shrine", kind: "moonbeamShrine", name: "Moon Phase shrine", state: "closed", actions: ["open"] }, 7, 11, Math.PI), lay({ id: "lab-relic:chest", kind: "chest", name: "A lab chest", state: "closed", actions: ["open"] }, 3, 5, Math.PI / 2)];
+  if (spec.lock && laid[1]) sp.lock = { id: `${game.areaStateId()}|${laid[1].id}`, src: "object", area: game.areaStateId(), object: laid[1].id, name: laid[1].name, cls: "relic" };
+  game.relicHunt = null; game.sync();
+  return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, relicHunter: { level: sp.level, laid: laid.filter(Boolean).map((o) => ({ id: o.id, kind: o.kind, x: o.x, y: o.y })) } };
+}
 // Progression Phase 5 (docs/progression-design.md 4A.4): the Training Yard. A scratch copy of the handed-over journey (the
 // Wayfarer's own kit: level, gear, slots, Echoes, passives) stands on the Standard Test Tile with practice dummies and the foes
 // the ability's setup names (training-yard.ts). Only an owned ability is lent (readied in its slot, notch or hand), on the copy;
@@ -1194,7 +1219,7 @@ export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVIN
   if(lab===RECOVERY_CONTEXT.lab&&scenario===RECOVERY_CONTEXT.scenario)return naturalLanternRecoveryFixture(now);
   if(lab==="recovery"&&scenario==="quest-token-recovery")return questTokenRecoveryFixture(cleanSeed,now);
   if(lab==="shelters")return shelterFixture(scenario,cleanSeed,now);
-  if(lab==="test-tile")return testTileFixture(now);
+  if(lab==="test-tile")return RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):testTileFixture(now);
   if(lab==="close-view")return closeViewFixture(scenario,cleanSeed,now);
   if(lab==="moonbeam")return combatAssetFixture(scenario,cleanSeed,now,true);
   if(lab==="combat-assets")return combatAssetFixture(scenario,cleanSeed,now);
