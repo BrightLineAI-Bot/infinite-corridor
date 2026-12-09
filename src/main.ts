@@ -407,7 +407,7 @@ setTimeout(() => {
 // Release 734 (S4): a journey that validates but still throws in new Game left only "could not start", with no way to the
 // Journeys screen. Its slot is marked damaged (this page never writes it) and a fresh, unsaved journey starts instead,
 // under the Journeys screen (opened below), where the player can Recover, Import, Delete or switch slots.
-function startGame(loaded){try{return[loaded,new Game(loaded,performance.now())]}catch(error){console.error("Journey failed to start",error);markSlotDamaged(getActiveSlot(),`This journey could not start (${error?.message||error}). It has been kept unchanged.`);const fresh=freshSave();return[fresh,new Game(fresh,performance.now())]}}
+function startGame(loaded){try{const g=new Game(loaded,performance.now());try{g.giftMoonPhase()}catch(error){console.warn("Moon Phase gift skipped",error)}/* the one-time Moon Phase gift (moonbeam-find.ts giftMoonPhase): production journeys only; a failure never stops the start */return[loaded,g]}catch(error){console.error("Journey failed to start",error);markSlotDamaged(getActiveSlot(),`This journey could not start (${error?.message||error}). It has been kept unchanged.`);const fresh=freshSave();return[fresh,new Game(fresh,performance.now())]}}
 globalThis.corridorStewardReport=()=>worldStewardReport(save);
 const perfEnabled = new URLSearchParams(location.search).has("perf") || settings.diagnostics,
   perfSamples = { frame: [], input: [], update: [], render: [], hud: [], notices: [], persist: [] },

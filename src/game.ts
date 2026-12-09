@@ -79,8 +79,8 @@ import { ensurePerceptionInPlace, deadFoeRecord, compactArea, isTombstone, tombs
 import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
-import { isMoonbeam } from "./items.ts";
-import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam } from "./moonbeam-find.ts";
+import { isMoonbeam, MOONBEAM_GIFT } from "./items.ts";
+import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, giftMoonPhase } from "./moonbeam-find.ts";
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
@@ -10734,6 +10734,11 @@ export class Game {
   gourdSlipThrough(e) { return slipThrough(this, e); } // Slipstream at the cap: ordinary foes and elites stop blocking her (actor-contact.ts)
   storeFoundGourd(item) { return this.storeFoundWhip(item); }
   forgeMoonbeam() { const r = forgeMoonbeam(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
+  // The one-time Moon Phase gift (moonbeam-find.ts giftMoonPhase): main.ts calls this once after a production journey's Game is
+  // made; the Proving Ground never does. The gift's line is shown, and again after the first frame (as the Orrery's re-gift is),
+  // ahead of any line the constructor queued there (a codex gift's), which follows it so neither is lost; it is kept in the
+  // Journal. Nothing is equipped and no runtime or exact-resume state is touched.
+  giftMoonPhase() { const r = giftMoonPhase(this.save); if (r?.given) { const queued = this.glyphNotice; this.message = r.message; this.glyphNotice = queued && queued !== r.message ? `${r.message} ${queued}` : r.message; journalOnce(this.save, MOONBEAM_GIFT.journal, r.message, MOONBEAM_GIFT.title); } return r; }
   forgeGourd() { const r = forgeBendersGourd(this.save, (item) => this.storeFoundGourd(item)); this.message = r.message; return r; }
   // Weapon arts (weapon-arts.ts WEAPON_ARTS): the hooks its rules call. Runtime game.weaponArts, never saved.
   weaponArtArmed() { return weaponArtArmed(this); } // the HUD's glint on Attack (main.ts)
