@@ -2987,6 +2987,60 @@ function sweep(map, width, height, start, reverse, walls = false) {
 }
 export const reachableFrom = (map, width, height, start, walls = false) => sweep(map, width, height, start, false, walls);
 export const canReturnTo = (map, width, height, start, walls = false) => sweep(map, width, height, start, true, walls);
+// ---------------------------------------------------------------- where a world find may stand (FIND_PLACE)
+// The one-a-world finds (drivers-whip.ts, plague-mines.ts, tool-nunchaku.ts, benders-gourd.ts, moonbeam-find.ts) and the tiered
+// finds (sky-hammer.ts layTierFinds) choose their tile once, when their section is first loaded, and keep it in the save. Before
+// FIND_PLACE.v 2 that choice could fall in a walled pocket nobody can walk into (an audit found 24 of 316 such finds over 30 seeds).
+// From v 2 (recorded on the find as `place`), a find stands only where findReach allows: ground walked to from a section edge or
+// the plaza and back, by the real movement rules (a climb of one level, any drop, thin walls). A find laid before v 2 keeps its
+// tile when that tile is reachable; one still waiting in a pocket is moved once, to the nearest reachable tile its own rule
+// allows (settleFindSpot), its old tile kept as `from`. Either way the find is marked `place: 2` and never moved again.
+export const FIND_PLACE = Object.freeze({ v: 2 });
+// 1 where a tile can be walked to from a walkable section-edge tile or the plaza (map.entry, else the middle) and back to one.
+export function findReach(map) {
+  const T = map?.tiles || [], w = Math.max(1, Number(map?.width) || Math.round(Math.sqrt(T.length)) || 32), h = Math.floor(T.length / w);
+  const starts = [], e = map?.entry, px = Math.round(Number.isFinite(e?.x) ? e.x : w / 2), py = Math.round(Number.isFinite(e?.y) ? e.y : h / 2);
+  for (let i = 0; i < w * h; i++) { const x = i % w, y = (i - x) / w; if ((x === 0 || y === 0 || x === w - 1 || y === h - 1 || (x === px && y === py)) && walkable(T[i])) starts.push(i); }
+  const flood = (reverse) => {
+    const seen = new Uint8Array(w * h), q = starts.slice(); for (const i of q) seen[i] = 1;
+    for (let k = 0; k < q.length; k++) {
+      const i = q[k], x = i % w, y = (i - x) / w;
+      for (const [dx, dy] of N4) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[j] || !walkable(T[j])) continue;
+        if (reverse ? !step(T[j], T[i]) : !step(T[i], T[j])) continue;
+        if (sideWalled(T[i], T[j], dx, dy)) continue;
+        seen[j] = 1; q.push(j);
+      }
+    }
+    return seen;
+  };
+  const go = flood(false), back = flood(true), out = new Uint8Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = go[i] && back[i] ? 1 : 0;
+  return out;
+}
+// A find's tile, chosen once: `open` the tiles its own rule allows (in map order) and `pick` the index its hash chose among them.
+// From FIND_PLACE.v 2 the hash's tile stands when it is reachable (so most finds stand where they always would have); otherwise
+// the same hash picks among the reachable ones. Null when none is reachable. `reach`: findReach(map), made once by the caller.
+export function reachableFindTile(map, open, pick, reach = findReach(map)) {
+  if (!open.length) return null;
+  const w = Math.max(1, Number(map?.width) || Math.round(Math.sqrt(map.tiles.length)) || 32), ok = (t) => !!reach[t.y * w + t.x], first = open[pick % open.length];
+  if (ok(first)) return first;
+  const fit = open.filter(ok); return fit.length ? fit[pick % fit.length] : null;
+}
+// A find laid before FIND_PLACE.v 2 (no `place`), on its section's load: a waiting one in a pocket moves, once, to the nearest
+// tile of `open` (its own rule's tiles) that is reachable (ties: the lower row, then the left); its old tile is kept as `from`.
+// Returns true when it moved. Always records `place`, so this runs once a find; a find already at v 2 is left exactly as it is.
+export function settleFindSpot(map, f, open) {
+  if (!f || f.place >= FIND_PLACE.v || !Number.isFinite(f.x) || !Number.isFinite(f.y)) return false;
+  if (f.state !== "waiting") { f.place = FIND_PLACE.v; return false; }
+  const T = map?.tiles || [], w = Math.max(1, Number(map?.width) || Math.round(Math.sqrt(T.length)) || 32), reach = findReach(map), at = Math.round(f.y) * w + Math.round(f.x);
+  f.place = FIND_PLACE.v; if (reach[at]) return false;
+  let best = null, bd = Infinity;
+  for (const t of open) { if (!reach[t.y * w + t.x]) continue; const d = Math.hypot(t.x - f.x, t.y - f.y); if (d < bd || (d === bd && (t.y < best.y || (t.y === best.y && t.x < best.x)))) { best = t; bd = d; } }
+  if (!best) return false;
+  f.from = { x: f.x, y: f.y }; f.x = best.x; f.y = best.y; return true;
+}
 export function trappedTiles(map, width, height, start, walls = false) {
   const go = reachableFrom(map, width, height, start, walls), back = canReturnTo(map, width, height, start, walls), out = [];
   for (let i = 0; i < go.length; i++) if (go[i] && !back[i]) out.push(map.tiles[i]);
