@@ -10806,6 +10806,7 @@ export class Game {
   tellGifts(gifts) {
     const text = gifts.map((q) => q[1]).join(" ");
     for (const [id, line] of gifts) if (this.save.narrative?.journal) journalOnce(this.save, id, line, "Gifts");
+    for (const [id, line] of gifts) if (id === "gift:aether-orrery-regift") this.glyphNotice ||= line; // the Orrery's re-gift is told again after the first frame, as it always was
     this.message = this.message && this.message !== text ? `${text} ${this.message}` : text; // ahead of what loadArea said (a scent, a thread's hook), which follows it; not queued: a queued notice would cover the first moments' lines
   }
   // The one-time Moon Phase gift (moonbeam-find.ts giftMoonPhase): main.ts calls this once after a production journey's Game is
