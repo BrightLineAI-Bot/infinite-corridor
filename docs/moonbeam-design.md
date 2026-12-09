@@ -118,6 +118,10 @@ Moonbeam is found once per world at a rare shrine, then additional copies can be
 
 Opening the shrine grants the base rare item exactly once and unlocks the recipe only after inventory storage succeeds. A full pack leaves the shrine waiting and grants nothing. Forged copies cost 12 cinder iron and 10 lumen dust, receive stable increasing forged IDs, and spend materials only after storage succeeds. This acquisition is not a new mandatory quest and adds no invented narrative beyond utility labels and directions.
 
+### The Moon Phase gift (Tim, 2026-12-09; unreleased)
+
+Tim: "give everyone in the game a free Moon Phase." Every production journey, old or new, is handed one ordinary, un-awakened Moon Phase once, at the level a shrine find has, in the pack and never equipped, with the line "A gift: Moon Phase has been added to your pack." and a Journal entry. The awakening stays an earned surprise. This is the single exception to "never grant the item merely by loading": it runs once per journey at the production start (`moonbeam-find.ts` `giftMoonPhase`, recorded in `save.moonPhaseGift`), never in the Proving Ground. A journey already holding a Moon Phase is only marked, since a second ordinary copy would be a spare. A full pack still takes the gift. The shrine is unchanged: it is still found, gives its own copy and unlocks forging.
+
 ## Persistence and compatibility contract
 
 Any durable state is additive within save schema 14 and normalized through both fresh-save and migration paths. At minimum, the design anticipates a versioned Moonbeam record for meter, form, remaining uses, accepted-action ownership, full-action completion-receipt eligibility/already-applied state and any resume-critical phase data. Old saves must receive safe defaults. Unknown top-level and nested future fields must survive migration, import/export and exact resume. Malformed values must normalize conservatively without awarding meter, a transformation, extra uses or a refund.

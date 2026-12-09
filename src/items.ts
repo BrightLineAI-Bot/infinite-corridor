@@ -69,6 +69,13 @@ export function ensureMoonbeam(save){
   save.moonbeam={...raw,v:1,gauge:Math.max(0,Math.min(100,Number.isFinite(gauge)?gauge:0)),uses:Math.max(0,Math.min(10,Number.isFinite(uses)?Math.floor(uses):0)),daggers:Math.max(0,Math.min(2,Number.isFinite(daggers)?Math.floor(daggers):0)),unlocked:raw.unlocked===true,forged:Math.max(0,Math.min(1e6,Number.isFinite(forged)?Math.floor(forged):0)),find};
   return save.moonbeam;
 }
+// The Moon Phase gift (Tim, 2026-12-09: "give everyone in the game a free Moon Phase"): every journey is handed one ordinary,
+// un-awakened Moon Phase once (moonbeam-find.ts giftMoonPhase, run only by the production start in main.ts). The one-time
+// record is save.moonPhaseGift (additive at schema 14): 0 until settled, then 'given' (the gift went into the pack) or 'owned'
+// (the journey already held a Moon Phase, so nothing was added). Any other truthy value (a later build's) counts as settled
+// and is kept as it is, so the gift is never repeated; only a missing or falsy record reads as 0.
+export const MOONBEAM_GIFT=Object.freeze({flag:'moonPhaseGift',id:`${MOONBEAM_ITEM.key}-gift`,journal:'moonbeam-gift',title:'Moon Phase',message:'A gift: Moon Phase has been added to your pack.'});
+export function ensureMoonPhaseGift(save){if(!save||typeof save!=='object')return 0;const v=save[MOONBEAM_GIFT.flag];return(save[MOONBEAM_GIFT.flag]=v?v:0)}
 export const ITEM_TABLE={primary:[['Cinder Pike','reach'],['Verge Cleaver','impact']],secondary:[['Lumen Spindle','focus'],['Needle Caster','quick'],['Rift Bombard','blast']],armor:[['Kiln Mantle','guard'],['Glassweave Coat','stamina']],charm:[['Quiet Compass','discovery']]};
 export const ITEM_TIERS=['common','rare','epic','relic'];
 // `share` (tool balance pass, Tim 2026-12-04: the low performers to the middle of the field): a simple shot's multiple of
