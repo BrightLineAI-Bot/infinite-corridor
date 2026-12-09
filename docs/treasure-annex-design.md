@@ -1,0 +1,90 @@
+# Treasure annexes: design (version 1)
+
+Tim, 2026-12-09: "you go into a dungeon that starts off as a normal dungeon, but if it has a special item in it, a portion of the
+dungeon starts turning into the special item room... somewhat like a shrine... really cool things that people who came before us
+left, treasured items, with unique art and architecture around these specific annexes." And, the same day: the feeling of
+exploration and randomness comes first; quests must not get overfilled. So an annex is a pure surprise. Nothing points to it:
+no lead, rumour, compass, quest step, HUD tracker or Atlas marker before it is found. You stumble on it, and the Journal writes
+it down only afterwards.
+
+## 1. Selection: which crossings hold one
+
+- Only **ordinary crossings first generated from this version on** can hold one. That means a `dungeon:` crossing that is not deep,
+  and is not a Starfield annex floor, a Poison Crypt, a Sleeper's Hall, the canopy's crossing or a horde. The roll is made once, on
+  the crossing's first generation, and is pinned on its history as `treasureAnnex` (1 = it holds one, 0 = it does not). A history
+  generated before has no pin and never gains one.
+- **The rate** (`TREASURE_ANNEX.rate`) is a seeded roll per crossing: `base` 5%, plus `step` 2.5% for each eligible crossing since
+  the last annex that held none, capped at `cap` 40%. The count is read from the pinned histories alone, so generation never writes
+  anything but the crossing's own pin. The roll alone would give about one annex in 6.5 crossings. About half the crossings whose
+  roll succeeds have room for the footprint, so as played it is about **one annex in 10 eligible crossings**, the longest gap
+  about 26 (measured by `tests/treasure-annex-sweep.test.ts`: 70 in 720 fresh crossings over 8 seeds). The 5% floor keeps a run
+  of two in a row possible, and the rising chance keeps a long dry spell from happening. A player who enters a few crossings an
+  hour meets one every few hours: often enough to know they exist, rare enough to feel lucky.
+- A crossing whose roll succeeds but which has no room (see 3) holds none, and counts as a miss.
+
+## 2. The transformation
+
+The crossing is generated and played exactly as it would be without an annex: its tiles, objects and creatures are unchanged.
+The annex is planned over **solid wall only**, so it can only add walkable ground, never take any away.
+
+- **The trigger** is the annex's threshold: an existing floor tile, at least `site.depthShare` (35%) of the way from the entry
+  to the crossing's farthest floor by walking distance, against the wall the annex lies behind. When the Wayfarer comes within
+  `trigger.reach` (3) tiles of it, the annex wakes, once.
+- **What changes:** the wall opens into an arch. The annex's tiles take their shrine kinds (worked stone, relief walls, a void or a
+  maze, the shrine floor). The existing floor round the threshold (Chebyshev `sill.reach` 2) turns to worn shrine stone, so the
+  old room visibly gives way to the new one. Its chunks are added to the crossing's discovery so it shows at once.
+- **The effect:** a bounded bloom drawn from a fixed pool (`BLOOM.motes` 18 motes and two rings, about 1.6 s) at the
+  threshold. Under reduced motion it is a single soft glow fading over 0.8 s, with nothing moving. It allocates nothing per frame.
+  One line is said: "The wall gives, and something older shows through."
+- **Close View** draws the annex's walls, void and floor through its ordinary tile scene (blocked walls, void as a drop). The altar
+  and lamps stand as lit props (`CLOSE_VIEW_PROPS`, models in `close-view-models.ts`). In play, ordinary crossings are Standard View only (release 1084). The lab shows the annex in Close
+  View.
+
+## 3. The approach: one of three, seeded
+
+Each annex is a 7-wide footprint of solid wall (`half` 2 plus the walls): the door row, the approach (3 rows for the lamps, 5 for
+the walkway and the maze), the veil row with its gate or arch, the 4-deep shrine and the back wall. The approach type is seeded (`types` weights). If its footprint does not fit, the others are tried in a seeded order.
+
+- **Lamp order (puzzle).** A short antechamber holds three lamp stands, each carved with one, two or three marks. Act lights a
+  lamp. Lighting them in order opens the gate. A lamp out of order puts them all out ("The flames gutter. Begin again."). Nothing is
+  lost and it can be retried at once. The lamps lit are saved.
+- **The walkway.** A 1-tile bridge winds in an S across a void, with pillars standing in the dark. The void is solid: there is no
+  fall and no death, only the look of one.
+- **The maze.** A compact 3 x 3 cell maze of shrine walls (a seeded perfect maze), its way out the cell farthest from its way in.
+
+Every approach is walkable both ways, the gate never shuts again, and the door never closes, so there is always a way out. A
+solver in the tests walks every approach over thousands of generated crossings.
+
+## 4. The shrine room
+
+Five rows deep and seven wide: shrine flagstones, relief walls along both sides (figures of those who came before), two statues
+at the back, lantern posts at the front corners and an altar on a dais in the middle of the back row, under a lantern glow. Three
+architectural styles are seeded: **ember** (warm gold and umber), **verdigris** (green bronze) and **moonstone** (pale violet).
+Each annex tile has its own Atlas colour (`ATLAS_TILE_COLORS.annex*`, gold), so a found annex stands out on the crossing's map.
+
+**The treasured item** (`ANNEX_TREASURE`), chosen when the altar is opened:
+1. A weapon or tool form the Wayfarer has never held (the loot and gift forms only; the one-time world finds keep their own finds),
+   as a relic-tier piece at the Wayfarer's level plus `power`.
+2. Otherwise the next Reliquary passive in the journey's seeded pool (`nextFromPool`, granted through `grantWorld`).
+3. Otherwise a relic-tier piece of a form already held.
+
+It is given once. The site's record is set to `claimed` in the same step as the grant, so a reload, a death or a second Act never
+pays again.
+
+## 5. Lore
+
+One inscription per shrine, one or two lines, seeded from `INSCRIPTIONS`, in the bible's voice: quiet, grave, uncertain, never an
+explanation. Act on the altar reads it. When the treasure is taken, the Journal records it once under "Shrines", with the
+inscription and what lay there.
+
+## 6. Save (schema 14, additive)
+
+`save.treasureAnnexes = { v: 1, sites: { [crossingId]: { stage, lit, wokeAt, gave } } }`, normalised by `ensureTreasureAnnexes` in
+`freshSave` and `migrateSave`. Unknown fields are kept. `stage` is `sealed`, `woken`, `open` or `claimed`. `lit` holds the lamps
+lit so far, so a save mid-approach resumes exactly. `wokeAt` (play seconds) lets a save taken mid-bloom resume it. The pin lives
+on the crossing's history (`treasureAnnex`).
+
+## 7. Proving Ground
+
+`Treasure Annex Lab`: scratch saves only. One scenario per approach (sealed, at the threshold), plus a woken one and a shrine one
+for each, each a real ordinary crossing found for the seed, loaded through the production loader.

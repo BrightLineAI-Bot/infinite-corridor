@@ -307,7 +307,7 @@ export function throwFist(game, now, dx, dy) {
   launch(r, "own", ox, oy, tx, ty, foe, pw, crash ? G.crash.share * 2 * F.share : F.share, hand, crash, 1);
   if (foe) { K.lastFoe = foe.id; K.lastAt = now; }
   p.attackReadyAt = now + F.cadenceMs * (typeof game.gourdCooldownScale === "function" ? Number(game.gourdCooldownScale()) || 1 : 1);
-  if (typeof game.gourdCastVisual === "function") game.gourdCastVisual(now, tx - (p.x + .5), ty - (p.y + .45));
+  if (typeof game.gourdCastVisual === "function") game.gourdCastVisual(now, tx - (p.x + .5), ty - (p.y + .45), crash ? "crash" : "tap", hand); // her body: a punch with this hand (both for a crash)
   if (crash) game.message = G.messages.crash;
   // The Shadow Clone's own fist from where it stands; each Echo copy, a mirror hand at the fist's spot after its delay.
   const c = typeof game.gourdClone === "function" ? game.gourdClone(now) : null;
@@ -414,7 +414,7 @@ function tideFist(game, now, c) {
   }
   K.tide.life = T.life; K.tide.x = x; K.tide.y = y; K.tide.ax = ax; K.tide.ay = ay; K.tide.r = r; K.tide.punch = punch;
   splash(K, x, y, r, punch ? "punch" : "slam", .4);
-  if (typeof game.gourdCastVisual === "function") game.gourdCastVisual(now, ax, ay);
+  if (typeof game.gourdCastVisual === "function") game.gourdCastVisual(now, ax, ay, punch ? "punch" : "slam", -1); // her body: the left hand that gathered it
   if (landed) slipHit(game, now);
 }
 // The clap at (x, y) across aim (ax, ay) for `amount`; `w` its window; `echo` an aftershock (an Echo copy).
