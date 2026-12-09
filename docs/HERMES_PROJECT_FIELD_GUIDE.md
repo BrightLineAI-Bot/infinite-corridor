@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1210 — Moon Phase buffered direction
+
+**CODE:** A charge released while buffered preserves its committed movement direction when admitted, including snapshot/reload; a still-held charge continues to follow current directional input.
+
+**BOUNDARY:** No damage, charge-window, projectile, acquisition or save-schema changes. Preserve schema 14, targeting fallback for neutral input, Proving Ground isolation and the approved left-handed Moon Phase/Moonbeam presentation.
+
 ## Release 1209 — Moonbeam edge, shoulder carry and slower auger
 
 **CODE:** Empowered Moonbeam is a closed, single-edged cyan wedge with a black spine roughly 2.3 times its initial width, an exposed cyan tip and connected white inlay fitted to both tapered broadfaces. Its 96-triangle gear reservation is unchanged. Idle and walking blend into a left-shoulder carry with the blade leaning backward and outward, clear of the head. Imported IK and the native fallback use the same shoulder target. The native empowered body adds twelve triangles for a visible bent elbow (226 total, below 256); the rapier body stays at 214. Committed attack/contact and dash poses retain their r1208 motion, with recovery blending back to the shoulder. Standard View follows the same carry and single-edge silhouette.

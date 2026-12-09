@@ -24,6 +24,10 @@ function run(g, seconds, held = false, dt = .01) {
   for (let left = seconds; left > 1e-9;) { const step = Math.min(dt, left); left -= step; g.time += step * 1000;
     tickMoonbeam(g, step, g.time, { held: () => held }); }
 }
+function runWithMove(g, seconds, held, move, dt = .01) {
+  g.moonbeamMoveAim = () => move;
+  run(g, seconds, held, dt);
+}
 function hold(g, seconds) { assert.equal(moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'), true); run(g, seconds, true); }
 function release(g) { tickMoonbeam(g, 0, g.time, { held: () => false }); }
 const full = M.hold.grace + M.hold.full;
@@ -250,6 +254,45 @@ test('buffer roundtrip preserves early release without manufacturing a held butt
   assert.equal(r.moonbeam.buffer.released, true); const before = r.save.moonbeam.uses; run(r, 1, false);
   assert.equal(r.save.moonbeam.uses, before - 1); assert.equal(r.moonbeam.buffer, null); assert.equal(r.moonbeam.hold, null);
   const count = r.visuals.filter(v => v.move === 'tap-1').length; assert.equal(count, 1); run(r, 2, true); assert.equal(r.visuals.filter(v => v.move === 'tap-1').length, count);
+});
+test('released medium buffer keeps its last movement direction through admission and restore', () => {
+  function prepared() {
+    const g = arena({ uses: 3 }); hold(g, full + .02); release(g);
+    assert.equal(g.moonbeam.action.mode, 'spin');
+    assert.equal(moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'), true);
+    runWithMove(g, .85, true, { x: 0, y: 1 });
+    tickMoonbeam(g, 0, g.time, { held: () => false });
+    assert.equal(g.moonbeam.buffer.released, true);
+    assert.deepEqual(g.moonbeam.buffer.move, { x: 0, y: 1 });
+    runWithMove(g, .1, false, { x: -1, y: 0 });
+    assert.ok(g.moonbeam.buffer, 'prior action still blocks admission');
+    assert.deepEqual(g.moonbeam.buffer.move, { x: 0, y: 1 }, 'movement after release cannot retarget the buffer');
+    return g;
+  }
+  function finish(g) {
+    runWithMove(g, 1, false, null);
+    assert.ok(g.player.y > 4, 'released buffer dashes along its recorded south stick');
+    assert.ok(Math.abs(g.player.x - 4.5) < .05, 'only the preceding empowered dash travels east');
+  }
+  finish(prepared());
+  const g = prepared(), raw = savedMoonbeamRuntime(g), r = arena();
+  r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, raw); finish(r);
+});
+test('buffer released at neutral clears earlier movement before freezing its targeting fallback', () => {
+  const g = arena({ uses: 3 }); hold(g, full + .02); release(g);
+  moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); runWithMove(g, .85, true, { x: 0, y: 1 });
+  g.moonbeamMoveAim = () => null; tickMoonbeam(g, 0, g.time, { held: () => false });
+  assert.equal(g.moonbeam.buffer.released, true); assert.equal(g.moonbeam.buffer.move, null);
+  runWithMove(g, .1, false, { x: -1, y: 0 });
+  assert.equal(g.moonbeam.buffer.move, null, 'movement after release cannot replace neutral');
+  runWithMove(g, 1, false, null);
+  assert.ok(g.player.x > 6.5, 'neutral release falls back to east targeting after the prior east dash');
+  assert.equal(g.player.y, 0);
+});
+test('live medium hold returning to neutral still falls back to captured targeting', () => {
+  const g = arena(); g.moonbeamMoveAim = () => ({ x: 0, y: 1 });
+  hold(g, .8); runWithMove(g, .1, true, null); release(g); run(g, .4);
+  assert.ok(g.player.x > 2); assert.equal(g.player.y, 0);
 });
 test('swapping cancels buffered intent without spending its future empowered use', () => {
   const g = arena({ uses: 3 }); moonbeamPress(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .1, true);

@@ -197,16 +197,17 @@ function beginHold(g, now, direction, actionName, elapsed = 0, released = false,
   const k = moonbeamState(g), a = action(g, now, direction, 'tap');
   // Charging can begin during the previous attack, but the finite full-charge window belongs to
   // this newly admitted action. Power, form, glyph timing and passive eligibility are captured now.
-  k.hold = { a, action: actionName, elapsed: Math.min(elapsed, a.times.grace + a.times.full), stance: false, drain: false, tick: 0, drag, released };
+  k.hold = { a, action: actionName, elapsed: Math.min(elapsed, a.times.grace + a.times.full), stance: false, drain: false, tick: 0,
+    drag, move: released ? drag : null, released };
   visual(g, 'hold', now, a, a.times.full + a.times.grace);
 }
 function tickBuffer(g, dt, now, input) {
   const k = g.moonbeam, b = k.buffer; if (!b) return;
   if (!b.released) {
+    b.move = movementAim(g, input);
     if (input?.held?.(b.action)) b.elapsed = Math.min(3600, b.elapsed + dt);
     else b.released = true;
   }
-  const move = movementAim(g, input); if (move) b.move = move;
   if (busy(k) || k.hold || k.releaseLatch) return;
   k.buffer = null; beginHold(g, now, b.direction, b.action, b.elapsed, b.released, b.move); return true;
 }
@@ -275,7 +276,10 @@ function counterContact(g, a, now) {
 function tickHold(g, dt, now, input) {
   const k = g.moonbeam, h = k.hold; if (!h) return;
   const held = !h.released && !!input?.held?.(h.action);
-  h.move = movementAim(g, input); // current stick has priority for a medium release; neutral falls back to captured targeting
+  const move = movementAim(g, input);
+  // A released buffer has already captured its final stick direction. Live holds keep following the
+  // current stick, including returning to neutral so targeting remains their fallback.
+  if (!h.released) h.move = move;
   let drag = input?.attackDrag || input?.drag;
   const raw = input?.aimDrag?.(h.action); if (raw && Math.hypot(raw.x, raw.y) > 14) drag = g.aimDragWorld?.(raw.x, raw.y, 90) || drag;
   if (drag && Number.isFinite(drag.x) && Number.isFinite(drag.y)) h.drag = { x: drag.x, y: drag.y };
