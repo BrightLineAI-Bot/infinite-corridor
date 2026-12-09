@@ -7,7 +7,7 @@
 // banded steel dome. FOSSIL: the same silhouette in old bone: vertebrae, ribs, a bare skull with its dome and knobs, embers for eyes.
 // The rock disguise: a gray boulder, too round and too smooth, a pale yellowish cap on top ringed with gray knobs (the dome, if you look).
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). No gradients, no per-frame arrays.
-import { PACHY } from "./pachy.js?v=r1206-1292b1c016c4"; // the daze's time (PACHY.daze.stars)
+import { PACHY } from "./pachy.js?v=r1210-e2d88487a9fe"; // the daze's time (PACHY.daze.stars)
 
 const TAU = Math.PI * 2;
 export const PACHY_ART = Object.freeze({

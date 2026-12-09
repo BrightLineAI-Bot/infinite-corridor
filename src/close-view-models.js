@@ -1,18 +1,19 @@
+import { MOONBEAM_GEAR, MOONPHASE_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1210-e2d88487a9fe';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
-import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1206-1292b1c016c4'; // adventure creatures
-import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1206-1292b1c016c4';
-import { STRIDER_RIG } from './strider-rig.js?v=r1206-1292b1c016c4'; // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
-import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1206-1292b1c016c4';
-import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1206-1292b1c016c4';
-import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1206-1292b1c016c4'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
-import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1206-1292b1c016c4'; import { skinnedGearParts } from './close-view-skins.js?v=r1206-1292b1c016c4'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
-export { MESH_FLOATS } from './close-view-mesh.js?v=r1206-1292b1c016c4';
+import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1210-e2d88487a9fe'; // adventure creatures
+import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1210-e2d88487a9fe';
+import { STRIDER_RIG } from './strider-rig.js?v=r1210-e2d88487a9fe'; // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
+import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1210-e2d88487a9fe';
+import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1210-e2d88487a9fe';
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1210-e2d88487a9fe'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1210-e2d88487a9fe'; import { skinnedGearParts } from './close-view-skins.js?v=r1210-e2d88487a9fe'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
+export { MESH_FLOATS } from './close-view-mesh.js?v=r1210-e2d88487a9fe';
 export const MODEL_FLOATS = 10;
 const DRINK_POSE={weight:0,sip:0,arm:0,head:0};
 const cloth = 0x64786b, leather = 0x303934, bronze = 0xbf9a64, visor = 0xc7e6c6;
@@ -729,7 +730,22 @@ const towerRope=[block(0,0,.32,.07,.07,.32,0x5a4632),block(0,0,.66,.09,.09,.03,0
 export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
-const models = { ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+// Split only the empowered left sleeve at its midpoint: twelve extra triangles
+// let its elbow bend, while every original ring and the accepted pose surface stay.
+function moonShoulderSleeve(p){
+  if(p.swing!==-2)return p;
+  const m=p.mesh,out=[];
+  for(let side=0;side<6;side++){
+    const at=side*54,a=Array.from(m.slice(at,at+9)),b=Array.from(m.slice(at+9,at+18)),c=Array.from(m.slice(at+18,at+27)),d=Array.from(m.slice(at+45,at+54));
+    const midA=a.map((n,i)=>(n+d[i])*.5),midB=b.map((n,i)=>(n+c[i])*.5);
+    for(const mid of [midA,midB]){const n=Math.hypot(mid[3],mid[4],mid[5])||1;for(let j=3;j<6;j++)mid[j]/=n;}
+    for(const v of [a,b,midB,a,midB,midA,midA,midB,c,midA,c,d])out.push(...v);
+  }
+  out.push(...m.slice(6*54));return {...p,mesh:Float32Array.from(out)};
+}
+const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
+const NATIVE_MOON_POSE={};
+const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
@@ -941,7 +957,7 @@ const heroSkyHammer = (() => {
 // The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
 // carried as on the off arm, in the hand while it is thrown.
 const heroStormWinder = HERO_STORM_SHIELD;
-const HERO_GEAR = Object.freeze({nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
+const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_GEAR,moonphase:MOONPHASE_GEAR,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
@@ -1173,6 +1189,14 @@ function nativeCleaverRig(frame) {
     blade: { x: [-sp * cy, -sp * sy, cp], y: [sy, -cy, 0], z: [cp * cy, cp * sy, sp] },
   };
 }
+// The empowered carry bends the subdivided left sleeve to the grip.
+// Cached once, with the same shoulder-relative target used by the imported IK.
+const MOON_SHOULDER_RIG = nativeCleaverRig(MOONBEAM_SHOULDER_POSE);
+// The shoulder-carry elbow hangs below the raised grip instead of folding up by
+// the ear. These two .21-ish segments retain the ordinary sleeve's total reach.
+MOON_SHOULDER_RIG.upper=nativeCleaverBone([0,.25,1.19],[.12,.30,1.02]);
+MOON_SHOULDER_RIG.lower=nativeCleaverBone([.12,.30,1.02],MOON_SHOULDER_RIG.wrist);
+const MOON_ARM_REST_C = Math.cos(-.14), MOON_ARM_REST_S = Math.sin(-.14);
 
 // Creature root motion (Tim, 2026-11-14: ordinary creatures "don't really have good animations for attacks. They just stand
 // next to me"). Phase B step 0: one shared, data-driven layer under every ordinary 3D creature's limbs. It crouches or coils the
@@ -1513,7 +1537,9 @@ export function writeCloseViewModel(out, offset, actor) {
   const flashK = root && actor.impactFlash > 0 ? Math.min(1, actor.impactFlash) * CREATURE_MOTION.impact.flashAmount : 0;
   const ground = root && GROUND_FAMILIES.has(root.family) ? groundLift * size : 0; // set down on the floor (CREATURE_GROUND)
   const tint = root && Number.isFinite(actor.hitReact) ? Math.max(flinch, Math.max(0, Math.min(1, actor.hitReact))) : flinch, drawnAlpha = mo ? alpha * mo.alpha : alpha;
-  const turn0 = nativeCleaver?-cf.twist*cleaverLoad+turnLean:newCleaver?-cut.twist+turnLean:weightedFists?meleePose.twist+turnLean:(canonicalPrimary ? primaryStep===2?-.22:primaryStep===3?.06:.22 : fist ? fistStep === 2 ? -.10 : .10 : .21 * gen) * strike + .08 * cast + turnLean, turn = root ? turn0 + root.twist + mo.twist : turn0;
+  const moonPose=(kind.startsWith('playerMoonbeam')||kind.startsWith('playerMoonphase'))?sampleMoonbeamPose(pose==='attack'?actor.moonbeamMove:'slash1',kind.startsWith('playerMoonphase')?'empowered':'base',pose==='attack'?progress:0,actor.moonbeamContact,NATIVE_MOON_POSE):null;
+  const moonCarry=kind.startsWith('playerMoonphase')&&['idle','walk','attack'].includes(pose)?moonPose.carry:0;
+  const turn0 = moonPose?-moonPose.twist*(moonCarry>0?1-moonCarry:1)*(actor.reduceMotion?.5:1)+turnLean:nativeCleaver?-cf.twist*cleaverLoad+turnLean:newCleaver?-cut.twist+turnLean:weightedFists?meleePose.twist+turnLean:(canonicalPrimary ? primaryStep===2?-.22:primaryStep===3?.06:.22 : fist ? fistStep === 2 ? -.10 : .10 : .21 * gen) * strike + .08 * cast + turnLean, turn = root ? turn0 + root.twist + mo.twist : turn0;
   const cy = Math.cos(yaw + turn), sy = Math.sin(yaw + turn);
   const rigTilt = (kind === 'striderRig' || kind === 'striderMech') && Number.isFinite(actor.tilt) ? actor.tilt : 0; // the Strider Rig up a wall (strider-rig.ts STRIDER_RIG.wallClimb.tilt): nose up it
   const pitch0 = rigTilt + (nativeCleaver?cf.lean*cleaverLoad:0) -.10 * (chargingFist ? progress : 0) - .18 * windup * gen + (weightedFists?(meleePose.move==='dash'?.22:meleePose.move==='uppercut'?.16:.10)*meleePose.drive:(newCleaver&&!meleePose?CLEAVER_FOUR_SWEEP.nativeLean:.29 * gen) * strike) - .11 * tool - .12 * cast - .12 * jump -.07*(drink?.head||0) + .30*(shovel?.down||0)-.14*(shovel?.lever||0)+.22*place + .16 * stagger
@@ -1538,6 +1564,7 @@ export function writeCloseViewModel(out, offset, actor) {
   const hammerWeight=kind==='playerHammerStomp'?hammerFrames(progress):0;
   const nativeJump=ordinaryNativeJump(actor),nativeJumpBaseline=pose==='jump'&&ordinaryJumpKind(kind)&&!kind.startsWith('playerIronFists');if(nativeJump||nativeJumpBaseline)nativeJumpFrames(actor,beat,stride,jump,jumpSettle,nativeJump);
   const nativePike=kind==='playerCinderPike'&&['idle','walk','attack','drink','collect','openChest','placeStone'].includes(pose);if(nativePike)nativePikeFrame(pose==='attack'?progress:0,primaryStep);
+
   const freeSwing=drinking||collecting||placingStone?-heldSwing:0;
   const walkerGesture=kind==='voidWalker'&&Number.isFinite(actor.walkerGesture)?Math.max(0,Math.min(1,actor.walkerGesture)):0;
   { // the actor's share of the vertex loop (writePartVertices), once per model
@@ -1625,12 +1652,14 @@ export function writeCloseViewModel(out, offset, actor) {
     if (mo && mo.arm !== 0 && MOTION_ARMS.has(swing) && UPRIGHT.has(root.family)) angle = (angle ?? 0) + mo.arm;
     // A frozen secondary sway may evaluate to -0; canonical zero keeps paused/watched vertices byte-stable.
     if (rigGather > 0 && swing >= 80 && swing <= 82) angle = (angle ?? 0) + ((swing === 80 ? RB.front : RB.rear) - (angle ?? 0)) * rigGather; // the burst's gather
+    // Final authored pitch must precede every cached transform (vertices, normals and held-tool leveling).
+    if(moonPose&&swing===heldSwing)angle=Math.PI/2-moonPose.pitch;
     if (angle === 0) angle = 0;
     const spin = axialSpin && secondary && Number.isFinite(effectTime) ? effectTime / 2000 : 0, spinC = Math.cos(spin), spinS = Math.sin(spin);
     const c = Math.cos(angle), s = Math.sin(angle);
     // A raised right-hand tool stays level about the hand (heldTool) instead of tilting with the arm.
     const level=heldTool&&rightHeld&&tool>0?-angle*tool:0,levelC=Math.cos(level),levelS=Math.sin(level);
-    const cutYaw = rigGather > 0 && (swing === 81 || swing === 82) ? (swing === 81 ? RB.yaw : -RB.yaw) * rigGather : newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
+    const cutYaw = moonPose&&swing===heldSwing?-hm*moonPose.yaw:rigGather > 0 && (swing === 81 || swing === 82) ? (swing === 81 ? RB.yaw : -RB.yaw) * rigGather : newCleaver&&swing===-2?-cut.yaw*cut.weight:rifle&&swing===-heldSwing?-Math.sign(swing)*rifle.nativeInward*toolMotion.weight:toolMotion&&swing===heldSwing?hm*toolMotion.yaw*toolMotion.weight:playerLike && !fist && !chargingFist && swing === heldSwing
       ? kind === 'playerCinderPike' ? 0 : hm * (kind === 'playerVergeCleaver' ? primaryStep===2?-1.18:primaryStep===3?.45:1.18 : .95) * Math.sin(progress * Math.PI * 2) * strike : 0;
     const cc = Math.cos(cutYaw), sc = Math.sin(cutYaw);
     const pivotY = playerLike && swing === heldSwing ? hm * (PLAYER_FORM_HANDS[kind.split(':')[0]]?.y ?? -.25) : rifle && swing === -heldSwing ? Math.sign(swing) * .25 : 0;
@@ -1644,6 +1673,7 @@ export function writeCloseViewModel(out, offset, actor) {
     V.mirroredArm = mirroredArm; V.axialSpin = !!axialSpin; V.spinC = spinC; V.spinS = spinS; V.levelC = levelC; V.levelS = levelS; V.heldTool = heldTool || null;
     V.c = c; V.s = s; V.px = px; V.pz = pz; V.coilSway = coilSway; V.pivotY = pivotY; V.cc = cc; V.sc = sc;
     V.jumpPart = jumpPart || null; V.pikeArm = pikeArm === undefined ? -1 : pikeArm; V.pikeWeapon = !!pikeWeapon; V.cleaverArm = !!cleaverArm; V.cleaverWeapon = !!cleaverWeapon;
+    V.moonCarry = swing===-2 ? moonCarry : 0; V.moonCarryArm = kind==='playerMoonphase';
     V.walkerBone = walkerBone || null; V.walkerArm = !!walkerArm; V.parentC = parentC; V.parentS = parentS; V.childC = childC; V.childS = childS;
     V.hammerPart = hammerPart === undefined ? -1 : hammerPart; V.hidden = !!carryingOnly && !carrying; V.lit = lit === true ? LIT_ALPHA : 0; // a part lit from within (close-view-gl.ts litAlpha)
     offset = writePartVertices(out, offset, mesh, V);
@@ -1675,7 +1705,7 @@ const PART_VX = {
   // the part (once per part)
   mirroredArm: false, axialSpin: false, spinC: 1, spinS: 0, levelC: 1, levelS: 0, heldTool: null, c: 1, s: 0, px: 0, pz: 0, coilSway: 0,
   pivotY: 0, cc: 1, sc: 0, jumpPart: null, pikeArm: -1, pikeWeapon: false, cleaverArm: false, cleaverWeapon: false, walkerBone: null,
-  walkerArm: false, parentC: 1, parentS: 0, childC: 1, childS: 0, hammerPart: -1, hidden: false,
+  walkerArm: false, parentC: 1, parentS: 0, childC: 1, childS: 0, hammerPart: -1, hidden: false, moonCarry: 0, moonCarryArm: false,
 };
 // A Foundry body's recoloured vertex colours (foundryPaletteColor per vertex, exactly as it was worked out there), once per
 // mesh and palette: a bounded memo (the Foundry meshes times FOUNDRY_PALETTES), never per frame.
@@ -1703,6 +1733,7 @@ function writePartVertices(out, offset, mesh, V) {
   const jumpPart = V.jumpPart, pikeArm = V.pikeArm, pikeWeapon = V.pikeWeapon, cleaverArm = V.cleaverArm, cleaverWeapon = V.cleaverWeapon;
   const walkerBone = V.walkerBone, walkerArm = V.walkerArm, parentC = V.parentC, parentS = V.parentS, childC = V.childC, childS = V.childS, hammerPart = V.hammerPart;
   const hidden = V.hidden, foundryRgb = V.foundry >= 0 ? foundryColours(mesh, V.foundry) : null, FLASH = CREATURE_MOTION.impact.flash, FL0 = FLASH[0], FL1 = FLASH[1], FL2 = FLASH[2];
+  const moonCarry=V.moonCarry,moonCarryArm=V.moonCarryArm;
   const B = BEND_FRAME, bend = V.bend, bUp = B.up, tFrom = B.tFrom, tInv = B.tInv, hFrom = B.hFrom, hInv = B.hInv, lFrom = B.lFrom, lInv = B.lInv;
   const tf = B.tf, tz = B.tz, hf = B.hf, hz = B.hz, lf = B.lf, lz = B.lz, tOn = B.tOn, hOn = B.hOn, lOn = B.lOn;
   const tP = B.tP, tPS = B.tPS, tPC = B.tPC, tY = B.tY, tYS = B.tYS, tYC = B.tYC, tR = B.tR, tRS = B.tRS, tRC = B.tRC;
@@ -1803,6 +1834,32 @@ function writePartVertices(out, offset, mesh, V) {
       f=m[o]*mx+m[o+3]*my+m[o+6]*mz+m[o+9];worldY=m[o+1]*mx+m[o+4]*my+m[o+7]*mz+m[o+10];worldZ=m[o+2]*mx+m[o+5]*my+m[o+8]*mz+m[o+11];
       nf=m[o]*nx+m[o+3]*ny+m[o+6]/zl*nz;nv=m[o+1]*nx+m[o+4]*ny+m[o+7]/zl*nz;nw=m[o+2]*nx+m[o+5]*ny+m[o+8]/zl*nz;
     }else if(hammerStomp)worldZ-=.04*hammerSmooth((progress*570-240)/80)*hammerWeight+base*hammerWeight;
+    }
+    if(moonCarry>0){
+      // Compute both sleeve and held mesh from the same wrist before applying the
+      // ordinary body transform. Zero carry never enters this path.
+      const rig=MOON_SHOULDER_RIG;
+      let a,b,d,na,nb,nd;
+      if(moonCarryArm){
+        // The ordinary sleeve was baked with a -.14 rest rotation about the
+        // shoulder. Undo it before mapping its length onto the two bent bones.
+        const mx=mesh[i]*MOON_ARM_REST_C-mesh[i+2]*MOON_ARM_REST_S,mz=mesh[i]*MOON_ARM_REST_S+mesh[i+2]*MOON_ARM_REST_C;
+        const nx=mesh[i+3]*MOON_ARM_REST_C-mesh[i+5]*MOON_ARM_REST_S,ny=-mesh[i+4],nz=mesh[i+3]*MOON_ARM_REST_S+mesh[i+5]*MOON_ARM_REST_C;
+        const raw=Math.max(0,Math.min(1,(.005-mz)/.422)),t=Math.abs(raw-.5)<1e-5?.5:raw,bone=t<.5?rig.upper:rig.lower,q=t<.5?t*2:(t-.5)*2,ox=mx+.014,oy=-mesh[i+1]-.25;
+        const {start,delta,axis,x,y}=bone;
+        a=start[0]+delta[0]*q+x[0]*ox+y[0]*oy;b=start[1]+delta[1]*q+x[1]*ox+y[1]*oy;d=start[2]+delta[2]*q+x[2]*ox+y[2]*oy;
+        na=x[0]*nx+y[0]*ny-axis[0]*nz;nb=x[1]*nx+y[1]*ny-axis[1]*nz;nd=x[2]*nx+y[2]*ny-axis[2]*nz;
+      }else{
+        // Match the imported grip's recipe axes (+Z along, -X up, -Y across).
+        // This keeps the wide one-sided cyan edge outside the left shoulder.
+        const {wrist,blade:{x,y,z}}=rig,along=mesh[i+2]+pz-.79,across=mesh[i+1]+.25,thick=-(mesh[i]+px-.17),nx=-mesh[i+3],ny=mesh[i+4],nz=mesh[i+5];
+        a=wrist[0]+z[0]*along+y[0]*across+x[0]*thick;b=wrist[1]+z[1]*along+y[1]*across+x[1]*thick;d=wrist[2]+z[2]*along+y[2]*across+x[2]*thick;
+        na=z[0]*nz+y[0]*ny+x[0]*nx;nb=z[1]*nz+y[1]*ny+x[1]*nx;nd=z[2]*nz+y[2]*ny+x[2]*nx;
+      }
+      b=-b;nb=-nb;
+      f+=(a*cp+d*sp+shift-f)*moonCarry;worldY+=(b-worldY)*moonCarry;worldZ+=(base+d*cp-a*sp-worldZ)*moonCarry;
+      nf+=(na*cp+nd*sp-nf)*moonCarry;nv+=(nb-nv)*moonCarry;nw+=(nd*cp-na*sp-nw)*moonCarry;
+      const normalLength=Math.hypot(nf,nv,nw)||1;nf/=normalLength;nv/=normalLength;nw/=normalLength;
     }
     const o=offset;offset+=MODEL_FLOATS;
     out[o]=x+(f*cy-worldY*sy)*size;out[o+1]=y+(f*sy+worldY*cy)*size;out[o+2]=root?z+worldZ*rootSquash*size+rootLift-ground:z+worldZ*size;

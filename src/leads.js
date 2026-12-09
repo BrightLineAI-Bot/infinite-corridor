@@ -12,17 +12,17 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
-import { crossingRolled } from "./world.js?v=r1206-1292b1c016c4";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1206-1292b1c016c4";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1206-1292b1c016c4";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1206-1292b1c016c4";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1206-1292b1c016c4";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1206-1292b1c016c4"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1206-1292b1c016c4"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1206-1292b1c016c4";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1206-1292b1c016c4"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { threadFound } from "./threads.js?v=r1206-1292b1c016c4"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1206-1292b1c016c4"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { hashSeed } from "./random.js?v=r1210-e2d88487a9fe";
+import { crossingRolled } from "./world.js?v=r1210-e2d88487a9fe";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1210-e2d88487a9fe";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1210-e2d88487a9fe";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1210-e2d88487a9fe";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1210-e2d88487a9fe";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1210-e2d88487a9fe"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1210-e2d88487a9fe"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1210-e2d88487a9fe";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1210-e2d88487a9fe"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { threadFound } from "./threads.js?v=r1210-e2d88487a9fe"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1210-e2d88487a9fe"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now

@@ -11,14 +11,14 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { takeShock } from "./cloudfront.js?v=r1206-1292b1c016c4"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1206-1292b1c016c4";
-import { queenEtchScale } from "./machine-queen.js?v=r1206-1292b1c016c4"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1206-1292b1c016c4"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1206-1292b1c016c4"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1206-1292b1c016c4";
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1206-1292b1c016c4"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1206-1292b1c016c4"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { takeShock } from "./cloudfront.js?v=r1210-e2d88487a9fe"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1210-e2d88487a9fe";
+import { queenEtchScale } from "./machine-queen.js?v=r1210-e2d88487a9fe"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1210-e2d88487a9fe"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1210-e2d88487a9fe"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1210-e2d88487a9fe";
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1210-e2d88487a9fe"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1210-e2d88487a9fe"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -99,7 +99,7 @@ export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: {
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
 // Echoing Cast: every `every`th spell cast repeats `delayMs` later at `share` power: its pulses and shots again, free and with no
 // cooldown. The repeat is an Echo copy (no on-hit, never counted). A cast with nothing to strike (a buff) repeats nothing.
-import { riptideBonus } from "./benders-gourd.js?v=r1206-1292b1c016c4"; // the Bender's Gourd's Riptide (2026-12-08)
+import { riptideBonus } from "./benders-gourd.js?v=r1210-e2d88487a9fe"; // the Bender's Gourd's Riptide (2026-12-08)
 export const ECHOING_CAST = { every: 4, share: .5, delayMs: 400 };
 // Rapid Reload: every `shots`th charged release that hits gives back `share` of maximum stamina. One counter for every charged
 // release (the Carbine's charged beam, the Aether Orrery's great orb, a charged or perfect Iron Fists punch, a weapon art, the

@@ -8,12 +8,13 @@
 // module never imports game.ts and holds no state: the per-frame parry state stays on the Game under the same names
 // (`_parryHit`, `_parryBack`, `_parryFoe`, `_parryShot`, `_parryBolt`, `_parryCarried`, `_reflectFoe`, `_reflecting`,
 // `aegisUntil`, `aegisPerfectUntil`, `powerAegisUntil`, `imbueUntil`, ...), reset by game.ts update as before.
-import { AIM_MARK, projectileDirection } from "./tool-kit.js?v=r1206-1292b1c016c4";
-import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.js?v=r1206-1292b1c016c4";
-import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.js?v=r1206-1292b1c016c4";
-import { ATTACK_MODULES, staggerClass } from "./monster-pack.js?v=r1206-1292b1c016c4";
-import { unharmablePerson } from "./townsfolk.js?v=r1206-1292b1c016c4";
-import { gourdPerfectOpen } from "./benders-gourd.js?v=r1206-1292b1c016c4"; // the Bender's Gourd's ward: a perfect parry without the reflect (2026-12-08)
+import { AIM_MARK, projectileDirection } from "./tool-kit.js?v=r1210-e2d88487a9fe";
+import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.js?v=r1210-e2d88487a9fe";
+import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.js?v=r1210-e2d88487a9fe";
+import { ATTACK_MODULES, staggerClass } from "./monster-pack.js?v=r1210-e2d88487a9fe";
+import { unharmablePerson } from "./townsfolk.js?v=r1210-e2d88487a9fe";
+import { moonbeamCounterOpen } from "./moonbeam.js?v=r1210-e2d88487a9fe";
+import { gourdPerfectOpen } from "./benders-gourd.js?v=r1210-e2d88487a9fe"; // the Bender's Gourd's ward: a perfect parry without the reflect (2026-12-08)
 
 // Power Aegis (parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot). game.ts imports both for its damage paths.
@@ -65,6 +66,8 @@ export function parryBlow(game, foe, now = game.lastUpdateNow || 0, carried = 0,
   if (game._reflecting) return false;
   const body = foe && typeof foe === "object" ? foe : null;
   if (!(now < (game.aegisPerfectUntil || 0)) || !(now < (game.aegisUntil || 0))) { // not the Aegis's window: the Bender's Gourd's ward may parry it (no reflect)
+    const moonSource = body || (shot ? game.shotOwner(shot) : null);
+    if (moonbeamCounterOpen(game, now, true) && !game.aegisGrab(moonSource, attack, now)) { game._parryHit = true; game._moonbeamParry = true; if (moonSource && !game._parryFoe) game._parryFoe = moonSource; return true; }
     if (!gourdPerfectOpen(game, now) || game.aegisGrab(body, attack, now)) return false;
     game._parryHit = true; game._gourdParry = true;
     if (body && how & PARRY_STRIKE && !game._parryFoe) game._parryFoe = body; // the stagger (benders-gourd.ts gourdPerfectParry)

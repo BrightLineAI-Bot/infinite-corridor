@@ -18,9 +18,9 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1206-1292b1c016c4";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1206-1292b1c016c4";
-import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1210-e2d88487a9fe";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1210-e2d88487a9fe";
+import { hashSeed } from "./random.js?v=r1210-e2d88487a9fe";
 
 const f = Object.freeze;
 export const OUTDOOR = f({

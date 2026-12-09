@@ -41,11 +41,11 @@
 //   e.mimicTongueAim { x, y }, e.mimicTail ("tongue" | "tail": what a grab used), e.mimicReach (tiles: how far a grab's
 //   lash, or she, is from its middle), e.mimicFx (its pools: beams, debris, scars,
 //   copies, bolts, blasts, marks, bursts), e.mimicStalk (the Stalker form's act, the Stalker's art reads it).
-import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
-import { THRALL_NEVER } from "./machine-thralls.js?v=r1206-1292b1c016c4";
-import { STALKER } from "./stalker.js?v=r1206-1292b1c016c4";
-import { MIMIC_ART, MIMIC_BODY, laySkeleton, headPt } from "./mimic-eye-body.js?v=r1206-1292b1c016c4";
-import { sunFrame, sunPools, clearSunPools, sunPoseDefaults } from "./sun-titan.js?v=r1206-1292b1c016c4"; // the Sun Titan form runs the Titan's own moves on its own pools
+import { hashSeed } from "./random.js?v=r1210-e2d88487a9fe";
+import { THRALL_NEVER } from "./machine-thralls.js?v=r1210-e2d88487a9fe";
+import { STALKER } from "./stalker.js?v=r1210-e2d88487a9fe";
+import { MIMIC_ART, MIMIC_BODY, laySkeleton, headPt } from "./mimic-eye-body.js?v=r1210-e2d88487a9fe";
+import { sunFrame, sunPools, clearSunPools, sunPoseDefaults } from "./sun-titan.js?v=r1210-e2d88487a9fe"; // the Sun Titan form runs the Titan's own moves on its own pools
 
 const TAU = Math.PI * 2;
 export const MIMIC_KIND = "mimicEye";
@@ -115,7 +115,7 @@ export const MIMIC = {
 // what it fights with in that form (ATTACK_MODULES ids, two or three of that beast's own); `size`: of that beast's own scale (a
 // copy a little smaller than the real thing); `extra`: pose fields its art needs set (the Triceratops's hostile coat). A row whose
 // `kind` the pack does not hold (a beast not merged yet), or whose moves are not all known, is never chosen (mimicFormsReady).
-// The Sun Titan's row (Tim, 2026-12-07): its Bite, Flame Lash and Pounce, run by sun-titan.js?v=r1206-1292b1c016c4's own code on the Mimic Eye's own
+// The Sun Titan's row (Tim, 2026-12-07): its Bite, Flame Lash and Pounce, run by sun-titan.js?v=r1210-e2d88487a9fe's own code on the Mimic Eye's own
 // e.sunFx pools (sunFrame ticks them while it holds the form; cleared when it leaves it, dies or reloads), drawn by the Titan's art.
 export const MIMIC_FORMS = {
   // the Stalker is no pack creature (stalker.ts): `own`, its moves are the Mimic Eye's copies of the Stalker's (MIMIC_ATTACKS mimicPounce,

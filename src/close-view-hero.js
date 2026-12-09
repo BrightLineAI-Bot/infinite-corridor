@@ -1,5 +1,6 @@
+import { sampleMoonbeamPose, MOONBEAM_SHOULDER_POSE } from './moonbeam-view.js?v=r1210-e2d88487a9fe';
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1206-1292b1c016c4';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1210-e2d88487a9fe';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -7,11 +8,11 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // her index buffer, so the draw stops short of them; cosmetics step 5).
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1206-1292b1c016c4';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1206-1292b1c016c4'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1206-1292b1c016c4'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1206-1292b1c016c4';
-import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1206-1292b1c016c4';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1210-e2d88487a9fe';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1210-e2d88487a9fe'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1210-e2d88487a9fe'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1210-e2d88487a9fe';
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1210-e2d88487a9fe';
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -490,6 +491,18 @@ function lungeStance(state,pose,k,scale=1){
   for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=side*10;anklePoint(state,left,target);for(let q=0;q<3;q++){data[o+q]=target[q];data[o+3+q]=g[foot*16+12+q]-target[q];}matrixQuat(data,o+6,g,foot*16);}
   pose[33*10+1]-=L.drop*scale*k;
   for(let side=0;side<2;side++){const left=side===0,o=side*10;target[0]=data[o];target[1]=data[o+1];target[2]=data[o+2]+(left?L.front:-L.back)*scale*k;solveLeg(state,pose,left,target,k,state.hammerLegSides[side]);}
+}
+const MOON_POSE={};
+const MOON_SHOULDER_KEYS=['side','up','forward','yaw','pitch','twist','lean'];
+function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion){
+ const P=sampleMoonbeamPose(action?.kind==='melee'?action.moonbeamMove:'slash1',profile==='moonphase'?'empowered':'base',action?.kind==='melee'?p:0,action?.moonbeamContact,MOON_POSE),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
+ // Blend the raised hand and grip frame together. A committed contact (carry=0) keeps
+ // the accepted pose exactly, including the already-approved medium-charge dash.
+ if(P.carry>0)for(const key of MOON_SHOULDER_KEYS)P[key]+=(MOONBEAM_SHOULDER_POSE[key]-P[key])*P.carry;
+ rotateY(pose,27,P.twist*m*body);rotateX(pose,24,P.lean*body);rotateX(pose,A.free,-.18*P.weight*body);build(asset,state,pose);
+ const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget,R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
+ t[0]=g[sh+12]+R*P.side*m;t[1]=g[sh+13]+R*P.up;t[2]=g[sh+14]+R*P.forward;
+ state.primaryGripResidual=solveArm(state,pose,A.left,t,P.yaw*m,P.pitch);state.clip=profile==='moonphase'?'derived-moonphase':'derived-moonbeam';state.clipTime=p;
 }
 function primaryPose(state,pose,profile,p,step=1){
   step=Number.isInteger(step)&&step>=1&&step<=3?step:1;
@@ -1828,6 +1841,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.standShare=speed<1.6?1-speed/1.6:0;if(state.standShare>0)standPose(asset,state,state.pose); // HERO_STAND: the idle stood up straight (the gait blend below fades it with the idle)
   if (speed > 0 && !knocked) { const walk = asset.clips.Walk || asset.clips.Idle, run = asset.clips.Run || walk; clipPose(asset, walk, phase * walk.duration, state.other); blend(state.pose, state.other, Math.min(1, speed / 1.6)); if (speed > 2.8) { loopPose(asset,run,phase,state.other,state.loop); blend(state.pose,state.other,smoothstep((speed-2.8)/1.2)); } }
   if(!knocked)alivePose(state.pose,idleSec,speed,input);
+  const moonHeld=(input.heldProfile==='moonbeam'||input.heldProfile==='moonphase')&&!knocked&&(!action?.kind||action.kind==='melee');
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
   const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
@@ -1836,7 +1850,8 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;
   const primaryStage=primaryAction?(primaryVisualStage(action)||(action.primaryMotion?{kind:'opaque'}:{kind:'legacy',step:1})):input.primaryCarryStage,
     carryProfile=primaryAction||heldPrimary,roles=cleaverHandRoles(input.handProfile??carryProfile,primaryStage);
-  if(carryProfile==='verge-cleaver'&&input.cleaverFrame){
+  if(moonHeld)moonbeamPose(asset,state,state.pose,input.heldProfile,action,p,input.reducedMotion);
+  else if(carryProfile==='verge-cleaver'&&input.cleaverFrame){
     choreographedCleaverPose(state,state.pose,input.cleaverFrame,input.reducedMotion);
     state.clipTime=p;
     state.primaryStep=primaryStage?.step||1;
@@ -1859,7 +1874,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   let sweepPosed=false;
   if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
-    if (kind === 'melee') { if (whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
+    if (kind === 'melee') { if (moonHeld || whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
     else if (kind === 'hit'&&!knocked) clip = asset.clips.RecieveHit; else if (kind === 'death') clip = asset.clips.Death; else if (kind === 'interact'&&profile!=='cache-pickup'&&!chestOpening&&!shovelDigging&&!placingStone) clip = asset.clips.PickUp;
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;

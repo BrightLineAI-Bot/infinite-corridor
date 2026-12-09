@@ -8,19 +8,19 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1206-1292b1c016c4"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1206-1292b1c016c4"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1206-1292b1c016c4";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1206-1292b1c016c4"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1206-1292b1c016c4";
-import { pairingMods } from "./spell-slots.js?v=r1206-1292b1c016c4";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1206-1292b1c016c4";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1206-1292b1c016c4";
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1206-1292b1c016c4"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1206-1292b1c016c4";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1206-1292b1c016c4"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1206-1292b1c016c4"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1206-1292b1c016c4"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1210-e2d88487a9fe"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1210-e2d88487a9fe"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1210-e2d88487a9fe";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1210-e2d88487a9fe"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1210-e2d88487a9fe";
+import { pairingMods } from "./spell-slots.js?v=r1210-e2d88487a9fe";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1210-e2d88487a9fe";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1210-e2d88487a9fe";
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1210-e2d88487a9fe"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1210-e2d88487a9fe";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1210-e2d88487a9fe"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1210-e2d88487a9fe"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1210-e2d88487a9fe"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -530,7 +530,7 @@ function awakenedToolText(item, sentence = false) {
 // The Bender's Gourd's awakening is its own too (benders-gourd.ts BENDERS_GOURD.crash): Tide Crash, run by its own press.
 const GOURD_AWAKE = Object.freeze({ name: "Tide Crash", text: `every ${BENDERS_GOURD.crash.every}rd fist is brought down by both hands, striking all within ${BENDERS_GOURD.crash.radius} tiles and leaving a tide pool that Soaks; Slipstream grows faster (+${Math.round(BENDERS_GOURD.slipstream.awakenedPer * 100)}% a stack)` });
 function awakenedMove(item) {
-  const key = weaponKey(item); if (key === "benders-gourd") return GOURD_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
+  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
 export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";

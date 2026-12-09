@@ -1,4 +1,4 @@
-import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
+import { hashSeed } from "./random.js?v=r1210-e2d88487a9fe";
 
 export const DUNGEON_CONTRACT_SCHEMA = "infinite-corridor-dungeon/1.0.0";
 export const DUNGEON_DISCOVERY_SCHEMA = 1;

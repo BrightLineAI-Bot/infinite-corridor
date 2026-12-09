@@ -1,4 +1,4 @@
-import { astralActorScale } from "./astral-worm.js?v=r1206-1292b1c016c4";
+import { astralActorScale } from "./astral-worm.js?v=r1210-e2d88487a9fe";
 // Isolated Astral Worm riding adapter. Numbers are provisional, not owner-specified balance.
 // No merged HP, damage interception, immunity, reward writes, timers or terrain assumptions.
 export const ASTRAL_MOUNT = Object.freeze({ version: 1, mountReach: 2.25, knockoffHpShare: .2, renderLift: .3, griffinLift: .45, poolLift: .18, flightLift: .8 });

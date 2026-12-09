@@ -17,10 +17,10 @@
 // in a hand that does not know what letters are (Tim, 2026-11-19): who wrote it is never said. All writing is original to the game. Pure rules: no DOM.
 // Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y } } (additive, created when the
 // trail begins; normalised by ensureSecondWayfarer, unknown fields kept).
-import { hashSeed } from "./random.js?v=r1206-1292b1c016c4";
-import { regionVersionOf } from "./lore.js?v=r1206-1292b1c016c4";
-import { threadIn, storyVersionOf } from "./threads.js?v=r1206-1292b1c016c4";
-import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.js?v=r1206-1292b1c016c4"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
+import { hashSeed } from "./random.js?v=r1210-e2d88487a9fe";
+import { regionVersionOf } from "./lore.js?v=r1210-e2d88487a9fe";
+import { threadIn, storyVersionOf } from "./threads.js?v=r1210-e2d88487a9fe";
+import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.js?v=r1210-e2d88487a9fe"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
 
 export const SECOND_WAYFARER = {
   storyVersion: 5,       // crossings pinned at this story version or later may hold the footprints (threads.ts STORY_BUDGET)

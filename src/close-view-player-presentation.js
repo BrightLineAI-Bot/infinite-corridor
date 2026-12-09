@@ -1,7 +1,7 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1206-1292b1c016c4';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1206-1292b1c016c4';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1206-1292b1c016c4'; // the whip's Close View clock (its cock, crack and follow-through shares)
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1210-e2d88487a9fe';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1210-e2d88487a9fe';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1210-e2d88487a9fe'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -13,6 +13,8 @@ const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // `grip`: 'one' one-handed, 'rifle' trigger hand plus a support hand under the barrel while
 // firing, 'pike' the existing two-handed polearm frame.
 export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
+  moonbeam: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
+  moonphase: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   melee: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   ascetic: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   atlas: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Atlas Stone (2026-12-03): nothing in hand, no mesh; the stone rolls behind her (atlas-stone.ts) // the Ascetic's Headdress (2026-11-30): nothing in hand, no mesh; listed so every primary has a held entry (the grip is the one an unlisted kind already got)

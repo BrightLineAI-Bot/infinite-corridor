@@ -11,12 +11,12 @@
 //
 // Body units are the standard view's (a tile times the actor's scale). monster-pack.ts reaches close-view.ts, which loads this module
 // before monster-pack.ts has finished loading, so its tables are read lazily (never at module load).
-import { DUELISTS } from "./duelists.js?v=r1206-1292b1c016c4";
+import { DUELISTS } from "./duelists.js?v=r1210-e2d88487a9fe";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, span, kick, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1206-1292b1c016c4";
-import { DUELIST_BODY } from "./close-view-beast-duelist-body.js?v=r1206-1292b1c016c4";
+} from "./close-view-beast-rig.js?v=r1210-e2d88487a9fe";
+import { DUELIST_BODY } from "./close-view-beast-duelist-body.js?v=r1210-e2d88487a9fe";
 
 // The Wayfarer's Close View height in tiles (close-view.ts: the imported hero is drawn 1.68 x .82 tall); the Gaunt stand 1.1 x that.
 export const WAYFARER_CV_HEIGHT = 1.68 * .82;

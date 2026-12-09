@@ -1,6 +1,6 @@
-import { enemyBodyRadius } from "./combat.js?v=r1206-1292b1c016c4";
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1206-1292b1c016c4";
-import { phaseShielded } from "./affixes.js?v=r1206-1292b1c016c4";
+import { enemyBodyRadius } from "./combat.js?v=r1210-e2d88487a9fe";
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1210-e2d88487a9fe";
+import { phaseShielded } from "./affixes.js?v=r1210-e2d88487a9fe";
 
 export const ACTOR_CONTACT = Object.freeze({ playerRadius: .26, step: .16, maxSteps: 256, epsilon: 1e-7 });
 // Solid dodges (Tim, 2026-11-25: "Dodge should not take you through enemies. Like Elden Ring, you can get boxed in and you
