@@ -15,15 +15,15 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1213 (this merge, #888); production serves `r1210-e2d88487a9fe` (Publish run 48260469341, succeeded 2026-12-09; exact artifact and live-site checks passed). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1213 (this merge, #888); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1213 | Claude | claude/moonphase-effects / #888 | Moon Phase effects, two-handed Moonbeam and charged thrust poses | Merged (#888); preview follows. |
-| 1212 | Claude | claude/moonphase-balance / #887 | Moon Phase balance: counter aims at the parried foe, reach counts body size, full charge refunds one use, Moonbeam and rapier damage up | Merged (#887); preview follows. |
-| 1211 | Claude | claude/moonphase-refine / #886 | Moon Phase refinements: golden hilt, natural left grip, re-keyed attacks, Guiding Moonlight | Merged (#886); preview follows. |
+| 1213 | Claude | claude/moonphase-effects / #888 | Moon Phase effects, two-handed Moonbeam and charged thrust poses | Published in `r1213-60cf654dfa75` on 2026-12-09 (Publish run 48312646721). |
+| 1212 | Claude | claude/moonphase-balance / #887 | Moon Phase balance: counter aims at the parried foe, reach counts body size, full charge refunds one use, Moonbeam and rapier damage up | Published in `r1213-60cf654dfa75` on 2026-12-09 (Publish run 48312646721). |
+| 1211 | Claude | claude/moonphase-refine / #886 | Moon Phase refinements: golden hilt, natural left grip, re-keyed attacks, Guiding Moonlight | Published in `r1213-60cf654dfa75` on 2026-12-09 (Publish run 48312646721). |
 | 1210 | Codex | codex/moonphase-buffer-direction | Preserve released buffered charge direction and exact resume | Published in `r1210-e2d88487a9fe` on 2026-12-09 (Publish run 48260469341). |
 | 1209 | Codex | codex/moonbeam-shoulder-blade | Empowered Moonbeam single edge, thicker spine, connected inlay and left-shoulder carry; preserve dash; slower chest-width rapier auger | Published in `r1210-e2d88487a9fe` on 2026-12-09 (Publish run 48260469341). |
 | 1208 | Codex | codex/moonbeam-left-handed | Moon Phase weapon name, Moonbeam empowered form, left-hand carry and mirrored attacks; preserve prototype items and resources | Published in `r1210-e2d88487a9fe` on 2026-12-09 (Publish run 48260469341). |
