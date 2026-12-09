@@ -2,13 +2,15 @@
 
 ## Unreleased
 
+- Release 1211: Moon Phase refinements (visuals only; rules, timings, damage, uses and saves unchanged). The rapier gets a golden swept hilt with pommel, knuckle bow, quillons and ricasso, a natural left-hand grip and an en garde idle; Moonbeam grows from the same golden hilt (the guard shows past the spine and under the edge), rests its spine on the left shoulder, and its wedge, spine and connected white inlay are reshaped. Every attack in both forms is re-keyed with anticipation, strike, follow-through and recovery, a left-foot lunge on thrusts and a whole-body turn on the spin; the counter stance and hold no longer flash a guard frame on taps. The Lattice passive Rephrase is now called Guiding Moonlight (internal id `rephrase`).
+
 - Release 1210: Moon Phase preserves the chosen direction of a charged dash released while queued behind an earlier attack, including exact resume.
 
 - Release 1209: give empowered Moonbeam a single cyan edge, thicker black spine, connected white inlay and left-shoulder carry. Preserve the dash; slow the full-charge auger and widen its Close View spiral to chest scale.
 
 - Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
 
-- Moonbeam: a Focus-led hybrid rapier with a persistent ten-attack Moon Phase, tiered mobile charges and counters, Rephrase light attacks, inherent Encumbered, a rare shrine/forge route, and an isolated Moonbeam Weapon Lab.
+- Release 1207: Moonbeam: a Focus-led hybrid rapier with a persistent ten-attack Moon Phase, tiered mobile charges and counters, Rephrase light attacks, inherent Encumbered, a rare shrine/forge route, and an isolated Moonbeam Weapon Lab.
 
 - Release 1206: Bender's Gourd, the waves as one body (Tim, 2026-12-08, after r1205: "the crests read as separate pieces floating around"). The ward is now one continuous wave of water round her: its wall rises smoothly into curling crests that roll over outward and flow into one another along the rim, with foam on the lips and all along the rim line; it rises as one, turns as one, then sinks and spreads back into the ground with no pieces flying off. The vortex's rim is the same kind of wave curling inward over the eye. When the vortex ends (at the clap or the auto-clap) it now falls in on itself as the palms close, spinning faster as it shrinks, and bursts out of the eye in a crown of crests as the palms meet. Standard View draws both as one connected body with a foam rim and attached lips. Drawing only.
 - Release 1205: Bender's Gourd, waves and hands (Tim, 2026-12-08, after r1204). The ward is now a hollow wall of water whose top edge is a turning ring of curling wave crests with foam claws at their lips (no more yellow spears): it surges up at the press, stands while the ward holds, then crashes down into a spreading ring of crests and fades; a perfect parry flashes its foam white and pale cyan instead of gold, in both views. The vortex keeps its bowl and spiral and gains crests travelling round its rim the way it turns. Tap fists are rebuilt as water (back of the hand, four finger rolls, foam knuckles, a thumb, a wrist flowing into the column, drips) and the one-two pair stands apart across the aim, staggered. The Tide Fist is about 2.8× a tap fist, drives in with a surge behind it and an impact splash, the slam angled down-forward. Echo hands (visual only): the first Echo's copy is a mirror hand from the other side, a second Echo's a fist punching down from above, both fainter. The clap's palms, Tide Crash and its pools (now with small rim crests) match. Slipstream has a readable wake: a ribbon of water with foam edges streaming back from behind her heels that widens and brightens with the stacks, small crest flicks, spray when she turns, and at the cap a bow wave at her feet and a turning ring of crests as the slip-through cue; it never covers her or her feet. No rules, numbers of play or save fields change.
@@ -1631,11 +1633,5 @@ The following summaries reconcile recent Git history into project records. They 
 - **Compatibility:** persisted Viewport state and migration coverage exist in the current suite.
 - **Verification evidence:** current tests cover hunt lifecycle, domain topology, and migration initialization. No historical Android validation is asserted.
 
-## Unreleased
-
-- Release 1209: give empowered Moonbeam a single cyan edge, thicker black spine, connected white inlay and left-shoulder carry. Preserve the dash; slow the full-charge auger and widen its Close View spiral to chest scale.
-
-- Release 1208: correct the weapon name to Moon Phase, call its empowered form Moonbeam, and carry both forms in the left hand like other primary swords. Preserve prototype saves and all combat rules.
-
-- Moonbeam: a Focus-led hybrid rapier with a persistent ten-attack Moon Phase, tiered mobile charges and counters, Rephrase light attacks, inherent Encumbered, a rare shrine/forge route, and an isolated Moonbeam Weapon Lab. follow-on prototype: Gate Revenant
+## Unreleased follow-on prototype: Gate Revenant
 - More frequent first-pinned encounters, increased player-scaled health/damage floors, actual1.5× player-base pursuit, passing rift wraiths, rapid fireball/lob bursts, sustained breath and finite stationary barrage. Predator-only; shelter and normal terrain retained. Isolated work, not published or assigned a release number.

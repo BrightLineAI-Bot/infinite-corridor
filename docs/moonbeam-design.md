@@ -1,6 +1,6 @@
 # Moon Phase weapon design manifest
 
-Status: owner-approved design implemented as the r1207 candidate on `codex/moonbeam-design`. Focused runtime, actual-Game, save, acquisition, geometry and release-consistency checks pass locally; build passes. The initial full local run was stopped after a Windows symlink-permission failure and while new registry cardinalities were corrected. The original r1207 and the r1208 naming/left-hand correction passed GitHub CI and full Preview. In-app r1208 movement comparisons prompted the r1209 single-edge, shoulder-carry and slower-auger refinement; 98 focused checks and the build pass, with its exact CI/Preview and new visual acceptance still open. This is not a publication or a physical-phone performance claim; `AGENTS.md` still governs release authority.
+Status: implemented and live. r1207 (rapier and Moonbeam), r1208 (Moon Phase naming, left hand), r1209 (single-edged wedge, shoulder carry, slower auger) and r1210 (buffered dash direction) passed GitHub CI and Preview; r1210 is the live release. The Moon Phase refinements (unreleased, visuals only) reshape both forms on one golden hilt, re-key every attack and rename the Lattice passive to Guiding Moonlight; they need their own CI, Preview and Tim's in-app review. This is not a physical-phone performance claim; `AGENTS.md` still governs release authority.
 
 ## Fixed identity and boundaries
 
@@ -70,9 +70,9 @@ Both forms allow the player to begin charging the **next** Moonbeam action while
 
 The buffered intent preserves its held/released phase, committed movement direction, target-aim fallback and selected tier across pause and exact reload. It must not replay the current action or duplicate a release after resume. Swapping away cancels the pending Moonbeam intent without spending meter or an empowered use, while the durable meter and uses continue to survive the swap. A buffered intent does not reserve the form in which it began charging: its form is resolved only when it is lawfully admitted after the current action completes and any earned full-action refund has been applied. Thus a completed full-charged last-use action refunds 0 → 2 before buffered admission and the buffered action remains empowered; a cancelled last-use full action earns no refund and cannot preserve Moonbeam. A refused or cancelled buffer grants no dodge, invulnerability, hit, meter or Rephrase copy.
 
-## Lattice passive: Rephrase
+## Lattice passive: Guiding Moonlight (internal id `rephrase`)
 
-**Rephrase** is the final passive name and supersedes the working names **Recycle** and **Post Phase**. UI, data and tests should use Rephrase; compatibility aliases are appropriate only if an implementation prototype has already persisted an older working name.
+**Guiding Moonlight** (Tim, 2026-12-09) is the player-visible name and supersedes **Rephrase**, which superseded the working names **Recycle** and **Post Phase**. The internal id stays `rephrase` and saves keep storing `field:rephrase`; only displayed text changes. Elsewhere in this manifest, Rephrase means this passive.
 
 Rephrase returns attenuated copies after the originating attack has travelled its outgoing distance. A returned copy is owned by its originating accepted Moonbeam action. It cannot recursively trigger Rephrase, add moon meter, spend another empowered use, or manufacture any other on-hit gauge credit.
 
@@ -104,6 +104,11 @@ Opening the shrine grants the base rare item exactly once and unlocks the recipe
 Any durable state is additive within save schema 14 and normalized through both fresh-save and migration paths. At minimum, the design anticipates a versioned Moonbeam record for meter, form, remaining uses, accepted-action ownership, full-action completion-receipt eligibility/already-applied state and any resume-critical phase data. Old saves must receive safe defaults. Unknown top-level and nested future fields must survive migration, import/export and exact resume. Malformed values must normalize conservatively without awarding meter, a transformation, extra uses or a refund.
 
 Pause, backgrounding, JSON round-trip and reload must preserve committed direction, accepted action, elapsed logical phase, already-credited enemies, projectile/return ownership, counter source and movement receipt where those values are still live. Resume must neither replay already-applied damage nor lose still-pending lawful damage. Death behavior, interrupted actions and cross-area/projectile restoration need an explicit implementation decision and tests before runtime work is called complete.
+
+## Settled owner decisions (Tim, 2026-12-09)
+
+- The awakening gate on the Moonbeam transformation is intended. There is no hint: discovering it is a surprise.
+- An overheld or cancelled Moonbeam charge consuming one use is intended.
 
 ## Pending design and balance decisions
 
@@ -143,5 +148,5 @@ No stage may be described as delivered solely because this manifest exists or be
 | Death and interruption | Test death, swap and every higher-priority interruption at each committed phase, including a pending counter, return and empowered-full completion receipt. Cancellation before full-sequence completion forfeits the two-use refund; completion applies one receipt once. No interruption, resume, enemy count, Echo, reflection or reordered follow-up may duplicate it. |
 | Buffs and scaling | Table-driven Magic-primary plus lesser Might/Finesse contribution, upgrade and buff ordering, caps and negative/malformed values; measured comparison against existing weapons before final tuning. |
 | Gathered Breath and Encumbered | Gathered Breath shortens every charge and the counter window, boosts only the base full counter/auger compensation, and adds no empowered-full damage. Every form's landed hits and successful pulls build existing Encumbered within its ordinary ownership/cap/resistance rules; whiffs do not. |
-| Geometry and ownership | Right-hand carry from front/rear, rapier and greatblade silhouettes, 80% black spine, white chevrons, proportionate hilt, wall impacts, piercing limits, counter-source identity and per-enemy repeat-credit ledger. |
+| Geometry and ownership | Left-hand carry from front/rear (rapier en garde, Moonbeam resting on the left shoulder), rapier and greatblade silhouettes on one golden hilt, 80% black spine, connected white inlay, proportionate hilt, wall impacts, piercing limits, counter-source identity and per-enemy repeat-credit ledger. |
 | Bounds and performance | Maximum concurrent enemies, projectiles, returned copies, repeated contacts and world queries asserted under dense combat. Measure desktop and physical-phone frame rate, frame pacing, thermals and touch-control clearance at supported quality tiers; include reduced motion and background/resume. |

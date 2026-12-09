@@ -1,4 +1,4 @@
-import { sampleMoonbeamPose, MOONBEAM_SHOULDER_POSE } from './moonbeam-view.ts';
+import { sampleMoonbeamPose } from './moonbeam-view.ts';
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
@@ -486,23 +486,34 @@ const PIKE_LUNGE = Object.freeze({ front: .17, back: .13, drop: .07, turn: -.5, 
 // so the butt trails past the hip instead of through the torso.
 const PIKE_CARRY = Object.freeze({ yaw: 1.40, pitch: 1.0, side: 0, height: -.36, forward: .40, hip: -.2 });
 // A lunge of weight k (0 leaves the pose alone): both soles stay flat on the ground, one ahead of the other.
-function lungeStance(state,pose,k,scale=1){
+function lungeStance(state,pose,k,scale=1,mirror=false){
   if(!(k>0))return;const L=PIKE_LUNGE,data=state.hammerLegData,g=state.global,target=state.primaryTarget;build(state.asset,state,pose);
   for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=side*10;anklePoint(state,left,target);for(let q=0;q<3;q++){data[o+q]=target[q];data[o+3+q]=g[foot*16+12+q]-target[q];}matrixQuat(data,o+6,g,foot*16);}
   pose[33*10+1]-=L.drop*scale*k;
-  for(let side=0;side<2;side++){const left=side===0,o=side*10;target[0]=data[o];target[1]=data[o+1];target[2]=data[o+2]+(left?L.front:-L.back)*scale*k;solveLeg(state,pose,left,target,k,state.hammerLegSides[side]);}
+  for(let side=0;side<2;side++){const left=side===0,o=side*10;target[0]=data[o];target[1]=data[o+1];target[2]=data[o+2]+(left!==mirror?L.front:-L.back)*scale*k;solveLeg(state,pose,left,target,k,state.hammerLegSides[side]);}
 }
 const MOON_POSE={};
-const MOON_SHOULDER_KEYS=['side','up','forward','yaw','pitch','twist','lean'];
-function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion){
- const P=sampleMoonbeamPose(action?.kind==='melee'?action.moonbeamMove:'slash1',profile==='moonphase'?'empowered':'base',action?.kind==='melee'?p:0,action?.moonbeamContact,MOON_POSE),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
- // Blend the raised hand and grip frame together. A committed contact (carry=0) keeps
- // the accepted pose exactly, including the already-approved medium-charge dash.
- if(P.carry>0)for(const key of MOON_SHOULDER_KEYS)P[key]+=(MOONBEAM_SHOULDER_POSE[key]-P[key])*P.carry;
- rotateY(pose,27,P.twist*m*body);rotateX(pose,24,P.lean*body);rotateX(pose,A.free,-.18*P.weight*body);build(asset,state,pose);
+// Moon Phase on the imported Wayfarer (moonbeam-view.ts sampleMoonbeamPose owns every channel). The grip frame is the
+// blade frame turned half a turn about the hand's knuckle axis, so the blade leaves the fist on the thumb and index side
+// and the pommel on the little-finger side, with the forearm behind it (never out of the back of the hand or the palm).
+function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0){
+ const walk=Math.max(0,Math.min(1,(Number(speed)||0)/1.6)),P=sampleMoonbeamPose(action?.kind==='melee'?action.moonbeamMove:'slash1',profile==='moonphase'?'empowered':'base',action?.kind==='melee'?p:0,action?.moonbeamContact,MOON_POSE,walk),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
+ if(P.spin&&!reducedMotion)state.sweepSpin=P.spin*m; // the whole body turns (as the Great Sweep's spin)
+ if(P.lunge>0&&walk<1)lungeStance(state,pose,P.lunge*(1-walk)*body,1,true);
+ rotateY(pose,27,-P.twist*m*body);rotateX(pose,24,P.lean*body); // twist + brings the sword shoulder forward
+ if(P.free){rotateX(pose,A.free,P.free*body);rotateZ(pose,A.free,-.35*P.free*m*body);rotateX(pose,A.freeElbow,-.5*P.free*body);}
+ build(asset,state,pose);
  const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget,R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
  t[0]=g[sh+12]+R*P.side*m;t[1]=g[sh+13]+R*P.up;t[2]=g[sh+14]+R*P.forward;
- state.primaryGripResidual=solveArm(state,pose,A.left,t,P.yaw*m,P.pitch);state.clip=profile==='moonphase'?'derived-moonphase':'derived-moonbeam';state.clipTime=p;
+ // Blade frame Ry(yaw-90deg)*Rz(pitch)*Rx(roll), then the grip's half turn about socket Y: socket -X runs up the blade.
+ const q=state.primaryScratch,h=(P.yaw*m-Math.PI/2)/2,hs=Math.sin(h),hc=Math.cos(h),ps=Math.sin(P.pitch/2),pc=Math.cos(P.pitch/2),rs=Math.sin(P.roll*m/2),rc=Math.cos(P.roll*m/2);
+ const ax=hs*ps,ay=hs*pc,az=hc*ps,aw=hc*pc,bx=aw*rs+ax*rc,by=ay*rc+az*rs,bz=az*rc-ay*rs,bw=aw*rc-ax*rs;
+ q[20]=-bz;q[21]=bw;q[22]=bx;q[23]=-by;
+ let r=solveArmFrame(state,pose,A.left,t);
+ if(r>2e-3){ // past full reach: draw the point back along the shoulder line by the miss, so the grip lands on it
+  const dx=t[0]-g[sh+12],dy=t[1]-g[sh+13],dz=t[2]-g[sh+14],k=Math.max(0,1-r/(Math.hypot(dx,dy,dz)||1));
+  t[0]=g[sh+12]+dx*k;t[1]=g[sh+13]+dy*k;t[2]=g[sh+14]+dz*k;r=solveArmFrame(state,pose,A.left,t);}
+ state.primaryGripResidual=r;state.clip=profile==='moonphase'?'derived-moonphase':'derived-moonbeam';state.clipTime=p;
 }
 function primaryPose(state,pose,profile,p,step=1){
   step=Number.isInteger(step)&&step>=1&&step<=3?step:1;
@@ -1850,7 +1861,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;
   const primaryStage=primaryAction?(primaryVisualStage(action)||(action.primaryMotion?{kind:'opaque'}:{kind:'legacy',step:1})):input.primaryCarryStage,
     carryProfile=primaryAction||heldPrimary,roles=cleaverHandRoles(input.handProfile??carryProfile,primaryStage);
-  if(moonHeld)moonbeamPose(asset,state,state.pose,input.heldProfile,action,p,input.reducedMotion);
+  if(moonHeld)moonbeamPose(asset,state,state.pose,input.heldProfile,action,p,input.reducedMotion,speed);
   else if(carryProfile==='verge-cleaver'&&input.cleaverFrame){
     choreographedCleaverPose(state,state.pose,input.cleaverFrame,input.reducedMotion);
     state.clipTime=p;
