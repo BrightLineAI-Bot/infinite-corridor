@@ -155,12 +155,12 @@ test('a find scent is never hidden by a flavour line: the Nunchaku, Gourd and Mo
 });
 
 // ---------------------------------------------------------------- 5. the Infinite III gifts
-test('the Infinite III gift notice survives loadArea\'s find scents: shown, queued and written in the Journal', () => {
+test('the Infinite III gift notice survives loadArea\'s find scents: shown and written in the Journal', () => {
   const s: any = freshSave(); s.seed = 'GIFT-SCENT'; startJourney(s, {}); const save: any = migrateSave(structuredClone(s)); save.perception.aperture = 3255;
   for (const { flag } of BRAWLER_GEAR) delete save.worldFlags[flag];
   const f = chooseWhipFind(save); Object.assign(save.session, { area: 'overworld', rx: f.rx - 1, ry: f.ry }); save.message = '';
   const g: any = new Game(save, 0); assert.ok(whipScent(save, f.rx - 1, f.ry), 'a scent is due where the journey resumes');
-  assert.match(g.message, /In your pack: Iron Fists, Hammerfall, Great Sweep/); assert.match(g.glyphNotice, /In your pack: Iron Fists/);
+  assert.match(g.message, /In your pack: Iron Fists, Hammerfall, Great Sweep/);
   assert.ok(save.narrative.journal.some((j: any) => j.recordId === 'gift:brawler-gear' && /Iron Fists/.test(j.text)), 'a Journal line');
   g.update(DT, { state: { x: 0, y: 0 }, consume: () => false, held: () => false }, 16);
   assert.match(g.message, /In your pack: Iron Fists/, 'still shown after the first frame');

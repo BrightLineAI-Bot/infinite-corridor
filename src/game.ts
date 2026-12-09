@@ -10801,12 +10801,12 @@ export class Game {
   }
   forgeGreatbow() { const r = forgeGreatbow(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeMoonbeam() { const r = forgeMoonbeam(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
-  // The load's one-time gifts (the constructor's [journal id, text] pairs): a Journal line each, shown now and queued as a notice
-  // (glyphNotice, shown on the next frame) so nothing laid or told in loadArea hides them; a notice already queued follows them.
+  // The load's one-time gifts (the constructor's [journal id, text] pairs): a Journal line each, and shown after loadArea, ahead of
+  // whatever it said, so neither hides the other. Not queued as a glyphNotice: that would cover what the player's first moments say.
   tellGifts(gifts) {
-    const text = gifts.map((q) => q[1]).join(" "), queued = this.glyphNotice;
+    const text = gifts.map((q) => q[1]).join(" ");
     for (const [id, line] of gifts) if (this.save.narrative?.journal) journalOnce(this.save, id, line, "Gifts");
-    this.message = text; this.glyphNotice = queued && queued !== text ? `${text} ${queued}` : text;
+    this.message = this.message && this.message !== text ? `${text} ${this.message}` : text; // ahead of what loadArea said (a scent, a thread's hook), which follows it; not queued: a queued notice would cover the first moments' lines
   }
   // The one-time Moon Phase gift (moonbeam-find.ts giftMoonPhase): main.ts calls this once after a production journey's Game is
   // made; the Proving Ground never does. The gift's line is shown, and again after the first frame (as the Orrery's re-gift is),
