@@ -223,6 +223,7 @@ export const STORY_OWN = Object.freeze({
   "utility:tidemantle": "already a quest today",
   "passive:bell-toll": "the Seven Bells, unchanged (lore.ts ARCANA_UNLOCKS)",
   "passive:lamplight": "the Lamplighter's Round, unchanged (lore.ts ARCANA_UNLOCKS)",
+  "passive:found-you": "the Hiders of Pinfold Lane, its own route in either mode (lore.ts ARCANA_UNLOCKS, 2026-12-09)",
 });
 export const STORY_WITHHELD = Object.freeze([...QUEST_IDS.map((id) => QUESTS[id].ability), ...Object.values(THREAD_REWARDS).map((r) => r.ability), ...SEEDED_IDS, ...VISCERA_IDS]);
 export const STORY_ROUTE_OF = Object.freeze(Object.fromEntries(STORY_WITHHELD.map((id) => [id, QUEST_FOR[id] ? "b" : VISCERA_SHOP.forms[id] ? "V" : "d"])));

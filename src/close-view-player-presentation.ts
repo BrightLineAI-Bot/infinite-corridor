@@ -14,6 +14,8 @@ const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // firing, 'pike' the existing two-handed polearm frame.
 export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   moonbeam: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
+  greatbow: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Greatbow (2026-12-09): in the displayed left hand, the right draws (greatbow-view.ts)
+  'greatbow-drawn': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   moonphase: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   melee: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   ascetic: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),

@@ -1,4 +1,5 @@
 import { ensureMoonbeam } from "./items.ts";
+import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
 import { RECOVERY_CONTEXT } from './proving-ground-recovery.ts';
@@ -113,6 +114,7 @@ export const LABORATORIES = [
   { id: "combat", label: "Monster & Elite Combat Arena", status: "implemented", description: "Pick an environment and a creature, then press Start test." },
   { id: "combat-assets", label: "Combat Asset Lab", status: "implemented", description: "Close View production gallery for representative weapons, tools, spells, and monster forms in a generated interior." },
   { id: "moonbeam", label: "Moon Phase Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moonbeam, counter and Guiding Moonlight scenarios using production controls." },
+  { id: "greatbow", label: "Greatbow Weapon Lab", status: "implemented", description: "Isolated volleys, the marking arrow, rain of arrows, the full draw's great arrows with their burning trail, the awakened spirals and Predator's Eye, using production controls." },
   { id: "creature-assets", label: "Creature Asset Lab", status: "implemented", description: "Close View production roster, Foundry morphology, and decorated-variant witnesses in generated interior geometry." },
   { id: "triceratops-recovery", label: "Triceratops Recovery Lab", status: "implemented", description: "Scratch capture dispositions, riding injury, and Beast Hotel recovery for the Triceratops." },
   { id: "wayglass", label: "Wayglass, Checkpoint & Compass Lab", status: "implemented", description: "Production navigation, recovery, migration, Atlas, and dual-arrow fixtures." },
@@ -147,6 +149,13 @@ const FORGE = [{ id: "sandbox", label: "Sandbox: every glyph, empty sockets" }, 
 const UNDERLANDS = [...LAYOUTS.map((id) => ({ id: `layout-${id}`, label: `${id[0].toUpperCase()}${id.slice(1)} layout` })), ...Object.entries(UNDER_THEMES).map(([id, t]) => ({ id: `theme-${id}`, label: `${t.name || id} environment` })), { id: "relay-node", label: "Relay node, guardian defeated" }];
 const DEEP = [{id:"legacy-v1",label:"Legacy v1 Threefold expedition"},...DEEP_ARCHETYPE_IDS.map((id) => ({ id, label: `${id[0].toUpperCase()}${id.slice(1)} deep expedition` }))];
 const CREATURES = [...Object.keys(CREATURE_FORMS).filter(id=>!MONSTER_PACK[id]?.prototypeOnly||MONSTER_PACK[id]?.adventureKin||MONSTER_PACK[id]?.duelistKin /* the adventure creatures (and the Gaunt) can be tried here */), ...Object.keys(ELITE_DEFINITIONS).filter((id)=>!Object.hasOwn(CREATURE_FORMS,id)),...Object.keys(MELEE_PATTERNS).map(id=>`pattern-${id}`),"pattern-elite-combination","pattern-wall-interruption","pattern-multiple-attackers",...PACK_KINDS.map(id=>`pack-boss-${id}`)].map((id)=>({id,label:id.replace(/([A-Z])/g," $1").replaceAll('-',' ').replace(/^./,c=>c.toUpperCase())}));
+// The Greatbow's lab (greatbow.ts): a line of practice foes down the lane (`pack` of them, spread across it) so volleys, the
+// rain and the great arrows' trail and fire have something to strike; the second scenario awakened, the third with Predator's Eye.
+const GREATBOW_ASSETS = [
+  { id: "greatbow-draw", label: "Greatbow · volley and the three draws", primary: "Greatbow", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", pack: 3, echoPrimary: true },
+  { id: "greatbow-awakened", label: "Greatbow · awakened spiral volley", primary: "Greatbow", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", pack: 3, awakened: true, echoPrimary: true },
+  { id: "greatbow-predator", label: "Greatbow · Hunter's Mark and Predator's Eye", primary: "Greatbow", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", pack: 5, passive: "predators-eye", echoPrimary: true },
+];
 const MOONBEAM_ASSETS = [
   { id: "moonbeam-rapier", label: "Moon Phase · rapier and charge tiers", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "rapier", echoPrimary: true },
   { id: "moonbeam-transform", label: "Moon Phase · full moon transformation", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "transform", echoPrimary: true },
@@ -207,7 +216,7 @@ const MAGIC=[...Object.keys(APERTURE_SKILLS).flatMap(id=>Array.from({length:APER
 const SIMPLE={performance:["overworld-baseline","overworld-stress","dungeon-baseline","projectile-stress"],recovery:["natural-lantern-leap-reload","quest-token-recovery","active-rest-point","active-wayglass","overworld-death","dungeon-death","serialized","legacy-migration","corrupted-state"],scenes:["idle","exceptional-arrival","deep-resolution","relay-transformation","aperture-ritual","interrupted"],records:["dense-atlas","all-symbols","navigation-symbols","death-marker","dungeon-map","journal-features","bestiary-groups","elite-vocabulary","creature-image","place-records"]};
 
 export function scenariosForLab(lab) {
-  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }];
+  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB];
   if (lab === "shelters") return SHELTERS;
   if (lab === "ordinary-dungeon") return ORDINARY;
   if (lab === "forge") return FORGE;
@@ -217,6 +226,7 @@ export function scenariosForLab(lab) {
   if (lab === "landscape") return LANDSCAPE_SCENARIOS;
   if (lab === "combat") return CREATURES;
   if (lab === "moonbeam") return MOONBEAM_ASSETS;
+  if (lab === "greatbow") return GREATBOW_ASSETS;
   if (lab === "combat-assets") return COMBAT_ASSETS;
   if (lab === "creature-assets") return CREATURE_ASSETS;
   if (lab === "triceratops-recovery") return TRICERATOPS_RECOVERY;
@@ -666,6 +676,7 @@ export function restoreRoomRoutingFixture(fixture, snapshot, now = 0) {
 
 function combatAssetGear(slot, name) {
   if (slot === "primary") {
+    if (name === "Greatbow") return normalizeItemUpgrade(normalizeSockets({ id: "primary-greatbow", name, slot, power: 12, property: "heft", tier: "relic", affixes: [] }));
     const id = name === "Moon Phase" ? "primary-moonbeam" : name === "Salvage Blade" ? "salvage-blade" : name === "Cinder Pike" ? "primary-cinder-pike" : name === "Iron Fists" ? "primary-iron-fists" : "primary-verge-cleaver";
     return normalizeItemUpgrade(normalizeSockets({ id, name, slot, power: 12, property: name === "Iron Fists" ? "brawler" : "impact", tier: "relic", affixes: [] }));
   }
@@ -684,11 +695,12 @@ function assetLane(game) {
 // A generated Close View room is retained byte-for-byte. This only chooses two already-clear, same-height points in it,
 // then equips and spawns through the production item/spell/enemy paths so the gallery exercises the real combat assets.
 function combatAssetFixture(scenario, seed, now, moonbeamLab = false) {
-  const candidates = moonbeamLab ? MOONBEAM_ASSETS : COMBAT_ASSETS;
+  const bowLab = moonbeamLab === "greatbow", candidates = bowLab ? GREATBOW_ASSETS : moonbeamLab ? MOONBEAM_ASSETS : COMBAT_ASSETS;
   const spec = candidates.find((q) => q.id === scenario) || candidates[0], fixture = closeViewFixture("grand-hall", seed, now), { game, save } = fixture, map = game.map;
   const placement=assetLane(game);
   save.equipment.primary = combatAssetGear("primary", spec.primary);
   if (spec.moonbeam) { const M = ensureMoonbeam(save); M.gauge = spec.moonbeam === "transform" ? 100 : 0; M.uses = spec.moonbeam === "great" ? 10 : 0; save.equipment.primary.property = "lunar"; save.equipment.primary.awakened = { resonance: "afterimage" }; }
+  if (spec.awakened) save.equipment.primary.awakened = { resonance: "afterimage" };
   if (spec.echoPrimary) { save.equipment.primary.glyphs[0] = "echo"; save.glyphCodex.glyphs.echo = true; }
   save.equipment.secondary = combatAssetGear("secondary", spec.tool);
   save.perception.aperture = APERTURE_BANDS[13].threshold;
@@ -717,7 +729,12 @@ function combatAssetFixture(scenario, seed, now, moonbeamLab = false) {
   Object.assign(game.player, { x: placement.player.x, y: placement.player.y, facing: placement.dx < 0 ? "left" : placement.dx > 0 ? "right" : placement.dy < 0 ? "up" : "down" });
   save.lastAim = { x: placement.dx, y: placement.dy };
   game.enemies = [game.createEnemyFromSpawn({ id: `proving:combat-assets:${spec.id}`, kind: spec.foe, x: placement.foe.x, y: placement.foe.y }, "dungeon")];
-  if (spec.echoPrimary || spec.castInspection) Object.assign(game.enemies[0], { hp: 5000, maxHp: 5000, passiveBehavior: 'practice' });
+  // A pack: more of the same foe beside the first, across the lane (the lane is clear one tile either side of it), then behind.
+  for (let i = 1; i < (spec.pack || 1); i++) { const across = i % 2 ? 1 : -1, row = Math.ceil(i / 2), side = row <= 1 ? across * .9 : across * .6, back = row <= 1 ? 0 : 1.2;
+    game.enemies.push(game.createEnemyFromSpawn({ id: `proving:combat-assets:${spec.id}:${i}`, kind: spec.foe, x: placement.foe.x - placement.dy * side + placement.dx * back, y: placement.foe.y + placement.dx * side + placement.dy * back }, "dungeon")); }
+  // The Greatbow aims only at hostile foes (a practice foe is passive), so its lab keeps them hostile but still and harmless.
+  if (bowLab) for (const e of game.enemies) Object.assign(e, { hp: 5000, maxHp: 5000, damage: 0, cooldown: 99, meleePatterns: [], speedMultiplier: 1e-6 });
+  else if (spec.echoPrimary || spec.castInspection) for (const e of game.enemies) Object.assign(e, { hp: 5000, maxHp: 5000, passiveBehavior: 'practice' });
   game.projectiles = []; game.effects = []; game.eliteHazards = [];
   game.message = `${spec.label}. Attack, Tool, Slot B and Slot C use production controls; Pause freezes the inspection.`;
   if (spec.echoPrimary) game.message = `${spec.label}. Attack uses the real Echo glyph and its 250 ms repeat. The durable practice foe stays still and harmless; movement, attacks and Pause remain production controls.`;
@@ -725,7 +742,7 @@ function combatAssetFixture(scenario, seed, now, moonbeamLab = false) {
   game.sync();
   const tool = rangedWeapon(save.equipment.secondary), spell = SPELLS[spec.spell];
   const form = tool?.brawlerTool === "great-sweep" && fieldOn(save, "nanoknives") ? "mirage-of-blades" : tool?.brawlerTool === "hammerfall" && fieldOn(save, "corridor-golem") ? "hammerfall+corridor-golem" : tool?.name === "Blunderbuss" && fieldOn(save, "arc-wave") ? "blunderbuss+arc-wave" : tool?.brawlerTool || (tool?.orrery ? "aether-orrery" : tool?.path || null);
-  return { ...fixture, lab: moonbeamLab ? "moonbeam" : "combat-assets", scenario: spec.id, label: spec.label, primary: placement.player,
+  return { ...fixture, lab: bowLab ? "greatbow" : moonbeamLab ? "moonbeam" : "combat-assets", scenario: spec.id, label: spec.label, primary: placement.player,
     diagnostics: { resolved: { primary: { name: save.equipment.primary.name, ...primaryProfile(save.equipment.primary) }, tool: { name: save.equipment.secondary.name, profile: tool?.name || null, path: tool?.path || null, form }, spell: { id: spell.id, name: spell.name }, foe: { kind: game.enemies[0].kind, id: game.enemies[0].id } }, placement: { player: { x: placement.player.x, y: placement.player.y, elev: placement.player.elev || 0 }, foe: { x: placement.foe.x, y: placement.foe.y, elev: placement.foe.elev || 0 }, unobstructedTiles: 5 } } };
 }
 
@@ -968,6 +985,30 @@ function testTileFixture(now) {
   stampTestTile(game.map); game.enemies = []; Object.assign(game.player, TEST_TILE.start); game.sync();
   return { lab: "test-tile", scenario: "standard", label: "Standard test tile", seed: TEST_TILE.seed, variant: 0, save, game, testTile: true, production: true };
 }
+// The Relic Hunter (relic-hunter.ts; Tim, 2026-12-09), tried on scratch ground: the spider is given at a level on the copy, and a
+// few relic and site objects are laid round the Wayfarer (a fallen star, a moonlit shrine, a chest; in the dungeon a Pentagon
+// relic, disturbed earth and a reliquary beside the floor's own chests), so it hops down, walks beside her and offers a hunt.
+// Nothing is written anywhere but the scratch save in memory.
+export const RELIC_HUNTER_LAB = Object.freeze([
+  { id: "relic-hunter", label: "Relic Hunter · level 1, open ground", level: 1 },
+  { id: "relic-hunter-max", label: "Relic Hunter · full level, a hunt locked", level: RELIC_HUNTER.levels.length, lock: true },
+  { id: "relic-hunter-dungeon", label: "Relic Hunter · in a dungeon", level: 3, dungeon: true },
+]);
+function relicHunterFixture(scenario, seed, now) {
+  const spec = RELIC_HUNTER_LAB.find((q) => q.id === scenario) || RELIC_HUNTER_LAB[0];
+  const base = spec.dungeon ? ordinaryFixture("hollow", seed, 0, now) : testTileFixture(now), { save, game } = base;
+  const R = ensureRelicHunt(save), sp = R.spider; sp.owned = true; sp.out = true; sp.perched = true; sp.xp = RELIC_HUNTER.levels[spec.level - 1].xp; sp.level = hunterLevel(sp.xp);
+  const p = game.player, W = game.map.width || 32, H = game.map.height || Math.floor(game.map.tiles.length / W), used = new Set((game.map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`));
+  const open = game.map.tiles.filter((t) => t && !t.blocked && !t.structure && !t.environment && !(t.elev > 0) && t.x > 1 && t.y > 1 && t.x < W - 2 && t.y < H - 2 && !used.has(`${t.x},${t.y}`)).map((t) => ({ t, d: Math.hypot(t.x - p.x, t.y - p.y), a: Math.atan2(t.y - p.y, t.x - p.x) }));
+  const near = (lo, hi, a) => open.filter((q) => q.d >= lo && q.d <= hi).sort((x, y) => Math.abs(Math.atan2(Math.sin(x.a - a), Math.cos(x.a - a))) - Math.abs(Math.atan2(Math.sin(y.a - a), Math.cos(y.a - a))) || x.d - y.d)[0]?.t;
+  const lay = (o, lo, hi, a) => { const t = near(lo, hi, a); if (!t) return null; used.add(`${t.x},${t.y}`); open.splice(open.findIndex((q) => q.t === t), 1); const out = { ...o, x: t.x, y: t.y }; game.map.objects.push(out); return out; };
+  const laid = spec.dungeon
+    ? [lay({ id: "lab-relic:pent", kind: "pentRelic", relic: 0, name: "A relic of the Fivefold Court", state: "waiting", actions: ["read"], lore: "A lab relic." }, 5, 9, 0), lay({ id: "lab-relic:dig", kind: "digSpot", name: "Disturbed earth", state: "buried", actions: ["dig"] }, 4, 8, Math.PI), lay({ id: "lab-relic:reliquary", kind: "reliquary", site: "lab", name: "Reliquary", state: "closed", actions: ["open"] }, 7, 11, Math.PI / 2)]
+    : [lay({ id: "lab-relic:star", kind: "fallenStar", tier: 0, name: "A fallen star", state: "closed", actions: ["open"], actionLabels: { open: "Look" } }, 6, 9, 0), lay({ id: "lab-relic:shrine", kind: "moonbeamShrine", name: "Moon Phase shrine", state: "closed", actions: ["open"] }, 7, 11, Math.PI), lay({ id: "lab-relic:chest", kind: "chest", name: "A lab chest", state: "closed", actions: ["open"] }, 3, 5, Math.PI / 2)];
+  if (spec.lock && laid[1]) sp.lock = { id: `${game.areaStateId()}|${laid[1].id}`, src: "object", area: game.areaStateId(), object: laid[1].id, name: laid[1].name, cls: "relic" };
+  game.relicHunt = null; game.sync();
+  return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, relicHunter: { level: sp.level, laid: laid.filter(Boolean).map((o) => ({ id: o.id, kind: o.kind, x: o.x, y: o.y })) } };
+}
 // Progression Phase 5 (docs/progression-design.md 4A.4): the Training Yard. A scratch copy of the handed-over journey (the
 // Wayfarer's own kit: level, gear, slots, Echoes, passives) stands on the Standard Test Tile with practice dummies and the foes
 // the ability's setup names (training-yard.ts). Only an owned ability is lent (readied in its slot, notch or hand), on the copy;
@@ -1194,9 +1235,10 @@ export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVIN
   if(lab===RECOVERY_CONTEXT.lab&&scenario===RECOVERY_CONTEXT.scenario)return naturalLanternRecoveryFixture(now);
   if(lab==="recovery"&&scenario==="quest-token-recovery")return questTokenRecoveryFixture(cleanSeed,now);
   if(lab==="shelters")return shelterFixture(scenario,cleanSeed,now);
-  if(lab==="test-tile")return testTileFixture(now);
+  if(lab==="test-tile")return RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):testTileFixture(now);
   if(lab==="close-view")return closeViewFixture(scenario,cleanSeed,now);
   if(lab==="moonbeam")return combatAssetFixture(scenario,cleanSeed,now,true);
+  if(lab==="greatbow")return combatAssetFixture(scenario,cleanSeed,now,"greatbow");
   if(lab==="combat-assets")return combatAssetFixture(scenario,cleanSeed,now);
   if(lab==="creature-assets")return creatureAssetFixture(scenario,cleanSeed,now);
   if(lab==="triceratops-recovery")return triceratopsLab(TRICERATOPS_RECOVERY.find(q=>q.id===scenario)||TRICERATOPS_RECOVERY[0],cleanSeed,now);
@@ -1243,7 +1285,7 @@ export function teleportTargets(fixture) {
     targets.push({ id: "room-clearance", label: "Room clearance approach", ...fixture.roomPadding.approach });
   }
   if(fixture.lab==="close-view"&&fixture.scenario==="terrain-dig-return"&&fixture.diagnostics?.traversal?.found)targets.push({id:"excavation-ramp",label:"Excavation ramp",x:fixture.diagnostics.traversal.origin.x,y:fixture.diagnostics.traversal.origin.y});
-  if(["combat-assets","creature-assets","moonbeam"].includes(fixture.lab)&&fixture.diagnostics?.placement?.player)targets.push({id:"gallery-start",label:"Gallery start",x:fixture.diagnostics.placement.player.x,y:fixture.diagnostics.placement.player.y});
+  if(["combat-assets","creature-assets","moonbeam","greatbow"].includes(fixture.lab)&&fixture.diagnostics?.placement?.player)targets.push({id:"gallery-start",label:"Gallery start",x:fixture.diagnostics.placement.player.x,y:fixture.diagnostics.placement.player.y});
   if(map.entry)targets.push({id:"entry",label:"Entrance",x:map.entry.x,y:map.entry.y});
   const foe=fixture.lab==="combat"&&fixture.game.enemies?.find(e=>!e.dead&&!e.ambient),near=foe&&map.tiles.find(t=>!t.blocked&&!t.environment&&!["canyon","river","dungeonWater","bridge"].includes(t.kind)&&Math.hypot(t.x-foe.x,t.y-foe.y)>=3&&Math.hypot(t.x-foe.x,t.y-foe.y)<=4.5);
   if(near)targets.push({id:"near-combatant",label:"Near the combatants",x:near.x,y:near.y});

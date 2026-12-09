@@ -15,12 +15,15 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1214 (this merge, #889); production serves `r1210-e2d88487a9fe` (Publish run 48260469341, succeeded 2026-12-09; exact artifact and live-site checks passed). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1217 (this merge, #892); production serves `r1210-e2d88487a9fe` (Publish run 48260469341, succeeded 2026-12-09; exact artifact and live-site checks passed). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1217 | Claude | claude/relic-hunter / #892 | Relic leads and the Relic Hunter, a clockwork spider companion | Merged (#892); preview follows. |
+| 1216 | Claude | claude/daily-narrative-1209 / #891 | The Hiders of Pinfold Lane: a short optional far thread and the Found You passive | Merged (#891); preview follows. |
+| 1215 | Claude | claude/greatbow / #890 | Greatbow: a new Might and Finesse weapon with Hunter's Mark, arrow rain, fire trail, Spiral Volley and Predator's Eye | Merged (#890); preview follows. |
 | 1214 | Claude | claude/moonphase-gift / #889 | Every journey receives a free Moon Phase, once | Merged (#889); preview follows. |
 | 1213 | Claude | claude/moonphase-effects / #888 | Moon Phase effects, two-handed Moonbeam and charged thrust poses | Merged (#888); preview follows. |
 | 1212 | Claude | claude/moonphase-balance / #887 | Moon Phase balance: counter aims at the parried foe, reach counts body size, full charge refunds one use, Moonbeam and rapier damage up | Merged (#887); preview follows. |

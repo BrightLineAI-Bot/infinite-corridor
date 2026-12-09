@@ -243,6 +243,7 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "sky-hammer": "spell-damage", // the Sky Crash's light spears, novas and Starfall wave (game.ts hammerMagicPower)
   "secondary-storm-winder": "spell-damage", // the Storm Winder's portals (game.ts winderPower)
   "moonbeam": "own", // its accepted magic-primary power snapshot
+  "greatbow": "own", // the Greatbow: volleys, the marking arrow, rain, great arrows, fire and bleeds (greatbow.ts; game.ts greatbowPower)
   "benders-gourd": "own", // the Bender's Gourd: fists, Tide Fist, vortex ticks, clap, Tide Crash (game.ts gourdPower: meleePower, armor attack damage)
   "secondary-cloudfront": "spell-damage", // the Cloudfront's bolts, chains, puddles, pops and wave (game.ts cloudPower)
 });
