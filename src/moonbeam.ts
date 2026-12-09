@@ -9,18 +9,21 @@ export const MOONBEAM = Object.freeze({
   breath: Object.freeze({ perSavedFraction: 1, cap: 2 }),
   encumber: Object.freeze({ pullShare: .15 }),
   contact: Object.freeze({ rapier: .06, great: .18, counter: .1, flurry: .08, auger: .18, crossed: .16 }),
-  tap: Object.freeze({ cadence: .28, reach: 1.65, shares: Object.freeze([.8, .8, 1.1]), width: .65, arc: 120, thrustWidth: .3 }),
-  light: Object.freeze({ shares: Object.freeze([.55, .55, .7]), gap: .09, step: 1.2, reach: 1.8, invulnerability: .11 }),
-  medium: Object.freeze({ share: 1.8, dash: 2.1, speed: 10, width: .55 }),
+  tap: Object.freeze({ cadence: .28, reach: 1.65, shares: Object.freeze([.9, .9, 1.23]), width: .65, arc: 120, thrustWidth: .3 }),
+  light: Object.freeze({ shares: Object.freeze([.6, .6, .75]), gap: .09, step: 1.2, reach: 1.8, invulnerability: .11 }),
+  medium: Object.freeze({ share: 1.98, dash: 2.1, speed: 10, width: .55 }),
   stance: Object.freeze({ radius: 3.5, pull: 1.5, maxPull: 8, hug: .8 }),
-  counter: Object.freeze({ share: 2.2, beamShare: 1.3, reach: 9, evade: 1, swordShare: .25, stun: .6, resistantStunShare: .25 }),
-  auger: Object.freeze({ share: 2, speed: 2.5, range: 7, width: .45, rephraseRange: 10, turn: 2.4, seek: 5, repeat: 1.5, rehit: .3 }),
-  great: Object.freeze({ cadence: .6, reach: 2.2, share: 1.35, arc: 150, waveShare: .75, waveSpeed: 7, waveRange: 7, width: .85,
-    blastRadius: 1.5, blastShare: .55, lightShare: 1.1, mediumTick: .2, mediumTickShare: .12,
-    mediumShare: 2, dash: 4.5, speed: 12, endpointShare: 1.2, pull: 2, spin: .65, spinTick: .16, spinShare: .35,
-    spinDirections: 4, spinWaveShare: .18, crossGap: .12, crossVerticalWidth: .22, crossHorizontalWidth: .85, fullRefund: 2 }),
+  counter: Object.freeze({ share: 2.42, beamShare: 1.43, reach: 9, evade: 1, swordShare: .25, stun: .6, resistantStunShare: .25 }),
+  auger: Object.freeze({ share: 2.2, speed: 2.5, range: 7, width: .45, rephraseRange: 10, turn: 2.4, seek: 5, repeat: 1.5, rehit: .3 }),
+  great: Object.freeze({ cadence: .6, reach: 2.2, share: 2.6, arc: 150, waveShare: .75, waveSpeed: 7, waveRange: 7, width: .85,
+    blastRadius: 1.5, blastShare: .55, lightShare: 1.5, mediumTick: .2, mediumTickShare: .2,
+    mediumShare: 4.3, dash: 4.5, speed: 12, endpointShare: 2.6, pull: 2, spin: .65, spinTick: .16, spinShare: .55,
+    spinDirections: 4, spinWaveShare: .18, crossGap: .12, crossVerticalWidth: .22, crossHorizontalWidth: .85, fullRefund: 1 }),
   rephrase: Object.freeze({ hits: 3, daggers: 3, daggerShare: .3, swordCount: 6, echoShare: .35, echoDelay: .16 }),
   pools: Object.freeze({ shots: 48, queued: 24, hits: 64, flashes: 12, maxStep: .2, substeps: 16 }),
+  // A foe's body past the standard one widens every Moon Phase contact test by the difference, as game.ts
+  // primaryAttackHits pads an ordinary swing's reach (combat.ts enemyBodyRadius, restated: this module is a leaf).
+  body: Object.freeze({ standard: .38, floor: .28, maxPad: 5 }),
 });
 const M = MOONBEAM, EPS = 1e-8;
 const finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
@@ -38,6 +41,8 @@ const open = (g, x, y) => g.moonbeamOpen?.(x, y) !== false;
 const eligible = (g, e) => e && e.id != null && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && !e.illusion && !e.astralAllyOf && (g.moonbeamEligible ? g.moonbeamEligible(e) : !e.person && !e.townsfolk);
 const anchored = (g, e) => g.moonbeamAnchored ? g.moonbeamAnchored(e) : ['boss', 'worldBeast', 'worldBoss', 'eliteId', 'elite', 'unique', 'questingBeast', 'kitRole'].some(k => !!e[k]);
 const reach = (g, n) => clamp(g.moonbeamReach?.(n), .1, 40, n);
+// The tiles a large body adds to a contact test (0 for an ordinary foe). Game may answer with its own body rule.
+const bodyPad = (g, e) => clamp(g.moonbeamBodyPad ? g.moonbeamBodyPad(e) : Math.max(M.body.floor, Number(e?.bodyRadius) || M.body.standard) - M.body.standard, 0, M.body.maxPad, 0);
 const freshShot = () => ({ on: false });
 export function moonbeamState(g) {
   return g.moonbeam ||= { v: 1, where: where(g), seq: 0, combo: 0, ready: 0, hold: null, action: null, buffer: null,
@@ -104,18 +109,18 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   return actual;
 }
 function areaHit(g, a, now, phase, share, radius, x = a.x, y = a.y, kind = a.origin) {
-  for (const e of g.enemies || []) if (eligible(g, e) && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+  for (const e of g.enemies || []) if (eligible(g, e) && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
 }
 function lineHit(g, a, now, phase, share, length, width, x = a.x, y = a.y, dx = a.dx, dy = a.dy, kind = a.origin) {
-  for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy;
-    if (along >= -.3 && along <= length && Math.abs(ex * dy - ey * dx) <= width && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
+  for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy, pad = bodyPad(g, e);
+    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
 }
 function sweepHit(g, a, now, phase, share, length, degrees, kind = a.origin) {
   const cosine = Math.cos(degrees * Math.PI / 360);
   for (const e of g.enemies || []) {
     if (!eligible(g, e)) continue;
-    const dx = e.x + .5 - a.x, dy = e.y + .45 - a.y, distance = Math.hypot(dx, dy);
-    if (distance <= length && (distance < .25 || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+    const dx = e.x + .5 - a.x, dy = e.y + .45 - a.y, distance = Math.hypot(dx, dy), pad = bodyPad(g, e);
+    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
   }
 }
 function pull(g, a, dt, radius, speed) {
@@ -264,6 +269,9 @@ export function moonbeamCounter(g, now = 0, foe = null) {
     else foe.hitStun = Math.max(finite(foe.hitStun), M.counter.stun * (anchored(g, foe) ? M.counter.resistantStunShare : 1));
   }
   move(g, -a.dy, a.dx, M.counter.evade); const c = centre(g); a.x = c.x; a.y = c.y;
+  // The thrust and both beams aim at the parried source from where the sidestep ended, so a lone foe is struck;
+  // with no source left (or none given) they keep the line held before the step.
+  if (eligible(g, foe)) { const tx = foe.x + .5 - c.x, ty = foe.y + .45 - c.y; if (Math.hypot(tx, ty) > EPS) { const d = unit({ x: tx, y: ty }); a.dx = d.x; a.dy = d.y; } }
   visual(g, 'counter', now, a, .6, M.contact.counter); queue(g, a, 'counter', M.contact.counter); return true;
 }
 function counterContact(g, a, now) {
@@ -334,7 +342,8 @@ function tickAction(g, dt, now) {
     if (a.form === 'great') { areaHit(g, a, now, 'endpoint', M.great.endpointShare, M.great.blastRadius, c.x, c.y); flash(g, a, 'burst', c.x, c.y, M.great.blastRadius);
       if (a.rephrase) { queue(g, a, 'burst', M.rephrase.echoDelay, { share: M.great.endpointShare * M.rephrase.echoShare, origin: 'rephrase' });
         queue(g, { ...a, dx: -a.dx, dy: -a.dy, credit: [] }, 'copy', M.rephrase.echoDelay, { origin: 'rephrase', share: a.dashShare * M.rephrase.echoShare, length: a.travel + .6, width: M.medium.width, moveName: 'return-dash' }); } }
-    // Only the owning full action's completed endpoint pays this receipt. A whiff still completes;
+    // Only the owning full action's completed endpoint pays this receipt (fullRefund: it gives back the use its admission
+    // spent, so a completed full charge is net-neutral while every other empowered attack drains). A whiff still completes;
     // cancellation never reaches here, and queued/returning copies cannot call this path. The next
     // buffered action is admitted on the following step, after the last-use refund restores its form.
     if (a.form === 'great' && a.move === 'full' && a.origin === 'direct' && a.spent && a.fullRefundEligible && !a.fullRefundPaid) {

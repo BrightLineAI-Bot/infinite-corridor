@@ -10645,6 +10645,7 @@ export class Game {
   moonbeamRephraseOn() { return this.moonbeamEquipped() && fieldOn(this.save, "rephrase"); }
   moonbeamPower(now = this.lastUpdateNow || 0) { return this.meleeCore() * (1 + transposeMagic(this.save, "moonbeam")) * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (now < (this.boxingUntil || 0) ? 1 + (BRAWLER["shadow-boxing"].damage || 0) : 1); }
   moonbeamReach(base) { return this.gourdReach(base); }
+  moonbeamBodyPad(e) { return Math.max(0, enemyBodyRadius(e) - 0.38); } // moonbeam.ts bodyPad: a large foe is struck at the reach an ordinary swing has (primaryAttackHits)
   moonbeamCooldownScale() { return this.quandrixCooldownScale(); }
   moonbeamChargeScale(span) { return this.chargeQuicken(span); }
   moonbeamAim(direction) { return this.gourdAim(direction); }
