@@ -73,7 +73,7 @@ export const RELIQUARY = Object.freeze({
   consolation: Object.freeze({ dust: 3 }), // lumen dust, when what it would have taught is already yours (section 6)
   near: 3, // the reliquary is laid on open floor within this many tiles of where the end came
   places: Object.freeze({ horde: "the crossing where the horde broke", pentagon: "the Pentagon's heart", seedRealm: "a seed realm's heart", shellVault: "the Shell-Labyrinth's vault",
-    deep: "the bottom of the Deep", labyrinth: "a labyrinth's vault", keep: "a Great Keep's crown", castle: "a Great Castle's treasure room" }),
+    deep: "the bottom of the Deep", labyrinth: "a labyrinth's vault", keep: "a Great Keep's crown", castle: "a Great Castle's treasure room", treasureAnnex: "a shrine behind a crossing's wall" }), // treasureAnnex: treasure-annex.ts (its own grant, never a reliquary laid)
   name: "Reliquary",
 });
 // ---------------------------------------------------------------- pity (G3) and the horde rumour (2.7)
