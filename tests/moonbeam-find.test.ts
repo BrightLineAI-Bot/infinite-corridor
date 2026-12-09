@@ -32,7 +32,7 @@ test('selection skips explored sections, stays pinned, and scent is a read-only 
   save.explored = { [`${first.rx},${first.ry}`]: true };
   const find = chooseMoonbeamFind(save); assert.ok(find.i >= 1); assert.equal(save.explored[`${find.rx},${find.ry}`], undefined);
   assert.equal(chooseMoonbeamFind(save), find, 'chosen once');
-  assert.equal(moonbeamScent(save, find.rx - 1, find.ry), null, 'a candidate is not a promise before physical placement');
+  assert.match(moonbeamScent(save, find.rx - 1, find.ry) || '', /east/, 'told from the section alone, before physical placement (as every other find scent)');
   const map: any = flat(); assert.ok(layMoonbeamFind(map, save, find.rx, find.ry, true));
   const before = JSON.stringify(save.moonbeam);
   assert.match(moonbeamScent(save, find.rx - 1, find.ry) || '', /east/, 'a physically pinned shrine can give a direction');

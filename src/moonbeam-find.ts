@@ -2,6 +2,7 @@
 // This module appends one object after terrain generation; it never edits tiles or regenerates a section. The shrine never
 // grants gear on load; the one exception is the one-time Moon Phase gift (giftMoonPhase, below), which the production start runs.
 import { hashSeed } from './random.ts';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts'; // where a find may stand (reachable ground)
 import { ensureMoonbeam, ensureMoonPhaseGift, isMoonbeam, MOONBEAM_GIFT, MOONBEAM_ITEM } from './items.ts';
 import { normalizeSockets } from './glyphs.ts';
 
@@ -55,12 +56,14 @@ export function chooseMoonbeamFind(save, from = 0) {
 }
 
 const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
-function openSpot(map, seed, rx, ry) {
+function openTiles(map) { // the tiles the find's own rule allows, in map order
   const width = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, height = Math.floor(map.tiles.length / width), entry = map.entry || { x: width / 2, y: height / 2 }, E = MOONBEAM_FIND.edge;
   const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), spots = [];
   for (const tile of map.tiles) if (tile && !tile.blocked && !tile.environment && !tile.structure && !tile.chasm && !tile.elev && tile.x >= E && tile.y >= E && tile.x < width - E && tile.y < height - E && Math.hypot(tile.x - entry.x, tile.y - entry.y) >= MOONBEAM_FIND.away && !taken.has(`${tile.x},${tile.y}`) && !HAZARD.test(String(tile.kind))) spots.push(tile);
-  return spots.length ? spots[hashSeed(`${seed}:${MOONBEAM_FIND.key}-at:${rx},${ry}`) % spots.length] : null;
+  return spots;
 }
+// The find's tile (FIND_PLACE.v 2: reachable; landscape.ts reachableFindTile keeps the hash's own tile when it is).
+function openSpot(map, seed, rx, ry) { return reachableFindTile(map, openTiles(map), hashSeed(`${seed}:${MOONBEAM_FIND.key}-at:${rx},${ry}`)); }
 
 export const moonbeamShrineObject = (find) => ({
   id: `moonbeam-shrine:${find.rx},${find.ry}`,
@@ -79,14 +82,14 @@ export function layMoonbeamFind(map, save, rx, ry, firstSeen) {
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { chooseMoonbeamFind(save, find.i + 1); return null; }
-    find.x = at.x; find.y = at.y;
-  }
+    find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
+  } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === 'moonbeamShrine')) return null;
   const object = moonbeamShrineObject(find); (map.objects ||= []).push(object); return object;
 }
 
 export function moonbeamScent(save, rx, ry) {
-  const find = save?.moonbeam?.v === 1 ? save.moonbeam.find : null; if (!find || find.state !== 'waiting' || !Number.isFinite(find.x) || !Number.isFinite(find.y)) return null;
+  const find = save?.moonbeam?.v === 1 ? save.moonbeam.find : null; if (!find || find.state !== 'waiting') return null; // from the section alone, as every other find's scent: told before the shrine's section is first loaded
   const dx = find.rx - rx, dy = find.ry - ry; if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > MOONBEAM_FIND.scent) return null;
   const direction = `${dy < 0 ? 'north' : dy > 0 ? 'south' : ''}${dx > 0 ? 'east' : dx < 0 ? 'west' : ''}`;
   return `Moon Phase shrine nearby: ${direction}, one section away.`;

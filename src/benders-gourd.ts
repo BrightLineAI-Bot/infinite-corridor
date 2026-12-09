@@ -49,6 +49,7 @@ import { perfectLo, perfectHi } from "./glyphs.ts";
 import { soakFoe, electrified, cloudWorn } from "./cloudfront.ts"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
 import { pulseGate, refillPulse } from "./sky-hammer.ts"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
 import { hashSeed } from "./random.ts";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.ts";
 export { isBendersGourd, ensureBendersGourd };
 
@@ -577,12 +578,14 @@ export function chooseGourdFind(save, from = 0) {
   return (F.find = null);
 }
 const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
-function openSpot(map, seed, rx, ry) {
+function openTiles(map) { // the tiles the find's own rule allows, in map order
   const w = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: w / 2, y: h / 2 }, E = GOURD_FIND.edge;
   const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), spots = [];
   for (const t of map.tiles) if (t && !t.blocked && !t.environment && !t.structure && !t.chasm && !t.elev && t.x >= E && t.y >= E && t.x < w - E && t.y < h - E && Math.hypot(t.x - entry.x, t.y - entry.y) >= GOURD_FIND.away && !taken.has(`${t.x},${t.y}`) && !HAZARD.test(String(t.kind))) spots.push(t);
-  return spots.length ? spots[hashSeed(`${seed}:${GOURD_FIND.key}-at:${rx},${ry}`) % spots.length] : null;
+  return spots;
 }
+// The find's tile (FIND_PLACE.v 2: reachable; landscape.ts reachableFindTile keeps the hash's own tile when it is).
+function openSpot(map, seed, rx, ry) { return reachableFindTile(map, openTiles(map), hashSeed(`${seed}:${GOURD_FIND.key}-at:${rx},${ry}`)); }
 export const gourdShrineObject = (find) => ({ id: `gourd-shrine:${find.rx},${find.ry}`, kind: "gourdShrine", name: find.state === "opened" ? GOURD_FIND.opened : GOURD_FIND.name, x: find.x, y: find.y, state: find.state === "opened" ? "opened" : "closed", actions: find.state === "opened" ? [] : ["open"], actionLabels: { open: "Take the gourd from the shrine" } });
 export function layGourdFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
@@ -590,8 +593,8 @@ export function layGourdFind(map, save, rx, ry, firstSeen) {
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { chooseGourdFind(save, f.i + 1); return null; }
-    f.x = at.x; f.y = at.y;
-  }
+    f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
+  } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === "gourdShrine")) return null;
   const o = gourdShrineObject(f); (map.objects ||= []).push(o); return o;
 }
