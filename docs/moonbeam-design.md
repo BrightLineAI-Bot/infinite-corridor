@@ -64,6 +64,25 @@ The greatblade's basic attacks are slower horizontal swings. Each launches a lon
 
 Exact swing speed, ranges, pull strengths, damage shares, tick cadence, projectile counts, wall-blast radius, dash distance and crescent lifetime are pending tuning. “Long-range” must not be implemented as an unbounded world ray.
 
+## Presentation: grips, charged thrust and effects (Tim, 2026-12-09)
+
+These are visuals only; no timing, contact time, travel, pull, damage, use or save rule depends on them.
+
+- **Two-handed Moonbeam.** The empowered greatblade is swung with both hands. In every cut, crossed cut, the full spin, the overhead strike, the charged thrust and the transformation the right hand joins the grip below the left, on the pommel, through windup, contact and follow-through, and lets go in recovery. The share comes from the pose's own weight (`MOONBEAM_TWO_HAND` in `moonbeam-view.ts`), so the shoulder rest, the guard and the counter stay one-handed. The right fist is the left fist mirrored and placed by `MOONBEAM_SUPPORT_GRIP` in `close-view-hero.ts`. The rapier is always one-handed, and its en garde rest and the gold hilt are unchanged.
+- **Charged thrust (medium hold), both forms.** While charging, the blade is drawn back in the left hand (Moonbeam: both hands on the hilt), with a slight crouch and the feet set wide and stable (`MOONBEAM_STANCE`). The rapier's free right arm reaches forward like a fencer's aiming arm (`MOONBEAM_AIM_HAND`). On release the blade drives straight ahead, with the left leg forward and bent and the right leg extended behind. The rapier's right hand trails a little behind; Moonbeam keeps both hands on the sword. The lunge is held without a walk or run cycle for the whole glide, then recovers. Close View suppresses gait for that glide, and Standard View already freezes its walking bob while the body is committed. This replaces the earlier one-handed empowered dash pose.
+- **Effects.** Effects are shaped, animated forms in the lunar palette (`MOONBEAM_FX`):
+  - Crescents and crossed cuts open along the swing, lead from where the blade meets the target and fade with range. Returning copies are paler ghosts.
+  - The counter lance is a tapered core inside a blooming sheath.
+  - Blasts bloom as a dome inside a spreading shock ring, then collapse.
+  - The auger is a turning double helix. Thrown and banked daggers orbit and fly.
+  - The six falling swords drop point-first with a streak and land in a burst, staying stuck in the ground for a moment.
+  - The dash leaves a tapered wake, and for Moonbeam a crescent wave follows close behind the lunge.
+  - The Moonbeam thrust's pull draws rings inward while charging. The rapier gathers a glow at its feet.
+  - The transformation sends out a shock ring and a rising crescent moon.
+  - In Close View every strike leaves a fading ribbon along the arc the blade actually swept.
+
+  All effects draw from the fixed 32-slot pool (12 in reduced motion) within the tier budgets 1024/640/320, and the blade trail reserves its 36 triangles inside the same budget. Reduced motion stops the auger roll, the dagger orbit and the ring motion.
+
 ## Buffered charge and manual chaining
 
 Both forms allow the player to begin charging the **next** Moonbeam action while the current attack, authored sequence or dash is still playing. There is one finite buffered intent, never a queue: further presses cannot stack additional future attacks, dodges, dashes or invulnerability. Releasing the buffered hold records the tier selected by its lawful held duration. That selected action begins at the current action's first lawful recovery point, without truncating its owned contacts or follow-ups. This permits seamless manual chains but never automatic repeats.
@@ -156,5 +175,5 @@ No stage may be described as delivered solely because this manifest exists or be
 | Death and interruption | Test death, swap and every higher-priority interruption at each committed phase, including a pending counter, return and empowered-full completion receipt. Cancellation before full-sequence completion forfeits the one-use refund; completion applies one receipt once. No interruption, resume, enemy count, Echo, reflection or reordered follow-up may duplicate it. |
 | Buffs and scaling | Table-driven Magic-primary plus lesser Might/Finesse contribution, upgrade and buff ordering, caps and negative/malformed values; measured comparison against existing weapons before final tuning. |
 | Gathered Breath and Encumbered | Gathered Breath shortens every charge and the counter window, boosts only the base full counter/auger compensation, and adds no empowered-full damage. Every form's landed hits and successful pulls build existing Encumbered within its ordinary ownership/cap/resistance rules; whiffs do not. |
-| Geometry and ownership | Left-hand carry from front/rear (rapier en garde, Moonbeam resting on the left shoulder), rapier and greatblade silhouettes on one golden hilt, 80% black spine, connected white inlay, proportionate hilt, wall impacts, piercing limits, counter-source identity and per-enemy repeat-credit ledger. |
+| Geometry and ownership | Left-hand carry from front/rear (rapier en garde, Moonbeam resting on the left shoulder), Moonbeam swung two-handed with the right hand landing on the pommel, the charged-thrust charge and held lunge in both forms, rapier and greatblade silhouettes on one golden hilt, 80% black spine, connected white inlay, proportionate hilt, wall impacts, piercing limits, counter-source identity and per-enemy repeat-credit ledger. |
 | Bounds and performance | Maximum concurrent enemies, projectiles, returned copies, repeated contacts and world queries asserted under dense combat. Measure desktop and physical-phone frame rate, frame pacing, thermals and touch-control clearance at supported quality tiers; include reduced motion and background/resume. |

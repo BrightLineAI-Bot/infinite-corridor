@@ -6,6 +6,46 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1213 — Moon Phase effects and two-handed Moonbeam
+
+**CODE:** These changes are visuals only.
+
+- `moonbeam-view.ts` adds three pose channels to `MOONBEAM_POSE_CHANNELS`: `aim` (the rapier's free arm reaching forward), `stride` (the lunge's leg split) and `wide` (feet apart and a slight crouch, from `MOONBEAM_STANCE`).
+- It re-keys the charge and medium hold for both forms. The charge draws the blade back in a wide, slight crouch. The release holds a deep lunge, left leg forward. The empowered medium is two-handed and replaces the old one-handed dash pose.
+- `sampleMoonbeamPose` returns `two`, the two-handed share, read from the pose weight for the moves in `MOONBEAM_TWO_HAND`. It is always 0 for the rapier, the shoulder rest, guard, counter and auger.
+- `close-view-hero.ts` solves Moonbeam's two-handed grip in three steps:
+  - `moonbeamTwoHandReach` keeps the grip where both arms can reach.
+  - The left hand is solved as before.
+  - `moonbeamSupportSolve` mirrors the left fist onto the right hand from `asset.rest` and solves the right arm onto `MOONBEAM_SUPPORT_GRIP`, a fitted placement of Fist1.L in Weapon.R's frame. Up to three passes move the main grip by any miss.
+  
+  The result is blended by `two` in `state.other`, so no new pose state is added. `moonbeamAimHand` drives the rapier's aiming arm. `lungeStance` takes optional `wide` and `crouch` values; their defaults leave every other weapon unchanged.
+- `close-view.ts` holds the gait still while the player's Moonbeam medium glide is shown, and records and draws the blade trail.
+- Effects are rebuilt from the `MOONBEAM_FX` table. There are nine shaped meshes (crescent 64, beam 96, auger 96, dagger 64, sword 64, blast 88, swirl 48, wake 64, ring 64 triangles), each vertex carrying a (u, v) used to animate its alpha and radial scale (`fxAnim`).
+- `moonbeamEffectPlan` uses module-level state only, so it allocates nothing per frame. It places crescents ahead toward the blade at contact, a lance with a parry burst, blasts, a helical auger, daggers, falling swords with landing bursts, a dash wake with a following wave, pull rings and a foot glow while holding, and the transformation ring and rising moon. Its new `reserve` argument keeps the blade trail's triangles inside the tier budget.
+- The blade trail (`createMoonbeamTrail`, `recordMoonbeamTrail`, `writeMoonbeamTrail`) is a fixed ring of 10 blade samples drawn as a 36-triangle ribbon.
+- The Standard View `drawMoonbeamEffects` draws the same shapes.
+
+**BOUNDARY:**
+
+- No rule, timing, contact time, travel, pull, damage, use, gauge, targeting, hit-ledger, save or generation change.
+- Gear budgets are unchanged: hero equipment 220, Moonbeam gear exactly 96, rapier 78, native bodies 214/226.
+- Effects keep the 32-slot pool (12 in reduced motion) and the 1024/640/320 tier budgets, with every effect mesh at 96 triangles or fewer.
+- Reduced motion stops the auger roll, the dagger orbit and the ring motion, as well as the whole-body spin.
+- The native fallback rig keeps one hand and has no aiming arm or wide stance.
+- No new module, dependency or workflow.
+- `tests/moonbeam-two-hand.test.ts` checks:
+  - the right hand landing on the pommel within 4 mm and 0.01 of rotation at every two-handed frame;
+  - one-handed rapier, shoulder rest, guard and counter;
+  - the charge and lunge stance for both forms;
+  - 60 s of cooldown-wiped spam with bounded, finite pools, plans and trail at every tier.
+
+`tests/moonbeam-shoulder.test.ts` re-pins the medium native hashes and the medium/full/light imported hashes, which changed on purpose. Close View draws every Moonbeam effect `MOONBEAM_CLOSE_VIEW_DY` (.37) further in y, because actors stand at y + .82 there while the rules' centre is y + .45. Before this, effects sat about a third of a tile off the Wayfarer and the foes they hit. Standard View's choice of drawn form moved into `moonbeamStandardForm` in `moonbeam-view.ts` without changing its behaviour, which `tests/moonbeam-standard-form.test.ts` now covers:
+
+- While a Moonbeam attack's presentation runs, the form drawn is that attack's form.
+- Otherwise Moonbeam is drawn while uses remain, carried on the shoulder, and the rapier when none remain.
+- Awakening and reduced motion make no difference.
+
+Automated tests do not establish on-device performance.
 ## Release 1212 — Moon Phase balance
 
 **CODE:** `moonbeam.ts` only, plus one Game hook. Reach: `areaHit`, `lineHit` and `sweepHit` add `bodyPad(g, e)` (the foe's body past `MOONBEAM.body.standard` .38, floor .28, capped at `maxPad` 5) to the radius, the sweep length and its point-blank radius, and the line's length, back edge and width; Game answers through `moonbeamBodyPad(e)` (`max(0, enemyBodyRadius(e) - .38)`, the pad `primaryAttackHits` gives an ordinary swing), with the restated rule as the leaf's fallback. Travelling crescents, augers and daggers keep their own contact sizes (`q.width + .3`); wall blasts, echo bursts and Rephrase's falling swords go through `areaHit` and read the pad. Counter: `moonbeamCounter` keeps the 1-tile perpendicular sidestep, then re-aims `a.dx/dy` from the post-step centre at the parried source when it is still eligible (and not on top of the Wayfarer); otherwise the line held before the step stays. The aim is captured on the action, so the visual, the queued `counter` contact and exact resume all see it; timings, widths and shares are unchanged. Refund: `MOONBEAM.great.fullRefund` 2 → 1; the receipt rule is unchanged (one per direct full action, paid at the completed endpoint whether or not anything was hit, forfeited by cancel/swap/death, `useBefore > 0`). Shares (`MOONBEAM` table): rapier `tap.shares` [.8,.8,1.1] → [.9,.9,1.23], `light.shares` [.55,.55,.7] → [.6,.6,.75], `medium.share` 1.8 → 1.98, `counter.share` 2.2 → 2.42, `counter.beamShare` 1.3 → 1.43, `auger.share` 2 → 2.2; Moonbeam `great.share` 1.35 → 3.2, `waveShare` (the forward crescent) .75 → .95, `lightShare` 1.1 → 1.5, `mediumTickShare` .12 → .2, `mediumShare` (dash) 2 → 4.3, `endpointShare` 1.2 → 2.6, `spinShare` .35 → .55. Unchanged: `blastShare` .55, `spinWaveShare` .18, Rephrase's dagger/sword/echo shares, every timing and the gauge gains. Measured on the real Game (spinoRex world beast and five ashlings, `scaleFresh` regional scaling, mid build): rapier tap mash 311 → 353 (the Bender's Gourd ~350, under the Verge Cleaver ~407), rapier light-hold loop 437 → 472, empowered taps 367 → 739 (pack 1997 → 3934, 4218 with Rephrase). Buffered light-fill → transform → play cycles against the rapier's best loop: taps only 337 → 577/574 (1.22/1.21x; Tim: "It's a big sword, it swings, let it hit all the enemies it hits"), tap/medium/full 320 → 573/593 (1.21/1.25x), tap/tap/full 317 → 536/559, medium+full 1.32x, chained fulls 1.33–1.40x. Early and late land the same ratios (taps only 1.19–1.23x).
