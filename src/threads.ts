@@ -99,7 +99,16 @@ export const THREAD_RULES = { chance: .07, minDepth: 3, later: .025, third: .025
 // reaches changes: not inside 71 walked, not past 1000 straight-line, not the corners walked 1000 or more yet inside 1000
 // straight-line. As with every homed thread, once it is begun a crossing in the reaches pinned at version 7 to 12 but never yet
 // dressed may hold its certain next graft (threadEligible, above).
-export const STORY_BUDGET = { version: 13, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12, 12: .12, 13: .12 }, firstTenGivesWay: 4 };
+// Story version 14 (2026-12-09, the daily narrative pass): the Hiders of Pinfold Lane joins the shared roll of the far realms (band
+// `beyond`, past FAR_REALMS.start straight-line) at the far threads' weight, 3, home west, 1000 to 1100 straight-line (lore.ts
+// ARCANA_REGIONS.sets.hiders): the third far thread with a home, a quarter turn from the Swallows' south. It splits the slots of
+// crossings first entered from then on and adds none; the budget stays 0.12. Crossings pinned at version 0 to 13 roll exactly as
+// before; at version 14 a crossing holds a piece exactly where version 13 would, and only the far realms' shared slots are
+// re-split. Nothing inside 1000 straight-line changes. Its end opens an Arcana passive, Found You (lore.ts ARCANA_UNLOCKS), the
+// only way it is had. Kept light (Tim, 2026-12-09): four pieces, no compass trail, no rumour, found by wandering. As with every
+// paying thread, once it is begun a far crossing pinned at version 7 to 13 but never yet dressed may hold its certain next mark
+// (threadEligible, above).
+export const STORY_BUDGET = { version: 14, perCrossing: .12, byVersion: { 1: .13, 2: .12, 3: .12, 4: .12, 5: .12, 6: .12, 7: .12, 8: .12, 9: .12, 10: .12, 11: .12, 12: .12, 13: .12, 14: .12 }, firstTenGivesWay: 4 };
 // The budget of a crossing pinned to story version `version`: the latest entry at or before it (0 below version 1).
 export const budgetFor = (version) => { let p = 0; for (const [v, b] of Object.entries(STORY_BUDGET.byVersion)) if (Number(v) <= version) p = b; return p; };
 // beyond (story version 2): the far realms, measured straight-line from the Refuge as the realms are (far-realms.ts farDistance),
@@ -397,6 +406,22 @@ export const THREADS = {
       "A young apple tree, waist-high, standing alone, a lead label on its leader: ORLEY RUSSET, in his hand. Low on the trunk is a second union that is not his work: a scion of no wood you know, dark and jointed, bound in his bast and sealed with his wax, and it has taken. It has no label. Whoever set it did not think it needed a name, or had none to give.",
     ],
     ending: "Gideon Lusk grafted the last Orley Russet onto whatever would take it: a hawthorn in a lane, a rowan in a wall, a tree nobody past the last farm would name, and things that were not trees and stood still for him. The tree at Orley Bottom came down in the March gales, and the Russet went on out there, on stocks that had never heard of it, tasting of each. At the last of them something has done as much for him, with his bast and his wax, and set its own wood on his apple. At a good union nobody can say where the one ends and the other begins. It took." },
+  // The daily narrative pass (2026-12-09, story version 14; docs/narrative-bible.md section 6 item 7): the Hiders of Pinfold Lane.
+  // A far thread (band `beyond`, past 1000 straight-line) at the far threads' weight, home west, 1000 to 1100 straight-line: the
+  // third far thread with a home. Kept light (Tim, 2026-12-09: exploration and randomness first): four marks and a short ending,
+  // found only by wandering the far realms, with no compass trail, no rumour and no Leads entry. A woman who was "it" one summer
+  // goes out seventy years on to finish the game, and finds the hiders still hiding where the places they hid in are long gone.
+  // Section 1's "made of what is read and remembered" and "density, not matter" (hidden long enough, you thin to the wall you hide
+  // against), none of it said. Its end opens an Arcana passive, Found You (lore.ts ARCANA_UNLOCKS), and leaves no gift.
+  hiders: { title: "The Hiders of Pinfold Lane", band: "beyond", relic: "chalk", colour: "#e6e2d6", shared: { 14: ["beyond"] }, weight: { 14: 3 },
+    pieces: [
+      "A stub of white chalk worn to a thumb's length, and on the stone an arrow and a child's capitals: COMING READY OR NOT. Under them, in an old hand: \"Pinfold Lane, Hatherby, the dry summer. I was it. I counted a hundred at the pump, and when I opened my eyes the lane was empty. They had all been called in. Nobody told me. I mean to finish it. K. Arnott.\"",
+      "A chalk ring round a coal-hole under a step with no house above it: FOUND ROSE AND MAY CORDER. \"Both together, as they did everything. The row came down years since. They had hidden so long I could see the brick through May's pinafore. Rose said they had heard me counting all this while, and thought it rude to come out before I had finished. K.A.\"",
+      "A ring so wide the chalk is worn almost to nothing to draw it: FOUND, and no name. \"More hide out here than ever played on Pinfold Lane, and nobody ever came for them. I said it to every one. The last was very big, lying very still under a hill, holding its breath. I put my hand flat on the turf and said it. The hill let its breath go. K.A.\"",
+      "A village pump, iron, its handle up, standing alone in the grass, a chalk arrow at its foot pointing at itself. Beside it, shaking: \"FOUND DANNY RUDGE, last of us, at the pump, where nobody looks, because it is where the counting is done. He had been behind me the whole time. You took your time, Kit, he said. Then he said: your turn.\" The chalk lies on the step.",
+    ],
+    ending: "Kit Arnott was it one dry summer on Pinfold Lane, and opened her eyes on an empty lane. Seventy years on she went out to finish the game, found them all still hiding, and said it to every one. Danny Rudge was behind her at the pump all along. Now it is her turn, and she knew a good place. It would only be fair to look.",
+  },
   // The far threads (story version 2, 2026-11-05; Tim: "Yes, you should write them for out past 1000"). Written for the far realms
   // (far-realms.ts): the Giants' Reach and the Tall Country, the great mushrooms, the Ink Wastes. Never a wave: they share the
   // budget's slots past FAR_REALMS.start (band `beyond`, straight-line), at `weight` 2 against the deep band's shared threads (3
