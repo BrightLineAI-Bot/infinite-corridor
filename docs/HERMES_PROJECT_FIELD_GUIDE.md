@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Greatbow
+## Release 1215 — Greatbow
 
 **CODE:** `greatbow.ts` is the rules, a leaf module in the way `moonbeam.ts` is. `GREATBOW` holds every number. Game supplies the hooks (`greatbowPower`, `greatbowBlow`, `greatbowAim`, `greatbowTarget`, `greatbowOpen`, `greatbowEligible`, `greatbowEchoPlan`, `greatbowVisual`, `greatbowPredatorOn`, `greatbowChargeScale`, `greatbowCooldownScale`, `greatbowIgnite`), dispatches `primaryAttack` to `greatbowPress` ahead of Moonbeam and calls `tickGreatbow` every frame while the bow is held or its runtime lives.
 - The press uses Moon Phase's tiers: a tap volley of 3; a light arrow that lays Hunter's Mark; a medium sky arrow and a rain field (marked foes in it bleed); a full draw of three piercing arrows. The full draw's primary marks its line and stops at the target, two side arrows arc in, and a trail of falling arrows falls along the first 5 tiles, the unflown remainder falling where the primary stopped.
