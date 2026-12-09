@@ -62,7 +62,7 @@ test('Tim\'s lineup: every listed weapon and tool reads its stat from one table'
   assert.equal(scalingOf(item('Rift Bombard', 'secondary')), 'might'); assert.equal(scalingOf(null), null);
   assert.equal(toolScaling({ id: 'spark-coil', name: 'Spark Coil', slot: 'secondary', upgradeRank: 6, power: 9 }), 'stamina', 'a Spark Coil at +6 (the Carbine) is stamina');
   assert.equal(toolScaling({ id: 'spark-coil', name: 'Spark Coil', slot: 'secondary', upgradeRank: 5, power: 8 }), 'magic', 'below the rank it is still a magic Spark Coil');
-  assert.deepEqual(scaledGearNames('stamina'), ['Cinder Pike', 'Fourfold Daggers', "Driver's Whip", 'Sentinel Rig', 'Moon Phase', 'Needle Caster', 'Blunderbuss', 'Carbine', 'Plague Mines', 'Zipcaster']); // 2026-11-29: the Driver's Whip; Plague Mines; 2026-11-30: the Sentinel Rig and the Zipcaster (Might + Finesse, listed under both)
+  assert.deepEqual(scaledGearNames('stamina'), ['Cinder Pike', 'Fourfold Daggers', "Driver's Whip", 'Sentinel Rig', 'Moon Phase', 'Greatbow', 'Needle Caster', 'Blunderbuss', 'Carbine', 'Plague Mines', 'Zipcaster']); // the Greatbow (Might + Finesse);  2026-11-29: the Driver's Whip; Plague Mines; 2026-11-30: the Sentinel Rig and the Zipcaster (Might + Finesse, listed under both)
   assert.deepEqual(scaledGearNames('magic'), ['Salvage Blade', 'Quandrix Staff', 'Sky Crash', "Bender's Gourd", 'Moon Phase', 'Aether Orrery', 'Lumen Spindle', 'Spark Coil', 'Storm Winder', 'Cloudfront']); // 2026-11-30: the Sky Crash and Storm Winder (Might + Focus: listed under both); 2026-12-04: the Cloudfront; 2026-12-08: the Bender's Gourd
 });
 
