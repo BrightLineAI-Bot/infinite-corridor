@@ -8,7 +8,8 @@ import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-vie
 import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.ts'; // adventure creatures
 import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.ts';
 import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.ts';
-import { STRIDER_RIG } from './strider-rig.ts'; // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
+import { STRIDER_RIG } from './strider-rig.ts';
+import { SIGIL_CELLS } from './watcher.ts'; // the Watcher's sigil, for the treasure annexes' coffin doors // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
 import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.ts';
 import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.ts';
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
@@ -732,7 +733,41 @@ const towerRope=[block(0,0,.32,.07,.07,.32,0x5a4632),block(0,0,.66,.09,.09,.03,0
 // approach's lamp stands, a slim post carrying a brass cage with a flame.
 const annexAltar=[block(0,0,.08,.4,.3,.08,0x4a4038),block(0,0,.34,.3,.22,.18,0x6a5a48),block(0,0,.54,.36,.27,.03,0xc8a046),part(prism(10),0,0,.62,.14,.14,.05,0x8a6a30),part(ellipsoid(6,2),0,0,.72,.07,.07,.09,0xffd27a,0,0,0,0,true)];
 const annexLamp=[block(0,0,.04,.16,.16,.04,0x4a4038),part(prism(6),0,0,.42,.045,.045,.36,0x5a4a34),block(0,0,.82,.09,.09,.008,0xc8a046),block(0,0,.98,.09,.09,.008,0xc8a046),part(ellipsoid(6,2),0,0,.9,.055,.055,.07,0xffc060,0,0,0,0,true)];
-export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp});
+// The coffin doors (treasure-annex-render.ts ANNEX_COFFIN; Tim: "open coffins that have pristine watcher symbols... illuminated
+// within a dark coffin"): an upright sarcophagus standing open in the doorway, walked through along +x (into the annex). A dark
+// lacquered case (its rim, five slabs round the outline), its lid swung open on the left (+y) like a door, and inside it the
+// Watcher's sigil from watcher.ts SIGIL_CELLS, each row's run of cells one lit quad (0xc58cff, lit from within): one great sigil
+// hung in the case's depth, a small one on the inner face of each lower side. Under the model budget (ANNEX_COFFIN_MODEL).
+export const ANNEX_COFFIN_MODEL = Object.freeze({ foot: .24, shoulder: .42, head: .28, height: 1.5, shoulderAt: .66, rim: .07, depth: .26,
+  shell: 0x16131c, lining: 0x241d30, lid: 0x1c1824, light: 0xc58cff, cell: .045, sideCell: .026, back: .1, lidOpen: 1.75 });
+const SIGIL_RUNS = (() => { const rows = new Map(); for (const { dx, dy } of SIGIL_CELLS) { if (!rows.has(dy)) rows.set(dy, []); rows.get(dy).push(dx); }
+  const runs = []; for (const [dy, xs] of rows) { xs.sort((a, b) => a - b); let a = xs[0]; for (let i = 1; i <= xs.length; i++) if (i === xs.length || xs[i] !== xs[i - 1] + 1) { runs.push([dy, a, xs[i - 1]]); a = xs[i]; } }
+  return runs; })();
+function annexCoffinModel() {
+  const M = ANNEX_COFFIN_MODEL, H = M.height, d = M.depth, outline = [[-M.foot, 0], [-M.shoulder, H * M.shoulderAt], [-M.head, H], [M.head, H], [M.shoulder, H * M.shoulderAt], [M.foot, 0]];
+  const quad = (a, b, c, e) => [[a, b, c], [a, c, e]], faces = [], lining = [], light = [];
+  // the rim: a slab along each edge of the outline but the foot (open: it is walked through), `rim` thick toward the inside
+  for (let k = 0; k < 5; k++) { const [y0, z0] = outline[k], [y1, z1] = outline[k + 1], ly = y1 - y0, lz = z1 - z0, L = Math.hypot(ly, lz), ny = lz / L, nz = -ly / L, sgn = (0 - y0) * ny + (H * .5 - z0) * nz > 0 ? 1 : -1, iy = ny * sgn * M.rim, iz = nz * sgn * M.rim;
+    const P = (x, y, z) => [x, y, z], lap = (y, z, k) => [y + ly * k, Math.max(0, Math.min(H, z + lz * k))], o0 = lap(y0, z0, k === 0 ? 0 : -.04), o1 = lap(y1, z1, k === 4 ? 0 : .04); // overlapped at the joins, cut at the floor and the head
+    const A = P(-d, o0[0], o0[1]), B = P(-d, o1[0], o1[1]), C = P(-d, o1[0] + iy, o1[1] + iz), D = P(-d, o0[0] + iy, o0[1] + iz), E = P(d, o0[0], o0[1]), F = P(d, o1[0], o1[1]), G = P(d, o1[0] + iy, o1[1] + iz), I = P(d, o0[0] + iy, o0[1] + iz);
+    faces.push(...quad(A, B, C, D), ...quad(E, I, G, F), ...quad(A, E, F, B)); lining.push(...quad(D, C, G, I)); // the front, the back, the outside; and the inside face
+    if (k === 0 || k === 4) faces.push(...quad(k === 0 ? A : B, k === 0 ? D : C, k === 0 ? I : G, k === 0 ? E : F)); } // the foot ends of the sides
+  // the great sigil, hung in the case's depth (x = back), facing the way in, upright (dy down the case)
+  const c = M.cell, zc = H * .55;
+  for (const [dy, a, b] of SIGIL_RUNS) light.push(...quad([M.back, -(a - .5) * c, zc - (dy - .5) * c], [M.back, -(b + .5) * c, zc - (dy - .5) * c], [M.back, -(b + .5) * c, zc - (dy + .5) * c], [M.back, -(a - .5) * c, zc - (dy + .5) * c]));
+  // a small sigil on the inner face of each lower side, read from inside the case
+  for (const side of [-1, 1]) { const [y0, z0] = outline[side < 0 ? 0 : 5], [y1, z1] = outline[side < 0 ? 1 : 4], ly = y1 - y0, lz = z1 - z0, L = Math.hypot(ly, lz), uy = ly / L, uz = lz / L, inset = M.rim + .006, s2 = M.sideCell, mid = .55;
+    const at = (dx, dy) => { const u = mid * L - dy * s2; return [dx * s2 * -side, y0 + uy * u - side * inset * Math.abs(uz), z0 + uz * u]; };
+    for (const [dy, a, b] of SIGIL_RUNS) light.push(...quad(at(a - .5, dy - .5), at(b + .5, dy - .5), at(b + .5, dy + .5), at(a - .5, dy + .5))); }
+  // the lid, the outline itself, swung open on the left front edge (hinged at y = shoulder) toward the way in, a little past square
+  const lidFaces = [], hy = M.shoulder + .02, open = M.lidOpen, sn = Math.sin(open), cs = Math.cos(open), t = .045;
+  const ring = outline.map(([y, z]) => { const ly = y - hy; return [-d + ly * sn, hy + ly * cs, z]; }), back2 = ring.map(([x, y, z]) => [x + t * cs, y - t * sn, z]);
+  for (let i = 1; i < 5; i++) { lidFaces.push([ring[0], ring[i], ring[i + 1]], [back2[0], back2[i + 1], back2[i]]); }
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; lidFaces.push(...quad(ring[i], ring[j], back2[j], back2[i])); }
+  return [part(faces, 0, 0, 0, 1, 1, 1, M.shell), part(lining, 0, 0, 0, 1, 1, 1, M.lining), part(lidFaces, 0, 0, 0, 1, 1, 1, M.lid), part(light, 0, 0, 0, 1, 1, 1, M.light)];
+}
+const annexCoffin = annexCoffinModel();
+export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
 // Split only the empowered left sleeve at its midpoint: twelve extra triangles

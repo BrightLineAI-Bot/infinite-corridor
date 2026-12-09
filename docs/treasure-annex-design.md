@@ -30,14 +30,14 @@ The annex is planned over **solid wall only**, so it can only add walkable groun
 - **The trigger** is the annex's threshold: an existing floor tile, at least `site.depthShare` (35%) of the way from the entry
   to the crossing's farthest floor by walking distance, against the wall the annex lies behind. When the Wayfarer comes within
   `trigger.reach` (3) tiles of it, the annex wakes, once.
-- **What changes:** the wall opens into an arch. The annex's tiles take their shrine kinds (worked stone, relief walls, a void or a
+- **What changes:** the wall opens into a coffin door: a dark upright sarcophagus standing open, its lid swung aside, the Watcher's sigil lit inside it (`ANNEX_COFFIN`; every annex doorway is one, the lamp gate once it lets go; presentation only). The annex's tiles take their shrine kinds (worked stone, relief walls, a void or a
   maze, the shrine floor). The existing floor round the threshold (Chebyshev `sill.reach` 2) turns to worn shrine stone, so the
   old room visibly gives way to the new one. Its chunks are added to the crossing's discovery so it shows at once.
 - **The effect:** a bounded bloom drawn from a fixed pool (`BLOOM.motes` 18 motes and two rings, about 1.6 s) at the
   threshold. Under reduced motion it is a single soft glow fading over 0.8 s, with nothing moving. It allocates nothing per frame.
   One line is said: "The wall gives, and something older shows through."
-- **Close View** draws the annex's walls, void and floor through its ordinary tile scene (blocked walls, void as a drop). The altar
-  and lamps stand as lit props (`CLOSE_VIEW_PROPS`, models in `close-view-models.ts`). In play, ordinary crossings are Standard View only (release 1084). The lab shows the annex in Close
+- **Close View** draws the annex's walls, void and floor through its ordinary tile scene (blocked walls, void as a drop). The coffin doors, the altar
+  and the lamps stand as lit props (`CLOSE_VIEW_PROPS`, models in `close-view-models.ts`). In play, ordinary crossings are Standard View only (release 1084). The lab shows the annex in Close
   View.
 
 ## 3. The approach: one of three, seeded
