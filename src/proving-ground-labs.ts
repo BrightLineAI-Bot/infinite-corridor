@@ -1,5 +1,5 @@
 import { ensureMoonbeam } from "./items.ts";
-import { ensureTreasureAnnexes, TREASURE_ANNEX } from "./treasure-annex.ts"; // the Treasure Annex Lab
+import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
@@ -127,7 +127,7 @@ export const LABORATORIES = [
   { id: "recovery", label: "Save, Death & Recovery Lab", status: "implemented", description: "Memory-only recovery fixtures and an explicit candidate-scoped natural Lantern checkpoint." },
   { id: "scenes", label: "Narrative Scene Lab", status: "implemented", description: "Consequence-free production scene-state and ritual fixtures." },
   { id: "records", label: "Atlas, Journal, Bestiary & Symbols Lab", status: "implemented", description: "Dense Atlas, death marker, codex grouping, symbols, and place records." },
-  { id: "treasure-annex", label: "Treasure Annex Lab", status: "implemented", description: "A real ordinary crossing holding a treasure annex (pinned to hold one on the scratch save): sealed at its threshold, woken, or at its shrine, for each approach; and in Close View." },
+  { id: "treasure-annex", label: "Treasure Annex Lab", status: "implemented", description: "A real ordinary crossing holding a treasure annex (pinned to hold one on the scratch save): sealed at its threshold, woken, or at its shrine, for each approach; and in Close View. And a turning crossing at each of its stages." },
   { id: "close-view", label: "Close View Lab (prototype)", status: "implemented", description: "A Pentagon floor, or a great building's, seen through Close View: the low third-person camera of interiors, on a scratch save with Close View on." },
 ];
 
@@ -1243,7 +1243,45 @@ const TREASURE_ANNEX_LAB = Object.keys(TREASURE_ANNEX.types).flatMap((type) => [
   { id: `${type}-woken`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: woken, at the threshold`, type, stage: "woken", at: "threshold" },
   { id: `${type}-shrine`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: open, before the altar`, type, stage: "open", at: "altar" },
   { id: `${type}-close-view`, label: `${type === "lamps" ? "Lamp order" : type === "walkway" ? "Walkway" : "Maze"}: woken, in Close View`, type, stage: "woken", at: "threshold", close: true },
+]).concat([ // turning crossings (TURNING): a real one for the seed, its Wayfarer partway along the way to its shrine, the ground behind her turned that far
+  { id: "turning-start", label: "Turning crossing: at its entry, as generated", turning: 0 },
+  { id: "turning-flecks", label: "Turning crossing: first stage (gold flecks, warm light)", turning: 1 },
+  { id: "turning-seams", label: "Turning crossing: second stage (gilt seams, lanterns, sigils)", turning: 2 },
+  { id: "turning-gold", label: "Turning crossing: third stage (the paving turned)", turning: 3 },
+  { id: "turning-close-view", label: "Turning crossing: third stage, in Close View", turning: 3, close: true },
 ]);
+const LAB_TURNING_SITES = new Map();
+export function findLabTurning(seed) {
+  if (LAB_TURNING_SITES.has(seed)) return LAB_TURNING_SITES.get(seed);
+  let found = null;
+  for (let k = 0; k < 400 && !found; k++) {
+    const rx = 3 + (k % 17), ry = -2 - Math.floor(k / 17), id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-gate`, scratch = scratchSave(seed);
+    scratch.consequences.dungeons[id] = { turningAnnex: TURNING.version };
+    const plan = generatePinnedDungeon(scratch, id)?.treasureAnnex; if (plan?.turning && plan.lanterns.length && plan.sigils.length) found = { id, rx, ry, plan };
+  }
+  LAB_TURNING_SITES.set(seed, found); return found;
+}
+// The reach a turning stage is shown at: past that stage's start and its widest stagger, so every tile behind her shows it.
+export const labTurningReach = (plan, stage) => stage <= 0 ? 0 : Math.min(plan.depth - TREASURE_ANNEX.trigger.reach - 1, Math.ceil(TURNING.stages[stage - 1] * plan.depth + TURNING.stagger) + TURNING.lag + 1);
+function turningFixture(spec, seed, now) {
+  const found = findLabTurning(seed); if (!found) throw new Error(`No turning crossing found for seed ${seed}.`);
+  const save = scratchSave(seed), back = { rx: found.rx, ry: found.ry, x: 16, y: 16 };
+  if (spec.close) { save.closeView = true; ensureCloseView(save); }
+  CLOSE_VIEW_HOOKS.places = spec.close ? Object.freeze({ ...CLOSE_VIEW_PLACES.allowed, crossing: true }) : null; // this page only
+  Object.assign(save.session, { area: "overworld", rx: back.rx, ry: back.ry, x: 16, y: 16 }); Object.assign(save.position, { area: "overworld", rx: back.rx, ry: back.ry, x: 16, y: 16 });
+  save.consequences.dungeons[found.id] = { turningAnnex: TURNING.version };
+  const reach = labTurningReach(found.plan, spec.turning); if (reach > 0) ensureTreasureAnnexes(save).sites[found.id] = { stage: "sealed", lit: [], reach };
+  const game = new Game(save, now); game.installSystems();
+  save.session.activeDungeonId = found.id; save.session.dungeonReturn = back; game.loadArea("dungeon", false);
+  const plan = game.map.treasureAnnex, F = turningField(game.map), W = game.map.width;
+  // stand on the walk toward the shrine, `reach` steps in (back from the threshold along falling steps)
+  let i = plan.threshold.y * W + plan.threshold.x;
+  while (F.dist[i] > reach) { const x = i % W, y = (i - x) / W; let next = -1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + dy) * W + x + dx; if (F.dist[j] === F.dist[i] - 1) { next = j; break; } } if (next < 0) break; i = next; }
+  const at = reach > 0 ? { x: i % W, y: (i - i % W) / W } : { x: Math.round(game.map.entry.x), y: Math.round(game.map.entry.y) };
+  game.player.x = at.x; game.player.y = at.y; game._annexTile = at.y * W + at.x; game.sync(); game.updateDungeonDiscovery(true);
+  return { lab: "treasure-annex", scenario: spec.id, label: spec.label, seed, variant: 0, save, game, production: true,
+    diagnostics: { annex: { id: found.id, type: plan.type, style: plan.style, turning: plan.turning, stage: spec.turning, reach, threshold: plan.threshold, altar: plan.altar, depth: plan.depth, far: plan.far, lanterns: plan.lanterns.length, sigils: plan.sigils.length } } };
+}
 const LAB_ANNEX_SITES = new Map();
 export function findLabAnnex(seed, type) {
   const key = `${seed}|${type}`; if (LAB_ANNEX_SITES.has(key)) return LAB_ANNEX_SITES.get(key);
@@ -1256,7 +1294,8 @@ export function findLabAnnex(seed, type) {
   LAB_ANNEX_SITES.set(key, found); return found;
 }
 function treasureAnnexFixture(scenario, seed, now) {
-  const spec = TREASURE_ANNEX_LAB.find((q) => q.id === scenario) || TREASURE_ANNEX_LAB[0], found = findLabAnnex(seed, spec.type);
+  const spec = TREASURE_ANNEX_LAB.find((q) => q.id === scenario) || TREASURE_ANNEX_LAB[0]; if (spec.turning !== undefined) return turningFixture(spec, seed, now);
+  const found = findLabAnnex(seed, spec.type);
   if (!found) throw new Error(`No ${spec.type} annex found for seed ${seed}.`);
   const save = scratchSave(seed), back = { rx: found.rx, ry: found.ry, x: 16, y: 16 };
   if (spec.close) { save.closeView = true; ensureCloseView(save); }

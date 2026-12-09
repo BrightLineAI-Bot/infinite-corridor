@@ -81,10 +81,41 @@ inscription and what lay there.
 
 `save.treasureAnnexes = { v: 1, sites: { [crossingId]: { stage, lit, wokeAt, gave } } }`, normalised by `ensureTreasureAnnexes` in
 `freshSave` and `migrateSave`. Unknown fields are kept. `stage` is `sealed`, `woken`, `open` or `claimed`. `lit` holds the lamps
-lit so far, so a save mid-approach resumes exactly. `wokeAt` (play seconds) lets a save taken mid-bloom resume it. The pin lives
-on the crossing's history (`treasureAnnex`).
+lit so far, so a save mid-approach resumes exactly. `wokeAt` (play seconds) lets a save taken mid-bloom resume it. `reach` (turning
+crossings only, section 8) is the deepest the Wayfarer has walked, in steps from the entry. The pins live on the crossing's history
+(`treasureAnnex`, and `turningAnnex` from the turning crossings' version on).
 
 ## 7. Proving Ground
 
 `Treasure Annex Lab`: scratch saves only. One scenario per approach (sealed, at the threshold), plus a woken one and a shrine one
-for each, each a real ordinary crossing found for the seed, loaded through the production loader.
+for each, each a real ordinary crossing found for the seed, loaded through the production loader. Five turning crossing scenarios
+(section 8): at its entry as generated, and at each of its three stages (the reach set past that stage's start and stagger, the
+Wayfarer standing on the walk to the shrine at that reach), the last also in Close View.
+
+## 8. Turning crossings (version 1)
+
+Tim, 2026-12-09: "But there can also be dungeons that slowly turn into treasure annexes as you traverse them." A rarer kind of
+annex crossing (`TURNING` in `treasure-annex-state.ts`; every number below is in that table).
+
+- **Selection.** Rolled before the annex roll, on the same crossings (ordinary, first generated from this version on), and pinned
+  as `turningAnnex` (1 or 0). A history already pinned for an annex (generated from release 1218 to now) is never rolled, and a
+  history from before never gains a pin. The roll is flat, `rate` 1 in 12; about half find room for the shrine that deep in, so as
+  played about one crossing in 30 turns (measured: 24 in 720 fresh crossings over 8 seeds). A turning crossing holds no annex
+  besides (`treasureAnnex` 0, which the annex's rising chance counts as a crossing without one).
+- **The plan** is an annex plan (the same approaches, styles and footprint over solid wall), with its threshold at least
+  `depthShare` (70%) of the crossing's deepest walk in, so the shrine waits near the far end. It also carries `turning`, a `salt`
+  for each tile's stagger, and its dressing: up to `lanterns` (6) lantern spots against a wall and `sigils` (4) floor sigil spots,
+  seeded on walked ground from the second stage's start to just short of the threshold, none where anything stands.
+- **Nothing announces it.** At first it is an ordinary crossing. The Wayfarer's deepest reach (walking steps from the entry,
+  `site.reach`) is all that is kept. A tile turns only once it lies behind her (by 1 to 1 + `lag` steps) and her reach has passed a
+  stage's start (`stages`: 18%, 42% and 66% of the threshold's depth) plus the tile's own stagger (0 to `stagger` steps), so each
+  stage spreads a tile at a time over a few steps of walking, behind and around her, never ahead:
+  1. gold flecks in the floor and a warm light in the stone;
+  2. gilt seams in the walls beside the turned floor, an inlay in the floor, the lanterns lit and the Watcher's sigil in the floor;
+  3. the paving all the shrine's own.
+  A tile that turns shimmers (a fixed pool of `shimmer.pool` 24, 0.9 s; none under reduced motion, where the tiles simply change).
+- **The end** is the annex's: at the threshold the shrine wakes behind its coffin door (bloom, the same line), with its approach,
+  gate and altar, and the treasure is the annex's, given once (claimed in the same step as the grant).
+- **Presentation only until the shrine wakes.** No tile changes kind or walkability while it turns; the turned look is drawn over
+  the floor each frame for the tiles in view (`drawTurningGround`), and the lanterns are render-only records (never map objects).
+  Close View shows the turned floor on its ground and stands the lanterns up as the lamp model; the walls' seams are Standard View's.

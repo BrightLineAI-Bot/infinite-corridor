@@ -204,7 +204,7 @@ test('bounded: fixed plan and object counts, a fixed bloom pool, and the tick do
 
 test('Proving Ground: the Treasure Annex Lab is scratch only, and each scenario is the production annex it names', () => {
   assert.ok(LABORATORIES.some((q) => q.id === 'treasure-annex' && q.status === 'implemented'));
-  const list = scenariosForLab('treasure-annex'); assert.equal(list.length, 12);
+  const list = scenariosForLab('treasure-annex'); assert.equal(list.length, 17); // 12 annex scenarios and 5 turning crossing ones
   for (const id of ['lamps-threshold', 'walkway-woken', 'maze-shrine', 'lamps-close-view']) {
     const f = createLabFixture({ lab: 'treasure-annex', scenario: id }); const type = id.split('-')[0];
     assert.equal(f.save.name, 'Proving Ground Wayfarer'); assert.equal(f.diagnostics.annex.type, type); assert.ok(f.game.map.treasureAnnex);
