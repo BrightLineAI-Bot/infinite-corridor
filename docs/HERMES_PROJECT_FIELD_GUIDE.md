@@ -14,7 +14,7 @@ Tim (2026-12-09): "But there can also be dungeons that slowly turn into treasure
 
 **BOUNDARY:** Version-pinned: only crossings first generated from this version on are rolled (`turningAnnex`), never one already pinned for an annex and never a history from before; old crossings and every annex plan regenerate byte-identically, and a turning crossing is byte-identical to its ordinary self until it wakes. Never both a turning crossing and an annex in one crossing. Visual until the wake: no tile's kind or walkability changes as it turns, so the route and the solver's results are the annex's. Saves stay at schema 14, additive: one optional `reach` on a site record. The reward is the annex's, paid once. Bounded: the per-frame overlay covers only the tiles in view with a fixed number of marks each, the shimmer pool is fixed (24) and allocated once a Game, the lantern records are made once per plan and reused, and the field is one array a map. Close View shows the turned floor and the lanterns, but not the walls' seams. Rate as played: about 1 in 30 fresh crossings turning; the ordinary annex rate in the sweep moves from 70 to 67 in 720.
 
-## Unreleased — Treasure annex coffin doors
+## Release 1221 — Treasure annex coffin doors
 
 Tim (2026-12-09): "The treasure annex doors could be open coffins that have pristine watcher symbols", and "The symbols could be illuminated within a dark coffin". Visuals only.
 
