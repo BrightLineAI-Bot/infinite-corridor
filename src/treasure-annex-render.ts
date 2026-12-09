@@ -9,6 +9,18 @@ export const ANNEX_PAINT = Object.freeze({
   moonstone: Object.freeze({ floor: ['#4d485f', '#544e67'], line: '#1f1c2b', inlay: '#8f80c0', accent: '#cdbcff', glow: '#e8deff', wall: ['#2b2737', '#353043'], course: '#16131e', void: '#06050c', mote: '#e4d9ff', stone: '#9690b2', robe: '#b4aed0', shade: '#00000055' }),
 });
 const paint = (style) => ANNEX_PAINT[style] || ANNEX_PAINT.ember;
+// The coffin doors (Tim, 2026-12-09: "The treasure annex doors could be open coffins that have pristine watcher symbols", and
+// "The symbols could be illuminated within a dark coffin"). A woken annex's doorways (every annexArch: the door in the crossing's
+// wall, the veil's arch, and the lamp gate once it lets go) are upright sarcophagi standing open, their lids swung aside: a dark
+// lacquered case, and inside it the Watcher's sigil (watcher.ts; drawn as landscape-render.ts watcherSigil draws it), clean and
+// lit, the only light in it. Presentation only: the tiles, the plan and the save are untouched. In tiles: the case's outline,
+// frontal (`foot`, `shoulder`, `head` half widths at the foot, the shoulders and the head; `shoulderAt` the shoulders' share of
+// `height`), the rim's thickness, and the lid's lean. The sigil breathes over `pulseMs` (steady under reduced motion).
+export const ANNEX_COFFIN = Object.freeze({
+  height: 1.5, foot: .24, shoulder: .4, head: .28, shoulderAt: .66, rim: .07, base: .92, lid: Object.freeze({ lean: .3, at: .64 }),
+  shell: '#16131c', edge: '#2e2839', inner: '#060509', lidFace: '#1c1824', carve: '#3b334a',
+  sigil: '#f1e9ff', halo: '#b38cff', pool: '#9b7be4', pulseMs: 2800, sigilSize: .11,
+});
 const TAU = Math.PI * 2;
 
 function flag(ctx, P, px, py, s, d) {
@@ -36,7 +48,10 @@ export function drawAnnexTile(ctx, t, x, y, s, tiles, w) {
     case 'annexFloor': flag(ctx, P, px, py, s, d); return true;
     case 'annexSill': { flag(ctx, P, px, py, s, d); ctx.fillStyle = P.shade; ctx.fillRect(px + s * ((d % 3) * .22), py + s * (((d >> 1) % 3) * .22), s * .4, s * .34); return true; } // worn: the old floor half given way
     case 'annexDais': { flag(ctx, P, px, py, s, d); ctx.strokeStyle = P.accent; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.arc(px + s * .5, py + s * .5, s * .46, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(px + s * .5, py + s * .5, s * .32, 0, TAU); ctx.stroke(); return true; }
-    case 'annexArch': { flag(ctx, P, px, py, s, d); ctx.fillStyle = P.wall[1]; ctx.fillRect(px, py, s * .14, s + 1); ctx.fillRect(px + s * .86, py, s * .14 + 1, s + 1); ctx.fillStyle = P.accent; ctx.fillRect(px, py, s * .14, Math.max(1, s * .05)); ctx.fillRect(px + s * .86, py, s * .14 + 1, Math.max(1, s * .05)); return true; }
+    case 'annexArch': { // a coffin door's floor (ANNEX_COFFIN; the coffin stands over it, drawAnnexCoffin): its dark sill and the sigils' light on the stone
+      const C = ANNEX_COFFIN; flag(ctx, P, px, py, s, d);
+      ctx.fillStyle = C.inner; ctx.globalAlpha = .55; ctx.beginPath(); ctx.ellipse(px + s * .5, py + s * .5, s * .4, s * .34, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = C.pool; ctx.globalAlpha = .22; ctx.beginPath(); ctx.ellipse(px + s * .5, py + s * .5, s * .3, s * .24, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; return true; }
     case 'annexBridge': { ctx.fillStyle = P.void; ctx.fillRect(px, py, s + 1, s + 1); ctx.fillStyle = P.stone; ctx.fillRect(px + s * .08, py + s * .08, s * .84, s * .84); ctx.fillStyle = P.floor[d & 1]; ctx.fillRect(px + s * .14, py + s * .14, s * .72, s * .72); ctx.strokeStyle = P.inlay; ctx.lineWidth = Math.max(1, s * .03); ctx.strokeRect(px + s * .24, py + s * .24, s * .52, s * .52); return true; }
     case 'annexVoid': { ctx.fillStyle = P.void; ctx.fillRect(px, py, s + 1, s + 1); ctx.fillStyle = P.mote; ctx.globalAlpha = .35; ctx.fillRect(px + s * ((d * 37 % 9) / 10), py + s * ((d * 53 % 9) / 10), Math.max(1, s * .05), Math.max(1, s * .05)); ctx.globalAlpha = 1; if (!up) { ctx.fillStyle = '#00000099'; ctx.fillRect(px, py, s + 1, s * .3); } return true; }
     case 'annexPillar': { ctx.fillStyle = P.void; ctx.fillRect(px, py, s + 1, s + 1); ctx.fillStyle = P.stone; ctx.fillRect(px + s * .22, py - s * .35, s * .56, s * 1.2); ctx.fillStyle = P.course; for (let q = 1; q < 4; q++) ctx.fillRect(px + s * (.22 + q * .14), py - s * .3, Math.max(1, s * .025), s * 1.1); ctx.fillStyle = P.accent; ctx.fillRect(px + s * .16, py - s * .4, s * .68, s * .1); ctx.fillRect(px + s * .16, py + s * .78, s * .68, s * .08); return true; }
@@ -94,4 +109,67 @@ export function drawAnnexBloom(ctx, g, s, now) {
   }
   ctx.restore();
   return true;
+}
+
+// The Watcher's sigil, as landscape-render.ts watcherSigil draws it (the closed lid, the eye in its ring, the orbit's slash, the
+// tools beneath), with no arrays made: it is drawn every frame.
+function sigil(c, cx, cy, R, s, wide = 1) {
+  c.lineWidth = Math.max(1, s * .02 * wide);
+  c.beginPath(); c.arc(cx, cy, R * .72, 0, TAU); c.stroke();
+  c.beginPath(); c.ellipse(cx, cy, R * 1.2, R * .34, -.42, Math.PI * 1.05, Math.PI * 2.0); c.stroke(); c.beginPath(); c.ellipse(cx, cy, R * 1.2, R * .34, -.42, 0, Math.PI * .02); c.stroke();
+  c.beginPath(); c.moveTo(cx - R * .48, cy); c.quadraticCurveTo(cx, cy - R * .42, cx + R * .48, cy); c.quadraticCurveTo(cx, cy + R * .42, cx - R * .48, cy); c.stroke();
+  c.beginPath(); c.arc(cx, cy, R * .15, 0, TAU); c.fill();
+  c.beginPath(); c.arc(cx - Math.cos(-.42) * R * 1.2, cy - Math.sin(-.42) * R * 1.2 * .9, Math.max(1, R * .12), 0, TAU); c.fill();
+  const top = cy - R * 1.42; c.beginPath(); c.arc(cx, top, R * .3, Math.PI * .15, Math.PI * .85); c.arc(cx, top - R * .1, R * .3, Math.PI * .8, Math.PI * .2, true); c.closePath(); c.fill();
+  const ax = cx - R * .42, ay = cy + R * 1.32, bx = cx + R * .42, by = cy + R * 1.58, qx = cx, qy = cy + R * 2.1, dot = Math.max(.8, s * .022 * wide);
+  c.lineWidth = Math.max(.7, s * .012 * wide); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(qx, qy); c.moveTo(cx + R * .34, cy + R * 1.05); c.lineTo(cx - R * .1, cy + R * 1.71); c.stroke();
+  c.beginPath(); c.arc(ax, ay, dot, 0, TAU); c.fill(); c.beginPath(); c.arc(bx, by, dot, 0, TAU); c.fill(); c.beginPath(); c.arc(qx, qy, dot, 0, TAU); c.fill();
+}
+// The case's outline, frontal, from its foot (cx, base) up: foot, shoulders, head (half widths in pixels, k a shrink for the inside).
+function caseOutline(c, cx, base, s, k) {
+  const C = ANNEX_COFFIN, H = C.height * s, f = C.foot * s * k, w = C.shoulder * s * k, hd = C.head * s * k, sh = base - H * C.shoulderAt, top = base - H + (1 - k) * s * .55, bot = base - (1 - k) * s * .3;
+  c.beginPath(); c.moveTo(cx - f, bot); c.lineTo(cx - w, sh); c.lineTo(cx - hd, top); c.lineTo(cx + hd, top); c.lineTo(cx + w, sh); c.lineTo(cx + f, bot); c.closePath();
+}
+// A coffin door, drawn standing (Standard View; Close View stands its model up instead: close-view-models.ts annexCoffin): the
+// lid leant aside, the dark case, and the sigil lit within it, haloed. `o` is a door record (annexCoffinDoors).
+export function drawAnnexCoffin(ctx, o, s, now, quiet = false) {
+  const C = ANNEX_COFFIN, cx = (o.x + .5) * s, base = (o.y + C.base) * s, H = C.height * s, breath = quiet ? .5 : .5 + .5 * Math.sin((now / C.pulseMs) * TAU);
+  ctx.save();
+  ctx.fillStyle = '#00000066'; ctx.beginPath(); ctx.ellipse(cx, base, s * .48, s * .1, 0, 0, TAU); ctx.fill();
+  // the lid, swung aside and leant on its edge: dark, the sigil only carved in it
+  const side = o.side < 0 ? -1 : 1, lx = cx + side * s * C.lid.at;
+  ctx.save(); ctx.translate(lx, base); ctx.rotate(side * C.lid.lean); ctx.scale(.62, .92);
+  caseOutline(ctx, 0, 0, s, 1); ctx.fillStyle = C.lidFace; ctx.fill(); ctx.strokeStyle = C.edge; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke();
+  ctx.strokeStyle = C.carve; ctx.fillStyle = C.carve; sigil(ctx, 0, -H * .6, s * C.sigilSize, s); ctx.restore();
+  // the case: its dark rim, and the darker inside
+  caseOutline(ctx, cx, base, s, 1); ctx.fillStyle = C.shell; ctx.fill(); ctx.strokeStyle = C.edge; ctx.lineWidth = Math.max(1, s * .035); ctx.stroke();
+  caseOutline(ctx, cx, base, s, 1 - C.rim / C.shoulder); ctx.fillStyle = C.inner; ctx.fill();
+  // within: the sigil, clean and bright, the only light in the case (a wide soft stroke under a fine one), and its light at the foot
+  const cy = base - H * .58, R = s * C.sigilSize * 1.5;
+  ctx.fillStyle = C.halo; ctx.globalAlpha = .07 + .05 * breath; ctx.beginPath(); ctx.ellipse(cx, cy + R * .3, R * 1.5, R * 2.4, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = .16 + .08 * breath; ctx.fillStyle = C.pool; ctx.beginPath(); ctx.ellipse(cx, base - s * .04, s * .22, s * .06, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = .3 + .15 * breath; ctx.strokeStyle = C.halo; ctx.fillStyle = C.halo; sigil(ctx, cx, cy, R, s, 3.2);
+  ctx.globalAlpha = .88 + .12 * breath; ctx.strokeStyle = C.sigil; ctx.fillStyle = C.sigil; sigil(ctx, cx, cy, R, s, 1.2);
+  ctx.restore();
+}
+// The coffin doors of the current crossing's annex, as render-only records (never map objects): the door, and the gate (lit
+// once it is an arch). Made once per plan (a single slot), each with its draw, which reads the frame from DOOR_FRAME.
+const DOOR_FRAME = { ctx: null, s: 32, now: 0, quiet: false }, DOORS = { plan: null, records: [], draws: [], live: [] };
+const AHEAD = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+export function annexCoffinDoors(plan) {
+  if (!plan) return DOORS.records;
+  if (DOORS.plan === plan) return DOORS.records;
+  const [ix, iy] = AHEAD[plan.dir] || AHEAD[0], yaw = Math.atan2(iy, ix), at = (p, where) => ({ id: `annex-coffin:${plan.id}:${where}`, kind: 'annexCoffin', where, x: p.x, y: p.y, dir: plan.dir, yaw, side: iy ? -iy : 1 /* the lid's side on screen: Close View's lid is on the model's left (+y), the world's (-iy, ix) */, annex: plan.style });
+  const records = [at(plan.door, 'door')]; if (plan.gate && (plan.gate.x !== plan.door.x || plan.gate.y !== plan.door.y)) records.push(at(plan.gate, 'gate'));
+  DOORS.plan = plan; DOORS.records = records;
+  DOORS.draws = records.map((o) => ({ object: o, x: o.x, y: o.y, fn: () => drawAnnexCoffin(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.now, DOOR_FRAME.quiet) }));
+  return records;
+}
+// This frame's coffin doors to draw (a reused list): those whose tile is an open doorway (annexArch). Allocates only when the plan changes.
+export function annexCoffinDraws(ctx, g, s, now, quiet = false) {
+  const live = DOORS.live; live.length = 0;
+  const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, W = g?.map?.width, T = g?.map?.tiles; if (!plan || !W || !T) return live;
+  annexCoffinDoors(plan); DOOR_FRAME.ctx = ctx; DOOR_FRAME.s = s; DOOR_FRAME.now = now; DOOR_FRAME.quiet = !!quiet;
+  for (let k = 0; k < DOORS.draws.length; k++) { const d = DOORS.draws[k], t = T[d.object.y * W + d.object.x]; if (t?.annex && t.kind === 'annexArch') live.push(d); }
+  return live;
 }
