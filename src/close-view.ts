@@ -1,3 +1,4 @@
+import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.ts'; // the Greatbow (2026-12-09)
 import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd } from './items.ts';
@@ -4070,10 +4071,10 @@ const MODEL_LIMIT = Object.freeze({ low: 8, balanced: 14, full: 20 });
 // the place round it (`light`: reach, strength; `glow`: its colour), taking one of the placed-light slots.
 export const CLOSE_VIEW_PROPS = Object.freeze({ version: 1, cap: 6,
   crystal: Object.freeze({ hover: .78, bob: .07, bobSec: 2.6, turnSec: 9, scale: Object.freeze([1, 1, 1.12, 1.3]) }),
-  objects: Object.freeze({ moonbeamShrine: "moonbeamShrine", apertureMemory: "apertureCrystal", apertureRelic: "apertureCrystal", apertureDoor: "apertureRift", emberDoor: "wayEmber", deepStair: "wayDeep", towerLookout: "towerLookout", towerRope: "towerRope" }), // tall towers: the lookout and the Long Rope
+  objects: Object.freeze({ moonbeamShrine: "moonbeamShrine", greatbowShrine: "greatbowShrine", apertureMemory: "apertureCrystal", apertureRelic: "apertureCrystal", apertureDoor: "apertureRift", emberDoor: "wayEmber", deepStair: "wayDeep", towerLookout: "towerLookout", towerRope: "towerRope" }), // tall towers: the lookout and the Long Rope
   dais: Object.freeze({ turnSec: 4, open: .25, fade: .8 }),
   light: Object.freeze({ reach: 2.2, strength: .8, height: .7 }),
-  glow: Object.freeze({ moonbeamShrine: Object.freeze([.18,.8,.78]), apertureCrystal: Object.freeze([.77, .55, 1]), apertureRift: Object.freeze([.5, .9, 1]), oculusDais: Object.freeze([.5, .9, 1]), wayEmber: Object.freeze([.95, .64, .36]), wayDeep: Object.freeze([1, .82, .35]), towerLookout: Object.freeze([1, .85, .54]) }) });
+  glow: Object.freeze({ moonbeamShrine: Object.freeze([.18,.8,.78]), greatbowShrine: Object.freeze([1,.62,.3]), apertureCrystal: Object.freeze([.77, .55, 1]), apertureRift: Object.freeze([.5, .9, 1]), oculusDais: Object.freeze([.5, .9, 1]), wayEmber: Object.freeze([.95, .64, .36]), wayDeep: Object.freeze([1, .82, .35]), towerLookout: Object.freeze([1, .85, .54]) }) });
 // A prop's pose this frame: how high it floats above the floor (lift), its turn (yaw) and its size (scale). Pure.
 export function closeViewPropPose(kind, o, now, reduce = false) {
   const P = CLOSE_VIEW_PROPS, t = reduce ? 0 : (Number(now) || 0) / 1000, seed = (((Number(o?.x) || 0) * 7 + (Number(o?.y) || 0) * 13) % 17 + 17) % 17, TAU = Math.PI * 2;
@@ -4123,7 +4124,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + MOONBEAM_EFFECT_TRIANGLES * 3 + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   playerRepresentation: 'absent', hero: null, heroAsset: null, heroPose: null, heroFrame: null, heroRequested: false, heroWaitFrom: NaN, heroFadeFrom: NaN,
@@ -4662,10 +4663,11 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       dashDX = SD.x - who.x; dashDY = SD.y - who.y; wraith = SD.wraith;
     }
     const recoil = reduce || who === player ? 0 : MODEL_TIMING.recoilTiles * Math.min(1, (who.recoil || 0) / MODEL_TIMING.hitSec);
-    const acceptedPrimary=visualProfile==='melee'&&['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam'].includes(visualRecord?.weaponKind)?visualRecord.weaponKind:null,currentPrimary=closeViewPrimaryWeaponKind(g.save.equipment?.primary),primaryHeld=visualAttack&&visualProfile==='melee'?acceptedPrimary||'melee':visualAttack&&acceptedTool&&acceptedCarry(visualRecord)||currentPrimary;
+    const acceptedPrimary=visualProfile==='melee'&&['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam','greatbow'].includes(visualRecord?.weaponKind)?visualRecord.weaponKind:null,currentPrimary=closeViewPrimaryWeaponKind(g.save.equipment?.primary),primaryHeld=visualAttack&&visualProfile==='melee'?acceptedPrimary||'melee':visualAttack&&acceptedTool&&acceptedCarry(visualRecord)||currentPrimary;
     const heldSweep = who === player && !visualAttack && ordinary && heldToolKind(player) === 'great-sweep'; // the Great Sweep stays drawn between uses
     let held = heldSweep ? 'great-sweep' : visualAttack ? visualProfile==='melee'?primaryHeld:visualProfile==='hammer'?'':acceptedTool || (knownProfile ? visualProfile : 'fist') : closeViewRestingHeld(form, g.save.activeWeaponSlot === 'secondary', charge, primaryHeld);
     if(held==='moonbeam')held=moonbeamHeldProfile(g,visualRecord,visualAttack&&acceptedPrimary==='moonbeam');
+    if(held==='greatbow'&&who===player)held=greatbowHeldProfile(g); // greatbow-view.ts: braced, or drawn while a draw is held
     // 2026-11-14 (Tim: the Orrery "in his right hand all the time"; the Great Sweep held "whenever it's equipped", on the right
     // shoulder; "two weapons out"): the equipped Great Sweep or Aether Orrery rides in the right hand while the primary, whatever
     // it is, stays in the left, through idle, walking, the tool's own use and one-handed swings. A primary that needs both hands
@@ -4806,10 +4808,14 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         if (action.kind === 'melee' && action.profile === 'melee' && Number.isFinite(visualRecord?.poseMs)) action.poseMs = visualRecord.poseMs;
         // The Carbine shouldered (close-view-player-presentation.ts CARBINE_HOLD): whenever it is the tool in hand, carried, charging
         // or firing; the hero applies it only over the plain carry or the Carbine's own record. A shot (not a charge's restamp) kicks.
+        { const bow = who === player && (held === 'greatbow' || held === 'greatbow-drawn') ? greatbowDrawState(g) : null; // the Greatbow's draw (close-view-hero.ts greatbowPose)
+          input.greatbowDraw = bow ? bow.draw : 0; input.greatbowSnap = bow ? bow.snap : 0; input.greatbowRaise = bow ? Math.max(Math.min(1, bow.draw * 3), visualAttack && visualRecord?.weaponKind === 'greatbow' || bow.snap > 0 ? 1 : 0) : 0; }
         input.carbineHold = held === 'emitter' && importedEmitterAppearance(visualRecord, visualAttack ? null : rangedWeapon(g.save.equipment?.secondary), visualAttack) === 'carbine';
         input.carbineRecoil = input.carbineHold && visualAttack && visualProfile === 'emitter' && !g.carbine?.charge ? carbineRecoil(amount, reduce) : 0;
         input.action = action.kind ? action : null;
         if (sampleCloseViewHero(asset, state.heroPose, input, state.heroFrame) && state.heroFrame.ready) {
+          if (who === player) { const B = state.bowNock || (state.bowNock = { draw: 0, a: new Float64Array(16), b: new Float64Array(16) }); B.draw = input.greatbowDraw || 0; /* the arrow on the string: written with the bow's effects (greatbow-view.ts writeGreatbowNock) */
+            if (B.draw > .5 && state.heroFrame.leftSocket?.length === 16 && state.heroFrame.rightSocket?.length === 16) { B.a.set(state.heroFrame.leftSocket); B.b.set(state.heroFrame.rightSocket); } else B.draw = 0; }
           if (who === player) { const T = state.moonTrail || (state.moonTrail = createMoonbeamTrail()); state.moonTrailNow = input.nowMs; /* moonbeam-view.ts: the blade's swept arc, from the real socket */
             recordMoonbeamTrail(T, input.nowMs, state.heroFrame.rightSocket, held === 'moonphase', (held === 'moonbeam' || held === 'moonphase') && visualAttack && visualRecord?.weaponKind === 'moonbeam' && moonbeamTrailActive(visualRecord.moonbeamMove, amount, visualRecord.moonbeamContactMs / (visualRecord.durationMs || 1))); }
           CAM.bodyYaw = action.yaw;
@@ -4923,6 +4929,11 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const hz = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true), tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low';
     const n = gourdWaterPlan(g, hx, hy, hz, a ? a.yaw : 0, now, reduce, tier), end = Math.min(state.vertices.length, offset + gourdWaterBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = GOURD_WATER_SLOTS[i]; if (offset + gourdWaterTriangles(S.kind) * 3 * MODEL_FLOATS > end) break; /* this and the rest (lower in the plan's priority) are left out */ if (S.ground) S.z = surfaceZ(g.map, S.x, S.y) + S.lift; offset = writeGourdWaterSlot(state.vertices, offset, end, S); } }
+  // The Greatbow (greatbow-view.ts): marks, fire, arrows, the rain and its falling arrows, bleeding and flashes from a fixed pool
+  // of slots, into their own reserved room up to this tier's budget, and the arrow on the string while she draws.
+  if (g.greatbow || state.bowNock?.draw > .5) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = greatbowEffectPlan(g, reduce, tier), end = Math.min(state.vertices.length, offset + (greatbowEffectBudget(tier) + GREATBOW_NOCK_TRIANGLES) * 3 * MODEL_FLOATS);
+    for (let i = 0; i < n; i++) { const S = GREATBOW_EFFECT_SLOTS[i]; S.y += GREATBOW_LOOK.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeGreatbowEffectSlot(state.vertices, offset, end, S); }
+    if (state.bowNock?.draw > .5) { offset = writeGreatbowNock(state.vertices, offset, end, state.bowNock.a, state.bowNock.b, state.bowNock.draw); state.bowNock.draw = 0; } }
   if(g.moonbeam){const tier=Q.glScale===1?'full':Q.relief?'balanced':'low',trail=state.moonTrail?.n>1,n=moonbeamEffectPlan(g,reduce,tier,trail?MOONBEAM_TRAIL_TRIANGLES:0),end=Math.min(state.vertices.length,offset+moonbeamEffectBudget(tier)*3*MODEL_FLOATS);for(let i=0;i<n;i++){const S=MOONBEAM_EFFECT_SLOTS[i];S.y+=MOONBEAM_CLOSE_VIEW_DY;S.z+=surfaceZ(g.map,S.x,S.y);offset=writeMoonbeamEffectSlot(state.vertices,offset,end,S);}if(trail)offset=writeMoonbeamTrail(state.vertices,offset,end,state.moonTrail,state.moonTrailNow,reduce);}
   const admitAux = (it, d) => {
     const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;

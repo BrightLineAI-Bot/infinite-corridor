@@ -1,4 +1,5 @@
 import { sampleMoonbeamPose, MOONBEAM_AIM_HAND, MOONBEAM_STANCE } from './moonbeam-view.ts';
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
@@ -860,6 +861,26 @@ function carbineHoldPose(state,pose,recoil){
   state.primaryGripResidual=solveArm(state,pose,A.left,t,yaw,pitch);
   rifleSupportHand(state,pose,'carbine',H,A,1);
   state.clip='derived-carbine-shoulder';
+}
+
+// The Greatbow (greatbow-view.ts GREATBOW_LOOK.arms): `raise` 0..1 brings the bow from its low carry up onto the aim, upright;
+// `draw` 0..1 turns the chest side-on and brings the other hand back to the string's nock (the drawn gear's V); `snap` 1..0 is the
+// string hand's flick back after a loose. Solved last over the gait, from the posed shoulders, so it is the same every frame.
+function greatbowPose(state,pose,raise,draw,snap,reducedMotion){
+  const P=GREATBOW_LOOK.arms,A=heldArm('greatbow'),m=A.sign,w=clamp(Number(raise)||0),d=clamp(Number(draw)||0),k=clamp(Number(snap)||0)*(reducedMotion?.5:1),t=state.primaryTarget;
+  if(d>0){rotateY(pose,27,m*P.turn*d);rotateY(pose,4,-m*P.turn*.8*d);rotateX(pose,24,P.lean*d);} // side-on to the aim, the head kept on it
+  build(state.asset,state,pose);
+  const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14],scale=state.worldScale>0?state.worldScale:1;
+  const R=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]),q=(i)=>P.rest[i]+(P.aim[i]-P.rest[i])*w;
+  // The bow arm (source +Z is the aim: the body's root faces it; only the chest turned).
+  t[0]=sx+R*q(0)*m;t[1]=sy+R*q(1);t[2]=sz+R*q(2);
+  state.primaryGripResidual=solveArm(state,pose,A.left,t,-m*q(3),q(4));
+  const pull=Math.max(d,k*.85);if(!(pull>0))return;
+  build(state.asset,state,pose);
+  const G=A.grip*16,nock=GREATBOW_NOCK_RECIPE*.82*closeViewHeldScale('greatbow')/scale*(d>0?1:.6);
+  t[0]=g[G+12]-m*.02*R;t[1]=g[G+13]+.02*R;t[2]=g[G+14]-nock-.06*k*R; // the nock behind the grip, the hand flicking back after a loose
+  state.other.set(pose);solveArm(state,state.other,!A.left,t,m*P.hand[0],P.hand[1]);blend(pose,state.other,pull);
+  state.clip='derived-greatbow-draw';
 }
 
 // The state's fields are read once per call, not once per node (several builds a frame, about 40 nodes each); same values.
@@ -1913,6 +1934,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if (speed > 0 && !knocked) { const walk = asset.clips.Walk || asset.clips.Idle, run = asset.clips.Run || walk; clipPose(asset, walk, phase * walk.duration, state.other); blend(state.pose, state.other, Math.min(1, speed / 1.6)); if (speed > 2.8) { loopPose(asset,run,phase,state.other,state.loop); blend(state.pose,state.other,smoothstep((speed-2.8)/1.2)); } }
   if(!knocked)alivePose(state.pose,idleSec,speed,input);
   const moonHeld=(input.heldProfile==='moonbeam'||input.heldProfile==='moonphase')&&!knocked&&(!action?.kind||action.kind==='melee');
+  const bowHeld=(input.heldProfile==='greatbow'||input.heldProfile==='greatbow-drawn')&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Greatbow: its own carry and draw (greatbowPose, after the gait)
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
   const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
@@ -1945,7 +1967,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   let sweepPosed=false;
   if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
-    if (kind === 'melee') { if (moonHeld || whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
+    if (kind === 'melee') { if (moonHeld || bowHeld || whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
     else if (kind === 'hit'&&!knocked) clip = asset.clips.RecieveHit; else if (kind === 'death') clip = asset.clips.Death; else if (kind === 'interact'&&profile!=='cache-pickup'&&!chestOpening&&!shovelDigging&&!placingStone) clip = asset.clips.PickUp;
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;
@@ -2039,6 +2061,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
   if(input.shieldThrow&&input.shieldThrow.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge')shieldThrowPose(state,state.pose,input.shieldThrow,input.reducedMotion); // the Storm Winder's throw (SHIELD_THROW_POSE), over the gait and the tool record
   if(input.cloudDance&&input.cloudDance.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')cloudDancePose(state,state.pose,input.cloudDance,input.reducedMotion); // the Cloudfront's dance (CLOUD_DANCE_POSE): yields to a flinch, a dodge, a knockdown and defeat
+  if(bowHeld)greatbowPose(state,state.pose,input.greatbowRaise,input.greatbowDraw,input.greatbowSnap,input.reducedMotion); // the Greatbow carried low, raised on the aim and drawn (GREATBOW_LOOK.arms)
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
   if(!action&&Number.isFinite(input.landing))landingAbsorbPose(asset,state,state.pose,clamp(Number(input.landing)),input.reducedMotion);
