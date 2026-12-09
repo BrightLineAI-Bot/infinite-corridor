@@ -1,4 +1,5 @@
 import { drawMoonbeamEffects } from './moonbeam-view.ts';
+import { drawGreatbowEffects } from './greatbow-view.ts'; // the Greatbow (2026-12-09)
 // Body only: capture can lift the same silhouette while rings, targeting and attack geometry retain their owners.
 function drawShadowBody(ctx,x,y,s){
     ctx.fillStyle = "#1b1030"; ctx.beginPath(); ctx.moveTo(x - s * .24, y + s * .34); ctx.quadraticCurveTo(x - s * .28, y - s * .1, x - s * .12, y - s * .2); ctx.lineTo(x + s * .12, y - s * .2); ctx.quadraticCurveTo(x + s * .28, y - s * .1, x + s * .24, y + s * .34); ctx.closePath(); ctx.fill(); // cloak
@@ -127,6 +128,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawOrrery(ctx, game, toScreen, s, t, projectedShots); // the Aether Orrery
   drawQuandrix(ctx, game, toScreen, s, t, projectedShots); // the Quandrix Staff: hands, the fist, the slam, suction and the ring
   drawMoonbeamEffects(ctx, game, toScreen, s, projectedShots);
+  drawGreatbowEffects(ctx, game, toScreen, s, projectedShots); // the Greatbow: arrows, rain, fire, marks, bleeding
   drawGourd(ctx, game, toScreen, s, t, projectedShots); // the Bender's Gourd: ripples, fists, the ward, the vortex, the clap and Slipstream's trail
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
