@@ -59,7 +59,7 @@ test('the designed set: Exploration withholds every b, d and V row (and the c an
   assert.deepEqual(P8.filter((id) => STORY_ROUTE_OF[id] === 'b').sort(), P8_QUESTS.map((q) => QUESTS[q].ability).sort());
   assert.deepEqual(VISCERA_IDS.slice().sort(), PROGRESSION_ROWS.filter((r) => r.v1.route === 'V').map((r) => r.id).sort(), 'the four Viscera forms');
   // the four that exist only past 1,000 sections (design 3.10): two quests here, two far threads (Phase 7)
-  assert.deepEqual(PROGRESSION_ROWS.filter((r) => ['b', 'd'].includes(r.v1.route) && r.tier === 'R5').map((r) => r.name).sort(), ['Continuous Assault', 'Ember Mend', "Mage's Hand", 'Wellspring']);
+  assert.deepEqual(PROGRESSION_ROWS.filter((r) => ['b', 'd'].includes(r.v1.route) && r.tier === 'R5').map((r) => r.name).sort(), ['Continuous Assault', 'Ember Mend', 'Found You', "Mage's Hand", 'Wellspring']);
   for (const id of ['ember-mend', 'wellspring']) assert.equal(QUESTS[id].gate.far, 1000, id);
   for (const set of ['tallSlates', 'tinkerTags']) assert.equal(THREADS[set].band, 'beyond', set);
   // the moved quests say so, and every step is a verb of 2.8

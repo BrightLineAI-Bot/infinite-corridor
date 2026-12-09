@@ -164,6 +164,7 @@ export function nextReadingLine(save, readingId, rand, { pieceChance = .35, voic
 //     Reading lies. The far threads (band `beyond`) of story versions 2 and 3 have no home: past 1000 the far realms are their
 //     region. Biscuits for a Wake (story version 10) is the first with one, so it can be led to; it still lies anywhere past 1000.
 //     The Swallows of Withy Fen (story version 12) is the second, south.
+//     The Hiders of Pinfold Lane (story version 14) is the third, west.
 // A crossing is pinned to a region version the first time its dungeon history is pinned (game.ts pinDungeonLayout,
 // `regionVersion`): one generated, visited or pinned before keeps version 0 and exactly what it offered. `live` gates the
 // pin: while false no crossing is pinned to version 1 and every placement is exactly as before. Never edit a home now it is
@@ -198,6 +199,7 @@ export const ARCANA_REGIONS = {
     bounds: { toward: "se", from: 140, to: 200 }, // the Bounds of Coldmere (story version 11, 2026-12-03): the deep reaches south-east, the first home between the Ribbons' 110 and the far realms; to 200 straight-line, so even on the diagonal (283 walked) the whole home lies in band `reaches`
     swallows: { toward: "s", from: 1000, to: 1100 }, // the Swallows of Withy Fen (story version 12, 2026-12-04): the second far thread with a home, a quarter turn from the Biscuits' east; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
     grafts: { toward: "ne", from: 220, to: 300 }, // the Grafts of Orley Bottom (story version 13, 2026-12-06): the deep reaches north-east, the reaches' third home, beyond the Bounds' 200; to 300 straight-line, so even on the diagonal (425 walked) the whole home lies in band `reaches`
+    hiders: { toward: "w", from: 1000, to: 1100 }, // the Hiders of Pinfold Lane (story version 14, 2026-12-09): the third far thread with a home, a quarter turn from the Swallows' south; from 1000 straight-line, so the whole home lies in the far realms (band `beyond`)
   },
 };
 // Whether section (rx, ry) lies in set `id`'s home (false for a set with none).
@@ -247,6 +249,9 @@ export function readingRegionHint(id, frame = activeFrame()) {
 export const ARCANA_UNLOCKS = {
   "passive:bell-toll": { kind: "passive", name: "Bell Toll", from: "bells", text: "A heavy blow tolls like a cracked bell: every foe near it reels." },
   "passive:lamplight": { kind: "passive", name: "Lamplighter's Light", from: "lamplighter", text: "Whatever light you see by reaches farther into the dark." },
+  // 2026-12-09 (Tim, with the daily narrative step: the quest's payoff opens a new passive, and that is the only way to get it):
+  // the Hiders of Pinfold Lane's end. `line` is said once as it opens (game.ts settleArcana: the notice and the Journal).
+  "passive:found-you": { kind: "passive", name: "Found You", from: "hiders", text: "", line: "Kit Arnott's chalk is yours. Your turn to look." },
 };
 // The new passives' numbers (Tim chose both): Bell Toll on a heavy blow (one that takes at least `share` of the foe's health,
 // and at least `minDamage`), at most once every `cooldown` s, stuns foes within `radius` tiles (bosses and elites `bossShare` of
@@ -254,7 +259,11 @@ export const ARCANA_UNLOCKS = {
 export const ARCANA_PASSIVES = {
   "bell-toll": { share: .2, minDamage: 12, cooldown: 4, radius: 2.4, stun: .5, bossShare: .25 },
   lamplight: { mult: 1, add: 2 },
+  // Found You (2026-12-09): the first hit the Wayfarer lands on each foe (hit-cast-passives.ts passiveHit) deals `bonus` more, as
+  // extra damage straight to health (never a hit itself). Once a foe; the mark is runtime only, as Tempo's is.
+  "found-you": { bonus: .4 },
 };
+ARCANA_UNLOCKS["passive:found-you"].text = `The first blow you land on each foe deals ${Math.round(ARCANA_PASSIVES["found-you"].bonus * 100)}% more.`; // its number, from the table
 const arcanaState = (save) => (save?.arcana && typeof save.arcana === "object" ? save.arcana : null);
 // Whether the unlock has been earned on this journey.
 export const arcanaHas = (save, id) => arcanaState(save)?.unlocked?.[id] === true;

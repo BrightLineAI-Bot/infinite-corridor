@@ -68,6 +68,7 @@ test('drift guard: every row names an ability that exists in the code', () => {
     'awakened:mystical-armor': /armor: Object\.freeze\(\{ damage:/.test(readFileSync('src/storm-winder.ts', 'utf8')), // 2026-11-30: the awakened Storm Winder
     'awakened:cloudfront-rain': /rain: Object\.freeze\(\{ radius:/.test(readFileSync('src/cloudfront.ts', 'utf8')), // 2026-12-04: the awakened Cloudfront
     'awakened:tide-crash': /crash: Object\.freeze\(\{ every:/.test(readFileSync('src/benders-gourd.ts', 'utf8')), // 2026-12-08: the awakened Bender's Gourd
+    'awakened:spiral-volley': /awakened: Object\.freeze\(\{ radius:/.test(readFileSync('src/greatbow.ts', 'utf8')), // the awakened Greatbow
     'gear:ash-wrap': freshSave().equipment.armor.id === 'ash-wrap', 'companion:hatchling': 'hatchling' in freshSave().mounts,
     'supply:stegoBait': /stegoBait/.test(readFileSync('src/spell-slots.ts', 'utf8')), 'supply:empowered-rounds': 'empowered' in freshSave().rounds,
     'utility:oculus': true, 'utility:sling': Array.isArray(freshSave().sling), 'utility:glider': /save\.glider/.test(readFileSync('src/game.ts', 'utf8')),
@@ -133,12 +134,12 @@ test('names come from the code where the code names them', () => {
   for (const r of PROGRESSION_ROWS) { const n = codeName(r); if (n) assert.equal(r.name, n, r.id); }
 });
 
-test('the v1 world pool matches the design: 10 quests, 10 milestones, 12 threads, 8 reliquary, 4 Viscera (44)', () => {
+test('the v1 world pool matches the design: 10 quests, 10 milestones, 13 threads, 8 reliquary, 4 Viscera (45)', () => {
   // Traversal that is already place-tied (the Tidemantle's quest) keeps its route and stays outside the 44 (design 3.9).
   const by = {}; for (const r of PROGRESSION_ROWS) if (r.group !== 'traversal') by[r.v1.route] = (by[r.v1.route] || 0) + 1;
-  assert.deepEqual([by.b, by.c, by.d, by.R, by.V], [10, 10, 12, 8, 4]);
+  assert.deepEqual([by.b, by.c, by.d, by.R, by.V], [10, 10, 13, 8, 4]);
   const R5 = PROGRESSION_ROWS.filter((r) => r.tier === 'R5' && ['b', 'c', 'd'].includes(r.v1.route)).map((r) => r.name).sort();
-  assert.deepEqual(R5, ['Continuous Assault', 'Ember Mend', "Mage's Hand", 'Wellspring'], 'the four R5-only world abilities');
+  assert.deepEqual(R5, ['Continuous Assault', 'Ember Mend', 'Found You', "Mage's Hand", 'Wellspring'], 'the five R5-only world abilities');
   // Weapons are never gated under v1.
   for (const r of PROGRESSION_ROWS.filter((q) => q.group === 'gear')) assert.ok(['S', 'F', 'U'].includes(r.v1.route), r.id);
   // The core kit: Aegis and Cinder Dart from the start; Aerial Step at Aperture 6.
