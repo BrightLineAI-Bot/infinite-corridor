@@ -22,9 +22,9 @@
 //
 // Pity (G3): a lead, never an ability. After PITY.sections new sections explored with nothing gained, the next rumour is a strong
 // one (world-finds.ts pityLead): a directed lead to the nearest place that holds a world ability within PITY.radius sections.
-import { hashSeed, rng } from "./random.js?v=r1210-e2d88487a9fe";
-import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1210-e2d88487a9fe";
-import { storyWithheld } from "./quests.js?v=r1210-e2d88487a9fe"; // Phase 7: the quest (b) and thread (d) abilities built then
+import { hashSeed, rng } from "./random.js?v=r1213-60cf654dfa75";
+import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1213-60cf654dfa75";
+import { storyWithheld } from "./quests.js?v=r1213-60cf654dfa75"; // Phase 7: the quest (b) and thread (d) abilities built then
 
 // ---------------------------------------------------------------- milestones (route c): design section 3
 //   key      the counter (save.feats.counts), or `derived` (read from the save)

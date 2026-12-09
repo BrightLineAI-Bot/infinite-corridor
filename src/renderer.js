@@ -1,95 +1,95 @@
-import { drawMoonbeamHeld, moonbeamEmpowered, drawMoonbeamShrine } from './moonbeam-view.js?v=r1210-e2d88487a9fe';
-import { isMoonbeam } from './items.js?v=r1210-e2d88487a9fe';
-import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.js?v=r1210-e2d88487a9fe"; // the Nunchaku (2026-12-07): the pair in hand and its rack
-import { wayfarerBody } from "./journey-start.js?v=r1210-e2d88487a9fe"; // the Wayfarer's body (Standard View: STD_FEMALE)
-import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.js?v=r1210-e2d88487a9fe"; // the Triceratops hatchling
-import { FOURFOLD_DAGGERS, isQuandrixStaff, isBendersGourd } from "./items.js?v=r1210-e2d88487a9fe"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
-import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf, FOE_MARKS, FOE_MARK_ROW, foeMarksOf, foeMarksShown, drawFoeMarks, foeMarksSeenReset, foeMarksSeenAdd, foeLabelled } from "./hit-cast-passives.js?v=r1210-e2d88487a9fe"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
-import { ACTION_MOTION } from "./action-motion.js?v=r1210-e2d88487a9fe"; // the Cinder Pike's standard-view thrust clock
-import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade } from "./brawler-spells.js?v=r1210-e2d88487a9fe";
-import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.js?v=r1210-e2d88487a9fe"; // Aerial Step's cast, drawn in the standard view // a dodge's after-images replace the single dodge ghost
-import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.js?v=r1210-e2d88487a9fe"; // the weighted Cleaver swing (2026-11-14)
+import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.js?v=r1213-60cf654dfa75';
+import { isMoonbeam } from './items.js?v=r1213-60cf654dfa75';
+import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.js?v=r1213-60cf654dfa75"; // the Nunchaku (2026-12-07): the pair in hand and its rack
+import { wayfarerBody } from "./journey-start.js?v=r1213-60cf654dfa75"; // the Wayfarer's body (Standard View: STD_FEMALE)
+import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.js?v=r1213-60cf654dfa75"; // the Triceratops hatchling
+import { FOURFOLD_DAGGERS, isQuandrixStaff, isBendersGourd } from "./items.js?v=r1213-60cf654dfa75"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
+import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf, FOE_MARKS, FOE_MARK_ROW, foeMarksOf, foeMarksShown, drawFoeMarks, foeMarksSeenReset, foeMarksSeenAdd, foeLabelled } from "./hit-cast-passives.js?v=r1213-60cf654dfa75"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
+import { ACTION_MOTION } from "./action-motion.js?v=r1213-60cf654dfa75"; // the Cinder Pike's standard-view thrust clock
+import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade } from "./brawler-spells.js?v=r1213-60cf654dfa75";
+import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.js?v=r1213-60cf654dfa75"; // Aerial Step's cast, drawn in the standard view // a dodge's after-images replace the single dodge ghost
+import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.js?v=r1213-60cf654dfa75"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
-import { drawQuandrixStaff } from "./quandrix-staff.js?v=r1210-e2d88487a9fe";
-import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.js?v=r1210-e2d88487a9fe"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.js?v=r1210-e2d88487a9fe"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.js?v=r1210-e2d88487a9fe"; // the cosmetics plan, step 2
-import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.js?v=r1210-e2d88487a9fe";
-import { drawGourdBack, drawGourdShrine } from "./benders-gourd-view.js?v=r1210-e2d88487a9fe"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
-import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.js?v=r1210-e2d88487a9fe";
-import { drawCloudGround, drawStormBell } from "./cloudfront-view.js?v=r1210-e2d88487a9fe"; // the Cloudfront (2026-12-04): puddles, shadows and the wave's wake under the actors; its weathervane find
-import { atlasStdDraws, drawTitanPlinth } from "./atlas-stone.js?v=r1210-e2d88487a9fe"; // the Atlas Stone (2026-12-03): the stone rolling behind her, y-sorted with the actors; its plinth find
-import { isAscetic, drawHermitShrine, drawAsceticGround } from "./ascetic-headdress.js?v=r1210-e2d88487a9fe"; // the Ascetic's Headdress (2026-11-30): its shrine find; the body and mask while worn // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
-import { isStormWinder, drawStormWinderStd, drawStormCairn, shieldOut, mysticArmorLeft, setShieldSigil } from "./storm-winder.js?v=r1210-e2d88487a9fe"; // the Storm Winder (2026-11-30): the round shield on her arm (not while thrown); its cairn find
-import { artWrath } from "./weapon-arts.js?v=r1210-e2d88487a9fe"; // Impact Crater's stored wrath reddens the raised hammer
+import { drawQuandrixStaff } from "./quandrix-staff.js?v=r1213-60cf654dfa75";
+import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.js?v=r1213-60cf654dfa75"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.js?v=r1213-60cf654dfa75"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.js?v=r1213-60cf654dfa75"; // the cosmetics plan, step 2
+import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.js?v=r1213-60cf654dfa75";
+import { drawGourdBack, drawGourdShrine } from "./benders-gourd-view.js?v=r1213-60cf654dfa75"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
+import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.js?v=r1213-60cf654dfa75";
+import { drawCloudGround, drawStormBell } from "./cloudfront-view.js?v=r1213-60cf654dfa75"; // the Cloudfront (2026-12-04): puddles, shadows and the wave's wake under the actors; its weathervane find
+import { atlasStdDraws, drawTitanPlinth } from "./atlas-stone.js?v=r1213-60cf654dfa75"; // the Atlas Stone (2026-12-03): the stone rolling behind her, y-sorted with the actors; its plinth find
+import { isAscetic, drawHermitShrine, drawAsceticGround } from "./ascetic-headdress.js?v=r1213-60cf654dfa75"; // the Ascetic's Headdress (2026-11-30): its shrine find; the body and mask while worn // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
+import { isStormWinder, drawStormWinderStd, drawStormCairn, shieldOut, mysticArmorLeft, setShieldSigil } from "./storm-winder.js?v=r1213-60cf654dfa75"; // the Storm Winder (2026-11-30): the round shield on her arm (not while thrown); its cairn find
+import { artWrath } from "./weapon-arts.js?v=r1213-60cf654dfa75"; // Impact Crater's stored wrath reddens the raised hammer
 setShieldSigil(watcherSigil); // the Storm Winder's boss bears the Watcher's sigil (landscape-render.ts), in blue
-import { drawMinesCairn, drawMinePodStd, isPlagueMines } from "./plague-mines.js?v=r1210-e2d88487a9fe"; // Plague Mines: the cairn, and a pod at the hip with the tool in hand // the Driver's Whip: its post, and the whip in hand (its own drawing in Standard View)
-import { drawSentinelHarness, drawSentinelRigStd, isSentinelRig, rigArmsFor } from "./sentinel-rig.js?v=r1210-e2d88487a9fe"; // the Sentinel Rig (2026-11-30): its harness in the world, the rig on her back
-import { drawZipCache, drawZipcasterStd, isZipcaster } from "./zipcaster.js?v=r1210-e2d88487a9fe"; // the Zipcaster (2026-11-30): its cache, the launcher in hand
-import { hostLoadout } from "./glyphs.js?v=r1210-e2d88487a9fe";
-import { drawStriderWreck, drawStriderLegsStd, drawStriderSeatStd, drawStriderDomeStd, drawStriderPlateStd, striderStdGait, striderStdRaise, striderBoost, striderMorph, emberScale, striderClimbLook, striderStdSaddleY, striderRiding, STRIDER_RIG } from "./strider-rig.js?v=r1210-e2d88487a9fe"; // the Strider Rig (2026-11-30): its wreck; the legs, the seated rider, the robot's dome
-import { drawMiteHive } from "./infector-mite.js?v=r1210-e2d88487a9fe"; import { CRIPPLE } from "./cripple.js?v=r1210-e2d88487a9fe"; // the Infector hive; Cripple's icon and numbers
-import { drawStegoTail, drawStegoBait } from "./stego-bait.js?v=r1210-e2d88487a9fe"; // the Stego Bait (Tim, 2026-11-12)
-import { shakeOffset, shakeQuiet } from "./spino-rex.js?v=r1210-e2d88487a9fe";
-import { drawBleedIcon } from "./bleed.js?v=r1210-e2d88487a9fe";
-import { drawPoisonIcon } from "./apato-poison.js?v=r1210-e2d88487a9fe";
-import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFreeze } from "./king-cobra-render.js?v=r1210-e2d88487a9fe"; // the King Cobra (Tim, 2026-12-05)
-import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.js?v=r1210-e2d88487a9fe"; // the Mimic Eye (Tim, 2026-12-06)
-import { drawVenomIcon } from "./king-cobra.js?v=r1210-e2d88487a9fe";
-import { cobraHidesPlayer } from "./king-cobra-hooks.js?v=r1210-e2d88487a9fe";
-import { drawSunTitan, drawSunGround, drawSunDark, drawNovaFlame, drawSunVoidIcon } from "./sun-titan-render.js?v=r1210-e2d88487a9fe"; // the Sun Titan (Tim, 2026-12-06)
-import { novaFlameNow } from "./sun-titan-hooks.js?v=r1210-e2d88487a9fe";
-import { drawEarthResolveSigil } from "./apato-render.js?v=r1210-e2d88487a9fe";
-import { insideResolve, chopSpikePose, TRICERATOPS_CHOP, golemOn, golemScale, PACHY_ECHO } from "./echoes.js?v=r1210-e2d88487a9fe"; // the Earth Apatosaurus's root venom; Triceratops Chop's spikes; Dome Rush's Earth Golem
-import { drawAnkylo, drawAnkyloGround, drawAnkyloStatue, drawAnkyloConfused, drawAnkyloGaze } from "./ankylo-render.js?v=r1210-e2d88487a9fe"; // the Ancient Ankylosaurus (Tim, 2026-12-02): its body, ground, statue and Echo
-import { ANKYLO_STATUE } from "./ankylo-calm.js?v=r1210-e2d88487a9fe";
-import { drawMachineQueen, drawQueenGround, drawThrall, drawThrallOverlays, thrallShudder } from "./machine-queen-render.js?v=r1210-e2d88487a9fe"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
-import { drawCorrosionIcon } from "./machine-queen.js?v=r1210-e2d88487a9fe";
-import { drawPachyGolem, drawPachyDazeStars, pachyDazeLeft } from "./pachy-render.js?v=r1210-e2d88487a9fe"; // Dome Rush's Earth Golem on the Wayfarer; the Pachycephalosaurus's daze (stars)
-import { drawRealmTile, drawRealmCosmos, drawRealmObject } from "./seed-realm-render.js?v=r1210-e2d88487a9fe"; // seed realms
-import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1210-e2d88487a9fe";
-import { PENTAGON_MURALS } from "./pentagon-halls.js?v=r1210-e2d88487a9fe"; // release 795: the grand halls' murals, drawn small
-import { FAR_FOLK } from "./far-realms.js?v=r1210-e2d88487a9fe";
-import { astralBeamAnchors } from "./astral-worm.js?v=r1210-e2d88487a9fe";
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1210-e2d88487a9fe";
-import { knockdownPose, drawShockSparks } from "./lightning-giant-render.js?v=r1210-e2d88487a9fe";
-import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_POSE } from './close-view-player-presentation.js?v=r1210-e2d88487a9fe';
-import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.js?v=r1210-e2d88487a9fe";
-import { enemyPatternWindup, nextEnemyShotPlan, ENEMY_SHOT } from "./enemy-patterns.js?v=r1210-e2d88487a9fe";
-import { ruleRows } from "./elders.js?v=r1210-e2d88487a9fe";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1210-e2d88487a9fe";
-import { BOAT } from "./boats.js?v=r1210-e2d88487a9fe";
-import { MECH, DRONE, DRONE_FIZZLE } from "./vehicle-gates.js?v=r1210-e2d88487a9fe";
-import { isMarineTile } from "./world-beasts.js?v=r1210-e2d88487a9fe";
-import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE, projectileTileOpen, mapWidth, legacyBrain } from "./game.js?v=r1210-e2d88487a9fe"; // 613: Starfield rafts
-import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.js?v=r1210-e2d88487a9fe"; // the low-health edge: the death static, red, at the edges
-import { SEASONS, treeSeason } from "./seasons.js?v=r1210-e2d88487a9fe";
-import { setTreeSeason, bizarroWash } from "./landscape-render.js?v=r1210-e2d88487a9fe";
-import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.js?v=r1210-e2d88487a9fe";
-import { elevationAt, LETHAL_KINDS } from "./landscape.js?v=r1210-e2d88487a9fe";
-import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.js?v=r1210-e2d88487a9fe";
-import { TREES } from "./trees.js?v=r1210-e2d88487a9fe";
-import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1210-e2d88487a9fe";
-import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.js?v=r1210-e2d88487a9fe";
-import { KIT_MOVES } from "./boss-kit.js?v=r1210-e2d88487a9fe";
-import { SKY_DISCS, SEEDS } from "./skylands.js?v=r1210-e2d88487a9fe"; // release 587; travel seeds
-import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.js?v=r1210-e2d88487a9fe";
-import { drawSpinoBiteOverlay } from "./spino-render.js?v=r1210-e2d88487a9fe";
-import { TURTLE_SHELL } from "./turtle-shell.js?v=r1210-e2d88487a9fe"; // the Mountain Turtle's shell
-import { drawStalker, drawStalkerMarks, drawStalkerMarker } from "./stalker-render.js?v=r1210-e2d88487a9fe"; // release 678
-import { drawStalkerCloseViewFloor } from "./close-view-beast-stalker.js?v=r1210-e2d88487a9fe";
-import { CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1210-e2d88487a9fe"; // Close View: a beast in your section is captured wherever it stands in it
-import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawStillworksLight } from "./pentagon-arena-render.js?v=r1210-e2d88487a9fe"; // the Pentagon's finale arena, the Stillworks
-import { penSide } from "./building.js?v=r1210-e2d88487a9fe"; // release 748: pens sized for the beast
-import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE } from "./beast-mounts.js?v=r1210-e2d88487a9fe";
-import { drawMount, drawMountFront, drawMountShadow } from "./beast-mounts-render.js?v=r1210-e2d88487a9fe"; // release 748: the Wayfarer riding
-import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK, gateWarnLane } from "./monster-pack.js?v=r1210-e2d88487a9fe";
-import { drawRelayNode } from "./relay-network.js?v=r1210-e2d88487a9fe";
-import { structureOccupancy } from "./world.js?v=r1210-e2d88487a9fe";
-import { roofDeckById } from "./roof-decks.js?v=r1210-e2d88487a9fe"; // roof decks: the roof stood on keeps its roof drawn
-import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.js?v=r1210-e2d88487a9fe";
-import { LANTERN, LANTERN_STOPS, lanternShines, lanternLit as lanternIsLit } from "./spell-slots.js?v=r1210-e2d88487a9fe"; // the Lantern: its light over the dark (below, marked LANTERN)
-import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame } from "./labyrinths.js?v=r1210-e2d88487a9fe"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
-import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.js?v=r1210-e2d88487a9fe"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
-import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.js?v=r1210-e2d88487a9fe"; // Close View: three hooks below, marked CLOSE VIEW
+import { drawMinesCairn, drawMinePodStd, isPlagueMines } from "./plague-mines.js?v=r1213-60cf654dfa75"; // Plague Mines: the cairn, and a pod at the hip with the tool in hand // the Driver's Whip: its post, and the whip in hand (its own drawing in Standard View)
+import { drawSentinelHarness, drawSentinelRigStd, isSentinelRig, rigArmsFor } from "./sentinel-rig.js?v=r1213-60cf654dfa75"; // the Sentinel Rig (2026-11-30): its harness in the world, the rig on her back
+import { drawZipCache, drawZipcasterStd, isZipcaster } from "./zipcaster.js?v=r1213-60cf654dfa75"; // the Zipcaster (2026-11-30): its cache, the launcher in hand
+import { hostLoadout } from "./glyphs.js?v=r1213-60cf654dfa75";
+import { drawStriderWreck, drawStriderLegsStd, drawStriderSeatStd, drawStriderDomeStd, drawStriderPlateStd, striderStdGait, striderStdRaise, striderBoost, striderMorph, emberScale, striderClimbLook, striderStdSaddleY, striderRiding, STRIDER_RIG } from "./strider-rig.js?v=r1213-60cf654dfa75"; // the Strider Rig (2026-11-30): its wreck; the legs, the seated rider, the robot's dome
+import { drawMiteHive } from "./infector-mite.js?v=r1213-60cf654dfa75"; import { CRIPPLE } from "./cripple.js?v=r1213-60cf654dfa75"; // the Infector hive; Cripple's icon and numbers
+import { drawStegoTail, drawStegoBait } from "./stego-bait.js?v=r1213-60cf654dfa75"; // the Stego Bait (Tim, 2026-11-12)
+import { shakeOffset, shakeQuiet } from "./spino-rex.js?v=r1213-60cf654dfa75";
+import { drawBleedIcon } from "./bleed.js?v=r1213-60cf654dfa75";
+import { drawPoisonIcon } from "./apato-poison.js?v=r1213-60cf654dfa75";
+import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFreeze } from "./king-cobra-render.js?v=r1213-60cf654dfa75"; // the King Cobra (Tim, 2026-12-05)
+import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.js?v=r1213-60cf654dfa75"; // the Mimic Eye (Tim, 2026-12-06)
+import { drawVenomIcon } from "./king-cobra.js?v=r1213-60cf654dfa75";
+import { cobraHidesPlayer } from "./king-cobra-hooks.js?v=r1213-60cf654dfa75";
+import { drawSunTitan, drawSunGround, drawSunDark, drawNovaFlame, drawSunVoidIcon } from "./sun-titan-render.js?v=r1213-60cf654dfa75"; // the Sun Titan (Tim, 2026-12-06)
+import { novaFlameNow } from "./sun-titan-hooks.js?v=r1213-60cf654dfa75";
+import { drawEarthResolveSigil } from "./apato-render.js?v=r1213-60cf654dfa75";
+import { insideResolve, chopSpikePose, TRICERATOPS_CHOP, golemOn, golemScale, PACHY_ECHO } from "./echoes.js?v=r1213-60cf654dfa75"; // the Earth Apatosaurus's root venom; Triceratops Chop's spikes; Dome Rush's Earth Golem
+import { drawAnkylo, drawAnkyloGround, drawAnkyloStatue, drawAnkyloConfused, drawAnkyloGaze } from "./ankylo-render.js?v=r1213-60cf654dfa75"; // the Ancient Ankylosaurus (Tim, 2026-12-02): its body, ground, statue and Echo
+import { ANKYLO_STATUE } from "./ankylo-calm.js?v=r1213-60cf654dfa75";
+import { drawMachineQueen, drawQueenGround, drawThrall, drawThrallOverlays, thrallShudder } from "./machine-queen-render.js?v=r1213-60cf654dfa75"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
+import { drawCorrosionIcon } from "./machine-queen.js?v=r1213-60cf654dfa75";
+import { drawPachyGolem, drawPachyDazeStars, pachyDazeLeft } from "./pachy-render.js?v=r1213-60cf654dfa75"; // Dome Rush's Earth Golem on the Wayfarer; the Pachycephalosaurus's daze (stars)
+import { drawRealmTile, drawRealmCosmos, drawRealmObject } from "./seed-realm-render.js?v=r1213-60cf654dfa75"; // seed realms
+import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1213-60cf654dfa75";
+import { PENTAGON_MURALS } from "./pentagon-halls.js?v=r1213-60cf654dfa75"; // release 795: the grand halls' murals, drawn small
+import { FAR_FOLK } from "./far-realms.js?v=r1213-60cf654dfa75";
+import { astralBeamAnchors } from "./astral-worm.js?v=r1213-60cf654dfa75";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1213-60cf654dfa75";
+import { knockdownPose, drawShockSparks } from "./lightning-giant-render.js?v=r1213-60cf654dfa75";
+import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_POSE } from './close-view-player-presentation.js?v=r1213-60cf654dfa75';
+import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.js?v=r1213-60cf654dfa75";
+import { enemyPatternWindup, nextEnemyShotPlan, ENEMY_SHOT } from "./enemy-patterns.js?v=r1213-60cf654dfa75";
+import { ruleRows } from "./elders.js?v=r1213-60cf654dfa75";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1213-60cf654dfa75";
+import { BOAT } from "./boats.js?v=r1213-60cf654dfa75";
+import { MECH, DRONE, DRONE_FIZZLE } from "./vehicle-gates.js?v=r1213-60cf654dfa75";
+import { isMarineTile } from "./world-beasts.js?v=r1213-60cf654dfa75";
+import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE, projectileTileOpen, mapWidth, legacyBrain } from "./game.js?v=r1213-60cf654dfa75"; // 613: Starfield rafts
+import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.js?v=r1213-60cf654dfa75"; // the low-health edge: the death static, red, at the edges
+import { SEASONS, treeSeason } from "./seasons.js?v=r1213-60cf654dfa75";
+import { setTreeSeason, bizarroWash } from "./landscape-render.js?v=r1213-60cf654dfa75";
+import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.js?v=r1213-60cf654dfa75";
+import { elevationAt, LETHAL_KINDS } from "./landscape.js?v=r1213-60cf654dfa75";
+import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.js?v=r1213-60cf654dfa75";
+import { TREES } from "./trees.js?v=r1213-60cf654dfa75";
+import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1213-60cf654dfa75";
+import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.js?v=r1213-60cf654dfa75";
+import { KIT_MOVES } from "./boss-kit.js?v=r1213-60cf654dfa75";
+import { SKY_DISCS, SEEDS } from "./skylands.js?v=r1213-60cf654dfa75"; // release 587; travel seeds
+import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.js?v=r1213-60cf654dfa75";
+import { drawSpinoBiteOverlay } from "./spino-render.js?v=r1213-60cf654dfa75";
+import { TURTLE_SHELL } from "./turtle-shell.js?v=r1213-60cf654dfa75"; // the Mountain Turtle's shell
+import { drawStalker, drawStalkerMarks, drawStalkerMarker } from "./stalker-render.js?v=r1213-60cf654dfa75"; // release 678
+import { drawStalkerCloseViewFloor } from "./close-view-beast-stalker.js?v=r1213-60cf654dfa75";
+import { CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1213-60cf654dfa75"; // Close View: a beast in your section is captured wherever it stands in it
+import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawStillworksLight } from "./pentagon-arena-render.js?v=r1213-60cf654dfa75"; // the Pentagon's finale arena, the Stillworks
+import { penSide } from "./building.js?v=r1213-60cf654dfa75"; // release 748: pens sized for the beast
+import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE } from "./beast-mounts.js?v=r1213-60cf654dfa75";
+import { drawMount, drawMountFront, drawMountShadow } from "./beast-mounts-render.js?v=r1213-60cf654dfa75"; // release 748: the Wayfarer riding
+import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK, gateWarnLane } from "./monster-pack.js?v=r1213-60cf654dfa75";
+import { drawRelayNode } from "./relay-network.js?v=r1213-60cf654dfa75";
+import { structureOccupancy } from "./world.js?v=r1213-60cf654dfa75";
+import { roofDeckById } from "./roof-decks.js?v=r1213-60cf654dfa75"; // roof decks: the roof stood on keeps its roof drawn
+import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.js?v=r1213-60cf654dfa75";
+import { LANTERN, LANTERN_STOPS, lanternShines, lanternLit as lanternIsLit } from "./spell-slots.js?v=r1213-60cf654dfa75"; // the Lantern: its light over the dark (below, marked LANTERN)
+import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame } from "./labyrinths.js?v=r1213-60cf654dfa75"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
+import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.js?v=r1213-60cf654dfa75"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
+import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.js?v=r1213-60cf654dfa75"; // Close View: three hooks below, marked CLOSE VIEW
 
 // Native bodies retain their semantic decorations. These callbacks are used only by the GPU capture;
 // the ordinary renderer's complete closure below is unchanged. Floor geometry never becomes a standing card.
@@ -2092,7 +2092,7 @@ function actor(
       rect(B.blade, salvageX(facing, x0, B.hook[0]), hy, B.hook[0], B.hook[1]); // the hook beside it, a third as long
       rect(B.break, salvageX(facing, x0 + B.hook[0] - B.jag, B.jag), hy, B.jag, B.hook[1] / 2); // its snapped end, bright and jagged
       rect(B.break, salvageX(facing, x0 + B.hook[0], B.jag), hy + B.hook[1] / 2, B.jag, B.hook[1] / 2);
-    } else if (STD_MOONBEAM) { /* Moonbeam is drawn on the anatomical right after the body. */ } else if (STD_PIKE) { /* the Cinder Pike: drawn in hand after the body (cosmetics-render.ts drawCinderPikeStd) */ }
+    } else if (STD_MOONBEAM) { /* Moon Phase is drawn in the anatomical left hand after the body (moonbeam-view.ts drawMoonbeamHeld). */ } else if (STD_PIKE) { /* the Cinder Pike: drawn in hand after the body (cosmetics-render.ts drawCinderPikeStd) */ }
     else if (STD_WHIP) { /* the Driver's Whip: drawn in hand after the body (drivers-whip.ts drawDriversWhipStd) */ }
     else if (STD_HAMMER) { /* the Sky Crash: drawn over the shoulder after the body (sky-hammer.ts drawSkyHammerStd) */ }
     else if (STD_RIG) { /* the Sentinel Rig: nothing in hand, its arms drawn round the body (sentinel-rig.ts drawSentinelRigStd) */ }
@@ -3701,7 +3701,7 @@ export function render(ctx, g, w, h, now) {
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 1); // Aerial Step: the near halves, over them
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot !== "secondary" && isQuandrixStaff(g.save.equipment?.primary)) drawQuandrixStaff(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, quandrixStaffColors(stdWeaponLook(g.save).staff)); // the Quandrix Staff in hand (2026-11-13)
       if (rigOnBack && !kd) drawSentinelRigStd(ctx, g, rigX, rigY, s, p.facing, now, "front", rigArmsNow, rigStill); // the arms that come round in front of her, and the cannon over her head
-      if(moonbeamInHand){const v=p.attackVisual,end=Math.max(p.attackUntil||0,p.actionVisualUntil||0),active=v?.weaponKind==='moonbeam'&&now<end;drawMoonbeamHeld(ctx,rigX,rigY,s,p.facing,active?v.moonbeamForm==='empowered':moonbeamEmpowered(g),active?v:null,active?Math.max(0,Math.min(1,1-(end-now)/(v.durationMs||1))):0);}
+      if(moonbeamInHand){const F=moonbeamStandardForm(g,now);drawMoonbeamHeld(ctx,rigX,rigY,s,p.facing,F.empowered,F.record,F.phase);}
       if (gourdOnBack) drawGourdBack(ctx, rigX, rigY, s, p.facing, "front", rigStill, now / 1000, gourdWater); // the chest sling (or the whole gourd, her back to us)
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isZipcaster(g.save.equipment?.secondary)) drawZipcasterStd(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Zipcaster's pod on her forearm
       if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike);

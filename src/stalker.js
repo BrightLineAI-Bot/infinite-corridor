@@ -16,8 +16,8 @@
 //   At `swarm.at` health it calls small silver copies of itself (capped). It carries 1–2 elite affixes and scales with
 //   regionalThreat.
 // Runtime fields on the creatures (`stalkForm`, `stalkAct`, …) are never saved; only `save.stalker` is.
-import { hashSeed } from "./random.js?v=r1210-e2d88487a9fe";
-import { ENCLOSURE, trapChance } from "./building.js?v=r1210-e2d88487a9fe"; // release 696: the Enclosure trap
+import { hashSeed } from "./random.js?v=r1213-60cf654dfa75";
+import { ENCLOSURE, trapChance } from "./building.js?v=r1213-60cf654dfa75"; // release 696: the Enclosure trap
 
 export const STALKER = {
   version: 1,

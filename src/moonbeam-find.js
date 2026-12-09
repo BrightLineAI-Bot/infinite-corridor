@@ -1,7 +1,7 @@
 // Moonbeam's prototype acquisition: one deterministic rare shrine find on unvisited ground, then forgeable copies.
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { hashSeed } from './random.js?v=r1210-e2d88487a9fe';
-import { ensureMoonbeam, MOONBEAM_ITEM } from './items.js?v=r1210-e2d88487a9fe';
+import { hashSeed } from './random.js?v=r1213-60cf654dfa75';
+import { ensureMoonbeam, MOONBEAM_ITEM } from './items.js?v=r1213-60cf654dfa75';
 
 export const MOONBEAM_FIND = Object.freeze({
   v: 1,

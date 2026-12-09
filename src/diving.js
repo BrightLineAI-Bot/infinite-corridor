@@ -4,8 +4,8 @@
 // path (id prefix `dive:`, a bounded `arena` map, so dungeon completion and discovery do not apply). Below, a readable
 // breath meter drains; air pockets refill it; at zero the diver takes damage until they reach air or surface.
 // Data and pure rules; game.ts calls in from interaction, area loading and update.
-import { hashSeed, rng } from "./random.js?v=r1210-e2d88487a9fe";
-import { annotateDungeon } from "./dungeon-framework.js?v=r1210-e2d88487a9fe";
+import { hashSeed, rng } from "./random.js?v=r1213-60cf654dfa75";
+import { annotateDungeon } from "./dungeon-framework.js?v=r1213-60cf654dfa75";
 
 export const DIVE = {
   rig: { currency: 80, cinderIron: 2 },

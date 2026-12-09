@@ -1,8 +1,8 @@
 // The Sun Titan's hooks into the game (Tim, 2026-12-06): game.ts calls only these, each one line. Everything else lives in sun-titan.ts
 // (its moves, pools, darkness, summons, the void's numbers and the Nova Lion's). This module never imports game.ts: the game hands itself in.
-import { hasEcho, echoDamage } from "./echoes.js?v=r1210-e2d88487a9fe";
-import { unharmablePerson } from "./townsfolk.js?v=r1210-e2d88487a9fe";
-import { SUN, SUN_KIND, SUN_ECHO, ensureSunTitanState, doseSunVoid, tickSunVoid, clearSunVoid, clearSunPools, sunEchoRoll, sunInCone } from "./sun-titan.js?v=r1210-e2d88487a9fe";
+import { hasEcho, echoDamage } from "./echoes.js?v=r1213-60cf654dfa75";
+import { unharmablePerson } from "./townsfolk.js?v=r1213-60cf654dfa75";
+import { SUN, SUN_KIND, SUN_ECHO, ensureSunTitanState, doseSunVoid, tickSunVoid, clearSunVoid, clearSunPools, sunEchoRoll, sunInCone } from "./sun-titan.js?v=r1213-60cf654dfa75";
 
 const inSanctuary = (p, s) => !!s && Math.hypot(p.x - s.x, p.y - s.y) < s.radius;
 // The Triceratops out beside her, as its prey: { x, y, form } (one reused object), or null (none out, ridden, in another area, she down).

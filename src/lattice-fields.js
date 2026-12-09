@@ -7,17 +7,17 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1210-e2d88487a9fe";
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1210-e2d88487a9fe";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1210-e2d88487a9fe";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1210-e2d88487a9fe";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1210-e2d88487a9fe"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1210-e2d88487a9fe"; // the Driver's Whip's art (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1210-e2d88487a9fe"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1210-e2d88487a9fe";
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1210-e2d88487a9fe"; // the Bender's Gourd's passive (2026-12-08)
-import { ATLAS } from "./atlas-stone.js?v=r1210-e2d88487a9fe"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1210-e2d88487a9fe"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1213-60cf654dfa75";
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1213-60cf654dfa75";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1213-60cf654dfa75";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1213-60cf654dfa75";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1213-60cf654dfa75"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1213-60cf654dfa75"; // the Driver's Whip's art (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1213-60cf654dfa75"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1213-60cf654dfa75";
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1213-60cf654dfa75"; // the Bender's Gourd's passive (2026-12-08)
+import { ATLAS } from "./atlas-stone.js?v=r1213-60cf654dfa75"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1213-60cf654dfa75"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
@@ -72,7 +72,8 @@ TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WE
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
-TOOL_FORMS.rephrase = { name: "Rephrase", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
+// Guiding Moonlight (Tim, 2026-12-09): the id `rephrase` is historical (the working name), kept because saves and lists store `field:rephrase`.
+TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
 
 export const TOOL_FORM_KEYS = Object.keys(TOOL_FORMS).map((id) => `field:${id}`);
 export function fieldForm(key) {

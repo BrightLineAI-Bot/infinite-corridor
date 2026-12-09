@@ -10,15 +10,15 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1210-e2d88487a9fe";
-import { hashSeed, byHash } from "./random.js?v=r1210-e2d88487a9fe";
-import { placeDock } from "./boats.js?v=r1210-e2d88487a9fe";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1210-e2d88487a9fe";
-import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1210-e2d88487a9fe";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1210-e2d88487a9fe";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1210-e2d88487a9fe";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1210-e2d88487a9fe";
-import { castleQuarterMay } from "./castles.js?v=r1210-e2d88487a9fe";
+import { farCivAt } from "./far-realms.js?v=r1213-60cf654dfa75";
+import { hashSeed, byHash } from "./random.js?v=r1213-60cf654dfa75";
+import { placeDock } from "./boats.js?v=r1213-60cf654dfa75";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1213-60cf654dfa75";
+import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1213-60cf654dfa75";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1213-60cf654dfa75";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1213-60cf654dfa75";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1213-60cf654dfa75";
+import { castleQuarterMay } from "./castles.js?v=r1213-60cf654dfa75";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.

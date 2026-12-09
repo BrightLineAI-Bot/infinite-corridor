@@ -6,12 +6,12 @@
 // cool or warm (two emissive band sets crossfaded as it fights), and its cloak fades it to a dither. In a borrowed form it is drawn by
 // that beast's own Close View body (its roster entry, on a proxy over the Mimic Eye), switching at the shimmer's middle.
 // Bounded: 40 bones (BEAST_SLOT.maxBones 40), the triangle counts within BEAST_SLOT.triangles per tier (tests); no allocation per frame.
-import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicGrabReach } from "./mimic-eye.js?v=r1210-e2d88487a9fe";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID as L, MIMIC_SKIN, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, mimicSkinMemory, mimicSkinTick } from "./mimic-eye-body.js?v=r1210-e2d88487a9fe";
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1210-e2d88487a9fe";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1210-e2d88487a9fe";
-import { STALKER } from "./stalker.js?v=r1210-e2d88487a9fe";
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, boneLocalToWorld } from "./close-view-beast-rig.js?v=r1210-e2d88487a9fe";
+import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicGrabReach } from "./mimic-eye.js?v=r1213-60cf654dfa75";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID as L, MIMIC_SKIN, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, mimicSkinMemory, mimicSkinTick } from "./mimic-eye-body.js?v=r1213-60cf654dfa75";
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1213-60cf654dfa75";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1213-60cf654dfa75";
+import { STALKER } from "./stalker.js?v=r1213-60cf654dfa75";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, boneLocalToWorld } from "./close-view-beast-rig.js?v=r1213-60cf654dfa75";
 
 const TAU = Math.PI * 2;
 export const MIMIC_RIG = Object.freeze({

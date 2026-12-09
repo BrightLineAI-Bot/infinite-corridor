@@ -1,48 +1,48 @@
-import { ensureMoonbeam } from "./items.js?v=r1210-e2d88487a9fe";
-import { setWayfarerBody } from "./journey-start.js?v=r1210-e2d88487a9fe"; // the lab Wayfarer's body (?wayfarer=female)
-import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.js?v=r1210-e2d88487a9fe";
-import { RECOVERY_CONTEXT } from './proving-ground-recovery.js?v=r1210-e2d88487a9fe';
-import { ordinaryContactEnemy } from './actor-contact.js?v=r1210-e2d88487a9fe';
-import { Game, footprintOpen, hasLineOfSight, skySummitLanding } from "./game.js?v=r1210-e2d88487a9fe";
-import { PENTAGON, pentagonPlan, pentagonVaultId } from "./pentagon.js?v=r1210-e2d88487a9fe"; // the Close View lab
-import { PENTAGON_ARENA, pentagonArenaId } from "./pentagon-arena.js?v=r1210-e2d88487a9fe";
-import { ensureCloseView, CLOSE_VIEW_HOOKS, closeViewThemeLivedIn } from "./close-view.js?v=r1210-e2d88487a9fe";
-import { BUILDINGS, buildingHere } from "./great-buildings.js?v=r1210-e2d88487a9fe";
-import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding, carveCloseViewCrawl } from "./close-view-room-routing.js?v=r1210-e2d88487a9fe";
-import { sectionRegion, LANDSCAPE_VERSION, interiorTileLevel, interiorSurfaceHeight, elevationAt } from "./landscape.js?v=r1210-e2d88487a9fe";
-import { BUILD, buildRefusal, setBuildKind, activeBuildKind } from "./building.js?v=r1210-e2d88487a9fe";
-import { DIG, planDig } from "./digging.js?v=r1210-e2d88487a9fe";
-import { freshSave, migrateSave, setCompassChoice } from "./types.js?v=r1210-e2d88487a9fe";
-import { TRAINING_YARD, yardRefusal, yardSetup, yardName, lendYardAbility } from "./training-yard.js?v=r1210-e2d88487a9fe"; // progression Phase 5
-import { generateRegion, generateDungeon, deepDungeonId, WAYGLASS_LATTICE_SIZE, wayglassLatticeAnchor } from "./world.js?v=r1210-e2d88487a9fe";
-import { generateVariedDungeon, generateUnifiedDungeon, generateBespokeArena, ARENA_FAMILIES } from "./arenas.js?v=r1210-e2d88487a9fe";
-import { DEEP_ARCHETYPE_IDS, deepV2Id, generateDeepV2Dungeon } from "./deep-dungeons.js?v=r1210-e2d88487a9fe";
-import { applyDungeonDiscovery, dungeonDiscoveryReport, revealDungeonAt } from "./dungeon-framework.js?v=r1210-e2d88487a9fe";
-import { createCombatant, CREATURE_FORMS, MELEE_PATTERNS } from "./combat.js?v=r1210-e2d88487a9fe";
-import { VIEWPORT_CLOSED } from "./combat-visuals.js?v=r1210-e2d88487a9fe";
-import { varyDungeonLayout } from "./dungeon-variation.js?v=r1210-e2d88487a9fe";
-import { ELITE_DEFINITIONS } from "./elites.js?v=r1210-e2d88487a9fe";
-import { PACK_KINDS, isPackKind, MONSTER_PACK } from "./monster-pack.js?v=r1210-e2d88487a9fe";
-import { isAdventureKind, adventureSpawnSpot } from "./adventure-creatures.js?v=r1210-e2d88487a9fe"; // adventure creatures: the combat lab places them by habitat
-import { LETHAL_KINDS } from "./landscape.js?v=r1210-e2d88487a9fe";
-import { BIOMES, biomeFor } from "./landscape.js?v=r1210-e2d88487a9fe";
-import { GLYPH_IDS, RESONANCES, GLYPHS, ensureGlyphState, normalizeSockets } from "./glyphs.js?v=r1210-e2d88487a9fe";
-import { ECHO_IDS, ensureEchoState } from "./echoes.js?v=r1210-e2d88487a9fe";
-import { ensureConstellation, learnRank, learnMod, chooseCap } from "./constellation.js?v=r1210-e2d88487a9fe";
-import { generateExpeditionDungeon, LAYOUTS, UNDER_THEMES } from "./underlands.js?v=r1210-e2d88487a9fe";
-import { placeRelayNode, ensureRelayNetwork } from "./relay-network.js?v=r1210-e2d88487a9fe";
-import { generateItem, ITEM_TIERS, APERTURE_SKILLS, APERTURE_BANDS, SPELLS, compareItemStats, upgradeEquipment, learnApertureSkill, apertureBand, normalizeItemUpgrade, primaryProfile, rangedWeapon } from "./items.js?v=r1210-e2d88487a9fe";
-import { ensureMech, setEmpowered, DRONE } from "./vehicle-gates.js?v=r1210-e2d88487a9fe";
-import { ensureLattice } from "./transit-lattice.js?v=r1210-e2d88487a9fe";
-import { ensureSlots, setSlot } from "./spell-slots.js?v=r1210-e2d88487a9fe";
-import { fieldOn } from "./lattice-fields.js?v=r1210-e2d88487a9fe";
-import { foundryCandidate, admittedFoundrySpawn, validateFoundryCandidate } from "./foundry.js?v=r1210-e2d88487a9fe";
-import { AFFIXES, SHAMAN } from "./affixes.js?v=r1210-e2d88487a9fe";
-import { addDungeonReciter, addDungeonElder } from "./travelers.js?v=r1210-e2d88487a9fe";
-import { validActions } from "./interactions.js?v=r1210-e2d88487a9fe";
-import { openQuest } from "./quest-places.js?v=r1210-e2d88487a9fe";
-import { questState, stepCount } from "./quests.js?v=r1210-e2d88487a9fe";
-import { ensureSeeds } from "./skylands.js?v=r1210-e2d88487a9fe";
+import { ensureMoonbeam } from "./items.js?v=r1213-60cf654dfa75";
+import { setWayfarerBody } from "./journey-start.js?v=r1213-60cf654dfa75"; // the lab Wayfarer's body (?wayfarer=female)
+import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.js?v=r1213-60cf654dfa75";
+import { RECOVERY_CONTEXT } from './proving-ground-recovery.js?v=r1213-60cf654dfa75';
+import { ordinaryContactEnemy } from './actor-contact.js?v=r1213-60cf654dfa75';
+import { Game, footprintOpen, hasLineOfSight, skySummitLanding } from "./game.js?v=r1213-60cf654dfa75";
+import { PENTAGON, pentagonPlan, pentagonVaultId } from "./pentagon.js?v=r1213-60cf654dfa75"; // the Close View lab
+import { PENTAGON_ARENA, pentagonArenaId } from "./pentagon-arena.js?v=r1213-60cf654dfa75";
+import { ensureCloseView, CLOSE_VIEW_HOOKS, closeViewThemeLivedIn } from "./close-view.js?v=r1213-60cf654dfa75";
+import { BUILDINGS, buildingHere } from "./great-buildings.js?v=r1213-60cf654dfa75";
+import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding, carveCloseViewCrawl } from "./close-view-room-routing.js?v=r1213-60cf654dfa75";
+import { sectionRegion, LANDSCAPE_VERSION, interiorTileLevel, interiorSurfaceHeight, elevationAt } from "./landscape.js?v=r1213-60cf654dfa75";
+import { BUILD, buildRefusal, setBuildKind, activeBuildKind } from "./building.js?v=r1213-60cf654dfa75";
+import { DIG, planDig } from "./digging.js?v=r1213-60cf654dfa75";
+import { freshSave, migrateSave, setCompassChoice } from "./types.js?v=r1213-60cf654dfa75";
+import { TRAINING_YARD, yardRefusal, yardSetup, yardName, lendYardAbility } from "./training-yard.js?v=r1213-60cf654dfa75"; // progression Phase 5
+import { generateRegion, generateDungeon, deepDungeonId, WAYGLASS_LATTICE_SIZE, wayglassLatticeAnchor } from "./world.js?v=r1213-60cf654dfa75";
+import { generateVariedDungeon, generateUnifiedDungeon, generateBespokeArena, ARENA_FAMILIES } from "./arenas.js?v=r1213-60cf654dfa75";
+import { DEEP_ARCHETYPE_IDS, deepV2Id, generateDeepV2Dungeon } from "./deep-dungeons.js?v=r1213-60cf654dfa75";
+import { applyDungeonDiscovery, dungeonDiscoveryReport, revealDungeonAt } from "./dungeon-framework.js?v=r1213-60cf654dfa75";
+import { createCombatant, CREATURE_FORMS, MELEE_PATTERNS } from "./combat.js?v=r1213-60cf654dfa75";
+import { VIEWPORT_CLOSED } from "./combat-visuals.js?v=r1213-60cf654dfa75";
+import { varyDungeonLayout } from "./dungeon-variation.js?v=r1213-60cf654dfa75";
+import { ELITE_DEFINITIONS } from "./elites.js?v=r1213-60cf654dfa75";
+import { PACK_KINDS, isPackKind, MONSTER_PACK } from "./monster-pack.js?v=r1213-60cf654dfa75";
+import { isAdventureKind, adventureSpawnSpot } from "./adventure-creatures.js?v=r1213-60cf654dfa75"; // adventure creatures: the combat lab places them by habitat
+import { LETHAL_KINDS } from "./landscape.js?v=r1213-60cf654dfa75";
+import { BIOMES, biomeFor } from "./landscape.js?v=r1213-60cf654dfa75";
+import { GLYPH_IDS, RESONANCES, GLYPHS, ensureGlyphState, normalizeSockets } from "./glyphs.js?v=r1213-60cf654dfa75";
+import { ECHO_IDS, ensureEchoState } from "./echoes.js?v=r1213-60cf654dfa75";
+import { ensureConstellation, learnRank, learnMod, chooseCap } from "./constellation.js?v=r1213-60cf654dfa75";
+import { generateExpeditionDungeon, LAYOUTS, UNDER_THEMES } from "./underlands.js?v=r1213-60cf654dfa75";
+import { placeRelayNode, ensureRelayNetwork } from "./relay-network.js?v=r1213-60cf654dfa75";
+import { generateItem, ITEM_TIERS, APERTURE_SKILLS, APERTURE_BANDS, SPELLS, compareItemStats, upgradeEquipment, learnApertureSkill, apertureBand, normalizeItemUpgrade, primaryProfile, rangedWeapon } from "./items.js?v=r1213-60cf654dfa75";
+import { ensureMech, setEmpowered, DRONE } from "./vehicle-gates.js?v=r1213-60cf654dfa75";
+import { ensureLattice } from "./transit-lattice.js?v=r1213-60cf654dfa75";
+import { ensureSlots, setSlot } from "./spell-slots.js?v=r1213-60cf654dfa75";
+import { fieldOn } from "./lattice-fields.js?v=r1213-60cf654dfa75";
+import { foundryCandidate, admittedFoundrySpawn, validateFoundryCandidate } from "./foundry.js?v=r1213-60cf654dfa75";
+import { AFFIXES, SHAMAN } from "./affixes.js?v=r1213-60cf654dfa75";
+import { addDungeonReciter, addDungeonElder } from "./travelers.js?v=r1213-60cf654dfa75";
+import { validActions } from "./interactions.js?v=r1213-60cf654dfa75";
+import { openQuest } from "./quest-places.js?v=r1213-60cf654dfa75";
+import { questState, stepCount } from "./quests.js?v=r1213-60cf654dfa75";
+import { ensureSeeds } from "./skylands.js?v=r1213-60cf654dfa75";
 
 export const DEFAULT_PROVING_SEED = "CINDER-VERGE-47";
 
@@ -112,7 +112,7 @@ export const LABORATORIES = [
   { id: "test-tile", label: "Standard Test Tile", status: "implemented", description: "One fixed overworld section with water, a chasm, raised blocks with stairs, a building and a dungeon door, for trying creatures and interactions." },
   { id: "combat", label: "Monster & Elite Combat Arena", status: "implemented", description: "Pick an environment and a creature, then press Start test." },
   { id: "combat-assets", label: "Combat Asset Lab", status: "implemented", description: "Close View production gallery for representative weapons, tools, spells, and monster forms in a generated interior." },
-  { id: "moonbeam", label: "Moon Phase Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moonbeam, counter and Rephrase scenarios using production controls." },
+  { id: "moonbeam", label: "Moon Phase Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moonbeam, counter and Guiding Moonlight scenarios using production controls." },
   { id: "creature-assets", label: "Creature Asset Lab", status: "implemented", description: "Close View production roster, Foundry morphology, and decorated-variant witnesses in generated interior geometry." },
   { id: "triceratops-recovery", label: "Triceratops Recovery Lab", status: "implemented", description: "Scratch capture dispositions, riding injury, and Beast Hotel recovery for the Triceratops." },
   { id: "wayglass", label: "Wayglass, Checkpoint & Compass Lab", status: "implemented", description: "Production navigation, recovery, migration, Atlas, and dual-arrow fixtures." },
@@ -152,7 +152,7 @@ const MOONBEAM_ASSETS = [
   { id: "moonbeam-transform", label: "Moon Phase · full moon transformation", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "transform", echoPrimary: true },
   { id: "moonbeam-moon-phase", label: "Moon Phase · ten-use Moonbeam", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "great", echoPrimary: true },
   { id: "moonbeam-counter", label: "Moon Phase · counter window and overhold", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "counter", passive: "rephrase" },
-  { id: "moonbeam-rephrase", label: "Moon Phase · Rephrase", primary: "Moon Phase", tool: "Cloudfront", spell: "shadow-clone", foe: "ashling", moonbeam: "rapier", passive: "rephrase", echoPrimary: true },
+  { id: "moonbeam-rephrase", label: "Moon Phase · Guiding Moonlight", primary: "Moon Phase", tool: "Cloudfront", spell: "shadow-clone", foe: "ashling", moonbeam: "rapier", passive: "rephrase", echoPrimary: true },
 ];
 const COMBAT_ASSETS = [
   { id: "blade-spark-ashling", label: "Salvage Blade + Spark Coil · Ashling", primary: "Salvage Blade", tool: "Spark Coil", spell: "ember-ring", foe: "ashling" },

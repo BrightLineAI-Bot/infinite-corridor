@@ -6,14 +6,14 @@
 // drawMimicGround: the eye beams (and the sweep each will make, through the windup), the upheaval's pieces and broken ground, the
 // copied bolts and bursts. Pure drawing: it reads the beast's fields and pools and never changes them. Allocation-free per frame but
 // for colour strings (cached, bounded) and a per-beast memory made once.
-import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicEyeSpot, mimicGrabReach } from "./mimic-eye.js?v=r1210-e2d88487a9fe";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1210-e2d88487a9fe";
-import { drawPackMonster } from "./monster-render.js?v=r1210-e2d88487a9fe";
-import { drawStalker } from "./stalker-render.js?v=r1210-e2d88487a9fe";
-import { STALKER } from "./stalker.js?v=r1210-e2d88487a9fe";
-import { drawSunTitan } from "./sun-titan-render.js?v=r1210-e2d88487a9fe";
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1210-e2d88487a9fe";
-import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, MIMIC_SKIN, mimicSkinMemory, mimicSkinTick, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.js?v=r1210-e2d88487a9fe";
+import { MIMIC, MIMIC_FORMS, mimicEyeAim, mimicHeading, mimicEyeSpot, mimicGrabReach } from "./mimic-eye.js?v=r1213-60cf654dfa75";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1213-60cf654dfa75";
+import { drawPackMonster } from "./monster-render.js?v=r1213-60cf654dfa75";
+import { drawStalker } from "./stalker-render.js?v=r1213-60cf654dfa75";
+import { STALKER } from "./stalker.js?v=r1213-60cf654dfa75";
+import { drawSunTitan } from "./sun-titan-render.js?v=r1213-60cf654dfa75";
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1213-60cf654dfa75";
+import { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody, mimicTailEase, mimicWhipClock, mimicGrabTarget, MIMIC_SKIN, mimicSkinMemory, mimicSkinTick, SIL, J, NS, TN, TOPX, TOPY, BOTX, BOTY, MIDX, MIDY, NX, NY, TLX, TLY, TLZ, TLW, NEAR_F, NEAR_H, FAR_F, FAR_H, NEAR, headPt, laySkeleton } from "./mimic-eye-body.js?v=r1213-60cf654dfa75";
 export { MIMIC_ART, MIMIC_BODY, MIMIC_LAID, layMimicBody }; // the layout lives in mimic-eye-body.ts (a leaf); kept here for its readers
 
 const TAU = Math.PI * 2;
