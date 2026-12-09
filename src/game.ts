@@ -84,6 +84,7 @@ import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, gift
 import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.ts"; // the Greatbow (2026-12-09)
 import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.ts";
 import { isGreatbow } from "./items.ts";
+import { relicAreaLoaded, tickRelicHunter, huntRelic, toggleRelicHunter } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
@@ -4545,7 +4546,10 @@ export class Game {
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
     { const occluded = closeViewOccludedOnEntry(this); if (occluded) this.message = this.message && !this.message.includes(occluded) ? `${this.message} ${occluded}` : occluded; } // Close View places (2026-11-11): said once as you walk in
+    relicAreaLoaded(this, area); // relic leads and the Relic Hunter's lock (relic-hunter-run.ts): after every find is laid
   }
+  huntRelic() { return huntRelic(this); } // the "Let's hunt for it" card (relic-hunter-run.ts)
+  toggleRelicHunter() { return toggleRelicHunter(this); }
   // Release 269: the Gate Revenant horde (revenant-horde.ts). In a horde dungeon every other creature is gone, and up to
   // HORDE.active Revenants stand at once, drawn from the dungeon's remaining count.
   hordeHere() { if (this.area !== "dungeon") return null; const id = this.save.session.activeDungeonId, h = id && this.save.consequences?.dungeons?.[id]; return h?.horde ? { id, history: h, horde: ensureHorde(h) } : null; }
@@ -13073,6 +13077,7 @@ export class Game {
     if (this.enemies.some((e) => e.kitRole && !e.dead) || this.enemies.some((e) => e.kitAddOf && !e.dead)) tickBossKit(this, dt, now, (e, n) => this.spawnKitAdds(e, n, now)); // release 668
     if (this.golems?.length) this.tickGolem(now); // release 535: Corridor Golem (2026-12-06: twin golems)
     if (this.save.mounts?.hatchling) this.tickHatchling(dt, now); // the Triceratops hatchling (hatchling.ts)
+    if (this.save.relicHunt) tickRelicHunter(this, dt, now); // the Relic Hunter (relic-hunter-run.ts): a look every half second
     if (this.fistCharge) { const held = fistHeld(this.fistCharge, now); if (!input.held?.(this.fistCharge.action) || held > IRON_FISTS.tapGrace + IRON_FISTS.chargeTime + 1) { const c = this.fistCharge,wait=this.startupGuardWait(now),waiting=Number.isFinite(wait)&&wait<=ACTION_MOTION.attackBufferMs;this.fistCharge=null;const perfect=fistPerfect(held,this.chargeWindow()),onBeat=c.onBeat===true;if(waiting)this.fistReleaseIntent={step:c.step||1,charge:fistCharge(held),perfect,onBeat,direction:c.direction,expiresAt:now+ACTION_MOTION.attackBufferMs};else{this._fistInputUpdate=true;try{this.fistPunch(c.step||1,fistCharge(held),now,c.direction,perfect,onBeat);}finally{this._fistInputUpdate=false;}} } } // release 483; 489; 493: the Iron Fists dash punch strikes when its button is let go
     this._cycloneHeld = !!this.cycloneHeel && this.cycloneHeel.mode === "held" && input.held?.(this.cycloneHeel.action || "attack") === true; // the held Cyclone Heel spins while Attack is held
     let mountPress = null; const mounted = this.triceratopsControls(); // Tim, 2026-11-18: riding a Triceratops, B/C/D are its attacks through the accepted Dodge path

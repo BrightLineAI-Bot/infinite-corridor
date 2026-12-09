@@ -4,6 +4,7 @@ import { drawGreatbowHeld, drawGreatbowShrine } from './greatbow-view.ts'; // th
 import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
 import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.ts"; // the Triceratops hatchling
+import { relicSpiderDraw } from "./relic-hunter-render.ts"; // the Relic Hunter, a clockwork spider (relic-hunter.ts)
 import { FOURFOLD_DAGGERS, isQuandrixStaff, isBendersGourd } from "./items.ts"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
 import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf, FOE_MARKS, FOE_MARK_ROW, foeMarksOf, foeMarksShown, drawFoeMarks, foeMarksSeenReset, foeMarksSeenAdd, foeLabelled } from "./hit-cast-passives.ts"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
 import { ACTION_MOTION } from "./action-motion.ts"; // the Cinder Pike's standard-view thrust clock
@@ -3516,6 +3517,7 @@ export function render(ctx, g, w, h, now) {
         },
       });
   { const hd = hatchlingDraw(ctx, g, s, now); if (hd && visibleInCamera(hd, l, t, r, b, 2)) draws.push(hd); } // the Triceratops hatchling, out (hatchling-render.ts)
+  { const rh = relicSpiderDraw(ctx, g, s, now); if (rh && visibleInCamera(rh, l, t, r, b, 2)) draws.push(rh); } // the Relic Hunter, perched or leading (relic-hunter-render.ts)
   { const sb = g.stegoBaitHere?.(); if (sb && visibleInCamera(sb, l, t, r, b, 2)) draws.push({ x: sb.x, y: sb.y, fn: () => drawStegoBait(ctx, sb, s, now) }); } // the Stego Bait laid down (Close View shows it as a card)
   for (const e of g.enemies)
     if (!e.dead && !e.gloomVeil /* the Gloomvast's Dark: its cold lights are drawn over the darkness, below */ && shownInDungeon(g,e) && visibleInCamera(e,l,t,r,b,closeViewCapturing() && closeViewSectionBeast(e) ? CLOSE_VIEW_BEAST_SIGHT.pad : e.kind === "psychicCrystal" || e.kind === "lightningGiant" ? 5 : 2))
