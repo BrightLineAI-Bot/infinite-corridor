@@ -15,18 +15,32 @@ Timings are Moon Phase's: a grace of .12 s, then light at .18 s, medium at .65 s
 | Tap (released before light) | A volley of 3 quick arrows in a tight 6 degree fan, .48 of a hit each. |
 | Light | One fast arrow (1.3 of a hit) that puts **Hunter's Mark** on the foe it strikes. |
 | Medium | A sky arrow rises; .45 s later a **rain of arrows** falls round the target (or 5 tiles along the aim) for 3 s, radius 1.7. Every foe in it is struck each .25 s for .32 of a hit. A marked foe struck also **bleeds**. The area rain leaves **no fire**. |
-| Full | Three large piercing arrows. The **primary** (3 hits) flies straight, marks every foe it passes and stops at the targeted foe. The two **side arrows** (1.8 each) arc out 2.2 tiles wide and curve back in to the target. A **trail of falling arrows** follows the primary over its first 5 tiles, one strike every .5 tile (.3 each, radius .85). Whatever of that distance the arrow did not fly (it stopped at a close target or a wall) falls where it stopped, so a near target takes most of the rain and a far one leaves it on the ground between. Rain on a marked foe makes it bleed. Each trail strike leaves a **fire patch**. |
+| Full | Three large piercing arrows. The **primary** (3 hits) flies straight, marks every foe it passes and stops at the targeted foe. The two **side arrows** (1.8 each) sweep out 2.2 tiles wide on a smooth arc and curve back in to the target (see below). A **trail of falling arrows** 3 tiles wide follows the primary over its first 5 tiles, one strike every .5 tile (.3 each, radius 1.5). Whatever of that distance the arrow did not fly (it stopped at a close target or a wall) falls where it stopped, so a near target takes most of the rain and a far one leaves it on the ground between. Rain on a marked foe makes it bleed. Each trail strike leaves a **fire patch**. |
 
 ## Fire (full draw only; Tim, 2026-12-09)
 
 Each strike of the full draw's trail leaves a fire patch where it lands.
 
-- A patch has radius .8 and lives 4 s. A new strike within .6 tiles of a live patch merges into it and renews its life, so a close target makes one strong patch rather than a stack.
+- A patch has radius 1.5, covering the trail's 3-tile footprint, and lives 4 s. A new strike within 1.2 tiles of a live patch merges into it and renews its life, so the 10 strikes of a trail lay about 4 overlapping patches, one every 1.5 tiles, and a close target makes one strong patch rather than a stack. (Before Tim's 2026-12-09 widening: radius .8, merge .6.)
 - Every .5 s every foe inside a patch takes .12 of a hit, **marked or not**, and is set burning with the game's own burn (`e.glyphBurn`, the Ignite glyph's status): 1.5 s at .1 of a hit a second, never shortening a longer or stronger burn already on it.
 - Bounds: a fixed pool of 10 patches (when full, the oldest is replaced); at most 8 ticks per patch per foe; one patch's tick per foe every .45 s whichever patches overlap; the burn has its own duration.
 - Only the full draw's trail makes fire. Medium rain does not (see Questions).
 - Drawn in both views: Standard View draws flame tongues over a dark scorch; Close View draws five lit tongues (20 triangles) over a faint, unlit scorch disc (8 triangles). Reduced motion keeps the flames still.
 - Saved in `playerRuntime.greatbow.fires` and resumed exactly in its area.
+
+## The side arrows' curve (Tim, 2026-12-09)
+
+The two side arrows fly an eased sine arc from the bow to the target: P(u) = S + (T - S) u + N w sin(pi u), with N the chord's normal and w the width.
+
+- The width is 2.2 tiles at the middle of the flight, but never more than .6 times the distance to the target, so a close shot does not loop round in a hairpin.
+- The curve has no corners, its curvature changes continuously, it is widest at the middle, and the two flanks mirror each other.
+- The arrows advance by true arc length at 11 tiles a second along the curve, so they keep an even pace. A 7-tile shot takes about .75 s, about the old flight time.
+- The heading is the curve's own tangent: the arrowhead faces along the curve, and hits are tested at the points on it.
+- `greatbowSidePoint` (in `greatbow.ts`) is the one curve. Both views draw the arrow on it, and its streak bends with it in three short pieces, each laid back along the same arc and turned to the tangent there.
+- The drawn side arrow is a little shorter than the primary (scale 1.45 against 1.7), so its rigid shaft does not cut across the bend.
+- The earlier quadratic path was already smooth in shape (the two curves nearly coincide), but its arrow sped along the legs and slowed at the apex, and its straight streak and long shaft cut across the bend, so it read as angular.
+- A side arrow saved in flight resumes on its arc. An older saved record, which kept the quadratic's control point, reads its width back from that point.
+- The awakened Spiral Volley is unchanged.
 
 ## Hunter's Mark
 
@@ -68,6 +82,8 @@ As Moon Phase and the Bender's Gourd: one deterministic shrine per world, placed
 - The forge price matches Moon Phase's.
 - The bow scales from Might and Finesse, listed under both.
 - The light arrow's share was trimmed from 1.7 to 1.3 so that a light-arrow loop stays below the full draw and well below Iron Fists.
+- (2026-12-09) The trail is 3 tiles wide and the fire patches match it (radius 1.5, merge 1.2). The medium rain (radius 1.7, 3.4 across) was already wider and is unchanged.
+- (2026-12-09) The side arrows fly an eased sine arc at 11 tiles a second, by arc length, at most .6 times the shot's distance wide.
 
 ## Questions for Tim
 

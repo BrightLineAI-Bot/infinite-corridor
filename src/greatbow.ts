@@ -12,7 +12,7 @@
 //   `medium.ahead` tiles along the aim) for `medium.life` s. Every foe in it is struck each `medium.tick`; a marked foe struck
 //   also BLEEDS. The area rain leaves no fire.
 // - FULL: three large arrows, all piercing. The primary flies straight and true, marks every foe it passes and stops at the
-//   targeted foe it reaches; the two side arrows arc out wide (`full.arc` tiles) and curve back in to the target. A TRAIL of
+//   targeted foe it reaches; the two side arrows sweep out wide (`full.arc` tiles) on a smooth arc and curve back in to the target. A TRAIL of
 //   falling arrows follows the primary over its first `trail.distance` tiles, one strike each `trail.every` tiles; whatever of
 //   that distance the arrow did not fly (it stopped at a close target, or at a wall) falls where it stopped. So a near target
 //   takes most of the rain, a far one leaves it on the ground between. Each trail strike leaves a FIRE patch (Tim, 2026-12-09):
@@ -45,12 +45,18 @@ export const GREATBOW = Object.freeze({
   tap: Object.freeze({ cadence: .4, arrows: 3, spread: 6, share: .48, speed: 22, range: 9, radius: .3 }),
   light: Object.freeze({ cadence: .35, share: 1.3, speed: 30, range: 11, radius: .3 }),
   medium: Object.freeze({ cadence: .5, share: .32, up: .45, radius: 1.7, life: 3, tick: .25, ahead: 5, drops: 3, dropFall: .22 }),
-  full: Object.freeze({ cadence: .7, share: 3, sideShare: 1.8, speed: 16, range: 10, radius: .45, sideRadius: .4, arc: 2.2,
-    trail: Object.freeze({ distance: 5, every: .5, fall: .3, radius: .85, share: .3, stagger: .07 }) }),
+  // The side arrows fly an eased sine arc (greatbowSidePoint): `arc` tiles out at the middle of the flight, but never more than
+  // `arcNear` x the distance to the target (a close shot would otherwise loop round in a hairpin), at `sideSpeed` tiles a second
+  // along the curve itself (so the flight takes about as long as the old quadratic's), stepped by true arc length.
+  full: Object.freeze({ cadence: .7, share: 3, sideShare: 1.8, speed: 16, sideSpeed: 11, range: 10, radius: .45, sideRadius: .4, arc: 2.2, arcNear: .6,
+    // Tim (2026-12-09): the trail's rain is 3 tiles wide (radius 1.5).
+    trail: Object.freeze({ distance: 5, every: .5, fall: .3, radius: 1.5, share: .3, stagger: .07 }) }),
   // The trail's fire: a patch `radius` round each strike for `life` s, merged into a live patch within `merge` tiles (its life
   // renewed). Each `tick` s every foe in it takes `share` (one patch's tick a foe each `gap` s), at most `cap` ticks a patch,
   // and is set burning `burn` s at `burnShare` of a hit a second (the game's burn).
-  fire: Object.freeze({ radius: .8, life: 4, tick: .5, share: .12, cap: 8, merge: .6, burn: 1.5, burnShare: .1, gap: .45 }),
+  // Tim (2026-12-09): the patches cover the trail's 3-tile footprint (radius 1.5); merging within 1.2 lays one each ~1.5 tiles
+  // (4 along the 5-tile trail), well inside the pool. The shared `gap` keeps a foe to one fire tick each .45 s however they overlap.
+  fire: Object.freeze({ radius: 1.5, life: 4, tick: .5, share: .12, cap: 8, merge: 1.2, burn: 1.5, burnShare: .1, gap: .45 }),
   rain: Object.freeze({ gap: .2 }), // a foe is struck by one rain (field or trail) at most once a `gap`
   mark: Object.freeze({ taken: .22, seconds: 8 }),
   bleed: Object.freeze({ seconds: 4, tick: .5, share: .1 }),
@@ -78,7 +84,7 @@ const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
 const h32 = (n) => { let x = (n | 0) ^ 0x9e3779b9; x = Math.imul(x ^ (x >>> 16), 0x85ebca6b); x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 
 const freshArrow = () => ({ on: false, kind: 'tap', origin: 'direct', x: 0, y: 0, dx: 1, dy: 0, speed: 0, left: 0, radius: .3, share: 0, power: 0, proc: false, mark: false, pierce: false, stopId: '',
-  tx: 0, ty: 0, sx: 0, sy: 0, cx: 0, cy: 0, u: 0, len: 1, ox: 0, oy: 0, ang: 0, age: 0, trail: 0, acc: 0, drill: -1, gen: 0, hits: [], n: new Float64Array(P.hits), at: new Float64Array(P.hits) });
+  tx: 0, ty: 0, sx: 0, sy: 0, w: 0, u: 0, len: 1, ox: 0, oy: 0, ang: 0, age: 0, trail: 0, acc: 0, drill: -1, gen: 0, hits: [], n: new Float64Array(P.hits), at: new Float64Array(P.hits) });
 const freshRain = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, tick: 0, power: 0, share: 0, origin: 'direct', wait: 0, k: 0 });
 const freshPulse = () => ({ on: false, x: 0, y: 0, wait: 0, power: 0, share: 0, origin: 'direct', fire: true });
 const freshFire = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, max: 0, tick: 0, power: 0, hits: [], n: new Float64Array(P.hits) });
@@ -173,12 +179,33 @@ function aimOf(g, dir) {
   return Math.hypot(x, y) > EPS ? { x: unitX(x, y), y: unitY(x, y) } : { x: 1, y: 0 };
 }
 
+// ---------------------------------------------------------------- the side arrows' curve
+// An eased sine arc from the bow (sx, sy) to the target (tx, ty): P(u) = S + (T - S) u + N w sin(pi u), N the chord's left
+// normal, w the signed width. Smooth everywhere (its curvature is continuous), widest at the middle, leaving and arriving at an
+// angle of atan(pi w / D) off the chord. Writes x, y and the unit tangent (dx, dy) into `out`; allocates nothing. The view
+// samples the same curve for the arrow and its streak, so what is drawn is what strikes.
+const SP = { x: 0, y: 0, dx: 1, dy: 0 };
+export function greatbowSidePoint(a, u, out) {
+  const ex = a.tx - a.sx, ey = a.ty - a.sy, D = Math.hypot(ex, ey), cx = D > EPS ? ex / D : 1, cy = D > EPS ? ey / D : 0, w = finite(a.w), t = clamp(u, 0, 1);
+  const sn = Math.sin(Math.PI * t), cs = Math.cos(Math.PI * t) * Math.PI * w;
+  out.x = a.sx + ex * t - cy * w * sn; out.y = a.sy + ey * t + cx * w * sn;
+  const vx = cx * D - cy * cs, vy = cy * D + cx * cs, n = Math.hypot(vx, vy); out.dx = n > EPS ? vx / n : cx; out.dy = n > EPS ? vy / n : cy; return out;
+}
+const sideSpeedAt = (a, u) => Math.max(.05, Math.hypot(Math.hypot(a.tx - a.sx, a.ty - a.sy), Math.PI * finite(a.w) * Math.cos(Math.PI * u)));
+function sideLength(D, w) { let L = 0; const N = 24; for (let i = 0; i < N; i++) L += Math.hypot(D, Math.PI * w * Math.cos(Math.PI * (i + .5) / N)) / N; return Math.max(.5, L); }
+// A saved side arrow's width; a record from before the sine arc kept a quadratic control point (cx, cy), whose curve swung half
+// its offset from the chord, so that offset is read back as the width.
+function sideWidthOf(r) {
+  const lim = M.full.arc * 1.5; if (Number.isFinite(r.w)) return clamp(r.w, -lim, lim);
+  const sx = finite(r.sx, r.x), sy = finite(r.sy, r.y), tx = finite(r.tx, r.x), ty = finite(r.ty, r.y), D = Math.hypot(tx - sx, ty - sy); if (!(D > EPS) || !Number.isFinite(r.cx + r.cy)) return 0;
+  return clamp(((r.cx - (sx + tx) / 2) * -(ty - sy) / D + (r.cy - (sy + ty) / 2) * (tx - sx) / D) / 2, -lim, lim);
+}
 // ---------------------------------------------------------------- launching
 function arrow(k, kind, x, y, dx, dy, o) {
   const q = k.arrows.find((q) => !q.on) || null; if (!q) return null;
   q.on = true; q.kind = kind; q.origin = o.origin || 'direct'; q.x = x; q.y = y; q.dx = dx; q.dy = dy; q.speed = o.speed; q.left = o.range; q.radius = o.radius;
   q.share = o.share; q.power = o.power; q.proc = !!o.proc; q.mark = !!o.mark; q.pierce = !!o.pierce; q.stopId = o.stopId || ''; q.tx = finite(o.tx, x); q.ty = finite(o.ty, y);
-  q.sx = x; q.sy = y; q.cx = finite(o.cx, x); q.cy = finite(o.cy, y); q.u = 0; q.len = Math.max(.5, finite(o.len, 1)); q.ox = x; q.oy = y; q.ang = finite(o.ang); q.age = 0;
+  q.sx = x; q.sy = y; q.w = finite(o.w); q.u = 0; q.len = Math.max(.5, finite(o.len, 1)); q.ox = x; q.oy = y; q.ang = finite(o.ang); q.age = 0;
   q.trail = finite(o.trail); q.acc = 0; q.drill = -1; q.gen = 0; q.hits.length = 0; return q;
 }
 function volley(g, k, now, x, y, dx, dy, power, origin, scale = 1) {
@@ -223,10 +250,9 @@ function loose(g, k, now, tier, dir, power) {
   arrow(k, 'great', x, y, ax, ay, { speed: F.speed, range: F.range, radius: F.radius, share: F.share, power, proc: true, mark: true, pierce: true, stopId: t ? String(t.id) : '', trail: F.trail.distance, tx, ty });
   if (awake(g)) for (let i = 0; i < 2; i++) arrow(k, 'spiral', x, y, ax, ay, { speed: F.speed, range: F.range, radius: M.awakened.hitRadius, share: M.awakened.share, power, pierce: true, stopId: t ? String(t.id) : '', ang: i * Math.PI, tx, ty });
   else for (const side of [1, -1]) {
-    // A quadratic curve from the bow to the target through a control point `arc` x 2 out to the side of the middle (the curve
-    // swings `arc` wide at its widest), so the two arrows bow out and close in on the target from either flank.
-    const mx = (x + tx) / 2 - ay * side * F.arc * 2, my = (y + ty) / 2 + ax * side * F.arc * 2, len = Math.hypot(mx - x, my - y) + Math.hypot(tx - mx, ty - my);
-    arrow(k, 'side', x, y, ax, ay, { speed: F.speed, range: len + 1, radius: F.sideRadius, share: F.sideShare, power, pierce: true, cx: mx, cy: my, tx, ty, len });
+    // An eased sine arc from the bow to the target, bowing out to either flank and closing in on the target.
+    const D = Math.hypot(tx - x, ty - y), w = side * Math.min(F.arc, F.arcNear * D), len = sideLength(D, w), q = arrow(k, 'side', x, y, ax, ay, { speed: F.sideSpeed, range: len + 1, radius: F.sideRadius, share: F.sideShare, power, pierce: true, w, tx, ty, len });
+    if (q) { greatbowSidePoint(q, 0, SP); q.dx = SP.dx; q.dy = SP.dy; }
   }
   cadence(g, k, now, F.cadence); g.greatbowVisual?.('full', now, { x: ax, y: ay }, F.cadence);
 }
@@ -313,10 +339,9 @@ function stepArrow(g, k, a, dt, now) {
   let budget = Math.min(a.left, a.speed * dt);
   for (let s = 0; s < P.steps && budget > EPS && a.on; s++) {
     const step = Math.min(P.maxStep, budget); let nx, ny;
-    if (a.kind === 'side') { // along the curve by arc length (approximately: u advances by step / its length)
-      a.u = Math.min(1, a.u + step / a.len); const u = a.u, v = 1 - u;
-      nx = v * v * a.sx + 2 * v * u * a.cx + u * u * a.tx; ny = v * v * a.sy + 2 * v * u * a.cy + u * u * a.ty;
-      a.dx = unitX(nx - a.x, ny - a.y); a.dy = unitY(nx - a.x, ny - a.y);
+    if (a.kind === 'side') { // along the curve by arc length: u advances by step / the curve's speed there (a midpoint step)
+      const s0 = sideSpeedAt(a, a.u), s1 = sideSpeedAt(a, Math.min(1, a.u + .5 * step / s0)); a.u = Math.min(1, a.u + step / s1);
+      greatbowSidePoint(a, a.u, SP); nx = SP.x; ny = SP.y; a.dx = SP.dx; a.dy = SP.dy; // the heading is the curve's own tangent
     } else if (a.kind === 'spiral') {
       a.ox += a.dx * step; a.oy += a.dy * step; a.ang += M.awakened.spin * step / Math.max(1, a.speed);
       nx = a.ox - a.dy * Math.cos(a.ang) * M.awakened.radius; ny = a.oy + a.dx * Math.cos(a.ang) * M.awakened.radius;
@@ -415,7 +440,7 @@ export function savedGreatbow(g) {
   const k = g.greatbow; if (!k) return null; if (k.opaque) return structuredClone(k.opaque);
   const arrows = [], rains = [], pulses = [], fires = [], marks = [], bleeds = [], queue = [];
   for (const a of k.arrows) if (a.on) arrows.push({ kind: a.kind, origin: a.origin, x: r3(a.x), y: r3(a.y), dx: r3(a.dx), dy: r3(a.dy), speed: r3(a.speed), left: r3(a.left), radius: r3(a.radius), share: r3(a.share), power: r3(a.power),
-    proc: a.proc, mark: a.mark, pierce: a.pierce, stopId: a.stopId, tx: r3(a.tx), ty: r3(a.ty), sx: r3(a.sx), sy: r3(a.sy), cx: r3(a.cx), cy: r3(a.cy), u: r3(a.u), len: r3(a.len), ox: r3(a.ox), oy: r3(a.oy), ang: r3(a.ang), age: r3(a.age),
+    proc: a.proc, mark: a.mark, pierce: a.pierce, stopId: a.stopId, tx: r3(a.tx), ty: r3(a.ty), sx: r3(a.sx), sy: r3(a.sy), w: r3(a.w), u: r3(a.u), len: r3(a.len), ox: r3(a.ox), oy: r3(a.oy), ang: r3(a.ang), age: r3(a.age),
     trail: r3(a.trail), acc: r3(a.acc), drill: r3(a.drill), stopped: a.stopped === true, hits: a.hits.slice(), n: Array.from(a.n.subarray(0, a.hits.length)), at: Array.from(a.at.subarray(0, a.hits.length)).map(r3) });
   for (const r of k.rains) if (r.on) rains.push({ x: r3(r.x), y: r3(r.y), r: r3(r.r), life: r3(r.life), tick: r3(r.tick), power: r3(r.power), share: r3(r.share), origin: r.origin, k: r.k });
   for (const q of k.pulses) if (q.on) pulses.push({ x: r3(q.x), y: r3(q.y), wait: r3(q.wait), power: r3(q.power), share: r3(q.share), origin: q.origin, fire: q.fire });
@@ -446,7 +471,7 @@ export function restoreGreatbow(g, raw) {
     if (!plain(r) || !KINDS.has(r.kind) || ![r.x, r.y, r.dx, r.dy].every(Number.isFinite)) continue; const a = k.arrows[i], hits = strs(r.hits, P.hits);
     Object.assign(a, { on: true, kind: r.kind, origin: ORIGINS.has(r.origin) ? r.origin : 'echo', x: r.x, y: r.y, dx: unitX(r.dx, r.dy), dy: unitY(r.dx, r.dy), speed: num(r.speed, 0, 40), left: num(r.left, 0, 40), radius: num(r.radius, 0, 2),
       share: num(r.share, 0, 10), power: num(r.power, 0, 1e9), proc: r.proc === true, mark: r.mark === true, pierce: r.pierce === true, stopId: typeof r.stopId === 'string' ? r.stopId.slice(0, 160) : '',
-      tx: finite(r.tx, r.x), ty: finite(r.ty, r.y), sx: finite(r.sx, r.x), sy: finite(r.sy, r.y), cx: finite(r.cx, r.x), cy: finite(r.cy, r.y), u: num(r.u, 0, 1), len: num(r.len, .5, 80, 1), ox: finite(r.ox, r.x), oy: finite(r.oy, r.y),
+      tx: finite(r.tx, r.x), ty: finite(r.ty, r.y), sx: finite(r.sx, r.x), sy: finite(r.sy, r.y), w: sideWidthOf(r), u: num(r.u, 0, 1), len: num(r.len, .5, 80, 1), ox: finite(r.ox, r.x), oy: finite(r.oy, r.y),
       ang: finite(r.ang), age: num(r.age, 0, 30), trail: num(r.trail, 0, M.full.trail.distance), acc: num(r.acc, 0, M.full.trail.every), drill: num(r.drill, -1, M.awakened.drill, -1), stopped: r.stopped === true });
     a.hits.length = 0; for (const [j, id] of hits.entries()) { a.hits.push(id); a.n[j] = Math.floor(num(r.n?.[j], 0, M.awakened.cap)); a.at[j] = num(r.at?.[j], -1, 30, -1); }
   }

@@ -10,7 +10,7 @@
 // the sky arrow rising, the rain's falling arrows and its ring on the ground, the trail's arrows, its fire patches with their
 // flames, Hunter's Mark (a red-gold diamond over the foe and a ring at its feet), bleeding (dark drops) and hit flashes.
 // Reduced motion keeps every form, still: no flicker, no spin, the diamond does not bob.
-import { GREATBOW } from './greatbow.ts';
+import { GREATBOW, greatbowSidePoint } from './greatbow.ts';
 import { part, block } from './close-view-mesh.ts';
 
 export const GREATBOW_LOOK = Object.freeze({
@@ -27,12 +27,15 @@ export const GREATBOW_LOOK = Object.freeze({
   // to the aim at full draw; lean: back a little into it.
   arms: Object.freeze({ rest: Object.freeze([.18, -.82, .22, .15, -.55]), aim: Object.freeze([-.04, .05, .97, 0, 1.42]), hand: Object.freeze([1.25, -.2]), turn: .55, lean: -.06 }),
   // Effects: slots, tier triangle budgets and the forms' sizes (tiles).
-  fx: Object.freeze({ slots: 48, reduced: 24, budget: Object.freeze({ full: 960, balanced: 640, low: 320 }), z: .85, great: 1.7, light: 1.15,
+  fx: Object.freeze({ slots: 48, reduced: 24, budget: Object.freeze({ full: 960, balanced: 640, low: 320 }), z: .85, great: 1.7, side: 1.45, light: 1.15, // side: a shorter rigid shaft, so it does not span the bend as a chord
     drop: Object.freeze({ top: 2.6, scale: .8 }), sky: Object.freeze({ rise: 7, scale: 1.1 }), mark: Object.freeze({ z: 1.55, bob: .06, spin: 2.2, ring: .55 }),
     fire: Object.freeze({ flicker: 9, tongues: 5, scorch: .3 }),
     // Streaks behind arrows ([length, width, alpha]): the primary's long, the side arrows' short and faint (three at once at the loose),
     // the light arrow's thin. landAlpha: the ring where a falling arrow lands, faint so a trail does not stack into a tube.
-    streak: Object.freeze({ great: Object.freeze([1.6, 1.2, .8]), side: Object.freeze([.9, .7, .45]), light: Object.freeze([1, .7, .55]) }), landAlpha: .4, bleed: Object.freeze({ drops: 2, fall: .7 }) }),
+    streak: Object.freeze({ great: Object.freeze([1.6, 1.2, .8]), side: Object.freeze([.9, .7, .45]), light: Object.freeze([1, .7, .55]) }),
+    // The side arrows' streak bends with their curve: `segs` short pieces of `seg` tiles, each laid back along the same arc and
+    // turned to its tangent there, thinning and fading toward the tail.
+    sideStreak: Object.freeze({ segs: 3, seg: .4, fade: .3 }), landAlpha: .4, bleed: Object.freeze({ drops: 2, fall: .7 }) }),
   closeViewDy: .37, // Close View stands actors at (x + .5, y + .82); the rules' centre is (x + .5, y + .45)
 });
 const L = GREATBOW_LOOK, B = L.bow;
@@ -111,7 +114,9 @@ export const greatbowEffectBudget = (tier) => L.fx.budget[tier] ?? L.fx.budget.l
 export const GREATBOW_EFFECT_SLOTS = Object.freeze(Array.from({ length: L.fx.slots }, () => ({ kind: 'arrow', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, scale: 1, sx: 1, sz: 1, alpha: 1, ground: false })));
 
 // ---------------------------------------------------------------- the plan (read-only over game.greatbow)
-const PLAN = { n: 0, tri: 0, max: 0, budget: 0 };
+const PLAN = { n: 0, tri: 0, max: 0, budget: 0 }, CP = { x: 0, y: 0, dx: 1, dy: 0 };
+// Standard View's flame tongues over a patch: [x, y] in patch radii (drawn back rows first) and height share.
+const STD_TONGUES = Object.freeze([[-.35, -.55, .7], [.4, -.5, .8], [-.75, -.05, .6], [.75, 0, .65], [-.3, .45, .85], [.35, .5, .7], [0, 0, .9]].map(Object.freeze));
 function put(kind, x, y, z) { const P = PLAN; if (P.n >= P.max || !Number.isFinite(x + y + z)) return null; const t = greatbowEffectTriangles(kind); if (!t || P.tri + t > P.budget) return null;
   P.tri += t; const S = GREATBOW_EFFECT_SLOTS[P.n++]; S.kind = kind; S.x = x; S.y = y; S.z = z; S.yaw = 0; S.pitch = 0; S.scale = 1; S.sx = 1; S.sz = 1; S.alpha = 1; S.ground = false; return S; }
 const foeOf = (g, id) => { for (const e of g.enemies || []) if (String(e.id) === id) return e; return null; };
@@ -130,8 +135,12 @@ export function greatbowEffectPlan(game, reduce = false, tier = 'balanced', nowM
     S.scale = q.r * (.7 + .3 * life); S.sx = S.scale; S.sz = (reduce ? .9 : .75 + .3 * Math.abs(Math.sin(now * F.fire.flicker + q.x * 3.1 + q.y * 1.7))) * (.5 + .5 * life); S.yaw = q.x * 2.3 + q.y; S.alpha = .55 + .45 * life; S.ground = true; }
   if (Array.isArray(K.arrows)) for (const a of K.arrows) { if (!a?.on || !Number.isFinite(a.x + a.y)) continue; const yaw = Math.atan2(a.dy || 0, a.dx || 1);
     if (a.kind === 'sky') { const S = put('arrow', a.x, a.y, F.z + F.sky.rise * a.age * a.age / Math.max(.05, M.medium.up)); if (S) { S.pitch = Math.PI / 2 - .12; S.yaw = yaw; S.scale = F.sky.scale; S.sx = F.sky.scale; S.alpha = clamp(1 - a.age / M.medium.up * .4); } continue; }
-    const great = a.kind === 'great' || a.kind === 'side' || a.kind === 'spiral', size = great ? F.great : a.kind === 'light' ? F.light : 1, z = F.z + (a.kind === 'spiral' ? Math.sin(a.ang || 0) * M.awakened.radius * .8 : 0);
+    const great = a.kind === 'great' || a.kind === 'side' || a.kind === 'spiral', size = a.kind === 'side' ? F.side : great ? F.great : a.kind === 'light' ? F.light : 1, z = F.z + (a.kind === 'spiral' ? Math.sin(a.ang || 0) * M.awakened.radius * .8 : 0);
     const S = put('arrow', a.x, a.y, z); if (!S) break; S.yaw = yaw; S.scale = size; S.sx = size; S.alpha = a.origin === 'echo' ? .55 : 1;
+    if (a.kind === 'side' && Number.isFinite(a.u)) { const Q = F.sideStreak, k = F.streak.side, D = Math.hypot((a.tx ?? a.x) - (a.sx ?? a.x), (a.ty ?? a.y) - (a.sy ?? a.y)); let u = a.u;
+      for (let i = 0; i < Q.segs; i++) { const back = (i ? Q.seg : .4 * size), sp = Math.max(.05, Math.hypot(D, Math.PI * (Number(a.w) || 0) * Math.cos(Math.PI * u))); u = Math.max(0, u - back / sp); if (!(u > 0) && i) break;
+        greatbowSidePoint(a, u, CP); const T = put('streak', CP.x, CP.y, z); if (!T) break; const f = 1 - i * Q.fade; T.yaw = Math.atan2(CP.dy, CP.dx); T.sx = Q.seg * 1.15; T.scale = k[1] * f; T.alpha = k[2] * f; }
+      continue; }
     if (great || a.kind === 'light') { const T = put('streak', a.x - Math.cos(yaw) * .4 * size, a.y - Math.sin(yaw) * .4 * size, z); if (T) { const k = a.kind === 'great' ? F.streak.great : great ? F.streak.side : F.streak.light; T.yaw = yaw; T.sx = k[0]; T.scale = k[1]; T.alpha = k[2]; } } }
   if (Array.isArray(K.rains)) for (const r of K.rains) { if (!r?.on) continue; const S = put('ring', r.x, r.y, .03); if (!S) break; S.scale = r.r; S.alpha = .45 * clamp(r.life / .5); S.ground = true; }
   if (Array.isArray(K.drops)) for (const q of K.drops) { if (!q?.on) continue; const k = clamp(q.t), S = put('arrow', q.x, q.y, .25 + (F.drop.top - .25) * (1 - k * k)); if (!S) break; S.pitch = -Math.PI / 2 + .15; S.yaw = q.x * 1.7 + q.y; S.scale = F.drop.scale; S.sx = F.drop.scale; S.alpha = q.kind === 'trail' ? 1 : .85; }
@@ -214,9 +223,9 @@ export function drawGreatbowEffects(ctx, game, toScreen, s, capture = null) {
     else if (q.kind === 'streak') { ctx.rotate(q.yaw); const L2 = s * q.sx * .9, w = s * .06 * q.scale; ctx.fillStyle = '#e8b25c'; ctx.moveTo(0, -w); ctx.lineTo(-L2, 0); ctx.lineTo(0, w); ctx.closePath(); ctx.fill(); }
     else if (q.kind === 'ring' || q.kind === 'markRing') { const r = s * q.scale; ctx.strokeStyle = q.kind === 'ring' ? '#e8b25c' : '#ff5a36'; ctx.lineWidth = Math.max(1, s * .03); ctx.ellipse(0, 0, r, r * .55, 0, 0, Math.PI * 2); ctx.stroke(); }
     else if (q.kind === 'scorch') { const r = s * q.scale * .8; ctx.fillStyle = '#4a1d0e'; ctx.ellipse(0, 0, r, r * .5, 0, 0, Math.PI * 2); ctx.fill(); }
-    else if (q.kind === 'fire') { const r = s * q.scale, h = s * .55 * q.sz; ctx.fillStyle = '#ff7a26';
-      for (let k = 0; k < 4; k++) { const x = (k - 1.5) * r * .4, hh = h * (.6 + .4 * ((k * 7) % 3) / 2); ctx.beginPath(); ctx.moveTo(x - r * .18, 0); ctx.quadraticCurveTo(x, -hh * .5, x, -hh); ctx.quadraticCurveTo(x, -hh * .5, x + r * .18, 0); ctx.fill(); }
-      ctx.fillStyle = '#ffc14a'; ctx.beginPath(); ctx.moveTo(-r * .15, 0); ctx.quadraticCurveTo(0, -h * .4, 0, -h * .75); ctx.quadraticCurveTo(0, -h * .4, r * .15, 0); ctx.fill(); }
+    else if (q.kind === 'fire') { const r = s * q.scale, h = s * .55 * q.sz, wd = s * .14 * Math.min(1.4, q.scale); ctx.fillStyle = '#ff7a26'; // tongues spread over the patch (back rows first)
+      for (const [ox, oy, k] of STD_TONGUES) { const x = ox * r, y = oy * r * .5, hh = h * k; ctx.beginPath(); ctx.moveTo(x - wd, y); ctx.quadraticCurveTo(x, y - hh * .5, x, y - hh); ctx.quadraticCurveTo(x, y - hh * .5, x + wd, y); ctx.fill(); }
+      ctx.fillStyle = '#ffc14a'; ctx.beginPath(); ctx.moveTo(-wd, 0); ctx.quadraticCurveTo(0, -h * .4, 0, -h * .75); ctx.quadraticCurveTo(0, -h * .4, wd, 0); ctx.fill(); }
     else if (q.kind === 'mark') { const w = s * .12, h = s * .17; ctx.fillStyle = '#ff5a36'; ctx.moveTo(0, -h); ctx.lineTo(w, 0); ctx.lineTo(0, h); ctx.lineTo(-w, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke(); }
     else if (q.kind === 'markCore') { ctx.fillStyle = '#ffe08a'; ctx.arc(0, 0, s * .035, 0, Math.PI * 2); ctx.fill(); }
     else if (q.kind === 'blood') { ctx.fillStyle = '#8a1414'; ctx.arc(0, 0, s * .035, 0, Math.PI * 2); ctx.fill(); }
