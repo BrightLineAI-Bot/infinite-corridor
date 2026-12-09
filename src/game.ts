@@ -81,6 +81,9 @@ import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandr
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
 import { isMoonbeam, MOONBEAM_GIFT } from "./items.ts";
 import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, giftMoonPhase } from "./moonbeam-find.ts";
+import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.ts"; // the Greatbow (2026-12-09)
+import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.ts";
+import { isGreatbow } from "./items.ts";
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13): one move per weapon in place of the crescent
@@ -3483,6 +3486,7 @@ export class Game {
     this.crippleVortex = this.player.hp > 0 ? normalizeVortex(s.playerRuntime.crippleVortex) : null; // Cripple Vortex: the aura resumes with its time left
     if (s.playerRuntime.gourdSlip) restoreGourdSlip(this, s.playerRuntime.gourdSlip); // the Bender's Gourd: Slipstream's stacks resume on their clock
     restoreMoonbeamRuntime(this, this.player.hp > 0 ? s.playerRuntime.moonbeam : null, now);
+    if (s.playerRuntime.greatbow || this.greatbow) restoreGreatbow(this, this.player.hp > 0 ? s.playerRuntime.greatbow : null); // the Greatbow: arrows, rain, fire, marks and bleeds resume in their area
     restoreQuandrixHold(this, s.playerRuntime.quandrixHold); // the Quandrix Staff's held or let-go hand resumes as let go, on its clock (quandrix-staff.ts)
     { const w = mapWidth(this.map, this.area), h = Math.floor((this.map?.tiles?.length || 0) / (w || 1)) || w, p = this.player; // release 736 (S9): a position far outside the map moved the Wayfarer a section on
       if (w > 0) { p.x = Math.max(-.24, Math.min(w - .76, Number.isFinite(p.x) ? p.x : 16)); p.y = Math.max(-.5, Math.min(h - .88, Number.isFinite(p.y) ? p.y : 16)); /* the footprint's own bounds (footprintOpen) */ } }
@@ -3511,7 +3515,7 @@ export class Game {
     this.primaryStrike = attack; // the swing itself, without aim selection (Echo repeats call it)
     this.primaryAttack = (now, explicitDirection = null, committed = null) => {
       this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return[];
-      if (!committed && now < (this.player.attackReadyAt || 0) && !(this.attackAction && this.quandrixEquipped()) && !(this.attackAction && this.gourdEquipped()) && !(this.attackAction && this.moonbeamEquipped()) /* the Bender's Gourd: its own buffer, and a hold's clock starts on the press */ && !this.asceticOn() && !this.atlasOn() /* the Atlas Stone keeps its own clock (atlas-stone.ts) */ /* the Ascetic's Headdress has no cadence: the tool's shared cooldown never holds back the Wave */) return []; // 2026-11-25: a held Quandrix press waits out the staff's cadence (quandrix-staff.ts quandrixPress)
+      if (!committed && now < (this.player.attackReadyAt || 0) && !(this.attackAction && this.quandrixEquipped()) && !(this.attackAction && this.gourdEquipped()) && !(this.attackAction && this.moonbeamEquipped()) && !(this.attackAction && this.greatbowEquipped()) /* the Greatbow: its own hold clock and buffer (greatbow.ts) */ /* the Bender's Gourd: its own buffer, and a hold's clock starts on the press */ && !this.asceticOn() && !this.atlasOn() /* the Atlas Stone keeps its own clock (atlas-stone.ts) */ /* the Ascetic's Headdress has no cadence: the tool's shared cooldown never holds back the Wave */) return []; // 2026-11-25: a held Quandrix press waits out the staff's cadence (quandrix-staff.ts quandrixPress)
       const baseProfile = primaryProfile(this.save.equipment.primary),
         profile = { ...baseProfile, range: baseProfile.range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range },
         width = mapWidth(this.map, this.area),
@@ -4090,7 +4094,7 @@ export class Game {
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];this._coherence=coherenceOf(seen);/* world coherence: new ground only (COHERENCE) *//* the landscape, Far Sleep, hamlet (release 371: a town where a Listener fell; 373: around its Mouth, explored or not) trails and lane-bridge (WG-01) passes ran in sectionTerrain */this.seaHazards=this.map.openSea?seaHazards(this.save.seed,this.rx,this.ry,this.map):null;this.novaFog=null;this.seaIce=null;this.skyAir=null;this.crownHold=false;this.player.crownHold=false;/* GREAT_CROWN: the hold is the crown's; the gate's level is kept over a section's edge */this.keelLine=null;this.skyLevel=0;this.discAir=null;this.roofDeck=null;this.deckHop=false;this.riftAim=null;this.riftAimMark=null;this.riftPress=null;/* roof decks; RIFT_AIM *//* 585; 587 */this.storm=null;this._stormCheck=0;ensureBoatState(this.save);this.placeMooredSkiff();this.placeSpareSkiff();const dive=diveSite(this.map,this.save.seed,this.rx,this.ry);if(dive)this.map.objects.push(dive);{const dom=farDomainAt(this.save,this.rx,this.ry,!!seen);if(dom)buildDomain(this.map,this.save.seed,this.rx,this.ry,dom);}/* release 723: a domain is built whole */}
     if(area==="overworld"&&!this.map.settlement)applyTunnels(this.map,this.save,overworldDigKey(this.rx,this.ry),true); // release 423: tunnels dug in the open world
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];if(!seen||seen.watcherVersion)placeWatcherOverworld(this.map,mapWidth(this.map,area),this.save.seed,this.rx,this.ry,(!seen||!!seen.guideVersion)&&guideHost(this.save.seed,"shrine",this.rx,this.ry));} // release 289: sections first seen from now on; waymark guides: a guided shrine host always holds its Watcher's Shrine
-    if(area==="overworld")this._moonbeamFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
+    if(area==="overworld")this._moonbeamFirstSeen=this._greatbowFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
     if(area==="overworld")addSectionCache(this.map,this.save,this.rx,this.ry,!this.save.atlas?.[`${this.rx},${this.ry}`]); // the Wardrobe caches (cosmetics.ts): a section first seen from now on may hold one, recorded in the save
     if(area==="overworld"||area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="watcherTomb"&&this.save.worldFlags[`watcher-tomb:${o.id}`])o.state="opened";
     if(area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="warpDais"&&this.save.worldFlags[`warp-dais:${this.areaId()}:${o.id}`])o.state="attuned"; // release 301
@@ -4535,6 +4539,7 @@ export class Game {
     if (area === "overworld") { const tier = apertureTier(this.save.perception?.aperture || 0), first = this._tierFindFirstSeen === true; this._tierFindFirstSeen = false; laySkyHammerFinds(this.map, this.save, tier, this.rx, this.ry, first); layStormWinderFinds(this.map, this.save, tier, this.rx, this.ry, first); layAsceticFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Ascetic's Headdress's hermit shrines */ laySentinelFinds(this.map, this.save, tier, this.rx, this.ry, first); layZipFinds(this.map, this.save, tier, this.rx, this.ry, first); layAtlasFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Atlas Stone's titan plinths (2026-12-03), after them all */ layCloudFinds(this.map, this.save, tier, this.rx, this.ry, first); /* the Cloudfront's weathervanes (2026-12-04), last */ /* the Sentinel Rig's harness and the Zipcaster's cache (2026-11-30): one a tier, the same rules, last */ const scent = skyHammerScent(this.save, this.rx, this.ry) || stormWinderScent(this.save, this.rx, this.ry) || asceticScent(this.save, this.rx, this.ry) || sentinelScent(this.save, this.rx, this.ry) || zipScent(this.save, this.rx, this.ry) || atlasScent(this.save, this.rx, this.ry) || cloudScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } if (this._statueGoneTold) { this._statueGoneTold = false; this.message = ANKYLO_STATUE.messages.gone; } /* the crumbled statue is told once, so no find's scent may cover it */ // the Sky Crash's fallen stars and the Storm Winder's cairns (sky-hammer.ts SKY_HAMMER_FIND, storm-winder.ts STORM_WINDER_FIND): one of each at every Infinite tier reached, after the Strider Rig's wreck, on new ground only
     if (area === "overworld") { layNunchakuFind(this.map, this.save, this.rx, this.ry, this._nunchakuFirstSeen === true); this._nunchakuFirstSeen = false; const scent = nunchakuScent(this.save, this.rx, this.ry); if (scent && !this.message) this.message = scent; } // the Nunchaku's rack (tool-nunchaku.ts NUNCHAKU_FIND): after every other find, the very last object of its section, on new ground only
     if (area === "overworld") { layGourdFind(this.map, this.save, this.rx, this.ry, this._gourdFirstSeen === true); this._gourdFirstSeen = false; const scent = gourdScent(this.save, this.rx, this.ry); if (scent && !this.message) this.message = scent; } // the Bender's Gourd's shrine (benders-gourd.ts GOURD_FIND): after the Nunchaku's rack, the very last object of its section, on new ground only
+    if (area === "overworld") { layGreatbowFind(this.map, this.save, this.rx, this.ry, this._greatbowFirstSeen === true); this._greatbowFirstSeen = false; const scent = greatbowScent(this.save, this.rx, this.ry); if (scent && !this.message) this.message = scent; } // the Greatbow's shrine (greatbow-find.ts)
     if (area === "overworld") { layMoonbeamFind(this.map, this.save, this.rx, this.ry, this._moonbeamFirstSeen === true); this._moonbeamFirstSeen = false; const scent = moonbeamScent(this.save, this.rx, this.ry); if (scent && !this.message) this.message = scent; }
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
@@ -4707,6 +4712,7 @@ export class Game {
         toolSwing:this.toolSwing?normalizeToolSwing(this.toolSwing):(Number.isInteger(this.save.session.playerRuntime.toolSwing?.v)&&this.save.session.playerRuntime.toolSwing.v>GREAT_SWEEP_RECORD_VERSION?structuredClone(this.save.session.playerRuntime.toolSwing):null), // the Great Sweep mid-swing (great-sweep.ts; additive, schema 14; a newer record kept opaque)
         artRush:this.artRush?normalizeArtRush(this.artRush):(Number.isInteger(this.save.session.playerRuntime.artRush?.v)&&this.save.session.playerRuntime.artRush.v>LAVA_RUSH.v?structuredClone(this.save.session.playerRuntime.artRush):null), // the Lava Slash rush mid-way (additive, schema 14; a newer record kept opaque)
         moonbeam:savedMoonbeamRuntime(this) ?? (Number.isInteger(this.save.session.playerRuntime.moonbeam?.v) && this.save.session.playerRuntime.moonbeam.v > 1 ? structuredClone(this.save.session.playerRuntime.moonbeam) : null),
+        greatbow:savedGreatbow(this) ?? (Number(this.save.session?.playerRuntime?.greatbow?.v) > 1 ? structuredClone(this.save.session.playerRuntime.greatbow) : null), // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds; a newer record kept as it is // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds
         gourdSlip:savedGourdSlip(this), // the Bender's Gourd: Slipstream's stacks (their clock is gourdSlipUntil, RESUME_GAME_CLOCKS)
         quandrixHold:savedQuandrixHold(this)??(Number.isInteger(this.save.session.playerRuntime.quandrixHold?.v)&&this.save.session.playerRuntime.quandrixHold.v>QUANDRIX.release.record?structuredClone(this.save.session.playerRuntime.quandrixHold):null), // the Quandrix Staff's held or let-go hand (additive, schema 14; a newer record kept opaque)
         cycloneHeel:this.cycloneHeel?normalizeCycloneHeel(this.cycloneHeel):(Number.isInteger(this.save.session.playerRuntime.cycloneHeel?.v)&&this.save.session.playerRuntime.cycloneHeel.v>CYCLONE_HEEL.v?structuredClone(this.save.session.playerRuntime.cycloneHeel):null), // the Cyclone Heel mid-spin (additive, schema 14; a newer record kept opaque)
@@ -6773,6 +6779,7 @@ export class Game {
     if (o.kind === "marginNote") { const r = readMargin(this.save, o); this.message = r.message; if (r.ok) { const reading = READINGS[o.readingId], known = readingKnown(this.save, o.readingId), prog = bookProgress(this.save, o.readingId); if (r.first) { journalOnce(this.save, `margin:${o.readingId}:${o.margin}`, r.message, known ? `Margins · ${reading.name}` : "Margins"); this.message += known ? ` (A margin of ${reading.name}: ${prog.found} of ${prog.total} fragments.)` : " (A fragment of a book you have not heard yet.)"; } } this.sync(); return r; } // release 455
     if (o.kind === "plagueCairn") { const r = openMinesCairn(this.save, o, (item) => this.storeFoundMines(item)); this.message = r.message; if (r.first) journalOnce(this.save, "plague-cairn", r.message, "Plague Mines"); this.sync(); return r; } // Plague Mines (plague-mines.ts)
     if (o.kind === "nunchakuRack") { const r = openNunchakuRack(this.save, o, (item) => this.storeFoundWhip(item)); this.message = r.message; if (r.first) journalOnce(this.save, "nunchaku-rack", r.message, "The Nunchaku"); this.sync(); return r; } // the Nunchaku (tool-nunchaku.ts)
+    if (o.kind === "greatbowShrine") { const r = openGreatbowShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "greatbow-shrine", r.message, GREATBOW.name); this.sync(); return r; } // the Greatbow (greatbow-find.ts)
     if (o.kind === "moonbeamShrine") { const r = openMoonbeamShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "moonbeam-shrine", r.message, "Moonbeam"); this.sync(); return r; }
     if (o.kind === "gourdShrine") { const r = openGourdShrine(this.save, o, (item) => this.storeFoundGourd(item)); this.message = r.message; if (r.first) journalOnce(this.save, "gourd-shrine", r.message, "The Bender's Gourd"); this.sync(); return r; } // the Bender's Gourd (benders-gourd.ts)
     if (o.kind === "driversPost") { const r = openWhipPost(this.save, o, (item) => this.storeFoundWhip(item)); this.message = r.message; if (r.first) journalOnce(this.save, "drivers-post", r.message, "The Driver's Whip"); this.sync(); return r; } // the Driver's Whip (drivers-whip.ts)
@@ -7449,6 +7456,7 @@ export class Game {
     clearSentinel(this); clearZipcaster(this); // the Sentinel Rig's pulses, slashes and Broil; the Zipcaster's rockets and rain
     clearCrippleClones(this); // and the Cripple clones
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
+    clearGreatbow(this); // death lets the draw down and clears the arrows, rain, fire, marks and bleeds
     clearMoonbeam(this); // death cancels Moonbeam actions and effects, retaining its durable gauge and uses
     clearAtlas(this); // the Atlas Stone: a death ends the roll and all in flight (the hunger is kept)
     clearCloudfront(this); // the Cloudfront: a death ends the extras, bolts, puddles and waves
@@ -10012,7 +10020,7 @@ export class Game {
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;
-    try { const d = (this._hitData ||= { enemy: null, damage: 0 }); d.enemy = e; d.damage = actual; echoEvent(this, "hit", now, d); d.enemy = null; if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
+    try { const d = (this._hitData ||= { enemy: null, damage: 0 }); d.enemy = e; d.damage = actual; echoEvent(this, "hit", now, d); d.enemy = null; if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */ }
     finally { if (rf) this._reflecting = false; } }
@@ -10236,7 +10244,7 @@ export class Game {
   // their own gate (fistPress, IRON_FISTS.buffer); the tool slot, a curse on Attack and being penned refuse it, as in Close View.
   // The Quandrix Staff keeps its own press outside Close View (quandrixPress: a tap in its cadence casts at the cadence, release 1062).
   attackBufferBase(now = 0) { return !this.fistsEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
-  attackBufferEligible(now = 0) { return this.attackBufferBase(now) && !this.moonbeamEquipped() && !this.gourdEquipped() && (!this.quandrixEquipped() || this.closeViewActionEligible()); }
+  attackBufferEligible(now = 0) { return this.attackBufferBase(now) && !this.moonbeamEquipped() && !this.greatbowEquipped() && !this.gourdEquipped() && (!this.quandrixEquipped() || this.closeViewActionEligible()); }
   ordinaryCloseViewBody() {
     const active = this.save.magicSkills?.active;
     return this.closeViewActionEligible() && !this.mechUp() && !this.mountRide() && !aboard(this.save)
@@ -10395,7 +10403,7 @@ export class Game {
   }
   clearAttackBuffer() { this.attackBufferUntil = 0; this.attackBufferToolUse=false; this.attackBufferHoldOnly=false; }
   // PRIMARY_PRESS.heldWaitMs: who may keep a held press waiting (the Iron Fists and the Quandrix Staff keep their own).
-  heldPressEligible(now = 0) { return !this.fistsEquipped() && !this.quandrixEquipped() && !this.gourdEquipped() && !this.moonbeamEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
+  heldPressEligible(now = 0) { return !this.fistsEquipped() && !this.quandrixEquipped() && !this.gourdEquipped() && !this.moonbeamEquipped() && !this.greatbowEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
   // After a press from the Attack button (update): it was let go by the cadence (now < ready) or by a weighted swing short of its
   // chain point (the swing it met is still up and did not queue it); still held, it waits as a hold-only buffer (tickAttackBuffer).
   holdHeldPress(now, input, ready, swing) {
@@ -10426,6 +10434,7 @@ export class Game {
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
     if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; }
     if (!committed&&this.atlasOn()) { if (!echo) this.atlasPress(now, _direction); return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
+    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
     if (!committed && this.moonbeamEquipped()) { if (!echo) moonbeamPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; }
     if (!committed&&this.gourdEquipped()) { if (!echo) gourdPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
     if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
@@ -10733,6 +10742,49 @@ export class Game {
   }
   gourdSlipThrough(e) { return slipThrough(this, e); } // Slipstream at the cap: ordinary foes and elites stop blocking her (actor-contact.ts)
   storeFoundGourd(item) { return this.storeFoundWhip(item); }
+  // The Greatbow (greatbow.ts GREATBOW): the hooks its rules call. Runtime game.greatbow; saved playerRuntime.greatbow.
+  greatbowEquipped() { return isGreatbow(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
+  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now); } // a dodge, a stun, a cast, a hold, a tool in use
+  greatbowWhere() { return `${this.area}:${this.areaStateId()}`; }
+  greatbowPredatorOn() { return this.greatbowEquipped() && fieldOn(this.save, GREATBOW.passive); } // Predator's Eye works only with the bow
+  // A blow's power: the weapon's normal hit (meleeCore: Might + Finesse through weaponBonus), Might Mastery, Ember Form, and as the
+  // primary's blow Spellblade and Shadow Boxing, as every primary.
+  greatbowPower(now = this.lastUpdateNow || 0) { return this.meleeCore() * this.primaryMight() * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (now < (this.boxingUntil || 0) ? 1 + (BRAWLER["shadow-boxing"].damage || 0) : 1); }
+  greatbowCooldownScale() { return this.quandrixCooldownScale(); }
+  greatbowChargeScale(span) { return this.chargeQuicken(span); }
+  greatbowAim(direction) { return this.gourdAim(direction); }
+  greatbowOpen(x, y) { return this.quandrixOpen(x, y); }
+  greatbowEligible(e) { return this.moonbeamEligible(e); }
+  greatbowEchoPlan() { return echoPlan(this.glyphLoadout("melee")); }
+  // The lock when it is within reach; otherwise greatbow.ts picks (undefined).
+  greatbowTarget(reach) { const t = this.reachLock(), p = this.player; if (t && !t.dead && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= reach + 1) return t; return undefined; }
+  greatbowIgnite(e, dps, seconds, now) { const b = e.glyphBurn; e.glyphBurn = { until: Math.max(b?.until || 0, now + seconds * 1000), dps: Math.max(b?.dps || 0, Math.max(1, Math.round(dps))), tick: b?.tick || 0 }; } // the game's own burning (glyphs.ts)
+  // One blow of the bow (physical): the foe's damage-taken multiples; a direct arrow's first blow on a foe (`proc`) is a hit: the
+  // primary's glyphs and on-hit effects (a ranged source: Hunter's Mark is already in `amount`, so passiveHit adds none).
+  greatbowBlow(e, amount, now, context = {}) {
+    if (!this.greatbowEligible(e) || !(amount > 0)) return 0;
+    const glyphs = this.glyphLoadout("melee"), proc = context.proc === true && this.greatbowEquipped();
+    const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now))), before = Math.max(0, e.hp);
+    alertEnemy(e); e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp));
+    e.hitFlash = Math.max(e.hitFlash || 0, context.kind === "bleed" || context.kind === "fire" ? .06 : .14);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual);
+    if (actual > 0 && proc) {
+      glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x: context.x ?? e.x + .5, y: context.y ?? e.y + .45 } });
+      const src = (this._greatbowSrc ||= { ranged: true, greatbow: true, glyphHost: "melee", rr: 0 }); this.landHit(e, actual, now, src);
+    }
+    return actual;
+  }
+  // The drawn presentation: "draw" while a hold is drawn, then the loose of each tier ("volley", "light", "sky", "full").
+  greatbowVisual(move, now, direction, seconds) {
+    const p = this.player, duration = Math.max(80, (Number(seconds) || .3) * 1000), d = direction || this.save.lastAim;
+    this.cancelConsumeVisual("attack"); p.attackUntil = now + duration; p.meleeUntil = 0; p.meleeStrike = null;
+    const v = stampAttackVisual(p, "melee", duration, d); if (!v) return;
+    v.weaponKind = "greatbow"; v.greatbowMove = String(move || "volley");
+    const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y);
+    v.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) v.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
+  }
+  forgeGreatbow() { const r = forgeGreatbow(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeMoonbeam() { const r = forgeMoonbeam(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   // The one-time Moon Phase gift (moonbeam-find.ts giftMoonPhase): main.ts calls this once after a production journey's Game is
   // made; the Proving Ground never does. The gift's line is shown, and again after the first frame (as the Orrery's re-gift is),
@@ -12979,6 +13031,7 @@ export class Game {
     if (this.plagueMines) tickPlagueMines(this, dt, now, !!input.held?.(this.plagueMines.hold.on ? this.plagueMines.hold.action : "tool")); // plague-mines.ts: the hold, the mines, their gas and spikes // the Aether Orrery: its shots, halo and charge
     if (this.carbine) this.tickCarbine(dt, now, !!input.held?.(this.carbine.charge?.action || (this.carbine.pending?.on && this.carbine.pending.action) || "tool")); // the Carbine: its charge, afterglow and Continuous Assault's lasers
     if (this.moonbeam || this.moonbeamEquipped()) { moonbeamState(this); tickMoonbeam(this, dt, now, input); }
+    if (this.greatbow || this.greatbowEquipped()) { greatbowState(this); tickGreatbow(this, dt, now, input); } // the Greatbow: its world runs on (marks, rain, fire) even when swapped away
     if (this.gourd || this.gourdEquipped()) { gourdState(this); tickGourd(this, dt, now, input); } // the Bender's Gourd: its fists, ward, tiers, vortex, clap and Slipstream (benders-gourd.ts)
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
@@ -13132,7 +13185,7 @@ export class Game {
     if (TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15)) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
     const swimming = this.swimsHere(footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)), underfoot = this.map.landscape ? tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind : null;
     const sailing = this.area === "overworld" && aboard(this.save);
-    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(characterStats(this.save).moveSpeed, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
+    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(characterStats(this.save).moveSpeed, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
       dx = x * speed * dt,
       dy = y * speed * dt;
     // Sailing has momentum: velocity eases toward the stick; a dodge is an oar burst.
@@ -13366,6 +13419,7 @@ export class Game {
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on
       const ready = this.player.attackReadyAt || 0,guardWait=this.startupGuardWait(now),startupWait=Number.isFinite(guardWait)?Math.max(now+guardWait,ready,this.fistsEquipped()?this.fistRecoverUntil||0:0)-now:Infinity, canStartupBuffer=startupWait>=0&&startupWait<=ACTION_MOTION.attackBufferMs&&(this.closeViewActionEligible()||this.fistsEquipped()/* the fists' contact delay runs everywhere */)&&this.save.activeWeaponSlot!=='secondary'&&!this.cursed('attack',now)&&!this.penned(now),canBuffer = this.attackBufferEligible(now) /* Close View's grace, every view (Tim, 2026-11-30) */;
       if(plunged){/* the press is the jump attack's */}
+      else if(this.greatbowEquipped()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // greatbow.ts: the press starts a draw (a quick release is the volley)
       else if(this.moonbeamEquipped()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}}
       else if(this.gourdEquipped()&&this.save.activeWeaponSlot!=="secondary"){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // benders-gourd.ts: its own cadence buffer, and the hold clock starts on the press
       else if(this.asceticOn()||this.atlasOn()){this.clearAttackBuffer();this.attackAction="attack";try{this.primaryAttack(now);}finally{this.attackAction=null;}} // ascetic-headdress.ts: no weapon cadence to wait for; a full gauge fires the Wave at once, whatever the tool's shared cooldown
