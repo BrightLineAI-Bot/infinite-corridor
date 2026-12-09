@@ -112,7 +112,7 @@ export const LABORATORIES = [
   { id: "test-tile", label: "Standard Test Tile", status: "implemented", description: "One fixed overworld section with water, a chasm, raised blocks with stairs, a building and a dungeon door, for trying creatures and interactions." },
   { id: "combat", label: "Monster & Elite Combat Arena", status: "implemented", description: "Pick an environment and a creature, then press Start test." },
   { id: "combat-assets", label: "Combat Asset Lab", status: "implemented", description: "Close View production gallery for representative weapons, tools, spells, and monster forms in a generated interior." },
-  { id: "moonbeam", label: "Moon Phase Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moonbeam, counter and Rephrase scenarios using production controls." },
+  { id: "moonbeam", label: "Moon Phase Weapon Lab", status: "implemented", description: "Isolated rapier, transformation, Moonbeam, counter and Guiding Moonlight scenarios using production controls." },
   { id: "creature-assets", label: "Creature Asset Lab", status: "implemented", description: "Close View production roster, Foundry morphology, and decorated-variant witnesses in generated interior geometry." },
   { id: "triceratops-recovery", label: "Triceratops Recovery Lab", status: "implemented", description: "Scratch capture dispositions, riding injury, and Beast Hotel recovery for the Triceratops." },
   { id: "wayglass", label: "Wayglass, Checkpoint & Compass Lab", status: "implemented", description: "Production navigation, recovery, migration, Atlas, and dual-arrow fixtures." },
@@ -152,7 +152,7 @@ const MOONBEAM_ASSETS = [
   { id: "moonbeam-transform", label: "Moon Phase · full moon transformation", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "transform", echoPrimary: true },
   { id: "moonbeam-moon-phase", label: "Moon Phase · ten-use Moonbeam", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "great", echoPrimary: true },
   { id: "moonbeam-counter", label: "Moon Phase · counter window and overhold", primary: "Moon Phase", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", moonbeam: "counter", passive: "rephrase" },
-  { id: "moonbeam-rephrase", label: "Moon Phase · Rephrase", primary: "Moon Phase", tool: "Cloudfront", spell: "shadow-clone", foe: "ashling", moonbeam: "rapier", passive: "rephrase", echoPrimary: true },
+  { id: "moonbeam-rephrase", label: "Moon Phase · Guiding Moonlight", primary: "Moon Phase", tool: "Cloudfront", spell: "shadow-clone", foe: "ashling", moonbeam: "rapier", passive: "rephrase", echoPrimary: true },
 ];
 const COMBAT_ASSETS = [
   { id: "blade-spark-ashling", label: "Salvage Blade + Spark Coil · Ashling", primary: "Salvage Blade", tool: "Spark Coil", spell: "ember-ring", foe: "ashling" },

@@ -10677,7 +10677,7 @@ export class Game {
     const p = this.player, duration = Math.max(80, (Number(seconds) || .3) * 1000), d = direction || this.save.lastAim;
     this.cancelConsumeVisual("attack"); p.attackUntil = now + duration; p.meleeUntil = now + duration; p.meleeStrike = null;
     const v = stampAttackVisual(p, "melee", duration, d); if (!v) return;
-    v.weaponKind = "moonbeam"; v.moonbeamMove = ({"tap-1":"slash1","tap-2":"slash2","tap-3":"thrust",flurry:"light",crossed:"light",spin:"full",stance:"guard",hold:"guard"})[move] || move; v.moonbeamForm = form === "great" ? "empowered" : "base"; v.moonbeamContactMs = Math.max(0, Number(contactSeconds) || 0) * 1000;
+    v.weaponKind = "moonbeam"; v.moonbeamMove = ({"tap-1":"slash1","tap-2":"slash2","tap-3":"thrust",flurry:"light",crossed:"light",spin:"full",stance:"guard",hold:"charge"})[move] || move; v.moonbeamForm = form === "great" ? "empowered" : "base"; v.moonbeamContactMs = Math.max(0, Number(contactSeconds) || 0) * 1000;
     const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y);
     v.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) v.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
   }

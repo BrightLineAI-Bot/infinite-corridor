@@ -12,7 +12,7 @@ Updated: 2026-12-08. This is the work record for the owner's Close View notes an
 
 ## Moonbeam r1209 visual refinement — 2026-12-08
 
-Owner steering after the exact r1208 screenshots: remove one cyan half of the empowered blade, widen its black spine about 2–2.5 times, add finer connected white inlay, and rest it over the left shoulder. Preserve the dash, which the owner explicitly approved. The rapier auger should travel slowly and appear about chest width; implemented tuning is 2.5 tiles/s with unchanged range/re-hit rules and a roughly 0.4-tile Close View spiral. Original r1208 comparison captures are retained under the coordinator's `.asset-review/moonphase-r1208-screenshots` folder. Native/imported carry, elbow alignment, blade clearance and committed-pose preservation have focused regressions. Exact r1209 CI/Preview and fresh screenshots remain open; this section is not publication authority.
+Owner steering after the exact r1208 screenshots: remove one cyan half of the empowered blade, widen its black spine about 2–2.5 times, add finer connected white inlay, and rest it over the left shoulder. Preserve the dash, which the owner explicitly approved. The rapier auger should travel slowly and appear about chest width; implemented tuning is 2.5 tiles/s with unchanged range/re-hit rules and a roughly 0.4-tile Close View spiral. Original r1208 comparison captures are retained under the coordinator's `.asset-review/moonphase-r1208-screenshots` folder. Native/imported carry, elbow alignment, blade clearance and committed-pose preservation have focused regressions. r1209 later merged through CI and Preview and shipped within the r1210 batch; this section is not publication authority.
 
 ## Moon Phase r1208 correction — 2026-12-08
 
@@ -26,7 +26,7 @@ Verified live on 2026-11-09: r860-7df1ae3e3e1b, commit 7df1ae3e3e1b7f8ce79e44855
 
 ## Queued Moonbeam weapon design — 2026-12-08
 
-The owner-approved Moonbeam behavior, persistence boundaries, unresolved tuning decisions, staged implementation plan and acceptance matrix are preserved in [the Moonbeam weapon design manifest](moonbeam-design.md). It specifies a right-handed rapier that transforms only from a full moon meter plus a completed full hold, ten persisted accepted-action uses, the base and empowered action sets, and the final Lattice passive name **Rephrase**. This is a feature specification only: no runtime stage, test gate, Preview or publication is claimed complete.
+The owner-approved Moonbeam behavior, persistence boundaries, unresolved tuning decisions, staged implementation plan and acceptance matrix are preserved in [the Moonbeam weapon design manifest](moonbeam-design.md). It specifies a rapier (held in the left hand since r1208) that transforms only from a full moon meter plus a completed full hold, ten persisted accepted-action uses, the base and empowered action sets, and the Lattice passive (then named **Rephrase**, now shown as **Guiding Moonlight**, internal id `rephrase`). This is a feature specification only: no runtime stage, test gate, Preview or publication is claimed complete.
 
 
 ## Progression reliability and polish — 2026-11-20
