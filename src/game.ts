@@ -10746,11 +10746,11 @@ export class Game {
       if (!echo) { const src = (this._gourdSrc ||= { melee: true, rr: 0, glyphHost: "melee", gourd: true }); src.rr = Number(o?.rr) || 0; this.landHit(e, actual, now, src); src.rr = 0; } }
     return actual;
   }
-  gourdCastVisual(now, dx, dy) {
+  gourdCastVisual(now, dx, dy, move = "tap", lead = 1) { // move/lead: her body's bending (close-view-hero.ts GOURD_BEND_POSE; drawing only)
     const p = this.player, m = Math.hypot(dx, dy) || 1; p.attackUntil = now + ACTION_MOTION.meleeMs; p.meleeUntil = now + ACTION_MOTION.meleeMs; p.meleeStrike = null;
     this.cancelConsumeVisual("attack"); this.attackProfile = primaryProfile(this.save.equipment.primary);
     const v = stampAttackVisual(p, "melee", ACTION_MOTION.meleeMs, { x: dx / m, y: dy / m }); if (!v) return;
-    v.weaponKind = "benders-gourd"; const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y);
+    v.weaponKind = "benders-gourd"; v.gourdMove = move; v.gourdLead = lead < 0 ? -1 : 1; const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y);
     v.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) v.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
   }
   gourdSlipThrough(e) { return slipThrough(this, e); } // Slipstream at the cap: ordinary foes and elites stop blocking her (actor-contact.ts)
