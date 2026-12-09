@@ -95,7 +95,9 @@ test('Moonbeam shares sit above the rapier shares they replace, and its taps cle
     return (1e9 - e.hp) / 6;
   };
   const rapier = rate(0), moonbeam = rate(10);
-  assert.ok(moonbeam > rapier * 1.4, `empowered taps ${moonbeam.toFixed(0)}/s vs rapier taps ${rapier.toFixed(0)}/s`);
+  // Tim, 2026-12-09: the big swing and its forward crescent hit everything they reach; no pack ceiling holds them back.
+  assert.ok(M.great.waveShare > .75, 'forward crescent above its r1211 share');
+  assert.ok(moonbeam > rapier * 1.8, `empowered taps ${moonbeam.toFixed(0)}/s vs rapier taps ${rapier.toFixed(0)}/s`);
 });
 
 test('real Game: Moon Phase reads the same body pad as an ordinary swing and strikes a large foe at its surface', async () => {
