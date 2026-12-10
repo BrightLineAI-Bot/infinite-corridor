@@ -35,7 +35,7 @@ import { shakeOffset, shakeQuiet } from "./spino-rex.ts";
 import { drawBleedIcon } from "./bleed.ts";
 import { drawPoisonIcon } from "./apato-poison.ts";
 import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFreeze } from "./king-cobra-render.ts"; // the King Cobra (Tim, 2026-12-05)
-import { drawLandCrab, drawCrabGround } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
+import { drawLandCrab, drawCrabGround, crabHeldLift } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
@@ -3632,7 +3632,7 @@ export function render(ctx, g, w, h, now) {
     jumpLift: jumpLift(g, g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now),
     y: onDisc && !worldCapture ? onDisc.y - .75 + onDisc.r + .001 : p.y, x: p.x, lift: g.droneLift && interior
       ? Math.max(0, g.droneLift.z - supportLevel) * LIFT_PER_LEVEL
-      : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && g.area === "overworld" ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : stepLift, // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
+      : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && g.area === "overworld" ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : stepLift + crabHeldLift(g) /* held up in a Land Crab's claw: her own sprite (land-crab-render.ts) */, // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
     fn: () => {
       if (g.glide && g.area === "overworld" && g.glide.open !== false) drawLeafGlider(ctx, p, s, now); // release 635; 641: only while open
       if (jumping) {

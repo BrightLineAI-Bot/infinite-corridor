@@ -9,6 +9,7 @@ import { CRAB, CRAB_KIND, MUSHROOM_GUY, CRAB_PROFILE, CRAB_ATTACKS, CRAB_MOVES, 
 import { crabWorld, crabGrabInput, crabSlain } from '../src/land-crab-hooks.ts';
 import * as MOD from '../src/land-crab.ts';
 import { drawLandCrab, drawCrabGround, drawMushroomGuy, CRAB_DANGER } from '../src/land-crab-render.ts';
+import * as RENDER from '../src/land-crab-render.ts';
 import { crabMesh, guyMesh, CRAB_SKELETON, GUY_SKELETON, createCrabTrack, createGuyTrack, sampleCrab, drawCrabCloseFx } from '../src/close-view-beast-crab.ts';
 import { CLOSE_VIEW_BEASTS, closeViewBeastAllowance } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
@@ -77,7 +78,7 @@ test('land only: water, shallows and bogs are never land; chasing her into the w
 test('every move is telegraphed in DANGER pink before it lands, lands on a Wayfarer who stays, and misses one who dodges', () => {
   assert.equal(CRAB_DANGER.fill, DANGER.fill); assert.equal(CRAB_DANGER.edge, DANGER.edge);
   const cases = { crabPincer: [{ x: 20, y: 19.6 }, ['circle'], 'crabPincer'], crabGrapple: [{ x: 20, y: 22.5 }, ['lane'], 'crabGrapple'], crabSpout: [{ x: 20, y: 22.5 }, ['lane'], 'crabSpout'],
-    crabScuttle: [{ x: 20, y: 21.5 }, ['lane'], 'crabFeet'], crabGrabOne: [{ x: 20, y: 20.8 }, ['lane'], 'crabGrabOne'], crabGrabTwo: [{ x: 20, y: 19.5 }, ['circle'], 'crabGrabTwo'] };
+    crabScuttle: [{ x: 20, y: 21.5 }, ['lane'], 'crabFeet'], crabGrabOne: [{ x: 20, y: 20.8 }, ['lane'], 'crabGrabOne'], crabGrabTwo: [{ x: 20, y: 19.5 }, ['circle'], 'crabGrabTwo'], crabSlam: [{ x: 20, y: 19.9 }, ['circle'], 'crabSlam'] };
   for (const [id, [player, tele, hurt]] of Object.entries(cases)) {
     const seen = new Set(); let markedBeforeHit = false;
     const r = fire(id, { player, each: (w, e, s) => { if (s.attack === id && s.phase === 'windup' && s.tele) seen.add(s.tele.type); if (!w.hurts.length && s.tele) markedBeforeHit = true; } });
@@ -196,14 +197,15 @@ test('determinism and bounds: the same fight twice is the same fight (no Math.ra
     return { log, hurts: w.hurts.map((h) => `${h.source}:${h.amount}:${h.t.toFixed(0)}`), at: [e.x.toFixed(4), e.y.toFixed(4)] }; });
   const a = one(), b = one(); assert.deepEqual(a, b); assert.ok(a.log.length >= 10, `${a.log.length} moves`); const kinds = new Set(a.log.map((x) => x.replace(/\d+$/, ''))); assert.ok(kinds.size >= 5, `a varied fight: ${[...kinds]}`);
 });
-test('its power: a Margin Warden\'s (half a Gate Revenant for this Wayfarer), early to endgame; the big hits outweigh the chip moves', () => {
+test('its power: a Margin Warden\'s health and a little more than a Warden\'s blow (Tim\'s review: +22%), early to endgame; the big hits outweigh the chip moves', () => {
+  assert.ok(CRAB_PROFILE.hpShare === 1 && CRAB_PROFILE.damageShare >= 1.2 && CRAB_PROFILE.damageShare <= 1.25, 'health a Warden\'s, damage up a little');
   for (const points of [0, 110, 460, 1400]) { const s = freshSave(); s.statPoints = points;
     const rev = tuneGatePredator(Object.assign(createCombatant('gateRevenant', 0, 0, false, []), { gatePredator: true }), s, characterStats(s));
     const c = tuneLandCrab(createCombatant(CRAB_KIND, 0, 0, false, []), rev, MARGIN_RULES.warden.revenantShare);
-    assert.equal(c.maxHp, Math.round(rev.maxHp * MARGIN_RULES.warden.revenantShare), `${points}: a warden's health`); assert.equal(c.damage, Math.round(rev.damage * MARGIN_RULES.warden.revenantShare), `${points}: a warden's blow`);
+    assert.equal(c.maxHp, Math.round(rev.maxHp * MARGIN_RULES.warden.revenantShare), `${points}: a warden's health`); assert.equal(c.damage, Math.round(rev.damage * MARGIN_RULES.warden.revenantShare * CRAB_PROFILE.damageShare), `${points}: a warden's blow and a fifth`);
     assert.ok(c.landCrab && !c.boss && c.packName === CRAB_PROFILE.name); }
-  const G1 = CRAB.grabOne, G2 = CRAB.grabTwo, big = [G1.cuts * G1.share + G1.land, G2.cuts * G2.share + G2.slams * G2.slamShare + G2.drop, CRAB.grapple.body.share, CRAB_ATTACKS.crabSpout.damage];
-  const chip = [CRAB.feet.share, CRAB.grapple.cable.share, CRAB.spores.touch, CRAB.spores.cloud.share, CRAB_ATTACKS.crabPincer.damage];
+  const G1 = CRAB.grabOne, G2 = CRAB.grabTwo, big = [G1.cuts * G1.share + G1.land, G2.cuts * G2.share + G2.slams * G2.slamShare + G2.drop, CRAB.grapple.body.share, CRAB_ATTACKS.crabSpout.damage, CRAB.rail.body.share + CRAB.rail.end.share];
+  const chip = [CRAB.feet.share, CRAB.grapple.cable.share, CRAB.rail.cable.share, CRAB.slam.wave.share * CRAB_ATTACKS.crabSlam.damage, CRAB.spores.touch, CRAB.spores.cloud.share, CRAB_ATTACKS.crabPincer.damage];
   for (const b of big) assert.ok(b >= 1, `big ${b}`); for (const c of chip) assert.ok(c <= .5, `chip ${c}`);
   // the beasts' regional ramp (tuned to the Wayfarer alone below ring 100), never Torment
   assert.ok(wayfarerTuned({ landCrab: true }));
@@ -301,4 +303,93 @@ test('Close View: the crab within the beast budget (bones and triangles per tier
   assert.ok(G && G.mesh === guyMesh('balanced')); for (const v of G.skin) assert.ok(Number.isFinite(v));
   let cards = 0; const card = (...a) => { cards++; for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v)); };
   const s = fire('crabSpout', { player: { x: 20, y: 22.5 }, seconds: 3, each: (w, q) => { drawCrabCloseFx([q], card, false, w.now); } }); assert.ok(cards > 0); assert.ok(cards < 4000, 'bounded');
+});
+
+// ------------------------------------------------------------------------------------------------ Tim's review (2026-12-10): the Pincer Rail and the Ground Slam
+// The first crab id (from 'rail0' on) whose first rail matches `want` (the rail as START lays it).
+function railCrab(want, o = {}) {
+  for (let i = 0; i < 80; i++) { const id = `rail${i}`; let R = null; fire('crabRail', { player: o.player || { x: 20, y: 23 }, wet: o.wet, seconds: 1.4, setup: (w, e) => { e.id = id; }, each: (w, e) => { if (!R && e.crabFx.rail.on) R = { ...e.crabFx.rail }; } });
+    if (R && want(R)) return { id, R }; }
+  throw new Error('no such rail');
+}
+const turnOf = (R) => { const a = Math.atan2(R.ay - R.sy, R.ax - R.sx), b = Math.atan2(R.by - R.sy, R.bx - R.sx); return Math.abs(((b - a) * 180 / Math.PI + 540) % 360 - 180); };
+function ride(id, o = {}) {
+  const log = { at: [], ends: [], heading: [], stages: new Set(), maxBolts: 0, boltsAtBurst: 0, R: null };
+  const r = fire('crabRail', { player: o.player || { x: 20, y: 23 }, wet: o.wet, dodge: o.dodge, seconds: o.seconds || 10, setup: (w, e) => { e.id = id; }, each: (w, e, s, t) => { const R = e.crabFx.rail; log.stages.add(R.stage); log.maxBolts = Math.max(log.maxBolts, crabLive(e, 'bolts'));
+    if (R.on && !log.R) { log.R = { ...R }; o.placed?.(w, e, R); }
+    if (R.stage === 'ride') { log.at.push([e.x, e.y]); log.heading.push([e.crabHeading.x, e.crabHeading.y, R.ends]); }
+    if (R.stage === 'fuse' && log.ends.at(-1)?.n !== R.ends) log.ends.push({ n: R.ends, x: e.x, y: e.y, t });
+    o.each?.(w, e, s, t); } });
+  return { ...r, log };
+}
+test('Pincer Rail: two pincers at a right angle make one rail; it rides it fast, round the corner at its start point, out to each end in turn', () => {
+  const { id, R } = railCrab((R) => R.two && Math.abs(turnOf(R) - 90) < 1);
+  const { log } = ride(id); const L = log.R, dA = (p) => Math.hypot(p[0] - L.ax, p[1] - L.ay), dB = (p) => Math.hypot(p[0] - L.bx, p[1] - L.by);
+  assert.ok(L.two && L.la >= CRAB.rail.min && L.lb >= CRAB.rail.min, 'both arms');
+  // every ridden frame lies on the rail (pincer A, its start point, pincer B)
+  const seg = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l)); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
+  for (const p of log.at) assert.ok(Math.min(seg(p[0], p[1], L.ax, L.ay, L.sx, L.sy), seg(p[0], p[1], L.sx, L.sy, L.bx, L.by)) < .05, 'on the rail');
+  // out to A first, then end to end, alternating; as many ends as its passes say
+  assert.equal(log.ends.length, L.plan, `${log.ends.length} ends of ${L.plan}`); assert.ok(L.plan >= 1 + CRAB.rail.passes[0] && L.plan <= 1 + CRAB.rail.passes[1]);
+  log.ends.forEach((q, i) => assert.ok((i % 2 ? dB([q.x, q.y]) : dA([q.x, q.y])) < .3, `end ${i} at ${i % 2 ? 'B' : 'A'}`));
+  // the corner: on the run from A to B it passes its start point, and turns through the right angle there
+  const run1 = log.heading.filter((h) => h[2] === 1), first = run1[1], last = run1.at(-1);
+  assert.ok(log.at.some((p) => Math.hypot(p[0] - L.sx, p[1] - L.sy) < .35), 'through the corner'); assert.ok(Math.abs(first[0] * last[0] + first[1] * last[1]) < .1, 'turned 90 degrees');
+  assert.equal(R.two, true);
+});
+test('Pincer Rail: one pincer, out to it and back; its passes hashed 1 to 3 from the table', () => {
+  const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(MOD.railPasses({ id: `p${i}` }, i)); assert.deepEqual([...seen].sort(), [1, 2, 3]);
+  const { id } = railCrab((R) => !R.two); const { log } = ride(id); const L = log.R;
+  assert.equal(log.ends.length, L.plan); log.ends.forEach((q, i) => { const at = i % 2 ? [L.sx, L.sy] : [L.ax, L.ay]; assert.ok(Math.hypot(q.x - at[0], q.y - at[1]) < .3, `end ${i}`); });
+});
+test('Pincer Rail: each end is marked (its ring and bolt lanes) before it bursts; the burst and its bolts hurt once; the live rail hurts on its own clock; a dodge takes none', () => {
+  const { id } = railCrab((R) => R.two);
+  // stand in a bolt lane of the first end, well outside its ring and clear of both arms
+  let placedAt = null, hurtAt = null, fuseAt = null;
+  const placed = (w, e, R) => { const En = CRAB.rail.end, armA = Math.atan2(R.sy - R.ay, R.sx - R.ax);
+    for (let i = 0; i < En.bolts; i++) { const a = R.boltA + i / En.bolts * Math.PI * 2; if (Math.abs(Math.cos(a - armA)) > .6) continue; w.player.x = R.ax + Math.cos(a) * (En.r + 1); w.player.y = R.ay + Math.sin(a) * (En.r + 1); placedAt = { x: w.player.x, y: w.player.y }; return; } };
+  const { w, e, log } = ride(id, { seconds: 4, placed, each: (w, e, s, t) => { if (placedAt) { w.player.x = placedAt.x; w.player.y = placedAt.y; } if (e.crabFx.rail.stage === 'fuse' && fuseAt == null) fuseAt = t; if (hurtAt == null && w.hurts.some((h) => h.source === 'crabRail')) hurtAt = t; } });
+  assert.ok(placedAt, 'a bolt lane clear of the rail'); assert.ok(fuseAt != null && hurtAt != null, 'the bolt lands'); assert.ok(hurtAt - fuseAt >= CRAB.rail.end.fuse - .04, 'marked a beat first');
+  assert.equal(w.hurts.filter((h) => h.source === 'crabRail').length, 1, 'once'); assert.ok(log.maxBolts >= CRAB.rail.end.bolts && log.maxBolts <= CRAB.caps.bolts, 'its bolts, bounded'); assert.ok(w.shocks >= 1);
+  // on the rail: the cable chips her on its own clock
+  const on = ride(id, { seconds: 6, placed: (w, e, R) => { w.player.x = (R.sx + R.bx) / 2; w.player.y = (R.sy + R.by) / 2; } }), cable = on.w.hurts.filter((h) => h.source === 'crabCable');
+  assert.ok(cable.length >= 2, `${cable.length} cable hits`); for (let i = 1; i < cable.length; i++) assert.ok(cable[i].t - cable[i - 1].t >= CRAB.rail.cable.tick * 1000 - 1);
+  const d = ride(id, { seconds: 8, dodge: () => true, placed: (w, e, R) => { w.player.x = R.ax; w.player.y = R.ay; } }); assert.equal(d.w.hurts.length, 0, 'a dodge takes none');
+});
+test('Pincer Rail: its ends are clamped to dry land (it never rides into water); everything clears on its death and on a reload', () => {
+  const wet = (x, y) => y > 21.6; let n = 0;
+  for (let i = 0; i < 12; i++) { let wetSeen = false, R = null; fire('crabRail', { player: { x: 20 + (i % 3) - 1, y: 23 }, wet, seconds: 6, setup: (w, e) => { e.id = `dry${i}`; }, each: (w, e) => { if (wet(e.x, e.y)) wetSeen = true; if (!R && e.crabFx.rail.on) R = { ...e.crabFx.rail }; } });
+    assert.ok(!wetSeen, 'never on water'); if (!R) continue; n++;
+    for (const [x0, y0, x1, y1, l] of [[R.sx, R.sy, R.ax, R.ay, R.la], [R.sx, R.sy, R.bx, R.by, R.lb]]) for (let u = 0; u <= 1 && l > 0; u += .05) assert.ok(!wet(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u), 'the rail lies on land'); }
+  assert.ok(n >= 6, `${n} rails`);
+  const { id } = railCrab((R) => R.two);
+  for (const end of ['death', 'reload']) { let done = false, after = null;
+    fire('crabRail', { player: { x: 20, y: 23 }, seconds: 5, setup: (w, e) => { e.id = id; }, each: (w, e) => { const R = e.crabFx.rail;
+      if (!done && R.stage === 'ride' && R.ends >= 1) { done = true; if (end === 'death') { e.hp = 0; e.dead = true; } else MOD.resetCrabRuntime(e); }
+      else if (done && after == null) after = { rail: R.on, live: R.live, bolts: crabLive(e, 'bolts'), held: e.crabPose }; } });
+    assert.ok(after && !after.rail && !after.live && after.bolts === 0, `${end}: ${JSON.stringify(after)}`); }
+});
+test('Ground Slam: one claw or both (hashed); each ring marked, the slam lands in it once, a shockwave runs out and hits once (one hit a slam); a dodge takes none', () => {
+  const sl = (id, player, o = {}) => fire('crabSlam', { player, seconds: o.seconds || 2.4, dodge: o.dodge, setup: (w, e) => { e.id = id; }, each: o.each });
+  const kinds = new Set(); let one = null, two = null;
+  for (let i = 0; i < 30 && !(one && two); i++) { let rings = 0, marked = false; sl(`slam${i}`, { x: 20, y: 19.9 }, { each: (w, e, s) => { if (s.attack === 'crabSlam' && s.phase === 'windup') { rings = Math.max(rings, crabLive(e, 'slams')); if (s.tele?.type === 'circle') marked = true; } } });
+    assert.ok(marked); kinds.add(rings); if (rings === 1 && !one) one = `slam${i}`; if (rings === 2 && !two) two = `slam${i}`; }
+  assert.deepEqual([...kinds].sort(), [1, 2], 'one claw and both');
+  for (const id of [one, two]) {
+    const hit = sl(id, { x: 20, y: 19.9 }); assert.equal(hit.w.hurts.filter((h) => h.source === 'crabSlam').length, 1, `${id}: in the ring, once`);
+    // out past the ring, where only the wave reaches
+    let spot = null; const far = sl(id, { x: 20, y: 22.4 }, { seconds: 4.2, each: (w, e, s) => { if (!spot && e.crabFx.slams[0].on) { const q = e.crabFx.slams[0]; spot = { x: q.x, y: q.y }; } } });
+    const waveHits = far.w.hurts.filter((h) => h.source === 'crabSlam'); assert.ok(spot && Math.hypot(20 - spot.x, 22.4 - spot.y) > CRAB.slam.r + .3, 'outside the ring');
+    assert.equal(waveHits.length, 1, `${id}: the wave, once`); assert.ok(waveHits[0].amount < hit.w.hurts.find((h) => h.source === 'crabSlam').amount, 'the wave chips');
+    assert.equal(crabLive(far.e, 'slams'), 0, 'the waves run out');
+    assert.equal(sl(id, { x: 20, y: 19.9 }, { dodge: () => true }).w.hurts.length, 0, 'a dodge takes none'); }
+});
+test('Standard View: the rail, its bolts and the slam draw with finite numbers; held, the Wayfarer is drawn up in its claw', () => {
+  const { id } = railCrab((R) => R.two); let shot = 0;
+  fire('crabRail', { player: { x: 20, y: 23 }, seconds: 5, setup: (w, e) => { e.id = id; }, each: (w, e, s, t) => { if ((t * 30 | 0) % 6) return; const c = ctx2d(); drawLandCrab(c, e, 48, t * 1000); drawCrabGround(c, e, 48, t * 1000); assert.equal(c.__calls.bad, 0, e.crabFx.rail.stage); shot++; } });
+  fire('crabSlam', { player: { x: 20, y: 19.9 }, seconds: 2, each: (w, e, s, t) => { const c = ctx2d(); drawLandCrab(c, e, 48, t * 1000); drawCrabGround(c, e, 48, t * 1000); assert.equal(c.__calls.bad, 0); } });
+  assert.ok(shot > 10);
+  const r = fire('crabGrabTwo', { player: { x: 20, y: 19.5 }, seconds: 1.6 }); assert.ok(r.e.crabHolding, 'held');
+  drawLandCrab(ctx2d(), r.e, 48, 1600); const lift = RENDER.crabHeldLift({ player: { heldBy: r.e.id }, enemies: [r.e] }); assert.ok(lift > .3, `up in its claws: ${lift}`);
+  assert.equal(RENDER.crabHeldLift({ player: { heldBy: null }, enemies: [r.e] }), 0);
 });

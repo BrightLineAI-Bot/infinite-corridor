@@ -17,6 +17,10 @@
 //                  away and hurt on landing. Mashed out in time she slips free before the toss.
 //   6 crabGrabTwo  Two-Pincer Grab: close only (a marked circle before it); caught in both claws she is cut at, slammed down twice and
 //                  dropped. Mashed out in time she slips free before the slams.
+//   7 crabRail     Pincer Rail (Tim's review): one or two pincers shot out in any direction on cables, two at any angle; pincer, its
+//                  start point and the other pincer make one electrified rail. It rides the rail fast (the corner too), back and forth
+//                  1 to 3 times, and at each end, where a pincer bit in, it bursts: a marked ring and lightning bolts radiating out.
+//   8 crabSlam     Ground Slam: one or both claws raised and slammed into marked rings; a shockwave runs out from each.
 //   (always)       Knife Feet: whenever it moves, its feet hurt the Wayfarer under or beside them (a small foot hitbox, a short cooldown).
 // Captain Mushroom's two moves (on its own clock, between sorties it rides the crab's back):
 //   crabSpores     Spore Mushrooms: mushrooms drop on marked spots, shake and puff spore clouds. Touching a mushroom or standing in a cloud
@@ -31,7 +35,8 @@
 //
 // The pose contract the art reads (never timing):
 //   e.crabPose: null | "pincerWind" | "pincer" | "grappleWind" | "grapple" | "pull" | "spoutWind" | "spout" | "scuttleWind" | "scuttle" |
-//     "grabWind" | "grabReach" | "grabHold" | "grabToss" | "grab2Wind" | "grab2Hold" | "grab2Slam" | "recover";
+//     "grabWind" | "grabReach" | "grabHold" | "grabToss" | "grab2Wind" | "grab2Hold" | "grab2Slam" | "railWind" | "railShoot" | "rail" |
+//     "slamWind" | "slam" | "recover"; e.crabSlamBoth (a slam with both claws);
 //   e.crabSide (-1 the left claw, 1 the right: the claw a strike or a one-pincer grab uses), e.crabClaw (0 down .. 1 raised high),
 //   e.crabOpen (0 shut .. 1 wide), e.crabHeading { x, y } (where its eyes look), e.crabWalk (tiles walked: the gait), e.crabSlam (0 .. 1:
 //   a two-claw slam's swing down), e.crabFx (the pools; e.crabFx.fish: the fish's mode, place and height).
@@ -44,8 +49,9 @@ export const MUSHROOM_GUY = "mushroomGuy";
 // Its power (Tim: "about the same as one of the margin wardens"): a Margin Warden is an elite at `revenantShare` of a Gate Revenant's
 // health and damage for this Wayfarer (marginalia.ts RULES.warden; game.ts makes it so); the crab takes `hpShare` / `damageShare` of a
 // Margin Warden's (game.ts hands tuneLandCrab the Revenant and the wardens' share). Below ring 100 it is tuned to the Wayfarer alone,
-// phased in to its region by ring 150 (game.ts regionalScale, the beasts' ramp).
-export const CRAB_PROFILE = Object.freeze({ name: "The Land Crab", hpShare: 1, damageShare: 1, speed: 1.05, attackGap: .35, staggerResistance: .9 });
+// phased in to its region by ring 150 (game.ts regionalScale, the beasts' ramp). Tim's review (2026-12-10: "we can increase the crab's damage
+// a little bit"): its blows take `damageShare` (+22%) of a Margin Warden's damage; its health stays one Warden's.
+export const CRAB_PROFILE = Object.freeze({ name: "The Land Crab", hpShare: 1, damageShare: 1.22, speed: 1.05, attackGap: .35, staggerResistance: .9 });
 // Where it turns up (a lightweight spawner, as the Triceratops herds: monster-pack.ts TRICERATOPS_HERDS): a section first seen from
 // `version` on (its atlas entry pins `landCrabVersion`; ground seen before never gains one) at least `minDepth` sections from Ember
 // Refuge holds one at `perThousand` ‰, and a second beside it at `secondPerThousand` ‰ of those. Each on dry land or beach (never water,
@@ -60,9 +66,11 @@ let WATER = null; const waterKinds = () => (WATER ||= new Set(LAND_CRABS.water))
 export const CRAB = {
   version: 1,
   turn: 3.2, /* radians a second it turns toward the Wayfarer between moves */
-  caps: { anchors: 2, mushrooms: 6, clouds: 4, blooms: 3, stabs: 8, bursts: 10, guys: 3 },
+  caps: { anchors: 2, mushrooms: 6, clouds: 4, blooms: 3, stabs: 8, bursts: 10, guys: 3, bolts: 8, slams: 2 },
   // Its body: `feet` knife feet a side, `spread` tiles out from its middle (× its scale), fanned `pitch` tiles apart along it (front to back).
-  body: { feet: 4, spread: 1.05, pitch: .3 },
+  // Its gait: alternating legs (each leg out of step with its neighbours and with its partner across), `gait` radians a tile walked,
+  // each foot swinging `stride` tiles (× its scale) along it.
+  body: { feet: 4, spread: 1.05, pitch: .3, gait: 7, stride: .08 },
   // Knife Feet (Tim: "its feet ALWAYS hurt"): whenever it has moved more than `minStep` tiles this frame, the Wayfarer within `r` (+ her
   // own .2) of a foot takes `share` of its damage (`dashShare` while it dashes); at most once every `cooldown` s, so it is never a drain.
   feet: { r: .28, share: .12, dashShare: .45, cooldown: .8, minStep: .004 },
@@ -90,10 +98,26 @@ export const CRAB = {
   // Caught: lifted `lift` s, `cuts` cuts `every` s apart (`share` each), `slams` slams `slamEvery` s apart (`slamShare` each), then
   // dropped (`drop` share) and knocked down `knock` s. Mashed out before the slams, she slips free.
   grabTwo: { reach: 1.05, r: .9, lift: .4, cuts: 2, every: .42, share: .25, slams: 2, slamEvery: .55, slamShare: .5, drop: .2, knock: .9, mash: .22, floor: .4, guard: .8, whiff: .4 },
+  // 7. Pincer Rail (Tim, 2026-12-10 review): `twoChance` % (hashed) shoot both pincers, else one. The first flies along the Wayfarer's
+  // bearing turned by one of `aims` (hashed), the second turned from the first by one of `turns` (hashed: opposite, a right angle either
+  // way, wide or narrow). Each arm is `reach` tiles, clamped back in `step`s to the last dry land on its line (never into water); an arm
+  // shorter than `min` is dropped (both dropped: no rail). The rail is pincer A, its start point, pincer B. The pincers fly `flight` s,
+  // the rail crackles `charge` s, then it rides the rail at `speed` tiles a second: out to A first, then `passes` (hashed, from..to) end
+  // to end, turning at the corner. At each end it stops `end.fuse` s (a marked ring, `end.r`, and `end.bolts` marked bolt lanes
+  // `end.boltLen` long, `end.boltWidth` either side, turned by a hashed angle) and bursts: `end.share` once if she is in the ring or a
+  // lane. The live rail hurts `cable.share` within `cable.r` (once every `cable.tick` s); its body riding hurts `body.share` within
+  // `body.r` of its shell, once a run. Its pincers snap back over `reel` s.
+  rail: { twoChance: 65, aims: [0, .35, -.35], turns: [Math.PI, Math.PI / 2, -Math.PI / 2, 2.2, -2.2], reach: 5.5, min: 2.2, step: .35, flight: .3, charge: .55, speed: 9.5,
+    passes: [1, 3], reel: .25, cable: { r: .3, share: .2, tick: .5 }, body: { r: .45, share: .9 }, end: { fuse: .35, r: 1.3, share: .85, bolts: 6, boltLen: 3.2, boltWidth: .32, boltLife: .4 } },
+  // 8. Ground Slam: `twoChance` % (hashed) slam with both claws, else one. Each claw comes down on a ring `r` round, `reach` tiles before
+  // its shell and `aside` to its side, for `share` of the move's damage; a shockwave runs out from each to `wave.r` at `wave.speed`
+  // tiles a second, its front `wave.width` thick, hitting `wave.share` once (one hit a slam: the rings and both waves share it).
+  slam: { twoChance: 45, reach: .95, aside: .55, r: .85, share: 1, wave: { r: 3.2, speed: 6.5, width: .45, share: .45 } },
   // Captain Mushroom: rides `ride` tiles up on its back; after `first` s of the fight, a sortie every `every` (+ up to `jitter`, hashed)
   // s: it hops off (`hop` s), flies at `speed` tiles a second (at most `reach` s) to `over` tiles above a spot `offset` tiles short of the
   // Wayfarer, does its move, and flies home. `fly` tiles up while it flies; when the crab dies it flees up and away over `flee` s.
-  fish: { ride: .75, fly: 1.6, first: 4, every: 9, jitter: 4, hop: .35, speed: 5.5, reach: 2.6, offset: 1.2, act: .9, land: .3, flee: 1.8 },
+  // Its hops off and back on are arcs: `arc` tiles above the straight line up or down, `hopOut` tiles forward over the crab's head.
+  fish: { ride: .75, fly: 1.6, first: 4, every: 9, jitter: 4, hop: .35, speed: 5.5, reach: 2.6, offset: 1.2, act: .9, land: .35, flee: 1.8, arc: .45, hopOut: .7 },
   // Spore Mushrooms: `drops` mushrooms, `every` s apart, onto spots `spread` tiles round the Wayfarer (the first on her); each is marked
   // `warn` s as it falls, shakes `shake` s, then puffs a cloud `cloud.r` round for `cloud.life` s and stays `life` s. Touching one hurts
   // `touch` share (once every `tick` s); a cloud `cloud.share` a tick. Each landed touch or tick is one pip on the shock meter; `pips`
@@ -126,12 +150,14 @@ export const CRAB_ATTACKS = {
   crabScuttle: { id: "crabScuttle", name: "Crab-walk Dash", range: [1.5, 7], cooldown: 6.5, windup: .6, active: .7, recover: .5, damage: 1, tags: ["melee", "dash"], text: "It turns side-on and dashes sideways along the marked lane, its knife feet stabbing the ground. Get out of the lane." },
   crabGrabOne: { id: "crabGrabOne", name: "One-Pincer Grab", range: [1.2, 3.3], cooldown: 11, windup: .8, active: 4.5, recover: .8, damage: 1, tags: ["grab", "melee"], text: "One claw reaches across the marked lane. Caught, you are held up and cut at, then tossed. Mash to slip free before the toss." },
   crabGrabTwo: { id: "crabGrabTwo", name: "Two-Pincer Grab", range: [0, 1.9], cooldown: 12, windup: .75, active: 4.5, recover: .8, damage: 1, tags: ["grab", "melee"], text: "Close in, both claws open round the marked circle. Caught, you are cut at and slammed down twice. Mash to slip free before the slams." },
+  crabRail: { id: "crabRail", name: "Pincer Rail", range: [1.5, 8], cooldown: 13, windup: 1.1, active: 12, recover: .7, damage: 1, tags: ["ground", "shock", "dash"], text: "It shoots its pincers out on cables, one or both, at any angle; pincer to pincer the cable becomes an electrified rail (marked) and it rides it fast, back and forth, bursting with lightning at each end (the ring and the bolts are marked). Keep off the rail and out of the marks." },
+  crabSlam: { id: "crabSlam", name: "Ground Slam", range: [0, 2.6], cooldown: 7, windup: .85, active: .9, recover: .6, damage: .9, tags: ["melee", "ground"], text: "One or both claws rise and slam into the marked rings; a shockwave runs out from each. Roll out of the rings, and over the wave." },
   crabSpores: { id: "crabSpores", name: "Spore Mushrooms", range: [0, 99], cooldown: 999, windup: .75, recover: .1, damage: 1, scheduled: true, tags: ["ground", "spores"], text: "Captain Mushroom drops mushrooms on marked spots; they shake and puff spore clouds. Touching them, or standing in the clouds, hurts and paralyses." },
   crabErupt: { id: "crabErupt", name: "Mushroom Eruptions", range: [0, 99], cooldown: 999, windup: 1.15, recover: .1, damage: .8, scheduled: true, tags: ["ground", "summon"], text: "Captain Mushroom makes mushrooms swell up out of marked ground and burst; Mushroom Guys walk out of the dust." },
   crabFeet: { id: "crabFeet", name: "Knife Feet", range: [0, 0], cooldown: 999, windup: .1, recover: .1, damage: 1, scheduled: true, tags: ["melee"], text: "Its legs end in knife points: wherever it moves, they stab the ground. Do not stand under or beside its feet." },
   mushroomButt: { id: "mushroomButt", name: "Cap Butt", range: [0, 1.5], cooldown: 1.8, windup: .5, recover: .6, damage: 1, los: true, tags: ["melee"], text: "A Mushroom Guy ducks its cap and butts you." },
 };
-export const CRAB_MOVES = ["crabPincer", "crabGrapple", "crabSpout", "crabScuttle", "crabGrabOne", "crabGrabTwo"];
+export const CRAB_MOVES = ["crabPincer", "crabGrapple", "crabSpout", "crabScuttle", "crabGrabOne", "crabGrabTwo", "crabRail", "crabSlam"];
 export const CRAB_GRABS = ["crabGrabOne", "crabGrabTwo"];
 
 // ---------------------------------------------------------------- the shared helpers monster-pack.ts hands over
@@ -166,10 +192,10 @@ export function crabLandAt(map, width, x, y) {
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 function pool(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
 export function crabPools(e) {
-  if (e.crabFx && e.crabFx.v === CRAB.version) return e.crabFx;
+  if (e.crabFx && e.crabFx.v === CRAB.version && e.crabFx.rail) return e.crabFx;
   const C = CRAB.caps;
   e.crabFx = {
-    v: CRAB.version, clock: 0, footAt: -1e9, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, dashing: false, sorties: 0, guysMade: 0, feetHits: 0,
+    v: CRAB.version, clock: 0, footAt: -1e9, slamHit: -1, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, dashing: false, sorties: 0, guysMade: 0, feetHits: 0,
     // a grapple pincer: where it lands, its head in flight (hx, hy), whether its cable is live, reached; `cableAt` its last cable hit
     anchors: pool(C.anchors, () => ({ on: false, x: 0, y: 0, hx: 0, hy: 0, live: false, set: false, reached: false, cableAt: -1e9 })),
     // a spore mushroom: falling (`warn` left), then shaking, puffing; `t` its age once down, `touchAt` its last touch
@@ -182,20 +208,28 @@ export function crabPools(e) {
     stabs: pool(C.stabs, () => ({ on: false, x: 0, y: 0, t: 0, life: 0 })),
     // drawn only: 0 an impact, 1 a splash, 2 sparks, 3 a spore puff, 4 a burst of earth
     bursts: pool(C.bursts, () => ({ on: false, x: 0, y: 0, r: 0, t: 0, total: 0, kind: 0 })),
+    // a lightning bolt of a rail's end burst (drawn only): from (x, y) along angle `a`, `len` long
+    bolts: pool(C.bolts, () => ({ on: false, x: 0, y: 0, a: 0, len: 0, t: 0, life: 0 })),
+    // a Ground Slam's ring (marked from the wind-up, `down` once it lands) and its shockwave (`front` tiles out); `seq` the slam it is of
+    slams: pool(C.slams, () => ({ on: false, x: 0, y: 0, r: 0, down: false, front: 0, t: 0, seq: 0 })),
+    // the Pincer Rail: pincer A (ax, ay), the start point (sx, sy), pincer B (bx, by; `two`), the arms' lengths (la, lb); the pincers' heads in
+    // flight (hax.. hby); `u` where it rides (0 at A, la at the start, la + lb at B), `goal` the end it rides to, `ends` the ends reached
+    // and `plan` how many it will reach; `stage`; `k` its clock; `live` the cable; the next end's burst angle `boltA`
+    rail: { on: false, two: false, ax: 0, ay: 0, sx: 0, sy: 0, bx: 0, by: 0, la: 0, lb: 0, hax: 0, hay: 0, hbx: 0, hby: 0, u: 0, goal: 0, ends: 0, plan: 0, stage: "", k: 0, live: false, cableAt: -1e9, bodyHit: false, boltA: 0 },
     // the jet's spout column where it ends
     column: { on: false, x: 0, y: 0, r: 0, t: 0, life: 0, hit: false, dmg: 0 },
     // Captain Mushroom: mode "ride" | "hop" | "fly" | "act" | "home" | "land" | "flee" | "gone"; where it is (x, y), how high (z), which way it
     // looks (ax, ay), its clock in this mode (t), when it next sorties (next, s of the fight), what it does (move), its drops so far
-    fish: { mode: "ride", x: Number(e.x) || 0, y: Number(e.y) || 0, z: CRAB.fish.ride, ax: 1, ay: 0, t: 0, next: CRAB.fish.first, move: "", n: 0, tx: 0, ty: 0, fromX: 0, fromY: 0 },
+    fish: { mode: "ride", x: Number(e.x) || 0, y: Number(e.y) || 0, z: CRAB.fish.ride, ax: 1, ay: 0, t: 0, next: CRAB.fish.first, move: "", n: 0, tx: 0, ty: 0, fromX: 0, fromY: 0, fromZ: 0 },
   };
   return e.crabFx;
 }
 function take(list) { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; }
 export function crabLive(e, kind) { const F = e?.crabFx, L = F?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (let i = 0; i < L.length; i++) if (L[i].on) n++; return n; }
-export function clearCrabPools(e) { const F = e.crabFx; if (!F) return; for (const k of ["anchors", "mushrooms", "clouds", "blooms", "stabs", "bursts"]) for (const q of F[k]) { q.on = false; if ("live" in q) { q.live = false; q.set = false; q.reached = false; } } F.column.on = false; }
+export function clearCrabPools(e) { const F = e.crabFx; if (!F) return; for (const k of ["anchors", "mushrooms", "clouds", "blooms", "stabs", "bursts", "bolts", "slams"]) for (const q of F[k] || []) { q.on = false; if ("live" in q) { q.live = false; q.set = false; q.reached = false; } } F.column.on = false; if (F.rail) { F.rail.on = false; F.rail.live = false; F.rail.stage = ""; } }
 function burst(e, x, y, r, kind, total = .45) { const q = take(crabPools(e).bursts); if (!q) return; q.on = true; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; q.kind = kind; }
 // The pose contract's resting values.
-export const crabPoseDefaults = () => ({ crabPose: null, crabSide: 1, crabClaw: 0, crabOpen: 0, crabSlam: 0, crabWalk: 0, crabHolding: false, crabGrabLeft: 0, crabGrabTotal: 0, crabMash: 0, crabTossZ: 0 });
+export const crabPoseDefaults = () => ({ crabPose: null, crabSide: 1, crabClaw: 0, crabOpen: 0, crabSlam: 0, crabSlamBoth: false, crabWalk: 0, crabHolding: false, crabGrabLeft: 0, crabGrabTotal: 0, crabMash: 0, crabTossZ: 0 });
 // A reload: no move, hazard or sortie resumes (pools cleared; the fish back on its back); its heading and walk are kept. Whatever it held
 // is let go on its next frame (crabFrame: the grab's guard).
 export function resetCrabRuntime(e) {
@@ -205,10 +239,13 @@ export function resetCrabRuntime(e) {
 }
 // Where the i-th foot of a side (side -1 left, 1 right) stands now, into `out` (the hit test's and the art's).
 export function crabFootAt(e, side, i, out) {
-  const B = CRAB.body, h = crabHeading(e), k = Math.max(.6, Number(e.scale) || 1), along = (i - (B.feet - 1) / 2) * B.pitch * k * 2, step = Math.sin((Number(e.crabWalk) || 0) * 7 + i * 1.7 + (side > 0 ? Math.PI : 0)) * .08 * k;
+  const B = CRAB.body, h = crabHeading(e), k = Math.max(.6, Number(e.scale) || 1), along = (i - (B.feet - 1) / 2) * B.pitch * k * 2, step = Math.sin(crabStepPhase(e, side, i)) * B.stride * k;
   const fan = B.spread * k * (1 - .12 * Math.abs(i - (B.feet - 1) / 2)); // the middle legs reach farthest out
   out.x = e.x + h.x * (along + step) - h.y * side * fan; out.y = e.y + h.y * (along + step) + h.x * side * fan; return out;
 }
+// A foot's place in the gait (radians): alternating, each leg out of step with its neighbours and with its partner across. The art lifts
+// a foot while the sine of this is above nothing (swinging forward), and plants it below.
+export function crabStepPhase(e, side, i) { return (Number(e.crabWalk) || 0) * CRAB.body.gait + ((i + (side > 0 ? 1 : 0)) % 2) * Math.PI; }
 const FOOT = { x: 0, y: 0 };
 
 // ---------------------------------------------------------------- every frame: its pools, the feet, the fish
@@ -228,6 +265,11 @@ function tickPools(e, w, F) {
   const C = F.column; if (C.on) { C.t += dt; if (!C.hit && p.hp > 0 && hyp(p.x - C.x, p.y - C.y) <= C.r + .2) { C.hit = true; hit(e, w, C.dmg, "crabSpout"); } if (C.t >= C.life) C.on = false; }
   for (const q of F.stabs) { if (!q.on) continue; q.t += dt; if (q.t >= q.life) q.on = false; }
   for (const q of F.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
+  for (const q of F.bolts) { if (!q.on) continue; q.t += dt; if (q.t >= q.life) q.on = false; }
+  // a Ground Slam's shockwaves: out from where each claw came down; one hit a slam (its rings and both waves share it)
+  const Wv = CRAB.slam.wave;
+  for (const q of F.slams) { if (!q.on || !q.down) continue; q.t += dt; q.front = Wv.speed * q.t; if (q.front > Wv.r) { q.on = false; continue; }
+    if (F.slamHit !== q.seq && p.hp > 0 && Math.abs(hyp(p.x - q.x, p.y - q.y) - q.front) <= Wv.width) { F.slamHit = q.seq; hit(e, w, dmg(e, "crabSlam", Wv.share), "crabSlam"); } }
 }
 // One landed spore: a pip on the shock meter (the game's; reused: the Lightning Giant's); full, she is paralysed a moment.
 function sporePip(e, w) {
@@ -280,12 +322,17 @@ function tickFish(e, w, F) {
   if (f.mode === "ride") { f.x = RIDE.x; f.y = RIDE.y; f.z = Fi.ride; const h = crabHeading(e); f.ax = h.x; f.ay = h.y;
     if (!e.aggro || !(p.hp > 0) || e.crabHolding || w.held?.(e)) return; f.next -= dt; if (f.next > 0) return;
     f.n++; F.sorties++; f.move = fishChoice(e, f.n); f.mode = "hop"; f.t = 0; f.fromX = f.x; f.fromY = f.y; return; }
-  if (f.mode === "hop") { f.z = Fi.ride + (Fi.fly - Fi.ride) * Math.min(1, f.t / Fi.hop); if (f.t >= Fi.hop) { f.mode = "fly"; f.t = 0; } return; }
+  // hopping off: an arc up and forward over the crab's head
+  if (f.mode === "hop") { const u = Math.min(1, f.t / Fi.hop), h = crabHeading(e); f.x = f.fromX + h.x * Fi.hopOut * u; f.y = f.fromY + h.y * Fi.hopOut * u; f.ax = h.x; f.ay = h.y;
+    f.z = Fi.ride + (Fi.fly - Fi.ride) * u + Math.sin(Math.PI * u) * Fi.arc; if (f.t >= Fi.hop) { f.mode = "fly"; f.t = 0; } return; }
   if (f.mode === "fly") { const dx = p.x - e.x, dy = p.y - e.y, d = hyp(dx, dy) || 1, tx = p.x - dx / d * Fi.offset, ty = p.y - dy / d * Fi.offset;
     if (steer(tx, ty, Fi.fly) || f.t >= Fi.reach) { f.mode = "act"; f.t = 0; f.tx = p.x; f.ty = p.y; f.ax = dx / d; f.ay = dy / d; startFishMove(e, w, F, f); } return; }
   if (f.mode === "act") { f.z = Fi.fly + Math.sin(f.t * 9) * .08; if (f.t >= Fi.act) { f.mode = "home"; f.t = 0; } return; }
-  if (f.mode === "home") { if (steer(RIDE.x, RIDE.y, Fi.ride + .3) || f.t >= Fi.reach * 2) { f.mode = "land"; f.t = 0; } return; }
-  if (f.mode === "land") { f.x = RIDE.x; f.y = RIDE.y; f.z = Fi.ride + .3 * Math.max(0, 1 - f.t / Fi.land); if (f.t >= Fi.land) { f.mode = "ride"; f.t = 0; f.next = Fi.every + frac(`${e.id}:crab-fish-gap:${f.n}`) * Fi.jitter; } }
+  // flying home to a point over its head, then an arc down onto its back
+  if (f.mode === "home") { const h = crabHeading(e); if (steer(RIDE.x + h.x * Fi.hopOut, RIDE.y + h.y * Fi.hopOut, Fi.ride + .6) || f.t >= Fi.reach * 2) { f.mode = "land"; f.t = 0; f.fromX = f.x; f.fromY = f.y; f.fromZ = f.z; } return; }
+  if (f.mode === "land") { const u = Math.min(1, f.t / Fi.land), v = u * u * (3 - 2 * u); f.x = f.fromX + (RIDE.x - f.fromX) * v; f.y = f.fromY + (RIDE.y - f.fromY) * v; f.z = f.fromZ + (Fi.ride - f.fromZ) * u + Math.sin(Math.PI * u) * Fi.arc * .6;
+    const dx = RIDE.x - f.fromX, dy = RIDE.y - f.fromY, m = hyp(dx, dy); if (m > .05) { f.ax = dx / m; f.ay = dy / m; }
+    if (f.t >= Fi.land) { f.mode = "ride"; f.t = 0; f.z = Fi.ride; f.next = Fi.every + frac(`${e.id}:crab-fish-gap:${f.n}`) * Fi.jitter; } }
 }
 // The fish's move, as it reaches her: spore mushrooms dropped on marked spots, or eruptions marked round her.
 function startFishMove(e, w, F, f) {
@@ -365,6 +412,26 @@ export const CRAB_START = {
     s.windupTotal = s.t; e.crabSide = d.side; s.tele = { type: "lane", aim: d.aim, length: G.reach + radiusOf(e) * .55 + .3, width: G.width }; pose(e, "grabWind", .7, 1); },
   crabGrabTwo(e, s) { const G = CRAB.grabTwo, d = s.data, h = crabHeading(e), r = radiusOf(e); face(e, d.aim.x, d.aim.y); d.spot = { x: e.x + h.x * (r + G.reach), y: e.y + h.y * (r + G.reach) }; d.caught = false; d.done = false; d.n = 0; d.slams = 0; d.t = 0; d.stage = "reach";
     s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: G.r }; pose(e, "grab2Wind", .9, 1); },
+  crabRail(e, s, w) {
+    const R = CRAB.rail, d = s.data, F = crabPools(e), r = F.rail, id = e.id, seq = s.seq, pick = (list, tag) => list[hashSeed(`${id}:crab-rail-${tag}:${seq}`) % list.length];
+    s.windupTotal = s.t; face(e, d.aim.x, d.aim.y); d.none = false;
+    let two = hashSeed(`${id}:crab-rail:${seq}`) % 100 < R.twoChance, a = Math.atan2(d.aim.y, d.aim.x) + pick(R.aims, "aim"), b = a + pick(R.turns, "turn");
+    let la = railArm(e, w, Math.cos(a), Math.sin(a)), lb = two ? railArm(e, w, Math.cos(b), Math.sin(b)) : 0;
+    if (la < R.min && lb >= R.min) { const t = a; a = b; b = t; la = lb; lb = 0; two = false; } // the first arm found no land: the other is the rail
+    if (lb < R.min) { two = false; lb = 0; }
+    if (la < R.min) { d.none = true; r.on = false; s.tele = null; pose(e, "recover", 0, 0); return; }
+    Object.assign(r, { on: true, two, sx: e.x, sy: e.y, ax: e.x + Math.cos(a) * la, ay: e.y + Math.sin(a) * la, bx: two ? e.x + Math.cos(b) * lb : e.x, by: two ? e.y + Math.sin(b) * lb : e.y, la, lb,
+      hax: e.x, hay: e.y, hbx: e.x, hby: e.y, u: la, goal: 0, ends: 0, plan: 1 + railPasses(e, seq), stage: "mark", k: 0, live: false, cableAt: -1e9, bodyHit: false, boltA: railBoltAngle(e, seq, 0) });
+    s.tele = { type: "lane", aim: { x: Math.cos(a), y: Math.sin(a) }, length: la, width: R.cable.r + .2 };
+    const h = crabHeading(e); e.crabSide = h.x * Math.sin(a) - h.y * Math.cos(a) >= 0 ? 1 : -1; // the claw on pincer A's side (one pincer: the one shot)
+    pose(e, "railWind", .9, 1); },
+  crabSlam(e, s) {
+    const Sl = CRAB.slam, d = s.data, F = crabPools(e), h = crabHeading(e), f = radiusOf(e) + Sl.reach; face(e, d.aim.x, d.aim.y);
+    d.both = hashSeed(`${e.id}:crab-slam:${s.seq}`) % 100 < Sl.twoChance; d.side = crabClawSide(e, s.seq); s.windupTotal = s.t;
+    const sides = d.both ? [-1, 1] : [d.side]; let n = 0;
+    for (const q of F.slams) q.on = false;
+    for (const side of sides) { const q = F.slams[n++]; q.on = true; q.down = false; q.front = 0; q.t = 0; q.seq = s.seq; q.r = Sl.r; q.x = e.x + h.x * f - h.y * side * Sl.aside; q.y = e.y + h.y * f + h.x * side * Sl.aside; }
+    s.tele = { type: "circle", x: F.slams[0].x, y: F.slams[0].y, radius: Sl.r }; e.crabSide = d.side; e.crabSlamBoth = d.both; pose(e, "slamWind", 1, .35); },
   mushroomButt(e, s) { s.tele = { type: "arc", aim: s.data.aim, radius: radiusOf(e) + 1.05, arc: 90 }; },
 };
 export const CRAB_RUN = {
@@ -458,6 +525,39 @@ export const CRAB_RUN = {
       if (d.slams < G.slams && d.n <= G.cuts && d.t < cutEnd + G.slams * G.slamEvery - .02) { letGo(e, s, w, .8); w.say?.(CRAB.text.slipped); pose(e, "recover", 0, 0); K.toPhase(s, "recover", A_("crabGrabTwo").recover); return; } // mashed free: no more slams
       letGo(e, s, w); hit(e, w, dmg(e, "crabGrabTwo", G.drop), "crabGrabTwo", { piercing: true, grab: true }); w.stun?.(G.knock); pose(e, "recover", 0, 0); K.toPhase(s, "recover", A_("crabGrabTwo").recover); }
   },
+  crabRail(e, s, w) {
+    const R = CRAB.rail, d = s.data, F = crabPools(e), r = F.rail, p = w.player;
+    if (s.phase === "windup") { if (s.t <= 0) { if (d.none || !r.on) { finishRail(e, s, F); return; } r.stage = "shoot"; r.k = 0; s.tele = null; pose(e, "railShoot", .6, .4); K.toPhase(s, "active", A_("crabRail").active); } return; }
+    if (s.phase === "recover") { if (s.t <= 0) pose(e, null, 0, 0); return; }
+    if (!r.on) { finishRail(e, s, F); return; }
+    r.k += w.dt;
+    if (r.stage === "shoot") { const u = Math.min(1, r.k / R.flight); r.hax = r.sx + (r.ax - r.sx) * u; r.hay = r.sy + (r.ay - r.sy) * u; if (r.two) { r.hbx = r.sx + (r.bx - r.sx) * u; r.hby = r.sy + (r.by - r.sy) * u; }
+      if (u >= 1) { r.live = true; r.stage = "charge"; r.k = 0; burst(e, r.ax, r.ay, .55, 4, .35); if (r.two) burst(e, r.bx, r.by, .55, 4, .35); pose(e, "rail", .3, .2); } }
+    else if (r.stage === "charge") { if (r.k >= R.charge) { r.stage = "ride"; r.k = 0; r.bodyHit = false; } }
+    else if (r.stage === "ride") { // fast along the rail toward its goal (round the corner at the start point)
+      const step = R.speed * w.dt, nu = r.u + Math.sign(r.goal - r.u) * Math.min(step, Math.abs(r.goal - r.u)); railAt(r, nu, RP);
+      const dx = RP.x - e.x, dy = RP.y - e.y, m = hyp(dx, dy);
+      if (m > 1e-6) { face(e, dx, dy); if (!lurch(e, w, dx / m, dy / m, m)) { r.goal = r.u; } else r.u = nu; }
+      else r.u = nu;
+      if (!r.bodyHit && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= radiusOf(e) + R.body.r) { r.bodyHit = true; if (hit(e, w, dmg(e, "crabRail", R.body.share), "crabRail")) { burst(e, p.x, p.y, .6, 0, .3); w.shake?.(.1, .15); } }
+      if (r.u === r.goal) { r.stage = "fuse"; r.k = 0; } }
+    else if (r.stage === "fuse") { if (r.k >= R.end.fuse) railBurst(e, w, F, r); }
+    else if (r.stage === "reel") { const u = Math.max(0, 1 - r.k / R.reel); r.hax = e.x + (r.ax - e.x) * u; r.hay = e.y + (r.ay - e.y) * u; if (r.two) { r.hbx = e.x + (r.bx - e.x) * u; r.hby = e.y + (r.by - e.y) * u; } if (r.k >= R.reel) { finishRail(e, s, F); return; } }
+    // the live rail hurts whoever touches it: pincer A to the start point, and on to pincer B
+    if (r.live && p.hp > 0 && F.clock - r.cableAt >= R.cable.tick && (segDist(p.x, p.y, r.ax, r.ay, r.sx, r.sy) <= R.cable.r + .2 || r.two && segDist(p.x, p.y, r.sx, r.sy, r.bx, r.by) <= R.cable.r + .2)) {
+      r.cableAt = F.clock; if (hit(e, w, dmg(e, "crabRail", R.cable.share), "crabCable")) { w.shockHit?.(); burst(e, p.x, p.y, .4, 2, .25); } }
+    if (s.t <= 0 && s.phase === "active") finishRail(e, s, F);
+  },
+  crabSlam(e, s, w) {
+    const Sl = CRAB.slam, d = s.data, F = crabPools(e), p = w.player;
+    if (s.phase === "windup") { if (s.t <= 0) { s.tele = null;
+        for (const q of F.slams) { if (!q.on || q.down || q.seq !== s.seq) continue; q.down = true; q.t = 0; q.front = 0; burst(e, q.x, q.y, q.r, 4, .45); burst(e, q.x, q.y, q.r * .8, 0, .3);
+          if (F.slamHit !== s.seq && p.hp > 0 && hyp(p.x - q.x, p.y - q.y) <= q.r + .15) { F.slamHit = s.seq; hit(e, w, dmg(e, "crabSlam", Sl.share), "crabSlam"); } }
+        w.shake?.(d.both ? .16 : .12, .2); pose(e, "slam", 0, .1); e.crabSlam = 1; K.toPhase(s, "active", A_("crabSlam").active); } return; }
+    if (s.phase === "recover") { if (s.t <= 0) { pose(e, null, 0, 0); e.crabSlam = 0; e.crabSlamBoth = false; } return; }
+    e.crabSlam = Math.max(0, s.t / A_("crabSlam").active);
+    if (s.t <= 0) { e.crabSlam = 0; pose(e, "recover", 0, 0); K.toPhase(s, "recover", A_("crabSlam").recover); }
+  },
   mushroomButt(e, s, w) {
     const p = w.player;
     if (s.phase === "windup" && s.t <= 0) { const dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy), a = s.data.aim, R = radiusOf(e) + 1.05 + .3;
@@ -465,6 +565,25 @@ export const CRAB_RUN = {
       s.tele = null; K.toPhase(s, "recover", A_("mushroomButt").recover); }
   },
 };
+// The Pincer Rail's pieces: an arm's length along (ux, uy) (the last dry land on its line, never past a wall), the passes and bolt
+// angles (hashed per move), a point on the rail, an end's burst, and its end.
+function railArm(e, w, ux, uy) { const R = CRAB.rail; let L = K ? K.rayLength(w, e, { x: ux, y: uy }, R.reach) : R.reach, last = 0; for (let l = R.step; l <= L + 1e-9; l += R.step) { if (!land(w, e.x + ux * l, e.y + uy * l)) break; last = l; } return last; }
+export function railPasses(e, seq) { const [a, b] = CRAB.rail.passes; return a + hashSeed(`${e?.id}:crab-rail-passes:${seq}`) % (b - a + 1); }
+export function railBoltAngle(e, seq, n) { return frac(`${e?.id}:crab-rail-bolt:${seq}:${n}`) * TAU; }
+export function railAt(r, u, out) { if (u <= r.la) { const k = r.la > 0 ? u / r.la : 1; out.x = r.ax + (r.sx - r.ax) * k; out.y = r.ay + (r.sy - r.ay) * k; } else { const k = r.lb > 0 ? Math.min(1, (u - r.la) / r.lb) : 1; out.x = r.sx + (r.bx - r.sx) * k; out.y = r.sy + (r.by - r.sy) * k; } return out; }
+const RP = { x: 0, y: 0 };
+function railBurst(e, w, F, r) {
+  const En = CRAB.rail.end, p = w.player, x = e.x, y = e.y; let caught = p.hp > 0 && hyp(p.x - x, p.y - y) <= En.r + .15;
+  for (let i = 0; i < En.bolts; i++) { const a = r.boltA + i / En.bolts * TAU, ux = Math.cos(a), uy = Math.sin(a);
+    if (!caught && p.hp > 0 && laneDist(p.x, p.y, x, y, ux, uy, En.boltLen) <= En.boltWidth + .15) caught = true;
+    const b = take(F.bolts); if (b) { b.on = true; b.x = x; b.y = y; b.a = a; b.len = En.boltLen; b.t = 0; b.life = En.boltLife; } }
+  if (caught && hit(e, w, dmg(e, "crabRail", En.share), "crabRail")) { w.shockHit?.(); burst(e, p.x, p.y, .5, 2, .3); }
+  burst(e, x, y, En.r, 2, .45); burst(e, x, y, En.r, 0, .35); w.shake?.(.14, .22);
+  r.ends++; const seq = Number(e.pack?.seq) || 0;
+  if (r.ends >= r.plan) { r.live = false; r.stage = "reel"; r.k = 0; return; }
+  r.goal = r.goal === 0 ? r.la + r.lb : 0; r.boltA = railBoltAngle(e, seq, r.ends); r.bodyHit = false; r.stage = "ride"; r.k = 0;
+}
+function finishRail(e, s, F) { const r = F.rail; r.on = false; r.live = false; r.stage = ""; s.tele = null; pose(e, "recover", 0, 0); K.toPhase(s, "recover", A_("crabRail").recover); }
 function finishGrapple(e, s, F) { for (const q of F.anchors) { q.on = false; q.live = false; } s.tele = null; pose(e, "recover", 0, 0); K.toPhase(s, "recover", A_("crabGrapple").recover); }
 // Where a toss lands: away from the crab, `toss` tiles (or shorter), turned a little either way until it is dry, open land.
 function tossTo(e, w, d) {
@@ -478,7 +597,7 @@ function tossTo(e, w, d) {
 export function crabCan(e, s, w, id) {
   if (!CRAB_ATTACKS[id]) return true; if (CRAB_ATTACKS[id].scheduled) return false;
   if (id === "crabGrabOne" || id === "crabGrabTwo") return !(w.player?.hp <= 0) && !(w.held?.(e)) && !(Number(w.player?.heldUntil) > (Number(w.now) || 0) && w.player?.heldBy != null);
-  if (id === "crabGrapple") return crabLive(e, "anchors") === 0;
+  if (id === "crabGrapple" || id === "crabRail") return crabLive(e, "anchors") === 0 && !e.crabFx?.rail?.on;
   return true;
 }
 // ---------------------------------------------------------------- every fighting frame, before the shared brain: it turns toward her.
@@ -487,7 +606,7 @@ export function crabTick(e, s, w, p) {
   turnToward(e, p.x, p.y, CRAB.turn, w.dt); return false;
 }
 // The move a broken-off attack leaves (monster-pack.ts endAttack): its pose, its dash and its cables end with it.
-export function crabEndAttack(e, s) { e.crabPose = null; e.crabClaw = 0; e.crabOpen = 0; e.crabSlam = 0; e.crabTossZ = 0; if (s) s.windupTotal = 0; const F = e.crabFx; if (F) { F.dashing = false; for (const q of F.anchors) { q.on = false; q.live = false; } } }
+export function crabEndAttack(e, s) { e.crabPose = null; e.crabClaw = 0; e.crabOpen = 0; e.crabSlam = 0; e.crabSlamBoth = false; e.crabTossZ = 0; if (s) s.windupTotal = 0; const F = e.crabFx; if (F) { F.dashing = false; for (const q of F.anchors) { q.on = false; q.live = false; } F.rail.on = false; F.rail.live = false; F.rail.stage = ""; for (const q of F.slams) if (!q.down) q.on = false; } }
 
 // ---------------------------------------------------------------- its power: a Margin Warden's (game.ts hands the reference)
 // `rev`: a Gate Revenant tuned for this Wayfarer (game.ts tuneGatePredator), as the Margin Wardens are made from; `wardenShare`: theirs

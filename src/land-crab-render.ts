@@ -6,83 +6,218 @@
 // Reads only the pose contract (land-crab.ts: e.crabPose, e.crabSide, e.crabClaw, e.crabOpen, e.crabSlam, e.crabWalk, e.crabHeading,
 // e.crabFx); pure drawing, nothing allocated per frame beyond canvas calls (its scratch points are module-level). The feet are drawn
 // where the hit test puts them (crabFootAt), so what is seen is what hurts.
-import { CRAB, crabFootAt, crabHeading } from "./land-crab.ts";
+import { CRAB, CRAB_KIND, crabFootAt, crabHeading, crabStepPhase, railAt } from "./land-crab.ts";
 
 const TAU = Math.PI * 2;
 // The colours (Tim: orange; moss, small mushrooms and lichens on its back; the fish's colours are ours: blue against the orange shell).
 export const CRAB_ART = Object.freeze({
-  shell: "#e0752c", shellLight: "#f4a256", shellDark: "#a8461c", outline: "#3a1a0c", belly: "#f3d3a4", leg: "#d8692a", legDark: "#8e3a16", knife: "#f2ece0", knifeEdge: "#2a1a12",
+  shell: "#e0752c", shellMid: "#ea8740", shellTop: "#f29a52", shellLight: "#f8bd7c", shellDark: "#a8461c", legFar: "#b8571f", knifeFar: "#cfc6b4", outline: "#3a1a0c", belly: "#f3d3a4", leg: "#d8692a", legDark: "#8e3a16", knife: "#f2ece0", knifeEdge: "#2a1a12",
   claw: "#e8823a", clawTip: "#3a1f14", eye: "#141012", eyeGlint: "#fff6dc", stalk: "#c85e22",
   moss: "#5f8f34", mossLight: "#8cb94e", mossDark: "#3c5f22", lichen: "#c9d48a", lichenGrey: "#a9b8a4", shroomCap: "#c98a4a", shroomStem: "#f0e2c4",
-  fish: "#4d8fd0", fishLight: "#a9d4f4", fishDark: "#22507e", fin: "#7fc0ee", cap: "#c22a3a", capSpot: "#fff2e0", capRim: "#7c1424",
+  fish: "#4d8fd0", fishLight: "#a9d4f4", fishDark: "#22507e", fin: "#7fc0ee", wing: "rgba(168,214,246,.88)", wingFar: "rgba(60,110,170,.7)", wingRib: "#3d78b0", badge: "#e8c25a", cap: "#c22a3a", capSpot: "#fff2e0", capRim: "#7c1424",
   guyCap: "#7a3fb0", guyCapLight: "#a46ad8", guySpot: "#f2e9d8", guyStem: "#efe3c8", guyFoot: "#b59d7a",
-  water: "#6cc3f0", waterLight: "#dff5ff", waterDeep: "#2a78b8", spore: "rgba(214,200,120,", sporeDeep: "rgba(150,170,80,", cable: "#2c2c30", spark: "#cfe8ff", sparkHot: "#fff7a8",
+  water: "#6cc3f0", waterLight: "#dff5ff", waterDeep: "#2a78b8", spore: "rgba(214,200,120,", sporeDeep: "rgba(150,170,80,", cable: "#2c2c30", spark: "#cfe8ff", sparkHot: "#fff7a8", glow: "rgba(140,220,255,", bolt: "#f4fbff",
   earth: "#7a5a3a", earthLight: "#a88560",
 });
 const A = CRAB_ART;
 export const CRAB_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
 const D = CRAB_DANGER;
-// The drawn shape (presentation only), in tiles × its scale: the shell `w` × `h` (seen from above, flattened `squash` on screen), lifted
-// `lift` off the ground; the legs' knees `knee` up; the claws' arm `arm` long, its palm `palm` round; the eyes `stalk` up.
-export const CRAB_SHAPE = Object.freeze({ w: .7, h: .52, squash: .62, lift: .34, knee: .3, kneeOut: .25, arm: .42, palm: .27, finger: .32, stalk: .26, spots: 11 });
-const P = { x: 0, y: 0 }, Q = { x: 0, y: 0 }, FT = { x: 0, y: 0 };
+// The drawn shape (presentation only), in tiles × its scale. The shell: `len` half its length (front to back), `wid` half its width,
+// its dome `dome` above its rim, the rim `lift` off the ground and `rimDrop` thick (its lower edge), `teeth` along each front edge. A leg:
+// its hip `hip` of the way out under the rim, its knee `knee` above the rim `kneeAt` of the way to its foot, its ankle `ankleUp` up
+// `ankleAt` of the way; a swinging foot lifts `swing`; the body bobs `bob` as it walks. A claw: its shoulder, elbow and wrist [along,
+// across] (+ its reach and raise), its palm [length, half-width], its fingers `finger` long. Eye stalks `stalk` tall at `stalkAt`.
+// The claws and the body ease toward each pose at `smooth` a second (`snap` for a strike, a slam or a toss: still a swing, never a jump).
+export const CRAB_SHAPE = Object.freeze({ len: .5, wid: .8, dome: .38, lift: .36, rimDrop: .1, teeth: 5,
+  hip: .78, knee: .13, kneeAt: .45, ankleAt: .82, ankleUp: .15, swing: .15, bob: .025,
+  shoulder: Object.freeze([.62, .3]), elbow: Object.freeze([1.2, .6]), wrist: Object.freeze([1.25, .46]), palm: Object.freeze([.38, .17]), finger: .3, stalk: .3, stalkAt: Object.freeze([.78, .14]),
+  smooth: 11, snap: 26, fish: .5, spots: 11 });
+const P = { x: 0, y: 0 }, Q = { x: 0, y: 0 }, R = { x: 0, y: 0 }, FT = { x: 0, y: 0 }, HP = { x: 0, y: 0 }, KN = { x: 0, y: 0 }, AN = { x: 0, y: 0 };
+const TGT = new Float64Array(5);
+// The shell's outline (unit: [along / len, across / wid], a point a step round): wider at the front shoulders, narrowing behind, toothed
+// along its front edges, a shallow notch between the eyes. Made once.
+const RIM_N = 40, RIM = (() => { const o = new Float64Array(RIM_N * 2);
+  for (let i = 0; i < RIM_N; i++) { const a = i / RIM_N * TAU, c = Math.cos(a), n = Math.sin(a); let u = c * (c > 0 ? .9 : 1), v = n * (1 - .22 * Math.max(0, -c)) * (1 + .07 * Math.max(0, c));
+    if (c > .12 && c < .9 && i % 2) { u *= 1.06; v *= 1.06; } if (c > .97) u *= .95; o[i * 2] = u; o[i * 2 + 1] = v; }
+  return o; })();
+// The dome's layers, rim up: [scale, colour]; each a little lighter, its centre drawn toward the light (up and to the left on screen).
+const DOME = Object.freeze([[.9, "shellMid"], [.7, "shellTop"], [.42, "shellLight"]]);
+// Per crab, what the art eases (never game state): [0] the last frame's time, [1] drawn before, [2..6] the left claw (reach, raise, open,
+// aside, hidden), [7..11] the right, [12] rearing, [13] its death (0 .. 1), [14] walking (0 .. 1), [15] the last walk, [16] the pitch.
+const EASE = new WeakMap();
+function easeOf(e) { let q = EASE.get(e); if (!q) { q = new Float64Array(18); EASE.set(e, q); } return q; }
 
-// A point at (along, across) tiles from its middle in its own frame (heading h), into `out`, as screen pixels (before lift).
-function at(e, h, along, across, s, out) { out.x = (e.x + .5 + h.x * along - h.y * across) * s; out.y = (e.y + .72 + (h.y * along + h.x * across) * CRAB_SHAPE.squash) * s; return out; }
+// A point of its body: `along` its heading and `across` it (tiles from its middle), `up` tiles above the ground, into `out` as pixels.
+function proj(bx, by, h, along, across, up, s, out) { out.x = (bx + .5 + h.x * along - h.y * across) * s; out.y = (by + .72 + h.y * along + h.x * across - up) * s; return out; }
 function blade(ctx, x0, y0, x1, y1, w0, w1, fill) { const dx = x1 - x0, dy = y1 - y0, m = Math.hypot(dx, dy) || 1, px = -dy / m, py = dx / m; ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(x0 + px * w0, y0 + py * w0); ctx.lineTo(x1 + px * w1, y1 + py * w1); ctx.lineTo(x1 - px * w1, y1 - py * w1); ctx.lineTo(x0 - px * w0, y0 - py * w0); ctx.closePath(); ctx.fill(); }
+// A limb's segment: dark outline, its colour, a light stripe along its top.
+function segment(ctx, x0, y0, x1, y1, w0, w1, fill, edge, light, line) { blade(ctx, x0, y0, x1, y1, w0 + line, w1 + line, edge); blade(ctx, x0, y0, x1, y1, w0, w1, fill);
+  if (light) { ctx.strokeStyle = light; ctx.globalAlpha *= .55; ctx.lineWidth = Math.max(1, Math.min(w0, w1) * .5); ctx.beginPath(); ctx.moveTo(x0, y0 - w0 * .45); ctx.lineTo(x1, y1 - w1 * .45); ctx.stroke(); ctx.globalAlpha /= .55; } }
+function knob(ctx, x, y, r, fill, edge, line) { ctx.fillStyle = edge; ctx.beginPath(); ctx.arc(x, y, r + line, 0, TAU); ctx.fill(); ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
 
-// One leg: from its hip on the shell's rim out and up to a knee, then down to the knife point where the foot stands (crabFootAt): fanned
-// out round the shell, front legs forward, back legs back.
-function drawLeg(ctx, e, h, side, i, s, k, lift, walk, dead) {
-  const B = CRAB.body, S = CRAB_SHAPE, along = (i - (B.feet - 1) / 2) * S.h * k * .55;
-  at(e, h, along, side * S.w * .6 * k, s, P); P.y -= lift * .8;
-  crabFootAt(e, side, i, FT); let fx = (FT.x + .5) * s, fy = (FT.y + .72) * s;
-  if (dead) { fx = P.x + (fx - P.x) * .5; fy = P.y + s * .15; }
-  const up = Math.max(0, Math.sin(walk * 7 + i * 1.7 + (side > 0 ? Math.PI : 0))) * s * .08, ox = fx - P.x, oy = fy - P.y, m = Math.hypot(ox, oy) || 1;
-  const kx = P.x + ox * .5 + ox / m * S.kneeOut * k * s * .3, ky = P.y + oy * .35 - S.knee * k * s * (dead ? .3 : 1) - up;
-  ctx.lineCap = "round";
-  blade(ctx, P.x, P.y, kx, ky, s * .085 * k, s * .07 * k, A.legDark); blade(ctx, P.x, P.y - s * .015, kx, ky - s * .015, s * .06 * k, s * .05 * k, A.leg);
-  ctx.fillStyle = A.legDark; ctx.beginPath(); ctx.arc(kx, ky, s * .065 * k, 0, TAU); ctx.fill();
-  const mx = kx + (fx - kx) * .6, my = ky + (fy - up - ky) * .6;
-  blade(ctx, kx, ky, mx, my, s * .06 * k, s * .045 * k, A.leg); ctx.fillStyle = A.legDark; ctx.beginPath(); ctx.arc(mx, my, s * .045 * k, 0, TAU); ctx.fill();
-  blade(ctx, mx, my, fx, fy - up, s * .045 * k, s * .004, A.knife); ctx.strokeStyle = A.knifeEdge; ctx.lineWidth = Math.max(1, s * .012); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fx, fy - up); ctx.stroke();
+// What each claw does in a pose, into TGT: [reach (tiles past rest), raise (0 low .. 1 high; below 0 into the ground), open, aside, hidden].
+function put(out, a, b, c, d, z = 0) { out[0] = a; out[1] = b; out[2] = c; out[3] = d; out[4] = z; return out; }
+function clawTarget(e, side, out) {
+  const p = e.crabPose, mine = side === (e.crabSide || 1), o = Math.max(0, Math.min(1, Number(e.crabOpen) || 0));
+  if (e.dead) return put(out, -.1, -.3, .6, .15);
+  if (p === "pincerWind") return mine ? put(out, -.18, .85, .9, .06) : put(out, 0, .25, .15, 0);
+  if (p === "pincer") return mine ? put(out, CRAB.pincer.reach + .15, .02, .04, -.06) : put(out, -.05, .35, .2, 0);
+  if (p === "grabWind") return mine ? put(out, -.22, .95, 1, .12) : put(out, 0, .25, .15, 0);
+  if (p === "grabReach") return mine ? put(out, CRAB.grabOne.reach * .8, .3, 1, -.15) : put(out, 0, .25, .15, 0);
+  if (p === "grabHold") return mine ? put(out, .75, 1, o, -.1) : put(out, 0, .3, .2, 0);
+  if (p === "grabToss") return mine ? put(out, .95, 1.4, 1, -.1) : put(out, 0, .3, .2, 0);
+  if (p === "grab2Wind") return put(out, .1, .9, 1, .28);
+  if (p === "grab2Hold") return put(out, .45, 1, o, -.06);
+  if (p === "grab2Slam") return put(out, .5, 1 - 1.4 * Math.max(0, Math.min(1, Number(e.crabSlam) || 0)), .2, -.06);
+  if (p === "grappleWind") return put(out, .2, .8, .9, .15);
+  if (p === "grapple" || p === "pull") { // a pincer out on its cable: that claw's arm is a stump, the cable's socket
+    let shot = false; const h = crabHeading(e); for (const a of e.crabFx?.anchors || []) if (a.on && (a.hx !== e.x || a.hy !== e.y) && ((h.x * (a.y - e.y) - h.y * (a.x - e.x)) >= 0 ? 1 : -1) === side) shot = true;
+    return shot ? put(out, -.3, .3, 0, 0, 1) : p === "pull" ? put(out, .35, .5, .5, 0) : put(out, .2, .8, .9, .15); }
+  if (p === "spoutWind" || p === "spout") return put(out, -.14, .5, .35, .3);
+  if (p === "scuttleWind" || p === "scuttle") return put(out, -.16, .55, .2, -.05);
+  if (p === "railWind") return put(out, -.22, 1, 1, .22);
+  if (p === "railShoot" || p === "rail") { const used = e.crabFx?.rail?.two || mine; return used ? put(out, -.3, .3, 0, 0, 1) : put(out, 0, .3, .15, 0); }
+  const used = !!e.crabSlamBoth || mine;
+  if (p === "slamWind") return used ? put(out, .15, 1.3, .35, .05) : put(out, 0, .25, .15, 0);
+  if (p === "slam") return used ? put(out, .55, -.35, .1, .05) : put(out, 0, .3, .15, 0);
+  return put(out, 0, .2 + Math.max(0, Number(e.crabClaw) || 0) * .3, .12, 0);
 }
-// One claw: from its shoulder out along its reach; `ext` tiles, raised `raise` (0..1), opened `open`, slammed down `slam`.
-function drawClaw(ctx, e, h, side, s, k, lift, ext, raise, open, slam) {
-  const S = CRAB_SHAPE; at(e, h, S.h * .7 * k, side * CRAB.pincer.side * k, s, P); P.y -= lift;
-  at(e, h, (S.h * .7 + S.arm + ext) * k, side * (CRAB.pincer.side + .12) * k, s, Q); Q.y -= lift + raise * s * .55 * k - slam * s * .5 * k;
-  const ex = P.x + (Q.x - P.x) * .5 + side * h.y * s * .08, ey = Math.min(P.y, Q.y) - s * (.18 + raise * .25) * k;
-  blade(ctx, P.x, P.y, ex, ey, s * .1 * k, s * .085 * k, A.shellDark); blade(ctx, ex, ey, Q.x, Q.y, s * .085 * k, s * .1 * k, A.claw);
-  ctx.fillStyle = A.shellDark; ctx.beginPath(); ctx.arc(ex, ey, s * .08 * k, 0, TAU); ctx.fill();
-  const a = Math.atan2(Q.y - ey, Q.x - ex), r = S.palm * k * s, fl = S.finger * k * s, op = (.12 + open * .55);
-  ctx.fillStyle = A.claw; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, s * .025);
-  ctx.beginPath(); ctx.ellipse(Q.x, Q.y, r * 1.15, r * .8, a, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = A.shellLight; ctx.beginPath(); ctx.ellipse(Q.x - Math.cos(a) * r * .2, Q.y - Math.sin(a) * r * .2 - r * .25, r * .5, r * .25, a, 0, TAU); ctx.fill();
-  for (const f of [-1, 1]) { const fa = a + f * op, bx = Q.x + Math.cos(a) * r * .8, by = Q.y + Math.sin(a) * r * .8, tx = bx + Math.cos(fa) * fl, ty = by + Math.sin(fa) * fl;
-    blade(ctx, bx, by, tx, ty, r * .42, r * .05, f < 0 ? A.claw : A.shellDark); ctx.fillStyle = A.clawTip; ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, s * .022 * k), 0, TAU); ctx.fill(); }
+// Ease the art toward the pose (or snap: reduced motion, or the first frame).
+function settle(e, now, reduce, dead) {
+  const q = easeOf(e), first = !q[1], dt = q[1] ? Math.max(0, Math.min(.1, (now - q[0]) / 1000)) : 0, snapAll = reduce || first || !(dt > 0); q[0] = now; q[1] = 1;
+  const p = e.crabPose, fast = p === "pincer" || p === "grab2Slam" || p === "slam" || p === "grabToss" || p === "grabReach", k = snapAll ? 1 : Math.min(1, dt * (fast ? CRAB_SHAPE.snap : CRAB_SHAPE.smooth));
+  for (let side = -1; side <= 1; side += 2) { const o = side < 0 ? 2 : 7; clawTarget(e, side, TGT); for (let i = 0; i < 4; i++) q[o + i] += (TGT[i] - q[o + i]) * k; q[o + 4] = TGT[4]; }
+  const rear = p === "spoutWind" ? .6 : p === "spout" ? 1 : 0; q[12] += (rear - q[12]) * k;
+  const walk = Number(e.crabWalk) || 0, moved = Math.abs(walk - q[15]) > 1e-5; q[15] = walk; q[14] += ((moved ? 1 : 0) - q[14]) * (snapAll ? 1 : Math.min(1, dt * 8));
+  q[13] = dead ? (reduce || first ? 1 : Math.min(1, q[13] + dt * 1.4)) : 0; // first seen dead (a reload): already down
+  return q;
 }
-// The garden on its back: moss patches, pale lichen rosettes and small mushrooms, laid by a fixed pattern (never per frame state).
-const GARDEN = Object.freeze([[-.3, -.2, .26, 0], [.15, .25, .22, 0], [.25, -.28, .18, 0], [-.05, .02, .3, 0], [-.42, .2, .14, 1], [.36, .05, .1, 1], [-.12, -.36, .09, 1], [.1, -.1, .07, 2], [-.24, .1, .06, 2], [.3, .3, .055, 2], [-.36, -.04, .05, 2], [.02, .34, .06, 2]]);
-function drawGarden(ctx, x, y, w, hgt, s, k) {
-  for (const [u, v, r, kind] of GARDEN) { const px = x + u * w * 2, py = y + v * hgt * 2, R = r * s * k;
-    if (kind === 0) { ctx.fillStyle = A.mossDark; ctx.beginPath(); ctx.ellipse(px, py, R * 1.1, R * .75, u, 0, TAU); ctx.fill(); ctx.fillStyle = A.moss; ctx.beginPath(); ctx.ellipse(px - R * .1, py - R * .1, R * .9, R * .58, u, 0, TAU); ctx.fill();
-      ctx.fillStyle = A.mossLight; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(px + Math.cos(i * 1.9 + u * 5) * R * .5, py + Math.sin(i * 1.9 + u * 5) * R * .3, R * .16, 0, TAU); ctx.fill(); } continue; }
-    if (kind === 1) { ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.arc(px, py, R, 0, TAU); ctx.fill(); ctx.fillStyle = A.lichen; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + u; ctx.beginPath(); ctx.arc(px + Math.cos(a) * R * .55, py + Math.sin(a) * R * .45, R * .38, 0, TAU); ctx.fill(); } continue; }
-    ctx.fillStyle = A.shroomStem; ctx.fillRect(px - R * .25, py - R * 1.1, R * .5, R * 1.1); ctx.fillStyle = A.shroomCap; ctx.beginPath(); ctx.ellipse(px, py - R * 1.1, R * .8, R * .5, 0, Math.PI, TAU); ctx.fill(); ctx.fillStyle = A.capSpot; ctx.beginPath(); ctx.arc(px - R * .2, py - R * 1.35, R * .12, 0, TAU); ctx.fill(); }
+// The rim's height off the ground and the shell's dome at (u, v) (fractions of its half-length and half-width): the garden and the
+// eyes sit on it.
+const domeAt = (lift, k, tilt, u, v) => lift + CRAB_SHAPE.dome * k * Math.max(0, 1 - u * u - v * v) + tilt * u * CRAB_SHAPE.len * k;
+// The shell's outline at `sc` of its size, `up` tiles off the ground (+ the pitch `tilt` along it), as a path.
+function rimPath(ctx, bx, by, h, k, sc, up, tilt, s, dx = 0, dy = 0) {
+  const L = CRAB_SHAPE.len * k * sc, W = CRAB_SHAPE.wid * k * sc; ctx.beginPath();
+  for (let i = 0; i < RIM_N; i++) { const u = RIM[i * 2], v = RIM[i * 2 + 1]; proj(bx, by, h, u * L, v * W, up + tilt * u * L, s, P); if (i) ctx.lineTo(P.x + dx, P.y + dy); else ctx.moveTo(P.x + dx, P.y + dy); }
+  ctx.closePath();
 }
-// Captain Mushroom: a blue flying fish with wing fins and a red spotted mushroom cap. (x, y) its screen point, `ax` which way it faces on
-// screen (-1 / 1), `flap` 0..1 its wings' beat, `size` pixels.
-export function drawCaptainMushroom(ctx, x, y, ax, flap, size, alpha = 1) {
-  const L = size, H = size * .38; ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); if (ax < 0) ctx.scale(-1, 1);
-  ctx.fillStyle = A.fin; for (const f of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-L * .05, 0); ctx.quadraticCurveTo(-L * .3, f * H * (1.4 + flap * .9) - H * .4, -L * .55, f * H * (1.1 + flap * .6) - H * .3); ctx.quadraticCurveTo(-L * .25, f * H * .3, -L * .05, 0); ctx.fill(); }
-  ctx.fillStyle = A.fishDark; ctx.beginPath(); ctx.moveTo(-L * .45, 0); ctx.lineTo(-L * .75, -H * .7); ctx.lineTo(-L * .65, 0); ctx.lineTo(-L * .75, H * .7); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = A.fish; ctx.strokeStyle = A.fishDark; ctx.lineWidth = Math.max(1, L * .04); ctx.beginPath(); ctx.ellipse(0, 0, L * .5, H * .55, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = A.fishLight; ctx.beginPath(); ctx.ellipse(L * .02, H * .18, L * .36, H * .22, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(L * .3, -H * .08, H * .16, 0, TAU); ctx.fill(); ctx.fillStyle = A.eye; ctx.beginPath(); ctx.arc(L * .33, -H * .08, H * .09, 0, TAU); ctx.fill();
-  // the cap, sat on its head
-  ctx.fillStyle = A.capRim; ctx.beginPath(); ctx.ellipse(L * .18, -H * .5, L * .3, H * .2, -.15, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.cap; ctx.beginPath(); ctx.ellipse(L * .18, -H * .58, L * .28, H * .5, -.15, Math.PI, TAU); ctx.fill();
-  ctx.fillStyle = A.capSpot; for (const [u, v, r] of [[.05, -.85, .09], [.22, -.95, .07], [.32, -.72, .06]]) { ctx.beginPath(); ctx.arc(L * u, H * v, L * r, 0, TAU); ctx.fill(); }
+
+// One leg: from its hip under the rim, up to a knee above it, down to the ankle and the knife point where the foot stands (crabFootAt:
+// what is seen is what hurts). Alternating gait: a foot swinging forward lifts (crabStepPhase).
+function drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, far) {
+  const S = CRAB_SHAPE, B = CRAB.body, along = (i - (B.feet - 1) / 2) * S.len * k * .55, across = side * S.wid * k * S.hip;
+  const hx = bx + h.x * along - h.y * across, hy = by + h.y * along + h.x * across, hipUp = lift - S.rimDrop * k;
+  crabFootAt(e, side, i, FT); let fx = FT.x + ox, fy = FT.y + oy; const sw = Math.max(0, Math.sin(crabStepPhase(e, side, i))) * S.swing * k * walking;
+  if (death > 0) { fx += (hx - fx) * .55 * death; fy += (hy - fy) * .55 * death; }
+  const footUp = sw + .22 * k * death, kneeUp = lift + S.knee * k * (1 - .35 * death) + sw * .6, ankleUp = S.ankleUp * k + sw * .85 + .12 * k * death;
+  const px = (x) => (x + .5) * s, py = (y, up) => (y + .72 - up) * s;
+  HP.x = px(hx); HP.y = py(hy, hipUp); KN.x = px(hx + (fx - hx) * S.kneeAt); KN.y = py(hy + (fy - hy) * S.kneeAt, kneeUp); AN.x = px(hx + (fx - hx) * S.ankleAt); AN.y = py(hy + (fy - hy) * S.ankleAt, ankleUp);
+  const tx = px(fx), ty = py(fy, footUp), line = Math.max(1, s * .018), fill = far ? A.legFar : A.leg, light = far ? null : A.shellLight;
+  knob(ctx, HP.x, HP.y, s * .06 * k, A.legDark, A.outline, line);
+  segment(ctx, HP.x, HP.y, KN.x, KN.y, s * .085 * k, s * .068 * k, fill, A.outline, light, line);
+  segment(ctx, KN.x, KN.y, AN.x, AN.y, s * .062 * k, s * .048 * k, fill, A.outline, light, line);
+  knob(ctx, KN.x, KN.y, s * .06 * k, far ? A.legDark : A.leg, A.outline, line); knob(ctx, AN.x, AN.y, s * .044 * k, A.legDark, A.outline, line);
+  segment(ctx, AN.x, AN.y, tx, ty, s * .044 * k, s * .004, far ? A.knifeFar : A.knife, A.knifeEdge, null, line * .8);
+}
+// A claw's pincer (the chela) at (x, y) pointing along `ang` on screen: a chunky palm `L` long, `W` either side, a fixed finger below
+// and the movable finger hinged above it, opened `open` (0 .. 1), both `F` long, toothed inside, dark at the tips.
+export function drawChela(ctx, x, y, ang, L, W, F, open, line = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1); // its movable finger always up the screen
+  ctx.lineWidth = line; ctx.strokeStyle = A.outline; ctx.lineJoin = "round";
+  // the fixed finger
+  ctx.fillStyle = A.claw; ctx.beginPath(); ctx.moveTo(L * .82, W * .02); ctx.quadraticCurveTo(L + F * .7, W * .05, L + F, W * .32 - F * .12); ctx.quadraticCurveTo(L + F * .55, W * .62, L * .78, W * .7); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.clawTip; ctx.beginPath(); ctx.moveTo(L + F * .62, W * .1); ctx.quadraticCurveTo(L + F * .86, W * .12, L + F, W * .32 - F * .12); ctx.quadraticCurveTo(L + F * .8, W * .42, L + F * .6, W * .44); ctx.closePath(); ctx.fill();
+  // the movable finger, hinged at the palm's top
+  ctx.save(); ctx.translate(L * .78, -W * .55); ctx.rotate(-open * .85);
+  ctx.fillStyle = A.claw; ctx.beginPath(); ctx.moveTo(0, -W * .28); ctx.quadraticCurveTo(F * .7, -W * .42, F * 1.05, W * .4); ctx.quadraticCurveTo(F * .5, W * .2, 0, W * .32); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.clawTip; ctx.beginPath(); ctx.moveTo(F * .7, -W * .22); ctx.quadraticCurveTo(F * .95, -W * .12, F * 1.05, W * .4); ctx.quadraticCurveTo(F * .85, W * .3, F * .68, W * .24); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.knife; for (let i = 1; i <= 3; i++) { const u = i / 4.2; ctx.beginPath(); ctx.moveTo(F * u, W * (.26 + u * .05)); ctx.lineTo(F * (u + .06), W * (.42 + u * .05)); ctx.lineTo(F * (u + .12), W * (.24 + u * .05)); ctx.fill(); }
+  ctx.restore();
+  // the palm: a heavy rounded wedge, lit along its top, knobbly
+  ctx.fillStyle = A.claw; ctx.beginPath(); ctx.moveTo(0, -W * .6); ctx.bezierCurveTo(L * .35, -W * 1.15, L * .85, -W * 1.05, L * .98, -W * .35); ctx.lineTo(L * .95, W * .55); ctx.bezierCurveTo(L * .7, W * 1.05, L * .25, W * 1, 0, W * .6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.shellTop; ctx.beginPath(); ctx.ellipse(L * .45, -W * .45, L * .36, W * .26, -.08, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.shellLight; ctx.beginPath(); ctx.ellipse(L * .38, -W * .55, L * .16, W * .1, -.1, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.shellDark; for (const [u, v] of [[.25, .25], [.5, .4], [.72, .2]]) { ctx.beginPath(); ctx.arc(L * u, W * v, Math.max(.8, W * .09), 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+// One claw: its arm (merus), wrist (carpus) and the chela, from its shoulder under the front of the shell, eased to the pose. Hidden
+// (shot out on a rail), only the arm's stump and the cable's socket.
+function drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, o) {
+  const S = CRAB_SHAPE, ext = q[o], raise = q[o + 1], open = q[o + 2], aside = q[o + 3], hidden = q[o + 4] > .5, L = S.len * k, line = Math.max(1, s * .02);
+  const sh = S.shoulder, el = S.elbow, wr = S.wrist;
+  proj(bx, by, h, sh[0] * L, side * sh[1] * k, lift - S.rimDrop * k + tilt * sh[0] * L, s, P);
+  proj(bx, by, h, el[0] * L + .1 * k + ext * .25, side * (el[1] + aside) * k, lift + (.1 + raise * .3) * k, s, Q);
+  segment(ctx, P.x, P.y, Q.x, Q.y, s * .1 * k, s * .088 * k, A.shellDark, A.outline, A.shell, line);
+  if (hidden) { knob(ctx, Q.x, Q.y, s * .06 * k, A.cable, A.outline, line); return; }
+  const wu = Math.max(.06 * k, lift + (.02 + raise * .48) * k);
+  proj(bx, by, h, wr[0] * L + .32 * k + ext * .78, side * (wr[1] + aside * .8) * k, wu, s, R);
+  segment(ctx, Q.x, Q.y, R.x, R.y, s * .085 * k, s * .1 * k, A.shell, A.outline, A.shellLight, line);
+  knob(ctx, Q.x, Q.y, s * .072 * k, A.shellDark, A.outline, line);
+  // the chela points on along its reach, turned a little in, its tip lifting as it is raised
+  const along = wr[0] * L + .32 * k + ext * .78 + (S.palm[0] + S.finger) * k, toe = side * (wr[1] + aside * .8 - .12) * k;
+  proj(bx, by, h, along, toe, wu + raise * .14 * k, s, P);
+  const dx = P.x - R.x, dy = P.y - R.y, d = Math.hypot(dx, dy), full = (S.palm[0] + S.finger) * k * s, f = Math.max(.72, Math.min(1, d / full));
+  drawChela(ctx, R.x, R.y, Math.atan2(dy, dx), S.palm[0] * k * s * f, S.palm[1] * k * s * 1.25, S.finger * k * s * f, open, line);
+}
+// The garden on its back, laid on the dome: moss cushions, pale lichen rosettes, small mushrooms, a fern or two ([along, across] as
+// fractions of the shell, size, kind). A fixed pattern, never per-frame state.
+const GARDEN = Object.freeze([[-.42, -.32, .2, 0], [-.1, .28, .2, 0], [.18, -.22, .15, 0], [-.55, .18, .16, 0], [-.2, -.02, .24, 0], [.25, .3, .1, 1], [-.62, -.05, .09, 1], [.05, -.48, .08, 1], [-.35, .48, .07, 1],
+  [-.05, -.18, .075, 2], [-.4, .22, .065, 2], [.12, .1, .055, 2], [-.6, -.3, .06, 2], [-.25, -.42, .05, 3], [-.15, .45, .05, 3]]);
+function drawGarden(ctx, bx, by, h, k, lift, tilt, s) {
+  const S = CRAB_SHAPE, L = S.len * k, W = S.wid * k;
+  for (const [u, v, r, kind] of GARDEN) { proj(bx, by, h, u * L, v * W, domeAt(lift, k, tilt, u, v), s, P); const x = P.x, y = P.y, R0 = r * s * k;
+    if (kind === 0) { ctx.fillStyle = A.mossDark; ctx.beginPath(); ctx.ellipse(x, y + R0 * .1, R0 * 1.12, R0 * .78, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = A.moss; for (let i = 0; i < 5; i++) { const a = i * 1.26 + u * 4; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .45, y + Math.sin(a) * R0 * .3 - R0 * .12, R0 * .48, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = A.mossLight; for (let i = 0; i < 4; i++) { const a = i * 1.9 + u * 5; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .4, y + Math.sin(a) * R0 * .22 - R0 * .3, R0 * .17, 0, TAU); ctx.fill(); } continue; }
+    if (kind === 1) { ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.ellipse(x, y, R0, R0 * .7, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.lichen; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + u; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .55, y + Math.sin(a) * R0 * .38, R0 * .34, 0, TAU); ctx.fill(); } ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.arc(x, y, R0 * .25, 0, TAU); ctx.fill(); continue; }
+    if (kind === 3) { ctx.strokeStyle = A.mossLight; ctx.lineWidth = Math.max(1, s * .012); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + i * R0 * .6, y - R0 * 1.4, x + i * R0 * 1.3, y - R0 * 1.6); ctx.stroke(); } continue; }
+    ctx.fillStyle = A.shroomStem; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(.8, s * .01); ctx.beginPath(); ctx.moveTo(x - R0 * .22, y); ctx.lineTo(x - R0 * .16, y - R0 * 1.15); ctx.lineTo(x + R0 * .16, y - R0 * 1.15); ctx.lineTo(x + R0 * .22, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = A.shroomCap; ctx.beginPath(); ctx.ellipse(x, y - R0 * 1.1, R0 * .85, R0 * .6, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = A.capSpot; ctx.beginPath(); ctx.arc(x - R0 * .25, y - R0 * 1.4, R0 * .12, 0, TAU); ctx.fill(); }
+}
+// Its eyes on their stalks, swaying, the stalks perking up in a wind-up; dying, they droop.
+function drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk) {
+  const S = CRAB_SHAPE, line = Math.max(1, s * .018);
+  for (const f of [-1, 1]) { const u = S.stalkAt[0], v = f * S.stalkAt[1] / S.wid; proj(bx, by, h, u * S.len * k, v * S.wid * k, domeAt(lift, k, tilt, u, v) - .02 * k, s, P);
+    const sway = Math.sin(t * 2.3 + f * 1.3) * .035 * k + Math.sin(t * 5.1 + f) * .01 * k, tall = S.stalk * k * (1 + .15 * perk) * (1 - .65 * death);
+    proj(bx, by, h, u * S.len * k + .05 * k + death * .1 * k, (v * S.wid + f * .04) * k + sway, domeAt(lift, k, tilt, u, v) + tall, s, Q);
+    ctx.fillStyle = A.shellDark; ctx.beginPath(); ctx.ellipse(P.x, P.y, s * .045 * k, s * .03 * k, 0, 0, TAU); ctx.fill();
+    segment(ctx, P.x, P.y, Q.x, Q.y, s * .03 * k, s * .024 * k, A.stalk, A.outline, null, line);
+    const r = s * .062 * k; ctx.fillStyle = A.stalk; ctx.beginPath(); ctx.arc(Q.x, Q.y + r * .35, r * 1.05, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = A.eye; ctx.beginPath(); ctx.arc(Q.x, Q.y, r, 0, TAU); ctx.fill(); ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(Q.x - r * .35, Q.y - r * .38, r * .32, 0, TAU); ctx.fill(); }
+}
+// Captain Mushroom: a flying fish seen side-on (facing `ax`: -1 / 1), its long wing fins beating (`flap` 0 .. 1; folded along it while
+// it rides), a forked tail with a longer lower lobe, and a red spotted mushroom cap worn like a captain's hat (a dark peak, a gold
+// badge), tipped back. (x, y) its middle on screen, `size` its length in pixels.
+export function drawCaptainMushroom(ctx, x, y, ax, flap, size, alpha = 1, riding = false, t = 0) {
+  const L = size, H = size * .3, line = Math.max(1, L * .035), wing = riding ? .5 : -.75 + flap * 1.35, wag = riding ? Math.sin(t * 3) * .08 : Math.sin(t * 15) * .22;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); if (ax < 0) ctx.scale(-1, 1); if (!riding) ctx.rotate(-.08 + (flap - .5) * .06);
+  ctx.lineJoin = "round"; ctx.lineWidth = line; ctx.strokeStyle = A.fishDark;
+  const wingPath = (k) => { ctx.save(); ctx.translate(L * .14, -H * .05); ctx.rotate(wing * k); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-L * .25, -L * .3, -L * .8, -L * .2); ctx.quadraticCurveTo(-L * .55, -L * .02, -L * .62, L * .04); ctx.quadraticCurveTo(-L * .3, H * .35, 0, H * .25); ctx.closePath(); };
+  // the far wing, behind it
+  wingPath(1.12); ctx.fillStyle = A.wingFar; ctx.fill(); ctx.restore();
+  // the tail: forked, the lower lobe longer
+  ctx.save(); ctx.translate(-L * .4, 0); ctx.rotate(wag); ctx.fillStyle = A.fishDark; ctx.beginPath(); ctx.moveTo(0, -H * .14); ctx.lineTo(-L * .3, -H * .9); ctx.lineTo(-L * .2, 0); ctx.lineTo(-L * .36, H * 1.05); ctx.lineTo(0, H * .14); ctx.closePath(); ctx.fill(); ctx.restore();
+  // its body: a sleek torpedo, dark blue above and pale beneath, a pelvic fin and a little dorsal fin
+  ctx.fillStyle = A.fin; ctx.beginPath(); ctx.moveTo(-L * .05, H * .4); ctx.lineTo(-L * .28, H * (riding ? .75 : 1 + flap * .4)); ctx.lineTo(-L * .2, H * .35); ctx.fill();
+  ctx.fillStyle = A.fishDark; ctx.beginPath(); ctx.moveTo(-L * .02, -H * .55); ctx.lineTo(-L * .2, -H * .95); ctx.lineTo(-L * .25, -H * .45); ctx.fill();
+  ctx.fillStyle = A.fish; ctx.beginPath(); ctx.moveTo(L * .52, H * .05); ctx.bezierCurveTo(L * .38, -H * .7, -L * .1, -H * .72, -L * .43, -H * .14); ctx.lineTo(-L * .43, H * .14); ctx.bezierCurveTo(-L * .1, H * .7, L * .38, H * .62, L * .52, H * .05); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.fishLight; ctx.beginPath(); ctx.moveTo(L * .48, H * .12); ctx.lineTo(-L * .4, H * .06); ctx.bezierCurveTo(-L * .1, H * .58, L * .36, H * .52, L * .48, H * .12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.fishLight; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(L * (.12 - i * .13), -H * .02, H * .06, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = A.fishDark; ctx.lineWidth = Math.max(.8, line * .7); ctx.beginPath(); ctx.moveTo(L * .44, H * .14); ctx.lineTo(L * .34, H * .18); ctx.stroke(); // its mouth
+  ctx.beginPath(); ctx.arc(L * .22, 0, H * .5, -1.1, 1.1); ctx.stroke(); // its gill
+  // its eye
+  ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(L * .33, -H * .12, H * .22, 0, TAU); ctx.fill(); ctx.fillStyle = A.eye; ctx.beginPath(); ctx.arc(L * .35, -H * .1, H * .13, 0, TAU); ctx.fill(); ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(L * .33, -H * .15, H * .05, 0, TAU); ctx.fill();
+  // the near wing: long, pale, ribbed
+  wingPath(1); ctx.fillStyle = A.wing; ctx.fill(); ctx.strokeStyle = A.fishDark; ctx.lineWidth = line * .7; ctx.stroke(); ctx.strokeStyle = A.wingRib; ctx.lineWidth = Math.max(.6, line * .4);
+  for (let i = 1; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * .05); ctx.lineTo(-L * (.25 + i * .12), -L * (.24 - i * .045)); ctx.stroke(); } ctx.restore();
+  // the captain's mushroom hat: a red spotted cap with a pale brim, a dark peak and a gold badge, worn tipped back
+  ctx.save(); ctx.translate(L * .2, -H * .58); ctx.rotate(-.28); ctx.lineWidth = line; ctx.strokeStyle = A.capRim;
+  ctx.fillStyle = A.cap; ctx.beginPath(); ctx.ellipse(0, -H * .05, L * .25, H * .8, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.capSpot; for (const [u, v, r] of [[-.14, -.4, .05], [.02, -.7, .045], [.15, -.35, .04], [-.02, -.32, .03]]) { ctx.beginPath(); ctx.arc(L * u, H * v, L * r, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = A.shroomStem; ctx.beginPath(); ctx.ellipse(0, 0, L * .27, H * .16, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = A.eye; ctx.beginPath(); ctx.moveTo(L * .14, H * .02); ctx.quadraticCurveTo(L * .34, H * .02, L * .36, H * .2); ctx.quadraticCurveTo(L * .22, H * .16, L * .1, H * .12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.badge; ctx.beginPath(); ctx.arc(L * .02, -H * .22, H * .14, 0, TAU); ctx.fill(); ctx.fillStyle = A.capRim; ctx.beginPath(); ctx.arc(L * .02, -H * .22, H * .06, 0, TAU); ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
 // A Mushroom Guy (its own creature: e.kind "mushroomGuy"): a violet spotted cap on a pale stalk, two stubby legs, two dot eyes.
@@ -103,69 +238,64 @@ export function drawMushroomGuy(ctx, e, s, now, ox = 0, oy = 0, presentation = n
 }
 
 // ---------------------------------------------------------------- the crab, in the world
-// How far each claw reaches (tiles past its rest) for a pose, and how high it is raised.
-function clawReach(e, side) {
-  const p = e.crabPose, mine = side === (e.crabSide || 1);
-  if (p === "pincerWind") return mine ? [-.1, .7] : [0, .2];
-  if (p === "pincer") return mine ? [CRAB.pincer.reach * .9, .1] : [0, .25];
-  if (p === "grabWind") return mine ? [-.15, .9] : [0, .2];
-  if (p === "grabReach") return mine ? [CRAB.grabOne.reach * .85, .3] : [0, .2];
-  if (p === "grabHold" || p === "grabToss") return mine ? [CRAB.grabOne.reach * .5, 1] : [0, .25];
-  if (p === "grab2Wind") return [.1, .9];
-  if (p === "grab2Hold") return [CRAB.grabTwo.reach * .55, 1];
-  if (p === "grab2Slam") return [CRAB.grabTwo.reach * .55, 1 - (Number(e.crabSlam) || 0)];
-  if (p === "grappleWind" || p === "grapple") return [.25, .8];
-  if (p === "pull") return [.35, .55];
-  if (p === "spoutWind" || p === "spout") return [-.05, .45];
-  return [0, Math.max(0, Number(e.crabClaw) || 0) * .5];
-}
+// Which side of its body is nearer the camera (lower on screen): a part whose screen offset from its middle is below it is drawn after the
+// shell, the rest before (legs come out from under the rim; claws in front when it faces the camera).
+const nearer = (h, along, across) => h.y * along + h.x * across > .02;
 export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   if (e.kind === "mushroomGuy") return drawMushroomGuy(ctx, e, s, now, ox, oy, presentation);
   const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), dead = !!e.dead, k = Math.max(.6, Number(e.scale) || 1.25), S = CRAB_SHAPE, h = crabHeading(e), t = reduce ? 0 : now / 1000;
-  const walk = Number(e.crabWalk) || 0, rear = e.crabPose === "spoutWind" || e.crabPose === "spout" ? s * .12 * k : 0, lift = S.lift * k * s + rear, open = Math.max(0, Math.min(1, Number(e.crabOpen) || 0)), stun = Math.max(0, Math.min(1, Number(e.poiseBreak) || 0));
-  const E = { x: e.x + ox, y: e.y + oy, crabWalk: walk, crabHeading: h, scale: e.scale };
-  ctx.save(); if (dead) ctx.globalAlpha *= .75;
-  if (stun > 0 && !reduce && !dead) { const cx = (E.x + .5) * s, cy = (E.y + .7) * s; ctx.translate(cx, cy); ctx.rotate(Math.sin(t * 7) * .05 * stun); ctx.translate(-cx, -cy); }
-  // its shadow
-  at(E, h, 0, 0, s, P); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(P.x, P.y, S.w * 1.25 * k * s, S.w * .7 * k * s * S.squash, 0, 0, TAU); ctx.fill();
-  // the far legs (the side away from the camera: the one whose feet sit higher on screen) first, then the claw on that side
-  const farSide = h.x >= 0 ? -1 : 1, near = -farSide, back = h.y < 0; // facing up the screen, the claws go behind the shell
-  for (let i = 0; i < CRAB.body.feet; i++) drawLeg(ctx, E, h, farSide, i, s, k, lift, walk, dead);
-  const [fe, fr] = clawReach(e, farSide), [ne, nr] = clawReach(e, near);
-  if (back) { drawClaw(ctx, E, h, farSide, s, k, lift, fe, fr, open, 0); drawClaw(ctx, E, h, near, s, k, lift, ne, nr, open, 0); }
-  // its eye stalks behind the shell when it faces away
-  const eyes = () => { for (const f of [-1, 1]) { at(E, h, S.h * .82 * k, f * .16 * k, s, P); P.y -= lift; const tx = P.x + f * s * .03, ty = P.y - S.stalk * k * s * (dead ? .3 : 1) + (reduce ? 0 : Math.sin(t * 3 + f) * s * .015);
-    ctx.strokeStyle = A.stalk; ctx.lineWidth = Math.max(1.5, s * .05 * k); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(tx, ty); ctx.stroke();
-    ctx.fillStyle = A.eye; ctx.beginPath(); ctx.arc(tx, ty, s * .065 * k, 0, TAU); ctx.fill(); ctx.fillStyle = A.eyeGlint; ctx.beginPath(); ctx.arc(tx - s * .02, ty - s * .022, s * .02 * k, 0, TAU); ctx.fill(); } };
-  if (back) eyes();
-  // the shell: a wide, low dome, lighter on top, its rim serrated; the belly peeks under its front
-  at(E, h, 0, 0, s, P); const cx = P.x, cy = P.y - lift, W = S.w * k * s, Hh = S.h * k * s * 1.1;
-  ctx.fillStyle = A.belly; ctx.beginPath(); ctx.ellipse(cx, cy + s * .1 * k, W * .9, Hh * .62, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.shellDark; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1.5, s * .035);
-  ctx.beginPath(); for (let i = 0; i <= S.spots * 2; i++) { const a = i / (S.spots * 2) * TAU, r = i % 2 ? 1 : 1.06, ux = Math.cos(a) * W * r, uy = Math.sin(a) * Hh * .8 * r, X = cx + ux, Y = cy + uy; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = A.shell; ctx.beginPath(); ctx.ellipse(cx, cy - s * .04 * k, W * .92, Hh * .7, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.shellLight; ctx.beginPath(); ctx.ellipse(cx - W * .15, cy - Hh * .3, W * .5, Hh * .28, -.2, 0, TAU); ctx.fill();
-  drawGarden(ctx, cx, cy - s * .06 * k, W * .5, Hh * .45, s, k);
-  if (!back) { eyes(); }
-  // the near legs and the claws in front
-  for (let i = 0; i < CRAB.body.feet; i++) drawLeg(ctx, E, h, near, i, s, k, lift, walk, dead);
-  if (!back) { drawClaw(ctx, E, h, farSide, s, k, lift, fe, fr, open, 0); drawClaw(ctx, E, h, near, s, k, lift, ne, nr, open, 0); }
-  // the mouth's water when it spouts
-  if (e.crabPose === "spoutWind" && !reduce) { at(E, h, S.h * .9 * k, 0, s, P); ctx.fillStyle = A.waterLight; for (let i = 0; i < 4; i++) { ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(P.x + Math.sin(t * 13 + i) * s * .06, P.y - lift + s * .05 - ((t * 2 + i * .25) % 1) * s * .15, s * .035, 0, TAU); ctx.fill(); } ctx.globalAlpha = dead ? .75 : 1; }
-  if (e.hitFlash > 0 && !dead) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2); ctx.fillStyle = "#fff6ea"; ctx.beginPath(); ctx.ellipse(cx, cy, W, Hh * .8, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
+  const q = settle(e, now, reduce, dead), death = q[13], walking = q[14], walk = Number(e.crabWalk) || 0, bx = e.x + ox, by = e.y + oy, stun = Math.max(0, Math.min(1, Number(e.poiseBreak) || 0));
+  const bob = reduce ? 0 : Math.sin(walk * CRAB.body.gait * 2) * S.bob * k * walking + Math.sin(t * 1.7) * .006 * k, lift = S.lift * k * (1 - .5 * death) + bob + q[12] * .06 * k, tilt = q[12] * .3 - death * .1;
+  const line = Math.max(1.2, s * .028), p = e.crabPose, perk = p === "pincerWind" || p === "grabWind" || p === "grab2Wind" || p === "railWind" || p === "slamWind" || p === "spoutWind" ? 1 : 0;
+  ctx.save(); if (dead) ctx.globalAlpha *= 1 - .3 * death;
+  if (stun > 0 && !reduce && !dead) { const cx = (bx + .5) * s, cy = (by + .7) * s; ctx.translate(cx, cy); ctx.rotate(Math.sin(t * 7) * .05 * stun); ctx.translate(-cx, -cy); }
+  // its shadow, along its body
+  ctx.fillStyle = "rgba(0,0,0,.26)"; ctx.beginPath(); ctx.ellipse((bx + .5) * s, (by + .72) * s, S.len * k * s * 1.35, S.wid * k * s * 1.3, Math.atan2(h.y, h.x), 0, TAU); ctx.fill();
+  // behind the shell: the far legs and claws (and its eyes, facing away)
+  const away = h.y < -.25, B = CRAB.body;
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (!nearer(h, (i - (B.feet - 1) / 2) * S.len * k * .55, side * S.wid * k)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, true);
+  for (let side = -1; side <= 1; side += 2) if (!nearer(h, S.len * k, side * S.wid * k * .9)) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7);
+  if (away) drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk);
+  // the shell: its lower edge (its thickness), the rim, the dome rising in lighter layers, the rim's edge, its grooves
+  rimPath(ctx, bx, by, h, k, 1, lift - S.rimDrop * k, tilt, s); ctx.fillStyle = A.shellDark; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.stroke();
+  if (!away) { proj(bx, by, h, S.len * k * .92, 0, lift - S.rimDrop * k * .5, s, P); ctx.fillStyle = A.belly; ctx.beginPath(); ctx.ellipse(P.x, P.y, s * .12 * k, s * .05 * k, Math.atan2(h.x, -h.y), 0, TAU); ctx.fill(); } // its mouthparts under the front
+  rimPath(ctx, bx, by, h, k, 1, lift, tilt, s); ctx.fillStyle = A.shell; ctx.fill(); ctx.stroke();
+  for (const [sc, col] of DOME) { const up = lift + S.dome * k * (1 - sc * sc), lean = (1 - sc) * s * k; rimPath(ctx, bx, by, h, k, sc, up, tilt, s, -lean * .07, -lean * .05); ctx.fillStyle = A[col]; ctx.fill(); }
+  rimPath(ctx, bx, by, h, k, .94, lift + S.dome * k * .1, tilt, s); ctx.strokeStyle = A.shellDark; ctx.globalAlpha *= .45; ctx.lineWidth = Math.max(1, s * .014); ctx.stroke(); ctx.globalAlpha /= .45;
+  ctx.strokeStyle = A.shellDark; ctx.lineWidth = Math.max(1, s * .016); ctx.globalAlpha *= .5;
+  for (const f of [-1, 1]) { ctx.beginPath(); for (let i = 0; i <= 4; i++) { const u = .3 - i * .17, v = f * (.3 + .06 * Math.sin(i * 1.4)); proj(bx, by, h, u * S.len * k, v * S.wid * k, domeAt(lift, k, tilt, u, v), s, P); if (i) ctx.lineTo(P.x, P.y); else ctx.moveTo(P.x, P.y); } ctx.stroke(); }
+  ctx.beginPath(); for (let i = 0; i <= 4; i++) { const v = -.3 + i * .15, u = .02; proj(bx, by, h, u * S.len * k, v * S.wid * k, domeAt(lift, k, tilt, u, v), s, P); if (i) ctx.lineTo(P.x, P.y); else ctx.moveTo(P.x, P.y); } ctx.stroke(); ctx.globalAlpha /= .5;
+  drawGarden(ctx, bx, by, h, k, lift, tilt, s);
+  if (!away) drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk);
+  // in front of the shell: the near legs and claws
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (nearer(h, (i - (B.feet - 1) / 2) * S.len * k * .55, side * S.wid * k)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, false);
+  for (let side = -1; side <= 1; side += 2) if (nearer(h, S.len * k, side * S.wid * k * .9)) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7);
+  // the mouth's water as it rears to spout
+  if (p === "spoutWind" && !reduce) { proj(bx, by, h, S.len * k, 0, lift, s, P); ctx.fillStyle = A.waterLight; ctx.globalAlpha *= .7; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(P.x + Math.sin(t * 13 + i) * s * .06, P.y + s * .03 - ((t * 2 + i * .2) % 1) * s * .16, s * .032, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .7; }
+  if (e.hitFlash > 0 && !dead) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2); ctx.fillStyle = "#fff6ea"; rimPath(ctx, bx, by, h, k, 1, lift + S.dome * k * .3, tilt, s); ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
   ctx.restore();
-  drawFish(ctx, e, s, now, ox, oy, reduce, lift);
+  drawFish(ctx, e, s, now, ox, oy, reduce, lift, k, tilt);
   return true;
 }
-// Captain Mushroom where land-crab.ts keeps it (e.crabFx.fish): on the crab's back, or aloft; fleeing, it fades as it goes.
-function drawFish(ctx, e, s, now, ox, oy, reduce, lift) {
+// Captain Mushroom where land-crab.ts keeps it (e.crabFx.fish): sat on the dome, or aloft on its hops and flights; fleeing, it fades.
+function drawFish(ctx, e, s, now, ox, oy, reduce, lift, k, tilt) {
   const f = e.crabFx?.fish; if (!f || f.mode === "gone") return;
-  const t = reduce ? 0 : now / 1000, riding = f.mode === "ride", x = (f.x + ox + .5) * s, gy = (f.y + oy + .72) * s, size = s * .42 * Math.max(.8, Number(e.scale) || 1);
-  const y = riding ? gy - lift - s * .38 : gy - f.z * s, flap = riding ? .1 : (Math.sin(t * 16) + 1) / 2, alpha = f.mode === "flee" ? Math.max(0, 1 - f.t / CRAB.fish.flee) : 1;
-  if (!riding) { ctx.save(); ctx.globalAlpha = .22 * alpha; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, gy, size * .4, size * .12, 0, 0, TAU); ctx.fill(); ctx.restore(); }
-  drawCaptainMushroom(ctx, x, y + (riding && !reduce ? Math.sin(t * 2.5) * s * .015 : 0), f.ax >= 0 ? 1 : -1, flap, size, alpha);
+  const t = reduce ? 0 : now / 1000, riding = f.mode === "ride", x = (f.x + ox + .5) * s, gy = (f.y + oy + .72) * s, size = s * CRAB_SHAPE.fish * Math.max(.8, Number(e.scale) || 1);
+  const up = riding ? domeAt(lift, k, tilt, -.22 / CRAB_SHAPE.len, 0) + .12 * k : Math.max(0, f.z) + (f.mode === "hop" || f.mode === "land" ? lift * .5 : 0);
+  const flap = riding ? 0 : reduce ? .5 : (Math.sin(t * 17) + 1) / 2, alpha = f.mode === "flee" ? Math.max(0, 1 - f.t / CRAB.fish.flee) : 1;
+  if (!riding) { ctx.save(); ctx.globalAlpha = .22 * alpha * Math.max(.3, 1 - f.z / 4); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, gy, size * .38, size * .11, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  const sx = Math.abs(f.ax) > .15 ? f.ax : (crabHeading(e).x || 1);
+  drawCaptainMushroom(ctx, x, gy - up * s + (riding && !reduce ? Math.sin(t * 2.5) * s * .012 : 0), sx >= 0 ? 1 : -1, flap, size, alpha, riding, t);
 }
-
+// How high the Wayfarer is drawn while a crab holds her (tiles): up in its claw (eased with its art), swung down in a slam, flung on a
+// toss (land-crab.ts e.crabTossZ). renderer.ts adds it to her own lift, so her own sprite is what hangs in the claw.
+export function crabHeldLift(g) {
+  const p = g?.player; if (!p || p.heldBy == null || !Array.isArray(g.enemies)) return 0;
+  let e = null; for (const q of g.enemies) if (q.id === p.heldBy) { e = q; break; }
+  if (!e || e.kind !== CRAB_KIND || !e.crabHolding || e.dead) return 0;
+  const q = EASE.get(e), k = Math.max(.6, Number(e.scale) || 1.25), mine = (e.crabSide || 1) < 0 ? 2 : 7, raise = q ? (e.crabPose?.startsWith("grab2") ? (q[3] + q[8]) / 2 : q[mine + 1]) : 1;
+  return Math.max(0, CRAB_SHAPE.lift * k + (.02 + raise * .48) * k - .35) + Math.max(0, Number(e.crabTossZ) || 0);
+}
 // ---------------------------------------------------------------- its ground
 // The grapple's marks and cables, the spore mushrooms and clouds, the eruptions, the jet and its spout, stab marks, bursts. `capture`:
 // Close View's floor (only what lies on the ground: marks, clouds' footprints, stabs).
@@ -185,7 +315,19 @@ export function drawCrabGround(ctx, e, s, now = 0, { quiet = false, capture = fa
     if (q.set || q.hx !== e.x || q.hy !== e.y) { ctx.strokeStyle = A.cable; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + hx) / 2, (ey + hy) / 2 + (q.live ? 0 : s * .2), hx, hy); ctx.stroke();
       if (q.live) { ctx.strokeStyle = A.spark; ctx.lineWidth = Math.max(1, s * .03); ctx.globalAlpha = .6 + .4 * pulse; ctx.beginPath(); const n = 9; for (let i = 0; i <= n; i++) { const u = i / n, j = i && i < n ? Math.sin(t * 50 + i * 2.3) * s * .1 : 0, X = ex + (hx - ex) * u, Y = ey + (hy - ey) * u + j; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke(); ctx.globalAlpha = 1; }
       // the pincer itself, bitten into the ground
-      ctx.fillStyle = A.claw; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); ctx.ellipse(hx, hy, s * .16, s * .11, 0, 0, TAU); ctx.fill(); ctx.stroke(); } }
+      groundChela(ctx, ex, ey, hx, hy, s, !q.set); } }
+  // the Pincer Rail: marked from the wind-up (pincer A to its start point to pincer B); live, a glowing electrified cable; the end it
+  // rides to is marked (its ring and its bolt lanes), strongly while it waits there; its pincers bitten in at the ends
+  const Rl = F.rail; if (Rl?.on) drawRail(ctx, e, Rl, s, t, now, capture, ring);
+  for (const b of F.bolts || []) { if (!b.on || capture) continue; const k = b.t / (b.life || 1); drawBolt(ctx, gx(b.x), gy(b.y) - s * .2, b.a, b.len * s * (.6 + .4 * Math.min(1, k * 3)), s, now, 1 - k, b.a * 7); }
+  // the Ground Slam: its rings marked (and the reach of their shockwaves, dashed), then the wave running out from each
+  for (const q of F.slams || []) { if (!q.on) continue; const x = gx(q.x), y = gy(q.y);
+    if (!q.down) { ring(x, y, q.r * s, pulse, false); ctx.strokeStyle = D.edge; ctx.lineWidth = 1.5; ctx.setLineDash([s * .14, s * .12]); ctx.beginPath(); ctx.ellipse(x, y, CRAB.slam.wave.r * s, CRAB.slam.wave.r * s * .6, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); continue; }
+    const k = q.front / CRAB.slam.wave.r, r = q.front * s, al = Math.max(0, 1 - k);
+    ctx.globalAlpha = al; ctx.strokeStyle = A.earthLight; ctx.lineWidth = Math.max(2, CRAB.slam.wave.width * s * 1.2); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = D.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, r + CRAB.slam.wave.width * s * .6, (r + CRAB.slam.wave.width * s * .6) * .6, 0, 0, TAU); ctx.stroke();
+    if (!capture) { ctx.strokeStyle = A.earth; ctx.lineWidth = Math.max(1.5, s * .04); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + q.seq, l = Math.min(1, k * 3) * q.r * s * 1.3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l * .5, y + Math.sin(a) * l * .3 + s * .03); ctx.lineTo(x + Math.cos(a + .2) * l, y + Math.sin(a + .2) * l * .6); ctx.stroke(); } }
+    ctx.globalAlpha = 1; }
   // the spout's column marked once its jet is under way, and the jet itself
   const sp = e.pack?.attack === "crabSpout" ? e.pack : null;
   if (sp && sp.phase === "active" && sp.data?.left > 0 && !capture) { const a = sp.data.aim, L = sp.data.len, w = CRAB.spout.width * s, x0 = ex, y0 = ey - s * .1, x1 = gx(e.x + a.x * L), y1 = gy(e.y + a.y * L) - s * .15;
@@ -220,6 +362,44 @@ export function drawCrabGround(ctx, e, s, now = 0, { quiet = false, capture = fa
     ctx.strokeStyle = A.knife; ctx.lineWidth = Math.max(2, s * .07 * (1 - k)); ctx.beginPath(); ctx.ellipse(x, y - s * .2, r, r * .55, 0, 0, TAU); ctx.stroke(); }
   ctx.restore(); return true;
 }
+// A pincer shot out on its cable (the grapple's, the rail's): its chela, bitten into the ground (or flying), pointing away from the crab.
+function groundChela(ctx, fx, fy, x, y, s, flying) {
+  const a = Math.atan2(y - fy, x - fx); ctx.save(); if (!flying) { ctx.fillStyle = "rgba(60,40,20,.45)"; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * s * .12, y + s * .06, s * .2, s * .09, 0, 0, TAU); ctx.fill(); }
+  drawChela(ctx, x - Math.cos(a) * s * .18, y - Math.sin(a) * s * .18 - (flying ? s * .1 : 0), a, s * .22, s * .13, s * .2, flying ? .7 : .1, Math.max(1, s * .02)); ctx.restore();
+}
+// A lightning bolt from (x, y) along angle `a`, `len` pixels: a jagged line (its kinks from the time and `seed`: no Math.random), glowing.
+function drawBolt(ctx, x, y, a, len, s, now, alpha, seed) {
+  if (!(alpha > 0)) return; const c = Math.cos(a), sn = Math.sin(a), n = 7, j = Math.floor(now / 60);
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [w, col] of [[Math.max(3, s * .12), A.glow + ".35)"], [Math.max(1.5, s * .045), A.bolt]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y);
+    for (let i = 1; i <= n; i++) { const u = i / n, off = i < n ? Math.sin(seed * 3.1 + i * 2.7 + j * 1.9) * s * .16 : 0; ctx.lineTo(x + c * len * u - sn * off, y + (sn * len * u + c * off) * .6); } ctx.stroke(); }
+  ctx.restore();
+}
+// The Pincer Rail on the ground (land-crab.ts e.crabFx.rail).
+function drawRail(ctx, e, Rl, s, t, now, capture, ring) {
+  const gx = (x) => (x + .5) * s, gy = (y) => (y + .72) * s, R = CRAB.rail, sx = gx(Rl.sx), sy = gy(Rl.sy), ax = gx(Rl.ax), ay = gy(Rl.ay), bx = gx(Rl.bx), by = gy(Rl.by), band = (R.cable.r + .2) * s;
+  const lane = (x0, y0, x1, y1, dashed) => { const dx = x1 - x0, dy = y1 - y0, m = Math.hypot(dx, dy) || 1, px = -dy / m * band, py = dx / m * band; ctx.fillStyle = D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = 2; if (dashed) ctx.setLineDash([s * .18, s * .1]);
+    ctx.beginPath(); ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(x1 + px, y1 + py); ctx.lineTo(x1 - px, y1 - py); ctx.lineTo(x0 - px, y0 - py); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); };
+  const marked = Rl.stage === "mark", live = Rl.live;
+  if (marked || live) { lane(ax, ay, sx, sy, marked); if (Rl.two) lane(sx, sy, bx, by, marked); ctx.fillStyle = D.fillStrong; ctx.beginPath(); ctx.ellipse(sx, sy, band, band * .6, 0, 0, TAU); ctx.fill(); }
+  // the end it rides to (or will first): its burst ring and its bolt lanes, filling as it waits there
+  if (marked || Rl.stage === "ride" || Rl.stage === "fuse" || Rl.stage === "charge" || Rl.stage === "shoot") { railAt(Rl, Rl.goal, RQ); const x = gx(RQ.x), y = gy(RQ.y), En = R.end, fuse = Rl.stage === "fuse" ? Math.min(1, Rl.k / En.fuse) : null;
+    ring(x, y, En.r * s, fuse, fuse != null);
+    ctx.strokeStyle = D.edge; ctx.lineWidth = fuse != null ? 2 : 1.2; ctx.fillStyle = fuse != null ? D.fillStrong : D.fill;
+    for (let i = 0; i < En.bolts; i++) { const a = Rl.boltA + i / En.bolts * TAU, c = Math.cos(a), sn = Math.sin(a), w = En.boltWidth * s, L = En.boltLen * s;
+      ctx.beginPath(); ctx.moveTo(x - sn * w, y + c * w * .6); ctx.lineTo(x + c * L - sn * w, y + (sn * L + c * w) * .6); ctx.lineTo(x + c * L + sn * w, y + (sn * L - c * w) * .6); ctx.lineTo(x + sn * w, y - c * w * .6); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+  if (capture) return;
+  // the cable: dark, then (live) glowing and crackling
+  const head = Rl.stage === "shoot" || Rl.stage === "reel", hax = gx(Rl.hax), hay = gy(Rl.hay), hbx = gx(Rl.hbx), hby = gy(Rl.hby), ex = gx(e.x), ey = gy(e.y) - s * .25;
+  const cable = (x0, y0, x1, y1) => { ctx.strokeStyle = A.cable; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    if (!live) return; ctx.strokeStyle = A.glow + (.35 + .25 * Math.sin(now / 70)).toFixed(3) + ")"; ctx.lineWidth = Math.max(4, s * .16); ctx.stroke();
+    ctx.strokeStyle = A.spark; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); const n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / (s * .35))), j = Math.floor(now / 50);
+    for (let i = 0; i <= n; i++) { const u = i / n, off = i && i < n ? Math.sin(i * 2.3 + j * 1.7) * s * .09 : 0, X = x0 + (x1 - x0) * u, Y = y0 + (y1 - y0) * u + off; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke(); };
+  if (head) { cable(ex, ey, hax, hay); if (Rl.two) cable(ex, ey, hbx, hby); }
+  else if (!marked) { cable(ax, ay, sx, sy); if (Rl.two) cable(sx, sy, bx, by); }
+  if (!marked) { groundChela(ctx, head ? ex : sx, head ? ey : sy, head ? hax : ax, head ? hay : ay, s, head); if (Rl.two) groundChela(ctx, head ? ex : sx, head ? ey : sy, head ? hbx : bx, head ? hby : by, s, head); }
+}
+const RQ = { x: 0, y: 0 };
 // A spore mushroom: a fat ochre cap speckled with spores on a short stem; `shake` 1 while it is about to puff.
 function drawSporeShroom(ctx, x, y, s, shake, alpha) {
   ctx.save(); ctx.globalAlpha *= alpha; const r = s * .28;
