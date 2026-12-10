@@ -767,7 +767,63 @@ function annexCoffinModel() {
   return [part(faces, 0, 0, 0, 1, 1, 1, M.shell), part(lining, 0, 0, 0, 1, 1, 1, M.lining), part(lidFaces, 0, 0, 0, 1, 1, 1, M.lid), part(light, 0, 0, 0, 1, 1, 1, M.light)];
 }
 const annexCoffin = annexCoffinModel();
-export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin});
+// The necropolis gate (treasure-annex-render.ts ANNEX_NECRO; Tim, 2026-12-10: "a gate to a tomb... a necropolis"): a stone tomb
+// portal standing proud of the wall it is set in, facing the way in along +x (the wall's face at x = `face`). Its portal: jambs on
+// plinths under capitals, a massive lintel with bones inlaid either side of a keystone, a cornice and a stepped pediment carrying
+// a small Watcher's sigil, and a skull in a niche on each jamb. Its slab, a separate model so it can grind down into the floor
+// (close-view.ts lowers it by its record's `lift`): solid stone filling the opening, the great sigil carved in it, its cells
+// faint (`faint`, a dim colour lit from within: the part's `lit` flag) or, once the lamps are lit, bright (`light`).
+// Each under the model budget (ANNEX_NECRO_MODEL).
+export const ANNEX_NECRO_MODEL = Object.freeze({ face: .5, open: .3, high: 1.3, jamb: .2, depth: .2, reveal: .22, lintel: .3, over: .1, pediment: .4,
+  stone: 0x38333f, face2: 0x4a4453, edge: 0x5d566a, dark: 0x050407, bone: 0xd6ccb4, slab: 0x2b2632, slabEdge: 0x3f3849,
+  faint: 0x523c7e, light: 0xc58cff, cell: .05, smallCell: .026, niche: .62 });
+const necroSigil = (x, zc, c) => { const out = []; for (const [dy, a, b] of SIGIL_RUNS) out.push([[x, -(a - .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy + .5) * c]], [[x, -(a - .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy + .5) * c], [x, -(a - .5) * c, zc - (dy + .5) * c]]); return out; };
+const necroQuad = (x, y0, z0, y1, z1) => [[[x, y0, z0], [x, y1, z0], [x, y1, z1]], [[x, y0, z0], [x, y1, z1], [x, y0, z1]]];
+function annexNecroGateModel() {
+  const M = ANNEX_NECRO_MODEL, F = M.face, a = M.open, H = M.high, J = M.jamb, front = F + M.depth, cx = F + (M.depth - M.reveal) * .5, hx = (M.depth + M.reveal) * .5, jy = a + J * .5, top = H + M.lintel, lw = a + J + M.over;
+  const parts = [];
+  for (const k of [-1, 1]) { parts.push(block(cx, k * jy, H * .5, hx, J * .5, H * .5, M.stone), block(F + .02, k * jy, .06, M.depth * .5 + .04, J * .5 + .03, .06, M.edge), block(F + .02, k * jy, H - .02, M.depth * .5 + .03, J * .5 + .02, .04, M.edge)); }
+  parts.push(block(F + .01, 0, H + M.lintel * .5, M.depth * .5 + .02, lw, M.lintel * .5, M.stone), block(F + .02, 0, top + .03, M.depth * .5 + .04, lw + .04, .03, M.edge));
+  parts.push(block(F, 0, top + .06 + M.pediment * .5, M.depth * .5, a + .14, M.pediment * .5, M.stone), block(F + .01, 0, top + .09 + M.pediment, M.depth * .5 + .02, a + .02, .03, M.edge));
+  const fx = front + .012, dark = [], bone = [], skull = [], faint = necroSigil(F + M.depth * .5 + .006, top + .06 + M.pediment * .52, M.smallCell);
+  for (const k of [-1, 1]) { const z = H * M.niche, y = k * jy; dark.push(...necroQuad(fx, y - .06, z - .1, y + .06, z + .1));
+    skull.push(part(ellipsoid(6, 1), fx + .02, y, z + .01, .03, .045, .05, M.bone), block(fx + .015, y, z - .045, .012, .028, .02, M.bone));
+    for (const s of [-1, 1]) { const b0 = k * (a * .7), b1 = k * (a * .7 + .16), zc = H + M.lintel * .5; bone.push(...necroQuad(F + M.depth * .5 + .036, Math.min(b0, b1), zc + s * .04 - .012, Math.max(b0, b1), zc + s * .04 + .012)); } }
+  parts.push(block(F + .02, 0, H + M.lintel * .5, M.depth * .5 + .02, .08, M.lintel * .5 + .02, M.face2));
+  return [...parts, part(dark, 0, 0, 0, 1, 1, 1, M.dark), ...skull, part(bone, 0, 0, 0, 1, 1, 1, M.bone), { ...part(faint, 0, 0, 0, 1, 1, 1, M.faint), lit: true }];
+}
+function annexNecroSlabModel(lit) {
+  const M = ANNEX_NECRO_MODEL, F = M.face, a = M.open - .004, H = M.high, x = F + .05, fx = F + .101;
+  const border = [...necroQuad(fx, -a * .84, .08, a * .84, .11), ...necroQuad(fx, -a * .84, H - .11, a * .84, H - .08), ...necroQuad(fx, -a * .84, .08, -a * .78, H - .08), ...necroQuad(fx, a * .78, .08, a * .84, H - .08)];
+  return [block(x, 0, H * .5, .05, a, H * .5, M.slab), part(border, 0, 0, 0, 1, 1, 1, M.slabEdge), { ...part(necroSigil(fx + .002, H * .56, M.cell), 0, 0, 0, 1, 1, 1, lit ? M.light : M.faint), lit: true }];
+}
+const annexNecroGate = annexNecroGateModel(), annexNecroSlab = annexNecroSlabModel(false), annexNecroSlabLit = annexNecroSlabModel(true);
+// The eye wall (treasure-annex-state.ts EYE_WALL; treasure-annex-render.ts ANNEX_EYE): the Watcher's eye alone, as the Standard
+// View draws it (treasure-annex-render.ts eyeGlyph, from the sigil's ring, eye, pupil and orbit: watcher.ts SIGIL_CELLS `part`s,
+// never the lid above or the tools below): the ring, the orbit's slash and its end, the eye's two lids and the pupil, as thin strips
+// and small discs laid just proud of the wall's face (x = `face` + `proud`, facing the way in along +x), `radius` its scale, its
+// middle `high` up the wall, the lines `line` wide. A drawing, not grid cells, so it reads as the eye at a glance. Softly lit from
+// within while it stands (`soft`, the sigil's violet, steady; close-view.ts gives it a dim light on the stone round it), bright
+// (`light`) for the flare as it opens. Under the model budget (ANNEX_EYE_MODEL).
+export const ANNEX_EYE_MODEL = Object.freeze({ face: .5, proud: .006, radius: .17, high: .8, line: .024, soft: 0x9a7cd8, light: 0xe2ccff, parts: Object.freeze(['ring', 'eye', 'pupil', 'orbit']) });
+function annexEyeWallModel(lit) {
+  const M = ANNEX_EYE_MODEL, x = M.face + M.proud, R = M.radius, out = [];
+  const P = (u, v) => [x, -u * R, M.high - v * R]; // the glyph's (u right, v down, in R) on the wall: right is -y, up is +z
+  const tri = (a, b, c) => { const cr = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]); out.push(cr >= 0 ? [a, b, c] : [a, c, b]); }; // wound as necroQuad's
+  const strip = (pts) => { const h = M.line / R / 2; for (let i = 0; i + 1 < pts.length; i++) { const [u0, v0] = pts[i], [u1, v1] = pts[i + 1], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L * h, nv = (u1 - u0) / L * h;
+    const a = P(u0 + nu, v0 + nv), b = P(u1 + nu, v1 + nv), c = P(u1 - nu, v1 - nv), d = P(u0 - nu, v0 - nv); tri(a, b, c); tri(a, c, d); } };
+  const disc = (u, v, r, n = 8) => { for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; tri(P(u, v), P(u + Math.cos(a0) * r, v + Math.sin(a0) * r), P(u + Math.cos(a1) * r, v + Math.sin(a1) * r)); } };
+  const arc = (rx, ry, rot, a0, a1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; pts.push([ex * Math.cos(rot) - ey * Math.sin(rot), ex * Math.sin(rot) + ey * Math.cos(rot)]); } return pts; };
+  const quad = (u0, v0, cu, cv, u1, v1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const t = k / n, s = 1 - t; pts.push([s * s * u0 + 2 * s * t * cu + t * t * u1, s * s * v0 + 2 * s * t * cv + t * t * v1]); } return pts; };
+  strip(arc(.72, .72, 0, 0, Math.PI * 2, 20)); // the ring
+  strip(arc(1.2, .34, -.42, Math.PI * 1.05, Math.PI * 2.02, 12)); // the orbit's slash
+  disc(-Math.cos(-.42) * 1.2, -Math.sin(-.42) * 1.2 * .9, .12, 6); // its end
+  strip(quad(-.48, 0, 0, -.42, .48, 0, 6)); strip(quad(-.48, 0, 0, .42, .48, 0, 6)); // the eye's lids
+  disc(0, 0, .15, 8); // the pupil
+  return [{ ...part(out, 0, 0, 0, 1, 1, 1, lit ? M.light : M.soft), lit: true }];
+}
+const annexEyeWall = annexEyeWallModel(false), annexEyeWallLit = annexEyeWallModel(true);
+export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin,annexNecroGate,annexNecroGateLit:annexNecroGate,annexNecroSlab,annexNecroSlabLit,annexEyeWall,annexEyeWallLit});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
 // Split only the empowered left sleeve at its midpoint: twelve extra triangles
