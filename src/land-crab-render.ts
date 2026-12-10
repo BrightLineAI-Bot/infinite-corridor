@@ -24,12 +24,13 @@ export const CRAB_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStr
 const D = CRAB_DANGER;
 // The drawn shape (presentation only), in tiles × its scale. The shell: `len` half its length (front to back), `wid` half its width,
 // its dome `dome` above its rim, the rim `lift` off the ground and `rimDrop` thick (its lower edge); its outline is CRAB_OUTLINE below. A leg:
-// its hip `hip` of the way out under the rim, its knee `knee` above the rim `kneeAt` of the way to its foot, its ankle `ankleUp` up
+// its hip `hip` of the way out under the rim, its knee `knee` above its hip `kneeAt` of the way to its foot (Tim's review 5: a little
+// above the hip, never sticking up over the back: planted), its ankle `ankleUp` up
 // `ankleAt` of the way; a swinging foot lifts `swing`; the body bobs `bob` as it walks. A claw: its shoulder, elbow and wrist [along,
 // across] (+ its reach and raise), its palm [length, half-width], its fingers `finger` long. Eye stalks `stalk` tall at `stalkAt`.
 // The claws and the body ease toward each pose at `smooth` a second (`snap` for a strike, a slam or a toss: still a swing, never a jump).
 export const CRAB_SHAPE = Object.freeze({ len: .5, wid: .8, dome: .24, lift: .36, rimDrop: .06,
-  hip: .78, knee: .13, kneeAt: .45, ankleAt: .82, ankleUp: .15, swing: .15, bob: .025,
+  hip: .78, knee: .07, kneeAt: .42, ankleAt: .82, ankleUp: .11, swing: .15, bob: .025,
   shoulder: Object.freeze([.5, .3]), elbow: Object.freeze([1.2, .6]), wrist: Object.freeze([1.25, .46]), palm: Object.freeze([.38, .17]), finger: .3, stalk: .3, stalkAt: Object.freeze([.62, .14]),
   smooth: 11, snap: 26, fish: .5, spots: 11 });
 // Its barbs in this view (Tim's review 4): spines `merus` of the way along each thigh, one `shin` along the shin, `len` long (tiles × its
@@ -111,8 +112,8 @@ function settle(e, now, reduce, dead) {
 // eyes sit on it.
 const domeAt = (lift, k, tilt, u, v) => lift + CRAB_SHAPE.dome * k * Math.max(0, 1 - u * u - v * v) + tilt * u * CRAB_SHAPE.len * k;
 // The shell's outline at `sc` of its size, `up` tiles off the ground (+ the pitch `tilt` along it), as a path.
-function rimPath(ctx, bx, by, h, k, sc, up, tilt, s, dx = 0, dy = 0) {
-  const L = CRAB_SHAPE.len * k * sc, W = CRAB_SHAPE.wid * k * sc; ctx.beginPath();
+function rimPath(ctx, bx, by, h, k, sc, up, tilt, s, dx = 0, dy = 0, fresh = true) {
+  const L = CRAB_SHAPE.len * k * sc, W = CRAB_SHAPE.wid * k * sc; if (fresh) ctx.beginPath();
   for (let i = 0; i < RIM_N; i++) { const u = RIM[i * 2], v = RIM[i * 2 + 1]; proj(bx, by, h, u * L, v * W, up + tilt * u * L, s, P); if (i) ctx.lineTo(P.x + dx, P.y + dy); else ctx.moveTo(P.x + dx, P.y + dy); }
   ctx.closePath();
 }
@@ -122,14 +123,24 @@ function rimPath(ctx, bx, by, h, k, sc, up, tilt, s, dx = 0, dy = 0) {
 // A leg's root in the shell's own frame ([along / len, across / wid], + side): on the outline's back curve, tucked under the rim.
 export function crabLegRoot(i, out) { const R0 = CRAB_LEG_ROOTS; crabRimBack(R0.legAt[CRAB.body.feet - 1 - i] ?? .5, out); out.x *= R0.tuck; out.y *= R0.tuck; return out; }
 const LR = { x: 0, y: 0 };
-function drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, far, tilt = 0) {
-  const S = CRAB_SHAPE; crabLegRoot(i, LR); const along = LR.x * S.len * k, across = side * LR.y * S.wid * k;
+// A walking leg's joints in the world (tiles; `u` up off the ground): its hip under the rim, its knee a little above the hip, its ankle,
+// and its foot where the game stands it (crabFootAt), lifted on its beat of the gait while walking; dying, folded in under it. Into `out`
+// (hx, hy, hu, kx, ky, ku, ax, ay, au, fx, fy, fu). Pure: the drawing and the tests read the same joints.
+export function crabLegJoints(e, h, side, i, k, lift, walking, death, tilt, out) {
+  const S = CRAB_SHAPE; crabLegRoot(i, LR); const along = LR.x * S.len * k, across = side * LR.y * S.wid * k, bx = Number(e.x) || 0, by = Number(e.y) || 0;
   const hx = bx + h.x * along - h.y * across, hy = by + h.y * along + h.x * across, hipUp = lift - S.rimDrop * k + tilt * along;
-  crabFootAt(e, side, i, FT); let fx = FT.x + ox, fy = FT.y + oy; const sw = Math.max(0, Math.sin(crabStepPhase(e, side, i))) * S.swing * k * walking;
+  crabFootAt(e, side, i, FT); let fx = FT.x, fy = FT.y; const sw = Math.max(0, Math.sin(crabStepPhase(e, side, i))) * S.swing * k * walking;
   if (death > 0) { fx += (hx - fx) * .55 * death; fy += (hy - fy) * .55 * death; }
-  const footUp = sw + .22 * k * death, kneeUp = lift + S.knee * k * (1 - .35 * death) + sw * .6, ankleUp = S.ankleUp * k + sw * .85 + .12 * k * death;
-  const px = (x) => (x + .5) * s, py = (y, up) => (y + .72 - up) * s;
-  HP.x = px(hx); HP.y = py(hy, hipUp); KN.x = px(hx + (fx - hx) * S.kneeAt); KN.y = py(hy + (fy - hy) * S.kneeAt, kneeUp); AN.x = px(hx + (fx - hx) * S.ankleAt); AN.y = py(hy + (fy - hy) * S.ankleAt, ankleUp);
+  out.hx = hx; out.hy = hy; out.hu = hipUp; out.fx = fx; out.fy = fy; out.fu = sw + .22 * k * death;
+  out.kx = hx + (fx - hx) * S.kneeAt; out.ky = hy + (fy - hy) * S.kneeAt; out.ku = hipUp + S.knee * k * (1 - .35 * death) + sw * .6;
+  out.ax = hx + (fx - hx) * S.ankleAt; out.ay = hy + (fy - hy) * S.ankleAt; out.au = Math.min(out.ku, S.ankleUp * k + sw * .85 + .12 * k * death); return out;
+}
+const LJ = { hx: 0, hy: 0, hu: 0, kx: 0, ky: 0, ku: 0, ax: 0, ay: 0, au: 0, fx: 0, fy: 0, fu: 0 };
+function drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, far, tilt = 0) {
+  const S = CRAB_SHAPE, J0 = crabLegJoints(e, h, side, i, k, lift, walking, death, tilt, LJ);
+  const px = (x) => (x + ox + .5) * s, py = (y, up) => (y + oy + .72 - up) * s;
+  HP.x = px(J0.hx); HP.y = py(J0.hy, J0.hu); KN.x = px(J0.kx); KN.y = py(J0.ky, J0.ku); AN.x = px(J0.ax); AN.y = py(J0.ay, J0.au);
+  const fx = J0.fx, fy = J0.fy, footUp = J0.fu;
   const tx = px(fx), ty = py(fy, footUp), line = Math.max(1, s * .018), fill = far ? A.legFar : A.leg, light = far ? null : A.shellLight;
   knob(ctx, HP.x, HP.y, s * .06 * k, A.legDark, A.outline, line);
   segment(ctx, HP.x, HP.y, KN.x, KN.y, s * .085 * k, s * .068 * k, fill, A.outline, light, line);
@@ -140,7 +151,7 @@ function drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death,
   const B0 = CRAB_BARBS, bf = far ? A.legFar : A.legDark;
   for (const u of B0.merus) barb(ctx, HP.x, HP.y, KN.x, KN.y, u, s * .076 * k, s * B0.len * k, h, bf, line * .8);
   barb(ctx, KN.x, KN.y, AN.x, AN.y, B0.shin, s * .056 * k, s * B0.len * .8 * k, h, bf, line * .8);
-  const ux = KN.x - HP.x, uy = KN.y - HP.y, um = Math.hypot(ux, uy) || 1; spike(ctx, KN.x, KN.y, ux / um * .4, uy / um * .4 - .92, s * .028 * k, s * B0.spur * k, bf, line * .8);
+  const ux = KN.x - HP.x, uy = KN.y - HP.y, um = Math.hypot(ux, uy) || 1; spike(ctx, KN.x, KN.y, ux / um * .8, uy / um * .8 - .45, s * .028 * k, s * B0.spur * k, bf, line * .8); // the knee spur, raked out along the thigh (not up)
 }
 // A barb on a leg segment (x0, y0) → (x1, y1) at `u` along it: a thorn from its front edge (the side toward the crab's heading `h` on
 // screen), raked toward the tip. `w` the segment's width there, `len` the thorn's.
@@ -303,8 +314,9 @@ export function drawMushroomGuy(ctx, e, s, now, ox = 0, oy = 0, presentation = n
 // Which side of its body is nearer the camera (lower on screen): a part whose screen offset from its middle is below it is drawn after the
 // shell, the rest before (legs come out from under the rim; claws in front when it faces the camera).
 const nearer = (h, along, across) => h.y * along + h.x * across > .02;
-// A leg is nearer than the shell when its root (and the leg running out from it) is on the camera's side of the shell's middle.
-const legNear = (h, side, i, k) => { crabLegRoot(i, LR); return nearer(h, LR.x * CRAB_SHAPE.len * k, side * (LR.y * CRAB_SHAPE.wid + .3) * k); };
+// A leg is nearer than the shell when its knee (where it shows) is on the camera's side of the shell's middle (Tim's review 5: a leg
+// reaching away from the camera goes behind the shell, never painted over it).
+const legNear = (e, h, side, i, k, lift, walking, death, tilt) => { crabLegJoints(e, h, side, i, k, lift, walking, death, tilt, LJ); return LJ.ky - (Number(e.y) || 0) > .02; };
 export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   if (e.kind === "mushroomGuy") return drawMushroomGuy(ctx, e, s, now, ox, oy, presentation);
   const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), dead = !!e.dead, k = Math.max(.6, Number(e.scale) || 1.25), S = CRAB_SHAPE, h = crabHeading(e), t = reduce ? 0 : now / 1000;
@@ -317,7 +329,7 @@ export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   ctx.fillStyle = "rgba(0,0,0,.26)"; ctx.beginPath(); ctx.ellipse((bx + .5) * s, (by + .72) * s, S.len * k * s * 1.35, S.wid * k * s * 1.3, Math.atan2(h.y, h.x), 0, TAU); ctx.fill();
   // behind the shell: the far legs and claws (and its eyes, facing away)
   const away = h.y < -.25, B = CRAB.body;
-  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (!legNear(h, side, i, k)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, true, tilt);
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (!legNear(e, h, side, i, k, lift, walking, death, tilt)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, true, tilt);
   for (let side = -1; side <= 1; side += 2) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7, true); // the arms' roots, under the rim
   for (let side = -1; side <= 1; side += 2) if (!nearer(h, S.len * k, side * S.wid * k * .9)) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7);
   if (away) drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk);
@@ -333,7 +345,10 @@ export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   drawGarden(ctx, bx, by, h, k, lift, tilt, s);
   if (!away) drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk);
   // in front of the shell: the near legs and claws
-  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (legNear(h, side, i, k)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, false, tilt);
+  // (only outside the shell's outline: their roots stay under the rim, as the claws' do)
+  ctx.save(); { const cx = (bx + .5) * s, cy = (by + .72) * s, big = 6 * k * s; ctx.beginPath(); ctx.rect(cx - big, cy - big, big * 2, big * 2); rimPath(ctx, bx, by, h, k, 1, lift - S.rimDrop * k * .5, tilt, s, 0, 0, false); ctx.clip("evenodd"); }
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (legNear(e, h, side, i, k, lift, walking, death, tilt)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, false, tilt);
+  ctx.restore();
   for (let side = -1; side <= 1; side += 2) if (nearer(h, S.len * k, side * S.wid * k * .9)) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7);
   // the mouth's water as it rears to spout
   if (p === "spoutWind" && !reduce) { proj(bx, by, h, S.len * k, 0, lift, s, P); ctx.fillStyle = A.waterLight; ctx.globalAlpha *= .7; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(P.x + Math.sin(t * 13 + i) * s * .06, P.y + s * .03 - ((t * 2 + i * .2) % 1) * s * .16, s * .032, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .7; }

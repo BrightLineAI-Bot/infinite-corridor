@@ -594,3 +594,29 @@ test('Captain Mushroom\'s flourish: now and then up off the nest and round over 
   const home = fishZ(1), up = fishZ(FL.at + FL.last / 2), still = fishZ(FL.at + FL.last / 2, true);
   assert.ok(up[2] - home[2] > FL.rise * .8, `up off the nest (${home[2].toFixed(2)} -> ${up[2].toFixed(2)})`); assert.ok(Math.abs(still[2] - home[2]) < 1e-6 && Math.abs(still[0] - home[0]) < 1e-6, 'reduced motion: it stays put');
 });
+
+// ------------------------------------------------------------------------------------------------ Tim's review 5 (2026-12-10)
+// "One of the legs sticks up ... instead of touching the ground naturally, it rises up above the crab's back." Every walking leg reads as
+// planted: its knee a little above its hip, then down to its foot on the ground; none rises on screen above both its own foot and the shell.
+test('Standard View: every walking leg is planted (foot on the ground, at or below its hip; knee a little above the hip), in 16 headings, every pose, walking and not', () => {
+  const S = RENDER.CRAB_SHAPE, k = 1.25, J = {}, O = RENDER.crabOutline(16, 16); let n = 0;
+  for (const [a, h] of HEADINGS.entries()) for (const [pose, rear] of [[null, 0], ['scuttle', 0], ['pincer', 0], ['grabHold', 0], ['slam', 0], ['spoutWind', .6], ['spout', 1]]) for (const walking of [0, 1]) for (let ph = 0; ph < 8; ph++) {
+    const e = { id: `pl${a}`, kind: CRAB_KIND, x: 5, y: 5, scale: k, hp: 1, maxHp: 1, crabHeading: h, crabPose: pose, crabSide: 1, crabWalk: ph * Math.PI / 4 / CRAB.body.gait };
+    const lift = S.lift * k + S.bob * k * walking + rear * .06 * k, tilt = rear * .3;
+    // the shell's top on screen (its rim at `lift` and its dome's crown), screen y = world y - height
+    let top = 5 - (lift + S.dome * k); for (let j = 0; j < O.length / 2; j++) { const u = O[j * 2] * S.len * k, v = O[j * 2 + 1] * S.wid * k; top = Math.min(top, 5 + h.y * u + h.x * v - (lift + tilt * u)); }
+    for (const side of [-1, 1]) for (let i = 0; i < CRAB.body.feet; i++) { RENDER.crabLegJoints(e, h, side, i, k, lift, walking, 0, tilt, J); const tag = `heading ${a} ${pose} walk ${walking} phase ${ph}: leg ${side} ${i}`;
+      const swing = Math.max(0, Math.sin(MOD.crabStepPhase(e, side, i))) * S.swing * k * walking;
+      assert.ok(Math.abs(J.fu - swing) < 1e-9 && J.fu <= S.swing * k + 1e-9, `${tag}: its foot on the ground (or lifted on its beat)`);
+      assert.ok(J.fu < J.hu, `${tag}: its foot below its hip`); assert.ok(J.au <= J.ku + 1e-9 && J.au >= J.fu - 1e-9, `${tag}: the ankle between knee and foot`);
+      assert.ok(J.ku >= J.hu && J.ku - J.hu <= .1 * k + swing * .6 + 1e-9, `${tag}: its knee a little above its hip (${(J.ku - J.hu).toFixed(3)})`);
+      assert.ok(J.ku < lift + S.dome * k * .5, `${tag}: its knee below the back`);
+      // on screen: the knee never above both its own foot and the shell's top (a leg reaching back shows behind the shell, going down)
+      const kneeY = J.ky - J.ku, footY = J.fy - J.fu; assert.ok(kneeY >= Math.min(footY, top) - .12 * k, `${tag}: it does not stick up (knee ${kneeY.toFixed(2)}, foot ${footY.toFixed(2)}, shell top ${top.toFixed(2)})`);
+      // and its foot stands where the game's does (what is seen is what hurts)
+      const ft = crabFootAt(e, side, i, { x: 0, y: 0 }); assert.ok(Math.hypot(ft.x - J.fx, ft.y - J.fy) < 1e-9); n++; } }
+  assert.equal(n, 16 * 7 * 2 * 8 * 8);
+  // dying, the legs fold in under it and stay below the back
+  const e = { id: 'die', kind: CRAB_KIND, x: 5, y: 5, scale: k, hp: 0, maxHp: 1, crabHeading: { x: 0, y: 1 }, crabWalk: 0 };
+  for (let i = 0; i < CRAB.body.feet; i++) { RENDER.crabLegJoints(e, { x: 0, y: 1 }, 1, i, k, S.lift * k * .5, 0, 1, -.1, J); assert.ok(J.ku < S.lift * k * .5 + S.dome * k && J.fu < J.hu + .3 * k); }
+});
