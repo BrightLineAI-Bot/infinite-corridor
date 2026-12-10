@@ -736,3 +736,8 @@ optional extra way through the Lid threshold (section 9), never required and nev
 
 Beaten in the Crown, she gathers again far off and keeps roaming the world exactly as before; only her throne is empty. The chain is
 not a thread and takes no story-budget slots.
+
+**Built so far (phase 2, slice 1):** the chain's beginning (wandering into the Calcine, or her fall far out) and Quest 1, the Tithe
+Road: the white cart and its crane, Wick in a cage, the slag sluice, the clinker yard's two lamps, and Dorcas Pyne's hearth in the
+Saggars (`src/calcine.ts`, `src/calcine-run.ts`). Dorcas names Amos but asks nothing yet; the other five outer quests, the rumour, the
+scenes and Sinter beyond the backwater come later.

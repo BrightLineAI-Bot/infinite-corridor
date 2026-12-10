@@ -360,6 +360,11 @@ export const ATTACK_MODULES = {
   ...CRAB_ATTACKS, // the Land Crab and Captain Mushroom (land-crab.ts; every other number is in CRAB)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
+  // The Tithe-Wagon's crane (calcine.ts, the Calcine's Quest 1): a wide low swing, and a claw dropped down a lane that hauls in what
+  // it catches (`pull` tiles a second, up to `reach`). Its third move is the ordinary Ram Charge. `sweep`: its arc's reach past the
+  // body; `lane`: the claw's half-width.
+  craneSweep: { id: "craneSweep", name: "Crane Sweep", range: [0, 3.4], cooldown: 3.2, windup: .8, recover: .9, damage: 1.15, los: true, sweep: 2.2, arc: 150, tags: ["melee"], text: "The crane arm swings round low across the front of the cart. Step out of its arc, or dodge through it." },
+  craneGrab: { id: "craneGrab", name: "Crane Grab", range: [1.5, 6], cooldown: 6.5, windup: .9, active: 1.1, recover: .9, damage: .9, los: true, length: 6, lane: .7, pull: 3.2, reach: 7, tags: ["melee", "control"], text: "The crane's claw drops down the marked lane. Caught, you are hauled toward the cages; run against it." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
   ...Object.fromEntries(Object.entries(DUELISTS.attacks).map(([id, A]) => [id, { id, name: A.name, range: [...A.range], cooldown: A.cooldown, windup: A.windup, active: A.active, recover: A.recover, damage: A.damage, los: true, ...(A.jumpable ? { jumpable: true } : {}), tags: ["melee", "blade"], text: A.text }])),
@@ -1009,6 +1014,15 @@ export const MONSTER_PACK = {
     attacks: ["mushroomButt"], bossAttacks: [],
     palette: ["#7a3fb0", "#f2e9d8", "#c9a7ef", "#3a2450"], render: "mushroomGuy", tags: ["minion", "fungus"],
     lore: "A little mushroom on two stubby legs, its violet cap spotted pale. It walks out of a burst of earth and butts you. It does not stay long.",
+  },
+  // The Tithe-Wagon (calcine.ts, the Calcine's Quest 1, Tim 2026-12-10): the white cart on the Tithe Road, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). Its health share and its crane's breaking point: calcine.ts CALCINE.wagon.
+  titheWagon: {
+    id: "titheWagon", prototypeOnly: true, noEcho: true, name: "The Tithe-Wagon", epithet: "The White Cart", unique: true,
+    stats: [300, 16, 0], form: { scale: 1.5 }, sizeClass: "huge", movement: "lurch", brain: "juggernaut",
+    attacks: ["craneSweep", "craneGrab", "ramCharge"], bossAttacks: [],
+    palette: ["#f1ece6", "#8e1020", "#8d949f", "#17151a"], render: "titheWagon", tags: ["machine", "construct"],
+    lore: "A slab-sided ore cart of white porcelain on wheels taller than a man, red sinew running in its seams, pushing itself along the fired ruts toward Sinter. A crane arm on its back sweeps and grabs; cages ride on its flanks. Break the crane, then the cart.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -4237,6 +4251,8 @@ Object.assign(START, {
   poleThrust(e, s) { s.tele = { type: "rect", aim: s.data.aim, length: 3.2, width: .45 }; e.advPose = "thrust"; },
   prismBeam(e, s, w) { START.sweepBeam(e, s, w); }, // the Prism Stilt's own module, the Sweeping Beam's shape
   heavySweep(e, s) { s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + 1.5, arc: 130 }; },
+  craneSweep(e, s) { const A = ATTACK_MODULES.craneSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; }, // the Tithe-Wagon (calcine.ts)
+  craneGrab(e, s, w) { const A = ATTACK_MODULES.craneGrab; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   lampFlare(e, s) { s.tele = { type: "spit", target: { ...s.data.target } }; e.advPose = "throw"; },
   bellToll(e, s, w) { s.data.radius = ADV.toll.radius + advReachOf(e, w, "bellToll"); s.tele = { type: "ring", radius: s.data.radius }; e.advPose = "raise"; },
   tendrilRain(e, s, w) {
@@ -4269,6 +4285,14 @@ Object.assign(RUN, {
     if (s.t <= 0) { s.tele = null; toPhase(s, "recover", A.recover); }
   },
   heavySweep(e, s, w) { if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "heavySweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + 1.5 + .3, 130)); s.tele = null; toPhase(s, "recover", ATTACK_MODULES.heavySweep.recover); } },
+  craneSweep(e, s, w) { const A = ATTACK_MODULES.craneSweep; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "craneSweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  craneGrab(e, s, w) { // the claw: a hit down its lane hauls the Wayfarer in for `active` seconds; a miss (or a dodge) recovers at once
+    const A = ATTACK_MODULES.craneGrab, a = s.data.aim;
+    if (s.phase === "windup") { if (s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
+      s.data.caught = f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player) && !!w.hurt(e, damageOf(e, "craneGrab"), { jumpable: false, source: "craneGrab" });
+      s.tele = null; toPhase(s, s.data.caught ? "active" : "recover", s.data.caught ? A.active : A.recover); return; }
+    if (s.phase === "active") { w.pull?.(e, A.pull * w.dt, A.reach); if (s.t <= 0) toPhase(s, "recover", A.recover); }
+  },
   lampFlare(e, s, w) {
     if (s.phase !== "windup" || s.t > 0) return;
     const L = ADV.lamp, at = nearestOpen(w, s.data.target.x, s.data.target.y, 1.5);

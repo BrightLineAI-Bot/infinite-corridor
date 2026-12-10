@@ -116,7 +116,7 @@ test('version 35: the Machine Homeworld is one region far out (the Calcine), its
     assert.ok(isLandscapeKind(k), k);
     assert.ok(!/sea|pit|hole|void|abyss|lava|magma|cinder|ember|water|pool|river|gate|sky|star/i.test(k), `${k} is not read as a hazard`);
     assert.equal(closeViewHazardCode({ kind: k, blocked: HOMEWORLD_BLOCKED.includes(k) }), 0, `${k}: no hazard in the Close View`); assert.equal(landscapeTileAnimated({ kind: k, landscape: 'homeworld' }), false, `${k}: drawn once`); }
-  assert.deepEqual(HOMEWORLD_BLOCKED, [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'sutureWall', 'suturePortal', 'porcelainBlock']);
+  assert.deepEqual(HOMEWORLD_BLOCKED, [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'sutureWall', 'suturePortal', 'porcelainBlock', 'saggarStack']); // saggarStack: the Saggars' stacks (calcine.ts), laid only there
 });
 
 test('placement: past a thousand sections at a seeded bearing, clear of every far civilisation and far domain; the capital footprint reserved round its centre', () => {
@@ -166,7 +166,7 @@ test('the ground: porcelain, sinew veins, silver plate and sensor moss; courts o
     const P = m.tiles.filter((t) => t.mhPlant); assert.equal(P.length, m.homeworld.plants); assert.ok(P.length <= MACHINE_HOMEWORLD.flora.max); plants += P.length;
     for (const t of P) { assert.ok(HOMEWORLD_FLORA.includes(t.kind) && t.blocked); for (const [dx, dy] of N4) assert.ok(!m.tiles[idx(t.x + dx, t.y + dy)].mhPlant, 'plants stand apart'); }
   }
-  for (const k of [...HOMEWORLD_WALKABLE, ...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'porcelainBlock']) assert.ok(kinds[k] > 0, `${k} laid somewhere`); // porcelainBlock: the old ruins and borders recast
+  for (const k of [...HOMEWORLD_WALKABLE.filter((k) => k !== 'clinkerYard'), ...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'porcelainBlock']) assert.ok(kinds[k] > 0, `${k} laid somewhere`); // clinkerYard: the Saggars' yard only (calcine.ts) // porcelainBlock: the old ruins and borders recast
   for (const s of ['dome', 'bishop', 'spire', 'stepped']) assert.ok(shapes[s] > 0, `a ${s}`); assert.ok((shapes.greatDome || 0) + (shapes.greatBishop || 0) > 0, 'a great form');
   console.log(`  ${sections().length} sections: ${forms} forms ${JSON.stringify(shapes)}, ${terraces} dais tiles, ${plants} plants; ${JSON.stringify(kinds)}`);
   assert.ok(forms >= sections().length * 2 && plants >= sections().length * 6, `${forms} forms, ${plants} plants`);
