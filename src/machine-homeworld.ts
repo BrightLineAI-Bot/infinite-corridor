@@ -59,6 +59,9 @@ export const MACHINE_HOMEWORLD = {
   // Version 36 (Tim 2026-12-10: "here and there they can be normal towns, they're like refugees... pretty rare though, more rare than
   // in other places"): a section of the Calcine keeps the world's ordinary hamlet roll only `keep` of the time (by its own hash), so
   // its towns are about a third as common as anywhere else (measured over three seeds: 2.7% of its sections against 8.7% round it and 8.9% near the Refuge; 14% at version 35); those that stand are refugees' (their label and their folk's talk).
+  // pre-review r1226: a Pentagon or castle within `keepNear` sections of ground this journey saw before version 35 keeps standing in
+  // the homeworld (the Pentagon hunts' farthest offer, pentagon.ts PENTAGON_FINDING.hunts.far), so old waysigns stay true
+  keepNear: 44,
   hamlets: { version: 36, keep: .15, label: "Refugee",
     lines: ["We came in ahead of the white plates. Every season they reach a little further.", "The thralls walk past us mostly. Mostly.",
       "Don't drink from the red seams. Don't sleep beside them either.", "There was a village where the Wall stands now. We carried what we could.",
@@ -122,6 +125,22 @@ export const isCapitalSection = (seed, rx, ry) => homeworldZone(seed, rx, ry) ==
 // Sealed: a capital section, unless this journey already saw it with an older landscape version (pinned ground stays as it was).
 // The crossing refusal (game.ts capitalSealed) and the waymarks (world.ts wayfindingTargets: none ever points into it) read it.
 export function capitalSealed(save, seed, rx, ry) { if (!isCapitalSection(seed, rx, ry)) return false; const a = save?.atlas?.[`${rx},${ry}`]; return !(a && (a.landscapeVersion || 0) < MACHINE_HOMEWORLD.version); }
+// Old ground beside the capital (pre-review r1226): the sides of an outer-ring section whose capital neighbour is NOT sealed (that
+// journey saw it before version 35). The Seam Wall is not raised along them (landscape.ts applyHomeworld), so a Wayfarer crossing
+// out of that old ground never lands in the wall, and the two sections agree about their open edge. Null when there are none.
+export function unsealedSides(save, seed, rx, ry) { if (!save?.atlas || homeworldZone(seed, rx, ry) !== "reach") return null; let out = null;
+  for (const [side, dx, dy] of [["north", 0, -1], ["south", 0, 1], ["west", -1, 0], ["east", 1, 0]]) if (isCapitalSection(seed, rx + dx, ry + dy) && !capitalSealed(save, seed, rx + dx, ry + dy)) (out ||= {})[side] = true;
+  return out; }
+// Old ground near the homeworld (pre-review r1226): the sections this journey saw before version 35 within `keepNear` sections of the
+// homeworld's edge (per save, kept while its atlas is the same object). A Pentagon or castle near any of them keeps standing in the
+// homeworld (game.ts homeworldGround), so a waysign, a sigil read or a hunt from that old ground never points at nothing.
+const oldNear = new WeakMap();
+export function oldGroundNear(save, seed, rx, ry, reach = MACHINE_HOMEWORLD.keepNear) {
+  const atlas = save?.atlas; if (!atlas) return false; let list = oldNear.get(atlas);
+  if (!list) { const c = homeworldCentre(seed), R = MACHINE_HOMEWORLD.place.radius + MACHINE_HOMEWORLD.keepNear + 3; list = [];
+    for (const [k, a] of Object.entries(atlas)) { if (!a || (a.landscapeVersion || 0) >= MACHINE_HOMEWORLD.version) continue; const [x, y] = k.split(",").map(Number); if (Math.hypot(x - c.rx, y - c.ry) <= R) list.push([x, y]); }
+    oldNear.set(atlas, list); }
+  return list.some(([x, y]) => Math.hypot(x - rx, y - ry) <= reach); }
 // The capital's reserved footprint: its sections, in rows (bounded: about pi * capital^2, under a hundred). Pure.
 export function capitalFootprint(seed) {
   const c = homeworldCentre(seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1, out = [];

@@ -671,7 +671,7 @@ export function openSeaQuick(seed, rx, ry, margin = .2, version = LANDSCAPE_VERS
   const q = n / 16; if (q < OPEN_SEA.minWater - margin) return false; if (q > OPEN_SEA.minWater + margin) return true;
   return openSeaSection(seed, rx, ry, version);
 }
-export function applyLandscape(map, seed, rx, ry, { explored = false, version = LANDSCAPE_VERSION, openSea = false, hamlet = false, buoy = true, coherence = 0 } = {}) {
+export function applyLandscape(map, seed, rx, ry, { explored = false, version = LANDSCAPE_VERSION, openSea = false, hamlet = false, buoy = true, coherence = 0, unsealed = null } = {}) {
   if (!map || map.landscape || explored || map.settlement || Math.abs(rx) + Math.abs(ry) <= 1 || map.tiles?.length !== 1024) return map;
   if (hamlet && !homeworldHamletKept(seed, rx, ry, version)) hamlet = false; // version 36: the Calcine's towns are rarer (no hamlet comes, so none is kept flat)
   const full = openSea && version >= 2 && Math.abs(rx) + Math.abs(ry) >= OPEN_SEA.minDepth && openSeaShare(seed, rx, ry, version) >= OPEN_SEA.minWater;
@@ -752,7 +752,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   }
   // version 35: the Machine Homeworld first, before the plains colour and every older region's pass (each reads its own pinned region
   // map, which knows nothing of it; each skips ground already laid)
-  if (version >= 35 && !full) touched += applyHomeworld(map, seed, rx, ry, mask, hamlet, walls);
+  if (version >= 35 && !full) touched += applyHomeworld(map, seed, rx, ry, mask, hamlet, walls, unsealed);
   if (version >= 4) { // release 569: a plains region keeps one ground colour where no landscape lies
     const plain = REGIONS.plains[sectionRegion(seed, rx, ry).type];
     if (plain) { for (const t of map.tiles) if (!t.landscape && !t.structure && !t.buildingId && (t.kind === "ash" || t.kind === "glass" || t.kind === "ember")) t.kind = plain; map.dominant = plain; }
@@ -2446,7 +2446,7 @@ function applyWards(map, seed, rx, ry, held, hamlet, walls = false) {
 // raises the Seam Wall (`sutureWall`, blocked, `wall.levels` high) `wall.depth` tiles deep along that edge, a shut portal (`suturePortal`)
 // where its lane meets it, and skyline anchors (`mhSky`) every `wall.every` tiles that the views crown with the capital's towers.
 // Returns the tiles laid.
-function applyHomeworld(map, seed, rx, ry, held, hamlet, walls = false) {
+function applyHomeworld(map, seed, rx, ry, held, hamlet, walls = false, unsealed = null) {
   const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
   const K = MACHINE_HOMEWORLD, T = map.tiles, ours = new Uint8Array(1024), mine = []; let touched = 0;
   const F = K.floor, gk = `${seed}:mh:v35`;
@@ -2468,7 +2468,7 @@ function applyHomeworld(map, seed, rx, ry, held, hamlet, walls = false) {
   const h = (k) => hashSeed(`${gk}:${rx}:${ry}:${k}`), u = (k) => (h(k) % 100003) / 100003, pick = (k, [a, b]) => a + u(k) * (b - a);
   const order = (key) => (p, q) => (h(`${key}${p.x},${p.y}`) % 9973) - (h(`${key}${q.x},${q.y}`) % 9973);
   // the Seam Wall: along every side that faces the capital (and round a corner that touches it), whatever was laid there
-  const sides = wallSides(seed, rx, ry);
+  const geo = wallSides(seed, rx, ry), sides = geo && unsealed ? { ...geo, north: geo.north && !unsealed.north, south: geo.south && !unsealed.south, west: geo.west && !unsealed.west, east: geo.east && !unsealed.east } : geo; // `unsealed`: sides whose capital neighbour is old ground (game.ts sectionTerrainSteps): no wall there
   if (sides && !hamlet) {
     const W = K.wall, D = W.depth, e = map.exits || {}, wall = new Uint8Array(1024), portal = new Uint8Array(1024);
     const strip = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) wall[idx(x, y)] = 1; };

@@ -204,7 +204,7 @@ import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantR
 import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.ts";
 import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-dragon.ts";
 import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.ts";
-import { MACHINE_HOMEWORLD, capitalSealed, inHomeworld, homeworldThrallRoll } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld
+import { MACHINE_HOMEWORLD, capitalSealed, unsealedSides, oldGroundNear, inHomeworld, homeworldThrallRoll } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld
 import { thrallEligible, thrallClassOf, startThrall } from "./machine-thralls.ts";
 import { buildDomain, domainWait, domainArrival } from "./far-domains.ts";
 import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.ts"; // the Pentagon roofs' dwellers
@@ -2160,12 +2160,15 @@ export function greatTreeProbe(save, rx, ry) {
 setWonderTreeProbe(greatTreeProbe); // wonders.ts names a great tree (a traveller's rumour) only where one really stands
 export function pentagonSensed(save, cx, cy) { const c = pentagonCentre(cx, cy); return !!save && !!c && c.cx === cx && c.cy === cy && senseCtx(save, cx, cy).pentagonHere(cx, cy); }
 export const terrainCached = (seed, rx, ry, generation, steps) => terrainCache.has(JSON.stringify([seed, rx, ry, generation, steps]));
+// Version 35 (pre-review r1226): the Seam Wall's sides left open toward capital ground this journey saw before version 35 (only
+// present when there are some, so every other section's steps are unchanged).
+function unsealedStep(save, rx, ry) { const u = unsealedSides(save, save.seed, rx, ry); return u ? { unsealed: u } : {}; }
 // The terrain steps a Walker preview (walkerCrossingMap) runs for a section.
 export function walkerTerrainSteps(save, rx, ry) {
   const seen = save.atlas?.[`${rx},${ry}`], coh = coherenceOf(seen);
   return { landscape: { coherence: coh, explored: !!seen && !seen.landscapeVersion, version: seen?.landscapeVersion || LANDSCAPE_VERSION,
     openSea: !seen ? OPEN_SEA_VERSION : seen.seaVersion || 0, buoy: !save.checkpoints?.[`${rx},${ry}`] || save.checkpoints[`${rx},${ry}`].name === "Lighthouse Buoy",
-    hamlet: (!seen || !!seen.hamletVersion) && (hamletSection(save.seed, rx, ry) || legacyMouthHamlet(save, rx, ry)) },
+    hamlet: (!seen || !!seen.hamletVersion) && (hamletSection(save.seed, rx, ry) || legacyMouthHamlet(save, rx, ry)), ...unsealedStep(save, rx, ry) },
     dream: !seen || seen.dreamVersion ? seen?.dreamVersion || DREAM_VERSION : 0,
     hamlet: !seen || seen.hamletVersion ? [seen?.hamletVersion || HAMLET_VERSION, false, legacyMouthHamlet(save, rx, ry)] : null,
     trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry) };
@@ -3965,7 +3968,7 @@ export class Game {
   // The terrain passes loadArea runs for the current section, with the versions its atlas entry pins (perf pack: the
   // sectionTerrain key; the same conditions loadArea applied each pass under before).
   sectionTerrainSteps(rx=this.rx,ry=this.ry){const save=this.save,seen=save.atlas?.[`${rx},${ry}`],town=townAt(save,rx,ry),coh=coherenceOf(seen);
-    return{landscape:{coherence:coh,explored:!!seen&&!seen.landscapeVersion,version:seen?.landscapeVersion||LANDSCAPE_VERSION,openSea:!seen?OPEN_SEA_VERSION:seen.seaVersion||0,buoy:!save.checkpoints?.[`${rx},${ry}`]||save.checkpoints[`${rx},${ry}`].name==="Lighthouse Buoy",hamlet:((!seen||!!seen.hamletVersion)&&(hamletSection(save.seed,rx,ry)||legacyMouthHamlet(save,rx,ry)||!!town))||!!town?.mouth},
+    return{landscape:{coherence:coh,explored:!!seen&&!seen.landscapeVersion,version:seen?.landscapeVersion||LANDSCAPE_VERSION,openSea:!seen?OPEN_SEA_VERSION:seen.seaVersion||0,buoy:!save.checkpoints?.[`${rx},${ry}`]||save.checkpoints[`${rx},${ry}`].name==="Lighthouse Buoy",hamlet:((!seen||!!seen.hamletVersion)&&(hamletSection(save.seed,rx,ry)||legacyMouthHamlet(save,rx,ry)||!!town))||!!town?.mouth,...unsealedStep(save,rx,ry)},
       dream:!seen||seen.dreamVersion?seen?.dreamVersion||DREAM_VERSION:0,
       hamlet:!seen||seen.hamletVersion||town?.mouth?[seen?.hamletVersion||HAMLET_VERSION,!!town,legacyMouthHamlet(save,rx,ry)]:null,
       trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry)};}
@@ -11555,9 +11558,13 @@ export class Game {
   // single-section structure stands there (a deep shaft, a crater, a sapling, an arcology, a keep, a labyrinth, a compound, a great
   // building, a tall tower, a bizarro pocket). Pure, so the wonder cues (wonderTarget) read it for ground not yet seen.
   homeworldHere(prior, rx = this.rx, ry = this.ry) { return (prior ? prior.landscapeVersion || 0 : LANDSCAPE_VERSION) >= MACHINE_HOMEWORLD.version && inHomeworld(this.save.seed, rx + .5, ry + .5); }
+  // Pre-review r1226: a group this journey may already know of from older ground: ground seen before version 35 lies within
+  // MACHINE_HOMEWORLD.keepNear of it (its waysigns, sigils and hunts were drawn with it standing), or a recorded sigil or hunt names it.
+  homeworldKnown(cells) { const f = this.save.pentagonFinding, named = (q) => !!q && cells.some((c) => c.rx === q.cx && c.ry === q.cy);
+    return oldGroundNear(this.save, this.save.seed, cells[0].rx, cells[0].ry) || named(f?.follow) || (Array.isArray(f?.hunts) && f.hunts.some(named)); }
   // Version 35: true when a group of sections (a castle's four, a Pentagon's nine) touches the Machine Homeworld and none of them was seen
   // at an older landscape version (a group begun before stays whole).
-  homeworldGround(cells) { const atlas = this.save.atlas || {}, seed = this.save.seed; return cells.some((c) => inHomeworld(seed, c.rx + .5, c.ry + .5)) && cells.every((c) => { const a = atlas[`${c.rx},${c.ry}`]; return !a || (a.landscapeVersion || 0) >= MACHINE_HOMEWORLD.version; }); }
+  homeworldGround(cells) { const atlas = this.save.atlas || {}, seed = this.save.seed; return cells.some((c) => inHomeworld(seed, c.rx + .5, c.ry + .5)) && !this.homeworldKnown(cells) && cells.every((c) => { const a = atlas[`${c.rx},${c.ry}`]; return !a || (a.landscapeVersion || 0) >= MACHINE_HOMEWORLD.version; }); }
   // WG-11: the settled-section memo shared by castleHere, pentagonHere and wonderTarget, bounded (COHERENCE.memo keys).
   settleMemo() { const memo = (this._castleSettle ||= new Map()); if (memo.size > COHERENCE.memo) memo.clear(); return memo; }
   // World coherence for a group of sections (a castle's four, a Pentagon's nine): every one of them unseen, or first seen
