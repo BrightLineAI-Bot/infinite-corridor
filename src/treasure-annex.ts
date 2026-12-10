@@ -13,8 +13,8 @@ import { generateItem } from './items.ts';
 import { ownedV0 } from './progression.ts';
 import { nextFromPool, grantWorld } from './world-finds.ts';
 import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.ts';
-import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE } from './treasure-annex-state.ts';
-export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE };
+import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.ts';
+export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES };
 
 // What the altar keeps (ANNEX_TREASURE.forms: the loot and gift forms only; the one-time world finds keep their own finds). The
 // piece is relic tier at the Wayfarer's level plus `power`; its affixes are rolled at `affixLevel` (relic grade).
@@ -52,6 +52,8 @@ export const annexChance = (misses) => { const R = TREASURE_ANNEX.rate; return M
 export const annexRoll = (seed, id, misses) => rng(`${seed}:${TREASURE_ANNEX.stream}:roll:${id}`)() < annexChance(misses);
 // Turning crossings (TURNING): a flat roll of their own, made before the annex's, on crossings first generated from this version on.
 export const turningRoll = (seed, id) => rng(`${seed}:${TURNING.stream}:roll:${id}`)() < TURNING.rate;
+// Eye walls (EYE_WALL): an annex first rolled from this version on draws its entry once, seeded per crossing (true: an eye wall).
+export const eyeRoll = (seed, id) => rng(`${seed}:${EYE_WALL.stream}:entry:${id}`)() < EYE_WALL.share;
 
 // ---------------------------------------------------------------- planning (pure; the same plan for the same map every load)
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -111,12 +113,14 @@ const OPEN_CODES = new Set(['A', 'F', 'D', 'B']);
 // The annex's plan over `map` (as generated), or null when it has no room. { id, type, style, inscription, door, threshold, dir,
 // cells: [{ i, x, y, kind, blocked }], gate: { i, x, y }, lamps: [{ id, x, y, order }], altar: { x, y }, sill: [i] }.
 // `turning` (TURNING): a turning crossing's plan: its threshold deeper in (`TURNING.depthShare`), and its lanterns and floor sigils.
-export function planTreasureAnnex(map, seed, id, turning = false) {
+// `eye` (EYE_WALL; never a turning crossing's): the same plan, entered by an eye wall (`entry: 'eye'`); a plan without it is the
+// coffin door's, exactly as before.
+export function planTreasureAnnex(map, seed, id, turning = false, eye = false) {
   const W = map?.width, tiles = map?.tiles; if (!W || !tiles?.length || map.multiLevel || map.arena) return null;
-  const memo = `${seed}|${id}|${tiles.length}|${W}${turning ? '|turning' : ''}`; if (PLANS.has(memo)) return PLANS.get(memo);
-  const plan = planFresh(map, seed, id, !!turning); if (PLANS.size >= 8) PLANS.delete(PLANS.keys().next().value); PLANS.set(memo, plan); return plan;
+  const memo = `${seed}|${id}|${tiles.length}|${W}${turning ? '|turning' : eye ? '|eye' : ''}`; if (PLANS.has(memo)) return PLANS.get(memo);
+  const plan = planFresh(map, seed, id, !!turning, !turning && !!eye); if (PLANS.size >= 8) PLANS.delete(PLANS.keys().next().value); PLANS.set(memo, plan); return plan;
 }
-function planFresh(map, seed, id, turning = false) {
+function planFresh(map, seed, id, turning = false, eye = false) {
   const T = TREASURE_ANNEX, W = map.width, tiles = map.tiles, Hh = Math.floor(tiles.length / W), N = W * Hh, entry = map.entry;
   if (!entry) return null;
   const start = Math.round(entry.y) * W + Math.round(entry.x); if (!standable(tiles[start])) return null;
@@ -142,7 +146,7 @@ function planFresh(map, seed, id, turning = false) {
         const g = at(L.gate, L.veil), al = at(0, L.back - 1), dr = at(0, 0), sill = [];
         for (let y = ty - T.sill.reach; y <= ty + T.sill.reach; y++) for (let x = tx - T.sill.reach; x <= tx + T.sill.reach; x++) { const i = y * W + x; if (x < 0 || y < 0 || x >= W || y >= Hh || dist[i] < 0 || tiles[i].elev || tiles[i].environment || !/Floor$|^floor$|Stone$|Ledge$|ground/i.test(String(tiles[i].kind))) continue; sill.push(i); }
         const extra = turning ? turningDressing(tiles, W, Hh, dist, taken, cells, dist[th], seed, id, tx, ty) : null;
-        return Object.freeze({ v: T.version, id, type, style, inscription, dir: k, door: { x: dr % W, y: (dr - dr % W) / W }, threshold: { x: tx, y: ty }, depth: dist[th], far, ...extra,
+        return Object.freeze({ v: T.version, id, type, style, inscription, dir: k, door: { x: dr % W, y: (dr - dr % W) / W }, threshold: { x: tx, y: ty }, depth: dist[th], far, ...extra, ...(eye ? { entry: 'eye' } : null),
           cells: Object.freeze(cells), gate: { i: g, x: g % W, y: (g - g % W) / W }, altar: { x: al % W, y: (al - al % W) / W }, sill: Object.freeze(sill),
           lamps: Object.freeze(L.lamps.map((q, n) => { const i = at(q.a, q.d); return Object.freeze({ id: `annex-lamp:${id}:${n}`, x: i % W, y: (i - i % W) / W, order: q.order }); })) });
       }
@@ -243,14 +247,14 @@ function reveal(g, plan) {
 // As a crossing finishes loading (game.ts loadArea, after every placement, so nothing else moves onto annex ground): lays a woken
 // annex again, and resumes a bloom a save was taken in the middle of.
 export function treasureAnnexArrive(g, now = 0) {
-  g.annexBloom = null; g.annexGateOpen = null; g._annexTile = -1;
+  g.annexBloom = null; g.annexGateOpen = null; g._annexTile = -1; g._eyeSwing = Math.max(Number(g.player?.attackUntil) || 0, Number(g.player?.meleeUntil) || 0); // an eye wall reads only swings begun after this
   const plan = g.area === 'dungeon' ? g.map?.treasureAnnex : null; if (!plan) return false;
   if (plan.turning) { turningGilt(g.map, turningField(g.map), g.save?.treasureAnnexes?.sites?.[plan.id]?.reach); if (g.annexShimmer) g.annexShimmer.at.fill(-1e15); } // turning crossings: the field drawn from, and no shimmer carried in
   const site = plan.turning && !g.save?.treasureAnnexes?.sites?.[plan.id] ? null : annexSite(g.save, plan.id); if (!site || site.stage === 'sealed') return false;
   applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
   const p = tileOf(g), t = g.map.tiles[p.y * g.map.width + p.x]; if (t?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; } // never left inside a wall the annex raised
   const gone = ((Number(g.save.playSeconds) || 0) - (Number(site.wokeAt) || 0)) * 1000;
-  if (Number.isFinite(Number(site.wokeAt)) && gone >= 0 && gone < BLOOM.ms) g.annexBloom = { x: plan.threshold.x, y: plan.threshold.y, t0: now - gone };
+  if (Number.isFinite(Number(site.wokeAt)) && gone >= 0 && gone < BLOOM.ms) g.annexBloom = bloomAt(plan, now - gone);
   const since = ((Number(g.save.playSeconds) || 0) - (Number(site.openedAt) || 0)) * 1000; // the necropolis gate, saved in the middle of opening: it finishes
   if (Number.isFinite(Number(site.openedAt)) && since >= 0 && since < NECRO_GATE.ms) g.annexGateOpen = { t0: now - since };
   return true;
@@ -261,6 +265,7 @@ export function treasureAnnexTick(g, now = 0) {
   const plan = g.area === 'dungeon' ? g.map?.treasureAnnex : null; if (!plan) return false;
   const p = tileOf(g), at = p.y * g.map.width + p.x; if (at === g._annexTile) return false; g._annexTile = at;
   if (plan.turning) turningStep(g, plan, now); // turning crossings: the ground behind her turns as she goes deeper
+  if (plan.entry === 'eye') return false; // an eye wall never wakes on approach: only a hit opens it (treasureAnnexStrikes)
   if (Math.max(Math.abs(p.x - plan.threshold.x), Math.abs(p.y - plan.threshold.y)) > TREASURE_ANNEX.trigger.reach) return false;
   const site = annexSite(g.save, plan.id); if (!site || site.stage !== 'sealed') return false;
   return wakeTreasureAnnex(g, plan, site, now);
@@ -269,9 +274,58 @@ export function wakeTreasureAnnex(g, plan, site, now = 0) {
   site.stage = plan.type === 'lamps' ? 'woken' : 'open'; site.lit = []; site.wokeAt = Number(g.save.playSeconds) || 0;
   applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
   const p = tileOf(g); if (g.map.tiles[p.y * g.map.width + p.x]?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; }
-  g.annexBloom = { x: plan.threshold.x, y: plan.threshold.y, t0: now };
-  g.message = plan.turning ? TURNING.wake : TREASURE_ANNEX.messages.wake; // a turning crossing has its own line
+  g.annexBloom = bloomAt(plan, now);
+  g.message = plan.turning ? TURNING.wake : plan.entry === 'eye' ? EYE_WALL.message : TREASURE_ANNEX.messages.wake; // a turning crossing and an eye wall have their own lines
+  const q = (g.annexCues ||= []); if (q.length >= ANNEX_CUES.kept) q.shift(); q.push({ sound: plan.entry === 'eye' ? ANNEX_CUES.eye : ANNEX_CUES.wake, x: g.annexBloom.x, y: g.annexBloom.y }); // its sound, once (main.ts)
   return true;
+}
+// The bloom's record: at the threshold, or for an eye wall at the wall itself (`eye`: the stone gives way and the eye flares).
+const bloomAt = (plan, t0) => plan.entry === 'eye' ? { x: plan.door.x, y: plan.door.y, t0, eye: true } : { x: plan.threshold.x, y: plan.threshold.y, t0 };
+
+// ---------------------------------------------------------------- eye walls (EYE_WALL)
+// The current crossing's eye wall while it stands (its plan and site), else null. Cheap: read once a frame by the strikes below.
+export function sealedEyeWall(g) {
+  const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null; if (plan?.entry !== 'eye') return null;
+  const site = g.save?.treasureAnnexes?.sites?.[plan.id]; if (site && site.stage !== 'sealed') return null;
+  return plan;
+}
+const inDoor = (plan, x, y) => Math.floor(x) === plan.door.x && Math.floor(y) === plan.door.y;
+const openEye = (g, plan, now) => { const site = annexSite(g.save, plan.id); return !!site && site.stage === 'sealed' && wakeTreasureAnnex(g, plan, site, now); };
+// Each frame (game.ts, before the shots move): whether anything of the Wayfarer's struck the eye wall, and if so it opens. Read only,
+// nothing else changed: a swing begun since the last frame (`attackUntil` or `meleeUntil` moved on) whose reach takes in the wall
+// (EYE_WALL.reach from the swing's centre to the wall's, within EYE_WALL.arc of its aim, nothing open between); one of her shots
+// about to enter the wall this frame; or one of her spells or blasts (an effect that deals damage) whose circle touches it. Shots
+// and effects are bounded lists (game.ts caps them); nothing is looked at beyond EYE_WALL.watch tiles of the wall.
+export function treasureAnnexStrikes(g, now = 0, dt = 0) {
+  const plan = sealedEyeWall(g); if (!plan) return false;
+  const p = g.player, E = EYE_WALL, cx = plan.door.x + .5, cy = plan.door.y + .5, ox = (Number(p?.x) || 0) + .5, oy = (Number(p?.y) || 0) + .45;
+  if (Math.abs(ox - cx) > E.watch || Math.abs(oy - cy) > E.watch) { g._eyeSwing = Math.max(Number(p?.attackUntil) || 0, Number(p?.meleeUntil) || 0); return false; }
+  const swing = Math.max(Number(p?.attackUntil) || 0, Number(p?.meleeUntil) || 0), began = swing > (Number(g._eyeSwing) || 0) && now < swing; g._eyeSwing = swing;
+  if (began) {
+    const aim = p.meleeAim || g.save?.lastAim, f = p.facing, ax0 = Number(aim?.x) || (f === 'left' ? -1 : f === 'right' ? 1 : 0), ay0 = Number(aim?.y) || (f === 'up' ? -1 : f === 'down' || !f ? 1 : 0), n = Math.hypot(ax0, ay0) || 1;
+    const vx = cx - ox, vy = cy - oy, d = Math.hypot(vx, vy) || 1;
+    if (d <= E.reach && (vx * ax0 + vy * ay0) / (n * d) >= Math.cos(E.arc * Math.PI / 360)) return openEye(g, plan, now);
+  }
+  for (const q of g.projectiles || []) { if (q.dead || q.hostile) continue;
+    const ahead = (Number(q.speed) || 0) * dt + .25, dx = Number(q.dx) || 0, dy = Number(q.dy) || 0, qx = Number(q.x), qy = Number(q.y); if (!Number.isFinite(qx) || !Number.isFinite(qy)) continue;
+    if (Math.abs(qx - cx) > ahead + 1 || Math.abs(qy - cy) > ahead + 1) continue;
+    for (let k = 1; k <= 3; k++) if (inDoor(plan, qx + dx * ahead * k / 3, qy + dy * ahead * k / 3)) return openEye(g, plan, now); }
+  for (const fx of g.effects || []) { if (fx.hostile || !(Number(fx.damage) > 0)) continue;
+    const r = Number(fx.radius) || 0, ex = Number(fx.x), ey = Number(fx.y); if (!(r > 0) || !Number.isFinite(ex) || !Number.isFinite(ey)) continue;
+    const nx = Math.max(plan.door.x, Math.min(plan.door.x + 1, ex)), ny = Math.max(plan.door.y, Math.min(plan.door.y + 1, ey));
+    if (Math.hypot(ex - nx, ey - ny) <= r) return openEye(g, plan, now); }
+  // a wall dug away before it was found (the shovel): standing in its place opens it
+  if (!g.map.tiles[plan.door.y * g.map.width + plan.door.x]?.blocked && inDoor(plan, ox, oy)) return openEye(g, plan, now);
+  return false;
+}
+// Act while facing the eye wall (game.ts interact, before anything else is looked for): the tile ahead of her feet, or of her body's
+// middle, is the wall. Returns { ok, message, opened } or null when she is not facing it.
+export function treasureAnnexEyeAct(g, now = 0) {
+  const plan = sealedEyeWall(g); if (!plan) return null;
+  const p = g.player, f = p?.facing || 'down', fx = f === 'left' ? -1 : f === 'right' ? 1 : 0, fy = f === 'up' ? -1 : f === 'down' ? 1 : 0, x = Number(p?.x) || 0, y = Number(p?.y) || 0;
+  for (const [px, py] of [[Math.floor(x + .5), Math.floor(y + .75)], [Math.floor(x + .5), Math.floor(y + .45)], [Math.round(x), Math.round(y)]]) {
+    if (px + fx === plan.door.x && py + fy === plan.door.y) { if (!openEye(g, plan, now)) return null; return { ok: true, opened: true, message: g.message }; } }
+  return null;
 }
 // Act on a lamp or the altar. Returns { ok, message, ... } or null when `o` is not the annex's.
 export function treasureAnnexAct(g, o, action, store) {

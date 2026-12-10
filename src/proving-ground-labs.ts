@@ -1,5 +1,5 @@
 import { ensureMoonbeam } from "./items.ts";
-import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
+import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
@@ -1249,6 +1249,10 @@ const TREASURE_ANNEX_LAB = Object.keys(TREASURE_ANNEX.types).flatMap((type) => [
   { id: "turning-seams", label: "Turning crossing: second stage (gilt seams, lanterns, sigils)", turning: 2 },
   { id: "turning-gold", label: "Turning crossing: third stage (the paving turned)", turning: 3 },
   { id: "turning-close-view", label: "Turning crossing: third stage, in Close View", turning: 3, close: true },
+]).concat([ // eye walls (EYE_WALL): a real walkway annex for the seed, pinned to an eye wall; she stands at its threshold, facing it
+  { id: "eye-wall", label: "Eye wall: standing, facing it (hit it, shoot it or Act to open it)", type: "walkway", eye: true, stage: "sealed", at: "threshold" },
+  { id: "eye-opened", label: "Eye wall: opened, at the threshold", type: "walkway", eye: true, stage: "open", at: "threshold" },
+  { id: "eye-close-view", label: "Eye wall: standing, in Close View", type: "walkway", eye: true, stage: "sealed", at: "threshold", close: true },
 ]);
 const LAB_TURNING_SITES = new Map();
 export function findLabTurning(seed) {
@@ -1283,25 +1287,26 @@ function turningFixture(spec, seed, now) {
     diagnostics: { annex: { id: found.id, type: plan.type, style: plan.style, turning: plan.turning, stage: spec.turning, reach, threshold: plan.threshold, altar: plan.altar, depth: plan.depth, far: plan.far, lanterns: plan.lanterns.length, sigils: plan.sigils.length } } };
 }
 const LAB_ANNEX_SITES = new Map();
-export function findLabAnnex(seed, type) {
-  const key = `${seed}|${type}`; if (LAB_ANNEX_SITES.has(key)) return LAB_ANNEX_SITES.get(key);
+const labAnnexPin = (eye) => eye ? { treasureAnnex: TREASURE_ANNEX.version, annexEye: EYE_WALL.version } : { treasureAnnex: TREASURE_ANNEX.version };
+export function findLabAnnex(seed, type, eye = false) {
+  const key = `${seed}|${type}${eye ? "|eye" : ""}`; if (LAB_ANNEX_SITES.has(key)) return LAB_ANNEX_SITES.get(key);
   let found = null;
   for (let k = 0; k < 400 && !found; k++) {
     const rx = 3 + (k % 17), ry = -2 - Math.floor(k / 17), id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-gate`, scratch = scratchSave(seed);
-    scratch.consequences.dungeons[id] = { treasureAnnex: TREASURE_ANNEX.version };
+    scratch.consequences.dungeons[id] = labAnnexPin(eye);
     const plan = generatePinnedDungeon(scratch, id)?.treasureAnnex; if (plan?.type === type) found = { id, rx, ry, plan };
   }
   LAB_ANNEX_SITES.set(key, found); return found;
 }
 function treasureAnnexFixture(scenario, seed, now) {
   const spec = TREASURE_ANNEX_LAB.find((q) => q.id === scenario) || TREASURE_ANNEX_LAB[0]; if (spec.turning !== undefined) return turningFixture(spec, seed, now);
-  const found = findLabAnnex(seed, spec.type);
+  const found = findLabAnnex(seed, spec.type, !!spec.eye);
   if (!found) throw new Error(`No ${spec.type} annex found for seed ${seed}.`);
   const save = scratchSave(seed), back = { rx: found.rx, ry: found.ry, x: 16, y: 16 };
   if (spec.close) { save.closeView = true; ensureCloseView(save); }
   CLOSE_VIEW_HOOKS.places = spec.close ? Object.freeze({ ...CLOSE_VIEW_PLACES.allowed, crossing: true }) : null; // this page only
   Object.assign(save.session, { area: "overworld", rx: back.rx, ry: back.ry, x: 16, y: 16 }); Object.assign(save.position, { area: "overworld", rx: back.rx, ry: back.ry, x: 16, y: 16 });
-  save.consequences.dungeons[found.id] = { treasureAnnex: TREASURE_ANNEX.version };
+  save.consequences.dungeons[found.id] = labAnnexPin(!!spec.eye);
   if (spec.stage !== "sealed") ensureTreasureAnnexes(save).sites[found.id] = { stage: spec.stage === "woken" && spec.type === "lamps" ? "woken" : "open", lit: [] };
   const game = new Game(save, now); game.installSystems();
   save.session.activeDungeonId = found.id; save.session.dungeonReturn = back; game.loadArea("dungeon", false);
@@ -1312,9 +1317,11 @@ function treasureAnnexFixture(scenario, seed, now) {
     const R = TREASURE_ANNEX.trigger.reach + 1, seen = new Set([plan.threshold.y * W + plan.threshold.x]), q = [plan.threshold];
     for (let n = 0; n < q.length; n++) { const p = q[n]; if (Math.max(Math.abs(p.x - plan.threshold.x), Math.abs(p.y - plan.threshold.y)) >= R) { at = p; break; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = p.x + dx, y = p.y + dy, i = y * W + x; if (x < 0 || y < 0 || x >= W || seen.has(i) || !T[i] || T[i].blocked) continue; seen.add(i); q.push({ x, y }); } }
   }
-  game.player.x = at.x; game.player.y = at.y; game._annexTile = at.y * W + at.x; game.sync(); game.updateDungeonDiscovery(true);
+  game.player.x = at.x; game.player.y = at.y; game._annexTile = at.y * W + at.x;
+  if (spec.eye) game.player.facing = ["down", "right", "up", "left"][plan.dir]; // facing the eye wall
+  game.sync(); game.updateDungeonDiscovery(true);
   return { lab: "treasure-annex", scenario: spec.id, label: spec.label, seed, variant: 0, save, game, production: true,
-    diagnostics: { annex: { id: found.id, type: plan.type, style: plan.style, stage: ensureTreasureAnnexes(save).sites[found.id]?.stage || "sealed", threshold: plan.threshold, altar: plan.altar, depth: plan.depth, far: plan.far } } };
+    diagnostics: { annex: { id: found.id, type: plan.type, style: plan.style, entry: plan.entry || "coffin", door: plan.door, stage: ensureTreasureAnnexes(save).sites[found.id]?.stage || "sealed", threshold: plan.threshold, altar: plan.altar, depth: plan.depth, far: plan.far } } };
 }
 export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVING_SEED,variant=0,sizeProfile="standard",revealMode="normal",environment="dungeon-hollow",now=0}={}) {
   const cleanSeed=String(seed||DEFAULT_PROVING_SEED).slice(0,80),cleanVariant=Math.max(0,Math.min(999,Number(variant)||0));

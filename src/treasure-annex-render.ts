@@ -1,7 +1,7 @@
 // Treasure annexes, drawn (treasure-annex.ts): the shrine's tiles, its lamps and altar, and the waking's bloom. Three styles
 // (ember, verdigris, moonstone), each a small palette (ANNEX_PAINT). Everything is drawn with fixed strings and arcs: no gradients
 // or objects made per frame. The bloom's motes come from a fixed pool made once (MOTES).
-import { BLOOM, TURNING, NECRO_GATE, turningLevel, turningHash, turningGilt } from './treasure-annex-state.ts';
+import { BLOOM, TURNING, NECRO_GATE, EYE_WALL, turningLevel, turningHash, turningGilt } from './treasure-annex-state.ts';
 import { dungeonTileVisibility } from './dungeon-framework.ts';
 
 export const ANNEX_PAINT = Object.freeze({
@@ -34,6 +34,12 @@ export const ANNEX_NECRO = Object.freeze({
   stone: '#38333f', face: '#4a4453', shade: '#1d1a23', edge: '#5d566a', bone: '#d6ccb4', boneShade: '#8c8370', dark: '#050407',
   step: '#16131b', slab: '#2b2632', slabEdge: '#3f3849', carve: '#120f17', faint: '#7a5fb0', sigil: '#f1e9ff', halo: '#b38cff',
 });
+// The eye wall (EYE_WALL): the Watcher's eye alone in the wall's face (`size`: the ring's scale, a share of a tile; `toward`: how far
+// from the tile's middle toward the way in it sits), softly lit from within and steady (Tim: seen if you are paying attention, never
+// overly lit): a dim pool of the sigil's violet behind it (`pool`, at `poolAlpha`), a soft wide stroke (`halo`, `haloAlpha`) and the
+// eye's fine line (`line`, `lineAlpha`). No pulse, so reduced motion draws it the same. As it opens, the stone fades (`stone`) and
+// the eye flares once (`flare`).
+export const ANNEX_EYE = Object.freeze({ size: .13, toward: .18, pool: '#9b7be4', poolAlpha: .16, halo: '#b38cff', haloAlpha: .32, line: '#d9c8ff', lineAlpha: .85, flare: '#f1e9ff', stone: '#3a3540' });
 const TAU = Math.PI * 2;
 
 function flag(ctx, P, px, py, s, d) {
@@ -113,6 +119,7 @@ export function drawAnnexBloom(ctx, g, s, now) {
   if (!(k >= 0 && k < 1)) return false;
   const P = paint(g.map?.treasureAnnex?.style), cx = (b.x + .5) * s, cy = (b.y + .5) * s, R = BLOOM.radius * s;
   ctx.save();
+  if (b.eye && !quiet) { const f = 1 - (now - b.t0) / EYE_WALL.fadeMs; if (f > 0) { ctx.globalAlpha = f; ctx.fillStyle = ANNEX_EYE.stone; ctx.fillRect(b.x * s, b.y * s, s + 1, s + 1); } } // an eye wall: the stone that was never there, fading
   ctx.fillStyle = P.glow; ctx.globalAlpha = .28 * (1 - k); ctx.beginPath(); ctx.arc(cx, cy, R * (quiet ? .8 : .35 + .5 * k), 0, TAU); ctx.fill();
   if (!quiet) {
     ctx.strokeStyle = P.accent; ctx.lineWidth = Math.max(1.5, s * .06);
@@ -127,12 +134,7 @@ export function drawAnnexBloom(ctx, g, s, now) {
 // The Watcher's sigil, as landscape-render.ts watcherSigil draws it (the closed lid, the eye in its ring, the orbit's slash, the
 // tools beneath), with no arrays made: it is drawn every frame.
 function sigil(c, cx, cy, R, s, wide = 1) {
-  c.lineWidth = Math.max(1, s * .02 * wide);
-  c.beginPath(); c.arc(cx, cy, R * .72, 0, TAU); c.stroke();
-  c.beginPath(); c.ellipse(cx, cy, R * 1.2, R * .34, -.42, Math.PI * 1.05, Math.PI * 2.0); c.stroke(); c.beginPath(); c.ellipse(cx, cy, R * 1.2, R * .34, -.42, 0, Math.PI * .02); c.stroke();
-  c.beginPath(); c.moveTo(cx - R * .48, cy); c.quadraticCurveTo(cx, cy - R * .42, cx + R * .48, cy); c.quadraticCurveTo(cx, cy + R * .42, cx - R * .48, cy); c.stroke();
-  c.beginPath(); c.arc(cx, cy, R * .15, 0, TAU); c.fill();
-  c.beginPath(); c.arc(cx - Math.cos(-.42) * R * 1.2, cy - Math.sin(-.42) * R * 1.2 * .9, Math.max(1, R * .12), 0, TAU); c.fill();
+  eyeGlyph(c, cx, cy, R, s, wide);
   const top = cy - R * 1.42; c.beginPath(); c.arc(cx, top, R * .3, Math.PI * .15, Math.PI * .85); c.arc(cx, top - R * .1, R * .3, Math.PI * .8, Math.PI * .2, true); c.closePath(); c.fill();
   const ax = cx - R * .42, ay = cy + R * 1.32, bx = cx + R * .42, by = cy + R * 1.58, qx = cx, qy = cy + R * 2.1, dot = Math.max(.8, s * .022 * wide);
   c.lineWidth = Math.max(.7, s * .012 * wide); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(qx, qy); c.moveTo(cx + R * .34, cy + R * 1.05); c.lineTo(cx - R * .1, cy + R * 1.71); c.stroke();
@@ -164,6 +166,39 @@ export function drawAnnexCoffin(ctx, o, s, now, quiet = false) {
   ctx.globalAlpha = .3 + .15 * breath; ctx.strokeStyle = C.halo; ctx.fillStyle = C.halo; sigil(ctx, cx, cy, R, s, 3.2);
   ctx.globalAlpha = .88 + .12 * breath; ctx.strokeStyle = C.sigil; ctx.fillStyle = C.sigil; sigil(ctx, cx, cy, R, s, 1.2);
   ctx.restore();
+}
+// The sigil's eye alone (EYE_WALL.parts): its ring, the orbit's slash and its end, the eye and the pupil; never the lid above it or
+// the tools below. No arrays made.
+function eyeGlyph(c, cx, cy, R, s, wide = 1) {
+  c.lineWidth = Math.max(1, s * .02 * wide);
+  c.beginPath(); c.arc(cx, cy, R * .72, 0, TAU); c.stroke();
+  c.beginPath(); c.ellipse(cx, cy, R * 1.2, R * .34, -.42, Math.PI * 1.05, Math.PI * 2.0); c.stroke(); c.beginPath(); c.ellipse(cx, cy, R * 1.2, R * .34, -.42, 0, Math.PI * .02); c.stroke();
+  c.beginPath(); c.moveTo(cx - R * .48, cy); c.quadraticCurveTo(cx, cy - R * .42, cx + R * .48, cy); c.quadraticCurveTo(cx, cy + R * .42, cx - R * .48, cy); c.stroke();
+  c.beginPath(); c.arc(cx, cy, R * .15, 0, TAU); c.fill();
+  c.beginPath(); c.arc(cx - Math.cos(-.42) * R * 1.2, cy - Math.sin(-.42) * R * 1.2 * .9, Math.max(1, R * .12), 0, TAU); c.fill();
+}
+// An eye wall, drawn over its wall tile (Standard View; Close View sets its model in the wall's face: close-view-models.ts
+// annexEyeWall). `flare` 0 while it stands (its soft, steady light), and from 1 down to 0 as it opens: the eye flaring once, haloed
+// (under reduced motion it only fades). `o` is its record (annexCoffinDoors).
+export function drawAnnexEyeWall(ctx, o, s, flare = 0, quiet = false) {
+  const E = ANNEX_EYE, [ix, iy] = AHEAD[o.dir] || AHEAD[0], cx = (o.x + .5 - ix * E.toward) * s, cy = (o.y + .5 - iy * E.toward) * s, R = s * E.size;
+  ctx.save();
+  if (flare > 0) {
+    const g = quiet ? 1 : 1 + (1 - flare) * .6;
+    ctx.globalAlpha = .35 * flare; ctx.fillStyle = E.halo; ctx.beginPath(); ctx.arc(cx, cy, R * 2.2 * g, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .6 * flare; ctx.strokeStyle = E.halo; ctx.fillStyle = E.halo; eyeGlyph(ctx, cx, cy, R * g, s, 3);
+    ctx.globalAlpha = flare; ctx.strokeStyle = E.flare; ctx.fillStyle = E.flare; eyeGlyph(ctx, cx, cy, R * g, s, 1.2);
+  } else {
+    ctx.globalAlpha = E.poolAlpha; ctx.fillStyle = E.pool; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, TAU); ctx.fill(); // its light on the stone
+    ctx.globalAlpha = E.haloAlpha; ctx.strokeStyle = E.halo; ctx.fillStyle = E.halo; eyeGlyph(ctx, cx, cy, R, s, 2.6);
+    ctx.globalAlpha = E.lineAlpha; ctx.strokeStyle = E.line; ctx.fillStyle = E.line; eyeGlyph(ctx, cx, cy, R, s, 1.1);
+  }
+  ctx.restore();
+}
+// The eye's flare this frame (1 down to 0 over EYE_WALL.flareMs from the bloom's start), 0 when there is none.
+export function eyeFlare(g, now) {
+  const b = g?.annexBloom; if (!b?.eye || !Number.isFinite(b.t0)) return 0;
+  const u = Math.max(0, (now - b.t0) / EYE_WALL.flareMs); return u < 1 ? 1 - u : 0;
 }
 // A bone, inlaid: its shaft and the two knuckles at each end (no arrays made).
 function bone(c, x0, y0, x1, y1, w) {
@@ -237,14 +272,14 @@ export function gateState(g, tile, now, quiet = false) {
 // either a coffin (lit once it is an arch) or, for the lamp order's sealed gate, the necropolis gate (two records: its portal and
 // its slab, which Close View stands up as separate models so the slab can go down: `lift`). Made once per plan (a single slot),
 // each with its draw, which reads the frame from DOOR_FRAME.
-const DOOR_FRAME = { ctx: null, s: 32, now: 0, quiet: false, gate: GATE }, DOORS = { plan: null, records: [], draws: [], live: [] };
+const DOOR_FRAME = { ctx: null, s: 32, now: 0, quiet: false, gate: GATE, flare: 0 }, DOORS = { plan: null, records: [], draws: [], live: [] };
 const AHEAD = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const NOTHING = () => {};
 export function annexCoffinDoors(plan) {
   if (!plan) return DOORS.records;
   if (DOORS.plan === plan) return DOORS.records;
   const [ix, iy] = AHEAD[plan.dir] || AHEAD[0], yaw = Math.atan2(iy, ix), at = (p, where) => ({ id: `annex-coffin:${plan.id}:${where}`, kind: 'annexCoffin', where, x: p.x, y: p.y, dir: plan.dir, yaw, side: iy ? -iy : 1 /* the lid's side on screen: Close View's lid is on the model's left (+y), the world's (-iy, ix) */, annex: plan.style });
-  const records = [at(plan.door, 'door')], sealed = plan.cells?.some((c) => c.i === plan.gate?.i && c.kind === 'annexGate');
+  const eye = plan.entry === 'eye', records = eye ? [{ id: `annex-eye:${plan.id}`, kind: 'annexEyeWall', where: 'eye', x: plan.door.x, y: plan.door.y, dir: plan.dir, yaw: Math.atan2(-iy, -ix), annex: plan.style }] : [at(plan.door, 'door')], sealed = plan.cells?.some((c) => c.i === plan.gate?.i && c.kind === 'annexGate');
   if (plan.gate && (plan.gate.x !== plan.door.x || plan.gate.y !== plan.door.y)) {
     if (sealed) { const face = Math.atan2(-iy, -ix); // the necropolis gate faces the way in
       records.push({ id: `annex-necro:${plan.id}`, kind: 'annexNecroGate', where: 'gate', x: plan.gate.x, y: plan.gate.y, dir: plan.dir, yaw: face, annex: plan.style },
@@ -252,7 +287,7 @@ export function annexCoffinDoors(plan) {
     } else records.push(at(plan.gate, 'gate'));
   }
   DOORS.plan = plan; DOORS.records = records;
-  DOORS.draws = records.map((o) => ({ object: o, x: o.x, y: o.y, fn: o.where === 'slab' ? NOTHING : o.where === 'gate' && sealed ? () => drawAnnexNecroGate(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.gate) : () => drawAnnexCoffin(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.now, DOOR_FRAME.quiet) }));
+  DOORS.draws = records.map((o) => ({ object: o, x: o.x, y: o.y, fn: o.where === 'eye' ? () => drawAnnexEyeWall(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.flare, DOOR_FRAME.quiet) : o.where === 'slab' ? NOTHING : o.where === 'gate' && sealed ? () => drawAnnexNecroGate(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.gate) : () => drawAnnexCoffin(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.now, DOOR_FRAME.quiet) }));
   return records;
 }
 // This frame's doors to draw (a reused list): the coffins whose tile is an open doorway (annexArch); the necropolis gate once its
@@ -261,8 +296,12 @@ export function annexCoffinDoors(plan) {
 export function annexCoffinDraws(ctx, g, s, now, quiet = false) {
   const live = DOORS.live; live.length = 0;
   const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, W = g?.map?.width, T = g?.map?.tiles; if (!plan || !W || !T) return live;
-  annexCoffinDoors(plan); DOOR_FRAME.ctx = ctx; DOOR_FRAME.s = s; DOOR_FRAME.now = now; DOOR_FRAME.quiet = !!quiet;
-  for (let k = 0; k < DOORS.draws.length; k++) { const d = DOORS.draws[k], o = d.object, t = T[o.y * W + o.x]; if (!t?.annex) continue;
+  annexCoffinDoors(plan); DOOR_FRAME.ctx = ctx; DOOR_FRAME.s = s; DOOR_FRAME.now = now; DOOR_FRAME.quiet = !!quiet; DOOR_FRAME.flare = 0;
+  for (let k = 0; k < DOORS.draws.length; k++) { const d = DOORS.draws[k], o = d.object, t = T[o.y * W + o.x];
+    if (o.where === 'eye') { // the eye wall: softly lit in its stone while it stands; once it opens, its flare alone, then nothing
+      if (!t?.annex) { o.kind = 'annexEyeWall'; live.push(d); continue; }
+      const f = eyeFlare(g, now); if (f > 0) { DOOR_FRAME.flare = f; o.kind = 'annexEyeWallLit'; live.push(d); } continue; }
+    if (!t?.annex) continue;
     if (o.kind === 'annexCoffin') { if (t.kind === 'annexArch') live.push(d); continue; }
     if (t.kind !== 'annexGate' && t.kind !== 'annexArch') continue;
     const st = gateState(g, t, now, quiet);
