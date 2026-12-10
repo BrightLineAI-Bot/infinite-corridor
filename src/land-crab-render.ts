@@ -1,6 +1,6 @@
 // The Land Crab and Captain Mushroom in Standard View (Tim, 2026-12-10): a big orange crab seen from above and a little in front, its
 // shell wide and low, eyes up on stalks, two great claws before it, four jointed knife legs a side, and on its back a garden of moss,
-// lichen and small mushrooms; on that garden rides Captain Mushroom, a blue flying fish with a red mushroom cap. Its Mushroom Guys: small
+// lichen and small mushrooms (his nest); in it rides Captain Mushroom, a blue flying fish with a red mushroom cap. Its Mushroom Guys: small
 // violet-capped mushrooms on stubby legs. Its ground: grapple marks and cables (DANGER pink while marked, crackling once live), falling
 // spore mushrooms and their clouds, swelling eruptions, the water jet and its spout, its feet's stab marks, bursts.
 // Reads only the pose contract (land-crab.ts: e.crabPose, e.crabSide, e.crabClaw, e.crabOpen, e.crabSlam, e.crabWalk, e.crabHeading,
@@ -32,6 +32,9 @@ export const CRAB_SHAPE = Object.freeze({ len: .5, wid: .8, dome: .24, lift: .36
   hip: .78, knee: .13, kneeAt: .45, ankleAt: .82, ankleUp: .15, swing: .15, bob: .025,
   shoulder: Object.freeze([.5, .3]), elbow: Object.freeze([1.2, .6]), wrist: Object.freeze([1.25, .46]), palm: Object.freeze([.38, .17]), finger: .3, stalk: .3, stalkAt: Object.freeze([.62, .14]),
   smooth: 11, snap: 26, fish: .5, spots: 11 });
+// Its barbs in this view (Tim's review 4): spines `merus` of the way along each thigh, one `shin` along the shin, `len` long (tiles × its
+// scale), a knee spur `spur` long; tubercles `palm` along each chela's top, `tubercle` long; a spine on each wrist `wrist` long.
+export const CRAB_BARBS = Object.freeze({ merus: Object.freeze([.38, .62, .84]), shin: .3, len: .085, spur: .085, palm: Object.freeze([.22, .46, .68]), tubercle: .05, wrist: .06 });
 const P = { x: 0, y: 0 }, Q = { x: 0, y: 0 }, R = { x: 0, y: 0 }, FT = { x: 0, y: 0 }, HP = { x: 0, y: 0 }, KN = { x: 0, y: 0 }, AN = { x: 0, y: 0 };
 const TGT = new Float64Array(5);
 // The carapace's outline, shared by both views (Tim's review 3, 2026-12-10: a crab's shell from above, not a bun): a shallow, gentle
@@ -57,7 +60,7 @@ const DOME = Object.freeze([[.9, "shellMid"], [.7, "shellTop"], [.42, "shellLigh
 // Per crab, what the art eases (never game state): [0] the last frame's time, [1] drawn before, [2..6] the left claw (reach, raise, open,
 // aside, hidden), [7..11] the right, [12] rearing, [13] its death (0 .. 1), [14] walking (0 .. 1), [15] the last walk, [16] the pitch.
 const EASE = new WeakMap();
-function easeOf(e) { let q = EASE.get(e); if (!q) { q = new Float64Array(18); EASE.set(e, q); } return q; }
+function easeOf(e) { let q = EASE.get(e); if (!q) { q = new Float64Array(24); EASE.set(e, q); } return q; }
 
 // A point of its body: `along` its heading and `across` it (tiles from its middle), `up` tiles above the ground, into `out` as pixels.
 function proj(bx, by, h, along, across, up, s, out) { out.x = (bx + .5 + h.x * along - h.y * across) * s; out.y = (by + .72 + h.y * along + h.x * across - up) * s; return out; }
@@ -133,6 +136,22 @@ function drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death,
   segment(ctx, KN.x, KN.y, AN.x, AN.y, s * .062 * k, s * .048 * k, fill, A.outline, light, line);
   knob(ctx, KN.x, KN.y, s * .06 * k, far ? A.legDark : A.leg, A.outline, line); knob(ctx, AN.x, AN.y, s * .044 * k, A.legDark, A.outline, line);
   segment(ctx, AN.x, AN.y, tx, ty, s * .044 * k, s * .004, far ? A.knifeFar : A.knife, A.knifeEdge, null, line * .8);
+  // its barbs (Tim's review 4: points and barbs, not a friendly crab): spines along the thigh's front edge, a spur at the knee, one on the shin
+  const B0 = CRAB_BARBS, bf = far ? A.legFar : A.legDark;
+  for (const u of B0.merus) barb(ctx, HP.x, HP.y, KN.x, KN.y, u, s * .076 * k, s * B0.len * k, h, bf, line * .8);
+  barb(ctx, KN.x, KN.y, AN.x, AN.y, B0.shin, s * .056 * k, s * B0.len * .8 * k, h, bf, line * .8);
+  const ux = KN.x - HP.x, uy = KN.y - HP.y, um = Math.hypot(ux, uy) || 1; spike(ctx, KN.x, KN.y, ux / um * .4, uy / um * .4 - .92, s * .028 * k, s * B0.spur * k, bf, line * .8);
+}
+// A barb on a leg segment (x0, y0) → (x1, y1) at `u` along it: a thorn from its front edge (the side toward the crab's heading `h` on
+// screen), raked toward the tip. `w` the segment's width there, `len` the thorn's.
+function barb(ctx, x0, y0, x1, y1, u, w, len, h, fill, line) {
+  const dx = x1 - x0, dy = y1 - y0, m = Math.hypot(dx, dy) || 1, tx = dx / m, ty = dy / m; let nx = -ty, ny = tx; if (nx * h.x + ny * h.y < 0) { nx = -nx; ny = -ny; }
+  const cx = x0 + dx * u + nx * w * .42, cy = y0 + dy * u + ny * w * .42; spike(ctx, cx, cy, nx + tx * .7, ny + ty * .7, w * .38, len, fill, line);
+}
+// A thorn at (x, y) pointing along (dx, dy) (any length), `w` wide at its foot, `len` long.
+function spike(ctx, x, y, dx, dy, w, len, fill, line) {
+  const m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m; ctx.fillStyle = fill; ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.lineJoin = "miter";
+  ctx.beginPath(); ctx.moveTo(x - uy * w, y + ux * w); ctx.lineTo(x + ux * len, y + uy * len); ctx.lineTo(x + uy * w, y - ux * w); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineJoin = "round";
 }
 // A claw's pincer (the chela) at (x, y) pointing along `ang` on screen: a chunky palm `L` long, `W` either side, a fixed finger below
 // and the movable finger hinged above it, opened `open` (0 .. 1), both `F` long, toothed inside, dark at the tips.
@@ -153,6 +172,8 @@ export function drawChela(ctx, x, y, ang, L, W, F, open, line = 1) {
   ctx.fillStyle = A.shellTop; ctx.beginPath(); ctx.ellipse(L * .45, -W * .45, L * .36, W * .26, -.08, 0, TAU); ctx.fill();
   ctx.fillStyle = A.shellLight; ctx.beginPath(); ctx.ellipse(L * .38, -W * .55, L * .16, W * .1, -.1, 0, TAU); ctx.fill();
   ctx.fillStyle = A.shellDark; for (const [u, v] of [[.25, .25], [.5, .4], [.72, .2]]) { ctx.beginPath(); ctx.arc(L * u, W * v, Math.max(.8, W * .09), 0, TAU); ctx.fill(); }
+  // tubercles along its top edge, raked forward (Tim's review 4)
+  for (const u of CRAB_BARBS.palm) { const top = -W * (.6 + .46 * Math.sin(Math.PI * Math.min(1, u * 1.05))); spike(ctx, L * u, top + W * .08, .55, -1, W * .16, W * CRAB_BARBS.tubercle / .17 * .9, A.shellDark, line * .8); }
   ctx.restore();
 }
 // One claw: its arm (merus), wrist (carpus) and the chela, from its shoulder under the front of the shell, eased to the pose. Hidden
@@ -170,31 +191,55 @@ function drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, o, root = false) {
   proj(bx, by, h, wr[0] * L + .32 * k + ext * .78, side * (wr[1] + aside * .8) * k, wu, s, R);
   segment(ctx, Q.x, Q.y, R.x, R.y, s * .085 * k, s * .1 * k, A.shell, A.outline, A.shellLight, line);
   knob(ctx, Q.x, Q.y, s * .072 * k, A.shellDark, A.outline, line);
+  spike(ctx, Q.x, Q.y - s * .05 * k, R.x - Q.x, R.y - Q.y - s * .25 * k, s * .025 * k, s * (CRAB_BARBS.wrist + .05) * k, A.shellDark, line * .8); // the wrist's spine
   // the chela points on along its reach, turned a little in, its tip lifting as it is raised
   const along = wr[0] * L + .32 * k + ext * .78 + (S.palm[0] + S.finger) * k, toe = side * (wr[1] + aside * .8 - .12) * k;
   proj(bx, by, h, along, toe, wu + raise * .14 * k, s, P);
   const dx = P.x - R.x, dy = P.y - R.y, d = Math.hypot(dx, dy), full = (S.palm[0] + S.finger) * k * s, f = Math.max(.72, Math.min(1, d / full));
   drawChela(ctx, R.x, R.y, Math.atan2(dy, dx), S.palm[0] * k * s * f, S.palm[1] * k * s * 1.25, S.finger * k * s * f, open, line);
 }
-// The garden on its back, laid on the dome: moss cushions, pale lichen rosettes, small mushrooms, a fern or two ([along, across] as
-// fractions of the shell, size, kind). A fixed pattern, never per-frame state.
-const GARDEN = Object.freeze([[-.42, -.32, .2, 0], [-.1, .28, .2, 0], [.18, -.22, .15, 0], [-.55, .18, .16, 0], [-.2, -.02, .24, 0], [.25, .3, .1, 1], [-.62, -.05, .09, 1], [.05, -.48, .08, 1], [-.35, .48, .07, 1],
-  [-.05, -.18, .075, 2], [-.4, .22, .065, 2], [.12, .1, .055, 2], [-.6, -.3, .06, 2], [-.25, -.42, .05, 3], [-.15, .45, .05, 3]]);
+// Captain Mushroom's nest (Tim's review 4, 2026-12-10: the moss as a nest for him): a ring of moss cushions round a hollow on the back of the
+// dome, where he rides (land-crab.ts rideSpot: `at` tiles × its scale behind its middle), small mushrooms round the ring's outer edge, a fern
+// or two in it, lichen rosettes scattered beyond; a few lichens and a moss tuft toward the front. Shared by both views. Each item:
+// [angle round the nest (0 ahead, + to its right), out from the nest's middle (× `r`), size (× `r`), kind]: 0 a moss cushion, 1 lichen,
+// 2 a mushroom, 3 a fern; `hollow` the hollow's radius (× `r`). Lumpy on purpose: cushions of different sizes, one low gap at the back.
+export const CRAB_NEST = Object.freeze({ at: -.22, r: .165, hollow: .7, items: Object.freeze([
+  [0, 1, .5, 0], [.68, 1.02, .62, 0], [1.3, .96, .48, 0], [1.95, 1.02, .58, 0], [2.6, .97, .42, 0], [3.4, .94, .34, 0], [-2.55, 1, .55, 0], [-1.9, .97, .46, 0], [-1.25, 1.02, .6, 0], [-.62, .97, .44, 0],
+  [.35, 1.42, .34, 2], [1.6, 1.38, .3, 2], [2.25, 1.32, .28, 2], [-1.55, 1.4, .32, 2], [-.3, 1.46, .26, 2], [2.95, 1.2, .24, 2],
+  [1, .9, .4, 3], [-2.2, .88, .36, 3],
+  [1.75, 2, .4, 1], [-1.75, 2.05, .44, 1], [-.95, 2.15, .32, 1], [.95, 2.25, .3, 1], [-2.6, 1.2, .28, 1],
+].map(Object.freeze)), front: Object.freeze([[.42, -.3, .3, 1], [.36, .34, .26, 1], [.08, .55, .34, 0], [.2, -.6, .24, 1]].map(Object.freeze)) });
+// A nest item's place on the back: [along, across] in tiles × its scale (the shell's own frame), into `out`.
+export function crabNestAt(item, out) { const N = CRAB_NEST, a = item[0], d = item[1] * N.r; out.x = N.at + Math.cos(a) * d; out.y = Math.sin(a) * d; return out; }
+const NEST_N = CRAB_NEST.items.length + CRAB_NEST.front.length, NEST_ORDER = new Int8Array(NEST_N), NEST_D = new Float64Array(NEST_N), NQ = { x: 0, y: 0 };
+const nestItem = (i) => i < CRAB_NEST.items.length ? CRAB_NEST.items[i] : CRAB_NEST.front[i - CRAB_NEST.items.length];
+// The front items are [along, across] fractions of the shell already, size × `r`.
+function nestPlace(i, out) { const it = nestItem(i); if (i < CRAB_NEST.items.length) return crabNestAt(it, out); out.x = it[0] * CRAB_SHAPE.len; out.y = it[1] * CRAB_SHAPE.wid; return out; }
 function drawGarden(ctx, bx, by, h, k, lift, tilt, s) {
-  const S = CRAB_SHAPE, L = S.len * k, W = S.wid * k;
-  for (const [u, v, r, kind] of GARDEN) { proj(bx, by, h, u * L, v * W, domeAt(lift, k, tilt, u, v), s, P); const x = P.x, y = P.y, R0 = r * s * k;
-    if (kind === 0) { ctx.fillStyle = A.mossDark; ctx.beginPath(); ctx.ellipse(x, y + R0 * .1, R0 * 1.12, R0 * .78, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = A.moss; for (let i = 0; i < 5; i++) { const a = i * 1.26 + u * 4; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .45, y + Math.sin(a) * R0 * .3 - R0 * .12, R0 * .48, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = A.mossLight; for (let i = 0; i < 4; i++) { const a = i * 1.9 + u * 5; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .4, y + Math.sin(a) * R0 * .22 - R0 * .3, R0 * .17, 0, TAU); ctx.fill(); } continue; }
-    if (kind === 1) { ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.ellipse(x, y, R0, R0 * .7, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.lichen; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + u; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .55, y + Math.sin(a) * R0 * .38, R0 * .34, 0, TAU); ctx.fill(); } ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.arc(x, y, R0 * .25, 0, TAU); ctx.fill(); continue; }
-    if (kind === 3) { ctx.strokeStyle = A.mossLight; ctx.lineWidth = Math.max(1, s * .012); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + i * R0 * .6, y - R0 * 1.4, x + i * R0 * 1.3, y - R0 * 1.6); ctx.stroke(); } continue; }
-    ctx.fillStyle = A.shroomStem; ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(.8, s * .01); ctx.beginPath(); ctx.moveTo(x - R0 * .22, y); ctx.lineTo(x - R0 * .16, y - R0 * 1.15); ctx.lineTo(x + R0 * .16, y - R0 * 1.15); ctx.lineTo(x + R0 * .22, y); ctx.closePath(); ctx.fill();
+  const S = CRAB_SHAPE, N = CRAB_NEST, line = Math.max(.8, s * .01);
+  // the hollow: a dark, soft-edged dip of old moss and earth where he sits
+  proj(bx, by, h, N.at * k, 0, domeAt(lift, k, tilt, N.at / S.len, 0) - .01 * k, s, P); const hr = N.hollow * N.r * s * k;
+  ctx.fillStyle = A.mossDark; ctx.beginPath(); ctx.ellipse(P.x, P.y, hr * 1.08, hr * .98, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.earth; ctx.globalAlpha *= .55; ctx.beginPath(); ctx.ellipse(P.x + hr * .08, P.y + hr * .1, hr * .78, hr * .66, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= .55;
+  // back to front on screen (insertion sort into module scratch: nothing allocated)
+  for (let i = 0; i < NEST_N; i++) { nestPlace(i, NQ); NEST_D[i] = h.y * NQ.x + h.x * NQ.y; let j = i; while (j > 0 && NEST_D[NEST_ORDER[j - 1]] > NEST_D[i]) { NEST_ORDER[j] = NEST_ORDER[j - 1]; j--; } NEST_ORDER[j] = i; }
+  for (let n = 0; n < NEST_N; n++) { const i = NEST_ORDER[n], it = nestItem(i), kind = it[3]; nestPlace(i, NQ); const u = NQ.x / S.len, v = NQ.y / S.wid;
+    proj(bx, by, h, NQ.x * k, NQ.y * k, domeAt(lift, k, tilt, u, v), s, P); const x = P.x, y = P.y, R0 = it[2] * N.r * s * k * 1.15, seed = it[0] * 3 + it[1];
+    if (kind === 0) { ctx.fillStyle = A.mossDark; ctx.beginPath(); ctx.ellipse(x, y + R0 * .12, R0 * 1.15, R0 * .85, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = A.moss; for (let j = 0; j < 4; j++) { const a = j * 1.57 + seed; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .42, y + Math.sin(a) * R0 * .28 - R0 * .2, R0 * .52, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = A.mossLight; for (let j = 0; j < 3; j++) { const a = j * 2.1 + seed * 1.7; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .36 - R0 * .1, y + Math.sin(a) * R0 * .2 - R0 * .42, R0 * .18, 0, TAU); ctx.fill(); } continue; }
+    if (kind === 1) { ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.ellipse(x, y, R0, R0 * .72, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.lichen; for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + seed; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R0 * .52, y + Math.sin(a) * R0 * .36, R0 * .36, 0, TAU); ctx.fill(); } ctx.fillStyle = A.lichenGrey; ctx.beginPath(); ctx.arc(x, y, R0 * .24, 0, TAU); ctx.fill(); continue; }
+    if (kind === 3) { ctx.strokeStyle = A.mossLight; ctx.lineWidth = Math.max(1, s * .012); for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + j * R0 * .6, y - R0 * 1.4, x + j * R0 * 1.3, y - R0 * 1.6); ctx.stroke(); } continue; }
+    ctx.fillStyle = A.shroomStem; ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.beginPath(); ctx.moveTo(x - R0 * .22, y); ctx.lineTo(x - R0 * .16, y - R0 * 1.15); ctx.lineTo(x + R0 * .16, y - R0 * 1.15); ctx.lineTo(x + R0 * .22, y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = A.shroomCap; ctx.beginPath(); ctx.ellipse(x, y - R0 * 1.1, R0 * .85, R0 * .6, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = A.capSpot; ctx.beginPath(); ctx.arc(x - R0 * .25, y - R0 * 1.4, R0 * .12, 0, TAU); ctx.fill(); }
 }
 // Its eyes on their stalks, swaying, the stalks perking up in a wind-up; dying, they droop.
+// An eye stalk's root in the shell's own frame ([along / len, across / wid], `f` its side): on the dome, inside the front rim.
+export function crabStalkRoot(f, out) { out.x = CRAB_SHAPE.stalkAt[0]; out.y = f * CRAB_SHAPE.stalkAt[1] / CRAB_SHAPE.wid; return out; }
+const SR = { x: 0, y: 0 };
 function drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk) {
   const S = CRAB_SHAPE, line = Math.max(1, s * .018);
-  for (const f of [-1, 1]) { const u = S.stalkAt[0], v = f * S.stalkAt[1] / S.wid; proj(bx, by, h, u * S.len * k, v * S.wid * k, domeAt(lift, k, tilt, u, v) - .02 * k, s, P);
+  for (const f of [-1, 1]) { crabStalkRoot(f, SR); const u = SR.x, v = SR.y; proj(bx, by, h, u * S.len * k, v * S.wid * k, domeAt(lift, k, tilt, u, v) - .02 * k, s, P);
     const sway = Math.sin(t * 2.3 + f * 1.3) * .035 * k + Math.sin(t * 5.1 + f) * .01 * k, tall = S.stalk * k * (1 + .15 * perk) * (1 - .65 * death);
     proj(bx, by, h, u * S.len * k + .05 * k + death * .1 * k, (v * S.wid + f * .04) * k + sway, domeAt(lift, k, tilt, u, v) + tall, s, Q);
     ctx.fillStyle = A.shellDark; ctx.beginPath(); ctx.ellipse(P.x, P.y, s * .045 * k, s * .03 * k, 0, 0, TAU); ctx.fill();
@@ -297,15 +342,42 @@ export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   drawFish(ctx, e, s, now, ox, oy, reduce, lift, k, tilt);
   return true;
 }
-// Captain Mushroom where land-crab.ts keeps it (e.crabFx.fish): sat on the dome, or aloft on its hops and flights; fleeing, it fades.
+// Captain Mushroom's idle flourish (Tim's review 4, 2026-12-10: "from time to time he swims or flies around above the crab's back, then
+// settles back in the nest"): presentation only, never the game's fish (its place, its sorties, any hit or save are land-crab.ts's). On the
+// fish's own riding clock (e.crabFx.fish.t: the game's time since it last sat down, so deterministic, and the same in both views): `at` s
+// after sitting, then every `every` s, a loop `last` s long: up off the nest `rise` tiles (× its scale) and round a circle `loop` across,
+// to one side then the other, and back down into the hollow. Not while a sortie is due within `margin` s, mid-attack, holding her or dead;
+// interrupted, the views ease it home at `ease` a second. Reduced motion: none.
+export const CRAB_FLOURISH = Object.freeze({ at: 3, every: 7, last: 2.4, rise: .36, loop: .27, margin: .4, ease: 5 });
+const CALM = new Set([null, undefined, "", "scuttle"]);
+// Where the flourish has it now, in the shell's frame (tiles × its scale): out.on (0 / 1), out.u (0 .. 1 through it), out.a along, out.c
+// across, out.z up, out.ta / out.tc its heading.
+export function crabFlourish(e, out) {
+  const f = e?.crabFx?.fish, F = CRAB_FLOURISH; out.on = 0; out.u = 0; out.a = 0; out.c = 0; out.z = 0; out.ta = 1; out.tc = 0;
+  if (!f || f.mode !== "ride" || e.dead || e.crabHolding || !CALM.has(e.crabPose)) return out;
+  const t = (Number(f.t) || 0) - F.at; if (!(t >= 0)) return out; const n = Math.floor(t / F.every), el = t - n * F.every; if (el >= F.last) return out;
+  if (e.aggro && (Number(f.next) || 0) + el < F.last + F.margin) return out; // a sortie is due: it stays put
+  const u = el / F.last, w = u * u * (3 - 2 * u), a = w * TAU, side = (n + (f.n | 0)) % 2 ? 1 : -1;
+  out.on = 1; out.u = u; out.a = F.loop * Math.sin(a); out.c = side * F.loop * (1 - Math.cos(a)); out.z = F.rise * Math.sin(Math.PI * w); out.ta = Math.cos(a); out.tc = side * Math.sin(a); return out;
+}
+const FL = { on: 0, u: 0, a: 0, c: 0, z: 0, ta: 1, tc: 0 };
+// Captain Mushroom where land-crab.ts keeps it (e.crabFx.fish): sat in its nest on the dome (now and then off on its flourish), or aloft on
+// its hops and flights; fleeing, it fades.
 function drawFish(ctx, e, s, now, ox, oy, reduce, lift, k, tilt) {
   const f = e.crabFx?.fish; if (!f || f.mode === "gone") return;
-  const t = reduce ? 0 : now / 1000, riding = f.mode === "ride", x = (f.x + ox + .5) * s, gy = (f.y + oy + .72) * s, size = s * CRAB_SHAPE.fish * Math.max(.8, Number(e.scale) || 1);
-  const up = riding ? domeAt(lift, k, tilt, -.22 / CRAB_SHAPE.len, 0) + .12 * k : Math.max(0, f.z) + (f.mode === "hop" || f.mode === "land" ? lift * .5 : 0);
-  const flap = riding ? 0 : reduce ? .5 : (Math.sin(t * 17) + 1) / 2, alpha = f.mode === "flee" ? Math.max(0, 1 - f.t / CRAB.fish.flee) : 1;
-  if (!riding) { ctx.save(); ctx.globalAlpha = .22 * alpha * Math.max(.3, 1 - f.z / 4); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, gy, size * .38, size * .11, 0, 0, TAU); ctx.fill(); ctx.restore(); }
-  const sx = Math.abs(f.ax) > .15 ? f.ax : (crabHeading(e).x || 1);
-  drawCaptainMushroom(ctx, x, gy - up * s + (riding && !reduce ? Math.sin(t * 2.5) * s * .012 : 0), sx >= 0 ? 1 : -1, flap, size, alpha, riding, t);
+  const t = reduce ? 0 : now / 1000, riding = f.mode === "ride", size = s * CRAB_SHAPE.fish * Math.max(.8, Number(e.scale) || 1), h = crabHeading(e), q = easeOf(e);
+  // the flourish: its path while on, eased home when cut short (reduce: none)
+  if (riding && !reduce) crabFlourish(e, FL); else FL.on = 0;
+  if (FL.on) { q[17] = 1; q[18] = FL.a; q[19] = FL.c; q[20] = FL.z; q[21] = FL.ta; q[22] = FL.tc; }
+  else { const dt = Math.max(0, Math.min(.1, (now - (q[23] || now)) / 1000)); q[17] = reduce || !riding ? 0 : Math.max(0, q[17] - dt * CRAB_FLOURISH.ease); }
+  q[23] = now; const fk = q[17], fa = q[18] * fk * k, fc = q[19] * fk * k, fz = q[20] * fk * k, aloft = riding && fz > .04 * k;
+  const wx = f.x + h.x * fa - h.y * fc, wy = f.y + h.y * fa + h.x * fc, x = (wx + ox + .5) * s, gy = (wy + oy + .72) * s;
+  const nest = CRAB_NEST.at / CRAB_SHAPE.len, up = riding ? domeAt(lift, k, tilt, nest, 0) + .07 * k + fz : Math.max(0, f.z) + (f.mode === "hop" || f.mode === "land" ? lift * .5 : 0);
+  const flying = !riding || aloft, flap = !flying ? 0 : reduce ? .5 : (Math.sin(t * 17) + 1) / 2, alpha = f.mode === "flee" ? Math.max(0, 1 - f.t / CRAB.fish.flee) : 1;
+  if (flying) { ctx.save(); ctx.globalAlpha = .22 * alpha * Math.max(.3, 1 - (riding ? lift + fz : f.z) / 4); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, gy - (riding ? (lift + CRAB_SHAPE.dome * k * .6) * s : 0), size * .38, size * .11, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  // its heading on screen: along its flourish while on it, else as the game has it
+  const tx = fk > .02 && riding ? h.x * q[21] - h.y * q[22] : f.ax, sx = Math.abs(tx) > .15 ? tx : (h.x || 1);
+  drawCaptainMushroom(ctx, x, gy - up * s + (riding && !aloft && !reduce ? Math.sin(t * 2.5) * s * .012 : 0), sx >= 0 ? 1 : -1, flap, size, alpha, riding && !aloft, t);
 }
 // How high the Wayfarer is drawn while a crab holds her (tiles): up in its claw (eased with its art), swung down in a slam, flung on a
 // toss (land-crab.ts e.crabTossZ). renderer.ts adds it to her own lift, so her own sprite is what hangs in the claw.

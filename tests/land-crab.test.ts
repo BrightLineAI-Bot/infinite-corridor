@@ -496,3 +496,101 @@ test('Standard View: every leg roots on the shell\'s edge, under its rim, in all
     assert.ok(drawLandCrab(ctx, e, 48, 1000 + a)); }
   assert.equal(checked, 16 * poses.length * 8);
 });
+
+// ------------------------------------------------------------------------------------------------ Tim's review 4 (2026-12-10)
+// Legs and eye stalks connected in every view and facing; a less friendly, barbed crab; the moss as Captain Mushroom's nest; and now and
+// then a little flourish of his over the shell (presentation only).
+// A Close View point (world) back into the carapace's own frame (bind units, its rim at z 0), through the body bone's skin matrix.
+function bodyFrame(F, p) { const o = CRAB_SKELETON.index.body * 12, S = F.skin, a = [[S[o], S[o + 1], S[o + 2]], [S[o + 4], S[o + 5], S[o + 6]], [S[o + 8], S[o + 9], S[o + 10]]], t = [p[0] - S[o + 3], p[1] - S[o + 7], p[2] - S[o + 11]];
+  const det = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+  const inv = [[a[1][1] * a[2][2] - a[1][2] * a[2][1], a[0][2] * a[2][1] - a[0][1] * a[2][2], a[0][1] * a[1][2] - a[0][2] * a[1][1]], [a[1][2] * a[2][0] - a[1][0] * a[2][2], a[0][0] * a[2][2] - a[0][2] * a[2][0], a[0][2] * a[1][0] - a[0][0] * a[1][2]], [a[1][0] * a[2][1] - a[1][1] * a[2][0], a[0][1] * a[2][0] - a[0][0] * a[2][1], a[0][0] * a[1][1] - a[0][1] * a[1][0]]];
+  const q = inv.map((r) => (r[0] * t[0] + r[1] * t[1] + r[2] * t[2]) / det); q[2] -= CRAB_RIG.shellZ; return q; }
+const HEADINGS = Array.from({ length: 16 }, (_, a) => ({ x: Math.cos(a * Math.PI / 8), y: Math.sin(a * Math.PI / 8) }));
+
+test('Standard View: both eye stalks root on the dome inside the front rim, in every facing and pose (as the legs do)', () => {
+  const O = RENDER.crabOutline(16, 16), q = { x: 0, y: 0 }, S = RENDER.CRAB_SHAPE;
+  for (const f of [-1, 1]) { RENDER.crabStalkRoot(f, q); assert.ok(insideOutline(O, q.x, Math.abs(q.y)), `stalk ${f} inside the shell`); assert.ok(edgeDistance(O, q.x, Math.abs(q.y)) > .05, `stalk ${f} on the shell, not its edge`);
+    assert.ok(q.x > .4, 'at the front'); assert.ok(1 - q.x * q.x - q.y * q.y > 0, 'on the dome'); }
+  // drawn in every heading and pose: its root's world place, back into the shell's frame, stays inside the outline
+  const ctx = ctx2d(); for (const [a, h] of HEADINGS.entries()) for (const pose of [null, 'scuttle', 'pincerWind', 'pincer', 'grabHold', 'slam', 'spoutWind']) {
+    const e = { id: `eye${a}${pose}`, kind: CRAB_KIND, x: 5, y: 5, scale: 1.25, hp: 1, maxHp: 1, crabHeading: h, crabPose: pose, crabSide: 1, crabWalk: a * .1, crabOpen: .3 }; crabPools(e); e.crabFx.moving = 1;
+    for (const f of [-1, 1]) { RENDER.crabStalkRoot(f, q); const along = q.x * S.len, across = q.y * S.wid, wx = h.x * along - h.y * across, wy = h.y * along + h.x * across;
+      assert.ok(insideOutline(O, (wx * h.x + wy * h.y) / S.len, Math.abs(-wx * h.y + wy * h.x) / S.wid), `heading ${a} ${pose}: stalk ${f} on the shell`); }
+    assert.ok(drawLandCrab(ctx, e, 48, 1000 + a)); }
+  assert.equal(ctx.__calls.bad, 0, 'no NaN drawn');
+});
+
+test('Close View: every hip and both eye stalks stay on the body in all 16 headings, walking, mid-turn, dashing and attacking', () => {
+  const O = RENDER.crabOutline(16, 16), I = CRAB_SKELETON.index, R0 = CRAB_RIG;
+  const poses = [[null, false], [null, true], ['scuttle', true], ['pincerWind', false], ['pincer', false], ['grabHold', false], ['grab2Slam', false], ['slam', false], ['spout', false], ['railShoot', false]];
+  let n = 0;
+  for (const [a, h] of HEADINGS.entries()) for (const [pose, moving] of poses) {
+    const e = cvCrab({ crabHeading: h, crabPose: pose, crabSide: 1, crabSlam: .5, crabWalk: a * .07, moving }), tr = createCrabTrack();
+    let F = settleCv(e, tr, 1000, 330); e.crabHeading = HEADINGS[(a + 2) % 16]; F = sampleCrab(tr, e, cvEnv(e, 1400)); // and mid-turn, 45° on
+    for (const Fr of [F]) {
+      for (const L of CRAB_LEGS) { const w = [tr.pose.wp[I[L.top] * 3], tr.pose.wp[I[L.top] * 3 + 1], tr.pose.wp[I[L.top] * 3 + 2]], b = bodyFrame(Fr, w);
+        assert.ok(insideOutline(O, b[0] / R0.shell[0], b[1] / R0.shell[1]) && b[2] <= 0 && b[2] > -.15, `${L.top} on the body (heading ${a}, ${pose}): ${b.map((x) => x.toFixed(3))}`); n++; }
+      for (const s of ['L', 'R']) { const w = [tr.pose.wp[I['eye' + s] * 3], tr.pose.wp[I['eye' + s] * 3 + 1], tr.pose.wp[I['eye' + s] * 3 + 2]], b = bodyFrame(Fr, w);
+        assert.ok(insideOutline(O, b[0] / R0.shell[0], b[1] / R0.shell[1]), `eye ${s} root inside the shell (heading ${a}, ${pose})`);
+        assert.ok(b[2] >= -.01 && b[2] < R0.shell[2] * .5, `eye ${s} root on the rim's top, under the dome (${b[2].toFixed(3)})`); n++; } } }
+  assert.equal(n, 16 * poses.length * 10);
+  // the stalk's skin runs from its socket on the shell: its lowest vertex is at its root
+  const m = crabMesh('full'); for (const s of ['L', 'R']) { let low = Infinity; for (let v = 0; v < m.vertexCount; v++) if (m.skin[v * 4] === I['eye' + s]) low = Math.min(low, m.positions[v * 3 + 2] - CRAB_SKELETON.bindWorld[I['eye' + s] * 3 + 2]); assert.ok(low < .001, `eye ${s}: its stalk starts at the shell`); }
+});
+
+test('Close View: barbs on every leg and claw (thorns along the thigh, the knee, the shin, the wrist and the palm), sharp joints, a sharp frontal edge; within budget', () => {
+  const I = CRAB_SKELETON.index;
+  // a thorn: flat-faced triangles whose point stands well off its bone's skin. Count them per bone (vertex triples with one far-out point)
+  const flatFaces = (m, bone) => { let n = 0; for (let t = 0; t < m.indices.length; t += 3) { const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]]; if (m.skin[a * 4] !== bone || m.skin[b * 4] !== bone || m.skin[c * 4] !== bone) continue;
+    const nrm = (v) => [m.normals[v * 3], m.normals[v * 3 + 1], m.normals[v * 3 + 2]], na = nrm(a), nb = nrm(b), nc = nrm(c); if (Math.abs(na[0] - nb[0]) + Math.abs(na[1] - nb[1]) + Math.abs(na[2] - nb[2]) + Math.abs(na[0] - nc[0]) + Math.abs(na[1] - nc[1]) + Math.abs(na[2] - nc[2]) < 1e-6) n++; } return n; };
+  const want = { full: { leg: 9, shin: 6, claw: 12, fore: 3 }, balanced: { leg: 6, shin: 3, claw: 9, fore: 3 }, low: { leg: 1, shin: 0, claw: 1, fore: 1 } };
+  for (const tier of ['full', 'balanced', 'low']) { const m = crabMesh(tier), W = want[tier]; assert.ok(m.triangles <= BEAST_SLOT.triangles[tier], `${tier}: ${m.triangles}`);
+    for (const L of CRAB_LEGS) { assert.ok(flatFaces(m, I[L.top]) >= W.leg, `${tier} ${L.top}: its thorns (${flatFaces(m, I[L.top])})`); assert.ok(flatFaces(m, I[L.low]) >= W.shin, `${tier} ${L.low}: its thorns`); }
+    for (const s of ['L', 'R']) { assert.ok(flatFaces(m, I['claw' + s]) >= W.claw, `${tier} claw ${s}: tubercles`); assert.ok(flatFaces(m, I['fore' + s]) >= W.fore, `${tier} wrist ${s}: its spine`); } }
+  // the standard view carries a lighter set of the same
+  assert.ok(RENDER.CRAB_BARBS.merus.length >= 2 && RENDER.CRAB_BARBS.palm.length >= 2 && RENDER.CRAB_BARBS.spur > 0);
+});
+
+test('the nest: a ring of moss round a hollow where Captain Mushroom sits, mushrooms round its edge, every piece on the shell in both views', () => {
+  const N = RENDER.CRAB_NEST, O = RENDER.crabOutline(16, 16), q = { x: 0, y: 0 }, S = RENDER.CRAB_SHAPE;
+  const kinds = [0, 1, 2].map((k) => N.items.filter((it) => it[3] === k).length); assert.ok(kinds[0] >= 8 && kinds[2] >= 4 && kinds[1] >= 3, 'cushions, mushrooms, lichens');
+  // a ring, not a blob: the cushions go all the way round (no gap wider than 100°), the hollow inside them; mushrooms outside the ring
+  const ang = N.items.filter((it) => it[3] === 0).map((it) => (it[0] + Math.PI * 4) % (Math.PI * 2)).sort((a, b) => a - b); let gap = 0; ang.forEach((a, i) => { gap = Math.max(gap, ((ang[(i + 1) % ang.length] - a) + Math.PI * 2) % (Math.PI * 2)); });
+  assert.ok(gap < 100 * Math.PI / 180, `the ring goes round (${(gap * 180 / Math.PI).toFixed(0)}°)`); assert.ok(N.hollow < .85, 'a hollow in the middle');
+  for (const it of N.items) { if (it[3] === 2) assert.ok(it[1] > 1.1, 'mushrooms round its outer edge'); if (it[3] === 0) assert.ok(Math.abs(it[1] - 1) < .1, 'cushions on the ring');
+    RENDER.crabNestAt(it, q); const pad = it[2] * N.r * .5;
+    assert.ok(insideOutline(O, (q.x - Math.sign(q.x) * pad) / S.len, (Math.abs(q.y) + pad) / S.wid), `standard view: ${it} on the shell`);
+    assert.ok(insideOutline(O, (q.x - pad) / CRAB_RIG.shell[0], (Math.abs(q.y) + pad * .5) / CRAB_RIG.shell[1]), `close view: ${it} on the shell (${(q.x / CRAB_RIG.shell[0]).toFixed(2)}, ${(q.y / CRAB_RIG.shell[1]).toFixed(2)})`); }
+  // where he sits is the hollow's middle: the game's ride spot (land-crab.ts: .22 × its scale behind its middle)
+  const e = cvCrab(), h = MOD.crabHeading(e); Object.assign(e.crabFx.fish, { x: e.x - h.x * .22 * e.scale, y: e.y - h.y * .22 * e.scale }); // (where the game seats him)
+  const tr = createCrabTrack(), F = settleCv(e, tr), I = CRAB_SKELETON.index, b = bodyFrame(F, [tr.pose.wp[I.fish * 3], tr.pose.wp[I.fish * 3 + 1], tr.pose.wp[I.fish * 3 + 2]]);
+  assert.ok(Math.abs(b[0] - N.at) < .02 && Math.abs(b[1]) < .02, `close view: he sits in the hollow (${b.map((x) => x.toFixed(3))})`);
+  // the close view's ring: moss all the way round the hollow and none in its middle
+  const m = crabMesh('full'), mossCols = ['moss', 'mossLight', 'mossDark'].map((c) => parseInt(RENDER.CRAB_ART[c].slice(1), 16)).map((h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255]);
+  const sectors = new Set(); let inMiddle = 0; const W = CRAB_SKELETON.bindWorld;
+  for (let v = 0; v < m.vertexCount; v++) { if (m.skin[v * 4] !== I.body || !mossCols.some((c) => Math.abs(m.colors[v * 3] - c[0]) < .01 && Math.abs(m.colors[v * 3 + 1] - c[1]) < .01 && Math.abs(m.colors[v * 3 + 2] - c[2]) < .01)) continue;
+    const dx = m.positions[v * 3] - W[I.body * 3] - N.at, dy = m.positions[v * 3 + 1] - W[I.body * 3 + 1], d = Math.hypot(dx, dy); if (d < N.r * .4) inMiddle++; else if (d < N.r * 1.6) sectors.add(Math.floor(((Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4))); }
+  assert.equal(sectors.size, 8, 'moss all the way round'); assert.equal(inMiddle, 0, 'a hollow in the middle');
+});
+
+test('Captain Mushroom\'s flourish: now and then up off the nest and round over the shell, then home; deterministic on its own riding clock; presentation only; never under reduced motion, mid-attack or with a sortie due', () => {
+  const FL = RENDER.CRAB_FLOURISH, o = { on: 0 }, e = cvCrab(); const f = e.crabFx.fish;
+  const at = (t, set = {}) => { f.t = t; Object.assign(e, set); return { ...RENDER.crabFlourish(e, o) }; };
+  assert.equal(at(FL.at - .1).on, 0, 'not before'); const mid = at(FL.at + FL.last / 2); assert.equal(mid.on, 1); assert.ok(mid.z > FL.rise * .9, 'up off the nest');
+  assert.equal(at(FL.at + FL.last + .1).on, 0, 'and down again'); const end = at(FL.at + FL.last - 1e-3); assert.ok(Math.hypot(end.a, end.c, end.z) < .01, 'home at its end');
+  const begin = at(FL.at + 1e-3); assert.ok(Math.hypot(begin.a, begin.c, begin.z) < .01, 'from the nest at its start');
+  assert.equal(at(FL.at + FL.every + FL.last / 2).on, 1, 'again later'); assert.ok(at(FL.at + FL.every + FL.last / 4).c * at(FL.at + FL.last / 4).c < 0, 'to the other side the next time');
+  assert.deepEqual(at(4.2), at(4.2), 'deterministic');
+  // never: mid-attack, holding her, dead, while flying, or with a sortie due
+  assert.equal(at(FL.at + 1, { crabPose: 'pincer' }).on, 0); e.crabPose = null; assert.equal(at(FL.at + 1, { crabHolding: true }).on, 0); e.crabHolding = false;
+  f.mode = 'fly'; assert.equal(at(FL.at + 1).on, 0); f.mode = 'ride';
+  e.aggro = true; f.next = .5; assert.equal(at(FL.at + 1).on, 0, 'a sortie is due'); f.next = 30; assert.equal(at(FL.at + 1).on, 1); e.aggro = false;
+  // presentation only: drawing and sampling it change nothing of the game's
+  f.t = FL.at + 1; const s = { id: 'fl', kind: CRAB_KIND, x: 5, y: 5, scale: 1.25, hp: 1, maxHp: 1, crabHeading: { x: 0, y: 1 }, crabPose: null, crabWalk: 0 }; crabPools(s); s.crabFx.fish.t = FL.at + 1;
+  const fish0 = JSON.stringify(s.crabFx.fish); for (let t = 0; t < 10; t++) drawLandCrab(ctx2d(), s, 48, 1000 + t * 30); assert.equal(JSON.stringify(s.crabFx.fish), fish0, 'the standard view leaves the fish be');
+  const tr = createCrabTrack(), I = CRAB_SKELETON.index, before = JSON.stringify({ fish: f, x: e.x, y: e.y, hp: e.hp }); settleCv(e, tr, 1000, 200); assert.equal(JSON.stringify({ fish: f, x: e.x, y: e.y, hp: e.hp }), before, 'the close view leaves the fish be');
+  // the close view: up off the nest during it; home (in the hollow) outside it; none under reduced motion
+  const fishZ = (t, reduce = false) => { f.t = t; const r = createCrabTrack(); let F; for (let k = 0; k <= 300; k += 33) F = sampleCrab(r, e, { ...cvEnv(e, 2000 + k), reduce }); return bodyFrame(F, [r.pose.wp[I.fish * 3], r.pose.wp[I.fish * 3 + 1], r.pose.wp[I.fish * 3 + 2]]); };
+  const home = fishZ(1), up = fishZ(FL.at + FL.last / 2), still = fishZ(FL.at + FL.last / 2, true);
+  assert.ok(up[2] - home[2] > FL.rise * .8, `up off the nest (${home[2].toFixed(2)} -> ${up[2].toFixed(2)})`); assert.ok(Math.abs(still[2] - home[2]) < 1e-6 && Math.abs(still[0] - home[0]) < 1e-6, 'reduced motion: it stays put');
+});
