@@ -1,6 +1,7 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
+import { drawTitheWagon } from "./calcine-render.ts"; // the Calcine's Tithe-Wagon (calcine.ts)
 import { SEED_REALM_BODIES } from "./seed-realm-render.ts"; // seed realms
 import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.ts"; // adventure creatures
 import { DUELIST_BODIES } from "./duelist-render.ts"; // the Gaunt (duelists.ts)
@@ -542,6 +543,7 @@ const BODY = {
   spinoRex(ctx, q) { drawSpino(ctx, q, q.t * 1000); },
   earthApato(ctx, q) { drawEarthApato(ctx, q, q.t * 1000); },
   pachy(ctx, q) { drawPachy(ctx, q, q.t * 1000); },
+  titheWagon(ctx, q) { drawTitheWagon(ctx, q); }, // the Calcine's Tithe-Wagon (calcine-render.ts)
   apatoClone(ctx, q) { drawApatoClone(ctx, q, q.t * 1000); },
   ashenMoth(ctx, q) { drawAshenMoth(ctx, q, q.t * 1000); }, // release 706
   mothChrysalis(ctx, q) { drawMothChrysalis(ctx, q, q.t * 1000); }, // release 708

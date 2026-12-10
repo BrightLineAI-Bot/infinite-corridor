@@ -2,6 +2,7 @@
 // a worldview … zoom to region … see more of the map at large"). Pure helpers for main.ts: the zoom range, framing a
 // set of sections, and the places a player can jump to (the explored world, each region they have heard, and the
 // towns, districts and Wayglasses inside it), plus the shared optional route-panel renderer.
+import { calcineTarget } from "./calcine.ts"; // the Calcine's outer quests
 import { secondWayfarerTarget } from "./second-wayfarer.ts";
 import { trailOfFollow, trailTarget } from "./thread-trails.ts"; // 2026-11-21: a followed thread (the Washing at Sallowby)
 import { nearestCrossing } from "./leads.ts"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
@@ -242,6 +243,7 @@ export function compassFollowTarget(save, f, { area = "overworld", cues = [], re
   if (f.kind === "rescue") return ok(rescue) ? { ...rescue } : null;
   if (f.kind === "quest" && questOfFollow(f.id)) return questTarget(save, questOfFollow(f.id)); // progression Phase 7: the step's place (the giver's section, a Starfield crossing)
   if (f.kind === "quest" && trailOfFollow(f.id)) return trailTarget(save, trailOfFollow(f.id), area === "overworld" ? here : null); // a followed thread: the crossing that holds its next piece
+  if (f.kind === "quest" && f.id === "calcine") return calcineTarget(save, area === "overworld" ? here : null); // the Calcine's outer quests (calcine.ts): the step's place
   if (f.kind === "quest") return f.id === "second" ? secondWayfarerTarget(save) : f.id === "errand" && here && area === "overworld" && compassQuest(save) === "errand" && exploring(save) ? nearestCrossing(save, here.rx | 0, here.ry | 0, here.objects) || cue(f.id) : cue(f.id); // the Second Wayfarer: the next sighting, and its trace once laid
   if (f.kind === "marker") {
     if (f.id === "waypoint") { const w = save?.manualWaypoint; return ok(w) && (w.area == null || w.area === "overworld") ? at(w.rx, w.ry, String(w.label || COMPASS_MENU.waypointName)) : null; }
@@ -443,6 +445,7 @@ export const COMPASS_TARGET_KINDS = Object.freeze([
   Object.freeze({ id: "thread", choice: "follow quest thread:<id>", from: "the first piece read / Leads", resolves: "thread-trails.ts trailTarget: the crossing holding the next piece (its door in that section); with none near, its home as a hint zone", ends: "thread finished" }),
   Object.freeze({ id: "second", choice: "follow quest second", from: "the Second Wayfarer's footprints", resolves: "secondWayfarerTarget", ends: "trail done" }),
   Object.freeze({ id: "errand", choice: "follow quest errand", from: "the Cairn Keeper", resolves: "Exploration: the nearest crossing (leads.ts nearestCrossing); Classic: the section's waymarks", ends: "first link found" }),
+  Object.freeze({ id: "calcine", choice: "follow quest calcine", from: "the Calcine's chain beginning / Leads", resolves: "calcine.ts calcineTarget: the Tithe Road's step (the wagon, the sluice, the Saggars' hearth)", ends: "never (after the Tithe Road, the way back in to the Saggars)" }),
   Object.freeze({ id: "leads", choice: "follow quest leads", from: "the relay leads", resolves: "the section's waymarks", ends: "leads complete" }),
   Object.freeze({ id: "marker", choice: "follow marker waypoint|mark:<n>", from: "the quick menu", resolves: "the Atlas waypoint or coloured mark", ends: "marker removed" }),
   Object.freeze({ id: "door", choice: "door (save.guidance.door)", from: "dungeon tap cycle / menu / Map", resolves: "the numbered door point on this floor (local map frame)", ends: "point cleared: the first point, else idle" }),
