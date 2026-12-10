@@ -7,106 +7,172 @@
 // crabWalk, crabHeading); nothing here reads attack timing or changes the game. The jet, the spout, the spore clouds and the eruptions stand
 // up as cards (drawCrabCloseFx). No per-frame closures or allocation: scratch at module scope.
 import { CRAB_ART } from "./land-crab-render.ts";
-import { CRAB, crabFootAt, crabHeading } from "./land-crab.ts";
+import { CRAB, crabFootAt, crabHeading, crabStepPhase } from "./land-crab.ts";
 import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, writeSkin, solveTwoBone, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = CRAB_ART;
-const C = Object.freeze({ shell: hex(A.shell), light: hex(A.shellLight), dark: hex(A.shellDark), belly: hex(A.belly), leg: hex(A.leg), legDark: hex(A.legDark), knife: hex(A.knife), claw: hex(A.claw), clawTip: hex(A.clawTip), eye: hex(A.eye), stalk: hex(A.stalk),
+const C = Object.freeze({ shell: hex(A.shell), mid: hex(A.shellMid), top: hex(A.shellTop), light: hex(A.shellLight), dark: hex(A.shellDark), belly: hex(A.belly), leg: hex(A.leg), legDark: hex(A.legDark), knife: hex(A.knife), claw: hex(A.claw), clawTip: hex(A.clawTip), eye: hex(A.eye), stalk: hex(A.stalk),
   moss: hex(A.moss), mossLight: hex(A.mossLight), mossDark: hex(A.mossDark), lichen: hex(A.lichen), lichenGrey: hex(A.lichenGrey), shroomCap: hex(A.shroomCap), shroomStem: hex(A.shroomStem),
   fish: hex(A.fish), fishLight: hex(A.fishLight), fishDark: hex(A.fishDark), fin: hex(A.fin), cap: hex(A.cap), capSpot: hex(A.capSpot), capRim: hex(A.capRim),
   badge: hex(A.badge), guyCap: hex(A.guyCap), guyCapLight: hex(A.guyCapLight), guySpot: hex(A.guySpot), guyStem: hex(A.guyStem), guyFoot: hex(A.guyFoot), white: 0xfff6dc });
 const E_EYE = 1;
-// Its shape in its own units (× the game's scale): the shell `shell` [forward, side, up] radii at `shellZ`; hips `hipSide` out at `hipZ`;
-// legs `upper` + `lower` long; the claws' shoulders at `shoulder`, arm `arm`, forearm `fore`, palm `palm` radii, finger `finger` long; eye
-// stalks `stalk` tall; the fish `fish` long at `fishScale` of its scale, riding `ride` above the shell's top.
+// Its shape in its own units (× the game's scale). Tim's Close View review (2026-12-10: legs not connected, too blocky, too insect-like):
+// the carapace `shell` [half length, half width, dome] wider than long, its rim at `shellZ`, cast as one smooth skin (a toothed front rim,
+// a soft dome, the lip and the pale underside); eight walking legs, four a side, their hips on the rim at `legAt` degrees from its front
+// (back to front), tucked `rimTuck` of the way out and `hipDrop` under the rim, each ONE skin from a coxa under the shell through the
+// thigh (merus, `upper` long, flattened `legW`) and the knee to the shin and knife tip (`lower`); the claws' shoulders under the front rim
+// at `shoulderAt` degrees, `shoulderTuck` out, the arm (merus) `arm` and wrist (carpus) `fore` one skin into a chunky palm `palm` with a
+// fixed and a movable finger `finger` long; eye stalks `stalk` tall on the front rim at `eyeAt` [of its half length, across]; Captain
+// Mushroom `fish` long at `fishScale`, riding above the dome. The claws ease to their pose at `ease` a second (`snap` for a strike or slam).
 export const CRAB_RIG = Object.freeze({
   closeViewScale: 1,
-  shell: Object.freeze([.37, .5, .21]), shellZ: .42, hipSide: .36, hipZ: .38, upper: .44, lower: .52,
-  shoulder: Object.freeze([.27, .2, .38]), arm: .2, fore: .2, palm: Object.freeze([.2, .12, .1]), finger: .19, stalk: .16,
-  fish: .5, fishScale: .9, turn: 5, deathMs: 1600, hitMs: 260,
+  shell: Object.freeze([.4, .55, .2]), square: 2.8, taper: .16, shellZ: .46, rimTuck: .84, hipDrop: .07, legAt: Object.freeze([130, 106, 82, 60]), legLen: Object.freeze([1.25, 1, 1, 1.18]), upper: .46, lower: .58, legW: Object.freeze([.094, .058]),
+  shoulderAt: 40, shoulderTuck: .74, arm: .26, fore: .22, palm: Object.freeze([.3, .175, .16]), finger: .25, stalk: .13, eyeAt: Object.freeze([.9, .2]),
+  fish: .56, fishScale: .9, turn: 5, deathMs: 1600, hitMs: 260, ease: 12, snap: 26, step: .09, bob: .012,
 });
-const R = CRAB_RIG, FEET = CRAB.body.feet;
-const LEGS = []; for (const [s, k] of [["L", -1], ["R", 1]]) for (let i = 0; i < FEET; i++) LEGS.push({ s, k, i, top: `leg${s}${i}`, low: `shin${s}${i}`, along: (i - (FEET - 1) / 2) * CRAB.body.pitch * 1.6 * .62 });
+const R = CRAB_RIG, FEET = CRAB.body.feet, TAU = Math.PI * 2;
+// The carapace's outline at angle `th` (0 its front, toward +side): a broad front, widest a little ahead of its middle, narrowing behind,
+// a shallow brow between the eyes. Into out [forward, side].
+// Tim's reference (2026-12-10, a ghost crab from above): squarish-rounded (a superellipse), a little narrower behind (a trapezoid).
+function rimAt(th, out) { const S = R.shell, c = Math.cos(th), s = Math.sin(th), q = 2 / R.square, pc = Math.sign(c) * Math.abs(c) ** q, ps = Math.sign(s) * Math.abs(s) ** q;
+  out[0] = S[0] * pc * (c < 0 ? .9 : 1); out[1] = S[1] * ps * (1 - R.taper * Math.max(0, -c)); return out; }
+const RIM = [0, 0], deg = (a) => a * Math.PI / 180;
+const LEGS = []; for (const [s, k] of [["L", -1], ["R", 1]]) for (let i = 0; i < FEET; i++) { rimAt(deg(R.legAt[i]) * k, RIM); LEGS.push({ s, k, i, top: `leg${s}${i}`, low: `shin${s}${i}`, hip: [RIM[0] * R.rimTuck, RIM[1] * R.rimTuck, R.shellZ - R.hipDrop], len: R.legLen[i] }); }
+const SHOULDER = (k) => { rimAt(deg(R.shoulderAt) * k, RIM); return [RIM[0] * R.shoulderTuck, RIM[1] * R.shoulderTuck, R.shellZ - .06]; };
 const BONES = (() => { const out = [], W = {}, add = (n, p, w) => { W[n] = w; const q = p ? W[p] : [0, 0, 0]; out.push({ name: n, parent: p, at: [w[0] - q[0], w[1] - q[1], w[2] - q[2]] }); };
   add("body", null, [0, 0, R.shellZ]);
-  for (const L of LEGS) { const hip = [L.along, L.k * R.hipSide, R.hipZ]; add(L.top, "body", hip); add(L.low, L.top, [hip[0], hip[1] + L.k * R.upper, hip[2]]); }
-  for (const [s, k] of [["L", -1], ["R", 1]]) { const sh = [R.shoulder[0], k * R.shoulder[1], R.shoulder[2]];
-    add("arm" + s, "body", sh); add("fore" + s, "arm" + s, [sh[0] + R.arm, sh[1], sh[2]]); add("claw" + s, "fore" + s, [sh[0] + R.arm + R.fore, sh[1], sh[2]]); add("pinch" + s, "claw" + s, [sh[0] + R.arm + R.fore + R.palm[0] * .9, sh[1] + k * R.palm[1] * .45, sh[2]]);
-    add("eye" + s, "body", [R.shell[0] * .78, k * .08, R.shellZ + R.shell[2] * .6]); }
-  add("fish", null, [0, 0, 1]); add("fishTail", "fish", [-R.fish * .45, 0, 1]); add("finL", "fish", [0, -.05, 1.02]); add("finR", "fish", [0, .05, 1.02]);
+  for (const L of LEGS) { add(L.top, "body", L.hip); add(L.low, L.top, [L.hip[0], L.hip[1] + L.k * R.upper * L.len, L.hip[2]]); }
+  for (const [s, k] of [["L", -1], ["R", 1]]) { const sh = SHOULDER(k), P = R.palm;
+    add("arm" + s, "body", sh); add("fore" + s, "arm" + s, [sh[0] + R.arm, sh[1], sh[2]]); add("claw" + s, "fore" + s, [sh[0] + R.arm + R.fore, sh[1], sh[2]]); add("pinch" + s, "claw" + s, [sh[0] + R.arm + R.fore + P[0] * .92, sh[1] + k * P[1] * .42, sh[2] + P[2] * .12]);
+    add("eye" + s, "body", [R.shell[0] * R.eyeAt[0], k * R.eyeAt[1], R.shellZ + .012]); }
+  const fl = R.fish; add("fish", null, [0, 0, 1]); add("fishTail", "fish", [-fl * .7, 0, 1]); add("finL", "fish", [fl * .15, -.06, 1]); add("finR", "fish", [fl * .15, .06, 1]);
   return out; })();
 export const CRAB_SKELETON = defineSkeleton(BONES);
 const B = CRAB_SKELETON.index;
 const LEG_TOP = Int16Array.from(LEGS.map((L) => B[L.top])), LEG_LOW = Int16Array.from(LEGS.map((L) => B[L.low]));
 const MESHES = new Map();
+// How many walking legs it has (Tim: eight, four a side, and the two claws).
+export const CRAB_LEGS = Object.freeze(LEGS.map((L) => Object.freeze({ side: L.k, i: L.i, top: L.top, low: L.low })));
 
 // The garden on its back (shell-relative [forward, side] on the dome, size, kind 0 moss, 1 lichen, 2 mushroom): the standard view's.
 const GARDEN = Object.freeze([[-.3, -.2, .26, 0], [.15, .25, .22, 0], [.25, -.28, .18, 0], [-.05, .02, .3, 0], [-.42, .2, .14, 1], [.36, .05, .1, 1], [-.12, -.36, .09, 1], [.1, -.1, .07, 2], [-.24, .1, .06, 2], [.3, .3, .055, 2], [-.36, -.04, .05, 2], [.02, .34, .06, 2]]);
-function domeZ(f, r) { const S = R.shell, q = 1 - (f / S[0]) ** 2 - (r / S[1]) ** 2; return S[2] * Math.sqrt(Math.max(0, q)); }
+// The dome's height over its rim at `s` of the way from its middle (0) to the rim (1), and at a point of it.
+const domeH = (s) => R.shell[2] * Math.max(0, 1 - s * s) ** .6;
+function domeZ(f, r) { return domeH(Math.min(1, Math.hypot(f / R.shell[0], r / R.shell[1]))); }
+// Sparse moss and the odd tiny mushroom on its claws and legs (Tim): [bone, along, across, size, kind 0 moss, 1 mushroom] (bone-local:
+// `along` its length, `across` its side; on its top).
+const PATCHES = Object.freeze([["clawR", .1, .02, .05, 0], ["clawR", .13, -.03, .045, 1], ["armL", .09, 0, .04, 0], ["foreR", .1, 0, .035, 0], ["legR0", .3, 0, .035, 0], ["legL1", .22, 0, .04, 0], ["legL0", .26, 0, .04, 1], ["legR2", .38, 0, .03, 0]]);
+const mix = (a, b, t) => { const c = (s) => ((a >> s) & 255) + ((((b >> s) & 255) - ((a >> s) & 255)) * t); return (Math.round(c(16)) << 16) | (Math.round(c(8)) << 8) | Math.round(c(0)); };
+const unpack = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+// The carapace: one smooth skin from the middle of its underside, out under the rim, up the lip (toothed along its front edges) and over
+// the dome to its crown, coloured from the pale plastron through the dark rim to the lit crown. Built once per tier.
+function carapace(M, tier) {
+  const low = tier === "low", N = low ? 20 : tier === "full" ? 56 : 40, rings = low ? 3 : tier === "full" ? 8 : 6, S = R.shell;
+  // rows: [s (out from the middle), height, colour, toothed]
+  const rows = [[.55, -.115, C.belly, 0], [.9, -.085, mix(C.belly, C.dark, .45), 0], [1, -.04, C.dark, 1], [1, 0, mix(C.dark, C.shell, .15), 1]];
+  for (let j = 1; j < rings; j++) { const ph = j / rings * Math.PI / 2, s = Math.cos(ph), t = j / rings; rows.push([s, domeH(s), j === 1 ? mix(C.dark, C.shell, .6) : t < .4 ? mix(C.shell, C.mid, t / .4) : t < .75 ? mix(C.mid, C.top, (t - .4) / .35) : mix(C.top, C.light, (t - .75) * 1.4), 0]); }
+  const pts = rows.map(([s, z, , tooth]) => { const row = []; for (let i = 0; i < N; i++) { const th = i / N * TAU, a = Math.abs(Math.atan2(Math.sin(th), Math.cos(th))), bump = tooth && a > .31 && a < 1.36 && i % 2 ? 1.055 : 1; rimAt(th, RIM); row.push([RIM[0] * s * bump, RIM[1] * s * bump, z]); } return row; });
+  const bottom = [0, 0, -.12], top = [-.01, 0, S[2]], ctr = [0, 0, -.03], ids = [];
+  M.bone("body");
+  const put = (p, n, col) => { M.color(col); return M.vertex(p[0], p[1], p[2], n[0], n[1], n[2]); };
+  const bi = put(bottom, [0, 0, -1], C.belly);
+  for (let j = 0; j < pts.length; j++) { const row = [], A = pts[Math.max(0, j - 1)], Z = pts[Math.min(pts.length - 1, j + 1)];
+    for (let i = 0; i < N; i++) { const p = pts[j][i], q0 = pts[j][(i + N - 1) % N], q1 = pts[j][(i + 1) % N], dn = j === 0 ? bottom : A[i], up = j === pts.length - 1 ? top : Z[i];
+      const ta = [q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]], tb = [up[0] - dn[0], up[1] - dn[1], up[2] - dn[2]];
+      let n = [ta[1] * tb[2] - ta[2] * tb[1], ta[2] * tb[0] - ta[0] * tb[2], ta[0] * tb[1] - ta[1] * tb[0]]; if (n[0] * (p[0] - ctr[0]) + n[1] * (p[1] - ctr[1]) + n[2] * (p[2] - ctr[2]) < 0) n = [-n[0], -n[1], -n[2]];
+      row.push(put(p, n, rows[j][2])); }
+    ids.push(row); }
+  const ti = put(top, [0, 0, 1], mix(C.top, C.light, .5));
+  // wound so the outside faces out (the same sense as the rig's ellipsoids)
+  for (let i = 0; i < N; i++) { const i2 = (i + 1) % N; M.tri(bi, ids[0][i2], ids[0][i]); }
+  for (let j = 0; j < ids.length - 1; j++) for (let i = 0; i < N; i++) { const i2 = (i + 1) % N, a = ids[j], b = ids[j + 1]; M.tri(a[i], b[i2], b[i]); M.tri(a[i], a[i2], b[i2]); }
+  for (let i = 0; i < N; i++) { const i2 = (i + 1) % N, a = ids[ids.length - 1]; M.tri(a[i], a[i2], ti); }
+}
+// A leg's sections along it from its hip (bind: straight out to its side): [out, half-width, half-height, lift, bone (0 body, 1 coxa: body
+// and thigh, 2 thigh, 3 knee: thigh and shin, 4 shin), colour (0 leg, 1 dark band, 2 knife)]. One skin: no gaps at the joints.
+const LEG_SECTIONS = Object.freeze([[-.15, .055, .05, .03, 0, 0], [-.06, .082, .07, .012, 1, 0], [.02, .07, .056, 0, 2, 0], [.09, .088, .058, 0, 2, 0], [R.upper * .5, R.legW[0], R.legW[1], .008, 2, 0], [R.upper * .85, .078, .05, 0, 2, 0],
+  [R.upper, .068, .054, 0, 3, 0], [R.upper + .05, .064, .05, 0, 4, 0], [R.upper + R.lower * .3, .058, .045, .028, 4, 0], [R.upper + R.lower * .52, .046, .038, .022, 4, 0], [R.upper + R.lower * .6, .04, .032, .013, 4, 1],
+  [R.upper + R.lower * .82, .021, .019, .004, 4, 2], [R.upper + R.lower, 0, 0, 0, 4, 2]].map(Object.freeze));
+const LEG_KEEP = Object.freeze({ full: null, balanced: [0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12], low: [0, 1, 4, 6, 9, 11, 12] });
 function buildMesh(tier) {
   const M = meshBuilder(CRAB_SKELETON, TIER_DETAIL[tier]), low = tier === "low", full = tier === "full", S = R.shell;
-  // the shell (Tim's review: one solid, well-built body): a thick dark rim all round, the domed carapace rising from it in lighter
-  // layers, the pale belly beneath
-  M.bone("body").color(C.dark).ellipsoid({ at: [0, 0, -.01], radius: [S[0] * 1.04, S[1] * 1.04, S[2] * .34], rings: low ? 3 : full ? 6 : 4, seg: low ? 10 : full ? 24 : 16 });
-  M.color(C.shell).ellipsoid({ at: [0, 0, .005], radius: [S[0], S[1], S[2]], rings: low ? 4 : full ? 10 : 7, seg: low ? 10 : full ? 24 : 16 });
-  M.color(C.belly).ellipsoid({ at: [.02, 0, -.06], radius: [S[0] * .92, S[1] * .9, S[2] * .5], rings: low ? 2 : 4, seg: low ? 8 : 14 });
-  if (!low) M.color(C.light).ellipsoid({ at: [-.03, -.05, S[2] * .42], radius: [S[0] * .7, S[1] * .62, S[2] * .62], rings: full ? 5 : 3, seg: full ? 16 : 10 });
-  const teeth = low ? 6 : full ? 14 : 10; for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2, f = Math.cos(a) * S[0] * 1.02, r = Math.sin(a) * S[1] * 1.02;
-    M.color(C.dark).lathe({ at: [f, r, -.01], F: [Math.cos(a), Math.sin(a), 0], rings: [[0, .045], [.07, .002]], seg: 4, caps: false }); }
+  carapace(M, tier);
   // the mouth parts under the front rim
-  M.color(C.dark).ellipsoid({ at: [S[0] * .9, 0, -.04], radius: [.05, .1, .04], rings: 2, seg: low ? 5 : 8 });
+  M.bone("body").color(C.dark).ellipsoid({ at: [S[0] * .84, 0, -.06], radius: [.05, .1, .035], rings: 2, seg: low ? 5 : 8 });
+  if (!low) M.color(C.belly).ellipsoid({ at: [S[0] * .8, 0, -.085], radius: [.04, .075, .02], rings: 2, seg: 6 });
   // the garden: moss cushions, lichen rosettes and small mushrooms on the dome
   for (const [u, v, sz, kind] of low ? GARDEN.filter((_, i) => i % 3 === 0) : full ? GARDEN : GARDEN.filter((_, i) => i % 2 === 0)) {
-    const f = u * S[0] * 1.4, r = v * S[1] * 1.4, z = domeZ(f, r), s = sz * .55;
+    const f = u * S[0] * 1.3, r = v * S[1] * 1.3, z = domeZ(f, r), s = sz * .55;
     if (kind === 0) { M.color(C.mossDark).ellipsoid({ at: [f, r, z - .01], radius: [s * 1.1, s, s * .35], rings: 2, seg: low ? 5 : 8 }); if (!low) M.color(C.mossLight).ellipsoid({ at: [f - s * .2, r, z + s * .15], radius: [s * .55, s * .5, s * .2], rings: 2, seg: 6 }); continue; }
     if (kind === 1) { M.color(C.lichen).ellipsoid({ at: [f, r, z], radius: [s, s, s * .15], rings: 2, seg: low ? 5 : 7 }); continue; }
     M.color(C.shroomStem).lathe({ at: [f, r, z - .01], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, s * .22], [s * 1.1, s * .18]], seg: 5, caps: false });
     M.color(C.shroomCap).ellipsoid({ at: [f, r, z + s * 1.15], radius: [s * .7, s * .7, s * .4], rings: 2, seg: low ? 5 : 7 }); }
-  // eye stalks and their black eyes
-  for (const s of ["L", "R"]) { M.bone("eye" + s).color(C.stalk).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, .028], [R.stalk, .02]], seg: low ? 4 : 6, caps: false });
-    M.color(C.eye, E_EYE).ellipsoid({ at: [0, 0, R.stalk + .02], radius: [.035, .035, .035], rings: 2, seg: low ? 5 : 7 }); }
-  // the legs: an upper segment out to the knee, a shin tapering to a knife point (both bound along the side, aimed by the solver)
-  // jointed: a hip socket under the rim, the thigh out to a knee knob, the shin with its ankle knob, and the knife point past it
-  for (const L of LEGS) { const k = L.k, seg = low ? 4 : full ? 7 : 5;
-    if (!low) M.bone(L.top).color(C.legDark).ellipsoid({ at: [0, 0, 0], radius: [.055, .055, .05], rings: 2, seg: 6 });
-    M.bone(L.top).color(C.leg).lathe({ at: [0, 0, 0], F: [0, k, 0], rings: [[0, .055], [R.upper * .45, .062], [R.upper, .046]], seg, caps: false });
-    M.color(C.legDark).ellipsoid({ at: [0, k * R.upper, 0], radius: [.05, .05, .05], rings: 2, seg: low ? 4 : 6 });
-    M.bone(L.low).color(C.leg).lathe({ at: [0, 0, 0], F: [0, k, 0], rings: [[0, .045], [R.lower * .3, .048], [R.lower * .55, .034]], seg, caps: false });
-    if (!low) M.color(C.legDark).ellipsoid({ at: [0, k * R.lower * .55, 0], radius: [.036, .036, .036], rings: 2, seg: 5 });
-    M.color(C.knife).lathe({ at: [0, k * R.lower * .55, 0], F: [0, k, 0], rings: [[0, .032], [R.lower * .45, .002]], seg: low ? 3 : 5, caps: false }); }
-  // the claws: an arm and forearm, a big palm with a fixed finger, and the moving finger on its own bone
-  for (const [s, k] of [["L", -1], ["R", 1]]) { const seg = low ? 5 : full ? 9 : 7;
-    M.bone("arm" + s).color(C.dark).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[0, .058], [R.arm * .5, .068], [R.arm, .06]], seg, caps: false });
-    M.bone("fore" + s).color(C.dark).ellipsoid({ at: [0, 0, 0], radius: [.065, .065, .065], rings: 2, seg: low ? 5 : 7 });
-    M.color(C.claw).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[0, .06], [R.fore * .5, .078], [R.fore, .07]], seg, caps: false });
-    if (!low) M.bone("claw" + s).color(C.dark).ellipsoid({ at: [0, 0, 0], radius: [.06, .07, .06], rings: 2, seg: 7 });
-    M.bone("claw" + s).color(C.claw).ellipsoid({ at: [R.palm[0] * .5, 0, 0], radius: R.palm, rings: low ? 3 : 5, seg: low ? 6 : 11 });
-    if (!low) M.color(C.light).ellipsoid({ at: [R.palm[0] * .4, 0, R.palm[2] * .6], radius: [R.palm[0] * .5, R.palm[1] * .45, R.palm[2] * .35], rings: 2, seg: 6 });
-    M.color(C.claw).lathe({ at: [R.palm[0] * .9, -k * R.palm[1] * .4, 0], F: [1, -k * .15, 0], rings: [[0, .055], [R.finger * .45, .045], [R.finger * .75, .032], [R.finger, .004]], seg: low ? 4 : 6, caps: false });
-    if (full) for (let i = 1; i <= 3; i++) M.color(C.white).ellipsoid({ at: [R.palm[0] * .9 + R.finger * i * .2, -k * (R.palm[1] * .4 - .028 + R.finger * i * .03), 0], radius: [.012, .012, .012], rings: 2, seg: 4 });
-    M.color(C.clawTip).ellipsoid({ at: [R.palm[0] * .9 + R.finger * .95, -k * (R.palm[1] * .4 + R.finger * .14), 0], radius: [.02, .02, .02], rings: 2, seg: 4 });
-    M.bone("pinch" + s).color(C.claw).lathe({ at: [0, 0, 0], F: [1, k * .12, 0], rings: [[0, .05], [R.finger * .45, .042], [R.finger * .75, .03], [R.finger, .004]], seg: low ? 4 : 6, caps: false });
-    M.color(C.clawTip).ellipsoid({ at: [R.finger * .93, k * R.finger * .11, 0], radius: [.02, .02, .02], rings: 2, seg: 4 }); }
-  // Captain Mushroom: a blue fish, its pale belly, black eyes, wing fins, a forked tail, and the red cap with pale spots
-  const fl = R.fish;
-  M.bone("fish").color(C.fish).ellipsoid({ at: [0, 0, 0], radius: [fl * .5, fl * .17, fl * .2], rings: low ? 3 : 5, seg: low ? 7 : 11 });
-  if (!low) M.color(C.fishLight).ellipsoid({ at: [.01, 0, -fl * .07], radius: [fl * .38, fl * .12, fl * .1], rings: 2, seg: 8 });
-  for (const k of [-1, 1]) M.color(C.eye).ellipsoid({ at: [fl * .3, k * fl * .12, fl * .04], radius: [.02, .02, .02], rings: 2, seg: 4 });
-  // the cap worn as a captain's hat: a pale brim with a dark peak at the front and a gold badge
-  M.color(C.shroomStem).ellipsoid({ at: [fl * .14, 0, fl * .16], radius: [fl * .32, fl * .3, fl * .06], rings: 2, seg: low ? 6 : 10 });
-  if (!low) { M.color(C.eye).ellipsoid({ at: [fl * .36, 0, fl * .15], radius: [fl * .1, fl * .2, fl * .03], rings: 2, seg: 6 }); M.color(C.badge).ellipsoid({ at: [fl * .38, 0, fl * .28], radius: [.02, .03, .03], rings: 2, seg: 5 }); }
-  M.color(C.cap).ellipsoid({ at: [fl * .14, 0, fl * .2], radius: [fl * .28, fl * .28, fl * .2], rings: low ? 2 : 4, seg: low ? 6 : 10 });
-  if (!low) for (const [u, v] of [[.05, -.12], [.22, .08], [.12, .16], [.0, .02]]) M.color(C.capSpot).ellipsoid({ at: [fl * (.14 + u), fl * v, fl * .36], radius: [.025, .025, .012], rings: 2, seg: 5 });
-  // a sheet's grid is in bind-world units (unlike the other primitives), so its points are moved onto their bone
-  const onBone = (n, g) => { const i = CRAB_SKELETON.index[n] * 3, W = CRAB_SKELETON.bindWorld; return g.map((row) => row.map((q) => [q[0] + W[i], q[1] + W[i + 1], q[2] + W[i + 2]])); };
-  M.bone("fishTail").color(C.fishDark).sheet({ grid: onBone("fishTail", [[[0, 0, 0], [0, 0, 0]], [[-fl * .25, 0, fl * .14], [-fl * .25, 0, -fl * .14]]]), rowBones: [["fishTail"], ["fishTail"]] });
-  for (const [s, k] of [["L", -1], ["R", 1]]) M.bone("fin" + s).color(C.fin).sheet({ grid: onBone("fin" + s, [[[fl * .12, 0, 0], [-fl * .15, 0, 0]], [[fl * .02, k * fl * .55, fl * .05], [-fl * .3, k * fl * .45, fl * .02]]]), rowBones: [["fin" + s], ["fin" + s]] });
+  // eye stalks rising from the front rim, a socket at their foot, black eyes
+  for (const s of ["L", "R"]) { M.bone("eye" + s);
+    if (!low) M.color(C.dark).ellipsoid({ at: [-.01, 0, -.005], radius: [.04, .045, .028], rings: 2, seg: 6 });
+    M.color(C.stalk).lathe({ at: [0, 0, 0], F: [.22, 0, 1], U: [1, 0, 0], rings: [[0, .03], [R.stalk * .6, .024], [R.stalk, .021]], seg: low ? 4 : 6, caps: false });
+    M.color(C.eye, E_EYE).ellipsoid({ at: [R.stalk * .22, 0, R.stalk + .02], radius: [.036, .034, .038], rings: 2, seg: low ? 5 : 7 });
+    if (full) M.color(C.white).ellipsoid({ at: [R.stalk * .22 + .022, 0, R.stalk + .035], radius: [.01, .01, .01], rings: 2, seg: 4 }); }
+  // the eight legs: each one skin from its coxa under the rim out to the knife tip, flattened, the thigh arching to the knee
+  const keep = LEG_KEEP[tier], legSecs = keep ? keep.map((i) => LEG_SECTIONS[i]) : LEG_SECTIONS, knife = legSecs.findIndex((q) => q[5] === 2), band = legSecs.findIndex((q) => q[5] === 1);
+  for (const L of LEGS) { const k = L.k, h = L.hip, names = [["body"], ["body", L.top, .5], [L.top], [L.top, L.low, .5], [L.low]];
+    M.loft({ seg: 8, minSeg: low ? 4 : 5, caps: false, sections: legSecs.map(([x, rx, rz, lift, b]) => ({ at: [h[0], h[1] + k * (x > 0 ? x * L.len : x), h[2] + lift], rx, rz, bones: names[b] })),
+      tone: (i, _, st) => i >= knife ? C.knife : i === band ? C.legDark : st > .45 ? mix(C.leg, C.light, .22) : st < -.35 ? C.legDark : C.leg });
+    if (!low) M.bone(L.top).color(mix(C.leg, C.legDark, .3)).ellipsoid({ at: [0, k * R.upper * L.len, .004], radius: [.056, .046, .05], rings: 2, seg: 6 }); }
+  // the claws: shoulder under the front rim, the arm and wrist one skin into a chunky, smooth palm; a fixed finger and the movable one
+  for (const [s, k] of [["L", -1], ["R", 1]]) { const sh = SHOULDER(k), P = R.palm, Fg = R.finger, a = R.arm, f = R.fore, at = (x, y = 0, z = 0) => [sh[0] + x, sh[1] + k * y, sh[2] + z];
+    M.loft({ seg: 10, minSeg: low ? 5 : 6, caps: false, tone: (i, _, st) => st > .5 ? mix(C.claw, C.light, .2) : st < -.4 ? C.dark : C.claw, sections: [
+      { at: at(-.12, -.03, .02), rx: .05, rz: .045, bones: ["body"] }, { at: at(-.03), rx: .07, rz: .062, bones: ["body", "arm" + s, .5] }, { at: at(.05), rx: .066, rz: .058, bones: ["arm" + s] },
+      { at: at(a * .6), rx: .08, rz: .07, bones: ["arm" + s] }, { at: at(a), rx: .068, rz: .062, bones: ["arm" + s, "fore" + s, .5] }, { at: at(a + f * .45), rx: .088, rz: .075, bones: ["fore" + s] },
+      { at: at(a + f * .85), rx: .076, rz: .07, bones: ["fore" + s] }, { at: at(a + f + .03), rx: .068, rz: .066, bones: ["fore" + s, "claw" + s, .5] }, { at: at(a + f + .09), rx: .05, rz: .05, bones: ["claw" + s] }] });
+    if (!low) M.bone("fore" + s).color(mix(C.claw, C.dark, .35)).ellipsoid({ at: [0, 0, 0], radius: [.07, .072, .066], rings: 2, seg: 7 });
+    M.bone("claw" + s).color(C.claw).ellipsoid({ at: [P[0] * .5, 0, 0], radius: P, rings: low ? 3 : full ? 7 : 5, seg: low ? 7 : full ? 14 : 10 });
+    if (!low) { M.color(mix(C.claw, C.light, .45)).ellipsoid({ at: [P[0] * .45, -k * .01, P[2] * .55], radius: [P[0] * .55, P[1] * .5, P[2] * .4], rings: 3, seg: 8 }); M.color(C.dark).ellipsoid({ at: [P[0] * .45, 0, -P[2] * .5], radius: [P[0] * .5, P[1] * .7, P[2] * .4], rings: 2, seg: 8 }); }
+    // the fixed finger, from the palm's inner front, curving in to its dark tip; teeth along its inside
+    const cw = CRAB_SKELETON.bindWorld, ci = B["claw" + s] * 3, c0 = [cw[ci], cw[ci + 1], cw[ci + 2]], cp = (x, y, z) => [c0[0] + x, c0[1] + k * y, c0[2] + z];
+    M.loft({ seg: 8, minSeg: 4, caps: false, tone: (i) => i >= 3 ? C.clawTip : C.claw, sections: [
+      { at: cp(P[0] * .78, -P[1] * .32, -.012), rx: .07, rz: .062, bones: ["claw" + s] }, { at: cp(P[0] + Fg * .3, -P[1] * .34, -.012), rx: .056, rz: .05, bones: ["claw" + s] },
+      { at: cp(P[0] + Fg * .65, -P[1] * .26, -.01), rx: .04, rz: .035, bones: ["claw" + s] }, { at: cp(P[0] + Fg * .88, -P[1] * .08, -.006), rx: .02, rz: .018, bones: ["claw" + s] }, { at: cp(P[0] + Fg * .95, P[1] * .08, -.004), rx: 0, rz: 0, bones: ["claw" + s] }] });
+    if (full) for (let i = 0; i < 3; i++) M.color(C.white).ellipsoid({ at: [P[0] + Fg * (.15 + i * .22), -k * (P[1] * .3 - .035 - i * .01), -.01], radius: [.013, .013, .013], rings: 2, seg: 4 });
+    // the movable finger on its own bone: it opens and closes
+    const pw = B["pinch" + s] * 3, p0 = [cw[pw], cw[pw + 1], cw[pw + 2]], pp = (x, y, z) => [p0[0] + x, p0[1] + k * y, p0[2] + z];
+    M.loft({ seg: 8, minSeg: 4, caps: false, tone: (i) => i >= 3 ? C.clawTip : C.claw, sections: [
+      { at: pp(-.03, 0, 0), rx: .066, rz: .058, bones: ["pinch" + s] }, { at: pp(Fg * .33, .005, 0), rx: .056, rz: .05, bones: ["pinch" + s] }, { at: pp(Fg * .68, -.012, 0), rx: .038, rz: .034, bones: ["pinch" + s] },
+      { at: pp(Fg * .9, -.05, 0), rx: .018, rz: .016, bones: ["pinch" + s] }, { at: pp(Fg * .96, -.09, 0), rx: 0, rz: 0, bones: ["pinch" + s] }] }); }
+  // sparse moss and a tiny mushroom or two on its claws and legs
+  if (!low) for (const [bone, u, v, sz, kind] of PATCHES) { const leg = bone.startsWith("leg"), side = bone.endsWith("L") || bone.startsWith("legL") ? -1 : 1, at = leg ? [v, side * u, R.legW[1] * .8] : bone.startsWith("claw") ? [u, side * v, R.palm[2] * .85] : [u, side * v, .06];
+    if (kind === 0) { M.bone(bone).color(C.mossDark).ellipsoid({ at, radius: [sz * 1.1, sz, sz * .45], rings: 2, seg: 6 }); M.color(C.moss).ellipsoid({ at: [at[0] - sz * .2, at[1], at[2] + sz * .28], radius: [sz * .6, sz * .55, sz * .3], rings: 2, seg: 5 }); continue; }
+    if (!full) continue;
+    M.bone(bone).color(C.shroomStem).lathe({ at, F: [0, 0, 1], U: [1, 0, 0], rings: [[0, sz * .22], [sz, sz * .17]], seg: 5, caps: false }); M.color(C.shroomCap).ellipsoid({ at: [at[0], at[1], at[2] + sz], radius: [sz * .65, sz * .65, sz * .38], rings: 2, seg: 6 }); }
+  // Captain Mushroom: a slim, streamlined blue flying fish (one skin, dark above, pale beneath), a forked tail, long fin-wings joined at its
+  // sides, a little dorsal fin, and the red spotted cap worn as a captain's hat (pale band, dark peak, gold badge) fitted to its head
+  const fl = R.fish, fw = (x, y, z) => [x, y, 1 + z];
+  M.loft({ seg: 10, minSeg: 6, caps: false, tone: (i, _, st) => st > .3 ? C.fishDark : st < -.25 ? C.fishLight : C.fish, sections: [
+    { at: fw(fl * .52, 0, -.005), rx: 0, rz: 0, bones: ["fish"] }, { at: fw(fl * .47, 0, 0), rx: .032, rz: .036, bones: ["fish"] }, { at: fw(fl * .36, 0, .004), rx: .056, rz: .066, bones: ["fish"] },
+    { at: fw(fl * .2, 0, .004), rx: .07, rz: .082, bones: ["fish"] }, { at: fw(fl * .02, 0, 0), rx: .066, rz: .078, bones: ["fish"] }, { at: fw(-fl * .17, 0, 0), rx: .05, rz: .058, bones: ["fish"] },
+    { at: fw(-fl * .32, 0, 0), rx: .032, rz: .036, bones: ["fish", "fishTail", .4] }, { at: fw(-fl * .43, 0, 0), rx: .02, rz: .024, bones: ["fishTail"] }, { at: fw(-fl * .5, 0, 0), rx: .012, rz: .03, bones: ["fishTail"] }] });
+  for (const k of [-1, 1]) { M.bone("fish").color(C.eye).ellipsoid({ at: [fl * .38 - fl * 0, k * .045, .012], radius: [.018, .014, .018], rings: 2, seg: 5 }); if (full) M.color(C.white).ellipsoid({ at: [fl * .4, k * .052, .02], radius: [.006, .006, .006], rings: 2, seg: 4 }); }
+  // the forked tail: two lobes, the lower longer
+  M.bone("fishTail").color(C.fishDark).sheet({ grid: [[fw(-fl * .47, 0, .028), fw(-fl * .48, 0, 0), fw(-fl * .47, 0, -.028)], [fw(-fl * .82, 0, .15), fw(-fl * .62, 0, 0), fw(-fl * .88, 0, -.19)]], rowBones: [["fishTail"], ["fishTail"]] });
+  if (!low) M.bone("fish").color(C.fishDark).sheet({ grid: [[fw(-fl * .02, 0, .075), fw(-fl * .2, 0, .055)], [fw(-fl * .12, 0, .13), fw(-fl * .26, 0, .08)]], rowBones: [["fish"], ["fish"]] });
+  // the fin-wings: rooted along its sides (on the body), long and swept back, ribbed (the ribs a shade darker)
+  for (const [s, k] of [["L", -1], ["R", 1]]) M.bone("fin" + s).sheet({ grid: [[fw(fl * .22, k * .055, -.005), fw(fl * .12, k * .06, -.008), fw(fl * .02, k * .06, -.01), fw(-fl * .06, k * .055, -.012)],
+    [fw(fl * .2, k * .28, .01), fw(fl * .06, k * .3, .01), fw(-fl * .1, k * .28, .005), fw(-fl * .22, k * .22, -.005)], [fw(fl * .08, k * .5, .02), fw(-fl * .12, k * .52, .015), fw(-fl * .3, k * .46, .01), fw(-fl * .42, k * .36, 0)]],
+    rowBones: [["fish", "fin" + s, .15], ["fin" + s], ["fin" + s]], tone: (r, c) => c === 1 || c === 2 ? mix(C.fin, C.fishDark, r ? .25 : .1) : C.fin });
+  // the captain's hat, fitted to its head: a pale band round the crown, the red cap over it tipped a little back, a dark peak over its eyes,
+  // a gold badge on the front, pale spots
+  const hx = fl * .22, hz = .07;
+  M.bone("fish").color(C.shroomStem).lathe({ at: [hx, 0, hz - .005], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, .066], [.03, .068]], seg: low ? 7 : 12, caps: false });
+  M.color(C.cap).ellipsoid({ at: [hx - .008, 0, hz + .03], radius: [.088, .086, .062], rings: low ? 3 : 5, seg: low ? 8 : 14 });
+  M.color(C.eye).ellipsoid({ at: [hx + .07, 0, hz + .012], F: [1, 0, -.35], radius: [.045, .07, .01], rings: 2, seg: low ? 5 : 8 });
+  if (!low) { M.color(C.badge).ellipsoid({ at: [hx + .072, 0, hz + .05], radius: [.01, .02, .018], rings: 2, seg: 6 });
+    for (const [u, v, w] of [[-.03, -.045, .075], [.02, .05, .07], [-.05, .02, .08], [.03, -.01, .088]]) M.color(C.capSpot).ellipsoid({ at: [hx + u, v, hz + w], radius: [.014, .014, .006], rings: 2, seg: 5 }); }
   return M.done();
 }
 export function crabMesh(tier = "full") { let m = MESHES.get(tier); if (!m) { m = buildMesh(tier); MESHES.set(tier, m); } return m; }
 export function createCrabTrack() {
-  return { pose: createPose(CRAB_SKELETON), at: NaN, yaw: NaN, deathAt: null, hitAt: -Infinity, hp: NaN, open: 0, claw: 0, slam: 0, fyaw: NaN,
+  return { pose: createPose(CRAB_SKELETON), at: NaN, yaw: NaN, deathAt: null, hitAt: -Infinity, hp: NaN, open: 0, claw: 0, slam: 0, fyaw: NaN, cl: new Float64Array(4), clSet: false, lunge: 0, fold: 1,
     frame: { kind: "landCrab", tier: "full", mesh: null, skin: null, boneCount: CRAB_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, phase: "", contact: 0, cloud: false } };
 }
@@ -143,24 +209,31 @@ export function sampleCrab(tr, e, env) {
   const openTo = clamp01(Number(e.crabOpen) || 0); tr.open = reduce || !(dt > 0) ? openTo : tr.open + (openTo - tr.open) * Math.min(1, dt * 14);
   const P = tr.pose; resetPose(P);
   // the body: its heading, a little rear when it spouts, a jolt when struck; dying, it settles flat
-  setEuler(P, B.body, yaw, -spout * .18 + .08 * hitK, 0); P.scl[B.body] = S;
-  const bz = env.z + (R.shellZ * (1 - sink * .55) + spout * .04 + (reduce ? 0 : .01 * Math.sin(t * 1.6))) * S;
+  const lunge = e.crabPose === "pincer" || e.crabPose === "grabReach" || e.crabPose === "slam" || e.crabPose === "grab2Slam" ? 1 : 0; tr.lunge += (lunge - tr.lunge) * (reduce || !(dt > 0) ? 1 : Math.min(1, dt * R.ease));
+  setEuler(P, B.body, yaw, -spout * .18 + .08 * hitK + tr.lunge * .1, 0); P.scl[B.body] = S;
+  const bz = env.z + (R.shellZ * (1 - sink * .55) + spout * .04 + (reduce ? 0 : .01 * Math.sin(t * 1.6) + R.bob * Math.sin((Number(e.crabWalk) || 0) * CRAB.body.gait * 2) * ((e.crabFx?.moving || 0) > CRAB.feet.minStep ? 1 : 0))) * S;
   resolveBone(P, B.body, env.x - 0, env.y - 0, bz - R.shellZ);
-  // the legs: each knife point planted where the game's foot stands (crabFootAt), its knee up and out
-  const walk = Number(e.crabWalk) || 0;
+  // the legs: each knife point planted where the game's foot stands (crabFootAt), lifted on its own beat of the gait (crabStepPhase: the
+  // alternating tetrapod the hit test walks, so neighbours on a side and partners across are out of step), the knee arched up and out
+  const walk = Number(e.crabWalk) || 0, moving = (e.crabFx?.moving || 0) > CRAB.feet.minStep ? 1 : 0;
   for (let n = 0; n < LEGS.length; n++) { const L = LEGS[n], top = LEG_TOP[n], low = LEG_LOW[n]; resolveBone(P, top); H[0] = P.wp[top * 3]; H[1] = P.wp[top * 3 + 1]; H[2] = P.wp[top * 3 + 2];
-    crabFootAt(e, L.k, L.i, FT); T[0] = FT.x + ox; T[1] = FT.y + oy; const lift = reduce ? 0 : Math.max(0, Math.sin(walk * 7 + L.i * 1.7 + (L.k > 0 ? Math.PI : 0))) * .08 * ((e.crabFx?.moving || 0) > CRAB.feet.minStep ? 1 : 0); T[2] = env.z + lift * S;
-    if (dead) { T[0] = H[0] + (T[0] - H[0]) * .45; T[1] = H[1] + (T[1] - H[1]) * .45; T[2] = H[2] - .05 * S; }
-    POLE[0] = -sf * L.k; POLE[1] = cf * L.k; POLE[2] = 1.4; solveTwoBone(H, T, R.upper * S, R.lower * S, POLE, J);
+    crabFootAt(e, L.k, L.i, FT); T[0] = FT.x + ox; T[1] = FT.y + oy; T[2] = env.z + (reduce ? 0 : Math.max(0, Math.sin(crabStepPhase(e, L.k, L.i))) * R.step * moving) * S;
+    if (dead) { const c = smooth(Math.min(1, death * 2)); T[0] = H[0] + (T[0] - H[0]) * (1 - .5 * c); T[1] = H[1] + (T[1] - H[1]) * (1 - .5 * c); T[2] += (H[2] - .1 * S - T[2]) * c * .6; }
+    POLE[0] = -sf * L.k * .8; POLE[1] = cf * L.k * .8; POLE[2] = 1.1; solveTwoBone(H, T, R.upper * L.len * S, R.lower * L.len * S, POLE, J);
     aimWorld(P, top, L.k > 0 ? 1 : -2, J[0] - H[0], J[1] - H[1], J[2] - H[2], cf, sf, 0); resolveBone(P, top);
     aimWorld(P, low, L.k > 0 ? 1 : -2, T[0] - J[0], T[1] - J[1], T[2] - J[2], cf, sf, 0); resolveBone(P, low); }
-  // the claws: reach and raise by pose; the moving finger opens
-  for (const [s, k] of [["L", -1], ["R", 1]]) { const [ext, raise] = clawPose(e, k), arm = B["arm" + s], fore = B["fore" + s], claw = B["claw" + s], pinch = B["pinch" + s];
-    setEuler(P, arm, k * (.35 - ext * .5), -(.5 + raise * .6) + ext * .4 + (dead ? .5 : 0), 0); resolveBone(P, arm);
-    setEuler(P, fore, -k * (.55 - ext * .9), .6 + raise * .3 - ext * .9, 0); resolveBone(P, fore);
-    const gone = (e.crabPose === "railShoot" || e.crabPose === "rail") && (e.crabFx?.rail?.two || k === (e.crabSide || 1)); // shot out on the rail: the claw is out on the ground
-    setEuler(P, claw, -k * .15, -.1 - raise * .2, k * .2); if (gone) P.scl[claw] = 1e-3; resolveBone(P, claw);
-    setEuler(P, pinch, k * (.08 + tr.open * .65), 0, 0); resolveBone(P, pinch); }
+  // the claws: reach and raise by pose, eased (a strike, a toss or a slam swings fast; nothing jumps); the moving finger opens
+  const p = e.crabPose, fast = p === "pincer" || p === "grabReach" || p === "grabToss" || p === "grab2Slam" || p === "slam", ck = reduce || !tr.clSet || !(dt > 0) ? 1 : Math.min(1, dt * (fast ? R.snap : R.ease)); tr.clSet = true;
+  for (const [s, k] of [["L", -1], ["R", 1]]) { const [ext0, raise0] = clawPose(e, k), o = k < 0 ? 0 : 2; tr.cl[o] += (ext0 - tr.cl[o]) * ck; tr.cl[o + 1] += (raise0 - tr.cl[o + 1]) * ck;
+    const ext = tr.cl[o], raise = tr.cl[o + 1], arm = B["arm" + s], fore = B["fore" + s], claw = B["claw" + s], pinch = B["pinch" + s];
+    // at rest folded in front of its mouth (arm out, wrist back in, the chelae angled toward each other); its reach `E` unfolds them
+    // forward for a strike; raised, the arm rears up and the wrist lifts
+    const E = Math.min(1.3, ext * 2.6);
+    setEuler(P, arm, k * (.9 - E * .75), -(.3 + raise * .85) + E * .2 + (dead ? .7 : 0), 0); resolveBone(P, arm);
+    setEuler(P, fore, -k * (1.3 - E * 1.15), .3 + raise * .22 - E * .25, 0); resolveBone(P, fore);
+    const gone = (p === "railShoot" || p === "rail") && (e.crabFx?.rail?.two || k === (e.crabSide || 1)); // shot out on the rail: the claw is out on the ground
+    setEuler(P, claw, -k * Math.max(0, .35 - E * .3), -.05 - raise * .35, k * .25); if (gone) P.scl[claw] = 1e-3; resolveBone(P, claw);
+    setEuler(P, pinch, k * (.06 + tr.open * .7), 0, 0); resolveBone(P, pinch); }
   for (const s of ["L", "R"]) { const i = B["eye" + s]; setEuler(P, i, 0, (dead ? 1.2 * smooth(death * 2) : reduce ? 0 : .08 * Math.sin(t * 2.2 + (s === "L" ? 0 : 1))), (s === "L" ? -.2 : .2)); resolveBone(P, i); }
   // Captain Mushroom: where the game keeps it (on the back, or aloft); fleeing, gone with the frame's alpha
   const f = e.crabFx?.fish, fishOn = !!f && f.mode !== "gone", FS = S * R.fishScale;
@@ -170,7 +243,9 @@ export function sampleCrab(tr, e, env) {
   const flying = fishOn && f.mode !== "ride", flap = reduce ? .3 : flying ? Math.sin(t * 16) : .15;
   setEuler(P, B.fish, tr.fyaw, flying ? -.1 : 0, 0); P.scl[B.fish] = fishOn && fa > .02 ? FS : 1e-3; resolveBone(P, B.fish, fx, fy, fz - 1);
   setEuler(P, B.fishTail, reduce ? 0 : .35 * Math.sin(t * (flying ? 14 : 3)), 0, 0); resolveBone(P, B.fishTail);
-  setEuler(P, B.finL, 0, 0, .2 + flap * .7); resolveBone(P, B.finL); setEuler(P, B.finR, 0, 0, -.2 - flap * .7); resolveBone(P, B.finR);
+  // its fin-wings beat in flight (a strong downstroke to a high upstroke) and fold back along its sides while it rides
+  tr.fold += ((flying ? 0 : 1) - tr.fold) * (reduce || !(dt > 0) ? 1 : Math.min(1, dt * 6)); const fold = tr.fold, beat = (1 - fold) * (.15 + flap * .75) + fold * .12;
+  setEuler(P, B.finL, -fold * 1.05, 0, beat); resolveBone(P, B.finL); setEuler(P, B.finR, fold * 1.05, 0, -beat); resolveBone(P, B.finR);
   writeSkin(P);
   const F = tr.frame; F.emitK[0] = dead ? 0 : .35; F.emitK[1] = 0; F.emitK[2] = 0; F.emitK[3] = 0; F.emitA.fill(1);
   F.tier = env.tier || "full"; F.mesh = crabMesh(F.tier); F.skin = P.skin; F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .7) / .3) : 1); F.hit = clamp01(Number(e.hitFlash) || 0) * .8;

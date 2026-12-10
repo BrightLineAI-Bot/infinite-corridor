@@ -28,17 +28,21 @@ const D = CRAB_DANGER;
 // `ankleAt` of the way; a swinging foot lifts `swing`; the body bobs `bob` as it walks. A claw: its shoulder, elbow and wrist [along,
 // across] (+ its reach and raise), its palm [length, half-width], its fingers `finger` long. Eye stalks `stalk` tall at `stalkAt`.
 // The claws and the body ease toward each pose at `smooth` a second (`snap` for a strike, a slam or a toss: still a swing, never a jump).
-export const CRAB_SHAPE = Object.freeze({ len: .5, wid: .8, dome: .38, lift: .36, rimDrop: .1, teeth: 5,
-  hip: .78, knee: .13, kneeAt: .45, ankleAt: .82, ankleUp: .15, swing: .15, bob: .025,
-  shoulder: Object.freeze([.62, .3]), elbow: Object.freeze([1.2, .6]), wrist: Object.freeze([1.25, .46]), palm: Object.freeze([.38, .17]), finger: .3, stalk: .3, stalkAt: Object.freeze([.78, .14]),
-  smooth: 11, snap: 26, fish: .5, spots: 11 });
+// Tim's reference (2026-12-10, a ghost crab from above): the shell squarish-rounded (`square`: its superellipse's power) and a little
+// narrower behind (`taper`), wider than long, its front rim smooth; eye stalks `stalk` tall at the front corners (`stalkAt` [along, across]
+// in tiles × its scale); big claws held up and forward, their arms out from under the front corners, the chelae turned `inward` toward each
+// other; the legs thick at their roots (`thigh` [root, knee] half-widths) tapering to the knife tips.
+export const CRAB_SHAPE = Object.freeze({ len: .54, wid: .76, dome: .36, lift: .36, rimDrop: .1, square: 2.8, taper: .16,
+  hip: .8, knee: .13, kneeAt: .45, ankleAt: .82, ankleUp: .15, swing: .15, bob: .025, thigh: Object.freeze([.1, .072]), coxa: .075,
+  shoulder: Object.freeze([.5, .44]), elbow: Object.freeze([1.15, .72]), wrist: Object.freeze([1.3, .54]), palm: Object.freeze([.44, .2]), finger: .32, inward: .3, rest: .42,
+  stalk: .22, stalkAt: Object.freeze([.86, .3]), smooth: 11, snap: 26, fish: .5, spots: 11 });
 const P = { x: 0, y: 0 }, Q = { x: 0, y: 0 }, R = { x: 0, y: 0 }, FT = { x: 0, y: 0 }, HP = { x: 0, y: 0 }, KN = { x: 0, y: 0 }, AN = { x: 0, y: 0 };
 const TGT = new Float64Array(5);
-// The shell's outline (unit: [along / len, across / wid], a point a step round): wider at the front shoulders, narrowing behind, toothed
-// along its front edges, a shallow notch between the eyes. Made once.
-const RIM_N = 40, RIM = (() => { const o = new Float64Array(RIM_N * 2);
-  for (let i = 0; i < RIM_N; i++) { const a = i / RIM_N * TAU, c = Math.cos(a), n = Math.sin(a); let u = c * (c > 0 ? .9 : 1), v = n * (1 - .22 * Math.max(0, -c)) * (1 + .07 * Math.max(0, c));
-    if (c > .12 && c < .9 && i % 2) { u *= 1.06; v *= 1.06; } if (c > .97) u *= .95; o[i * 2] = u; o[i * 2 + 1] = v; }
+// The shell's outline (unit: [along / len, across / wid], a point a step round): squarish-rounded, a little narrower behind, its front
+// rim smooth (Tim's reference). Made once.
+const RIM_N = 40, RIM = (() => { const o = new Float64Array(RIM_N * 2), q = 2 / CRAB_SHAPE.square;
+  for (let i = 0; i < RIM_N; i++) { const a = i / RIM_N * TAU, c = Math.cos(a), n = Math.sin(a);
+    o[i * 2] = Math.sign(c) * Math.abs(c) ** q * (c < 0 ? .92 : 1); o[i * 2 + 1] = Math.sign(n) * Math.abs(n) ** q * (1 - CRAB_SHAPE.taper * Math.max(0, -c)); }
   return o; })();
 // The dome's layers, rim up: [scale, colour]; each a little lighter, its centre drawn toward the light (up and to the left on screen).
 const DOME = Object.freeze([[.9, "shellMid"], [.7, "shellTop"], [.42, "shellLight"]]);
@@ -80,7 +84,7 @@ function clawTarget(e, side, out) {
   const used = !!e.crabSlamBoth || mine;
   if (p === "slamWind") return used ? put(out, .15, 1.3, .35, .05) : put(out, 0, .25, .15, 0);
   if (p === "slam") return used ? put(out, .55, -.35, .1, .05) : put(out, 0, .3, .15, 0);
-  return put(out, 0, .2 + Math.max(0, Number(e.crabClaw) || 0) * .3, .12, 0);
+  return put(out, 0, CRAB_SHAPE.rest + Math.max(0, Number(e.crabClaw) || 0) * .3, .12, 0);
 }
 // Ease the art toward the pose (or snap: reduced motion, or the first frame).
 function settle(e, now, reduce, dead) {
@@ -113,9 +117,9 @@ function drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death,
   const px = (x) => (x + .5) * s, py = (y, up) => (y + .72 - up) * s;
   HP.x = px(hx); HP.y = py(hy, hipUp); KN.x = px(hx + (fx - hx) * S.kneeAt); KN.y = py(hy + (fy - hy) * S.kneeAt, kneeUp); AN.x = px(hx + (fx - hx) * S.ankleAt); AN.y = py(hy + (fy - hy) * S.ankleAt, ankleUp);
   const tx = px(fx), ty = py(fy, footUp), line = Math.max(1, s * .018), fill = far ? A.legFar : A.leg, light = far ? null : A.shellLight;
-  knob(ctx, HP.x, HP.y, s * .06 * k, A.legDark, A.outline, line);
-  segment(ctx, HP.x, HP.y, KN.x, KN.y, s * .085 * k, s * .068 * k, fill, A.outline, light, line);
-  segment(ctx, KN.x, KN.y, AN.x, AN.y, s * .062 * k, s * .048 * k, fill, A.outline, light, line);
+  knob(ctx, HP.x, HP.y, s * S.coxa * k, far ? A.legDark : A.leg, A.outline, line); // its chunky coxa, under the rim
+  segment(ctx, HP.x, HP.y, KN.x, KN.y, s * S.thigh[0] * k, s * S.thigh[1] * k, fill, A.outline, light, line);
+  segment(ctx, KN.x, KN.y, AN.x, AN.y, s * .064 * k, s * .046 * k, fill, A.outline, light, line);
   knob(ctx, KN.x, KN.y, s * .06 * k, far ? A.legDark : A.leg, A.outline, line); knob(ctx, AN.x, AN.y, s * .044 * k, A.legDark, A.outline, line);
   segment(ctx, AN.x, AN.y, tx, ty, s * .044 * k, s * .004, far ? A.knifeFar : A.knife, A.knifeEdge, null, line * .8);
 }
@@ -141,20 +145,22 @@ export function drawChela(ctx, x, y, ang, L, W, F, open, line = 1) {
   ctx.restore();
 }
 // One claw: its arm (merus), wrist (carpus) and the chela, from its shoulder under the front of the shell, eased to the pose. Hidden
-// (shot out on a rail), only the arm's stump and the cable's socket.
-function drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, o) {
+// (shot out on a rail), only the arm's stump and the cable's socket. Drawn in two parts (Tim, 2026-12-10: the arms should come out
+// from under the body): `root` the upper arm, always drawn before the shell so its root is under the rim in every facing; then the
+// rest (elbow, wrist, chela) where the claw falls nearer or farther than the shell.
+function drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, o, root = false) {
   const S = CRAB_SHAPE, ext = q[o], raise = q[o + 1], open = q[o + 2], aside = q[o + 3], hidden = q[o + 4] > .5, L = S.len * k, line = Math.max(1, s * .02);
   const sh = S.shoulder, el = S.elbow, wr = S.wrist;
   proj(bx, by, h, sh[0] * L, side * sh[1] * k, lift - S.rimDrop * k + tilt * sh[0] * L, s, P);
   proj(bx, by, h, el[0] * L + .1 * k + ext * .25, side * (el[1] + aside) * k, lift + (.1 + raise * .3) * k, s, Q);
-  segment(ctx, P.x, P.y, Q.x, Q.y, s * .1 * k, s * .088 * k, A.shellDark, A.outline, A.shell, line);
+  if (root) { segment(ctx, P.x, P.y, Q.x, Q.y, s * .1 * k, s * .088 * k, A.shellDark, A.outline, A.shell, line); return; }
   if (hidden) { knob(ctx, Q.x, Q.y, s * .06 * k, A.cable, A.outline, line); return; }
   const wu = Math.max(.06 * k, lift + (.02 + raise * .48) * k);
   proj(bx, by, h, wr[0] * L + .32 * k + ext * .78, side * (wr[1] + aside * .8) * k, wu, s, R);
   segment(ctx, Q.x, Q.y, R.x, R.y, s * .085 * k, s * .1 * k, A.shell, A.outline, A.shellLight, line);
   knob(ctx, Q.x, Q.y, s * .072 * k, A.shellDark, A.outline, line);
   // the chela points on along its reach, turned a little in, its tip lifting as it is raised
-  const along = wr[0] * L + .32 * k + ext * .78 + (S.palm[0] + S.finger) * k, toe = side * (wr[1] + aside * .8 - .12) * k;
+  const along = wr[0] * L + .32 * k + ext * .78 + (S.palm[0] + S.finger) * k * (1 - .25 * S.inward), toe = side * (wr[1] + aside * .8 - .12 - S.inward * (1 - Math.min(1, ext * 1.5))) * k;
   proj(bx, by, h, along, toe, wu + raise * .14 * k, s, P);
   const dx = P.x - R.x, dy = P.y - R.y, d = Math.hypot(dx, dy), full = (S.palm[0] + S.finger) * k * s, f = Math.max(.72, Math.min(1, d / full));
   drawChela(ctx, R.x, R.y, Math.atan2(dy, dx), S.palm[0] * k * s * f, S.palm[1] * k * s * 1.25, S.finger * k * s * f, open, line);
@@ -254,11 +260,14 @@ export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   // behind the shell: the far legs and claws (and its eyes, facing away)
   const away = h.y < -.25, B = CRAB.body;
   for (let side = -1; side <= 1; side += 2) for (let i = 0; i < B.feet; i++) if (!nearer(h, (i - (B.feet - 1) / 2) * S.len * k * .55, side * S.wid * k)) drawLeg(ctx, e, bx, by, ox, oy, h, side, i, s, k, lift, walking, death, true);
+  for (let side = -1; side <= 1; side += 2) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7, true); // the arms' roots, under the rim
   for (let side = -1; side <= 1; side += 2) if (!nearer(h, S.len * k, side * S.wid * k * .9)) drawClaw(ctx, bx, by, h, side, s, k, lift, tilt, q, side < 0 ? 2 : 7);
   if (away) drawEyes(ctx, bx, by, h, k, lift, tilt, s, t, death, perk);
   // the shell: its lower edge (its thickness), the rim, the dome rising in lighter layers, the rim's edge, its grooves
   rimPath(ctx, bx, by, h, k, 1, lift - S.rimDrop * k, tilt, s); ctx.fillStyle = A.shellDark; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.stroke();
-  if (!away) { proj(bx, by, h, S.len * k * .92, 0, lift - S.rimDrop * k * .5, s, P); ctx.fillStyle = A.belly; ctx.beginPath(); ctx.ellipse(P.x, P.y, s * .12 * k, s * .05 * k, Math.atan2(h.x, -h.y), 0, TAU); ctx.fill(); } // its mouthparts under the front
+  if (!away) { proj(bx, by, h, S.len * k * .9, 0, lift - S.rimDrop * k * .5, s, P); const ang = Math.atan2(h.x, -h.y); // its mouthparts under the front edge: a pale plate, split down the middle
+    ctx.fillStyle = A.belly; ctx.beginPath(); ctx.ellipse(P.x, P.y, s * .14 * k, s * .06 * k, ang, 0, TAU); ctx.fill(); ctx.strokeStyle = A.shellDark; ctx.lineWidth = Math.max(1, s * .012);
+    ctx.beginPath(); ctx.moveTo(P.x - Math.sin(ang) * s * .05 * k, P.y + Math.cos(ang) * s * .05 * k); ctx.lineTo(P.x + Math.sin(ang) * s * .05 * k, P.y - Math.cos(ang) * s * .05 * k); ctx.stroke(); }
   rimPath(ctx, bx, by, h, k, 1, lift, tilt, s); ctx.fillStyle = A.shell; ctx.fill(); ctx.stroke();
   for (const [sc, col] of DOME) { const up = lift + S.dome * k * (1 - sc * sc), lean = (1 - sc) * s * k; rimPath(ctx, bx, by, h, k, sc, up, tilt, s, -lean * .07, -lean * .05); ctx.fillStyle = A[col]; ctx.fill(); }
   rimPath(ctx, bx, by, h, k, .94, lift + S.dome * k * .1, tilt, s); ctx.strokeStyle = A.shellDark; ctx.globalAlpha *= .45; ctx.lineWidth = Math.max(1, s * .014); ctx.stroke(); ctx.globalAlpha /= .45;
