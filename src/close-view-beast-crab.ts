@@ -6,7 +6,7 @@
 // have a small body of their own in the minion allowance. It follows the pose contract (e.crabPose, crabSide, crabClaw, crabOpen, crabSlam,
 // crabWalk, crabHeading); nothing here reads attack timing or changes the game. The jet, the spout, the spore clouds and the eruptions stand
 // up as cards (drawCrabCloseFx). No per-frame closures or allocation: scratch at module scope.
-import { CRAB_ART } from "./land-crab-render.ts";
+import { CRAB_ART, CRAB_LEG_ROOTS, crabOutline, crabRimFront, crabRimBack } from "./land-crab-render.ts";
 import { CRAB, crabFootAt, crabHeading, crabStepPhase } from "./land-crab.ts";
 import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, writeSkin, solveTwoBone, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
@@ -17,35 +17,36 @@ const C = Object.freeze({ shell: hex(A.shell), mid: hex(A.shellMid), top: hex(A.
   fish: hex(A.fish), fishLight: hex(A.fishLight), fishDark: hex(A.fishDark), fin: hex(A.fin), cap: hex(A.cap), capSpot: hex(A.capSpot), capRim: hex(A.capRim),
   badge: hex(A.badge), guyCap: hex(A.guyCap), guyCapLight: hex(A.guyCapLight), guySpot: hex(A.guySpot), guyStem: hex(A.guyStem), guyFoot: hex(A.guyFoot), white: 0xfff6dc });
 const E_EYE = 1;
-// Its shape in its own units (× the game's scale). Tim's Close View review (2026-12-10: legs not connected, too blocky, too insect-like):
-// the carapace `shell` [half length, half width, dome] wider than long, its rim at `shellZ`, cast as one smooth skin (a toothed front rim,
-// a soft dome, the lip and the pale underside); eight walking legs, four a side, their hips on the rim at `legAt` degrees from its front
-// (back to front), tucked `rimTuck` of the way out and `hipDrop` under the rim, each ONE skin from a coxa under the shell through the
-// thigh (merus, `upper` long, flattened `legW`) and the knee to the shin and knife tip (`lower`); the claws' shoulders under the front rim
-// at `shoulderAt` degrees, `shoulderTuck` out, the arm (merus) `arm` and wrist (carpus) `fore` one skin into a chunky palm `palm` with a
-// fixed and a movable finger `finger` long; eye stalks `stalk` tall on the front rim at `eyeAt` [of its half length, across]; Captain
-// Mushroom `fish` long at `fishScale`, riding above the dome. The claws ease to their pose at `ease` a second (`snap` for a strike or slam).
+// Its shape in its own units (× the game's scale). Tim's Close View reviews (2026-12-10): legs connected, not blocky or insect-like, eight
+// of them; then (review 3) a crab's shell, not a bun: the carapace `shell` [half length, half width, dome] on the standard view's outline
+// (a shallow front curve, a deep round back, sharp side spines), low and gently domed, its rim at `shellZ`, its dome centred `middle`;
+// eight walking legs rooted on its back curve `hipDrop` under the rim, each ONE skin from a coxa under the shell through the thigh
+// (merus, `upper` × `legLen` long, flattened `legW`) and the knee to the shin and knife tip (`lower`); the claws' shoulders under the
+// front curve, the arm (merus) `arm` and wrist (carpus) `fore` one skin into a chunky palm `palm` with a fixed and a movable finger
+// `finger` long; eye stalks `stalk` tall on the front rim; Captain Mushroom `fish` long at `fishScale`, riding above the dome. The claws
+// ease to their pose at `ease` a second (`snap` for a strike or slam); a foot lifts `step` and the body bobs `bob` as it walks.
 export const CRAB_RIG = Object.freeze({
   closeViewScale: 1,
-  shell: Object.freeze([.4, .55, .2]), square: 2.8, taper: .16, shellZ: .46, rimTuck: .84, hipDrop: .07, legAt: Object.freeze([130, 106, 82, 60]), legLen: Object.freeze([1.25, 1, 1, 1.18]), upper: .46, lower: .58, legW: Object.freeze([.094, .058]),
-  shoulderAt: 40, shoulderTuck: .74, arm: .26, fore: .22, palm: Object.freeze([.3, .175, .16]), finger: .25, stalk: .13, eyeAt: Object.freeze([.9, .2]),
+  shell: Object.freeze([.42, .57, .13]), middle: -.14, shellZ: .46, hipDrop: .04, legLen: Object.freeze([1.15, 1, 1.05, 1.3]), upper: .46, lower: .58, legW: Object.freeze([.094, .058]),
+  shoulderAt: .62, shoulderTuck: .8, arm: .26, fore: .22, palm: Object.freeze([.3, .175, .16]), finger: .25, stalk: .13, eyeAt: .22,
   fish: .56, fishScale: .9, turn: 5, deathMs: 1600, hitMs: 260, ease: 12, snap: 26, step: .09, bob: .012,
 });
 const R = CRAB_RIG, FEET = CRAB.body.feet, TAU = Math.PI * 2;
-// The carapace's outline at angle `th` (0 its front, toward +side): a broad front, widest a little ahead of its middle, narrowing behind,
-// a shallow brow between the eyes. Into out [forward, side].
-// Tim's reference (2026-12-10, a ghost crab from above): squarish-rounded (a superellipse), a little narrower behind (a trapezoid).
-function rimAt(th, out) { const S = R.shell, c = Math.cos(th), s = Math.sin(th), q = 2 / R.square, pc = Math.sign(c) * Math.abs(c) ** q, ps = Math.sign(s) * Math.abs(s) ** q;
-  out[0] = S[0] * pc * (c < 0 ? .9 : 1); out[1] = S[1] * ps * (1 - R.taper * Math.max(0, -c)); return out; }
-const RIM = [0, 0], deg = (a) => a * Math.PI / 180;
-const LEGS = []; for (const [s, k] of [["L", -1], ["R", 1]]) for (let i = 0; i < FEET; i++) { rimAt(deg(R.legAt[i]) * k, RIM); LEGS.push({ s, k, i, top: `leg${s}${i}`, low: `shin${s}${i}`, hip: [RIM[0] * R.rimTuck, RIM[1] * R.rimTuck, R.shellZ - R.hipDrop], len: R.legLen[i] }); }
-const SHOULDER = (k) => { rimAt(deg(R.shoulderAt) * k, RIM); return [RIM[0] * R.shoulderTuck, RIM[1] * R.shoulderTuck, R.shellZ - .06]; };
+// The carapace's outline is the standard view's (land-crab-render.ts CRAB_OUTLINE; Tim's review 3: a shallow front curve, a deep round
+// back, sharp spines at the sides), in [half length, half width] = `shell`; its dome centred `middle` along it. The legs root on its back
+// curve, tucked under the rim (CRAB_LEG_ROOTS, as in the standard view); the claws' shoulders under the front curve `shoulderAt` of the
+// way out, `shoulderTuck` in; the eyes on the front rim `eyeAt` out.
+const RIM = { x: 0, y: 0 };
+const LEGS = []; for (const [s, k] of [["L", -1], ["R", 1]]) for (let i = 0; i < FEET; i++) { crabRimBack(CRAB_LEG_ROOTS.legAt[FEET - 1 - i], RIM); const t = CRAB_LEG_ROOTS.tuck;
+  LEGS.push({ s, k, i, top: `leg${s}${i}`, low: `shin${s}${i}`, hip: [RIM.x * t * R.shell[0], k * RIM.y * t * R.shell[1], R.shellZ - R.hipDrop], len: R.legLen[i] }); }
+const SHOULDER = (k) => { crabRimFront(R.shoulderAt, RIM); return [RIM.x * R.shoulderTuck * R.shell[0], k * RIM.y * R.shoulderTuck * R.shell[1], R.shellZ - .045]; };
+const EYE = (k) => { crabRimFront(R.eyeAt, RIM); return [RIM.x * .94 * R.shell[0], k * R.eyeAt * R.shell[1], R.shellZ + .008]; };
 const BONES = (() => { const out = [], W = {}, add = (n, p, w) => { W[n] = w; const q = p ? W[p] : [0, 0, 0]; out.push({ name: n, parent: p, at: [w[0] - q[0], w[1] - q[1], w[2] - q[2]] }); };
   add("body", null, [0, 0, R.shellZ]);
   for (const L of LEGS) { add(L.top, "body", L.hip); add(L.low, L.top, [L.hip[0], L.hip[1] + L.k * R.upper * L.len, L.hip[2]]); }
   for (const [s, k] of [["L", -1], ["R", 1]]) { const sh = SHOULDER(k), P = R.palm;
     add("arm" + s, "body", sh); add("fore" + s, "arm" + s, [sh[0] + R.arm, sh[1], sh[2]]); add("claw" + s, "fore" + s, [sh[0] + R.arm + R.fore, sh[1], sh[2]]); add("pinch" + s, "claw" + s, [sh[0] + R.arm + R.fore + P[0] * .92, sh[1] + k * P[1] * .42, sh[2] + P[2] * .12]);
-    add("eye" + s, "body", [R.shell[0] * R.eyeAt[0], k * R.eyeAt[1], R.shellZ + .012]); }
+    add("eye" + s, "body", EYE(k)); }
   const fl = R.fish; add("fish", null, [0, 0, 1]); add("fishTail", "fish", [-fl * .7, 0, 1]); add("finL", "fish", [fl * .15, -.06, 1]); add("finR", "fish", [fl * .15, .06, 1]);
   return out; })();
 export const CRAB_SKELETON = defineSkeleton(BONES);
@@ -59,21 +60,22 @@ export const CRAB_LEGS = Object.freeze(LEGS.map((L) => Object.freeze({ side: L.k
 const GARDEN = Object.freeze([[-.3, -.2, .26, 0], [.15, .25, .22, 0], [.25, -.28, .18, 0], [-.05, .02, .3, 0], [-.42, .2, .14, 1], [.36, .05, .1, 1], [-.12, -.36, .09, 1], [.1, -.1, .07, 2], [-.24, .1, .06, 2], [.3, .3, .055, 2], [-.36, -.04, .05, 2], [.02, .34, .06, 2]]);
 // The dome's height over its rim at `s` of the way from its middle (0) to the rim (1), and at a point of it.
 const domeH = (s) => R.shell[2] * Math.max(0, 1 - s * s) ** .6;
-function domeZ(f, r) { return domeH(Math.min(1, Math.hypot(f / R.shell[0], r / R.shell[1]))); }
+function domeZ(f, r) { return domeH(Math.min(1, Math.hypot((f / R.shell[0] - R.middle) / .85, r / R.shell[1]))); }
 // Sparse moss and the odd tiny mushroom on its claws and legs (Tim): [bone, along, across, size, kind 0 moss, 1 mushroom] (bone-local:
 // `along` its length, `across` its side; on its top).
 const PATCHES = Object.freeze([["clawR", .1, .02, .05, 0], ["clawR", .13, -.03, .045, 1], ["armL", .09, 0, .04, 0], ["foreR", .1, 0, .035, 0], ["legR0", .3, 0, .035, 0], ["legL1", .22, 0, .04, 0], ["legL0", .26, 0, .04, 1], ["legR2", .38, 0, .03, 0]]);
 const mix = (a, b, t) => { const c = (s) => ((a >> s) & 255) + ((((b >> s) & 255) - ((a >> s) & 255)) * t); return (Math.round(c(16)) << 16) | (Math.round(c(8)) << 8) | Math.round(c(0)); };
 const unpack = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
-// The carapace: one smooth skin from the middle of its underside, out under the rim, up the lip (toothed along its front edges) and over
-// the dome to its crown, coloured from the pale plastron through the dark rim to the lit crown. Built once per tier.
+// The carapace: one smooth skin from the middle of its underside, out under the rim, up its low lip and over the gentle dome to its
+// crown (Tim's review 3: a low, slightly domed shell, not a thick puck), coloured from the pale plastron through the dark rim to the lit
+// crown; its outline the shared one, spines and all. Built once per tier.
 function carapace(M, tier) {
-  const low = tier === "low", N = low ? 20 : tier === "full" ? 56 : 40, rings = low ? 3 : tier === "full" ? 8 : 6, S = R.shell;
-  // rows: [s (out from the middle), height, colour, toothed]
-  const rows = [[.55, -.115, C.belly, 0], [.9, -.085, mix(C.belly, C.dark, .45), 0], [1, -.04, C.dark, 1], [1, 0, mix(C.dark, C.shell, .15), 1]];
-  for (let j = 1; j < rings; j++) { const ph = j / rings * Math.PI / 2, s = Math.cos(ph), t = j / rings; rows.push([s, domeH(s), j === 1 ? mix(C.dark, C.shell, .6) : t < .4 ? mix(C.shell, C.mid, t / .4) : t < .75 ? mix(C.mid, C.top, (t - .4) / .35) : mix(C.top, C.light, (t - .75) * 1.4), 0]); }
-  const pts = rows.map(([s, z, , tooth]) => { const row = []; for (let i = 0; i < N; i++) { const th = i / N * TAU, a = Math.abs(Math.atan2(Math.sin(th), Math.cos(th))), bump = tooth && a > .31 && a < 1.36 && i % 2 ? 1.055 : 1; rimAt(th, RIM); row.push([RIM[0] * s * bump, RIM[1] * s * bump, z]); } return row; });
-  const bottom = [0, 0, -.12], top = [-.01, 0, S[2]], ctr = [0, 0, -.03], ids = [];
+  const low = tier === "low", rings = low ? 3 : tier === "full" ? 7 : 5, S = R.shell, O = low ? crabOutline(4, 5) : tier === "full" ? crabOutline(11, 14) : crabOutline(7, 9), N = O.length / 2, mid = R.middle;
+  // rows: [s (out from the middle), height, colour]
+  const rows = [[.55, -.07, C.belly], [.9, -.05, mix(C.belly, C.dark, .45)], [1, -.022, C.dark], [1, 0, mix(C.dark, C.shell, .15)]];
+  for (let j = 1; j < rings; j++) { const ph = j / rings * Math.PI / 2, s = Math.cos(ph), t = j / rings; rows.push([s, domeH(s), j === 1 ? mix(C.dark, C.shell, .6) : t < .4 ? mix(C.shell, C.mid, t / .4) : t < .75 ? mix(C.mid, C.top, (t - .4) / .35) : mix(C.top, C.light, (t - .75) * 1.4)]); }
+  const pts = rows.map(([s, z]) => { const row = []; for (let i = 0; i < N; i++) row.push([(mid + (O[i * 2] - mid) * s) * S[0], O[i * 2 + 1] * s * S[1], z]); return row; });
+  const bottom = [mid * S[0], 0, -.075], top = [mid * S[0], 0, S[2]], ctr = [mid * S[0], 0, -.02], ids = [];
   M.bone("body");
   const put = (p, n, col) => { M.color(col); return M.vertex(p[0], p[1], p[2], n[0], n[1], n[2]); };
   const bi = put(bottom, [0, 0, -1], C.belly);
@@ -99,8 +101,8 @@ function buildMesh(tier) {
   const M = meshBuilder(CRAB_SKELETON, TIER_DETAIL[tier]), low = tier === "low", full = tier === "full", S = R.shell;
   carapace(M, tier);
   // the mouth parts under the front rim
-  M.bone("body").color(C.dark).ellipsoid({ at: [S[0] * .84, 0, -.06], radius: [.05, .1, .035], rings: 2, seg: low ? 5 : 8 });
-  if (!low) M.color(C.belly).ellipsoid({ at: [S[0] * .8, 0, -.085], radius: [.04, .075, .02], rings: 2, seg: 6 });
+  M.bone("body").color(C.dark).ellipsoid({ at: [S[0] * .6, 0, -.04], radius: [.045, .09, .026], rings: 2, seg: low ? 5 : 8 });
+  if (!low) M.color(C.belly).ellipsoid({ at: [S[0] * .56, 0, -.06], radius: [.036, .068, .016], rings: 2, seg: 6 });
   // the garden: moss cushions, lichen rosettes and small mushrooms on the dome
   for (const [u, v, sz, kind] of low ? GARDEN.filter((_, i) => i % 3 === 0) : full ? GARDEN : GARDEN.filter((_, i) => i % 2 === 0)) {
     const f = u * S[0] * 1.3, r = v * S[1] * 1.3, z = domeZ(f, r), s = sz * .55;

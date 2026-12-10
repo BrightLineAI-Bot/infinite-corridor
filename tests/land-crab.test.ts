@@ -396,6 +396,9 @@ test('Standard View: the rail, its bolts and the slam draw with finite numbers; 
 
 // ------------------------------------------------------------------------------------------------ Tim's Close View review (2026-12-10)
 // "The legs aren't really connected ... a little too blocky ... too insect-like instead of crab-like. Give it 8 legs instead of 6."
+// Inside the carapace outline (unit [along, across] pairs), and how far in from its edge.
+function insideOutline(O, u, v) { let inside = false; const n = O.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const ui = O[i * 2], vi = O[i * 2 + 1], uj = O[j * 2], vj = O[j * 2 + 1]; if ((vi > v) !== (vj > v) && u < (uj - ui) * (v - vi) / (vj - vi) + ui) inside = !inside; } return inside; }
+function edgeDistance(O, u, v) { let best = Infinity; const n = O.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = O[i * 2], ay = O[i * 2 + 1], bx = O[j * 2], by = O[j * 2 + 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(u - ax - dx * t, v - ay - dy * t)); } return best; }
 const skinAt = (F, v) => { const m = F.mesh, S = F.skin, a = m.skin[v * 4], b = m.skin[v * 4 + 2], w = m.skin[v * 4 + 3], x = m.positions[v * 3], y = m.positions[v * 3 + 1], z = m.positions[v * 3 + 2], out = [0, 0, 0];
   for (const [bone, k] of [[a, 1 - w], [b, w]]) { if (k <= 0) continue; const o = bone * 12; out[0] += k * (S[o] * x + S[o + 1] * y + S[o + 2] * z + S[o + 3]); out[1] += k * (S[o + 4] * x + S[o + 5] * y + S[o + 6] * z + S[o + 7]); out[2] += k * (S[o + 8] * x + S[o + 9] * y + S[o + 10] * z + S[o + 11]); }
   return out; };
@@ -412,9 +415,10 @@ test('Close View: eight walking legs, four a side, and two claws, each one skin 
     for (const L of CRAB_LEGS) { assert.ok(blended(m, I.body, I[L.top]) >= 4, `${tier} ${L.top}: its coxa joins the body`); assert.ok(blended(m, I[L.top], I[L.low]) >= 4, `${tier} ${L.top}: one skin across the knee`); }
     for (const s of ['L', 'R']) { assert.ok(blended(m, I.body, I['arm' + s]) >= 4 && blended(m, I['arm' + s], I['fore' + s]) >= 4 && blended(m, I['fore' + s], I['claw' + s]) >= 4, `${tier} claw ${s}: shoulder, elbow, wrist one skin`);
       assert.ok(blended(m, I.fish, I['fin' + s]) >= 2, `${tier}: the fish's ${s} wing joins its body`); } }
-  // every hip is tucked under the carapace (inside its rim, below it), and the shoulders too
+  // every hip is tucked under the carapace (inside its outline, below its rim), and the shoulders too
+  const O = RENDER.crabOutline(16, 16);
   for (const n of [...CRAB_LEGS.map((L) => L.top), 'armL', 'armR']) { const i = I[n] * 3, f = W[i], r = W[i + 1], z = W[i + 2];
-    assert.ok(Math.hypot(f / CRAB_RIG.shell[0], r / CRAB_RIG.shell[1]) < 1 && z < CRAB_RIG.shellZ, `${n} under the shell`); }
+    assert.ok(insideOutline(O, f / CRAB_RIG.shell[0], r / CRAB_RIG.shell[1]) && z < CRAB_RIG.shellZ, `${n} under the shell`); }
   // the carapace is wider than it is long; the moss and the odd mushroom on its claws and legs are sparse (full and balanced only)
   assert.ok(CRAB_RIG.shell[1] > CRAB_RIG.shell[0]);
   const moss = [parseInt(RENDER.CRAB_ART.mossDark.slice(1), 16)].map((h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255])[0];
@@ -456,4 +460,39 @@ test('Close View: the claws ease to each pose (a wind-up rears, a jab reaches ou
   const a = cvCrab(); Object.assign(a.crabFx.fish, { mode: 'fly', x: a.x, y: a.y, z: 1.2, ax: 0, ay: 1 }); const at = createCrabTrack(); const zs = [];
   for (let t = 0; t < 400; t += 33) { const Fa = sampleCrab(at, a, cvEnv(a, 1000 + t)); zs.push(finTip(Fa)[2]); }
   assert.ok(Math.max(...zs) - Math.min(...zs) > .15, 'its wings beat in flight');
+});
+
+// ------------------------------------------------------------------------------------------------ Tim's review 3 (2026-12-10)
+// "The body reads as a hamburger": a crab's carapace from above (a shallow front curve, a deeper, rounder back, sharp spines at the sides
+// where they meet), flatter, in both views; and in the standard view the legs stay on the body in every facing.
+test('the carapace outline: a shallow front curve, a deep round back, sharp spines at the sides; low; the same outline in both views', () => {
+  const C = RENDER.CRAB_OUTLINE, q = { x: 0, y: 0 }, front = RENDER.crabRimFront(0, q).x - C.base, back = C.heel - RENDER.crabRimBack(1, q).x;
+  assert.ok(front > 0 && back > front * 1.4, `the back (${back}) deeper than the front (${front})`);
+  assert.ok(C.spine[1] > C.waist * 1.25 && C.spine[1] > 1.2, 'the spines stand out past the sides');
+  // sharp: the outline turns hard at each spine's tip (its two edges meet at well under a right angle)
+  const O = RENDER.crabOutline(12, 12), n = O.length / 2; let tip = 0; for (let i = 0; i < n; i++) if (O[i * 2 + 1] > O[tip * 2 + 1]) tip = i;
+  const a = [O[(tip - 1) * 2] - O[tip * 2], O[(tip - 1) * 2 + 1] - O[tip * 2 + 1]], b = [O[(tip + 1) * 2] - O[tip * 2], O[(tip + 1) * 2 + 1] - O[tip * 2 + 1]];
+  const ang = Math.acos((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)) * 180 / Math.PI; assert.ok(ang < 70, `a sharp spine (${ang.toFixed(0)}°)`);
+  // wider than long, and low: a gentle dome, not a puck
+  const len = C.base + C.front - (C.heel - C.back), wid = 2 * C.spine[1]; assert.ok(wid > len, 'wider than long');
+  assert.ok(RENDER.CRAB_SHAPE.dome <= .26 && RENDER.CRAB_SHAPE.rimDrop <= .07, 'standard view: low'); assert.ok(CRAB_RIG.shell[2] / (CRAB_RIG.shell[0] * len / 2) < .4, 'close view: low');
+  // the close view's shell is that outline (its widest point a spine tip)
+  const m = crabMesh('full'), body = CRAB_SKELETON.index.body, W = CRAB_SKELETON.bindWorld; let wide = 0;
+  for (let v = 0; v < m.vertexCount; v++) if (m.skin[v * 4] === body) wide = Math.max(wide, Math.abs(m.positions[v * 3 + 1] - W[body * 3 + 1]));
+  assert.ok(Math.abs(wide - C.spine[1] * CRAB_RIG.shell[1]) < .02, `close view spans spine to spine (${wide.toFixed(3)})`);
+});
+
+test('Standard View: every leg roots on the shell\'s edge, under its rim, in all 8 facings, mid-turn, walking, dashing and attacking', () => {
+  const O = RENDER.crabOutline(16, 16), S = RENDER.CRAB_SHAPE, q = { x: 0, y: 0 };
+  for (let i = 0; i < CRAB.body.feet; i++) { RENDER.crabLegRoot(i, q); assert.ok(insideOutline(O, q.x, q.y), `leg ${i} inside the shell`); assert.ok(edgeDistance(O, q.x, q.y) < .16, `leg ${i} at the shell's edge`); }
+  // drawn: in every heading (16, the 8 facings and between) and pose, the legs' first segment starts inside the shell's drawn outline
+  const ctx = ctx2d(), poses = [null, 'scuttle', 'pincer', 'grabHold', 'rail', 'slam', 'spout']; let checked = 0;
+  for (let a = 0; a < 16; a++) for (const pose of poses) { const h = { x: Math.cos(a * Math.PI / 8), y: Math.sin(a * Math.PI / 8) }, e = { id: `face${a}${pose}`, kind: CRAB_KIND, x: 5, y: 5, scale: 1.25, hp: 1, maxHp: 1, crabHeading: h, crabPose: pose, crabSide: 1, crabWalk: a * .1, crabOpen: .3 };
+    crabPools(e); e.crabFx.moving = 1; e.crabFx.fish.mode = 'gone';
+    for (let side = -1; side <= 1; side += 2) for (let i = 0; i < CRAB.body.feet; i++) { RENDER.crabLegRoot(i, q); const along = q.x * S.len, across = side * q.y * S.wid;
+      // its root in the world, and back into the shell's frame: on the shell, whatever the heading
+      const wx = e.x + h.x * along * e.scale - h.y * across * e.scale, wy = e.y + h.y * along * e.scale + h.x * across * e.scale, dx = (wx - e.x) / e.scale, dy = (wy - e.y) / e.scale;
+      const u = (dx * h.x + dy * h.y) / S.len, v = (-dx * h.y + dy * h.x) / S.wid; assert.ok(insideOutline(O, u, Math.abs(v)), `heading ${a} ${pose}: leg ${side} ${i} on the shell`); checked++; }
+    assert.ok(drawLandCrab(ctx, e, 48, 1000 + a)); }
+  assert.equal(checked, 16 * poses.length * 8);
 });
