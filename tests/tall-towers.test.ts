@@ -59,7 +59,7 @@ test('explored ground never changes: sections seen before regenerate byte for by
     assert.equal(rec.towerVersion, TALL_TOWERS.version, 'new ground is pinned to the tower version');
     if (!tier) { assert.ok(!g.map.tallTower); assert.equal(digest(g.map), gold, `${seed} ${rx},${ry}: unchanged`); continue; }
     assert.ok(g.map.tallTower, `${seed} ${rx},${ry}: a tower on new ground`); assert.equal(g.map.tallTower.tier, tier); assert.notEqual(digest(g.map), gold);
-    const s = freshSave(), old = { ...rec }; delete old.towerVersion; delete old.caches; delete old.sites; /* pinned where this release laid them (world caches step round the tower): main pinned its own */ (s.atlas ||= {})[`${rx},${ry}`] = old;
+    const s = freshSave(), old = { ...rec }; delete old.towerVersion; delete old.landCrabVersion; delete old.caches; delete old.sites; /* pinned where this release laid them (world caches step round the tower): main pinned its own */ (s.atlas ||= {})[`${rx},${ry}`] = old;
     const again = visit(seed, rx, ry, s); assert.ok(!again.map.tallTower, 'seen before: no tower'); assert.equal(digest(again.map), gold, `${seed} ${rx},${ry}: explored before, exactly as it was`);
     assert.equal(again.save.atlas[`${rx},${ry}`].towerVersion, undefined, 'and it stays unpinned');
   }
