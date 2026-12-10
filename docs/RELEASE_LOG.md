@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1226 (this merge, #901); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1227 (this merge, #PRNUM); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1227 | Claude | claude/calcine-hamlets / #PRNUM | The Calcine's refugee towns: hamlets about a third as common there (landscape 36), plus old-ground fixes for the Seam Wall and Pentagon waysigns | Merged (#PRNUM); preview follows. |
 | 1226 | Claude | claude/machine-homeworld / #901 | The Machine Homeworld: the Calcine, the Machine Queen's porcelain country past 1320 sections (phase 1), and its story design | Merged (#901); preview follows. |
 | 1225 | Claude | claude/land-crab / #900 | The Land Crab and Captain Mushroom lesser world beast (pincers, grapple cables, Pincer Rail, Ground Slam, Water Spout, knife-foot dash, one- and two-pincer grabs; spores, Mushroom Guys); save.landCrabs additive; new modules land-crab, land-crab-hooks, land-crab-render, close-view-beast-crab; tall-towers test edit (Tim approved) | In flight. |
 | 1224 | Claude | claude/annex-eye-wall / #899 | Treasure annex eye walls: illusory walls marked by the Watcher's eye, opened by a hit, with a chime | Merged (#899); preview follows. |
