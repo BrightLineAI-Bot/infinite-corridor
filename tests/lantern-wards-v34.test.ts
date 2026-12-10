@@ -52,7 +52,7 @@ const sections = () => found ||= (() => { const out = []; for (const seed of [SE
   return out; })();
 
 test('version 34: the Lantern Wards gather in city country out of eight palette lands, far out; every other section keeps its version 33 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 34); assert.equal(WARDS.version, 34); assert.equal(REGIONS_V34.to, 'wards'); assert.equal(REGION_GROUNDS.wards.name, 'Lantern Wards');
+  assert.equal(LANDSCAPE_VERSION, 35); assert.equal(WARDS.version, 34); assert.equal(REGIONS_V34.to, 'wards'); assert.equal(REGION_GROUNDS.wards.name, 'Lantern Wards');
   assert.deepEqual(Object.keys(REGIONS_V34.chance).sort(), ['amber', 'crystal', 'fungal', 'obsidian', 'petrified', 'pillars', 'reef', 'savanna']);
   assert.ok(REGIONS_V34.minRing > REGIONS.heartland + REGIONS.fadeIn); for (const k of Object.keys(REGIONS_V34.chance)) assert.ok(!(k in REGIONS_V33.chance), `${k} is not a karst land`);
   assert.ok(REGION_NAMES.nouns.wards.length >= 5); assert.equal(REGION_BANNER.kinds.wards, 'Lantern wards');
@@ -191,7 +191,7 @@ test('world coherence through the game on many seeds (WG-02, WG-08): every land 
   let loaded = 0, creatures = 0, towers = 0, buildings = 0;
   for (const seed of ['WARDS34', 'WG-K1', 'WG-K2', 'WG-K3', 'WG-K4', 'WG-K5']) { let n = 0;
     for (let x = 49; x < 500 && n < 3; x += 7) for (let y = 51; y < 500 && n < 3; y += 9) { const r = sectionRegion(seed, x, y, 34); if (r.type !== 'wards' || r.hold < .5) continue;
-      const { g, s } = visit(seed, x, y); if (!g.map.wards || g.map.tiles.some((t) => t.pentagon)) continue; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 34); n++; loaded++; towers += g.map.cityTowers || 0;
+      const { g, s } = visit(seed, x, y); if (!g.map.wards || g.map.tiles.some((t) => t.pentagon)) continue; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 35); n++; loaded++; towers += g.map.cityTowers || 0;
       if (g.map.objects.some((o) => o.kind === 'greatBuilding')) buildings++;
       const ex = g.map.exits, lands = [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]].filter(([ax, ay]) => walk(g.map.tiles[idx(ax, ay)]) && !DEEP_WATER.includes(g.map.tiles[idx(ax, ay)].kind));
       const hub = reach(g.map, 16, 16); for (const a of lands) { assert.ok(hub[idx(...a)], `${seed} ${x},${y}: exit ${a} from the plaza`); const rr = reach(g.map, ...a); for (const b of lands) assert.ok(rr[idx(...b)], `${seed} ${x},${y}: exit ${a} to exit ${b}`); }
@@ -221,7 +221,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
   for (const { seed, x, y, m } of sections().slice(0, 8)) { const again = make(x, y, 34, { coherence: 1 }, seed); cohereSection(again); assert.equal(fp(again), fp(m), `${x},${y}`); }
   const { x, y, seed } = sections()[1], one = visit(seed, x, y), two = visit(seed, x, y);
   assert.equal(JSON.stringify(one.g.map.tiles), JSON.stringify(two.g.map.tiles)); assert.deepEqual(one.g.map.objects.map((o) => o.id), two.g.map.objects.map((o) => o.id));
-  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 34); assert.equal(one.s.schemaVersion ?? 14, 14);
+  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 35); assert.equal(one.s.schemaVersion ?? 14, 14);
   const h = make(x, y, 34, { hamlet: true }, seed); assert.ok(h.tiles.some((t) => t.landscape === 'wards')); assert.ok(h.tiles.filter((t) => t.landscape === 'wards').every((t) => !t.elev && !t.blocked && !t.cityTower && !t.citySpan));
   for (const { seed: s2, x: x2, y: y2 } of sections().slice(0, 6)) { const old = make(x2, y2, 33, {}, s2); assert.ok(!old.tiles.some((t) => t.landscape === 'wards' || t.cityTower || t.citySpan) && !old.wards && !old.cityTowers, `${x2},${y2}: version 33 has none`); }
 });
@@ -229,7 +229,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
 test('save and resume: a journey saved on a lantern roof resumes on the same ground and the same spot; ground first seen at version 33 keeps its version 33 land', () => {
   const { x, y, seed } = sections().find(({ m }) => m.cityTowers && !m.hamlet), { g } = visit(seed, x, y);
   const top = towersOf(g.map)[0].reduce((a, b) => (b.elev > a.elev ? b : a)); g.player.x = top.x; g.player.y = top.y; const now = 4000;
-  const saved = JSON.parse(JSON.stringify(g.exportSnapshot(now))); assert.equal(saved.atlas[`${x},${y}`].landscapeVersion, 34); assert.equal(saved.schemaVersion ?? 14, 14);
+  const saved = JSON.parse(JSON.stringify(g.exportSnapshot(now))); assert.equal(saved.atlas[`${x},${y}`].landscapeVersion, 35); assert.equal(saved.schemaVersion ?? 14, 14);
   const g2 = new Game(migrateSave(saved), now); assert.equal(g2.rx, x); assert.equal(g2.ry, y);
   assert.equal(JSON.stringify(g2.map.tiles), JSON.stringify(g.map.tiles), 'the same ground'); assert.ok(Math.abs(g2.player.x - g.player.x) < 1e-9 && Math.abs(g2.player.y - g.player.y) < 1e-9, 'standing where it stood');
   assert.equal(Math.round(g2.playerLevel()), top.elev, 'on the roof');

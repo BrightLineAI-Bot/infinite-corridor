@@ -67,7 +67,7 @@ import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, 
 import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.ts"; // the low-health edge: the death static, red, at the edges
 import { SEASONS, treeSeason } from "./seasons.ts";
 import { setTreeSeason, bizarroWash } from "./landscape-render.ts";
-import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
+import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
 import { elevationAt, LETHAL_KINDS } from "./landscape.ts";
 import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.ts";
 import { TREES } from "./trees.ts";
@@ -2936,7 +2936,7 @@ function drawGroundCache(ctx, g, s, mw, mh, activeBuildingId, view, scarSurface)
   // (`top`) was measured only when the tiles had changed, so a rebuild for a new scale alone (Close View's leave zoom changes the
   // transform) built the image with no headroom, and the great tree's trunk, crown and upper branches were cut off for as long as
   // the image lived. Unchanged tiles at the same tile size keep the headroom the last build measured.
-  let top = ground.top; if (dirty) { top = 0; for (const q of T) top = Math.max(top, landscapeTileLift(q, s)); }
+  let top = ground.top; if (dirty) { top = 0; for (const q of T) top = Math.max(top, landscapeTileReach(q, s)); } // version 35: a Machine Homeworld form or skyline reaches above its lift
   const want = Math.hypot(m.a, m.b) || 1, fit = Math.sqrt(GROUND_MAX_PIXELS / (mw * s * (mh * s + top))), scale = Math.min(want, fit);
   if (dungeon && fit < want) return false; // a large dungeon at high pixel density would cache blurred: draw it per tile
   // A scale that changes only for Close View's leave zoom (a few tenths of a second, a new scale each frame) keeps the image it
@@ -4003,6 +4003,8 @@ export function render(ctx, g, w, h, now) {
     const count=budget.quality==="full"?12:6;for(let i=0;i<count;i++){const f=(motion*.18+i*.37)%1,x=(i*149+g.rx*31)%w+Math.sin(motion+i)*12,y=h*(1-f)-(i*53)%(h*.3);ctx.fillStyle=`rgba(220,214,200,${.16*(1-f)})`;ctx.beginPath();ctx.arc(x,y,10+f*26,0,7);ctx.fill()}ctx.fillStyle="#3a2a1210";ctx.fillRect(0,0,w,h);
   }else if(budget.weather&&g.map.weather==="fog"){ // release 617: fog moors, slow grey banks drifting across
     const count=budget.quality==="full"?7:4;for(let i=0;i<count;i++){const x=((i*211+motion*(9+i*3))%(w+400))-200,y=((i*137+g.ry*53)%(h+120))-60+Math.sin(motion*.3+i)*20,r=160+(i%3)*70,f=ctx.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,"rgba(205,214,212,.22)");f.addColorStop(1,"rgba(205,214,212,0)");ctx.fillStyle=f;ctx.fillRect(x-r,y-r,r*2,r*2)}
+  }else if(budget.weather&&g.map.weather==="motes"){ // version 35: the Machine Homeworld, silver motes hanging and turning in a faint red haze low down
+    const count=budget.quality==="full"?24:12;for(let i=0;i<count;i++){const x=((i*109+g.rx*23+Math.sin(motion*.35+i)*22)%w+w)%w,y=((i*67+g.ry*31+Math.cos(motion*.27+i*1.7)*18-motion*3)%h+h)%h,k=1+(i%3)*.6,p=.5+.5*Math.sin(motion*1.3+i*2.1);ctx.fillStyle=i%5===0?"#ff6a78aa":p>.8?"#ffffffdd":"#dfe5eeb0";ctx.fillRect(x-k*.5,y-k*.5,k,k);if(p>.92){ctx.fillRect(x-k*2,y-.4,k*4,.8)}}ctx.fillStyle="#b81c2e08";ctx.fillRect(0,h*.6,w,h*.4);ctx.fillRect(0,h*.75,w,h*.25);ctx.fillRect(0,h*.88,w,h*.12); // the haze in three bands (no gradient made a frame)
   }else if(budget.weather&&g.map.weather==="sunbreak"){
     const glow=ctx.createLinearGradient(0,0,w*.8,h);glow.addColorStop(0,"#e7c87324");glow.addColorStop(.45,"#d8ad5220");glow.addColorStop(.7,"#0000");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
   }
