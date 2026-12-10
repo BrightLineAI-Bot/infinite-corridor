@@ -41,7 +41,7 @@ function solve(m, from, reverse = false) {
 let found = null;
 const sections = () => found ||= (() => { const out = [];
   for (const seed of SEEDS) { const c = homeworldCentre(seed); let n = 0;
-    for (const ring of [6, 9, 13, 18, 22]) for (let k = 0; k < 6; k++) { const a = (k + ring * .37) / 6 * Math.PI * 2, x = c.rx + Math.round(Math.cos(a) * ring), y = c.ry + Math.round(Math.sin(a) * ring);
+    for (const ring of [.25, .375, .54, .75, .92].map((f) => Math.round(f * MACHINE_HOMEWORLD.place.radius))) /* 6, 9, 13, 18, 22 at radius 24 */ for (let k = 0; k < 6; k++) { const a = (k + ring * .37) / 6 * Math.PI * 2, x = c.rx + Math.round(Math.cos(a) * ring), y = c.ry + Math.round(Math.sin(a) * ring);
       if (homeworldZone(seed, x, y) !== 'reach') continue; const m = generateRegion(seed, x, y); applyLandscape(m, seed, x, y, { version: 35, coherence: 1 }); applyDream(m, seed, x, y, DREAM_VERSION); cohereSection(m); assert.ok(m.homeworld && m.landscape?.biome === 'homeworld' && !m.dream, `${seed} ${x},${y}: homeworld ground, never a Far Sleep dream`); out.push({ seed, x, y, m }); n++; } }
   return out; })();
 const wallSections = (seed) => { const c = homeworldCentre(seed), out = []; for (let y = c.ry - 8; y <= c.ry + 8; y++) for (let x = c.rx - 8; x <= c.rx + 8; x++) if (wallSides(seed, x, y)) out.push({ x, y }); return out; };
@@ -97,7 +97,7 @@ const PINS = {
 };
 
 test('version 35: the Machine Homeworld is one region far out (the Calcine), its tables, names and palette in data', () => {
-  assert.equal(LANDSCAPE_VERSION, 35); assert.equal(MACHINE_HOMEWORLD.version, 35); assert.equal(MACHINE_HOMEWORLD.id, 'homeworld');
+  assert.equal(LANDSCAPE_VERSION, 36); assert.equal(MACHINE_HOMEWORLD.version, 35); assert.equal(MACHINE_HOMEWORLD.id, 'homeworld');
   assert.equal(MACHINE_HOMEWORLD.name, 'the Calcine'); assert.equal(MACHINE_HOMEWORLD.capitalName, 'Sinter'); assert.equal(MACHINE_HOMEWORLD.citadelName, 'the White Mitre');
   assert.equal(REGION_GROUNDS.homeworld.name, 'Calcine'); assert.equal(REGION_GROUNDS.homeworld.atlas, HOMEWORLD_REGION_ATLAS); assert.equal(REGION_BANNER.kinds.homeworld, MACHINE_HOMEWORLD.text.banner);
   assert.equal(landscapeAtlasColor('homeworld'), HOMEWORLD_REGION_ATLAS);
@@ -215,7 +215,7 @@ test('the Seam Wall: every outer-ring section beside the capital raises it along
 test('in the game: the arrival is journaled; creatures stand as the Queen\'s thralls already changed; no far realm, labyrinth, castle or tall tower; the capital\'s crossing is refused and nothing of it explored', () => {
   const seed = 'MH1', c = homeworldCentre(seed); let thralls = 0, all = 0;
   for (const [dx, dy] of [[6, 0], [-7, 9], [10, 3], [0, -12], [-15, -8]]) { const x = c.rx + dx, y = c.ry + dy, { g, s } = visit(seed, x, y);
-    assert.ok(g.map.homeworld, `${dx},${dy}`); assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 35); assert.equal(g.farRealm, null); assert.equal(g.farPocket, null);
+    assert.ok(g.map.homeworld, `${dx},${dy}`); assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 36); assert.equal(g.farRealm, null); assert.equal(g.farPocket, null);
     assert.ok(!g.map.labyrinth && !g.map.compound && !g.map.castle && !g.map.pentagon && !g.map.bizarro && !g.map.tiles.some((t) => t.towerStep || t.kind === 'towerStone'), 'no structure from elsewhere');
     assert.ok(s.narrative.journal.some((j) => j.recordId === 'machine-homeworld'));
     for (const e of g.enemies) { all++; if (e.thrall) { thralls++; assert.equal(e.thrallConv, 1, 'already changed'); assert.ok(e.homeworldThrall); } } }
@@ -244,7 +244,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
 test('save and resume: a journey saved on a dais resumes on the same ground and spot at schema 14; ground first seen at version 34 keeps its version 34 land', () => {
   let found2 = null; for (const { x, y, seed } of sections()) { if (!sections().find((q) => q.x === x && q.y === y).m.tiles.some((t) => t.mhPart === 'dais' && t.elev >= 1)) continue; const v = visit(seed, x, y); if (v.g.map.tiles.some((t) => t.mhPart === 'dais' && t.elev >= 1 && !t.blocked)) { found2 = { x, y, seed, g: v.g }; break; } } // (a hamlet's section stays flat)
   const { x, y, seed, g } = found2, top = g.map.tiles.find((t) => t.mhPart === 'dais' && t.elev >= 1 && !t.blocked); g.player.x = top.x; g.player.y = top.y; const now = 4000;
-  const saved = JSON.parse(JSON.stringify(g.exportSnapshot(now))); assert.equal(saved.atlas[`${x},${y}`].landscapeVersion, 35); assert.equal(saved.schemaVersion ?? 14, 14);
+  const saved = JSON.parse(JSON.stringify(g.exportSnapshot(now))); assert.equal(saved.atlas[`${x},${y}`].landscapeVersion, 36); assert.equal(saved.schemaVersion ?? 14, 14);
   const g2 = new Game(migrateSave(saved), now); assert.equal(g2.rx, x); assert.equal(g2.ry, y); assert.equal(JSON.stringify(g2.map.tiles), JSON.stringify(g.map.tiles), 'the same ground');
   assert.ok(Math.abs(g2.player.x - g.player.x) < 1e-9 && Math.abs(g2.player.y - g.player.y) < 1e-9, 'standing where it stood');
   const old = visit(seed, x, y, { [`${x},${y}`]: { landscapeVersion: 34 } }); assert.equal(old.s.atlas[`${x},${y}`].landscapeVersion, 34); assert.ok(!old.g.map.homeworld && !old.g.map.tiles.some((t) => t.landscape === 'homeworld')); assert.notEqual(old.g.map.weather, 'motes');
