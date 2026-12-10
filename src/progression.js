@@ -25,39 +25,41 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1213-60cf654dfa75";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1213-60cf654dfa75";
-import { freshViewportState } from "./foundry.js?v=r1213-60cf654dfa75";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1213-60cf654dfa75";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1213-60cf654dfa75";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1213-60cf654dfa75";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1213-60cf654dfa75";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1213-60cf654dfa75";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1213-60cf654dfa75"; // the Driver's Whip's find (2026-11-29)
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1213-60cf654dfa75"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1213-60cf654dfa75"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1213-60cf654dfa75"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1213-60cf654dfa75"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1213-60cf654dfa75"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1213-60cf654dfa75"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1213-60cf654dfa75"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1213-60cf654dfa75"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1213-60cf654dfa75"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1213-60cf654dfa75";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1213-60cf654dfa75";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1213-60cf654dfa75";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1213-60cf654dfa75";
-import { PAIRINGS } from "./spell-slots.js?v=r1213-60cf654dfa75";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1213-60cf654dfa75";
-import { MARGINALIA } from "./marginalia.js?v=r1213-60cf654dfa75";
-import { POTIONS, potionKnown } from "./potions.js?v=r1213-60cf654dfa75";
-import { INGREDIENTS } from "./meals.js?v=r1213-60cf654dfa75";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1213-60cf654dfa75";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1213-60cf654dfa75";
-import { SEEDS } from "./skylands.js?v=r1213-60cf654dfa75";
-import { tierCap } from "./stages.js?v=r1213-60cf654dfa75"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1213-60cf654dfa75"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1213-60cf654dfa75"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1226-91e0982c7e69";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1226-91e0982c7e69";
+import { freshViewportState } from "./foundry.js?v=r1226-91e0982c7e69";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1226-91e0982c7e69";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1226-91e0982c7e69";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1226-91e0982c7e69";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1226-91e0982c7e69";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1226-91e0982c7e69";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1226-91e0982c7e69"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1226-91e0982c7e69"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1226-91e0982c7e69";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1226-91e0982c7e69"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1226-91e0982c7e69"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1226-91e0982c7e69"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1226-91e0982c7e69"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1226-91e0982c7e69"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1226-91e0982c7e69"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1226-91e0982c7e69"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1226-91e0982c7e69"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1226-91e0982c7e69"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1226-91e0982c7e69";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1226-91e0982c7e69";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1226-91e0982c7e69";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1226-91e0982c7e69";
+import { PAIRINGS } from "./spell-slots.js?v=r1226-91e0982c7e69";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1226-91e0982c7e69";
+import { MARGINALIA } from "./marginalia.js?v=r1226-91e0982c7e69";
+import { POTIONS, potionKnown } from "./potions.js?v=r1226-91e0982c7e69";
+import { INGREDIENTS } from "./meals.js?v=r1226-91e0982c7e69";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1226-91e0982c7e69";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1226-91e0982c7e69";
+import { SEEDS } from "./skylands.js?v=r1226-91e0982c7e69";
+import { tierCap } from "./stages.js?v=r1226-91e0982c7e69"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1226-91e0982c7e69"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1226-91e0982c7e69"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -180,7 +182,7 @@ form("rift-wake", ["blade"], W("R", null, "X", "A reliquary, from the seeded poo
 form("fold", ["blade"], W("V", "R5", "D", "Divine Viscera"), "Quick Fold: Rift Step recovers faster.");
 form("anchor", ["blade"], W("c", "Under", "D", "Clear 10 Deep floors"), "Rift Echo: Rift Step leaves a burst where you stood.");
 
-// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (8) and the Arcana passives (2)
+// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (8) and the Arcana passives (3)
 const LT = ["a", "A Transit Lattice pick: Infinite III and one Listener felled", { tier: TRANSIT_LATTICE.openTier, listeners: TRANSIT_LATTICE.openListeners }];
 const field = (id, arch, v1, hint) => add("lattice", `field:${id}`, FIELD_PASSIVES[id]?.name, arch, LT, v1, hint, LATTICE, "Drawn into the Transit Lattice once it opened.", ["field", id]);
 field("sanctum", ["warden"], W("a", "R4", "D", "Free when the Lattice opens"), "Sanctum: inside your own lingering spell, take less and mend.");
@@ -191,9 +193,11 @@ field("drift-field", ["caster"], W("c", "Sky", "D", "Glide 1,000 tiles"), "Drift
 field("tempo", ["blade"], W("b", "Sky", "D", "Climb a Sky Stair at least 50 sections out, wind the metronome on its first island, then clear the Skyland on its beat (moved from an Ember Foundry Pentagon, a theme not in the world)"), "Tempo: every 5th hit on one foe opens a window. Hit it again, now.");
 field("shatterpoint", ["blade", "brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Shatterpoint: break a foe's poise and the next blows land heavier.");
 field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from the Ember Refuge, use Aegis to turn a Gate Revenant's blow, then defeat it"), "Power Aegis: a perfect Aegis parry strikes back.");
-const arcana = (key, from, hint) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", "R1", "D", `${from}, unchanged`), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
+const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");
+// 2026-12-09: the third, opened only by the Hiders of Pinfold Lane's end (a far thread, home west 1000 to 1100), in either mode.
+arcana("passive:found-you", "the Hiders of Pinfold Lane", "Found You: the first blow you land on each foe deals more.", "R5", "The Hiders of Pinfold Lane, a far thread, west of the Refuge, 1000 to 1100 sections out");
 
 // ---------------------------------------------------------------- 1.5 Weapon arts and tool forms (14)
 const art = (id, controls, arch, v1, hint) => add("arts", `field:${id}`, TOOL_FORMS[id]?.name, arch, LT, v1, hint, controls, "Drawn into the Transit Lattice once it opened.", ["field", id]);
@@ -204,6 +208,7 @@ art("blade-stream", ART("Fourfold Daggers"), ["blade"], W("b", "Strange", "D", "
 art("lava-slash", ART("Verge Cleaver"), ["brawler"], W("c", "R3", "D", "Defeat 30 foes in the Magma Rivers"), "Lava Slash: dash in and slam; the ground erupts.");
 art("breach", ART("Driver's Whip"), ["blade"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Driver's Whip, found once a world at a Driver's post far out"), "Breach the Multiverse: every crippled foe near you explodes by its stacks.");
 art("rephrase", "Set it in a Transit Lattice passive slot and equip Moon Phase. Land rapier attacks for light daggers; as Moonbeam, weaker crescent copies return.", ["caster", "blade", "brawler"], W("F", null, "H", "Drawn in once the Lattice opens; requires Moon Phase, found at its shrine on unexplored ground"), "Guiding Moonlight: returning moonlight, floating daggers, and a stronger hunting auger."); // id `rephrase` is historical (saves store field:rephrase)
+art("predators-eye", `Set it in a Transit Lattice passive slot and equip the ${GREATBOW.name}: hurt a foe near a marked one to mark it too.`, ["gunner", "blade"], W("F", null, "H", `Drawn in once the Lattice opens; it needs the ${GREATBOW.name}, found once a world at a hunter's shrine far out`), "Predator's Eye: Hunter's Mark spreads to the foes you hurt beside a marked one.");
 art("riptide-counter", "Set it in a Transit Lattice passive slot and equip the Bender's Gourd: a perfect parry with its ward [hold J] fills the charge at once.", ["caster"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Bender's Gourd, found once a world at a wayfarer's shrine far out"), "Riptide Counter: a perfect parry fills the gourd's charge and lengthens Riptide.");
 art("impact-crater", ART("Sky Crash"), ["brawler"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Sky Crash, a rare find at every Infinite tier"), "Impact Crater: slam a crater of light spears; blows taken while charging make it harder.");
 art("broil", "Set it in a Transit Lattice passive slot, equip the Sentinel Rig, Attack [J] three times to arm it, then hold Attack: the arms stab down and eruptions burst under your foes until you let go.", ["brawler", "blade"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Sentinel Rig, found once a world at a fallen sentinel's harness"), `Technomancer's Broil: hold Attack to root the arms; eruptions burst under up to ${BROIL.eruptions} foes, then a final burst.`);
@@ -234,6 +239,7 @@ for (const [id, arch, w] of [["fissure", ["brawler"], "Verge Cleaver"], ["return
 awake("hammerfall-clap", "Hammerfall clap", ["brawler"], "The awakened Hammerfall claps: two lines slide apart and slam together.", "Awakened Hammerfall: use the tool [Q] as usual; the clap comes with every landing.", null, ["awakened", "hammerfall"]);
 awake("sweep-freeze", "Great Sweep freeze", ["brawler"], "The awakened Great Sweep freezes whatever its blade touches.", "Awakened Great Sweep: use the tool [Q] as usual.", "Whatever its blade touches freezes (with Mirage of Blades, whatever the blades cut); bosses freeze after many touches.", ["awakened", "great-sweep"]);
 awake("quandrix-slam", "Quandrix slam", ["caster"], "The awakened Quandrix Staff: hold Attack to slam your last hand down.", "Awakened Quandrix Staff: hold Attack [J] to slam the last hand down; let go in the ring's gold window for a perfect burst.", "The held slam replaces the crescent: the last hand cast slams down and keeps working until its charge runs out.", ["awakened", "quandrix-staff"]);
+awake("spiral-volley", "Spiral Volley", ["gunner", "blade"], `The awakened ${GREATBOW.name}: the full draw's side arrows spiral around the great arrow.`, `Awakened ${GREATBOW.name}: hold Attack [J] to the full draw; the two side arrows spiral around the great arrow and drill the foe it stops on.`, `The full draw's two side arrows twist around the great arrow (${GREATBOW.awakened.radius} tiles out) instead of arcing wide, cutting everything they pass up to ${GREATBOW.awakened.cap} times a foe, then drill the target for ${GREATBOW.awakened.drill} s.`, ["awakened", "greatbow"]);
 awake("tide-crash", "Tide Crash", ["caster"], `The awakened Bender's Gourd: every ${BENDERS_GOURD.crash.every}rd fist is a two-handed Tide Crash.`, "Awakened Bender's Gourd: tap Attack [J] as usual; every third fist crashes down with both hands.", `Every ${BENDERS_GOURD.crash.every}rd tap fist is brought down by both hands, striking everything within ${BENDERS_GOURD.crash.radius} tiles and leaving a tide pool that Soaks; Slipstream gives +${Math.round(BENDERS_GOURD.slipstream.awakenedPer * 100)}% a stack instead of +${Math.round(BENDERS_GOURD.slipstream.per * 100)}%.`, ["awakened", "benders-gourd"]);
 awake("plague-spikes", "Plague spikes", ["blade"], `Awakened Plague Mines: every burst shoots ${PLAGUE_SPIKES.count} piercing bone spikes.`, "Awakened Plague Mines: lay and burst them [Q] as usual.", `Every mine that bursts also shoots ${PLAGUE_SPIKES.count} bone spikes, ahead, behind and to both sides; each pierces, strikes and lays Cripple.`, ["awakened", "plague-mines"]);
 awake("mystical-armor", "Mystical Armor", ["brawler", "spellblade"], `Awakened Storm Winder: each teleport through a portal clads you in Mystical Armor (+${Math.round(STORM_WINDER.armor.damage * 100)}% attack damage).`, "Awakened Storm Winder: hold the tool [Q] to step through a portal to your target, as usual.", `Every teleport through a portal grants Mystical Armor: +${Math.round(STORM_WINDER.armor.damage * 100)}% attack damage for ${STORM_WINDER.armor.life} s, refreshed on each pass.`, ["awakened", "storm-winder"]);
@@ -252,6 +258,7 @@ gear("fourfold-daggers", "Fourfold Daggers", "primary", ["blade"], ["F", "The le
 gear("quandrix-staff", "Quandrix Staff", "primary", ["caster"], ["F", "The level 16 gift, and a share of weapon loot", { level: 16 }], "Quandrix Staff: slow spectral hands that strike again and again.", "A level gift, or found as loot.", NEVER, "Casts slow spectral hands that strike again and again, at range.");
 gear("drivers-whip", "Driver's Whip", "primary", ["blade"], ["F", `Found once a world at a Driver's post, ${DRIVERS_WHIP_FIND.ring.min} to ${DRIVERS_WHIP_FIND.ring.max} sections out; then forged at Sela's forge`], "Driver's Whip: a long lash that lays Cripple; the third crack lays more.", "Found at a Driver's post, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a Driver's post far out (drivers-whip.ts DRIVERS_WHIP_FIND), then forged"), "A long lash that lays Cripple stacks.");
 gear("benders-gourd", BENDERS_GOURD.name, "primary", ["caster"], ["F", `Found once a world at a wayfarer's shrine, ${GOURD_FIND.ring.min} to ${GOURD_FIND.ring.max} sections out; then forged at Sela's forge`], "Bender's Gourd: water fists; hold to ward, then a Tide Fist, then a vortex you clap shut.", "Found at a wayfarer's shrine, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a wayfarer's shrine on ground not yet explored (benders-gourd.ts GOURD_FIND)"), "Water fists at range, one hand then the other; hold Attack to raise a ward (a perfect parry starts Riptide), then a Tide Fist, then a vortex you clap shut. Landed hits build Slipstream.");
+gear("greatbow", GREATBOW.name, "primary", ["gunner", "blade"], ["F", `Found once a world at a hunter's shrine, ${GREATBOW_FIND.ring.min} to ${GREATBOW_FIND.ring.max} sections out; then forged at Sela's forge`], `${GREATBOW.name}: a huge bow; tap for a volley, hold to draw a marking arrow, a rain of arrows or three great arrows.`, "Found at a hunter's shrine, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a hunter's shrine on ground not yet explored (greatbow-find.ts GREATBOW_FIND)"), "Tap Attack for a volley of three arrows; hold to draw: a fast arrow that lays Hunter's Mark, a sky arrow that rains on an area (marked foes bleed), or three great piercing arrows trailing burning rain.");
 gear("moonbeam", "Moon Phase", "primary", ["caster", "blade", "brawler"], ["F", "A rare shrine find on unexplored ground, then forge copies"], "Moon Phase: a quick magic rapier; landed attacks fill the moon.", "Found at its shrine, then forged at Sela's forge.", W("F", null, "H", "Find its shrine on unexplored ground"), "Quick rapier cuts and charged flourishes. Awakened, fill the moon and fully charge to become Moonbeam for ten attack uses; completing its full spin/dash refunds two uses. Holding past the final window drops the charge and costs stamina.");
 gear("plague-mines", PLAGUE_MINES.name, "tool", ["blade"], ["F", `Found once a world at a plague-sower's cairn, ${PLAGUE_MINES_FIND.ring.min} to ${PLAGUE_MINES_FIND.ring.max} sections out; then forged at Sela's forge`], `Plague Mines: lay up to ${PLAGUE_MINES.max} (one more bursts the oldest); hold to burst them, or let a foe step on one.`, "Found at a plague-sower's cairn, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND), then forged"), "Mines that burst into crippling gas.");
 gear("nunchaku", "Nunchaku", "tool", ["brawler"], ["F", "Found once a world on a wandering master's rack, 22 to 34 sections out, on ground not yet explored; then forged at Sela's forge"], "Nunchaku: a quick slash; woven with the Iron Fists it builds links and elemental crescents.", "Found on a wandering master's rack, or forged at Sela's forge.", W("F", null, "H", "Found once a world on a wandering master's rack (tool-nunchaku.ts NUNCHAKU_FIND), then forged"), "A quick slash that shares the Iron Fists' beat and builds elemental links."); // 2026-12-07 (ring: NUNCHAKU_FIND.ring; tests/nunchaku-find.test.ts)
@@ -403,6 +410,7 @@ function awakenedHeld(save, which) {
   if (AWAKENED_ARTS.moves[which]) return woke.some((q) => q.slot === "primary" && weaponKey(q) === AWAKENED_ARTS.moves[which].weapon);
   if (which === "quandrix-staff") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "quandrix-staff");
   if (which === "moonbeam") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "moonbeam");
+  if (which === "greatbow") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "greatbow");
   if (which === "benders-gourd") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "benders-gourd");
   if (which === "cloudfront") return woke.some((q) => q.slot === "secondary" && toolKey(q) === "cloudfront");
   if (which === "hammerfall" || which === "great-sweep" || which === "nunchaku") return woke.some((q) => q.slot === "secondary" && toolKey(q) === which); // the Nunchaku's Prismatic Burst (tool-nunchaku.ts) is its own, not the fan

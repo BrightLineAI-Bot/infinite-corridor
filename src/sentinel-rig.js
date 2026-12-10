@@ -54,8 +54,8 @@
 // Bounds: fixed pools made once per Game (game.sentinel) and reused: `cannon.pool` pulses, `EDGE.pool` slashes (each with
 // `EDGE.hits` foe slots), `BROIL.eruptions` picks, `BROIL.flashes` eruption flashes, `cannon.flashes` burst flashes. Nothing is
 // allocated per frame apart from Close View's capture closures; everything runs on the update's dt (pause and background stop it).
-import { circleTouchesSector } from "./melee-swing.js?v=r1213-60cf654dfa75";
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1213-60cf654dfa75"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
+import { circleTouchesSector } from "./melee-swing.js?v=r1226-91e0982c7e69";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1226-91e0982c7e69"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
 
 export const SENTINEL_RIG = Object.freeze({
   name: "Sentinel Rig", key: "primary-sentinel-rig", property: "rig",

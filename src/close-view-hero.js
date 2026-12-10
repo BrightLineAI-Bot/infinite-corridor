@@ -1,6 +1,7 @@
-import { sampleMoonbeamPose, MOONBEAM_AIM_HAND, MOONBEAM_STANCE } from './moonbeam-view.js?v=r1213-60cf654dfa75';
+import { sampleMoonbeamPose, MOONBEAM_AIM_HAND, MOONBEAM_STANCE } from './moonbeam-view.js?v=r1226-91e0982c7e69';
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1226-91e0982c7e69'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1213-60cf654dfa75';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1226-91e0982c7e69';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -8,11 +9,11 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // her index buffer, so the draw stops short of them; cosmetics step 5).
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1213-60cf654dfa75'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1213-60cf654dfa75'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1213-60cf654dfa75';
-import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1213-60cf654dfa75';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1226-91e0982c7e69'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1226-91e0982c7e69'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1226-91e0982c7e69';
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1226-91e0982c7e69';
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -862,6 +863,26 @@ function carbineHoldPose(state,pose,recoil){
   state.clip='derived-carbine-shoulder';
 }
 
+// The Greatbow (greatbow-view.ts GREATBOW_LOOK.arms): `raise` 0..1 brings the bow from its low carry up onto the aim, upright;
+// `draw` 0..1 turns the chest side-on and brings the other hand back to the string's nock (the drawn gear's V); `snap` 1..0 is the
+// string hand's flick back after a loose. Solved last over the gait, from the posed shoulders, so it is the same every frame.
+function greatbowPose(state,pose,raise,draw,snap,reducedMotion){
+  const P=GREATBOW_LOOK.arms,A=heldArm('greatbow'),m=A.sign,w=clamp(Number(raise)||0),d=clamp(Number(draw)||0),k=clamp(Number(snap)||0)*(reducedMotion?.5:1),t=state.primaryTarget;
+  if(d>0){rotateY(pose,27,m*P.turn*d);rotateY(pose,4,-m*P.turn*.8*d);rotateX(pose,24,P.lean*d);} // side-on to the aim, the head kept on it
+  build(state.asset,state,pose);
+  const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14],scale=state.worldScale>0?state.worldScale:1;
+  const R=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]),q=(i)=>P.rest[i]+(P.aim[i]-P.rest[i])*w;
+  // The bow arm (source +Z is the aim: the body's root faces it; only the chest turned).
+  t[0]=sx+R*q(0)*m;t[1]=sy+R*q(1);t[2]=sz+R*q(2);
+  state.primaryGripResidual=solveArm(state,pose,A.left,t,-m*q(3),q(4));
+  const pull=Math.max(d,k*.85);if(!(pull>0))return;
+  build(state.asset,state,pose);
+  const G=A.grip*16,nock=GREATBOW_NOCK_RECIPE*.82*closeViewHeldScale('greatbow')/scale*(d>0?1:.6);
+  t[0]=g[G+12]-m*.02*R;t[1]=g[G+13]+.02*R;t[2]=g[G+14]-nock-.06*k*R; // the nock behind the grip, the hand flicking back after a loose
+  state.other.set(pose);solveArm(state,state.other,!A.left,t,m*P.hand[0],P.hand[1]);blend(pose,state.other,pull);
+  state.clip='derived-greatbow-draw';
+}
+
 // The state's fields are read once per call, not once per node (several builds a frame, about 40 nodes each); same values.
 function build(asset, state, pose) {
   const head = asset.meta.headAttachment, nodes = asset.meta.nodes, order = asset.order, local = state.local, global = state.global, normals = state.nodeNormals, offsets = state.fit.offsets, hands = state.proportions.hands, headNode = head.node;
@@ -1342,6 +1363,69 @@ function fistChainPose(asset,state,pose,move,p,contact,lead,chained=false,fromCh
   const t=state.primaryTarget,R=fistReach(state,strike),Rg=fistReach(state,guardArm);
   fistArmTarget(state,guardArm,Rg,F.guard,t);solveArm(state,state.other,guardArm.left,t,guardArm.left?-.08:.08,-.05);
   build(asset,state,state.other);fistArmTarget(state,strike,R,q.aim,t);solveArm(state,state.other,strike.left,t,strike.left?-.08:.08,S.pitch*q.drive);
+  blend(pose,state.other,w);
+}
+// The Bender's Gourd's bending (benders-gourd.ts; profile 'gourd', close-view.ts closeViewGourdAction): her own fists drive the
+// water's, so each tap is a short punch with the hand that throws it (the water fist rises on that side), the Tide Fist an
+// overhand slam with the left hand that held it gathered over her left shoulder (or a straight left when dragged), Tide Crash both
+// fists hammered down together, the clap both palms brought together. Held: the hands come up in a guard as the ward rises, the
+// left climbs over her shoulder as the Tide Fist gathers there, and while the vortex churns both hands circle out in front of her.
+// Hand targets from each shoulder as [out, up, forward] in arm reaches (out < 0 toward the centre line), as FIST_CHAIN_POSE's:
+// `chamber` (the wind-up's end, reached at .62 of `contact`), `strike` (at `contact`), `follow`, back to `guard` by `guardAt`, held
+// to `holdTo`. `twist` [wind-up, strike] turns the striking shoulder back then through; `lean` forward; `dip` a planted crouch
+// (rising through the blow for `rise`, sinking into it otherwise); `pitch` the fist's knuckles at the strike; `both`: both hands
+// strike, mirrored. `lead` fixes the striking hand (-1 her left); else it is the record's. Presentation only: the gourd's rules and
+// clocks own every blow. Reduced motion keeps the arm paths and `reduced` of the body's motion.
+export const GOURD_BEND_POSE = Object.freeze({
+  reduced: .55, guard: Object.freeze([-.18, .30, .46]), guardAt: .78, holdTo: .82,
+  moves: Object.freeze({
+    tap: Object.freeze({ chamber: Object.freeze([-.02, .10, .12]), strike: Object.freeze([-.12, .14, 1]), follow: Object.freeze([-.16, .16, .80]), twist: Object.freeze([.24, -.38]), lean: Object.freeze([-.02, .16]), dip: 0, pitch: -.05, contact: .3, both: false, lead: 0 }),
+    slam: Object.freeze({ chamber: Object.freeze([.10, 1.02, .02]), strike: Object.freeze([-.14, -.04, .94]), follow: Object.freeze([-.14, -.24, .80]), twist: Object.freeze([.30, -.42]), lean: Object.freeze([-.10, .38]), dip: .38, pitch: -.6, contact: .3, both: false, lead: -1 }),
+    punch: Object.freeze({ chamber: Object.freeze([.10, .06, -.12]), strike: Object.freeze([-.20, .14, 1]), follow: Object.freeze([-.22, .12, .90]), twist: Object.freeze([.44, -.54]), lean: Object.freeze([-.06, .30]), dip: .12, pitch: -.05, contact: .3, both: false, lead: -1 }),
+    crash: Object.freeze({ chamber: Object.freeze([.16, 1.0, .10]), strike: Object.freeze([-.18, -.40, .74]), follow: Object.freeze([-.18, -.46, .68]), twist: Object.freeze([0, 0]), lean: Object.freeze([-.12, .46]), dip: .5, pitch: -1.1, contact: .34, both: true, lead: 0 }),
+    clap: Object.freeze({ chamber: Object.freeze([.60, .26, .50]), strike: Object.freeze([-.34, .26, .86]), follow: Object.freeze([-.34, .24, .82]), twist: Object.freeze([0, 0]), lean: Object.freeze([-.04, .16]), dip: .12, pitch: 0, contact: .45, both: true, lead: 0 }),
+  }),
+  // held: `ward` both hands up before her as the ward stands (`wardLean` back a little); `gather` her left hand up over her left
+  // shoulder (the Tide Fist gathers there) while the right keeps the guard; `churn` both hands out in front circling `churnR`
+  // (arm reaches) at `churnRate` rad/s, opposite each other, leaning into it
+  hold: Object.freeze({ ward: Object.freeze([-.10, .52, .48]), wardLean: -.05, gather: Object.freeze([.08, 1.0, -.02]), gatherLean: -.08, churn: Object.freeze([-.10, .18, .84]), churnR: .16, churnRate: 7, churnLean: .2, dip: .16 }),
+});
+const GOURD_SAMPLE={aim:new Float64Array(3),load:0,drive:0,weight:0},GOURD_AIM2=new Float64Array(3);
+// The striking hand's place on its path and the body's shares at progress p (FIST_CHAIN_POSE's timeline, the gourd's guard).
+function gourdBendSample(S,p,c,out){
+  const F=GOURD_BEND_POSE,w0=c*.62,f1=c+(F.guardAt-c)*.45,a=out.aim,G=F.guard;
+  if(p<w0){const k=smoothstep(p/Math.max(1e-6,w0));lerp3(a,0,G,S.chamber,k);out.load=k;out.drive=0;}
+  else if(p<c){const k=smoothstep((p-w0)/Math.max(1e-6,c-w0));lerp3(a,0,S.chamber,S.strike,k);out.load=1-k;out.drive=k;}
+  else if(p<f1){const k=smoothstep((p-c)/Math.max(1e-6,f1-c));lerp3(a,0,S.strike,S.follow,k);out.load=0;out.drive=1;}
+  else{const k=smoothstep((p-f1)/Math.max(1e-6,F.guardAt-f1));lerp3(a,0,S.follow,G,k);out.load=0;out.drive=1-k;}
+  out.weight=Math.min(smoothstep(p/Math.max(1e-6,w0*.6)),1-smoothstep((p-F.holdTo)/(1-F.holdTo)));
+}
+// move: a GOURD_BEND_POSE.moves key (an attack at progress p, lead > 0 her right hand) or 'hold' (ward, gather, churn: 0..1 each;
+// spin: the churn's clock in seconds).
+function gourdBendPose(asset,state,pose,move,p,lead,ward,gather,churn,spin,reducedMotion){
+  const F=GOURD_BEND_POSE,body=reducedMotion?F.reduced:1,t=state.primaryTarget;
+  if(move==='hold'){
+    const H=F.hold,wd=clamp(ward),ga=clamp(gather),ch=clamp(churn),w=Math.max(wd,ga,ch);state.clip='derived-gourd-hold';state.clipTime=w;if(!(w>0))return;
+    rotateX(pose,24,(H.wardLean*wd*(1-ch)+H.gatherLean*ga*(1-ch)+H.churnLean*ch)*body);rotateX(pose,4,-.4*H.churnLean*ch*body);
+    if(ch>0)plantedCrouch(asset,state,pose,H.dip*ch*body,.10);
+    state.other.set(pose);build(asset,state,state.other);
+    const a=reducedMotion?0:spin*H.churnRate;
+    for(const arm of BOTH_ARMS){const R=fistReach(state,arm),q=GOURD_AIM2,mine=arm===SOURCE_RIGHT_ARM; // SOURCE_RIGHT_ARM is her left hand (displayed left)
+      for(let i=0;i<3;i++)q[i]=F.guard[i]+(H.ward[i]-F.guard[i])*wd;
+      if(mine&&ga>0)for(let i=0;i<3;i++)q[i]+=(H.gather[i]-q[i])*ga;
+      if(ch>0){const ph=a+(mine?Math.PI:0);for(let i=0;i<3;i++)q[i]+=(H.churn[i]-q[i])*ch;q[0]+=Math.cos(ph)*H.churnR*ch;q[1]+=Math.sin(ph)*H.churnR*ch;}
+      fistArmTarget(state,arm,R,q,t);solveArm(state,state.other,arm.left,t,arm.left?-.08:.08,mine&&ga>0?-.9*ga*(1-ch):-.05);build(asset,state,state.other);}
+    blend(pose,state.other,w);return;
+  }
+  const S=F.moves[move]||F.moves.tap,q=GOURD_SAMPLE;gourdBendSample(S,p,clamp(S.contact,.05,.6),q);
+  const w=q.weight;state.clip='derived-gourd-'+(F.moves[move]?move:'tap');state.clipTime=p;if(!(w>0))return;
+  const hand=S.lead||(lead<0?-1:1),strike=S.both?null:hand>0?SOURCE_LEFT_ARM:SOURCE_RIGHT_ARM,guardArm=strike===SOURCE_LEFT_ARM?SOURCE_RIGHT_ARM:SOURCE_LEFT_ARM,k=body*w;
+  const twist=(S.twist[0]*q.load+S.twist[1]*q.drive)*k,lean=(S.lean[0]*q.load+S.lean[1]*q.drive)*k,sg=strike?strike.sign:0;
+  rotateY(pose,27,sg*twist*.55);rotateY(pose,24,sg*twist*.45);rotateX(pose,24,lean);rotateX(pose,4,-.5*lean);rotateY(pose,4,-sg*twist*.6);
+  if(S.dip>0){const dip=S.dip*(S.both||S.lead?Math.max(q.load,q.drive*.8):q.load)*k;if(dip>0)plantedCrouch(asset,state,pose,dip,.10);}
+  state.other.set(pose);build(asset,state,state.other);
+  for(const arm of BOTH_ARMS){const R=fistReach(state,arm),on=S.both||arm===strike;
+    fistArmTarget(state,arm,R,on?q.aim:F.guard,t);solveArm(state,state.other,arm.left,t,arm.left?-.08:.08,on?S.pitch*q.drive:-.05);build(asset,state,state.other);}
   blend(pose,state.other,w);
 }
 // A charge in progress (profile fistCharge): the step's chamber, tightening as it fills; the kick chambers its knee.
@@ -1896,8 +1980,8 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const action=input.action,p=clamp(Number(action?.phase)||0),knocked=action?.kind==='hit'&&action.profile==='knockdown';
   // Accepted action progress, not wall-clock idle breathing, owns every action blend.
   const hammerAction=action?.kind==='melee'&&action.profile==='hammer';
-  const timedPrimary=action?.kind==='melee'&&['melee','cinder-pike','verge-cleaver','fist','fistCharge'].includes(action.profile)&&Number.isFinite(action.poseMs),timedAction=action?.kind==='dodge'||timedPrimary;
-  const idleMs=timedAction&&Number.isFinite(action.poseMs)?action.profile==='fistCharge'?action.poseMs:action.poseMs+p*(Number(action.durationMs)||(timedPrimary?240:260)):input.nowMs;
+  const timedPrimary=action?.kind==='melee'&&['melee','cinder-pike','verge-cleaver','fist','fistCharge','gourd'].includes(action.profile)&&Number.isFinite(action.poseMs),timedAction=action?.kind==='dodge'||timedPrimary;
+  const idleMs=timedAction&&Number.isFinite(action.poseMs)?action.profile==='fistCharge'||action.profile==='gourd'&&action.gourdMove==='hold'?action.poseMs:action.poseMs+p*(Number(action.durationMs)||(timedPrimary?240:260)):input.nowMs;
   const chestOpening=action?.kind==='interact'&&action.profile==='chest-open';
   const shovelDigging=action?.kind==='interact'&&(action.profile==='shovel-dig'||action.profile==='iron-shovel-dig');
   const placingStone=action?.kind==='interact'&&action.profile==='stone-place';
@@ -1913,6 +1997,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if (speed > 0 && !knocked) { const walk = asset.clips.Walk || asset.clips.Idle, run = asset.clips.Run || walk; clipPose(asset, walk, phase * walk.duration, state.other); blend(state.pose, state.other, Math.min(1, speed / 1.6)); if (speed > 2.8) { loopPose(asset,run,phase,state.other,state.loop); blend(state.pose,state.other,smoothstep((speed-2.8)/1.2)); } }
   if(!knocked)alivePose(state.pose,idleSec,speed,input);
   const moonHeld=(input.heldProfile==='moonbeam'||input.heldProfile==='moonphase')&&!knocked&&(!action?.kind||action.kind==='melee');
+  const bowHeld=(input.heldProfile==='greatbow'||input.heldProfile==='greatbow-drawn')&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Greatbow: its own carry and draw (greatbowPose, after the gait)
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
   const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
@@ -1934,6 +2019,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
     if(meleeMotion.actionVersion!==2&&meleeMotion.actionVersion!==3)weightedMeleeLoad(state.pose,meleeMotion);}
   }
   else if(action?.kind==='melee'&&action.profile==='fistCharge')fistChargePose(asset,state,state.pose,Number(action.fistStep)||1,action.fistLead,p,input.reducedMotion); // a fist step held to charge
+  else if(action?.kind==='melee'&&action.profile==='gourd')gourdBendPose(asset,state,state.pose,action.gourdMove,p,action.gourdLead,Number(action.gourdWard)||0,Number(action.gourdGather)||0,Number(action.gourdChurn)||0,Number(action.gourdSpin)||0,input.reducedMotion); // the Bender's Gourd's bending (GOURD_BEND_POSE)
   else if(carryProfile==='verge-cleaver'&&primaryStage?.kind==='opaque')state.primaryGripResidual=0;
   else if(carryProfile==='verge-cleaver'&&primaryStage?.kind==='cleaver-three')cleaverFourPose(state,state.pose,0,{kind:'cleaver-four',step:1});
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
@@ -1943,9 +2029,9 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
   else state.primaryGripResidual=0;
   let sweepPosed=false;
-  if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'))) { // awakened-arts.ts: a kick is its own whole-body pose
+  if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'||action.profile==='gourd'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
-    if (kind === 'melee') { if (moonHeld || whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
+    if (kind === 'melee') { if (moonHeld || bowHeld || whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
     else if (kind === 'hit'&&!knocked) clip = asset.clips.RecieveHit; else if (kind === 'death') clip = asset.clips.Death; else if (kind === 'interact'&&profile!=='cache-pickup'&&!chestOpening&&!shovelDigging&&!placingStone) clip = asset.clips.PickUp;
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;
@@ -2039,6 +2125,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
   if(input.shieldThrow&&input.shieldThrow.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge')shieldThrowPose(state,state.pose,input.shieldThrow,input.reducedMotion); // the Storm Winder's throw (SHIELD_THROW_POSE), over the gait and the tool record
   if(input.cloudDance&&input.cloudDance.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')cloudDancePose(state,state.pose,input.cloudDance,input.reducedMotion); // the Cloudfront's dance (CLOUD_DANCE_POSE): yields to a flinch, a dodge, a knockdown and defeat
+  if(bowHeld)greatbowPose(state,state.pose,input.greatbowRaise,input.greatbowDraw,input.greatbowSnap,input.reducedMotion); // the Greatbow carried low, raised on the aim and drawn (GREATBOW_LOOK.arms)
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
   if(!action&&Number.isFinite(input.landing))landingAbsorbPose(asset,state,state.pose,clamp(Number(input.landing)),input.reducedMotion);

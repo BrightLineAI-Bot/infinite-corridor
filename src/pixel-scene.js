@@ -16,12 +16,12 @@
 // seamless; actors and `rise`/`fall` envelopes follow a story clock (the time within a shot, or the loop time).
 //
 // Sequences (renderSequence) are story scenes in the shape of scenes.ts definitions: shots with a scene (in place of
-// scenes.js?v=r1213-60cf654dfa75's atlas `panel`), a duration in ms, a camera (scenes.ts presets "still" | "pan" | "push" | "shake", or an
+// scenes.js?v=r1226-91e0982c7e69's atlas `panel`), a duration in ms, a camera (scenes.ts presets "still" | "pan" | "push" | "shake", or an
 // explicit integer pan/zoom over a larger painted canvas), a caption or timed captions, choreography cues that walk
 // the scene's actor slots, and transitions (cut, fade through black, dither dissolve). Reduced motion shows one still
 // keyframe per shot with its captions. Deterministic; pure TypeScript; no DOM at import. Scenes: pixel-scenes.ts;
 // generated scenes: pixel-compose.ts; figure sprites: pixel-figures.ts.
-import { TAU, clamp, seeded, hex, makeCanvas } from "./glimpse-paint.js?v=r1213-60cf654dfa75";
+import { TAU, clamp, seeded, hex, makeCanvas } from "./glimpse-paint.js?v=r1226-91e0982c7e69";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
 const BAYER8 = (() => {

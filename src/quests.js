@@ -38,9 +38,9 @@
 // past 1,000 sections: Ember Mend and Wellspring (quests that open once the Wayfarer has stood 1,000 sections out), Mage's Hand
 // and Continuous Assault (far threads, Phase 7). Eligible directed quests open independently; an unfinished early quest never
 // prevents a later quest from being offered. The player still chooses one quest at a time for the compass to follow.
-import { hashSeed } from "./random.js?v=r1213-60cf654dfa75";
-import { exploring, progressionKept } from "./journey-start.js?v=r1213-60cf654dfa75";
-import { robotHeld } from "./crater-gate.js?v=r1213-60cf654dfa75"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
+import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
+import { exploring, progressionKept } from "./journey-start.js?v=r1226-91e0982c7e69";
+import { robotHeld } from "./crater-gate.js?v=r1226-91e0982c7e69"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
 
 export const STORY = Object.freeze({
   table: 5, // the progression table that withholds every b, d and V ability (journey-start.ts EXPLORATION.table); Phase 7's was 4
@@ -223,6 +223,7 @@ export const STORY_OWN = Object.freeze({
   "utility:tidemantle": "already a quest today",
   "passive:bell-toll": "the Seven Bells, unchanged (lore.ts ARCANA_UNLOCKS)",
   "passive:lamplight": "the Lamplighter's Round, unchanged (lore.ts ARCANA_UNLOCKS)",
+  "passive:found-you": "the Hiders of Pinfold Lane, its own route in either mode (lore.ts ARCANA_UNLOCKS, 2026-12-09)",
 });
 export const STORY_WITHHELD = Object.freeze([...QUEST_IDS.map((id) => QUESTS[id].ability), ...Object.values(THREAD_REWARDS).map((r) => r.ability), ...SEEDED_IDS, ...VISCERA_IDS]);
 export const STORY_ROUTE_OF = Object.freeze(Object.fromEntries(STORY_WITHHELD.map((id) => [id, QUEST_FOR[id] ? "b" : VISCERA_SHOP.forms[id] ? "V" : "d"])));

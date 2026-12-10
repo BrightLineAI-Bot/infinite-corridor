@@ -11,14 +11,16 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { takeShock } from "./cloudfront.js?v=r1213-60cf654dfa75"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1213-60cf654dfa75";
-import { queenEtchScale } from "./machine-queen.js?v=r1213-60cf654dfa75"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1213-60cf654dfa75"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1213-60cf654dfa75"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1213-60cf654dfa75";
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1213-60cf654dfa75"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1213-60cf654dfa75"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { greatbowMarkBonus } from "./greatbow.js?v=r1226-91e0982c7e69"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
+import { takeShock } from "./cloudfront.js?v=r1226-91e0982c7e69"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1226-91e0982c7e69";
+import { queenEtchScale } from "./machine-queen.js?v=r1226-91e0982c7e69"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1226-91e0982c7e69"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1226-91e0982c7e69"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1226-91e0982c7e69";
+import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1226-91e0982c7e69"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1226-91e0982c7e69"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1226-91e0982c7e69"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -99,7 +101,7 @@ export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: {
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
 // Echoing Cast: every `every`th spell cast repeats `delayMs` later at `share` power: its pulses and shots again, free and with no
 // cooldown. The repeat is an Echo copy (no on-hit, never counted). A cast with nothing to strike (a buff) repeats nothing.
-import { riptideBonus } from "./benders-gourd.js?v=r1213-60cf654dfa75"; // the Bender's Gourd's Riptide (2026-12-08)
+import { riptideBonus } from "./benders-gourd.js?v=r1226-91e0982c7e69"; // the Bender's Gourd's Riptide (2026-12-08)
 export const ECHOING_CAST = { every: 4, share: .5, delayMs: 400 };
 // Rapid Reload: every `shots`th charged release that hits gives back `share` of maximum stamina. One counter for every charged
 // release (the Carbine's charged beam, the Aether Orrery's great orb, a charged or perfect Iron Fists punch, a weapon art, the
@@ -164,7 +166,7 @@ export const PASSIVE_TEXT = {
 // ---------------------------------------------------------------- who has what
 export const castNodeOn = (save, id) => !!save?.constellation?.mods?.[id];
 const fieldHeld = (save, id) => latticePassives(save).includes(`field:${id}`);
-const B_TEMPO = 1, B_SHATTER = 2, B_POCKET = 4, B_EDGE = 8, B_RELOAD = 16, B_AEGIS = 32;
+const B_TEMPO = 1, B_SHATTER = 2, B_POCKET = 4, B_EDGE = 8, B_RELOAD = 16, B_AEGIS = 32, B_FOUND = 64;
 function state(game) {
   let S = game._hcp;
   if (!S) {
@@ -183,6 +185,7 @@ function mask(game, now) {
   const s = game.save; let m = 0;
   if (fieldHeld(s, "tempo")) m |= B_TEMPO; if (fieldHeld(s, "shatterpoint")) m |= B_SHATTER; if (fieldHeld(s, "rapid-reload")) m |= B_RELOAD; if (fieldHeld(s, "power-aegis")) m |= B_AEGIS;
   if (castNodeOn(s, "pocket-time")) m |= B_POCKET; if (castNodeOn(s, "arcane-edge")) m |= B_EDGE;
+  if (arcanaHas(s, "passive:found-you")) m |= B_FOUND; // lore.ts ARCANA_UNLOCKS: earned once, at the Hiders of Pinfold Lane's end
   S.maskAt = now; S.maskSave = s; S.mask = m; return m;
 }
 export const rapidReloadOn = (save) => fieldHeld(save, "rapid-reload");
@@ -194,7 +197,7 @@ export const powerAegisLeft = (game, now) => { const u = Number(game?.powerAegis
 const MARK = Symbol("hitCastMark");
 function mark(e) {
   let r = e[MARK];
-  if (!r) { r = { n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
+  if (!r) { r = { found: false, n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
   return r;
 }
 export const passiveMarkOf = (e) => e?.[MARK] || null;
@@ -253,11 +256,13 @@ export function passiveHit(game, e, actual, now, src = null) {
   const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0, gas = plagued(e, now), asc = asceticTakenScale(e, now) - 1;
   const shk = src && typeof src === "object" && src.cloudfront === true ? 0 : takeShock(e, now); // the Cloudfront's Shock (cloudfront.ts): the next hit not a cloud's takes it
   const ripOn = (Number(game.gourdRiptideUntil) || 0) > now; // the Bender's Gourd's Riptide (benders-gourd.ts riptideBonus)
-  if (!m && !vuln && !enc && !gas && !(asc > 0) && !(shk > 0) && !ripOn) return;
+  const hunt = greatbowMarkBonus(game, e, src); // the Greatbow's Hunter's Mark: a ranged blow (a shot, a tool's) not the bow's own (those carry it already)
+  if (!m && !vuln && !enc && !gas && !(asc > 0) && !(shk > 0) && !ripOn && !(hunt > 0)) return;
   const reflected = !!src && typeof src === "object" && src.aegisReflected === true; // Power Aegis: a blow sent back (game.ts reflectBlow, turnShot)
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
-  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
+  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk + hunt; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
+  if (m & B_FOUND && !reflected) { const r = mark(e); if (!r.found) { r.found = true; bonus += ARCANA_PASSIVES["found-you"].bonus; } } // Found You: the first hit you land on each foe
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
   { const tool = !!src && typeof src === "object" && src.glyphHost === "tool" && !melee; // Power Aegis and the gourd's Riptide: the larger applies, never both
     const aegis = m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now ? (melee ? POWER_AEGIS.bonus : tool ? POWER_AEGIS.toolBonus : 0) : 0;

@@ -29,15 +29,15 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1213-60cf654dfa75"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1213-60cf654dfa75";
-import { weaponKey } from "./items.js?v=r1213-60cf654dfa75";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1213-60cf654dfa75"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1213-60cf654dfa75";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1213-60cf654dfa75"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1213-60cf654dfa75"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1213-60cf654dfa75"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1213-60cf654dfa75"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1226-91e0982c7e69"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1226-91e0982c7e69";
+import { weaponKey } from "./items.js?v=r1226-91e0982c7e69";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1226-91e0982c7e69"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1226-91e0982c7e69";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1226-91e0982c7e69"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1226-91e0982c7e69"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1226-91e0982c7e69"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1226-91e0982c7e69"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -243,6 +243,7 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "sky-hammer": "spell-damage", // the Sky Crash's light spears, novas and Starfall wave (game.ts hammerMagicPower)
   "secondary-storm-winder": "spell-damage", // the Storm Winder's portals (game.ts winderPower)
   "moonbeam": "own", // its accepted magic-primary power snapshot
+  "greatbow": "own", // the Greatbow: volleys, the marking arrow, rain, great arrows, fire and bleeds (greatbow.ts; game.ts greatbowPower)
   "benders-gourd": "own", // the Bender's Gourd: fists, Tide Fist, vortex ticks, clap, Tide Crash (game.ts gourdPower: meleePower, armor attack damage)
   "secondary-cloudfront": "spell-damage", // the Cloudfront's bolts, chains, puddles, pops and wave (game.ts cloudPower)
 });

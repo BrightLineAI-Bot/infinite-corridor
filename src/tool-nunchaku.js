@@ -32,16 +32,17 @@
 // tier) x the slash; let go in the perfect window x `perfectMul`. It spends the links, ends the fist chain, is a charged release
 // (Rapid Reload) and adds no Perfect Rhythm stacks.
 // FIND (NUNCHAKU_FIND) and forge (NUNCHAKU.recipe): the Driver's Whip's pattern, on its own versioned key.
-import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat } from "./brawler-spells.js?v=r1213-60cf654dfa75";
-import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1213-60cf654dfa75";
-import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1213-60cf654dfa75";
-import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1213-60cf654dfa75";
-import { artAnchored } from "./weapon-arts.js?v=r1213-60cf654dfa75";
-import { unharmablePerson } from "./townsfolk.js?v=r1213-60cf654dfa75";
-import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1213-60cf654dfa75";
-import { stampAttackVisual } from "./action-motion.js?v=r1213-60cf654dfa75";
-import { hashSeed } from "./random.js?v=r1213-60cf654dfa75";
-import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1213-60cf654dfa75";
+import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat } from "./brawler-spells.js?v=r1226-91e0982c7e69";
+import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1226-91e0982c7e69";
+import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1226-91e0982c7e69";
+import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1226-91e0982c7e69";
+import { artAnchored } from "./weapon-arts.js?v=r1226-91e0982c7e69";
+import { unharmablePerson } from "./townsfolk.js?v=r1226-91e0982c7e69";
+import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1226-91e0982c7e69";
+import { stampAttackVisual } from "./action-motion.js?v=r1226-91e0982c7e69";
+import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1226-91e0982c7e69"; // where a find may stand (reachable ground)
+import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1226-91e0982c7e69";
 export { isNunchaku, ensureNunchaku }; // ensureNunchaku (save.nunchaku) lives in items.ts so types.ts imports no combat module
 // combat.ts enemyBodyRadius, restated: importing combat.ts here would close an import cycle through combat-visuals.ts and
 // monster-pack.ts (combat.ts reads PACK_FORMS as it loads). tests/nunchaku.test.ts pins the two equal.
@@ -368,12 +369,14 @@ export function chooseNunchakuFind(save, from = 0) {
   return F.find = null;
 }
 const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
-function openSpot(map, seed, rx, ry) {
+function openTiles(map) { // the tiles the find's own rule allows, in map order
   const w = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: w / 2, y: h / 2 }, E = NUNCHAKU_FIND.edge;
   const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), open = [];
   for (const t of map.tiles) if (t && !t.blocked && !t.environment && !t.structure && !t.chasm && !t.elev && t.x >= E && t.y >= E && t.x < w - E && t.y < h - E && Math.hypot(t.x - entry.x, t.y - entry.y) >= NUNCHAKU_FIND.away && !taken.has(`${t.x},${t.y}`) && !HAZARD.test(String(t.kind))) open.push(t);
-  return open.length ? open[hashSeed(`${seed}:${NUNCHAKU_FIND.key}-at:${rx},${ry}`) % open.length] : null;
+  return open;
 }
+// The find's tile (FIND_PLACE.v 2: reachable; landscape.ts reachableFindTile keeps the hash's own tile when it is).
+function openSpot(map, seed, rx, ry) { return reachableFindTile(map, openTiles(map), hashSeed(`${seed}:${NUNCHAKU_FIND.key}-at:${rx},${ry}`)); }
 export const nunchakuRackObject = (find) => ({ id: `nunchaku-rack:${find.rx},${find.ry}`, kind: NUNCHAKU_FIND.kind, name: find.state === "opened" ? NUNCHAKU_FIND.opened : NUNCHAKU_FIND.name, x: find.x, y: find.y, state: find.state === "opened" ? "opened" : "closed", actions: find.state === "opened" ? [] : ["open"], actionLabels: { open: NUNCHAKU_FIND.action } });
 // The open world's rack (game.ts loadArea: the very last object laid in a section, after every other find). `firstSeen`: no atlas
 // record of this section before this load. A waiting site that is a town or has no open ground passes to the next candidate.
@@ -383,8 +386,8 @@ export function layNunchakuFind(map, save, rx, ry, firstSeen) {
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { chooseNunchakuFind(save, f.i + 1); return null; }
-    f.x = at.x; f.y = at.y;
-  }
+    f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
+  } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === NUNCHAKU_FIND.kind)) return null;
   const o = nunchakuRackObject(f); (map.objects ||= []).push(o); return o;
 }

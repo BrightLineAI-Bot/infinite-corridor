@@ -10,20 +10,21 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1213-60cf654dfa75";
-import { hashSeed, byHash } from "./random.js?v=r1213-60cf654dfa75";
-import { placeDock } from "./boats.js?v=r1213-60cf654dfa75";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1213-60cf654dfa75";
-import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1213-60cf654dfa75";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1213-60cf654dfa75";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1213-60cf654dfa75";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1213-60cf654dfa75";
-import { castleQuarterMay } from "./castles.js?v=r1213-60cf654dfa75";
+import { farCivAt } from "./far-realms.js?v=r1226-91e0982c7e69";
+import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides } from "./machine-homeworld.js?v=r1226-91e0982c7e69";
+import { hashSeed, byHash } from "./random.js?v=r1226-91e0982c7e69";
+import { placeDock } from "./boats.js?v=r1226-91e0982c7e69";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1226-91e0982c7e69";
+import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1226-91e0982c7e69";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1226-91e0982c7e69";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1226-91e0982c7e69";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1226-91e0982c7e69";
+import { castleQuarterMay } from "./castles.js?v=r1226-91e0982c7e69";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
 // Each section keeps the version it was first seen with.
-export const LANDSCAPE_VERSION = 34; // 34: the Lantern Wards (REGIONS_V34, WARDS, applyWards: a still-lit city far out on a grid of eight-tile blocks: cobbled streets round every block, canals every third block along one axis crossed by stone bridges, lantern towers of four or five tiles a side climbed by a switchback of one-level steps to verdigris roofs 10 to 22 levels up, railed sky-bridges strung between them at height, squares with fountains, gardens with trees, lamps; and in a wards section the great buildings stand more often, as apartments: BUILDINGS.wards); 33: the Karst Jungle's tall towers (KARST_V33, applyKarst33: towers of four or five tiles a side climbed by a switchback of one-level steps up to a tiered summit some 13 to 25 levels up, liana bridges strung between them at height, some with rails and some without, lethal falls off the tops; REGIONS_V33: karst country of its own, uneven and patchy, from the fenland, the strange growth, the deserts and the lake country, instead of half the far fenland); 32: the Karst Jungle (REGIONS_V32, applyKarst: a rainforest over limestone: stepped karst towers draped in moss rising out of the jungle floor, some crowned with a bare pinnacle, brown rivers winding along each region's bearing crossed on liana bridges, turquoise cenotes ringed with pale rock, fern brakes that slow the step, orchid banks, strangler figs and jungle trees, now and then a cache in a tower's crown); 31: the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
+export const LANDSCAPE_VERSION = 35; // 35: the Machine Homeworld (machine-homeworld.ts MACHINE_HOMEWORLD, applyHomeworld: the Machine Queen's own round country far out at a seeded bearing, the Calcine: porcelain plates seamed with red sinew veins, silver plating, sensor moss, smooth avenues along the lanes; on a lattice of eight-tile plots, domes, bishop-cleft domes, spires and stepped halls with long lit windows, many on stepped daises; biomechanical flora; the capital's footprint reserved round its centre behind the Seam Wall); 34: the Lantern Wards (REGIONS_V34, WARDS, applyWards: a still-lit city far out on a grid of eight-tile blocks: cobbled streets round every block, canals every third block along one axis crossed by stone bridges, lantern towers of four or five tiles a side climbed by a switchback of one-level steps to verdigris roofs 10 to 22 levels up, railed sky-bridges strung between them at height, squares with fountains, gardens with trees, lamps; and in a wards section the great buildings stand more often, as apartments: BUILDINGS.wards); 33: the Karst Jungle's tall towers (KARST_V33, applyKarst33: towers of four or five tiles a side climbed by a switchback of one-level steps up to a tiered summit some 13 to 25 levels up, liana bridges strung between them at height, some with rails and some without, lethal falls off the tops; REGIONS_V33: karst country of its own, uneven and patchy, from the fenland, the strange growth, the deserts and the lake country, instead of half the far fenland); 32: the Karst Jungle (REGIONS_V32, applyKarst: a rainforest over limestone: stepped karst towers draped in moss rising out of the jungle floor, some crowned with a bare pinnacle, brown rivers winding along each region's bearing crossed on liana bridges, turquoise cenotes ringed with pale rock, fern brakes that slow the step, orchid banks, strangler figs and jungle trees, now and then a cache in a tower's crown); 31: the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
 export const LIFT_PER_LEVEL = 0.34; // drawn height of one elevation level, in tiles
 export const CANOPY_LIFT = 2; // release 637: a great tree's levels are drawn this many times taller (the climb is unchanged)
 export const tileLiftScale = (t) => (t?.canopy ? CANOPY_LIFT : t?.roofLift || 1); // a great building's roof is drawn at the top of its facade (great-buildings.ts)
@@ -52,7 +53,7 @@ export const BIOMES = {
   blight: { id: "blight", name: "Blight Mire", atlas: "#7cbf3a" },
 };
 // Release 573: ground laid by a region rather than by the landscape fields (biomeFor never reports these).
-export const REGION_GROUNDS = { forest: { id: "forest", name: "Deepwood", atlas: "#2f5a34" }, frost: { id: "frost", name: "Frostlands", atlas: "#dce9f2" }, lunar: { id: "lunar", name: "Moonlands", atlas: "#b4b7bf" }, volcanic: { id: "volcanic", name: "Firelands", atlas: "#3a2420" }, pillars: { id: "pillars", name: "Pillar Lands", atlas: "#b9784c" }, fog: { id: "fog", name: "Fog Moors", atlas: "#7f8a86" }, jungle: { id: "jungle", name: "Jungle", atlas: "#1f6b2c" }, biomech: { id: "biomech", name: "Carapace Wastes", atlas: "#4a4f57" }, salt: { id: "salt", name: "Salt Marsh", atlas: "#e4dfd0" }, crystal: { id: "crystal", name: "Crystal Fields", atlas: "#8fd3e8" }, fungal: { id: "fungal", name: "Sporewood", atlas: "#7a4f8a" }, petrified: { id: "petrified", name: "Petrified Wood", atlas: "#8d8a82" }, savanna: { id: "savanna", name: "Savanna", atlas: "#c9a84a" }, reef: { id: "reef", name: "Reef Flats", atlas: "#e48f7a" }, amber: { id: "amber", name: "Amberwood", atlas: "#b8652a" }, obsidian: { id: "obsidian", name: "Obsidian Fields", atlas: "#1d1b22" }, terraces: { id: "terraces", name: "Terrace Springs", atlas: "#bfe0d8" }, reckoning: { id: "reckoning", name: "Reckoning Fields", atlas: "#2c3270" }, glacier: { id: "glacier", name: "Rimeglacier", atlas: "#8fc6e4" }, regolith: { id: "regolith", name: "Lunar Waste", atlas: "#9eabc2" }, marrow: { id: "marrow", name: "Marrowworks", atlas: "#446357" }, magma: { id: "magma", name: "Magma Rivers", atlas: "#8a2e14" }, oasis: { id: "oasis", name: "Oasis Ergs", atlas: "#d8c8a2" }, fells: { id: "fells", name: "Cloudfells", atlas: "#98a491" }, ranges: { id: "ranges", name: "Great Ranges", atlas: "#7b986b" }, floes: { id: "floes", name: "Frozen Sea", atlas: "#7eb0bc" }, karst: { id: "karst", name: "Karst Jungle", atlas: "#46804a" }, wards: { id: "wards", name: "Lantern Wards", atlas: "#a05a66" } };
+export const REGION_GROUNDS = { forest: { id: "forest", name: "Deepwood", atlas: "#2f5a34" }, frost: { id: "frost", name: "Frostlands", atlas: "#dce9f2" }, lunar: { id: "lunar", name: "Moonlands", atlas: "#b4b7bf" }, volcanic: { id: "volcanic", name: "Firelands", atlas: "#3a2420" }, pillars: { id: "pillars", name: "Pillar Lands", atlas: "#b9784c" }, fog: { id: "fog", name: "Fog Moors", atlas: "#7f8a86" }, jungle: { id: "jungle", name: "Jungle", atlas: "#1f6b2c" }, biomech: { id: "biomech", name: "Carapace Wastes", atlas: "#4a4f57" }, salt: { id: "salt", name: "Salt Marsh", atlas: "#e4dfd0" }, crystal: { id: "crystal", name: "Crystal Fields", atlas: "#8fd3e8" }, fungal: { id: "fungal", name: "Sporewood", atlas: "#7a4f8a" }, petrified: { id: "petrified", name: "Petrified Wood", atlas: "#8d8a82" }, savanna: { id: "savanna", name: "Savanna", atlas: "#c9a84a" }, reef: { id: "reef", name: "Reef Flats", atlas: "#e48f7a" }, amber: { id: "amber", name: "Amberwood", atlas: "#b8652a" }, obsidian: { id: "obsidian", name: "Obsidian Fields", atlas: "#1d1b22" }, terraces: { id: "terraces", name: "Terrace Springs", atlas: "#bfe0d8" }, reckoning: { id: "reckoning", name: "Reckoning Fields", atlas: "#2c3270" }, glacier: { id: "glacier", name: "Rimeglacier", atlas: "#8fc6e4" }, regolith: { id: "regolith", name: "Lunar Waste", atlas: "#9eabc2" }, marrow: { id: "marrow", name: "Marrowworks", atlas: "#446357" }, magma: { id: "magma", name: "Magma Rivers", atlas: "#8a2e14" }, oasis: { id: "oasis", name: "Oasis Ergs", atlas: "#d8c8a2" }, fells: { id: "fells", name: "Cloudfells", atlas: "#98a491" }, ranges: { id: "ranges", name: "Great Ranges", atlas: "#7b986b" }, floes: { id: "floes", name: "Frozen Sea", atlas: "#7eb0bc" }, karst: { id: "karst", name: "Karst Jungle", atlas: "#46804a" }, wards: { id: "wards", name: "Lantern Wards", atlas: "#a05a66" }, homeworld: { id: "homeworld", name: "Calcine", atlas: HOMEWORLD_REGION_ATLAS } };
 // Waterbodies (version 2) balance table. `continent` bends the ocean field so whole seas form; `island` lifts land back
 // out of open water; `deep` is how far above the ocean threshold deep water starts.
 export const WATERBODIES = {
@@ -111,11 +112,13 @@ export const KARST_BLOCKED = ["jungleRiver", "cenoteWater", "karstSpire", "stran
 // "cinder" or "ember", and only the canal may read as water to the Close View.
 export const WARDS_WALKABLE = ["cityCobble", "cityFlags", "cityGrass", "cityBloom", "canalBridge", "cityTower", "cityTerrace", "cityRoof", "citySkyBridge"];
 export const WARDS_BLOCKED = ["canalWater", "cityFountain", "cityLamp"];
+// The Machine Homeworld (version 35): its kinds are machine-homeworld.ts HOMEWORLD_WALKABLE and HOMEWORLD_BLOCKED (applyHomeworld).
+export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1226-91e0982c7e69";
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)
 const WALKABLE_LANDSCAPE = new Set(["craterFloor", /* Canyon craters */ "arcFloor", "arcStair", /* the ruined arcologies (keeps.ts) */ "snowRock", "snowPeak", "mountainRock", "alpineGrass", "mountainTrail", "sand", "duneCrest", "duneFace",
-  "beach", "shallows", "dock", "bogGround", "mireWater", "toxicBog", "toxicMire", "alienMoss", "alienPlatform", "castleCourt", "castleStair", "battlement", "mesaTop", "skyBridge", "volcanicRim", "ashSlope", "forestFloor", "snowField", "lakeIce", "moonDust", "craterFloor", "craterRim", "basalt", "basaltFissure", "pillarGround", "skyPlatform", "fogMoor", "mistPool", "jungleFloor", "jungleMire", "ribPlate", "oilSlick", "saltCrust", "brinePool", "crystalShale", "prismPool", "sporeLoam", "sporeBed", "stoneLitter", "silicaPool", "savannaGrass", "wateringHole", "reefFlat", "tidePool", "amberLitter", "amberPool", "obsidianFloor", "quicksilverPool", "canopyBranch", "canopyCrown", "canopyLeaf", ...MUSHROOM_KINDS, "thornBasalt", "thornFloor", "thornShards", ...DOMAIN_WALKABLE, ...TERRACE_WALKABLE, ...RECKONING_WALKABLE, ...GLACIER_WALKABLE, ...LUNAR_WALKABLE, ...MARROW_WALKABLE, ...MAGMA_WALKABLE, ...OASIS_WALKABLE, ...FELLS_WALKABLE, ...RANGES_WALKABLE, ...FLOES_WALKABLE, ...KARST_WALKABLE, ...WARDS_WALKABLE]); // 721: great mushroom caps; 723: the Thornglass Caldera (far-domains.ts) // 631: canopy trees (canopyTrunk is blocked) // 629: the second palette // 617: fog moors; 625: the palette regions // release 573: forestFloor..lakeIce; 579: the moon; 583: basalt; 591: pillar lands
+  "beach", "shallows", "dock", "bogGround", "mireWater", "toxicBog", "toxicMire", "alienMoss", "alienPlatform", "castleCourt", "castleStair", "battlement", "mesaTop", "skyBridge", "volcanicRim", "ashSlope", "forestFloor", "snowField", "lakeIce", "moonDust", "craterFloor", "craterRim", "basalt", "basaltFissure", "pillarGround", "skyPlatform", "fogMoor", "mistPool", "jungleFloor", "jungleMire", "ribPlate", "oilSlick", "saltCrust", "brinePool", "crystalShale", "prismPool", "sporeLoam", "sporeBed", "stoneLitter", "silicaPool", "savannaGrass", "wateringHole", "reefFlat", "tidePool", "amberLitter", "amberPool", "obsidianFloor", "quicksilverPool", "canopyBranch", "canopyCrown", "canopyLeaf", ...MUSHROOM_KINDS, "thornBasalt", "thornFloor", "thornShards", ...DOMAIN_WALKABLE, ...TERRACE_WALKABLE, ...RECKONING_WALKABLE, ...GLACIER_WALKABLE, ...LUNAR_WALKABLE, ...MARROW_WALKABLE, ...MAGMA_WALKABLE, ...OASIS_WALKABLE, ...FELLS_WALKABLE, ...RANGES_WALKABLE, ...FLOES_WALKABLE, ...KARST_WALKABLE, ...WARDS_WALKABLE, ...HOMEWORLD_WALKABLE]); // 721: great mushroom caps; 723: the Thornglass Caldera (far-domains.ts) // 631: canopy trees (canopyTrunk is blocked) // 629: the second palette // 617: fog moors; 625: the palette regions // release 573: forestFloor..lakeIce; 579: the moon; 583: basalt; 591: pillar lands
 
 // ---------------------------------------------------------------- noise
 // Perf pack (worldgen WG-09): a lattice value is hashSeed(`${key}:${ix}:${iy}`), and a section needs about 70k of them, each
@@ -186,7 +189,7 @@ export const REGIONS = { heartland: 12, fadeIn: 4, cell: 9, jitter: .8, weightSp
     alien: { alien: .3, ocean: -.2 }, swamp: { wet: .11, ocean: -.2, desert: -.3 }, lakes: { lake: .2, ocean: -.15 }, dream: { ocean: -.2, mountain: -.2 },
     ashfields: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 }, glasslands: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 },
     emberlands: { ocean: -.25, mountain: -.25, desert: -.3, alien: -.3, wet: -.3, lake: -.2 },
-    forest: { ocean: -.15, desert: -.35, alien: -.3, wet: -.12, mountain: -.1, lake: -.05 }, lunar: { ocean: -.3, wet: -.4, lake: -.3, desert: -.25, mountain: -.15, alien: -.15 }, /* 579 */ pillars: { ocean: -.3, wet: -.4, lake: -.3, desert: -.15, mountain: -.2, alien: -.2 }, /* 591 */ fog: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15, lake: -.1 }, /* 617 */ jungle: { ocean: -.2, desert: -.4, alien: -.25, mountain: -.15, wet: .04 }, biomech: { ocean: -.3, wet: -.35, lake: -.3, desert: -.2, alien: -.2, mountain: -.2 }, salt: { ocean: -.18, desert: -.1, alien: -.3, mountain: -.25, lake: -.1 }, crystal: { ocean: -.3, wet: -.35, lake: -.25, desert: -.25, alien: -.1, mountain: -.15 }, fungal: { ocean: -.25, desert: -.4, alien: -.15, mountain: -.2, wet: -.05 }, /* 625 */ petrified: { ocean: -.25, wet: -.3, lake: -.2, desert: -.15, alien: -.25, mountain: -.15 }, savanna: { ocean: -.25, wet: -.3, desert: -.05, alien: -.3, mountain: -.25 }, reef: { ocean: -.1, desert: -.3, alien: -.2, mountain: -.3, lake: .05 }, amber: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15 }, obsidian: { ocean: -.3, wet: -.4, lake: -.3, desert: -.2, alien: -.15, mountain: -.1 }, /* 629 */ volcanic: { ocean: -.3, wet: -.45, lake: -.35, desert: -.2, alien: -.2, mountain: .05 }, /* 583 */ frost: { desert: -.4, wet: -.3, alien: -.3, ocean: -.1, lake: .05 }, terraces: { ocean: -.3, wet: -.4, lake: -.3, desert: -.3, alien: -.25, mountain: -.2 } /* version 21 */, reckoning: { ocean: -.3, wet: -.45, lake: -.35, desert: -.3, alien: -.3, mountain: -.3 } /* version 23 */, glacier: { ocean: -.3, wet: -.4, lake: -.25, desert: -.45, alien: -.3, mountain: -.06 } /* version 24: a few peaks stand through the ice */, regolith: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.3, mountain: -.3 }, marrow: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.4, mountain: -.3 } /* version 25: the waste lays its own relief */, magma: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 27: dry ground, its own cones */, oasis: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 28: the erg lays its own dunes and water */, fells: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 29: the fells lay their own relief, cloud and tarns */, ranges: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 30: the ranges lay their own ridges, passes and lakes */, floes: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 31: the frozen sea lays its own plates, leads and bergs */, karst: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 }, wards: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 32: the karst jungle lays its own towers, rivers and cenotes */ }, // release 573 (version 5)
+    forest: { ocean: -.15, desert: -.35, alien: -.3, wet: -.12, mountain: -.1, lake: -.05 }, lunar: { ocean: -.3, wet: -.4, lake: -.3, desert: -.25, mountain: -.15, alien: -.15 }, /* 579 */ pillars: { ocean: -.3, wet: -.4, lake: -.3, desert: -.15, mountain: -.2, alien: -.2 }, /* 591 */ fog: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15, lake: -.1 }, /* 617 */ jungle: { ocean: -.2, desert: -.4, alien: -.25, mountain: -.15, wet: .04 }, biomech: { ocean: -.3, wet: -.35, lake: -.3, desert: -.2, alien: -.2, mountain: -.2 }, salt: { ocean: -.18, desert: -.1, alien: -.3, mountain: -.25, lake: -.1 }, crystal: { ocean: -.3, wet: -.35, lake: -.25, desert: -.25, alien: -.1, mountain: -.15 }, fungal: { ocean: -.25, desert: -.4, alien: -.15, mountain: -.2, wet: -.05 }, /* 625 */ petrified: { ocean: -.25, wet: -.3, lake: -.2, desert: -.15, alien: -.25, mountain: -.15 }, savanna: { ocean: -.25, wet: -.3, desert: -.05, alien: -.3, mountain: -.25 }, reef: { ocean: -.1, desert: -.3, alien: -.2, mountain: -.3, lake: .05 }, amber: { ocean: -.2, desert: -.35, alien: -.3, mountain: -.15 }, obsidian: { ocean: -.3, wet: -.4, lake: -.3, desert: -.2, alien: -.15, mountain: -.1 }, /* 629 */ volcanic: { ocean: -.3, wet: -.45, lake: -.35, desert: -.2, alien: -.2, mountain: .05 }, /* 583 */ frost: { desert: -.4, wet: -.3, alien: -.3, ocean: -.1, lake: .05 }, terraces: { ocean: -.3, wet: -.4, lake: -.3, desert: -.3, alien: -.25, mountain: -.2 } /* version 21 */, reckoning: { ocean: -.3, wet: -.45, lake: -.35, desert: -.3, alien: -.3, mountain: -.3 } /* version 23 */, glacier: { ocean: -.3, wet: -.4, lake: -.25, desert: -.45, alien: -.3, mountain: -.06 } /* version 24: a few peaks stand through the ice */, regolith: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.3, mountain: -.3 }, marrow: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.4, mountain: -.3 } /* version 25: the waste lays its own relief */, magma: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 27: dry ground, its own cones */, oasis: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.3 } /* version 28: the erg lays its own dunes and water */, fells: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 29: the fells lay their own relief, cloud and tarns */, ranges: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 30: the ranges lay their own ridges, passes and lakes */, floes: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 } /* version 31: the frozen sea lays its own plates, leads and bergs */, karst: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 }, wards: { ocean: -.3, wet: -.45, lake: -.35, desert: -.45, alien: -.35, mountain: -.35 }, homeworld: { ocean: -.5, wet: -.5, lake: -.45, desert: -.5, alien: -.45, mountain: -.45 } /* version 35: the Machine Homeworld lays its own ground */ /* version 32: the karst jungle lays its own towers, rivers and cenotes */ }, // release 573 (version 5)
   plains: { ashfields: "ash", glasslands: "glass", emberlands: "ember" } };
 const REGION_TOTAL = REGIONS.types.reduce((n, [, w]) => n + w, 0), siteCache = new Map();
 function regionSite(seed, cx, cy) {
@@ -417,7 +420,10 @@ export function regionAt(seed, sx, sy, version = 4) {
   if (version >= 34) type = v34RegionType(seed, best.id, type); // the Lantern Wards
   if (version >= 15) { const civ = farCivAt(seed, sx, sy); if (civ && version >= civ.landSince) type = civ.land; } // release 716: a civilisation's country is its own land (717: from its own version)
   const ring = Math.hypot(sx, sy), fade = Math.max(0, Math.min(1, (ring - REGIONS.heartland) / REGIONS.fadeIn)); // the heartland round Ember Refuge keeps the old mix
-  return { id: best.id, type: fade > 0 ? type : "wild", hold: Math.min(1, (second - bd) / REGIONS.blend) * fade, gap: fade > 0 ? second - bd : Infinity };
+  let hold = Math.min(1, (second - bd) / REGIONS.blend) * fade;
+  let id = best.id;
+  if (version >= MACHINE_HOMEWORLD.version) { const inset = MACHINE_HOMEWORLD.place.radius - homeworldDistance(seed, sx, sy); if (inset >= 0) { type = MACHINE_HOMEWORLD.id; id = MACHINE_HOMEWORLD.id; hold = Math.max(hold, Math.min(1, inset / 2)); } } // version 35: the Machine Homeworld is one land of its own (one id, one name), held firm away from its rim
+  return { id, type: fade > 0 ? type : "wild", hold, gap: fade > 0 ? second - bd : Infinity };
 }
 // The region of a whole section (sampled at its centre).
 export const sectionRegion = (seed, rx, ry, version = 4) => regionAt(seed, rx + .5, ry + .5, version);
@@ -430,11 +436,12 @@ export const REGION_NAMES = {
     mountains: ["Peaks", "Spine", "Heights", "Teeth", "Range"], desert: ["Waste", "Dunes", "Barrens", "Sands", "Erg"], alien: ["Garden", "Bloom", "Lattice", "Strangeland", "Reef"],
     swamp: ["Fen", "Mire", "Bog", "Sump", "Marsh"], lakes: ["Meres", "Lakes", "Tarns", "Waters"], isles: ["Isles", "Archipelago", "Scatter", "Keys"],
     dream: ["Sleep", "Reverie", "Dreaming", "Slumber"], ashfields: ["Ashfields", "Cinderplain", "Greys"], glasslands: ["Glasslands", "Shards", "Mirrorfields"],
-    emberlands: ["Emberlands", "Kilnlands", "Smoulder"], lunar: ["Mare", "Moonfields", "Craters", "Highlands", "Dust"], volcanic: ["Firelands", "Caldera", "Cinders", "Furnace", "Burning Lands"], fog: ["Moor", "Mists", "Fogs", "Greyfells", "Murk", "Hollows"], jungle: ["Jungle", "Canopy", "Green Deep", "Vines", "Rainwood"], biomech: ["Carapace", "Ossuary", "Engine", "Ribwork", "Husk"], salt: ["Saltings", "Brines", "Salt Pans", "Salt Marsh", "Flats"], crystal: ["Prisms", "Facets", "Geodes", "Crystal Fields", "Lattice Fields"], fungal: ["Sporewood", "Caps", "Mycelium", "Gills", "Rotwood"], petrified: ["Stonewood", "Petrified Wood", "Grey Grove", "Fossil Wood"], savanna: ["Savanna", "Grasslands", "Veldt", "Long Grass", "Plains"], reef: ["Reef", "Coral Flats", "Shoals", "Tidelands"], amber: ["Amberwood", "Autumn Wood", "Leaffall", "Russet Wood"], obsidian: ["Obsidian", "Black Glass", "Mirrors", "Quicksilver Fields"], pillars: ["Pillars", "Mesas", "Tablelands", "Hoodoos", "Stone Forest", "Tepuis"], forest: ["Wood", "Weald", "Forest", "Pines", "Greenwood"], frost: ["Frost", "Snows", "Rime", "Icefields", "Tundra"], terraces: ["Springs", "Terraces", "Basins", "Steps", "Wells", "Sinters"], reckoning: ["Reckoning", "Sieve", "Recursion", "Proof", "Tessellation", "Rulework"], glacier: ["Glacier", "Icefall", "Ice Sheet", "Icecap", "Rimefield", "Crevasses"], regolith: ["Crater Field", "Regolith Waste", "Craterlands", "Ejecta Plain", "Rilles", "Far Highlands", "Mare"], marrow: ["Marrowworks", "Engine", "Ribcage", "Spinefield", "Boneworks", "Sumps", "Vertebrae"], magma: ["Magma Rivers", "Lavaflows", "Cinder Cones", "Fumaroles", "Scoria", "Slagfields", "Burning Rivers"], oasis: ["Erg", "Oases", "Wadis", "Reedwater", "Palm Wells", "Sand Sea", "Mirage Wells"], fells: ["Fells", "Cloudfells", "Tors", "Uplands", "High Moor", "Edges", "Cloudtops"], ranges: ["Range", "Sierra", "Massif", "Divide", "Crests", "Horns", "Cordillera"], floes: ["Floes", "Pack", "Icefield", "Frozen Sea", "Leads", "Rime Sea", "Ice Shelf"], karst: ["Karst", "Tower Jungle", "Cenotes", "Green Spires", "Rainwood", "Sinkholes", "Limestone Deep"], wards: ["Wards", "Spires", "Lanterns", "Steeples", "Arcades", "Quarters", "Belfries"] },
+    emberlands: ["Emberlands", "Kilnlands", "Smoulder"], lunar: ["Mare", "Moonfields", "Craters", "Highlands", "Dust"], volcanic: ["Firelands", "Caldera", "Cinders", "Furnace", "Burning Lands"], fog: ["Moor", "Mists", "Fogs", "Greyfells", "Murk", "Hollows"], jungle: ["Jungle", "Canopy", "Green Deep", "Vines", "Rainwood"], biomech: ["Carapace", "Ossuary", "Engine", "Ribwork", "Husk"], salt: ["Saltings", "Brines", "Salt Pans", "Salt Marsh", "Flats"], crystal: ["Prisms", "Facets", "Geodes", "Crystal Fields", "Lattice Fields"], fungal: ["Sporewood", "Caps", "Mycelium", "Gills", "Rotwood"], petrified: ["Stonewood", "Petrified Wood", "Grey Grove", "Fossil Wood"], savanna: ["Savanna", "Grasslands", "Veldt", "Long Grass", "Plains"], reef: ["Reef", "Coral Flats", "Shoals", "Tidelands"], amber: ["Amberwood", "Autumn Wood", "Leaffall", "Russet Wood"], obsidian: ["Obsidian", "Black Glass", "Mirrors", "Quicksilver Fields"], pillars: ["Pillars", "Mesas", "Tablelands", "Hoodoos", "Stone Forest", "Tepuis"], forest: ["Wood", "Weald", "Forest", "Pines", "Greenwood"], frost: ["Frost", "Snows", "Rime", "Icefields", "Tundra"], terraces: ["Springs", "Terraces", "Basins", "Steps", "Wells", "Sinters"], reckoning: ["Reckoning", "Sieve", "Recursion", "Proof", "Tessellation", "Rulework"], glacier: ["Glacier", "Icefall", "Ice Sheet", "Icecap", "Rimefield", "Crevasses"], regolith: ["Crater Field", "Regolith Waste", "Craterlands", "Ejecta Plain", "Rilles", "Far Highlands", "Mare"], marrow: ["Marrowworks", "Engine", "Ribcage", "Spinefield", "Boneworks", "Sumps", "Vertebrae"], magma: ["Magma Rivers", "Lavaflows", "Cinder Cones", "Fumaroles", "Scoria", "Slagfields", "Burning Rivers"], oasis: ["Erg", "Oases", "Wadis", "Reedwater", "Palm Wells", "Sand Sea", "Mirage Wells"], fells: ["Fells", "Cloudfells", "Tors", "Uplands", "High Moor", "Edges", "Cloudtops"], ranges: ["Range", "Sierra", "Massif", "Divide", "Crests", "Horns", "Cordillera"], floes: ["Floes", "Pack", "Icefield", "Frozen Sea", "Leads", "Rime Sea", "Ice Shelf"], karst: ["Karst", "Tower Jungle", "Cenotes", "Green Spires", "Rainwood", "Sinkholes", "Limestone Deep"], wards: ["Wards", "Spires", "Lanterns", "Steeples", "Arcades", "Quarters", "Belfries"], homeworld: ["Calcine"] },
   // version 25: a lunar waste whose noun is "Mare" is named as a sea of the moon: "Mare" and one of these (no "the")
   maria: ["Silentium", "Cinerum", "Vigiliae", "Umbrarum", "Pallidum", "Ferri", "Lucernae", "Obliviae", "Tacitum", "Algoris", "Longinquum", "Desertorum"],
 };
 export function regionName(seed, region) {
+  if (region.type === MACHINE_HOMEWORLD.id) return MACHINE_HOMEWORLD.name; // version 35: the Machine Homeworld has one name
   const h = hashSeed(`${seed}:region-name:v1:${region.id}`), N = REGION_NAMES, nouns = N.nouns[region.type] || N.nouns.wild;
   if (region.type === "regolith" && nouns[Math.floor(h / N.words.length) % nouns.length] === "Mare") return `Mare ${N.maria[Math.floor(h / 7) % N.maria.length]}`;
   return `the ${N.words[h % N.words.length]} ${nouns[Math.floor(h / N.words.length) % nouns.length]}`;
@@ -459,6 +466,12 @@ function regionTile(seed, gx, gy, version = 4) {
   r = regionTileKept(seed, gx, gy, version); if (m.size >= 30000) m.clear(); m.set(k, r); return r;
 }
 function regionTileKept(seed, gx, gy, version = 4) {
+  if (version >= 35) { // version 35: the version 34 tile, unless it lies in the Machine Homeworld (by the middle of its 4x4 block)
+    const key = `${seed}:35:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
+    const b = regionTile(seed, gx, gy, 34), inset = MACHINE_HOMEWORLD.place.radius - homeworldDistance(seed, ((gx >> 2) * 4 + 2) / 32, ((gy >> 2) * 4 + 2) / 32);
+    r = b.gap === Infinity || inset < 0 ? b : { ...b, type: MACHINE_HOMEWORLD.id, hold: Math.max(b.hold, Math.min(1, inset / 2)) };
+    keepLean(key, r); return r;
+  }
   if (version >= 34) { // version 34: the version 33 tile, rolled once more (outside the heartland) for the Lantern Wards
     const key = `${seed}:34:${gx >> 2}:${gy >> 2}`; let r = leanCache.get(key); if (r) return r;
     const b = regionTile(seed, gx, gy, 33); r = b.gap === Infinity ? b : { ...b, type: v34RegionType(seed, b.id, b.type) };
@@ -543,6 +556,7 @@ function seaLevel(seed, gx, gy, version) {
 export function biomeFor(seed, rx, ry, version = LANDSCAPE_VERSION) {
   if (Math.abs(rx) + Math.abs(ry) <= 1) return null;
   const gx = rx * 32 + 16, gy = ry * 32 + 16;
+  if (version >= MACHINE_HOMEWORLD.version && homeworldDistance(seed, rx + .5, ry + .5) < MACHINE_HOMEWORLD.place.radius) return null; // version 35: the Machine Homeworld is one land (no sea, range, overland castle or desert in it)
   if (version >= 2) {
     const { o, open } = seaLevel(seed, gx, gy, version);
     if (o > T.ocean + WATERBODIES.deep) return "sea";
@@ -735,6 +749,9 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
       touched++;
     }
   }
+  // version 35: the Machine Homeworld first, before the plains colour and every older region's pass (each reads its own pinned region
+  // map, which knows nothing of it; each skips ground already laid)
+  if (version >= 35 && !full) touched += applyHomeworld(map, seed, rx, ry, mask, hamlet, walls);
   if (version >= 4) { // release 569: a plains region keeps one ground colour where no landscape lies
     const plain = REGIONS.plains[sectionRegion(seed, rx, ry).type];
     if (plain) { for (const t of map.tiles) if (!t.landscape && !t.structure && !t.buildingId && (t.kind === "ash" || t.kind === "glass" || t.kind === "ember")) t.kind = plain; map.dominant = plain; }
@@ -780,6 +797,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   if (biome === "mountains") map.weather = "snow";
   else if (map.firelands) map.weather = "embers"; // release 583
   else if (map.fogMoor) map.weather = "fog"; // release 617
+  else if (map.homeworld) map.weather = MACHINE_HOMEWORLD.weather; // version 35: silver motes in a faint red haze
   if (version >= 5) for (const t of map.tiles) if (t.landscape === "mountains" && (t.kind === "alpineGrass" || t.kind === "mountainRock") && regionTile(seed, rx * 32 + t.x, ry * 32 + t.y, 5).type === "frost") t.kind = "snowRock"; // release 573: frost mountains are snowbound
   if (map.glacier) for (const t of map.tiles) if (t.landscape === "mountains" && (t.kind === "alpineGrass" || t.kind === "mountainRock") && regionTile(seed, rx * 32 + t.x, ry * 32 + t.y, 24).type === "glacier") t.kind = "snowRock"; // version 24: the peaks through the ice are snowbound
   if (map.pillarlands) buildMesas(map, seed, rx, ry); // release 591: last, so nothing after it ramps or lowers them
@@ -2414,6 +2432,135 @@ function applyWards(map, seed, rx, ry, held, hamlet, walls = false) {
   if (laid.length) map.cityTowers = laid.length; if (bridges) map.cityBridges = bridges;
   return touched;
 }
+// The Machine Homeworld (landscape version 35; Tim 2026-12-10, phase 1 of the Machine Queen's city; machine-homeworld.ts holds its
+// tables and its place). Bare ground inside it is laid as porcelain plates (`porcelainPlate`), seamed by a network of red sinew veins
+// (`sinewVein`), with patches of silver plating (`silverPlate`) and sensor moss (`sensorMoss`); the lanes and the plaza are smooth
+// courts (`porcelainCourt`). On a lattice of `cell`-tile plots (whole plots in a section, so no form crosses a section edge) each plot
+// is, by hash, a dome, a bishop-cleft dome, a spire, a stepped hall, a grove of biomechanical plants, or open floor; a 2x2 great plot
+// (`great`) holds one great dome or bishop dome. A form is a blocked round footprint (its kind, FORM_KIND, `mhPart`) raised `dais`
+// levels on stepped porcelain terraces one tile a step (`porcelainTerrace`, walked both ways), its anchor tile (the form's last
+// tile in row order, footprint or dais) carrying the shape the views draw (`mhForm`, `mhCx`, `mhCy` its middle in tiles, `mhR`,
+// `mhH`, `mhLv` its base level, `mhSeed`). Each form is laid only where it cuts no open ground off (floeParts), else left out. The
+// plants are single blocked tiles with every neighbour open and level, checked the same way. An outer-ring section beside the capital
+// raises the Seam Wall (`sutureWall`, blocked, `wall.levels` high) `wall.depth` tiles deep along that edge, a shut portal (`suturePortal`)
+// where its lane meets it, and skyline anchors (`mhSky`) every `wall.every` tiles that the views crown with the capital's towers.
+// Returns the tiles laid.
+function applyHomeworld(map, seed, rx, ry, held, hamlet, walls = false) {
+  const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
+  const K = MACHINE_HOMEWORLD, T = map.tiles, ours = new Uint8Array(1024), mine = []; let touched = 0;
+  const F = K.floor, gk = `${seed}:mh:v35`;
+  for (const t of T) {
+    if (t.structure || t.buildingId || t.blocked || t.landscape || !BARE_GROUND.has(t.kind)) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y; if (regionTile(seed, gx, gy, 35).type !== K.id) continue;
+    const i = idx(t.x, t.y); let kind = "porcelainPlate";
+    if (mask[i]) kind = "porcelainCourt";
+    else if (Math.abs(valueNoise(`${gk}:vein`, gx / F.vein.scale, gy / F.vein.scale) - .5) < F.vein.width) kind = "sinewVein";
+    else if (valueNoise(`${gk}:silver`, gx / F.silver.scale, gy / F.silver.scale) > F.silver.above) kind = "silverPlate";
+    else if (valueNoise(`${gk}:moss`, gx / F.moss.scale, gy / F.moss.scale) > F.moss.above) kind = "sensorMoss";
+    Object.assign(t, { kind, landscape: K.id, elev: 0, detail: terraceDetail(gx, gy) }); touched++; ours[i] = 1;
+    if (!mask[i]) mine.push(t);
+  }
+  if (!touched) return 0;
+  const zone = homeworldZone(seed, rx, ry), record = homeworldRecord(seed, rx, ry);
+  map.homeworld = { ...record, forms: 0, plants: 0, wall: null };
+  for (const t of T) { const i = idx(t.x, t.y); if (held[i] && !mask[i] && t.landscape === K.id) held[i] = 0; } // so the passes after (ensureClimbable) keep its heights too
+  const h = (k) => hashSeed(`${gk}:${rx}:${ry}:${k}`), u = (k) => (h(k) % 100003) / 100003, pick = (k, [a, b]) => a + u(k) * (b - a);
+  const order = (key) => (p, q) => (h(`${key}${p.x},${p.y}`) % 9973) - (h(`${key}${q.x},${q.y}`) % 9973);
+  // the Seam Wall: along every side that faces the capital (and round a corner that touches it), whatever was laid there
+  const sides = wallSides(seed, rx, ry);
+  if (sides && !hamlet) {
+    const W = K.wall, D = W.depth, e = map.exits || {}, wall = new Uint8Array(1024), portal = new Uint8Array(1024);
+    const strip = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) wall[idx(x, y)] = 1; };
+    if (sides.north) strip(0, 0, 31, D - 1); if (sides.south) strip(0, 32 - D, 31, 31); if (sides.west) strip(0, 0, D - 1, 31); if (sides.east) strip(32 - D, 0, 31, 31);
+    const C = sides.corners; if (C.nw) strip(0, 0, D - 1, D - 1); if (C.ne) strip(32 - D, 0, 31, D - 1); if (C.sw) strip(0, 32 - D, D - 1, 31); if (C.se) strip(32 - D, 32 - D, 31, 31);
+    // the shut portal: the lane's three tiles (its middle and one either side) through the wall's depth
+    const gate = (side, lane) => { if (!Number.isFinite(lane)) return; for (let d = -1; d <= 1; d++) for (let k = 0; k < D; k++) { const p = side === "north" ? [lane + d, k] : side === "south" ? [lane + d, 31 - k] : side === "west" ? [k, lane + d] : [31 - k, lane + d]; if (inGrid(p[0], p[1])) portal[idx(p[0], p[1])] = 1; } };
+    for (const s of ["north", "south", "west", "east"]) if (sides[s]) gate(s, e[s]);
+    let laid = 0, sky = 0;
+    for (let i = 0; i < 1024; i++) { if (!wall[i]) continue; const t = T[i]; if (t.structure || t.buildingId) continue;
+      Object.assign(t, { kind: portal[i] ? "suturePortal" : "sutureWall", blocked: true, landscape: K.id, elev: W.levels, mhPart: "wall", detail: terraceDetail(rx * 32 + t.x, ry * 32 + t.y) }); laid++; held[i] = 0; /* the passes after (ensureClimbable) keep its height */ if (!ours[i]) { ours[i] = 1; touched++; } }
+    // the capital's skyline behind the wall: an anchor every `every` tiles along each walled side's outer row (the views draw the towers)
+    const skyAt = (x, y, side, k) => { const t = T[idx(x, y)]; if (t.kind !== "sutureWall") return; const fk = `sky:${side}:${k}`;
+      t.mhSky = { side, form: W.skyline.forms[h(fk) % W.skyline.forms.length], r: +pick(`${fk}:r`, W.skyline.r).toFixed(2), h: +pick(`${fk}:h`, W.skyline.h).toFixed(2), seed: h(`${fk}:seed`) % 9973 }; sky++; };
+    for (const s of ["north", "south", "west", "east"]) if (sides[s]) for (let k = 2; k < 32; k += W.every) { const p = s === "north" ? [k, 0] : s === "south" ? [k, 31] : s === "west" ? [0, k] : [31, k]; skyAt(p[0], p[1], s, k); }
+    const off = (o) => wall[idx(Math.round(o.x), Math.round(o.y))] && T[idx(Math.round(o.x), Math.round(o.y))].mhPart === "wall";
+    const before = (map.objects || []).length + (map.enemySpawns || []).length;
+    map.objects = (map.objects || []).filter((o) => !(Number.isFinite(o?.x) && off(o))); map.enemySpawns = (map.enemySpawns || []).filter((o) => !(Number.isFinite(o?.x) && off(o)));
+    map.homeworld.wall = { north: sides.north, south: sides.south, west: sides.west, east: sides.east, corners: { ...C }, tiles: laid, skyline: sky, cleared: before - map.objects.length - map.enemySpawns.length };
+  }
+  // the old ground's ruins and section borders, recast as smooth porcelain blocks (still blocked, at their own height); a hamlet's
+  // section keeps its own (its square is laid over ruin ground)
+  if (!hamlet) for (const t of T) { if (!t.blocked || t.landscape || t.structure || t.buildingId || t.environment || !(t.kind === "blocked" || BARE_GROUND.has(t.kind))) continue;
+    if (regionTile(seed, rx * 32 + t.x, ry * 32 + t.y, 35).type !== K.id) continue;
+    Object.assign(t, { kind: "porcelainBlock", landscape: K.id }); map.homeworld.blocks = (map.homeworld.blocks || 0) + 1; const i = idx(t.x, t.y); if (!ours[i]) { ours[i] = 1; touched++; } }
+  if (hamlet || !mine.length) return touched; // a hamlet keeps its own ground
+  // the forms: on the plot lattice, each whole, on open level ground of its own, never cutting ground off
+  const busy = new Set((map.objects || []).filter((o) => !DECOR.has(o.kind)).concat(map.enemySpawns || []).map((o) => idx(Math.round(o.x), Math.round(o.y))));
+  const castle = castleQuarterMay(seed, rx, ry), kept = new Uint8Array(1024); // a castle corner is kept clear, as applyWards
+  if (castle) { for (let y = castle.y0 - 1; y <= castle.y1 + 1; y++) for (let x = castle.x0 - 1; x <= castle.x1 + 1; x++) if (inGrid(x, y)) kept[idx(x, y)] = 1;
+    for (const i of castle.way) { const x = i % 32, y = (i - x) / 32; for (const [dx, dy] of [[0, 0], ...N8]) if (inGrid(x + dx, y + dy)) kept[idx(x + dx, y + dy)] = 1; } }
+  const free = (i) => ours[i] && !mask[i] && !kept[i] && !busy.has(i) && !T[i].blocked && !(T[i].elev || 0) && !T[i].slope && !T[i].mhPart;
+  const CS = K.cell, plots = [], groves = [], dreaming = dreamsHere(seed, rx, ry, DREAM_VERSION, K.version);
+  if (!dreaming) for (let py = 0; py < 32 / CS; py++) for (let px = 0; px < 32 / CS; px++) {
+    const cx = Math.floor(rx * 32 / CS) + px, cy = Math.floor(ry * 32 / CS) + py, sx = cx >> 1, sy = cy >> 1, pk = `${gk}:plot:${cx}:${cy}`;
+    const great = (hashSeed(`${gk}:great:${sx}:${sy}`) % 1000) / 1000 < K.great;
+    if (great) { if ((cx & 1) || (cy & 1)) continue; plots.push({ type: (hashSeed(`${gk}:great-kind:${sx}:${sy}`) & 1) ? "bishop" : "dome", great: true, x0: px * CS, y0: py * CS, size: CS * 2, key: `${gk}:great:${sx}:${sy}` }); continue; }
+    let r = (hashSeed(pk) % 10007) / 10007, type = "open"; for (const [k, w] of Object.entries(K.roles)) { if (r < w) { type = k; break; } r -= w; }
+    if (type === "grove") groves.push({ x0: px * CS, y0: py * CS, size: CS }); else if (type !== "open") plots.push({ type, great: false, x0: px * CS, y0: py * CS, size: CS, key: pk });
+  }
+  const occupied = new Uint8Array(1024), forms = []; let tries = 0;
+  for (let q = 0; q < plots.length; q++) { const p = plots[q]; if (tries >= K.repairs) break; const before = forms.length;
+    const S = K.forms[p.great ? "great" : p.type], fu = (k) => (hashSeed(`${p.key}:${k}`) % 100003) / 100003, r = +(S.r[0] + fu("r") * (S.r[1] - S.r[0])).toFixed(2), H = +(S.h[0] + fu("h") * (S.h[1] - S.h[0])).toFixed(2);
+    const n = fu("dais") < S.daisChance ? S.dais[0] + Math.floor(fu("steps") * (S.dais[1] - S.dais[0] + 1)) : 0, reach = r + n + K.gap;
+    // its middle: the plot's middle jittered, then (where protected ground or a creature is in the way) the plot's other places in a hashed order
+    const mid = p.x0 + p.size / 2, mjd = p.y0 + p.size / 2, spots = [[+(mid + (fu("jx") * 2 - 1) * K.jitter).toFixed(2), +(mjd + (fu("jy") * 2 - 1) * K.jitter).toFixed(2)]]; // to the hundredth, as the anchor records it
+    const span = p.great ? 4 : 2; for (let oy = -span; oy <= span; oy++) for (let ox = -span; ox <= span; ox++) if (ox || oy) spots.push([mid + ox, mjd + oy]);
+    const rest = spots.slice(1).sort((a, b) => (hashSeed(`${p.key}:spot:${a}`) % 9973) - (hashSeed(`${p.key}:spot:${b}`) % 9973));
+    for (const [fx, fy] of [spots[0], ...rest]) {
+      const x0 = Math.floor(fx - reach), x1 = Math.ceil(fx + reach), y0 = Math.floor(fy - reach), y1 = Math.ceil(fy + reach);
+      if (x0 < 1 || y0 < 1 || x1 > 30 || y1 > 30) continue;
+      const tiles = []; let ok = true;
+      for (let y = y0; y <= y1 && ok; y++) for (let x = x0; x <= x1 && ok; x++) { const d = Math.hypot(x + .5 - fx, y + .5 - fy); if (d > reach) continue; const i = idx(x, y);
+        if (occupied[i]) { ok = false; break; } if (d > r + n) continue; if (!free(i)) { ok = false; break; } tiles.push([i, d]); }
+      if (!ok || tiles.filter(([, d]) => d <= r).length < 2) continue;
+      tries++;
+      const firm = tiles.map(([i]) => [T[i].kind, T[i].elev || 0]), pre = floeParts(map, walls), foot = [];
+      for (const [i, d] of tiles) { const t = T[i];
+        if (d <= r) { Object.assign(t, { kind: FORM_KIND[p.type], blocked: true, elev: n, mhPart: "form" }); foot.push(i); }
+        else Object.assign(t, { kind: "porcelainTerrace", elev: Math.max(0, Math.min(n, Math.ceil(r + n - d))), mhPart: "dais" }); }
+      if (homeworldSplits(pre, floeParts(map, walls)) >= 0) { tiles.forEach(([i], k) => { const t = T[i]; t.kind = firm[k][0]; t.elev = firm[k][1]; t.blocked = false; delete t.mhPart; }); break; }
+      for (const [i, d] of tiles) if (d <= reach) occupied[i] = 1;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inGrid(x, y) && Math.hypot(x + .5 - fx, y + .5 - fy) <= reach) occupied[idx(x, y)] = 1;
+      // the anchor: the form's last tile in row order (its dais's, or its footprint's): Standard View draws the form there, after every
+      // tile it stands over or behind
+      const last = Math.max(...tiles.map(([i]) => i));
+      Object.assign(T[last], { mhForm: p.great ? (p.type === "bishop" ? "greatBishop" : "greatDome") : p.type, mhCx: +fx.toFixed(2), mhCy: +fy.toFixed(2), mhR: +r.toFixed(2), mhH: +H.toFixed(2), mhLv: n, mhSeed: hashSeed(`${p.key}:look`) % 9973 });
+      forms.push(p.type); break; }
+    // a great plot with no room for its great form holds four ordinary plots instead (their roles by their own hash, never a grove)
+    if (p.great && forms.length === before) for (let k = 0; k < 4; k++) { const sx0 = p.x0 + (k & 1) * CS, sy0 = p.y0 + (k >> 1) * CS, pk = `${p.key}:part:${k}`;
+      const roles = Object.entries(K.roles).filter(([w]) => w !== "grove" && w !== "open"), sum = roles.reduce((a, [, w]) => a + w, 0); let r = (hashSeed(pk) % 10007) / 10007 * sum, type = roles[0][0];
+      for (const [w, v] of roles) { if (r < v) { type = w; break; } r -= v; } plots.push({ type, great: false, x0: sx0, y0: sy0, size: CS, key: pk }); }
+  }
+  // the plants: single tiles, every neighbour open and level, denser in the groves; laid as a whole, then one by one if that cuts anything off
+  const FL = K.flora, inGrove = (t) => groves.some((g) => t.x >= g.x0 && t.x < g.x0 + g.size && t.y >= g.y0 && t.y < g.y0 + g.size);
+  const open8 = (t) => t.x > 1 && t.y > 1 && t.x < 30 && t.y < 30 && N8.every(([dx, dy]) => { const q = T[idx(t.x + dx, t.y + dy)]; return !q.blocked && !LETHAL_KINDS.has(q.kind) && !(q.elev || 0) && !q.slope && !q.mhPart && !q.structure && !q.buildingId; });
+  const want = [];
+  if (!dreaming) for (const t of mine) { const i = idx(t.x, t.y); if (!free(i) || occupied[i]) continue; const v = (hashSeed(`${gk}:plant:${rx * 32 + t.x}:${ry * 32 + t.y}`) % 10007) / 10007; if (v < (inGrove(t) ? FL.density : FL.scatter)) want.push([t, v]); }
+  want.sort((a, b) => a[1] - b[1] || a[0].y - b[0].y || a[0].x - b[0].x);
+  const plants = [], taken = new Uint8Array(1024);
+  for (const [t, v] of want) { if (plants.length >= FL.max) break; if (!open8(t) || N8.some(([dx, dy]) => taken[idx(t.x + dx, t.y + dy)])) continue;
+    let w = (v * 9973) % 1, kind = FL.kinds[0][0]; for (const [k, p] of FL.kinds) { if (w < p) { kind = k; break; } w -= p; }
+    plants.push([t, kind]); taken[idx(t.x, t.y)] = 1; }
+  if (plants.length) { const pre = floeParts(map, walls), firm = plants.map(([t]) => t.kind), set = ([t, k]) => { t.kind = k; t.blocked = true; t.mhPlant = true; }, unset = ([t], j) => { t.kind = firm[j]; t.blocked = false; delete t.mhPlant; };
+    plants.forEach(set);
+    if (homeworldSplits(pre, floeParts(map, walls)) >= 0) { plants.forEach(unset); plants.forEach((p, j) => { set(p); if (homeworldSplits(pre, floeParts(map, walls)) >= 0) unset(p, j); }); } }
+  // no tree or rock on the porcelain: its own plants grow here
+  map.objects = (map.objects || []).filter((o) => { if (!DECOR.has(o.kind)) return true; const t = T[idx(Math.round(o.x), Math.round(o.y))]; return t?.landscape !== K.id; });
+  map.homeworld.forms = forms.length; map.homeworld.plants = T.filter((t) => t.mhPlant).length; map.homeworld.zone = zone || "fringe";
+  return touched;
+}
+// (applyHomeworld) The parts that a change split: a part of `base` whose tiles now lie in more than one part of `now` (its number), else -1. Pure.
+function homeworldSplits(base, now) { const first = new Int16Array(1024).fill(-1); for (let i = 0; i < 1024; i++) { const a = base[i], b = now[i]; if (a < 0 || b < 0) continue; if (first[a] < 0) first[a] = b; else if (first[a] !== b) return a; } return -1; }
 // The Great Ranges (landscape version 30; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
 // vibrant"; his list: "great mountain ranges"). Bare ground in a great range is laid as long high ridges running along the region's bearing
 // (`rangeFlow`, 8 turns of a half turn), one every `ridge.period` tiles across it, swaying (`ridge.sway`). One world field (`rangesAt`, a
@@ -2987,6 +3134,60 @@ function sweep(map, width, height, start, reverse, walls = false) {
 }
 export const reachableFrom = (map, width, height, start, walls = false) => sweep(map, width, height, start, false, walls);
 export const canReturnTo = (map, width, height, start, walls = false) => sweep(map, width, height, start, true, walls);
+// ---------------------------------------------------------------- where a world find may stand (FIND_PLACE)
+// The one-a-world finds (drivers-whip.ts, plague-mines.ts, tool-nunchaku.ts, benders-gourd.ts, moonbeam-find.ts) and the tiered
+// finds (sky-hammer.ts layTierFinds) choose their tile once, when their section is first loaded, and keep it in the save. Before
+// FIND_PLACE.v 2 that choice could fall in a walled pocket nobody can walk into (an audit found 24 of 316 such finds over 30 seeds).
+// From v 2 (recorded on the find as `place`), a find stands only where findReach allows: ground walked to from a section edge or
+// the plaza and back, by the real movement rules (a climb of one level, any drop, thin walls). A find laid before v 2 keeps its
+// tile when that tile is reachable; one still waiting in a pocket is moved once, to the nearest reachable tile its own rule
+// allows (settleFindSpot), its old tile kept as `from`. Either way the find is marked `place: 2` and never moved again.
+export const FIND_PLACE = Object.freeze({ v: 2 });
+// 1 where a tile can be walked to from a walkable section-edge tile or the plaza (map.entry, else the middle) and back to one.
+export function findReach(map) {
+  const T = map?.tiles || [], w = Math.max(1, Number(map?.width) || Math.round(Math.sqrt(T.length)) || 32), h = Math.floor(T.length / w);
+  const starts = [], e = map?.entry, px = Math.round(Number.isFinite(e?.x) ? e.x : w / 2), py = Math.round(Number.isFinite(e?.y) ? e.y : h / 2);
+  for (let i = 0; i < w * h; i++) { const x = i % w, y = (i - x) / w; if ((x === 0 || y === 0 || x === w - 1 || y === h - 1 || (x === px && y === py)) && walkable(T[i])) starts.push(i); }
+  const flood = (reverse) => {
+    const seen = new Uint8Array(w * h), q = starts.slice(); for (const i of q) seen[i] = 1;
+    for (let k = 0; k < q.length; k++) {
+      const i = q[k], x = i % w, y = (i - x) / w;
+      for (const [dx, dy] of N4) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[j] || !walkable(T[j])) continue;
+        if (reverse ? !step(T[j], T[i]) : !step(T[i], T[j])) continue;
+        if (sideWalled(T[i], T[j], dx, dy)) continue;
+        seen[j] = 1; q.push(j);
+      }
+    }
+    return seen;
+  };
+  const go = flood(false), back = flood(true), out = new Uint8Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = go[i] && back[i] ? 1 : 0;
+  return out;
+}
+// A find's tile, chosen once: `open` the tiles its own rule allows (in map order) and `pick` the index its hash chose among them.
+// From FIND_PLACE.v 2 the hash's tile stands when it is reachable (so most finds stand where they always would have); otherwise
+// the same hash picks among the reachable ones. Null when none is reachable. `reach`: findReach(map), made once by the caller.
+export function reachableFindTile(map, open, pick, reach = findReach(map)) {
+  if (!open.length) return null;
+  const w = Math.max(1, Number(map?.width) || Math.round(Math.sqrt(map.tiles.length)) || 32), ok = (t) => !!reach[t.y * w + t.x], first = open[pick % open.length];
+  if (ok(first)) return first;
+  const fit = open.filter(ok); return fit.length ? fit[pick % fit.length] : null;
+}
+// A find laid before FIND_PLACE.v 2 (no `place`), on its section's load: a waiting one in a pocket moves, once, to the nearest
+// tile of `open` (its own rule's tiles) that is reachable (ties: the lower row, then the left); its old tile is kept as `from`.
+// Returns true when it moved. Always records `place`, so this runs once a find; a find already at v 2 is left exactly as it is.
+export function settleFindSpot(map, f, open) {
+  if (!f || f.place >= FIND_PLACE.v || !Number.isFinite(f.x) || !Number.isFinite(f.y)) return false;
+  if (f.state !== "waiting") { f.place = FIND_PLACE.v; return false; }
+  const T = map?.tiles || [], w = Math.max(1, Number(map?.width) || Math.round(Math.sqrt(T.length)) || 32), reach = findReach(map), at = Math.round(f.y) * w + Math.round(f.x);
+  f.place = FIND_PLACE.v; if (reach[at]) return false;
+  let best = null, bd = Infinity;
+  for (const t of open) { if (!reach[t.y * w + t.x]) continue; const d = Math.hypot(t.x - f.x, t.y - f.y); if (d < bd || (d === bd && (t.y < best.y || (t.y === best.y && t.x < best.x)))) { best = t; bd = d; } }
+  if (!best) return false;
+  f.from = { x: f.x, y: f.y }; f.x = best.x; f.y = best.y; return true;
+}
 export function trappedTiles(map, width, height, start, walls = false) {
   const go = reachableFrom(map, width, height, start, walls), back = canReturnTo(map, width, height, start, walls), out = [];
   for (let i = 0; i < go.length; i++) if (go[i] && !back[i]) out.push(map.tiles[i]);
@@ -3057,7 +3258,7 @@ export const COHERENCE = {
   rockGround: { alien: "alienMoss", desert: "sand", coast: "beach", lake: "shallows" }, // what a cleared rock becomes (mountains: by height)
   messages: { noCrossing: "No crossing here: the river or the canyon runs on over the edge, and this lane was never bridged." },
 };
-const designTile = (t) => !!t && !!(t.greatBuilding || t.courtyard || t.keep || t.keepPart || t.canopy || t.mushroom || t.causeway || t.karstTower || t.karstSpan /* version 33: a karst tower's steps and its bridges keep their heights */ || t.cityTower || t.citySpan /* version 34: a lantern tower's and its sky-bridges' too */ || t.structure === "buildingRoof" || t.landscape === "castle" || t.skyPlatform || t.kind === "skyBridge" || t.kind === "bridge" || t.kind === "logBridge" || t.volcanic);
+const designTile = (t) => !!t && !!(t.mhPart /* version 35: a Machine Homeworld form, its dais and the Seam Wall keep their shape */ || t.greatBuilding || t.courtyard || t.keep || t.keepPart || t.canopy || t.mushroom || t.causeway || t.karstTower || t.karstSpan /* version 33: a karst tower's steps and its bridges keep their heights */ || t.cityTower || t.citySpan /* version 34: a lantern tower's and its sky-bridges' too */ || t.structure === "buildingRoof" || t.landscape === "castle" || t.skyPlatform || t.kind === "skyBridge" || t.kind === "bridge" || t.kind === "logBridge" || t.volcanic);
 const footing = (t) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind);
 const edgeTile = (i) => { const x = i % 32, y = (i - x) / 32; return x === 0 || y === 0 || x === 31 || y === 31; };
 // The Wayfarer's step from a to b (dx, dy): climb one level (a jump), walk a slope, drop less than a lethal fall; thin walls stop it.
@@ -3518,7 +3719,7 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (diff === 1) return !!entity.jumping;
   return diff < 0; // dropping off a ledge: the game applies fall damage by height
 }
-export function isLandscapeKind(kind) { return WALKABLE_LANDSCAPE.has(kind) || [...DEEP_WATER, "arcWall", "clodPlain", "clodGreen", "clodYellow", "clodRed", "craterWall", "crag", "crystalSpire", "alienPool", "castleWall", "castleTower", "castleKeep", "lava", "iceSpire", "hoodoo", "moorStone", "canopyTrunk", "thornCrystal", "springVent", "ruleMonolith", "serac", "lunarBoulder", "craterMount", "lunarMonolith", "fallenMonolith", ...MARROW_BLOCKED, ...MAGMA_BLOCKED, ...OASIS_BLOCKED, ...FELLS_BLOCKED, ...RANGES_BLOCKED, ...FLOES_BLOCKED, ...KARST_BLOCKED, ...WARDS_BLOCKED, ...DOMAIN_BLOCKED, ...PALETTE_BLOCKERS].includes(kind); }
+export function isLandscapeKind(kind) { return WALKABLE_LANDSCAPE.has(kind) || [...DEEP_WATER, "arcWall", "clodPlain", "clodGreen", "clodYellow", "clodRed", "craterWall", "crag", "crystalSpire", "alienPool", "castleWall", "castleTower", "castleKeep", "lava", "iceSpire", "hoodoo", "moorStone", "canopyTrunk", "thornCrystal", "springVent", "ruleMonolith", "serac", "lunarBoulder", "craterMount", "lunarMonolith", "fallenMonolith", ...MARROW_BLOCKED, ...MAGMA_BLOCKED, ...OASIS_BLOCKED, ...FELLS_BLOCKED, ...RANGES_BLOCKED, ...FLOES_BLOCKED, ...KARST_BLOCKED, ...WARDS_BLOCKED, ...HOMEWORLD_BLOCKED, ...DOMAIN_BLOCKED, ...PALETTE_BLOCKERS].includes(kind); }
 export function elevationAt(map, width, x, y) { return legacyInteriorBuildLevel(map, tileUnder(map, width, x, y)) || (map?.landscape ? interiorTerrain(map) ? interiorSurfaceLevel(map, x + .5, y + .75) : (tileUnder(map, width, x, y)?.elev || 0) : 0); }
 
 // ---------------------------------------------------------------- the Far Sleep (release 305)
@@ -3568,7 +3769,7 @@ export function dreamPocket(seed, rx, ry) {
 export const farSleepDepth = (rx, ry, frame = activeFrame()) => { const [x, y] = toFrame(frame, rx, ry); return Math.abs(x) + Math.abs(y); };
 export function farSleepSection(rx, ry, frame = activeFrame()) { return farSleepDepth(rx, ry, frame) > FAR_SLEEP_DEPTH; }
 export function applyDream(map, seed, rx, ry, version = DREAM_VERSION) {
-  if (!version || !map || map.settlement || (version < 4 && !farSleepSection(rx, ry, frameFor(seed))) || map.tiles?.length !== 1024 || !dreamsHere(seed, rx, ry, version, map.landscape?.version || 4)) return map; // 569: seams may dream a little nearer (DREAM_SEAMS.minDepth)
+  if (!version || !map || map.settlement || map.homeworld /* version 35: the Machine Homeworld never dreams */ || (version < 4 && !farSleepSection(rx, ry, frameFor(seed))) || map.tiles?.length !== 1024 || !dreamsHere(seed, rx, ry, version, map.landscape?.version || 4)) return map; // 569: seams may dream a little nearer (DREAM_SEAMS.minDepth)
   const mask = protectedMask(map, { border: true }), D = { ...DREAM, ...(DREAM_BY_VERSION[version] || {}) }, sea = !!map.openSea; // at sea only the islands dream
   if (sea) {
     for (const t of map.tiles) if (t.x > 0 && t.y > 0 && t.x < 31 && t.y < 31 && !t.blocked && !t.structure && !t.buildingId && !t.environment && t.kind !== "bridge" && t.kind !== "dock" && t.kind !== "shallows" && !Number.isInteger(t.ruin))

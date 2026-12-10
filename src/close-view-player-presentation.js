@@ -1,7 +1,7 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1213-60cf654dfa75';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1213-60cf654dfa75';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1213-60cf654dfa75'; // the whip's Close View clock (its cock, crack and follow-through shares)
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1226-91e0982c7e69';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1226-91e0982c7e69';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1226-91e0982c7e69'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -14,6 +14,8 @@ const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // firing, 'pike' the existing two-handed polearm frame.
 export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   moonbeam: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
+  greatbow: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Greatbow (2026-12-09): in the displayed left hand, the right draws (greatbow-view.ts)
+  'greatbow-drawn': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   moonphase: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   melee: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   ascetic: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),

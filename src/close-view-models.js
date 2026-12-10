@@ -1,19 +1,21 @@
-import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1213-60cf654dfa75';
+import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.js?v=r1226-91e0982c7e69'; // the Greatbow (2026-12-09)
+import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1226-91e0982c7e69';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
-import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1213-60cf654dfa75'; // adventure creatures
-import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1213-60cf654dfa75';
-import { STRIDER_RIG } from './strider-rig.js?v=r1213-60cf654dfa75'; // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
-import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1213-60cf654dfa75';
-import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1213-60cf654dfa75';
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1213-60cf654dfa75';
-import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1213-60cf654dfa75'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
-import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1213-60cf654dfa75'; import { skinnedGearParts } from './close-view-skins.js?v=r1213-60cf654dfa75'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
-export { MESH_FLOATS } from './close-view-mesh.js?v=r1213-60cf654dfa75';
+import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1226-91e0982c7e69'; // adventure creatures
+import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1226-91e0982c7e69';
+import { STRIDER_RIG } from './strider-rig.js?v=r1226-91e0982c7e69';
+import { SIGIL_CELLS } from './watcher.js?v=r1226-91e0982c7e69'; // the Watcher's sigil, for the treasure annexes' coffin doors // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
+import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1226-91e0982c7e69';
+import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1226-91e0982c7e69';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1226-91e0982c7e69';
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1226-91e0982c7e69'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1226-91e0982c7e69'; import { skinnedGearParts } from './close-view-skins.js?v=r1226-91e0982c7e69'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
+export { MESH_FLOATS } from './close-view-mesh.js?v=r1226-91e0982c7e69';
 export const MODEL_FLOATS = 10;
 const DRINK_POSE={weight:0,sip:0,arm:0,head:0};
 const cloth = 0x64786b, leather = 0x303934, bronze = 0xbf9a64, visor = 0xc7e6c6;
@@ -727,7 +729,101 @@ const wayEmber=wayStone(0xf3a55c,false),wayDeep=wayStone(0xffd25a,true);
 // a timber bollard with its coil and the rope running down over the edge.
 const towerLookout=[part(prism(8),0,0,.36,.15,.15,.36,0x6c675e),block(0,0,.74,.21,.21,.03,0x8a8478),part(prism(6),0,0,.86,.045,.045,.1,0x5a4a30),block(.06,0,.99,.2,.05,.05,0xa8916b),block(.27,0,.99,.03,.065,.065,0x6f5a36),part(ellipsoid(6,2),.31,0,.99,.02,.05,.05,0xffd98a,0,0,0,0,true)];
 const towerRope=[block(0,0,.32,.07,.07,.32,0x5a4632),block(0,0,.66,.09,.09,.03,0x6b5640),part(prism(10),0,0,.4,.14,.14,.045,0xb89a6a),part(prism(10),0,0,.3,.13,.13,.045,0xa88a5a),block(.17,0,.14,.014,.014,.3,0xb89a6a),block(.24,0,-.05,.014,.014,.2,0xb89a6a)];
-export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope});
+// Treasure annexes (treasure-annex.ts): the shrine's altar, a stepped stone plinth with a gilt top and a lit bowl; and the
+// approach's lamp stands, a slim post carrying a brass cage with a flame.
+const annexAltar=[block(0,0,.08,.4,.3,.08,0x4a4038),block(0,0,.34,.3,.22,.18,0x6a5a48),block(0,0,.54,.36,.27,.03,0xc8a046),part(prism(10),0,0,.62,.14,.14,.05,0x8a6a30),part(ellipsoid(6,2),0,0,.72,.07,.07,.09,0xffd27a,0,0,0,0,true)];
+const annexLamp=[block(0,0,.04,.16,.16,.04,0x4a4038),part(prism(6),0,0,.42,.045,.045,.36,0x5a4a34),block(0,0,.82,.09,.09,.008,0xc8a046),block(0,0,.98,.09,.09,.008,0xc8a046),part(ellipsoid(6,2),0,0,.9,.055,.055,.07,0xffc060,0,0,0,0,true)];
+// The coffin doors (treasure-annex-render.ts ANNEX_COFFIN; Tim: "open coffins that have pristine watcher symbols... illuminated
+// within a dark coffin"): an upright sarcophagus standing open in the doorway, walked through along +x (into the annex). A dark
+// lacquered case (its rim, five slabs round the outline), its lid swung open on the left (+y) like a door, and inside it the
+// Watcher's sigil from watcher.ts SIGIL_CELLS, each row's run of cells one lit quad (0xc58cff, lit from within): one great sigil
+// hung in the case's depth, a small one on the inner face of each lower side. Under the model budget (ANNEX_COFFIN_MODEL).
+export const ANNEX_COFFIN_MODEL = Object.freeze({ foot: .24, shoulder: .42, head: .28, height: 1.5, shoulderAt: .66, rim: .07, depth: .26,
+  shell: 0x16131c, lining: 0x241d30, lid: 0x1c1824, light: 0xc58cff, cell: .045, sideCell: .026, back: .1, lidOpen: 1.75 });
+const SIGIL_RUNS = (() => { const rows = new Map(); for (const { dx, dy } of SIGIL_CELLS) { if (!rows.has(dy)) rows.set(dy, []); rows.get(dy).push(dx); }
+  const runs = []; for (const [dy, xs] of rows) { xs.sort((a, b) => a - b); let a = xs[0]; for (let i = 1; i <= xs.length; i++) if (i === xs.length || xs[i] !== xs[i - 1] + 1) { runs.push([dy, a, xs[i - 1]]); a = xs[i]; } }
+  return runs; })();
+function annexCoffinModel() {
+  const M = ANNEX_COFFIN_MODEL, H = M.height, d = M.depth, outline = [[-M.foot, 0], [-M.shoulder, H * M.shoulderAt], [-M.head, H], [M.head, H], [M.shoulder, H * M.shoulderAt], [M.foot, 0]];
+  const quad = (a, b, c, e) => [[a, b, c], [a, c, e]], faces = [], lining = [], light = [];
+  // the rim: a slab along each edge of the outline but the foot (open: it is walked through), `rim` thick toward the inside
+  for (let k = 0; k < 5; k++) { const [y0, z0] = outline[k], [y1, z1] = outline[k + 1], ly = y1 - y0, lz = z1 - z0, L = Math.hypot(ly, lz), ny = lz / L, nz = -ly / L, sgn = (0 - y0) * ny + (H * .5 - z0) * nz > 0 ? 1 : -1, iy = ny * sgn * M.rim, iz = nz * sgn * M.rim;
+    const P = (x, y, z) => [x, y, z], lap = (y, z, k) => [y + ly * k, Math.max(0, Math.min(H, z + lz * k))], o0 = lap(y0, z0, k === 0 ? 0 : -.04), o1 = lap(y1, z1, k === 4 ? 0 : .04); // overlapped at the joins, cut at the floor and the head
+    const A = P(-d, o0[0], o0[1]), B = P(-d, o1[0], o1[1]), C = P(-d, o1[0] + iy, o1[1] + iz), D = P(-d, o0[0] + iy, o0[1] + iz), E = P(d, o0[0], o0[1]), F = P(d, o1[0], o1[1]), G = P(d, o1[0] + iy, o1[1] + iz), I = P(d, o0[0] + iy, o0[1] + iz);
+    faces.push(...quad(A, B, C, D), ...quad(E, I, G, F), ...quad(A, E, F, B)); lining.push(...quad(D, C, G, I)); // the front, the back, the outside; and the inside face
+    if (k === 0 || k === 4) faces.push(...quad(k === 0 ? A : B, k === 0 ? D : C, k === 0 ? I : G, k === 0 ? E : F)); } // the foot ends of the sides
+  // the great sigil, hung in the case's depth (x = back), facing the way in, upright (dy down the case)
+  const c = M.cell, zc = H * .55;
+  for (const [dy, a, b] of SIGIL_RUNS) light.push(...quad([M.back, -(a - .5) * c, zc - (dy - .5) * c], [M.back, -(b + .5) * c, zc - (dy - .5) * c], [M.back, -(b + .5) * c, zc - (dy + .5) * c], [M.back, -(a - .5) * c, zc - (dy + .5) * c]));
+  // a small sigil on the inner face of each lower side, read from inside the case
+  for (const side of [-1, 1]) { const [y0, z0] = outline[side < 0 ? 0 : 5], [y1, z1] = outline[side < 0 ? 1 : 4], ly = y1 - y0, lz = z1 - z0, L = Math.hypot(ly, lz), uy = ly / L, uz = lz / L, inset = M.rim + .006, s2 = M.sideCell, mid = .55;
+    const at = (dx, dy) => { const u = mid * L - dy * s2; return [dx * s2 * -side, y0 + uy * u - side * inset * Math.abs(uz), z0 + uz * u]; };
+    for (const [dy, a, b] of SIGIL_RUNS) light.push(...quad(at(a - .5, dy - .5), at(b + .5, dy - .5), at(b + .5, dy + .5), at(a - .5, dy + .5))); }
+  // the lid, the outline itself, swung open on the left front edge (hinged at y = shoulder) toward the way in, a little past square
+  const lidFaces = [], hy = M.shoulder + .02, open = M.lidOpen, sn = Math.sin(open), cs = Math.cos(open), t = .045;
+  const ring = outline.map(([y, z]) => { const ly = y - hy; return [-d + ly * sn, hy + ly * cs, z]; }), back2 = ring.map(([x, y, z]) => [x + t * cs, y - t * sn, z]);
+  for (let i = 1; i < 5; i++) { lidFaces.push([ring[0], ring[i], ring[i + 1]], [back2[0], back2[i + 1], back2[i]]); }
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; lidFaces.push(...quad(ring[i], ring[j], back2[j], back2[i])); }
+  return [part(faces, 0, 0, 0, 1, 1, 1, M.shell), part(lining, 0, 0, 0, 1, 1, 1, M.lining), part(lidFaces, 0, 0, 0, 1, 1, 1, M.lid), part(light, 0, 0, 0, 1, 1, 1, M.light)];
+}
+const annexCoffin = annexCoffinModel();
+// The necropolis gate (treasure-annex-render.ts ANNEX_NECRO; Tim, 2026-12-10: "a gate to a tomb... a necropolis"): a stone tomb
+// portal standing proud of the wall it is set in, facing the way in along +x (the wall's face at x = `face`). Its portal: jambs on
+// plinths under capitals, a massive lintel with bones inlaid either side of a keystone, a cornice and a stepped pediment carrying
+// a small Watcher's sigil, and a skull in a niche on each jamb. Its slab, a separate model so it can grind down into the floor
+// (close-view.ts lowers it by its record's `lift`): solid stone filling the opening, the great sigil carved in it, its cells
+// faint (`faint`, a dim colour lit from within: the part's `lit` flag) or, once the lamps are lit, bright (`light`).
+// Each under the model budget (ANNEX_NECRO_MODEL).
+export const ANNEX_NECRO_MODEL = Object.freeze({ face: .5, open: .3, high: 1.3, jamb: .2, depth: .2, reveal: .22, lintel: .3, over: .1, pediment: .4,
+  stone: 0x38333f, face2: 0x4a4453, edge: 0x5d566a, dark: 0x050407, bone: 0xd6ccb4, slab: 0x2b2632, slabEdge: 0x3f3849,
+  faint: 0x523c7e, light: 0xc58cff, cell: .05, smallCell: .026, niche: .62 });
+const necroSigil = (x, zc, c) => { const out = []; for (const [dy, a, b] of SIGIL_RUNS) out.push([[x, -(a - .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy + .5) * c]], [[x, -(a - .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy + .5) * c], [x, -(a - .5) * c, zc - (dy + .5) * c]]); return out; };
+const necroQuad = (x, y0, z0, y1, z1) => [[[x, y0, z0], [x, y1, z0], [x, y1, z1]], [[x, y0, z0], [x, y1, z1], [x, y0, z1]]];
+function annexNecroGateModel() {
+  const M = ANNEX_NECRO_MODEL, F = M.face, a = M.open, H = M.high, J = M.jamb, front = F + M.depth, cx = F + (M.depth - M.reveal) * .5, hx = (M.depth + M.reveal) * .5, jy = a + J * .5, top = H + M.lintel, lw = a + J + M.over;
+  const parts = [];
+  for (const k of [-1, 1]) { parts.push(block(cx, k * jy, H * .5, hx, J * .5, H * .5, M.stone), block(F + .02, k * jy, .06, M.depth * .5 + .04, J * .5 + .03, .06, M.edge), block(F + .02, k * jy, H - .02, M.depth * .5 + .03, J * .5 + .02, .04, M.edge)); }
+  parts.push(block(F + .01, 0, H + M.lintel * .5, M.depth * .5 + .02, lw, M.lintel * .5, M.stone), block(F + .02, 0, top + .03, M.depth * .5 + .04, lw + .04, .03, M.edge));
+  parts.push(block(F, 0, top + .06 + M.pediment * .5, M.depth * .5, a + .14, M.pediment * .5, M.stone), block(F + .01, 0, top + .09 + M.pediment, M.depth * .5 + .02, a + .02, .03, M.edge));
+  const fx = front + .012, dark = [], bone = [], skull = [], faint = necroSigil(F + M.depth * .5 + .006, top + .06 + M.pediment * .52, M.smallCell);
+  for (const k of [-1, 1]) { const z = H * M.niche, y = k * jy; dark.push(...necroQuad(fx, y - .06, z - .1, y + .06, z + .1));
+    skull.push(part(ellipsoid(6, 1), fx + .02, y, z + .01, .03, .045, .05, M.bone), block(fx + .015, y, z - .045, .012, .028, .02, M.bone));
+    for (const s of [-1, 1]) { const b0 = k * (a * .7), b1 = k * (a * .7 + .16), zc = H + M.lintel * .5; bone.push(...necroQuad(F + M.depth * .5 + .036, Math.min(b0, b1), zc + s * .04 - .012, Math.max(b0, b1), zc + s * .04 + .012)); } }
+  parts.push(block(F + .02, 0, H + M.lintel * .5, M.depth * .5 + .02, .08, M.lintel * .5 + .02, M.face2));
+  return [...parts, part(dark, 0, 0, 0, 1, 1, 1, M.dark), ...skull, part(bone, 0, 0, 0, 1, 1, 1, M.bone), { ...part(faint, 0, 0, 0, 1, 1, 1, M.faint), lit: true }];
+}
+function annexNecroSlabModel(lit) {
+  const M = ANNEX_NECRO_MODEL, F = M.face, a = M.open - .004, H = M.high, x = F + .05, fx = F + .101;
+  const border = [...necroQuad(fx, -a * .84, .08, a * .84, .11), ...necroQuad(fx, -a * .84, H - .11, a * .84, H - .08), ...necroQuad(fx, -a * .84, .08, -a * .78, H - .08), ...necroQuad(fx, a * .78, .08, a * .84, H - .08)];
+  return [block(x, 0, H * .5, .05, a, H * .5, M.slab), part(border, 0, 0, 0, 1, 1, 1, M.slabEdge), { ...part(necroSigil(fx + .002, H * .56, M.cell), 0, 0, 0, 1, 1, 1, lit ? M.light : M.faint), lit: true }];
+}
+const annexNecroGate = annexNecroGateModel(), annexNecroSlab = annexNecroSlabModel(false), annexNecroSlabLit = annexNecroSlabModel(true);
+// The eye wall (treasure-annex-state.ts EYE_WALL; treasure-annex-render.ts ANNEX_EYE): the Watcher's eye alone, as the Standard
+// View draws it (treasure-annex-render.ts eyeGlyph, from the sigil's ring, eye, pupil and orbit: watcher.ts SIGIL_CELLS `part`s,
+// never the lid above or the tools below): the ring, the orbit's slash and its end, the eye's two lids and the pupil, as thin strips
+// and small discs laid just proud of the wall's face (x = `face` + `proud`, facing the way in along +x), `radius` its scale, its
+// middle `high` up the wall, the lines `line` wide. A drawing, not grid cells, so it reads as the eye at a glance. Softly lit from
+// within while it stands (`soft`, the sigil's violet, steady; close-view.ts gives it a dim light on the stone round it), bright
+// (`light`) for the flare as it opens. Under the model budget (ANNEX_EYE_MODEL).
+export const ANNEX_EYE_MODEL = Object.freeze({ face: .5, proud: .006, radius: .17, high: .8, line: .024, soft: 0x9a7cd8, light: 0xe2ccff, parts: Object.freeze(['ring', 'eye', 'pupil', 'orbit']) });
+function annexEyeWallModel(lit) {
+  const M = ANNEX_EYE_MODEL, x = M.face + M.proud, R = M.radius, out = [];
+  const P = (u, v) => [x, -u * R, M.high - v * R]; // the glyph's (u right, v down, in R) on the wall: right is -y, up is +z
+  const tri = (a, b, c) => { const cr = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]); out.push(cr >= 0 ? [a, b, c] : [a, c, b]); }; // wound as necroQuad's
+  const strip = (pts) => { const h = M.line / R / 2; for (let i = 0; i + 1 < pts.length; i++) { const [u0, v0] = pts[i], [u1, v1] = pts[i + 1], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L * h, nv = (u1 - u0) / L * h;
+    const a = P(u0 + nu, v0 + nv), b = P(u1 + nu, v1 + nv), c = P(u1 - nu, v1 - nv), d = P(u0 - nu, v0 - nv); tri(a, b, c); tri(a, c, d); } };
+  const disc = (u, v, r, n = 8) => { for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; tri(P(u, v), P(u + Math.cos(a0) * r, v + Math.sin(a0) * r), P(u + Math.cos(a1) * r, v + Math.sin(a1) * r)); } };
+  const arc = (rx, ry, rot, a0, a1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; pts.push([ex * Math.cos(rot) - ey * Math.sin(rot), ex * Math.sin(rot) + ey * Math.cos(rot)]); } return pts; };
+  const quad = (u0, v0, cu, cv, u1, v1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const t = k / n, s = 1 - t; pts.push([s * s * u0 + 2 * s * t * cu + t * t * u1, s * s * v0 + 2 * s * t * cv + t * t * v1]); } return pts; };
+  strip(arc(.72, .72, 0, 0, Math.PI * 2, 20)); // the ring
+  strip(arc(1.2, .34, -.42, Math.PI * 1.05, Math.PI * 2.02, 12)); // the orbit's slash
+  disc(-Math.cos(-.42) * 1.2, -Math.sin(-.42) * 1.2 * .9, .12, 6); // its end
+  strip(quad(-.48, 0, 0, -.42, .48, 0, 6)); strip(quad(-.48, 0, 0, .42, .48, 0, 6)); // the eye's lids
+  disc(0, 0, .15, 8); // the pupil
+  return [{ ...part(out, 0, 0, 0, 1, 1, 1, lit ? M.light : M.soft), lit: true }];
+}
+const annexEyeWall = annexEyeWallModel(false), annexEyeWallLit = annexEyeWallModel(true);
+export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin,annexNecroGate,annexNecroGateLit:annexNecroGate,annexNecroSlab,annexNecroSlabLit,annexEyeWall,annexEyeWallLit});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
 // Split only the empowered left sleeve at its midpoint: twelve extra triangles
@@ -745,7 +841,7 @@ function moonShoulderSleeve(p){
 }
 const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
 const NATIVE_MOON_POSE={};
-const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
@@ -957,7 +1053,7 @@ const heroSkyHammer = (() => {
 // The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
 // carried as on the off arm, in the hand while it is thrown.
 const heroStormWinder = HERO_STORM_SHIELD;
-const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_HERO_GEAR,moonphase:MOONPHASE_HERO_GEAR,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
+const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_HERO_GEAR,moonphase:MOONPHASE_HERO_GEAR,greatbow:GREATBOW_HERO_GEAR,'greatbow-drawn':GREATBOW_DRAWN_GEAR/* greatbow-view.ts: braced and drawn */,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.

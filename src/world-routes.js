@@ -22,9 +22,9 @@
 //
 // Pity (G3): a lead, never an ability. After PITY.sections new sections explored with nothing gained, the next rumour is a strong
 // one (world-finds.ts pityLead): a directed lead to the nearest place that holds a world ability within PITY.radius sections.
-import { hashSeed, rng } from "./random.js?v=r1213-60cf654dfa75";
-import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1213-60cf654dfa75";
-import { storyWithheld } from "./quests.js?v=r1213-60cf654dfa75"; // Phase 7: the quest (b) and thread (d) abilities built then
+import { hashSeed, rng } from "./random.js?v=r1226-91e0982c7e69";
+import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1226-91e0982c7e69";
+import { storyWithheld } from "./quests.js?v=r1226-91e0982c7e69"; // Phase 7: the quest (b) and thread (d) abilities built then
 
 // ---------------------------------------------------------------- milestones (route c): design section 3
 //   key      the counter (save.feats.counts), or `derived` (read from the save)
@@ -73,7 +73,7 @@ export const RELIQUARY = Object.freeze({
   consolation: Object.freeze({ dust: 3 }), // lumen dust, when what it would have taught is already yours (section 6)
   near: 3, // the reliquary is laid on open floor within this many tiles of where the end came
   places: Object.freeze({ horde: "the crossing where the horde broke", pentagon: "the Pentagon's heart", seedRealm: "a seed realm's heart", shellVault: "the Shell-Labyrinth's vault",
-    deep: "the bottom of the Deep", labyrinth: "a labyrinth's vault", keep: "a Great Keep's crown", castle: "a Great Castle's treasure room" }),
+    deep: "the bottom of the Deep", labyrinth: "a labyrinth's vault", keep: "a Great Keep's crown", castle: "a Great Castle's treasure room", treasureAnnex: "a shrine behind a crossing's wall" }), // treasureAnnex: treasure-annex.ts (its own grant, never a reliquary laid)
   name: "Reliquary",
 });
 // ---------------------------------------------------------------- pity (G3) and the horde rumour (2.7)

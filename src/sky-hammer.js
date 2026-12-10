@@ -48,7 +48,8 @@
 //   fields kept. `unlocked`: a find has been taken, so the hammer drops as loot from then on (items.ts FOUND_LOOT).
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
-import { hashSeed } from "./random.js?v=r1213-60cf654dfa75";
+import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1226-91e0982c7e69"; // where a find may stand (reachable ground)
 
 export const SKY_HAMMER = Object.freeze({
   name: "Sky Crash", key: "primary-sky-hammer", property: "star",
@@ -170,10 +171,10 @@ function chooseTierFind(save, rec, F, t, from = 0, prior = null) {
   const explored = plain(save.explored) ? save.explored : {};
   for (let i = from; i < from + F.tries; i++) {
     const c = tierFindCandidate(F, save.seed, t, i); if (explored[`${c.rx},${c.ry}`] || taken(rec, c.rx, c.ry, prior)) continue;
-    if (prior) { Object.assign(prior, { i, rx: c.rx, ry: c.ry, state: "waiting" }); delete prior.x; delete prior.y; return prior; }
+    if (prior) { Object.assign(prior, { i, rx: c.rx, ry: c.ry, state: "waiting" }); delete prior.x; delete prior.y; delete prior.place; delete prior.from; return prior; }
     const f = { t, i, rx: c.rx, ry: c.ry, state: "waiting" }; rec.finds.push(f); rec.finds.sort((a, b) => a.t - b.t); return f;
   }
-  if (prior) { prior.state = "none"; delete prior.x; delete prior.y; return prior; }
+  if (prior) { prior.state = "none"; delete prior.x; delete prior.y; delete prior.place; delete prior.from; return prior; }
   const f = { t, i: from, state: "none" }; rec.finds.push(f); rec.finds.sort((a, b) => a.t - b.t); return f;
 }
 // Every tier up to `tier` (the Aperture tier now) has its find chosen. Returns the record.
@@ -184,12 +185,14 @@ export function chooseTierFinds(save, field, F, tier) {
   return rec;
 }
 const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
-function openSpot(map, seed, rx, ry, F, t) {
+function openTiles(map, F) { // the tiles a tier find's own rule allows, in map order
   const w = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, h = Math.floor(map.tiles.length / w), entry = map.entry || { x: w / 2, y: h / 2 }, E = F.edge;
   const used = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), open = [];
   for (const q of map.tiles) if (q && !q.blocked && !q.environment && !q.structure && !q.chasm && !q.elev && q.x >= E && q.y >= E && q.x < w - E && q.y < h - E && Math.hypot(q.x - entry.x, q.y - entry.y) >= F.away && !used.has(`${q.x},${q.y}`) && !HAZARD.test(String(q.kind))) open.push(q);
-  return open.length ? open[hashSeed(`${seed}:${F.key}-at:${t}:${rx},${ry}`) % open.length] : null;
+  return open;
 }
+// The find's tile (FIND_PLACE.v 2: reachable; landscape.ts reachableFindTile keeps the hash's own tile when it is).
+function openSpot(map, seed, rx, ry, F, t) { return reachableFindTile(map, openTiles(map, F), hashSeed(`${seed}:${F.key}-at:${t}:${rx},${ry}`)); }
 export const tierFindObject = (F, f) => ({ id: `${F.kind}:${f.t}:${f.rx},${f.ry}`, kind: F.kind, tier: f.t, name: f.state === "opened" ? F.opened : F.name, x: f.x, y: f.y, state: f.state === "opened" ? "opened" : "closed", actions: f.state === "opened" ? [] : ["open"], actionLabels: { open: F.action } });
 // game.ts loadArea, after every other find: the tier finds waiting in (rx, ry) (`firstSeen`: no atlas record before this load).
 // A waiting find whose section turns out to be a town, or to have no open ground, passes to its next candidate. Returns how many
@@ -204,8 +207,8 @@ export function layTierFinds(map, save, field, F, tier, rx, ry, firstSeen) {
       if (f.state !== "waiting") continue;
       const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry, F, f.t) : null;
       if (!at) { chooseTierFind(save, rec, F, f.t, f.i + 1, f); continue; }
-      f.x = at.x; f.y = at.y;
-    }
+      f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
+    } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map, F)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
     const id = `${F.kind}:${f.t}:${f.rx},${f.ry}`; if (map.objects?.some((o) => o.id === id)) continue;
     (map.objects ||= []).push(tierFindObject(F, f)); n++;
   }

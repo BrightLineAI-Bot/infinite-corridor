@@ -18,9 +18,10 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1213-60cf654dfa75";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1213-60cf654dfa75";
-import { hashSeed } from "./random.js?v=r1213-60cf654dfa75";
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1226-91e0982c7e69"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1226-91e0982c7e69";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1226-91e0982c7e69";
+import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
 
 const f = Object.freeze;
 export const OUTDOOR = f({
@@ -126,6 +127,9 @@ export const OUTDOOR = f({
       crown: [40, 104, 44], bark: [86, 70, 48], frost: 0 }),
     // the Lantern Wards (landscape 34): a long violet dusk over a lit city, the horizon glowing amber with its lanterns, the first stars out,
     // a low rose sun, and a tall broken far line of towers
+    porcelain: f({ zenith: [176, 188, 206], horizon: [246, 238, 234], haze: [238, 222, 222], ridge: [214, 204, 204], ridgeH: .11, rough: .22, // version 35: the Machine Homeworld (pale silver sky, a faint red haze low down, a pale skyline)
+      sun: [255, 246, 240], sunAz: 220, sunEl: 38, sunK: .78, ambient: [.64, .6, .62], clouds: .12, grade: [1.03, .99, .99, 1.02],
+      crown: [200, 64, 72], bark: [228, 222, 216], frost: 0 }),
     lantern: f({ stars: .45, zenith: [42, 36, 92], horizon: [246, 178, 132], haze: [204, 140, 140], ridge: [76, 44, 66], ridgeH: .14, rough: 1,
       sun: [255, 196, 170], sunAz: 200, sunEl: 12, sunK: .55, ambient: [.58, .5, .6], clouds: .2, grade: [1.04, .98, 1.02, 1.03],
       crown: [56, 104, 60], bark: [86, 60, 50], frost: 0 }),
@@ -133,7 +137,7 @@ export const OUTDOOR = f({
   // which sky a section's ground takes (its landscape biome or region ground; else its most common tile)
   skyOf: f({ desert: "desert", mountains: "cold", frost: "cold", coast: "sea", sea: "sea", isles: "sea", lake: "temperate", swamp: "fen", blight: "fen",
     alien: "wild", castle: "temperate", forest: "temperate", jungle: "temperate", savanna: "desert", salt: "desert", pillars: "desert", lunar: "moon",
-    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", wards: "lantern", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
+    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", wards: "lantern", homeworld: "porcelain", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
     petrified: "waste", reef: "sea", snowField: "cold", glass: "waste", ash: "waste", ember: "waste" }),
   // Sky moods (Tim, 2026-11-11: "We can have sunset, we can have sunrise, we can have night sky, we can have clouds. We can have
   // stormy, overcast."). A mood is laid over the region's sky, not instead of it: each biome colour is scaled by `light` and
@@ -167,6 +171,7 @@ export const OUTDOOR = f({
   lightning: f({ slot: 2600, chance: .45, flicker: f([110, .65, 70]), lift: .25 }),
   // surface classes for the ground detail (the shader's outdoorDetail): the first pattern a tile's kind matches
   surfaces: f([
+    f(["paved", /^(porcelain|silver|sinew|sensor)/]), // version 35: the Machine Homeworld's plates (before the patterns below would read them as anything else)
     f(["grass", /grass|moss|forest|jungle|meadow|savanna|fen|bog|loam|refuge|canopyLeaf|fringe|mat$|^cityBloom$/i]), // (the Lantern Wards' flower beds)
     f(["sand", /sand|dune|beach|salt|mesa|desert|pillarGround|reefFlat|ashDrift|sulfurCrust/i]),
     f(["snow", /snow|ice|frost|peak|sinter|seaIce|firn|serac/i]),
@@ -180,6 +185,11 @@ export const OUTDOOR = f({
   // up to this much more by the tile's hash, perLevel: added a height level, taper: the top's inset share, inset: the
   // footprint's inset (tiles), mat: 0 rock, 1 masonry, 2 ice and crystal, 3 glass and obsidian, 6 vitrified rubble
   outcrops: f([
+    // version 35, the Machine Homeworld (machine-homeworld-render.ts homeworldSolids stands the forms and plants on these): a form's plinth, a plant's foot, the Seam Wall
+    f({ test: /^(porcelainDome|bishopDome|porcelainSpire|steppedHall)$/, h: .12, jitter: 0, mat: 2, inset: 0 }),
+    f({ test: /^(sinewStalk|silverFrond|sensorBloom)$/, h: .04, jitter: 0, mat: 2, inset: .32 }),
+    f({ test: /^(sutureWall|suturePortal)$/, h: .5, jitter: 0, mat: 2, inset: 0 }),
+    f({ test: /^porcelainBlock$/, h: .95, jitter: .25, mat: 2, inset: .05, taper: .16 }), // a recast ruin or border: a smooth porcelain block
     f({ test: /^castleKeep$/, h: 3.1, jitter: .2, mat: 1, inset: 0 }),
     f({ test: /^castleTower$/, h: 2.7, jitter: .15, mat: 1, inset: .04 }),
     f({ test: /^castle|Wall$|wall$/, h: 1.9, jitter: .1, mat: 1, inset: 0 }),
@@ -461,7 +471,8 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t) && outcrops < OUTDOOR.maxOutcrops) { heights[i] = (TW && TW.wall[i] > 0 ? TW.wall[i] : outdoorOutcropHeight(t)) + (relief ? Math.max(0, relief.top[i]) : 0); outcrops++; } }
   const trees = (map?.objects || []).filter(outdoorTreeObject).slice(0, OUTDOOR.maxTrees), Mn = OUTDOOR.towering.merlon;
   const towers = (map?.objects || []).filter((o) => o?.kind === "tallTower" && o.bounds && o.door).slice(0, 2); // tall towers: the door on the face (tall-towers.ts)
-  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30) * OUTDOOR_FLOATS); let n = 0;
+  const HW = map?.homeworld ? homeworldSolidVerts(map, relief, OUTDOOR.terrain.level) : 0; // version 35: the Machine Homeworld's forms and plants
+  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + HW) * OUTDOOR_FLOATS); let n = 0;
   const frost = sky?.frost || 0;
   // Rough outcrops (rock, rubble) are faceted mounds: each tile a ring of eight points round its peak, the points shared with
   // a rough neighbour at the heights both compute alike (so a run of rubble is one lumpy ridge, with no seams), the open
@@ -544,6 +555,7 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
     face(x0 - D.frame, x1 + D.frame, base, base + D.height + D.frame, fy, D.stone);
     face(x0, x1, base, base + D.height, fy + (south ? D.proud : -D.proud), D.wood);
     face(x0 - D.frame * 1.6, x1 + D.frame * 1.6, base + D.height, base + D.height + D.frame * 1.3, fy + (south ? 2 * D.proud : -2 * D.proud), D.trim); }
+  if (HW) n = homeworldSolids(V, n, map, relief, OUTDOOR.terrain.level);
   return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, outcrops, trees: trees.length, merlons };
 }
 

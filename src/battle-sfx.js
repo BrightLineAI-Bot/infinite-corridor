@@ -15,9 +15,9 @@
 //   these dinosaurs are silent, as before. When the Spinosaurus roars, the Wild Stegosaurus bellows back (`answer`) if it is not
 //   mid-move: sound only. Under the duel, if DUEL.undercurrent: one sub drone and a slow heartbeat, -30 dB or less, on the music bus.
 // - Muted means nothing is scheduled at all. It never reads or writes the save, and never changes the game.
-import { seededRandom } from "./soundtrack.js?v=r1213-60cf654dfa75";
-import { DUEL } from "./soundtrack-director.js?v=r1213-60cf654dfa75";
-import { duelPair } from "./dino-duel.js?v=r1213-60cf654dfa75";
+import { seededRandom } from "./soundtrack.js?v=r1226-91e0982c7e69";
+import { DUEL } from "./soundtrack-director.js?v=r1226-91e0982c7e69";
+import { duelPair } from "./dino-duel.js?v=r1226-91e0982c7e69";
 
 export const BATTLE_SFX = {
   maxVoices: 12, lowMaxVoices: 8,
@@ -48,7 +48,13 @@ export const BATTLE_SFX = {
     thrash: [.62, 3], strain: [.4, 2], rockfall: [.62, 3],
     // the Pachycephalosaurus (Tim, 2026-11-27): the dome's hollow knock, a kick's thud, its hoot, its step; the wild Triceratops's horn clack
     domeKnock: [.9, 3], kickThud: [.7, 3], hootPachy: [.5, 2], footPachy: [.34, 1], hornClack: [.75, 3],
+    // treasure annexes (Tim, 2026-12-10: "an audio cue... that lets you know when the wall's broken"; treasure-annex-state.ts
+    // ANNEX_CUES): an eye wall breaking (a soft crumble and hiss, an airy swell and a chime in D minor, open fifths, about 1.4 s) and,
+    // gentler, a coffin door's wake (a breath of hiss and two soft notes). Quiet: mysterious and rewarding, never loud.
+    annexEyeBreak: [.34, 3], annexWake: [.2, 2],
   },
+  // The chime's notes (Hz) and when each comes in (s after the crumble): D5, A5, F5, then E6 high and quiet.
+  annexChime: { eye: [[587.33, .1], [880, .22], [698.46, .34], [1318.5, .5]], wake: [[587.33, .05], [880, .2]] },
 };
 // The game's cues (monster-pack.ts dinoCue: phase and move) to sounds.
 export const DUEL_SOUNDS = {
@@ -248,6 +254,14 @@ export class BattleSfx {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     p.src.push(nz); p.nodes.push(nz, b, g); return t + dur + .03;
   }
+  // A soft bell: a sine with a quiet octave above, up in 40 ms and fading over `decay`.
+  chime(p, t, out, L, f, decay) {
+    const o = this.osc("sine", f, t), o2 = this.osc("triangle", f * 2, t), g = this.gain(0), g2 = this.gain(0); o.connect(g); g.connect(out); o2.connect(g2); g2.connect(out);
+    this.hit(g.gain, t, .04, L, decay); this.hit(g2.gain, t, .04, L * .18, decay * .6);
+    p.src.push(o, o2); p.nodes.push(o, o2, g, g2); return t + .04 + decay + .03;
+  }
+  // A treasure annex's cue (treasure-annex.ts ANNEX_CUES: { sound, x, y }), placed for the listener; nothing when muted.
+  annexCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "annexEyeBreak" && c.sound !== "annexWake")) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); }
   grains(p, t, out, L, times, f, q, decay) {
     const nz = this.noiseSrc(t), b = this.filter("bandpass", f, q), g = this.gain(0); nz.connect(b); b.connect(g); g.connect(out);
     this.spikes(g.gain, times, times.map((_, i) => L * (1 - .7 * i / Math.max(1, times.length))), decay);
@@ -403,6 +417,17 @@ const SYNTH = {
   // the grabs: the slammed body coming down (a swish and a heavy body thump), the lift's strain (a low, straining growl), and rockfall
   thrash(t, out, L) { const p = { src: [], nodes: [] }, a = this.sweep(p, t, out, L * .55, .22, 300, 1100), b = this.thump(p, t + .14, out, L, 88, 40, .34), d = this.noiseBurst(p, t + .14, out, L * .45, "bandpass", 520, 1.2, .004, .12).end; return { ...p, end: Math.max(a, b, d) }; },
   strain(t, out, L) { return this.roarVoice(t, out, L, { dur: .75, f0: 48, am: 19, f1: [300, 420, 340], f2: [800, 950, 820] }); },
+  annexEyeBreak(t, out, L) {
+    const p = { src: [], nodes: [] }, crumble = this.grains(p, t, out, L * .55, this.scatter(14, t, t + .55), 1500, 1.4, .025), hiss = this.noiseBurst(p, t, out, L * .3, "lowpass", 900, .7, .02, .6).end;
+    const air = this.sweep(p, t + .08, out, L * .16, 1.2, 1800, 5200, .8);
+    let end = Math.max(crumble, hiss, air); for (const [f, at] of BATTLE_SFX.annexChime.eye) end = Math.max(end, this.chime(p, t + at, out, L * (f > 1000 ? .22 : .42), f, .9));
+    return { ...p, end };
+  },
+  annexWake(t, out, L) {
+    const p = { src: [], nodes: [] }, hiss = this.noiseBurst(p, t, out, L * .3, "lowpass", 700, .7, .08, .5).end;
+    let end = hiss; for (const [f, at] of BATTLE_SFX.annexChime.wake) end = Math.max(end, this.chime(p, t + at, out, L * .4, f, .8));
+    return { ...p, end };
+  },
   rockfall(t, out, L) {
     const p = { src: [], nodes: [] }, a = this.thump(p, t, out, L, 74, 38, .42), b = this.noiseBurst(p, t, out, L * .6, "bandpass", 1300, 1, .002, .09).end;
     const c = this.grains(p, t + .03, out, L * .45, this.scatter(9, t + .03, t + .6), 2900, 1.8, .02), d = this.noiseBurst(p, t + .02, out, L * .4, "lowpass", 170, .8, .03, .7).end;

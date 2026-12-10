@@ -1,8 +1,10 @@
-import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1213-60cf654dfa75";
-import { OUTDOOR } from "./close-view-outdoor.js?v=r1213-60cf654dfa75"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
-import { buildVisualRevision } from "./building.js?v=r1213-60cf654dfa75";
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1213-60cf654dfa75';
-import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1213-60cf654dfa75'; // release 891: world beasts' skinned bodies
+import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1226-91e0982c7e69";
+import { OUTDOOR } from "./close-view-outdoor.js?v=r1226-91e0982c7e69"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { buildVisualRevision } from "./building.js?v=r1226-91e0982c7e69";
+import { TURNING } from "./treasure-annex-state.js?v=r1226-91e0982c7e69"; // turning crossings: the gilt seams in the walls (TURNING.seams)
+const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1226-91e0982c7e69';
+import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1226-91e0982c7e69'; // release 891: world beasts' skinned bodies
 // Close View's GPU scene (version 4, release 793; version 5, release 794).
 //
 // Version 4 (Tim, 2026-11-06: "the floor moves and shifts a lot... it's re-rendered every time you walk... it looks like it's
@@ -682,6 +684,15 @@ void main() {
     if (gv > 7.5) ga *= 1.0 - u_shimmer.x * (u_shimmer.z > 0.5 ? 0.5 : 0.5 + 0.5 * sin(u_time / u_shimmer.y * 6.2832 + v_meta.w * 0.37));
     c = c * (1.0 - t.a * ga) + t.rgb * ga * 0.6;
   }
+  // a turning crossing's gilt seams (treasure-annex-state.ts TURNING.seams, turningGilt): the wall's own tile carries its stage and
+  // the style's gold in the mask; two courses and a joint between them, lit from within
+  if (part < 0.5) { ivec2 GT = ivec2(floor(v_world.xy - N0.xy * 0.02)); uint ga = maskAt(GT).a, lv = (ga >> 1u) & 3u;
+    if ((ga & 1u) == 1u && lv > 0u) { uint gs = min((ga >> 3u) & 3u, 2u);
+      vec3 gc = gs == 0u ? vec3(${TURNING.seams.gilt[0].map(gilf).join(', ')}) : gs == 1u ? vec3(${TURNING.seams.gilt[1].map(gilf).join(', ')}) : vec3(${TURNING.seams.gilt[2].map(gilf).join(', ')});
+      float wz = ${gilf(TURNING.seams.width * .5)}, az = fwidth(z) + 0.004, z0 = top * ${gilf(TURNING.seams.rows[0])}, z1 = top * ${gilf(TURNING.seams.rows[1])};
+      float course = max(1.0 - smoothstep(wz, wz + az, abs(z - z0)), 1.0 - smoothstep(wz, wz + az, abs(z - z1)));
+      float joint = (1.0 - smoothstep(wz, wz + fwidth(along) + 0.004, abs(fract(along + float((GT.x + GT.y) & 1) * 0.5) - 0.25))) * step(z0, z) * step(z, z1);
+      float gilt = clamp(course + joint, 0.0, 1.0); c = mix(c, gc, gilt * 0.7); emit += gc * gilt * (lv == 1u ? ${gilf(TURNING.seams.glow[0])} : ${gilf(TURNING.seams.glow[1])}); h += gilt * 0.15; } }
   // corners: soft occlusion up an inside corner, the dark at the foot
   if (part < 0.5) { float bits = v_meta.z, ab = floor(bits / 4.0);
     if (mod(ab, 2.0) > 0.5) c *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.35, u)); if (ab > 1.5) c *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.35, 1.0 - u)); }
@@ -1151,7 +1162,7 @@ const FLOOR_MATERIAL = Object.freeze({ mosaicFloor: 1, plankFloor: 2, logBridge:
 export const closeViewFloorMaterial = (t) => FLOOR_MATERIAL[t?.kind] || 0;
 export function closeViewMask(map, seen = null, safe = null, out = null, remap = null) {
   const w = Math.max(1, Number(map?.width) || 32), tiles = map?.tiles || [], h = Math.max(1, Number(map?.height) || Math.floor(tiles.length / w)), data = out && out.length >= w * h * 4 ? out : new Uint8Array(w * h * 4);
-  let lava = 0;
+  let lava = 0; const giltF = map?._turning, giltT = giltF?.gilt && giltF.plan === map.treasureAnnex && giltF.gilt.length >= w * h ? giltF.gilt : null, giltS = Math.max(0, TURNING.seams.styles.indexOf(map?.treasureAnnex?.style));
   const skylights = map?.hall?.sky ? (map.hall.features || []).filter((f) => f.kind === "skylight") : [];
   if (map?.hall?.sky && !skylights.length) skylights.push({ x: Math.floor(w / 2), y: Math.floor(h / 2) });
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x, t = tiles[k], o = k * 4; if (!t) { data[o] = 0; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = 1; continue; }
@@ -1160,7 +1171,8 @@ export function closeViewMask(map, seen = null, safe = null, out = null, remap =
     const sky = skylights.length && skylights.some((f) => Math.abs(f.x - x) <= 1 && Math.abs(f.y - y) <= 1);
     const space = t.realm === "ship" && (t.kind === "shipGlass" || t.kind === "shipStarWindow" || (t.chasm && !t.catwalk)), bay = t.realm === "ship" && (t.catwalk || (t.chasm && !t.bored)); // seed realms: the cosmos below (space), and above an open bay and its catwalks (bay)
     data[o] = (open || bay ? 0 : 1) | (vis ? 0 : 2) | (sky ? 4 : 0) | (space ? 8 : 0) | (bay ? 16 : 0); data[o + 1] = code; data[o + 2] = (code === 1 && safe && safe[k] === 1 ? 1 : 0) | ((remap ? remap[mat] ?? mat : mat) << 1); const inlay = !t.blocked && (map.hall || map.building?.adventure) && vis ? (t.sigil === "pupil" ? 4 : t.sigil ? 3 : t.inlay === 2 ? 2 : t.inlay === 1 ? 1 : 0) : 0;
-    data[o + 3] = (t.blocked && !code ? 1 : 0) | (inlay << 1); if (code === 2) lava++; }
+    const gilt = t.blocked && !code && giltT ? giltT[k] : 0; // a turning crossing's gilded walls: stage (bits 1-2) and style (bits 3-4) (TURNING.seams)
+    data[o + 3] = (t.blocked && !code ? 1 : 0) | (inlay << 1) | (gilt ? (gilt << 1) | (giltS << 3) : 0); if (code === 2) lava++; }
   return { data, w, h, lava };
 }
 // `key`: the sight field's stamp (close-view.ts visSeen; -1 without one): a change rebuilds the mask at once. A `seen` with
@@ -1168,12 +1180,13 @@ export function closeViewMask(map, seen = null, safe = null, out = null, remap =
 export function glMask(map, now, seen, safe, everyMs, remap = null, key = -1) {
   const gl = S.gl; if (!gl) return;
   const buildRevision = buildVisualRevision(map);
-  if (S.maskMap === map && S.maskBuildRevision === buildRevision && S.maskKey === key && (!seen || seen.timed === false || now - S.maskAt < everyMs)) return;
+  const giltRev = map?._turning?.giltRev | 0; // a turning crossing's gilded walls changed (turningGilt)
+  if (S.maskMap === map && S.maskBuildRevision === buildRevision && S.maskKey === key && S.maskGilt === giltRev && (!seen || seen.timed === false || now - S.maskAt < everyMs)) return;
   const m = closeViewMask(map, seen, safe, S.maskData, remap); S.maskData = m.data; S.lavaTiles = m.lava;
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tex.mask); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   if (S.maskMap !== map || S.maskW !== m.w || S.maskH !== m.h) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, m.w, m.h, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, m.data.subarray(0, m.w * m.h * 4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
   else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, m.w, m.h, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, m.data.subarray(0, m.w * m.h * 4));
-  S.maskMap = map; S.maskBuildRevision = buildRevision; S.maskKey = key; S.maskAt = now; S.maskW = m.w; S.maskH = m.h; closeViewGLStats.maskBuilds++;
+  S.maskMap = map; S.maskBuildRevision = buildRevision; S.maskKey = key; S.maskGilt = giltRev; S.maskAt = now; S.maskW = m.w; S.maskH = m.h; closeViewGLStats.maskBuilds++;
 }
 export const glLavaTiles = () => S.lavaTiles;
 // The grit atlas: every painted variant side by side (cell = the textures' size), uploaded once.
