@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Treasure annex eye walls
+## Release 1224 — Treasure annex eye walls
 
 Tim (2026-12-10): "treasure annexes that are behind illusory walls... just the eye from the watcher sigil... if you hit the wall... it will open up"; the eye "softly illuminated" (seen if you are paying attention, not "overly illuminated"); the line exactly "The wall was never there."; and "an audio cue... when the wall's broken". Design: `docs/treasure-annex-design.md` section 9.
 

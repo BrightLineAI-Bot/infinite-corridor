@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1223 (this merge, #898); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1224 (this merge, #PRNUM); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1224 | Claude | claude/annex-eye-wall / #PRNUM | Treasure annex eye walls: illusory walls marked by the Watcher's eye, opened by a hit, with a chime | Merged (#PRNUM); preview follows. |
 | 1223 | Claude | claude/annex-gate-coffin / #898 | Treasure annex necropolis gate, the turning crossings' own wake line and their gilt seams in Close View | Merged (#898); preview follows. |
 | 1222 | Claude | claude/turning-annex / #897 | Turning crossings: rare dungeons that slowly turn into treasure annexes as you go | Merged (#897); preview follows. |
 | 1221 | Claude | claude/annex-coffin-doors / #896 | Treasure annex coffin doors: dark open sarcophagi with the Watcher's sigil lit inside | Merged (#896); preview follows. |
