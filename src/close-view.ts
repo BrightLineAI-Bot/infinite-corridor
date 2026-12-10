@@ -43,6 +43,7 @@ import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
 import { drawQueenCloseFx } from "./close-view-beast-queen.ts"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
+import { drawCrabCloseFx } from "./close-view-beast-crab.ts"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
 import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
 import { novaFlameNow } from "./sun-titan-hooks.ts";
 import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
@@ -350,7 +351,7 @@ export const CLOSE_VIEW = Object.freeze({
       // the Wayfarer, the framing asks for all of itself, and the boom pulls back by `perTile` a tile the farther duellist stands past
       // `fits` tiles from her, up to `pull` tiles (walls still bound it, as the threat's own `pull`), so both and she stay in view.
       duel: Object.freeze({ range: 16, fits: 4, perTile: .45, pull: 5 }),
-      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, sunTitan: 3, mimicEye: 3 }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
+      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, sunTitan: 3, mimicEye: 3, landCrab: 2 }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
     // Look mode (Tim, 2026-11-13: "hold down on the compass to activate pinch-to-zoom... if you're talking to someone you can
     // zoom in on their face or body to see what they look like"). Runtime only (closeViewLook*; nothing is saved). A press on
     // the compass held `holdMs` (moving less than `holdSlop` px) toggles it; a shorter tap still steps the compass. In it a
@@ -5486,6 +5487,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawPachyDazeClose(g.player, card, reduce, now); // the Pachycephalosaurus's daze: stars circling over the Wayfarer's head (close-view-beast-pachy.ts)
   drawPachyGolemClose(g.player, card, reduce, now); // Dome Rush's Earth Golem: rocky plates and an amber glow round the Wayfarer (close-view-beast-pachy.ts)
   drawQueenCloseFx(g.enemies, card, reduce, now); // the Machine Queen (close-view-beast-queen.ts)
+  drawCrabCloseFx(g.enemies, card, reduce, now); // the Land Crab (close-view-beast-crab.ts)
   drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now)); // the Sun Titan (close-view-beast-sun.ts)
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)

@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1224 (this merge, #899); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1225 (this merge, #900); production serves `r1213-60cf654dfa75` (Publish run 48312646721, succeeded 2026-12-09; it includes 1211 and 1212). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1225 | Claude | claude/land-crab / #900 | The Land Crab and Captain Mushroom lesser world beast (pincers, grapple cables, Pincer Rail, Ground Slam, Water Spout, knife-foot dash, one- and two-pincer grabs; spores, Mushroom Guys); save.landCrabs additive; new modules land-crab, land-crab-hooks, land-crab-render, close-view-beast-crab; tall-towers test edit (Tim approved) | In flight. |
 | 1224 | Claude | claude/annex-eye-wall / #899 | Treasure annex eye walls: illusory walls marked by the Watcher's eye, opened by a hit, with a chime | Merged (#899); preview follows. |
 | 1223 | Claude | claude/annex-gate-coffin / #898 | Treasure annex necropolis gate, the turning crossings' own wake line and their gilt seams in Close View | Merged (#898); preview follows. |
 | 1222 | Claude | claude/turning-annex / #897 | Turning crossings: rare dungeons that slowly turn into treasure annexes as you go | Merged (#897); preview follows. |
