@@ -1,4 +1,5 @@
 import { ensureMoonbeam } from "./items.ts";
+import { homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld scenarios
 import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
@@ -932,8 +933,25 @@ function deepFixture(scenario, seed, variant, now, forceThreefold=false) {
   return {lab:forceThreefold?"threefold":"deep-dungeon",scenario:archetype,label:map.name,seed,variant,production:true,...base};
 }
 
-const LANDSCAPE_SCENARIOS = [...Object.values(BIOMES).map((b) => ({ id: b.id, label: b.name })), { id: "volcano", label: "Erupting volcano" }, { id: "skybridge", label: "Sky bridge" }, { id: "great-tree-summit", label: "Great Tree summit · SKYTREE 38,18" }];
+const LANDSCAPE_SCENARIOS = [...Object.values(BIOMES).map((b) => ({ id: b.id, label: b.name })), { id: "volcano", label: "Erupting volcano" }, { id: "skybridge", label: "Sky bridge" }, { id: "great-tree-summit", label: "Great Tree summit · SKYTREE 38,18" },
+  { id: "machine-homeworld", label: "Machine Homeworld · the Calcine" }, { id: "machine-homeworld-wall", label: "Machine Homeworld · the Seam Wall" }]; // version 35
+// Version 35: the Machine Homeworld (machine-homeworld.ts), far out for any seed: the first outer-ring section (rings 8 to 18 sections
+// from its centre, in a fixed order) holding three forms or more and some plants; or (`wall`) one beside the capital, raising the Seam
+// Wall. Scratch state only, as every landscape fixture.
+function homeworldFixture(scenario, seed, now) {
+  const wall = scenario === "machine-homeworld-wall", c = homeworldCentre(seed);
+  for (let ring = wall ? 5 : 8; ring <= (wall ? 8 : 18); ring++) for (let k = 0; k < 8 * ring; k++) {
+    const a = k / (8 * ring) * Math.PI * 2, x = c.rx + Math.round(Math.cos(a) * ring), y = c.ry + Math.round(Math.sin(a) * ring); if (homeworldZone(seed, x, y) !== "reach" || !!wallSides(seed, x, y) !== wall) continue;
+    const base = gameForOverworld(seed, x, y, now), map = base.game.map, H = map.homeworld; if (!H || (wall ? !H.wall : H.forms < 3 || H.plants < 4)) continue;
+    const label = `${wall ? "The Seam Wall" : "The Calcine"} at section ${x}, ${y}`;
+    return { lab: "landscape", scenario, label, seed, variant: 0, production: true, ...base,
+      developerHint: wall ? "The Seam Wall faces the capital; walk into its shut portal to hear the crossing refused." : "Porcelain ground, domes, bishop-cleft domes, spires and stepped halls on their daises; the biomechanical plants.",
+      diagnostics: { section: { rx: x, ry: y }, centre: { rx: c.rx, ry: c.ry }, zone: H.zone, forms: H.forms, plants: H.plants, wall: H.wall, biome: map.landscape?.biome, weather: map.weather } };
+  }
+  throw new Error(`No Machine Homeworld ${wall ? "wall " : ""}section found for this seed`);
+}
 function landscapeFixture(scenario, seed, now) {
+  if (scenario === "machine-homeworld" || scenario === "machine-homeworld-wall") return homeworldFixture(scenario, seed, now);
   if (scenario === "great-tree-summit") {
     const actualSeed = "SKYTREE", rx = 38, ry = 18, base = gameForOverworld(actualSeed, rx, ry, now), { game, save } = base;
     const landing = skySummitLanding(game.map), gate = landing && game.map.objects.find((o) => o.id === landing.gateId);

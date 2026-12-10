@@ -34,7 +34,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 40; x < 400 && n < 16; x += 3) for (let y = 40; y < 400 && n < 16; y += 5) { const r = sectionRegion(seed, x, y, 30); if (r.type !== 'ranges' || r.hold < .5) continue; const m = make(x, y, 30, {}, seed); if (m.ranges) { out.push({ seed, x, y, m }); n++; } } } return out; })();
 
 test('version 30 turns some far mountain regions and Frostlands into great ranges, about 2-4.5% of far sections; every other region, the heartland and the near world keep their version 29 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 34); assert.deepEqual(Object.keys(REGIONS_V30.chance), ['mountains', 'frost']); assert.equal(REGIONS_V30.minRing, 40); assert.equal(REGIONS_V30.to, 'ranges');
+  assert.equal(LANDSCAPE_VERSION, 35); assert.deepEqual(Object.keys(REGIONS_V30.chance), ['mountains', 'frost']); assert.equal(REGIONS_V30.minRing, 40); assert.equal(REGIONS_V30.to, 'ranges');
   assert.ok(REGIONS_V30.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, ranges = 0, from = 0, turned = 0;
@@ -192,7 +192,7 @@ test('world coherence through the game on many seeds (WG-02, WG-08): every land 
   let loaded = 0, creatures = 0;
   for (const seed of ['RANGE30', 'WG-R1', 'WG-R2', 'WG-R3', 'WG-R4', 'WG-R5']) { let n = 0;
     for (let x = 41; x < 500 && n < 4; x += 7) for (let y = 43; y < 500 && n < 4; y += 9) { if (sectionRegion(seed, x, y, 30).type !== 'ranges' || sectionRegion(seed, x, y, 30).hold < .5) continue;
-      const { g, s } = visit(seed, x, y); if (!g.map.ranges) continue; n++; loaded++; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 34);
+      const { g, s } = visit(seed, x, y); if (!g.map.ranges) continue; n++; loaded++; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 35);
       const ex = g.map.exits, lands = [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]].filter(([ax, ay]) => walk(g.map.tiles[idx(ax, ay)]) && !DEEP_WATER.includes(g.map.tiles[idx(ax, ay)].kind));
       const hub = reach(g.map, 16, 16); for (const a of lands) { assert.ok(hub[idx(...a)], `${seed} ${x},${y}: exit ${a} from the plaza`); const r = reach(g.map, ...a); for (const b of lands) assert.ok(r[idx(...b)], `${seed} ${x},${y}: exit ${a} to exit ${b}`); }
       for (const o of g.map.objects.filter((q) => String(q.id).startsWith('ranges-cache'))) assert.ok(hub[idx(o.x, o.y)], `${seed} ${x},${y}: the cache from the plaza`);
@@ -218,7 +218,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
   for (const { seed, x, y, m } of sections().slice(0, 8)) assert.equal(fp(make(x, y, 30, {}, seed)), fp(m), `${x},${y}`);
   const { x, y, seed } = sections()[1], one = visit(seed, x, y), two = visit(seed, x, y);
   assert.equal(JSON.stringify(one.g.map.tiles), JSON.stringify(two.g.map.tiles)); assert.deepEqual(one.g.map.objects.map((o) => o.id), two.g.map.objects.map((o) => o.id));
-  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 34); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'ranges'));
+  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 35); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'ranges'));
   assert.equal(one.s.schemaVersion ?? 14, 14);
   const h = make(x, y, 30, { hamlet: true }, seed); assert.ok(h.tiles.some((t) => t.landscape === 'ranges')); assert.ok(h.tiles.filter((t) => t.landscape === 'ranges').every((t) => !t.elev && !t.blocked && t.kind !== 'talusSlope'));
   assert.ok(!h.objects.some((o) => String(o.id).startsWith('ranges-')));
@@ -232,7 +232,7 @@ test('older ground regenerates byte for byte: sections fingerprinted on main (2a
 test('in the game: ground first seen at version 29 keeps its version 29 ground; new ground pins 30', () => {
   const { x, y, seed } = sections()[0], old = visit(seed, x, y, { [`${x},${y}`]: { landscapeVersion: 29 } });
   assert.equal(old.s.atlas[`${x},${y}`].landscapeVersion, 29); assert.ok(!old.g.map.tiles.some((t) => t.landscape === 'ranges'), 'no great range on version 29 ground');
-  const now = visit(seed, x, y); assert.equal(now.s.atlas[`${x},${y}`].landscapeVersion, 34); assert.ok(now.g.map.tiles.some((q) => q.landscape === 'ranges'));
+  const now = visit(seed, x, y); assert.equal(now.s.atlas[`${x},${y}`].landscapeVersion, 35); assert.ok(now.g.map.tiles.some((q) => q.landscape === 'ranges'));
 });
 
 test('Close View: thin deep-blue air over a tall far line of ranges; meadow and foothills read as grass, crag, talus and trails as rock, snow as snow, lakes as water; pinnacles stand up', () => {

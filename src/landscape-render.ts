@@ -6,6 +6,7 @@ import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale,
 import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.ts";
 import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.ts";
 import { BIZARRO } from "./strange.ts"; // the bizarro pockets
+import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.ts"; // version 35: the Machine Homeworld
 
 const TAU = Math.PI * 2;
 const cache = new Map();
@@ -21,6 +22,8 @@ const ANIMATED_KINDS = new Set(["lava", "seaCurrent", "deepOcean", "lakeWater", 
 // The Magma Rivers' melt (a `lava` tile marked `magma`) is drawn the same way: once, as `lavaRiver`, not animated each frame.
 const slotOf = (t) => t.kind === "abyss" ? (t.crevasse ? "crevasse" : t.rille ? "rille" : t.sump ? "sump" : null) : t.kind === "lava" && t.magma ? "lavaRiver" : null;
 export function landscapeTileAnimated(t) { return !!t?.landscape && !!PAINT[t.kind] && ANIMATED_KINDS.has(t.kind) && !slotOf(t); } // a glacier crevasse (a marrowworks sump too; and a lunar rille) is drawn once, in the ground cache
+// The screen height a tile's drawing reaches above its own row (its lift, or a Machine Homeworld form's top): the ground cache's headroom (renderer.ts).
+export function landscapeTileReach(t, s) { return Math.max(landscapeTileLift(t, s), t?.landscape === "homeworld" ? homeworldReach(t, s, LIFT_PER_LEVEL) : 0); }
 export function landscapeTileLift(t, s) { return t?.landscape ? Math.max(0, (t.elev || 0) - (t.slope ? .5 : 0)) * LIFT_PER_LEVEL * tileLiftScale(t) * s : 0; }
 export function animateLandscapeTile(ctx, t, x, y, s) { if (landscapeTileAnimated(t) && t.kind !== "skyBridge") animate(ctx, t, x * s, y * s - landscapeTileLift(t, s), s); }
 export function landscapeCacheSize() { return cache.size; }
@@ -730,6 +733,7 @@ function flagstones(c, s, r, a, b) { c.fillStyle = b; c.fillRect(0, 0, s, s); fo
 function bricks(c, s, r) { c.strokeStyle = "#2c2926"; c.lineWidth = 1; for (let row = 0, y = 0; y < s; y += s / 4, row++) { c.beginPath(); c.moveTo(0, y); c.lineTo(s, y); c.stroke(); for (let x = (row % 2) * s / 4; x < s; x += s / 2) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + s / 4); c.stroke(); } } }
 
 const FACE = { wards: ["#b84a60", "#5a1e30"], karst: ["#97a197", "#3a4a3e"], floes: ["#8ed2e4", "#2f7c98"], ranges: ["#6c7494", "#2c3246"], fells: ["#8a8c85", "#4e5049"], oasis: ["#d9b38a", "#8f6440"], magma: ["#6a3024", "#160b09"], marrow: ["#536a62", "#121a19"], regolith: ["#9aa1ad", "#3f444e"], glacier: ["#dff3fc", "#7fb6da"], terraces: ["#ece0c6", "#c08f5a"], reckoning: ["#262c52", "#090a12"], arcology: ["#3a3e46", "#14161a"], underlands: ["#2e2a33", "#0d0b10"], volcanic: ["#3a2b25", "#140d0b"], mountains: ["#4f4a45", "#26231f"], desert: ["#a8743d", "#6b4422"], alien: ["#4a3878", "#1d1533"], dream: ["#c9c2dc", "#7d7698"], castle: ["#57504a", "#2a2623"], coast: ["#a68b56", "#6d5933"], pillars: ["#b8744a", "#6e3b22"], fog: ["#5d6762", "#323836"], jungle: ["#2c4a24", "#14240f"], trunk: ["#6b4a2c", "#2e1d10"], biomech: ["#3f434b", "#1b1c20"], salt: ["#cfc8b6", "#8f8877"], crystal: ["#5a7a8a", "#2a3d48"], fungal: ["#4f3d52", "#241b26"], petrified: ["#6f6c66", "#3a3834"], savanna: ["#a8873a", "#5e4a1c"], reef: ["#c9a888", "#7a5c44"], amber: ["#8f4c22", "#4a2410"], obsidian: ["#2a2830", "#0c0b0e"] }; // 591: sandstone mesa walls
+FACE.homeworld = HOMEWORLD_FACE; Object.assign(PAINT, HOMEWORLD_PAINT); // version 35: the Machine Homeworld (machine-homeworld-render.ts)
 
 function makeCanvas(size) {
   if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(size, size);
@@ -848,6 +852,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
     if (t.landscape === "floes") { const snow = t.kind === "bergSnow" || t.kind === "ridgeIce"; ctx.fillStyle = snow ? "#f8fbffe0" : "#e2ecfacc"; ctx.fillRect(px, py + s, s + 1, Math.min(lift, s * (snow ? .09 : .05))); ctx.fillStyle = "#2f88a855"; const d = t.detail || 0; for (let k = 0; k < 2; k++) ctx.fillRect(px + s * ((d * (k + 3) % 71) / 71 * .8 + .1), py + s, 1.5, lift); } // the Frozen Sea: a snow lip on each ice edge, blue veins down the face
     if (t.landscape === "karst") { const moss = t.kind === "karstMoss" || t.kind === "karstSpire"; ctx.fillStyle = moss ? "#5f9e44e0" : "#7fa86acc"; ctx.fillRect(px, py + s, s + 1, Math.min(lift, s * (moss ? .1 : .05))); const d = t.detail || 0; ctx.strokeStyle = "#3f8a2ecc"; ctx.lineWidth = Math.max(1, s * .03); for (let k = 0; k < 2 + (d % 2); k++) { const vx = px + s * ((d * (k + 3) % 71) / 71 * .8 + .1), len = Math.min(lift, s * (.18 + ((d >> k) % 5) * .08)); ctx.beginPath(); ctx.moveTo(vx, py + s); ctx.quadraticCurveTo(vx + s * .05, py + s + len * .5, vx - s * .02, py + s + len); ctx.stroke(); } ctx.fillStyle = "#2b3a2e44"; for (let k = 0; k < 3; k++) ctx.fillRect(px + s * (.12 + ((d * (k + 5)) % 67) / 67 * .76), py + s + Math.min(lift, s * .1), 1.5, Math.max(0, lift - s * .1)); } // the Karst Jungle: moss over each ledge, lianas hanging down the limestone, dark fluting
     if (t.landscape === "wards") wardsFace(ctx, t, px, py, s, lift, level); // the Lantern Wards: rows of windows, most of them lit
+    if (t.landscape === "homeworld") homeworldFace(ctx, t, px, py, s, lift); // the Machine Homeworld: red seams, soft-lit slots in the Seam Wall
     if (t.landscape === "magma") { ctx.fillStyle = "#ff7a1f40"; ctx.fillRect(px, y * s + s - Math.min(lift, s * .12), s + 1, Math.min(lift, s * .12)); } // the Magma Rivers: the melt's glow at each cliff foot
     if (t.landscape === "marrow") { ctx.fillStyle = t.kind === "ribCrest" || t.kind === "vertebraWay" ? "#e6dcc08c" : "#9fb8a855"; const d = t.detail || 0, n = 3 + (d % 2); for (let k = 0; k < n; k++) ctx.fillRect(px + s * (k + .5 + ((d >> k) % 3) * .08) / n - .75, py + s, 1.5, lift); } // the Marrowworks: ribbed faces
     if (t.landscape === "terraces") { ctx.fillStyle = "#fffdf6cc"; const d = t.detail || 0; for (let k = 0; k < 3; k++) { const dx = s * ((d * (k + 3) % 89) / 89 * .86 + .04), len = Math.min(lift, s * (.12 + ((d >> k) % 5) * .05)); ctx.fillRect(px + dx, py + s, Math.max(1.5, s * .06), len); } } // Terrace Springs: white flowstone dripping from each lip
@@ -872,6 +877,8 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (t.slope && t.kind !== "mountainTrail" && t.kind !== "castleStair") { ctx.fillStyle = "#ffffff18"; ctx.fillRect(px, py, s, s * .2); }
   if (lift > 0 && t.canopy) canopyRim(ctx, t, x, y, px, py, s, tiles, w);
   if (lift > 0 && t.landscape === "ranges" && !t.blocked) rangeBrink(ctx, t, x, y, px, py, s, tiles, w);
+  if (t.landscape === "homeworld" && !flat && !behindPass) { // version 35: a plant over its tile; the capital's skyline at a Seam Wall anchor; a form whole at its anchor
+    if (t.mhPlant) drawHomeworldPlant(ctx, t, x, y, s); if (t.mhSky) drawHomeworldSkyline(ctx, t, x, y, s, LIFT_PER_LEVEL); if (t.mhForm) drawHomeworldForm(ctx, t, s, LIFT_PER_LEVEL); }
   return true;
 }
 // CANOPY_RIM (Tim, 2026-11-11: make it "visually clear where platforms end"): a great tree's wood is rimmed in pale gold along
@@ -981,7 +988,7 @@ function animate(ctx, t, px, py, s) {
 }
 
 // Atlas colour for a section's landscape (null when plain).
-export function landscapeAtlasColor(biome) { return ({ mountains: "#d9e3ea", desert: "#d6b26e", coast: "#3f7fa3", alien: "#9a6fe0", dream: "#b9a8e8", castle: "#8a7f73", sea: "#1d4f7a", isles: "#4f9fb0", lake: "#4a90c8", swamp: "#5d6b3c", blight: "#7cbf3a", forest: "#2f5a34", frost: "#dce9f2", lunar: "#b4b7bf", volcanic: "#3a2420", terraces: "#bfe0d8", reckoning: "#2c3270", glacier: "#8fc6e4", regolith: "#9eabc2", marrow: "#446357", magma: "#8a2e14", oasis: "#d8c8a2", fells: "#98a491", ranges: "#7b986b", floes: "#7eb0bc", karst: "#46804a", wards: "#a05a66" })[biome] || null; }
+export function landscapeAtlasColor(biome) { return ({ homeworld: "#e6c8cc", mountains: "#d9e3ea", desert: "#d6b26e", coast: "#3f7fa3", alien: "#9a6fe0", dream: "#b9a8e8", castle: "#8a7f73", sea: "#1d4f7a", isles: "#4f9fb0", lake: "#4a90c8", swamp: "#5d6b3c", blight: "#7cbf3a", forest: "#2f5a34", frost: "#dce9f2", lunar: "#b4b7bf", volcanic: "#3a2420", terraces: "#bfe0d8", reckoning: "#2c3270", glacier: "#8fc6e4", regolith: "#9eabc2", marrow: "#446357", magma: "#8a2e14", oasis: "#d8c8a2", fells: "#98a491", ranges: "#7b986b", floes: "#7eb0bc", karst: "#46804a", wards: "#a05a66" })[biome] || null; }
 
 // Pit edges: every walkable tile beside lava, a chasm, a canyon or deep water gets a crumbling, lit lip on that side
 // and a shadow falling into the hazard, so a drop is never a surprise. Runs for every map, landscape or not.
