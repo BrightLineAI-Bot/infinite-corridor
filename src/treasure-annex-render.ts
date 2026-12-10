@@ -1,7 +1,7 @@
 // Treasure annexes, drawn (treasure-annex.ts): the shrine's tiles, its lamps and altar, and the waking's bloom. Three styles
 // (ember, verdigris, moonstone), each a small palette (ANNEX_PAINT). Everything is drawn with fixed strings and arcs: no gradients
 // or objects made per frame. The bloom's motes come from a fixed pool made once (MOTES).
-import { BLOOM, TURNING, turningLevel, turningHash } from './treasure-annex-state.ts';
+import { BLOOM, TURNING, NECRO_GATE, turningLevel, turningHash, turningGilt } from './treasure-annex-state.ts';
 import { dungeonTileVisibility } from './dungeon-framework.ts';
 
 export const ANNEX_PAINT = Object.freeze({
@@ -21,6 +21,18 @@ export const ANNEX_COFFIN = Object.freeze({
   height: 1.5, foot: .24, shoulder: .4, head: .28, shoulderAt: .66, rim: .07, base: .92, lid: Object.freeze({ lean: .3, at: .64 }),
   shell: '#16131c', edge: '#2e2839', inner: '#060509', lidFace: '#1c1824', carve: '#3b334a',
   sigil: '#f1e9ff', halo: '#b38cff', pool: '#9b7be4', pulseMs: 2800, sigilSize: .11,
+});
+// The necropolis gate (NECRO_GATE; Tim, 2026-12-10: "a gate to a tomb... a necropolis"): the lamp-order annex's gate, a stone
+// tomb portal standing in its wall: thick jambs on plinths, a massive lintel and a stepped pediment, a skull in a niche on each
+// jamb and bones inlaid in the lintel, and in the opening a solid slab carved with the Watcher's sigil, faint while sealed. Once
+// the lamps are lit the sigil brightens and the slab grinds down into the floor, leaving the portal open on dark steps going down.
+// In tiles, frontal, from the tile's foot (`base`): the opening's half width and height, the jambs' width, the lintel's and the
+// pediment's height and overhang, the niches' height up the jambs; and the colours (granite, its lit face and shade, bone, the
+// dark within, the carving and the sigil's faint and bright light). Close View stands it up as models (close-view-models.ts).
+export const ANNEX_NECRO = Object.freeze({
+  base: .96, open: .3, high: 1.3, jamb: .2, plinth: .12, lintel: .3, over: .1, pediment: .42, niche: .62, sigilSize: .12,
+  stone: '#38333f', face: '#4a4453', shade: '#1d1a23', edge: '#5d566a', bone: '#d6ccb4', boneShade: '#8c8370', dark: '#050407',
+  step: '#16131b', slab: '#2b2632', slabEdge: '#3f3849', carve: '#120f17', faint: '#7a5fb0', sigil: '#f1e9ff', halo: '#b38cff',
 });
 const TAU = Math.PI * 2;
 
@@ -59,7 +71,7 @@ export function drawAnnexTile(ctx, t, x, y, s, tiles, w) {
     case 'annexWall': ashlar(ctx, P, px, py, s, d, up, down); return true;
     case 'annexMazeWall': { ashlar(ctx, P, px, py, s, d, up, down); ctx.fillStyle = P.inlay; ctx.globalAlpha = .55; ctx.fillRect(px + s * .42, py + s * .1, s * .16, s * .5); ctx.globalAlpha = 1; return true; }
     case 'annexRelief': { ashlar(ctx, P, px, py, s, d, up, down); ctx.fillStyle = P.course; ctx.fillRect(px + s * .18, py + s * .06, s * .64, s * .7); ctx.globalAlpha = .8; figure(ctx, px + s * .5, py + s * .04, s * .72, P.robe); ctx.globalAlpha = 1; ctx.fillStyle = P.glow; ctx.fillRect(px + s * .46, py + s * .34, s * .08, s * .06); return true; } // those who came before, carved
-    case 'annexGate': { ashlar(ctx, P, px, py, s, d, up, down); ctx.fillStyle = P.line; ctx.fillRect(px + s * .12, py + s * .08, s * .76, s * .78); ctx.fillStyle = P.accent; for (let q = 0; q < 4; q++) ctx.fillRect(px + s * (.18 + q * .19), py + s * .08, Math.max(1, s * .05), s * .78); ctx.strokeStyle = P.glow; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(px + s * .5, py + s * .46, s * .16, 0, TAU); ctx.stroke(); return true; }
+    case 'annexGate': { ashlar(ctx, P, px, py, s, d, up, down); ctx.fillStyle = ANNEX_NECRO.shade; ctx.fillRect(px + s * .14, py + s * .1, s * .72, s * .8); return true; } // the necropolis gate's footing (the gate stands over it: drawAnnexNecroGate)
     case 'annexStatue': { flag(ctx, P, px, py, s, d); ctx.fillStyle = P.shade; ctx.fillRect(px + s * .12, py + s * .7, s * .76, s * .18); ctx.fillStyle = P.stone; ctx.fillRect(px + s * .18, py + s * .6, s * .64, s * .26); figure(ctx, px + s * .5, py - s * .5, s * 1.1, P.robe); ctx.fillStyle = P.glow; ctx.beginPath(); ctx.arc(px + s * .5, py + s * .02, s * .07, 0, TAU); ctx.fill(); return true; }
     case 'annexLantern': { flag(ctx, P, px, py, s, d); ctx.fillStyle = P.course; ctx.fillRect(px + s * .44, py - s * .25, s * .12, s * 1.0); ctx.fillStyle = P.stone; ctx.fillRect(px + s * .32, py - s * .42, s * .36, s * .26); ctx.fillStyle = P.glow; ctx.fillRect(px + s * .38, py - s * .37, s * .24, s * .16); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(px + s * .5, py - s * .29, s * .7, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; return true; }
     default: return false;
@@ -153,25 +165,110 @@ export function drawAnnexCoffin(ctx, o, s, now, quiet = false) {
   ctx.globalAlpha = .88 + .12 * breath; ctx.strokeStyle = C.sigil; ctx.fillStyle = C.sigil; sigil(ctx, cx, cy, R, s, 1.2);
   ctx.restore();
 }
-// The coffin doors of the current crossing's annex, as render-only records (never map objects): the door, and the gate (lit
-// once it is an arch). Made once per plan (a single slot), each with its draw, which reads the frame from DOOR_FRAME.
-const DOOR_FRAME = { ctx: null, s: 32, now: 0, quiet: false }, DOORS = { plan: null, records: [], draws: [], live: [] };
+// A bone, inlaid: its shaft and the two knuckles at each end (no arrays made).
+function bone(c, x0, y0, x1, y1, w) {
+  c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w * .7, ny = dx / L * w * .7;
+  c.beginPath(); c.arc(x0 + nx, y0 + ny, w * .8, 0, TAU); c.arc(x0 - nx, y0 - ny, w * .8, 0, TAU); c.fill();
+  c.beginPath(); c.arc(x1 + nx, y1 + ny, w * .8, 0, TAU); c.arc(x1 - nx, y1 - ny, w * .8, 0, TAU); c.fill();
+}
+// A skull in its niche: the niche's dark arch, the cranium, the jaw and the eyes.
+function skullNiche(c, cx, cy, s) {
+  const N = ANNEX_NECRO, w = s * .065, h = s * .1;
+  c.fillStyle = N.dark; c.beginPath(); c.moveTo(cx - w, cy + h); c.lineTo(cx - w, cy - h * .3); c.arc(cx, cy - h * .3, w, Math.PI, 0); c.lineTo(cx + w, cy + h); c.closePath(); c.fill();
+  c.fillStyle = N.boneShade; c.fillRect(cx - w * .42, cy + h * .38, w * .84, h * .34);
+  c.fillStyle = N.bone; c.beginPath(); c.arc(cx, cy + h * .1, w * .56, 0, TAU); c.fill(); c.fillRect(cx - w * .34, cy + h * .36, w * .68, h * .26);
+  c.fillStyle = N.dark; c.beginPath(); c.arc(cx - w * .22, cy + h * .14, w * .15, 0, TAU); c.arc(cx + w * .22, cy + h * .14, w * .15, 0, TAU); c.fill();
+}
+// The necropolis gate, drawn standing over its tile (Standard View; Close View stands up its models). `st` is this frame's state
+// (gateState): sealed, or opening (bright: the sigil's light; sink: how far the slab has gone down; glow: reduced motion's one glow).
+export function drawAnnexNecroGate(ctx, o, s, st) {
+  const N = ANNEX_NECRO, cx = (o.x + .5) * s, base = (o.y + N.base) * s, a = N.open * s, hi = N.high * s, jw = N.jamb * s, top = base - hi;
+  const outer = a + jw, lw = outer + N.over * s, lt = top - N.lintel * s, line = Math.max(1, s * .03);
+  ctx.save();
+  ctx.fillStyle = '#00000070'; ctx.beginPath(); ctx.ellipse(cx, base, lw, s * .12, 0, 0, TAU); ctx.fill();
+  // within: the dark, and steps going down into it
+  ctx.fillStyle = N.dark; ctx.fillRect(cx - a, top, a * 2, hi);
+  ctx.fillStyle = N.step; for (let k = 0; k < 4; k++) { const w = a * (1 - k * .17); ctx.fillRect(cx - w, base - s * (.06 + k * .12), w * 2, Math.max(1, s * .03)); }
+  if (st.bright > 0 || st.glow > 0) { ctx.fillStyle = N.halo; ctx.globalAlpha = .22 * Math.max(st.bright * (1 - st.sink * .6), st.glow); ctx.beginPath(); ctx.ellipse(cx, base - s * .1, a * .9, s * .1, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  // the slab, its sigil carved in it, grinding down into the floor
+  if (st.sink < 1) {
+    ctx.save(); ctx.beginPath(); ctx.rect(cx - a, top, a * 2, hi); ctx.clip(); ctx.translate(0, st.sink * hi);
+    ctx.fillStyle = N.slab; ctx.fillRect(cx - a, top, a * 2, hi); ctx.strokeStyle = N.slabEdge; ctx.lineWidth = line; ctx.strokeRect(cx - a * .82, top + s * .07, a * 1.64, hi - s * .14);
+    ctx.fillStyle = N.shade; ctx.fillRect(cx - a, base - s * .05, a * 2, s * .05);
+    const sy = top + hi * .44, R = s * N.sigilSize;
+    ctx.strokeStyle = N.carve; ctx.fillStyle = N.carve; sigil(ctx, cx, sy, R, s, 2.6); // cut into the stone
+    const b = st.bright;
+    if (b > 0) { ctx.globalAlpha = .45 * b; ctx.fillStyle = N.halo; ctx.beginPath(); ctx.ellipse(cx, sy + R * .3, R * 1.7, R * 2.5, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = N.halo; sigil(ctx, cx, sy, R, s, 3); }
+    ctx.globalAlpha = .55 + .45 * b; ctx.strokeStyle = b > .5 ? N.sigil : N.faint; ctx.fillStyle = ctx.strokeStyle; sigil(ctx, cx, sy, R, s, 1.1); ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+  // the jambs on their plinths, under their capitals; a skull in a niche on each
+  for (let k = -1; k <= 1; k += 2) { const x0 = k < 0 ? cx - outer : cx + a;
+    ctx.fillStyle = N.stone; ctx.fillRect(x0, top, jw, hi); ctx.fillStyle = N.face; ctx.fillRect(k < 0 ? x0 + jw * .55 : x0, top, jw * .45, hi);
+    ctx.fillStyle = N.shade; ctx.fillRect(k < 0 ? x0 : x0 + jw - line, top, line, hi);
+    ctx.fillStyle = N.edge; ctx.fillRect(x0 - s * .03, base - N.plinth * s, jw + s * .06, N.plinth * s); ctx.fillRect(x0 - s * .02, top - s * .04, jw + s * .04, s * .06);
+    skullNiche(ctx, x0 + jw * .5, base - hi * N.niche, s); }
+  // the lintel, bones inlaid either side of its keystone; the stepped pediment over it
+  ctx.fillStyle = N.stone; ctx.fillRect(cx - lw, lt, lw * 2, top - lt); ctx.fillStyle = N.edge; ctx.fillRect(cx - lw, lt, lw * 2, line); ctx.fillStyle = N.shade; ctx.fillRect(cx - lw, top - line, lw * 2, line);
+  ctx.strokeStyle = N.bone; ctx.fillStyle = N.bone; const by = (lt + top) * .5, bw = Math.max(1, s * .022);
+  for (let k = -1; k <= 1; k += 2) { bone(ctx, cx + k * s * .2, by - s * .04, cx + k * s * .36, by + s * .04, bw); bone(ctx, cx + k * s * .2, by + s * .04, cx + k * s * .36, by - s * .04, bw); }
+  ctx.fillStyle = N.face; ctx.fillRect(cx - s * .09, lt - s * .02, s * .18, top - lt + s * .04);
+  ctx.strokeStyle = N.faint; ctx.fillStyle = N.faint; ctx.globalAlpha = .7; sigil(ctx, cx, (lt + top) * .5 - s * .03, s * .038, s, .8); ctx.globalAlpha = 1;
+  const pt = lt - N.pediment * s;
+  ctx.fillStyle = N.stone; ctx.beginPath(); ctx.moveTo(cx - lw * .92, lt); ctx.lineTo(cx - a * .8, pt); ctx.lineTo(cx + a * .8, pt); ctx.lineTo(cx + lw * .92, lt); ctx.closePath(); ctx.fill(); ctx.strokeStyle = N.edge; ctx.lineWidth = line; ctx.stroke();
+  ctx.fillStyle = N.edge; ctx.fillRect(cx - a * .95, pt - s * .06, a * 1.9, s * .06);
+  if (st.glow > 0) { ctx.fillStyle = N.halo; ctx.globalAlpha = .35 * st.glow; ctx.beginPath(); ctx.ellipse(cx, top + hi * .5, a * 1.6, hi * .7, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.restore();
+}
+// The gate's state this frame (one record, reused): sealed (its tile still the gate), or open, and if it opened lately where the
+// opening is (NECRO_GATE: the sigil brightens over the first `brighten` share, then the slab goes down, eased); under reduced
+// motion it stands open at once and glows once. A gate that opened before this load stands open, still.
+const GATE = { sealed: true, bright: 0, sink: 0, glow: 0 };
+export function gateState(g, tile, now, quiet = false) {
+  const G = NECRO_GATE; GATE.sealed = tile?.kind !== 'annexArch'; GATE.bright = 0; GATE.sink = GATE.sealed ? 0 : 1; GATE.glow = 0;
+  const run = g?.annexGateOpen; if (GATE.sealed || !run || !Number.isFinite(run.t0)) return GATE;
+  if (quiet) { const u = Math.max(0, (now - run.t0) / G.quietMs); if (u < 1) GATE.glow = 1 - u; return GATE; }
+  const u = Math.max(0, (now - run.t0) / G.ms); if (!(u < 1)) return GATE; // (a start stamped a moment ahead of this frame's clock counts as the start)
+  GATE.bright = Math.min(1, u / G.brighten); const v = Math.max(0, (u - G.brighten) / (1 - G.brighten)); GATE.sink = v * v * (3 - 2 * v);
+  return GATE;
+}
+// The doors of the current crossing's annex, as render-only records (never map objects): the coffin at the door, and at the gate
+// either a coffin (lit once it is an arch) or, for the lamp order's sealed gate, the necropolis gate (two records: its portal and
+// its slab, which Close View stands up as separate models so the slab can go down: `lift`). Made once per plan (a single slot),
+// each with its draw, which reads the frame from DOOR_FRAME.
+const DOOR_FRAME = { ctx: null, s: 32, now: 0, quiet: false, gate: GATE }, DOORS = { plan: null, records: [], draws: [], live: [] };
 const AHEAD = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const NOTHING = () => {};
 export function annexCoffinDoors(plan) {
   if (!plan) return DOORS.records;
   if (DOORS.plan === plan) return DOORS.records;
   const [ix, iy] = AHEAD[plan.dir] || AHEAD[0], yaw = Math.atan2(iy, ix), at = (p, where) => ({ id: `annex-coffin:${plan.id}:${where}`, kind: 'annexCoffin', where, x: p.x, y: p.y, dir: plan.dir, yaw, side: iy ? -iy : 1 /* the lid's side on screen: Close View's lid is on the model's left (+y), the world's (-iy, ix) */, annex: plan.style });
-  const records = [at(plan.door, 'door')]; if (plan.gate && (plan.gate.x !== plan.door.x || plan.gate.y !== plan.door.y)) records.push(at(plan.gate, 'gate'));
+  const records = [at(plan.door, 'door')], sealed = plan.cells?.some((c) => c.i === plan.gate?.i && c.kind === 'annexGate');
+  if (plan.gate && (plan.gate.x !== plan.door.x || plan.gate.y !== plan.door.y)) {
+    if (sealed) { const face = Math.atan2(-iy, -ix); // the necropolis gate faces the way in
+      records.push({ id: `annex-necro:${plan.id}`, kind: 'annexNecroGate', where: 'gate', x: plan.gate.x, y: plan.gate.y, dir: plan.dir, yaw: face, annex: plan.style },
+        { id: `annex-necro-slab:${plan.id}`, kind: 'annexNecroSlab', where: 'slab', x: plan.gate.x, y: plan.gate.y, dir: plan.dir, yaw: face, lift: 0, annex: plan.style });
+    } else records.push(at(plan.gate, 'gate'));
+  }
   DOORS.plan = plan; DOORS.records = records;
-  DOORS.draws = records.map((o) => ({ object: o, x: o.x, y: o.y, fn: () => drawAnnexCoffin(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.now, DOOR_FRAME.quiet) }));
+  DOORS.draws = records.map((o) => ({ object: o, x: o.x, y: o.y, fn: o.where === 'slab' ? NOTHING : o.where === 'gate' && sealed ? () => drawAnnexNecroGate(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.gate) : () => drawAnnexCoffin(DOOR_FRAME.ctx, o, DOOR_FRAME.s, DOOR_FRAME.now, DOOR_FRAME.quiet) }));
   return records;
 }
-// This frame's coffin doors to draw (a reused list): those whose tile is an open doorway (annexArch). Allocates only when the plan changes.
+// This frame's doors to draw (a reused list): the coffins whose tile is an open doorway (annexArch); the necropolis gate once its
+// annex has woken (sealed or open), and its slab while it stands or goes down (its Close View kind and `lift` set for this frame:
+// lit once the sigil brightens). Allocates only when the plan changes.
 export function annexCoffinDraws(ctx, g, s, now, quiet = false) {
   const live = DOORS.live; live.length = 0;
   const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, W = g?.map?.width, T = g?.map?.tiles; if (!plan || !W || !T) return live;
   annexCoffinDoors(plan); DOOR_FRAME.ctx = ctx; DOOR_FRAME.s = s; DOOR_FRAME.now = now; DOOR_FRAME.quiet = !!quiet;
-  for (let k = 0; k < DOORS.draws.length; k++) { const d = DOORS.draws[k], t = T[d.object.y * W + d.object.x]; if (t?.annex && t.kind === 'annexArch') live.push(d); }
+  for (let k = 0; k < DOORS.draws.length; k++) { const d = DOORS.draws[k], o = d.object, t = T[o.y * W + o.x]; if (!t?.annex) continue;
+    if (o.kind === 'annexCoffin') { if (t.kind === 'annexArch') live.push(d); continue; }
+    if (t.kind !== 'annexGate' && t.kind !== 'annexArch') continue;
+    const st = gateState(g, t, now, quiet);
+    if (o.where === 'slab') { if (st.sink >= 1) continue; o.kind = st.bright > 0 ? 'annexNecroSlabLit' : 'annexNecroSlab'; o.lift = st.sink > 0 ? -st.sink * ANNEX_NECRO.high : 0; }
+    else o.kind = st.bright > 0 || st.glow > 0 ? 'annexNecroGateLit' : 'annexNecroGate';
+    live.push(d); }
   return live;
 }
 
@@ -184,7 +281,7 @@ const levelAt = (F, x, y, reach, plan) => { const j = y * F.W + x; return x < 0 
 const reachOf = (g, plan) => Math.max(0, Math.floor(Number(g.save?.treasureAnnexes?.sites?.[plan.id]?.reach) || 0));
 export function drawTurningGround(ctx, g, s, now, l, t, r, b, quiet = false) {
   const plan = g?.area === 'dungeon' ? g.map?.treasureAnnex : null, F = g?.map?._turning; if (!plan?.turning || !F || F.plan !== plan) return 0;
-  const reach = reachOf(g, plan); if (!(reach > 0)) return 0;
+  const reach = reachOf(g, plan); turningGilt(g.map, F, reach); if (!(reach > 0)) return 0; // (Close View's seams: recounted only when the reach changes)
   const P = paint(plan.style), W = F.W, T = g.map.tiles, depth = plan.depth, salt = plan.salt, x0 = Math.max(0, l | 0), y0 = Math.max(0, t | 0), x1 = Math.min(W, Math.ceil(r)), y1 = Math.min(F.H, Math.ceil(b));
   let drawn = 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {

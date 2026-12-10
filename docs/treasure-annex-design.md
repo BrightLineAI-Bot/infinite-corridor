@@ -30,13 +30,13 @@ The annex is planned over **solid wall only**, so it can only add walkable groun
 - **The trigger** is the annex's threshold: an existing floor tile, at least `site.depthShare` (35%) of the way from the entry
   to the crossing's farthest floor by walking distance, against the wall the annex lies behind. When the Wayfarer comes within
   `trigger.reach` (3) tiles of it, the annex wakes, once.
-- **What changes:** the wall opens into a coffin door: a dark upright sarcophagus standing open, its lid swung aside, the Watcher's sigil lit inside it (`ANNEX_COFFIN`; every annex doorway is one, the lamp gate once it lets go; presentation only). The annex's tiles take their shrine kinds (worked stone, relief walls, a void or a
+- **What changes:** the wall opens into a coffin door: a dark upright sarcophagus standing open, its lid swung aside, the Watcher's sigil lit inside it (`ANNEX_COFFIN`; every annex doorway is one but the lamp order's gate, which is the necropolis gate below; presentation only). The annex's tiles take their shrine kinds (worked stone, relief walls, a void or a
   maze, the shrine floor). The existing floor round the threshold (Chebyshev `sill.reach` 2) turns to worn shrine stone, so the
   old room visibly gives way to the new one. Its chunks are added to the crossing's discovery so it shows at once.
 - **The effect:** a bounded bloom drawn from a fixed pool (`BLOOM.motes` 18 motes and two rings, about 1.6 s) at the
   threshold. Under reduced motion it is a single soft glow fading over 0.8 s, with nothing moving. It allocates nothing per frame.
   One line is said: "The wall gives, and something older shows through."
-- **Close View** draws the annex's walls, void and floor through its ordinary tile scene (blocked walls, void as a drop). The coffin doors, the altar
+- **Close View** draws the annex's walls, void and floor through its ordinary tile scene (blocked walls, void as a drop). The coffin doors, the necropolis gate, the altar
   and the lamps stand as lit props (`CLOSE_VIEW_PROPS`, models in `close-view-models.ts`). In play, ordinary crossings are Standard View only (release 1084). The lab shows the annex in Close
   View.
 
@@ -48,6 +48,15 @@ the walkway and the maze), the veil row with its gate or arch, the 4-deep shrine
 - **Lamp order (puzzle).** A short antechamber holds three lamp stands, each carved with one, two or three marks. Act lights a
   lamp. Lighting them in order opens the gate. A lamp out of order puts them all out ("The flames gutter. Begin again."). Nothing is
   lost and it can be retried at once. The lamps lit are saved.
+  The gate is a **necropolis gate** (Tim, 2026-12-10: "a gate to a tomb... a necropolis"; `NECRO_GATE` in
+  `treasure-annex-state.ts`, its look `ANNEX_NECRO` in `treasure-annex-render.ts`): a stone tomb portal standing in the veil wall,
+  thick jambs on plinths under capitals, a massive lintel with bones inlaid either side of its keystone, a stepped pediment
+  carrying a small Watcher's sigil, a skull in a niche on each jamb, and in the opening a solid slab carved with the great sigil,
+  glowing faintly. When the last lamp is lit the sigil brightens (the first `brighten` 30% of `ms` 1 s), then the slab grinds down
+  into the floor, leaving the portal open on dark steps going down; it stays an open portal. Under reduced motion it stands open
+  at once with one glow (`quietMs` 0.7 s). The gate's tile and rule are as before: it blocks while sealed, exactly where the bars
+  stood, and is walked through as soon as the lamps are lit. `site.openedAt` (play seconds) lets a reload in the middle of the
+  opening finish it; one after it stands open.
 - **The walkway.** A 1-tile bridge winds in an S across a void, with pillars standing in the dark. The void is solid: there is no
   fall and no death, only the look of one.
 - **The maze.** A compact 3 x 3 cell maze of shrine walls (a seeded perfect maze), its way out the cell farthest from its way in.
@@ -79,9 +88,10 @@ inscription and what lay there.
 
 ## 6. Save (schema 14, additive)
 
-`save.treasureAnnexes = { v: 1, sites: { [crossingId]: { stage, lit, wokeAt, gave } } }`, normalised by `ensureTreasureAnnexes` in
+`save.treasureAnnexes = { v: 1, sites: { [crossingId]: { stage, lit, wokeAt, openedAt, gave, reach } } }`, normalised by `ensureTreasureAnnexes` in
 `freshSave` and `migrateSave`. Unknown fields are kept. `stage` is `sealed`, `woken`, `open` or `claimed`. `lit` holds the lamps
-lit so far, so a save mid-approach resumes exactly. `wokeAt` (play seconds) lets a save taken mid-bloom resume it. `reach` (turning
+lit so far, so a save mid-approach resumes exactly. `wokeAt` (play seconds) lets a save taken mid-bloom resume it, and `openedAt`
+(play seconds) one taken while the necropolis gate opens. `reach` (turning
 crossings only, section 8) is the deepest the Wayfarer has walked, in steps from the entry. The pins live on the crossing's history
 (`treasureAnnex`, and `turningAnnex` from the turning crossings' version on).
 
@@ -114,8 +124,12 @@ annex crossing (`TURNING` in `treasure-annex-state.ts`; every number below is in
   2. gilt seams in the walls beside the turned floor, an inlay in the floor, the lanterns lit and the Watcher's sigil in the floor;
   3. the paving all the shrine's own.
   A tile that turns shimmers (a fixed pool of `shimmer.pool` 24, 0.9 s; none under reduced motion, where the tiles simply change).
-- **The end** is the annex's: at the threshold the shrine wakes behind its coffin door (bloom, the same line), with its approach,
+- **The end** is the annex's: at the threshold the shrine wakes behind its coffin door (the bloom, and its own line: "The last of
+  the old stone gives, and the shrine it was becoming stands open.", `TURNING.wake`), with its approach,
   gate and altar, and the treasure is the annex's, given once (claimed in the same step as the grant).
 - **Presentation only until the shrine wakes.** No tile changes kind or walkability while it turns; the turned look is drawn over
   the floor each frame for the tiles in view (`drawTurningGround`), and the lanterns are render-only records (never map objects).
-  Close View shows the turned floor on its ground and stands the lanterns up as the lamp model; the walls' seams are Standard View's.
+  Close View shows the turned floor on its ground and stands the lanterns up as the lamp model. Its walls take the gilt seams too
+  (`TURNING.seams`): `turningGilt` marks the walls beside ground of stage 2 or more in a byte a tile, recounted only when the reach
+  changes; Close View's tile mask carries the stage and the style in a wall's spare bits, re-uploaded only then, and its wall shader
+  draws two gilt courses and a joint, lit from within, so the seams follow every wall's own shape, cut-away and fog.

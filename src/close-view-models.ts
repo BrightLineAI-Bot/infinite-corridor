@@ -767,7 +767,38 @@ function annexCoffinModel() {
   return [part(faces, 0, 0, 0, 1, 1, 1, M.shell), part(lining, 0, 0, 0, 1, 1, 1, M.lining), part(lidFaces, 0, 0, 0, 1, 1, 1, M.lid), part(light, 0, 0, 0, 1, 1, 1, M.light)];
 }
 const annexCoffin = annexCoffinModel();
-export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin});
+// The necropolis gate (treasure-annex-render.ts ANNEX_NECRO; Tim, 2026-12-10: "a gate to a tomb... a necropolis"): a stone tomb
+// portal standing proud of the wall it is set in, facing the way in along +x (the wall's face at x = `face`). Its portal: jambs on
+// plinths under capitals, a massive lintel with bones inlaid either side of a keystone, a cornice and a stepped pediment carrying
+// a small Watcher's sigil, and a skull in a niche on each jamb. Its slab, a separate model so it can grind down into the floor
+// (close-view.ts lowers it by its record's `lift`): solid stone filling the opening, the great sigil carved in it, its cells
+// faint (`faint`, a dim colour lit from within: the part's `lit` flag) or, once the lamps are lit, bright (`light`).
+// Each under the model budget (ANNEX_NECRO_MODEL).
+export const ANNEX_NECRO_MODEL = Object.freeze({ face: .5, open: .3, high: 1.3, jamb: .2, depth: .2, reveal: .22, lintel: .3, over: .1, pediment: .4,
+  stone: 0x38333f, face2: 0x4a4453, edge: 0x5d566a, dark: 0x050407, bone: 0xd6ccb4, slab: 0x2b2632, slabEdge: 0x3f3849,
+  faint: 0x523c7e, light: 0xc58cff, cell: .05, smallCell: .026, niche: .62 });
+const necroSigil = (x, zc, c) => { const out = []; for (const [dy, a, b] of SIGIL_RUNS) out.push([[x, -(a - .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy + .5) * c]], [[x, -(a - .5) * c, zc - (dy - .5) * c], [x, -(b + .5) * c, zc - (dy + .5) * c], [x, -(a - .5) * c, zc - (dy + .5) * c]]); return out; };
+const necroQuad = (x, y0, z0, y1, z1) => [[[x, y0, z0], [x, y1, z0], [x, y1, z1]], [[x, y0, z0], [x, y1, z1], [x, y0, z1]]];
+function annexNecroGateModel() {
+  const M = ANNEX_NECRO_MODEL, F = M.face, a = M.open, H = M.high, J = M.jamb, front = F + M.depth, cx = F + (M.depth - M.reveal) * .5, hx = (M.depth + M.reveal) * .5, jy = a + J * .5, top = H + M.lintel, lw = a + J + M.over;
+  const parts = [];
+  for (const k of [-1, 1]) { parts.push(block(cx, k * jy, H * .5, hx, J * .5, H * .5, M.stone), block(F + .02, k * jy, .06, M.depth * .5 + .04, J * .5 + .03, .06, M.edge), block(F + .02, k * jy, H - .02, M.depth * .5 + .03, J * .5 + .02, .04, M.edge)); }
+  parts.push(block(F + .01, 0, H + M.lintel * .5, M.depth * .5 + .02, lw, M.lintel * .5, M.stone), block(F + .02, 0, top + .03, M.depth * .5 + .04, lw + .04, .03, M.edge));
+  parts.push(block(F, 0, top + .06 + M.pediment * .5, M.depth * .5, a + .14, M.pediment * .5, M.stone), block(F + .01, 0, top + .09 + M.pediment, M.depth * .5 + .02, a + .02, .03, M.edge));
+  const fx = front + .012, dark = [], bone = [], skull = [], faint = necroSigil(F + M.depth * .5 + .006, top + .06 + M.pediment * .52, M.smallCell);
+  for (const k of [-1, 1]) { const z = H * M.niche, y = k * jy; dark.push(...necroQuad(fx, y - .06, z - .1, y + .06, z + .1));
+    skull.push(part(ellipsoid(6, 1), fx + .02, y, z + .01, .03, .045, .05, M.bone), block(fx + .015, y, z - .045, .012, .028, .02, M.bone));
+    for (const s of [-1, 1]) { const b0 = k * (a * .7), b1 = k * (a * .7 + .16), zc = H + M.lintel * .5; bone.push(...necroQuad(F + M.depth * .5 + .036, Math.min(b0, b1), zc + s * .04 - .012, Math.max(b0, b1), zc + s * .04 + .012)); } }
+  parts.push(block(F + .02, 0, H + M.lintel * .5, M.depth * .5 + .02, .08, M.lintel * .5 + .02, M.face2));
+  return [...parts, part(dark, 0, 0, 0, 1, 1, 1, M.dark), ...skull, part(bone, 0, 0, 0, 1, 1, 1, M.bone), { ...part(faint, 0, 0, 0, 1, 1, 1, M.faint), lit: true }];
+}
+function annexNecroSlabModel(lit) {
+  const M = ANNEX_NECRO_MODEL, F = M.face, a = M.open - .004, H = M.high, x = F + .05, fx = F + .101;
+  const border = [...necroQuad(fx, -a * .84, .08, a * .84, .11), ...necroQuad(fx, -a * .84, H - .11, a * .84, H - .08), ...necroQuad(fx, -a * .84, .08, -a * .78, H - .08), ...necroQuad(fx, a * .78, .08, a * .84, H - .08)];
+  return [block(x, 0, H * .5, .05, a, H * .5, M.slab), part(border, 0, 0, 0, 1, 1, 1, M.slabEdge), { ...part(necroSigil(fx + .002, H * .56, M.cell), 0, 0, 0, 1, 1, 1, lit ? M.light : M.faint), lit: true }];
+}
+const annexNecroGate = annexNecroGateModel(), annexNecroSlab = annexNecroSlabModel(false), annexNecroSlabLit = annexNecroSlabModel(true);
+export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin,annexNecroGate,annexNecroGateLit:annexNecroGate,annexNecroSlab,annexNecroSlabLit});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
 // Split only the empowered left sleeve at its midpoint: twelve extra triangles
