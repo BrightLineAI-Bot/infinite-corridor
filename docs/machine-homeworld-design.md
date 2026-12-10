@@ -98,7 +98,8 @@ The Queen's own ground: every creature eligible to be her thrall (`machine-thral
 ## 10. What else stands there, and what does not
 
 - No far realm or far pocket (the homeworld is no far realm's), and no deep shaft, canyon crater, sapling, arcology, keep, labyrinth, compound, great building, tall tower or bizarro pocket on homeworld ground first seen at version 35 (`Game.homeworldHere`, read by the wonder cues too). A castle or Pentagon whose sections touch the homeworld stands only where some of its ground was seen before version 35 (a group begun before stays whole).
-- A town the world places there keeps its own ground; a hamlet keeps the porcelain floor only, flat (no form, plant or wall); a section the Far Sleep dreams is paved by it as everywhere.
+- A town the world places there keeps its own ground; a hamlet keeps the porcelain floor only, flat (no form, plant or wall); the Far Sleep never dreams here (version 35).
+- Version 36: towns are rare here, refugees' towns. A section keeps the world's hamlet roll only `hamlets.keep` (.15) of the time (`homeworldHamletKept`): about 2.7% of the Calcine's sections hold a town against about 9% elsewhere. A town that stands is labelled "Refugee ..." and its folk speak `hamlets.lines`. Water stays as it is. The region's size is the one constant `place.radius` (24); shrinking it needs a new landscape version.
 
 ## 11. Proving Ground
 

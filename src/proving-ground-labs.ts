@@ -1,5 +1,5 @@
 import { ensureMoonbeam } from "./items.ts";
-import { homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld scenarios
+import { MACHINE_HOMEWORLD, homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld scenarios
 import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
@@ -940,7 +940,7 @@ const LANDSCAPE_SCENARIOS = [...Object.values(BIOMES).map((b) => ({ id: b.id, la
 // Wall. Scratch state only, as every landscape fixture.
 function homeworldFixture(scenario, seed, now) {
   const wall = scenario === "machine-homeworld-wall", c = homeworldCentre(seed);
-  for (let ring = wall ? 5 : 8; ring <= (wall ? 8 : 18); ring++) for (let k = 0; k < 8 * ring; k++) {
+  for (let ring = wall ? 5 : 8; ring <= (wall ? 8 : Math.min(18, Math.floor(MACHINE_HOMEWORLD.place.radius) - 2)); ring++) for (let k = 0; k < 8 * ring; k++) {
     const a = k / (8 * ring) * Math.PI * 2, x = c.rx + Math.round(Math.cos(a) * ring), y = c.ry + Math.round(Math.sin(a) * ring); if (homeworldZone(seed, x, y) !== "reach" || !!wallSides(seed, x, y) !== wall) continue;
     const base = gameForOverworld(seed, x, y, now), map = base.game.map, H = map.homeworld; if (!H || (wall ? !H.wall : H.forms < 3 || H.plants < 4)) continue;
     const label = `${wall ? "The Seam Wall" : "The Calcine"} at section ${x}, ${y}`;

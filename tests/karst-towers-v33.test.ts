@@ -44,7 +44,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 48; x < 400 && n < 12; x += 3) for (let y = 48; y < 400 && n < 12; y += 5) { const r = sectionRegion(seed, x, y, 33); if (r.type !== 'karst' || r.hold < .5) continue; const m = make(x, y, 33, { coherence: 1 }, seed); if (!m.karst) continue; cohereSection(m); out.push({ seed, x, y, m }); n++; } } return out; })();
 
 test('version 33: the Karst Jungle has a place of its own, uneven and patchy, out of four region types instead of half the far fenland; nothing near the Refuge', () => {
-  assert.equal(LANDSCAPE_VERSION, 35); assert.equal(KARST_V33.version, 33); assert.equal(REGIONS_V33.to, 'karst');
+  assert.equal(LANDSCAPE_VERSION, 36); assert.equal(KARST_V33.version, 33); assert.equal(REGIONS_V33.to, 'karst');
   assert.deepEqual(Object.keys(REGIONS_V33.chance).sort(), ['alien', 'desert', 'lakes', 'swamp']); assert.ok(REGIONS_V33.minRing > REGIONS.heartland + REGIONS.fadeIn);
   const POOL = new Set(Object.keys(REGIONS_V33.chance));
   for (const seed of [SEED, 'AUDIT-A', 'WG-K1']) {
@@ -275,7 +275,7 @@ test('world coherence through the game on many seeds (WG-02, WG-08): every land 
   let loaded = 0, creatures = 0, towers = 0, dreaming = 0;
   for (const seed of ['KARST32', 'WG-K1', 'WG-K2', 'WG-K3', 'WG-K4', 'WG-K5']) { let n = 0;
     for (let x = 49; x < 500 && n < 3; x += 7) for (let y = 51; y < 500 && n < 3; y += 9) { const r = sectionRegion(seed, x, y, 33); if (r.type !== 'karst' || r.hold < .5) continue;
-      const { g, s } = visit(seed, x, y); if (!g.map.karst || g.map.tiles.some((t) => t.pentagon)) continue; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 35);
+      const { g, s } = visit(seed, x, y); if (!g.map.karst || g.map.tiles.some((t) => t.pentagon)) continue; assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 36);
       if (dreamsHere(seed, x, y, DREAM_VERSION, 33)) { dreaming++; assert.ok(!g.map.tiles.some((t) => t.karstTower || t.karstSpan), `${seed} ${x},${y}: a tower under the dream`); continue; }
       n++; loaded++; towers += g.map.karstTowers || 0;
       const ex = g.map.exits, lands = [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]].filter(([ax, ay]) => walk(g.map.tiles[idx(ax, ay)]) && !DEEP_WATER.includes(g.map.tiles[idx(ax, ay)].kind));
@@ -305,7 +305,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
   for (const { seed, x, y, m } of sections().slice(0, 8)) { const again = make(x, y, 33, { coherence: 1 }, seed); cohereSection(again); assert.equal(fp(again), fp(m), `${x},${y}`); }
   const { x, y, seed } = sections()[1], one = visit(seed, x, y), two = visit(seed, x, y);
   assert.equal(JSON.stringify(one.g.map.tiles), JSON.stringify(two.g.map.tiles)); assert.deepEqual(one.g.map.objects.map((o) => o.id), two.g.map.objects.map((o) => o.id));
-  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 35); assert.equal(one.s.schemaVersion ?? 14, 14);
+  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 36); assert.equal(one.s.schemaVersion ?? 14, 14);
   const h = make(x, y, 33, { hamlet: true }, seed); assert.ok(h.tiles.some((t) => t.landscape === 'karst')); assert.ok(h.tiles.filter((t) => t.landscape === 'karst').every((t) => !t.elev && !t.blocked && !t.karstTower));
   for (const { seed: s2, x: x2, y: y2 } of sections().slice(0, 6)) { const old = make(x2, y2, 32, {}, s2); assert.ok(!old.tiles.some((t) => t.karstTower || t.karstSpan || t.karstRail || t.kind === 'lianaSkyBridge') && !old.karstTowers, `${x2},${y2}: version 32 has none`); }
 });
@@ -313,7 +313,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
 test('save and resume: a journey saved on a karst summit resumes on the same ground and the same spot; a version 32 save keeps its version 32 jungle', () => {
   const { x, y, seed } = sections().find(({ m }) => m.karstTowers), { g } = visit(seed, x, y);
   const top = towersOf(g.map)[0].reduce((a, b) => (b.elev > a.elev ? b : a)); g.player.x = top.x; g.player.y = top.y; const now = 4000;
-  const saved = JSON.parse(JSON.stringify(g.exportSnapshot(now))); assert.equal(saved.atlas[`${x},${y}`].landscapeVersion, 35); assert.equal(saved.schemaVersion ?? 14, 14);
+  const saved = JSON.parse(JSON.stringify(g.exportSnapshot(now))); assert.equal(saved.atlas[`${x},${y}`].landscapeVersion, 36); assert.equal(saved.schemaVersion ?? 14, 14);
   const g2 = new Game(migrateSave(saved), now); assert.equal(g2.rx, x); assert.equal(g2.ry, y);
   assert.equal(JSON.stringify(g2.map.tiles), JSON.stringify(g.map.tiles), 'the same ground'); assert.ok(Math.abs(g2.player.x - g.player.x) < 1e-9 && Math.abs(g2.player.y - g.player.y) < 1e-9, 'standing where it stood');
   assert.equal(Math.round(g2.playerLevel()), top.elev, 'on the summit');

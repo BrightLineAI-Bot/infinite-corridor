@@ -9,7 +9,7 @@ import { nearestCrossing } from "./leads.ts"; // Progression Phase 4: the Cairn 
 import { exploring } from "./journey-start.ts";
 import { questOfFollow } from "./quests.ts"; import { questTarget } from "./quest-places.ts"; // progression Phase 7: a followed quest
 import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.ts";
-import { hamletSection, legacyMouthHamlet, hamletIdentity } from "./settlements.ts";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.ts";
 import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.ts";
 import { dungeonPointDiscovered } from "./dungeon-framework.ts";
 import { labFogOf, labFogState } from "./labyrinths.ts";
@@ -313,7 +313,7 @@ export function atlasPlaces(save) {
     const g = groupFor(rx, ry), record = save.atlas?.[`${rx},${ry}`];
     g.sections.push([rx, ry]);
     if (rx === 0 && ry === 0) g.places.push({ name: "Ember Refuge", kind: "refuge", rx, ry });
-    if (record?.hamletVersion && (hamletSection(save.seed, rx, ry) || legacyMouthHamlet(save, rx, ry) || (save.hometowns?.towns || []).some((t) => t.rx === rx && t.ry === ry))) g.places.push({ name: hamletIdentity(save.seed, rx, ry).name, kind: "hamlet", rx, ry });
+    if (record?.hamletVersion && (hamletStands(save.seed, rx, ry, record.landscapeVersion || 0) || legacyMouthHamlet(save, rx, ry) || (save.hometowns?.towns || []).some((t) => t.rx === rx && t.ry === ry))) g.places.push({ name: hamletIdentity(save.seed, rx, ry).name, kind: "hamlet", rx, ry });
     for (const s of record?.sites || []) if (PLACE_KINDS[s.kind]) g.places.push({ name: s.name && s.name !== s.kind ? s.name : PLACE_KINDS[s.kind], kind: s.kind, rx, ry });
   }
   const order = [...READING_ORDER, "elsewhere"];
