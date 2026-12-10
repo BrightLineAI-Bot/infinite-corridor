@@ -71,6 +71,14 @@ export const HOMEWORLD_PAINT = {
     for (let k = 0; k < 7; k++) { const x = s * (.1 + r() * .8), y = s * (.1 + r() * .8), q = s * (.05 + r() * .07); c.fillStyle = r() < .5 ? "#4a433f" : "#8a8079"; c.beginPath(); c.ellipse(x, y, q, q * .7, r() * 3, 0, TAU); c.fill(); }
     if (r() < .35) { c.fillStyle = L.sinew + "99"; c.beginPath(); c.arc(s * (.2 + r() * .6), s * (.2 + r() * .6), s * .04, 0, TAU); c.fill(); } },
   saggarStack: (c, s, r) => HOMEWORLD_PAINT.clinkerYard(c, s, r),
+  // the Slip Pits (calcine-slip.ts): raw quarry clay, pale and dull, scored by the spades; a mere of white slip, smooth as milk, a
+  // slow ring on it and a skin of sheen (no seam, no panel: nothing made, nothing to stand on)
+  slipClay: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#d3c9bb"], [1, "#b4a795"]]); c.fillRect(0, 0, s, s);
+    c.strokeStyle = "#9c8f7e"; c.lineWidth = Math.max(1, s * .03); for (let k = 0; k < 3; k++) { const y = s * (.2 + r() * .6), x = s * r() * .3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + s * (.3 + r() * .4), y + (r() - .5) * s * .08); c.stroke(); }
+    if (r() < .3) { c.fillStyle = "#f4f2ec99"; c.beginPath(); c.ellipse(s * (.25 + r() * .5), s * (.25 + r() * .5), s * .08, s * .05, 0, 0, TAU); c.fill(); } },
+  slipMere: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#fbfaf6"], [1, "#e6e2d9"]]); c.fillRect(0, 0, s, s);
+    c.strokeStyle = "#d6d1c6"; c.lineWidth = Math.max(1, s * .025); c.beginPath(); c.ellipse(s * (.35 + r() * .3), s * (.35 + r() * .3), s * (.16 + r() * .12), s * (.08 + r() * .05), 0, 0, TAU); c.stroke();
+    c.fillStyle = "#ffffff99"; c.beginPath(); c.ellipse(s * .3, s * .26, s * .22, s * .05, -.2, 0, TAU); c.fill(); },
   suturePortal: (c, s, r) => { c.fillStyle = L.sinewDark; c.fillRect(0, 0, s, s); c.fillStyle = radial(c, s / 2, s / 2, 0, s * .5, [[0, L.seam], [.4, L.sinewLit], [1, L.sinewDark]]); c.beginPath(); c.arc(s / 2, s / 2, s * .42, 0, TAU); c.fill();
     c.strokeStyle = L.plate; c.lineWidth = Math.max(1, s * .04); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; c.beginPath(); c.moveTo(s / 2, s / 2); c.quadraticCurveTo(s / 2 + Math.cos(a + .6) * s * .25, s / 2 + Math.sin(a + .6) * s * .25, s / 2 + Math.cos(a) * s * .42, s / 2 + Math.sin(a) * s * .42); c.stroke(); } },
 };

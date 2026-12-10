@@ -11,7 +11,8 @@ import { resetPackRuntime } from "./monster-pack.ts";
 import { journalOnce } from "./interactions.ts";
 import { setCompassChoice } from "./types.ts";
 import { hashSeed } from "./random.ts";
-import { CALCINE, CALCINE_IDS, ensureCalcine, beginCalcine, advanceTithe, titheOf, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.ts";
+import { CALCINE, CALCINE_IDS, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.ts";
+import { SLIP_PITS, SLIP_IDS, inSlipPits } from "./calcine-slip.ts";
 import { wallSides } from "./machine-homeworld.ts";
 
 let K = null; // { ensureAI }
@@ -19,7 +20,8 @@ export function installCalcineKit(kit) { K = kit; }
 const W = 32, N = CALCINE.names, X = CALCINE.text;
 const ensure = (e) => { K?.ensureAI?.(e); return e; };
 const notice = (game, title, detail, kind = "discovery") => (game.questNotices ||= []).push({ title, detail, kind });
-const follow = (save) => setCompassChoice(save, { follow: { kind: "quest", id: "calcine", name: N.quest } });
+const follow = (save, name = N.quest) => setCompassChoice(save, { follow: { kind: "quest", id: "calcine", name } });
+const P = SLIP_PITS.names, Y = SLIP_PITS.text;
 
 // ---------------------------------------------------------------- beginning
 // Begin the chain (once). `by`: "wander" (the first arrival in the Calcine) or "queen" (her fall far out). True when this began it.
@@ -51,6 +53,7 @@ export function calcinePlace(game) {
   const save = game.save; if (!save.calcine?.begun && game.map.homeworld) calcineBegin(game, "wander");
   const c = save.calcine; if (!c?.begun) return null; ensureCalcine(save);
   if (game.map.saggars && isSection(c.saggars, game.rx, game.ry)) return placeSaggars(game);
+  if (game.map.slipPits && isSection(c.pits, game.rx, game.ry)) return placePits(game);
   if (isSection(c.site, game.rx, game.ry)) return placeRoad(game);
   if (isSection(c.sluice, game.rx, game.ry)) return placeSluice(game);
   return null;
@@ -122,6 +125,54 @@ function placeSaggars(game) {
   return S;
 }
 
+// The Slip Pits (calcine-slip.ts): its four sluices (as broken as the save says), the Levigator on its berth until it falls (as the
+// session snapshot kept it, else fresh: its health less a share for each sluice already broken), and the meres' colour (grey where a
+// sluice is broken, all grey once it is down). Ordinary creatures laid inside the quarry go: the pits are the engine's.
+function placePits(game) {
+  const M = game.map, S = M.slipPits, s = slipOf(game.save), B = SLIP_PITS.levigator;
+  game.enemies = game.enemies.filter((e) => isCalcineFoe(e) || e.worldBeast || !inSlipPits(M, e.x, e.y));
+  M.objects = M.objects.filter((o) => o.calcine || !inSlipPits(M, o.x, o.y));
+  S.sluices.forEach((q, i) => { const id = SLIP_IDS.sluice(i); if (M.objects.some((o) => o.id === id)) return; const broken = s.status === "done" || s.sluices.includes(id);
+    M.objects.push({ id, kind: "calcineSlipSluice", calcine: true, name: P.sluice, x: q.x, y: q.y, state: broken ? "broken" : "running", actions: broken || s.status !== "open" ? [] : ["break"], actionLabels: { break: "Break the sluice" } }); });
+  M.calcine = { pits: { meres: S.meres, grey: S.meres.map((_, i) => s.status === "done" || s.sluices.includes(SLIP_IDS.sluice(i))) } };
+  if (s.status === "open") {
+    const L = layFoe(game, SLIP_IDS.levigator, () => { const e = createCombatant("levigator", S.berth.x, S.berth.y, true, []); game.scaleToRegion(e); e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * B.hp)); e.hp = Math.max(1, e.hp - Math.round(e.maxHp * B.sluiceShare) * s.sluices.length); return e; });
+    if (L) { Object.assign(L, { calcineLevigator: true, name: P.levigator }); if (s.sluices.length >= S.sluices.length) starve(L); }
+    if (s.step === "pits") { advanceSlip(game.save, "levigator"); journalOnce(game.save, "calcine:pits", `${Y.arrive} (${game.rx},${game.ry})`, CALCINE.title); notice(game, P.quest.toUpperCase(), Y.arrive, "quest"); game.message = Y.arrive; }
+  }
+  return M.calcine;
+}
+// Every sluice broken: the engine's drag ends (its paddles pull at nothing).
+function starve(e) { e.packAttacks = (e.packAttacks || []).filter((id) => id !== "slipDrag"); e.levigatorStarved = true; }
+// A broken sluice stops the engine for a breath (its move in hand is dropped) and takes its share of health (never the last point).
+function breakSluice(game, o) {
+  const save = game.save, s = slipOf(save), B = SLIP_PITS.levigator, M = game.map;
+  if (!s.sluices.includes(o.id)) s.sluices.push(o.id); o.state = "broken"; o.actions = [];
+  const i = Number(String(o.id).split(":").pop()); if (M.calcine?.pits?.grey && Number.isInteger(i)) M.calcine.pits.grey[i] = true;
+  const all = s.sluices.length >= (M.slipPits?.sluices?.length || 4);
+  for (const e of game.enemies) if (e.id === SLIP_IDS.levigator && !e.dead) {
+    e.hp = Math.max(1, e.hp - Math.round(e.maxHp * B.sluiceShare)); e.hitFlash = .3;
+    if (e.pack) Object.assign(e.pack, { state: "move", attack: null, phase: null, t: 0, tele: null, gap: Math.max(e.pack.gap || 0, B.stagger) });
+    if (all) starve(e);
+  }
+  return { ok: true, message: (game.message = all ? Y.lastSluice : Y.sluice) };
+}
+// The folk at the Saggars: the Slip Pits offered (by whichever of them is asked first, once the Tithe Road is done), a word while it
+// is open, Dorcas's word once it is done; else their own lines in turn.
+function folkTalk(game, o) {
+  const save = game.save, c = ensureCalcine(save), s = c.quests.slip, k = o.who === "dorcas" ? "dorcas" : "wick", atlas = save.atlas || {};
+  if (s.status === "none" && c.quests.tithe.status === "done") {
+    const towns = (x, y) => { const st = game.sectionTerrainSteps?.(x, y); return !!st?.landscape?.hamlet; };
+    if (offerSlipPits(save, k, { seen: (x, y) => !!atlas[`${x},${y}`], avoid: towns })) {
+      const line = k === "dorcas" ? Y.offerDorcas : Y.offerWick; journalOnce(save, "calcine:slip", `${line} ${Y.begun} (${c.pits.rx},${c.pits.ry})`, CALCINE.title);
+      follow(save, P.quest); notice(game, P.quest.toUpperCase(), Y.begun, "quest"); return line;
+    }
+  }
+  if (s.status === "open") return k === "dorcas" ? Y.dorcasOpen : Y.wickOpen;
+  if (s.status === "done" && k === "dorcas" && !s.told) { s.told = true; return Y.dorcasAfter; }
+  const lines = s.status === "done" && k === "wick" ? [...X.wick, Y.wickAfter] : X[k], n = c.talk[k] % lines.length; c.talk[k]++; return lines[n];
+}
+
 // ---------------------------------------------------------------- acting (interact: an object marked `calcine`)
 export function calcineAct(game, o, action = null) {
   const save = game.save, t = titheOf(save), say = (m, ok = true) => ({ ok, message: (game.message = m) });
@@ -142,7 +193,8 @@ export function calcineAct(game, o, action = null) {
   if (o.kind === "calcineSluice" && o.inside) return leaveSaggars(game);
   if (o.kind === "calcineHearth") { const p = game.player, R = CALCINE.rest; p.hp = Math.max(p.hp, Math.round((save.maxHp || p.hp) * R.hp)); if (Number.isFinite(save.maxStamina)) p.stamina = Math.max(p.stamina || 0, save.maxStamina * R.stamina); game.sync?.(); return say(X.rest); }
   if (o.kind === "calcineFolk" && o.who === "wick" && o.id === "calcine:wick") return say(X.sluiceWick);
-  if (o.kind === "calcineFolk") { const k = o.who === "dorcas" ? "dorcas" : "wick", lines = X[k], c = ensureCalcine(save); const n = c.talk[k] % lines.length; c.talk[k]++; return say(lines[n]); }
+  if (o.kind === "calcineFolk") return say(folkTalk(game, o));
+  if (o.kind === "calcineSlipSluice") { const sl = slipOf(save); if (o.state === "broken") return say(Y.sluiceDone, false); if (sl.status !== "open") return say(Y.sluiceIdle, false); return breakSluice(game, o); }
   return say("Nothing answers.", false);
 }
 // The runner's path in: from the sluice's mouth to the Saggars' outlet (the snapshot of the section left is kept as any leaving).
@@ -170,6 +222,7 @@ export function calcineCrossing(game, from) {
 
 // ---------------------------------------------------------------- foes and the frame
 export function calcineFoeDown(game, e) {
+  if (e?.id === SLIP_IDS.levigator && game.area === "overworld") return levigatorDown(game);
   if (e?.id !== CALCINE_IDS.wagon || game.area !== "overworld") return false;
   const save = game.save; if (!advanceTithe(save, "cages")) return false;
   journalOnce(save, "calcine:wagon", `${X.wagonDown} (${game.rx},${game.ry})`, CALCINE.title);
@@ -177,9 +230,19 @@ export function calcineFoeDown(game, e) {
   const at = titheOf(save).wagon || { x: e.x, y: e.y }; if (!game.map.objects.some((o) => o.id === "calcine:wreck")) game.map.objects.push({ id: "calcine:wreck", kind: "calcineWreck", calcine: true, name: N.wreck, x: at.x, y: at.y, state: "still", actions: [] });
   notice(game, N.wagon.toUpperCase(), `${X.wagonDown} Break the cages open.`, "quest"); game.message = X.wagonDown; return true;
 }
-// Each frame (cheap: one pass over the foes, nothing allocated): the crane's break; in the Saggars, a patrol's notice and the hearth.
-export function calcineTick(game, dt) {
+// The Levigator down: the Slip Pits done, every mere grey, the culvert recorded (calcine.ts advanceSlip).
+function levigatorDown(game) {
+  const save = game.save; if (!advanceSlip(save, "done")) return false;
+  journalOnce(save, "calcine:levigator", `${Y.down} ${Y.done} (${game.rx},${game.ry})`, CALCINE.title);
+  for (const o of game.map.objects) if (o.kind === "calcineSlipSluice") { o.state = "broken"; o.actions = []; }
+  const g = game.map.calcine?.pits?.grey; if (g) g.fill(true);
+  notice(game, "QUEST COMPLETE", `${P.quest} · the slip runs grey; the culvert under the Gate Quarter runs empty`, "quest"); game.message = Y.down; return true;
+}
+// Each frame (cheap: one pass over the foes, nothing allocated): the crane's break; on the quarry, the white slip under the Wayfarer
+// (dragged onto it, or standing in it: a step into a mere is a death, as deep water is); in the Saggars, a patrol's notice and the hearth.
+export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
+  if (game.map?.slipPits) { const p = game.player; if (p.hp > 0 && !(now < (game.jumpUntil || 0)) && game.hazardFoot(game.map, W, p.x, p.y) === "slipMere") { p.hp = 0; game.message = Y.death; } return; }
   const t = game.save.calcine.quests.tithe, saggars = !!game.map?.saggars;
   if (!saggars && t.step !== "road") return;
   if (!saggars) { for (const e of game.enemies) if (e.id === CALCINE_IDS.wagon && !e.dead && !e.craneBroken && e.hp > 0 && e.hp <= e.maxHp * CALCINE.wagon.craneBreak) { breakCrane(e); t.craneBroken = true; game.message = X.crane; } return; }

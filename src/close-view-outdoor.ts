@@ -171,7 +171,7 @@ export const OUTDOOR = f({
   lightning: f({ slot: 2600, chance: .45, flicker: f([110, .65, 70]), lift: .25 }),
   // surface classes for the ground detail (the shader's outdoorDetail): the first pattern a tile's kind matches
   surfaces: f([
-    f(["paved", /^(porcelain|silver|sinew|sensor|clinker)/]), // clinkerYard: the Saggars' yard (calcine.ts) // version 35: the Machine Homeworld's plates (before the patterns below would read them as anything else)
+    f(["paved", /^(porcelain|silver|sinew|sensor|clinker|slip)/]), // clinkerYard: the Saggars' yard (calcine.ts); slipClay, slipMere: the Slip Pits (calcine-slip.ts) // version 35: the Machine Homeworld's plates (before the patterns below would read them as anything else)
     f(["grass", /grass|moss|forest|jungle|meadow|savanna|fen|bog|loam|refuge|canopyLeaf|fringe|mat$|^cityBloom$/i]), // (the Lantern Wards' flower beds)
     f(["sand", /sand|dune|beach|salt|mesa|desert|pillarGround|reefFlat|ashDrift|sulfurCrust/i]),
     f(["snow", /snow|ice|frost|peak|sinter|seaIce|firn|serac/i]),

@@ -166,7 +166,7 @@ test('the ground: porcelain, sinew veins, silver plate and sensor moss; courts o
     const P = m.tiles.filter((t) => t.mhPlant); assert.equal(P.length, m.homeworld.plants); assert.ok(P.length <= MACHINE_HOMEWORLD.flora.max); plants += P.length;
     for (const t of P) { assert.ok(HOMEWORLD_FLORA.includes(t.kind) && t.blocked); for (const [dx, dy] of N4) assert.ok(!m.tiles[idx(t.x + dx, t.y + dy)].mhPlant, 'plants stand apart'); }
   }
-  for (const k of [...HOMEWORLD_WALKABLE.filter((k) => k !== 'clinkerYard'), ...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'porcelainBlock']) assert.ok(kinds[k] > 0, `${k} laid somewhere`); // clinkerYard: the Saggars' yard only (calcine.ts) // porcelainBlock: the old ruins and borders recast
+  for (const k of [...HOMEWORLD_WALKABLE.filter((k) => k !== 'clinkerYard' && k !== 'slipClay'), ...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'porcelainBlock']) assert.ok(kinds[k] > 0, `${k} laid somewhere`); // clinkerYard: the Saggars' yard only (calcine.ts); slipClay: the Slip Pits' only (calcine-slip.ts) // porcelainBlock: the old ruins and borders recast
   for (const s of ['dome', 'bishop', 'spire', 'stepped']) assert.ok(shapes[s] > 0, `a ${s}`); assert.ok((shapes.greatDome || 0) + (shapes.greatBishop || 0) > 0, 'a great form');
   console.log(`  ${sections().length} sections: ${forms} forms ${JSON.stringify(shapes)}, ${terraces} dais tiles, ${plants} plants; ${JSON.stringify(kinds)}`);
   assert.ok(forms >= sections().length * 2 && plants >= sections().length * 6, `${forms} forms, ${plants} plants`);
