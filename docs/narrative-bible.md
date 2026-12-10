@@ -711,3 +711,22 @@ keep it", plays before 1000.
 9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
 10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
 11. Later, and only when asked: the second way to the secret (section 1).
+
+---
+
+## 10. The Calcine: the Machine Queen's homeworld (proposed, 2026-12-10)
+
+*Proposed; nothing is built.* The full design is in `docs/machine-homeworld-story.md`, and the region's ground is in
+`docs/machine-homeworld-design.md`. Tim asked for a traditional quest chain here, his explicit exception to exploration-first.
+
+The chain runs in four parts:
+- six outer quests from the Saggars, a human enclave living in discarded kiln boxes;
+- the capital, Sinter, crossed by stealth;
+- the White Mitre's generals;
+- the Queen in the Crown, above the clouds.
+
+The Queen keeps things by remaking them: everything fired in Sinter holds its shape for good and is no longer itself. That is
+section 1's "made of what is read and remembered" and "density, not matter", turned hard and white, and never said. The human heart
+is Dorcas Pyne, a potter come after her son Amos. The Wayfarer comes away with the Queen's Lens, a copy of the sigil's eye. It is
+proposed as an extra way through the Lid threshold (section 9), never a required one and never a ward, so the Uncut Key keeps six.
+It is not a thread, and takes no story-budget slots.
