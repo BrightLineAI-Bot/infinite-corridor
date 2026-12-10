@@ -711,3 +711,28 @@ keep it", plays before 1000.
 9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
 10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
 11. Later, and only when asked: the second way to the secret (section 1).
+
+---
+
+## 10. The Calcine: the Machine Queen's homeworld (approved design, 2026-12-10)
+
+*Approved by Tim as design; nothing is built.* The full design is in `docs/machine-homeworld-story.md`, and the region's ground is
+in `docs/machine-homeworld-design.md`. Tim asked for a traditional quest chain here, his explicit exception to exploration-first.
+
+The chain runs in four parts:
+- six outer quests, given from the Saggars;
+- the capital, Sinter, crossed by stealth;
+- the White Mitre's generals;
+- the Queen in the Crown, above the clouds.
+
+The Queen suffers no one to live outside her city. The Saggars are a hidden backwater inside Sinter's bounds, near the Mitre. There,
+refugees she passed over and failed models meant for refiring (the Unfinished) live on in hiding, in stacks of discarded saggars.
+The first person met is Wick, an Unfinished runner, and reaching the Saggars is a quiet sneak-in.
+
+The Queen keeps things by remaking them: everything fired in Sinter holds its shape for good and is no longer itself. That is
+section 1's "made of what is read and remembered" and "density, not matter", turned hard and white, and never said. The human heart
+is Dorcas Pyne, a potter come after her son Amos. The Wayfarer comes away with the Queen's Lens, a copy of the sigil's eye. It is an
+optional extra way through the Lid threshold (section 9), never required and never a ward, so the Uncut Key keeps six.
+
+Beaten in the Crown, she gathers again far off and keeps roaming the world exactly as before; only her throne is empty. The chain is
+not a thread and takes no story-budget slots.
