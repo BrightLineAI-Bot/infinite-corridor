@@ -6,6 +6,7 @@ import { hashSeed, rng, pick, byHash } from "./random.ts";
 import { LETHAL_KINDS, openSeaSection } from "./landscape.ts";
 import { frameFor, placeTurned, turnSection } from "./journey-start.ts";
 import { relayCoordinate } from "./relay-network.ts";
+import { MACHINE_HOMEWORLD, homeworldHamletKept } from "./machine-homeworld.ts";
 
 // Version 1 (release 111) built plain huts; version 2 (release 112) builds from the world's own shelter families and
 // ruin-district styles. A section keeps the version its atlas entry was pinned to; placement and names are shared.
@@ -47,6 +48,8 @@ const floorDiv = (a, b) => Math.floor(a / b);
 const isMouth = (seed, rx, ry) => { const m = relayCoordinate({ seed }); return m.rx === rx && m.ry === ry; };
 export function legacyMouthHamlet(save, rx, ry) { const seen = save?.atlas?.[`${rx},${ry}`]; return !!seen && !!seen.hamletVersion && (Number(seen.dreamVersion) || 0) < 3 && isMouth(save.seed, rx, ry) && hamletRoll(save.seed, rx, ry); }
 export function hamletSection(seed, rx, ry) { return !isMouth(seed, rx, ry) && hamletRoll(seed, rx, ry); }
+// Version 36: whether the hamlet the roll names stands on ground laid at landscape version `landscapeVersion` (rarer in the Calcine).
+export function hamletStands(seed, rx, ry, landscapeVersion) { return hamletSection(seed, rx, ry) && homeworldHamletKept(seed, rx, ry, landscapeVersion); }
 export function hamletRoll(seed, rx, ry) {
   if (Math.abs(rx) + Math.abs(ry) < HAMLET.minDepth) return false;
   const bx = floorDiv(rx, HAMLET.cell), by = floorDiv(ry, HAMLET.cell), r = rng(`${seed}:hamlet:v1:block:${bx}:${by}`);
@@ -188,7 +191,8 @@ function buildMixed(map, r, id, x0, y0, kind, name) {
 // `allowed` (release 565): the section may hold a hamlet though hamletSection says no (legacyMouthHamlet), built exactly as the
 // roll would have built it: only on a flat site, never the centre-clearing fallback that `force` uses.
 export function applyHamlet(map, seed, rx, ry, version = HAMLET_VERSION, force = false, allowed = false) {
-  if (!map || map.settlement || map.hamlet || map.tiles?.length !== 1024 || !(force || allowed || hamletSection(seed, rx, ry))) return null;
+  if (!map || map.settlement || map.hamlet || map.tiles?.length !== 1024 || !(force || allowed || hamletStands(seed, rx, ry, map.landscape?.version || 0))) return null; // version 36: rarer in the Calcine
+  const refugees = !!map.homeworld && (map.landscape?.version || 0) >= MACHINE_HOMEWORLD.hamlets.version, RH = MACHINE_HOMEWORLD.hamlets; // version 36: a Calcine town is refugees'
   let site = hamletSite(map);
   if (!site && force) {
     site = { x: 16, y: 16 };
@@ -207,14 +211,14 @@ export function applyHamlet(map, seed, rx, ry, version = HAMLET_VERSION, force =
   const take = () => { for (const s of spots) { const k = s.join(","); if (!used.has(k)) { used.add(k); return s; } } return [cx, cy + 4]; };
   const folk = [...FOLK_NAMES].sort(byHash((a) => `${ident.id}:${a}`));
   if (def.merchant) { const [x, y] = take(); map.objects.push({ id: `${ident.id}-merchant`, kind: "shelterMerchant", name: `${folk.pop()} the Trader`, role: `${def.label} trader`, x, y, state: "calm", actions: ["speak", "trade"], settlement: ident.id }); }
-  for (let i = 0; i < def.villagers; i++) { const [x, y] = take(); map.objects.push({ id: `${ident.id}-folk-${i}`, kind: "villager", name: folk.pop(), role: pick(r, FOLK_ROLES), line: pick(r, FOLK_LINES), x, y, state: "calm", actions: ["speak"], settlement: ident.id }); }
+  for (let i = 0; i < def.villagers; i++) { const [x, y] = take(); map.objects.push({ id: `${ident.id}-folk-${i}`, kind: "villager", name: folk.pop(), role: pick(r, FOLK_ROLES), line: pick(r, refugees ? RH.lines : FOLK_LINES), x, y, state: "calm", actions: ["speak"], settlement: ident.id }); }
   for (let i = 0; i < def.guards; i++) { const x = i % 2 ? cx + HAMLET.halfW : cx - HAMLET.halfW, y = cy + 1 + Math.floor(i / 2) * 3; map.objects.push({ id: `${ident.id}-warden-${i}`, kind: "villager", guard: true, name: `Warden ${folk.pop()}`, role: "Warden", line: pick(r, GUARD_LINES), x, y, state: "calm", actions: ["speak"], settlement: ident.id }); }
   // Shift any small site the huts or residents now stand on to a free spot along the square's south edge.
   const taken = new Set(map.objects.filter((o) => o.settlement === ident.id).map((o) => `${o.x},${o.y}`)), free = [];
   for (let x = cx - HAMLET.halfW + 1; x < cx + HAMLET.halfW; x++) for (const y of [cy + HAMLET.halfH, version >= 2 ? cy : cy - 1]) if (!taken.has(`${x},${y}`) && !map.tiles[y * 32 + x].buildingId) free.push([x, y]);
   for (const o of map.objects) if (MOVABLE.has(o.kind) && (map.tiles[o.y * 32 + o.x]?.buildingId || taken.has(`${o.x},${o.y}`))) { const at = free.find(([x, y]) => !map.objects.some((q) => q.x === x && q.y === y)); if (at) [o.x, o.y] = at; }
   map.enemySpawns = (map.enemySpawns || []).filter((e) => Math.hypot(e.x - cx, e.y - cy) > HAMLET.clearRadius);
-  map.settlement = { id: ident.id, name: ident.name, kind: ident.kind, label: def.label, x: cx, y: cy, radius: HAMLET.clearRadius - 1, procedural: true };
+  map.settlement = { id: ident.id, name: ident.name, kind: ident.kind, label: refugees ? `${RH.label} ${def.label}` : def.label, x: cx, y: cy, radius: HAMLET.clearRadius - 1, procedural: true, ...(refugees ? { refugees: true } : {}) };
   map.hamlet = version;
   return map.settlement;
 }

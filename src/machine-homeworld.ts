@@ -56,6 +56,13 @@ export const MACHINE_HOMEWORLD = {
     sealed: "The Seam Wall rises sheer and seamless here; the portal is shut. Beyond it stands the Queen's city, Sinter, and it does not open to you. Not yet.",
     banner: "Machine homeworld",
   },
+  // Version 36 (Tim 2026-12-10: "here and there they can be normal towns, they're like refugees... pretty rare though, more rare than
+  // in other places"): a section of the Calcine keeps the world's ordinary hamlet roll only `keep` of the time (by its own hash), so
+  // its towns are about a third as common as anywhere else (measured over three seeds: 2.7% of its sections against 8.7% round it and 8.9% near the Refuge; 14% at version 35); those that stand are refugees' (their label and their folk's talk).
+  hamlets: { version: 36, keep: .15, label: "Refugee",
+    lines: ["We came in ahead of the white plates. Every season they reach a little further.", "The thralls walk past us mostly. Mostly.",
+      "Don't drink from the red seams. Don't sleep beside them either.", "There was a village where the Wall stands now. We carried what we could.",
+      "The silver motes get in everything. You stop noticing, which is worse.", "Somebody has to keep a fire lit out here that isn't hers."] },
 };
 
 // The palette (the Machine Queen's own: machine-queen-render.ts QUEEN_LOOK): porcelain white is the foundation, crimson the connective
@@ -102,6 +109,10 @@ export function homeworldCentre(seed) {
 export function homeworldDistance(seed, sx, sy) { const c = homeworldCentre(seed); return Math.hypot(sx - c.rx - .5, sy - c.ry - .5); }
 // Whether a point (section units) lies in the Machine Homeworld (its region, from version 35).
 export const inHomeworld = (seed, sx, sy) => homeworldDistance(seed, sx, sy) <= MACHINE_HOMEWORLD.place.radius;
+// Version 36: whether a section's ordinary hamlet roll stands (settlements.ts hamletSection) on ground laid at landscape version
+// `version`: always outside the homeworld (by its middle) and on older ground; inside it from version 36, `hamlets.keep` of the time.
+export function homeworldHamletKept(seed, rx, ry, version) { const H = MACHINE_HOMEWORLD.hamlets;
+  if (!(version >= H.version) || !inHomeworld(seed, rx + .5, ry + .5)) return true; return (hashSeed(`${seed}:mh:hamlet:v${H.version}:${rx}:${ry}`) % 10007) / 10007 < H.keep; }
 // A whole section's zone, by its middle: "capital" (reserved, not entered), "reach" (the outer ring), or null.
 export function homeworldZone(seed, rx, ry) {
   const d = homeworldDistance(seed, rx + .5, ry + .5), P = MACHINE_HOMEWORLD.place;

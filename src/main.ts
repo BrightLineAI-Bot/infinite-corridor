@@ -74,7 +74,7 @@ import { questOfFollow, questStep, questState, threadReward, storyWithheld, STOR
 import { refineView, REFINE_WORDS } from "./tesseract-refine.ts"; import { visceraShop, buyVisceraForm, buyVisceraRumour } from "./world-finds.ts"; // Phase 8: Divine Viscera at Sela's forge and every smith
 import { rumourLeads, compassCaption, noteFollow, leadDot } from "./leads.ts"; // Phase 4: leads, rumours, the first-session caption, the Journal dot
 import { READINGS, READING_ORDER, bookProgress, ensureLore, readingAt, readingKnown, takeCompletedReading, inArcanaHome, ARCANA_UNLOCKS, arcanaHas } from "./lore.ts";
-import { hamletSection, legacyMouthHamlet, hamletIdentity } from "./settlements.ts";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.ts";
 import { linksKnown } from "./linked-dungeons.ts";
 import { DIG } from "./digging.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.ts";
@@ -2179,7 +2179,7 @@ function drawMap() {
       if (seen) {
         const detailed=(rx===game.rx&&ry===game.ry)||(mapView.selected?.rx===rx&&mapView.selected?.ry===ry),sites=record?.sites||[],compact=[...new Map(sites.map(s=>[s.kind,s])).values()];
         // Release 213: a town (hamlet) in the section is marked like a site, under Places.
-        const town=atlasLayers.sites&&((rx===0&&ry===0)||(record?.hamletVersion&&(hamletSection(save.seed,rx,ry)||legacyMouthHamlet(save,rx,ry)||townAt(save,rx,ry))))?{kind:"town",name:rx===0&&ry===0?"Ember Refuge":hamletIdentity(save.seed,rx,ry).name,x:16,y:16}:null;
+        const town=atlasLayers.sites&&((rx===0&&ry===0)||(record?.hamletVersion&&(hamletStands(save.seed,rx,ry,record.landscapeVersion||0)||legacyMouthHamlet(save,rx,ry)||townAt(save,rx,ry))))?{kind:"town",name:rx===0&&ry===0?"Ember Refuge":hamletIdentity(save.seed,rx,ry).name,x:16,y:16}:null;
         const displaySites=[...(town?[town]:[]),...(detailed?sites:compact).filter(s=>siteLayerOn(s.kind))],labelSites=[];
         for (const [n,site] of displaySites.entries()) {
           const sx = detailed?x + Math.max(0.1, Math.min(0.9, (site.x + .5) / 32)) * cell:x+cell*(.32+(n%3)*.18),
