@@ -1,6 +1,6 @@
 # The Calcine: the Machine Queen's homeworld (story and quest design)
 
-Draft 1, 2026-12-10. A proposal for Tim; nothing here is built. Tim asked for a machine city far past a thousand: the Machine Queen's
+Draft 2, 2026-12-10. Approved by Tim as design (section 6); nothing here is built yet. Tim asked for a machine city far past a thousand: the Machine Queen's
 home world, a traditional quest chain with several bosses. There are outer quests around the region, then a capital to cross with
 stealth, then a citadel with generals, and the Queen at the top.
 
@@ -44,7 +44,7 @@ Three readings stay open, as for the Pentagons:
 |---|---|---|---|---|
 | **A** | **The Lens.** At the top of her citadel the Queen keeps a lens cut from the same white as her crest: the open eye of the Watcher's sigil, copied by a hand that does not understand it. Whatever it looks at long enough is remade. She is trying to do what the Watcher does (hold every page by watching it), the only way she knows. Taking the Lens from her crown gives the Wayfarer something that can look toward the eye and not be remade by it. | Section 9 (the Watcher's arc): something that moves the Wayfarer toward the eye without spending section 1's truths. | Gives the chain a point beyond itself, which Tim asked for. | Must not compete with the Watcher's arc; the Lens has to be an extra way, never a required one. |
 | **B** | **The Blanks.** She remakes everything she reads, and she cannot read the Wayfarer: there is nothing on the page to copy. So her moulders have been making blanks: figures in a muted green cloak with a bronze clasp and no face, a whole street of them. Her city has mobilised because the one thing it cannot keep has come. | The Wayfarer unread, and the dread undercurrent (section 1, 2026-11-15). | Eerie and specific. | Puts the Wayfarer at the centre, which the bible forbids as a main theme. Use it only as a seam. |
-| **C** | **The Saggars' errand.** Outside the city, people the remaking missed live in the huge fireclay boxes that ware is fired in. One of them, a potter called Dorcas Pyne, came out after her son, who went to work the far kilns and did not come back. She asks the Wayfarer to bring him, or his face, home. | Single human lives (section 4); the river's eddies (people blown far out). | Gives the chain a human heart and a quest giver. | Not enough on its own to reason the whole citadel. |
+| **C** | **The Saggars' errand.** The Queen suffers no one to live outside her city, so the ones she has no use for hide inside it. They live in a backwater of Sinter that her order does not look at, in stacks of discarded saggars (the fireclay boxes ware is fired in). Some are refugees the remaking passed over. Others are failed models, meant to be broken and refired, who chose to live on. One of them, a potter called Dorcas Pyne, came after her son, who went to work the far kilns and did not come back. She asks the Wayfarer to bring him, or his face, home. | Single human lives (section 4); the river's eddies (what is passed over collects somewhere). | Gives the chain a human heart and a quest giver. | Not enough on its own to reason the whole citadel. |
 
 **Recommendation: A, carried by C, with B as one quiet seam.**
 - The Saggars give the quests and the reason to start (C).
@@ -55,11 +55,12 @@ Three readings stay open, as for the Pentagons:
 
 | Option | Who | Role in the chain | Voice |
 |---|---|---|---|
-| **The Saggars** (recommended: the quest hub) | A human enclave in discarded saggars outside the walls: kiln-hands, a carter, children born there. They stay because the remaking passes over the boxes, as it passes over ware fired inside one. | Quest giver (Dorcas), shelter, the place the aftermath changes. | Plain and practical; nobody talks about the Queen by name. |
-| **The Unfinished** (recommended: a dissenting machine faction) | Creatures and a few people whose remaking stopped halfway when a kiln went out: part porcelain, part themselves. They refuse to be finished. | Allies: they open the city's underways and hold one door in the citadel. | Slow and careful, as if each word were checked first. |
+| **The Saggars** (decided: the quest hub, Tim 2026-12-10) | A hidden backwater inside Sinter's bounds, not far from the White Mitre, tucked where her order does not look: under the viaducts, in disused cooling vaults and the old slag quarter. Its people live in stacks of discarded saggars, because fire passes over a saggar. They are second- and third-class lives: refugees left behind (kiln-hands, a carter, children born there, Dorcas), and the Unfinished (below). All of them are meant for breaking and refiring, and all live on in hiding. | Quest giver (Dorcas), shelter, an early foothold at the capital's edge, and the place the aftermath changes. | Plain and practical; nobody talks about the Queen by name. |
+| **The Unfinished** (decided: the Saggars' other half) | Failed models: creatures and a few people whose remaking stopped halfway or came out wrong, part porcelain and part themselves. They should have gone back to the kiln and refused. They live in the Saggars beside the left-behind, and run its hidden ways. | Wick is their speaker. Once their seconds are recovered (Quest 5), they open the city's underways and hold one door in the citadel. | Slow and careful, as if each word were checked first. |
 | **The Turned King** (alternative: an imprisoned former consort) | A great wheel-bodied machine chained in the citadel's undercroft, kept unfired. Perhaps he shaped her first; perhaps he is only the oldest thing she has kept. | An optional meeting under the citadel, and an extra way up. | Speaks rarely and in turning images. |
 
-Rebels in the usual sense are left out on purpose. Nobody in Sinter plans a rising: the Saggars endure, and the Unfinished refuse.
+Rebels in the usual sense are left out on purpose. Nobody in Sinter plans a rising: the left-behind endure, and the Unfinished refuse.
+The Turned King stays an optional meeting.
 
 ---
 
@@ -70,13 +71,13 @@ Each person gets one line of voice in the bible's register: quiet, concrete and 
 | Name | What it is | A line |
 |---|---|---|
 | **The Calcine** | The region: white fired ground, red in the cracks. | Arrival: "The ground is white and fired hard, and it rings like a plate underfoot. Red runs in the cracks. You are in the Calcine." |
-| **Sinter** | The capital. | A Saggar, pointing: "That's Sinter. Don't look at it too long from the road. It looks back." |
+| **Sinter** | The capital. | Wick, on the Tithe Road, pointing: "That's Sinter. Don't look at it too long from the road. It looks back." |
 | **The White Mitre** | The citadel: smooth white foundations, red connective tissue, spires, domed roofs, bishop-cleft domes and organic windows. | Wick: "The Mitre has no stairs on the outside. It never needed anyone to come up." |
 | **The Crown** | The Queen's chamber at the top of the Mitre, open to the sky, the Lens at its centre. | — |
-| **The Saggars** | The human enclave outside the walls. | Dorcas: "Fire passes over a saggar. That's what they're for." |
+| **The Saggars** | The hidden backwater inside Sinter, under the viaducts near the Mitre. | Dorcas: "Fire passes over a saggar. That's what they're for." |
 | **Dorcas Pyne** | Potter, of Bratton Clay. The quest giver. | "Clay keeps the shape of the last hand on it. Firing only makes it keep it for good. I'd like my boy to have been touched by mine last." |
 | **Amos Pyne** | Her son, a kiln-hand. Met only at the end. | (written in the firing book) "Fired today: four. Kept: four. The stool is too low for me now." |
-| **Wick** | Speaker for the Unfinished: a lamp-boy, porcelain from the left shoulder to the fingertips. | "The kiln went out when I was half done. I keep the half that's mine, and I carry the other." |
+| **Wick** | Speaker for the Unfinished, and the Saggars' runner: a lamp-boy, porcelain from the left shoulder to the fingertips, a failed model. | "The kiln went out when I was half done. I keep the half that's mine, and I carry the other." |
 | **The Turned King** | The former consort (optional). | "I gave a shape once. Everything here has had it since." |
 | **The Machine Queen** | — | She speaks only in borrowed voices, a different remade person each time, never her own. At the Crown, in an old woman's voice: "Sit down, love. You're letting the heat out." |
 | **The Glazier** | General: her firer. | "Hold still. It only crazes if you move." |
@@ -105,24 +106,34 @@ There are three ways in, so no player is shut out. Any one of them begins the ch
 3. **Wandering in.** Walking into the Calcine's ground unasked plays the arrival line, and Quest 1 begins on the first white cart
    seen.
 
+**First contact (decided, Tim 2026-12-10).** Outside Sinter nobody lives; the Queen does not allow it. So the first person met is
+an Unfinished runner, Wick, caged on a white cart (Quest 1). Freed, he leads the Wayfarer back by the Saggars' own way in: a slag
+sluice under a viaduct. This is the region's first quiet sneak-in, past two patrols on short loops, teaching the awareness zones
+where being seen costs little. It ends in the Saggars, inside Sinter's bounds, with the Mitre in sight.
+
+The Saggars' way is a runner's path, too narrow and too watched for anything but slipping in and out. It reaches only the backwater
+and the Calcine outside. The living districts are walled off from the backwater by the cooling vaults, so reaching them still needs
+one of the three ways in (Act I).
+
 The site is pinned in the save the first time any of these fires, on ground not yet explored. The ground rules belong to the design
 document; the story only needs "past 1200 straight-line, on a seeded bearing".
 
 ### Act I: the outer Calcine (six quests)
 
-Quest 1 must come first. The other five can be taken in any order, and they are offered by Dorcas and Wick at the Saggars, one
-line each.
+Quest 1 must come first and ends with the sneak-in to the Saggars. The other five can be taken in any order, and they are offered
+by Dorcas and Wick at the Saggars, one line each. Each one starts by slipping out along the runner's path into the Calcine.
 
-Three of the five are **ways into Sinter** (gate, culvert, roofs): any one of them opens the capital, mirroring the bible's "three
+Three of the five are **ways into Sinter's living districts** (gate, culvert, roofs): any one of them opens the capital beyond the
+backwater, mirroring the bible's "three
 ways into each threshold". The other two make the capital easier. Each reward matters later.
 
 | # | Quest | Goal | Where (location type) | Encounter or mini-boss | Reward, and why it matters later |
 |---|---|---|---|---|---|
-| 1 | **The Tithe Road** (first) | Stop a white cart taking caged creatures to Sinter, and follow the freed ones home. | A kiln highway on the overworld, with ruts fired into the ground. | **The Tithe-Wagon**: a slab-sided ore-cart engine with a crane arm that sweeps and grabs, two thrall outriders. Break the crane, then the cages. | The Saggars open: Dorcas, the hub, a hearth to rest at. The Journal and compass take up the chain. |
+| 1 | **The Tithe Road** (first) | Stop a white cart taking caged creatures and failed models back to Sinter for refiring; free Wick, and follow him in. | A kiln highway on the overworld, with ruts fired into the ground; then the slag sluice under a viaduct (a quiet sneak-in). | **The Tithe-Wagon**: a slab-sided ore-cart engine with a crane arm that sweeps and grabs, two thrall outriders. Break the crane, then the cages. Then two short patrol loops to slip past. | The Saggars open: Dorcas, the hub, a hearth to rest at, a foothold at the capital's edge, and the runner's path out. The Journal and compass take up the chain. |
 | 2 | **The Slip Pits** | Foul the white slip the city is cast from. | An open clay quarry: terraced levels, pools of thin white slip that kill like deep water ("the Corridor too thin to hold you"). | **The Levigator**: a dredging engine that churns the pools and drags the Wayfarer toward them; its sluices are its weak points. | **Way in: the culvert** (the spent-slip channel under the Gate Quarter). In Sinter, thrall reinforcements in an alarm are halved (the slip runs grey). |
 | 3 | **The Pattern Store** | Steal a warden's mould to make a likeness. | A compound (`compounds.ts`): racks of plaster moulds for every creature she remakes. | **The Mould-Keeper**: presses copies of the Wayfarer from wet clay mid-fight (at most 3; they crumble on the first blow). Seam: one rack holds a mould in the Wayfarer's shape, and nothing has ever set in it. | **The Likeness**: a porcelain mask and mantle. Patrols' awareness zones shrink while it is worn; it breaks on the Wayfarer's first blow and re-forms after a while. |
 | 4 | **The Signal Pylons** | Climb three lamp-pylons and turn their lenses away from the city. | Tall towers (`tall-towers.ts`, Upwell-style), each a vertical climb. | **The Linesman**: a long-limbed maintenance machine that climbs after the Wayfarer and cuts ledges loose. Fought on the last pylon's crown. | **Way in: the roofs** (from the third pylon a line runs to Sinter's walls: glide or ride it). In Sinter an alarm now spreads only through its own district, and the roof routes are marked on the Atlas. |
-| 5 | **The Unfinished** | Win Wick's people by bringing back what was taken from them: the fired halves, kept in a vault. | A crossing (a dungeon) dressed as a reliquary of seconds: shelves of flawed ware. | **The Finisher**: a lieutenant who completes thralls during the fight (hardens them; break the glaze first). | **Allies**: in Sinter the Unfinished open the underways (shortcut doors between districts); in the Mitre they hold the lift on one floor, a checkpoint. |
+| 5 | **The Seconds** | Bring back what was taken from Wick's people: the parts of them that did fire true, kept in a vault as seconds. | A crossing (a dungeon) dressed as a reliquary of seconds: shelves of flawed ware. | **The Finisher**: a lieutenant who completes thralls during the fight (hardens them; break the glaze first). | **Allies**: in Sinter the Unfinished open the underways (shortcut doors between districts); in the Mitre they hold the lift on one floor, a checkpoint. |
 | 6 | **The Tollhouse** | Take a gate pass from the toll on the Kiln Road. | A keep (`keeps.ts`) astride the road, with signal fires on its crown. | **The Tollwarden**: a heavy shielded warden who closes the gate portcullises in turn; fight on the gate's two levels. | **Way in: the gate** (the Kiln Pass). In Sinter, checkpoints let the Wayfarer through while the Likeness is worn; without it the pass only opens the outer gate. |
 
 Dorcas's lines move the story forward between quests, never as a list. For example, after any way in:
@@ -308,19 +319,24 @@ reset, as `resetQueenRuntime` does now.
 
 ### Act IV: aftermath
 
-- **She falls in the Crown.** She kneels as she does now ("white as bone"), and this time she does not gather again. The wall gates
-  close, the distributors sink, and the Breakers and Hookwings stand still where they are. The Lens goes dark, and the clouds below
-  open on the world.
+- **She falls in the Crown.** She kneels as she does now ("white as bone"). The wall gates close, the distributors sink, and the
+  Breakers and Hookwings stand still where they are. Then her plates crack away and drift out over the parapet, all one way, and
+  the red mist goes with them: somewhere far off, she gathers again (her Shatter Step). The throne is empty and stays empty. The
+  Lens goes dark, and the clouds below open on the world.
+- **She still roams (decided, Tim 2026-12-10: "she'll always keep roaming the world").** After the finale the Machine Queen is a
+  roaming world beast everywhere, exactly as today: the same roll, the same thralls, on every ground, old or new. The Crown was her
+  home throne, not her life. The only line that changes is the Journal's: "She gathered again, somewhere. She has no throne to come
+  back to."
 - **Sinter lets go.** The masks on the Gallery's wall crack and fall. In the streets the thralls stand still, their plates loosen,
-  and they walk out of the gates slowly, each a different way. On the Calcine's ground thralls no longer form.
+  and they walk out of the gates slowly, each a different way. This is Sinter's own state after the finale; her roaming changes
+  nothing here or elsewhere.
 - **Amos.** Behind the Lens is a kiln-hand's stool and the firing book. Amos is there: porcelain to the knees, old, tending a fire
   that has gone out. He does not know the Wayfarer, and he cannot walk home. The book's last entry is the Wayfarer's ("Fired
   today: none"). Later, at the Saggars, Dorcas is gone: she has gone up to the Crown and is sitting beside him. Nobody is fetched
   home. The Journal's ending: "She did not bring him home. She sat with him, and the heat stayed in."
 - **What changes in the world.**
-  - Sinter becomes a town. The Saggars' folk light a Wayglass in the Glaze Market, and it can be set as home (the Listener towns'
+  - Sinter becomes a town. The Saggars' folk come up out of the backwater and light a Wayglass in the Glaze Market, and it can be set as home (the Listener towns'
     hometown rule, `hometowns.ts`): a home 1200 or more sections out, toward the eye.
-  - New ground in the Calcine is quiet and plain white.
   - Hushed lines past 1000 gain one or two about "the one who put out the Mitre".
 - **What the Wayfarer gains.**
   - **The Queen's Lens**, a key item. While the Watcher's arc is unbuilt, it does one quiet thing: held up at night, it turns toward
@@ -387,7 +403,9 @@ Each phase is one or more small releases, previewed for Tim before the next.
 
 - **Scope:**
   - `save.calcine` and the site;
-  - the three hooks, the arrival line and the Saggars hub (Dorcas, Wick);
+  - the three hooks, the arrival line, Wick's rescue and the sneak-in by the slag sluice, and the Saggars hub (Dorcas, Wick)
+    inside Sinter's bounds;
+  - a first slice of the awareness zones (one patrol type on fixed loops, with no district alarm yet) for the sneak-in;
   - Quests 1 to 6 with their six encounters;
   - the Likeness and the three ways (recorded, opening nothing yet);
   - the Journal heading and the scenes *White Carts* and *The Saggars*.
@@ -398,6 +416,9 @@ Each phase is one or more small releases, previewed for Tim before the next.
   - `ensureCalcine` normalises junk and keeps unknown fields;
   - the site lies only on unexplored ground, past 1200, over many seeds, and never moves;
   - each hook begins the chain once;
+  - the Saggars lie inside Sinter's bounds and the runner's path reaches only the backwater and the Calcine, never the living
+    districts, over many seeds;
+  - the sneak-in's patrols are deterministic, and being seen there starts a fight and never fails the quest;
   - quest places resolve once and survive a reload;
   - each mini-boss's pools stay within caps over a long scripted fight;
   - no `Math.random` in the new modules;
@@ -455,12 +476,12 @@ Each phase is one or more small releases, previewed for Tim before the next.
   - `QUEEN.home` (the variants and Unfired) and the three phases;
   - her fall, the boon, the Lens and the Echo;
   - Amos and Dorcas, and Sinter as a hometown;
-  - quiet ground after her fall (a new `calcineVersion` for ground first seen after it);
   - the Tome book and the scenes *The Crown* and *Walking Out*.
 - **Files:** `machine-queen.ts` (the home table, read only when `e.queenHome`); `machine-queen-render.ts` and
   `close-view-beast-queen.ts` (the Unfired pose); `hometowns.ts`; `far-array.ts` (the boon pattern); `calcine.ts`; `scenes.ts`.
 - **Tests:**
-  - a roaming Queen's scripted fight trace is byte-identical before and after;
+  - a roaming Queen's scripted fight trace is byte-identical before and after, and her world-beast roll and thrall conversion are
+    identical with and without the finale done;
   - over a long scripted fight the caps hold (thralls 8, Breakers 2, distributors 2, Hookwings 2 with one holding, one gate open);
   - a destroyed gate stays shut and a broken distributor makes nothing, including after a reload;
   - while a distributor stands, Breakers keep coming, and with none standing no more come;
@@ -471,21 +492,22 @@ Each phase is one or more small releases, previewed for Tim before the next.
 
 ---
 
-## 6. Open questions for Tim
+## 6. Decided (Tim, 2026-12-10)
 
-1. **The premise.** Is A carried by C (the Lens, with the Saggars' errand) the right reason to go? Should the Lens tie into the
-   Watcher's arc as an extra way, or stand alone?
-2. **The ending.** Amos does not come home, and his mother stays with him. Is that the right weight for a traditional quest's end,
-   or does Tim want a plainer victory?
-3. **Generals.** Two required and the Ligature optional, or all three required?
-4. **After her fall, does she still roam?** The recommendation is that she no longer appears on ground first seen after the finale
-   (version-pinned), and older ground keeps its roll. Or she keeps roaming, as the domain beasts come home after a kill.
-5. **Being spotted.** Is a fight with escalating reinforcements enough, or does Tim want a harder consequence in some districts
-   (for example, a gate closing until the alarm ebbs)? A fail state is not recommended.
-6. **Sinter as a hometown, 1200 or more out.** Is a far Wayglass this valuable a reward Tim wants to give?
-7. **The names** (the Calcine, Sinter, the White Mitre, Breakers, Hookwings) and the Queen speaking only in borrowed voices: keep,
-   or rename?
-8. **Breaking free of a Hookwing.** Which presses count: any of attack, dodge and jump, or only dodge? And how many presses? The
-   first draft is about 6 presses within the hold.
-9. **Breakers before the Crown.** Is it right to meet them first at Sinter's bridge and the Kiln Court, or should the Crown be their
-   first appearance?
+Tim approved the story and took every recommendation, with two changes of his own (items 4 and 9).
+
+1. **The premise.** The Lens is carried by Dorcas's errand. The Lens is tied to the Watcher's arc as an optional extra way through
+   the Lid threshold: never required, and never a ward on the Uncut Key.
+2. **The ending** stays as written: Amos does not come home, and his mother sits with him.
+3. **Generals.** The Glazier and the Concord are required. The Ligature is optional and guards the outside route.
+4. **She keeps roaming** (Tim's correction). After the finale the Machine Queen still roams the world as a world beast, exactly as
+   today, on every ground. Beating her in the Crown empties her throne: she gathers again somewhere far off (Act IV).
+5. **Being spotted** raises an alarm with capped reinforcements that ebbs once the Wayfarer is unseen. There is no fail state.
+6. **Sinter becomes a hometown** with a Wayglass, 1200 or more out.
+7. **The names stand**: the Calcine, Sinter, the White Mitre, the Crown, the Saggars, Breakers and Hookwings. The Queen speaks only
+   in borrowed voices.
+8. **About 6 presses** of the buttons the Wayfarer already has break a Hookwing's hold.
+9. **The Saggars move inside the city** (Tim's change). The Queen suffers no one to live outside Sinter. The Saggars are a hidden
+   backwater within its bounds, near the Mitre, where left-behind refugees and failed models (the Unfinished) live on in hiding.
+   First contact is Wick, freed from a white cart, and reaching the Saggars is a quiet sneak-in (Acts 0 and I).
+10. **Breakers are introduced before the Crown**: the bridge guard in Sinter, then the Kiln Court's distributor.

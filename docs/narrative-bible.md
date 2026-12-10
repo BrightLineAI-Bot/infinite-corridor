@@ -714,19 +714,25 @@ keep it", plays before 1000.
 
 ---
 
-## 10. The Calcine: the Machine Queen's homeworld (proposed, 2026-12-10)
+## 10. The Calcine: the Machine Queen's homeworld (approved design, 2026-12-10)
 
-*Proposed; nothing is built.* The full design is in `docs/machine-homeworld-story.md`, and the region's ground is in
-`docs/machine-homeworld-design.md`. Tim asked for a traditional quest chain here, his explicit exception to exploration-first.
+*Approved by Tim as design; nothing is built.* The full design is in `docs/machine-homeworld-story.md`, and the region's ground is
+in `docs/machine-homeworld-design.md`. Tim asked for a traditional quest chain here, his explicit exception to exploration-first.
 
 The chain runs in four parts:
-- six outer quests from the Saggars, a human enclave living in discarded kiln boxes;
+- six outer quests, given from the Saggars;
 - the capital, Sinter, crossed by stealth;
 - the White Mitre's generals;
 - the Queen in the Crown, above the clouds.
 
+The Queen suffers no one to live outside her city. The Saggars are a hidden backwater inside Sinter's bounds, near the Mitre. There,
+refugees she passed over and failed models meant for refiring (the Unfinished) live on in hiding, in stacks of discarded saggars.
+The first person met is Wick, an Unfinished runner, and reaching the Saggars is a quiet sneak-in.
+
 The Queen keeps things by remaking them: everything fired in Sinter holds its shape for good and is no longer itself. That is
 section 1's "made of what is read and remembered" and "density, not matter", turned hard and white, and never said. The human heart
-is Dorcas Pyne, a potter come after her son Amos. The Wayfarer comes away with the Queen's Lens, a copy of the sigil's eye. It is
-proposed as an extra way through the Lid threshold (section 9), never a required one and never a ward, so the Uncut Key keeps six.
-It is not a thread, and takes no story-budget slots.
+is Dorcas Pyne, a potter come after her son Amos. The Wayfarer comes away with the Queen's Lens, a copy of the sigil's eye. It is an
+optional extra way through the Lid threshold (section 9), never required and never a ward, so the Uncut Key keeps six.
+
+Beaten in the Crown, she gathers again far off and keeps roaming the world exactly as before; only her throne is empty. The chain is
+not a thread and takes no story-budget slots.
