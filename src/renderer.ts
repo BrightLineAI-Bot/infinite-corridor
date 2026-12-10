@@ -35,6 +35,7 @@ import { shakeOffset, shakeQuiet } from "./spino-rex.ts";
 import { drawBleedIcon } from "./bleed.ts";
 import { drawPoisonIcon } from "./apato-poison.ts";
 import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFreeze } from "./king-cobra-render.ts"; // the King Cobra (Tim, 2026-12-05)
+import { drawLandCrab, drawCrabGround } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
@@ -3263,6 +3264,7 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.kind === "ankylo" && e.ankyloFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawAnkyloGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Ancient Ankylosaurus (ankylo-render.ts): its wave, stones, lava and boulder
   for (const e of g.enemies) if (e.kind === "kingCobra" && e.cobraFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCobraGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the King Cobra (king-cobra-render.ts): venom, husks, fang marks, bursts
   for (const e of g.enemies) if ((e.kind === "sunTitan" || e.kind === "mimicEye") && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
+  for (const e of g.enemies) if (e.kind === "landCrab" && e.crabFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCrabGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Land Crab (land-crab-render.ts): grapple marks and cables, spores, eruptions, the jet, stabs
   for (const e of g.enemies) if (e.kind === "mimicEye" && e.mimicFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawMimicGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Mimic Eye (mimic-eye-render.ts): beams, debris, broken ground, copies' shots
   if (g.cobraHusks) drawEchoHusks(ctx, g.cobraHusks, s, now); // its Echo, the Shed Husk: the husks the Wayfarer shed
   for (const e of g.enemies) if (e.kind === "machineQueen" && e.queenFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawQueenGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Machine Queen (machine-queen-render.ts): streaks, acid, rings, bursts
@@ -3567,6 +3569,7 @@ export function render(ctx, g, w, h, now) {
             ctx.restore();
           }
           if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
+          if (e.kind === "landCrab" || e.kind === "mushroomGuy") { drawLandCrab(ctx, e, s, now, ox, oy, g.presentation); return; } // the Land Crab, Captain Mushroom and the Mushroom Guys (land-crab-render.ts)
           if (e.kind === "kingCobra") { drawKingCobra(ctx, e, s, now, ox, oy, g.presentation); return; } // the King Cobra (king-cobra-render.ts)
           if (e.kind === "mimicEye") { drawMimicEye(ctx, e, s, now, ox, oy, g.presentation, g.map); return; } // the Mimic Eye (mimic-eye-render.ts; the map: the ground its skin may match)
           if (e.kind === "machineQueen") { drawMachineQueen(ctx, e, s, now, ox, oy, g.presentation); return; } // the Machine Queen (machine-queen-render.ts)

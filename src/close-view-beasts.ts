@@ -26,6 +26,7 @@ import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close
 import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.ts"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
 import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.ts"; // the King Cobra (Tim, 2026-12-05)
 import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
+import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.ts"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
 import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
@@ -110,6 +111,10 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // small bodies in the minion allowance. In its dark (hidden) it keeps the billboard, which draws nothing then.
   sunTitan: Object.freeze({ mesh: sunMesh, createTrack: () => createSunTrack('sunTitan'), sample: sampleSun, get scale() { return SUN_RIG.closeViewScale; } }),
   sunLioness: Object.freeze({ mesh: lionessMesh, createTrack: createLionessTrack, sample: sampleLioness, minion: true, get scale() { return SUN_RIG.lioness.closeViewScale; } }),
+  // the Land Crab: its shell and garden, knife legs planted on the game's own feet, claws, eye stalks, and Captain Mushroom on its own
+  // root bones (on its back or aloft); its Mushroom Guys small bodies in the minion allowance (close-view-beast-crab.ts)
+  landCrab: Object.freeze({ mesh: crabMesh, createTrack: createCrabTrack, sample: sampleCrab, get scale() { return CRAB_RIG.closeViewScale; } }),
+  mushroomGuy: Object.freeze({ mesh: guyMesh, createTrack: createGuyTrack, sample: sampleCrab, minion: true, get scale() { return 1; } }),
   // the Mimic Eye: the chameleon on all fours or upright, its turret eyes on their own bones; in a borrowed form, that beast's own body
   // (close-view-beast-mimic.ts, on a proxy over it)
   mimicEye: Object.freeze({ mesh: mimicMesh, createTrack: createMimicTrack, sample: sampleMimic, get scale() { return MIMIC_RIG.closeViewScale; } }),

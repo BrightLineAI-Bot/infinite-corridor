@@ -1,0 +1,304 @@
+// The Land Crab and Captain Mushroom (Tim, 2026-12-10): a lesser world beast on new land. Its modules are tested directly (land-crab.ts,
+// land-crab-hooks.ts, land-crab-render.ts, close-view-beast-crab.ts) in a headless arena; real Games cover the spawner, the land-only step,
+// a real grab with mashing, the kill paying once and exact resume.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { arena, beast, run } from './pachy-harness.ts';
+import { CRAB, CRAB_KIND, MUSHROOM_GUY, CRAB_PROFILE, CRAB_ATTACKS, CRAB_MOVES, CRAB_GRABS, LAND_CRABS, CRAB_SAVE, crabPools, crabLive, crabLandAt, crabWaterTile, crabFootAt, crabGuys,
+  landCrabSpawns, ensureLandCrabState, noteCrabSlain, crabSlainBefore, tuneLandCrab, resetCrabRuntime, crabGrabTick, grabOneHold, grabTwoHold, crabFishMove, crabGrappleCount } from '../src/land-crab.ts';
+import { crabWorld, crabGrabInput, crabSlain } from '../src/land-crab-hooks.ts';
+import * as MOD from '../src/land-crab.ts';
+import { drawLandCrab, drawCrabGround, drawMushroomGuy, CRAB_DANGER } from '../src/land-crab-render.ts';
+import { crabMesh, guyMesh, CRAB_SKELETON, GUY_SKELETON, createCrabTrack, createGuyTrack, sampleCrab, drawCrabCloseFx } from '../src/close-view-beast-crab.ts';
+import { CLOSE_VIEW_BEASTS, closeViewBeastAllowance } from '../src/close-view-beasts.ts';
+import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
+import { MONSTER_PACK, ATTACK_MODULES, PACK_KINDS, BOSS_POISE, staggerClass, bossPoiseOf, tuneGatePredator, DANGER } from '../src/monster-pack.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS } from '../src/world-beasts.ts';
+import { DEEP_WATER } from '../src/landscape.ts';
+import { RULES as MARGIN_RULES } from '../src/marginalia.ts';
+import { ECHOES } from '../src/echoes.ts';
+import { createCombatant } from '../src/combat.ts';
+import { freshSave, migrateSave } from '../src/types.ts';
+import { Game, characterStats, regionalScale, wayfarerTuned } from '../src/game.ts';
+import { serializeSave, deserializeSave } from '../src/persistence.ts';
+
+const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
+const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the Land Crab'); }; try { return fn(); } finally { Math.random = r; } };
+// A headless world with the crab's hooks: dry land (water where `wet` says), the shock meter's spore pips, stuns, minions, a carry that moves her.
+function world(o = {}) {
+  const w = arena({ player: o.player || { x: 20, y: 21.5 }, dodge: o.dodge });
+  Object.assign(w, { stuns: [], pips: 0, spawned: [], shocks: 0 });
+  w.crabLand = (x, y) => !(o.wet && o.wet(x, y));
+  w.move = (e, dx, dy) => { const x = e.x + dx, y = e.y + dy; if (!w.open(x, y) || (e.landCrab && !w.crabLand(x, y))) return false; e.x = x; e.y = y; return true; };
+  w.carry = (x, y) => { w.player.x = x; w.player.y = y; };
+  w.stun = (s) => { w.stuns.push({ s, t: w.now }); };
+  w.shockHit = () => { w.shocks++; };
+  w.sporePip = () => ++w.pips; w.sporeReset = () => { w.pips = 0; };
+  w.spawnMinion = (owner, kind, x, y, i) => { if (w.enemies.length >= 40) return null; const c = beast(w, kind, { id: `${owner.id}:guy:${i}`, x, y, hp: 10, damage: 5 }); c.summonedBy = owner.id; w.spawned.push(c); return c; };
+  return w;
+}
+function crab(w, o = {}) { const e = beast(w, CRAB_KIND, { id: o.id || 'crab', x: 20, y: 18, hp: o.hp ?? 1e6, damage: o.damage ?? 100 }); e.landCrab = true; return e; }
+// One move alone: every other on a long cooldown, Captain Mushroom kept on its back unless `fish`.
+function fire(id, { seconds = 6, player, dodge, each, setup, fish = false, hp, wet } = {}) {
+  const w = world({ player, dodge, wet }), e = crab(w, { hp }); e.packAttacks = [id]; crabPools(e); if (!fish) e.crabFx.fish.next = 1e9; setup?.(w, e);
+  run(w, seconds, (t) => each?.(w, e, e.pack, t)); return { w, e };
+}
+const by = (w, id) => w.hurts.filter((h) => h.source === id);
+
+// ------------------------------------------------------------------------------------------------ the catalogue
+test('the creature: a unique pack entry outside the ordinary roster, the world beasts and the Echoes; its moves, poise and stagger class', () => {
+  const d = MONSTER_PACK.landCrab, g = MONSTER_PACK.mushroomGuy;
+  assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(CRAB_KIND), 'never in an ordinary pool');
+  assert.ok(g.minion && g.unique && g.prototypeOnly && g.noEcho && !PACK_KINDS.includes(MUSHROOM_GUY));
+  assert.deepEqual(d.attacks, CRAB_MOVES); for (const id of [...CRAB_MOVES, 'crabSpores', 'crabErupt', 'crabFeet', 'mushroomButt']) assert.equal(ATTACK_MODULES[id], CRAB_ATTACKS[id], id);
+  assert.ok(!WORLD_BEASTS.landCrab && !WORLD_BEAST_IDS.includes(CRAB_KIND), 'not in the world beasts\' shared pool'); assert.ok(!ECHOES[CRAB_KIND], 'no Echo');
+  assert.equal(Object.keys(MONSTER_PACK).at(-1), 'pachy', 'the Pachydomus stays last');
+  assert.ok(BOSS_POISE.landCrab); assert.equal(staggerClass({ landCrab: true }), 'boss'); assert.ok(bossPoiseOf({ kind: CRAB_KIND, landCrab: true }));
+  for (const id of CRAB_MOVES) { const a = CRAB_ATTACKS[id]; assert.ok(a.windup >= .5, `${id}: a readable wind-up`); assert.ok(a.text && a.name); }
+  for (const id of CRAB_GRABS) assert.ok(CRAB_ATTACKS[id].tags.includes('grab'));
+  assert.deepEqual(LAND_CRABS.deep, DEEP_WATER, 'its copy of the deep water kinds is the landscape\'s');
+});
+
+// ------------------------------------------------------------------------------------------------ land only
+test('land only: water, shallows and bogs are never land; chasing her into the water it stops at the shore', () => {
+  for (const k of [...DEEP_WATER, 'shallows', 'mireWater', 'toxicMire', 'river', 'oasisPool']) assert.ok(crabWaterTile({ kind: k }), k);
+  for (const k of ['beach', 'sand', 'grass', 'duneCrest', 'ash']) assert.ok(!crabWaterTile({ kind: k }), k);
+  assert.ok(crabWaterTile({ kind: 'grass', water: true }) && crabWaterTile(null));
+  const map = { tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: (i / 32) | 0, kind: (i % 32) >= 20 ? 'ocean' : 'beach' })) };
+  assert.ok(crabLandAt(map, 32, 15, 10)); assert.ok(!crabLandAt(map, 32, 19.5, 10), 'its footprint over the water line'); assert.ok(!crabLandAt(map, 32, 25, 10)); assert.ok(!crabLandAt(map, 32, -3, 10));
+  // she stands in the sea; it chases and never enters (every move, the grapple and the dash included)
+  const w = world({ player: { x: 26, y: 18 }, wet: (x) => x > 22.2 }), e = crab(w); let maxX = 0;
+  run(w, 40, () => { maxX = Math.max(maxX, e.x); });
+  assert.ok(maxX <= 22.2 + 1e-9, `stayed on land (${maxX.toFixed(2)})`);
+  for (const q of e.crabFx.anchors) if (q.on) assert.ok(w.crabLand(q.x, q.y), 'its pincers land on land');
+});
+
+// ------------------------------------------------------------------------------------------------ the moves
+test('every move is telegraphed in DANGER pink before it lands, lands on a Wayfarer who stays, and misses one who dodges', () => {
+  assert.equal(CRAB_DANGER.fill, DANGER.fill); assert.equal(CRAB_DANGER.edge, DANGER.edge);
+  const cases = { crabPincer: [{ x: 20, y: 19.6 }, ['circle'], 'crabPincer'], crabGrapple: [{ x: 20, y: 22.5 }, ['lane'], 'crabGrapple'], crabSpout: [{ x: 20, y: 22.5 }, ['lane'], 'crabSpout'],
+    crabScuttle: [{ x: 20, y: 21.5 }, ['lane'], 'crabFeet'], crabGrabOne: [{ x: 20, y: 20.8 }, ['lane'], 'crabGrabOne'], crabGrabTwo: [{ x: 20, y: 19.5 }, ['circle'], 'crabGrabTwo'] };
+  for (const [id, [player, tele, hurt]] of Object.entries(cases)) {
+    const seen = new Set(); let markedBeforeHit = false;
+    const r = fire(id, { player, each: (w, e, s) => { if (s.attack === id && s.phase === 'windup' && s.tele) seen.add(s.tele.type); if (!w.hurts.length && s.tele) markedBeforeHit = true; } });
+    for (const t of tele) assert.ok(seen.has(t), `${id}: ${t} marked in its wind-up`); assert.ok(markedBeforeHit, `${id}: marked before the first hurt`);
+    assert.ok(by(r.w, hurt).length > 0, `${id}: it lands (${r.w.hurts.map((h) => h.source)})`);
+    const d = fire(id, { player, dodge: () => true }); assert.equal(d.w.hurts.length, 0, `${id}: a dodge takes none`); assert.equal(d.w.heldId, null);
+  }
+});
+test('the scuttle\'s lane: it walks sideways (side-on to her), along the marked lane, and its feet stab the ground as it goes', () => {
+  let sideOn = 0, stabs = 0; const r = fire('crabScuttle', { player: { x: 20, y: 22 }, each: (w, e, s) => { if (s.attack === 'crabScuttle' && s.phase === 'active') { const h = e.crabHeading, a = s.data.aim; sideOn = Math.max(sideOn, 1 - Math.abs(h.x * a.x + h.y * a.y)); } stabs = Math.max(stabs, crabLive(e, 'stabs')); } });
+  assert.ok(sideOn > .95, 'side-on to its run'); assert.ok(stabs > 0 && stabs <= CRAB.caps.stabs, 'stab marks, bounded'); assert.ok(r.e.y > 19.5, 'it dashed');
+});
+test('the grapple: one or two pincers (hashed), the landing points and cables marked; a live cable hurts on its own clock; hauled along, its body hits once a haul', () => {
+  const counts = new Set(); for (let i = 1; i < 40; i++) counts.add(crabGrappleCount({ id: 'g' }, i)); assert.deepEqual([...counts].sort(), [1, 2]);
+  let anchorsMarked = false, live = 0, liveBeforeCharge = false, maxOn = 0;
+  const r = fire('crabGrapple', { player: { x: 20, y: 22.5 }, seconds: 7, each: (w, e, s) => { const F = e.crabFx; const on = crabLive(e, 'anchors'); maxOn = Math.max(maxOn, on);
+    if (s.attack === 'crabGrapple' && s.phase === 'windup' && on) anchorsMarked = true; if (s.phase === 'windup' && F.anchors.some((q) => q.live)) liveBeforeCharge = true; if (F.anchors.some((q) => q.live)) live++; } });
+  assert.ok(anchorsMarked, 'where they land is marked in the wind-up'); assert.ok(!liveBeforeCharge, 'no cable is live in the wind-up'); assert.ok(live > 0);
+  assert.ok(maxOn >= 1 && maxOn <= CRAB.caps.anchors);
+  const cable = by(r.w, 'crabCable'), body = by(r.w, 'crabGrapple');
+  assert.ok(cable.length >= 1, 'standing on its cable hurts'); for (let i = 1; i < cable.length; i++) assert.ok(cable[i].t - cable[i - 1].t >= CRAB.grapple.cable.tick * 1000 - 1, 'its own clock');
+  assert.ok(body.length >= 1 && body.length <= 2, 'struck by its body as it comes (once a haul)'); assert.ok(r.w.shocks >= 1, 'the cable shocks (the Lightning Giant\'s meter)');
+  assert.ok(body[0].amount > cable[0].amount * 3, 'the haul is the big hit, the cable chips');
+});
+test('the water spout: the jet along its lane hits once and pushes; a spout bursts up where the jet ends, once', () => {
+  const r = fire('crabSpout', { player: { x: 20, y: 22.5 } }); const jet = by(r.w, 'crabSpout'); assert.ok(jet.length >= 1 && jet.length <= 2);
+  let col = false; fire('crabSpout', { player: { x: 26, y: 26 }, setup: (w, e) => { e.crabHeading = { x: 0, y: 1 }; }, each: (w, e) => { if (e.crabFx.column.on) col = true; } }); assert.ok(col, 'the column rises');
+});
+test('Knife Feet: moving, its feet hurt her under or beside them on a short cooldown; standing still they never do', () => {
+  // she stands on a foot; its frame alone runs (no brain), first still, then walking her way
+  const w = world({ player: { x: 21, y: 18 } }), e = crab(w); e.crabHeading = { x: 0, y: 1 }; const F = crabPools(e); F.fish.next = 1e9;
+  const FT = { x: 0, y: 0 }; crabFootAt(e, 1, 2, FT); w.player.x = FT.x; w.player.y = FT.y + .3; const s = {};
+  const frames = (n, step) => { for (let i = 0; i < n; i++) { w.now += w.dt * 1000; if (step) w.move(e, 0, step); MOD.crabFrame(e, s, w); } };
+  frames(30, 0); assert.equal(by(w, 'crabFeet').length, 0, 'still: no foot hurts');
+  frames(90, .02); const feet = by(w, 'crabFeet'); assert.ok(feet.length >= 2, `moving: they do (${feet.length})`);
+  for (let i = 1; i < feet.length; i++) assert.ok(feet[i].t - feet[i - 1].t >= CRAB.feet.cooldown * 1000 - 1, 'never faster than its cooldown');
+  assert.equal(feet[0].amount, Math.ceil(100 * CRAB.feet.share), 'a small blow');
+  const far = world({ player: { x: 20, y: 28 } }), c = crab(far); crabPools(c).fish.next = 1e9; for (let i = 0; i < 60; i++) { far.now += 33; far.move(c, 0, .02); MOD.crabFrame(c, {}, far); } assert.equal(by(far, 'crabFeet').length, 0, 'away from its feet: nothing');
+});
+
+// ------------------------------------------------------------------------------------------------ the grabs
+test('One-Pincer Grab: caught, held up and cut, then tossed, hurt on landing and knocked down; let go after', () => {
+  let lifted = false; const r = fire('crabGrabOne', { player: { x: 20, y: 20.8 }, seconds: 7, each: (w, e) => { if (w.heldId === e.id) lifted = true; } });
+  const hits = by(r.w, 'crabGrabOne'), G = CRAB.grabOne; assert.ok(lifted, 'held'); assert.equal(hits.length, G.cuts + 1, 'the cuts, then the landing');
+  assert.ok(hits.at(-1).amount > hits[0].amount, 'the landing is the hard part'); assert.ok(r.w.stuns.some((s) => s.s === G.knock), 'knocked down');
+  assert.ok(Math.hypot(r.w.player.x - 20, r.w.player.y - 18) > 3, 'tossed some distance'); assert.equal(r.w.heldId, null); assert.ok(!r.e.crabHolding);
+});
+test('Two-Pincer Grab: close only; caught, cut, slammed down twice and dropped', () => {
+  const far = fire('crabGrabTwo', { player: { x: 20, y: 22.5 }, setup: (w) => { w.move = () => false; } }); assert.equal(by(far.w, 'crabGrabTwo').length, 0, 'only up close');
+  const r = fire('crabGrabTwo', { player: { x: 20, y: 19.5 }, seconds: 7 }), G = CRAB.grabTwo, hits = by(r.w, 'crabGrabTwo');
+  assert.equal(hits.length, G.cuts + G.slams + 1, 'cuts, two slams, the drop'); assert.equal(r.w.said.filter((t) => t === CRAB.text.slam).length, G.slams);
+  assert.ok(r.w.stuns.some((s) => s.s === G.knock)); assert.equal(r.w.heldId, null);
+});
+test('mashing out: attack or dodge presses shorten either hold; mashed in time she slips free before the toss or the slams; no prompt is shown', () => {
+  const T = CRAB.grabOne, e = { crabGrabLeft: 2, crabMash: 3 }; assert.equal(crabGrabTick(e, 0, T), Math.max(T.floor, 2 - 3 * T.mash) === T.floor ? Math.min(2, T.floor) : 2 - 3 * T.mash);
+  assert.ok(grabOneHold() > T.lift && grabTwoHold() > CRAB.grabTwo.lift);
+  for (const id of CRAB_GRABS) {
+    const player = id === 'crabGrabOne' ? { x: 20, y: 20.8 } : { x: 20, y: 19.5 };
+    const r = fire(id, { player, seconds: 7, each: (w, e) => { if (e.crabHolding) e.crabMash = (e.crabMash || 0) + 1; } });
+    const hits = by(r.w, id); assert.ok(r.w.said.includes(CRAB.text.slipped), `${id}: slipped free`); assert.equal(r.w.heldId, null);
+    assert.ok(!r.w.said.includes(CRAB.text.toss) && !r.w.said.includes(CRAB.text.slam), `${id}: no toss, no slam`);
+    assert.ok(hits.length < (id === 'crabGrabOne' ? T.cuts + 1 : CRAB.grabTwo.cuts + CRAB.grabTwo.slams + 1), `${id}: fewer blows`);
+    for (const t of r.w.said) assert.ok(!/mash|press|tap/i.test(t), 'no mash prompt');
+  }
+});
+test('a grab always lets go: on its death, when she falls (the hold ends), and after a reload', () => {
+  for (const id of CRAB_GRABS) {
+    const player = id === 'crabGrabOne' ? { x: 20, y: 20.8 } : { x: 20, y: 19.5 };
+    // its death
+    let killed = false; const d = fire(id, { player, seconds: 5, each: (w, e) => { if (e.crabHolding && !killed) { killed = true; e.hp = 0; e.dead = true; } } });
+    assert.ok(killed); assert.equal(d.w.heldId, null, `${id}: let go when it dies`); assert.ok(!d.e.crabHolding);
+    // the game ended the hold (a fall, a reload's clocks): its cuts stop
+    let cut = false, after = 0; const f = fire(id, { player, seconds: 5, each: (w, e) => { if (e.crabHolding && !cut) { cut = true; w.heldId = null; after = by(w, id).length; } } });
+    assert.ok(cut); assert.equal(by(f.w, id).length, after, `${id}: no blow once the hold is gone`);
+    // a reload: no move resumes, and a hold left behind is let go on its next frame
+    let reloaded = false; const g = fire(id, { player, seconds: 3, each: (w, e) => { if (e.crabHolding && !reloaded) { reloaded = true; e.pack = null; resetCrabRuntime(e); } } });
+    assert.ok(reloaded); assert.equal(g.w.heldId, null, `${id}: let go after a reload`);
+  }
+});
+
+// ------------------------------------------------------------------------------------------------ Captain Mushroom
+test('Captain Mushroom: rides its back, hops off on a hashed clock, flies to her, alternates its two moves (hashed), flies home and hops on', () => {
+  const moves = new Set(); for (let i = 1; i < 30; i++) moves.add(crabFishMove({ id: 'q' }, i)); assert.deepEqual([...moves].sort(), ['erupt', 'spores']);
+  const modes = new Set(); let maxAway = 0, maxZ = 0;
+  const r = fire('crabPincer', { player: { x: 20, y: 24 }, seconds: 30, fish: true, each: (w, e) => { const f = e.crabFx.fish; modes.add(f.mode); if (f.mode !== 'ride') { maxAway = Math.max(maxAway, Math.hypot(f.x - e.x, f.y - e.y)); maxZ = Math.max(maxZ, f.z); } } });
+  for (const m of ['ride', 'hop', 'fly', 'act', 'home', 'land']) assert.ok(modes.has(m), m); assert.ok(maxAway > 1 && maxZ >= CRAB.fish.fly * .9, `it flies off (${maxAway.toFixed(2)}, ${maxZ.toFixed(2)})`);
+  assert.ok(r.e.crabFx.sorties >= 2, `${r.e.crabFx.sorties} sorties in 30 s`);
+});
+test('Spore Mushrooms: dropped on marked spots, they shake and puff; touching one or standing in a cloud hurts a little and fills the shock meter; full, she is paralysed a moment', () => {
+  let marked = false, clouds = 0, mush = 0;
+  const r = fire('crabPincer', { player: { x: 20, y: 24 }, seconds: 12, fish: true, setup: (w, e) => { e.packAttacks = []; e.id = 'spore-crab'; const F = crabPools(e); F.fish.next = .2; F.fish.n = 0; while (crabFishMove(e, F.fish.n + 1) !== 'spores') F.fish.n++; },
+    each: (w, e) => { const F = e.crabFx; if (F.mushrooms.some((q) => q.on && q.warn > 0)) marked = true; clouds = Math.max(clouds, crabLive(e, 'clouds')); mush = Math.max(mush, crabLive(e, 'mushrooms')); } });
+  assert.ok(marked, 'marked as they fall'); assert.ok(clouds >= 1 && clouds <= CRAB.caps.clouds); assert.ok(mush >= 1 && mush <= CRAB.caps.mushrooms);
+  const spores = by(r.w, 'crabSpores'); assert.ok(spores.length >= CRAB.spores.pips, `${spores.length} spore hits`); assert.ok(spores.every((h) => h.amount <= Math.ceil(100 * CRAB.spores.touch) + 1), 'chip damage');
+  assert.ok(r.w.stuns.some((s) => s.s === CRAB.spores.paralyse), 'paralysed'); assert.ok(r.w.said.includes(CRAB.text.paralysed));
+});
+test('Mushroom Eruptions and the Mushroom Guys: marked, they burst once; the Guys walk out, capped, paying nothing, and go when the crab dies', () => {
+  let marked = false, most = 0;
+  const r = fire('crabPincer', { player: { x: 20, y: 24 }, seconds: 60, fish: true, setup: (w, e) => { e.packAttacks = []; },
+    each: (w, e) => { if (e.crabFx.blooms.some((b) => b.on && b.grow > 0)) marked = true; most = Math.max(most, crabGuys(e, w.enemies)); } });
+  assert.ok(marked); assert.ok(by(r.w, 'crabErupt').length >= 1); assert.ok(r.w.spawned.length >= 1, 'Mushroom Guys');
+  assert.ok(most <= CRAB.caps.guys, `at most ${CRAB.caps.guys} at once (${most})`); for (const q of r.w.spawned) assert.ok(q.noRewards && q.crabOf === r.e.id && q.kind === MUSHROOM_GUY);
+  assert.ok(by(r.w, 'mushroomButt').length >= 1, 'they butt');
+  // the crab dies: the Guys go, its pools clear, Captain Mushroom flees
+  r.e.hp = 0; r.e.dead = true; run(r.w, 3); assert.equal(crabGuys(r.e, r.w.enemies), 0); for (const k of ['mushrooms', 'clouds', 'blooms', 'anchors']) assert.equal(crabLive(r.e, k), 0, k);
+  assert.ok(['flee', 'gone'].includes(r.e.crabFx.fish.mode)); run(r.w, 3); assert.equal(r.e.crabFx.fish.mode, 'gone');
+  // and on their own clock too
+  const w = world(), e = crab(w); w.spawnMinion(e, MUSHROOM_GUY, 21, 21, 0).crabOf = e.id; w.enemies.at(-1).crabLife = .5; run(w, 1); assert.ok(w.spawned[0].dead);
+});
+
+// ------------------------------------------------------------------------------------------------ fairness, determinism, bounds
+test('determinism and bounds: the same fight twice is the same fight (no Math.random); every pool stays within its cap', () => {
+  const one = () => noRandom(() => { const w = world({ player: { x: 20, y: 24 } }), e = crab(w); const log = [];
+    run(w, 60, (t) => { const r = 2.6 + 2.2 * Math.sin(t * .23); w.player.x = e.x + Math.cos(t * .6) * r; w.player.y = e.y + Math.sin(t * .6) * r; if (e.pack.attack && log.at(-1) !== e.pack.attack + e.pack.seq) log.push(e.pack.attack + e.pack.seq);
+      for (const k of Object.keys(CRAB.caps)) if (k !== 'guys') assert.ok(crabLive(e, k) <= CRAB.caps[k], k); assert.ok(crabGuys(e, w.enemies) <= CRAB.caps.guys); });
+    return { log, hurts: w.hurts.map((h) => `${h.source}:${h.amount}:${h.t.toFixed(0)}`), at: [e.x.toFixed(4), e.y.toFixed(4)] }; });
+  const a = one(), b = one(); assert.deepEqual(a, b); assert.ok(a.log.length >= 10, `${a.log.length} moves`); const kinds = new Set(a.log.map((x) => x.replace(/\d+$/, ''))); assert.ok(kinds.size >= 5, `a varied fight: ${[...kinds]}`);
+});
+test('its power: a Margin Warden\'s (half a Gate Revenant for this Wayfarer), early to endgame; the big hits outweigh the chip moves', () => {
+  for (const points of [0, 110, 460, 1400]) { const s = freshSave(); s.statPoints = points;
+    const rev = tuneGatePredator(Object.assign(createCombatant('gateRevenant', 0, 0, false, []), { gatePredator: true }), s, characterStats(s));
+    const c = tuneLandCrab(createCombatant(CRAB_KIND, 0, 0, false, []), rev, MARGIN_RULES.warden.revenantShare);
+    assert.equal(c.maxHp, Math.round(rev.maxHp * MARGIN_RULES.warden.revenantShare), `${points}: a warden's health`); assert.equal(c.damage, Math.round(rev.damage * MARGIN_RULES.warden.revenantShare), `${points}: a warden's blow`);
+    assert.ok(c.landCrab && !c.boss && c.packName === CRAB_PROFILE.name); }
+  const G1 = CRAB.grabOne, G2 = CRAB.grabTwo, big = [G1.cuts * G1.share + G1.land, G2.cuts * G2.share + G2.slams * G2.slamShare + G2.drop, CRAB.grapple.body.share, CRAB_ATTACKS.crabSpout.damage];
+  const chip = [CRAB.feet.share, CRAB.grapple.cable.share, CRAB.spores.touch, CRAB.spores.cloud.share, CRAB_ATTACKS.crabPincer.damage];
+  for (const b of big) assert.ok(b >= 1, `big ${b}`); for (const c of chip) assert.ok(c <= .5, `chip ${c}`);
+  // the beasts' regional ramp (tuned to the Wayfarer alone below ring 100), never Torment
+  assert.ok(wayfarerTuned({ landCrab: true }));
+  const q = (ring) => ({ ring, hpMultiplier: 3, damageMultiplier: 2, xpMultiplier: 1 });
+  const at = (ring) => regionalScale({ landCrab: true, hp: 100, maxHp: 100, damage: 10 }, q(ring));
+  assert.deepEqual([at(50).maxHp, at(50).damage], [100, 10]); assert.deepEqual([at(400).maxHp, at(400).damage], [300, 20]);
+});
+
+// ------------------------------------------------------------------------------------------------ where it turns up
+const flat = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: (i / 32) | 0, kind, elev: 0 })), objects: [], enemySpawns: [] });
+test('the spawner: deterministic, version-pinned, land only, never in towns or the sky, one or two to a section, at its odds', () => {
+  const map = flat(); let n = 0, two = 0, total = 0; const before = structuredClone(map);
+  for (let i = 0; i < 4000; i++) { const rx = 10 + (i % 80), ry = -40 + Math.floor(i / 80), L = landCrabSpawns(map, 'S', rx, ry, 1); total++;
+    if (!L.length) continue; n++; if (L.length === 2) two++; assert.deepEqual(landCrabSpawns(map, 'S', rx, ry, 1), L);
+    for (const q of L) { assert.equal(q.kind, CRAB_KIND); assert.ok(q.landCrab && !q.boss); assert.ok(q.id.startsWith(`S:land-crab:v1:${rx}:${ry}:`)); assert.ok(q.x >= LAND_CRABS.fromEdge && q.x <= 31 - LAND_CRABS.fromEdge); }
+    if (L.length === 2) assert.ok(Math.hypot(L[0].x - L[1].x, L[0].y - L[1].y) >= LAND_CRABS.apart); }
+  assert.deepEqual(map, before, 'the map is left alone');
+  const rate = n / total; assert.ok(Math.abs(rate - LAND_CRABS.perThousand / 1000) < .015, `a section in ${(1 / rate).toFixed(0)} (${rate.toFixed(3)})`);
+  assert.ok(two / n > .15 && two / n < .45, `a second crab in ${(two / n).toFixed(2)}`);
+  const hit = (() => { for (let i = 0; ; i++) if (landCrabSpawns(map, 'S', 20 + i, 7, 1).length) return 20 + i; })();
+  for (const v of [undefined, 0, 2]) assert.deepEqual(landCrabSpawns(map, 'S', hit, 7, v), [], `version ${v}: none`);
+  for (const key of ['settlement', 'hamlet', 'farDomain', 'canopy', 'greatBuilding', 'keep', 'pentagon', 'underwater', 'skyland']) assert.deepEqual(landCrabSpawns({ ...map, [key]: true }, 'S', hit, 7, 1), [], key);
+  for (let r = 0; r < LAND_CRABS.minDepth; r++) for (let i = 0; i < 60; i++) assert.deepEqual(landCrabSpawns(map, `S${i}`, r, 0, 1), [], 'never near Ember Refuge');
+  assert.deepEqual(landCrabSpawns(flat('ocean'), 'S', hit, 7, 1), [], 'no land, no crab');
+  // a beach strip too narrow to fight on: none; a broad beach: on dry sand only
+  const sea = flat('ocean'); for (const t of sea.tiles) if (t.x >= 12 && t.x < 21 && t.y >= 12 && t.y < 21) t.kind = 'beach'; assert.ok(81 < LAND_CRABS.room); assert.deepEqual(landCrabSpawns(sea, 'S', hit, 7, 1), [], 'an islet too small to fight on');
+  const coast = flat('ocean'); for (const t of coast.tiles) if (t.x < 16) t.kind = 'beach'; const L = landCrabSpawns(coast, 'S', hit, 7, 1); assert.ok(L.length >= 1);
+  for (const q of L) assert.ok(crabLandAt(coast, 32, q.x, q.y));
+});
+function crabGame(seed = 'CRAB-1', at = [14, -7]) {
+  const s = freshSave(); s.seed = seed; s.maxHp = 1e7; const g = new Game(s, 0); g.rx = at[0]; g.ry = at[1]; g.loadArea('overworld', false);
+  const e = g.enemies.find((q) => q.kind === CRAB_KIND); return { g, s, e };
+}
+test('in the game: new ground pins it on the Atlas; a crab spawned on dry land, tuned and named; ground seen before never gains one', () => {
+  const { g, s, e } = crabGame(); assert.ok(e, 'a crab on CRAB-1 14,-7'); assert.equal(s.atlas['14,-7'].landCrabVersion, LAND_CRABS.version);
+  assert.ok(crabLandAt(g.map, 32, e.x, e.y)); assert.equal(e.packName, CRAB_PROFILE.name); assert.ok(e.landCrab && e.maxHp > 0 && !e.boss);
+  // the same section in a journey that saw it before the crab (its Atlas entry without the pin): none
+  const old = freshSave(); old.seed = 'CRAB-1'; old.atlas = { '14,-7': { visited: true } }; old.explored = { '14,-7': true };
+  const o = new Game(old, 0); o.rx = 14; o.ry = -7; o.loadArea('overworld', false); assert.ok(!o.enemies.some((q) => q.kind === CRAB_KIND), 'old ground: no crab'); assert.ok(!o.save.atlas['14,-7'].landCrabVersion);
+});
+test('in the game: its step is land only; held, attack and dodge presses count as mashes; it pays once and stays dead across a reload', () => {
+  const { g, s, e } = crabGame(); const w = g.packWorld(1 / 30, 1000);
+  // the land-only step: toward any water tile beside it
+  let wetStep = null; for (const t of g.map.tiles) if (crabWaterTile(t) && !t.blocked) { wetStep = t; break; }
+  if (wetStep) { const c = { ...e, x: wetStep.x, y: wetStep.y, landCrab: true }; assert.equal(w.move(c, .01, 0), false, 'never a step in water'); }
+  assert.equal(w.crabLand(e.x, e.y), true);
+  // held: presses count into its mash
+  const p = g.player, now = 2000; e.crabHolding = true; p.heldFirm = true; p.heldBy = e.id; p.heldUntil = now + 5000; e.crabMash = 0;
+  const taken = []; const input = { consume: (a) => { if (a === 'attack' || a === 'dodge') { taken.push(a); return true; } return false; } };
+  assert.ok(crabGrabInput(g, input, now)); assert.equal(e.crabMash, 2); assert.deepEqual(taken, ['attack', 'dodge']);
+  // the kill: the hold goes, Captain Mushroom flies, noted once
+  crabPools(e); crabSlain(g, e); assert.ok(!(p.heldUntil > now)); assert.ok(crabSlainBefore(s, e.id)); assert.equal(e.crabFx.fish.mode, 'flee');
+  assert.equal(noteCrabSlain(s, e.id), false, 'noted once');
+  e.hp = 0; e.dead = true; e.rewarded = true; g.save.session.areas = {};
+  const r = new Game(deserializeSave(serializeSave(g.exportSnapshot(now))), now + 500); r.rx = 14; r.ry = -7; r.loadArea('overworld', false);
+  assert.ok(!r.enemies.some((q) => q.kind === CRAB_KIND && !q.dead), 'never laid again');
+});
+test('exact resume: a live crab reloads with no move, hazard or hold, Captain Mushroom on its back', () => {
+  const { g, e } = crabGame(); e.aggro = true; g.player.x = e.x; g.player.y = e.y + 2.2; g.player.hp = g.player.maxHp = 1e7;
+  let t = 1000; for (let i = 0; i < 240; i++) { t += 1000 / 30; g.update(1 / 30, idle, t); g.player.hp = g.player.maxHp; }
+  const r = new Game(deserializeSave(serializeSave(g.exportSnapshot(t))), t + 500); const b = r.enemies.find((q) => q.kind === CRAB_KIND);
+  assert.ok(b); assert.equal(b.pack?.attack ?? null, null, 'no move resumes'); assert.ok(!b.crabHolding);
+  if (b.crabFx) { for (const k of ['anchors', 'mushrooms', 'clouds', 'blooms']) assert.equal(crabLive(b, k), 0, k); assert.equal(b.crabFx.fish.mode, 'ride'); }
+  let t2 = t + 500; for (let i = 0; i < 3; i++) { t2 += 1000 / 30; r.update(1 / 30, idle, t2); } assert.ok(!(r.player.heldUntil > t2) || r.player.heldBy !== b.id, 'not held after a reload');
+});
+test('the save record: additive at schema 14, normalised in freshSave and migrateSave, unknown fields kept, bounded', () => {
+  assert.deepEqual(freshSave().landCrab, { v: 1, slain: [] });
+  const m = migrateSave({ ...freshSave(), landCrab: { slain: ['a', 3, '', 'a', 'b'], keepMe: 7 } }); assert.deepEqual(m.landCrab.slain, ['a', 'b']); assert.equal(m.landCrab.keepMe, 7); assert.equal(m.version, 14);
+  const o = migrateSave({ ...freshSave(), landCrab: 'junk' }); assert.deepEqual(o.landCrab, { v: 1, slain: [] });
+  const s = freshSave(); for (let i = 0; i < CRAB_SAVE.keep + 20; i++) noteCrabSlain(s, `c${i}`); assert.equal(s.landCrab.slain.length, CRAB_SAVE.keep); assert.ok(crabSlainBefore(s, `c${CRAB_SAVE.keep + 19}`)); assert.equal(ensureLandCrabState(null), null);
+});
+
+// ------------------------------------------------------------------------------------------------ the art
+function ctx2d() { const calls = { n: 0, bad: 0 }; const h = { get(t, k) { if (k === '__calls') return calls; if (k === 'canvas') return { width: 800, height: 600 }; return (...a) => { calls.n++; for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) calls.bad++; return { addColorStop() {} }; }; }, set() { return true; } }; return new Proxy({}, h); }
+test('Standard View: every pose, the fish in every mode, the Guys and the ground draw with finite numbers', () => {
+  const r = fire('crabGrapple', { player: { x: 20, y: 22.5 }, seconds: 2.5, fish: true }), e = r.e;
+  const poses = [null, 'pincerWind', 'pincer', 'grappleWind', 'grapple', 'pull', 'spoutWind', 'spout', 'scuttleWind', 'scuttle', 'grabWind', 'grabReach', 'grabHold', 'grabToss', 'grab2Wind', 'grab2Hold', 'grab2Slam', 'recover'];
+  for (const pose of poses) for (const mode of ['ride', 'fly', 'flee', 'gone']) for (const reduceMotion of [false, true]) { const c = ctx2d(); e.crabPose = pose; e.crabSlam = .5; e.crabFx.fish.mode = mode; e.crabFx.fish.z = 1.2;
+    assert.ok(drawLandCrab(c, e, 48, 1234, 0, 0, { reduceMotion })); assert.ok(drawCrabGround(c, e, 48, 1234, { quiet: reduceMotion })); assert.equal(c.__calls.bad, 0, `${pose} ${mode}`); }
+  const c = ctx2d(); e.dead = true; drawLandCrab(c, e, 48, 0); assert.equal(c.__calls.bad, 0);
+  const guy = createCombatant(MUSHROOM_GUY, 3, 3, true, []); const c2 = ctx2d(); assert.ok(drawMushroomGuy(c2, guy, 48, 500)); assert.ok(drawLandCrab(c2, guy, 48, 500)); assert.equal(c2.__calls.bad, 0);
+});
+test('Close View: the crab within the beast budget (bones and triangles per tier), the Guys within the minion allowance; frames finite; cards bounded', () => {
+  assert.ok(CRAB_SKELETON.count <= BEAST_SLOT.maxBones); assert.ok(GUY_SKELETON.count <= BEAST_SLOT.minion.maxBones);
+  for (const tier of ['full', 'balanced', 'low']) { assert.ok(crabMesh(tier).triangles <= BEAST_SLOT.triangles[tier], `${tier}: ${crabMesh(tier).triangles}`); assert.ok(guyMesh(tier).triangles <= BEAST_SLOT.minion.triangles[tier], `${tier} guy: ${guyMesh(tier).triangles}`); }
+  assert.ok(crabMesh('full').triangles > crabMesh('balanced').triangles && crabMesh('balanced').triangles > crabMesh('low').triangles);
+  assert.equal(closeViewBeastAllowance(CRAB_KIND), 'beast'); assert.equal(closeViewBeastAllowance(MUSHROOM_GUY), 'minion');
+  const r = fire('crabGrabOne', { player: { x: 20, y: 20.8 }, seconds: 2, fish: true }), e = r.e, tr = CLOSE_VIEW_BEASTS.landCrab.createTrack();
+  const poses = [null, 'pincer', 'grabHold', 'grab2Slam', 'pull', 'spout']; let t = 1000;
+  for (const pose of poses) for (const mode of ['ride', 'fly', 'flee']) { e.crabPose = pose; e.crabFx.fish.mode = mode; t += 33;
+    const F = sampleCrab(tr, e, { x: e.x + .5, y: e.y + .75, z: 0, scale: e.scale, now: t, reduce: false, tier: 'full', target: { x: 20, y: 21 }, dead: false });
+    assert.ok(F && F.mesh === crabMesh('full')); for (const v of F.skin) assert.ok(Number.isFinite(v), `${pose} ${mode}`); }
+  let dead = null; for (let i = 0; i < 80; i++) { t += 33; dead = sampleCrab(tr, e, { x: e.x, y: e.y, z: 0, scale: 1, now: t, reduce: true, tier: 'low', target: null, dead: true }); if (!dead) break; } assert.equal(dead, null, 'its death fades out');
+  const guy = createCombatant(MUSHROOM_GUY, 3, 3, true, []), gt = createGuyTrack(); const G = sampleCrab(gt, guy, { x: 3.5, y: 3.7, z: 0, scale: 1, now: 100, reduce: false, tier: 'balanced', target: { x: 5, y: 5 }, dead: false });
+  assert.ok(G && G.mesh === guyMesh('balanced')); for (const v of G.skin) assert.ok(Number.isFinite(v));
+  let cards = 0; const card = (...a) => { cards++; for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v)); };
+  const s = fire('crabSpout', { player: { x: 20, y: 22.5 }, seconds: 3, each: (w, q) => { drawCrabCloseFx([q], card, false, w.now); } }); assert.ok(cards > 0); assert.ok(cards < 4000, 'bounded');
+});
