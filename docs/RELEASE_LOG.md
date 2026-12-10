@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1229 (this merge, #904); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1230 (this merge, #905); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1230 | Claude | claude/slip-dune-fix / #905 | Fix: slip dunes read as sand again in Close View | Merged (#905); preview follows. |
 | 1229 | Claude | claude/calcine-slip-pits / #904 | The Calcine's outer quests: the Slip Pits — the Levigator, the four sluices, and the culvert recorded | Merged (#904); preview follows. |
 | 1228 | Claude | claude/calcine-quests / #903 | The Calcine's outer quests: the Tithe Road — the tithe cart, freeing Wick, and the slag sluice into the Saggars | Merged (#903); preview follows. |
 | 1227 | Claude | claude/calcine-hamlets / #902 | The Calcine's refugee towns: hamlets about a third as common there (landscape 36), plus old-ground fixes for the Seam Wall and Pentagon waysigns | Merged (#902); preview follows. |
