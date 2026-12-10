@@ -365,6 +365,12 @@ export const ATTACK_MODULES = {
   // body; `lane`: the claw's half-width.
   craneSweep: { id: "craneSweep", name: "Crane Sweep", range: [0, 3.4], cooldown: 3.2, windup: .8, recover: .9, damage: 1.15, los: true, sweep: 2.2, arc: 150, tags: ["melee"], text: "The crane arm swings round low across the front of the cart. Step out of its arc, or dodge through it." },
   craneGrab: { id: "craneGrab", name: "Crane Grab", range: [1.5, 6], cooldown: 6.5, windup: .9, active: 1.1, recover: .9, damage: .9, los: true, length: 6, lane: .7, pull: 3.2, reach: 7, tags: ["melee", "control"], text: "The crane's claw drops down the marked lane. Caught, you are hauled toward the cages; run against it." },
+  // The Levigator's moves (calcine-slip.ts, the Calcine's Quest 2): the drag turns the slip toward it in a ring `reach` tiles round
+  // and hauls the Wayfarer in at `pull` tiles a second for `active` seconds, over whatever lies between (a mere is a death); the spout
+  // throws slip down a lane (`length`, half-width `lane`); the churn is a wide low sweep of the paddles (`sweep` past the body, `arc`).
+  slipDrag: { id: "slipDrag", name: "Slip Drag", range: [0, 7.5], cooldown: 7.5, windup: 1.2, active: 1.7, recover: 1.1, damage: .4, reach: 8, pull: 2.1, tags: ["control"], text: "The paddles turn over and the slip begins to run toward the engine in a wide ring. Inside the ring you are hauled in, over whatever lies between. Walk hard against it, or dodge." },
+  slipSpout: { id: "slipSpout", name: "Slip Spout", range: [2, 9], cooldown: 4.2, windup: .9, recover: 1, damage: 1, los: true, length: 9, lane: .8, tags: ["ranged"], text: "A pipe swings down the marked lane and throws a sheet of slip along it. Step off the lane." },
+  churnSweep: { id: "churnSweep", name: "Churn", range: [0, 3.2], cooldown: 3.4, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.9, arc: 220, tags: ["melee"], text: "The paddle wheel drops and churns round the engine's front. Step out of its arc, or dodge through it." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
   ...Object.fromEntries(Object.entries(DUELISTS.attacks).map(([id, A]) => [id, { id, name: A.name, range: [...A.range], cooldown: A.cooldown, windup: A.windup, active: A.active, recover: A.recover, damage: A.damage, los: true, ...(A.jumpable ? { jumpable: true } : {}), tags: ["melee", "blade"], text: A.text }])),
@@ -1023,6 +1029,15 @@ export const MONSTER_PACK = {
     attacks: ["craneSweep", "craneGrab", "ramCharge"], bossAttacks: [],
     palette: ["#f1ece6", "#8e1020", "#8d949f", "#17151a"], render: "titheWagon", tags: ["machine", "construct"],
     lore: "A slab-sided ore cart of white porcelain on wheels taller than a man, red sinew running in its seams, pushing itself along the fired ruts toward Sinter. A crane arm on its back sweeps and grabs; cages ride on its flanks. Break the crane, then the cart.",
+  },
+  // The Levigator (calcine-slip.ts, the Calcine's Quest 2): the dredging engine of the Slip Pits, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). Its health share, its sluices' share and its stagger: calcine-slip.ts SLIP_PITS.levigator.
+  levigator: {
+    id: "levigator", prototypeOnly: true, noEcho: true, name: "The Levigator", epithet: "The Engine in the Slip", unique: true,
+    stats: [300, 15, 0], form: { scale: 1.55 }, sizeClass: "huge", movement: "lurch", brain: "juggernaut",
+    attacks: ["slipDrag", "slipSpout", "churnSweep"], bossAttacks: [],
+    palette: ["#eeeae3", "#8e1020", "#8d949f", "#f8f6f0"], render: "levigator", tags: ["machine", "construct"],
+    lore: "A dredging engine of white porcelain on broad treads, a paddle wheel across its front and a crown of pipes, set down in a clay quarry to keep the white slip stirred. It turns the meres toward itself and hauls in whatever stands near them. Four sluices feed it: break them.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -4252,6 +4267,9 @@ Object.assign(START, {
   prismBeam(e, s, w) { START.sweepBeam(e, s, w); }, // the Prism Stilt's own module, the Sweeping Beam's shape
   heavySweep(e, s) { s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + 1.5, arc: 130 }; },
   craneSweep(e, s) { const A = ATTACK_MODULES.craneSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; }, // the Tithe-Wagon (calcine.ts)
+  slipDrag(e, s) { s.tele = { type: "ring", radius: ATTACK_MODULES.slipDrag.reach }; }, // the Levigator (calcine-slip.ts)
+  slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
+  churnSweep(e, s) { const A = ATTACK_MODULES.churnSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
   craneGrab(e, s, w) { const A = ATTACK_MODULES.craneGrab; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   lampFlare(e, s) { s.tele = { type: "spit", target: { ...s.data.target } }; e.advPose = "throw"; },
   bellToll(e, s, w) { s.data.radius = ADV.toll.radius + advReachOf(e, w, "bellToll"); s.tele = { type: "ring", radius: s.data.radius }; e.advPose = "raise"; },
@@ -4286,6 +4304,16 @@ Object.assign(RUN, {
   },
   heavySweep(e, s, w) { if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "heavySweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + 1.5 + .3, 130)); s.tele = null; toPhase(s, "recover", ATTACK_MODULES.heavySweep.recover); } },
   craneSweep(e, s, w) { const A = ATTACK_MODULES.craneSweep; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "craneSweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  slipDrag(e, s, w) { // the ring: a small hurt as it closes (inside it), then the haul for `active` seconds (a dodge slips it: the world's pull)
+    const A = ATTACK_MODULES.slipDrag;
+    if (s.phase === "windup") { if (s.t > 0) return; const p = center(w.player); if (Math.hypot(p.x - e.x, p.y - e.y) <= A.reach) w.hurt(e, damageOf(e, "slipDrag"), { jumpable: true, source: "slipDrag" }); s.tele = null; toPhase(s, "active", A.active); return; }
+    if (s.phase === "active") { w.pull?.(e, A.pull * w.dt, A.reach); if (s.t <= 0) toPhase(s, "recover", A.recover); }
+  },
+  slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout, a = s.data.aim;
+    if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
+    if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "slipSpout"), { jumpable: false, source: "slipSpout" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  churnSweep(e, s, w) { const A = ATTACK_MODULES.churnSweep; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "churnSweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
   craneGrab(e, s, w) { // the claw: a hit down its lane hauls the Wayfarer in for `active` seconds; a miss (or a dodge) recovers at once
     const A = ATTACK_MODULES.craneGrab, a = s.data.aim;
     if (s.phase === "windup") { if (s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);

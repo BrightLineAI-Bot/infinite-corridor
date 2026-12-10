@@ -22,6 +22,7 @@
 // calcine-run.ts, the drawings in calcine-render.ts. Balance and text live in the table below.
 import { hashSeed } from "./random.ts";
 import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, wallSides } from "./machine-homeworld.ts";
+import { SLIP_PITS, SLIP_STEPS, SLIP_SLUICE_IDS, SLIP_PITS_LAYOUT } from "./calcine-slip.ts";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -106,9 +107,22 @@ export function ensureCalcine(save) {
   if (["sluice", "sneak", "done"].includes(t.step) && !t.cages.includes(CALCINE.cages[0].id)) t.cages.unshift(CALCINE.cages[0].id); // Wick is out
   const talk = c.talk && typeof c.talk === "object" && !Array.isArray(c.talk) ? c.talk : (c.talk = {});
   talk.dorcas = count(talk.dorcas); talk.wick = count(talk.wick);
+  // Quest 2, the Slip Pits (calcine-slip.ts): offered only after the Tithe Road; its quarry pinned when offered (`pits`, `pitsLayout`).
+  const sl = qs.slip && typeof qs.slip === "object" && !Array.isArray(qs.slip) ? qs.slip : (qs.slip = {});
+  c.pits = t.status === "done" ? cell(c.pits) : null;
+  sl.status = c.pits ? (["open", "done"].includes(sl.status) ? sl.status : "open") : "none";
+  c.pitsLayout = c.pits ? (Number.isInteger(c.pitsLayout) && c.pitsLayout >= 1 ? c.pitsLayout : SLIP_PITS.layout) : null;
+  sl.step = sl.status === "done" ? "done" : sl.status === "open" ? (SLIP_STEPS.includes(sl.step) && sl.step !== "done" ? sl.step : "pits") : null;
+  sl.by = sl.status !== "none" && ["dorcas", "wick"].includes(sl.by) ? sl.by : sl.status !== "none" ? "dorcas" : null;
+  const ok = new Set(SLIP_SLUICE_IDS); sl.sluices = sl.status === "open" && Array.isArray(sl.sluices) ? [...new Set(sl.sluices.filter((id) => ok.has(id)))] : sl.status === "done" ? [...SLIP_SLUICE_IDS] : [];
+  sl.told = sl.status === "done" && sl.told === true;
+  // The three ways into Sinter's living districts (docs/machine-homeworld-story.md): recorded as they are won; they open nothing yet.
+  const ways = c.ways && typeof c.ways === "object" && !Array.isArray(c.ways) ? c.ways : (c.ways = {});
+  ways.gate = ways.gate === true; ways.culvert = ways.culvert === true || sl.status === "done"; ways.roofs = ways.roofs === true;
   return c;
 }
 export const titheOf = (save) => ensureCalcine(save)?.quests?.tithe || null;
+export const slipOf = (save) => ensureCalcine(save)?.quests?.slip || null;
 export const calcineBegun = (save) => save?.calcine?.begun === true;
 
 // ---------------------------------------------------------------- where it lies (pure; chosen once, then pinned)
@@ -147,6 +161,39 @@ export function advanceTithe(save, step) {
   return true;
 }
 export const titheStep = (save) => (save?.calcine?.begun && save.calcine.quests?.tithe?.step) || null;
+// What the compass and the Journal key on (main.ts): every step and pinned spot of the chain's open quests.
+export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}` : ""; };
+
+// ---------------------------------------------------------------- Quest 2, the Slip Pits: where, and its state (pure on the save)
+// The quarry's section: on the outer ring `SLIP_PITS.site.min`..`max` from the centre (within the chain's `keep`), clear of the Seam
+// Wall, never the Tithe Road's section nor one `avoid` names (a town or a hamlet), nearest the chain's bearing turned by `turn`; on
+// ground not yet seen where there is any (its ground is laid when it is first generated: calcine-slip.ts applySlipPits).
+export function chooseSlipPits(seed, bearing, { seen = () => false, avoid = () => false, taken = [] } = {}) {
+  const S = SLIP_PITS.site, a = (Number.isFinite(bearing) ? bearing : calcineBearing(seed)) + S.turn;
+  const all = around(seed, CALCINE.site.keep, (x, y) => { const d = homeworldDistance(seed, x + .5, y + .5); return d >= S.min && d <= S.max && homeworldZone(seed, x, y) === "reach" && !wallSides(seed, x, y) && !avoid(x, y) && !taken.some((p) => isSection(p, x, y)); }).sort(order(seed, a, "calcine:pits"));
+  return all.find((p) => !seen(p.rx, p.ry)) || all[0] || null;
+}
+// Offered (once, by Dorcas or Wick, after the Tithe Road). Returns true when this call offered it.
+export function offerSlipPits(save, by, opts = {}) {
+  const c = ensureCalcine(save); if (!c?.begun || c.quests.tithe.status !== "done" || c.quests.slip.status !== "none") return false;
+  const p = chooseSlipPits(save.seed, c.bearing, { ...opts, taken: [c.site, c.sluice, c.saggars] }); if (!p) return false;
+  Object.assign(c, { pits: p, pitsLayout: SLIP_PITS.layout });
+  Object.assign(c.quests.slip, { status: "open", step: "pits", by: by === "wick" ? "wick" : "dorcas", sluices: [], told: false });
+  return true;
+}
+// Move the Slip Pits on to `step` (never back). Done records the culvert. Returns true when it moved.
+export function advanceSlip(save, step) {
+  const s = slipOf(save); if (!s || s.status !== "open") return false;
+  const from = SLIP_STEPS.indexOf(s.step), to = SLIP_STEPS.indexOf(step); if (to <= from) return false;
+  s.step = step; if (step === "done") { s.status = "done"; s.sluices = [...SLIP_SLUICE_IDS]; save.calcine.ways.culvert = true; }
+  return true;
+}
+export const slipFouled = (save) => save?.calcine?.quests?.slip?.status === "done";
+// A spot of the quarry ("berth", or "sluice:<i>") in its section's tiles.
+export function slipPitsSpot(save, name) {
+  const c = save?.calcine, L = SLIP_PITS_LAYOUT[c?.pitsLayout || SLIP_PITS.layout] || SLIP_PITS_LAYOUT[1]; if (!c?.pits) return null;
+  if (name === "berth") return { ...L.berth }; const m = /^sluice:(\d)$/.exec(name || ""); return m && L.sluices[+m[1]] ? { ...L.sluices[+m[1]] } : null;
+}
 export const isSection = (p, rx, ry) => !!p && p.rx === rx && p.ry === ry;
 
 // ---------------------------------------------------------------- the compass and the Journal's Leads
@@ -155,6 +202,9 @@ export const isSection = (p, rx, ry) => !!p && p.rx === rx && p.ry === ry;
 export function calcineTarget(save, here = null) {
   const c = save?.calcine; if (!c?.begun) return null; const t = c.quests?.tithe, step = t?.step, N = CALCINE.names;
   const at = (p, name, s = null) => p ? { area: "overworld", rx: p.rx, ry: p.ry, ...(s ? { x: s.x, y: s.y } : {}), kind: "guidance", name } : null;
+  const slip = c.quests?.slip; if (slip?.status === "open" && c.pits) { // the Slip Pits: from the Saggars, the way out; else the quarry's berth
+    if (here && isSection(c.saggars, here.rx, here.ry)) return at(c.saggars, SLIP_PITS.names.outlet, saggarsSpot(save, "outlet"));
+    return at(c.pits, slip.step === "pits" ? SLIP_PITS.names.quest : SLIP_PITS.names.levigator, slipPitsSpot(save, "berth")); }
   if (step === "road" || step === "cages") return at(c.site, step === "road" ? N.wagon : N.wickCage, t.wagon);
   if (step === "sluice") return at(c.sluice, N.sluice, t.mouth);
   if ((step === "sneak" || step === "done") && here && isSection(c.saggars, here.rx, here.ry)) return at(c.saggars, N.hearth, saggarsSpot(save, "hearth"));
@@ -162,6 +212,9 @@ export function calcineTarget(save, here = null) {
 }
 export function calcineLead(save) {
   const c = save?.calcine; if (!c?.begun) return null; const t = c.quests?.tithe, N = CALCINE.names, target = calcineTarget(save);
+  const slip = c.quests?.slip; if (slip?.status === "open") { const P = SLIP_PITS.names;
+    const detail = { pits: "Slip out by the sluice and find the Slip Pits on the reach. Foul the white slip Sinter is cast from.", levigator: "The Levigator stirs the meres. Break its four sluices and stop it; never step on the white slip." }[slip.step] || "";
+    return { title: P.quest, detail, at: target, follow: { kind: "quest", id: "calcine", name: P.quest } }; }
   const detail = { road: "A white cart on the ruts is taking caged creatures to Sinter. Stop it: break the crane, then the cart.", cages: "The cart is down. Open the cages; one holds a runner.", sluice: "Follow Wick to the slag sluice at the foot of the Seam Wall.", sneak: "Slip in along the runner's path, past the lamps, to the hearth in the Saggars.", done: "The Saggars: Dorcas's hearth inside Sinter. The way in is the slag sluice." }[t?.step] || "";
   return { title: t?.status === "done" ? "The Saggars" : N.quest, detail, at: target, follow: { kind: "quest", id: "calcine", name: t?.status === "done" ? "The Saggars" : N.quest } };
 }

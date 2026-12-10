@@ -741,3 +741,9 @@ not a thread and takes no story-budget slots.
 Road: the white cart and its crane, Wick in a cage, the slag sluice, the clinker yard's two lamps, and Dorcas Pyne's hearth in the
 Saggars (`src/calcine.ts`, `src/calcine-run.ts`). Dorcas names Amos but asks nothing yet; the other five outer quests, the rumour, the
 scenes and Sinter beyond the backwater come later.
+
+**Built so far (phase 2, slice 2):** Quest 2, the Slip Pits, offered by Dorcas or Wick once the Tithe Road is done: a clay quarry
+on the reach, terraces down to meres of white slip that hold nothing up, and the Levigator, a dredging engine whose four sluices
+are its weak points (`src/calcine-slip.ts`). Its fall greys the slip and records the culvert (a way into Sinter, opening nothing
+yet); afterwards Dorcas speaks of Amos in the old quarter. No new premise: the Corridor's thinness is shown only as ground that will
+not hold a foot.

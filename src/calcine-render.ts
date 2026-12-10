@@ -41,8 +41,35 @@ export function drawTitheWagon(c, q) {
   c.lineCap = "butt"; c.restore();
 }
 
-// ---------------------------------------------------------------- the ground: the fired ruts the wagon runs on
+// ---------------------------------------------------------------- the Levigator (calcine-slip.ts; q as above)
+// A dredging engine: broad dark treads, a squat porcelain hull, a paddle wheel across its front (turning; fast in its drag), a crown
+// of pipes with red sinew in their seams, a lamp-eye. Starved (every sluice broken) its paddles hang grey and slow.
+export function drawLevigator(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, starved = !!e?.levigatorStarved, drag = e?.pack?.attack === "slipDrag";
+  const spin = quiet ? 0 : t * (drag ? 6 : starved ? .5 : 1.8), sway = quiet ? 0 : Math.sin(t * 1.7) * u * .02;
+  c.save(); c.translate(k, b); c.scale(flip, 1);
+  shadow(c, 0, 0, u * 1.2, u * .32);
+  c.fillStyle = L.black; rr(c, -u * 1.05, -u * .42, u * 2.1, u * .42, u * .2); c.fill(); // the treads
+  c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, u * .04); for (let i = 0; i < 7; i++) { const x = -u * .9 + ((i * u * .3 + (quiet ? 0 : t * u * .2)) % (u * 1.8)); c.beginPath(); c.moveTo(x, -u * .4); c.lineTo(x, -u * .04); c.stroke(); }
+  c.fillStyle = L.plateDeep; rr(c, -u * .95, -u * 1.25 + sway, u * 1.6, u * .9, u * .16); c.fill(); // the hull
+  c.fillStyle = L.plate; rr(c, -u * .92, -u * 1.3 + sway, u * 1.54, u * .8, u * .18); c.fill();
+  c.fillStyle = L.glaze; rr(c, -u * .84, -u * 1.26 + sway, u * 1.38, u * .14, u * .07); c.fill();
+  for (let i = 0; i < 3; i++) { const x = -u * .7 + i * u * .34, h = u * (.42 + (i % 2) * .16); // the pipes
+    c.fillStyle = L.silver; rr(c, x, -u * 1.3 - h + sway, u * .14, h, u * .05); c.fill(); c.fillStyle = L.sinew; c.fillRect(x + u * .05, -u * 1.3 - h + sway, u * .04, h); }
+  c.fillStyle = state === "windup" ? L.seam : L.sinewLit; c.beginPath(); c.arc(u * .38, -u * .98 + sway, u * .09, 0, TAU); c.fill(); // the lamp-eye
+  const wx = u * .9, wy = -u * .62, R = u * .5; // the paddle wheel
+  c.strokeStyle = starved ? L.silverDark : L.silver; c.lineWidth = u * .07; c.beginPath(); c.arc(wx, wy, R * .3, 0, TAU); c.stroke();
+  for (let i = 0; i < 6; i++) { const a = spin + i * TAU / 6, ex = wx + Math.cos(a) * R, ey = wy + Math.sin(a) * R; c.beginPath(); c.moveTo(wx + Math.cos(a) * R * .3, wy + Math.sin(a) * R * .3); c.lineTo(ex, ey); c.stroke();
+    c.fillStyle = starved ? "#a7a197" : "#f6f3ec"; c.beginPath(); c.ellipse(ex, ey, u * .1, u * .06, a, 0, TAU); c.fill(); }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the ground: the fired ruts the wagon runs on; the Slip Pits' meres
+// gone grey (one for each broken sluice; every one once the Levigator is down), washed over the white tile by tile
 export function drawCalcineGround(c, m, s) {
+  const P = m?.pits; if (P) { c.save(); c.fillStyle = "#8f8a80aa";
+    for (let i = 0; i < P.meres.length; i++) if (P.grey[i]) { const r = P.meres[i]; c.fillRect(r[0] * s, r[1] * s, (r[2] - r[0] + 1) * s, (r[3] - r[1] + 1) * s); }
+    c.restore(); }
   const r = m?.ruts; if (!r) return; const cx = (r.x + .5) * s, cy = (r.y + .5) * s, dx = Math.cos(r.angle), dy = Math.sin(r.angle), L2 = s * 40, nx = -dy * s * .55, ny = dx * s * .55;
   c.save(); c.lineCap = "round";
   for (let side = -1; side <= 1; side += 2) { const ox = nx * side, oy = ny * side;
@@ -60,6 +87,7 @@ export function drawCalcineObject(c, o, s, now, quiet = false) {
   else if (o.kind === "calcineSluice") sluice(c, o, x, y, s, t);
   else if (o.kind === "calcineHearth") hearth(c, x, y, s, t);
   else if (o.kind === "calcineFolk") folk(c, o, x, y, s, t);
+  else if (o.kind === "calcineSlipSluice") slipSluice(c, o, x, y, s, t);
   c.restore();
 }
 function cage(c, o, x, y, s, t) {
@@ -99,6 +127,17 @@ function sluice(c, o, x, y, s, t) {
   c.fillStyle = L.black; c.beginPath(); c.ellipse(x, y - s * .06, s * .48, s * .56, 0, Math.PI, TAU); c.fill();
   c.fillStyle = C.clayDark; for (let i = -2; i <= 2; i++) { const dx = i * s * .18, h = s * (.12 + ((i + 5) % 3) * .05); c.beginPath(); c.ellipse(x + dx, y - s * .66 + h * .5, s * .04, h * .5, 0, 0, TAU); c.fill(); }
   c.fillStyle = L.sinewLit; c.globalAlpha = .35 + .15 * Math.sin(t * 2); c.beginPath(); c.ellipse(x, y - s * .1, s * .3, s * .08, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+}
+// a Slip Pits sluice: a squat porcelain headgate on the bench's edge, a lip pouring white slip toward the mere; broken, cracked and grey
+function slipSluice(c, o, x, y, s, t) {
+  const broken = o.state === "broken";
+  shadow(c, x, y, s * .42, s * .12);
+  c.fillStyle = L.plateDeep; rr(c, x - s * .32, y - s * .62, s * .64, s * .58, s * .1); c.fill();
+  c.fillStyle = broken ? "#b9b2a6" : L.plate; rr(c, x - s * .3, y - s * .66, s * .6, s * .5, s * .1); c.fill();
+  c.fillStyle = L.sinew; c.fillRect(x - s * .3, y - s * .4, s * .6, Math.max(1, s * .05));
+  if (broken) { c.strokeStyle = L.black; c.lineWidth = Math.max(1, s * .04); c.beginPath(); c.moveTo(x - s * .1, y - s * .66); c.lineTo(x + s * .02, y - s * .42); c.lineTo(x - s * .06, y - s * .2); c.stroke();
+    c.fillStyle = "#8f8a80"; c.beginPath(); c.ellipse(x, y + s * .02, s * .2, s * .06, 0, 0, TAU); c.fill(); return; }
+  const f = Math.sin(t * 3) * s * .02; c.fillStyle = "#f8f6f0"; c.beginPath(); c.moveTo(x - s * .12, y - s * .2); c.lineTo(x + s * .12, y - s * .2); c.lineTo(x + s * .16 + f, y + s * .1); c.lineTo(x - s * .16 + f, y + s * .1); c.closePath(); c.fill();
 }
 function hearth(c, x, y, s, t) {
   shadow(c, x, y, s * .6, s * .16);
