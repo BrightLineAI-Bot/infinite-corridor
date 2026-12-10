@@ -67,18 +67,18 @@ test('the coffin stands across its doorway, open toward the way in, and does not
   }
 });
 
-test('the coffin doors stand only once the annex has woken (the door), and at the lamp gate only once it lets go', () => {
+test('the coffin doors stand only once the annex has woken (the door), and the lamp gate is the necropolis gate, open once it lets go', () => {
   const { seed, id } = annexOf('lamps'), { s, g, plan } = enter(seed, id), ctx = recorder().ctx;
   const before = js(g.map.tiles), objects = js(g.map.objects);
   assert.equal(annexCoffinDraws(ctx, g, 32, 0).length, 0, 'sealed: nothing (the crossing is as it was)');
   assert.equal(js(g.map.tiles), before, 'looking does not change the tiles'); assert.equal(js(g.map.objects), objects);
   g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; step(g, 1000); assert.equal(annexSite(s, id).stage, 'woken');
-  let live = annexCoffinDraws(ctx, g, 32, 1000); assert.deepEqual(live.map((d) => d.object.where), ['door'], 'woken: the door, not yet the gate');
+  let live = annexCoffinDraws(ctx, g, 32, 1000); assert.deepEqual(live.map((d) => d.object.where), ['door', 'gate', 'slab'], 'woken: the door, and the sealed necropolis gate (its portal and its slab; was the door alone, the bars drawn in the tile)');
   const list = live, first = live[0]; live = annexCoffinDraws(ctx, g, 32, 1016); assert.strictEqual(live, list, 'the same list each frame'); assert.strictEqual(live[0], first, 'the same draw each frame');
   const lamps = plan.lamps.slice().sort((a, b) => a.order - b.order);
   for (const q of lamps) { const o = g.map.objects.find((p) => p.id === q.id); g.player.x = q.x; g.player.y = q.y; treasureAnnexAct(g, o, 'light', () => true); }
   assert.equal(annexSite(s, id).stage, 'open');
-  live = annexCoffinDraws(ctx, g, 32, 2000); assert.deepEqual(live.map((d) => d.object.where), ['door', 'gate'], 'open: the gate is a coffin too');
+  live = annexCoffinDraws(ctx, g, 32, 2000); assert.deepEqual(live.map((d) => d.object.where), ['door', 'gate'], 'open: the necropolis gate stands open, its slab gone down (was: the gate a coffin too)');
   for (const d of live) { assert.equal(d.object.x, d.x); assert.equal(d.object.y, d.y); const t = g.map.tiles[d.y * g.map.width + d.x]; assert.equal(t.kind, 'annexArch'); assert.equal(t.blocked, false, 'walked through'); }
   // drawing them changes nothing of the game's
   const tiles = js(g.map.tiles), objs = js(g.map.objects), saved = js(s);

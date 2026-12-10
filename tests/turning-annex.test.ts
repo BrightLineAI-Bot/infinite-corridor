@@ -104,7 +104,7 @@ test('it turns only with progress, behind her, never ahead; tiles keep their kin
 test('at the far end the shrine wakes behind its coffin door; what it keeps is given once, through a death and a reload', () => {
   const { seed, id } = turningOf(), { s, g, plan } = enter(seed, id), walk = path(g, plan);
   let t = 1000; for (const p of walk) { g.player.x = p.x; g.player.y = p.y; step(g, (t += 16)); }
-  assert.notEqual(annexSite(s, id).stage, 'sealed'); assert.equal(g.message, TREASURE_ANNEX.messages.wake);
+  assert.notEqual(annexSite(s, id).stage, 'sealed'); assert.equal(g.message, TURNING.wake); // its own line (Tim, 2026-12-10; was TREASURE_ANNEX.messages.wake)
   assert.equal(g.map.tiles[plan.door.y * g.map.width + plan.door.x].kind, 'annexArch');
   if (plan.type === 'lamps') { for (const q of plan.lamps.slice().sort((a, b) => a.order - b.order)) { const o = g.map.objects.find((p) => p.id === q.id); g.player.x = q.x; g.player.y = q.y; treasureAnnexAct(g, o, 'light', () => true); } }
   const altar = g.map.objects.find((o) => o.kind === 'annexAltar'), pack = s.inventory.length, passives = js(s.reliquary || null);

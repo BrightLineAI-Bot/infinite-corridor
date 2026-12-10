@@ -46,7 +46,21 @@ export const TURNING = Object.freeze({
   stages: Object.freeze([.18, .42, .66]), stagger: 8, lag: 3,
   shimmer: Object.freeze({ pool: 24, ms: 900, radius: 9 }),
   lanterns: 6, lanternGap: 5, sigils: 4, flecks: 3,
+  // Tim, 2026-12-10: a turning crossing's own line as its shrine wakes (an annex's is TREASURE_ANNEX.messages.wake)
+  wake: 'The last of the old stone gives, and the shrine it was becoming stands open.',
+  // Close View's gilt seams (Tim, 2026-12-10: there too): the wall tiles beside turned ground (stage 2 on: treasure-annex.ts
+  // turningGilt) are marked in Close View's tile mask, and its wall shader (close-view-gl.ts) draws two gilt courses (`rows`, shares
+  // of the wall's height) and a joint between them, `width` tall, lit from within at `glow` (stage 2, stage 3), in the style's
+  // `gilt` (each style's accent: treasure-annex-render.ts ANNEX_PAINT; in `styles` order, as the mask carries them).
+  seams: Object.freeze({ rows: Object.freeze([1 / 3, 2 / 3]), width: .016, glow: Object.freeze([.28, .5]), styles: Object.freeze(['ember', 'verdigris', 'moonstone']),
+    gilt: Object.freeze([Object.freeze([.91, .71, .34]), Object.freeze([.53, .86, .72]), Object.freeze([.8, .74, 1])]) }),
 });
+// The necropolis gate (Tim, 2026-12-10: "a gate to a tomb... a necropolis"): the lamp-order annex's sealed gate, a stone tomb portal
+// whose slab bears the Watcher's sigil, faint while sealed. When the last lamp is lit, the sigil brightens (`brighten`, a share of
+// `ms`), then the slab grinds down into the floor; under reduced motion it stands open at once, with one glow (`quietMs`). The
+// opening is drawn from `site.openedAt` (play seconds), so a reload in the middle of it finishes it. Presentation only: the gate's
+// tile and its rule (blocked until the lamps are lit in order) are the annex's as before.
+export const NECRO_GATE = Object.freeze({ ms: 1000, brighten: .3, quietMs: 700 });
 // The waking's bloom: drawn from a fixed pool at the threshold (`motes` and `rings`), `ms` long; under reduced motion one glow, `quietMs`.
 export const BLOOM = Object.freeze({ ms: 1600, quietMs: 800, motes: 18, rings: 2, radius: 3.2 });
 // A turning crossing's tile hash (0 to 1, two independent halves: `which` 0 or 1), seeded by the plan's salt. Pure integer arithmetic.
@@ -60,11 +74,25 @@ export function turningLevel(di, i, reach, depth, salt) {
   for (let k = 0; k < T.stages.length; k++) if (reach >= T.stages[k] * depth + late) level = k + 1;
   return level;
 }
+// The wall tiles a turning crossing has gilded at this reach (Close View's seams: TURNING.seams): each blocked tile beside walked
+// ground of stage 2 or more (not the shrine's own) takes that stage less one (1 or 2) in `F.gilt`, a per-tile array made once with
+// the field (treasure-annex.ts turningField). Recounted only when the reach changes (`F.giltReach`); `F.giltRev` counts the changes,
+// so the tile mask is uploaded again only then. Returns the array.
+export function turningGilt(map, F, reach) {
+  const plan = map?.treasureAnnex; if (!F?.gilt || F.plan !== plan || !plan?.turning) return null;
+  const R = Math.max(0, Math.floor(Number(reach) || 0)); if (F.giltReach === R) return F.gilt;
+  const G = F.gilt, T = map.tiles, W = F.W, H = F.H; G.fill(0);
+  if (R > 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, di = F.dist[i]; if (!(di >= 0)) continue;
+    const L = turningLevel(di, i, R, plan.depth, plan.salt); if (L < 2) continue;
+    for (let k = 0; k < 4; k++) { const X = x + (k === 0 ? 1 : k === 1 ? -1 : 0), Y = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const j = Y * W + X, t = T[j]; if (t?.blocked && !t.annex && G[j] < L - 1) G[j] = L - 1; } }
+  F.giltReach = R; F.giltRev = (F.giltRev | 0) + 1; return G;
+}
 export const ANNEX_STAGES = Object.freeze(['sealed', 'woken', 'open', 'claimed']);
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // ---------------------------------------------------------------- the save (schema 14, additive)
-// save.treasureAnnexes = { v: 1, sites: { [crossingId]: { stage, lit, wokeAt, gave, reach } } }; unknown fields are kept. `reach`
-// (turning crossings only): the deepest the Wayfarer has walked, in steps from the entry.
+// save.treasureAnnexes = { v: 1, sites: { [crossingId]: { stage, lit, wokeAt, openedAt, gave, reach } } }; unknown fields are kept. `openedAt`:
+// play seconds when the necropolis gate's lamps were all lit. `reach` (turning crossings only): the deepest the Wayfarer has walked, in steps from the entry.
 export function ensureTreasureAnnexes(save) {
   if (!save || typeof save !== 'object') return null;
   const r = plain(save.treasureAnnexes) ? save.treasureAnnexes : (save.treasureAnnexes = {});
@@ -74,6 +102,7 @@ export function ensureTreasureAnnexes(save) {
     if (!ANNEX_STAGES.includes(site.stage)) site.stage = 'sealed';
     site.lit = Array.isArray(site.lit) ? site.lit.filter((q) => typeof q === 'string').slice(0, TREASURE_ANNEX.lamps) : [];
     if (site.wokeAt !== undefined && !Number.isFinite(Number(site.wokeAt))) delete site.wokeAt;
+    if (site.openedAt !== undefined && !Number.isFinite(Number(site.openedAt))) delete site.openedAt; // the necropolis gate's opening (NECRO_GATE)
     if (site.reach !== undefined) { const n = Math.floor(Number(site.reach)); if (Number.isFinite(n) && n >= 0) site.reach = n; else delete site.reach; } // turning crossings: the deepest reach, in steps
   }
   return r;

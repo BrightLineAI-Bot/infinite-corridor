@@ -13,8 +13,8 @@ import { generateItem } from './items.ts';
 import { ownedV0 } from './progression.ts';
 import { nextFromPool, grantWorld } from './world-finds.ts';
 import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.ts';
-import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash } from './treasure-annex-state.ts';
-export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash };
+import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE } from './treasure-annex-state.ts';
+export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE };
 
 // What the altar keeps (ANNEX_TREASURE.forms: the loot and gift forms only; the one-time world finds keep their own finds). The
 // piece is relic tier at the Wayfarer's level plus `power`; its affixes are rolled at `affixLevel` (relic grade).
@@ -176,7 +176,7 @@ export function turningField(map) {
   const ok = (t) => standable(t) && (!t.annex || t.kind === 'annexSill'), start = Math.round(map.entry.y) * W + Math.round(map.entry.x);
   if (ok(tiles[start])) { let head = 0, tail = 0; dist[start] = 0; queue[tail++] = start;
     while (head < tail) { const i = queue[head++], x = i % W, y = (i - x) / W; for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy, j = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= Hh || dist[j] >= 0 || !ok(tiles[j])) continue; dist[j] = dist[i] + 1; queue[tail++] = j; } } }
-  const field = { plan, W, H: Hh, dist };
+  const field = { plan, W, H: Hh, dist, gilt: new Uint8Array(N), giltReach: -1, giltRev: 0 }; // gilt: the walls gilded at the reach (turningGilt)
   Object.defineProperty(map, '_turning', { value: field, configurable: true, enumerable: false, writable: true });
   return field;
 }
@@ -187,6 +187,7 @@ export function turningStep(g, plan, now = 0) {
   const p = tileOf(g), i = p.y * F.W + p.x, d = p.x >= 0 && p.y >= 0 && p.x < F.W && p.y < F.H ? F.dist[i] : -1;
   const sites = g.save?.treasureAnnexes?.sites, was = Math.max(0, Math.floor(Number(sites?.[plan.id]?.reach) || 0)); if (!(d > was)) return false;
   const site = annexSite(g.save, plan.id); if (!site) return false; site.reach = d;
+  turningGilt(g.map, F, d); // Close View's seams follow the reach
   const S = TURNING.shimmer, pool = (g.annexShimmer ||= { at: new Float64Array(S.pool * 3).fill(-1e15), next: 0 }), R = S.radius;
   for (let y = Math.max(0, p.y - R); y <= Math.min(F.H - 1, p.y + R); y++) for (let x = Math.max(0, p.x - R); x <= Math.min(F.W - 1, p.x + R); x++) {
     const j = y * F.W + x, dj = F.dist[j]; if (dj < 0) continue;
@@ -242,14 +243,16 @@ function reveal(g, plan) {
 // As a crossing finishes loading (game.ts loadArea, after every placement, so nothing else moves onto annex ground): lays a woken
 // annex again, and resumes a bloom a save was taken in the middle of.
 export function treasureAnnexArrive(g, now = 0) {
-  g.annexBloom = null; g._annexTile = -1;
+  g.annexBloom = null; g.annexGateOpen = null; g._annexTile = -1;
   const plan = g.area === 'dungeon' ? g.map?.treasureAnnex : null; if (!plan) return false;
-  if (plan.turning) { turningField(g.map); if (g.annexShimmer) g.annexShimmer.at.fill(-1e15); } // turning crossings: the field drawn from, and no shimmer carried in
+  if (plan.turning) { turningGilt(g.map, turningField(g.map), g.save?.treasureAnnexes?.sites?.[plan.id]?.reach); if (g.annexShimmer) g.annexShimmer.at.fill(-1e15); } // turning crossings: the field drawn from, and no shimmer carried in
   const site = plan.turning && !g.save?.treasureAnnexes?.sites?.[plan.id] ? null : annexSite(g.save, plan.id); if (!site || site.stage === 'sealed') return false;
   applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
   const p = tileOf(g), t = g.map.tiles[p.y * g.map.width + p.x]; if (t?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; } // never left inside a wall the annex raised
   const gone = ((Number(g.save.playSeconds) || 0) - (Number(site.wokeAt) || 0)) * 1000;
   if (Number.isFinite(Number(site.wokeAt)) && gone >= 0 && gone < BLOOM.ms) g.annexBloom = { x: plan.threshold.x, y: plan.threshold.y, t0: now - gone };
+  const since = ((Number(g.save.playSeconds) || 0) - (Number(site.openedAt) || 0)) * 1000; // the necropolis gate, saved in the middle of opening: it finishes
+  if (Number.isFinite(Number(site.openedAt)) && since >= 0 && since < NECRO_GATE.ms) g.annexGateOpen = { t0: now - since };
   return true;
 }
 // Each frame (cheap: only when the Wayfarer's tile changes): wakes a sealed annex at its threshold.
@@ -267,7 +270,7 @@ export function wakeTreasureAnnex(g, plan, site, now = 0) {
   applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
   const p = tileOf(g); if (g.map.tiles[p.y * g.map.width + p.x]?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; }
   g.annexBloom = { x: plan.threshold.x, y: plan.threshold.y, t0: now };
-  g.message = TREASURE_ANNEX.messages.wake;
+  g.message = plan.turning ? TURNING.wake : TREASURE_ANNEX.messages.wake; // a turning crossing has its own line
   return true;
 }
 // Act on a lamp or the altar. Returns { ok, message, ... } or null when `o` is not the annex's.
@@ -280,7 +283,7 @@ export function treasureAnnexAct(g, o, action, store) {
     const lamp = plan.lamps.find((q) => q.id === o.id); if (!lamp) return null;
     if (lamp.order !== site.lit.length + 1) { site.lit = []; applyTreasureAnnex(g.map, plan, site); return say(M.gutter, { gutter: true }); }
     site.lit.push(o.id);
-    if (site.lit.length >= plan.lamps.length) { site.stage = 'open'; applyTreasureAnnex(g.map, plan, site); return say(M.open, { opened: true }); }
+    if (site.lit.length >= plan.lamps.length) { site.stage = 'open'; site.openedAt = Number(g.save.playSeconds) || 0; g.annexGateOpen = { t0: Number(g.lastUpdateNow) || 0 }; applyTreasureAnnex(g.map, plan, site); return say(M.open, { opened: true }); } // the necropolis gate opens (NECRO_GATE)
     applyTreasureAnnex(g.map, plan, site); return say(M.lit(site.lit.length, plan.lamps.length));
   }
   const words = INSCRIPTIONS[plan.inscription];
