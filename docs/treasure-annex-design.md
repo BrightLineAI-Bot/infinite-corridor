@@ -93,14 +93,15 @@ inscription and what lay there.
 lit so far, so a save mid-approach resumes exactly. `wokeAt` (play seconds) lets a save taken mid-bloom resume it, and `openedAt`
 (play seconds) one taken while the necropolis gate opens. `reach` (turning
 crossings only, section 8) is the deepest the Wayfarer has walked, in steps from the entry. The pins live on the crossing's history
-(`treasureAnnex`, and `turningAnnex` from the turning crossings' version on).
+(`treasureAnnex`, `turningAnnex` from the turning crossings' version on, and `annexEye` from the eye walls' version on, section 9).
 
 ## 7. Proving Ground
 
 `Treasure Annex Lab`: scratch saves only. One scenario per approach (sealed, at the threshold), plus a woken one and a shrine one
 for each, each a real ordinary crossing found for the seed, loaded through the production loader. Five turning crossing scenarios
 (section 8): at its entry as generated, and at each of its three stages (the reach set past that stage's start and stagger, the
-Wayfarer standing on the walk to the shrine at that reach), the last also in Close View.
+Wayfarer standing on the walk to the shrine at that reach), the last also in Close View. Three eye wall scenarios (section 9): a
+walkway annex pinned to an eye wall, the Wayfarer at its threshold facing it (standing; opened; standing in Close View).
 
 ## 8. Turning crossings (version 1)
 
@@ -133,3 +134,31 @@ annex crossing (`TURNING` in `treasure-annex-state.ts`; every number below is in
   (`TURNING.seams`): `turningGilt` marks the walls beside ground of stage 2 or more in a byte a tile, recounted only when the reach
   changes; Close View's tile mask carries the stage and the style in a wall's spare bits, re-uploaded only then, and its wall shader
   draws two gilt courses and a joint, lit from within, so the seams follow every wall's own shape, cut-away and fog.
+
+## 9. Eye walls (version 1)
+
+Tim, 2026-12-10: "treasure annexes that are behind illusory walls... a wall that has just the eye from the watcher sigil... the
+circle with the slash going through it... if you hit the wall... it will open up to the treasure annex room." Then: "you should be
+able to see it if you're paying attention, and shouldn't have to be looking so closely" (but not "overly illuminated"), and "there
+can be an audio cue... that lets you know when the wall's broken". The coffin door stays as the other, secret entrance.
+
+- **Which annexes.** An annex rolled from this version on draws its entry once, seeded per crossing (`EYE_WALL.share`, 50%), pinned
+  on the crossing's history as `annexEye` (1: an eye wall; 0: the coffin door). An annex pinned before has no `annexEye` and keeps
+  its coffin door; its plan is byte for byte as before. An eye wall's plan is the same plan with `entry: 'eye'`. Turning crossings
+  never have one.
+- **Before it is found** the door's tile is the crossing's own wall as generated: solid, walkable neither way. Only the Watcher's eye
+  marks it, on the face toward the threshold: the sigil's ring, eye, pupil and orbit slash (`SIGIL_CELLS` parts; never the lid above
+  or the tools below), softly lit from within in the sigil's violet and steady (no pulse, so reduced motion is the same), with a dim
+  violet light on the stone in Close View. No line, marker or wake on approach.
+- **A hit opens it**, once: a swing whose reach takes in the wall (`reach` 1.7 tiles from the swing's centre, within `arc` 110
+  degrees of its aim), one of the Wayfarer's shots about to enter it, one of her spells or blasts (an effect that deals damage)
+  touching it, or Act while facing it. The check only reads the swing, shots and effects and changes nothing in the fight: no damage,
+  numbers or hit stop, and no shots made or removed. A wall dug away before it was found opens when she stands in its place.
+- **The opening:** the stone fades (`fadeMs`) as the bloom's motes rise from the wall (the same fixed pool), the eye flares once
+  (`flareMs`), and the line is "The wall was never there." Then the annex stands open as a woken one does (the door tile is the
+  passage; no coffin there). Under reduced motion: one glow, the flare fading in place, no motes. A save taken mid-flare resumes it
+  from `wokeAt`.
+- **The sound** (`ANNEX_CUES`; battle-sfx.ts `annexEyeBreak`): a soft crumble and hiss, an airy swell and a chime in D minor (D,
+  A, F, then a high quiet E), about 1.4 s, through the sound effects (their volume, and muted with them). The coffin door's wake has
+  its own gentler cue (`annexWake`: a breath of hiss and two soft notes). Only the opening itself queues one, so never on a resume
+  or a reload.

@@ -1170,6 +1170,13 @@ function duelSounds() {
   if (!battleSfx || muted || !audio) return;
   try { for (const c of cues || []) battleSfx.cue(c, game.player); battleSfx.track(game.player); } catch (error) { console.warn("Battle sounds failed", error); }
 }
+// Treasure annexes (treasure-annex-state.ts ANNEX_CUES): the moment one opens, its cue (an eye wall breaking, a coffin door waking)
+// through the sound effects (the effects volume, muted as they are). The queue is emptied even with no sound, so it never grows.
+function annexSounds() {
+  const cues = game.annexCues; if (cues?.length) game.annexCues = [];
+  if (!battleSfx || muted || !audio || !cues?.length) return;
+  try { for (const c of cues) battleSfx.annexCue(c, game.player); } catch (error) { console.warn("Annex sounds failed", error); }
+}
 function voice(
   freq,
   when,
@@ -3317,6 +3324,7 @@ function frame(now) {
   const dodgeAsked = probe.running && input.state.dodge; if (dodgeAsked) probeDodge.before(game.player, now); // the Briar Stag fight stutter (diagnostic-probe.ts createDodgeWatch): one event a press, the whole dodge's ground
   if (!viewportBefore || viewportBefore.world) measured("update", () => simClockStep(simClock, game, dt, now, (stepDt, stepNow) => { const steer = !viewportSeq && closeViewSteer(game, input.state, stepNow); try { game.update(stepDt, viewportSeq ? VIEWPORT_QUIET_INPUT : input, stepNow); } finally { if (steer) closeViewUnsteer(input.state); } })); /* feel pass 1 (sim-clock.ts): the clamped frame dt feeds fixed 60 Hz steps, each at its own time */ // Close View: movement relative to the view
   duelSounds(); // the dino duel's sounds of battle (battle-sfx.ts)
+  annexSounds(); // a treasure annex opening (treasure-annex-state.ts ANNEX_CUES)
   if (game.gourdBuzz) { game.gourdBuzz = 0; if (!settings.safeMode) navigator.vibrate?.(BENDERS_GOURD.cue.vibrateMs); } // the Bender's Gourd: a light buzz at the medium and full points
   if (game.parryCue) { game.parryCue = false; playNoticeSound("parry"); } // Power Aegis: a perfect parry's ring (hit-cast-passives.ts POWER_AEGIS)
   if (probe.running) { const refused = dodgeAsked ? probeDodge.after(game.player, now, !input.state.dodge) : null, dodged = probeDodge.end(game.player, now); if (refused) probe.event("dodge", refused); if (dodged) probe.event("dodge", dodged); }

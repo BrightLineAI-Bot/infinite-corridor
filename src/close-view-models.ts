@@ -798,7 +798,32 @@ function annexNecroSlabModel(lit) {
   return [block(x, 0, H * .5, .05, a, H * .5, M.slab), part(border, 0, 0, 0, 1, 1, 1, M.slabEdge), { ...part(necroSigil(fx + .002, H * .56, M.cell), 0, 0, 0, 1, 1, 1, lit ? M.light : M.faint), lit: true }];
 }
 const annexNecroGate = annexNecroGateModel(), annexNecroSlab = annexNecroSlabModel(false), annexNecroSlabLit = annexNecroSlabModel(true);
-export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin,annexNecroGate,annexNecroGateLit:annexNecroGate,annexNecroSlab,annexNecroSlabLit});
+// The eye wall (treasure-annex-state.ts EYE_WALL; treasure-annex-render.ts ANNEX_EYE): the Watcher's eye alone, as the Standard
+// View draws it (treasure-annex-render.ts eyeGlyph, from the sigil's ring, eye, pupil and orbit: watcher.ts SIGIL_CELLS `part`s,
+// never the lid above or the tools below): the ring, the orbit's slash and its end, the eye's two lids and the pupil, as thin strips
+// and small discs laid just proud of the wall's face (x = `face` + `proud`, facing the way in along +x), `radius` its scale, its
+// middle `high` up the wall, the lines `line` wide. A drawing, not grid cells, so it reads as the eye at a glance. Softly lit from
+// within while it stands (`soft`, the sigil's violet, steady; close-view.ts gives it a dim light on the stone round it), bright
+// (`light`) for the flare as it opens. Under the model budget (ANNEX_EYE_MODEL).
+export const ANNEX_EYE_MODEL = Object.freeze({ face: .5, proud: .006, radius: .17, high: .8, line: .024, soft: 0x9a7cd8, light: 0xe2ccff, parts: Object.freeze(['ring', 'eye', 'pupil', 'orbit']) });
+function annexEyeWallModel(lit) {
+  const M = ANNEX_EYE_MODEL, x = M.face + M.proud, R = M.radius, out = [];
+  const P = (u, v) => [x, -u * R, M.high - v * R]; // the glyph's (u right, v down, in R) on the wall: right is -y, up is +z
+  const tri = (a, b, c) => { const cr = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]); out.push(cr >= 0 ? [a, b, c] : [a, c, b]); }; // wound as necroQuad's
+  const strip = (pts) => { const h = M.line / R / 2; for (let i = 0; i + 1 < pts.length; i++) { const [u0, v0] = pts[i], [u1, v1] = pts[i + 1], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L * h, nv = (u1 - u0) / L * h;
+    const a = P(u0 + nu, v0 + nv), b = P(u1 + nu, v1 + nv), c = P(u1 - nu, v1 - nv), d = P(u0 - nu, v0 - nv); tri(a, b, c); tri(a, c, d); } };
+  const disc = (u, v, r, n = 8) => { for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; tri(P(u, v), P(u + Math.cos(a0) * r, v + Math.sin(a0) * r), P(u + Math.cos(a1) * r, v + Math.sin(a1) * r)); } };
+  const arc = (rx, ry, rot, a0, a1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; pts.push([ex * Math.cos(rot) - ey * Math.sin(rot), ex * Math.sin(rot) + ey * Math.cos(rot)]); } return pts; };
+  const quad = (u0, v0, cu, cv, u1, v1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const t = k / n, s = 1 - t; pts.push([s * s * u0 + 2 * s * t * cu + t * t * u1, s * s * v0 + 2 * s * t * cv + t * t * v1]); } return pts; };
+  strip(arc(.72, .72, 0, 0, Math.PI * 2, 20)); // the ring
+  strip(arc(1.2, .34, -.42, Math.PI * 1.05, Math.PI * 2.02, 12)); // the orbit's slash
+  disc(-Math.cos(-.42) * 1.2, -Math.sin(-.42) * 1.2 * .9, .12, 6); // its end
+  strip(quad(-.48, 0, 0, -.42, .48, 0, 6)); strip(quad(-.48, 0, 0, .42, .48, 0, 6)); // the eye's lids
+  disc(0, 0, .15, 8); // the pupil
+  return [{ ...part(out, 0, 0, 0, 1, 1, 1, lit ? M.light : M.soft), lit: true }];
+}
+const annexEyeWall = annexEyeWallModel(false), annexEyeWallLit = annexEyeWallModel(true);
+export const CLOSE_VIEW_PROP_MODELS=Object.freeze({apertureCrystal,apertureRift,oculusDais,wayEmber,wayDeep,towerLookout,towerRope,annexAltar,annexLamp,annexCoffin,annexNecroGate,annexNecroGateLit:annexNecroGate,annexNecroSlab,annexNecroSlabLit,annexEyeWall,annexEyeWallLit});
 
 // Exact renderer kind keys (with "wayfarer" as a caller alias for "player").
 // Split only the empowered left sleeve at its midpoint: twelve extra triangles

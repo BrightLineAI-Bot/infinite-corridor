@@ -61,6 +61,29 @@ export const TURNING = Object.freeze({
 // opening is drawn from `site.openedAt` (play seconds), so a reload in the middle of it finishes it. Presentation only: the gate's
 // tile and its rule (blocked until the lamps are lit in order) are the annex's as before.
 export const NECRO_GATE = Object.freeze({ ms: 1000, brighten: .3, quietMs: 700 });
+// Eye walls (Tim, 2026-12-10: "treasure annexes that are behind illusory walls... a wall that has just the eye from the watcher
+// sigil... if you hit the wall... it will open up"): a second way into an annex. An annex first rolled from this version on draws
+// its entry once (`share` of them the eye wall, the rest the coffin door that wakes on approach), pinned on the crossing's history
+// as `annexEye` (`version`: an eye wall; 0: the coffin door; an annex pinned before has no pin and keeps its coffin door). Until it
+// is found, the door's own tile stays the crossing's wall as generated, solid, marked only by the Watcher's eye in its face (the
+// ring, the eye and the orbit's slash of the sigil, watcher.ts SIGIL_CELLS: never the lid above or the tools below), softly lit
+// from within in the sigil's violet, steady (Tim: seen if you are paying attention, never overly lit; no pulse), and nothing else:
+// no line or marker, and coming near does not wake it. A hit opens it: a swing whose reach takes in
+// the wall (`reach` tiles from the swing's centre to the wall's, within `arc` degrees of its aim), a shot or spell striking it
+// (looked for from `watch` tiles off at most), or Act while facing it. Then the stone gives way in the bloom's motes, the eye flares
+// once (`flareMs`; under reduced motion one glow), the line is `message`, and the annex stands open as a woken one does.
+// Presentation and opening only: no damage, no hit stop, nothing else in a fight is touched.
+export const EYE_WALL = Object.freeze({
+  version: 1, stream: 'annex-eye:v1', share: .5,
+  reach: 1.7, arc: 110, watch: 14, flareMs: 900, fadeMs: 600,
+  message: 'The wall was never there.', // Tim, 2026-12-10: exactly this, nothing after it
+  parts: Object.freeze(['ring', 'eye', 'pupil', 'orbit']), // the sigil's parts the eye wall carries (SIGIL_CELLS `part`)
+});
+// The sounds (Tim, 2026-12-10: "an audio cue... that lets you know when the wall's broken"): the moment an annex opens, the Game
+// keeps one cue (`g.annexCues`, at most `kept`, the newest kept) for main.ts to hand to the sound effects (battle-sfx.ts): `eye`
+// when an eye wall breaks, `wake` (gentler) when a coffin door or a turning crossing's shrine wakes. Never on a resume or a reload
+// (only the opening itself queues one), and nothing plays muted or without sound.
+export const ANNEX_CUES = Object.freeze({ kept: 2, eye: 'annexEyeBreak', wake: 'annexWake' });
 // The waking's bloom: drawn from a fixed pool at the threshold (`motes` and `rings`), `ms` long; under reduced motion one glow, `quietMs`.
 export const BLOOM = Object.freeze({ ms: 1600, quietMs: 800, motes: 18, rings: 2, radius: 3.2 });
 // A turning crossing's tile hash (0 to 1, two independent halves: `which` 0 or 1), seeded by the plan's salt. Pure integer arithmetic.
