@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Crown: the Machine Queen's arena, her fall, Amos and Dorcas, Sinter as a home
+## Release 1239 — The Crown: the Machine Queen's arena, her fall, Amos and Dorcas, Sinter as a home
 
 Tim (2026-12-11): phase 4b of the Machine Queen's chain (`docs/machine-homeworld-story.md`, the Crown and Act IV; section 7's phase-4b note). Decisions: generals' and the Queen's health scale as the Calcine bosses'; the Turned King only if cheap (not built); the Unfinished's lift is also a rest; after her fall she keeps roaming, and the Journal says "She gathered again, somewhere. She has no throne to come back to."
 
