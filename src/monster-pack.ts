@@ -21,6 +21,9 @@ import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame
 import { QUEEN_ATTACKS, QUEEN_START, QUEEN_RUN, installQueenKit, queenFrame, queenTick, queenCan, queenHeading, resetQueenRuntime, queenPoseDefaults } from "./machine-queen.ts"; // the Machine Queen (Tim, 2026-12-04)
 import { COBRA_ATTACKS, COBRA_START, COBRA_RUN, COBRA_MOVES, installCobraKit, cobraFrame, cobraTick, cobraCan, cobraHeading, resetCobraRuntime, cobraPoseDefaults } from "./king-cobra.ts"; // the King Cobra (Tim, 2026-12-05)
 import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFrame, crabTick, crabCan, crabHeading, resetCrabRuntime, crabPoseDefaults, crabEndAttack, mushroomGuyTick } from "./land-crab.ts"; // the Land Crab (Tim, 2026-12-10)
+import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
+import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.ts"; // the Loamwake
+import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.ts"; // the Augerjaw
 import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { calmedFoe } from "./ankylo-calm.ts"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
@@ -363,6 +366,8 @@ export const ATTACK_MODULES = {
   ...QUEEN_ATTACKS, // the Machine Queen (machine-queen.ts; every other number is in QUEEN)
   ...COBRA_ATTACKS, // the King Cobra (king-cobra.ts; every other number is in COBRA)
   ...CRAB_ATTACKS, // the Land Crab and Captain Mushroom (land-crab.ts; every other number is in CRAB)
+  ...MIRE_ATTACKS, // the Loamwake (mire-croc.ts; every other number is in MIRE)
+  ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
   ...BREAKER_ATTACKS, // the Crown's Breakers (crown-breaker.ts; every other number is in BREAKER)
@@ -385,6 +390,11 @@ export const ATTACK_MODULES = {
   // `arc`), and flings a gob of clay down a lane (`length`, half-width `lane`).
   pressCopies: { id: "pressCopies", name: "Press Copies", range: [0, 9], cooldown: 8, windup: 1.1, recover: .8, damage: 0, press: 2, ring: 1.6, tags: ["summon"], text: "The Keeper slaps wet clay down beside it and drags it up into figures shaped like you. They come apart at a single blow." },
   plasterSlam: { id: "plasterSlam", name: "Plaster Slam", range: [0, 3.2], cooldown: 3.2, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.8, arc: 160, tags: ["melee"], text: "Both long hands come down together across the Keeper's front. Step out of the arc, or dodge through it." },
+  // The Linesman (calcine-pylons.ts, the Calcine's Quest 4), fought on the tall pylon's crown: `sameLevel`, it moves only at a Wayfarer
+  // on its own level (attackReady), so nothing it does reaches down off the crown.
+  lineLash: { id: "lineLash", name: "Line Lash", range: [1.5, 7], cooldown: 4, windup: .8, recover: .9, damage: 1, los: true, sameLevel: true, length: 7, lane: .6, tags: ["ranged"], text: "The Linesman throws its cable out flat along the marked lane, and it cracks taut. Step off the lane." },
+  cutLoose: { id: "cutLoose", name: "Cut Loose", range: [0, 6], cooldown: 5, windup: 1.1, recover: .9, damage: 1.3, sameLevel: true, radius: 1.1, tags: ["melee"], text: "The Linesman's cutter marks the plate where you stand and bites down through it. Step off the mark." },
+  shearSweep: { id: "shearSweep", name: "Shear Sweep", range: [0, 3], cooldown: 3.4, windup: .75, recover: .9, damage: 1.1, los: true, sameLevel: true, sweep: 1.9, arc: 140, tags: ["melee"], text: "Both long arms scythe round across its front. Step out of the arc, or dodge through it." },
   clayFling: { id: "clayFling", name: "Clay Fling", range: [2, 8], cooldown: 4.4, windup: .8, recover: .9, damage: .9, los: true, length: 8, lane: .7, tags: ["ranged"], text: "The Keeper winds back an arm heavy with clay and flings it down the marked lane. Step off the lane." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
@@ -1036,6 +1046,22 @@ export const MONSTER_PACK = {
     palette: ["#7a3fb0", "#f2e9d8", "#c9a7ef", "#3a2450"], render: "mushroomGuy", tags: ["minion", "fungus"],
     lore: "A little mushroom on two stubby legs, its violet cap spotted pale. It walks out of a burst of earth and butts you. It does not stay long.",
   },
+  // The crocodiles (Tim, 2026-12-11): two lesser world beasts on new land only (mire-croc.ts MIRE_CROCS, iron-croc.ts IRON_CROCS), never
+  // ordinary creatures nor of the world beasts' pool (prototypeOnly, unique). Their shared burrow: croc-burrow.ts.
+  mireCroc: {
+    id: "mireCroc", prototypeOnly: true, noEcho: true, name: "The Loamwake", epithet: "It Swims the Ground", unique: true,
+    stats: [320, 18, 0], form: { scale: 1.3 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: MIRE_MOVES, bossAttacks: [],
+    palette: ["#5d6b3c", "#3a3f24", "#e8c25a", "#8a6a44"], render: "mireCroc", tags: ["beast", "reptile", "burrower"],
+    lore: "A crocodile as long as a wagon for which the ground is water. It swims through loam and moss and sand with only its eyes, its snout and a ridge of scutes above a rolling wake, and comes up only where the ground turns to stone or ice. It opens sinkholes under you, turns the ground to mud, breaches and belly-flops, buries its jaws for you to step in, lies still as a log, and rolls whatever it catches. Hit its eyes while it swims; flip it with a heavy blow to the head and strike its belly.",
+  },
+  ironCroc: {
+    id: "ironCroc", prototypeOnly: true, noEcho: true, name: "The Augerjaw", epithet: "The Drill That Swims", unique: true,
+    stats: [320, 18, 0], form: { scale: 1.3 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: IRON_MOVES, bossAttacks: [],
+    palette: ["#7d848c", "#3b4048", "#ff5a3c", "#c8a24a"], render: "ironCroc", tags: ["machine", "construct", "burrower"],
+    lore: "A crocodile built of plate and piston, its snout a drill, its eyes red lenses. It drills through earth and rock alike behind a wake of sparks, charges with its drill, sweeps the ground with its eyes' beam and fires rockets from its shoulders; its tail folds under it into a thruster and it hovers to strafe. Knock it out of the air with a heavy blow. When its core light pulses as it lies still, it is not dead.",
+  },
   // The Tithe-Wagon (calcine.ts, the Calcine's Quest 1, Tim 2026-12-10): the white cart on the Tithe Road, never an ordinary creature
   // (prototypeOnly, unique, no Echo). Its health share and its crane's breaking point: calcine.ts CALCINE.wagon.
   titheWagon: {
@@ -1103,6 +1129,16 @@ export const MONSTER_PACK = {
     attacks: ["crownSpawn"], bossAttacks: [],
     palette: ["#f1ece6", "#8e1020", "#ff3b4e", "#17151a"], render: "wallGate", tags: ["machine", "construct", "spawner"],
     lore: "A tall porcelain gate in the wall, red seams down its leaves. It grinds open in its turn and her minions step out of it, changing as they come. It can be broken while it is open.",
+  },
+  // The Linesman (calcine-pylons.ts, the Calcine's Quest 4): the maintenance machine of the Signal Pylons, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). It comes up onto the tall pylon's crown after the Wayfarer and stays there (creatures never change
+  // level); its health share: calcine-pylons.ts SIGNAL_PYLONS.linesman.
+  linesman: {
+    id: "linesman", prototypeOnly: true, noEcho: true, name: "The Linesman", epithet: "Keeper of the Signal Pylons", unique: true,
+    stats: [280, 15, 0], form: { scale: 1.4 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: ["lineLash", "cutLoose", "shearSweep"], bossAttacks: [],
+    palette: ["#e9e4dc", "#8e1020", "#7d848f", "#c9ced6"], render: "linesman", tags: ["machine", "construct"],
+    lore: "A maintenance machine of white porcelain and grey iron, all arms and legs, built to climb the signal pylons and keep their lenses turned toward the city. A coil of cable over one shoulder, a cutter folded at the wrist.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -1244,6 +1280,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "machineQueen" ? queenPoseDefaults() : {}),
     ...(kind === "kingCobra" ? cobraPoseDefaults() : {}),
     ...(kind === "landCrab" ? crabPoseDefaults() : {}),
+    ...(kind === "mireCroc" || kind === "ironCroc" ? crocPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
     ...(kind === "mimicEye" ? mimicPoseDefaults() : {}),
     ...(kind === "breaker" ? breakerPoseDefaults() : {}),
@@ -1299,6 +1336,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "spinoRex") { enemy.spinoFossil = enemy.spinoFossil === true; Object.assign(enemy, spinoPoseDefaults(), { spinoFossil: enemy.spinoFossil, spinoShed: enemy.spinoFossil ? 1 : 0 }); delete enemy.spinoArriving; } // a move, a grab or the shed never resumes mid-way; once bone, it stays bone
   if (enemy.spinoHeldBy) delete enemy.spinoHeldBy; // a creature in the Spinosaurus's jaws is let go by a reload
   if (enemy.kind === "landCrab") resetCrabRuntime(enemy); // the Land Crab: no move, hazard or sortie resumes; whatever it held is let go
+  if (isCroc(enemy)) resetCrocRuntime(enemy); // the crocodiles: up, no move or hazard resumes; whatever it held is let go
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
   if (enemy.kind === "sunTitan") resetSunRuntime(enemy); // the Sun Titan: no move, hazard, darkness or hop resumes; its void-touched clock is kept
   if (enemy.kind === "mimicEye") resetMimicRuntime(enemy); // the Mimic Eye: no move, form, copy or hazard resumes; its own moves come back
@@ -1746,6 +1784,8 @@ export const BOSS_POISE = {
   sunTitan: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Sun Titan: a big cat, broken a little sooner and up again a little quicker than the Cobra
   mimicEye: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Mimic Eye: as hardy as the Cobra, a touch quicker to rise
   landCrab: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Land Crab: a Margin Warden's weight in a hard shell
+  mireCroc: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Loamwake: as the Land Crab
+  ironCroc: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Augerjaw: as the Land Crab
   kingCobra: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the King Cobra: a long body that shrugs off most blows; broken, it lies stunned a moment longer
   ankylo: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the Ancient Ankylosaurus: a hide like a wall
   nanobotKnight: { hits: [10, 15, 22], guard: 9, breakTime: 2.4 },
@@ -1756,7 +1796,7 @@ export const BOSS_POISE = {
   questingBeast: { hits: [10, 15, 22], guard: 9, breakTime: 2.2 },
   forget: 6,
 };
-export const bossPoiseOf = (e) => e.kind !== "psychicCrystal" && (e.worldBeast || e.landCrab || e.questingBeast || e.mireHeart || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e)) ? BOSS_POISE[e.kind] || BOSS_POISE.default : null;
+export const bossPoiseOf = (e) => e.kind !== "psychicCrystal" && (e.worldBeast || e.landCrab || e.croc || e.questingBeast || e.mireHeart || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e)) ? BOSS_POISE[e.kind] || BOSS_POISE.default : null;
 export const CRYSTAL = {
   pushRadius: 4.5, pushForce: 9, pushBite: .7,
   pullRadius: 9.5, pullForce: 3.6, pullReach: 1.2,
@@ -2067,6 +2107,7 @@ function endAttack(e, s) {
   if (e.kind === "wildStego") { e.stegoPose = null; e.stegoAir = 0; e.stegoRoll = 0; e.stegoTree = null; e.stegoGrab = null; } // its water, tail, plates and climb are its own state, not the move's
   if (e.kind === "spinoRex") { e.spinoPose = null; e.spinoAir = 0; e.spinoDig = 0; e.spinoGrab = null; } // whatever it held is let go on its next frame (spinoTick: s.spinoHolding)
   if (e.kind === "pachy") { e.pachyPose = null; e.pachyAir = 0; s.windupTotal = 0; }
+  if (isCroc(e)) crocEndAttack(e, s); // the crocodiles: pose, air, a disguise end with the move; a hold is let go on its next frame (crocFrame)
   if (e.kind === "landCrab") crabEndAttack(e, s); // the Land Crab: its pose, dash and cables end with the move; a hold is let go on its next frame (crabFrame)
   if (e.kind === "kingCobra") { e.cobraPose = null; e.cobraRearTo = 0; e.cobraHoodTo = 0; s.windupTotal = 0; } // a hold is let go on its next frame (cobraFrame: the grab's guard)
   if (e.kind === "sunTitan") { e.sunPose = null; e.sunGlowTo = .5; e.sunAir = 0; e.sunTail = 0; e.sunComet = 0; e.sunMove = 0; e.sunHidden = false; s.windupTotal = 0; } // a move broken off mid-way (a poise break): it is out of its dark and on the ground
@@ -2078,6 +2119,8 @@ function endAttack(e, s) {
   if (e.kind === "earthApato" || e.kind === "apatoClone") { e.apatoPose = null; e.apatoNeckReach = 0; e.apatoStepLift = 0; if (e.apatoLash) e.apatoLash.on = false; if (e.apatoBeam) e.apatoBeam.on = false; if (e.apatoWrap) e.apatoWrap.on = false; s.windupTotal = 0; } // whatever it holds is let go on its next frame (apatoTick)
 }
 function toPhase(s, phase, seconds) { s.phase = phase; s.t = seconds; }
+// The Wayfarer within a level of `e` (a world without levels: always). The Linesman's moves (`sameLevel`) read it.
+function sameLevelAs(w, e) { return !w.elevation || Math.abs((Number(w.elevation(w.player.x, w.player.y)) || 0) - (Number(w.elevation(e.x, e.y)) || 0)) < 1; }
 // The awakened Great Sweep's freeze (great-sweep.ts SWEEP_FREEZE; Tim 2026-11-14: "if they get frozen, the attack gets
 // cancelled"): the attack in hand ends the way a poise break ends it (bossPoise), its telegraph and charge with it; the beast
 // starts afresh once it thaws. True when there was an attack to cancel.
@@ -2096,6 +2139,7 @@ const START = {
   ...BREAKER_START, ...HOOKWING_START, // the Crown's Breakers and Hookwings (crown-breaker.ts, crown-hookwing.ts)
   ...COBRA_START, // the King Cobra (king-cobra.ts)
   ...CRAB_START, // the Land Crab (land-crab.ts)
+  ...MIRE_START, ...IRON_START, // the crocodiles (mire-croc.ts, iron-croc.ts)
   ...SUN_START, // the Sun Titan (sun-titan.ts)
   ...MIMIC_START, // the Mimic Eye (mimic-eye.ts)
   ...APATO_START, // the Earth Apatosaurus (earth-apato.ts)
@@ -2470,6 +2514,7 @@ const RUN = {
   ...BREAKER_RUN, ...HOOKWING_RUN, // the Crown's Breakers and Hookwings
   ...COBRA_RUN, // the King Cobra (king-cobra.ts)
   ...CRAB_RUN, // the Land Crab (land-crab.ts)
+  ...MIRE_RUN, ...IRON_RUN, // the crocodiles
   ...SUN_RUN, // the Sun Titan (sun-titan.ts)
   ...MIMIC_RUN, // the Mimic Eye (mimic-eye.ts)
   ...APATO_RUN, // the Earth Apatosaurus (earth-apato.ts)
@@ -4344,6 +4389,9 @@ Object.assign(START, {
   slipDrag(e, s) { s.tele = { type: "ring", radius: ATTACK_MODULES.slipDrag.reach }; }, // the Levigator (calcine-slip.ts)
   pressCopies(e, s) { s.tele = { type: "ring", radius: bodyRadius(e) + ATTACK_MODULES.pressCopies.ring }; }, // the Mould-Keeper (calcine-store.ts)
   plasterSlam(e, s) { const A = ATTACK_MODULES.plasterSlam; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
+  lineLash(e, s, w) { const A = ATTACK_MODULES.lineLash; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; }, // the Linesman (calcine-pylons.ts)
+  cutLoose(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: ATTACK_MODULES.cutLoose.radius }; },
+  shearSweep(e, s) { const A = ATTACK_MODULES.shearSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   churnSweep(e, s) { const A = ATTACK_MODULES.churnSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
@@ -4395,6 +4443,14 @@ Object.assign(RUN, {
       Object.assign(c, { clayCopyOf: e.id, calcineScaled: true, maxHp: K.copyHp, hp: K.copyHp, damage: Math.max(1, Math.round((e.damage || 1) * K.copyDamage)) }); }
     s.tele = null; toPhase(s, "recover", A.recover); },
   plasterSlam(e, s, w) { const A = ATTACK_MODULES.plasterSlam; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "plasterSlam", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  lineLash(e, s, w) { const A = ATTACK_MODULES.lineLash, a = s.data.aim;
+    if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
+    if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && sameLevelAs(w, e) && w.los(e, w.player)) w.hurt(e, damageOf(e, "lineLash"), { jumpable: false, source: "lineLash" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  cutLoose(e, s, w) { const A = ATTACK_MODULES.cutLoose; if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), q = s.data.target;
+    if (Math.hypot(p.x - q.x, p.y - q.y) <= A.radius + .2 && sameLevelAs(w, e)) w.hurt(e, damageOf(e, "cutLoose"), { jumpable: true, source: "cutLoose" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  shearSweep(e, s, w) { const A = ATTACK_MODULES.shearSweep; if (s.phase === "windup" && s.t <= 0) { if (sameLevelAs(w, e)) resolveMelee(e, s, w, "shearSweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling, a = s.data.aim;
     if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
     if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "clayFling"), { jumpable: false, source: "clayFling" });
@@ -4623,6 +4679,7 @@ function attackReady(e, s, w, id, d) {
   if (d < lo || d > hi + reach + bodyRadius(e)) return false;
   if (e.advBuried && id !== "sinkFunnel") return false; // a buried Sinkmaw only opens its funnel
   if (attack.gate && !advGate(e, s, w, attack.gate)) return false;
+  if (attack.sameLevel && !sameLevelAs(w, e)) return false; // the Linesman (calcine-pylons.ts): only at a Wayfarer on its own crown
   if (e.phases && !w.open(e.x, e.y)) return false;
   if (attack.los && !w.los(e, w.player, attack.tags.includes("ranged"))) return false;
   if (id === "voidSupernova" && voidEffects(w).some((f) => f.owner === e.id && f.kind === "voidRift" && f.tracking && !f.activated)) return false;
@@ -4633,6 +4690,7 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "machineQueen" && !queenCan(e, s, w, id)) return false; // QUEEN: the caps
   if (e.kind === "breaker" && !breakerCan(e, s, w, id)) return false; // BREAKER: the arm's form, the rage, the reconfigure
   if (e.kind === "hookwing" && !hookwingCan(e, s, w, id)) return false; // HOOKWING: one holder at a time, the grab-free time
+  if (isCroc(e) && !crocCan(e, s, w, id)) return false; // the crocodiles: each move from under the ground or up top; grabs never while she is held
   if (e.kind === "landCrab" && !crabCan(e, s, w, id)) return false; // CRAB: its grabs never while she is held, one set of cables at a time
   if (e.kind === "kingCobra" && !cobraCan(e, s, w, id)) return false; // COBRA: the caps, its prey, the hypnosis's gap
   if (e.kind === "sunTitan" && !sunCan(e, s, w, id)) return false; // SUN: the caps, one dark, never from its dark
@@ -5362,7 +5420,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
@@ -5370,6 +5428,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "pachy" && pachyFrame(e, s, w)) return; // the Pachycephalosaurus: its shots, its armor, the rock disguise, its form turns (pachy.ts)
   if (e.kind === "mimicEye" && mimicFrame(e, s, w)) return; // the Mimic Eye: its pools, stance, skin, form clock and copies (mimic-eye.ts)
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
+  if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
   if (e.kind === "mushroomGuy" && mushroomGuyTick(e, w)) return; // a Mushroom Guy: gone with its time or its crab
   if (e.kind === "kingCobra" && cobraFrame(e, s, w)) return; // the King Cobra: its body, venom, husks, the grab's guard and the shed (king-cobra.ts)
   if (e.kind === "sunTitan" && sunFrame(e, s, w)) return; // the Sun Titan: its fangs, suns, fires, waves, eruptions, darkness and summons (sun-titan.ts)
@@ -5446,6 +5505,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "pachy" && pachyTick(e, s, w, p, d)) return; // PACHY: its hunger, its prey, its duel
   if (e.kind === "machineQueen" && queenTick(e, s, w, p, d)) return; // QUEEN: her turn, her escape
   if (e.kind === "landCrab" && crabTick(e, s, w, p, d)) return; // CRAB: it turns toward her between moves
+  if (isCroc(e) && crocTick(e, s, w, p)) return; // CROC: rising, diving, stunned, on its back; its turn between moves
   if (e.kind === "kingCobra" && cobraTick(e, s, w, p, d)) return; // COBRA: its turn, its shed slide, its Retreating Bite
   if (e.kind === "sunTitan" && sunTick(e, s, w, p, d)) return; // SUN: its quarry (the Triceratops first), its prowl, the circling hop
   if (e.kind === "mimicEye" && mimicTick(e, s, w, p)) return; // MIMIC: its turn toward her between moves
@@ -5492,7 +5552,7 @@ export function updatePackMonster(e, w) {
   const hold = def.adventureKin && advHold(e), moved = hold || w.move(e, v.x / m * speed, v.y / m * speed, { phase: !!move.phases });
   s.moveFailed = !moved; if (!moved && !move.phases) w.detour?.(e, speed);
   if (def.duelistKin) s.duelStuck = moved ? 0 : (s.duelStuck || 0) + dt; // the Gaunt: walled in on foot for a while, it hops (duelTick)
-  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : e.kind === "mimicEye" ? (mimicHeading(e).x >= 0 ? 1 : -1) : e.kind === "kingCobra" ? (cobraHeading(e).x >= 0 ? 1 : -1) : e.kind === "landCrab" ? (crabHeading(e).x >= 0 ? 1 : -1) : e.kind === "sunTitan" ? (sunHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
+  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : e.kind === "mimicEye" ? (mimicHeading(e).x >= 0 ? 1 : -1) : e.kind === "kingCobra" ? (cobraHeading(e).x >= 0 ? 1 : -1) : e.kind === "landCrab" ? (crabHeading(e).x >= 0 ? 1 : -1) : isCroc(e) ? (crocHeading(e).x >= 0 ? 1 : -1) : e.kind === "sunTitan" ? (sunHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
   if (s.gap > 0) return;
   if (hunting && (e.inRock || !w.los(e, w.player))) return; // move toward the player first; never begin a grab/sky attack from an unseen room (release 437: nor from inside rock; it comes out to you first)
   if (B) { packTokenAttack(e, s, w, B, b, d); return; } // enemy-behaviour.ts: the attack tokens, and the shape of the blow
@@ -5684,7 +5744,7 @@ export const STAGGER_GOVERNOR = { limit: { revenant: .6, boss: .9, elite: 1.3, o
 export const WINDUP_STAGGER = { max: .35 };
 // Call while hit-stunned during a windup; `held` is the attack's own record. True while the windup may still be held.
 export function windupHeld(e, held, dt) { held.windupStagger = (held.windupStagger || 0) + dt; if (held.windupStagger < WINDUP_STAGGER.max) return true; e.hitStun = 0; return false; }
-export function staggerClass(e) { return e?.gatePredator ? "revenant" : e?.boss || e?.marginWarden /* release 459 */ || e?.fracWarden /* release 666 */ || e?.worldBeast || e?.stegoRoom || e?.apatoRoom || e?.spinoRoom || e?.spinoInterloper || e?.pachyRoom || e?.pachyAmbush || e?.landCrab /* the Land Crab (2026-12-10) */ || e?.questingBeast || e?.farArrayBoss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(e?.dungeonRole) ? "boss" : e?.eliteId || e?.elite ? "elite" : null; }
+export function staggerClass(e) { return e?.gatePredator ? "revenant" : e?.boss || e?.marginWarden /* release 459 */ || e?.fracWarden /* release 666 */ || e?.worldBeast || e?.stegoRoom || e?.apatoRoom || e?.spinoRoom || e?.spinoInterloper || e?.pachyRoom || e?.pachyAmbush || e?.landCrab /* the Land Crab (2026-12-10) */ || e?.croc /* the crocodiles (2026-12-11) */ || e?.questingBeast || e?.farArrayBoss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(e?.dungeonRole) ? "boss" : e?.eliteId || e?.elite ? "elite" : null; }
 // Call after the frame's hit-stun countdown. Returns true while the foe is guarded (it shrugs stuns off).
 export function staggerGovernor(e, dt) {
   const k = staggerClass(e) || "ordinary"; // release 561: ordinary creatures cannot be stun-locked either
@@ -6311,6 +6371,7 @@ installQueenKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 installBreakerKit({ bodyRadius, damageOf, toPhase, rayLength }); installHookwingKit({ bodyRadius, damageOf, toPhase, rayLength }); // the Crown's creatures likewise
 installCobraKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the Land Crab's module (land-crab.ts) likewise
+installCrocKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the crocodiles' burrow (croc-burrow.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise
 installMimicKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, pack: MONSTER_PACK, attacks: ATTACK_MODULES }); // the Mimic Eye's module (mimic-eye.ts) likewise
 // The Pachycephalosaurus's module (pachy.ts) likewise.

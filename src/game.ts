@@ -157,13 +157,17 @@ import { breakerDeflects, glanceShot } from "./crown-breaker.ts";
 import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
 import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
-import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
+import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.ts"; // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
 import { mimicWorld, mimicLandHit, mimicGrabInput, mimicEchoTool, mimicSlain } from "./mimic-eye-hooks.ts"; // the Mimic Eye (Tim, 2026-12-06): thin hooks only
 import { cobraWorld, cobraHypnoInput, cobraGrabInput, cobraPlayerFell, cobraVenomTick, cobraEchoGuard, cobraEchoTick, cobraSlain } from "./king-cobra-hooks.ts"; // the King Cobra (Tim, 2026-12-05): thin hooks only // the Machine Queen and her machine thralls (Tim, 2026-12-04): thin hooks only
 import { sunWorld, sunVoidTick, sunPlayerFell, sunSlain, sunEchoTick } from "./sun-titan-hooks.ts"; // the Sun Titan (Tim, 2026-12-06): thin hooks only
 import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.ts"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
 import { LAND_CRABS, tuneLandCrab, landCrabSpawns, crabSlainBefore, crabLandAt } from "./land-crab.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { crabWorld, crabGrabInput, crabSlain } from "./land-crab-hooks.ts"; // the Land Crab: thin hooks only
+import { tuneCroc, crocSlainBefore } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
+import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.ts"; // the Loamwake
+import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.ts"; // the Augerjaw
+import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
 import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
@@ -1425,14 +1429,14 @@ export function ordinaryThreat(ring) {
 // beast endurance × STALKER.vitals.hpShare). The Ancient Ankylosaurus's world-beast row takes it (world-beasts.ts setBeastHealth).
 export function stalkerBaseHp(save, stats = {}) { return stalkerVitals(gateRevenantVitals(save, stats, true).hp * BEAST_THREAT.endurance, 1).hp; }
 setBeastHealth("stalker", stalkerBaseHp);
-export function wayfarerTuned(e) { return !!(e.worldBeast || e.landCrab || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
+export function wayfarerTuned(e) { return !!(e.worldBeast || e.landCrab || e.croc || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
   if (e.pentFinaleBeast || e.deepLair) { e.threatRing = q.ring; e.xpMultiplier = q.xpMultiplier; return e; } // a lair of the Deep too (tuneDeepLair); the Stillworks' beast took its regional ramp when it was made (tunePentagonArenaBeast)
-  const beast = !!(e.worldBeast || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(q.ring);
+  const beast = !!(e.worldBeast || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || e.croc /* the crocodiles likewise */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(q.ring);
   const share = beast && e.maxHp > 0 ? Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp)) : 1;
   e.threatRing = q.ring;
-  const torment = beast && !e.gloomFinale && !e.landCrab; // Beast Torment: a beast's blows take the ring's tier (stages.ts beastTorment); beast endurance: its health its own tier (beastHealthTier)
+  const torment = beast && !e.gloomFinale && !e.landCrab && !e.croc; // Beast Torment: a beast's blows take the ring's tier (stages.ts beastTorment); beast endurance: its health its own tier (beastHealthTier)
   e.maxHp = Math.round(e.maxHp * (torment ? beastHealthTier(q.ring) : m.hpMultiplier) * o.hp);
   e.hp = share < 1 ? Math.max(1, Math.round(e.maxHp * share)) : e.maxHp; // C5: the Questing Beast keeps its wounds
   e.damage = Math.max(1, Math.round(e.damage * (torment ? beastTorment(q.ring) : m.damageMultiplier) * o.damage));
@@ -2082,7 +2086,7 @@ function buildSectionTerrain(seed, rx, ry, generation, steps) {
   if (steps.trails) applyTrails(map, seed, rx, ry);
   if (steps.bridgeLanes) bridgeLanes(map); // world coherence (WG-01): the lanes' bridges
   if (steps.saggars) applySaggars(map, seed, rx, ry, steps.saggars); // the Saggars (calcine.ts): laid over a capital section no journey entered before
-  if (steps.patternStore) applyPatternStore(map, seed, rx, ry, steps.patternStore); // the Pattern Store (calcine-store.ts): laid over a reach section chosen on unseen ground
+  if (steps.patternStore) applyPatternStore(map, seed, rx, ry, steps.patternStore); if (steps.signalPylons) applySignalPylons(map, seed, rx, ry, steps.signalPylons); // the Signal Pylons (calcine-pylons.ts): likewise // the Pattern Store (calcine-store.ts): laid over a reach section chosen on unseen ground
   if (steps.slipPits) applySlipPits(map, seed, rx, ry, steps.slipPits); // the Slip Pits (calcine-slip.ts): laid over a reach section chosen on unseen ground
   return map;
 }
@@ -2184,7 +2188,7 @@ export function walkerTerrainSteps(save, rx, ry) {
     hamlet: (!seen || !!seen.hamletVersion) && (hamletSection(save.seed, rx, ry) || legacyMouthHamlet(save, rx, ry)), ...unsealedStep(save, rx, ry) },
     dream: !seen || seen.dreamVersion ? seen?.dreamVersion || DREAM_VERSION : 0,
     hamlet: !seen || seen.hamletVersion ? [seen?.hamletVersion || HAMLET_VERSION, false, legacyMouthHamlet(save, rx, ry)] : null,
-    trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry), ...slipPitsStep(save, rx, ry), ...patternStoreStep(save, rx, ry) }; // slipPitsStep: the Slip Pits' own section only (calcine-slip.ts), so a walker sees the quarry the Wayfarer does
+    trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry), ...slipPitsStep(save, rx, ry), ...patternStoreStep(save, rx, ry), ...signalPylonsStep(save, rx, ry) }; // slipPitsStep: the Slip Pits' own section only (calcine-slip.ts), so a walker sees the quarry the Wayfarer does
 }
 // Heartland shacks (world.ts HEARTLAND_SHACK): the version a section beside the Refuge keeps (ground first seen from now on: the
 // current one; ground seen before: its atlas pin, 0 when it has none). Only present when non-zero, so every other key is unchanged.
@@ -2198,7 +2202,7 @@ export function coherenceSpots(map) {
   return (map.objects || []).filter((o) => (o.kind === "dungeon" && o.buildingDoor && (o.labyrinthDoor || ((o.dungeonType === "greatBuilding" || o.dungeonType === "compound") && !o.roofHatch && !o.breachDoor && o.enterAt !== "court" && o.enterAt !== "roof"))) || (o.kind === "ruinMarker" && o.landscapeSummit) || (o.kind === "shack" && o.entrances?.length)).map((o) => o.kind === "shack" ? o.entrances[0] : { x: o.x, y: o.y });
 }
 // Spawns settleSpawns leaves where they stand: sea creatures, guards and residents of buildings, bosses and story creatures.
-export const coherenceKeeps = (e) => !!(e.landCrab /* the Land Crab chose its dry ground (land-crab.ts landCrabSpawns) */ || e.ambient || e.passiveBehavior || e.courtyardGuard || e.buildingGuard || e.buildingGuardian || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.worldBeast || e.questingBeast || e.domainId || e.gatePredator || e.encounterSpawn || e.kind === "npc" || e.kind === "mireLeech" || isSeaKind(e.kind));
+export const coherenceKeeps = (e) => !!(e.landCrab /* the Land Crab chose its dry ground (land-crab.ts landCrabSpawns) */ || e.croc /* a crocodile chose its soft ground (croc-burrow.ts crocSpawns) */ || e.ambient || e.passiveBehavior || e.courtyardGuard || e.buildingGuard || e.buildingGuardian || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.worldBeast || e.questingBeast || e.domainId || e.gatePredator || e.encounterSpawn || e.kind === "npc" || e.kind === "mireLeech" || isSeaKind(e.kind));
 // WG-10: where a castle or a Pentagon was built over a great tree or a stand of great mushrooms, the tree or the stand goes
 // whole (its flag, its cache and what stood on it), so no half tree, no capless cache and no journal note for caps that are gone.
 export function dropOverwritten(map) {
@@ -3986,7 +3990,7 @@ export class Game {
     return{landscape:{coherence:coh,explored:!!seen&&!seen.landscapeVersion,version:seen?.landscapeVersion||LANDSCAPE_VERSION,openSea:!seen?OPEN_SEA_VERSION:seen.seaVersion||0,buoy:!save.checkpoints?.[`${rx},${ry}`]||save.checkpoints[`${rx},${ry}`].name==="Lighthouse Buoy",hamlet:((!seen||!!seen.hamletVersion)&&(hamletSection(save.seed,rx,ry)||legacyMouthHamlet(save,rx,ry)||!!town))||!!town?.mouth,...unsealedStep(save,rx,ry)},
       dream:!seen||seen.dreamVersion?seen?.dreamVersion||DREAM_VERSION:0,
       hamlet:!seen||seen.hamletVersion||town?.mouth?[seen?.hamletVersion||HAMLET_VERSION,!!town,legacyMouthHamlet(save,rx,ry)]:null,
-      trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry),...saggarsStep(save,rx,ry),...slipPitsStep(save,rx,ry),...patternStoreStep(save,rx,ry)};} // saggarsStep: the Saggars' own section of a begun Calcine chain only (calcine.ts); every other key is as it was
+      trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry),...saggarsStep(save,rx,ry),...slipPitsStep(save,rx,ry),...patternStoreStep(save,rx,ry),...signalPylonsStep(save,rx,ry)};} // saggarsStep: the Saggars' own section of a begun Calcine chain only (calcine.ts); every other key is as it was
   areaStateId(){const id=this.areaId();return this.area==="dungeon"&&this.map?.multiLevel&&this.save.session.activeDungeonLevelId?`${id}:level:${this.save.session.activeDungeonLevelId}`:id;}
   // The Great Ranges' rockslides: the dungeon traps' rules (their damage share, growing with level), a jump or a dodge's guard clears
   // the stones; the rumble is told once a wake.
@@ -4269,7 +4273,7 @@ export class Game {
         ...(prior ? (prior.skyVersion ? { skyVersion: prior.skyVersion } : {}) : { skyVersion: SKYLANDS.version }), // release 571: Sky Stairs only in sections first seen from now on
         ...(prior ? (prior.skyPlace ? { skyPlace: prior.skyPlace } : {}) : { skyPlace: SKY_PLACE.version }), // release 672: where Sky Stairs stand, pinned per section
         ...(prior ? (prior.starPlace ? { starPlace: prior.starPlace } : {}) : this.save.explored?.[key] ? {} : { starPlace: CHASM.place }), // the Starfield placement (wonders.ts STARFIELD_ROLL): new ground only
-        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version } : {}), // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version } : {}), // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: WAYFARER_DREAD.version }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only
         ...(prior ? {} : { seedFindVersion: SEED_FINDS.version }), // travel seeds: a seed may lie only on ground first seen from now on
@@ -4302,6 +4306,7 @@ export class Game {
     if (area === "overworld") this.openWayglassApproach(); // release 467 (Codex audit F006)
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.pachyAmbushVersion, w = mapWidth(this.map, area), q = v ? pachyAmbushSpawn(this.save.seed, this.rx, this.ry, v, (x, y) => { const t = this.map.tiles[y * w + x]; return !!t && !t.blocked && !t.structure && !t.environment && !t.pit && !t.water && !this.map.objects.some((o) => Math.round(o.x) === x && Math.round(o.y) === y); }, w) : null; if (q && !pachySlain(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Pachycephalosaurus lying as a rock (pachy.ts PACHY_AMBUSH)
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.landCrabVersion; if (v) for (const q of landCrabSpawns(this.map, this.save.seed, this.rx, this.ry, v)) if (!crabSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Land Crab: one or two on new land (land-crab.ts LAND_CRABS)
+    if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const a = this.save.atlas?.[`${this.rx},${this.ry}`]; for (const [v, lay] of [[a?.mireCrocVersion, mireCrocSpawns], [a?.ironCrocVersion, ironCrocSpawns]]) if (v) for (const q of lay(this.map, this.save.seed, this.rx, this.ry, v)) if (!crocSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the crocodiles: the Loamwake, then the Augerjaw, on new land; one lesser beast's kind a section (croc-burrow.ts crocSpawns)
     if (area === "overworld") this.map.enemySpawns.push(...triceratopsHerdSpawns(this.map, this.save.seed, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.triceratopsHerdVersion));
     if(area==="overworld")populateOverworldPack(this.map,this.save.seed,this.rx,this.ry,{safe:settlementSanctuary(this.map,this.rx,this.ry,this.save),fits:this._coherence?creatureSpot(this.map,creatureRegions(this.map)):null});/* WG-08: new ground's extras stand where they can move */
     if(area==="overworld"&&this.farPocket)populatePocket(this.map,this.save.seed,this.rx,this.ry,this.farPocket); // release 715: a stag grove or a blob pocket
@@ -6131,6 +6136,7 @@ export class Game {
     if (winner && !winner.dead) winner.dinoFeed = DINO_DUEL.feed;
     if (loser.kind === "pachy" && pachyTuned(loser)) notePachySlain(this.save, loser.id); // eaten: gone for good, and nothing paid
     if (loser.kind === "landCrab") crabSlain(this, loser); // eaten: gone for good, and nothing paid
+    if (loser.croc) crocSlain(this, loser); // likewise a crocodile
   }
   // The loser breaks off, wounded: a world beast takes its own retreat (its wounds kept on its hunt, so it is still out there); any
   // other runs off the nearest edge of the area and is gone.
@@ -8514,6 +8520,7 @@ export class Game {
     return {
       player: p, map, width, height, area: this.area, dt, now, enemies: this.enemies, sanctuary,
       ...crabWorld(game, now, map, width), // the Land Crab's dry land and spore pips (land-crab-hooks.ts)
+      ...crocWorld(game, map, width), // the crocodiles' swimmable ground (croc-hooks.ts)
       ...cobraWorld(game, now, sanctuary), // the King Cobra's venom, gaze, husk freeze and prey list (king-cobra-hooks.ts)
       ...sunWorld(game, now, sanctuary), // the Sun Titan's prey (the Triceratops out beside her) and its void (sun-titan-hooks.ts)
       ...mimicWorld(game), // the Mimic Eye's forms and its save counts (mimic-eye-hooks.ts)
@@ -8553,6 +8560,7 @@ export class Game {
       move(e, dx, dy, opts = {}) {
         if (game.astralRiderHeld(e)) return false;
         if (e.landCrab && !crabLandAt(map, width, e.x + dx, e.y + dy)) return false; // the Land Crab never steps into water
+        if (e.croc && !crocMayStep(e, map, width, e.x + dx, e.y + dy)) return false; // a crocodile under the ground swims only ground it may (croc-burrow.ts CROC_GROUND)
         const marine = refreshMarineBeast(e, map, width, game.area);
         if (e.kind === "voidWalker") { const moved = moveWalkerGround(e, dx, dy, map, width); refreshMarineBeast(e, map, width, game.area); return moved; }
         if (e.kind === "psychicCrystal" && isDungeonRoamer(e, game.area) && !opts.phase && e.aggro) { /* release 437 (Tim: "the psychic crystal keeps staying in the squares where I can't attack him"): fighting you it never settles in rock. Out in the open with you in sight it walks (release 401); inside rock it keeps moving through (it cannot attack from there: monster-pack holds its attacks while e.inRock), and out of sight it still phases to reach you */ const inRock = !footprintOpen(map, width, e.x, e.y, true, marine); if (!inRock && hasLineOfSight(e, p, map, width)) { const moved = moveAxis(e, dx, dy, map, width, true, null, marine); e.inRock = false; refreshMarineBeast(e, map, width, game.area); return moved; } const nx = Math.max(0, Math.min(width - 1, e.x + dx)), ny = Math.max(0, Math.min(height - 1, e.y + dy)); if (game.builds?.length && tallBuildAt(map, width, nx, ny) && !tallBuildAt(map, width, e.x, e.y)) return false; const moved = nx !== e.x || ny !== e.y; e.x = nx; e.y = ny; e.inRock = !footprintOpen(map, width, e.x, e.y, true, marine); if (e.inRock && !moved) { const out = nearestOpenFootprint(map, width, e); if (out) { const d = Math.hypot(out.x - e.x, out.y - e.y) || 1, st = Math.min(d, .08); e.x += (out.x - e.x) / d * st; e.y += (out.y - e.y) / d * st; } } return moved || e.inRock; }
@@ -9652,6 +9660,7 @@ export class Game {
       if (e.spinoRoom) tuneSpinoBeast(c, this.save, characterStats(this.save), { spinoRoom: true }); // the Spinosaurus in a big room (spino-rex.ts)
       if (e.apatoRoom) tuneApatoRoom(c, this.save, characterStats(this.save)); // the Earth Apatosaurus in a big room (earth-apato.ts)
       if (e.landCrab) tuneLandCrab(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare); // the Land Crab: a Margin Warden's power (land-crab.ts CRAB_PROFILE)
+      if (e.croc) tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc)
       if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { ...(e.pachyRoom ? { pachyRoom: true } : { pachyAmbush: true }), ...(e.pachyDisguised ? { pachyDisguised: true, aggro: false } : {}) }); // the Pachycephalosaurus (pachy.ts)
       if (e.deepLair) this.tuneDeepLair(c, e.deepLair); // a lair of the Deep: the beast as its kin, by floor (the-deep.ts DEEP_SPECIALS.lair)
       if (e.pentFinaleBeast) tunePentagonArenaBeast(c, e.pentFinaleBeast, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); // the Stillworks' finale beast (pentagon-arena.ts)
@@ -10081,7 +10090,8 @@ export class Game {
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;
     try { const d = (this._hitData ||= { enemy: null, damage: 0 }); d.enemy = e; d.damage = actual; echoEvent(this, "hit", now, d); d.enemy = null; if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
-      if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */ }
+      if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
+      if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */ }
     finally { if (rf) this._reflecting = false; } }
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
@@ -10268,6 +10278,7 @@ export class Game {
     onConstellationKill(this);
     const firstSpoils = takeFirstSpoils(this.save, e); // release 263: a world beast's first kill: its Sigil and Echo for certain
     if (e.kind === "pachy" && pachyTuned(e)) notePachySlain(this.save, e.id); // the Pachycephalosaurus: never laid again (pachy.ts save.pachy)
+    if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     if (e.kind === "landCrab") crabSlain(this, e); // the Land Crab: its hold, hazards and Mushroom Guys go, Captain Mushroom flies off; never laid again (land-crab.ts save.landCrab)
     const roomBeast = noteRoomBeastKill(this.save, e); // a big-room Wild Stegosaurus or a room/interloper Spinosaurus: recorded, and its Echo certain
     const echo = e.deepLair && deepSpecialRow(e.deepLair)?.noEcho ? null /* the-deep.ts DEEP_SPECIALS `noEcho` (Tim, 2026-11-19): such a lair pays its guardian cache only */ : echoDrop(this.save, e, e.boss || isCrossingGuardian(e) || !!e.worldBeast || !!e.questingBeast || roomBeast, this.save.dropCounter, firstSpoils || roomBeast), echoNote = echo ? `An Echo lingers: ${ECHOES[echo].name}. Set it in the Echoes screen (Pack).` : "";
@@ -13086,6 +13097,7 @@ export class Game {
     if (Math.hypot(rawX, rawY) > .15) this.resolveMovedAt = now; // Earth Resolve's stillness: the last moment of movement input
     if (this.apatoPin && this.apatoLatchInput(input)) { x = 0; y = 0; } // the Earth Apatosaurus's tree clones coiled round her: rooted, she mashes attack to break free
     if (this.cobraHypno) { const h = cobraHypnoInput(this, input, dt); if (h) { x = h.x; y = h.y; } } // the King Cobra's gaze: she walks to it, mashing attack or dodge to wake sooner (a hold below still wins)
+    crocGrabInput(this, input, now); // the crocodiles' grabs: mash attack or dodge to break free (croc-hooks.ts)
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)
     mimicGrabInput(this, input, now); // the Mimic Eye's Snatch and Pummel: likewise (mimic-eye-hooks.ts)

@@ -85,6 +85,27 @@ export function drawMouldKeeper(c, q) {
     if (!quiet && raise) { c.fillStyle = C.clay; c.beginPath(); c.ellipse(hx, hy + u * (.14 + (t * 2 % 1) * .3), u * .03, u * .05, 0, 0, TAU); c.fill(); } }
   c.lineCap = "butt"; c.restore();
 }
+// The Linesman (calcine-pylons.ts): a maintenance machine all arms and legs, porcelain over grey iron, a coil of cable on one shoulder
+// and a cutter folded at the wrist; in a windup it rears and opens the cutter, its cable swinging.
+export function drawLinesman(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, bob = quiet ? 0 : Math.sin(t * 2.4) * u * .03, raise = state === "windup" ? 1 : state === "attack" ? .3 : 0;
+  c.save(); c.translate(k, b); c.scale(flip, 1); shadow(c, 0, 0, u * .62, u * .17); c.lineCap = "round";
+  for (let side = -1; side <= 1; side += 2) { // long jointed legs
+    c.strokeStyle = L.silverDark; c.lineWidth = u * .08; c.beginPath(); c.moveTo(side * u * .14, -u * 1.0 + bob); c.lineTo(side * u * .42, -u * .55); c.lineTo(side * u * .3, 0); c.stroke();
+    c.fillStyle = L.seam; c.beginPath(); c.arc(side * u * .42, -u * .55, u * .045, 0, TAU); c.fill(); }
+  c.fillStyle = L.plateDeep; rr(c, -u * .22, -u * 1.5 + bob, u * .44, u * .58, u * .12); c.fill(); // the body
+  c.fillStyle = L.plate; rr(c, -u * .2, -u * 1.52 + bob, u * .4, u * .5, u * .12); c.fill();
+  c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, u * .03); c.beginPath(); c.moveTo(-u * .18, -u * 1.2 + bob); c.lineTo(u * .18, -u * 1.26 + bob); c.stroke();
+  c.strokeStyle = L.silver; c.lineWidth = u * .07; c.beginPath(); c.ellipse(-u * .2, -u * 1.42 + bob, u * .14, u * .1, 0, 0, TAU); c.stroke(); // the coil of cable on its shoulder
+  c.fillStyle = L.plate; c.beginPath(); c.ellipse(0, -u * 1.7 + bob, u * .13, u * .15, 0, 0, TAU); c.fill(); // a small head with one lamp
+  c.fillStyle = L.sinewLit; c.beginPath(); c.arc(u * .04, -u * 1.72 + bob, u * .04, 0, TAU); c.fill();
+  for (let side = -1; side <= 1; side += 2) { // two long arms; the near one ends in the cutter
+    const sx = side * u * .22, sy = -u * 1.38 + bob, ex = sx + side * u * .34, ey = sy + u * (.32 - raise * .6), hx = ex + side * u * (.12 + raise * .2), hy = ey + u * (.5 - raise * .7);
+    c.strokeStyle = L.silver; c.lineWidth = u * .07; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+    if (side > 0) { c.strokeStyle = L.black; c.lineWidth = u * .05; const o = .25 + raise * .5; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + u * .16 * Math.cos(o), hy + u * .16 * Math.sin(o)); c.moveTo(hx, hy); c.lineTo(hx + u * .16 * Math.cos(-o + 1.2), hy + u * .16 * Math.sin(-o + 1.2)); c.stroke(); }
+    else if (raise && !quiet) { c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(hx - u * .4, hy + u * .2 * Math.sin(t * 6), hx - u * .8, hy - u * .1); c.stroke(); } }
+  c.lineCap = "butt"; c.restore();
+}
 // A copy: wet grey clay in a traveller's shape, hood up, a lump at the throat for a clasp, no face; rough, lumpy at the edges.
 export function drawClayCopy(c, q) {
   const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, lurch = quiet ? 0 : Math.sin(t * 3.1) * u * .03, lean = state === "windup" ? -.15 : state === "attack" ? .2 : 0;
@@ -122,6 +143,8 @@ export function drawCalcineObject(c, o, s, now, quiet = false) {
   else if (o.kind === "calcineFolk") folk(c, o, x, y, s, t);
   else if (o.kind === "calcineSlipSluice") slipSluice(c, o, x, y, s, t);
   else if (o.kind === "calcineMould") mould(c, o, x, y, s);
+  else if (o.kind === "calcineLens") lens(c, o, x, y - (o.lift || 0) * s, s, t);
+  else if (o.kind === "calcineLine") line(c, o, x, y - (o.lift || 0) * s, s);
   c.restore();
 }
 function cage(c, o, x, y, s, t) {
@@ -183,6 +206,24 @@ function mould(c, o, x, y, s) {
     c.strokeStyle = L.seam; c.lineWidth = Math.max(1, s * .025); c.beginPath(); c.ellipse(x, y - s * .52, s * .2, s * .28, 0, 0, TAU); c.stroke(); return; }
   c.fillStyle = "#efe9df"; c.beginPath(); c.moveTo(x - s * .22, y - s * .1); c.quadraticCurveTo(x - s * .24, y - s * .5, x - s * .1, y - s * .7); c.lineTo(x + s * .1, y - s * .7); c.quadraticCurveTo(x + s * .24, y - s * .5, x + s * .22, y - s * .1); c.closePath(); c.fill();
   c.fillStyle = "#e2dacb"; c.beginPath(); c.ellipse(x, y - s * .74, s * .1, s * .12, 0, 0, TAU); c.fill(); c.fillStyle = "#d6cdbd"; c.beginPath(); c.arc(x, y - s * .6, s * .025, 0, TAU); c.fill();
+}
+// A signal lens on its pylon's crown (drawn `lift` up, on the crown): a short mast, a yoke and a great round lens, its light thrown
+// out as a pale wedge toward the city (`toward`, radians) until turned, then away from it, dimmer. `t` 0 stills its shimmer.
+function lens(c, o, x, y, s, t) {
+  const a = (o.toward || 0) + (o.state === "away" ? Math.PI : 0), dx = Math.cos(a), dy = Math.sin(a), lx = x, ly = y - s * .78, glow = .5 + .12 * Math.sin(t * 2.3);
+  shadow(c, x, y, s * .26, s * .08);
+  c.fillStyle = (o.state === "away" ? "#fff6d8" : "#fffdf4") + (o.state === "away" ? "22" : "44"); c.globalAlpha = o.state === "away" ? .6 : glow;
+  c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + (dx * 2.6 - dy * .7) * s, ly + (dy * 2.6 + dx * .7) * s); c.lineTo(lx + (dx * 2.6 + dy * .7) * s, ly + (dy * 2.6 - dx * .7) * s); c.closePath(); c.fill(); c.globalAlpha = 1;
+  c.strokeStyle = L.silverDark; c.lineWidth = s * .06; c.beginPath(); c.moveTo(x, y); c.lineTo(x, ly + s * .1); c.moveTo(x - s * .22, ly); c.lineTo(x - s * .22, ly + s * .14); c.lineTo(x + s * .22, ly + s * .14); c.lineTo(x + s * .22, ly); c.stroke();
+  c.fillStyle = L.plate; c.beginPath(); c.ellipse(lx, ly, s * .22, s * .24, 0, 0, TAU); c.fill();
+  c.fillStyle = o.state === "away" ? "#d9d4c8" : "#fffbe6"; c.beginPath(); c.ellipse(lx + dx * s * .04, ly + dy * s * .03, s * .15, s * .17, 0, 0, TAU); c.fill();
+  c.strokeStyle = L.seam; c.lineWidth = Math.max(1, s * .02); c.beginPath(); c.ellipse(lx, ly, s * .22, s * .24, 0, 0, TAU); c.stroke();
+}
+// The line from the tall crown toward Sinter's walls: a cable sagging away toward the city until it is lost in the distance.
+function line(c, o, x, y, s) {
+  const a = o.toward || 0, dx = Math.cos(a), dy = Math.sin(a), y0 = y - s * .9, len = s * 9;
+  c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, s * .04); c.globalAlpha = .9;
+  c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(x + dx * len * .5, y0 + dy * len * .5 + s * .9, x + dx * len, y0 + dy * len - s * .4); c.stroke(); c.globalAlpha = 1;
 }
 function hearth(c, x, y, s, t) {
   shadow(c, x, y, s * .6, s * .16);

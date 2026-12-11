@@ -11,18 +11,20 @@ import { resetPackRuntime } from "./monster-pack.ts";
 import { journalOnce } from "./interactions.ts";
 import { setCompassChoice } from "./types.ts";
 import { hashSeed } from "./random.ts";
-import { CALCINE, CALCINE_IDS, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, mouldOf, offerPatternStore, advanceMould, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.ts";
+import { CALCINE, CALCINE_IDS, CALCINE_FOLLOW, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, mouldOf, offerPatternStore, advanceMould, pylonsOf, offerSignalPylons, advancePylons, openOuter, calcineFollowQuest, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.ts";
 import { SLIP_PITS, SLIP_IDS, inSlipPits } from "./calcine-slip.ts";
 import { PATTERN_STORE, STORE_IDS, inPatternStore } from "./calcine-store.ts";
-import { wallSides } from "./machine-homeworld.ts";
+import { SIGNAL_PYLONS, PYLON_IDS, PYLON_LENS_IDS, inSignalPylons, onCrown } from "./calcine-pylons.ts";
+import { wallSides, homeworldCentre } from "./machine-homeworld.ts";
+import { grantSkin, wearSkin } from "./cosmetics.ts";
 
 let K = null; // { ensureAI }
 export function installCalcineKit(kit) { K = kit; }
 const W = 32, N = CALCINE.names, X = CALCINE.text;
 const ensure = (e) => { K?.ensureAI?.(e); return e; };
 const notice = (game, title, detail, kind = "discovery") => (game.questNotices ||= []).push({ title, detail, kind });
-const follow = (save, name = N.quest) => setCompassChoice(save, { follow: { kind: "quest", id: "calcine", name } });
-const P = SLIP_PITS.names, Y = SLIP_PITS.text, Q = PATTERN_STORE.names, Z = PATTERN_STORE.text;
+const follow = (save, name = N.quest, id = "calcine") => setCompassChoice(save, { follow: { kind: "quest", id, name } });
+const P = SLIP_PITS.names, Y = SLIP_PITS.text, Q = PATTERN_STORE.names, Z = PATTERN_STORE.text, V = SIGNAL_PYLONS.names, U = SIGNAL_PYLONS.text;
 
 // ---------------------------------------------------------------- beginning
 // Begin the chain (once). `by`: "wander" (the first arrival in the Calcine) or "queen" (her fall far out). True when this began it.
@@ -56,6 +58,7 @@ export function calcinePlace(game) {
   if (game.map.saggars && isSection(c.saggars, game.rx, game.ry)) return placeSaggars(game);
   if (game.map.slipPits && isSection(c.pits, game.rx, game.ry)) return placePits(game);
   if (game.map.patternStore && isSection(c.store, game.rx, game.ry)) return placeStore(game);
+  if (game.map.signalPylons && isSection(c.pylons, game.rx, game.ry)) return placePylons(game);
   if (isSection(c.site, game.rx, game.ry)) return placeRoad(game);
   if (isSection(c.sluice, game.rx, game.ry)) return placeSluice(game);
   return null;
@@ -188,34 +191,85 @@ function keeperDown(game) {
 // Dorcas fires the Likeness from the warden's mould: the Pattern Store done (calcine.ts advanceMould records save.calcine.likeness).
 function fireLikeness(game) {
   const save = game.save; if (!advanceMould(save, "done")) return null;
+  grantSkin(save, CALCINE.likeness.skin); wearSkin(save, "armour", CALCINE.likeness.skin); // Tim, 2026-12-11: worn as a mask on the Wayfarer (a story skin: the Wardrobe's Armour row takes it off)
   journalOnce(save, "calcine:likeness", `${Z.home} ${Z.done}`, CALCINE.title);
-  notice(game, "QUEST COMPLETE", `${Q.quest} · Dorcas fires the Likeness, a porcelain mask and mantle`, "quest"); return Z.home;
+  notice(game, "QUEST COMPLETE", `${Q.quest} · Dorcas fires the Likeness, a porcelain mask and mantle, and you put it on (the Wardrobe's Armour row takes it off)`, "quest"); return Z.home;
 }
-// The folk at the Saggars, once the Tithe Road is done: the next outer quest offered (by whichever of them is asked; one open at a
-// time, in the story's order: the Slip Pits, then the Pattern Store), a word while it is open, Dorcas's word after the Slip Pits, the
-// Likeness fired when the warden's mould reaches her; else their own lines in turn.
+// The Signal Pylons (calcine-pylons.ts): a lens on each crown (turned as the save says; drawn up on its crown, its light toward the
+// city until turned), the line from the tall crown to the city once the quest is done, and the Linesman on the tall crown once it has
+// come up (as the session snapshot kept it, else fresh). Ordinary creatures laid inside the yard go.
+const towardCity = (game) => { const h = homeworldCentre(game.save.seed); return +Math.atan2(h.ry - game.ry, h.rx - game.rx).toFixed(4); };
+function placePylons(game) {
+  const M = game.map, S = M.signalPylons, py = pylonsOf(game.save), toward = towardCity(game);
+  game.enemies = game.enemies.filter((e) => isCalcineFoe(e) || e.worldBeast || !inSignalPylons(M, e.x, e.y));
+  M.objects = M.objects.filter((o) => o.calcine || !inSignalPylons(M, o.x, o.y));
+  S.pylons.forEach((P, i) => { const id = PYLON_IDS.lens(i); if (M.objects.some((o) => o.id === id)) return; const turned = py.lenses.includes(id);
+    M.objects.push({ id, kind: "calcineLens", calcine: true, lensOf: i, name: V.lenses[i], x: P.lens.x, y: P.lens.y, cacheElev: P.top, lift: +(P.top * SIGNAL_PYLONS.lift).toFixed(3), toward, state: turned ? "away" : "toward", actions: turned ? [] : ["turn"], actionLabels: { turn: "Turn the lens away from the city" } }); });
+  if (py.status === "done") placeLine(game);
+  if (py.status === "open" && py.linesman === "up") layLinesman(game);
+  if (py.status === "open" && py.step === "pylons") { advancePylons(game.save, "climb"); journalOnce(game.save, "calcine:pylons-yard", `${U.arrive} (${game.rx},${game.ry})`, CALCINE.title); notice(game, V.quest.toUpperCase(), U.arrive, "quest"); game.message = U.arrive; }
+  return S;
+}
+function placeLine(game) { const M = game.map, P = M.signalPylons.pylons[2]; if (M.objects.some((o) => o.id === PYLON_IDS.line)) return;
+  M.objects.push({ id: PYLON_IDS.line, kind: "calcineLine", calcine: true, name: V.line, x: P.lens.x, y: P.lens.y, cacheElev: P.top, lift: +(P.top * SIGNAL_PYLONS.lift).toFixed(3), toward: towardCity(game), state: "still", actions: ["look"], actionLabels: { look: "Look along the line" } }); }
+function layLinesman(game) {
+  const P = game.map.signalPylons.pylons[2];
+  const e = layFoe(game, PYLON_IDS.linesman, () => { const q = createCombatant("linesman", P.keeper.x, P.keeper.y, true, []); game.scaleToRegion(q); q.maxHp = q.hp = Math.max(1, Math.round(q.maxHp * SIGNAL_PYLONS.linesman.hp)); return q; });
+  if (e) Object.assign(e, { calcineLinesman: true, name: V.linesman });
+  return e;
+}
+// Each frame on the yard (cheap: two comparisons until the Wayfarer first stands on the tall crown): the Linesman comes up after her.
+function pylonsTick(game) {
+  const py = game.save.calcine.quests.pylons; if (py.status !== "open" || py.linesman !== "none") return;
+  const p = game.player, P = game.map.signalPylons.pylons[2]; if (!(p.hp > 0) || !onCrown(game.map, 2, p.x, p.y) || !((game.playerLevel?.() ?? P.top) >= P.top - .5)) return;
+  py.linesman = "up"; layLinesman(game); journalOnce(game.save, "calcine:linesman", U.linesman, CALCINE.title); notice(game, V.linesman.toUpperCase(), U.linesman, "quest"); game.message = U.linesman;
+}
+// The Linesman down: the tall lens is free to turn.
+function linesmanDown(game) {
+  const py = pylonsOf(game.save); if (py.status !== "open" || py.linesman === "down") return false; py.linesman = "down";
+  journalOnce(game.save, "calcine:linesman-down", `${U.down} (${game.rx},${game.ry})`, CALCINE.title); follow(game.save, V.quest, CALCINE_FOLLOW("pylons"));
+  notice(game, V.linesman.toUpperCase(), `${U.down} Turn the last lens.`, "quest"); game.message = U.down; return true;
+}
+// A lens: turned from its own crown (the tall one only once the Linesman is down); all three turned finish the quest.
+function lensAct(game, o, say) {
+  const save = game.save, py = pylonsOf(save), P = game.map.signalPylons?.pylons?.[o.lensOf];
+  if (o.state === "away" || py.lenses.includes(o.id) || py.status === "done") return say(U.lensDone, false);
+  if (py.status !== "open") return say(U.lensBelow, false);
+  if (!P || !((game.playerLevel?.() ?? P.top) >= P.top - .5)) return say(U.lensBelow, false);
+  if (o.lensOf === 2 && py.linesman !== "down") return say(U.lensHeld, false);
+  py.lenses.push(o.id); o.state = "away"; o.actions = [];
+  if (py.lenses.length < PYLON_LENS_IDS.length) { journalOnce(save, `calcine:${o.id}`, U.lens, CALCINE.title); return say(py.lenses.length === 2 && !py.lenses.includes(PYLON_LENS_IDS[2]) ? `${U.lens} ${U.two}` : U.lens); }
+  advancePylons(save, "done"); placeLine(game); journalOnce(save, "calcine:roofs", U.record, CALCINE.title);
+  notice(game, "QUEST COMPLETE", `${V.quest} · the lenses look away from the city; a line runs from the tall crown to Sinter's walls`, "quest");
+  return say(U.done);
+}
+
+// The folk at the Saggars, once the Tithe Road is done (Tim, 2026-12-11: the outer quests in any order, several open at once). In turn:
+// the Likeness fired when the warden's mould reaches Dorcas; Dorcas's word after a finished quest (once each); the next outer quest
+// not yet taken (CALCINE.outer's order, one a talk, by whichever of them is asked); a word for an open one (the followed one, else
+// the first open); else their own lines in turn.
+const OFFER = {
+  slip: { offer: offerSlipPits, place: (c) => c.pits, name: P.quest, text: Y, journal: "calcine:slip" },
+  mould: { offer: offerPatternStore, place: (c) => c.store, name: Q.quest, text: Z, journal: "calcine:mould" },
+  pylons: { offer: offerSignalPylons, place: (c) => c.pylons, name: V.quest, text: U, journal: "calcine:pylons" },
+};
+function offerOuter(game, q, k) {
+  const save = game.save, c = save.calcine, O = OFFER[q], atlas = save.atlas || {};
+  const towns = (x, y) => { const st = game.sectionTerrainSteps?.(x, y); return !!st?.landscape?.hamlet; };
+  if (!O.offer(save, k, { seen: (x, y) => !!atlas[`${x},${y}`], avoid: towns })) return null;
+  const line = k === "dorcas" ? O.text.offerDorcas : O.text.offerWick, p = O.place(c); journalOnce(save, O.journal, `${line} ${O.text.begun} (${p.rx},${p.ry})`, CALCINE.title);
+  follow(save, O.name, CALCINE_FOLLOW(q)); notice(game, O.name.toUpperCase(), O.text.begun, "quest"); return line;
+}
+const openLine = (save, q, k) => q === "mould" && save.calcine.quests.mould.step === "home" ? (k === "dorcas" ? null : Z.wickHome) : OFFER[q].text[k === "dorcas" ? "dorcasOpen" : "wickOpen"];
 function folkTalk(game, o) {
-  const save = game.save, c = ensureCalcine(save), s = c.quests.slip, k = o.who === "dorcas" ? "dorcas" : "wick", atlas = save.atlas || {};
-  if (s.status === "none" && c.quests.tithe.status === "done") {
-    const towns = (x, y) => { const st = game.sectionTerrainSteps?.(x, y); return !!st?.landscape?.hamlet; };
-    if (offerSlipPits(save, k, { seen: (x, y) => !!atlas[`${x},${y}`], avoid: towns })) {
-      const line = k === "dorcas" ? Y.offerDorcas : Y.offerWick; journalOnce(save, "calcine:slip", `${line} ${Y.begun} (${c.pits.rx},${c.pits.ry})`, CALCINE.title);
-      follow(save, P.quest); notice(game, P.quest.toUpperCase(), Y.begun, "quest"); return line;
-    }
-  }
-  if (s.status === "open") return k === "dorcas" ? Y.dorcasOpen : Y.wickOpen;
-  if (s.status === "done" && k === "dorcas" && !s.told) { s.told = true; return Y.dorcasAfter; }
-  const m = c.quests.mould;
-  if (m.status === "none" && s.status === "done") {
-    const towns = (x, y) => { const st = game.sectionTerrainSteps?.(x, y); return !!st?.landscape?.hamlet; };
-    if (offerPatternStore(save, k, { seen: (x, y) => !!atlas[`${x},${y}`], avoid: towns })) {
-      const line = k === "dorcas" ? Z.offerDorcas : Z.offerWick; journalOnce(save, "calcine:mould", `${line} ${Z.begun} (${c.store.rx},${c.store.ry})`, CALCINE.title);
-      follow(save, Q.quest); notice(game, Q.quest.toUpperCase(), Z.begun, "quest"); return line;
-    }
-  }
-  if (m.status === "open" && m.step === "home") return k === "dorcas" ? fireLikeness(game) : Z.wickHome;
-  if (m.status === "open") return k === "dorcas" ? Z.dorcasOpen : Z.wickOpen;
-  const lines = k === "wick" ? [...X.wick, ...(s.status === "done" ? [Y.wickAfter] : []), ...(m.status === "done" ? [Z.wickAfter] : [])] : X[k], n = c.talk[k] % lines.length; c.talk[k]++; return lines[n];
+  const save = game.save, c = ensureCalcine(save), Qs = c.quests, s = Qs.slip, m = Qs.mould, py = Qs.pylons, k = o.who === "dorcas" ? "dorcas" : "wick";
+  if (k === "dorcas" && m.status === "open" && m.step === "home") return fireLikeness(game);
+  if (k === "dorcas" && s.status === "done" && !s.told) { s.told = true; return Y.dorcasAfter; }
+  if (k === "dorcas" && py.status === "done" && !py.told) { py.told = true; return U.dorcasAfter; }
+  if (k === "wick" && m.status === "open" && m.step === "home") { const line = openLine(save, "mould", k); if (line) return line; } // the mould in hand: to Dorcas first
+  if (Qs.tithe.status === "done") for (const q of CALCINE.outer) if (Qs[q].status === "none") { const line = offerOuter(game, q, k); if (line) return line; }
+  const open = openOuter(save); if (open.length) { const f = calcineFollowQuest(save.guidance?.follow?.id), q = open.includes(f) ? f : open[0], line = openLine(save, q, k); if (line) return line; }
+  const lines = k === "wick" ? [...X.wick, ...(s.status === "done" ? [Y.wickAfter] : []), ...(m.status === "done" ? [Z.wickAfter] : []), ...(py.status === "done" ? [U.wickAfter] : [])] : X[k], n = c.talk[k] % lines.length; c.talk[k]++; return lines[n];
 }
 
 // The moulds: the warden's is taken once the Keeper is down (then carried to Dorcas); the empty one is the seam, looked at any time
@@ -225,7 +279,7 @@ function mouldAct(game, o, say) {
   if (o.who === "empty") { if (m.status !== "none" && !m.seam) { m.seam = true; journalOnce(save, "calcine:empty-mould", Z.empty, CALCINE.title); } return say(Z.empty); }
   if (o.state === "taken" || m.status === "done" || m.step === "home") return say(Z.takenAlready, false);
   if (m.status !== "open" || m.step !== "take") return say(Z.keeperFirst, false);
-  advanceMould(save, "home"); o.state = "taken"; o.actions = []; journalOnce(save, "calcine:warden-mould", Z.taken, CALCINE.title); follow(save, Q.quest);
+  advanceMould(save, "home"); o.state = "taken"; o.actions = []; journalOnce(save, "calcine:warden-mould", Z.taken, CALCINE.title); follow(save, Q.quest, CALCINE_FOLLOW("mould"));
   notice(game, Q.warden.toUpperCase(), Z.taken, "quest"); return say(Z.taken);
 }
 
@@ -251,6 +305,8 @@ export function calcineAct(game, o, action = null) {
   if (o.kind === "calcineFolk" && o.who === "wick" && o.id === "calcine:wick") return say(X.sluiceWick);
   if (o.kind === "calcineFolk") return say(folkTalk(game, o));
   if (o.kind === "calcineMould") return mouldAct(game, o, say);
+  if (o.kind === "calcineLens") return lensAct(game, o, say);
+  if (o.kind === "calcineLine") return say(U.record, false);
   if (o.kind === "calcineSlipSluice") { const sl = slipOf(save); if (o.state === "broken") return say(Y.sluiceDone, false); if (sl.status !== "open") return say(Y.sluiceIdle, false); return breakSluice(game, o); }
   return say("Nothing answers.", false);
 }
@@ -281,6 +337,7 @@ export function calcineCrossing(game, from) {
 export function calcineFoeDown(game, e) {
   if (e?.id === SLIP_IDS.levigator && game.area === "overworld") return levigatorDown(game);
   if (e?.id === STORE_IDS.keeper && game.area === "overworld") return keeperDown(game);
+  if (e?.id === PYLON_IDS.linesman && game.area === "overworld") return linesmanDown(game);
   if (e?.id !== CALCINE_IDS.wagon || game.area !== "overworld") return false;
   const save = game.save; if (!advanceTithe(save, "cages")) return false;
   journalOnce(save, "calcine:wagon", `${X.wagonDown} (${game.rx},${game.ry})`, CALCINE.title);
@@ -300,6 +357,7 @@ function levigatorDown(game) {
 // (a step of the Wayfarer's own onto a mere: the Slip Drag stops at the brink, monster-pack.ts slipDrag; a mere is a death, as deep water is); in the Saggars, a patrol's notice and the hearth.
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
+  if (game.map?.signalPylons) return pylonsTick(game);
   if (game.map?.slipPits) { const p = game.player; if (p.hp > 0 && !(now < (game.jumpUntil || 0)) && game.hazardFoot(game.map, W, p.x, p.y) === "slipMere") { p.hp = 0; game.message = Y.death; } return; }
   const t = game.save.calcine.quests.tithe, saggars = !!game.map?.saggars;
   if (!saggars && t.step !== "road") return;

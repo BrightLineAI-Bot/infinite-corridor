@@ -107,12 +107,14 @@ test('the offer: Dorcas or Wick gives the lead once the Tithe Road is done; the 
     const { g, s } = offered('CAL-4', who), c = s.calcine;
     assert.equal(c.quests.slip.status, 'open'); assert.equal(c.quests.slip.by, who); assert.match(g.message, who === 'dorcas' ? /white slip/ : /Slip Pits/);
     assert.ok(s.narrative.journal.some((j) => j.recordId === 'calcine:slip' && j.text.includes(SLIP_PITS.text.begun)), 'the Journal takes it up');
-    assert.deepEqual(s.guidance.follow, { kind: 'quest', id: 'calcine', name: SLIP_PITS.names.quest });
+    assert.deepEqual(s.guidance.follow, { kind: 'quest', id: 'calcine:slip', name: SLIP_PITS.names.quest }); // any order (Tim 2026-12-11): each outer quest its own compass choice
     const inSag = calcineTarget(s, { rx: g.rx, ry: g.ry }); assert.equal(inSag.name, SLIP_PITS.names.outlet); assert.ok(Number.isFinite(inSag.x), 'from the Saggars: the way out');
     const out = calcineTarget(s, { rx: c.sluice.rx, ry: c.sluice.ry }); assert.deepEqual([out.rx, out.ry], [c.pits.rx, c.pits.ry]);
     assert.equal(compassFollowTarget(s, s.guidance.follow, { here: { rx: c.sluice.rx, ry: c.sluice.ry } })?.rx, c.pits.rx);
     assert.equal(calcineLead(s).title, SLIP_PITS.names.quest); assert.match(calcineKey(s), /open:pits/);
-    const again = calcineAct(g, obj(g, who === 'dorcas' ? 'calcine:dorcas' : 'calcine:saggars-wick'), 'talk').message; assert.equal(again, who === 'dorcas' ? SLIP_PITS.text.dorcasOpen : SLIP_PITS.text.wickOpen);
+    const again = calcineAct(g, obj(g, who === 'dorcas' ? 'calcine:dorcas' : 'calcine:saggars-wick'), 'talk').message; assert.equal(again, who === 'dorcas' ? PATTERN_STORE.text.offerDorcas : PATTERN_STORE.text.offerWick, 'any order (Tim 2026-12-11): the next talk offers the next quest');
+    s.guidance.follow = { kind: 'quest', id: 'calcine:slip' }; calcineAct(g, obj(g, 'calcine:dorcas'), 'talk'); s.guidance.follow = { kind: 'quest', id: 'calcine:slip' };
+    const open = calcineAct(g, obj(g, who === 'dorcas' ? 'calcine:dorcas' : 'calcine:saggars-wick'), 'talk').message; assert.equal(open, who === 'dorcas' ? SLIP_PITS.text.dorcasOpen : SLIP_PITS.text.wickOpen, 'then the followed quest\'s word');
   }
   const { g, s } = game('CAL-4'); beginCalcine(s, 'wander'); for (const st of ['cages', 'sluice', 'sneak']) advanceTithe(s, st); goTo(g, s.calcine.saggars.rx, s.calcine.saggars.ry);
   calcineAct(g, obj(g, 'calcine:dorcas'), 'talk'); assert.equal(s.calcine.quests.slip.status, 'none', 'not offered mid-sneak');

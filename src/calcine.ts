@@ -24,6 +24,7 @@ import { hashSeed } from "./random.ts";
 import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, wallSides } from "./machine-homeworld.ts";
 import { SLIP_PITS, SLIP_STEPS, SLIP_SLUICE_IDS, SLIP_PITS_LAYOUT } from "./calcine-slip.ts";
 import { PATTERN_STORE, STORE_STEPS, PATTERN_STORE_LAYOUT } from "./calcine-store.ts";
+import { SIGNAL_PYLONS, PYLON_STEPS, PYLON_LENS_IDS, SIGNAL_PYLONS_LAYOUT, pylonPlan } from "./calcine-pylons.ts";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -38,6 +39,14 @@ export const CALCINE = {
   cages: [{ id: "calcine:cage:wick", who: "wick" }, { id: "calcine:cage:0", who: "beast" }, { id: "calcine:cage:1", who: "beast" }],
   sneak: { hearth: 2.6, patrol: "lamplighter" }, // reach within `hearth` tiles of the hearth; the patrols' kind (a lamp cone, ADV.lamp)
   rest: { hp: 1, stamina: 1 }, // the hearth restores these shares
+  // The outer quests after the Tithe Road (Tim, 2026-12-11: taken in any order, several open at once): Dorcas and Wick offer the next
+  // one not yet taken, one a talk, in this order.
+  outer: ["slip", "mould", "pylons"],
+  // The Likeness (the Pattern Store's reward; Tim, 2026-12-11: "shows as a mask on the Wayfarer and lowers Sinter patrol awareness
+  // once the city exists"): a story skin worn from the Wardrobe's Armour row (cosmetics.ts COSMETIC_GIFTS, `skin`). `zone` and `cone`:
+  // the shares a patrol's near circle and forward cone keep while it is worn (docs/machine-homeworld-story.md's first draft). Read by
+  // likenessAwareness only; nothing reads that yet (Sinter's patrols are phase 2's).
+  likeness: { skin: "likeness:armour", zone: .6, cone: .6 },
   text: {
     wander: "Far off along a road of fired ruts, a white cart crawls toward the city on wheels taller than a man. Something in one of its cages is shouting.",
     queen: "The Machine Queen falls, but the plates of her crest crack away and drift off, all one way, like leaves on a current. Far out, something is calling them home. Your compass knows the way to the Calcine.",
@@ -120,21 +129,53 @@ export function ensureCalcine(save) {
   // The three ways into Sinter's living districts (docs/machine-homeworld-story.md): recorded as they are won; they open nothing yet.
   const ways = c.ways && typeof c.ways === "object" && !Array.isArray(c.ways) ? c.ways : (c.ways = {});
   ways.gate = ways.gate === true; ways.culvert = ways.culvert === true || sl.status === "done"; ways.roofs = ways.roofs === true;
-  // Quest 3, the Pattern Store (calcine-store.ts): offered only after the Slip Pits; its store pinned when offered (`store`,
-  // `storeLayout`). Its reward, the Likeness (`likeness`), is Dorcas's to fire once the warden's mould reaches her.
+  // Quest 3, the Pattern Store (calcine-store.ts): offered once the Tithe Road is done (any order since slice 4; r1231 offered it after
+  // the Slip Pits, and a store pinned then stays); its store pinned when offered (`store`, `storeLayout`). Its reward, the Likeness
+  // (`likeness`), is Dorcas's to fire once the warden's mould reaches her: a story skin, owned from then (ensured here for a journey
+  // that fired it before the skin existed; the Wardrobe's normalising keeps it).
   const mo = qs.mould && typeof qs.mould === "object" && !Array.isArray(qs.mould) ? qs.mould : (qs.mould = {});
-  c.store = sl.status === "done" ? cell(c.store) : null;
+  c.store = t.status === "done" ? cell(c.store) : null;
   mo.status = c.store ? (["open", "done"].includes(mo.status) ? mo.status : "open") : "none";
   c.storeLayout = c.store ? (Number.isInteger(c.storeLayout) && c.storeLayout >= 1 ? c.storeLayout : PATTERN_STORE.layout) : null;
   mo.step = mo.status === "done" ? "done" : mo.status === "open" ? (STORE_STEPS.includes(mo.step) && mo.step !== "done" ? mo.step : "store") : null;
   mo.by = mo.status !== "none" && ["dorcas", "wick"].includes(mo.by) ? mo.by : mo.status !== "none" ? "dorcas" : null;
   mo.seam = mo.status !== "none" && mo.seam === true;
   c.likeness = c.likeness === true || mo.status === "done";
+  if (c.likeness) ownLikeness(save);
+  // Quest 4, the Signal Pylons (calcine-pylons.ts): offered once the Tithe Road is done; its yard pinned when offered (`pylons`,
+  // `pylonsLayout`). `lenses`: the lenses turned; `linesman`: "none" (not yet on its crown), "up" (laid there: it comes back as the
+  // snapshot kept it, wherever the Wayfarer stands) or "down". Done records the roofs.
+  const py = qs.pylons && typeof qs.pylons === "object" && !Array.isArray(qs.pylons) ? qs.pylons : (qs.pylons = {});
+  c.pylons = t.status === "done" ? cell(c.pylons) : null;
+  py.status = c.pylons ? (["open", "done"].includes(py.status) ? py.status : "open") : "none";
+  c.pylonsLayout = c.pylons ? (Number.isInteger(c.pylonsLayout) && c.pylonsLayout >= 1 ? c.pylonsLayout : SIGNAL_PYLONS.layout) : null;
+  py.step = py.status === "done" ? "done" : py.status === "open" ? (PYLON_STEPS.includes(py.step) && py.step !== "done" ? py.step : "pylons") : null;
+  py.by = py.status !== "none" && ["dorcas", "wick"].includes(py.by) ? py.by : py.status !== "none" ? "dorcas" : null;
+  const lens = new Set(PYLON_LENS_IDS); py.lenses = py.status === "done" ? [...PYLON_LENS_IDS] : py.status === "open" && Array.isArray(py.lenses) ? [...new Set(py.lenses.filter((id) => lens.has(id)))] : [];
+  py.linesman = py.status === "done" ? "down" : py.status === "open" && ["up", "down"].includes(py.linesman) ? py.linesman : "none";
+  if (py.lenses.includes(PYLON_LENS_IDS[2]) && py.linesman !== "down") py.lenses = py.lenses.filter((id) => id !== PYLON_LENS_IDS[2]); // the tall lens turns only past the Linesman
+  py.told = py.status === "done" && py.told === true;
+  ways.roofs = ways.roofs || py.status === "done";
   return c;
 }
 export const titheOf = (save) => ensureCalcine(save)?.quests?.tithe || null;
 export const slipOf = (save) => ensureCalcine(save)?.quests?.slip || null;
 export const mouldOf = (save) => ensureCalcine(save)?.quests?.mould || null;
+export const pylonsOf = (save) => ensureCalcine(save)?.quests?.pylons || null;
+// The Likeness as a story skin (cosmetics.ts COSMETIC_GIFTS 'likeness:armour'): owned from the firing on. Written straight into the
+// Wardrobe's record (made as cosmetics.ts makes it: owned, worn, caches; ensureCosmetics normalises it after), so this module stays
+// free of the cosmetics module. Never worn here: only the firing puts it on (calcine-run.ts fireLikeness).
+function ownLikeness(save) {
+  const id = CALCINE.likeness.skin, w = save.wayfarer && typeof save.wayfarer === "object" && !Array.isArray(save.wayfarer) ? save.wayfarer : (save.wayfarer = {});
+  const c = w.cosmetics && typeof w.cosmetics === "object" && !Array.isArray(w.cosmetics) ? w.cosmetics : (w.cosmetics = { owned: [], worn: {}, caches: {} });
+  if (!Array.isArray(c.owned)) c.owned = []; if (!c.worn || typeof c.worn !== "object") c.worn = {}; if (!c.caches || typeof c.caches !== "object") c.caches = {};
+  if (!c.owned.includes(id)) c.owned.push(id);
+}
+// Whether the Likeness is worn now (the Wardrobe's Armour row), and the shares a patrol's zones keep for it (1, 1 when not worn).
+// The hook Sinter's patrols will read (phase 2); nothing reads it yet.
+export const likenessWorn = (save) => save?.wayfarer?.cosmetics?.worn?.armour === CALCINE.likeness.skin && save?.calcine?.likeness === true;
+const NO_SHRINK = Object.freeze({ zone: 1, cone: 1 }), SHRINK = Object.freeze({ zone: CALCINE.likeness.zone, cone: CALCINE.likeness.cone });
+export const likenessAwareness = (save) => likenessWorn(save) ? SHRINK : NO_SHRINK;
 export const calcineBegun = (save) => save?.calcine?.begun === true;
 
 // ---------------------------------------------------------------- where it lies (pure; chosen once, then pinned)
@@ -174,7 +215,7 @@ export function advanceTithe(save, step) {
 }
 export const titheStep = (save) => (save?.calcine?.begun && save.calcine.quests?.tithe?.step) || null;
 // What the compass and the Journal key on (main.ts): every step and pinned spot of the chain's open quests.
-export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}` : ""; };
+export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${save?.guidance?.follow?.id || ""}` : ""; };
 
 // ---------------------------------------------------------------- Quest 2, the Slip Pits: where, and its state (pure on the save)
 // The quarry's section: on the outer ring `SLIP_PITS.site.min`..`max` from the centre (within the chain's `keep`), clear of the Seam
@@ -185,11 +226,13 @@ function chooseOuter(seed, bearing, S, key, { seen = () => false, avoid = () => 
   const all = around(seed, CALCINE.site.keep, (x, y) => { const d = homeworldDistance(seed, x + .5, y + .5); return d >= S.min && d <= S.max && homeworldZone(seed, x, y) === "reach" && !wallSides(seed, x, y) && !avoid(x, y) && !taken.some((p) => isSection(p, x, y)); }).sort(order(seed, a, key));
   return all.find((p) => !seen(p.rx, p.ry)) || all[0] || null;
 }
+// Every place of the chain pinned so far (a new place is never one of them).
+const takenPlaces = (c) => [c.site, c.sluice, c.saggars, c.pits, c.store, c.pylons].filter(Boolean);
 export function chooseSlipPits(seed, bearing, opts = {}) { return chooseOuter(seed, bearing, SLIP_PITS.site, "calcine:pits", opts); }
 // Offered (once, by Dorcas or Wick, after the Tithe Road). Returns true when this call offered it.
 export function offerSlipPits(save, by, opts = {}) {
   const c = ensureCalcine(save); if (!c?.begun || c.quests.tithe.status !== "done" || c.quests.slip.status !== "none") return false;
-  const p = chooseSlipPits(save.seed, c.bearing, { ...opts, taken: [c.site, c.sluice, c.saggars] }); if (!p) return false;
+  const p = chooseSlipPits(save.seed, c.bearing, { ...opts, taken: takenPlaces(c) }); if (!p) return false;
   Object.assign(c, { pits: p, pitsLayout: SLIP_PITS.layout });
   Object.assign(c.quests.slip, { status: "open", step: "pits", by: by === "wick" ? "wick" : "dorcas", sluices: [], told: false });
   return true;
@@ -208,8 +251,8 @@ export const slipFouled = (save) => save?.calcine?.quests?.slip?.status === "don
 export function choosePatternStore(seed, bearing, opts = {}) { return chooseOuter(seed, bearing, PATTERN_STORE.site, "calcine:store", opts); }
 // Offered (once, by Dorcas or Wick, once the Slip Pits are done). Returns true when this call offered it.
 export function offerPatternStore(save, by, opts = {}) {
-  const c = ensureCalcine(save); if (!c?.begun || c.quests.slip.status !== "done" || c.quests.mould.status !== "none") return false;
-  const p = choosePatternStore(save.seed, c.bearing, { ...opts, taken: [c.site, c.sluice, c.saggars, c.pits] }); if (!p) return false;
+  const c = ensureCalcine(save); if (!c?.begun || c.quests.tithe.status !== "done" || c.quests.mould.status !== "none") return false;
+  const p = choosePatternStore(save.seed, c.bearing, { ...opts, taken: takenPlaces(c) }); if (!p) return false;
   Object.assign(c, { store: p, storeLayout: PATTERN_STORE.layout });
   Object.assign(c.quests.mould, { status: "open", step: "store", by: by === "wick" ? "wick" : "dorcas", seam: false });
   return true;
@@ -221,6 +264,31 @@ export function advanceMould(save, step) {
   m.step = step; if (step === "done") { m.status = "done"; save.calcine.likeness = true; }
   return true;
 }
+// ---------------------------------------------------------------- Quest 4, the Signal Pylons (pure on the save)
+// The yard's section: as the quarry's, on its own turn of the bearing, never one of the chain's other places.
+export function chooseSignalPylons(seed, bearing, opts = {}) { return chooseOuter(seed, bearing, SIGNAL_PYLONS.site, "calcine:pylons", opts); }
+// Offered (once, by Dorcas or Wick, once the Tithe Road is done). Returns true when this call offered it.
+export function offerSignalPylons(save, by, opts = {}) {
+  const c = ensureCalcine(save); if (!c?.begun || c.quests.tithe.status !== "done" || c.quests.pylons.status !== "none") return false;
+  const p = chooseSignalPylons(save.seed, c.bearing, { ...opts, taken: takenPlaces(c) }); if (!p) return false;
+  Object.assign(c, { pylons: p, pylonsLayout: SIGNAL_PYLONS.layout });
+  Object.assign(c.quests.pylons, { status: "open", step: "pylons", by: by === "wick" ? "wick" : "dorcas", lenses: [], linesman: "none", told: false });
+  return true;
+}
+// Move the Signal Pylons on to `step` (never back). Done turns every lens and records the roofs. Returns true when it moved.
+export function advancePylons(save, step) {
+  const p = pylonsOf(save); if (!p || p.status !== "open") return false;
+  const from = PYLON_STEPS.indexOf(p.step), to = PYLON_STEPS.indexOf(step); if (to <= from) return false;
+  p.step = step; if (step === "done") { p.status = "done"; p.lenses = [...PYLON_LENS_IDS]; p.linesman = "down"; save.calcine.ways.roofs = true; }
+  return true;
+}
+// A spot of the yard ("lens:<i>", "keeper", "arrive:<i>") in its section's tiles.
+export function pylonsSpot(save, name) {
+  const c = save?.calcine, L = SIGNAL_PYLONS_LAYOUT[c?.pylonsLayout || SIGNAL_PYLONS.layout] || SIGNAL_PYLONS_LAYOUT[1]; if (!c?.pylons) return null;
+  const m = /^(lens|arrive):(\d)$/.exec(name || ""); if (m && L.pylons[+m[2]]) { const pl = pylonPlan(L.pylons[+m[2]]); return { ...pl[m[1]] }; }
+  if (name === "keeper") return { ...pylonPlan(L.pylons[2]).keeper };
+  return null;
+}
 // A spot of the store ("keeper", "warden", "empty") in its section's tiles.
 export function patternStoreSpot(save, name) { const c = save?.calcine, L = PATTERN_STORE_LAYOUT[c?.storeLayout || PATTERN_STORE.layout] || PATTERN_STORE_LAYOUT[1]; return c?.store && L[name] && Number.isFinite(L[name].x) ? { ...L[name] } : null; }
 // A spot of the quarry ("berth", or "sluice:<i>") in its section's tiles.
@@ -231,34 +299,78 @@ export function slipPitsSpot(save, name) {
 export const isSection = (p, rx, ry) => !!p && p.rx === rx && p.ry === ry;
 
 // ---------------------------------------------------------------- the compass and the Journal's Leads
-// The place the Tithe Road points at now (navigationTargets' guidance shape), or null. In the Saggars the hearth; else, while the
-// sneak is under way or done, the sluice (the way in); before that the wagon's section. `here`: { rx, ry } of the Wayfarer.
-export function calcineTarget(save, here = null) {
-  const c = save?.calcine; if (!c?.begun) return null; const t = c.quests?.tithe, step = t?.step, N = CALCINE.names;
-  const at = (p, name, s = null) => p ? { area: "overworld", rx: p.rx, ry: p.ry, ...(s ? { x: s.x, y: s.y } : {}), kind: "guidance", name } : null;
-  const slip = c.quests?.slip; if (slip?.status === "open" && c.pits) { // the Slip Pits: from the Saggars, the way out; else the quarry's berth
-    if (here && isSection(c.saggars, here.rx, here.ry)) return at(c.saggars, SLIP_PITS.names.outlet, saggarsSpot(save, "outlet"));
-    return at(c.pits, slip.step === "pits" ? SLIP_PITS.names.quest : SLIP_PITS.names.levigator, slipPitsSpot(save, "berth")); }
-  const mould = c.quests?.mould; if (mould?.status === "open" && c.store) { const M = PATTERN_STORE.names, inSag = here && isSection(c.saggars, here.rx, here.ry);
-    if (mould.step === "home") return inSag ? at(c.saggars, M.dorcas, saggarsSpot(save, "dorcas")) : at(c.sluice, M.sluice, t?.mouth); // the mould to Dorcas: in by the sluice
+// Since slice 4 (Tim, 2026-12-11) the outer quests are taken in any order and several may be open. Each open one has its own Lead
+// and its own compass choice (follow id `calcine:<quest>`: CALCINE.outer); the chain's own choice (`calcine`, every journey before
+// slice 4 followed this) points at the Tithe Road while it is open, then at the open outer quest nearest the Wayfarer (one whose
+// next step is at the Saggars first, when standing in them), then the way back in to the Saggars when none is open.
+export const CALCINE_FOLLOW = (q) => q ? `calcine:${q}` : "calcine";
+export const calcineFollowQuest = (id) => { const m = /^calcine:(slip|mould|pylons)$/.exec(String(id || "")); return m ? m[1] : null; };
+const at = (p, name, s = null) => p ? { area: "overworld", rx: p.rx, ry: p.ry, ...(s ? { x: s.x, y: s.y } : {}), kind: "guidance", name } : null;
+const inSaggars = (c, here) => !!here && isSection(c.saggars, here.rx, here.ry);
+// Where one open outer quest points now (navigationTargets' guidance shape), or null when that quest is not open.
+function outerTarget(save, q, here) {
+  const c = save.calcine, t = c.quests.tithe, inSag = inSaggars(c, here);
+  if (q === "slip") { const s = c.quests.slip; if (s?.status !== "open" || !c.pits) return null; // from the Saggars, the way out; else the quarry's berth
+    if (inSag) return at(c.saggars, SLIP_PITS.names.outlet, saggarsSpot(save, "outlet"));
+    return at(c.pits, s.step === "pits" ? SLIP_PITS.names.quest : SLIP_PITS.names.levigator, slipPitsSpot(save, "berth")); }
+  if (q === "mould") { const m = c.quests.mould; if (m?.status !== "open" || !c.store) return null; const M = PATTERN_STORE.names;
+    if (m.step === "home") return inSag ? at(c.saggars, M.dorcas, saggarsSpot(save, "dorcas")) : at(c.sluice, M.sluice, t?.mouth); // the mould to Dorcas: in by the sluice
     if (inSag) return at(c.saggars, M.outlet, saggarsSpot(save, "outlet"));
-    return at(c.store, mould.step === "take" ? M.warden : mould.step === "keeper" ? M.keeper : M.quest, patternStoreSpot(save, mould.step === "take" ? "warden" : "keeper")); }
-  if (step === "road" || step === "cages") return at(c.site, step === "road" ? N.wagon : N.wickCage, t.wagon);
-  if (step === "sluice") return at(c.sluice, N.sluice, t.mouth);
-  if ((step === "sneak" || step === "done") && here && isSection(c.saggars, here.rx, here.ry)) return at(c.saggars, N.hearth, saggarsSpot(save, "hearth"));
-  return at(c.sluice, step === "done" ? N.saggars : N.sluice, t.mouth);
+    return at(c.store, m.step === "take" ? M.warden : m.step === "keeper" ? M.keeper : M.quest, patternStoreSpot(save, m.step === "take" ? "warden" : "keeper")); }
+  if (q === "pylons") { const p = c.quests.pylons; if (p?.status !== "open" || !c.pylons) return null; const N = SIGNAL_PYLONS.names;
+    if (inSag) return at(c.saggars, N.outlet, saggarsSpot(save, "outlet"));
+    if (p.step === "pylons") return at(c.pylons, N.quest, pylonsSpot(save, "lens:2"));
+    const i = [0, 1, 2].find((k) => !p.lenses.includes(PYLON_LENS_IDS[k])) ?? 2; // the next lens not yet turned, in order
+    return at(c.pylons, i === 2 && p.linesman === "up" ? N.linesman : N.lenses[i], pylonsSpot(save, `lens:${i}`)); }
+  return null;
 }
-export function calcineLead(save) {
-  const c = save?.calcine; if (!c?.begun) return null; const t = c.quests?.tithe, N = CALCINE.names, target = calcineTarget(save);
-  const slip = c.quests?.slip; if (slip?.status === "open") { const P = SLIP_PITS.names;
-    const detail = { pits: "Slip out by the sluice and find the Slip Pits on the reach. Foul the white slip Sinter is cast from.", levigator: "The Levigator stirs the meres. Break its four sluices and stop it; never step on the white slip." }[slip.step] || "";
-    return { title: P.quest, detail, at: target, follow: { kind: "quest", id: "calcine", name: P.quest } }; }
-  const mould = c.quests?.mould; if (mould?.status === "open") { const M = PATTERN_STORE.names;
-    const detail = { store: "Slip out by the sluice and find the Pattern Store on the reach. Take a warden's mould for Dorcas.", keeper: "The Mould-Keeper walks the store's middle aisle, pressing copies of you from wet clay. Bring it down; the copies crumble at a touch.", take: "The Keeper is down. Take the warden's mould from its peg.", home: "Take the warden's mould back to Dorcas at the Saggars, in by the slag sluice." }[mould.step] || "";
-    return { title: M.quest, detail, at: target, follow: { kind: "quest", id: "calcine", name: M.quest } }; }
-  const detail = { road: "A white cart on the ruts is taking caged creatures to Sinter. Stop it: break the crane, then the cart.", cages: "The cart is down. Open the cages; one holds a runner.", sluice: "Follow Wick to the slag sluice at the foot of the Seam Wall.", sneak: "Slip in along the runner's path, past the lamps, to the hearth in the Saggars.", done: "The Saggars: Dorcas's hearth inside Sinter. The way in is the slag sluice." }[t?.step] || "";
-  return { title: t?.status === "done" ? "The Saggars" : N.quest, detail, at: target, follow: { kind: "quest", id: "calcine", name: t?.status === "done" ? "The Saggars" : N.quest } };
+// The open outer quests, in CALCINE.outer's order.
+export const openOuter = (save) => { const c = save?.calcine; return c?.begun ? CALCINE.outer.filter((q) => c.quests?.[q]?.status === "open") : []; };
+const homeStep = (save, q) => q === "mould" && save.calcine.quests.mould.step === "home";
+// The open outer quest the chain's own choice follows now (see above), or null.
+export function nearestOuter(save, here = null) {
+  const open = openOuter(save); if (!open.length) return null; const c = save.calcine;
+  if (inSaggars(c, here)) return open.find((q) => homeStep(save, q)) || open[0];
+  if (!here) return open[0];
+  let best = null, bd = Infinity; for (const q of open) { const g = outerTarget(save, q, here); if (!g) continue; const d = Math.hypot(g.rx - here.rx, g.ry - here.ry); if (d < bd - 1e-9) { best = q; bd = d; } }
+  return best;
 }
+// The place a compass choice points at now, or null. `which`: the follow id (`calcine` or `calcine:<quest>`; a followed quest that
+// is no longer open falls back to the chain's own choice). `here`: { rx, ry } of the Wayfarer.
+export function calcineTarget(save, here = null, which = "calcine") {
+  const c = save?.calcine; if (!c?.begun) return null; const t = c.quests?.tithe, step = t?.step, N = CALCINE.names;
+  const q = calcineFollowQuest(which); if (q) { const g = outerTarget(save, q, here); if (g) return g; }
+  if (t?.status !== "done") {
+    if (step === "road" || step === "cages") return at(c.site, step === "road" ? N.wagon : N.wickCage, t.wagon);
+    if (step === "sluice") return at(c.sluice, N.sluice, t.mouth);
+    if (step === "sneak" && inSaggars(c, here)) return at(c.saggars, N.hearth, saggarsSpot(save, "hearth"));
+    return at(c.sluice, N.sluice, t.mouth);
+  }
+  const near = nearestOuter(save, here); if (near) return outerTarget(save, near, here);
+  if (inSaggars(c, here)) return at(c.saggars, N.hearth, saggarsSpot(save, "hearth"));
+  return at(c.sluice, N.saggars, t.mouth);
+}
+// One open outer quest's Lead: { title, detail, at, follow }.
+function outerLead(save, q, here) {
+  const c = save.calcine, target = outerTarget(save, q, here), lead = (title, detail) => ({ title, detail, at: target, follow: { kind: "quest", id: CALCINE_FOLLOW(q), name: title } });
+  if (q === "slip") { const s = c.quests.slip; return lead(SLIP_PITS.names.quest, { pits: "Slip out by the sluice and find the Slip Pits on the reach. Foul the white slip Sinter is cast from.", levigator: "The Levigator stirs the meres. Break its four sluices and stop it; never step on the white slip." }[s.step] || ""); }
+  if (q === "mould") { const m = c.quests.mould; return lead(PATTERN_STORE.names.quest, { store: "Slip out by the sluice and find the Pattern Store on the reach. Take a warden's mould for Dorcas.", keeper: "The Mould-Keeper walks the store's middle aisle, pressing copies of you from wet clay. Bring it down; the copies crumble at a touch.", take: "The Keeper is down. Take the warden's mould from its peg.", home: "Take the warden's mould back to Dorcas at the Saggars, in by the slag sluice." }[m.step] || ""); }
+  const p = c.quests.pylons, n = p.lenses.length;
+  return lead(SIGNAL_PYLONS.names.quest, p.step === "pylons" ? "Slip out by the sluice and find the three lamp-pylons on the reach. Turn their lenses away from the city."
+    : p.linesman === "up" ? "The Linesman holds the tall pylon's crown. Bring it down, then turn the last lens. Mind the edge."
+    : `Climb the pylons a rung at a time and turn each lens on its crown: ${n} of 3 turned. The tall one is kept.`);
+}
+// Every Lead the chain has now (main.ts's Journal): the Tithe Road while it is open; then one for each open outer quest, or the way back
+// in to the Saggars when none is open.
+export function calcineLeads(save, here = null) {
+  const c = save?.calcine; if (!c?.begun) return []; const t = c.quests?.tithe, N = CALCINE.names;
+  if (t?.status !== "done") { const detail = { road: "A white cart on the ruts is taking caged creatures to Sinter. Stop it: break the crane, then the cart.", cages: "The cart is down. Open the cages; one holds a runner.", sluice: "Follow Wick to the slag sluice at the foot of the Seam Wall.", sneak: "Slip in along the runner's path, past the lamps, to the hearth in the Saggars." }[t?.step] || "";
+    return [{ title: N.quest, detail, at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: N.quest } }]; }
+  const open = openOuter(save); if (open.length) return open.map((q) => outerLead(save, q, here));
+  return [{ title: "The Saggars", detail: "The Saggars: Dorcas's hearth inside Sinter. The way in is the slag sluice. Dorcas and Wick may have more to ask.", at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: "The Saggars" } }];
+}
+// The chain's first Lead (as before slice 4: one entry).
+export function calcineLead(save, here = null) { return calcineLeads(save, here)[0] || null; }
 
 // ---------------------------------------------------------------- the Saggars' ground (layout 1)
 // A walled pocket inside Sinter's bounds: the cooling vaults' wall round every side (`sutureWall`, two tiles deep, so no crossing),

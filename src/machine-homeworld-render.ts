@@ -72,6 +72,12 @@ export const HOMEWORLD_PAINT = {
     if (r() < .35) { c.fillStyle = L.sinew + "99"; c.beginPath(); c.arc(s * (.2 + r() * .6), s * (.2 + r() * .6), s * .04, 0, TAU); c.fill(); } },
   saggarStack: (c, s, r) => HOMEWORLD_PAINT.clinkerYard(c, s, r),
   mouldRack: (c, s, r) => HOMEWORLD_PAINT.porcelainCourt(c, s, r), // the Pattern Store (calcine-store.ts): the court under a rack
+  // the Signal Pylons (calcine-pylons.ts): a rung of lattice decking (grey iron in a grid over the drop, a red bolt at a corner); a
+  // pylon's crown, plated in silver round its lens, a red seam ringing it
+  silverRung: (c, s, r) => { c.fillStyle = L.blackLit; c.fillRect(0, 0, s, s); c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, s * .06);
+    for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(s * k / 4, 0); c.lineTo(s * k / 4, s); c.moveTo(0, s * k / 4); c.lineTo(s, s * k / 4); c.stroke(); }
+    c.strokeStyle = L.silver; c.lineWidth = Math.max(1, s * .08); c.strokeRect(s * .04, s * .04, s * .92, s * .92); if (r() < .4) { c.fillStyle = L.sinewLit; c.beginPath(); c.arc(s * .12, s * .12, s * .04, 0, TAU); c.fill(); } },
+  silverCrown: (c, s, r) => { HOMEWORLD_PAINT.silverPlate(c, s, r); c.fillStyle = L.sinew + "bb"; c.fillRect(0, s * .92, s, s * .05); },
   // the Slip Pits (calcine-slip.ts): raw quarry clay, pale and dull, scored by the spades; a mere of white slip, smooth as milk, a
   // slow ring on it and a skin of sheen (no seam, no panel: nothing made, nothing to stand on)
   slipClay: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#d3c9bb"], [1, "#b4a795"]]); c.fillRect(0, 0, s, s);
