@@ -106,6 +106,58 @@ export function drawLinesman(c, q) {
     else if (raise && !quiet) { c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(hx - u * .4, hy + u * .2 * Math.sin(t * 6), hx - u * .8, hy - u * .1); c.stroke(); } }
   c.lineCap = "butt"; c.restore();
 }
+// ---------------------------------------------------------------- the Finisher and its half-made thralls (calcine-seconds.ts)
+// The Finisher: a glazer in a long apron stiff with old glaze, a broad brush in one hand (wet white at the tip) and a paddle in the
+// other, a smooth head with a red seam. In a windup the brush is raised, dripping.
+export function drawFinisher(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, sway = quiet ? 0 : Math.sin(t * 2) * u * .025, raise = state === "windup" ? 1 : state === "attack" ? .25 : 0;
+  c.save(); c.translate(k, b); c.scale(flip, 1); shadow(c, 0, 0, u * .55, u * .16);
+  c.fillStyle = L.plateDeep; rr(c, -u * .32, -u * 1.42 + sway, u * .64, u * 1.42, u * .18); c.fill();
+  c.fillStyle = "#dcd6cc"; c.beginPath(); c.moveTo(-u * .3, -u * 1.05 + sway); c.lineTo(u * .3, -u * 1.05 + sway); c.lineTo(u * .38, 0); c.lineTo(-u * .38, 0); c.closePath(); c.fill(); // the apron, glaze-stiff
+  c.strokeStyle = "#ffffff88"; c.lineWidth = Math.max(1, u * .03); c.beginPath(); c.moveTo(-u * .18, -u * .9 + sway); c.lineTo(-u * .22, -u * .2); c.moveTo(u * .08, -u * .96 + sway); c.lineTo(u * .14, -u * .3); c.stroke(); // old glaze runs
+  c.fillStyle = L.plate; c.beginPath(); c.ellipse(0, -u * 1.66 + sway, u * .18, u * .24, 0, 0, TAU); c.fill();
+  c.strokeStyle = L.seam; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(0, -u * 1.9 + sway); c.lineTo(0, -u * 1.44 + sway); c.stroke();
+  c.lineCap = "round";
+  const bx = u * (.46 + raise * .06), by = -u * (1.0 + raise * .7) + sway; // the brush hand (the near side)
+  c.strokeStyle = L.plate; c.lineWidth = u * .09; c.beginPath(); c.moveTo(u * .3, -u * 1.3 + sway); c.lineTo(bx, by); c.stroke();
+  c.strokeStyle = C.clayDark; c.lineWidth = u * .05; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + u * .22, by - u * .3); c.stroke();
+  c.fillStyle = "#fbfaf7"; c.beginPath(); c.ellipse(bx + u * .26, by - u * .36, u * .07, u * .1, .6, 0, TAU); c.fill();
+  if (raise && !quiet) { c.fillStyle = "#fbfaf7"; c.beginPath(); c.ellipse(bx + u * .26, by - u * .2 + (t * 2 % 1) * u * .3, u * .025, u * .04, 0, 0, TAU); c.fill(); }
+  c.strokeStyle = L.plate; c.lineWidth = u * .09; c.beginPath(); c.moveTo(-u * .3, -u * 1.3 + sway); c.lineTo(-u * .5, -u * .7 + sway); c.stroke(); // the paddle hand
+  c.fillStyle = L.silverDark; rr(c, -u * .62, -u * .74 + sway, u * .2, u * .5, u * .06); c.fill();
+  c.lineCap = "butt"; c.restore();
+}
+// A half-made thrall: a person's shape roughed in fired clay, biscuit-grey and dull, no face; glazed, white and glossy with a red
+// seam, standing straighter.
+export function drawHalfThrall(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, glazed = !!e?.glazed, lurch = quiet || glazed ? 0 : Math.sin(t * 2.8) * u * .03, lean = state === "windup" ? -.12 : state === "attack" ? .18 : glazed ? 0 : .06;
+  c.save(); c.translate(k, b); c.scale(flip, 1); shadow(c, 0, 0, u * .32, u * .1); c.rotate(lean);
+  c.fillStyle = glazed ? "#f4f1ea" : "#b9ab95"; rr(c, -u * .2, -u * 1.0 + lurch, u * .4, u * .78, u * .1); c.fill(); // the body
+  c.fillStyle = glazed ? "#dcd6cc" : "#a8987f"; c.fillRect(-u * .16, -u * .24, u * .12, u * .24); c.fillRect(u * .04, -u * .24, u * .12, u * .24); // legs
+  c.fillStyle = glazed ? "#fbfaf7" : "#c9bba6"; c.beginPath(); c.ellipse(0, -u * 1.16 + lurch, u * .15, u * .18, 0, 0, TAU); c.fill(); // the head
+  if (glazed) { c.fillStyle = "#ffffffaa"; c.beginPath(); c.ellipse(-u * .05, -u * 1.22, u * .05, u * .07, -.3, 0, TAU); c.fill(); c.strokeStyle = L.seam; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(0, -u * 1.32); c.lineTo(0, -u * .3); c.stroke(); }
+  else { c.strokeStyle = "#8a7a64"; c.lineWidth = Math.max(1, u * .02); c.beginPath(); c.moveTo(-u * .12, -u * .8 + lurch); c.lineTo(-u * .04, -u * .6 + lurch); c.lineTo(-u * .1, -u * .42 + lurch); c.stroke(); } // a firing crack
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the Tollwarden (calcine-tollhouse.ts)
+// Broad as a door: porcelain over dark iron, a tower shield as tall as itself on the near side (raised in a windup), portcullis chain
+// wound round the free arm, a squat head with one slit.
+export function drawTollwarden(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, sway = quiet ? 0 : Math.sin(t * 1.4) * u * .02, raise = state === "windup" ? 1 : state === "attack" ? .4 : 0;
+  c.save(); c.translate(k, b); c.scale(flip, 1); shadow(c, 0, 0, u * .7, u * .2);
+  c.fillStyle = L.blackLit; c.fillRect(-u * .32, -u * .5, u * .22, u * .5); c.fillRect(u * .1, -u * .5, u * .22, u * .5); // legs
+  c.fillStyle = L.plateDeep; rr(c, -u * .46, -u * 1.5 + sway, u * .92, u * 1.06, u * .16); c.fill();
+  c.fillStyle = L.plate; rr(c, -u * .42, -u * 1.54 + sway, u * .84, u * .9, u * .16); c.fill();
+  c.fillStyle = L.plate; rr(c, -u * .18, -u * 1.86 + sway, u * .36, u * .3, u * .08); c.fill(); // the squat head
+  c.fillStyle = L.black; c.fillRect(-u * .12, -u * 1.74 + sway, u * .24, u * .04); c.fillStyle = L.sinewLit; c.fillRect(-u * .03, -u * 1.74 + sway, u * .06, u * .04);
+  c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, u * .05); for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(-u * .5, -u * 1.2 + i * u * .14 + sway, u * .08, u * .05, 0, 0, TAU); c.stroke(); } // the chain round its free arm
+  const sy = -u * (1.6 + raise * .2) + sway, sx = u * (.32 + raise * .12); // the tower shield
+  c.fillStyle = L.silverDark; rr(c, sx, sy, u * .34, u * 1.55, u * .08); c.fill();
+  c.fillStyle = L.plate; rr(c, sx + u * .04, sy + u * .04, u * .26, u * 1.47, u * .06); c.fill();
+  c.strokeStyle = L.seam; c.lineWidth = Math.max(1, u * .03); c.beginPath(); c.moveTo(sx + u * .17, sy + u * .1); c.lineTo(sx + u * .17, sy + u * 1.45); c.moveTo(sx + u * .06, sy + u * .6); c.lineTo(sx + u * .28, sy + u * .6); c.stroke();
+  c.restore();
+}
 // A copy: wet grey clay in a traveller's shape, hood up, a lump at the throat for a clasp, no face; rough, lumpy at the edges.
 export function drawClayCopy(c, q) {
   const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, lurch = quiet ? 0 : Math.sin(t * 3.1) * u * .03, lean = state === "windup" ? -.15 : state === "attack" ? .2 : 0;
@@ -145,6 +197,9 @@ export function drawCalcineObject(c, o, s, now, quiet = false) {
   else if (o.kind === "calcineMould") mould(c, o, x, y, s);
   else if (o.kind === "calcineLens") lens(c, o, x, y - (o.lift || 0) * s, s, t);
   else if (o.kind === "calcineLine") line(c, o, x, y - (o.lift || 0) * s, s);
+  else if (o.kind === "calcineSecond") second(c, o, x, y, s, t);
+  else if (o.kind === "calcineTollPass") tollPass(c, o, x, y, s);
+  else if (o.kind === "calcineSignalFire") signalFireBasket(c, o, x, y - (o.lift || 0) * s, s, t);
   c.restore();
 }
 function cage(c, o, x, y, s, t) {
@@ -224,6 +279,32 @@ function line(c, o, x, y, s) {
   const a = o.toward || 0, dx = Math.cos(a), dy = Math.sin(a), y0 = y - s * .9, len = s * 9;
   c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, s * .04); c.globalAlpha = .9;
   c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(x + dx * len * .5, y0 + dy * len * .5 + s * .9, x + dx * len, y0 + dy * len - s * .4); c.stroke(); c.globalAlpha = 1;
+}
+// A second on its shelf's end: a small bundle in white cloth on a stand (a hand, a half face, a lamp showing at its fold); gone once taken.
+function second(c, o, x, y, s, t) {
+  shadow(c, x, y, s * .26, s * .08);
+  c.fillStyle = L.silverDark; c.fillRect(x - s * .03, y - s * .42, s * .06, s * .42); c.fillStyle = L.plateDeep; rr(c, x - s * .2, y - s * .46, s * .4, s * .06, s * .02); c.fill();
+  if (o.state === "taken") return;
+  c.fillStyle = "#f8f6f0"; c.beginPath(); c.ellipse(x, y - s * .58, s * .18, s * .12, 0, 0, TAU); c.fill(); c.strokeStyle = "#cfc6b8"; c.lineWidth = Math.max(1, s * .02); c.stroke();
+  const n = Number(String(o.id).split(":").pop()) || 0; c.fillStyle = n === 2 ? C.fire : L.glaze; c.globalAlpha = n === 2 ? .7 + .2 * Math.sin(t * 3) : 1;
+  c.beginPath(); if (n === 0) { for (let i = 0; i < 4; i++) c.ellipse(x - s * .07 + i * s * .045, y - s * .7, s * .015, s * .04, 0, 0, TAU); } else c.ellipse(x + s * .02, y - s * .66, s * .06, s * .05, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+}
+// The gate pass at its post in the gateway: a post with a red-sealed clay tablet hung on it; an empty hook once taken.
+function tollPass(c, o, x, y, s) {
+  shadow(c, x, y, s * .22, s * .07);
+  c.fillStyle = L.silverDark; c.fillRect(x - s * .04, y - s * .9, s * .08, s * .9); c.fillRect(x - s * .04, y - s * .9, s * .22, s * .05);
+  if (o.state === "taken") return;
+  c.fillStyle = C.clay; rr(c, x + s * .06, y - s * .8, s * .2, s * .26, s * .03); c.fill(); c.fillStyle = L.seam; c.beginPath(); c.arc(x + s * .16, y - s * .67, s * .045, 0, TAU); c.fill();
+}
+// A signal fire on a tower's top (drawn `lift` up): an iron basket, the fire white and tall while the Tollwarden stands, a red glow after.
+function signalFireBasket(c, o, x, y, s, t) {
+  shadow(c, x, y, s * .3, s * .09);
+  c.strokeStyle = L.silverDark; c.lineWidth = s * .05; c.beginPath(); c.moveTo(x - s * .2, y); c.lineTo(x - s * .14, y - s * .4); c.moveTo(x + s * .2, y); c.lineTo(x + s * .14, y - s * .4); c.stroke();
+  c.fillStyle = L.blackLit; c.beginPath(); c.ellipse(x, y - s * .42, s * .24, s * .08, 0, 0, TAU); c.fill();
+  if (o.state === "out") { c.fillStyle = "#c2412e"; c.globalAlpha = .7; c.beginPath(); c.ellipse(x, y - s * .44, s * .16, s * .05, 0, 0, TAU); c.fill(); c.globalAlpha = 1; return; }
+  const f = 1 + .14 * Math.sin(t * 6) + .06 * Math.sin(t * 11);
+  c.fillStyle = "#fff6d8"; c.beginPath(); c.moveTo(x - s * .18, y - s * .44); c.quadraticCurveTo(x - s * .1, y - s * .9 * f, x, y - s * 1.1 * f); c.quadraticCurveTo(x + s * .1, y - s * .9 * f, x + s * .18, y - s * .44); c.closePath(); c.fill();
+  c.fillStyle = "#ffffff"; c.beginPath(); c.moveTo(x - s * .08, y - s * .46); c.quadraticCurveTo(x, y - s * .74 * f, x + s * .08, y - s * .46); c.closePath(); c.fill();
 }
 function hearth(c, x, y, s, t) {
   shadow(c, x, y, s * .6, s * .16);

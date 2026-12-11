@@ -759,3 +759,11 @@ Pylons (`src/calcine-pylons.ts`): three lamp-pylons in a yard on the reach, clim
 city; the Linesman comes up onto the tall crown behind the Wayfarer, and with every lens turned the dark shows a cable from that crown
 to Sinter's wall (the roofs, recorded). The Likeness is now worn as a porcelain mask and mantle once Dorcas fires it. Nothing is
 stated: the city's light simply leaves the reach.
+
+**Built so far (phase 2, slice 5):** the last two outer quests. The Seconds (`src/calcine-seconds.ts`): a vault of flawed ware on the
+reach where the parts of Wick's people that did fire true are kept as seconds; the Finisher completes its half-made thralls mid-fight,
+and Wick takes back a child's hand, half a face and a runner's lamp without saying whose they were (the Unfinished become allies,
+recorded). The Tollhouse (`src/calcine-tollhouse.ts`): a gatehouse astride the Kiln Road, its Tollwarden and its portcullises, signal
+fires on both towers, and a gate pass (the gate, recorded). With every outer quest done Dorcas wipes the clay off her hands a finger
+at a time and sends the Wayfarer toward Amos, in the old quarter where the houses are. Nothing is explained: what the vault keeps is
+only named by what it looks like.

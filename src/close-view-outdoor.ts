@@ -187,7 +187,7 @@ export const OUTDOOR = f({
   outcrops: f([
     // version 35, the Machine Homeworld (machine-homeworld-render.ts homeworldSolids stands the forms and plants on these): a form's plinth, a plant's foot, the Seam Wall
     f({ test: /^(porcelainDome|bishopDome|porcelainSpire|steppedHall)$/, h: .12, jitter: 0, mat: 2, inset: 0 }),
-    f({ test: /^(sinewStalk|silverFrond|sensorBloom|saggarStack|mouldRack)$/, h: .04, jitter: 0, mat: 2, inset: .32 }),
+    f({ test: /^(sinewStalk|silverFrond|sensorBloom|saggarStack|mouldRack|secondsShelf)$/, h: .04, jitter: 0, mat: 2, inset: .32 }),
     f({ test: /^(sutureWall|suturePortal)$/, h: .5, jitter: 0, mat: 2, inset: 0 }),
     f({ test: /^porcelainBlock$/, h: .95, jitter: .25, mat: 2, inset: .05, taper: .16 }), // a recast ruin or border: a smooth porcelain block
     f({ test: /^castleKeep$/, h: 3.1, jitter: .2, mat: 1, inset: 0 }),

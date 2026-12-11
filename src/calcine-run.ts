@@ -11,10 +11,12 @@ import { resetPackRuntime } from "./monster-pack.ts";
 import { journalOnce } from "./interactions.ts";
 import { setCompassChoice } from "./types.ts";
 import { hashSeed } from "./random.ts";
-import { CALCINE, CALCINE_IDS, CALCINE_FOLLOW, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, mouldOf, offerPatternStore, advanceMould, pylonsOf, offerSignalPylons, advancePylons, openOuter, calcineFollowQuest, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.ts";
+import { CALCINE, CALCINE_IDS, CALCINE_FOLLOW, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, mouldOf, offerPatternStore, advanceMould, pylonsOf, offerSignalPylons, advancePylons, secondsOf, offerSeconds, advanceSeconds, tollOf, offerTollhouse, advanceToll, outerDone, openOuter, calcineFollowQuest, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.ts";
 import { SLIP_PITS, SLIP_IDS, inSlipPits } from "./calcine-slip.ts";
 import { PATTERN_STORE, STORE_IDS, inPatternStore } from "./calcine-store.ts";
 import { SIGNAL_PYLONS, PYLON_IDS, PYLON_LENS_IDS, inSignalPylons, onCrown } from "./calcine-pylons.ts";
+import { THE_SECONDS, SECONDS_IDS, SECONDS_ITEM_IDS, inSecondsVault } from "./calcine-seconds.ts";
+import { TOLLHOUSE, TOLL_IDS, inTollhouse } from "./calcine-tollhouse.ts";
 import { wallSides, homeworldCentre } from "./machine-homeworld.ts";
 import { grantSkin, wearSkin } from "./cosmetics.ts";
 
@@ -24,7 +26,7 @@ const W = 32, N = CALCINE.names, X = CALCINE.text;
 const ensure = (e) => { K?.ensureAI?.(e); return e; };
 const notice = (game, title, detail, kind = "discovery") => (game.questNotices ||= []).push({ title, detail, kind });
 const follow = (save, name = N.quest, id = "calcine") => setCompassChoice(save, { follow: { kind: "quest", id, name } });
-const P = SLIP_PITS.names, Y = SLIP_PITS.text, Q = PATTERN_STORE.names, Z = PATTERN_STORE.text, V = SIGNAL_PYLONS.names, U = SIGNAL_PYLONS.text;
+const P = SLIP_PITS.names, Y = SLIP_PITS.text, Q = PATTERN_STORE.names, Z = PATTERN_STORE.text, V = SIGNAL_PYLONS.names, U = SIGNAL_PYLONS.text, G = THE_SECONDS.names, H = THE_SECONDS.text, J = TOLLHOUSE.names, O = TOLLHOUSE.text;
 
 // ---------------------------------------------------------------- beginning
 // Begin the chain (once). `by`: "wander" (the first arrival in the Calcine) or "queen" (her fall far out). True when this began it.
@@ -59,6 +61,8 @@ export function calcinePlace(game) {
   if (game.map.slipPits && isSection(c.pits, game.rx, game.ry)) return placePits(game);
   if (game.map.patternStore && isSection(c.store, game.rx, game.ry)) return placeStore(game);
   if (game.map.signalPylons && isSection(c.pylons, game.rx, game.ry)) return placePylons(game);
+  if (game.map.secondsVault && isSection(c.seconds, game.rx, game.ry)) return placeSeconds(game);
+  if (game.map.tollhouse && isSection(c.toll, game.rx, game.ry)) return placeToll(game);
   if (isSection(c.site, game.rx, game.ry)) return placeRoad(game);
   if (isSection(c.sluice, game.rx, game.ry)) return placeSluice(game);
   return null;
@@ -244,6 +248,88 @@ function lensAct(game, o, say) {
   return say(U.done);
 }
 
+// The Seconds (calcine-seconds.ts): the three seconds on their shelves' ends (taken as the save says), the Finisher on its floor until
+// it falls and its half-made thralls with it (each as the session snapshot kept it, glazed or not, else fresh: health and damage a
+// share of the Finisher's). Ordinary creatures laid inside the vault go; the thralls go once the Finisher is down.
+function placeSeconds(game) {
+  const M = game.map, S = M.secondsVault, q = secondsOf(game.save), F = THE_SECONDS.finisher;
+  game.enemies = game.enemies.filter((e) => isCalcineFoe(e) || e.worldBeast || !inSecondsVault(M, e.x, e.y));
+  M.objects = M.objects.filter((o) => o.calcine || !inSecondsVault(M, o.x, o.y));
+  S.seconds.forEach((p, i) => { const id = SECONDS_IDS.second(i); if (M.objects.some((o) => o.id === id)) return; const taken = q.taken.includes(id);
+    M.objects.push({ id, kind: "calcineSecond", calcine: true, name: G.seconds[i], x: p.x, y: p.y, state: taken ? "taken" : "shelved", actions: taken || q.status !== "open" ? [] : ["take"], actionLabels: { take: "Take it" } }); });
+  if (q.status === "open" && !q.finisher) {
+    const f = layFoe(game, SECONDS_IDS.finisher, () => { const e = createCombatant("finisher", S.finisher.x, S.finisher.y, true, []); game.scaleToRegion(e); e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * F.hp)); return e; });
+    if (f) Object.assign(f, { calcineFinisher: true, name: G.finisher });
+    const boss = game.enemies.find((e) => e.id === SECONDS_IDS.finisher && !e.dead);
+    if (boss) S.halves.slice(0, F.halves).forEach((p, i) => layFoe(game, SECONDS_IDS.half(i), () => { const h = createCombatant("halfThrall", p.x, p.y, false, []); h.maxHp = h.hp = Math.max(1, Math.round(boss.maxHp * F.halfHp)); h.damage = Math.max(1, Math.round((boss.damage || 1) * F.halfDamage)); return h; }));
+    for (const e of game.enemies) if (String(e.id).startsWith("calcine:half-thrall:")) Object.assign(e, { halfOf: SECONDS_IDS.finisher, calcineHalf: true, name: G.half });
+    if (q.step === "vault") { advanceSeconds(game.save, "finisher"); journalOnce(game.save, "calcine:vault", `${H.arrive} (${game.rx},${game.ry})`, CALCINE.title); notice(game, G.quest.toUpperCase(), H.arrive, "quest"); game.message = H.arrive; }
+  }
+  if (q.finisher || q.status !== "open") game.enemies = game.enemies.filter((e) => !e.calcineHalf);
+  return S;
+}
+// Each frame in the vault (cheap: one pass over the foes): a thrall newly glazed is told once.
+function secondsTick(game) {
+  for (const e of game.enemies) if (e.calcineHalf && e.glazed && !e.glazeTold && !e.dead) { e.glazeTold = true; game.message = H.glazed; }
+}
+// The Finisher down: its thralls go (no rewards); with every second taken the quest turns home to Wick.
+function finisherDown(game) {
+  const save = game.save, q = secondsOf(save); if (q.status !== "open" || q.finisher) return false; q.finisher = true;
+  game.enemies = game.enemies.filter((e) => !e.calcineHalf);
+  journalOnce(save, "calcine:finisher", `${H.down} (${game.rx},${game.ry})`, CALCINE.title); follow(save, G.quest, CALCINE_FOLLOW("seconds"));
+  const all = q.taken.length >= SECONDS_ITEM_IDS.length; if (all) advanceSeconds(save, "home");
+  notice(game, G.finisher.toUpperCase(), `${H.down} ${all ? "Take the seconds back to Wick." : "Take the seconds from their shelves."}`, "quest"); game.message = H.down; return true;
+}
+// A second: taken any time (the Finisher standing or not); all three and the Finisher down turn the quest home.
+function secondAct(game, o, say) {
+  const save = game.save, q = secondsOf(save), i = Number(String(o.id).split(":").pop());
+  if (o.state === "taken" || q.taken.includes(o.id) || q.status !== "open") return say(H.secondDone, false);
+  q.taken.push(o.id); o.state = "taken"; o.actions = []; const line = H.seconds[i] || H.seconds[0]; journalOnce(save, `calcine:${o.id}`, line, CALCINE.title);
+  if (q.taken.length < SECONDS_ITEM_IDS.length) return say(line);
+  if (!q.finisher) return say(`${line} ${H.allTaken}`);
+  advanceSeconds(save, "home"); follow(save, G.quest, CALCINE_FOLLOW("seconds")); notice(game, G.quest.toUpperCase(), "Take the seconds back to Wick at the Saggars.", "quest"); return say(line);
+}
+// Wick takes the seconds: the Seconds done, the allies recorded (calcine.ts advanceSeconds).
+function returnSeconds(game) {
+  const save = game.save; if (!advanceSeconds(save, "done")) return null;
+  journalOnce(save, "calcine:allies", `${H.home} ${H.record}`, CALCINE.title);
+  notice(game, "QUEST COMPLETE", `${G.quest} · what fired true of the Unfinished is back in the Saggars; they will open the underways for you`, "quest"); return H.home;
+}
+// The Tollhouse (calcine-tollhouse.ts): the Kiln Road's ruts through the gateway, the signal fires on the towers (lit while the
+// Tollwarden stands), the gate pass at its post, and the Tollwarden in the gateway until it falls (as the session snapshot kept it,
+// else fresh), carrying its gates. Ordinary creatures laid inside the gatehouse go.
+function placeToll(game) {
+  const M = game.map, S = M.tollhouse, q = tollOf(game.save), down = q.status === "done" || q.step === "pass";
+  game.enemies = game.enemies.filter((e) => isCalcineFoe(e) || e.worldBeast || !inTollhouse(M, e.x, e.y));
+  M.objects = M.objects.filter((o) => o.calcine || !inTollhouse(M, o.x, o.y));
+  M.calcine = { ruts: { x: (S.gateway[0] + S.gateway[1]) / 2, y: 16, angle: 1.5708 } };
+  S.fires.forEach((p, i) => { const id = TOLL_IDS.fire(i); if (M.objects.some((o) => o.id === id)) return;
+    M.objects.push({ id, kind: "calcineSignalFire", calcine: true, name: J.fire, x: p.x, y: p.y, cacheElev: S.top, lift: +(S.top * TOLLHOUSE.lift).toFixed(3), state: down ? "out" : "lit", actions: ["look"], actionLabels: { look: "Look at the fire" } }); });
+  if (!M.objects.some((o) => o.id === TOLL_IDS.pass)) { const taken = q.status === "done";
+    M.objects.push({ id: TOLL_IDS.pass, kind: "calcineTollPass", calcine: true, name: J.pass, x: S.post.x, y: S.post.y, state: taken ? "taken" : down ? "free" : "held", actions: taken ? [] : ["take"], actionLabels: { take: "Take the gate pass" } }); }
+  if (q.status === "open" && !down) {
+    const e = layFoe(game, TOLL_IDS.warden, () => { const w = createCombatant("tollwarden", S.warden.x, S.warden.y, true, []); game.scaleToRegion(w); w.maxHp = w.hp = Math.max(1, Math.round(w.maxHp * TOLLHOUSE.warden.hp)); return w; });
+    if (e) Object.assign(e, { calcineWarden: true, name: J.warden, tollGates: S.gates.map((g) => ({ x: g.x, y: g.y })) });
+    if (q.step === "toll") { advanceToll(game.save, "warden"); journalOnce(game.save, "calcine:tollhouse", `${O.arrive} (${game.rx},${game.ry})`, CALCINE.title); notice(game, J.quest.toUpperCase(), O.arrive, "quest"); game.message = O.arrive; }
+  }
+  return S;
+}
+// The Tollwarden down: the fires burn low, the pass is free to take.
+function wardenDown(game) {
+  const save = game.save; if (!advanceToll(save, "pass")) return false;
+  for (const o of game.map.objects) { if (o.kind === "calcineSignalFire") o.state = "out"; if (o.id === TOLL_IDS.pass && o.state === "held") o.state = "free"; }
+  journalOnce(save, "calcine:tollwarden", `${O.down} (${game.rx},${game.ry})`, CALCINE.title); follow(save, J.quest, CALCINE_FOLLOW("toll"));
+  notice(game, J.warden.toUpperCase(), `${O.down} Take the gate pass.`, "quest"); game.message = O.down; return true;
+}
+// The gate pass: taken once the Tollwarden is down; the Tollhouse done, the gate recorded (calcine.ts advanceToll).
+function passAct(game, o, say) {
+  const save = game.save, q = tollOf(save);
+  if (o.state === "taken" || q.status === "done") return say(O.takenAlready, false);
+  if (q.status !== "open" || q.step !== "pass") return say(O.passHeld, false);
+  advanceToll(save, "done"); o.state = "taken"; o.actions = []; journalOnce(save, "calcine:gate", `${O.taken} ${O.record}`, CALCINE.title);
+  notice(game, "QUEST COMPLETE", `${J.quest} · the gate pass is yours; a way in at the Kiln Pass`, "quest"); return say(O.taken);
+}
+
 // The folk at the Saggars, once the Tithe Road is done (Tim, 2026-12-11: the outer quests in any order, several open at once). In turn:
 // the Likeness fired when the warden's mould reaches Dorcas; Dorcas's word after a finished quest (once each); the next outer quest
 // not yet taken (CALCINE.outer's order, one a talk, by whichever of them is asked); a word for an open one (the followed one, else
@@ -252,6 +338,8 @@ const OFFER = {
   slip: { offer: offerSlipPits, place: (c) => c.pits, name: P.quest, text: Y, journal: "calcine:slip" },
   mould: { offer: offerPatternStore, place: (c) => c.store, name: Q.quest, text: Z, journal: "calcine:mould" },
   pylons: { offer: offerSignalPylons, place: (c) => c.pylons, name: V.quest, text: U, journal: "calcine:pylons" },
+  seconds: { offer: offerSeconds, place: (c) => c.seconds, name: G.quest, text: H, journal: "calcine:seconds" },
+  toll: { offer: offerTollhouse, place: (c) => c.toll, name: J.quest, text: O, journal: "calcine:toll" },
 };
 function offerOuter(game, q, k) {
   const save = game.save, c = save.calcine, O = OFFER[q], atlas = save.atlas || {};
@@ -260,16 +348,19 @@ function offerOuter(game, q, k) {
   const line = k === "dorcas" ? O.text.offerDorcas : O.text.offerWick, p = O.place(c); journalOnce(save, O.journal, `${line} ${O.text.begun} (${p.rx},${p.ry})`, CALCINE.title);
   follow(save, O.name, CALCINE_FOLLOW(q)); notice(game, O.name.toUpperCase(), O.text.begun, "quest"); return line;
 }
-const openLine = (save, q, k) => q === "mould" && save.calcine.quests.mould.step === "home" ? (k === "dorcas" ? null : Z.wickHome) : OFFER[q].text[k === "dorcas" ? "dorcasOpen" : "wickOpen"];
+const openLine = (save, q, k) => q === "mould" && save.calcine.quests.mould.step === "home" ? (k === "dorcas" ? null : Z.wickHome)
+  : q === "seconds" && save.calcine.quests.seconds.step === "home" ? (k === "dorcas" ? H.dorcasHome : null) : OFFER[q].text[k === "dorcas" ? "dorcasOpen" : "wickOpen"];
 function folkTalk(game, o) {
-  const save = game.save, c = ensureCalcine(save), Qs = c.quests, s = Qs.slip, m = Qs.mould, py = Qs.pylons, k = o.who === "dorcas" ? "dorcas" : "wick";
+  const save = game.save, c = ensureCalcine(save), Qs = c.quests, s = Qs.slip, m = Qs.mould, py = Qs.pylons, se = Qs.seconds, to = Qs.toll, k = o.who === "dorcas" ? "dorcas" : "wick";
   if (k === "dorcas" && m.status === "open" && m.step === "home") return fireLikeness(game);
-  if (k === "dorcas" && s.status === "done" && !s.told) { s.told = true; return Y.dorcasAfter; }
-  if (k === "dorcas" && py.status === "done" && !py.told) { py.told = true; return U.dorcasAfter; }
+  if (k === "wick" && se.status === "open" && se.step === "home") return returnSeconds(game);
+  for (const [q, T] of [[s, Y], [py, U], [se, H], [to, O]]) if (k === "dorcas" && q.status === "done" && !q.told) { q.told = true; return T.dorcasAfter; } // her word after a finished quest, once each
   if (k === "wick" && m.status === "open" && m.step === "home") { const line = openLine(save, "mould", k); if (line) return line; } // the mould in hand: to Dorcas first
+  if (k === "dorcas" && se.status === "open" && se.step === "home") return H.dorcasHome; // the seconds in hand: to Wick first
   if (Qs.tithe.status === "done") for (const q of CALCINE.outer) if (Qs[q].status === "none") { const line = offerOuter(game, q, k); if (line) return line; }
   const open = openOuter(save); if (open.length) { const f = calcineFollowQuest(save.guidance?.follow?.id), q = open.includes(f) ? f : open[0], line = openLine(save, q, k); if (line) return line; }
-  const lines = k === "wick" ? [...X.wick, ...(s.status === "done" ? [Y.wickAfter] : []), ...(m.status === "done" ? [Z.wickAfter] : []), ...(py.status === "done" ? [U.wickAfter] : [])] : X[k], n = c.talk[k] % lines.length; c.talk[k]++; return lines[n];
+  if (k === "dorcas" && outerDone(c) && !c.handoff) { c.handoff = true; journalOnce(save, "calcine:handoff", X.handoffRecord, CALCINE.title); notice(game, CALCINE.title.toUpperCase(), X.handoffRecord, "quest"); follow(save, "The Saggars"); return X.handoff; } // every outer quest done: toward Sinter, once
+  const lines = k === "wick" ? [...X.wick, ...(s.status === "done" ? [Y.wickAfter] : []), ...(m.status === "done" ? [Z.wickAfter] : []), ...(py.status === "done" ? [U.wickAfter] : []), ...(se.status === "done" ? [H.wickAfter] : []), ...(to.status === "done" ? [O.wickAfter] : [])] : X[k], n = c.talk[k] % lines.length; c.talk[k]++; return lines[n];
 }
 
 // The moulds: the warden's is taken once the Keeper is down (then carried to Dorcas); the empty one is the seam, looked at any time
@@ -307,6 +398,9 @@ export function calcineAct(game, o, action = null) {
   if (o.kind === "calcineMould") return mouldAct(game, o, say);
   if (o.kind === "calcineLens") return lensAct(game, o, say);
   if (o.kind === "calcineLine") return say(U.record, false);
+  if (o.kind === "calcineSecond") return secondAct(game, o, say);
+  if (o.kind === "calcineTollPass") return passAct(game, o, say);
+  if (o.kind === "calcineSignalFire") return say(o.state === "out" ? O.fireOut : O.fire, false);
   if (o.kind === "calcineSlipSluice") { const sl = slipOf(save); if (o.state === "broken") return say(Y.sluiceDone, false); if (sl.status !== "open") return say(Y.sluiceIdle, false); return breakSluice(game, o); }
   return say("Nothing answers.", false);
 }
@@ -338,6 +432,8 @@ export function calcineFoeDown(game, e) {
   if (e?.id === SLIP_IDS.levigator && game.area === "overworld") return levigatorDown(game);
   if (e?.id === STORE_IDS.keeper && game.area === "overworld") return keeperDown(game);
   if (e?.id === PYLON_IDS.linesman && game.area === "overworld") return linesmanDown(game);
+  if (e?.id === SECONDS_IDS.finisher && game.area === "overworld") return finisherDown(game);
+  if (e?.id === TOLL_IDS.warden && game.area === "overworld") return wardenDown(game);
   if (e?.id !== CALCINE_IDS.wagon || game.area !== "overworld") return false;
   const save = game.save; if (!advanceTithe(save, "cages")) return false;
   journalOnce(save, "calcine:wagon", `${X.wagonDown} (${game.rx},${game.ry})`, CALCINE.title);
@@ -358,6 +454,8 @@ function levigatorDown(game) {
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
   if (game.map?.signalPylons) return pylonsTick(game);
+  if (game.map?.secondsVault) return secondsTick(game);
+  if (game.map?.tollhouse) return;
   if (game.map?.slipPits) { const p = game.player; if (p.hp > 0 && !(now < (game.jumpUntil || 0)) && game.hazardFoot(game.map, W, p.x, p.y) === "slipMere") { p.hp = 0; game.message = Y.death; } return; }
   const t = game.save.calcine.quests.tithe, saggars = !!game.map?.saggars;
   if (!saggars && t.step !== "road") return;

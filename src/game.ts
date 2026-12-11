@@ -157,7 +157,7 @@ import { breakerDeflects, glanceShot } from "./crown-breaker.ts";
 import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
 import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
-import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.ts"; // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
+import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.ts"; import { secondsVaultStep, applySecondsVault } from "./calcine-seconds.ts"; import { tollhouseStep, applyTollhouse } from "./calcine-tollhouse.ts"; /* the Calcine's Quests 5 and 6: the vault's and the gatehouse's ground */ // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
 import { mimicWorld, mimicLandHit, mimicGrabInput, mimicEchoTool, mimicSlain } from "./mimic-eye-hooks.ts"; // the Mimic Eye (Tim, 2026-12-06): thin hooks only
 import { cobraWorld, cobraHypnoInput, cobraGrabInput, cobraPlayerFell, cobraVenomTick, cobraEchoGuard, cobraEchoTick, cobraSlain } from "./king-cobra-hooks.ts"; // the King Cobra (Tim, 2026-12-05): thin hooks only // the Machine Queen and her machine thralls (Tim, 2026-12-04): thin hooks only
 import { sunWorld, sunVoidTick, sunPlayerFell, sunSlain, sunEchoTick } from "./sun-titan-hooks.ts"; // the Sun Titan (Tim, 2026-12-06): thin hooks only
@@ -2086,7 +2086,7 @@ function buildSectionTerrain(seed, rx, ry, generation, steps) {
   if (steps.trails) applyTrails(map, seed, rx, ry);
   if (steps.bridgeLanes) bridgeLanes(map); // world coherence (WG-01): the lanes' bridges
   if (steps.saggars) applySaggars(map, seed, rx, ry, steps.saggars); // the Saggars (calcine.ts): laid over a capital section no journey entered before
-  if (steps.patternStore) applyPatternStore(map, seed, rx, ry, steps.patternStore); if (steps.signalPylons) applySignalPylons(map, seed, rx, ry, steps.signalPylons); // the Signal Pylons (calcine-pylons.ts): likewise // the Pattern Store (calcine-store.ts): laid over a reach section chosen on unseen ground
+  if (steps.patternStore) applyPatternStore(map, seed, rx, ry, steps.patternStore); if (steps.signalPylons) applySignalPylons(map, seed, rx, ry, steps.signalPylons); if (steps.secondsVault) applySecondsVault(map, seed, rx, ry, steps.secondsVault); if (steps.tollhouse) applyTollhouse(map, seed, rx, ry, steps.tollhouse); /* the Seconds and the Tollhouse (calcine-seconds.ts, calcine-tollhouse.ts): likewise */ // the Signal Pylons (calcine-pylons.ts): likewise // the Pattern Store (calcine-store.ts): laid over a reach section chosen on unseen ground
   if (steps.slipPits) applySlipPits(map, seed, rx, ry, steps.slipPits); // the Slip Pits (calcine-slip.ts): laid over a reach section chosen on unseen ground
   return map;
 }
@@ -2188,7 +2188,7 @@ export function walkerTerrainSteps(save, rx, ry) {
     hamlet: (!seen || !!seen.hamletVersion) && (hamletSection(save.seed, rx, ry) || legacyMouthHamlet(save, rx, ry)), ...unsealedStep(save, rx, ry) },
     dream: !seen || seen.dreamVersion ? seen?.dreamVersion || DREAM_VERSION : 0,
     hamlet: !seen || seen.hamletVersion ? [seen?.hamletVersion || HAMLET_VERSION, false, legacyMouthHamlet(save, rx, ry)] : null,
-    trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry), ...slipPitsStep(save, rx, ry), ...patternStoreStep(save, rx, ry), ...signalPylonsStep(save, rx, ry) }; // slipPitsStep: the Slip Pits' own section only (calcine-slip.ts), so a walker sees the quarry the Wayfarer does
+    trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry), ...slipPitsStep(save, rx, ry), ...patternStoreStep(save, rx, ry), ...signalPylonsStep(save, rx, ry), ...secondsVaultStep(save, rx, ry), ...tollhouseStep(save, rx, ry) }; // slipPitsStep: the Slip Pits' own section only (calcine-slip.ts), so a walker sees the quarry the Wayfarer does
 }
 // Heartland shacks (world.ts HEARTLAND_SHACK): the version a section beside the Refuge keeps (ground first seen from now on: the
 // current one; ground seen before: its atlas pin, 0 when it has none). Only present when non-zero, so every other key is unchanged.
@@ -3990,7 +3990,7 @@ export class Game {
     return{landscape:{coherence:coh,explored:!!seen&&!seen.landscapeVersion,version:seen?.landscapeVersion||LANDSCAPE_VERSION,openSea:!seen?OPEN_SEA_VERSION:seen.seaVersion||0,buoy:!save.checkpoints?.[`${rx},${ry}`]||save.checkpoints[`${rx},${ry}`].name==="Lighthouse Buoy",hamlet:((!seen||!!seen.hamletVersion)&&(hamletSection(save.seed,rx,ry)||legacyMouthHamlet(save,rx,ry)||!!town))||!!town?.mouth,...unsealedStep(save,rx,ry)},
       dream:!seen||seen.dreamVersion?seen?.dreamVersion||DREAM_VERSION:0,
       hamlet:!seen||seen.hamletVersion||town?.mouth?[seen?.hamletVersion||HAMLET_VERSION,!!town,legacyMouthHamlet(save,rx,ry)]:null,
-      trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry),...saggarsStep(save,rx,ry),...slipPitsStep(save,rx,ry),...patternStoreStep(save,rx,ry),...signalPylonsStep(save,rx,ry)};} // saggarsStep: the Saggars' own section of a begun Calcine chain only (calcine.ts); every other key is as it was
+      trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry),...saggarsStep(save,rx,ry),...slipPitsStep(save,rx,ry),...patternStoreStep(save,rx,ry),...signalPylonsStep(save,rx,ry),...secondsVaultStep(save,rx,ry),...tollhouseStep(save,rx,ry)};} // saggarsStep: the Saggars' own section of a begun Calcine chain only (calcine.ts); every other key is as it was
   areaStateId(){const id=this.areaId();return this.area==="dungeon"&&this.map?.multiLevel&&this.save.session.activeDungeonLevelId?`${id}:level:${this.save.session.activeDungeonLevelId}`:id;}
   // The Great Ranges' rockslides: the dungeon traps' rules (their damage share, growing with level), a jump or a dodge's guard clears
   // the stones; the rumble is told once a wake.

@@ -117,7 +117,7 @@ test('the offer: after the Slip Pits, Dorcas speaks of Amos first, then either o
   assert.equal(calcineTarget(s, { rx: g.rx, ry: g.ry }).name, PATTERN_STORE.names.outlet);
   assert.equal(compassFollowTarget(s, s.guidance.follow, { here: { rx: c.sluice.rx, ry: c.sluice.ry } })?.rx, c.store.rx);
   assert.equal(calcineLead(s).title, PATTERN_STORE.names.quest); assert.match(calcineKey(s), /open:store/);
-  assert.equal(talk(g, 'wick'), SIGNAL_PYLONS.text.offerWick, 'any order (Tim 2026-12-11): the Signal Pylons offered next'); s.guidance.follow = { kind: 'quest', id: 'calcine:mould' };
+  assert.equal(talk(g, 'wick'), SIGNAL_PYLONS.text.offerWick, 'any order (Tim 2026-12-11): the Signal Pylons offered next'); talk(g, 'wick'); talk(g, 'wick'); /* slice 5: the Seconds and the Tollhouse */ s.guidance.follow = { kind: 'quest', id: 'calcine:mould' };
   assert.equal(talk(g, 'wick'), PATTERN_STORE.text.wickOpen); assert.equal(talk(g, 'dorcas'), PATTERN_STORE.text.dorcasOpen);
   const w = offered('CAL-4', 'wick'); assert.equal(w.s.calcine.quests.mould.by, 'wick'); assert.match(w.g.message, /store out on the reach/);
 });

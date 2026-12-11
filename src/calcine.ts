@@ -25,6 +25,8 @@ import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, w
 import { SLIP_PITS, SLIP_STEPS, SLIP_SLUICE_IDS, SLIP_PITS_LAYOUT } from "./calcine-slip.ts";
 import { PATTERN_STORE, STORE_STEPS, PATTERN_STORE_LAYOUT } from "./calcine-store.ts";
 import { SIGNAL_PYLONS, PYLON_STEPS, PYLON_LENS_IDS, SIGNAL_PYLONS_LAYOUT, pylonPlan } from "./calcine-pylons.ts";
+import { THE_SECONDS, SECONDS_STEPS, SECONDS_ITEM_IDS, SECONDS_LAYOUT } from "./calcine-seconds.ts";
+import { TOLLHOUSE, TOLL_STEPS, TOLLHOUSE_LAYOUT } from "./calcine-tollhouse.ts";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -40,8 +42,8 @@ export const CALCINE = {
   sneak: { hearth: 2.6, patrol: "lamplighter" }, // reach within `hearth` tiles of the hearth; the patrols' kind (a lamp cone, ADV.lamp)
   rest: { hp: 1, stamina: 1 }, // the hearth restores these shares
   // The outer quests after the Tithe Road (Tim, 2026-12-11: taken in any order, several open at once): Dorcas and Wick offer the next
-  // one not yet taken, one a talk, in this order.
-  outer: ["slip", "mould", "pylons"],
+  // one not yet taken, one a talk, in this order. With all of them done, Dorcas turns the chain toward Sinter (`text.handoff`, once).
+  outer: ["slip", "mould", "pylons", "seconds", "toll"],
   // The Likeness (the Pattern Store's reward; Tim, 2026-12-11: "shows as a mask on the Wayfarer and lowers Sinter patrol awareness
   // once the city exists"): a story skin worn from the Wardrobe's Armour row (cosmetics.ts COSMETIC_GIFTS, `skin`). `zone` and `cone`:
   // the shares a patrol's near circle and forward cone keep while it is worn (docs/machine-homeworld-story.md's first draft). Read by
@@ -70,6 +72,9 @@ export const CALCINE = {
     rest: "You sit by the hearth a while. The fire takes the ache out of you.",
     outlet: "You slip back down the sluice and out under the wall into the Calcine.",
     vaults: "The cooling vaults wall the Saggars in. The only way out is the sluice you came by.",
+    // every outer quest done (Dorcas, once): the chain's turn toward Sinter (recorded; Sinter's living districts are the next slice)
+    handoff: "Dorcas puts the clay down and wipes her hands, slowly, a finger at a time. \"That's all that can be done from out here. You've ways in now, and friends to hold the doors, and a face they'll take for one of their own. Amos is in there somewhere, in the old quarter where the houses are. When you're ready, go and find him.\"",
+    handoffRecord: "The Calcine: every outer quest done. Sinter waits beyond the backwater. Amos is somewhere in the old quarter, where the houses are.",
     dorcas: [
       "\"Clay keeps the shape of the last hand on it. Firing only makes it keep it for good. I'd like my boy to have been touched by mine last.\"",
       "\"My son's called Amos. He went to work the far kilns and didn't come back. I don't ask much of anyone. I'll ask you when the time's right.\"",
@@ -156,12 +161,41 @@ export function ensureCalcine(save) {
   if (py.lenses.includes(PYLON_LENS_IDS[2]) && py.linesman !== "down") py.lenses = py.lenses.filter((id) => id !== PYLON_LENS_IDS[2]); // the tall lens turns only past the Linesman
   py.told = py.status === "done" && py.told === true;
   ways.roofs = ways.roofs || py.status === "done";
+  // Quest 5, the Seconds (calcine-seconds.ts): offered once the Tithe Road is done; its vault pinned when offered (`seconds`,
+  // `secondsLayout`). `taken`: the seconds carried off; `finisher`: whether the Finisher is down. Home (both done) carries them to Wick;
+  // done records the allies (`allies`).
+  const se = qs.seconds && typeof qs.seconds === "object" && !Array.isArray(qs.seconds) ? qs.seconds : (qs.seconds = {});
+  c.seconds = t.status === "done" ? cell(c.seconds) : null;
+  se.status = c.seconds ? (["open", "done"].includes(se.status) ? se.status : "open") : "none";
+  c.secondsLayout = c.seconds ? (Number.isInteger(c.secondsLayout) && c.secondsLayout >= 1 ? c.secondsLayout : THE_SECONDS.layout) : null;
+  se.step = se.status === "done" ? "done" : se.status === "open" ? (SECONDS_STEPS.includes(se.step) && se.step !== "done" ? se.step : "vault") : null;
+  se.by = se.status !== "none" && ["dorcas", "wick"].includes(se.by) ? se.by : se.status !== "none" ? "dorcas" : null;
+  const items = new Set(SECONDS_ITEM_IDS); se.taken = se.status === "done" || se.step === "home" ? [...SECONDS_ITEM_IDS] : se.status === "open" && Array.isArray(se.taken) ? [...new Set(se.taken.filter((id) => items.has(id)))] : [];
+  se.finisher = se.status === "done" || se.step === "home" || (se.status === "open" && se.finisher === true);
+  se.told = se.status === "done" && se.told === true;
+  c.allies = c.allies === true || se.status === "done";
+  // Quest 6, the Tollhouse (calcine-tollhouse.ts): offered once the Tithe Road is done; its gatehouse pinned when offered (`toll`,
+  // `tollLayout`). Done records the gate.
+  const to = qs.toll && typeof qs.toll === "object" && !Array.isArray(qs.toll) ? qs.toll : (qs.toll = {});
+  c.toll = t.status === "done" ? cell(c.toll) : null;
+  to.status = c.toll ? (["open", "done"].includes(to.status) ? to.status : "open") : "none";
+  c.tollLayout = c.toll ? (Number.isInteger(c.tollLayout) && c.tollLayout >= 1 ? c.tollLayout : TOLLHOUSE.layout) : null;
+  to.step = to.status === "done" ? "done" : to.status === "open" ? (TOLL_STEPS.includes(to.step) && to.step !== "done" ? to.step : "toll") : null;
+  to.by = to.status !== "none" && ["dorcas", "wick"].includes(to.by) ? to.by : to.status !== "none" ? "dorcas" : null;
+  to.told = to.status === "done" && to.told === true;
+  ways.gate = ways.gate || to.status === "done";
+  // Every outer quest done: Dorcas's word toward Sinter, said once (`handoff`).
+  c.handoff = c.handoff === true && outerDone(c);
   return c;
 }
 export const titheOf = (save) => ensureCalcine(save)?.quests?.tithe || null;
 export const slipOf = (save) => ensureCalcine(save)?.quests?.slip || null;
 export const mouldOf = (save) => ensureCalcine(save)?.quests?.mould || null;
 export const pylonsOf = (save) => ensureCalcine(save)?.quests?.pylons || null;
+export const secondsOf = (save) => ensureCalcine(save)?.quests?.seconds || null;
+export const tollOf = (save) => ensureCalcine(save)?.quests?.toll || null;
+// Whether every outer quest is done (the chain then turns toward Sinter).
+export const outerDone = (c) => !!c?.begun && c.quests?.tithe?.status === "done" && CALCINE.outer.every((q) => c.quests?.[q]?.status === "done");
 // The Likeness as a story skin (cosmetics.ts COSMETIC_GIFTS 'likeness:armour'): owned from the firing on. Written straight into the
 // Wardrobe's record (made as cosmetics.ts makes it: owned, worn, caches; ensureCosmetics normalises it after), so this module stays
 // free of the cosmetics module. Never worn here: only the firing puts it on (calcine-run.ts fireLikeness).
@@ -215,7 +249,7 @@ export function advanceTithe(save, step) {
 }
 export const titheStep = (save) => (save?.calcine?.begun && save.calcine.quests?.tithe?.step) || null;
 // What the compass and the Journal key on (main.ts): every step and pinned spot of the chain's open quests.
-export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${save?.guidance?.follow?.id || ""}` : ""; };
+export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${save?.guidance?.follow?.id || ""}` : ""; };
 
 // ---------------------------------------------------------------- Quest 2, the Slip Pits: where, and its state (pure on the save)
 // The quarry's section: on the outer ring `SLIP_PITS.site.min`..`max` from the centre (within the chain's `keep`), clear of the Seam
@@ -227,7 +261,7 @@ function chooseOuter(seed, bearing, S, key, { seen = () => false, avoid = () => 
   return all.find((p) => !seen(p.rx, p.ry)) || all[0] || null;
 }
 // Every place of the chain pinned so far (a new place is never one of them).
-const takenPlaces = (c) => [c.site, c.sluice, c.saggars, c.pits, c.store, c.pylons].filter(Boolean);
+const takenPlaces = (c) => [c.site, c.sluice, c.saggars, c.pits, c.store, c.pylons, c.seconds, c.toll].filter(Boolean);
 export function chooseSlipPits(seed, bearing, opts = {}) { return chooseOuter(seed, bearing, SLIP_PITS.site, "calcine:pits", opts); }
 // Offered (once, by Dorcas or Wick, after the Tithe Road). Returns true when this call offered it.
 export function offerSlipPits(save, by, opts = {}) {
@@ -282,6 +316,52 @@ export function advancePylons(save, step) {
   p.step = step; if (step === "done") { p.status = "done"; p.lenses = [...PYLON_LENS_IDS]; p.linesman = "down"; save.calcine.ways.roofs = true; }
   return true;
 }
+// ---------------------------------------------------------------- Quest 5, the Seconds (pure on the save)
+// The vault's section: as the quarry's, on its own turn of the bearing, never one of the chain's other places.
+export function chooseSecondsVault(seed, bearing, opts = {}) { return chooseOuter(seed, bearing, THE_SECONDS.site, "calcine:seconds", opts); }
+// Offered (once, by Dorcas or Wick, once the Tithe Road is done). Returns true when this call offered it.
+export function offerSeconds(save, by, opts = {}) {
+  const c = ensureCalcine(save); if (!c?.begun || c.quests.tithe.status !== "done" || c.quests.seconds.status !== "none") return false;
+  const p = chooseSecondsVault(save.seed, c.bearing, { ...opts, taken: takenPlaces(c) }); if (!p) return false;
+  Object.assign(c, { seconds: p, secondsLayout: THE_SECONDS.layout });
+  Object.assign(c.quests.seconds, { status: "open", step: "vault", by: by === "wick" ? "wick" : "dorcas", taken: [], finisher: false, told: false });
+  return true;
+}
+// Move the Seconds on to `step` (never back). Home and done mean every second taken and the Finisher down; done records the allies.
+export function advanceSeconds(save, step) {
+  const q = secondsOf(save); if (!q || q.status !== "open") return false;
+  const from = SECONDS_STEPS.indexOf(q.step), to = SECONDS_STEPS.indexOf(step); if (to <= from) return false;
+  q.step = step; if (to >= 2) { q.taken = [...SECONDS_ITEM_IDS]; q.finisher = true; } if (step === "done") { q.status = "done"; save.calcine.allies = true; }
+  return true;
+}
+// A spot of the vault ("finisher", "second:<i>", "half:<i>") in its section's tiles.
+export function secondsSpot(save, name) {
+  const c = save?.calcine, L = SECONDS_LAYOUT[c?.secondsLayout || THE_SECONDS.layout] || SECONDS_LAYOUT[1]; if (!c?.seconds) return null;
+  if (name === "finisher") return { ...L.finisher }; const m = /^(second|half):(\d)$/.exec(name || ""); const list = m && (m[1] === "second" ? L.seconds : L.halves); return list && list[+m[2]] ? { ...list[+m[2]] } : null;
+}
+// ---------------------------------------------------------------- Quest 6, the Tollhouse (pure on the save)
+// The gatehouse's section: as the quarry's, on its own turn of the bearing, never one of the chain's other places.
+export function chooseTollhouse(seed, bearing, opts = {}) { return chooseOuter(seed, bearing, TOLLHOUSE.site, "calcine:toll", opts); }
+// Offered (once, by Dorcas or Wick, once the Tithe Road is done). Returns true when this call offered it.
+export function offerTollhouse(save, by, opts = {}) {
+  const c = ensureCalcine(save); if (!c?.begun || c.quests.tithe.status !== "done" || c.quests.toll.status !== "none") return false;
+  const p = chooseTollhouse(save.seed, c.bearing, { ...opts, taken: takenPlaces(c) }); if (!p) return false;
+  Object.assign(c, { toll: p, tollLayout: TOLLHOUSE.layout });
+  Object.assign(c.quests.toll, { status: "open", step: "toll", by: by === "wick" ? "wick" : "dorcas", told: false });
+  return true;
+}
+// Move the Tollhouse on to `step` (never back). Done records the gate. Returns true when it moved.
+export function advanceToll(save, step) {
+  const q = tollOf(save); if (!q || q.status !== "open") return false;
+  const from = TOLL_STEPS.indexOf(q.step), to = TOLL_STEPS.indexOf(step); if (to <= from) return false;
+  q.step = step; if (step === "done") { q.status = "done"; save.calcine.ways.gate = true; }
+  return true;
+}
+// A spot of the gatehouse ("warden", "post", "fire:<i>") in its section's tiles.
+export function tollSpot(save, name) {
+  const c = save?.calcine, L = TOLLHOUSE_LAYOUT[c?.tollLayout || TOLLHOUSE.layout] || TOLLHOUSE_LAYOUT[1]; if (!c?.toll) return null;
+  if (name === "warden" || name === "post") return { ...L[name] }; const m = /^fire:(\d)$/.exec(name || ""); return m && L.fires[+m[1]] ? { ...L.fires[+m[1]] } : null;
+}
 // A spot of the yard ("lens:<i>", "keeper", "arrive:<i>") in its section's tiles.
 export function pylonsSpot(save, name) {
   const c = save?.calcine, L = SIGNAL_PYLONS_LAYOUT[c?.pylonsLayout || SIGNAL_PYLONS.layout] || SIGNAL_PYLONS_LAYOUT[1]; if (!c?.pylons) return null;
@@ -304,7 +384,7 @@ export const isSection = (p, rx, ry) => !!p && p.rx === rx && p.ry === ry;
 // slice 4 followed this) points at the Tithe Road while it is open, then at the open outer quest nearest the Wayfarer (one whose
 // next step is at the Saggars first, when standing in them), then the way back in to the Saggars when none is open.
 export const CALCINE_FOLLOW = (q) => q ? `calcine:${q}` : "calcine";
-export const calcineFollowQuest = (id) => { const m = /^calcine:(slip|mould|pylons)$/.exec(String(id || "")); return m ? m[1] : null; };
+export const calcineFollowQuest = (id) => { const m = /^calcine:(slip|mould|pylons|seconds|toll)$/.exec(String(id || "")); return m ? m[1] : null; };
 const at = (p, name, s = null) => p ? { area: "overworld", rx: p.rx, ry: p.ry, ...(s ? { x: s.x, y: s.y } : {}), kind: "guidance", name } : null;
 const inSaggars = (c, here) => !!here && isSection(c.saggars, here.rx, here.ry);
 // Where one open outer quest points now (navigationTargets' guidance shape), or null when that quest is not open.
@@ -322,11 +402,19 @@ function outerTarget(save, q, here) {
     if (p.step === "pylons") return at(c.pylons, N.quest, pylonsSpot(save, "lens:2"));
     const i = [0, 1, 2].find((k) => !p.lenses.includes(PYLON_LENS_IDS[k])) ?? 2; // the next lens not yet turned, in order
     return at(c.pylons, i === 2 && p.linesman === "up" ? N.linesman : N.lenses[i], pylonsSpot(save, `lens:${i}`)); }
+  if (q === "seconds") { const e = c.quests.seconds; if (e?.status !== "open" || !c.seconds) return null; const N = THE_SECONDS.names;
+    if (e.step === "home") return inSag ? at(c.saggars, N.wick, saggarsSpot(save, "wick")) : at(c.sluice, N.sluice, t?.mouth); // the seconds to Wick: in by the sluice
+    if (inSag) return at(c.saggars, N.outlet, saggarsSpot(save, "outlet"));
+    const i = [0, 1, 2].find((k) => !e.taken.includes(SECONDS_ITEM_IDS[k])); // the next second not yet taken, in order; then the Finisher
+    return at(c.seconds, e.step === "vault" ? N.quest : i === undefined ? N.finisher : N.seconds[i], secondsSpot(save, e.step === "vault" || i === undefined ? "finisher" : `second:${i}`)); }
+  if (q === "toll") { const o = c.quests.toll; if (o?.status !== "open" || !c.toll) return null; const N = TOLLHOUSE.names;
+    if (inSag) return at(c.saggars, N.outlet, saggarsSpot(save, "outlet"));
+    return at(c.toll, o.step === "toll" ? N.quest : o.step === "pass" ? N.pass : N.warden, tollSpot(save, o.step === "pass" ? "post" : "warden")); }
   return null;
 }
 // The open outer quests, in CALCINE.outer's order.
 export const openOuter = (save) => { const c = save?.calcine; return c?.begun ? CALCINE.outer.filter((q) => c.quests?.[q]?.status === "open") : []; };
-const homeStep = (save, q) => q === "mould" && save.calcine.quests.mould.step === "home";
+const homeStep = (save, q) => (q === "mould" || q === "seconds") && save.calcine.quests[q].step === "home";
 // The open outer quest the chain's own choice follows now (see above), or null.
 export function nearestOuter(save, here = null) {
   const open = openOuter(save); if (!open.length) return null; const c = save.calcine;
@@ -355,6 +443,14 @@ function outerLead(save, q, here) {
   const c = save.calcine, target = outerTarget(save, q, here), lead = (title, detail) => ({ title, detail, at: target, follow: { kind: "quest", id: CALCINE_FOLLOW(q), name: title } });
   if (q === "slip") { const s = c.quests.slip; return lead(SLIP_PITS.names.quest, { pits: "Slip out by the sluice and find the Slip Pits on the reach. Foul the white slip Sinter is cast from.", levigator: "The Levigator stirs the meres. Break its four sluices and stop it; never step on the white slip." }[s.step] || ""); }
   if (q === "mould") { const m = c.quests.mould; return lead(PATTERN_STORE.names.quest, { store: "Slip out by the sluice and find the Pattern Store on the reach. Take a warden's mould for Dorcas.", keeper: "The Mould-Keeper walks the store's middle aisle, pressing copies of you from wet clay. Bring it down; the copies crumble at a touch.", take: "The Keeper is down. Take the warden's mould from its peg.", home: "Take the warden's mould back to Dorcas at the Saggars, in by the slag sluice." }[m.step] || ""); }
+  if (q === "seconds") { const e = c.quests.seconds, n = e.taken.length;
+    return lead(THE_SECONDS.names.quest, e.step === "vault" ? "Slip out by the sluice and find the vault of seconds on the reach. Bring back what fired true of Wick's people."
+      : e.step === "home" ? "Take the seconds back to Wick at the Saggars, in by the slag sluice."
+      : `The Finisher glazes its half-made thralls as you fight: break them before the glaze takes. Seconds taken: ${n} of 3${e.finisher ? "; the Finisher is down" : ""}.`); }
+  if (q === "toll") { const o = c.quests.toll;
+    return lead(TOLLHOUSE.names.quest, o.step === "toll" ? "Slip out by the sluice and find the tollhouse on the Kiln Road. Take the gate pass from the toll."
+      : o.step === "pass" ? "The Tollwarden is down. Take the gate pass from its post."
+      : "The Tollwarden holds the gateway. Mind the portcullises; the steps on the towers' outer faces lead up out of its reach."); }
   const p = c.quests.pylons, n = p.lenses.length;
   return lead(SIGNAL_PYLONS.names.quest, p.step === "pylons" ? "Slip out by the sluice and find the three lamp-pylons on the reach. Turn their lenses away from the city."
     : p.linesman === "up" ? "The Linesman holds the tall pylon's crown. Bring it down, then turn the last lens. Mind the edge."
@@ -367,7 +463,8 @@ export function calcineLeads(save, here = null) {
   if (t?.status !== "done") { const detail = { road: "A white cart on the ruts is taking caged creatures to Sinter. Stop it: break the crane, then the cart.", cages: "The cart is down. Open the cages; one holds a runner.", sluice: "Follow Wick to the slag sluice at the foot of the Seam Wall.", sneak: "Slip in along the runner's path, past the lamps, to the hearth in the Saggars." }[t?.step] || "";
     return [{ title: N.quest, detail, at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: N.quest } }]; }
   const open = openOuter(save); if (open.length) return open.map((q) => outerLead(save, q, here));
-  return [{ title: "The Saggars", detail: "The Saggars: Dorcas's hearth inside Sinter. The way in is the slag sluice. Dorcas and Wick may have more to ask.", at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: "The Saggars" } }];
+  const detail = outerDone(c) ? (c.handoff ? "Every outer quest is done. Sinter waits beyond the backwater; Amos is somewhere in the old quarter." : "Every outer quest is done. Dorcas has something to say, at her hearth in the Saggars.") : "The Saggars: Dorcas's hearth inside Sinter. The way in is the slag sluice. Dorcas and Wick may have more to ask.";
+  return [{ title: "The Saggars", detail, at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: "The Saggars" } }];
 }
 // The chain's first Lead (as before slice 4: one entry).
 export function calcineLead(save, here = null) { return calcineLeads(save, here)[0] || null; }
