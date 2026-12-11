@@ -1,7 +1,8 @@
 // Moonbeam presentation only: bake-once solid meshes, fixed effect slots, accepted-action clocks.
 import { MOONBEAM } from './moonbeam.ts';
 import { part, curvedTube, ellipsoid, block } from './close-view-mesh.ts';
-import { sampleSwing, swingTimes, damageAngle, drawSwingSweep } from './melee-swing.ts';
+import { sampleSwing, swingTimes, damageAngle, drawSwingSweep, strikeCurve } from './melee-swing.ts';
+import { cleaverSlashBlade } from './close-view-player-presentation.ts';
 export const MOONBEAM_LOOK = Object.freeze({ blade:0xcceef0, hilt:0xd9b45c, teal:0x29d5ce, edge:0x90ffff, spine:0x101a22, white:0xf1ffff, base:.89, tip:2.15, phaseTip:2.65, spineShare:.8 });
 const C=MOONBEAM_LOOK;
 const tube=(pts,color,sides=4)=>part(curvedTube(pts,sides),0,0,0,1,1,1,color);
@@ -108,10 +109,16 @@ function bakeMove(spec,rest){const rows=[],cur={...(spec.from==='guard'?{...rest
 const BAKED={base:{},empowered:{}};
 for(const form of ['base','empowered'])for(const [move,spec] of Object.entries(MOONBEAM_KEYS[form]))BAKED[form][move]=bakeMove(spec,form==='base'?MOONBEAM_GARDE_POSE:MOONBEAM_SHOULDER_POSE);
 const ALIAS=Object.freeze({normal:'slash1',hold:'charge',stance:'guard'});
+// The channels are written by name from a scratch row: a keyed store of a number (out[CH[j]] = ...) boxes a fresh heap number
+// on every write once the store site sees many names, about fifteen small allocations a frame while Moon Phase is held.
+const ROW=new Float64Array(NC);
+function writeRow(o,R){o.side=R[0];o.up=R[1];o.forward=R[2];o.yaw=R[3];o.pitch=R[4];o.roll=R[5];o.twist=R[6];o.lean=R[7];o.free=R[8];o.lunge=R[9];o.spin=R[10];o.w=R[11];o.aim=R[12];o.stride=R[13];o.wide=R[14];}
+function readRow(o,R){R[0]=o.side;R[1]=o.up;R[2]=o.forward;R[3]=o.yaw;R[4]=o.pitch;R[5]=o.roll;R[6]=o.twist;R[7]=o.lean;R[8]=o.free;R[9]=o.lunge;R[10]=o.spin;R[11]=o.w;R[12]=o.aim;R[13]=o.stride;R[14]=o.wide;}
+const WALK_ROW=Float64Array.from(CH.map(c=>MOONBEAM_WALK_POSE[c]));
 // Catmull-Rom through the keys (continuous velocity: anticipation flows into the strike and on into follow-through).
 function sampleKeys(T,k,out){const n=T.length/(NC+1);let i=0;while(i<n-2&&k>T[(i+1)*(NC+1)])i++;const a=Math.max(0,i-1),b=i,c=Math.min(n-1,i+1),d=Math.min(n-1,i+2),k0=T[b*(NC+1)],k1=T[c*(NC+1)],u=k1>k0?Math.max(0,Math.min(1,(k-k0)/(k1-k0))):1,u2=u*u,u3=u2*u;
- if(u<=0||u>=1){const r=u<=0?b:c;for(let j=0;j<NC;j++)out[CH[j]]=T[r*(NC+1)+1+j];}else for(let j=0;j<NC;j++){const p0=T[a*(NC+1)+1+j],p1=T[b*(NC+1)+1+j],p2=T[c*(NC+1)+1+j],p3=T[d*(NC+1)+1+j];out[CH[j]]=.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);}
- out.w=Math.max(0,Math.min(1,out.w));out.lunge=Math.max(0,Math.min(1,out.lunge));out.free=Math.max(-.2,Math.min(1.2,out.free));out.aim=Math.max(0,Math.min(1,out.aim));out.stride=Math.max(.5,Math.min(2,out.stride));out.wide=Math.max(0,Math.min(1,out.wide));}
+ const R=ROW;if(u<=0||u>=1){const r=u<=0?b:c;for(let j=0;j<NC;j++)R[j]=T[r*(NC+1)+1+j];}else for(let j=0;j<NC;j++){const p0=T[a*(NC+1)+1+j],p1=T[b*(NC+1)+1+j],p2=T[c*(NC+1)+1+j],p3=T[d*(NC+1)+1+j];R[j]=.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);}
+ writeRow(out,R);out.w=Math.max(0,Math.min(1,out.w));out.lunge=Math.max(0,Math.min(1,out.lunge));out.free=Math.max(-.2,Math.min(1.2,out.free));out.aim=Math.max(0,Math.min(1,out.aim));out.stride=Math.max(.5,Math.min(2,out.stride));out.wide=Math.max(0,Math.min(1,out.wide));}
 // One pose for both rig routes (imported IK and the native fallback); no allocation after the first call with `out`.
 export function sampleMoonbeamPose(move='slash1',form='base',phase=0,contact=.3,out={},walk=0){
  const p=clamp(phase),emp=form==='empowered';let c=Number.isFinite(contact)?Math.max(0,Math.min(.85,contact)):.3;move=ALIAS[move]||move;
@@ -120,12 +127,140 @@ export function sampleMoonbeamPose(move='slash1',form='base',phase=0,contact=.3,
   const k=c<=0?1+p:p<c?p/c:1+(p-c)/(1-c);sampleKeys(T,p<=0&&c>0?0:k,out);
   out.weight=out.w;}
  // Walking carries the rapier lower and relaxed; the shoulder carry already rides the walking shoulder.
- const wk=emp?0:clamp(walk)*(1-clamp(out.w));if(wk>0)for(const ch of CH)if(ch!=='w')out[ch]+=(MOONBEAM_WALK_POSE[ch]-out[ch])*wk;
+ const wk=emp?0:clamp(walk)*(1-clamp(out.w));if(wk>0){const R=ROW,w=out.w;readRow(out,R);for(let j=0;j<NC;j++)R[j]+=(WALK_ROW[j]-R[j])*wk;R[11]=w;writeRow(out,R);}
  out.carry=emp?1-clamp(out.w):0;
  // Moonbeam's second hand on the grip (0 one-handed .. 1 gripping); the rapier is always one-handed.
  const T2=MOONBEAM_TWO_HAND;out.two=emp&&T2.moves.includes(move)?smooth((clamp(out.w)-T2.from)/(T2.to-T2.from)):0;
  return out;
 }
+// Close View cuts (Tim, 2026-12-11: "they don't have the full step and follow-through you'd be looking for in an actual sword
+// swing... the Verge Cleaver works pretty well... it shouldn't look like you're swinging a tool or flailing a wand... he doesn't
+// step into the swings"). The keyed taps above turned the blade about the wrist by `yaw` while the hand barely moved, so the
+// blade flicked like a wand, and the feet never stepped. In Close View each tap and each cut of the light step is now swung the
+// way the Verge Cleaver's weighted swing is (close-view-player-presentation.ts CLOSE_VIEW_SWING_SLASHES, cleaverSlashPose): one
+// clock from the shared melee-swing.ts sampler (sampleSwing: ease into the cock, a held cock, a whip of a strike, an overshooting
+// follow-through that settles, a recovery) drives the blade round one plane (cleaverSlashBlade), the arm carrying it from a pivot
+// in front of the chest, so the blade is the arm's extension and the whole arm swings it. The lead (left) foot steps in on the
+// swing's lunge share (melee-swing.ts lunge timing: from 40% of the wind-up, planted by the end of the strike), the hips and
+// then the chest turn into the cut, the weight goes forward over the lead foot, and the free (right) arm swings the other way to
+// counterbalance; everything returns to the carry (the rapier's en garde, Moonbeam's shoulder rest) by the record's end.
+// Presentation only: the record's own duration and contact (moonbeam.ts tap/flurry/crossed) own the clock, and the strike window
+// is placed so the blade crosses the aim (plane angle 0; a thrust's point near full extension) exactly at the contact time.
+// Units: [side, up, forward] in arm reaches from the sword shoulder, side +1 toward the sword hand (outward); `hand` the radius
+// from `pivot`; `ref` the blade at angle 0 and `travel` the way positive angles turn it (degrees from..to, cock and overshoot
+// past them, as melee-swing.ts steps); a `thrust` keeps the blade on `ref` and drives the hand from `draw` of `hand` to all of it.
+// `roll` turns the hilt about the blade (the keyed channel's meaning: the edge leads). [wind-up, end of strike] pairs, run by the
+// strike's sweep (a little past both ends): `twist` the chest (+ the sword shoulder forward), `hip` the hips (the same sign,
+// turned first), `lean` forward, `free` the off arm back. `stride` scales the step (PIKE_LUNGE), `shift` moves the pelvis forward
+// over the lead foot (source units at full step), `over` lifts the blade (radians) through a wind-up or a recovery that must carry it over the head
+// (Moonbeam's shoulder rest lies back over the shoulder: a cut leaves it and returns to it over the top, never through the body).
+const V3=(a,b,c)=>Object.freeze([a,b,c]),P2=(a,b)=>Object.freeze([a,b]);
+const cut=o=>{const st={from:o.from??0,to:o.to??0,cock:o.cock??0},k=o.thrust?.86:(0-(st.from+st.cock))/((st.to-(st.from+st.cock))||1);let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(strikeCurve(m)<k)lo=m;else hi=m;}
+ // One literal, every field in one order: every cut shares one hidden class, so reading its numbers never boxes them.
+ return Object.freeze({from:st.from,to:st.to,cock:st.cock,overshoot:o.overshoot??0,thrust:!!o.thrust,draw:o.draw??1,roll:o.roll??1.5,over:o.over??0,stride:o.stride??1,shift:o.shift??0,
+  pivot:o.pivot,hand:o.hand,ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1,twist:o.twist,hip:o.hip,lean:o.lean,free:o.free,aimU:(lo+hi)/2,
+  // The plane's basis, from the Cleaver's own plane (cleaverSlashBlade) once at load: the blade at angle 0 and a quarter turn on.
+  basis:Object.freeze([...cleaverSlashBlade({ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1},0).slice(0,3),...cleaverSlashBlade({ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1},Math.PI/2).slice(0,3)])});};
+export const MOONBEAM_CLOSE_CUTS=Object.freeze({
+ // The strike window (ms) of a single tap and of a light-step cut, per form; `holdShare` of the wind-up held at full cock;
+ // `followShare` of what follows the strike drawn as follow-through (the rest is recovery; `lightFollowShare` after the light
+ // step's last cut, which lands late in its record and needs the time to settle); `minWind` the shortest wind-up as a
+ // share of the contact time (the rapier's contact is 60 ms: its wind-up is short, its follow-through and recovery long).
+ strike:Object.freeze({base:64,empowered:110}),light:Object.freeze({base:46,empowered:56}),holdShare:.3,followShare:.55,lightFollowShare:.3,minWind:.42,tight:120,
+ moves:Object.freeze(['slash1','slash2','thrust','light']),
+ base:Object.freeze({
+  // 1: a forehand from the sword side (the aim's left) across to the right, a little downward, stepping in on the left foot.
+  slash1:cut({pivot:V3(-.20,-.20,.34),hand:.52,travel:V3(-1,-.28,0),from:-92,to:72,cock:-22,overshoot:26,roll:.55,
+   twist:P2(-.30,.58),hip:P2(-.18,.32),lean:P2(-.03,.14),free:P2(.15,.85),stride:.85,shift:.05}),
+  // 2: the backhand, from across the body back out to the sword side, the wrist turned so the edge leads.
+  slash2:cut({pivot:V3(-.16,-.22,.34),hand:.52,travel:V3(1,-.12,0),from:-92,to:76,cock:-20,overshoot:24,roll:2.45,
+   twist:P2(.60,-.16),hip:P2(.30,-.12),lean:P2(.02,.12),free:P2(.70,.25),stride:.75,shift:.04}),
+  // 3: the lunge jab: drawn back to the hip, then the point driven straight along the aim over a long lunge.
+  thrust:cut({thrust:true,draw:.30,pivot:V3(-.06,-.27,.14),hand:.80,ref:V3(-.05,.04,1),roll:1.5,
+   twist:P2(-.05,.62),hip:P2(-.10,.36),lean:P2(-.06,.20),free:P2(.35,1.05),stride:1.25,shift:.07}),
+  // The light step: three jabs as the step carries her (the flurry's lines): level, high and inside, then low, outside and deep,
+  // each drawn well back first so the three read as three from behind.
+  light:Object.freeze([
+   cut({thrust:true,draw:.38,pivot:V3(-.06,-.27,.16),hand:.78,ref:V3(-.04,.02,1),roll:1.5,twist:P2(.05,.55),hip:P2(0,.30),lean:P2(.04,.16),free:P2(.6,1),stride:1.1,shift:.06}),
+   cut({thrust:true,draw:.38,pivot:V3(-.08,-.18,.16),hand:.78,ref:V3(.08,.18,1),roll:1.5,twist:P2(.25,.62),hip:P2(.15,.34),lean:P2(.10,.16),free:P2(.8,1),stride:1.1,shift:.06}),
+   cut({thrust:true,draw:.36,pivot:V3(-.04,-.32,.16),hand:.80,ref:V3(-.12,-.16,1),roll:1.5,twist:P2(.25,.66),hip:P2(.15,.38),lean:P2(.12,.24),free:P2(.8,1.05),stride:1.25,shift:.07}),
+  ]),
+ }),
+ empowered:Object.freeze({
+  // Two hands on the hilt (MOONBEAM_TWO_HAND): wider, lower, heavier cuts with a bigger turn of the hips; level at contact,
+  // in the plane of the crescent each one throws.
+  slash1:cut({pivot:V3(-.30,-.20,.38),hand:.42,travel:V3(-1,-.10,0),from:-100,to:84,cock:-22,overshoot:30,roll:0,over:.75,
+   twist:P2(-.55,.62),hip:P2(-.30,.38),lean:P2(-.05,.16),free:P2(.2,.6),stride:.95,shift:.06}),
+  slash2:cut({pivot:V3(-.26,-.20,.38),hand:.42,travel:V3(1,-.06,0),from:-100,to:84,cock:-20,overshoot:28,roll:3.1,over:.75,
+   twist:P2(.72,-.30),hip:P2(.36,-.22),lean:P2(.03,.14),free:P2(.5,.2),stride:.85,shift:.05}),
+  // 3: the lunge jab, both hands driving the wedge's point along the aim.
+  thrust:cut({thrust:true,draw:.35,pivot:V3(-.20,-.25,.18),hand:.66,ref:V3(.02,.02,1),roll:-1.5,over:.5,
+   twist:P2(-.20,.55),hip:P2(-.15,.35),lean:P2(-.08,.22),free:P2(.3,.7),stride:1.25,shift:.08}),
+  // The crossed cuts: overhead (the vertical crescent), then level across (the horizontal one), as the step carries him.
+  light:Object.freeze([
+   cut({pivot:V3(-.22,-.02,.30),hand:.44,ref:V3(-.04,0,1),travel:V3(0,-1,0),from:-66,to:40,cock:-14,overshoot:18,roll:-1.5,
+    twist:P2(-.10,.40),hip:P2(-.05,.28),lean:P2(-.10,.24),free:P2(.2,.5),stride:1,shift:.06}),
+   cut({pivot:V3(-.30,-.22,.38),hand:.42,travel:V3(-1,-.08,0),from:-96,to:80,cock:-18,overshoot:26,roll:0,over:.75,
+    twist:P2(-.45,.60),hip:P2(-.20,.38),lean:P2(.12,.18),free:P2(.3,.6),stride:1.1,shift:.07}),
+  ]),
+ }),
+});
+// Cut channels, in this order in the scratch rows: side up forward yaw pitch roll twist hip lean free lunge stride shift.
+// Scratch (no allocation per frame): two swing steps and samples (the cut being swung and, in the light step, the one before).
+// CUT_K holds the record's numbers for cutStep (D, c, gap, strike ms, the cut's start), so no double crosses a call boxed.
+const CUT_ST=[{},{}],CUT_S=[{times:{}},{times:{}}],CUT_T=[{},{}],CUT_A=new Float64Array(13),CUT_B=new Float64Array(13),CUT_C=new Float64Array(13),CUT_K=new Float64Array(5);
+// The melee-swing.ts step of cut `i` of a move (single cuts: i 0, contact c), timed so its strike crosses the aim at c.
+function cutStep(spec,i,n,out){
+ const K=CUT_K,D=K[0],c=K[1],startMs=K[4],at=c+i*K[2],wMin=i===0?at*MOONBEAM_CLOSE_CUTS.minWind:startMs+Math.max(8,(at-startMs)*.35);let active=K[3],wind=at-spec.aimU*active;
+ if(wind<wMin){wind=wMin;active=Math.max(8,(at-wind)/Math.max(.05,spec.aimU));}
+ const T=MOONBEAM_CLOSE_CUTS,ae=Math.min(D,wind+active);
+ out.from=spec.from;out.to=spec.to;out.cock=spec.cock;out.overshoot=spec.overshoot;out.thrust=spec.thrust;out.draw=spec.draw;out.chainMs=null;
+ // The light step's last cut lands late in its record (Moonbeam's level cut 280 ms into 350): with little time left, its
+ // overshoot and follow-through shrink so the recovery to the carry still has most of what remains (`tight` ms).
+ const left=D-ae,tight=i>0&&i===n-1&&left<T.tight?left/T.tight:1;out.overshoot=spec.overshoot*tight;
+ out.windupMs=wind;out.holdMs=wind*(i===0?T.holdShare:.2);out.activeMs=Math.max(1,ae-wind);
+ out.followEndMs=i<n-1?D:ae+left*(n>1?T.lightFollowShare:T.followShare)*tight;out.recoveryMs=D;return out;}
+// The pose channels of one cut at its sample (full weight: the cut itself, before the carry blend).
+function cutChannels(spec,s,out){
+ const a=spec.thrust?0:s.angle*Math.PI/180,B=spec.basis,ca=Math.cos(a),sa=Math.sin(a); // the blade in the cut's plane (cleaverSlashBlade's)
+ const cocking=s.phase==='windup'||s.phase==='hold',r=spec.hand*(spec.thrust?(cocking?spec.draw:s.reach):1),P=spec.pivot,d0=B[0]*ca+B[3]*sa,d1=B[1]*ca+B[4]*sa,d2=B[2]*ca+B[5]*sa;
+ out[0]=P[0]+r*d0;out[1]=P[1]+r*d1;out[2]=P[2]+r*d2;out[3]=Math.atan2(d0,d2);out[4]=Math.asin(Math.max(-1,Math.min(1,d1)));out[5]=spec.roll;
+ // The body's sweep: 0 at full cock .. 1 at the end of the strike, a little past both (a thrust's by its point's travel).
+ const sw=spec.thrust?(cocking?0:s.phase==='active'?(s.reach-spec.draw)/((1-spec.draw)||1):1):s.sweep*((spec.to+spec.overshoot-spec.from-spec.cock)/((spec.to-spec.from-spec.cock)||1)),k=Math.max(-.25,Math.min(1.15,sw));
+ out[6]=spec.twist[0]+(spec.twist[1]-spec.twist[0])*k;out[7]=spec.hip[0]+(spec.hip[1]-spec.hip[0])*k;out[8]=spec.lean[0]+(spec.lean[1]-spec.lean[0])*k;out[9]=spec.free[0]+(spec.free[1]-spec.free[0])*k;
+ out[10]=s.lunge;out[11]=spec.stride;out[12]=spec.shift*s.lunge;return out;}
+export const moonbeamCloseCut=move=>MOONBEAM_CLOSE_CUTS.moves.includes(ALIAS[move]||move);
+// Close View: turns `P` (sampleMoonbeamPose's carry for this move, sampled at phase 0, walking blended in) into the cut at record
+// progress `phase` of a `durationMs` record with contact share `contact`. Writes P's channels and its `w`, `weight`, `two`,
+// `carry`, plus `hip`, `shift`, `cut` (the cut being swung), `cutPhase` and `angle` (radians in the cut's plane). No allocation.
+// Returns false (P untouched) for a move that is not a Close View cut.
+export function applyMoonbeamCut(P,move,form,phase,durationMs,contact){
+ move=ALIAS[move]||move;if(move!=='slash1'&&move!=='slash2'&&move!=='thrust'&&move!=='light')return false;
+ const emp=form==='empowered',F=emp?'empowered':'base',T=MOONBEAM_CLOSE_CUTS,specs=T[F][move],multi=move==='light',n=multi?specs.length:1;
+ const D=Math.max(80,Number(durationMs)||0),c=Math.max(1,Math.min(D*.85,(Number.isFinite(contact)?contact:.3)*D)),e=Math.max(0,Math.min(1,Number(phase)||0))*D,gap=multi?(emp?MOONBEAM.great.crossGap:MOONBEAM.light.gap)*1000:0,act=multi?T.light[F]:T.strike[F];
+ // The cut now: the last one whose wind-up has begun (a cut's wind-up starts as the one before finishes its strike).
+ const K=CUT_K;K[0]=D;K[1]=c;K[2]=gap;K[3]=act;K[4]=0;
+ let i=0,prevEnd=0;const st0=cutStep(multi?specs[0]:specs,0,n,CUT_ST[0]);let ae=st0.windupMs+st0.activeMs;
+ for(let j=1;j<n;j++){if(e<ae)break;K[4]=ae;const st=cutStep(specs[j],j,n,CUT_ST[j&1]);i=j;prevEnd=ae;ae=st.windupMs+st.activeMs;}
+ const spec=multi?specs[i]:specs,st=i===0?st0:CUT_ST[i&1],s=sampleSwing(st,e,1,CUT_S[i&1],swingTimes(st,1,CUT_T[i&1]));cutChannels(spec,s,CUT_A);
+ // In the light step the blade flows out of the last cut's strike into this one's cock (the blade stays out between cuts).
+ if(i>0){const j=i-1,pst=j===0?st0:CUT_ST[j&1],q=sampleSwing(pst,e,1,CUT_S[j&1],swingTimes(pst,1,CUT_T[j&1]));cutChannels(specs[j],q,CUT_B);
+  // (the helpers written out: past V8's inlining budget here a call would box its numbers every frame)
+  let u=Math.max(0,Math.min(1,(e-prevEnd)/Math.max(1,st.windupMs-prevEnd)));u=u*u*(3-2*u);
+  let dy=(CUT_A[3]-CUT_B[3])%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;else if(dy<=-Math.PI)dy+=2*Math.PI;CUT_A[3]=CUT_B[3]+dy; // the shorter way round
+  for(let x=0;x<13;x++)CUT_A[x]=CUT_B[x]+(CUT_A[x]-CUT_B[x])*u;
+  // the step stays taken between cuts
+  CUT_A[10]=Math.max(CUT_A[10],CUT_B[10]);CUT_A[12]=Math.max(CUT_A[12],CUT_B[12]);}
+ const w=i===0||s.phase==='recover'||s.phase==='done'?s.weight:1;
+ // The carry blends into the cut over the wind-up and back out over the recovery; a blend that carries the blade across the
+ // front from Moonbeam's shoulder rest lifts it on the way (`over`).
+ const C=CUT_C;C[0]=P.side;C[1]=P.up;C[2]=P.forward;C[3]=P.yaw;C[4]=P.pitch;C[5]=P.roll;C[6]=P.twist;C[7]=0;C[8]=P.lean;C[9]=P.free;C[10]=P.lunge;C[11]=P.stride;C[12]=0;
+ for(let x=0;x<13;x++)C[x]+=(CUT_A[x]-C[x])*w; // yaw too, never wrapped: the blade leaves and rejoins the carry across the front, never behind the body
+ const ph=s.phase;if(spec.over>0&&(i===0&&(ph==='windup'||ph==='hold')||ph==='recover'))C[4]+=spec.over*4*w*(1-w);
+ P.side=C[0];P.up=C[1];P.forward=C[2];P.yaw=C[3];P.pitch=C[4];P.roll=C[5];P.twist=C[6];P.hip=C[7];P.lean=C[8];P.free=C[9];P.lunge=C[10];P.stride=C[11];P.shift=C[12];
+ P.w=w;P.weight=w;P.aim=0;P.wide=0;P.spin=0;P.carry=emp?1-w:0;
+ const T2=MOONBEAM_TWO_HAND;let two=Math.max(0,Math.min(1,(w-T2.from)/(T2.to-T2.from)));two=two*two*(3-2*two);P.two=emp?two:0;
+ P.cut=i;P.cutPhase=s.phase;P.angle=spec.thrust?0:s.angle*Math.PI/180;return true;}
 export const moonbeamEmpowered=game=>(Number(game?.save?.moonbeam?.uses)>0||game?.moonbeam?.action?.form==='great');
 export function moonbeamHeldProfile(game,record,active=false){return(active?record?.moonbeamForm==='empowered':moonbeamEmpowered(game))?'moonphase':'moonbeam';}
 // Effects (2026-12-09 effects pass, presentation only). Every form is a closed or two-sided shaped mesh baked once, with a

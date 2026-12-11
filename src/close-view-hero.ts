@@ -1,4 +1,4 @@
-import { sampleMoonbeamPose, MOONBEAM_AIM_HAND, MOONBEAM_STANCE } from './moonbeam-view.ts';
+import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, MOONBEAM_AIM_HAND, MOONBEAM_STANCE } from './moonbeam-view.ts';
 import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.ts';
@@ -489,10 +489,11 @@ const PIKE_CARRY = Object.freeze({ yaw: 1.40, pitch: 1.0, side: 0, height: -.36,
 // A lunge of weight k (0 leaves the pose alone): both soles stay flat on the ground, one ahead of the other.
 // `wide` (source units, Moon Phase's charge) also spreads each foot outward from the centre line (source-left is +X) and
 // sinks the pelvis by `crouch`; the pike passes neither.
-function lungeStance(state,pose,k,scale=1,mirror=false,wide=0,crouch=0){
+// `shift` (source units, Moon Phase's cuts) carries the pelvis forward over the planted feet: the weight onto the lead foot.
+function lungeStance(state,pose,k,scale=1,mirror=false,wide=0,crouch=0,shift=0){
   if(!(k>0))return;const L=PIKE_LUNGE,data=state.hammerLegData,g=state.global,target=state.primaryTarget;build(state.asset,state,pose);
   for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=side*10;anklePoint(state,left,target);for(let q=0;q<3;q++){data[o+q]=target[q];data[o+3+q]=g[foot*16+12+q]-target[q];}matrixQuat(data,o+6,g,foot*16);}
-  pose[33*10+1]-=L.drop*scale*k+crouch;
+  pose[33*10+1]-=L.drop*scale*k+crouch;if(shift)pose[33*10+2]+=shift;
   for(let side=0;side<2;side++){const left=side===0,o=side*10;target[0]=data[o]+(left?wide:-wide);target[1]=data[o+1];target[2]=data[o+2]+(left!==mirror?L.front:-L.back)*scale*k;solveLeg(state,pose,left,target,k,state.hammerLegSides[side]);}
 }
 const MOON_POSE={};
@@ -543,9 +544,13 @@ function moonbeamAimHand(asset,state,pose,A,share){
 // blade frame turned half a turn about the hand's knuckle axis, so the blade leaves the fist on the thumb and index side
 // and the pommel on the little-finger side, with the forearm behind it (never out of the back of the hand or the palm).
 function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0){
- const walk=Math.max(0,Math.min(1,(Number(speed)||0)/1.6)),P=sampleMoonbeamPose(action?.kind==='melee'?action.moonbeamMove:'slash1',profile==='moonphase'?'empowered':'base',action?.kind==='melee'?p:0,action?.moonbeamContact,MOON_POSE,walk),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
+ const move=action?.kind==='melee'?action.moonbeamMove:'slash1',form=profile==='moonphase'?'empowered':'base',cut=action?.kind==='melee'&&moonbeamCloseCut(move);
+ // A tap or the light step is a Close View cut (moonbeam-view.ts applyMoonbeamCut): its carry, swung round the cut's plane.
+ const walk=Math.max(0,Math.min(1,(Number(speed)||0)/1.6)),P=sampleMoonbeamPose(move,form,action?.kind==='melee'&&!cut?p:0,action?.moonbeamContact,MOON_POSE,walk),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
+ if(cut)applyMoonbeamCut(P,move,form,p,action.durationMs,action.moonbeamContact);else{P.hip=0;P.shift=0;}
  if(P.spin&&!reducedMotion)state.sweepSpin=P.spin*m; // the whole body turns (as the Great Sweep's spin)
- if(P.lunge>0&&walk<1){const W=P.wide*(1-walk)*body;lungeStance(state,pose,P.lunge*(1-walk)*body,P.stride,true,MOONBEAM_STANCE.wide*W,MOONBEAM_STANCE.crouch*W);}
+ if(P.lunge>0&&walk<1){const W=P.wide*(1-walk)*body;lungeStance(state,pose,P.lunge*(1-walk)*body,P.stride,true,MOONBEAM_STANCE.wide*W,MOONBEAM_STANCE.crouch*W,P.shift*(1-walk)*body);}
+ if(P.hip)rotateY(pose,28,-P.hip*m*body); // the hips lead the turn into the cut
  rotateY(pose,27,-P.twist*m*body);rotateX(pose,24,P.lean*body); // twist + brings the sword shoulder forward
  if(P.free){rotateX(pose,A.free,P.free*body);rotateZ(pose,A.free,-.35*P.free*m*body);rotateX(pose,A.freeElbow,-.5*P.free*body);}
  build(asset,state,pose);

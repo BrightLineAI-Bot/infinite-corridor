@@ -76,12 +76,14 @@ test('two-handed thrust and committed attack poses preserve every original nativ
   ['medium',.6,0,'9062b0a7c5c302dce54e27cbe055bc3d944fde96ed0854e6f9377cd75673e77b','6c540a1d2c2db07ac02cf0814a9890f15e2c12be354c4ab98372bb4cbcea5367'],
   ['guard',.3,.3,'d1c24ab1f115e54663021f42aea3240804492d8963f5ee4c0a7e1f97e70cf1fe','3996afb7fae26dac796b961c0cb69038d6fc641c0f6c5324faba174db00c6b6d'],
   ['full',.3,.3,'03b798419d70b3b7f765c9f80b5e1b428b3d270777455d6473c2d1c028069719','7406f4c528c7c9bcc2c153965b7350154c27c0e4e7b9d16aa7ff377a39c17648'],
-  ['light',.3,.3,'4a4bb1d114210cf7c1da928e3d73bffae96a73c86f1af38d550924d9a40ec706','fab0df4623493399868c5bcb6acdbc98d61a27a0413771967227fa0e73981b34'],
+  ['light',.3,.3,'4a4bb1d114210cf7c1da928e3d73bffae96a73c86f1af38d550924d9a40ec706','7035324ecb5ab0575e0050e0c3a0a948b7808b703b0dd86dae78ae0f849a7b6b'],
  ] as const;
  // 2026-12-09 (Moon Phase effects): Tim replaced the empowered dash with the two-handed charged thrust (both hands on the
  // hilt, lunge held through the glide), and full/light are now swung two-handed, so those imported hashes and the medium
  // native hashes are re-pinned; guard and the full/light native bodies are unchanged. The thrust keeps the blade leading
  // ahead of a centred, forward grip that the IK reaches.
+ // 2026-12-11 (Close View cuts): the light step's imported pose is now a stepped, two-handed cut (moonbeam-view.ts
+ // applyMoonbeamCut, tests/moonbeam-close-cuts.test.ts), so its imported hash is re-pinned; its native body is unchanged.
  for(const phase of [0,.3,.6]){const {state,frame}=imported({action:{kind:'melee',profile:'melee',phase,moonbeamMove:'medium',moonbeamContact:0}}),s=frame.rightSocket,l=Math.hypot(s[0],s[1],s[2]);assert.ok(-s[0]/l>.95,'thrust blade leads straight ahead');assert.ok(s[12]>.3&&Math.abs(s[13])<.06,'thrust grip is forward and centred');assert.ok(state.primaryGripResidual<1e-5);}
  for(const [move,phase,contact,nativeHash,heroHash] of cases){
   assert.equal(sampleMoonbeamPose(move,'empowered',phase,contact).carry,0);
