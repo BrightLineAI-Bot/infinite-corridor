@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1240 (this merge, #915); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1241 (this merge, #916); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1241 | Claude | claude/moon-phase-fixes / #916 | Moon Phase: seen in the robot and the suit, four sockets, and the ascent past its cap | Merged (#916); preview follows. |
 | 1240 | Claude | claude/crown-lens / #915 | The Queen's boon, the Queen's Lens, and a gentler Crown (Machine Homeworld, after phase 4b) | Merged (#915); preview follows. |
 | 1239 | Claude | claude/crown-finale / #914 | The Crown: the Machine Queen's arena, her fall, Amos and Dorcas, Sinter as a home (Machine Homeworld phase 4b) | Merged (#914); preview follows. |
 | 1238 | Claude | claude/white-mitre / #913 | The White Mitre: its floors, the Glazier, the Concord and the Ligature (Machine Homeworld phase 4a) | Merged (#913); preview follows. |
