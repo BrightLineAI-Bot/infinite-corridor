@@ -387,3 +387,33 @@ test('Close View: the Loamwake on its back shows its belly; the Augerjaw\'s tail
   let cards = 0; const card = (...a) => { cards++; for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v)); };
   fire(IRON_KIND, 'ironHover', { player: { x: 20, y: 22.5 }, seconds: 5, each: (w, e) => drawCrocCloseFx([e], card, false, w.now) }); assert.ok(cards > 0); assert.ok(cards < 6000, 'bounded');
 });
+test('Close View: the Augerjaw\'s tail stays one armoured piece through its whole fold (every stage, standing and lifting, all tiers): each plate laps its joint, the core runs unbroken, nothing dips under the ground', () => {
+  const I = CROC_SKELETON.index, S = 1.3, tails = [1, 2, 3, 4, 5, 6].map((i) => I['tail' + i]);
+  for (const tier of ['full', 'balanced', 'low']) for (const air of [0, .3, .8]) for (let s = 0; s <= 20; s++) { const fold = s / 20;
+    const e = svCroc(IRON_KIND, { crocFold: fold, crocAir: air, crocHeading: HEADINGS[s % 16] }), tr = createCrocTrack(IRON_KIND), F = sampleCroc(tr, e, cvEnv(e, 1000 + s * 7, { reduce: true, tier })), m = F.mesh;
+    const P = tr.pose.wp, at = (b) => [P[b * 3], P[b * 3 + 1], P[b * 3 + 2]], tag = `${tier} air ${air} fold ${fold.toFixed(2)}`;
+    const reach = new Float64Array(6).fill(-Infinity), seen = new Uint8Array(6); let low = Infinity;
+    for (let v = 0; v < m.vertexCount; v++) { const a = m.skin[v * 4], b = m.skin[v * 4 + 2], w = m.skin[v * 4 + 3], bone = w > .5 ? b : a, ti = tails.indexOf(bone); if (ti < 0) continue;
+      const p = skinAt(F, v); seen[ti] = 1; low = Math.min(low, p[2]);
+      if (ti < 5) { const o = at(tails[ti]), q = at(tails[ti + 1]), d = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], L = Math.hypot(...d); reach[ti] = Math.max(reach[ti], ((p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1] + (p[2] - o[2]) * d[2]) / L - L); } }
+    for (let i = 0; i < 6; i++) assert.ok(seen[i], `${tag}: tail${i + 1} has a body`);
+    for (let i = 0; i < 5; i++) assert.ok(reach[i] >= 0, `${tag}: tail${i + 1} reaches past its joint with tail${i + 2} (${reach[i].toFixed(3)})`);
+    assert.ok(low >= -.012, `${tag}: its tail stays above the ground (${low.toFixed(3)})`);
+    // the core: a sleeve skinned across every joint (one skin from the hips to the nozzle)
+    for (let i = 0; i < 5; i++) { let shared = 0; for (let t = 0; t < m.indices.length && !shared; t += 3) { const bs = new Set([0, 1, 2].map((c) => { const v = m.indices[t + c], w = m.skin[v * 4 + 3]; return w > .5 ? m.skin[v * 4 + 2] : m.skin[v * 4]; })); if (bs.has(tails[i]) && bs.has(tails[i + 1])) shared = 1; }
+      assert.ok(shared, `${tier}: a skin bridges tail${i + 1} and tail${i + 2}`); }
+  }
+});
+test('Close View: hovering, the Augerjaw\'s folded tail throws a beam of thrust down to the ground from its nozzle (cards bounded; steady with reduced motion); none on the ground or unfolded', () => {
+  const beam = (set, reduce = false, now = 1000) => { const e = svCroc(IRON_KIND, set), tr = createCrocTrack(IRON_KIND); let F; for (let t = 0; t <= 700; t += 33) F = sampleCroc(tr, e, cvEnv(e, now - 700 + t, { reduce }));
+    const cards = []; drawCrocCloseFx([e], (x, y, z0, z1, hw, kind, a) => cards.push({ x, y, z0, z1, hw, a }), reduce, now); return { cards, F }; };
+  for (const [set, l] of [[{ crocFold: 1, crocAir: .8 }, 'lifting'], [{ crocFold: 1, crocAir: 1.5, crocPose: 'hover' }, 'hovering']]) { const { cards, F } = beam(set);
+    assert.ok(cards.length >= 3 && cards.length <= 8, `${l}: ${cards.length} cards`);
+    const top = Math.max(...cards.map((c) => c.z1)); assert.ok(Math.abs(top - F.nozzle[2]) < 1e-9 && top > .3, `${l}: from its nozzle (${top.toFixed(2)})`);
+    assert.ok(cards.some((c) => c.z0 === 0), `${l}: down to the ground`); for (const c of cards) assert.ok(Math.hypot(c.x - F.nozzle[0], c.y - F.nozzle[1]) < 1e-9, `${l}: straight down under the nozzle`);
+    assert.ok(cards.every((c) => c.a > 0 && c.a <= 1)); }
+  { const a = beam({ crocFold: 1, crocAir: 1.5 }, true, 1000).cards, b = beam({ crocFold: 1, crocAir: 1.5 }, true, 4321).cards; assert.deepEqual(a.map((c) => c.hw), b.map((c) => c.hw), 'reduced motion: no flicker'); }
+  for (const set of [{}, { crocFold: 1 }, { crocFold: .3, crocAir: .8 }, { crocFold: 1, crocAir: 1.5, crocState: 'flip' }]) assert.equal(beam(set).cards.length, 0, JSON.stringify(set));
+  // never drawn: the standard view's spine places it
+  { const e = svCroc(IRON_KIND, { crocFold: 1, crocAir: 1.5 }), cards = []; drawCrocCloseFx([e], (...a) => cards.push(a), false, 99999); assert.ok(cards.length >= 3); for (const c of cards) for (const v of c) if (typeof v === 'number') assert.ok(Number.isFinite(v)); }
+});

@@ -21,11 +21,11 @@ const CI = Object.freeze({ top: hex(AI.top), topLight: hex(AI.topLight), side: h
 const E_EYE = 1, E_CORE = 2, E_NOZZLE = 3, E_POD = 4;
 // Its shape in its own units (× the game's scale): the standard view's plan (CROC_NODES) × `K` (CROC_FORM.size). The spine's centre line
 // stands `mid` × each node's back height; each section `flat` × its half width tall (the tail `tail` × as tall as wide: a crocodile's
-// tail is deep and narrow). Legs: the upper `upper`, the lower `lower` long, `legW` thick; the jaw drops `jawDrop` radians wide open. Its
+// tail is deep and narrow; the Augerjaw's a core `core` × as wide under plates `plate` × a segment long, each `plateLead` over its joint, a dorsal ridge `ridgeW` wide `ridgeUp` over them). Legs: the upper `upper`, the lower `lower` long, `legW` thick; the jaw drops `jawDrop` radians wide open. Its
 // body turns to its heading at `turn` a second; a hit jolts it; dying it settles and fades over `deathMs`.
 export const CROC_RIG = Object.freeze({
-  closeViewScale: 1, K: CROC_FORM.size, mid: .75, flat: .5, tail: .85, upper: .12, lower: .13, legW: Object.freeze([.066, .05]), jawDrop: .62, headLift: .18,
-  stallTilt: .32, nozzle: .04, ridge: .03, underNose: .5, turn: 5, deathMs: 1700, hitMs: 260, ease: 12, bob: .01,
+  closeViewScale: 1, K: CROC_FORM.size, mid: .75, flat: .5, tail: .85, upper: .12, lower: .13, legW: Object.freeze([.066, .05]), jawDrop: .62, headLift: .18, core: .62, plate: 1.12, plateLead: .05, ridgeW: .01, ridgeUp: .012,
+  stallTilt: .32, nozzle: .012, nozzleTip: .05, nozzleReach: .056, nozzleR: .045, thrustAir: .25, rise: .6, plateClear: 1.5, ridge: .03, underNose: .5, turn: 5, deathMs: 1700, hitMs: 260, ease: 12, bob: .01,
 });
 const R = CROC_RIG, K = R.K, NN = CROC_NODES.length, TAU = Math.PI * 2;
 const nz = (i) => CROC_NODES[i][2] * K * R.mid, nx = (i) => CROC_NODES[i][0] * K, nw = (i) => CROC_NODES[i][1] * K;
@@ -115,9 +115,16 @@ function buildIron(tier) {
     M.bone(bone).color(C.topLight).box({ at: [0, 0, top - nz(i) + .004], size: [.07, w * .62, .016], bevel: .3, taper: .1 });
     if (!low) for (const v of [-1, 1]) for (const f of [-1, 1]) M.color(C.bolt).ellipsoid({ at: [f * .055, v * w * .5, top - nz(i) + .022], radius: [.008, .008, .006], rings: 2, seg: 4 });
     if (full) for (const v of [-1, 1]) M.color(C.seam).box({ at: [0, v * w * .86, -.01], size: [.075, .012, w * R.flat * .6], bevel: 0 }); }
-  // the tail: six separate segments, each a plated drum a little smaller, gaps between; its tip a nozzle (glowing when it hovers)
-  for (let i = 1; i <= 5; i++) { const n = 7 + i, w = nw(n) * .85 + .012, gap = nx(n) - nx(n + 1), len = gap * .9;
-    M.bone("tail" + i).color(i % 2 ? C.top : C.topLight).box({ at: [-len * .5 - gap * .02, 0, 0], size: [len * .5, w, w * R.tail], bevel: .25, taper: .2 });
+  // the tail: one armoured tail, a jointed core (a skinned sleeve from the hips to the nozzle, so it bends without a gap at every stage
+  // of its fold) under six plated drums, each a little smaller and lapping over the next; its tip a nozzle (glowing when it hovers)
+  { const T = [{ at: [nx(8) + .03, 0, nz(8)], rx: nw(8) * R.core, rz: nw(8) * R.core * R.tail, bones: ["tail1", "tail1", 0] }];
+    for (let n = 8; n <= 13; n++) T.push({ at: [nx(n), 0, nz(n)], rx: Math.max(.022, nw(n) * R.core), rz: Math.max(.022, nw(n) * R.core) * R.tail, bones: ["tail" + (n - 7), "tail" + (n - 7), 0] });
+    T.push({ at: [nx(13) - .03, 0, nz(13)], rx: 0, rz: 0, bones: ["tail6", "tail6", 0] }); M.color(C.pistonDark).loft({ sections: T, seg: low ? 6 : 8, minSeg: 6 });
+    // and a dorsal ridge riding over the plates, one line from the hips to the nozzle (skinned the same way)
+    if (!low) { const D = []; for (let n = 8; n <= 12; n++) D.push({ at: [nx(n) + (n === 8 ? .02 : 0), 0, nz(n) + (nw(n) * .85 + .012) * R.tail + R.ridgeUp], rx: R.ridgeW, rz: R.ridgeUp * 1.6, bones: ["tail" + (n - 7), "tail" + (n - 7), 0] });
+      D.push({ at: [nx(13) + .02, 0, nz(13) + .03], rx: 0, rz: 0, bones: ["tail6", "tail6", 0] }); M.color(C.seam).loft({ sections: D, seg: 6, minSeg: 6 }); } }
+  for (let i = 1; i <= 5; i++) { const n = 7 + i, w = nw(n) * .85 + .012, gap = nx(n) - nx(n + 1), len = gap * R.plate;
+    M.bone("tail" + i).color(i % 2 ? C.top : C.topLight).box({ at: [-len * .5 + gap * R.plateLead, 0, 0], size: [len * .5, w, w * R.tail], bevel: .25, taper: .2 });
     if (!low) M.color(C.seam).box({ at: [-gap * .02, 0, 0], size: [.012, w * .7, w * R.tail * .7], bevel: 0 }); }
   M.bone("tail6").color(C.pistonDark).lathe({ at: [-.01, 0, 0], F: [-1, 0, 0], rings: [[0, .035], [.03, .045], [.045, .04]], seg: low ? 6 : 8 });
   M.color(C.nozzle, E_NOZZLE).ellipsoid({ at: [-.05, 0, 0], radius: [.006, .032, .032], rings: 2, seg: low ? 6 : 8 });
@@ -162,10 +169,11 @@ export const ironCrocMesh = (tier = "full") => crocMesh(tier, "iron");
 // Which mesh it wears now: its body, or (the Loamwake in disguise) a log or a rock.
 export function crocLook(e) { return e?.kind === IRON_KIND ? "iron" : e?.crocDisguise === "log" || e?.crocDisguise === "rock" ? e.crocDisguise : "mire"; }
 
+const SAMPLED = new WeakMap(); // each crocodile's last Close View frame (weak: gone with it), for its thrust beam's cards
 export function createCrocTrack(kind = "mireCroc") {
   return { pose: createPose(CROC_SKELETON), at: NaN, yaw: NaN, deathAt: null, hitAt: -Infinity, hp: NaN, jaw: 0, swing: 0, fold: 0, air: 0, nodes: new Float64Array(NN * 4),
     frame: { kind, tier: "full", mesh: null, skin: null, boneCount: CROC_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
-      x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, phase: "", contact: 0, cloud: false } };
+      x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, phase: "", contact: 0, cloud: false, nozzle: new Float64Array(3), thrust: 0, sampledAt: -Infinity } };
 }
 const H = new Float64Array(3), T = new Float64Array(3), J = new Float64Array(3), POLE = new Float64Array(3), HP = { x: 0, y: 0, z: 0 }, KN = { x: 0, y: 0, z: 0 }, FT = { x: 0, y: 0, z: 0 };
 const EYES = Object.freeze([B.eyeL, B.eyeR]), PODS = Object.freeze([B.podL, B.podR]), SPINE_I = Int16Array.from(SPINE.map(([n]) => B[n])), SPINE_ORDER = Object.freeze([2, 1, 0, 4, 5, 6, 7, 8, 9, 10]); // parents first
@@ -178,6 +186,14 @@ const pairOf = (node) => node <= 6 ? [node - 1, node] : node >= NN - 1 ? [node -
 function segYaw(N, node, k) { const [a, b] = pairOf(node); return Math.atan2(N[a * 4 + 1] - N[b * 4 + 1], N[a * 4] - N[b * 4]); }
 function segPitch(N, node, k) { const [a, b] = pairOf(node), h = Math.hypot(N[a * 4] - N[b * 4], N[a * 4 + 1] - N[b * 4 + 1]), hb = (CROC_NODES[a][0] - CROC_NODES[b][0]) * k;
   return -(Math.atan2(zAt(N, a, k) - zAt(N, b, k), h) - Math.atan2((CROC_NODES[a][2] - CROC_NODES[b][2]) * k * R.mid, hb)); }
+// Folding, how far its body must rise to stand on its tail: each tail bone (its plate's depth, × `plateClear`) and the nozzle (`nozzleR`
+// round, its end `nozzleReach` out) kept `nozzle` above the ground, measured on the posed tail.
+function foldStand(P, ground, S) { let up = 0;
+  for (let n = 8; n < NN; n++) { const b = SPINE_I[n - 3], z = P.wp[b * 3 + 2] - ground;
+    if (n < NN - 1) { up = Math.max(up, ((nw(n) * .85 + .012) * R.tail * R.plateClear + .01) * S - z); continue; }
+    const ax = P.wr[b * 9 + 2] / S, side = Math.sqrt(Math.max(0, 1 - ax * ax)); // the nozzle: its end (pointing down) or its flank (lying along the ground)
+    up = Math.max(up, (R.nozzle + R.nozzleR * side) * S - (z - ax * S * R.nozzleReach)); }
+  return up; }
 const easeTo = (dt, reduce, cur, to, rate) => reduce || !(dt > 0) ? to : cur + (to - cur) * Math.min(1, dt * rate);
 export function sampleCroc(tr, e, env) {
   const now = env.now, reduce = !!env.reduce, S = Math.max(.25, Math.min(4, Number(env.scale) || 1)), dead = !!env.dead, iron = e.kind === IRON_KIND;
@@ -196,8 +212,8 @@ export function sampleCroc(tr, e, env) {
   const stall = iron && e.crocState === "flip" && !dead ? 1 : 0, flip = belly * Math.PI, rolled = flip + roll + stall * R.stallTilt; // knocked down: the Augerjaw lists onto one side
   // folding its tail down into a thruster it rises onto it (its nozzle never under the ground); under the ground only its scutes' tips,
   // its eyes and its snout show (the terrain's depth hides the rest: its head tips up, R.underNose)
-  const stand = tr.fold > .01 ? Math.max(0, R.nozzle * S - (nz(6) * S + zAt(N, NN - 1, k) - zAt(N, 6, k))) * smooth(tr.fold) : 0, lift = Math.max(tr.air, stand);
-  const bodyZ = env.z + nz(6) * S + lift - sink * ((nz(6) + nw(6) * R.flat) * S - R.ridge * S) + belly * nw(6) * R.flat * S * .4 - slump * .04 * S + (reduce || still ? 0 : R.bob * Math.sin(t * 1.6)) * S;
+  const airUp = tr.air * (1 - (1 - R.rise) * smooth(tr.fold)); // folded, its thrust lifts it `rise` × its air above where it stands on its tail
+  const bodyZ = env.z + nz(6) * S - sink * ((nz(6) + nw(6) * R.flat) * S - R.ridge * S) + belly * nw(6) * R.flat * S * .4 - slump * .04 * S + (reduce || still ? 0 : R.bob * Math.sin(t * 1.6)) * S;
   const P = tr.pose; resetPose(P);
   // the body (its middle) turned to its heading, rolled when it is on its back; then each spine bone turned (relative to its parent)
   // along the standard view's spine: forward bones toward the node ahead, tail bones away from the node behind
@@ -208,6 +224,10 @@ export function sampleCroc(tr, e, env) {
     if (name !== "head") { yA = segYaw(N, node, k); pA = segPitch(N, node, k); }
     const par = n === 0 ? 1 : n <= 3 ? n + 1 : n === 4 ? 3 : n - 1, yP = SPINE[par][0] === "body" ? 0 : segYaw(N, SPINE[par][1], k), pP = SPINE[par][0] === "body" ? 0 : segPitch(N, SPINE[par][1], k);
     setEuler(P, i, name === "head" ? -segYaw(N, 4, k) : yA - yP, name === "head" ? -tr.jaw * R.headLift - segPitch(N, 4, k) : pA - pP - (name === "neck" ? sink * R.underNose : 0), 0); resolveBone(P, i); }
+  // folding its tail down it rises onto it (measured on the posed tail: every plate and the nozzle above the ground at every stage), then
+  // its thrust lifts it; the body and spine placed again that much higher
+  const stand = iron && tr.fold > .01 && !still ? foldStand(P, env.z, S) : 0, lift = stand + airUp;
+  if (lift > 0) { resolveBone(P, B.body, env.x - CROC_SKELETON.bind[B.body * 3], env.y - CROC_SKELETON.bind[B.body * 3 + 1], bodyZ + lift - CROC_SKELETON.bind[B.body * 3 + 2]); for (const n of SPINE_ORDER) resolveBone(P, SPINE_I[n]); }
   setEuler(P, B.jaw, 0, tr.jaw * R.jawDrop, 0); resolveBone(P, B.jaw);
   // the drill spins (fast as it drills or charges); the eyes blink (the Loamwake) or dim (the Augerjaw powered down)
   const spin = reduce ? 0 : t * (e.crocPose === "drill" || e.crocPose === "drillWind" || e.crocState === "under" ? 26 : 2.5);
@@ -237,6 +257,9 @@ export function sampleCroc(tr, e, env) {
   const F = tr.frame, decoy = e.crocDisguise === "decoy" || e.crocPose === "reboot";
   F.emitK[0] = dead || (iron && (decoy || e.crocState === "flip")) ? 0 : iron ? .95 : .25; F.emitK[1] = iron ? (decoy ? .5 + .5 * Math.sin(t * 6) : .55) : 0; F.emitK[2] = iron ? tr.fold : 0; F.emitK[3] = pods ? .9 : 0; F.emitA.fill(1);
   F.kind = e.kind; F.tier = env.tier || "full"; F.mesh = crocMesh(F.tier, look); F.skin = P.skin; F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .7) / .3) : 1); F.hit = clamp01(Number(e.hitFlash) || 0) * .8;
+  // its nozzle (the folded tail's tip, in the world; its height above the ground) and its thrust, for the beam's cards (drawCrocCloseFx)
+  { const o = B.tail6 * 3, r = B.tail6 * 9, Z = F.nozzle; Z[0] = P.wp[o] - P.wr[r] * R.nozzleTip; Z[1] = P.wp[o + 1] - P.wr[r + 1] * R.nozzleTip; Z[2] = Math.max(0, P.wp[o + 2] - P.wr[r + 2] * R.nozzleTip - env.z);
+    F.thrust = iron && !dead && !decoy && e.crocState !== "flip" ? clamp01((tr.fold - .5) * 2) * clamp01(tr.air / R.thrustAir) : 0; F.sampledAt = now; if (SAMPLED.get(e) !== F) SAMPLED.set(e, F); }
   F.x = env.x; F.y = env.y; F.z = env.z; F.yaw = yaw; F.scale = S; F.air = tr.air; F.shadow = sink > .5 ? .3 : 1; F.phase = e.crocPose || e.crocState || "rest"; F.contact = 0; F.cloud = false;
   return F;
 }
@@ -244,13 +267,29 @@ export function sampleCroc(tr, e, env) {
 // ---------------------------------------------------------------- what stands up off the ground: cards
 // The thrust beam under a hover (from its nozzle to the ground), the laser's beam, rockets falling onto their marks, earth and sparks.
 export const CROC_CARDS = Object.freeze({ thrust: 0xa6dcff, thrustHot: 0xeefaff, laser: 0xff5a30, laserHot: 0xfff0d8, earth: 0x7a5a3a, spark: 0xffe08a, rocket: 0x5d646c, flame: 0xffb050, laserZ: .2 });
+// The thrust beam: from the folded tail's nozzle straight down to the ground, a cone of light (cards stacked, narrow at the nozzle and
+// widening to the ground, a white-hot core) and a splash of heat where it meets the ground; the standard view's beam (croc-render.ts drawThrust).
+// Where its body was drawn this frame, from that body's nozzle; otherwise from the standard view's spine. Reduced motion: steady.
+export const CROC_BEAM = Object.freeze({ layers: Object.freeze([[0, .35, .2, .3], [0, .7, .12, .45], [0, 1, .065, .8]]), core: .03, coreA: .75, splash: .34, splashZ: .07, splashA: .5, flicker: .12, rate: 40, stale: 250 });
+const BEAM_N = new Float64Array(NN * 4);
+function thrustBeam(e, card, reduce, now, t) {
+  const Cb = CROC_BEAM, Cd = CROC_CARDS, F = SAMPLED.get(e); let x, y, top, k;
+  if (F && Math.abs(now - F.sampledAt) <= Cb.stale) { k = F.thrust; x = F.nozzle[0]; y = F.nozzle[1]; top = F.nozzle[2]; }
+  else { const air = Number(e.crocAir) || 0, fold = clamp01(Number(e.crocFold) || 0); k = clamp01((fold - .5) * 2) * clamp01(air / R.thrustAir); if (!(k > 0)) return;
+    const S = Math.max(.6, Number(e.scale) || 1.3), N = crocNodes(e, K * S, 0, 0, fold, 0, 0, BEAM_N), h = crocHeading(e), j = (NN - 1) * 4;
+    x = e.x + .5 + h.x * N[j] - h.y * N[j + 1]; y = e.y + .7 + h.y * N[j] + h.x * N[j + 1]; top = air + crocFoldStandAt(N, S) + N[j + 2] * R.mid; }
+  if (!(k > 0) || !(top > .02)) return;
+  const fl = reduce ? 1 : 1 - Cb.flicker + Cb.flicker * Math.sin(t * Cb.rate);
+  for (const [z0, z1, w, a] of Cb.layers) card(x, y, top * z0, top * z1, w * fl, 11, a * k, Cd.thrust, 0);
+  card(x, y, 0, top, Cb.core, 11, Cb.coreA * k, Cd.thrustHot, 0);
+  card(x, y, 0, Cb.splashZ, Cb.splash * fl, 11, Cb.splashA * k, Cd.thrust, 0);
+}
+const crocFoldStandAt = (N, S) => { const j = (NN - 1) * 4; return Math.max(0, R.nozzle * S - N[j + 2] * R.mid); };
 export function drawCrocCloseFx(enemies, card, reduce = false, now = 0) {
   const Cd = CROC_CARDS, t = reduce ? 0 : now / 1000;
   for (const e of enemies || []) {
     if ((e.kind !== "mireCroc" && e.kind !== "ironCroc") || e.dead) continue; const F = e.crocFx; if (!F) continue;
-    const air = Number(e.crocAir) || 0, fold = Number(e.crocFold) || 0;
-    if (e.kind === "ironCroc" && fold > .5 && air > .05) { const h = crocHeading(e), back = CROC_NODES[7][0] * K * (Number(e.scale) || 1.3) - CROC_FORM.curl * K * (Number(e.scale) || 1.3), x = e.x + .5 + h.x * back, y = e.y + .62 + h.y * back, top = air * .9;
-      card(x, y, 0, top, .16 + (reduce ? 0 : .02 * Math.sin(t * 40)), 11, .55, Cd.thrust, 0); card(x, y, 0, top * .8, .07, 11, .85, Cd.thrustHot, 0); }
+    if (e.kind === "ironCroc") thrustBeam(e, card, reduce, now, t);
     const b = F.beam; if (b.on && !(b.warn > 0)) { for (let i = 1; i <= 8; i++) { const d = b.len * i / 8; card(b.x + .5 + Math.cos(b.a) * d, b.y + .5 + Math.sin(b.a) * d, Cd.laserZ - .05, Cd.laserZ + .05, .2, 11, .9, i % 2 ? Cd.laser : Cd.laserHot, 0); } }
     for (const q of F.hz) { if (!q.on || q.kind !== "ring" || q.src !== "ironRockets" || !(q.warn > 0) || q.warn > .45) continue; const z = q.warn * 6; card(q.x + .5, q.y + .62, z, z + .3, .06, 0, 1, Cd.rocket, 0); card(q.x + .5, q.y + .62, z + .3, z + .5, .05, 11, .9, Cd.flame, 0); }
     for (const q of F.bursts) { if (!q.on || (q.kind !== 1 && q.kind !== 2 && q.kind !== 4)) continue; const u = q.t / (q.total || 1); card(q.x + .5, q.y + .62, 0, .35 + .55 * Math.sin(Math.PI * u), q.r * .5, q.kind === 2 ? 11 : 0, 1 - u, q.kind === 2 ? Cd.spark : q.kind === 4 ? Cd.flame : Cd.earth, 0); }

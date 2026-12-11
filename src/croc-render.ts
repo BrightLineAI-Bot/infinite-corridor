@@ -35,6 +35,8 @@ export const CROC_FORM = Object.freeze({
   sway: .07, sweep: .55,
   // the Augerjaw's fold: its tail swings down under it (`fold` radians at the tip) round a curve `curl` tiles across
   curl: .24,
+  // folding, it rises onto its tail: its nozzle `nozzleClear` tiles (× its size) above the ground; the folded tail drawn `foldDrawn` × its height
+  nozzleClear: .04, foldDrawn: .8, rise: .6,
   smooth: 9, snap: 22,
 });
 const N = CROC_NODES.length;
@@ -58,22 +60,31 @@ function settle(e, now, reduce) {
 }
 // The spine now, in the body's frame, into NODE: its tail swaying and sweeping, the Augerjaw's tail folded under it, lifted `air`.
 // `k` the size (tiles per plan unit), `t` the clock (s), `swing` the tail's sweep (-1 .. 1), `fold` (0 .. 1), `walking` (0 .. 1).
+// The Augerjaw's fold as a chain (unit size): each tail segment's direction (radians in the along/up plane) and length lying flat and
+// folded down (back round a curve `curl` across and then straight down, its tip a nozzle pointing at the ground). Folding, each
+// segment turns part way from the one to the other and keeps (very nearly) its length, so the tail swings down whole at every stage.
+const FOLD_CHAIN = (() => { const n = CROC_NODES.length, r = CROC_FORM.curl, base = CROC_NODES[7][0], top = CROC_NODES[7][2], at = (a) => { const l = base - a, th = Math.min(l / r, Math.PI / 2), rest = Math.max(0, l - r * Math.PI / 2); return [base - r * Math.sin(th), top - r * (1 - Math.cos(th)) - rest]; };
+  const out = { flatA: new Float64Array(n), foldA: new Float64Array(n), flatL: new Float64Array(n), foldL: new Float64Array(n) };
+  for (let i = 8; i < n; i++) { const [a0, , h0] = CROC_NODES[i - 1], [a1, , h1] = CROC_NODES[i], p0 = at(a0), p1 = at(a1), fa = Math.atan2(h1 - h0, a1 - a0), ga = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    out.flatA[i] = fa; out.foldA[i] = fa + Math.atan2(Math.sin(ga - fa), Math.cos(ga - fa)); out.flatL[i] = Math.hypot(a1 - a0, h1 - h0); out.foldL[i] = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); }
+  return Object.freeze(out); })();
 export function crocNodes(e, k, t, swing, fold, walking, air, out = NODE) {
-  const F = CROC_FORM, iron = e.kind === IRON_KIND, phase = (Number(e.crocWalk) || 0) * F.gait;
+  const F = CROC_FORM, iron = e.kind === IRON_KIND, phase = (Number(e.crocWalk) || 0) * F.gait, folding = iron && fold > 0, f = Math.min(1, fold);
   for (let i = 0; i < N; i++) {
     const [a, hw, h] = CROC_NODES[i]; let along = a * k, across = 0, up = h * k;
     if (i >= 7) { const u = (i - 7) / (N - 8), sway = (Math.sin(t * 1.3 + i * .55) * .5 + Math.sin(phase + i * .7) * walking) * F.sway * u * u; across = (sway + swing * F.sweep * u * u) * k;
-      if (iron && fold > 0) { // folded: back round a curve `curl` across and then straight down, its tip a nozzle pointing at the ground
-        const r = F.curl * k, l = (CROC_NODES[7][0] - a) * k, th = Math.min(l / r, Math.PI / 2), rest = Math.max(0, l - r * Math.PI / 2), base = CROC_NODES[7][0] * k, top = CROC_NODES[7][2] * k;
-        const fx = base - r * Math.sin(th), fz = top - r * (1 - Math.cos(th)) - rest;
-        along += (fx - along) * fold; up += (fz - up) * fold; across *= 1 - fold; } }
+      if (folding && i >= 8) { const C = FOLD_CHAIN, ang = C.flatA[i] + (C.foldA[i] - C.flatA[i]) * f, len = (C.flatL[i] + (C.foldL[i] - C.flatL[i]) * f) * k, j = (i - 1) * 4;
+        along = out[j] + Math.cos(ang) * len; up = out[j + 2] + Math.sin(ang) * len; across *= 1 - f; } }
     out[i * 4] = along; out[i * 4 + 1] = across; out[i * 4 + 2] = up; out[i * 4 + 3] = hw * k;
   }
   // the tail keeps its length as it sways and sweeps: each segment back to its rest length (in plan; a fold keeps its own)
-  if (!(fold > .01)) for (let i = 8; i < N; i++) { const j = i * 4, dx = out[j] - out[j - 4], dy = out[j + 1] - out[j - 3], m = Math.hypot(dx, dy) || 1, rest = (CROC_NODES[i - 1][0] - CROC_NODES[i][0]) * k;
+  if (!folding) for (let i = 8; i < N; i++) { const j = i * 4, dx = out[j] - out[j - 4], dy = out[j + 1] - out[j - 3], m = Math.hypot(dx, dy) || 1, rest = (CROC_NODES[i - 1][0] - CROC_NODES[i][0]) * k;
     out[j] = out[j - 4] + dx / m * rest; out[j + 1] = out[j - 3] + dy / m * rest; }
   return out;
 }
+// Folding its tail down, the Augerjaw rises onto it: how high (tiles) its body stands so that its nozzle (the tail's tip, `drawn` × its
+// height as drawn) stays `clear` above the ground, at every stage of the fold. 0 unfolded.
+export function crocFoldStand(nodes, fold, clear = 0, drawn = 1) { if (!(fold > .01)) return 0; const j = (N - 1) * 4; return Math.max(0, clear - nodes[j + 2] * drawn); }
 // A point of its body: `along` its heading and `across` it (tiles from its middle), `up` tiles above the ground, into `out` as pixels.
 function proj(bx, by, h, along, across, up, s, out) { out.x = (bx + .5 + h.x * along - h.y * across) * s; out.y = (by + .72 + h.y * along + h.x * across - up) * s; return out; }
 // A leg's hip, knee and foot (body frame: along, across, up) for leg `i` (0 front, 1 rear) on `side`, into hp / kn / ft. Up on its feet,
@@ -165,10 +176,10 @@ function ironBack(ctx, e, bx, by, h, s, nodes, k, A, t, reduce, fold, last) {
 }
 // The Augerjaw's tail folded down under it (a hover): its segments one by one from the hips down to the nozzle, which glows.
 function foldedTail(ctx, bx, by, h, s, nodes, k, A, line) {
-  for (let i = 7; i < N - 1; i++) { const j = i * 4, l = j + 4; proj(bx, by, h, nodes[j], nodes[j + 1], nodes[j + 2] * .8 + AIR, s, P); proj(bx, by, h, nodes[l], nodes[l + 1], nodes[l + 2] * .8 + AIR, s, Q);
+  for (let i = 7; i < N - 1; i++) { const j = i * 4, l = j + 4; proj(bx, by, h, nodes[j], nodes[j + 1], nodes[j + 2] * CROC_FORM.foldDrawn + AIR, s, P); proj(bx, by, h, nodes[l], nodes[l + 1], nodes[l + 2] * CROC_FORM.foldDrawn + AIR, s, Q);
     seg(ctx, P.x, P.y, Q.x, Q.y, s * nodes[j + 3] * .8, s * nodes[l + 3] * .8 + s * k * .012, i % 2 ? A.side : A.top, A.outline, line);
     ctx.fillStyle = A.bolt; ctx.beginPath(); ctx.arc(Q.x, Q.y, Math.max(.8, s * k * .012), 0, TAU); ctx.fill(); }
-  const j = (N - 1) * 4; proj(bx, by, h, nodes[j], nodes[j + 1], nodes[j + 2] * .8 + AIR, s, P);
+  const j = (N - 1) * 4; proj(bx, by, h, nodes[j], nodes[j + 1], nodes[j + 2] * CROC_FORM.foldDrawn + AIR, s, P);
   ctx.fillStyle = A.sideDark; ctx.beginPath(); ctx.ellipse(P.x, P.y, s * k * .07, s * k * .04, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.stroke();
   ctx.fillStyle = A.thrustHot + ".95)"; ctx.beginPath(); ctx.ellipse(P.x, P.y + s * k * .012, s * k * .045, s * k * .022, 0, 0, TAU); ctx.fill();
 }
@@ -258,7 +269,7 @@ function drawDisguise(ctx, e, bx, by, h, s, nodes, k, A, t, reduce, line) {
 }
 // The thrust under a hover: a beam from the nozzle (the folded tail's tip) down to the ground, a ring of heat where it meets it.
 function drawThrust(ctx, bx, by, h, s, nodes, k, A, t, reduce, fold, air) {
-  if (fold < .5 || air < .05) return; const j = (N - 1) * 4; proj(bx, by, h, nodes[j], nodes[j + 1], nodes[j + 2] * .8 + AIR, s, P); proj(bx, by, h, nodes[j], nodes[j + 1], 0, s, Q);
+  if (fold < .5 || air < .05) return; const j = (N - 1) * 4; proj(bx, by, h, nodes[j], nodes[j + 1], nodes[j + 2] * CROC_FORM.foldDrawn + AIR, s, P); proj(bx, by, h, nodes[j], nodes[j + 1], 0, s, Q);
   const flick = reduce ? 1 : .85 + .15 * Math.sin(t * 40), w0 = s * k * .04, w1 = s * k * .2 * flick, g = ctx.createLinearGradient(P.x, P.y, Q.x, Q.y);
   g.addColorStop(0, A.thrustHot + ".95)"); g.addColorStop(.35, A.thrust + ".7)"); g.addColorStop(1, A.thrust + ".08)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(P.x - w0, P.y); ctx.lineTo(Q.x - w1, Q.y); ctx.lineTo(Q.x + w1, Q.y); ctx.lineTo(P.x + w0, P.y); ctx.closePath(); ctx.fill();
@@ -269,7 +280,7 @@ export function drawCroc(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   const reduce = !!(presentation?.reduceMotion || presentation?.safeMode), iron = e.kind === IRON_KIND, A = iron ? CROC_ART.iron : CROC_ART.mire, t = reduce ? 0 : now / 1000, F = CROC_FORM;
   const q = settle(e, now, reduce), k = Math.max(.6, Number(e.scale) || 1.3) * F.size, h = crocHeading(e), bx = e.x + ox, by = e.y + oy, line = Math.max(1.1, s * .024);
   const death = q[4], walking = reduce ? 0 : q[5], fold = iron ? q[7] : 0, air = q[8], sink = crocSinkOf(e), belly = iron ? crocBellyOf(e) : Math.max(crocBellyOf(e), death), jaw = q[2], swing = q[3];
-  const nodes = crocNodes(e, k, t, swing, fold, walking, 0); crocAirFor(air * (1 - sink));
+  const nodes = crocNodes(e, k, t, swing, fold, walking, 0); crocAirFor((crocFoldStand(nodes, fold, F.nozzleClear * k, F.foldDrawn) + air * (1 - (1 - F.rise) * Math.min(1, fold))) * (1 - sink)); // on its tail, its thrust lifting it `rise` × its air above
   ctx.save(); if (e.dead) ctx.globalAlpha *= 1 - .35 * death;
   if (e.crocRoll && !reduce) { const cx = (bx + .5) * s, cy = (by + .62) * s; ctx.translate(cx, cy); ctx.rotate(Math.sin(e.crocRoll) * .12); ctx.translate(-cx, -cy); }
   if (sink >= .6) { AIR = 0; drawSubmerged(ctx, e, bx, by, h, s, nodes, k, A, iron, t, reduce, sink); ctx.restore(); return true; }
@@ -281,13 +292,14 @@ export function drawCroc(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   if (iron) drawThrust(ctx, bx, by, h, s, nodes, k, A, t, reduce, fold, air);
   // the body: its underside, its flank, its back
   const under = belly > .5, last = fold > .05 ? 8 : N - 1;
-  if (last < N - 1) foldedTail(ctx, bx, by, h, s, nodes, k, A, line);
   outline(ctx, bx, by, h, s, nodes, 0, last, .96, .35, 0); ctx.fillStyle = under ? A.side : A.belly; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.stroke();
   outline(ctx, bx, by, h, s, nodes, 0, last, 1, .72, 0); ctx.fillStyle = under ? A.bellyLight : A.side; ctx.fill(); ctx.stroke();
   outline(ctx, bx, by, h, s, nodes, 3, last, .84, 1, 0); ctx.fillStyle = under ? A.belly : A.top; ctx.fill();
   if (!under) { outline(ctx, bx, by, h, s, nodes, 4, 9, .42, 1.03, 0); ctx.fillStyle = A.topLight; ctx.globalAlpha *= .55; ctx.fill(); ctx.globalAlpha /= .55; }
   if (under) { ctx.strokeStyle = A.bellyBand || A.seam; ctx.lineWidth = Math.max(1, s * .012); for (let i = 3.5; i <= 12; i += .4) { back(bx, by, h, s, nodes, i, -.75, 0, P); back(bx, by, h, s, nodes, i, .75, 0, Q); ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke(); } }
   else if (iron) ironBack(ctx, e, bx, by, h, s, nodes, k, A, t, reduce, fold, last); else mireBack(ctx, bx, by, h, s, nodes, k, A, line);
+  // the folded tail over its hips (drawn after the body so the fold reads at every stage, whichever way it faces)
+  if (last < N - 1) foldedTail(ctx, bx, by, h, s, nodes, k, A, line);
   drawHead(ctx, e, bx, by, h, s, nodes, k, jaw, A, iron, t, reduce, belly, line);
   // the legs: outside its outline only, so each meets its flank
   ctx.save(); { const cx = (bx + .5) * s, cy = (by + .72) * s, big = 8 * k * s; ctx.beginPath(); ctx.rect(cx - big, cy - big, big * 2, big * 2); outline(ctx, bx, by, h, s, nodes, 0, last, .9, .7, 0, false); ctx.clip("evenodd"); }
