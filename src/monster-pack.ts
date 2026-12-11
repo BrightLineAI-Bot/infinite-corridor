@@ -34,6 +34,7 @@ import { PATTERN_STORE } from "./calcine-store.ts"; // the Mould-Keeper's copies
 import { sinterSees } from "./sinter-watch.ts"; import { SINTER } from "./sinter.ts"; const SINTER_LOOK = SINTER.alarm.check; // Sinter's watch (phase 3a)
 import { THE_SECONDS } from "./calcine-seconds.ts"; // the Finisher's glaze (the Calcine's Quest 5)
 import { TOLLHOUSE } from "./calcine-tollhouse.ts"; // the Tollwarden's portcullises (the Calcine's Quest 6)
+import { SINTER_HEART, heavierPan } from "./sinter-heart.ts"; // the Assayer's scale-pans (Sinter, phase 3b)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -397,6 +398,12 @@ export const ATTACK_MODULES = {
   shieldBash: { id: "shieldBash", name: "Shield Bash", range: [0, 2.8], cooldown: 3.4, windup: .85, recover: 1, damage: 1.3, los: true, sameLevel: true, sweep: 1.6, arc: 120, tags: ["melee"], text: "The Tollwarden sets its shield and drives it forward across its front. Step out of the arc, or dodge through it." },
   portcullis: { id: "portcullis", name: "Portcullis", range: [0, 12], cooldown: 5, windup: 1.2, recover: .9, damage: 1.6, sameLevel: true, needsGates: true, tags: ["melee"], text: "The Tollwarden hauls on a chain and a portcullis shudders in its slot; the gateway under it is marked. Be out from under it when it drops." },
   signalFire: { id: "signalFire", name: "Signal Fire", range: [0, 9], cooldown: 4.6, windup: 1, recover: .8, damage: 1, radius: 1.2, tags: ["ranged"], text: "The Tollwarden lobs a signal fire high; it comes down where the ring shows, on the road or up on the towers. Step out of the ring." },
+  // The Assayer (sinter-heart.ts, Sinter's Assay): `needsPans`, its Weighing and its Counterweight only with its hall's scale-pans
+  // (the creature's `assayPans`). The Weighing marks the heavier pan (its weights and the Assayer itself; the Wayfarer weighs nothing),
+  // brings it down at the windup's end (a blow on it; the Assayer's own share when it stands there), then tilts the floor toward it.
+  assayWeigh: { id: "assayWeigh", name: "The Weighing", range: [0, 16], cooldown: 7, windup: 1.5, active: 1.1, recover: 1, damage: 1.4, needsPans: true, tags: ["control"], text: "The Assayer lifts its beam and one scale-pan is marked: the heavier one. It comes down hard, and the whole floor tilts toward it. Be off that pan, and walk against the tilt." },
+  assayCounter: { id: "assayCounter", name: "Counterweight", range: [0, 16], cooldown: 6, windup: 1, recover: .8, damage: 0, needsPans: true, needsRoom: true, tags: ["summon"], text: "The Assayer sets a porcelain weight on the pan nearer you, to bring that pan down next. Tip a weight off by hand to choose where the floor goes." },
+  assayBeam: { id: "assayBeam", name: "Beam Sweep", range: [0, 3.2], cooldown: 3.2, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.9, arc: 140, tags: ["melee"], text: "The Assayer swings the long beam across its shoulders round its front. Step out of the arc, or dodge through it." },
   clayFling: { id: "clayFling", name: "Clay Fling", range: [2, 8], cooldown: 4.4, windup: .8, recover: .9, damage: .9, los: true, length: 8, lane: .7, tags: ["ranged"], text: "The Keeper winds back an arm heavy with clay and flings it down the marked lane. Step off the lane." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
@@ -1120,6 +1127,24 @@ export const MONSTER_PACK = {
     attacks: ["shieldBash", "portcullis", "signalFire"], bossAttacks: [],
     palette: ["#ece8e1", "#8e1020", "#5f636b", "#ffb347"], render: "tollwarden", tags: ["machine", "construct"],
     lore: "A heavy warden of white porcelain and dark iron, broad as a door, with a tower shield as tall as itself and portcullis chains wound round its free arm. It keeps the toll on the Kiln Road, and it does not move aside.",
+  },
+  // The Assayer (sinter-heart.ts, Sinter's Assay): holds the Mitre Seal; never an ordinary creature (prototypeOnly, unique, no Echo).
+  // Its health share, its pans and its weights: SINTER_HEART.assayer.
+  assayer: {
+    id: "assayer", prototypeOnly: true, noEcho: true, name: "The Assayer", epithet: "Who Weighs What Comes In", unique: true,
+    stats: [320, 16, 0], form: { scale: 1.6 }, sizeClass: "huge", movement: "walk", brain: "juggernaut",
+    attacks: ["assayWeigh", "assayCounter", "assayBeam"], bossAttacks: [],
+    palette: ["#f3f0ea", "#8e1020", "#b9a46a", "#5f636b"], render: "assayer", tags: ["machine", "construct"],
+    lore: "A tall clerk of white porcelain with a long beam across its shoulders and a scale-pan hung from either end. It weighs everything brought into Sinter and writes the weight down, and it does not like a thing it cannot write down.",
+  },
+  // A porcelain kestrel (sinter-heart.ts): it stands on Sinter's roofs and turns its head, and sees only the roofs. Never an ordinary
+  // creature (prototypeOnly, no Echo).
+  sinterKestrel: {
+    id: "sinterKestrel", prototypeOnly: true, noEcho: true, name: "Porcelain Kestrel", epithet: "Watcher on the Roofs",
+    stats: [22, 7, 0], form: { scale: .8 }, sizeClass: "small", movement: "walk", brain: "patrol",
+    attacks: ["bite", "clawSweep"], bossAttacks: [],
+    palette: ["#f4f1ec", "#8e1020", "#b9bec7", "#2b2a2e"], render: "sinterKestrel", tags: ["machine", "construct", "roof"],
+    lore: "A small bird of white porcelain with a red seam down its back, set on the roof-edges of Sinter like an ornament. Its head turns. It keeps the roofs the way the lamps keep the streets.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -4370,6 +4395,9 @@ Object.assign(START, {
   glazeSpray(e, s, w) { const A = ATTACK_MODULES.glazeSpray; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   trueBlow(e, s) { const A = ATTACK_MODULES.trueBlow; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
   shieldBash(e, s) { const A = ATTACK_MODULES.shieldBash; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; }, // the Tollwarden (calcine-tollhouse.ts)
+  assayWeigh(e, s) { const i = heavierPan(e.assayPans, e.assayWeights, e, e.assayLast ?? -1), p = e.assayPans[i]; e.assayLast = i; s.data.pan = { x: p.x, y: p.y }; s.tele = { type: "circle", x: p.x, y: p.y, radius: SINTER_HEART.assayer.pan }; }, // the Assayer (sinter-heart.ts)
+  assayCounter(e, s, w) { const q = center(w.player), P = e.assayPans, i = Math.hypot(q.x - P[0].x, q.y - P[0].y) <= Math.hypot(q.x - P[1].x, q.y - P[1].y) ? 0 : 1; s.data.pan = i; s.tele = { type: "blink", x: P[i].x, y: P[i].y }; },
+  assayBeam(e, s) { const A = ATTACK_MODULES.assayBeam; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
   portcullis(e, s, w) { const g = gateToDrop(w, e); if (g) { e.tollLast = g.i; s.data.gate = { x: g.x, y: g.y }; s.tele = { type: "circle", x: g.x, y: g.y, radius: TOLLHOUSE.warden.gateRadius }; } },
   signalFire(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: ATTACK_MODULES.signalFire.radius }; },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
@@ -4438,6 +4466,13 @@ Object.assign(RUN, {
     if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "glazeSpray"), { jumpable: false, source: "glazeSpray" });
     s.tele = null; toPhase(s, "recover", A.recover); },
   trueBlow(e, s, w) { const A = ATTACK_MODULES.trueBlow; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "trueBlow", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  assayWeigh(e, s, w) { const A = ATTACK_MODULES.assayWeigh, S = SINTER_HEART.assayer, q = s.data.pan; // the pan comes down, then the floor tilts toward it for `active` seconds
+    if (s.phase === "windup") { if (s.t > 0) return; const p = center(w.player); if (q && Math.hypot(p.x - q.x, p.y - q.y) <= S.pan + .2) w.hurt(e, damageOf(e, "assayWeigh"), { jumpable: true, source: "assayWeigh" });
+      if (q && Math.hypot(e.x - q.x, e.y - q.y) <= S.pan) e.hp = Math.max(1, e.hp - Math.ceil((e.maxHp || 1) * S.hurt)); // on its own pan, it is weighed too
+      s.tele = null; toPhase(s, "active", A.active); return; }
+    if (s.phase === "active") { if (q) w.pull?.(q, S.pull * w.dt, S.reach, false); if (s.t <= 0) toPhase(s, "recover", A.recover); } },
+  assayCounter(e, s) { if (s.phase !== "windup" || s.t > 0) return; if (Number.isInteger(s.data.pan)) e.assayDrop = s.data.pan; s.tele = null; toPhase(s, "recover", ATTACK_MODULES.assayCounter.recover); }, // sinter-heart-run.ts sets the weight down (the save keeps it)
+  assayBeam(e, s, w) { const A = ATTACK_MODULES.assayBeam; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "assayBeam", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
   shieldBash(e, s, w) { const A = ATTACK_MODULES.shieldBash; if (s.phase === "windup" && s.t <= 0) { if (sameLevelAs(w, e)) resolveMelee(e, s, w, "shieldBash", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
   portcullis(e, s, w) { if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), g = s.data.gate;
     if (g && Math.hypot(p.x - g.x, p.y - g.y) <= TOLLHOUSE.warden.gateRadius + .2 && sameLevelAs(w, e)) w.hurt(e, damageOf(e, "portcullis"), { jumpable: false, source: "portcullis" });
@@ -4676,6 +4711,8 @@ function attackReady(e, s, w, id, d) {
   if (attack.sameLevel && !sameLevelAs(w, e)) return false; // the Linesman (calcine-pylons.ts): only at a Wayfarer on its own crown
   if (attack.needsHalf && !halfToFinish(w, e)) return false; // the Finisher (calcine-seconds.ts): a half-made thrall to glaze
   if (attack.needsGates && !(Array.isArray(e.tollGates) && e.tollGates.length)) return false; // the Tollwarden (calcine-tollhouse.ts): its gatehouse's gates
+  if (attack.needsPans && !(Array.isArray(e.assayPans) && e.assayPans.length === 2)) return false; // the Assayer (sinter-heart.ts): its hall's pans
+  if (attack.needsRoom && !((Number(e.assayWeights?.[0]) || 0) + (Number(e.assayWeights?.[1]) || 0) < SINTER_HEART.assayer.cap)) return false; // and room for a weight
   if (e.phases && !w.open(e.x, e.y)) return false;
   if (attack.los && !w.los(e, w.player, attack.tags.includes("ranged"))) return false;
   if (id === "voidSupernova" && voidEffects(w).some((f) => f.owner === e.id && f.kind === "voidRift" && f.tracking && !f.activated)) return false;

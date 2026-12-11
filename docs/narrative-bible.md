@@ -773,3 +773,12 @@ the line down from the tall pylon onto a silver roof (`src/sinter.ts`, `src/sint
 the middle of every highway; lamplighters walk their beats round the blocks and never look up. Being seen only rings the bells. The
 Blank Row's faceless figures in muted green do not move; one has, since you last looked. If no bell ever rang for you, Wick says
 so. Nothing is explained, and the Kept Streets wait for the next slice.
+
+**Built so far (phase 3b):** the story goals inside, one at a time (`src/sinter-heart.ts`, `src/sinter-heart-run.ts`). A child
+smeared with glaze under a market stall sends the Wayfarer along the wall in the Kept Streets. The Gallery of Kept Faces is a white
+wall of masks: a carter, a girl with a gap in her teeth, an old man frowning at something out of sight. One is blank, and warm under
+the hand. The Assayer weighs everything brought in and cannot write down a thing that weighs nothing; it leaves a red clay seal on its
+ledger. The Kiln Door knows the seal. Over the heat lanes the bridge goes up to the White Mitre's foot, where the wall goes up past
+seeing. Kestrels of white porcelain keep the roofs. The Likeness cracks at the first blow and closes again after a while. Dorcas,
+told about the blank face, says only that there is still something to have back. Nothing is explained: the firing book is only kept
+in the Mitre, and the Mitre has no stair on the outside.

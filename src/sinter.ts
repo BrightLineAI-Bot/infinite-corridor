@@ -47,6 +47,17 @@ export const SINTER = {
   // district's bells ring together; after, only the district's own. `check`: seconds between the watch's checks (staggered per watcher).
   alarm: { max: 3, ebb: 12, sight: 7, reinforce: [0, 2, 4, 6], fouled: .5, every: 5, dist: [6, 10], check: .2, kinds: ["ashenHound", "coilStalker", "ashling", "glassMite"] },
   figures: { slot: 90 }, // the Blank Row: the figure that moves has moved again after this many seconds of play
+  // Phase 3b. Two sections are pinned once (calcine.ts ensureSinter: `gallery`, `assay`), on ground the journey has not seen where there
+  // is any (`fresh`); only a fresh one is laid out as a hall (a section seen before keeps its streets, and its things stand in them).
+  // The Gallery of Kept Faces (the Kept Streets): a long wall `wall` [x0, x1, y] of masks with a court `court` [x0, y0, x1, y1] before it,
+  // a byway behind it, and a lane from the court down to the plaza. The Assay's hall: one floor `hall` [x0, y0, x1, y1].
+  halls: { gallery: { wall: [8, 23, 6], court: [6, 7, 25, 12], lane: [15, 16] }, assay: { hall: [6, 6, 25, 25] } },
+  // The Great Kiln (the sections round the White Mitre's, open once the Mitre Seal is taken): clinker under heat, walled toward the
+  // districts (the Kiln Door in one of them leads in) and the Mitre, open between its own sections. `fireboxes` [min, max] kiln
+  // housings `box` [min, max] tiles a side; `lanes` heat lanes across it (sinter-heart.ts: when they flare); `sentinels` watchers that
+  // stand and turn; the bridge (in the section toward the chain's bearing from the Mitre's) `width` tiles wide, `rise` tiles a level up
+  // before the second level, out to the Mitre's foot.
+  kiln: { fireboxes: [3, 5], box: [3, 4], lanes: 3, sentinels: 2, bridge: { width: 2, rise: 6 }, mitre: { r: 2.4, h: 13 } },
   text: {
     sealedKiln: "The heat off the Great Kiln stands like a wall. Nothing goes in that way without the Mitre's seal.",
     sealedVaults: "The cooling vaults close the street. The Saggars are behind them, and their only door is the sluice.",
@@ -123,14 +134,59 @@ export function underwaySection(seed, bearing, district, saggars = null) {
   return best;
 }
 
+// ---------------------------------------------------------------- phase 3b's places (pure)
+// The White Mitre's own section (the capital's centre): never entered here (the citadel is the next phase).
+export const isMitreSection = (seed, rx, ry) => { const c = homeworldCentre(seed); return c.rx === rx && c.ry === ry; };
+// A Great Kiln section a Wayfarer may walk once the Seal is taken (every kiln section but the Mitre's).
+export const kilnWalkable = (seed, bearing, rx, ry, saggars = null) => sinterDistrict(seed, bearing, rx, ry, saggars) === "kiln" && !isMitreSection(seed, rx, ry);
+// A district's pinned section (the Gallery's in the Kept Streets, the Assayer's in the Assay): a section `seen(rx, ry)` says the journey
+// has not seen where there is one (`fresh`), else any; ties by the seed. { rx, ry, fresh } or null.
+export function sinterPin(seed, bearing, district, saggars = null, seen = () => false) {
+  const c = homeworldCentre(seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1; let best = null, bk = Infinity;
+  for (let y = c.ry - R; y <= c.ry + R; y++) for (let x = c.rx - R; x <= c.rx + R; x++) {
+    if (sinterDistrict(seed, bearing, x, y, saggars) !== district) continue; const fresh = !seen(x, y), k = (fresh ? 0 : 1e6) + hashSeed(`${seed}:sinter:pin:${district}:${x},${y}`) % 99991;
+    if (k < bk) { bk = k; best = { rx: x, ry: y, fresh }; }
+  }
+  return best;
+}
+// The Kiln Door: in an inner district's section, on its walled side toward a Great Kiln section (not the Mitre's), nearest the chain's
+// bearing. { inner: { rx, ry }, side (the inner section's side), kiln: { rx, ry } } or null. Pure.
+export function kilnDoor(seed, bearing, saggars = null) {
+  const c = homeworldCentre(seed), a = Number(bearing) || 0; let best = null, bk = Infinity;
+  for (let y = c.ry - 3; y <= c.ry + 3; y++) for (let x = c.rx - 3; x <= c.rx + 3; x++) {
+    if (!walkableDistrict(sinterDistrict(seed, bearing, x, y, saggars))) continue;
+    for (const [side, dx, dy] of SIDES) { if (!kilnWalkable(seed, bearing, x + dx, y + dy, saggars)) continue;
+      const k = angleGap(Math.atan2(y + dy - c.ry, x + dx - c.rx), a) * 1000 + Math.hypot(x - c.rx, y - c.ry) + (hashSeed(`${seed}:sinter:kilnDoor:${x},${y}:${side}`) % 97) / 1e4;
+      if (k < bk) { bk = k; best = { inner: { rx: x, ry: y }, side, kiln: { rx: x + dx, ry: y + dy } }; } }
+  }
+  return best;
+}
+// The Glaze Market section a Saggar child hides in (it tells the Gallery's way), by the seed. Pure.
+export function childSection(seed, bearing, saggars = null) {
+  const c = homeworldCentre(seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1; let best = null, bh = Infinity;
+  for (let y = c.ry - R; y <= c.ry + R; y++) for (let x = c.rx - R; x <= c.rx + R; x++) {
+    if (sinterDistrict(seed, bearing, x, y, saggars) !== "market") continue; const h = hashSeed(`${seed}:sinter:child:${x},${y}`) % 99991; if (h < bh) { bh = h; best = { rx: x, ry: y }; }
+  }
+  return best;
+}
+// The bridge's section: the Great Kiln section beside the Mitre's toward the chain's bearing. { rx, ry, side (toward the Mitre) }. Pure.
+export function bridgeSection(seed, bearing) {
+  const c = homeworldCentre(seed), a = Number(bearing) || 0; let best = null, bk = Infinity;
+  for (const [side, dx, dy] of SIDES) { const k = angleGap(Math.atan2(dy, dx), a); if (k < bk - 1e-9) { bk = k; best = { rx: c.rx + dx, ry: c.ry + dy, side: OPPOSITE[side] }; } }
+  return best;
+}
+
 // ---------------------------------------------------------------- the ground
 // The generation step (game.ts sectionTerrainSteps and walkerTerrainSteps): present only on a walkable district's section, once the
 // journey holds a way in, and never on capital ground a journey saw before the homeworld (pinned old ground stays as it was).
 export function sinterStep(save, rx, ry) {
   const c = save?.calcine, s = c?.sinter; if (!c?.begun || !s?.layout || !(c.ways?.gate || c.ways?.culvert || c.ways?.roofs)) return null;
-  if (!walkableDistrict(sinterDistrict(save.seed, c.bearing, rx, ry, c.saggars))) return null;
+  const d = sinterDistrict(save.seed, c.bearing, rx, ry, c.saggars), kiln = d === "kiln" && s.seal === true && !isMitreSection(save.seed, rx, ry); // phase 3b: the Great Kiln once the Seal is taken
+  if (!walkableDistrict(d) && !kiln) return null;
   const a = save.atlas?.[`${rx},${ry}`]; if (a && (a.landscapeVersion || 0) < MACHINE_HOMEWORLD.version) return null;
-  return { sinter: { layout: s.layout, bearing: c.bearing, saggars: c.saggars ? { rx: c.saggars.rx, ry: c.saggars.ry } : null } };
+  const step = { layout: s.layout, bearing: c.bearing, saggars: c.saggars ? { rx: c.saggars.rx, ry: c.saggars.ry } : null };
+  if (kiln) step.kiln = true; else for (const h of Object.keys(SINTER.halls)) { const p = s[h]; if (p?.fresh === true && p.rx === rx && p.ry === ry) step.hall = h; } // phase 3b: a fresh pin's hall
+  return { sinter: step };
 }
 const W = 32, idx = (x, y) => y * W + x, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // Reached by the movement rules (a step a level up at most, a drop of a level at most) from `from`, over walkable tiles. Bounded: one
@@ -141,12 +197,13 @@ function reach(kind, elev, from) {
     for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= W) continue; const j = idx(nx, ny); if (go[j] || !walk(kind[j]) || Math.abs(elev[j] - elev[i]) > 1) continue; go[j] = 1; q[n++] = j; } }
   return go;
 }
-const BLOCKED = new Set(["sutureWall"]), walk = (k) => !!k && !BLOCKED.has(k);
+const BLOCKED = new Set(["sutureWall", "porcelainBlock"]), walk = (k) => !!k && !BLOCKED.has(k);
 const ROOF = { 2: "silverPlate", 1: "porcelainTerrace" };
 // Lay a district over a capital section's generated map (in place). Every tile is laid afresh; objects and spawns are cleared (the
 // patrols, ways, doors and figures are laid at load: sinter-run.ts). Returns map.sinter.
 export function applySinter(map, seed, rx, ry, step) {
   const bearing = step?.bearing, saggars = step?.saggars || null, district = sinterDistrict(seed, bearing, rx, ry, saggars), D = SINTER.districts[district];
+  if (district === "kiln" && step?.kiln) return applyKiln(map, seed, rx, ry, step); // phase 3b
   if (!D) return null;
   const R = (k) => hashSeed(`${seed}:sinter:${step?.layout || 1}:${rx},${ry}:${k}`), roofKind = ROOF[D.roof] || ROOF[2];
   const kind = new Array(1024).fill("porcelainPlate"), elev = new Uint8Array(1024), open = sinterOpenSides(seed, bearing, rx, ry, saggars);
@@ -160,6 +217,7 @@ export function applySinter(map, seed, rx, ry, step) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { kind[idx(x, y)] = roofKind; elev[idx(x, y)] = D.roof; }
   }
   if (P) for (let y = P[0] + 1; y < P[1]; y += 3) for (let x = P[0] + 1; x < P[1] - 1; x += 4) if (R(`stall${x},${y}`) % 1000 < D.stalls * 1000) for (const dx of [0, 1]) { kind[idx(x + dx, y)] = ROOF[1]; elev[idx(x + dx, y)] = 1; } // stalls under awnings
+  if (step?.hall) carveHall(kind, elev, step.hall); // phase 3b: the Gallery's wall and court, the Assay's hall (fresh pins only)
   // the highways: from each open side's lane to the middle, red down the middle
   const ex = map.exits || {}, h = D.road, road = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= W) return; kind[idx(x, y)] = "porcelainCourt"; elev[idx(x, y)] = 0; };
   for (let y = 16 - h - 1; y <= 16 + h + 1; y++) for (let x = 16 - h - 1; x <= 16 + h + 1; x++) road(x, y); // the plaza
@@ -198,6 +256,7 @@ export function applySinter(map, seed, rx, ry, step) {
   }
   // anything walkable cut off (a run with no rung) becomes street again
   { const a = anchor(), go = a >= 0 ? reach(kind, elev, a) : new Uint8Array(1024); for (let i = 0; i < 1024; i++) if (walk(kind[i]) && !go[i] && elev[i] > 0) { kind[i] = "porcelainPlate"; elev[i] = 0; } }
+  if (step?.hall) { const a = anchor(), go = a >= 0 ? reach(kind, elev, a) : new Uint8Array(1024); for (let i = 0; i < 1024; i++) if (walk(kind[i]) && !go[i]) { kind[i] = "porcelainBlock"; elev[i] = 0; } } // a hall's pocket of street shut off is a block
   // the patrols' loops: round a block on the street, corner to corner
   const loops = [];
   { const { list } = comps(), boxes = list.map((tiles, ci) => { let x0 = 99, y0 = 99, x1 = -1, y1 = -1; for (const i of tiles) { const x = i % W, y = (i - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, h: R(`loop${ci}`) % 997 }; });
@@ -218,11 +277,68 @@ export function applySinter(map, seed, rx, ry, step) {
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     const i = idx(x, y), t = T[i], k = kind[i], detail = hashSeed(`${seed}:sinter:${rx},${ry}:${x},${y}`) % 997;
     for (const key of Object.keys(t)) if (key !== "x" && key !== "y") delete t[key];
-    Object.assign(t, { kind: k, landscape: K.id, elev: elev[i], detail, blocked: k === "sutureWall" });
+    Object.assign(t, { kind: k, landscape: K.id, elev: elev[i], detail, blocked: BLOCKED.has(k) });
     if (k === "sutureWall") t.mhPart = "wall";
     if (!sky && kilnSide && k === "sutureWall" && ((kilnSide === "north" && y === 0 && x === 16) || (kilnSide === "south" && y === 31 && x === 16) || (kilnSide === "west" && x === 0 && y === 16) || (kilnSide === "east" && x === 31 && y === 16))) { t.mhSky = { side: kilnSide, form: SINTER.mitre.form, r: SINTER.mitre.r, h: SINTER.mitre.h, seed: hashSeed(`${seed}:sinter:mitre`) % 9973 }; sky = true; }
   }
   map.objects = []; map.enemySpawns = []; map.watcherPlaced = true; // no Watcher's shrine ruin is laid over the streets (watcher.ts)
   map.sinter = { v: 1, layout: step?.layout || 1, district, roof: D.roof, open, patrols: loops, figures };
+  if (step?.hall) map.sinter.hall = step.hall;
+  return map.sinter;
+}
+// Phase 3b: a hall cut into a district's blocks before its streets are laid (the pinned section, fresh ground only).
+function carveHall(kind, elev, hall) {
+  const H = SINTER.halls[hall], set = (x, y, k, e = 0) => { kind[idx(x, y)] = k; elev[idx(x, y)] = e; }; if (!H) return;
+  if (hall === "assay") { const [x0, y0, x1, y1] = H.hall; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, "porcelainCourt"); return; }
+  const [cx0, cy0, cx1, cy1] = H.court, [wx0, wx1, wy] = H.wall;
+  for (let x = cx0; x <= cx1; x++) set(x, wy - 1, "porcelainPlate"); // the byway behind the wall
+  for (let x = cx0; x <= cx1; x++) set(x, wy, x >= wx0 && x <= wx1 ? "sutureWall" : "porcelainPlate", x >= wx0 && x <= wx1 ? MACHINE_HOMEWORLD.wall.levels : 0);
+  for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) set(x, y, "porcelainCourt");
+  for (let y = cy1; y <= 15; y++) for (const x of H.lane) set(x, y, "porcelainCourt"); // the lane down to the plaza
+}
+// Phase 3b: a Great Kiln section (laid only once the Mitre Seal is taken). Clinker under heat; walled toward the districts and the
+// Mitre, open toward the Kiln's other sections; kiln housings kept only while every tile still joins up; heat lanes across it; two
+// sentinels' stands; in the bridge's section the bridge from the middle out to the Mitre's foot. Returns map.sinter.
+function applyKiln(map, seed, rx, ry, step) {
+  const Kn = SINTER.kiln, bearing = step?.bearing, saggars = step?.saggars || null, R = (k) => hashSeed(`${seed}:sinter:kiln:${step?.layout || 1}:${rx},${ry}:${k}`);
+  const kind = new Array(1024).fill("clinkerYard"), elev = new Uint8Array(1024), open = {};
+  for (const [side, dx, dy] of SIDES) open[side] = kilnWalkable(seed, bearing, rx + dx, ry + dy, saggars);
+  const Wd = SINTER.wall, walled = (x, y) => (!open.north && y < Wd) || (!open.south && y > 31 - Wd) || (!open.west && x < Wd) || (!open.east && x > 31 - Wd);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (walled(x, y)) { kind[idx(x, y)] = "sutureWall"; elev[idx(x, y)] = MACHINE_HOMEWORLD.wall.levels; }
+  // the bridge: from the middle out toward the Mitre, a level up and then two, to the wall at the Mitre's foot
+  const B = bridgeSection(seed, bearing), span = new Set(); let bridge = null;
+  if (B && B.rx === rx && B.ry === ry) {
+    const vert = B.side === "north" || B.side === "south", dir = B.side === "north" || B.side === "west" ? -1 : 1, end = dir < 0 ? Wd : 31 - Wd; let n = 0, foot = null;
+    for (let a = 16; dir < 0 ? a >= end : a <= end; a += dir, n++) for (let w = 0; w < Kn.bridge.width; w++) { const b = 16 - (Kn.bridge.width >> 1) + w, x = vert ? b : a, y = vert ? a : b, i = idx(x, y);
+      kind[i] = n < Kn.bridge.rise ? "porcelainTerrace" : "silverPlate"; elev[i] = n < Kn.bridge.rise ? 1 : 2; span.add(i); if (!w) foot = { x, y }; }
+    bridge = { side: B.side, foot, from: vert ? { x: 16 - (Kn.bridge.width >> 1), y: 16 } : { x: 16, y: 16 - (Kn.bridge.width >> 1) } };
+  }
+  const nearSpan = (x, y, r) => { for (const i of span) { const sx = i % W, sy = (i - sx) / W; if (Math.abs(sx - x) <= r && Math.abs(sy - y) <= r) return true; } return false; };
+  const all = () => { let n = 0; for (let i = 0; i < 1024; i++) if (walk(kind[i])) n++; return n; };
+  const whole = () => { let s0 = -1; for (let i = 0; i < 1024 && s0 < 0; i++) if (walk(kind[i]) && !elev[i]) s0 = i; const go = reach(kind, elev, s0); let n = 0; for (let i = 0; i < 1024; i++) if (go[i]) n++; return n === all(); };
+  // the kiln housings
+  const nBox = Kn.fireboxes[0] + R("boxes") % (Kn.fireboxes[1] - Kn.fireboxes[0] + 1);
+  for (let b = 0, made = 0; b < nBox * 3 && made < nBox; b++) {
+    const sz = Kn.box[0] + R(`size${b}`) % (Kn.box[1] - Kn.box[0] + 1), x0 = 4 + R(`bx${b}`) % (24 - sz), y0 = 4 + R(`by${b}`) % (24 - sz), cells = [];
+    let ok = true; for (let y = y0; y <= y0 + sz - 1 && ok; y++) for (let x = x0; x <= x0 + sz - 1; x++) { if (kind[idx(x, y)] !== "clinkerYard" || nearSpan(x, y, 1) || (Math.abs(x - 16) <= 1 && Math.abs(y - 16) <= 1)) { ok = false; break; } cells.push(idx(x, y)); }
+    if (!ok) continue; for (const i of cells) kind[i] = "porcelainBlock"; if (whole()) made++; else for (const i of cells) kind[i] = "clinkerYard";
+  }
+  // heat lanes (rows `y`, columns `x`), each with its own phase in the flare's cycle
+  const heat = []; for (let i = 0; heat.length < Kn.lanes && i < Kn.lanes * 4; i++) { const axis = heat.length % 2 ? "x" : "y", at = 5 + R(`lane${i}`) % 22; if (heat.some((h) => h.axis === axis && Math.abs(h.at - at) < 4)) continue; heat.push({ axis, at, phase: (R(`phase${i}`) % 50) / 10 }); }
+  // the sentinels' stands
+  const sentinels = [], cand = []; for (let y = 5; y <= 26; y++) for (let x = 5; x <= 26; x++) if (kind[idx(x, y)] === "clinkerYard" && !nearSpan(x, y, 3)) cand.push(idx(x, y));
+  cand.sort((p, q) => (R(`sent${p}`) % 997) - (R(`sent${q}`) % 997));
+  for (const i of cand) { if (sentinels.length >= Kn.sentinels) break; const x = i % W, y = (i - x) / W; if (sentinels.some((q) => Math.hypot(q.x - x, q.y - y) < 7)) continue; sentinels.push({ x, y }); }
+  // write the tiles; the Mitre over the wall toward it
+  const T = map.tiles, K = MACHINE_HOMEWORLD, c = homeworldCentre(seed), mside = SIDES.find(([, dx, dy]) => rx + dx === c.rx && ry + dy === c.ry)?.[0] || null; let sky = false;
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const i = idx(x, y), t = T[i], k = kind[i], detail = hashSeed(`${seed}:sinter:${rx},${ry}:${x},${y}`) % 997;
+    for (const key of Object.keys(t)) if (key !== "x" && key !== "y") delete t[key];
+    Object.assign(t, { kind: k, landscape: K.id, elev: elev[i], detail, blocked: BLOCKED.has(k) });
+    if (k === "sutureWall") t.mhPart = "wall";
+    if (!sky && mside && k === "sutureWall" && ((mside === "north" && y === 0 && x === 16) || (mside === "south" && y === 31 && x === 16) || (mside === "west" && x === 0 && y === 16) || (mside === "east" && x === 31 && y === 16))) { t.mhSky = { side: mside, form: SINTER.mitre.form, r: Kn.mitre.r, h: Kn.mitre.h, seed: hashSeed(`${seed}:sinter:mitre`) % 9973 }; sky = true; }
+  }
+  map.objects = []; map.enemySpawns = []; map.watcherPlaced = true;
+  map.sinter = { v: 1, layout: step?.layout || 1, district: "kiln", roof: 0, open, patrols: [], figures: [], heat, sentinels, bridge };
   return map.sinter;
 }
