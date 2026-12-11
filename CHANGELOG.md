@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: A one-time gift of 60,000 cinder iron (Tim, 2026-12-11). Every journey receives it once, the next time it loads, with a line on screen and in the Journal; it is never given twice.
+- Release 1253: A one-time gift of 60,000 cinder iron (Tim, 2026-12-11). Every journey receives it once, the next time it loads, with a line on screen and in the Journal; it is never given twice.
 - Release 1252: Holding a Moon Phase charge too long, or having it cancelled before you let go (swapping weapons, dying, leaving the area or being stopped), costs one charge again (Tim, 2026-12-11: "it cost 1 to start the charge"). It never costs more than one, and nothing more if the charge's windup already hit. Charges you release still cost nothing when they miss, taps are unchanged, and a landed full charge still gives two back.
 - Release 1251: Reloading while standing on a White Mitre floor no longer drops that floor's shots and effects in flight or slims its foes: the floor's own record is now held as the current area on load.
 - Release 1250: Moon Phase's fully charged attack tops you up again: it spends one hit and gives two back, so landing full charges keeps Moon Phase going as long as you like. The gauge still holds ten and anything past ten is lost, so at a full gauge make a normal attack first. Swinging without hitting anything no longer spends a charge (Tim, 2026-12-11): an empowered attack spends its one charge only when it lands, and a fully charged attack that hits nothing neither spends nor gives back.
