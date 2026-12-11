@@ -1,0 +1,386 @@
+// Region Leads, phase 1 (Tim, 2026-12-11). The Relic Hunter drives relic hunting by itself: no quest menu, no objectives. Pure
+// data and rules over the save; relic-hunter-run.ts runs them on the Game, relic-hunter-render.ts draws the cache.
+//
+// REGION FAMILIES (REGION_FAMILIES): the world's region types and biomes fall into eight families (desert, peaks, water, frost,
+// forest, fire, fen, strange). The heartland round Ember Refuge, plain wild ground and civilised land belong to none. familyOf
+// reads a section at the landscape version its atlas entry pins (familyAt), memoised.
+//
+// THE TRIANGULATION GAUGE (TRIANGULATION): every new section explored, every crossing or structure first entered, every first
+// clear and every kill fills the gauge a little (scaled by the spider's level), and adds the same to a per-family weight from
+// where it happened (older weight decays as new weight comes in). New ground counts for more: a section counts once, an entry
+// once per id, a clear once; kills fall off per area. When the gauge is full and no relic lead stands, a lead fires in the
+// family weighted most that still has an eligible site, and the gauge empties. It supersedes the old drought lead; tracker
+// leads (relic-hunter.ts relicLeadDue) keep their priority. Kills fill the gauge only: they never teach the spider (Tim's rule).
+//
+// THE PICK: hash(seed, "region-relic:v1", family, n) over the family's catalogue (REGION_CATALOGUE), skipping what is owned or
+// already told or granted. A thematic one-a-world or one-a-tier find still waiting nearby is pointed at where it already lies
+// (never moved, never told twice). Otherwise a new relic cache (a "regionCache" record, registered with relic-hunter.ts so the
+// spider senses it and the lead plumbing follows it) holds, in order: a relic-tier copy of a thematic item already held
+// (treasure-annex.ts treasuredItem), an unheld loot form (H.ANNEX_TREASURE.forms), the next Reliquary passive (nextFromPool), or
+// a relic of any form.
+//
+// THE SITE: the first section in seeded outward rings (TRIANGULATION.rings, widened by level) round where the lead fires that is
+// unexplored and unseen, of the family at the current LANDSCAPE_VERSION, and may host (no town, hamlet, open-sea heart or
+// far-domain heart: waymark-guides.ts guideHostable; no Listener town; no other waiting find). Its tile is chosen on first sight,
+// as the section's last object (FIND_PLACE reachable ground); a section that cannot host passes it to the next candidate. No
+// site within the cap: no lead. Ground already seen never changes. Treasure annexes are never a lead target.
+//
+// SAVE: save.relicHunt.region (additive at schema 14; ensureRegionLeads in freshSave and migrateSave; unknown fields kept):
+//   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
+//     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
+//   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
+import { hashSeed } from "./random.js?v=r1253-e26bcf7489d2";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1253-e26bcf7489d2";
+import { guideHostable } from "./waymark-guides.js?v=r1253-e26bcf7489d2";
+import { townAt } from "./hometowns.js?v=r1253-e26bcf7489d2";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1253-e26bcf7489d2";
+
+const f = Object.freeze;
+const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const whole = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : d; };
+const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : d; };
+const int = (v) => Number.isInteger(v);
+const cheb = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy));
+
+// ---------------------------------------------------------------- data
+// The families. `regions`: region types (landscape.ts REGIONS.types and the versioned region grounds); `biomes`: biomeFor's
+// biomes, read where the region says nothing (wild ground) and, for open water, before the region.
+export const REGION_FAMILIES = f({
+  desert: f({ name: "the deserts", regions: f(["desert", "oasis", "savanna", "salt", "pillars"]), biomes: f(["desert"]) }),
+  peaks: f({ name: "the peaks", regions: f(["mountains", "ranges", "fells"]), biomes: f(["mountains"]) }),
+  water: f({ name: "the waters", regions: f(["sea", "isles", "lakes", "reef", "terraces"]), biomes: f(["sea", "isles", "lake", "coast"]) }),
+  frost: f({ name: "the frost", regions: f(["frost", "glacier", "floes"]), biomes: f([]) }),
+  forest: f({ name: "the forests", regions: f(["forest", "jungle", "karst", "amber", "petrified", "fungal"]), biomes: f([]) }),
+  fire: f({ name: "the firelands", regions: f(["volcanic", "magma", "ashfields", "emberlands", "obsidian"]), biomes: f([]) }),
+  fen: f({ name: "the fens", regions: f(["swamp", "fog"]), biomes: f(["swamp", "blight"]) }),
+  strange: f({ name: "the strange lands", regions: f(["alien", "crystal", "glasslands", "biomech", "marrow", "lunar", "regolith", "reckoning", "dream"]), biomes: f(["alien"]) }),
+});
+export const FAMILY_IDS = f(Object.keys(REGION_FAMILIES));
+// Ground that belongs to no family: civilised land (the Lantern Wards, the Calcine, an overland castle). Plain wild ground falls
+// to its biome, and has no family when the biome has none.
+export const FAMILY_NONE = f({ regions: f(["wild", "wards", "homeworld"]), biomes: f(["castle"]), water: f(["sea", "isles", "lake", "coast"]) });
+const REGION_TO = new Map(), BIOME_TO = new Map();
+for (const id of FAMILY_IDS) { for (const r of REGION_FAMILIES[id].regions) REGION_TO.set(r, id); for (const b of REGION_FAMILIES[id].biomes) BIOME_TO.set(b, id); }
+
+// Every number of the gauge, the pick and the site.
+export const TRIANGULATION = f({
+  v: 1,
+  full: 100, // the gauge
+  // a new section, a first entry, a first clear; and the notable foes (Tim, 2026-12-11: ordinary creatures and Corridor breaches
+  // fill nothing): a major threat (any foe the game announces as MAJOR THREAT: e.boss), a guardian or warden, a world beast or boss
+  fill: f({ section: 4, entry: 8, clear: 20, threat: 10, guardian: 12, beast: 25 }),
+  killDecay: .8, // each further notable kill in the same area counts this much of the last (so one spot cannot be farmed)
+  killAreas: 24, // areas whose kill counts are kept
+  enteredMax: 256, // crossing and structure ids remembered as entered (their histories also count visits)
+  rank: f([1, 1.1, 1.2, 1.35, 1.5, 1.7]), // gauge fill by the spider's level (1 to 6)
+  weightDecay: .99, // every gauge point filled multiplies the older family weights by this
+  weightFloor: .05, // weights below this are dropped
+  rings: f({ min: 6, max: f([12, 14, 16, 17, 18, 20]) }), // sections (Chebyshev) round where a lead fires; the far edge by level
+  zone: f([3, 3, 2, 2, 1, 1]), // the Atlas area's difficulty by level (leads.ts RUMOUR_ZONE.radius: 4, 3 or 2 sections)
+  retry: 5, // new sections between two searches that found nothing (a full gauge waits for a site)
+  welcomeMin: 12, // explored sections a journey needs for its one welcome lead on update
+  memo: 16384, // family lookups remembered (cleared when full)
+  told: 256, picks: 256, sitesMax: 12, // bounded lists
+  key: "region-relic:v1", ringKey: "region-site:v1", spotKey: "region-cache-at:v1",
+});
+// Each family's catalogue: the thematic world finds (the save field of each; relic-hunter.ts RELIC_RECORDS plus the Greatbow's
+// shrine, registered below). `copy`: how to make the item a relic-tier copy is cut from, once the original is held.
+export const REGION_CATALOGUE = f({
+  water: f(["bendersGourd", "stormWinder"]),
+  peaks: f(["cloudfront", "asceticHeaddress", "atlasStone"]),
+  desert: f(["driversWhip", "zipcaster"]),
+  fen: f(["plagueMines"]),
+  forest: f(["greatbow", "infectorMite"]),
+  fire: f(["skyHammer"]),
+  strange: f(["striderRig", "sentinelRig"]),
+  frost: f(["nunchaku"]),
+});
+// The rewards' helpers (treasure-annex.ts, world-finds.ts, progression.ts and each find's item maker) are handed over once by
+// relic-hunter-run.ts (installRegionHooks), so this module stays light for types.ts to import (no import cycle at load).
+const H = { ANNEX_TREASURE: { forms: [] }, treasuredItem: null, nextFromPool: () => null, grantWorld: () => null, ownedV0: () => false, copy: {} };
+export function installRegionHooks(h) { Object.assign(H, h); }
+const COPY = new Proxy({}, { get: (_, k) => H.copy[k] });
+export const REGION_CACHE = f({
+  kind: "regionCache", field: "regionCache", site: "a relic cache",
+  name: "Brass-bound cache", opened: "Brass-bound cache (empty)", open: "Open the cache",
+});
+export const REGION_WORDS = f({
+  banner: "THE RELIC HUNTER HAS A LEAD",
+  title: "The Relic Hunter has a lead",
+  detail: (region, way) => `something of ${region} · head ${way}`,
+  text: (region, way) => `The Relic Hunter's lens turns and holds: something of ${region} waits, ${way}.`,
+  welcome: (region, way) => `The Relic Hunter stirs on your shoulder and turns its lens ${way}: something of ${region} waits there.`,
+  hunt: "Let's hunt for it",
+  card: (region, way) => `The Relic Hunter has a lead: something of ${region}, ${way}.`,
+  dust: (n) => `The cache held only lumen dust (${n}).`,
+  consolation: 3,
+});
+
+// The Greatbow's shrine joins the finds the spider senses and leads can point at (no placement changes), and the caches.
+registerRelicSource({ kind: "greatbowShrine", cls: "relic", field: "greatbow", site: "a hunter's shrine" });
+registerRelicSource({ kind: REGION_CACHE.kind, cls: "relic", field: REGION_CACHE.field, tiered: true, site: REGION_CACHE.site, get: (save) => (plain(save?.relicHunt?.region) ? save.relicHunt.region : null), key: "sites", noLead: true });
+
+// ---------------------------------------------------------------- families
+const memo = new Map();
+// The family of a section laid at landscape version `lv`, or null. Memoised (a few region and noise lookups each).
+export function familyOf(seed, rx, ry, lv = LANDSCAPE_VERSION) {
+  const key = `${seed}|${lv}|${rx},${ry}`; if (memo.has(key)) return memo.get(key);
+  let fam = null;
+  if (!(Math.hypot(rx + .5, ry + .5) < REGIONS.heartland)) {
+    const biome = biomeFor(seed, rx, ry, lv), region = lv >= 4 ? sectionRegion(seed, rx, ry, lv).type : "wild";
+    const civilised = biome === "castle" || (region !== "wild" && FAMILY_NONE.regions.includes(region));
+    if (civilised) fam = null;
+    else if (region === "wild" || FAMILY_NONE.water.includes(biome)) fam = BIOME_TO.get(biome) || null; // wild ground by its biome; open water reads as water whatever region it lies in
+    else fam = REGION_TO.get(region) || BIOME_TO.get(biome) || null;
+  }
+  if (memo.size >= TRIANGULATION.memo) memo.clear(); memo.set(key, fam); return fam;
+}
+// The landscape version a section is (or will be) laid at: its atlas pin, or the current version for ground not yet seen.
+export const sectionVersion = (save, rx, ry) => { const a = save?.atlas?.[`${rx},${ry}`]; return a ? (Number(a.landscapeVersion) || 0) : LANDSCAPE_VERSION; };
+export const familyAt = (save, rx, ry) => familyOf(save?.seed, rx, ry, sectionVersion(save, rx, ry));
+export const familyMemoSize = () => memo.size;
+// The region's name, for a lead's words.
+export function regionWords(save, rx, ry) {
+  const lv = sectionVersion(save, rx, ry);
+  if (lv >= 4 && !(Math.hypot(rx + .5, ry + .5) < REGIONS.heartland)) return regionName(save?.seed, sectionRegion(save?.seed, rx, ry, lv));
+  const fam = familyOf(save?.seed, rx, ry, lv); return fam ? REGION_FAMILIES[fam].name : "the wilds";
+}
+
+// ---------------------------------------------------------------- the save
+export function ensureRegionLeads(save, from = undefined, fresh = false) {
+  if (!plain(save?.relicHunt)) return null;
+  const had = plain(save.relicHunt.region) && !(from !== undefined && !plain(from?.relicHunt?.region)), raw = had ? save.relicHunt.region : {};
+  const weights = {}; if (plain(raw.weights)) for (const k of FAMILY_IDS) { const w = num(raw.weights[k]); if (w > 0) weights[k] = w; }
+  const kills = {}; if (plain(raw.kills)) for (const [k, v] of Object.entries(raw.kills).slice(-TRIANGULATION.killAreas)) if (typeof k === "string" && k.length <= 240) kills[k] = whole(v);
+  const sites = (Array.isArray(raw.sites) ? raw.sites : []).filter((q) => plain(q) && int(q.t) && int(q.rx) && int(q.ry) && FAMILY_IDS.includes(q.family)).map((q) => ({ ...q, state: ["waiting", "opened", "gone"].includes(q.state) ? q.state : "gone" }));
+  const strings = (list, max) => (Array.isArray(list) ? list : []).filter((q) => typeof q === "string" && q.length <= 240).slice(-max);
+  save.relicHunt.region = { ...raw, v: TRIANGULATION.v, gauge: Math.min(TRIANGULATION.full, num(raw.gauge)), weights, n: whole(raw.n), seen: whole(raw.seen), sites: keepSites(sites), told: strings(raw.told, TRIANGULATION.told), picks: strings(raw.picks, TRIANGULATION.picks), kills, entered: strings(raw.entered, TRIANGULATION.enteredMax), welcome: fresh ? "done" : raw.welcome === "done" ? "done" : "pending", tryAt: int(raw.tryAt) ? raw.tryAt : -1 };
+  return save.relicHunt.region;
+}
+// Waiting sites are always kept; the rest only the last few.
+function keepSites(list) { const done = list.filter((q) => q.state !== "waiting"); const drop = new Set(done.slice(0, Math.max(0, list.length - TRIANGULATION.sitesMax))); return list.filter((q) => !drop.has(q)); }
+export const regionRecord = (save) => (plain(save?.relicHunt?.region) && save.relicHunt.region.v === TRIANGULATION.v && Array.isArray(save.relicHunt.region.sites) ? save.relicHunt.region : ensureRegionLeads(save));
+const exploredCount = (save) => Object.keys(plain(save?.explored) ? save.explored : {}).length;
+
+// ---------------------------------------------------------------- filling the gauge
+// `kind`: section, entry, clear, kill, boss or beast; `family`: where it happened (null: the gauge only). `level`: the spider's.
+// Returns the amount added.
+export function regionFill(save, kind, family = null, level = 1, scale = 1) {
+  const R = regionRecord(save); if (!R) return 0; const T = TRIANGULATION;
+  const amount = (T.fill[kind] || 0) * (T.rank[Math.max(0, Math.min(T.rank.length - 1, (level | 0) - 1))] || 1) * Math.max(0, scale);
+  if (!(amount > 0)) return 0;
+  R.gauge = Math.min(T.full, R.gauge + amount);
+  if (family && REGION_FAMILIES[family]) {
+    const k = Math.pow(T.weightDecay, amount);
+    for (const id of Object.keys(R.weights)) { R.weights[id] *= k; if (R.weights[id] < T.weightFloor) delete R.weights[id]; }
+    R.weights[family] = (R.weights[family] || 0) + amount;
+  }
+  return amount;
+}
+// Foe `e` felled in `area`: a notable one (notableFoe) fills the gauge, diminishing per area; any other adds nothing and is not
+// counted. Returns the amount added. Never gives the spider experience.
+export function regionKill(save, area, family, level = 1, e = null) {
+  const kind = notableFoe(e); if (!kind) return 0;
+  const R = regionRecord(save); if (!R) return 0; const key = String(area || "").slice(0, 240), n = R.kills[key] || 0;
+  delete R.kills[key]; R.kills[key] = n + 1; const keys = Object.keys(R.kills); if (keys.length > TRIANGULATION.killAreas) delete R.kills[keys[0]];
+  return regionFill(save, kind, family, level, Math.pow(TRIANGULATION.killDecay, n));
+}
+// Which notable foe `e` is for the gauge (TRIANGULATION.fill), or null: ordinary creatures fill nothing. Corridor breaches never
+// count (their foes and wardens carry apertureEncounter; they come all the time), nor summons, illusions, passing beasts or
+// anything that pays no rewards. Then a world beast or boss; a guardian or warden (a crossing's gate warden and the other
+// dungeon roles that end or guard one, a pack guardian, a Margin or Fracture Warden, the Hollow Marshal, Rift Colossus and Gate
+// Revenant, a building's, Pentagon's, Far Array's or domain's boss); and any other foe the game calls a MAJOR THREAT (main.ts
+// shows that banner for e.boss: every rift boss, and whatever is tagged so later, counts with no change here).
+export const NOTABLE_ROLES = f(["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"]);
+export const NOTABLE_KINDS = f(["hollowMarshal", "riftColossus", "gateRevenant"]);
+export function notableFoe(e) {
+  if (!e || e.apertureEncounter || e.summonedBy || e.illusion || e.astralCompanionOf || e.passingBeast || e.noRewards || e.ally) return null;
+  if (e.worldBeast || e.worldBoss || e.questingBeast) return "beast";
+  if (e.marginWarden || e.fracWarden || e.packGuardian || e.buildingGuardian || e.pentBoss || e.farArrayBoss || e.domainBoss || NOTABLE_ROLES.includes(e.dungeonRole) || NOTABLE_KINDS.includes(e.kind)) return "guardian";
+  if (e.boss) return "threat";
+  return null;
+}
+// A crossing or structure entered: true the first time for its id (the gauge fills; the caller teaches the spider).
+export function regionEntered(save, id) {
+  const R = regionRecord(save); if (!R || typeof id !== "string" || !id || R.entered.includes(id)) return false;
+  R.entered.push(id.slice(0, 240)); if (R.entered.length > TRIANGULATION.enteredMax) R.entered.shift(); return true;
+}
+export const regionFull = (save) => (regionRecord(save)?.gauge || 0) >= TRIANGULATION.full;
+// The families to try, weighted most first (then the family here).
+export function familyOrder(save, here = null) {
+  const R = regionRecord(save), out = Object.keys(R?.weights || {}).filter((k) => R.weights[k] > 0).sort((a, b) => R.weights[b] - R.weights[a] || (a < b ? -1 : 1));
+  if (here && !out.includes(here)) out.push(here); return out;
+}
+
+// ---------------------------------------------------------------- the pick
+const waitingRec = (q) => q?.state === "waiting" && int(q.rx) && int(q.ry);
+const held = (save, field) => { const rec = save?.[field]; if (!plain(rec)) return false; if (Array.isArray(rec.finds)) return rec.finds.some((q) => q?.state === "opened"); return rec.find?.state === "opened" || rec.unlocked === true; };
+// The nearest waiting record of a thematic find within `cap` of (ox, oy): { field, t, q }, or null.
+function waitingFind(save, field, ox, oy, cap) {
+  const rec = save?.[field]; if (!plain(rec)) return null; let best = null, bd = Infinity;
+  const look = (q, t) => { if (!waitingRec(q)) return; const d = cheb(q.rx - ox, q.ry - oy); if (d > cap || d >= bd) return; bd = d; best = { field, t, q }; };
+  if (Array.isArray(rec.finds)) { for (const q of rec.finds) if (plain(q)) look(q, int(q.t) ? q.t : 0); } else if (plain(rec.find) && (field !== "moonbeam" || rec.v === 1)) look(rec.find, -1);
+  return best && findRecord(save, field, best.t) === best.q ? best : null; // only a record the lead plumbing can follow
+}
+// What a lead in `family` would be: { kind: "find", field, t, q } (an existing find, pointed at where it lies), or a cache's
+// content { kind: "copy", field } | { kind: "form", key } | { kind: "passive", id } | { kind: "relic", key }. Deterministic.
+const pickHash = (save, family, n) => hashSeed(`${save?.seed}:${TRIANGULATION.key}:${family}:${n}`);
+function findPick(save, family, n, ox, oy, cap) {
+  const told = new Set(regionRecord(save).told), finds = [];
+  for (const field of REGION_CATALOGUE[family] || []) { const w = waitingFind(save, field, ox, oy, cap); if (w && !told.has(`find:${field}:${w.t}`)) finds.push(w); }
+  if (!finds.length) return null; const w = finds[pickHash(save, family, n) % finds.length]; return { kind: "find", field: w.field, t: w.t, q: w.q };
+}
+export function regionPick(save, family, n, ox = 0, oy = 0, cap = TRIANGULATION.rings.max[0]) {
+  const R = regionRecord(save), list = REGION_CATALOGUE[family] || [], h = pickHash(save, family, n), picks = new Set(R.picks);
+  const found = findPick(save, family, n, ox, oy, cap); if (found) return found;
+  const copies = list.filter((field) => COPY[field] && held(save, field) && !picks.has(`copy:${field}`));
+  if (copies.length) return { kind: "copy", field: copies[h % copies.length] };
+  const forms = H.ANNEX_TREASURE.forms.filter((q) => !H.ownedV0(save, `gear:${q.key}`) && !picks.has(`form:${q.key}`));
+  if (forms.length) return { kind: "form", key: forms[h % forms.length].key };
+  const passive = H.nextFromPool(save); if (passive && !picks.has(`passive:${passive}`)) return { kind: "passive", id: passive };
+  return { kind: "relic", key: H.ANNEX_TREASURE.forms[h % H.ANNEX_TREASURE.forms.length].key };
+}
+const pickKey = (p) => p.kind === "find" ? `find:${p.field}:${p.t}` : p.kind === "copy" ? `copy:${p.field}` : p.kind === "form" ? `form:${p.key}` : p.kind === "passive" ? `passive:${p.id}` : null;
+
+// ---------------------------------------------------------------- the site
+// The k-th section of the Chebyshev ring of radius d round (0, 0), k in [0, 8d).
+function ringAt(d, k) { const s = 2 * d, side = Math.floor(k / s), j = k % s; return side === 0 ? [-d + j, -d] : side === 1 ? [d, -d + j] : side === 2 ? [d - j, d] : [-d, d - j]; }
+// The candidate with global index i (rings from TRIANGULATION.rings.min outward, each from a seeded start), or null past the cap.
+function candidate(seed, n, ox, oy, i, cap) {
+  let k = i; for (let d = TRIANGULATION.rings.min; d <= cap; d++) { const m = 8 * d; if (k < m) { const s = hashSeed(`${seed}:${TRIANGULATION.ringKey}:${n}:${d}`) % m, [x, y] = ringAt(d, (k + s) % m); return { rx: ox + x, ry: oy + y }; } k -= m; }
+  return null;
+}
+const candidates = (cap) => { let c = 0; for (let d = TRIANGULATION.rings.min; d <= cap; d++) c += 8 * d; return c; };
+// Whether a section may hold a new cache now (cheap tests first).
+function hostable(save, rx, ry, family) {
+  const key = `${rx},${ry}`; if (save?.explored?.[key] || save?.atlas?.[key]) return false;
+  if (familyOf(save?.seed, rx, ry, LANDSCAPE_VERSION) !== family) return false;
+  if (townAt(save, rx, ry) || anyFindAt(save, rx, ry)) return false;
+  return guideHostable(save?.seed, "shrine", rx, ry);
+}
+function anyFindAt(save, rx, ry) {
+  for (const R of RELIC_RECORDS) { const rec = save?.[R.field]; if (!plain(rec)) continue; const list = Array.isArray(rec.finds) ? rec.finds : [rec.find]; for (const q of list) if (waitingRec(q) && q.rx === rx && q.ry === ry) return true; }
+  if (waitingRec(save?.greatbow?.find) && save.greatbow.find.rx === rx && save.greatbow.find.ry === ry) return true;
+  return (regionRecord(save)?.sites || []).some((q) => q.state === "waiting" && q.rx === rx && q.ry === ry);
+}
+// The first candidate from index `from` for each family wanted (one pass over the rings), stopping early once `families[0]` (the
+// first choice) is found, or with `any`, once any is. Returns Map family -> { rx, ry, i }. Cost: the region lookup per candidate
+// (cheap); the biome (the costly part of familyOf) only where the region could be a family wanted.
+export function regionSites(save, families, n, ox, oy, cap, from = 0, any = false) {
+  const want = new Set(families), out = new Map(), total = candidates(cap), water = want.has("water"), seed = save?.seed, top = families[0];
+  for (let i = from; i < total && out.size < want.size; i++) {
+    const c = candidate(seed, n, ox, oy, i, cap); if (!c) break; const key = `${c.rx},${c.ry}`; if (save?.explored?.[key] || save?.atlas?.[key]) continue;
+    if (!water && !memo.has(`${seed}|${LANDSCAPE_VERSION}|${key}`)) { const t = sectionRegion(seed, c.rx, c.ry, LANDSCAPE_VERSION).type; if (t !== "wild" && !want.has(REGION_TO.get(t))) continue; } // no family wanted can be here
+    const fam = familyOf(seed, c.rx, c.ry, LANDSCAPE_VERSION); if (!fam || !want.has(fam) || out.has(fam)) continue;
+    if (hostable(save, c.rx, c.ry, fam)) { out.set(fam, { rx: c.rx, ry: c.ry, i }); if (any || fam === top) break; }
+  }
+  return out;
+}
+export const ringCap = (level) => { const M = TRIANGULATION.rings.max; return M[Math.max(0, Math.min(M.length - 1, (level | 0) - 1))]; };
+export const zoneDifficulty = (level) => { const Z = TRIANGULATION.zone; return Z[Math.max(0, Math.min(Z.length - 1, (level | 0) - 1))]; };
+
+// ---------------------------------------------------------------- a lead
+// The lead due now at (ox, oy), or null: the gauge full (or `welcome`), and a family with something to point at. On success the
+// lead is fired: the gauge empties, the lead's number rises and is kept as told, the pick is reserved, a cache site is recorded.
+// Returns { id, kind: "relic", cause, field, t, rx, ry, zd, family, name, text, detail, banner }.
+export function regionLeadFire(save, ox, oy, { welcome = false, level = 1, here = null } = {}) {
+  const R = regionRecord(save); if (!R) return null;
+  if (!welcome && R.gauge < TRIANGULATION.full) return null;
+  const n = R.n + 1, cap = ringCap(level), order = welcome ? [...new Set([here, ...familyOrder(save)].filter(Boolean))] : familyOrder(save, here);
+  const fams = order.length ? order : (welcome ? [...FAMILY_IDS] : []);
+  let chosen = null, pick = null, site = null;
+  // an existing thematic find within reach, in the first family that has one
+  for (const fam of fams) { const p = findPick(save, fam, n, ox, oy, cap); if (p) { chosen = fam; pick = p; break; } }
+  if (!chosen) {
+    let sites = regionSites(save, fams, n, ox, oy, cap, 0, welcome && !order.length);
+    if (welcome && !sites.size && order.length) sites = regionSites(save, FAMILY_IDS, n, ox, oy, cap, 0, true); // a welcome lead takes the nearest family that has ground
+    const list = welcome && !order.some((q) => sites.has(q)) ? [...sites.entries()].sort((a, b) => a[1].i - b[1].i).map((q) => q[0]) : fams;
+    for (const fam of list) if (sites.has(fam)) { chosen = fam; site = sites.get(fam); pick = regionPick(save, fam, n, ox, oy, cap); break; }
+  }
+  if (!chosen) { R.tryAt = exploredCount(save); return null; }
+  const key = pickKey(pick); if (key) R.picks = [...R.picks, key].slice(-TRIANGULATION.picks);
+  let at, field, t;
+  if (pick.kind === "find") { at = { rx: pick.q.rx, ry: pick.q.ry }; field = pick.field; t = pick.t; R.told = [...R.told, `find:${field}:${t}`].slice(-TRIANGULATION.told); }
+  else { const { q: _q, ...content } = pick; R.sites = keepSites([...R.sites, { t: n, family: chosen, rx: site.rx, ry: site.ry, i: site.i, ox, oy, cap, state: "waiting", pick: content }]); at = { rx: site.rx, ry: site.ry }; field = REGION_CACHE.field; t = n; }
+  R.n = n; R.seen = Math.max(R.seen, n); R.gauge = 0; R.tryAt = -1; if (welcome) R.welcome = "done";
+  const region = regionWords(save, at.rx, at.ry), way = wayWords(at.rx - ox, at.ry - oy);
+  return { id: `relic:region:${n}`, kind: "relic", cause: welcome ? "welcome" : "region", field, t, rx: at.rx, ry: at.ry, zd: zoneDifficulty(level), family: chosen, name: RELIC_LEADS.name,
+    text: welcome ? REGION_WORDS.welcome(region, way) : REGION_WORDS.text(region, way), detail: REGION_WORDS.detail(region, way), card: REGION_WORDS.card(region, way), banner: REGION_WORDS.banner };
+}
+// Whether a full gauge (or a pending welcome) may search again now (a search that found nothing waits TRIANGULATION.retry sections).
+export function regionMayTry(save) { const R = regionRecord(save); return !!R && (R.tryAt < 0 || exploredCount(save) - R.tryAt >= TRIANGULATION.retry); }
+
+// ---------------------------------------------------------------- laying a cache (game.ts loadArea, via relic-hunter-run.ts)
+const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
+const EDGE = 2, AWAY = 5;
+function openTiles(map) {
+  const width = map.width || Math.round(Math.sqrt(map.tiles.length)) || 32, height = Math.floor(map.tiles.length / width), entry = map.entry || { x: width / 2, y: height / 2 };
+  const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), spots = [];
+  for (const tile of map.tiles) if (tile && !tile.blocked && !tile.environment && !tile.structure && !tile.chasm && !tile.elev && tile.x >= EDGE && tile.y >= EDGE && tile.x < width - EDGE && tile.y < height - EDGE && Math.hypot(tile.x - entry.x, tile.y - entry.y) >= AWAY && !taken.has(`${tile.x},${tile.y}`) && !HAZARD.test(String(tile.kind))) spots.push(tile);
+  return spots;
+}
+export const regionCacheObject = (s) => ({ id: `region-cache:${s.t}`, kind: REGION_CACHE.kind, name: s.state === "opened" ? REGION_CACHE.opened : REGION_CACHE.name, x: s.x, y: s.y, t: s.t, family: s.family,
+  state: s.state === "opened" ? "opened" : "closed", actions: s.state === "opened" ? [] : ["open"], actionLabels: { open: REGION_CACHE.open } });
+// Passes a site that cannot be laid to its next candidate (the same rings, from the next index); none left: the site is gone and
+// the gauge is full again. Returns the site.
+export function regionSiteNext(save, s) {
+  const R = regionRecord(save); const next = regionSites(save, [s.family], s.t, s.ox, s.oy, s.cap, s.i + 1).get(s.family);
+  if (next) { s.rx = next.rx; s.ry = next.ry; s.i = next.i; } else { s.state = "gone"; R.gauge = TRIANGULATION.full; R.tryAt = -1; }
+  return s;
+}
+// Lays the caches of section (rx, ry) as its last objects. `firstSeen`: the section had no atlas entry before this load (a cache
+// is only ever placed on ground seen for the first time). Returns the objects laid.
+export function layRegionSites(map, save, rx, ry, firstSeen) {
+  const R = regionRecord(save); if (!R || !map?.tiles?.length) return [];
+  const out = [];
+  for (const s of R.sites) {
+    if (s.rx !== rx || s.ry !== ry || s.state === "gone") continue;
+    if (!Number.isFinite(s.x)) {
+      if (s.state !== "waiting") continue;
+      const at = firstSeen && !map.settlement && !map.hamlet ? reachableFindTile(map, openTiles(map), hashSeed(`${save.seed}:${TRIANGULATION.spotKey}:${s.t}:${rx},${ry}`)) : null;
+      if (!at) { regionSiteNext(save, s); continue; }
+      s.x = at.x; s.y = at.y; s.place = FIND_PLACE.v;
+    }
+    if ((map.objects || []).some((o) => o.kind === REGION_CACHE.kind && o.t === s.t)) continue;
+    const o = regionCacheObject(s); (map.objects ||= []).push(o); out.push(o);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- opening one
+// The cache's item (made when it is opened, at the Wayfarer's level, the same for the same lead).
+export function regionCacheItem(save, s) {
+  const base = `region:${s.t}`, p = s.pick || {};
+  let form = null;
+  if (p.kind === "copy" && COPY[p.field]) { const it = COPY[p.field](save); form = { key: p.field, name: it.name, property: it.property, slot: it.slot }; }
+  else if (p.kind === "form" || p.kind === "relic") form = H.ANNEX_TREASURE.forms.find((q) => q.key === p.key) || null;
+  if (!form) return null;
+  if (typeof H.treasuredItem !== "function") return null; const item = H.treasuredItem(save, base, form);
+  return { ...item, id: `region-${form.key}-${hashSeed(`${save?.seed}:${base}`).toString(36)}`, treasured: "region" };
+}
+// Opens a cache object. Returns { ok, first, message, notice?, item?, site? }. The site is marked opened in the same step as the grant.
+export function openRegionCache(save, o, store) {
+  const R = regionRecord(save), s = R?.sites.find((q) => q.t === o?.t && o?.kind === REGION_CACHE.kind);
+  if (!s || o.id !== `region-cache:${s.t}` || o.x !== s.x || o.y !== s.y) return { ok: false, first: false, message: "Nothing here to open." };
+  if (s.state === "opened") { Object.assign(o, { state: "opened", actions: [], name: REGION_CACHE.opened }); return { ok: true, first: false, message: "The cache is empty." }; }
+  if (s.state !== "waiting") return { ok: false, first: false, message: "Nothing here to open." };
+  let message, notice = null, item = null;
+  if (s.pick?.kind === "passive") {
+    let id = s.pick.id; notice = H.grantWorld(save, id, "R", "regionCache");
+    if (!notice) { id = H.nextFromPool(save); notice = id ? H.grantWorld(save, id, "R", "regionCache") : null; } // already earned another way: the next one
+    if (notice) { s.gave = { kind: "passive", id }; message = notice.text || "Something of the Corridor settles into you from the cache."; }
+    else { save.materials ||= {}; save.materials.lumenDust = (Number(save.materials.lumenDust) || 0) + REGION_WORDS.consolation; message = REGION_WORDS.dust(REGION_WORDS.consolation); s.gave = { kind: "dust" }; }
+  } else {
+    item = regionCacheItem(save, s);
+    if (!item) { save.materials ||= {}; save.materials.lumenDust = (Number(save.materials.lumenDust) || 0) + REGION_WORDS.consolation; message = REGION_WORDS.dust(REGION_WORDS.consolation); s.gave = { kind: "dust" }; }
+    else { if (typeof store === "function" && store(item) === false) return { ok: false, first: false, message: "Your pack is full: make room to take what the cache holds." }; s.gave = { kind: s.pick.kind, id: item.id, name: item.name }; message = `${item.name}, relic-grade, is in your pack.`; }
+  }
+  s.state = "opened"; Object.assign(o, { state: "opened", actions: [], name: REGION_CACHE.opened });
+  return { ok: true, first: true, message, notice, item, site: s };
+}
+
+// ---------------------------------------------------------------- the menu
+export function regionStatus(save) {
+  const R = regionRecord(save); if (!R) return null;
+  return { gauge: Math.round((R.gauge / TRIANGULATION.full) * 100), n: R.n, level: hunterLevel(Number(save?.relicHunt?.spider?.xp) || 0), weights: { ...R.weights } };
+}
