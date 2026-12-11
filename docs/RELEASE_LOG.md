@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1242 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1242 (this merge, #917); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1242 | Claude | claude/mech-stays-on / #PRNUM | The power suit stays on: plating that grows with the Wayfarer | Merged (#PRNUM); preview follows. |
+| 1242 | Claude | claude/mech-stays-on / #917 | The power suit stays on: plating that grows with the Wayfarer | Merged (#917); preview follows. |
 | 1241 | Claude | claude/moon-phase-fixes / #916 | Moon Phase: seen in the robot and the suit, four sockets, and the ascent past its cap | Merged (#916); preview follows. |
 | 1240 | Claude | claude/crown-lens / #915 | The Queen's boon, the Queen's Lens, and a gentler Crown (Machine Homeworld, after phase 4b) | Merged (#915); preview follows. |
 | 1239 | Claude | claude/crown-finale / #914 | The Crown: the Machine Queen's arena, her fall, Amos and Dorcas, Sinter as a home (Machine Homeworld phase 4b) | Merged (#914); preview follows. |
