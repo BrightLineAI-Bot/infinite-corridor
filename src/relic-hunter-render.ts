@@ -17,7 +17,7 @@ const DRAW = { x: 0, y: 0, nativeHeight: 1, relicHunter: true, fn: null };
 const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0 };
 // What it looks like now, or null when it is not out (no spider, resting in the pack, the Wayfarer down).
 export function relicSpiderPresentation(g) {
-  const sp = g?.save?.relicHunt?.spider, S = g?.relicHunt, p = g?.player; if (!sp?.owned || !sp.out || !S || !p || !(p.hp > 0)) return null;
+  const sp = g?.save?.relicHunt?.spider, S = g?.relicHunt, p = g?.player; if (!sp?.owned || !S || !p || !(p.hp > 0)) return null;
   const v = p.lastMoveVector, m = v ? Math.hypot(v.x, v.y) : 0, fx = m > .01 ? v.x / m : 0, fy = m > .01 ? v.y / m : 1, A = RELIC_SPIDER_ART.perch;
   const px = p.x - fy * A.side - fx * A.back, py = p.y + fx * A.side - fy * A.back; // her left shoulder, a little behind
   const perched = S.mode !== "lead", h = Math.max(0, Math.min(1, (Number(S.hop) || 0) / .35));
@@ -61,5 +61,22 @@ export function drawRelicSpider(ctx, g, s, now) {
   const lit = Math.min(1, .35 + sense); ctx.fillStyle = lit > .5 ? A.eye : A.eyeDim; ctx.globalAlpha = .5 + .5 * lit;
   ctx.beginPath(); ctx.arc(cx + f * r * .66, cy - bob, r * .15, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   if (sense > .3) { ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(cx + f * r * .7, cy - bob - r * .05, r * .05, 0, TAU); ctx.fill(); }
+  ctx.restore(); return true;
+}
+// A Region Leads cache (region-leads.ts REGION_CACHE): a small brass-bound chest with the spider's cog on its lid, its lens-blue
+// seam faintly lit while it holds something (steady under Reduced Motion); opened, the lid stands back and the seam is dark.
+export const REGION_CACHE_ART = Object.freeze({ wood: "#5b3d22", band: "#b8893a", plate: "#d9b45f", dark: "#2a1d10", seam: "rgba(127,246,255,", shadow: "rgba(4,4,6,.3)", pulse: 1.6 });
+export function drawRegionCache(ctx, o, s, now, still = false) {
+  const A = REGION_CACHE_ART, x = o.x * s, y = o.y * s, cx = x + s * .5, open = o.state === "opened"; ctx.save();
+  ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.ellipse(cx, y + s * .86, s * .36, s * .1, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.wood; ctx.fillRect(x + s * .18, y + s * .44, s * .64, s * .38); // the box
+  ctx.fillStyle = A.band; ctx.fillRect(x + s * .18, y + s * .44, s * .64, s * .06); ctx.fillRect(x + s * .3, y + s * .44, s * .06, s * .38); ctx.fillRect(x + s * .64, y + s * .44, s * .06, s * .38);
+  if (open) { ctx.fillStyle = A.dark; ctx.fillRect(x + s * .2, y + s * .36, s * .6, s * .1); ctx.fillStyle = A.wood; ctx.fillRect(x + s * .18, y + s * .16, s * .64, s * .2); ctx.fillStyle = A.band; ctx.fillRect(x + s * .18, y + s * .16, s * .64, s * .05); }
+  else {
+    ctx.fillStyle = A.wood; ctx.fillRect(x + s * .16, y + s * .3, s * .68, s * .16); ctx.fillStyle = A.band; ctx.fillRect(x + s * .16, y + s * .3, s * .68, s * .05);
+    const glow = still ? .45 : .3 + .25 * (.5 + .5 * Math.sin((now / 1000) * TAU / A.pulse)); ctx.fillStyle = `${A.seam}${glow.toFixed(3)})`; ctx.fillRect(x + s * .2, y + s * .44, s * .6, s * .025);
+    ctx.fillStyle = A.plate; ctx.beginPath(); ctx.arc(cx, y + s * .38, s * .07, 0, TAU); ctx.fill(); ctx.fillStyle = A.dark; ctx.beginPath(); ctx.arc(cx, y + s * .38, s * .025, 0, TAU); ctx.fill(); // the cog's boss
+    ctx.strokeStyle = A.plate; ctx.lineWidth = Math.max(1, s * .02); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * s * .07, y + s * .38 + Math.sin(a) * s * .07); ctx.lineTo(cx + Math.cos(a) * s * .1, y + s * .38 + Math.sin(a) * s * .1); ctx.stroke(); }
+  }
   ctx.restore(); return true;
 }

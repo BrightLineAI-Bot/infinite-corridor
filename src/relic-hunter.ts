@@ -21,7 +21,8 @@
 //
 // THE RELIC HUNTER: a small clockwork spider, a companion beside the hatchling (it takes no mount or stable slot: it rides on the
 // Wayfarer and coexists with any companion). It wakes the first time a relic-class find is opened (relicFoundCount >= 1; a
-// journey that had already opened one gets it on its next overworld section). While it is out:
+// journey that had already opened one gets it on its next overworld section), or from Sela's errand (quests.ts "relic-hunter").
+// It is not an item (Tim, 2026-12-11): it takes no slot of any kind and is never put away; once owned it is always out:
 //   resting  no target in range: it rides on the Wayfarer's shoulder;
 //   leading  a target within range: it hops down and walks beside her, on the side of the target relative to where she faces
 //            (relicSide): left, right, ahead or behind at level 1, finer at higher levels. It walks her there.
@@ -87,7 +88,7 @@ export const RELIC_HUNTER = f({
     f({ xp: 560, tiles: 28, sections: 3, dirs: 16, bands: 4 }),
     f({ xp: 900, tiles: 32, sections: 4, dirs: 16, bands: 4 }),
   ]),
-  xp: f({ relic: 30, unique: 12, treasure: 4 }), // a find of each class made while it is out
+  xp: f({ relic: 30, unique: 12, treasure: 4, section: 1, entry: 4, clear: 12 }), // a find of each class made while it is out; and (Region Leads, 2026-12-11) a new section explored, a crossing or structure first entered, a first clear. Never a kill (Tim's rule).
   found: 3, // a sensed site that turns found (or is gone) within this many tiles of the Wayfarer counts as hers
   // What it senses in an area, by class. relic and unique are told when they come into range; treasure it only leads to.
   kinds: f({
@@ -121,10 +122,14 @@ export const relicClass = (kind) => CLASS_OF.get(kind) || null;
 // it once at module load; registering the same kind or field again changes nothing. At most RELIC_HOOK.max records.
 export const RELIC_HOOK = f({ max: 16 });
 const EXTRA_RECORDS = [];
-export function registerRelicSource({ kind = "", cls = "relic", field = "", tiered = false, site = "a relic site" } = {}) {
+// Region Leads (2026-12-11): `get` reads a record kept somewhere other than save[field] (its list under `key`, default "finds"),
+// and `noLead` keeps it out of the tracker and drought leads (its own leads are told by region-leads.ts).
+export function registerRelicSource({ kind = "", cls = "relic", field = "", tiered = false, site = "a relic site", get = null, key = "", noLead = false } = {}) {
   if (kind && RANK_OF(cls) && !CLASS_OF.has(kind)) CLASS_OF.set(kind, cls);
-  if (field && !recordsAll().some((r) => r.field === field) && EXTRA_RECORDS.length < RELIC_HOOK.max) EXTRA_RECORDS.push(f({ field, tiered: !!tiered, site: String(site) }));
+  if (field && !recordsAll().some((r) => r.field === field) && EXTRA_RECORDS.length < RELIC_HOOK.max) EXTRA_RECORDS.push(f({ field, tiered: !!tiered, site: String(site), ...(typeof get === "function" ? { get } : {}), ...(key ? { key: String(key) } : {}), ...(noLead ? { noLead: true } : {}) }));
 }
+const recOf = (save, R) => (R.get ? R.get(save) : save?.[R.field]);
+const listOf = (rec, R) => rec?.[R.key || "finds"];
 const RANK_OF = (cls) => cls === "relic" || cls === "unique" || cls === "treasure";
 const recordsAll = () => EXTRA_RECORDS.length ? [...RELIC_RECORDS, ...EXTRA_RECORDS] : RELIC_RECORDS;
 const RANK = f({ relic: 0, unique: 1, treasure: 2 });
@@ -156,7 +161,7 @@ export function ensureRelicHunt(save, from = undefined) {
   save.relicHunt = { ...raw, v: RELIC_SAVE.v,
     drought: { ...d, hw: whole(d.hw, had ? 0 : relicFoundCount(save)), mark: whole(d.mark, had ? 0 : here) },
     leads: { ...l, at: whole(l.at, had ? 0 : here), told: whole(l.told), history },
-    spider: { ...s, owned: s.owned === true, out: s.out !== false, xp, level: hunterLevel(xp), finds: whole(s.finds), perched: s.perched !== false, lock: normalLock(s.lock) } };
+    spider: { ...s, owned: s.owned === true, out: true /* Tim, 2026-12-11: not an item; once owned it is always out, like the Oculus (an old `out: false` comes out) */, xp, level: hunterLevel(xp), finds: whole(s.finds), perched: s.perched !== false, lock: normalLock(s.lock) } };
   return save.relicHunt;
 }
 const record = (save) => (plain(save?.relicHunt) && save.relicHunt.v === RELIC_SAVE.v && plain(save.relicHunt.spider) && plain(save.relicHunt.drought) && plain(save.relicHunt.leads) ? save.relicHunt : ensureRelicHunt(save));
@@ -166,8 +171,8 @@ const record = (save) => (plain(save?.relicHunt) && save.relicHunt.v === RELIC_S
 // beyond what fn does; bounded by the records (7 single, 7 × 40 tiers at most).
 function eachFind(save, fn) {
   for (let i = 0; i < RELIC_RECORDS.length + EXTRA_RECORDS.length; i++) {
-    const R = i < RELIC_RECORDS.length ? RELIC_RECORDS[i] : EXTRA_RECORDS[i - RELIC_RECORDS.length], rec = save?.[R.field]; if (!plain(rec)) continue;
-    if (R.tiered) { if (Array.isArray(rec.finds)) for (const q of rec.finds) if (plain(q) && fn(R, q, int(q.t) ? q.t : 0) === true) return; }
+    const R = i < RELIC_RECORDS.length ? RELIC_RECORDS[i] : EXTRA_RECORDS[i - RELIC_RECORDS.length], rec = recOf(save, R); if (!plain(rec)) continue;
+    if (R.tiered) { const list = listOf(rec, R); if (Array.isArray(list)) for (const q of list) if (plain(q) && fn(R, q, int(q.t) ? q.t : 0) === true) return; }
     else if (plain(rec.find) && (R.field !== "moonbeam" || rec.v === 1) && fn(R, rec.find, -1) === true) return;
   }
 }
@@ -180,9 +185,9 @@ export function relicFoundCount(save) {
 }
 // A world find's record by field and tier (-1: one a world).
 export function findRecord(save, field, t = -1) {
-  const R = recordsAll().find((q) => q.field === field), rec = R && save?.[field]; if (!plain(rec)) return null;
+  const R = recordsAll().find((q) => q.field === field), rec = R && recOf(save, R); if (!plain(rec)) return null;
   if (!R.tiered) return plain(rec.find) && (field !== "moonbeam" || rec.v === 1) ? rec.find : null;
-  if (!Array.isArray(rec.finds)) return null; for (const q of rec.finds) if (plain(q) && q.t === t) return q; return null;
+  const list = listOf(rec, R); if (!Array.isArray(list)) return null; for (const q of list) if (plain(q) && q.t === t) return q; return null;
 }
 
 // ---------------------------------------------------------------- words
@@ -206,6 +211,11 @@ export function areaSection(area) {
   if (m) return { rx: Number(m[1]), ry: Number(m[2]) };
   return /^dungeon:[^:]*:g\d+$/.test(s) ? { rx: 0, ry: 0 } : null; // the Refuge's own crossing
 }
+// Wakes the spider (Sela's errand, quests.ts "relic-hunter"): owned, out and on the shoulder. True when it woke now.
+export function wakeRelicHunter(save) {
+  const R = plain(save?.relicHunt?.spider) ? save.relicHunt : ensureRelicHunt(save); if (!R?.spider || R.spider.owned) return false;
+  R.spider.owned = true; R.spider.out = true; R.spider.perched = true; return true;
+}
 // Counts a rise in finds opened (the drought starts again) and wakes the spider on the first. Returns "joined" when it woke now.
 export function relicFindsTick(save) {
   const R = record(save); if (!R) return null; const n = relicFoundCount(save);
@@ -216,20 +226,22 @@ export function relicFindsTick(save) {
 export const relicDrySince = (save) => Math.max(0, exploredCount(save) - (Number(save?.relicHunt?.drought?.mark) || 0));
 // The lead due now at (rx, ry) with the Aperture tier `tier`, or null. `live`: whether a relic lead already stands (leads.ts).
 // Tracker leads first (a deed done), then the drought. Pure apart from what it returns: relicLeadTold records it.
-export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "") {
+// Region Leads (2026-12-11): the drought is superseded by the triangulation gauge (region-leads.ts); the game asks with
+// { drought: false }, so only the tracker leads are told from here. Records registered `noLead` are never a tracker or drought target.
+export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { drought = true } = {}) {
   const R = record(save); if (!R || live) return null;
   const n = exploredCount(save); if (n - R.leads.at < RELIC_LEADS.gap) return null;
   let best = null, bd = Infinity;
   // tracker (a): an Infinite tier passed whose own finds still wait (the lowest tier first, then the nearest)
   eachFind(save, (Rr, q, t) => {
-    if (!Rr.tiered || !waiting(q) || t > tier - RELIC_LEADS.tierBehind) return;
+    if (!Rr.tiered || Rr.noLead || !waiting(q) || t > tier - RELIC_LEADS.tierBehind) return;
     const d = cheb(q.rx - rx, q.ry - ry), key = t * 1e4 + d; if (key < bd) { bd = key; best = { cause: "tier", R: Rr, q, t, d }; }
   });
   // tracker (b): a reliquary won and left unopened in another place
   if (!best) { const sites = save?.feats?.reliquary?.sites; if (plain(sites)) for (const k of Object.keys(sites).sort()) { const r = sites[k]; if (r?.state !== "waiting" || r.area === here) continue; const at = areaSection(r.area), d = at ? cheb(at.rx - rx, at.ry - ry) : 0; if (d < bd) { bd = d; best = { cause: "reliquary", site: k, at, d }; } } }
   // drought: the nearest world find still waiting within the radius
-  if (!best && n - R.drought.mark >= RELIC_LEADS.drought) eachFind(save, (Rr, q, t) => {
-    if (!waiting(q)) return; const d = cheb(q.rx - rx, q.ry - ry); if (d > RELIC_LEADS.radius) return;
+  if (!best && drought && n - R.drought.mark >= RELIC_LEADS.drought) eachFind(save, (Rr, q, t) => {
+    if (Rr.noLead || !waiting(q)) return; const d = cheb(q.rx - rx, q.ry - ry); if (d > RELIC_LEADS.radius) return;
     const key = d * 1e3 + (Rr.tiered ? t : 0); if (key < bd) { bd = key; best = { cause: "drought", R: Rr, q, t, d }; }
   });
   if (!best) return null;
@@ -264,9 +276,16 @@ export const hunterStats = (level) => RELIC_HUNTER.levels[Math.max(0, Math.min(R
 export function hunterProgress(save) { const s = record(save)?.spider, L = RELIC_HUNTER.levels, lv = s ? s.level : 1, next = L[lv] || null; return { level: lv, xp: s?.xp || 0, next: next ? next.xp : null, max: !next, stats: hunterStats(lv) }; }
 // Experience for a find of class `cls` while it is out. Returns the new level when it rose, else 0.
 export function hunterGain(save, cls) {
-  const s = record(save)?.spider; if (!s?.owned || !s.out) return 0; const before = s.level;
+  const s = record(save)?.spider; if (!s?.owned) return 0; const before = s.level;
   s.xp = Math.min(1e7, s.xp + (RELIC_HUNTER.xp[cls] || 0)); s.finds += 1; s.level = hunterLevel(s.xp);
   return s.level > before ? s.level : 0;
+}
+// Experience for exploring (Region Leads, 2026-12-11): `kind` section, entry or clear (RELIC_HUNTER.xp), while it is out. Kills
+// teach it nothing (Tim's rule: they only fill the gauge). Returns the new level when it rose, else 0.
+export function hunterLearn(save, kind) {
+  if (kind === "relic" || kind === "unique" || kind === "treasure") return 0; // finds go through hunterGain
+  const s = record(save)?.spider, xp = RELIC_HUNTER.xp[kind] || 0; if (!s?.owned || !(xp > 0)) return 0; const before = s.level;
+  s.xp = Math.min(1e7, s.xp + xp); s.level = hunterLevel(s.xp); return s.level > before ? s.level : 0;
 }
 // The side of the target relative to where the Wayfarer faces, snapped to the level's `dirs`. (fx, fy): her facing (any length;
 // y grows downward on screen); (dx, dy): the target from her. `out` (reused): { rel (radians, + to her right), side ("ahead",
