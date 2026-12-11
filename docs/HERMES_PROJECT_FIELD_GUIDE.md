@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Exact resume: sealed Fractured packs and the Steward's first-visit counts
+## Release 1244 — Exact resume: sealed Fractured packs and the Steward's first-visit counts
 
 A QA soak on Tim's journey found two resume faults. In a sealed Deep floor, eight (at another moment 21) live `frac-the-deep:…-p*` pack members were dropped on reload; and the World Steward's `systems` tallies rose by one per launch in the current section (his read wayglasses 767, shelters 1362, dungeons 1837, canyonBarriers 514, each +1 or +2 per reload).
 
