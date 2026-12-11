@@ -236,6 +236,7 @@ import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClap
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
 import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { crownBoonAdd } from "./crown-finale.ts"; // the Queen's boon, in characterStats
 import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -1496,7 +1497,7 @@ export function characterStats(save) {
     rank=active?skillRank(save,active.id):0,
     // Aperture Resonance (release 136): every Aperture band past Resonant strengthens the Wayfarer.
     resonance=apertureResonance(save),
-    boons=boonTotals(save), // Far Gate boons (release 138)
+    boons=crownBoonAdd(boonTotals(save),save), // Far Gate boons (release 138), and the Queen's boon (crown-finale.ts)
     ag=armorGlyphBonus(save); // release 295: glyphs set in the armor
   return {
     maxHp: Math.round((60 + (level - 1) * 6 + (vigor - 1) * 8 + resonance * APERTURE_RESONANCE.hp + boons.hp) * (1 + ag.hp) * (1 + resonance * APERTURE_RESONANCE.hpShare)), // defence pack: +3% a band past Resonant

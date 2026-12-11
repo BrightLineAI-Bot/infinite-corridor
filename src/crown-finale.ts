@@ -35,12 +35,25 @@ export const CROWN = {
   // the second at `two` of it, the third (Unfired) at `three`. Gates: the first rise `first` s in, staggered by `stagger`. Distributors:
   // `cap` Breakers each (so two at most in all). Hookwings: `cap` at once, the first `first` s into the second phase, then one every
   // `every` s while under the cap. Gates: `thralls` alive at once over all four. Unfired: her speed times `speed`, every blow on her times `taken` (machine-queen.ts queenEtchScale).
-  queen: { hp: 3, notice: 30 },
+  // `damage`: her blows, times the region-scaled body's (Tim, 2026-12-11: the Crown fight "a little bit less" damaging). The Crown's own
+  // Queen only (crown-finale-run.ts placeCrown, once per body: `crownTempered`); the roaming Queen and every other creature are untouched.
+  queen: { hp: 3, damage: .8, notice: 30 },
   phases: { two: .65, three: .3 },
   gates: { first: 3, stagger: 2, thralls: 8 }, // `thralls`: the gates' thralls alive at once, all four together
   distributors: { cap: 1, first: 2, stagger: 3 },
   hookwings: { cap: 2, first: 4, every: 13 },
   unfired: { speed: 1.25, taken: 1.25 },
+  // The Queen's boon (Act IV): one of three, each about a Listener boon's worth (far-array.ts BOONS, the same keys; crownBoonAdd sums it
+  // into game.ts characterStats). Her borrowed things, left on the empty throne after her fall; the two not taken go to dust. Once.
+  boons: {
+    "warm-brick": { name: "A Warm Brick", text: "+12 maximum health.", hp: 12, what: "the firebrick" },
+    "kiln-apron": { name: "A Kiln-Hand's Apron", text: "+3% damage resistance.", guard: .03, what: "the apron" },
+    "fire-rake": { name: "A Fire Rake", text: "+3 melee damage.", melee: 3, what: "the rake" },
+  },
+  // The Queen's Lens (Act IV), a key item, taken from its plinth after her fall. Held up under open sky it turns to one bearing, by the
+  // seed (`key`); the Watcher's arc (docs/narrative-bible.md section 9), when it is built, lays the eye on this same bearing. It is never a
+  // required way and never a ward. `ways`: the eight words, east first, clockwise (north is up, -y).
+  lens: { key: "watcher:eye:v1:bearing", ways: ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"] },
   children: 12, // children of the gates and distributors kept over a reload, at most (crown-spawner.ts CROWN_SPAWNER.actorCap)
   text: {
     floor: "The Crown: a round white floor under open sky, a red rose inlaid in it, and past a low parapet nothing but cloud. A throne at the far edge. A lens on a plinth in the middle, looking at you.",
@@ -54,6 +67,13 @@ export const CROWN = {
     distDown: "The distributor breaks and sinks into the floor in pieces.",
     walls: "The parapet is low, and past it there is only cloud. The way back is the door you came up through.",
     throne: "A high white seat, cold now. Nothing about it says anyone sat in it.",
+    throneLeft: "A high white seat, cold now. On it she has left three things side by side, the way a child lays out what it has found: a firebrick that has not cooled, a kiln-hand's leather apron scorched stiff with old slip, and an iron rake for drawing a fire, its handle worn pale where hands went.",
+    boonTaken: (what) => `You take ${what}. When you look back at the seat, the other two have gone to white dust.`,
+    lensTake: "You lift the Lens off its plinth. It is lighter than it looks, and cold, and it has stopped trying to read you.",
+    lensGone: "The plinth is bare. A paler ring on it shows where the Lens stood.",
+    lensItem: "The Queen's Lens: a round of white crystal cut like an open eye.",
+    lensSky: (way) => `You hold the Lens up to the open sky. It turns in your fingers, slowly, until it faces the ${way}, and there it stays. Whatever it sees that way, it keeps to itself.`,
+    lensRoof: "You hold the Lens up. Under a roof it is only a round of cold crystal, and your own eye looking back.",
     lensLive: "The Lens: a round of white crystal on a plinth, cut like an open eye. It is looking at you, and you can feel it trying to read you.",
     lensDark: "The Lens is dark, an eye with nothing behind it. Through it, upside down, the clouds and a scrap of the world.",
     still: "A Breaker, standing where it stopped, its cleaver lowered. The red slit of its face has gone out.",
@@ -69,7 +89,7 @@ export const CROWN = {
     ending: "She did not bring him home. She sat with him, and the heat stayed in.",
     city: "Sinter is quiet in a new way. The masks have fallen off the Gallery's wall. In the streets the thralls have stopped, and one by one their plates loosen and they walk out of the gates, slowly, each a different way.",
     wayglass: "In the Glaze Market the Saggars' folk have come up out of the backwater with lamps. They have set a Wayglass among the stalls, and somebody has hung a glazed cup on it.",
-    record: { crown: "The Crown", fall: "The Machine Queen", amos: "Amos", book: "The firing book", gone: "The Saggars", ending: "Amos and Dorcas", city: "Sinter", gathered: "The Machine Queen" },
+    record: { crown: "The Crown", fall: "The Machine Queen", throne: "The throne", lens: "The Queen's Lens", amos: "Amos", book: "The firing book", gone: "The Saggars", ending: "Amos and Dorcas", city: "Sinter", gathered: "The Machine Queen" },
     lead: {
       fight: "The Crown: the Machine Queen on her own ground. The gates in the parapet open in turn; break them and they stay shut. Below two-thirds of her health, distributors and Hookwings; below a third, she is Unfired.",
       amos: "The Crown is quiet. Behind the dark Lens, someone is sitting by a cold firebox.",
@@ -79,7 +99,7 @@ export const CROWN = {
       done: "Amos and Dorcas sit together at the top of the Mitre. Sinter has let go.",
     },
   },
-  names: { crown: "The Crown", throne: "The throne", lens: "The Lens", amos: "Amos", book: "The firing book", dorcas: "Dorcas", still: "A still Breaker", wheel: "Dorcas's wheel", gate: "A wall gate", distributor: "A distributor", queen: "The Machine Queen", hookwing: "A Hookwing", wayglass: "The Glaze Market Wayglass", city: "Sinter", book2: "The White Mitre" },
+  names: { crown: "The Crown", throne: "The throne", lens: "The Lens", lensItem: "The Queen's Lens", amos: "Amos", book: "The firing book", dorcas: "Dorcas", still: "A still Breaker", wheel: "Dorcas's wheel", gate: "A wall gate", distributor: "A distributor", queen: "The Machine Queen", hookwing: "A Hookwing", wayglass: "The Glaze Market Wayglass", city: "Sinter", book2: "The White Mitre" },
 };
 export const CROWN_IDS = { queen: "mitre:queen", gate: (i) => `mitre:crown:gate:${i}`, distributor: (i) => `mitre:crown:dist:${i}`, hook: (n) => `mitre:crown:hook:${n}`,
   throne: "mitre:crown:throne", lens: "mitre:crown:lens", amos: "mitre:crown:amos", book: "mitre:crown:book", dorcas: "mitre:crown:dorcas", still: (i) => `mitre:crown:still:${i}`, wheel: "calcine:wheel", wayglass: "sinter:wayglass" };
@@ -92,7 +112,9 @@ export const CROWN_KINDS = new Set(["crownThrone", "crownLens", "crownAmos", "cr
 // ---------------------------------------------------------------- the save (additive at schema 14, under save.calcine.mitre)
 // mitre.crown = { v, phase (1..3: the fight's phase, never back), broken (gate and distributor ids destroyed), met (her first words
 // said), felled (the Queen fallen here: once, never laid again), amos (spoken to), book (written in), gone (Dorcas has left the Saggars),
-// ending (sat with them: the chain's end), told: { gone (Wick's word), city (Sinter's change seen), wayglass } }. Only once the Crown
+// ending (sat with them: the chain's end), told: { gone (Wick's word), city (Sinter's change seen), wayglass }, boon (the Queen's boon
+// taken, a CROWN.boons id, or null), lens (the Queen's Lens held), sky (the Lens once held up under open sky) }; boon and lens only once
+// she has fallen, each once. Only once the Crown
 // Stair is reached (mitre.stair); every later step needs the one before. Junk normalised; unknown fields kept.
 const flag = (o, k) => o?.[k] === true;
 export function ensureCrown(m) {
@@ -108,6 +130,9 @@ export function ensureCrown(m) {
   k.book = k.amos && k.book === true;
   k.gone = k.book && k.gone === true;
   k.ending = k.gone && k.ending === true;
+  k.boon = k.felled && typeof k.boon === "string" && Object.hasOwn(CROWN.boons, k.boon) ? k.boon : null;
+  k.lens = k.felled && k.lens === true;
+  k.sky = k.lens && k.sky === true;
   const told = k.told && typeof k.told === "object" && !Array.isArray(k.told) ? k.told : (k.told = {});
   told.gone = k.gone && flag(told, "gone"); told.city = k.felled && flag(told, "city"); told.wayglass = k.felled && flag(told, "wayglass");
   return k;
@@ -115,6 +140,18 @@ export function ensureCrown(m) {
 export const crownOf = (save) => save?.calcine?.mitre?.crown || null;
 // After her fall Sinter lets go (sinter-run.ts placeSinter and sinterTick read this).
 export const sinterFreed = (save) => save?.calcine?.mitre?.entered === true && save.calcine.mitre.crown?.felled === true;
+// The Queen's boon, summed into Far Gate boon totals `t` (game.ts characterStats); `t` unchanged without one. Pure.
+export function crownBoonAdd(t, save) {
+  const k = crownOf(save), b = k?.felled === true && typeof k.boon === "string" && Object.hasOwn(CROWN.boons, k.boon) ? CROWN.boons[k.boon] : null;
+  if (b) for (const key of Object.keys(t)) t[key] += Number(b[key]) || 0;
+  return t;
+}
+// The Queen's Lens: held (the key item), and the one bearing it turns to (radians, by the seed) in eight words. Pure.
+export const lensHeld = (save) => crownOf(save)?.felled === true && crownOf(save)?.lens === true;
+export const lensBearing = (seed) => (hashSeed(`${seed}:${CROWN.lens.key}`) % 100003) / 100003 * Math.PI * 2;
+export function lensWay(seed) { const W = CROWN.lens.ways, n = W.length, i = Math.round(lensBearing(seed) / (Math.PI * 2 / n)); return W[((i % n) + n) % n]; }
+// What holding it up shows: under open sky (true) it turns to its bearing; under a roof, nothing. Pure.
+export const lensReading = (save, sky) => (sky ? CROWN.text.lensSky(lensWay(save.seed)) : CROWN.text.lensRoof);
 // The fight's phase for the Queen's health share (1..3); the save's phase never goes back.
 export function crownPhaseFor(share, was = 1) { const P = CROWN.phases, now = share <= P.three ? 3 : share <= P.two ? 2 : 1; return Math.max(was | 0 || 1, now); }
 
