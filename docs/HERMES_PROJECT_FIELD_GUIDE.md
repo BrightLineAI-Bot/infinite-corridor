@@ -14,7 +14,7 @@ Tim (2026-12-10, `docs/machine-homeworld-story.md` Act I, Quest 3): slice 3 of p
 
 **BOUNDARY:** Additive at schema 14 (`save.calcine.store`, `storeLayout`, `quests.mould`, `likeness`). No generated section changes but the store's own, chosen on unseen ground where any exists and pinned with its layout. Copies carry no rewards, have 1 health, and never number more than three; a copy outliving its Keeper (a reload) crumbles. The Likeness is recorded only: no mask is drawn on the Wayfarer and no awareness zone shrinks yet. Outer quests are offered one open at a time in the story's order (Slip Pits, then Pattern Store), not in any order.
 
-## Unreleased — The Slip Pits: a softer Slip Drag
+### Also in this release — The Slip Pits: a softer Slip Drag
 
 Tim (2026-12-11): "the pull can be softer"; the meres stay always deadly.
 
