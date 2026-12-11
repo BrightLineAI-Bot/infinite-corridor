@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Calcine's outer quests: the Seconds, the Tollhouse, Dorcas's word toward Sinter
+## Release 1235 — The Calcine's outer quests: the Seconds, the Tollhouse, Dorcas's word toward Sinter
 
 Tim (2026-12-11): build both remaining outer quests in any-order style, each with its own compass id and Lead; record the gate way; Dorcas says the chain's hand-off line toward Sinter once all outer quests are done (Sinter is the next slice). Slice 5 of phase 2: `docs/machine-homeworld-story.md` Act I, Quests 5 and 6, and section 7's slice-5 note.
 
