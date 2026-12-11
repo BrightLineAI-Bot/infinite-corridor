@@ -511,3 +511,21 @@ Tim approved the story and took every recommendation, with two changes of his ow
    backwater within its bounds, near the Mitre, where left-behind refugees and failed models (the Unfinished) live on in hiding.
    First contact is Wick, freed from a white cart, and reaching the Saggars is a quiet sneak-in (Acts 0 and I).
 10. **Breakers are introduced before the Crown**: the bridge guard in Sinter, then the Kiln Court's distributor.
+
+## 7. Decided (Tim, 2026-12-11)
+
+1. **The only traditional quest line.** The Machine Queen's chain (the Calcine, Sinter, the White Mitre, the Crown) stays the game's
+   ONLY traditional quest line. Every other story in the game keeps the exploration-first rule: threads, glimpses and rumours found
+   on the way, with no quest givers, no objective lists and no compass chains. Do not build a second chain like this one elsewhere.
+2. **The outer quests in any order.** Once the Tithe Road is done, Dorcas and Wick offer every outer quest not yet taken, one a talk;
+   several may be open at once. The compass and the Leads follow the quest the player chose to follow, or the nearest open one
+   (built in slice 4: `calcine.ts` `CALCINE.outer`, `nearestOuter`, `calcineLeads`, compass ids `calcine:slip|mould|pylons`).
+3. **The Likeness is worn.** It shows as a porcelain mask and mantle on the Wayfarer (a story skin in the Wardrobe's Armour row, put
+   on when Dorcas fires it), and lowers Sinter patrol awareness once the city exists. Until Sinter's patrols are built the effect is a
+   data hook only (`calcine.ts` `likenessAwareness`, numbers in `CALCINE.likeness`). Breaking on the first blow is not built yet.
+
+Built as of slice 4, and where it differs from the Quest 4 row above: the Signal Pylons are three switchback-runged pylons in one
+yard (`src/calcine-pylons.ts`), each climbed a jump at a time, rather than `tall-towers.ts` towers. The Linesman comes up onto the
+tall crown once the Wayfarer reaches it and fights only a Wayfarer on its own level; its "cuts ledges loose" is a telegraphed circle
+(Cut Loose) where the Wayfarer stands, not a change to the ground, so the yard stays the same on every visit. The line to Sinter is
+drawn and the roofs are recorded (`ways.roofs`); the Atlas roof routes and the district-only alarm wait for Sinter.

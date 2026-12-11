@@ -378,6 +378,11 @@ export const ATTACK_MODULES = {
   // `arc`), and flings a gob of clay down a lane (`length`, half-width `lane`).
   pressCopies: { id: "pressCopies", name: "Press Copies", range: [0, 9], cooldown: 8, windup: 1.1, recover: .8, damage: 0, press: 2, ring: 1.6, tags: ["summon"], text: "The Keeper slaps wet clay down beside it and drags it up into figures shaped like you. They come apart at a single blow." },
   plasterSlam: { id: "plasterSlam", name: "Plaster Slam", range: [0, 3.2], cooldown: 3.2, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.8, arc: 160, tags: ["melee"], text: "Both long hands come down together across the Keeper's front. Step out of the arc, or dodge through it." },
+  // The Linesman (calcine-pylons.ts, the Calcine's Quest 4), fought on the tall pylon's crown: `sameLevel`, it moves only at a Wayfarer
+  // on its own level (attackReady), so nothing it does reaches down off the crown.
+  lineLash: { id: "lineLash", name: "Line Lash", range: [1.5, 7], cooldown: 4, windup: .8, recover: .9, damage: 1, los: true, sameLevel: true, length: 7, lane: .6, tags: ["ranged"], text: "The Linesman throws its cable out flat along the marked lane, and it cracks taut. Step off the lane." },
+  cutLoose: { id: "cutLoose", name: "Cut Loose", range: [0, 6], cooldown: 5, windup: 1.1, recover: .9, damage: 1.3, sameLevel: true, radius: 1.1, tags: ["melee"], text: "The Linesman's cutter marks the plate where you stand and bites down through it. Step off the mark." },
+  shearSweep: { id: "shearSweep", name: "Shear Sweep", range: [0, 3], cooldown: 3.4, windup: .75, recover: .9, damage: 1.1, los: true, sameLevel: true, sweep: 1.9, arc: 140, tags: ["melee"], text: "Both long arms scythe round across its front. Step out of the arc, or dodge through it." },
   clayFling: { id: "clayFling", name: "Clay Fling", range: [2, 8], cooldown: 4.4, windup: .8, recover: .9, damage: .9, los: true, length: 8, lane: .7, tags: ["ranged"], text: "The Keeper winds back an arm heavy with clay and flings it down the marked lane. Step off the lane." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
@@ -1064,6 +1069,16 @@ export const MONSTER_PACK = {
     attacks: ["clawSweep"], bossAttacks: [],
     palette: ["#9a8f80", "#6e6458", "#b9ad9c", "#4a4238"], render: "clayCopy", tags: ["construct", "brood"],
     lore: "A figure of wet grey clay in the shape of a traveller: a hood, a cloak, a lump at the throat where a clasp would be, and no face at all. It swings at you, and comes apart if you touch it.",
+  },
+  // The Linesman (calcine-pylons.ts, the Calcine's Quest 4): the maintenance machine of the Signal Pylons, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). It comes up onto the tall pylon's crown after the Wayfarer and stays there (creatures never change
+  // level); its health share: calcine-pylons.ts SIGNAL_PYLONS.linesman.
+  linesman: {
+    id: "linesman", prototypeOnly: true, noEcho: true, name: "The Linesman", epithet: "Keeper of the Signal Pylons", unique: true,
+    stats: [280, 15, 0], form: { scale: 1.4 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: ["lineLash", "cutLoose", "shearSweep"], bossAttacks: [],
+    palette: ["#e9e4dc", "#8e1020", "#7d848f", "#c9ced6"], render: "linesman", tags: ["machine", "construct"],
+    lore: "A maintenance machine of white porcelain and grey iron, all arms and legs, built to climb the signal pylons and keep their lenses turned toward the city. A coil of cable over one shoulder, a cutter folded at the wrist.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -2032,6 +2047,8 @@ function endAttack(e, s) {
   if (e.kind === "earthApato" || e.kind === "apatoClone") { e.apatoPose = null; e.apatoNeckReach = 0; e.apatoStepLift = 0; if (e.apatoLash) e.apatoLash.on = false; if (e.apatoBeam) e.apatoBeam.on = false; if (e.apatoWrap) e.apatoWrap.on = false; s.windupTotal = 0; } // whatever it holds is let go on its next frame (apatoTick)
 }
 function toPhase(s, phase, seconds) { s.phase = phase; s.t = seconds; }
+// The Wayfarer within a level of `e` (a world without levels: always). The Linesman's moves (`sameLevel`) read it.
+function sameLevelAs(w, e) { return !w.elevation || Math.abs((Number(w.elevation(w.player.x, w.player.y)) || 0) - (Number(w.elevation(e.x, e.y)) || 0)) < 1; }
 // The awakened Great Sweep's freeze (great-sweep.ts SWEEP_FREEZE; Tim 2026-11-14: "if they get frozen, the attack gets
 // cancelled"): the attack in hand ends the way a poise break ends it (bossPoise), its telegraph and charge with it; the beast
 // starts afresh once it thaws. True when there was an attack to cancel.
@@ -4296,6 +4313,9 @@ Object.assign(START, {
   slipDrag(e, s) { s.tele = { type: "ring", radius: ATTACK_MODULES.slipDrag.reach }; }, // the Levigator (calcine-slip.ts)
   pressCopies(e, s) { s.tele = { type: "ring", radius: bodyRadius(e) + ATTACK_MODULES.pressCopies.ring }; }, // the Mould-Keeper (calcine-store.ts)
   plasterSlam(e, s) { const A = ATTACK_MODULES.plasterSlam; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
+  lineLash(e, s, w) { const A = ATTACK_MODULES.lineLash; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; }, // the Linesman (calcine-pylons.ts)
+  cutLoose(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: ATTACK_MODULES.cutLoose.radius }; },
+  shearSweep(e, s) { const A = ATTACK_MODULES.shearSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   churnSweep(e, s) { const A = ATTACK_MODULES.churnSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
@@ -4347,6 +4367,14 @@ Object.assign(RUN, {
       Object.assign(c, { clayCopyOf: e.id, calcineScaled: true, maxHp: K.copyHp, hp: K.copyHp, damage: Math.max(1, Math.round((e.damage || 1) * K.copyDamage)) }); }
     s.tele = null; toPhase(s, "recover", A.recover); },
   plasterSlam(e, s, w) { const A = ATTACK_MODULES.plasterSlam; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "plasterSlam", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  lineLash(e, s, w) { const A = ATTACK_MODULES.lineLash, a = s.data.aim;
+    if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
+    if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && sameLevelAs(w, e) && w.los(e, w.player)) w.hurt(e, damageOf(e, "lineLash"), { jumpable: false, source: "lineLash" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  cutLoose(e, s, w) { const A = ATTACK_MODULES.cutLoose; if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), q = s.data.target;
+    if (Math.hypot(p.x - q.x, p.y - q.y) <= A.radius + .2 && sameLevelAs(w, e)) w.hurt(e, damageOf(e, "cutLoose"), { jumpable: true, source: "cutLoose" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  shearSweep(e, s, w) { const A = ATTACK_MODULES.shearSweep; if (s.phase === "windup" && s.t <= 0) { if (sameLevelAs(w, e)) resolveMelee(e, s, w, "shearSweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling, a = s.data.aim;
     if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
     if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "clayFling"), { jumpable: false, source: "clayFling" });
@@ -4575,6 +4603,7 @@ function attackReady(e, s, w, id, d) {
   if (d < lo || d > hi + reach + bodyRadius(e)) return false;
   if (e.advBuried && id !== "sinkFunnel") return false; // a buried Sinkmaw only opens its funnel
   if (attack.gate && !advGate(e, s, w, attack.gate)) return false;
+  if (attack.sameLevel && !sameLevelAs(w, e)) return false; // the Linesman (calcine-pylons.ts): only at a Wayfarer on its own crown
   if (e.phases && !w.open(e.x, e.y)) return false;
   if (attack.los && !w.los(e, w.player, attack.tags.includes("ranged"))) return false;
   if (id === "voidSupernova" && voidEffects(w).some((f) => f.owner === e.id && f.kind === "voidRift" && f.tracking && !f.activated)) return false;

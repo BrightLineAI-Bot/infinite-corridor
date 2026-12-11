@@ -1,7 +1,7 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy } from "./calcine-render.ts"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman } from "./calcine-render.ts"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
 import { SEED_REALM_BODIES } from "./seed-realm-render.ts"; // seed realms
 import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.ts"; // adventure creatures
 import { DUELIST_BODIES } from "./duelist-render.ts"; // the Gaunt (duelists.ts)
@@ -547,6 +547,7 @@ const BODY = {
   levigator(ctx, q) { drawLevigator(ctx, q); }, // the Slip Pits' Levigator (calcine-render.ts)
   mouldKeeper(ctx, q) { drawMouldKeeper(ctx, q); }, // the Pattern Store's Mould-Keeper (calcine-render.ts)
   clayCopy(ctx, q) { drawClayCopy(ctx, q); }, // and its copies
+  linesman(ctx, q) { drawLinesman(ctx, q); }, // the Signal Pylons' Linesman (calcine-render.ts)
   apatoClone(ctx, q) { drawApatoClone(ctx, q, q.t * 1000); },
   ashenMoth(ctx, q) { drawAshenMoth(ctx, q, q.t * 1000); }, // release 706
   mothChrysalis(ctx, q) { drawMothChrysalis(ctx, q, q.t * 1000); }, // release 708

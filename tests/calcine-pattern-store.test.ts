@@ -17,6 +17,7 @@ import { HOMEWORLD_PAINT, STANDARD, CLOSE, drawHomeworldPlant, homeworldSolidVer
 import { CALCINE, ensureCalcine, beginCalcine, advanceTithe, offerSlipPits, advanceSlip, choosePatternStore, offerPatternStore, advanceMould, calcineTarget, calcineLead, calcineKey } from '../src/calcine.ts';
 import { PATTERN_STORE, PATTERN_STORE_LAYOUT, STORE_IDS, patternStoreStep } from '../src/calcine-store.ts';
 import { calcineAct } from '../src/calcine-run.ts';
+import { SIGNAL_PYLONS } from '../src/calcine-pylons.ts';
 import { compassFollowTarget } from '../src/atlas-view.ts';
 import { drawMouldKeeper, drawClayCopy, drawCalcineObject } from '../src/calcine-render.ts';
 import { OUTDOOR } from '../src/close-view-outdoor.ts';
@@ -39,12 +40,12 @@ const walk = (m, from, back = false) => { const go = new Uint8Array(1024), q = [
   return go; };
 const lanes = (m) => Object.entries(m.exits || {}).filter(([, k]) => Number.isInteger(k)).map(([side, k]) => side === 'north' ? { x: k, y: 0 } : side === 'south' ? { x: k, y: 31 } : side === 'west' ? { x: 0, y: k } : { x: 31, y: k });
 
-test('ensureCalcine: the Pattern Store stays unoffered until the Slip Pits are done; junk normalised, unknown fields kept; done records the Likeness', () => {
+test('ensureCalcine: the Pattern Store stays unoffered until the Tithe Road is done (any order, Tim 2026-12-11); junk normalised, unknown fields kept; done records the Likeness', () => {
   const s = freshSave(); assert.equal(s.calcine.quests.mould.status, 'none'); assert.equal(s.calcine.store, null); assert.equal(s.calcine.likeness, false);
   assert.deepEqual(Object.keys(freshSave()).sort(), Object.keys(migrateSave(freshSave())).sort());
-  const early = freshSave(); early.seed = 'CAL-2'; beginCalcine(early, 'wander'); for (const st of ['cages', 'sluice', 'sneak', 'done']) advanceTithe(early, st); offerSlipPits(early, 'dorcas');
+  const early = freshSave(); early.seed = 'CAL-2'; beginCalcine(early, 'wander');
   early.calcine.store = { rx: 1, ry: 2 }; early.calcine.quests.mould = { status: 'open', mine: 1 }; ensureCalcine(early);
-  assert.equal(early.calcine.quests.mould.status, 'none', 'not while the Slip Pits are open'); assert.equal(early.calcine.store, null); assert.equal(early.calcine.quests.mould.mine, 1);
+  assert.equal(early.calcine.quests.mould.status, 'none', 'not before the Tithe Road is done'); assert.equal(early.calcine.store, null); assert.equal(early.calcine.quests.mould.mine, 1);
   assert.equal(offerPatternStore(early, 'dorcas'), false);
   const junk = doneSlip(Object.assign(freshSave(), { seed: 'CAL-2' })); junk.calcine.store = { rx: 4, ry: 5 }; junk.calcine.quests.mould = { status: 'odd', step: 'x', by: 3, seam: 'y' }; junk.calcine.likeness = 'yes';
   const c = ensureCalcine(junk); assert.equal(c.quests.mould.status, 'open'); assert.equal(c.quests.mould.step, 'store'); assert.equal(c.quests.mould.by, 'dorcas'); assert.equal(c.quests.mould.seam, false);
@@ -112,10 +113,11 @@ test('the offer: after the Slip Pits, Dorcas speaks of Amos first, then either o
   assert.equal(talk(g, 'dorcas'), PATTERN_STORE.text.offerDorcas); const c = s.calcine;
   assert.equal(c.quests.mould.status, 'open'); assert.equal(c.quests.mould.by, 'dorcas');
   assert.ok(s.narrative.journal.some((j) => j.recordId === 'calcine:mould' && j.text.includes(PATTERN_STORE.text.begun)));
-  assert.deepEqual(s.guidance.follow, { kind: 'quest', id: 'calcine', name: PATTERN_STORE.names.quest });
+  assert.deepEqual(s.guidance.follow, { kind: 'quest', id: 'calcine:mould', name: PATTERN_STORE.names.quest }); // any order (Tim 2026-12-11): each outer quest its own compass choice
   assert.equal(calcineTarget(s, { rx: g.rx, ry: g.ry }).name, PATTERN_STORE.names.outlet);
   assert.equal(compassFollowTarget(s, s.guidance.follow, { here: { rx: c.sluice.rx, ry: c.sluice.ry } })?.rx, c.store.rx);
   assert.equal(calcineLead(s).title, PATTERN_STORE.names.quest); assert.match(calcineKey(s), /open:store/);
+  assert.equal(talk(g, 'wick'), SIGNAL_PYLONS.text.offerWick, 'any order (Tim 2026-12-11): the Signal Pylons offered next'); s.guidance.follow = { kind: 'quest', id: 'calcine:mould' };
   assert.equal(talk(g, 'wick'), PATTERN_STORE.text.wickOpen); assert.equal(talk(g, 'dorcas'), PATTERN_STORE.text.dorcasOpen);
   const w = offered('CAL-4', 'wick'); assert.equal(w.s.calcine.quests.mould.by, 'wick'); assert.match(w.g.message, /store out on the reach/);
 });

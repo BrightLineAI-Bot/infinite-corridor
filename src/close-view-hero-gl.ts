@@ -14,7 +14,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth; in float v_crystal
 flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
 // weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
@@ -69,7 +69,20 @@ vec3 callowCloth(vec3 c) {
   float band=smoothstep(.86-aa,.86,f)*(1.0-smoothstep(.94,.94+aa,f))*(1.0-smoothstep(.05,.12,fwidth(t))); // faded out where the band is finer than a pixel or two (far off), so it never shimmers or blotches
   return mix(bone,mix(red,bone*.9,band*.85),isRed);
 }
+// The Likeness (cosmetics.ts LIKENESS_LOOK.close: the same numbers): the cloth and leather glazed white porcelain over the source's own
+// shading (its painted folds kept as the glaze's light and shade), a thin red seam in the joins laid in the texture's own space (as
+// Callow's band, faded out far off), the hood white, the white hair kept, the lenses dark behind the kit's porcelain plate.
+vec3 likenessGlaze(vec3 c) {
+  float l=dot(c,vec3(.2126,.7152,.0722)),hi=max(c.r,max(c.g,c.b)),sat=(hi-min(c.r,min(c.g,c.b)))/max(hi,.02);
+  if(v_class==4) return vec3(.07,.06,.07);
+  vec3 glaze=mix(vec3(.52,.5,.47),vec3(.95,.93,.9),smoothstep(.03,.5,l));
+  if(v_layer==1||v_class==0) { if(l>.5&&sat<.14) return c; return glaze; } // hair kept; hood and mask porcelain
+  float t=v_uv.y*5.0+v_uv.x*1.7,f=fract(t),aa=fwidth(t)*1.5;
+  float seam=smoothstep(.95-aa,.95,f)*(1.0-smoothstep(.975,.975+aa,f))*(1.0-smoothstep(.05,.12,fwidth(t)));
+  return mix(glaze,vec3(.55,.06,.08),seam*.8);
+}
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>4.5) return likenessGlaze(c); // the Likeness
   if(u_body>3.5) return callowCloth(c); // Callow's suit
   if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress
   if(u_body>1.5&&(v_class==4||v_layer==1||v_class==0)) return wraithHood(c); // the Wraith's hood: lenses, mask and hair
