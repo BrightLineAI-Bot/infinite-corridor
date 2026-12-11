@@ -23,9 +23,11 @@ import { SINTER } from "./sinter.ts";
 import { installSinterKit, sinterOuter, placeSinter, enterSinter, sinterAct, sinterCrossing, sinterTick } from "./sinter-run.ts";
 import { SINTER_HEART } from "./sinter-heart.ts";
 import { heartFoeDown, likenessBlow, likenessMend } from "./sinter-heart-run.ts";
+import { installMitreKit, placeMitre, mitreAct, mitreCrossing, mitreFoeDown, mitreFolk } from "./mitre-run.ts"; // the White Mitre (Machine Homeworld phase 4a)
+import { MITRE_KINDS } from "./mitre.ts";
 
 let K = null; // { ensureAI }
-export function installCalcineKit(kit) { K = kit; installSinterKit(kit); }
+export function installCalcineKit(kit) { K = kit; installSinterKit(kit); installMitreKit(kit); }
 const W = 32, N = CALCINE.names, X = CALCINE.text;
 const ensure = (e) => { K?.ensureAI?.(e); return e; };
 const notice = (game, title, detail, kind = "discovery") => (game.questNotices ||= []).push({ title, detail, kind });
@@ -61,6 +63,7 @@ export function calcinePlace(game) {
   if (game.area !== "overworld" || !game.map) return null;
   const save = game.save; if (!save.calcine?.begun && game.map.homeworld) calcineBegin(game, "wander");
   const c = save.calcine; if (!c?.begun) return null; ensureCalcine(save);
+  if (game.map.mitre) return placeMitre(game); // the White Mitre's floors (mitre-run.ts)
   if (game.map.sinter) return placeSinter(game); // Sinter's districts (sinter-run.ts)
   if (game.map.saggars && isSection(c.saggars, game.rx, game.ry)) return placeSaggars(game);
   if (game.map.slipPits && isSection(c.pits, game.rx, game.ry)) return placePits(game);
@@ -360,6 +363,7 @@ function folkTalk(game, o) {
   if (k === "dorcas" && m.status === "open" && m.step === "home") return fireLikeness(game);
   if (k === "wick" && se.status === "open" && se.step === "home") return returnSeconds(game);
   for (const [q, T] of [[s, Y], [py, U], [se, H], [to, O]]) if (k === "dorcas" && q.status === "done" && !q.told) { q.told = true; return T.dorcasAfter; } // her word after a finished quest, once each
+  { const line = mitreFolk(save, k); if (line) return line; } // phase 4a: Wick on the Mitre, Dorcas on the leaf and the stair (each once: mitre-run.ts)
   const city = c.sinter, HT = SINTER_HEART.text; // phase 3b: Dorcas on the blank face and on the bridge; Wick on the Seal (each once)
   if (city?.bridge && k === "dorcas" && !city.told.bridge) { city.told.bridge = true; return HT.dorcasBridge; }
   if (city?.seal && k === "wick" && !city.told.seal) { city.told.seal = true; return HT.wickSeal; }
@@ -408,6 +412,7 @@ export function calcineAct(game, o, action = null) {
   if (o.kind === "calcineMould") return mouldAct(game, o, say);
   if (o.kind === "calcineLens") return lensAct(game, o, say);
   if (o.kind === "calcineLine") return action !== "look" && save.calcine.ways.roofs ? enterSinter(game, "roofs") : say(U.record, false); // the roofs: down the line into Sinter
+  if (MITRE_KINDS.has(o.kind)) return mitreAct(game, o, action); // the White Mitre's things (mitre-run.ts)
   if (String(o.kind).startsWith("sinter")) return sinterAct(game, o, action) || say("Nothing answers.", false);
   if (o.kind === "calcineSecond") return secondAct(game, o, say);
   if (o.kind === "calcineTollPass") return passAct(game, o, say);
@@ -434,6 +439,7 @@ export function leaveSaggars(game) {
 }
 // transitionSection: the Saggars are walled in; no edge leads anywhere (true: refused).
 export function calcineCrossing(game, from, dx = 0, dy = 0) {
+  if (mitreCrossing(game, from)) return true; // the White Mitre: walled on every side (mitre-run.ts)
   if (sinterCrossing(game, from, dx, dy)) return true; // Sinter: on into the districts only (sinter-run.ts)
   if (game.area !== "overworld" || !game.map?.saggars) return false;
   Object.assign(game.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); game.message = X.vaults; game.sync?.(); return true;
@@ -447,6 +453,7 @@ export function calcineFoeDown(game, e) {
   if (e?.id === SECONDS_IDS.finisher && game.area === "overworld") return finisherDown(game);
   if (e?.id === TOLL_IDS.warden && game.area === "overworld") return wardenDown(game);
   if (game.area === "overworld" && heartFoeDown(game, e)) return true; // Sinter's Assayer (sinter-heart-run.ts)
+  if (mitreFoeDown(game, e)) return true; // the White Mitre's generals (mitre-run.ts)
   if (e?.id !== CALCINE_IDS.wagon || game.area !== "overworld") return false;
   const save = game.save; if (!advanceTithe(save, "cages")) return false;
   journalOnce(save, "calcine:wagon", `${X.wagonDown} (${game.rx},${game.ry})`, CALCINE.title);
@@ -467,6 +474,7 @@ function levigatorDown(game) {
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
   likenessMend(game); // the Likeness re-formed after its break (sinter-heart-run.ts)
+  if (game.map?.mitre) return; // the White Mitre: its generals keep their own frames (mitre-generals.ts)
   if (game.map?.sinter) return sinterTick(game, dt); // Sinter's watch and bells (sinter-run.ts)
   if (game.map?.signalPylons) return pylonsTick(game);
   if (game.map?.secondsVault) return secondsTick(game);

@@ -41,6 +41,7 @@ import { SINTER_HEART, heavierPan } from "./sinter-heart.ts"; // the Assayer's s
 import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breakerFrame, breakerCan, breakerPoseDefaults, resetBreakerRuntime } from "./crown-breaker.ts"; // the Crown's Breakers (machine champions)
 import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.ts"; // the Crown's Hookwings (flying grabbers)
 import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.ts"; // the Crown's wall gates and distributors
+import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.ts"; // the White Mitre's generals (Machine Homeworld phase 4a)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -376,6 +377,7 @@ export const ATTACK_MODULES = {
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
   ...BREAKER_ATTACKS, // the Crown's Breakers (crown-breaker.ts; every other number is in BREAKER)
   ...HOOKWING_ATTACKS, // the Crown's Hookwings (crown-hookwing.ts; every other number is in HOOKWING)
+  ...GENERAL_ATTACKS, // the White Mitre's generals (mitre-generals.ts; started only by its own frame, every other number is in MITRE_GENERALS)
   // The Crown's spewers (crown-spawner.ts): their cycle is their own clock, never a choice (`scheduled`); no blow of their own.
   crownSpawn: { id: "crownSpawn", name: "Spew", range: [0, 99], cooldown: 99, windup: .5, recover: .5, damage: 0, scheduled: true, tags: ["summon"], text: "It opens in its own time and lets out what it was holding. Break it while it is open." },
   // The Tithe-Wagon's crane (calcine.ts, the Calcine's Quest 1): a wide low swing, and a claw dropped down a lane that hauls in what
@@ -1208,6 +1210,37 @@ export const MONSTER_PACK = {
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
+  // The White Mitre's generals (mitre.ts, mitre-generals.ts; Machine Homeworld phase 4a): the Glazier, the Concord (five figures, one
+  // health) and the Ligature with its two cable anchors. Never ordinary creatures (prototypeOnly, unique, no Echo; crownKin: no borrowed
+  // attack); mitre-run.ts lays them on their floors and every frame of theirs is mitre-generals.ts generalFrame's.
+  glazier: {
+    id: "glazier", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "The Glazier", epithet: "Firer of the White Mitre",
+    stats: [300, 15, 0], form: { scale: 1.45 }, sizeClass: "large", movement: "walk", brain: "duelist",
+    attacks: ["glazePour", "glazeGlob", "ladleSweep", "glazeFiring", "glazeCrazing", "glostCoat"], bossAttacks: [],
+    palette: ["#f4efe8", "#c21a2e", "#ff6a3d", "#8d949f"], render: "glazier", tags: ["machine", "construct", "general"],
+    lore: "A tall figure in thick, glossy glaze-armour, a long iron ladle in both hands like a halberd. It pours glaze that hardens where it falls, and fires the kilns of the court in turn. It speaks softly, like someone steadying a pot on a wheel.",
+  },
+  concord: {
+    id: "concord", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "The Concord", epithet: "Five Figures, One Voice",
+    stats: [300, 13, 0], form: { scale: 1.15 }, sizeClass: "medium", movement: "walk", brain: "duelist",
+    attacks: ["concordFormation", "concordChorus", "concordStrike", "concordTurn", "concordKneel"], bossAttacks: [],
+    palette: ["#f6f3ee", "#c21a2e", "#ff3b4e", "#9aa3ad"], render: "concord", tags: ["machine", "construct", "general"],
+    lore: "Five white figures with the same face, who move together and speak together. One carries a red seam down its body, and only that one is truly hurt; the others pass a blow on as a share. When they shatter and stand again, the seam has moved.",
+  },
+  ligature: {
+    id: "ligature", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "The Ligature", epithet: "Strung Between the Spires",
+    stats: [300, 14, 0], form: { scale: 1.35 }, sizeClass: "large", movement: "walk", brain: "duelist",
+    attacks: ["ligatureReel", "ligatureSnap", "ligatureDrop", "ligatureLash"], bossAttacks: [],
+    palette: ["#e9e4dc", "#8e1020", "#ff3b4e", "#4a3438"], render: "ligature", tags: ["machine", "construct", "general"],
+    lore: "Many-limbed and red as sinew, it hangs in the cables strung between two spires and keeps the span. Cut the anchors that hold it up and it comes down onto the walkway, trailing its cables.",
+  },
+  ligatureAnchor: {
+    id: "ligatureAnchor", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "Cable Anchor", epithet: "It Holds the Ligature Up",
+    stats: [80, 1, 0], form: { scale: 1 }, sizeClass: "medium", movement: "walk", brain: "orbit",
+    attacks: [], bossAttacks: [],
+    palette: ["#d8d2c8", "#8e1020", "#ff3b4e", "#4a4238"], render: "ligatureAnchor", tags: ["machine", "construct"],
+    lore: "A porcelain bollard bolted to the span, a red cable wound taut round it and running up into the dark. It does not fight. It only holds.",
+  },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
@@ -1410,6 +1443,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "breaker") resetBreakerRuntime(enemy); // a Breaker: no move resumes, its shield drops; its arm, uses and rage are kept
   if (enemy.kind === "hookwing") resetHookwingRuntime(enemy); // a Hookwing: no dive or hold resumes; whatever it held is let go on its next frame
   if (crownSpawnerKind(enemy)) resetSpawnerRuntime(enemy); // a wall gate or distributor: its cycle resumes exactly (e.crownSpawn)
+  if (GENERAL_KINDS.has(enemy.kind)) resetGeneralRuntime(enemy); // a White Mitre general: no move resumes; walls cool; coat, seam, pool and anchors are kept
   if (enemy.kind === "ankylo") resetAnkyloRuntime(enemy); // the Ancient Ankylosaurus: no move, boulder or hazard resumes; its heading is kept
   if (enemy.kind === "pachy") resetPachyRuntime(enemy); // the Pachycephalosaurus: no move or hazard resumes; its form, armor time and disguise are kept
   if (enemy.kind === "earthApato" || enemy.kind === "apatoClone") resetApatoRuntime(enemy); else { if (enemy.apatoHeldBy) delete enemy.apatoHeldBy; } // the Earth Apatosaurus: no move, hazard, coil or latch resumes; its saplings are kept
@@ -5543,6 +5577,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "sunTitan" && sunFrame(e, s, w)) return; // the Sun Titan: its fangs, suns, fires, waves, eruptions, darkness and summons (sun-titan.ts)
   if (e.kind === "machineQueen" && queenFrame(e, s, w)) return; // the Machine Queen: her streaks, acid, rings and the grab's guard (machine-queen.ts)
   if (crownSpawnerKind(e) && crownSpawnerFrame(e, s, w)) return; // a wall gate or distributor: its own cycle, never a step (crown-spawner.ts)
+  if (GENERAL_KINDS.has(e.kind) && generalFrame(e, s, w)) return; // a White Mitre general: every move its own (mitre-generals.ts)
   if (e.kind === "hookwing" && hookwingFrame(e, s, w)) return; // a Hookwing: the hold's guard (crown-hookwing.ts)
   if (e.kind === "breaker" && breakerFrame(e, s, w)) return; // a Breaker: its shield's clock, its rage, its turn (crown-breaker.ts)
   if (e.kind === "ankylo" && ankyloFrame(e, s, w)) return; // the Ancient Ankylosaurus: its rocks, wave, boulder and lava (ankylo.ts)
@@ -6478,6 +6513,7 @@ installAnkyloKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLen
 // The Machine Queen's module (machine-queen.ts) likewise.
 installQueenKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 installBreakerKit({ bodyRadius, damageOf, toPhase, rayLength }); installHookwingKit({ bodyRadius, damageOf, toPhase, rayLength }); // the Crown's creatures likewise
+installGeneralKit({ bodyRadius, damageOf, rayLength }); // the White Mitre's generals likewise
 installCobraKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the Land Crab's module (land-crab.ts) likewise
 installCrocKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the crocodiles' burrow (croc-burrow.ts) likewise

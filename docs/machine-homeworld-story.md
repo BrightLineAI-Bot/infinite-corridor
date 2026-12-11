@@ -583,3 +583,22 @@ Wayfarer on their own roof. The Likeness breaks on the Wayfarer's first blow tha
 (`calcine.likenessCrack`), shown as shards round the Wayfarer's feet and a closing red arc. Not built: the Breaker at the bridge
 and in the Assay, and the Hookwings on the roofs (the Crown's creatures arrived on main after this branch was cut; they are reused
 in a later slice), the scenes *The Gallery of Kept Faces* and *The Bridge*, and Sinter as a hometown (after the Queen's fall, Act IV).
+
+Built as of phase 4a (the White Mitre and its generals), and where it differs from Act III. Once the bridge's top is reached, the
+Mitre's foot takes the Seal ("Set the seal in the hollow") and a red join opens (`src/mitre.ts`, `src/mitre-run.ts`). The Mitre's own
+section is then laid as one of its floors, whichever the journey stands on (`mitre.floor`, layout pinned at first entry), so no other
+section changes; each floor is a whole walled section and keeps its own state (`game.ts` `areaStateId` adds the floor), so a fight
+left and come back to stands as it was. The floors: the Foot Hall (in and out by the red join); the Kiln Court (the Glazier, with one
+distributor that keeps one Breaker); the Hall of Likenesses (the Concord, the blank figure in green on one south plinth); out of the
+Hall's window the Sinew Span (the Ligature, optional, and the loose leaf of the firing book on the span's shoulder); and the Crown
+Stair, whose round door is shut from above (the Crown is phase 4b). Each stair up stays shut while its floor's general stands; the
+stair to the Crown only past both required generals. The Unfinished's lift, once they are allies, runs between the Foot Hall and the
+highest floor stood on (a checkpoint by another name: no rest, only the ride). The Turned King and his service shaft are not built.
+The generals (`src/mitre-generals.ts`; numbers in `MITRE_GENERALS`, health shares in `MITRE.generals`, not `CALCINE.generals`): the
+Glazier's poured walls are low glaze walls on the ground (at most 6, oldest first) that stop its glob and burn while still hot; they
+do not block paths or the Wayfarer's own shots, so the court's shape never changes. The Concord's five figures share one health
+(the head figure's pool); the seamed one takes blows in full and the others pass on a share; any figure's fall fells all five, and
+only one pays. The Ligature hangs out of reach until both cable anchors (creatures of their own) are cut; its Drop sags a whole span
+segment with a heavy blow after a 2.4 s mark instead of letting the floor fall, so the span is the same on every visit and no fall is
+lethal there. No Close View rigs (the generic fallback, as with the Assayer); the scene *The Hall of Likenesses* is not written yet.
+Wick, once, on the Mitre; Dorcas, once each, on the leaf and on the stair.

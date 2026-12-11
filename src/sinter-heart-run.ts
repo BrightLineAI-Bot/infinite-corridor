@@ -16,6 +16,7 @@ import { elevationAt } from "./landscape.ts";
 import { CALCINE, ensureCalcine, likenessWorn, likenessCracked, isSection } from "./calcine.ts";
 import { SINTER, OPPOSITE, kilnDoor, childSection } from "./sinter.ts";
 import { SINTER_HEART, HEART_IDS, heatPhase, heatFlare, sweepHeading } from "./sinter-heart.ts";
+import { enterMitre, footActions } from "./mitre-run.ts"; // phase 4a: in at the Mitre's foot
 
 let H = null; // sinter-run.ts's helpers: { layFoe, stands, ground, roof, spotFrom, notice }
 export function installHeartKit(kit) { H = kit; }
@@ -87,7 +88,7 @@ export function placeKiln(game) {
   const D = kilnDoor(save.seed, c.bearing, c.saggars);
   if (D && isSection(D.kiln, game.rx, game.ry)) { if (!s.kiln || !H.stands(game, s.kiln.x, s.kiln.y)) s.kiln = H.spotFrom(OPPOSITE[D.side], 2, 10, H.ground(game), (k) => Math.abs(k - 16));
     if (s.kiln) put(M, { id: HEART_IDS.out, kind: "sinterKilnDoor", inside: true, name: N.out, x: s.kiln.x, y: s.kiln.y, side: OPPOSITE[D.side], state: "open", actions: ["leave"], actionLabels: { leave: "Go back out through the door" } }); }
-  if (S.bridge?.foot) put(M, { id: HEART_IDS.foot, kind: "sinterFoot", name: N.foot, x: S.bridge.foot.x, y: S.bridge.foot.y, cacheElev: 2, lift: +(2 * SINTER_HEART.kiln.lift).toFixed(3), state: s.bridge ? "reached" : "far", actions: ["look"], actionLabels: { look: "Look up" } });
+  if (S.bridge?.foot) put(M, { id: HEART_IDS.foot, kind: "sinterFoot", name: N.foot, x: S.bridge.foot.x, y: S.bridge.foot.y, cacheElev: 2, lift: +(2 * SINTER_HEART.kiln.lift).toFixed(3), state: s.bridge ? "reached" : "far", ...footActions(c) }); // phase 4a: "enter" once the top is reached (mitre-run.ts)
   return S;
 }
 
@@ -106,7 +107,7 @@ export function heartAct(game, o, action = null) {
     case "sinterSeal": if (s.seal) return say(T.sealTaken); if (s.assayer !== "down") return say(T.sealHeld);
       s.seal = true; o.state = "taken"; o.actions = []; journalOnce(save, "calcine:sinter-seal", `${T.record.seal}: ${T.sealTake}`, CALCINE.title); follow(save); H.notice(game, T.record.seal.toUpperCase(), T.sealTake, "quest"); return say(T.sealTake, true);
     case "sinterKilnDoor": if (o.inside) return moveKiln(game, false); if (!s.seal || action === "look") return say(T.doorShut); return moveKiln(game, true);
-    case "sinterFoot": return say(T.footLook);
+    case "sinterFoot": return action === "enter" && s.bridge ? enterMitre(game) : say(T.footLook); // phase 4a: in at the foot (mitre-run.ts)
   }
   return null;
 }
@@ -147,7 +148,7 @@ export function heartTick(game, now, nowMs = 0) {
       p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((Number(game.save.maxHp) || p.maxHp || 100) * SINTER_HEART.kiln.heat.hurt))); p.invulnerableUntil = nowMs + 700; game.message = "The heat lane flares under you."; }
   }
   if (S.bridge?.foot && !s.bridge && Math.hypot(p.x - S.bridge.foot.x, p.y - S.bridge.foot.y) <= SINTER_HEART.kiln.foot && (elevationAt(M, W, p.x, p.y) || 0) >= 1.5) {
-    s.bridge = true; for (const o of M.objects) if (o.id === HEART_IDS.foot) o.state = "reached";
+    s.bridge = true; ensureCalcine(save); for (const o of M.objects) if (o.id === HEART_IDS.foot) Object.assign(o, { state: "reached" }, footActions(save.calcine));
     journalOnce(save, "calcine:sinter-bridge", `${T.record.bridge}: ${T.bridge}`, CALCINE.title); follow(save); H.notice(game, T.record.bridge.toUpperCase(), T.bridge, "quest"); game.message = T.bridge;
   }
 }
