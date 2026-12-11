@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1244 (this merge, #919); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1245 (this merge, #920); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1245 | Claude | claude/suit-vanishes / #920 | The suit says when it goes: held suit notes | Merged (#920); preview follows. |
 | 1244 | Claude | claude/resume-fixes / #919 | Exact resume: sealed Fractured packs and the Steward's first-visit counts | Merged (#919); preview follows. |
 | 1243 | Claude | claude/moon-phase-like-others / #918 | The Greatbow in the robot and the power suit | Merged (#918); preview follows. |
 | 1242 | Claude | claude/mech-stays-on / #917 | The power suit stays on: plating that grows with the Wayfarer | Merged (#917); preview follows. |
