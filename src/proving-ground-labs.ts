@@ -2,6 +2,7 @@ import { ensureMoonbeam } from "./items.ts";
 import { MACHINE_HOMEWORLD, homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld scenarios
 import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
+import { breakerEnrage } from "./crown-breaker.ts"; // the Crown's creatures lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
 import { RECOVERY_CONTEXT } from './proving-ground-recovery.ts';
@@ -219,7 +220,7 @@ const MAGIC=[...Object.keys(APERTURE_SKILLS).flatMap(id=>Array.from({length:APER
 const SIMPLE={performance:["overworld-baseline","overworld-stress","dungeon-baseline","projectile-stress"],recovery:["natural-lantern-leap-reload","quest-token-recovery","active-rest-point","active-wayglass","overworld-death","dungeon-death","serialized","legacy-migration","corrupted-state"],scenes:["idle","exceptional-arrival","deep-resolution","relay-transformation","aperture-ritual","interrupted"],records:["dense-atlas","all-symbols","navigation-symbols","death-marker","dungeon-map","journal-features","bestiary-groups","elite-vocabulary","creature-image","place-records"]};
 
 export function scenariosForLab(lab) {
-  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB];
+  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB, ...CROWN_LAB];
   if (lab === "shelters") return SHELTERS;
   if (lab === "ordinary-dungeon") return ORDINARY;
   if (lab === "forge") return FORGE;
@@ -1030,6 +1031,32 @@ function relicHunterFixture(scenario, seed, now) {
   game.relicHunt = null; game.sync();
   return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, relicHunter: { level: sp.level, laid: laid.filter(Boolean).map((o) => ({ id: o.id, kind: o.kind, x: o.x, y: o.y })) } };
 }
+// The Crown's creatures (crown-breaker.ts, crown-hookwing.ts, crown-spawner.ts; Tim, 2026-12-10), tried on the Standard Test Tile
+// before the quest chain lays them in the Crown: each creature is made by the game (createEnemyFromSpawn) and scaled to the region
+// (scaleToRegion, the one helper), on open level ground a few tiles from the Wayfarer. The pond and the chasm stay: a Hookwing's
+// carry never crosses them. Nothing is written anywhere but the scratch save in memory.
+export const CROWN_LAB = Object.freeze([
+  { id: "crown-breaker", label: "Crown · two Breakers (one enraged)", foes: [["breaker", 6, 0], ["breaker", 6, Math.PI, "rage"]] },
+  { id: "crown-hookwing", label: "Crown · two Hookwings by the chasm", foes: [["hookwing", 5, Math.PI * .5], ["hookwing", 6, Math.PI * .2]] },
+  { id: "crown-spawners", label: "Crown · a distributor and two wall gates", foes: [["distributor", 6, 0], ["wallGate", 6, Math.PI * .88, "gate"], ["wallGate", 6, -Math.PI * .88, "gate"]] },
+]);
+function crownFixture(scenario, now) {
+  const spec = CROWN_LAB.find((q) => q.id === scenario) || CROWN_LAB[0], base = testTileFixture(now), { game } = base, p = game.player, W = game.map.width || 32, H = game.map.height || Math.floor(game.map.tiles.length / W);
+  const taken = new Set((game.map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)); // no creature on a door, a chest or a crossing
+  const open = game.map.tiles.filter((t) => t && !t.blocked && !t.structure && !t.environment && !t.slope && !(t.elev > 0) && !LETHAL_KINDS.has(t.kind) && t.x > 2 && t.y > 2 && t.x < W - 3 && t.y < H - 3 && footprintOpen(game.map, W, t.x, t.y) && !taken.has(`${t.x},${t.y}`) && hasLineOfSight(t, p, game.map, W)); // in her sight: nothing starts walled off behind the shelter
+  const used = new Set(), at = (r, a) => { let best = null, bd = Infinity; for (const t of open) { if (used.has(t)) continue; const d = Math.hypot(t.x - (p.x + Math.cos(a) * r), t.y - (p.y + Math.sin(a) * r)); if (d < bd) { bd = d; best = t; } } if (best) used.add(best); return best; };
+  game.enemies = [];
+  spec.foes.forEach(([kind, r, a, mode], i) => {
+    const t = at(r, a); if (!t) return;
+    const e = game.scaleToRegion(game.createEnemyFromSpawn({ id: `proving:crown:${kind}:${i}`, kind, x: t.x, y: t.y }, "overworld"));
+    e.aggro = true;
+    if (mode === "gate") { const dx = p.x - e.x, dy = p.y - e.y, m = Math.hypot(dx, dy) || 1; e.crownFace = { x: dx / m, y: dy / m }; e.crownGroup = "lab-gates"; e.crownFirst = 1 + i; }
+    if (mode === "rage") breakerEnrage(e);
+    game.enemies.push(e);
+  });
+  game.sync();
+  return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, crown: { foes: game.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, hp: e.maxHp, damage: e.damage })) } };
+}
 // Progression Phase 5 (docs/progression-design.md 4A.4): the Training Yard. A scratch copy of the handed-over journey (the
 // Wayfarer's own kit: level, gear, slots, Echoes, passives) stands on the Standard Test Tile with practice dummies and the foes
 // the ability's setup names (training-yard.ts). Only an owned ability is lent (readied in its slot, notch or hand), on the copy;
@@ -1346,7 +1373,7 @@ export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVIN
   if(lab===RECOVERY_CONTEXT.lab&&scenario===RECOVERY_CONTEXT.scenario)return naturalLanternRecoveryFixture(now);
   if(lab==="recovery"&&scenario==="quest-token-recovery")return questTokenRecoveryFixture(cleanSeed,now);
   if(lab==="shelters")return shelterFixture(scenario,cleanSeed,now);
-  if(lab==="test-tile")return RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):testTileFixture(now);
+  if(lab==="test-tile")return RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):CROWN_LAB.some(q=>q.id===scenario)?crownFixture(scenario,now):testTileFixture(now);
   if(lab==="close-view")return closeViewFixture(scenario,cleanSeed,now);
   if(lab==="moonbeam")return combatAssetFixture(scenario,cleanSeed,now,true);
   if(lab==="greatbow")return combatAssetFixture(scenario,cleanSeed,now,"greatbow");

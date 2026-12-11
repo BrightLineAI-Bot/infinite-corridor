@@ -7,7 +7,7 @@ import { freshSave, migrateSave, normalizeGuidance } from '../src/types.ts';
 
 test('the standard test tile has water, a chasm, raised blocks with stairs, a building and a crossing', () => {
   const f = createLabFixture({ lab: 'test-tile' }), m = f.game.map, kinds = new Set(m.tiles.map((t) => t.kind));
-  assert.ok(LABORATORIES.some((l) => l.id === 'test-tile')); assert.deepEqual(scenariosForLab('test-tile').map((q) => q.id), ['standard', 'relic-hunter', 'relic-hunter-max', 'relic-hunter-dungeon']);
+  assert.ok(LABORATORIES.some((l) => l.id === 'test-tile')); assert.deepEqual(scenariosForLab('test-tile').map((q) => q.id), ['standard', 'relic-hunter', 'relic-hunter-max', 'relic-hunter-dungeon', 'crown-breaker', 'crown-hookwing', 'crown-spawners']);
   assert.equal(f.game.area, 'overworld'); assert.equal(f.game.rx, TEST_TILE.rx); assert.equal(f.game.ry, TEST_TILE.ry); assert.ok(m.testTile && m.landscape);
   assert.ok(kinds.has('lakeWater') && kinds.has('canyon'));
   assert.ok(m.tiles.some((t) => t.elev === 2) && m.tiles.filter((t) => t.slope).length >= 2, 'a plateau with stairs');
