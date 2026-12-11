@@ -147,7 +147,8 @@ export function questTokenAct(game, o) {
   game.questDone(r.done); game.sync(); return { ok: true, message: game.message };
 }
 // A word with a quest's giver: a delivery, else their own words about it. Returns the line, or null.
-export function questSpeakTo(game, o) { if (!o?.id) return null; const r = questSpeak(game.save, o.id); game.questDone(r.done); return r.line; }
+// `keepFirst`: a first-journey line was just said (leads.ts); it stands unless a delivery was made (Sela's errand offer waits for the next word)
+export function questSpeakTo(game, o, keepFirst = false) { if (!o?.id) return null; const r = questSpeak(game.save, o.id); game.questDone(r.done); return keepFirst && !r.done.length ? null : r.line; }
 // Open floor near the Wayfarer, for something a quest lays (the metronome).
 export function questSpot(game, from = null) {
   const p = from || game.player || {}, w = mapWidth(game.map, game.area), T = game.map?.tiles || [], x0 = Math.round(Number(p.x) || 0), y0 = Math.round(Number(p.y) || 0);

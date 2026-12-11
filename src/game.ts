@@ -6879,7 +6879,7 @@ export class Game {
     if (!r.ok) return r;
     if (r.transition === "supply" && o.state === "used" && chosen === "collect" && (o.kind === "supplyCache" || o.kind === "weaponCache")) this.stampCachePickupVisual(o.kind);
     if (r.ok && o.kind === "traveler" && chosen === "speak" && !o.reciter && !o.wanderer && !o.rumourTold && this.area === "overworld") { const heard = wonderRumour(this.save, this.rx, this.ry, o.id || o.name); if (heard) { o.rumourTold = true; this.message = `${r.message} ${heard}`; noteWonderLead(this.save, this.rx, this.ry, o.id || o.name); } } // release 674: a traveller who has heard of a wonder says which way it lies (once); Phase 4: kept as a lead
-    if (r.ok && o.kind === "npc" && chosen === "speak") { const first = firstJourneyLine(this.save, o.id), heard = first ? null : (o.id !== "vendor-vela" || r.duplicate) ? this.rumourInstead(o) : null, said = first || heard; if (said) { this.message = `${o.name || "The resident"}: “${said}”`; r.message = this.message; } } // Phase 4 (progression 4.1, G2): a first-journey line, or a rumour in place of an idle line (Vela's first words stand)
+    if (r.ok && o.kind === "npc" && chosen === "speak") { const first = firstJourneyLine(this.save, o.id), heard = first ? null : (o.id !== "vendor-vela" || r.duplicate) ? this.rumourInstead(o) : null, said = first || heard; if (first) r.firstJourney = true; if (said) { this.message = `${o.name || "The resident"}: “${said}”`; r.message = this.message; } } // Phase 4 (progression 4.1, G2): a first-journey line, or a rumour in place of an idle line (Vela's first words stand)
     if ((o.kind === "npc"||o.kind==="shelterMerchant"||o.kind==="traveler") && chosen === "trade") this.shopRequested = o.id;
     if (this.save.hp !== before)
       this.player.hp = Math.min(
@@ -6896,7 +6896,7 @@ export class Game {
     if (r.transition === "relayNode" && (r.listenerMoved || r.networkAnswered)) { const note = mouthTownNote(this.save); if (note) { this.message += note; r.message = this.message; } } // LISTENER_CYCLE v3: a moved Mouth's town
     if (r.transition === "retrain") { syncCharacterStats(this.save); this.player.maxStamina = this.save.maxStamina; this.player.hp = Math.min(this.player.hp, this.save.maxHp); this.player.stamina = Math.min(this.player.stamina, this.save.maxStamina); this.sync(); } // release 347
     if (o.talkKey && chosen === "speak") { const n = (Number(this.save.worldFlags[o.talkKey]) || 0) + 1; this.save.worldFlags[o.talkKey] = n; o.line = talkLine(o, this.refugeLandsWhere(), n); } // release 265: the farmer and the quarry keeper have more to say each time
-    if (r.ok && chosen === "speak") { const said = this.questSpeakTo(o); if (said) { this.message = `${o.name || "They"}: “${said}”`; r.message = this.message; } } // progression Phase 8: a quest's giver (a delivery, or their words)
+    if (r.ok && chosen === "speak") { const said = this.questSpeakTo(o, r.firstJourney); if (said) { this.message = `${o.name || "They"}: “${said}”`; r.message = this.message; } } // progression Phase 8: a quest's giver (a delivery, or their words)
     if (r.ok && o.kind === "shipwreck" && chosen === "salvage") { const at = this.questSection(); this.questDone(questEvent(this.save, { on: "salvage", with: toolKey(this.save.equipment?.secondary), rx: at.rx, ry: at.ry }).done); } // progression Phase 8: Arc Wave's wrecks
     if (o.kind === "tree" && chosen === "cut") { applyFallenTreeCrossings(this.map); const before = Number(this.save.materials?.wood) || 0, total = addWood(this.save, woodFor(o)), n = total - before; this.message = n > 0 ? `${this.message} +${n} wood (${total}${total >= WOOD.carry ? ", all you can carry" : ""}).` : `${this.message} You can carry no more wood (${WOOD.carry}).`; r.message = this.message; }
     if(r.transition==="elitePortal"){
@@ -10055,7 +10055,7 @@ export class Game {
   questWhere() { return questWhere(this); }
   questKill(e) { return questKill(this, e); }
   questTokenAct(o) { return questTokenAct(this, o); }
-  questSpeakTo(o) { return questSpeakTo(this, o); }
+  questSpeakTo(o, keepFirst = false) { return questSpeakTo(this, o, keepFirst); }
   questSpot() { return questSpot(this); }
   questArea(area) { return questArea(this, area); }
   // Where a reliquary is recorded: the dungeon area (a Deep floor by its floor; a labyrinth floor by its level), or the section.
