@@ -543,3 +543,21 @@ its own level; each portcullis is a telegraphed circle at one of three gate line
 does not change. Its signal fire reaches the towers. With it down the fires go out and the gate pass is free: taking it records the
 gate (`ways.gate`). The checkpoint rule waits for Sinter. When every outer quest is done, Dorcas says her word toward Sinter once
 (`calcine.handoff`, the Journal entry `calcine:handoff`); Sinter itself is the next slice.
+
+Built as of phase 3a (Sinter: the ways in, the districts, the watch), and where it differs from Act II and the systems table above.
+The city is laid only once the journey holds a way in, over the capital sections no journey could enter before (`src/sinter.ts`;
+`sinterStep` is absent on every other section, and on capital ground a journey saw before the homeworld). The districts split the
+footprint by distance from the centre and by angle from the chain's bearing: the Great Kiln at the heart (shut until the Mitre Seal),
+the Blank Row, the Kept Streets and the Assay round it, and the Gate Quarter (facing the Calcine), the Throwing Streets and the Glaze
+Market on the rim. A district section is a grid of blocks with silver roofs two levels up (the Kept Streets' low roofs one up), each
+run of roof climbed by a rung, with highways from each lane to a plaza; its sides toward the Kiln, the Saggars or the rim are walled.
+The gate and the culvert are doors at the foot of a Seam Wall section outside a Gate Quarter section; the roofs go down the line from
+the tall pylon's crown. Each lands by its walled side and leaves the same way. Patrols are the Saggars' lamplighters on loops round
+blocks (`src/sinter-run.ts`): a near circle and a cone, drawn on the ground, a look every 0.2 s, and never a look up
+(`src/sinter-watch.ts`). Without the Likeness the gate's two checkpoint posts watch the way in; with it they let the Wayfarer by,
+and every zone shrinks. Spotted, the bells ring (city-wide before the Signal Pylons are done, one district after); reinforcements
+rise out of the ground up to a cap that halves once the slip runs grey; unseen for 12 s at a time the alarm ebbs a level, and at
+nothing they sink back. Nothing fails. The alarm is kept in the save by play-seconds, so it resumes exactly and ebbs while the
+Wayfarer is away. With the allies, each district has one underway door to the next. The Blank Row's faceless figures stand still;
+one has moved since you last looked. Not built yet: rooftop watchers, the Likeness breaking on a blow, the Gallery, the Assayer, the
+Seal, the bridge, Sinter as a hometown and the route to the Mitre's foot.

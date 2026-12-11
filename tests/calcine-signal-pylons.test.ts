@@ -81,7 +81,7 @@ test('any order (Tim 2026-12-11): once the Tithe Road is done, Dorcas and Wick o
   advanceSlip(s, 'done'); assert.equal(calcineTarget(s, out, 'calcine:slip').rx, calcineTarget(s, out).rx);
   // with every outer quest done: the way back in to the Saggars, one Lead
   offerPatternStore(s, 'dorcas'); Object.assign(c.quests.mould, { status: 'done', step: 'done' }); advancePylons(s, 'done'); advanceSeconds(s, 'done'); advanceToll(s, 'done'); ensureCalcine(s);
-  assert.deepEqual(calcineLeads(s).map((l) => l.title), ['The Saggars']); assert.deepEqual(openOuter(s), []);
+  assert.deepEqual(calcineLeads(s).map((l) => l.title), ['The Saggars', 'Sinter']); assert.deepEqual(openOuter(s), []);
 });
 
 test('existing journeys keep their progress: an r1231 save mid-chain loads as it was, and is offered what it had not taken', () => {

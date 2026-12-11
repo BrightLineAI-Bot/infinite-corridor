@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1235 (this merge, #910); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1236 (this merge, #911); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1236 | Claude | claude/sinter / #911 | Sinter opens: the ways in, the districts, the watch and the bells (Machine Homeworld phase 3a) | Merged (#911); preview follows. |
 | 1235 | Claude | claude/calcine-seconds / #910 | The Calcine's last outer quests: the Seconds and the Tollhouse, and Dorcas's word toward Sinter | Merged (#910); preview follows. |
 | 1234 | Claude | claude/crown-champions / #909 | The Crown's creatures: Breakers, Hookwings, distributors and wall gates (Proving Ground scenarios) | Merged (#909); preview follows. |
 | 1233 | Claude | claude/calcine-pylons / #908 | The Calcine's outer quests in any order, the Signal Pylons, and the Likeness worn | Merged (#908); preview follows. |
