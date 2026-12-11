@@ -154,7 +154,8 @@ import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apat
 import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.ts";
 import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
-import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts"; // the Calcine's Quest 2, the Slip Pits: the quarry's ground
+import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
+import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
 import { mimicWorld, mimicLandHit, mimicGrabInput, mimicEchoTool, mimicSlain } from "./mimic-eye-hooks.ts"; // the Mimic Eye (Tim, 2026-12-06): thin hooks only
 import { cobraWorld, cobraHypnoInput, cobraGrabInput, cobraPlayerFell, cobraVenomTick, cobraEchoGuard, cobraEchoTick, cobraSlain } from "./king-cobra-hooks.ts"; // the King Cobra (Tim, 2026-12-05): thin hooks only // the Machine Queen and her machine thralls (Tim, 2026-12-04): thin hooks only
 import { sunWorld, sunVoidTick, sunPlayerFell, sunSlain, sunEchoTick } from "./sun-titan-hooks.ts"; // the Sun Titan (Tim, 2026-12-06): thin hooks only
@@ -2076,6 +2077,7 @@ function buildSectionTerrain(seed, rx, ry, generation, steps) {
   if (steps.trails) applyTrails(map, seed, rx, ry);
   if (steps.bridgeLanes) bridgeLanes(map); // world coherence (WG-01): the lanes' bridges
   if (steps.saggars) applySaggars(map, seed, rx, ry, steps.saggars); // the Saggars (calcine.ts): laid over a capital section no journey entered before
+  if (steps.patternStore) applyPatternStore(map, seed, rx, ry, steps.patternStore); // the Pattern Store (calcine-store.ts): laid over a reach section chosen on unseen ground
   if (steps.slipPits) applySlipPits(map, seed, rx, ry, steps.slipPits); // the Slip Pits (calcine-slip.ts): laid over a reach section chosen on unseen ground
   return map;
 }
@@ -2177,7 +2179,7 @@ export function walkerTerrainSteps(save, rx, ry) {
     hamlet: (!seen || !!seen.hamletVersion) && (hamletSection(save.seed, rx, ry) || legacyMouthHamlet(save, rx, ry)), ...unsealedStep(save, rx, ry) },
     dream: !seen || seen.dreamVersion ? seen?.dreamVersion || DREAM_VERSION : 0,
     hamlet: !seen || seen.hamletVersion ? [seen?.hamletVersion || HAMLET_VERSION, false, legacyMouthHamlet(save, rx, ry)] : null,
-    trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry), ...slipPitsStep(save, rx, ry) }; // slipPitsStep: the Slip Pits' own section only (calcine-slip.ts), so a walker sees the quarry the Wayfarer does
+    trails: !seen || !!seen.travelVersion, bridgeLanes: !!coh, ...heartlandShackStep(seen, rx, ry), ...slipPitsStep(save, rx, ry), ...patternStoreStep(save, rx, ry) }; // slipPitsStep: the Slip Pits' own section only (calcine-slip.ts), so a walker sees the quarry the Wayfarer does
 }
 // Heartland shacks (world.ts HEARTLAND_SHACK): the version a section beside the Refuge keeps (ground first seen from now on: the
 // current one; ground seen before: its atlas pin, 0 when it has none). Only present when non-zero, so every other key is unchanged.
@@ -3977,7 +3979,7 @@ export class Game {
     return{landscape:{coherence:coh,explored:!!seen&&!seen.landscapeVersion,version:seen?.landscapeVersion||LANDSCAPE_VERSION,openSea:!seen?OPEN_SEA_VERSION:seen.seaVersion||0,buoy:!save.checkpoints?.[`${rx},${ry}`]||save.checkpoints[`${rx},${ry}`].name==="Lighthouse Buoy",hamlet:((!seen||!!seen.hamletVersion)&&(hamletSection(save.seed,rx,ry)||legacyMouthHamlet(save,rx,ry)||!!town))||!!town?.mouth,...unsealedStep(save,rx,ry)},
       dream:!seen||seen.dreamVersion?seen?.dreamVersion||DREAM_VERSION:0,
       hamlet:!seen||seen.hamletVersion||town?.mouth?[seen?.hamletVersion||HAMLET_VERSION,!!town,legacyMouthHamlet(save,rx,ry)]:null,
-      trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry),...saggarsStep(save,rx,ry),...slipPitsStep(save,rx,ry)};} // saggarsStep: the Saggars' own section of a begun Calcine chain only (calcine.ts); every other key is as it was
+      trails:!seen||!!seen.travelVersion,bridgeLanes:!!coh,...heartlandShackStep(seen,rx,ry),...saggarsStep(save,rx,ry),...slipPitsStep(save,rx,ry),...patternStoreStep(save,rx,ry)};} // saggarsStep: the Saggars' own section of a begun Calcine chain only (calcine.ts); every other key is as it was
   areaStateId(){const id=this.areaId();return this.area==="dungeon"&&this.map?.multiLevel&&this.save.session.activeDungeonLevelId?`${id}:level:${this.save.session.activeDungeonLevelId}`:id;}
   // The Great Ranges' rockslides: the dungeon traps' rules (their damage share, growing with level), a jump or a dodge's guard clears
   // the stones; the rumble is told once a wake.
@@ -8486,8 +8488,8 @@ export class Game {
   packWorld(dt, now, sanctuary = null) {
     navTick(); // perf (2026-11-04): made once a frame, before the creatures move: this frame's way-round searches start again
     const map = this.map, width = mapWidth(map, this.area), height = mapHeight(map, this.area), p = this.player, last = this._packLastPlayer || p, game = this;
-    const displacePlayer = (dx, dy) => {
-      if (game.area !== "overworld" || !aboard(game.save)) return game.moveGrounded(p, dx, dy, true);
+    const displacePlayer = (dx, dy, brink = false) => { // brink: stop at lethal ground's edge (the Levigator's drag never carries onto a mere)
+      if (game.area !== "overworld" || !aboard(game.save)) return game.moveGrounded(p, dx, dy, !brink);
       // A hostile force moves the occupied skiff, not an on-foot body. Sweep the same full water/iceberg
       // footprint as sailing; never leave a partly stranded hull for sail() to disembark over deep water.
       // Deliberate player-directed shore landing remains sail()'s job. On-foot forces are unchanged above.
@@ -8512,7 +8514,7 @@ export class Game {
       playerVelocity: dt > 0 ? { x: (p.x - last.x) / dt, y: (p.y - (p.riderShift || 0) - last.y) / dt } : { x: 0, y: 0 }, /* release 748: not the rider lift */
       playerShots: this.projectiles, playerSwinging: now < (p.meleeUntil || 0), playerBlasts: this.effects.filter((fx) => !fx.hostile && fx.damage > 0), // release 187: the Questing Beast reads these to dodge (release 245: the Nanobot Knight reads spells too)
       playerFacing: ({ left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } })[p.facing] || { x: 0, y: 1 },
-      pull(source, step, radius) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1))); return true; },
+      pull(source, step, radius, brink = false) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1)), brink); return true; }, // brink: the Levigator's Slip Drag (calcine-slip.ts SLIP_PITS.levigator.drag)
       open: (x, y) => footprintOpen(map, width, x, y),
       bossPace: true, // release 421: bosses wind up longer and pause longer between attacks (monster-pack BOSS_PACE)
       tileOpen: (x, y) => tileOpen(map, width, x, y),

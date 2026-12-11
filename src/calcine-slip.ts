@@ -16,7 +16,9 @@ export const SLIP_PITS = {
   site: { min: 5, max: 11, turn: 2.2 },
   // the Levigator (monster-pack.ts levigator): its share of the region's health (1: about a Land Crab's at the Calcine's distance); a
   // broken sluice takes `sluiceShare` of its health (never its last point) and stops it for `stagger` seconds
-  levigator: { hp: 1.3, sluiceShare: .15, stagger: 1.6 },
+  // the Slip Drag (monster-pack.ts slipDrag reads these): it hauls `pull` tiles a second for `active` seconds within `reach`, and stops
+  // at a mere's brink (the meres stay deadly; only a step of the Wayfarer's own goes in). Tim 2026-12-11: "the pull can be softer" (was 2.1)
+  levigator: { hp: 1.3, sluiceShare: .15, stagger: 1.6, drag: { pull: 1.4, active: 1.7, reach: 8 } },
   text: {
     offerDorcas: "Dorcas turns a cup in her hands, unfired, her thumbprints still in the rim. \"Everything in Sinter is cast from white slip, run thin as milk in the pits out on the reach. There's an engine there keeps it stirred so it never settles. Spoil it, and what they cast next comes out grey. Wick knows the way. Out by the sluice.\"",
     offerWick: "\"The Slip Pits,\" Wick says. \"Out on the reach. An engine sits in the middle and stirs the white, day and night. Don't step on the white. It looks like you could stand on it. You can't. Out by the sluice, and follow your compass.\"",
@@ -77,30 +79,38 @@ function quarryTile(L, x, y) {
   }
   return ["slipClay", V.floor];
 }
+// Shared by the Calcine's laid places (the Slip Pits, the Pattern Store): before a square `region` [a, b] is laid over generated
+// ground, every form whose footprint or dais reaches into it is taken down whole (its anchor too: no half-drawn dome), flattened to
+// plate; after, a lane from each of the section's exits is cleared straight in to the region's edge (`upTo`), level and open.
+export function clearFormsInto(map, region) {
+  const T = map.tiles, K = MACHINE_HOMEWORLD, at = (x, y) => T[y * 32 + x];
+  const plate = (t) => { for (const k of Object.keys(t)) if (k !== "x" && k !== "y" && k !== "detail") delete t[k]; Object.assign(t, { kind: "porcelainPlate", landscape: K.id, elev: 0, blocked: false }); };
+  for (const a of T) {
+    if (!a.mhForm || !Number.isFinite(a.mhCx)) continue; const reach = (a.mhR || 0) + (a.mhLv || 0) + .75;
+    const x0 = Math.max(0, Math.floor(a.mhCx - reach)), x1 = Math.min(31, Math.ceil(a.mhCx + reach)), y0 = Math.max(0, Math.floor(a.mhCy - reach)), y1 = Math.min(31, Math.ceil(a.mhCy + reach));
+    if (x1 < region[0] - 1 || x0 > region[1] + 1 || y1 < region[0] - 1 || y0 > region[1] + 1) continue;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = at(x, y); if ((t.mhPart === "form" || t.mhPart === "dais") && Math.hypot(x + .5 - a.mhCx, y + .5 - a.mhCy) <= reach) plate(t); }
+    plate(a);
+  }
+}
+export function clearLanes(map, upTo, kind) {
+  const T = map.tiles, K = MACHINE_HOMEWORLD, at = (x, y) => T[y * 32 + x], ex = map.exits || {};
+  for (const side of ["north", "south", "west", "east"]) { const k = ex[side]; if (!Number.isInteger(k) || k < 1 || k > 30) continue;
+    for (let d = 1; d < upTo; d++) { const x = side === "west" ? d : side === "east" ? 31 - d : k, y = side === "north" ? d : side === "south" ? 31 - d : k, t = at(x, y);
+      if (t.blocked || (t.elev || 0) !== 0 || t.mhPart) { for (const q of Object.keys(t)) if (q !== "x" && q !== "y" && q !== "detail") delete t[q]; Object.assign(t, { kind, landscape: K.id, elev: 0, blocked: false }); } } }
+}
 // Lay the quarry over a section's generated map (in place). A form whose footprint or dais reaches into the region is taken down
 // whole (its anchor too: no half-drawn dome); a lane from each of the section's exits is cleared to the apron; objects and spawns
 // inside the region go. Returns map.slipPits.
 export function applySlipPits(map, seed, rx, ry, step) {
   const L = SLIP_PITS_LAYOUT[step?.layout] || SLIP_PITS_LAYOUT[1], T = map.tiles, K = MACHINE_HOMEWORLD, at = (x, y) => T[y * 32 + x];
-  const plate = (t) => { for (const k of Object.keys(t)) if (k !== "x" && k !== "y" && k !== "detail") delete t[k]; Object.assign(t, { kind: "porcelainPlate", landscape: K.id, elev: 0, blocked: false }); };
-  // the forms that reach in: every tile of theirs within reach of their anchor, flattened
-  for (const a of T) {
-    if (!a.mhForm || !Number.isFinite(a.mhCx)) continue; const reach = (a.mhR || 0) + (a.mhLv || 0) + .75;
-    const x0 = Math.max(0, Math.floor(a.mhCx - reach)), x1 = Math.min(31, Math.ceil(a.mhCx + reach)), y0 = Math.max(0, Math.floor(a.mhCy - reach)), y1 = Math.min(31, Math.ceil(a.mhCy + reach));
-    if (x1 < L.region[0] - 1 || x0 > L.region[1] + 1 || y1 < L.region[0] - 1 || y0 > L.region[1] + 1) continue;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = at(x, y); if ((t.mhPart === "form" || t.mhPart === "dais") && Math.hypot(x + .5 - a.mhCx, y + .5 - a.mhCy) <= reach) plate(t); }
-    plate(a);
-  }
+  clearFormsInto(map, L.region);
   for (let y = L.region[0]; y <= L.region[1]; y++) for (let x = L.region[0]; x <= L.region[1]; x++) {
     const t = at(x, y), [kind, elev] = quarryTile(L, x, y), detail = hashSeed(`${seed}:slip-pits:${rx},${ry}:${x},${y}`) % 997;
     for (const k of Object.keys(t)) if (k !== "x" && k !== "y") delete t[k];
     Object.assign(t, { kind, landscape: K.id, elev, detail, blocked: false });
   }
-  // the lanes: from each exit straight in to the apron, level and open
-  const ex = map.exits || {};
-  for (const side of ["north", "south", "west", "east"]) { const k = ex[side]; if (!Number.isInteger(k) || k < 1 || k > 30) continue;
-    for (let d = 1; d < L.region[0]; d++) { const x = side === "west" ? d : side === "east" ? 31 - d : k, y = side === "north" ? d : side === "south" ? 31 - d : k, t = at(x, y);
-      if (t.blocked || (t.elev || 0) !== 0 || t.mhPart) { for (const q of Object.keys(t)) if (q !== "x" && q !== "y" && q !== "detail") delete t[q]; Object.assign(t, { kind: "slipClay", landscape: K.id, elev: 0, blocked: false }); } } }
+  clearLanes(map, L.region[0], "slipClay");
   const keep = (o) => !(Number.isFinite(o?.x) && Number.isFinite(o?.y) && inside(L, Math.floor(o.x), Math.floor(o.y)));
   map.objects = (map.objects || []).filter(keep); map.enemySpawns = (map.enemySpawns || []).filter(keep);
   map.slipPits = { v: 1, layout: step?.layout || 1, region: [...L.region], berth: { ...L.berth }, sluices: L.sluices.map((q) => ({ ...q })), meres: L.meres.map((m) => [...m]) };

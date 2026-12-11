@@ -747,3 +747,8 @@ on the reach, terraces down to meres of white slip that hold nothing up, and the
 are its weak points (`src/calcine-slip.ts`). Its fall greys the slip and records the culvert (a way into Sinter, opening nothing
 yet); afterwards Dorcas speaks of Amos in the old quarter. No new premise: the Corridor's thinness is shown only as ground that will
 not hold a foot.
+
+**Built so far (phase 2, slice 3):** Quest 3, the Pattern Store: a walled store of plaster moulds on the reach and its Mould-Keeper,
+who presses wet-clay copies of the Wayfarer that come apart at a touch (`src/calcine-store.ts`). The warden's mould goes back to
+Dorcas, who fires the Likeness at her hearth (recorded only). The seam is one empty mould in a traveller's shape that nothing has
+ever set in; it is shown, never explained.

@@ -29,6 +29,8 @@ import { BLEED, tickCreatureBleed } from "./bleed.ts"; // the Spinosaurus's blee
 import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.ts"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
 import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.ts"; // ordinary creature behaviour (Tim, 2026-11-14)
 import { tacticsMove, tacticsWindup } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
+import { SLIP_PITS } from "./calcine-slip.ts"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
+import { PATTERN_STORE } from "./calcine-store.ts"; // the Mould-Keeper's copies (the Calcine's Quest 3)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -368,9 +370,15 @@ export const ATTACK_MODULES = {
   // The Levigator's moves (calcine-slip.ts, the Calcine's Quest 2): the drag turns the slip toward it in a ring `reach` tiles round
   // and hauls the Wayfarer in at `pull` tiles a second for `active` seconds, over whatever lies between (a mere is a death); the spout
   // throws slip down a lane (`length`, half-width `lane`); the churn is a wide low sweep of the paddles (`sweep` past the body, `arc`).
-  slipDrag: { id: "slipDrag", name: "Slip Drag", range: [0, 7.5], cooldown: 7.5, windup: 1.2, active: 1.7, recover: 1.1, damage: .4, reach: 8, pull: 2.1, tags: ["control"], text: "The paddles turn over and the slip begins to run toward the engine in a wide ring. Inside the ring you are hauled in, over whatever lies between. Walk hard against it, or dodge." },
+  slipDrag: { id: "slipDrag", name: "Slip Drag", range: [0, 7.5], cooldown: 7.5, windup: 1.2, active: SLIP_PITS.levigator.drag.active, recover: 1.1, damage: .4, reach: SLIP_PITS.levigator.drag.reach, pull: SLIP_PITS.levigator.drag.pull, brink: true, tags: ["control"], text: "The paddles turn over and the slip begins to run toward the engine in a wide ring. Inside the ring you are hauled in, as far as the edge of the white. Walk hard against it, or dodge." },
   slipSpout: { id: "slipSpout", name: "Slip Spout", range: [2, 9], cooldown: 4.2, windup: .9, recover: 1, damage: 1, los: true, length: 9, lane: .8, tags: ["ranged"], text: "A pipe swings down the marked lane and throws a sheet of slip along it. Step off the lane." },
   churnSweep: { id: "churnSweep", name: "Churn", range: [0, 3.2], cooldown: 3.4, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.9, arc: 220, tags: ["melee"], text: "The paddle wheel drops and churns round the engine's front. Step out of its arc, or dodge through it." },
+  // The Mould-Keeper's moves (calcine-store.ts, the Calcine's Quest 3): it presses copies from the clay on its hands (up to its cap
+  // standing, `press` at a time, round it in a ring `ring` out), slams its plaster-heavy hands round its front (`sweep` past the body,
+  // `arc`), and flings a gob of clay down a lane (`length`, half-width `lane`).
+  pressCopies: { id: "pressCopies", name: "Press Copies", range: [0, 9], cooldown: 8, windup: 1.1, recover: .8, damage: 0, press: 2, ring: 1.6, tags: ["summon"], text: "The Keeper slaps wet clay down beside it and drags it up into figures shaped like you. They come apart at a single blow." },
+  plasterSlam: { id: "plasterSlam", name: "Plaster Slam", range: [0, 3.2], cooldown: 3.2, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.8, arc: 160, tags: ["melee"], text: "Both long hands come down together across the Keeper's front. Step out of the arc, or dodge through it." },
+  clayFling: { id: "clayFling", name: "Clay Fling", range: [2, 8], cooldown: 4.4, windup: .8, recover: .9, damage: .9, los: true, length: 8, lane: .7, tags: ["ranged"], text: "The Keeper winds back an arm heavy with clay and flings it down the marked lane. Step off the lane." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
   ...Object.fromEntries(Object.entries(DUELISTS.attacks).map(([id, A]) => [id, { id, name: A.name, range: [...A.range], cooldown: A.cooldown, windup: A.windup, active: A.active, recover: A.recover, damage: A.damage, los: true, ...(A.jumpable ? { jumpable: true } : {}), tags: ["melee", "blade"], text: A.text }])),
@@ -1038,6 +1046,24 @@ export const MONSTER_PACK = {
     attacks: ["slipDrag", "slipSpout", "churnSweep"], bossAttacks: [],
     palette: ["#eeeae3", "#8e1020", "#8d949f", "#f8f6f0"], render: "levigator", tags: ["machine", "construct"],
     lore: "A dredging engine of white porcelain on broad treads, a paddle wheel across its front and a crown of pipes, set down in a clay quarry to keep the white slip stirred. It turns the meres toward itself and hauls in whatever stands near them. Four sluices feed it: break them.",
+  },
+  // The Mould-Keeper (calcine-store.ts, the Calcine's Quest 3): the warden of the Pattern Store, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). Its health share and its copies' cap, health and damage: calcine-store.ts PATTERN_STORE.keeper.
+  mouldKeeper: {
+    id: "mouldKeeper", prototypeOnly: true, noEcho: true, name: "The Mould-Keeper", epithet: "Warden of the Pattern Store", unique: true,
+    stats: [280, 15, 0], form: { scale: 1.45 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: ["pressCopies", "plasterSlam", "clayFling"], bossAttacks: [],
+    palette: ["#f1ece4", "#8e1020", "#9a8f80", "#e8e0d2"], render: "mouldKeeper", tags: ["machine", "construct"],
+    lore: "A tall warden of white porcelain with arms too long for it, a plaster apron to the floor and wet clay to the elbows. It keeps the moulds the city remakes things from, and it presses copies of whoever comes in, quick and rough, from the clay on its hands.",
+  },
+  // A copy pressed by the Mould-Keeper (calcine-store.ts): a faceless wet-clay figure in a cloak's shape, gone at the first blow
+  // (calcine-store.ts PATTERN_STORE.keeper: health and damage are set as it is pressed). Never an ordinary creature.
+  clayCopy: {
+    id: "clayCopy", prototypeOnly: true, noEcho: true, minion: true, unique: true, name: "Clay Copy", epithet: "Pressed from Wet Clay",
+    stats: [12, 6, 0], form: { scale: .9 }, sizeClass: "medium", movement: "walk", brain: "duelist",
+    attacks: ["clawSweep"], bossAttacks: [],
+    palette: ["#9a8f80", "#6e6458", "#b9ad9c", "#4a4238"], render: "clayCopy", tags: ["construct", "brood"],
+    lore: "A figure of wet grey clay in the shape of a traveller: a hood, a cloak, a lump at the throat where a clasp would be, and no face at all. It swings at you, and comes apart if you touch it.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -4268,6 +4294,9 @@ Object.assign(START, {
   heavySweep(e, s) { s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + 1.5, arc: 130 }; },
   craneSweep(e, s) { const A = ATTACK_MODULES.craneSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; }, // the Tithe-Wagon (calcine.ts)
   slipDrag(e, s) { s.tele = { type: "ring", radius: ATTACK_MODULES.slipDrag.reach }; }, // the Levigator (calcine-slip.ts)
+  pressCopies(e, s) { s.tele = { type: "ring", radius: bodyRadius(e) + ATTACK_MODULES.pressCopies.ring }; }, // the Mould-Keeper (calcine-store.ts)
+  plasterSlam(e, s) { const A = ATTACK_MODULES.plasterSlam; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
+  clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   churnSweep(e, s) { const A = ATTACK_MODULES.churnSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
   craneGrab(e, s, w) { const A = ATTACK_MODULES.craneGrab; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
@@ -4307,8 +4336,21 @@ Object.assign(RUN, {
   slipDrag(e, s, w) { // the ring: a small hurt as it closes (inside it), then the haul for `active` seconds (a dodge slips it: the world's pull)
     const A = ATTACK_MODULES.slipDrag;
     if (s.phase === "windup") { if (s.t > 0) return; const p = center(w.player); if (Math.hypot(p.x - e.x, p.y - e.y) <= A.reach) w.hurt(e, damageOf(e, "slipDrag"), { jumpable: true, source: "slipDrag" }); s.tele = null; toPhase(s, "active", A.active); return; }
-    if (s.phase === "active") { w.pull?.(e, A.pull * w.dt, A.reach); if (s.t <= 0) toPhase(s, "recover", A.recover); }
+    if (s.phase === "active") { w.pull?.(e, A.pull * w.dt, A.reach, A.brink); if (s.t <= 0) toPhase(s, "recover", A.recover); } // brink: never onto a mere
   },
+  pressCopies(e, s, w) { // up to the cap standing (PATTERN_STORE.keeper.copies), `press` at a time; each 1 health, a share of the Keeper's damage
+    if (s.phase !== "windup" || s.t > 0) return; const A = ATTACK_MODULES.pressCopies, K = PATTERN_STORE.keeper, R = bodyRadius(e) + A.ring;
+    let alive = 0; for (const q of w.enemies) if (!q.dead && q.clayCopyOf === e.id) alive++;
+    const turn = (hashSeed(`${e.id}:${s.seq}:copies`) % 628) / 100;
+    for (let i = 0; i < A.press && alive < K.copies; i++) { const a = turn + i * TAU / A.press, spot = lowOpen(w, e.x + Math.cos(a) * R, e.y + Math.sin(a) * R, 2);
+      const c = spot && w.spawnMinion?.(e, "clayCopy", spot.x, spot.y, i); if (!c) continue; alive++;
+      Object.assign(c, { clayCopyOf: e.id, calcineScaled: true, maxHp: K.copyHp, hp: K.copyHp, damage: Math.max(1, Math.round((e.damage || 1) * K.copyDamage)) }); }
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  plasterSlam(e, s, w) { const A = ATTACK_MODULES.plasterSlam; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "plasterSlam", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling, a = s.data.aim;
+    if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
+    if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "clayFling"), { jumpable: false, source: "clayFling" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
   slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout, a = s.data.aim;
     if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
     if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "slipSpout"), { jumpable: false, source: "slipSpout" });

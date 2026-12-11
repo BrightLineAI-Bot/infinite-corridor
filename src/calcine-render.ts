@@ -64,6 +64,39 @@ export function drawLevigator(c, q) {
   c.restore();
 }
 
+// ---------------------------------------------------------------- the Mould-Keeper and its copies (calcine-store.ts; q as above)
+// A tall porcelain warden: a smooth oval head with a red seam down it and no face, a plaster apron to the ground, arms too long,
+// wet clay to the elbows. Raised hands in a windup; a copy pressing, the clay drips from them.
+export function drawMouldKeeper(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, sway = quiet ? 0 : Math.sin(t * 1.9) * u * .03, raise = state === "windup" ? 1 : state === "attack" ? .2 : 0;
+  c.save(); c.translate(k, b); c.scale(flip, 1);
+  shadow(c, 0, 0, u * .6, u * .18);
+  c.fillStyle = L.plateDeep; rr(c, -u * .36, -u * 1.5 + sway, u * .72, u * 1.5, u * .2); c.fill(); // the body under the apron
+  c.fillStyle = "#e8e0d2"; c.beginPath(); c.moveTo(-u * .34, -u * 1.1 + sway); c.lineTo(u * .34, -u * 1.1 + sway); c.lineTo(u * .42, 0); c.lineTo(-u * .42, 0); c.closePath(); c.fill(); // the plaster apron
+  c.strokeStyle = C.clayDark + "88"; c.lineWidth = Math.max(1, u * .02); c.beginPath(); c.moveTo(-u * .2, -u * .8 + sway); c.lineTo(-u * .24, -u * .1); c.moveTo(u * .12, -u * .9 + sway); c.lineTo(u * .18, -u * .2); c.stroke();
+  c.fillStyle = L.plate; c.beginPath(); c.ellipse(0, -u * 1.78 + sway, u * .2, u * .27, 0, 0, TAU); c.fill(); // the head: no face
+  c.fillStyle = L.glaze; c.beginPath(); c.ellipse(-u * .06, -u * 1.86 + sway, u * .08, u * .1, -.3, 0, TAU); c.fill();
+  c.strokeStyle = L.seam; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(0, -u * 2.04 + sway); c.lineTo(0, -u * 1.52 + sway); c.stroke();
+  c.lineCap = "round";
+  for (let side = -1; side <= 1; side += 2) { const sx = side * u * .34, sy = -u * 1.4 + sway, hx = sx + side * u * (.32 - raise * .1), hy = sy + u * (1.05 - raise * 1.5);
+    c.strokeStyle = L.plate; c.lineWidth = u * .1; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + side * u * .3, sy + u * .4 - raise * u * .6, hx, hy); c.stroke();
+    c.strokeStyle = C.clay; c.lineWidth = u * .13; c.beginPath(); c.moveTo(hx - side * u * .06, hy - u * .2 + raise * u * .2); c.lineTo(hx, hy); c.stroke(); // wet clay to the elbow
+    c.fillStyle = C.clayDark; c.beginPath(); c.ellipse(hx, hy + u * .04, u * .1, u * .07, 0, 0, TAU); c.fill();
+    if (!quiet && raise) { c.fillStyle = C.clay; c.beginPath(); c.ellipse(hx, hy + u * (.14 + (t * 2 % 1) * .3), u * .03, u * .05, 0, 0, TAU); c.fill(); } }
+  c.lineCap = "butt"; c.restore();
+}
+// A copy: wet grey clay in a traveller's shape, hood up, a lump at the throat for a clasp, no face; rough, lumpy at the edges.
+export function drawClayCopy(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, lurch = quiet ? 0 : Math.sin(t * 3.1) * u * .03, lean = state === "windup" ? -.15 : state === "attack" ? .2 : 0;
+  c.save(); c.translate(k, b); c.scale(flip, 1); shadow(c, 0, 0, u * .34, u * .1); c.rotate(lean);
+  c.fillStyle = "#8a7f70"; c.beginPath(); c.moveTo(-u * .3, 0); c.quadraticCurveTo(-u * .34, -u * .7, -u * .16, -u * 1.0 + lurch); c.lineTo(u * .16, -u * 1.0 + lurch); c.quadraticCurveTo(u * .34, -u * .7, u * .3, 0); c.closePath(); c.fill(); // the cloak
+  c.fillStyle = "#9a8f80"; c.beginPath(); c.ellipse(0, -u * 1.12 + lurch, u * .17, u * .2, 0, 0, TAU); c.fill(); // the hood
+  c.fillStyle = "#4a4238"; c.beginPath(); c.ellipse(0, -u * 1.1 + lurch, u * .1, u * .12, 0, 0, TAU); c.fill(); // no face under it
+  c.fillStyle = "#6e6458"; c.beginPath(); c.arc(0, -u * .9 + lurch, u * .045, 0, TAU); c.fill(); // the clasp's lump
+  c.strokeStyle = "#b9ad9c88"; c.lineWidth = Math.max(1, u * .02); c.beginPath(); c.moveTo(-u * .22, -u * .3); c.lineTo(-u * .1, -u * .6); c.moveTo(u * .2, -u * .2); c.lineTo(u * .12, -u * .55); c.stroke(); // finger-drags in the clay
+  c.restore();
+}
+
 // ---------------------------------------------------------------- the ground: the fired ruts the wagon runs on; the Slip Pits' meres
 // gone grey (one for each broken sluice; every one once the Levigator is down), washed over the white tile by tile
 export function drawCalcineGround(c, m, s) {
@@ -88,6 +121,7 @@ export function drawCalcineObject(c, o, s, now, quiet = false) {
   else if (o.kind === "calcineHearth") hearth(c, x, y, s, t);
   else if (o.kind === "calcineFolk") folk(c, o, x, y, s, t);
   else if (o.kind === "calcineSlipSluice") slipSluice(c, o, x, y, s, t);
+  else if (o.kind === "calcineMould") mould(c, o, x, y, s);
   c.restore();
 }
 function cage(c, o, x, y, s, t) {
@@ -138,6 +172,17 @@ function slipSluice(c, o, x, y, s, t) {
   if (broken) { c.strokeStyle = L.black; c.lineWidth = Math.max(1, s * .04); c.beginPath(); c.moveTo(x - s * .1, y - s * .66); c.lineTo(x + s * .02, y - s * .42); c.lineTo(x - s * .06, y - s * .2); c.stroke();
     c.fillStyle = "#8f8a80"; c.beginPath(); c.ellipse(x, y + s * .02, s * .2, s * .06, 0, 0, TAU); c.fill(); return; }
   const f = Math.sin(t * 3) * s * .02; c.fillStyle = "#f8f6f0"; c.beginPath(); c.moveTo(x - s * .12, y - s * .2); c.lineTo(x + s * .12, y - s * .2); c.lineTo(x + s * .16 + f, y + s * .1); c.lineTo(x - s * .16 + f, y + s * .1); c.closePath(); c.fill();
+}
+// a mould on its own peg-stand: the warden's (a face's hollow, a red seam at its rim; an empty peg once taken), or the empty one (a
+// traveller's shape, hood and clasp, the inside smooth and dry)
+function mould(c, o, x, y, s) {
+  shadow(c, x, y, s * .3, s * .1);
+  c.strokeStyle = L.silverDark; c.lineWidth = s * .05; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - s * .9); c.moveTo(x - s * .2, y - s * .86); c.lineTo(x + s * .2, y - s * .86); c.stroke();
+  if (o.state === "taken") return;
+  if (o.who === "warden") { c.fillStyle = "#efe9df"; c.beginPath(); c.ellipse(x, y - s * .52, s * .2, s * .28, 0, 0, TAU); c.fill(); c.fillStyle = "#c9bfb0"; c.beginPath(); c.ellipse(x, y - s * .5, s * .13, s * .2, 0, 0, TAU); c.fill();
+    c.strokeStyle = L.seam; c.lineWidth = Math.max(1, s * .025); c.beginPath(); c.ellipse(x, y - s * .52, s * .2, s * .28, 0, 0, TAU); c.stroke(); return; }
+  c.fillStyle = "#efe9df"; c.beginPath(); c.moveTo(x - s * .22, y - s * .1); c.quadraticCurveTo(x - s * .24, y - s * .5, x - s * .1, y - s * .7); c.lineTo(x + s * .1, y - s * .7); c.quadraticCurveTo(x + s * .24, y - s * .5, x + s * .22, y - s * .1); c.closePath(); c.fill();
+  c.fillStyle = "#e2dacb"; c.beginPath(); c.ellipse(x, y - s * .74, s * .1, s * .12, 0, 0, TAU); c.fill(); c.fillStyle = "#d6cdbd"; c.beginPath(); c.arc(x, y - s * .6, s * .025, 0, TAU); c.fill();
 }
 function hearth(c, x, y, s, t) {
   shadow(c, x, y, s * .6, s * .16);

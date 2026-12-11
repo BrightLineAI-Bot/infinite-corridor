@@ -84,12 +84,12 @@ export const HOMEWORLD_WALKABLE = ["porcelainPlate", "silverPlate", "sinewVein",
 export const HOMEWORLD_LETHAL = ["slipMere"]; // the Slip Pits' meres of white slip (calcine-slip.ts): open ground that holds nothing up (landscape.ts LETHAL_KINDS)
 export const HOMEWORLD_FORMS = ["porcelainDome", "bishopDome", "porcelainSpire", "steppedHall"]; // a building's footprint (blocked)
 export const HOMEWORLD_FLORA = ["sinewStalk", "silverFrond", "sensorBloom"]; // a plant (blocked, one tile)
-export const HOMEWORLD_BLOCKED = [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, "sutureWall", "suturePortal", "porcelainBlock", "saggarStack"]; // porcelainBlock: the old ground's ruins and section borders, recast; saggarStack: a stack of discarded saggars in the Saggars (calcine.ts), drawn as a plant is
+export const HOMEWORLD_BLOCKED = [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, "sutureWall", "suturePortal", "porcelainBlock", "saggarStack", "mouldRack"]; // mouldRack: a rack of moulds in the Pattern Store (calcine-store.ts), drawn as a plant is; porcelainBlock: the old ground's ruins and section borders, recast; saggarStack: a stack of discarded saggars in the Saggars (calcine.ts), drawn as a plant is
 export const FORM_KIND = { dome: "porcelainDome", bishop: "bishopDome", spire: "porcelainSpire", stepped: "steppedHall" };
 // The Atlas colour of each kind (the two ends of its painted gradient, averaged; atlas-colors.ts).
 export const HOMEWORLD_ATLAS = { porcelainPlate: "#e7e1dc", silverPlate: "#b9bec7", sinewVein: "#c9867f", porcelainCourt: "#f2eee9", porcelainTerrace: "#e2dbd4", sensorMoss: "#c9c4c8",
   porcelainDome: "#ece6e1", bishopDome: "#e9e2dc", porcelainSpire: "#dcd7d6", steppedHall: "#e4ddd6", sinewStalk: "#d1aaa6", silverFrond: "#a9afb9", sensorBloom: "#3d4a63",
-  sutureWall: "#e0d6cf", suturePortal: "#9a2a34", porcelainBlock: "#d6cdc7", clinkerYard: "#6e6560", saggarStack: "#a8825e", slipClay: "#c4b8a8", slipMere: "#f4f2ec" };
+  sutureWall: "#e0d6cf", suturePortal: "#9a2a34", porcelainBlock: "#d6cdc7", clinkerYard: "#6e6560", saggarStack: "#a8825e", slipClay: "#c4b8a8", slipMere: "#f4f2ec", mouldRack: "#cfc6b8" };
 export const HOMEWORLD_REGION_ATLAS = "#e6c8cc"; // the region's own colour (landscape.ts REGION_GROUNDS)
 
 // ---------------------------------------------------------------- where it lies
