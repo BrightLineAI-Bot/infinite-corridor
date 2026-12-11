@@ -1694,7 +1694,7 @@ addEventListener(
   "resize",
   () => {
     resize();
-    updateMessage(game.message, true);
+    updateMessage(game.messageLine?.() ?? game.message, true);
   },
   { passive: true },
 );
@@ -3299,7 +3299,7 @@ function viewportEnd() {
   viewportSeq = null; viewportKnownDeaths = Number(save.worldFlags?.deaths) || 0;
   document.body.classList.remove("viewport-closed");
   input.reset(); last = performance.now();
-  updateMessage(game.message, true);
+  updateMessage(game.messageLine?.() ?? game.message, true);
 }
 function viewportFrame(dt, now) {
   try {
@@ -3362,7 +3362,7 @@ function frame(now) {
     if (viewportStage) drawViewportClosed(ctx, viewportStage, innerWidth, innerHeight, viewportSeq?.t || 0, viewportStage.live ? Object.assign(viewportLiveArt, { snapshot: canvas, sw: canvas.width, sh: canvas.height, noise: viewportArt.noise, scan: viewportArt.scan }) : viewportArt, currentQuality());
     if (tv) probeRenderExtra.viewport = performance.now() - tv;
   });
-  if (!viewportSeq) updateMessage(game.message); // the recovery's message waits until the Wayfarer wakes
+  if (!viewportSeq) updateMessage(game.messageLine?.() ?? game.message); // the recovery's message waits until the Wayfarer wakes
   measured("hud", () => {
     updateHud(now);
     updateNavigationCompass();

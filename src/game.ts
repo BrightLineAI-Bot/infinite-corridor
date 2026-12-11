@@ -55,7 +55,7 @@ export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThrea
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.ts";
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
-import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, MECH_NOTES } from "./vehicle-gates.ts";
+import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
@@ -13056,7 +13056,27 @@ export class Game {
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
   // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
-  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { return this.updateFrame(dt, input, now); } finally { setWayfarerBoost(1); } }
+  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { return this.updateFrame(dt, input, now); } finally { setWayfarerBoost(1); this.mechNoteTick(now); } }
+  // The suit's changes keep the message line (vehicle-gates.ts MECH_NOTES.hold): a change of save.mech (mechCode) since the last
+  // frame, whatever made it (a button, the Pack, a frame's events), holds the note it came with, or mechChangeNote's when it came
+  // with none, in front of anything else said for MECH_NOTES.hold seconds (messageLine, read by main.ts; `message` is untouched). Not while the Wayfarer is down: the respawn line says
+  // that (MECH_NOTES.torn). Transient (not saved): a reload starts from the suit as it is, with nothing to say.
+  mechNoteTick(now) {
+    const code = mechCode(this.save), was = this._mechCode, deaths = Number(this.save.lastDeath?.sequence) || 0, died = this._mechDeaths !== undefined && deaths !== this._mechDeaths; this._mechCode = code; this._mechDeaths = deaths; // a death this frame (save.lastDeath's sequence) has the respawn line
+    if (was !== undefined && code !== was && !died && this.player.hp > 0 && !this.fallen) {
+      const said = String(this.message || ""), note = MECH_NOTE_WORDS.test(said) ? said : mechChangeNote(was, code);
+      if (note) { this._mechNote = note; this._mechNoteUntil = now + MECH_NOTES.hold * 1000; }
+    }
+    if (this._mechNote && (died || !(now < this._mechNoteUntil) || !(this.player.hp > 0))) this._mechNote = null;
+  }
+  // The message line main.ts shows: `message`, led by a held suit note (mechNoteTick). `message` itself is never changed, so
+  // every other note reads as before; the joined line is made once per new message, not every frame.
+  messageLine() {
+    const note = this._mechNote, msg = this.message ? String(this.message) : "";
+    if (!note || msg.startsWith(note)) return msg;
+    if (this._mechLineFor !== msg || this._mechLineNote !== note) { this._mechLineFor = msg; this._mechLineNote = note; this._mechLine = msg && !note.startsWith(msg) ? `${note} ${msg}` : note; }
+    return this._mechLine;
+  }
   updateFrame(dt, input, now) {
     if (this.passingNote) { this.message = this.passingNote; this.passingNote = null; } // release 569: said after the section's other notes
     if (this.area === "dungeon" && this.map?.skyland) this.tickSkyland(dt); // release 571
