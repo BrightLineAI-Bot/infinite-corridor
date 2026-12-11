@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1249 (this merge, #924); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1250 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1250 | Claude | claude/moon-phase-topup / #PRNUM | Moon Phase tops up: a full charge gives back two (net +1, capped at ten) | Merged (#PRNUM); preview follows. |
 | 1249 | Claude | claude/act-button-left / #924 | Act under the left thumb: slots A, B and C shift one place; C, Jump and Dodge share one centre line | Merged (#924); preview follows. |
 | 1248 | Claude | claude/region-leads / #923 | Region Leads: the triangulation gauge, region relic leads, and Sela's errand for the Relic Hunter | Merged (#923); preview follows. |
 | 1247 | Claude | claude/hunter-talk-1 / #922 | The Relic Hunter's book and memory: shared moments and what the spider knows (Talk phase 1, offline) | Merged (#922); preview follows. |
