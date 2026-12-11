@@ -13,29 +13,30 @@
 // least that far from the Ember Refuge. A place found empty when the Wayfarer gets there (questArrive: no wreck, no crater, no
 // stair, no Revenant) is marked `miss`, and the next is resolved after it, so no step is ever stranded. And the events the
 // steps move on (questEvent: a kill, a salvage, a word with the giver, a token collected, a place cleared, a beast come home).
-import { rng, hashSeed } from "./random.js?v=r1226-91e0982c7e69";
-import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1226-91e0982c7e69";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1226-91e0982c7e69";
-import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1226-91e0982c7e69";
-import { canyonHere, canyonIdFor } from "./canyon.js?v=r1226-91e0982c7e69";
-import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1226-91e0982c7e69";
-import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1226-91e0982c7e69";
-import { hamletSection } from "./settlements.js?v=r1226-91e0982c7e69";
-import { HORDE } from "./revenant-horde.js?v=r1226-91e0982c7e69";
-import { GATE_REVENANT } from "./monster-pack.js?v=r1226-91e0982c7e69";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1226-91e0982c7e69";
-import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1226-91e0982c7e69";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1226-91e0982c7e69";
-import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1226-91e0982c7e69";
-import { annexRecord } from "./deep-annex.js?v=r1226-91e0982c7e69";
-import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1226-91e0982c7e69";
-import { QUESTS, QUEST_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1226-91e0982c7e69";
+import { rng, hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1250-ac5597a0914d";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1250-ac5597a0914d";
+import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1250-ac5597a0914d";
+import { canyonHere, canyonIdFor } from "./canyon.js?v=r1250-ac5597a0914d";
+import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1250-ac5597a0914d";
+import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1250-ac5597a0914d";
+import { hamletSection } from "./settlements.js?v=r1250-ac5597a0914d";
+import { HORDE } from "./revenant-horde.js?v=r1250-ac5597a0914d";
+import { GATE_REVENANT } from "./monster-pack.js?v=r1250-ac5597a0914d";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1250-ac5597a0914d";
+import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1250-ac5597a0914d";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1250-ac5597a0914d";
+import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1250-ac5597a0914d";
+import { annexRecord } from "./deep-annex.js?v=r1250-ac5597a0914d";
+import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1250-ac5597a0914d";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1250-ac5597a0914d";
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
   // Phase 8: each place kind's own window (Chebyshev rings round `from`, or round the far point): the sea is wider, as open sea
   // lies past OPEN_SEA.minDepth and not on every journey's doorstep; Pentagons stand on a grid of PENTAGON.every.
   radii: Object.freeze({ starfield: 24, canyon: 24, wreck: 40, skyway: 24, revenant: 32, pentagon: 48 }),
+  errands: Object.freeze({ crossing: 8 }), // the errands' place kinds (no ability; quests.ts QUEST_RUN_IDS): the Relic Hunter's crossing, close by
   farOut: 6, // a far step's search centre lies this many sections beyond its `far`, on the quest's seeded bearing
   stream: "progression:v5:quest-bearing", // the seeded bearing of a far step
   layoutPool: 5, // game.ts: the layout pool every crossing first generated from now on takes (the Poison Crypt roll reads it)
@@ -44,6 +45,7 @@ export const QUEST_WORDS = Object.freeze({
   open: "A QUEST", done: "QUEST COMPLETE", gift: "A GIFT",
   any: (what) => `${what}: any one will do (none lies close enough to point the compass at).`,
   starfield: "a crossing that opens on stars",
+  crossing: "a crossing",
   canyon: "a canyon crater", wreck: "a shipwreck out at sea (you will want a boat)", skyway: "a Sky Stair at least 50 sections out",
   revenant: "a crossing where a Gate Revenant stalks, at least 50 sections out", pentagon: "a Pentagon (its five-sided sigils, cut in the ground, point the way)", caldera: "the Thornglass Caldera",
   storm: "the Storm Halls", husk: "the Hollow Husk (a Pumice Seed, planted at a Watcher's shrine)",
@@ -109,7 +111,11 @@ export function pentagonPlaceAt(save, x, y) {
   const seed = save?.seed, ok = (rx, ry) => !regionSettled(rx, ry, seed) && !hamletSection(seed, rx, ry) && !openSeaQuick(seed, rx, ry) && !(save?.atlas?.[`${rx},${ry}`] && !save.atlas[`${rx},${ry}`].pentVersion);
   return pentagonAt(seed, x, y, ok) ? { rx: x, ry: y } : null;
 }
-const FINDERS = Object.freeze({ starfield: starfieldAt, canyon: canyonAt, wreck: wreckAt, skyway: skywayAt, revenant: revenantAt, pentagon: pentagonPlaceAt });
+// An ordinary landmark crossing not yet entered (crossingAt), off the Refuge, towns and hamlets: the Relic Hunter's errand.
+const plainCrossingAt = (save, x, y) => { if (!solid(save, x, y)) return null; const id = crossingAt(save, x, y); return id ? { rx: x, ry: y, dungeon: id } : null; };
+// An ordinary landmark crossing's area id (world.ts dungeonId with a landmark's object id), entered or not.
+export const plainCrossingId = (areaId) => /:dungeon-g\d+-/.test(String(areaId || ""));
+const FINDERS = Object.freeze({ crossing: plainCrossingAt, starfield: starfieldAt, canyon: canyonAt, wreck: wreckAt, skyway: skywayAt, revenant: revenantAt, pentagon: pentagonPlaceAt });
 // The fixed places: the Thornglass Caldera (far-realms.ts: its far quest's record, else its centre on ground not seen before) and
 // the Storm Halls (the civilisation's centre). The Hollow Husk has no section: a Pumice Seed at any Watcher's shrine opens it.
 const FIXED = Object.freeze({
@@ -139,7 +145,7 @@ export function questPlace(save, id, key) {
   if (FIXED[step.place]) { const f = FIXED[step.place](save); p = f ? { step: key, rx: f.rx, ry: f.ry, fixed: true } : { step: key, relaxed: true }; }
   else {
     const find = FINDERS[step.place], skip = tried(q, key), far = Number(step.far) || 0, c = far ? farCentre(save?.seed, id, far) : Q.from;
-    const hit = find ? ringScan(c.rx, c.ry, QUEST_PLACES.radii[step.place] || QUEST_PLACES.radius, (x, y) => (!far || Math.hypot(x, y) >= far) && !skip.has(`${x},${y}`) ? find(save, x, y) : null) : null;
+    const hit = find ? ringScan(c.rx, c.ry, QUEST_PLACES.radii[step.place] || QUEST_PLACES.errands[step.place] || QUEST_PLACES.radius, (x, y) => (!far || Math.hypot(x, y) >= far) && !skip.has(`${x},${y}`) ? find(save, x, y) : null) : null;
     p = hit ? { step: key, rx: hit.rx, ry: hit.ry, ...(hit.dungeon ? { dungeon: hit.dungeon } : {}), ...(hit.flag ? { flag: hit.flag } : {}) } : { step: key, relaxed: true };
   }
   q.places = [...(Array.isArray(q.places) ? q.places : []), p].slice(-QUEST_RECORD.placesMax);
@@ -155,7 +161,7 @@ const HOLDS = Object.freeze({
 // is marked `miss`, so the next is resolved. Returns the ids of quests whose place moved.
 export function questArrive(save, { area, rx, ry, areaId = "", objects = [], enemies = [] } = {}) {
   const out = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue; const step = questStep(save, id); if (!step?.place) continue;
     const p = stepPlace(save, id, step.key); if (!p || p.relaxed || p.fixed || p.miss) continue;
     if (area === "overworld" && p.rx === rx && p.ry === ry && HOLDS[step.place] && !objects.some(HOLDS[step.place])) { p.miss = true; out.push(id); }
@@ -189,7 +195,7 @@ export function questGift(save, id) {
 // While a counted step's window runs (quests.ts `calls`), the kind of creature it calls to a floor tagged `where` (game.ts
 // questWhere): the creatures that come back there are of that kind. Returns the kind, or null.
 export function questCalled(save, where = [], at = nowOf(save)) {
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue; const step = questStep(save, id); if (!step?.calls || !step.within || !where.includes(step.where)) continue;
     const w = questState(save, id).window; if (w && w.step === step.key && at - w.at <= step.within && w.n < step.need) return step.kind;
   }
@@ -215,7 +221,7 @@ function tally(save, id, step, at = nowOf(save)) {
 // Vela spoke only of the metronome, so Arc Wave's boat and Blunderbuss were never heard; Oren likewise hid Power Aegis).
 export function questTalk(save, giverId) {
   const lines = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id]; if (Q.giver !== giverId || !questOpen(save, id)) continue;
     const step = questStep(save, id); if (!step) continue;
     let line;
@@ -229,7 +235,7 @@ export function questTalk(save, giverId) {
 // Returns { line, done }: what is said (the delivery, else the giver's own words, else null) and the quests now complete.
 export function questSpeak(save, giverId) {
   const done = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue; const step = questStep(save, id), Q = QUESTS[id];
     if (step?.on !== "speak" || step.at !== giverId || (step.needs && !stepDone(save, id, step.needs))) continue;
     if (mark(save, id, step.key)) done.push(id);
@@ -241,7 +247,7 @@ export function questSpeak(save, giverId) {
 // lasts; any other meal replaces it). Returns the lines to say.
 export function questMeal(save, giverId) {
   const out = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id]; if (Q.giver !== giverId || !questOpen(save, id) || !save.meal) continue;
     if (!Q.steps.some((s) => s.key === "meal") || questStep(save, id)?.key !== "meal") continue;
     save.meal.quest = id; questState(save, id).steps.meal = nowOf(save); out.push(Q.fed);
@@ -253,7 +259,7 @@ export function questMeal(save, giverId) {
 // quests that are now complete (marked done; world-finds.ts grants them).
 export function questClear(save, what, { rx = null, ry = null } = {}) {
   const out = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue;
     const step = questStep(save, id); if (!step || (step.on ? step.on !== "clear" || step.what !== what : step.place !== what) || (step.needs && !stepDone(save, id, step.needs))) continue;
     if (step.atPlace) { const p = stepPlace(save, id, step.placeOf || step.key); if (!p || p.relaxed || p.rx !== rx || p.ry !== ry) continue; }
@@ -264,7 +270,7 @@ export function questClear(save, what, { rx = null, ry = null } = {}) {
 // A beast come home to its domain (`what`: "questingBeast", game.ts domainTick): a step that waits for it is done.
 export function questHome(save, what) {
   const out = [];
-  for (const id of QUEST_IDS) { if (!questOpen(save, id)) continue; const step = questStep(save, id); if (step?.on === "home" && step.what === what && mark(save, id, step.key)) out.push(id); }
+  for (const id of QUEST_RUN_IDS) { if (!questOpen(save, id)) continue; const step = questStep(save, id); if (step?.on === "home" && step.what === what && mark(save, id, step.key)) out.push(id); }
   return out;
 }
 // Whether event `ev` meets a step's conditions: the creature, the area's tag, the distance out, the tool, the Aegis or Force Channel.
@@ -285,7 +291,7 @@ function meets(save, id, step, ev) {
 export function questEvent(save, ev = {}) {
   recoverLostQuestTokens(save);
   const done = [], lay = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue;
     const step = questStep(save, id); if (!step || step.on !== ev.on || !meets(save, id, step, ev)) continue;
     const q = questState(save, id);
@@ -302,13 +308,13 @@ export function questEvent(save, ev = {}) {
 }
 // A thing to collect (a golem's heart, a vein sigil) or to wind (the metronome), as a map object.
 function tokenObject(id, step, t) {
-  const wind = step.on === "token" && !step.need, name = String(step.token || "something").replace(/^(a|an|the) /, "");
+  const wind = step.on === "token" && !step.need && !step.take, name = String(step.token || "something").replace(/^(a|an|the) /, "");
   return { id: `quest-token:${t.id}`, kind: "questToken", name: name.charAt(0).toUpperCase() + name.slice(1), x: t.x, y: t.y, state: "waiting", actions: [wind ? "wind" : "collect"], quest: id, step: step.key, token: t.id, lore: QUESTS[id].title };
 }
 // Act on a quest token: collected (a counted step counts it) or wound (its step is done). Returns { ok, done, n, need, step } or
 // null when it belongs to nothing waiting.
 export function questToken(save, tokenId, at = null) {
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue; const q = questState(save, id), step = questStep(save, id); if (!step) continue;
     const t = (q.tokens || []).find((k) => k.id === tokenId);
     if (t) { if (t.step !== step.key) return null; q.tokens = q.tokens.filter((k) => k !== t); const fin = tally(save, id, step); return { ok: true, id, done: fin ? [id] : [], n: stepCount(save, id, step.key), need: step.need, step }; }
@@ -320,13 +326,15 @@ export function questToken(save, tokenId, at = null) {
 }
 // What a quest lays in an area as it loads (`areaId`): the tokens left there, and the metronome on a Skyland climbed from its
 // step's place (`skyland`: the stair's section). (`x`, `y`): where to lay a new one (game.ts finds open floor near the Wayfarer.)
-export function questLay(save, { areaId = "", skyland = null, x = 0, y = 0 } = {}) {
+export function questLay(save, { areaId = "", skyland = null, x = 0, y = 0, entry = null } = {}) {
   recoverLostQuestTokens(save);
   const out = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue; const q = questState(save, id), step = questStep(save, id);
     for (const t of q.tokens || []) if (t.area === String(areaId) && step && t.step === step.key) out.push(tokenObject(id, step, t));
     // any Skyland climbed from a stair far enough out (the compass points at the nearest; Sky Stairs find no room on some ground)
+    // an errand's thing, next to the Wayfarer in any ordinary crossing while its step waits (the Relic Hunter's legs)
+    if (step?.lay === "crossing" && plainCrossingId(areaId)) out.push(tokenObject(id, step, { id: `${id}:${step.key}`, x: entry ? entry.x : x, y: entry ? entry.y : y }));
     if (step?.lay === "skyland" && skyland && Number.isInteger(skyland.rx) && Math.hypot(skyland.rx, skyland.ry) >= (Number(step.far) || 0)) out.push({ ...tokenObject(id, step, { id: `${id}:${step.key}`, x, y }), at: { rx: skyland.rx, ry: skyland.ry } });
   }
   return out;
@@ -338,7 +346,7 @@ export function questLay(save, { areaId = "", skyland = null, x = 0, y = 0 } = {
 export function recoverLostQuestTokens(save) {
   let removed = 0;
   const activeRealm = save?.session?.seedRealm?.id;
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     if (!questOpen(save, id)) continue;
     const q = questState(save, id), step = questStep(save, id); if (!step || !Array.isArray(q.tokens)) continue;
     q.tokens = q.tokens.filter((t) => {
@@ -371,7 +379,7 @@ const placeFor = (save, id, step) => (step.place ? questPlace(save, id, step.key
 // seconds left, tokens still lying, and (once a meal holds) how long.
 export function questLeads(save) {
   const out = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id]; if (!questOpen(save, id)) continue;
     const step = questStep(save, id); if (!step) continue;
     const q = questState(save, id), p = placeFor(save, id, step), t = questTarget(save, id);
@@ -384,4 +392,4 @@ export function questLeads(save) {
   }
   return out;
 }
-export { openQuestCount } from "./quests.js?v=r1226-91e0982c7e69";
+export { openQuestCount } from "./quests.js?v=r1250-ac5597a0914d";

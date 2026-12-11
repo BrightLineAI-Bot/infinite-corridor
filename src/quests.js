@@ -38,9 +38,9 @@
 // past 1,000 sections: Ember Mend and Wellspring (quests that open once the Wayfarer has stood 1,000 sections out), Mage's Hand
 // and Continuous Assault (far threads, Phase 7). Eligible directed quests open independently; an unfinished early quest never
 // prevents a later quest from being offered. The player still chooses one quest at a time for the compass to follow.
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
-import { exploring, progressionKept } from "./journey-start.js?v=r1226-91e0982c7e69";
-import { robotHeld } from "./crater-gate.js?v=r1226-91e0982c7e69"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { exploring, progressionKept } from "./journey-start.js?v=r1250-ac5597a0914d";
+import { robotHeld } from "./crater-gate.js?v=r1250-ac5597a0914d"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
 
 export const STORY = Object.freeze({
   table: 5, // the progression table that withholds every b, d and V ability (journey-start.ts EXPLORATION.table); Phase 7's was 4
@@ -167,8 +167,31 @@ export const QUESTS = Object.freeze({
     opened: "A thousand sections out, your Force Channel hums on its own for a moment, in tune with something far off: coils, and the people of the Storm Halls.",
     done: "The Coil Warden falls inside your Force Channel and the robots hum along: while it holds, your skills come back sooner.",
   }),
+  // ---- Region Leads (Tim, 2026-12-11: "you shouldn't get the relic hunter immediately... there's no mystery... it could be one of
+  // the first quests that they send you on"). An errand, not a route-b quest: no `ability`; `wakes` names what finishing it
+  // wakes (quest-run.ts questDone: the Relic Hunter, relic-hunter.ts wakeRelicHunter). It opens from the first moment (tier 0)
+  // on any journey whose spider has not woken, in Classic and Exploration alike, and closes quietly if the spider wakes another
+  // way first (the first relic opened, as before). Its first step is laid in whichever ordinary crossing the Wayfarer enters
+  // (`lay: "crossing"`, next to them, every time one loads while the step waits); the compass points at the nearest one.
+  // Never said: the Refuge, and the spider, are what the Wayfarer meant to bring.
+  "relic-hunter": Object.freeze({
+    id: "relic-hunter", ability: null, wakes: "relic-hunter", name: "The Relic Hunter", title: "The Legs That Went Ahead", visibility: "D",
+    gate: Object.freeze({ tier: 0 }), giver: "keeper-sela", giverName: "Sela", tier: "R1", from: Object.freeze({ rx: 0, ry: 0 }),
+    steps: Object.freeze([
+      Object.freeze({ key: "legs", verb: "act", on: "token", lay: "crossing", take: true, token: "folded brass legs", place: "crossing", text: "Go into the nearest crossing and Act: take the brass legs waiting there." }),
+      Object.freeze({ key: "sela", verb: "act", on: "speak", at: "keeper-sela", text: "Bring the legs to Sela in the Refuge.", needs: "legs" }),
+    ]),
+    offer: "This was on my bench before I had a bench. A brass body, folded small. Its legs went on ahead of you, into the nearest crossing. Bring them back.",
+    waiting: "The nearest crossing. They went ahead the way a thing does when it knows what it's for.",
+    took: "Eight brass legs, folded together like a hand closing. They are warm. Take them to Sela.",
+    deliver: "Sela fits the legs to the brass body. It turns once, the way you might in a room you half remember, and climbs onto your shoulder.",
+    done: "The little brass spider rides on your shoulder now. Whatever you came here without, it means to find.",
+  }),
 });
-export const QUEST_IDS = Object.freeze(Object.keys(QUESTS));
+// The route-b quests: those that grant an ability (the story's own lists below read these). QUEST_RUN_IDS: every quest the
+// runtime opens and moves (quest-places.ts, quest-run.ts), the errands (no ability) after them.
+export const QUEST_IDS = Object.freeze(Object.keys(QUESTS).filter((id) => QUESTS[id].ability));
+export const QUEST_RUN_IDS = Object.freeze([...QUEST_IDS, ...Object.keys(QUESTS).filter((id) => !QUESTS[id].ability)]);
 export const QUEST_FOR = Object.freeze(Object.fromEntries(QUEST_IDS.map((id) => [QUESTS[id].ability, id])));
 // A quest's compass follow id, and back.
 export const questFollowId = (id) => `${STORY.follow}${id}`;
@@ -331,6 +354,7 @@ export function farthest(save) {
 export function questDue(save, id, tier, classicHas = false) {
   const Q = QUESTS[id]; if (!Q || questState(save, id)) return false;
   if (Number(tier) < Q.gate.tier) return false;
+  if (!Q.ability) return Q.wakes === "relic-hunter" ? !save?.relicHunt?.spider?.owned : false; // an errand: while what it wakes sleeps
   if (Q.gate.far && farthest(save) < Q.gate.far) return false;
   if (Q.gate.robot && !robotHeld(save, tier)) return false; // 2026-11-30 (Tim): the craters, and so Shale's golems, wait for the robot (crater-gate.ts)
   return exploring(save) ? storyWithheld(save, Q.ability) : !classicHas && !earned(save, Q.ability) && !progressionKept(save, Q.ability);

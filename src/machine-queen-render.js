@@ -7,8 +7,8 @@
 // hands; digitigrade legs; a long segmented tail ending in a curved blade; an elongated, eyeless face; and behind and above her head an
 // aureole: a thin ring of porcelain with long white blades standing out of it like the rays of a cold sun, the topmost tallest, a red
 // seam down each. No allocation per frame: scratch points are module-level, her eased pose lives on her (e.queenDraw, made once).
-import { QUEEN, QUEEN_ATTACKS, poolShrink } from "./machine-queen.js?v=r1226-91e0982c7e69";
-import { THRALL, thrallLook } from "./machine-thralls.js?v=r1226-91e0982c7e69";
+import { QUEEN, QUEEN_ATTACKS, poolShrink } from "./machine-queen.js?v=r1250-ac5597a0914d";
+import { THRALL, thrallLook } from "./machine-thralls.js?v=r1250-ac5597a0914d";
 
 const TAU = Math.PI * 2;
 // The one warning colour (as monster-pack.ts DANGER; not imported, see ankylo-render.ts ANKYLO_DANGER).

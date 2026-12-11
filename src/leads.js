@@ -12,18 +12,18 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
-import { crossingRolled } from "./world.js?v=r1226-91e0982c7e69";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1226-91e0982c7e69";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1226-91e0982c7e69";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1226-91e0982c7e69";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1226-91e0982c7e69";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1226-91e0982c7e69"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1226-91e0982c7e69"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1226-91e0982c7e69";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1226-91e0982c7e69"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1226-91e0982c7e69"; // 2026-12-09: relic leads (the mercy rule for gear finds)
-import { threadFound } from "./threads.js?v=r1226-91e0982c7e69"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1226-91e0982c7e69"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { crossingRolled } from "./world.js?v=r1250-ac5597a0914d";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1250-ac5597a0914d";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1250-ac5597a0914d";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1250-ac5597a0914d";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1250-ac5597a0914d";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1250-ac5597a0914d"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1250-ac5597a0914d"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1250-ac5597a0914d";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1250-ac5597a0914d"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1250-ac5597a0914d"; // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { threadFound } from "./threads.js?v=r1250-ac5597a0914d"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1250-ac5597a0914d"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -268,7 +268,7 @@ export const RUMOUR_ZONE = Object.freeze({ siteRadius: 2, difficulty: Object.fre
 export function rumourDifficulty(r) {
   if (r?.kind === "horde") return RUMOUR_ZONE.difficulty.horde;
   if (r?.kind === "crater") return RUMOUR_ZONE.difficulty.crater;
-  if (r?.kind === "relic") return RUMOUR_ZONE.difficulty.relic;
+  if (r?.kind === "relic") return RUMOUR_ZONE.radius[r.zd] ? r.zd : RUMOUR_ZONE.difficulty.relic; // Region Leads (2026-12-11): a lead's area narrows with the Relic Hunter's level (region-leads.ts TRIANGULATION.zone)
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
 }

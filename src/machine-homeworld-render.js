@@ -6,7 +6,7 @@
 // dome, spire, stepped hall, great dome, great bishop) is drawn whole at its anchor tile (the form's last tile in row order, so after
 // every tile it stands over or behind) into the static ground cache; a plant at its own tile; the capital's skyline at the Seam Wall's
 // anchors. Nothing is drawn per frame, nothing kept but the cached textures. Heights come from STANDARD (a share of the Close View's).
-import { HOMEWORLD_LOOK as L, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1226-91e0982c7e69";
+import { HOMEWORLD_LOOK as L, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1250-ac5597a0914d";
 
 const TAU = Math.PI * 2;
 // Standard View's scale for the forms' heights (tiles of screen per tile of height), the windows, and the skyline by side (a south
@@ -14,7 +14,7 @@ const TAU = Math.PI * 2;
 export const STANDARD = {
   height: .62, oblique: .42, window: { w: .16, h: .5, glow: .55 },
   skyline: { north: 1, west: .62, east: .62, south: .14 },
-  plant: { sinewStalk: 1.25, silverFrond: .9, sensorBloom: 1.05 },
+  plant: { sinewStalk: 1.25, silverFrond: .9, sensorBloom: 1.05, saggarStack: 1.15, mouldRack: 1.2, secondsShelf: 1.1 }, // saggarStack: the Saggars (calcine.ts); mouldRack: the Pattern Store (calcine-store.ts)
 };
 function rand(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296; }
 function grad(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, y0, x1, y1); for (const [o, col] of stops) g.addColorStop(o, col); return g; }
@@ -66,6 +66,27 @@ export const HOMEWORLD_PAINT = {
     if (r() < .4) { c.fillStyle = L.seam + "cc"; c.beginPath(); c.arc(s * (.3 + r() * .4), s * .38, s * .035, 0, TAU); c.fill(); } },
   // the Seam Wall: smooth porcelain coping, a red seam along it; the portal: a sealed crimson iris
   sutureWall: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, L.glaze], [1, L.plate]]); c.fillRect(0, 0, s, s); c.fillStyle = L.sinew; c.fillRect(0, s * .46, s, s * .08); c.fillStyle = L.seam + "aa"; c.fillRect(0, s * .485, s, s * .02); },
+  // the Saggars (calcine.ts): a yard of clinker, dark and lumpy, a little glaze in it; a stack's tile is clinker under the stack
+  clinkerYard: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#7c726b"], [1, "#5e5651"]]); c.fillRect(0, 0, s, s);
+    for (let k = 0; k < 7; k++) { const x = s * (.1 + r() * .8), y = s * (.1 + r() * .8), q = s * (.05 + r() * .07); c.fillStyle = r() < .5 ? "#4a433f" : "#8a8079"; c.beginPath(); c.ellipse(x, y, q, q * .7, r() * 3, 0, TAU); c.fill(); }
+    if (r() < .35) { c.fillStyle = L.sinew + "99"; c.beginPath(); c.arc(s * (.2 + r() * .6), s * (.2 + r() * .6), s * .04, 0, TAU); c.fill(); } },
+  saggarStack: (c, s, r) => HOMEWORLD_PAINT.clinkerYard(c, s, r),
+  mouldRack: (c, s, r) => HOMEWORLD_PAINT.porcelainCourt(c, s, r), // the Pattern Store (calcine-store.ts): the court under a rack
+  secondsShelf: (c, s, r) => HOMEWORLD_PAINT.porcelainCourt(c, s, r), // the vault of seconds (calcine-seconds.ts): the court under a shelf
+  // the Signal Pylons (calcine-pylons.ts): a rung of lattice decking (grey iron in a grid over the drop, a red bolt at a corner); a
+  // pylon's crown, plated in silver round its lens, a red seam ringing it
+  silverRung: (c, s, r) => { c.fillStyle = L.blackLit; c.fillRect(0, 0, s, s); c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, s * .06);
+    for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(s * k / 4, 0); c.lineTo(s * k / 4, s); c.moveTo(0, s * k / 4); c.lineTo(s, s * k / 4); c.stroke(); }
+    c.strokeStyle = L.silver; c.lineWidth = Math.max(1, s * .08); c.strokeRect(s * .04, s * .04, s * .92, s * .92); if (r() < .4) { c.fillStyle = L.sinewLit; c.beginPath(); c.arc(s * .12, s * .12, s * .04, 0, TAU); c.fill(); } },
+  silverCrown: (c, s, r) => { HOMEWORLD_PAINT.silverPlate(c, s, r); c.fillStyle = L.sinew + "bb"; c.fillRect(0, s * .92, s, s * .05); },
+  // the Slip Pits (calcine-slip.ts): raw quarry clay, pale and dull, scored by the spades; a mere of white slip, smooth as milk, a
+  // slow ring on it and a skin of sheen (no seam, no panel: nothing made, nothing to stand on)
+  slipClay: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#d3c9bb"], [1, "#b4a795"]]); c.fillRect(0, 0, s, s);
+    c.strokeStyle = "#9c8f7e"; c.lineWidth = Math.max(1, s * .03); for (let k = 0; k < 3; k++) { const y = s * (.2 + r() * .6), x = s * r() * .3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + s * (.3 + r() * .4), y + (r() - .5) * s * .08); c.stroke(); }
+    if (r() < .3) { c.fillStyle = "#f4f2ec99"; c.beginPath(); c.ellipse(s * (.25 + r() * .5), s * (.25 + r() * .5), s * .08, s * .05, 0, 0, TAU); c.fill(); } },
+  slipMere: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#fbfaf6"], [1, "#e6e2d9"]]); c.fillRect(0, 0, s, s);
+    c.strokeStyle = "#d6d1c6"; c.lineWidth = Math.max(1, s * .025); c.beginPath(); c.ellipse(s * (.35 + r() * .3), s * (.35 + r() * .3), s * (.16 + r() * .12), s * (.08 + r() * .05), 0, 0, TAU); c.stroke();
+    c.fillStyle = "#ffffff99"; c.beginPath(); c.ellipse(s * .3, s * .26, s * .22, s * .05, -.2, 0, TAU); c.fill(); },
   suturePortal: (c, s, r) => { c.fillStyle = L.sinewDark; c.fillRect(0, 0, s, s); c.fillStyle = radial(c, s / 2, s / 2, 0, s * .5, [[0, L.seam], [.4, L.sinewLit], [1, L.sinewDark]]); c.beginPath(); c.arc(s / 2, s / 2, s * .42, 0, TAU); c.fill();
     c.strokeStyle = L.plate; c.lineWidth = Math.max(1, s * .04); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; c.beginPath(); c.moveTo(s / 2, s / 2); c.quadraticCurveTo(s / 2 + Math.cos(a + .6) * s * .25, s / 2 + Math.sin(a + .6) * s * .25, s / 2 + Math.cos(a) * s * .42, s / 2 + Math.sin(a) * s * .42); c.stroke(); } },
 };
@@ -166,6 +187,23 @@ export function drawHomeworldPlant(c, t, x, y, s) {
     for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * .36 + (r() - .5) * .1, len = H * (.65 + r() * .35), ex = bx + Math.cos(a) * len, ey = by - s * .04 + Math.sin(a) * len * .9, cx = bx + Math.cos(a) * len * .4 - Math.sin(a) * s * .12, cy = by + Math.sin(a) * len * .5;
       c.fillStyle = grad(c, bx, by, ex, ey, [[0, L.silverDark], [.6, L.silver], [1, L.silverLit]]); c.beginPath(); c.moveTo(bx, by - s * .04); c.quadraticCurveTo(cx - s * .06, cy, ex, ey); c.quadraticCurveTo(cx + s * .06, cy, bx, by - s * .04); c.fill();
       c.strokeStyle = "#ffffffcc"; c.lineWidth = Math.max(1, s * .015); c.beginPath(); c.moveTo(bx, by - s * .04); c.quadraticCurveTo(cx, cy, ex, ey); c.stroke(); } }
+  else if (t.kind === "saggarStack") { // stacked saggars: squat fireclay boxes, round, one on another, a little askew, chipped at the rims
+    const n = 3 + (r() < .4 ? 1 : 0), hh = H / n;
+    for (let k = 0; k < n; k++) { const w = s * (.34 - k * .015), off = (r() - .5) * s * .06, y0 = by - k * hh;
+      c.fillStyle = grad(c, bx - w, 0, bx + w, 0, [[0, "#8a6040"], [.45, "#c99b6e"], [1, "#7a5434"]]); c.beginPath(); c.moveTo(bx - w + off, y0); c.lineTo(bx - w + off, y0 - hh * .86); c.ellipse(bx + off, y0 - hh * .86, w, w * .3, 0, Math.PI, TAU); c.lineTo(bx + w + off, y0); c.ellipse(bx + off, y0, w, w * .3, 0, 0, Math.PI); c.fill();
+      c.strokeStyle = "#5a3a24"; c.lineWidth = Math.max(1, s * .02); c.beginPath(); c.ellipse(bx + off, y0 - hh * .86, w, w * .3, 0, 0, TAU); c.stroke();
+      if (k === n - 1) { c.fillStyle = "#3a2618"; c.beginPath(); c.ellipse(bx + off, y0 - hh * .86, w * .78, w * .22, 0, 0, TAU); c.fill(); }
+      if (r() < .3) { c.fillStyle = "#3a2618"; c.beginPath(); c.arc(bx + off + (r() - .5) * w, y0 - hh * .86, s * .04, 0, Math.PI); c.fill(); } } }
+  else if (t.kind === "mouldRack") { // a rack of plaster moulds: two posts and a bar, three moulds on pegs, each a creature's shape turned inside out
+    c.strokeStyle = L.silverDark; c.lineWidth = s * .06; c.beginPath(); c.moveTo(bx - s * .38, by); c.lineTo(bx - s * .38, by - H); c.moveTo(bx + s * .38, by); c.lineTo(bx + s * .38, by - H); c.moveTo(bx - s * .42, by - H * .92); c.lineTo(bx + s * .42, by - H * .92); c.stroke();
+    for (let k = 0; k < 3; k++) { const mx = bx + (k - 1) * s * .25, my = by - H * (.5 + (k % 2) * .08), w = s * (.1 + r() * .03), h = H * (.28 + r() * .08);
+      c.fillStyle = "#efe9df"; c.beginPath(); c.ellipse(mx, my, w, h, 0, 0, TAU); c.fill(); c.fillStyle = "#b9ad9c"; c.beginPath(); c.ellipse(mx, my + h * .05, w * .6, h * .7, 0, 0, TAU); c.fill();
+      c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .015); c.beginPath(); c.moveTo(mx, my - h); c.lineTo(mx, by - H * .92); c.stroke(); } }
+  else if (t.kind === "secondsShelf") { // a shelf of flawed ware: two uprights and three boards, cups, a hand and a face on them, each a little wrong
+    c.strokeStyle = L.silverDark; c.lineWidth = s * .05; c.beginPath(); c.moveTo(bx - s * .38, by); c.lineTo(bx - s * .38, by - H); c.moveTo(bx + s * .38, by); c.lineTo(bx + s * .38, by - H); c.stroke();
+    for (let k = 0; k < 3; k++) { const y0 = by - H * (.12 + k * .38); c.fillStyle = L.plateDeep; c.fillRect(bx - s * .4, y0, s * .8, s * .04);
+      for (let j = 0; j < 3; j++) { const px = bx + (j - 1) * s * .24 + (r() - .5) * s * .04, w = s * (.06 + r() * .03), h = H * (.12 + r() * .08); c.fillStyle = r() < .3 ? "#efe9df" : "#e2dacb";
+        c.beginPath(); c.ellipse(px, y0 - h * .5, w, h * .5, (r() - .5) * .3, 0, TAU); c.fill(); if (r() < .4) { c.strokeStyle = L.black; c.lineWidth = Math.max(1, s * .012); c.beginPath(); c.moveTo(px - w * .5, y0 - h * .8); c.lineTo(px + w * .2, y0 - h * .3); c.stroke(); } } } }
   else { // a sensor bloom: a black stem, a black cupped bloom, blue eyes glowing
     c.strokeStyle = L.blackLit; c.lineWidth = s * .07; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + s * .1, by - H * .5, bx, by - H * .78); c.stroke();
     const hx = bx, hy = by - H * .8; c.fillStyle = grad(c, hx - s * .3, hy, hx + s * .3, hy, [[0, L.blackLit], [1, L.black]]);
@@ -180,11 +218,12 @@ export function drawHomeworldPlant(c, t, x, y, s) {
 // `seg` segments. Long oblong windows are runs of the drum's quads lit softly (material 9, the lit band); the bishop dome's cleft
 // is a wedge of its crown's quads drawn sunk in and red. Heights are tiles of the Close View (a level `terrain.level` tall), times
 // CLOSE.height. Bounded: the solid's triangles are counted before the buffer is made (homeworldSolidVerts).
-export const CLOSE = { seg: 12, height: 1.5, skyline: 1.6, plantSeg: 6, plant: { sinewStalk: 1.7, silverFrond: 1.1, sensorBloom: 1.4 } };
+export const CLOSE = { seg: 12, height: 1.5, skyline: 1.6, plantSeg: 6, plant: { sinewStalk: 1.7, silverFrond: 1.1, sensorBloom: 1.4, saggarStack: 1.5, mouldRack: 1.4, secondsShelf: 1.3 } };
 const hex01 = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const C3 = { plate: hex01(L.plate), glaze: hex01(L.glaze), shade: hex01(L.plateShade), deep: hex01(L.plateDeep), sinew: hex01(L.sinew), sinewLit: hex01(L.sinewLit), sinewDark: hex01(L.sinewDark),
   seam: hex01(L.seam), silver: hex01(L.silver), silverLit: hex01(L.silverLit), black: hex01(L.black), blue: hex01(L.blue), blueLit: hex01(L.blueLit), window: hex01(L.windowGlow) };
 const MAT = { porcelain: 2, silver: 8, lit: 9, sinew: 1, black: 0 };
+const CLAY = { dark: hex01("#7a5434"), mid: hex01("#b8865a"), lit: hex01("#d9b087") }; // the Saggars' fireclay (calcine-render.ts CALCINE_LOOK)
 const PF = 10; // floats a vertex (OUTDOOR_FLOATS)
 function tri(V, n, a, b, c, col, mat, cx, cy, cz) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -237,6 +276,9 @@ function solidsOf(map, relief, level) {
 }
 function plantProfile(kind) { const H = CLOSE.plant[kind] || 1;
   if (kind === "sinewStalk") return [[.12, 0, C3.shade, MAT.porcelain], [.1, H * .3, C3.plate, MAT.porcelain], [.13, H * .34, C3.sinew, MAT.lit], [.09, H * .38, C3.plate, MAT.porcelain], [.08, H * .7, C3.plate, MAT.porcelain], [.11, H * .74, C3.sinew, MAT.lit], [.16, H * .86, C3.seam, MAT.lit], [.1, H * .97, C3.sinewLit, MAT.lit], [0, H, C3.sinewLit, MAT.lit]].map((q) => [...q, 0, 0]);
+  if (kind === "saggarStack") { const P = [], n = 3, /* three rings a box: the stacks are many, the Close View's budget is one section's (homeworldSolidVerts) */ h = H / n; for (let k = 0; k < n; k++) { const z = k * h, r = .34 - k * .015; P.push([r * .96, z, CLAY.dark, MAT.porcelain], [r * 1.03, z + h * .86, CLAY.lit, MAT.porcelain], [r * .88, z + h * .98, CLAY.mid, MAT.porcelain]); } P.push([0, H, CLAY.dark, MAT.porcelain]); return P.map((q) => [...q, 0, 0]); } // the Saggars' stacks (calcine.ts)
+  if (kind === "mouldRack") return [[.36, 0, C3.deep, MAT.porcelain], [.38, H * .08, C3.shade, MAT.porcelain], [.34, H * .9, C3.plate, MAT.porcelain], [0, H, C3.glaze, MAT.porcelain]].map((q) => [...q, 0, 0]); // a rack of moulds: a squat plaster block (the racks are many)
+  if (kind === "secondsShelf") return [[.38, 0, C3.deep, MAT.porcelain], [.4, H * .06, C3.shade, MAT.porcelain], [.36, H * .92, C3.plate, MAT.porcelain], [0, H, C3.plate, MAT.porcelain]].map((q) => [...q, 0, 0]); // a shelf of seconds: a squat block (the shelves are many)
   if (kind === "silverFrond") return [[.08, 0, C3.black, MAT.black], [.05, H * .25, C3.silver, MAT.silver], [.34, H * .55, C3.silverLit, MAT.silver], [.42, H * .8, C3.silver, MAT.silver], [.2, H * .92, C3.silverLit, MAT.silver], [0, H, C3.silverLit, MAT.silver]].map((q) => [...q, 0, 0]);
   return [[.05, 0, C3.black, MAT.black], [.05, H * .6, C3.black, MAT.black], [.24, H * .72, C3.black, MAT.black], [.26, H * .82, C3.blue, MAT.lit], [.14, H * .9, C3.blueLit, MAT.lit], [0, H * .92, C3.blueLit, MAT.lit]].map((q) => [...q, 0, 0]);
 }

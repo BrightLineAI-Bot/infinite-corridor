@@ -32,7 +32,7 @@
 //     "stalk" | "lungeWind" | "lunge" | "recover";
 //   e.queenArm ("L" | "R": the arm of the current swipe or slam), e.queenSwing (the swipe or slam count, for alternation),
 //   e.queenAir (tiles off the ground), e.queenHide (0 whole .. 1 gone: the Shatter Step), e.queenHeading { x, y }, e.queenFx (the pools).
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
 
 const TAU = Math.PI * 2;
 export const QUEEN_KIND = "machineQueen";
@@ -453,7 +453,10 @@ export function queenEtch(e, now) {
   if (!e || e.dead || !Number.isFinite(now)) return 0; const E = QUEEN_ECHO, m = e.queenEtch && typeof e.queenEtch === "object" ? e.queenEtch : (e.queenEtch = { n: 0, until: 0 });
   m.n = m.until > now ? Math.min(E.max, m.n + 1) : 1; m.until = now + E.seconds * 1000; return m.n;
 }
+// Also the Crown's Unfired Queen (crown-finale.ts CROWN.unfired): `e.queenUnfired`, more than 1, multiplies every blow on her. Exactly as
+// before on every other creature (the field is set nowhere else).
 export function queenEtchScale(e, now) {
-  const m = e?.queenEtch; if (!m || !(m.until > now) || !(m.n > 0)) return 1;
-  return 1 + Math.min(QUEEN_ECHO.max, m.n) * QUEEN_ECHO.taken * (e.boss || e.worldBeast || e.questingBeast ? QUEEN_ECHO.bigShare : 1);
+  const u = Number(e?.queenUnfired) > 1 ? Number(e.queenUnfired) : 1;
+  const m = e?.queenEtch; if (!m || !(m.until > now) || !(m.n > 0)) return u;
+  return u * (1 + Math.min(QUEEN_ECHO.max, m.n) * QUEEN_ECHO.taken * (e.boss || e.worldBeast || e.questingBeast ? QUEEN_ECHO.bigShare : 1));
 }

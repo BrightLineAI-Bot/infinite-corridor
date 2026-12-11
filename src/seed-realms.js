@@ -23,8 +23,8 @@
 // Rewards: more Aperture Crystals than any crossing holds (each widens the Aperture once), caches, now and then a seed, and
 // Divine Viscera when the realm's heart falls (once). Never a Tesseract: those come only from keeps and the Pentagon.
 // Pure rules and generation; game.ts runs it, seed-realm-render.ts draws it.
-import { hashSeed, rng } from "./random.js?v=r1226-91e0982c7e69";
-import { annotateDungeon } from "./dungeon-framework.js?v=r1226-91e0982c7e69";
+import { hashSeed, rng } from "./random.js?v=r1250-ac5597a0914d";
+import { annotateDungeon } from "./dungeon-framework.js?v=r1250-ac5597a0914d";
 
 export const SEED_REALMS = {
   version: 1,

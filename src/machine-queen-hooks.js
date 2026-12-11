@@ -1,10 +1,10 @@
 // The Machine Queen's hooks into the game (Tim, 2026-12-04): game.ts calls only these, each one line. Everything else lives in
 // machine-queen.ts (her moves and the armour corrosion) and machine-thralls.ts (the thralls, the changes, the spawner, the escalation).
 // The game's own helpers are handed over once (installQueenHooks, from game.ts), so this module never imports game.ts.
-import { createCombatant } from "./combat.js?v=r1226-91e0982c7e69";
-import { resetPackRuntime, MONSTER_PACK } from "./monster-pack.js?v=r1226-91e0982c7e69";
-import { QUEEN, QUEEN_KIND, inQueenPool, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, ensureQueenState, clearQueenPools } from "./machine-queen.js?v=r1226-91e0982c7e69";
-import { THRALL, tickThrall, tickQueenSection, resetThrallRuntime } from "./machine-thralls.js?v=r1226-91e0982c7e69";
+import { createCombatant } from "./combat.js?v=r1250-ac5597a0914d";
+import { resetPackRuntime, MONSTER_PACK } from "./monster-pack.js?v=r1250-ac5597a0914d";
+import { QUEEN, QUEEN_KIND, inQueenPool, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, ensureQueenState, clearQueenPools } from "./machine-queen.js?v=r1250-ac5597a0914d";
+import { THRALL, tickThrall, tickQueenSection, resetThrallRuntime } from "./machine-thralls.js?v=r1250-ac5597a0914d";
 
 let G = null, UNIQUE = null; // UNIQUE: the pack's unique kinds (never changed), gathered once // { ensureAI, markArrival, awardExperience, enemyDefeatNotice, footprintOpen, echoEvent, onConstellationKill }
 export function installQueenHooks(kit) { G = kit; }
@@ -14,7 +14,9 @@ export function queenDamageLayers(save) {
   if (!(corrosionStacks(save) >= 1)) return ONE;
   return { armor: 1 - corrosionArmorCut(save), taken: 1 + corrosionTaken(save) };
 }
-function queenOf(game) { if (game.area !== "overworld") return null; for (const e of game.enemies || []) if (e.kind === QUEEN_KIND && e.worldBeast) return e; return null; }
+// The roaming world beast; else the Crown's own Queen (crown-finale-run.ts: her acid corrodes as anywhere; tickQueenSection still finds
+// no world beast there, so no thrall is changed and her spawner never runs).
+function queenOf(game) { if (game.area !== "overworld") return null; let arena = null; for (const e of game.enemies || []) { if (e.kind !== QUEEN_KIND) continue; if (e.worldBeast) return e; if (e.crownQueen && !arena) arena = e; } return arena; }
 // Every frame: the corrosion (anywhere: it ebbs after you leave), then her section's changes and spawner.
 export function queenSectionTick(game, dt) {
   if (!(dt > 0)) return;

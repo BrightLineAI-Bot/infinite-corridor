@@ -16,9 +16,9 @@
 // (the Watcher's pattern: recorded in the save the first time, so ground seen before is never changed). Each cache opens to one
 // skin of its rarity the Wayfarer does not own yet, chosen by the seed and the cache's site; skins of types the Wayfarer does not
 // use still drop. Pure rules: no DOM, no GL.
-import { hashSeed } from './random.js?v=r1226-91e0982c7e69';
-import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1226-91e0982c7e69';
-import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1226-91e0982c7e69'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { hashSeed } from './random.js?v=r1250-ac5597a0914d';
+import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1250-ac5597a0914d';
+import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1250-ac5597a0914d'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -73,7 +73,7 @@ const CRYSTAL_STD = Object.freeze({
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
-// with the seams' cold ghost-green (close-view-skins.js?v=r1226-91e0982c7e69's Wraithsteel light, 0xaab7aa).
+// with the seams' cold ghost-green (close-view-skins.js?v=r1250-ac5597a0914d's Wraithsteel light, 0xaab7aa).
 const WRAITH_STD = Object.freeze({
   bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
   pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),
@@ -131,11 +131,27 @@ export const CALLOW_SUIT_LOOK = Object.freeze({
   // the Close View shader's colours (linear 0..1; close-view-hero-gl.ts callowSuit reads the same numbers: a test keeps them equal)
   close: Object.freeze({ redLow: Object.freeze([.20, .028, .036]), redHigh: Object.freeze([.56, .085, .095]), bone: Object.freeze([.86, .82, .73]), lens: Object.freeze([.62, .09, .09]) }),
 });
+// The Likeness (Tim 2026-12-11: the Calcine's Pattern Store, calcine.ts CALCINE.likeness: "shows as a mask on the Wayfarer"): the
+// porcelain mask and mantle Dorcas Pyne fires from a warden's mould. Given (and put on) at her hearth; worn and taken off like any
+// armour skin. Callow's kit's cut and faceted plate (no new triangles: close-view-player-forms.ts CLOSE_VIEW_LIKENESS_KIT recolours it)
+// in white porcelain, a thin red seam down the plate's ridge as the city's joins have; `close.shade` 5 (close-view-hero-gl.ts
+// likenessGlaze): the cloth glazed white over its own shading, a red seam in the joins, the hood white, the lenses dark.
+// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1250-ac5597a0914d's suit drawing) in the same porcelain.
+export const LIKENESS_SKIN = 'likeness:armour';
+export const LIKENESS_LOOK = Object.freeze({
+  body: '#ece8e1', side: '#c9c2b8', band: '#f8f6f2', bandShade: '#d9d2c7', hood: '#e2ddd5', mask: '#fbfaf7', mark: '#9a1c28', eye: '#2a272c', boot: '#b9b1a6',
+  // the Close View shader's colours (linear 0..1; close-view-hero-gl.ts likenessGlaze reads the same numbers: a test keeps them equal)
+  close: Object.freeze({ low: Object.freeze([.52, .5, .47]), high: Object.freeze([.95, .93, .9]), seam: Object.freeze([.55, .06, .08]), lens: Object.freeze([.07, .06, .07]) }),
+});
 export const COSMETIC_GIFTS = Object.freeze([
   Object.freeze({ id: CALLOW_SUIT, name: "Callow's suit", set: 'callow', type: 'armour', rarity: 'gift', from: 'second',
     close: Object.freeze({ kit: 'callow', shade: 4 }),
     std: Object.freeze({ armour: Object.freeze({ suit: Object.freeze({ body: CALLOW_SUIT_LOOK.red, side: CALLOW_SUIT_LOOK.redDark, band: CALLOW_SUIT_LOOK.bone, bandShade: CALLOW_SUIT_LOOK.boneShade,
       hood: CALLOW_SUIT_LOOK.hood, mask: CALLOW_SUIT_LOOK.mask, mark: CALLOW_SUIT_LOOK.mark, eye: CALLOW_SUIT_LOOK.eye, boot: CALLOW_SUIT_LOOK.boot }) }) }) }),
+  Object.freeze({ id: LIKENESS_SKIN, name: 'The Likeness', set: 'likeness', type: 'armour', rarity: 'gift', from: 'calcine',
+    close: Object.freeze({ kit: 'likeness', shade: 5 }),
+    std: Object.freeze({ armour: Object.freeze({ suit: Object.freeze({ body: LIKENESS_LOOK.body, side: LIKENESS_LOOK.side, band: LIKENESS_LOOK.band, bandShade: LIKENESS_LOOK.bandShade,
+      hood: LIKENESS_LOOK.hood, mask: LIKENESS_LOOK.mask, mark: LIKENESS_LOOK.mark, eye: LIKENESS_LOOK.eye, boot: LIKENESS_LOOK.boot }) }) }) }),
 ]);
 const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);

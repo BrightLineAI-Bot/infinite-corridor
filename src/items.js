@@ -1,26 +1,26 @@
-import{normalizeSockets}from'./glyphs.js?v=r1226-91e0982c7e69';
-import{rng,pick}from'./random.js?v=r1226-91e0982c7e69';
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1226-91e0982c7e69';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1226-91e0982c7e69';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1226-91e0982c7e69';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1226-91e0982c7e69';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1226-91e0982c7e69';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import{normalizeSockets}from'./glyphs.js?v=r1250-ac5597a0914d';
+import{rng,pick}from'./random.js?v=r1250-ac5597a0914d';
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1250-ac5597a0914d';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1250-ac5597a0914d';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1250-ac5597a0914d';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1250-ac5597a0914d';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1250-ac5597a0914d';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1226-91e0982c7e69';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1250-ac5597a0914d';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1226-91e0982c7e69';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1250-ac5597a0914d';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1226-91e0982c7e69';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1250-ac5597a0914d';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1226-91e0982c7e69';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1250-ac5597a0914d';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1226-91e0982c7e69';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1226-91e0982c7e69';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1226-91e0982c7e69';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1250-ac5597a0914d';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1250-ac5597a0914d';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1250-ac5597a0914d';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1226-91e0982c7e69';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1250-ac5597a0914d';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1226-91e0982c7e69';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1250-ac5597a0914d';/* progression Phase 7: a quest's or thread's spell waits until earned */
 // The Nunchaku (tool-nunchaku.ts, 2026-12-07): the item's identity only, here so isValidItem and rangedWeapon can read it without
 // importing the tool's runtime; every number of the tool lives in tool-nunchaku.ts NUNCHAKU. Found once, then forged; never rolled.
 export const NUNCHAKU_ITEM=Object.freeze({name:'Nunchaku',key:'secondary-nunchaku',property:'linked'});
@@ -218,6 +218,23 @@ export const visceraHeld=(save)=>Math.max(0,Math.floor(Number(save?.skylands?.vi
 export const refineCost=(rank)=>Number(REFINEMENT.viscera[rank])||0;
 // The highest rank the piece can be strengthened to now: its normal cap, or +REFINEMENT.max once refinement is open.
 export const upgradeLimit=(item,save=null)=>{const cap=itemCap(item,save);return save&&refinementOpen(save)?Math.max(cap,REFINEMENT.max):cap};
+// The Moon Phase's ascent (Tim, 2026-12-11: "I can't upgrade it past level 8. It should be able to be upgraded past level 10...
+// after some infinite level"). Moon Phase alone (isMoonbeam: the gift, the shrine's and every forged copy) keeps strengthening
+// past the limit every other piece stops at (upgradeLimit: its tier's cap, the masterwork rank, Infinite IV's three, refinement's
+// +20), with no ceiling of its own. The ascent opens on the same far test the late ranks use (lateUpgradeOpen: Infinite IV and
+// the second Gate) or once refinement is open. Each ascent rank costs cinder iron: `cost.iron` (a sphere's smelting worth,
+// SMELT.cost) times the rank reached, grown by `cost.growth` for every rank past `cost.from` (so +9 costs 45, +20 311, +30 1,447,
+// +40 5,992, +50 23,263); a cost past `cost.most` is never asked (it reads as that), so the numbers stay whole and safe. Power
+// rises +1 a rank up to +`power.full` (as every rank has always given, so no piece already made changes), then by bands that
+// each give `power.perBand`: band k (k = 1, 2, ...) adds 1 every k + 1 ranks (+21..+40 one every 2, +41..+70 every 3, +71..+110
+// every 4, ...): always more, ever slower. `most` bounds the stored rank against corrupt saves; no one reaches it.
+export const MOON_PHASE_ASCENT=Object.freeze({kind:'cinderIron',cost:Object.freeze({iron:5,from:10,growth:1.12,most:Number.MAX_SAFE_INTEGER}),power:Object.freeze({full:20,perBand:10}),most:100000});
+export const moonPhaseAscentOpen=(save)=>!!save&&(lateUpgradeOpen(save)||refinementOpen(save));
+// The power `rank` ranks give a piece: the rank itself for every piece but Moon Phase, whose ranks past MOON_PHASE_ASCENT.power.full
+// give less and less. Whole numbers only.
+export function rankPower(item,rank){const r=Math.max(0,Math.floor(Number(rank)||0)),P=MOON_PHASE_ASCENT.power;if(!isMoonbeam(item)||r<=P.full)return r;let p=P.full,left=r-P.full;for(let k=1;left>0;k++){const len=P.perBand*(k+1);if(left<len)return p+Math.floor(left/(k+1));p+=P.perBand;left-=len}return p}
+// The cinder iron that strengthening the Moon Phase to `rank` by ascent takes.
+export function ascentCost(rank){const C=MOON_PHASE_ASCENT.cost,r=Math.max(1,Math.floor(Number(rank)||1)),n=Math.ceil(C.iron*r*Math.pow(C.growth,Math.max(0,r-C.from)));return Number.isFinite(n)?Math.min(C.most,n):C.most}
 // Whether the section (rx, ry) is far enough out for refinement. Pure.
 export const refinementGround=(rx,ry)=>farDistance(Number(rx)||0,Number(ry)||0)>=REFINEMENT.distance;
 // Called on entering a town at (rx, ry) named `name`: opens refinement the first time it is far enough out. Returns
@@ -272,7 +289,7 @@ export function itemScore(item){const tier=ITEM_TIERS.indexOf(itemTier(item));re
 export function describeAffixes(item){return affixList(item).map(a=>a.id==='attack'?'+'+a.value+' attack':a.id==='reach'?'+ '+Math.round(a.value*100)+'% reach':a.id==='movement'?'+ '+Math.round(a.value*100)+'% movement speed':a.id==='ward'?'+ '+Math.round(a.value*100)+'% resistance':'+'+a.value+' '+a.id)}
 export function itemMechanicalStats(item){if(!item)return{};const ranged=rangedWeapon(item),primary=primaryProfile(item),stats={power:Number(item.power)||0,attack:affixValue(item,'attack'),reach:affixValue(item,'reach'),movement:affixValue(item,'movement'),ward:affixValue(item,'ward')};if(item.slot==='primary')Object.assign(stats,{damage:primary.damage,attackRange:primary.range,attackArc:primary.arc});if(item.slot==='secondary'&&ranged)Object.assign(stats,ranged.brawlerTool||ranged.orrery?{damage:ranged.damage}:{damage:ranged.damage,cooldown:ranged.cooldown??.36,projectileSpeed:ranged.speed,projectileRange:ranged.speed*ranged.lifetime,blastRadius:ranged.radius||0});/* release 489; 493: Hammerfall and Great Sweep fire no shots */return stats}
 export function compareItemStats(item,equipped){const next=itemMechanicalStats(item),current=itemMechanicalStats(equipped),ids=[...new Set([...Object.keys(next),...Object.keys(current)])],labels={power:'Power',attack:'Attack',reach:'Reach',movement:'Movement speed',ward:'Resistance',damage:'Base damage',attackRange:'Attack range',attackArc:'Attack arc',cooldown:'Cooldown',projectileSpeed:'Projectile speed',projectileRange:'Projectile range',blastRadius:'Blast radius'},percent=new Set(['reach','movement','ward']);return ids.map(id=>{const value=Number(next[id])||0,prior=Number(current[id])||0,difference=Math.round((value-prior)*100)/100,direction=!equipped?'empty':difference>0?'up':difference<0?'down':'same',formatted=percent.has(id)?Math.round(value*100)+'%':String(Math.round(value*100)/100);return{id,label:labels[id]||id,value,current:prior,difference,direction,formatted}})}
-export function normalizeItemUpgrade(item){if(!item)return item;const rank=Math.max(0,Math.floor(Number(item.upgradeRank)||0)),cap=Math.max(itemCap(item)+LATE_UPGRADE.ranks/* release 457: never trim ranks earned past the base cap */,item.refined===true?REFINEMENT.max:0/* refinement */),upgradeRank=Math.min(rank,cap),savedPower=Math.max(1,Math.floor(Number(item.power)||1)),recordedBase=Math.max(1,Math.floor(Number(item.basePower??savedPower)||1)),basePower=recordedBase+upgradeRank===savedPower?recordedBase:Math.max(1,savedPower-upgradeRank);return{...item,basePower,upgradeRank,power:basePower+upgradeRank,...(isMoonbeam(item)?{name:MOONBEAM_ITEM.name}:{})/* stable id and legacy name normalize to the current display name */,...(item.name==='Needle Caster'&&upgradeRank>=BLUNDERBUSS_RANK?{name:'Blunderbuss'}:{})/* release 533 */,...(item.name==='Spark Coil'&&upgradeRank>=CARBINE_RANK?{name:'Carbine'}:{})/* 2026-11-12 */,...(item.affixes!==undefined?{affixes:normalizeAffixes(item.affixes)}:{})}}
+export function normalizeItemUpgrade(item){if(!item)return item;const rank=Math.max(0,Math.floor(Number(item.upgradeRank)||0)),cap=isMoonbeam(item)?MOON_PHASE_ASCENT.most/* the Moon Phase's ascent: no ceiling of its own */:Math.max(itemCap(item)+LATE_UPGRADE.ranks/* release 457: never trim ranks earned past the base cap */,item.refined===true?REFINEMENT.max:0/* refinement */),upgradeRank=Math.min(rank,cap),gain=rankPower(item,upgradeRank)/* the rank itself, but for the Moon Phase past +20 */,savedPower=Math.max(1,Math.floor(Number(item.power)||1)),recordedBase=Math.max(1,Math.floor(Number(item.basePower??savedPower)||1)),basePower=recordedBase+gain===savedPower?recordedBase:Math.max(1,savedPower-gain);return{...item,basePower,upgradeRank,power:basePower+gain,...(isMoonbeam(item)?{name:MOONBEAM_ITEM.name}:{})/* stable id and legacy name normalize to the current display name */,...(item.name==='Needle Caster'&&upgradeRank>=BLUNDERBUSS_RANK?{name:'Blunderbuss'}:{})/* release 533 */,...(item.name==='Spark Coil'&&upgradeRank>=CARBINE_RANK?{name:'Carbine'}:{})/* 2026-11-12 */,...(item.affixes!==undefined?{affixes:normalizeAffixes(item.affixes)}:{})}}
 // Smelting (release 383; Tim, 2026-10-24: "we can use cinder iron to build armor spheres... currently there's not a really
 // good way to get armor spheres or weapon spheres... merge the iron into armor spheres or weapon spheres"). At the Forge,
 // SMELT.cost cinder iron makes one sphere of either kind. Returns { ok, message }.
@@ -280,15 +297,17 @@ export const SMELT={cost:5};
 export function smeltSphere(save,kind){const k=kind==='armorSphere'?'armorSphere':'weaponSphere',m=save.materials||(save.materials={}),iron=Math.max(0,Number(m.cinderIron)||0);if(iron<SMELT.cost)return{ok:false,message:`A sphere takes ${SMELT.cost} cinder iron (you have ${iron}).`};m.cinderIron=iron-SMELT.cost;m[k]=(Number(m[k])||0)+1;return{ok:true,message:`Sela pours ${SMELT.cost} cinder iron into the mould: one ${k==='armorSphere'?'armor':'weapon'} sphere.`}}
 // What the next rank of `item` costs. Ranks up to the normal cap (`cap`, itemCap) take spheres; with refinement open, ranks above
 // it up to `limit` (+REFINEMENT.max) take Divine Viscera (`refine` true, `kind` 'viscera').
-export function upgradeCost(item,save=null){const normalized=normalizeItemUpgrade(item),rank=normalized?.upgradeRank||0,cap=itemCap(normalized,save),limit=upgradeLimit(normalized,save),refine=rank>=cap&&rank<limit;return{kind:refine?'viscera':normalized?.slot==='armor'||normalized?.slot==='charm'?'armorSphere':'weaponSphere',amount:refine?refineCost(rank+1):rank+1,rank,cap,limit,refine,eligible:!!normalized&&rank<limit}}
+// The Moon Phase past that limit (MOON_PHASE_ASCENT, once moonPhaseAscentOpen) ascends: `ascent` true, `kind` 'cinderIron'.
+export function upgradeCost(item,save=null){const normalized=normalizeItemUpgrade(item),rank=normalized?.upgradeRank||0,cap=itemCap(normalized,save),limit=upgradeLimit(normalized,save),refine=rank>=cap&&rank<limit,ascent=!!normalized&&rank>=limit&&isMoonbeam(normalized)&&moonPhaseAscentOpen(save)&&rank<MOON_PHASE_ASCENT.most;if(ascent)return{kind:MOON_PHASE_ASCENT.kind,amount:ascentCost(rank+1),rank,cap,limit,refine:false,ascent:true,eligible:true};return{kind:refine?'viscera':normalized?.slot==='armor'||normalized?.slot==='charm'?'armorSphere':'weaponSphere',amount:refine?refineCost(rank+1):rank+1,rank,cap,limit,refine,ascent:false,eligible:!!normalized&&rank<limit}}
 // The piece one rank up (as upgradeEquipment makes it; forge previews read it). A rank above the normal cap marks it `refined`.
-export function upgradedItem(item,save=null){const n=normalizeItemUpgrade(item),refine=n.upgradeRank>=itemCap(n,save);return normalizeItemUpgrade({...n,power:n.power+1,upgradeRank:n.upgradeRank+1,...(refine?{refined:true}:{})})}
+export function upgradedItem(item,save=null){const n=normalizeItemUpgrade(item),refine=n.upgradeRank>=itemCap(n,save);return normalizeItemUpgrade({...n,power:n.basePower+rankPower(n,n.upgradeRank+1)/* +1, or less for the Moon Phase's later ascent */,upgradeRank:n.upgradeRank+1,...(refine?{refined:true}:{})})}
 const REFINE_HINT=`Refinement: reach a town beyond ${REFINEMENT.distance.toLocaleString('en-US')}.`;
 export function refinementHint(save){return refinementOpen(save)?'':REFINE_HINT}
-export function upgradeEquipment(save,slot){const item=save?.equipment?.[slot];if(!item)return{ok:false,message:'No compatible equipment is fitted in that slot.'};const normalized=normalizeItemUpgrade(item),cost=upgradeCost(normalized,save);if(!cost.eligible)return{ok:false,message:`${normalized.name} is already at its ${refinementOpen(save)?'refinement':itemTier(normalized)} upgrade limit.${lateUpgradeOpen(save)||refinementOpen(save)?'':` Infinite IV and the second Gate raise every limit by ${LATE_UPGRADE.ranks}.`}${refinementOpen(save)?'':' '+REFINE_HINT}`};
- if(cost.refine){const have=visceraHeld(save);if(have<cost.amount)return{ok:false,message:`Refining ${normalized.name} to +${cost.rank+1} takes ${cost.amount} Divine Viscera (you hold ${have}).`};save.skylands.viscera=have-cost.amount}
+export function upgradeEquipment(save,slot){const item=save?.equipment?.[slot];if(!item)return{ok:false,message:'No compatible equipment is fitted in that slot.'};const normalized=normalizeItemUpgrade(item),cost=upgradeCost(normalized,save);if(!cost.eligible)return{ok:false,message:`${normalized.name} is already at its ${refinementOpen(save)?'refinement':itemTier(normalized)} upgrade limit.${lateUpgradeOpen(save)||refinementOpen(save)?'':` Infinite IV and the second Gate raise every limit by ${LATE_UPGRADE.ranks}.`}${refinementOpen(save)?'':' '+REFINE_HINT}${isMoonbeam(normalized)?` ${normalized.name} keeps strengthening past every limit once you reach Infinite IV with the second Gate open.`:''}`};
+ if(cost.ascent){const have=Math.max(0,Math.floor(Number(save.materials?.cinderIron)||0));if(have<cost.amount)return{ok:false,message:`Strengthening ${normalized.name} to +${cost.rank+1} takes ${cost.amount.toLocaleString('en-US')} cinder iron (you have ${have.toLocaleString('en-US')}).`};save.materials.cinderIron=have-cost.amount}
+ else if(cost.refine){const have=visceraHeld(save);if(have<cost.amount)return{ok:false,message:`Refining ${normalized.name} to +${cost.rank+1} takes ${cost.amount} Divine Viscera (you hold ${have}).`};save.skylands.viscera=have-cost.amount}
  else{if((save.materials?.[cost.kind]||0)<cost.amount)return{ok:false,message:`${cost.amount} ${cost.kind==='weaponSphere'?'Weapon':'Armor'} Sphere${cost.amount===1?'':'s'} required.`};save.materials[cost.kind]-=cost.amount}
- save.equipment[slot]=upgradedItem(normalized,save);return{ok:true,item:save.equipment[slot],cost,message:`${normalized.name} ${cost.refine?'refined':'strengthened'} to +${normalized.upgradeRank+1}${cost.refine?` (${cost.amount} Divine Viscera; ${visceraHeld(save)} left)`:''}.${save.equipment[slot].name!==normalized.name?` It is a ${save.equipment[slot].name} now: three shots at once.`:''}`}}
+ save.equipment[slot]=upgradedItem(normalized,save);return{ok:true,item:save.equipment[slot],cost,message:`${normalized.name} ${cost.refine?'refined':'strengthened'} to +${normalized.upgradeRank+1}${cost.refine?` (${cost.amount} Divine Viscera; ${visceraHeld(save)} left)`:''}${cost.ascent?` (${cost.amount.toLocaleString('en-US')} cinder iron; power ${save.equipment[slot].power})`:''}.${save.equipment[slot].name!==normalized.name?` It is a ${save.equipment[slot].name} now: three shots at once.`:''}`}}
 export function apertureBand(value){const n=Math.max(0,Number(value)||0);return[...APERTURE_BANDS].reverse().find(b=>n>=b.threshold)||APERTURE_BANDS[0]}
 export function availableApertureSkills(value){return Object.values(APERTURE_SKILLS).filter(s=>Number(value)>=s.threshold)}
 export function skillRank(save,id){return Math.max(0,Math.min(APERTURE_SKILLS[id]?.maxRank||0,Number(save?.magicSkills?.learned?.[id])||0))}

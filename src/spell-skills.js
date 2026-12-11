@@ -8,14 +8,14 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { ACTION_MOTION } from "./action-motion.js?v=r1226-91e0982c7e69";
-import { ALT_PASSIVES, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1226-91e0982c7e69";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1226-91e0982c7e69";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1226-91e0982c7e69";
-import { closeViewAimYaw } from "./close-view.js?v=r1226-91e0982c7e69";
-import { edgeArm } from "./hit-cast-passives.js?v=r1226-91e0982c7e69";
-import { skillGlyphMods } from "./glyphs.js?v=r1226-91e0982c7e69";
-import { tileLiftScale } from "./landscape.js?v=r1226-91e0982c7e69";
+import { ACTION_MOTION } from "./action-motion.js?v=r1250-ac5597a0914d";
+import { ALT_PASSIVES, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1250-ac5597a0914d";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1250-ac5597a0914d";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1250-ac5597a0914d";
+import { closeViewAimYaw } from "./close-view.js?v=r1250-ac5597a0914d";
+import { edgeArm } from "./hit-cast-passives.js?v=r1250-ac5597a0914d";
+import { skillGlyphMods } from "./glyphs.js?v=r1250-ac5597a0914d";
+import { tileLiftScale } from "./landscape.js?v=r1250-ac5597a0914d";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.

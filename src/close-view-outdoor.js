@@ -18,10 +18,10 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1226-91e0982c7e69"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1226-91e0982c7e69";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1226-91e0982c7e69";
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1250-ac5597a0914d"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1250-ac5597a0914d";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1250-ac5597a0914d";
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
 
 const f = Object.freeze;
 export const OUTDOOR = f({
@@ -171,7 +171,7 @@ export const OUTDOOR = f({
   lightning: f({ slot: 2600, chance: .45, flicker: f([110, .65, 70]), lift: .25 }),
   // surface classes for the ground detail (the shader's outdoorDetail): the first pattern a tile's kind matches
   surfaces: f([
-    f(["paved", /^(porcelain|silver|sinew|sensor)/]), // version 35: the Machine Homeworld's plates (before the patterns below would read them as anything else)
+    f(["paved", /^(porcelain|silver|sinew|sensor|clinker|slip(Clay|Mere)$)/]), // clinkerYard: the Saggars' yard (calcine.ts); slipClay, slipMere: the Slip Pits (calcine-slip.ts) // version 35: the Machine Homeworld's plates (before the patterns below would read them as anything else)
     f(["grass", /grass|moss|forest|jungle|meadow|savanna|fen|bog|loam|refuge|canopyLeaf|fringe|mat$|^cityBloom$/i]), // (the Lantern Wards' flower beds)
     f(["sand", /sand|dune|beach|salt|mesa|desert|pillarGround|reefFlat|ashDrift|sulfurCrust/i]),
     f(["snow", /snow|ice|frost|peak|sinter|seaIce|firn|serac/i]),
@@ -187,7 +187,7 @@ export const OUTDOOR = f({
   outcrops: f([
     // version 35, the Machine Homeworld (machine-homeworld-render.ts homeworldSolids stands the forms and plants on these): a form's plinth, a plant's foot, the Seam Wall
     f({ test: /^(porcelainDome|bishopDome|porcelainSpire|steppedHall)$/, h: .12, jitter: 0, mat: 2, inset: 0 }),
-    f({ test: /^(sinewStalk|silverFrond|sensorBloom)$/, h: .04, jitter: 0, mat: 2, inset: .32 }),
+    f({ test: /^(sinewStalk|silverFrond|sensorBloom|saggarStack|mouldRack|secondsShelf)$/, h: .04, jitter: 0, mat: 2, inset: .32 }),
     f({ test: /^(sutureWall|suturePortal)$/, h: .5, jitter: 0, mat: 2, inset: 0 }),
     f({ test: /^porcelainBlock$/, h: .95, jitter: .25, mat: 2, inset: .05, taper: .16 }), // a recast ruin or border: a smooth porcelain block
     f({ test: /^castleKeep$/, h: 3.1, jitter: .2, mat: 1, inset: 0 }),

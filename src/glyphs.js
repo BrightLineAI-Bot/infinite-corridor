@@ -7,13 +7,19 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1226-91e0982c7e69"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1226-91e0982c7e69";
+import { unharmablePerson } from "./townsfolk.js?v=r1250-ac5597a0914d"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1250-ac5597a0914d";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
 export const SOCKETS_BY_TIER = { common: 1, rare: 2, epic: 2, relic: 3 };
+// Weapons that carry a relic's sockets whatever their tier (Tim, 2026-12-11: the Moon Phase "I should be able to upgrade it to like 4
+// sockets"). The Moon Phase is rare (2) and the smith's socket made it 3; it starts from `base` instead, so the smith's makes 4 and an
+// awakening 5 (the fifth waits behind FIFTH_SOCKET, as every fifth does). Matched as items.ts isMoonbeam matches it (its stable id or an
+// id `${key}-...`, its name or its legacy name), restated here because items.ts imports this module.
+export const SIGNATURE_SOCKETS = Object.freeze([Object.freeze({ key: "primary-moonbeam", names: Object.freeze(["Moon Phase", "Moonbeam"]), slot: "primary", base: 3 })]);
+const signatureSockets = (item) => { for (const q of SIGNATURE_SOCKETS) if (item.slot === q.slot && (item.id === q.key || String(item.id || "").startsWith(`${q.key}-`) || q.names.includes(item.name))) return q.base; return 0; };
 // Awakened sockets (Tim, 2026-11-25): an awakened weapon or tool (constellation.ts awaken) carries this many more, on top of its tier's
 // and the smith's (smithy.ts). Derived from the item (socketCount), so an item awakened before is opened on load (ensureGlyphState,
 // ensurePresetGear) with every glyph it holds kept. At most: a relic's 3 + the smith's 1 + this 1 = SOCKET_MAX.
@@ -212,7 +218,7 @@ export function armorTriads(save) {
 
 // ---------------------------------------------------------------- save state
 export const awakenedHost = (item) => !!item && (item.slot === "primary" || item.slot === "secondary") && !!item.awakened && typeof item.awakened === "object";
-export function socketCount(item) { if (!(item && (item.slot === "primary" || item.slot === "secondary" || item.slot === "armor"))) return 0; const n = (SOCKETS_BY_TIER[item.tier] || 1) + (item.extraSockets === 1 ? 1 : 0) + (awakenedHost(item) ? AWAKENED_SOCKETS : 0); return item.slot === "armor" && n >= FIFTH_SOCKET.armorFrom ? n + 1 : n; } // 2026-11-30: armor's fifth (FIFTH_SOCKET) // release 395: the town smith may add one socket // release 295: armor too
+export function socketCount(item) { if (!(item && (item.slot === "primary" || item.slot === "secondary" || item.slot === "armor"))) return 0; const n = Math.max(SOCKETS_BY_TIER[item.tier] || 1, signatureSockets(item)) /* the Moon Phase: a relic's three */ + (item.extraSockets === 1 ? 1 : 0) + (awakenedHost(item) ? AWAKENED_SOCKETS : 0); return item.slot === "armor" && n >= FIFTH_SOCKET.armorFrom ? n + 1 : n; } // 2026-11-30: armor's fifth (FIFTH_SOCKET) // release 395: the town smith may add one socket // release 295: armor too
 export function normalizeSockets(item) {
   if (!item) return item;
   const n = socketCount(item);

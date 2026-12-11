@@ -1,6 +1,6 @@
 // The Storm Winder (Tim, 2026-11-30): a Might + Focus tool, a round Viking-style shield (iron-rimmed planks, an iron boss) with a
 // storm wound into it, carried on the arm; every use is a throw of it (STORM_WINDER.throw: presentation only). This
-// module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1226-91e0982c7e69's tiered-find helpers), the
+// module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1250-ac5597a0914d's tiered-find helpers), the
 // portals' fixed pool, the hold's teleport, Mystical Armor and the drawings; game.ts calls it.
 //
 // TAP (STORM_WINDER.tap): a short-lived portal snaps open under a foe: the locked target, else the nearest foe within `range`
@@ -28,7 +28,7 @@
 //   { v: 1, finds: [{ t, i, rx, ry, state, x?, y? }] } (one a tier, as the Sky Crash's). Exact resume (playerRuntime.stormWinder):
 //   the hold's cooldown, Mystical Armor's time left and a lasting portal in its area; tap portals, flashes and a hold under way are dropped.
 // Bounds: the portals and the flashes are fixed pools made once per Game and reused; no per-frame allocation.
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.js?v=r1226-91e0982c7e69";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.js?v=r1250-ac5597a0914d";
 
 export const STORM_WINDER = Object.freeze({
   name: "Storm Winder", key: "secondary-storm-winder", property: "storm",

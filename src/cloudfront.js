@@ -1,6 +1,6 @@
 // The Cloudfront (Tim, 2026-12-04): a magic tool. A small dark storm cloud follows the Wayfarer and stays above her; when a foe
 // comes near it darts over, drops a lightning bolt that chains on, and drifts back. The tool button splits it. This module holds
-// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1226-91e0982c7e69's shared tiered-find helpers), the
+// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1250-ac5597a0914d's shared tiered-find helpers), the
 // clouds' runtime (fixed pools), Shock and Soaked, the exact-resume record and the HUD label; cloudfront-view.ts draws it all.
 // game.ts holds only thin hooks: fireSecondary -> cloudPress, update -> tickCloudfront, the blow (cloudBlow), the power
 // (cloudPower), the save (savedCloudfront / restoreCloudfront) and the find's laying and opening.
@@ -66,8 +66,8 @@
 // every tool's pending Echo copies are: game.ts glyphTimers are never saved).
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1226-91e0982c7e69";
-import { GLYPHS } from "./glyphs.js?v=r1226-91e0982c7e69";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1250-ac5597a0914d";
+import { GLYPHS } from "./glyphs.js?v=r1250-ac5597a0914d";
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
 // first build's (bolt 1, chain .6, pop .9, conduct .55, wave .6), which kept up at six clouds dealt 2.4x the best tool on one foe;

@@ -16,8 +16,8 @@
 //
 // Pure data and geometry (imports only random.ts and far-realms.ts), so landscape.ts, atlas-colors.ts, landscape-render.ts,
 // close-view-outdoor.ts and game.ts can all read it. Balance, colours and counts live in the tables below.
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
-import { FAR_REALMS, FAR_CIVS, FAR_DOMAINS, farCivCentre, farDomainCentre } from "./far-realms.js?v=r1226-91e0982c7e69";
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { FAR_REALMS, FAR_CIVS, FAR_DOMAINS, farCivCentre, farDomainCentre } from "./far-realms.js?v=r1250-ac5597a0914d";
 
 export const MACHINE_HOMEWORLD = {
   version: 35, // the landscape version that first lays it
@@ -56,6 +56,16 @@ export const MACHINE_HOMEWORLD = {
     sealed: "The Seam Wall rises sheer and seamless here; the portal is shut. Beyond it stands the Queen's city, Sinter, and it does not open to you. Not yet.",
     banner: "Machine homeworld",
   },
+  // Version 36 (Tim 2026-12-10: "here and there they can be normal towns, they're like refugees... pretty rare though, more rare than
+  // in other places"): a section of the Calcine keeps the world's ordinary hamlet roll only `keep` of the time (by its own hash), so
+  // its towns are about a third as common as anywhere else (measured over three seeds: 2.7% of its sections against 8.7% round it and 8.9% near the Refuge; 14% at version 35); those that stand are refugees' (their label and their folk's talk).
+  // pre-review r1226: a Pentagon or castle within `keepNear` sections of ground this journey saw before version 35 keeps standing in
+  // the homeworld (the Pentagon hunts' farthest offer, pentagon.ts PENTAGON_FINDING.hunts.far), so old waysigns stay true
+  keepNear: 44,
+  hamlets: { version: 36, keep: .15, label: "Refugee",
+    lines: ["We came in ahead of the white plates. Every season they reach a little further.", "The thralls walk past us mostly. Mostly.",
+      "Don't drink from the red seams. Don't sleep beside them either.", "There was a village where the Wall stands now. We carried what we could.",
+      "The silver motes get in everything. You stop noticing, which is worse.", "Somebody has to keep a fire lit out here that isn't hers."] },
 };
 
 // The palette (the Machine Queen's own: machine-queen-render.ts QUEEN_LOOK): porcelain white is the foundation, crimson the connective
@@ -70,15 +80,16 @@ export const HOMEWORLD_LOOK = {
 
 // The tile kinds. No kind here may contain "sea", "pit", "hole", "void", "abyss", "lava", "magma", "cinder", "ember", "water", "pool",
 // "river", "gate", "sky" or "star": the Close View and the renderer read those as hazards or open air.
-export const HOMEWORLD_WALKABLE = ["porcelainPlate", "silverPlate", "sinewVein", "porcelainCourt", "porcelainTerrace", "sensorMoss"];
+export const HOMEWORLD_WALKABLE = ["porcelainPlate", "silverPlate", "sinewVein", "porcelainCourt", "porcelainTerrace", "sensorMoss", "clinkerYard", "slipClay", "silverRung", "silverCrown"]; // clinkerYard: the Saggars' yard (calcine.ts); slipClay: the Slip Pits' raw clay (calcine-slip.ts); silverRung, silverCrown: the Signal Pylons' rungs and crowns (calcine-pylons.ts)
+export const HOMEWORLD_LETHAL = ["slipMere"]; // the Slip Pits' meres of white slip (calcine-slip.ts): open ground that holds nothing up (landscape.ts LETHAL_KINDS)
 export const HOMEWORLD_FORMS = ["porcelainDome", "bishopDome", "porcelainSpire", "steppedHall"]; // a building's footprint (blocked)
 export const HOMEWORLD_FLORA = ["sinewStalk", "silverFrond", "sensorBloom"]; // a plant (blocked, one tile)
-export const HOMEWORLD_BLOCKED = [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, "sutureWall", "suturePortal", "porcelainBlock"]; // porcelainBlock: the old ground's ruins and section borders, recast
+export const HOMEWORLD_BLOCKED = [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, "sutureWall", "suturePortal", "porcelainBlock", "saggarStack", "mouldRack", "secondsShelf"]; // mouldRack: a rack of moulds in the Pattern Store (calcine-store.ts), drawn as a plant is; porcelainBlock: the old ground's ruins and section borders, recast; saggarStack: a stack of discarded saggars in the Saggars (calcine.ts), drawn as a plant is
 export const FORM_KIND = { dome: "porcelainDome", bishop: "bishopDome", spire: "porcelainSpire", stepped: "steppedHall" };
 // The Atlas colour of each kind (the two ends of its painted gradient, averaged; atlas-colors.ts).
 export const HOMEWORLD_ATLAS = { porcelainPlate: "#e7e1dc", silverPlate: "#b9bec7", sinewVein: "#c9867f", porcelainCourt: "#f2eee9", porcelainTerrace: "#e2dbd4", sensorMoss: "#c9c4c8",
   porcelainDome: "#ece6e1", bishopDome: "#e9e2dc", porcelainSpire: "#dcd7d6", steppedHall: "#e4ddd6", sinewStalk: "#d1aaa6", silverFrond: "#a9afb9", sensorBloom: "#3d4a63",
-  sutureWall: "#e0d6cf", suturePortal: "#9a2a34", porcelainBlock: "#d6cdc7" };
+  sutureWall: "#e0d6cf", suturePortal: "#9a2a34", porcelainBlock: "#d6cdc7", clinkerYard: "#6e6560", saggarStack: "#a8825e", slipClay: "#c4b8a8", slipMere: "#f4f2ec", mouldRack: "#cfc6b8", secondsShelf: "#d8cfc0", silverRung: "#5c5f66", silverCrown: "#c9ced6" };
 export const HOMEWORLD_REGION_ATLAS = "#e6c8cc"; // the region's own colour (landscape.ts REGION_GROUNDS)
 
 // ---------------------------------------------------------------- where it lies
@@ -102,6 +113,10 @@ export function homeworldCentre(seed) {
 export function homeworldDistance(seed, sx, sy) { const c = homeworldCentre(seed); return Math.hypot(sx - c.rx - .5, sy - c.ry - .5); }
 // Whether a point (section units) lies in the Machine Homeworld (its region, from version 35).
 export const inHomeworld = (seed, sx, sy) => homeworldDistance(seed, sx, sy) <= MACHINE_HOMEWORLD.place.radius;
+// Version 36: whether a section's ordinary hamlet roll stands (settlements.ts hamletSection) on ground laid at landscape version
+// `version`: always outside the homeworld (by its middle) and on older ground; inside it from version 36, `hamlets.keep` of the time.
+export function homeworldHamletKept(seed, rx, ry, version) { const H = MACHINE_HOMEWORLD.hamlets;
+  if (!(version >= H.version) || !inHomeworld(seed, rx + .5, ry + .5)) return true; return (hashSeed(`${seed}:mh:hamlet:v${H.version}:${rx}:${ry}`) % 10007) / 10007 < H.keep; }
 // A whole section's zone, by its middle: "capital" (reserved, not entered), "reach" (the outer ring), or null.
 export function homeworldZone(seed, rx, ry) {
   const d = homeworldDistance(seed, rx + .5, ry + .5), P = MACHINE_HOMEWORLD.place;
@@ -111,6 +126,22 @@ export const isCapitalSection = (seed, rx, ry) => homeworldZone(seed, rx, ry) ==
 // Sealed: a capital section, unless this journey already saw it with an older landscape version (pinned ground stays as it was).
 // The crossing refusal (game.ts capitalSealed) and the waymarks (world.ts wayfindingTargets: none ever points into it) read it.
 export function capitalSealed(save, seed, rx, ry) { if (!isCapitalSection(seed, rx, ry)) return false; const a = save?.atlas?.[`${rx},${ry}`]; return !(a && (a.landscapeVersion || 0) < MACHINE_HOMEWORLD.version); }
+// Old ground beside the capital (pre-review r1226): the sides of an outer-ring section whose capital neighbour is NOT sealed (that
+// journey saw it before version 35). The Seam Wall is not raised along them (landscape.ts applyHomeworld), so a Wayfarer crossing
+// out of that old ground never lands in the wall, and the two sections agree about their open edge. Null when there are none.
+export function unsealedSides(save, seed, rx, ry) { if (!save?.atlas || homeworldZone(seed, rx, ry) !== "reach") return null; let out = null;
+  for (const [side, dx, dy] of [["north", 0, -1], ["south", 0, 1], ["west", -1, 0], ["east", 1, 0]]) if (isCapitalSection(seed, rx + dx, ry + dy) && !capitalSealed(save, seed, rx + dx, ry + dy)) (out ||= {})[side] = true;
+  return out; }
+// Old ground near the homeworld (pre-review r1226): the sections this journey saw before version 35 within `keepNear` sections of the
+// homeworld's edge (per save, kept while its atlas is the same object). A Pentagon or castle near any of them keeps standing in the
+// homeworld (game.ts homeworldGround), so a waysign, a sigil read or a hunt from that old ground never points at nothing.
+const oldNear = new WeakMap();
+export function oldGroundNear(save, seed, rx, ry, reach = MACHINE_HOMEWORLD.keepNear) {
+  const atlas = save?.atlas; if (!atlas) return false; let list = oldNear.get(atlas);
+  if (!list) { const c = homeworldCentre(seed), R = MACHINE_HOMEWORLD.place.radius + MACHINE_HOMEWORLD.keepNear + 3; list = [];
+    for (const [k, a] of Object.entries(atlas)) { if (!a || (a.landscapeVersion || 0) >= MACHINE_HOMEWORLD.version) continue; const [x, y] = k.split(",").map(Number); if (Math.hypot(x - c.rx, y - c.ry) <= R) list.push([x, y]); }
+    oldNear.set(atlas, list); }
+  return list.some(([x, y]) => Math.hypot(x - rx, y - ry) <= reach); }
 // The capital's reserved footprint: its sections, in rows (bounded: about pi * capital^2, under a hundred). Pure.
 export function capitalFootprint(seed) {
   const c = homeworldCentre(seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1, out = [];

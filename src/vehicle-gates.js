@@ -6,9 +6,9 @@
 // "infinite tier 3 and beyond... after you've unlocked the second gate with the listener... take the submersible on land";
 // "whenever you have unlocked the... fourth or fifth gate... a drone". Gates are the Gate's climbs (far-array.ts; release 704:
 // the Gate at tier g climbs after g more Listener kills, so the second Gate opens on the third kill). Pure rules; boats.ts, diving.ts and game.ts ask these.
-import { apertureTier } from "./world.js?v=r1226-91e0982c7e69";
-import { listenerKills } from "./stages.js?v=r1226-91e0982c7e69";
-import { ROBOT_GATE } from "./crater-gate.js?v=r1226-91e0982c7e69"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
+import { apertureTier } from "./world.js?v=r1250-ac5597a0914d";
+import { listenerKills } from "./stages.js?v=r1250-ac5597a0914d";
+import { ROBOT_GATE } from "./crater-gate.js?v=r1250-ac5597a0914d"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
 
 export const VEHICLE_GATES = { diveTier: 12, subTier: 12, underwaterTier: 13, mechTier: ROBOT_GATE.tier, mechGates: ROBOT_GATE.gates, droneGates: 4 }; // Gates opened (far-array.ts: the Gate at tier g climbs after g more Listener kills)
 const TIER_NAMES = { 12: "Infinite II", 13: "Infinite III" };
@@ -46,7 +46,17 @@ export function droneGate(save) {
 // and holding Jump in the air burns `boost` seconds of thrust (refilled at `boostRecharge`/s on the ground) to fly over
 // chasms, water and lava. Plating regrows at `plateRegen`/s while stowed; broken, it cannot be called for `rebuild` s.
 // State: save.mech = { built, active, plate, fuel, cooldown } (additive).
-export const MECH = { plate: 60, guard: .1, boost: 1.6, boostRecharge: 1, plateRegen: 3, rebuild: 20 };
+export const MECH = { plate: 60, guard: .1, boost: 1.6, boostRecharge: 1, plateRegen: 3, rebuild: 20, plateShare: .3 };
+// The plating grows with the Wayfarer (Tim, 2026-12-11: "my power suit is just going off from time to time... turning off randomly,
+// periodically"). `plate` was a flat 60, set when the Wayfarer had 60 health; at 1,658 health one blow broke it, and the suit spent
+// most of every fight bare and re-forging, saying so every 20 s, which read as the suit switching off. Its full plating is now
+// `plateShare` of maximum health, never less than `plate`, so nothing changes until 200 health. The regrowth while stowed and a
+// star-void's bite scale with it (each still takes the same seconds from full), and so does nothing else.
+export const mechPlateMax = (save) => Math.max(MECH.plate, Math.round((Number(save?.maxHp) || 0) * MECH.plateShare));
+const plateScale = (save) => mechPlateMax(save) / MECH.plate;
+// The plating gauge (renderer.ts): the share of the plating left, and while it is being re-forged the share of the delay done.
+export const mechPlateShown = (save) => { const m = save?.mech; return m ? Math.max(0, Math.min(1, (Number(m.plate) || 0) / mechPlateMax(save))) : 0; };
+export const mechReforgeShown = (save) => { const m = save?.mech, left = Number(m?.replateIn) || 0; return left > 0 ? Math.max(0, Math.min(1, 1 - left / MECH_POWER.replateDelay)) : 0; };
 // Empowered mode and iron plating (release 383; Tim, 2026-10-24: "you can just autocraft with cinder iron... you'll just stay in
 // the robot suit until your cinder iron... runs out, or until you toggle... off... when you're in the robot suit, there's
 // like empowered mode... it burns more cinder iron... you get like a damage boost and a defense boost... and maybe like a
@@ -56,6 +66,44 @@ export const MECH = { plate: 60, guard: .1, boost: 1.6, boostRecharge: 1, plateR
 // gives out is re-forged at once from `replate` cinder iron, so the robot stays up; with none, it folds away as before.
 // State: save.mech.empowered, save.mech.burnIn (additive).
 export const MECH_POWER = { burn: 1, every: 20, damage: .25, guard: .15, boost: 2, replate: 3, replateDelay: 20 }; // release 391 (Tim: "when the plating breaks... three cinder iron"): replate was 1; 599: re-forging takes `replateDelay` seconds
+// What the robot says when its plating gives out and comes back (game.ts). Re-forging leaves the robot (or the suit) up, so the
+// words say so: Tim read the old "The plating gives out" every 20 s as the suit switching itself off (2026-12-11).
+export const MECH_NOTES = {
+  stripped: (suit) => `The plating breaks, but the ${suit ? "power suit" : "robot"} stays on: it re-forges from ${MECH_POWER.replate} cinder iron in ${MECH_POWER.replateDelay}s, and until then blows reach you.`,
+  broke: () => `The robot's plating gives out and, with no cinder iron to re-forge it, the robot folds away. It can be called again in ${MECH.rebuild}s.`,
+  replated: "The robot's plating is re-forged and whole again.",
+  spent: "Out of cinder iron: the power suit drops back to the plain robot.",
+  // A star-void destroys the frame (voidTick) and the Wayfarer in the same frame; the respawn line used to cover this, so the robot
+  // simply seemed gone (QA soak, 2026-12-11). Said again when the Wayfarer wakes (game.ts voidTorn).
+  torn: "The star-void tore the robot apart: its frame is gone, and the robot button forges a new one from a submersible frame.",
+  // The suit's own changes keep the message line (Tim, 2026-12-11: "there was no message. When the suit went off, it just
+  // disappeared"). Every change already wrote a note, but `game.message` is one line that the next note replaces: in replays of his
+  // journey 8 of 89 suit changes were overwritten in the same frame (a kill's "Recovered 1 mark", a spell), and a folding robot's
+  // note lasted 0.9 s on average. game.ts mechNoteTick now holds the note that came with a change for `hold` seconds, in front
+  // of anything said meanwhile, and a change with no note of its own gets one of these (`mechChangeNote`).
+  hold: 4,
+  up: "The robot unfolds around you.",
+  suitOn: "The power suit is on.",
+  suitOff: "The power suit drops back to the plain robot.",
+  stowed: "The robot folds away: the power suit is off.",
+  docked: "The drone docks into its frame.",
+  drone: "The drone lifts off beside you.",
+  gone: "The robot's frame is gone: the robot button forges a new one from a submersible frame.",
+};
+// A small number for the suit's state (built, up, empowered, drone), so a change between frames is seen without allocating.
+export const mechCode = (save) => { const m = save?.mech; return m ? (m.built === true ? 1 : 0) + (m.active === true ? 2 : 0) + (m.empowered === true ? 4 : 0) + (m.mode === "drone" ? 8 : 0) : 0; };
+// The words that say a message is already about the suit (its own note came with the change).
+export const MECH_NOTE_WORDS = /robot|power suit|power armor|drone|frame/i;
+// The note for a change from code `was` to code `now` (mechCode) that came without one.
+export function mechChangeNote(was, now) {
+  const N = MECH_NOTES, drone = (now & 8) !== 0;
+  if ((was & 1) && !(now & 1)) return N.gone;
+  if ((was & 2) && !(now & 2)) return (was & 8) ? N.docked : N.stowed;
+  if (!(was & 2) && (now & 2)) return drone ? N.drone : (now & 4) ? N.suitOn : N.up;
+  if ((was & 4) && !(now & 4)) return N.suitOff;
+  if (!(was & 4) && (now & 4)) return N.suitOn;
+  return null;
+}
 // Wading through lava in the robot (release 475; Tim: "when I have power armor I can walk through the lava... the power armor
 // doesn't take damage, but I take damage... I overheat... I can still die from walking in the lava, so there's still
 // consequence"). While the robot is up (either mode), lava no longer swallows the Wayfarer: they walk on through it, and the
@@ -76,9 +124,9 @@ export const MECH_VOID = { plate: 15, heat: .06 };
 // One frame in a star-void. Returns { gone, torn }: gone when the robot is destroyed.
 export function voidTick(save, dt) {
   const m = save.mech; if (!m?.active) return { gone: true, torn: false };
-  m.plate = Math.max(0, (Number(m.plate) || 0) - MECH_VOID.plate * dt);
+  m.plate = Math.max(0, (Number(m.plate) || 0) - MECH_VOID.plate * plateScale(save) * dt); // mechPlateMax: the same seconds from full
   if (m.plate > 0) return { gone: false, torn: false };
-  m.active = false; m.built = false; m.plate = MECH.plate; delete m.empowered; delete m.burnIn; return { gone: true, torn: true };
+  m.active = false; m.built = false; m.plate = mechPlateMax(save); delete m.empowered; delete m.burnIn; return { gone: true, torn: true };
 }
 const ironOf = (save) => Math.max(0, Number(save?.materials?.cinderIron) || 0);
 export const mechEmpowered = (save) => save?.mech?.active === true && save.mech.empowered === true && save.mech.mode !== "drone";
@@ -92,7 +140,7 @@ export function setEmpowered(save, on) {
 }
 export function ensureMech(save) {
   const m = save.mech && typeof save.mech === "object" ? save.mech : {}, mode = m.mode === "drone" ? "drone" : "robot", max = fuelMax(mode);
-  save.mech = { built: m.built === true, active: m.built === true && m.active === true, plate: Math.max(0, Math.min(MECH.plate, Number.isFinite(Number(m.plate)) ? Number(m.plate) : MECH.plate)),
+  save.mech = { built: m.built === true, active: m.built === true && m.active === true, plate: Math.max(0, Math.min(mechPlateMax(save), Number.isFinite(Number(m.plate)) ? Number(m.plate) : mechPlateMax(save))),
     fuel: Math.max(0, Math.min(max, Number.isFinite(Number(m.fuel)) ? Number(m.fuel) : max)), cooldown: Math.max(0, Number(m.cooldown) || 0),
     ...(m.mode !== undefined ? { mode, healCd: Math.max(0, Number(m.healCd) || 0), rocketCd: Math.max(0, Number(m.rocketCd) || 0) } : {}),
     ...(m.empowered === true && m.built === true && m.active === true && mode === "robot" ? { empowered: true, burnIn: Math.max(0, Math.min(MECH_POWER.every, Number(m.burnIn) || 0)) } : {}),
@@ -294,8 +342,8 @@ export function tickMech(save, dt, grounded) {
   let out;
   if (m.empowered && m.active) { m.burnIn = (Number(m.burnIn) || 0) - dt; if (m.burnIn <= 0) { if (ironOf(save) >= MECH_POWER.burn) { save.materials.cinderIron -= MECH_POWER.burn; m.burnIn += MECH_POWER.every; } else { delete m.empowered; delete m.burnIn; m.fuel = Math.min(m.fuel, fuelMax(m.mode)); out = "spent"; } } }
   m.cooldown = Math.max(0, (m.cooldown || 0) - dt);
-  if (m.replateIn > 0 && m.active) { m.replateIn -= dt; if (m.replateIn <= 0) { delete m.replateIn; m.plate = MECH.plate; out ||= "replated"; } } else if (!m.active) delete m.replateIn; // release 599
-  if (!m.active) m.plate = Math.min(MECH.plate, m.plate + MECH.plateRegen * dt);
+  if (m.replateIn > 0 && m.active) { m.replateIn -= dt; if (m.replateIn <= 0) { delete m.replateIn; m.plate = mechPlateMax(save); out ||= "replated"; } } else if (!m.active) delete m.replateIn; // release 599
+  if (!m.active) m.plate = Math.min(mechPlateMax(save), m.plate + MECH.plateRegen * plateScale(save) * dt);
   if (m.mode === "drone") { m.healCd = Math.max(0, (m.healCd || 0) - dt); m.rocketCd = Math.max(0, (m.rocketCd || 0) - dt); }
   if (grounded) m.fuel = Math.min(fuelMax(m.mode, m.empowered === true), m.fuel + (m.mode === "drone" ? DRONE.carryRecharge : MECH.boostRecharge) * dt);
   return out;

@@ -8,10 +8,10 @@
 // chosen home ("rx,ry"; Ember Refuge, "0,0", when unset). Home is where the Atlas's Return button goes, and where the farm,
 // the quarry and the regrowth ring sit (refuge-lands.ts, by `homeCenter`). A town becomes home from the Atlas once its
 // Wayglass is lit.
-import { hashSeed } from "./random.js?v=r1226-91e0982c7e69";
-import { hamletIdentity, hamletSection } from "./settlements.js?v=r1226-91e0982c7e69";
-import { openSeaSection } from "./landscape.js?v=r1226-91e0982c7e69";
-import { killsAtMouthFromJournal } from "./far-array.js?v=r1226-91e0982c7e69";
+import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { hamletIdentity, hamletSection } from "./settlements.js?v=r1250-ac5597a0914d";
+import { openSeaSection } from "./landscape.js?v=r1250-ac5597a0914d";
+import { killsAtMouthFromJournal } from "./far-array.js?v=r1250-ac5597a0914d";
 
 // townWhen: "kill" raises a Mouth's town on the first Listener kill there (releases 373-756, and again from Tim's 2026-11-05
 // cycle: "after you beat the listener [at a Mouth] for the first time there's a town that springs up"); "unlock" only when its
@@ -23,7 +23,9 @@ const key = (q) => `${q.rx},${q.ry}`;
 export function ensureHometowns(save) {
   const h = save.hometowns && typeof save.hometowns === "object" ? save.hometowns : {};
   const towns = (Array.isArray(h.towns) ? h.towns : []).filter((t) => Number.isInteger(t?.rx) && Number.isInteger(t?.ry)).map((t, i) => ({ ...t, rx: t.rx, ry: t.ry, name: String(t.name || hamletIdentity(save.seed, t.rx, t.ry).name).slice(0, 40), listener: Math.max(1, Math.floor(Number(t.listener) || i + 1)), ...(t.mouth === true ? { mouth: true } : {}) })).map((t) => { if (t.mouth !== true) delete t.mouth; return t; });
-  save.hometowns = { ...h, /* release 736 (review S7): unknown fields kept */ towns, home: typeof h.home === "string" && (h.home === REFUGE || towns.some((t) => key(t) === h.home)) ? h.home : null };
+  const havens = cleanHavens(h.havens); // Machine Homeworld phase 4b: places home can be set to that are not Listener towns (Sinter, after the Crown)
+  save.hometowns = { ...h, /* release 736 (review S7): unknown fields kept */ towns, ...(havens ? { havens } : {}), home: typeof h.home === "string" && (h.home === REFUGE || towns.some((t) => key(t) === h.home) || (havens || []).some((t) => key(t) === h.home)) ? h.home : null };
+  if (!havens) delete save.hometowns.havens;
   grantTowns(save);
   return save.hometowns;
 }
@@ -68,12 +70,19 @@ export function grantTowns(save) {
   }
   return added;
 }
+// Havens (Machine Homeworld phase 4b; additive at schema 14, present only once one is granted): [{ rx, ry, name }]. A haven can be made
+// home as a Listener town can (its Wayglass lit), but it is not a town: no hamlet is raised there and nothing about its ground changes.
+function cleanHavens(list) { if (!Array.isArray(list)) return null; const out = []; for (const t of list) if (Number.isInteger(t?.rx) && Number.isInteger(t?.ry) && !out.some((q) => key(q) === key(t))) out.push({ ...t, rx: t.rx, ry: t.ry, name: String(t.name || "A haven").slice(0, 40) }); return out; }
+export const havenAt = (save, rx, ry) => (Array.isArray(save?.hometowns?.havens) ? save.hometowns.havens : []).find((t) => t.rx === rx && t.ry === ry) || null;
+export function addHaven(save, t) { ensureHometowns(save); const h = save.hometowns, list = Array.isArray(h.havens) ? h.havens : (h.havens = []); if (!Number.isInteger(t?.rx) || !Number.isInteger(t?.ry) || list.some((q) => key(q) === key(t))) return false; list.push({ rx: t.rx, ry: t.ry, name: String(t.name || "A haven").slice(0, 40) }); return true; }
+// The name of a place home can be set to (a Listener town or a haven), or null.
+export const homePlaceName = (save, rx, ry) => (townAt(save, rx, ry) || havenAt(save, rx, ry))?.name || null;
 export const townAt = (save, rx, ry) => (save?.hometowns?.towns || []).find((t) => t.rx === rx && t.ry === ry) || null;
 export const homeKey = (save) => save?.hometowns?.home || REFUGE;
 export function homeCenter(save) { const [rx, ry] = homeKey(save).split(",").map(Number); return { rx, ry }; }
-export function homeName(save) { const c = homeCenter(save), t = townAt(save, c.rx, c.ry); return t ? t.name : "Ember Refuge"; }
+export function homeName(save) { const c = homeCenter(save); return homePlaceName(save, c.rx, c.ry) || "Ember Refuge"; }
 // Ember Refuge or a Listener town, once its Wayglass is lit.
-export const homeCandidate = (save, k) => (k === REFUGE || (save?.hometowns?.towns || []).some((t) => key(t) === k));
+export const homeCandidate = (save, k) => (k === REFUGE || (save?.hometowns?.towns || []).some((t) => key(t) === k) || (Array.isArray(save?.hometowns?.havens) && save.hometowns.havens.some((t) => key(t) === k)));
 export function setHome(save, k) {
   ensureHometowns(save);
   if (!homeCandidate(save, k)) return { ok: false, message: "Only Ember Refuge or a town raised where a Listener fell can be home." };

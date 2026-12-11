@@ -3,11 +3,30 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours } from "./leads.js?v=r1226-91e0982c7e69";
-import { apertureTier } from "./world.js?v=r1226-91e0982c7e69";
-import { mapWidth } from "./tool-kit.js?v=r1226-91e0982c7e69";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1226-91e0982c7e69";
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1250-ac5597a0914d";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1250-ac5597a0914d";
+import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1250-ac5597a0914d";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1250-ac5597a0914d";
+import { ownedV0 } from "./progression.js?v=r1250-ac5597a0914d";
+import { whipItem } from "./drivers-whip.js?v=r1250-ac5597a0914d";
+import { minesItem } from "./plague-mines.js?v=r1250-ac5597a0914d";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1250-ac5597a0914d";
+import { gourdItem } from "./benders-gourd.js?v=r1250-ac5597a0914d";
+import { skyHammerItem } from "./sky-hammer.js?v=r1250-ac5597a0914d";
+import { stormWinderItem } from "./storm-winder.js?v=r1250-ac5597a0914d";
+import { asceticItem } from "./ascetic-headdress.js?v=r1250-ac5597a0914d";
+import { sentinelItem } from "./sentinel-rig.js?v=r1250-ac5597a0914d";
+import { zipItem } from "./zipcaster.js?v=r1250-ac5597a0914d";
+import { atlasItem } from "./atlas-stone.js?v=r1250-ac5597a0914d";
+import { cloudItem } from "./cloudfront.js?v=r1250-ac5597a0914d";
+import { greatbowItem } from "./greatbow-find.js?v=r1250-ac5597a0914d";
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1250-ac5597a0914d"; // Region Leads (2026-12-11)
+import { apertureTier } from "./world.js?v=r1250-ac5597a0914d";
+import { mapWidth } from "./tool-kit.js?v=r1250-ac5597a0914d";
+import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1250-ac5597a0914d";
 
+// The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
+installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem } });
 const rec = (game) => (game.save?.relicHunt?.spider ? game.save.relicHunt : ensureRelicHunt(game.save));
 const say = (game, title, detail) => { (game.questNotices ||= []).push({ title, detail, kind: "discovery" }); };
 // A banner told while the journey is still opening (the Game made, no frame played yet) waits RELIC_LEADS.startDelay seconds of
@@ -26,14 +45,72 @@ export function relicAreaLoaded(game, area) {
   if (sp.owned && revalidateLock(save, area, key)) game.message ||= RELIC_HUNTER.text.lost;
   S.map = null; S.target = null; S.timer = 0; game.relicOffer = null;
   S.mode = sp.perched ? "perch" : "lead"; S.hop = 0; const p = game.player; if (p) { S.x = p.x; S.y = p.y; }
+  const fresh = game._relicNew === true, first = game._relicFirstSeen === true; game._relicNew = false; game._relicFirstSeen = false;
+  if (area === "dungeon") { relicEntered(game); return tryRegionLead(game); }
   if (area !== "overworld") return null;
-  if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined; }
-  const live = liveRumours(save).filter((r) => r.kind === "relic");
-  for (const r of live) { const at = relicLeadPlace(save, r); if (at && (at.rx !== r.rx || at.ry !== r.ry)) recordRumour(save, { ...r, rx: at.rx, ry: at.ry }, r.by || "relic-hunter", r.at); } // its find moved on (a town stood there): the lead follows it
-  const lead = relicLeadDue(save, game.rx, game.ry, apertureTier(save.perception?.aperture || 0), live.length > 0, game.reliquaryArea?.(area) || "");
-  if (!lead) return null;
+  // Region Leads (Tim, 2026-12-11): the spider comes from Sela's first errand (quests.ts "relic-hunter"); the first relic opened
+  // still wakes it, as before, on a journey that never ran the errand.
+  if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined; } // the old first-find wake: a fallback only
+  if (fresh) relicExplore(game, "section", familyAt(save, game.rx, game.ry));
+  layRegionSites(game.map, save, game.rx, game.ry, first); // a lead's cache, the section's last object, on ground first seen
+  followLeads(game);
+  const lead = relicLeadDue(save, game.rx, game.ry, apertureTier(save.perception?.aperture || 0), liveRumours(save).some((r) => r.kind === "relic"), game.reliquaryArea?.(area) || "", { drought: false }); // trackers first; the drought is the gauge's now
+  if (!lead) return tryRegionLead(game);
   const { detail, ...kept } = lead; recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds);
   sayOnArrival(game, S, RELIC_LEADS.banner, detail); game.message ||= lead.text; return lead;
+}
+// A live lead whose find moved on (a town stood there, or the section could not hold its cache) follows it, and so does a compass
+// pinned on it; a pin on a lead that is spent is let go (it would point at nothing).
+function followLeads(game) {
+  const save = game.save, live = liveRumours(save).filter((r) => r.kind === "relic");
+  for (const r of live) {
+    const at = relicLeadPlace(save, r); if (!at || (at.rx === r.rx && at.ry === r.ry)) continue;
+    const pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } }), { rumour } = recordRumour(save, { ...r, rx: at.rx, ry: at.ry }, r.by || "relic-hunter", r.at);
+    if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
+  }
+  const pin = save.guidance?.pin; if (pin?.name === RELIC_LEADS.name && !liveRumours(save).some((r) => r.kind === "relic" && r.rx === pin.rx && r.ry === pin.ry)) setCompassChoice(save, {});
+}
+const pinFor = (save, r) => { const zone = rumourZone(save, r); return { rx: r.rx, ry: r.ry, name: r.name || RELIC_LEADS.name, ...(zone ? { zone } : {}) }; };
+const spiderLevel = (game) => Number(game.save?.relicHunt?.spider?.level) || 1;
+const spiderOut = (game) => !!game.save?.relicHunt?.spider?.owned; // once owned, always out (Tim, 2026-12-11: not an item)
+const levelSay = (game, up) => { if (up) say(game, `${RELIC_HUNTER.name.toUpperCase()} · LEVEL ${up}`, RELIC_HUNTER.text.level(up)); };
+// Exploring fills the gauge and teaches the spider (`kind`: section, entry or clear), while it is out.
+export function relicExplore(game, kind, family = null) {
+  if (!spiderOut(game)) return 0; const save = game.save;
+  const n = regionFill(save, kind, family, spiderLevel(game)); levelSay(game, hunterLearn(save, kind)); return n;
+}
+// A crossing or structure entered for the first time (its id, once; its history's first visit).
+function relicEntered(game) {
+  const save = game.save, id = save?.session?.activeDungeonId; if (!spiderOut(game) || typeof id !== "string") return 0;
+  const h = save.consequences?.dungeons?.[id]; if (h && (Number(h.visits) || 0) > 1) return 0;
+  if (!regionEntered(save, id)) return 0; const at = game.questSection?.() || { rx: game.rx, ry: game.ry };
+  return relicExplore(game, "entry", familyAt(save, at.rx, at.ry));
+}
+// A crossing cleared for the first time (game.ts, where its payoff is claimed once).
+export function relicCleared(game) { const at = game.questSection?.() || { rx: game.rx, ry: game.ry }; const n = relicExplore(game, "clear", familyAt(game.save, at.rx, at.ry)); tryRegionLead(game); return n; }
+// A foe felled: the gauge only, and only a notable one (region-leads.ts notableFoe; diminishing per area). Kills never teach
+// the spider (Tim's rule).
+export function relicKill(game, e) {
+  if (!spiderOut(game) || !notableFoe(e)) return 0; const save = game.save, at = game.questSection?.() || { rx: game.rx, ry: game.ry };
+  const n = regionKill(save, game.areaStateId(), familyAt(save, at.rx, at.ry), spiderLevel(game), e);
+  if (n > 0) tryRegionLead(game); return n;
+}
+// A region lead, when the gauge is full (or a journey's one welcome lead is pending) and no relic lead stands. Cheap when not due.
+export function tryRegionLead(game) {
+  const save = game.save, R = save?.relicHunt?.spider?.owned ? regionRecord(save) : null; if (!R) return null;
+  const welcome = R.welcome !== "done" && game.area === "overworld" && Object.keys(save.explored || {}).length >= TRIANGULATION.welcomeMin;
+  if (R.welcome !== "done" && !welcome && Object.keys(save.explored || {}).length < TRIANGULATION.welcomeMin) R.welcome = "done"; // a journey just begun: nothing to welcome
+  if ((!welcome && R.gauge < TRIANGULATION.full) || !regionMayTry(save)) return null;
+  if (liveRumours(save).some((r) => r.kind === "relic")) return null; // one relic lead at a time
+  const at = game.questSection?.() || { rx: game.rx, ry: game.ry };
+  const lead = regionLeadFire(save, at.rx, at.ry, { welcome, level: spiderLevel(game), here: familyAt(save, at.rx, at.ry) });
+  if (!lead) return null;
+  const { detail, card, banner, family: _f, ...kept } = lead, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds);
+  const S = relicRuntime(game); sayOnArrival(game, S, banner, detail); game.message ||= lead.text;
+  const pin = pinFor(save, rumour), g = save.guidance;
+  if (!(g?.pin || g?.follow || g?.pick)) setCompassChoice(save, { pin }); // nothing chosen: the lead takes the compass by itself (Region Leads; Tim's one needle)
+  else if (!compassChoiceIs(g, { pin })) game.relicOffer = { lead: true, lock: { id: `find:${lead.field}:${lead.t}`, src: "find", field: lead.field, ...(lead.t >= 0 ? { t: lead.t } : {}), rx: lead.rx, ry: lead.ry, name: REGION_CACHE.site, cls: "relic" }, pin, name: REGION_CACHE.site, another: false, title: banner, detail, text: card, button: REGION_WORDS.hunt, at: null };
+  return lead;
 }
 
 // ---------------------------------------------------------------- every frame (a look every RELIC_HUNTER.every s)
@@ -41,7 +118,7 @@ export function tickRelicHunter(game, dt, now) {
   const save = game.save, R = save?.relicHunt, sp = R?.spider, S = relicRuntime(game); if (!sp || !(dt > 0)) return;
   if (!S.played) { S.heldIn -= dt; if (S.heldIn <= 0 || !S.held.length) { S.played = true; for (const h of S.held) say(game, h.title, h.detail); S.held.length = 0; } }
   if (!sp.owned) { S.wake -= dt; if (S.wake <= 0) { S.wake = 2; if (relicFindsTick(save) === "joined") { say(game, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = RELIC_HUNTER.text.joined; } } return; }
-  if (!sp.out || !game.map) { S.mode = "perch"; return; }
+  if (!game.map) { S.mode = "perch"; return; }
   const p = game.player, fv = facingOf(p), st = hunterStats(sp.level);
   S.glow = Math.max(0, (S.glow || 0) - dt); S.hop = Math.max(0, (S.hop || 0) - dt); S.timer -= dt;
   if (S.timer <= 0) { S.timer = RELIC_HUNTER.every; look(game, save, sp, S, p, fv, now); }
@@ -70,6 +147,7 @@ function look(game, save, sp, S, p, fv, now) {
     if (taken) say(game, RELIC_HUNTER.text.found, `${L.name} · the Relic Hunter climbs back to your shoulder`); else game.message ||= RELIC_HUNTER.text.lost;
   }
   if (S.target) { S.tx = S.target.x; S.ty = S.target.y; }
+  if (game.relicOffer && game.relicOffer.at == null) game.relicOffer.at = now; // a lead's card made as an area loaded: its time starts at the first look
   if (game.relicOffer && now - game.relicOffer.at > RELIC_HUNTER.notice.gap * 2000) game.relicOffer = null;
   for (const e of r.entered) { // a relic or a unique site came into range: told, once, never more than one notice a few seconds
     if (sp.lock && sp.lock.id === e.id) continue;
@@ -90,14 +168,16 @@ const unsee = (S, id) => { for (const list of [S.seen, S.seenFinds]) { const i =
 // Locks the hunt on the offer (the card's button). Returns { ok, message }.
 export function huntRelic(game) {
   const o = game.relicOffer; if (!o?.lock || !game.save?.relicHunt?.spider?.owned) return { ok: false, message: "Nothing to hunt." };
+  if (o.pin) setCompassChoice(game.save, { pin: o.pin }); // a region lead's card: the player's own choice, so the compass follows it (Tim's one needle)
   const l = huntLock(game.save, o.lock); game.relicOffer = null; if (!l) return { ok: false, message: "Nothing to hunt." };
   const S = relicRuntime(game); S.timer = 0; // look again at once
   return { ok: true, message: (game.message = RELIC_HUNTER.text.hunting(l.name)) };
 }
-// Sends it to rest in the pack, or brings it out (the Pack's Supplies row). Returns { ok, message }.
-export function toggleRelicHunter(game) {
-  const sp = rec(game).spider; if (!sp.owned) return { ok: false, message: "No Relic Hunter yet." };
-  sp.out = !sp.out; if (!sp.out) { sp.perched = true; huntRelease(game.save); game.relicOffer = null; }
-  const S = relicRuntime(game); S.target = null; S.mode = "perch"; S.timer = 0;
-  return { ok: true, message: (game.message = sp.out ? "The Relic Hunter climbs back onto your shoulder." : "The Relic Hunter folds its legs and sleeps in your pack.") };
+
+// ---------------------------------------------------------------- a lead's cache opened (game.ts interact)
+// The spider's own look sees the cache turn empty beside her (experience, the hunt's end), as for every relic-class find.
+export function openRegionCacheHere(game, o) {
+  const r = openRegionCache(game.save, o, (item) => game.storeFoundGear(item));
+  game.message = r.message; if (r.first) followLeads(game); // the lead is spent: a compass pinned on it is let go
+  return r;
 }

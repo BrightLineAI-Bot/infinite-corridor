@@ -6,12 +6,12 @@
 // so the body only gathers, gestures and moves (docs/void-walker-design.md, docs/close-view-boss-rig-manifest.md): restrained
 // stance and steps, hands gathered and brought down as the rends are cast, arms opened for the wraiths and rifts, a
 // supernova charge, the dash's forward lean, the teleport's flicker. Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1226-91e0982c7e69";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1250-ac5597a0914d";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1226-91e0982c7e69";
-import { WALKER_BODY } from "./close-view-beast-walker-body.js?v=r1226-91e0982c7e69";
+} from "./close-view-beast-rig.js?v=r1250-ac5597a0914d";
+import { WALKER_BODY } from "./close-view-beast-walker-body.js?v=r1250-ac5597a0914d";
 
 function walkerJoints() {
   const J = WALKER_BODY.joints, d = (a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);
