@@ -19,7 +19,7 @@ import { CROWN_SPAWNER } from "./crown-spawner.ts";
 import { CALCINE } from "./calcine.ts";
 import { SINTER, childSection } from "./sinter.ts";
 import { addHaven } from "./hometowns.ts";
-import { CROWN, CROWN_IDS, CROWN_KINDS, CROWN_GATE_IDS, CROWN_DIST_IDS, ensureCrown, crownPhaseFor, crownHookPoint, crownFace, sinterFreed } from "./crown-finale.ts";
+import { CROWN, CROWN_IDS, CROWN_KINDS, CROWN_GATE_IDS, CROWN_DIST_IDS, ensureCrown, crownPhaseFor, crownHookPoint, crownFace, sinterFreed, lensHeld, lensReading } from "./crown-finale.ts";
 
 let K = null; // calcine-run.ts's helpers: { ensureAI } (handed on by mitre-run.ts installMitreKit)
 export function installCrownKit(kit) { K = kit; }
@@ -49,7 +49,7 @@ export function placeCrown(game, stairDown) {
   put(game, { id: CROWN_IDS.lens, kind: "crownLens", name: N.lens, x: P.lens.x, y: P.lens.y, state: k.felled ? "dark" : "live", actions: ["look"], actionLabels: { look: "Look into the Lens" } });
   if (k.felled) { aftermath(game); return M.mitre; }
   const q = layFoe(game, CROWN_IDS.queen, () => { const e = made(game, QUEEN_KIND, P.queen, true); e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * CROWN.queen.hp)); e.aggro = true; return e; });
-  if (q) { Object.assign(q, { name: N.queen, crownQueen: true }); if (!Number.isFinite(q.crownHookT)) q.crownHookT = CROWN.hookwings.first; if (!Number.isInteger(q.crownHooks)) q.crownHooks = 0; if (k.phase >= 3) unfire(q); }
+  if (q) { Object.assign(q, { name: N.queen, crownQueen: true }); temper(q); if (!Number.isFinite(q.crownHookT)) q.crownHookT = CROWN.hookwings.first; if (!Number.isInteger(q.crownHooks)) q.crownHooks = 0; if (k.phase >= 3) unfire(q); }
   P.gates.forEach((p, i) => { const id = CROWN_IDS.gate(i); if (k.broken.includes(id)) return;
     const g = layFoe(game, id, () => made(game, "wallGate", p)); if (g) Object.assign(g, { name: N.gate, crownGroup: "mitre:crown:gates", crownFace: crownFace(p), crownFirst: CROWN.gates.first + i * CROWN.gates.stagger, crownArena: true, aggro: true }); }); // awake wherever the Wayfarer stands (game.ts shouldSimulateEnemy)
   if (k.phase >= 2) layDistributors(game, k);
@@ -68,17 +68,27 @@ function layDistributors(game, k) {
   P.distributors.forEach((p, i) => { const id = CROWN_IDS.distributor(i); if (k.broken.includes(id)) return;
     const d = layFoe(game, id, () => made(game, "distributor", p)); if (d) Object.assign(d, { name: N.distributor, crownCap: CROWN.distributors.cap, crownFirst: Number.isFinite(d.crownFirst) ? d.crownFirst : CROWN.distributors.first + i * CROWN.distributors.stagger, crownArena: true, aggro: true }); });
 }
+// Her blows (CROWN.queen.damage), once per body: a body kept by an older floor snapshot is tempered when it is laid again, never twice.
+function temper(q) { if (q.crownTempered === true) return; q.damage = (Number(q.damage) || 0) * CROWN.queen.damage; q.crownTempered = true; }
 // Unfired (the third phase): quicker, and every blow on her goes deeper (machine-queen.ts queenEtchScale reads e.queenUnfired). Once.
 function unfire(q) { if (Number(q.queenUnfired) > 1) return; const U = CROWN.unfired; q.queenUnfired = U.taken; q.speedMultiplier = (Number(q.speedMultiplier) || 1) * U.speed; }
 // After her fall: the throne empty, the Lens dark, two Breakers left standing, Amos behind the Lens (and Dorcas once she has come up).
 function aftermath(game) {
   const k = game.save.calcine.mitre.crown;
-  for (const o of game.map.objects) { if (o.id === CROWN_IDS.throne) o.state = "empty"; if (o.id === CROWN_IDS.lens) o.state = "dark"; }
+  for (const o of game.map.objects) { if (o.id === CROWN_IDS.throne) Object.assign(o, throneNow(k)); if (o.id === CROWN_IDS.lens) Object.assign(o, lensNow(k)); }
   P.stills.forEach((p, i) => put(game, { id: CROWN_IDS.still(i), kind: "crownStill", name: N.still, x: p.x, y: p.y, actions: ["look"], actionLabels: { look: "Look" } }));
   put(game, { id: CROWN_IDS.amos, kind: "crownAmos", name: N.amos, x: P.amos.x, y: P.amos.y, state: k.ending ? "sat" : "tending", actions: ["talk"], actionLabels: { talk: "Speak to the old man" } });
   put(game, { id: CROWN_IDS.book, kind: "crownBook", name: N.book, x: P.book.x, y: P.book.y, state: k.book ? "written" : "open", actions: k.amos && !k.book ? ["write", "look"] : ["look"], actionLabels: { write: "Write in the book", look: "Read the book" } });
   if (k.gone) put(game, { id: CROWN_IDS.dorcas, kind: "crownDorcas", name: N.dorcas, x: P.dorcas.x, y: P.dorcas.y, state: k.ending ? "sat" : "sitting", actions: ["talk"], actionLabels: { talk: "Sit with Dorcas" } });
 }
+
+// After her fall: the throne holds her three things until one is taken (the boon); the dark Lens can be taken (once).
+const BOON_IDS = Object.keys(CROWN.boons);
+function throneNow(k) {
+  if (k.boon) return { state: "empty", left: false, actions: ["look"], actionLabels: { look: "Look" } };
+  return { state: "empty", left: true, actions: [...BOON_IDS.map((id) => `boon:${id}`), "look"], actionLabels: { ...Object.fromEntries(BOON_IDS.map((id) => [`boon:${id}`, `Take ${CROWN.boons[id].name.replace(/^A /, "the ")} (${CROWN.boons[id].text.replace(/\.$/, "")})`])), look: "Look" } };
+}
+const lensNow = (k) => (k.lens ? { state: "taken", actions: ["look"], actionLabels: { look: "Look" } } : { state: "dark", actions: ["take", "look"], actionLabels: { take: "Take the Lens", look: "Look into the Lens" } });
 
 // ---------------------------------------------------------------- every frame (calcine-run.ts calcineTick, on the Mitre)
 // Cheap: one find and, past the first phase, one pass over the floor's creatures. A paused frame (dt 0) changes nothing.
@@ -125,8 +135,20 @@ export function crownAct(game, o, action = null) {
   if (o.kind === "crownWheel") return say(T.wheel);
   if (!k || !crownMap(game)) return say("Nothing answers.");
   switch (o.kind) {
-    case "crownThrone": return say(T.throne);
-    case "crownLens": return say(k.felled ? T.lensDark : T.lensLive);
+    case "crownThrone": {
+      if (!k.felled || k.boon) return say(T.throne);
+      const id = typeof action === "string" && action.startsWith("boon:") ? action.slice(5) : null;
+      if (!id || !Object.hasOwn(CROWN.boons, id)) return say(T.throneLeft);
+      const b = CROWN.boons[id]; k.boon = id; Object.assign(o, throneNow(k)); game.refreshDerivedStats?.();
+      record(save, "boon", `${T.record.throne}: ${T.boonTaken(b.what)} (${b.name}: ${b.text})`); notice(game, b.name.toUpperCase(), b.text);
+      return say(`${T.boonTaken(b.what)} ${b.name}: ${b.text}`, true);
+    }
+    case "crownLens":
+      if (!k.felled) return say(T.lensLive);
+      if (k.lens) return say(T.lensGone);
+      if (action === "look") return say(T.lensDark);
+      k.lens = true; Object.assign(o, lensNow(k)); record(save, "lens", `${T.record.lens}: ${T.lensTake}`); notice(game, N.lensItem.toUpperCase(), T.lensItem);
+      return say(T.lensTake, true);
     case "crownStill": return say(T.still);
     case "crownAmos":
       if (k.ending) return say(T.amosSat);
@@ -146,6 +168,15 @@ export function crownAct(game, o, action = null) {
       return say(`${T.dorcas} ${T.ending}`, true);
   }
   return say("Nothing answers.");
+}
+
+// The Queen's Lens held up (main.ts, the pack's supplies): under open sky (above ground, and on the Mitre only at the Crown) it turns to
+// its one bearing; the first time it does, the Journal keeps it. Null when the Lens is not held.
+export function holdLens(game) {
+  const save = game.save; if (!lensHeld(save)) return null;
+  const sky = game.area === "overworld" && (!game.map?.mitre || game.map.mitre.floor === "crown"), text = lensReading(save, sky), k = save.calcine.mitre.crown;
+  if (sky && !k.sky) { k.sky = true; record(save, "lens-sky", `${T.record.lens}: ${text}`); }
+  game.message = text; return text;
 }
 
 // ---------------------------------------------------------------- the Saggars, Wick, Sinter

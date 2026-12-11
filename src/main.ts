@@ -301,7 +301,8 @@ let slotOfAction = null; // built on first use (updateHud), not at module load
 import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.ts"; // Rapid Reload's pips (Tim, 2026-11-19)
 import { WORLD_WAIT, BRANCHES, BRANCH_IDS, NODE_EFFECTS, POINT_EVERY, pointsEarned, pointsFree, hasNode, branchCaps, learnRank, learnMod, learnExtra, chooseCap, respec, respecCost, awakenCheck, awaken, awakenedText, AWAKEN_COST, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, altOpen, altChosen, toggleAlt, passiveForm, PASSIVE_KEYS, toggleLatticePassive, latticePassiveGroups, learnAerialStep, capstoneOf, aerialDiscipline } from "./constellation.ts";
 import { homeName, homeKey, homeCandidate, townAt, homePlaceName } from "./hometowns.ts";
-import { crownTomeBook } from "./crown-finale.ts"; // the Crown (phase 4b): the chain as a book in the Reciter's Tome
+import { crownTomeBook, lensHeld, CROWN } from "./crown-finale.ts"; // the Crown (phase 4b): the chain as a book in the Reciter's Tome; the Queen's Lens
+import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a key item, in the pack's supplies)
 import { DUNGEON_TRAPS } from "./dungeon-traps.ts";
 import { FIELD_KEYS, TOOL_FORM_KEYS, fieldForm } from "./lattice-fields.ts";
 import { ensureLattice, latticeOpen, latticeWhy, latticeCountLine, latticeSlots, nextSlotCost, unlockSlot, latticePassives, latticeEchoes, TRANSIT_LATTICE, LATTICE_LORE, KINDS as LATTICE_KINDS } from "./transit-lattice.ts";
@@ -2585,6 +2586,11 @@ function openPack(tab) {
   else { const name = document.createElement('strong'); name.textContent = 'Seeds'; row.append(name); for (const k of held) { const line = document.createElement('small'); line.style.display = 'block'; line.textContent = `${SEEDS[k].name} ×${seedCount(save, k)} · ${SEEDS[k].text}`; row.append(line); } }
   body.append(row);
   }catch(error){packSectionFailed("Seeds",error)}
+  if (packTab === "supplies" && lensHeld(save)) try{ // the Queen's Lens (crown-finale.ts), a key item: held up, it turns to one bearing
+  const row = document.createElement('div'), name = document.createElement('strong'), line = document.createElement('small'); row.className = 'item lens-row';
+  name.textContent = CROWN.names.lensItem; line.style.display = 'block'; line.textContent = CROWN.text.lensItem;
+  row.append(name, line, uiButton('Hold it up', () => { const t = holdLens(game); if (t) line.textContent = t; persist(); })); body.append(row);
+  }catch(error){packSectionFailed("Lens",error)}
   if (packTab === "wayfarer") try{
   const statHelp = {
     Might: `+2 damage per rank with Might gear: ${scaledGearNames("might").join(", ")}.`, // Tim 2026-11-12 (items.ts WEAPON_SCALING / TOOL_SCALING)

@@ -625,7 +625,7 @@ already saved; nothing is regenerated.
 
 ### The eye and the fight
 
-The eye lies 1400 to 1700 out, on a seeded bearing, on unexplored ground (the `farDomainTarget` pattern). The arena is the sigil
+The eye lies 1400 to 1700 out, on a seeded bearing, on unexplored ground (the `farDomainTarget` pattern). That bearing is the Queen's Lens's (`crown-finale.ts` `lensBearing`, hash key `watcher:eye:v1:bearing`): the Lens, taken in the Crown, already turns to it, so the arc must use the same key. The Lens is a fourth way through the Lid threshold, never a required one and never a ward. The arena is the sigil
 mosaic (`placeWatcherDungeon`), unfinished at its edges, or going on. Four phases, one for each part of the sigil, each reusing what
 exists:
 1. **Lid:** darkness, with sound and pressure fields.

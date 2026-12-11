@@ -36,9 +36,11 @@ export function drawCrownObject(c, o, s, now, quiet = false) {
   c.save();
   if (o.kind === "crownThrone") { shadow(c, x, y, u * .6, u * .16); c.fillStyle = L.plateDeep; c.beginPath(); c.moveTo(x - u * .5, y); c.lineTo(x - u * .44, y - u * 1.9); c.quadraticCurveTo(x, y - u * 2.3, x + u * .44, y - u * 1.9); c.lineTo(x + u * .5, y); c.closePath(); c.fill(); // a tall back like her crest
     c.fillStyle = L.plate; c.fillRect(x - u * .46, y - u * .6, u * .92, u * .22); c.fillStyle = L.plateShade; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(x + i * u * .16, y - u * 1.85); c.lineTo(x + i * u * .2, y - u * 2.25 - (2 - Math.abs(i)) * u * .1); c.lineTo(x + i * u * .16 + u * .05, y - u * 1.85); c.fill(); }
+    if (o.left === true) { const sy = y - u * .62; c.fillStyle = L.seam; c.fillRect(x - u * .38, sy - u * .1, u * .2, u * .1); c.fillStyle = L.silverDark; c.fillRect(x - u * .1, sy - u * .14, u * .18, u * .14); c.strokeStyle = L.blackLit; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(x + u * .14, sy - u * .02); c.lineTo(x + u * .42, sy - u * .12); c.stroke(); } // her three things: the brick, the apron, the rake
     if (o.state !== "empty") { c.strokeStyle = L.sinewLit; c.lineWidth = Math.max(1, u * .03); c.beginPath(); c.moveTo(x, y - u * 1.8); c.lineTo(x, y - u * .65); c.stroke(); } }
   else if (o.kind === "crownLens") { const live = o.state !== "dark", my = y - u * .95;
     c.fillStyle = L.plateDeep; c.fillRect(x - u * .3, y - u * .5, u * .6, u * .5); c.fillStyle = L.plateShade; c.fillRect(x - u * .36, y - u * .56, u * .72, u * .1); // the plinth
+    if (o.state === "taken") { c.strokeStyle = L.plate; c.lineWidth = Math.max(1, u * .03); c.beginPath(); c.ellipse(x, y - u * .51, u * .22, u * .04, 0, 0, TAU); c.stroke(); c.restore(); return; } // the Lens taken: a paler ring
     c.fillStyle = live ? L.glaze : L.silverDark; c.beginPath(); c.ellipse(x, my, u * .42, u * .28, 0, 0, TAU); c.fill(); c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, u * .03); c.stroke();
     if (live) { c.fillStyle = L.seam; c.globalAlpha *= quiet ? .9 : .7 + .3 * Math.sin(t * 2.2); c.beginPath(); c.arc(x, my, u * .12, 0, TAU); c.fill(); c.globalAlpha = 1; } // an open eye, copied by a hand that does not understand it
     else { c.fillStyle = L.blackLit; c.beginPath(); c.arc(x, my, u * .1, 0, TAU); c.fill(); } }
