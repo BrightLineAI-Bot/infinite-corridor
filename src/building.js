@@ -9,7 +9,7 @@
 // block is a `perch`, one landscape level higher per block stacked (only the Wayfarer may step onto a perch, jumping
 // as onto any ledge; in a dungeon, which has no levels, it is simply a block they can stand on). Builds are transient
 // like the Turtle's ice: a section load clears them and they are never saved. Data and rules; game.ts calls in.
-import { LETHAL_KINDS } from "./landscape.js?v=r1250-ac5597a0914d";
+import { LETHAL_KINDS } from "./landscape.js?v=r1252-f6f61aefba58";
 
 // Runtime-only cache invalidation: no tile scans per frame and nothing serialized.
 const buildVisuals = new WeakMap();

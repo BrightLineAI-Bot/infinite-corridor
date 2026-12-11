@@ -7,13 +7,13 @@
 // generation), plans the annex over the generated map (planTreasureAnnex, the same on every load) and calls the hooks below
 // (treasureAnnexArrive as an area finishes loading, treasureAnnexTick each frame, treasureAnnexAct on Act). The renderer draws it
 // (treasure-annex-render.ts).
-import { hashSeed, rng } from './random.js?v=r1250-ac5597a0914d';
-import { LETHAL_KINDS } from './landscape.js?v=r1250-ac5597a0914d';
-import { generateItem } from './items.js?v=r1250-ac5597a0914d';
-import { ownedV0 } from './progression.js?v=r1250-ac5597a0914d';
-import { nextFromPool, grantWorld } from './world-finds.js?v=r1250-ac5597a0914d';
-import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.js?v=r1250-ac5597a0914d';
-import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.js?v=r1250-ac5597a0914d';
+import { hashSeed, rng } from './random.js?v=r1252-f6f61aefba58';
+import { LETHAL_KINDS } from './landscape.js?v=r1252-f6f61aefba58';
+import { generateItem } from './items.js?v=r1252-f6f61aefba58';
+import { ownedV0 } from './progression.js?v=r1252-f6f61aefba58';
+import { nextFromPool, grantWorld } from './world-finds.js?v=r1252-f6f61aefba58';
+import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.js?v=r1252-f6f61aefba58';
+import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.js?v=r1252-f6f61aefba58';
 export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES };
 
 // What the altar keeps (ANNEX_TREASURE.forms: the loot and gift forms only; the one-time world finds keep their own finds). The

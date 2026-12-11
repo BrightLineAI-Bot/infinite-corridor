@@ -38,9 +38,9 @@
 // past 1,000 sections: Ember Mend and Wellspring (quests that open once the Wayfarer has stood 1,000 sections out), Mage's Hand
 // and Continuous Assault (far threads, Phase 7). Eligible directed quests open independently; an unfinished early quest never
 // prevents a later quest from being offered. The player still chooses one quest at a time for the compass to follow.
-import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
-import { exploring, progressionKept } from "./journey-start.js?v=r1250-ac5597a0914d";
-import { robotHeld } from "./crater-gate.js?v=r1250-ac5597a0914d"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
+import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
+import { exploring, progressionKept } from "./journey-start.js?v=r1252-f6f61aefba58";
+import { robotHeld } from "./crater-gate.js?v=r1252-f6f61aefba58"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
 
 export const STORY = Object.freeze({
   table: 5, // the progression table that withholds every b, d and V ability (journey-start.ts EXPLORATION.table); Phase 7's was 4

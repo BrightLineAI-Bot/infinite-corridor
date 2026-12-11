@@ -18,7 +18,7 @@
 // The pose contract the art reads: e.hookPose (null | "circle" | "bank" | "dive" | "carry" | "drop" | "rakeWind" | "rake"), e.hookAir
 // (tiles off the ground it is drawn), e.hookHolding (it holds the Wayfarer), e.hookHeld (seconds held), e.hookMash (presses so far).
 // Every number is in HOOKWING and HOOKWING_ATTACKS; every choice is hashed from stable ids (no Math.random); nothing per frame.
-import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
 
 export const HOOKWING_KIND = "hookwing";
 export const HOOKWING = {

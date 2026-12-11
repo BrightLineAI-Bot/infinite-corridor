@@ -19,12 +19,12 @@
 //   ironDecoy    Power-Down: it plays dead, its core light pulsing (the tell). Come close without hitting it and it reboots with a
 //                shockwave (marked a beat first); hit it first and it is startled, stunned.
 // A hit to its eye lenses while it drills under the ground brings it up stunned; any other hit up top sends it under again.
-import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
-import { homeworldDistance, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1250-ac5597a0914d";
+import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
+import { homeworldDistance, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1252-f6f61aefba58";
 import {
   IRON_KIND, registerCroc, crocKit, crocPools, crocHazard, crocBurst, crocFace, crocHeading, crocRadius, crocDmg, crocHit, crocLive, crocLurch, crocSetState, crocPose, crocFurrow,
   crocLaser, crocFrac, hyp, crocSpawns, crocGrabBegin, crocGrabRun, crocBiteStart, crocBiteRun, crocTailStart, crocTailRun, crocDisguiseStart, crocDisguiseRun,
-} from "./croc-burrow.js?v=r1250-ac5597a0914d";
+} from "./croc-burrow.js?v=r1252-f6f61aefba58";
 
 const TAU = Math.PI * 2;
 export { IRON_KIND };

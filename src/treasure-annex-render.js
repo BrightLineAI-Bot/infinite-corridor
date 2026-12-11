@@ -1,8 +1,8 @@
 // Treasure annexes, drawn (treasure-annex.ts): the shrine's tiles, its lamps and altar, and the waking's bloom. Three styles
 // (ember, verdigris, moonstone), each a small palette (ANNEX_PAINT). Everything is drawn with fixed strings and arcs: no gradients
 // or objects made per frame. The bloom's motes come from a fixed pool made once (MOTES).
-import { BLOOM, TURNING, NECRO_GATE, EYE_WALL, turningLevel, turningHash, turningGilt } from './treasure-annex-state.js?v=r1250-ac5597a0914d';
-import { dungeonTileVisibility } from './dungeon-framework.js?v=r1250-ac5597a0914d';
+import { BLOOM, TURNING, NECRO_GATE, EYE_WALL, turningLevel, turningHash, turningGilt } from './treasure-annex-state.js?v=r1252-f6f61aefba58';
+import { dungeonTileVisibility } from './dungeon-framework.js?v=r1252-f6f61aefba58';
 
 export const ANNEX_PAINT = Object.freeze({
   ember: Object.freeze({ floor: ['#5c4630', '#634c35'], line: '#2a1d12', inlay: '#a27a3e', accent: '#e8b456', glow: '#ffd27a', wall: ['#3b2c20', '#46352a'], course: '#1f160f', void: '#0c0705', mote: '#ffcf6a', stone: '#9a8160', robe: '#b59c78', shade: '#00000055' }),

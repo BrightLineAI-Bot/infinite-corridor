@@ -1,10 +1,10 @@
 // The Mimic Eye's hooks into the game (Tim, 2026-12-06): game.ts calls only these, each one line. Everything else lives in mimic-eye.ts
 // (its moves, pools, forms, copies, upheaval and the Echo's numbers). This module never imports game.ts: the game hands itself in.
-import { MONSTER_PACK } from "./monster-pack.js?v=r1250-ac5597a0914d";
-import { hasEcho } from "./echoes.js?v=r1250-ac5597a0914d";
-import { rangedWeapon } from "./items.js?v=r1250-ac5597a0914d";
-import { isMeleeSource } from "./hit-cast-passives.js?v=r1250-ac5597a0914d";
-import { MIMIC_KIND, MIMIC_ECHO, ensureMimicEyeState, mimicBlowKind, mimicLearn, mimicEchoRoll, otherPresetTool, clearMimicPools, leaveForm } from "./mimic-eye.js?v=r1250-ac5597a0914d";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1252-f6f61aefba58";
+import { hasEcho } from "./echoes.js?v=r1252-f6f61aefba58";
+import { rangedWeapon } from "./items.js?v=r1252-f6f61aefba58";
+import { isMeleeSource } from "./hit-cast-passives.js?v=r1252-f6f61aefba58";
+import { MIMIC_KIND, MIMIC_ECHO, ensureMimicEyeState, mimicBlowKind, mimicLearn, mimicEchoRoll, otherPresetTool, clearMimicPools, leaveForm } from "./mimic-eye.js?v=r1252-f6f61aefba58";
 
 const mimicById = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && e.kind === MIMIC_KIND) return e; return null; };
 

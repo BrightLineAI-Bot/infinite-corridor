@@ -40,7 +40,7 @@
 //   e.crabSide (-1 the left claw, 1 the right: the claw a strike or a one-pincer grab uses), e.crabClaw (0 down .. 1 raised high),
 //   e.crabOpen (0 shut .. 1 wide), e.crabHeading { x, y } (where its eyes look), e.crabWalk (tiles walked: the gait), e.crabSlam (0 .. 1:
 //   a two-claw slam's swing down), e.crabFx (the pools; e.crabFx.fish: the fish's mode, place and height).
-import { hashSeed } from "./random.js?v=r1250-ac5597a0914d";
+import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
 // (It imports nothing else: the save code and the pack both import it, and the world's modules import those.)
 
 const TAU = Math.PI * 2;

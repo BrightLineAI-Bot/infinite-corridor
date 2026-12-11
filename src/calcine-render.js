@@ -3,7 +3,7 @@
 // shows the standing ones as cards drawn from these. Drawn from paths only (nothing cached, nothing allocated past the gradients a
 // draw makes); `quiet` (reduced motion or safe mode) stills every flicker. The palette is the homeworld's (HOMEWORLD_LOOK) and the
 // Saggars' own warm fireclay.
-import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1250-ac5597a0914d";
+import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1252-f6f61aefba58";
 
 const TAU = Math.PI * 2;
 export const CALCINE_LOOK = { clay: "#b8865a", clayDark: "#7a5434", clayLit: "#d9b087", fire: "#ffb347", fireHot: "#fff1c2", rut: "#5a3a2a", rutGlaze: "#c98f6a", wool: "#6b6f5e", hair: "#c9c2b6", skin: "#d9a882", coat: "#4a5a6a" };

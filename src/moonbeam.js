@@ -5,7 +5,7 @@
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
-  hold: Object.freeze({ grace: .12, light: .18, medium: .65, full: 1.3, safe: 1, penalty: 30 }),
+  hold: Object.freeze({ grace: .12, light: .18, medium: .65, full: 1.3, safe: 1, penalty: 30, abandonCost: 1 }),
   breath: Object.freeze({ perSavedFraction: 1, cap: 2 }),
   encumber: Object.freeze({ pullShare: .15 }),
   contact: Object.freeze({ rapier: .06, great: .18, counter: .1, flurry: .08, auger: .18, crossed: .16 }),
@@ -49,12 +49,14 @@ export function moonbeamState(g) {
     shots: Array.from({ length: M.pools.shots }, freshShot), queue: Array.from({ length: M.pools.queued }, freshShot),
     flashes: Array.from({ length: M.pools.flashes }, freshShot), tapHits: Math.floor(clamp(g.save?.moonbeam?.daggers, 0, 2)), releaseLatch: false, paid: [] };
 }
-function cleanArea(g, k) {
+function cleanArea(g, k, abandoned = false) {
+  if (abandoned) abandon(g, k.hold);
   k.where = where(g); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; k.paid = [];
   for (const pool of [k.shots, k.queue, k.flashes]) for (const q of pool) q.on = false;
 }
 // Resources deliberately survive cancellation, swapping and area changes. No cancelled attack is released.
-export function clearMoonbeam(g) { if (g.moonbeam) cleanArea(g, g.moonbeam); }
+// Death clears through here, so an empowered charge still held at that moment pays its abandon cost (abandon below).
+export function clearMoonbeam(g) { if (g.moonbeam) cleanArea(g, g.moonbeam, true); }
 function visual(g, name, now, a, seconds, contactSeconds = 0) {
   g.moonbeamVisual?.(name, now, { x: a.dx, y: a.dy }, a.form, seconds, contactSeconds);
 }
@@ -94,13 +96,23 @@ const carries = (k, id) => k.action?.id === id || k.hold?.a?.id === id || k.queu
 const paidCap = () => M.pools.shots + M.pools.queued + 2;
 // The empowered action's one use, taken on its first confirmed hit from itself or its own shots, crescents, waves,
 // blasts, ticks and dash contacts; Echoes, clones, Rephrase returns, daggers and swords never reach here. At most once.
-function spend(g, a) {
+function spend(g, a, cost = 1) {
   if (a.form !== 'great' || a.spent) return;
   const k = moonbeamState(g); k.paid ||= [];
   a.spent = true; if (k.paid.some(r => r.id === a.id)) return;
   const s = durable(g); if (s.v !== 1) return;
-  const before = Math.floor(clamp(s.uses, 0, M.uses)); s.uses = Math.max(0, before - 1);
+  const before = Math.floor(clamp(s.uses, 0, M.uses)); s.uses = Math.max(0, before - Math.max(0, Math.floor(finite(cost))));
   k.paid = k.paid.filter(r => carries(k, r.id)).slice(-(paidCap() - 1)); k.paid.push({ id: a.id, charged: before > 0 ? 1 : 0 });
+}
+// A charge that never releases costs its use (Tim, 2026-12-11: "it cost 1 to start the charge"). An empowered hold
+// that reached a charge tier and is then overheld past its safe window, or cancelled before release (swap, death, area
+// change, blocked), pays `hold.abandonCost` through the same ledger, so a windup tick that already paid leaves nothing
+// more to pay. A hold still inside its tap window would have released as a tap, and taps stay whiff-free, so it is free.
+// Released charges keep the whiff-free rule. Restores never call this: a reload is not a cancel.
+function abandon(g, h) {
+  const a = h?.a; if (!a || a.form !== 'great' || a.origin !== 'direct') return;
+  if (finite(h.elapsed) - finite(a.times?.grace) < finite(a.times?.light)) return;
+  spend(g, a, M.hold.abandonCost);
 }
 // Whether this action took a use. Snapshots from before the ledger spent on admission: their `spent` means paid.
 function charged(g, a) {
@@ -263,7 +275,7 @@ function release(g, h, now) {
   else { a.mode = 'flourish'; a.age = 0; k.action = a; visual(g, 'auger', now, a, .5, M.contact.auger); queue(g, a, 'auger', M.contact.auger); }
 }
 export function moonbeamPress(g, now = 0, dir = null, actionName = null) {
-  const k = moonbeamState(g); if (k.where !== where(g)) cleanArea(g, k);
+  const k = moonbeamState(g); if (k.where !== where(g)) cleanArea(g, k, true);
   if (!active(g) || durable(g).v !== 1 || k.opaque || !(g.player?.hp > 0) || k.hold || k.releaseLatch || g.moonbeamBlocked?.(now)) return false;
   if (busy(k) || k.buffer) {
     if (k.buffer) return false;
@@ -315,14 +327,14 @@ function tickHold(g, dt, now, input) {
   const raw = input?.aimDrag?.(h.action); if (raw && Math.hypot(raw.x, raw.y) > 14) drag = g.aimDragWorld?.(raw.x, raw.y, 90) || drag;
   if (drag && Number.isFinite(drag.x) && Number.isFinite(drag.y)) h.drag = { x: drag.x, y: drag.y };
   if (h.elapsed + EPS >= h.a.times.grace + h.a.times.full + h.a.times.safe) {
-    g.player.stamina = Math.max(0, finite(g.player.stamina) - M.hold.penalty); k.hold = null; k.releaseLatch = true;
+    g.player.stamina = Math.max(0, finite(g.player.stamina) - M.hold.penalty); abandon(g, h); k.hold = null; k.releaseLatch = true;
     visual(g, 'exhausted', now, h.a, .3); return;
   }
   if (!held) { release(g, h, now); return; }
   h.elapsed += dt;
   const a = h.a, t = h.elapsed - a.times.grace;
   if (t + EPS >= a.times.full + a.times.safe) {
-    g.player.stamina = Math.max(0, finite(g.player.stamina) - M.hold.penalty); k.hold = null; k.releaseLatch = true;
+    g.player.stamina = Math.max(0, finite(g.player.stamina) - M.hold.penalty); abandon(g, h); k.hold = null; k.releaseLatch = true;
     visual(g, 'exhausted', now, a, .3); return;
   }
   if (a.form === 'great' && t >= a.times.medium) {
@@ -413,12 +425,12 @@ function tickShot(g, q, dt, now) {
   if (q.on && q.left <= EPS) finishShot(g, q, now, false);
 }
 export function tickMoonbeam(g, dt, now = 0, input = null) {
-  const k = g.moonbeam; if (!k) return; if (k.where !== where(g)) cleanArea(g, k);
-  if (!(g.player?.hp > 0)) { cleanArea(g, k); return; }
+  const k = g.moonbeam; if (!k) return; if (k.where !== where(g)) cleanArea(g, k, true);
+  if (!(g.player?.hp > 0)) { cleanArea(g, k, true); return; }
   k.aliveAt = now;
   const t = clamp(dt, 0, 1);
   if (!input?.held?.('attack')) k.releaseLatch = false;
-  if (!active(g) || g.moonbeamBlocked?.(now)) { if (k.hold || k.action || k.buffer) { k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; } }
+  if (!active(g) || g.moonbeamBlocked?.(now)) { if (k.hold || k.action || k.buffer) { abandon(g, k.hold); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; } }
   const steps = Math.max(1, Math.min(M.pools.substeps, Math.ceil(t / .04))), step = t / steps;
   for (let i = 0; i < steps; i++) {
     k.ready = Math.max(0, k.ready - step); const admitted = tickBuffer(g, step, now, input);
