@@ -533,3 +533,11 @@ export const CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES = asceticKitF.reduce((n,p)=>n+p.
 // Callow's suit's kit (one bone a piece, as the standard kit).
 export const CLOSE_VIEW_CALLOW_KIT = Object.freeze(callowKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_CALLOW_KIT_TRIANGLES = callowKit.reduce((n,p)=>n+p.vertices.length/3,0);
+// The Likeness (cosmetics.ts 'likeness:armour', Tim 2026-12-11: the porcelain mask and mantle Dorcas fires from a warden's mould in the
+// Calcine): Callow's kit and faceted plate (the same pieces and vertices, so the same triangles and the same head fit), recoloured in
+// white porcelain: the bone pieces glazed white, the red rims a pale grey-white, the stripe down the plate's ridge a thin red seam
+// (the city's joins), the slit and vents dark. The hero shader glazes the body (close-view-hero-gl.ts u_body 5).
+export const CLOSE_VIEW_LIKENESS = Object.freeze({ colors: Object.freeze({ glaze: 0xf3f0ea, rim: 0xd8d2c8, seam: 0x9a1c28, slit: 0x1f1c20, vent: 0x5a5458 }) });
+const LIKENESS_RECOLOR=(()=>{const K=CLOSE_VIEW_CALLOW.colors,L=CLOSE_VIEW_LIKENESS.colors;return new Map([[K.bone,L.glaze],[K.red,L.rim],[K.slit,L.slit],[K.vent,L.vent]]);})();
+export const CLOSE_VIEW_LIKENESS_KIT = Object.freeze(CLOSE_VIEW_CALLOW_KIT.map((p,i)=>{const head=p.node===3,color=head&&p.color===CLOSE_VIEW_CALLOW.colors.red?CLOSE_VIEW_LIKENESS.colors.seam:LIKENESS_RECOLOR.get(p.color)??p.color;return Object.freeze({node:p.node,color,glow:p.glow,vertices:p.vertices});}));
+export const CLOSE_VIEW_LIKENESS_KIT_TRIANGLES = CLOSE_VIEW_LIKENESS_KIT.reduce((n,p)=>n+p.vertices.length/3,0);

@@ -752,3 +752,10 @@ not hold a foot.
 who presses wet-clay copies of the Wayfarer that come apart at a touch (`src/calcine-store.ts`). The warden's mould goes back to
 Dorcas, who fires the Likeness at her hearth (recorded only). The seam is one empty mould in a traveller's shape that nothing has
 ever set in; it is shown, never explained.
+
+**Built so far (phase 2, slice 4):** the outer quests may now be taken in any order, several open at once (Tim, 2026-12-11), and the
+Machine Queen's chain is the game's only traditional quest line (`docs/machine-homeworld-story.md` section 7). Quest 4, the Signal
+Pylons (`src/calcine-pylons.ts`): three lamp-pylons in a yard on the reach, climbed rung by rung to crowns whose lenses still face the
+city; the Linesman comes up onto the tall crown behind the Wayfarer, and with every lens turned the dark shows a cable from that crown
+to Sinter's wall (the roofs, recorded). The Likeness is now worn as a porcelain mask and mantle once Dorcas fires it. Nothing is
+stated: the city's light simply leaves the reach.
