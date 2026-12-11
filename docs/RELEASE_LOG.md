@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1232 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1232 (this merge, #907); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1232 | Claude | claude/crocodiles | Crocodiles: the Loamwake (living land-swimmer) and the Augerjaw (drill-snout VTOL machine croc), lesser world beasts; save.crocs additive; new modules croc-burrow, mire-croc, iron-croc, croc-hooks, croc-render, close-view-beast-croc | In flight. |
+| 1232 | Claude | claude/crocodiles / #907 | Crocodiles: the Loamwake (living land-swimmer) and the Augerjaw (drill-snout VTOL machine croc), lesser world beasts; save.crocs additive; new modules croc-burrow, mire-croc, iron-croc, croc-hooks, croc-render, close-view-beast-croc | In flight. |
 | 1231 | Claude | claude/calcine-pattern-store / #906 | The Calcine's outer quests: the Pattern Store — the Mould-Keeper and the Likeness; a softer Slip Drag | Merged (#906); preview follows. |
 | 1230 | Claude | claude/slip-dune-fix / #905 | Fix: slip dunes read as sand again in Close View | Merged (#905); preview follows. |
 | 1229 | Claude | claude/calcine-slip-pits / #904 | The Calcine's outer quests: the Slip Pits — the Levigator, the four sluices, and the culvert recorded | Merged (#904); preview follows. |
