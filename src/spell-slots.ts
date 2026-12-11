@@ -77,8 +77,9 @@ export const SLOTS = ["a", "b", "c", "d"];
 // The input action each slot's button sends. D keeps the utility button's own action ("utility"; "build" is its older name).
 export const SLOT_ACTIONS = Object.freeze({ a: "spell", b: "spell2", c: "spell3", d: "utility" });
 // Tim, 2026-11-15: "instead of D A B C, switch it over so it's A B C D", then "we can do a b c and d... so they know there's no
-// overlap". The player sees and is told letters in the buttons' on-screen reading order (left to right: the utility place, the
-// two quick buttons, then the diamond's lower left): save key d shows as A, a as B, b as C, c as D. DISPLAY ONLY: the save keys,
+// overlap". The letters were given in the buttons' on-screen order then (left to right: the utility place, the two quick
+// buttons, then the diamond's lower left); since 2026-12-11 Act leads the left row, A and B follow it, and C sits in the
+// cluster where Act was, above D (styles.css): save key d shows as A, a as B, b as C, c as D. DISPLAY ONLY: the save keys,
 // input actions and the Pairing (keys a and b, shown B and C) are unchanged, so nothing migrates. Keys F, G, C and B press them
 // in that order (input.ts).
 export const SLOT_ORDER = Object.freeze(["d", "a", "b", "c"]);

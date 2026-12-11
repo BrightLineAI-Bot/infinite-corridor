@@ -220,7 +220,8 @@ test('5. the action cluster: Jump and Dodge largest, compact, and no tap targets
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8'), block = css.slice(css.indexOf('/* HUD 2026-11-13'));
   const n = (k: string, prop: string) => { const m = block.match(new RegExp(`\\.action-diamond button\\.core\\.${k} \\{[^}]*?${prop}: calc\\(var\\(--button\\) \\* ([\\d.]+)\\)`)); assert.ok(m, `${k} ${prop}`); return Number(m![1]); };
   const b: Record<string, { x: number; y: number; r: number }> = {};
-  for (const k of ['tool', 'act', 'jump', 'dodge', 'attack']) { const w = n(k, 'width'); assert.equal(n(k, 'height'), w, `${k} is round`); b[k] = { x: n(k, 'left') + w / 2, y: n(k, 'top') + w / 2, r: w / 2 }; }
+  // 2026-12-11 (Tim): Act moved to the left row; slot C's circle (core.spell-b) holds its old place in the cross
+  for (const k of ['tool', 'spell-b', 'jump', 'dodge', 'attack']) { const w = n(k, 'width'); assert.equal(n(k, 'height'), w, `${k} is round`); b[k] = { x: n(k, 'left') + w / 2, y: n(k, 'top') + w / 2, r: w / 2 }; }
   const sizes = Object.entries(b).sort((p, q) => q[1].r - p[1].r).map(([k]) => k); assert.deepEqual(sizes.slice(0, 2).sort(), ['dodge', 'jump'], 'Jump and Dodge are the two largest');
   for (const k in b) { const c = b[k]; assert.ok(c.x - c.r >= 0 && c.y - c.r >= 0 && c.x + c.r <= 3.56 + 1e-9 && c.y + c.r <= 3.24 + 1e-9, `${k} inside the cluster`); }
   const keys = Object.keys(b); for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) { const p = b[keys[i]], q = b[keys[j]];
