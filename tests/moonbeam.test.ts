@@ -57,7 +57,7 @@ test('full-charge auger travels slowly across its unchanged bounded range', () =
 test('full awakened gauge transforms once without an attack-use charge', () => {
   const g = arena({ awake: true, gauge: 100 }); hold(g, full + .05);
   assert.equal(g.save.moonbeam.gauge, 0); assert.equal(g.save.moonbeam.uses, 10); assert.equal(g.moonbeam.hold, null);
-  run(g, 3, true); assert.equal(g.save.moonbeam.uses, 10); release(g); moonbeamPress(g); assert.equal(g.save.moonbeam.uses, 9);
+  run(g, 3, true); assert.equal(g.save.moonbeam.uses, 10); release(g); foe(g); moonbeamPress(g); run(g, M.contact.great + .01); assert.equal(g.save.moonbeam.uses, 9);
 });
 test('finite stance and empowered full window impose exactly one stamina penalty', () => {
   for (const uses of [0, 4]) { const g = arena({ uses }); hold(g, full + M.hold.safe + .1);
@@ -77,8 +77,8 @@ test('pulls skip anchored enemies and walls; movement stops at legal endpoint', 
   const d = arena({ uses: 3 }); d.wall = 2; hold(d, .9); release(d); run(d, 1); assert.ok(d.player.x + .5 < 2); assert.ok(d.moonbeam.flashes.some(q => q.kind === 'burst'));
 });
 test('last empowered use snapshots its form through delayed wave and wall explosion', () => {
-  const g = arena({ uses: 1 }); g.wall = 3; foe(g, 1); moonbeamPress(g); assert.equal(g.save.moonbeam.uses, 0);
-  g.save.equipment.primary = { id: 'other' }; run(g, .65); assert.ok(g.hits.some(q => q.phase === 'tap'));
+  const g = arena({ uses: 1 }); g.wall = 3; foe(g, 1); moonbeamPress(g); assert.equal(g.save.moonbeam.uses, 1, 'nothing is spent before contact');
+  g.save.equipment.primary = { id: 'other' }; run(g, .65); assert.ok(g.hits.some(q => q.phase === 'tap')); assert.equal(g.save.moonbeam.uses, 0, 'the landed swing spent the last use');
   assert.ok(g.moonbeam.flashes.some(q => q.kind === 'burst')); assert.equal(g.visuals[0].form, 'great');
 });
 test('pierced bodies do not trigger wall explosions; range expiry does not explode', () => {
@@ -86,10 +86,10 @@ test('pierced bodies do not trigger wall explosions; range expiry does not explo
   assert.ok(!g.moonbeam.flashes.some(q => q.kind === 'burst')); run(g, 2); assert.ok(!g.moonbeam.flashes.some(q => q.kind === 'burst'));
 });
 test('empowered light crossed shots; full spin to dash consumes a single use', () => {
-  const light = arena({ uses: 4 }); hold(light, .45); release(light); run(light, .2); assert.equal(light.save.moonbeam.uses, 3);
+  const light = arena({ uses: 4 }); hold(light, .45); release(light); run(light, .2); assert.equal(light.save.moonbeam.uses, 4, 'a whiffed light spends nothing');
   assert.equal(light.moonbeam.shots.filter(q => q.on && q.kind === 'cross').length, 2);
   const fullg = arena({ uses: 4 }); foe(fullg, 1); hold(fullg, full + .1); release(fullg); run(fullg, 1.5);
-  assert.equal(fullg.save.moonbeam.uses, 4); assert.ok(fullg.player.x > 4); assert.ok(fullg.hits.some(q => q.phase.startsWith('spin'))); assert.ok(fullg.hits.some(q => q.phase === 'dash'));
+  assert.equal(fullg.save.moonbeam.uses, 5); assert.ok(fullg.player.x > 4); assert.ok(fullg.hits.some(q => q.phase.startsWith('spin'))); assert.ok(fullg.hits.some(q => q.phase === 'dash'));
 });
 test('Gathered Breath shortens both windows, boosts only rapier final attacks', () => {
   const a = arena({ scale: 1 }), b = arena({ scale: .7 }); foe(a, 3); foe(b, 3);
@@ -120,8 +120,8 @@ test('exact snapshots preserve delayed contact and mid-dash resources', () => {
   const g = arena({ uses: 1 }); foe(g); moonbeamPress(g); run(g, .05); const raw = savedMoonbeamRuntime(g);
   const r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); r.enemies = structuredClone(g.enemies); restoreMoonbeamRuntime(r, raw);
   run(g, .5); run(r, .5); assert.deepEqual(r.hits, g.hits); assert.deepEqual(r.save.moonbeam, g.save.moonbeam);
-  const d = arena({ uses: 3 }); hold(d, .9); release(d); run(d, .1); const resume = arena(); resume.save = structuredClone(d.save); resume.player = structuredClone(d.player); restoreMoonbeamRuntime(resume, savedMoonbeamRuntime(d));
-  run(d, .7); run(resume, .7); assert.equal(resume.player.x, d.player.x); assert.equal(resume.save.moonbeam.uses, 2);
+  const d = arena({ uses: 3 }); foe(d, 3); hold(d, .9); release(d); run(d, .1); assert.equal(d.save.moonbeam.uses, 3); const resume = arena(); resume.save = structuredClone(d.save); resume.player = structuredClone(d.player); resume.enemies = structuredClone(d.enemies); restoreMoonbeamRuntime(resume, savedMoonbeamRuntime(d));
+  run(d, .7); run(resume, .7); assert.equal(resume.player.x, d.player.x); assert.equal(resume.save.moonbeam.uses, 2); assert.equal(d.save.moonbeam.uses, 2);
 });
 test('swap/clear retains durable resources and cancels uncommitted holds', () => {
   const g = arena({ uses: 4, gauge: 35 }); hold(g, .3); g.save.equipment.primary = { id: 'other' }; run(g, .1, true);
@@ -234,7 +234,7 @@ test('one next-charge intent buffers through flurry/recovery without cancelling 
   run(g, 3, true); assert.equal(g.visuals.filter(q => q.move === 'flurry').length, accepted); assert.equal(g.player.dodgeUntil, undefined);
 });
 test('early-released buffered tap executes once after medium dash and uses post-admission form/power', () => {
-  const g = arena({ uses: 1 }); hold(g, .9); release(g); assert.equal(g.save.moonbeam.uses, 0);
+  const g = arena({ uses: 1 }); foe(g, 1.5); hold(g, .9); release(g); assert.equal(g.save.moonbeam.uses, 1, 'the dash spends when it lands');
   assert.equal(moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'), true); run(g, .05, true); release(g);
   g.moonbeamPower = () => 230; run(g, .7);
   const tap = g.visuals.find(v => v.move === 'tap-1'); assert.ok(tap); assert.equal(tap.form, 'rapier');
@@ -243,7 +243,7 @@ test('early-released buffered tap executes once after medium dash and uses post-
   assert.equal(g.visuals.filter(v => v.move === 'tap-1').length, 1); run(g, 2, true); assert.equal(g.visuals.filter(v => v.move === 'tap-1').length, 1);
 });
 test('buffered full charge earns its finite window only after lawful admission', () => {
-  const g = arena({ uses: 1, scale: .2 }); moonbeamPress(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack');
+  const g = arena({ uses: 1, scale: .2 }); foe(g); moonbeamPress(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack');
   run(g, .55, true); assert.ok(g.moonbeam.buffer); assert.equal(g.player.stamina, 100); assert.equal(moonbeamHud(g).charge, 1);
   run(g, .07, true); assert.equal(g.moonbeam.buffer, null); assert.ok(moonbeamCounterOpen(g)); assert.equal(g.player.stamina, 100);
   run(g, .1, true); assert.equal(g.player.stamina, 100); run(g, .15, true); assert.equal(g.player.stamina, 70);
@@ -251,6 +251,7 @@ test('buffered full charge earns its finite window only after lawful admission',
 test('buffer roundtrip preserves early release without manufacturing a held button or extra use', () => {
   const g = arena({ uses: 3 }); hold(g, .9); release(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .15, true);
   const r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, savedMoonbeamRuntime(g));
+  foe(r, 6.5); // past the dash's endpoint blast, inside the buffered swing's reach
   assert.equal(r.moonbeam.buffer.released, true); const before = r.save.moonbeam.uses; run(r, 1, false);
   assert.equal(r.save.moonbeam.uses, before - 1); assert.equal(r.moonbeam.buffer, null); assert.equal(r.moonbeam.hold, null);
   const count = r.visuals.filter(v => v.move === 'tap-1').length; assert.equal(count, 1); run(r, 2, true); assert.equal(r.visuals.filter(v => v.move === 'tap-1').length, count);
@@ -295,7 +296,7 @@ test('live medium hold returning to neutral still falls back to captured targeti
   assert.ok(g.player.x > 2); assert.equal(g.player.y, 0);
 });
 test('swapping cancels buffered intent without spending its future empowered use', () => {
-  const g = arena({ uses: 3 }); moonbeamPress(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .1, true);
+  const g = arena({ uses: 3 }); foe(g); moonbeamPress(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .1, true);
   g.save.equipment.primary = { id: 'other' }; run(g, .1, true); assert.equal(g.moonbeam.buffer, null); assert.equal(g.save.moonbeam.uses, 2);
 });
 test('current movement stick controls any-direction light step and medium dash ahead of targeting', () => {
@@ -324,8 +325,8 @@ test('light evade grants only a brief step window with a vulnerable gap across b
   const wall = arena(); wall.moonbeamMove = () => false; hold(wall, .45); release(wall); run(wall, .4); assert.equal(wall.player.invulnerableUntil, undefined);
 });
 test('empowered light keeps two crossed beams then evades in current stick direction, including its last use', () => {
-  const g = arena({ uses: 1 }); let direction = { x: 1, y: 0 }; g.moonbeamMoveAim = () => direction;
-  hold(g, .45); release(g); assert.equal(g.save.moonbeam.uses, 0); run(g, M.contact.crossed + M.great.crossGap + .01);
+  const g = arena({ uses: 1 }); foe(g, .8); let direction = { x: 1, y: 0 }; g.moonbeamMoveAim = () => direction;
+  hold(g, .45); release(g); assert.equal(g.save.moonbeam.uses, 1, 'nothing spent before a beam lands'); run(g, M.contact.crossed + M.great.crossGap + .01); assert.equal(g.save.moonbeam.uses, 0);
   assert.equal(g.player.x, 0); assert.equal(g.player.y, 0); assert.equal(g.player.invulnerableUntil, undefined);
   assert.equal(g.moonbeam.shots.filter(q => q.on && q.kind === 'cross').length, 2); assert.ok(!g.moonbeam.queue.some(q => q.on && q.what === 'flurry'));
   direction = { x: 0, y: -1 }; run(g, .02); assert.ok(g.player.y < -1); assert.equal(g.player.x, 0);
@@ -357,49 +358,50 @@ test('empowered light energy planes cross at right angles along one aim, overhea
   assert.ok(vertical && horizontal); assert.equal(vertical.dx, horizontal.dx); assert.equal(vertical.dy, horizontal.dy);
   assert.equal(vertical.dx, 1); assert.equal(vertical.dy, 0); assert.ok(vertical.x > horizontal.x);
   assert.equal(horizontal.age, 0); assert.ok(horizontal.wait > 0); assert.equal(vertical.width, M.great.crossVerticalWidth); assert.equal(horizontal.width, M.great.crossHorizontalWidth);
-  run(g, M.great.crossGap + .02); assert.ok(horizontal.age > 0); assert.ok(horizontal.x > .5); assert.equal(g.save.moonbeam.uses, 1);
+  run(g, M.great.crossGap + .02); assert.ok(horizontal.age > 0); assert.ok(horizontal.x > .5); assert.equal(g.save.moonbeam.uses, 2, 'a whiffed light spends nothing');
   assert.equal(vertical.returnEcho, true); assert.equal(horizontal.returnEcho, true);
   const r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, savedMoonbeamRuntime(g));
   assert.equal(r.moonbeam.shots.find(q => q.on && q.plane === 'horizontal').width, M.great.crossHorizontalWidth);
 });
-test('completed empowered full attack refunds its one use once, net-neutral up to ten independent of victims or extras', () => {
+test('completed landed empowered full attack refunds two uses once, net +1 up to ten independent of victim count or extras; a whiff nets 0', () => {
   for (const starting of [1, 5, 10]) for (const targets of [0, 3]) {
     const g = arena({ uses: starting, rephrase: true }); for (let i = 0; i < targets; i++) foe(g, 1.5 + i * .1);
     g.moonbeamEchoPlan = () => ({ copies: [{ delay: .05, share: .5 }] });
-    hold(g, full + .01); release(g); assert.equal(g.save.moonbeam.uses, starting - 1); run(g, 1.3);
-    const expected = Math.min(M.uses, starting - 1 + M.great.fullRefund); assert.equal(expected, starting); assert.equal(g.save.moonbeam.uses, expected); assert.equal(g.moonbeam.action, null);
+    hold(g, full + .01); release(g); assert.equal(g.save.moonbeam.uses, targets ? starting - 1 : starting, 'paid on its first windup hit; a whiff pays nothing'); run(g, 1.3);
+    const expected = targets ? Math.min(M.uses, starting - 1 + M.great.fullRefund) : starting; if (targets) assert.equal(expected, Math.min(M.uses, starting + 1));
+    assert.equal(g.save.moonbeam.uses, expected); assert.equal(g.moonbeam.action, null);
     run(g, 3); assert.equal(g.save.moonbeam.uses, expected, 'copies and returns cannot refund again');
   }
 });
 test('cancelled full attacks, missed overhold windows and medium attacks receive no refund', () => {
   for (const cancel of ['swap', 'death', 'clear', 'blocked']) {
-    const g = arena({ uses: 3 }); hold(g, full + .01); release(g); run(g, .3);
+    const g = arena({ uses: 3 }); foe(g, 1.5); hold(g, full + .01); release(g); run(g, .3);
     if (cancel === 'swap') g.save.equipment.primary = { id: 'other' };
     else if (cancel === 'death') g.player.hp = 0;
     else if (cancel === 'clear') clearMoonbeam(g);
     else g.moonbeamBlocked = () => true;
     run(g, 2); assert.equal(g.save.moonbeam.uses, 2, cancel);
   }
-  const held = arena({ uses: 3 }); hold(held, full + M.hold.safe + .01); run(held, 2); assert.equal(held.save.moonbeam.uses, 2);
-  const medium = arena({ uses: 3 }); hold(medium, .9); release(medium); run(medium, 2); assert.equal(medium.save.moonbeam.uses, 2);
+  const held = arena({ uses: 3 }); foe(held, 1.5); hold(held, full + M.hold.safe + .01); run(held, 2); assert.equal(held.save.moonbeam.uses, 2);
+  const medium = arena({ uses: 3 }); foe(medium, 1.5); hold(medium, .9); release(medium); run(medium, 2); assert.equal(medium.save.moonbeam.uses, 2);
 });
 test('full completion refund survives a reload immediately before the endpoint and a paid receipt never replays', () => {
-  const g = arena({ uses: 1 }); hold(g, full + .01); release(g); run(g, M.great.spin + .3);
+  const g = arena({ uses: 1 }); foe(g, 1.5); hold(g, full + .01); release(g); run(g, M.great.spin + .3);
   assert.equal(g.moonbeam.action.mode, 'dash'); assert.equal(g.save.moonbeam.uses, 0);
   const raw = savedMoonbeamRuntime(g), r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, raw);
-  run(g, .2); run(r, .2); assert.equal(g.save.moonbeam.uses, 1); assert.equal(r.save.moonbeam.uses, 1); assert.equal(g.player.x, r.player.x);
-  const settled = savedMoonbeamRuntime(r), again = arena(); again.save = structuredClone(r.save); again.player = structuredClone(r.player); restoreMoonbeamRuntime(again, settled); run(again, 2); assert.equal(again.save.moonbeam.uses, 1);
-  raw.action.fullRefundPaid = true; const paid = arena(); paid.save = structuredClone(r.save); paid.player = structuredClone(r.player); restoreMoonbeamRuntime(paid, raw); run(paid, .2); assert.equal(paid.save.moonbeam.uses, 1);
+  run(g, .2); run(r, .2); assert.equal(g.save.moonbeam.uses, 2); assert.equal(r.save.moonbeam.uses, 2); assert.equal(g.player.x, r.player.x);
+  const settled = savedMoonbeamRuntime(r), again = arena(); again.save = structuredClone(r.save); again.player = structuredClone(r.player); restoreMoonbeamRuntime(again, settled); run(again, 2); assert.equal(again.save.moonbeam.uses, 2);
+  raw.action.fullRefundPaid = true; const paid = arena(); paid.save = structuredClone(r.save); paid.player = structuredClone(r.player); restoreMoonbeamRuntime(paid, raw); run(paid, .2); assert.equal(paid.save.moonbeam.uses, 2);
 });
 test('a next charge buffered behind the final empowered full attack sees the refunded empowered form', () => {
-  const g = arena({ uses: 1 }); hold(g, full + .01); release(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack');
-  run(g, 1.03, true); assert.equal(g.moonbeam.action, null); assert.equal(g.save.moonbeam.uses, 1);
+  const g = arena({ uses: 1 }); foe(g, 1.5); hold(g, full + .01); release(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack');
+  run(g, 1.03, true); assert.equal(g.moonbeam.action, null); assert.equal(g.save.moonbeam.uses, 2);
   run(g, .01, true); assert.ok(g.moonbeam.hold); assert.equal(g.moonbeam.hold.a.form, 'great');
 });
 test('real Game full-action dispatch and snapshot receipt refund the last use only at completion', async () => {
   const { arena: realArena, frame: realFrame, run: realRun } = await import('./gourd-helpers.ts');
   const { moonbeamItem } = await import('../src/moonbeam-find.ts');
-  const { g, s, clock } = realArena({ foes: 0 });
+  const { g, s, clock } = realArena({ foes: 1 }); // landed: a whiffed full charge spends nothing and earns no receipt
   s.equipment.primary = { ...moonbeamItem(s), awakened: { resonance: 'wildfire', version: 1 } }; s.moonbeam.uses = 1;
   realFrame(g, clock, 'attack', 'attack'); realRun(g, clock, 1500, 'attack'); realFrame(g, clock);
   assert.equal(s.moonbeam.uses, 0); assert.equal(g.moonbeam.action.mode, 'spin');
@@ -407,6 +409,6 @@ test('real Game full-action dispatch and snapshot receipt refund the last use on
   const snapshot = g.exportSnapshot(clock.t); assert.equal(snapshot.session.playerRuntime.moonbeam.action.fullRefundEligible, true);
   assert.equal(snapshot.session.playerRuntime.moonbeam.action.fullRefundPaid, false);
   restoreMoonbeamRuntime(g, snapshot.session.playerRuntime.moonbeam); realRun(g, clock, 400);
-  assert.equal(s.moonbeam.uses, 1); assert.equal(g.moonbeam.action, null);
-  const done = g.exportSnapshot(clock.t); restoreMoonbeamRuntime(g, done.session.playerRuntime.moonbeam); realRun(g, clock, 1200); assert.equal(s.moonbeam.uses, 1);
+  assert.equal(s.moonbeam.uses, 2); assert.equal(g.moonbeam.action, null);
+  const done = g.exportSnapshot(clock.t); restoreMoonbeamRuntime(g, done.session.playerRuntime.moonbeam); realRun(g, clock, 1200); assert.equal(s.moonbeam.uses, 2);
 });

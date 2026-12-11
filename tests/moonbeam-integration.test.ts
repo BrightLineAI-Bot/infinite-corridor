@@ -36,9 +36,10 @@ test('real input fully charges into ten uses, and tenth delayed cut stays empowe
   assert.equal(s.moonbeam.uses, 10); assert.equal(s.moonbeam.gauge, 0);
   s.moonbeam.uses = 1; run(g, clock, 800);
   g.primaryAttack(clock.t, { x: 1, y: 0 });
-  assert.equal(s.moonbeam.uses, 0);
+  assert.equal(s.moonbeam.uses, 1, 'nothing is spent before contact');
   assert.equal(g.player.attackVisual.moonbeamForm, 'empowered');
   run(g, clock, 250);
+  assert.equal(s.moonbeam.uses, 0, 'the landed tenth cut spent the last use');
   assert.ok(g.moonbeam.shots.some((q) => q.on && q.a.form === 'great'));
 });
 
