@@ -210,7 +210,7 @@ test("migration is additive at schema 14: an old journey keeps unknown fields an
 });
 
 test("the Proving Ground lab tries it on scratch ground, with no production storage", () => {
-  const ids = scenariosForLab("test-tile").map((q) => q.id); assert.deepEqual(ids, ["standard", "relic-hunter", "relic-hunter-max", "relic-hunter-dungeon"]);
+  const ids = scenariosForLab("test-tile").map((q) => q.id).filter((id) => !id.startsWith("crown-")); assert.deepEqual(ids, ["standard", "relic-hunter", "relic-hunter-max", "relic-hunter-dungeon"]); // the Crown's creatures share the tile (tests/crown-creatures.test.ts)
   assert.equal(LABORATORIES.length, 25, "a lab entry under the Standard Test Tile, not a new laboratory");
   for (const id of ids.slice(1)) {
     const f: any = createLabFixture({ lab: "test-tile", scenario: id, now: 1000 }); assert.equal(f.production, true); assert.ok(f.relicHunter.laid.length >= 2);
