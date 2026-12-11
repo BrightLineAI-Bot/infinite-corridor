@@ -625,6 +625,12 @@ she sits beside Amos on an upturned saggar; sitting with her ends the chain ("Sh
 heat stayed in."), and the Reciter's Tome keeps the chain's Journal entries as a book, *The White Mitre*. The Unfinished's lift is also
 a rest, as Dorcas's hearth is. Sinter after her fall: no patrols, posts, kestrels or bells; the Gallery's masks lie fallen; and in the
 Saggar child's Glaze Market section the Saggars' folk light a Wayglass, which lights as any Wayglass and can be made home
-(`hometowns.ts` havens: home without a hamlet, nothing about the ground changes). Not built (noted for a later slice): the Turned King
-and his service shaft, the Queen's Lens as a key item, the boon of three, her Echo guaranteed, the scenes *The Crown* and *Walking
+(`hometowns.ts` havens: home without a hamlet, nothing about the ground changes). After phase 4b (Tim, 2026-12-11): the Crown's own Queen hits
+a fifth less hard (`CROWN.queen.damage`; the roaming Queen untouched). After her fall the empty throne holds three of her borrowed
+things (a warm firebrick, a kiln-hand's apron, a fire rake: `CROWN.boons`, each a Listener boon's worth, in `crown-finale.ts` rather
+than `CALCINE.boons`); one is taken, once, and the other two go to dust. The dark Lens is taken off its plinth, once: the Queen's
+Lens, a key item in the pack's supplies. There is no day-night clock, so it is held up under open sky (above ground, or at the
+Crown), where it turns to one bearing by the seed (`CROWN.lens.key`, "watcher:eye:v1:bearing") and keeps it; under a roof it
+shows only your own eye. The Watcher's arc, when built, lays the eye on that bearing. Not built (noted for a later slice): the
+Turned King and his service shaft (Tim: stays unbuilt), her Echo guaranteed, the scenes *The Crown* and *Walking
 Out*, and the hushed lines about "the one who put out the Mitre".
