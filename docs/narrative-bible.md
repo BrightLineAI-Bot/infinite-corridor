@@ -782,3 +782,12 @@ ledger. The Kiln Door knows the seal. Over the heat lanes the bridge goes up to 
 seeing. Kestrels of white porcelain keep the roofs. The Likeness cracks at the first blow and closes again after a while. Dorcas,
 told about the blank face, says only that there is still something to have back. Nothing is explained: the firing book is only kept
 in the Mitre, and the Mitre has no stair on the outside.
+
+**Built so far (phase 4a):** the White Mitre and its generals (`src/mitre.ts`, `src/mitre-generals.ts`, `src/mitre-run.ts`). The seal
+goes into a hollow the shape of a seal, and a red join opens in the white wall. Inside it is warm, like a kiln banked overnight. The
+Glazier fires the court's kilns and asks the Wayfarer to hold still: it only crazes if you move. In the Hall of Likenesses every
+figure on every plinth is looking at the same place; five of them step down with one face and one voice ("We were one man. We keep
+better as five."), and one figure in a muted green cloak has no face and a blank label. Out of the window, on a bridge hung between
+spires, the Ligature keeps a loose leaf of the firing book pinned by the wind: "Fired today: four. Kept: four. The stool is too low
+for me now." Dorcas knows the hand by its fours. At the top of the stair a round door is warm to the touch and someone above it is
+humming. Nothing is explained: who stood on the blank plinth, and whose stool it was, are left where they lie.

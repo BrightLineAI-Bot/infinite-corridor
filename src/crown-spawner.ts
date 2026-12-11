@@ -8,7 +8,7 @@
 // State (saved with the creature, so a reload resumes it exactly; it is plain numbers): e.crownSpawn = { v, phase, t (seconds left in
 // the phase), next (seconds to the next child while active), made (children made: their ids and kinds hash from it) }. Optional fields the
 // placer sets: e.crownGroup (spawners sharing a group take turns: one up at a time), e.crownFace { x, y } (a gate's front: its children
-// step out that way), e.crownFirst (seconds before its first rise, to stagger a group).
+// step out that way), e.crownFirst (seconds before its first rise, to stagger a group), e.crownCap (fewer children alive than its row's cap).
 //
 // Every child gets the region's scaling (w.regionScale, game.ts scaleToRegion: the one helper), is a summon (no reward: the game's
 // spawnMinion) and remembers its maker (e.crownSpawnOf). Every choice is hashed from stable ids; nothing is allocated per frame.
@@ -71,7 +71,8 @@ export function crownSpawnSpot(e, w, n) {
 // One child: made by the game (a summon), scaled to the region, marked as the spewer's; a gate's change into her thralls as they come.
 export function crownSpawnChild(e, w, q) {
   const R = rowOf(e); if (!w.spawnMinion) return null;
-  if (crownChildren(w, e) >= R.cap || crownAllChildren(w) >= CROWN_SPAWNER.actorCap || liveActors(w) >= CROWN_SPAWNER.worldCap) return null;
+  const cap = Number.isInteger(e.crownCap) && e.crownCap >= 0 ? Math.min(R.cap, e.crownCap) : R.cap; // a placer may hold one spewer to fewer (the Kiln Court's: mitre-run.ts)
+  if (crownChildren(w, e) >= cap || crownAllChildren(w) >= CROWN_SPAWNER.actorCap || liveActors(w) >= CROWN_SPAWNER.worldCap) return null;
   const spot = crownSpawnSpot(e, w, q.made); if (!spot) return null;
   const [kind, cls] = R.children[q.made % R.children.length], c = w.spawnMinion(e, kind, spot.x, spot.y, q.made); q.made++;
   if (!c) return null;

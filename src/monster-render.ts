@@ -2,7 +2,8 @@
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
 import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.ts"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.ts"; // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.ts";
+import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.ts"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
 import { SEED_REALM_BODIES } from "./seed-realm-render.ts"; // seed realms
 import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.ts"; // adventure creatures
 import { DUELIST_BODIES } from "./duelist-render.ts"; // the Gaunt (duelists.ts)
@@ -547,6 +548,7 @@ const BODY = {
   titheWagon(ctx, q) { drawTitheWagon(ctx, q); }, // the Calcine's Tithe-Wagon (calcine-render.ts)
   levigator(ctx, q) { drawLevigator(ctx, q); }, // the Slip Pits' Levigator (calcine-render.ts)
   mouldKeeper(ctx, q) { drawMouldKeeper(ctx, q); },
+  glazier(ctx, q) { drawGlazier(ctx, q); }, concord(ctx, q) { drawConcord(ctx, q); }, ligature(ctx, q) { drawLigature(ctx, q); }, ligatureAnchor(ctx, q) { drawLigatureAnchor(ctx, q); }, // the White Mitre (mitre-render.ts)
   breaker(ctx, q) { drawBreaker(ctx, q); }, hookwing(ctx, q) { drawHookwing(ctx, q); }, distributor(ctx, q) { drawDistributor(ctx, q); }, wallGate(ctx, q) { drawWallGate(ctx, q); }, // the Crown (crown-render.ts) // the Pattern Store's Mould-Keeper (calcine-render.ts)
   clayCopy(ctx, q) { drawClayCopy(ctx, q); }, // and its copies
   linesman(ctx, q) { drawLinesman(ctx, q); }, // the Signal Pylons' Linesman (calcine-render.ts)

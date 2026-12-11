@@ -29,6 +29,8 @@ import { THE_SECONDS, SECONDS_STEPS, SECONDS_ITEM_IDS, SECONDS_LAYOUT } from "./
 import { TOLLHOUSE, TOLL_STEPS, TOLLHOUSE_LAYOUT } from "./calcine-tollhouse.ts";
 import { SINTER, chooseSinterEntry, sinterDistrict, walkableDistrict, sinterPin, kilnDoor, bridgeSection, kilnWalkable } from "./sinter.ts";
 import { SINTER_HEART } from "./sinter-heart.ts";
+import { ensureMitre, mitreTarget, mitreLeadLine } from "./mitre.ts"; // the White Mitre (phase 4a)
+import { isMitreSection } from "./sinter.ts";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -197,6 +199,7 @@ export function ensureCalcine(save) {
   // when unseen), `child`, `face`, `assayer` ("waiting" | "down"), `weights` (on each pan), `seal`, `kiln` (the Kiln Door's landing
   // inside, once found), `bridge` (the Mitre's foot reached).
   ensureSinter(c, save.seed, save);
+  ensureMitre(c); // phase 4a: the White Mitre, once the bridge's top is reached (mitre.ts: `mitre`)
   return c;
 }
 export const sinterOpen = (c) => !!c?.begun && !!(c.ways?.gate || c.ways?.culvert || c.ways?.roofs);
@@ -297,7 +300,7 @@ export function advanceTithe(save, step) {
 }
 export const titheStep = (save) => (save?.calcine?.begun && save.calcine.quests?.tithe?.step) || null;
 // What the compass and the Journal key on (main.ts): every step and pinned spot of the chain's open quests.
-export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${c.sinter?.entered}:${c.sinter?.child}${c.sinter?.face}${c.sinter?.assayer}${c.sinter?.seal}${c.sinter?.bridge}:${["gate", "culvert", "roofs"].map((w) => c.sinter?.entries?.[w]?.out?.x ?? (c.sinter?.entries?.[w] ? "+" : "")).join(",")}:${save?.guidance?.follow?.id || ""}` : ""; };
+export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${c.sinter?.entered}:${c.sinter?.child}${c.sinter?.face}${c.sinter?.assayer}${c.sinter?.seal}${c.sinter?.bridge}:${["gate", "culvert", "roofs"].map((w) => c.sinter?.entries?.[w]?.out?.x ?? (c.sinter?.entries?.[w] ? "+" : "")).join(",")}:${save?.guidance?.follow?.id || ""}${c.mitre?.entered ? `:mitre:${c.mitre.floor}:${["glazier", "concord", "ligature"].map((k) => c.mitre.generals?.[k] ? 1 : 0).join("")}${c.mitre.leaf ? 1 : 0}${c.mitre.stair ? 1 : 0}` : ""}` : ""; };
 
 // ---------------------------------------------------------------- Quest 2, the Slip Pits: where, and its state (pure on the save)
 // The quarry's section: on the outer ring `SLIP_PITS.site.min`..`max` from the centre (within the chain's `keep`), clear of the Seam
@@ -494,6 +497,7 @@ export function sinterTarget(save, here = null) {
   const c = save?.calcine, s = c?.sinter; if (!sinterOpen(c) || !s) return null; const N = SINTER.names, H = SINTER_HEART.names, seed = save.seed;
   const d = here ? sinterDistrict(seed, c.bearing, here.rx, here.ry, c.saggars) : null, inKiln = here && kilnWalkable(seed, c.bearing, here.rx, here.ry, c.saggars) && s.seal;
   const sec = (p, name, spotHere) => at(p, name, p && here && isSection(p, here.rx, here.ry) ? spotHere : null);
+  if (here && c.mitre?.entered && isMitreSection(seed, here.rx, here.ry)) return mitreTarget(save); // phase 4a: inside the White Mitre, the floor's next thing (mitre.ts)
   if (inKiln || (walkableDistrict(d) && s.seal)) {
     if (inKiln) { const B = bridgeSection(seed, c.bearing); return sec(B, H.foot, { x: 16, y: 16 }); }
     const D = kilnDoor(seed, c.bearing, c.saggars); return D ? sec(D.inner, H.door, null) : null;
@@ -510,11 +514,11 @@ export function sinterTarget(save, here = null) {
 }
 function sinterLead(save, here) {
   const c = save.calcine, s = c.sinter, N = SINTER.names, ways = Object.keys(SINTER.ways).filter((w) => s.entries?.[w]).map((w) => ({ gate: "the Kiln Pass", culvert: "the culvert", roofs: "the line from the tall pylon" })[w]);
-  const detail = !s.entered ? `A way into Sinter: ${ways.join(", ")}. Amos worked the kilns in the old quarter, where the houses are.`
+  const detail = mitreLeadLine(save) || (!s.entered ? `A way into Sinter: ${ways.join(", ")}. Amos worked the kilns in the old quarter, where the houses are.`
     : s.bridge ? "You stood at the White Mitre's foot, over the Great Kiln. It has no stair on the outside; the firing book is kept somewhere inside."
     : s.seal ? "The Mitre Seal opens the Kiln Door. Cross the Great Kiln by its bridge to the Mitre's foot; mind the heat lanes and the sentinels."
     : s.face ? "Amos's face in the Gallery is blank and warm: he is not finished, and the firing book is kept in the Mitre. Take the Mitre Seal from the Assayer, in the Assay."
-    : `Inside Sinter, keep to the roofs and out of the lamps. Find the Gallery of Kept Faces in the Kept Streets, the old quarter where the houses are${s.child ? "" : "; a Saggar child hiding in the Glaze Market knows the way"}. Being seen only rings the bells.`;
+    : `Inside Sinter, keep to the roofs and out of the lamps. Find the Gallery of Kept Faces in the Kept Streets, the old quarter where the houses are${s.child ? "" : "; a Saggar child hiding in the Glaze Market knows the way"}. Being seen only rings the bells.`); // phase 4a: inside the White Mitre, its own line (mitre.ts)
   return { title: N.city, detail, at: sinterTarget(save, here), follow: { kind: "quest", id: CALCINE_FOLLOW("sinter"), name: N.city } };
 }
 // One open outer quest's Lead: { title, detail, at, follow }.
