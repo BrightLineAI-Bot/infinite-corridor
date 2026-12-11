@@ -767,3 +767,9 @@ recorded). The Tollhouse (`src/calcine-tollhouse.ts`): a gatehouse astride the K
 fires on both towers, and a gate pass (the gate, recorded). With every outer quest done Dorcas wipes the clay off her hands a finger
 at a time and sends the Wayfarer toward Amos, in the old quarter where the houses are. Nothing is explained: what the vault keeps is
 only named by what it looks like.
+
+**Built so far (phase 3a):** Sinter opens to whichever way the Wayfarer holds: the Kiln Pass, the culvert grey with spent slip, or
+the line down from the tall pylon onto a silver roof (`src/sinter.ts`, `src/sinter-run.ts`). White streets, silver roofs, red down
+the middle of every highway; lamplighters walk their beats round the blocks and never look up. Being seen only rings the bells. The
+Blank Row's faceless figures in muted green do not move; one has, since you last looked. If no bell ever rang for you, Wick says
+so. Nothing is explained, and the Kept Streets wait for the next slice.

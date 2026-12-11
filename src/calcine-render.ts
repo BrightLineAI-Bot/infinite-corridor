@@ -200,6 +200,9 @@ export function drawCalcineObject(c, o, s, now, quiet = false) {
   else if (o.kind === "calcineSecond") second(c, o, x, y, s, t);
   else if (o.kind === "calcineTollPass") tollPass(c, o, x, y, s);
   else if (o.kind === "calcineSignalFire") signalFireBasket(c, o, x, y - (o.lift || 0) * s, s, t);
+  else if (o.kind === "sinterWay") sinterWay(c, o, x, y, s, t);
+  else if (o.kind === "sinterUnderway") underwayDoor(c, x, y, s);
+  else if (o.kind === "sinterFigure") figure(c, o, x, y, s);
   c.restore();
 }
 function cage(c, o, x, y, s, t) {
@@ -330,4 +333,42 @@ function folk(c, o, x, y, s, t) {
     c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, s * .02); c.strokeRect(x + s * .2, y - h * .3 + bob, s * .12, s * .14); }
   else { c.strokeStyle = C.wool; c.lineWidth = s * .07; c.beginPath(); c.moveTo(x - s * .16, y - h * .6 + bob); c.lineTo(x - s * .1, y - h * .34 + bob); c.moveTo(x + s * .16, y - h * .6 + bob); c.lineTo(x + s * .1, y - h * .34 + bob); c.stroke(); }
   c.lineCap = "butt";
+}
+
+// ---------------------------------------------------------------- Sinter (sinter.ts, sinter-run.ts)
+// A way in or out: the Kiln Pass (a white arch, its gate leaf drawn up), the culvert (a grey-lipped mouth), the line's end on a roof.
+function sinterWay(c, o, x, y, s, t) {
+  if (o.way === "roofs") { c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, s * .05); c.beginPath(); c.moveTo(x - s * .3, y - s * .1); c.lineTo(x + s * .3, y - s * .9); c.stroke();
+    c.fillStyle = L.silver; c.beginPath(); c.arc(x - s * .3, y - s * .1, s * .08, 0, TAU); c.fill(); return; }
+  shadow(c, x, y, s * .45, s * .12);
+  if (o.way === "culvert") { c.fillStyle = L.plateDeep; c.beginPath(); c.ellipse(x, y - s * .14, s * .42, s * .26, 0, Math.PI, 0); c.fill(); c.fillStyle = L.black; c.beginPath(); c.ellipse(x, y - s * .12, s * .3, s * .18, 0, Math.PI, 0); c.fill();
+    c.fillStyle = "#9a958c"; c.fillRect(x - s * .3, y - s * .12, s * .6, s * .07); return; }
+  c.fillStyle = L.plate; rr(c, x - s * .42, y - s * .86, s * .84, s * .8, s * .3); c.fill(); c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .035); c.stroke();
+  c.fillStyle = o.inside ? L.blackLit : L.black; rr(c, x - s * .26, y - s * .64, s * .52, s * .58, s * .22); c.fill();
+  c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, s * .05); c.beginPath(); c.moveTo(x - s * .42, y - s * .5); c.lineTo(x + s * .42, y - s * .5); c.stroke();
+  c.fillStyle = L.silverDark; for (let i = -2; i <= 2; i++) c.fillRect(x + i * s * .1 - s * .015, y - s * .64, s * .03, s * .14);
+}
+function underwayDoor(c, x, y, s) {
+  shadow(c, x, y, s * .3, s * .08);
+  c.fillStyle = C.clayDark; rr(c, x - s * .26, y - s * .5, s * .52, s * .48, s * .12); c.fill(); c.fillStyle = C.clay; rr(c, x - s * .18, y - s * .42, s * .36, s * .4, s * .1); c.fill();
+  c.fillStyle = L.glaze; c.beginPath(); c.arc(x, y - s * .24, s * .06, 0, TAU); c.fill();
+}
+// A faceless figure of the Blank Row: a muted green cloak, a bronze clasp; the one that has moved stands turned a little.
+function figure(c, o, x, y, s) {
+  const turn = o.state === "turned" ? .25 : 0; shadow(c, x, y, s * .22, s * .07);
+  c.fillStyle = "#5d6b58"; c.beginPath(); c.moveTo(x - s * .2, y - s * .04); c.lineTo(x - s * .1 + turn * s * .1, y - s * .62); c.lineTo(x + s * .1 + turn * s * .1, y - s * .62); c.lineTo(x + s * .2, y - s * .04); c.closePath(); c.fill();
+  c.fillStyle = L.plate; c.beginPath(); c.ellipse(x + turn * s * .12, y - s * .74, s * .11, s * .13, 0, 0, TAU); c.fill();
+  c.fillStyle = "#b07a3a"; c.beginPath(); c.arc(x + turn * s * .1, y - s * .56, s * .035, 0, TAU); c.fill();
+}
+// A patrol's awareness on the ground: its near circle and its cone, a pale wash, red once it is looking for the Wayfarer. Drawn from
+// arcs only (at most a section's watchers; nothing allocated).
+export function drawSinterWatch(c, enemies, s) {
+  c.save();
+  for (const e of enemies || []) {
+    const w = e?.sinterWatch; if (!w || e.dead || w.blind) continue; const x = (e.x + .5) * s, y = (e.y + .5) * s, h = e.advHeading, a = Math.atan2(h?.y || 0, h?.x || e.facingX || 1), cone = w.cone * Math.PI / 180;
+    c.fillStyle = e.aggro ? "rgba(194,26,46,.16)" : "rgba(255,246,240,.14)";
+    c.beginPath(); c.arc(x, y, w.near * s, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(x, y); c.arc(x, y, w.sight * s, a - cone, a + cone); c.closePath(); c.fill();
+  }
+  c.restore();
 }

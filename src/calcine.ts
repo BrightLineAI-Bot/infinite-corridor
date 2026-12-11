@@ -27,6 +27,7 @@ import { PATTERN_STORE, STORE_STEPS, PATTERN_STORE_LAYOUT } from "./calcine-stor
 import { SIGNAL_PYLONS, PYLON_STEPS, PYLON_LENS_IDS, SIGNAL_PYLONS_LAYOUT, pylonPlan } from "./calcine-pylons.ts";
 import { THE_SECONDS, SECONDS_STEPS, SECONDS_ITEM_IDS, SECONDS_LAYOUT } from "./calcine-seconds.ts";
 import { TOLLHOUSE, TOLL_STEPS, TOLLHOUSE_LAYOUT } from "./calcine-tollhouse.ts";
+import { SINTER, chooseSinterEntry, sinterDistrict, walkableDistrict } from "./sinter.ts";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -186,8 +187,35 @@ export function ensureCalcine(save) {
   ways.gate = ways.gate || to.status === "done";
   // Every outer quest done: Dorcas's word toward Sinter, said once (`handoff`).
   c.handoff = c.handoff === true && outerDone(c);
+  // Sinter (sinter.ts; phase 3a): open once the journey holds any way in. `layout` pinned then; `entries`: each way's crossing, pinned
+  // once the way is recorded ({ outer, inner, side } and the spots `out` (outside) and `at` (inside) once found); `entered`, `by`: the
+  // first way walked in by; `alarm`: each district's { level, at } (play-seconds; sinter-watch.ts alarmLevel); `spotted`: ever seen;
+  // `rf`: reinforcements made (their ids); `told`: Wick's and Dorcas's words after.
+  ensureSinter(c, save.seed);
   return c;
 }
+export const sinterOpen = (c) => !!c?.begun && !!(c.ways?.gate || c.ways?.culvert || c.ways?.roofs);
+function ensureSinter(c, seed) {
+  const s = c.sinter && typeof c.sinter === "object" && !Array.isArray(c.sinter) ? c.sinter : (c.sinter = {});
+  const open = sinterOpen(c);
+  s.layout = open ? (Number.isInteger(s.layout) && s.layout >= 1 ? s.layout : SINTER.layout) : null;
+  s.entered = open && s.entered === true; s.by = s.entered && Object.keys(SINTER.ways).includes(s.by) ? s.by : null;
+  const en = s.entries && typeof s.entries === "object" && !Array.isArray(s.entries) ? s.entries : (s.entries = {});
+  const entry = (e) => { if (!e || typeof e !== "object" || Array.isArray(e)) return null; const outer = cell(e.outer), inner = cell(e.inner); if (!outer || !inner || !["north", "south", "west", "east"].includes(e.side)) return null; return { ...e, outer, inner, side: e.side, out: spot(e.out), at: spot(e.at) }; };
+  for (const w of Object.keys(SINTER.ways)) {
+    en[w] = c.begun && c.ways?.[w] ? entry(en[w]) : null;
+    if (c.begun && c.ways?.[w] && !en[w]) {
+      const taken = [c.sluice, c.saggars, ...Object.keys(SINTER.ways).filter((k) => k !== w && en[k]).flatMap((k) => [en[k].outer, en[k].inner])].filter(Boolean);
+      const e = chooseSinterEntry(seed, c.bearing, w, { taken, saggars: c.saggars, pylons: c.pylons }); en[w] = e ? { ...e, out: null, at: null } : null;
+    }
+  }
+  const al = s.alarm && typeof s.alarm === "object" && !Array.isArray(s.alarm) ? s.alarm : {}; s.alarm = {};
+  for (const d of SINTER.walkable) { const a = al[d]; const lv = Math.max(0, Math.min(SINTER.alarm.max, Math.floor(Number(a?.level) || 0))); if (open && lv) s.alarm[d] = { level: lv, at: Math.max(0, Number(a.at) || 0) }; }
+  s.spotted = open && s.spotted === true; s.rf = open ? count(s.rf) : 0;
+  const told = s.told && typeof s.told === "object" && !Array.isArray(s.told) ? s.told : (s.told = {}); told.quiet = s.entered && told.quiet === true; told.dorcas = s.entered && told.dorcas === true;
+  return s;
+}
+export const sinterOf = (save) => ensureCalcine(save)?.sinter || null;
 export const titheOf = (save) => ensureCalcine(save)?.quests?.tithe || null;
 export const slipOf = (save) => ensureCalcine(save)?.quests?.slip || null;
 export const mouldOf = (save) => ensureCalcine(save)?.quests?.mould || null;
@@ -249,7 +277,7 @@ export function advanceTithe(save, step) {
 }
 export const titheStep = (save) => (save?.calcine?.begun && save.calcine.quests?.tithe?.step) || null;
 // What the compass and the Journal key on (main.ts): every step and pinned spot of the chain's open quests.
-export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${save?.guidance?.follow?.id || ""}` : ""; };
+export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${c.sinter?.entered}:${["gate", "culvert", "roofs"].map((w) => c.sinter?.entries?.[w]?.out?.x ?? (c.sinter?.entries?.[w] ? "+" : "")).join(",")}:${save?.guidance?.follow?.id || ""}` : ""; };
 
 // ---------------------------------------------------------------- Quest 2, the Slip Pits: where, and its state (pure on the save)
 // The quarry's section: on the outer ring `SLIP_PITS.site.min`..`max` from the centre (within the chain's `keep`), clear of the Seam
@@ -384,7 +412,7 @@ export const isSection = (p, rx, ry) => !!p && p.rx === rx && p.ry === ry;
 // slice 4 followed this) points at the Tithe Road while it is open, then at the open outer quest nearest the Wayfarer (one whose
 // next step is at the Saggars first, when standing in them), then the way back in to the Saggars when none is open.
 export const CALCINE_FOLLOW = (q) => q ? `calcine:${q}` : "calcine";
-export const calcineFollowQuest = (id) => { const m = /^calcine:(slip|mould|pylons|seconds|toll)$/.exec(String(id || "")); return m ? m[1] : null; };
+export const calcineFollowQuest = (id) => { const m = /^calcine:(slip|mould|pylons|seconds|toll|sinter)$/.exec(String(id || "")); return m ? m[1] : null; };
 const at = (p, name, s = null) => p ? { area: "overworld", rx: p.rx, ry: p.ry, ...(s ? { x: s.x, y: s.y } : {}), kind: "guidance", name } : null;
 const inSaggars = (c, here) => !!here && isSection(c.saggars, here.rx, here.ry);
 // Where one open outer quest points now (navigationTargets' guidance shape), or null when that quest is not open.
@@ -427,7 +455,7 @@ export function nearestOuter(save, here = null) {
 // is no longer open falls back to the chain's own choice). `here`: { rx, ry } of the Wayfarer.
 export function calcineTarget(save, here = null, which = "calcine") {
   const c = save?.calcine; if (!c?.begun) return null; const t = c.quests?.tithe, step = t?.step, N = CALCINE.names;
-  const q = calcineFollowQuest(which); if (q) { const g = outerTarget(save, q, here); if (g) return g; }
+  const q = calcineFollowQuest(which); if (q === "sinter") { const g = sinterTarget(save, here); if (g) return g; } else if (q) { const g = outerTarget(save, q, here); if (g) return g; }
   if (t?.status !== "done") {
     if (step === "road" || step === "cages") return at(c.site, step === "road" ? N.wagon : N.wickCage, t.wagon);
     if (step === "sluice") return at(c.sluice, N.sluice, t.mouth);
@@ -437,6 +465,24 @@ export function calcineTarget(save, here = null, which = "calcine") {
   const near = nearestOuter(save, here); if (near) return outerTarget(save, near, here);
   if (inSaggars(c, here)) return at(c.saggars, N.hearth, saggarsSpot(save, "hearth"));
   return at(c.sluice, N.saggars, t.mouth);
+}
+// Sinter (phase 3a): from the city, the Kept Streets (the old quarter: the story's first goal inside); from the Saggars, the way out;
+// elsewhere the nearest way in the journey holds (the Kiln Pass or the culvert at the Seam Wall, the line on the tall pylon's crown).
+export function sinterTarget(save, here = null) {
+  const c = save?.calcine, s = c?.sinter; if (!sinterOpen(c) || !s) return null; const N = SINTER.names;
+  const d = here ? sinterDistrict(save.seed, c.bearing, here.rx, here.ry, c.saggars) : null;
+  if (walkableDistrict(d)) { const h = homeworldCentre(save.seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1; let best = null, bd = Infinity;
+    for (let y = h.ry - R; y <= h.ry + R; y++) for (let x = h.rx - R; x <= h.rx + R; x++) { if (sinterDistrict(save.seed, c.bearing, x, y, c.saggars) !== "kept") continue; const dd = Math.hypot(x - here.rx, y - here.ry); if (dd < bd - 1e-9) { bd = dd; best = { rx: x, ry: y }; } }
+    return at(best, N.kept, d === "kept" && best && isSection(best, here.rx, here.ry) ? { x: 16, y: 16 } : null); }
+  if (inSaggars(c, here)) return at(c.saggars, N.out, saggarsSpot(save, "outlet"));
+  let best = null, bd = Infinity;
+  for (const w of Object.keys(SINTER.ways)) { const e = s.entries?.[w]; if (!e) continue; const g = w === "roofs" ? at(e.outer, N.roofs, pylonsSpot(save, "lens:2")) : at(e.outer, N[w], e.out); const dd = here ? Math.hypot(g.rx - here.rx, g.ry - here.ry) : 0; if (dd < bd - 1e-9) { bd = dd; best = g; } }
+  return best;
+}
+function sinterLead(save, here) {
+  const c = save.calcine, s = c.sinter, N = SINTER.names, ways = Object.keys(SINTER.ways).filter((w) => s.entries?.[w]).map((w) => ({ gate: "the Kiln Pass", culvert: "the culvert", roofs: "the line from the tall pylon" })[w]);
+  const detail = s.entered ? "Inside Sinter, keep to the roofs and out of the lamps. The old quarter, where the houses are, is the Kept Streets. Being seen only rings the bells." : `A way into Sinter: ${ways.join(", ")}. Amos worked the kilns in the old quarter, where the houses are.`;
+  return { title: N.city, detail, at: sinterTarget(save, here), follow: { kind: "quest", id: CALCINE_FOLLOW("sinter"), name: N.city } };
 }
 // One open outer quest's Lead: { title, detail, at, follow }.
 function outerLead(save, q, here) {
@@ -462,9 +508,9 @@ export function calcineLeads(save, here = null) {
   const c = save?.calcine; if (!c?.begun) return []; const t = c.quests?.tithe, N = CALCINE.names;
   if (t?.status !== "done") { const detail = { road: "A white cart on the ruts is taking caged creatures to Sinter. Stop it: break the crane, then the cart.", cages: "The cart is down. Open the cages; one holds a runner.", sluice: "Follow Wick to the slag sluice at the foot of the Seam Wall.", sneak: "Slip in along the runner's path, past the lamps, to the hearth in the Saggars." }[t?.step] || "";
     return [{ title: N.quest, detail, at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: N.quest } }]; }
-  const open = openOuter(save); if (open.length) return open.map((q) => outerLead(save, q, here));
+  const open = openOuter(save), city = sinterOpen(c) ? [sinterLead(save, here)] : []; if (open.length) return [...open.map((q) => outerLead(save, q, here)), ...city];
   const detail = outerDone(c) ? (c.handoff ? "Every outer quest is done. Sinter waits beyond the backwater; Amos is somewhere in the old quarter." : "Every outer quest is done. Dorcas has something to say, at her hearth in the Saggars.") : "The Saggars: Dorcas's hearth inside Sinter. The way in is the slag sluice. Dorcas and Wick may have more to ask.";
-  return [{ title: "The Saggars", detail, at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: "The Saggars" } }];
+  return [{ title: "The Saggars", detail, at: calcineTarget(save, here), follow: { kind: "quest", id: "calcine", name: "The Saggars" } }, ...city];
 }
 // The chain's first Lead (as before slice 4: one entry).
 export function calcineLead(save, here = null) { return calcineLeads(save, here)[0] || null; }

@@ -31,6 +31,7 @@ import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetB
 import { tacticsMove, tacticsWindup } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
 import { SLIP_PITS } from "./calcine-slip.ts"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
 import { PATTERN_STORE } from "./calcine-store.ts"; // the Mould-Keeper's copies (the Calcine's Quest 3)
+import { sinterSees } from "./sinter-watch.ts"; import { SINTER } from "./sinter.ts"; const SINTER_LOOK = SINTER.alarm.check; // Sinter's watch (phase 3a)
 import { THE_SECONDS } from "./calcine-seconds.ts"; // the Finisher's glaze (the Calcine's Quest 5)
 import { TOLLHOUSE } from "./calcine-tollhouse.ts"; // the Tollwarden's portcullises (the Calcine's Quest 6)
 
@@ -4249,6 +4250,8 @@ function advWalkLoop(e, w, route, K) {
 }
 // The Lamplighter sees you close by, or inside its lamp's cone with a clear line.
 function advSees(e, w, p, d) {
+  if (e.sinterWatch) { const slot = Math.floor(((Number(w.now) || 0) + (Number(e.sinterPhase) || 0)) / (SINTER_LOOK * 1000)); if (slot === e.sinterSlot) return false; e.sinterSlot = slot; // Sinter's patrols: a look every SINTER_LOOK s, staggered
+    return sinterSees(e.sinterWatch, e, p, e.advHeading || { x: e.facingX || 1, y: 0 }, levelAt(w, e), levelAt(w, p), () => w.los(e, w.player)); }
   const L = ADV.lamp, h = e.advHeading || { x: e.facingX || 1, y: 0 }; if (d < L.near) return true; if (d > L.sight) return false;
   return ((p.x - e.x) * h.x + (p.y - e.y) * h.y) / (d || 1) >= Math.cos(L.cone * Math.PI / 180) && w.los(e, w.player);
 }

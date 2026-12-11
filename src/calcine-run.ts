@@ -19,9 +19,11 @@ import { THE_SECONDS, SECONDS_IDS, SECONDS_ITEM_IDS, inSecondsVault } from "./ca
 import { TOLLHOUSE, TOLL_IDS, inTollhouse } from "./calcine-tollhouse.ts";
 import { wallSides, homeworldCentre } from "./machine-homeworld.ts";
 import { grantSkin, wearSkin } from "./cosmetics.ts";
+import { SINTER } from "./sinter.ts";
+import { installSinterKit, sinterOuter, placeSinter, enterSinter, sinterAct, sinterCrossing, sinterTick } from "./sinter-run.ts";
 
 let K = null; // { ensureAI }
-export function installCalcineKit(kit) { K = kit; }
+export function installCalcineKit(kit) { K = kit; installSinterKit(kit); }
 const W = 32, N = CALCINE.names, X = CALCINE.text;
 const ensure = (e) => { K?.ensureAI?.(e); return e; };
 const notice = (game, title, detail, kind = "discovery") => (game.questNotices ||= []).push({ title, detail, kind });
@@ -57,6 +59,7 @@ export function calcinePlace(game) {
   if (game.area !== "overworld" || !game.map) return null;
   const save = game.save; if (!save.calcine?.begun && game.map.homeworld) calcineBegin(game, "wander");
   const c = save.calcine; if (!c?.begun) return null; ensureCalcine(save);
+  if (game.map.sinter) return placeSinter(game); // Sinter's districts (sinter-run.ts)
   if (game.map.saggars && isSection(c.saggars, game.rx, game.ry)) return placeSaggars(game);
   if (game.map.slipPits && isSection(c.pits, game.rx, game.ry)) return placePits(game);
   if (game.map.patternStore && isSection(c.store, game.rx, game.ry)) return placeStore(game);
@@ -65,7 +68,7 @@ export function calcinePlace(game) {
   if (game.map.tollhouse && isSection(c.toll, game.rx, game.ry)) return placeToll(game);
   if (isSection(c.site, game.rx, game.ry)) return placeRoad(game);
   if (isSection(c.sluice, game.rx, game.ry)) return placeSluice(game);
-  return null;
+  return sinterOuter(game); // a way into Sinter at the Seam Wall's foot (sinter-run.ts)
 }
 // The Tithe Road: the wagon (pinned where it first stood: the open 3x3 nearest the section's middle), its outriders, its cages; once
 // it is down, its wreck and the cages as they were left. The ruts are drawn under it (calcine-render.ts drawCalcineGround).
@@ -215,7 +218,7 @@ function placePylons(game) {
   return S;
 }
 function placeLine(game) { const M = game.map, P = M.signalPylons.pylons[2]; if (M.objects.some((o) => o.id === PYLON_IDS.line)) return;
-  M.objects.push({ id: PYLON_IDS.line, kind: "calcineLine", calcine: true, name: V.line, x: P.lens.x, y: P.lens.y, cacheElev: P.top, lift: +(P.top * SIGNAL_PYLONS.lift).toFixed(3), toward: towardCity(game), state: "still", actions: ["look"], actionLabels: { look: "Look along the line" } }); }
+  M.objects.push({ id: PYLON_IDS.line, kind: "calcineLine", calcine: true, name: V.line, x: P.lens.x, y: P.lens.y, cacheElev: P.top, lift: +(P.top * SIGNAL_PYLONS.lift).toFixed(3), toward: towardCity(game), state: "still", actions: game.save.calcine.ways.roofs ? ["ride", "look"] : ["look"], actionLabels: { look: "Look along the line", ride: "Go down the line to Sinter" } }); }
 function layLinesman(game) {
   const P = game.map.signalPylons.pylons[2];
   const e = layFoe(game, PYLON_IDS.linesman, () => { const q = createCombatant("linesman", P.keeper.x, P.keeper.y, true, []); game.scaleToRegion(q); q.maxHp = q.hp = Math.max(1, Math.round(q.maxHp * SIGNAL_PYLONS.linesman.hp)); return q; });
@@ -355,6 +358,7 @@ function folkTalk(game, o) {
   if (k === "dorcas" && m.status === "open" && m.step === "home") return fireLikeness(game);
   if (k === "wick" && se.status === "open" && se.step === "home") return returnSeconds(game);
   for (const [q, T] of [[s, Y], [py, U], [se, H], [to, O]]) if (k === "dorcas" && q.status === "done" && !q.told) { q.told = true; return T.dorcasAfter; } // her word after a finished quest, once each
+  const city = c.sinter; if (city?.entered) { if (k === "dorcas" && !city.told.dorcas) { city.told.dorcas = true; return SINTER.text.dorcasIn; } if (k === "wick" && !city.spotted && !city.told.quiet) { city.told.quiet = true; return SINTER.text.quiet; } } // after Sinter: her word, once; his, if no bell rang for you
   if (k === "wick" && m.status === "open" && m.step === "home") { const line = openLine(save, "mould", k); if (line) return line; } // the mould in hand: to Dorcas first
   if (k === "dorcas" && se.status === "open" && se.step === "home") return H.dorcasHome; // the seconds in hand: to Wick first
   if (Qs.tithe.status === "done") for (const q of CALCINE.outer) if (Qs[q].status === "none") { const line = offerOuter(game, q, k); if (line) return line; }
@@ -397,7 +401,8 @@ export function calcineAct(game, o, action = null) {
   if (o.kind === "calcineFolk") return say(folkTalk(game, o));
   if (o.kind === "calcineMould") return mouldAct(game, o, say);
   if (o.kind === "calcineLens") return lensAct(game, o, say);
-  if (o.kind === "calcineLine") return say(U.record, false);
+  if (o.kind === "calcineLine") return action !== "look" && save.calcine.ways.roofs ? enterSinter(game, "roofs") : say(U.record, false); // the roofs: down the line into Sinter
+  if (String(o.kind).startsWith("sinter")) return sinterAct(game, o, action) || say("Nothing answers.", false);
   if (o.kind === "calcineSecond") return secondAct(game, o, say);
   if (o.kind === "calcineTollPass") return passAct(game, o, say);
   if (o.kind === "calcineSignalFire") return say(o.state === "out" ? O.fireOut : O.fire, false);
@@ -422,7 +427,8 @@ export function leaveSaggars(game) {
   game.message = X.outlet; game.sync?.(); return { ok: true, message: game.message };
 }
 // transitionSection: the Saggars are walled in; no edge leads anywhere (true: refused).
-export function calcineCrossing(game, from) {
+export function calcineCrossing(game, from, dx = 0, dy = 0) {
+  if (sinterCrossing(game, from, dx, dy)) return true; // Sinter: on into the districts only (sinter-run.ts)
   if (game.area !== "overworld" || !game.map?.saggars) return false;
   Object.assign(game.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); game.message = X.vaults; game.sync?.(); return true;
 }
@@ -453,6 +459,7 @@ function levigatorDown(game) {
 // (a step of the Wayfarer's own onto a mere: the Slip Drag stops at the brink, monster-pack.ts slipDrag; a mere is a death, as deep water is); in the Saggars, a patrol's notice and the hearth.
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
+  if (game.map?.sinter) return sinterTick(game, dt); // Sinter's watch and bells (sinter-run.ts)
   if (game.map?.signalPylons) return pylonsTick(game);
   if (game.map?.secondsVault) return secondsTick(game);
   if (game.map?.tollhouse) return;
