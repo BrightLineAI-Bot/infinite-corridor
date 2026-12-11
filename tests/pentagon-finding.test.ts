@@ -77,13 +77,13 @@ test('cost is bounded: centres looked at, full tests asked, the memo; a remember
 });
 
 test('Pentagon hunts: two at a time, real, apart in bearing, far out; a found one, a completed one, and the next laid out', () => {
-  const s = freshSave(); s.seed = 'TIM1'; const g = new Game(s, 0); g.rx = 20; g.ry = 20;
+  const s = freshSave(); s.seed = 'TIM1'; const g = new Game(s, 0); g.rx = 20; g.ry = 20; const noticesBefore = (g.questNotices || []).length; // a new journey's own banners (Sela's errand) come before any hunt
   for (let i = 0; i < 6 && pentagonHuntsOpen(s).length < 2; i++) g.offerPentagonHunt();
   const [a, b] = pentagonHuntsOpen(s); assert.ok(a && b); assert.notDeepEqual([a.cx, a.cy], [b.cx, b.cy]);
   const ba = Math.atan2(a.cy - 20, a.cx - 20), bb = Math.atan2(b.cy - 20, b.cx - 20), apart = Math.abs(((ba - bb + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); assert.ok(apart >= F.hunts.spread / 2, `${apart}`);
   assert.equal(g.offerPentagonHunt(), null, 'no third while two are open');
   for (const h of [a, b]) assert.ok(realAt('TIM1', h.cx, h.cy));
-  assert.ok(!(g.questNotices || []).length, 'a hunt opens with no banner (Tim, 2026-11-05)');
+  assert.equal((g.questNotices || []).length, noticesBefore, 'a hunt opens with no banner (Tim, 2026-11-05)');
   visit(g, a.cx + 1, a.cy); assert.equal(a.status, 'found'); assert.ok(g.questNotices.some((q) => q.title === F.messages.huntFound));
   s.consequences.dungeons[`${g.pentagonBase(a.cx, a.cy)}:f1`] = { pentArenaWon: true }; visit(g, a.cx + 3, a.cy + 3);
   assert.equal(s.pentagonFinding.hunts.find((h) => h.id === a.id).status, 'done'); assert.ok(g.questNotices.some((q) => q.title === F.messages.huntDone));
