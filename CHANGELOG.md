@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: The Nunchaku strikes with weight (Tim, 2026-12-11: "a triple-A pass like the Verge Cleaver's"). In Close View the Wayfarer cocks the stick back with her chest wound away, snaps it through the blow, lets it fly past and catches it in a high guard, alternating forehand and backhand each press. In Standard View she leans into the strike with her arm thrown out, and the slash is laid on the floor at its true size: the crescent and a faint footprint run all the way out to where the blow reaches (2.3 tiles, not 1). Looks only: damage, reach and timing are unchanged, and Reduced Motion still draws a still swing.
 - Release 1253: A one-time gift of 60,000 cinder iron (Tim, 2026-12-11). Every journey receives it once, the next time it loads, with a line on screen and in the Journal; it is never given twice.
 - Release 1252: Holding a Moon Phase charge too long, or having it cancelled before you let go (swapping weapons, dying, leaving the area or being stopped), costs one charge again (Tim, 2026-12-11: "it cost 1 to start the charge"). It never costs more than one, and nothing more if the charge's windup already hit. Charges you release still cost nothing when they miss, taps are unchanged, and a landed full charge still gives two back.
 - Release 1251: Reloading while standing on a White Mitre floor no longer drops that floor's shots and effects in flight or slims its foes: the floor's own record is now held as the current area on load.
