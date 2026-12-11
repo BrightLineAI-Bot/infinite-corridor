@@ -5,7 +5,7 @@ import { drawGreatbowHeld, drawGreatbowShrine } from './greatbow-view.ts'; // th
 import { drawNunchakuStd, drawNunchakuRack, isNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
 import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.ts"; // the Triceratops hatchling
-import { relicSpiderDraw } from "./relic-hunter-render.ts"; // the Relic Hunter, a clockwork spider (relic-hunter.ts)
+import { relicSpiderDraw, drawRegionCache } from "./relic-hunter-render.ts"; // the Relic Hunter, a clockwork spider (relic-hunter.ts)
 import { FOURFOLD_DAGGERS, isQuandrixStaff, isBendersGourd } from "./items.ts"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
 import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf, FOE_MARKS, FOE_MARK_ROW, foeMarksOf, foeMarksShown, drawFoeMarks, foeMarksSeenReset, foeMarksSeenAdd, foeLabelled } from "./hit-cast-passives.ts"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
 import { ACTION_MOTION } from "./action-motion.ts"; // the Cinder Pike's standard-view thrust clock
@@ -3495,6 +3495,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "annexLamp") { drawAnnexLamp(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // treasure annexes
           } else if (o.kind === "annexAltar") { drawAnnexAltar(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
+          } else if (o.kind === "regionCache") { drawRegionCache(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Region Leads: a lead's cache (relic-hunter-render.ts)
           } else if (o.kind === "greatbowShrine") { drawGreatbowShrine(ctx,o,s);
           } else if (o.kind === "moonbeamShrine") { drawMoonbeamShrine(ctx,o,s,now);
           } else if (o.kind === "gourdShrine") { drawGourdShrine(ctx, o, s, now); // the Bender's Gourd's shrine (benders-gourd.ts)

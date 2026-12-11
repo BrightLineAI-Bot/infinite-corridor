@@ -11,6 +11,8 @@ import { serializeSave, deserializeSave } from "../src/save-codec.ts";
 import { rumourLeads, liveRumours, RUMOURS } from "../src/leads.ts";
 import { RELIC_LEADS, RELIC_HUNTER, RELIC_RECORDS, ensureRelicHunt, relicLeadDue, relicLeadTold, relicLeadLive, relicFoundCount, relicFindsTick, relicSide, relicBand, hunterLevel, hunterStats, hunterGain, registerRelicSource, relicClass, areaSection, wayWords, findRecord, relicHunterState, senseRelic, revalidateLock } from "../src/relic-hunter.ts";
 import { createLabFixture, scenariosForLab, LABORATORIES } from "../src/proving-ground-labs.ts";
+import { APERTURE_THRESHOLDS } from "../src/world.ts";
+import { regionRecord } from "../src/region-leads.ts";
 
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
 const flat = () => ({ width: 32, height: 32, exits: { west: 16, east: 16, north: 16, south: 16 }, tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: "savannaGrass", elev: 0, blocked: false })), objects: [], enemySpawns: [] });
@@ -81,8 +83,10 @@ test("the rate limit: one relic lead stands at a time, and RELIC_LEADS.gap new s
   assert.equal(save.relicHunt.leads.told, 1); assert.equal(save.relicHunt.leads.history[0].id, a.id); assert.equal(save.relicHunt.leads.history[0].seconds, 10);
 });
 
+// Region Leads (2026-12-11): the game no longer tells the drought lead (the triangulation gauge supersedes it; tests/region-leads.test.ts),
+// so this game-level check uses a tracker lead (a tier passed).
 test("in the game: a lead is a banner, a quiet Journal lead with an Atlas area, and the spider wakes with the first find", () => {
-  const save: any = withFinds("RELIC-GAME"); const g: any = new Game(save, 0); g.questNotices = [];
+  const save: any = withFinds("RELIC-GAME"); save.perception = { ...save.perception, aperture: APERTURE_THRESHOLDS[RELIC_LEADS.tierBehind - 1] }; regionRecord(save).welcome = "done"; const g: any = new Game(save, 0); g.questNotices = [];
   explore(save, RELIC_LEADS.drought); g.loadArea("overworld");
   assert.ok(!g.questNotices.some((q) => q.title === RELIC_LEADS.banner), "told as the journey opens: held until play begins, so the arrival's banners do not cover it");
   run(g, (RELIC_LEADS.startDelay - 1) * 1000); assert.ok(!g.questNotices.some((q) => q.title === RELIC_LEADS.banner), "still held");
@@ -91,6 +95,7 @@ test("in the game: a lead is a banner, a quiet Journal lead with an Atlas area, 
   const row = rumourLeads(save).find((r) => r.title === RELIC_LEADS.name); assert.ok(row?.zone, "the Journal's Leads, with its area"); assert.ok(row.zone.site);
   const live = liveRumours(save).filter((r) => r.kind === "relic"); assert.equal(live.length, 1);
   const rec = findRecord(save, live[0].field, Number.isInteger(live[0].t) ? live[0].t : -1); assert.equal(rec.state, "waiting", "a real placement the game made, still waiting"); assert.deepEqual([rec.rx, rec.ry], [live[0].rx, live[0].ry]);
+  assert.equal(live[0].cause, "tier", "a tracker lead (the drought is the gauge's now)");
   g.questNotices = []; g.loadArea("overworld"); assert.ok(!g.questNotices.some((q) => q.title === RELIC_LEADS.banner), "one at a time");
   assert.equal(save.relicHunt.spider.owned, false);
   rec.state = "opened"; g.loadArea("overworld");
@@ -154,7 +159,8 @@ test("levelling by use: experience per find, level by table, range and precision
   const save: any = freshSave(); save.seed = "RELIC-XP"; const sp = save.relicHunt.spider; sp.owned = true; sp.out = true;
   assert.equal(hunterGain(save, "relic"), 0); assert.equal(sp.xp, RELIC_HUNTER.xp.relic); assert.equal(sp.finds, 1);
   let up = 0; while (!up) up = hunterGain(save, "relic"); assert.equal(up, 2); assert.equal(hunterLevel(sp.xp), 2);
-  sp.out = false; const xp = sp.xp; hunterGain(save, "relic"); assert.equal(sp.xp, xp, "resting in the pack it learns nothing");
+  sp.out = false; const xp = sp.xp; hunterGain(save, "relic"); assert.ok(sp.xp > xp, "never put away (Tim, 2026-12-11: not an item): an old out: false is ignored");
+  assert.equal(migrateSave(JSON.parse(JSON.stringify(save))).relicHunt.spider.out, true, "and migrated out");
   sp.out = true; for (let i = 0; i < 500; i++) hunterGain(save, "treasure"); assert.equal(sp.level, RELIC_HUNTER.levels.length, "it tops out");
   assert.equal(relicBand(30, 32, 2), 0); assert.equal(relicBand(1, 32, 4), 3); assert.equal(relicBand(20, 32, 4), 1);
   // the same relic, 20 tiles off: out of reach at level 1, in reach at the top level, with a finer side

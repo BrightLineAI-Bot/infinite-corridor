@@ -268,7 +268,7 @@ export const RUMOUR_ZONE = Object.freeze({ siteRadius: 2, difficulty: Object.fre
 export function rumourDifficulty(r) {
   if (r?.kind === "horde") return RUMOUR_ZONE.difficulty.horde;
   if (r?.kind === "crater") return RUMOUR_ZONE.difficulty.crater;
-  if (r?.kind === "relic") return RUMOUR_ZONE.difficulty.relic;
+  if (r?.kind === "relic") return RUMOUR_ZONE.radius[r.zd] ? r.zd : RUMOUR_ZONE.difficulty.relic; // Region Leads (2026-12-11): a lead's area narrows with the Relic Hunter's level (region-leads.ts TRIANGULATION.zone)
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
 }
