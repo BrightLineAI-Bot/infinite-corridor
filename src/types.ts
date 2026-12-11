@@ -213,8 +213,9 @@ export function moveLegacyKills(s){const known=new Set();for(const k of Object.k
  const split=(full)=>{let at=-1;for(let i=full.indexOf(':');i>0;i=full.indexOf(':',i+1))if(known.has(full.slice(0,i)))at=i;if(at<0)at=full.lastIndexOf(':');return at>0&&at<full.length-1?[full.slice(0,at),full.slice(at+1)]:null};
  const move=(map,prefix,kind)=>{if(!plainObject(map))return;for(const key of Object.keys(map)){if(!key.startsWith(prefix)||map[key]!==true)continue;const p=split(key.slice(prefix.length));if(!p||p[1].includes('@'))continue;payKill(s,kind,p[0],p[1]);delete map[key]}};
  move(s.worldFlags,'drop:v1:','d');move(s.perception?.awarded,'enemy:','a');move(s.perception?.awarded,'guardian:','a');return s}
-// The stored areas the Wayfarer may be standing in (the current section, or any level of the current dungeon).
-function heldAreaKeys(s){const se=s.session||{},here=`overworld:${se.rx||0}:${se.ry||0}:g${s.worldGeneration}`,d=se.activeDungeonId||(se.area==='dungeon'?`dungeon:${s.seed}:g${s.worldGeneration}`:null);return(k)=>k===here||!!d&&(k===d||k.startsWith(d+':'))}
+// The stored areas the Wayfarer may be standing in (the current section or one of its White Mitre floors, or any level of the
+// current dungeon).
+function heldAreaKeys(s){const se=s.session||{},here=`overworld:${se.rx||0}:${se.ry||0}:g${s.worldGeneration}`,d=se.activeDungeonId||(se.area==='dungeon'?`dungeon:${s.seed}:g${s.worldGeneration}`:null);return(k)=>k===here||k.startsWith(here+':mitre:')/* the White Mitre's floors (game.ts areaStateId) */||!!d&&(k===d||k.startsWith(d+':'))}
 function compactAreas(areas,held){if(!areas||typeof areas!=='object')return;for(const k of Object.keys(areas)){const a=areas[k],c=compactArea(a,!held(k));if(c!==a){areas[k]=c;compactedAreas.add(c)}}}
 // Perf pack: ensurePerception copied the whole awarded map (16k keys on Tim's save, ~10 ms) at every kill. In place, an
 // already sound perception is left as it is (no copy); migrateSave still copies.
