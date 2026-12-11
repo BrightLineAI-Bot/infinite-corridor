@@ -358,10 +358,6 @@ body.reduce-motion .rhythm-pips.fading i { animation: none; opacity: .6; }
   left: 54px;
   top: 0;
 }
-.action-diamond .act {
-  left: 0;
-  top: 54px;
-}
 .action-diamond .dodge {
   right: 0;
   top: 54px;
@@ -608,9 +604,6 @@ body.high-contrast{filter:contrast(1.15)}
   .action-diamond .tool {
     left: 50px;
   }
-  .action-diamond .act {
-    top: 50px;
-  }
   .action-diamond .dodge {
     top: 50px;
   }
@@ -693,9 +686,6 @@ body.high-contrast{filter:contrast(1.15)}
   }
   .action-diamond .tool {
     left: 46px;
-  }
-  .action-diamond .act {
-    top: 46px;
   }
   .action-diamond .dodge {
     top: 46px;
@@ -786,7 +776,6 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 .arc-slots h3{margin:0 0 4px}.arc-slot{display:flex;align-items:center;gap:8px;padding:3px 0}.arc-slot .slot-sym{font-size:17px;width:20px;text-align:center}.arc-slot span:not(.slot-sym){flex:1}
 /* Release 114 (Tim, 2026-10-16): the compass sits above the Map button; spell slot B stands a little apart to the right. */
 .left-controls .compass-slot{order:1;justify-self:start;margin-left:3px}
-.quick-row button[data-action="spell2"]{margin-left:12px}
 
 /* Release 205: a hidden picker stays hidden (display:grid had overridden [hidden]). On short landscape screens the
    Atlas takes the whole screen: the map fills the left, the tools scroll in a column on the right. */
@@ -879,7 +868,6 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 .action-diamond button.spell { --slot: #8b7857; border-color: var(--slot); color: var(--slot); padding-bottom: 11px; }
 .action-diamond button.spell .slot-sym { display: block; font-size: 17px; line-height: 1; text-transform: none; }
 .action-diamond button.spell .slot-letter { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); font-size: 8px; color: #a39a88; }
-.action-diamond .spell-b { right: 0; bottom: 0; }
 .action-diamond { right: 18px; bottom: calc(env(safe-area-inset-bottom) + 2px); }
 .quick-row { right: 192px; }
 @media (orientation: portrait) {
@@ -901,7 +889,6 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 .action-diamond .dodge { right: calc(var(--button) * 0.12); top: calc(var(--button) * 1.0); width: calc(var(--button) * 1.1); height: calc(var(--button) * 1.1); }
 .action-diamond .jump { width: calc(var(--button) * 0.7); height: calc(var(--button) * 0.7); font-size: 8px; padding-bottom: 0; }
 .action-diamond button.spell { width: calc(var(--button) * 1.16); height: calc(var(--button) * 0.72); border-radius: 999px; padding: 0 4px 9px; }
-.action-diamond .spell-b { right: calc(var(--button) * -0.16); bottom: calc(var(--button) * 0.1); top: auto; }
 .action-diamond button.spell .slot-letter { top: 2px; left: 12px; transform: none; }
 
 /* Release 183 (Tim, 2026-10-18): Jump was too small after 179 and Spell A at the cluster's top-right covered too much of
@@ -915,13 +902,10 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 .action-diamond { width: calc(var(--button) * 3.56); height: calc(var(--button) * 3.24); }
 .action-diamond button.core { right: auto; bottom: auto; transform: none; width: var(--button); height: var(--button); }
 .action-diamond .tool { left: calc(var(--button) * 1.28); top: 0; }
-.action-diamond .act { left: calc(var(--button) * 0.16); top: calc(var(--button) * 1.12); }
 .action-diamond .jump { left: calc(var(--button) * 1.28); top: calc(var(--button) * 1.12); font-size: 9px; padding-bottom: 13px; }
 .action-diamond .dodge { left: calc(var(--button) * 2.4); top: calc(var(--button) * 1.12); }
 .action-diamond .attack { left: calc(var(--button) * 1.28); top: calc(var(--button) * 2.24); }
 .action-diamond button.spell { width: calc(var(--button) * 1.16); height: calc(var(--button) * 0.72); }
-.action-diamond .spell-a { left: 0; top: calc(var(--button) * 2.52); }
-.action-diamond .spell-b { left: calc(var(--button) * 2.4); top: calc(var(--button) * 2.52); }
 .quick-row { right: calc(var(--button) * 3.56 + 26px); }
 @media (orientation: landscape) and (max-height: 540px) {
   .quick-row { right: calc(var(--button) * 3.56 + 18px); }
@@ -950,9 +934,9 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 /* Release 263 (Tim: "the AB spells should always be positioned next to the compass, permanently, whether the phone is
    closed or open... landscape or portrait"): the spell row lives inside the left controls, on the compass's row, with
    Map, Pack and the preset button beneath; it no longer moves between layouts. */
-.left-controls { grid-template-columns: auto auto; justify-items: start; align-items: center; }
+.left-controls { grid-template-columns: auto auto auto; justify-items: start; align-items: center; }
 .left-controls .compass-slot { grid-row: 1; grid-column: 1; }
-.left-controls .quick-row { position: static; grid-row: 1; grid-column: 2; left: auto; right: auto; bottom: auto; justify-content: flex-start; gap: 6px; }
+.left-controls .quick-row { position: static; grid-row: 1; grid-column: 3; left: auto; right: auto; bottom: auto; justify-content: flex-start; gap: 6px; }
 .left-controls .quick-row button { min-width: 50px; padding-inline: 3px; margin-left: 0; }
 .left-controls .utility-buttons { grid-row: 2; grid-column: 1 / -1; }
 /* Release 265 (Tim: "we'll put the stone building block tool down where the A button is right now... just say, build"):
@@ -1088,7 +1072,7 @@ body.proving-ground #pgRoutes[open] { display:block!important; max-width:min(92v
    active preset put on it: the hammer (Build), the frame (Robot / Drone) or the Oculus. Slot C takes Build's oval in the
    cluster. The compass moves to the top right corner of the screen; the HUD box ends 294-340 px in, so the two never meet
    on 360-430 px phones. */
-.left-controls .utility-slot { grid-row: 1; grid-column: 1; display: block; }
+.left-controls .utility-slot { grid-row: 1; grid-column: 2; display: block; }
 .utility-slot button.utility { position: relative; width: 46px; height: 46px; min-width: 0; padding: 0 0 7px; border-radius: 50%; display: grid; place-items: center; }
 .utility-slot .utility-icon { display: block; width: 28px; height: 28px; line-height: 0; pointer-events: none; filter: drop-shadow(0 1px 1px #000a); }
 .utility-slot .utility-icon svg { width: 100%; height: 100%; }
@@ -1130,7 +1114,8 @@ body.reduce-motion #oculusWarp { display: none; }
    a button between their edges, and none touches the Build or Potion pills (tests/action-rules.test.ts reads these numbers).
    Jump's centre is (1.69, 1.6). Sizes and places in --button units. */
 .action-diamond button.core.tool { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * 1.265); top: calc(var(--button) * .06); }
-.action-diamond button.core.act { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * .15); top: calc(var(--button) * 1.175); }
+.action-diamond button.core.spell-b { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * .15); top: calc(var(--button) * 1.175); border-radius: 50%; padding: 0 2px 9px; }
+.action-diamond button.core.spell-b .slot-letter { top: 5px; left: 50%; transform: translateX(-50%); }
 .action-diamond button.core.jump { width: calc(var(--button) * 1.14); height: calc(var(--button) * 1.14); left: calc(var(--button) * 1.12); top: calc(var(--button) * 1.03); font-size: 11px; padding-bottom: 0; }
 .action-diamond button.core.dodge { width: calc(var(--button) * 1.18); height: calc(var(--button) * 1.18); left: calc(var(--button) * 2.38); top: calc(var(--button) * 1.01); font-size: 11px; }
 .action-diamond button.core.attack { width: calc(var(--button) * .88); height: calc(var(--button) * .88); left: calc(var(--button) * 1.25); top: calc(var(--button) * 2.29); }
@@ -1194,7 +1179,7 @@ body.proving-ground .left-controls .oculus-button { top: calc(env(safe-area-inse
 .action-diamond button.core.jump.mount-control { color: #f1dca8; }
 /* Hold Act to call the mount or get down (MOUNT_RIDE.callHold, about 0.6 s): a gold sweep fills the Act button as it is held. It
    follows the hold itself, not an animation, so Reduced Motion needs nothing more. */
-.action-diamond button.core.act.holding { background: conic-gradient(#e0b45aa6 var(--hold, 0%), transparent 0), radial-gradient(circle at 45% 35%, #403b318c, #1c1b1873 72%); border-color: #e0b45a; }
+.act-slot button.act.holding { background: conic-gradient(#e0b45aa6 var(--hold, 0%), transparent 0), radial-gradient(circle at 45% 35%, #403b318c, #1c1b1873 72%); border-color: #e0b45a; }
 
 /* 2026-11-18: equipped gear stats and the smith's previews (main.ts gearStatList, previewRows) */
 .gear-grid.with-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.gear-card .gear-stats{grid-column:1/-1;margin:.4rem 0 0}.gear-card .gear-stats span{font-size:.7rem;color:#cfc3a8}
@@ -1361,3 +1346,14 @@ body.proving-ground .now-playing { display: none !important; }
 
 /* Moonbeam: one compact resource readout in the existing combat-status row. */
 #fistStatus.moonbeam{color:#bafaff;border-color:#63cfd7;background:linear-gradient(90deg,#17434a calc(var(--moon-fill,0)*100%),#101a20 0);font-variant-numeric:tabular-nums}
+
+/* 2026-12-11 (Tim, on his phone: reaching across the screen for Act was the problem): Act moves under the left thumb, to the
+   far-left place of the left row that slot A had. A moves one place right (where B was), B one more (where C was), and C takes
+   Act's old circle in the cluster (left of Jump, above D; .action-diamond button.core.spell-b in the HUD 2026-11-13 block).
+   D stays. The slots keep their letters, keys and contents; only places changed. Act is round, the size of the utility
+   button beside it, and keeps its hold sweep (.act-slot button.act.holding) and its selected glow (.buttons .act.selected). */
+.left-controls .act-slot { grid-row: 1; grid-column: 1; display: block; }
+.act-slot button.act { position: relative; width: 46px; height: 46px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; overflow: hidden; isolation: isolate; color: #ddd5c4; font: 700 9px ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; text-shadow: 0 1px #000; border: 1px solid #8b7857; background: radial-gradient(circle at 45% 35%, #403b31, #1c1b18 72%); box-shadow: inset 0 0 0 2px #151411, 0 3px 9px #0009; }
+@media (orientation: portrait) and (max-width: 389px) {
+  .act-slot button.act { width: 42px; height: 42px; }
+}

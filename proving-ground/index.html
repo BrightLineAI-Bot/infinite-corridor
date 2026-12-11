@@ -71,13 +71,15 @@
             <span id="navGuidanceArrow" class="nav-arrow guidance-arrow" aria-hidden="true">▲</span>
             <span id="navManualArrow" class="nav-arrow manual-arrow" aria-hidden="true">▲</span>
           </div><span class="look-badge" aria-hidden="true"></span><span id="navCompassHelp" class="visually-hidden">Tap to step to the next objective. In Close View, press and hold (or Shift and Enter) to turn Look mode on or off: pinch to zoom, drag to look round.</span></div>
+          <!-- 2026-12-11 (Tim: Act under the left thumb): Act holds the far-left place of the row; slot A (the utility button,
+               spell-slots.ts SLOT_LABELS) sits right of it, then B; slot C stands in the cluster where Act was, D below it -->
+          <div class="act-slot buttons"><button class="act" data-action="interact">Act</button></div>
           <!-- release 874: the fixed utility button takes the compass's place (the compass shows at the top right, styles.css);
-               2026-11-15: it is an assignable slot, lettered A (spell-slots.ts SLOT_LABELS: A B C D left to right) -->
+               2026-11-15: it is an assignable slot, lettered A -->
           <div class="utility-slot buttons"><button class="utility" data-action="utility" data-utility="build" data-slot="A" aria-label="Slot A: Build"><span class="utility-icon"><svg class="icon hammer" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-38 12 12)"><rect x="10.7" y="7.4" width="2.6" height="15" rx="1.2" fill="#c08a52" stroke="#4a2f17" stroke-width=".7"/><rect x="10.7" y="18.2" width="2.6" height="4.2" rx="1.1" fill="#6f4426"/><path d="M6 3.6h10.4l1.6 1.2v2.4l-1.6 1.2H6z" fill="#dfe3e8" stroke="#3f4448" stroke-width=".7"/><path d="M6 3.6 3.3 2.1l.8 3.9-1 3.1L6 8.4z" fill="#a9b0b8" stroke="#3f4448" stroke-width=".7"/><path d="M7.2 4.6h8.6" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/></g></svg></span><span class="slot-letter">A</span></button></div>
-          <!-- release 269: Spells A and B sit beside the utility button on every screen; release 874: slot C takes Build's place in the cluster -->
+          <!-- release 269: the quick row beside the utility button on every screen; 2026-12-11: slot B alone (C moved to the cluster) -->
           <div class="quick-row buttons">
-            <button class="quick spell spell-a" data-action="spell" data-slot="B">Slot B</button
-            ><button class="quick spell spell-b" data-action="spell2" data-slot="C">Slot C</button>
+            <button class="quick spell spell-a" data-action="spell" data-slot="B">Slot B</button>
           </div>
           <div class="utility-buttons">
             <button data-action="map">Map</button
@@ -87,7 +89,7 @@
         </div>
         <div class="action-diamond buttons">
           <button class="core tool" data-action="tool">Tool</button
-          ><button class="core act" data-action="interact">Act</button
+          ><button class="core spell spell-b" data-action="spell2" data-slot="C">Slot C</button
           ><button class="core dodge" data-action="dodge">Dodge</button
           ><button class="core attack" data-action="attack">Attack</button
           ><button class="core jump" data-action="jump">Jump</button
