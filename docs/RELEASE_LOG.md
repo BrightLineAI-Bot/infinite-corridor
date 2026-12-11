@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1254 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1254 (this merge, #929); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1254 | Claude | claude/moon-rapier-feel / #PRNUM | Moon Phase feel: Standard View swings with a crescent, a travelling light step, a steered full dash and live aim | Merged (#PRNUM); preview follows. |
+| 1254 | Claude | claude/moon-rapier-feel / #929 | Moon Phase feel: Standard View swings with a crescent, a travelling light step, a steered full dash and live aim | Merged (#929); preview follows. |
 | 1253 | Claude | claude/cinder-gift / #928 | A one-time gift of 60,000 cinder iron for every journey | Merged (#928); preview follows. |
 | 1252 | Claude | claude/moon-charge-cost / #927 | Moon Phase: an overheld or cancelled charge costs one use | Merged (#927); preview follows. |
 | 1251 | Claude | claude/mitre-floor-ids / #926 | White Mitre floors held on reload: in-flight shots and effects survive | Merged (#926); preview follows. |
