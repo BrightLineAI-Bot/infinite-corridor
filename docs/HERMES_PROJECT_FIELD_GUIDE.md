@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Relic Hunter's memory and shared moments ("Talk" phase 1)
+## Release 1247 — The Relic Hunter's memory and shared moments ("Talk" phase 1)
 
 Tim, 2026-12-11: the brass spider is his companion on the road, like a dog on a journey; later phases let him talk with it through the Claude API on his own key (docs/hunter-talk-design.md). Phase 1 builds, offline, what it knows: a shared-moments book in the save, a memory summary, the mood and friendship tables, the persona and lore pack. Nothing calls the network.
 
