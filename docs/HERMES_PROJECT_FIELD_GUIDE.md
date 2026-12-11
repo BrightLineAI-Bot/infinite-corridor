@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Moon Phase: visible in the robot and the suit, four sockets, the ascent
+## Release 1241 — Moon Phase: visible in the robot and the suit, four sockets, the ascent
 
 Tim (2026-12-11, on production r1226 with the Moon Phase gift equipped, un-awakened, +8, in the empowered robot in Standard View): "It's not being animated, so I can't see it... I can do the charge attacks, but it's not showing any of the moves"; "I can't upgrade it past level 8. It should be able to be upgraded past level 10... after some infinite level"; "I should be able to upgrade it to like 4 sockets."
 
