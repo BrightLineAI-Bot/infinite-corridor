@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Game, updateProjectiles, updateEffects } from "../src/game.ts";
-import { freshSave, migrateSave } from "../src/types.ts";
+import { freshSave, migrateSave, wholeArea } from "../src/types.ts";
 import { applyInteraction, validActions, currentObjective } from "../src/interactions.ts";
 import { unharmablePerson, keepPersonWhole, retiredJournalEntry, ensureTownsfolkPeace, TOWNSFOLK_PEACE } from "../src/townsfolk.ts";
 import { updateSkirmisher, skirmishFields, MILITIA } from "../src/skirmishes.ts";
@@ -128,7 +128,7 @@ test("an old save with killed, hostile and wounded townsfolk loads with all of t
   assert.deepEqual(s.narrative.journal.filter((j) => !retiredJournalEntry(j)).map((j) => j.recordId), raw.narrative.journal.filter((j) => !/^(death:|spared:|refuge-fallen)/.test(j.recordId)).map((j) => j.recordId));
   assert.deepEqual(s.codex.peoplePlaces["vendor-vela"].facts, ["Encountered alive."]); assert.equal(s.codex.peoplePlaces["vendor-vela"].outcome, "alive");
   assert.equal(s.codex.peoplePlaces["ember-refuge"].outcome, "standing");
-  const [struck, battleDead, angry] = s.session.areas["overworld:4:0:g1"].enemies;
+  const [struck, battleDead, angry] = wholeArea(s.session.areas["overworld:4:0:g1"]).enemies; // slimmer foes: a left area's records are read whole
   assert.equal(struck.dead, false, "a warden the Wayfarer felled stands again"); assert.equal(struck.hp, 40); assert.equal(struck.skirmishProvoked, false);
   assert.equal(battleDead.dead, true, "a warden the creatures killed (never provoked) stays fallen");
   assert.equal(angry.skirmishProvoked, false); assert.equal(angry.aggro, false); assert.equal(angry.hp, 30);
