@@ -486,7 +486,7 @@ export function closeViewSwimPhases(gaitRadians, clockMs, reducedMotion, out) {
   out[0] = (a % 1 + 1) % 1; out[1] = (b % 1 + 1) % 1; return out;
 }
 export function playerFormModelKey(form,held='melee') {
-  const profile=['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig'].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
+  const profile=['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam','moonphase'/* Tim, 2026-12-11: the Moon Phase (either form) in the robot or the power suit held nothing, so its swings were not seen */].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
   return form&&PLAYER_HELD_PROFILES.includes(profile)?`${form.kind}:${profile}`:form?.kind||null;
 }
 
