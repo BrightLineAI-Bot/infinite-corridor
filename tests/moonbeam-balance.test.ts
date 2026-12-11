@@ -68,20 +68,20 @@ test('with its source gone the counter keeps the line held before the sidestep',
   }
 });
 
-test('a completed empowered full charge is net-neutral; every other empowered attack drains a use', () => {
-  assert.equal(M.great.fullRefund, 1);
+test('a completed empowered full charge is net +1 up to the cap (Tim, 2026-12-11); every other empowered attack drains a use', () => {
+  assert.equal(M.great.fullRefund, 2);
   for (const targets of [0, 1]) { // the refund still follows completion, not landing
     const g = arena({ uses: 5 }); for (let i = 0; i < targets; i++) foe(g, 1.5);
     hold(g, full + .02); release(g); assert.equal(g.save.moonbeam.uses, 4, 'spent on admission'); run(g, 2);
-    assert.equal(g.save.moonbeam.uses, 5, `targets ${targets}: refunded at completion`);
-    moonbeamPress(g); run(g, .7); assert.equal(g.save.moonbeam.uses, 4, 'tap');
-    hold(g, M.hold.grace + M.hold.light + .05); release(g); run(g, .7); assert.equal(g.save.moonbeam.uses, 3, 'light');
-    hold(g, M.hold.grace + M.hold.medium + .05); release(g); run(g, 1); assert.equal(g.save.moonbeam.uses, 2, 'medium');
+    assert.equal(g.save.moonbeam.uses, 6, `targets ${targets}: two back at completion`);
+    moonbeamPress(g); run(g, .7); assert.equal(g.save.moonbeam.uses, 5, 'tap');
+    hold(g, M.hold.grace + M.hold.light + .05); release(g); run(g, .7); assert.equal(g.save.moonbeam.uses, 4, 'light');
+    hold(g, M.hold.grace + M.hold.medium + .05); release(g); run(g, 1); assert.equal(g.save.moonbeam.uses, 3, 'medium');
   }
-  // The last use: 1 -> 0 on admission, back to 1 at completion, so Moonbeam stays up while fulls keep landing.
+  // The last use: 1 -> 0 on admission, up to 2 at completion, so Moonbeam stays up while fulls keep landing.
   const last = arena({ uses: 1 }); hold(last, full + .02); release(last); assert.equal(last.save.moonbeam.uses, 0); run(last, 2);
-  assert.equal(last.save.moonbeam.uses, 1);
-  // Never above the cap.
+  assert.equal(last.save.moonbeam.uses, 2);
+  // Never above the cap: at ten the extra is lost.
   const cap = arena({ uses: M.uses }); hold(cap, full + .02); release(cap); run(cap, 2); assert.equal(cap.save.moonbeam.uses, M.uses);
 });
 

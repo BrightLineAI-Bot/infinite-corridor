@@ -18,7 +18,7 @@ export const MOONBEAM = Object.freeze({
   great: Object.freeze({ cadence: .6, reach: 2.2, share: 3.2, arc: 150, waveShare: .95, waveSpeed: 7, waveRange: 7, width: .85,
     blastRadius: 1.5, blastShare: .55, lightShare: 1.5, mediumTick: .2, mediumTickShare: .2,
     mediumShare: 4.3, dash: 4.5, speed: 12, endpointShare: 2.6, pull: 2, spin: .65, spinTick: .16, spinShare: .55,
-    spinDirections: 4, spinWaveShare: .18, crossGap: .12, crossVerticalWidth: .22, crossHorizontalWidth: .85, fullRefund: 1 }),
+    spinDirections: 4, spinWaveShare: .18, crossGap: .12, crossVerticalWidth: .22, crossHorizontalWidth: .85, fullRefund: 2 }),
   rephrase: Object.freeze({ hits: 3, daggers: 3, daggerShare: .3, swordCount: 6, echoShare: .35, echoDelay: .16 }),
   pools: Object.freeze({ shots: 48, queued: 24, hits: 64, flashes: 12, maxStep: .2, substeps: 16 }),
   // A foe's body past the standard one widens every Moon Phase contact test by the difference, as game.ts
@@ -342,8 +342,8 @@ function tickAction(g, dt, now) {
     if (a.form === 'great') { areaHit(g, a, now, 'endpoint', M.great.endpointShare, M.great.blastRadius, c.x, c.y); flash(g, a, 'burst', c.x, c.y, M.great.blastRadius);
       if (a.rephrase) { queue(g, a, 'burst', M.rephrase.echoDelay, { share: M.great.endpointShare * M.rephrase.echoShare, origin: 'rephrase' });
         queue(g, { ...a, dx: -a.dx, dy: -a.dy, credit: [] }, 'copy', M.rephrase.echoDelay, { origin: 'rephrase', share: a.dashShare * M.rephrase.echoShare, length: a.travel + .6, width: M.medium.width, moveName: 'return-dash' }); } }
-    // Only the owning full action's completed endpoint pays this receipt (fullRefund: it gives back the use its admission
-    // spent, so a completed full charge is net-neutral while every other empowered attack drains). A whiff still completes;
+    // Only the owning full action's completed endpoint pays this receipt (fullRefund 2: it gives back the use its admission
+    // spent and one more, net +1, still capped at `uses`, so a full charge at ten wastes the extra; Tim 2026-12-11). A whiff still completes;
     // cancellation never reaches here, and queued/returning copies cannot call this path. The next
     // buffered action is admitted on the following step, after the last-use refund restores its form.
     if (a.form === 'great' && a.move === 'full' && a.origin === 'direct' && a.spent && a.fullRefundEligible && !a.fullRefundPaid) {
