@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Slimmer foes: stored foes drop their empty fields
+## Release 1246 — Slimmer foes: stored foes drop their empty fields
 
 Tim (2026-12-11, approved after a QA soak of his save: 16.7 MB in memory, 3.1 MB stored, 11.5 MB of it foes across 1,948 `session.areas`, 13,668 of them dead, growing ~8.6 KB per area visited). Measured: 56% of a live foe's stored record was fields holding null, false, 0 or [] exactly as `createCombatant` lays them; a tombstone carried `traits: []`, `eliteVariantModules: []` and a `variantId` made from its kind and traits. Delta-encoding foes against regeneration stays rejected (release 1088: a regenerated foe depends on saved progress and unpinned balance tables); this is lossless.
 
