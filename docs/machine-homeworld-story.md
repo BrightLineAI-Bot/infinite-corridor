@@ -602,3 +602,29 @@ only one pays. The Ligature hangs out of reach until both cable anchors (creatur
 segment with a heavy blow after a 2.4 s mark instead of letting the floor fall, so the span is the same on every visit and no fall is
 lethal there. No Close View rigs (the generic fallback, as with the Assayer); the scene *The Hall of Likenesses* is not written yet.
 Wick, once, on the Mitre; Dorcas, once each, on the leaf and on the stair.
+
+Built as of phase 4b (the Crown and the aftermath), and where it differs from Acts III and IV. The Crown is the Mitre's sixth floor
+(`MITRE.floors` "crown"; `src/crown-finale.ts`, `src/crown-finale-run.ts`, `src/crown-finale-render.ts`), through the Crown Stair's
+round door, which now opens from above. A round floor of porcelain inlaid with a red rose, a low shell-ribbed parapet, cloud past it,
+the throne at the north edge and the Lens on a plinth in the middle. The Queen fought there is the Crown's own (`mitre:queen`, a boss
+at three times the region-scaled body, never the world beast): her eight moves exactly as they are, her acid corroding as anywhere,
+no thralls changed and no spawner of hers. Four wall gates in the parapet take turns (one group, one open at a time), their thralls
+eight at most over all four; a broken gate stays shut. Below two-thirds of her health two distributors rise (one Breaker each, two at
+most) and Hookwings come in off the cloud (two at most, one holding). Below a third she is Unfired: quicker, and every blow on her
+goes a quarter deeper; the Breakers standing enrage. Saved with the floor: her health, the gates' and distributors' cycles, the
+children and Hookwings up to their caps; in the save, the phase and what is broken. `QUEEN.home` (the variants) is not built: her
+moves in the Crown are the roaming Queen's.
+
+Her fall: she kneels white as bone, the gates close, the distributors sink, what they made and the Hookwings go, and her plates drift
+out over the parapet. The Journal keeps "She gathered again, somewhere. She has no throne to come back to." She goes on roaming exactly
+as before (a scripted trace of the roaming Queen is pinned against phase 4a). The throne is empty, the Lens dark, two Breakers left
+standing, and the cloud open on the world. Behind the Lens, Amos on a kiln-hand's stool at a cold firebox; spoken to, he does not
+know the Wayfarer. The firing book has a line ruled for today, and the Wayfarer writes "Fired today: none." The next time the Wayfarer
+comes into the Saggars, Dorcas has gone: her wheel stands under a cloth, and Wick says she took the good cushion. Back up in the Crown
+she sits beside Amos on an upturned saggar; sitting with her ends the chain ("She did not bring him home. She sat with him, and the
+heat stayed in."), and the Reciter's Tome keeps the chain's Journal entries as a book, *The White Mitre*. The Unfinished's lift is also
+a rest, as Dorcas's hearth is. Sinter after her fall: no patrols, posts, kestrels or bells; the Gallery's masks lie fallen; and in the
+Saggar child's Glaze Market section the Saggars' folk light a Wayglass, which lights as any Wayglass and can be made home
+(`hometowns.ts` havens: home without a hamlet, nothing about the ground changes). Not built (noted for a later slice): the Turned King
+and his service shaft, the Queen's Lens as a key item, the boon of three, her Echo guaranteed, the scenes *The Crown* and *Walking
+Out*, and the hushed lines about "the one who put out the Mitre".

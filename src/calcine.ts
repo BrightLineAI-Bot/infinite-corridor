@@ -498,6 +498,7 @@ export function sinterTarget(save, here = null) {
   const d = here ? sinterDistrict(seed, c.bearing, here.rx, here.ry, c.saggars) : null, inKiln = here && kilnWalkable(seed, c.bearing, here.rx, here.ry, c.saggars) && s.seal;
   const sec = (p, name, spotHere) => at(p, name, p && here && isSection(p, here.rx, here.ry) ? spotHere : null);
   if (here && c.mitre?.entered && isMitreSection(seed, here.rx, here.ry)) return mitreTarget(save); // phase 4a: inside the White Mitre, the floor's next thing (mitre.ts)
+  if (c.mitre?.crown?.book && !c.mitre.crown.gone && !(here && isMitreSection(seed, here.rx, here.ry))) return inSaggars(c, here) ? at(c.saggars, CALCINE.names.saggars, null) : at(c.sluice, CALCINE.names.saggars, c.quests?.tithe?.mouth); // phase 4b: the firing book written: to the Saggars
   if (inKiln || (walkableDistrict(d) && s.seal)) {
     if (inKiln) { const B = bridgeSection(seed, c.bearing); return sec(B, H.foot, { x: 16, y: 16 }); }
     const D = kilnDoor(seed, c.bearing, c.saggars); return D ? sec(D.inner, H.door, null) : null;

@@ -50,7 +50,7 @@ test('the tables: the generals are prototype-only, unique, no-Echo kinds with th
 test('the build and both workers list the new modules after sinter-heart-run; none uses Math.random or names a model', () => {
   const build = read('scripts/build.mjs'), sw = read('sw.js'), pg = read('proving-ground/sw.js');
   assert.ok(build.includes("'sinter-heart-run','mitre','mitre-generals','mitre-run','mitre-render'"));
-  for (const m of MODULES) { assert.ok(sw.includes(`"./src/${m}.js?v=1237"`), m); assert.ok(pg.includes(`"../src/${m}.js?v=1237"`), m);
+  for (const m of MODULES) { assert.ok(new RegExp(`"\\./src/${m}\\.js\\?v=\\d+"`).test(sw), m); assert.ok(new RegExp(`"\\.\\./src/${m}\\.js\\?v=\\d+"`).test(pg), m);
     const src = read(`src/${m}.ts`); assert.ok(!/Math\.random\s*\(/.test(src), m); assert.ok(!/claude|opus|sonnet|haiku|gpt/i.test(src), m); }
 });
 

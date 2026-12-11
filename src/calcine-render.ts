@@ -386,6 +386,11 @@ export function drawSinterWatch(c, enemies, s) {
 // blank one is drawn by its own object.
 function gallery(c, o, s) {
   const [x0, x1] = o.span || [o.x - 3, o.x + 3], y = ((o.wallY ?? o.y - 1) + .55) * s, n = Math.max(2, o.masks || 12), step = (x1 - x0 + 1) * s / n;
+  if (o.state === "fallen") { // phase 4b (crown-finale.ts): after the Crown the masks have cracked and fallen; pale marks where they hung, shards below
+    for (let i = 0; i < n; i++) { const x = (x0 * s) + step * (i + .5), r = s * .17, fy = y + s * (.85 + (i % 3) * .08), tilt = ((i * 53) % 9 - 4) * .2;
+      c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .015); c.beginPath(); c.ellipse(x, y, r, r * 1.25, 0, 0, TAU); c.stroke();
+      c.fillStyle = L.glaze; c.beginPath(); c.ellipse(x - r * .25, fy, r * .55, r * .3, tilt, 0, Math.PI); c.fill(); c.beginPath(); c.ellipse(x + r * .35, fy + r * .1, r * .4, r * .22, -tilt, Math.PI, TAU); c.fill(); }
+    return; }
   for (let i = 0; i < n; i++) { const x = (x0 * s) + step * (i + .5), r = s * .17, tilt = ((i * 37) % 7 - 3) * .03;
     c.fillStyle = L.glaze; c.beginPath(); c.ellipse(x, y, r, r * 1.25, tilt, 0, TAU); c.fill(); c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .02); c.stroke();
     c.fillStyle = L.blackLit; c.beginPath(); c.ellipse(x - r * .38, y - r * .2, r * .14, r * .08, 0, 0, TAU); c.ellipse(x + r * .38, y - r * .2, r * .14, r * .08, 0, 0, TAU); c.fill();

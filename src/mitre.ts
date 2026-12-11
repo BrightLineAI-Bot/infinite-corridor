@@ -11,23 +11,26 @@
 //
 // The floors (MITRE.floors): the Foot Hall (in from the bridge's top); the Kiln Court, where the Glazier fires (required); the Hall of
 // Likenesses, where the Concord stands five-fold (required); out of the Hall's window the Sinew Span, hung between two spires, where the
-// Ligature keeps a loose leaf of the firing book (optional); and the Crown Stair, its door shut from above (the Crown is the next phase).
+// Ligature keeps a loose leaf of the firing book (optional); the Crown Stair, its door shut from above; and through it (phase 4b) the
+// Crown, the Queen's arena (crown-finale.ts).
 // Nothing here is stated: the floors are white and warm, the joins red, and every figure in the Hall is looking at the same place.
 import { hashSeed } from "./random.ts";
 import { MACHINE_HOMEWORLD, homeworldCentre } from "./machine-homeworld.ts";
 import { isMitreSection, bridgeSection } from "./sinter.ts";
+import { CROWN, crownGround, ensureCrown } from "./crown-finale.ts"; // phase 4b: the Crown (crown-finale.ts)
 
 export const MITRE = {
   v: 1,
   layout: 1, // the floors' layout version (save.calcine.mitre.layout pins it per journey)
-  floors: ["foot", "court", "hall", "span", "stair"],
+  floors: ["foot", "court", "hall", "span", "stair", "crown"], // phase 4b added "crown" (crown-finale.ts), through the Crown Stair's door
   // Each floor's points (layout 1, tiles): where its stairs, lift, window and door stand, and where the Wayfarer arrives by each way.
   points: {
     foot: { out: { x: 16, y: 27 }, up: { x: 16, y: 5 }, lift: { x: 24, y: 24 }, arrive: { out: { x: 16, y: 25 }, up: { x: 16, y: 7 }, lift: { x: 23, y: 23 } } },
     court: { down: { x: 16, y: 27 }, up: { x: 16, y: 5 }, lift: { x: 12, y: 26 }, glazier: { x: 16, y: 13 }, distributor: { x: 9, y: 20 }, arrive: { down: { x: 16, y: 25 }, up: { x: 16, y: 7 }, lift: { x: 13, y: 25 } } },
     hall: { down: { x: 4, y: 16 }, up: { x: 27, y: 16 }, lift: { x: 5, y: 20 }, window: { x: 16, y: 9 }, concord: { x: 18, y: 16 }, arrive: { down: { x: 6, y: 16 }, up: { x: 25, y: 16 }, lift: { x: 6, y: 19 }, window: { x: 16, y: 11 } } },
     span: { window: { x: 16, y: 28 }, leaf: { x: 16, y: 3 }, ligature: { x: 16, y: 8 }, anchors: [{ x: 14, y: 11 }, { x: 18, y: 11 }], arrive: { window: { x: 16, y: 26 } } },
-    stair: { down: { x: 16, y: 25 }, door: { x: 16, y: 11 }, lift: { x: 20, y: 24 }, looks: [{ x: 10, y: 15 }, { x: 22, y: 15 }], arrive: { down: { x: 16, y: 23 }, lift: { x: 19, y: 23 } } },
+    stair: { down: { x: 16, y: 25 }, door: { x: 16, y: 11 }, lift: { x: 20, y: 24 }, looks: [{ x: 10, y: 15 }, { x: 22, y: 15 }], arrive: { down: { x: 16, y: 23 }, lift: { x: 19, y: 23 }, door: { x: 16, y: 13 } } },
+    crown: CROWN.points, // phase 4b (crown-finale.ts)
   },
   // The ground of each floor (layout 1). foot: a hall `hall` [x0, y0, x1, y1] with pillars at `pillars`; court: a round court of radius
   // `r` round `c`, `kilns` bottle kilns (2x2 housings) at `ring` tiles out every 60 degrees from `kilnAt` degrees, a channel from each
@@ -41,6 +44,7 @@ export const MITRE = {
     hall: { hall: [3, 9, 28, 22], rows: [10, 21], from: 5, to: 26, every: 3 },
     span: { span: [14, 18], y0: 7, y1: 25, segments: [[22, 25], [18, 21], [14, 17], [10, 13], [7, 9]], landing: [11, 26, 21, 29], shoulder: [10, 2, 22, 6] },
     stair: { c: { x: 16, y: 18 }, r: 7.4 },
+    crown: CROWN.ground, // phase 4b (crown-finale.ts crownGround)
   },
   // The generals (docs/machine-homeworld-story.md Act III; numbers first drafts). `hp`: a share of the region-scaled body (about two-thirds
   // of a world beast's health at the Mitre's distance). Their moves: mitre-generals.ts (MITRE_GENERALS holds every other number).
@@ -62,6 +66,7 @@ export const MITRE = {
       hall: "The Hall of Likenesses: a long gallery of plinths, a figure on each. All of them are looking at the same place.",
       span: "Outside the window a white bridge hangs on red cables between two spires, high over Sinter. The wind takes the breath out of you.",
       stair: "The stair goes up and up inside the Mitre's point. At its head a round white door, shut from above. The air through it is warm and smells of fired clay.",
+      crown: CROWN.text.floor,
     },
     walls: "The Mitre's white walls hold on every side. The only ways on are its stairs, its window and the lift.",
     upShut: "The stair up is shut by a white leaf of porcelain. It will not open while the one below it stands.",
@@ -72,6 +77,9 @@ export const MITRE = {
     lift: "The Unfinished's lift: a cage of old saggar-iron on a red cable. A thumbprint in glaze on its gate. Wick's people hold it.",
     liftGo: "The cage drops, or rises, a long way, and stops.",
     liftNone: "The cage waits. There is nowhere higher it has taken you yet.",
+    liftRest: "You sit on the cage's iron bench a while. Someone has left a flask of water and a heel of bread in a cloth, and a note in Wick's big letters: FOR THE WAY UP.",
+    doorOpen: "You put your hand to the round door, and before you push it is opened from above. White light comes down the stair, and wind, and the smell of a kiln drawing.",
+    crownIn: "Up through the round door, into the wind.",
     statue: "A figure on a plinth, white and finished, looking past you at the same place as all the rest.",
     statueEmpty: "An empty plinth. Whatever stood here has stepped down.",
     blank: "A figure in a muted green cloak, a bronze clasp at its throat. It has no face. The plinth's label has been left blank.",
@@ -95,7 +103,7 @@ export const MITRE = {
     dorcasStair: "\"The top of it.\" Dorcas sets the wheel turning and does not look up. \"Whatever's up there, he's with it. Go when you're ready. Not before.\"",
     record: { enter: "The White Mitre", glazier: "The Glazier", concord: "The Concord", ligature: "The Ligature", leaf: "A leaf of the firing book", stair: "The Crown Stair" },
   },
-  names: { mitre: "The White Mitre", foot: "The Foot Hall", court: "The Kiln Court", hall: "The Hall of Likenesses", span: "The Sinew Span", stair: "The Crown Stair", out: "The red join", up: "The stair up", down: "The stair down", window: "A window", windowIn: "The window", lift: "The Unfinished's lift", statue: "A figure on a plinth", blank: "A figure in green", kiln: "A bottle kiln", door: "The Crown's door", look: "A seed-pod window", leaf: "A loose leaf", glazier: "The Glazier", concord: "The Concord", ligature: "The Ligature", anchor: "A cable anchor" },
+  names: { mitre: "The White Mitre", foot: "The Foot Hall", court: "The Kiln Court", hall: "The Hall of Likenesses", span: "The Sinew Span", stair: "The Crown Stair", crown: "The Crown", out: "The red join", up: "The stair up", down: "The stair down", window: "A window", windowIn: "The window", lift: "The Unfinished's lift", statue: "A figure on a plinth", blank: "A figure in green", kiln: "A bottle kiln", door: "The Crown's door", look: "A seed-pod window", leaf: "A loose leaf", glazier: "The Glazier", concord: "The Concord", ligature: "The Ligature", anchor: "A cable anchor" },
 };
 export const MITRE_IDS = { out: "mitre:out", up: "mitre:up", down: "mitre:down", window: "mitre:window", lift: "mitre:lift", statue: (i) => `mitre:statue:${i}`, kiln: (i) => `mitre:kiln:${i}`, door: "mitre:door", look: (i) => `mitre:look:${i}`, leaf: "mitre:leaf",
   glazier: "mitre:glazier", distributor: "mitre:distributor", concord: (i) => `mitre:concord:${i}`, ligature: "mitre:ligature", anchor: (i) => `mitre:anchor:${i}` };
@@ -125,8 +133,10 @@ export function ensureMitre(c) {
   m.stair = m.entered && MITRE.required.every((k) => g[k]) && m.stair === true;
   if (m.entered && (m.floor === "stair" || m.reached.includes("stair")) && !MITRE.required.every((k) => g[k])) { if (m.floor === "stair") m.floor = "hall"; m.reached = m.reached.filter((f) => f !== "stair"); } // the stair only past both generals
   if (m.stair && !m.reached.includes("stair")) m.reached.push("stair");
+  if (!m.stair) { if (m.floor === "crown") m.floor = "hall"; m.reached = m.reached.filter((f) => f !== "crown"); } // phase 4b: the Crown only past the Crown Stair
   const told = m.told && typeof m.told === "object" && !Array.isArray(m.told) ? m.told : (m.told = {});
   told.wick = m.entered && flag(told, "wick"); told.leaf = m.leaf && flag(told, "leaf"); told.stair = m.stair && flag(told, "stair");
+  ensureCrown(m); // phase 4b: the Crown's record (crown-finale.ts)
   return m;
 }
 export const mitreOf = (save) => save?.calcine?.mitre || null;
@@ -182,7 +192,8 @@ export function applyMitre(map, seed, rx, ry, step) {
     M.segments = G.segments.map((s) => [s[0], s[1]]); M.span = [G.span[0], G.span[1]];
     for (let y = 0; y < W; y++) for (let x = 0; x < W;) { if (walk(kind[idx(x, y)])) { x++; continue; } let e = x; while (e + 1 < W && !walk(kind[idx(e + 1, y)])) e++; M.air.push([x, y, e, y]); x = e + 1; } // the air in runs a row (bounded: at most 3 a row)
   }
-  else { for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - G.c.x, y - G.c.y) <= G.r) set(x, y, "porcelainCourt"); for (let y = G.c.y + 1; y <= G.c.y + 6; y++) set(G.c.x, y, "sinewVein"); }
+  else if (floor === "stair") { for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - G.c.x, y - G.c.y) <= G.r) set(x, y, "porcelainCourt"); for (let y = G.c.y + 1; y <= G.c.y + 6; y++) set(G.c.x, y, "sinewVein"); }
+  else M.crown = crownGround(kind); // phase 4b: the Crown (crown-finale.ts): the rose floor, the parapet, the cloud
   const T = map.tiles, K = MACHINE_HOMEWORLD;
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     const i = idx(x, y), t = T[i], k = kind[i], detail = hashSeed(`${seed}:mitre:${layout}:${floor}:${x},${y}`) % 997;
@@ -203,15 +214,20 @@ export const mitreBridge = (seed, bearing) => bridgeSection(seed, bearing);
 export function mitreTarget(save) {
   const c = save?.calcine, m = c?.mitre; if (!m?.entered) return null; const h = homeworldCentre(save.seed), P = MITRE.points, N = MITRE.names, g = m.generals;
   const at = (s, name) => ({ area: "overworld", rx: h.rx, ry: h.ry, x: s.x, y: s.y, kind: "guidance", name });
+  const k0 = m.crown; if (k0?.book && !k0.gone && m.floor !== "crown") return m.floor === "foot" ? at(P.foot.out, N.out) : m.floor === "span" ? at(P.span.window, N.windowIn) : at(P[m.floor].down, N.down); // phase 4b: down and out, toward the Saggars
   if (m.floor === "foot") return at(P.foot.up, N.up);
   if (m.floor === "court") return g.glazier ? at(P.court.up, N.up) : at(P.court.glazier, N.glazier);
   if (m.floor === "hall") return g.concord ? at(P.hall.up, N.up) : at(P.hall.concord, N.concord);
   if (m.floor === "span") return !g.ligature ? at(P.span.ligature, N.ligature) : !m.leaf ? at(P.span.leaf, N.leaf) : at(P.span.window, N.windowIn);
+  const k = m.crown, CN = CROWN.names, CP = CROWN.points;
+  if (m.floor === "crown") return !k?.felled ? at(CP.queen, CN.queen) : !k.amos ? at(CP.amos, CN.amos) : !k.book ? at(CP.book, CN.book) : k.gone && !k.ending ? at(CP.dorcas, CN.dorcas) : at(CP.down, N.down); // phase 4b
   return at(P.stair.door, N.door);
 }
 // The Lead's line for the Mitre (calcine.ts sinterLead), or null before it is entered.
 export function mitreLeadLine(save) {
-  const m = save?.calcine?.mitre; if (!m?.entered) return null; const g = m.generals;
+  const m = save?.calcine?.mitre; if (!m?.entered) return null; const g = m.generals, k = m.crown, CL = CROWN.text.lead;
+  if (k?.felled) return k.ending ? CL.done : k.gone ? CL.dorcas : k.book ? CL.saggars : k.amos ? CL.book : CL.amos; // phase 4b: after her fall
+  if (m.floor === "crown") return CL.fight;
   if (!g.glazier) return "Inside the White Mitre. The Glazier holds the Kiln Court above the Foot Hall: its glaze hardens into walls, and the walls burst. Its glost coat breaks under heavy blows.";
   if (!g.concord) return `The Kiln Court is quiet. The Concord stands in the Hall of Likenesses: five figures, one red seam. Strike the seamed one; the others take only a share.${g.ligature ? "" : " Out of the Hall's window, something hangs in the cables of the Sinew Span."}`;
   if (!m.stair) return "The Hall is quiet. The stair at its far end goes on up toward the Crown.";

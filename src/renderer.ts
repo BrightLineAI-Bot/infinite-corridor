@@ -37,7 +37,7 @@ import { drawPoisonIcon } from "./apato-poison.ts";
 import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFreeze } from "./king-cobra-render.ts"; // the King Cobra (Tim, 2026-12-05)
 import { drawLandCrab, drawCrabGround, crabHeldLift } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { drawCroc, drawCrocGround, crocHeldLift } from "./croc-render.ts"; // the crocodiles: the Loamwake and the Augerjaw (Tim, 2026-12-11)
-import { drawCalcineObject, drawCalcineGround, drawSinterWatch, drawSinterHeat, drawLikenessCrack } from "./calcine-render.ts"; import { drawMitreObject, drawMitreGround, MITRE_DRAWN } from "./mitre-render.ts"; /* the White Mitre (phase 4a) */ import { heatPhase } from "./sinter-heart.ts"; import { likenessMending } from "./calcine.ts"; // the Calcine's outer quests (calcine.ts)
+import { drawCalcineObject, drawCalcineGround, drawSinterWatch, drawSinterHeat, drawLikenessCrack } from "./calcine-render.ts"; import { drawMitreObject, drawMitreGround, MITRE_DRAWN } from "./mitre-render.ts"; /* the White Mitre (phase 4a) */ import { drawCrownGround, drawCrownObject, CROWN_DRAWN } from "./crown-finale-render.ts"; /* the Crown (phase 4b) */ import { heatPhase } from "./sinter-heart.ts"; import { likenessMending } from "./calcine.ts"; // the Calcine's outer quests (calcine.ts)
 import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
@@ -3259,6 +3259,7 @@ export function render(ctx, g, w, h, now) {
     ctx.restore(); }
   // Active combat effects, including Supernova, intentionally paint over fog. They never reveal tiles or actors.
   if (g.area === "overworld" && g.map?.calcine) drawCalcineGround(ctx, g.map.calcine, s); // the Tithe Road's fired ruts (calcine-render.ts)
+  if (g.area === "overworld" && g.map?.mitre?.crown) drawCrownGround(ctx, g.map.mitre, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), g.save?.calcine?.mitre?.crown?.felled === true); // the Crown: the cloud, the parapet, its gate arches (crown-finale-render.ts)
   if (g.area === "overworld" && g.map?.mitre) drawMitreGround(ctx, g.map.mitre, g.enemies, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), g.player); // the White Mitre: the drop, the glaze walls, the channels, the generals' marks (mitre-render.ts)
   if (g.area === "overworld" && g.map?.sinter) { drawSinterHeat(ctx, g.map.sinter, s, Number(g.save.playSeconds) || 0, heatPhase); drawSinterWatch(ctx, g.enemies, s); } // Sinter's heat lanes (the Great Kiln), patrols' near circles and cones (calcine-render.ts)
   if (g.save?.calcine?.likenessCrack != null) { const k = likenessMending(g.save); if (k != null) drawLikenessCrack(ctx, g.player, s, k); } // the Likeness broken, re-forming (sinter-heart-run.ts)
@@ -3382,6 +3383,7 @@ export function render(ctx, g, w, h, now) {
           if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           else if (o.kind === "hatchMama") drawHatchMama(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the hatchling's mother (hatchling-render.ts)
           else if (o.kind === "hatchPen") drawHatchPen(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the pen he is rescued from
+          else if (o.calcine && CROWN_DRAWN.has(o.kind)) drawCrownObject(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Crown's things and Dorcas's wheel (crown-finale-render.ts)
           else if (o.calcine && MITRE_DRAWN.has(o.kind)) drawMitreObject(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the White Mitre's things (mitre-render.ts)
           else if (o.calcine) drawCalcineObject(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Calcine's quests (calcine-render.ts): cages, wreck, sluice, hearth, Wick, Dorcas
           else if (o.kind === "wayfindingCue") waymark(ctx,o,s);

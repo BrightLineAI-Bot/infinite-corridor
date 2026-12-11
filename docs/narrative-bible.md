@@ -791,3 +791,13 @@ better as five."), and one figure in a muted green cloak has no face and a blank
 spires, the Ligature keeps a loose leaf of the firing book pinned by the wind: "Fired today: four. Kept: four. The stool is too low
 for me now." Dorcas knows the hand by its fours. At the top of the stair a round door is warm to the touch and someone above it is
 humming. Nothing is explained: who stood on the blank plinth, and whose stool it was, are left where they lie.
+
+**Built so far (phase 4b):** the Crown and the aftermath (`src/crown-finale.ts`, `src/crown-finale-run.ts`). Above the cloud a round
+white floor has a red rose inlaid in it, and a lens cut like an open eye looks at whoever comes up. The Queen speaks once, in an old
+woman's voice: "Sit down, love. You're letting the heat out." When she kneels, her plates drift out over the parapet all one way, and
+the Journal says only that she gathered again somewhere and has no throne to come back to. Behind the dark Lens an old man feeds a fire
+that went out long ago; he is kind to the stranger and does not know them. The firing book has a line ruled for today, and the
+Wayfarer writes in it: "Fired today: none." At the Saggars a wheel stands under a cloth; Wick says she took the good cushion. Up in the
+Crown, Dorcas sits beside him with her shoulder against his: "He doesn't know me. That's all right. I know him." Nobody is fetched
+home. In Sinter the masks are off the wall and the thralls walk out of the gates each a different way, and somebody has hung a glazed
+cup on the new Wayglass in the Glaze Market. Nothing is explained: what the Lens was for, and where she gathered, are left unsaid.
