@@ -37,7 +37,7 @@ import { drawPoisonIcon } from "./apato-poison.ts";
 import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFreeze } from "./king-cobra-render.ts"; // the King Cobra (Tim, 2026-12-05)
 import { drawLandCrab, drawCrabGround, crabHeldLift } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { drawCroc, drawCrocGround, crocHeldLift } from "./croc-render.ts"; // the crocodiles: the Loamwake and the Augerjaw (Tim, 2026-12-11)
-import { drawCalcineObject, drawCalcineGround, drawSinterWatch } from "./calcine-render.ts"; // the Calcine's outer quests (calcine.ts)
+import { drawCalcineObject, drawCalcineGround, drawSinterWatch, drawSinterHeat, drawLikenessCrack } from "./calcine-render.ts"; import { heatPhase } from "./sinter-heart.ts"; import { likenessMending } from "./calcine.ts"; // the Calcine's outer quests (calcine.ts)
 import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
@@ -3259,7 +3259,8 @@ export function render(ctx, g, w, h, now) {
     ctx.restore(); }
   // Active combat effects, including Supernova, intentionally paint over fog. They never reveal tiles or actors.
   if (g.area === "overworld" && g.map?.calcine) drawCalcineGround(ctx, g.map.calcine, s); // the Tithe Road's fired ruts (calcine-render.ts)
-  if (g.area === "overworld" && g.map?.sinter) drawSinterWatch(ctx, g.enemies, s); // Sinter's patrols' near circles and cones (calcine-render.ts)
+  if (g.area === "overworld" && g.map?.sinter) { drawSinterHeat(ctx, g.map.sinter, s, Number(g.save.playSeconds) || 0, heatPhase); drawSinterWatch(ctx, g.enemies, s); } // Sinter's heat lanes (the Great Kiln), patrols' near circles and cones (calcine-render.ts)
+  if (g.save?.calcine?.likenessCrack != null) { const k = likenessMending(g.save); if (k != null) drawLikenessCrack(ctx, g.player, s, k); } // the Likeness broken, re-forming (sinter-heart-run.ts)
   const draws = [];
   const captureRift = stillworksCapture ? (effect, draw) => draws.push({ x: effect.x, y: effect.y, fn: draw }) : null;
   drawPackEffects(ctx,g.packEffects,s,now,(f)=>visibleInCamera(f,l,t,r,b,Math.max(3,f.radius||0,f.length||0)),(f)=>groundLift(f.x,f.y),closeViewCapturing()?{...g.presentation,capture:true}:g.presentation,captureRift); // capture: Close View draws what stands above the floor itself (the dino duel's falling rock)

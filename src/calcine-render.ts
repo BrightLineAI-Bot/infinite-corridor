@@ -203,6 +203,14 @@ export function drawCalcineObject(c, o, s, now, quiet = false) {
   else if (o.kind === "sinterWay") sinterWay(c, o, x, y, s, t);
   else if (o.kind === "sinterUnderway") underwayDoor(c, x, y, s);
   else if (o.kind === "sinterFigure") figure(c, o, x, y, s);
+  else if (o.kind === "sinterGallery") gallery(c, o, s);
+  else if (o.kind === "sinterMask") blankMask(c, o, x, y, s, t);
+  else if (o.kind === "sinterChild") child(c, o, x, y, s, t);
+  else if (o.kind === "sinterPan") pan(c, o, s);
+  else if (o.kind === "sinterWeight") weight(c, x, y, s);
+  else if (o.kind === "sinterSeal") seal(c, o, x, y, s);
+  else if (o.kind === "sinterKilnDoor") kilnDoorway(c, o, x, y, s, t);
+  else if (o.kind === "sinterFoot") mitreFoot(c, o, x, y - (o.lift || 0) * s, s, t);
   c.restore();
 }
 function cage(c, o, x, y, s, t) {
@@ -370,5 +378,97 @@ export function drawSinterWatch(c, enemies, s) {
     c.beginPath(); c.arc(x, y, w.near * s, 0, TAU); c.fill();
     c.beginPath(); c.moveTo(x, y); c.arc(x, y, w.sight * s, a - cone, a + cone); c.closePath(); c.fill();
   }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- Sinter's heart (sinter-heart.ts, sinter-heart-run.ts; phase 3b)
+// The Gallery of Kept Faces: a row of masks along its wall (`span` columns at row `wallY`), each a little different by its place; the
+// blank one is drawn by its own object.
+function gallery(c, o, s) {
+  const [x0, x1] = o.span || [o.x - 3, o.x + 3], y = ((o.wallY ?? o.y - 1) + .55) * s, n = Math.max(2, o.masks || 12), step = (x1 - x0 + 1) * s / n;
+  for (let i = 0; i < n; i++) { const x = (x0 * s) + step * (i + .5), r = s * .17, tilt = ((i * 37) % 7 - 3) * .03;
+    c.fillStyle = L.glaze; c.beginPath(); c.ellipse(x, y, r, r * 1.25, tilt, 0, TAU); c.fill(); c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .02); c.stroke();
+    c.fillStyle = L.blackLit; c.beginPath(); c.ellipse(x - r * .38, y - r * .2, r * .14, r * .08, 0, 0, TAU); c.ellipse(x + r * .38, y - r * .2, r * .14, r * .08, 0, 0, TAU); c.fill();
+    c.strokeStyle = L.blackLit; c.beginPath(); c.moveTo(x - r * .3, y + r * .45 + (i % 3) * r * .05); c.quadraticCurveTo(x, y + r * (.38 + (i % 2) * .16), x + r * .3, y + r * .45); c.stroke(); }
+}
+// Amos's mask: smooth and blank, warm (a faint red-gold glow) until found.
+function blankMask(c, o, x, y, s, t) {
+  const my = y - s * .62, r = s * .2;
+  if (o.state === "warm") { const g = .35 + .15 * Math.sin(t * 2); c.fillStyle = `rgba(255,179,71,${g.toFixed(3)})`; c.beginPath(); c.arc(x, my, r * 1.9, 0, TAU); c.fill(); }
+  c.fillStyle = L.glaze; c.beginPath(); c.ellipse(x, my, r, r * 1.25, 0, 0, TAU); c.fill(); c.strokeStyle = L.plateShade; c.lineWidth = Math.max(1, s * .02); c.stroke();
+}
+// The Saggar child: a small figure crouched under a stall's awning; gone once the face is found.
+function child(c, o, x, y, s, t) {
+  c.fillStyle = L.plateDeep; c.fillRect(x - s * .42, y - s * .62, s * .84, s * .08); // the awning's edge
+  if (o.state === "gone") return; const bob = Math.sin(t * 3) * s * .01;
+  shadow(c, x, y, s * .16, s * .05); c.fillStyle = C.wool; c.beginPath(); c.ellipse(x, y - s * .16 + bob, s * .14, s * .16, 0, 0, TAU); c.fill();
+  c.fillStyle = C.skin; c.beginPath(); c.arc(x, y - s * .36 + bob, s * .09, 0, TAU); c.fill(); c.fillStyle = L.plate; c.fillRect(x - s * .06, y - s * .38 + bob, s * .05, s * .03); // a smear of glaze
+}
+// A scale-pan on the hall floor: a wide white disc with a red rim.
+function pan(c, o, s) {
+  const x = (o.x + .5) * s, y = (o.y + .5) * s, r = (o.radius || 2) * s;
+  c.fillStyle = L.plateShade; c.beginPath(); c.ellipse(x, y, r, r * .92, 0, 0, TAU); c.fill(); c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, s * .08); c.stroke();
+  c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .03); c.beginPath(); c.ellipse(x, y, r * .7, r * .64, 0, 0, TAU); c.stroke();
+}
+// A porcelain weight: a squat bell shape with a ring on top.
+function weight(c, x, y, s) {
+  shadow(c, x, y, s * .26, s * .07); c.fillStyle = L.plate; c.beginPath(); c.moveTo(x - s * .26, y - s * .02); c.quadraticCurveTo(x - s * .22, y - s * .44, x, y - s * .46); c.quadraticCurveTo(x + s * .22, y - s * .44, x + s * .26, y - s * .02); c.closePath(); c.fill();
+  c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .025); c.stroke(); c.strokeStyle = L.silverDark; c.beginPath(); c.arc(x, y - s * .52, s * .07, 0, TAU); c.stroke();
+}
+// The Mitre Seal on the open ledger (gone once taken: the ledger alone).
+function seal(c, o, x, y, s) {
+  shadow(c, x, y, s * .32, s * .08); c.fillStyle = L.glaze; c.fillRect(x - s * .32, y - s * .3, s * .64, s * .26); c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .02); c.strokeRect(x - s * .32, y - s * .3, s * .64, s * .26);
+  c.beginPath(); c.moveTo(x, y - s * .3); c.lineTo(x, y - s * .04); c.stroke();
+  if (o.state === "taken") return; c.fillStyle = L.sinewLit; c.beginPath(); c.arc(x + s * .14, y - s * .17, s * .09, 0, TAU); c.fill();
+  c.fillStyle = L.glaze; c.beginPath(); c.moveTo(x + s * .14, y - s * .25); c.lineTo(x + s * .18, y - s * .12); c.lineTo(x + s * .1, y - s * .12); c.closePath(); c.fill();
+}
+// The Kiln Door: a seamless white door with a seal-shaped hollow; open, heat-light in it.
+function kilnDoorway(c, o, x, y, s, t) {
+  shadow(c, x, y, s * .4, s * .1); c.fillStyle = L.plate; rr(c, x - s * .36, y - s * .84, s * .72, s * .8, s * .12); c.fill(); c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .03); c.stroke();
+  if (o.state === "open" || o.inside) { c.fillStyle = `rgba(255,140,60,${(.55 + .15 * Math.sin(t * 3)).toFixed(3)})`; rr(c, x - s * .24, y - s * .7, s * .48, s * .64, s * .08); c.fill(); }
+  else { c.fillStyle = L.plateShade; c.beginPath(); c.arc(x, y - s * .46, s * .1, 0, TAU); c.fill(); c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, s * .02); c.stroke(); }
+}
+// The White Mitre's foot at the bridge's top: the base of a white wall, a red seam rising, a glow once reached.
+function mitreFoot(c, o, x, y, s, t) {
+  c.fillStyle = L.glaze; c.fillRect(x - s * .5, y - s * 1.1, s, s * 1.06); c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, s * .04); c.beginPath(); c.moveTo(x, y - s * .04); c.bezierCurveTo(x - s * .1, y - s * .5, x + s * .12, y - s * .8, x, y - s * 1.1); c.stroke();
+  if (o.state === "reached") { c.fillStyle = `rgba(255,59,78,${(.18 + .08 * Math.sin(t * 2)).toFixed(3)})`; c.beginPath(); c.arc(x, y - s * .5, s * .7, 0, TAU); c.fill(); }
+}
+// The Great Kiln's heat lanes on the ground: a dull band at rest, an orange glow while warning, white-hot while burning (by play-seconds).
+export function drawSinterHeat(c, M, s, now, phaseOf) {
+  const H = M?.heat; if (!H?.length) return; c.save();
+  for (const L0 of H) { const ph = phaseOf(L0, now); c.fillStyle = ph === "burn" ? "rgba(255,226,170,.55)" : ph === "warn" ? "rgba(255,120,40,.32)" : "rgba(120,40,30,.18)";
+    if (L0.axis === "y") c.fillRect(0, L0.at * s, 32 * s, s); else c.fillRect(L0.at * s, 0, s, 32 * s); }
+  c.restore();
+}
+// The Likeness broken (calcine.ts likenessCrack): white shards round the Wayfarer's feet and a thin arc closing as it re-forms (`k`: 0
+// just broken .. 1 whole). Nothing allocated.
+export function drawLikenessCrack(c, p, s, k) {
+  const x = (p.x + .5) * s, y = (p.y + .82) * s; c.save(); c.fillStyle = L.glaze; c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .015);
+  for (let i = 0; i < 6; i++) { const a = i * 1.07 + .3, r = s * (.3 + (i % 3) * .07), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * .4; c.beginPath(); c.moveTo(px, py - s * .05); c.lineTo(px + s * .06, py + s * .02); c.lineTo(px - s * .04, py + s * .03); c.closePath(); c.fill(); c.stroke(); }
+  c.strokeStyle = L.seam; c.lineWidth = Math.max(1, s * .03); c.beginPath(); c.ellipse(x, y, s * .46, s * .18, 0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, Math.min(1, k))); c.stroke(); c.restore();
+}
+// The Assayer: a tall clerk of white porcelain, a beam across its shoulders with a pan hung from each end, a ledger at its hip.
+export function drawAssayer(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, sway = quiet ? 0 : Math.sin(t * 1.1) * u * .03, lift = state === "windup" ? .18 : 0;
+  c.save(); c.translate(k, b); c.scale(flip, 1); shadow(c, 0, 0, u * .6, u * .18);
+  c.fillStyle = L.plateDeep; rr(c, -u * .26, -u * 1.6, u * .52, u * 1.6, u * .14); c.fill(); c.fillStyle = L.plate; rr(c, -u * .22, -u * 1.64, u * .44, u * 1.5, u * .14); c.fill(); // the long coat
+  c.fillStyle = L.glaze; c.beginPath(); c.ellipse(0, -u * 1.86, u * .17, u * .2, 0, 0, TAU); c.fill(); c.fillStyle = L.blackLit; c.fillRect(-u * .1, -u * 1.9, u * .2, u * .03); // the head and its slit
+  const by = -u * (1.62 + lift) + sway; c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, u * .06); c.beginPath(); c.moveTo(-u * .9, by + sway); c.lineTo(u * .9, by - sway); c.stroke(); // the beam
+  for (const sx of [-1, 1]) { const px = sx * u * .86, py = by - sx * sway; c.strokeStyle = L.silver; c.lineWidth = Math.max(1, u * .02); c.beginPath(); c.moveTo(px, py); c.lineTo(px - u * .14, py + u * .42); c.moveTo(px, py); c.lineTo(px + u * .14, py + u * .42); c.stroke();
+    c.fillStyle = L.plateShade; c.beginPath(); c.ellipse(px, py + u * .44, u * .2, u * .06, 0, 0, TAU); c.fill(); c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, u * .02); c.stroke(); }
+  c.fillStyle = L.glaze; c.fillRect(u * .16, -u * .9, u * .24, u * .3); c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, u * .015); c.strokeRect(u * .16, -u * .9, u * .24, u * .3); // the ledger
+  c.restore();
+}
+// A porcelain kestrel: a small white bird with a red seam down its back, standing; its head turned along its look.
+export function drawSinterKestrel(c, q) {
+  const { k, b, u, t, flip, e, state } = q, quiet = !!e?.reduceMotion, hop = state === "attack" && !quiet ? Math.abs(Math.sin(t * 10)) * u * .08 : 0;
+  c.save(); c.translate(k, b - hop); c.scale(flip, 1); shadow(c, 0, hop, u * .3, u * .08);
+  c.fillStyle = L.plate; c.beginPath(); c.ellipse(0, -u * .42, u * .28, u * .2, -.3, 0, TAU); c.fill(); // the body
+  c.fillStyle = L.plateShade; c.beginPath(); c.moveTo(-u * .2, -u * .4); c.lineTo(-u * .52, -u * .3); c.lineTo(-u * .2, -u * .3); c.closePath(); c.fill(); // the tail
+  c.fillStyle = L.glaze; c.beginPath(); c.arc(u * .2, -u * .66, u * .13, 0, TAU); c.fill(); // the head
+  c.fillStyle = L.silverDark; c.beginPath(); c.moveTo(u * .32, -u * .66); c.lineTo(u * .42, -u * .62); c.lineTo(u * .32, -u * .6); c.closePath(); c.fill(); // the beak
+  c.fillStyle = L.black; c.beginPath(); c.arc(u * .24, -u * .69, u * .025, 0, TAU); c.fill();
+  c.strokeStyle = L.sinew; c.lineWidth = Math.max(1, u * .03); c.beginPath(); c.moveTo(u * .12, -u * .58); c.quadraticCurveTo(-u * .05, -u * .5, -u * .3, -u * .34); c.stroke(); // the seam
+  c.strokeStyle = L.silverDark; c.lineWidth = Math.max(1, u * .025); c.beginPath(); c.moveTo(-u * .04, -u * .24); c.lineTo(-u * .06, 0); c.moveTo(u * .06, -u * .24); c.lineTo(u * .08, 0); c.stroke(); // the legs
   c.restore();
 }

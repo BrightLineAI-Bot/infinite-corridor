@@ -154,7 +154,7 @@ import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apat
 import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.ts";
 import { crownWorld, hookwingInput, crownLetGo, crownSlain } from "./crown-hooks.ts";
 import { breakerDeflects, glanceShot } from "./crown-breaker.ts";
-import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
+import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
 import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
 import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.ts"; import { secondsVaultStep, applySecondsVault } from "./calcine-seconds.ts"; import { tollhouseStep, applyTollhouse } from "./calcine-tollhouse.ts"; import { sinterStep, applySinter } from "./sinter.ts"; /* Sinter, the capital (phase 3a): a district's ground */ /* the Calcine's Quests 5 and 6: the vault's and the gatehouse's ground */ // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
@@ -10085,6 +10085,7 @@ export class Game {
     this._burnAt = null; this.worldFeat("burnsSurvived");
   }
   landHit(e, actual, now = this.lastUpdateNow || 0, src = null) { if (!(actual > 0) || !e || unharmablePerson(e)) return;
+    calcineBlow(this); // the Likeness breaks on the Wayfarer's first blow that lands (calcine-run.ts; Sinter, phase 3b)
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;

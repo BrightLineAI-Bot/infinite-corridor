@@ -27,7 +27,8 @@ import { PATTERN_STORE, STORE_STEPS, PATTERN_STORE_LAYOUT } from "./calcine-stor
 import { SIGNAL_PYLONS, PYLON_STEPS, PYLON_LENS_IDS, SIGNAL_PYLONS_LAYOUT, pylonPlan } from "./calcine-pylons.ts";
 import { THE_SECONDS, SECONDS_STEPS, SECONDS_ITEM_IDS, SECONDS_LAYOUT } from "./calcine-seconds.ts";
 import { TOLLHOUSE, TOLL_STEPS, TOLLHOUSE_LAYOUT } from "./calcine-tollhouse.ts";
-import { SINTER, chooseSinterEntry, sinterDistrict, walkableDistrict } from "./sinter.ts";
+import { SINTER, chooseSinterEntry, sinterDistrict, walkableDistrict, sinterPin, kilnDoor, bridgeSection, kilnWalkable } from "./sinter.ts";
+import { SINTER_HEART } from "./sinter-heart.ts";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -48,8 +49,9 @@ export const CALCINE = {
   // The Likeness (the Pattern Store's reward; Tim, 2026-12-11: "shows as a mask on the Wayfarer and lowers Sinter patrol awareness
   // once the city exists"): a story skin worn from the Wardrobe's Armour row (cosmetics.ts COSMETIC_GIFTS, `skin`). `zone` and `cone`:
   // the shares a patrol's near circle and forward cone keep while it is worn (docs/machine-homeworld-story.md's first draft). Read by
-  // likenessAwareness only; nothing reads that yet (Sinter's patrols are phase 2's).
-  likeness: { skin: "likeness:armour", zone: .6, cone: .6 },
+  // likenessAwareness (Sinter's patrols, kestrels and sentinels; the gate's checkpoint). Phase 3b: it breaks on the Wayfarer's first blow
+  // that lands and re-forms `reform` seconds of play later (save.calcine.likenessCrack: the play-second it broke; Tim 2026-12-11).
+  likeness: { skin: "likeness:armour", zone: .6, cone: .6, reform: 40 },
   text: {
     wander: "Far off along a road of fired ruts, a white cart crawls toward the city on wheels taller than a man. Something in one of its cages is shouting.",
     queen: "The Machine Queen falls, but the plates of her crest crack away and drift off, all one way, like leaves on a current. Far out, something is calling them home. Your compass knows the way to the Calcine.",
@@ -148,6 +150,7 @@ export function ensureCalcine(save) {
   mo.seam = mo.status !== "none" && mo.seam === true;
   c.likeness = c.likeness === true || mo.status === "done";
   if (c.likeness) ownLikeness(save);
+  c.likenessCrack = c.likeness && Number.isFinite(c.likenessCrack) && c.likenessCrack >= 0 ? c.likenessCrack : null; // phase 3b: broken at this play-second
   // Quest 4, the Signal Pylons (calcine-pylons.ts): offered once the Tithe Road is done; its yard pinned when offered (`pylons`,
   // `pylonsLayout`). `lenses`: the lenses turned; `linesman`: "none" (not yet on its crown), "up" (laid there: it comes back as the
   // snapshot kept it, wherever the Wayfarer stands) or "down". Done records the roofs.
@@ -190,12 +193,14 @@ export function ensureCalcine(save) {
   // Sinter (sinter.ts; phase 3a): open once the journey holds any way in. `layout` pinned then; `entries`: each way's crossing, pinned
   // once the way is recorded ({ outer, inner, side } and the spots `out` (outside) and `at` (inside) once found); `entered`, `by`: the
   // first way walked in by; `alarm`: each district's { level, at } (play-seconds; sinter-watch.ts alarmLevel); `spotted`: ever seen;
-  // `rf`: reinforcements made (their ids); `told`: Wick's and Dorcas's words after.
-  ensureSinter(c, save.seed);
+  // `rf`: reinforcements made (their ids); `told`: Wick's and Dorcas's words after. Phase 3b: `gallery`, `assay` (pinned sections, `fresh`
+  // when unseen), `child`, `face`, `assayer` ("waiting" | "down"), `weights` (on each pan), `seal`, `kiln` (the Kiln Door's landing
+  // inside, once found), `bridge` (the Mitre's foot reached).
+  ensureSinter(c, save.seed, save);
   return c;
 }
 export const sinterOpen = (c) => !!c?.begun && !!(c.ways?.gate || c.ways?.culvert || c.ways?.roofs);
-function ensureSinter(c, seed) {
+function ensureSinter(c, seed, save = null) {
   const s = c.sinter && typeof c.sinter === "object" && !Array.isArray(c.sinter) ? c.sinter : (c.sinter = {});
   const open = sinterOpen(c);
   s.layout = open ? (Number.isInteger(s.layout) && s.layout >= 1 ? s.layout : SINTER.layout) : null;
@@ -210,9 +215,18 @@ function ensureSinter(c, seed) {
     }
   }
   const al = s.alarm && typeof s.alarm === "object" && !Array.isArray(s.alarm) ? s.alarm : {}; s.alarm = {};
-  for (const d of SINTER.walkable) { const a = al[d]; const lv = Math.max(0, Math.min(SINTER.alarm.max, Math.floor(Number(a?.level) || 0))); if (open && lv) s.alarm[d] = { level: lv, at: Math.max(0, Number(a.at) || 0) }; }
+  for (const d of [...SINTER.walkable, "kiln"]) { const a = al[d]; const lv = Math.max(0, Math.min(SINTER.alarm.max, Math.floor(Number(a?.level) || 0))); if (open && lv) s.alarm[d] = { level: lv, at: Math.max(0, Number(a.at) || 0) }; }
   s.spotted = open && s.spotted === true; s.rf = open ? count(s.rf) : 0;
   const told = s.told && typeof s.told === "object" && !Array.isArray(s.told) ? s.told : (s.told = {}); told.quiet = s.entered && told.quiet === true; told.dorcas = s.entered && told.dorcas === true;
+  // phase 3b: the story goals inside, in order (sinter-heart.ts)
+  const seen = (x, y) => !!save?.atlas?.[`${x},${y}`], pin = (p, d) => { const q = cell(p); return q ? { ...q, fresh: q.fresh === true } : sinterPin(seed, c.bearing, d, c.saggars, seen); };
+  s.gallery = open ? pin(s.gallery, "kept") : null; s.assay = open ? pin(s.assay, "assay") : null;
+  s.child = s.entered && s.child === true; s.face = s.entered && s.face === true;
+  s.assayer = s.face && ["waiting", "down"].includes(s.assayer) ? s.assayer : s.face ? "waiting" : null; s.met = s.face && s.met === true;
+  const wt = Array.isArray(s.weights) ? s.weights : []; s.weights = s.assayer === "waiting" ? [0, 1].map((i) => Math.max(0, Math.min(SINTER_HEART.assayer.cap, Math.floor(Number(wt[i]) || 0)))) : [0, 0];
+  if (s.weights[0] + s.weights[1] > SINTER_HEART.assayer.cap) s.weights[1] = SINTER_HEART.assayer.cap - s.weights[0];
+  s.seal = s.face && s.assayer === "down" && s.seal === true; s.kiln = s.seal ? spot(s.kiln) : null; s.bridge = s.seal && s.bridge === true;
+  told.face = s.face && told.face === true; told.seal = s.seal && told.seal === true; told.bridge = s.bridge && told.bridge === true;
   return s;
 }
 export const sinterOf = (save) => ensureCalcine(save)?.sinter || null;
@@ -236,8 +250,14 @@ function ownLikeness(save) {
 // Whether the Likeness is worn now (the Wardrobe's Armour row), and the shares a patrol's zones keep for it (1, 1 when not worn).
 // The hook Sinter's patrols will read (phase 2); nothing reads it yet.
 export const likenessWorn = (save) => save?.wayfarer?.cosmetics?.worn?.armour === CALCINE.likeness.skin && save?.calcine?.likeness === true;
+// Phase 3b: broken by a blow and not yet re-formed (`likenessCrack` play-seconds ago, under `reform`).
+export const likenessCracked = (save) => { const k = save?.calcine?.likenessCrack; return Number.isFinite(k) && (Number(save.playSeconds) || 0) - k < CALCINE.likeness.reform; };
+// Worn and whole: what the watchers read.
+export const likenessActive = (save) => likenessWorn(save) && !likenessCracked(save);
+// How far the broken Likeness has re-formed (0 just broken .. 1 whole), or null when it is not broken or not worn (the drawing's).
+export function likenessMending(save) { const k = save?.calcine?.likenessCrack; if (!Number.isFinite(k) || !likenessWorn(save)) return null; const f = ((Number(save.playSeconds) || 0) - k) / CALCINE.likeness.reform; return f >= 1 ? null : Math.max(0, f); }
 const NO_SHRINK = Object.freeze({ zone: 1, cone: 1 }), SHRINK = Object.freeze({ zone: CALCINE.likeness.zone, cone: CALCINE.likeness.cone });
-export const likenessAwareness = (save) => likenessWorn(save) ? SHRINK : NO_SHRINK;
+export const likenessAwareness = (save) => likenessActive(save) ? SHRINK : NO_SHRINK;
 export const calcineBegun = (save) => save?.calcine?.begun === true;
 
 // ---------------------------------------------------------------- where it lies (pure; chosen once, then pinned)
@@ -277,7 +297,7 @@ export function advanceTithe(save, step) {
 }
 export const titheStep = (save) => (save?.calcine?.begun && save.calcine.quests?.tithe?.step) || null;
 // What the compass and the Journal key on (main.ts): every step and pinned spot of the chain's open quests.
-export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${c.sinter?.entered}:${["gate", "culvert", "roofs"].map((w) => c.sinter?.entries?.[w]?.out?.x ?? (c.sinter?.entries?.[w] ? "+" : "")).join(",")}:${save?.guidance?.follow?.id || ""}` : ""; };
+export const calcineKey = (save) => { const c = save?.calcine, t = c?.quests?.tithe, s = c?.quests?.slip, m = c?.quests?.mould, p = c?.quests?.pylons, e = c?.quests?.seconds, o = c?.quests?.toll; return c?.begun ? `${t?.step}:${t?.wagon?.x},${t?.mouth?.x}:${s?.status}:${s?.step}:${c.pits?.rx},${c.pits?.ry}:${m?.status}:${m?.step}:${c.store?.rx},${c.store?.ry}:${p?.status}:${p?.step}:${p?.lenses?.length}:${p?.linesman}:${c.pylons?.rx},${c.pylons?.ry}:${e?.status}:${e?.step}:${e?.taken?.length}:${e?.finisher}:${c.seconds?.rx},${c.seconds?.ry}:${o?.status}:${o?.step}:${c.toll?.rx},${c.toll?.ry}:${c.handoff}:${c.sinter?.entered}:${c.sinter?.child}${c.sinter?.face}${c.sinter?.assayer}${c.sinter?.seal}${c.sinter?.bridge}:${["gate", "culvert", "roofs"].map((w) => c.sinter?.entries?.[w]?.out?.x ?? (c.sinter?.entries?.[w] ? "+" : "")).join(",")}:${save?.guidance?.follow?.id || ""}` : ""; };
 
 // ---------------------------------------------------------------- Quest 2, the Slip Pits: where, and its state (pure on the save)
 // The quarry's section: on the outer ring `SLIP_PITS.site.min`..`max` from the centre (within the chain's `keep`), clear of the Seam
@@ -466,13 +486,22 @@ export function calcineTarget(save, here = null, which = "calcine") {
   if (inSaggars(c, here)) return at(c.saggars, N.hearth, saggarsSpot(save, "hearth"));
   return at(c.sluice, N.saggars, t.mouth);
 }
-// Sinter (phase 3a): from the city, the Kept Streets (the old quarter: the story's first goal inside); from the Saggars, the way out;
-// elsewhere the nearest way in the journey holds (the Kiln Pass or the culvert at the Seam Wall, the line on the tall pylon's crown).
+// Sinter: from the city, the goal in hand (phase 3b, one at a time): the Gallery (in the Kept Streets, or once the Saggar child has
+// told its way, from anywhere in the city; before that the nearest Kept Streets section), then the Assayer's hall, then the Kiln Door,
+// then (in the Great Kiln) the bridge's top at the Mitre's foot. From the Saggars, the way out; elsewhere the nearest way in the journey
+// holds (the Kiln Pass or the culvert at the Seam Wall, the line on the tall pylon's crown).
 export function sinterTarget(save, here = null) {
-  const c = save?.calcine, s = c?.sinter; if (!sinterOpen(c) || !s) return null; const N = SINTER.names;
-  const d = here ? sinterDistrict(save.seed, c.bearing, here.rx, here.ry, c.saggars) : null;
-  if (walkableDistrict(d)) { const h = homeworldCentre(save.seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1; let best = null, bd = Infinity;
-    for (let y = h.ry - R; y <= h.ry + R; y++) for (let x = h.rx - R; x <= h.rx + R; x++) { if (sinterDistrict(save.seed, c.bearing, x, y, c.saggars) !== "kept") continue; const dd = Math.hypot(x - here.rx, y - here.ry); if (dd < bd - 1e-9) { bd = dd; best = { rx: x, ry: y }; } }
+  const c = save?.calcine, s = c?.sinter; if (!sinterOpen(c) || !s) return null; const N = SINTER.names, H = SINTER_HEART.names, seed = save.seed;
+  const d = here ? sinterDistrict(seed, c.bearing, here.rx, here.ry, c.saggars) : null, inKiln = here && kilnWalkable(seed, c.bearing, here.rx, here.ry, c.saggars) && s.seal;
+  const sec = (p, name, spotHere) => at(p, name, p && here && isSection(p, here.rx, here.ry) ? spotHere : null);
+  if (inKiln || (walkableDistrict(d) && s.seal)) {
+    if (inKiln) { const B = bridgeSection(seed, c.bearing); return sec(B, H.foot, { x: 16, y: 16 }); }
+    const D = kilnDoor(seed, c.bearing, c.saggars); return D ? sec(D.inner, H.door, null) : null;
+  }
+  if (walkableDistrict(d) && s.face) return sec(s.assay, H.assay, SINTER_HEART.assayer.at);
+  if (walkableDistrict(d) && (s.child || d === "kept") && s.gallery) return sec(s.gallery, H.gallery, { x: 16, y: 13 });
+  if (walkableDistrict(d)) { const h = homeworldCentre(seed), R = Math.ceil(MACHINE_HOMEWORLD.place.capital) + 1; let best = null, bd = Infinity;
+    for (let y = h.ry - R; y <= h.ry + R; y++) for (let x = h.rx - R; x <= h.rx + R; x++) { if (sinterDistrict(seed, c.bearing, x, y, c.saggars) !== "kept") continue; const dd = Math.hypot(x - here.rx, y - here.ry); if (dd < bd - 1e-9) { bd = dd; best = { rx: x, ry: y }; } }
     return at(best, N.kept, d === "kept" && best && isSection(best, here.rx, here.ry) ? { x: 16, y: 16 } : null); }
   if (inSaggars(c, here)) return at(c.saggars, N.out, saggarsSpot(save, "outlet"));
   let best = null, bd = Infinity;
@@ -481,7 +510,11 @@ export function sinterTarget(save, here = null) {
 }
 function sinterLead(save, here) {
   const c = save.calcine, s = c.sinter, N = SINTER.names, ways = Object.keys(SINTER.ways).filter((w) => s.entries?.[w]).map((w) => ({ gate: "the Kiln Pass", culvert: "the culvert", roofs: "the line from the tall pylon" })[w]);
-  const detail = s.entered ? "Inside Sinter, keep to the roofs and out of the lamps. The old quarter, where the houses are, is the Kept Streets. Being seen only rings the bells." : `A way into Sinter: ${ways.join(", ")}. Amos worked the kilns in the old quarter, where the houses are.`;
+  const detail = !s.entered ? `A way into Sinter: ${ways.join(", ")}. Amos worked the kilns in the old quarter, where the houses are.`
+    : s.bridge ? "You stood at the White Mitre's foot, over the Great Kiln. It has no stair on the outside; the firing book is kept somewhere inside."
+    : s.seal ? "The Mitre Seal opens the Kiln Door. Cross the Great Kiln by its bridge to the Mitre's foot; mind the heat lanes and the sentinels."
+    : s.face ? "Amos's face in the Gallery is blank and warm: he is not finished, and the firing book is kept in the Mitre. Take the Mitre Seal from the Assayer, in the Assay."
+    : `Inside Sinter, keep to the roofs and out of the lamps. Find the Gallery of Kept Faces in the Kept Streets, the old quarter where the houses are${s.child ? "" : "; a Saggar child hiding in the Glaze Market knows the way"}. Being seen only rings the bells.`;
   return { title: N.city, detail, at: sinterTarget(save, here), follow: { kind: "quest", id: CALCINE_FOLLOW("sinter"), name: N.city } };
 }
 // One open outer quest's Lead: { title, detail, at, follow }.

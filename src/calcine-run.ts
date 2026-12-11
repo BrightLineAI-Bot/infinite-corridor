@@ -21,6 +21,8 @@ import { wallSides, homeworldCentre } from "./machine-homeworld.ts";
 import { grantSkin, wearSkin } from "./cosmetics.ts";
 import { SINTER } from "./sinter.ts";
 import { installSinterKit, sinterOuter, placeSinter, enterSinter, sinterAct, sinterCrossing, sinterTick } from "./sinter-run.ts";
+import { SINTER_HEART } from "./sinter-heart.ts";
+import { heartFoeDown, likenessBlow, likenessMend } from "./sinter-heart-run.ts";
 
 let K = null; // { ensureAI }
 export function installCalcineKit(kit) { K = kit; installSinterKit(kit); }
@@ -358,7 +360,11 @@ function folkTalk(game, o) {
   if (k === "dorcas" && m.status === "open" && m.step === "home") return fireLikeness(game);
   if (k === "wick" && se.status === "open" && se.step === "home") return returnSeconds(game);
   for (const [q, T] of [[s, Y], [py, U], [se, H], [to, O]]) if (k === "dorcas" && q.status === "done" && !q.told) { q.told = true; return T.dorcasAfter; } // her word after a finished quest, once each
-  const city = c.sinter; if (city?.entered) { if (k === "dorcas" && !city.told.dorcas) { city.told.dorcas = true; return SINTER.text.dorcasIn; } if (k === "wick" && !city.spotted && !city.told.quiet) { city.told.quiet = true; return SINTER.text.quiet; } } // after Sinter: her word, once; his, if no bell rang for you
+  const city = c.sinter, HT = SINTER_HEART.text; // phase 3b: Dorcas on the blank face and on the bridge; Wick on the Seal (each once)
+  if (city?.bridge && k === "dorcas" && !city.told.bridge) { city.told.bridge = true; return HT.dorcasBridge; }
+  if (city?.seal && k === "wick" && !city.told.seal) { city.told.seal = true; return HT.wickSeal; }
+  if (city?.face && k === "dorcas" && !city.told.face) { city.told.face = true; return HT.dorcasFace; }
+  if (city?.entered) { if (k === "dorcas" && !city.told.dorcas) { city.told.dorcas = true; return SINTER.text.dorcasIn; } if (k === "wick" && !city.spotted && !city.told.quiet) { city.told.quiet = true; return SINTER.text.quiet; } } // after Sinter: her word, once; his, if no bell rang for you
   if (k === "wick" && m.status === "open" && m.step === "home") { const line = openLine(save, "mould", k); if (line) return line; } // the mould in hand: to Dorcas first
   if (k === "dorcas" && se.status === "open" && se.step === "home") return H.dorcasHome; // the seconds in hand: to Wick first
   if (Qs.tithe.status === "done") for (const q of CALCINE.outer) if (Qs[q].status === "none") { const line = offerOuter(game, q, k); if (line) return line; }
@@ -440,6 +446,7 @@ export function calcineFoeDown(game, e) {
   if (e?.id === PYLON_IDS.linesman && game.area === "overworld") return linesmanDown(game);
   if (e?.id === SECONDS_IDS.finisher && game.area === "overworld") return finisherDown(game);
   if (e?.id === TOLL_IDS.warden && game.area === "overworld") return wardenDown(game);
+  if (game.area === "overworld" && heartFoeDown(game, e)) return true; // Sinter's Assayer (sinter-heart-run.ts)
   if (e?.id !== CALCINE_IDS.wagon || game.area !== "overworld") return false;
   const save = game.save; if (!advanceTithe(save, "cages")) return false;
   journalOnce(save, "calcine:wagon", `${X.wagonDown} (${game.rx},${game.ry})`, CALCINE.title);
@@ -459,6 +466,7 @@ function levigatorDown(game) {
 // (a step of the Wayfarer's own onto a mere: the Slip Drag stops at the brink, monster-pack.ts slipDrag; a mere is a death, as deep water is); in the Saggars, a patrol's notice and the hearth.
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
+  likenessMend(game); // the Likeness re-formed after its break (sinter-heart-run.ts)
   if (game.map?.sinter) return sinterTick(game, dt); // Sinter's watch and bells (sinter-run.ts)
   if (game.map?.signalPylons) return pylonsTick(game);
   if (game.map?.secondsVault) return secondsTick(game);
@@ -474,3 +482,6 @@ export function calcineTick(game, dt, now = 0) {
   notice(game, "QUEST COMPLETE", `${N.quest} · the Saggars open: a hearth, Dorcas, and the runner's way out`, "quest");
   game.message = t.seen ? X.hearth : `${X.hearth} ${X.quiet}`;
 }
+// A blow of the Wayfarer's that lands (game.ts landHit): the Likeness, worn and whole, breaks on it (sinter-heart-run.ts). Cheap: a
+// field read when the chain has no Likeness.
+export function calcineBlow(game) { if (game.save?.calcine?.likeness === true) likenessBlow(game); }

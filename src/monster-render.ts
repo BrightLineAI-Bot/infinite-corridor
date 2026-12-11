@@ -1,7 +1,7 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden } from "./calcine-render.ts"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.ts"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
 import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.ts"; // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
 import { SEED_REALM_BODIES } from "./seed-realm-render.ts"; // seed realms
 import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.ts"; // adventure creatures
@@ -553,6 +553,8 @@ const BODY = {
   finisher(ctx, q) { drawFinisher(ctx, q); }, // the Seconds' Finisher (calcine-render.ts)
   halfThrall(ctx, q) { drawHalfThrall(ctx, q); }, // and its half-made thralls
   tollwarden(ctx, q) { drawTollwarden(ctx, q); }, // the Tollhouse's Tollwarden (calcine-render.ts)
+  assayer(ctx, q) { drawAssayer(ctx, q); }, // Sinter's Assayer (calcine-render.ts)
+  sinterKestrel(ctx, q) { drawSinterKestrel(ctx, q); }, // and the kestrels on its roofs
   apatoClone(ctx, q) { drawApatoClone(ctx, q, q.t * 1000); },
   ashenMoth(ctx, q) { drawAshenMoth(ctx, q, q.t * 1000); }, // release 706
   mothChrysalis(ctx, q) { drawMothChrysalis(ctx, q, q.t * 1000); }, // release 708

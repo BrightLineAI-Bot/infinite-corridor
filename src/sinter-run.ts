@@ -16,12 +16,14 @@ import { setCompassChoice } from "./types.ts";
 import { hashSeed } from "./random.ts";
 import { elevationAt } from "./landscape.ts";
 import { THRALL } from "./machine-thralls.ts";
-import { CALCINE, ensureCalcine, sinterOpen, likenessAwareness, likenessWorn, slipFouled, pylonsSpot, isSection } from "./calcine.ts";
-import { SINTER, OPPOSITE, sinterDistrict, walkableDistrict, underwaySection } from "./sinter.ts";
+import { CALCINE, ensureCalcine, sinterOpen, likenessAwareness, likenessActive, slipFouled, pylonsSpot, isSection } from "./calcine.ts";
+import { SINTER, OPPOSITE, sinterDistrict, walkableDistrict, underwaySection, kilnWalkable, isMitreSection } from "./sinter.ts";
+import { SINTER_HEART } from "./sinter-heart.ts";
+import { installHeartKit, placeHeart, placeKiln, heartAct, heartTick, heartWatch } from "./sinter-heart-run.ts";
 import { scaleWatch, alarmLevel, raiseAlarm, holdAlarm, reinforcementCap } from "./sinter-watch.ts";
 
 let K = null; // { ensureAI, los(map, a, b) }
-export function installSinterKit(kit) { K = kit; }
+export function installSinterKit(kit) { K = kit; installHeartKit({ layFoe, stands, ground, roof, spotFrom, notice }); }
 const W = 32, T = SINTER.text, N = SINTER.names, A = SINTER.alarm;
 const notice = (game, title, detail, kind = "discovery") => (game.questNotices ||= []).push({ title, detail, kind });
 const follow = (save) => setCompassChoice(save, { follow: { kind: "quest", id: "calcine:sinter", name: N.city } });
@@ -70,10 +72,11 @@ export function sinterOuter(game) {
 // A district section: only its own patrols, posts, ways out, door and figures; every other creature and thing laid after generation
 // goes (a world beast passing through is let be).
 export function placeSinter(game) {
-  const save = game.save, c = ensureCalcine(save), M = game.map, S = M.sinter, D = SINTER.districts[S.district]; if (!D) return null;
+  const save = game.save, c = ensureCalcine(save), M = game.map, S = M.sinter; if (S.district === "kiln") return placeKiln(game); // phase 3b: the Great Kiln
+  const D = SINTER.districts[S.district]; if (!D) return null;
   game.enemies = game.enemies.filter((e) => String(e.id || "").startsWith("sinter:") || e.worldBeast);
   M.objects = M.objects.filter((o) => o.calcine);
-  const shrink = likenessAwareness(save), masked = likenessWorn(save);
+  const shrink = likenessAwareness(save), masked = likenessActive(save);
   S.patrols.forEach((loop, i) => layFoe(game, `sinter:patrol:${i}`, () => { const e = createCombatant(SINTER.patrol, loop[0].x, loop[0].y, false, []); game.scaleToRegion(e); return e; }));
   // the ways out, and at the gate its checkpoint
   for (const w of wayHere(c, game.rx, game.ry, "inner")) {
@@ -99,6 +102,8 @@ export function placeSinter(game) {
     let p = null, bd = Infinity; for (let y = 3; y <= 28; y++) for (let x = 3; x <= 28; x++) { if (!ground(game)(x, y) || M.objects.some((o) => o.x === x && o.y === y)) continue; const d = Math.hypot(x - 16, y - 12); if (d < bd) { bd = d; p = { x, y }; } }
     if (p) M.objects.push({ id: "sinter:underway", kind: "sinterUnderway", calcine: true, name: N.underway, x: p.x, y: p.y, state: "open", actions: ["go"], actionLabels: { go: "Take the underway" } });
   }
+  placeHeart(game); // phase 3b: the kestrels, the Gallery, the child, the Assay, the Kiln Door (sinter-heart-run.ts)
+  for (const e of game.enemies) { const b = heartWatch(e); if (b) e.sinterWatch = scaleWatch(e.sinterWatch, b, shrink, false); }
   // the Blank Row: faceless figures; one has moved since you last looked
   if (S.figures?.length) { const moved = hashSeed(`${save.seed}:sinter:figure:${game.rx},${game.ry}:${Math.floor((Number(save.playSeconds) || 0) / SINTER.figures.slot)}`) % S.figures.length;
     S.figures.forEach((f, i) => { const id = `sinter:figure:${i}`; if (!M.objects.some((o) => o.id === id)) M.objects.push({ id, kind: "sinterFigure", calcine: true, name: N.figure, x: f.x, y: f.y, state: i === moved ? "turned" : "still", actions: ["look"], actionLabels: { look: "Look" } }); }); }
@@ -112,7 +117,7 @@ export function enterSinter(game, way) {
   game.snapshotArea(); game.rx = e.inner.rx; game.ry = e.inner.ry; game.loadArea("overworld", false);
   if (!e.at || !stands(game, e.at.x, e.at.y)) e.at = landing(game, way, e.side);
   const p = e.at || { x: 16, y: 16 }; Object.assign(game.player, { x: p.x, y: p.y, sailVx: 0, sailVy: 0 }); Object.assign(game, { projectiles: [], effects: [], traversal: null });
-  const line = way === "gate" ? (likenessWorn(save) ? T.gateInMasked : T.gateIn) : way === "culvert" ? T.culvertIn : T.roofsIn, first = !s.entered;
+  const line = way === "gate" ? (likenessActive(save) ? T.gateInMasked : T.gateIn) : way === "culvert" ? T.culvertIn : T.roofsIn, first = !s.entered;
   if (first) { s.entered = true; s.by = way; journalOnce(save, "calcine:sinter", `${T.record} by ${N[way].replace(/^The /, "the ")}. ${T.first}`, CALCINE.title); follow(save); notice(game, N.city.toUpperCase(), T.first, "quest"); }
   game.message = first ? `${line} ${T.first}` : line; game.sync?.(); return { ok: true, message: game.message };
 }
@@ -140,14 +145,15 @@ export function sinterAct(game, o, action = null) {
   if (o.kind === "sinterWay") return o.inside ? leaveSinter(game, o.way) : action === "look" ? say(o.way === "gate" ? T.gateOut : T.culvertOut, false) : enterSinter(game, o.way);
   if (o.kind === "sinterUnderway") return action === "look" ? say(T.underway, false) : underway(game);
   if (o.kind === "sinterFigure") return say(o.state === "turned" ? T.figureMoved : T.figure, false);
-  return null;
+  return heartAct(game, o, action); // phase 3b (sinter-heart-run.ts)
 }
 // transitionSection from a district section: on into another walkable district; never the Great Kiln, the Saggars or out over the
 // Seam Wall (true: refused).
 export function sinterCrossing(game, from, dx, dy) {
-  if (game.area !== "overworld" || !game.map?.sinter || !(dx || dy)) return false; const c = game.save.calcine;
-  const d = sinterDistrict(game.save.seed, c?.bearing, game.rx + dx, game.ry + dy, c?.saggars); if (walkableDistrict(d) && sinterOpen(c)) return false;
-  Object.assign(game.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); game.message = d === "kiln" ? T.sealedKiln : d === "saggars" ? T.sealedVaults : T.sealedRim; game.sync?.(); return true;
+  if (game.area !== "overworld" || !game.map?.sinter || !(dx || dy)) return false; const c = game.save.calcine, seed = game.save.seed, tx = game.rx + dx, ty = game.ry + dy, inKiln = game.map.sinter.district === "kiln";
+  const d = sinterDistrict(seed, c?.bearing, tx, ty, c?.saggars);
+  if (sinterOpen(c) && (inKiln ? c.sinter?.seal && kilnWalkable(seed, c.bearing, tx, ty, c.saggars) : walkableDistrict(d))) return false; // the Great Kiln's sections join only each other (phase 3b)
+  Object.assign(game.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); game.message = isMitreSection(seed, tx, ty) ? SINTER_HEART.text.sealedMitre : d === "kiln" ? T.sealedKiln : d === "saggars" ? T.sealedVaults : T.sealedRim; game.sync?.(); return true;
 }
 
 // ---------------------------------------------------------------- the watch and the alarm (each frame; checks every A.check s)
@@ -157,15 +163,16 @@ function stillSees(game, e, p, pl) { const d = Math.hypot(p.x - e.x, p.y - e.y);
 export function sinterTick(game, dt) {
   const M = game.map?.sinter, save = game.save, c = save.calcine, s = c?.sinter; if (!M || !s || !(dt > 0)) return;
   game._sinterT = (game._sinterT || 0) + dt; if (game._sinterT < A.check) return; game._sinterT = 0;
-  const D = SINTER.districts[M.district], now = Number(save.playSeconds) || 0, shrink = likenessAwareness(save), masked = likenessWorn(save), p = game.player, pl = elevationAt(game.map, W, p.x, p.y) || 0;
+  const D = SINTER.districts[M.district], now = Number(save.playSeconds) || 0, shrink = likenessAwareness(save), masked = likenessActive(save), p = game.player, pl = elevationAt(game.map, W, p.x, p.y) || 0;
+  heartTick(game, now, game.lastUpdateNow || 0); // phase 3b: the watchers' heads, the Assayer's weights, the heat lanes, the bridge (sinter-heart-run.ts)
   let roused = false, seen = false, rf = 0, alert = 0;
   for (const e of game.enemies) {
     if (e.dead || !(e.hp > 0)) continue;
-    if (e.sinterWatch) { scaleWatch(e.sinterWatch, e.sinterPost ? SINTER.checkpoint.watch : D.watch, shrink, e.sinterPost && masked); if (e.aggro && !e.sinterAlert) { e.sinterAlert = true; roused = true; } if (e.sinterAlert) alert++; }
+    if (e.sinterWatch) { const base = heartWatch(e) || (e.sinterPost ? SINTER.checkpoint.watch : D?.watch); if (base) scaleWatch(e.sinterWatch, base, shrink, e.sinterPost && masked); if (e.aggro && !e.sinterAlert) { e.sinterAlert = true; roused = true; } if (e.sinterAlert) alert++; }
     if (e.sinterRf) rf++;
     if (!seen && e.aggro && (e.sinterWatch || e.sinterRf) && p.hp > 0 && stillSees(game, e, p, pl)) seen = true;
   }
-  const districts = pylonsDone(save) ? [M.district] : SINTER.walkable, rec = (d) => (s.alarm[d] ||= { level: 0, at: 0 });
+  const districts = pylonsDone(save) ? [M.district] : s.seal ? [...SINTER.walkable, "kiln"] : SINTER.walkable, rec = (d) => (s.alarm[d] ||= { level: 0, at: 0 });
   if (roused) {
     for (const d of districts) raiseAlarm(rec(d), now, A.ebb, A.max);
     for (const e of game.enemies) if (e.sinterWatch && !e.dead) { e.aggro = true; e.sinterAlert = true; } // the patrol calls its kin

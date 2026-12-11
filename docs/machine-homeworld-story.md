@@ -522,7 +522,8 @@ Tim approved the story and took every recommendation, with two changes of his ow
    (built in slice 4: `calcine.ts` `CALCINE.outer`, `nearestOuter`, `calcineLeads`, compass ids `calcine:slip|mould|pylons`).
 3. **The Likeness is worn.** It shows as a porcelain mask and mantle on the Wayfarer (a story skin in the Wardrobe's Armour row, put
    on when Dorcas fires it), and lowers Sinter patrol awareness once the city exists. Until Sinter's patrols are built the effect is a
-   data hook only (`calcine.ts` `likenessAwareness`, numbers in `CALCINE.likeness`). Breaking on the first blow is not built yet.
+   data hook only (`calcine.ts` `likenessAwareness`, numbers in `CALCINE.likeness`). Phase 3b (Tim 2026-12-11): it breaks on the
+   Wayfarer's first blow that lands and re-forms after `CALCINE.likeness.reform` seconds of play (`calcine.likenessCrack`).
 
 Built as of slice 4, and where it differs from the Quest 4 row above: the Signal Pylons are three switchback-runged pylons in one
 yard (`src/calcine-pylons.ts`), each climbed a jump at a time, rather than `tall-towers.ts` towers. The Linesman comes up onto the
@@ -561,3 +562,24 @@ nothing they sink back. Nothing fails. The alarm is kept in the save by play-sec
 Wayfarer is away. With the allies, each district has one underway door to the next. The Blank Row's faceless figures stand still;
 one has moved since you last looked. Not built yet: rooftop watchers, the Likeness breaking on a blow, the Gallery, the Assayer, the
 Seal, the bridge, Sinter as a hometown and the route to the Mitre's foot.
+
+Built as of phase 3b (Sinter's heart: the Gallery, the Assayer and the Seal, the Great Kiln's bridge), and where it differs from
+Act II. The story goals inside come one at a time (`src/sinter-heart.ts`, `src/sinter-heart-run.ts`). A Saggar child under a stall in
+one Glaze Market section tells the Gallery's way (the compass then points to it from anywhere in the city; without the child, the
+Kept Streets still lead there). The Gallery of Kept Faces stands in one Kept Streets section and the Assayer's hall in one Assay
+section, each pinned once on ground the journey has not seen (`sinter.gallery`, `sinter.assay`); only such a fresh section is laid
+out as a hall (a long wall of masks over a court; one open floor), and a section seen in phase 3a keeps its streets with the things
+standing in them. Amos's mask is blank and warm (`sinter.face`). The Assayer then stands between two scale-pans: its Weighing brings
+the heavier pan down (its weights and the Assayer itself; the Wayfarer weighs nothing) and tilts the floor toward it; its Counterweight
+sets a weight on the pan nearer the Wayfarer (at most three, kept in the save, `sinter.weights`), and a weight is tipped off by hand,
+so the Wayfarer chooses where the floor goes; on its own pan it is weighed too. Down, it leaves the Mitre Seal on its ledger
+(`sinter.seal`). The districts' walls toward the Great Kiln stay as they were: the Kiln Door, in one inner section's wall, knows the
+Seal and leads in. The Kiln's sections (every one round the Mitre's own) are clinker under heat: heat lanes that glow, then burn, on a
+five-second cycle; kiln housings; two standing sentinels that turn their heads and ring the Kiln's bells. In the section toward the
+chain's bearing the bridge rises from the middle a level, then two, to the wall at the Mitre's foot; reaching its top is recorded
+(`sinter.bridge`, the Journal's *The Bridge*). The Mitre's own section stays shut ("no stair on the outside"): the citadel, its
+generals and the Crown are the next phase. Porcelain kestrels stand on the districts' roofs, turn their heads, and see only a
+Wayfarer on their own roof. The Likeness breaks on the Wayfarer's first blow that lands and re-forms after 40 seconds of play
+(`calcine.likenessCrack`), shown as shards round the Wayfarer's feet and a closing red arc. Not built: the Breaker at the bridge
+and in the Assay, and the Hookwings on the roofs (the Crown's creatures arrived on main after this branch was cut; they are reused
+in a later slice), the scenes *The Gallery of Kept Faces* and *The Bridge*, and Sinter as a hometown (after the Queen's fall, Act IV).
