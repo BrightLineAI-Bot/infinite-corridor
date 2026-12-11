@@ -31,6 +31,9 @@ import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetB
 import { tacticsMove, tacticsWindup } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
 import { SLIP_PITS } from "./calcine-slip.ts"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
 import { PATTERN_STORE } from "./calcine-store.ts"; // the Mould-Keeper's copies (the Calcine's Quest 3)
+import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breakerFrame, breakerCan, breakerPoseDefaults, resetBreakerRuntime } from "./crown-breaker.ts"; // the Crown's Breakers (machine champions)
+import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.ts"; // the Crown's Hookwings (flying grabbers)
+import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.ts"; // the Crown's wall gates and distributors
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -362,6 +365,10 @@ export const ATTACK_MODULES = {
   ...CRAB_ATTACKS, // the Land Crab and Captain Mushroom (land-crab.ts; every other number is in CRAB)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
+  ...BREAKER_ATTACKS, // the Crown's Breakers (crown-breaker.ts; every other number is in BREAKER)
+  ...HOOKWING_ATTACKS, // the Crown's Hookwings (crown-hookwing.ts; every other number is in HOOKWING)
+  // The Crown's spewers (crown-spawner.ts): their cycle is their own clock, never a choice (`scheduled`); no blow of their own.
+  crownSpawn: { id: "crownSpawn", name: "Spew", range: [0, 99], cooldown: 99, windup: .5, recover: .5, damage: 0, scheduled: true, tags: ["summon"], text: "It opens in its own time and lets out what it was holding. Break it while it is open." },
   // The Tithe-Wagon's crane (calcine.ts, the Calcine's Quest 1): a wide low swing, and a claw dropped down a lane that hauls in what
   // it catches (`pull` tiles a second, up to `reach`). Its third move is the ordinary Ram Charge. `sweep`: its arc's reach past the
   // body; `lane`: the claw's half-width.
@@ -1065,6 +1072,38 @@ export const MONSTER_PACK = {
     palette: ["#9a8f80", "#6e6458", "#b9ad9c", "#4a4238"], render: "clayCopy", tags: ["construct", "brood"],
     lore: "A figure of wet grey clay in the shape of a traveller: a hood, a cloak, a lump at the throat where a clasp would be, and no face at all. It swings at you, and comes apart if you touch it.",
   },
+  // The Crown's creatures (docs/machine-homeworld-story.md, the Crown; Tim 2026-12-10): the Breakers (machine champions), the Hookwings
+  // (flying grabbers) and the spewers that let out minions and champions (wall gates, distributors). Never ordinary creatures
+  // (prototypeOnly, unique, no Echo; crownKin: no borrowed attack). The quest chain places them; the Proving Ground's Standard Test Tile
+  // tries them. Their numbers: crown-breaker.ts BREAKER, crown-hookwing.ts HOOKWING, crown-spawner.ts CROWN_SPAWNER.
+  breaker: {
+    id: "breaker", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "Breaker", epithet: "One of the Queen's Champions",
+    stats: [170, 14, 0], form: { scale: 1.5 }, sizeClass: "large", movement: "walk", brain: "duelist",
+    attacks: ["breakerChop", "breakerSweep", "breakerCharge", "breakerShift", "breakerCannon", "breakerFist", "breakerHammer", "breakerShield", "breakerFury"], bossAttacks: [],
+    palette: ["#f1ece6", "#c21a2e", "#ff3b4e", "#17151a"], render: "breaker", tags: ["machine", "construct", "champion"],
+    lore: "A porcelain bruiser built like a lineman who lifts: a small head sunk between huge shoulder plates, a grille of red slots for a jaw and one red slit for a face. An oversized cleaver in its right hand; its left arm reconfigures, plates clattering, into a cannon, a fist that swells as it reaches, a hammer or a shield. Hurt it badly and the left arm becomes a second cleaver.",
+  },
+  hookwing: {
+    id: "hookwing", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "Hookwing", epithet: "It Forgets What It Carries",
+    stats: [52, 9, 0], form: { scale: 1.05 }, sizeClass: "medium", movement: "fly", brain: "orbit",
+    attacks: ["hookGrab", "hookRake"], bossAttacks: [],
+    palette: ["#eef1f5", "#8e1020", "#3aa8ff", "#17151a"], render: "hookwing", tags: ["machine", "construct", "flying"],
+    lore: "A porcelain flier: a narrow white body, two long hooked limbs folded under it, wings of silver vanes and red cable trailing behind. It circles, dives, and carries off what it catches, then lets it fall. It does not mean to drop you. It only forgets it is carrying anything.",
+  },
+  distributor: {
+    id: "distributor", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "Distributor", epithet: "A Reactor Jewel of the Crown",
+    stats: [90, 6, 0], form: { scale: 1.2 }, sizeClass: "large", movement: "walk", brain: "orbit",
+    attacks: ["crownSpawn"], bossAttacks: [],
+    palette: ["#f1ece6", "#c21a2e", "#ff3b4e", "#8d949f"], render: "distributor", tags: ["machine", "construct", "spawner"],
+    lore: "A red-and-white reactor jewel set in the floor. Now and then it rises, chiming, and while it stands it assembles a Breaker out of its own plates. Break it, or be overrun.",
+  },
+  wallGate: {
+    id: "wallGate", prototypeOnly: true, noEcho: true, unique: true, crownKin: true, name: "Wall Gate", epithet: "The Queen's Door",
+    stats: [110, 6, 0], form: { scale: 1.3 }, sizeClass: "large", movement: "walk", brain: "orbit",
+    attacks: ["crownSpawn"], bossAttacks: [],
+    palette: ["#f1ece6", "#8e1020", "#ff3b4e", "#17151a"], render: "wallGate", tags: ["machine", "construct", "spawner"],
+    lore: "A tall porcelain gate in the wall, red seams down its leaves. It grinds open in its turn and her minions step out of it, changing as they come. It can be broken while it is open.",
+  },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
   pachy: {
@@ -1176,7 +1215,7 @@ export function validateMonster(def) {
 // monster (only modules their movement can perform), so encounters keep surprising.
 export function packVariant(kind, identity) {
   const def = MONSTER_PACK[kind];
-  if (!def || kind === "voidWalker" || def.roofKin || def.adventureKin || def.duelistKin) return { hybridAttack: null, donor: null }; // the roof dwellers (and the adventure creatures, and the Gaunt) keep their own kits
+  if (!def || kind === "voidWalker" || def.roofKin || def.adventureKin || def.duelistKin || def.crownKin) return { hybridAttack: null, donor: null }; // the roof dwellers (and the adventure creatures, and the Gaunt) keep their own kits
   const n = hashSeed(`pack-variant:v${MONSTER_PACK_VERSION}:${kind}:${identity}`);
   if (n % 100 >= 22) return { hybridAttack: null, donor: null };
   const move = MOVEMENT_MODES[def.movement], own = new Set([...def.attacks, ...(def.bossAttacks || [])]);
@@ -1207,6 +1246,8 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "landCrab" ? crabPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
     ...(kind === "mimicEye" ? mimicPoseDefaults() : {}),
+    ...(kind === "breaker" ? breakerPoseDefaults() : {}),
+    ...(kind === "hookwing" ? hookwingPoseDefaults() : {}),
   };
   return fields;
 }
@@ -1262,6 +1303,9 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "sunTitan") resetSunRuntime(enemy); // the Sun Titan: no move, hazard, darkness or hop resumes; its void-touched clock is kept
   if (enemy.kind === "mimicEye") resetMimicRuntime(enemy); // the Mimic Eye: no move, form, copy or hazard resumes; its own moves come back
   if (enemy.kind === "machineQueen") resetQueenRuntime(enemy); // the Machine Queen: no move or hazard resumes; whatever she held is let go
+  if (enemy.kind === "breaker") resetBreakerRuntime(enemy); // a Breaker: no move resumes, its shield drops; its arm, uses and rage are kept
+  if (enemy.kind === "hookwing") resetHookwingRuntime(enemy); // a Hookwing: no dive or hold resumes; whatever it held is let go on its next frame
+  if (crownSpawnerKind(enemy)) resetSpawnerRuntime(enemy); // a wall gate or distributor: its cycle resumes exactly (e.crownSpawn)
   if (enemy.kind === "ankylo") resetAnkyloRuntime(enemy); // the Ancient Ankylosaurus: no move, boulder or hazard resumes; its heading is kept
   if (enemy.kind === "pachy") resetPachyRuntime(enemy); // the Pachycephalosaurus: no move or hazard resumes; its form, armor time and disguise are kept
   if (enemy.kind === "earthApato" || enemy.kind === "apatoClone") resetApatoRuntime(enemy); else { if (enemy.apatoHeldBy) delete enemy.apatoHeldBy; } // the Earth Apatosaurus: no move, hazard, coil or latch resumes; its saplings are kept
@@ -2028,6 +2072,8 @@ function endAttack(e, s) {
   if (e.kind === "sunTitan") { e.sunPose = null; e.sunGlowTo = .5; e.sunAir = 0; e.sunTail = 0; e.sunComet = 0; e.sunMove = 0; e.sunHidden = false; s.windupTotal = 0; } // a move broken off mid-way (a poise break): it is out of its dark and on the ground
   if (e.kind === "mimicEye") mimicEndAttack(e, s); // the Mimic Eye: its pose, beams and a borrowed form's pose end with the move (mimic-eye.ts)
   if (e.kind === "machineQueen") { e.queenPose = null; s.windupTotal = 0; } // a hold is let go on her next frame (queenFrame: the grab's guard)
+  if (e.kind === "breaker") { e.breakerPose = null; e.breakerShift = 0; e.breakerFist = 0; s.windupTotal = 0; } // a move broken off: its arm keeps the form it had
+  if (e.kind === "hookwing") { e.hookPose = null; s.windupTotal = 0; } // a hold is let go on its next frame (hookwingFrame: the guard)
   if (e.kind === "ankylo") { e.ankyloPose = null; e.ankyloSpin = 0; s.windupTotal = 0; if (!e.ankyloRide) e.ankyloAir = 0; } // a ride ends on its next frame (ankyloFrame sets it down)
   if (e.kind === "earthApato" || e.kind === "apatoClone") { e.apatoPose = null; e.apatoNeckReach = 0; e.apatoStepLift = 0; if (e.apatoLash) e.apatoLash.on = false; if (e.apatoBeam) e.apatoBeam.on = false; if (e.apatoWrap) e.apatoWrap.on = false; s.windupTotal = 0; } // whatever it holds is let go on its next frame (apatoTick)
 }
@@ -2047,6 +2093,7 @@ const START = {
   ...PACHY_START, // the Pachycephalosaurus (pachy.ts)
   ...ANKYLO_START, // the Ancient Ankylosaurus (ankylo.ts)
   ...QUEEN_START, // the Machine Queen (machine-queen.ts)
+  ...BREAKER_START, ...HOOKWING_START, // the Crown's Breakers and Hookwings (crown-breaker.ts, crown-hookwing.ts)
   ...COBRA_START, // the King Cobra (king-cobra.ts)
   ...CRAB_START, // the Land Crab (land-crab.ts)
   ...SUN_START, // the Sun Titan (sun-titan.ts)
@@ -2420,6 +2467,7 @@ const RUN = {
   ...PACHY_RUN, // the Pachycephalosaurus (pachy.ts)
   ...ANKYLO_RUN, // the Ancient Ankylosaurus (ankylo.ts)
   ...QUEEN_RUN, // the Machine Queen (machine-queen.ts)
+  ...BREAKER_RUN, ...HOOKWING_RUN, // the Crown's Breakers and Hookwings
   ...COBRA_RUN, // the King Cobra (king-cobra.ts)
   ...CRAB_RUN, // the Land Crab (land-crab.ts)
   ...SUN_RUN, // the Sun Titan (sun-titan.ts)
@@ -4583,6 +4631,8 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "spinoRex" && !spinoCan(e, s, w, id)) return false; // SPINO: bone-only moves, the tail behind it
   if (e.kind === "pachy" && !pachyCan(e, s, w, id)) return false; // PACHY: its forms, the caps, the ambush
   if (e.kind === "machineQueen" && !queenCan(e, s, w, id)) return false; // QUEEN: the caps
+  if (e.kind === "breaker" && !breakerCan(e, s, w, id)) return false; // BREAKER: the arm's form, the rage, the reconfigure
+  if (e.kind === "hookwing" && !hookwingCan(e, s, w, id)) return false; // HOOKWING: one holder at a time, the grab-free time
   if (e.kind === "landCrab" && !crabCan(e, s, w, id)) return false; // CRAB: its grabs never while she is held, one set of cables at a time
   if (e.kind === "kingCobra" && !cobraCan(e, s, w, id)) return false; // COBRA: the caps, its prey, the hypnosis's gap
   if (e.kind === "sunTitan" && !sunCan(e, s, w, id)) return false; // SUN: the caps, one dark, never from its dark
@@ -5312,7 +5362,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
@@ -5324,6 +5374,9 @@ export function updatePackMonster(e, w) {
   if (e.kind === "kingCobra" && cobraFrame(e, s, w)) return; // the King Cobra: its body, venom, husks, the grab's guard and the shed (king-cobra.ts)
   if (e.kind === "sunTitan" && sunFrame(e, s, w)) return; // the Sun Titan: its fangs, suns, fires, waves, eruptions, darkness and summons (sun-titan.ts)
   if (e.kind === "machineQueen" && queenFrame(e, s, w)) return; // the Machine Queen: her streaks, acid, rings and the grab's guard (machine-queen.ts)
+  if (crownSpawnerKind(e) && crownSpawnerFrame(e, s, w)) return; // a wall gate or distributor: its own cycle, never a step (crown-spawner.ts)
+  if (e.kind === "hookwing" && hookwingFrame(e, s, w)) return; // a Hookwing: the hold's guard (crown-hookwing.ts)
+  if (e.kind === "breaker" && breakerFrame(e, s, w)) return; // a Breaker: its shield's clock, its rage, its turn (crown-breaker.ts)
   if (e.kind === "ankylo" && ankyloFrame(e, s, w)) return; // the Ancient Ankylosaurus: its rocks, wave, boulder and lava (ankylo.ts)
   if (e.kind === "earthApato") apatoFx(e, w); // its seeds, roots, hands, rocks, spires, leaves and waves (bounded pools on itself)
   if (e.kind === "apatoClone" && dt > 0 && apatoCloneTick(e, s, w)) return; // a tree clone: its life, its maker, its coil
@@ -6255,6 +6308,7 @@ installAnkyloKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLen
   woundRival: (w, source, q, amount, weight = 1) => stegoWoundRival(w, source, q, amount, weight), duelReach: DINO_DUEL.spacing.reach, duelGap: DINO_DUEL.spacing.gap, duelSlack: DINO_DUEL.spacing.slack });
 // The Machine Queen's module (machine-queen.ts) likewise.
 installQueenKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
+installBreakerKit({ bodyRadius, damageOf, toPhase, rayLength }); installHookwingKit({ bodyRadius, damageOf, toPhase, rayLength }); // the Crown's creatures likewise
 installCobraKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the Land Crab's module (land-crab.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise
