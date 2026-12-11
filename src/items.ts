@@ -90,6 +90,13 @@ export function ensureMoonbeam(save){
 // (the journey already held a Moon Phase, so nothing was added). Any other truthy value (a later build's) counts as settled
 // and is kept as it is, so the gift is never repeated; only a missing or falsy record reads as 0.
 export const MOONBEAM_GIFT=Object.freeze({flag:'moonPhaseGift',id:`${MOONBEAM_ITEM.key}-gift`,journal:'moonbeam-gift',title:'Moon Phase',message:'A gift: Moon Phase has been added to your pack.'});
+// The cinder iron gift (Tim, 2026-12-11: "just give everybody 60,000 free cinder iron"): every production journey is handed
+// CINDER_GIFT.amount cinder iron once (giftCinderIron, run only by the production start in main.ts through Game.giftCinderIron).
+// The one-time record is save.cinderIronGift (additive at schema 14): 0 until given, then 'given'; any truthy value counts as
+// settled, so it is never repeated.
+export const CINDER_GIFT=Object.freeze({flag:'cinderIronGift',amount:60000,journal:'cinder-iron-gift',title:'Cinder iron',message:'A gift: 60,000 cinder iron has been added to your materials.'});
+export function giftCinderIron(save){if(!save||typeof save!=='object'||save[CINDER_GIFT.flag])return null;const m=save.materials&&typeof save.materials==='object'?save.materials:(save.materials={});m.cinderIron=Math.max(0,Math.floor(Number(m.cinderIron)||0))+CINDER_GIFT.amount;save[CINDER_GIFT.flag]='given';return{given:true,amount:CINDER_GIFT.amount,message:CINDER_GIFT.message}}
+export function ensureCinderIronGift(save){if(!save||typeof save!=='object')return 0;const v=save[CINDER_GIFT.flag];return(save[CINDER_GIFT.flag]=v?v:0)}
 export function ensureMoonPhaseGift(save){if(!save||typeof save!=='object')return 0;const v=save[MOONBEAM_GIFT.flag];return(save[MOONBEAM_GIFT.flag]=v?v:0)}
 export const ITEM_TABLE={primary:[['Cinder Pike','reach'],['Verge Cleaver','impact']],secondary:[['Lumen Spindle','focus'],['Needle Caster','quick'],['Rift Bombard','blast']],armor:[['Kiln Mantle','guard'],['Glassweave Coat','stamina']],charm:[['Quiet Compass','discovery']]};
 export const ITEM_TIERS=['common','rare','epic','relic'];

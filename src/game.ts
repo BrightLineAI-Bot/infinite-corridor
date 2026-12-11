@@ -79,7 +79,7 @@ import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombs
 import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
-import { isMoonbeam, MOONBEAM_GIFT } from "./items.ts";
+import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.ts";
 import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, giftMoonPhase } from "./moonbeam-find.ts";
 import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.ts"; // the Greatbow (2026-12-09)
 import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.ts";
@@ -10882,6 +10882,9 @@ export class Game {
   // ahead of any line the constructor queued there (a codex gift's), which follows it so neither is lost; it is kept in the
   // Journal. Nothing is equipped and no runtime or exact-resume state is touched.
   giftMoonPhase() { const r = giftMoonPhase(this.save); if (r?.given) { const queued = this.glyphNotice; this.message = r.message; this.glyphNotice = queued && queued !== r.message ? `${r.message} ${queued}` : r.message; journalOnce(this.save, MOONBEAM_GIFT.journal, r.message, MOONBEAM_GIFT.title); } return r; }
+  // The one-time cinder iron gift (items.ts giftCinderIron): main.ts calls this once after a production journey's Game is made,
+  // after the Moon Phase gift; the Proving Ground never does. Its line follows any gift line already showing and is kept in the Journal.
+  giftCinderIron() { const r = giftCinderIron(this.save); if (r?.given) { const queued = this.glyphNotice; this.message = this.message && this.message !== r.message ? `${this.message} ${r.message}` : r.message; this.glyphNotice = queued && queued !== r.message ? `${queued} ${r.message}` : r.message; journalOnce(this.save, CINDER_GIFT.journal, r.message, CINDER_GIFT.title); } return r; }
   forgeGourd() { const r = forgeBendersGourd(this.save, (item) => this.storeFoundGourd(item)); this.message = r.message; return r; }
   // Weapon arts (weapon-arts.ts WEAPON_ARTS): the hooks its rules call. Runtime game.weaponArts, never saved.
   weaponArtArmed() { return weaponArtArmed(this); } // the HUD's glint on Attack (main.ts)
