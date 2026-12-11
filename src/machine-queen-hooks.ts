@@ -14,7 +14,9 @@ export function queenDamageLayers(save) {
   if (!(corrosionStacks(save) >= 1)) return ONE;
   return { armor: 1 - corrosionArmorCut(save), taken: 1 + corrosionTaken(save) };
 }
-function queenOf(game) { if (game.area !== "overworld") return null; for (const e of game.enemies || []) if (e.kind === QUEEN_KIND && e.worldBeast) return e; return null; }
+// The roaming world beast; else the Crown's own Queen (crown-finale-run.ts: her acid corrodes as anywhere; tickQueenSection still finds
+// no world beast there, so no thrall is changed and her spawner never runs).
+function queenOf(game) { if (game.area !== "overworld") return null; let arena = null; for (const e of game.enemies || []) { if (e.kind !== QUEEN_KIND) continue; if (e.worldBeast) return e; if (e.crownQueen && !arena) arena = e; } return arena; }
 // Every frame: the corrosion (anywhere: it ebbs after you leave), then her section's changes and spawner.
 export function queenSectionTick(game, dt) {
   if (!(dt > 0)) return;

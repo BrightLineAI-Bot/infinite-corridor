@@ -20,9 +20,10 @@ import { CALCINE, ensureCalcine } from "./calcine.ts";
 import { SINTER } from "./sinter.ts";
 import { MITRE, MITRE_IDS, MITRE_KINDS, isMitreFoe, requiredDown, mitreBridge, courtKilns } from "./mitre.ts";
 import { MITRE_GENERALS, concordApply } from "./mitre-generals.ts";
+import { placeCrown, crownFoeDown, crownFolk, installCrownKit } from "./crown-finale-run.ts"; // phase 4b: the Crown
 
 let K = null; // calcine-run.ts's helpers: { ensureAI }
-export function installMitreKit(kit) { K = kit; }
+export function installMitreKit(kit) { K = kit; installCrownKit(kit); }
 const W = 32, T = MITRE.text, N = MITRE.names, P = MITRE.points, G = MITRE.generals;
 const notice = (game, title, detail, kind = "quest") => (game.questNotices ||= []).push({ title, detail, kind });
 const follow = (save) => setCompassChoice(save, { follow: { kind: "quest", id: "calcine:sinter", name: SINTER.names.city } });
@@ -48,9 +49,10 @@ const stair = (dir, p, open) => ({ id: dir === "up" ? MITRE_IDS.up : MITRE_IDS.d
 // ---------------------------------------------------------------- laying (calcinePlace, for a map holding one of the Mitre's floors)
 export function placeMitre(game) {
   const save = game.save, c = ensureCalcine(save), m = c.mitre, M = game.map, F = M.mitre?.floor; if (!m?.entered || !MITRE.floors.includes(F)) return null;
+  if (F === "crown") return placeCrown(game, stair("down", P.crown.down, true)); // phase 4b: the Crown (crown-finale-run.ts)
   game.enemies = game.enemies.filter((e) => isMitreFoe(e)); M.objects = M.objects.filter((o) => o.calcine && MITRE_KINDS.has(o.kind));
   const g = m.generals, Q = P[F], lift = c.allies === true && Q.lift;
-  if (lift) put(game, { id: MITRE_IDS.lift, kind: "mitreLift", name: N.lift, x: Q.lift.x, y: Q.lift.y, actions: ["ride"], actionLabels: { ride: "Ride the lift" } });
+  if (lift) put(game, { id: MITRE_IDS.lift, kind: "mitreLift", name: N.lift, x: Q.lift.x, y: Q.lift.y, actions: ["ride", "rest"], actionLabels: { ride: "Ride the lift", rest: "Rest in the cage" } }); // phase 4b: also a rest
   let met = null;
   if (F === "foot") { put(game, { id: MITRE_IDS.out, kind: "mitreOut", name: N.out, x: Q.out.x, y: Q.out.y, actions: ["leave"], actionLabels: { leave: "Go back out through the join" } }); put(game, stair("up", Q.up, true)); }
   if (F === "court") {
@@ -103,7 +105,7 @@ export function placeMitre(game) {
   }
   if (F === "stair") {
     put(game, stair("down", Q.down, true));
-    put(game, { id: MITRE_IDS.door, kind: "mitreDoor", name: N.door, x: Q.door.x, y: Q.door.y, state: "shut", actions: ["look"], actionLabels: { look: "Touch the door" } });
+    put(game, { id: MITRE_IDS.door, kind: "mitreDoor", name: N.door, x: Q.door.x, y: Q.door.y, state: m.crown?.met ? "open" : "shut", actions: ["enter", "look"], actionLabels: { enter: m.crown?.met ? "Go up through the door" : "Open the round door", look: "Touch the door" } }); // phase 4b: it opens onto the Crown
     Q.looks.forEach((p, i) => put(game, { id: MITRE_IDS.look(i), kind: "mitreLook", name: N.look, x: p.x, y: p.y, actions: ["look"], actionLabels: { look: "Look out" } }));
   }
   if (met) { game._mitreMet = met; game.message = met; }
@@ -153,7 +155,7 @@ export function leaveMitre(game) {
   for (let r = 0; r <= MITRE_RUN.footNear && !p; r++) for (let dy = -r; dy <= r && !p; dy++) for (let dx = -r; dx <= r && !p; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = f.x + dx, y = f.y + dy; if (stands(game, x, y) && (game.map.tiles[y * W + x]?.elev || 0) >= 2) p = { x, y }; }
   clear(game, p || f); game.message = T.out; game.sync?.(); return { ok: true, message: game.message };
 }
-const up = { foot: "court", court: "hall", hall: "stair" }, down = { court: "foot", hall: "court", stair: "hall" };
+const up = { foot: "court", court: "hall", hall: "stair" }, down = { court: "foot", hall: "court", stair: "hall", crown: "stair" };
 const upOpen = (m, F) => F === "foot" || (F === "court" && m.generals.glazier) || (F === "hall" && requiredDown(m));
 // The lift's far end from `F`: from the Foot Hall the highest floor stood on (not the span: that is out of a window), else the Foot Hall.
 export function liftTo(m, F) { if (F !== "foot") return "foot"; for (const f of ["stair", "hall", "court"]) if (m.reached.includes(f) && (f !== "stair" || requiredDown(m))) return f; return null; }
@@ -166,13 +168,15 @@ export function mitreAct(game, o, action = null) {
     case "mitreOut": return leaveMitre(game);
     case "mitreStair":
       if (o.dir === "up") { if (!up[F]) return say(T.walls); if (!upOpen(m, F)) return say(T.upShut); return moveFloor(game, up[F], "down", T.up); }
-      return down[F] ? moveFloor(game, down[F], "up", T.down) : say(T.walls);
+      return down[F] ? moveFloor(game, down[F], F === "crown" ? "door" : "up", T.down) : say(T.walls);
     case "mitreWindow": return F === "hall" ? moveFloor(game, "span", "window", T.windowOut) : F === "span" ? moveFloor(game, "hall", "window", T.windowIn) : say(T.walls);
-    case "mitreLift": { if (c.allies !== true) return say(T.lift); if (action === "look") return say(T.lift); const to = liftTo(m, F); return to ? moveFloor(game, to, "lift", T.liftGo) : say(`${T.lift} ${T.liftNone}`); }
+    case "mitreLift": { if (c.allies !== true) return say(T.lift); if (action === "look") return say(T.lift);
+      if (action === "rest") { const p = game.player, R = CALCINE.rest; p.hp = Math.max(p.hp, Math.round((save.maxHp || p.hp) * R.hp)); if (Number.isFinite(save.maxStamina)) p.stamina = Math.max(p.stamina || 0, save.maxStamina * R.stamina); game.sync?.(); return say(T.liftRest, true); } // phase 4b: a rest, as Dorcas's hearth
+      const to = liftTo(m, F); return to ? moveFloor(game, to, "lift", T.liftGo) : say(`${T.lift} ${T.liftNone}`); }
     case "mitreStatue": return say(o.state === "empty" ? T.statueEmpty : T.statue);
     case "mitreBlank": return say(T.blank);
     case "mitreKiln": return say(T.kiln);
-    case "mitreDoor": return say(T.door);
+    case "mitreDoor": if (action === "look" || F !== "stair" || !m.stair) return say(T.door); return moveFloor(game, "crown", "door", m.crown?.met ? T.crownIn : T.doorOpen); // phase 4b
     case "mitreLook": return say(T.look);
     case "mitreLeaf": {
       if (m.leaf) return say(T.leafTaken); if (!m.generals.ligature || action === "look") return say(m.generals.ligature ? T.leaf : T.leafHeld);
@@ -191,6 +195,7 @@ export function mitreCrossing(game, from) {
 const kill = (game, q) => { if (!q || q.dead) return; q.dead = true; q.hp = 0; q.noRewards = true; game.defeatEnemy(q); };
 export function mitreFoeDown(game, e) {
   if (game.area !== "overworld" || !game.map?.mitre || !isMitreFoe(e)) return false;
+  if (game.map.mitre.floor === "crown") return crownFoeDown(game, e); // phase 4b: the Crown (crown-finale-run.ts)
   const save = game.save, m = ensureCalcine(save).mitre, g = m.generals, opens = () => { for (const o of game.map.objects) if (o.id === MITRE_IDS.up) o.state = "open"; };
   if (e.id === MITRE_IDS.glazier && !g.glazier) {
     g.glazier = true; m.met.glazier = true; opens();
@@ -221,6 +226,7 @@ export function mitreFoeDown(game, e) {
 // Wick and Dorcas, once each (calcine-run.ts folkTalk), or null.
 export function mitreFolk(save, who) {
   const m = save.calcine?.mitre; if (!m?.entered) return null; const t = m.told;
+  { const line = crownFolk(save, who); if (line) return line; } // phase 4b: Wick, once Dorcas has gone up
   if (who === "dorcas" && m.leaf && !t.leaf) { t.leaf = true; return T.dorcasLeaf; }
   if (who === "dorcas" && m.stair && !t.stair) { t.stair = true; return T.dorcasStair; }
   if (who === "wick" && !t.wick) { t.wick = true; return T.wickMitre; }

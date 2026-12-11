@@ -21,6 +21,8 @@ import { SINTER, OPPOSITE, sinterDistrict, walkableDistrict, underwaySection, ki
 import { SINTER_HEART } from "./sinter-heart.ts";
 import { installHeartKit, placeHeart, placeKiln, heartAct, heartTick, heartWatch } from "./sinter-heart-run.ts";
 import { scaleWatch, alarmLevel, raiseAlarm, holdAlarm, reinforcementCap } from "./sinter-watch.ts";
+import { sinterFreed } from "./crown-finale.ts"; // phase 4b: Sinter after the Crown
+import { crownCity } from "./crown-finale-run.ts";
 
 let K = null; // { ensureAI, los(map, a, b) }
 export function installSinterKit(kit) { K = kit; installHeartKit({ layFoe, stands, ground, roof, spotFrom, notice }); }
@@ -74,15 +76,17 @@ export function sinterOuter(game) {
 export function placeSinter(game) {
   const save = game.save, c = ensureCalcine(save), M = game.map, S = M.sinter; if (S.district === "kiln") return placeKiln(game); // phase 3b: the Great Kiln
   const D = SINTER.districts[S.district]; if (!D) return null;
-  game.enemies = game.enemies.filter((e) => String(e.id || "").startsWith("sinter:") || e.worldBeast);
-  M.objects = M.objects.filter((o) => o.calcine);
+  const freed = sinterFreed(save); // phase 4b: after the Crown the watch is gone: no patrols, posts, kestrels or bells (crown-finale.ts)
+  game.enemies = game.enemies.filter((e) => (!freed && String(e.id || "").startsWith("sinter:")) || e.worldBeast);
+  M.objects = M.objects.filter((o) => o.calcine || (freed && o.beastHotelDoor));
+  if (freed) crownCity(game);
   const shrink = likenessAwareness(save), masked = likenessActive(save);
-  S.patrols.forEach((loop, i) => layFoe(game, `sinter:patrol:${i}`, () => { const e = createCombatant(SINTER.patrol, loop[0].x, loop[0].y, false, []); game.scaleToRegion(e); return e; }));
+  if (!freed) S.patrols.forEach((loop, i) => layFoe(game, `sinter:patrol:${i}`, () => { const e = createCombatant(SINTER.patrol, loop[0].x, loop[0].y, false, []); game.scaleToRegion(e); return e; }));
   // the ways out, and at the gate its checkpoint
   for (const w of wayHere(c, game.rx, game.ry, "inner")) {
     const e = c.sinter.entries[w]; if (!e.at || !stands(game, e.at.x, e.at.y)) e.at = landing(game, w, e.side); if (!e.at) continue;
     const id = `sinter:out:${w}`; if (!M.objects.some((o) => o.id === id)) M.objects.push({ id, kind: "sinterWay", calcine: true, way: w, inside: true, side: e.side, name: N.out, x: e.at.x, y: e.at.y, state: "open", actions: ["leave"], actionLabels: { leave: w === "roofs" ? "Climb the line back up" : "Go back out" } });
-    if (w !== "gate") continue;
+    if (w !== "gate" || freed) continue;
     const [ix, iy] = sideStep(e.side), C = SINTER.checkpoint;
     for (let i = 0; i < C.posts; i++) layFoe(game, `sinter:post:${i}`, () => {
       const sign = i ? 1 : -1, lx = iy ? sign : 0, ly = ix ? sign : 0, ox = Math.round(e.at.x + ix * C.inset + lx * C.apart), oy = Math.round(e.at.y + iy * C.inset + ly * C.apart);
@@ -96,7 +100,7 @@ export function placeSinter(game) {
     if (m || post) { e.sinterPatrol = true; e.sinterPost = post; e.sinterPhase = (hashSeed(id) % 5) * 40; e.sinterWatch = scaleWatch(e.sinterWatch && typeof e.sinterWatch === "object" ? e.sinterWatch : {}, post ? SINTER.checkpoint.watch : D.watch, shrink, post && masked); }
   }
   // the live reinforcements, as the snapshot kept them
-  for (const q of savedArea(game)?.enemies || []) if (String(q?.id || "").startsWith("sinter:rf:") && !q.dead) { const r = layFoe(game, q.id, () => null); if (r) r.sinterRf = true; }
+  if (!freed) for (const q of savedArea(game)?.enemies || []) if (String(q?.id || "").startsWith("sinter:rf:") && !q.dead) { const r = layFoe(game, q.id, () => null); if (r) r.sinterRf = true; }
   // the Unfinished's underway door (with the allies)
   if (c.allies && isSection(underwaySection(save.seed, c.bearing, S.district, c.saggars), game.rx, game.ry) && !M.objects.some((o) => o.id === "sinter:underway")) {
     let p = null, bd = Infinity; for (let y = 3; y <= 28; y++) for (let x = 3; x <= 28; x++) { if (!ground(game)(x, y) || M.objects.some((o) => o.x === x && o.y === y)) continue; const d = Math.hypot(x - 16, y - 12); if (d < bd) { bd = d; p = { x, y }; } }
@@ -165,6 +169,7 @@ export function sinterTick(game, dt) {
   game._sinterT = (game._sinterT || 0) + dt; if (game._sinterT < A.check) return; game._sinterT = 0;
   const D = SINTER.districts[M.district], now = Number(save.playSeconds) || 0, shrink = likenessAwareness(save), masked = likenessActive(save), p = game.player, pl = elevationAt(game.map, W, p.x, p.y) || 0;
   heartTick(game, now, game.lastUpdateNow || 0); // phase 3b: the watchers' heads, the Assayer's weights, the heat lanes, the bridge (sinter-heart-run.ts)
+  if (sinterFreed(save)) return; // phase 4b: after the Crown no bell rings in Sinter
   let roused = false, seen = false, rf = 0, alert = 0;
   for (const e of game.enemies) {
     if (e.dead || !(e.hp > 0)) continue;

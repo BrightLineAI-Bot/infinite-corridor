@@ -24,6 +24,8 @@ import { installSinterKit, sinterOuter, placeSinter, enterSinter, sinterAct, sin
 import { SINTER_HEART } from "./sinter-heart.ts";
 import { heartFoeDown, likenessBlow, likenessMend } from "./sinter-heart-run.ts";
 import { installMitreKit, placeMitre, mitreAct, mitreCrossing, mitreFoeDown, mitreFolk } from "./mitre-run.ts"; // the White Mitre (Machine Homeworld phase 4a)
+import { crownTick, crownAct, crownSaggars, wheelObject } from "./crown-finale-run.ts"; // phase 4b: the Crown
+import { CROWN_KINDS } from "./crown-finale.ts";
 import { MITRE_KINDS } from "./mitre.ts";
 
 let K = null; // { ensureAI }
@@ -134,7 +136,8 @@ function placeSaggars(game) {
   M.objects = M.objects.filter((o) => o.calcine);
   const obj = (id, kind, extra) => { if (!M.objects.some((o) => o.id === id)) M.objects.push({ id, kind, calcine: true, state: "still", ...extra }); };
   obj("calcine:hearth", "calcineHearth", { name: N.hearth, x: S.hearth.x, y: S.hearth.y, actions: ["rest"], actionLabels: { rest: "Rest by the hearth" } });
-  obj("calcine:dorcas", "calcineFolk", { who: "dorcas", name: N.dorcas, x: S.dorcas.x, y: S.dorcas.y, actions: ["talk"], actionLabels: { talk: "Talk to Dorcas" } });
+  if (crownSaggars(game)) { if (!M.objects.some((o) => o.id === "calcine:wheel")) M.objects.push(wheelObject(S.dorcas.x, S.dorcas.y)); } // phase 4b: Dorcas has gone up to the Crown; her wheel stands still
+  else obj("calcine:dorcas", "calcineFolk", { who: "dorcas", name: N.dorcas, x: S.dorcas.x, y: S.dorcas.y, actions: ["talk"], actionLabels: { talk: "Talk to Dorcas" } });
   obj("calcine:saggars-wick", "calcineFolk", { who: "wick", name: N.wick, x: S.wick.x, y: S.wick.y, actions: ["talk"], actionLabels: { talk: "Talk to Wick" } });
   obj("calcine:outlet", "calcineSluice", { side: S.outward, inside: true, name: N.outlet, x: S.outlet.x, y: S.outlet.y, actions: ["leave"], actionLabels: { leave: "Slip out by the sluice" } });
   S.patrols.forEach((loop, i) => layFoe(game, CALCINE_IDS.patrol(i), () => { const e = createCombatant(CALCINE.sneak.patrol, loop[0].x, loop[0].y, false, []); game.scaleToRegion(e); return e; }));
@@ -412,6 +415,7 @@ export function calcineAct(game, o, action = null) {
   if (o.kind === "calcineMould") return mouldAct(game, o, say);
   if (o.kind === "calcineLens") return lensAct(game, o, say);
   if (o.kind === "calcineLine") return action !== "look" && save.calcine.ways.roofs ? enterSinter(game, "roofs") : say(U.record, false); // the roofs: down the line into Sinter
+  if (CROWN_KINDS.has(o.kind)) return crownAct(game, o, action); // the Crown's things and Dorcas's wheel (crown-finale-run.ts)
   if (MITRE_KINDS.has(o.kind)) return mitreAct(game, o, action); // the White Mitre's things (mitre-run.ts)
   if (String(o.kind).startsWith("sinter")) return sinterAct(game, o, action) || say("Nothing answers.", false);
   if (o.kind === "calcineSecond") return secondAct(game, o, say);
@@ -474,7 +478,7 @@ function levigatorDown(game) {
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
   likenessMend(game); // the Likeness re-formed after its break (sinter-heart-run.ts)
-  if (game.map?.mitre) return; // the White Mitre: its generals keep their own frames (mitre-generals.ts)
+  if (game.map?.mitre) return crownTick(game, dt); // the White Mitre: its generals keep their own frames (mitre-generals.ts); the Crown's phases and Hookwings (crown-finale-run.ts)
   if (game.map?.sinter) return sinterTick(game, dt); // Sinter's watch and bells (sinter-run.ts)
   if (game.map?.signalPylons) return pylonsTick(game);
   if (game.map?.secondsVault) return secondsTick(game);

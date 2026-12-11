@@ -222,7 +222,7 @@ import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCur
 import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
-import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome } from "./hometowns.ts";
+import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome, homePlaceName } from "./hometowns.ts";
 import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.ts"; // the Triceratops hatchling
 const HATCH_SPOTS = Object.freeze([[-1, 0], [-1, .6], [-1, -.6], [0, 1], [0, -1], [1, 0], [-1.6, 0], [0, 1.6]]); // where the hatchling comes out beside the Wayfarer (tiles; mirrored to her facing)
 import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts";
@@ -6340,7 +6340,7 @@ export class Game {
   wayglassHome(o) {
     if (this.area !== "overworld" || o?.kind !== "checkpoint") return null;
     const key = `${this.rx},${this.ry}`; if (!homeCandidate(this.save, key) || homeKey(this.save) === key || !this.save.checkpoints?.[key]) return null;
-    return { key, name: townAt(this.save, this.rx, this.ry)?.name || "Ember Refuge" };
+    return { key, name: homePlaceName(this.save, this.rx, this.ry) || "Ember Refuge" }; // a Listener town, or a haven (Sinter after the Crown)
   }
   // A lit town Wayglass that can be made home (wayglassHome), within WAYGLASS_ZONE.reach: Act reaches it only when nothing else is
   // in reach (release 1181 review: letting it take Act first hid the Deep shaft and the town cache 1 tile from it).

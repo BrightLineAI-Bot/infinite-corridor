@@ -17,6 +17,8 @@ import { CALCINE, ensureCalcine, likenessWorn, likenessCracked, isSection } from
 import { SINTER, OPPOSITE, kilnDoor, childSection } from "./sinter.ts";
 import { SINTER_HEART, HEART_IDS, heatPhase, heatFlare, sweepHeading } from "./sinter-heart.ts";
 import { enterMitre, footActions } from "./mitre-run.ts"; // phase 4a: in at the Mitre's foot
+import { sinterFreed } from "./crown-finale.ts"; // phase 4b: Sinter after the Crown
+import { wayglassObject } from "./crown-finale-run.ts";
 
 let H = null; // sinter-run.ts's helpers: { layFoe, stands, ground, roof, spotFrom, notice }
 export function installHeartKit(kit) { H = kit; }
@@ -31,9 +33,9 @@ function assayPoints(game) { const hall = game.map.sinter?.hall === "assay", at 
 
 // ---------------------------------------------------------------- laying (placeSinter, after its own patrols)
 export function placeHeart(game) {
-  const save = game.save, c = save.calcine, s = c.sinter, M = game.map, S = M.sinter, here = (p) => isSection(p, game.rx, game.ry);
-  // the kestrels on the roofs
-  const n = SINTER_HEART.kestrels.per[S.district] || 0, K = SINTER_HEART.kestrels;
+  const save = game.save, c = save.calcine, s = c.sinter, M = game.map, S = M.sinter, here = (p) => isSection(p, game.rx, game.ry), freed = sinterFreed(save);
+  // the kestrels on the roofs (none once Sinter has let go)
+  const n = freed ? 0 : SINTER_HEART.kestrels.per[S.district] || 0, K = SINTER_HEART.kestrels;
   if (n) { const landing = Object.values(s.entries || {}).map((e) => e && here(e.inner) && e.at).filter(Boolean), cand = [];
     for (let y = 3; y <= 28; y++) for (let x = 3; x <= 28; x++) { if (!H.roof(game)(x, y)) continue; let k = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (H.roof(game)(x + dx, y + dy)) k++; if (k >= 3) cand.push(y * W + x); }
     cand.sort((p, q) => (hashSeed(`${save.seed}:sinter:kestrel:${game.rx},${game.ry}:${p}`) % 997) - (hashSeed(`${save.seed}:sinter:kestrel:${game.rx},${game.ry}:${q}`) % 997));
@@ -42,13 +44,14 @@ export function placeHeart(game) {
       if (e) watcher(e, p, "kestrel", i); }); }
   // the Gallery of Kept Faces, and Amos's mask
   if (here(s.gallery)) { const hall = S.hall === "gallery", Hg = SINTER.halls.gallery, y = hall ? Hg.wall[2] + 1 : 8, mid = hall ? { x: 16, y } : nearGround(game, 16, 8) || { x: 16, y: 16 };
-    put(M, { id: HEART_IDS.gallery, kind: "sinterGallery", name: N.gallery, x: mid.x, y: mid.y, span: hall ? [Hg.wall[0], Hg.wall[1]] : [mid.x - 3, mid.x + 3], wallY: hall ? Hg.wall[2] : mid.y - 1, masks: SINTER_HEART.gallery.masks, actions: ["look"], actionLabels: { look: "Look along the wall" } });
+    put(M, { id: HEART_IDS.gallery, kind: "sinterGallery", name: N.gallery, x: mid.x, y: mid.y, span: hall ? [Hg.wall[0], Hg.wall[1]] : [mid.x - 3, mid.x + 3], wallY: hall ? Hg.wall[2] : mid.y - 1, masks: SINTER_HEART.gallery.masks, ...(freed ? { state: "fallen" } : {}), actions: ["look"], actionLabels: { look: "Look along the wall" } }); // phase 4b: the masks fallen
     const G = SINTER_HEART.gallery, f = G.amos[0] + (hashSeed(`${save.seed}:sinter:amos`) % 1000) / 1000 * (G.amos[1] - G.amos[0]), span = hall ? [Hg.wall[0], Hg.wall[1]] : [mid.x - 3, mid.x + 3], ax = Math.round(span[0] + f * (span[1] - span[0]));
     const a = hall ? { x: ax, y } : nearGround(game, ax, mid.y) || mid; if (a.x === mid.x && a.y === mid.y) a.x += a.x < 28 ? 1 : -1;
     put(M, { id: HEART_IDS.amos, kind: "sinterMask", name: N.amos, x: a.x, y: a.y, state: s.face ? "found" : "warm", actions: ["look"], actionLabels: { look: "Touch the blank mask" } }); }
   // the Saggar child under a stall (one Glaze Market section, by the seed), until the face is found
   if (S.district === "market" && here(childSection(save.seed, c.bearing, c.saggars))) { const p = nearGround(game, 16, 12) || { x: 16, y: 14 };
-    put(M, { id: HEART_IDS.child, kind: "sinterChild", name: N.child, x: p.x, y: p.y, state: s.face ? "gone" : s.child ? "told" : "hiding", actions: s.face ? ["look"] : ["talk"], actionLabels: { talk: "Speak to the child", look: "Look" } }); }
+    put(M, { id: HEART_IDS.child, kind: "sinterChild", name: N.child, x: p.x, y: p.y, state: s.face ? "gone" : s.child ? "told" : "hiding", actions: s.face ? ["look"] : ["talk"], actionLabels: { talk: "Speak to the child", look: "Look" } });
+    if (freed && !M.objects.some((o) => o.kind === "checkpoint")) { const q = nearGround(game, 16, 18) || { x: 16, y: 18 }; M.objects.push(wayglassObject(game, q.x === p.x && q.y === p.y ? { x: q.x + 1, y: q.y } : q)); } } // phase 4b: the Saggars' folk light a Wayglass here
   // the Assay: the pans, the weights on them, the Assayer while the face is found and it stands, the Seal once it is down
   if (here(s.assay)) placeAssay(game);
   // the Kiln Door
