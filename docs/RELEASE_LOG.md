@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1238 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1238 (this merge, #913); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1238 | Claude | claude/white-mitre / #PRNUM | The White Mitre: its floors, the Glazier, the Concord and the Ligature (Machine Homeworld phase 4a) | Merged (#PRNUM); preview follows. |
+| 1238 | Claude | claude/white-mitre / #913 | The White Mitre: its floors, the Glazier, the Concord and the Ligature (Machine Homeworld phase 4a) | Merged (#913); preview follows. |
 | 1237 | Claude | claude/sinter-3b / #912 | Sinter's heart: the Gallery, the Assayer and the Seal, the Great Kiln and the bridge (Machine Homeworld phase 3b) | Merged (#912); preview follows. |
 | 1236 | Claude | claude/sinter / #911 | Sinter opens: the ways in, the districts, the watch and the bells (Machine Homeworld phase 3a) | Merged (#911); preview follows. |
 | 1235 | Claude | claude/calcine-seconds / #910 | The Calcine's last outer quests: the Seconds and the Tollhouse, and Dorcas's word toward Sinter | Merged (#910); preview follows. |
