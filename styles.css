@@ -1114,8 +1114,6 @@ body.reduce-motion #oculusWarp { display: none; }
    a button between their edges, and none touches the Build or Potion pills (tests/action-rules.test.ts reads these numbers).
    Jump's centre is (1.69, 1.6). Sizes and places in --button units. */
 .action-diamond button.core.tool { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * 1.265); top: calc(var(--button) * .06); }
-.action-diamond button.core.spell-b { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * .15); top: calc(var(--button) * 1.175); border-radius: 50%; padding: 0 2px 9px; }
-.action-diamond button.core.spell-b .slot-letter { top: 5px; left: 50%; transform: translateX(-50%); }
 .action-diamond button.core.jump { width: calc(var(--button) * 1.14); height: calc(var(--button) * 1.14); left: calc(var(--button) * 1.12); top: calc(var(--button) * 1.03); font-size: 11px; padding-bottom: 0; }
 .action-diamond button.core.dodge { width: calc(var(--button) * 1.18); height: calc(var(--button) * 1.18); left: calc(var(--button) * 2.38); top: calc(var(--button) * 1.01); font-size: 11px; }
 .action-diamond button.core.attack { width: calc(var(--button) * .88); height: calc(var(--button) * .88); left: calc(var(--button) * 1.25); top: calc(var(--button) * 2.29); }
@@ -1349,7 +1347,7 @@ body.proving-ground .now-playing { display: none !important; }
 
 /* 2026-12-11 (Tim, on his phone: reaching across the screen for Act was the problem): Act moves under the left thumb, to the
    far-left place of the left row that slot A had. A moves one place right (where B was), B one more (where C was), and C takes
-   Act's old circle in the cluster (left of Jump, above D; .action-diamond button.core.spell-b in the HUD 2026-11-13 block).
+   Act's old place in the cluster, left of Jump and above D.
    D stays. The slots keep their letters, keys and contents; only places changed. Act is round, the size of the utility
    button beside it, and keeps its hold sweep (.act-slot button.act.holding) and its selected glow (.buttons .act.selected). */
 .left-controls .act-slot { grid-row: 1; grid-column: 1; display: block; }
@@ -1357,3 +1355,8 @@ body.proving-ground .now-playing { display: none !important; }
 @media (orientation: portrait) and (max-width: 389px) {
   .act-slot button.act { width: 42px; height: 42px; }
 }
+/* 2026-12-11, Tim's second pass: C stays a circle at Act's old size (.85, to save screen space), and C, Jump and Dodge share one
+   horizontal centre line, Jump's: Jump top 1.03 + 1.14 / 2 = 1.6; C top 1.175 + .85 / 2 = 1.6; Dodge top 1.01 + 1.18 / 2 = 1.6
+   (the HUD 2026-11-13 block). D stays where it was. tests/hud-center-line.test.ts holds the three to that line. */
+.action-diamond button.core.spell-b { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * .15); top: calc(var(--button) * 1.175); border-radius: 50%; padding: 0 2px 9px; }
+.action-diamond button.core.spell-b .slot-letter { top: 5px; left: 50%; transform: translateX(-50%); }
