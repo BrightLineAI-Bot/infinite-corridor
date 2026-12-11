@@ -14,7 +14,7 @@ const TAU = Math.PI * 2;
 export const STANDARD = {
   height: .62, oblique: .42, window: { w: .16, h: .5, glow: .55 },
   skyline: { north: 1, west: .62, east: .62, south: .14 },
-  plant: { sinewStalk: 1.25, silverFrond: .9, sensorBloom: 1.05, saggarStack: 1.15 }, // saggarStack: the Saggars (calcine.ts)
+  plant: { sinewStalk: 1.25, silverFrond: .9, sensorBloom: 1.05, saggarStack: 1.15, mouldRack: 1.2 }, // saggarStack: the Saggars (calcine.ts); mouldRack: the Pattern Store (calcine-store.ts)
 };
 function rand(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296; }
 function grad(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, y0, x1, y1); for (const [o, col] of stops) g.addColorStop(o, col); return g; }
@@ -71,6 +71,7 @@ export const HOMEWORLD_PAINT = {
     for (let k = 0; k < 7; k++) { const x = s * (.1 + r() * .8), y = s * (.1 + r() * .8), q = s * (.05 + r() * .07); c.fillStyle = r() < .5 ? "#4a433f" : "#8a8079"; c.beginPath(); c.ellipse(x, y, q, q * .7, r() * 3, 0, TAU); c.fill(); }
     if (r() < .35) { c.fillStyle = L.sinew + "99"; c.beginPath(); c.arc(s * (.2 + r() * .6), s * (.2 + r() * .6), s * .04, 0, TAU); c.fill(); } },
   saggarStack: (c, s, r) => HOMEWORLD_PAINT.clinkerYard(c, s, r),
+  mouldRack: (c, s, r) => HOMEWORLD_PAINT.porcelainCourt(c, s, r), // the Pattern Store (calcine-store.ts): the court under a rack
   // the Slip Pits (calcine-slip.ts): raw quarry clay, pale and dull, scored by the spades; a mere of white slip, smooth as milk, a
   // slow ring on it and a skin of sheen (no seam, no panel: nothing made, nothing to stand on)
   slipClay: (c, s, r) => { c.fillStyle = grad(c, 0, 0, s, s, [[0, "#d3c9bb"], [1, "#b4a795"]]); c.fillRect(0, 0, s, s);
@@ -186,6 +187,11 @@ export function drawHomeworldPlant(c, t, x, y, s) {
       c.strokeStyle = "#5a3a24"; c.lineWidth = Math.max(1, s * .02); c.beginPath(); c.ellipse(bx + off, y0 - hh * .86, w, w * .3, 0, 0, TAU); c.stroke();
       if (k === n - 1) { c.fillStyle = "#3a2618"; c.beginPath(); c.ellipse(bx + off, y0 - hh * .86, w * .78, w * .22, 0, 0, TAU); c.fill(); }
       if (r() < .3) { c.fillStyle = "#3a2618"; c.beginPath(); c.arc(bx + off + (r() - .5) * w, y0 - hh * .86, s * .04, 0, Math.PI); c.fill(); } } }
+  else if (t.kind === "mouldRack") { // a rack of plaster moulds: two posts and a bar, three moulds on pegs, each a creature's shape turned inside out
+    c.strokeStyle = L.silverDark; c.lineWidth = s * .06; c.beginPath(); c.moveTo(bx - s * .38, by); c.lineTo(bx - s * .38, by - H); c.moveTo(bx + s * .38, by); c.lineTo(bx + s * .38, by - H); c.moveTo(bx - s * .42, by - H * .92); c.lineTo(bx + s * .42, by - H * .92); c.stroke();
+    for (let k = 0; k < 3; k++) { const mx = bx + (k - 1) * s * .25, my = by - H * (.5 + (k % 2) * .08), w = s * (.1 + r() * .03), h = H * (.28 + r() * .08);
+      c.fillStyle = "#efe9df"; c.beginPath(); c.ellipse(mx, my, w, h, 0, 0, TAU); c.fill(); c.fillStyle = "#b9ad9c"; c.beginPath(); c.ellipse(mx, my + h * .05, w * .6, h * .7, 0, 0, TAU); c.fill();
+      c.strokeStyle = L.plateDeep; c.lineWidth = Math.max(1, s * .015); c.beginPath(); c.moveTo(mx, my - h); c.lineTo(mx, by - H * .92); c.stroke(); } }
   else { // a sensor bloom: a black stem, a black cupped bloom, blue eyes glowing
     c.strokeStyle = L.blackLit; c.lineWidth = s * .07; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + s * .1, by - H * .5, bx, by - H * .78); c.stroke();
     const hx = bx, hy = by - H * .8; c.fillStyle = grad(c, hx - s * .3, hy, hx + s * .3, hy, [[0, L.blackLit], [1, L.black]]);
@@ -200,7 +206,7 @@ export function drawHomeworldPlant(c, t, x, y, s) {
 // `seg` segments. Long oblong windows are runs of the drum's quads lit softly (material 9, the lit band); the bishop dome's cleft
 // is a wedge of its crown's quads drawn sunk in and red. Heights are tiles of the Close View (a level `terrain.level` tall), times
 // CLOSE.height. Bounded: the solid's triangles are counted before the buffer is made (homeworldSolidVerts).
-export const CLOSE = { seg: 12, height: 1.5, skyline: 1.6, plantSeg: 6, plant: { sinewStalk: 1.7, silverFrond: 1.1, sensorBloom: 1.4, saggarStack: 1.5 } };
+export const CLOSE = { seg: 12, height: 1.5, skyline: 1.6, plantSeg: 6, plant: { sinewStalk: 1.7, silverFrond: 1.1, sensorBloom: 1.4, saggarStack: 1.5, mouldRack: 1.4 } };
 const hex01 = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const C3 = { plate: hex01(L.plate), glaze: hex01(L.glaze), shade: hex01(L.plateShade), deep: hex01(L.plateDeep), sinew: hex01(L.sinew), sinewLit: hex01(L.sinewLit), sinewDark: hex01(L.sinewDark),
   seam: hex01(L.seam), silver: hex01(L.silver), silverLit: hex01(L.silverLit), black: hex01(L.black), blue: hex01(L.blue), blueLit: hex01(L.blueLit), window: hex01(L.windowGlow) };
@@ -259,6 +265,7 @@ function solidsOf(map, relief, level) {
 function plantProfile(kind) { const H = CLOSE.plant[kind] || 1;
   if (kind === "sinewStalk") return [[.12, 0, C3.shade, MAT.porcelain], [.1, H * .3, C3.plate, MAT.porcelain], [.13, H * .34, C3.sinew, MAT.lit], [.09, H * .38, C3.plate, MAT.porcelain], [.08, H * .7, C3.plate, MAT.porcelain], [.11, H * .74, C3.sinew, MAT.lit], [.16, H * .86, C3.seam, MAT.lit], [.1, H * .97, C3.sinewLit, MAT.lit], [0, H, C3.sinewLit, MAT.lit]].map((q) => [...q, 0, 0]);
   if (kind === "saggarStack") { const P = [], n = 3, /* three rings a box: the stacks are many, the Close View's budget is one section's (homeworldSolidVerts) */ h = H / n; for (let k = 0; k < n; k++) { const z = k * h, r = .34 - k * .015; P.push([r * .96, z, CLAY.dark, MAT.porcelain], [r * 1.03, z + h * .86, CLAY.lit, MAT.porcelain], [r * .88, z + h * .98, CLAY.mid, MAT.porcelain]); } P.push([0, H, CLAY.dark, MAT.porcelain]); return P.map((q) => [...q, 0, 0]); } // the Saggars' stacks (calcine.ts)
+  if (kind === "mouldRack") return [[.36, 0, C3.deep, MAT.porcelain], [.38, H * .08, C3.shade, MAT.porcelain], [.34, H * .9, C3.plate, MAT.porcelain], [0, H, C3.glaze, MAT.porcelain]].map((q) => [...q, 0, 0]); // a rack of moulds: a squat plaster block (the racks are many)
   if (kind === "silverFrond") return [[.08, 0, C3.black, MAT.black], [.05, H * .25, C3.silver, MAT.silver], [.34, H * .55, C3.silverLit, MAT.silver], [.42, H * .8, C3.silver, MAT.silver], [.2, H * .92, C3.silverLit, MAT.silver], [0, H, C3.silverLit, MAT.silver]].map((q) => [...q, 0, 0]);
   return [[.05, 0, C3.black, MAT.black], [.05, H * .6, C3.black, MAT.black], [.24, H * .72, C3.black, MAT.black], [.26, H * .82, C3.blue, MAT.lit], [.14, H * .9, C3.blueLit, MAT.lit], [0, H * .92, C3.blueLit, MAT.lit]].map((q) => [...q, 0, 0]);
 }

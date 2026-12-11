@@ -116,7 +116,7 @@ test('version 35: the Machine Homeworld is one region far out (the Calcine), its
     assert.ok(isLandscapeKind(k), k);
     assert.ok(!/sea|pit|hole|void|abyss|lava|magma|cinder|ember|water|pool|river|gate|sky|star/i.test(k), `${k} is not read as a hazard`);
     assert.equal(closeViewHazardCode({ kind: k, blocked: HOMEWORLD_BLOCKED.includes(k) }), 0, `${k}: no hazard in the Close View`); assert.equal(landscapeTileAnimated({ kind: k, landscape: 'homeworld' }), false, `${k}: drawn once`); }
-  assert.deepEqual(HOMEWORLD_BLOCKED, [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'sutureWall', 'suturePortal', 'porcelainBlock', 'saggarStack']); // saggarStack: the Saggars' stacks (calcine.ts), laid only there
+  assert.deepEqual(HOMEWORLD_BLOCKED, [...HOMEWORLD_FORMS, ...HOMEWORLD_FLORA, 'sutureWall', 'suturePortal', 'porcelainBlock', 'saggarStack', 'mouldRack']); // mouldRack: the Pattern Store's racks (calcine-store.ts), laid only there; saggarStack: the Saggars' stacks (calcine.ts), laid only there
 });
 
 test('placement: past a thousand sections at a seeded bearing, clear of every far civilisation and far domain; the capital footprint reserved round its centre', () => {

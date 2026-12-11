@@ -15,6 +15,7 @@ import { HOMEWORLD_PAINT } from '../src/machine-homeworld-render.ts';
 import { CALCINE, ensureCalcine, beginCalcine, advanceTithe, chooseSlipPits, offerSlipPits, advanceSlip, calcineTarget, calcineLead, calcineKey, slipFouled } from '../src/calcine.ts';
 import { SLIP_PITS, SLIP_PITS_LAYOUT, SLIP_IDS, SLIP_SLUICE_IDS, slipPitsStep } from '../src/calcine-slip.ts';
 import { calcineAct, calcineTick } from '../src/calcine-run.ts';
+import { PATTERN_STORE } from '../src/calcine-store.ts';
 import { compassFollowTarget } from '../src/atlas-view.ts';
 import { drawLevigator, drawCalcineObject, drawCalcineGround } from '../src/calcine-render.ts';
 
@@ -136,11 +137,11 @@ test('the Levigator: on its berth with its four sluices; a broken sluice takes a
   assert.equal(sl.status, 'done'); assert.equal(s.calcine.ways.culvert, true); assert.ok(slipFouled(s)); assert.ok(g.map.calcine.pits.grey.every(Boolean));
   assert.ok(s.narrative.journal.some((j) => j.recordId === 'calcine:levigator' && j.text.includes('culvert')), 'the Journal records it');
   goTo(g, rx + 1, ry); goTo(g, rx, ry); assert.equal(lev(g), undefined, 'it stays down');
-  // Dorcas's word after, once; then her own lines
+  // Dorcas's word after, once; then (since slice 3) she offers the Pattern Store
   goTo(g, s.calcine.saggars.rx, s.calcine.saggars.ry);
   assert.equal(calcineAct(g, obj(g, 'calcine:dorcas'), 'talk').message, SLIP_PITS.text.dorcasAfter);
-  assert.equal(calcineAct(g, obj(g, 'calcine:dorcas'), 'talk').message, CALCINE.text.dorcas[0]);
-  assert.equal(calcineLead(s).title, 'The Saggars');
+  assert.equal(calcineAct(g, obj(g, 'calcine:dorcas'), 'talk').message, PATTERN_STORE.text.offerDorcas);
+  assert.equal(s.calcine.quests.mould.status, 'open');
 });
 
 test('the white slip: a step onto a mere is a death; the sluices stand inside the drag; a fresh engine counts broken sluices', () => {
