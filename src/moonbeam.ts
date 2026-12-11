@@ -1,7 +1,7 @@
 // Moonbeam's combat simulation. No Game/items imports: Game supplies safe movement, target eligibility,
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
-// accepted power/form snapshots and per-phase hit ledgers; secondary attacks never generate resources.
+// accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -47,10 +47,10 @@ const freshShot = () => ({ on: false });
 export function moonbeamState(g) {
   return g.moonbeam ||= { v: 1, where: where(g), seq: 0, combo: 0, ready: 0, hold: null, action: null, buffer: null,
     shots: Array.from({ length: M.pools.shots }, freshShot), queue: Array.from({ length: M.pools.queued }, freshShot),
-    flashes: Array.from({ length: M.pools.flashes }, freshShot), tapHits: Math.floor(clamp(g.save?.moonbeam?.daggers, 0, 2)), releaseLatch: false };
+    flashes: Array.from({ length: M.pools.flashes }, freshShot), tapHits: Math.floor(clamp(g.save?.moonbeam?.daggers, 0, 2)), releaseLatch: false, paid: [] };
 }
 function cleanArea(g, k) {
-  k.where = where(g); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true;
+  k.where = where(g); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; k.paid = [];
   for (const pool of [k.shots, k.queue, k.flashes]) for (const q of pool) q.on = false;
 }
 // Resources deliberately survive cancellation, swapping and area changes. No cancelled attack is released.
@@ -64,12 +64,14 @@ function action(g, now, d, move, form = durable(g).uses > 0 ? 'great' : 'rapier'
   const times = { grace: M.hold.grace * scale, light: M.hold.light * scale, medium: M.hold.medium * scale, full: M.hold.full * scale, safe: M.hold.safe * scale };
   return { id: ++k.seq, move, form, dx: u.x, dy: u.y, x: c.x, y: c.y, power: clamp(g.moonbeamPower?.(now), 0, 1e9, 1),
     times, finalShare: Math.min(M.breath.cap, 1 + (1 - scale) * M.breath.perSavedFraction),
-    rephrase: rep(g), age: 0, rr: 0, phase: 0, hits: [], credit: [], tapCredited: false, origin: 'direct', spent: false,
+    rephrase: rep(g), age: 0, rr: 0, phase: 0, hits: [], credit: [], tapCredited: false, origin: 'direct', committed: false, spent: false,
     useBefore: 0, fullRefundEligible: false, fullRefundPaid: false };
 }
 function commit(g, a, now, move) {
   const k = moonbeamState(g); a.move = move;
-  if (!a.spent) { a.spent = true; if (a.form === 'great') { a.useBefore = Math.floor(clamp(durable(g).uses, 0, M.uses)); durable(g).uses = Math.max(0, a.useBefore - 1); } }
+  // Admission commits the move and records the uses it found; an empowered action pays its one use only
+  // when it first lands (spend below), so a whiff costs nothing (Tim, 2026-12-11).
+  if (!a.committed) { a.committed = true; if (a.form === 'great') a.useBefore = Math.floor(clamp(durable(g).uses, 0, M.uses)); }
   if (move !== 'tap' && !a.rr) a.rr = g.chargedRelease?.() || 0;
   const cd = a.form === 'great' ? M.great.cadence : M.tap.cadence;
   k.ready = cd * clamp(g.moonbeamCooldownScale?.(), .1, 5, 1);
@@ -85,6 +87,26 @@ function ledger(a, id, phase, maximum = 1) {
   if (!r) { if (a.credit.length >= M.pools.hits) return 0; r = { key, value: 0 }; a.credit.push(r); }
   const left = Math.max(0, maximum - r.value); return Math.min(1, left);
 }
+// Shots and queued contacts carry clones of their action, so no one copy's `spent` flag speaks for the rest. The runtime
+// ledger `k.paid` holds, per empowered action id, whether it has paid and whether a use was actually there to take
+// (`charged`). It keeps only ids some live action, hold, contact or shot still carries, so it stays bounded.
+const carries = (k, id) => k.action?.id === id || k.hold?.a?.id === id || k.queue.some(q => q.on && q.a?.id === id) || k.shots.some(q => q.on && q.a?.id === id);
+const paidCap = () => M.pools.shots + M.pools.queued + 2;
+// The empowered action's one use, taken on its first confirmed hit from itself or its own shots, crescents, waves,
+// blasts, ticks and dash contacts; Echoes, clones, Rephrase returns, daggers and swords never reach here. At most once.
+function spend(g, a) {
+  if (a.form !== 'great' || a.spent) return;
+  const k = moonbeamState(g); k.paid ||= [];
+  a.spent = true; if (k.paid.some(r => r.id === a.id)) return;
+  const s = durable(g); if (s.v !== 1) return;
+  const before = Math.floor(clamp(s.uses, 0, M.uses)); s.uses = Math.max(0, before - 1);
+  k.paid = k.paid.filter(r => carries(k, r.id)).slice(-(paidCap() - 1)); k.paid.push({ id: a.id, charged: before > 0 ? 1 : 0 });
+}
+// Whether this action took a use. Snapshots from before the ledger spent on admission: their `spent` means paid.
+function charged(g, a) {
+  const r = moonbeamState(g).paid?.find(r => r.id === a.id);
+  return r ? r.charged > 0 : a.spent === true && a.useBefore > 0;
+}
 function noteCredit(a, id, phase, n) { const r = a.credit.find(q => q.key === `${phase}:${String(id)}`); if (r) r.value += n; }
 // Ordinary phases strike once. An auger may damage again on its separate per-foe rehit clock;
 // only resource credit is capped at one (Rephrase: one and a half). Secondary sources never proc.
@@ -96,6 +118,7 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
     echo: kind === 'echo' || kind === 'rephrase', clone: kind === 'clone', x: a.x, y: a.y };
   const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * (repeatDamage ? 1 : amount), now, context)));
   if (!(actual > 0)) return 0;
+  if (direct) spend(g, a);
   noteCredit(a, e.id, phase, amount);
   if (kind === 'direct' && a.form === 'rapier' && amount > 0) {
     const gain = M.gauge[a.move === 'tap' ? 'tap' : a.move === 'light' ? 'light' : a.move === 'medium' ? 'medium' : 'full'];
@@ -303,7 +326,7 @@ function tickHold(g, dt, now, input) {
     visual(g, 'exhausted', now, a, .3); return;
   }
   if (a.form === 'great' && t >= a.times.medium) {
-    if (!a.spent) commit(g, a, now, 'medium');
+    if (!a.committed) commit(g, a, now, 'medium');
     pull(g, a, dt, M.stance.radius, M.great.pull); h.tick += dt;
     if (h.tick >= M.great.mediumTick) { h.tick %= M.great.mediumTick; const c = centre(g); a.x = c.x; a.y = c.y;
       // Preparation is part of the single charged phase, never a stream of resource/on-hit procs.
@@ -342,11 +365,12 @@ function tickAction(g, dt, now) {
     if (a.form === 'great') { areaHit(g, a, now, 'endpoint', M.great.endpointShare, M.great.blastRadius, c.x, c.y); flash(g, a, 'burst', c.x, c.y, M.great.blastRadius);
       if (a.rephrase) { queue(g, a, 'burst', M.rephrase.echoDelay, { share: M.great.endpointShare * M.rephrase.echoShare, origin: 'rephrase' });
         queue(g, { ...a, dx: -a.dx, dy: -a.dy, credit: [] }, 'copy', M.rephrase.echoDelay, { origin: 'rephrase', share: a.dashShare * M.rephrase.echoShare, length: a.travel + .6, width: M.medium.width, moveName: 'return-dash' }); } }
-    // Only the owning full action's completed endpoint pays this receipt (fullRefund 2: it gives back the use its admission
-    // spent and one more, net +1, still capped at `uses`, so a full charge at ten wastes the extra; Tim 2026-12-11). A whiff still completes;
-    // cancellation never reaches here, and queued/returning copies cannot call this path. The next
+    // Only the owning full action's completed endpoint pays this receipt (fullRefund 2: it gives back the use its first hit
+    // spent and one more, net +1, still capped at `uses`, so a full charge at ten wastes the extra; Tim 2026-12-11). It needs a
+    // landed, paid action: a whiffed full charge spends nothing and gets nothing back (net 0), so whiffing never profits.
+    // Cancellation never reaches here, and queued/returning copies cannot call this path. The next
     // buffered action is admitted on the following step, after the last-use refund restores its form.
-    if (a.form === 'great' && a.move === 'full' && a.origin === 'direct' && a.spent && a.fullRefundEligible && !a.fullRefundPaid) {
+    if (a.form === 'great' && a.move === 'full' && a.origin === 'direct' && a.fullRefundEligible && !a.fullRefundPaid && charged(g, a)) {
       a.fullRefundPaid = true;
       const s = durable(g); if (s.v === 1) s.uses = Math.min(M.uses, s.uses + M.great.fullRefund);
     }
@@ -435,7 +459,7 @@ export function moonbeamHud(g) {
 export function savedMoonbeamRuntime(g) {
   const k = g.moonbeam; if (!k || k.opaque) return null;
   return structuredClone({ ...k.extra, v: 1, where: k.where, seq: k.seq, combo: k.combo, ready: k.ready, hold: k.hold, action: k.action, buffer: k.buffer,
-    shots: k.shots.filter(q => q.on), queue: k.queue.filter(q => q.on), flashes: k.flashes.filter(q => q.on), tapHits: k.tapHits, releaseLatch: k.releaseLatch });
+    shots: k.shots.filter(q => q.on), queue: k.queue.filter(q => q.on), flashes: k.flashes.filter(q => q.on), tapHits: k.tapHits, releaseLatch: k.releaseLatch, paid: k.paid || [] });
 }
 function validAction(raw) {
   if (!plain(raw) || !['rapier', 'great'].includes(raw.form) || ![raw.x, raw.y, raw.dx, raw.dy, raw.power].every(Number.isFinite) || raw.power < 0 || raw.power > 1e9 || Math.abs(raw.x) > 1e6 || Math.abs(raw.y) > 1e6) return null;
@@ -445,6 +469,9 @@ function validAction(raw) {
   a.times = { ...(plain(a.times) ? a.times : {}), ...Object.fromEntries(['grace', 'light', 'medium', 'full', 'safe'].map(key => [key, clamp(a.times?.[key], M.hold[key] * .1, M.hold[key], M.hold[key])])) };
   a.finalShare = clamp(a.finalShare, 1, M.breath.cap, 1);
   a.useBefore = Math.floor(clamp(a.useBefore, 0, M.uses)); a.fullRefundEligible = a.fullRefundEligible === true; a.fullRefundPaid = a.fullRefundPaid === true;
+  // Before whiffs went free, admission both committed and paid, so an old action without `committed` that says
+  // `spent: true` has already paid its use: it keeps `spent` and is never charged again.
+  a.spent = a.spent === true; a.committed = typeof a.committed === 'boolean' ? a.committed : a.spent;
   a.origin = ['direct', 'echo', 'clone', 'rephrase', 'dagger', 'sword', 'tick'].includes(a.origin) ? a.origin : 'echo';
   return a;
 }
@@ -453,10 +480,12 @@ export function restoreMoonbeamRuntime(g, raw) {
   const k = moonbeamState(g); cleanArea(g, k);
   k.opaque = Number.isInteger(raw?.v) && raw.v > 1;
   if (!plain(raw) || raw.v !== 1) return k;
-  const known = new Set(['v', 'where', 'seq', 'combo', 'ready', 'hold', 'action', 'buffer', 'shots', 'queue', 'flashes', 'tapHits', 'releaseLatch']);
+  const known = new Set(['v', 'where', 'seq', 'combo', 'ready', 'hold', 'action', 'buffer', 'shots', 'queue', 'flashes', 'tapHits', 'releaseLatch', 'paid']);
   k.extra = Object.fromEntries(Object.entries(raw).filter(([key]) => !known.has(key)));
   k.seq = Math.floor(clamp(raw.seq, 0, 1e12)); k.combo = Math.floor(clamp(raw.combo, 0, 3)); k.ready = clamp(raw.ready, 0, 10);
   k.tapHits = Math.floor(clamp(raw.tapHits, 0, M.rephrase.hits - 1));
+  k.paid = (Array.isArray(raw.paid) ? raw.paid : []).filter(r => plain(r) && Number.isFinite(r.id)).slice(-paidCap())
+    .map(r => ({ id: Math.floor(clamp(r.id, 0, 1e12)), charged: r.charged === 1 ? 1 : 0 }));
   if (raw.where !== where(g) || !(g.player?.hp > 0)) return k;
   if (plain(raw.buffer)) k.buffer = { ...raw.buffer, action: 'attack', elapsed: clamp(raw.buffer.elapsed, 0, 3600), released: true,
     direction: plain(raw.buffer.direction) ? { ...raw.buffer.direction, ...unit(raw.buffer.direction) } : null, move: plain(raw.buffer.move) ? { ...raw.buffer.move, ...unit(raw.buffer.move) } : null };
