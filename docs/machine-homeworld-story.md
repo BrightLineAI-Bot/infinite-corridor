@@ -529,3 +529,17 @@ yard (`src/calcine-pylons.ts`), each climbed a jump at a time, rather than `tall
 tall crown once the Wayfarer reaches it and fights only a Wayfarer on its own level; its "cuts ledges loose" is a telegraphed circle
 (Cut Loose) where the Wayfarer stands, not a change to the ground, so the yard stays the same on every visit. The line to Sinter is
 drawn and the roofs are recorded (`ways.roofs`); the Atlas roof routes and the district-only alarm wait for Sinter.
+
+Built as of slice 5, and where it differs from the Quest 5 and 6 rows above. The Seconds (`src/calcine-seconds.ts`) is a walled vault
+on the reach's overworld (one doorway, shelves of flawed ware as `secondsShelf` tiles), not a crossing: the three seconds (a child's
+hand, half a face, a runner's lamp) can be taken from the shelves at any time, and the Finisher stands in the middle with four
+half-made thralls. Its Finish (a glow round one thrall, then the glaze) hardens a thrall that is still standing when the windup ends,
+so "break the glaze first" is played as breaking the thrall before it is finished. With the Finisher down and all three seconds
+carried, Wick takes them in the Saggars, and the Unfinished are recorded as allies (`calcine.allies`); the underways and the Mitre's
+lift wait for Sinter and the Mitre. The Tollhouse (`src/calcine-tollhouse.ts`) is a gatehouse section on the reach, not a
+`keeps.ts` keep: two towers two levels high, climbed by one-level steps, with a signal fire on each top, and the gateway between them
+where the Kiln Road's ruts run. The Tollwarden fights in the gateway. Its shield bash and its portcullises reach only a Wayfarer on
+its own level; each portcullis is a telegraphed circle at one of three gate lines, never the same one twice running, and the ground
+does not change. Its signal fire reaches the towers. With it down the fires go out and the gate pass is free: taking it records the
+gate (`ways.gate`). The checkpoint rule waits for Sinter. When every outer quest is done, Dorcas says her word toward Sinter once
+(`calcine.handoff`, the Journal entry `calcine:handoff`); Sinter itself is the next slice.

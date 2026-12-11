@@ -13,10 +13,12 @@ import { MONSTER_PACK, ATTACK_MODULES, updatePackMonster, tickPackEffects, addPa
 import { createCombatant } from '../src/combat.ts';
 import { homeworldCentre, homeworldDistance, homeworldZone, wallSides, HOMEWORLD_WALKABLE, HOMEWORLD_ATLAS } from '../src/machine-homeworld.ts';
 import { HOMEWORLD_PAINT } from '../src/machine-homeworld-render.ts';
-import { CALCINE, ensureCalcine, beginCalcine, advanceTithe, offerSlipPits, advanceSlip, offerPatternStore, chooseSignalPylons, offerSignalPylons, advancePylons, calcineTarget, calcineLeads, calcineLead, calcineKey, openOuter, nearestOuter, CALCINE_FOLLOW } from '../src/calcine.ts';
+import { CALCINE, ensureCalcine, beginCalcine, advanceTithe, offerSlipPits, advanceSlip, offerPatternStore, chooseSignalPylons, offerSignalPylons, advancePylons, calcineTarget, calcineLeads, calcineLead, calcineKey, openOuter, nearestOuter, CALCINE_FOLLOW, advanceSeconds, advanceToll } from '../src/calcine.ts';
 import { SIGNAL_PYLONS, SIGNAL_PYLONS_LAYOUT, PYLON_IDS, PYLON_LENS_IDS, signalPylonsStep, pylonPlan } from '../src/calcine-pylons.ts';
 import { PATTERN_STORE } from '../src/calcine-store.ts';
 import { SLIP_PITS } from '../src/calcine-slip.ts';
+import { THE_SECONDS } from '../src/calcine-seconds.ts';
+import { TOLLHOUSE } from '../src/calcine-tollhouse.ts';
 import { calcineAct, calcineTick } from '../src/calcine-run.ts';
 import { compassFollowTarget } from '../src/atlas-view.ts';
 import { drawLinesman, drawCalcineObject } from '../src/calcine-render.ts';
@@ -64,8 +66,9 @@ test('any order (Tim 2026-12-11): once the Tithe Road is done, Dorcas and Wick o
   assert.equal(talk(g, 'dorcas'), SIGNAL_PYLONS.text.offerDorcas);
   assert.deepEqual(openOuter(s), ['slip', 'mould', 'pylons']); assert.deepEqual(s.guidance.follow, { kind: 'quest', id: 'calcine:pylons', name: SIGNAL_PYLONS.names.quest }, 'the compass takes up the one just offered');
   const all = [c.site, c.sluice, c.saggars, c.pits, c.store, c.pylons].map((p) => `${p.rx},${p.ry}`); assert.equal(new Set(all).size, 6, 'every place its own section');
+  assert.equal(talk(g, 'wick'), THE_SECONDS.text.offerWick, 'slice 5: the Seconds and the Tollhouse offered next'); assert.equal(talk(g, 'dorcas'), TOLLHOUSE.text.offerDorcas); s.guidance.follow = { kind: 'quest', id: 'calcine:pylons' };
   assert.equal(talk(g, 'wick'), SIGNAL_PYLONS.text.wickOpen, 'then a word for the followed one'); assert.equal(talk(g, 'dorcas'), SIGNAL_PYLONS.text.dorcasOpen);
-  const leads = calcineLeads(s, { rx: g.rx, ry: g.ry }); assert.deepEqual(leads.map((l) => l.follow.id), ['calcine:slip', 'calcine:mould', 'calcine:pylons']);
+  const leads = calcineLeads(s, { rx: g.rx, ry: g.ry }); assert.deepEqual(leads.map((l) => l.follow.id), ['calcine:slip', 'calcine:mould', 'calcine:pylons', 'calcine:seconds', 'calcine:toll']);
   for (const l of leads) { assert.ok(l.detail.length > 20); assert.equal(l.at.rx, c.saggars.rx, 'from the Saggars every quest goes out by the sluice'); assert.ok(normalizeCompassFollow(l.follow), l.follow.id); }
   assert.equal(normalizeCompassFollow({ kind: 'quest', id: 'calcine:nope' }), null); assert.equal(calcineLead(s).follow.id, 'calcine:slip');
   // outside, each quest's own place; the chain's own choice follows the nearest open one
@@ -77,7 +80,7 @@ test('any order (Tim 2026-12-11): once the Tithe Road is done, Dorcas and Wick o
   // a followed quest finished falls back to the chain's own choice
   advanceSlip(s, 'done'); assert.equal(calcineTarget(s, out, 'calcine:slip').rx, calcineTarget(s, out).rx);
   // with every outer quest done: the way back in to the Saggars, one Lead
-  offerPatternStore(s, 'dorcas'); Object.assign(c.quests.mould, { status: 'done', step: 'done' }); advancePylons(s, 'done'); ensureCalcine(s);
+  offerPatternStore(s, 'dorcas'); Object.assign(c.quests.mould, { status: 'done', step: 'done' }); advancePylons(s, 'done'); advanceSeconds(s, 'done'); advanceToll(s, 'done'); ensureCalcine(s);
   assert.deepEqual(calcineLeads(s).map((l) => l.title), ['The Saggars']); assert.deepEqual(openOuter(s), []);
 });
 

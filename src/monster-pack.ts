@@ -31,6 +31,8 @@ import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetB
 import { tacticsMove, tacticsWindup } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
 import { SLIP_PITS } from "./calcine-slip.ts"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
 import { PATTERN_STORE } from "./calcine-store.ts"; // the Mould-Keeper's copies (the Calcine's Quest 3)
+import { THE_SECONDS } from "./calcine-seconds.ts"; // the Finisher's glaze (the Calcine's Quest 5)
+import { TOLLHOUSE } from "./calcine-tollhouse.ts"; // the Tollwarden's portcullises (the Calcine's Quest 6)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -383,6 +385,17 @@ export const ATTACK_MODULES = {
   lineLash: { id: "lineLash", name: "Line Lash", range: [1.5, 7], cooldown: 4, windup: .8, recover: .9, damage: 1, los: true, sameLevel: true, length: 7, lane: .6, tags: ["ranged"], text: "The Linesman throws its cable out flat along the marked lane, and it cracks taut. Step off the lane." },
   cutLoose: { id: "cutLoose", name: "Cut Loose", range: [0, 6], cooldown: 5, windup: 1.1, recover: .9, damage: 1.3, sameLevel: true, radius: 1.1, tags: ["melee"], text: "The Linesman's cutter marks the plate where you stand and bites down through it. Step off the mark." },
   shearSweep: { id: "shearSweep", name: "Shear Sweep", range: [0, 3], cooldown: 3.4, windup: .75, recover: .9, damage: 1.1, los: true, sameLevel: true, sweep: 1.9, arc: 140, tags: ["melee"], text: "Both long arms scythe round across its front. Step out of the arc, or dodge through it." },
+  // The Finisher (calcine-seconds.ts, the Calcine's Quest 5): `needsHalf`, its Finish starts only while a half-made thrall of its own
+  // stands unglazed (attackReady); at the windup's end that thrall, if it still stands, is glazed (THE_SECONDS.finisher's numbers).
+  finishThrall: { id: "finishThrall", name: "Finish", range: [0, 10], cooldown: 6.5, windup: 1.8, recover: .8, damage: 0, needsHalf: true, tags: ["summon"], text: "The Finisher lifts its brush toward a half-made thrall and wet glaze shines round it. Break the thrall before the glaze takes, or it stands up finished." },
+  glazeSpray: { id: "glazeSpray", name: "Glaze Spray", range: [2, 8], cooldown: 4.2, windup: .8, recover: .9, damage: .9, los: true, length: 8, lane: .7, tags: ["ranged"], text: "The Finisher flicks its brush and throws glaze down the marked lane. Step off the lane." },
+  trueBlow: { id: "trueBlow", name: "True Blow", range: [0, 3], cooldown: 3.3, windup: .8, recover: .9, damage: 1.2, los: true, sweep: 1.7, arc: 150, tags: ["melee"], text: "The Finisher swings its glazing paddle round its front. Step out of the arc, or dodge through it." },
+  // The Tollwarden (calcine-tollhouse.ts, the Calcine's Quest 6): its shield and its portcullises reach only its own level (`sameLevel`,
+  // as the Linesman's), so the towers' tops are out of their reach; its signal fire is lobbed and reaches them. A portcullis drops at one
+  // of the gateway's gates (the creature's `tollGates`, from the gatehouse), the one nearest the Wayfarer but never the last one dropped.
+  shieldBash: { id: "shieldBash", name: "Shield Bash", range: [0, 2.8], cooldown: 3.4, windup: .85, recover: 1, damage: 1.3, los: true, sameLevel: true, sweep: 1.6, arc: 120, tags: ["melee"], text: "The Tollwarden sets its shield and drives it forward across its front. Step out of the arc, or dodge through it." },
+  portcullis: { id: "portcullis", name: "Portcullis", range: [0, 12], cooldown: 5, windup: 1.2, recover: .9, damage: 1.6, sameLevel: true, needsGates: true, tags: ["melee"], text: "The Tollwarden hauls on a chain and a portcullis shudders in its slot; the gateway under it is marked. Be out from under it when it drops." },
+  signalFire: { id: "signalFire", name: "Signal Fire", range: [0, 9], cooldown: 4.6, windup: 1, recover: .8, damage: 1, radius: 1.2, tags: ["ranged"], text: "The Tollwarden lobs a signal fire high; it comes down where the ring shows, on the road or up on the towers. Step out of the ring." },
   clayFling: { id: "clayFling", name: "Clay Fling", range: [2, 8], cooldown: 4.4, windup: .8, recover: .9, damage: .9, los: true, length: 8, lane: .7, tags: ["ranged"], text: "The Keeper winds back an arm heavy with clay and flings it down the marked lane. Step off the lane." },
   chestLaser: { id: "chestLaser", name: "Heart Lamp", range: [3, 11], cooldown: 8.5, windup: 2, active: .3, recover: 1.5, damage: 6, los: true, tags: ["ranged", "beam"], text: "The lamp in its chest fills with light while a red line follows you; the line stops, flashes, and the lamp fires along it. Be off the line, or dodge through it." },
   // The Gaunt's blades (duelists.ts DUELISTS.attacks holds every number). Melee: under ELEVATION_REACH they never carry between heights.
@@ -1079,6 +1092,33 @@ export const MONSTER_PACK = {
     attacks: ["lineLash", "cutLoose", "shearSweep"], bossAttacks: [],
     palette: ["#e9e4dc", "#8e1020", "#7d848f", "#c9ced6"], render: "linesman", tags: ["machine", "construct"],
     lore: "A maintenance machine of white porcelain and grey iron, all arms and legs, built to climb the signal pylons and keep their lenses turned toward the city. A coil of cable over one shoulder, a cutter folded at the wrist.",
+  },
+  // The Finisher (calcine-seconds.ts, the Calcine's Quest 5): the lieutenant of the vault of seconds, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). Its health share and its half-made thralls' numbers: calcine-seconds.ts THE_SECONDS.finisher.
+  finisher: {
+    id: "finisher", prototypeOnly: true, noEcho: true, name: "The Finisher", epithet: "Glazer of the Vault of Seconds", unique: true,
+    stats: [280, 15, 0], form: { scale: 1.35 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: ["finishThrall", "glazeSpray", "trueBlow"], bossAttacks: [],
+    palette: ["#f4f1ea", "#8e1020", "#8d949f", "#dcd6cc"], render: "finisher", tags: ["machine", "construct"],
+    lore: "A glazer of white porcelain in a long apron stiff with old glaze, a broad brush in one hand and a paddle in the other. It walks the vault of seconds finishing what the kilns left half done, and it does not like to stop in the middle of a thing.",
+  },
+  // A half-made thrall (calcine-seconds.ts): biscuit-grey, unglazed, laid in the vault with the Finisher (never more than
+  // THE_SECONDS.finisher.halves; health and damage set as it is laid). Glazed by the Finisher's Finish, it stands up white and harder.
+  halfThrall: {
+    id: "halfThrall", prototypeOnly: true, noEcho: true, minion: true, unique: true, name: "Half-made Thrall", epithet: "Waiting to Be Finished",
+    stats: [20, 8, 0], form: { scale: .95 }, sizeClass: "medium", movement: "walk", brain: "duelist",
+    attacks: ["clawSweep"], bossAttacks: [],
+    palette: ["#c9bba6", "#8e1020", "#a8987f", "#f4f1ea"], render: "halfThrall", tags: ["construct", "thrall"],
+    lore: "A figure of fired clay, biscuit-grey and dull, the shape of a person roughed in and never smoothed. It is waiting for its glaze. Until it has it, it breaks like a pot.",
+  },
+  // The Tollwarden (calcine-tollhouse.ts, the Calcine's Quest 6): the keeper of the Kiln Road's toll, never an ordinary creature
+  // (prototypeOnly, unique, no Echo). Its health share and its portcullises' reach: calcine-tollhouse.ts TOLLHOUSE.warden.
+  tollwarden: {
+    id: "tollwarden", prototypeOnly: true, noEcho: true, name: "The Tollwarden", epithet: "Keeper of the Kiln Pass", unique: true,
+    stats: [300, 16, 0], form: { scale: 1.5 }, sizeClass: "huge", movement: "lurch", brain: "juggernaut",
+    attacks: ["shieldBash", "portcullis", "signalFire"], bossAttacks: [],
+    palette: ["#ece8e1", "#8e1020", "#5f636b", "#ffb347"], render: "tollwarden", tags: ["machine", "construct"],
+    lore: "A heavy warden of white porcelain and dark iron, broad as a door, with a tower shield as tall as itself and portcullis chains wound round its free arm. It keeps the toll on the Kiln Road, and it does not move aside.",
   },
   // The Pachycephalosaurus (Tim, 2026-11-27): the big rooms of keeps, arcologies and adventure Pentagons and rare ambushes on new ground
   // (pachy.ts PACHY_ROOMS, PACHY_AMBUSH), never an ordinary creature. Its numbers and pose fields: pachy.ts PACHY. Listed last.
@@ -2048,6 +2088,13 @@ function endAttack(e, s) {
 }
 function toPhase(s, phase, seconds) { s.phase = phase; s.t = seconds; }
 // The Wayfarer within a level of `e` (a world without levels: always). The Linesman's moves (`sameLevel`) read it.
+// The Finisher's nearest half-made thrall still unglazed, or null (calcine-seconds.ts). Bounded: one pass over the foes.
+function halfToFinish(w, e) { let best = null, bd = Infinity; for (const q of w.enemies || []) { if (q.dead || !(q.hp > 0) || q.halfOf !== e.id || q.glazed) continue; const d = Math.hypot(q.x - e.x, q.y - e.y); if (d < bd) { best = q; bd = d; } } return best; }
+// A thrall glazed (THE_SECONDS.finisher): health and damage multiplied, healed to full. Once only.
+export function glazeThrall(q) { const F = THE_SECONDS.finisher; if (!q || q.glazed) return false; q.glazed = true; q.maxHp = Math.max(1, Math.round((q.maxHp || 1) * F.glazeHp)); q.hp = q.maxHp; q.damage = Math.max(1, Math.round((q.damage || 1) * F.glazeDamage)); return true; }
+// The Tollwarden's next portcullis: the gate nearest the Wayfarer, never the one it dropped last; null without gates.
+function gateToDrop(w, e) { const G = Array.isArray(e.tollGates) ? e.tollGates : null; if (!G?.length) return null; const p = center(w.player); let best = null, bd = Infinity;
+  for (let i = 0; i < G.length; i++) { if (G.length > 1 && i === e.tollLast) continue; const d = Math.hypot(p.x - G[i].x, p.y - G[i].y); if (d < bd) { best = { i, x: G[i].x, y: G[i].y }; bd = d; } } return best; }
 function sameLevelAs(w, e) { return !w.elevation || Math.abs((Number(w.elevation(w.player.x, w.player.y)) || 0) - (Number(w.elevation(e.x, e.y)) || 0)) < 1; }
 // The awakened Great Sweep's freeze (great-sweep.ts SWEEP_FREEZE; Tim 2026-11-14: "if they get frozen, the attack gets
 // cancelled"): the attack in hand ends the way a poise break ends it (bossPoise), its telegraph and charge with it; the beast
@@ -4316,6 +4363,12 @@ Object.assign(START, {
   lineLash(e, s, w) { const A = ATTACK_MODULES.lineLash; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; }, // the Linesman (calcine-pylons.ts)
   cutLoose(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: ATTACK_MODULES.cutLoose.radius }; },
   shearSweep(e, s) { const A = ATTACK_MODULES.shearSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
+  finishThrall(e, s, w) { const q = halfToFinish(w, e); if (q) { s.data.half = q.id; s.tele = { type: "blink", x: q.x, y: q.y }; } }, // the Finisher (calcine-seconds.ts): a glow round the thrall it means to glaze (no harm to the Wayfarer: never pink)
+  glazeSpray(e, s, w) { const A = ATTACK_MODULES.glazeSpray; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
+  trueBlow(e, s) { const A = ATTACK_MODULES.trueBlow; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
+  shieldBash(e, s) { const A = ATTACK_MODULES.shieldBash; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; }, // the Tollwarden (calcine-tollhouse.ts)
+  portcullis(e, s, w) { const g = gateToDrop(w, e); if (g) { e.tollLast = g.i; s.data.gate = { x: g.x, y: g.y }; s.tele = { type: "circle", x: g.x, y: g.y, radius: TOLLHOUSE.warden.gateRadius }; } },
+  signalFire(e, s) { const p = s.data.target; s.tele = { type: "circle", x: p.x, y: p.y, radius: ATTACK_MODULES.signalFire.radius }; },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   slipSpout(e, s, w) { const A = ATTACK_MODULES.slipSpout; s.data.len = Math.max(1, Math.min(A.length, rayLength(w, e, s.data.aim, A.length))); s.tele = { type: "rect", aim: s.data.aim, length: s.data.len, width: A.lane }; },
   churnSweep(e, s) { const A = ATTACK_MODULES.churnSweep; s.tele = { type: "arc", aim: s.data.aim, radius: bodyRadius(e) + A.sweep, arc: A.arc }; },
@@ -4375,6 +4428,20 @@ Object.assign(RUN, {
     if (Math.hypot(p.x - q.x, p.y - q.y) <= A.radius + .2 && sameLevelAs(w, e)) w.hurt(e, damageOf(e, "cutLoose"), { jumpable: true, source: "cutLoose" });
     s.tele = null; toPhase(s, "recover", A.recover); },
   shearSweep(e, s, w) { const A = ATTACK_MODULES.shearSweep; if (s.phase === "windup" && s.t <= 0) { if (sameLevelAs(w, e)) resolveMelee(e, s, w, "shearSweep", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  finishThrall(e, s, w) { if (s.phase !== "windup" || s.t > 0) return; const q = (w.enemies || []).find((r) => r.id === s.data.half && !r.dead && r.hp > 0 && r.halfOf === e.id && !r.glazed);
+    if (q) glazeThrall(q); s.tele = null; toPhase(s, "recover", ATTACK_MODULES.finishThrall.recover); },
+  glazeSpray(e, s, w) { const A = ATTACK_MODULES.glazeSpray, a = s.data.aim;
+    if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
+    if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "glazeSpray"), { jumpable: false, source: "glazeSpray" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
+  trueBlow(e, s, w) { const A = ATTACK_MODULES.trueBlow; if (s.phase === "windup" && s.t <= 0) { resolveMelee(e, s, w, "trueBlow", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  shieldBash(e, s, w) { const A = ATTACK_MODULES.shieldBash; if (s.phase === "windup" && s.t <= 0) { if (sameLevelAs(w, e)) resolveMelee(e, s, w, "shieldBash", (p) => inArc(e, p, s.data.aim, bodyRadius(e) + A.sweep + .3, A.arc)); s.tele = null; toPhase(s, "recover", A.recover); } },
+  portcullis(e, s, w) { if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), g = s.data.gate;
+    if (g && Math.hypot(p.x - g.x, p.y - g.y) <= TOLLHOUSE.warden.gateRadius + .2 && sameLevelAs(w, e)) w.hurt(e, damageOf(e, "portcullis"), { jumpable: false, source: "portcullis" });
+    s.tele = null; toPhase(s, "recover", ATTACK_MODULES.portcullis.recover); },
+  signalFire(e, s, w) { const A = ATTACK_MODULES.signalFire; if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), q = s.data.target;
+    if (Math.hypot(p.x - q.x, p.y - q.y) <= A.radius + .2) w.hurt(e, damageOf(e, "signalFire"), { jumpable: true, source: "signalFire" });
+    s.tele = null; toPhase(s, "recover", A.recover); },
   clayFling(e, s, w) { const A = ATTACK_MODULES.clayFling, a = s.data.aim;
     if (s.phase !== "windup" || s.t > 0) return; const p = center(w.player), dx = p.x - e.x, dy = p.y - e.y, f = dx * a.x + dy * a.y, l = Math.abs(dx * a.y - dy * a.x);
     if (f >= -.2 && f <= (s.data.len || A.length) + .3 && l <= A.lane + .35 && w.los(e, w.player)) w.hurt(e, damageOf(e, "clayFling"), { jumpable: false, source: "clayFling" });
@@ -4604,6 +4671,8 @@ function attackReady(e, s, w, id, d) {
   if (e.advBuried && id !== "sinkFunnel") return false; // a buried Sinkmaw only opens its funnel
   if (attack.gate && !advGate(e, s, w, attack.gate)) return false;
   if (attack.sameLevel && !sameLevelAs(w, e)) return false; // the Linesman (calcine-pylons.ts): only at a Wayfarer on its own crown
+  if (attack.needsHalf && !halfToFinish(w, e)) return false; // the Finisher (calcine-seconds.ts): a half-made thrall to glaze
+  if (attack.needsGates && !(Array.isArray(e.tollGates) && e.tollGates.length)) return false; // the Tollwarden (calcine-tollhouse.ts): its gatehouse's gates
   if (e.phases && !w.open(e.x, e.y)) return false;
   if (attack.los && !w.los(e, w.player, attack.tags.includes("ranged"))) return false;
   if (id === "voidSupernova" && voidEffects(w).some((f) => f.owner === e.id && f.kind === "voidRift" && f.tracking && !f.activated)) return false;
