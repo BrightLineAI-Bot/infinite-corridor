@@ -16,7 +16,9 @@ export const SLIP_PITS = {
   site: { min: 5, max: 11, turn: 2.2 },
   // the Levigator (monster-pack.ts levigator): its share of the region's health (1: about a Land Crab's at the Calcine's distance); a
   // broken sluice takes `sluiceShare` of its health (never its last point) and stops it for `stagger` seconds
-  levigator: { hp: 1.3, sluiceShare: .15, stagger: 1.6 },
+  // the Slip Drag (monster-pack.ts slipDrag reads these): it hauls `pull` tiles a second for `active` seconds within `reach`, and stops
+  // at a mere's brink (the meres stay deadly; only a step of the Wayfarer's own goes in). Tim 2026-12-11: "the pull can be softer" (was 2.1)
+  levigator: { hp: 1.3, sluiceShare: .15, stagger: 1.6, drag: { pull: 1.4, active: 1.7, reach: 8 } },
   text: {
     offerDorcas: "Dorcas turns a cup in her hands, unfired, her thumbprints still in the rim. \"Everything in Sinter is cast from white slip, run thin as milk in the pits out on the reach. There's an engine there keeps it stirred so it never settles. Spoil it, and what they cast next comes out grey. Wick knows the way. Out by the sluice.\"",
     offerWick: "\"The Slip Pits,\" Wick says. \"Out on the reach. An engine sits in the middle and stirs the white, day and night. Don't step on the white. It looks like you could stand on it. You can't. Out by the sluice, and follow your compass.\"",

@@ -8486,8 +8486,8 @@ export class Game {
   packWorld(dt, now, sanctuary = null) {
     navTick(); // perf (2026-11-04): made once a frame, before the creatures move: this frame's way-round searches start again
     const map = this.map, width = mapWidth(map, this.area), height = mapHeight(map, this.area), p = this.player, last = this._packLastPlayer || p, game = this;
-    const displacePlayer = (dx, dy) => {
-      if (game.area !== "overworld" || !aboard(game.save)) return game.moveGrounded(p, dx, dy, true);
+    const displacePlayer = (dx, dy, brink = false) => { // brink: stop at lethal ground's edge (the Levigator's drag never carries onto a mere)
+      if (game.area !== "overworld" || !aboard(game.save)) return game.moveGrounded(p, dx, dy, !brink);
       // A hostile force moves the occupied skiff, not an on-foot body. Sweep the same full water/iceberg
       // footprint as sailing; never leave a partly stranded hull for sail() to disembark over deep water.
       // Deliberate player-directed shore landing remains sail()'s job. On-foot forces are unchanged above.
@@ -8512,7 +8512,7 @@ export class Game {
       playerVelocity: dt > 0 ? { x: (p.x - last.x) / dt, y: (p.y - (p.riderShift || 0) - last.y) / dt } : { x: 0, y: 0 }, /* release 748: not the rider lift */
       playerShots: this.projectiles, playerSwinging: now < (p.meleeUntil || 0), playerBlasts: this.effects.filter((fx) => !fx.hostile && fx.damage > 0), // release 187: the Questing Beast reads these to dodge (release 245: the Nanobot Knight reads spells too)
       playerFacing: ({ left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } })[p.facing] || { x: 0, y: 1 },
-      pull(source, step, radius) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1))); return true; },
+      pull(source, step, radius, brink = false) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1)), brink); return true; }, // brink: the Levigator's Slip Drag (calcine-slip.ts SLIP_PITS.levigator.drag)
       open: (x, y) => footprintOpen(map, width, x, y),
       bossPace: true, // release 421: bosses wind up longer and pause longer between attacks (monster-pack BOSS_PACE)
       tileOpen: (x, y) => tileOpen(map, width, x, y),

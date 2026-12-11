@@ -143,7 +143,7 @@ test('the Levigator: on its berth with its four sluices; a broken sluice takes a
   assert.equal(calcineLead(s).title, 'The Saggars');
 });
 
-test('the white slip: a step or a drag onto a mere is a death; the Levigator\'s drag hauls toward the berth over the meres; a fresh engine counts broken sluices', () => {
+test('the white slip: a step onto a mere is a death; the sluices stand inside the drag; a fresh engine counts broken sluices', () => {
   const { g, s } = atPits('CAL-8'), M = g.map, p = g.player, R = SLIP_PITS_LAYOUT[1].meres[0];
   assert.equal(footprintHazard(M, W, R[0] + 1.5 - .5, R[1] + 1.5 - .72), 'slipMere');
   Object.assign(p, { x: R[0] + 1, y: R[1] + 1 }); p.hp = 50; calcineTick(g, 1 / 60, 0); assert.equal(p.hp, 0); assert.equal(g.message, SLIP_PITS.text.death);
@@ -161,4 +161,30 @@ test('the drawings: the Levigator, the sluices and the grey meres draw without e
   drawCalcineGround(ctx, { pits: { meres: SLIP_PITS_LAYOUT[1].meres, grey: [true, false, true, false] } }, 32);
   const rand = () => .4; HOMEWORLD_PAINT.slipClay(ctx, 32, rand); HOMEWORLD_PAINT.slipMere(ctx, 32, rand);
   assert.ok(calls.n > 50);
+});
+
+test('the softer Slip Drag (Tim 2026-12-11): its numbers from SLIP_PITS; it hauls toward the engine but stops at a mere\'s brink, a dodge breaks it, and it holds across an exact resume', () => {
+  const D = SLIP_PITS.levigator.drag, A = ATTACK_MODULES.slipDrag;
+  assert.deepEqual([A.pull, A.active, A.reach, A.brink], [D.pull, D.active, D.reach, true]); assert.ok(D.pull < 2.1, 'softer than it was');
+  const { g, s } = atPits('CAL-8'), p = g.player, Lay = SLIP_PITS_LAYOUT[1];
+  const drag = (seconds, now = 1e6) => { const e = lev(g), w = g.packWorld(1 / 60, now); let steps = 0, moved = 0;
+    for (let i = 0; i < seconds * 60; i++) { const x = p.x, y = p.y; w.pull(e, A.pull / 60, A.reach, A.brink); moved += Math.hypot(p.x - x, p.y - y); steps++;
+      assert.notEqual(footprintHazard(g.map, W, p.x, p.y), 'slipMere', `step ${i}: never onto a mere`); calcineTick(g, 1 / 60, now); assert.ok(p.hp > 0); }
+    return moved; };
+  // from each sluice (each stands over a mere on the line to the berth): hauled toward the edge, never over it
+  let hauled = 0;
+  for (const q of Lay.sluices) { Object.assign(p, { x: q.x, y: q.y, hp: 50, dodgeUntil: 0 }); const inside = Math.hypot(lev(g).x - q.x, lev(g).y - q.y) <= A.reach, moved = drag(4);
+    if (inside) { hauled++; assert.ok(moved > .3, `hauled some way from ${q.x},${q.y}`); } else assert.equal(moved, 0, 'out of its reach'); assert.ok(moved < A.pull * 4 + .01, 'no faster than its pull'); }
+  assert.ok(hauled >= 2, 'some sluices stand inside the drag');
+  // in the open (on the cross, clear of the meres): hauled the full way toward the engine
+  Object.assign(p, { x: 15, y: 21, hp: 50 }); const y0 = p.y; drag(1); assert.ok(y0 - p.y > A.pull * .8, 'the full haul over clay');
+  // a dodge breaks it
+  Object.assign(p, { x: 15, y: 21, dodgeUntil: 2e6 }); assert.equal(g.packWorld(1 / 60, 1e6).pull(lev(g), A.pull / 60, A.reach, true), false); assert.deepEqual([p.x, p.y], [15, 21]); p.dodgeUntil = 0;
+  // a step of the Wayfarer's own into a mere is still a death
+  Object.assign(p, { x: Lay.meres[0][0] + 1, y: Lay.meres[0][1] + 1, hp: 50 }); calcineTick(g, 1 / 60, 0); assert.equal(p.hp, 0);
+  // exact resume: the engine mid-drag is kept as it was; back again, its drag still stops at the brink
+  p.hp = 50; const e = lev(g); e.pack = { ...e.pack, state: 'attack', attack: 'slipDrag', phase: 'active', t: 1 }; const hp = e.hp;
+  const { rx, ry } = s.calcine.pits; goTo(g, rx + 1, ry); goTo(g, rx, ry);
+  assert.equal(lev(g).hp, hp); assert.ok(lev(g).packAttacks.includes('slipDrag'));
+  Object.assign(p, { x: Lay.sluices[1].x, y: Lay.sluices[1].y, hp: 50 }); drag(3);
 });

@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — The Slip Pits: a softer Slip Drag
+
+Tim (2026-12-11): "the pull can be softer"; the meres stay always deadly.
+
+**CODE:** `src/calcine-slip.ts` `SLIP_PITS.levigator.drag` {pull 1.4 (was 2.1), active 1.7, reach 8}; `src/monster-pack.ts` `ATTACK_MODULES.slipDrag` reads them and carries `brink: true`, and its RUN passes it to the world's pull. `src/game.ts` `packWorld` `pull(source, step, radius, brink = false)` hands `brink` to `displacePlayer`, which then moves the Wayfarer with lethal ground refused (`moveGrounded(p, dx, dy, !brink)`): the haul stops at a mere's edge. Every other pull (the Tithe-Wagon's crane, the sea creatures, the rest) is unchanged.
+
+**BOUNDARY:** No generation, save or layout change. A mere still kills a step of the Wayfarer's own (`calcineTick`, the movement hazard check); only the drag is held at the brink. A dodge still breaks the drag. Tests: `tests/calcine-slip-pits.test.ts` (the drag never lands on a mere from any sluice in reach, hauls the full rate over clay, a dodge breaks it, it holds across an exact resume).
+
 ## Release 1230 — Close View: slip dunes are sand again
 
 **CODE:** `src/close-view-outdoor.ts:174` — the Machine Homeworld paving pattern's `slip` prefix (added for the Slip Pits in r1229) also matched the Oasis Ergs' `slipDune` and drew it as paving; it now matches `slipClay` and `slipMere` exactly. Caught by `tests/oasis-ergs-v28.test.ts` in the r1229 preview's full suite.

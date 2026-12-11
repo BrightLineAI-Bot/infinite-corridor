@@ -239,7 +239,7 @@ function levigatorDown(game) {
   notice(game, "QUEST COMPLETE", `${P.quest} · the slip runs grey; the culvert under the Gate Quarter runs empty`, "quest"); game.message = Y.down; return true;
 }
 // Each frame (cheap: one pass over the foes, nothing allocated): the crane's break; on the quarry, the white slip under the Wayfarer
-// (dragged onto it, or standing in it: a step into a mere is a death, as deep water is); in the Saggars, a patrol's notice and the hearth.
+// (a step of the Wayfarer's own onto a mere: the Slip Drag stops at the brink, monster-pack.ts slipDrag; a mere is a death, as deep water is); in the Saggars, a patrol's notice and the hearth.
 export function calcineTick(game, dt, now = 0) {
   if (!(dt > 0) || game.area !== "overworld" || !game.save.calcine?.begun) return;
   if (game.map?.slipPits) { const p = game.player; if (p.hp > 0 && !(now < (game.jumpUntil || 0)) && game.hazardFoot(game.map, W, p.x, p.y) === "slipMere") { p.hp = 0; game.message = Y.death; } return; }
