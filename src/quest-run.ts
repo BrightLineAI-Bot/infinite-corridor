@@ -15,10 +15,11 @@ import { setCompassChoice } from "./types.ts";
 import { mapWidth } from "./tool-kit.ts";
 import { hashSeed } from "./random.ts";
 import { APERTURE_BANDS, apertureBand } from "./items.ts";
-import { QUESTS, QUEST_IDS, questDue, questOpen, questState } from "./quests.ts";
+import { QUESTS, QUEST_RUN_IDS, questDue, questOpen, questState } from "./quests.ts";
 import { ROW_BY_ID, stateV0 } from "./progression.ts";
 import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.ts";
 import { grantWorld } from "./world-finds.ts";
+import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.ts"; // Region Leads: Sela's errand wakes the spider
 import { isCanyonId } from "./canyon.ts";
 import { farCivAt } from "./far-realms.ts";
 import { isSkyland } from "./skylands.ts";
@@ -93,15 +94,16 @@ export function freeHatchling(game, o) {
 // a banner, a Journal line, its places resolved and saved; the Journal's Leads list it and following it points the compass.
 export function settleQuests(game) {
   const tier = APERTURE_BANDS.indexOf(apertureBand(game.save.perception?.aperture || 0)), out = [];
-  for (const id of QUEST_IDS) {
+  for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id], giverAt = game.questGiverAt(Q);
     if (questOpen(game.save, id) && giverAt) { questState(game.save, id).giverAt = giverAt; continue; } // Phase 8: the quarry keeper moves with home
-    if (!questDue(game.save, id, tier, ["owned", "open"].includes(stateV0(game.save, ROW_BY_ID[Q.ability])))) continue;
+    if (Q.wakes === "relic-hunter" && questOpen(game.save, id) && game.save.relicHunt?.spider?.owned) { questState(game.save, id).state = "done"; continue; } // woken another way first: the errand closes quietly
+    if (!questDue(game.save, id, tier, Q.ability ? ["owned", "open"].includes(stateV0(game.save, ROW_BY_ID[Q.ability])) : false)) continue;
     openQuest(game.save, id, { giverAt }); out.push(id);
     (game.questNotices ||= []).push({ title: QUEST_WORDS.open, detail: `${Q.title} · ${Q.giver ? `${Q.giverName} asks for you` : "far out, something calls"} · Journal → Leads`, kind: "quest" });
     journalOnce(game.save, `quest:${id}:open`, `${Q.title}. ${Q.giver ? `${Q.giverName} ${Q.giver === "quarry-keeper" ? "at the Refuge quarry" : "at the Refuge"} has work for you.` : Q.opened || ""} ${Q.steps.map((q) => q.text).join(" ")}`, "Quests");
   }
-  for (const id of QUEST_IDS) { const g = questGift(game.save, id); if (!g) continue; // a quest's gift, handed once as it opens (or, opened before gifts, now)
+  for (const id of QUEST_RUN_IDS) { const g = questGift(game.save, id); if (!g) continue; // a quest's gift, handed once as it opens (or, opened before gifts, now)
     (game.questNotices ||= []).push({ title: QUEST_WORDS.gift, detail: `${QUESTS[id].title} · ${QUESTS[id].giverName} gives you ${g.label}`, kind: "quest" }); journalOnce(game.save, `quest:${id}:gift`, g.line, "Quests"); }
   return out;
 }
@@ -111,7 +113,9 @@ export function questGiverAt(game, Q) { if (Q?.giver !== "quarry-keeper") return
 export function questPlaceCleared(game, place, at = {}) { game.questDone(questClear(game.save, place, at)); }
 // Completed quests grant their ability (world-finds.ts grantWorld: Exploration earned; Classic early, or the consolation).
 export function questDone(game, ids) {
-  for (const id of ids || []) { const Q = QUESTS[id], n = grantWorld(game.save, Q.ability, "b", id); (game.questNotices ||= []).push({ title: QUEST_WORDS.done, detail: Q.title, kind: "quest" }); journalOnce(game.save, `quest:${id}:done`, Q.done, "Quests"); if (n) game.worldNotices([n]); }
+  for (const id of ids || []) { const Q = QUESTS[id], n = Q.ability ? grantWorld(game.save, Q.ability, "b", id) : null;
+    if (Q.wakes === "relic-hunter" && wakeRelicHunter(game.save)) (game.questNotices ||= []).push({ title: RELIC_HUNTER.name.toUpperCase(), detail: "a clockwork spider rides on your shoulder · Pack → Supplies", kind: "discovery" }); // Region Leads: Sela's errand
+    (game.questNotices ||= []).push({ title: QUEST_WORDS.done, detail: Q.title, kind: "quest" }); journalOnce(game.save, `quest:${id}:done`, Q.done, "Quests"); if (n) game.worldNotices([n]); }
 }
 // ---------------------------------------------------------------- progression Phase 8 (quests.ts, quest-places.ts)
 // The section the Wayfarer's deed counts for (in a crossing, the section it opens from), and the tags of the area (quests.ts
@@ -127,7 +131,7 @@ export function questWhere(game) {
 }
 // A foe felled: a quest's step may count it, or lay what it leaves (a heart, a sigil) where it fell.
 export function questKill(game, e) {
-  if (!e || e.summonedBy || e.illusion || e.astralCompanionOf || !QUEST_IDS.some((id) => questOpen(game.save, id))) return;
+  if (!e || e.summonedBy || e.illusion || e.astralCompanionOf || !QUEST_RUN_IDS.some((id) => questOpen(game.save, id))) return;
   const at = game.questSection(), r = questEvent(game.save, { on: "kill", kind: e.kind, where: game.questWhere(), far: Math.hypot(at.rx, at.ry), aegis: !!e.aegisTurned, force: game.save.magicSkills?.active?.id === "force-channel",
     areaId: String(game.areaId()), x: e.x, y: e.y, rx: at.rx, ry: at.ry, at: Math.floor(Number(game.save.playSeconds) || 0) });
   for (const o of r.lay) { (game.map.objects ||= []).push(o); game.message = `${o.name} lies where it fell. Act to collect it.`; }
@@ -138,14 +142,16 @@ export function questTokenAct(game, o) {
   const r = questToken(game.save, o.token, o.at || null); game.map.objects = (game.map.objects || []).filter((q) => q !== o);
   if (!r) return { ok: false, message: (game.message = `${o.name} crumbles: it was for a quest no longer waiting.`) };
   game.message = r.step.need ? `${o.name}: ${r.n} of ${r.need}.${r.n >= r.need && !r.done.length ? ` ${r.step.needs ? "" : "Now take them back."}` : ""}`.trim() : `You wind the ${o.name.toLowerCase()}. It ticks, and everything on the islands starts to move on its beat.`;
+  if (r.step.take && QUESTS[r.id].took) game.message = QUESTS[r.id].took; // an errand's thing taken (the Relic Hunter's legs)
   if (r.step.need && r.n >= r.need && QUESTS[r.id].steps.some((q) => q.on === "speak")) game.message = `${o.name}: ${r.n} of ${r.need}. Take them to ${QUESTS[r.id].giverName}.`;
   game.questDone(r.done); game.sync(); return { ok: true, message: game.message };
 }
 // A word with a quest's giver: a delivery, else their own words about it. Returns the line, or null.
-export function questSpeakTo(game, o) { if (!o?.id) return null; const r = questSpeak(game.save, o.id); game.questDone(r.done); return r.line; }
+// `keepFirst`: a first-journey line was just said (leads.ts); it stands unless a delivery was made (Sela's errand offer waits for the next word)
+export function questSpeakTo(game, o, keepFirst = false) { if (!o?.id) return null; const r = questSpeak(game.save, o.id); game.questDone(r.done); return keepFirst && !r.done.length ? null : r.line; }
 // Open floor near the Wayfarer, for something a quest lays (the metronome).
-export function questSpot(game) {
-  const p = game.player || {}, w = mapWidth(game.map, game.area), T = game.map?.tiles || [], x0 = Math.round(Number(p.x) || 0), y0 = Math.round(Number(p.y) || 0);
+export function questSpot(game, from = null) {
+  const p = from || game.player || {}, w = mapWidth(game.map, game.area), T = game.map?.tiles || [], x0 = Math.round(Number(p.x) || 0), y0 = Math.round(Number(p.y) || 0);
   for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = x0 + dx, y = y0 + dy, t = T[y * w + x];
     if (t && !t.blocked && x > 0 && y > 0 && !(game.map.objects || []).some((o) => Math.round(o.x) === x && Math.round(o.y) === y)) return { x, y }; }
   return { x: x0, y: y0 };
@@ -153,8 +159,9 @@ export function questSpot(game) {
 // As an area loads: the tokens a quest left in it laid again (and the metronome on its Skyland); a place pointed at that turns
 // out empty gives way to the next (quest-places.ts questArrive).
 export function questArea(game, area) {
-  if (!QUEST_IDS.some((id) => questOpen(game.save, id))) return;
+  if (!QUEST_RUN_IDS.some((id) => questOpen(game.save, id))) return;
   const id = String(game.areaId()), ret = game.save.session?.dungeonReturn, sky = area === "dungeon" && isSkyland(id) && Number.isInteger(ret?.rx) ? { rx: ret.rx, ry: ret.ry } : null, spot = game.questSpot();
-  for (const o of questLay(game.save, { areaId: id, skyland: sky, x: spot.x, y: spot.y })) if (!(game.map.objects ||= []).some((q) => q.id === o.id)) game.map.objects.push(o);
+  const entry = area === "dungeon" && Number.isFinite(Number(game.map?.entry?.x)) ? questSpot(game, game.map.entry) : spot; // the Wayfarer arrives there (an errand's thing waits beside it)
+  for (const o of questLay(game.save, { areaId: id, skyland: sky, x: spot.x, y: spot.y, entry })) if (!(game.map.objects ||= []).some((q) => q.id === o.id)) game.map.objects.push(o);
   questArrive(game.save, { area, rx: game.rx, ry: game.ry, areaId: id, objects: game.map.objects || [], enemies: [...(game.enemies || []), ...(game.map.enemySpawns || [])], horde: area === "dungeon" && !!game.save.consequences?.dungeons?.[id]?.horde });
 }
