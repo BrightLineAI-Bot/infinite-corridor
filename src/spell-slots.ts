@@ -162,7 +162,36 @@ export function availableCastables(save) {
 }
 // Additive at schema 14: seeds A from the equipped spell and B from the discipline bound to the old Spell button.
 export const RETIRED_SPELLS = ["iron-fist", "hammerfall", "great-sweep"]; // release 489; 493: Hammerfall and Great Sweep became tools
+// Frame cost (2026-12-11): the HUD asks for the slots several times a frame, and each normalising pass below rebuilt the slots,
+// both presets and the pairings seen (~5 KB a frame). Once a pass leaves the state exactly as it found it (value for value: a
+// fixed point), the objects it wrote are remembered per magicSkills; while those very objects are still in place and every value
+// the pass reads is unchanged (SLOT_VALUES), a further pass could only write equal copies, so it is skipped and the same slots
+// returned. Any change (a slot set, a preset swapped or edited in place, a retired spell's glyphs, a replaced object) runs the pass.
+const SLOT_MEMO = new WeakMap(), SLOT_SCRATCH = { before: [], after: [] };
+const plainObject = (o) => !!o && typeof o === "object" && Object.getPrototypeOf(o) === Object.prototype;
+function slotValues(save, ms, v) {
+  let n = 0; const S = ms.slots, P = ms.presets;
+  v[n++] = ms.preset; v[n++] = !!ms.cooldowns; v[n++] = plainObject(ms.pairingsSeen);
+  if (plainObject(S)) { let k = 0; for (const _ in S) k++; v[n++] = k; v[n++] = S.a; v[n++] = S.b; v[n++] = S.c; v[n++] = S.d; v[n++] = Object.hasOwn(S, "c"); v[n++] = Object.hasOwn(S, "d"); } else v[n++] = -1;
+  if (Array.isArray(P)) { v[n++] = P.length; for (let i = 0; i < P.length; i++) { const q = P[i]; if (!plainObject(q)) { v[n++] = -1; continue; }
+    v[n++] = q.a; v[n++] = q.b; v[n++] = q.c; v[n++] = q.d; v[n++] = q.utility; v[n++] = q.item; v[n++] = q.button; v[n++] = q.build;
+    v[n++] = Object.hasOwn(q, "c"); v[n++] = Object.hasOwn(q, "d"); v[n++] = Object.hasOwn(q, "utility"); v[n++] = Object.hasOwn(q, "build"); } } else v[n++] = -1;
+  for (const id of RETIRED_SPELLS) v[n++] = Array.isArray(save.spellGlyphs?.[id]);
+  v.length = n; return v;
+}
+const sameValues = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false; return true; };
 export function ensureSlots(save) {
+  const ms0 = save.magicSkills, memo = ms0 && SLOT_MEMO.get(ms0);
+  if (memo && ms0.slots === memo.slots && ms0.presets === memo.presets && ms0.pairingsSeen === memo.seen && memo.presets.length === memo.items.length) {
+    let same = true; for (let i = 0; same && i < memo.items.length; i++) same = memo.presets[i] === memo.items[i];
+    if (same && sameValues(slotValues(save, ms0, SLOT_SCRATCH.before), memo.values)) return ms0.slots;
+  }
+  const before = ms0 ? slotValues(save, ms0, SLOT_SCRATCH.before) : null, slots = ensureSlotsPass(save), ms = save.magicSkills;
+  if (before && ms === ms0 && sameValues(before, slotValues(save, ms, SLOT_SCRATCH.after))) SLOT_MEMO.set(ms, { slots: ms.slots, presets: ms.presets, items: ms.presets.slice(), seen: ms.pairingsSeen, values: before.slice() });
+  else if (ms) SLOT_MEMO.delete(ms);
+  return slots;
+}
+function ensureSlotsPass(save) {
   const ms = (save.magicSkills ||= { schema: 1, learned: {}, selected: null, active: null, cooldowns: {}, lastSafe: null });
   ms.cooldowns ||= {};
   const raw = ms.slots && typeof ms.slots === "object" ? ms.slots : null, valid = (k) => (CASTABLES[k] || SLOT_TOOLS.includes(k) ? k : null);
