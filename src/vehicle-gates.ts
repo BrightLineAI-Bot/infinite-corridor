@@ -76,7 +76,34 @@ export const MECH_NOTES = {
   // A star-void destroys the frame (voidTick) and the Wayfarer in the same frame; the respawn line used to cover this, so the robot
   // simply seemed gone (QA soak, 2026-12-11). Said again when the Wayfarer wakes (game.ts voidTorn).
   torn: "The star-void tore the robot apart: its frame is gone, and the robot button forges a new one from a submersible frame.",
+  // The suit's own changes keep the message line (Tim, 2026-12-11: "there was no message. When the suit went off, it just
+  // disappeared"). Every change already wrote a note, but `game.message` is one line that the next note replaces: in replays of his
+  // journey 8 of 89 suit changes were overwritten in the same frame (a kill's "Recovered 1 mark", a spell), and a folding robot's
+  // note lasted 0.9 s on average. game.ts mechNoteTick now holds the note that came with a change for `hold` seconds, in front
+  // of anything said meanwhile, and a change with no note of its own gets one of these (`mechChangeNote`).
+  hold: 4,
+  up: "The robot unfolds around you.",
+  suitOn: "The power suit is on.",
+  suitOff: "The power suit drops back to the plain robot.",
+  stowed: "The robot folds away: the power suit is off.",
+  docked: "The drone docks into its frame.",
+  drone: "The drone lifts off beside you.",
+  gone: "The robot's frame is gone: the robot button forges a new one from a submersible frame.",
 };
+// A small number for the suit's state (built, up, empowered, drone), so a change between frames is seen without allocating.
+export const mechCode = (save) => { const m = save?.mech; return m ? (m.built === true ? 1 : 0) + (m.active === true ? 2 : 0) + (m.empowered === true ? 4 : 0) + (m.mode === "drone" ? 8 : 0) : 0; };
+// The words that say a message is already about the suit (its own note came with the change).
+export const MECH_NOTE_WORDS = /robot|power suit|power armor|drone|frame/i;
+// The note for a change from code `was` to code `now` (mechCode) that came without one.
+export function mechChangeNote(was, now) {
+  const N = MECH_NOTES, drone = (now & 8) !== 0;
+  if ((was & 1) && !(now & 1)) return N.gone;
+  if ((was & 2) && !(now & 2)) return (was & 8) ? N.docked : N.stowed;
+  if (!(was & 2) && (now & 2)) return drone ? N.drone : (now & 4) ? N.suitOn : N.up;
+  if ((was & 4) && !(now & 4)) return N.suitOff;
+  if (!(was & 4) && (now & 4)) return N.suitOn;
+  return null;
+}
 // Wading through lava in the robot (release 475; Tim: "when I have power armor I can walk through the lava... the power armor
 // doesn't take damage, but I take damage... I overheat... I can still die from walking in the lava, so there's still
 // consequence"). While the robot is up (either mode), lava no longer swallows the Wayfarer: they walk on through it, and the

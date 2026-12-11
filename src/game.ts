@@ -55,7 +55,7 @@ export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, ensureThrea
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.ts";
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
-import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, MECH_NOTES } from "./vehicle-gates.ts";
+import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
@@ -75,7 +75,7 @@ import {
   actionDone,
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
-import { ensurePerceptionInPlace, deadFoeRecord, compactArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
+import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
 import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
@@ -2055,6 +2055,9 @@ export const SEA_REFUSAL = "Open sea lies beyond. You need a boat to cross it.";
 export const CROSSING_WARM = Object.freeze({ edge: 6 });
 // Exact resume (2026-11-19): the most foes a section or floor holds once saved foes not made again are put back.
 export const RESUME_KEEP = Object.freeze({ cap: 64 });
+// Exact resume (QA soak, 2026-12-11): a Fractured density-pack member left standing, as saved: not the Warden, its adds, a wave's
+// reinforcements or a building respawn (each has its own rule), and never the dead. Put back in a sealed area (loadArea).
+export function fracturedSurvivor(e) { return !!(e && e.fractured && !e.dead && !(Number(e.hp) <= 0) && !isTombstone(e) && !e.fracWarden && !e.fracWardenAdd && !e.fracReinforcement && !e.respawned && !e.summonedBy); }
 const EXTRA_FOE = /:extra:\d+$/; // a crossing's extra foe (extraDungeonSpawns' id)
 export const DUNGEON_LEVEL_KEEP = 24; // perf pack (D7): other levels' guardian lists kept per session
 const terrainCache = new Map();
@@ -4392,7 +4395,8 @@ export class Game {
     )
       this.enemies.push(createCombatant("riftColossus", 28, 27, true));
     { const into = this.areaStateId(), left = this._heldStateId, held = left && left !== into ? this.save.session.areas[left] : null, bare = held && compactArea(held, true); if (bare && bare !== held) this.save.session.areas[left] = bare; this._heldStateId = into; } // perf pack: shots frozen in flight in the area just left are dropped (replaced, not edited, for the save)
-    const s = this.save.session.areas[this.areaStateId()];
+    let s = this.save.session.areas[this.areaStateId()];
+    { const whole = s && wholeArea(s); if (whole && whole !== s) this.save.session.areas[this.areaStateId()] = s = whole; } // slimmer foes: the area entered is whole again before it is restored (replaced, not edited)
     if (s) {
       const by = new Map((s.enemies || []).map((e) => [e.id, e]));
       const refill = !!this.fracturedHere(area) && Number.isFinite(Number(s.leftAt)) && (Number(this.save.playSeconds) || 0) - Number(s.leftAt) >= FRACTURED.repopulate; // release 651: away long enough, it fills up again
@@ -4421,6 +4425,7 @@ export class Game {
         return merged;
       });
       for(const saved of s.enemies||[])if(saved.respawned&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)&&this.enemies.filter(e=>e.respawned).length<RESPAWN.liveCap){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // building respawns: those left standing are there again
+      if (!this.map.beastHotel && fracturedMode(this.save) && fractureSealed(this.save, this.fractureAreaKey(area))) for (const saved of s.enemies || []) if (fracturedSurvivor(saved) && this.enemies.length < RESUME_KEEP.cap && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // exact resume (QA soak, 2026-12-11): a sealed area lays no packs, so the Fractured packs left standing when its Warden fell come back from the save as they were, not lost on reload
       queenRestore(this, s.enemies); // the Machine Queen's reinforcement thralls come back as they were (bounded)
       for(const saved of s.enemies||[])if(saved.gloomFinale&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Gloomvast, spawned by its arena at run time (spawnGloomFinale), comes back as it was
       for (const saved of s.enemies || []) if (saved.spinoInterloper && saved.kind === "spinoRex" && !saved.dead && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // the Spinosaurus come in as an interloper, while it lives (spino-rex.ts)
@@ -4571,8 +4576,8 @@ export class Game {
             ),
           );
     }
-    if (area === "overworld")
-      this.save.explored[`${this.rx},${this.ry}`] = true;recordSectionVisit(this.save,this.rx,this.ry,this.map);
+    { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
+      if (area === "overworld") this.save.explored[key] = true; recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
@@ -13058,7 +13063,27 @@ export class Game {
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
   // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
-  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { return this.updateFrame(dt, input, now); } finally { setWayfarerBoost(1); } }
+  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { return this.updateFrame(dt, input, now); } finally { setWayfarerBoost(1); this.mechNoteTick(now); } }
+  // The suit's changes keep the message line (vehicle-gates.ts MECH_NOTES.hold): a change of save.mech (mechCode) since the last
+  // frame, whatever made it (a button, the Pack, a frame's events), holds the note it came with, or mechChangeNote's when it came
+  // with none, in front of anything else said for MECH_NOTES.hold seconds (messageLine, read by main.ts; `message` is untouched). Not while the Wayfarer is down: the respawn line says
+  // that (MECH_NOTES.torn). Transient (not saved): a reload starts from the suit as it is, with nothing to say.
+  mechNoteTick(now) {
+    const code = mechCode(this.save), was = this._mechCode, deaths = Number(this.save.lastDeath?.sequence) || 0, died = this._mechDeaths !== undefined && deaths !== this._mechDeaths; this._mechCode = code; this._mechDeaths = deaths; // a death this frame (save.lastDeath's sequence) has the respawn line
+    if (was !== undefined && code !== was && !died && this.player.hp > 0 && !this.fallen) {
+      const said = String(this.message || ""), note = MECH_NOTE_WORDS.test(said) ? said : mechChangeNote(was, code);
+      if (note) { this._mechNote = note; this._mechNoteUntil = now + MECH_NOTES.hold * 1000; }
+    }
+    if (this._mechNote && (died || !(now < this._mechNoteUntil) || !(this.player.hp > 0))) this._mechNote = null;
+  }
+  // The message line main.ts shows: `message`, led by a held suit note (mechNoteTick). `message` itself is never changed, so
+  // every other note reads as before; the joined line is made once per new message, not every frame.
+  messageLine() {
+    const note = this._mechNote, msg = this.message ? String(this.message) : "";
+    if (!note || msg.startsWith(note)) return msg;
+    if (this._mechLineFor !== msg || this._mechLineNote !== note) { this._mechLineFor = msg; this._mechLineNote = note; this._mechLine = msg && !note.startsWith(msg) ? `${note} ${msg}` : note; }
+    return this._mechLine;
+  }
   updateFrame(dt, input, now) {
     if (this.passingNote) { this.message = this.passingNote; this.passingNote = null; } // release 569: said after the section's other notes
     if (this.area === "dungeon" && this.map?.skyland) this.tickSkyland(dt); // release 571

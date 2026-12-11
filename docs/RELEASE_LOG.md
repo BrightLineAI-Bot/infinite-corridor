@@ -15,12 +15,16 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1243 (this merge, #918); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1247 (this merge, #922); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1247 | Claude | claude/hunter-talk-1 / #922 | The Relic Hunter's book and memory: shared moments and what the spider knows (Talk phase 1, offline) | Merged (#922); preview follows. |
+| 1246 | Claude | claude/slimmer-foes / #921 | Slimmer foes: stored foes drop their empty fields | Merged (#921); preview follows. |
+| 1245 | Claude | claude/suit-vanishes / #920 | The suit says when it goes: held suit notes | Merged (#920); preview follows. |
+| 1244 | Claude | claude/resume-fixes / #919 | Exact resume: sealed Fractured packs and the Steward's first-visit counts | Merged (#919); preview follows. |
 | 1243 | Claude | claude/moon-phase-like-others / #918 | The Greatbow in the robot and the power suit | Merged (#918); preview follows. |
 | 1242 | Claude | claude/mech-stays-on / #917 | The power suit stays on: plating that grows with the Wayfarer | Merged (#917); preview follows. |
 | 1241 | Claude | claude/moon-phase-fixes / #916 | Moon Phase: seen in the robot and the suit, four sockets, and the ascent past its cap | Merged (#916); preview follows. |
