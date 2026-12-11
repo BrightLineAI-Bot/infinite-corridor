@@ -152,6 +152,8 @@ import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.ts"; // the Sp
 import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.ts"; // the Wild Stegosaurus in the big rooms
 import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.ts"; // the Earth Apatosaurus (Tim, 2026-11-18)
 import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.ts";
+import { crownWorld, hookwingInput, crownLetGo, crownSlain } from "./crown-hooks.ts";
+import { breakerDeflects, glanceShot } from "./crown-breaker.ts";
 import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
 import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
@@ -273,7 +275,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
-export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */];
+export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
@@ -1806,6 +1808,9 @@ export const footprintHazardKind=(tile)=>FOOTPRINT_HAZARDS.has(tile?.kind)?tile.
 export function footprintHazard(map,width,x,y){
   return footprintHazardKind(map.tiles[Math.floor(y+.72)*width+Math.floor(x+.5)]);
 }
+// The Crown's creatures (crown-hooks.ts crownWorld): open, safe floor for a child to step onto or a Hookwing to carry the Wayfarer over, and its level.
+const crownFloor=(map,width,x,y)=>footprintOpen(map,width,x,y)&&!footprintHazard(map,width,x,y);
+const crownLevel=(map,width,x,y)=>elevationAt(map,width,x,y);
 export function footprintInsideStructure(map,width,x,y){
   if(structureOccupancy(map.tiles,width,x,y))return true;
   const points=[[x+.24,y+.5],[x+.76,y+.5],[x+.24,y+.88],[x+.76,y+.88]];
@@ -2533,6 +2538,7 @@ export function updateProjectiles(
             0.1 + (p.grow || 0) + enemyBodyRadius(e))
         ) {
           alertEnemy(e);
+          if (!p.hostile && breakerDeflects(e, p)) { glanceShot(e, p); break; } // a Breaker's raised shield turns the shot aside (crown-breaker.ts)
           if (p.path === "grenade") {
             p.dead = true;
             p.impact = { x: p.x, y: p.y };
@@ -3415,6 +3421,7 @@ export function stepFall(f, dt) {
   const z0 = f.z; f.vz = Math.max(-FALL.terminal, Math.min(0, Number(f.vz) || 0) - FALL.gravity * dt); f.z += f.vz * dt; return z0;
 }
 export function jumpLift(g, now) {
+  if (g?.hookLift > 0) return g.hookLift; // carried by a Hookwing (crown-hooks.ts hookwingInput)
   const until = g?.jumpUntil || 0; if (!(now < until)) return 0;
   if (g.mechBoosting) return JUMP.arc;
   // Stegosaur's Grip: holding a wall. Where the hold's height is drawn (the sky-hop height), no arc on top; on flat ground, the top.
@@ -4977,6 +4984,7 @@ export class Game {
     this.fistRhythm=null; // Perfect Rhythm ends with a death or a journey by Wayglass
     clearNunchaku(this); // and the Nunchaku's links (tool-nunchaku.ts)
     const p = this.player;
+    crownLetGo(this); // a Hookwing's hold (crown-hooks.ts)
     p.heldUntil = p.stunnedUntil = p.slowUntil = p.confusedUntil = 0; p.heldBy = null; p.slowFactor = 1;
     this.cobraHypno = null; // the King Cobra's gaze
     this.novaFlame = null; // the Nova Lion's pour (sun-titan-hooks.ts)
@@ -8516,6 +8524,7 @@ export class Game {
       ...cobraWorld(game, now, sanctuary), // the King Cobra's venom, gaze, husk freeze and prey list (king-cobra-hooks.ts)
       ...sunWorld(game, now, sanctuary), // the Sun Titan's prey (the Triceratops out beside her) and its void (sun-titan-hooks.ts)
       ...mimicWorld(game), // the Mimic Eye's forms and its save counts (mimic-eye-hooks.ts)
+      ...crownWorld(game, now, sanctuary, map, width, crownFloor, crownLevel), // the Crown's Breakers, Hookwings and spawners: safe floor, region scaling, the Hookwing's hold (crown-hooks.ts)
       feet: () => ({ x: p.x, y: p.y + (p.riderShift || 0) }), // release 748: on a mount, ground pools meet the mount's feet (monster-pack GROUND_EFFECTS)
       triceratopsPuncture: (source) => game.triceratopsPuncture(source),
       playerVelocity: dt > 0 ? { x: (p.x - last.x) / dt, y: (p.y - (p.riderShift || 0) - last.y) / dt } : { x: 0, y: 0 }, /* release 748: not the rider lift */
@@ -10120,6 +10129,7 @@ export class Game {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
     this.syncAstralClone(e);
     if (e.rewarded) return;
+    crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (e.beastHotelOpponent) {
       const m = mountById(this.save, e.beastHotelOpponent);
       if (m?.recovery?.opponentId === e.id) { m.recovery.encounterComplete = true; this.message = "The hostile occupant is defeated. Visit your companion's bed to retrieve it."; }
@@ -13091,6 +13101,7 @@ export class Game {
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)
     mimicGrabInput(this, input, now); // the Mimic Eye's Snatch and Pummel: likewise (mimic-eye-hooks.ts)
+    if (hookwingInput(this, input, now)) { x = 0; y = 0; } // a Hookwing's hold: no steering or weapon; attack, dodge or jump to break free; the tool still works (crown-hooks.ts)
     if (now < (p.heldUntil || 0) && p.heldFirm) { x = 0; y = 0; this.clearAttackBuffer(); for (const action of ["tool", "spell", "spell2", "spell3", "utility", "build", "dodge", "jump", "potion", "attack", "interact"]) input.consume(action); } // the Spinosaurus's jaws: held fast, nothing to do but wait
     else if (now < (p.heldUntil || 0)) { x = 0; y = 0; if (input.consume("dodge")) { this.clearAttackBuffer(); p.heldUntil -= CRYSTAL.struggle * 1000; if (now >= p.heldUntil) this.message = "You tear free of its grip."; } } // release 249: held by the Psychic Crystal; dodge to struggle
     // Knocked down by a shock (release 257): no movement or actions until the Wayfarer gets back up.
