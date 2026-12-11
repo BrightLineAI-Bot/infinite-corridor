@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1251 (this merge, #926); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1252 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1252 | Claude | claude/moon-charge-cost / #PRNUM | Moon Phase: an overheld or cancelled charge costs one use | Merged (#PRNUM); preview follows. |
 | 1251 | Claude | claude/mitre-floor-ids / #926 | White Mitre floors held on reload: in-flight shots and effects survive | Merged (#926); preview follows. |
 | 1250 | Claude | claude/moon-phase-topup / #925 | Moon Phase tops up: a full charge gives back two (net +1, capped at ten) | Merged (#925); preview follows. |
 | 1249 | Claude | claude/act-button-left / #924 | Act under the left thumb: slots A, B and C shift one place; C, Jump and Dodge share one centre line | Merged (#924); preview follows. |
