@@ -4586,7 +4586,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     else if (stunned) targetYaw = track.yaw;
     else track.yaw += yawDelta * (1 - Math.exp(-elapsed * MODEL_TIMING.turnRate));
     // Moon Phase's charged thrust (Tim, 2026-12-09): he holds the lunge and glides; the travel never plays a walk or run cycle.
-    const moonGlide = who === player && visualAttack && visualRecord?.weaponKind === 'moonbeam' && visualRecord.moonbeamMove === 'medium';
+    // The light step (2026-12-11) glides the same way: its cuts are thrown from the stepped-in stance (moonbeam-view.ts
+    // applyMoonbeamCut), which a run cycle would replace.
+    const moonGlide = who === player && visualAttack && visualRecord?.weaponKind === 'moonbeam' && (visualRecord.moonbeamMove === 'medium' || visualRecord.moonbeamMove === 'light');
     if(importedDodge&&Number.isFinite(dodgeSeed?.gaitPhase)){track.dodgeUntil=player.dodgeUntil;track.phase=dodgeSeed.gaitPhase;track.pace=Math.max(0,Math.min(1,(Number(dodgeSeed.speed)||0)/MODEL_TIMING.strideSpeed));}
     else if (!leavingImportedDodge&&!stunned && !moonGlide && dist < 3) track.phase = (track.phase + dist * MODEL_TIMING.walkRadians) % (Math.PI * 2);
     const speed = !stunned && !watched && !moonGlide && elapsed > 0 && dist < 3 ? Math.min(1, dist / elapsed / MODEL_TIMING.strideSpeed) : 0;
