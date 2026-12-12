@@ -137,7 +137,7 @@ test('names come from the code where the code names them', () => {
 test('the v1 world pool matches the design: 10 quests, 10 milestones, 13 threads, 8 reliquary, 4 Viscera (45)', () => {
   // Traversal that is already place-tied (the Tidemantle's quest) keeps its route and stays outside the 44 (design 3.9).
   const by = {}; for (const r of PROGRESSION_ROWS) if (r.group !== 'traversal') by[r.v1.route] = (by[r.v1.route] || 0) + 1;
-  assert.deepEqual([by.b, by.c, by.d, by.R, by.V], [10, 10, 13, 10, 4]); // 2026-12-12: 10 reliquary with Pyromancer and Mage Master (the design's 8, and Tim's Verge Cleaver and Salvage Blade passives)
+  assert.deepEqual([by.b, by.c, by.d, by.R, by.V], [10, 10, 13, 11, 4]); // 2026-12-12: 11 reliquary with Pyromancer, Mage Master and Aura Shards (the design's 8, and Tim's Verge Cleaver and Salvage Blade passives and his aura passive)
   const R5 = PROGRESSION_ROWS.filter((r) => r.tier === 'R5' && ['b', 'c', 'd'].includes(r.v1.route)).map((r) => r.name).sort();
   assert.deepEqual(R5, ['Continuous Assault', 'Ember Mend', 'Found You', "Mage's Hand", 'Wellspring'], 'the five R5-only world abilities');
   // Weapons are never gated under v1.
