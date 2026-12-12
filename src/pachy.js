@@ -19,8 +19,8 @@
 //   e.pachyForm: "flesh" | "armor" | "fossil"; e.pachyShift (0..1: the armor plating closing, or the flesh falling away);
 //   e.pachyDisguised (true while it lies as a rock); e.pachyAir (tiles off the ground); e.pachyHeading { x, y };
 //   e.pachyFx (the pools: rocks { fx, fy, tx, ty, t, total }, skulls { x, y, vx, vy, spin }, bones { x, y, t, warn, up }, waves { x, y, r }).
-import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
-import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1252-f6f61aefba58";
+import { hashSeed } from "./random.js?v=r1259-0ebd96c6974d";
+import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1259-0ebd96c6974d";
 
 const TAU = Math.PI * 2;
 export const PACHY_KIND = "pachy";

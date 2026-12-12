@@ -9,11 +9,11 @@
 // Physical weapons stay physical: every blow goes through game.artBlow (the melee glyphs, glyphHit, the Wayfarer's damage
 // scale); foes that hold their ground (WEAPON_ARTS.anchored) take the blow but are never knocked. Bounded: fixed pools made
 // once and reused (the oldest gives way when full), nothing allocated per frame. The Iron Fists' awakened kick is no longer
-// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1252-f6f61aefba58's (retired 2026-11-29). A reload drops all of it; a new area drops
+// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1259-0ebd96c6974d's (retired 2026-11-29). A reload drops all of it; a new area drops
 // what is in play; a rune's foe gone drops the rune. Reduced motion and safe mode stop the turning and pulsing.
-import { unharmablePerson } from "./townsfolk.js?v=r1252-f6f61aefba58"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1252-f6f61aefba58";
-import { spawnCrippleClone } from "./drivers-whip.js?v=r1252-f6f61aefba58"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
+import { unharmablePerson } from "./townsfolk.js?v=r1259-0ebd96c6974d"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1259-0ebd96c6974d";
+import { spawnCrippleClone } from "./drivers-whip.js?v=r1259-0ebd96c6974d"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
 
 const M = AWAKENED_ARTS.moves, P = AWAKENED_ARTS.pools;
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)

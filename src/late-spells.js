@@ -22,7 +22,7 @@
 // spawn where the shadow is when you pick up your finger"): a press sets the shadow `near` you; holding the button carries it
 // outward at `grow` tiles a second (after `tapGrace` seconds, so a tap is the shortest hold) up to `distance`; letting go
 // settles the clone there. `placeRange` stays the farthest a placement may reach.
-import { GLYPHS, echoPlan } from "./glyphs.js?v=r1252-f6f61aefba58";
+import { GLYPHS, echoPlan } from "./glyphs.js?v=r1259-0ebd96c6974d";
 export const SHADOW_CLONE = { distance: 5, placeRange: 5, share: .5, blockedFor: 1, near: 1, grow: 6, tapGrace: .12 };
 // Echo in the Shadow Clone's own sockets (spell fixes, Tim 2026-12-05: "make the clone's casts/swings honour Echo as the
 // player's do (bounded)"): each of the cast clone's swings and tool shots is followed by an echo of it from where the clone then

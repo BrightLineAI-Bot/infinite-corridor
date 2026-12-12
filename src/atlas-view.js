@@ -2,20 +2,20 @@
 // a worldview … zoom to region … see more of the map at large"). Pure helpers for main.ts: the zoom range, framing a
 // set of sections, and the places a player can jump to (the explored world, each region they have heard, and the
 // towns, districts and Wayglasses inside it), plus the shared optional route-panel renderer.
-import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1252-f6f61aefba58"; // the Calcine's outer quests
-import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1252-f6f61aefba58";
-import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1252-f6f61aefba58"; // 2026-11-21: a followed thread (the Washing at Sallowby)
-import { nearestCrossing } from "./leads.js?v=r1252-f6f61aefba58"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
-import { exploring } from "./journey-start.js?v=r1252-f6f61aefba58";
-import { questOfFollow } from "./quests.js?v=r1252-f6f61aefba58"; import { questTarget } from "./quest-places.js?v=r1252-f6f61aefba58"; // progression Phase 7: a followed quest
-import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1252-f6f61aefba58";
-import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1252-f6f61aefba58";
-import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1252-f6f61aefba58";
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1252-f6f61aefba58";
-import { labFogOf, labFogState } from "./labyrinths.js?v=r1252-f6f61aefba58";
-import { TALL_TOWERS } from "./tall-towers.js?v=r1252-f6f61aefba58";
-import { sectionSignals } from "./world.js?v=r1252-f6f61aefba58"; import { wonderAt } from "./wonders.js?v=r1252-f6f61aefba58"; import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1252-f6f61aefba58"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
-import { worldBeastsHeld } from "./world-beasts.js?v=r1252-f6f61aefba58"; import { guideHost } from "./waymark-guides.js?v=r1252-f6f61aefba58";
+import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1259-0ebd96c6974d"; // the Calcine's outer quests
+import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1259-0ebd96c6974d";
+import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1259-0ebd96c6974d"; // 2026-11-21: a followed thread (the Washing at Sallowby)
+import { nearestCrossing } from "./leads.js?v=r1259-0ebd96c6974d"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
+import { exploring } from "./journey-start.js?v=r1259-0ebd96c6974d";
+import { questOfFollow } from "./quests.js?v=r1259-0ebd96c6974d"; import { questTarget } from "./quest-places.js?v=r1259-0ebd96c6974d"; // progression Phase 7: a followed quest
+import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1259-0ebd96c6974d";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1259-0ebd96c6974d";
+import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1259-0ebd96c6974d";
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1259-0ebd96c6974d";
+import { labFogOf, labFogState } from "./labyrinths.js?v=r1259-0ebd96c6974d";
+import { TALL_TOWERS } from "./tall-towers.js?v=r1259-0ebd96c6974d";
+import { sectionSignals } from "./world.js?v=r1259-0ebd96c6974d"; import { wonderAt } from "./wonders.js?v=r1259-0ebd96c6974d"; import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1259-0ebd96c6974d"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
+import { worldBeastsHeld } from "./world-beasts.js?v=r1259-0ebd96c6974d"; import { guideHost } from "./waymark-guides.js?v=r1259-0ebd96c6974d";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
 export const DUNGEON_DOOR_WAYPOINTS = { max: 3 };

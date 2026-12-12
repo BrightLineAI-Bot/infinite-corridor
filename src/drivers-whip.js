@@ -35,10 +35,10 @@
 // read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
 // samples in preallocated typed arrays and at most `lash.maxHits` foes; the Shadow Clone's (game.cloneLashes) a second fixed pool
 // of `lash.clonePool`, ended too when the clone goes; runtime only, never saved: a reload, a new area or a death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
-import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1252-f6f61aefba58"; // where a find may stand (reachable ground)
-import { crippleStacks, clearCripple } from "./cripple.js?v=r1252-f6f61aefba58";
-import { shakeQuiet } from "./spino-rex.js?v=r1252-f6f61aefba58"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
+import { hashSeed } from "./random.js?v=r1259-0ebd96c6974d";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1259-0ebd96c6974d"; // where a find may stand (reachable ground)
+import { crippleStacks, clearCripple } from "./cripple.js?v=r1259-0ebd96c6974d";
+import { shakeQuiet } from "./spino-rex.js?v=r1259-0ebd96c6974d"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
@@ -540,7 +540,7 @@ export function lashHideSpan(age, still = false) {
   const S = DRIVERS_WHIP.lash, B = WHIP_MOTION.back; SPAN.out = still ? 1 : Math.min(1, Math.max(0, age) / S.unfurl); SPAN.keep = 1 - smooth((age - B[0]) / (B[1] - B[0]));
   return SPAN;
 }
-// One lash's S on the floor (main.js?v=r1252-f6f61aefba58's combat overlay, both views: Close View draws it on its floor), from its record: the band
+// One lash's S on the floor (main.js?v=r1259-0ebd96c6974d's combat overlay, both views: Close View draws it on its floor), from its record: the band
 // is the area it strikes (the same samples and widths lashTouches reads) with a lit scar down its centre line, the hide runs
 // along that line, tapering from the hand to the tip, unfurling over `lash.unfurl` s with a glowing loop at its front, the
 // cracker's snap at the tip, then the hide drawn back to the hand (WHIP_MOTION) while the band and the scar linger and fade.
@@ -606,7 +606,7 @@ function drawCrackBurst(ctx, L, sx, sy, s, a, still) {
     const py = Y - s * (.45 + .35 * c); if (typeof ctx.strokeText === "function") ctx.strokeText("CRACK", X, py); ctx.fillText("CRACK", X, py); }
   ctx.globalAlpha = 1;
 }
-// Every live lash (main.js?v=r1252-f6f61aefba58's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
+// Every live lash (main.js?v=r1259-0ebd96c6974d's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
 export function drawWhipLashes(ctx, game, sx, sy, s, floor = false) {
   const K = game?.whipLashes, C = game?.cloneLashes; if (!K && !C) return;
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);

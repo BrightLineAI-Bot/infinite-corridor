@@ -1,26 +1,26 @@
-import{normalizeSockets}from'./glyphs.js?v=r1252-f6f61aefba58';
-import{rng,pick}from'./random.js?v=r1252-f6f61aefba58';
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1252-f6f61aefba58';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1252-f6f61aefba58';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1252-f6f61aefba58';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1252-f6f61aefba58';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1252-f6f61aefba58';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import{normalizeSockets}from'./glyphs.js?v=r1259-0ebd96c6974d';
+import{rng,pick}from'./random.js?v=r1259-0ebd96c6974d';
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1259-0ebd96c6974d';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1259-0ebd96c6974d';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1259-0ebd96c6974d';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1259-0ebd96c6974d';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1259-0ebd96c6974d';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1252-f6f61aefba58';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1259-0ebd96c6974d';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1252-f6f61aefba58';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1259-0ebd96c6974d';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1252-f6f61aefba58';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1259-0ebd96c6974d';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1252-f6f61aefba58';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1259-0ebd96c6974d';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1252-f6f61aefba58';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1252-f6f61aefba58';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1252-f6f61aefba58';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1259-0ebd96c6974d';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1259-0ebd96c6974d';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1259-0ebd96c6974d';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1252-f6f61aefba58';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1259-0ebd96c6974d';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1252-f6f61aefba58';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1259-0ebd96c6974d';/* progression Phase 7: a quest's or thread's spell waits until earned */
 // The Nunchaku (tool-nunchaku.ts, 2026-12-07): the item's identity only, here so isValidItem and rangedWeapon can read it without
 // importing the tool's runtime; every number of the tool lives in tool-nunchaku.ts NUNCHAKU. Found once, then forged; never rolled.
 export const NUNCHAKU_ITEM=Object.freeze({name:'Nunchaku',key:'secondary-nunchaku',property:'linked'});
@@ -90,6 +90,13 @@ export function ensureMoonbeam(save){
 // (the journey already held a Moon Phase, so nothing was added). Any other truthy value (a later build's) counts as settled
 // and is kept as it is, so the gift is never repeated; only a missing or falsy record reads as 0.
 export const MOONBEAM_GIFT=Object.freeze({flag:'moonPhaseGift',id:`${MOONBEAM_ITEM.key}-gift`,journal:'moonbeam-gift',title:'Moon Phase',message:'A gift: Moon Phase has been added to your pack.'});
+// The cinder iron gift (Tim, 2026-12-11: "just give everybody 60,000 free cinder iron"): every production journey is handed
+// CINDER_GIFT.amount cinder iron once (giftCinderIron, run only by the production start in main.ts through Game.giftCinderIron).
+// The one-time record is save.cinderIronGift (additive at schema 14): 0 until given, then 'given'; any truthy value counts as
+// settled, so it is never repeated.
+export const CINDER_GIFT=Object.freeze({flag:'cinderIronGift',amount:60000,journal:'cinder-iron-gift',title:'Cinder iron',message:'A gift: 60,000 cinder iron has been added to your materials.'});
+export function giftCinderIron(save){if(!save||typeof save!=='object'||save[CINDER_GIFT.flag])return null;const m=save.materials&&typeof save.materials==='object'?save.materials:(save.materials={});m.cinderIron=Math.max(0,Math.floor(Number(m.cinderIron)||0))+CINDER_GIFT.amount;save[CINDER_GIFT.flag]='given';return{given:true,amount:CINDER_GIFT.amount,message:CINDER_GIFT.message}}
+export function ensureCinderIronGift(save){if(!save||typeof save!=='object')return 0;const v=save[CINDER_GIFT.flag];return(save[CINDER_GIFT.flag]=v?v:0)}
 export function ensureMoonPhaseGift(save){if(!save||typeof save!=='object')return 0;const v=save[MOONBEAM_GIFT.flag];return(save[MOONBEAM_GIFT.flag]=v?v:0)}
 export const ITEM_TABLE={primary:[['Cinder Pike','reach'],['Verge Cleaver','impact']],secondary:[['Lumen Spindle','focus'],['Needle Caster','quick'],['Rift Bombard','blast']],armor:[['Kiln Mantle','guard'],['Glassweave Coat','stamina']],charm:[['Quiet Compass','discovery']]};
 export const ITEM_TIERS=['common','rare','epic','relic'];

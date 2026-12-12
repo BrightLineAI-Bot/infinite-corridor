@@ -6,7 +6,7 @@
 // Reads only the pose contract (land-crab.ts: e.crabPose, e.crabSide, e.crabClaw, e.crabOpen, e.crabSlam, e.crabWalk, e.crabHeading,
 // e.crabFx); pure drawing, nothing allocated per frame beyond canvas calls (its scratch points are module-level). The feet are drawn
 // where the hit test puts them (crabFootAt), so what is seen is what hurts.
-import { CRAB, CRAB_KIND, crabFootAt, crabHeading, crabStepPhase, railAt } from "./land-crab.js?v=r1252-f6f61aefba58";
+import { CRAB, CRAB_KIND, crabFootAt, crabHeading, crabStepPhase, railAt } from "./land-crab.js?v=r1259-0ebd96c6974d";
 
 const TAU = Math.PI * 2;
 // The colours (Tim: orange; moss, small mushrooms and lichens on its back; the fish's colours are ours: blue against the orange shell).
@@ -358,7 +358,7 @@ export function drawLandCrab(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   return true;
 }
 // Captain Mushroom's idle flourish (Tim's review 4, 2026-12-10: "from time to time he swims or flies around above the crab's back, then
-// settles back in the nest"): presentation only, never the game's fish (its place, its sorties, any hit or save are land-crab.js?v=r1252-f6f61aefba58's). On the
+// settles back in the nest"): presentation only, never the game's fish (its place, its sorties, any hit or save are land-crab.js?v=r1259-0ebd96c6974d's). On the
 // fish's own riding clock (e.crabFx.fish.t: the game's time since it last sat down, so deterministic, and the same in both views): `at` s
 // after sitting, then every `every` s, a loop `last` s long: up off the nest `rise` tiles (× its scale) and round a circle `loop` across,
 // to one side then the other, and back down into the hollow. Not while a sortie is due within `margin` s, mid-attack, holding her or dead;

@@ -5,10 +5,10 @@
 // and flashes on the floor; a bolt briefly widens the torch (cloudfront.ts cloudLight). Reduced motion and safe mode tone the
 // flashes down and hold the rolling still. Presentation only: nothing here changes a rule. No allocation per frame: one scratch
 // array for the bolts' jags, the pools' own records for the captures.
-import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked } from "./cloudfront.js?v=r1252-f6f61aefba58";
-import { liftedView } from "./sky-hammer.js?v=r1252-f6f61aefba58";
-import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1252-f6f61aefba58"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
-import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1252-f6f61aefba58";
+import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked, sampleCloudDance } from "./cloudfront.js?v=r1259-0ebd96c6974d";
+import { liftedView } from "./sky-hammer.js?v=r1259-0ebd96c6974d";
+import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1259-0ebd96c6974d"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1259-0ebd96c6974d";
 
 const L = CLOUDFRONT.look, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -267,5 +267,53 @@ export function drawStormBell(ctx, o, s, now = 0) {
   if (!taken) { drawCloudStd(ctx, cx + s * .05, cy - s * 1.25, s * .3, now / 2400, pulse > .9 ? 1 : 0, false, false);
     if (pulse > .9) drawStroke(ctx, cx + s * .05, cy - s * 1.15, cx, cy - s * .95, s * .6, (pulse - .9) * 10, Math.floor(now / 500), .6, false, false); }
   else { ctx.globalAlpha = .6; ctx.fillStyle = "#1d1a17"; ctx.beginPath(); ctx.ellipse(cx, cy - s * .02, s * .2, s * .06, 0, 0, TAU); ctx.fill(); } // scorched
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- the dance in Standard View
+// The weight pass (Tim, 2026-12-11: a modest Standard View gesture; r1152 kept the dance Close View only). Each press that splits or
+// pops (cloudfront.ts sampleCloudDance, the same beats as Close View) raises both arms on her sprite (renderer.ts), the small
+// black remote with its blue jewels in her right hand. `dir` each key's hands' direction from the shoulders [her side (+ her
+// left), screen down], the `cross` hand (+1 her right: nw's) reaching across her chest `crossReach` of `reach` tiles; the wind-up
+// draws both hands low the other way (`antic`); the overshoot carries them `overReach` further and `overLift` tiles higher; the
+// hold breathes `breath` tiles. Her body (applied about her feet): the knees give `anticSquash` into the wind-up and `landSquash`
+// as she comes down, she stretches `overStretch` and tips `tilt` rad toward the pose's side at the overshoot, and breathes
+// `breathSquash`. Her left is the screen's right when she faces us, its left from behind; side-on, the pose's side is ahead of her.
+// Reduced motion: the pose itself, no beats (the sampler's shares are 0). No allocation.
+export const CLOUD_DANCE_STD = Object.freeze({
+  nw: Object.freeze({ dir: Object.freeze([.7, -.72]), antic: Object.freeze([-.55, .55]), side: 1, cross: 1 }),
+  ne: Object.freeze({ dir: Object.freeze([-.7, -.72]), antic: Object.freeze([.55, .55]), side: -1, cross: -1 }),
+  up: Object.freeze({ dir: Object.freeze([0, -1]), antic: Object.freeze([0, .7]), side: 0, cross: 0, spread: .14 }),
+  reach: .5, crossReach: .82, overReach: .12, overLift: .08, breath: .018, rest: Object.freeze([0, .3]),
+  anticSquash: .08, landSquash: .05, overStretch: .05, breathSquash: .012, tilt: .08,
+  arm: Object.freeze({ sleeve: "#3b2e23", hand: "#e0b48c", width: .07, palm: .05, shoulderY: .38, shoulderX: .13, sideX: .04 }),
+  remote: Object.freeze({ len: .16, wide: .05, body: "#16171a", jewel: "#5aa6ff" }),
+});
+const STD_DANCE = { key: "", weight: 0, antic: 0, over: 0, breath: 0, land: 0, tilt: 0, dx: 0, dy: 0, squash: 0, her: 1 };
+// Her body's share of the dance now (renderer.ts), or null: `tilt` (rad), `dx`/`dy` (px, none) and `squash` about her feet.
+export function cloudDanceStdBody(game, still, facing) {
+  const D = sampleCloudDance(game, STD_DANCE, still), K = CLOUD_DANCE_STD[D.key]; if (!K || !(D.weight > 0 || D.antic > 0 || D.land > 0)) return null;
+  const S = CLOUD_DANCE_STD, her = facing === "up" || facing === "left" ? -1 : 1;
+  D.her = her; D.dx = 0; D.dy = 0; D.tilt = her * K.side * S.tilt * (D.over * D.weight - .5 * D.antic);
+  D.squash = S.anticSquash * D.antic + S.landSquash * D.land - S.overStretch * D.over * D.weight - S.breathSquash * D.breath * D.weight; return D;
+}
+// The arms and the remote over her sprite (`cx` her centre, `top` her sprite's top, px), inside the body's transform.
+export function drawCloudDanceStd(ctx, cx, top, s, facing, D) {
+  const K = D && CLOUD_DANCE_STD[D.key]; if (!K) return;
+  const S = CLOUD_DANCE_STD, A = S.arm, R = S.remote, side = facing === "right" ? 1 : facing === "left" ? -1 : 0, sy = top + A.shoulderY * s, w = D.weight, an = D.antic, sum = w + an, rest = 1 - Math.min(1, sum);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let h = -1; h <= 1; h += 2) { // h: -1 her left arm, +1 her right (the remote's)
+    const herSide = -h, sx = cx + (side ? side * A.sideX * s + h * A.sideX * .8 * s : D.her * herSide * A.shoulderX * s); // side-on, the two shoulders a little apart
+    const crossing = K.cross === h, rr = S.reach * (crossing ? S.crossReach : 1) * (1 + S.overReach * D.over), spread = (K.spread || 0) * herSide * D.her;
+    const px = (D.her * K.dir[0] + spread) * rr, py = K.dir[1] * rr - S.overLift * D.over + S.breath * D.breath, qx = D.her * K.antic[0] * S.reach, qy = K.antic[1] * S.reach;
+    const ww = sum > 1 ? w / sum : w, aa = sum > 1 ? an / sum : an, hx = sx + s * (px * ww + qx * aa + S.rest[0] * rest), hy = sy + s * (py * ww + qy * aa + S.rest[1] * rest);
+    const ex = (sx + hx) / 2 + herSide * D.her * .03 * s, ey = (sy + hy) / 2 + .03 * s;
+    ctx.globalAlpha = Math.min(1, sum * 2); ctx.strokeStyle = A.sleeve; ctx.lineWidth = Math.max(2, s * A.width); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+    ctx.fillStyle = A.hand; ctx.beginPath(); ctx.arc(hx, hy, Math.max(1.5, s * A.palm), 0, TAU); ctx.fill();
+    if (h > 0) { const a = Math.atan2(hy - ey, hx - ex); ctx.translate(hx, hy); ctx.rotate(a); // the remote along her forearm, past the hand
+      ctx.fillStyle = R.body; ctx.fillRect(0, -R.wide * s / 2, R.len * s, R.wide * s);
+      ctx.fillStyle = R.jewel; for (let j = 0; j < 2; j++) { ctx.beginPath(); ctx.arc(R.len * s * (.62 + j * .22), 0, Math.max(.8, R.wide * s * .3), 0, TAU); ctx.fill(); }
+      ctx.rotate(-a); ctx.translate(-hx, -hy); }
+  }
   ctx.restore();
 }

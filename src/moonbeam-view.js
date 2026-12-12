@@ -1,6 +1,8 @@
 // Moonbeam presentation only: bake-once solid meshes, fixed effect slots, accepted-action clocks.
-import { MOONBEAM } from './moonbeam.js?v=r1252-f6f61aefba58';
-import { part, curvedTube, ellipsoid, block } from './close-view-mesh.js?v=r1252-f6f61aefba58';
+import { MOONBEAM } from './moonbeam.js?v=r1259-0ebd96c6974d';
+import { part, curvedTube, ellipsoid, block } from './close-view-mesh.js?v=r1259-0ebd96c6974d';
+import { sampleSwing, swingTimes, damageAngle, drawSwingSweep, strikeCurve } from './melee-swing.js?v=r1259-0ebd96c6974d';
+import { cleaverSlashBlade } from './close-view-player-presentation.js?v=r1259-0ebd96c6974d';
 export const MOONBEAM_LOOK = Object.freeze({ blade:0xcceef0, hilt:0xd9b45c, teal:0x29d5ce, edge:0x90ffff, spine:0x101a22, white:0xf1ffff, base:.89, tip:2.15, phaseTip:2.65, spineShare:.8 });
 const C=MOONBEAM_LOOK;
 const tube=(pts,color,sides=4)=>part(curvedTube(pts,sides),0,0,0,1,1,1,color);
@@ -107,10 +109,16 @@ function bakeMove(spec,rest){const rows=[],cur={...(spec.from==='guard'?{...rest
 const BAKED={base:{},empowered:{}};
 for(const form of ['base','empowered'])for(const [move,spec] of Object.entries(MOONBEAM_KEYS[form]))BAKED[form][move]=bakeMove(spec,form==='base'?MOONBEAM_GARDE_POSE:MOONBEAM_SHOULDER_POSE);
 const ALIAS=Object.freeze({normal:'slash1',hold:'charge',stance:'guard'});
+// The channels are written by name from a scratch row: a keyed store of a number (out[CH[j]] = ...) boxes a fresh heap number
+// on every write once the store site sees many names, about fifteen small allocations a frame while Moon Phase is held.
+const ROW=new Float64Array(NC);
+function writeRow(o,R){o.side=R[0];o.up=R[1];o.forward=R[2];o.yaw=R[3];o.pitch=R[4];o.roll=R[5];o.twist=R[6];o.lean=R[7];o.free=R[8];o.lunge=R[9];o.spin=R[10];o.w=R[11];o.aim=R[12];o.stride=R[13];o.wide=R[14];}
+function readRow(o,R){R[0]=o.side;R[1]=o.up;R[2]=o.forward;R[3]=o.yaw;R[4]=o.pitch;R[5]=o.roll;R[6]=o.twist;R[7]=o.lean;R[8]=o.free;R[9]=o.lunge;R[10]=o.spin;R[11]=o.w;R[12]=o.aim;R[13]=o.stride;R[14]=o.wide;}
+const WALK_ROW=Float64Array.from(CH.map(c=>MOONBEAM_WALK_POSE[c]));
 // Catmull-Rom through the keys (continuous velocity: anticipation flows into the strike and on into follow-through).
 function sampleKeys(T,k,out){const n=T.length/(NC+1);let i=0;while(i<n-2&&k>T[(i+1)*(NC+1)])i++;const a=Math.max(0,i-1),b=i,c=Math.min(n-1,i+1),d=Math.min(n-1,i+2),k0=T[b*(NC+1)],k1=T[c*(NC+1)],u=k1>k0?Math.max(0,Math.min(1,(k-k0)/(k1-k0))):1,u2=u*u,u3=u2*u;
- if(u<=0||u>=1){const r=u<=0?b:c;for(let j=0;j<NC;j++)out[CH[j]]=T[r*(NC+1)+1+j];}else for(let j=0;j<NC;j++){const p0=T[a*(NC+1)+1+j],p1=T[b*(NC+1)+1+j],p2=T[c*(NC+1)+1+j],p3=T[d*(NC+1)+1+j];out[CH[j]]=.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);}
- out.w=Math.max(0,Math.min(1,out.w));out.lunge=Math.max(0,Math.min(1,out.lunge));out.free=Math.max(-.2,Math.min(1.2,out.free));out.aim=Math.max(0,Math.min(1,out.aim));out.stride=Math.max(.5,Math.min(2,out.stride));out.wide=Math.max(0,Math.min(1,out.wide));}
+ const R=ROW;if(u<=0||u>=1){const r=u<=0?b:c;for(let j=0;j<NC;j++)R[j]=T[r*(NC+1)+1+j];}else for(let j=0;j<NC;j++){const p0=T[a*(NC+1)+1+j],p1=T[b*(NC+1)+1+j],p2=T[c*(NC+1)+1+j],p3=T[d*(NC+1)+1+j];R[j]=.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);}
+ writeRow(out,R);out.w=Math.max(0,Math.min(1,out.w));out.lunge=Math.max(0,Math.min(1,out.lunge));out.free=Math.max(-.2,Math.min(1.2,out.free));out.aim=Math.max(0,Math.min(1,out.aim));out.stride=Math.max(.5,Math.min(2,out.stride));out.wide=Math.max(0,Math.min(1,out.wide));}
 // One pose for both rig routes (imported IK and the native fallback); no allocation after the first call with `out`.
 export function sampleMoonbeamPose(move='slash1',form='base',phase=0,contact=.3,out={},walk=0){
  const p=clamp(phase),emp=form==='empowered';let c=Number.isFinite(contact)?Math.max(0,Math.min(.85,contact)):.3;move=ALIAS[move]||move;
@@ -119,12 +127,140 @@ export function sampleMoonbeamPose(move='slash1',form='base',phase=0,contact=.3,
   const k=c<=0?1+p:p<c?p/c:1+(p-c)/(1-c);sampleKeys(T,p<=0&&c>0?0:k,out);
   out.weight=out.w;}
  // Walking carries the rapier lower and relaxed; the shoulder carry already rides the walking shoulder.
- const wk=emp?0:clamp(walk)*(1-clamp(out.w));if(wk>0)for(const ch of CH)if(ch!=='w')out[ch]+=(MOONBEAM_WALK_POSE[ch]-out[ch])*wk;
+ const wk=emp?0:clamp(walk)*(1-clamp(out.w));if(wk>0){const R=ROW,w=out.w;readRow(out,R);for(let j=0;j<NC;j++)R[j]+=(WALK_ROW[j]-R[j])*wk;R[11]=w;writeRow(out,R);}
  out.carry=emp?1-clamp(out.w):0;
  // Moonbeam's second hand on the grip (0 one-handed .. 1 gripping); the rapier is always one-handed.
  const T2=MOONBEAM_TWO_HAND;out.two=emp&&T2.moves.includes(move)?smooth((clamp(out.w)-T2.from)/(T2.to-T2.from)):0;
  return out;
 }
+// Close View cuts (Tim, 2026-12-11: "they don't have the full step and follow-through you'd be looking for in an actual sword
+// swing... the Verge Cleaver works pretty well... it shouldn't look like you're swinging a tool or flailing a wand... he doesn't
+// step into the swings"). The keyed taps above turned the blade about the wrist by `yaw` while the hand barely moved, so the
+// blade flicked like a wand, and the feet never stepped. In Close View each tap and each cut of the light step is now swung the
+// way the Verge Cleaver's weighted swing is (close-view-player-presentation.ts CLOSE_VIEW_SWING_SLASHES, cleaverSlashPose): one
+// clock from the shared melee-swing.ts sampler (sampleSwing: ease into the cock, a held cock, a whip of a strike, an overshooting
+// follow-through that settles, a recovery) drives the blade round one plane (cleaverSlashBlade), the arm carrying it from a pivot
+// in front of the chest, so the blade is the arm's extension and the whole arm swings it. The lead (left) foot steps in on the
+// swing's lunge share (melee-swing.ts lunge timing: from 40% of the wind-up, planted by the end of the strike), the hips and
+// then the chest turn into the cut, the weight goes forward over the lead foot, and the free (right) arm swings the other way to
+// counterbalance; everything returns to the carry (the rapier's en garde, Moonbeam's shoulder rest) by the record's end.
+// Presentation only: the record's own duration and contact (moonbeam.ts tap/flurry/crossed) own the clock, and the strike window
+// is placed so the blade crosses the aim (plane angle 0; a thrust's point near full extension) exactly at the contact time.
+// Units: [side, up, forward] in arm reaches from the sword shoulder, side +1 toward the sword hand (outward); `hand` the radius
+// from `pivot`; `ref` the blade at angle 0 and `travel` the way positive angles turn it (degrees from..to, cock and overshoot
+// past them, as melee-swing.ts steps); a `thrust` keeps the blade on `ref` and drives the hand from `draw` of `hand` to all of it.
+// `roll` turns the hilt about the blade (the keyed channel's meaning: the edge leads). [wind-up, end of strike] pairs, run by the
+// strike's sweep (a little past both ends): `twist` the chest (+ the sword shoulder forward), `hip` the hips (the same sign,
+// turned first), `lean` forward, `free` the off arm back. `stride` scales the step (PIKE_LUNGE), `shift` moves the pelvis forward
+// over the lead foot (source units at full step), `over` lifts the blade (radians) through a wind-up or a recovery that must carry it over the head
+// (Moonbeam's shoulder rest lies back over the shoulder: a cut leaves it and returns to it over the top, never through the body).
+const V3=(a,b,c)=>Object.freeze([a,b,c]),P2=(a,b)=>Object.freeze([a,b]);
+const cut=o=>{const st={from:o.from??0,to:o.to??0,cock:o.cock??0},k=o.thrust?.86:(0-(st.from+st.cock))/((st.to-(st.from+st.cock))||1);let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(strikeCurve(m)<k)lo=m;else hi=m;}
+ // One literal, every field in one order: every cut shares one hidden class, so reading its numbers never boxes them.
+ return Object.freeze({from:st.from,to:st.to,cock:st.cock,overshoot:o.overshoot??0,thrust:!!o.thrust,draw:o.draw??1,roll:o.roll??1.5,over:o.over??0,stride:o.stride??1,shift:o.shift??0,
+  pivot:o.pivot,hand:o.hand,ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1,twist:o.twist,hip:o.hip,lean:o.lean,free:o.free,aimU:(lo+hi)/2,
+  // The plane's basis, from the Cleaver's own plane (cleaverSlashBlade) once at load: the blade at angle 0 and a quarter turn on.
+  basis:Object.freeze([...cleaverSlashBlade({ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1},0).slice(0,3),...cleaverSlashBlade({ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1},Math.PI/2).slice(0,3)])});};
+export const MOONBEAM_CLOSE_CUTS=Object.freeze({
+ // The strike window (ms) of a single tap and of a light-step cut, per form; `holdShare` of the wind-up held at full cock;
+ // `followShare` of what follows the strike drawn as follow-through (the rest is recovery; `lightFollowShare` after the light
+ // step's last cut, which lands late in its record and needs the time to settle); `minWind` the shortest wind-up as a
+ // share of the contact time (the rapier's contact is 60 ms: its wind-up is short, its follow-through and recovery long).
+ strike:Object.freeze({base:64,empowered:110}),light:Object.freeze({base:46,empowered:56}),holdShare:.3,followShare:.55,lightFollowShare:.3,minWind:.42,tight:120,
+ moves:Object.freeze(['slash1','slash2','thrust','light']),
+ base:Object.freeze({
+  // 1: a forehand from the sword side (the aim's left) across to the right, a little downward, stepping in on the left foot.
+  slash1:cut({pivot:V3(-.20,-.20,.34),hand:.52,travel:V3(-1,-.28,0),from:-92,to:72,cock:-22,overshoot:26,roll:.55,
+   twist:P2(-.30,.58),hip:P2(-.18,.32),lean:P2(-.03,.14),free:P2(.15,.85),stride:.85,shift:.05}),
+  // 2: the backhand, from across the body back out to the sword side, the wrist turned so the edge leads.
+  slash2:cut({pivot:V3(-.16,-.22,.34),hand:.52,travel:V3(1,-.12,0),from:-92,to:76,cock:-20,overshoot:24,roll:2.45,
+   twist:P2(.60,-.16),hip:P2(.30,-.12),lean:P2(.02,.12),free:P2(.70,.25),stride:.75,shift:.04}),
+  // 3: the lunge jab: drawn back to the hip, then the point driven straight along the aim over a long lunge.
+  thrust:cut({thrust:true,draw:.30,pivot:V3(-.06,-.27,.14),hand:.80,ref:V3(-.05,.04,1),roll:1.5,
+   twist:P2(-.05,.62),hip:P2(-.10,.36),lean:P2(-.06,.20),free:P2(.35,1.05),stride:1.25,shift:.07}),
+  // The light step: three jabs as the step carries her (the flurry's lines): level, high and inside, then low, outside and deep,
+  // each drawn well back first so the three read as three from behind.
+  light:Object.freeze([
+   cut({thrust:true,draw:.38,pivot:V3(-.06,-.27,.16),hand:.78,ref:V3(-.04,.02,1),roll:1.5,twist:P2(.05,.55),hip:P2(0,.30),lean:P2(.04,.16),free:P2(.6,1),stride:1.1,shift:.06}),
+   cut({thrust:true,draw:.38,pivot:V3(-.08,-.18,.16),hand:.78,ref:V3(.08,.18,1),roll:1.5,twist:P2(.25,.62),hip:P2(.15,.34),lean:P2(.10,.16),free:P2(.8,1),stride:1.1,shift:.06}),
+   cut({thrust:true,draw:.36,pivot:V3(-.04,-.32,.16),hand:.80,ref:V3(-.12,-.16,1),roll:1.5,twist:P2(.25,.66),hip:P2(.15,.38),lean:P2(.12,.24),free:P2(.8,1.05),stride:1.25,shift:.07}),
+  ]),
+ }),
+ empowered:Object.freeze({
+  // Two hands on the hilt (MOONBEAM_TWO_HAND): wider, lower, heavier cuts with a bigger turn of the hips; level at contact,
+  // in the plane of the crescent each one throws.
+  slash1:cut({pivot:V3(-.30,-.20,.38),hand:.42,travel:V3(-1,-.10,0),from:-100,to:84,cock:-22,overshoot:30,roll:0,over:.75,
+   twist:P2(-.55,.62),hip:P2(-.30,.38),lean:P2(-.05,.16),free:P2(.2,.6),stride:.95,shift:.06}),
+  slash2:cut({pivot:V3(-.26,-.20,.38),hand:.42,travel:V3(1,-.06,0),from:-100,to:84,cock:-20,overshoot:28,roll:3.1,over:.75,
+   twist:P2(.72,-.30),hip:P2(.36,-.22),lean:P2(.03,.14),free:P2(.5,.2),stride:.85,shift:.05}),
+  // 3: the lunge jab, both hands driving the wedge's point along the aim.
+  thrust:cut({thrust:true,draw:.35,pivot:V3(-.20,-.25,.18),hand:.66,ref:V3(.02,.02,1),roll:-1.5,over:.5,
+   twist:P2(-.20,.55),hip:P2(-.15,.35),lean:P2(-.08,.22),free:P2(.3,.7),stride:1.25,shift:.08}),
+  // The crossed cuts: overhead (the vertical crescent), then level across (the horizontal one), as the step carries him.
+  light:Object.freeze([
+   cut({pivot:V3(-.22,-.02,.30),hand:.44,ref:V3(-.04,0,1),travel:V3(0,-1,0),from:-66,to:40,cock:-14,overshoot:18,roll:-1.5,
+    twist:P2(-.10,.40),hip:P2(-.05,.28),lean:P2(-.10,.24),free:P2(.2,.5),stride:1,shift:.06}),
+   cut({pivot:V3(-.30,-.22,.38),hand:.42,travel:V3(-1,-.08,0),from:-96,to:80,cock:-18,overshoot:26,roll:0,over:.75,
+    twist:P2(-.45,.60),hip:P2(-.20,.38),lean:P2(.12,.18),free:P2(.3,.6),stride:1.1,shift:.07}),
+  ]),
+ }),
+});
+// Cut channels, in this order in the scratch rows: side up forward yaw pitch roll twist hip lean free lunge stride shift.
+// Scratch (no allocation per frame): two swing steps and samples (the cut being swung and, in the light step, the one before).
+// CUT_K holds the record's numbers for cutStep (D, c, gap, strike ms, the cut's start), so no double crosses a call boxed.
+const CUT_ST=[{},{}],CUT_S=[{times:{}},{times:{}}],CUT_T=[{},{}],CUT_A=new Float64Array(13),CUT_B=new Float64Array(13),CUT_C=new Float64Array(13),CUT_K=new Float64Array(5);
+// The melee-swing.ts step of cut `i` of a move (single cuts: i 0, contact c), timed so its strike crosses the aim at c.
+function cutStep(spec,i,n,out){
+ const K=CUT_K,D=K[0],c=K[1],startMs=K[4],at=c+i*K[2],wMin=i===0?at*MOONBEAM_CLOSE_CUTS.minWind:startMs+Math.max(8,(at-startMs)*.35);let active=K[3],wind=at-spec.aimU*active;
+ if(wind<wMin){wind=wMin;active=Math.max(8,(at-wind)/Math.max(.05,spec.aimU));}
+ const T=MOONBEAM_CLOSE_CUTS,ae=Math.min(D,wind+active);
+ out.from=spec.from;out.to=spec.to;out.cock=spec.cock;out.overshoot=spec.overshoot;out.thrust=spec.thrust;out.draw=spec.draw;out.chainMs=null;
+ // The light step's last cut lands late in its record (Moonbeam's level cut 280 ms into 350): with little time left, its
+ // overshoot and follow-through shrink so the recovery to the carry still has most of what remains (`tight` ms).
+ const left=D-ae,tight=i>0&&i===n-1&&left<T.tight?left/T.tight:1;out.overshoot=spec.overshoot*tight;
+ out.windupMs=wind;out.holdMs=wind*(i===0?T.holdShare:.2);out.activeMs=Math.max(1,ae-wind);
+ out.followEndMs=i<n-1?D:ae+left*(n>1?T.lightFollowShare:T.followShare)*tight;out.recoveryMs=D;return out;}
+// The pose channels of one cut at its sample (full weight: the cut itself, before the carry blend).
+function cutChannels(spec,s,out){
+ const a=spec.thrust?0:s.angle*Math.PI/180,B=spec.basis,ca=Math.cos(a),sa=Math.sin(a); // the blade in the cut's plane (cleaverSlashBlade's)
+ const cocking=s.phase==='windup'||s.phase==='hold',r=spec.hand*(spec.thrust?(cocking?spec.draw:s.reach):1),P=spec.pivot,d0=B[0]*ca+B[3]*sa,d1=B[1]*ca+B[4]*sa,d2=B[2]*ca+B[5]*sa;
+ out[0]=P[0]+r*d0;out[1]=P[1]+r*d1;out[2]=P[2]+r*d2;out[3]=Math.atan2(d0,d2);out[4]=Math.asin(Math.max(-1,Math.min(1,d1)));out[5]=spec.roll;
+ // The body's sweep: 0 at full cock .. 1 at the end of the strike, a little past both (a thrust's by its point's travel).
+ const sw=spec.thrust?(cocking?0:s.phase==='active'?(s.reach-spec.draw)/((1-spec.draw)||1):1):s.sweep*((spec.to+spec.overshoot-spec.from-spec.cock)/((spec.to-spec.from-spec.cock)||1)),k=Math.max(-.25,Math.min(1.15,sw));
+ out[6]=spec.twist[0]+(spec.twist[1]-spec.twist[0])*k;out[7]=spec.hip[0]+(spec.hip[1]-spec.hip[0])*k;out[8]=spec.lean[0]+(spec.lean[1]-spec.lean[0])*k;out[9]=spec.free[0]+(spec.free[1]-spec.free[0])*k;
+ out[10]=s.lunge;out[11]=spec.stride;out[12]=spec.shift*s.lunge;return out;}
+export const moonbeamCloseCut=move=>MOONBEAM_CLOSE_CUTS.moves.includes(ALIAS[move]||move);
+// Close View: turns `P` (sampleMoonbeamPose's carry for this move, sampled at phase 0, walking blended in) into the cut at record
+// progress `phase` of a `durationMs` record with contact share `contact`. Writes P's channels and its `w`, `weight`, `two`,
+// `carry`, plus `hip`, `shift`, `cut` (the cut being swung), `cutPhase` and `angle` (radians in the cut's plane). No allocation.
+// Returns false (P untouched) for a move that is not a Close View cut.
+export function applyMoonbeamCut(P,move,form,phase,durationMs,contact){
+ move=ALIAS[move]||move;if(move!=='slash1'&&move!=='slash2'&&move!=='thrust'&&move!=='light')return false;
+ const emp=form==='empowered',F=emp?'empowered':'base',T=MOONBEAM_CLOSE_CUTS,specs=T[F][move],multi=move==='light',n=multi?specs.length:1;
+ const D=Math.max(80,Number(durationMs)||0),c=Math.max(1,Math.min(D*.85,(Number.isFinite(contact)?contact:.3)*D)),e=Math.max(0,Math.min(1,Number(phase)||0))*D,gap=multi?(emp?MOONBEAM.great.crossGap:MOONBEAM.light.gap)*1000:0,act=multi?T.light[F]:T.strike[F];
+ // The cut now: the last one whose wind-up has begun (a cut's wind-up starts as the one before finishes its strike).
+ const K=CUT_K;K[0]=D;K[1]=c;K[2]=gap;K[3]=act;K[4]=0;
+ let i=0,prevEnd=0;const st0=cutStep(multi?specs[0]:specs,0,n,CUT_ST[0]);let ae=st0.windupMs+st0.activeMs;
+ for(let j=1;j<n;j++){if(e<ae)break;K[4]=ae;const st=cutStep(specs[j],j,n,CUT_ST[j&1]);i=j;prevEnd=ae;ae=st.windupMs+st.activeMs;}
+ const spec=multi?specs[i]:specs,st=i===0?st0:CUT_ST[i&1],s=sampleSwing(st,e,1,CUT_S[i&1],swingTimes(st,1,CUT_T[i&1]));cutChannels(spec,s,CUT_A);
+ // In the light step the blade flows out of the last cut's strike into this one's cock (the blade stays out between cuts).
+ if(i>0){const j=i-1,pst=j===0?st0:CUT_ST[j&1],q=sampleSwing(pst,e,1,CUT_S[j&1],swingTimes(pst,1,CUT_T[j&1]));cutChannels(specs[j],q,CUT_B);
+  // (the helpers written out: past V8's inlining budget here a call would box its numbers every frame)
+  let u=Math.max(0,Math.min(1,(e-prevEnd)/Math.max(1,st.windupMs-prevEnd)));u=u*u*(3-2*u);
+  let dy=(CUT_A[3]-CUT_B[3])%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;else if(dy<=-Math.PI)dy+=2*Math.PI;CUT_A[3]=CUT_B[3]+dy; // the shorter way round
+  for(let x=0;x<13;x++)CUT_A[x]=CUT_B[x]+(CUT_A[x]-CUT_B[x])*u;
+  // the step stays taken between cuts
+  CUT_A[10]=Math.max(CUT_A[10],CUT_B[10]);CUT_A[12]=Math.max(CUT_A[12],CUT_B[12]);}
+ const w=i===0||s.phase==='recover'||s.phase==='done'?s.weight:1;
+ // The carry blends into the cut over the wind-up and back out over the recovery; a blend that carries the blade across the
+ // front from Moonbeam's shoulder rest lifts it on the way (`over`).
+ const C=CUT_C;C[0]=P.side;C[1]=P.up;C[2]=P.forward;C[3]=P.yaw;C[4]=P.pitch;C[5]=P.roll;C[6]=P.twist;C[7]=0;C[8]=P.lean;C[9]=P.free;C[10]=P.lunge;C[11]=P.stride;C[12]=0;
+ for(let x=0;x<13;x++)C[x]+=(CUT_A[x]-C[x])*w; // yaw too, never wrapped: the blade leaves and rejoins the carry across the front, never behind the body
+ const ph=s.phase;if(spec.over>0&&(i===0&&(ph==='windup'||ph==='hold')||ph==='recover'))C[4]+=spec.over*4*w*(1-w);
+ P.side=C[0];P.up=C[1];P.forward=C[2];P.yaw=C[3];P.pitch=C[4];P.roll=C[5];P.twist=C[6];P.hip=C[7];P.lean=C[8];P.free=C[9];P.lunge=C[10];P.stride=C[11];P.shift=C[12];
+ P.w=w;P.weight=w;P.aim=0;P.wide=0;P.spin=0;P.carry=emp?1-w:0;
+ const T2=MOONBEAM_TWO_HAND;let two=Math.max(0,Math.min(1,(w-T2.from)/(T2.to-T2.from)));two=two*two*(3-2*two);P.two=emp?two:0;
+ P.cut=i;P.cutPhase=s.phase;P.angle=spec.thrust?0:s.angle*Math.PI/180;return true;}
 export const moonbeamEmpowered=game=>(Number(game?.save?.moonbeam?.uses)>0||game?.moonbeam?.action?.form==='great');
 export function moonbeamHeldProfile(game,record,active=false){return(active?record?.moonbeamForm==='empowered':moonbeamEmpowered(game))?'moonphase':'moonbeam';}
 // Effects (2026-12-09 effects pass, presentation only). Every form is a closed or two-sided shaped mesh baked once, with a
@@ -194,19 +330,19 @@ export const MOONBEAM_EFFECT_UV=Object.freeze(Object.fromEntries(Object.entries(
 export const MOONBEAM_EFFECT_TRIANGLES=1024;
 // Each slot: kind, place (x, y, z), yaw about z, roll about its own forward axis, scale across, sx along, alpha, and its
 // clock: t (0..1 of a flash's or effect's life) and age (seconds since a projectile left).
-export const MOONBEAM_EFFECT_SLOTS=Object.freeze(Array.from({length:32},()=>({kind:'crescent',x:0,y:0,z:0,yaw:0,roll:0,scale:1,sx:1,alpha:1,t:0,age:1})));
+export const MOONBEAM_EFFECT_SLOTS=Object.freeze(Array.from({length:32},()=>({kind:'crescent',x:0,y:0,z:0,yaw:0,roll:0,scale:1,sx:1,alpha:1,t:0,age:1,flat:0})));
 export const moonbeamEffectBudget=tier=>tier==='full'?1024:tier==='balanced'?640:320;
 export const moonbeamEffectTriangles=kind=>(MOONBEAM_EFFECT_MODELS[kind]?.length||0)/27;
 const ease=x=>1-(1-clamp(x))*(1-clamp(x));
 // Runtime pools are consumed read-only. Work and slots remain capped even for malformed saves; `reserve` keeps triangles
 // for the blade trail (writeMoonbeamTrail) inside the same tier budget.
 const PLAN={n:0,tri:0,max:32,budget:0};
-function put(kind,x,y,z){const P=PLAN;if(P.n>=P.max||!Number.isFinite(x+y+z))return null;const t=moonbeamEffectTriangles(kind);if(!t||P.tri+t>P.budget)return null;P.tri+=t;const S=MOONBEAM_EFFECT_SLOTS[P.n++];S.kind=kind;S.x=x;S.y=y;S.z=z;S.yaw=0;S.roll=0;S.scale=1;S.sx=1;S.alpha=1;S.t=0;S.age=1;return S;}
+function put(kind,x,y,z){const P=PLAN;if(P.n>=P.max||!Number.isFinite(x+y+z))return null;const t=moonbeamEffectTriangles(kind);if(!t||P.tri+t>P.budget)return null;P.tri+=t;const S=MOONBEAM_EFFECT_SLOTS[P.n++];S.kind=kind;S.x=x;S.y=y;S.z=z;S.flat=0;S.yaw=0;S.roll=0;S.scale=1;S.sx=1;S.alpha=1;S.t=0;S.age=1;return S;}
 export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){const K=game?.moonbeam;if(!K)return 0;PLAN.n=0;PLAN.tri=0;PLAN.max=reduce?12:32;PLAN.budget=moonbeamEffectBudget(tier)-Math.max(0,Number(reserve)||0);const pl=game.player,px=Number(pl?.x)+.5,py=Number(pl?.y)+.45,live=Number.isFinite(px+py),now=Number(game.lastUpdateNow)||0;
- // The dash: a tapering wake from where it began to where he is, and (Moonbeam) the wave that follows close behind him.
- const a=K.action;if(a?.mode==='dash'&&live&&Number.isFinite(a.startX+a.startY)){const great=a.form==='great',W=FX.wake,len=Math.hypot(px-a.startX,py-a.startY),yaw=Math.atan2(py-a.startY,px-a.startX),S=len>.05?put('wake',(px+a.startX)/2,(py+a.startY)/2,.04):null;
+ // The dash and the light step: a tapering wake from where it began to where he is, and (Moonbeam's dash) the wave that follows close behind him.
+ const a=K.action;if((a?.mode==='dash'||a?.mode==='step')&&live&&Number.isFinite(a.startX+a.startY)){const great=a.form==='great',W=FX.wake,len=Math.hypot(px-a.startX,py-a.startY),yaw=Math.atan2(py-a.startY,px-a.startX),S=len>.05?put('wake',(px+a.startX)/2,(py+a.startY)/2,.04):null;
   if(S){S.yaw=yaw;S.sx=Math.max(.1,Math.min(5,len/1.4));S.scale=great?W.great:W.rapier;S.alpha=W.alpha*(great?1:.8);}
-  if(great&&len>.3){const F=put('crescent',px-Math.cos(yaw)*W.follow,py-Math.sin(yaw)*W.follow,.6);if(F){F.yaw=yaw;F.scale=W.followScale;F.sx=W.followScale;F.alpha=W.followAlpha;}}}
+  if(great&&a.mode==='dash'&&len>.3){const F=put('crescent',px-Math.cos(yaw)*W.follow,py-Math.sin(yaw)*W.follow,.6);if(F){F.yaw=yaw;F.scale=W.followScale;F.sx=W.followScale;F.alpha=W.followAlpha;}}}
  // A held charge: Moonbeam's pull draws rings inward from the pull's reach; the rapier gathers a glow at its feet, and its
  // counter stance (which also pulls) draws fainter rings. Reduced motion keeps still rings.
  const h=K.hold;if(h?.a&&live){const T=h.a.times||{},el=Number(h.elapsed)-(Number(T.grace)||0),c=clamp(el/(Number(T.full)||1)),great=h.a.form==='great',P=FX.pull,pull=great?(el>=(Number(T.medium)||Infinity)?1:el>=(Number(T.light)||Infinity)?P.early:0):h.stance?.6:0;
@@ -215,13 +351,13 @@ export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){
  // Flashes (fixed pool of twelve): blasts bloom and collapse, the counter's lance, the spin's wind, a sword's landing.
  if(Array.isArray(K.flashes))for(let i=0;i<Math.min(K.flashes.length,12);i++){const f=K.flashes[i];if(!f?.on||!Number.isFinite(f.x+f.y))continue;const t=1-clamp((Number(f.life)||0)/.3),yaw=Math.atan2(f.dy||0,f.dx||1),r=Math.max(.2,Math.min(20,Number(f.radius)||1));
   if(f.kind==='burst'){const d=Math.hypot(f.dx||0,f.dy||0),lead=live&&d>0&&Math.hypot(f.x-px,f.y-py)<.3?FX.blast.lead/d:0,S=put('blast',f.x+(f.dx||0)*lead,f.y+(f.dy||0)*lead,.03);if(S){S.scale=Math.min(4,r)*FX.blast.share;S.t=t;}}
-  else if(f.kind==='counter-beam'){const S=put('beam',f.x,f.y,FX.beam.z);if(S){S.yaw=yaw;S.sx=Math.max(.2,Math.min(16,r/.6));S.t=t;}const B=put('blast',f.x,f.y,.9);if(B){B.scale=.55;B.t=Math.min(1,t*1.6);}}
+  else if(f.kind==='counter-beam'){const S=put('beam',f.x,f.y,FX.beam.z);if(S){S.flat=1;S.yaw=yaw;S.sx=Math.max(.2,Math.min(16,r/.6));S.t=t;}const B=put('blast',f.x,f.y,.9);if(B){B.scale=.55;B.t=Math.min(1,t*1.6);}}
   else if(f.kind==='spin'){const S=put('swirl',f.x,f.y,FX.swirl.z);if(S){S.scale=Math.min(4,r)*FX.swirl.share;S.yaw=yaw+(reduce?0:t*FX.swirl.turn);S.t=t;}}
   else if(f.kind==='sword'){const B=put('blast',f.x,f.y,.02);if(B){B.scale=Math.min(2,r);B.t=t;}const S=put('sword',f.x,f.y,FX.sword.ground);if(S){S.yaw=yaw;S.alpha=1-t;S.t=t;}}}
  // Projectiles (fixed pool of 48): crescents and crossed cuts, the auger, thrown daggers and falling swords.
  if(Array.isArray(K.shots))for(let i=0;i<Math.min(K.shots.length,48);i++){const q=K.shots[i];if(!q?.on||!Number.isFinite(q.x+q.y))continue;const waiting=Number(q.wait)>0;if(waiting&&q.kind!=='sword')continue;const yaw=Math.atan2(q.dy||0,q.dx||1),age=Number.isFinite(q.age)?q.age:FX.wave.grow*2,ret=!!q.returning;
   if(q.kind==='wave'||q.kind==='cross'){const W=FX.wave,vertical=q.kind==='cross'&&q.plane==='vertical',gone=Math.max(0,age*(Number(q.speed)||7)),settle=ret?0:1-ease(gone/W.settle),fade=Number.isFinite(q.left)?clamp(q.left/(Math.max(.5,(Number(MOONBEAM.great?.waveRange)||7)*W.fade))):1,
-   S=put('crescent',q.x+Math.cos(yaw)*W.lead*settle,q.y+Math.sin(yaw)*W.lead*settle,(vertical?.9:.75)+W.lift*settle);if(!S)continue;S.yaw=yaw;S.roll=vertical?Math.PI/2:0;S.age=age;S.scale=(q.kind==='cross'?1:Math.max(.35,Math.min(4,(Number(q.width)||1)*W.size)))*(.55+.45*ease(age/W.grow));S.sx=q.kind==='cross'?1:S.scale;S.alpha=(ret?W.ghost:W.alpha)*(.25+.75*fade);}
+   S=put('crescent',q.x+Math.cos(yaw)*W.lead*settle,q.y+Math.sin(yaw)*W.lead*settle,(vertical?.9:.75)+W.lift*settle);if(!S)continue;S.flat=1;S.yaw=yaw;S.roll=vertical?Math.PI/2:0;S.age=age;S.scale=(q.kind==='cross'?1:Math.max(.35,Math.min(4,(Number(q.width)||1)*W.size)))*(.55+.45*ease(age/W.grow));S.sx=q.kind==='cross'?1:S.scale;S.alpha=(ret?W.ghost:W.alpha)*(.25+.75*fade);}
   else if(q.kind==='auger'){const S=put('auger',q.x,q.y,.75);if(!S)continue;S.yaw=yaw;S.scale=FX.auger.scale;S.roll=reduce?0:age*FX.auger.spin;S.age=age;S.alpha=ret?.5:.85;}
   else if(q.kind==='dagger'){const S=put('dagger',q.x,q.y,.9);if(!S)continue;S.yaw=yaw;S.alpha=ret?.5:.9;S.age=age;}
   else if(q.kind==='sword'){const w=Math.max(0,Number(q.wait)||0),S=put('sword',q.x,q.y,Math.min(FX.sword.top,.05+FX.sword.drop*w*w));if(!S)continue;S.yaw=yaw;S.alpha=.9;S.t=0;}}
@@ -292,13 +428,64 @@ const POSE={},PT={x:0,y:0};
 // attack was made with (so the last Moonbeam swing keeps its blade until it ends, and the transformation shows Moonbeam from
 // the moment the form changes); otherwise Moonbeam while uses remain, else the rapier. Awakening and reduced motion do not
 // change it. Returns the visual record and its phase too, so the caller draws the pose without recomputing.
-const STD_FORM={empowered:false,record:null,phase:0};
+const STD_FORM={empowered:false,record:null,phase:0,reach:0};
 export function moonbeamStandardForm(g,now){const p=g?.player,v=p?.attackVisual,end=Math.max(Number(p?.attackUntil)||0,Number(p?.actionVisualUntil)||0),active=v?.weaponKind==='moonbeam'&&now<end;
- STD_FORM.empowered=active?v.moonbeamForm==='empowered':moonbeamEmpowered(g);STD_FORM.record=active?v:null;STD_FORM.phase=active?Math.max(0,Math.min(1,1-(end-now)/(Number(v.durationMs)||1))):0;return STD_FORM;}
-export function drawMoonbeamHeld(ctx,cx,cy,s,facing,empowered=false,record=null,phase=0){const P=sampleMoonbeamPose(record?.moonbeamMove,empowered?'empowered':'base',record?phase:0,record?.moonbeamContactMs/(record?.durationMs||1),POSE),hand=facing==='up'?-1:facing==='down'?1:facing==='right'?-1:1,x=cx+hand*(.22+.03*P.carry)*s,y=cy+(.18-.32*P.carry)*s,aim=record?.aim?Math.atan2(record.aim.y,record.aim.x):-Math.PI/2+.27*hand,a0=record?aim-P.yaw:aim,carryAim=facing==='right'?-2.65:facing==='left'?-.49:facing==='up'?-2.15:-.95,a=a0+Math.atan2(Math.sin(carryAim-a0),Math.cos(carryAim-a0))*P.carry;ctx.save();try{ctx.translate(x,y);ctx.rotate(a);ctx.lineWidth=Math.max(1,s*.025);ctx.strokeStyle='#d9b45c';ctx.beginPath();ctx.moveTo(0,-s*.13);ctx.lineTo(0,s*.13);ctx.moveTo(-s*.15,0);ctx.lineTo(s*.06,0);ctx.stroke();if(empowered){ctx.fillStyle='#29d5ce';ctx.beginPath();ctx.moveTo(s*.06,0);ctx.lineTo(s*.46,s*.13);ctx.lineTo(s*.52,s*.19);ctx.lineTo(s*1.25,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#101a22';ctx.lineWidth=s*.12;ctx.beginPath();ctx.moveTo(s*.06,0);ctx.lineTo(s,0);ctx.stroke();ctx.strokeStyle='#f1ffff';ctx.lineWidth=Math.max(1,s*.018);for(let i=0;i<4;i++){const z=(.23+i*.20)*s;ctx.beginPath();ctx.moveTo(z,s*.055);ctx.lineTo(z+s*.07,s*.13);ctx.lineTo(z,s*.19);ctx.stroke();}}else{ctx.strokeStyle='#cceef0';ctx.beginPath();ctx.moveTo(s*.03,0);ctx.lineTo(s*.9,0);ctx.stroke();}}finally{ctx.restore();}}
+ STD_FORM.empowered=active?v.moonbeamForm==='empowered':moonbeamEmpowered(g);STD_FORM.record=active?v:null;STD_FORM.phase=active?Math.max(0,Math.min(1,1-(end-now)/(Number(v.durationMs)||1))):0;
+ // A tap's swing is drawn at its real reach (the rules' moonbeamReach: reach stats, Spellblade, the gourd's Pierce rule).
+ const base=STD_FORM.empowered?MOONBEAM.great.reach:v?.moonbeamMove==='light'?MOONBEAM.light.reach:MOONBEAM.tap.reach,r=active&&STD_TAP[v.moonbeamMove]?Number(typeof g?.moonbeamReach==='function'?g.moonbeamReach(base):base):0;STD_FORM.reach=Number.isFinite(r)&&r>0?Math.min(40,r):0;return STD_FORM;}
+// Standard View's tap swing (Tim, 2026-12-11: "the rapier kind of swings a little bit jiggly... no weight to his swing... it's not
+// showing the crescent of the damage like the rest of the weapons... it can be swung around the body, similar to the Verge
+// Cleaver"). The taps were drawn by the Close View pose's yaw channel, a spline through four keys that swings out, back across
+// and home again inside 280 ms with a blade pivoting at the hand: a wobble. A tap is now one weighted cut around the body on the
+// shared swing sampler (melee-swing.ts sampleSwing: cock in the wind-up, a whip of a strike, overshoot and settle) and drawn with
+// the shared sweep (drawSwingSweep: the wind-up wedge, then the crescent over the hit area), in Moon Phase colours. The arc is
+// the hit's own (MOONBEAM.tap.arc, or great.arc, either side of the aim), from the hand's side (the left: the aim's left first,
+// as the Cleaver's forehand); the blade runs from `hilt` out to the reach; the strike starts at the tap's contact, so hit
+// timing and areas are the rules' (moonbeam.ts tap). The first cut runs from the aim's left to its right, the second back, and the
+// third is a jab of the blade straight out along the aim in both forms: the rapier's thrust line (`lane`: the hit's full width),
+// and Moonbeam's, whose blow is still its wide cut, so its whole cone is lit as the jab lands (`cone`, its peak alpha).
+// Presentation numbers only: `activeMs` the strike, `holdShare` of the wind-up held at full cock, `followShare` of what is left
+// after the strike drawn as follow-through (the rest is recovery), `cock`/`overshoot` degrees past the arc's ends.
+export const MOONBEAM_STD_SWING=Object.freeze({hilt:.3,holdShare:.25,followShare:.55,draw:.55,
+ activeMs:Object.freeze({base:70,empowered:90}),cock:Object.freeze({base:25,empowered:35}),overshoot:Object.freeze({base:20,empowered:28}),
+ cone:.3,cutLead:45,cutActiveMs:40,
+ look:Object.freeze({wedge:'#73fff3',cue:'#d8fffb',glow:'rgba(41,213,206,1)',edge:'#d8fffb',blade:null,shaft:null,head:'#f1ffff',lane:2*MOONBEAM.tap.thrustWidth}),
+ flurry:Object.freeze({wedge:'#73fff3',cue:'#d8fffb',glow:'rgba(41,213,206,1)',edge:'#d8fffb',blade:null,shaft:null,head:'#f1ffff',lane:2*MOONBEAM.tap.width,laneFromHilt:true})});
+// The light charge's cuts (the same pattern, as the step carries her): the rapier's flurry is three jabs along the step, its lane
+// the flurry's hit width; Moonbeam's crossed cuts are a jab (the overhead cut, seen from above) then a level cut across the aim.
+// Each cut winds up `cutLead` ms before it lands and strikes over `cutActiveMs`; the blade stays out between cuts.
+const STD_TAP=Object.freeze({slash1:1,slash2:2,thrust:3,light:4}),DEG=Math.PI/180;
+// The swing step of a tap visual (melee-swing.ts step fields), or null for any other move. Writes into `out`.
+export function moonbeamSwingStep(move,empowered,durationMs,contactMs,out={},elapsedMs=0){const n=STD_TAP[move];if(!n)return null;const W=MOONBEAM_STD_SWING,f=empowered?'empowered':'base',D=Math.max(80,Number(durationMs)||0),c=Math.max(0,Math.min(D*.6,Number(contactMs)||0)),half=(empowered?MOONBEAM.great.arc:MOONBEAM.tap.arc)/2,side=n===2?-1:1;
+ out.cut=0;out.lane=0;if(n===4){const gap=(empowered?MOONBEAM.great.crossGap:MOONBEAM.light.gap)*1000,last=empowered?1:MOONBEAM.light.shares.length-1,e=Number(elapsedMs)||0;let i=0;while(i<last&&e>=c+(i+1)*gap-W.cutLead)i++;
+  const at=c+i*gap,h=MOONBEAM.tap.arc/2;out.cut=i;out.thrust=!empowered||i===0;out.cone=0;out.draw=W.draw;out.lane=empowered?0:1;out.from=out.thrust?0:-h;out.to=out.thrust?0:h;out.cock=out.thrust?0:-W.cock[f];out.overshoot=out.thrust?0:W.overshoot[f];
+  out.windupMs=at;out.holdMs=Math.min(at,W.cutLead*.3);out.activeMs=Math.min(W.cutActiveMs,Math.max(1,D-at));out.followEndMs=i<last?at+gap-W.cutLead:at+out.activeMs+(D-at-out.activeMs)*W.followShare;out.chainMs=null;out.recoveryMs=D;return out;}
+ out.thrust=n===3;out.cone=empowered&&n===3?half:0;out.draw=W.draw;out.from=out.thrust?0:-side*half;out.to=out.thrust?0:side*half;out.cock=out.thrust?0:-side*W.cock[f];out.overshoot=out.thrust?0:side*W.overshoot[f];
+ out.windupMs=c;out.holdMs=c*W.holdShare;out.activeMs=Math.min(W.activeMs[f],(D-c)*.4);const ae=c+out.activeMs;out.followEndMs=ae+(D-ae)*W.followShare;out.chainMs=null;out.recoveryMs=D;return out;}
+// The tap's swing now, shaped as melee-swing.ts swingIndicator's record (so drawSwingSweep draws it), at canvas point (cx, cy);
+// `reach` in tiles. Null when the visual is not a tap. No allocation after the first call.
+const SW_ST={},SW_Q={};
+export function moonbeamSwingIndicator(record,phase,empowered,reach,cx,cy,out=SW_Q){const st=moonbeamSwingStep(record?.moonbeamMove,empowered,record?.durationMs,record?.moonbeamContactMs,out===SW_Q?SW_ST:(out.stepRecord||(out.stepRecord={})),clamp(phase)*Math.max(80,Number(record?.durationMs)||0));
+ const ax=Number(record?.aim?.x),ay=Number(record?.aim?.y);if(!st||!Number.isFinite(ax+ay)||Math.hypot(ax,ay)<1e-6||!(reach>0))return null;
+ const e=clamp(phase)*st.recoveryMs,T=swingTimes(st,1,out.times||(out.times={}),0),q=sampleSwing(st,e,1,out.sample||(out.sample={}),T),aim=Math.atan2(ay,ax);
+ out.x=cx;out.y=cy;out.aim=aim;out.angle=aim+q.angle*DEG;out.relAngle=q.angle*DEG;out.relFrom=st.from*DEG;out.relTo=st.to*DEG;out.relCocked=(st.from+st.cock)*DEG;
+ out.relTrail=q.phase==='active'?damageAngle(st,e,T)*DEG:null;out.trail=out.relTrail==null?null:aim+out.relTrail;out.phase=q.phase;out.weight=q.weight;out.windup=clamp(e/Math.max(1,T.windEnd));
+ out.tip=reach;out.hilt=MOONBEAM_STD_SWING.hilt;out.side=0;out.pair=false;out.weapon='moon-phase';out.thrust=st.thrust;out.reach=q.reach;out.draw=st.thrust?st.draw:1;out.elapsedMs=e;out.activeEnd=T.activeEnd;out.windEnd=T.windEnd;out.cone=st.cone*DEG;out.step=STD_TAP[record.moonbeamMove];out.lane=st.lane;
+ if(st.cut>0&&(q.phase==='windup'||q.phase==='hold'))out.weight=1; // a later cut of the light charge: the blade is already out
+ return out;}
+// The drawn blade along +x from the guard at the origin; `len` stretches the blade (not the hilt) along it.
+function paintMoonbeamBlade(ctx,s,empowered,len=1){ctx.lineWidth=Math.max(1,s*.025);ctx.strokeStyle='#d9b45c';ctx.beginPath();ctx.moveTo(0,-s*.13);ctx.lineTo(0,s*.13);ctx.moveTo(-s*.15,0);ctx.lineTo(s*.06,0);ctx.stroke();ctx.save();try{ctx.scale(Math.max(.2,len),1);if(empowered){ctx.fillStyle='#29d5ce';ctx.beginPath();ctx.moveTo(s*.06,0);ctx.lineTo(s*.46,s*.13);ctx.lineTo(s*.52,s*.19);ctx.lineTo(s*1.25,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#101a22';ctx.lineWidth=s*.12;ctx.beginPath();ctx.moveTo(s*.06,0);ctx.lineTo(s,0);ctx.stroke();ctx.strokeStyle='#f1ffff';ctx.lineWidth=Math.max(1,s*.018);for(let i=0;i<4;i++){const z=(.23+i*.20)*s;ctx.beginPath();ctx.moveTo(z,s*.055);ctx.lineTo(z+s*.07,s*.13);ctx.lineTo(z,s*.19);ctx.stroke();}}else{ctx.strokeStyle='#cceef0';ctx.beginPath();ctx.moveTo(s*.03,0);ctx.lineTo(s*.9,0);ctx.stroke();}}finally{ctx.restore();}}
+const BLADE_LEN={base:.9,empowered:1.25};
+// `reach` (tiles, moonbeamStandardForm) draws a tap as its weighted swing around the body: the carry blends into the cut over the
+// wind-up and back out over the recovery, so nothing snaps. Without it (icons, the shrine, other moves) the pose draws as before.
+export function drawMoonbeamHeld(ctx,cx,cy,s,facing,empowered=false,record=null,phase=0,reach=0){const sw=record&&reach>0?moonbeamSwingIndicator(record,phase,empowered,reach,cx,cy):null,P=sampleMoonbeamPose(sw?undefined:record?.moonbeamMove,empowered?'empowered':'base',record&&!sw?phase:0,record?.moonbeamContactMs/(record?.durationMs||1),POSE),hand=facing==='up'?-1:facing==='down'?1:facing==='right'?-1:1;let x=cx+hand*(.22+.03*P.carry)*s,y=cy+(.18-.32*P.carry)*s;const aim=record&&!sw&&record.aim?Math.atan2(record.aim.y,record.aim.x):-Math.PI/2+.27*hand,a0=record&&!sw?aim-P.yaw:aim,carryAim=facing==='right'?-2.65:facing==='left'?-.49:facing==='up'?-2.15:-.95;let a=a0+Math.atan2(Math.sin(carryAim-a0),Math.cos(carryAim-a0))*P.carry,len=1;
+ if(sw){drawSwingSweep(ctx,sw,v=>v,v=>v,s,sw.lane?MOONBEAM_STD_SWING.flurry:MOONBEAM_STD_SWING.look);
+  if(sw.cone>0&&sw.elapsedMs>=sw.windEnd){const f=1-clamp((sw.elapsedMs-sw.windEnd)/Math.max(1,sw.activeEnd+180-sw.windEnd));if(f>0){ctx.save();try{ctx.globalAlpha=MOONBEAM_STD_SWING.cone*f;ctx.fillStyle=MOONBEAM_STD_SWING.look.glow;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,sw.tip*s,sw.aim-sw.cone,sw.aim+sw.cone);ctx.closePath();ctx.fill();ctx.globalAlpha=.9*f;ctx.strokeStyle=MOONBEAM_STD_SWING.look.edge;ctx.lineWidth=Math.max(2,s*.08);ctx.beginPath();ctx.arc(cx,cy,sw.tip*s*.94,sw.aim-sw.cone,sw.aim+sw.cone);ctx.stroke();}finally{ctx.restore();}}}const w=smooth(sw.weight),R=sw.tip*s,H=sw.hilt*s,L=Math.max(s*.4,R-H),ang=sw.thrust?sw.aim:sw.angle,r=sw.thrust?R*sw.reach-L:H;
+  x+=(cx+Math.cos(ang)*r-x)*w;y+=(cy+Math.sin(ang)*r-y)*w;a+=Math.atan2(Math.sin(ang-a),Math.cos(ang-a))*w;len=1+(L/(s*BLADE_LEN[empowered?'empowered':'base'])-1)*w;}
+ ctx.save();try{ctx.translate(x,y);ctx.rotate(a);paintMoonbeamBlade(ctx,s,empowered,len);}finally{ctx.restore();}}
 // Standard View: the same slots drawn flat with the canvas, shaped like their Close View forms (a filled lunar crescent, a
 // tapered lance, a ring that blooms out round a collapsing disc, a tapering wake, falling swords on their streaks).
-export function drawMoonbeamEffects(ctx,game,toScreen,s,capture=null){if(capture)return;const reduce=!!(game.presentation?.reduceMotion||game.presentation?.safeMode),n=moonbeamEffectPlan(game,reduce,game.presentation?.quality||'balanced');ctx.save();try{for(let i=0;i<n;i++){const q=MOONBEAM_EFFECT_SLOTS[i],t=clamp(q.t);PT.x=q.x;PT.y=q.y;const a=toScreen(PT);ctx.save();ctx.translate(a[0],a[1]-q.z*s*.5);ctx.rotate(q.yaw);ctx.globalAlpha=clamp(q.alpha);ctx.fillStyle='#73fff3';ctx.strokeStyle='#d8fffb';ctx.lineWidth=Math.max(1,s*.035);ctx.beginPath();
+export function drawMoonbeamEffects(ctx,game,toScreen,s,capture=null){if(capture)return;const reduce=!!(game.presentation?.reduceMotion||game.presentation?.safeMode),n=moonbeamEffectPlan(game,reduce,game.presentation?.quality||'balanced');ctx.save();try{for(let i=0;i<n;i++){const q=MOONBEAM_EFFECT_SLOTS[i],t=clamp(q.t);PT.x=q.x;PT.y=q.y;const a=toScreen(PT);ctx.save();ctx.translate(a[0],a[1]-(q.flat?0:q.z)*s*.5);ctx.rotate(q.yaw);ctx.globalAlpha=clamp(q.alpha);ctx.fillStyle='#73fff3';ctx.strokeStyle='#d8fffb';ctx.lineWidth=Math.max(1,s*.035);ctx.beginPath();
  if(q.kind==='crescent'){const r=s*q.scale*.62,g=ease((Number(q.age)||0)/FX.wave.grow),A=1.3*g,fl=q.roll?.35:1;ctx.scale(fl,1);ctx.arc(0,0,r,-A,A);ctx.ellipse(-r*.3,0,r*.82,r*.9,0,A,-A,true);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,0,r,-A,A);ctx.stroke();}
  else if(q.kind==='beam'){const L=s*q.sx*.6*ease(t/FX.beam.reveal),w=s*.09*(1+(FX.beam.sheath-1)*(t<FX.beam.bloom?t/FX.beam.bloom:1-t))*(1-t*.5);ctx.globalAlpha*=Math.pow(1-t,.7);ctx.moveTo(-L,0);ctx.quadraticCurveTo(0,-w,L,0);ctx.quadraticCurveTo(0,w,-L,0);ctx.fill();ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();}
  else if(q.kind==='blast'){const ring=s*q.scale*(.25+(FX.blast.ring-.25)*ease(t)),k=t<FX.blast.peak?ease(t/FX.blast.peak):1-ease((t-FX.blast.peak)/(1-FX.blast.peak)),dome=s*q.scale*(.05+FX.blast.dome*k);ctx.globalAlpha*=.6*(1-t);ctx.ellipse(0,0,dome,dome*.55,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.globalAlpha=clamp(q.alpha)*Math.pow(1-t,1.2);ctx.ellipse(0,0,ring,ring*.55,0,0,Math.PI*2);ctx.stroke();}

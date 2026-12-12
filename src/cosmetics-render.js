@@ -1,6 +1,6 @@
 // Standard View drawings for the cosmetics plan (step 2): the Cinder Pike in hand and the Wardrobe cache. Canvas 2D paths only,
 // no allocation beyond the path calls the other sprite drawings make.
-import { QUANDRIX } from './quandrix-staff.js?v=r1252-f6f61aefba58';
+import { QUANDRIX } from './quandrix-staff.js?v=r1259-0ebd96c6974d';
 //
 // The Cinder Pike (Tim, 2026-11-28: "its own drawing, similar to the staff but clearly a spear"): drawn as quandrix-staff.ts
 // drawQuandrixStaff draws the staff, held upright at the side the Wayfarer faces and tipped toward the aim while it strikes, but

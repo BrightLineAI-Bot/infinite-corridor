@@ -9,9 +9,9 @@
 // front seven points rise into a column (the standard view's own rear), the hood's two leaves flare out from the neck; coiling, the
 // front of the body winds round what it holds, rising toward the head. Bounded: 36 bones, the triangle counts below; no allocation
 // per frame.
-import { COBRA, cobraBodyPoint } from "./king-cobra.js?v=r1252-f6f61aefba58";
-import { COBRA_ART, COBRA_SHAPE, COBRA_HOOD, COBRA_BOB_POSES, COBRA_JAW, COBRA_CHEVRONS, cobraGirth, cobraHoodShape, cobraRisePull, cobraRiseLift, cobraFangOut } from "./king-cobra-render.js?v=r1252-f6f61aefba58";
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, setWorldAxes, writeSkin, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1252-f6f61aefba58";
+import { COBRA, cobraBodyPoint } from "./king-cobra.js?v=r1259-0ebd96c6974d";
+import { COBRA_ART, COBRA_SHAPE, COBRA_HOOD, COBRA_BOB_POSES, COBRA_JAW, COBRA_CHEVRONS, cobraGirth, cobraHoodShape, cobraRisePull, cobraRiseLift, cobraFangOut } from "./king-cobra-render.js?v=r1259-0ebd96c6974d";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, setWorldAxes, writeSkin, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1259-0ebd96c6974d";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const TAU = Math.PI * 2;

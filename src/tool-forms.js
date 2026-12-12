@@ -1,7 +1,7 @@
-import { unharmablePerson } from "./townsfolk.js?v=r1252-f6f61aefba58"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { stampAttackVisual } from "./action-motion.js?v=r1252-f6f61aefba58";
-import { hashSeed } from "./random.js?v=r1252-f6f61aefba58";
-import { drawStarWave } from "./sky-hammer.js?v=r1252-f6f61aefba58"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
+import { unharmablePerson } from "./townsfolk.js?v=r1259-0ebd96c6974d"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { stampAttackVisual } from "./action-motion.js?v=r1259-0ebd96c6974d";
+import { hashSeed } from "./random.js?v=r1259-0ebd96c6974d";
+import { drawStarWave } from "./sky-hammer.js?v=r1259-0ebd96c6974d"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").
@@ -859,12 +859,12 @@ export function roundsLabel(save, weapon) {
 const VIOLET = "#b9a6ff", TEAL = "#7ff3e6", CORE = "#f2eeff";
 export function drawOrrery(ctx, game, toScreen, s, t, capture = null) {
   const S = game.orrery, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), q = game.presentation?.effectiveQuality || "balanced", now = game.lastUpdateNow || 0;
-  const captureOrb=(source,radius,color)=>{
+  const captureOrb=(source,radius,color,waist=null)=>{ // waist (close-view.ts CLOSE_VIEW_ORB_WAIST): "hero", the ring round her at her waist; "here", a waist's height over the ground under it
     if(!capture?.captureActor)return false;
     const rgb=Number.parseInt(color.slice(1),16);
     const accepted=capture.captureActor({source,x:source.x,y:source.y,lift:radius,height:Math.max(.5,radius*3),
       draw:(c,unit)=>orb(c,[source.x*unit,source.y*unit],unit*radius,color,true,false),
-      sample:()=>({kind:'nativeOrb',x:source.x,y:source.y,lift:radius,radius,phase:0,pace:0,paletteMap:{[0xb9a6ff]:rgb},pose:'idle',amount:0})});
+      sample:()=>({kind:'nativeOrb',x:source.x,y:source.y,lift:radius,radius,waist,phase:0,pace:0,paletteMap:{[0xb9a6ff]:rgb},pose:'idle',amount:0})});
     if(accepted)orb(ctx,toScreen(source),s*radius,color,false);return accepted;
   };
   if (S?.charge && S.charge.held >= ORRERY.charge.grace) { // the cone of sparks
@@ -881,15 +881,15 @@ export function drawOrrery(ctx, game, toScreen, s, t, capture = null) {
       ctx.beginPath(); for (let i = 0; i < h.n; i++) { const [x, y] = toScreen(h.pts[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath();
       if (h.n >= 3) { ctx.fillStyle = "#7ff3e622"; ctx.fill(); } ctx.strokeStyle = TEAL; ctx.lineWidth = Math.max(2, s * .07); ctx.stroke();
     }
-    for (let i = 0; i < h.n; i++) if(!captureOrb(h.pts[i],.13,VIOLET))orb(ctx, toScreen(h.pts[i]), s * .13, VIOLET);
+    for (let i = 0; i < h.n; i++) if(!captureOrb(h.pts[i],.13,VIOLET,"hero"))orb(ctx, toScreen(h.pts[i]), s * .13, VIOLET);
   }
-  const cp = S?.clonePt; if (cp && (cp.x || cp.y)) { if(!captureOrb(cp,.11,"#8f7ad8"))orb(ctx, toScreen(cp), s * .11, "#8f7ad8");
+  const cp = S?.clonePt; if (cp && (cp.x || cp.y)) { if(!captureOrb(cp,.11,"#8f7ad8","here"))orb(ctx, toScreen(cp), s * .11, "#8f7ad8");
     if (S.charge && S.charge.held >= ORRERY.charge.grace) { const at = clonePlace(game, now); if (at) { const [ax, ay] = toScreen(centre(game)), [bx, by] = toScreen(at); ctx.strokeStyle = "#d7c9ff"; ctx.lineWidth = Math.max(2, s * .06); ctx.globalAlpha = still ? .8 : .6 + .3 * Math.sin(t * 20); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.globalAlpha = 1; } } }
   for (const p of game.projectiles) {
     if (p.dead || !p.orrery) continue; const [x, y] = toScreen(p);
-    if (p.orrery === "orb") {if(!captureOrb(p,.17,VIOLET))orb(ctx, [x, y], s * .17, VIOLET);}
+    if (p.orrery === "orb") {if(!captureOrb(p,.17,VIOLET,"here"))orb(ctx, [x, y], s * .17, VIOLET);}
     else if (p.orrery === "pellet") { ctx.fillStyle = TEAL; ctx.globalAlpha = Math.min(1, p.life * 2); ctx.beginPath(); ctx.arc(x, y, s * .06, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    else if (p.orrery === "big") { const R = s * (.3 + ORRERY.big.grow * .5); ctx.fillStyle = "#b9a6ff40"; ctx.beginPath(); ctx.arc(x, y, R * 1.6, 0, 7); ctx.fill(); if(!captureOrb(p,R/s,VIOLET))orb(ctx, [x, y], R, VIOLET); if (!still) { ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R * 1.2, t * 6, t * 6 + 2); ctx.stroke(); } }
+    else if (p.orrery === "big") { const R = s * (.3 + ORRERY.big.grow * .5); ctx.fillStyle = "#b9a6ff40"; ctx.beginPath(); ctx.arc(x, y, R * 1.6, 0, 7); ctx.fill(); if(!captureOrb(p,R/s,VIOLET,"here"))orb(ctx, [x, y], R, VIOLET); if (!still) { ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R * 1.2, t * 6, t * 6 + 2); ctx.stroke(); } }
     else { const L = s * (p.orrery === "drone" ? .35 : .5); ctx.strokeStyle = p.orrery === "drone" ? TEAL : p.orrery === "clone" ? "#d7c9ff" : CORE; ctx.lineWidth = Math.max(2, s * (p.orrery === "drone" ? .05 : .08));
       ctx.beginPath(); const tail = p.cube?.corners; if (tail?.length && !still) { const [cx, cy] = toScreen(tail[tail.length - 1]); ctx.moveTo(cx, cy); ctx.lineTo(x, y); } else { ctx.moveTo(x - p.dx * L, y - p.dy * L); ctx.lineTo(x, y); } ctx.stroke(); }
   }

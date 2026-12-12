@@ -6,9 +6,9 @@
 // "infinite tier 3 and beyond... after you've unlocked the second gate with the listener... take the submersible on land";
 // "whenever you have unlocked the... fourth or fifth gate... a drone". Gates are the Gate's climbs (far-array.ts; release 704:
 // the Gate at tier g climbs after g more Listener kills, so the second Gate opens on the third kill). Pure rules; boats.ts, diving.ts and game.ts ask these.
-import { apertureTier } from "./world.js?v=r1252-f6f61aefba58";
-import { listenerKills } from "./stages.js?v=r1252-f6f61aefba58";
-import { ROBOT_GATE } from "./crater-gate.js?v=r1252-f6f61aefba58"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
+import { apertureTier } from "./world.js?v=r1259-0ebd96c6974d";
+import { listenerKills } from "./stages.js?v=r1259-0ebd96c6974d";
+import { ROBOT_GATE } from "./crater-gate.js?v=r1259-0ebd96c6974d"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
 
 export const VEHICLE_GATES = { diveTier: 12, subTier: 12, underwaterTier: 13, mechTier: ROBOT_GATE.tier, mechGates: ROBOT_GATE.gates, droneGates: 4 }; // Gates opened (far-array.ts: the Gate at tier g climbs after g more Listener kills)
 const TIER_NAMES = { 12: "Infinite II", 13: "Infinite III" };

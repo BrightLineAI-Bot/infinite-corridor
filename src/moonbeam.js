@@ -10,7 +10,11 @@ export const MOONBEAM = Object.freeze({
   encumber: Object.freeze({ pullShare: .15 }),
   contact: Object.freeze({ rapier: .06, great: .18, counter: .1, flurry: .08, auger: .18, crossed: .16 }),
   tap: Object.freeze({ cadence: .28, reach: 1.65, shares: Object.freeze([.9, .9, 1.23]), width: .65, arc: 120, thrustWidth: .3 }),
-  light: Object.freeze({ shares: Object.freeze([.6, .6, .75]), gap: .09, step: 1.2, reach: 1.8, invulnerability: .11 }),
+  // The light step (Tim, 2026-12-11: "it just teleports you... you should be doing the attack as you're moving"): the Wayfarer
+  // travels `step` tiles over `travel` seconds (`greatTravel` for the empowered form's crossed cuts) along the stick, else the
+  // attack drag, else the aim; the cuts land during the travel along that line. The step's one `invulnerability` window opens as
+  // it starts to move and is never refreshed, so chained light steps keep their vulnerable gap.
+  light: Object.freeze({ shares: Object.freeze([.6, .6, .75]), gap: .09, step: 1.2, reach: 1.8, invulnerability: .11, travel: .28, greatTravel: .32 }),
   medium: Object.freeze({ share: 1.98, dash: 2.1, speed: 10, width: .55 }),
   stance: Object.freeze({ radius: 3.5, pull: 1.5, maxPull: 8, hug: .8 }),
   counter: Object.freeze({ share: 2.42, beamShare: 1.43, reach: 9, evade: 1, swordShare: .25, stun: .6, resistantStunShare: .25 }),
@@ -84,10 +88,13 @@ function sight(g, x, y, tx, ty) {
   for (let i = 1; i <= n; i++) if (!open(g, x + (tx - x) * i / n, y + (ty - y) * i / n)) return false;
   return true;
 }
-function ledger(a, id, phase, maximum = 1) {
-  const key = `${phase}:${String(id)}`; let r = a.credit.find(q => q.key === key);
+// The credit record ledger() found or made (null: the ledger was full), read by hit() straight after (frame cost, 2026-12-11).
+let LEDGER_ROW = null;
+const creditRow = (a, key) => { for (const q of a.credit) if (q.key === key) return q; return undefined; };
+function ledger(a, key, maximum = 1) {
+  let r = creditRow(a, key); LEDGER_ROW = null;
   if (!r) { if (a.credit.length >= M.pools.hits) return 0; r = { key, value: 0 }; a.credit.push(r); }
-  const left = Math.max(0, maximum - r.value); return Math.min(1, left);
+  LEDGER_ROW = r; const left = Math.max(0, maximum - r.value); return Math.min(1, left);
 }
 // Shots and queued contacts carry clones of their action, so no one copy's `spent` flag speaks for the rest. The runtime
 // ledger `k.paid` holds, per empowered action id, whether it has paid and whether a use was actually there to take
@@ -119,19 +126,20 @@ function charged(g, a) {
   const r = moonbeamState(g).paid?.find(r => r.id === a.id);
   return r ? r.charged > 0 : a.spent === true && a.useBefore > 0;
 }
-function noteCredit(a, id, phase, n) { const r = a.credit.find(q => q.key === `${phase}:${String(id)}`); if (r) r.value += n; }
+function noteCredit(a, key, n) { const r = creditRow(a, key); if (r) r.value += n; }
 // Ordinary phases strike once. An auger may damage again on its separate per-foe rehit clock;
 // only resource credit is capped at one (Rephrase: one and a half). Secondary sources never proc.
 function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage = false) {
   if (!eligible(g, e)) return 0;
-  const amount = ledger(a, e.id, phase, max); if (!(amount > 0) && !repeatDamage) return 0;
-  const direct = kind === 'direct' || kind === 'tick', prior = a.credit.find(q => q.key === `${phase}:${String(e.id)}`)?.value || 0;
+  const key = `${phase}:${String(e.id)}`; // the contact's credit key, built once a hit (frame cost, 2026-12-11)
+  const amount = ledger(a, key, max), row = LEDGER_ROW; if (!(amount > 0) && !repeatDamage) return 0;
+  const direct = kind === 'direct' || kind === 'tick', prior = row?.value || 0;
   const context = { origin: kind, direct, proc: kind === 'direct' && prior === 0, phase, actionId: a.id, rr: kind === 'direct' ? a.rr : 0,
     echo: kind === 'echo' || kind === 'rephrase', clone: kind === 'clone', x: a.x, y: a.y };
   const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * (repeatDamage ? 1 : amount), now, context)));
   if (!(actual > 0)) return 0;
   if (direct) spend(g, a);
-  noteCredit(a, e.id, phase, amount);
+  noteCredit(a, key, amount);
   if (kind === 'direct' && a.form === 'rapier' && amount > 0) {
     const gain = M.gauge[a.move === 'tap' ? 'tap' : a.move === 'light' ? 'light' : a.move === 'medium' ? 'medium' : 'full'];
     durable(g).gauge = Math.min(M.gauge.max, finite(durable(g).gauge) + gain * amount);
@@ -144,18 +152,18 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   return actual;
 }
 function areaHit(g, a, now, phase, share, radius, x = a.x, y = a.y, kind = a.origin) {
-  for (const e of g.enemies || []) if (eligible(g, e) && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+  for (const e of g.enemies || []) if (e && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && eligible(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
 }
 function lineHit(g, a, now, phase, share, length, width, x = a.x, y = a.y, dx = a.dx, dy = a.dy, kind = a.origin) {
-  for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy, pad = bodyPad(g, e);
-    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
+  for (const e of g.enemies || []) { if (!e) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy, pad = bodyPad(g, e);
+    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && eligible(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
 }
 function sweepHit(g, a, now, phase, share, length, degrees, kind = a.origin) {
   const cosine = Math.cos(degrees * Math.PI / 360);
   for (const e of g.enemies || []) {
-    if (!eligible(g, e)) continue;
+    if (!e) continue;
     const dx = e.x + .5 - a.x, dy = e.y + .45 - a.y, distance = Math.hypot(dx, dy), pad = bodyPad(g, e);
-    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && eligible(g, e) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
   }
 }
 function pull(g, a, dt, radius, speed) {
@@ -228,6 +236,43 @@ function beginDash(g, a, now, great) {
   a.dashShare = great ? M.great.mediumShare : M.medium.share; a.age = 0; moonbeamState(g).action = a;
   visual(g, 'medium', now, a, a.limit / a.speed);
 }
+// The light step: one action that carries the Wayfarer along its line and cuts as it goes. Its direction is fixed at release:
+// the stick, else the attack drag, else the aim. Earlier releases queued the cuts at the start point and an instant `evade`
+// after them; those queue records still resolve as before when an old snapshot restores them.
+function beginStep(g, a, h, now) {
+  const great = a.form === 'great', d = h.move && Math.hypot(h.move.x, h.move.y) > .1 ? unit(h.move) : h.drag && Math.hypot(h.drag.x, h.drag.y) > .1 ? unit(h.drag) : { x: a.dx, y: a.dy };
+  a.dx = d.x; a.dy = d.y; a.mode = 'step'; a.age = 0; a.travel = 0; a.limit = M.light.step; a.time = great ? M.light.greatTravel : M.light.travel;
+  a.cut = 0; a.stuck = false; a.warded = false; a.startX = a.x; a.startY = a.y; moonbeamState(g).action = a;
+  if (great) visual(g, 'crossed', now, a, .35, M.contact.crossed); else visual(g, 'flurry', now, a, .4, M.contact.flurry);
+}
+// When each cut of the step lands (seconds into the step): the rapier's three flurry cuts, or the empowered overhead and level cuts.
+const stepCuts = (a) => a.form === 'great' ? 2 : M.light.shares.length;
+const stepCutAt = (a, i) => a.form === 'great' ? M.contact.crossed + i * M.great.crossGap : M.contact.flurry + i * M.light.gap;
+// A cut covers the line from where the step began through where the Wayfarer is now and on ahead: what it passed and what it faces.
+function stepCut(g, a, now, i) {
+  if (a.form === 'great') {
+    const vertical = i === 0, width = vertical ? M.great.crossVerticalWidth : M.great.crossHorizontalWidth, phase = vertical ? 'cross-vertical' : 'cross-horizontal';
+    // The crossed cut flies on ahead from here; the stretch already crossed is struck as it goes (one phase ledger, so never twice).
+    if (a.travel > EPS) lineHit(g, a, now, phase, M.great.lightShare, a.travel, width + .3, a.startX, a.startY, a.dx, a.dy);
+    shot(g, a, 'cross', M.great.lightShare, now, { plane: vertical ? 'vertical' : 'horizontal', width, phase, returnEcho: a.rephrase });
+    return;
+  }
+  const share = M.light.shares[i], length = a.travel + reach(g, M.light.reach);
+  lineHit(g, a, now, `flurry-${i}`, share, length, M.tap.width, a.startX, a.startY, a.dx, a.dy);
+  extras(g, { ...a, x: a.startX, y: a.startY }, now, 'light', share, length, M.tap.width);
+}
+function tickStep(g, k, a, dt, now) {
+  a.age += dt;
+  const budget = a.limit * Math.min(1, a.age / Math.max(EPS, a.time)) - a.travel;
+  if (!a.stuck && budget > EPS) {
+    const moved = move(g, a.dx, a.dy, budget); a.travel += moved;
+    if (moved > EPS && !a.warded) { a.warded = true; g.player.invulnerableUntil = Math.max(finite(g.player.invulnerableUntil), now + M.light.invulnerability * 1000); }
+    if (moved + EPS < budget) a.stuck = true; // a wall or a body: the cuts still land, from where the step stopped
+  }
+  const c = centre(g); a.x = c.x; a.y = c.y;
+  for (const n = stepCuts(a); a.cut < n && a.age + EPS >= stepCutAt(a, a.cut);) stepCut(g, a, now, a.cut++);
+  if (a.cut >= stepCuts(a) && a.age + EPS >= a.time) k.action = null;
+}
 const BODY_QUEUE = new Set(['tap', 'counter', 'evade', 'auger', 'crossed', 'flurry']);
 const busy = (k) => k.ready > EPS || !!k.action || k.queue.some(q => q.on && BODY_QUEUE.has(q.what));
 function movementAim(g, input) {
@@ -251,27 +296,28 @@ function tickBuffer(g, dt, now, input) {
   if (busy(k) || k.hold || k.releaseLatch) return;
   k.buffer = null; beginHold(g, now, b.direction, b.action, b.elapsed, b.released, b.move); return true;
 }
-function release(g, h, now) {
+// Controls (Tim, 2026-12-11: "sometimes when I'm trying to go one direction... it takes you another direction"). A charge is aimed
+// and steered when it is let go, not when it was pressed: the aim comes from Game's current aim (moonbeamAimNow: the lock, else
+// the last stick direction), since a hold, and above all a buffered one, was pressed a while ago; and the stick is read now, the
+// buffered stick captured at the button's release kept only when the stick is now at rest. Taps keep their pressed direction
+// (a world tap aims exactly where it was tapped).
+function freshAim(g, a) {
+  const d = g.moonbeamAimNow?.(); if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x, d.y) < .01) return;
+  const u = unit(g.moonbeamAim?.(d) || d); a.dx = u.x; a.dy = u.y;
+}
+function release(g, h, now, input = null) {
   const k = moonbeamState(g); k.hold = null; const a = h.a, c = centre(g); a.x = c.x; a.y = c.y;
   const t = h.elapsed - a.times.grace;
   if (t < a.times.light) { tap(g, a, now); return; }
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
+  freshAim(g, a); const stick = movementAim(g, input); if (stick) h.move = stick;
   a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
   if (level === 'medium' && h.move) { const d = unit(h.move); a.dx = d.x; a.dy = d.y; }
   if (a.form === 'great') {
-    if (level === 'light') {
-      visual(g, 'crossed', now, a, .35, M.contact.crossed); queue(g, a, 'crossed', M.contact.crossed);
-      const d = h.drag && Math.hypot(h.drag.x, h.drag.y) > .1 ? unit(h.drag) : { x: -a.dx, y: -a.dy };
-      queue(g, a, 'evade', M.contact.crossed + M.great.crossGap + .02, { dx: d.x, dy: d.y });
-    } else if (level === 'medium') beginDash(g, a, now, true);
+    if (level === 'light') beginStep(g, a, h, now);
+    else if (level === 'medium') beginDash(g, a, now, true);
     else { a.mode = 'spin'; a.age = 0; a.tick = 0; k.action = a; visual(g, 'spin', now, a, M.great.spin, M.great.spinTick); }
-  } else if (level === 'light') {
-    visual(g, 'flurry', now, a, .4, M.contact.flurry);
-    for (let i = 0; i < M.light.shares.length; i++) queue(g, a, 'flurry', M.contact.flurry + i * M.light.gap, { share: M.light.shares[i], phase: `flurry-${i}` });
-    const d = h.drag && Math.hypot(h.drag.x, h.drag.y) > .1 ? unit(h.drag) : { x: -a.dx, y: -a.dy };
-    queue(g, a, 'evade', M.contact.flurry + (M.light.shares.length - 1) * M.light.gap + .02, { dx: d.x, dy: d.y });
-    if (a.rephrase) volley(g, a, 2, now, 'dagger');
-  } else if (level === 'medium') { beginDash(g, a, now, false); if (a.rephrase) volley(g, a, 3, now, 'dagger'); }
+  } else if (level === 'light') { beginStep(g, a, h, now); if (a.rephrase) volley(g, a, 2, now, 'dagger'); } else if (level === 'medium') { beginDash(g, a, now, false); if (a.rephrase) volley(g, a, 3, now, 'dagger'); }
   else { a.mode = 'flourish'; a.age = 0; k.action = a; visual(g, 'auger', now, a, .5, M.contact.auger); queue(g, a, 'auger', M.contact.auger); }
 }
 export function moonbeamPress(g, now = 0, dir = null, actionName = null) {
@@ -330,7 +376,7 @@ function tickHold(g, dt, now, input) {
     g.player.stamina = Math.max(0, finite(g.player.stamina) - M.hold.penalty); abandon(g, h); k.hold = null; k.releaseLatch = true;
     visual(g, 'exhausted', now, h.a, .3); return;
   }
-  if (!held) { release(g, h, now); return; }
+  if (!held) { release(g, h, now, input); return; }
   h.elapsed += dt;
   const a = h.a, t = h.elapsed - a.times.grace;
   if (t + EPS >= a.times.full + a.times.safe) {
@@ -351,8 +397,9 @@ function tickHold(g, dt, now, input) {
   if (!h.stance) { h.stance = true; visual(g, 'stance', now, a, M.hold.safe); }
   pull(g, a, dt, M.stance.radius, M.stance.pull);
 }
-function tickAction(g, dt, now) {
+function tickAction(g, dt, now, input = null) {
   const k = g.moonbeam, a = k.action; if (!a) return;
+  if (a.mode === 'step') { tickStep(g, k, a, dt, now); return; }
   if (a.mode === 'flourish') { a.age += dt; if (a.age + EPS >= .5) k.action = null; return; }
   if (a.mode === 'spin') {
     a.age += dt; a.tick += dt; pull(g, a, dt, M.stance.radius, M.great.pull);
@@ -367,7 +414,9 @@ function tickAction(g, dt, now) {
           { phase: `spin-wave-${index}-${i}`, wallBlast: false, returnEcho: a.rephrase });
       }
     }
-    if (a.age + EPS >= M.great.spin) beginDash(g, a, now, true); return;
+    // The dash after the spin goes where the stick points as it starts (Tim, 2026-12-11), else along the charge's aim. The choice
+    // is written into the action, so a snapshot taken during the dash resumes along it.
+    if (a.age + EPS >= M.great.spin) { const d = movementAim(g, input); if (d) { a.dx = d.x; a.dy = d.y; } beginDash(g, a, now, true); } return;
   }
   const budget = Math.min(a.limit - a.travel, a.speed * dt), moved = move(g, a.dx, a.dy, budget), c = centre(g);
   // Cover the travelled segment from its old origin, so fast dashes cannot skip a body.
@@ -389,6 +438,19 @@ function tickAction(g, dt, now) {
     k.action = null;
   }
 }
+// The foes a shot is inside of (q.inside: their ids, which is what a snapshot keeps), resolved to the first foe in g.enemies with
+// that id, as a find() would, but remembered (frame cost, 2026-12-11): per shot, id -> index, forgotten when the shot's list, the
+// foe array or its length changes, and checked against the foe still standing at that index with that id. Runtime only: a restored
+// shot is a new object and resolves its ids afresh.
+const INSIDE = new WeakMap(), NO_FOES = [];
+function insideFoe(g, q, j) {
+  const list = g.enemies || NO_FOES, id = q.inside[j]; let c = INSIDE.get(q);
+  if (!c) INSIDE.set(q, c = { inside: null, list: null, len: -1, at: new Map() });
+  if (c.inside !== q.inside || c.list !== list || c.len !== list.length) { c.inside = q.inside; c.list = list; c.len = list.length; c.at.clear(); }
+  const i = c.at.get(id); if (i !== undefined) { const e = list[i]; if (e && String(e.id) === id) return e; }
+  for (let k = 0; k < list.length; k++) if (String(list[k].id) === id) { c.at.set(id, k); return list[k]; }
+  return undefined;
+}
 function finishShot(g, q, now, wall) {
   if (wall && q.wallBlast && q.wallBlastShare > 0) { areaHit(g, q.a, now, `${q.phase}-wall`, q.wallBlastShare, M.great.blastRadius, q.x, q.y, q.origin); flash(g, q.a, 'burst', q.x, q.y, M.great.blastRadius); }
   if (q.returnEcho && !q.returning) {
@@ -403,7 +465,7 @@ function tickShot(g, q, dt, now) {
   if (q.age > 8) { q.on = false; return; }
   if (q.seek || q.returning) {
     let target = q.returning ? { x: q.homeX, y: q.homeY } : null, best = M.auger.seek;
-    if (!target) for (const e of g.enemies || []) { const d = Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y); if (eligible(g, e) && d < best && sight(g, q.x, q.y, e.x + .5, e.y + .45)) { best = d; target = { x: e.x + .5, y: e.y + .45 }; } }
+    if (!target) for (const e of g.enemies || []) { const d = Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y); if (d < best && eligible(g, e) && sight(g, q.x, q.y, e.x + .5, e.y + .45)) { best = d; target = { x: e.x + .5, y: e.y + .45 }; } }
     if (target) { const want = Math.atan2(target.y - q.y, target.x - q.x), cur = Math.atan2(q.dy, q.dx), diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), angle = cur + clamp(diff, -M.auger.turn * dt, M.auger.turn * dt); q.dx = Math.cos(angle); q.dy = Math.sin(angle); }
     if (q.returning && Math.hypot(q.homeX - q.x, q.homeY - q.y) < .3) { q.on = false; return; }
   }
@@ -412,8 +474,8 @@ function tickShot(g, q, dt, now) {
     const s = Math.min(M.pools.maxStep, distance), nx = q.x + q.dx * s, ny = q.y + q.dy * s;
     if (!open(g, nx, ny)) { finishShot(g, q, now, true); break; }
     q.x = nx; q.y = ny; q.left -= s; distance -= s;
-    for (let j = q.inside.length - 1; j >= 0; j--) { const e = (g.enemies || []).find(e => String(e.id) === q.inside[j]); if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .45) q.inside.splice(j, 1); }
-    for (const e of g.enemies || []) { if (!eligible(g, e) || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .3 || !sight(g, q.x, q.y, e.x + .5, e.y + .45)) continue;
+    for (let j = q.inside.length - 1; j >= 0; j--) { const e = insideFoe(g, q, j); if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .45) q.inside.splice(j, 1); }
+    for (const e of g.enemies || []) { if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .3 || !eligible(g, e) || !sight(g, q.x, q.y, e.x + .5, e.y + .45)) continue;
       if (q.kind === 'auger') {
         let r = q.rehits.find(r => r.id === String(e.id)); if (r && q.age - r.at < M.auger.rehit - EPS) continue;
         if (!r) { if (q.rehits.length >= M.pools.hits) continue; r = { id: String(e.id), at: -1 }; q.rehits.push(r); } r.at = q.age;
@@ -434,7 +496,7 @@ export function tickMoonbeam(g, dt, now = 0, input = null) {
   const steps = Math.max(1, Math.min(M.pools.substeps, Math.ceil(t / .04))), step = t / steps;
   for (let i = 0; i < steps; i++) {
     k.ready = Math.max(0, k.ready - step); const admitted = tickBuffer(g, step, now, input);
-    tickHold(g, admitted ? 0 : step, now, input); tickAction(g, step, now);
+    tickHold(g, admitted ? 0 : step, now, input); tickAction(g, step, now, input);
     for (const q of k.queue) if (q.on) { q.wait -= step; if (q.wait > EPS) continue;
       if (q.what === 'tap') { if (q.shape === 'sweep') sweepHit(g, q.a, now, 'tap', q.share, q.length, q.arc); else lineHit(g, q.a, now, 'tap', q.share, q.length, q.width);
         extras(g, q.a, now, 'tap', q.share, q.length, q.width, q.shape, q.arc); if (q.a.form === 'great') shot(g, q.a, 'wave', M.great.waveShare, now); }
@@ -502,6 +564,8 @@ export function restoreMoonbeamRuntime(g, raw) {
   if (plain(raw.buffer)) k.buffer = { ...raw.buffer, action: 'attack', elapsed: clamp(raw.buffer.elapsed, 0, 3600), released: true,
     direction: plain(raw.buffer.direction) ? { ...raw.buffer.direction, ...unit(raw.buffer.direction) } : null, move: plain(raw.buffer.move) ? { ...raw.buffer.move, ...unit(raw.buffer.move) } : null };
   const a = validAction(raw.action);
+  if (a && a.mode === 'step') { a.limit = clamp(a.limit, 0, M.light.step); a.travel = clamp(a.travel, 0, a.limit); a.time = clamp(a.time, .05, Math.max(M.light.travel, M.light.greatTravel));
+    a.cut = Math.floor(clamp(a.cut, 0, stepCuts(a))); a.stuck = a.stuck === true; a.warded = a.warded === true; a.startX = finite(a.startX, a.x); a.startY = finite(a.startY, a.y); k.action = a; }
   if (a && ['dash', 'spin', 'flourish'].includes(a.mode)) { a.limit = clamp(a.limit, 0, M.great.dash); a.travel = clamp(a.travel, 0, a.limit); a.speed = clamp(a.speed, .1, M.great.speed); a.dashShare = clamp(a.dashShare, 0, 5); a.tick = clamp(a.tick, 0, M.great.spinTick); k.action = a; }
   const h = raw.hold, ha = validAction(h?.a);
   if (plain(h) && ha) k.hold = { ...h, a: ha, action: 'attack', elapsed: clamp(h.elapsed, 0, 3600), stance: h.stance === true, drain: h.drain === true, tick: clamp(h.tick, 0, M.great.mediumTick), drag: plain(h.drag) ? { ...h.drag, ...unit(h.drag) } : null, released: true };

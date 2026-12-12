@@ -8,9 +8,9 @@
 // thick rope; slung diagonally across her back, the big lobe low on her right hip, the neck, cap and spout rising above her LEFT
 // shoulder so the spout pokes up past the left of her head; a rope sling across her chest from the left shoulder to the right hip.
 // Her right shoulder is kept clear (a weapon resting there never meets it). The water pours from the spout.
-import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1252-f6f61aefba58"; // GOURD_STORM: Storm Hands' crackle on the Close View fists
-import { soaked, shocked, electrified } from "./cloudfront.js?v=r1252-f6f61aefba58"; // Soaked foes in Close View (drops and a puddle; the crackle when Shocked or Electrified)
-import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1252-f6f61aefba58"; // Close View: the gourd slung on her back (GOURD_MODELS)
+import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1259-0ebd96c6974d"; // GOURD_STORM: Storm Hands' crackle on the Close View fists
+import { soaked, shocked, electrified } from "./cloudfront.js?v=r1259-0ebd96c6974d"; // Soaked foes in Close View (drops and a puddle; the crackle when Shocked or Electrified)
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1259-0ebd96c6974d"; // Close View: the gourd slung on her back (GOURD_MODELS)
 
 export const GOURD_LOOK = Object.freeze({
   // The slung gourd in sprite units (a tile = 1; from her body centre, x + .5, y + .45 tiles). `u` runs to HER left, `v` down.
@@ -66,7 +66,7 @@ export const GOURD_LOOK = Object.freeze({
   // x forward (her back is -x), z up, her LEFT -Y. Slung diagonally: the spout above her left shoulder, her right shoulder clear.
   // `script`: the writing painted on the lobes' backs (the real strokes as ribbons on the lathe's facets, `lift` x the lobe's
   // radius off it), each group's column centred at `t` on the axis, its char `size`, `stroke` and the frame's `pad` and `line`
-  // (of a char). Six models, each within one 256-triangle actor slot; 1112 in all (budget 1200), reserved in close-view.js?v=r1252-f6f61aefba58's
+  // (of a char). Six models, each within one 256-triangle actor slot; 1112 in all (budget 1200), reserved in close-view.js?v=r1259-0ebd96c6974d's
   // model buffer (written outside the actor cap, as the Sentinel Rig's harness; the two are never worn together).
   close: Object.freeze({
     // One lathe along one axis (Tim, after r1202: round, organic lobes on a shared axis, the sash seated in the waist): `origin` the
@@ -720,7 +720,7 @@ function writeTrail(out, offset, end, S) {
       for (let q = 0; q < 12; q += 2) { offset = trailVert(out, offset, j + TRAIL_QUAD[q], a + TRAIL_QUAD[q + 1], Z, t, wave); out[offset++] = r; out[offset++] = g; out[offset++] = b; out[offset++] = A; } } }
   return offset;
 }
-// Writes one slot's model at `offset` in close-view.js?v=r1252-f6f61aefba58's model vertices (MODEL_FLOATS each: position, normal, colour, alpha):
+// Writes one slot's model at `offset` in close-view.js?v=r1259-0ebd96c6974d's model vertices (MODEL_FLOATS each: position, normal, colour, alpha):
 // scaled (sx, sy, sz; a negative sy mirrors it), rolled (about its x), pitched (about its y: + tips its +x down), turned by yaw, at
 // (x, y, z); its vertices above the floor bob by `wave` x their height at phase t. Never past `end` (then the offset comes back
 // unchanged). Kind "waterTrail" writes Slipstream's ribbon along her footprints instead.
@@ -921,6 +921,80 @@ export function gourdBodyAction(game, now, record, out) {
   out.churn = K.vortex.on ? sm(K.vortex.age / B.churn) : 0;
   out.p = Math.max(out.ward, out.gather, out.churn);
   return out.p > 0;
+}
+// ---------------------------------------------------------------- her body in Standard View
+// The weight pass (Tim, 2026-12-11: "a triple-A pass like the Verge Cleaver's"). Each blow of the gourd's (the attack record's
+// move, or the clap on its own clock) is a gesture on her sprite (renderer.ts, around the body it draws): the cock (her body
+// leaning `back` away from the aim, her weight shifting `shift` tiles back, the striking hand drawn in by `cock` and raised by
+// `lift`, the sprite stretching a little), the drive accelerating (ease-in) to past the strike by `over` of its lean, step and
+// reach, a visual hit-stop of `beat.stop` of the move held at that overshoot (the sprite giving `squash`), the settle back to the
+// strike, and home by `beat.guardAt`. At the strike: `lean` rad toward the aim, a step-in of `step` tiles toward it (drawn only:
+// no root motion, as Close View's planted step), the hand `reach` tiles out and `drop` below the shoulder. `contact` and the beats
+// as close-view-hero.ts GOURD_BEND_POSE's. `held`: the Tide Fist's blows start cocked (the hold gathered it over her shoulder).
+// Both hands for `both` (`spread` tiles apart at the cock, meeting at the strike for the clap). Reduced motion: no cock,
+// overshoot, stop or give, and `reduced` of the body. Pure (gourdStdGesture); drawn without allocation.
+export const GOURD_STD_POSE = Object.freeze({
+  beat: Object.freeze({ anticAt: .55, stop: .12, settle: .45, guardAt: .78, holdTo: .82 }),
+  rest: .12, reduced: .5,
+  moves: Object.freeze({
+    tap: Object.freeze({ contact: .3, lean: .12, back: .07, step: .07, shift: .03, reach: .36, cock: .07, lift: .02, drop: 0, over: .2, squash: .05, stretch: .02, both: false, spread: 0, held: false }),
+    slam: Object.freeze({ contact: .3, lean: .16, back: .1, step: .09, shift: .04, reach: .38, cock: .04, lift: .34, drop: .12, over: .22, squash: .09, stretch: .04, both: false, spread: 0, held: true }),
+    punch: Object.freeze({ contact: .3, lean: .18, back: .1, step: .11, shift: .04, reach: .44, cock: .09, lift: .06, drop: 0, over: .2, squash: .05, stretch: .03, both: false, spread: 0, held: true }),
+    crash: Object.freeze({ contact: .34, lean: .14, back: .06, step: .06, shift: .03, reach: .34, cock: .03, lift: .3, drop: .14, over: .16, squash: .1, stretch: .04, both: true, spread: .07, held: false }),
+    clap: Object.freeze({ contact: .45, lean: .07, back: .04, step: .05, shift: .02, reach: .3, cock: 0, lift: .03, drop: 0, over: .1, squash: .04, stretch: .02, both: true, spread: .26, held: false }),
+  }),
+  arm: Object.freeze({ sleeve: "#3b2e23", hand: "#e0b48c", width: .07, fist: .055, shoulderY: .38, shoulderX: .13, sideX: .04, elbow: .035 }),
+});
+const smooth = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
+const mixTo = (a, b, k) => a + (b - a) * k;
+// The gesture at progress p of the move (0..1): fills and returns `out` { lean (rad, toward the aim), step (tiles toward it), reach
+// and lift (the hand, tiles), spread (tiles), squash (+ the sprite gives, - it stretches), stop (1 through the hit-stop), weight
+// (the arm's blend) }.
+export function gourdStdGesture(move, p, still, out) {
+  const P = GOURD_STD_POSE, B = P.beat, M = P.moves[move] || P.moves.tap, c = M.contact, ca = c * B.anticAt, stop = still ? 0 : B.stop;
+  const ce = Math.min(B.guardAt - .05, c + stop), f1 = ce + (B.guardAt - ce) * B.settle, ov = still ? 0 : M.over, body = still ? P.reduced : 1, q = Math.max(0, Math.min(1, Number(p) || 0));
+  const cL = still ? 0 : -M.back, cS = still ? 0 : -M.shift, cR = P.rest - (still ? 0 : M.cock), cQ = still ? 0 : -M.stretch; // the cock
+  const oL = M.lean * (1 + ov), oS = M.step * (1 + ov), oR = M.reach * (1 + ov); // the overshoot
+  let lean = 0, step = 0, reach = P.rest, lift = 0, spread = M.spread, sq = 0, st = 0;
+  if (q < ca) { const k = smooth(q / ca), h = M.held ? 1 : k; lean = cL * h; step = cS * h; reach = mixTo(P.rest, cR, h); lift = M.lift * h; sq = cQ * k; }
+  else if (q < c) { const u = (q - ca) / Math.max(1e-6, c - ca), e = u * u; lean = mixTo(cL, oL, e); step = mixTo(cS, oS, e); reach = mixTo(cR, oR, e); lift = mixTo(M.lift, -M.drop, e); spread = M.spread * (1 - e); sq = cQ * (1 - e); }
+  else if (q < ce) { lean = oL; step = oS; reach = oR; lift = -M.drop; spread = 0; sq = still ? 0 : M.squash; st = 1; } // the hit-stop
+  else if (q < f1) { const k = smooth((q - ce) / Math.max(1e-6, f1 - ce)); lean = mixTo(oL, M.lean, k); step = mixTo(oS, M.step, k); reach = mixTo(oR, M.reach, k); lift = -M.drop; spread = 0; sq = still ? 0 : M.squash * (1 - k); }
+  else if (q < B.guardAt) { const k = smooth((q - f1) / Math.max(1e-6, B.guardAt - f1)); lean = M.lean * (1 - k); step = M.step * (1 - k); reach = mixTo(M.reach, P.rest, k); lift = -M.drop * (1 - k); spread = M.spread * k; }
+  out.lean = lean * body; out.step = step * body; out.reach = reach; out.lift = lift; out.spread = spread; out.squash = sq * body; out.stop = st;
+  out.weight = Math.min(M.held ? 1 : smooth(q / Math.max(1e-6, ca * .5)), 1 - smooth((q - B.holdTo) / (1 - B.holdTo)));
+  return out;
+}
+const STD_G = { move: "", lead: 1, ax: 1, ay: 0, lean: 0, step: 0, reach: 0, lift: 0, spread: 0, squash: 0, stop: 0, weight: 0, tilt: 0, dx: 0, dy: 0 }, STD_BODY = { move: "", p: 0, lead: 1, ward: 0, gather: 0, churn: 0, spin: 0 };
+// Her gesture now (renderer.ts): the gourd's blow under way (its attack record, or the clap), or null. `tilt` (rad), `dx`/`dy`
+// (px) and `squash` are the body's, applied about her feet; the rest is the arm's (drawGourdArmsStd). No allocation.
+export function gourdStdBody(game, now, still, s) {
+  const p = game?.player, v = p?.attackVisual, until = Math.max(Number(p?.attackUntil) || 0, Number(p?.actionVisualUntil) || 0); let move = "", k = 0, lead = 1, ax = NaN, ay = NaN;
+  if (!p || !game.gourd) return null;
+  if (v?.weaponKind === "benders-gourd" && now < until) { move = typeof v.gourdMove === "string" && GOURD_STD_POSE.moves[v.gourdMove] ? v.gourdMove : "tap"; lead = v.gourdLead < 0 ? -1 : 1; k = 1 - (until - now) / (Number(v.durationMs) || 240); ax = Number(v.aim?.x); ay = Number(v.aim?.y); }
+  else if (gourdBodyAction(game, now, null, STD_BODY) && STD_BODY.move === "clap") { move = "clap"; k = STD_BODY.p; ax = Number(game.gourd.clap.ax); ay = Number(game.gourd.clap.ay); }
+  if (!move) return null;
+  if (!(Math.hypot(ax, ay) > 1e-6)) { ax = Number(game.save?.lastAim?.x) || 1; ay = Number(game.save?.lastAim?.y) || 0; }
+  const m = Math.hypot(ax, ay) || 1, G = gourdStdGesture(move, k, still, STD_G); G.move = move; G.lead = lead; G.ax = ax / m; G.ay = ay / m;
+  G.tilt = G.lean * G.ax; G.dx = G.step * G.ax * s; G.dy = G.step * G.ay * s * .6; return G;
+}
+// The arm(s) of the gesture over her sprite (`cx` her centre, `top` her sprite's top, px): from the shoulder toward the aim, the
+// elbow bent a little, a fist with a water sheen; the striking hand (`lead` > 0 her right) or both. Inside the body's transform.
+export function drawGourdArmsStd(ctx, cx, top, s, facing, G) {
+  if (!G || !(G.weight > 0)) return;
+  const A = GOURD_STD_POSE.arm, side = facing === "right" ? 1 : facing === "left" ? -1 : 0, sy = top + A.shoulderY * s, nx = -G.ay, ny = G.ax;
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.globalAlpha = G.weight;
+  const both = (GOURD_STD_POSE.moves[G.move] || GOURD_STD_POSE.moves.tap).both;
+  for (let h = -1; h <= 1; h += 2) {
+    if (!both && h !== G.lead) continue;
+    const her = facing === "up" ? h : -h, sx = cx + (side ? side * A.sideX * s : her * A.shoulderX * s), off = both ? h * G.spread * .5 * s : 0; // her right is the screen's left when she faces us
+    const hx = sx + G.ax * G.reach * s + nx * off, hy = sy + G.ay * G.reach * s * .7 + ny * off - G.lift * s;
+    const ex = (sx + hx) / 2 + nx * h * A.elbow * s, ey = (sy + hy) / 2 + A.elbow * s;
+    ctx.strokeStyle = A.sleeve; ctx.lineWidth = Math.max(2, s * A.width); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+    ctx.fillStyle = A.hand; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2, s * A.fist), 0, 7); ctx.fill();
+    ctx.strokeStyle = C.water; ctx.lineWidth = Math.max(1, s * .022); ctx.globalAlpha = G.weight * (.45 + .45 * G.stop); ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, s * A.fist * (1.35 + .35 * G.stop)), 0, 7); ctx.stroke(); ctx.globalAlpha = G.weight; // the water round the fist (brighter in the hit-stop)
+  }
+  ctx.restore();
 }
 // ---------------------------------------------------------------- the shrine in the world
 export function drawGourdShrine(ctx, o, s, now = 0) {
