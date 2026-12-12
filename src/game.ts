@@ -10753,7 +10753,9 @@ export class Game {
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
   moonbeamStun(e, seconds) { if (this.moonbeamEligible(e)) e.hitStun = Math.max(e.hitStun || 0, seconds * (staggerClass(e) ? MOONBEAM.counter.resistantStunShare : 1)); }
-  moonbeamEchoPlan() { return echoPlan(this.glyphLoadout("melee")); }
+  // moonbeam.ts reads an Echo copy's delay in seconds (clamped to 5); glyphs.ts echoPlan gives melee delays in milliseconds (250, 500),
+  // which made every Echo copy of a Moon Phase swing, wave or cut fire five seconds late, as if presses were banked (live r1260).
+  moonbeamEchoPlan() { const plan = echoPlan(this.glyphLoadout("melee")); return plan && { ...plan, delay: (Number(plan.delay) || 0) / 1000, copies: plan.copies.map((c) => ({ ...c, delay: (Number(c.delay) || 0) / 1000 })) }; }
   moonbeamClone(now) { return this.quandrixClone(now); }
   moonbeamBlow(e, amount, now, context = {}) {
     if (!this.moonbeamEligible(e) || !(amount > 0)) return 0;
