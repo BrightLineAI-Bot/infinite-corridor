@@ -65,7 +65,7 @@ voice (6). Activation (7) can land with any of them once Tim picks the button.
   templated lines tagged "answered from memory, no cost". No key, no network, no cost.
 - **The star charts.** When memory cannot answer, the spider offers "Consult the star charts" (the model, on the key). While it
   works: "Reading the movements…"; the reply is tagged "from the star charts" with its cost. With no key, offline or no
-  connection the spider says exactly "The stars are dark to me." with a small plain hint under it.
+  connection the spider says exactly "My vision is occluded." with a small plain hint under it.
 - **Tools** (`HUNTER_TOOLS`): `lookup_rules(name, against?)`, `my_build()`, `my_progress()`, `known_lore(topic?)`. Read only;
   facts such as "counts as a lingering field" are computed with the game's own `inOwnField`/`spellRunning` (`spellPresence`).
   Cripple Vortex does not feed Wellspring Ground (its aura moves with you and its pulses are excluded); the constellation's

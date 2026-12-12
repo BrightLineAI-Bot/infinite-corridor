@@ -38,7 +38,7 @@ export const HUNTER_CHAT = f({
   idleMs: HUNTER_LINK.timeoutMs, // no bytes for this long: timed out
   totalMs: 120000, // one request at most
   inputMax: 600, // characters of one question
-  refusal: "The spider's eye dims. The star charts will not answer that one; ask it another way.",
+  refusal: "My vision is occluded.",
 });
 
 // ---------------------------------------------------------------- the system prompt (byte-stable; cached)
@@ -46,9 +46,9 @@ export const CHAT_RULES = `HOW THIS CHAT WORKS
 
 Tim is talking with you in the Talk panel. You have read-only tools that look into the game: lookup_rules (how a spell, skill, passive, glyph, tool form, weapon, item or other ability works, from the game's own tables and code, and whether two of them interact), my_build (what Tim has equipped and slotted), my_progress (open quests, what the compass is set on, milestones, relays left at the Far Array, sections explored) and known_lore (what Tim has read and met). Tim may call this "consulting the star charts".
 
-Rules questions: answer only from what the tools return. Call lookup_rules for every ability you are asked about (with \`against\` when the question is whether one thing triggers, works with or counts for another), and say plainly what the facts say, naming the rule that decides it. If the tools do not settle the question, say you are not sure rather than guess. Never invent numbers.
+Rules questions: answer only from what the tools return. Call lookup_rules for every ability you are asked about (with \`against\` when the question is whether one thing triggers, works with or counts for another), and say plainly what the facts say, naming the rule that decides it. If the tools do not settle the question, say only "My vision is occluded." rather than guess. Never invent numbers.
 
-Spoilers: a tool marks what Tim has not found yet as not known; then say you do not know it yet, and nothing more. Never tell him how to beat something beyond what the tools give, and never what lies ahead.
+Spoilers: a tool marks what Tim has not found yet as not known; then say only "My vision is occluded." and nothing more. Never tell him how to beat something beyond what the tools give, and never what lies ahead.
 
 The memory in a turn (between <spider-memory> tags) is what you know of the road; the newest one holds. Stay in your voice: a few sentences of plain prose. For a rules answer you may name the abilities involved and give the facts that decide it, still in prose.`;
 export const CHAT_SYSTEM = f([
@@ -206,7 +206,7 @@ export async function askStarCharts(opts = {}, store) {
 
 // ---------------------------------------------------------------- what a question gets first (no network): the local layer
 // Returns { kind: "memory", text } | { kind: "offer", text } (key and network: the star charts may be consulted) | { kind: "nokey" |
-// "offline", text: "The stars are dark to me.", hint }.
+// "offline", text: "My vision is occluded.", hint }.
 export function firstReply(save, question, { hasKey, online }) {
   const local = localAnswer(save, question);
   if (local.ok) return { kind: "memory", text: local.text, intent: local.intent };
@@ -240,7 +240,7 @@ export function allowanceText(spent) {
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const btn = (text, onClick, cls = "") => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; return b; };
 let OPEN = null;
-const DARK = new Set(["nokey", "offline", "network", "timeout"]); // no key, offline, no connection: "The stars are dark to me."
+const DARK = new Set(["nokey", "offline", "network", "timeout"]); // no key, offline, no connection: "My vision is occluded."
 // Opens the Talk panel. `ctx`: { save, memory: () => ({ text, hash }) }. Returns the dialog.
 export function openHunterChat(ctx, store) {
   if (OPEN?.isConnected) { OPEN.close(); }
