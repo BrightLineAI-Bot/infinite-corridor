@@ -159,8 +159,8 @@ test("failures reuse phase 2's messages; an abort and a 401 roll back; no key or
   const ab = await p; assert.equal(ab.kind, "aborted"); assert.deepEqual(convo.history, []);
   const to = await C.askStarCharts({ key: KEY, question: "q", save: richSave(), fetchImpl: hang, idleMs: 30 }); assert.equal(to.kind, "timeout"); assert.equal(to.message, L.timeoutFail(30).message);
   let n = 0; const count = async () => { n++; throw new Error("no"); };
-  const nk = await C.askStarCharts({ key: "", question: "q", save: richSave(), fetchImpl: count }); assert.equal(nk.kind, "nokey"); assert.equal(nk.message, "The stars are dark to me.");
-  const off = await C.askStarCharts({ key: KEY, question: "q", save: richSave(), fetchImpl: count, online: false }); assert.equal(off.kind, "offline"); assert.equal(off.message, "The stars are dark to me.");
+  const nk = await C.askStarCharts({ key: "", question: "q", save: richSave(), fetchImpl: count }); assert.equal(nk.kind, "nokey"); assert.equal(nk.message, "My vision is occluded.");
+  const off = await C.askStarCharts({ key: KEY, question: "q", save: richSave(), fetchImpl: count, online: false }); assert.equal(off.kind, "offline"); assert.equal(off.message, "My vision is occluded.");
   assert.equal(n, 0);
 });
 
@@ -221,10 +221,10 @@ test("the local layer answers common questions with no fetch, no key and offline
     // unmatched: the offer with a key online; the dark line without a key or offline
     const odd = "why does the sky hum at night?";
     assert.deepEqual(C.firstReply(save, odd, { hasKey: true, online: true }), { kind: "offer", text: "I don't know that one from memory. Shall I consult the star charts?", intent: "none" });
-    const nk = C.firstReply(save, odd, { hasKey: false, online: true }); assert.equal(nk.kind, "nokey"); assert.equal(nk.text, "The stars are dark to me."); assert.match(nk.hint, /Options → Companion/);
-    const off = C.firstReply(save, odd, { hasKey: true, online: false }); assert.equal(off.kind, "offline"); assert.equal(off.text, "The stars are dark to me.");
+    const nk = C.firstReply(save, odd, { hasKey: false, online: true }); assert.equal(nk.kind, "nokey"); assert.equal(nk.text, "My vision is occluded."); assert.match(nk.hint, /Options → Companion/);
+    const off = C.firstReply(save, odd, { hasKey: true, online: false }); assert.equal(off.kind, "offline"); assert.equal(off.text, "My vision is occluded.");
     // a question about something not yet found answers without spoiling it
-    assert.match(C.firstReply(freshSave(), "what does Cripple Vortex do?", { hasKey: false }).text, /have not come across that/);
+    assert.match(C.firstReply(freshSave(), "what does Cripple Vortex do?", { hasKey: false }).text, /My vision is occluded/);
     assert.match(C.firstReply(freshSave(), "how many relays are left", { hasKey: false }).text, /not reached the Far Array/);
   } finally { globalThis.fetch = realFetch; }
   assert.equal(n, 0, "no fetch");

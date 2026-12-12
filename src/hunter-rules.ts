@@ -235,7 +235,7 @@ const sortedKeys = (o) => (plain(o) ? Object.keys(o).sort() : []);
 const KNOWN = new Set(["owned", "open"]);
 function entryOf(save, row) {
   const state = progressionState(save, row);
-  if (!KNOWN.has(state)) return { name: row.name, known: false, note: "Not found yet: Tim has not come across it. Say you do not know it yet; never say what it does." };
+  if (!KNOWN.has(state)) return { name: row.name, known: false, note: "Not found yet: Tim has not come across it. Answer only: My vision is occluded. Never say what it does." };
   const page = howToPage(save, row.id), out = { name: row.name, kind: page?.group || row.group, known: true, yours: state === "owned" };
   for (const [title, text] of page?.sections || []) out[title === "What it does" ? "text" : title === "Controls" ? "controls" : "obtained"] = text;
   const facts = rowFacts(row); if (facts) out.facts = facts;
@@ -333,12 +333,12 @@ const Q = f({
   quests: /\b(?:open\s+quests?|my\s+quests?|quests?\s+(?:open|left)|what\s+quests?|which\s+quests?|any\s+quests?)\b|^quests?\??$/i,
 });
 // The spider's own lines for the local layer and the star charts (the model path, hunter-chat.ts): Tim, 2026-12-12. With no key,
-// offline or no connection the spider says exactly `dark`; the panel may add a small plain hint under it (`hints`).
+// offline or no connection, and of anything it may not tell or has nothing on, the spider says exactly "My vision is occluded."; the panel may add a small plain hint under it (`hints`).
 const VOICE = f({
-  unknown: (n) => `${n}? I have not come across that with you yet, so I cannot say.`,
+  unknown: () => "My vision is occluded.", // Tim, 2026-12-12: what the spider may not tell, or has nothing on
   notFromMemory: "I don't know that one from memory.",
   offer: "Shall I consult the star charts?",
-  dark: "The stars are dark to me.",
+  dark: "My vision is occluded.", // Tim, 2026-12-12 (was "The stars are dark to me.")
   hints: f({ nokey: "Add a key in Options → Companion.", offline: "No connection." }),
   reading: "Reading the movements…",
 });
