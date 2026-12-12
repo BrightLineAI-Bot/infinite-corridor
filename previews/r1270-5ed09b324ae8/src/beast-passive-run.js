@@ -1,0 +1,284 @@
+// The lesser beasts' passives, carried out (Tim, 2026-12-12; their numbers and rules: beast-passives.ts). Electroshock's discharge
+// patches, Mire Walk's dive and Auger Leap's second jump, their grant on a first kill, their drawing in Standard View and their
+// exact-resume record. Each function takes the Game first; nothing here imports game.ts (the few terrain helpers it needs are
+// handed over once by game.ts through MIRE_GROUND, as region-leads.ts takes its hooks).
+//
+// Bounded for the phone: the runtime (game.beastPass) is allocated once a Game: the patch pool (ELECTROSHOCK.max), the wake pool
+// (MIRE_WALK.wakes) and one reach buffer for the dive's flood (a Uint8Array and an Int32Array, grown only to the largest map seen).
+// Nothing is allocated per frame. Every clock runs on the update's dt, so a pause shifts nothing and nothing needs GAME_CLOCKS.
+import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1270-5ed09b324ae8";
+import { hasEcho, ECHOES } from "./echoes.js?v=r1270-5ed09b324ae8";
+import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1270-5ed09b324ae8";
+import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1270-5ed09b324ae8";
+import { slotted, SLOTS } from "./spell-slots.js?v=r1270-5ed09b324ae8";
+import { canStep } from "./landscape.js?v=r1270-5ed09b324ae8";
+import { mapWidth } from "./tool-kit.js?v=r1270-5ed09b324ae8";
+import { unharmablePerson } from "./townsfolk.js?v=r1270-5ed09b324ae8";
+
+// game.ts fills these at load (footprintOpen, footprintHazard, propBlocked, elevationAt): the Wayfarer's own footing rules.
+export const MIRE_GROUND = { open: null, hazard: null, prop: null, elev: null };
+export const PASSIVE_BANNER = "PASSIVE LEARNED";
+const WALKER = Object.freeze({ isPlayer: true });
+const SPELL = Object.freeze({ damage: ELECTROSHOCK.damage });
+const LAST_HIT = new WeakMap(); // foe -> the run clock of its last Electroshock blow (nothing kept for a foe that is gone)
+
+// ---------------------------------------------------------------- the runtime
+const freshPatch = () => ({ on: false, x: 0, y: 0, life: 0, pulse: 0, seed: 0 });
+const freshWake = () => ({ on: false, x: 0, y: 0, a: 0, t: 0 });
+export function beastRun(game) {
+  return (game.beastPass ||= { clock: 0, lastTrail: -1e9, trail: { on: false, n: 0, lx: 0, ly: 0 }, seq: 0, airJumped: false,
+    patches: Array.from({ length: ELECTROSHOCK.max }, freshPatch), wakes: Array.from({ length: MIRE_WALK.wakes }, freshWake), wakeT: 0, dive: null });
+}
+export const passiveOn = (save, kind) => !!BEAST_PASSIVES[kind] && hasEcho(save, kind);
+const centreX = (p) => p.x + .5, centreY = (p) => p.y + .6;
+
+// ---------------------------------------------------------------- granting (game.ts defeatEnemy)
+// The first kill of a Land Crab, Loamwake or Augerjaw (never an eaten one: that path pays nothing) teaches its passive: its Echo,
+// owned for good. Returns the notice { id, name, title, detail, text } or null (not one of them, or already held).
+export function grantBeastPassive(save, e) {
+  const id = e?.kind, P = BEAST_PASSIVES[id];
+  if (!P || !save?.echoes?.owned || save.echoes.owned[id] || e.noRewards || e.summonedBy) return null;
+  save.echoes.owned[id] = true;
+  const detail = `${P.name} · ${P.creature.replace(/^The /, "the ")}'s passive. Set it in Pack → Echoes (${P.cost} notch${P.cost === 1 ? "" : "es"}).`;
+  return { id, name: P.name, title: PASSIVE_BANNER, detail, text: `${P.creature} fell, and taught you ${P.name}: ${ECHOES[id].text}` };
+}
+
+// ---------------------------------------------------------------- Electroshock
+// A dodge (game.ts, after echoEvent "dodge"): with the passive set and the last trail at least `dashGap` s old, a trail starts where
+// she stands; tickBeastPassives lays the rest along the dash.
+export function electroDodge(game) {
+  if (!passiveOn(game.save, "landCrab")) return false;
+  const R = beastRun(game), E = ELECTROSHOCK, p = game.player;
+  if (R.clock - R.lastTrail < E.dashGap) return false;
+  R.lastTrail = R.clock; R.trail.on = true; R.trail.n = 0; layPatch(R, centreX(p), centreY(p));
+  return true;
+}
+function layPatch(R, x, y) {
+  const T = R.trail, P = R.patches; let q = P[0];
+  for (const c of P) { if (!c.on) { q = c; break; } if (c.life < q.life) q = c; } // a free one, or the oldest
+  q.on = true; q.x = x; q.y = y; q.life = ELECTROSHOCK.life; q.pulse = ELECTROSHOCK.pulse * .5; q.seed = R.seq = (R.seq + 1) % 1e9;
+  T.n++; T.lx = x; T.ly = y; if (T.n >= ELECTROSHOCK.perDash) T.on = false;
+}
+const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && !e.friendly && !e.isPlayer && Number(e.hp) > 0 && !unharmablePerson(e) && (typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
+function tickPatches(game, R, dt, now) {
+  const E = ELECTROSHOCK, p = game.player, T = R.trail;
+  if (T.on) { // the trail follows the dash: a patch each `spacing` tiles, and one where it ends
+    const x = centreX(p), y = centreY(p), d = Math.hypot(x - T.lx, y - T.ly), dashing = now < (p.dodgeUntil || 0);
+    if (d >= E.spacing || (!dashing && d >= E.spacing * .5)) layPatch(R, x, y);
+    if (!dashing) T.on = false;
+  }
+  let world = null;
+  for (const q of R.patches) {
+    if (!q.on) continue; q.life -= dt; if (q.life <= 0) { q.on = false; continue; }
+    q.pulse -= dt; if (q.pulse > 0) continue; q.pulse += E.pulse;
+    let n = 0;
+    for (const e of game.enemies || []) {
+      if (n >= E.maxFoes) break;
+      if (!foeOk(game, e) || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > E.radius + Math.max(.28, Number(e.bodyRadius) || .38) - .2) continue;
+      const last = LAST_HIT.get(e); if (last !== undefined && R.clock - last < E.hitGap) continue;
+      LAST_HIT.set(e, R.clock); n++;
+      const wet = soaked(e, now), amt = Math.max(1, game.spellPower(SPELL, "magic") * E.share * (wet ? CLOUDFRONT.soaked.damage : 1));
+      world ||= game.glyphWorld(now); world.damage(e, amt);
+      if (wet) shockFoe(e, now); // the Cloudfront's Shocked (and Electrified), as a bolt on a Soaked foe leaves it
+    }
+  }
+}
+export const electroPatchesLive = (game) => { let n = 0; for (const q of game?.beastPass?.patches || []) if (q.on) n++; return n; };
+
+// ---------------------------------------------------------------- Mire Walk
+// Can she go under here? Not in the air, falling, gliding, riding, in a frame, swimming, aboard, held, clinging, on a roof or a
+// great tree, in the sky or under water, nor on ground she could not stand on.
+export function mireDiveRefusal(game, now) {
+  const p = game.player, m = game.map;
+  if (!m?.tiles || (game.area !== "overworld" && game.area !== "dungeon")) return "here";
+  if (!(p.hp > 0) || now < (game.jumpUntil || 0) || game.fall || game.glide || game.droneLift || game.wallCling || game.plunge || game.skyAir != null) return "air";
+  if (game.mountRide?.() || game.mechUp?.() || game.droneUp?.() || game.save.boat?.aboard || game.traversal) return "riding";
+  if (now < (p.heldUntil || 0) || now < (p.stunnedUntil || 0)) return "held";
+  if (m.underwater || m.skyland || m.skyCloud || m.canopy || game.standingDeck?.()) return "here";
+  const w = mapWidth(m, game.area), G = MIRE_GROUND;
+  if (!G.open || !G.open(m, w, p.x, p.y) || G.hazard(m, w, p.x, p.y)) return "ground";
+  return "";
+}
+// The Aegis cast (spell-cast.ts castBrawler): with Mire Walk set, she dives instead. True when she went under.
+export function mireWalkDive(game, now) {
+  if (!passiveOn(game.save, "mireCroc")) return false;
+  const why = mireDiveRefusal(game, now);
+  if (why) { game.message = `Mire Walk: ${why === "air" ? "no ground under you to sink into" : why === "riding" ? "not while riding" : why === "held" ? "you cannot break free to sink" : "this ground will not take you"}. The Aegis rises instead.`; return false; }
+  const R = beastRun(game), p = game.player, m = game.map, w = mapWidth(m, game.area);
+  const level = MIRE_GROUND.elev(m, w, p.x, p.y);
+  flood(m, w, p.x, p.y);
+  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, area: game.area, areaId: game.areaId?.() ?? "" };
+  R.wakeT = 0;
+  p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
+  game.targetId = null;
+  game.message = "Mire Walk: you sink under the ground.";
+  return true;
+}
+export const mireUnder = (game) => !!game?.beastPass?.dive;
+
+// The reach of a dive: every tile she could walk to from where she went down (4-neighbour steps through the Wayfarer's own footing
+// rules: open, no hazard, the ground's steps and ramps (landscape.ts canStep), a wall on a tile's side between). One buffer, reused.
+let REACH = new Uint8Array(0), QUEUE = new Int32Array(0), REACH_MAP = null;
+const NB = [1, 0, -1, 0, 0, 1, 0, -1];
+function flood(m, w, x, y) {
+  const h = Math.floor(m.tiles.length / w), size = w * h, G = MIRE_GROUND;
+  if (REACH.length < size) { REACH = new Uint8Array(size); QUEUE = new Int32Array(size); }
+  REACH.fill(0, 0, size); REACH_MAP = m;
+  const sx = Math.floor(x + .5), sy = Math.floor(y + .75); if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+  let head = 0, tail = 0; REACH[sy * w + sx] = 1; QUEUE[tail++] = sy * w + sx;
+  while (head < tail) {
+    const i = QUEUE[head++], ax = i % w, ay = (i / w) | 0;
+    for (let k = 0; k < 8; k += 2) {
+      const bx = ax + NB[k], by = ay + NB[k + 1]; if (bx < 0 || by < 0 || bx >= w || by >= h) continue;
+      const j = by * w + bx; if (REACH[j]) continue;
+      if (!G.open(m, w, bx, by) || G.hazard(m, w, bx, by) || !G.open(m, w, (ax + bx) / 2, (ay + by) / 2) || !canStep(WALKER, m, w, ax, ay, bx, by)) continue;
+      REACH[j] = 1; QUEUE[tail++] = j;
+    }
+  }
+}
+const reached = (m, w, tx, ty) => REACH_MAP === m && tx >= 0 && ty >= 0 && tx < w && REACH[ty * w + tx] === 1;
+// May she be under tile (tx, ty)? Floor she could have walked to, on her own level, or an ordinary wall (MIRE_WALK.pass) that is
+// no part of a building, structure or enclosure. Never past the map's edge (a ring of `edge` tiles kept), never water, lava or void.
+function underOk(game, m, w, h, tx, ty, level) {
+  if (tx < 1 || ty < 1 || tx >= w - 1 || ty >= h - 1) return false;
+  const t = m.tiles[ty * w + tx]; if (!t) return false;
+  if (t.blocked) return MIRE_WALK.pass.includes(t.kind) && !t.gateId && !t.structure && !t.buildingId && !t.encSides?.length && !t.perch; // a gate of any kind (arenas.ts gateTile) is never passed
+  return reached(m, w, tx, ty) && Math.abs(MIRE_GROUND.elev(m, w, tx, ty) - level) < 1e-6;
+}
+// One frame underground (game.ts update, in place of the walk): `x`, `y` the stick. Moves her, lays the wake, runs the clocks and
+// surfaces her when one runs out.
+function tickDive(game, R, dt, now, x, y) {
+  const D = R.dive, p = game.player, m = game.map, M = MIRE_WALK;
+  if (!m?.tiles || D.area !== game.area) { R.dive = null; return; }
+  const w = mapWidth(m, game.area), h = Math.floor(m.tiles.length / w), mag = Math.hypot(x, y);
+  p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
+  if (mag > .15 && D.moved < M.tiles) {
+    const k = Math.min(1, mag), step = Math.min(M.speed * dt * k, M.tiles - D.moved), dx = x / mag * step, dy = y / mag * step;
+    const bx = p.x, by = p.y;
+    if (underOk(game, m, w, h, Math.floor(p.x + dx + .5), Math.floor(p.y + .75), D.level)) p.x += dx;
+    if (underOk(game, m, w, h, Math.floor(p.x + .5), Math.floor(p.y + dy + .75), D.level)) p.y += dy;
+    const moved = Math.hypot(p.x - bx, p.y - by); D.moved += moved;
+    if (moved > 1e-4) { const v = p.lastMoveVector; if (v) { v.x = (p.x - bx) / moved; v.y = (p.y - by) / moved; } D.left -= dt; R.wakeT -= dt; if (R.wakeT <= 0) { R.wakeT = M.wakeEvery; layWake(R, p, Math.atan2(p.y - by, p.x - bx)); } }
+    else if (D.still > 0) D.still = Math.max(0, D.still - dt); else D.left -= dt;
+  } else if (D.still > 0) D.still = Math.max(0, D.still - dt); else D.left -= dt;
+  if (D.left <= 0 || D.moved >= M.tiles - 1e-6) surfaceMire(game, now);
+}
+function layWake(R, p, a) { let q = R.wakes[0]; for (const c of R.wakes) { if (!c.on) { q = c; break; } if (c.t > q.t) q = c; } q.on = true; q.x = p.x; q.y = p.y; q.a = a; q.t = 0; }
+// Where she would come up now, without moving her: { x, y }. Her spot itself when she could stand there, else the nearest reachable
+// tile on her level within MIRE_WALK.surface tiles, else where she went down.
+export function mireSurfaceSpot(game, out = { x: 0, y: 0 }) {
+  const D = game?.beastPass?.dive, p = game.player; if (!D) { out.x = p.x; out.y = p.y; return out; }
+  const m = game.map, w = mapWidth(m, game.area), G = MIRE_GROUND, stand = (x, y) => G.open(m, w, x, y) && !G.hazard(m, w, x, y) && !G.prop(m, w, x, y, -Infinity) && reached(m, w, Math.floor(x + .5), Math.floor(y + .75)) && Math.abs(G.elev(m, w, x, y) - D.level) < 1e-6;
+  if (stand(p.x, p.y)) { out.x = p.x; out.y = p.y; return out; }
+  const cx = Math.floor(p.x + .5), cy = Math.floor(p.y + .75); let best = Infinity, bx = D.ox, by = D.oy;
+  for (let r = 1; r <= MIRE_WALK.surface && best === Infinity; r++)
+    for (let ty = cy - r; ty <= cy + r; ty++) for (let tx = cx - r; tx <= cx + r; tx++) {
+      if (Math.max(Math.abs(tx - cx), Math.abs(ty - cy)) !== r || !stand(tx, ty)) continue;
+      const d = Math.hypot(tx - p.x, ty - p.y); if (d < best) { best = d; bx = tx; by = ty; } }
+  out.x = bx; out.y = by; return out;
+}
+const SPOT = { x: 0, y: 0 };
+// She comes up (the clock or the tiles ran out, the Aegis again, a pause, a new area, a save): on mireSurfaceSpot, briefly untouchable.
+export function surfaceMire(game, now = game.lastUpdateNow || 0, quiet = false) {
+  const R = game?.beastPass; if (!R?.dive) return false;
+  const p = game.player, D = R.dive; R.dive = null;
+  if (D.area === game.area && game.map?.tiles) { mireSurfaceSpotOf(game, D); p.x = SPOT.x; p.y = SPOT.y; }
+  p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + MIRE_WALK.guardMs);
+  if (!quiet) game.message = "Mire Walk: you burst up out of the ground.";
+  game.sync?.();
+  return true;
+}
+function mireSurfaceSpotOf(game, D) { const R = game.beastPass; R.dive = D; try { mireSurfaceSpot(game, SPOT); } finally { R.dive = null; } }
+// A press while underground (spell-skills.ts castSlot / castKey, spell-cast.ts castSpellEffect): the Aegis surfaces her; nothing
+// else is cast. Returns false (no cast answered: no cost, no gesture).
+export function mirePress(game, id, now = game.lastUpdateNow || 0) {
+  if (id === "aegis") surfaceMire(game, now); else game.message = "Mire Walk: nothing can be cast from under the ground. Press the Aegis to surface.";
+  return false;
+}
+
+// ---------------------------------------------------------------- Auger Leap
+const aerialSlotted = (save) => { for (const q of SLOTS) { const c = slotted(save, q); if (c?.kind === "skill" && c.id === "aerial-step") return true; } return false; };
+// Jump pressed in the air (game.ts, before "Already airborne."): with the passive set, Aerial Step slotted (not its secondary form),
+// one charge held and no second jump yet this airtime, she jumps again. True when she did.
+export function augerLeap(game, now) {
+  const save = game.save, R = beastRun(game), st = save.magicSkills;
+  if (!passiveOn(save, "ironCroc") || R.airJumped || !st || !aerialSlotted(save) || aerialStepBlocked(save)) return false;
+  if (game.wallCling || game.plunge || game.glide || game.droneLift || game.mechBoosting || game.mountRide?.() || game.mechUp?.() || game.droneUp?.() || game.fall || game.cursed?.("jump", now)) return false;
+  const charges = aerialChargesNow(save); if (charges < 1) { game.message = "Auger Leap: no Aerial Step charge left."; return false; }
+  st.aerialCharges = charges - 1; st.cooldowns ||= {}; if (!((st.cooldowns["aerial-step"] || 0) > 0)) st.cooldowns["aerial-step"] = game.skillCooldown("aerial-step"); // a charge already coming back keeps its clock, as a cast's
+  const lift0 = game.jumpLiftNow ? game.jumpLiftNow(now) : 0, dur = game.jumpDur || 520;
+  game.airJump = { start: now, lift0 }; game.jumpStart = now; game.jumpUntil = now + dur; R.airJumped = true;
+  sparkBurst(game, now);
+  game.message = "Auger Leap.";
+  return true;
+}
+// A jump from the ground (game.ts): a new airtime, so a second jump is open again.
+export function groundJump(game) { const R = beastRun(game); R.airJumped = false; game.airJump = null; }
+// The boots' spark-burst, in the Augerjaw's thruster colours (glyphVisuals arcs, a handful once a leap; reduced motion: one).
+function sparkBurst(game, now) {
+  const A = AUGER_LEAP, p = game.player, n = game.presentation?.reduceMotion || game.presentation?.safeMode ? A.still : A.sparks, fx = p.x + .5, fy = p.y + .85;
+  const list = (game.glyphVisuals ||= []);
+  for (let i = 0; i < n; i++) { const a = Math.PI * (.15 + .7 * (n === 1 ? .5 : i / (n - 1))); list.push({ kind: "arc", x: fx, y: fy, tx: fx + Math.cos(a) * A.reach * (i % 2 ? .7 : 1), ty: fy + Math.sin(a) * A.reach * .6, color: A.color, life: A.life, max: A.life }); }
+  void now;
+}
+
+// ---------------------------------------------------------------- the frame
+// game.ts update: every frame (the patches, the trail, the wake, the dive). `x`, `y` the stick; returns true while she is under the
+// ground (the walk then stands still: the dive moved her).
+export function tickBeastPassives(game, dt, now, x = 0, y = 0) {
+  const R = game.beastPass; if (!R || !(dt > 0)) return false;
+  R.clock += dt;
+  for (const q of R.wakes) if (q.on && (q.t += dt) >= MIRE_WALK.wakeLife) q.on = false;
+  tickPatches(game, R, dt, now);
+  if (!R.dive) return false;
+  tickDive(game, R, dt, now, x, y); return true; // under this frame (surfaced or not): the walk stands still
+}
+// A new area, a death or a pause: she surfaces (a pause where she went down is safe: mireSurfaceSpot) and the patches go with
+// the area they were laid in.
+export function beastPassivesLeave(game, quiet = true) { const R = game?.beastPass; if (!R) return; if (R.dive) surfaceMire(game, game.lastUpdateNow || 0, quiet); for (const q of R.patches) q.on = false; for (const q of R.wakes) q.on = false; R.trail.on = false; }
+
+// ---------------------------------------------------------------- exact resume (save.session.playerRuntime.beastPassives)
+// { v: 1, area, areaId, airJumped, patches: [{ x, y, life, pulse }] }. A dive is never saved: the save holds where she would surface
+// (game.ts exportSnapshot writes mireSurfaceSpot as her place), so a reload can never leave her inside a wall.
+export const BEAST_RUN_RECORD = 1;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+export function savedBeastPassives(game) {
+  const R = game?.beastPass; if (!R) return null;
+  const patches = []; for (const q of R.patches) if (q.on && q.life > 0) patches.push({ x: r3(q.x), y: r3(q.y), life: r3(q.life), pulse: r3(Math.max(0, q.pulse)) });
+  if (!patches.length && !R.airJumped) return null;
+  return { v: BEAST_RUN_RECORD, area: game.area, areaId: String(game.areaId?.() ?? ""), airJumped: R.airJumped === true, patches };
+}
+const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
+export function restoreBeastPassives(game, rec) {
+  const R = beastRun(game); R.dive = null; for (const q of R.patches) q.on = false;
+  if (!rec || typeof rec !== "object" || rec.v !== BEAST_RUN_RECORD || rec.area !== game.area || String(rec.areaId) !== String(game.areaId?.() ?? "")) return false;
+  R.airJumped = rec.airJumped === true && (game.jumpUntil || 0) > (game.lastUpdateNow || 0);
+  const list = Array.isArray(rec.patches) ? rec.patches : [];
+  for (let i = 0; i < list.length && i < R.patches.length; i++) { const s = list[i], q = R.patches[i]; if (!s || typeof s !== "object") continue; const x = Number(s.x), y = Number(s.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    q.on = true; q.x = x; q.y = y; q.life = num(s.life, 0, ELECTROSHOCK.life); q.pulse = num(s.pulse, 0, ELECTROSHOCK.pulse); if (!(q.life > 0)) q.on = false; }
+  return true;
+}
+
+// ---------------------------------------------------------------- Standard View (renderer.ts drawEchoPatches)
+// The discharge patches (a crackling ring and forks; steady under reduced motion) and the dive's wake: the Loamwake's own V
+// (croc-render.ts drawCrocGround's colours), with a low ridge of earth where she is.
+export function drawBeastPassives(ctx, g, s, now) {
+  const R = g?.beastPass; if (!R) return;
+  const V = ELECTROSHOCK_VIEW, still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), lw = Math.max(1, s * .03);
+  for (const q of R.patches) {
+    if (!q.on) continue; const k = Math.min(1, q.life / .6), x = q.x * s, y = q.y * s, r = ELECTROSHOCK.radius * s, flick = still ? .8 : .55 + .45 * Math.abs(Math.sin(now / 47 + q.seed));
+    ctx.fillStyle = `${V.glow}${(.3 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = k * flick; ctx.strokeStyle = V.ring; ctx.lineWidth = lw * 1.4; ctx.beginPath(); ctx.ellipse(x, y, r * .92, r * .55, 0, 0, 7); ctx.stroke();
+    if (!still) { ctx.strokeStyle = V.core; ctx.lineWidth = Math.max(1.2, s * .03); ctx.beginPath();
+      for (let b = 0; b < V.bolts; b++) { const a = q.seed * 1.7 + b * 2.1 + Math.floor(now / 90) * .9; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .45, y + Math.sin(a + .6) * r * .3); ctx.lineTo(x + Math.cos(a + .4) * r * .85, y + Math.sin(a) * r * .5); }
+      ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  for (const q of R.wakes) { if (!q.on) continue; const u = q.t / MIRE_WALK.wakeLife, ux = Math.cos(q.a), uy = Math.sin(q.a), px = -uy, py = ux, wide = .18 + u * .5, back0 = .2 + u * .8;
+    ctx.strokeStyle = `rgba(206,184,140,${(.8 * (1 - u)).toFixed(3)})`; ctx.lineWidth = Math.max(1.5, s * .035);
+    for (let v = -1; v <= 1; v += 2) { ctx.beginPath(); ctx.moveTo((q.x + .5) * s, (q.y + .72) * s); ctx.lineTo((q.x + .5 - ux * back0 + px * v * wide) * s, (q.y + .72 - uy * back0 + py * v * wide) * s); ctx.stroke(); } }
+  if (R.dive) { const p = g.player, x = (p.x + .5) * s, y = (p.y + .72) * s, bob = still ? 0 : Math.sin(now / 120) * s * .02; // the ridge: a low mound of turned earth over her
+    ctx.fillStyle = "rgba(70,52,32,.9)"; ctx.beginPath(); ctx.ellipse(x, y + bob, s * .36, s * .15, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(150,124,86,.95)"; ctx.beginPath(); ctx.ellipse(x, y - s * .04 + bob, s * .22, s * .08, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(206,184,140,.9)"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + (k - 1) * s * .15, y - s * .08 + bob - (k === 1 ? s * .03 : 0), s * .04, 0, 7); ctx.fill(); } } // its ridge: turned earth and clods
+}
