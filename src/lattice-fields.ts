@@ -17,6 +17,7 @@ import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30
 import { BROIL } from "./sentinel-rig.ts";
 import { GREATBOW } from "./greatbow.ts"; // the Greatbow's passive (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
+import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 
@@ -72,6 +73,10 @@ TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WE
 { const R = BENDERS_GOURD.riptide; TOOL_FORMS["riptide-counter"] = { name: "Riptide Counter", text: `With the Bender's Gourd: a perfect parry with its ward fills your charge at once (the Tide Fist is ready, or the vortex when it is off cooldown), and Riptide lasts ${R.counterMs / 1000} s longer (${(R.ms + R.counterMs) / 1000} s in all). Nothing with any other weapon. Grows with Focus, as the gourd does.` }; }
 // Predator's Eye (Tim, 2026-12-09; greatbow.ts GREATBOW.predator): the Greatbow's passive (it has no armed art).
 { const R = GREATBOW.predator; TOOL_FORMS["predators-eye"] = { name: "Predator's Eye", text: `With the ${GREATBOW.name}: damaging a foe within ${R.radius} tiles of a foe under Hunter's Mark marks it too (for ${R.seconds} s). Each mark spreads at most once every ${R.cooldown} s, and a spread mark spreads only ${R.generations} steps from the one your arrow laid.`, rules: R }; }
+// Pyromancer (Tim, 2026-12-12; pyromancer.ts PYROMANCER): the Verge Cleaver's fire passive (it has no armed art). A getter: the
+// numbers are read when the text is, so an import cycle never leaves them unset.
+TOOL_FORMS.pyromancer = { name: "Pyromancer", get text() { const P = PYROMANCER, W = P.swathe, E = P.eruption, C = P.clones;
+  return `With the Verge Cleaver: every swing leaves a swathe of burning ground along its arc for ${W.life} s; foes standing in it take ${Math.round(W.share * 100)}% of a hit every ${W.tick} s and are set burning. With ${P.slamPassive.name} worn too, a jump-attack slam that lands on or near burning ground (the Fissure's lava crack counts) erupts: every foe within ${E.radius} tiles takes ${E.share}x a hit (more the more fire lies there), the fire round the landing is consumed, and ${C.branching[0]} fire clones of you rise from it, leap at your foes and slam them for ${Math.round(C.share * 100)}% of a hit. Each foe the clones strike while it stands in fire raises ${C.branching[1]} more from where it stands, and the next wave ${C.branching[2]} from each: ${C.depth} waves at most, ${C.cap} clones at most, one wave every ${C.cooldown} s. Nothing with any other weapon. Scales with Might.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
