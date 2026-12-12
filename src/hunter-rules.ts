@@ -20,13 +20,15 @@ import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./prog
 import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.ts";
 import { FIELD, FIELD_PASSIVES } from "./lattice-fields.ts";
 import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its facts come from its table
+import { MAGE_MASTER, mageBands } from "./mage-master.ts"; // Mage Master (2026-12-12): its facts come from its table
+import { WEAPON_ARTS } from "./weapon-arts.ts"; // Transpose's seal radius (Mage Master's empowered mages)
 import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts";
 import { ORBIT } from "./orbit-volley.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.ts";
-import { GLYPHS } from "./glyphs.ts";
+import { GLYPHS, CHARGE_GLYPH } from "./glyphs.ts";
 import { QUESTS, QUEST_IDS, farthest } from "./quests.ts";
 import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.ts";
 import { robotHeld } from "./crater-gate.ts";
@@ -230,9 +232,39 @@ function pyromancerPair(other) {
   if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Pyromancer does nothing with the ${other.name}; it needs the ${P.weaponName}.` };
   return null;
 }
+// Mage Master (mage-master.ts MAGE_MASTER): what it needs, its ladder and its numbers, straight from the table.
+export function mageMasterFacts() {
+  const M = MAGE_MASTER, B = M.bands, E = M.empowered, q = Math.max(CHARGE_GLYPH.per, CHARGE_GLYPH.floor / M.breath.span), one = { ...mageBands(q) }, long = Math.round(Math.min(M.breath.longCap, 1 / q) * 100) / 100;
+  return {
+    weapon: `${M.weaponName} only: nothing with any other weapon`,
+    meter: { pips: M.meter.pips, fill: `one pip each ${M.meter.hitsPerPip} Salvage Blade swings that land (not Echo copies or the Shadow Clone's)`, saved: true },
+    charge: { arm: "three Attack presses arm it (one charge kept), as every weapon art; then hold Attack", secondsAfterGrace: { small: [0, B.small], medium: [B.small, B.full], full: [B.full, B.max] },
+      small: `a release before ${B.small} s: with Transpose held its seal is set as ever, else a burst of magic (${M.small.share}x the mage power within ${M.small.radius} tiles); either way +${Math.round(M.buff.spellDamage * 100)}% magic damage for ${M.buff.seconds} s (+${Math.round(M.buff.transpose * 100)}% with Transpose), and the mages strike ${Math.round(M.buff.mages * 100)}% harder while it lasts`,
+      medium: `from ${B.small} s every mage charges with you; a foe touching one takes ${Math.round(M.touch.share * 100)}% of the mage power every ${M.touch.tick} s. Released, each mage lobs a great orb that bursts into a ${M.wave.radius}-tile ring of energy all round, ${M.big.min}x to ${M.big.max}x the mage power by how long you held; with no mage out it is the small release`,
+      full: `from ${B.full} s (it releases itself at ${B.max} s): one pip summons a black mage where you stand; with none it fizzles and the charge is kept` },
+    mages: { cap: M.mages.cap, seconds: M.mages.life, extendable: false, replaces: "the oldest", casts: `a magic orb every ${M.mages.cadence} s at your locked target within ${M.mages.range} tiles, else the nearest foe`,
+      pylon: `standing within ${M.pylon.radius} tiles of one: +${Math.round(M.pylon.spellDamage * 100)}% magic damage and +${Math.round(M.pylon.damageTaken * 100)}% damage taken (not on top of Transpose's own seal buff)` },
+    withTranspose: { empowered: `a mage standing within the seal's ${WEAPON_ARTS.arts.transpose.radius}-tile radius (summoned in it, or the seal set over it)`, damage: `${E.damage}x`, encumbered: `its hits fill Encumbered (${E.encumber}x their damage)`, pull: `foes pulled ${E.pull} tiles toward the mage`,
+      seal: `+${M.seal.grow} tiles of radius for each empowered mage`, buff: `the seal's buff +${Math.round(M.seal.perMage * 100)}% for each, at most +${Math.round(M.seal.cap * 100)}%` },
+    withGatheredBreath: { bands: `each band comes sooner (one glyph: small to ${r2(one.small)} s, full at ${r2(one.full)} s)`, maxHold: `the full band stays open longer before it releases itself (one glyph: ${long}x, at most ${M.breath.longCap}x; ${r2(one.max)} s)` },
+    damage: "magic: grows with Focus and Spell Damage (Transpose's seal included)",
+  };
+}
+const r2 = (v) => Math.round(v * 100) / 100;
+const MAGE_PAIRS = f({ "field:transpose": "transpose", "glyph:gathered-breath": "breath", "gear:salvage-blade": "weapon", "awakened:spell-runes": "runes" });
+function mageMasterPair(other) {
+  const M = MAGE_MASTER, why = MAGE_PAIRS[other.id];
+  if (why === "transpose") return { verdict: "yes", text: `Yes: with both held the small charge sets Transpose's seal and a stronger buff (+${Math.round(M.buff.transpose * 100)}%), and every mage standing in the seal is empowered: ${M.empowered.damage}x damage, Encumbered and a pull, the seal grows and its buff rises +${Math.round(M.seal.perMage * 100)}% a mage (at most +${Math.round(M.seal.cap * 100)}%).` };
+  if (why === "breath") return { verdict: "yes", text: "Yes: Gathered Breath brings Mage Master's charge bands sooner and holds the full band open longer before it releases itself." };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Mage Master works only with the ${M.weaponName}; its swings fill the Mage meter and its charge commands the mages.` };
+  if (why === "runes") return { verdict: "unrelated", text: "Spell runes are unchanged by Mage Master; the mages' orbs are not spells and do not detonate runes." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Mage Master does nothing with the ${other.name}; it needs the ${M.weaponName}.` };
+  return null;
+}
 export function rowFacts(row) {
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
   if (row.id === PYROMANCER.field) return pyromancerFacts();
+  if (row.id === MAGE_MASTER.field) return mageMasterFacts();
   if (kind === "spell") return spellFacts(a);
   if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key);
   if (kind === "node" || kind === "alt") return nodeFacts(row);
@@ -241,6 +273,7 @@ export function rowFacts(row) {
 // The verdict for a pair, from the structured facts: { verdict: "yes" | "no" | "unrelated" | "unknown", text }.
 export function pairVerdict(a, b) {
   { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
+  { const mm = [a, b].find((r) => r.id === MAGE_MASTER.field), other = mm === a ? b : a; if (mm && other !== mm) { const v = mageMasterPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
   const id = spell.own[1], P = spellPresence()[id], S = spell.name, [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");
