@@ -2,7 +2,7 @@
 
 Tim, 2026-12-11 (plan approved in chat): the brass clockwork spider is his buddy on the road through the Corridor, the way a dog is
 on a long journey. In time he can talk with it through the Claude API, on his own key, on his own device. Each phase is a small
-release; phase 1 is offline only.
+release; phase 1 is offline only. Phase 2 (built) adds the key and one connection test.
 
 Lore note (Tim, 2026-12-11): the Wayfarer knew the Corridor existed but could not bring the tools needed. Ember Refuge is the
 landing place, where you get your legs, perhaps built from the Wayfarer's own intention and memories of home; the spider is that
@@ -16,16 +16,44 @@ the very first quests at Ember Refuge, a later change.) Until it is owned, the m
    kept), recorded only while the spider is owned; `buildSpiderMemory` (what it knows, at most 8 KB, deterministic, narrow reads);
    the mood table, friendship (bond) levels, model table, caps and cost formula; the persona, lore pack and glossary. Options →
    Companion shows the friendship and, read only, the memory; the Pack shows the book. No network, no key.
-2. **Key and connection test.** A key field on the Companion page and a "Test connection" button: one tiny request, its cost shown.
-3. **Typed chat.** A chat panel: streaming replies, the persona, lore pack and glossary as a cached system prompt, the memory as
-   the turn's context, the daily and monthly caps enforced before every send, the running cost shown.
-4. **The spider's own notes and bond.** It keeps short learned notes about Tim (what he likes, what he said), capped and editable;
-   conversations count toward the friendship.
-5. **Game check and field reports.** It can answer "what's wrong?" from the game's own state, and a field report (what happened,
-   what it saw) goes into Copy diagnostics, with the key redacted.
-6. **Voice.** Speak and listen, on the device's own speech where it is good enough.
-7. **Outings and tales, and compaction.** It goes off alone now and then (`HUNTER_TALK.outings`) and comes back with a tale; long
-   conversations are compacted so they stay small.
+2. **Key and connection test** (built). Options → Companion, once the spider is owned: a masked key field with Save and Remove
+   (only the last 4 characters shown once saved), the model choice (Opus 5.5 by default, Haiku 5.5 the cheap option) and a line
+   advising a dedicated, spend-limited key. "Test connection" sends one tiny request (raw `fetch`, the persona as system text, a
+   one-line hello, `max_tokens` 48, `output_config.effort` "low", no thinking, budget or sampling fields), runs `capCheck` first, and
+   shows the reply and its cost (`talkCost` from `usage`), which goes into a small spend ledger kept with the key. Disabled when
+   offline or with no key; refusal, 401, 403, 429, 5xx, network failure and a 20 s timeout each have their own message. Copy
+   diagnostics and Copy probe report redact the key. `src/hunter-link.ts`.
+
+### Later phases (Tim's vision, 2026-12-11)
+
+The spider becomes the game's talking codex and witness. The phases below replace the earlier 3 to 7; each is still a small
+release, and nothing runs without a key and a button press.
+
+3. **Chat with game tools.** A typed chat panel (streaming replies, the persona, lore pack and glossary as the cached system prompt,
+   the memory as the turn's context, the caps checked before every send, the running cost shown). The spider is the codex,
+   compendium and data layer: it answers anything the player can already know through read-only game-query tools (Claude tool use),
+   for example lore and fragments read, creatures met (the mountain turtle and its kin), open quests and watches, relays left before
+   the Listener, the Wayfarer's stats. The tools read only; they never change the save. No secrets, and no how-to-beat spoilers beyond
+   the current hint level: a tool answers at the hint level the player has reached and no further. A typed chat log is kept
+   (bounded, on the device, outside the save).
+4. **Damage tests on request, and saved builds.** "Let's do a damage test" starts a measurement and "stop" ends it. The spider reports
+   damage and DPS overall and per source (weapon, tools, spells, glyphs, echoes). The result is discarded, or kept with "save this"
+   under the current build (weapon, tools, spells, glyphs, echoes as equipped), so builds can be compared later, perhaps with a chart.
+   It is a measurement Tim asks for, never a running log; while none is running nothing is counted.
+5. **Storyteller, and quest backdrops.** It recites lore and fragments aloud: verbatim text is spoken with the device's own speech, so
+   it costs no API. It tells the story so far of finished and in-progress quests. Quests without one get an authored narrative
+   backdrop (written content, in the game's tables) as the foundation, which the AI then embellishes and discusses without
+   contradicting it.
+6. **Voice.** Pick a voice, push-to-talk, spoken replies (device speech where it is good enough). The spider's own learned notes
+   about Tim (capped, editable) and conversations counting toward the friendship join here or earlier, as the chat settles.
+7. **Activation by holding a button.** Proposal: a long-press on Pack opens the spider (the compass and the Oculus buttons are
+   taken). **Confirm the button with Tim before building it.**
+
+Also still planned, placed when the chat exists: outings and tales (`HUNTER_TALK.outings`), compaction of long conversations, and a
+field report (what happened, what it saw) in Copy diagnostics, with the key redacted.
+
+**Proposed order:** chat with game tools (3), then damage tests and saved builds (4), then storytelling and quest backdrops (5), then
+voice (6). Activation (7) can land with any of them once Tim picks the button.
 
 ## Decisions
 
@@ -38,6 +66,10 @@ the very first quests at Ember Refuge, a later change.) Until it is owned, the m
 - **Models:** `claude-opus-5-5` by default ($4 in, $20 out, $5 cache write (5 minutes), $0.20 cache read per million tokens);
   `claude-haiku-5-5` as the cheap alternative ($0.10 in, $0.50 out; its cache rates are TBD and priced at its input rate until known).
 - **No Proving Ground.** No `proving-ground*.ts` imports the plugin; a test walks its imports.
+- **No traffic unless pressed.** Nothing runs at load; the only request is the one a button sends.
+- **Spend ledger.** `capCheck` takes the spend; the plugin keeps it (`messages`, `usdDay`, `usdMonth`, by local day and month) in
+  the same `localStorage` entry as the key. Removing the key keeps the ledger, so the caps never reset that way. A refusal is billed
+  and counted.
 - **Balance numbers live in tables** (`HUNTER_MOMENTS`, `HUNTER_TALK`, `HUNTER_MEMORY`). No per-frame scans: a close call is a number
   compare each frame; the counters are read every 10 s.
 
@@ -50,6 +82,7 @@ the very first quests at Ember Refuge, a later change.) Until it is owned, the m
 | `src/hunter-memory.ts` | `buildSpiderMemory(save, live, track, prev)` → `{ text, facts, hash }` |
 | `src/hunter-talk.ts` | `HUNTER_TALK`, `moodOf`, `talkCost`, `capCheck`, `bondOf` |
 | `src/hunter-lore.ts` | `PERSONA`, `LORE_PACK`, `HUNTER_GLOSSARY`, `LORE_PACK_VERSION`, `LORE_BIBLE_HASH` |
+| `src/hunter-link.ts` | phase 2: `HUNTER_LINK`, the key record (`readLink`, `saveKey`, `removeKey`, `setTalkModel`), the ledger (`spentNow`, `recordSpend`), `buildTestRequest`, `testConnection`, `runConnectionTest`, `redactTalkKey`, `talkLinkRows` |
 
 Moments (kind: weight): met 10, a world beast slain 4 (its first kill 10), escaped 2, a close call 3 (below 10% health, back above
 40%, no death between; 180 s apart), a fall 2, a crossing cleared 2, the Deep 5 (the first floor 10; every 5 floors of record), the

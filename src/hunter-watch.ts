@@ -14,6 +14,7 @@ import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunte
 import { buildSpiderMemory } from "./hunter-memory.ts";
 import { bondOf, moodInfo } from "./hunter-talk.ts";
 import { LORE_PACK_VERSION } from "./hunter-lore.ts";
+import { talkLinkRows } from "./hunter-link.ts"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
@@ -132,7 +133,7 @@ export function spiderMemoryNow(game, kinds) {
 // ---------------------------------------------------------------- the pages (DOM; built on demand, never every frame)
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const hoursText = (t) => { const m = Math.floor(t / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
-// Options → Companion: the friendship level and "Show what the spider knows".
+// Options → Companion: the friendship level, "Show what the spider knows" and (phase 2, hunter-link.ts) the key and the connection test.
 export function companionRows(game, kinds) {
   const save = game.save, rows = [], owned = save?.relicHunt?.spider?.owned === true;
   const row = (title, note, ...controls) => { const r = el("div", "setting-row"), s = el("span"); s.append(el("strong", "", title)); if (note) { s.append(el("br"), el("small", "", note)); } r.append(s, ...controls); return r; };
@@ -143,6 +144,7 @@ export function companionRows(game, kinds) {
   const show = el("button", "", "Show what the spider knows"); show.type = "button";
   show.onclick = () => { if (!pre.hidden) { pre.hidden = true; show.textContent = "Show what the spider knows"; return; } const m = spiderMemoryNow(game, kinds); pre.textContent = m.text; pre.hidden = false; show.textContent = `Hide (${moodInfo(m.facts.mood).label.toLowerCase()} · ${new TextEncoder().encode(m.text).length} bytes)`; };
   rows.push(row("What the spider knows", `Read only. What it would bring to a conversation: where you are, where you are heading, what you have shared. Lore pack ${LORE_PACK_VERSION}.`, show), pre);
+  rows.push(...talkLinkRows(row)); // shown only once the spider is owned
   return rows;
 }
 // The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand.
