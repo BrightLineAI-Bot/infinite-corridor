@@ -88,15 +88,32 @@ export function redactTalkKey(text, key = null, store) {
 const cents = (usd) => (!(usd > 0) ? "$0" : usd >= .1 ? `$${usd.toFixed(2)}` : usd >= .01 ? `$${usd.toFixed(3)}` : `$${usd.toFixed(5)}`);
 export const usdText = cents;
 
+// The failure messages the connection test and the chat (hunter-chat.ts, phase 3) share. `what`: "test" or "chat".
+export const offlineFail = (what = "test") => ({ ok: false, kind: "offline", message: `You are offline. The ${what} needs a connection.` });
+export function capFail(reason) {
+  return { ok: false, kind: "cap", reason, message: reason === "messages" ? `Today's limit of ${HUNTER_TALK.caps.messagesPerDay} messages is reached. It resets tomorrow.` : reason === "day" ? `Today's spend limit (${cents(HUNTER_TALK.caps.usdPerDay)}) is reached. It resets tomorrow.` : `This month's spend limit (${cents(HUNTER_TALK.caps.usdPerMonth)}) is reached. It resets next month.` };
+}
+export const networkFail = () => ({ ok: false, kind: "network", message: "Could not reach the API (no connection, or the request was blocked)." });
+export const timeoutFail = (ms) => ({ ok: false, kind: "timeout", message: `No answer within ${Math.round((Number(ms) || HUNTER_LINK.timeoutMs) / 1000)} seconds. Try again later.` });
+// A refused request (status 400 and up). `data`: the parsed error body, if any; the key is redacted from the API's message.
+export function httpFail(status, data, key) {
+  const apiMsg = redactTalkKey(String(data?.error?.message || "").slice(0, 160), key);
+  if (status === 401) return { ok: false, kind: "badkey", status, message: "The key was refused (401). Check it, or make a new one." };
+  if (status === 403) return { ok: false, kind: "forbidden", status, message: `The key is not allowed to do this (403)${apiMsg ? `: ${apiMsg}` : ""}.` };
+  if (status === 429) return { ok: false, kind: "rate", status, message: `Too many requests, or the key's spend limit is reached (429)${apiMsg ? `: ${apiMsg}` : ""}.` };
+  if (status >= 500) return { ok: false, kind: "server", status, message: `The API is having trouble (${status}). Try again later.` };
+  return { ok: false, kind: "request", status, message: `The request was refused (${status})${apiMsg ? `: ${apiMsg}` : ""}.` };
+}
+
 // The connection test. `opts`: { key, model, spent ({ messagesToday, usdToday, usdMonth }), online, fetchImpl, timeoutMs }.
 // Returns { ok, kind, message, text?, cost?, status? }. kind: ok, nokey, offline, cap, refusal, badkey, forbidden, rate, server,
 // request, network, timeout, bad-reply. A reply that came back (ok or refusal) carries `cost` (talkCost), to be recorded.
 export async function testConnection(opts = {}) {
   const key = String(opts.key || ""), model = isTalkModel(opts.model) ? opts.model : HUNTER_TALK.defaultModel;
   if (!key) return { ok: false, kind: "nokey", message: "Save a key first." };
-  if (opts.online === false) return { ok: false, kind: "offline", message: "You are offline. The test needs a connection." };
+  if (opts.online === false) return offlineFail("test");
   const cap = capCheck(opts.spent || {});
-  if (!cap.ok) return { ok: false, kind: "cap", reason: cap.reason, message: cap.reason === "messages" ? `Today's limit of ${HUNTER_TALK.caps.messagesPerDay} messages is reached. It resets tomorrow.` : cap.reason === "day" ? `Today's spend limit (${cents(HUNTER_TALK.caps.usdPerDay)}) is reached. It resets tomorrow.` : `This month's spend limit (${cents(HUNTER_TALK.caps.usdPerMonth)}) is reached. It resets next month.` };
+  if (!cap.ok) return capFail(cap.reason);
   const doFetch = opts.fetchImpl || globalThis.fetch;
   if (typeof doFetch !== "function") return { ok: false, kind: "network", message: "This browser cannot make the request." };
   const req = buildTestRequest(key, model), ctl = typeof AbortController === "function" ? new AbortController() : null;
@@ -105,22 +122,15 @@ export async function testConnection(opts = {}) {
   try { res = await doFetch(req.url, { ...req.init, signal: ctl?.signal }); }
   catch (e) {
     clearTimeout(timer);
-    if (timedOut || e?.name === "AbortError") return { ok: false, kind: "timeout", message: `No answer within ${Math.round((Number(opts.timeoutMs) || HUNTER_LINK.timeoutMs) / 1000)} seconds. Try again later.` };
-    return { ok: false, kind: "network", message: "Could not reach the API (no connection, or the request was blocked)." };
+    if (timedOut || e?.name === "AbortError") return timeoutFail(opts.timeoutMs);
+    return networkFail();
   }
   let data = null;
   try { data = await res.json(); } catch { data = null; }
   clearTimeout(timer);
   if (timedOut) return { ok: false, kind: "timeout", message: "The answer came too slowly and was dropped. Try again later." };
   const status = Number(res.status) || 0;
-  if (!res.ok || status >= 400) {
-    const apiMsg = redactTalkKey(String(data?.error?.message || "").slice(0, 160), key);
-    if (status === 401) return { ok: false, kind: "badkey", status, message: "The key was refused (401). Check it, or make a new one." };
-    if (status === 403) return { ok: false, kind: "forbidden", status, message: `The key is not allowed to do this (403)${apiMsg ? `: ${apiMsg}` : ""}.` };
-    if (status === 429) return { ok: false, kind: "rate", status, message: `Too many requests, or the key's spend limit is reached (429)${apiMsg ? `: ${apiMsg}` : ""}.` };
-    if (status >= 500) return { ok: false, kind: "server", status, message: `The API is having trouble (${status}). Try again later.` };
-    return { ok: false, kind: "request", status, message: `The request was refused (${status})${apiMsg ? `: ${apiMsg}` : ""}.` };
-  }
+  if (!res.ok || status >= 400) return httpFail(status, data, key);
   if (!plain(data)) return { ok: false, kind: "bad-reply", status, message: "The API answered, but not in a form the game can read." };
   const cost = talkCost(model, data.usage || {});
   const text = (Array.isArray(data.content) ? data.content : []).filter((b) => b?.type === "text" && typeof b.text === "string").map((b) => b.text).join("").trim();

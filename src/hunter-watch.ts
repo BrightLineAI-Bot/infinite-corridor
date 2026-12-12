@@ -15,6 +15,7 @@ import { buildSpiderMemory } from "./hunter-memory.ts";
 import { bondOf, moodInfo } from "./hunter-talk.ts";
 import { LORE_PACK_VERSION } from "./hunter-lore.ts";
 import { talkLinkRows } from "./hunter-link.ts"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
+import { openHunterChat } from "./hunter-chat.ts"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
@@ -144,13 +145,20 @@ export function companionRows(game, kinds) {
   const show = el("button", "", "Show what the spider knows"); show.type = "button";
   show.onclick = () => { if (!pre.hidden) { pre.hidden = true; show.textContent = "Show what the spider knows"; return; } const m = spiderMemoryNow(game, kinds); pre.textContent = m.text; pre.hidden = false; show.textContent = `Hide (${moodInfo(m.facts.mood).label.toLowerCase()} · ${new TextEncoder().encode(m.text).length} bytes)`; };
   rows.push(row("What the spider knows", `Read only. What it would bring to a conversation: where you are, where you are heading, what you have shared. Lore pack ${LORE_PACK_VERSION}.`, show), pre);
+  rows.push(row("Talk", "Ask the spider what something does, whether two things work together, about your build, quests or lore. It answers from memory, free and offline; for the rest it can consult the star charts (your key, online).", talkButton(game, kinds)));
   rows.push(...talkLinkRows(row)); // shown only once the spider is owned
   return rows;
 }
-// The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand.
-export function momentsRow(save) {
+// The Talk button (Options → Companion and the Pack's spider row): opens the chat whenever the spider is owned, key or no key,
+// online or offline (phase 3; Tim, 2026-12-12). The memory is built when the star charts are consulted, not before.
+export function openTalk(game, kinds) { return openHunterChat({ save: game.save, memory: () => spiderMemoryNow(game, kinds) }); }
+export function talkButton(game, kinds) { const b = el("button", "", "Talk"); b.type = "button"; b.onclick = () => openTalk(game, kinds); return b; }
+// The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand. `talk`: { game, kinds } adds
+// the Talk button.
+export function momentsRow(save, talk = null) {
   const book = hunterBook(save), r = el("div", "item consumable stable hunter-moments"), d = el("details"), s = el("summary", "", `Shared moments · ${book?.list.length || 0}`);
   r.append(el("strong", "", "The spider's book"), el("p", "", "What you and the spider have been through together. Old moments roll off; the great ones are kept."));
+  if (talk?.game) r.append(talkButton(talk.game, talk.kinds));
   d.append(s); d.addEventListener("toggle", () => { if (!d.open || d.dataset.built) return; d.dataset.built = "1"; const ul = el("ul", "hunter-moment-list");
     for (let i = (book?.list.length || 0) - 1; i >= 0; i--) { const m = book.list[i]; ul.append(el("li", m.w >= HUNTER_MOMENTS.landmark ? "landmark" : "", `${hoursText(m.t)} · ${m.region ? `${m.region} · ` : ""}${m.text}`)); }
     if (!ul.childElementCount) ul.append(el("li", "", "Nothing yet.")); d.append(ul); });

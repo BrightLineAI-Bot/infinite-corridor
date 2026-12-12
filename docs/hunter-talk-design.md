@@ -2,7 +2,8 @@
 
 Tim, 2026-12-11 (plan approved in chat): the brass clockwork spider is his buddy on the road through the Corridor, the way a dog is
 on a long journey. In time he can talk with it through the Claude API, on his own key, on his own device. Each phase is a small
-release; phase 1 is offline only. Phase 2 (built) adds the key and one connection test.
+release; phase 1 is offline only. Phase 2 (built) adds the key and one connection test. Phase 3 (built) adds the chat with read-only
+game tools, answered first from the spider's own memory.
 
 Lore note (Tim, 2026-12-11): the Wayfarer knew the Corridor existed but could not bring the tools needed. Ember Refuge is the
 landing place, where you get your legs, perhaps built from the Wayfarer's own intention and memories of home; the spider is that
@@ -29,7 +30,7 @@ the very first quests at Ember Refuge, a later change.) Until it is owned, the m
 The spider becomes the game's talking codex and witness. The phases below replace the earlier 3 to 7; each is still a small
 release, and nothing runs without a key and a button press.
 
-3. **Chat with game tools.** A typed chat panel (streaming replies, the persona, lore pack and glossary as the cached system prompt,
+3. **Chat with game tools** (built, 2026-12-12; `src/hunter-rules.ts`, `src/hunter-chat.ts`; see "Phase 3 as built" below). A typed chat panel (streaming replies, the persona, lore pack and glossary as the cached system prompt,
    the memory as the turn's context, the caps checked before every send, the running cost shown). The spider is the codex,
    compendium and data layer: it answers anything the player can already know through read-only game-query tools (Claude tool use),
    for example lore and fragments read, creatures met (the mountain turtle and its kin), open quests and watches, relays left before
@@ -54,6 +55,25 @@ field report (what happened, what it saw) in Copy diagnostics, with the key reda
 
 **Proposed order:** chat with game tools (3), then damage tests and saved builds (4), then storytelling and quest backdrops (5), then
 voice (6). Activation (7) can land with any of them once Tim picks the button.
+
+### Phase 3 as built (Tim, 2026-12-12)
+
+- **Talk** in Options → Companion and on the spider's book in Pack → Supplies, whenever the spider is owned (key or no key, online
+  or offline). A `<dialog>` panel: the log, a typed input, the running cost of this conversation and today's remaining allowance.
+- **Memory first.** `localAnswer` (hunter-rules.ts) answers "does X trigger / work with / count for Y", "what is / what does X do",
+  "my stats / build", "how many relays left", "open quests" and "what do I know about X" from the read-only tools, in short
+  templated lines tagged "answered from memory, no cost". No key, no network, no cost.
+- **The star charts.** When memory cannot answer, the spider offers "Consult the star charts" (the model, on the key). While it
+  works: "Reading the movements…"; the reply is tagged "from the star charts" with its cost. With no key, offline or no
+  connection the spider says exactly "The stars are dark to me." with a small plain hint under it.
+- **Tools** (`HUNTER_TOOLS`): `lookup_rules(name, against?)`, `my_build()`, `my_progress()`, `known_lore(topic?)`. Read only;
+  facts such as "counts as a lingering field" are computed with the game's own `inOwnField`/`spellRunning` (`spellPresence`).
+  Cripple Vortex does not feed Wellspring Ground (its aura moves with you and its pulses are excluded); the constellation's
+  Wellspring needs Force Channel and never reads spells.
+- **API.** Streaming, the cached system prompt, the memory in the turn (when changed), a manual tool loop of at most 6 requests,
+  `capCheck` before each, each `usage` in the ledger, the refusal fallback on Opus 5.5 only. The log: 60 lines in
+  `ic-hunter-chat-v1`, outside the save, the key redacted. "Watches" in `my_progress` are what the compass, a pin or the
+  spider's hunt are set on (there is no separate watch list in the save).
 
 ## Decisions
 
@@ -82,6 +102,8 @@ voice (6). Activation (7) can land with any of them once Tim picks the button.
 | `src/hunter-memory.ts` | `buildSpiderMemory(save, live, track, prev)` → `{ text, facts, hash }` |
 | `src/hunter-talk.ts` | `HUNTER_TALK`, `moodOf`, `talkCost`, `capCheck`, `bondOf` |
 | `src/hunter-lore.ts` | `PERSONA`, `LORE_PACK`, `HUNTER_GLOSSARY`, `LORE_PACK_VERSION`, `LORE_BIBLE_HASH` |
+| `src/hunter-rules.ts` | phase 3: `HUNTER_TOOLS`, `lookupRules`, `myBuild`, `myProgress`, `knownLore`, `spellPresence`, `pairVerdict`, `localAnswer` |
+| `src/hunter-chat.ts` | phase 3: `HUNTER_CHAT`, `CHAT_SYSTEM`, `buildChatRequest`, the SSE parser, `askStarCharts`, `firstReply`, the log, `openHunterChat` |
 | `src/hunter-link.ts` | phase 2: `HUNTER_LINK`, the key record (`readLink`, `saveKey`, `removeKey`, `setTalkModel`), the ledger (`spentNow`, `recordSpend`), `buildTestRequest`, `testConnection`, `runConnectionTest`, `redactTalkKey`, `talkLinkRows` |
 
 Moments (kind: weight): met 10, a world beast slain 4 (its first kill 10), escaped 2, a close call 3 (below 10% health, back above

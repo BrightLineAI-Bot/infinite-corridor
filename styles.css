@@ -1361,3 +1361,20 @@ body.proving-ground .now-playing { display: none !important; }
    (the HUD 2026-11-13 block). D stays where it was. tests/hud-center-line.test.ts holds the three to that line. */
 .action-diamond button.core.spell-b { width: calc(var(--button) * .85); height: calc(var(--button) * .85); left: calc(var(--button) * .15); top: calc(var(--button) * 1.175); border-radius: 50%; padding: 0 2px 9px; }
 .action-diamond button.core.spell-b .slot-letter { top: 5px; left: 50%; transform: translateX(-50%); }
+/* Relic Hunter "Talk", phase 3 (hunter-chat.ts): the Talk panel */
+dialog.hunter-chat{width:min(94vw,560px);height:min(92dvh,760px);font-size:13px;display:none;flex-direction:column;gap:8px;padding:12px;overflow:hidden}
+dialog.hunter-chat[open]{display:flex}
+.hunter-chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.hunter-chat-head strong{color:#e7d7b7;font:bold 1.05rem serif}
+.hunter-chat-head .close{min-width:40px;min-height:40px}
+.hunter-chat-meta{color:#aaa28f;font-size:11px;overflow-wrap:anywhere;line-height:1.35}
+.hunter-chat-log{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;border-block:1px solid #74654e44}
+.hunter-msg{max-width:88%;padding:8px 10px;border:1px solid #74654e55;border-radius:8px;background:#22211dcc}
+.hunter-msg p{margin:0;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.hunter-msg.you{align-self:flex-end;background:#2b2a22;border-color:#8b7a5566}
+.hunter-msg.spider{align-self:flex-start;border-left:3px solid #b58c50}
+.hunter-msg.spider.pending p{color:#c8bda8;font-style:italic}
+.hunter-msg.note{align-self:center;max-width:96%;background:transparent;border-style:dashed;color:#d9a48a}
+.hunter-msg-tag,.hunter-msg-hint{display:block;margin-top:4px;color:#988f7c;font-size:11px}
+.hunter-chat-offer{align-self:flex-start}.hunter-chat-offer button{min-height:40px;padding:8px 12px}
+.hunter-chat-form{display:flex;gap:6px}.hunter-chat-form input{flex:1 1 auto;min-width:0;min-height:42px;padding:8px}.hunter-chat-form button{min-height:42px;padding:8px 14px}
+.hunter-chat-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hunter-chat-foot small{color:#988f7c;font-size:11px}.hunter-chat-foot button{min-height:36px;padding:6px 12px}
