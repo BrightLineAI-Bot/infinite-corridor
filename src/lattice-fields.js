@@ -7,18 +7,19 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1267-9595d7cb9942";
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1267-9595d7cb9942";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1267-9595d7cb9942";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1267-9595d7cb9942";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1267-9595d7cb9942"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1267-9595d7cb9942"; // the Driver's Whip's art (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1267-9595d7cb9942"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1267-9595d7cb9942";
-import { GREATBOW } from "./greatbow.js?v=r1267-9595d7cb9942"; // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1267-9595d7cb9942"; // the Bender's Gourd's passive (2026-12-08)
-import { ATLAS } from "./atlas-stone.js?v=r1267-9595d7cb9942"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1267-9595d7cb9942"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1273-df196948830f";
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1273-df196948830f";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1273-df196948830f";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1273-df196948830f";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1273-df196948830f"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1273-df196948830f"; // the Driver's Whip's art (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1273-df196948830f"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1273-df196948830f";
+import { GREATBOW } from "./greatbow.js?v=r1273-df196948830f"; // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1273-df196948830f"; // the Bender's Gourd's passive (2026-12-08)
+import { PYROMANCER } from "./pyromancer.js?v=r1273-df196948830f"; // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1273-df196948830f"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1273-df196948830f"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
@@ -72,6 +73,10 @@ TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WE
 { const R = BENDERS_GOURD.riptide; TOOL_FORMS["riptide-counter"] = { name: "Riptide Counter", text: `With the Bender's Gourd: a perfect parry with its ward fills your charge at once (the Tide Fist is ready, or the vortex when it is off cooldown), and Riptide lasts ${R.counterMs / 1000} s longer (${(R.ms + R.counterMs) / 1000} s in all). Nothing with any other weapon. Grows with Focus, as the gourd does.` }; }
 // Predator's Eye (Tim, 2026-12-09; greatbow.ts GREATBOW.predator): the Greatbow's passive (it has no armed art).
 { const R = GREATBOW.predator; TOOL_FORMS["predators-eye"] = { name: "Predator's Eye", text: `With the ${GREATBOW.name}: damaging a foe within ${R.radius} tiles of a foe under Hunter's Mark marks it too (for ${R.seconds} s). Each mark spreads at most once every ${R.cooldown} s, and a spread mark spreads only ${R.generations} steps from the one your arrow laid.`, rules: R }; }
+// Pyromancer (Tim, 2026-12-12; pyromancer.ts PYROMANCER): the Verge Cleaver's fire passive (it has no armed art). A getter: the
+// numbers are read when the text is, so an import cycle never leaves them unset.
+TOOL_FORMS.pyromancer = { name: "Pyromancer", get text() { const P = PYROMANCER, W = P.swathe, E = P.eruption, C = P.clones;
+  return `With the Verge Cleaver: every swing leaves a swathe of burning ground along its arc for ${W.life} s; foes standing in it take ${Math.round(W.share * 100)}% of a hit every ${W.tick} s and are set burning. With ${P.slamPassive.name} worn too, a jump-attack slam that lands on or near burning ground (the Fissure's lava crack counts) erupts: every foe within ${E.radius} tiles takes ${E.share}x a hit (more the more fire lies there), the fire round the landing is consumed, and ${C.branching[0]} fire clones of you rise from it, leap at your foes and slam them for ${Math.round(C.share * 100)}% of a hit. Each foe the clones strike while it stands in fire raises ${C.branching[1]} more from where it stands, and the next wave ${C.branching[2]} from each: ${C.depth} waves at most, ${C.cap} clones at most, one wave every ${C.cooldown} s. Nothing with any other weapon. Scales with Might.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

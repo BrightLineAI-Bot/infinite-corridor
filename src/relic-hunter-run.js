@@ -3,27 +3,27 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1267-9595d7cb9942";
-import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1267-9595d7cb9942";
-import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1267-9595d7cb9942";
-import { nextFromPool, grantWorld } from "./world-finds.js?v=r1267-9595d7cb9942";
-import { ownedV0 } from "./progression.js?v=r1267-9595d7cb9942";
-import { whipItem } from "./drivers-whip.js?v=r1267-9595d7cb9942";
-import { minesItem } from "./plague-mines.js?v=r1267-9595d7cb9942";
-import { nunchakuItem } from "./tool-nunchaku.js?v=r1267-9595d7cb9942";
-import { gourdItem } from "./benders-gourd.js?v=r1267-9595d7cb9942";
-import { skyHammerItem } from "./sky-hammer.js?v=r1267-9595d7cb9942";
-import { stormWinderItem } from "./storm-winder.js?v=r1267-9595d7cb9942";
-import { asceticItem } from "./ascetic-headdress.js?v=r1267-9595d7cb9942";
-import { sentinelItem } from "./sentinel-rig.js?v=r1267-9595d7cb9942";
-import { zipItem } from "./zipcaster.js?v=r1267-9595d7cb9942";
-import { atlasItem } from "./atlas-stone.js?v=r1267-9595d7cb9942";
-import { cloudItem } from "./cloudfront.js?v=r1267-9595d7cb9942";
-import { greatbowItem } from "./greatbow-find.js?v=r1267-9595d7cb9942";
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1267-9595d7cb9942"; // Region Leads (2026-12-11)
-import { apertureTier } from "./world.js?v=r1267-9595d7cb9942";
-import { mapWidth } from "./tool-kit.js?v=r1267-9595d7cb9942";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1267-9595d7cb9942";
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1273-df196948830f";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1273-df196948830f";
+import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1273-df196948830f";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1273-df196948830f";
+import { ownedV0 } from "./progression.js?v=r1273-df196948830f";
+import { whipItem } from "./drivers-whip.js?v=r1273-df196948830f";
+import { minesItem } from "./plague-mines.js?v=r1273-df196948830f";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1273-df196948830f";
+import { gourdItem } from "./benders-gourd.js?v=r1273-df196948830f";
+import { skyHammerItem } from "./sky-hammer.js?v=r1273-df196948830f";
+import { stormWinderItem } from "./storm-winder.js?v=r1273-df196948830f";
+import { asceticItem } from "./ascetic-headdress.js?v=r1273-df196948830f";
+import { sentinelItem } from "./sentinel-rig.js?v=r1273-df196948830f";
+import { zipItem } from "./zipcaster.js?v=r1273-df196948830f";
+import { atlasItem } from "./atlas-stone.js?v=r1273-df196948830f";
+import { cloudItem } from "./cloudfront.js?v=r1273-df196948830f";
+import { greatbowItem } from "./greatbow-find.js?v=r1273-df196948830f";
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1273-df196948830f"; // Region Leads (2026-12-11)
+import { apertureTier } from "./world.js?v=r1273-df196948830f";
+import { mapWidth } from "./tool-kit.js?v=r1273-df196948830f";
+import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1273-df196948830f";
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
 installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem } });
@@ -121,6 +121,7 @@ export function tickRelicHunter(game, dt, now) {
   if (!game.map) { S.mode = "perch"; return; }
   const p = game.player, fv = facingOf(p), st = hunterStats(sp.level);
   S.glow = Math.max(0, (S.glow || 0) - dt); S.hop = Math.max(0, (S.hop || 0) - dt); S.timer -= dt;
+  if (S.deedBeat > 0) S.deedBeat = Math.max(0, S.deedBeat - dt); // Hidden Deeds: the uncovering's short beat (hidden-deeds-run.ts)
   if (S.timer <= 0) { S.timer = RELIC_HUNTER.every; look(game, save, sp, S, p, fv, now); }
   const lead = !!S.target;
   if (lead !== (S.mode === "lead")) { S.mode = lead ? "lead" : "perch"; S.hop = RELIC_HUNTER.walk.hop; sp.perched = !lead; }
@@ -167,7 +168,9 @@ const unsee = (S, id) => { for (const list of [S.seen, S.seenFinds]) { const i =
 // ---------------------------------------------------------------- "Let's hunt for it"
 // Locks the hunt on the offer (the card's button). Returns { ok, message }.
 export function huntRelic(game) {
-  const o = game.relicOffer; if (!o?.lock || !game.save?.relicHunt?.spider?.owned) return { ok: false, message: "Nothing to hunt." };
+  const o = game.relicOffer;
+  if (o?.follow) { setCompassChoice(game.save, { follow: o.follow }); game.relicOffer = null; return { ok: true, message: (game.message = `The compass turns to ${o.detail || "it"}.`) }; } // Hidden Deeds (hidden-deeds-run.ts): a quest a deed opened, offered for the compass
+  if (!o?.lock || !game.save?.relicHunt?.spider?.owned) return { ok: false, message: "Nothing to hunt." };
   if (o.pin) setCompassChoice(game.save, { pin: o.pin }); // a region lead's card: the player's own choice, so the compass follows it (Tim's one needle)
   const l = huntLock(game.save, o.lock); game.relicOffer = null; if (!l) return { ok: false, message: "Nothing to hunt." };
   const S = relicRuntime(game); S.timer = 0; // look again at once

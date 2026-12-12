@@ -6,27 +6,27 @@
 // Quest actors are laid over the section as loaded, the hatchling's rescue's way (quest-run.ts placeHatchRescue): on each visit the
 // Tithe-Wagon and its outriders (until the wagon is down) and the Saggars' patrols come back as the session snapshot kept them (an
 // exact resume keeps their health, place and loop), or fresh when none was kept. The quest's state lives in save.calcine only.
-import { createCombatant } from "./combat.js?v=r1267-9595d7cb9942";
-import { resetPackRuntime } from "./monster-pack.js?v=r1267-9595d7cb9942";
-import { journalOnce } from "./interactions.js?v=r1267-9595d7cb9942";
-import { setCompassChoice } from "./types.js?v=r1267-9595d7cb9942";
-import { hashSeed } from "./random.js?v=r1267-9595d7cb9942";
-import { CALCINE, CALCINE_IDS, CALCINE_FOLLOW, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, mouldOf, offerPatternStore, advanceMould, pylonsOf, offerSignalPylons, advancePylons, secondsOf, offerSeconds, advanceSeconds, tollOf, offerTollhouse, advanceToll, outerDone, openOuter, calcineFollowQuest, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.js?v=r1267-9595d7cb9942";
-import { SLIP_PITS, SLIP_IDS, inSlipPits } from "./calcine-slip.js?v=r1267-9595d7cb9942";
-import { PATTERN_STORE, STORE_IDS, inPatternStore } from "./calcine-store.js?v=r1267-9595d7cb9942";
-import { SIGNAL_PYLONS, PYLON_IDS, PYLON_LENS_IDS, inSignalPylons, onCrown } from "./calcine-pylons.js?v=r1267-9595d7cb9942";
-import { THE_SECONDS, SECONDS_IDS, SECONDS_ITEM_IDS, inSecondsVault } from "./calcine-seconds.js?v=r1267-9595d7cb9942";
-import { TOLLHOUSE, TOLL_IDS, inTollhouse } from "./calcine-tollhouse.js?v=r1267-9595d7cb9942";
-import { wallSides, homeworldCentre } from "./machine-homeworld.js?v=r1267-9595d7cb9942";
-import { grantSkin, wearSkin } from "./cosmetics.js?v=r1267-9595d7cb9942";
-import { SINTER } from "./sinter.js?v=r1267-9595d7cb9942";
-import { installSinterKit, sinterOuter, placeSinter, enterSinter, sinterAct, sinterCrossing, sinterTick } from "./sinter-run.js?v=r1267-9595d7cb9942";
-import { SINTER_HEART } from "./sinter-heart.js?v=r1267-9595d7cb9942";
-import { heartFoeDown, likenessBlow, likenessMend } from "./sinter-heart-run.js?v=r1267-9595d7cb9942";
-import { installMitreKit, placeMitre, mitreAct, mitreCrossing, mitreFoeDown, mitreFolk } from "./mitre-run.js?v=r1267-9595d7cb9942"; // the White Mitre (Machine Homeworld phase 4a)
-import { crownTick, crownAct, crownSaggars, wheelObject } from "./crown-finale-run.js?v=r1267-9595d7cb9942"; // phase 4b: the Crown
-import { CROWN_KINDS } from "./crown-finale.js?v=r1267-9595d7cb9942";
-import { MITRE_KINDS } from "./mitre.js?v=r1267-9595d7cb9942";
+import { createCombatant } from "./combat.js?v=r1273-df196948830f";
+import { resetPackRuntime } from "./monster-pack.js?v=r1273-df196948830f";
+import { journalOnce } from "./interactions.js?v=r1273-df196948830f";
+import { setCompassChoice } from "./types.js?v=r1273-df196948830f";
+import { hashSeed } from "./random.js?v=r1273-df196948830f";
+import { CALCINE, CALCINE_IDS, CALCINE_FOLLOW, ensureCalcine, beginCalcine, advanceTithe, titheOf, slipOf, offerSlipPits, advanceSlip, mouldOf, offerPatternStore, advanceMould, pylonsOf, offerSignalPylons, advancePylons, secondsOf, offerSeconds, advanceSeconds, tollOf, offerTollhouse, advanceToll, outerDone, openOuter, calcineFollowQuest, isSection, saggarsTurn, saggarsOutward, isCalcineFoe } from "./calcine.js?v=r1273-df196948830f";
+import { SLIP_PITS, SLIP_IDS, inSlipPits } from "./calcine-slip.js?v=r1273-df196948830f";
+import { PATTERN_STORE, STORE_IDS, inPatternStore } from "./calcine-store.js?v=r1273-df196948830f";
+import { SIGNAL_PYLONS, PYLON_IDS, PYLON_LENS_IDS, inSignalPylons, onCrown } from "./calcine-pylons.js?v=r1273-df196948830f";
+import { THE_SECONDS, SECONDS_IDS, SECONDS_ITEM_IDS, inSecondsVault } from "./calcine-seconds.js?v=r1273-df196948830f";
+import { TOLLHOUSE, TOLL_IDS, inTollhouse } from "./calcine-tollhouse.js?v=r1273-df196948830f";
+import { wallSides, homeworldCentre } from "./machine-homeworld.js?v=r1273-df196948830f";
+import { grantSkin, wearSkin } from "./cosmetics.js?v=r1273-df196948830f";
+import { SINTER } from "./sinter.js?v=r1273-df196948830f";
+import { installSinterKit, sinterOuter, placeSinter, enterSinter, sinterAct, sinterCrossing, sinterTick } from "./sinter-run.js?v=r1273-df196948830f";
+import { SINTER_HEART } from "./sinter-heart.js?v=r1273-df196948830f";
+import { heartFoeDown, likenessBlow, likenessMend } from "./sinter-heart-run.js?v=r1273-df196948830f";
+import { installMitreKit, placeMitre, mitreAct, mitreCrossing, mitreFoeDown, mitreFolk } from "./mitre-run.js?v=r1273-df196948830f"; // the White Mitre (Machine Homeworld phase 4a)
+import { crownTick, crownAct, crownSaggars, wheelObject } from "./crown-finale-run.js?v=r1273-df196948830f"; // phase 4b: the Crown
+import { CROWN_KINDS } from "./crown-finale.js?v=r1273-df196948830f";
+import { MITRE_KINDS } from "./mitre.js?v=r1273-df196948830f";
 
 let K = null; // { ensureAI }
 export function installCalcineKit(kit) { K = kit; installSinterKit(kit); installMitreKit(kit); }

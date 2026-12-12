@@ -25,41 +25,41 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1267-9595d7cb9942";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1267-9595d7cb9942";
-import { freshViewportState } from "./foundry.js?v=r1267-9595d7cb9942";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1267-9595d7cb9942";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1267-9595d7cb9942";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1267-9595d7cb9942";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1267-9595d7cb9942";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1267-9595d7cb9942";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1267-9595d7cb9942"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1267-9595d7cb9942"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1267-9595d7cb9942";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1267-9595d7cb9942"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1267-9595d7cb9942"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1267-9595d7cb9942"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1267-9595d7cb9942"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1267-9595d7cb9942"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1267-9595d7cb9942"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1267-9595d7cb9942"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1267-9595d7cb9942"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1267-9595d7cb9942"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1267-9595d7cb9942";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1267-9595d7cb9942";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1267-9595d7cb9942";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1267-9595d7cb9942";
-import { PAIRINGS } from "./spell-slots.js?v=r1267-9595d7cb9942";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1267-9595d7cb9942";
-import { MARGINALIA } from "./marginalia.js?v=r1267-9595d7cb9942";
-import { POTIONS, potionKnown } from "./potions.js?v=r1267-9595d7cb9942";
-import { INGREDIENTS } from "./meals.js?v=r1267-9595d7cb9942";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1267-9595d7cb9942";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1267-9595d7cb9942";
-import { SEEDS } from "./skylands.js?v=r1267-9595d7cb9942";
-import { tierCap } from "./stages.js?v=r1267-9595d7cb9942"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1267-9595d7cb9942"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1267-9595d7cb9942"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1273-df196948830f";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1273-df196948830f";
+import { freshViewportState } from "./foundry.js?v=r1273-df196948830f";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1273-df196948830f";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1273-df196948830f";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1273-df196948830f";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1273-df196948830f";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1273-df196948830f";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1273-df196948830f"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1273-df196948830f"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1273-df196948830f";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1273-df196948830f"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1273-df196948830f"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1273-df196948830f"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1273-df196948830f"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1273-df196948830f"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1273-df196948830f"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1273-df196948830f"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1273-df196948830f"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1273-df196948830f"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1273-df196948830f";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1273-df196948830f";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1273-df196948830f";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1273-df196948830f";
+import { PAIRINGS } from "./spell-slots.js?v=r1273-df196948830f";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1273-df196948830f";
+import { MARGINALIA } from "./marginalia.js?v=r1273-df196948830f";
+import { POTIONS, potionKnown } from "./potions.js?v=r1273-df196948830f";
+import { INGREDIENTS } from "./meals.js?v=r1273-df196948830f";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1273-df196948830f";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1273-df196948830f";
+import { SEEDS } from "./skylands.js?v=r1273-df196948830f";
+import { tierCap } from "./stages.js?v=r1273-df196948830f"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1273-df196948830f"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1273-df196948830f"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -221,6 +221,9 @@ art("corridor-golem", FORM("Hammerfall"), ["brawler", "beastcaller"], W("b", "Un
 art("lumen-sunburst", FORM("Lumen Spindle"), ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool"), "Sunburst Ricochet: Spindle shots ricochet off walls and burst into shards.");
 art("continuous-assault", FORM("Carbine"), ["gunner"], W("d", "R5", "X", "The Tinker's Tags: tag 7, burnt into the copper by the robots, and their sky lasers with it"), "Continuous Assault: a charged Carbine beam calls lasers from the sky.");
 art("nanoknives", FORM("Great Sweep"), ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mirage of Blades: each Great Sweep throws a spinning blade that comes home.");
+// Pyromancer (Tim, 2026-12-12; pyromancer.ts): the Verge Cleaver's fire passive. Exploration: a reliquary's, from the seeded pool
+// (world-routes.ts RELIQUARY.pool), so the Relic Hunter leads to it; Classic: a Lattice pick as the others.
+art("pyromancer", "Set it in a Transit Lattice passive slot and equip the Verge Cleaver: swing [J] to lay burning ground; with Spinosaur's Echo worn, jump [K] and Attack [J] in the air to slam down on the fire.", ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Pyromancer: Verge Cleaver swings leave burning ground; a jump-attack slam on it erupts and raises fire clones.");
 
 // ---------------------------------------------------------------- 1.6 Awakening and awakened moves
 const FORGE = ["W", "At Sela's forge for 6 lumen dust, once the piece is at its cap and holds a Resonance"];
@@ -309,6 +312,10 @@ const ECHO_HINTS = {
   sunTitan: "Nova Lion: now and then, while you move, a lion's flame pours from you at the nearest foe and sets it burning.",
   mimicEye: "Mimicry: now and then your tool fires the tool of your other preset too.",
   triceratops: "Triceratops Chop: every third melee attack, two horn spikes chop down on your target.",
+  // The lesser beasts' passives (Tim, 2026-12-12; beast-passives.ts): their beasts' Echoes, so the table and the spider know them.
+  landCrab: "Electroshock: every dodge leaves crackling patches that shock foes; Soaked ones are Shocked.",
+  mireCroc: "Mire Walk: the Aegis sends you under the ground instead, untouchable, under ordinary walls.",
+  ironCroc: "Auger Leap: with Aerial Step slotted, jump again in the air for one of its charges.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;

@@ -16,8 +16,8 @@
 //
 // Pure data and geometry (imports only random.ts and far-realms.ts), so landscape.ts, atlas-colors.ts, landscape-render.ts,
 // close-view-outdoor.ts and game.ts can all read it. Balance, colours and counts live in the tables below.
-import { hashSeed } from "./random.js?v=r1267-9595d7cb9942";
-import { FAR_REALMS, FAR_CIVS, FAR_DOMAINS, farCivCentre, farDomainCentre } from "./far-realms.js?v=r1267-9595d7cb9942";
+import { hashSeed } from "./random.js?v=r1273-df196948830f";
+import { FAR_REALMS, FAR_CIVS, FAR_DOMAINS, farCivCentre, farDomainCentre } from "./far-realms.js?v=r1273-df196948830f";
 
 export const MACHINE_HOMEWORLD = {
   version: 35, // the landscape version that first lays it

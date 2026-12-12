@@ -16,23 +16,26 @@
 // SPELLS, the runtime its cast leaves (the same shapes spell-cast.ts and game.ts push: a placed effect, a blast, the Shadow Clone, the
 // Cripple Vortex aura and its pulses, Orbit Volley's orbs, burst and perfect vortex, the brawler windows) and asks the game's own
 // functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
-import { PROGRESSION_ROWS, howToPage, progressionState } from "./progression.js?v=r1267-9595d7cb9942";
-import { SPELLS, APERTURE_SKILLS } from "./items.js?v=r1267-9595d7cb9942";
-import { FIELD, FIELD_PASSIVES } from "./lattice-fields.js?v=r1267-9595d7cb9942";
-import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1267-9595d7cb9942";
-import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1267-9595d7cb9942";
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1267-9595d7cb9942";
-import { ORBIT } from "./orbit-volley.js?v=r1267-9595d7cb9942";
-import { latticePassives } from "./transit-lattice.js?v=r1267-9595d7cb9942";
-import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1267-9595d7cb9942";
-import { GLYPHS } from "./glyphs.js?v=r1267-9595d7cb9942";
-import { QUESTS } from "./quests.js?v=r1267-9595d7cb9942";
-import { THREADS } from "./threads.js?v=r1267-9595d7cb9942";
-import { READINGS, READING_ORDER } from "./lore.js?v=r1267-9595d7cb9942";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1267-9595d7cb9942";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1267-9595d7cb9942";
-import { relaysAwayOf } from "./far-array.js?v=r1267-9595d7cb9942";
-import { milestonesUnderWay } from "./world-routes.js?v=r1267-9595d7cb9942";
+import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.js?v=r1273-df196948830f";
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.js?v=r1273-df196948830f";
+import { FIELD, FIELD_PASSIVES } from "./lattice-fields.js?v=r1273-df196948830f";
+import { PYROMANCER } from "./pyromancer.js?v=r1273-df196948830f"; // Pyromancer (2026-12-12): its facts come from its table
+import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1273-df196948830f";
+import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1273-df196948830f";
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1273-df196948830f";
+import { ORBIT } from "./orbit-volley.js?v=r1273-df196948830f";
+import { latticePassives } from "./transit-lattice.js?v=r1273-df196948830f";
+import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1273-df196948830f";
+import { GLYPHS } from "./glyphs.js?v=r1273-df196948830f";
+import { QUESTS, QUEST_IDS, farthest } from "./quests.js?v=r1273-df196948830f";
+import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.js?v=r1273-df196948830f";
+import { robotHeld } from "./crater-gate.js?v=r1273-df196948830f";
+import { deedsKnown } from "./hidden-deeds.js?v=r1273-df196948830f"; // Hidden Deeds: only the deeds done are ever told
+import { READINGS, READING_ORDER } from "./lore.js?v=r1273-df196948830f";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1273-df196948830f";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1273-df196948830f";
+import { relaysAwayOf } from "./far-array.js?v=r1273-df196948830f";
+import { milestonesUnderWay } from "./world-routes.js?v=r1273-df196948830f";
 
 const f = Object.freeze;
 export const HUNTER_RULES = f({
@@ -44,6 +47,9 @@ export const HUNTER_RULES = f({
   near: 20, // rows within this of the best are returned with it (so "Wellspring" gives both Wellspring and Wellspring Ground)
   loreChars: 220, // one thread piece or creature line in known_lore
   lists: 12, // items in any one list (quests, creatures, threads)
+  // Hidden Deeds, Part B (Tim, 2026-12-12): quest lines not yet started are told only within this many Aperture bands of the
+  // Wayfarer's own (the far road's within half its distance); beyond, the spider's vision is occluded.
+  reach: 2, farReach: .5,
 });
 
 // ---------------------------------------------------------------- the tools as Claude sees them (byte-stable: cached with the system)
@@ -57,7 +63,7 @@ export const HUNTER_TOOLS = f([
     description: "Tim's build now: equipped weapon, tool, armour and charm (rank, power, glyphs), the spells and skills in slots A to D with their glyphs, the Lattice passives held, the constellation nodes learned and the forms chosen, the Echoes set, level and attributes.",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
   f({ name: "my_progress", eager_input_streaming: true,
-    description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record.",
+    description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record; quest lines still to come within reach (who gives each and what opens it), threads under way with a nudge, and the hidden deeds already done (never one not yet done).",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
   f({ name: "known_lore", eager_input_streaming: true,
     description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met. Optional `topic` filters by name or words. Only what he has already found.",
@@ -199,8 +205,34 @@ function spellFacts(id) {
   if (id === "orbit-volley") out.why = "Only the vortex a perfect launch leaves is a lingering field (an effect ending in -vortex); the gathering orbs and the burst count as a spell running only.";
   return out;
 }
+// Pyromancer (pyromancer.ts PYROMANCER): what it needs and its numbers, straight from the table.
+export function pyromancerFacts() {
+  const P = PYROMANCER, W = P.swathe, E = P.eruption, C = P.clones;
+  return {
+    weapon: `${P.weaponName} only: nothing with any other weapon`,
+    swathes: { needs: `Pyromancer held and the ${P.weaponName} in hand`, laidBy: "every swing at its contact (not Echo copies or the Shadow Clone's)", seconds: W.life, maxAtOnce: W.pool,
+      tick: `${Math.round(W.share * 100)}% of a normal hit every ${W.tick} s to each foe standing in it (once a tick however many overlap)`, burn: `the game's Burn: ${Math.round(P.burn.share * 100)}% of the tick each second for ${P.burn.seconds} s` },
+    eruption: { needs: `Pyromancer and ${P.slamPassive.name} both held, the ${P.weaponName} in hand, and a jump-attack slam landing within ${E.near} tiles of burning ground`, fireThatCounts: "Pyromancer's swathes and the awakened Fissure's lava crack while it burns",
+      radius: E.radius, share: `${E.share}x a normal hit, +${E.perSwathe} for each more piece of fire within the radius, at most ${E.maxShare}x`, consumes: `the fire within ${E.consumeRadius} tiles of the landing` },
+    clones: { first: C.branching[0], perFoeInFire: C.branching.slice(1), generations: C.depth, cap: C.cap, share: `${Math.round(C.share * 100)}% of a normal hit, then ${C.genShare.map((g) => `${Math.round(g * 100)}%`).join(", ")} of that by generation`,
+      range: C.range, cooldownSeconds: C.cooldown, consumption: P.consume === "every" ? "each clone hit that branches also consumes the fire round its foe" : "only the Wayfarer's slam consumes fire; clone hits do not",
+      targeting: "the Wayfarer's locked target first, then the nearest foe not yet struck by the wave, then the nearest at all (a lone boss is struck again); with none, a clone slams where it stands",
+      branching: "a foe struck while standing in fire sends the next generation once per generation" },
+  };
+}
+const PYRO_PAIRS = f({ [`echo:${PYROMANCER.slamPassive.id}`]: "slam", "gear:verge-cleaver": "weapon", "awakened:fissure": "crack", "field:lava-slash": "lava-slash" });
+function pyromancerPair(other) {
+  const P = PYROMANCER, why = PYRO_PAIRS[other.id];
+  if (why === "slam") return { verdict: "yes", text: `Yes: with both held and the ${P.weaponName} in hand, a jump-attack slam on or near burning ground erupts and raises ${P.clones.branching[0]} fire clones (a wave of up to ${P.clones.depth} generations).` };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Pyromancer works only with the ${P.weaponName}; every swing lays burning ground.` };
+  if (why === "crack") return { verdict: "yes", text: "Yes: the awakened Fissure's lava crack counts as burning ground for the eruption and the clones' waves, and is consumed whole when its fire is consumed." };
+  if (why === "lava-slash") return { verdict: "unrelated", text: "Lava Slash is unchanged by Pyromancer; its eruption lays no burning ground." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Pyromancer does nothing with the ${other.name}; it needs the ${P.weaponName}.` };
+  return null;
+}
 export function rowFacts(row) {
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
+  if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (kind === "spell") return spellFacts(a);
   if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key);
   if (kind === "node" || kind === "alt") return nodeFacts(row);
@@ -208,6 +240,7 @@ export function rowFacts(row) {
 }
 // The verdict for a pair, from the structured facts: { verdict: "yes" | "no" | "unrelated" | "unknown", text }.
 export function pairVerdict(a, b) {
+  { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
   const id = spell.own[1], P = spellPresence()[id], S = spell.name, [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");
@@ -274,11 +307,42 @@ export function myBuild(save) {
     skillsLearned: learned, latticePassives: lattice, constellation: nodes.map((id) => `${nodeName(id)}${alt[id] && ALT_PASSIVES[id] ? ` (secondary form chosen: ${ALT_PASSIVES[id].name})` : ""}`), echoes,
   };
 }
+// Hidden Deeds, Part B: the quest lines not yet started whose ability is still to be found, with who gives each and what opens it,
+// for the gates within reach (HUNTER_RULES.reach bands of the Wayfarer's own; the far road within half its distance); `beyond`
+// counts the rest, of which the spider says only "My vision is occluded." Read only.
+function questsAhead(save) {
+  const open = plain(save?.quests?.open) ? save.quests.open : {}, tier = APERTURE_BANDS.indexOf(apertureBand(save?.perception?.aperture || 0)), near = [];
+  let beyond = 0;
+  for (const id of QUEST_IDS) {
+    const Q = QUESTS[id]; if (open[id] || ["owned", "open"].includes(progressionState(save, ROW_BY_ID[Q.ability]))) continue;
+    const G = Q.gate, far = Number(G.far) || 0, reach = G.tier <= tier + HUNTER_RULES.reach && (!far || farthest(save) >= far * HUNTER_RULES.farReach) && (!G.robot || robotHeld(save, tier + HUNTER_RULES.reach));
+    if (!reach) { beyond++; continue; }
+    const needs = [];
+    if (G.tier > tier) needs.push(`you reach ${APERTURE_BANDS[G.tier]?.name || `tier ${G.tier}`} (tier ${G.tier})`);
+    if (G.robot && !robotHeld(save, tier)) needs.push("the robot is yours");
+    if (far && farthest(save) < far) needs.push(`you stand ${far.toLocaleString("en-US")} sections out`);
+    const who = Q.giver ? `${Q.giverName} has work for you` : "The far road calls";
+    near.push(needs.length ? `${who} once ${needs.join(" and ")}.` : `${who} now; it opens on your next step out.`);
+  }
+  return { near, beyond };
+}
+// Threads begun and not finished, each with a gentle nudge where threads.ts can say one (a trail's crossing already found, else the
+// stretch its home lies in, as the Arcana card says it). Read only: no search is run here.
+function threadNudges(save) {
+  const out = [], trails = plain(save?.lore?.trails) ? save.lore.trails : {};
+  for (const id of THREAD_ORDER) {
+    const T = THREADS[id], n = threadFound(save, id).length; if (!n || n >= T.pieces.length) continue;
+    const t = trails[id], where = plain(t) && t.n === n && typeof t.dungeon === "string" ? "the compass can point to the crossing that holds the next" : (() => { try { const w = arcanaWhere(save, id); return w ? `the rest most likely lie ${w}` : ""; } catch { return ""; } })();
+    out.push(`"${T.title}": ${n} of ${T.pieces.length} found${where ? `; ${where}` : ""}.`);
+  }
+  return out;
+}
 export function myProgress(save) {
   const open = plain(save?.quests?.open) ? save.quests.open : {}, quests = [], done = [];
   for (const id of sortedKeys(open)) { const q = open[id], Q = QUESTS[id]; if (!Q || !plain(q)) continue;
     if (q.state === "done") { done.push(Q.title); continue; } if (q.state !== "open") continue;
     const step = Q.steps.find((s) => !(s.key in (q.steps || {}))); quests.push({ title: Q.title, from: Q.giverName, step: step ? step.text : "" }); }
+  const ahead = questsAhead(save), threads = threadNudges(save), deeds = deedsKnown(save).map((d) => `${d.name} (${d.text.replace(/\.$/, "")}), which opened "${d.quest}"`);
   const g = plain(save?.guidance) ? save.guidance : {}, watches = [];
   if (plain(g.follow)) { const fid = String(g.follow.id || ""); watches.push(fid.startsWith("progress:") && QUESTS[fid.slice(9)] ? `the compass follows the quest "${QUESTS[fid.slice(9)].title}"` : `the compass follows a ${String(g.follow.kind || "lead")}`); }
   if (typeof g.pick === "string") watches.push(g.pick.startsWith("seed-hunt:") ? "the compass is set on a seed hunt" : `the compass is set on section ${g.pick.replace(",", ", ")}`);
@@ -290,6 +354,8 @@ export function myProgress(save) {
   let cleared = 0; const dg = save?.consequences?.dungeons; if (plain(dg)) for (const id in dg) if (dg[id]?.resolved || dg[id]?.guardianDefeated) cleared++;
   return {
     openQuests: quests.slice(0, HUNTER_RULES.lists), questsDone: done.slice(0, HUNTER_RULES.lists), watches, leadsInJournal: leads,
+    questsAhead: ahead.near.slice(0, HUNTER_RULES.lists), ...(ahead.beyond ? { questsBeyond: VOICE.dark } : {}), threadsStarted: threads.slice(0, HUNTER_RULES.lists),
+    deedsDone: deeds.slice(0, HUNTER_RULES.lists), deedsNote: "Only deeds already done are listed; of any other deed say only: My vision is occluded.",
     milestones: milestonesUnderWay(save).map((m) => `${m.line}. Something answers at ${m.need.toLocaleString("en-US")}.`).slice(0, HUNTER_RULES.lists),
     farArray: met ? { listenersFelled: whole(fa.listeners), gate: whole(fa.gate), listenerAway: !!fa.quiet, relaysLeft: relaysAwayOf(save, fa), note: fa.quiet ? (fa.moves ? "answer that many relays (restore or sever) and the Mouth moves" : "answer that many relays (restore or sever) and a Listener returns") : "the Listener is at its Mouth" } : { note: "Tim has not reached the Far Array yet: say nothing of it." },
     sectionsExplored: explored, crossingsCleared: cleared, deepestFloor: whole(save?.theDeep?.record),
@@ -331,6 +397,7 @@ const Q = f({
   build: /\b(?:my|our)\s+(?:stats|build|loadout|gear|attributes|equipment|slots)\b|^(?:stats|build|loadout)\??$|\bwhat(?:'s| is| am i)\s+(?:i\s+)?(?:equipped|wearing|using)\b/i,
   relays: /\brelays?\b/i,
   quests: /\b(?:open\s+quests?|my\s+quests?|quests?\s+(?:open|left)|what\s+quests?|which\s+quests?|any\s+quests?)\b|^quests?\??$/i,
+  deeds: /\bdeeds?\b/i, // Hidden Deeds: "what deeds", "my deeds", "any hidden deeds?"
 });
 // The spider's own lines for the local layer and the star charts (the model path, hunter-chat.ts): Tim, 2026-12-12. With no key,
 // offline or no connection, and of anything it may not tell or has nothing on, the spider says exactly "My vision is occluded."; the panel may add a small plain hint under it (`hints`).
@@ -377,9 +444,18 @@ function answerRelays(save) {
   return `${F.relaysLeft} more relay${F.relaysLeft === 1 ? "" : "s"} to answer (restore or sever), and ${F.note.replace(/^answer that many relays \(restore or sever\) and /, "")}.`;
 }
 function answerQuests(save) {
-  const p = myProgress(save);
-  if (!p.openQuests.length) return `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.`;
-  return `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}`).join("; ")}`;
+  const p = myProgress(save), parts = [];
+  parts.push(!p.openQuests.length ? `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.` : `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}`).join("; ")}`);
+  if (p.threadsStarted.length) parts.push(`Threads under way: ${p.threadsStarted.join(" ")}`);
+  if (p.questsAhead.length) parts.push(`Still to come: ${p.questsAhead.join(" ")}`);
+  if (p.deedsDone.length) parts.push(`Deeds done: ${p.deedsDone.join("; ")}.`);
+  if (p.questsBeyond) parts.push(`Past that, ${VOICE.dark.charAt(0).toLowerCase()}${VOICE.dark.slice(1)}`);
+  return parts.join(" ");
+}
+// Hidden Deeds: the deeds done, by name; of any deed not yet done, nothing (Tim, 2026-12-12).
+function answerDeeds(save) {
+  const d = deedsKnown(save);
+  return d.length ? `Deeds done: ${d.map((x) => `${x.name}, which opened "${x.quest}"`).join("; ")}. Of the rest, ${VOICE.dark.charAt(0).toLowerCase()}${VOICE.dark.slice(1)}` : VOICE.dark;
 }
 function answerKnow(save, topic) {
   const r = knownLore(save, { topic }), parts = [];
@@ -399,6 +475,7 @@ export function localAnswer(save, text) {
   if ((m = t.match(Q.know))) return say("lore", answerKnow(save, m[1]));
   if (Q.relays.test(t)) return say("relays", answerRelays(save));
   if (Q.build.test(t)) return say("build", answerBuild(save));
+  if (Q.deeds.test(t)) return say("deeds", answerDeeds(save));
   if (Q.quests.test(t)) return say("quests", answerQuests(save));
   if ((m = t.match(Q.what))) return say("what", answerWhat(save, m[1]));
   return { ok: false, intent: "none" };

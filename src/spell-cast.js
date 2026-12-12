@@ -7,23 +7,24 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1267-9595d7cb9942";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1267-9595d7cb9942";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1267-9595d7cb9942";
-import { CRIPPLE } from "./cripple.js?v=r1267-9595d7cb9942";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1267-9595d7cb9942";
-import { FIRE_BURST } from "./tool-forms.js?v=r1267-9595d7cb9942";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1267-9595d7cb9942";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1267-9595d7cb9942";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1267-9595d7cb9942";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1267-9595d7cb9942";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1267-9595d7cb9942";
-import { echoEvent } from "./echoes.js?v=r1267-9595d7cb9942";
-import { echoPlan } from "./glyphs.js?v=r1267-9595d7cb9942";
-import { exploring } from "./journey-start.js?v=r1267-9595d7cb9942";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1267-9595d7cb9942";
-import { pairingMods } from "./spell-slots.js?v=r1267-9595d7cb9942";
-import { staggerClass } from "./monster-pack.js?v=r1267-9595d7cb9942";
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1273-df196948830f"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1273-df196948830f";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1273-df196948830f";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1273-df196948830f";
+import { CRIPPLE } from "./cripple.js?v=r1273-df196948830f";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1273-df196948830f";
+import { FIRE_BURST } from "./tool-forms.js?v=r1273-df196948830f";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1273-df196948830f";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1273-df196948830f";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1273-df196948830f";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1273-df196948830f";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1273-df196948830f";
+import { echoEvent } from "./echoes.js?v=r1273-df196948830f";
+import { echoPlan } from "./glyphs.js?v=r1273-df196948830f";
+import { exploring } from "./journey-start.js?v=r1273-df196948830f";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1273-df196948830f";
+import { pairingMods } from "./spell-slots.js?v=r1273-df196948830f";
+import { staggerClass } from "./monster-pack.js?v=r1273-df196948830f";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
@@ -49,6 +50,7 @@ export function recordCastVisual(game, spellKind,before={},variant='cast',accept
 }
 export function castSpellEffect(game, spellId = null) {
   if (game.cursed("spells")) return false; // release 737: NO SPELLS
+  if (mireUnder(game)) return mirePress(game, spellId || game.save.equippedSpell); // Mire Walk: under the ground nothing is cast; the Aegis surfaces her
   if(!spellId&&game.save.magicSkills?.selected&&skillRank(game.save,game.save.magicSkills.selected)>0)return game.activateApertureSkill(game.save.magicSkills.selected);
   if (spellId && SPELLS[spellId]) game.save.equippedSpell = spellId; // the readied spell is the glyph host
   const spell = SPELLS[game.save.equippedSpell] || SPELLS["ember-ring"], cds = (game.save.magicSkills ||= {}).cooldowns ||= {}, key = `spell:${spell.id}`, remaining = spellId ? cds[key] || 0 : game.spellCooldownRemaining; // slots use per-spell cooldowns; the legacy call keeps its single one
@@ -248,6 +250,7 @@ export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   if (spell.essence) { game.essenceUntil = now + ESSENCE_WALK.seconds * 1000; echoEvent(game, "spell", now); game.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
   if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000; echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; return true; } // Imbue Weapon (2026-11-04)
+  if (spell.id === "aegis" && mireWalkDive(game, now)) { echoEvent(game, "spell", now); return true; } // Mire Walk (beast-passive-run.ts): set, the Aegis sends her under the ground instead (its cooldown as above)
   if (spell.id === "aegis") { game.aegisUntil = now + B.ms; game.aegisPerfectUntil = powerAegisOn(game.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; game.aegisPaid = 0; echoEvent(game, "spell", now); game.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
   if (spell.id === "shadow-boxing") { game.boxingUntil = now + B.seconds * 1000; echoEvent(game, "spell", now); game.message = "Shadow Boxing: your swings follow your foe."; if (echoPlan(game.glyphLoadout("spell", spell.id)) && !game.shadowCloneActive(now)) { const o = cloneOffset(null, game.save.lastAim, SHADOW_CLONE.near); game.shadowClone = { ox: o.x, oy: o.y, until: now + BRAWLER_ECHO.echoClone * 1000, boxing: true }; game.message += " An echo of you boxes beside you."; } return true; } // release 485; 503: Echo spawns a short melee clone
   return false;

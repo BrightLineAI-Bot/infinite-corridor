@@ -13,23 +13,24 @@
 // least that far from the Ember Refuge. A place found empty when the Wayfarer gets there (questArrive: no wreck, no crater, no
 // stair, no Revenant) is marked `miss`, and the next is resolved after it, so no step is ever stranded. And the events the
 // steps move on (questEvent: a kill, a salvage, a word with the giver, a token collected, a place cleared, a beast come home).
-import { rng, hashSeed } from "./random.js?v=r1267-9595d7cb9942";
-import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1267-9595d7cb9942";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1267-9595d7cb9942";
-import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1267-9595d7cb9942";
-import { canyonHere, canyonIdFor } from "./canyon.js?v=r1267-9595d7cb9942";
-import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1267-9595d7cb9942";
-import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1267-9595d7cb9942";
-import { hamletSection } from "./settlements.js?v=r1267-9595d7cb9942";
-import { HORDE } from "./revenant-horde.js?v=r1267-9595d7cb9942";
-import { GATE_REVENANT } from "./monster-pack.js?v=r1267-9595d7cb9942";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1267-9595d7cb9942";
-import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1267-9595d7cb9942";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1267-9595d7cb9942";
-import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1267-9595d7cb9942";
-import { annexRecord } from "./deep-annex.js?v=r1267-9595d7cb9942";
-import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1267-9595d7cb9942";
-import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1267-9595d7cb9942";
+import { rng, hashSeed } from "./random.js?v=r1273-df196948830f";
+import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1273-df196948830f";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1273-df196948830f";
+import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1273-df196948830f";
+import { canyonHere, canyonIdFor } from "./canyon.js?v=r1273-df196948830f";
+import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1273-df196948830f";
+import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1273-df196948830f";
+import { hamletSection } from "./settlements.js?v=r1273-df196948830f";
+import { HORDE } from "./revenant-horde.js?v=r1273-df196948830f";
+import { GATE_REVENANT } from "./monster-pack.js?v=r1273-df196948830f";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1273-df196948830f";
+import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1273-df196948830f";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1273-df196948830f";
+import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1273-df196948830f";
+import { annexRecord } from "./deep-annex.js?v=r1273-df196948830f";
+import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1273-df196948830f";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1273-df196948830f";
+import { DEED_WORDS } from "./hidden-deeds.js?v=r1273-df196948830f"; // Hidden Deeds: a giver knows when a deed opened their quest first
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
@@ -227,6 +228,7 @@ export function questTalk(save, giverId) {
     let line;
     if (step.key === "meal") line = Number.isFinite(Number(questState(save, id).steps?.meal)) ? Q.again : Q.offer;
     else { const q = questState(save, id), moved = Object.keys(q.steps || {}).length || Object.keys(q.counts || {}).length || (q.tokens || []).length; line = moved ? Q.waiting : Q.offer; }
+    if (line && line === Q.offer && questState(save, id).by === "deed") line = `${DEED_WORDS.giver} ${line}`; // Hidden Deeds: a deed opened it before this word
     if (line) lines.push(line);
   }
   return lines.length ? lines.join(" ") : null;
@@ -392,4 +394,4 @@ export function questLeads(save) {
   }
   return out;
 }
-export { openQuestCount } from "./quests.js?v=r1267-9595d7cb9942";
+export { openQuestCount } from "./quests.js?v=r1273-df196948830f";

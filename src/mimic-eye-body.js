@@ -2,7 +2,7 @@
 // mimic-eye-render.ts, traces it; Close View, close-view-beast-mimic.ts, reads the same points in the round). A leaf: it imports
 // nothing but random.ts (itself a leaf), so neither view's import order can meet it half-made (the render module and the Close View
 // roster import each other's neighbours). Allocation-free: every point lives in the arrays below, laid afresh each call.
-import { hashSeed } from "./random.js?v=r1267-9595d7cb9942";
+import { hashSeed } from "./random.js?v=r1273-df196948830f";
 const TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k;
 // Its art: hues in degrees. `hue` its resting green; `drift` how far its colour wanders (degrees) and how fast (`driftRate`); `ripple`

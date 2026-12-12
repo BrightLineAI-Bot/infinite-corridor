@@ -9,16 +9,16 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1267-9595d7cb9942";
-import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1267-9595d7cb9942";
-import { SPELLS } from "./items.js?v=r1267-9595d7cb9942";
-import { echoEvent } from "./echoes.js?v=r1267-9595d7cb9942";
-import { imbueSpark } from "./brawler-spells.js?v=r1267-9595d7cb9942";
-import { mapWidth } from "./tool-kit.js?v=r1267-9595d7cb9942";
-import { pairingMods } from "./spell-slots.js?v=r1267-9595d7cb9942";
-import { unharmablePerson } from "./townsfolk.js?v=r1267-9595d7cb9942";
-import { wayfarerDamage } from "./combat.js?v=r1267-9595d7cb9942";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1267-9595d7cb9942";
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1273-df196948830f";
+import { FIELD, FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1273-df196948830f";
+import { SPELLS } from "./items.js?v=r1273-df196948830f";
+import { echoEvent } from "./echoes.js?v=r1273-df196948830f";
+import { imbueSpark } from "./brawler-spells.js?v=r1273-df196948830f";
+import { mapWidth } from "./tool-kit.js?v=r1273-df196948830f";
+import { pairingMods } from "./spell-slots.js?v=r1273-df196948830f";
+import { unharmablePerson } from "./townsfolk.js?v=r1273-df196948830f";
+import { wayfarerDamage } from "./combat.js?v=r1273-df196948830f";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1273-df196948830f";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 

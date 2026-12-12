@@ -38,9 +38,9 @@
 // past 1,000 sections: Ember Mend and Wellspring (quests that open once the Wayfarer has stood 1,000 sections out), Mage's Hand
 // and Continuous Assault (far threads, Phase 7). Eligible directed quests open independently; an unfinished early quest never
 // prevents a later quest from being offered. The player still chooses one quest at a time for the compass to follow.
-import { hashSeed } from "./random.js?v=r1267-9595d7cb9942";
-import { exploring, progressionKept } from "./journey-start.js?v=r1267-9595d7cb9942";
-import { robotHeld } from "./crater-gate.js?v=r1267-9595d7cb9942"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
+import { hashSeed } from "./random.js?v=r1273-df196948830f";
+import { exploring, progressionKept } from "./journey-start.js?v=r1273-df196948830f";
+import { robotHeld } from "./crater-gate.js?v=r1273-df196948830f"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
 
 export const STORY = Object.freeze({
   table: 5, // the progression table that withholds every b, d and V ability (journey-start.ts EXPLORATION.table); Phase 7's was 4
@@ -350,10 +350,11 @@ export function farthest(save) {
 }
 // Whether quest `id` may open on this journey now: its gate met (the Aperture band; for the far ones, 1,000 sections stood), not
 // opened before, and its ability still to be found under the journey's rules (`classicHas` tells whether Classic's rules already
-// give it; Exploration: withheld). Other open quests do not affect admission.
-export function questDue(save, id, tier, classicHas = false) {
+// give it; Exploration: withheld). Other open quests do not affect admission. `gateTier`: a band to read in place of the quest's own
+// (hidden-deeds.ts deedDue: a deed's lower gate; every other part of admission unchanged).
+export function questDue(save, id, tier, classicHas = false, gateTier = null) {
   const Q = QUESTS[id]; if (!Q || questState(save, id)) return false;
-  if (Number(tier) < Q.gate.tier) return false;
+  if (Number(tier) < (Number.isFinite(gateTier) ? gateTier : Q.gate.tier)) return false;
   if (!Q.ability) return Q.wakes === "relic-hunter" ? !save?.relicHunt?.spider?.owned : false; // an errand: while what it wakes sleeps
   if (Q.gate.far && farthest(save) < Q.gate.far) return false;
   if (Q.gate.robot && !robotHeld(save, tier)) return false; // 2026-11-30 (Tim): the craters, and so Shale's golems, wait for the robot (crater-gate.ts)

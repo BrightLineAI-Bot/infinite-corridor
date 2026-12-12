@@ -1,6 +1,6 @@
 // The Cloudfront (Tim, 2026-12-04): a magic tool. A small dark storm cloud follows the Wayfarer and stays above her; when a foe
 // comes near it darts over, drops a lightning bolt that chains on, and drifts back. The tool button splits it. This module holds
-// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1267-9595d7cb9942's shared tiered-find helpers), the
+// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1273-df196948830f's shared tiered-find helpers), the
 // clouds' runtime (fixed pools), Shock and Soaked, the exact-resume record and the HUD label; cloudfront-view.ts draws it all.
 // game.ts holds only thin hooks: fireSecondary -> cloudPress, update -> tickCloudfront, the blow (cloudBlow), the power
 // (cloudPower), the save (savedCloudfront / restoreCloudfront) and the find's laying and opening.
@@ -67,8 +67,8 @@
 // every tool's pending Echo copies are: game.ts glyphTimers are never saved).
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1267-9595d7cb9942";
-import { GLYPHS } from "./glyphs.js?v=r1267-9595d7cb9942";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1273-df196948830f";
+import { GLYPHS } from "./glyphs.js?v=r1273-df196948830f";
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
 // first build's (bolt 1, chain .6, pop .9, conduct .55, wave .6), which kept up at six clouds dealt 2.4x the best tool on one foe;
@@ -109,7 +109,7 @@ export const CLOUDFRONT = Object.freeze({
   soaked: Object.freeze({ damage: 1.5, range: 1.6 }),
   // ELECTRIFIED (Tim, 2026-12-08): every foe a cloud's lightning strikes (a bolt, its chain, a puddle's conduction, a pop) is
   // electrified for `life` s. Unlike Shock it is not taken by the next hit: it is only read (the Bender's Gourd's Storm Hands,
-  // benders-gourd.ts GOURD_STORM). Nothing else electrifies a foe; never saved (as Shock).
+  // benders-gourd.ts GOURD_STORM). Only lightning electrifies a foe: a cloud's, or Electroshock's discharge on a Soaked foe (shockFoe); never saved (as Shock).
   electrified: Object.freeze({ life: 1.5 }),
   wave: Object.freeze({ cooldown: 4, speed: 9, range: 6, half: .9, depth: .45, knock: 1.1, share: .24, stun: .25, seek: 7, step: .2, hits: 12, start: .5 }),
   pulse: Object.freeze({ icd: .3, perSecond: 6, burst: 8, volatile: Object.freeze({ radius: 1.1, share: .5 }) }),
@@ -192,6 +192,9 @@ function soak(e, now, s = CLOUDFRONT.rain.soak) { const u = SOAK.get(e) || 0; SO
 // Soaked laid by another source (the Bender's Gourd's vortex and tide pools, benders-gourd.ts, 2026-12-08): the same status, the
 // same WeakMap, so a Cloudfront bolt reads it as its own rain's. `secs` of Soaked from `now` (never shortens one already longer).
 export function soakFoe(e, now, secs = CLOUDFRONT.rain.soak) { if (e && typeof e === "object" && Number.isFinite(now) && secs > 0) soak(e, now, secs); }
+// Shocked laid by another source (Electroshock, beast-passive-run.ts, Tim 2026-12-12: its discharge on a Soaked foe): the same Shock
+// and Electrified as a cloud's lightning leaves, in the same WeakMaps, so every reader (Shock's next-hit bonus, the gourd's Storm Hands) sees it.
+export function shockFoe(e, now) { if (e && typeof e === "object" && Number.isFinite(now)) shock(e, now); }
 
 // ---------------------------------------------------------------- the runtime (game.cloudfront)
 const solid = (rec) => { rec.view.solid = true; return rec; }; // the cloud stands solid in Close View (never faded by the torch, never dithered)

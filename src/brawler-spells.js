@@ -1,8 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1267-9595d7cb9942';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1267-9595d7cb9942';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1267-9595d7cb9942';
-import { sampleCycloneMotion } from './action-motion.js?v=r1267-9595d7cb9942'; // the Cyclone Heel's motion, shared with Close View
-import { perfectLo, perfectHi } from './glyphs.js?v=r1267-9595d7cb9942'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1273-df196948830f';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1273-df196948830f';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1273-df196948830f';
+import { sampleCycloneMotion } from './action-motion.js?v=r1273-df196948830f'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1273-df196948830f'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes
@@ -921,9 +921,10 @@ export function plungeAfterimagePose(fx) {
   return { amount: V.strikeAt + (1 - V.strikeAt) * (1 - k), alpha: V.alpha * k };
 }
 // The standard view's afterimage: a pale figure with the blow raised overhead (`amount` 0) brought down to the ground (strikeAt).
-function drawAfterimageBody(ctx, x, y, s, amount, alpha) {
+// `color`: the body's (Pyromancer's fire clones, pyromancer.ts, draw it in flame).
+export function drawAfterimageBody(ctx, x, y, s, amount, alpha, color = PLUNGE_AFTERIMAGE_VIEW.body) {
   const V = PLUNGE_AFTERIMAGE_VIEW, down = Math.max(0, Math.min(1, amount / V.strikeAt)), crouch = s * .08 * down;
-  ctx.globalAlpha = alpha; ctx.fillStyle = V.body; ctx.strokeStyle = V.body; ctx.lineCap = "round";
+  ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(x - s * .2, y + s * .34); ctx.quadraticCurveTo(x - s * .24, y - s * .08 + crouch, x - s * .1, y - s * .18 + crouch); ctx.lineTo(x + s * .1, y - s * .18 + crouch); ctx.quadraticCurveTo(x + s * .24, y - s * .08 + crouch, x + s * .2, y + s * .34); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.arc(x, y - s * .3 + crouch, s * .13, 0, 7); ctx.fill();
   const hy = y - s * (.75 - 1.05 * down) + crouch;

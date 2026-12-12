@@ -1,28 +1,29 @@
 // The quest run (questing split, part 1; Tim, 2026-12-05: "when we do the narrative turn, break out all the questing into its own
-// module off game.js?v=r1267-9595d7cb9942"). Moved verbatim from game.ts, behaviour-identical: each function takes the Game first and reaches every Game
+// module off game.js?v=r1273-df196948830f"). Moved verbatim from game.ts, behaviour-identical: each function takes the Game first and reaches every Game
 // method and field through `game.`; game.ts keeps a one-line method of the same name and parameters for each. No state is kept
 // here: the runtime stays on the Game (questNotices, message, leadNotice, _hatchTold) and the save (quests, mounts.hatchling,
 // the compass choice). The data and rules are quests.ts and quest-places.ts (the progression quests), leads.ts (rumours) and
 // hatchling.ts (the rescue). What a new quest hooks into: questDone (completion and reward), questKill / questTokenAct /
 // questSpeakTo / questPlaceCleared (its steps' deeds), questArea (an area's arrival: tokens laid again, empty places giving way)
 // and settleQuests (opening, gifts, the giver's place the compass reads).
-import { RUMOUR_SPEAKERS, rumourTurn } from "./leads.js?v=r1267-9595d7cb9942";
-import { ensureMounts, ridingMount } from "./beast-mounts.js?v=r1267-9595d7cb9942";
-import { HATCHLING, chooseRescueSite, guardId, guardKind } from "./hatchling.js?v=r1267-9595d7cb9942";
-import { homeKey } from "./hometowns.js?v=r1267-9595d7cb9942";
-import { journalOnce } from "./interactions.js?v=r1267-9595d7cb9942";
-import { setCompassChoice } from "./types.js?v=r1267-9595d7cb9942";
-import { mapWidth } from "./tool-kit.js?v=r1267-9595d7cb9942";
-import { hashSeed } from "./random.js?v=r1267-9595d7cb9942";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1267-9595d7cb9942";
-import { QUESTS, QUEST_RUN_IDS, questDue, questOpen, questState } from "./quests.js?v=r1267-9595d7cb9942";
-import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1267-9595d7cb9942";
-import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.js?v=r1267-9595d7cb9942";
-import { grantWorld } from "./world-finds.js?v=r1267-9595d7cb9942";
-import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.js?v=r1267-9595d7cb9942"; // Region Leads: Sela's errand wakes the spider
-import { isCanyonId } from "./canyon.js?v=r1267-9595d7cb9942";
-import { farCivAt } from "./far-realms.js?v=r1267-9595d7cb9942";
-import { isSkyland } from "./skylands.js?v=r1267-9595d7cb9942";
+import { RUMOUR_SPEAKERS, rumourTurn } from "./leads.js?v=r1273-df196948830f";
+import { ensureMounts, ridingMount } from "./beast-mounts.js?v=r1273-df196948830f";
+import { HATCHLING, chooseRescueSite, guardId, guardKind } from "./hatchling.js?v=r1273-df196948830f";
+import { homeKey } from "./hometowns.js?v=r1273-df196948830f";
+import { journalOnce } from "./interactions.js?v=r1273-df196948830f";
+import { setCompassChoice } from "./types.js?v=r1273-df196948830f";
+import { mapWidth } from "./tool-kit.js?v=r1273-df196948830f";
+import { hashSeed } from "./random.js?v=r1273-df196948830f";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1273-df196948830f";
+import { QUESTS, QUEST_RUN_IDS, questDue, questOpen, questState } from "./quests.js?v=r1273-df196948830f";
+import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1273-df196948830f";
+import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.js?v=r1273-df196948830f";
+import { grantWorld } from "./world-finds.js?v=r1273-df196948830f";
+import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.js?v=r1273-df196948830f"; // Region Leads: Sela's errand wakes the spider
+import { isCanyonId } from "./canyon.js?v=r1273-df196948830f";
+import { farCivAt } from "./far-realms.js?v=r1273-df196948830f";
+import { isSkyland } from "./skylands.js?v=r1273-df196948830f";
+import { settleDeeds } from "./hidden-deeds-run.js?v=r1273-df196948830f"; // Hidden Deeds: a done deed opens its quest first (its own, lower gate)
 
 // ---------------------------------------------------------------- leads (leads.ts)
 // Progression Phase 4 (docs/progression-design.md 2.5 G2, 2.6): while fewer than LEADS.floor leads stand, one of the people who
@@ -94,6 +95,7 @@ export function freeHatchling(game, o) {
 // a banner, a Journal line, its places resolved and saved; the Journal's Leads list it and following it points the compass.
 export function settleQuests(game) {
   const tier = APERTURE_BANDS.indexOf(apertureBand(game.save.perception?.aperture || 0)), out = [];
+  settleDeeds(game, tier); // Hidden Deeds (hidden-deeds-run.ts): a felt deed whose gate is met opens its quest before any giver's
   for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id], giverAt = game.questGiverAt(Q);
     if (questOpen(game.save, id) && giverAt) { questState(game.save, id).giverAt = giverAt; continue; } // Phase 8: the quarry keeper moves with home

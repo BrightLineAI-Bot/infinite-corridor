@@ -7,14 +7,15 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1267-9595d7cb9942"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1267-9595d7cb9942"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1267-9595d7cb9942"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1267-9595d7cb9942"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1267-9595d7cb9942"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1267-9595d7cb9942";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1267-9595d7cb9942";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1267-9595d7cb9942"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1273-df196948830f"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1273-df196948830f"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1273-df196948830f"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1273-df196948830f"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1273-df196948830f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1273-df196948830f";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1273-df196948830f";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1273-df196948830f"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1273-df196948830f"; // the lesser beasts' passives (Tim, 2026-12-12)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -32,6 +33,9 @@ export function grantSlainEchoes(save) {
   const rooms = ensureRoomBeastSlain(save);
   const slain = [["questingBeast", save.questingBeast?.slain], ["stalker", save.stalker?.kills], ...Object.entries(save.worldBeasts || {}).map(([id, q]) => [id, q?.slain]), ...ROOM_BEAST_IDS.map((id) => [id, rooms[id]])];
   for (const [minion, parent] of Object.entries(MINION_ECHOES)) slain.push([minion, save.worldBeasts?.[parent]?.slain]); // a minion's Echo, once its beast is slain
+  // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
+  // save.crocs.slain: each id carries its spawn table's key).
+  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);
   for (const id of granted) save.echoes.owned[id] = true;
   return granted;
@@ -173,6 +177,9 @@ export const ECHOES = {
   mimicEye: { name: "Mimicry", cost: 2, trigger: "tool", module: "mimicTool",
     text: `When you use your tool, ${MIMIC_ECHO.chance}% of the time (at most once every ${MIMIC_ECHO.cooldown} s) the tool of your other preset fires too, at ${Math.round(MIMIC_ECHO.share * 100)}% of its damage. With no other tool held there, nothing fires.` },
 };
+// The lesser world beasts' passives (Tim, 2026-12-12; beast-passives.ts): Electroshock, Mire Walk and Auger Leap, each its beast's Echo,
+// certain on the first kill (beast-passive-run.ts grantBeastPassive) or on load for a beast slain before (grantSlainEchoes).
+for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.name, cost: P.cost, trigger: P.trigger, module: P.key, creature: P.creature, passive: true, text: BEAST_PASSIVE_TEXT[id] };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as
 // Tim asked); pushed off the wall, a dodge, a blow that moves the Wayfarer, or the wall going lets go (a fall from that height).

@@ -29,15 +29,15 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1267-9595d7cb9942"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1267-9595d7cb9942";
-import { weaponKey } from "./items.js?v=r1267-9595d7cb9942";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1267-9595d7cb9942"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1267-9595d7cb9942";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1267-9595d7cb9942"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1267-9595d7cb9942"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1267-9595d7cb9942"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1267-9595d7cb9942"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1273-df196948830f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1273-df196948830f";
+import { weaponKey } from "./items.js?v=r1273-df196948830f";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1273-df196948830f"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1273-df196948830f";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1273-df196948830f"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1273-df196948830f"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1273-df196948830f"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1273-df196948830f"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -117,7 +117,7 @@ export const AWAKENED_ARTS = Object.freeze({
     // A crack runs `length` tiles along the aim from `start` ahead (walls stop it) and erupts `delay` s later on every foe within
     // `width` of it. Up: the eruption leaves a lava crack `life` s that strikes foes on it every `tick` s for `share`.
     fissure: Object.freeze({ weapon: "verge-cleaver", passive: "lava-slash", name: "Fissure", text: "every third swing cracks the ground ahead, and it erupts a beat later", share: .3, start: .5, length: 4, width: .55, delay: .3, stun: .3, knock: .25, poseMs: 420,
-      up: Object.freeze({ life: 3, tick: .5, share: .04 }) }),
+      up: Object.freeze({ life: 4, tick: .5, share: .04 }) }), // Tim, 2026-12-12: the lava crack lingers 4 s (was 3; 6 was too long), up to 4 at once (pools.fissures); each tick keeps its full share
     // The pair flies `range` tiles at `speed` and back to the Wayfarer's hand; each foe is cut once going out and once coming
     // back, `share` each (walls turn it back; on the way home a wall ends it). Up: Blade Stream's release also throws `count`
     // single blades out in a ring `range` tiles and home again, `share` a cut.
@@ -161,7 +161,7 @@ export const AWAKENED_ARTS = Object.freeze({
     "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws two extra rings off in two directions, growing as they fly from you until they dissipate; the stone keeps its own rings (and your own ring stays)", share: ATLAS.volley.share, everyChop: true,
       up: ATLAS.volley.up }),
   }),
-  pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
+  pools: Object.freeze({ fissures: 4, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
   flash: Object.freeze({ life: .4 }),
   colors: Object.freeze({ crack: "#2a1a12", fissure: "#ff8a3d", fissureCore: "#ffe0a0", blade: "#e8f6ff", bladeEdge: "#9fd8ff", lance: "#ff8a3d", lanceCore: "#fff0c8",
     rune: "#c9a6ff", runeCore: "#f6eeff", kick: "#9ff0ff", kickCore: "#ffffff", pulse: "#b896cf" }),

@@ -8,14 +8,15 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { ACTION_MOTION } from "./action-motion.js?v=r1267-9595d7cb9942";
-import { ALT_PASSIVES, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1267-9595d7cb9942";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1267-9595d7cb9942";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1267-9595d7cb9942";
-import { closeViewAimYaw } from "./close-view.js?v=r1267-9595d7cb9942";
-import { edgeArm } from "./hit-cast-passives.js?v=r1267-9595d7cb9942";
-import { skillGlyphMods } from "./glyphs.js?v=r1267-9595d7cb9942";
-import { tileLiftScale } from "./landscape.js?v=r1267-9595d7cb9942";
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1273-df196948830f"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1273-df196948830f";
+import { ALT_PASSIVES, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1273-df196948830f";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1273-df196948830f";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1273-df196948830f";
+import { closeViewAimYaw } from "./close-view.js?v=r1273-df196948830f";
+import { edgeArm } from "./hit-cast-passives.js?v=r1273-df196948830f";
+import { skillGlyphMods } from "./glyphs.js?v=r1273-df196948830f";
+import { tileLiftScale } from "./landscape.js?v=r1273-df196948830f";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -97,6 +98,7 @@ export function castSlot(game, slot, now = game.lastUpdateNow || 0, moving = fal
   if (t) return t.tool === "build" ? game.pressBuild(moving) : game.useButtonItem(t.item, now);
   const c = slotted(game.save, slot);
   if (!c) { game.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }
+  if (mireUnder(game)) return mirePress(game, c.id, now); // Mire Walk (beast-passive-run.ts): under the ground the Aegis surfaces her; nothing else is cast
   if (c.kind !== "skill" && game.penned(now)) return false; // release 697 (Tim: "you should be able to use items" in a pen): only spells are refused there
   game.castAction = SLOT_ACTIONS[slot] || "spell"; try { return game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id)); } finally { game.castAction = null; } // release 417: the button a held Shadow Clone listens to
 }
@@ -104,6 +106,7 @@ export function castSlot(game, slot, now = game.lastUpdateNow || 0, moving = fal
 export function castCost(game, ok) { if (ok) game.tesseractHarm(game.armorBonus().castHarm); return ok; }
 export function castKey(game, key) {
   const c = CASTABLES[key]; if (!c || !availableCastables(game.save).includes(key)) { game.message = "Not learned yet."; return false; }
+  if (mireUnder(game)) return mirePress(game, c.id); // Mire Walk
   if (c.kind !== "skill" && game.penned(game.lastUpdateNow || 0)) return false; // release 697
   return game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id));
 }
