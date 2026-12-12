@@ -30,6 +30,7 @@ import { rollMireCrypt, dreamHallRoll } from "./underlands.ts";
 import { annexRecord } from "./deep-annex.ts";
 import { ensureQuests, QUEST_RECORD } from "./journey-start.ts";
 import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.ts";
+import { DEED_WORDS } from "./hidden-deeds.ts"; // Hidden Deeds: a giver knows when a deed opened their quest first
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
@@ -227,6 +228,7 @@ export function questTalk(save, giverId) {
     let line;
     if (step.key === "meal") line = Number.isFinite(Number(questState(save, id).steps?.meal)) ? Q.again : Q.offer;
     else { const q = questState(save, id), moved = Object.keys(q.steps || {}).length || Object.keys(q.counts || {}).length || (q.tokens || []).length; line = moved ? Q.waiting : Q.offer; }
+    if (line && line === Q.offer && questState(save, id).by === "deed") line = `${DEED_WORDS.giver} ${line}`; // Hidden Deeds: a deed opened it before this word
     if (line) lines.push(line);
   }
   return lines.length ? lines.join(" ") : null;

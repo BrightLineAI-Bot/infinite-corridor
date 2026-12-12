@@ -33,7 +33,7 @@ import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; /
 import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
 import { RELIC_HUNTER, RELIC_LEADS, hunterProgress } from "./relic-hunter.ts";import { regionStatus } from "./region-leads.ts"; // Region Leads: the gauge and the live lead on the Relic Hunter's row (2026-12-11) // the Relic Hunter: its card and its Pack row (2026-12-09)
-import { stopSpiderVoice } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
+import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
 import { watchHunter, companionRows, momentsRow } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { redactTalkKey } from "./hunter-link.ts"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
 import { calcineLeads, calcineKey } from "./calcine.ts"; // the Calcine's outer quests: the Journal's lead and the compass
@@ -526,6 +526,7 @@ function showEventBanner(title, detail = "", kind = "discovery") {
 const QUEST_BANNER={gap:3400,checkEvery:500},questQueue=[],questWatch={ready:false};let questBannerFreeAt=0,questCheckedAt=-1e9;
 function watchQuests(now){
   if(game.questNotices?.length){questQueue.push(...game.questNotices);game.questNotices.length=0}
+  if(game.spiderSay?.length){spiderSpeak(game.spiderSay.join(" "));game.spiderSay.length=0} // Hidden Deeds: the spider's murmurs, spoken when its voice is on (hidden-deeds-run.ts)
   if(now-questCheckedAt>=QUEST_BANNER.checkEvery){questCheckedAt=now;
   if(questWatch.save!==save)questWatch.ready=false; // another journey: look first, announce nothing
   const w=save.wanderer?.quest,lc=save.relayNetwork?.coordinate,sig={errand:w?.done?`${save.wanderer.stage}:${w.type}`:null,bells:bellsRung(save).length,surveyor:surveyorComplete(save),listener:save.narrative?.facts?.["relay.networkAnswered"]?(lc?`${lc.rx}, ${lc.ry}`:"answered"):null,returns:Math.floor(Number(save.farArray?.returns)||0)};
@@ -540,8 +541,10 @@ function watchQuests(now){
     else if(sig.listener&&sig.returns>questWatch.returns)questQueue.unshift({title:"A LISTENER HAS ENTERED THE CORRIDOR",detail:`Return to the Listener's Mouth at ${sig.listener}`,kind:"listener"}); // Tim, 2026-11-05: every five relays it returns to the same Mouth
   }
   Object.assign(questWatch,sig,{ready:true,save});}
-  if(questQueue.length&&now>=questBannerFreeAt){const q=questQueue.shift();showEventBanner(q.title,q.detail,q.kind);questBannerFreeAt=now+QUEST_BANNER.gap}
+  if(questQueue.length&&now>=questBannerFreeAt){const q=questQueue.shift();showEventBanner(q.title,q.detail,q.kind);if(q.say)spiderSpeak(q.say);questBannerFreeAt=now+QUEST_BANNER.gap}
 }
+// Hidden Deeds: a banner's spider line (`say`) and its murmurs are spoken through the spider's voice, only when the player turned it on.
+function spiderSpeak(text){try{const r=readVoice();if(r.on)speakText(text,{rec:r})}catch{/* no speech here */}}
 // First-use hints (Progression Phase 4; docs/progression-design.md 4A.2, 4A.6; hints.ts): one short line on a small card under the
 // message line, once per journey per subject, never in a fight, a scene, a menu, Look mode or dialogue, one at a time, at least
 // 45 s apart and at most 4 in 10 minutes. ✕ dismisses it; "How to" opens the ability's page (the Journal pauses, as it always
