@@ -75,7 +75,7 @@ test('a browser without sub-rectangle uploads falls back to the whole canvas, on
   h.gl.rectFails = false; h.gl.uploads.length = 0; assert.equal(frame(h, g), true); assert.deepEqual(h.gl.uploads.map((u: any) => u.kind), ['whole']);
 }));
 
-test('getError is read on a fresh context\'s first frames, then sampled; a late error still fails over', () => withGPU(h => {
+test('getError is read every frame (GL_ERROR_CHECK); an error fails over and the rebuilt context is checked again', () => withGPU(h => {
   const g = game(); const n = GL_ERROR_CHECK.warm + 3 * GL_ERROR_CHECK.every;
   // (closeViewGLStats.errorChecks counts the frame's own check; setting a context up reads the flag too)
   const per: number[] = []; for (let i = 0; i < n; i++) { const c0 = closeViewGLStats.errorChecks, e0 = h.gl.errorCalls; assert.equal(frame(h, g), true); per.push(closeViewGLStats.errorChecks - c0);

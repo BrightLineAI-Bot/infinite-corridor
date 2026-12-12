@@ -1055,7 +1055,7 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
 
 // ---------------------------------------------------------------------------------------------- state
 // How often a frame asks the GPU for its error flag (drawSceneGL): every frame for the first `warm` of a context, then every `every`.
-export const GL_ERROR_CHECK = Object.freeze({ warm: 8, every: 30 });
+export const GL_ERROR_CHECK = Object.freeze({ warm: 8, every: 1 });
 export const closeViewGLStats = { ready: false, failed: false, reason: "", frames: 0, drawCalls: 0, walls: 0, staticVerts: 0, staticBuilds: 0, boards: 0, decals: 0, lights: 0, maskBuilds: 0, uploads: 0, uploadRows: 0, groundRows: 0, errorChecks: 0, lost: false, models: 0, modelTriangles: 0, props: 0, dying: 0 }; // props: 2026-11-11, CLOSE_VIEW_PROPS models this frame
 // Coarse observational history only; never expose driver logs or probe hardware.
 const GPU_DIAGNOSTICS={attempted:false,contextLost:false,lastFailure:'none',frameFailure:'none',lastHeroFailure:'none'};
@@ -1380,9 +1380,9 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   // 5. flames, halos, motes and wind-up glows, added in light
   if (GLB.nDecal > GLB.nGlowStart) { gl.useProgram(S.decal.p); decalU(); gl.bindVertexArray(S.vao.decal); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, GLB.nGlowStart, GLB.nDecal - GLB.nGlowStart); calls++; }
   gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
-  // Frame cost (2026-12-11): getError waits for the GPU, so it is asked on the first GL_ERROR_CHECK.warm frames of a context and
-  // then every GL_ERROR_CHECK.every frames. A GL error flag stays set until read, so a later check still sees it and the frame
-  // fails over to the ordinary view as before; isContextLost (no round trip) is still asked every frame.
+  // getError is asked on the first GL_ERROR_CHECK.warm frames of a context and then every GL_ERROR_CHECK.every frames. `every`
+  // stays 1: the fallback contract (tests/close-view-town-stability.test.ts) fails over on the very frame that errs, so the
+  // check is not sampled. isContextLost (no round trip) is asked every frame.
   const check = S.glFrames++ < GL_ERROR_CHECK.warm || S.glFrames % GL_ERROR_CHECK.every === 0;
   const error=check&&typeof gl.getError === "function"?(closeViewGLStats.errorChecks++,gl.getError()):undefined;
   const lost=gl.isContextLost?.();if (lost || (Number.isFinite(error) && error !== gl.NO_ERROR)) {GPU_DIAGNOSTICS.frameFailure=lost?'context-lost':'frame-error';return false;}
