@@ -5,16 +5,16 @@
 // threads finished, notable places, levels) with the book's mark and writes a moment for each rise, so no game path needs a hook. The
 // tracker (time in this region, the recent road) is the plugin's own state, never saved. Also the Companion page and the Pack's
 // shared-moments row. Never imported by the Proving Ground (tests/hunter-talk.test.ts).
-import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1260-f7d77a813800";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1260-f7d77a813800";
-import { QUESTS } from "./quests.js?v=r1260-f7d77a813800";
-import { THREADS } from "./threads.js?v=r1260-f7d77a813800";
-import { relicFoundCount } from "./relic-hunter.js?v=r1260-f7d77a813800";
-import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1260-f7d77a813800";
-import { buildSpiderMemory } from "./hunter-memory.js?v=r1260-f7d77a813800";
-import { bondOf, moodInfo } from "./hunter-talk.js?v=r1260-f7d77a813800";
-import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1260-f7d77a813800";
-import { talkLinkRows } from "./hunter-link.js?v=r1260-f7d77a813800"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
+import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1262-3a1d02e150f8";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1262-3a1d02e150f8";
+import { QUESTS } from "./quests.js?v=r1262-3a1d02e150f8";
+import { THREADS } from "./threads.js?v=r1262-3a1d02e150f8";
+import { relicFoundCount } from "./relic-hunter.js?v=r1262-3a1d02e150f8";
+import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1262-3a1d02e150f8";
+import { buildSpiderMemory } from "./hunter-memory.js?v=r1262-3a1d02e150f8";
+import { bondOf, moodInfo } from "./hunter-talk.js?v=r1262-3a1d02e150f8";
+import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1262-3a1d02e150f8";
+import { talkLinkRows } from "./hunter-link.js?v=r1262-3a1d02e150f8"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };

@@ -1,7 +1,7 @@
 // The crocodiles' hooks into the game (Tim, 2026-12-11): game.ts calls only these, each one line. Everything else lives in
 // croc-burrow.ts (the shared burrow), mire-croc.ts (the Loamwake) and iron-croc.ts (the Augerjaw). This module never imports game.ts.
-import { isCroc, crocBurrowAt, crocStepOk, crocStruck, crocWindowExtra, clearCrocPools, noteCrocSlain, CROC_KINDS } from "./croc-burrow.js?v=r1260-f7d77a813800";
-import "./mire-croc.js?v=r1260-f7d77a813800"; import "./iron-croc.js?v=r1260-f7d77a813800"; // (each registers its kind with the burrow)
+import { isCroc, crocBurrowAt, crocStepOk, crocStruck, crocWindowExtra, clearCrocPools, noteCrocSlain, CROC_KINDS } from "./croc-burrow.js?v=r1262-3a1d02e150f8";
+import "./mire-croc.js?v=r1262-3a1d02e150f8"; import "./iron-croc.js?v=r1262-3a1d02e150f8"; // (each registers its kind with the burrow)
 
 const crocById = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && isCroc(e)) return e; return null; };
 

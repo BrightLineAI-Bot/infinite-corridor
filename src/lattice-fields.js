@@ -7,18 +7,18 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1260-f7d77a813800";
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1260-f7d77a813800";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1260-f7d77a813800";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1260-f7d77a813800";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1260-f7d77a813800"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1260-f7d77a813800"; // the Driver's Whip's art (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1260-f7d77a813800"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1260-f7d77a813800";
-import { GREATBOW } from "./greatbow.js?v=r1260-f7d77a813800"; // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1260-f7d77a813800"; // the Bender's Gourd's passive (2026-12-08)
-import { ATLAS } from "./atlas-stone.js?v=r1260-f7d77a813800"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1260-f7d77a813800"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1262-3a1d02e150f8";
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1262-3a1d02e150f8";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1262-3a1d02e150f8";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1262-3a1d02e150f8";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1262-3a1d02e150f8"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1262-3a1d02e150f8"; // the Driver's Whip's art (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1262-3a1d02e150f8"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1262-3a1d02e150f8";
+import { GREATBOW } from "./greatbow.js?v=r1262-3a1d02e150f8"; // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1262-3a1d02e150f8"; // the Bender's Gourd's passive (2026-12-08)
+import { ATLAS } from "./atlas-stone.js?v=r1262-3a1d02e150f8"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1262-3a1d02e150f8"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say

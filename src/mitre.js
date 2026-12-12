@@ -14,10 +14,10 @@
 // Ligature keeps a loose leaf of the firing book (optional); the Crown Stair, its door shut from above; and through it (phase 4b) the
 // Crown, the Queen's arena (crown-finale.ts).
 // Nothing here is stated: the floors are white and warm, the joins red, and every figure in the Hall is looking at the same place.
-import { hashSeed } from "./random.js?v=r1260-f7d77a813800";
-import { MACHINE_HOMEWORLD, homeworldCentre } from "./machine-homeworld.js?v=r1260-f7d77a813800";
-import { isMitreSection, bridgeSection } from "./sinter.js?v=r1260-f7d77a813800";
-import { CROWN, crownGround, ensureCrown } from "./crown-finale.js?v=r1260-f7d77a813800"; // phase 4b: the Crown (crown-finale.ts)
+import { hashSeed } from "./random.js?v=r1262-3a1d02e150f8";
+import { MACHINE_HOMEWORLD, homeworldCentre } from "./machine-homeworld.js?v=r1262-3a1d02e150f8";
+import { isMitreSection, bridgeSection } from "./sinter.js?v=r1262-3a1d02e150f8";
+import { CROWN, crownGround, ensureCrown } from "./crown-finale.js?v=r1262-3a1d02e150f8"; // phase 4b: the Crown (crown-finale.ts)
 
 export const MITRE = {
   v: 1,

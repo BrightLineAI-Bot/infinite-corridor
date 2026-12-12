@@ -7,7 +7,7 @@
 // Under the ground only its eyes, snout and ridge show above the wake. Its ground: every marked hazard (DANGER pink while marked), the
 // mud, the funnel, the buried jaws, the cracks, the wake, furrows, the laser, the thrust column, bursts.
 // Reads only the pose contract (croc-burrow.ts); pure drawing, nothing allocated per frame beyond canvas calls (scratch is module-level).
-import { MIRE_KIND, IRON_KIND, isCroc, crocHeading, crocSinkOf, crocBellyOf } from "./croc-burrow.js?v=r1260-f7d77a813800";
+import { MIRE_KIND, IRON_KIND, isCroc, crocHeading, crocSinkOf, crocBellyOf } from "./croc-burrow.js?v=r1262-3a1d02e150f8";
 
 const TAU = Math.PI * 2;
 export const CROC_ART = Object.freeze({

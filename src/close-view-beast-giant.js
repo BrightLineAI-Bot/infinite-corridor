@@ -9,12 +9,12 @@
 //
 // Proportions are GIANT_ART's, in body units (the standard view's u: one tile times the actor's scale), so the Close View
 // body is exactly as tall as the sprite: 1.12 u to the helm, the jets above it.
-import { GIANT_ART } from "./lightning-giant-render.js?v=r1260-f7d77a813800";
-import { ATTACK_MODULES, packWindupScale, GIANT } from "./monster-pack.js?v=r1260-f7d77a813800";
+import { GIANT_ART } from "./lightning-giant-render.js?v=r1262-3a1d02e150f8";
+import { ATTACK_MODULES, packWindupScale, GIANT } from "./monster-pack.js?v=r1262-3a1d02e150f8";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, mix, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1260-f7d77a813800";
+} from "./close-view-beast-rig.js?v=r1262-3a1d02e150f8";
 
 // GIANT_ART is read when a mesh or pose is first made, never at load: monster-pack.ts reaches close-view.ts, which loads
 // this module before lightning-giant-render.ts has finished loading.

@@ -1,12 +1,12 @@
 // Landscape Pack drawing: high-detail procedural textures for overland geography, cached per (kind, variant, tile
 // size) in offscreen canvases, plus per-frame animation (surf, glow) and pseudo-3D elevation: a raised tile's top is
 // drawn shifted up by its level and a shaded cliff face fills the drop below it.
-import { SEASONS } from "./seasons.js?v=r1260-f7d77a813800";
-import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1260-f7d77a813800";
-import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1260-f7d77a813800";
-import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1260-f7d77a813800";
-import { BIZARRO } from "./strange.js?v=r1260-f7d77a813800"; // the bizarro pockets
-import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1260-f7d77a813800"; // version 35: the Machine Homeworld
+import { SEASONS } from "./seasons.js?v=r1262-3a1d02e150f8";
+import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1262-3a1d02e150f8";
+import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1262-3a1d02e150f8";
+import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1262-3a1d02e150f8";
+import { BIZARRO } from "./strange.js?v=r1262-3a1d02e150f8"; // the bizarro pockets
+import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1262-3a1d02e150f8"; // version 35: the Machine Homeworld
 
 const TAU = Math.PI * 2;
 const cache = new Map();

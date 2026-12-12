@@ -6,9 +6,9 @@
 //
 // LORE_BIBLE_HASH is hashSeed(docs/narrative-bible.md) when LORE_PACK was last checked against it. tests/hunter-talk.test.ts fails when
 // the bible changes: read what changed, update LORE_PACK if it should, bump LORE_PACK_VERSION and set the new hash.
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1260-f7d77a813800";
-import { THREADS } from "./threads.js?v=r1260-f7d77a813800";
-import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1260-f7d77a813800";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1262-3a1d02e150f8";
+import { THREADS } from "./threads.js?v=r1262-3a1d02e150f8";
+import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1262-3a1d02e150f8";
 
 export const LORE_PACK_VERSION = 1;
 export const LORE_BIBLE_HASH = 4064020233;

@@ -1,8 +1,8 @@
 // The Greatbow's acquisition (as Moon Phase's and the Bender's Gourd's): one deterministic shrine find on unvisited ground, then forged copies.
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { hashSeed } from './random.js?v=r1260-f7d77a813800';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1260-f7d77a813800'; // where a find may stand (reachable ground)
-import { ensureGreatbow, GREATBOW_ITEM } from './items.js?v=r1260-f7d77a813800';
+import { hashSeed } from './random.js?v=r1262-3a1d02e150f8';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1262-3a1d02e150f8'; // where a find may stand (reachable ground)
+import { ensureGreatbow, GREATBOW_ITEM } from './items.js?v=r1262-3a1d02e150f8';
 
 export const GREATBOW_FIND = Object.freeze({
   v: 1,

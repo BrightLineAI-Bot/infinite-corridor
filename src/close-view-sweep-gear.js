@@ -10,10 +10,10 @@
 // - Mirage of Blades: the three thrown blades as Standard View draws them (tool-forms.ts sweepBlade: a greatsword, a great
 //   axe and a shuriken), the same outline, size (× MIRAGE.size) and colours, laid flat and spun about the vertical.
 // No allocation per frame; every mesh is inside the triangle budgets the tests check.
-import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1260-f7d77a813800';
-import { rangedWeapon } from './items.js?v=r1260-f7d77a813800';
-import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1260-f7d77a813800';
-import { skinnedGearParts } from './close-view-skins.js?v=r1260-f7d77a813800'; // weapon and tool skins (cosmetics.ts), baked once each
+import { MESH_FLOATS, prism, ellipsoid, part, block } from './close-view-mesh.js?v=r1262-3a1d02e150f8';
+import { rangedWeapon } from './items.js?v=r1262-3a1d02e150f8';
+import { MIRAGE, MIRAGE_BLADE_VIEW } from './tool-forms.js?v=r1262-3a1d02e150f8';
+import { skinnedGearParts } from './close-view-skins.js?v=r1262-3a1d02e150f8'; // weapon and tool skins (cosmetics.ts), baked once each
 
 const FLOATS = 10; // close-view-models.ts MODEL_FLOATS (position, normal, RGB, alpha); a test pins the two together
 // ---------------------------------------------------------------- the Great Sweep (held gear recipe space)
@@ -114,7 +114,7 @@ export const MIRAGE_BLADE_MODELS = Object.freeze({ mirageSword: mirageModel('gre
 // grip, an iron rim proud of its edge, an iron boss bearing the Watcher's sigil lit blue (0x5aa6ff, lit in close-view-gl.ts)
 // set into a socket, with two inlaid channels of the same light. 94 triangles. Held in the right hand whenever it is equipped, as the Great Sweep (writeCloseViewHeldTool),
 // and the hand's own gear while the tool is used.
-export const STORM_SHIELD_FORM = Object.freeze({ z: .86, radius: .27, thick: .02, rim: .015, boss: .07, inlay: Object.freeze({ socket: .066, at: .165, len: .075, w: .007 }), colors: Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x5aa6ff /* blue, lit (close-view-gl.ts emissive) */, pupil: 0x1d2330, socket: 0x1b1d22, inlay: 0x5ba6ff /* the channels: the sigil's blue a step off (still within close-view-gl.js?v=r1260-f7d77a813800's emissive match) */ }) });
+export const STORM_SHIELD_FORM = Object.freeze({ z: .86, radius: .27, thick: .02, rim: .015, boss: .07, inlay: Object.freeze({ socket: .066, at: .165, len: .075, w: .007 }), colors: Object.freeze({ wood: 0x8a5a32, plank: 0x5c3a1f, iron: 0x8d929a, storm: 0x5aa6ff /* blue, lit (close-view-gl.ts emissive) */, pupil: 0x1d2330, socket: 0x1b1d22, inlay: 0x5ba6ff /* the channels: the sigil's blue a step off (still within close-view-gl.js?v=r1262-3a1d02e150f8's emissive match) */ }) });
 export const HERO_STORM_SHIELD = (() => {
   const F = STORM_SHIELD_FORM, C = F.colors, X = .17, Y = -.25, Z = F.z, R = F.radius;
   return Object.freeze([

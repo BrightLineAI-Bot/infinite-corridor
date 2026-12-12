@@ -7,9 +7,9 @@
 // have a small body of their own in the minion allowance. It follows the pose contract (e.crabPose, crabSide, crabClaw, crabOpen, crabSlam,
 // crabWalk, crabHeading); nothing here reads attack timing or changes the game. The jet, the spout, the spore clouds and the eruptions stand
 // up as cards (drawCrabCloseFx). No per-frame closures or allocation: scratch at module scope.
-import { CRAB_ART, CRAB_LEG_ROOTS, CRAB_NEST, CRAB_FLOURISH, crabOutline, crabRimFront, crabRimBack, crabNestAt, crabFlourish } from "./land-crab-render.js?v=r1260-f7d77a813800";
-import { CRAB, crabFootAt, crabHeading, crabStepPhase } from "./land-crab.js?v=r1260-f7d77a813800";
-import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, writeSkin, solveTwoBone, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1260-f7d77a813800";
+import { CRAB_ART, CRAB_LEG_ROOTS, CRAB_NEST, CRAB_FLOURISH, crabOutline, crabRimFront, crabRimBack, crabNestAt, crabFlourish } from "./land-crab-render.js?v=r1262-3a1d02e150f8";
+import { CRAB, crabFootAt, crabHeading, crabStepPhase } from "./land-crab.js?v=r1262-3a1d02e150f8";
+import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, writeSkin, solveTwoBone, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1262-3a1d02e150f8";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = CRAB_ART;

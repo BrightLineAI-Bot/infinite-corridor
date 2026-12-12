@@ -1,7 +1,7 @@
-import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, MOONBEAM_AIM_HAND, MOONBEAM_STANCE } from './moonbeam-view.js?v=r1260-f7d77a813800';
-import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1260-f7d77a813800'; // the Greatbow's draw (2026-12-09)
+import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1262-3a1d02e150f8';
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1262-3a1d02e150f8'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.js?v=r1260-f7d77a813800';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.js?v=r1262-3a1d02e150f8';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -9,12 +9,12 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // her index buffer, so the draw stops short of them; cosmetics step 5).
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1260-f7d77a813800';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1260-f7d77a813800'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1260-f7d77a813800'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1260-f7d77a813800';
-import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1260-f7d77a813800';
-import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1260-f7d77a813800'; // the Nunchaku's strike (nunchakuStrikePose)
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1262-3a1d02e150f8';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1262-3a1d02e150f8'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1262-3a1d02e150f8'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1262-3a1d02e150f8';
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1262-3a1d02e150f8';
+import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1262-3a1d02e150f8'; // the Nunchaku's strike (nunchakuStrikePose)
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -497,7 +497,26 @@ function lungeStance(state,pose,k,scale=1,mirror=false,wide=0,crouch=0,shift=0){
   pose[33*10+1]-=L.drop*scale*k+crouch;if(shift)pose[33*10+2]+=shift;
   for(let side=0;side<2;side++){const left=side===0,o=side*10;target[0]=data[o]+(left?wide:-wide);target[1]=data[o+1];target[2]=data[o+2]+(left!==mirror?L.front:-L.back)*scale*k;solveLeg(state,pose,left,target,k,state.hammerLegSides[side]);}
 }
-const MOON_POSE={};
+const MOON_POSE={},MOON_ROW=new Float64Array(18);
+// Moon Phase across records (moonbeam-view.ts MOONBEAM_HANDOVER, 2026-12-12; presentation only). The pose's channels in one
+// row (side up forward yaw pitch roll twist hip lean free lunge stride shift w two wide aim spin), written by name.
+function readMoonRow(P,R){R[0]=P.side;R[1]=P.up;R[2]=P.forward;R[3]=P.yaw;R[4]=P.pitch;R[5]=P.roll;R[6]=P.twist;R[7]=P.hip;R[8]=P.lean;R[9]=P.free;R[10]=P.lunge;R[11]=P.stride;R[12]=P.shift;R[13]=P.w;R[14]=P.two;R[15]=P.wide;R[16]=P.aim;R[17]=P.spin;}
+function writeMoonRow(P,R){P.side=R[0];P.up=R[1];P.forward=R[2];P.yaw=R[3];P.pitch=R[4];P.roll=R[5];P.twist=R[6];P.hip=R[7];P.lean=R[8];P.free=R[9];P.lunge=R[10];P.stride=R[11];P.shift=R[12];P.w=R[13];P.two=R[14];P.wide=R[15];P.aim=R[16];P.spin=R[17];}
+// state.moonT: [0] last frame posed, [1] its time, [2] its phase, [3] its record ms, [4] its source (0 carry, 1 a record,
+// 2 the light step's tail), [5] blending in, [6] from when, [7] over how long, [8] a tail to come, [9] when its record ends,
+// [10] its record ms, [11] its contact share. state.moonLast: the last frame's row; state.moonFrom: the row blended from.
+// A new source (another record, the same one restarted, a record ending or cut short) whose last frame was still out (or
+// another form) blends in from that frame; a re-render at the same time changes nothing.
+function moonbeamHandover(state,P,move,form,D,p,type,cut,now){
+ const X=state.moonT,L=state.moonLast,F=state.moonFrom,H=MOONBEAM_HANDOVER,R=MOON_ROW;readMoonRow(P,R);
+ const live=X[0]===1&&now>=X[1]&&now-X[1]<=H.gap,later=live&&now>X[1];
+ const fresh=type===1?X[4]!==1||state.moonSrcMove!==move||state.moonSrcForm!==form||X[3]!==D||p<X[2]-1e-6:type===2?X[4]===0:X[4]!==0;
+ if(!live)X[5]=0;
+ else if(later&&(fresh||state.moonSrcForm!==form)&&(L[13]>H.still||state.moonSrcForm!==form)){F.set(L);X[5]=1;X[6]=X[1];X[7]=cut&&type===1?Math.max(1,Math.min(H.ms,Number(P.cutReady)||H.ms)):H.ms;
+  F[3]+=TAU*Math.round((R[3]-F[3])/TAU);F[17]+=TAU*Math.round((R[17]-F[17])/TAU);} // the blade's yaw and the body's spin the shorter way, chosen once
+ if(X[5]===1){const u=(now-X[6])/X[7];if(u>=1)X[5]=0;else{const b=u<=0?0:u*u*(3-2*u);for(let j=0;j<18;j++)R[j]=F[j]+(R[j]-F[j])*b;writeMoonRow(P,R);}}
+ L.set(R);X[0]=1;X[1]=now;X[2]=p;X[3]=D;X[4]=type;state.moonSrcMove=move;state.moonSrcForm=form;
+}
 // Moonbeam's second hand (Tim, 2026-12-09: swung two-handed). The right hand takes the grip below the left, on the pommel:
 // its fist is the left's fist mirrored across the plane through the grip axis and the left hand's knuckles, slid toward the
 // pommel by one hand's width, so both sets of knuckles face the same way. MOONBEAM_SUPPORT_GRIP is that placement of the
@@ -544,11 +563,21 @@ function moonbeamAimHand(asset,state,pose,A,share){
 // Moon Phase on the imported Wayfarer (moonbeam-view.ts sampleMoonbeamPose owns every channel). The grip frame is the
 // blade frame turned half a turn about the hand's knuckle axis, so the blade leaves the fist on the thumb and index side
 // and the pommel on the little-finger side, with the forearm behind it (never out of the back of the hand or the palm).
-function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0){
- const move=action?.kind==='melee'?action.moonbeamMove:'slash1',form=profile==='moonphase'?'empowered':'base',cut=action?.kind==='melee'&&moonbeamCloseCut(move);
+function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0,nowMs=0){
+ const form=profile==='moonphase'?'empowered':'base',rec=action?.kind==='melee',X=state.moonT,now=Number(nowMs)||0;
+ let move=rec?action.moonbeamMove:'slash1',D=Math.max(80,Number(action?.durationMs)||0),contact=action?.moonbeamContact,ph=p,cut=rec&&moonbeamCloseCut(move),type=rec?1:0,tail=rec?moonbeamTail(move,form):0;
+ // Recoveries that run on past their record's end (moonbeam-view.ts MOONBEAM_TAIL): note where the record ends, then keep
+ // sampling the move there once it has (the same form, nothing else begun). A keyed move (the dash) plays `keep` of itself
+ // over its record and the rest in its tail.
+ if(rec){if(tail>0){X[8]=1;X[9]=now+(1-p)*D;X[10]=D;X[11]=Number.isFinite(contact)?contact:NaN;state.moonTailMove=move;state.moonTailForm=form;}else X[8]=0;}
+ else if(X[8]===1&&state.moonTailForm===form&&now>=X[9]-1&&now<X[9]+(tail=moonbeamTail(state.moonTailMove,form))){move=state.moonTailMove;D=X[10];contact=X[11];ph=1+Math.max(0,now-X[9])/D;cut=moonbeamCloseCut(move);type=2;}
+ else{X[8]=0;tail=0;}
+ const KT=tail>0&&!cut?MOONBEAM_TAIL[move]:null,keyed=KT?(ph<=1?KT.keep*ph:KT.keep+(1-KT.keep)*Math.min(1,(ph-1)*D/tail)):rec&&!cut?p:0;
  // A tap or the light step is a Close View cut (moonbeam-view.ts applyMoonbeamCut): its carry, swung round the cut's plane.
- const walk=Math.max(0,Math.min(1,(Number(speed)||0)/1.6)),P=sampleMoonbeamPose(move,form,action?.kind==='melee'&&!cut?p:0,action?.moonbeamContact,MOON_POSE,walk),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
- if(cut)applyMoonbeamCut(P,move,form,p,action.durationMs,action.moonbeamContact);else{P.hip=0;P.shift=0;}
+ const walk=Math.max(0,Math.min(1,(Number(speed)||0)/1.6)),P=sampleMoonbeamPose(move,form,keyed,contact,MOON_POSE,walk),A=heldArm('moonbeam'),m=A.sign,body=reducedMotion?.5:1;
+ if(cut)applyMoonbeamCut(P,move,form,ph,D,contact,true);else{P.hip=0;P.shift=0;}
+ state.moonCutPhase=cut?P.cutPhase:''; // the blade trail follows the strike (close-view.ts moonbeamTrailActive)
+ moonbeamHandover(state,P,move,form,D,p,type,cut,now);
  if(P.spin&&!reducedMotion)state.sweepSpin=P.spin*m; // the whole body turns (as the Great Sweep's spin)
  if(P.lunge>0&&walk<1){const W=P.wide*(1-walk)*body;lungeStance(state,pose,P.lunge*(1-walk)*body,P.stride,true,MOONBEAM_STANCE.wide*W,MOONBEAM_STANCE.crouch*W,P.shift*(1-walk)*body);}
  if(P.hip)rotateY(pose,28,-P.hip*m*body); // the hips lead the turn into the cut
@@ -997,7 +1026,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   // each state a dozen maps while it was built and posed; build, deform, the braid and the sampler then saw dozens of maps
   // per site and went megamorphic (a global stub-cache probe per load, in place of one map check), about 5% of the frame for
   // both bodies. tests/hero-pose-shape.test.ts holds this.
-  const s = { asset, pose: new Float64Array(size), other: new Float64Array(size), loop: new Float64Array(size),fallLast:new Float64Array(10),fistSource:new Float64Array(size),fistScratch:new Float64Array(63),fistBindLocal:new Float64Array(n*9),fistBindGlobal:new Float64Array(n*9),fistMirrorC:new Float64Array(n*n*9), primaryTarget:new Float64Array(3),primaryScratch:new Float64Array(60),sweepScratch:new Float64Array(48),sweepBlade:new Float64Array(6),sweepSample:{},sweepSpin:NUMBER,slash:{},whipThrow:{hand:new Float64Array(3),yaw:NUMBER,pitch:NUMBER,twist:NUMBER,lean:NUMBER,weight:NUMBER,phase:'',name:''},slashFrame:new Float64Array(20),slashMatrix:new Float64Array(16),slashBlade:new Float64Array(6),primaryGripResidual:NUMBER,worldScale:NUMBER,hammerLayer:new Float64Array(size),hammerLegData:new Float64Array(20),hammerFeet:new Float64Array(16),ankleLocal:new Float64Array(6),anklePoint:new Float64Array(3),local: new Float64Array(n * 16), global: new Float64Array(n * 16), nodeNormals: new Float64Array(n * 9), skinMatrices: asset.skins.map(k => new Float64Array(k.joints.length * 16)), skinNormals: asset.skins.map(k => new Float64Array(k.joints.length * 9)), vertices: new Float64Array(asset.vertexCount * 6), headScale: NUMBER, seatY: NUMBER, minY: NUMBER, referenceHeight: NUMBER, downClearance: NUMBER, rollX: NUMBER, rollZ: NUMBER, clip: 'Idle', clipTime: NUMBER, rollCompX: NUMBER, rollCompZ: NUMBER,
+  const s = { asset, pose: new Float64Array(size), other: new Float64Array(size), loop: new Float64Array(size),fallLast:new Float64Array(10),fistSource:new Float64Array(size),fistScratch:new Float64Array(63),fistBindLocal:new Float64Array(n*9),fistBindGlobal:new Float64Array(n*9),fistMirrorC:new Float64Array(n*n*9), primaryTarget:new Float64Array(3),primaryScratch:new Float64Array(60),sweepScratch:new Float64Array(48),sweepBlade:new Float64Array(6),sweepSample:{},sweepSpin:NUMBER,slash:{},whipThrow:{hand:new Float64Array(3),yaw:NUMBER,pitch:NUMBER,twist:NUMBER,lean:NUMBER,weight:NUMBER,phase:'',name:''},slashFrame:new Float64Array(20),slashMatrix:new Float64Array(16),slashBlade:new Float64Array(6),primaryGripResidual:NUMBER,worldScale:NUMBER,hammerLayer:new Float64Array(size),hammerLegData:new Float64Array(20),hammerFeet:new Float64Array(16),ankleLocal:new Float64Array(6),anklePoint:new Float64Array(3),local: new Float64Array(n * 16), global: new Float64Array(n * 16), nodeNormals: new Float64Array(n * 9), skinMatrices: asset.skins.map(k => new Float64Array(k.joints.length * 16)), skinNormals: asset.skins.map(k => new Float64Array(k.joints.length * 9)), vertices: new Float64Array(asset.vertexCount * 6), headScale: NUMBER, seatY: NUMBER, minY: NUMBER, referenceHeight: NUMBER, downClearance: NUMBER, rollX: NUMBER, rollZ: NUMBER, clip: 'Idle', clipTime: NUMBER, moonLast: new Float64Array(18), moonFrom: new Float64Array(18), moonT: new Float64Array(12), moonSrcMove: '', moonSrcForm: '', moonTailMove: '', moonTailForm: '', moonCutPhase: '', rollCompX: NUMBER, rollCompZ: NUMBER,
     overlayParts: null, braid: null, // set only for her (sculptOverlays, initBraid), declared for both so his and her states share one shape
     hammerLegSides: null, sourceAnkle: null, standFeet: null, standShare: NUMBER, proportions: null, sculpt: null, fit: null, sourceFit: null, fistMirrorRestError: NUMBER, restHip: null, hammerSoles: null,
     // written while posing: the draw floor, the cut or thrust shown, AERIAL_CAST_POSE's ease-out, and the drink and shovel-dig samples (sampleDrinkPose, sampleShovelDigPose)
@@ -2085,7 +2114,8 @@ export function sampleCloseViewHero(asset, state, input, out) {
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;
   const primaryStage=primaryAction?(primaryVisualStage(action)||(action.primaryMotion?{kind:'opaque'}:{kind:'legacy',step:1})):input.primaryCarryStage,
     carryProfile=primaryAction||heldPrimary,roles=cleaverHandRoles(input.handProfile??carryProfile,primaryStage);
-  if(moonHeld)moonbeamPose(asset,state,state.pose,input.heldProfile,action,p,input.reducedMotion,speed);
+  if(!moonHeld){state.moonT[0]=0;state.moonT[8]=0;state.moonCutPhase='';} // Moon Phase's handover and tail start afresh after anything else
+  if(moonHeld)moonbeamPose(asset,state,state.pose,input.heldProfile,action,p,input.reducedMotion,speed,input.nowMs);
   else if(carryProfile==='verge-cleaver'&&input.cleaverFrame){
     choreographedCleaverPose(state,state.pose,input.cleaverFrame,input.reducedMotion);
     state.clipTime=p;

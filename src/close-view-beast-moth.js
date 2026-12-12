@@ -7,7 +7,7 @@
 // timing, damage, reach or targeting.
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick, wobble,
-} from "./close-view-beast-rig.js?v=r1260-f7d77a813800";
+} from "./close-view-beast-rig.js?v=r1262-3a1d02e150f8";
 
 export const MOTH_RIG = Object.freeze({
   closeViewScale: 1.25, // the beasts share the Giant's Close View size (Tim, 2026-11-11)

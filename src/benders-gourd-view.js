@@ -8,9 +8,9 @@
 // thick rope; slung diagonally across her back, the big lobe low on her right hip, the neck, cap and spout rising above her LEFT
 // shoulder so the spout pokes up past the left of her head; a rope sling across her chest from the left shoulder to the right hip.
 // Her right shoulder is kept clear (a weapon resting there never meets it). The water pours from the spout.
-import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1260-f7d77a813800"; // GOURD_STORM: Storm Hands' crackle on the Close View fists
-import { soaked, shocked, electrified } from "./cloudfront.js?v=r1260-f7d77a813800"; // Soaked foes in Close View (drops and a puddle; the crackle when Shocked or Electrified)
-import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1260-f7d77a813800"; // Close View: the gourd slung on her back (GOURD_MODELS)
+import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1262-3a1d02e150f8"; // GOURD_STORM: Storm Hands' crackle on the Close View fists
+import { soaked, shocked, electrified } from "./cloudfront.js?v=r1262-3a1d02e150f8"; // Soaked foes in Close View (drops and a puddle; the crackle when Shocked or Electrified)
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1262-3a1d02e150f8"; // Close View: the gourd slung on her back (GOURD_MODELS)
 
 export const GOURD_LOOK = Object.freeze({
   // The slung gourd in sprite units (a tile = 1; from her body centre, x + .5, y + .45 tiles). `u` runs to HER left, `v` down.
@@ -66,7 +66,7 @@ export const GOURD_LOOK = Object.freeze({
   // x forward (her back is -x), z up, her LEFT -Y. Slung diagonally: the spout above her left shoulder, her right shoulder clear.
   // `script`: the writing painted on the lobes' backs (the real strokes as ribbons on the lathe's facets, `lift` x the lobe's
   // radius off it), each group's column centred at `t` on the axis, its char `size`, `stroke` and the frame's `pad` and `line`
-  // (of a char). Six models, each within one 256-triangle actor slot; 1112 in all (budget 1200), reserved in close-view.js?v=r1260-f7d77a813800's
+  // (of a char). Six models, each within one 256-triangle actor slot; 1112 in all (budget 1200), reserved in close-view.js?v=r1262-3a1d02e150f8's
   // model buffer (written outside the actor cap, as the Sentinel Rig's harness; the two are never worn together).
   close: Object.freeze({
     // One lathe along one axis (Tim, after r1202: round, organic lobes on a shared axis, the sash seated in the waist): `origin` the
@@ -720,7 +720,7 @@ function writeTrail(out, offset, end, S) {
       for (let q = 0; q < 12; q += 2) { offset = trailVert(out, offset, j + TRAIL_QUAD[q], a + TRAIL_QUAD[q + 1], Z, t, wave); out[offset++] = r; out[offset++] = g; out[offset++] = b; out[offset++] = A; } } }
   return offset;
 }
-// Writes one slot's model at `offset` in close-view.js?v=r1260-f7d77a813800's model vertices (MODEL_FLOATS each: position, normal, colour, alpha):
+// Writes one slot's model at `offset` in close-view.js?v=r1262-3a1d02e150f8's model vertices (MODEL_FLOATS each: position, normal, colour, alpha):
 // scaled (sx, sy, sz; a negative sy mirrors it), rolled (about its x), pitched (about its y: + tips its +x down), turned by yaw, at
 // (x, y, z); its vertices above the floor bob by `wave` x their height at phase t. Never past `end` (then the offset comes back
 // unchanged). Kind "waterTrail" writes Slipstream's ribbon along her footprints instead.

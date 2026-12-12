@@ -3,8 +3,8 @@
 // drawWallGate), and its things (renderer.ts, objects of CROWN_KINDS): the throne, the Lens, the still Breakers, Amos on his stool, the
 // firing book, Dorcas beside him, and in the Saggars her wheel under a cloth. Drawn from paths only: no gradients, nothing allocated a
 // frame. `quiet` (reduced motion) stills the drift of the cloud and the Lens's pulse.
-import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1260-f7d77a813800";
-import { CALCINE_LOOK as C } from "./calcine-render.js?v=r1260-f7d77a813800";
+import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1262-3a1d02e150f8";
+import { CALCINE_LOOK as C } from "./calcine-render.js?v=r1262-3a1d02e150f8";
 
 const TAU = Math.PI * 2, CLOUD = "#eef0f4", CLOUD_DEEP = "#cfd5de", LAND = "#6d7d55", LAND_DEEP = "#55623f", RIVER = "#8fb3c9", EMBER_COLD = "#5b5550";
 const shadow = (c, x, y, rx, ry) => { c.fillStyle = L.shadow; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };

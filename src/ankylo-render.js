@@ -8,8 +8,8 @@
 // spikes along its flanks and at the back corners of its head, a great knobbled club at the end of its tail; small dark eyes under long
 // white eyebrows that droop down past them like an old man's. Its statue: the same beast's skeleton turned to grey stone, lichened.
 // No gradients, no per-frame arrays (module scratch buffers; one memo object per beast).
-import { ANKYLO, ankyloWavePoint } from "./ankylo.js?v=r1260-f7d77a813800";
-import { ANKYLO_ECHO } from "./echoes.js?v=r1260-f7d77a813800";
+import { ANKYLO, ankyloWavePoint } from "./ankylo.js?v=r1262-3a1d02e150f8";
+import { ANKYLO_ECHO } from "./echoes.js?v=r1262-3a1d02e150f8";
 
 const TAU = Math.PI * 2;
 // The one warning colour (monster-pack.ts DANGER; not imported, so this art loads before the pack does: close-view-beasts.ts reaches this
