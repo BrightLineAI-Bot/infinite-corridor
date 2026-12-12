@@ -5,16 +5,18 @@
 // threads finished, notable places, levels) with the book's mark and writes a moment for each rise, so no game path needs a hook. The
 // tracker (time in this region, the recent road) is the plugin's own state, never saved. Also the Companion page and the Pack's
 // shared-moments row. Never imported by the Proving Ground (tests/hunter-talk.test.ts).
-import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1262-3a1d02e150f8";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1262-3a1d02e150f8";
-import { QUESTS } from "./quests.js?v=r1262-3a1d02e150f8";
-import { THREADS } from "./threads.js?v=r1262-3a1d02e150f8";
-import { relicFoundCount } from "./relic-hunter.js?v=r1262-3a1d02e150f8";
-import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1262-3a1d02e150f8";
-import { buildSpiderMemory } from "./hunter-memory.js?v=r1262-3a1d02e150f8";
-import { bondOf, moodInfo } from "./hunter-talk.js?v=r1262-3a1d02e150f8";
-import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1262-3a1d02e150f8";
-import { talkLinkRows } from "./hunter-link.js?v=r1262-3a1d02e150f8"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
+import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1266-fc8c6fad66c2";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1266-fc8c6fad66c2";
+import { QUESTS } from "./quests.js?v=r1266-fc8c6fad66c2";
+import { THREADS } from "./threads.js?v=r1266-fc8c6fad66c2";
+import { relicFoundCount } from "./relic-hunter.js?v=r1266-fc8c6fad66c2";
+import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1266-fc8c6fad66c2";
+import { buildSpiderMemory } from "./hunter-memory.js?v=r1266-fc8c6fad66c2";
+import { bondOf, moodInfo } from "./hunter-talk.js?v=r1266-fc8c6fad66c2";
+import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1266-fc8c6fad66c2";
+import { talkLinkRows } from "./hunter-link.js?v=r1266-fc8c6fad66c2"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
+import { openHunterChat } from "./hunter-chat.js?v=r1266-fc8c6fad66c2"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
+import { voiceRows } from "./hunter-voice.js?v=r1266-fc8c6fad66c2"; // the voice: Spider voice, the device voice, pitch, rate and "Hear it" (no key needed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
@@ -133,7 +135,8 @@ export function spiderMemoryNow(game, kinds) {
 // ---------------------------------------------------------------- the pages (DOM; built on demand, never every frame)
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const hoursText = (t) => { const m = Math.floor(t / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
-// Options → Companion: the friendship level, "Show what the spider knows" and (phase 2, hunter-link.ts) the key and the connection test.
+// Options → Companion: the friendship level, "Show what the spider knows", Talk, the voice (hunter-voice.ts) and (phase 2,
+// hunter-link.ts) the key and the connection test.
 export function companionRows(game, kinds) {
   const save = game.save, rows = [], owned = save?.relicHunt?.spider?.owned === true;
   const row = (title, note, ...controls) => { const r = el("div", "setting-row"), s = el("span"); s.append(el("strong", "", title)); if (note) { s.append(el("br"), el("small", "", note)); } r.append(s, ...controls); return r; };
@@ -144,13 +147,21 @@ export function companionRows(game, kinds) {
   const show = el("button", "", "Show what the spider knows"); show.type = "button";
   show.onclick = () => { if (!pre.hidden) { pre.hidden = true; show.textContent = "Show what the spider knows"; return; } const m = spiderMemoryNow(game, kinds); pre.textContent = m.text; pre.hidden = false; show.textContent = `Hide (${moodInfo(m.facts.mood).label.toLowerCase()} · ${new TextEncoder().encode(m.text).length} bytes)`; };
   rows.push(row("What the spider knows", `Read only. What it would bring to a conversation: where you are, where you are heading, what you have shared. Lore pack ${LORE_PACK_VERSION}.`, show), pre);
+  rows.push(row("Talk", "Ask the spider what something does, whether two things work together, about your build, quests or lore. It answers from memory, free and offline; for the rest it can consult the star charts (your key, online).", talkButton(game, kinds)));
+  rows.push(...voiceRows(row)); // the voice, shown once the spider is owned; no key needed
   rows.push(...talkLinkRows(row)); // shown only once the spider is owned
   return rows;
 }
-// The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand.
-export function momentsRow(save) {
+// The Talk button (Options → Companion and the Pack's spider row): opens the chat whenever the spider is owned, key or no key,
+// online or offline (phase 3; Tim, 2026-12-12). The memory is built when the star charts are consulted, not before.
+export function openTalk(game, kinds) { return openHunterChat({ save: game.save, memory: () => spiderMemoryNow(game, kinds) }); }
+export function talkButton(game, kinds) { const b = el("button", "", "Talk"); b.type = "button"; b.onclick = () => openTalk(game, kinds); return b; }
+// The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand. `talk`: { game, kinds } adds
+// the Talk button.
+export function momentsRow(save, talk = null) {
   const book = hunterBook(save), r = el("div", "item consumable stable hunter-moments"), d = el("details"), s = el("summary", "", `Shared moments · ${book?.list.length || 0}`);
   r.append(el("strong", "", "The spider's book"), el("p", "", "What you and the spider have been through together. Old moments roll off; the great ones are kept."));
+  if (talk?.game) r.append(talkButton(talk.game, talk.kinds));
   d.append(s); d.addEventListener("toggle", () => { if (!d.open || d.dataset.built) return; d.dataset.built = "1"; const ul = el("ul", "hunter-moment-list");
     for (let i = (book?.list.length || 0) - 1; i >= 0; i--) { const m = book.list[i]; ul.append(el("li", m.w >= HUNTER_MOMENTS.landmark ? "landmark" : "", `${hoursText(m.t)} · ${m.region ? `${m.region} · ` : ""}${m.text}`)); }
     if (!ul.childElementCount) ul.append(el("li", "", "Nothing yet.")); d.append(ul); });
