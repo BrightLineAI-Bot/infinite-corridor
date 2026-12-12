@@ -14,7 +14,10 @@ export const RELIC_SPIDER_ART = Object.freeze({
   ring: Object.freeze({ period: 1.1, radius: .9, alpha: .55 }),
 });
 const DRAW = { x: 0, y: 0, nativeHeight: 1, relicHunter: true, fn: null };
-const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0 };
+const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0, beat: 0 };
+// Hidden Deeds (hidden-deeds-run.ts): a deed uncovered gives the spider a short beat (S.deedBeat seconds, HIDDEN_DEEDS.beat): two small
+// hops on her shoulder and a full glint, its eye turned toward the first step's place. Reduced Motion: the glint only.
+const BEAT = Object.freeze({ hops: 2, height: .22 }); // its length is the runtime's (S.deedBeatLen, from HIDDEN_DEEDS.beat)
 // What it looks like now, or null when it is not out (no spider, resting in the pack, the Wayfarer down).
 export function relicSpiderPresentation(g) {
   const sp = g?.save?.relicHunt?.spider, S = g?.relicHunt, p = g?.player; if (!sp?.owned || !S || !p || !(p.hp > 0)) return null;
@@ -22,7 +25,8 @@ export function relicSpiderPresentation(g) {
   const px = p.x - fy * A.side - fx * A.back, py = p.y + fx * A.side - fy * A.back; // her left shoulder, a little behind
   const perched = S.mode !== "lead", h = Math.max(0, Math.min(1, (Number(S.hop) || 0) / .35));
   P.perched = perched; P.face = S.face || 1; P.phase = Number(S.phase) || 0; P.moving = S.moving ? 1 : 0; P.glow = Number(S.glow) || 0; P.strength = Number(S.strength) || 0; P.hop = h;
-  if (perched) { P.x = px; P.y = py; P.up = A.up * (1 - h) ; } // climbing back: from the ground up to the shoulder
+  const b = Math.max(0, Math.min(1, (Number(S.deedBeat) || 0) / (Number(S.deedBeatLen) || 1))); P.beat = b;
+  if (perched) { P.x = px; P.y = py; P.up = A.up * (1 - h) + (b > 0 && !(g.presentation?.reduceMotion || g.presentation?.safeMode) ? Math.abs(Math.sin(Math.PI * BEAT.hops * (1 - b))) * BEAT.height : 0); } // climbing back: from the ground up to the shoulder; a deed's beat: small hops
   else { const k = h; P.x = S.x + (px - S.x) * k; P.y = S.y + (py - S.y) * k; P.up = A.up * k * k + Math.sin(Math.PI * (1 - k)) * .25 * (k > 0 ? 1 : 0); } // hopping down in an arc
   return P;
 }
@@ -37,7 +41,7 @@ export function drawRelicSpider(ctx, g, s, now) {
   ctx.save();
   if (!pr.perched) { ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.ellipse(cx, foot, r * 1.25 * (1 - pr.up * .4), r * .38, 0, 0, TAU); ctx.fill(); }
   // the sensing ring: a tick outward, stronger near the target (steady under Reduced Motion)
-  const sense = Math.max(pr.glow, pr.strength * .8);
+  const sense = Math.max(pr.glow, pr.strength * .8, pr.beat > 0 ? 1 : 0);
   if (sense > .02) {
     if (reduce) { ctx.strokeStyle = `${A.ringRgb}${(A.ring.alpha * sense * .6).toFixed(3)})`; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.arc(cx, cy, r * 1.6, 0, TAU); ctx.stroke(); }
     else { const t = ((now / 1000) % A.ring.period) / A.ring.period; ctx.strokeStyle = `${A.ringRgb}${(A.ring.alpha * sense * (1 - t)).toFixed(3)})`; ctx.lineWidth = Math.max(1, s * .035); ctx.beginPath(); ctx.arc(cx, cy, r * (1 + t * A.ring.radius * 3), 0, TAU); ctx.stroke(); }

@@ -23,6 +23,7 @@ import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.ts"; // Region Lea
 import { isCanyonId } from "./canyon.ts";
 import { farCivAt } from "./far-realms.ts";
 import { isSkyland } from "./skylands.ts";
+import { settleDeeds } from "./hidden-deeds-run.ts"; // Hidden Deeds: a done deed opens its quest first (its own, lower gate)
 
 // ---------------------------------------------------------------- leads (leads.ts)
 // Progression Phase 4 (docs/progression-design.md 2.5 G2, 2.6): while fewer than LEADS.floor leads stand, one of the people who
@@ -94,6 +95,7 @@ export function freeHatchling(game, o) {
 // a banner, a Journal line, its places resolved and saved; the Journal's Leads list it and following it points the compass.
 export function settleQuests(game) {
   const tier = APERTURE_BANDS.indexOf(apertureBand(game.save.perception?.aperture || 0)), out = [];
+  settleDeeds(game, tier); // Hidden Deeds (hidden-deeds-run.ts): a felt deed whose gate is met opens its quest before any giver's
   for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id], giverAt = game.questGiverAt(Q);
     if (questOpen(game.save, id) && giverAt) { questState(game.save, id).giverAt = giverAt; continue; } // Phase 8: the quarry keeper moves with home

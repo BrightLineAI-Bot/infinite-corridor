@@ -16,8 +16,8 @@
 // SPELLS, the runtime its cast leaves (the same shapes spell-cast.ts and game.ts push: a placed effect, a blast, the Shadow Clone, the
 // Cripple Vortex aura and its pulses, Orbit Volley's orbs, burst and perfect vortex, the brawler windows) and asks the game's own
 // functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
-import { PROGRESSION_ROWS, howToPage, progressionState } from "./progression.ts";
-import { SPELLS, APERTURE_SKILLS } from "./items.ts";
+import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.ts";
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.ts";
 import { FIELD, FIELD_PASSIVES } from "./lattice-fields.ts";
 import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
@@ -26,8 +26,10 @@ import { ORBIT } from "./orbit-volley.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.ts";
 import { GLYPHS } from "./glyphs.ts";
-import { QUESTS } from "./quests.ts";
-import { THREADS } from "./threads.ts";
+import { QUESTS, QUEST_IDS, farthest } from "./quests.ts";
+import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.ts";
+import { robotHeld } from "./crater-gate.ts";
+import { deedsKnown } from "./hidden-deeds.ts"; // Hidden Deeds: only the deeds done are ever told
 import { READINGS, READING_ORDER } from "./lore.ts";
 import { WORLD_BEASTS } from "./world-beasts.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
@@ -44,6 +46,9 @@ export const HUNTER_RULES = f({
   near: 20, // rows within this of the best are returned with it (so "Wellspring" gives both Wellspring and Wellspring Ground)
   loreChars: 220, // one thread piece or creature line in known_lore
   lists: 12, // items in any one list (quests, creatures, threads)
+  // Hidden Deeds, Part B (Tim, 2026-12-12): quest lines not yet started are told only within this many Aperture bands of the
+  // Wayfarer's own (the far road's within half its distance); beyond, the spider's vision is occluded.
+  reach: 2, farReach: .5,
 });
 
 // ---------------------------------------------------------------- the tools as Claude sees them (byte-stable: cached with the system)
@@ -57,7 +62,7 @@ export const HUNTER_TOOLS = f([
     description: "Tim's build now: equipped weapon, tool, armour and charm (rank, power, glyphs), the spells and skills in slots A to D with their glyphs, the Lattice passives held, the constellation nodes learned and the forms chosen, the Echoes set, level and attributes.",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
   f({ name: "my_progress", eager_input_streaming: true,
-    description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record.",
+    description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record; quest lines still to come within reach (who gives each and what opens it), threads under way with a nudge, and the hidden deeds already done (never one not yet done).",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
   f({ name: "known_lore", eager_input_streaming: true,
     description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met. Optional `topic` filters by name or words. Only what he has already found.",
@@ -274,11 +279,42 @@ export function myBuild(save) {
     skillsLearned: learned, latticePassives: lattice, constellation: nodes.map((id) => `${nodeName(id)}${alt[id] && ALT_PASSIVES[id] ? ` (secondary form chosen: ${ALT_PASSIVES[id].name})` : ""}`), echoes,
   };
 }
+// Hidden Deeds, Part B: the quest lines not yet started whose ability is still to be found, with who gives each and what opens it,
+// for the gates within reach (HUNTER_RULES.reach bands of the Wayfarer's own; the far road within half its distance); `beyond`
+// counts the rest, of which the spider says only "My vision is occluded." Read only.
+function questsAhead(save) {
+  const open = plain(save?.quests?.open) ? save.quests.open : {}, tier = APERTURE_BANDS.indexOf(apertureBand(save?.perception?.aperture || 0)), near = [];
+  let beyond = 0;
+  for (const id of QUEST_IDS) {
+    const Q = QUESTS[id]; if (open[id] || ["owned", "open"].includes(progressionState(save, ROW_BY_ID[Q.ability]))) continue;
+    const G = Q.gate, far = Number(G.far) || 0, reach = G.tier <= tier + HUNTER_RULES.reach && (!far || farthest(save) >= far * HUNTER_RULES.farReach) && (!G.robot || robotHeld(save, tier + HUNTER_RULES.reach));
+    if (!reach) { beyond++; continue; }
+    const needs = [];
+    if (G.tier > tier) needs.push(`you reach ${APERTURE_BANDS[G.tier]?.name || `tier ${G.tier}`} (tier ${G.tier})`);
+    if (G.robot && !robotHeld(save, tier)) needs.push("the robot is yours");
+    if (far && farthest(save) < far) needs.push(`you stand ${far.toLocaleString("en-US")} sections out`);
+    const who = Q.giver ? `${Q.giverName} has work for you` : "The far road calls";
+    near.push(needs.length ? `${who} once ${needs.join(" and ")}.` : `${who} now; it opens on your next step out.`);
+  }
+  return { near, beyond };
+}
+// Threads begun and not finished, each with a gentle nudge where threads.ts can say one (a trail's crossing already found, else the
+// stretch its home lies in, as the Arcana card says it). Read only: no search is run here.
+function threadNudges(save) {
+  const out = [], trails = plain(save?.lore?.trails) ? save.lore.trails : {};
+  for (const id of THREAD_ORDER) {
+    const T = THREADS[id], n = threadFound(save, id).length; if (!n || n >= T.pieces.length) continue;
+    const t = trails[id], where = plain(t) && t.n === n && typeof t.dungeon === "string" ? "the compass can point to the crossing that holds the next" : (() => { try { const w = arcanaWhere(save, id); return w ? `the rest most likely lie ${w}` : ""; } catch { return ""; } })();
+    out.push(`"${T.title}": ${n} of ${T.pieces.length} found${where ? `; ${where}` : ""}.`);
+  }
+  return out;
+}
 export function myProgress(save) {
   const open = plain(save?.quests?.open) ? save.quests.open : {}, quests = [], done = [];
   for (const id of sortedKeys(open)) { const q = open[id], Q = QUESTS[id]; if (!Q || !plain(q)) continue;
     if (q.state === "done") { done.push(Q.title); continue; } if (q.state !== "open") continue;
     const step = Q.steps.find((s) => !(s.key in (q.steps || {}))); quests.push({ title: Q.title, from: Q.giverName, step: step ? step.text : "" }); }
+  const ahead = questsAhead(save), threads = threadNudges(save), deeds = deedsKnown(save).map((d) => `${d.name} (${d.text.replace(/\.$/, "")}), which opened "${d.quest}"`);
   const g = plain(save?.guidance) ? save.guidance : {}, watches = [];
   if (plain(g.follow)) { const fid = String(g.follow.id || ""); watches.push(fid.startsWith("progress:") && QUESTS[fid.slice(9)] ? `the compass follows the quest "${QUESTS[fid.slice(9)].title}"` : `the compass follows a ${String(g.follow.kind || "lead")}`); }
   if (typeof g.pick === "string") watches.push(g.pick.startsWith("seed-hunt:") ? "the compass is set on a seed hunt" : `the compass is set on section ${g.pick.replace(",", ", ")}`);
@@ -290,6 +326,8 @@ export function myProgress(save) {
   let cleared = 0; const dg = save?.consequences?.dungeons; if (plain(dg)) for (const id in dg) if (dg[id]?.resolved || dg[id]?.guardianDefeated) cleared++;
   return {
     openQuests: quests.slice(0, HUNTER_RULES.lists), questsDone: done.slice(0, HUNTER_RULES.lists), watches, leadsInJournal: leads,
+    questsAhead: ahead.near.slice(0, HUNTER_RULES.lists), ...(ahead.beyond ? { questsBeyond: VOICE.dark } : {}), threadsStarted: threads.slice(0, HUNTER_RULES.lists),
+    deedsDone: deeds.slice(0, HUNTER_RULES.lists), deedsNote: "Only deeds already done are listed; of any other deed say only: My vision is occluded.",
     milestones: milestonesUnderWay(save).map((m) => `${m.line}. Something answers at ${m.need.toLocaleString("en-US")}.`).slice(0, HUNTER_RULES.lists),
     farArray: met ? { listenersFelled: whole(fa.listeners), gate: whole(fa.gate), listenerAway: !!fa.quiet, relaysLeft: relaysAwayOf(save, fa), note: fa.quiet ? (fa.moves ? "answer that many relays (restore or sever) and the Mouth moves" : "answer that many relays (restore or sever) and a Listener returns") : "the Listener is at its Mouth" } : { note: "Tim has not reached the Far Array yet: say nothing of it." },
     sectionsExplored: explored, crossingsCleared: cleared, deepestFloor: whole(save?.theDeep?.record),
@@ -331,6 +369,7 @@ const Q = f({
   build: /\b(?:my|our)\s+(?:stats|build|loadout|gear|attributes|equipment|slots)\b|^(?:stats|build|loadout)\??$|\bwhat(?:'s| is| am i)\s+(?:i\s+)?(?:equipped|wearing|using)\b/i,
   relays: /\brelays?\b/i,
   quests: /\b(?:open\s+quests?|my\s+quests?|quests?\s+(?:open|left)|what\s+quests?|which\s+quests?|any\s+quests?)\b|^quests?\??$/i,
+  deeds: /\bdeeds?\b/i, // Hidden Deeds: "what deeds", "my deeds", "any hidden deeds?"
 });
 // The spider's own lines for the local layer and the star charts (the model path, hunter-chat.ts): Tim, 2026-12-12. With no key,
 // offline or no connection, and of anything it may not tell or has nothing on, the spider says exactly "My vision is occluded."; the panel may add a small plain hint under it (`hints`).
@@ -377,9 +416,18 @@ function answerRelays(save) {
   return `${F.relaysLeft} more relay${F.relaysLeft === 1 ? "" : "s"} to answer (restore or sever), and ${F.note.replace(/^answer that many relays \(restore or sever\) and /, "")}.`;
 }
 function answerQuests(save) {
-  const p = myProgress(save);
-  if (!p.openQuests.length) return `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.`;
-  return `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}`).join("; ")}`;
+  const p = myProgress(save), parts = [];
+  parts.push(!p.openQuests.length ? `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.` : `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}`).join("; ")}`);
+  if (p.threadsStarted.length) parts.push(`Threads under way: ${p.threadsStarted.join(" ")}`);
+  if (p.questsAhead.length) parts.push(`Still to come: ${p.questsAhead.join(" ")}`);
+  if (p.deedsDone.length) parts.push(`Deeds done: ${p.deedsDone.join("; ")}.`);
+  if (p.questsBeyond) parts.push(`Past that, ${VOICE.dark.charAt(0).toLowerCase()}${VOICE.dark.slice(1)}`);
+  return parts.join(" ");
+}
+// Hidden Deeds: the deeds done, by name; of any deed not yet done, nothing (Tim, 2026-12-12).
+function answerDeeds(save) {
+  const d = deedsKnown(save);
+  return d.length ? `Deeds done: ${d.map((x) => `${x.name}, which opened "${x.quest}"`).join("; ")}. Of the rest, ${VOICE.dark.charAt(0).toLowerCase()}${VOICE.dark.slice(1)}` : VOICE.dark;
 }
 function answerKnow(save, topic) {
   const r = knownLore(save, { topic }), parts = [];
@@ -399,6 +447,7 @@ export function localAnswer(save, text) {
   if ((m = t.match(Q.know))) return say("lore", answerKnow(save, m[1]));
   if (Q.relays.test(t)) return say("relays", answerRelays(save));
   if (Q.build.test(t)) return say("build", answerBuild(save));
+  if (Q.deeds.test(t)) return say("deeds", answerDeeds(save));
   if (Q.quests.test(t)) return say("quests", answerQuests(save));
   if ((m = t.match(Q.what))) return say("what", answerWhat(save, m[1]));
   return { ok: false, intent: "none" };

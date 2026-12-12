@@ -350,10 +350,11 @@ export function farthest(save) {
 }
 // Whether quest `id` may open on this journey now: its gate met (the Aperture band; for the far ones, 1,000 sections stood), not
 // opened before, and its ability still to be found under the journey's rules (`classicHas` tells whether Classic's rules already
-// give it; Exploration: withheld). Other open quests do not affect admission.
-export function questDue(save, id, tier, classicHas = false) {
+// give it; Exploration: withheld). Other open quests do not affect admission. `gateTier`: a band to read in place of the quest's own
+// (hidden-deeds.ts deedDue: a deed's lower gate; every other part of admission unchanged).
+export function questDue(save, id, tier, classicHas = false, gateTier = null) {
   const Q = QUESTS[id]; if (!Q || questState(save, id)) return false;
-  if (Number(tier) < Q.gate.tier) return false;
+  if (Number(tier) < (Number.isFinite(gateTier) ? gateTier : Q.gate.tier)) return false;
   if (!Q.ability) return Q.wakes === "relic-hunter" ? !save?.relicHunt?.spider?.owned : false; // an errand: while what it wakes sleeps
   if (Q.gate.far && farthest(save) < Q.gate.far) return false;
   if (Q.gate.robot && !robotHeld(save, tier)) return false; // 2026-11-30 (Tim): the craters, and so Shale's golems, wait for the robot (crater-gate.ts)
