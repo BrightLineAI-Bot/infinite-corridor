@@ -196,6 +196,9 @@ field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from th
 // Aura Shards (Tim, 2026-12-12; lattice-fields.ts AURA_SHARDS): found as Fire Lord and Mage Master are (Exploration: a reliquary's,
 // from the seeded pool, world-routes.ts RELIQUARY.pool, so the Relic Hunter leads to it; Classic: a Lattice pick as the others).
 field("aura-shards", ["caster", "warden", "spellblade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Aura Shards: your auras (Cripple Vortex, Shadow Boxing, Essence Walk, Imbue Weapon) count as lingering spells.");
+// Double Major (Tim, 2026-12-12; lattice-fields.ts DOUBLE_MAJOR): two skills active at once. Found as Mage Master is: a reliquary's,
+// from the seeded pool (world-routes.ts RELIQUARY.pool); Classic: a Lattice pick as the others.
+field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A reliquary, from the seeded pool"), "Double Major: two Aperture skills can be active at once; a third ends the older.");
 const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");

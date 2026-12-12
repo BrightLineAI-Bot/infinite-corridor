@@ -1,4 +1,5 @@
 import { enemyBodyRadius } from "./combat.ts";
+import { activeSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { liftAt, LIFT_PER_LEVEL } from "./landscape.ts";
 import { phaseShielded } from "./affixes.ts";
 
@@ -80,8 +81,8 @@ export function actorContactHeight(body, game) {
     const save = game?.save;
     if (save?.mech?.active === true && save.mech.mode !== "drone" && !save.boat?.aboard)
       return save.mech.empowered === true ? H.powered : H.robot;
-    const form = save?.magicSkills?.active;
-    if (form?.id === "ember-form" && form.remaining > 0)
+    const form = activeSkill(save, "ember-form"); // either slot (Double Major)
+    if (form)
       return H.ember * (1.25 + .05 * Math.max(1, Math.min(3, Number(form.rank) || 1))) * 1.68 / 1.91;
     return H.player;
   }

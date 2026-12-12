@@ -2,7 +2,7 @@ import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATB
 import { mireUnder } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
-import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd } from './items.ts';
+import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.ts'; // activeSkill: Double Major's either slot
 import { biomechanicalKeep } from "./close-view-room-routing.ts";
 import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.ts";
 import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.ts";
@@ -2342,7 +2342,7 @@ export const AERIAL_RINGS = Object.freeze({ color: "#7cc8ff", core: "#d6f0ff", w
 const AERIAL_RING_STATE = { a: 0, h0: 0, h1: 0 };
 const ease01 = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 export function aerialRingState(g, now) {
-  const q = g?.save?.magicSkills?.active, R = AERIAL_RINGS, S = AERIAL_RING_STATE; if (!q || q.id !== "aerial-step" || !(q.remaining > 0) || !(g.player?.hp > 0)) return null;
+  const q = activeSkill(g?.save, "aerial-step"), R = AERIAL_RINGS, S = AERIAL_RING_STATE; if (!q || q.id !== "aerial-step" || !(q.remaining > 0) || !(g.player?.hp > 0)) return null;
   const dur = Number(q.duration) > 0 ? Number(q.duration) : q.remaining; S.a = Math.min(ease01((dur - q.remaining) / R.fadeIn), ease01(q.remaining / R.fadeOut));
   if (g.presentation?.reduceMotion || g.presentation?.safeMode) { S.h0 = R.still[0]; S.h1 = R.still[1]; return S; }
   const clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, c = Math.cos((Number(clock) || 0) / R.periodMs * 6.2832); S.h0 = .5 - .5 * c; S.h1 = .5 + .5 * c; return S;

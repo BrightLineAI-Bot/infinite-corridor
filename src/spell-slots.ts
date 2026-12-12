@@ -4,7 +4,7 @@
 // always-on bonus while both are in place, discovered the first time the pair is slotted. Spells now keep their own
 // cooldowns (`magicSkills.cooldowns["spell:<id>"]`), so two spells can share the buttons.
 // Data and pure rules; game.ts casts, main.ts draws the buttons and the Arcanum.
-import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen } from "./items.ts";
+import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.ts"; // activeSkill: Double Major's either slot
 import { aerialChargesNow } from "./constellation.ts";
 
 export const ATTRIBUTES = {
@@ -342,7 +342,7 @@ export const RIFT_INFUSE_SECONDS = 4; // glyphs.ts SKILL_INFUSE_AFTER_STEP
 export function buffLeft(save, key) {
   const c = CASTABLES[key], ms = save?.magicSkills; if (!c || c.kind !== "skill" || !ms) return 0;
   if (c.id === "rift-step") return ms.riftInfuse > 0 ? Math.min(1, ms.riftInfuse / RIFT_INFUSE_SECONDS) : 0;
-  const a = ms.active; if (!a || a.id !== c.id || !(a.remaining > 0)) return 0;
+  const a = activeSkill(save, c.id); if (!a) return 0; // either slot (Double Major): both buttons drain
   const total = Number(a.duration) > 0 ? a.duration : (APERTURE_SKILLS[c.id]?.duration || a.remaining);
   return Math.max(0, Math.min(1, a.remaining / total));
 }

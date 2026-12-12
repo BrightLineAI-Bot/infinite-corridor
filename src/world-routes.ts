@@ -67,7 +67,7 @@ export const RELIQUARY = Object.freeze({
   version: 1,
   stream: "progression:v3:reliquary", // the pool's order: hash(seed : progression : v3 : reliquary : id)
   pool: Object.freeze(["cinder-heart:alt", "slipstream:alt", "sanctuary:alt", "rift-wake:alt", "field:shatterpoint", "field:cluster-shell", "field:lumen-sunburst", "field:nanoknives",
-    "field:pyromancer", "field:mage-master", "field:aura-shards"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, join (each id's place is its own hash, so the others keep their order for every seed)
+    "field:pyromancer", "field:mage-master", "field:aura-shards", "field:double-major"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, join (each id's place is its own hash, so the others keep their order for every seed)
   certain: Object.freeze(["horde", "pentagon", "seedRealm", "shellVault"]), // the first of each kind is certain
   chance: Object.freeze({ deep: .1, labyrinth: .1, keep: .1, castle: .1 }), // any other end: a seeded roll per site
   later: Object.freeze({ shellVault: "labyrinth" }), // after the first, a Shell-Labyrinth's vault is a labyrinth vault

@@ -55,6 +55,12 @@ export const AURA_SHARDS = Object.freeze({
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
 // so"): a field passive asks for one to stand in, and a quick spell leaves none. Named in the texts below.
 export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint, or the vortex a perfect Orbit Volley leaves; quick spells such as Cinder Dart, Fire Burst, Kneecapper and Orbit Volley's burst leave none)";
+// Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
+// general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
+// it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
+// most it supports). The rules are constellation.ts's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
+  text: "Two skills can be active at once. Using a third ends the older of the two; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
   sanctum: { name: "Sanctum", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, you take 20% less damage and mend 2% of your health each second.`, guard: .2, mend: .02 },
   wellspring: { name: "Wellspring Ground", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, your spells, Aperture skills and tools recover 30% faster.`, rate: .3 },
@@ -68,6 +74,7 @@ export const FIELD_PASSIVES = {
   "power-aegis": { name: "Power Aegis", text: PASSIVE_TEXT["power-aegis"], rules: POWER_AEGIS },
   // Aura Shards (Tim, 2026-12-12; AURA_SHARDS above). A getter: the spell names are read from items.ts SPELLS when the text is.
   "aura-shards": { name: AURA_SHARDS.name, rules: AURA_SHARDS, get text() { return `Your auras (${auraNames()}) count as lingering spells while they last: centred on you, so you always stand inside them, and each counts as a spell running. Every passive that works inside or with your lingering spells works with them (Sanctum, Wellspring Ground, Charged Air, Spellblade); Drift Field has nothing to drag, as an aura already goes where you go.`; } },
+  "double-major": { name: DOUBLE_MAJOR.name, text: DOUBLE_MAJOR.text, rules: DOUBLE_MAJOR }, // Double Major (2026-12-12): two skills at once
 };
 // The auras' names, in AURA_SHARDS order ("A, B, C and D").
 export function auraNames() { const n = Object.keys(AURA_SHARDS.auras).map((id) => SPELLS[id]?.name || id); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join(""); }

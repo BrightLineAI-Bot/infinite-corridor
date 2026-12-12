@@ -20,7 +20,7 @@
 // spell running), so a verdict can say "yes, with Aura Shards" once the player knows of it.
 import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.ts";
 import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.ts";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames } from "./lattice-fields.ts"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.ts"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
 import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its facts come from its table
 import { MAGE_MASTER, mageBands } from "./mage-master.ts"; // Mage Master (2026-12-12): its facts come from its table
 import { WEAPON_ARTS } from "./weapon-arts.ts"; // Transpose's seal radius (Mage Master's empowered mages)
@@ -314,7 +314,25 @@ function mageMasterPair(other) {
   if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Mage Master does nothing with the ${other.name}; it needs the ${M.weaponName}.` };
   return null;
 }
+// Double Major (lattice-fields.ts DOUBLE_MAJOR; constellation.ts makeRoomForSkill, settleDoubleMajor): its rules, from the table.
+export function doubleMajorFacts() {
+  const D = DOUBLE_MAJOR;
+  return {
+    maxActive: D.maxActive, withoutIt: 1, skills: `Aperture skills (${Object.values(APERTURE_SKILLS).filter((k) => k.duration > 0).map((k) => k.name).join(", ")}); spells are not skills and are unchanged`,
+    third: "using a third skill while two hold ends the older of the two (its timer simply ends, as one skill always replaced another); recasting either of the two refreshes it and keeps the other",
+    independent: "each skill keeps its own timer, rank, cooldown and cost; their bonuses add",
+    whilePassives: "a constellation passive that works while a skill holds (Wellspring and Overflow while Force Channel holds, Ember Skin, Sanctuary and the rest) works when that skill is either of the two",
+    setAside: "set Double Major aside while two hold and the newer one ends; the older stays",
+  };
+}
+const whileNode = (row) => (row.own[0] === "node" || row.own[0] === "alt") && (row.own[0] === "alt" ? ALT_PASSIVES[row.own[1]] : NODE_EFFECTS[row.own[1]])?.kind === "while";
+function doubleMajorPair(other) {
+  if (whileNode(other)) { const B = branchOfNode(other.own[1]), skill = APERTURE_SKILLS[B?.active]?.name || "its skill"; return { verdict: "yes", text: `Yes: ${other.name} works while ${skill} holds, and with Double Major ${skill} may be either of your two active skills.` }; }
+  if (other.own[0] === "skill" && APERTURE_SKILLS[other.own[1]]?.duration > 0) return { verdict: "yes", text: `Yes: with Double Major ${other.name} can hold beside one other skill (${DOUBLE_MAJOR.maxActive} at once).` };
+  return null;
+}
 export function rowFacts(row, save = null) { // save: what the player has in view (Aura Shards is named only once known)
+  if (row.id === DOUBLE_MAJOR.field) return doubleMajorFacts();
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
   if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (row.id === MAGE_MASTER.field) return mageMasterFacts();
@@ -330,6 +348,7 @@ export function pairVerdict(a, b, save = null) {
   { const sh = [a, b].find((r) => r.id === AURA_KEY), other = sh === a ? b : a; if (sh && other !== sh) { const v = auraShardsPair(other, save); if (v) return v; } }
   { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   { const mm = [a, b].find((r) => r.id === MAGE_MASTER.field), other = mm === a ? b : a; if (mm && other !== mm) { const v = mageMasterPair(other); if (v) return v; } }
+  { const dm = [a, b].find((r) => r.id === DOUBLE_MAJOR.field), other = dm === a ? b : a; if (dm && other !== dm) { const v = doubleMajorPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
   const id = spell.own[1], P = spellPresence()[id], S = spell.name, [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");
