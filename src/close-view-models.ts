@@ -853,8 +853,12 @@ export const MODEL_MAX_VERTICES = 256 * 3;
 // -> `mid` -> `hot` by heat: `base`, + `coreHeat` toward her axis (within `core`), + `detail` of her own colours' lightness,
 // + `flick` of a wave (`flickHz`, `flickZ` along her height; still under reduced motion), - `cool` per unit above `coolFrom`.
 // Every vertex is lit from within (LIT_ALPHA). Above `lickFrom` her surface licks upward by up to `lick` (over `lickSpan`).
-export const CLOSE_VIEW_FIRE_CLONE = Object.freeze({ crouch: .2, tuck: .2, core: .3, base: .3, coreHeat: .5, detail: .2, flick: .12, flickHz: 14, flickZ: 9, cool: .25, coolFrom: 1.25,
-  deep: Object.freeze([.78, .18, .04]), mid: Object.freeze([1, .55, .12]), hot: Object.freeze([1, .95, .72]), lick: .07, lickFrom: .95, lickSpan: .5, lickHz: 16 });
+// Second pass (2026-12-12): her own colours' lightness carries most of the heat (`detail`), so the hood, the shadowed face and the
+// coat's folds read through the fire; faces turned away from the camera (toward her silhouette, `edge` from actor.camYaw, the
+// camera's up share `camUp`) cool to `rim` deep red. The model is drawn solid (no dithered translucency); she fades by sinking.
+export const CLOSE_VIEW_FIRE_CLONE = Object.freeze({ crouch: .2, tuck: .2, core: .3, base: .34, coreHeat: .34, detail: .62, flick: .1, flickHz: 14, flickZ: 9, cool: .12, coolFrom: 1.3,
+  edge: .55, camUp: .55, rim: Object.freeze([.55, .07, .02]),
+  deep: Object.freeze([.86, .2, .03]), mid: Object.freeze([1, .56, .1]), hot: Object.freeze([1, .97, .78]), lick: .07, lickFrom: .95, lickSpan: .5, lickHz: 16 });
 export const LIT_ALPHA = 2; // added to a lit part's alpha: close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.litAlpha (the model program lights it from within)
 
 export function modelTriangleCount(kind) { return modelSupported(kind) ? modelVertices[kind] / 3 : 0; }
@@ -1681,7 +1685,7 @@ export function writeCloseViewModel(out, offset, actor) {
     V.nativeJump = nativeJump; V.nativeJumpBaseline = nativeJumpBaseline; V.nativePike = nativePike; V.cleaverRig = cleaverRig;
     V.hammerStomp = kind === 'playerHammerStomp'; V.progress = progress; V.hammerWeight = hammerWeight;
     V.poison = actor.poison ? .55 : 0; V.foundry = foundry ? foundryPaletteIndex(actor.palette) : -1; V.paletteMap = actor.paletteMap || null;
-    V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.fireTint = actor.fire === true; /* Pyromancer's fire clones (pyromancer.ts) */ V.fireCz = fireCz; V.fireT = V.fireTint && !actor.reduceMotion ? (Number(actor.effectTime) || 0) / 1000 : 0; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
+    V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.fireTint = actor.fire === true; /* Pyromancer's fire clones (pyromancer.ts) */ V.fireCz = fireCz; { const cyw = Number.isFinite(actor.camYaw) ? actor.camYaw : NaN, cu = CLOSE_VIEW_FIRE_CLONE.camUp, cl = Math.hypot(1, cu); V.fireEye = V.fireTint && Number.isFinite(cyw); V.fireEX = -Math.cos(cyw) / cl; V.fireEY = -Math.sin(cyw) / cl; V.fireEZ = cu / cl; } V.fireT = V.fireTint && !actor.reduceMotion ? (Number(actor.effectTime) || 0) / 1000 : 0; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
   }
   // and the actor's values each part reads, once (the actor's shape varies with its caller: one load per part was a megamorphic lookup)
   // The Strider Rig's burst dodge (close-view.ts sets actor.gather from strider-rig.ts striderBoost): its legs (swings 80-82)
@@ -1807,7 +1811,7 @@ const PART_VX = {
   // the actor (once per model)
   x: 0, y: 0, z: 0, size: 1, cy: 1, sy: 0, cp: 1, sp: 0, shift: 0, base: 0, root: false, rootSquash: 1, rootLift: 0, ground: 0,
   rollOn: false, rollC: 1, rollS: 0, bend: false, nativeJump: 0, nativeJumpBaseline: false, nativePike: false, cleaverRig: null,
-  hammerStomp: false, progress: 0, hammerWeight: 0, poison: 0, foundry: -1, paletteMap: null, shadowTint: false, fireTint: false, fireCz: 0, fireT: 0, tint: 0, flashK: 0,
+  hammerStomp: false, progress: 0, hammerWeight: 0, poison: 0, foundry: -1, paletteMap: null, shadowTint: false, fireTint: false, fireCz: 0, fireT: 0, fireEye: false, fireEX: 0, fireEY: 0, fireEZ: 1, tint: 0, flashK: 0,
   gloomgorge: false, drawnAlpha: 1, lit: 0,
   // the part (once per part)
   mirroredArm: false, axialSpin: false, spinC: 1, spinS: 0, levelC: 1, levelS: 0, heldTool: null, c: 1, s: 0, px: 0, pz: 0, coilSway: 0,
@@ -1834,7 +1838,7 @@ function writePartVertices(out, offset, mesh, V) {
   const root = V.root, rootSquash = V.rootSquash, rootLift = V.rootLift, ground = V.ground, rollOn = V.rollOn, rollC = V.rollC, rollS = V.rollS;
   const nativeJump = V.nativeJump, nativeJumpBaseline = V.nativeJumpBaseline, nativePike = V.nativePike, cleaverRig = V.cleaverRig;
   const hammerStomp = V.hammerStomp, progress = V.progress, hammerWeight = V.hammerWeight;
-  const fireCz = V.fireCz, fireT = V.fireT, FC = CLOSE_VIEW_FIRE_CLONE;
+  const fireCz = V.fireCz, fireT = V.fireT, FC = CLOSE_VIEW_FIRE_CLONE, fireEye = V.fireEye, fireEX = V.fireEX, fireEY = V.fireEY, fireEZ = V.fireEZ;
   const poison = V.poison, paletteMap = V.paletteMap, shadowTint = V.shadowTint, fireTint = V.fireTint, tint = V.tint, flashK = V.flashK, gloomgorge = V.gloomgorge, drawnAlpha = V.drawnAlpha;
   const mirroredArm = V.mirroredArm, axialSpin = V.axialSpin, spinC = V.spinC, spinS = V.spinS, levelC = V.levelC, levelS = V.levelS, heldTool = V.heldTool, litAdd = V.lit;
   const c = V.c, s = V.s, px = V.px, pz = V.pz, coilSway = V.coilSway, pivotY = V.pivotY, cc = V.cc, sc = V.sc;
@@ -1983,6 +1987,7 @@ function writePartVertices(out, offset, mesh, V) {
       const l=(sourceRed+sourceGreen+sourceBlue)/3,core=Math.max(0,1-Math.hypot(f,worldY)/FC.core),wave=fireT?Math.sin(fireT*FC.flickHz+worldZ*FC.flickZ+f*5.3+worldY*7.1):0;
       const h=Math.max(0,Math.min(1,FC.base+FC.coreHeat*core+FC.detail*(l-.5)+FC.flick*wave-FC.cool*Math.max(0,worldZ-FC.coolFrom)));
       const D=FC.deep,M=FC.mid,H=FC.hot;if(h<.5){const k=h*2;sourceRed=D[0]+(M[0]-D[0])*k;sourceGreen=D[1]+(M[1]-D[1])*k;sourceBlue=D[2]+(M[2]-D[2])*k;}else{const k=h*2-1;sourceRed=M[0]+(H[0]-M[0])*k;sourceGreen=M[1]+(H[1]-M[1])*k;sourceBlue=M[2]+(H[2]-M[2])*k;}
+      if(fireEye){const e=FC.edge*Math.max(0,Math.min(1,1-Math.abs(out[o+3]*fireEX+out[o+4]*fireEY+out[o+5]*fireEZ)*1.4)),R=FC.rim;sourceRed+=(R[0]-sourceRed)*e;sourceGreen+=(R[1]-sourceGreen)*e;sourceBlue+=(R[2]-sourceBlue)*e;} // turned edge-on to the camera: her silhouette's deep-red rim
       if(out[o+9]<LIT_ALPHA-.5)out[o+9]+=LIT_ALPHA;}
     if(plain){out[o+6]=sourceRed;out[o+7]=sourceGreen;out[o+8]=sourceBlue;continue;}
     const red = sourceRed + (.32 - sourceRed) * poison;
