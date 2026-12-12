@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1282 (this merge, #957); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1283 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1283 | Claude | claude/pack-hold-talk / #PRNUM | Hold Pack to talk to the spider | Merged (#PRNUM); preview follows. |
 | 1282 | Claude | claude/dm-end-glyph-mine / #957 | Double Major endings fire; Glyph Mine where the spell lands | Merged (#957); preview follows. |
 | 1281 | Claude | claude/fire-clones-model / #956 | Fire Lord clones on the Wayfarer's own model | Merged (#956); preview follows. |
 | 1280 | Claude | claude/double-major / #955 | Double Major: two skills active at once | Merged (#955); preview follows. |
