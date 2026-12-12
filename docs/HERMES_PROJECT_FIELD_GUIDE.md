@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Mage Master tuning
+## Release 1277 — Mage Master tuning
 
 **CODE:** `src/mage-master.ts` MAGE_MASTER: cadence .7; pylon radius 2, cap .3, the count `K.pylonN` updated each frame while near and lingering only when none is near; the self orb (`SELF`, `messages.selfOrb`) on a medium release with no mage out; Echo copies through `game.mageEchoPlan()` (glyphs.ts echoPlan, melee host, delays ms → s) queued in a fixed `echo.pool` (16) and fired by `fireEcho` from the caster's spot at its foe or the first landing point; pools orb 24, big 9, wave 12; `noMageFull` ("pips" default, "two") with `noMage { pips, mages, cost, spread }`; `mageRelease(game, now, heldFor, mode)`. `src/game.ts` `mageEchoPlan`. `src/hunter-rules.ts` `mageMasterFacts` gains `charge.fullWithNoMageOut` and `withEcho`; `src/lattice-fields.ts` text follows.
 
