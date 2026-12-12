@@ -53,7 +53,7 @@ test('the creatures: unique pack entries outside the ordinary roster, the world 
   for (const [kind, T, A, moves, grabs] of KINDS) {
     const d = MONSTER_PACK[kind]; assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(kind), `${kind}: never in an ordinary pool`);
     assert.deepEqual(d.attacks, moves); for (const id of Object.keys(A)) assert.equal(ATTACK_MODULES[id], A[id], id);
-    assert.ok(!WORLD_BEASTS[kind] && !WORLD_BEAST_IDS.includes(kind)); assert.ok(!ECHOES[kind], 'no Echo');
+    assert.ok(!WORLD_BEASTS[kind] && !WORLD_BEAST_IDS.includes(kind)); assert.equal(ECHOES[kind]?.name, kind === 'mireCroc' ? 'Mire Walk' : 'Auger Leap', 'its Echo is its passive (beast-passives.ts, 2026-12-12)');
     assert.ok(BOSS_POISE[kind]); assert.ok(bossPoiseOf({ kind, croc: true }));
     for (const id of moves) { const a = A[id]; assert.ok(a.windup >= .5, `${id}: a readable wind-up`); assert.ok(a.text && a.name, id); }
     for (const id of grabs) assert.ok(A[id].tags.includes('grab'));

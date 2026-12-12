@@ -52,7 +52,7 @@ test('the creature: a unique pack entry outside the ordinary roster, the world b
   assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(CRAB_KIND), 'never in an ordinary pool');
   assert.ok(g.minion && g.unique && g.prototypeOnly && g.noEcho && !PACK_KINDS.includes(MUSHROOM_GUY));
   assert.deepEqual(d.attacks, CRAB_MOVES); for (const id of [...CRAB_MOVES, 'crabSpores', 'crabErupt', 'crabFeet', 'mushroomButt']) assert.equal(ATTACK_MODULES[id], CRAB_ATTACKS[id], id);
-  assert.ok(!WORLD_BEASTS.landCrab && !WORLD_BEAST_IDS.includes(CRAB_KIND), 'not in the world beasts\' shared pool'); assert.ok(!ECHOES[CRAB_KIND], 'no Echo');
+  assert.ok(!WORLD_BEASTS.landCrab && !WORLD_BEAST_IDS.includes(CRAB_KIND), 'not in the world beasts\' shared pool'); assert.equal(ECHOES[CRAB_KIND]?.name, 'Electroshock', 'its Echo is its passive (beast-passives.ts, 2026-12-12)');
   assert.equal(Object.keys(MONSTER_PACK).at(-1), 'pachy', 'the Pachydomus stays last');
   assert.ok(BOSS_POISE.landCrab); assert.equal(staggerClass({ landCrab: true }), 'boss'); assert.ok(bossPoiseOf({ kind: CRAB_KIND, landCrab: true }));
   for (const id of CRAB_MOVES) { const a = CRAB_ATTACKS[id]; assert.ok(a.windup >= .5, `${id}: a readable wind-up`); assert.ok(a.text && a.name); }
