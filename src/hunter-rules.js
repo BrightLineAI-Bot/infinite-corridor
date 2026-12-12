@@ -16,23 +16,23 @@
 // SPELLS, the runtime its cast leaves (the same shapes spell-cast.ts and game.ts push: a placed effect, a blast, the Shadow Clone, the
 // Cripple Vortex aura and its pulses, Orbit Volley's orbs, burst and perfect vortex, the brawler windows) and asks the game's own
 // functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
-import { PROGRESSION_ROWS, howToPage, progressionState } from "./progression.js?v=r1266-fc8c6fad66c2";
-import { SPELLS, APERTURE_SKILLS } from "./items.js?v=r1266-fc8c6fad66c2";
-import { FIELD, FIELD_PASSIVES } from "./lattice-fields.js?v=r1266-fc8c6fad66c2";
-import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1266-fc8c6fad66c2";
-import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1266-fc8c6fad66c2";
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1266-fc8c6fad66c2";
-import { ORBIT } from "./orbit-volley.js?v=r1266-fc8c6fad66c2";
-import { latticePassives } from "./transit-lattice.js?v=r1266-fc8c6fad66c2";
-import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1266-fc8c6fad66c2";
-import { GLYPHS } from "./glyphs.js?v=r1266-fc8c6fad66c2";
-import { QUESTS } from "./quests.js?v=r1266-fc8c6fad66c2";
-import { THREADS } from "./threads.js?v=r1266-fc8c6fad66c2";
-import { READINGS, READING_ORDER } from "./lore.js?v=r1266-fc8c6fad66c2";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1266-fc8c6fad66c2";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1266-fc8c6fad66c2";
-import { relaysAwayOf } from "./far-array.js?v=r1266-fc8c6fad66c2";
-import { milestonesUnderWay } from "./world-routes.js?v=r1266-fc8c6fad66c2";
+import { PROGRESSION_ROWS, howToPage, progressionState } from "./progression.js?v=r1267-9595d7cb9942";
+import { SPELLS, APERTURE_SKILLS } from "./items.js?v=r1267-9595d7cb9942";
+import { FIELD, FIELD_PASSIVES } from "./lattice-fields.js?v=r1267-9595d7cb9942";
+import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1267-9595d7cb9942";
+import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1267-9595d7cb9942";
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1267-9595d7cb9942";
+import { ORBIT } from "./orbit-volley.js?v=r1267-9595d7cb9942";
+import { latticePassives } from "./transit-lattice.js?v=r1267-9595d7cb9942";
+import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1267-9595d7cb9942";
+import { GLYPHS } from "./glyphs.js?v=r1267-9595d7cb9942";
+import { QUESTS } from "./quests.js?v=r1267-9595d7cb9942";
+import { THREADS } from "./threads.js?v=r1267-9595d7cb9942";
+import { READINGS, READING_ORDER } from "./lore.js?v=r1267-9595d7cb9942";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1267-9595d7cb9942";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1267-9595d7cb9942";
+import { relaysAwayOf } from "./far-array.js?v=r1267-9595d7cb9942";
+import { milestonesUnderWay } from "./world-routes.js?v=r1267-9595d7cb9942";
 
 const f = Object.freeze;
 export const HUNTER_RULES = f({

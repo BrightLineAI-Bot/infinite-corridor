@@ -29,11 +29,11 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
-import { hashSeed } from "./random.js?v=r1266-fc8c6fad66c2";
-import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1266-fc8c6fad66c2";
-import { guideHostable } from "./waymark-guides.js?v=r1266-fc8c6fad66c2";
-import { townAt } from "./hometowns.js?v=r1266-fc8c6fad66c2";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1266-fc8c6fad66c2";
+import { hashSeed } from "./random.js?v=r1267-9595d7cb9942";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1267-9595d7cb9942";
+import { guideHostable } from "./waymark-guides.js?v=r1267-9595d7cb9942";
+import { townAt } from "./hometowns.js?v=r1267-9595d7cb9942";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1267-9595d7cb9942";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -46,7 +46,7 @@ const cheb = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy));
 // The families. `regions`: region types (landscape.ts REGIONS.types and the versioned region grounds); `biomes`: biomeFor's
 // biomes, read where the region says nothing (wild ground) and, for open water, before the region.
 export const REGION_FAMILIES = f({
-  desert: f({ name: "the deserts", regions: f(["desert", "oasis", "savanna", "salt", "pillars"]), biomes: f(["desert"]) }),
+  desert: f({ name: "the deserts", regions: f(["desert", "oasis", "savanna", "salt", "pillars", "strata"]), biomes: f(["desert"]) }),
   peaks: f({ name: "the peaks", regions: f(["mountains", "ranges", "fells"]), biomes: f(["mountains"]) }),
   water: f({ name: "the waters", regions: f(["sea", "isles", "lakes", "reef", "terraces"]), biomes: f(["sea", "isles", "lake", "coast"]) }),
   frost: f({ name: "the frost", regions: f(["frost", "glacier", "floes"]), biomes: f([]) }),

@@ -12,9 +12,9 @@
 // somewhere across the floor from where you came in, and above the ground floor, holes where the floor has fallen through
 // (step in and you drop to the floor below, hurt; jump and you clear them). The top floor holds the building's guardian and
 // its cache. Everything is a hash of the seed and the building (ids carry the style and the floor count), built per floor.
-import { hashSeed, rng, byHash } from "./random.js?v=r1266-fc8c6fad66c2";
-import { CLOSE_VIEW_ROOM_ROUTING, layCloseViewRooms, routingStairPair, routingNearLanding, routingKeepAppearance } from "./close-view-room-routing.js?v=r1266-fc8c6fad66c2";
-import { canStep } from "./landscape.js?v=r1266-fc8c6fad66c2";
+import { hashSeed, rng, byHash } from "./random.js?v=r1267-9595d7cb9942";
+import { CLOSE_VIEW_ROOM_ROUTING, layCloseViewRooms, routingStairPair, routingNearLanding, routingKeepAppearance } from "./close-view-room-routing.js?v=r1267-9595d7cb9942";
+import { canStep } from "./landscape.js?v=r1267-9595d7cb9942";
 
 export const BUILDINGS = {
   version: 3, // 2: shaped footprints (rect, L, T, U), hives, built over natural ground (`placeBuildingV2`); 1 stays as it was

@@ -2,13 +2,13 @@
 // light, depth, particles and a slowly moving first-person viewpoint. No image files, nothing fetched. The catalogue and
 // rules are in glimpses.ts. `drawGlimpse(ctx, id, t, w, h, state)` paints one frame at time t (0..1); `startGlimpse`
 // runs one on a canvas until it ends or is stopped.
-import { GLIMPSES } from "./glimpses.js?v=r1266-fc8c6fad66c2";
-import { TAU, clamp, lerp, smooth, seeded, hex, mix, rgba, makeCanvas, glow, vignette, fadeEdges, grain } from "./glimpse-paint.js?v=r1266-fc8c6fad66c2";
-import { SCENES } from "./glimpse-scenes.js?v=r1266-fc8c6fad66c2";
-import { HORROR } from "./glimpse-horror.js?v=r1266-fc8c6fad66c2";
-import { LEGEND } from "./glimpse-legend.js?v=r1266-fc8c6fad66c2";
-import { paintHand } from "./glimpse-hand.js?v=r1266-fc8c6fad66c2";
-import { startPixelGlimpse } from "./pixel-story.js?v=r1266-fc8c6fad66c2";
+import { GLIMPSES } from "./glimpses.js?v=r1267-9595d7cb9942";
+import { TAU, clamp, lerp, smooth, seeded, hex, mix, rgba, makeCanvas, glow, vignette, fadeEdges, grain } from "./glimpse-paint.js?v=r1267-9595d7cb9942";
+import { SCENES } from "./glimpse-scenes.js?v=r1267-9595d7cb9942";
+import { HORROR } from "./glimpse-horror.js?v=r1267-9595d7cb9942";
+import { LEGEND } from "./glimpse-legend.js?v=r1267-9595d7cb9942";
+import { paintHand } from "./glimpse-hand.js?v=r1267-9595d7cb9942";
+import { startPixelGlimpse } from "./pixel-story.js?v=r1267-9595d7cb9942";
 
 // ------------------------------------------------------------------ The Wagon at Dusk
 // You sit on a wagon bench; your worn hands hold the reins. The road unrolls through birches toward a setting sun, a
