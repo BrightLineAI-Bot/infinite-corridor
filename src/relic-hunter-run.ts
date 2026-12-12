@@ -121,6 +121,7 @@ export function tickRelicHunter(game, dt, now) {
   if (!game.map) { S.mode = "perch"; return; }
   const p = game.player, fv = facingOf(p), st = hunterStats(sp.level);
   S.glow = Math.max(0, (S.glow || 0) - dt); S.hop = Math.max(0, (S.hop || 0) - dt); S.timer -= dt;
+  if (S.deedBeat > 0) S.deedBeat = Math.max(0, S.deedBeat - dt); // Hidden Deeds: the uncovering's short beat (hidden-deeds-run.ts)
   if (S.timer <= 0) { S.timer = RELIC_HUNTER.every; look(game, save, sp, S, p, fv, now); }
   const lead = !!S.target;
   if (lead !== (S.mode === "lead")) { S.mode = lead ? "lead" : "perch"; S.hop = RELIC_HUNTER.walk.hop; sp.perched = !lead; }
@@ -167,7 +168,9 @@ const unsee = (S, id) => { for (const list of [S.seen, S.seenFinds]) { const i =
 // ---------------------------------------------------------------- "Let's hunt for it"
 // Locks the hunt on the offer (the card's button). Returns { ok, message }.
 export function huntRelic(game) {
-  const o = game.relicOffer; if (!o?.lock || !game.save?.relicHunt?.spider?.owned) return { ok: false, message: "Nothing to hunt." };
+  const o = game.relicOffer;
+  if (o?.follow) { setCompassChoice(game.save, { follow: o.follow }); game.relicOffer = null; return { ok: true, message: (game.message = `The compass turns to ${o.detail || "it"}.`) }; } // Hidden Deeds (hidden-deeds-run.ts): a quest a deed opened, offered for the compass
+  if (!o?.lock || !game.save?.relicHunt?.spider?.owned) return { ok: false, message: "Nothing to hunt." };
   if (o.pin) setCompassChoice(game.save, { pin: o.pin }); // a region lead's card: the player's own choice, so the compass follows it (Tim's one needle)
   const l = huntLock(game.save, o.lock); game.relicOffer = null; if (!l) return { ok: false, message: "Nothing to hunt." };
   const S = relicRuntime(game); S.timer = 0; // look again at once
