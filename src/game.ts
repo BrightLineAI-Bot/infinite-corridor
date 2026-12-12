@@ -10753,7 +10753,9 @@ export class Game {
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
   moonbeamStun(e, seconds) { if (this.moonbeamEligible(e)) e.hitStun = Math.max(e.hitStun || 0, seconds * (staggerClass(e) ? MOONBEAM.counter.resistantStunShare : 1)); }
-  moonbeamEchoPlan() { return echoPlan(this.glyphLoadout("melee")); }
+  // moonbeam.ts reads an Echo copy's delay in seconds (clamped to 5); glyphs.ts echoPlan gives melee delays in milliseconds (250, 500),
+  // which made every Echo copy of a Moon Phase swing, wave or cut fire five seconds late, as if presses were banked (live r1260).
+  moonbeamEchoPlan() { const plan = echoPlan(this.glyphLoadout("melee")); return plan && { ...plan, delay: (Number(plan.delay) || 0) / 1000, copies: plan.copies.map((c) => ({ ...c, delay: (Number(c.delay) || 0) / 1000 })) }; }
   moonbeamClone(now) { return this.quandrixClone(now); }
   moonbeamBlow(e, amount, now, context = {}) {
     if (!this.moonbeamEligible(e) || !(amount > 0)) return 0;
@@ -10844,7 +10846,8 @@ export class Game {
   greatbowAim(direction) { return this.gourdAim(direction); }
   greatbowOpen(x, y) { return this.quandrixOpen(x, y); }
   greatbowEligible(e) { return this.moonbeamEligible(e); }
-  greatbowEchoPlan() { return echoPlan(this.glyphLoadout("melee")); }
+  // greatbow.ts reads an Echo copy's delay in seconds (clamped to 5), as moonbeam.ts does; echoPlan gives milliseconds (see moonbeamEchoPlan).
+  greatbowEchoPlan() { return this.moonbeamEchoPlan(); }
   // The lock when it is within reach; otherwise greatbow.ts picks (undefined).
   greatbowTarget(reach) { const t = this.reachLock(), p = this.player; if (t && !t.dead && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= reach + 1) return t; return undefined; }
   greatbowIgnite(e, dps, seconds, now) { const b = e.glyphBurn; e.glyphBurn = { until: Math.max(b?.until || 0, now + seconds * 1000), dps: Math.max(b?.dps || 0, Math.max(1, Math.round(dps))), tick: b?.tick || 0 }; } // the game's own burning (glyphs.ts)
