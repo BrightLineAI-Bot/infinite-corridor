@@ -212,28 +212,32 @@ export function swingPoseProgress(weapon, st, elapsedMs, tempo = 1, lungeFrom = 
 // angle, and the blade itself from hilt to tip; each from its own hand's pivot. A paired step draws both blades; a
 // one-handed dagger step also shows the other hand's dagger held at guard, so the pair reads as two blades. A thrust draws
 // the shaft along the aim, its tip where the hit is. A handful of strokes; nothing allocated beyond the canvas path.
-export function drawSwingSweep(ctx, q, sx, sy, s) {
+// `look` recolours it for another weapon (the Moon Phase's taps, moonbeam-view.ts drawMoonbeamHeld): a null `blade` or `shaft`
+// leaves the weapon's own blade to its caller, `lane` (tiles, full width) widens a thrust's trail to its hit line, and
+// `laneFromHilt` runs that trail from the hilt (a line hit along the whole blade) rather than from where the tip was drawn back.
+export const SWING_LOOK = Object.freeze({ wedge: "#e6bd78", cue: "#ffe0a0", glow: "rgba(215,149,72,1)", edge: "#ffe0a0", blade: "#fff1c8", shaft: "#c6a36a", head: "#fff1c8", lane: 0, laneFromHilt: false });
+export function drawSwingSweep(ctx, q, sx, sy, s, look = SWING_LOOK) {
   const rx = -Math.sin(q.aim), ry = Math.cos(q.aim), blades = q.pair ? 2 : 1, R = q.tip * s, H = q.hilt * s;
-  if (q.thrust) { drawThrust(ctx, q, sx(q.x), sy(q.y), s, R, H); ctx.globalAlpha = 1; return; }
+  if (q.thrust) { drawThrust(ctx, q, sx(q.x), sy(q.y), s, R, H, look); ctx.globalAlpha = 1; return; }
   for (let b = 0; b < blades; b++) {
     const m = b ? -1 : 1, cx = sx(q.x) + rx * q.side * m * s, cy = sy(q.y) + ry * q.side * m * s, A = (rel) => q.aim + m * rel;
     const from = A(q.relFrom), to = A(q.relTo), lo = Math.min(from, to), hi = Math.max(from, to), angle = A(q.relAngle), dir = to > from ? 1 : -1;
     if (q.phase === "windup" || q.phase === "hold") {
-      ctx.globalAlpha = .14 + .22 * q.windup; ctx.fillStyle = "#e6bd78";
+      ctx.globalAlpha = .14 + .22 * q.windup; ctx.fillStyle = look.wedge;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, lo, hi); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = .35 + .45 * q.windup; ctx.strokeStyle = "#ffe0a0"; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
+      ctx.globalAlpha = .35 + .45 * q.windup; ctx.strokeStyle = look.cue; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(from) * H, cy + Math.sin(from) * H); ctx.lineTo(cx + Math.cos(from) * R, cy + Math.sin(from) * R); ctx.stroke(); ctx.setLineDash([]);
     } else if (q.phase === "active" || q.phase === "follow") {
       const end = q.phase === "active" ? A(q.relTrail) : Math.max(lo, Math.min(hi, angle)), a0 = dir > 0 ? from : end, a1 = dir > 0 ? end : from, fade = q.phase === "active" ? 1 : Math.max(0, 1 - (q.elapsedMs - (q.activeEnd || 0)) / 180);
       if (fade > 0 && a1 > a0) {
-        ctx.globalAlpha = .38 * fade; ctx.strokeStyle = "rgba(215,149,72,1)"; ctx.lineWidth = Math.max(6, (R - H) * .5);
+        ctx.globalAlpha = .38 * fade; ctx.strokeStyle = look.glow; ctx.lineWidth = Math.max(6, (R - H) * .5);
         ctx.beginPath(); ctx.arc(cx, cy, (R + H) / 2, a0, a1); ctx.stroke();
-        ctx.globalAlpha = .9 * fade; ctx.strokeStyle = "#ffe0a0"; ctx.lineWidth = 5;
+        ctx.globalAlpha = .9 * fade; ctx.strokeStyle = look.edge; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.arc(cx, cy, R * .94, a0, a1); ctx.stroke();
       }
     }
-    if (q.weight > .05 && q.phase !== "recover") { // the blade, hilt to tip
-      ctx.globalAlpha = Math.min(1, q.weight) * (q.phase === "windup" || q.phase === "hold" ? .6 : 1); ctx.strokeStyle = "#fff1c8"; ctx.lineWidth = 3;
+    if (look.blade && q.weight > .05 && q.phase !== "recover") { // the blade, hilt to tip
+      ctx.globalAlpha = Math.min(1, q.weight) * (q.phase === "windup" || q.phase === "hold" ? .6 : 1); ctx.strokeStyle = look.blade; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(angle) * H, cy + Math.sin(angle) * H); ctx.lineTo(cx + Math.cos(angle) * R, cy + Math.sin(angle) * R); ctx.stroke();
     }
   }
@@ -244,18 +248,18 @@ export function drawSwingSweep(ctx, q, sx, sy, s) {
   }
   ctx.globalAlpha = 1;
 }
-function drawThrust(ctx, q, cx, cy, s, R, H) {
+function drawThrust(ctx, q, cx, cy, s, R, H, look = SWING_LOOK) {
   const ux = Math.cos(q.aim), uy = Math.sin(q.aim), tip = R * Math.max(.2, q.reach), tail = tip - s * PRIMARY_SWINGS['cinder-pike'].shaft, w = Math.max(3, s * .1);
   if (q.phase === "windup" || q.phase === "hold") { // the line the thrust will run along, out to the full reach
-    ctx.globalAlpha = .3 + .45 * q.windup; ctx.strokeStyle = "#ffe0a0"; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
+    ctx.globalAlpha = .3 + .45 * q.windup; ctx.strokeStyle = look.cue; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
     ctx.beginPath(); ctx.moveTo(cx + ux * tip, cy + uy * tip); ctx.lineTo(cx + ux * R, cy + uy * R); ctx.stroke(); ctx.setLineDash([]);
   } else if (q.phase === "active" || q.phase === "follow") { // the stretch the tip crossed
-    const fade = q.phase === "active" ? 1 : Math.max(0, 1 - (q.elapsedMs - (q.activeEnd || 0)) / 180), from = R * q.draw;
-    if (fade > 0 && tip > from) { ctx.globalAlpha = .5 * fade; ctx.strokeStyle = "rgba(215,149,72,1)"; ctx.lineWidth = w * 2.2; ctx.beginPath(); ctx.moveTo(cx + ux * from, cy + uy * from); ctx.lineTo(cx + ux * tip, cy + uy * tip); ctx.stroke(); }
+    const fade = q.phase === "active" ? 1 : Math.max(0, 1 - (q.elapsedMs - (q.activeEnd || 0)) / 180), from = look.laneFromHilt ? H : R * q.draw;
+    if (fade > 0 && tip > from) { ctx.globalAlpha = .5 * fade; ctx.strokeStyle = look.glow; ctx.lineWidth = look.lane > 0 ? look.lane * s : w * 2.2; ctx.beginPath(); ctx.moveTo(cx + ux * from, cy + uy * from); ctx.lineTo(cx + ux * tip, cy + uy * tip); ctx.stroke(); }
   }
-  if (q.weight > .05) { // the shaft and its head
-    ctx.globalAlpha = Math.min(1, q.weight); ctx.strokeStyle = "#c6a36a"; ctx.lineWidth = 4;
+  if (look.shaft && q.weight > .05) { // the shaft and its head
+    ctx.globalAlpha = Math.min(1, q.weight); ctx.strokeStyle = look.shaft; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(cx + ux * tail, cy + uy * tail); ctx.lineTo(cx + ux * tip, cy + uy * tip); ctx.stroke();
-    ctx.fillStyle = "#fff1c8"; ctx.beginPath(); ctx.moveTo(cx + ux * (tip + s * .22), cy + uy * (tip + s * .22)); ctx.lineTo(cx + ux * tip - uy * s * .08, cy + uy * tip + ux * s * .08); ctx.lineTo(cx + ux * tip + uy * s * .08, cy + uy * tip - ux * s * .08); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = look.head; ctx.beginPath(); ctx.moveTo(cx + ux * (tip + s * .22), cy + uy * (tip + s * .22)); ctx.lineTo(cx + ux * tip - uy * s * .08, cy + uy * tip + ux * s * .08); ctx.lineTo(cx + ux * tip + uy * s * .08, cy + uy * tip - ux * s * .08); ctx.closePath(); ctx.fill();
   }
 }

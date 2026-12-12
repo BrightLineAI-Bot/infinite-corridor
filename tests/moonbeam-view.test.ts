@@ -100,3 +100,46 @@ test('Standard draw balances canvas state and Close View capture omits billboard
  for(const empowered of [false,true])drawMoonbeamHeld(ctx,10,10,32,'down',empowered,{moonbeamMove:'slash1',aim:{x:1,y:0},durationMs:300,moonbeamContactMs:90},.3);
  drawMoonbeamEffects(ctx,scene(),p=>[p.x,p.y],32);assert.equal(depth,0);assert.ok(calls>10);const before=calls;drawMoonbeamEffects(ctx,scene(),p=>[p.x,p.y],32,{});assert.equal(calls,before);
 });
+// Standard View taps as weighted swings round the body (Tim, 2026-12-11: "jiggly... no weight... not showing the crescent").
+import { MOONBEAM } from '../src/moonbeam.ts';
+import { moonbeamSwingIndicator, moonbeamSwingStep, moonbeamStandardForm, MOONBEAM_STD_SWING } from '../src/moonbeam-view.ts';
+const tapRecord=(move:string,form:string,dur:number,contact:number)=>({weaponKind:'moonbeam',moonbeamMove:move,moonbeamForm:form,durationMs:dur,moonbeamContactMs:contact,aim:{x:1,y:0}});
+test('Standard View tap swings follow the hit arc in one weighted sweep: cut, cut back, then a jab, in both forms',()=>{
+ for(const [form,dur,contact,arc] of [['base',MOONBEAM.tap.cadence*1000,MOONBEAM.contact.rapier*1000,MOONBEAM.tap.arc],['empowered',MOONBEAM.great.cadence*1000,MOONBEAM.contact.great*1000,MOONBEAM.great.arc]] as const){
+  const emp=form==='empowered';
+  const s1=moonbeamSwingStep('slash1',emp,dur,contact)!,s2=moonbeamSwingStep('slash2',emp,dur,contact)!,s3=moonbeamSwingStep('thrust',emp,dur,contact)!;
+  assert.deepEqual([s1.from,s1.to],[-arc/2,arc/2],'first cut: the aim\'s left to its right, the hit\'s own arc');assert.deepEqual([s2.from,s2.to],[arc/2,-arc/2],'second cut back');
+  assert.equal(s3.thrust,true,'third: a jab');assert.equal(s1.windupMs,contact,'the strike starts at the tap\'s contact');assert.equal(s1.recoveryMs,dur);
+  assert.equal(moonbeamSwingStep('medium',emp,dur,contact),null);
+  for(const move of ['slash1','slash2']){const r=tapRecord(move,form,dur,contact);let prev:number|null=null,dir=0,turns=0,trail=false;
+   for(let i=0;i<=200;i++){const q:any=moonbeamSwingIndicator(r,i/200,emp,2,0,0,{});if(q.phase==='active'){trail=true;const lo=Math.min(q.relFrom,q.relTo)-1e-9,hi=Math.max(q.relFrom,q.relTo)+1e-9;assert.ok(q.relTrail>=lo&&q.relTrail<=hi,'the crescent stays on the hit arc');}
+    if(prev!=null){const d=Math.sign(q.relAngle-prev);if(d&&dir&&d!==dir)turns++;if(d)dir=d;}prev=q.relAngle;}
+   assert.ok(trail,`${form} ${move}: a crescent`);assert.ok(turns<=1,`${form} ${move}: no wobble (${turns} turns; only the follow-through settling)`);}
+  const before=moonbeamSwingIndicator(tapRecord('slash1',form,dur,contact),(contact-1)/dur,emp,2,0,0,{}) as any,after=moonbeamSwingIndicator(tapRecord('slash1',form,dur,contact),(contact+1)/dur,emp,2,0,0,{}) as any;
+  assert.equal(before.phase,'hold');assert.equal(after.phase,'active');
+ }
+ const jab:any=moonbeamSwingIndicator(tapRecord('thrust','empowered',600,180),.5,true,2.2,0,0,{});assert.ok(Math.abs(jab.cone-MOONBEAM.great.arc/2*Math.PI/180)<1e-9,'Moonbeam\'s jab lights its whole cut cone');
+});
+test('drawMoonbeamHeld draws a tap at its reach with the crescent, and moonbeamStandardForm supplies that reach',()=>{
+ const arcs:number[]=[],styles=new Set<string>();const ctx:any=new Proxy({},{get:(t:any,k)=>k==='arc'?((x:number,y:number,r:number)=>arcs.push(r)):k in t?t[k]:(()=>{}),set:(t:any,k,v)=>{if(k==='fillStyle'||k==='strokeStyle')styles.add(v);t[k]=v;return true;}});
+ const r=tapRecord('slash1','base',280,60);drawMoonbeamHeld(ctx,0,0,32,'right',false,r,100/280,1.65);
+ assert.ok(arcs.some(a=>Math.abs(a-1.65*32*.94)<1e-6),'the crescent at the reach');assert.ok(styles.has(MOONBEAM_STD_SWING.look.edge)&&styles.has('#cceef0')&&styles.has('#d9b45c'));
+ arcs.length=0;drawMoonbeamHeld(ctx,0,0,32,'right',false,r,100/280);assert.equal(arcs.length,0,'without a reach: the pose as before');
+ const g:any={save:{moonbeam:{uses:0}},moonbeamReach:(n:number)=>n*2,player:{attackVisual:r,attackUntil:1280,actionVisualUntil:0}};
+ assert.ok(Math.abs(moonbeamStandardForm(g,1100).reach-MOONBEAM.tap.reach*2)<1e-9);g.player.attackVisual={...r,moonbeamMove:'light'};assert.ok(Math.abs(moonbeamStandardForm(g,1100).reach-MOONBEAM.light.reach*2)<1e-9,'the flurry at its own reach');
+ g.player.attackVisual={...r,moonbeamMove:'medium'};assert.equal(moonbeamStandardForm(g,1100).reach,0);
+});
+test('the light step leaves the dash wake, and Standard View draws crescents and beams in the swing plane',()=>{
+ const game:any={save:{moonbeam:{daggers:0}},player:{x:1,y:0},moonbeam:{action:{mode:'step',form:'rapier',startX:.5,startY:.45},flashes:[{on:true,kind:'counter-beam',x:1,y:1,dx:1,dy:0,radius:9,life:.2}],shots:[{on:true,kind:'wave',x:3,y:.45,dx:1,dy:0,width:.85,age:.05,left:6,speed:7}]}};
+ const n=moonbeamEffectPlan(game,false,'full'),slots=MOONBEAM_EFFECT_SLOTS.slice(0,n);
+ assert.ok(slots.some(q=>q.kind==='wake'),'a wake behind the step');assert.ok(slots.filter(q=>q.kind==='crescent'||q.kind==='beam').every(q=>q.flat===1));
+ game.moonbeam.action.mode='dash';game.moonbeam.action.form='great';game.player.x=2;moonbeamEffectPlan(game,false,'full');
+});
+test('the light charge draws its cuts on the same pattern: the rapier\'s three jabs, Moonbeam\'s jab then level cut',()=>{
+ const F=MOONBEAM.contact.flurry*1000,G=MOONBEAM.light.gap*1000,rapier={weaponKind:'moonbeam',moonbeamMove:'light',moonbeamForm:'base',durationMs:400,moonbeamContactMs:F,aim:{x:0,y:1}};
+ for(let i=0;i<3;i++){const q:any=moonbeamSwingIndicator(rapier,(F+i*G+10)/400,false,1.8,0,0,{});assert.equal(q.phase,'active',`cut ${i} strikes at its contact`);assert.equal(q.thrust,true);assert.equal(q.lane,1);assert.ok(Math.abs(q.aim-Math.PI/2)<1e-9,'along the step');}
+ const mid:any=moonbeamSwingIndicator(rapier,(F+G-30)/400,false,1.8,0,0,{});assert.equal(mid.weight,1,'the blade stays out between cuts');
+ const C=MOONBEAM.contact.crossed*1000,X=MOONBEAM.great.crossGap*1000,crossed={...rapier,moonbeamForm:'empowered',durationMs:350,moonbeamContactMs:C};
+ const a:any=moonbeamSwingIndicator(crossed,(C+10)/350,true,2.2,0,0,{}),b:any=moonbeamSwingIndicator(crossed,(C+X+10)/350,true,2.2,0,0,{});
+ assert.equal(a.thrust,true);assert.equal(b.thrust,false);assert.equal(b.phase,'active');assert.ok(b.relTrail!=null);
+});
