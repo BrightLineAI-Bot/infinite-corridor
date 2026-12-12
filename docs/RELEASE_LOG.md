@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1278 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1278 (this merge, #953); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1278 | Claude | claude/transpose-look / #PRNUM | Transpose burns foes inside; the cosmic sigil; Fire Lord and its flame clones | Merged (#PRNUM); preview follows. |
+| 1278 | Claude | claude/transpose-look / #953 | Transpose burns foes inside; the cosmic sigil; Fire Lord and its flame clones | Merged (#953); preview follows. |
 | 1277 | Claude | claude/mage-tune / #952 | Mage Master tuning: faster mages, stacking pylons, her own great orb, Echo copies, two charges from empty | Merged (#952); preview follows. |
 | 1276 | Claude | claude/aaa-polish / #951 | Presentation polish: beast passives, deeds, spider Talk, relic banner | Merged (#951); preview follows. |
 | 1275 | Claude | claude/mage-master / #950 | Mage Master: black mages, the charge ladder and empowered seals | Merged (#950); preview follows. |
