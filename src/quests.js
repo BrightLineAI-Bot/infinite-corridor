@@ -38,9 +38,9 @@
 // past 1,000 sections: Ember Mend and Wellspring (quests that open once the Wayfarer has stood 1,000 sections out), Mage's Hand
 // and Continuous Assault (far threads, Phase 7). Eligible directed quests open independently; an unfinished early quest never
 // prevents a later quest from being offered. The player still chooses one quest at a time for the compass to follow.
-import { hashSeed } from "./random.js?v=r1273-df196948830f";
-import { exploring, progressionKept } from "./journey-start.js?v=r1273-df196948830f";
-import { robotHeld } from "./crater-gate.js?v=r1273-df196948830f"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
+import { hashSeed } from "./random.js?v=r1281-e1972131df5f";
+import { exploring, progressionKept } from "./journey-start.js?v=r1281-e1972131df5f";
+import { robotHeld } from "./crater-gate.js?v=r1281-e1972131df5f"; // 2026-11-30: Shale's quest waits for the robot, as the craters do
 
 export const STORY = Object.freeze({
   table: 5, // the progression table that withholds every b, d and V ability (journey-start.ts EXPLORATION.table); Phase 7's was 4
@@ -319,6 +319,9 @@ export function carrierOf(save, abilityId) {
 //   counts { [step key]: how many } (Phase 8: a step with `need`); window { step, at, n } (a step with `within`: since the first)
 //   tokens [{ id, step, area, x, y }]: things a kill left to collect (Act), laid again whenever their area loads
 //   giverAt { rx, ry }: where the giver stands (game.ts: the quarry keeper moves with the Wayfarer's home)
+//   by "deed": opened by its hidden deed (hidden-deeds-run.ts openByDeed); from { rx, ry }: the section the deed opened it in, its
+//          places measured from there in place of the quest's own `from` (deed leads); carried { [step key]: play seconds }: steps
+//          at the giver the Relic Hunter did in the field (quest-places.ts questCarry); thanked: play seconds the giver said so
 export const questState = (save, id) => save?.quests?.open?.[id] || null;
 export const questOpen = (save, id) => questState(save, id)?.state === "open";
 // The step waiting now (the first not done), or null when every step is done.
@@ -330,7 +333,7 @@ export function questStep(save, id) {
 // A step is done when marked; a step that `needs` another holds only while that one still holds (the meal: while it lasts).
 export function stepDone(save, id, key) {
   const q = questState(save, id); if (!q) return false;
-  if (key === "meal") return mealFrom(save, id);
+  if (key === "meal") return mealFrom(save, id) || Object.prototype.hasOwnProperty.call(q.carried || {}, "meal"); // deed leads: a deed-opened quest's meal is carried in the field (quest-places.ts questCarry)
   return Number.isFinite(Number(q.steps?.[key]));
 }
 // How many of a counted step are done (0 for any other).

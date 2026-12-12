@@ -1,7 +1,7 @@
-import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1273-df196948830f';
-import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1273-df196948830f'; // the Greatbow's draw (2026-12-09)
+import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1281-e1972131df5f';
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1281-e1972131df5f'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.js?v=r1273-df196948830f';
+import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.js?v=r1281-e1972131df5f';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -9,12 +9,12 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // her index buffer, so the draw stops short of them; cosmetics step 5).
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1273-df196948830f';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1273-df196948830f'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1273-df196948830f'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1273-df196948830f';
-import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1273-df196948830f';
-import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1273-df196948830f'; // the Nunchaku's strike (nunchakuStrikePose)
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1281-e1972131df5f';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1281-e1972131df5f'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1281-e1972131df5f'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1281-e1972131df5f';
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1281-e1972131df5f';
+import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1281-e1972131df5f'; // the Nunchaku's strike (nunchakuStrikePose)
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -2073,6 +2073,34 @@ function standPose(asset,state,pose){
   for(let i=0;i<10;i++){pose[10+i]=feet[i];pose[360+i]=feet[10+i];}state.fit=fit;state.ankleLocal=ankles;
   rotateX(pose,27,-S.spine);rotateX(pose,24,-S.chest);rotateX(pose,4,-S.neck);build(asset,state,pose);
 }
+// Fire Lord's flame clones (pyromancer.ts; flame-clone-view.ts flameClonePose; Tim, 2026-12-12: "take the Wayfarer's model
+// exactly"): her own body in the leap-slam, from her own pose channels. input.fireClone (0..1 each): `crouch` the pelvis sinks
+// with the soles planted (climbing out of the fire; the landing), `tuck` both feet drawn up under her in the air, `raise` the
+// Verge Cleaver lifted overhead (the free arm thrown out for balance, the back arched), `slam` the blade brought down in front of
+// her with the body pitched into it. Arm targets are from her blade shoulder in arm reaches (side +out, up, forward), with the
+// blade's yaw and pitch for solveArm; leg heights in reference heights. No state is added (hammerLayer, hammerLegData and
+// primaryTarget are the shared scratch every derived pose uses).
+export const FIRE_CLONE_POSE = Object.freeze({ drop: .36, tuck: .32, tuckBack: -.05, tuckLean: .2, spread: .04, lean: .3, arch: .2, slamLean: .42, slamChest: .26, look: .22,
+  raised: Object.freeze([-.08, .8, -.25, .1, 2.2]), slammed: Object.freeze([-.25, -.68, .74, .05, -1.15]),
+  freeUp: 1.1, freeOut: 1.0, freeBack: .7, freeElbow: .55 });
+function fireClonePose(asset,state,pose,F){
+  const P=FIRE_CLONE_POSE,A=CLEAVER_ARM,crouch=clamp(Number(F.crouch)||0),tuck=clamp(Number(F.tuck)||0),raise=clamp(Number(F.raise)||0),slam=clamp(Number(F.slam)||0),up=raise*(1-slam);
+  rotateX(pose,27,P.lean*crouch+P.tuckLean*tuck-P.arch*up+P.slamLean*slam);rotateX(pose,24,P.slamChest*slam-.5*P.arch*up);rotateX(pose,4,-P.look*(up+.5*slam));
+  // the free arm: up and out for balance in the leap, swept back behind her in the slam
+  rotateX(pose,A.free,-P.freeUp*up+P.freeBack*slam);rotateZ(pose,A.free,A.sign*P.freeOut*(up+slam));rotateX(pose,A.freeElbow,-P.freeElbow*(up+slam));
+  // the blade arm: from where the carry left the grip, to overhead, to the slam
+  if(raise>0||slam>0){build(asset,state,pose);const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,gr=A.grip*16,t=state.primaryTarget,m=A.sign,R=P.raised,S=P.slammed;
+    const reach=Math.hypot(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]),w=Math.max(raise,slam);
+    const ux=R[0]+(S[0]-R[0])*slam,uy=R[1]+(S[1]-R[1])*slam,uz=R[2]+(S[2]-R[2])*slam,yaw=R[3]+(S[3]-R[3])*slam,pitch=R[4]+(S[4]-R[4])*slam;
+    t[0]=g[gr+12]+(g[s+12]+m*ux*reach-g[gr+12])*w;t[1]=g[gr+13]+(g[s+13]+uy*reach-g[gr+13])*w;t[2]=g[gr+14]+(g[s+14]+uz*reach-g[gr+14])*w;
+    state.primaryGripResidual=solveArm(state,pose,A.left,t,m*(.20+(yaw-.20)*w),-.70+(pitch+.70)*w);}
+  if(crouch>0)plantedCrouch(asset,state,pose,crouch,P.drop);
+  if(tuck>0){const layer=state.hammerLayer,data=state.hammerLegData,g=state.global,target=state.primaryTarget,H=state.referenceHeight;layer.set(pose);build(asset,state,pose);
+    for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=side*10;anklePoint(state,left,target);for(let k=0;k<3;k++){data[o+k]=target[k];data[o+3+k]=g[foot*16+12+k]-target[k];}matrixQuat(data,o+6,g,foot*16);}
+    for(let side=0;side<2;side++){const left=side===0,o=side*10,lead=left?1:.8;target[0]=data[o]+(left?P.spread:-P.spread)*H*tuck;target[1]=data[o+1]+P.tuck*H*tuck*lead;target[2]=data[o+2]-P.tuckBack*H*tuck;solveLeg(state,layer,left,target,1,state.hammerLegSides[side]);}
+    pose.set(layer);}
+  state.clip='derived-fire-clone';state.clipTime=slam>0?.5+.5*slam:.5*Math.max(raise,tuck);
+}
 const PICKUP_POSE = Object.freeze({ drop: .36, chestDrop: .17, bend: .46, upper: .22, reach: .30 });
 const DRINK_LIFE = Object.freeze({ tilt: .26, arch: .10, shoulder: .08 });
 // Model space to world, every vertex every frame: its own small function, so it is optimised on its own whatever becomes of
@@ -2239,6 +2267,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
   if(!action&&Number.isFinite(input.landing))landingAbsorbPose(asset,state,state.pose,clamp(Number(input.landing)),input.reducedMotion);
+  if(!action&&input.fireClone)fireClonePose(asset,state,state.pose,input.fireClone); // Fire Lord's flame clones (FIRE_CLONE_POSE)
   if(!knocked&&action?.kind!=='death')aerialCastLayer(state,state.pose,aerialCast,p,input.nowMs,input.reducedMotion,0); else state.aerialW=0; // AERIAL_CAST_POSE (eases out when cut short); AERIAL_HANDS_FREE: the weapon is put away for it, so both arms sweep whatever is carried
   // Shadow Boxing charge (close-view-shadow-forms.ts): a forward lean over whatever the swing is doing, head up on the
   // foe, the free arm swept back. Presentation weight only; zero leaves the pose untouched.

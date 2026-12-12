@@ -13,24 +13,24 @@
 // least that far from the Ember Refuge. A place found empty when the Wayfarer gets there (questArrive: no wreck, no crater, no
 // stair, no Revenant) is marked `miss`, and the next is resolved after it, so no step is ever stranded. And the events the
 // steps move on (questEvent: a kill, a salvage, a word with the giver, a token collected, a place cleared, a beast come home).
-import { rng, hashSeed } from "./random.js?v=r1273-df196948830f";
-import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1273-df196948830f";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1273-df196948830f";
-import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1273-df196948830f";
-import { canyonHere, canyonIdFor } from "./canyon.js?v=r1273-df196948830f";
-import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1273-df196948830f";
-import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1273-df196948830f";
-import { hamletSection } from "./settlements.js?v=r1273-df196948830f";
-import { HORDE } from "./revenant-horde.js?v=r1273-df196948830f";
-import { GATE_REVENANT } from "./monster-pack.js?v=r1273-df196948830f";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1273-df196948830f";
-import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1273-df196948830f";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1273-df196948830f";
-import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1273-df196948830f";
-import { annexRecord } from "./deep-annex.js?v=r1273-df196948830f";
-import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1273-df196948830f";
-import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1273-df196948830f";
-import { DEED_WORDS } from "./hidden-deeds.js?v=r1273-df196948830f"; // Hidden Deeds: a giver knows when a deed opened their quest first
+import { rng, hashSeed } from "./random.js?v=r1281-e1972131df5f";
+import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1281-e1972131df5f";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1281-e1972131df5f";
+import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1281-e1972131df5f";
+import { canyonHere, canyonIdFor } from "./canyon.js?v=r1281-e1972131df5f";
+import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1281-e1972131df5f";
+import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1281-e1972131df5f";
+import { hamletSection } from "./settlements.js?v=r1281-e1972131df5f";
+import { HORDE } from "./revenant-horde.js?v=r1281-e1972131df5f";
+import { GATE_REVENANT } from "./monster-pack.js?v=r1281-e1972131df5f";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1281-e1972131df5f";
+import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1281-e1972131df5f";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1281-e1972131df5f";
+import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1281-e1972131df5f";
+import { annexRecord } from "./deep-annex.js?v=r1281-e1972131df5f";
+import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1281-e1972131df5f";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1281-e1972131df5f";
+import { DEED_WORDS, deedCarryWords } from "./hidden-deeds.js?v=r1281-e1972131df5f"; // Hidden Deeds: a giver knows when a deed opened their quest first (and, deed leads, what the spider carried)
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
@@ -137,6 +137,8 @@ function ringScan(rx, ry, radius, at) {
 export const placeSpent = (save, p) => !!p?.miss || (!!p?.flag && !!save?.worldFlags?.[p.flag]) || (!!p?.dungeon && !!(save?.consequences?.dungeons?.[p.dungeon]?.guardianDefeated || save?.consequences?.dungeons?.[p.dungeon]?.resolved));
 // Earlier places of the same step are passed over when the next is resolved (a counted step goes on to the next wreck or crater).
 const tried = (q, key) => new Set((Array.isArray(q?.places) ? q.places : []).filter((p) => p?.step === key && !p.relaxed).map((p) => `${p.rx},${p.ry}`));
+// Where a quest's places are measured from: the section its deed opened it in (deed leads: the record's `from`), else its own.
+export const questFrom = (Q, q) => (Number.isInteger(q?.from?.rx) && Number.isInteger(q?.from?.ry) ? q.from : Q.from);
 // The place step `key` of quest `id` points at: the one saved, while it is not spent; else the next, resolved now and saved.
 export function questPlace(save, id, key) {
   const Q = QUESTS[id], step = Q?.steps.find((s) => s.key === key), q = questState(save, id); if (!step?.place || !q) return null;
@@ -145,7 +147,7 @@ export function questPlace(save, id, key) {
   let p;
   if (FIXED[step.place]) { const f = FIXED[step.place](save); p = f ? { step: key, rx: f.rx, ry: f.ry, fixed: true } : { step: key, relaxed: true }; }
   else {
-    const find = FINDERS[step.place], skip = tried(q, key), far = Number(step.far) || 0, c = far ? farCentre(save?.seed, id, far) : Q.from;
+    const find = FINDERS[step.place], skip = tried(q, key), far = Number(step.far) || 0, c = far ? farCentre(save?.seed, id, far) : questFrom(Q, q);
     const hit = find ? ringScan(c.rx, c.ry, QUEST_PLACES.radii[step.place] || QUEST_PLACES.errands[step.place] || QUEST_PLACES.radius, (x, y) => (!far || Math.hypot(x, y) >= far) && !skip.has(`${x},${y}`) ? find(save, x, y) : null) : null;
     p = hit ? { step: key, rx: hit.rx, ry: hit.ry, ...(hit.dungeon ? { dungeon: hit.dungeon } : {}), ...(hit.flag ? { flag: hit.flag } : {}) } : { step: key, relaxed: true };
   }
@@ -176,14 +178,32 @@ export function questArrive(save, { area, rx, ry, areaId = "", objects = [], ene
 const record = (save) => (save?.quests?.open && typeof save.quests.open === "object" ? save.quests : ensureQuests(save));
 const nowOf = (save) => Math.floor(Math.max(0, Number(save?.playSeconds) || 0));
 // Opens quest `id` (once): its record, and every step's place resolved and saved. `giverAt`: where its giver stands (game.ts).
-// Returns the record.
-export function openQuest(save, id, { giverAt = null } = {}) {
+// `by` "deed" and `from` (deed leads, hidden-deeds-run.ts openByDeed): opened by its deed in section `from`, its places measured
+// from there (a far step keeps its own far centre). Returns the record.
+export function openQuest(save, id, { giverAt = null, from = null, by = null } = {}) {
   const Q = QUESTS[id]; if (!Q) return null;
   const R = record(save); if (R.open[id]) return R.open[id];
-  R.open[id] = { state: "open", at: nowOf(save), steps: {}, places: [], ...(giverAt && Number.isInteger(giverAt.rx) && Number.isInteger(giverAt.ry) ? { giverAt: { rx: giverAt.rx, ry: giverAt.ry } } : {}) };
+  const sec = (o) => !!o && Number.isInteger(o.rx) && Number.isInteger(o.ry);
+  R.open[id] = { state: "open", at: nowOf(save), steps: {}, places: [], ...(sec(giverAt) ? { giverAt: { rx: giverAt.rx, ry: giverAt.ry } } : {}), ...(by === "deed" ? { by } : {}), ...(by === "deed" && sec(from) ? { from: { rx: from.rx, ry: from.ry } } : {}) };
   for (const s of Q.steps) if (s.place) questPlace(save, id, s.key);
   return R.open[id];
 }
+// Deed leads (Tim, 2026-12-12): a step at the giver (a delivery, or the meal at their table).
+export const giverStep = (step) => step?.on === "speak" || step?.key === "meal";
+// A quest a deed opened never sends the Wayfarer back to its giver: while its waiting step is at the giver and the step it needs
+// is done (the meal needs none), the Relic Hunter carries it: marked done, and recorded in the quest's `carried`. Returns the keys
+// carried (hidden-deeds-run.ts deedCarry announces them; quest-run.ts questDone grants a quest it completes).
+export function questCarry(save, id) {
+  const q = questState(save, id); if (q?.by !== "deed" || !questOpen(save, id)) return [];
+  const out = [];
+  for (let step = questStep(save, id); step && giverStep(step) && !out.includes(step.key) && (!step.needs || stepDone(save, id, step.needs)); step = questStep(save, id)) {
+    q.carried = { ...(q.carried || {}), [step.key]: nowOf(save) }; out.push(step.key);
+    if (mark(save, id, step.key)) break;
+  }
+  return out;
+}
+// A step's words: on a deed-opened quest, the Journal's words for that road (hidden-deeds.ts DEED_CARRY), else its own.
+export const stepText = (save, id, step) => (questState(save, id)?.by === "deed" && deedCarryWords(id).steps?.[step.key]) || step.text;
 // A quest's gift (quests.ts `gift`), handed once while the quest is open and the step it is for still waits: the seed into the
 // pouch, recorded as the quest's `gifted`. A quest opened before gifts existed is handed its gift the first time this runs after
 // (game.ts settleQuests). Returns the gift, or null.
@@ -223,7 +243,9 @@ function tally(save, id, step, at = nowOf(save)) {
 export function questTalk(save, giverId) {
   const lines = [];
   for (const id of QUEST_RUN_IDS) {
-    const Q = QUESTS[id]; if (Q.giver !== giverId || !questOpen(save, id)) continue;
+    const Q = QUESTS[id]; if (Q.giver !== giverId) continue;
+    const c = questState(save, id); if (c?.by === "deed" && c.carried && Object.keys(c.carried).length && c.thanked === undefined) { c.thanked = nowOf(save); lines.push(deedCarryWords(id).giver); } // deed leads: once, what the spider carried
+    if (!questOpen(save, id)) continue;
     const step = questStep(save, id); if (!step) continue;
     let line;
     if (step.key === "meal") line = Number.isFinite(Number(questState(save, id).steps?.meal)) ? Q.again : Q.offer;
@@ -390,8 +412,8 @@ export function questLeads(save) {
     const win = step.within && q.window?.step === step.key ? Math.max(0, step.within - (nowOf(save) - q.window.at)) : 0;
     const n = stepCount(save, id, step.key), lying = (q.tokens || []).filter((k) => k.step === step.key).length;
     const counted = step.need ? (win > 0 ? QUEST_WORDS.window(n, step.need, win) : step.within ? "" : n ? QUEST_WORDS.counted(n, step.need) : "") : "";
-    out.push({ id, title: Q.title, detail: `${Q.giverName}: ${step.text}${counted}${lying ? QUEST_WORDS.tokens(lying) : ""}${left}${where}`, at: t ? { rx: t.rx, ry: t.ry } : null, follow: { kind: "quest", id: questFollowId(id), name: Q.title } });
+    out.push({ id, title: Q.title, detail: `${Q.giverName}: ${stepText(save, id, step)}${counted}${lying ? QUEST_WORDS.tokens(lying) : ""}${left}${where}`, at: t ? { rx: t.rx, ry: t.ry } : null, follow: { kind: "quest", id: questFollowId(id), name: Q.title } });
   }
   return out;
 }
-export { openQuestCount } from "./quests.js?v=r1273-df196948830f";
+export { openQuestCount } from "./quests.js?v=r1281-e1972131df5f";

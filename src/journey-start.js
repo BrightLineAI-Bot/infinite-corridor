@@ -17,7 +17,7 @@
 // statue line and the Viewport's first hunt) turns the section's coordinates into the journey's frame first, then asks the
 // same question it always asked, so the stories keep their places relative to each other and every distance is unchanged.
 // A journey at start version 0 has the identity frame: every answer is exactly what it was. The Refuge stays at 0,0.
-import { hashSeed } from "./random.js?v=r1273-df196948830f";
+import { hashSeed } from "./random.js?v=r1281-e1972131df5f";
 
 export const START_FRAME = Object.freeze({
   version: 1, // the start version that turns the frame
@@ -245,6 +245,10 @@ export function ensureQuests(save) {
     if (q.seq !== undefined) open[id].seq = wholeOr(q.seq, 0, 0);
     if (q.gifted !== undefined) open[id].gifted = q.gifted === true; // quest-places.ts questGift
     if (q.giverAt !== undefined) { if (plain(q.giverAt) && Number.isInteger(q.giverAt.rx) && Number.isInteger(q.giverAt.ry)) open[id].giverAt = { rx: q.giverAt.rx, ry: q.giverAt.ry }; else delete open[id].giverAt; }
+    // deed leads (2026-12-12): where a deed opened it, the giver's steps the spider carried, and the giver's word about it
+    if (q.from !== undefined) { if (plain(q.from) && Number.isInteger(q.from.rx) && Number.isInteger(q.from.ry)) open[id].from = { rx: q.from.rx, ry: q.from.ry }; else delete open[id].from; }
+    if (q.carried !== undefined) { const c = {}; for (const [k, v] of Object.entries(plain(q.carried) ? q.carried : {})) { const n = Number(v); if (k.length <= 32 && Number.isFinite(n) && n >= 0) c[k] = Math.floor(n); } open[id].carried = c; }
+    if (q.thanked !== undefined) { const n = Number(q.thanked); if (Number.isFinite(n) && n >= 0) open[id].thanked = Math.floor(n); else delete open[id].thanked; }
   }
   for (const [k, v] of Object.entries(plain(raw.threads) ? raw.threads : {})) if (k.length <= 64 && typeof v === "string" && v && v.length <= 64) threads[k] = v;
   save.quests = { ...raw, v: R.v, open, threads };

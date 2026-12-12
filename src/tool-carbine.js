@@ -3,16 +3,16 @@
 // unchanged: every function takes the Game first and calls the Game's own methods through `game.` (tests and the Proving Ground
 // replace some of them on the instance). The runtime stays on the Game (`game.carbine`, `game._cloneGlow`): no state here.
 // game.ts keeps a method of the same name for each function (the hooks its rules call, and the names tests and renderers use).
-import { CARBINE, CLONE_CARBINE, CONTINUOUS_ASSAULT, ROUNDS, toolRange, sharedShotCount, canFireRound, roundIronCost, spendRound, roundDamage, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, assaultCharged, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1273-df196948830f";
-import { rangedWeapon } from "./items.js?v=r1273-df196948830f";
-import { ACTION_MOTION, stampAttackVisual, attackVisualDeadline, normalizeAttackVisual } from "./action-motion.js?v=r1273-df196948830f";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1273-df196948830f";
-import { chargedRelease } from "./hit-cast-passives.js?v=r1273-df196948830f"; // Rapid Reload
-import { echoEvent } from "./echoes.js?v=r1273-df196948830f";
-import { echoPlan } from "./glyphs.js?v=r1273-df196948830f";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1273-df196948830f";
-import { unharmablePerson } from "./townsfolk.js?v=r1273-df196948830f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { autoAimable, projectileDirection, awakenedFan, echoShotTimers, nextEffectId } from "./tool-kit.js?v=r1273-df196948830f";
+import { CARBINE, CLONE_CARBINE, CONTINUOUS_ASSAULT, ROUNDS, toolRange, sharedShotCount, canFireRound, roundIronCost, spendRound, roundDamage, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, assaultCharged, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1281-e1972131df5f";
+import { rangedWeapon } from "./items.js?v=r1281-e1972131df5f";
+import { ACTION_MOTION, stampAttackVisual, attackVisualDeadline, normalizeAttackVisual } from "./action-motion.js?v=r1281-e1972131df5f";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1281-e1972131df5f";
+import { chargedRelease } from "./hit-cast-passives.js?v=r1281-e1972131df5f"; // Rapid Reload
+import { echoEvent } from "./echoes.js?v=r1281-e1972131df5f";
+import { echoPlan } from "./glyphs.js?v=r1281-e1972131df5f";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1281-e1972131df5f";
+import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { autoAimable, projectileDirection, awakenedFan, echoShotTimers, nextEffectId } from "./tool-kit.js?v=r1281-e1972131df5f";
 
 // Runtime only, never saved: { charge: { held, action, dir } | null, traces: fixed slots of the afterglow (a trace also holds
 // a charged beam's pending Continuous Assault volley), lances: Continuous Assault's fixed pool of strike effects }.

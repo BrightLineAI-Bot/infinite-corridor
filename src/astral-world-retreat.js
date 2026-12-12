@@ -1,23 +1,23 @@
 // Astral Worm native Wayglass retreat. Previewing a route never loads the player's scene,
 // pins a real history, discovers fog, activates a checkpoint or changes any other beast.
-import { generateRegion, dungeonId } from './world.js?v=r1273-df196948830f';
-import { applyLandscape, applyDream, DREAM_VERSION, LANDSCAPE_VERSION, COHERENCE, bridgeLanes } from './landscape.js?v=r1273-df196948830f';
-import { OPEN_SEA_VERSION } from './open-sea.js?v=r1273-df196948830f';
-import { applyHamlet, hamletSection, legacyMouthHamlet, HAMLET_VERSION, oldTownAt } from './settlements.js?v=r1273-df196948830f';
-import { applyTrails, addTravelers, addReciter, addWanderer, wandererArrive, addElder } from './travelers.js?v=r1273-df196948830f';
-import { addSkirmish } from './skirmishes.js?v=r1273-df196948830f';
-import { ensureBoatState } from './boats.js?v=r1273-df196948830f';
-import { diveSite } from './diving.js?v=r1273-df196948830f';
-import { storySiteFor } from './story.js?v=r1273-df196948830f';
-import { arrayMouthAt } from './far-array.js?v=r1273-df196948830f';
-import { domainSectionAt, activeViewportHunt, huntTraceStage, resolveHuntDestination, ensureHuntInstance } from './foundry.js?v=r1273-df196948830f';
-import { hashSeed } from './random.js?v=r1273-df196948830f';
-import { populateDungeonTerrainHazards } from './arenas.js?v=r1273-df196948830f';
-import { applyTunnels, addDigSpot } from './digging.js?v=r1273-df196948830f';
-import { applyVoidScars } from './world-beasts.js?v=r1273-df196948830f';
-import { mouthsIn, placeMouth, linkedExit } from './linked-dungeons.js?v=r1273-df196948830f';
-import { installCompletionExit } from './dungeon-completion.js?v=r1273-df196948830f';
-import { createAstralWayglassSearch, stepAstralWayglassSearch, createAstralRetreatJourney, stepAstralRetreat, isAstralWayglass } from './astral-worm-retreat.js?v=r1273-df196948830f';
+import { generateRegion, dungeonId } from './world.js?v=r1281-e1972131df5f';
+import { applyLandscape, applyDream, DREAM_VERSION, LANDSCAPE_VERSION, COHERENCE, bridgeLanes } from './landscape.js?v=r1281-e1972131df5f';
+import { OPEN_SEA_VERSION } from './open-sea.js?v=r1281-e1972131df5f';
+import { applyHamlet, hamletSection, legacyMouthHamlet, HAMLET_VERSION, oldTownAt } from './settlements.js?v=r1281-e1972131df5f';
+import { applyTrails, addTravelers, addReciter, addWanderer, wandererArrive, addElder } from './travelers.js?v=r1281-e1972131df5f';
+import { addSkirmish } from './skirmishes.js?v=r1281-e1972131df5f';
+import { ensureBoatState } from './boats.js?v=r1281-e1972131df5f';
+import { diveSite } from './diving.js?v=r1281-e1972131df5f';
+import { storySiteFor } from './story.js?v=r1281-e1972131df5f';
+import { arrayMouthAt } from './far-array.js?v=r1281-e1972131df5f';
+import { domainSectionAt, activeViewportHunt, huntTraceStage, resolveHuntDestination, ensureHuntInstance } from './foundry.js?v=r1281-e1972131df5f';
+import { hashSeed } from './random.js?v=r1281-e1972131df5f';
+import { populateDungeonTerrainHazards } from './arenas.js?v=r1281-e1972131df5f';
+import { applyTunnels, addDigSpot } from './digging.js?v=r1281-e1972131df5f';
+import { applyVoidScars } from './world-beasts.js?v=r1281-e1972131df5f';
+import { mouthsIn, placeMouth, linkedExit } from './linked-dungeons.js?v=r1281-e1972131df5f';
+import { installCompletionExit } from './dungeon-completion.js?v=r1281-e1972131df5f';
+import { createAstralWayglassSearch, stepAstralWayglassSearch, createAstralRetreatJourney, stepAstralRetreat, isAstralWayglass } from './astral-worm-retreat.js?v=r1281-e1972131df5f';
 
 export const ASTRAL_WORLD_RETREAT = Object.freeze({ version:1, maps:64, mapCells:65536, sceneCells:131072, generatedPerStep:1, segment:.125, retry:1, remoteRetry:2, topologyCells:128 });
 const WATER = new Set(['ocean','deepOcean','lakeWater','river','dungeonWater','shallows','swampWater','mireWater','toxicWater']);

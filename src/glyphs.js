@@ -7,9 +7,9 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1273-df196948830f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1273-df196948830f";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1273-df196948830f";
+import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1281-e1972131df5f";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1281-e1972131df5f";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
@@ -160,7 +160,10 @@ export function skillGlyphMods(save, id) {
 export function skillInfusion(save) {
   const ms = save?.magicSkills; if (!ms) return [];
   const id = ms.active?.remaining > 0 ? ms.active.id : (ms.riftInfuse > 0 ? "rift-step" : null);
-  return id ? skillGlyphs(save, id).filter((g) => SKILL_GLYPHS[g]?.infuse) : [];
+  const out = id ? skillGlyphs(save, id).filter((g) => SKILL_GLYPHS[g]?.infuse) : [];
+  // Double Major (2026-12-12): the older of two active skills infuses too (a glyph socketed in both rides once).
+  if (id && ms.active?.remaining > 0 && ms.active2?.remaining > 0) for (const g of skillGlyphs(save, ms.active2.id)) if (SKILL_GLYPHS[g]?.infuse && !out.includes(g)) out.push(g);
+  return out;
 }
 export const ARMOR_GLYPH_CAP = { move: .24, defense: .15, hp: .3, spellDuration: .6, spellCooldown: .36, attackSpeed: .36, staminaRegen: .75, dodgeCost: .6, spellDamage: .36, attackDamage: .3, burstRadius: .6, burstChain: .6 }; // release 481: dodge-burst radius and chain (Tim: "increase the radius... if it hits one enemy... a burst explodes around... that enemy")
 for (const [id, a] of Object.entries(ARMOR_GLYPHS)) GLYPHS[id].text.armor = a.text; // Gathered Breath keeps its own (no armor stat: it works on charges)

@@ -1,8 +1,8 @@
 // Moonbeam presentation only: bake-once solid meshes, fixed effect slots, accepted-action clocks.
-import { MOONBEAM } from './moonbeam.js?v=r1273-df196948830f';
-import { part, curvedTube, ellipsoid, block } from './close-view-mesh.js?v=r1273-df196948830f';
-import { sampleSwing, swingTimes, damageAngle, drawSwingSweep, strikeCurve } from './melee-swing.js?v=r1273-df196948830f';
-import { cleaverSlashBlade } from './close-view-player-presentation.js?v=r1273-df196948830f';
+import { MOONBEAM } from './moonbeam.js?v=r1281-e1972131df5f';
+import { part, curvedTube, ellipsoid, block } from './close-view-mesh.js?v=r1281-e1972131df5f';
+import { sampleSwing, swingTimes, damageAngle, drawSwingSweep, strikeCurve } from './melee-swing.js?v=r1281-e1972131df5f';
+import { cleaverSlashBlade } from './close-view-player-presentation.js?v=r1281-e1972131df5f';
 export const MOONBEAM_LOOK = Object.freeze({ blade:0xcceef0, hilt:0xd9b45c, teal:0x29d5ce, edge:0x90ffff, spine:0x101a22, white:0xf1ffff, base:.89, tip:2.15, phaseTip:2.65, spineShare:.8 });
 const C=MOONBEAM_LOOK;
 const tube=(pts,color,sides=4)=>part(curvedTube(pts,sides),0,0,0,1,1,1,color);
@@ -226,7 +226,7 @@ function cutStep(spec,i,n,out){
  out.windupMs=wind;out.holdMs=wind*(i===0?T.holdShare:.2);out.activeMs=Math.max(1,ae-wind);
  out.followEndMs=last?ae+left*(n>1?T.lightFollowShare:T.followShare)*tight:D;out.recoveryMs=R;return out;}
 // Moon Phase's strike as one stroke (2026-12-12; Tim, r1260: "the blade kind of wobbles around a little bit instead of being
-// a clean sweep"). melee-swing.js?v=r1273-df196948830f's strike eases to a dead stop at `to` (strikeCurve's speed is 0 at its end), its speed halves
+// a clean sweep"). melee-swing.js?v=r1281-e1972131df5f's strike eases to a dead stop at `to` (strikeCurve's speed is 0 at its end), its speed halves
 // in one step halfway through, and the follow-through sets off again from rest, overshoots and swings back to settle: in
 // Close View the blade surged, stopped, drifted on, swung back and stopped again before the recovery. Here the angle is one
 // cubic Hermite stroke from the cock (at rest) through the aim exactly at contact and through `to` at the strike's end,

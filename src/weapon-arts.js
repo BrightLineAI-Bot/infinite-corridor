@@ -29,15 +29,16 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1273-df196948830f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1273-df196948830f";
-import { weaponKey } from "./items.js?v=r1273-df196948830f";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1273-df196948830f"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1273-df196948830f";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1273-df196948830f"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1273-df196948830f"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1273-df196948830f"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1273-df196948830f"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1281-e1972131df5f";
+import { weaponKey } from "./items.js?v=r1281-e1972131df5f";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1281-e1972131df5f"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1281-e1972131df5f";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1281-e1972131df5f"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1281-e1972131df5f"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1281-e1972131df5f"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1281-e1972131df5f"; // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1281-e1972131df5f"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -67,8 +68,12 @@ export const WEAPON_ARTS = Object.freeze({
     "ki-blast": Object.freeze({ weapon: "iron-fists", name: "Cyclone Heel", share: 1, poseMs: 380 }),
     // A seal on the ground round the Wayfarer: `base` s (`perfectBase` from a perfect release); each melee hit landed while it
     // lasts adds `perHit` s, the time left never above `cap`. Standing in it: +`spellDamage` spell damage, +`damageTaken` damage
-    // taken; both linger `linger` s after stepping out. One at a time. No damage of its own.
-    transpose: Object.freeze({ weapon: "salvage-blade", name: "Transpose", radius: 2.2, base: 4, perfectBase: 6, perHit: .6, cap: 10, linger: 3, spellDamage: .25, damageTaken: .05, poseMs: 460 }),
+    // taken; both linger `linger` s after stepping out. One at a time.
+    // `burn` (Tim, 2026-12-12: "enemies in it should be hurt"; modest, the buff stays its job): every `tick` s while the seal
+    // stands, each foe inside takes magic damage, `share` of the seal's power (the release's power, as any art's) times
+    // 1 + `focusPer` a Focus rank past the first (at most +`focusMax`), through game.artBlow. At most `maxTicks` a frame.
+    transpose: Object.freeze({ weapon: "salvage-blade", name: "Transpose", radius: 2.2, base: 4, perfectBase: 6, perHit: .6, cap: 10, linger: 3, spellDamage: .25, damageTaken: .05, poseMs: 460,
+      burn: Object.freeze({ tick: .5, share: .06, focusPer: .03, focusMax: 1.5, maxTicks: 4 }) }),
     // Breach the Multiverse (Tim, 2026-11-29): every crippled foe near the Wayfarer explodes by its Cripple stacks, which are spent.
     // Its numbers are drivers-whip.ts BREACH; nothing crippled in reach keeps the charge.
     breach: Object.freeze({ weapon: "drivers-whip", name: BREACH.name, share: BREACH.share, reach: BREACH.reach, radius: BREACH.radius, poseMs: BREACH.poseMs }),
@@ -191,6 +196,13 @@ export function artShare(held, widen = 1) {
 }
 export const artFill = (held) => Math.max(0, Math.min(1, (Number(held) || 0) / WEAPON_ARTS.charge.max));
 export const artAnchored = (e) => { if (!e) return true; for (const k of WEAPON_ARTS.anchored) if (e[k]) return true; return false; };
+// The seal's burn: one tick's magic damage on each foe inside, from its power (the release's) and the Wayfarer's Focus.
+const focusRank = (save) => Math.max(1, Number(save?.stats?.Focus) || 1); // game.ts statRank(save, "Focus"), restated (a leaf)
+export const sealFocusScale = (save) => { const B = WEAPON_ARTS.arts.transpose.burn; return 1 + Math.min(B.focusMax, B.focusPer * (focusRank(save) - 1)); };
+export function sealTickDamage(game, S = game?.weaponArts?.seal) {
+  if (!S?.on || !(S.power > 0)) return 0;
+  return S.power * WEAPON_ARTS.arts.transpose.burn.share * sealFocusScale(game.save) * (1 + transposeMagic(game.save, "transpose-seal"));
+}
 // Transpose's seal lasts this long when placed by a release in window `w`.
 export const sealBase = (w) => w === "perfect" ? WEAPON_ARTS.arts.transpose.perfectBase : WEAPON_ARTS.arts.transpose.base;
 // The art the equipped primary carries, if its Lattice passive is selected: an id of WEAPON_ARTS.arts, or null.
@@ -200,6 +212,14 @@ export function artFor(save) {
   for (const id of WEAPON_ART_IDS) if (WEAPON_ARTS.arts[id].weapon === key) { chosen = id; break; }
   return chosen && latticePassives(save).includes(`field:${chosen}`) ? chosen : null;
 }
+// Mage Master (mage-master.ts; Tim, 2026-12-12): with it held and the Salvage Blade in hand, the blade's charge runs its ladder
+// (game.ts mageLadder / mageHoldTick / mageRelease) whether Transpose is held too or not; the art id is "transpose" with
+// Transpose held, else MAGE_ART. Without Mage Master nothing here changes. artFor stays Transpose's own (spell runes read it).
+export const MAGE_ART = "mage-master";
+const ladderOn = (game) => typeof game?.mageLadder === "function" && !!game.mageLadder();
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : null);
+// Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
+export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
 const inside = (e, x, y, r) => Math.hypot(e.x + .5 - x, e.y + .45 - y) <= r + Math.max(0, enemyBodyRadius(e) - .38);
 
@@ -212,7 +232,7 @@ export function weaponArtsState(game) {
     hold: { on: false, held: 0, dx: 1, dy: 0, step: 1 },
     fist: { on: false, held: 0, action: "attack", dx: 1, dy: 0, step: 1 }, // the punch the press will throw (fixed at the press)
     windup: { on: false, left: 0, dx: 1, dy: 0, power: 0 },
-    seal: { on: false, x: 0, y: 0, left: 0, age: 0 },
+    seal: { on: false, x: 0, y: 0, left: 0, age: 0, grow: 0, power: 0, tick: 0 }, // power, tick: its burn (transpose.burn)
     shots: Array.from({ length: WEAPON_ARTS.pools.shots }, newShot),
     streams: Array.from({ length: WEAPON_ARTS.pools.streams }, () => ({ on: false, n: 0, tick: 0, every: 0, power: 0, age: 0 })),
     flashes: Array.from({ length: WEAPON_ARTS.pools.flashes }, newFlash),
@@ -246,6 +266,8 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "greatbow": "own", // the Greatbow: volleys, the marking arrow, rain, great arrows, fire and bleeds (greatbow.ts; game.ts greatbowPower)
   "benders-gourd": "own", // the Bender's Gourd: fists, Tide Fist, vortex ticks, clap, Tide Crash (game.ts gourdPower: meleePower, armor attack damage)
   "secondary-cloudfront": "spell-damage", // the Cloudfront's bolts, chains, puddles, pops and wave (game.ts cloudPower)
+  "mage-master": "spell-damage", // Mage Master's black mages: orbs, touch, great orbs' rings and the small burst (game.ts magePower)
+  "transpose-seal": "own", // the seal's own burn (sealTickDamage): standing in it, the Wayfarer's buff reaches it as all her magic
 });
 // The seal's bonus a magic source of route "own" adds itself (0 for any other source, or outside the seal).
 export function transposeMagic(save, source) {
@@ -269,13 +291,13 @@ function cancelCharge(K) { endHold(K); K.fist.on = false; K.fist.held = 0; K.hel
 // Drops everything in flight and the seal (a new area); keeps the stored charge.
 function clearField(game) {
   const K = game.weaponArts; cancelCharge(K);
-  K.windup.on = false; K.seal.on = false; K.linger = 0; K.pikeOut = false; K.artRecord = null; setBuff(game, false);
+  K.windup.on = false; K.seal.on = false; K.seal.grow = 0; K.linger = 0; K.pikeOut = false; K.artRecord = null; setBuff(game, false);
   for (const s of K.shots) s.on = false;
   for (const s of K.streams) s.on = false;
   for (const f of K.flashes) f.life = 0;
 }
 export function clearWeaponArts(game) { if (game.weaponArts) { clearField(game); game.weaponArts.armed = false; game.weaponArts.presses = 0; } }
-export const weaponArtArmed = (game) => !!game?.weaponArts?.armed && !!game.weaponArts.art && game.weaponArts.art === artFor(game.save);
+export const weaponArtArmed = (game) => !!game?.weaponArts?.armed && !!game.weaponArts.art && game.weaponArts.art === artOf(game);
 // 0..1 while a charge is held (the Close View lean and the ring), else 0.
 export const weaponArtCharge = (game) => game?.weaponArts?.hold?.on ? Math.max(.05, artFill(game.weaponArts.hold.held)) : 0;
 export const liveArtShots = (game) => { let n = 0; for (const s of game.weaponArts?.shots || []) if (s.on) n++; return n; };
@@ -295,10 +317,10 @@ const centre = (game) => ({ x: game.player.x + .5, y: game.player.y + .45 });
 // ---------------------------------------------------------------- arming
 // One accepted primary press (game.ts primaryAttack for a non-echo swing, fistPunch for a punch).
 export function noteArtPress(game) {
-  const id = artFor(game.save); if (!id) return false;
+  const id = artOf(game); if (!id) return false;
   const K = weaponArtsState(game);
   if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); K.latch = false; }
-  if (K.armed || WEAPON_ARTS.arts[id].hunger) return K.armed; // Titan's Hunger is armed by its hunger, never by presses (atlas-stone.ts)
+  if (K.armed || WEAPON_ARTS.arts[id]?.hunger) return K.armed; // Titan's Hunger is armed by its hunger, never by presses (atlas-stone.ts)
   K.presses = Math.min(WEAPON_ARTS.arm.presses, K.presses + 1);
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
   return K.armed;
@@ -328,6 +350,10 @@ function burst(game, x, y, r, amount, stun, knock, now) {
 function release(game, now, held) {
   const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, w = artWindow(held, wd), share = artShare(held, wd), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
+  if (ladderOn(game)) { // Mage Master's ladder (mage-master.ts mageRelease): false keeps the charge stored (a fizzle)
+    if (game.artBlocked(now) || !game.mageRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
   if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
   K.armed = false; K.presses = 0;
   K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; // hit-cast-passives.ts Rapid Reload: an art is a charged release (game.ts artBlow reads it)
@@ -346,8 +372,7 @@ function release(game, now, held) {
     const d = game.artAim(null), W = K.windup; W.on = true; W.left = A.windup; W.dx = d.x; W.dy = d.y; W.power = power;
     game.artVisual(now, d, id, A.poseMs); K.pikeOut = true; K.artRecord = game.player.attackVisual || null; // thrown: out of her hands until it is home or she cancels the throw
   } else if (id === "transpose") {
-    const c = centre(game), S = K.seal; S.on = true; S.x = c.x; S.y = c.y; S.left = sealBase(w); S.age = 0; // a new seal replaces the old
-    flash(K, "seal", c.x, c.y, A.radius); game.artVisual(now, game.artAim(null), id, A.poseMs);
+    placeSeal(game, now, w, power);
   } else if (id === "impact-crater") { // sky-hammer.ts: the crater and its ring of spears; the wrath stored while charging multiplies both
     const d = game.artAim(null), magic = (typeof game.hammerMagicPower === "function" ? game.hammerMagicPower() : 0) * share * (A.share ?? 1) * (1 + wrath);
     craterRelease(game, now, d, power * (1 + wrath), magic, wrath); game.artVisual(now, d, id, A.poseMs);
@@ -359,6 +384,16 @@ function release(game, now, held) {
   if (w === "perfect") game.message = `${A.name}: ${WEAPON_ARTS.messages.perfect}`;
   else if (w === "overcharge") game.message = `${A.name}: ${WEAPON_ARTS.messages.overcharge}`;
   return true;
+}
+// Transpose's seal set round the Wayfarer by a release in window `w` (a new seal replaces the old). Mage Master's small band
+// sets it through here too (mage-master.ts).
+// `power`: the seal's power for its burn (transpose.burn): the release's; unset (Mage Master's early seal), an early release's.
+export function placeSeal(game, now, w, power = NaN) {
+  const K = weaponArtsState(game), A = WEAPON_ARTS.arts.transpose, c = centre(game), S = K.seal;
+  if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere(); // a seal set before the first frame belongs to where she stands (as fireKiShot's pool)
+  S.on = true; S.x = c.x; S.y = c.y; S.left = sealBase(w); S.age = 0;
+  S.power = Number.isFinite(power) ? Math.max(0, power) : Math.max(0, Number(game.artPower?.(now)) || 0) * WEAPON_ARTS.charge.early[0]; S.tick = A.burn.tick; // its burn: the first tick a full `tick` after it is laid
+  flash(K, "seal", c.x, c.y, sealRadius(game)); game.artVisual(now, game.artAim(null), "transpose", A.poseMs);
 }
 // Lava Slash's slam on arrival: the blade comes down `reach` ahead along the heading and the ground erupts within `radius`
 // (the lava streak back to where the dash set off, c0, if it went anywhere). Runs from release (no travel) or game.ts
@@ -452,6 +487,23 @@ function tickStream(game, st, dt, now) {
   }
 }
 
+// Transpose's burn (transpose.burn): every `tick` s each foe inside the seal takes sealTickDamage through game.artBlow (the
+// weapon's glyphs and on-hit, never a charged release: Rapid Reload is held off for the tick). No allocation.
+function sealBurn(game, K, S, dt, now) {
+  const B = WEAPON_ARTS.arts.transpose.burn; S.tick -= dt;
+  if (S.tick > 0) return;
+  let n = 0; const R = sealRadius(game), rr = K.rr;
+  try {
+    K.rr = 0;
+    while (S.tick <= 0 && n < B.maxTicks) {
+      S.tick += B.tick; n++;
+      const dmg = sealTickDamage(game, S); if (!(dmg > 0) || typeof game.artBlow !== "function") continue;
+      for (const e of game.enemies || []) if (hittable(e) && inside(e, S.x, S.y, R)) game.artBlow(e, dmg, now, 0, S.x, S.y, 0);
+    }
+  } finally { K.rr = rr; }
+  if (S.tick <= 0) S.tick = B.tick; // a long frame: the rest are dropped, never banked
+}
+
 // ---------------------------------------------------------------- the frame
 // Every frame while game.weaponArts exists. `held`: whether the charge's button (or Attack) is down.
 export function tickWeaponArts(game, dt, now, held) {
@@ -459,7 +511,7 @@ export function tickWeaponArts(game, dt, now, held) {
   const p = game.player, where = game.orreryWhere(), C = WEAPON_ARTS.charge, G = WEAPON_ARTS.hold.grace;
   if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0;
   if (K.where !== where) { clearField(game); K.where = where; }
-  const id = artFor(game.save);
+  const id = artOf(game);
   if (id !== K.art) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); }
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - dt);
   const H = K.hold, F = K.fist;
@@ -473,6 +525,7 @@ export function tickWeaponArts(game, dt, now, held) {
     if (F.on) { F.held += dt; if (F.held >= G) { F.on = false; // held past the grace: the held Cyclone Heel (game.ts cycloneHoldBegin); blocked, the punch it would have been
       if (typeof game.cycloneHoldBegin === "function" && game.cycloneHoldBegin(now, { x: F.dx, y: F.dy }, F.action)) { K.armed = false; K.presses = 0; K.latch = true; K.rr = 0; }
       else { K.latch = true; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } } }
+    else if (H.on && ladderOn(game)) { H.held += dt; if (game.mageHoldTick(dt, now, H.held)) release(game, now, H.held); } // Mage Master's ladder: real seconds (its bands take Gathered Breath); held to its cap it releases itself
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)
       if (typeof game.broilHoldBegin === "function" && game.broilHoldBegin(now)) { K.armed = false; K.presses = 0; K.rr = 0; } K.latch = true; }
@@ -486,7 +539,8 @@ export function tickWeaponArts(game, dt, now, held) {
   for (const st of K.streams) if (st.on) tickStream(game, st, dt, now);
   const S = K.seal, T = WEAPON_ARTS.arts.transpose;
   if (S.on) { S.age += dt; S.left -= dt; if (S.left <= 0) { S.on = false; S.left = 0; } }
-  const within = S.on && Math.hypot(p.x + .5 - S.x, p.y + .45 - S.y) <= T.radius;
+  if (S.on) sealBurn(game, K, S, dt, now);
+  const within = S.on && Math.hypot(p.x + .5 - S.x, p.y + .45 - S.y) <= sealRadius(game); // grown by empowered mages (Mage Master)
   K.linger = within ? T.linger : Math.max(0, K.linger - dt);
   const buff = within || K.linger > 0; if (buff !== K.buff || (buff && !SEAL_BUFF.has(game.save))) setBuff(game, buff);
 }
@@ -510,13 +564,8 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
   const C = WEAPON_ARTS.colors, V = WEAPON_ARTS.view, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), p = game.player;
   ctx.save(); try {
     const S = K.seal;
-    if (S.on) { const T = WEAPON_ARTS.arts.transpose, [x, y] = toScreen(S), R = T.radius * s, fade = Math.min(1, S.left / .6, S.age / .2), spin = still ? 0 : S.age * .5;
-      ctx.globalAlpha = .22 * fade; ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
-      ctx.globalAlpha = .85 * fade; ctx.strokeStyle = K.buff ? C.sealCore : C.seal; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
-      ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.arc(x, y, R * .82, 0, 7); ctx.stroke();
-      ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = spin + i * Math.PI / 3, b = a + Math.PI * 2 / 3; ctx.moveTo(x + Math.cos(a) * R * .82, y + Math.sin(a) * R * .82); ctx.lineTo(x + Math.cos(b) * R * .82, y + Math.sin(b) * R * .82); } ctx.stroke(); // the hexagram
-      ctx.fillStyle = C.seal; for (let i = 0; i < 12; i++) { const a = -spin + i * Math.PI / 6; ctx.fillRect(x + Math.cos(a) * R * .91 - s * .025, y + Math.sin(a) * R * .91 - s * .025, s * .05, s * .05); } // runes on the band
-    }
+    if (S.on) { const [x, y] = toScreen(S), fade = Math.min(1, S.left / .6, S.age / .2); // the arcane sigil (transpose-sigil.ts): rings turning against each other, no star
+      drawTransposeSigil(ctx, x, y, sealRadius(game) * s, S.age, fade, K.buff, still, game.presentation?.effectiveQuality === "low", C); }
     for (const f of K.flashes) { if (!(f.life > 0)) continue; const k = f.life / f.max, [x, y] = toScreen(f), R = f.r * s * (still ? 1 : 1.15 - .3 * k);
       if (f.kind === "dash") { const [x0, y0] = toScreen({ x: f.x0, y: f.y0 }); ctx.globalAlpha = .7 * k; ctx.strokeStyle = C.lava; ctx.lineCap = "round"; ctx.lineWidth = Math.max(3, s * .28 * k); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); continue; }
       const fill = f.kind === "eruption" ? C.lava : f.kind === "ki" ? C.ki : f.kind === "seal" ? C.seal : C.pikeTrail, line = f.kind === "eruption" ? C.lavaCore : f.kind === "ki" ? C.kiCore : f.kind === "seal" ? C.sealCore : C.pikeHead;
@@ -539,9 +588,9 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       else { const r = s * WEAPON_ARTS.kiShot.radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
     }
     const [px, py] = toScreen(centre(game));
-    if (K.hold.on) { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
+    if (K.hold.on) { if (ladderOn(game)) { /* Mage Master's ladder draws its own ring (mage-master.ts drawMageMaster) */ } else { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
       if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
-      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); }
+      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); } }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand
       ctx.globalAlpha = .9 * k; ctx.fillStyle = C.glint; star(ctx, gx, gy, s * .13 * k); ctx.globalAlpha = .3 * k; ctx.beginPath(); ctx.arc(gx, gy, s * .12, 0, 7); ctx.fill(); }
   } finally { ctx.restore(); }

@@ -1,7 +1,10 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1273-df196948830f';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1273-df196948830f';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1273-df196948830f'; // the whip's Close View clock (its cock, crack and follow-through shares)
+// Double Major (2026-12-12): Ember Form in either active-skill slot. A local copy of items.ts activeSkill: importing items.ts here
+// pulls its whole graph into the Close View cut path (moonbeam-close-cuts measures that path's heap).
+const emberRecord = (save) => { const m = save?.magicSkills; if (!m) return null; const a = m.active; if (a && a.id === "ember-form" && Number(a.remaining) > 0) return a; const b = m.active2; return b && b.id === "ember-form" && Number(b.remaining) > 0 ? b : null; };
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1281-e1972131df5f';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1281-e1972131df5f';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1281-e1972131df5f'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -461,7 +464,7 @@ const CANONICAL_TOOL_FORM_PROFILE = Object.freeze({
 });
 export function playerFormPresentation(game) {
   const save=game?.save||{},mech=typeof game?.mechUp==='function'?game.mechUp():save.mech?.active===true&&save.mech.mode!=='drone'&&!save.boat?.aboard;
-  const fists=!!game?.fistsEquipped?.(),active=save.magicSkills?.active,ember=active?.id==='ember-form'&&active.remaining>0;
+  const fists=!!game?.fistsEquipped?.(),active=emberRecord(save),ember=!!active;/* Ember Form's record, either slot (Double Major) */
   const kind=mech?save.mech?.empowered===true?'playerPowerSuit':'playerRobot':ember?'playerEmberForm':fists?'playerIronFists':null;
   if(!kind)return null;
   const profile=CLOSE_VIEW_PLAYER_FORM_PROFILES[kind];

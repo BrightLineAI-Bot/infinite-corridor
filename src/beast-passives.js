@@ -43,7 +43,12 @@ export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCro
 // A Soaked foe struck takes the Cloudfront's Soaked multiple (CLOUDFRONT.soaked.damage) and is Shocked and Electrified.
 export const ELECTROSHOCK = Object.freeze({ perDash: 3, spacing: .7, dashGap: .4, max: 6, life: 3, radius: .6, pulse: .5, damage: 10, share: .16, maxFoes: 4, hitGap: .45 });
 // The patches' look: a crackling blue-white ring and `bolts` forks inside it (reduced motion: the ring alone, steady).
-export const ELECTROSHOCK_VIEW = Object.freeze({ bolts: 3, ring: "#9fd8ff", core: "#eaf7ff", glow: "rgba(120,190,255," });
+export const ELECTROSHOCK_VIEW = Object.freeze({ bolts: 3, ring: "#9fd8ff", core: "#eaf7ff", glow: "rgba(120,190,255,", glowRgb: "120,190,255",
+  // Presentation polish (2026-12-12): a patch pops in over `pop` s (an ease-out overshoot), flashes `flash` s at each pulse, and
+  // fades and draws in over its last `fade` s (Close View's floor: see floorLift). `squash` the standard view's floor slant (Close View paints its floor from above: 1).
+  // The low tier draws `lowBolts` forks and no glow sprite.
+  pop: .16, flash: .12, fade: .6, squash: .6, lowBolts: 2, glowAlpha: .42, ringAlpha: .9, haloWidth: 3.2,
+  floorLift: 1.7, floorLine: 1.4 }); // Close View's floor texture is lit and filtered: its glow `floorLift` brighter, its lines `floorLine` wider
 
 // MIRE WALK. Underground for `seconds` s; standing still does not run that clock, for up to `still` s in all (so at most
 // seconds + still); the Aegis pressed again surfaces her at once; `tiles` tiles moved in all surfaces her. She moves at `speed`
@@ -55,9 +60,17 @@ export const ELECTROSHOCK_VIEW = Object.freeze({ bolts: 3, ring: "#9fd8ff", core
 export const MIRE_WALK = Object.freeze({ seconds: 4, still: 2, tiles: 4, speed: 3.2, surface: 6, guardMs: 300, wakeEvery: .12, wakeLife: .7, wakes: 8,
   pass: Object.freeze(["wall", "deepWall", "blocked", "ember", "glass", "ash", "crag", "moorStone", "rock", "stone", "boulder"]) });
 
+// Mire Walk's look (presentation only, 2026-12-12 polish): the dive's puff and the surfacing's burst (`burst` s each, a pool of
+// `bursts`): a dust ring from `ring0` to `ring1` tiles and `clods` clods (`lowClods` on the low tier, none under reduced motion) thrown
+// `throw` tiles out and `hop` tiles high; the dive's puff is `dive` of the burst's size. Surfacing, the standard view's sprite rises
+// `rise` tiles out of the ground and fades in over `emerge` s, and diving it sinks the same way over `sink` s (Reduced Motion: the fade alone). The ridge's earth and the wake's colours.
+export const MIRE_WALK_VIEW = Object.freeze({ sink: .14, emerge: .2, rise: .3, burst: .5, bursts: 3, ring0: .25, ring1: .95, clods: 7, lowClods: 4, throw: .85, hop: .45, dive: .7, squash: .6,
+  dust: "rgb(206,184,140)", earth: "rgb(70,52,32)", turned: "rgb(150,124,86)", clod: "rgb(150,124,86)", clodEdge: "rgb(52,38,22)", wake: "rgb(206,184,140)" });
+
 // AUGER LEAP. The second jump lasts as a fresh jump does (game.ts JUMP), from where she is in the air; its arc starts from her
 // height then (game.ts jumpLift `airJump`). The boots' spark-burst: `sparks` short arcs (`still` under reduced motion), `life` s.
-export const AUGER_LEAP = Object.freeze({ sparks: 5, still: 1, life: .28, reach: .55, color: "#ffd78a" });
+export const AUGER_LEAP = Object.freeze({ sparks: 5, still: 1, life: .28, reach: .55, color: "#ffd78a",
+  ring: .3, ringLife: .3, ringColor: "rgb(255,215,138)" }); // the boots' ring (presentation, 2026-12-12 polish): `ring` tiles out over `ringLife` s, at her height
 
 // What each passive says (the Echoes screen, the progression table's "What it does", the spider). Built from the numbers above.
 export const BEAST_PASSIVE_TEXT = Object.freeze({

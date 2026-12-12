@@ -9,19 +9,19 @@
 // pure helpers under their old names. This module never imports game.ts and keeps no game state: the runtime stays on the Game
 // (`unstickReadyAt`, `_doorCrossing`, `rite`, ...) and the save; its only memos are the bounded caches it always had (door
 // candidates per map, Waystone labels).
-import { REFUGE_CHECKPOINT, ensureDungeonDoorNavigation, validCheckpoint } from "./types.js?v=r1273-df196948830f";
-import { PENTAGON, parsePentagonFinaleId, parsePentagonId, pentagonFrontDoor, pentagonPlan } from "./pentagon.js?v=r1273-df196948830f";
-import { parsePentagonArenaId } from "./pentagon-arena.js?v=r1273-df196948830f";
-import { ADVENTURE_PENTAGON, ADVENTURE_THEMES } from "./adventures.js?v=r1273-df196948830f";
-import { ASCENDANCY } from "./ascendancy.js?v=r1273-df196948830f";
-import { aboard, disembark, ensureBoatState } from "./boats.js?v=r1273-df196948830f";
-import { canReturnTo, nearestReturnable, reachableFrom } from "./landscape.js?v=r1273-df196948830f";
-import { dungeonHistory } from "./interactions.js?v=r1273-df196948830f";
-import { buildingArrival } from "./great-buildings.js?v=r1273-df196948830f";
-import { mapHeight, mapWidth } from "./tool-kit.js?v=r1273-df196948830f";
-import { homeKey } from "./hometowns.js?v=r1273-df196948830f";
-import { DIVE } from "./diving.js?v=r1273-df196948830f";
-import { labFogState } from "./labyrinths.js?v=r1273-df196948830f";
+import { REFUGE_CHECKPOINT, ensureDungeonDoorNavigation, validCheckpoint } from "./types.js?v=r1281-e1972131df5f";
+import { PENTAGON, parsePentagonFinaleId, parsePentagonId, pentagonFrontDoor, pentagonPlan } from "./pentagon.js?v=r1281-e1972131df5f";
+import { parsePentagonArenaId } from "./pentagon-arena.js?v=r1281-e1972131df5f";
+import { ADVENTURE_PENTAGON, ADVENTURE_THEMES } from "./adventures.js?v=r1281-e1972131df5f";
+import { ASCENDANCY } from "./ascendancy.js?v=r1281-e1972131df5f";
+import { aboard, disembark, ensureBoatState } from "./boats.js?v=r1281-e1972131df5f";
+import { canReturnTo, nearestReturnable, reachableFrom } from "./landscape.js?v=r1281-e1972131df5f";
+import { dungeonHistory } from "./interactions.js?v=r1281-e1972131df5f";
+import { buildingArrival } from "./great-buildings.js?v=r1281-e1972131df5f";
+import { mapHeight, mapWidth } from "./tool-kit.js?v=r1281-e1972131df5f";
+import { homeKey } from "./hometowns.js?v=r1281-e1972131df5f";
+import { DIVE } from "./diving.js?v=r1281-e1972131df5f";
+import { labFogState } from "./labyrinths.js?v=r1281-e1972131df5f";
 
 // Stable, area-scoped ids shared by traversal receipts and the dungeon Atlas. Ordinary Cube doorways are tile geometry,
 // so expose small synthetic door records without changing the pinned generator or its maps.

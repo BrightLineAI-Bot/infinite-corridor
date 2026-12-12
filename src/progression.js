@@ -25,41 +25,41 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1273-df196948830f";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1273-df196948830f";
-import { freshViewportState } from "./foundry.js?v=r1273-df196948830f";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1273-df196948830f";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1273-df196948830f";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1273-df196948830f";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1273-df196948830f";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1273-df196948830f";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1273-df196948830f"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1273-df196948830f"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1273-df196948830f";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1273-df196948830f"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1273-df196948830f"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1273-df196948830f"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1273-df196948830f"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1273-df196948830f"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1273-df196948830f"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1273-df196948830f"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1273-df196948830f"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1273-df196948830f"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1273-df196948830f";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1273-df196948830f";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1273-df196948830f";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1273-df196948830f";
-import { PAIRINGS } from "./spell-slots.js?v=r1273-df196948830f";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1273-df196948830f";
-import { MARGINALIA } from "./marginalia.js?v=r1273-df196948830f";
-import { POTIONS, potionKnown } from "./potions.js?v=r1273-df196948830f";
-import { INGREDIENTS } from "./meals.js?v=r1273-df196948830f";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1273-df196948830f";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1273-df196948830f";
-import { SEEDS } from "./skylands.js?v=r1273-df196948830f";
-import { tierCap } from "./stages.js?v=r1273-df196948830f"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1273-df196948830f"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1273-df196948830f"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1281-e1972131df5f";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1281-e1972131df5f";
+import { freshViewportState } from "./foundry.js?v=r1281-e1972131df5f";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1281-e1972131df5f";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1281-e1972131df5f";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1281-e1972131df5f";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1281-e1972131df5f";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1281-e1972131df5f";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1281-e1972131df5f"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1281-e1972131df5f"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1281-e1972131df5f";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1281-e1972131df5f"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1281-e1972131df5f"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1281-e1972131df5f"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1281-e1972131df5f"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1281-e1972131df5f"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1281-e1972131df5f"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1281-e1972131df5f"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1281-e1972131df5f"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1281-e1972131df5f"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1281-e1972131df5f";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1281-e1972131df5f";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1281-e1972131df5f";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1281-e1972131df5f";
+import { PAIRINGS } from "./spell-slots.js?v=r1281-e1972131df5f";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1281-e1972131df5f";
+import { MARGINALIA } from "./marginalia.js?v=r1281-e1972131df5f";
+import { POTIONS, potionKnown } from "./potions.js?v=r1281-e1972131df5f";
+import { INGREDIENTS } from "./meals.js?v=r1281-e1972131df5f";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1281-e1972131df5f";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1281-e1972131df5f";
+import { SEEDS } from "./skylands.js?v=r1281-e1972131df5f";
+import { tierCap } from "./stages.js?v=r1281-e1972131df5f"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1281-e1972131df5f"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1281-e1972131df5f"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -182,7 +182,7 @@ form("rift-wake", ["blade"], W("R", null, "X", "A reliquary, from the seeded poo
 form("fold", ["blade"], W("V", "R5", "D", "Divine Viscera"), "Quick Fold: Rift Step recovers faster.");
 form("anchor", ["blade"], W("c", "Under", "D", "Clear 10 Deep floors"), "Rift Echo: Rift Step leaves a burst where you stood.");
 
-// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (8) and the Arcana passives (3)
+// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (9: Aura Shards, 2026-12-12) and the Arcana passives (3)
 const LT = ["a", "A Transit Lattice pick: Infinite III and one Listener felled", { tier: TRANSIT_LATTICE.openTier, listeners: TRANSIT_LATTICE.openListeners }];
 const field = (id, arch, v1, hint) => add("lattice", `field:${id}`, FIELD_PASSIVES[id]?.name, arch, LT, v1, hint, LATTICE, "Drawn into the Transit Lattice once it opened.", ["field", id]);
 field("sanctum", ["warden"], W("a", "R4", "D", "Free when the Lattice opens"), "Sanctum: inside your own lingering spell, take less and mend.");
@@ -193,6 +193,12 @@ field("drift-field", ["caster"], W("c", "Sky", "D", "Glide 1,000 tiles"), "Drift
 field("tempo", ["blade"], W("b", "Sky", "D", "Climb a Sky Stair at least 50 sections out, wind the metronome on its first island, then clear the Skyland on its beat (moved from an Ember Foundry Pentagon, a theme not in the world)"), "Tempo: every 5th hit on one foe opens a window. Hit it again, now.");
 field("shatterpoint", ["blade", "brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Shatterpoint: break a foe's poise and the next blows land heavier.");
 field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from the Ember Refuge, use Aegis to turn a Gate Revenant's blow, then defeat it"), "Power Aegis: a perfect Aegis parry strikes back.");
+// Aura Shards (Tim, 2026-12-12; lattice-fields.ts AURA_SHARDS): found as Fire Lord and Mage Master are (Exploration: a reliquary's,
+// from the seeded pool, world-routes.ts RELIQUARY.pool, so the Relic Hunter leads to it; Classic: a Lattice pick as the others).
+field("aura-shards", ["caster", "warden", "spellblade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Aura Shards: your auras (Cripple Vortex, Shadow Boxing, Essence Walk, Imbue Weapon) count as lingering spells.");
+// Double Major (Tim, 2026-12-12; lattice-fields.ts DOUBLE_MAJOR): two skills active at once. Found as Mage Master is: a reliquary's,
+// from the seeded pool (world-routes.ts RELIQUARY.pool); Classic: a Lattice pick as the others.
+field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A reliquary, from the seeded pool"), "Double Major: two Aperture skills can be active at once; a third ends the older.");
 const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");
@@ -223,7 +229,9 @@ art("continuous-assault", FORM("Carbine"), ["gunner"], W("d", "R5", "X", "The Ti
 art("nanoknives", FORM("Great Sweep"), ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mirage of Blades: each Great Sweep throws a spinning blade that comes home.");
 // Pyromancer (Tim, 2026-12-12; pyromancer.ts): the Verge Cleaver's fire passive. Exploration: a reliquary's, from the seeded pool
 // (world-routes.ts RELIQUARY.pool), so the Relic Hunter leads to it; Classic: a Lattice pick as the others.
-art("pyromancer", "Set it in a Transit Lattice passive slot and equip the Verge Cleaver: swing [J] to lay burning ground; with Spinosaur's Echo worn, jump [K] and Attack [J] in the air to slam down on the fire.", ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Pyromancer: Verge Cleaver swings leave burning ground; a jump-attack slam on it erupts and raises fire clones.");
+// Mage Master (Tim, 2026-12-12; mage-master.ts): the Salvage Blade's mage passive, found the same way (a reliquary's; Classic: a Lattice pick).
+art("mage-master", "Set it in a Transit Lattice passive slot and equip the Salvage Blade: land swings [J] to fill the Mage meter; Attack three times to arm the charge, then hold Attack: let go early for a burst (or Transpose's seal), in the middle for your mages' great orbs, or at the end to summon a black mage.", ["spellblade", "caster"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mage Master: summon black mages that cast orbs; the Salvage Blade's charge commands them.");
+art("pyromancer", "Set it in a Transit Lattice passive slot and equip the Verge Cleaver: swing [J] to lay burning ground; with Spinosaur's Echo worn, jump [K] and Attack [J] in the air to slam down on the fire.", ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Fire Lord: Verge Cleaver swings leave burning ground; a jump-attack slam on it erupts and raises fire clones.");
 
 // ---------------------------------------------------------------- 1.6 Awakening and awakened moves
 const FORGE = ["W", "At Sela's forge for 6 lumen dust, once the piece is at its cap and holds a Resonance"];

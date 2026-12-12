@@ -33,7 +33,7 @@
 // fixed pools made once (game.greatbow); hit ledgers are fixed arrays; nothing is allocated per frame. Saved: the record below
 // (playerRuntime.greatbow): the hold, the arrows in flight, the rain, the trail strikes, the fire, the marks and the bleeds,
 // resumed exactly in their area. Durable: save.greatbow (items.ts ensureGreatbow: the find and forge record only).
-import { GREATBOW_ITEM } from './items.js?v=r1273-df196948830f';
+import { GREATBOW_ITEM } from './items.js?v=r1281-e1972131df5f';
 
 export const GREATBOW = Object.freeze({
   key: GREATBOW_ITEM.key, name: GREATBOW_ITEM.name, property: GREATBOW_ITEM.property, damageType: 'physical', passive: 'predators-eye', version: 1,

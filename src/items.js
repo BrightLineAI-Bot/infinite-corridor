@@ -1,26 +1,26 @@
-import{normalizeSockets}from'./glyphs.js?v=r1273-df196948830f';
-import{rng,pick}from'./random.js?v=r1273-df196948830f';
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1273-df196948830f';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1273-df196948830f';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1273-df196948830f';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1273-df196948830f';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1273-df196948830f';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import{normalizeSockets}from'./glyphs.js?v=r1281-e1972131df5f';
+import{rng,pick}from'./random.js?v=r1281-e1972131df5f';
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1281-e1972131df5f';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1281-e1972131df5f';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1281-e1972131df5f';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1281-e1972131df5f';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1281-e1972131df5f';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1273-df196948830f';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1281-e1972131df5f';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1273-df196948830f';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1281-e1972131df5f';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1273-df196948830f';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1281-e1972131df5f';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1273-df196948830f';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1281-e1972131df5f';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1273-df196948830f';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1273-df196948830f';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1273-df196948830f';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1281-e1972131df5f';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1281-e1972131df5f';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1281-e1972131df5f';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1273-df196948830f';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1281-e1972131df5f';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1273-df196948830f';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1281-e1972131df5f';/* progression Phase 7: a quest's or thread's spell waits until earned */
 // The Nunchaku (tool-nunchaku.ts, 2026-12-07): the item's identity only, here so isValidItem and rangedWeapon can read it without
 // importing the tool's runtime; every number of the tool lives in tool-nunchaku.ts NUNCHAKU. Found once, then forged; never rolled.
 export const NUNCHAKU_ITEM=Object.freeze({name:'Nunchaku',key:'secondary-nunchaku',property:'linked'});
@@ -317,6 +317,12 @@ export function upgradeEquipment(save,slot){const item=save?.equipment?.[slot];i
  save.equipment[slot]=upgradedItem(normalized,save);return{ok:true,item:save.equipment[slot],cost,message:`${normalized.name} ${cost.refine?'refined':'strengthened'} to +${normalized.upgradeRank+1}${cost.refine?` (${cost.amount} Divine Viscera; ${visceraHeld(save)} left)`:''}${cost.ascent?` (${cost.amount.toLocaleString('en-US')} cinder iron; power ${save.equipment[slot].power})`:''}.${save.equipment[slot].name!==normalized.name?` It is a ${save.equipment[slot].name} now: three shots at once.`:''}`}}
 export function apertureBand(value){const n=Math.max(0,Number(value)||0);return[...APERTURE_BANDS].reverse().find(b=>n>=b.threshold)||APERTURE_BANDS[0]}
 export function availableApertureSkills(value){return Object.values(APERTURE_SKILLS).filter(s=>Number(value)>=s.threshold)}
+// Double Major (2026-12-12; lattice-fields.ts DOUBLE_MAJOR, constellation.ts makeRoomForSkill): two active-skill slots,
+// magicSkills.active (the newer, the only one without Double Major) and magicSkills.active2 (the older). activeSkill: the running
+// record of skill `id` in either slot, or null; liveSkill: the running record in slot `i` (0 the newer, 1 the older), or null.
+// Pure, no allocation: every "while <skill> holds" check reads these.
+export function activeSkill(save,id){const m=save?.magicSkills;if(!m)return null;const a=m.active;if(a&&a.id===id&&Number(a.remaining)>0)return a;const b=m.active2;return b&&b.id===id&&Number(b.remaining)>0?b:null}
+export function liveSkill(save,i){const m=save?.magicSkills,a=m?(i===0?m.active:i===1?m.active2:null):null;return a&&Number(a.remaining)>0?a:null}
 export function skillRank(save,id){return Math.max(0,Math.min(APERTURE_SKILLS[id]?.maxRank||0,Number(save?.magicSkills?.learned?.[id])||0))}
 export function learnApertureSkill(save,id){const skill=APERTURE_SKILLS[id];if(!skill)return{ok:false,message:'That Aperture discipline is unknown.'};if((save.perception?.aperture||0)<skill.threshold)return{ok:false,message:`Aperture ${skill.threshold} is required.`};save.magicSkills||={schema:1,learned:{},selected:null,active:null,cooldowns:{},lastSafe:null};const rank=skillRank(save,id);if(rank>=skill.maxRank)return{ok:false,message:`${skill.name} is fully learned.`};save.magicSkills.learned[id]=rank+1;save.magicSkills.selected=id;return{ok:true,rank:rank+1,message:`${skill.name} rank ${rank+1} learned.`}}
 // Release 395: one affix of `id` rolled for a tier index (the smith's reforge uses the same numbers as loot).

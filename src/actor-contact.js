@@ -1,6 +1,7 @@
-import { enemyBodyRadius } from "./combat.js?v=r1273-df196948830f";
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1273-df196948830f";
-import { phaseShielded } from "./affixes.js?v=r1273-df196948830f";
+import { enemyBodyRadius } from "./combat.js?v=r1281-e1972131df5f";
+import { activeSkill } from "./items.js?v=r1281-e1972131df5f"; // Double Major (2026-12-12): either active-skill slot
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1281-e1972131df5f";
+import { phaseShielded } from "./affixes.js?v=r1281-e1972131df5f";
 
 export const ACTOR_CONTACT = Object.freeze({ playerRadius: .26, step: .16, maxSteps: 256, epsilon: 1e-7 });
 // Solid dodges (Tim, 2026-11-25: "Dodge should not take you through enemies. Like Elden Ring, you can get boxed in and you
@@ -80,8 +81,8 @@ export function actorContactHeight(body, game) {
     const save = game?.save;
     if (save?.mech?.active === true && save.mech.mode !== "drone" && !save.boat?.aboard)
       return save.mech.empowered === true ? H.powered : H.robot;
-    const form = save?.magicSkills?.active;
-    if (form?.id === "ember-form" && form.remaining > 0)
+    const form = activeSkill(save, "ember-form"); // either slot (Double Major)
+    if (form)
       return H.ember * (1.25 + .05 * Math.max(1, Math.min(3, Number(form.rank) || 1))) * 1.68 / 1.91;
     return H.player;
   }

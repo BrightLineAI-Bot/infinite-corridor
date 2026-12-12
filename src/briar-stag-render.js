@@ -1,6 +1,6 @@
 // The Briar Stag's body and effects (release 705). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). `now` (ms) drives the gait and flicker.
-import { STAG, DANGER } from "./monster-pack.js?v=r1273-df196948830f";
+import { STAG, DANGER } from "./monster-pack.js?v=r1281-e1972131df5f";
 
 const TAU = Math.PI * 2;
 export const STAG_ART = {
