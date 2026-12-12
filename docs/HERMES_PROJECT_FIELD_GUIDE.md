@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Hunter Talk: "My vision is occluded."
+## Release 1264 — Hunter Talk: "My vision is occluded."
 
 **CODE:** `src/hunter-rules.ts` `VOICE.dark` and `VOICE.unknown` are both "My vision is occluded."; the `lookup_rules` note for anything not found yet tells the model to answer only that. `src/hunter-chat.ts` uses it for `HUNTER_CHAT.refusal` and in the system prompt's rules and spoiler lines (when the tools do not settle a question, or a tool marks a thing not known). The no-key and offline hints under the line are unchanged. `tests/hunter-chat.test.ts` asserts the new line.
 
