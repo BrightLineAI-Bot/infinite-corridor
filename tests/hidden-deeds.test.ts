@@ -207,3 +207,22 @@ test("Part B: quest lines to come within reach (who and what opens them), occlud
   const g = game(journey("PARTB2", 6)); assert.ok(questOpen(g.save, "tempo")); assert.ok(!myProgress(g.save).questsAhead.some((l) => l.includes("(tier 6)")), "Vela's Tempo is open now; only her later work (tier 8) is still to come");
   const before = JSON.stringify(s); myProgress(s); localAnswer(s, "my quests"); assert.equal(JSON.stringify(s), before, "read only");
 });
+
+// Presentation polish (2026-12-12): the spider's beat (a crouch before each hop, a smaller second hop, a landing squash, the glint),
+// a turn that eases, Reduced Motion's glint only, and one bound draw (no closure a frame).
+test("polish: the spider's beat crouches, hops and lands with a squash; Reduced Motion keeps the glint only; its draw is one bound function", async () => {
+  const { relicSpiderPresentation, relicSpiderDraw, drawRelicSpider } = await import("../src/relic-hunter-render.ts");
+  const s = pin(journey("BEAT", HIDDEN_DEEDS.quests.tempo.gate.tier), "tempo", "kill", "fire", 1), g = game(s); s.relicHunt.spider.owned = true;
+  deedEvent(g, "kill", "fire"); const S = g.relicHunt, L = S.deedBeatLen; assert.ok(L > 0 && S.deedBeat === L);
+  const at = (u, pres = {}) => { S.deedBeat = L * (1 - u); g.presentation = pres; const p = relicSpiderPresentation(g); return { up: p.up, sq: p.sq }; };
+  const rest = at(0).up;
+  assert.ok(at(.05).sq > 0 && at(.05).up <= rest + 1e-9, "a crouch first: anticipation, no lift yet");
+  const crest1 = at(.3).up - rest, crest2 = at(.8).up - rest; assert.ok(crest1 > .1 && crest2 > .05 && crest2 < crest1, `two hops, the second smaller (${crest1}, ${crest2})`);
+  assert.ok(at(.49).sq > 0, "the landing squashes");
+  for (const u of [.05, .3, .8]) { const r = at(u, { reduceMotion: true }); assert.equal(r.up, rest, "Reduced Motion: no hop"); assert.equal(r.sq, 0); }
+  const calls = { n: 0 }, ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => { calls.n++; }), set: (t, k, v) => { t[k] = v; return true; } });
+  g.presentation = {}; S.deedBeat = L * .9; const d1 = relicSpiderDraw(ctx, g, 32, 1000), f1 = d1.fn, d2 = relicSpiderDraw(ctx, g, 32, 1016);
+  assert.equal(d1, d2); assert.equal(d2.fn, f1, "the same function every frame: no closure allocated"); assert.doesNotThrow(() => d2.fn()); assert.ok(calls.n > 20, "it drew, glint and all");
+  for (const pres of [{ reduceMotion: true }, { effectiveQuality: "low" }]) { g.presentation = pres; assert.ok(drawRelicSpider(ctx, g, 32, 1032)); }
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8"); assert.match(css, /#eventBanner\.deed span\{text-wrap:balance\}/);
+});

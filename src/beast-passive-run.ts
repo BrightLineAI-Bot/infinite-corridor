@@ -6,7 +6,7 @@
 // Bounded for the phone: the runtime (game.beastPass) is allocated once a Game: the patch pool (ELECTROSHOCK.max), the wake pool
 // (MIRE_WALK.wakes) and one reach buffer for the dive's flood (a Uint8Array and an Int32Array, grown only to the largest map seen).
 // Nothing is allocated per frame. Every clock runs on the update's dt, so a pause shifts nothing and nothing needs GAME_CLOCKS.
-import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.ts";
+import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.ts";
 import { hasEcho, ECHOES } from "./echoes.ts";
 import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.ts";
 import { aerialChargesNow, aerialStepBlocked } from "./constellation.ts";
@@ -25,10 +25,14 @@ const LAST_HIT = new WeakMap(); // foe -> the run clock of its last Electroshock
 // ---------------------------------------------------------------- the runtime
 const freshPatch = () => ({ on: false, x: 0, y: 0, life: 0, pulse: 0, seed: 0 });
 const freshWake = () => ({ on: false, x: 0, y: 0, a: 0, t: 0 });
+const freshBurst = () => ({ on: false, x: 0, y: 0, t: 0, dive: false, seed: 0 }); // presentation only: Mire Walk's dive puff and surfacing burst
 export function beastRun(game) {
   return (game.beastPass ||= { clock: 0, lastTrail: -1e9, trail: { on: false, n: 0, lx: 0, ly: 0 }, seq: 0, airJumped: false,
-    patches: Array.from({ length: ELECTROSHOCK.max }, freshPatch), wakes: Array.from({ length: MIRE_WALK.wakes }, freshWake), wakeT: 0, dive: null });
+    patches: Array.from({ length: ELECTROSHOCK.max }, freshPatch), wakes: Array.from({ length: MIRE_WALK.wakes }, freshWake), wakeT: 0, dive: null,
+    bursts: Array.from({ length: MIRE_WALK_VIEW.bursts }, freshBurst), leapRing: { on: false, x: 0, y: 0, z: 0, t: 0 } });
 }
+// A dive's puff or a surfacing's burst (presentation only): a free one, or the oldest in the pool.
+function addBurst(R, x, y, dive) { const B = R.bursts; if (!B) return; let q = B[0]; for (const c of B) { if (!c.on) { q = c; break; } if (c.t > q.t) q = c; } q.on = true; q.x = x; q.y = y; q.t = 0; q.dive = dive; q.seed = R.seq = (R.seq + 1) % 1e9; }
 export const passiveOn = (save, kind) => !!BEAST_PASSIVES[kind] && hasEcho(save, kind);
 const centreX = (p) => p.x + .5, centreY = (p) => p.y + .6;
 
@@ -107,14 +111,19 @@ export function mireWalkDive(game, now) {
   const R = beastRun(game), p = game.player, m = game.map, w = mapWidth(m, game.area);
   const level = MIRE_GROUND.elev(m, w, p.x, p.y);
   flood(m, w, p.x, p.y);
-  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, area: game.area, areaId: game.areaId?.() ?? "" };
-  R.wakeT = 0;
+  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock };
+  R.wakeT = 0; addBurst(R, p.x, p.y, true);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
   game.targetId = null;
   game.message = "Mire Walk: you sink under the ground.";
   return true;
 }
 export const mireUnder = (game) => !!game?.beastPass?.dive;
+// Surfacing (presentation only): 0 as she breaks the ground, 1 once she is fully up (renderer.ts fades and raises her sprite by it).
+// Diving (presentation only): 1 as she starts to sink, 0 once she is under (renderer.ts fades and lowers her sprite by it; the
+// rules have her under from the first frame).
+export function mireSinking(game) { const R = game?.beastPass, D = R?.dive; if (!D || D.at == null) return 0; return Math.max(0, 1 - (R.clock - D.at) / MIRE_WALK_VIEW.sink); }
+export function mireEmerge(game) { const B = game?.beastPass?.bursts; if (!B) return 1; let k = 1; for (const q of B) if (q.on && !q.dive) { const u = q.t / MIRE_WALK_VIEW.emerge; if (u < k) k = u; } return Math.max(0, k); }
 
 // The reach of a dive: every tile she could walk to from where she went down (4-neighbour steps through the Wayfarer's own footing
 // rules: open, no hazard, the ground's steps and ramps (landscape.ts canStep), a wall on a tile's side between). One buffer, reused.
@@ -186,7 +195,7 @@ export function surfaceMire(game, now = game.lastUpdateNow || 0, quiet = false) 
   const p = game.player, D = R.dive; R.dive = null;
   if (D.area === game.area && game.map?.tiles) { mireSurfaceSpotOf(game, D); p.x = SPOT.x; p.y = SPOT.y; }
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + MIRE_WALK.guardMs);
-  if (!quiet) game.message = "Mire Walk: you burst up out of the ground.";
+  if (!quiet) { game.message = "Mire Walk: you burst up out of the ground."; addBurst(R, p.x, p.y, false); }
   game.sync?.();
   return true;
 }
@@ -217,10 +226,15 @@ export function augerLeap(game, now) {
 // A jump from the ground (game.ts): a new airtime, so a second jump is open again.
 export function groundJump(game) { const R = beastRun(game); R.airJumped = false; game.airJump = null; }
 // The boots' spark-burst, in the Augerjaw's thruster colours (glyphVisuals arcs, a handful once a leap; reduced motion: one).
+// Drawn at her boots' height in the air (2026-12-12 polish: they were drawn on the ground under her): `z` is her lift then, which
+// the standard view raises the arcs by and Close View draws them at (renderer.ts and close-view.ts glyphVisuals `z`). A thin ring
+// opens at her boots too (R.leapRing, drawBeastPassives; the standard view only, as Close View's floor cannot hold a height).
 function sparkBurst(game, now) {
-  const A = AUGER_LEAP, p = game.player, n = game.presentation?.reduceMotion || game.presentation?.safeMode ? A.still : A.sparks, fx = p.x + .5, fy = p.y + .85;
+  const A = AUGER_LEAP, p = game.player, n = game.presentation?.reduceMotion || game.presentation?.safeMode ? A.still : A.sparks;
+  const lift = Math.max(0, Number(game.airJump?.lift0) || 0), z = Math.max(.06, lift + .06), fx = p.x + .5, fy = p.y + .48; // y + .37 (Close View's own offset) is her feet
   const list = (game.glyphVisuals ||= []);
-  for (let i = 0; i < n; i++) { const a = Math.PI * (.15 + .7 * (n === 1 ? .5 : i / (n - 1))); list.push({ kind: "arc", x: fx, y: fy, tx: fx + Math.cos(a) * A.reach * (i % 2 ? .7 : 1), ty: fy + Math.sin(a) * A.reach * .6, color: A.color, life: A.life, max: A.life }); }
+  for (let i = 0; i < n; i++) { const a = Math.PI * (.15 + .7 * (n === 1 ? .5 : i / (n - 1))); list.push({ kind: "arc", x: fx, y: fy, tx: fx + Math.cos(a) * A.reach * (i % 2 ? .7 : 1), ty: fy + Math.sin(a) * A.reach * .6, z, color: A.color, life: A.life, max: A.life }); }
+  const L = beastRun(game).leapRing; if (L) { L.on = true; L.x = p.x + .5; L.y = p.y + .85; L.z = lift; L.t = 0; }
   void now;
 }
 
@@ -231,13 +245,15 @@ export function tickBeastPassives(game, dt, now, x = 0, y = 0) {
   const R = game.beastPass; if (!R || !(dt > 0)) return false;
   R.clock += dt;
   for (const q of R.wakes) if (q.on && (q.t += dt) >= MIRE_WALK.wakeLife) q.on = false;
+  if (R.bursts) for (const q of R.bursts) if (q.on && (q.t += dt) >= MIRE_WALK_VIEW.burst) q.on = false; // presentation: the dive's puff, the surfacing's burst
+  if (R.leapRing?.on && (R.leapRing.t += dt) >= AUGER_LEAP.ringLife) R.leapRing.on = false;
   tickPatches(game, R, dt, now);
   if (!R.dive) return false;
   tickDive(game, R, dt, now, x, y); return true; // under this frame (surfaced or not): the walk stands still
 }
 // A new area, a death or a pause: she surfaces (a pause where she went down is safe: mireSurfaceSpot) and the patches go with
 // the area they were laid in.
-export function beastPassivesLeave(game, quiet = true) { const R = game?.beastPass; if (!R) return; if (R.dive) surfaceMire(game, game.lastUpdateNow || 0, quiet); for (const q of R.patches) q.on = false; for (const q of R.wakes) q.on = false; R.trail.on = false; }
+export function beastPassivesLeave(game, quiet = true) { const R = game?.beastPass; if (!R) return; if (R.dive) surfaceMire(game, game.lastUpdateNow || 0, quiet); for (const q of R.patches) q.on = false; for (const q of R.wakes) q.on = false; if (R.bursts) for (const q of R.bursts) q.on = false; if (R.leapRing) R.leapRing.on = false; R.trail.on = false; }
 
 // ---------------------------------------------------------------- exact resume (save.session.playerRuntime.beastPassives)
 // { v: 1, area, areaId, airJumped, patches: [{ x, y, life, pulse }] }. A dive is never saved: the save holds where she would surface
@@ -252,7 +268,7 @@ export function savedBeastPassives(game) {
 }
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
 export function restoreBeastPassives(game, rec) {
-  const R = beastRun(game); R.dive = null; for (const q of R.patches) q.on = false;
+  const R = beastRun(game); R.dive = null; for (const q of R.patches) q.on = false; if (R.bursts) for (const q of R.bursts) q.on = false;
   if (!rec || typeof rec !== "object" || rec.v !== BEAST_RUN_RECORD || rec.area !== game.area || String(rec.areaId) !== String(game.areaId?.() ?? "")) return false;
   R.airJumped = rec.airJumped === true && (game.jumpUntil || 0) > (game.lastUpdateNow || 0);
   const list = Array.isArray(rec.patches) ? rec.patches : [];
@@ -261,26 +277,89 @@ export function restoreBeastPassives(game, rec) {
   return true;
 }
 
-// ---------------------------------------------------------------- Standard View (renderer.ts drawEchoPatches)
-// The discharge patches (a crackling ring and forks; steady under reduced motion) and the dive's wake: the Loamwake's own V
-// (croc-render.ts drawCrocGround's colours), with a low ridge of earth where she is.
-export function drawBeastPassives(ctx, g, s, now) {
-  const R = g?.beastPass; if (!R) return;
-  const V = ELECTROSHOCK_VIEW, still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), lw = Math.max(1, s * .03);
+// ---------------------------------------------------------------- drawing (renderer.ts drawEchoPatches, in both views)
+// The discharge patches (a soft glow, a crackling ring and forks; steady under reduced motion), the dive's wake (the Loamwake's own
+// V, croc-render.ts drawCrocGround's colours) with a low ridge of earth where she is, the dive's puff and the surfacing's burst, and
+// Auger Leap's ring at her boots. `capture`: Close View is painting its floor texture (renderer.ts closeViewCapturing): seen from
+// above, so a ring is round (squash 1), nothing is lifted, and the leap's ring (a thing in the air) is left to the standard view.
+// Presentation polish (2026-12-12): a patch pops in with an overshoot, flashes at each pulse and fades as it draws in; the wake's V
+// eases open; the ridge grows in; every colour is a constant (alpha through globalAlpha), every path is built once and stroked, the
+// glow is one cached sprite: nothing is allocated per frame. The low tier draws fewer forks and clods and no glow sprite.
+const TAU = Math.PI * 2;
+const easeOutBack = (k) => { const u = k - 1; return 1 + 2.70158 * u * u * u + 1.70158 * u * u; };
+const smooth = (k) => k * k * (3 - 2 * k);
+let GLOW = null, GLOW_TRIED = false;
+// The patches' glow: one radial gradient painted once into a small canvas, then stretched per patch (none where there is no canvas).
+export function electroGlowSprite() {
+  if (GLOW || GLOW_TRIED) return GLOW; GLOW_TRIED = true;
+  try {
+    const c = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(64, 64) : globalThis.document?.createElement?.("canvas"); if (!c) return null;
+    c.width = 64; c.height = 64; const x = c.getContext("2d"); if (!x?.createRadialGradient) return null;
+    const rgb = ELECTROSHOCK_VIEW.glowRgb, gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(.5, `rgba(${rgb},.4)`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); GLOW = c;
+  } catch { GLOW = null; }
+  return GLOW;
+}
+const GLOW_FLAT = `rgba(${ELECTROSHOCK_VIEW.glowRgb},.3)`;
+// Anything to draw this frame? (renderer.ts calls every frame; most frames nothing is live.)
+function anyLive(R) {
+  if (R.dive || R.leapRing?.on) return true;
+  for (const q of R.patches) if (q.on) return true;
+  for (const q of R.wakes) if (q.on) return true;
+  if (R.bursts) for (const q of R.bursts) if (q.on) return true;
+  return false;
+}
+export function drawBeastPassives(ctx, g, s, now, capture = false) {
+  const R = g?.beastPass; if (!R || !anyLive(R)) return;
+  const V = ELECTROSHOCK_VIEW, M = MIRE_WALK_VIEW, E = ELECTROSHOCK, pr = g.presentation, still = !!(pr?.reduceMotion || pr?.safeMode), low = pr?.effectiveQuality === "low";
+  const fl = capture ? V.floorLine : 1, glowK = capture ? V.floorLift : 1, lw = Math.max(1, s * .03) * fl, sq = capture ? 1 : V.squash, sqM = capture ? 1 : M.squash, sprite = low || typeof ctx.drawImage !== "function" ? null : electroGlowSprite();
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  // Electroshock: the patches
   for (const q of R.patches) {
-    if (!q.on) continue; const k = Math.min(1, q.life / .6), x = q.x * s, y = q.y * s, r = ELECTROSHOCK.radius * s, flick = still ? .8 : .55 + .45 * Math.abs(Math.sin(now / 47 + q.seed));
-    ctx.fillStyle = `${V.glow}${(.3 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, 7); ctx.fill();
-    ctx.globalAlpha = k * flick; ctx.strokeStyle = V.ring; ctx.lineWidth = lw * 1.4; ctx.beginPath(); ctx.ellipse(x, y, r * .92, r * .55, 0, 0, 7); ctx.stroke();
-    if (!still) { ctx.strokeStyle = V.core; ctx.lineWidth = Math.max(1.2, s * .03); ctx.beginPath();
-      for (let b = 0; b < V.bolts; b++) { const a = q.seed * 1.7 + b * 2.1 + Math.floor(now / 90) * .9; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .45, y + Math.sin(a + .6) * r * .3); ctx.lineTo(x + Math.cos(a + .4) * r * .85, y + Math.sin(a) * r * .5); }
-      ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    if (!q.on) continue;
+    const age = E.life - q.life, popK = still ? 1 : Math.min(1, Math.max(0, age / V.pop)), fadeK = smooth(Math.min(1, Math.max(0, q.life / V.fade)));
+    const flash = still ? 0 : Math.max(1 - popK, Math.max(0, 1 - (E.pulse - q.pulse) / V.flash)), scale = (still ? 1 : easeOutBack(popK)) * (.82 + .18 * fadeK);
+    const alpha = fadeK * (still ? 1 : Math.min(1, .25 + popK * 1.5)), x = q.x * s, y = q.y * s, r = E.radius * s * scale, ry = r * sq;
+    if (!(alpha > .002) || !(r > .5)) continue;
+    if (sprite) { ctx.globalAlpha = Math.min(1, alpha * V.glowAlpha * glowK * (1 + .8 * flash)); ctx.drawImage(sprite, x - r * 1.3, y - ry * 1.3, r * 2.6, ry * 2.6); }
+    else { ctx.globalAlpha = alpha; ctx.fillStyle = GLOW_FLAT; ctx.beginPath(); ctx.ellipse(x, y, r, ry, 0, 0, TAU); ctx.fill(); }
+    const flick = still ? .85 : .6 + .4 * Math.abs(Math.sin(now / 47 + q.seed));
+    ctx.globalAlpha = alpha * Math.min(1, flick * V.ringAlpha + flash * .5); ctx.strokeStyle = V.ring; ctx.lineWidth = lw * (1.4 + flash);
+    ctx.beginPath(); ctx.ellipse(x, y, r * .92, ry * .92, 0, 0, TAU); ctx.stroke();
+    if (still) continue;
+    const nb = low ? V.lowBolts : V.bolts, tick = Math.floor(now / 90) * .9; ctx.beginPath();
+    for (let b = 0; b < nb; b++) { const a = q.seed * 1.7 + b * TAU / nb + tick; ctx.moveTo(x + Math.cos(a) * r * .08, y + Math.sin(a) * ry * .08);
+      ctx.lineTo(x + Math.cos(a - .35) * r * .42, y + Math.sin(a + .5) * ry * .45); ctx.lineTo(x + Math.cos(a + .3) * r * .64, y + Math.sin(a - .2) * ry * .66); ctx.lineTo(x + Math.cos(a + .05) * r * .86, y + Math.sin(a + .1) * ry * .86); }
+    ctx.globalAlpha = alpha * (.3 + .3 * flash); ctx.strokeStyle = V.ring; ctx.lineWidth = Math.max(2, s * .03 * V.haloWidth) * fl; ctx.stroke(); // the forks' halo
+    ctx.globalAlpha = alpha * Math.min(1, .75 + flash); ctx.strokeStyle = V.core; ctx.lineWidth = Math.max(1.2, s * .03) * fl; ctx.stroke(); // and their white-hot core
   }
-  for (const q of R.wakes) { if (!q.on) continue; const u = q.t / MIRE_WALK.wakeLife, ux = Math.cos(q.a), uy = Math.sin(q.a), px = -uy, py = ux, wide = .18 + u * .5, back0 = .2 + u * .8;
-    ctx.strokeStyle = `rgba(206,184,140,${(.8 * (1 - u)).toFixed(3)})`; ctx.lineWidth = Math.max(1.5, s * .035);
-    for (let v = -1; v <= 1; v += 2) { ctx.beginPath(); ctx.moveTo((q.x + .5) * s, (q.y + .72) * s); ctx.lineTo((q.x + .5 - ux * back0 + px * v * wide) * s, (q.y + .72 - uy * back0 + py * v * wide) * s); ctx.stroke(); } }
-  if (R.dive) { const p = g.player, x = (p.x + .5) * s, y = (p.y + .72) * s, bob = still ? 0 : Math.sin(now / 120) * s * .02; // the ridge: a low mound of turned earth over her
-    ctx.fillStyle = "rgba(70,52,32,.9)"; ctx.beginPath(); ctx.ellipse(x, y + bob, s * .36, s * .15, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(150,124,86,.95)"; ctx.beginPath(); ctx.ellipse(x, y - s * .04 + bob, s * .22, s * .08, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(206,184,140,.9)"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + (k - 1) * s * .15, y - s * .08 + bob - (k === 1 ? s * .03 : 0), s * .04, 0, 7); ctx.fill(); } } // its ridge: turned earth and clods
+  // Mire Walk: the wake's V (eased open, fading out), one path for both arms
+  ctx.strokeStyle = M.wake; ctx.lineWidth = Math.max(1.5, s * .035);
+  for (const q of R.wakes) { if (!q.on) continue; const u = Math.min(1, q.t / MIRE_WALK.wakeLife), e = 1 - (1 - u) * (1 - u), ux = Math.cos(q.a), uy = Math.sin(q.a), wide = .14 + e * .52, back0 = .2 + e * .8;
+    const ax = (q.x + .5) * s, ay = (q.y + .72) * s; ctx.globalAlpha = .82 * (1 - u) * (1 - u * .5); ctx.beginPath();
+    for (let v = -1; v <= 1; v += 2) { ctx.moveTo(ax, ay); ctx.lineTo((q.x + .5 - ux * back0 - uy * v * wide) * s, (q.y + .72 - uy * back0 + ux * v * wide) * s); }
+    ctx.stroke(); }
+  // the dive's puff and the surfacing's burst: a dust ring and thrown clods (reduced motion: the ring alone)
+  if (R.bursts) for (const q of R.bursts) {
+    if (!q.on) continue; const u = Math.min(1, q.t / M.burst), k = q.dive ? M.dive : 1, e = 1 - (1 - u) ** 3, fade = (1 - u) * (1 - u), x = (q.x + .5) * s, y = (q.y + .72) * s;
+    const rr = (M.ring0 + (M.ring1 - M.ring0) * (still ? .6 : e)) * k * s;
+    ctx.globalAlpha = .28 * fade; ctx.fillStyle = M.dust; ctx.beginPath(); ctx.ellipse(x, y, rr, rr * sqM, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .75 * fade; ctx.strokeStyle = M.dust; ctx.lineWidth = Math.max(1.2, s * .06 * (1 - u * .7)); ctx.beginPath(); ctx.ellipse(x, y, rr, rr * sqM, 0, 0, TAU); ctx.stroke();
+    if (still) continue;
+    const n = low ? M.lowClods : M.clods, d = M.throw * k * e * s, h = capture ? 0 : 4 * u * (1 - u) * M.hop * k * s, sz = Math.max(1.5, s * .055 * (1 - u * .5));
+    ctx.globalAlpha = Math.min(1, 1.4 * (1 - u));
+    for (let i = 0; i < n; i++) { const a = q.seed * 2.4 + i * TAU / n + (i & 1) * .3, f = .7 + .3 * ((i * 7 + q.seed) % 3) / 2, cx = x + Math.cos(a) * d * f - sz / 2, cy = y + Math.sin(a) * d * f * sqM - h * f - sz / 2;
+      ctx.fillStyle = M.clodEdge; ctx.fillRect(cx - 1, cy - 1, sz + 2, sz + 2); ctx.fillStyle = M.clod; ctx.fillRect(cx, cy, sz, sz); } // a turned clod with a dark edge, readable on any ground
+  }
+  // the ridge: a low mound of turned earth over her, growing in as she sinks, its clods tumbling as she moves
+  if (R.dive) { const p = g.player, x = (p.x + .5) * s, y = (p.y + .72) * s, grow = still ? 1 : smooth(Math.min(1, Math.max(0, (R.clock - (R.dive.at ?? -1)) / .18))), bob = still ? 0 : Math.sin(now / 120) * s * .02, sy = sqM / M.squash;
+    ctx.globalAlpha = .9 * grow; ctx.fillStyle = M.earth; ctx.beginPath(); ctx.ellipse(x, y + bob, s * .36 * grow, s * .15 * sy * grow, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .95 * grow; ctx.fillStyle = M.turned; ctx.beginPath(); ctx.ellipse(x, y - s * .04 + bob, s * .22 * grow, s * .08 * sy * grow, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .9 * grow; ctx.fillStyle = M.dust;
+    for (let k = 0; k < 3; k++) { const j = still ? 0 : Math.sin(now / 70 + k * 2.1) * s * .015; ctx.beginPath(); ctx.arc(x + (k - 1) * s * .15 * grow + j, y - s * .08 + bob - (k === 1 ? s * .03 : 0) - Math.abs(j), s * .04 * grow, 0, TAU); ctx.fill(); } }
+  // Auger Leap: a thin ring opening at her boots in the air (the standard view only)
+  const L = R.leapRing; if (L?.on && !capture) { const u = Math.min(1, L.t / AUGER_LEAP.ringLife), e = 1 - (1 - u) ** 3, rr = (.12 + AUGER_LEAP.ring * (still ? .5 : e)) * s;
+    ctx.globalAlpha = .85 * (1 - u) * (1 - u); ctx.strokeStyle = AUGER_LEAP.ringColor; ctx.lineWidth = Math.max(1, s * .045 * (1 - u * .6));
+    ctx.beginPath(); ctx.ellipse(L.x * s, (L.y - L.z) * s, rr, rr * V.squash, 0, 0, TAU); ctx.stroke(); }
+  ctx.restore();
 }
