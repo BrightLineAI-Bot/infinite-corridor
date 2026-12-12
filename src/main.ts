@@ -34,7 +34,7 @@ import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabe
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
 import { RELIC_HUNTER, RELIC_LEADS, hunterProgress } from "./relic-hunter.ts";import { regionStatus } from "./region-leads.ts"; // Region Leads: the gauge and the live lead on the Relic Hunter's row (2026-12-11) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
-import { watchHunter, companionRows, momentsRow } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
+import { watchHunter, companionRows, momentsRow, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { redactTalkKey } from "./hunter-link.ts"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
 import { calcineLeads, calcineKey } from "./calcine.ts"; // the Calcine's outer quests: the Journal's lead and the compass
 import { HATCHLING, rescueGuidance, formUnlocked, growthProgress } from "./hatchling.ts"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
@@ -1074,6 +1074,18 @@ if(oculusButton){
   oculusButton.addEventListener("click",e=>{if(e.detail===0)input.state.oculus=true}); // Enter or Space on the focused button (a pointer tap is made on its release above)
 }
 const compassHold=wireHold(navCompass,navCompassSlot,{can:()=>!game.paused,fire:()=>openCompassMenu()});
+// Hold Pack to talk (Tim, 2026-12-12; hunter-watch.ts PACK_HOLD): with the spider owned, the Pack button (and key I) is a hold-or-tap
+// (input.ts holdOrTap): a tap opens the Pack on its release, a hold of PACK_HOLD.ms latches "talk" (the frame opens the spider's Talk
+// panel, paused under it). The button's fill bar runs over the same ms (styles.css .pack-hold). No spider: the Pack opens on the press.
+input.holdOrTap("menu",{hold:"talk",ms:PACK_HOLD.ms,slop:PACK_HOLD.slop,active:()=>packHoldActive(save,game.paused),buzz:()=>{if(!settings.safeMode&&typeof navigator!=="undefined"&&typeof navigator.vibrate==="function")navigator.vibrate(PACK_HOLD.buzzMs)}});
+packButton?.classList.add("pack-hold");packButton?.style.setProperty("--pack-hold-ms",`${PACK_HOLD.ms}ms`);
+function openSpiderTalk(){
+  if(!packHoldActive(save,false))return;
+  const was=game.paused;if(!was)pauseForOverlay();
+  const dlg=openTalk(game,REGION_BANNER.kinds);
+  // a talk opened from play resumes play when it closes, unless something else has taken over the pause meanwhile
+  if(!was)dlg?.addEventListener("close",()=>{if(overlayPause&&game.paused&&!document.hidden&&!pausePanel.open&&![atlas,panel,journal,optionsPanel].some((d)=>d.open))resume()},{once:true});
+}
 addEventListener("keydown",e=>{if(!closeViewLookActive()||e.repeat)return;if(e.key==="="||e.key==="+"){closeViewLookZoomBy(.25)}else if(e.key==="-"||e.key==="_"){closeViewLookZoomBy(-.25)}if(closeViewHomeZoomTake())persist()});
 let overlayClosedAt=-1e9; // release 279: the tap that closes the Atlas (or any panel) must not land on the compass beneath
 // The compass's quick menu (Tim, 2026-11-19; atlas-view.ts compassMenuModel): a hold on the compass opens a panel to the left of
@@ -3338,6 +3350,7 @@ function frame(now) {
   if (input.consume("map")) openMap();
   if (input.consume("journal")) openJournal();
   if (input.consume("menu")) openPack();
+  if (input.consume("talk")) openSpiderTalk(); // hold Pack (input.ts holdOrTap; hunter-watch.ts PACK_HOLD)
   if(tickScene(now))return;
   const viewportBefore = viewportSeq ? viewportClosedStage(viewportSeq, viewportReduced()) : null;
   // Release 281 (Tim's Dodge probes): the probe records what became of every Dodge press: dodged (and how far), or why not.

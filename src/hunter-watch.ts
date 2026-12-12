@@ -154,6 +154,12 @@ export function companionRows(game, kinds) {
 }
 // The Talk button (Options → Companion and the Pack's spider row): opens the chat whenever the spider is owned, key or no key,
 // online or offline (phase 3; Tim, 2026-12-12). The memory is built when the star charts are consulted, not before.
+// Hold Pack to talk (Tim, 2026-12-12: "couldn't find the chat"): once the spider is owned, holding the HUD's Pack button (or its key,
+// I) for `ms` opens the Talk panel; a release sooner opens the Pack, on the release (input.ts holdOrTap). `slop`: CSS px past the
+// button's edge a finger may drift before the press is cancelled; `buzzMs`: the light haptic when the hold is made (where the
+// device has one; none in Safe Mode). With no spider the Pack opens on the press, as before.
+export const PACK_HOLD = Object.freeze({ ms: 450, slop: 10, buzzMs: 12 });
+export const packHoldActive = (save, paused) => save?.relicHunt?.spider?.owned === true && !paused;
 export function openTalk(game, kinds) { return openHunterChat({ save: game.save, memory: () => spiderMemoryNow(game, kinds) }); }
 export function talkButton(game, kinds) { const b = el("button", "", "Talk"); b.type = "button"; b.onclick = () => openTalk(game, kinds); return b; }
 // The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand. `talk`: { game, kinds } adds
