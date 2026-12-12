@@ -6,7 +6,7 @@
 // (one reused object).
 const TAU = Math.PI * 2;
 export const RELIC_SPIDER_ART = Object.freeze({
-  body: "#b8893a", plate: "#d9b45f", dark: "#5a4018", leg: "#3d2f1c", joint: "#e7c873", eye: "#7ff6ff", eyeDim: "#2e7f8a", ringRgb: "rgba(127,246,255,", shadow: "rgba(4,4,6,.32)",
+  body: "#b8893a", plate: "#d9b45f", dark: "#5a4018", leg: "#3d2f1c", joint: "#e7c873", eye: "#7ff6ff", eyeDim: "#2e7f8a", ringRgb: "rgba(127,246,255,", ring0: "rgb(127,246,255)", glint: "#ffffff", shadow: "rgba(4,4,6,.32)",
   size: .22, // the body's half-width in tiles
   perch: Object.freeze({ side: .28, back: .12, up: .62, height: 1.15 }), // on the shoulder: tiles beside and behind her, height above her feet
   ground: Object.freeze({ height: .55 }),
@@ -14,10 +14,21 @@ export const RELIC_SPIDER_ART = Object.freeze({
   ring: Object.freeze({ period: 1.1, radius: .9, alpha: .55 }),
 });
 const DRAW = { x: 0, y: 0, nativeHeight: 1, relicHunter: true, fn: null };
-const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0, beat: 0 };
+const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0, beat: 0, sq: 0, faceS: 1, at: -1 };
 // Hidden Deeds (hidden-deeds-run.ts): a deed uncovered gives the spider a short beat (S.deedBeat seconds, HIDDEN_DEEDS.beat): two small
 // hops on her shoulder and a full glint, its eye turned toward the first step's place. Reduced Motion: the glint only.
-const BEAT = Object.freeze({ hops: 2, height: .22 }); // its length is the runtime's (S.deedBeatLen, from HIDDEN_DEEDS.beat)
+const BEAT = Object.freeze({ hops: 2, height: .22, // its length is the runtime's (S.deedBeatLen, from HIDDEN_DEEDS.beat)
+  // Presentation polish (2026-12-12): each hop opens with a crouch (`crouch` of the hop, squashing the body by `squash`) and lands
+  // with a squash; the second hop is `second` of the first's height. The eye's glint: a four-point star for the first `glint` of
+  // the beat. The turn toward the first step's place eases at `turn` a second (a snap under Reduced Motion).
+  crouch: .2, squash: .2, second: .6, glint: .55, turn: 10 });
+// The beat's hop at u (0..1 through the beat): { lift (tiles), squash (0..1) } into P.
+function beatHop(u) {
+  const n = BEAT.hops, i = Math.min(n - 1, Math.floor(u * n)), v = u * n - i, c = BEAT.crouch, H = BEAT.height * (i === 0 ? 1 : BEAT.second);
+  if (v < c) { P.sq = BEAT.squash * Math.sin(Math.PI * v / c); return 0; } // the crouch: anticipation
+  const a = (v - c) / (1 - c); P.sq = a > .88 ? BEAT.squash * .6 * Math.sin(Math.PI * (a - .88) / .12) : 0; // the landing's squash
+  return Math.sin(Math.PI * a) * H;
+}
 // What it looks like now, or null when it is not out (no spider, resting in the pack, the Wayfarer down).
 export function relicSpiderPresentation(g) {
   const sp = g?.save?.relicHunt?.spider, S = g?.relicHunt, p = g?.player; if (!sp?.owned || !S || !p || !(p.hp > 0)) return null;
@@ -25,16 +36,20 @@ export function relicSpiderPresentation(g) {
   const px = p.x - fy * A.side - fx * A.back, py = p.y + fx * A.side - fy * A.back; // her left shoulder, a little behind
   const perched = S.mode !== "lead", h = Math.max(0, Math.min(1, (Number(S.hop) || 0) / .35));
   P.perched = perched; P.face = S.face || 1; P.phase = Number(S.phase) || 0; P.moving = S.moving ? 1 : 0; P.glow = Number(S.glow) || 0; P.strength = Number(S.strength) || 0; P.hop = h;
-  const b = Math.max(0, Math.min(1, (Number(S.deedBeat) || 0) / (Number(S.deedBeatLen) || 1))); P.beat = b;
-  if (perched) { P.x = px; P.y = py; P.up = A.up * (1 - h) + (b > 0 && !(g.presentation?.reduceMotion || g.presentation?.safeMode) ? Math.abs(Math.sin(Math.PI * BEAT.hops * (1 - b))) * BEAT.height : 0); } // climbing back: from the ground up to the shoulder; a deed's beat: small hops
+  const b = Math.max(0, Math.min(1, (Number(S.deedBeat) || 0) / (Number(S.deedBeatLen) || 1))), still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode); P.beat = b; P.sq = 0;
+  const nowMs = Number(g.lastUpdateNow) || 0, dt = P.at >= 0 ? Math.max(0, Math.min(.1, (nowMs - P.at) / 1000)) : 1; P.at = nowMs; // the turn eases on the game's own clock (a pause holds it)
+  P.faceS = still || dt >= 1 ? P.face : P.faceS + (P.face - P.faceS) * Math.min(1, dt * BEAT.turn);
+  if (perched) { P.x = px; P.y = py; P.up = A.up * (1 - h) + (b > 0 && !still ? beatHop(1 - b) : 0); } // climbing back: from the ground up to the shoulder; a deed's beat: small hops
   else { const k = h; P.x = S.x + (px - S.x) * k; P.y = S.y + (py - S.y) * k; P.up = A.up * k * k + Math.sin(Math.PI * (1 - k)) * .25 * (k > 0 ? 1 : 0); } // hopping down in an arc
   return P;
 }
 export function relicSpiderDraw(ctx, g, s, now) {
   const pr = relicSpiderPresentation(g); if (!pr) return null;
   DRAW.x = pr.x; DRAW.y = pr.y + (pr.perched ? .02 : 0); DRAW.nativeHeight = pr.perched ? RELIC_SPIDER_ART.perch.height : RELIC_SPIDER_ART.ground.height;
-  DRAW.fn = () => drawRelicSpider(ctx, g, s, now); return DRAW;
+  ARGS.ctx = ctx; ARGS.g = g; ARGS.s = s; ARGS.now = now; DRAW.fn = drawFromArgs; return DRAW; // one bound draw: no closure a frame
 }
+const ARGS = { ctx: null, g: null, s: 0, now: 0 };
+function drawFromArgs() { const a = ARGS, r = drawRelicSpider(a.ctx, a.g, a.s, a.now); a.ctx = null; a.g = null; return r; }
 export function drawRelicSpider(ctx, g, s, now) {
   const pr = relicSpiderPresentation(g); if (!pr) return false;
   const A = RELIC_SPIDER_ART, reduce = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), cx = (pr.x + .5) * s, foot = (pr.y + .82) * s, cy = foot - pr.up * s - A.size * .55 * s, r = A.size * s;
@@ -43,8 +58,10 @@ export function drawRelicSpider(ctx, g, s, now) {
   // the sensing ring: a tick outward, stronger near the target (steady under Reduced Motion)
   const sense = Math.max(pr.glow, pr.strength * .8, pr.beat > 0 ? 1 : 0);
   if (sense > .02) {
-    if (reduce) { ctx.strokeStyle = `${A.ringRgb}${(A.ring.alpha * sense * .6).toFixed(3)})`; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.arc(cx, cy, r * 1.6, 0, TAU); ctx.stroke(); }
-    else { const t = ((now / 1000) % A.ring.period) / A.ring.period; ctx.strokeStyle = `${A.ringRgb}${(A.ring.alpha * sense * (1 - t)).toFixed(3)})`; ctx.lineWidth = Math.max(1, s * .035); ctx.beginPath(); ctx.arc(cx, cy, r * (1 + t * A.ring.radius * 3), 0, TAU); ctx.stroke(); }
+    ctx.strokeStyle = A.ring0; // a constant colour, its alpha through globalAlpha (no string a frame)
+    if (reduce) { ctx.globalAlpha = A.ring.alpha * sense * .6; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.arc(cx, cy, r * 1.6, 0, TAU); ctx.stroke(); }
+    else { const t = ((now / 1000) % A.ring.period) / A.ring.period, e = 1 - (1 - t) * (1 - t); ctx.globalAlpha = A.ring.alpha * sense * (1 - t) * (1 - t * .4); ctx.lineWidth = Math.max(1, s * .035 * (1 - t * .5)); ctx.beginPath(); ctx.arc(cx, cy, r * (1 + e * A.ring.radius * 3), 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 1;
   }
   // legs: four a side, a femur up and a tibia down; walking lifts them in a four-beat wave, perched they are folded to grip
   ctx.strokeStyle = A.leg; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -56,7 +73,8 @@ export function drawRelicSpider(ctx, g, s, now) {
     ctx.fillStyle = A.joint; ctx.beginPath(); ctx.arc(kx, ky, Math.max(.8, s * .02), 0, TAU); ctx.fill();
   }
   // body: an abdomen behind, a head toward its facing, brass plates and rivets
-  const f = pr.face < 0 ? -1 : 1, bob = reduce || !pr.moving ? 0 : Math.abs(Math.sin(pr.phase * TAU * 2)) * s * .015;
+  const f = Math.abs(pr.faceS) < .05 ? (pr.face < 0 ? -.05 : .05) : pr.faceS, bob = (reduce || !pr.moving ? 0 : Math.abs(Math.sin(pr.phase * TAU * 2)) * s * .015) - pr.sq * r * .35; // the facing eases through a turn; a beat's crouch presses the body down
+  if (pr.sq > 0) { ctx.translate(cx, cy + r * .5); ctx.scale(1 + pr.sq * .6, 1 - pr.sq); ctx.translate(-cx, -(cy + r * .5)); } // squash about its feet
   ctx.fillStyle = A.dark; ctx.beginPath(); ctx.ellipse(cx - f * r * .25, cy - bob + r * .06, r * .78, r * .58, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = A.body; ctx.beginPath(); ctx.ellipse(cx - f * r * .25, cy - bob, r * .72, r * .52, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = A.plate; ctx.beginPath(); ctx.ellipse(cx - f * r * .32, cy - bob - r * .14, r * .42, r * .24, 0, 0, TAU); ctx.fill();
@@ -65,6 +83,10 @@ export function drawRelicSpider(ctx, g, s, now) {
   const lit = Math.min(1, .35 + sense); ctx.fillStyle = lit > .5 ? A.eye : A.eyeDim; ctx.globalAlpha = .5 + .5 * lit;
   ctx.beginPath(); ctx.arc(cx + f * r * .66, cy - bob, r * .15, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   if (sense > .3) { ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(cx + f * r * .7, cy - bob - r * .05, r * .05, 0, TAU); ctx.fill(); }
+  const gk = pr.beat > 0 ? (pr.beat - (1 - BEAT.glint)) / BEAT.glint : 0; // the deed's glint: a four-point star on the lens that blooms and fades
+  if (gk > 0) { const ex = cx + f * r * .66, ey = cy - bob, L = r * (reduce ? .55 : .35 + .5 * Math.sin(Math.PI * gk)), w = Math.max(.8, s * .02);
+    ctx.globalAlpha = Math.min(1, gk * 1.6); ctx.strokeStyle = A.glint; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ex - L, ey); ctx.lineTo(ex + L, ey); ctx.moveTo(ex, ey - L); ctx.lineTo(ex, ey + L); ctx.stroke();
+    ctx.lineWidth = w * .7; ctx.beginPath(); ctx.moveTo(ex - L * .45, ey - L * .45); ctx.lineTo(ex + L * .45, ey + L * .45); ctx.moveTo(ex - L * .45, ey + L * .45); ctx.lineTo(ex + L * .45, ey - L * .45); ctx.stroke(); ctx.globalAlpha = 1; }
   ctx.restore(); return true;
 }
 // A Region Leads cache (region-leads.ts REGION_CACHE): a small brass-bound chest with the spider's cog on its lid, its lens-blue

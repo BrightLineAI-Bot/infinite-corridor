@@ -234,3 +234,20 @@ test("nothing at load: no speech, no recognition, no fetch; the module is built,
   for (const f of ["proving-ground.ts", "proving-ground-mobile.ts"]) { let t = ""; try { t = src(`src/${f}`); } catch { continue; } assert.ok(!t.includes("hunter-voice"), f); }
   const css = src("styles.css"); assert.match(css, /body\.reduce-motion \.hunter-chat-form \.hunter-mic\.listening\{animation:none/); assert.match(css, /prefers-reduced-motion: reduce\)\{\.hunter-chat-form \.hunter-mic\.listening\{animation:none/);
 });
+
+// Presentation polish (2026-12-12): the panel's motion classes and the hold-to-talk state, and the CSS that carries them.
+test("polish: restored lines do not animate in, new ones do; hold to talk marks the form while it listens; the styles keep one mic width and calm motion", () => {
+  reset(); C.appendLog({ who: "you", text: "kept from before" }); C.appendLog({ who: "spider", text: "an old answer", from: "memory" });
+  const p = openPanel(), msgs = () => p.log.children.filter((c) => c.classList.contains("hunter-msg"));
+  assert.ok(msgs().length >= 2 && msgs().every((c) => !c.classList.contains("enter")), "the log restored on opening does not animate");
+  p.input.value = "what does mire walk do"; p.form.onsubmit({ preventDefault() {} });
+  const fresh = msgs().slice(2); assert.ok(fresh.length >= 2 && fresh.every((c) => c.classList.contains("enter")), "new lines ease in");
+  press(p.mic, "pointerdown"); assert.ok(p.form.classList.contains("listening") && p.mic.classList.contains("listening"));
+  RECS.at(-1).onresult(result("hello", true)); press(p.mic, "pointerup"); assert.ok(!p.form.classList.contains("listening") && !p.mic.classList.contains("listening"));
+  p.dlg.close();
+  const css = src("styles.css");
+  assert.match(css, /\.hunter-chat-form \.hunter-mic\{position:relative;min-width:7\.6em/, "Hold to talk and Listening… share one width");
+  assert.match(css, /\.hunter-mic\.listening::after\{[^}]*animation:hunter-listen-ring/, "the pulse is a composited ring");
+  for (const sel of ["dialog.hunter-chat\\[open\\]", "\\.hunter-msg\\.enter"]) { assert.match(css, new RegExp(`body\\.reduce-motion [^{]*${sel}`), sel); }
+  assert.match(css, /\.hunter-chat-form input,\.hunter-chat-form button,\.hunter-chat-offer button\{min-height:44px\}/, "44 px tap targets");
+});

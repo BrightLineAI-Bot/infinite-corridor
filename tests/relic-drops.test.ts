@@ -1,5 +1,6 @@
 // Relic drops (Unreleased; Tim, 2026-12-12): strong foes drop better copies of the relic weapons and tools already found.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
@@ -120,7 +121,7 @@ test('deterministic: the same journey and kill roll the same; the drop counter a
     const dc = s.dropCounter, notes = (g.questNotices || []).length;
     hit = relicDropOnKill(g, e, (item: any) => { s.inventory.push(item); return { stored: true }; });
     assert.equal(s.dropCounter, dc, 'the roll never moves the drop counter');
-    if (hit) { assert.equal(g.questNotices.length, notes + 1); assert.equal(g.questNotices.at(-1).title, RELIC_DROPS.banner); assert.match(g.questNotices.at(-1).detail, / \+\d+ · (epic|relic)/); }
+    if (hit) { assert.equal(g.questNotices.length, notes + 1); assert.equal(g.questNotices.at(-1).title, RELIC_DROPS.banner); assert.match(g.questNotices.at(-1).detail, / \+\d+ · (epic|relic)/); assert.equal(g.questNotices.at(-1).kind, 'discovery relic', 'its own brass banner (styles.css #eventBanner.relic), a discovery still'); }
   }
   assert.ok(hit, 'a boss drops within a few hundred kills'); assert.equal(s.inventory.at(-1), hit.item);
   const ordinary = relicDropOnKill(g, { id: 'plain', kind: 'ashling', threatRing: 150 }, () => ({ stored: true }));
@@ -141,4 +142,9 @@ test('through defeatEnemy: a found relic drops from bosses, and every other roll
   assert.deepEqual(on.counters, off.counters, 'the drop counter moves exactly as before');
   assert.equal(off.s.relicDrops.dropped, 0); assert.ok(on.s.relicDrops.dropped > 0, 'a boss dropped a Moon Phase');
   assert.ok(on.g.questNotices.some((n: any) => n.title === RELIC_DROPS.banner && /^Moon Phase \+\d+/.test(n.detail)));
+});
+test('polish: the RELIC DROP banner has its own brass look, one light sweep, and none under Reduced Motion', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /#eventBanner\.relic\{overflow:hidden;/); assert.match(css, /#eventBanner\.relic\.visible::after\{animation:relic-sweep/);
+  assert.match(css, /body\.reduce-motion #eventBanner\.relic\.visible::after\{animation:none;display:none\}/); assert.match(css, /prefers-reduced-motion: reduce\) \{[^}]*\}\s*#eventBanner\.relic\.visible::after \{ animation: none; display: none; \}/);
 });
