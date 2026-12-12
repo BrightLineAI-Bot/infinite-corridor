@@ -10998,6 +10998,7 @@ export class Game {
   mageLadder() { return mageOn(this.save); }
   mageHoldTick(dt, now, held) { return mageHoldTick(this, dt, now, held); }
   mageRelease(now, held) { return mageRelease(this, now, held); }
+  mageEchoPlan() { return echoPlan(this.glyphLoadout("melee")); } // Echo glyphs in the Salvage Blade: each orb's copies (delays in ms; mage-master.ts converts)
   magePower() { const P = MAGE_MASTER.power, S = SPELL_POWER; return (P.base * S.base + (Number(scaledBonus(this.save, "magic", "magic")) || 0) + P.focus * S.focus * (statRank(this.save, "Focus") - 1)) * S.scale * this.glyphLoadout("melee").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   mageBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
