@@ -24,6 +24,9 @@ import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFra
 import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
 import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.ts"; // the Loamwake
 import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.ts"; // the Augerjaw
+import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
+import { trioVector } from "./bruiser-squad.ts"; // their squad brain
 import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { calmedFoe } from "./ankylo-calm.ts"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
@@ -110,6 +113,8 @@ export const BRAINS = {
   // The Earth Apatosaurus (earth-apato.ts APATO): keeps you at the length of its neck; its tree clones press close to coil.
   grazer: { id: "grazer", name: "Keeps you at neck's length", preferred: [2.8, 5.5] },
   coiler: { id: "coiler", name: "Presses close to coil", preferred: [1, 2] },
+  // The Foundry Bailiffs (bruiser-squad.ts): each walks to its place in the trio's formation (suppress, flank, cut).
+  trio: { id: "trio", name: "Works as a squad", preferred: [1.6, 6] },
   // The Gaunt (duelists.ts): closes in, circles (flipping direction now and then), keeps off its kin, hops to reposition and after it
   // attacks; its own band is DUELISTS.ai[kind].preferred.
   fencer: { id: "fencer", name: "Circles, feints and hops in", preferred: [1.5, 2.6] },
@@ -373,6 +378,7 @@ export const ATTACK_MODULES = {
   ...CRAB_ATTACKS, // the Land Crab and Captain Mushroom (land-crab.ts; every other number is in CRAB)
   ...MIRE_ATTACKS, // the Loamwake (mire-croc.ts; every other number is in MIRE)
   ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
+  ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
   ...BREAKER_ATTACKS, // the Crown's Breakers (crown-breaker.ts; every other number is in BREAKER)
@@ -1085,6 +1091,36 @@ export const MONSTER_PACK = {
     palette: ["#7d848c", "#3b4048", "#ff5a3c", "#c8a24a"], render: "ironCroc", tags: ["machine", "construct", "burrower"],
     lore: "A crocodile built of plate and piston, its snout a drill, its eyes red lenses. It drills through earth and rock alike behind a wake of sparks, charges with its drill, sweeps the ground with its eyes' beam and fires rockets from its shoulders; its tail folds under it into a thruster and it hovers to strafe. Knock it out of the air with a heavy blow. When its core light pulses as it lies still, it is not dead.",
   },
+  // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
+  // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.
+  bruiserScreen: {
+    id: "bruiserScreen", prototypeOnly: true, noEcho: true, name: "Rasterjack", epithet: "The Test Signal", unique: true,
+    stats: [300, 16, 0], form: { scale: 1.15 }, sizeClass: "huge", movement: "walk", brain: "trio",
+    attacks: BRUISER_MOVES.bruiserScreen, bossAttacks: [],
+    palette: ["#2a55e0", "#16226e", "#9fe8ff", "#d8e4f4"], render: "bruiserScreen", tags: ["machine", "construct", "bruiser"],
+    lore: "A bulky robot in blue plate whose head is a boxy screen showing bands of colour. One of the Foundry Bailiffs: it keeps its distance with a long rifle, cuts with a broad sword, leaps down blade first, and with the others runs you down, seizes you, shocks you and swats you between them.",
+  },
+  bruiserSkull: {
+    id: "bruiserSkull", prototypeOnly: true, noEcho: true, name: "Rictus", epithet: "The Grinning Plate", unique: true,
+    stats: [300, 16, 0], form: { scale: 1.15 }, sizeClass: "huge", movement: "walk", brain: "trio",
+    attacks: BRUISER_MOVES.bruiserSkull, bossAttacks: [],
+    palette: ["#2440c8", "#121a5c", "#ff7a2a", "#e6ecf4"], render: "bruiserSkull", tags: ["machine", "construct", "bruiser"],
+    lore: "A bulky robot in blue plate trimmed in orange, its faceplate a grinning chrome skull with red eye lights. One of the Foundry Bailiffs: it fires heavy slugs from a hand cannon, hews and spins with a great axe and splits the ground in a line of bursts.",
+  },
+  bruiserCone: {
+    id: "bruiserCone", prototypeOnly: true, noEcho: true, name: "Spindle", epithet: "The Sensor Spire", unique: true,
+    stats: [300, 16, 0], form: { scale: 1.15 }, sizeClass: "huge", movement: "walk", brain: "trio",
+    attacks: BRUISER_MOVES.bruiserCone, bossAttacks: [],
+    palette: ["#2c63e8", "#14205e", "#7cf0ff", "#e0e8f4"], render: "bruiserCone", tags: ["machine", "construct", "bruiser"],
+    lore: "A bulky robot in blue plate with no face at all: its head is a smooth seamed cone, a band of sensors round its base and a ring of slit lights that slowly turns, its tip glowing. One of the Foundry Bailiffs: a pistol that fires in a fan, a hydraulic claw that rakes, shoots out on its piston and pulls you in to snap shut.",
+  },
+  bruiserTurret: {
+    id: "bruiserTurret", prototypeOnly: true, noEcho: true, minion: true, unique: true, name: "Bailiff Sentry", epithet: "Set Down by the Foundry Bailiffs",
+    stats: [40, 8, 0], form: { scale: .6 }, sizeClass: "small", movement: "walk", brain: "trio",
+    attacks: TURRET_MOVES, bossAttacks: [],
+    palette: ["#2a55e0", "#16226e", "#9fe8ff", "#ff5a3c"], render: "bruiserTurret", tags: ["machine", "construct", "minion"],
+    lore: "A squat sentry on three splayed legs, a short twin barrel under a sensor dome. The Foundry Bailiffs set one down to pin you while they close in. It does not move, it powers down after a while, and it breaks.",
+  },
   // The Tithe-Wagon (calcine.ts, the Calcine's Quest 1, Tim 2026-12-10): the white cart on the Tithe Road, never an ordinary creature
   // (prototypeOnly, unique, no Echo). Its health share and its crane's breaking point: calcine.ts CALCINE.wagon.
   titheWagon: {
@@ -1380,6 +1416,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "kingCobra" ? cobraPoseDefaults() : {}),
     ...(kind === "landCrab" ? crabPoseDefaults() : {}),
     ...(kind === "mireCroc" || kind === "ironCroc" ? crocPoseDefaults() : {}),
+    ...(isBruiserKin({ kind }) ? bruPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
     ...(kind === "mimicEye" ? mimicPoseDefaults() : {}),
     ...(kind === "breaker" ? breakerPoseDefaults() : {}),
@@ -1436,6 +1473,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.spinoHeldBy) delete enemy.spinoHeldBy; // a creature in the Spinosaurus's jaws is let go by a reload
   if (enemy.kind === "landCrab") resetCrabRuntime(enemy); // the Land Crab: no move, hazard or sortie resumes; whatever it held is let go
   if (isCroc(enemy)) resetCrocRuntime(enemy); // the crocodiles: up, no move or hazard resumes; whatever it held is let go
+  if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
   if (enemy.kind === "sunTitan") resetSunRuntime(enemy); // the Sun Titan: no move, hazard, darkness or hop resumes; its void-touched clock is kept
   if (enemy.kind === "mimicEye") resetMimicRuntime(enemy); // the Mimic Eye: no move, form, copy or hazard resumes; its own moves come back
@@ -1886,6 +1924,7 @@ export const BOSS_POISE = {
   landCrab: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Land Crab: a Margin Warden's weight in a hard shell
   mireCroc: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Loamwake: as the Land Crab
   ironCroc: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Augerjaw: as the Land Crab
+  bruiserScreen: { hits: [9, 13, 18], guard: 8, breakTime: 1.8 }, bruiserSkull: { hits: [10, 14, 20], guard: 9, breakTime: 1.8 }, bruiserCone: { hits: [9, 13, 18], guard: 8, breakTime: 1.8 }, // the Foundry Bailiffs: a third of a beast each, a little lighter
   kingCobra: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the King Cobra: a long body that shrugs off most blows; broken, it lies stunned a moment longer
   ankylo: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the Ancient Ankylosaurus: a hide like a wall
   nanobotKnight: { hits: [10, 15, 22], guard: 9, breakTime: 2.4 },
@@ -1896,7 +1935,7 @@ export const BOSS_POISE = {
   questingBeast: { hits: [10, 15, 22], guard: 9, breakTime: 2.2 },
   forget: 6,
 };
-export const bossPoiseOf = (e) => e.kind !== "psychicCrystal" && (e.worldBeast || e.landCrab || e.croc || e.questingBeast || e.mireHeart || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e)) ? BOSS_POISE[e.kind] || BOSS_POISE.default : null;
+export const bossPoiseOf = (e) => e.kind !== "psychicCrystal" && (e.worldBeast || e.landCrab || e.croc || e.bruiser || e.questingBeast || e.mireHeart || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e)) ? BOSS_POISE[e.kind] || BOSS_POISE.default : null;
 export const CRYSTAL = {
   pushRadius: 4.5, pushForce: 9, pushBite: .7,
   pullRadius: 9.5, pullForce: 3.6, pullReach: 1.2,
@@ -2208,6 +2247,7 @@ function endAttack(e, s) {
   if (e.kind === "spinoRex") { e.spinoPose = null; e.spinoAir = 0; e.spinoDig = 0; e.spinoGrab = null; } // whatever it held is let go on its next frame (spinoTick: s.spinoHolding)
   if (e.kind === "pachy") { e.pachyPose = null; e.pachyAir = 0; s.windupTotal = 0; }
   if (isCroc(e)) crocEndAttack(e, s); // the crocodiles: pose, air, a disguise end with the move; a hold is let go on its next frame (crocFrame)
+  if (isBruiserKin(e)) bruEndAttack(e, s); // the Foundry Bailiffs: pose, air and marks end with the move; a hold is let go on its next frame (bruiserFrame)
   if (e.kind === "landCrab") crabEndAttack(e, s); // the Land Crab: its pose, dash and cables end with the move; a hold is let go on its next frame (crabFrame)
   if (e.kind === "kingCobra") { e.cobraPose = null; e.cobraRearTo = 0; e.cobraHoodTo = 0; s.windupTotal = 0; } // a hold is let go on its next frame (cobraFrame: the grab's guard)
   if (e.kind === "sunTitan") { e.sunPose = null; e.sunGlowTo = .5; e.sunAir = 0; e.sunTail = 0; e.sunComet = 0; e.sunMove = 0; e.sunHidden = false; s.windupTotal = 0; } // a move broken off mid-way (a poise break): it is out of its dark and on the ground
@@ -2247,6 +2287,7 @@ const START = {
   ...COBRA_START, // the King Cobra (king-cobra.ts)
   ...CRAB_START, // the Land Crab (land-crab.ts)
   ...MIRE_START, ...IRON_START, // the crocodiles (mire-croc.ts, iron-croc.ts)
+  ...BRUISER_START, // the Foundry Bailiffs (bruiser-moves.ts)
   ...SUN_START, // the Sun Titan (sun-titan.ts)
   ...MIMIC_START, // the Mimic Eye (mimic-eye.ts)
   ...APATO_START, // the Earth Apatosaurus (earth-apato.ts)
@@ -2622,6 +2663,7 @@ const RUN = {
   ...COBRA_RUN, // the King Cobra (king-cobra.ts)
   ...CRAB_RUN, // the Land Crab (land-crab.ts)
   ...MIRE_RUN, ...IRON_RUN, // the crocodiles
+  ...BRUISER_RUN, // the Foundry Bailiffs
   ...SUN_RUN, // the Sun Titan (sun-titan.ts)
   ...MIMIC_RUN, // the Mimic Eye (mimic-eye.ts)
   ...APATO_RUN, // the Earth Apatosaurus (earth-apato.ts)
@@ -4793,6 +4835,7 @@ Object.assign(RUN, {
 
 function brainVector(e, s, w, def) {
   const p = center(w.player), brain = BRAINS[e.brain || def.brain] || BRAINS.duelist, [near, far] = brain.preferred, d = distance(p, e), to = unit(p.x - e.x, p.y - e.y), side = { x: -to.y * s.orbitDir, y: to.x * s.orbitDir };
+  if (brain.id === "trio") return trioVector(e, w); // the Foundry Bailiffs: their places round her (bruiser-squad.ts)
   if (brain.id === "vantage" && e.advHome && Math.hypot(e.x - e.advHome.x, e.y - e.advHome.y) > ADV.vantage.leash) return { ...unit(e.advHome.x - e.x, e.advHome.y - e.y), speed: .9 }; // back to its high ground
   if (brain.id === "orbit" || brain.id === "loop") { const radial = (d - (near + far) / 2) * .7; return { x: side.x * .85 + to.x * radial, y: side.y * .85 + to.y * radial, speed: .95 }; }
   if (brain.id === "kite" || brain.id === "artillery" || brain.id === "vantage") {
@@ -4834,6 +4877,7 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "breaker" && !breakerCan(e, s, w, id)) return false; // BREAKER: the arm's form, the rage, the reconfigure
   if (e.kind === "hookwing" && !hookwingCan(e, s, w, id)) return false; // HOOKWING: one holder at a time, the grab-free time
   if (isCroc(e) && !crocCan(e, s, w, id)) return false; // the crocodiles: each move from under the ground or up top; grabs never while she is held
+  if (isBruiserKin(e) && !bruCan(e, s, w, id)) return false; // the Foundry Bailiffs: their own moves, the squad's permissions (one grab, no shot through a friend, the relay)
   if (e.kind === "landCrab" && !crabCan(e, s, w, id)) return false; // CRAB: its grabs never while she is held, one set of cables at a time
   if (e.kind === "kingCobra" && !cobraCan(e, s, w, id)) return false; // COBRA: the caps, its prey, the hypnosis's gap
   if (e.kind === "sunTitan" && !sunCan(e, s, w, id)) return false; // SUN: the caps, one dark, never from its dark
@@ -5563,7 +5607,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
@@ -5572,6 +5616,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "mimicEye" && mimicFrame(e, s, w)) return; // the Mimic Eye: its pools, stance, skin, form clock and copies (mimic-eye.ts)
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
+  if (isBruiserKin(e) && bruiserFrame(e, s, w)) return; // the Foundry Bailiffs: the squad board, the hold's guard, rounds, grenades, the sentry's clock, the relay (bruiser-moves.ts)
   if (e.kind === "mushroomGuy" && mushroomGuyTick(e, w)) return; // a Mushroom Guy: gone with its time or its crab
   if (e.kind === "kingCobra" && cobraFrame(e, s, w)) return; // the King Cobra: its body, venom, husks, the grab's guard and the shed (king-cobra.ts)
   if (e.kind === "sunTitan" && sunFrame(e, s, w)) return; // the Sun Titan: its fangs, suns, fires, waves, eruptions, darkness and summons (sun-titan.ts)
@@ -5650,6 +5695,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "machineQueen" && queenTick(e, s, w, p, d)) return; // QUEEN: her turn, her escape
   if (e.kind === "landCrab" && crabTick(e, s, w, p, d)) return; // CRAB: it turns toward her between moves
   if (isCroc(e) && crocTick(e, s, w, p)) return; // CROC: rising, diving, stunned, on its back; its turn between moves
+  if (isBruiserKin(e) && bruTick(e, s, w, p)) return; // BRUISERS: their turn between moves; covering while one holds her
   if (e.kind === "kingCobra" && cobraTick(e, s, w, p, d)) return; // COBRA: its turn, its shed slide, its Retreating Bite
   if (e.kind === "sunTitan" && sunTick(e, s, w, p, d)) return; // SUN: its quarry (the Triceratops first), its prowl, the circling hop
   if (e.kind === "mimicEye" && mimicTick(e, s, w, p)) return; // MIMIC: its turn toward her between moves
@@ -5696,7 +5742,7 @@ export function updatePackMonster(e, w) {
   const hold = def.adventureKin && advHold(e), moved = hold || w.move(e, v.x / m * speed, v.y / m * speed, { phase: !!move.phases });
   s.moveFailed = !moved; if (!moved && !move.phases) w.detour?.(e, speed);
   if (def.duelistKin) s.duelStuck = moved ? 0 : (s.duelStuck || 0) + dt; // the Gaunt: walled in on foot for a while, it hops (duelTick)
-  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : e.kind === "mimicEye" ? (mimicHeading(e).x >= 0 ? 1 : -1) : e.kind === "kingCobra" ? (cobraHeading(e).x >= 0 ? 1 : -1) : e.kind === "landCrab" ? (crabHeading(e).x >= 0 ? 1 : -1) : isCroc(e) ? (crocHeading(e).x >= 0 ? 1 : -1) : e.kind === "sunTitan" ? (sunHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
+  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : e.kind === "mimicEye" ? (mimicHeading(e).x >= 0 ? 1 : -1) : e.kind === "kingCobra" ? (cobraHeading(e).x >= 0 ? 1 : -1) : e.kind === "landCrab" ? (crabHeading(e).x >= 0 ? 1 : -1) : isCroc(e) ? (crocHeading(e).x >= 0 ? 1 : -1) : isBruiserKin(e) ? (bruHeading(e).x >= 0 ? 1 : -1) : e.kind === "sunTitan" ? (sunHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
   if (s.gap > 0) return;
   if (hunting && (e.inRock || !w.los(e, w.player))) return; // move toward the player first; never begin a grab/sky attack from an unseen room (release 437: nor from inside rock; it comes out to you first)
   if (B) { packTokenAttack(e, s, w, B, b, d); return; } // enemy-behaviour.ts: the attack tokens, and the shape of the blow
@@ -5888,7 +5934,7 @@ export const STAGGER_GOVERNOR = { limit: { revenant: .6, boss: .9, elite: 1.3, o
 export const WINDUP_STAGGER = { max: .35 };
 // Call while hit-stunned during a windup; `held` is the attack's own record. True while the windup may still be held.
 export function windupHeld(e, held, dt) { held.windupStagger = (held.windupStagger || 0) + dt; if (held.windupStagger < WINDUP_STAGGER.max) return true; e.hitStun = 0; return false; }
-export function staggerClass(e) { return e?.gatePredator ? "revenant" : e?.boss || e?.marginWarden /* release 459 */ || e?.fracWarden /* release 666 */ || e?.worldBeast || e?.stegoRoom || e?.apatoRoom || e?.spinoRoom || e?.spinoInterloper || e?.pachyRoom || e?.pachyAmbush || e?.landCrab /* the Land Crab (2026-12-10) */ || e?.croc /* the crocodiles (2026-12-11) */ || e?.questingBeast || e?.farArrayBoss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(e?.dungeonRole) ? "boss" : e?.eliteId || e?.elite ? "elite" : null; }
+export function staggerClass(e) { return e?.gatePredator ? "revenant" : e?.boss || e?.marginWarden /* release 459 */ || e?.fracWarden /* release 666 */ || e?.worldBeast || e?.stegoRoom || e?.apatoRoom || e?.spinoRoom || e?.spinoInterloper || e?.pachyRoom || e?.pachyAmbush || e?.landCrab /* the Land Crab (2026-12-10) */ || e?.croc /* the crocodiles (2026-12-11) */ || e?.bruiser /* the Foundry Bailiffs (2026-12-12) */ || e?.questingBeast || e?.farArrayBoss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(e?.dungeonRole) ? "boss" : e?.eliteId || e?.elite ? "elite" : null; }
 // Call after the frame's hit-stun countdown. Returns true while the foe is guarded (it shrugs stuns off).
 export function staggerGovernor(e, dt) {
   const k = staggerClass(e) || "ordinary"; // release 561: ordinary creatures cannot be stun-locked either
@@ -6517,6 +6563,7 @@ installGeneralKit({ bodyRadius, damageOf, rayLength }); // the White Mitre's gen
 installCobraKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the Land Crab's module (land-crab.ts) likewise
 installCrocKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the crocodiles' burrow (croc-burrow.ts) likewise
+installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise
 installMimicKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, pack: MONSTER_PACK, attacks: ATTACK_MODULES }); // the Mimic Eye's module (mimic-eye.ts) likewise
 // The Pachycephalosaurus's module (pachy.ts) likewise.

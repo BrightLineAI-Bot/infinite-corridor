@@ -16,6 +16,7 @@ import { rng } from "./random.ts";
 import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.ts";
 import { ENCUMBERED } from "./hit-cast-passives.ts"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
 import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.ts"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -36,6 +37,7 @@ export function grantSlainEchoes(save) {
   // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
   // save.crocs.slain: each id carries its spawn table's key).
   for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
+  slain.push([CIRCUIT_ECHO_ID, Array.isArray(save.bruisers?.paid) ? save.bruisers.paid.length : 0]); // the Foundry Bailiffs: a trio paid (save.bruisers.paid) whose Echo was never set down
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);
   for (const id of granted) save.echoes.owned[id] = true;
   return granted;
@@ -179,6 +181,9 @@ export const ECHOES = {
 };
 // The lesser world beasts' passives (Tim, 2026-12-12; beast-passives.ts): Electroshock, Mire Walk and Auger Leap, each its beast's Echo,
 // certain on the first kill (beast-passive-run.ts grantBeastPassive) or on load for a beast slain before (grantSlainEchoes).
+// The Foundry Bailiffs (Tim, 2026-12-12; bruisers.ts CLOSED_CIRCUIT, bruiser-echo.ts): an on-hit Echo, melee hits only; given when the last of a
+// trio falls (bruiser-hooks.ts bruiserSlain), or on load for a trio paid before (grantSlainEchoes).
+ECHOES[CIRCUIT_ECHO_ID] = { ...CIRCUIT_ECHO };
 for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.name, cost: P.cost, trigger: P.trigger, module: P.key, creature: P.creature, passive: true, text: BEAST_PASSIVE_TEXT[id] };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as
