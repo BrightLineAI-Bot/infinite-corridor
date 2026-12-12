@@ -34,6 +34,6 @@ export function relicDropOnKill(game, e, store) {
   const r = typeof store === 'function' ? store(drop.item) : null, stored = r?.stored !== false;
   if (r?.spare?.length && typeof game.noteSpare === 'function') game.noteSpare(r.spare);
   const detail = relicDropDetail(drop.item, stored);
-  (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail, kind: 'discovery' });
+  (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic; presentation polish 2026-12-12)
   return { ...drop, stored, detail };
 }

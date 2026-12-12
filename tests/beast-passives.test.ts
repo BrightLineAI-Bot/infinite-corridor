@@ -211,3 +211,41 @@ test('Mire Walk: moving north toward a canyon, river or lava edge never drops he
   }
   const { g } = dive([8, 12]); assert.ok(mireUnder(g)); const r = g.interact(); assert.equal(r?.ok, false, 'no interact from under the ground');
 });
+
+// ---------------------------------------------------------------- presentation polish (2026-12-12)
+// A recording 2D context: every call is counted, every style assigned is kept (to show it is one of the module's constants).
+function recorder(withImage = true) {
+  const styles = new Set<any>(), calls = { n: 0, ellipse: [] as number[][] }, ctx: any = new Proxy({}, {
+    get(t: any, k: string) { if (k in t) return t[k]; if (k === 'drawImage' && !withImage) return undefined; return (...a: any[]) => { calls.n++; if (k === 'ellipse') calls.ellipse.push(a); }; },
+    set(t: any, k: string, v: any) { if (k === 'fillStyle' || k === 'strokeStyle') styles.add(v); t[k] = v; return true; },
+  });
+  return { ctx, styles, calls };
+}
+test('polish: the passives draw in both views, under reduced motion and on the low tier, from constant colours only; Close View\'s floor gets round rings', async () => {
+  const { drawBeastPassives, mireEmerge, mireSinking } = await import('../src/beast-passive-run.ts');
+  const { ELECTROSHOCK_VIEW: V, MIRE_WALK_VIEW: M } = await import('../src/beast-passives.ts');
+  const { g, c } = dive([8, 16]); hold('landCrab', g.save); run(g, c, .1, 1, 0); assert.ok(mireUnder(g));
+  assert.ok(mireSinking(g) < 1, 'she sinks over a beat'); run(g, c, M.sink + .05, 1, 0); assert.equal(mireSinking(g), 0, 'then is gone');
+  const R = beastRun(g); assert.ok(R.bursts.some((q: any) => q.on && q.dive), 'the dive\'s puff');
+  Object.assign(R.patches[0], { on: true, x: 8.5, y: 16.6, life: ELECTROSHOCK.life - .05, pulse: ELECTROSHOCK.pulse, seed: 3 }); Object.assign(R.leapRing, { on: true, x: 8.5, y: 16.8, z: .6, t: .05 });
+  const allowed = new Set([V.ring, V.core, `rgba(${V.glowRgb},.3)`, M.dust, M.earth, M.turned, M.clod, M.clodEdge, M.wake, AUGER_LEAP.ringColor]);
+  for (const pres of [{}, { reduceMotion: true }, { effectiveQuality: 'low' }, { safeMode: true }]) for (const capture of [false, true]) for (const img of [true, false]) {
+    g.presentation = pres; const r = recorder(img);
+    assert.doesNotThrow(() => drawBeastPassives(r.ctx, g, 32, c.t, capture), JSON.stringify({ pres, capture }));
+    for (const st of r.styles) assert.ok(allowed.has(st), `a constant colour, not one built a frame: ${st}`);
+    assert.ok(r.calls.n > 10, 'it drew');
+    const ring = r.calls.ellipse.find((a) => Math.abs(a[0] - 8.5 * 32) < 1e-6 && Math.abs(a[1] - 16.6 * 32) < 1e-6);
+    if (ring) assert.equal(Math.abs(ring[3] / ring[2] - (capture ? 1 : V.squash)) < 1e-6, true, 'round on Close View\'s floor, slanted in the standard view');
+  }
+  g.presentation = {};
+  g.castSpell('aegis'); assert.ok(!mireUnder(g)); assert.ok(R.bursts.some((q: any) => q.on && !q.dive), 'the surfacing\'s burst'); assert.ok(mireEmerge(g) < .05, 'she rises from the ground');
+  run(g, c, M.emerge + .02); assert.equal(mireEmerge(g), 1); run(g, c, M.burst); assert.ok(R.bursts.every((q: any) => !q.on), 'the pool empties itself');
+  const quiet = dive([8, 16]); surfaceMire(quiet.g, quiet.c.t, true); assert.ok(beastRun(quiet.g).bursts.every((q: any) => !q.on || q.dive), 'a quiet surfacing (a pause, a new area) throws no burst');
+  const none = recorder(); const fresh = flatGame().g; beastRun(fresh); drawBeastPassives(none.ctx, fresh, 32, 0); assert.equal(none.calls.n, 0, 'nothing live: nothing drawn, not even a save');
+});
+test('polish: Auger Leap\'s sparks are drawn at her boots\' height in the air, with a ring there', () => {
+  const { g, c } = leaper(); run(g, c, DT, 0, 0, ['jump']); run(g, c, .15); run(g, c, DT, 0, 0, ['jump']);
+  const arcs = g.glyphVisuals.filter((v: any) => v.kind === 'arc' && v.color === AUGER_LEAP.color); assert.ok(arcs.length > 0);
+  assert.ok(arcs.every((v: any) => v.z > .1), 'lifted to her height, not left on the ground'); assert.ok(beastRun(g).leapRing.on);
+  run(g, c, AUGER_LEAP.ringLife + .05); assert.ok(!beastRun(g).leapRing.on);
+});
