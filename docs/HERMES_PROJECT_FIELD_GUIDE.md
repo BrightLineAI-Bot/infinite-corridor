@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Double Major
+## Release 1280 — Double Major
 
 **CODE:** `src/lattice-fields.ts` `DOUBLE_MAJOR { maxActive: 2 }` and `FIELD_PASSIVES["double-major"]`. The save adds `magicSkills.active2` (the older skill; additive at schema 14, normalised in `freshSave` and `migrateSave`; a lone `active2` becomes `active`). `src/constellation.ts` `makeRoomForSkill` at activation and `settleDoubleMajor` each frame; `doubleMajorHeld` / `maxActiveSkills`. `src/items.ts` `activeSkill` / `liveSkill` are what every "while a skill holds" reader uses. `src/game.ts` `skillEnded` holds the old expiry code unchanged, shared by both slots and by unequipping. Progression row on route R and the Reliquary pool; `src/hunter-rules.ts` `doubleMajorFacts`.
 
