@@ -12,6 +12,7 @@ import { swingVisualProgress } from "./melee-swing.ts"; // the weighted swing's 
 import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.ts";
 import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset } from './close-view-hero.ts';
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
+import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.ts'; // Fire Lord's flame clones on her own model (2026-12-12)
 import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.ts";
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.ts'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
 import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
@@ -55,7 +56,7 @@ import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfar
 import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.ts"; // the Earth Apatosaurus's standing hazards (cards)
 import { drawMimicCloseFx } from "./close-view-beast-mimic.ts"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
 import { stageDuel } from "./close-view-duel.ts"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
-import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.ts"; // version 4: the GPU scene
+import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.ts"; // version 4: the GPU scene
 import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.ts"; // 2026-11-13: the townsfolk's skinned bodies
 import { lanternReach, lanternNightReach } from "./spell-slots.ts"; // the Lantern lengthens the torch
 import { cloudLight, sampleCloudDance } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
@@ -2271,6 +2272,7 @@ function deckSurfaceZ(map, x, y) { const d = roofDeckAt(map, x, y); return d ? o
 // gravity). Writes the frame's captured Wayfarer card's lift and jumpLift (a fresh object each frame), never the game.
 const DECK_Z = { map: null, z: NaN };
 const HERO_FEET = { z: NaN }; // the last frame's drawn feet height (renderCloseView), for tests
+const FIRE_DECALS = { card: null, vertex: null, room: null, rx: 0, ry: 0 }; // the decal batch's writers, handed to fire-clone-hero.ts each frame
 export const closeViewHeroFeetZ = () => HERO_FEET.z;
 // Orbs that circle the Wayfarer ride at her waist (Tim, 2026-12-11: "the aether or its... floating orbs just lay on the floor or
 // rotate around you on the floor; they should be around waist height"). A captured actor whose sample carries `waist` is placed
@@ -4148,6 +4150,7 @@ const MODEL_STATE = {
   vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
+  fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
   playerRepresentation: 'absent', hero: null, heroAsset: null, heroPose: null, heroFrame: null, heroRequested: false, heroWaitFrom: NaN, heroFadeFrom: NaN,
   heroInput: { seat: 0, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0 },
   // CLOSE_VIEW_WATER: the swimmer's clocks and pace (close-view-hero.ts swimPose), the swim's two phases, the waterline the body
@@ -4510,6 +4513,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   state.admitted.clear();
   state.playerRepresentation=capturedPlayer?'billboard':'absent';state.hero = null;state.toolEmissionReady=false;state.toolRelease=null;state.spellEmissionReady=false;state.spellRelease=null;state.muzzleReady=false;
   state.cleaverTrail.visible = false;
+  beginFireClones(state.fire, now, reduce, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low');
   if (importedPlayer && !state.heroRequested && typeof globalThis.Image === 'function') {
     state.heroRequested = true;
     loadCloseViewHero().catch(() => null); // Existing model remains until data and GPU texture are ready.
@@ -4962,7 +4966,11 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     if (state.bowNock?.draw > .5) { offset = writeGreatbowNock(state.vertices, offset, end, state.bowNock.a, state.bowNock.b, state.bowNock.draw); state.bowNock.draw = 0; } }
   if(g.moonbeam){const tier=Q.glScale===1?'full':Q.relief?'balanced':'low',trail=state.moonTrail?.n>1,n=moonbeamEffectPlan(g,reduce,tier,trail?MOONBEAM_TRAIL_TRIANGLES:0),end=Math.min(state.vertices.length,offset+moonbeamEffectBudget(tier)*3*MODEL_FLOATS);for(let i=0;i<n;i++){const S=MOONBEAM_EFFECT_SLOTS[i];S.y+=MOONBEAM_CLOSE_VIEW_DY;S.z+=surfaceZ(g.map,S.x,S.y);offset=writeMoonbeamEffectSlot(state.vertices,offset,end,S);}if(trail)offset=writeMoonbeamTrail(state.vertices,offset,end,state.moonTrail,state.moonTrailNow,reduce);}
   const admitAux = (it, d) => {
-    const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a||!modelSupported(a.kind))return;
+    const spec=d.nativeAux,a=spec.sample(now,reduce); if(!a)return;
+    if(spec.fireHero===true&&Number.isFinite(a.x)&&Number.isFinite(a.y)){ // Fire Lord's flame clones: the Wayfarer's own hero model as translucent flame (fire-clone-hero.ts); else the native model below
+      const src=getCloseViewHeroAsset(),asset=src&&closeViewHeroBodyAsset(src,wayfarerBody(g.save));
+      if(asset&&closeViewFireCloneGLReady()&&prepareCloseViewHeroGL(asset)){a.heroAlpha=Math.max(0,Math.min(1,(Number(a.heroAlpha)||0)*boardB[it]));if(admitFireClone(state.fire,asset,spec,a,surfaceZ(g.map,a.x,a.y),now,g.save)){spec.heroDrawn=true;state.admitted.add(it);closeViewGLStats.fireClones=state.fire.n;return;}}}
+    if(!modelSupported(a.kind))return;
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;
     if(!Number.isFinite(x)||!Number.isFinite(y))return;
     let track=state.tracks.get(source); if(!track)track={x,y,yaw:Number.isFinite(a.yaw)?a.yaw:CAM.yaw,phase:0,at:now};
@@ -4978,7 +4986,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const a0=offset;if(!append(actor))return;markSil(a0,offset);Object.assign(track,{x,y,at:now,actor});state.tracks.set(source,track);state.admitted.add(it);
     closeViewGLStats.auxModels=(closeViewGLStats.auxModels||0)+1;closeViewGLStats.auxKinds[a.kind]=(closeViewGLStats.auxKinds[a.kind]||0)+1;
   };
-  closeViewGLStats.auxModels=0;closeViewGLStats.auxKinds=Object.create(null);
+  closeViewGLStats.auxModels=0;closeViewGLStats.auxKinds=Object.create(null);closeViewGLStats.fireClones=0;
   admitFolk(g, draws, n, Q, now, reduce); // the townsfolk first: a reciter's body is theirs, not its older native model
   const locked = g.lockedTarget?.();
   // Admission is an effect/action coverage contract, not a growing kind whitelist.
@@ -5441,6 +5449,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     }
     break;
   }
+  if (MODEL_STATE.fire.n) { const D = FIRE_DECALS; D.card = card; D.vertex = DV; D.room = room; D.rx = RX; D.ry = RY; fireCloneDecals(MODEL_STATE.fire, D); } // Fire Lord's flame clones: halo, tongues, wings, embers, the slam's flash (fire-clone-hero.ts)
   for (let oi = 0; oi < n; oi++) { const it = order[oi]; const foe = boardFoe[it]; if (itemKind[it] !== 1 || (!boardPW[it] && !MODEL_STATE.admitted.has(it)) || !foe || !foeCueing(foe)) continue;
     const sc = boardScale[it], X = boardWX[it], Y = boardWY[it], b = Math.max(0, Math.min(1, boardB[it])) * (MODEL_STATE.admitted.has(it) ? closeViewCreatureIntrinsicAlpha(foe) : 1), pulse = reduce ? .5 : .5 + .5 * Math.sin(now / Cu.pulseMs * 6.2832), a = (Cu.glow + (Cu.glowPeak - Cu.glow) * pulse) * b, hs = A.halfWidth * sc * 1.1, zc = A.height * .45 * sc;
     room(6); DV(X - RX * hs, Y - RY * hs, zc - hs, -1, -1, 2, a, 0, 1); DV(X + RX * hs, Y + RY * hs, zc - hs, 1, -1, 2, a, 0, 1); DV(X + RX * hs, Y + RY * hs, zc + hs, 1, 1, 2, a, 0, 1);
@@ -5579,7 +5588,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   }
   closeViewGLStats.projectedShots = shots?.entries?.length || 0;
   GLB.nDecal = dv;
-  if (!drawSceneGL(GROUND.canvas, UNI, models, MODEL_STATE.hero, MODEL_STATE.beasts)) return false;
+  if (!drawSceneGL(GROUND.canvas, UNI, models, MODEL_STATE.hero, MODEL_STATE.beasts, MODEL_STATE.fire)) return false;
   ctx.save(); try { ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.drawImage(closeViewGLCanvas(), 0, 0, F.devW, F.devH, 0, 0, w, h); } finally { ctx.restore(); }
   return true;
   } catch { return false; }

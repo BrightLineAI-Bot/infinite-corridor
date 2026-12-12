@@ -4,6 +4,7 @@ import { buildVisualRevision } from "./building.ts";
 import { TURNING } from "./treasure-annex-state.ts"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
 import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.ts';
+import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.ts'; // Fire Lord's flame clones on the hero model (2026-12-12)
 import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.ts'; // release 891: world beasts' skinned bodies
 // Close View's GPU scene (version 4, release 793; version 5, release 794).
 //
@@ -1026,6 +1027,12 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
       vec2 q = p - c0; q = vec2(cos(an) * q.x - sin(an) * q.y, sin(an) * q.x + cos(an) * q.y); float bone = 1.0 - smoothstep(0.05, 0.08, length(vec2(max(abs(q.x) - 0.22, 0.0), q.y))); float knob = 1.0 - smoothstep(0.06, 0.09, length(vec2(abs(q.x) - 0.22, abs(q.y) - 0.04))); m = max(m, max(bone, knob)); }
     float skull = 1.0 - smoothstep(0.16, 0.2, length(p - vec2(0.25, -0.2))); m = max(m, skull); float eye = (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.2, -0.24)))) + (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.31, -0.24))));
     vec3 c = vec3(0.55, 0.51, 0.42) * lit * (1.0 - 0.8 * clamp(eye, 0.0, 1.0) * skull); a = m * v_meta.y * keep; outColor = vec4(c * a, a); return; }
+  if (k > 12.5) { // a flame wing (Fire Lord's clones, fire-clone-hero.ts): v_meta.z its side (+1 right, -1 left), v_meta.w 1 flickering (0 held still)
+    float sd = v_meta.z < 0.0 ? -1.0 : 1.0; vec2 p = vec2(v_loc.x * sd, v_loc.y); float u = clamp((p.x + 1.0) * 0.5, 0.0, 1.0), t = u_time * 0.001 * v_meta.w;
+    float top = -0.3 + 1.25 * pow(u, 0.6), th = mix(1.15, 0.14, u) * (0.82 + 0.18 * abs(sin(u * 9.42 - t * 5.0))), bot = top - th; // the leading edge sweeping up and out; the trailing edge in flame feathers
+    float inside = smoothstep(bot - 0.03, bot + 0.16, p.y) * (1.0 - smoothstep(top - 0.12, top + 0.02, p.y)) * smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(0.86, 1.0, u));
+    float lead = 1.0 - smoothstep(0.0, 0.22, top - p.y), heat = clamp(lead * 0.75 + (1.0 - u) * 0.55 + 0.15 * sin(p.y * 7.0 + t * 9.0), 0.0, 1.0);
+    vec3 c = mix(vec3(0.95, 0.2, 0.02), vec3(1.0, 0.74, 0.32), heat); a = inside * v_meta.y * keep * (0.3 + 0.7 * max(lead, 1.0 - u)); outColor = vec4(c * a * (0.55 + 0.7 * heat), 0.0); return; }
   if (k > 11.5) { // foam at a waterline (CLOSE_VIEW_WATER): a ring broken into flecks; v_meta.z: its width, plus a whole-number seed
     float wd = fract(v_meta.z), sd = floor(v_meta.z), f = max(fwidth(r), 1e-3), ang = atan(v_loc.y, v_loc.x);
     float band = 1.0 - smoothstep(wd - f, wd + f, abs(r - 1.0 + wd)), br = 0.55 + 0.45 * sin(ang * 9.0 + sd * 1.7) * sin(ang * 4.0 - sd * 2.3 + 1.1);
@@ -1067,7 +1074,7 @@ export function closeViewGLDiagnostics(){return {
 };}
 export function noteCloseViewGLFrameAbort(){GPU_DIAGNOSTICS.lastFailure=GPU_DIAGNOSTICS.frameFailure==='none'?'frame-aborted':GPU_DIAGNOSTICS.frameFailure;}
 globalThis.__closeViewGL = closeViewGLStats; // read by the browser harness and the lab's console (diagnostics only)
-const S = { canvas: null, gl: null, hero: null, beast: null, env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, deck: null, under: null, vbo: { env: null, wall: null, board: null, decal: null, model: null, prop: null }, vao: { env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, under: null },
+const S = { canvas: null, gl: null, hero: null, fire: null, beast: null, env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, deck: null, under: null, vbo: { env: null, wall: null, board: null, decal: null, model: null, prop: null }, vao: { env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, under: null },
   tex: { ground: null, mask: null, grit: null, terrain: null }, outdoorKey: null, outdoorVerts: 0, groundW: 0, groundH: 0, groundHi: 0, groundRect: true, glFrames: 0, gritReady: false, aniso: null, maskMap: null, maskAt: 0, maskW: 0, maskH: 0, maskData: null, lavaTiles: 0, staticKey: null, staticVerts: 0 };
 // The dynamic vertex arrays, grown by doubling (never per frame once warm).
 export const WALL_FLOATS = 20, BOARD_FLOATS = 9, DECAL_FLOATS = 9;
@@ -1102,6 +1109,7 @@ export function closeViewGLReady(makeCanvas) {
     S.model = compile(gl, MODEL_VS, MODEL_FS);
     // The optional hero program may fail without taking the ordinary renderer down.
     try { S.hero = createHeroGL(gl, compile, VS_COMMON, FS_COMMON); } catch { S.hero = null; GPU_DIAGNOSTICS.lastHeroFailure='program-unavailable'; }
+    try { S.fire = S.hero ? createFireCloneGL(gl, compile, VS_COMMON, FS_COMMON) : null; } catch { S.fire = null; } // optional: without it the flame clones keep their native model
     try { S.beast = createBeastGL(gl, compile, VS_COMMON, FS_COMMON, CLOSE_VIEW_ACTOR_LOOK); } catch { S.beast = null; } // optional too: beasts keep their billboards without it
     for (const k of ["env", "wall", "board", "decal", "model"]) S.vbo[k] = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, S.vbo.env); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -1148,9 +1156,10 @@ export const closeViewOutdoorAvailable = () => !!(S.gl && S.prop && S.tex.terrai
 // Call before admitting the imported body; absent decoded images/context keeps the existing presentation.
 // Release 887: a beast's mesh, uploaded once per context; false keeps that beast on its billboard.
 export const prepareCloseViewBeastMesh = (mesh) => !!S.gl && !!S.beast && prepareBeastMesh(S.gl, S.beast, mesh);
+export const closeViewFireCloneGLReady = () => !!S.gl && !!S.fire && !S.fire.failed; // Fire Lord's flame clones can be drawn on the hero model (fire-clone-hero.ts)
 export const prepareCloseViewHeroGL = (asset) => {const ready=!!S.gl&&prepareHeroGL(S.gl,S.hero,asset);if(S.hero?.failed)GPU_DIAGNOSTICS.lastHeroFailure='upload-failed';return ready;};
 // For tests and the lab: forget the context (the next frame asks again).
-export function resetCloseViewGL() { GPU_DIAGNOSTICS.contextLost=false;if(S.gl) { disposeHeroGL(S.gl,S.hero,true); disposeBeastGL(S.gl,S.beast,true); } S.hero = null; S.beast = null; S.gl = null; S.canvas = null; S.gritReady = false; S.groundW = S.groundH = 0; S.groundHi = 0; S.glFrames = 0; S.maskMap = null; S.maskW = S.maskH = 0; S.maskAt = 0; S.staticKey = null; S.staticVerts = 0; S.aniso = null; for(const k of ["ground","mask","grit","terrain"])S.tex[k]=null; S.prop = null; S.vbo.prop = S.vao.prop = null; S.propCut = null; S.vao.propCut = null; S.propOcc = S.terrOcc = null; S.vao.propOcc = S.vao.terrOcc = null; S.deck = null; S.vbo.deck = S.vao.deck = null; S.outdoorKey = null; S.outdoorVerts = 0; S.terr = null; S.vbo.terr = S.vao.terr = null; S.terrKey = null; S.terrVerts = 0; closeViewGLStats.failed = false; closeViewGLStats.ready = false; closeViewGLStats.reason = ""; closeViewGLStats.projectedShots = 0; }
+export function resetCloseViewGL() { GPU_DIAGNOSTICS.contextLost=false;if(S.gl) { disposeHeroGL(S.gl,S.hero,true); disposeFireCloneGL(S.gl,S.fire,true); disposeBeastGL(S.gl,S.beast,true); } S.hero = null; S.fire = null; S.beast = null; S.gl = null; S.canvas = null; S.gritReady = false; S.groundW = S.groundH = 0; S.groundHi = 0; S.glFrames = 0; S.maskMap = null; S.maskW = S.maskH = 0; S.maskAt = 0; S.staticKey = null; S.staticVerts = 0; S.aniso = null; for(const k of ["ground","mask","grit","terrain"])S.tex[k]=null; S.prop = null; S.vbo.prop = S.vao.prop = null; S.propCut = null; S.vao.propCut = null; S.propOcc = S.terrOcc = null; S.vao.propOcc = S.vao.terrOcc = null; S.deck = null; S.vbo.deck = S.vao.deck = null; S.outdoorKey = null; S.outdoorVerts = 0; S.terr = null; S.vbo.terr = S.vao.terr = null; S.terrKey = null; S.terrVerts = 0; closeViewGLStats.failed = false; closeViewGLStats.ready = false; closeViewGLStats.reason = ""; closeViewGLStats.projectedShots = 0; }
 
 // ---------------------------------------------------------------------------------------------- the mask: one texel a tile
 // r: bits for ceiling, unseen and skylight; g: 0 floor, 1 hole, 2 lava, 3 chasm, 4 bridge, 5 hall shaft.
@@ -1259,7 +1268,7 @@ export const GLF = { devW: 1, devH: 1, w: 1, h: 1, cx: 0, cy: 0, fx: 1, fy: 0, r
   // towering structures (close-view-outdoor.ts outdoorTowerAir): the air below and above the eye and its colour; the cloud deck
   // (height, radius, alpha, drift), its noise (cover, softness, scale, edge) and its lit and shaded colours. Zero: none.
   tower: new Float32Array(4), towerR: new Float32Array(4), towerC: new Float32Array(3), deck: new Float32Array(4), deckP: new Float32Array(4), deckC: new Float32Array(3), deckS: new Float32Array(3) };
-export function drawSceneGL(ground, U, models = null, hero = null, beasts = null) {
+export function drawSceneGL(ground, U, models = null, hero = null, beasts = null, fire = null) {
   const gl = S.gl; if (!closeViewGLFrameReady()) return false; const F = GLF; let calls = 0;
   try {
   const c = S.canvas; if (c.width !== F.devW || c.height !== F.devH) { c.width = F.devW; c.height = F.devH; }
@@ -1369,6 +1378,8 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
     gl.depthMask(false); gl.enable(gl.BLEND);
   }
   if (GLB.nBoard > 0) { useBoards(); gl.uniform1f(S.board.U.u_pass, 0); gl.drawArrays(gl.TRIANGLES, 0, GLB.nBoard); calls++; }
+  // 4a. Fire Lord's flame clones (fire-clone-hero.ts): translucent over all drawn so far, each a depth pass then its blended flame
+  if (fire?.n && S.fire && S.hero) { const c = drawFireClonesGL(gl, S.fire, S.hero, fire, cam, light); calls += c; closeViewGLStats.fireCloneDraws = c; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); } else closeViewGLStats.fireCloneDraws = 0;
   // 4b. a towering top's cloud deck (OUTDOOR.towering.clouds): one quad under the eye, blended over all below it, depth-tested
   // so the roof and all on it stay in front; drawn only while it shows
   if (F.deck[2] > 0 && S.deck && F.deck[0] < F.hc) { const P = S.deck; gl.useProgram(P.p); cam(P); light(P); gl.uniform4fv(P.U.u_deck, F.deck); gl.uniform4fv(P.U.u_deckP, F.deckP); gl.uniform3fv(P.U.u_deckC, F.deckC); gl.uniform3fv(P.U.u_deckS, F.deckS);

@@ -2,16 +2,23 @@
 // Focus); (2) the seal is an arcane sigil (concentric rings turning against each other, rune rooms, no hexagram), cheap, still
 // under reduced motion, without its secondary runes on the low tier; (3) Fire Lord's (was Pyromancer) fire clones are the
 // Wayfarer's own body as spectral flame in both views, with a real leap (crouch-rise, tuck, slam), drawn at a bounded cost.
+// (4) Tim's verdict on (3): "take the Wayfarer's model exactly, the same one the player is drawn with, then make it translucent and
+// fiery": Close View poses each clone on the real hero mesh (fire-clone-hero.ts) and draws it with smooth (never dithered) alpha;
+// Standard View gradient-maps her own sprite, at the clone's facing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import v8 from 'node:v8';
+import { execFileSync } from 'node:child_process';
 import { freshSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { createCombatant } from '../src/combat.ts';
 import { WEAPON_ARTS, weaponArtsState, tickWeaponArts, sealTickDamage, sealFocusScale, sealRadius, MAGIC_DAMAGE_SOURCES } from '../src/weapon-arts.ts';
 import { drawTransposeSigil, paintSigilLayer, SIGIL_LAYERS, TRANSPOSE_SIGIL } from '../src/transpose-sigil.ts';
 import { PYROMANCER, pyroState, drawPyromancer } from '../src/pyromancer.ts';
-import { flameClonePose, FLAME_CLONE_VIEW } from '../src/flame-clone-view.ts';
+import { flameClonePose, flameCloneFacing, FLAME_CLONE_VIEW } from '../src/flame-clone-view.ts';
+import { FIRE_CLONE_HERO, createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals, FIRE_CLONE_FRAGMENT_BODY, FIRE_CLONE_VERTEX_BODY } from '../src/fire-clone-hero.ts';
+import { decodeCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero, FIRE_CLONE_POSE } from '../src/close-view-hero.ts';
 import { fieldForm } from '../src/lattice-fields.ts';
 import { writeCloseViewModel, MODEL_FLOATS, MODEL_MAX_VERTICES, CLOSE_VIEW_FIRE_CLONE } from '../src/close-view-models.ts';
 
@@ -195,4 +202,146 @@ test('Close View, second pass: the clone is solid (never dithered) and burns whi
     if (face > .9 && out[o + 7] > .75) hot++; if (face < .15 && out[o + 7] < .3) red++;
   }
   assert.ok(hot > 0, 'faces toward the camera burn white-gold'); assert.ok(red > 0, 'faces edge-on cool to deep red');
+});
+
+// ---------------------------------------------------------------- 4. the Wayfarer's own model (Tim, 2026-12-12)
+v8.setFlagsFromString('--allow-natives-syntax');
+const sameMap = new Function('a', 'b', 'return %HaveSameMap(a, b);');
+v8.setFlagsFromString('--no-allow-natives-syntax');
+const heroMeta = JSON.parse(readFileSync(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url), 'utf8')), heroBin = readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
+const male = decodeCloseViewHero(heroMeta, heroBin.buffer.slice(heroBin.byteOffset, heroBin.byteOffset + heroBin.byteLength)), female = closeViewHeroBodyAsset(male, 'female');
+const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+// every clone of a cascade, sampled as close-view.ts samples them
+function cloneSpecs() {
+  const { g } = cloneGame(), specs = [];
+  drawPyromancer(mockCtx(), g, (p) => [p.x * 40, p.y * 40], 40, 1, { captureActor: (spec) => { specs.push(spec); return true; } });
+  return { g, specs };
+}
+const NOOP_DECALS = { card() {}, vertex() {}, room() {}, rx: 1, ry: 0 };
+
+test('Close View: each clone takes the hero mesh path, the very model the player is drawn with, with her Verge Cleaver and kit', () => {
+  assert.equal(FIRE_CLONE_HERO.pool, PYROMANCER.clones.pool, 'one slot a clone');
+  const { g, specs } = cloneSpecs(); assert.equal(specs.length, PYROMANCER.clones.pool);
+  for (const sp of specs) assert.equal(sp.fireHero, true, 'every clone asks for the hero model');
+  // close-view.ts routes them to it with the player's own asset (her body), and the GPU draws them with their own program
+  const cv = src('close-view.ts'), gl = src('close-view-gl.ts');
+  assert.match(cv, /spec\.fireHero===true[\s\S]{0,600}closeViewHeroBodyAsset\(src,wayfarerBody\(g\.save\)\)[\s\S]{0,400}admitFireClone\(state\.fire,asset,spec,a,/, 'the clone is admitted onto the hero mesh (the player\'s asset)');
+  assert.match(cv, /sourceHero && closeViewHeroBodyAsset\(sourceHero, wayfarerBody\(g\.save\)\)/, 'the player is drawn from that same asset');
+  assert.match(gl, /drawFireClonesGL\(gl, S\.fire, S\.hero, fire, cam, light\)/, 'drawn by the scene, sharing the hero\'s buffers');
+  for (const asset of [female, male]) {
+    const pool = createFireClonePool(); beginFireClones(pool, 1000, false, 'full');
+    for (const sp of specs) { const a = sp.sample(); assert.equal(admitFireClone(pool, asset, sp, a, 0, 1000, g.save), true); }
+    assert.equal(pool.n, PYROMANCER.clones.pool, 'all ten on the hero model');
+    for (let k = 0; k < pool.n; k++) {
+      const q = pool.list[k];
+      assert.equal(q.frame.asset, asset); assert.equal(q.frame.ready, true); assert.equal(q.frame.vertexCount, asset.vertexCount);
+      assert.ok(q.frame.indexCount > 0 && q.frame.indexCount <= asset.indexCount);
+      assert.ok(q.blade > 0, 'her Verge Cleaver in hand'); assert.ok(q.extras > q.blade, 'and her kit (hood or coat, straps)');
+      for (let i = 0; i < q.frame.positionsNormals.length; i += 97) assert.ok(Number.isFinite(q.frame.positionsNormals[i]));
+    }
+    // bit for bit what the hero's own pose system draws for that input
+    const q = pool.list[1], st = createHeroPoseState(asset), fr = createHeroFrame(asset);
+    assert.equal(sampleCloseViewHero(asset, st, q.input, fr), true);
+    assert.deepEqual(fr.positionsNormals, q.frame.positionsNormals, 'the hero\'s own mesh, posed by the hero\'s own sampler');
+  }
+});
+
+test('Close View: the leap is posed from the hero\'s own channels (crouch-rise, tuck, the blade raised, the slam)', () => {
+  const pose = (F) => { const st = createHeroPoseState(female), fr = createHeroFrame(female);
+    assert.equal(sampleCloseViewHero(female, st, { nowMs: 1e5, reducedMotion: true, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: FIRE_CLONE_HERO.height, speed: 0, action: null, wayfarerKit: true, heldProfile: 'verge-cleaver', handProfile: 'verge-cleaver', fireClone: F }, fr), true);
+    let lo = Infinity, hi = -Infinity; const P = fr.positionsNormals; for (let i = 0; i < P.length; i += 6) { lo = Math.min(lo, P[i + 2]); hi = Math.max(hi, P[i + 2]); }
+    const hand = [fr.leftSocket, fr.rightSocket].reduce((a, b) => (a[14] > b[14] ? a : b)), low = [fr.leftSocket, fr.rightSocket].reduce((a, b) => (a[12] > b[12] ? a : b)); // the higher hand; the hand furthest forward (+x: yaw 0)
+    return { lo, hi, handZ: hand[14], fwdX: low[12], fwdZ: low[14], clip: st.clip };
+  };
+  const stand = pose({}), crouch = pose({ crouch: 1 }), tuck = pose({ tuck: 1 }), raise = pose({ raise: 1 }), slam = pose({ raise: 1, slam: 1 });
+  assert.equal(raise.clip, 'derived-fire-clone');
+  assert.ok(crouch.hi < stand.hi - FIRE_CLONE_POSE.drop * .3, `the crouch lowers her (${crouch.hi} < ${stand.hi})`); assert.ok(Math.abs(crouch.lo - stand.lo) < .03, 'feet planted');
+  assert.ok(tuck.lo > stand.lo + .15, `the tuck draws her feet up (${tuck.lo})`);
+  assert.ok(raise.handZ > stand.hi - .1, `the blade raised overhead (${raise.handZ} by her height ${stand.hi})`);
+  assert.ok(slam.fwdX > .3 && slam.fwdZ < stand.hi * .6, `the slam brings it down in front of her (${slam.fwdX}, ${slam.fwdZ})`);
+  // flameClonePose drives them through the leap: raised early, the slam at the landing, burnt away at the end
+  const CL = PYROMANCER.clones, c = { on: true, ax: 1, ay: 0, phase: 1, t: CL.leap * .5 }; let p = flameClonePose(c, CL);
+  assert.ok(p.raise > .9 && p.slam === 0 && p.tuck > .9, 'mid-leap: tucked, the blade up');
+  c.t = CL.leap; p = flameClonePose(c, CL); assert.ok(p.slam > .99, 'the landing: the slam');
+  c.phase = 2; c.t = CL.fade; p = flameClonePose(c, CL); assert.ok(p.burn >= 1 && p.alpha === 0, 'burnt away into embers');
+});
+
+test('Close View: pose states keep one hidden class; at most `poses` re-posed a frame, the rest moved with their root', () => {
+  const { g, specs } = cloneSpecs(), pool = createFireClonePool(), CL = PYROMANCER.clones; let now = 1000, poses = 0;
+  for (let f = 0; f < 40; f++) {
+    beginFireClones(pool, now += 16, f & 1 ? false : true, 'low');
+    for (let k = 0; k < specs.length; k++) { const c = specs[k].source; c.phase = (k + (f >> 3)) % 3; c.t = ((f * .016 + k * .05) % 1) * [CL.rise, CL.leap, CL.fade][c.phase]; c.x += .01; assert.equal(admitFireClone(pool, female, specs[k], specs[k].sample(), 0, now, g.save), true); }
+    if (f > 0) poses += pool.poses;
+    if (f > 0) for (let k = 0; k < pool.n; k++) { const q = pool.list[k]; assert.ok(pool.frame - q.posedFrame <= FIRE_CLONE_HERO.stale + 1, 'never long stale'); assert.ok(Math.abs(q.ox - (specs[k].source.x - q.px)) < 1e-9, 'a stale pose moves with its root'); }
+  }
+  assert.ok(poses / 39 <= specs.length / (FIRE_CLONE_HERO.stale + 1) + 1, `about ${(poses / 39).toFixed(1)} of ${specs.length} re-posed a frame (low tier)`);
+  for (const q of pool.slots) { assert.ok(sameMap(q.state, createHeroPoseState(female)), 'posing added nothing to the hero pose state'); assert.ok(sameMap(q.frame, createHeroFrame(female))); }
+  assert.ok(sameMap(pool.slots[0], pool.slots[9]), 'one shape for every slot');
+});
+
+test('Close View: the flame program blends smoothly (no ordered dither), lights her from within and keeps her painted detail', () => {
+  const fs = FIRE_CLONE_FRAGMENT_BODY;
+  assert.ok(!/bayer|gl_FragCoord/.test(fs), 'no stipple: never the hero\'s dithered fade');
+  assert.match(fs, /outColor = vec4\(\(col \* e \+ finish\(glow\)/, 'premultiplied: light added (e), the background hidden only by a');
+  assert.match(fs, /texture\(u_hero/, 'her own painted texture reads through the fire');
+  assert.match(fs, /pow\(facing,/, 'white-gold where she faces the eye'); assert.match(fs, /pow\(rim,/, 'a glowing rim at her outline');
+  assert.match(FIRE_CLONE_VERTEX_BODY, /u_offset/);
+  const gl = src('fire-clone-hero.ts');
+  assert.match(gl, /gl\.colorMask\(!pass, !pass, !pass, !pass\); gl\.depthMask\(pass === 1\)/, 'a depth pass first: she never shows her own inside');
+});
+
+test('Close View: her halo, tongues, wings, embers and the slam\'s flash draw under reduced motion and on the low tier, bounded', () => {
+  const { g, specs } = cloneSpecs();
+  for (const low of [false, true]) for (const still of [false, true]) {
+    const pool = createFireClonePool(); beginFireClones(pool, 5000, still, low ? 'low' : 'full');
+    for (const sp of specs) admitFireClone(pool, female, sp, sp.sample(), 0, 5000, g.save);
+    const kinds = {}; let verts = 0, bad = 0;
+    const D = { rx: 1, ry: 0, room() {}, card(X, Y, z0, z1, hw, kind, a, wd, li, abs) { kinds[kind] = (kinds[kind] || 0) + 1; if (![X, Y, z0, z1, hw, a].every(Number.isFinite) || abs !== true) bad++; },
+      vertex(X, Y, Z, lx, ly, kind, a, wd, li, abs) { verts++; kinds[kind] = (kinds[kind] || 0) + 1 / 6; if (![X, Y, Z, a].every(Number.isFinite) || abs !== true || (still && li !== 0)) bad++; } };
+    const quads = fireCloneDecals(pool, D);
+    assert.equal(bad, 0); assert.ok(quads > 0 && quads <= pool.n * 32, `bounded: ${quads}`); assert.equal(verts % 6, 0);
+    if (low) { assert.ok(!kinds[3] && !kinds[6] || !kinds[3], 'low: no tongues'); assert.ok(!kinds[9] || kinds[9] <= pool.n, 'low: at most the flash'); }
+    else assert.ok(kinds[3] > 0 && kinds[6] > 0, 'tongues and embers');
+    assert.ok(kinds[13] > 0, 'the wings at every tier');
+  }
+});
+
+test('nothing allocated per frame: fixed pools reused, and the hot paths are written without allocation', () => {
+  const { g, specs } = cloneSpecs(), pool = createFireClonePool(); let now = 1000;
+  beginFireClones(pool, now, false, 'full'); for (const sp of specs) admitFireClone(pool, female, sp, sp.sample(), 0, now, g.save);
+  const slots = pool.slots.slice(), frames = slots.map((q) => q.frame), extras = pool.extras, list = pool.list;
+  for (let f = 0; f < 30; f++) { beginFireClones(pool, now += 16, false, 'full'); for (const sp of specs) admitFireClone(pool, female, sp, sp.sample(), 0, now, g.save); fireCloneDecals(pool, NOOP_DECALS); }
+  assert.ok(pool.slots.every((q, i) => q === slots[i] && q.frame === frames[i]), 'the same slots and frames'); assert.equal(pool.extras, extras); assert.equal(pool.list, list);
+  // measured in a fresh process (the other tests here feed these many shapes, which a real frame loop never does): ten clones held
+  // a frame (admitted, moved with their root, their decals written) grow the heap by less than one small object a frame
+  const code = `import v8 from 'node:v8';
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
+    const H = await import(${JSON.stringify(new URL('../src/close-view-hero.ts', import.meta.url).href)}), FC = await import(${JSON.stringify(new URL('../src/fire-clone-hero.ts', import.meta.url).href)}), T = await import(${JSON.stringify(new URL('../src/types.ts', import.meta.url).href)});
+    const meta = JSON.parse(fs.readFileSync(new URL(${JSON.stringify(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url).href)}), 'utf8')), file = fs.readFileSync(new URL(${JSON.stringify(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url).href)}));
+    const asset = H.closeViewHeroBodyAsset(H.decodeCloseViewHero(meta, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)), 'female'), save = T.freshSave(), pool = FC.createFireClonePool(), N = FC.FIRE_CLONE_HERO.pool;
+    const specs = Array.from({ length: N }, (_, i) => ({ source: { i } })), outs = Array.from({ length: N }, (_, i) => ({ x: i + .5, y: 2.5, heroLift: .5 + i * .07, yaw: .3, heroAlpha: .9, crouch: .1, tuck: .6, raise: .8, slam: i * .1, flash: i === 3 ? .5 : 0, burn: i === 5 ? .4 : 0, wings: .7 }));
+    const D = { card() {}, vertex() {}, room() {}, rx: 1, ry: 0 }; let now = 1000;
+    const frame = (hold) => { now += 16; FC.beginFireClones(pool, now, false, 'full'); if (hold) pool.poses = 1e9; for (let k = 0; k < N; k++) { outs[k].x += .001; FC.admitFireClone(pool, asset, specs[k], outs[k], 0, now, save); } FC.fireCloneDecals(pool, D); };
+    for (let i = 0; i < 3000; i++) frame(i % 4 !== 0);
+    let grew = 0, held = 0, base = 0; for (let r = 0; r < 1500; r++) { frame(false); const b = v8.getHeapStatistics().used_heap_size; frame(true); frame(true); frame(true); const d = v8.getHeapStatistics().used_heap_size - b; if (d >= 0) grew += d; held += 3; }
+    for (let r = 0; r < 1500; r++) { const b = v8.getHeapStatistics().used_heap_size; const d = v8.getHeapStatistics().used_heap_size - b; if (d >= 0) base += d; }
+    console.log(JSON.stringify({ perFrame: (grew - base) / held, n: pool.n }));`;
+  const r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop());
+  assert.equal(r.n, FIRE_CLONE_HERO.pool); assert.ok(r.perFrame < 128, `ten clones held a frame: ${r.perFrame} bytes a frame (one object or boxed number a clone would be 160 or more)`);
+  // written without allocation (no new, closures, literals or array helpers) in every per-frame function
+  const body = (text, head) => { const i = text.indexOf(head); assert.ok(i >= 0, head); let d = 0, j = text.indexOf('{', i + head.length - 1); for (let k = j; k < text.length; k++) { if (text[k] === '{') d++; else if (text[k] === '}' && --d === 0) return text.slice(j, k + 1); } return ''; };
+  const fc = src('fire-clone-hero.ts'), fv = src('flame-clone-view.ts');
+  for (const [text, head] of [[fc, 'export function admitFireClone('], [fc, 'export function fireCloneDecals('], [fc, 'function wing('], [fc, 'export function beginFireClones('], [fc, 'function nodePoint('], [fc, 'export function drawFireClonesGL('],
+    [fv, 'export function flameClonePose('], [fv, 'function parts('], [fv, 'function embers('], [fv, 'export function drawFlameClone(']]) {
+    const b = body(text, head); assert.ok(!/\bnew\s|=>|\[\s*\]|\.map\(|\.filter\(|\.slice\(|for \(const /.test(b), `${head} allocates nothing`); }
+});
+
+test('Standard View: her own sprite at the clone\'s facing, gradient-mapped to flame, translucent, with halo, tongues, wings and embers', () => {
+  assert.equal(flameCloneFacing(1, .2), 3); assert.equal(flameCloneFacing(-1, .1), 2); assert.equal(flameCloneFacing(.1, 1), 0); assert.equal(flameCloneFacing(0, -1), 1);
+  const fv = src('flame-clone-view.ts'), rd = src('renderer.ts');
+  assert.match(rd, /FLAME_BODY\.draw = drawWayfarerSprite;/, 'the Wayfarer\'s own sprite');
+  assert.match(fv, /FLAME_BODY\.draw\(g, save, U, x0, y0, false, FACINGS\[fi\]\)/, 'drawn at the clone\'s facing');
+  assert.match(fv, /getImageData[\s\S]{0,1600}putImageData/, 'her own light and dark mapped to heat');
+  const V = FLAME_CLONE_VIEW; assert.ok(V.bodyAlpha < 1 && V.bodyAlpha >= .6, 'translucent, still reads');
+  assert.ok(V.ramp.length >= 4 && V.embers.count > 0 && V.tongues.length <= 8);
 });

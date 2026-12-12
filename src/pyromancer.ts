@@ -61,7 +61,7 @@ export const PYROMANCER = f({
   clones: f({ pool: 10, cap: 10, depth: 3, branching: f([2, 2, 1]), genShare: f([1, .8, .6]), share: .9, range: 7, radius: 1.2, stun: .25,
     stagger: .3, rise: .12, leap: .4, fade: .35, spread: .7, first: .06, cooldown: 5, burst: f({ share: .5, radius: 1.5 }),
     lift: f({ base: .9, perTile: .12, max: 1.8, high: 2.2, near: 1.5 }) }),
-  view: f({ flashes: 10, scorch: "#2a1a12", flame: "#ff6a2a", core: "#ffd27a", ember: "#ff8a3d", clone: "#ff9a4acc", cloneCore: "#ffe0a0", fizzle: "#ffb070", flashLife: .4, floorLift: 1.6, cloneSolid: 1, shock: 1.45, coreShare: .45 }),
+  view: f({ flashes: 10, scorch: "#2a1a12", flame: "#ff6a2a", core: "#ffd27a", ember: "#ff8a3d", clone: "#ff9a4acc", cloneCore: "#ffe0a0", fizzle: "#ffb070", flashLife: .4, floorLift: 1.6, cloneSolid: 1, heroMelt: .25, shock: 1.45, coreShare: .45 }),
 });
 const S = PYROMANCER.swathe, E = PYROMANCER.eruption, C = PYROMANCER.clones, V = PYROMANCER.view;
 // The consumption rule in force (tests may set PYRO_MODE.consume to try the other; PYROMANCER.consume is the shipped default).
@@ -352,17 +352,22 @@ export function clonePose(c) {
   if (c.phase === 1) { const k = Math.min(1, c.t / C.leap); return { amount: at * k, alpha: .85 }; }
   const k = Math.max(0, 1 - c.t / C.fade); return { amount: at + (1 - at) * (1 - k), alpha: .85 * k };
 }
-// One clone (flame-clone-view.ts): Standard View, the Wayfarer's own body in flame; Close View, her lit hammer-stomp model through
-// captureActor (`fire`: lit from within, `crouch`/`tuck`: its legs) with the wings and tongues on its card.
+// One clone (flame-clone-view.ts): Standard View, the Wayfarer's own body in flame; Close View, her own hero model as translucent
+// flame through captureActor (`fireHero`: close-view.ts and fire-clone-hero.ts; the old lit hammer-stomp model when the hero is not
+// there, its wings and tongues on its card).
 function drawClone(ctx, game, c, toScreen, s, still, capture, t, low) {
   const q = flameClonePose(c, C); if (!(q.alpha > 0)) return;
   P.x = c.x; P.y = c.y; const [x, y] = toScreen(P);
   ctx.globalAlpha = .45 * q.alpha; ctx.fillStyle = V.flame; ctx.beginPath(); ctx.ellipse(x, y + s * .3, s * .32 * (1 - Math.min(.6, c.lift / 3)), s * .14, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; // the fire under it
-  const view = (c.view ||= { source: c, x: 0, y: 0, lift: 0, height: 1.9, solid: true /* Close View: never dithered by the torch or fog (close-view.ts nativeAux.solid) */, draw: null, sample: null, decorate: null, out: { kind: "playerHammerStomp", x: 0, y: 0, lift: 0, yaw: 0, shadow: false, fire: true, alpha: 1, pose: "attack", amount: 0, pace: 0, crouch: 0, tuck: 0 } });
+  // `fireHero`: Close View draws it on the Wayfarer's own hero model as translucent flame (fire-clone-hero.ts); without the hero
+  // model, the lit hammer-stomp model (`kind`, `fire`) with the wings and tongues on its card (`decorate`, skipped while `heroDrawn`)
+  const view = (c.view ||= { source: c, x: 0, y: 0, lift: 0, height: 1.9, solid: true /* Close View: never dithered by the torch or fog (close-view.ts nativeAux.solid) */, fireHero: true, heroDrawn: false, draw: null, sample: null, decorate: null,
+    out: { kind: "playerHammerStomp", x: 0, y: 0, lift: 0, yaw: 0, shadow: false, fire: true, alpha: 1, pose: "attack", amount: 0, pace: 0, crouch: 0, tuck: 0, raise: 0, slam: 0, flash: 0, burn: 0, wings: 0, heroLift: 0, heroAlpha: 0 } });
   if (!view.draw) { view.draw = (g2, unit) => { drawFlameClone(g2, c, C, game.save, c.x * unit, c.y * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
-    view.decorate = (g2, unit) => { drawFlameCloneCard(g2, c, C, game.save, c.x * unit, (c.y + .37) * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
-    view.sample = () => { const p = flameClonePose(c, C), o = view.out; o.x = c.x; o.y = c.y + .37; o.lift = c.lift - p.sink; o.yaw = Math.atan2(c.ay, c.ax); o.alpha = p.alpha > 0 ? V.cloneSolid : 0; /* solid: no dithered translucency; she rises out of and melts back into the fire (sink) */ o.amount = p.amount; o.crouch = p.crouch; o.tuck = p.tuck; return o; }; }
-  view.x = c.x; view.y = c.y + .37; view.lift = c.lift;
+    view.decorate = (g2, unit) => { if (!view.heroDrawn) drawFlameCloneCard(g2, c, C, game.save, c.x * unit, (c.y + .37) * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
+    view.sample = () => { const p = flameClonePose(c, C), o = view.out; o.x = c.x; o.y = c.y + .37; o.lift = c.lift - p.sink; o.yaw = Math.atan2(c.ay, c.ax); o.alpha = p.alpha > 0 ? V.cloneSolid : 0; /* solid: no dithered translucency; she rises out of and melts back into the fire (sink) */ o.amount = p.amount; o.crouch = p.crouch; o.tuck = p.tuck;
+      o.raise = p.raise; o.slam = p.slam; o.flash = p.flash; o.burn = p.burn; o.wings = p.wings; o.heroAlpha = Math.min(1, p.alpha / .85); o.heroLift = c.lift - (c.phase === 2 ? V.heroMelt * p.sink : p.sink); return o; }; } // the hero model burns away rather than sinking whole
+  view.x = c.x; view.y = c.y + .37; view.lift = c.lift; view.heroDrawn = false; // close-view.ts sets it again when the hero model takes it this frame
   VIEW_CLOCK.t = t; VIEW_CLOCK.still = still; VIEW_CLOCK.low = low;
   const captured = capture?.captureActor?.(view);
   if (!captured) drawFlameClone(ctx, c, C, game.save, x, y, s, t, still, low);
