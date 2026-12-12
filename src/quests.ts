@@ -319,6 +319,9 @@ export function carrierOf(save, abilityId) {
 //   counts { [step key]: how many } (Phase 8: a step with `need`); window { step, at, n } (a step with `within`: since the first)
 //   tokens [{ id, step, area, x, y }]: things a kill left to collect (Act), laid again whenever their area loads
 //   giverAt { rx, ry }: where the giver stands (game.ts: the quarry keeper moves with the Wayfarer's home)
+//   by "deed": opened by its hidden deed (hidden-deeds-run.ts openByDeed); from { rx, ry }: the section the deed opened it in, its
+//          places measured from there in place of the quest's own `from` (deed leads); carried { [step key]: play seconds }: steps
+//          at the giver the Relic Hunter did in the field (quest-places.ts questCarry); thanked: play seconds the giver said so
 export const questState = (save, id) => save?.quests?.open?.[id] || null;
 export const questOpen = (save, id) => questState(save, id)?.state === "open";
 // The step waiting now (the first not done), or null when every step is done.
@@ -330,7 +333,7 @@ export function questStep(save, id) {
 // A step is done when marked; a step that `needs` another holds only while that one still holds (the meal: while it lasts).
 export function stepDone(save, id, key) {
   const q = questState(save, id); if (!q) return false;
-  if (key === "meal") return mealFrom(save, id);
+  if (key === "meal") return mealFrom(save, id) || Object.prototype.hasOwnProperty.call(q.carried || {}, "meal"); // deed leads: a deed-opened quest's meal is carried in the field (quest-places.ts questCarry)
   return Number.isFinite(Number(q.steps?.[key]));
 }
 // How many of a counted step are done (0 for any other).

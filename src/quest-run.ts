@@ -23,7 +23,7 @@ import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.ts"; // Region Lea
 import { isCanyonId } from "./canyon.ts";
 import { farCivAt } from "./far-realms.ts";
 import { isSkyland } from "./skylands.ts";
-import { settleDeeds } from "./hidden-deeds-run.ts"; // Hidden Deeds: a done deed opens its quest first (its own, lower gate)
+import { settleDeeds, deedCarry } from "./hidden-deeds-run.ts"; // Hidden Deeds: a done deed opens its quest first (its own, lower gate); deed leads: the spider carries a giver's step
 
 // ---------------------------------------------------------------- leads (leads.ts)
 // Progression Phase 4 (docs/progression-design.md 2.5 G2, 2.6): while fewer than LEADS.floor leads stand, one of the people who
@@ -96,6 +96,7 @@ export function freeHatchling(game, o) {
 export function settleQuests(game) {
   const tier = APERTURE_BANDS.indexOf(apertureBand(game.save.perception?.aperture || 0)), out = [];
   settleDeeds(game, tier); // Hidden Deeds (hidden-deeds-run.ts): a felt deed whose gate is met opens its quest before any giver's
+  game.questDone([]); // deed leads: a deed-opened quest waiting at its giver (one opened before deed leads) is carried now
   for (const id of QUEST_RUN_IDS) {
     const Q = QUESTS[id], giverAt = game.questGiverAt(Q);
     if (questOpen(game.save, id) && giverAt) { questState(game.save, id).giverAt = giverAt; continue; } // Phase 8: the quarry keeper moves with home
@@ -115,7 +116,8 @@ export function questGiverAt(game, Q) { if (Q?.giver !== "quarry-keeper") return
 export function questPlaceCleared(game, place, at = {}) { game.questDone(questClear(game.save, place, at)); }
 // Completed quests grant their ability (world-finds.ts grantWorld: Exploration earned; Classic early, or the consolation).
 export function questDone(game, ids) {
-  for (const id of ids || []) { const Q = QUESTS[id], n = Q.ability ? grantWorld(game.save, Q.ability, "b", id) : null;
+  ids = [...(ids || [])]; for (const id of deedCarry(game)) if (!ids.includes(id)) ids.push(id); // deed leads: a giver's step the spider carried
+  for (const id of ids) { const Q = QUESTS[id], n = Q.ability ? grantWorld(game.save, Q.ability, "b", id) : null;
     if (Q.wakes === "relic-hunter" && wakeRelicHunter(game.save)) (game.questNotices ||= []).push({ title: RELIC_HUNTER.name.toUpperCase(), detail: "a clockwork spider rides on your shoulder · Pack → Supplies", kind: "discovery" }); // Region Leads: Sela's errand
     (game.questNotices ||= []).push({ title: QUEST_WORDS.done, detail: Q.title, kind: "quest" }); journalOnce(game.save, `quest:${id}:done`, Q.done, "Quests"); if (n) game.worldNotices([n]); }
 }
