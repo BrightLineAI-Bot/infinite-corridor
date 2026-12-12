@@ -32,6 +32,7 @@ import { drawWeaponArts } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
 import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13)
 import { drawPyromancer } from "./pyromancer.ts"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
+import { drawExtinction } from "./extinction.ts"; // Extinction (2026-12-12): the whip's wraiths, Wraith Mode's aura and its ladder ring
 import { drawMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the black mages, their orbs and rings, the ladder ring and the Mage meter
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
@@ -150,6 +151,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawNunchaku(ctx, game, toScreen, s, t, projectedShots); // the Nunchaku: slashes, crescents, bursts and the Torrent ring (Close View: the slash and crescents stood up as cards over the foes; the rest on the floor)
   drawZipcaster(ctx, game, toScreen, s, t, projectedShots); // the Zipcaster: telegraphs, bursts, falling and homing rockets (Close View: rockets stood up)
   drawCrippleClones(ctx, game, toScreen, s, t, projectedShots); // the Driver's Whip: the Cripple clones (Close View: green-lit wraiths), their lashes and Breach the Multiverse's blasts
+  drawExtinction(ctx, game, toScreen, s, t, projectedShots); // Extinction: Wraith Mode's aura, the ladder ring, the wraiths (Close View: lifted as cards) and their arcs
   if (projectedShots?.captureActor) { const lp = game.player; if (lashPresentation(game, projectedShots.now ?? game.lastUpdateNow ?? 0)) projectedShots.captureActor({ source: lp.meleeStrike, x: lp.x + .5, y: lp.y + .82, height: 1.2, draw: () => {}, sample: (now) => lashPresentation(game, now) }); } // Close View: the lash lifted off the floor while it cracks
   if (game.rite && game.area === "overworld") drawRiteFire(ctx, toScreen, s, t); // the Rite of Ascendancy: fire round the section's edges
   for (const fx of game.effects) if (fx.kind === "riteRubble" && fx.life > 0) { const [x, y] = toScreen(fx), k = 1 - fx.life / fx.maxLife, drop = (fx.h || 2) * (1 - k) * s; ctx.fillStyle = k > .85 ? "rgba(120,100,80,.5)" : "#7a6650"; ctx.fillRect(x - s * .07, y - drop - s * .07, s * .14, s * .12); if (k > .8) { ctx.fillStyle = "rgba(160,140,110,.35)"; ctx.beginPath(); ctx.ellipse(x, y, s * .3 * (k - .6) * 3, s * .1, 0, 0, 7); ctx.fill(); } } // the great tree rising: rubble falling off it

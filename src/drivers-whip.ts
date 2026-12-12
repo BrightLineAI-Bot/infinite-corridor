@@ -704,7 +704,8 @@ const BREACH_VIEW = Object.freeze({ mark: .34, tether: .35, tear: .55, wave: 1.4
 export function drawCrippleClones(ctx, game, toScreen, s, t, capture = null) {
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), low = game.presentation?.effectiveQuality === "low", C = CRIPPLE_CLONE.colors, B = BREACH.colors, V = BREACH_VIEW;
   const H = game.weaponArts?.hold, p = game.player;
-  if (H?.on && game.weaponArts.art === "breach" && p) { // the charge: the foes it will blow, marked
+  const ext = typeof game.extinctionLadder === "function" && !!game.extinctionLadder(); // Extinction (extinction.ts): the whip's charge is its ladder; Breach is its full band
+  if (H?.on && p && (ext ? game.extinction?.band === "full" : game.weaponArts.art === "breach")) { // the charge: the foes it will blow, marked
     const fill = Math.max(.1, Math.min(1, (Number(H.held) || 0) / 1.2)); let n = 0; ctx.save(); ctx.lineCap = "round";
     for (const e of game.enemies || []) { if (n >= BREACH.maxBlasts) break; const k = crippleStacks(e); if (!(k > 0) || !foeOk(game, e) || Math.hypot(e.x - p.x, e.y - p.y) > BREACH.reach + bodyR(e)) continue; n++;
       PT.x = e.x + .5; PT.y = e.y + .45; const [x, y] = toScreen(PT), pulse = still ? 1 : .8 + .2 * Math.sin(t * 9 + n), R = s * V.mark * (.6 + .4 * fill) * pulse;

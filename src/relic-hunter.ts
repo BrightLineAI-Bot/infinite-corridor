@@ -104,6 +104,10 @@ export const RELIC_HUNTER = f({
   text: f({
     joined: "Something ticks in the housing: a small brass spider unfolds, climbs your arm and settles on your shoulder. The Relic Hunter rides with you now; it hops down when it senses a relic.",
     joinedLate: "The little brass spider that crept into your pack with your first relic wakes and climbs onto your shoulder. The Relic Hunter rides with you now; it hops down when it senses a relic.",
+    // Hold Pack to talk (Tim, 2026-12-12): the one-time hint, told only where the spider joins (owned once, never again), on the
+    // joined line and on its banner (relic-hunter-run.ts, quest-run.ts).
+    holdHint: "Hold Pack to talk to the spider.",
+    joinedBanner: "a clockwork spider rides on your shoulder · Pack → Supplies · hold Pack to talk",
     inRange: "RELIC IN RANGE",
     another: "ANOTHER RELIC IN RANGE",
     hunt: "Let's hunt for it",
