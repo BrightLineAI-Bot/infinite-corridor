@@ -15,12 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1254 (this merge, #929); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1256 (this merge, #931); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1256 | Claude | claude/aim-and-orbs / #931 | Close View orbs at the Wayfarer's waist; one press-aim rule for the held weapons | Merged (#931); preview follows. |
+| 1255 | Claude | claude/gourd-cloud-anim / #930 | Weight for the Bender's Gourd and the Cloudfront (Close View and Standard View) | Merged (#930); preview follows. |
 | 1254 | Claude | claude/moon-rapier-feel / #929 | Moon Phase feel: Standard View swings with a crescent, a travelling light step, a steered full dash and live aim | Merged (#929); preview follows. |
 | 1253 | Claude | claude/cinder-gift / #928 | A one-time gift of 60,000 cinder iron for every journey | Merged (#928); preview follows. |
 | 1252 | Claude | claude/moon-charge-cost / #927 | Moon Phase: an overheld or cancelled charge costs one use | Merged (#927); preview follows. |
