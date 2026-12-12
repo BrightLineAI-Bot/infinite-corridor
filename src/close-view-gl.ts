@@ -1054,7 +1054,9 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
   a = v_meta.y * pow(max(0.0, 1.0 - r), 2.4) * keep; outColor = vec4(hue(v_meta.z) * a, 0.0); }`;
 
 // ---------------------------------------------------------------------------------------------- state
-export const closeViewGLStats = { ready: false, failed: false, reason: "", frames: 0, drawCalls: 0, walls: 0, staticVerts: 0, staticBuilds: 0, boards: 0, decals: 0, lights: 0, maskBuilds: 0, uploads: 0, lost: false, models: 0, modelTriangles: 0, props: 0, dying: 0 }; // props: 2026-11-11, CLOSE_VIEW_PROPS models this frame
+// How often a frame asks the GPU for its error flag (drawSceneGL): every frame for the first `warm` of a context, then every `every`.
+export const GL_ERROR_CHECK = Object.freeze({ warm: 8, every: 1 });
+export const closeViewGLStats = { ready: false, failed: false, reason: "", frames: 0, drawCalls: 0, walls: 0, staticVerts: 0, staticBuilds: 0, boards: 0, decals: 0, lights: 0, maskBuilds: 0, uploads: 0, uploadRows: 0, groundRows: 0, errorChecks: 0, lost: false, models: 0, modelTriangles: 0, props: 0, dying: 0 }; // props: 2026-11-11, CLOSE_VIEW_PROPS models this frame
 // Coarse observational history only; never expose driver logs or probe hardware.
 const GPU_DIAGNOSTICS={attempted:false,contextLost:false,lastFailure:'none',frameFailure:'none',lastHeroFailure:'none'};
 export function closeViewGLDiagnostics(){return {
@@ -1066,7 +1068,7 @@ export function closeViewGLDiagnostics(){return {
 export function noteCloseViewGLFrameAbort(){GPU_DIAGNOSTICS.lastFailure=GPU_DIAGNOSTICS.frameFailure==='none'?'frame-aborted':GPU_DIAGNOSTICS.frameFailure;}
 globalThis.__closeViewGL = closeViewGLStats; // read by the browser harness and the lab's console (diagnostics only)
 const S = { canvas: null, gl: null, hero: null, beast: null, env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, deck: null, under: null, vbo: { env: null, wall: null, board: null, decal: null, model: null, prop: null }, vao: { env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, under: null },
-  tex: { ground: null, mask: null, grit: null, terrain: null }, outdoorKey: null, outdoorVerts: 0, groundW: 0, groundH: 0, gritReady: false, aniso: null, maskMap: null, maskAt: 0, maskW: 0, maskH: 0, maskData: null, lavaTiles: 0, staticKey: null, staticVerts: 0 };
+  tex: { ground: null, mask: null, grit: null, terrain: null }, outdoorKey: null, outdoorVerts: 0, groundW: 0, groundH: 0, groundHi: 0, groundRect: true, glFrames: 0, gritReady: false, aniso: null, maskMap: null, maskAt: 0, maskW: 0, maskH: 0, maskData: null, lavaTiles: 0, staticKey: null, staticVerts: 0 };
 // The dynamic vertex arrays, grown by doubling (never per frame once warm).
 export const WALL_FLOATS = 20, BOARD_FLOATS = 9, DECAL_FLOATS = 9;
 export const GLB = { board: new Float32Array(BOARD_FLOATS * 6 * 64), decal: new Float32Array(DECAL_FLOATS * 6 * 160), nBoard: 0, nDecal: 0, nGlowStart: 0, nHint: 0, nSilCard: 0 }; // nHint: far creatures' silhouettes among the boards (the hint pass)
@@ -1124,7 +1126,7 @@ export function closeViewGLReady(makeCanvas) {
     try { if (!S.terr) throw new Error("no relief"); S.deck = compile(gl, DECK_VS, DECK_FS); S.vbo.deck = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, S.vbo.deck); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW); S.vao.deck = layout(gl, S.deck, S.vbo.deck, 2, [["a_pos", 2]]); closeViewGLStats.deck = ""; } catch (err) { S.deck = null; S.vbo.deck = S.vao.deck = null; closeViewGLStats.deck = String(err?.message || err).slice(0, 200); }
     S.outdoorKey = null; S.outdoorVerts = 0; S.terrKey = null; S.terrVerts = 0;
     S.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-    S.canvas = c; S.gl = gl; S.staticKey = null; closeViewGLStats.ready = true;GPU_DIAGNOSTICS.contextLost=false; return true;
+    S.canvas = c; S.gl = gl; S.staticKey = null; S.groundW = S.groundH = S.groundHi = 0; S.glFrames = 0; closeViewGLStats.ready = true;GPU_DIAGNOSTICS.contextLost=false; return true;
   } catch (err) { const message=String(err?.message||err);GPU_DIAGNOSTICS.lastFailure=message==='no WebGL2'?'no-webgl2':message==='no WebGL2 context'?'no-context':'initialization-failed';closeViewGLStats.failed = true; closeViewGLStats.reason = message.slice(0, 400); S.gl = null; return false; }
 }
 // Critical resources for a frame that will suppress ordinary floor bodies. Optional uniforms may be
@@ -1148,7 +1150,7 @@ export const closeViewOutdoorAvailable = () => !!(S.gl && S.prop && S.tex.terrai
 export const prepareCloseViewBeastMesh = (mesh) => !!S.gl && !!S.beast && prepareBeastMesh(S.gl, S.beast, mesh);
 export const prepareCloseViewHeroGL = (asset) => {const ready=!!S.gl&&prepareHeroGL(S.gl,S.hero,asset);if(S.hero?.failed)GPU_DIAGNOSTICS.lastHeroFailure='upload-failed';return ready;};
 // For tests and the lab: forget the context (the next frame asks again).
-export function resetCloseViewGL() { GPU_DIAGNOSTICS.contextLost=false;if(S.gl) { disposeHeroGL(S.gl,S.hero,true); disposeBeastGL(S.gl,S.beast,true); } S.hero = null; S.beast = null; S.gl = null; S.canvas = null; S.gritReady = false; S.groundW = S.groundH = 0; S.maskMap = null; S.maskW = S.maskH = 0; S.maskAt = 0; S.staticKey = null; S.staticVerts = 0; S.aniso = null; for(const k of ["ground","mask","grit","terrain"])S.tex[k]=null; S.prop = null; S.vbo.prop = S.vao.prop = null; S.propCut = null; S.vao.propCut = null; S.propOcc = S.terrOcc = null; S.vao.propOcc = S.vao.terrOcc = null; S.deck = null; S.vbo.deck = S.vao.deck = null; S.outdoorKey = null; S.outdoorVerts = 0; S.terr = null; S.vbo.terr = S.vao.terr = null; S.terrKey = null; S.terrVerts = 0; closeViewGLStats.failed = false; closeViewGLStats.ready = false; closeViewGLStats.reason = ""; closeViewGLStats.projectedShots = 0; }
+export function resetCloseViewGL() { GPU_DIAGNOSTICS.contextLost=false;if(S.gl) { disposeHeroGL(S.gl,S.hero,true); disposeBeastGL(S.gl,S.beast,true); } S.hero = null; S.beast = null; S.gl = null; S.canvas = null; S.gritReady = false; S.groundW = S.groundH = 0; S.groundHi = 0; S.glFrames = 0; S.maskMap = null; S.maskW = S.maskH = 0; S.maskAt = 0; S.staticKey = null; S.staticVerts = 0; S.aniso = null; for(const k of ["ground","mask","grit","terrain"])S.tex[k]=null; S.prop = null; S.vbo.prop = S.vao.prop = null; S.propCut = null; S.vao.propCut = null; S.propOcc = S.terrOcc = null; S.vao.propOcc = S.vao.terrOcc = null; S.deck = null; S.vbo.deck = S.vao.deck = null; S.outdoorKey = null; S.outdoorVerts = 0; S.terr = null; S.vbo.terr = S.vao.terr = null; S.terrKey = null; S.terrVerts = 0; closeViewGLStats.failed = false; closeViewGLStats.ready = false; closeViewGLStats.reason = ""; closeViewGLStats.projectedShots = 0; }
 
 // ---------------------------------------------------------------------------------------------- the mask: one texel a tile
 // r: bits for ceiling, unseen and skylight; g: 0 floor, 1 hole, 2 lava, 3 chasm, 4 bridge, 5 hall shaft.
@@ -1232,7 +1234,7 @@ export function glRelief(scene) {
 export const GLF = { devW: 1, devH: 1, w: 1, h: 1, cx: 0, cy: 0, fx: 1, fy: 0, rx: 0, ry: 1, hc: 1.6, cosP: 1, sinP: 0, F: 300, ppx: 0, ppy: 0, px: 0, py: 0, fogNear: 3, fogFar: 12, reach: 14,
   fog: new Float32Array(3), haze: new Float32Array(3), fogP: new Float32Array(4), amb: new Float32Array(3), torch: new Float32Array(3), torchP: new Float32Array(4), grade: new Float32Array(4), finish: new Float32Array(4),
   lp: new Float32Array(32), lc: new Float32Array(32), nl: 0, sil: new Float32Array(3), silFoe: new Float32Array(3),
-  time: 0, gmapK: 44, gmapX: 0, gmapY: 0, atlasY: 0, mip: true, aniso: 4, ceiling: 1, ceilH: 2.4, ceilDetail: 1,
+  time: 0, gmapK: 44, gmapX: 0, gmapY: 0, atlasY: 0, groundRows: 0, mip: true, aniso: 4, ceiling: 1, ceilH: 2.4, ceilDetail: 1,
   // outdoors (close-view-outdoor.ts); sunC stays black and outdoor 0 indoors
   sea: new Float32Array(4), // the open sea's swell and reach (close-view-outdoor.ts OUTDOOR.sea; zero: none)
   water: new Float32Array(4), // the waterline the figures near the Wayfarer are cut at (x, y, height, reach squared; 0: none): close-view-player-presentation.ts CLOSE_VIEW_WATER
@@ -1264,10 +1266,20 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   gl.viewport(0, 0, F.devW, F.devH);
   // what lies on the floor (and the billboards' atlas below it): copied up once a frame
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex.ground); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  // Frame cost (2026-12-11): only the rows that can differ from the texture go up. F.groundRows (close-view.ts glScene) is the
+  // ground plus the atlas rows this frame's cards use; packBillboards clears the whole atlas first, so every row past it is
+  // transparent in the canvas, and the texture's rows past the last frame's extent (S.groundHi) are transparent too. Uploading
+  // [0, max(this frame's rows, last frame's)) therefore leaves the texture identical to a whole-canvas upload. 0: the whole canvas.
+  const want = F.groundRows > 0 ? Math.min(ground.height, Math.ceil(F.groundRows)) : ground.height; F.groundRows = 0;
   if (S.groundW !== ground.width || S.groundH !== ground.height) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ground); S.groundW = ground.width; S.groundH = ground.height;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, F.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (S.aniso) gl.texParameterf(gl.TEXTURE_2D, S.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(F.aniso, gl.getParameter(S.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1)); }
-  else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ground);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, F.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (S.aniso) gl.texParameterf(gl.TEXTURE_2D, S.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(F.aniso, gl.getParameter(S.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1));
+    closeViewGLStats.uploadRows = ground.height; }
+  else { const rows = Math.max(want, Math.min(ground.height, S.groundHi));
+    if (rows >= ground.height || S.groundRect === false) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ground);
+    else { try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ground.width, rows, gl.RGBA, gl.UNSIGNED_BYTE, ground); } catch { S.groundRect = false; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ground); } } // a browser without WebGL2's sub-rectangle upload: the whole canvas, as before
+    closeViewGLStats.uploadRows = S.groundRect === false ? ground.height : rows; }
+  S.groundHi = want; closeViewGLStats.groundRows = want;
   if (F.mip) gl.generateMipmap(gl.TEXTURE_2D); closeViewGLStats.uploads++;
   const cam = (P) => { gl.uniform2f(P.U.u_cam, F.cx, F.cy); gl.uniform2f(P.U.u_fwd, F.fx, F.fy); gl.uniform2f(P.U.u_right, F.rx, F.ry); gl.uniform1f(P.U.u_hc, F.hc); gl.uniform1f(P.U.u_cosP, F.cosP); gl.uniform1f(P.U.u_sinP, F.sinP); gl.uniform1f(P.U.u_F, F.F); gl.uniform2f(P.U.u_pp, F.ppx, F.ppy); gl.uniform2f(P.U.u_size, F.w, F.h); };
   const light = (P) => { const u = P.U; gl.uniform2f(u.u_player, F.px, F.py); gl.uniform3f(u.u_eye, F.cx, F.cy, F.hc); gl.uniform1f(u.u_time, F.time); gl.uniform2f(u.u_dev, F.devW, F.devH);
@@ -1368,7 +1380,11 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   // 5. flames, halos, motes and wind-up glows, added in light
   if (GLB.nDecal > GLB.nGlowStart) { gl.useProgram(S.decal.p); decalU(); gl.bindVertexArray(S.vao.decal); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, GLB.nGlowStart, GLB.nDecal - GLB.nGlowStart); calls++; }
   gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
-  const error=typeof gl.getError === "function"?gl.getError():undefined;
+  // getError is asked on the first GL_ERROR_CHECK.warm frames of a context and then every GL_ERROR_CHECK.every frames. `every`
+  // stays 1: the fallback contract (tests/close-view-town-stability.test.ts) fails over on the very frame that errs, so the
+  // check is not sampled. isContextLost (no round trip) is asked every frame.
+  const check = S.glFrames++ < GL_ERROR_CHECK.warm || S.glFrames % GL_ERROR_CHECK.every === 0;
+  const error=check&&typeof gl.getError === "function"?(closeViewGLStats.errorChecks++,gl.getError()):undefined;
   const lost=gl.isContextLost?.();if (lost || (Number.isFinite(error) && error !== gl.NO_ERROR)) {GPU_DIAGNOSTICS.frameFailure=lost?'context-lost':'frame-error';return false;}
   closeViewGLStats.frames++; closeViewGLStats.drawCalls = calls; closeViewGLStats.walls = S.staticVerts / 6; closeViewGLStats.boards = GLB.nBoard / 6; closeViewGLStats.decals = GLB.nDecal / 6; closeViewGLStats.lights = F.nl;
   return true;

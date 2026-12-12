@@ -88,10 +88,13 @@ function sight(g, x, y, tx, ty) {
   for (let i = 1; i <= n; i++) if (!open(g, x + (tx - x) * i / n, y + (ty - y) * i / n)) return false;
   return true;
 }
-function ledger(a, id, phase, maximum = 1) {
-  const key = `${phase}:${String(id)}`; let r = a.credit.find(q => q.key === key);
+// The credit record ledger() found or made (null: the ledger was full), read by hit() straight after (frame cost, 2026-12-11).
+let LEDGER_ROW = null;
+const creditRow = (a, key) => { for (const q of a.credit) if (q.key === key) return q; return undefined; };
+function ledger(a, key, maximum = 1) {
+  let r = creditRow(a, key); LEDGER_ROW = null;
   if (!r) { if (a.credit.length >= M.pools.hits) return 0; r = { key, value: 0 }; a.credit.push(r); }
-  const left = Math.max(0, maximum - r.value); return Math.min(1, left);
+  LEDGER_ROW = r; const left = Math.max(0, maximum - r.value); return Math.min(1, left);
 }
 // Shots and queued contacts carry clones of their action, so no one copy's `spent` flag speaks for the rest. The runtime
 // ledger `k.paid` holds, per empowered action id, whether it has paid and whether a use was actually there to take
@@ -123,19 +126,20 @@ function charged(g, a) {
   const r = moonbeamState(g).paid?.find(r => r.id === a.id);
   return r ? r.charged > 0 : a.spent === true && a.useBefore > 0;
 }
-function noteCredit(a, id, phase, n) { const r = a.credit.find(q => q.key === `${phase}:${String(id)}`); if (r) r.value += n; }
+function noteCredit(a, key, n) { const r = creditRow(a, key); if (r) r.value += n; }
 // Ordinary phases strike once. An auger may damage again on its separate per-foe rehit clock;
 // only resource credit is capped at one (Rephrase: one and a half). Secondary sources never proc.
 function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage = false) {
   if (!eligible(g, e)) return 0;
-  const amount = ledger(a, e.id, phase, max); if (!(amount > 0) && !repeatDamage) return 0;
-  const direct = kind === 'direct' || kind === 'tick', prior = a.credit.find(q => q.key === `${phase}:${String(e.id)}`)?.value || 0;
+  const key = `${phase}:${String(e.id)}`; // the contact's credit key, built once a hit (frame cost, 2026-12-11)
+  const amount = ledger(a, key, max), row = LEDGER_ROW; if (!(amount > 0) && !repeatDamage) return 0;
+  const direct = kind === 'direct' || kind === 'tick', prior = row?.value || 0;
   const context = { origin: kind, direct, proc: kind === 'direct' && prior === 0, phase, actionId: a.id, rr: kind === 'direct' ? a.rr : 0,
     echo: kind === 'echo' || kind === 'rephrase', clone: kind === 'clone', x: a.x, y: a.y };
   const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * (repeatDamage ? 1 : amount), now, context)));
   if (!(actual > 0)) return 0;
   if (direct) spend(g, a);
-  noteCredit(a, e.id, phase, amount);
+  noteCredit(a, key, amount);
   if (kind === 'direct' && a.form === 'rapier' && amount > 0) {
     const gain = M.gauge[a.move === 'tap' ? 'tap' : a.move === 'light' ? 'light' : a.move === 'medium' ? 'medium' : 'full'];
     durable(g).gauge = Math.min(M.gauge.max, finite(durable(g).gauge) + gain * amount);
@@ -148,18 +152,18 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   return actual;
 }
 function areaHit(g, a, now, phase, share, radius, x = a.x, y = a.y, kind = a.origin) {
-  for (const e of g.enemies || []) if (eligible(g, e) && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+  for (const e of g.enemies || []) if (e && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && eligible(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
 }
 function lineHit(g, a, now, phase, share, length, width, x = a.x, y = a.y, dx = a.dx, dy = a.dy, kind = a.origin) {
-  for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy, pad = bodyPad(g, e);
-    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
+  for (const e of g.enemies || []) { if (!e) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy, pad = bodyPad(g, e);
+    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && eligible(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
 }
 function sweepHit(g, a, now, phase, share, length, degrees, kind = a.origin) {
   const cosine = Math.cos(degrees * Math.PI / 360);
   for (const e of g.enemies || []) {
-    if (!eligible(g, e)) continue;
+    if (!e) continue;
     const dx = e.x + .5 - a.x, dy = e.y + .45 - a.y, distance = Math.hypot(dx, dy), pad = bodyPad(g, e);
-    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && eligible(g, e) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
   }
 }
 function pull(g, a, dt, radius, speed) {
@@ -434,6 +438,19 @@ function tickAction(g, dt, now, input = null) {
     k.action = null;
   }
 }
+// The foes a shot is inside of (q.inside: their ids, which is what a snapshot keeps), resolved to the first foe in g.enemies with
+// that id, as a find() would, but remembered (frame cost, 2026-12-11): per shot, id -> index, forgotten when the shot's list, the
+// foe array or its length changes, and checked against the foe still standing at that index with that id. Runtime only: a restored
+// shot is a new object and resolves its ids afresh.
+const INSIDE = new WeakMap(), NO_FOES = [];
+function insideFoe(g, q, j) {
+  const list = g.enemies || NO_FOES, id = q.inside[j]; let c = INSIDE.get(q);
+  if (!c) INSIDE.set(q, c = { inside: null, list: null, len: -1, at: new Map() });
+  if (c.inside !== q.inside || c.list !== list || c.len !== list.length) { c.inside = q.inside; c.list = list; c.len = list.length; c.at.clear(); }
+  const i = c.at.get(id); if (i !== undefined) { const e = list[i]; if (e && String(e.id) === id) return e; }
+  for (let k = 0; k < list.length; k++) if (String(list[k].id) === id) { c.at.set(id, k); return list[k]; }
+  return undefined;
+}
 function finishShot(g, q, now, wall) {
   if (wall && q.wallBlast && q.wallBlastShare > 0) { areaHit(g, q.a, now, `${q.phase}-wall`, q.wallBlastShare, M.great.blastRadius, q.x, q.y, q.origin); flash(g, q.a, 'burst', q.x, q.y, M.great.blastRadius); }
   if (q.returnEcho && !q.returning) {
@@ -448,7 +465,7 @@ function tickShot(g, q, dt, now) {
   if (q.age > 8) { q.on = false; return; }
   if (q.seek || q.returning) {
     let target = q.returning ? { x: q.homeX, y: q.homeY } : null, best = M.auger.seek;
-    if (!target) for (const e of g.enemies || []) { const d = Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y); if (eligible(g, e) && d < best && sight(g, q.x, q.y, e.x + .5, e.y + .45)) { best = d; target = { x: e.x + .5, y: e.y + .45 }; } }
+    if (!target) for (const e of g.enemies || []) { const d = Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y); if (d < best && eligible(g, e) && sight(g, q.x, q.y, e.x + .5, e.y + .45)) { best = d; target = { x: e.x + .5, y: e.y + .45 }; } }
     if (target) { const want = Math.atan2(target.y - q.y, target.x - q.x), cur = Math.atan2(q.dy, q.dx), diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), angle = cur + clamp(diff, -M.auger.turn * dt, M.auger.turn * dt); q.dx = Math.cos(angle); q.dy = Math.sin(angle); }
     if (q.returning && Math.hypot(q.homeX - q.x, q.homeY - q.y) < .3) { q.on = false; return; }
   }
@@ -457,8 +474,8 @@ function tickShot(g, q, dt, now) {
     const s = Math.min(M.pools.maxStep, distance), nx = q.x + q.dx * s, ny = q.y + q.dy * s;
     if (!open(g, nx, ny)) { finishShot(g, q, now, true); break; }
     q.x = nx; q.y = ny; q.left -= s; distance -= s;
-    for (let j = q.inside.length - 1; j >= 0; j--) { const e = (g.enemies || []).find(e => String(e.id) === q.inside[j]); if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .45) q.inside.splice(j, 1); }
-    for (const e of g.enemies || []) { if (!eligible(g, e) || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .3 || !sight(g, q.x, q.y, e.x + .5, e.y + .45)) continue;
+    for (let j = q.inside.length - 1; j >= 0; j--) { const e = insideFoe(g, q, j); if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .45) q.inside.splice(j, 1); }
+    for (const e of g.enemies || []) { if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .3 || !eligible(g, e) || !sight(g, q.x, q.y, e.x + .5, e.y + .45)) continue;
       if (q.kind === 'auger') {
         let r = q.rehits.find(r => r.id === String(e.id)); if (r && q.age - r.at < M.auger.rehit - EPS) continue;
         if (!r) { if (q.rehits.length >= M.pools.hits) continue; r = { id: String(e.id), at: -1 }; q.rehits.push(r); } r.at = q.age;
