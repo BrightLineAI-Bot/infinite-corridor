@@ -134,3 +134,16 @@ test('existing pieces are untouched: every Moon Phase up to +20 keeps its power,
   const next = upgradedItem(at40, late()); assert.equal(next.upgradeRank, 41); assert.equal(next.power, 37 + rankPower(at40, 41)); assert.equal(next.basePower, 37);
   const legacyPower = { ...base, upgradeRank: 30, power: 99 }; delete (legacyPower as any).basePower; const n = normalizeItemUpgrade(legacyPower); assert.equal(n.power, 99); assert.equal(n.basePower, 99 - rankPower(n, 30), 'a power with no recorded base is kept and its base inferred');
 });
+// Feel and controls (Tim, 2026-12-11): the tap's crescent in Standard View, the travelling light step, and stale directions.
+test('Standard View: a rapier tap draws its crescent over the hit arc, in the robot and the suit too', () => {
+  for (const form of ['none', 'playerRobot', 'playerPowerSuit'] as const) {
+    const g = room(form); g.player.attackReadyAt = 0; g.primaryAttack(100030, { x: 1, y: 0 }); g.update(.016, { state: { x: 0, y: 0 }, consume: () => false, held: () => false } as any, 100046);
+    assert.ok(frame(g, 100030 + 110).has('#d8fffb'), `${form}: the crescent after contact`);
+  }
+});
+test('a Moon Phase press follows the stick, not another weapon\'s stale swing aim; its steps are her last movement', () => {
+  const g = room('none'); g.player.meleeAim = { x: -1, y: 0 }; g.save.lastAim = { x: 0, y: 1 }; g.player.attackReadyAt = 0;
+  g.primaryAttack(100030); assert.deepEqual(g.player.attackVisual.aim, { x: 0, y: 1 }, 'the stick\'s direction, not the old meleeAim');
+  g.player.lastMoveVector = { x: 0, y: -1 }; assert.equal(g.moonbeamMove(.1, 0), true); assert.deepEqual(g.player.lastMoveVector, { x: 1, y: 0 }, 'a dodge with the stick at rest follows the step');
+  assert.ok(g.moonbeamAimNow()); g.moonbeam.action = { mode: 'step' }; assert.equal(g.moonbeamBodyLocked(), true, 'walking does not add to the step');
+});

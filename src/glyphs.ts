@@ -165,7 +165,29 @@ export function skillInfusion(save) {
 export const ARMOR_GLYPH_CAP = { move: .24, defense: .15, hp: .3, spellDuration: .6, spellCooldown: .36, attackSpeed: .36, staminaRegen: .75, dodgeCost: .6, spellDamage: .36, attackDamage: .3, burstRadius: .6, burstChain: .6 }; // release 481: dodge-burst radius and chain (Tim: "increase the radius... if it hits one enemy... a burst explodes around... that enemy")
 for (const [id, a] of Object.entries(ARMOR_GLYPHS)) GLYPHS[id].text.armor = a.text; // Gathered Breath keeps its own (no armor stat: it works on charges)
 // The bonuses from the glyphs set in the equipped armor: { move, defense, hp, ... } (each 0 when absent).
+// Frame cost (2026-12-11): the bonus is asked for many times a frame (characterStats, every swing and hit), and building it made
+// ~10 KB of short-lived arrays a frame. It is remembered against everything it reads (ARMOR_GLYPH_INPUTS: the armor's glyphs, and
+// each Tesseract slot's glyph and lines, compared value by value, so an in-place change is seen) and handed out as a fresh copy,
+// so a caller that changes its copy changes nothing else. The tables it reads (ARMOR_GLYPHS, TRIADS, TESSERACTS) are constants.
+const ARMOR_MEMO = { inputs: [], scratch: [], out: null };
+function armorGlyphInputs(save, sig) {
+  let n = 0; const G = save?.equipment?.armor?.glyphs || [];
+  sig[n++] = G.length; for (let i = 0; i < G.length; i++) sig[n++] = G[i];
+  const T = save?.tesseracts, owned = T?.owned;
+  if (!owned?.length) sig[n++] = 0;
+  else { const slots = T.slots || []; sig[n++] = 1; sig[n++] = slots.length;
+    for (let i = 0; i < slots.length; i++) { const uid = slots[i]; let g = null; if (uid) for (let j = 0; j < owned.length; j++) if (owned[j].uid === uid) { g = owned[j]; break; }
+      sig[n++] = uid; if (!g) { sig[n++] = -1; continue; } const L = g.lines; sig[n++] = L.length;
+      for (let j = 0; j < L.length; j++) { const l = L[j]; sig[n++] = l.k; sig[n++] = l.v; sig[n++] = l.bad; } } }
+  sig.length = n; return sig;
+}
 export function armorGlyphBonus(save) {
+  const M = ARMOR_MEMO, sig = armorGlyphInputs(save, M.scratch), was = M.inputs;
+  let same = M.out !== null && sig.length === was.length; for (let i = 0; same && i < sig.length; i++) same = Object.is(sig[i], was[i]);
+  if (!same) { M.out = armorGlyphBonusFresh(save); M.inputs = sig; M.scratch = was; }
+  return { ...M.out };
+}
+export function armorGlyphBonusFresh(save) {
   const out = Object.fromEntries(Object.keys(ARMOR_GLYPH_CAP).map((k) => [k, 0]));
   for (const id of save?.equipment?.armor?.glyphs || []) { const a = ARMOR_GLYPHS[id]; if (a) for (const k of Object.keys(ARMOR_GLYPH_CAP)) if (a[k]) out[k] += a[k]; }
   for (const k of Object.keys(out)) out[k] = Math.min(out[k], ARMOR_GLYPH_CAP[k]);

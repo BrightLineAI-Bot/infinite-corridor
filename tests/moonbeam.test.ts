@@ -43,7 +43,8 @@ test('tap has real startup, three-step order and confirmed-only gauge', () => {
 test('release tiers are light flurry, medium lunge, full auger', () => {
   const light = arena(); foe(light); hold(light, .45); release(light); run(light, .5);
   assert.equal(light.visuals.some(q => q.move === 'flurry'), true); assert.equal(light.hits.filter(q => q.origin === 'direct').length, 3);
-  assert.ok(light.player.x < 0, 'default evasive step goes back');
+  // Tim, 2026-12-11 ("you should be doing the attack as you're moving"): with no stick or drag the step follows the aim.
+  assert.ok(Math.abs(light.player.x - M.light.step) < 1e-7, 'default light step travels along the aim');
   const medium = arena(); foe(medium, 1.8); hold(medium, .9); release(medium); run(medium, .5); assert.ok(medium.player.x > 2); assert.ok(medium.hits.length);
   const high = arena(); foe(high, 4); hold(high, full + .1); assert.ok(moonbeamCounterOpen(high)); release(high); run(high, augerWindow(4));
   assert.ok(high.visuals.some(q => q.move === 'auger')); assert.ok(high.hits.some(q => q.phase === 'auger'));
@@ -86,7 +87,7 @@ test('pierced bodies do not trigger wall explosions; range expiry does not explo
   assert.ok(!g.moonbeam.flashes.some(q => q.kind === 'burst')); run(g, 2); assert.ok(!g.moonbeam.flashes.some(q => q.kind === 'burst'));
 });
 test('empowered light crossed shots; full spin to dash consumes a single use', () => {
-  const light = arena({ uses: 4 }); hold(light, .45); release(light); run(light, .2); assert.equal(light.save.moonbeam.uses, 4, 'a whiffed light spends nothing');
+  const light = arena({ uses: 4 }); hold(light, .45); release(light); run(light, M.light.greatTravel); assert.equal(light.save.moonbeam.uses, 4, 'a whiffed light spends nothing');
   assert.equal(light.moonbeam.shots.filter(q => q.on && q.kind === 'cross').length, 2);
   const fullg = arena({ uses: 4 }); foe(fullg, 1); hold(fullg, full + .1); release(fullg); run(fullg, 1.5);
   assert.equal(fullg.save.moonbeam.uses, 5); assert.ok(fullg.player.x > 4); assert.ok(fullg.hits.some(q => q.phase.startsWith('spin'))); assert.ok(fullg.hits.some(q => q.phase === 'dash'));
@@ -150,10 +151,10 @@ test('area identity and equipped hooks cancel body actions, future runtime stays
   const r = arena(); r.moonbeamEquipped = () => false; assert.equal(moonbeamPress(r), false);
   restoreMoonbeamRuntime(r, { v: 2, data: 'future' }); assert.equal(savedMoonbeamRuntime(r), null);
 });
-test('mobile drag evades after flurry and respects a blocked movement hook', () => {
+test('mobile drag steers the light step, travelled during the flurry, and respects a blocked movement hook', () => {
   const g = arena(); foe(g); g.aimDragWorld = () => ({ x: 0, y: 1 }); hold(g, .4);
   tickMoonbeam(g, .01, g.time, { held: () => true, aimDrag: () => ({ x: 0, y: 40 }) }); release(g);
-  run(g, .15); assert.equal(g.player.y, 0); run(g, .2); assert.ok(g.player.y > 1);
+  run(g, .15); assert.ok(g.player.y > .3 && g.player.y < M.light.step - .3, 'part way along the drag mid-flurry'); run(g, .2); assert.ok(Math.abs(g.player.y - M.light.step) < 1e-7);
   const blocked = arena(); blocked.moonbeamMove = () => false; hold(blocked, .4); release(blocked); run(blocked, .5); assert.equal(blocked.player.x, 0);
 });
 test('restored auger keeps its cumulative gauge ledger and rehit clock', () => {
@@ -272,8 +273,9 @@ test('released medium buffer keeps its last movement direction through admission
   }
   function finish(g) {
     runWithMove(g, 1, false, null);
-    assert.ok(g.player.y > 4, 'released buffer dashes along its recorded south stick');
-    assert.ok(Math.abs(g.player.x - 4.5) < .05, 'only the preceding empowered dash travels east');
+    // Tim, 2026-12-11: the full charge's dash goes where the stick points as it starts (south here), so both dashes go south.
+    assert.ok(g.player.y > M.great.dash * 2 - .05, 'released buffer dashes along its recorded south stick, after the steered full dash');
+    assert.ok(Math.abs(g.player.x) < .05, 'nothing travels east');
   }
   finish(prepared());
   const g = prepared(), raw = savedMoonbeamRuntime(g), r = arena();
@@ -287,8 +289,8 @@ test('buffer released at neutral clears earlier movement before freezing its tar
   runWithMove(g, .1, false, { x: -1, y: 0 });
   assert.equal(g.moonbeam.buffer.move, null, 'movement after release cannot replace neutral');
   runWithMove(g, 1, false, null);
-  assert.ok(g.player.x > 6.5, 'neutral release falls back to east targeting after the prior east dash');
-  assert.equal(g.player.y, 0);
+  assert.ok(Math.abs(g.player.x - M.great.dash) < .05, 'neutral release falls back to east targeting');
+  assert.ok(Math.abs(g.player.y - M.great.dash) < .05, 'after the full dash steered south by the stick held as it started');
 });
 test('live medium hold returning to neutral still falls back to captured targeting', () => {
   const g = arena(); g.moonbeamMoveAim = () => ({ x: 0, y: 1 });
@@ -301,7 +303,7 @@ test('swapping cancels buffered intent without spending its future empowered use
 });
 test('current movement stick controls any-direction light step and medium dash ahead of targeting', () => {
   const g = arena(); let direction = { x: -1, y: 0 }; g.moonbeamMoveAim = () => direction;
-  hold(g, .45); release(g); direction = { x: 1, y: 0 }; run(g, .4); assert.ok(g.player.x > 1, 'current forward stick beats earlier retreat');
+  hold(g, .45); direction = { x: 1, y: 0 }; release(g); run(g, .4); assert.ok(g.player.x > 1, 'the stick at release beats an earlier retreat');
   const d = arena(); d.moonbeamMoveAim = () => ({ x: 0, y: 1 }); hold(d, .9); release(d); run(d, .4);
   assert.ok(d.player.y > 2); assert.equal(d.player.x, 0);
   const target = arena(); target.moonbeamMoveAim = () => null; hold(target, .9); release(target); run(target, .4); assert.ok(target.player.x > 2);
@@ -315,22 +317,24 @@ test('stationary rapier basics sweep twice then thrust, inheriting reach and eli
   const reach = arena(); reach.moonbeamReach = n => n * 2; const far = foe(reach, 2, 1); moonbeamPress(reach); run(reach, .1); assert.ok(far.hp < 10000);
   const wall = arena(); wall.wall = 1; const behind = foe(wall, 1, .8); moonbeamPress(wall); run(wall, .1); assert.equal(behind.hp, 10000);
 });
-test('light evade grants only a brief step window with a vulnerable gap across buffered chains', () => {
-  const g = arena(); hold(g, .45); release(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .25, true);
-  assert.equal(g.player.invulnerableUntil, undefined); run(g, .04, true); const first = g.player.invulnerableUntil;
-  assert.ok(first > g.time && first - g.time <= M.light.invulnerability * 1000);
-  run(g, .05, true); release(g); run(g, .12); assert.equal(g.player.invulnerableUntil, first); assert.ok(g.time > first, 'vulnerable before next reposition');
-  run(g, .2); assert.ok(g.player.invulnerableUntil > first); const second = g.player.invulnerableUntil;
+test('light step grants only a brief window as it starts to move, with a vulnerable gap across buffered chains', () => {
+  const g = arena(); hold(g, .45); release(g); moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .01, true);
+  const first = g.player.invulnerableUntil; assert.ok(first > g.time && first - g.time <= M.light.invulnerability * 1000, 'the window opens with the travel');
+  run(g, .2, true); assert.equal(g.player.invulnerableUntil, first, 'never refreshed by later travel'); assert.ok(g.time > first, 'vulnerable for the rest of the step');
+  run(g, .15, true); release(g); run(g, .01); assert.ok(g.player.invulnerableUntil > first); const second = g.player.invulnerableUntil;
+  assert.ok(g.time - first >= (M.light.travel - M.light.invulnerability) * 1000 - 1e-6, 'a gap at least the rest of the travel');
   run(g, 1, true); assert.equal(g.player.invulnerableUntil, second);
   const wall = arena(); wall.moonbeamMove = () => false; hold(wall, .45); release(wall); run(wall, .4); assert.equal(wall.player.invulnerableUntil, undefined);
 });
-test('empowered light keeps two crossed beams then evades in current stick direction, including its last use', () => {
+test('empowered light cuts two crossed beams while it steps along the stick held at release, including its last use', () => {
   const g = arena({ uses: 1 }); foe(g, .8); let direction = { x: 1, y: 0 }; g.moonbeamMoveAim = () => direction;
-  hold(g, .45); release(g); assert.equal(g.save.moonbeam.uses, 1, 'nothing spent before a beam lands'); run(g, M.contact.crossed + M.great.crossGap + .01); assert.equal(g.save.moonbeam.uses, 0);
-  assert.equal(g.player.x, 0); assert.equal(g.player.y, 0); assert.equal(g.player.invulnerableUntil, undefined);
-  assert.equal(g.moonbeam.shots.filter(q => q.on && q.kind === 'cross').length, 2); assert.ok(!g.moonbeam.queue.some(q => q.on && q.what === 'flurry'));
-  direction = { x: 0, y: -1 }; run(g, .02); assert.ok(g.player.y < -1); assert.equal(g.player.x, 0);
-  const until = g.player.invulnerableUntil; assert.ok(until > g.time); assert.ok(until - g.time <= M.light.invulnerability * 1000);
+  hold(g, .45); release(g); assert.equal(g.save.moonbeam.uses, 1, 'nothing spent before a beam lands');
+  run(g, .01); const until = g.player.invulnerableUntil; assert.ok(until > g.time && until - g.time <= M.light.invulnerability * 1000);
+  assert.ok(g.player.x > 0 && g.player.x < .2, 'the travel starts at once, a little each tick');
+  direction = { x: 0, y: -1 }; run(g, M.contact.crossed); assert.equal(g.save.moonbeam.uses, 0, 'the first cut lands mid-travel');
+  assert.ok(g.player.x > .4 && g.player.x < M.light.step - .2); assert.equal(g.player.y, 0, 'the direction was fixed at release');
+  run(g, M.light.greatTravel - M.contact.crossed); assert.ok(Math.abs(g.player.x - M.light.step) < 1e-7); assert.equal(g.moonbeam.action, null);
+  assert.equal(g.moonbeam.shots.filter(q => q.on && q.kind === 'cross').length, 2); assert.ok(!g.moonbeam.queue.some(q => q.on && (q.what === 'flurry' || q.what === 'evade')));
   moonbeamPress(g, g.time, { x: 1, y: 0 }, 'attack'); run(g, .2, true); assert.ok(g.time > until); assert.equal(g.player.invulnerableUntil, until);
   assert.ok(g.moonbeam.buffer, 'great cadence still protects the lawful recovery');
   const blocked = arena({ uses: 2 }); blocked.moonbeamMove = () => false; hold(blocked, .45); release(blocked); run(blocked, .3);
@@ -354,11 +358,13 @@ test('full gauge is evaluated at the full threshold, and entering counter stance
 test('empowered light energy planes cross at right angles along one aim, overhead before horizontal', () => {
   const g = arena({ uses: 2, rephrase: true }); hold(g, .45); release(g); run(g, M.contact.crossed + .01);
   const vertical = g.moonbeam.shots.find(q => q.on && q.kind === 'cross' && q.plane === 'vertical');
+  assert.ok(vertical); assert.ok(!g.moonbeam.shots.some(q => q.on && q.plane === 'horizontal'), 'the level cut comes later in the step');
+  run(g, M.great.crossGap + .01);
   const horizontal = g.moonbeam.shots.find(q => q.on && q.kind === 'cross' && q.plane === 'horizontal');
-  assert.ok(vertical && horizontal); assert.equal(vertical.dx, horizontal.dx); assert.equal(vertical.dy, horizontal.dy);
+  assert.ok(horizontal); assert.equal(vertical.dx, horizontal.dx); assert.equal(vertical.dy, horizontal.dy);
   assert.equal(vertical.dx, 1); assert.equal(vertical.dy, 0); assert.ok(vertical.x > horizontal.x);
-  assert.equal(horizontal.age, 0); assert.ok(horizontal.wait > 0); assert.equal(vertical.width, M.great.crossVerticalWidth); assert.equal(horizontal.width, M.great.crossHorizontalWidth);
-  run(g, M.great.crossGap + .02); assert.ok(horizontal.age > 0); assert.ok(horizontal.x > .5); assert.equal(g.save.moonbeam.uses, 2, 'a whiffed light spends nothing');
+  assert.ok(horizontal.x > g.player.x + .5, 'cut from where the step has carried him'); assert.equal(vertical.width, M.great.crossVerticalWidth); assert.equal(horizontal.width, M.great.crossHorizontalWidth);
+  assert.equal(g.save.moonbeam.uses, 2, 'a whiffed light spends nothing');
   assert.equal(vertical.returnEcho, true); assert.equal(horizontal.returnEcho, true);
   const r = arena(); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, savedMoonbeamRuntime(g));
   assert.equal(r.moonbeam.shots.find(q => q.on && q.plane === 'horizontal').width, M.great.crossHorizontalWidth);
@@ -411,4 +417,73 @@ test('real Game full-action dispatch and snapshot receipt refund the last use on
   restoreMoonbeamRuntime(g, snapshot.session.playerRuntime.moonbeam); realRun(g, clock, 400);
   assert.equal(s.moonbeam.uses, 2); assert.equal(g.moonbeam.action, null);
   const done = g.exportSnapshot(clock.t); restoreMoonbeamRuntime(g, done.session.playerRuntime.moonbeam); realRun(g, clock, 1200); assert.equal(s.moonbeam.uses, 2);
+});
+// The light step (Tim, 2026-12-11: "it just teleports you... you should be doing the attack as you're moving").
+test('the light step carries the Wayfarer progressively in both forms, never in one frame', () => {
+  for (const uses of [0, 2]) {
+    const g = arena({ uses }), time = uses ? M.light.greatTravel : M.light.travel, frame = 1 / 60; hold(g, .45); release(g);
+    let x = g.player.x, most = 0, frames = 0;
+    for (let i = 0; i < 40; i++) { run(g, frame, false, frame); most = Math.max(most, g.player.x - x); x = g.player.x; if (g.player.x > 0 && g.player.x < M.light.step - 1e-6) frames++; }
+    assert.ok(Math.abs(g.player.x - M.light.step) < 1e-7, `${uses}: the whole step`); assert.equal(g.player.y, 0);
+    assert.ok(most <= M.light.step / time * frame + 1e-6, `${uses}: at most the step's speed each frame (${most})`);
+    assert.ok(frames >= Math.floor(time / frame) - 2, `${uses}: visibly between start and end for ${frames} frames`);
+    assert.equal(g.moonbeam.action, null);
+  }
+});
+test('the light step cuts during its travel, striking what it passes and what lies ahead', () => {
+  const g = arena(), passed = foe(g, .6), ahead = foe(g, 2), at = [];
+  const blow = g.moonbeamBlow; g.moonbeamBlow = function (e, n, now, c) { at.push({ id: e.id, x: this.player.x, phase: c.phase }); return blow.call(this, e, n, now, c); };
+  hold(g, .45); release(g); run(g, M.contact.flurry + .005);
+  assert.ok(at.length >= 2 && at.every(h => h.x > 0 && h.x < M.light.step), 'the first cut lands mid-travel');
+  run(g, M.light.travel);
+  for (const e of [passed, ahead]) assert.equal(g.hits.filter(h => h.id === e.id && h.phase.startsWith('flurry')).length, M.light.shares.length, e.id);
+  assert.ok(at.filter(h => h.phase === 'flurry-1').every(h => h.x > at[0].x), 'later cuts from further along');
+  // Moonbeam: the crossed cuts leave from where the step has carried him, and a foe already passed is still struck.
+  const m = arena({ uses: 2 }), behind = foe(m, .3); hold(m, .45); release(m); run(m, M.contact.crossed + .005);
+  const vertical = m.moonbeam.shots.find(q => q.on && q.plane === 'vertical'); assert.ok(vertical.x > .5 + .3);
+  assert.ok(m.hits.some(h => h.id === behind.id && h.phase === 'cross-vertical')); assert.equal(m.save.moonbeam.uses, 1);
+});
+test('the light step stops at a wall and its cuts still land; a whiff stays free', () => {
+  const g = arena(); g.wall = 1.4; const e = foe(g, .5); hold(g, .45); release(g); run(g, .5);
+  assert.ok(g.player.x > 0 && g.player.x + .5 < g.wall, 'stopped short of the wall'); assert.ok(g.player.x < M.light.step - .3);
+  assert.equal(g.hits.filter(h => h.id === e.id).length, M.light.shares.length);
+  const free = arena({ uses: 3 }); hold(free, .45); release(free); run(free, .8); assert.equal(free.save.moonbeam.uses, 3);
+});
+test('a light step saved mid-travel resumes at the same place, clock, cuts and window', () => {
+  for (const uses of [0, 2]) {
+    const g = arena({ uses }); foe(g, 1.6); foe(g, 2.4, .3); g.moonbeamMoveAim = () => ({ x: .6, y: .8 }); hold(g, .45); release(g); run(g, .13);
+    assert.equal(g.moonbeam.action.mode, 'step'); assert.ok(g.player.x > 0 && Math.hypot(g.player.x, g.player.y) < M.light.step - .2);
+    const raw = JSON.parse(JSON.stringify(savedMoonbeamRuntime(g))), r = arena({ uses });
+    r.save = structuredClone(g.save); r.player = structuredClone(g.player); r.enemies = structuredClone(g.enemies); r.time = g.time; r.hits = []; g.hits = []; restoreMoonbeamRuntime(r, raw);
+    assert.equal(r.moonbeam.action.mode, 'step'); assert.equal(r.moonbeam.action.travel, g.moonbeam.action.travel);
+    run(g, .5); run(r, .5);
+    assert.deepEqual([r.player.x, r.player.y, r.player.invulnerableUntil], [g.player.x, g.player.y, g.player.invulnerableUntil]);
+    assert.deepEqual(r.enemies.map(e => e.hp), g.enemies.map(e => e.hp)); assert.deepEqual(r.hits.map(h => h.phase), g.hits.map(h => h.phase));
+    assert.deepEqual(r.save.moonbeam, g.save.moonbeam); assert.ok(Math.abs(Math.hypot(g.player.x, g.player.y) - M.light.step) < 1e-7);
+  }
+});
+test('the full charge dash goes where the stick points as it starts, else along the aim, and resumes along it', () => {
+  let stick = { x: 0, y: 1 }; const g = arena({ uses: 3 }); g.moonbeamMoveAim = () => stick; hold(g, full + .02);
+  stick = null; release(g); assert.equal(g.moonbeam.action.dx, 1, 'aimed east');
+  run(g, M.great.spin - .05); stick = { x: 0, y: -1 }; run(g, .1); assert.equal(g.moonbeam.action.mode, 'dash'); assert.equal(g.moonbeam.action.dy, -1);
+  const raw = savedMoonbeamRuntime(g), r = arena({ uses: 3 }); r.save = structuredClone(g.save); r.player = structuredClone(g.player); restoreMoonbeamRuntime(r, raw);
+  stick = { x: 1, y: 0 }; r.moonbeamMoveAim = () => ({ x: -1, y: 0 }); run(g, 1); run(r, 1);
+  assert.ok(g.player.y < -M.great.dash + .05 && Math.abs(g.player.x) < 1e-7, 'north, and never re-steered mid-dash'); assert.deepEqual([r.player.x, r.player.y], [g.player.x, g.player.y]);
+  const n = arena({ uses: 3 }); n.moonbeamMoveAim = () => null; hold(n, full + .02); release(n); run(n, 1.5); assert.ok(n.player.x > M.great.dash - .05 && n.player.y === 0, 'no stick: the aim');
+});
+// Controls (item 3, Tim 2026-12-11: "you dodge and it takes you another direction").
+test('a charge is aimed as it is let go, not when it was pressed or buffered', () => {
+  // A medium charge pressed facing east, the aim turned south by the time it is let go with the stick at rest.
+  let aim = { x: 1, y: 0 }; const g = arena(); g.moonbeamAimNow = () => aim; g.moonbeamMoveAim = () => null; hold(g, .9);
+  aim = { x: 0, y: 1 }; release(g); run(g, .5); assert.ok(g.player.y > M.medium.dash - .05 && Math.abs(g.player.x) < 1e-7, 'dashes along the aim at release');
+  // A light step released with no stick goes along the aim of the moment, never back along an old one (it used to retreat).
+  const l = arena(); l.moonbeamAimNow = () => ({ x: -1, y: 0 }); l.moonbeamMoveAim = () => null; hold(l, .45); release(l); run(l, .4); assert.ok(l.player.x < -M.light.step + 1e-6);
+  // A buffered medium: the stick held when the attack button was let go is kept only while the stick now rests; a stick
+  // pushed when the buffered charge actually starts wins.
+  for (const now of [{ x: -1, y: 0 }, null]) {
+    let stick = { x: 0, y: 1 }; const b = arena({ uses: 3 }); b.moonbeamMoveAim = () => stick; hold(b, full + .02); release(b);
+    stick = null; moonbeamPress(b, b.time, { x: 1, y: 0 }, 'attack'); stick = { x: 0, y: 1 }; run(b, .85, true); release(b); assert.deepEqual(b.moonbeam.buffer.move, { x: 0, y: 1 });
+    stick = now; run(b, 2); const D = M.great.dash; // the full charge's own dash went south (the stick as it started)
+    if (now) assert.ok(Math.abs(b.player.x + D) < .05 && Math.abs(b.player.y - D) < .05, 'the stick at the start wins'); else assert.ok(Math.abs(b.player.y - 2 * D) < .05 && b.player.x === 0, 'the stick at release is kept at rest');
+  }
 });
