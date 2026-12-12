@@ -62,7 +62,7 @@ test('one data table: a move for each primary but the staff, about the crescent\
   assert.ok(Object.isFrozen(AWAKENED_ARTS) && Object.isFrozen(M) && AWAKENED_IDS.every((id) => Object.isFrozen(M[id]) && Object.isFrozen(M[id].up)));
   assert.equal(AWAKENED_ARTS.every, 3);
   assert.equal(M.fissure.share, .3); assert.equal(M.lance.share, .5); assert.equal(M['spell-runes'].share, .7); assert.equal(M['returning-blades'].share * 2, .5, 'a cut out and a cut back'); for (const id of AWAKENED_IDS) if (id !== 'roundhouse') assert.ok(M[id].share <= .8, `${id}: at most the crescent's weight (balance pass)`); assert.ok(M.roundhouse.share >= IRON_FISTS.punches[2].share, 'the kick is a full combo step, never weaker than a punch (2026-11-13)');
-  assert.ok(M.fissure.up.share * M.fissure.up.life / M.fissure.up.tick <= .4, 'the lava crack is a small bonus');
+  assert.ok(M.fissure.up.share * M.fissure.up.life / M.fissure.up.tick <= .5, 'the lava crack is a small bonus'); // Tim, 2026-12-12: it lingers 6 s (.48 of a hit in all)
   assert.ok(M.lance.up.returnShare < 1 && M['returning-blades'].up.share < M['returning-blades'].share && M.roundhouse.up.share < 1 && M['spell-runes'].up.share < 1);
   for (const [weapon, id] of [['verge-cleaver', 'fissure'], ['fourfold-daggers', 'returning-blades'], ['cinder-pike', 'lance'], ['iron-fists', 'roundhouse'], ['salvage-blade', 'spell-runes'], ['quandrix-staff', null]]) {
     const { s } = arena(id || weapon, { weapon }); assert.equal(awakenedFor(s), id, weapon);
@@ -103,7 +103,7 @@ test('Fissure: a crack along the aim that erupts a beat later on every foe on it
     swings(g, clock, 3); idle(g, clock, 30); assert.equal(log.length, 0, 'the wall stops the crack'); }
 });
 
-test('Fissure with Lava Slash: a burning crack for 3 s that strikes foes on it; without the awakening, no fissure at all', () => {
+test('Fissure with Lava Slash: a burning crack for its life (6 s) that strikes foes on it; without the awakening, no fissure at all', () => {
   const { g, clock } = arena('fissure', { foes: [[3, 0]], passive: true }), log = spy(g), hit = g.meleePower(), U = M.fissure.up;
   swings(g, clock, 2); press(g, clock); settle(g, clock); idle(g, clock, 20); assert.equal(log.length, 1, 'the eruption');
   idle(g, clock, Math.round((U.life + .3) / DT)); const ticks = log.slice(1);
