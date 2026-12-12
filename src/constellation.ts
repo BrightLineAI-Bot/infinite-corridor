@@ -93,7 +93,7 @@ export const NODE_EFFECTS = {
   overflow: { kind: "while", spells: "Spells recover 25% faster." }, amplifier: { kind: "while", spells: "Echo and glyph strikes (your spells' glyphs too) deal 50% more; not Echoes that add to your own hit." }, "resonant-force": { kind: "changes" },
   "rift-wake": { kind: "changes" }, fold: { kind: "changes" }, anchor: { kind: "changes" },
   "arcane-edge": { kind: "always", spells: "Each spell (or skill) empowers your next three melee attacks." }, "casting-wind": { kind: "always", spells: "Each spell gives back stamina." }, "pocket-time": { kind: "always" },
-  "echoing-cast": { kind: "always", spells: "Every fourth spell repeats at half power." }, "glyph-mine": { kind: "always", spells: "Each spell leaves a sigil that bursts on a foe, in time, or when your next spell goes off; Rift Steps leave mines that link into a wounding void." },
+  "echoing-cast": { kind: "always", spells: "Every fourth spell repeats at half power." }, "glyph-mine": { kind: "always", spells: "Each spell leaves a sigil where it lands (at your feet for a spell centred on you) that bursts on a foe, in time, or when your next spell goes off; Rift Steps leave mines that link into a wounding void." },
 };
 
 // Secondary passives (release 359; Tim, 2026-10-23: "develop an additional passive for each one that you can select...
@@ -291,8 +291,9 @@ export const maxActiveSkills = (save) => (doubleMajorHeld(save) ? DOUBLE_MAJOR.m
 export { activeSkill, liveSkill }; // items.ts (beside skillRank, so the readers need no new import cycle): either slot's running record
 // Called as skill `id` is used, before its new record is set as magicSkills.active (spell-skills.ts activateApertureSkillEffect).
 // Without Double Major: nothing (the new record replaces the old one, as ever). With it: the running other skill moves to the
-// older slot; a third gives way (the older of the two, replaced as one skill always replaced another: its timer simply ends).
-// Recasting either of the two refreshes it and keeps the other. Returns the id that gave way, or null.
+// older slot; a third gives way (the older of the two). Recasting either of the two refreshes it and keeps the other. Returns
+// the id that gave way, or null; its caller ends it through game.ts skillEnded (Tim, 2026-12-12: its end effects fire, as when
+// its time runs out: Ember Form's Cinder Heart bursts). Without Double Major the replaced skill still fires none, as ever.
 export function makeRoomForSkill(save, id) {
   const m = save?.magicSkills; if (!m) return null;
   if (maxActiveSkills(save) < 2) { if (m.active2) m.active2 = null; return null; }
