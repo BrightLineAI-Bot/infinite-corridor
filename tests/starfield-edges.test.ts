@@ -107,14 +107,14 @@ test('in the game: a great tree\'s door on new ground follows placement 2; seen 
 // of it, where the box's front edge reaches .03 of a tile before the feet).
 const EDGES = [
   { what: 'a mesa top over a river', seed: 'EDGE1', rx: 31, ry: -29, kind: 'mesaTop' },
-  { what: 'a pillar lands sky platform over a river', seed: 'EDGE4', rx: -53, ry: 16, kind: 'skyPlatform' },
+  { what: 'a pillar lands sky platform over a river', seed: 'EDGE4', rx: -53, ry: 16, kind: 'skyPlatform', v: 36 }, // seen at landscape v36 (at v37 this ground is the Painted Hills)
   { what: 'a snow bridge over a crevasse', seed: 'EDGE0', rx: 51, ry: -21, kind: 'snowBridge' },
   { what: 'dream marble over lava', seed: 'EDGE1', rx: -36, ry: 29, kind: 'dreamMarble', hazard: 'lava' },
   { what: 'a sinter terrace over the sea', seed: 'EDGE0', rx: -34, ry: 23, kind: 'sinterTerrace' },
   { what: 'a mountain ledge over a canyon', seed: 'EDGE1', rx: 57, ry: 40, kind: 'mountainRock' },
 ];
 const HAZARDS = new Set(['canyon', 'river', 'dungeonWater', 'lava', 'abyss', 'ocean', 'deepOcean', 'lakeWater', 'swampWater', 'toxicWater']);
-const load = (c, extra = (s) => {}) => { const s = save(c.seed, (q) => { q.capabilities = { ...(q.capabilities || {}), swim: false }; extra(q); Object.assign(q.session, { area: 'overworld', rx: c.rx, ry: c.ry, x: 16, y: 16 }); }); const g = new Game(s, 0); g.enemies = []; g.player.hp = g.save.maxHp; return g; };
+const load = (c, extra = (s) => {}) => { const s = save(c.seed, (q) => { q.capabilities = { ...(q.capabilities || {}), swim: false }; extra(q); if (c.v) q.atlas = { ...(q.atlas || {}), [`${c.rx},${c.ry}`]: { landscapeVersion: c.v } }; Object.assign(q.session, { area: 'overworld', rx: c.rx, ry: c.ry, x: 16, y: 16 }); }); const g = new Game(s, 0); g.enemies = []; g.player.hp = g.save.maxHp; return g; };
 const rim = (g, kind, hazard) => g.map.tiles.find((u) => u.y > 1 && u.kind === kind && !u.blocked
   && ((n) => HAZARDS.has(n.kind) && (!hazard || n.kind === hazard) && (u.elev || 0) - (n.elev || 0) > .5)(g.map.tiles[(u.y - 1) * W + u.x]));
 const atRim = (g, u) => { g.player.x = u.x - .25; g.player.y = u.y - .74; }; // the feet (x + .5, y + .75) on the tile, the box's front (y + .72) over its north neighbour

@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1266 (this merge, #941); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1267 (this merge, #942); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1267 | Claude | claude/region-painted-hills / #942 | The Painted Hills (landscape version 37) | Merged (#942); preview follows. |
 | 1266 | Claude | claude/spider-voice / #941 | The spider speaks, and hold to talk | Merged (#941); preview follows. |
 | 1265 | Claude | claude/relic-drops / #940 | Relic weapons and tools drop from elites, bosses, world beasts, rifts and the Deep | Merged (#940); preview follows. |
 | 1264 | Claude | claude/spider-occluded / #939 | The spider says "My vision is occluded." | Merged (#939); preview follows. |
