@@ -183,6 +183,11 @@ kitBox(24,KIT.leather,0,1.885,-.285,.162,.045,.092,['front','bottom']);
   for(let i=1;i<4;i++)roll.push(L[0],L[i],L[i+1],R[0],R[i+1],R[i]);
   kitAdd(24,KIT.roll,[cx,cy,cz],roll);
 }
+// The Relic Hunter's perch (relic-spider-view.ts; Tim, 2026-12-12): on top of the pack at the end away from its lantern (source
+// -X, her left), bind-space on the pack's own bone, the point its feet grip: the bedroll's end on the standard pack (and on the
+// kits that keep it), the life-support pack's top corner on the power suit, away from its amber light. close-view-hero.ts
+// poses it each frame into the hero frame's `packSocket`, so it follows her pose.
+export const CLOSE_VIEW_PACK_PERCH = Object.freeze({ node: 24, standard: Object.freeze([-.13, 2.05, -.29]), suit: Object.freeze([-.085, 1.89, -.29]) });
 // A small lit storm-lantern glass hung on the pack's right side (the Wayfarer's Lantern motif).
 {const x=.178,y=1.60,z=-.29,h=.032,w=.031;kitAdd(24,KIT.light,[x,y,z],[[x-w,y-h,z],[x+w,y-h,z],[x+w,y+h,z],[x,y-h,z-w],[x,y-h,z+w],[x,y+h,z+w]],KIT.lightGlow);}
 for(const side of [-1,1]){

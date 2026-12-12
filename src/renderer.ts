@@ -3540,7 +3540,7 @@ export function render(ctx, g, w, h, now) {
         },
       });
   { const hd = hatchlingDraw(ctx, g, s, now); if (hd && visibleInCamera(hd, l, t, r, b, 2)) draws.push(hd); } // the Triceratops hatchling, out (hatchling-render.ts)
-  { const rh = relicSpiderDraw(ctx, g, s, now); if (rh && visibleInCamera(rh, l, t, r, b, 2)) draws.push(rh); } // the Relic Hunter, perched or leading (relic-hunter-render.ts)
+  const relicDraw = relicSpiderDraw(ctx, g, s, now); if (relicDraw && visibleInCamera(relicDraw, l, t, r, b, 2)) draws.push(relicDraw); // the Relic Hunter, on her pack or leading (relic-hunter-render.ts; its lift is hers while it rides: below)
   if (g.area === "dungeon" && g.map?.treasureAnnex) { const doors = annexCoffinDraws(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); for (let k = 0; k < doors.length; k++) if (seenInDungeon(g, doors[k].object) && visibleInCamera(doors[k].object, l, t, r, b, 3)) draws.push(doors[k]); } if (g.area === "dungeon" && g.map?.treasureAnnex?.turning) { const lamps = turningLanternDraws(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); for (let k = 0; k < lamps.length; k++) if (seenInDungeon(g, lamps[k].object) && visibleInCamera(lamps[k].object, l, t, r, b, 3)) draws.push(lamps[k]); } // turning crossings: their lanterns // treasure annexes: the coffin doors (Close View stands them up as models: CLOSE_VIEW_PROPS)
   { const sb = g.stegoBaitHere?.(); if (sb && visibleInCamera(sb, l, t, r, b, 2)) draws.push({ x: sb.x, y: sb.y, fn: () => drawStegoBait(ctx, sb, s, now) }); } // the Stego Bait laid down (Close View shows it as a card)
   for (const e of g.enemies)
@@ -3826,6 +3826,7 @@ export function render(ctx, g, w, h, now) {
       fn:()=>drawDrone(ctx,x,rawY,s,p.facing,quiet?0:clock,carry,g.droneHealFx||0),
       nativeDecorations:()=>drawDrone(ctx,x,rawY,s,p.facing,quiet?0:clock,carry,g.droneHealFx||0,true)});
   }
+  if (relicDraw?.perched) relicDraw.lift = (playerDraw.lift || 0) + (playerDraw.jumpLift || 0); // the Relic Hunter rides on her pack: lifted with her
   if ((!roofUnder || worldCapture) && !cobraHidesPlayer(g)) draws.push(playerDraw); // swallowed by the King Cobra: not drawn until it spits her out
   if (!worldCapture && !closeViewCapturing() && g.atlas) atlasStdDraws(g, ctx, s, now, draws); // the Atlas Stone: the stone, its moon and rings, and her aura ring's halves either side of her, sorted with the actors (Close View lifts it as models: atlas-stone.ts drawAtlasEffects)
   { const fz = g.area === "overworld" ? g.droneFizzleFx : null; if (fz && now < fz.until && visibleInCamera(fz, l, t, r, b, 4)) { const under = tileUnder(g.map, mw, fz.x, fz.y); draws.push({ y: fz.y + .01, x: fz.x, lift: (fz.levels || 0) * LIFT_PER_LEVEL * tileLiftScale(under), inSky: true, fn: () => drawDroneFizzle(ctx, fz, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) }); } } // the drone fizzle
