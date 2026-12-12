@@ -96,7 +96,32 @@ export const DEED_WORDS = f({
   murmur: (line) => `The Relic Hunter murmurs: "${line}"`,
   says: (line) => `The Relic Hunter: "${line}"`,
   occluded: "My vision is occluded.",
+  carried: "CARRIED", // the banner when the Relic Hunter does a giver's step in the field (deed leads)
 });
+// Deed leads (Tim, 2026-12-12): a quest a deed opened never sends the Wayfarer back to the Refuge. A step at the giver (a delivery,
+// `on: "speak"`, or the meal at their table) is done in the field the moment the step it needs is done (the meal: at once), the
+// Relic Hunter carrying it (quest-places.ts questCarry). Per quest: `steps` the Journal's words for its steps on that road, `spider`
+// its line (the banner's and its voice), `alone` the line before the spider wakes, `giver` the giver's word next time they are met.
+// A quest not listed takes deedCarryWords' plain lines.
+export const DEED_CARRY = f({
+  "glyph-mine": f({
+    steps: f({ sela: "The Relic Hunter carries the five sigils to Sela for you." }),
+    spider: "Five sigils, all humming. I'll carry these to Sela.",
+    alone: "The five sigils grow warm in your hand and are gone, as if someone in the Refuge had called for them.",
+    giver: "Your spider brought me the five sigils, still humming. I chose one and sent it back to you; it's under your feet now.",
+  }),
+  "essence-walk": f({
+    steps: f({ meal: "No need for Hollis Dray's table: the land already turned you the wrong way round.", starfield: "Clear a crossing that opens on stars (a Starfield)." }),
+    spider: "No need to go back for Hollis's broth: the land already turned you the wrong way round. I'll tell him. Find the stars.",
+    alone: "Your stomach turns the wrong way round, as if you had eaten something strange. Stars, something says. Find the stars.",
+    giver: "Your spider told me. The land turned you round before my broth could. Sit down and eat anyway, some time.",
+  }),
+});
+export function deedCarryWords(id) {
+  const C = DEED_CARRY[id]; if (C) return C;
+  const name = QUESTS[id]?.giverName || "the giver";
+  return { steps: {}, spider: `I'll carry these to ${name}.`, alone: `What you carried grows warm and is gone, as if ${name} had called for it.`, giver: "Your spider brought them. Thank you." };
+}
 
 // ---------------------------------------------------------------- the picks (fixed per world)
 // The pick for a seed: one option per quest, in table order, each quest's options in seeded order, the first whose family no

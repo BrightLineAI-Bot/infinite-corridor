@@ -27,10 +27,10 @@ import { ORBIT } from "./orbit-volley.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.ts";
 import { GLYPHS } from "./glyphs.ts";
-import { QUESTS, QUEST_IDS, farthest } from "./quests.ts";
+import { QUESTS, QUEST_IDS, farthest, stepPlace } from "./quests.ts";
 import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.ts";
 import { robotHeld } from "./crater-gate.ts";
-import { deedsKnown } from "./hidden-deeds.ts"; // Hidden Deeds: only the deeds done are ever told
+import { deedsKnown, deedCarryWords } from "./hidden-deeds.ts"; // Hidden Deeds: only the deeds done are ever told; deed leads: the field words
 import { READINGS, READING_ORDER } from "./lore.ts";
 import { WORLD_BEASTS } from "./world-beasts.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
@@ -337,11 +337,21 @@ function threadNudges(save) {
   }
   return out;
 }
+// Deed leads: where a deed-opened quest's step lies, from the section the Wayfarer stands in (in a crossing, the one it opens
+// from): "section 12, -4, about 5 sections north-east of you". Read only: the place already saved, never one resolved here.
+function placeFromHere(save, id, step) {
+  const p = stepPlace(save, id, step.placeOf || step.key); if (!p || p.relaxed || !Number.isInteger(p.rx) || !Number.isInteger(p.ry)) return "";
+  const S = plain(save?.session) ? save.session : {}, r = S.area === "dungeon" && plain(S.dungeonReturn) ? S.dungeonReturn : S;
+  const dx = p.rx - (Number.isInteger(r.rx) ? r.rx : 0), dy = p.ry - (Number.isInteger(r.ry) ? r.ry : 0), d = Math.max(Math.abs(dx), Math.abs(dy));
+  const way = `${dy < 0 ? "north" : dy > 0 ? "south" : ""}${dy && dx ? "-" : ""}${dx < 0 ? "west" : dx > 0 ? "east" : ""}`;
+  return `section ${p.rx}, ${p.ry}, ${d ? `about ${d} section${d === 1 ? "" : "s"} ${way} of you` : "the section you stand in"}`;
+}
 export function myProgress(save) {
   const open = plain(save?.quests?.open) ? save.quests.open : {}, quests = [], done = [];
   for (const id of sortedKeys(open)) { const q = open[id], Q = QUESTS[id]; if (!Q || !plain(q)) continue;
     if (q.state === "done") { done.push(Q.title); continue; } if (q.state !== "open") continue;
-    const step = Q.steps.find((s) => !(s.key in (q.steps || {}))); quests.push({ title: Q.title, from: Q.giverName, step: step ? step.text : "" }); }
+    const step = Q.steps.find((s) => !(s.key in (q.steps || {}))), deed = q.by === "deed", where = deed && step ? placeFromHere(save, id, step) : "";
+    quests.push({ title: Q.title, from: Q.giverName, step: step ? (deed && deedCarryWords(id).steps?.[step.key]) || step.text : "", ...(where ? { where } : {}) }); }
   const ahead = questsAhead(save), threads = threadNudges(save), deeds = deedsKnown(save).map((d) => `${d.name} (${d.text.replace(/\.$/, "")}), which opened "${d.quest}"`);
   const g = plain(save?.guidance) ? save.guidance : {}, watches = [];
   if (plain(g.follow)) { const fid = String(g.follow.id || ""); watches.push(fid.startsWith("progress:") && QUESTS[fid.slice(9)] ? `the compass follows the quest "${QUESTS[fid.slice(9)].title}"` : `the compass follows a ${String(g.follow.kind || "lead")}`); }
@@ -445,7 +455,7 @@ function answerRelays(save) {
 }
 function answerQuests(save) {
   const p = myProgress(save), parts = [];
-  parts.push(!p.openQuests.length ? `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.` : `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}`).join("; ")}`);
+  parts.push(!p.openQuests.length ? `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.` : `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}${q.where ? ` (${q.where})` : ""}`).join("; ")}`);
   if (p.threadsStarted.length) parts.push(`Threads under way: ${p.threadsStarted.join(" ")}`);
   if (p.questsAhead.length) parts.push(`Still to come: ${p.questsAhead.join(" ")}`);
   if (p.deedsDone.length) parts.push(`Deeds done: ${p.deedsDone.join("; ")}.`);
