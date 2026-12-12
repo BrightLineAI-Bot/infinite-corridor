@@ -43,11 +43,12 @@ import { hasEcho } from "./echoes.ts";
 import { weaponKey } from "./items.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { AWAKENED_ARTS } from "./weapon-arts.ts";
-import { PLUNGE_AFTERIMAGE_VIEW, drawAfterimageBody } from "./brawler-spells.ts";
+import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.ts";
+import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.ts"; // the clones' look (2026-12-12)
 
 const f = Object.freeze;
 export const PYROMANCER = f({
-  key: "pyromancer", field: "field:pyromancer", name: "Pyromancer", weapon: "verge-cleaver", weaponName: "Verge Cleaver",
+  key: "pyromancer", field: "field:pyromancer", name: "Fire Lord", weapon: "verge-cleaver", weaponName: "Verge Cleaver",
   // The leap-slam passive (Tim: "the passive that makes you do the leap slam"): Spinosaur's Echo, the Echo of the beast's Furrow
   // Leap, which makes every jump-attack slam slam twice. Keyed here so it can be changed in one place.
   slamPassive: f({ kind: "echo", id: "spinoRex", name: "Spinosaur's Echo" }),
@@ -60,7 +61,7 @@ export const PYROMANCER = f({
   clones: f({ pool: 10, cap: 10, depth: 3, branching: f([2, 2, 1]), genShare: f([1, .8, .6]), share: .9, range: 7, radius: 1.2, stun: .25,
     stagger: .3, rise: .12, leap: .4, fade: .35, spread: .7, first: .06, cooldown: 5, burst: f({ share: .5, radius: 1.5 }),
     lift: f({ base: .9, perTile: .12, max: 1.8, high: 2.2, near: 1.5 }) }),
-  view: f({ flashes: 10, scorch: "#2a1a12", flame: "#ff6a2a", core: "#ffd27a", ember: "#ff8a3d", clone: "#ff9a4acc", cloneCore: "#ffe0a0", fizzle: "#ffb070", flashLife: .4, floorLift: 1.6 }),
+  view: f({ flashes: 10, scorch: "#2a1a12", flame: "#ff6a2a", core: "#ffd27a", ember: "#ff8a3d", clone: "#ff9a4acc", cloneCore: "#ffe0a0", fizzle: "#ffb070", flashLife: .4, floorLift: 1.6, cloneSolid: .95, shock: 1.45, coreShare: .45 }),
 });
 const S = PYROMANCER.swathe, E = PYROMANCER.eruption, C = PYROMANCER.clones, V = PYROMANCER.view;
 // The consumption rule in force (tests may set PYRO_MODE.consume to try the other; PYROMANCER.consume is the shipped default).
@@ -335,11 +336,13 @@ export function drawPyromancer(ctx, game, toScreen, s, t, capture = null) {
       }
     }
     for (const q of K.flashes) { if (!(q.life > 0)) continue; const k = q.life / q.max, [x, y] = toScreen(q), R = q.r * s * (still ? 1 : 1.1 - .3 * k), col = q.kind === "fizzle" ? V.fizzle : V.flame;
-      ctx.globalAlpha = (q.kind === "fizzle" ? .2 : .35) * k; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      ctx.globalAlpha = (q.kind === "fizzle" ? .2 : .35) * k * lit; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      if (q.kind !== "fizzle") { ctx.globalAlpha = Math.min(1, .8 * k * k * lit); ctx.fillStyle = V.core; ctx.beginPath(); ctx.arc(x, y, R * V.coreShare * (still ? 1 : .6 + .4 * k), 0, 7); ctx.fill(); // the white-hot heart of the burst, gone first
+        if (!still) { ctx.globalAlpha = .55 * k; ctx.strokeStyle = V.ember; ctx.lineWidth = Math.max(1, s * .05 * k); ctx.beginPath(); ctx.arc(x, y, q.r * s * (1 + (V.shock - 1) * (1 - k)), 0, 7); ctx.stroke(); } } // the shock ring running out past it
       ctx.globalAlpha = k; ctx.strokeStyle = V.core; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       if (!low && !still) { ctx.strokeStyle = V.ember; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + t; ctx.moveTo(x + Math.cos(a) * R * .3, y + Math.sin(a) * R * .3); ctx.lineTo(x + Math.cos(a) * R * (1.25 - .3 * k), y + Math.sin(a) * R * (1.25 - .3 * k)); } ctx.stroke(); } }
     ctx.globalAlpha = 1;
-    for (const c of K.clones) { if (!c.on || c.wait > 0) continue; drawClone(ctx, game, c, toScreen, s, still, capture); }
+    for (const c of K.clones) { if (!c.on || c.wait > 0) continue; drawClone(ctx, game, c, toScreen, s, still, capture, t, low); }
   } finally { ctx.restore(); }
 }
 // A clone's pose: 0..1 through Close View's hammer stomp (PLUNGE_AFTERIMAGE_VIEW.strikeAt: the stomp lands), and its opacity.
@@ -349,15 +352,20 @@ export function clonePose(c) {
   if (c.phase === 1) { const k = Math.min(1, c.t / C.leap); return { amount: at * k, alpha: .85 }; }
   const k = Math.max(0, 1 - c.t / C.fade); return { amount: at + (1 - at) * (1 - k), alpha: .85 * k };
 }
-function drawClone(ctx, game, c, toScreen, s, still, capture) {
-  const q = clonePose(c); if (!(q.alpha > 0)) return;
+// One clone (flame-clone-view.ts): Standard View, the Wayfarer's own body in flame; Close View, her lit hammer-stomp model through
+// captureActor (`fire`: lit from within, `crouch`/`tuck`: its legs) with the wings and tongues on its card.
+function drawClone(ctx, game, c, toScreen, s, still, capture, t, low) {
+  const q = flameClonePose(c, C); if (!(q.alpha > 0)) return;
   P.x = c.x; P.y = c.y; const [x, y] = toScreen(P);
   ctx.globalAlpha = .45 * q.alpha; ctx.fillStyle = V.flame; ctx.beginPath(); ctx.ellipse(x, y + s * .3, s * .32 * (1 - Math.min(.6, c.lift / 3)), s * .14, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; // the fire under it
-  const view = (c.view ||= { source: c, x: 0, y: 0, lift: 0, height: 1.9, draw: null, sample: null, out: { kind: "playerHammerStomp", x: 0, y: 0, lift: 0, yaw: 0, shadow: false, fire: true, alpha: 1, pose: "attack", amount: 0, pace: 0 } });
-  if (!view.draw) { view.draw = (g2, unit) => { const p = clonePose(c); drawAfterimageBody(g2, c.x * unit, (c.y - c.lift) * unit, unit, p.amount, p.alpha, V.clone); };
-    view.sample = () => { const p = clonePose(c), o = view.out; o.x = c.x; o.y = c.y + .37; o.lift = c.lift; o.yaw = Math.atan2(c.ay, c.ax); o.alpha = p.alpha; o.amount = p.amount; return o; }; }
+  const view = (c.view ||= { source: c, x: 0, y: 0, lift: 0, height: 1.9, draw: null, sample: null, decorate: null, out: { kind: "playerHammerStomp", x: 0, y: 0, lift: 0, yaw: 0, shadow: false, fire: true, alpha: 1, pose: "attack", amount: 0, pace: 0, crouch: 0, tuck: 0 } });
+  if (!view.draw) { view.draw = (g2, unit) => { drawFlameClone(g2, c, C, game.save, c.x * unit, c.y * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
+    view.decorate = (g2, unit) => { drawFlameCloneCard(g2, c, C, game.save, c.x * unit, (c.y + .37) * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
+    view.sample = () => { const p = flameClonePose(c, C), o = view.out; o.x = c.x; o.y = c.y + .37; o.lift = c.lift - p.sink; o.yaw = Math.atan2(c.ay, c.ax); o.alpha = Math.min(V.cloneSolid, p.alpha * 1.12); o.amount = p.amount; o.crouch = p.crouch; o.tuck = p.tuck; return o; }; }
   view.x = c.x; view.y = c.y + .37; view.lift = c.lift;
+  VIEW_CLOCK.t = t; VIEW_CLOCK.still = still; VIEW_CLOCK.low = low;
   const captured = capture?.captureActor?.(view);
-  if (!captured) drawAfterimageBody(ctx, x, y - c.lift * s, s, q.amount, q.alpha, V.clone);
+  if (!captured) drawFlameClone(ctx, c, C, game.save, x, y, s, t, still, low);
   if (!still && c.phase === 1) { ctx.globalAlpha = .5; ctx.strokeStyle = V.ember; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.moveTo(x, y - c.lift * s); ctx.lineTo(x - c.ax * s * .4, y - c.lift * s - c.ay * s * .4 + s * .15); ctx.stroke(); ctx.globalAlpha = 1; } // a trail of flame
 }
+const VIEW_CLOCK = { t: 0, still: false, low: false }; // the frame's clock and look, read by the captured closures (no allocation)
