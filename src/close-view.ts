@@ -2271,6 +2271,20 @@ function deckSurfaceZ(map, x, y) { const d = roofDeckAt(map, x, y); return d ? o
 const DECK_Z = { map: null, z: NaN };
 const HERO_FEET = { z: NaN }; // the last frame's drawn feet height (renderCloseView), for tests
 export const closeViewHeroFeetZ = () => HERO_FEET.z;
+// Orbs that circle the Wayfarer ride at her waist (Tim, 2026-12-11: "the aether or its... floating orbs just lay on the floor or
+// rotate around you on the floor; they should be around waist height"). A captured actor whose sample carries `waist` is placed
+// by orbWaistZ: "hero", `share` of her drawn height (`height`, a form's own drawn head) over her body as drawn this frame, so a
+// slope, a jump, the water, the Strider Rig, the robot and the power suit carry it; riding a mount, `seated` over its saddle
+// (MOUNT_BEASTS seat); "here", a standing Wayfarer's waist over the ground under the orb (an orb round the Shadow Clone, or one
+// loosed from the ring). Presentation only: where the orbs are and what they touch never change.
+export const CLOSE_VIEW_ORB_WAIST = Object.freeze({ share: .55, height: 1.68 * .82, seated: .2 });
+function orbWaistZ(g, state, player, form, now, mode, support) {
+  const W = CLOSE_VIEW_ORB_WAIST, tall = Number(form?.head) || W.height;
+  if (mode !== "hero") return support + W.share * W.height;
+  const t = state.tracks.get(player); if (t?.actor && t.at === now) return t.actor.z + W.share * tall;
+  const seat = Number(MOUNT_BEASTS[g.mountRide?.()?.beast]?.seat) || 0, feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(g.map, footX(player), footY(player));
+  return feet + (seat > 0 ? seat + W.seated : W.share * tall);
+}
 function deckFeetLift(g, d) {
   if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
   const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
@@ -4465,6 +4479,7 @@ function admitFolk(g, draws, n, Q, now, reduce) {
   closeViewGLStats.folk = Fk.count;
 }
 export const closeViewFolk = () => MODEL_STATE.folk;
+export const closeViewAuxActor = (source) => MODEL_STATE.tracks.get(source)?.actor || null; // for tests: a captured actor as last drawn (read only)
 // Read-only, for tests and the lab: this frame's admitted beast frames and their render tracks.
 export const closeViewBeasts = () => MODEL_STATE.beasts;
 // A soft contact shadow under each admitted beast and a darker print under each planted foot, on the ground layer.
@@ -4953,9 +4968,10 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const pace=elapsed>0&&dist<3?Math.min(1,dist/elapsed/MODEL_TIMING.strideSpeed):0;
     if(a.kind==='playerShadow'&&Number.isFinite(source?.until)){a.alpha=shadowCloneAlpha(source.until,now,reduce);if(!reduce&&!Number.isFinite(a.phase))a.phase=track.phase+now/450;} // the wraith clone: stronger, its wisps drifting (close-view-shadow-forms.ts)
     const handSeq=a.kind==='quandrixHand'||a.kind==='quandrixFist'||a.kind==='quandrixSlam'?Number(source?.seq)||0:-1,support=handSeq>=0?closeViewShotSupport(g,source,a.supportX??x,a.supportY??y,handSeq):surfaceZ(g.map,a.supportX??x,a.supportY??y); // a Quandrix hand loosed on a skyway keeps its footing (CLOSE_VIEW_SKY_SHOTS)
-    const actor={x,y,z:support+(a.lift||0),yaw:Number.isFinite(a.yaw)?a.yaw:track.yaw,
+    const z=a.waist?orbWaistZ(g,state,player,form,now,a.waist,support):support+(a.lift||0); // CLOSE_VIEW_ORB_WAIST: an orb round her, at her waist
+    const actor={x,y,z,yaw:Number.isFinite(a.yaw)?a.yaw:track.yaw,
       phase:track.phase,pace,amount:0,reduceMotion:reduce,effectTime:now,...a,pace:Number.isFinite(a.pace)?a.pace:pace,pose:a.pose||(pace>.01?'walk':'idle'),yaw:Number.isFinite(a.yaw)?a.yaw:track.yaw,
-      z:support+(a.lift||0),alpha:Math.max(0,Math.min(1,(a.alpha??1)*boardB[it])),camYaw:CAM.yaw/* a model may face the camera (the Mirage blades' tilt) */};
+      z,alpha:Math.max(0,Math.min(1,(a.alpha??1)*boardB[it])),camYaw:CAM.yaw/* a model may face the camera (the Mirage blades' tilt) */};
     const a0=offset;if(!append(actor))return;markSil(a0,offset);Object.assign(track,{x,y,at:now,actor});state.tracks.set(source,track);state.admitted.add(it);
     closeViewGLStats.auxModels=(closeViewGLStats.auxModels||0)+1;closeViewGLStats.auxKinds[a.kind]=(closeViewGLStats.auxKinds[a.kind]||0)+1;
   };
