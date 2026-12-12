@@ -1,0 +1,67 @@
+// Beast passives (Tim, 2026-12-12): what the three lesser world beasts teach on their first kill. Pure data, no imports, so
+// echoes.ts (which builds their Echo rows from this table) and beast-passive-run.ts (which carries them out) can both read it.
+//
+// HOW THEY ARE HELD: as the beast's Echo. A beast's first-kill reward has been its Echo since release 337 (certain on the first
+// kill, held in save.echoes.owned, set in the three notches or a Transit Lattice Echo slot, caught up on load for a beast slain
+// before). These three ride that record: the Echo id is the creature's kind (landCrab, mireCroc, ironCroc), so the Echoes screen,
+// the Lattice, the progression table (progression.ts echo rows, `echo:<kind>`) and the spider's lookup_rules (hunter-rules.ts reads
+// the progression rows) all know them with no new save state. Being set or set aside is what turns one on: Mire Walk replaces the
+// Aegis only while it is set, so a parry build keeps its Aegis by leaving it out.
+//
+// The three, granted with a PASSIVE LEARNED banner and a Journal line (beast-passive-run.ts grantBeastPassive):
+//   Electroshock (the Land Crab)  every dodge or dash lays a short trail of crackling discharge patches along its path; each pulses
+//                                 magic damage (Focus, as the Cloudfront's lightning) into the foes standing in it. A Soaked foe it
+//                                 touches takes the Cloudfront's Soaked multiple and is Shocked (and so Electrified), exactly as a
+//                                 cloud's bolt leaves it (cloudfront.ts soaked, shockFoe): the same statuses, never a second set.
+//   Mire Walk (the Loamwake)      casting the Aegis sends the Wayfarer under the ground instead of raising it (the Aegis's own
+//                                 cooldown starts as usual). Underground she is untouchable and unseen, cannot attack or cast, and
+//                                 only a moving V-wake shows (the Loamwake's own). She moves up to MIRE_WALK.tiles tiles in all and
+//                                 may pass under ordinary walls (MIRE_WALK.pass), never beyond the map's edge, never under a gate,
+//                                 seal or barrier of any kind, never under lava, the void or deep water, and she surfaces only on
+//                                 ground she could have walked to from where she went down (a sealed arena, a locked room, a boss
+//                                 barrier stay shut). She pops up on the nearest such tile; with none, where she went down.
+//   Auger Leap (the Augerjaw)     with Aerial Step slotted on the bar (Tim, 2026-12-12: it must be equipped; it need not be cast),
+//                                 Jump again in the air for a second jump, spending one Aerial Step charge. One a jump; no charge,
+//                                 no second jump until the charges refill as Aerial Step's do.
+
+// The Echo of each beast, by its kind: `name` (player-facing), `creature` (the Echoes screen's "from"), `cost` (notches), `trigger`.
+export const BEAST_PASSIVES = Object.freeze({
+  landCrab: Object.freeze({ key: "electroshock", name: "Electroshock", creature: "The Land Crab", cost: 2, trigger: "dodge" }),
+  mireCroc: Object.freeze({ key: "mire-walk", name: "Mire Walk", creature: "The Loamwake", cost: 2, trigger: "spell" }),
+  ironCroc: Object.freeze({ key: "auger-leap", name: "Auger Leap", creature: "The Augerjaw", cost: 1, trigger: "jump" }),
+});
+export const BEAST_PASSIVE_KINDS = Object.freeze(Object.keys(BEAST_PASSIVES));
+// The slain-record id of each beast (land-crab.ts LAND_CRABS / mire-croc.ts MIRE_CROCS / iron-croc.ts IRON_CROCS `key`): a journey
+// that slew one before this release is given its passive once on load (echoes.ts grantSlainEchoes reads save.landCrab and save.crocs).
+export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCroc: ":mire-croc:", ironCroc: ":iron-croc:" });
+
+// ELECTROSHOCK. A dodge lays up to `perDash` patches, one each `spacing` tiles along the dash (the first where it began); a dodge
+// less than `dashGap` s after the last that laid a trail lays none (a burst of dashes cannot carpet the floor). At most `max`
+// patches live (a fixed pool: the oldest goes first). Each lasts `life` s, `radius` tiles across its middle, and pulses every `pulse` s:
+// up to `maxFoes` foes standing in it take `share` of the spell power of a `damage` spell (game.ts spellPower, magic: Focus scales
+// it, as the Cloudfront's bolts). A foe is struck by one patch a pulse at most (`hitGap` s between its blows from any patch).
+// A Soaked foe struck takes the Cloudfront's Soaked multiple (CLOUDFRONT.soaked.damage) and is Shocked and Electrified.
+export const ELECTROSHOCK = Object.freeze({ perDash: 3, spacing: .7, dashGap: .4, max: 6, life: 3, radius: .6, pulse: .5, damage: 10, share: .16, maxFoes: 4, hitGap: .45 });
+// The patches' look: a crackling blue-white ring and `bolts` forks inside it (reduced motion: the ring alone, steady).
+export const ELECTROSHOCK_VIEW = Object.freeze({ bolts: 3, ring: "#9fd8ff", core: "#eaf7ff", glow: "rgba(120,190,255," });
+
+// MIRE WALK. Underground for `seconds` s; standing still does not run that clock, for up to `still` s in all (so at most
+// seconds + still); the Aegis pressed again surfaces her at once; `tiles` tiles moved in all surfaces her. She moves at `speed`
+// tiles a second. `pass`: the blocked tile kinds she may pass under (ordinary walls: a dungeon's walls, the old overworld's rock;
+// every other blocked kind, a gate, seal, barrier, door, castle or tower wall, the Pentagon's walls, is never passed), and never
+// a tile of a building, structure or enclosure. Surfacing: the nearest tile she could walk to from where she went down (a full flood of
+// the floor, once, at the dive), on her own level, within `surface` tiles; with none, where she went down. `guardMs` ms of i-frames on
+// surfacing; the wake: a V every `wakeEvery` s, `wakeLife` s each, in a pool of `wakes`.
+export const MIRE_WALK = Object.freeze({ seconds: 4, still: 2, tiles: 4, speed: 3.2, surface: 6, guardMs: 300, wakeEvery: .12, wakeLife: .7, wakes: 8,
+  pass: Object.freeze(["wall", "deepWall", "blocked", "ember", "glass", "ash", "crag", "moorStone", "rock", "stone", "boulder"]) });
+
+// AUGER LEAP. The second jump lasts as a fresh jump does (game.ts JUMP), from where she is in the air; its arc starts from her
+// height then (game.ts jumpLift `airJump`). The boots' spark-burst: `sparks` short arcs (`still` under reduced motion), `life` s.
+export const AUGER_LEAP = Object.freeze({ sparks: 5, still: 1, life: .28, reach: .55, color: "#ffd78a" });
+
+// What each passive says (the Echoes screen, the progression table's "What it does", the spider). Built from the numbers above.
+export const BEAST_PASSIVE_TEXT = Object.freeze({
+  landCrab: `Every dodge or dash leaves up to ${ELECTROSHOCK.perDash} crackling discharge patches along its path for ${ELECTROSHOCK.life} s (${ELECTROSHOCK.max} at most). Each pulses lightning into the foes standing in it every ${ELECTROSHOCK.pulse} s, growing with Focus. A Soaked foe takes the Soaked bonus and is Shocked and Electrified, as by the Cloudfront's lightning.`,
+  mireCroc: `Casting the Aegis sends you under the ground instead (its cooldown as usual): untouchable and unseen for ${MIRE_WALK.seconds} s (standing still holds the clock, up to ${MIRE_WALK.still} s more), only a wake showing. Move up to ${MIRE_WALK.tiles} tiles, under ordinary walls but never past a gate, seal, barrier, deep water, lava or the void, and surface on the nearest ground you could have walked to. No attacks or casts below; press the Aegis again to surface early. Leave it out of your notches to parry with the Aegis.`,
+  ironCroc: `With Aerial Step slotted on your bar, Jump again in the air for a second jump: it spends one Aerial Step charge (Aerial Step need not be cast). One a jump; with no charge left there is none until they refill.`,
+});
