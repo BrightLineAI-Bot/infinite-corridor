@@ -112,7 +112,7 @@ test("the tool loop appends the assistant content unchanged, answers with tool_r
   assert.deepEqual(b[1], { role: "assistant", content: [THINK, { type: "text", text: "Let me look." }, CALL] }, "the assistant content as it came, thinking block and signature included");
   assert.equal(b[2].role, "user"); assert.equal(b[2].content.length, 1);
   const tr = b[2].content[0]; assert.equal(tr.type, "tool_result"); assert.equal(tr.tool_use_id, "toolu_1"); assert.ok(!tr.is_error);
-  const res = JSON.parse(tr.content); assert.equal(res.pair.find((p) => p.b === "Wellspring Ground").verdict, "no");
+  const res = JSON.parse(tr.content); assert.equal(res.pair.find((p) => p.b === "Wellspring Ground").verdict, "yes, with Aura Shards"); // 2026-12-12: Aura Shards (a Classic Lattice pick, in view) makes the aura count
   assert.match(a[0].content[0].text, /^<spider-memory>\nPlace: here/); assert.equal(a[0].content[1].text, "does Cripple Vortex trigger Wellspring?");
   assert.ok(texts.length > 1, "the reply streams in");
   const one = talkCost("claude-opus-5-5", { ...USAGE, output_tokens: 60 }).usd;
@@ -183,7 +183,7 @@ test("lookup_rules: the Cripple Vortex × Wellspring facts come from the game's 
   const r = JSON.parse(R.runHunterTool(save, "lookup_rules", { name: "Cripple Vortex", against: "Wellspring" }));
   const cv = r.matches[0]; assert.equal(cv.name, "Cripple Vortex"); assert.equal(cv.known, true); assert.match(cv.text, /aura of rot/);
   assert.equal(cv.facts.leavesLingeringField, false); assert.equal(cv.facts.countsAsSpellRunning, false); assert.ok(cv.facts.withFieldPassives.includes("Wellspring Ground: no"));
-  const v = r.pair.find((p) => p.b === "Wellspring Ground"); assert.equal(v.verdict, "no"); assert.match(v.text, /aura that moves with you, not a field/);
+  const v = r.pair.find((p) => p.b === "Wellspring Ground"); assert.equal(v.verdict, "yes, with Aura Shards"); assert.match(v.text, /^Yes, with Aura Shards: /); assert.match(v.text, /Without it, no: Cripple Vortex is an aura that moves with you, not a field/); // 2026-12-12: Aura Shards
   const wg = JSON.parse(R.runHunterTool(save, "lookup_rules", { name: "Wellspring Ground" })).matches[0];
   assert.equal(wg.name, "Wellspring Ground"); assert.match(wg.facts.needs, /lingering spell field/);
   for (const n of ["Ember Ring", "Grave Sun", "Gravity Well", "Stillpoint", "Orbit Volley"]) assert.ok(wg.facts.spellsThatCount.includes(n), n);
@@ -209,7 +209,7 @@ test("the local layer answers common questions with no fetch, no key and offline
   reset(); const save = richSave(); let n = 0; globalThis.fetch = () => { n++; return Promise.reject(new Error("no")); };
   try {
     const pair = C.firstReply(save, "Does Cripple Vortex trigger the Wellspring passive?", { hasKey: false, online: false });
-    assert.equal(pair.kind, "memory"); assert.equal(pair.text, "No: Wellspring Ground needs you standing inside one of your own lingering spell fields; Cripple Vortex is an aura that moves with you, not a field, and its pulses do not count.");
+    assert.equal(pair.kind, "memory"); assert.equal(pair.text, "Yes, with Aura Shards: Wellspring Ground needs you standing inside one of your own lingering spell fields; Cripple Vortex is an aura, and Aura Shards makes it count as one of your own lingering spells, centred on you (you are always inside it). Without it, no: Cripple Vortex is an aura that moves with you, not a field, and its pulses do not count."); // 2026-12-12: Aura Shards (in view in this Classic save, not held)
     assert.match(C.firstReply(save, "does ember ring work with wellspring ground?", { hasKey: false }).text, /^Yes: Wellspring Ground/);
     assert.match(C.firstReply(save, "what does Ember Ring do?", { hasKey: false }).text, /^Ember Ring: A ring of fire/);
     assert.match(C.firstReply(save, "my stats", { hasKey: false }).text, /^Level 1; .*Slots: .*C Cripple Vortex/);
