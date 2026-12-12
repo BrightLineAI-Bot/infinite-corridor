@@ -1379,26 +1379,57 @@ function fistChainPose(asset,state,pose,move,p,contact,lead,chained=false,fromCh
 export const GOURD_BEND_POSE = Object.freeze({
   reduced: .55, guard: Object.freeze([-.18, .30, .46]), guardAt: .78, holdTo: .82,
   moves: Object.freeze({
-    tap: Object.freeze({ chamber: Object.freeze([-.02, .10, .12]), strike: Object.freeze([-.12, .14, 1]), follow: Object.freeze([-.16, .16, .80]), twist: Object.freeze([.24, -.38]), lean: Object.freeze([-.02, .16]), dip: 0, pitch: -.05, contact: .3, both: false, lead: 0 }),
-    slam: Object.freeze({ chamber: Object.freeze([.10, 1.02, .02]), strike: Object.freeze([-.14, -.04, .94]), follow: Object.freeze([-.14, -.24, .80]), twist: Object.freeze([.30, -.42]), lean: Object.freeze([-.10, .38]), dip: .38, pitch: -.6, contact: .3, both: false, lead: -1 }),
-    punch: Object.freeze({ chamber: Object.freeze([.10, .06, -.12]), strike: Object.freeze([-.20, .14, 1]), follow: Object.freeze([-.22, .12, .90]), twist: Object.freeze([.44, -.54]), lean: Object.freeze([-.06, .30]), dip: .12, pitch: -.05, contact: .3, both: false, lead: -1 }),
-    crash: Object.freeze({ chamber: Object.freeze([.16, 1.0, .10]), strike: Object.freeze([-.18, -.40, .74]), follow: Object.freeze([-.18, -.46, .68]), twist: Object.freeze([0, 0]), lean: Object.freeze([-.12, .46]), dip: .5, pitch: -1.1, contact: .34, both: true, lead: 0 }),
-    clap: Object.freeze({ chamber: Object.freeze([.60, .26, .50]), strike: Object.freeze([-.34, .26, .86]), follow: Object.freeze([-.34, .24, .82]), twist: Object.freeze([0, 0]), lean: Object.freeze([-.04, .16]), dip: .12, pitch: 0, contact: .45, both: true, lead: 0 }),
+    tap: Object.freeze({ chamber: Object.freeze([-.02, .10, .12]), strike: Object.freeze([-.12, .14, 1]), follow: Object.freeze([-.16, .16, .80]), twist: Object.freeze([.30, -.44]), lean: Object.freeze([-.04, .20]), dip: 0, pitch: -.05, contact: .3, both: false, lead: 0,
+      antic: Object.freeze([.14, -.06, -.28]), over: .16, plant: Object.freeze({ front: .12, push: .07, drop: .05 }) }),
+    slam: Object.freeze({ chamber: Object.freeze([.10, 1.02, .02]), strike: Object.freeze([-.14, -.04, .94]), follow: Object.freeze([-.14, -.24, .80]), twist: Object.freeze([.30, -.42]), lean: Object.freeze([-.10, .38]), dip: .38, pitch: -.6, contact: .3, both: false, lead: -1, held: true,
+      antic: Object.freeze([.06, .14, -.24]), over: .22, plant: Object.freeze({ front: .14, push: .06, drop: .05 }) }),
+    punch: Object.freeze({ chamber: Object.freeze([.10, .06, -.12]), strike: Object.freeze([-.20, .14, 1]), follow: Object.freeze([-.22, .12, .90]), twist: Object.freeze([.44, -.54]), lean: Object.freeze([-.06, .30]), dip: .12, pitch: -.05, contact: .3, both: false, lead: -1, held: true,
+      antic: Object.freeze([.16, -.02, -.24]), over: .18, plant: Object.freeze({ front: .17, push: .08, drop: .045 }) }),
+    crash: Object.freeze({ chamber: Object.freeze([.16, 1.0, .10]), strike: Object.freeze([-.18, -.40, .74]), follow: Object.freeze([-.18, -.46, .68]), twist: Object.freeze([0, 0]), lean: Object.freeze([-.12, .46]), dip: .5, pitch: -1.1, contact: .34, both: true, lead: 0,
+      antic: Object.freeze([.04, .14, -.22]), over: .16, plant: Object.freeze({ front: .08, push: .05, drop: .06 }) }),
+    clap: Object.freeze({ chamber: Object.freeze([.60, .26, .50]), strike: Object.freeze([-.34, .26, .86]), follow: Object.freeze([-.34, .24, .82]), twist: Object.freeze([0, 0]), lean: Object.freeze([-.04, .16]), dip: .12, pitch: 0, contact: .45, both: true, lead: 0,
+      antic: Object.freeze([.14, .02, -.12]), over: .10, plant: Object.freeze({ front: .06, push: .03, drop: .03 }) }),
   }),
   // held: `ward` both hands up before her as the ward stands (`wardLean` back a little); `gather` her left hand up over her left
   // shoulder (the Tide Fist gathers there) while the right keeps the guard; `churn` both hands out in front circling `churnR`
   // (arm reaches) at `churnRate` rad/s, opposite each other, leaning into it
+  // The weight pass (Tim, 2026-12-11: "a triple-A pass like the Verge Cleaver's"). Each blow now runs: the cock (`antic`, added to
+  // the move's chamber: the hand drawn further back while the body loads, by `anticAt` of `contact`), the drive accelerating
+  // into the strike (ease-in) and past it by `over` of the chamber-to-strike path, a visual hit-stop of `stop` of the move held at
+  // that overshoot, then the settle back to `follow` by `settle` of the way to the guard. The body carries `overBody` more of its
+  // drive turn and lean at the overshoot. `plant`: a planted step-in, presentation only (no root motion): the foot opposite the
+  // striking hand steps `front` forward (a two-handed blow: her left), the pelvis carries `push` forward and sinks `drop`
+  // (source units), rising with the drive, held through the stop and let go over the recovery. `held`: the Tide Fist's blows
+  // start from the gathered fist over her shoulder (hold.gather) at full weight, as the hold left her, not from the carry.
+  // Reduced motion: no cock, no overshoot, no stop, and `reduced` of the body and the step.
+  beat: Object.freeze({ anticAt: .55, stop: .12, settle: .45, overBody: .35, anticSink: .03 }),
   hold: Object.freeze({ ward: Object.freeze([-.10, .52, .48]), wardLean: -.05, gather: Object.freeze([.08, 1.0, -.02]), gatherLean: -.08, churn: Object.freeze([-.10, .18, .84]), churnR: .16, churnRate: 7, churnLean: .2, dip: .16 }),
 });
-const GOURD_SAMPLE={aim:new Float64Array(3),load:0,drive:0,weight:0},GOURD_AIM2=new Float64Array(3);
-// The striking hand's place on its path and the body's shares at progress p (FIST_CHAIN_POSE's timeline, the gourd's guard).
-function gourdBendSample(S,p,c,out){
-  const F=GOURD_BEND_POSE,w0=c*.62,f1=c+(F.guardAt-c)*.45,a=out.aim,G=F.guard;
-  if(p<w0){const k=smoothstep(p/Math.max(1e-6,w0));lerp3(a,0,G,S.chamber,k);out.load=k;out.drive=0;}
-  else if(p<c){const k=smoothstep((p-w0)/Math.max(1e-6,c-w0));lerp3(a,0,S.chamber,S.strike,k);out.load=1-k;out.drive=k;}
-  else if(p<f1){const k=smoothstep((p-c)/Math.max(1e-6,f1-c));lerp3(a,0,S.strike,S.follow,k);out.load=0;out.drive=1;}
-  else{const k=smoothstep((p-f1)/Math.max(1e-6,F.guardAt-f1));lerp3(a,0,S.follow,G,k);out.load=0;out.drive=1-k;}
-  out.weight=Math.min(smoothstep(p/Math.max(1e-6,w0*.6)),1-smoothstep((p-F.holdTo)/(1-F.holdTo)));
+const GOURD_SAMPLE={aim:new Float64Array(3),load:0,drive:0,weight:0,antic:0,over:0,stop:0,plant:0},GOURD_AIM2=new Float64Array(3),GOURD_COCK=new Float64Array(3),GOURD_OVER=new Float64Array(3);
+// The striking hand's place on its path and the body's shares at progress p (exported for tests; pure, no allocation): `aim` the
+// hand [out, up, forward] in arm reaches, `load`/`drive` the body's wind and drive, `antic` the cock's share, `over` the
+// overshoot's, `stop` 1 through the hit-stop, `plant` the step-in's, `weight` the pose's blend over the carry.
+export function gourdBendSample(S,p,c,out,reducedMotion=false){
+  const F=GOURD_BEND_POSE,B=F.beat,G=F.guard,a=out.aim,cock=GOURD_COCK,O=GOURD_OVER,ov=reducedMotion?0:S.over||0;
+  const ca=c*B.anticAt,stop=reducedMotion?0:B.stop,ce=Math.min(F.guardAt-.05,c+stop),f1=ce+(F.guardAt-ce)*B.settle;
+  for(let i=0;i<3;i++){cock[i]=S.chamber[i]+(reducedMotion||!S.antic?0:S.antic[i]);O[i]=S.strike[i]+(S.strike[i]-S.chamber[i])*ov;}
+  out.antic=0;out.over=0;out.stop=0;out.plant=0;
+  if(p<ca){const k=smoothstep(p/Math.max(1e-6,ca));lerp3(a,0,S.held?F.hold.gather:G,cock,k);out.load=k;out.drive=0;out.antic=reducedMotion?0:k;}
+  else if(p<c){const u=clamp((p-ca)/Math.max(1e-6,c-ca)),e=u*u;lerp3(a,0,cock,O,e);out.load=1-e;out.drive=e;out.antic=reducedMotion?0:1-smoothstep(u*1.6);out.over=ov>0?e:0;out.plant=smoothstep(u);} // accelerating into the blow
+  else if(p<ce){for(let i=0;i<3;i++)a[i]=O[i];out.load=0;out.drive=1;out.over=ov>0?1:0;out.stop=1;out.plant=1;} // the hit-stop, held at the overshoot
+  else if(p<f1){const k=smoothstep((p-ce)/Math.max(1e-6,f1-ce));lerp3(a,0,O,S.follow,k);out.load=0;out.drive=1;out.over=ov>0?1-k:0;out.plant=1;} // the settle back
+  else if(p<F.guardAt){const k=smoothstep((p-f1)/Math.max(1e-6,F.guardAt-f1));lerp3(a,0,S.follow,G,k);out.load=0;out.drive=1-k;out.plant=1-.6*k;}
+  else{lerp3(a,0,G,G,0);out.load=0;out.drive=0;out.plant=.4*(1-smoothstep((p-F.guardAt)/(1-F.guardAt)));}
+  out.weight=Math.min(S.held?1:smoothstep(p/Math.max(1e-6,ca*.5)),1-smoothstep((p-F.holdTo)/(1-F.holdTo)));
+  return out;
+}
+// The planted step-in (GOURD_BEND_POSE `plant`, weight k): the feet's places kept, the pelvis carried forward and down, one foot
+// stepped ahead (`left`: the source-left foot, her right). Presentation only; no allocation.
+function gourdPlant(state,pose,k,P,left){
+  if(!(k>0)||!P)return;const data=state.hammerLegData,g=state.global,target=state.primaryTarget;build(state.asset,state,pose);
+  for(let side=0;side<2;side++){const l=side===0,foot=l?1:36,o=side*10;anklePoint(state,l,target);for(let q=0;q<3;q++){data[o+q]=target[q];data[o+3+q]=g[foot*16+12+q]-target[q];}matrixQuat(data,o+6,g,foot*16);}
+  pose[33*10+1]-=P.drop*k;pose[33*10+2]+=P.push*k;
+  for(let side=0;side<2;side++){const l=side===0,o=side*10;target[0]=data[o];target[1]=data[o+1];target[2]=data[o+2]+(l===left?P.front*k:0);solveLeg(state,pose,l,target,k,state.hammerLegSides[side]);}
 }
 // move: a GOURD_BEND_POSE.moves key (an attack at progress p, lead > 0 her right hand) or 'hold' (ward, gather, churn: 0..1 each;
 // spin: the churn's clock in seconds).
@@ -1417,12 +1448,13 @@ function gourdBendPose(asset,state,pose,move,p,lead,ward,gather,churn,spin,reduc
       fistArmTarget(state,arm,R,q,t);solveArm(state,state.other,arm.left,t,arm.left?-.08:.08,mine&&ga>0?-.9*ga*(1-ch):-.05);build(asset,state,state.other);}
     blend(pose,state.other,w);return;
   }
-  const S=F.moves[move]||F.moves.tap,q=GOURD_SAMPLE;gourdBendSample(S,p,clamp(S.contact,.05,.6),q);
+  const S=F.moves[move]||F.moves.tap,q=GOURD_SAMPLE;gourdBendSample(S,p,clamp(S.contact,.05,.6),q,reducedMotion);
   const w=q.weight;state.clip='derived-gourd-'+(F.moves[move]?move:'tap');state.clipTime=p;if(!(w>0))return;
   const hand=S.lead||(lead<0?-1:1),strike=S.both?null:hand>0?SOURCE_LEFT_ARM:SOURCE_RIGHT_ARM,guardArm=strike===SOURCE_LEFT_ARM?SOURCE_RIGHT_ARM:SOURCE_LEFT_ARM,k=body*w;
-  const twist=(S.twist[0]*q.load+S.twist[1]*q.drive)*k,lean=(S.lean[0]*q.load+S.lean[1]*q.drive)*k,sg=strike?strike.sign:0;
+  const drive=q.drive*(1+F.beat.overBody*q.over),twist=(S.twist[0]*q.load+S.twist[1]*drive)*k,lean=(S.lean[0]*q.load+S.lean[1]*drive)*k,sg=strike?strike.sign:0;
   rotateY(pose,27,sg*twist*.55);rotateY(pose,24,sg*twist*.45);rotateX(pose,24,lean);rotateX(pose,4,-.5*lean);rotateY(pose,4,-sg*twist*.6);
-  if(S.dip>0){const dip=S.dip*(S.both||S.lead?Math.max(q.load,q.drive*.8):q.load)*k;if(dip>0)plantedCrouch(asset,state,pose,dip,.10);}
+  if(S.dip>0||q.antic>0){const dip=S.dip*(S.both||S.lead?Math.max(q.load,q.drive*.8):q.load)*k+F.beat.anticSink*q.antic*k/.10;if(dip>0)plantedCrouch(asset,state,pose,dip,.10);} // the cock sinks the knees a little
+  if(q.plant>0)gourdPlant(state,pose,q.plant*k,S.plant,strike?strike===SOURCE_RIGHT_ARM:false); // her left hand strikes: her right foot (source-left) steps in, and the reverse
   state.other.set(pose);build(asset,state,state.other);
   for(const arm of BOTH_ARMS){const R=fistReach(state,arm),on=S.both||arm===strike;
     fistArmTarget(state,arm,R,on?q.aim:F.guard,t);solveArm(state,state.other,arm.left,t,arm.left?-.08:.08,on?S.pitch*q.drive:-.05);build(asset,state,state.other);}
@@ -1571,24 +1603,44 @@ function shieldThrowPose(state,pose,T,reducedMotion){
 // from its own shoulder in arm reaches: [out (toward that arm's own side; negative crosses the body), up, forward]. `look` lifts
 // the head after the hands (rad; reduced motion `reducedBody` of it). Solved one arm then the other over the pose already made
 // (the gait, the carry), blended by the sample's weight, so both ends are the carry; the grip keeps its own turn. No allocation.
+// The weight pass (Tim, 2026-12-11: "a triple-A pass like the Verge Cleaver's"; the beats are cloudfront.ts CLOUD_VIEW.dance.beat,
+// sampled into the input's `antic`, `over`, `breath` and `land` shares, as SHIELD_THROW_POSE's keys): `antic` both hands drawn
+// low and the other way (the wind-up), the knees giving `anticDrop`, the chest leaning `anticLean` and turned `anticTwist`
+// away from the pose's `side` (+1 her left); `over` each hand carried on past its mark by its offset while the chest arches by
+// the pose's `arch`, tips `tilt` toward its side, the head lifts `overLook` and the chest turns `overTwist` toward the side; the hold `breath`es (the hands
+// `breathHand` reaches and the chest `breathChest` rad up and down); `land` the knees give `landDrop` as the arms come down.
+// Reduced motion: none of these (the input's shares are 0), the pose itself as before.
 export const CLOUD_DANCE_POSE = Object.freeze({
-  nw: Object.freeze({ left: Object.freeze([.68, .66, .22]), right: Object.freeze([-.86, .34, .5]), look: .14 }),
-  ne: Object.freeze({ left: Object.freeze([-.86, .34, .5]), right: Object.freeze([.68, .66, .22]), look: .14 }),
-  up: Object.freeze({ left: Object.freeze([.12, .97, .12]), right: Object.freeze([.12, .97, .12]), look: .24 }),
+  nw: Object.freeze({ left: Object.freeze([.68, .66, .22]), right: Object.freeze([-.86, .34, .5]), look: .14, side: 1, arch: .10, tilt: .12,
+    antic: Object.freeze({ left: Object.freeze([-.45, -.72, .35]), right: Object.freeze([.32, -.8, .2]) }), over: Object.freeze({ left: Object.freeze([.22, .08, -.18]), right: Object.freeze([-.12, .12, -.1]) }) }),
+  ne: Object.freeze({ left: Object.freeze([-.86, .34, .5]), right: Object.freeze([.68, .66, .22]), look: .14, side: -1, arch: .10, tilt: .12,
+    antic: Object.freeze({ left: Object.freeze([.32, -.8, .2]), right: Object.freeze([-.45, -.72, .35]) }), over: Object.freeze({ left: Object.freeze([-.12, .12, -.1]), right: Object.freeze([.22, .08, -.18]) }) }),
+  up: Object.freeze({ left: Object.freeze([.12, .97, .12]), right: Object.freeze([.12, .97, .12]), look: .24, side: 0, arch: .2, tilt: 0,
+    antic: Object.freeze({ left: Object.freeze([-.12, -.78, .4]), right: Object.freeze([-.12, -.78, .4]) }), over: Object.freeze({ left: Object.freeze([.1, .02, -.24]), right: Object.freeze([.1, .02, -.24]) }) }),
+  body: Object.freeze({ anticDrop: .12, anticLean: .16, anticTwist: .22, overLook: .14, overTwist: .12, breathHand: .06, breathChest: .05, landDrop: .06 }),
   clips: Object.freeze({ nw: 'derived-cloud-dance-nw', ne: 'derived-cloud-dance-ne', up: 'derived-cloud-dance-up' }), reducedBody: .5 });
-function cloudDanceArm(state,pose,A,H,w){
+// One arm: its hand from wherever the pose put it toward the pose's mark (weight w, carried past it by `ov` of its over offset,
+// breathing by `br`) and toward the wind-up's (`an`); the two shares never add past 1.
+function cloudDanceArm(state,pose,A,K,side,w,an,ov,br){
   build(state.asset,state,pose);
   const g=state.global,m=A.sign,sh=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[sh+12],sy=g[sh+13],sz=g[sh+14],t=state.primaryTarget;
   const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   matrixQuat(state.primaryScratch,20,g,A.grip*16); // the grip keeps the turn the pose gave it
-  t[0]=g[h+12]*(1-w)+(sx+reach*m*H[0])*w;t[1]=g[h+13]*(1-w)+(sy+reach*H[1])*w;t[2]=g[h+14]*(1-w)+(sz+reach*H[2])*w;
+  const H=K[side],Ha=K.antic[side],Ho=K.over[side],sum=w+an,n=sum>1?1/sum:1,ww=w*n,aa=an*n,rest=1-Math.min(1,sum),bh=CLOUD_DANCE_POSE.body.breathHand*br;
+  for(let i=0;i<3;i++){const d=(H[i]+Ho[i]*ov+(i===1?bh:0))*ww+Ha[i]*aa;t[i]=g[h+12+i]*rest+(i===0?sx:i===1?sy:sz)*(ww+aa)+reach*(i===0?m:1)*d;}
   return solveArmFrame(state,pose,A.left,t);
 }
 function cloudDancePose(state,pose,D,reducedMotion){
-  const P=CLOUD_DANCE_POSE,K=D&&Object.hasOwn(P.clips,D.key)?P[D.key]:null,w=clamp(Number(D?.weight)||0);if(!K||!(w>0))return;
-  rotateX(pose,4,-K.look*w*(reducedMotion?P.reducedBody:1));
-  cloudDanceArm(state,pose,SOURCE_RIGHT_ARM,K.left,w); // source-right: her left arm
-  state.primaryGripResidual=cloudDanceArm(state,pose,SOURCE_LEFT_ARM,K.right,w); // source-left: her right arm, the remote's
+  const P=CLOUD_DANCE_POSE,K=D&&Object.hasOwn(P.clips,D.key)?P[D.key]:null,w=clamp(Number(D?.weight)||0),still=!!reducedMotion;
+  const an=still?0:clamp(Number(D?.antic)||0),ov=still?0:clamp(Number(D?.over)||0),br=still?0:Math.max(-1,Math.min(1,Number(D?.breath)||0)),ld=still?0:clamp(Number(D?.land)||0);
+  if(!K||!(w>0||an>0||ld>0))return;
+  const B=P.body,side=K.side,crouch=Math.max(an,ld);
+  if(crouch>0)plantedCrouch(state.asset,state,pose,crouch,(an*B.anticDrop+ld*B.landDrop)/crouch); // the knees give into the wind-up, and as the arms come down
+  if(an>0||ov>0){rotateY(pose,27,side*(B.overTwist*ov*w-B.anticTwist*an));rotateX(pose,24,B.anticLean*an-K.arch*ov*w);if(K.tilt)rotateZ(pose,27,side*K.tilt*(ov*w-.5*an));}
+  if(br!==0)rotateX(pose,24,-B.breathChest*br*w);
+  rotateX(pose,4,-(K.look*w+B.overLook*ov*w)*(still?P.reducedBody:1));
+  cloudDanceArm(state,pose,SOURCE_RIGHT_ARM,K,'left',w,an,ov,br); // source-right: her left arm
+  state.primaryGripResidual=cloudDanceArm(state,pose,SOURCE_LEFT_ARM,K,'right',w,an,ov,br); // source-left: her right arm, the remote's
   state.clip=P.clips[D.key];state.clipTime=w;
 }
 const WHIP_CLIPS=Object.freeze(['derived-whip-forehand','derived-whip-backhand','derived-whip-crack']);
@@ -2124,7 +2176,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(action?.kind==='melee'&&typeof action.awakenedArt==='string')awakenedArtPose(asset,state,state.pose,action.awakenedArt,p,input.reducedMotion,action.meleeAction?.contactMs>0&&action.meleeAction.durationMs>0?action.meleeAction.contactMs/action.meleeAction.durationMs:FIST_DESCRIPTORS.dash.contactMs/FIST_DESCRIPTORS.dash.durationMs,action.fistChain===true,action.cycloneWindup,action.cycloneRecover,action.cycloneEnter);
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
   if(input.shieldThrow&&input.shieldThrow.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge')shieldThrowPose(state,state.pose,input.shieldThrow,input.reducedMotion); // the Storm Winder's throw (SHIELD_THROW_POSE), over the gait and the tool record
-  if(input.cloudDance&&input.cloudDance.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')cloudDancePose(state,state.pose,input.cloudDance,input.reducedMotion); // the Cloudfront's dance (CLOUD_DANCE_POSE): yields to a flinch, a dodge, a knockdown and defeat
+  if(input.cloudDance&&(input.cloudDance.weight>0||input.cloudDance.antic>0||input.cloudDance.land>0)&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')cloudDancePose(state,state.pose,input.cloudDance,input.reducedMotion); // the Cloudfront's dance (CLOUD_DANCE_POSE): yields to a flinch, a dodge, a knockdown and defeat
   if(bowHeld)greatbowPose(state,state.pose,input.greatbowRaise,input.greatbowDraw,input.greatbowSnap,input.reducedMotion); // the Greatbow carried low, raised on the aim and drawn (GREATBOW_LOOK.arms)
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
