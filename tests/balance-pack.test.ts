@@ -51,9 +51,9 @@ test('the Stalker ramps in with the beasts', () => {
 });
 
 test('the Questing Beast keeps its wounds when its section loads fresh', () => {
-  const s = save('QBWOUND'); s.questingBeast = { active: { rx: 130, ry: 0, tries: 1, hpShare: .4 } }; ensureQuestingBeast(s);
-  const g = new Game(s, 0); g.rx = 130; g.ry = 0; g.loadArea('overworld'); // a section with no stored area: scaleFresh runs
-  const e = g.enemies.find((q) => q.questingBeast); assert.ok(e, 'it is there'); assert.equal(e.threatRing, 130);
+  const s = save('QBWOUND'); s.questingBeast = { active: { rx: 131, ry: 0, tries: 1, hpShare: .4 } }; ensureQuestingBeast(s);
+  const g = new Game(s, 0); g.rx = 131; g.ry = 0; g.loadArea('overworld'); // a section with no stored area: scaleFresh runs (131: at landscape v37, 130,0 is a hamlet, where the Beast never comes)
+  const e = g.enemies.find((q) => q.questingBeast); assert.ok(e, 'it is there'); assert.equal(e.threatRing, 131);
   assert.ok(Math.abs(e.hp / e.maxHp - .4) < .01, `${e.hp}/${e.maxHp}`);
 });
 
