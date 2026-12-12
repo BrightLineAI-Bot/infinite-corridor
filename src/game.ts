@@ -90,7 +90,8 @@ import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
-import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts"; // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
+import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
@@ -1453,7 +1454,7 @@ export function regionalScale(e, q) {
 // Release 383: the empowered robot adds MECH_POWER.damage to every blow, magic shot and spell, by the same path as the armor glyphs.
 // Release 447 (meals.ts): a Refuge meal adds its bonus by the same path, while it lasts; release 459 (marginalia.ts): so do
 // the marginalia of the crossing you are in.
-const armorGlyphBonus = (save) => { const g = armorGlyphBase(save), b = mechEmpowered(save) ? { ...g, attackDamage: (g.attackDamage || 0) + MECH_POWER.damage, spellDamage: (g.spellDamage || 0) + MECH_POWER.damage } : g, run = save?.session?.marginRun, seal = transposeBonus(save), hb = hatchlingBonus(save), ma = mysticArmorBonus(save), asc = asceticBuff(save); if (!save?.meal && !run && !seal && !hb && !ma && !asc) return b; const out = { ...b }, /* storm-winder.ts Mystical Armor */ add = (bonus) => { for (const k of MEAL_STAT_FIELDS) if (bonus[k]) out[k] = (out[k] || 0) + bonus[k]; }; add(activeMealBonus(save)); if (hb) { add(hb); if (hb.damageTaken) out.damageTaken = (out.damageTaken || 0) + hb.damageTaken; } /* the hatchling's buffs (hatchling.ts); his defence buff is damageTaken -.1: 10% less from every blow */ if (run) add(marginBonus(save, save.session.activeDungeonId)); if (seal) { out.spellDamage = (out.spellDamage || 0) + seal.spellDamage; out.damageTaken = (out.damageTaken || 0) + seal.damageTaken; } /* weapon-arts.ts Transpose: standing in the seal */ if (ma) out.attackDamage = (out.attackDamage || 0) + ma.attackDamage; /* storm-winder.ts Mystical Armor: a teleport through a portal */ if (asc) { const cap = ASCETIC.ground.speedCap; for (const k of ["attackSpeed", "spellCooldown"]) { const was = out[k] || 0; out[k] = Math.max(was, Math.min(cap, was + asc[k])); } } /* ascetic-headdress.ts Tainted Ground: standing in it, never past its cap */ return out; };
+const armorGlyphBonus = (save) => { const g = armorGlyphBase(save), b = mechEmpowered(save) ? { ...g, attackDamage: (g.attackDamage || 0) + MECH_POWER.damage, spellDamage: (g.spellDamage || 0) + MECH_POWER.damage } : g, run = save?.session?.marginRun, seal = transposeBonus(save), hb = hatchlingBonus(save), ma = mysticArmorBonus(save), asc = asceticBuff(save), mm = mageBonus(save); if (!save?.meal && !run && !seal && !hb && !ma && !asc && !mm) return b; const out = { ...b }, /* storm-winder.ts Mystical Armor */ add = (bonus) => { for (const k of MEAL_STAT_FIELDS) if (bonus[k]) out[k] = (out[k] || 0) + bonus[k]; }; add(activeMealBonus(save)); if (hb) { add(hb); if (hb.damageTaken) out.damageTaken = (out.damageTaken || 0) + hb.damageTaken; } /* the hatchling's buffs (hatchling.ts); his defence buff is damageTaken -.1: 10% less from every blow */ if (run) add(marginBonus(save, save.session.activeDungeonId)); if (seal) { out.spellDamage = (out.spellDamage || 0) + seal.spellDamage; out.damageTaken = (out.damageTaken || 0) + seal.damageTaken; } /* weapon-arts.ts Transpose: standing in the seal */ if (mm) { out.spellDamage = (out.spellDamage || 0) + mm.spellDamage; out.damageTaken = (out.damageTaken || 0) + mm.damageTaken; } /* mage-master.ts: the Mage buff, the empowered seal's rise, a mage's pylon */ if (ma) out.attackDamage = (out.attackDamage || 0) + ma.attackDamage; /* storm-winder.ts Mystical Armor: a teleport through a portal */ if (asc) { const cap = ASCETIC.ground.speedCap; for (const k of ["attackSpeed", "spellCooldown"]) { const was = out[k] || 0; out[k] = Math.max(was, Math.min(cap, was + asc[k])); } } /* ascetic-headdress.ts Tainted Ground: standing in it, never past its cap */ return out; };
 // Roll-3 Tesseract lines (tesseracts.ts): more damage from every blow (damageTaken), and a health cost that stops at
 // TESSERACTS.harmFloor of maximum health (never kills; below the floor it costs nothing).
 const RESOLVE_GUARD = new WeakMap(); // Earth Resolve: the damage-taken scale this frame while she stands in her sigil (echoes.ts tickEarthResolve; runtime only)
@@ -3527,6 +3528,7 @@ export class Game {
     if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
     if (s.playerRuntime.beastPassives || this.beastPass) restoreBeastPassives(this, s.playerRuntime.beastPassives); // the lesser beasts' passives: the patches resume in their area
     if (s.playerRuntime.pyromancer) restorePyromancer(this, s.playerRuntime.pyromancer); // pyromancer.ts: the swathes resume where they were laid
+    if (s.playerRuntime.mageMaster) restoreMageMaster(this, s.playerRuntime.mageMaster); // mage-master.ts: the black mages resume where they stand, the Mage buff with its time left
     if (s.playerRuntime.cloudfront || this.cloudfront) restoreCloudfront(this, s.playerRuntime.cloudfront, now); // the Cloudfront: mid-split, mid-rain and mid-wave resume (the clouds re-form hovering)
     if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
@@ -4768,6 +4770,7 @@ export class Game {
         plagueMines:savedPlagueMines(this), // Plague Mines (plague-mines.ts): the mines out and the gas, exactly resumed in their area
         ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
         pyromancer:savedPyromancer(this), // pyromancer.ts: the burning swathes (in their area) and the clone cooldown; clones in flight end
+        mageMaster:savedMageMaster(this), // mage-master.ts: the black mages (in their area) and the Mage buff; orbs and rings in flight end
         beastPassives:savedBeastPassives(this), // the lesser beasts' passives (beast-passive-run.ts): Electroshock's patches and Auger Leap's spent second jump, in their area
         cloudfront:savedCloudfront(this, clock), // the Cloudfront (cloudfront.ts): the waits, the extras, puddles, waves and Soaked foes, in their area
         atlasStone:savedAtlas(this, clock), // the Atlas Stone (atlas-stone.ts): the stone mid-roll, its moon, rings, shards, meteors, the hunger and a consume, in its area
@@ -10631,6 +10634,7 @@ export class Game {
     if (daggers && !followCut) (this.glyphTimers ||= []).push({ at: now + FOURFOLD_DAGGERS.gapMs, kind: "daggerCut", aim: { x: geometry.dx, y: geometry.dy }, share: isEcho ? echo.share : 1, echoed: isEcho, areaId: this.areaId() }); // the second cut ("//")
     if (!isEcho && !followCut && contact) this.cloneSwing(profile, { x: geometry.dx, y: geometry.dy }, now, extra, false, glyphs.mods.damage); // release 365: the Shadow Clone swings too
     if (!isEcho && !followCut && contact) pyroSwing(this, now, geometry, profile.range, profile.arc); // pyromancer.ts: a Verge Cleaver swing lays burning ground along its arc
+    if (!isEcho && !followCut && contact && hits.length) mageSwing(this, hits); // mage-master.ts: a landed Salvage Blade swing fills the Mage meter (a pip every third)
     // Awakened primary: every third swing releases the weapon's own awakened move (awakened-arts.ts: Fissure, Returning blades,
     // Lance, Spell runes) from a normal hit (the crescent's base). The piercing crescent stays only as the fallback for a weapon
     // with no move of its own (none today) and carries the weapon's glyphs.
@@ -10985,6 +10989,22 @@ export class Game {
     if (!this._kiHit && this.severOn()) this.severHit(e, actual, false, now); // SEVERED: the Verge Cleaver's arts and awakened moves build it too (never the Ki Blast item)
     { const src = (this._artSrc ||= { melee: true, rr: 0 }); src.rr = Number(this.weaponArts?.rr) || 0; this.landHit(e, actual, now, src); } // on-hit Echoes; a weapon art is melee and a charged release (weapon-arts.ts release)
     if (knock > 0 && !e.dead && !artAnchored(e)) { const kx = e.x + .5 - x, ky = e.y + .45 - y, kd = Math.hypot(kx, ky); if (kd > 1e-6) this.moveGrounded(e, kx / kd * knock, ky / kd * knock); }
+    return actual;
+  }
+  // Mage Master (mage-master.ts MAGE_MASTER): the hooks weapon-arts.ts and its rules call. Its ladder is the Salvage Blade's charge
+  // while it is held; its power is a spell's (Focus), x the blade's glyph damage and Spell Damage (Transpose's seal included:
+  // weapon-arts.ts MAGIC_DAMAGE_SOURCES["mage-master"]). A blow is magic, as the Sky Crash's light spears: the foe's damage-taken
+  // multiple, a light stagger, no on-hit procs (nothing chains).
+  mageLadder() { return mageOn(this.save); }
+  mageHoldTick(dt, now, held) { return mageHoldTick(this, dt, now, held); }
+  mageRelease(now, held) { return mageRelease(this, now, held); }
+  magePower() { const P = MAGE_MASTER.power, S = SPELL_POWER; return (P.base * S.base + (Number(scaledBonus(this.save, "magic", "magic")) || 0) + P.focus * S.focus * (statRank(this.save, "Focus") - 1)) * S.scale * this.glyphLoadout("melee").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
+  mageBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); if (actual > 0) this.tesseractHitHeal("spell", now, e);
     return actual;
   }
   // Lava Slash: a dash toward the lock (else the nearest foe within `reach`), stopping `stop` short, in quarter-tile steps that
@@ -13200,6 +13220,7 @@ export class Game {
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
+    if (this.mageMaster) tickMageMaster(this, dt, now); // mage-master.ts: the black mages, their orbs, the great orbs' rings, the pylons and the Mage buff
     if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
     if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
     if (this.fistRhythm) tickFistRhythm(this, dt); // brawler-spells.ts PERFECT_RHYTHM: the linger and the fall (update time: a pause stops it)
