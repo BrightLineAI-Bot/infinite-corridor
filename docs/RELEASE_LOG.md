@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1273 (this merge, #948); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1274 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1274 | Claude | claude/deed-leads / #PRNUM | Deed leads near you; no trip back to town | Merged (#PRNUM); preview follows. |
 | 1273 | Claude | claude/mire-walk-fix / #948 | Mire Walk safety fixes | Merged (#948); preview follows. |
 | 1272 | Claude | claude/pyromancer / #947 | Pyromancer: burning swathes, erupting slams and the flame-clone cascade | Merged (#947); preview follows. |
 | 1271 | Claude | claude/fissure-4s / #946 | Verge Cleaver lava crack burns 4 s | Merged (#946); preview follows. |
