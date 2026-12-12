@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1272 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1272 (this merge, #947); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1272 | Claude | claude/pyromancer / #PRNUM | Pyromancer: burning swathes, erupting slams and the flame-clone cascade | Merged (#PRNUM); preview follows. |
+| 1272 | Claude | claude/pyromancer / #947 | Pyromancer: burning swathes, erupting slams and the flame-clone cascade | Merged (#947); preview follows. |
 | 1271 | Claude | claude/fissure-4s / #946 | Verge Cleaver lava crack burns 4 s | Merged (#946); preview follows. |
 | 1270 | Claude | claude/fissure-linger / #945 | Verge Cleaver lava crack lingers longer | Merged (#945); preview follows. |
 | 1269 | Claude | claude/beast-passives / #944 | Beast passives: Electroshock, Mire Walk and Auger Leap | Merged (#944); preview follows. |
