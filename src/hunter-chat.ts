@@ -271,22 +271,34 @@ export function openHunterChat(ctx, store) {
     send.disabled = busy; input.disabled = busy; if (mic) mic.disabled = busy;
     const v = voice.on(); mute.textContent = v ? "Voice on" : "Voice off"; mute.setAttribute("aria-pressed", String(v)); mute.title = v ? "Mute the spider" : "Let the spider speak";
   };
-  const show = (e) => {
-    const d = el("div", `hunter-msg ${e.who}`), p = el("p", "", e.text); d.append(p);
+  // Presentation polish (2026-12-12): a new bubble eases in (`enter`, styles.css; none for the log restored on opening, none under
+  // Reduced Motion); the log follows the newest line only while the reader is at its foot (scrolled up to reread, it stays put);
+  // a streamed reply is written at most once a frame (requestAnimationFrame) and its finished bubble takes the stream's place, so
+  // nothing jumps.
+  const atFoot = () => log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+  const toFoot = (force = false) => { if (force || atFoot()) log.scrollTop = log.scrollHeight; };
+  const show = (e, { enter = true, replace = null } = {}) => {
+    const follow = atFoot(), d = el("div", `hunter-msg ${e.who}${enter && !replace ? " enter" : ""}`), p = el("p", "", e.text); d.append(p);
     if (e.hint) d.append(el("small", "hunter-msg-hint", e.hint));
     if (e.who === "spider" && e.from) d.append(el("small", "hunter-msg-tag", e.from === "memory" ? "answered from memory, no cost" : `from the star charts · ${usdText(e.usd || 0)}`));
-    log.append(d); log.scrollTop = log.scrollHeight; return d;
+    if (replace?.isConnected && typeof replace.replaceWith === "function") replace.replaceWith(d); else log.append(d);
+    toFoot(follow || e.who === "you"); return d; // her own question always brings the log to its foot
   };
-  const say = (entry) => { const text = redactTalkKey(appendLog(entry, store).at(-1)?.text ?? entry.text); if (entry.who === "spider") voice.say(text); return show({ ...entry, text }); };
+  const say = (entry, opts) => { const text = redactTalkKey(appendLog(entry, store).at(-1)?.text ?? entry.text); if (entry.who === "spider") voice.say(text); return show({ ...entry, text }, opts); };
   const consult = async (question, offerRow) => {
     if (busy) return; busy = true; offerRow?.remove(); voice.cancel(); refresh();
     const live = show({ who: "spider", text: LOCAL_VOICE.reading }), p = live.querySelector("p"); live.classList.add("pending");
     ctl = new AbortController(); const rec = readLink(store);
-    let out; try { out = await askStarCharts({ key: rec.key, model: rec.model, question, memory: ctx.memory?.() || null, save: ctx.save, online: online(), signal: ctl.signal, onText: (t) => { p.textContent = t; log.scrollTop = log.scrollHeight; } }, store); }
+    let latest = "", frame = 0; const raf = globalThis.requestAnimationFrame, caf = globalThis.cancelAnimationFrame;
+    const paint = () => { frame = 0; const follow = atFoot(); if (live.classList.contains("pending")) { live.classList.remove("pending"); live.classList.add("streaming"); } p.textContent = latest; toFoot(follow); };
+    const onText = (t) => { latest = t; if (typeof raf !== "function") { paint(); return; } if (!frame) frame = raf(paint); }; // at most one write a frame
+    let out; try { out = await askStarCharts({ key: rec.key, model: rec.model, question, memory: ctx.memory?.() || null, save: ctx.save, online: online(), signal: ctl.signal, onText }, store); }
     catch { out = { ok: false, message: "The star charts failed unexpectedly." }; }
-    ctl = null; busy = false; live.remove();
-    if (out.kind !== "aborted" && dlg.open) { if (out.ok) say({ who: "spider", text: `${out.text}${out.cut ? " (cut short)" : ""}`, from: "charts", usd: out.usd }); else if (DARK.has(out.kind)) say({ who: "spider", text: LOCAL_VOICE.dark, hint: out.kind === "nokey" ? LOCAL_VOICE.hints.nokey : out.kind === "offline" ? LOCAL_VOICE.hints.offline : `No connection. ${out.message}` });
-      else say({ who: "note", text: out.message }); }
+    if (frame && typeof caf === "function") caf(frame); frame = 0;
+    ctl = null; busy = false;
+    if (out.kind !== "aborted" && dlg.open) { const at = { replace: live }; if (out.ok) say({ who: "spider", text: `${out.text}${out.cut ? " (cut short)" : ""}`, from: "charts", usd: out.usd }, at); else if (DARK.has(out.kind)) say({ who: "spider", text: LOCAL_VOICE.dark, hint: out.kind === "nokey" ? LOCAL_VOICE.hints.nokey : out.kind === "offline" ? LOCAL_VOICE.hints.offline : `No connection. ${out.message}` }, at);
+      else say({ who: "note", text: out.message }, at); }
+    live.remove(); // replaced above, or (closed, aborted) simply gone
     refresh(); if (dlg.open) input.focus();
   };
   const ask = (q) => {
@@ -294,7 +306,7 @@ export function openHunterChat(ctx, store) {
     voice.cancel(); say({ who: "you", text: q });
     const rec = readLink(store), r = firstReply(ctx.save, q, { hasKey: !!rec.key, online: online() });
     if (r.kind === "memory") say({ who: "spider", text: r.text, from: "memory" });
-    else if (r.kind === "offer") { say({ who: "spider", text: r.text }); const row = el("div", "hunter-chat-offer"); row.append(btn("Consult the star charts", () => consult(q, row))); log.append(row); log.scrollTop = log.scrollHeight; }
+    else if (r.kind === "offer") { say({ who: "spider", text: r.text }); const row = el("div", "hunter-chat-offer enter"); row.append(btn("Consult the star charts", () => consult(q, row))); log.append(row); toFoot(true); }
     else say({ who: "spider", text: r.text, hint: r.hint });
     refresh();
   };
@@ -302,7 +314,7 @@ export function openHunterChat(ctx, store) {
   // Hold to talk: press and hold to listen (interim words shown in the input), release to send. The browser asks for the microphone
   // on the first press; offline, a denied microphone or a recognition error gets "My vision is occluded." and a plain hint.
   let hold = null;
-  const micOff = () => { if (mic) { mic.classList.remove("listening"); mic.textContent = "Hold to talk"; } input.placeholder = "Ask the spider…"; };
+  const micOff = () => { if (mic) { mic.classList.remove("listening"); mic.textContent = "Hold to talk"; } input.placeholder = "Ask the spider…"; form.classList.remove("listening"); };
   const micStart = (ev) => {
     ev?.preventDefault?.(); if (!mic || busy || hold) return;
     voice.cancel(); const typed = input.value;
@@ -312,7 +324,7 @@ export function openHunterChat(ctx, store) {
       onFail: (hint) => { hold?.abort?.(); hold = null; micOff(); input.value = typed; say({ who: "spider", text: LOCAL_VOICE.dark, hint }); },
       onEnd: () => { hold = null; micOff(); },
     });
-    if (hold?.started) { mic.classList.add("listening"); mic.textContent = "Listening…"; input.value = ""; input.placeholder = "Listening…"; } else hold = null;
+    if (hold?.started) { mic.classList.add("listening"); mic.textContent = "Listening…"; input.value = ""; input.placeholder = "Listening…"; form.classList.add("listening"); } else hold = null;
   };
   const micStop = (ev) => { ev?.preventDefault?.(); hold?.stop(); };
   if (mic) {
@@ -326,10 +338,11 @@ export function openHunterChat(ctx, store) {
   const onNet = () => refresh();
   addEventListener("online", onNet); addEventListener("offline", onNet); addEventListener("pagehide", onHide); document.addEventListener?.("visibilitychange", onVisible);
   dlg.addEventListener("close", () => { ctl?.abort(); voice.cancel(); hold?.abort(); removeEventListener("online", onNet); removeEventListener("offline", onNet); removeEventListener("pagehide", onHide); document.removeEventListener?.("visibilitychange", onVisible); dlg.remove(); if (OPEN === dlg) OPEN = null; });
-  for (const e of readLog(store)) show(e);
+  for (const e of readLog(store)) show(e, { enter: false });
   if (!log.childElementCount) show({ who: "spider", text: "I'm here. Ask me what something does, whether two things work together, about your build, your quests or what we have found. What I don't know from memory, I can read in the star charts." });
   refresh(); document.body.append(dlg); OPEN = dlg;
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  toFoot(true); // the newest line in view on opening
   input.focus();
   return dlg;
 }

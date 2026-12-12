@@ -466,7 +466,7 @@ dialog::backdrop {
   background: #030302e8;
 }
 #eventBanner{position:fixed;z-index:7;left:50%;top:24%;width:min(82vw,560px);transform:translate(-50%,-14px);display:grid;gap:4px;padding:13px 20px;border-block:1px solid #c89a59aa;background:linear-gradient(90deg,transparent,#181713ee 14%,#181713ee 86%,transparent);color:#ead9b8;text-align:center;letter-spacing:.08em;opacity:0;pointer-events:none;transition:opacity .24s,transform .24s}#eventBanner strong{font:700 clamp(16px,4vw,25px) serif;text-transform:uppercase;text-shadow:0 2px 10px #000}#eventBanner span{font:11px monospace;color:#c8bda8;letter-spacing:.04em}#eventBanner.visible{opacity:1;transform:translate(-50%,0)}
-#eventBanner.quest{border-color:#e8c45a;background:linear-gradient(90deg,transparent,#2e2610ee 14%,#2e2610ee 86%,transparent);color:#ffe9a8} /* release 559: QUEST COMPLETE */#eventBanner.listener{border-color:#8fe3ff;background:linear-gradient(90deg,transparent,#0c1c26ee 14%,#0c1c26ee 86%,transparent);color:#d8f6ff}#eventBanner.listener strong{letter-spacing:.22em;text-shadow:0 0 14px #5fd4ff,0 2px 10px #000} /* release 649: LISTENER REVEALED */#eventBanner.deed{border-color:#7ff6ffaa;background:linear-gradient(90deg,transparent,#14201eee 14%,#1d1a10ee 50%,#14201eee 86%,transparent);color:#f3dfa6}#eventBanner.deed strong{letter-spacing:.2em;color:#e7c873;text-shadow:0 0 12px #7ff6ff88,0 2px 10px #000}#eventBanner.deed span{color:#b9e9ea}#eventBanner.deed.visible strong{animation:deed-glint 1.6s ease-out 1}@keyframes deed-glint{0%{text-shadow:0 0 0 #7ff6ff00,0 2px 10px #000}35%{text-shadow:0 0 22px #7ff6ff,0 2px 10px #000}100%{text-shadow:0 0 12px #7ff6ff88,0 2px 10px #000}}body.reduce-motion #eventBanner.deed.visible strong{animation:none} /* Hidden Deeds (2026-12-12): DEED UNCOVERED, the spider's brass and lens-blue */#eventBanner.danger{border-color:#d45f51;background:linear-gradient(90deg,transparent,#301817ee 14%,#301817ee 86%,transparent);color:#ffd0bd}
+#eventBanner.quest{border-color:#e8c45a;background:linear-gradient(90deg,transparent,#2e2610ee 14%,#2e2610ee 86%,transparent);color:#ffe9a8} /* release 559: QUEST COMPLETE */#eventBanner.listener{border-color:#8fe3ff;background:linear-gradient(90deg,transparent,#0c1c26ee 14%,#0c1c26ee 86%,transparent);color:#d8f6ff}#eventBanner.listener strong{letter-spacing:.22em;text-shadow:0 0 14px #5fd4ff,0 2px 10px #000} /* release 649: LISTENER REVEALED */#eventBanner.deed{border-color:#7ff6ffaa;background:linear-gradient(90deg,transparent,#14201eee 14%,#1d1a10ee 50%,#14201eee 86%,transparent);color:#f3dfa6}#eventBanner.deed strong{letter-spacing:.2em;color:#e7c873;text-shadow:0 0 12px #7ff6ff88,0 2px 10px #000}#eventBanner.deed span{color:#b9e9ea}#eventBanner.deed.visible strong{animation:deed-glint 1.6s ease-out 1}@keyframes deed-glint{0%{text-shadow:0 0 0 #7ff6ff00,0 2px 10px #000}35%{text-shadow:0 0 22px #7ff6ff,0 2px 10px #000}100%{text-shadow:0 0 12px #7ff6ff88,0 2px 10px #000}}body.reduce-motion #eventBanner.deed.visible strong{animation:none} /* Hidden Deeds (2026-12-12): DEED UNCOVERED, the spider's brass and lens-blue */#eventBanner.relic{overflow:hidden;border-color:#e8c45acc;background:linear-gradient(90deg,transparent,#2a2112ee 14%,#33270fee 50%,#2a2112ee 86%,transparent);color:#ffe3a0}#eventBanner.relic strong{letter-spacing:.2em;color:#f2cf78;text-shadow:0 0 10px #e8a83a77,0 2px 10px #000}#eventBanner.relic span{color:#e6d2a6;text-wrap:balance}#eventBanner.relic::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff3c844 50%,transparent 65%);transform:translateX(-110%);pointer-events:none}#eventBanner.relic.visible::after{animation:relic-sweep .9s cubic-bezier(.3,.6,.3,1) .12s 1 both}@keyframes relic-sweep{to{transform:translateX(110%)}}body.reduce-motion #eventBanner.relic.visible::after{animation:none;display:none} /* Relic drops (presentation polish 2026-12-12): RELIC DROP, brass with one light sweep */#eventBanner.deed span{text-wrap:balance}#eventBanner.danger{border-color:#d45f51;background:linear-gradient(90deg,transparent,#301817ee 14%,#301817ee 86%,transparent);color:#ffd0bd}
 .close {
   float: right;
   font-size: 22px;
@@ -710,6 +710,7 @@ body.high-contrast{filter:contrast(1.15)}
 }
 @media (prefers-reduced-motion: reduce) {
   #eventBanner.deed.visible strong { animation: none; }
+  #eventBanner.relic.visible::after { animation: none; display: none; }
   #message.ticker {
     animation: none;
     overflow-x: auto;
@@ -1389,3 +1390,31 @@ body.reduce-motion .hunter-chat-form .hunter-mic.listening{animation:none;box-sh
 .hunter-voice-pickrow{display:flex;gap:6px;align-items:center;min-width:0}.hunter-voice-pick{max-width:min(52vw,260px);min-height:40px}.hunter-voice-pickrow button{min-height:40px;padding:6px 12px}
 .hunter-voice-slider{display:flex;gap:6px;align-items:center}.hunter-voice-slider input{width:min(40vw,180px)}.hunter-voice-val{min-width:2.6em;color:#c8bda8}
 .hunter-voice-note{display:block;color:#988f7c;font-size:11px;margin:-2px 0 6px}
+/* Presentation polish (2026-12-12): the Talk panel eases in; new bubbles rise in; a streamed reply shows a caret and the "reading"
+   line breathes; the log keeps its scroll to itself; hold to talk keeps one width and its pulse is a composited ring (transform and
+   opacity, not box-shadow); every control is at least 44 px tall. Reduced Motion (the setting or the system's): no movement. */
+dialog.hunter-chat[open]{animation:hunter-in .2s cubic-bezier(.2,.8,.3,1) both}
+@keyframes hunter-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.hunter-chat-log{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:6px 4px}
+.hunter-msg{border-radius:12px;box-shadow:0 1px 0 #0006}.hunter-msg.you{border-bottom-right-radius:4px}.hunter-msg.spider{border-top-left-radius:4px}
+.hunter-msg.enter,.hunter-chat-offer.enter{animation:hunter-msg-in .22s cubic-bezier(.2,.8,.3,1) both}
+@keyframes hunter-msg-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hunter-msg.spider.pending p{animation:hunter-reading 1.4s ease-in-out infinite}
+@keyframes hunter-reading{0%,100%{opacity:.55}50%{opacity:1}}
+.hunter-msg.spider.streaming p::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:2px;vertical-align:-.15em;background:#b58c50;animation:hunter-caret 1s steps(2,start) infinite}
+@keyframes hunter-caret{to{visibility:hidden}}
+.hunter-chat-head .close,.hunter-chat-head .hunter-voice-toggle{min-height:44px;min-width:44px}
+.hunter-chat-form input,.hunter-chat-form button,.hunter-chat-offer button{min-height:44px}
+.hunter-chat-foot button{min-height:44px;padding:6px 14px;background-color:transparent;border-color:#74654e88;font-weight:600}
+.hunter-chat-form{align-items:stretch}.hunter-chat-form input{border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.hunter-chat-form.listening input{border-color:#b58c50;box-shadow:0 0 0 1px #b58c5088}
+.hunter-chat-form .hunter-mic{position:relative;min-width:7.6em;text-align:center;transition:background-color .15s,color .15s}
+.hunter-chat-form .hunter-mic.listening{animation:none}
+.hunter-chat-form .hunter-mic.listening::after{content:"";position:absolute;inset:-2px;border:2px solid #e0b86f;border-radius:inherit;pointer-events:none;animation:hunter-listen-ring 1.1s ease-out infinite;will-change:transform,opacity}
+@keyframes hunter-listen-ring{from{opacity:.75;transform:scale(1)}to{opacity:0;transform:scale(1.12,1.25)}}
+.hunter-chat-form button:active,.hunter-chat-offer button:active,.hunter-chat-head button:active{transform:translateY(1px)}
+.hunter-voice-val{font-variant-numeric:tabular-nums;text-align:right}
+.hunter-voice-pick,.hunter-voice-pickrow button{min-height:44px}.hunter-voice-note{padding-inline:8px}.hunter-voice-slider input{accent-color:#b58c50;min-height:32px}
+body.reduce-motion dialog.hunter-chat[open],body.reduce-motion .hunter-msg.enter,body.reduce-motion .hunter-chat-offer.enter,body.reduce-motion .hunter-msg.spider.pending p,body.reduce-motion .hunter-msg.spider.streaming p::after{animation:none}
+body.reduce-motion .hunter-chat-form .hunter-mic.listening::after{display:none}
+@media (prefers-reduced-motion: reduce){dialog.hunter-chat[open],.hunter-msg.enter,.hunter-chat-offer.enter,.hunter-msg.spider.pending p,.hunter-msg.spider.streaming p::after{animation:none}.hunter-chat-form .hunter-mic.listening::after{display:none}}

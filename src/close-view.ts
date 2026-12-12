@@ -5535,7 +5535,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   // the Triceratops's Bash arc at its horns' height (glyphVisuals `z`: renderer.ts leaves it off the floor layer): two ribbon segments
   for (const v of g.glyphVisuals || []) { if (v?.kind !== "arc" || !(v.z > 0) || !(v.max > 0)) continue;
     const a = Math.max(0, v.life / v.max) * .8, t = reduce ? 0 : now / 1000, ax = v.x, ay = v.y + .37, bx = v.tx, by = v.ty + .37, mx = (ax + bx) / 2 + Math.sin(t * 40) * .15, my = (ay + by) / 2 + Math.cos(t * 37) * .15, w = .05, col = SHOT_COLORS.get(v.color) ?? (SHOT_COLORS.set(v.color, parseInt(String(v.color).slice(1), 16)), SHOT_COLORS.get(v.color));
-    room(12); for (const [x0, y0, x1, y1] of [[ax, ay, mx, my], [mx, my, bx, by]]) { DV(x0, y0, v.z - w, 0, 0, 11, a, col, 1); DV(x1, y1, v.z - w, 0, 0, 11, a, col, 1); DV(x1, y1, v.z + w, 0, 0, 11, a, col, 1); DV(x0, y0, v.z - w, 0, 0, 11, a, col, 1); DV(x1, y1, v.z + w, 0, 0, 11, a, col, 1); DV(x0, y0, v.z + w, 0, 0, 11, a, col, 1); } }
+    room(12); for (let sg = 0; sg < 2; sg++) { const x0 = sg ? mx : ax, y0 = sg ? my : ay, x1 = sg ? bx : mx, y1 = sg ? by : my; /* two segments, no arrays a frame (2026-12-12 polish) */ DV(x0, y0, v.z - w, 0, 0, 11, a, col, 1); DV(x1, y1, v.z - w, 0, 0, 11, a, col, 1); DV(x1, y1, v.z + w, 0, 0, 11, a, col, 1); DV(x0, y0, v.z - w, 0, 0, 11, a, col, 1); DV(x1, y1, v.z + w, 0, 0, 11, a, col, 1); DV(x0, y0, v.z + w, 0, 0, 11, a, col, 1); } }
   for (const entry of shots?.entries || []) {
     const shot=entry.source;
     if(entry.kind==="orbit"){
