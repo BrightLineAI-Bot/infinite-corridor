@@ -54,14 +54,14 @@ test('the table: one data table, Tim\'s numbers, the Lattice text, the build lis
   assert.ok(C.range >= 6 && C.range <= 8); assert.ok(E.consumeRadius >= 1 && E.consumeRadius <= 1.5); assert.equal(PYROMANCER.consume, 'slam');
   assert.ok(E.share > PLUNGE_PROFILES['primary-verge-cleaver'].share, 'the eruption out-hits the slam alone');
   const text = TOOL_FORMS.pyromancer.text; assert.match(text, /^With the Verge Cleaver: /); assert.match(text, /Nothing with any other weapon\./); assert.match(text, /Spinosaur's Echo/);
-  assert.ok(TOOL_FORM_KEYS.includes('field:pyromancer')); assert.equal(fieldForm('field:pyromancer').name, 'Pyromancer');
+  assert.ok(TOOL_FORM_KEYS.includes('field:pyromancer')); assert.equal(fieldForm('field:pyromancer').name, 'Fire Lord'); // renamed 2026-12-12 (Tim): the player-facing name
   const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), pg = readFileSync(new URL('../proving-ground/sw.js', import.meta.url), 'utf8');
   assert.ok(build.includes("'pyromancer'")); assert.ok(sw.includes('./src/pyromancer.js?v=')); assert.ok(pg.includes('../src/pyromancer.js?v='));
 });
 
 test('obtained: a reliquary\'s, from the seeded pool (the spider senses reliquaries); the other eight keep their order for every seed', () => {
   assert.ok(RELIQUARY.pool.includes('field:pyromancer')); assert.ok(WORLD_WITHHELD.includes('field:pyromancer'));
-  const row = ROW_BY_ID['field:pyromancer']; assert.equal(row.v1.route, 'R'); assert.equal(row.group, 'arts'); assert.equal(row.name, 'Pyromancer');
+  const row = ROW_BY_ID['field:pyromancer']; assert.equal(row.v1.route, 'R'); assert.equal(row.group, 'arts'); assert.equal(row.name, 'Fire Lord');
   for (const seed of ['A', 'B', 'POOL-A', 'SEED-7', 'x1']) { const order = reliquaryOrder(seed).filter((id) => id !== 'field:pyromancer' && id !== 'field:mage-master'), was = [...order].sort((a, b) => order.indexOf(a) - order.indexOf(b)); assert.equal(order.length, 8); /* 2026-12-12: Mage Master joined after (filtered too) */ assert.deepEqual(order, was); }
 });
 
@@ -205,12 +205,12 @@ test('save: nothing new at rest; exact resume keeps the swathes (in their area) 
 });
 
 test('the spider: lookup_rules knows Pyromancer through the tables (and its pair with Spinosaur\'s Echo)', () => {
-  const row = PROGRESSION_ROWS.find((q) => q.id === 'field:pyromancer'); assert.ok(row); assert.equal(findRows('Pyromancer')[0].row.id, 'field:pyromancer');
+  const row = PROGRESSION_ROWS.find((q) => q.id === 'field:pyromancer'); assert.ok(row); assert.equal(findRows('Fire Lord')[0].row.id, 'field:pyromancer');
   const F: any = rowFacts(row); assert.equal(F.swathes.seconds, W.life); assert.equal(F.clones.first, C.branching[0]); assert.equal(F.clones.cap, C.cap); assert.match(F.eruption.needs, /Spinosaur's Echo/); assert.match(F.weapon, /Verge Cleaver only/);
   const echo = PROGRESSION_ROWS.find((q) => q.id === 'echo:spinoRex'), pike = PROGRESSION_ROWS.find((q) => q.id === 'gear:cinder-pike');
   assert.equal(pairVerdict(row, echo).verdict, 'yes'); assert.equal(pairVerdict(row, pike).verdict, 'no');
   const s: any = freshSave(); s.seed = 'SPIDER'; s.progression = { ...(s.progression || {}), kept: [...(s.progression?.kept || []), 'field:pyromancer'] }; s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s); s.lattice.passives = ['field:pyromancer'];
-  const out: any = lookupRules(s, { name: 'Pyromancer', against: "Spinosaur's Echo" }); const text = JSON.stringify(out);
-  assert.ok(text.includes('Pyromancer'));
+  const out: any = lookupRules(s, { name: 'Fire Lord', against: "Spinosaur's Echo" }); const text = JSON.stringify(out);
+  assert.ok(text.includes('Fire Lord')); assert.ok(!text.includes('Pyromancer'));
   if (out.matches[0].known) { assert.ok(out.matches[0].facts?.clones); assert.match(out.matches[0].text, /With the Verge Cleaver/); }
 });

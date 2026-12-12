@@ -212,9 +212,9 @@ export function pyromancerFacts() {
   const P = PYROMANCER, W = P.swathe, E = P.eruption, C = P.clones;
   return {
     weapon: `${P.weaponName} only: nothing with any other weapon`,
-    swathes: { needs: `Pyromancer held and the ${P.weaponName} in hand`, laidBy: "every swing at its contact (not Echo copies or the Shadow Clone's)", seconds: W.life, maxAtOnce: W.pool,
+    swathes: { needs: `${P.name} held and the ${P.weaponName} in hand`, laidBy: "every swing at its contact (not Echo copies or the Shadow Clone's)", seconds: W.life, maxAtOnce: W.pool,
       tick: `${Math.round(W.share * 100)}% of a normal hit every ${W.tick} s to each foe standing in it (once a tick however many overlap)`, burn: `the game's Burn: ${Math.round(P.burn.share * 100)}% of the tick each second for ${P.burn.seconds} s` },
-    eruption: { needs: `Pyromancer and ${P.slamPassive.name} both held, the ${P.weaponName} in hand, and a jump-attack slam landing within ${E.near} tiles of burning ground`, fireThatCounts: "Pyromancer's swathes and the awakened Fissure's lava crack while it burns",
+    eruption: { needs: `${P.name} and ${P.slamPassive.name} both held, the ${P.weaponName} in hand, and a jump-attack slam landing within ${E.near} tiles of burning ground`, fireThatCounts: `${P.name}'s swathes and the awakened Fissure's lava crack while it burns`,
       radius: E.radius, share: `${E.share}x a normal hit, +${E.perSwathe} for each more piece of fire within the radius, at most ${E.maxShare}x`, consumes: `the fire within ${E.consumeRadius} tiles of the landing` },
     clones: { first: C.branching[0], perFoeInFire: C.branching.slice(1), generations: C.depth, cap: C.cap, share: `${Math.round(C.share * 100)}% of a normal hit, then ${C.genShare.map((g) => `${Math.round(g * 100)}%`).join(", ")} of that by generation`,
       range: C.range, cooldownSeconds: C.cooldown, consumption: P.consume === "every" ? "each clone hit that branches also consumes the fire round its foe" : "only the Wayfarer's slam consumes fire; clone hits do not",
@@ -226,10 +226,10 @@ const PYRO_PAIRS = f({ [`echo:${PYROMANCER.slamPassive.id}`]: "slam", "gear:verg
 function pyromancerPair(other) {
   const P = PYROMANCER, why = PYRO_PAIRS[other.id];
   if (why === "slam") return { verdict: "yes", text: `Yes: with both held and the ${P.weaponName} in hand, a jump-attack slam on or near burning ground erupts and raises ${P.clones.branching[0]} fire clones (a wave of up to ${P.clones.depth} generations).` };
-  if (why === "weapon") return { verdict: "yes", text: `Yes: Pyromancer works only with the ${P.weaponName}; every swing lays burning ground.` };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: ${P.name} works only with the ${P.weaponName}; every swing lays burning ground.` };
   if (why === "crack") return { verdict: "yes", text: "Yes: the awakened Fissure's lava crack counts as burning ground for the eruption and the clones' waves, and is consumed whole when its fire is consumed." };
-  if (why === "lava-slash") return { verdict: "unrelated", text: "Lava Slash is unchanged by Pyromancer; its eruption lays no burning ground." };
-  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Pyromancer does nothing with the ${other.name}; it needs the ${P.weaponName}.` };
+  if (why === "lava-slash") return { verdict: "unrelated", text: `Lava Slash is unchanged by ${P.name}; its eruption lays no burning ground.` };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: ${P.name} does nothing with the ${other.name}; it needs the ${P.weaponName}.` };
   return null;
 }
 // Mage Master (mage-master.ts MAGE_MASTER): what it needs, its ladder and its numbers, straight from the table.

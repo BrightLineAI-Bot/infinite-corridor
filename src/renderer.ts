@@ -16,6 +16,7 @@ import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts
 const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
+import { FLAME_BODY } from "./flame-clone-view.ts"; // Pyromancer's fire clones (2026-12-12)
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { drawGourdBack, drawGourdShrine, gourdStdBody, drawGourdArmsStd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
 import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
@@ -276,6 +277,7 @@ export function drawWayfarerSprite(ctx, save, s, x = 0, y = 0, tool = save?.acti
     if (isStormWinder(save?.equipment?.secondary)) drawStormWinderStd(ctx, (x + .5) * s, (y + .45) * s, s, tool ? "down" : "downOff", 0, true); // always carried
   } finally { STD_MOONBEAM = moonbeam; STD_GREATBOW = greatbow; STD_HANDS_FREE = handsFree; STD_SALVAGE = salvage; STD_BODY = body; STD_LOOK = look; STD_PIKE = pike; STD_WHIP = whip; STD_HAMMER = hammer; STD_RIG = false; STD_ARMOUR = armour; }
 }
+FLAME_BODY.draw = drawWayfarerSprite; // Pyromancer's fire clones are her own body in flame (flame-clone-view.ts)
 // For tests: the three sprite globals as they stand now.
 export const wayfarerSpriteGlobals = () => ({ handsFree: STD_HANDS_FREE, salvage: STD_SALVAGE, body: STD_BODY });
 export const wayfarerArmourGlobal = () => STD_ARMOUR; // for tests: the body skin's marks as they stand now (cosmetics step 4)
