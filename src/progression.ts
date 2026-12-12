@@ -223,6 +223,8 @@ art("continuous-assault", FORM("Carbine"), ["gunner"], W("d", "R5", "X", "The Ti
 art("nanoknives", FORM("Great Sweep"), ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mirage of Blades: each Great Sweep throws a spinning blade that comes home.");
 // Pyromancer (Tim, 2026-12-12; pyromancer.ts): the Verge Cleaver's fire passive. Exploration: a reliquary's, from the seeded pool
 // (world-routes.ts RELIQUARY.pool), so the Relic Hunter leads to it; Classic: a Lattice pick as the others.
+// Mage Master (Tim, 2026-12-12; mage-master.ts): the Salvage Blade's mage passive, found the same way (a reliquary's; Classic: a Lattice pick).
+art("mage-master", "Set it in a Transit Lattice passive slot and equip the Salvage Blade: land swings [J] to fill the Mage meter; Attack three times to arm the charge, then hold Attack: let go early for a burst (or Transpose's seal), in the middle for your mages' great orbs, or at the end to summon a black mage.", ["spellblade", "caster"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mage Master: summon black mages that cast orbs; the Salvage Blade's charge commands them.");
 art("pyromancer", "Set it in a Transit Lattice passive slot and equip the Verge Cleaver: swing [J] to lay burning ground; with Spinosaur's Echo worn, jump [K] and Attack [J] in the air to slam down on the fire.", ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Pyromancer: Verge Cleaver swings leave burning ground; a jump-attack slam on it erupts and raises fire clones.");
 
 // ---------------------------------------------------------------- 1.6 Awakening and awakened moves

@@ -32,6 +32,7 @@ import { drawWeaponArts } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
 import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13)
 import { drawPyromancer } from "./pyromancer.ts"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
+import { drawMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the black mages, their orbs and rings, the ladder ring and the Mage meter
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
 export function triceratopsHornFrame(shot) {
@@ -138,6 +139,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
   drawPyromancer(ctx, game, toScreen, s, t, projectedShots); // Pyromancer: the burning swathes, eruptions and the fire clones (Close View: the clones lifted as fire-tinted Wayfarers)
+  drawMageMaster(ctx, game, toScreen, s, t, projectedShots); // Mage Master: rings on the floor, the mages and orbs (Close View: lifted as cards), the ladder ring and the meter pips
   drawPlagueMines(ctx, game, toScreen, s, t, projectedShots);
   drawStormWinder(ctx, game, toScreen, s, t, projectedShots); // the Storm Winder: portals on the ground, the teleport's bolt and Mystical Armor's mantle
   drawAsceticEffects(ctx, game, toScreen, s, t, projectedShots); // the Ascetic's Headdress: Tainted Ground under, the Wave, eruptions, the gauge ring
