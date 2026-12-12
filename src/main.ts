@@ -2774,7 +2774,7 @@ function openPack(tab) {
       const g2 = regionStatus(save), lead = rumourLeads(save).find((r) => r.title === RELIC_LEADS.name), rl = document.createElement("p"); // Region Leads (2026-12-11): the gauge, its rank and the live lead (the menu only; no HUD gauge)
       rl.textContent = `Triangulation ${g2 ? g2.gauge : 0}% · rank ${q.level} of ${RELIC_HUNTER.levels.length}. ${lead ? `Live lead: ${lead.detail}` : "No lead yet: new ground, crossings and great foes fill the gauge; it leads you when it is full."}`;
       rr.append(rt, rp, rl); body.append(rr); }
-    if (save.relicHunt?.spider?.owned) body.append(momentsRow(save)); // the spider's shared-moments book (hunter-watch.ts)
+    if (save.relicHunt?.spider?.owned) body.append(momentsRow(save, { game, kinds: REGION_BANNER.kinds })); // the spider's shared-moments book and its Talk button (hunter-watch.ts)
     { // Release 748 (Tim, 2026-11-04): the stable, up to MOUNT_RIDE.cap caught beasts. Ride calls one beside you (as Act with nothing near does).
       const q = ensureMounts(save), sr = document.createElement("div"), stt = document.createElement("strong"), sp = document.createElement("p"); sr.className = "item consumable stable";
       const temporaryCount = q.stable.filter(m => !persistentMount(m)).length;

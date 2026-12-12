@@ -1,0 +1,406 @@
+// Relic Hunter "Talk", phase 3 (docs/hunter-talk-design.md; Tim, 2026-12-12): the spider's read-only game tools and its own local
+// answers. Four tools (HUNTER_TOOLS; Claude tool use in hunter-chat.ts, and the local answer layer below, which runs with no key and
+// no network): lookup_rules (an ability, gear, glyph or passive by name, its in-game text from the progression table and STRUCTURED
+// interaction facts computed from the real data tables and code), my_build, my_progress and known_lore.
+//
+// Rules (tests/hunter-chat.test.ts proves them):
+//   - read only: no tool writes the save, the settings or the game; they read the save they are given and nothing else;
+//   - nothing runs in the game loop: every function here runs only when the chat calls it; the spell presence table is computed once,
+//     on the first call, and kept;
+//   - deterministic: the same save and question give the same answer (sorted keys, no clock, no randomness);
+//   - spoilers: lookup_rules answers fully for what the compendium already shows the player (progression.ts howToPage: owned or
+//     open) and says only "not known yet" for anything locked or rumoured; my_progress and known_lore answer only what the player has
+//     found (the current step of an open quest, thread pieces already read, creatures already met), at the hint level reached.
+//
+// "Counts as a lingering field" and "counts as a spell running" are not hand-written: spellPresence() builds, for each spell in
+// SPELLS, the runtime its cast leaves (the same shapes spell-cast.ts and game.ts push: a placed effect, a blast, the Shadow Clone, the
+// Cripple Vortex aura and its pulses, Orbit Volley's orbs, burst and perfect vortex, the brawler windows) and asks the game's own
+// functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
+import { PROGRESSION_ROWS, howToPage, progressionState } from "./progression.ts";
+import { SPELLS, APERTURE_SKILLS } from "./items.ts";
+import { FIELD, FIELD_PASSIVES } from "./lattice-fields.ts";
+import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
+import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
+import { CRIPPLE_VORTEX } from "./cripple-spells.ts";
+import { ORBIT } from "./orbit-volley.ts";
+import { latticePassives } from "./transit-lattice.ts";
+import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.ts";
+import { GLYPHS } from "./glyphs.ts";
+import { QUESTS } from "./quests.ts";
+import { THREADS } from "./threads.ts";
+import { READINGS, READING_ORDER } from "./lore.ts";
+import { WORLD_BEASTS } from "./world-beasts.ts";
+import { MONSTER_PACK } from "./monster-pack.ts";
+import { relaysAwayOf } from "./far-array.ts";
+import { milestonesUnderWay } from "./world-routes.ts";
+
+const f = Object.freeze;
+export const HUNTER_RULES = f({
+  v: 1,
+  maxResultChars: 6000, // one tool result, as JSON text
+  matches: 4, // lookup_rules: rows returned at most
+  minScore: 60, // a fuzzy match below this is no match
+  sure: 80, // the local layer answers only at or above this
+  near: 20, // rows within this of the best are returned with it (so "Wellspring" gives both Wellspring and Wellspring Ground)
+  loreChars: 220, // one thread piece or creature line in known_lore
+  lists: 12, // items in any one list (quests, creatures, threads)
+});
+
+// ---------------------------------------------------------------- the tools as Claude sees them (byte-stable: cached with the system)
+export const HUNTER_TOOLS = f([
+  f({ name: "lookup_rules", eager_input_streaming: true,
+    description: "Look up a game rule by name: a spell, Aperture skill (discipline), constellation node or its secondary form, Transit Lattice field passive, tool form or weapon art, awakened move, glyph, Echo, weapon, tool, armour, charm or supply. Fuzzy name match. Returns each matching entry's in-game text and structured facts computed from the game's own tables and code: for a spell, whether it leaves a lingering field and whether it counts as a spell running (what the field passives and the 'while a spell is running' passives read); for a passive, what it needs and which spells satisfy it. Give `against` (a second name) to get the direct verdict for the pair, e.g. name 'Cripple Vortex', against 'Wellspring'. Entries Tim has not found yet come back as not known: say nothing of what they do.",
+    input_schema: f({ type: "object", additionalProperties: false, required: f(["name"]),
+      properties: f({ name: f({ type: "string", minLength: 1, maxLength: 80, description: "The name to look up, as Tim said it." }),
+        against: f({ type: "string", minLength: 1, maxLength: 80, description: "Optional second name: the verdict for how the two interact." }) }) }) }),
+  f({ name: "my_build", eager_input_streaming: true,
+    description: "Tim's build now: equipped weapon, tool, armour and charm (rank, power, glyphs), the spells and skills in slots A to D with their glyphs, the Lattice passives held, the constellation nodes learned and the forms chosen, the Echoes set, level and attributes.",
+    input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
+  f({ name: "my_progress", eager_input_streaming: true,
+    description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record.",
+    input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
+  f({ name: "known_lore", eager_input_streaming: true,
+    description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met. Optional `topic` filters by name or words. Only what he has already found.",
+    input_schema: f({ type: "object", additionalProperties: false, properties: f({ topic: f({ type: "string", minLength: 1, maxLength: 80, description: "Optional: a name or words to filter by." }) }) }) }),
+]);
+const TOOL_BY_NAME = f(Object.fromEntries(HUNTER_TOOLS.map((t) => [t.name, t])));
+
+// The schema check the chat runs on every parsed tool input before the tool runs (eager input streaming leaves validation to us).
+// Returns null when it holds, else the reason.
+export function validateToolInput(name, input) {
+  const T = TOOL_BY_NAME[name]; if (!T) return `unknown tool ${String(name).slice(0, 40)}`;
+  const S = T.input_schema;
+  if (!input || typeof input !== "object" || Array.isArray(input)) return "input is not an object";
+  for (const k of S.required || []) if (!(k in input)) return `missing ${k}`;
+  for (const k of Object.keys(input)) {
+    const P = S.properties[k]; if (!P) { if (S.additionalProperties === false) return `unexpected ${k.slice(0, 30)}`; continue; }
+    const v = input[k];
+    if (P.type === "string") { if (typeof v !== "string") return `${k} is not a string`; if (P.minLength && v.trim().length < P.minLength) return `${k} is empty`; if (P.maxLength && v.length > P.maxLength) return `${k} is too long`; }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- names, fuzzily
+// Words a question wraps a name in ("the Wellspring passive"), dropped from either end of the question only; a table name is
+// only lower-cased and stripped of punctuation (plainName), so "Ember Form" stays itself.
+const STOP = new Set(["the", "a", "an", "my", "your", "our", "its", "passive", "passives", "spell", "spells", "skill", "glyph", "ability"]);
+const plainName = (s) => String(s ?? "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+export function normName(s) {
+  const w = plainName(s).split(" ").filter(Boolean);
+  while (w.length > 1 && STOP.has(w[0])) w.shift();
+  while (w.length > 1 && STOP.has(w[w.length - 1])) w.pop();
+  return w.join(" ");
+}
+function lev(a, b, most) { // edit distance, given up past `most`
+  if (Math.abs(a.length - b.length) > most) return most + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; let low = i; for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); } if (low > most) return most + 1; prev = cur; }
+  return prev[b.length];
+}
+export function nameScore(q, name) {
+  const n = plainName(name); if (!q || !n) return 0;
+  if (n === q) return 100;
+  const typo = Math.max(1, Math.floor(n.length / 7));
+  if (q.length >= 4 && lev(q, n, typo) <= typo) return 90;
+  if (q.length >= 4 && (n.startsWith(`${q} `) || q.startsWith(`${n} `))) return 85;
+  const qt = q.split(" "), nt = n.split(" ");
+  if (q.length >= 4 && n.includes(q)) return 72;
+  if (qt.every((t) => nt.some((u) => u.startsWith(t) || (t.length >= 5 && lev(t, u, 1) <= 1)))) return qt.length > 1 ? 70 : 64;
+  return 0;
+}
+// Group hints in the question ("the Lattice Wellspring", "constellation Wellspring") favour that group.
+const GROUP_HINTS = f([["lattice", ["lattice", "arts"]], ["field", ["lattice"]], ["constellation", ["nodes", "forms", "disciplines"]], ["weapon", ["gear", "arts"]], ["glyph", ["glyphs"]], ["echo", ["echoes"]]]);
+// The rows matching a name, best first: [{ row, score }]. Ties keep the table's order (deterministic).
+export function findRows(name) {
+  const raw = String(name ?? "").toLowerCase(), q = normName(name); if (!q) return [];
+  const prefer = GROUP_HINTS.filter(([w]) => new RegExp(`\\b${w}\\b`).test(raw)).flatMap(([, g]) => g);
+  const qq = prefer.length ? normName(raw.replace(/\b(lattice|field|constellation|weapon|glyph|echo)\b/g, " ")) || q : q;
+  const out = [];
+  for (const row of PROGRESSION_ROWS) { let s = nameScore(qq, row.name); if (s < HUNTER_RULES.minScore) continue; if (prefer.includes(row.group)) s += 5; out.push({ row, score: s }); }
+  out.sort((a, b) => b.score - a.score);
+  if (!out.length) return out;
+  const best = out[0].score; return out.filter((m) => m.score >= best - HUNTER_RULES.near).slice(0, HUNTER_RULES.matches);
+}
+
+// ---------------------------------------------------------------- what each spell leaves in play (computed with the game's own code)
+const PLAYER_AT = f({ x: .5, y: .45 }); // the Wayfarer's centre for a player at 0, 0 (spell-clone.ts inOwnField)
+// The runtime a cast leaves, by the same dispatch spell-cast.ts castSpellEffect uses. Each phase: { what, state } where state is laid
+// onto a scratch Game: `effects` (the shapes spell-cast.ts and game.ts push), or the Game fields the spell sets.
+function castPhases(id) {
+  const S = SPELLS[id], fx = (extra) => ({ id: "spell-1", kind: id, x: PLAYER_AT.x, y: PLAYER_AT.y, life: S.lifetime, radius: S.radius, pulse: S.pulse, glyphHost: "spell", glyphSpell: id, ...extra });
+  if (id === "shadow-clone") return [{ what: "the Shadow Clone while it lasts", state: { shadowClone: { until: 1 } } }];
+  if (S.brawler) {
+    if (S.imbue) return [{ what: "Imbue Weapon's window", state: { imbueUntil: 1 } }];
+    if (S.essence) return [{ what: "Essence Walk's window", state: { essenceUntil: 1 } }];
+    if (id === "aegis") return [{ what: "the Aegis while it holds", state: { aegisUntil: 1 } }];
+    return [{ what: `${S.name}'s window`, state: { boxingUntil: 1 } }];
+  }
+  if (id === "orbit-volley") return [
+    { what: "the orbs gathering round you", state: { orbit: { start: 0 } } },
+    { what: "the ball's burst", state: { effects: [fx({ life: .3 })] } },
+    { what: "the vortex a perfect launch leaves", state: { effects: [fx({ id: "spell-1-vortex", kind: "gravity-well", radius: ORBIT.vortex.radius, life: ORBIT.vortex.life })] } }];
+  if (id === "fire-burst" || S.kneecap) return [{ what: `${S.name}'s burst where it lands`, state: { effects: [fx({ id: "blast-1", kind: "rift-blast", life: .32 })] } }];
+  if (S.vortex) return [
+    { what: "the aura that moves with you (between pulses)", state: { crippleVortex: { left: CRIPPLE_VORTEX.duration, radius: CRIPPLE_VORTEX.radius } } },
+    { what: "a pulse of the aura", state: { crippleVortex: { left: CRIPPLE_VORTEX.duration, radius: CRIPPLE_VORTEX.radius }, effects: [fx({ kind: "cripple-vortex", vortexPulse: true, life: CRIPPLE_VORTEX.trickle.life, radius: CRIPPLE_VORTEX.radius })] } }];
+  return [{ what: `the ${S.name} itself, where it lands`, state: { effects: [fx({})] } }];
+}
+function judge(state) {
+  const g = { effects: [], player: { x: 0, y: 0, hp: 1 }, lastUpdateNow: 0, aegisUntil: 0, boxingUntil: 0, orbit: null, shadowClone: null, ...state };
+  g.ownSpellFx = (lingering = false) => ownSpellFx(g, lingering); g.shadowCloneActive = (now) => shadowCloneActive(g, now);
+  return { field: inOwnField(g), running: spellRunning(g, 0) };
+}
+let PRESENCE = null;
+// { [spellId]: { name, lifetime, field (some phase is a lingering field), running (some phase counts as a spell running), phases } }
+export function spellPresence() {
+  if (PRESENCE) return PRESENCE;
+  const out = {};
+  for (const id of Object.keys(SPELLS)) {
+    const phases = castPhases(id).map((p) => f({ what: p.what, ...judge(p.state) }));
+    out[id] = f({ id, name: SPELLS[id].name, lifetime: SPELLS[id].lifetime, field: phases.some((p) => p.field), running: phases.some((p) => p.running), phases: f(phases) });
+  }
+  return (PRESENCE = f(out));
+}
+// What the condition-bound passives read (game.ts: Sanctum and Wellspring Ground through inOwnField, Drift Field through
+// ownSpellFx(true); Charged Air and Spellblade through spellRunning). The others need no spell in play.
+export const PASSIVE_NEEDS = f({
+  sanctum: "field", wellspring: "field", "drift-field": "field", "charged-air": "running", spellblade: "running",
+});
+const NEED_TEXT = f({ field: "you standing inside one of your own lingering spell fields", running: "one of your spells running (in play)" });
+// What Wellspring Ground speeds (game.ts, the Wellspring Ground tick): every spell and Aperture skill cooldown, the weapon's and
+// the tool's readiness and the Corridor Golem's.
+const SPEEDS = f({ wellspring: "your spells' and Aperture skills' recovery, your weapon's and tool's readiness, and the Corridor Golem's" });
+function fieldFacts(key) {
+  const P = FIELD_PASSIVES[key], need = PASSIVE_NEEDS[key]; if (!P) return null;
+  if (!need) return { needs: "nothing in play: it works in every fight" };
+  const pres = Object.values(spellPresence()), yes = pres.filter((s) => s[need]).map((s) => s.name), no = pres.filter((s) => !s[need]).map((s) => s.name);
+  const partial = pres.filter((s) => s[need] && s.phases.some((p) => !p[need])).map((s) => `${s.name}: only ${s.phases.filter((p) => p[need]).map((p) => p.what).join(", ")}`);
+  return { needs: NEED_TEXT[need], ...(need === "field" ? { minLifetimeSeconds: FIELD.minLife } : {}), spellsThatCount: yes, spellsThatDoNot: no, ...(partial.length ? { onlyPartly: partial } : {}),
+    ...(P.rate ? { rate: `${Math.round(P.rate * 100)}% faster`, speeds: SPEEDS[key] || "" } : {}) };
+}
+const branchOfNode = (id) => Object.entries(BRANCHES).find(([, b]) => [b.mod, ...b.caps, ...(b.extras || [])].some((n) => n.id === id))?.[1] || null;
+function nodeFacts(row) {
+  const [kind, id] = row.own, alt = kind === "alt", B = branchOfNode(id), eff = alt ? ALT_PASSIVES[id] : NODE_EFFECTS[id];
+  if (!B || !eff) return null;
+  const skill = APERTURE_SKILLS[B.active]?.name || B.active, out = { branch: B.name, form: alt ? "secondary form (chosen in the Arcanum from Infinite III, or set in a Lattice slot)" : "primary form" };
+  if (eff.kind === "while") out.needs = `${skill} active (it works only while ${skill} holds)`;
+  else if (eff.kind === "always") out.needs = "nothing: always on once learned";
+  else if (eff.kind === "changes") out.needs = `nothing extra: it changes how ${skill} behaves`;
+  // Overflow and its secondary form Wellspring (constellation.ts tickConstellation): what each speeds.
+  if (id === "overflow") Object.assign(out, alt ? { speeds: `your Aperture skills' recovery (not spells, not ${skill} itself)`, rate: `${Math.round(ALT_PASSIVES.overflow.rate * 100)}% faster`, readsSpells: false } : { speeds: "your spells' recovery", rate: "25% faster", readsSpells: false });
+  else out.readsSpells = !!(eff.spells || NODE_EFFECTS[id]?.spells);
+  return out;
+}
+function spellFacts(id) {
+  const P = spellPresence()[id]; if (!P) return null;
+  const out = { leavesLingeringField: P.field, countsAsSpellRunning: P.running, inPlay: P.phases.map((p) => `${p.what}: ${p.field ? "a lingering field" : "not a lingering field"}, ${p.running ? "counts as a spell running" : "does not count as a spell running"}`) };
+  out.withFieldPassives = Object.keys(PASSIVE_NEEDS).filter((k) => FIELD_PASSIVES[k]).map((k) => `${FIELD_PASSIVES[k].name}: ${P[PASSIVE_NEEDS[k]] ? "yes" : "no"}`);
+  if (id === "cripple-vortex") out.why = "The aura is not an effect in play: it moves with you (game.crippleVortex), and its pulses are flagged vortexPulse, which the field and spell-running checks leave out (spell-clone.ts ownSpellFx).";
+  if (id === "orbit-volley") out.why = "Only the vortex a perfect launch leaves is a lingering field (an effect ending in -vortex); the gathering orbs and the burst count as a spell running only.";
+  return out;
+}
+export function rowFacts(row) {
+  const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
+  if (kind === "spell") return spellFacts(a);
+  if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key);
+  if (kind === "node" || kind === "alt") return nodeFacts(row);
+  return null;
+}
+// The verdict for a pair, from the structured facts: { verdict: "yes" | "no" | "unrelated" | "unknown", text }.
+export function pairVerdict(a, b) {
+  const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
+  if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
+  const id = spell.own[1], P = spellPresence()[id], S = spell.name, [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");
+  if (!P) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
+  if (ok === "field" && PASSIVE_NEEDS[key]) {
+    const need = PASSIVE_NEEDS[key], yes = P[need], name = FIELD_PASSIVES[key].name;
+    const why = need === "field"
+      ? yes ? `${S} leaves a lingering field (${P.phases.filter((p) => p.field).map((p) => p.what).join("; ")}); stand inside it.` : id === "cripple-vortex" ? `${S} is an aura that moves with you, not a field, and its pulses do not count.` : `${S} is too quick to leave a field (it must hold at least ${FIELD.minLife} s).`
+      : yes ? `${S} counts as a spell running (${P.phases.filter((p) => p.running).map((p) => p.what).join("; ")}).` : id === "cripple-vortex" ? `${S}'s aura moves with you and is not counted as a spell in play, nor are its pulses.` : `${S} does not count as a spell in play.`;
+    return { verdict: yes ? "yes" : "no", text: `${yes ? "Yes" : "No"}: ${name} needs ${NEED_TEXT[need]}; ${why}` };
+  }
+  if ((ok === "node" || ok === "alt") && ak === "overflow") {
+    const F = nodeFacts(other);
+    return ok === "alt" ? { verdict: "unrelated", text: `No: ${other.name} (the constellation's, Force branch) never reads spells. It needs ${F.needs.split(" (")[0]} and speeds ${F.speeds}; casting ${S} neither triggers it nor is sped by it.` }
+      : { verdict: "unrelated", text: `${other.name} does not trigger from ${S}: it needs ${F.needs.split(" (")[0]}, and then speeds the recovery of every spell, ${S} included.` };
+  }
+  return { verdict: "unknown", text: "No rule in the tables links these two directly." };
+}
+
+// ---------------------------------------------------------------- the tools
+const clip = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+const sortedKeys = (o) => (plain(o) ? Object.keys(o).sort() : []);
+const KNOWN = new Set(["owned", "open"]);
+function entryOf(save, row) {
+  const state = progressionState(save, row);
+  if (!KNOWN.has(state)) return { name: row.name, known: false, note: "Not found yet: Tim has not come across it. Say you do not know it yet; never say what it does." };
+  const page = howToPage(save, row.id), out = { name: row.name, kind: page?.group || row.group, known: true, yours: state === "owned" };
+  for (const [title, text] of page?.sections || []) out[title === "What it does" ? "text" : title === "Controls" ? "controls" : "obtained"] = text;
+  const facts = rowFacts(row); if (facts) out.facts = facts;
+  return out;
+}
+export function lookupRules(save, input = {}) {
+  const found = findRows(input.name);
+  if (!found.length) return { matches: [], note: `Nothing in the game's tables is called "${clip(input.name, 60)}".` };
+  const out = { matches: found.map((m) => entryOf(save, m.row)) };
+  if (input.against) {
+    const other = findRows(input.against);
+    if (!other.length) out.pair = { note: `Nothing in the game's tables is called "${clip(input.against, 60)}".` };
+    else out.pair = other.map((o) => found.slice(0, 2).map((m) => {
+      const known = KNOWN.has(progressionState(save, m.row)) && KNOWN.has(progressionState(save, o.row));
+      return known ? { a: m.row.name, b: o.row.name, ...pairVerdict(m.row, o.row) } : { a: m.row.name, b: o.row.name, verdict: "unknown", text: "One of these is not found yet." };
+    })).flat();
+  }
+  return out;
+}
+const itemLine = (q) => (plain(q) ? { name: q.name, rank: whole(q.upgradeRank), power: whole(q.power), ...(q.tier ? { tier: q.tier } : {}), ...(q.awakened ? { awakened: true } : {}), glyphs: (Array.isArray(q.glyphs) ? q.glyphs : []).filter(Boolean).map((g) => GLYPHS[g]?.name || g) } : null);
+const slotName = (v) => { const [k, id] = String(v || "").split(":"); return k === "spell" ? SPELLS[id]?.name || id : k === "skill" ? APERTURE_SKILLS[id]?.name || id : v ? String(v) : null; };
+export function myBuild(save) {
+  const eq = plain(save?.equipment) ? save.equipment : {}, ms = plain(save?.magicSkills) ? save.magicSkills : {}, slots = plain(ms.slots) ? ms.slots : {};
+  const spellGlyphs = plain(save?.spellGlyphs) ? save.spellGlyphs : {};
+  const C = plain(save?.constellation) ? save.constellation : {}, nodes = [];
+  for (const id of sortedKeys(C.mods)) if (C.mods[id]) nodes.push(id);
+  for (const k of ["caps", "caps2"]) for (const b of sortedKeys(C[k])) if (C[k][b]) nodes.push(C[k][b]);
+  const nodeName = (id) => PROGRESSION_ROWS.find((r) => r.id === id)?.name || id, alt = plain(C.alt) ? C.alt : {};
+  const lattice = latticePassives(save).map((k) => PROGRESSION_ROWS.find((r) => r.id === k)?.name || k);
+  const echoes = Array.isArray(save?.echoes?.equipped) ? save.echoes.equipped.filter(Boolean).map((id) => PROGRESSION_ROWS.find((r) => r.id === `echo:${id}`)?.name || id) : [];
+  const learned = sortedKeys(ms.learned).filter((id) => whole(ms.learned[id]) > 0).map((id) => `${APERTURE_SKILLS[id]?.name || id} rank ${whole(ms.learned[id])}`);
+  return {
+    level: whole(save?.level), attributes: plain(save?.stats) ? Object.fromEntries(sortedKeys(save.stats).map((k) => [k, whole(save.stats[k])])) : {}, maxHealth: whole(save?.maxHp), maxStamina: whole(save?.maxStamina),
+    weapon: itemLine(eq[save?.activeWeaponSlot] || eq.primary), tool: itemLine(eq.secondary), armour: itemLine(eq.armor), charm: itemLine(eq.charm),
+    slots: SLOT_ORDER.map((q) => { const v = slots[q], g = spellGlyphs[v] || spellGlyphs[String(v).split(":")[1]]; return { slot: SLOT_LABELS[q], holds: slotName(v), ...(Array.isArray(g) && g.some(Boolean) ? { glyphs: g.filter(Boolean).map((x) => GLYPHS[x]?.name || x) } : {}) }; }),
+    skillsLearned: learned, latticePassives: lattice, constellation: nodes.map((id) => `${nodeName(id)}${alt[id] && ALT_PASSIVES[id] ? ` (secondary form chosen: ${ALT_PASSIVES[id].name})` : ""}`), echoes,
+  };
+}
+export function myProgress(save) {
+  const open = plain(save?.quests?.open) ? save.quests.open : {}, quests = [], done = [];
+  for (const id of sortedKeys(open)) { const q = open[id], Q = QUESTS[id]; if (!Q || !plain(q)) continue;
+    if (q.state === "done") { done.push(Q.title); continue; } if (q.state !== "open") continue;
+    const step = Q.steps.find((s) => !(s.key in (q.steps || {}))); quests.push({ title: Q.title, from: Q.giverName, step: step ? step.text : "" }); }
+  const g = plain(save?.guidance) ? save.guidance : {}, watches = [];
+  if (plain(g.follow)) { const fid = String(g.follow.id || ""); watches.push(fid.startsWith("progress:") && QUESTS[fid.slice(9)] ? `the compass follows the quest "${QUESTS[fid.slice(9)].title}"` : `the compass follows a ${String(g.follow.kind || "lead")}`); }
+  if (typeof g.pick === "string") watches.push(g.pick.startsWith("seed-hunt:") ? "the compass is set on a seed hunt" : `the compass is set on section ${g.pick.replace(",", ", ")}`);
+  if (plain(g.pin)) watches.push(`a pin on the Atlas${Number.isInteger(g.pin.rx) ? ` at ${g.pin.rx}, ${g.pin.ry}` : ""}`);
+  const lock = save?.relicHunt?.spider?.lock; if (plain(lock)) watches.push(`the spider's hunt: ${clip(lock.name, 60)}`);
+  const leads = Array.isArray(save?.leads?.rumours) ? save.leads.rumours.length : 0;
+  const fa = plain(save?.farArray) ? save.farArray : null, met = !!fa && (whole(fa.runs) > 0 || whole(fa.listeners) > 0);
+  let explored = 0; if (plain(save?.explored)) for (const _ in save.explored) explored++;
+  let cleared = 0; const dg = save?.consequences?.dungeons; if (plain(dg)) for (const id in dg) if (dg[id]?.resolved || dg[id]?.guardianDefeated) cleared++;
+  return {
+    openQuests: quests.slice(0, HUNTER_RULES.lists), questsDone: done.slice(0, HUNTER_RULES.lists), watches, leadsInJournal: leads,
+    milestones: milestonesUnderWay(save).map((m) => `${m.line}. Something answers at ${m.need.toLocaleString("en-US")}.`).slice(0, HUNTER_RULES.lists),
+    farArray: met ? { listenersFelled: whole(fa.listeners), gate: whole(fa.gate), listenerAway: !!fa.quiet, relaysLeft: relaysAwayOf(save, fa), note: fa.quiet ? (fa.moves ? "answer that many relays (restore or sever) and the Mouth moves" : "answer that many relays (restore or sever) and a Listener returns") : "the Listener is at its Mouth" } : { note: "Tim has not reached the Far Array yet: say nothing of it." },
+    sectionsExplored: explored, crossingsCleared: cleared, deepestFloor: whole(save?.theDeep?.record),
+  };
+}
+const creatureName = (k) => MONSTER_PACK[k]?.name || WORLD_BEASTS[k]?.name || String(k).replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+export function knownLore(save, input = {}) {
+  const topic = input.topic ? String(input.topic).toLowerCase() : "", qn = normName(topic);
+  const hit = (...texts) => !qn || texts.some((t) => { const s = String(t || "").toLowerCase(); return s.includes(topic) || normName(s).includes(qn) || nameScore(qn, t) >= HUNTER_RULES.minScore; });
+  const threads = [], th = save?.lore?.threads;
+  for (const id of sortedKeys(th)) { const T = THREADS[id], n = Array.isArray(th[id]) ? th[id].length : 0; if (!T || !n) continue;
+    const pieces = T.pieces.slice(0, Math.min(n, T.pieces.length)), finished = n >= T.pieces.length;
+    if (!hit(T.title, ...pieces)) continue;
+    threads.push({ title: T.title, read: `${Math.min(n, T.pieces.length)} of ${T.pieces.length}`, pieces: pieces.map((p) => clip(p, HUNTER_RULES.loreChars)), ...(finished ? { ending: clip(T.ending, HUNTER_RULES.loreChars) } : {}) }); }
+  const readings = [];
+  for (const id of READING_ORDER) { const R = READINGS[id]; if (!save?.lore?.entered?.[id] || !hit(R.name, R.book)) continue; readings.push({ name: R.name, book: R.book, piecesFound: Array.isArray(save.lore.pieces?.[id]) ? save.lore.pieces[id].length : 0 }); }
+  const beasts = [], wb = plain(save?.worldBeasts) ? save.worldBeasts : {};
+  for (const id of sortedKeys(wb)) { const B = WORLD_BEASTS[id], q = wb[id]; if (!B || !plain(q)) continue; const s = whole(q.slain), e = whole(q.escaped), met = s || e || whole(q.active?.tries) > 0; if (!met || !hit(B.name)) continue; beasts.push({ name: B.name, slain: s, escaped: e }); }
+  const creatures = [], cc = save?.codex?.creatures;
+  for (const k of sortedKeys(cc)) { if (!cc[k]) continue; const M = MONSTER_PACK[k], name = creatureName(k); if (!hit(name, M?.epithet, M?.lore)) continue; creatures.push(M ? { name, epithet: M.epithet, lore: clip(M.lore, HUNTER_RULES.loreChars) } : { name }); }
+  const L = HUNTER_RULES.lists;
+  return { topic: input.topic || null, threads: threads.slice(0, L), readings: readings.slice(0, L), worldBeastsMet: beasts.slice(0, L), creaturesMet: creatures.slice(0, L),
+    ...(threads.length + readings.length + beasts.length + creatures.length === 0 ? { note: input.topic ? "Nothing Tim has found matches that topic." : "Tim has found no lore yet." } : {}) };
+}
+// Runs a tool by name. The input must already have passed validateToolInput. Returns the result as JSON text, bounded.
+export function runHunterTool(save, name, input = {}) {
+  const r = name === "lookup_rules" ? lookupRules(save, input) : name === "my_build" ? myBuild(save) : name === "my_progress" ? myProgress(save) : name === "known_lore" ? knownLore(save, input) : { error: "unknown tool" };
+  const s = JSON.stringify(r);
+  return s.length <= HUNTER_RULES.maxResultChars ? s : JSON.stringify({ cut: "the result was too long; this is its start", start: s.slice(0, HUNTER_RULES.maxResultChars - 120) });
+}
+
+// ---------------------------------------------------------------- the local answer layer (no key, no network, no cost)
+// A small deterministic intent matcher over the same tools. localAnswer(save, text) -> { ok, intent, text } when it can answer
+// confidently, else { ok: false, intent } (the chat then offers to ask properly, or says it does not know that one yet).
+const Q = f({
+  pair: /^(?:so\s+|and\s+)?(?:does|do|can|will|would|is|are)\s+(.+?)\s+(?:trigger|triggers|proc|procs|activate|activates|work with|works with|work for|count for|counts for|count as|counts as|feed|feeds|set off|sets off|benefit from|count toward|count towards|turn on|power)\s+(.+?)\??$/i,
+  know: /^(?:what\s+do\s+(?:i|we)\s+know\s+about|what\s+have\s+(?:i|we)\s+(?:learned|learnt|found|read)\s+(?:about|of)|lore\s+(?:about|of|on)|tell\s+me\s+the\s+lore\s+(?:of|about))\s+(.+?)\??$/i,
+  what: /^(?:what(?:'s|\s+is|\s+are)|what\s+does|what\s+do|tell\s+me\s+about|explain|how\s+does|how\s+do)\s+(.+?)(?:\s+do|\s+work|\s+does)?\s*\??$/i,
+  build: /\b(?:my|our)\s+(?:stats|build|loadout|gear|attributes|equipment|slots)\b|^(?:stats|build|loadout)\??$|\bwhat(?:'s| is| am i)\s+(?:i\s+)?(?:equipped|wearing|using)\b/i,
+  relays: /\brelays?\b/i,
+  quests: /\b(?:open\s+quests?|my\s+quests?|quests?\s+(?:open|left)|what\s+quests?|which\s+quests?|any\s+quests?)\b|^quests?\??$/i,
+});
+// The spider's own lines for the local layer and the star charts (the model path, hunter-chat.ts): Tim, 2026-12-12. With no key,
+// offline or no connection the spider says exactly `dark`; the panel may add a small plain hint under it (`hints`).
+const VOICE = f({
+  unknown: (n) => `${n}? I have not come across that with you yet, so I cannot say.`,
+  notFromMemory: "I don't know that one from memory.",
+  offer: "Shall I consult the star charts?",
+  dark: "The stars are dark to me.",
+  hints: f({ nokey: "Add a key in Options → Companion.", offline: "No connection." }),
+  reading: "Reading the movements…",
+});
+const sure = (m) => m.length && m[0].score >= HUNTER_RULES.sure;
+// The rows a name gives that the local layer may speak of: the best, and any equally strong reading of the same name.
+const strong = (m) => m.filter((x) => x.score >= HUNTER_RULES.sure && x.score >= m[0].score - 15);
+function answerPair(save, a, b) {
+  const A = findRows(a), B = findRows(b); if (!sure(A) || !sure(B)) return null;
+  const x = A[0].row; if (!KNOWN.has(progressionState(save, x))) return VOICE.unknown(x.name);
+  const ys = strong(B).map((m) => m.row), known = ys.filter((y) => KNOWN.has(progressionState(save, y)));
+  if (!known.length) return VOICE.unknown(ys[0].name); // only readings of the name Tim has found are spoken of
+  const lines = [];
+  for (const y of known) { const v = pairVerdict(x, y); if (v.verdict === "unknown") return null; lines.push(v.text); }
+  return lines.join(" ");
+}
+function answerWhat(save, name) {
+  const m = findRows(name); if (!sure(m)) return null;
+  const all = strong(m).slice(0, 2).map((x) => x.row), rows = all.filter((r) => KNOWN.has(progressionState(save, r))), lines = [];
+  if (!rows.length) return VOICE.unknown(all[0].name);
+  for (const row of rows) {
+    const e = entryOf(save, row); if (!e.text) return null;
+    lines.push(`${row.name}${rows.length > 1 ? ` (${e.kind})` : ""}: ${e.text}`);
+  }
+  return lines.join(" ");
+}
+function answerBuild(save) {
+  const b = myBuild(save), it = (q) => (q ? `${q.name}${q.rank ? ` +${q.rank}` : ""}${q.glyphs.length ? ` (${q.glyphs.join(", ")})` : ""}` : "nothing");
+  const slots = b.slots.filter((s) => s.holds).map((s) => `${s.slot} ${s.holds}${s.glyphs ? ` (${s.glyphs.join(", ")})` : ""}`).join(", ");
+  const attrs = Object.entries(b.attributes).map(([k, v]) => `${k} ${v}`).join(", ");
+  return `Level ${b.level}; ${attrs}. In your hand ${it(b.weapon)}; tool ${it(b.tool)}; armour ${it(b.armour)}${b.charm ? `; charm ${it(b.charm)}` : ""}. Slots: ${slots || "empty"}.${b.latticePassives.length ? ` Lattice: ${b.latticePassives.join(", ")}.` : ""}${b.constellation.length ? ` Constellation: ${b.constellation.join(", ")}.` : ""}`;
+}
+function answerRelays(save) {
+  const p = myProgress(save), F = p.farArray;
+  if (!("relaysLeft" in F)) return "We have not reached the Far Array together yet. I know nothing of relays.";
+  if (!F.listenerAway) return `The Listener waits at its Mouth now; no relays are owed. ${F.listenersFelled} felled so far.`;
+  return `${F.relaysLeft} more relay${F.relaysLeft === 1 ? "" : "s"} to answer (restore or sever), and ${F.note.replace(/^answer that many relays \(restore or sever\) and /, "")}.`;
+}
+function answerQuests(save) {
+  const p = myProgress(save);
+  if (!p.openQuests.length) return `No open quests just now${p.questsDone.length ? `; we have finished ${p.questsDone.length}` : ""}.`;
+  return `${p.openQuests.length} open: ${p.openQuests.map((q) => `"${q.title}"${q.step ? `, next: ${q.step}` : ""}`).join("; ")}`;
+}
+function answerKnow(save, topic) {
+  const r = knownLore(save, { topic }), parts = [];
+  for (const t of r.threads) parts.push(`${t.title}, ${t.read} read: "${t.pieces[t.pieces.length - 1]}"`);
+  for (const b of r.worldBeastsMet) parts.push(`${b.name}: ${b.slain} slain${b.escaped ? `, ${b.escaped} got away` : ""}`);
+  for (const c of r.creaturesMet) parts.push(c.lore ? `${c.name}, ${c.epithet}: ${c.lore}` : c.name);
+  for (const g of r.readings) parts.push(`${g.name} (${g.book}): ${g.piecesFound} pieces found`);
+  if (!parts.length) return null;
+  return parts.slice(0, 3).join(" ");
+}
+export function localAnswer(save, text) {
+  const t = String(text ?? "").trim().replace(/\s+/g, " ");
+  if (!t) return { ok: false, intent: "empty" };
+  const say = (intent, s) => (s ? { ok: true, intent, text: s } : { ok: false, intent });
+  let m;
+  if ((m = t.match(Q.pair))) return say("pair", answerPair(save, m[1], m[2]));
+  if ((m = t.match(Q.know))) return say("lore", answerKnow(save, m[1]));
+  if (Q.relays.test(t)) return say("relays", answerRelays(save));
+  if (Q.build.test(t)) return say("build", answerBuild(save));
+  if (Q.quests.test(t)) return say("quests", answerQuests(save));
+  if ((m = t.match(Q.what))) return say("what", answerWhat(save, m[1]));
+  return { ok: false, intent: "none" };
+}
+export const LOCAL_VOICE = VOICE;
