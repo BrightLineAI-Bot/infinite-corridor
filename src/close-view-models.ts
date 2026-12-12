@@ -856,8 +856,8 @@ export const MODEL_MAX_VERTICES = 256 * 3;
 // Second pass (2026-12-12): her own colours' lightness carries most of the heat (`detail`), so the hood, the shadowed face and the
 // coat's folds read through the fire; faces turned away from the camera (toward her silhouette, `edge` from actor.camYaw, the
 // camera's up share `camUp`) cool to `rim` deep red. The model is drawn solid (no dithered translucency); she fades by sinking.
-export const CLOSE_VIEW_FIRE_CLONE = Object.freeze({ crouch: .2, tuck: .2, core: .3, base: .34, coreHeat: .34, detail: .62, flick: .1, flickHz: 14, flickZ: 9, cool: .12, coolFrom: 1.3,
-  edge: .55, camUp: .55, rim: Object.freeze([.55, .07, .02]),
+export const CLOSE_VIEW_FIRE_CLONE = Object.freeze({ crouch: .2, tuck: .2, core: .22, base: .1, coreHeat: .8, chest: .22, chestZ: 1.0, chestSpan: .4, detail: .45, flick: .1, flickHz: 14, flickZ: 9, cool: .12, coolFrom: 1.3,
+  edge: .75, camUp: .55, rim: Object.freeze([.55, .07, .02]),
   deep: Object.freeze([.86, .2, .03]), mid: Object.freeze([1, .56, .1]), hot: Object.freeze([1, .97, .78]), lick: .07, lickFrom: .95, lickSpan: .5, lickHz: 16 });
 export const LIT_ALPHA = 2; // added to a lit part's alpha: close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK.litAlpha (the model program lights it from within)
 
@@ -1984,10 +1984,11 @@ function writePartVertices(out, offset, mesh, V) {
     if(paletteMap!==null){const mapped=paletteMap[rgb24(sourceRed,sourceGreen,sourceBlue)];if(Number.isInteger(mapped)){sourceRed=(mapped>>16)/255;sourceGreen=((mapped>>8)&255)/255;sourceBlue=(mapped&255)/255;}}
     if(shadowTint){const eye=Math.abs(sourceRed-0xc7/255)<.001&&Math.abs(sourceGreen-0xe6/255)<.001;sourceRed=(eye?0xb4:0x1b)/255;sourceGreen=(eye?0x8c:0x10)/255;sourceBlue=(eye?0xff:0x30)/255;}
     else if(fireTint){ // Pyromancer's fire clones: the Wayfarer as spectral flame, lit from within; white-gold at her core, deep orange at her edges, the heat flickering through her
-      const l=(sourceRed+sourceGreen+sourceBlue)/3,core=Math.max(0,1-Math.hypot(f,worldY)/FC.core),wave=fireT?Math.sin(fireT*FC.flickHz+worldZ*FC.flickZ+f*5.3+worldY*7.1):0;
-      const h=Math.max(0,Math.min(1,FC.base+FC.coreHeat*core+FC.detail*(l-.5)+FC.flick*wave-FC.cool*Math.max(0,worldZ-FC.coolFrom)));
+      // `face`: how squarely this face meets the camera (her silhouette's middle burns white-gold, its edge deep red); with no camera, nearness to her axis
+      const l=(sourceRed+sourceGreen+sourceBlue)/3,face=fireEye?Math.max(0,Math.min(1,Math.abs(out[o+3]*fireEX+out[o+4]*fireEY+out[o+5]*fireEZ))):Math.max(0,1-Math.hypot(f,worldY)/FC.core),wave=fireT?Math.sin(fireT*FC.flickHz+worldZ*FC.flickZ+f*5.3+worldY*7.1):0;
+      const h=Math.max(0,Math.min(1,FC.base+FC.coreHeat*face*face+FC.chest*face*Math.max(0,1-Math.abs(worldZ-FC.chestZ)/FC.chestSpan)+FC.detail*(l-.5)+FC.flick*wave-FC.cool*Math.max(0,worldZ-FC.coolFrom)));
       const D=FC.deep,M=FC.mid,H=FC.hot;if(h<.5){const k=h*2;sourceRed=D[0]+(M[0]-D[0])*k;sourceGreen=D[1]+(M[1]-D[1])*k;sourceBlue=D[2]+(M[2]-D[2])*k;}else{const k=h*2-1;sourceRed=M[0]+(H[0]-M[0])*k;sourceGreen=M[1]+(H[1]-M[1])*k;sourceBlue=M[2]+(H[2]-M[2])*k;}
-      if(fireEye){const e=FC.edge*Math.max(0,Math.min(1,1-Math.abs(out[o+3]*fireEX+out[o+4]*fireEY+out[o+5]*fireEZ)*1.4)),R=FC.rim;sourceRed+=(R[0]-sourceRed)*e;sourceGreen+=(R[1]-sourceGreen)*e;sourceBlue+=(R[2]-sourceBlue)*e;} // turned edge-on to the camera: her silhouette's deep-red rim
+      if(fireEye){const e=FC.edge*Math.max(0,Math.min(1,1-face*1.6)),R=FC.rim;sourceRed+=(R[0]-sourceRed)*e;sourceGreen+=(R[1]-sourceGreen)*e;sourceBlue+=(R[2]-sourceBlue)*e;} // edge-on to the camera: her silhouette's deep-red rim
       if(out[o+9]<LIT_ALPHA-.5)out[o+9]+=LIT_ALPHA;}
     if(plain){out[o+6]=sourceRed;out[o+7]=sourceGreen;out[o+8]=sourceBlue;continue;}
     const red = sourceRed + (.32 - sourceRed) * poison;

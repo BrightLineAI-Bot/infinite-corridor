@@ -99,26 +99,29 @@ test('Transpose: in a real game the burn goes through the hit path and only hurt
 
 // ---------------------------------------------------------------- 2. the sigil
 const C = WEAPON_ARTS.colors;
-test('the sigil: no hexagram (no chord spanning a third of its ring), and its layers are the designed rings', () => {
+test('the sigil: cosmic and woven, no star polygon (no hexagram, pentagram or any long straight chord)', () => {
   const ctx = mockCtx(), R = 100;
   for (let i = 0; i < SIGIL_LAYERS.count; i++) paintSigilLayer(ctx, i, R, C);
-  let star = 0;
+  let star = 0, long = 0;
   for (const [x0, y0, x1, y1] of ctx.segs) {
+    if (Math.hypot(x1 - x0, y1 - y0) > R * .25) long++; // the ribbons, arms and constellations are short steps; a star's chords are long
     const r0 = Math.hypot(x0, y0), r1 = Math.hypot(x1, y1); if (r0 < R * .2 || Math.abs(r0 - r1) > 1e-6) continue;
     let d = Math.abs(Math.atan2(y1, x1) - Math.atan2(y0, x0)); d = Math.min(d, Math.PI * 2 - d);
     if (Math.abs(d - Math.PI * 2 / 3) < .05 || Math.abs(d - Math.PI * 4 / 5) < .05 || Math.abs(d - Math.PI * 3 / 4) < .05) star++; // hexagram, pentagram, octagram chords
   }
-  assert.equal(star, 0, 'no star-polygon chords');
-  const src = readFileSync(new URL('../src/weapon-arts.ts', import.meta.url), 'utf8');
-  assert.ok(!/the hexagram/.test(src), 'the old hexagram path is gone');
-  assert.equal(TRANSPOSE_SIGIL.spin.outer * TRANSPOSE_SIGIL.spin.middle < 0, true, 'the outer and middle rings turn opposite ways');
+  assert.equal(star, 0, 'no star-polygon chords'); assert.equal(long, 0, 'no long straight chords at all');
+  assert.ok(ctx.segs.length > 200, 'the woven ribbons and spiral arms are smooth curves of many short steps');
+  const src = readFileSync(new URL('../src/weapon-arts.ts', import.meta.url), 'utf8'), sig = readFileSync(new URL('../src/transpose-sigil.ts', import.meta.url), 'utf8');
+  assert.ok(!/the hexagram/.test(src), 'the old hexagram path is gone'); assert.ok(!/cartouche/i.test(sig), 'the rune cartouches are gone (Tim)');
+  assert.equal(TRANSPOSE_SIGIL.spin.outer * TRANSPOSE_SIGIL.spin.middle < 0, true, 'the outer and inner orbits turn opposite ways');
+  assert.ok(TRANSPOSE_SIGIL.planets.length >= 2 && TRANSPOSE_SIGIL.moons.length >= 1, 'bodies ride the orbits');
 });
 
 test('the sigil draws in full, under reduced motion (no turning) and on the low tier (no secondary runes) without throwing', () => {
   const full = mockCtx(); assert.equal(drawTransposeSigil(full, 200, 300, 110, 2.5, 1, true, false, false, C), SIGIL_LAYERS.count);
   assert.ok(full.calls.rotate >= 3, 'its rings turn');
   const still = mockCtx(); assert.equal(drawTransposeSigil(still, 200, 300, 110, 2.5, 1, false, true, false, C), SIGIL_LAYERS.count); assert.equal(still.calls.rotate, 0, 'reduced motion: still');
-  const low = mockCtx(); assert.equal(drawTransposeSigil(low, 200, 300, 110, 2.5, 1, false, false, true, C), SIGIL_LAYERS.count - 1, 'low: no secondary runes');
+  const low = mockCtx(); assert.equal(drawTransposeSigil(low, 200, 300, 110, 2.5, 1, false, false, true, C), SIGIL_LAYERS.count - 1, 'low: no dust or constellations');
   assert.equal(drawTransposeSigil(mockCtx(), 0, 0, 0, 1, 1, false, false, false, C), 0, 'nothing at no size');
   assert.equal(drawTransposeSigil(mockCtx(), 0, 0, 50, 1, 0, false, false, false, C), 0, 'nothing faded out');
 });
@@ -176,4 +179,20 @@ test('Close View: the fire clone model is lit from within, crouches and tucks, a
   for (let o = 0; o < n; o += MODEL_FLOATS) { top0 = Math.max(top0, fire0[o + 2]); top1 = Math.max(top1, crouch[o + 2]); low0 = Math.min(low0, fire0[o + 2]); low1 = Math.min(low1, tuck[o + 2]); }
   assert.ok(top1 < top0 - CLOSE_VIEW_FIRE_CLONE.crouch * .5, 'the crouch lowers her'); assert.ok(low1 > low0 + .05, 'the tuck draws her feet up');
   for (const a of [fire0, crouch, tuck]) for (let i = 0; i < n * MODEL_FLOATS / MODEL_FLOATS; i++) assert.ok(Number.isFinite(a[i]));
+});
+
+test('Close View, second pass: the clone is solid (never dithered) and burns white-gold facing the camera, deep red edge-on', () => {
+  const { g } = cloneGame(); const samples = [], specs = [];
+  drawPyromancer(mockCtx(), g, (p) => [p.x * 40, p.y * 40], 40, 1, { captureActor: (spec) => { specs.push(spec); samples.push({ ...spec.sample() }); return true; } });
+  for (const sp of specs) assert.equal(sp.solid, true, 'never dithered by the torch or fog');
+  for (const o of samples) assert.ok(o.alpha === 0 || o.alpha === PYROMANCER.view.cloneSolid, `solid while shown (${o.alpha})`);
+  const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS), n = writeCloseViewModel(out, 0, { kind: 'playerHammerStomp', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'attack', amount: .3, reduceMotion: true, fire: true, alpha: 1, camYaw: Math.PI });
+  let hot = 0, red = 0; const eye = [1, 0, CLOSE_VIEW_FIRE_CLONE.camUp], el = Math.hypot(...eye);
+  for (let o = 0; o < n * MODEL_FLOATS / MODEL_FLOATS && o < n; o += MODEL_FLOATS) {
+    for (let j = 0; j < 10; j++) assert.ok(Number.isFinite(out[o + j]));
+    assert.ok(out[o + 9] >= 2.99, 'alpha 1, lit from within');
+    const face = Math.abs(out[o + 3] * eye[0] + out[o + 4] * eye[1] + out[o + 5] * eye[2]) / el;
+    if (face > .9 && out[o + 7] > .75) hot++; if (face < .15 && out[o + 7] < .3) red++;
+  }
+  assert.ok(hot > 0, 'faces toward the camera burn white-gold'); assert.ok(red > 0, 'faces edge-on cool to deep red');
 });

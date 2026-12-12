@@ -358,7 +358,7 @@ function drawClone(ctx, game, c, toScreen, s, still, capture, t, low) {
   const q = flameClonePose(c, C); if (!(q.alpha > 0)) return;
   P.x = c.x; P.y = c.y; const [x, y] = toScreen(P);
   ctx.globalAlpha = .45 * q.alpha; ctx.fillStyle = V.flame; ctx.beginPath(); ctx.ellipse(x, y + s * .3, s * .32 * (1 - Math.min(.6, c.lift / 3)), s * .14, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; // the fire under it
-  const view = (c.view ||= { source: c, x: 0, y: 0, lift: 0, height: 1.9, draw: null, sample: null, decorate: null, out: { kind: "playerHammerStomp", x: 0, y: 0, lift: 0, yaw: 0, shadow: false, fire: true, alpha: 1, pose: "attack", amount: 0, pace: 0, crouch: 0, tuck: 0 } });
+  const view = (c.view ||= { source: c, x: 0, y: 0, lift: 0, height: 1.9, solid: true /* Close View: never dithered by the torch or fog (close-view.ts nativeAux.solid) */, draw: null, sample: null, decorate: null, out: { kind: "playerHammerStomp", x: 0, y: 0, lift: 0, yaw: 0, shadow: false, fire: true, alpha: 1, pose: "attack", amount: 0, pace: 0, crouch: 0, tuck: 0 } });
   if (!view.draw) { view.draw = (g2, unit) => { drawFlameClone(g2, c, C, game.save, c.x * unit, c.y * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
     view.decorate = (g2, unit) => { drawFlameCloneCard(g2, c, C, game.save, c.x * unit, (c.y + .37) * unit, unit, VIEW_CLOCK.t, VIEW_CLOCK.still, VIEW_CLOCK.low); };
     view.sample = () => { const p = flameClonePose(c, C), o = view.out; o.x = c.x; o.y = c.y + .37; o.lift = c.lift - p.sink; o.yaw = Math.atan2(c.ay, c.ax); o.alpha = p.alpha > 0 ? V.cloneSolid : 0; /* solid: no dithered translucency; she rises out of and melts back into the fire (sink) */ o.amount = p.amount; o.crouch = p.crouch; o.tuck = p.tuck; return o; }; }

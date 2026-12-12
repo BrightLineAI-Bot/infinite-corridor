@@ -1,87 +1,96 @@
-// Transpose's seal, drawn (Tim, 2026-12-12: "it reads as a hexagram; make it an arcane sigil"). An original sigil of
-// concentric rings: an outer band of eight cartouches, each a small "room" holding a rune; a middle ring with an inscribed
-// square of crossing chords, a circle tangent inside it and four round rooms at its quarters; and a large central rune, the
-// Transpose mark (a stave between two opposed hooks). No star polygon anywhere: no two triangles, no six- or eight-point star.
+// Transpose's seal, drawn (Tim, 2026-12-12: first "an arcane sigil, not a hexagram"; then "more cosmic and more organic, with some
+// interwoven lines: a hint of Celtic or Norse knotwork, but mostly cosmic"). An original orrery-sigil of concentric orbits:
+// - the outer orbits (two fine rings) carry three small planets, each lit on the side toward the core, a faint trail behind it;
+// - the inner orbit carries two moons, and two flowing ribbons (three-lobed polar curves, half a lobe apart) weave over and under
+//   each other and that orbit, a gentle knot: at each crossing one passes over, broken by a dark casing, alternately;
+// - the core is an eclipsed sun: a dark disc ringed by a bright rim and a soft corona, two faint spiral arms round it;
+// - star dust and a few tiny constellations lie between the orbits (secondary detail).
+// No straight chord crosses the sigil: no star polygon of any kind.
 //
-// Motion: the outer band turns one way (`spin.outer`), the middle ring the other (`spin.middle`) and the central rune slowly
-// (`spin.centre`). Reduced motion and safe mode stop every ring. The low quality tier drops the secondary runes (the runes in the
-// cartouches and the middle ring's rooms' marks); the rings, chords and the central rune stay.
+// Motion: the outer orbits turn one way (`spin.outer`), the inner orbit and its knot the other (`spin.middle`), the core slowly
+// (`spin.centre`), the dust drifting with the outer orbits. Reduced motion and safe mode stop every ring. The low quality tier
+// drops the dust and constellations; the orbits, bodies, knot and core stay.
 //
 // Cost: each layer is painted once into a sprite (glimpse-paint.ts makeCanvas: an OffscreenCanvas or a canvas) at a size
-// bucket (`sprite.sizes`, chosen from the seal's on-screen size) and redrawn by one transform and one drawImage per ring a
-// frame. Where no canvas can be made (tests, a refused context) the same paths are stroked directly. No per-frame allocation.
+// bucket (`sprite.sizes`, chosen from the seal's on-screen size) and redrawn by one transform and one drawImage per layer a
+// frame. Where no canvas can be made (tests, a refused context) the same paths are drawn directly. No per-frame allocation.
 // Both views: weapon-arts.ts drawWeaponArts calls drawTransposeSigil on the floor layer, which Close View projects.
 import { makeCanvas } from "./glimpse-paint.ts";
 
 const f = Object.freeze;
 export const TRANSPOSE_SIGIL = f({
   // radii as shares of the seal's radius
-  ring: f({ outer: 1, band: .86, middle: .68, inner: .48, centre: .3, cartouche: .93 }),
-  cartouches: 8, cartoucheArc: .2, cartoucheDepth: .1, ticks: 40, rooms: 4, roomR: .065,
-  spin: f({ outer: .32, middle: -.5, centre: .12 }), // rad/s; the middle ring turns against the outer band
-  // eight small runes, one in each cartouche: strokes in the cartouche's own frame (x along the band, y outward), -1..1
-  runes: f([
-    f([[-.6, -.6, -.6, .6], [-.6, 0, .5, -.6], [-.6, 0, .5, .6]]),
-    f([[-.5, -.7, .5, -.7], [0, -.7, 0, .7], [-.5, .7, .5, .7]]),
-    f([[-.6, .6, 0, -.7], [0, -.7, .6, .6], [-.3, .1, .3, .1]]),
-    f([[-.6, -.6, .6, .6], [-.6, .6, 0, 0], [.2, -.7, .6, -.2]]),
-    f([[-.6, -.5, -.6, .6], [.6, -.5, .6, .6], [-.6, -.5, .6, -.5], [0, 0, 0, .6]]),
-    f([[-.6, 0, .6, 0], [-.2, -.7, -.2, .7], [.3, -.4, .3, .4]]),
-    f([[-.6, .6, -.6, -.6], [-.6, -.6, .5, 0], [.5, 0, -.6, .6]]),
-    f([[-.5, -.7, .5, .7], [.5, -.7, -.5, .7], [-.6, 0, -.2, 0]]),
-  ]),
+  ring: f({ outer: 1, orbit: .88, inner: .62, core: .17, corona: .32 }),
+  planets: f([f([.3, .055]), f([2.4, .04]), f([4.4, .048])]), // [angle, radius] on the outer orbit
+  moons: f([f([1.2, .036]), f([4.3, .03])]), // on the inner orbit
+  trail: f({ span: .55, steps: 6 }), // radians behind each body, drawn in fading steps
+  ribbon: f({ base: .55, swing: .27, lobes: 3, samples: 144, casing: 3.2, over: .16 }), // r = base + swing cos(lobes θ + phase); `over`: the redrawn span at a crossing (rad)
+  dust: f({ specks: 70, from: .2, to: .98, seed: 2741, constellations: 4, stars: 3, reach: .16 }),
+  spiral: f({ arms: 2, turns: .85, from: .2, to: .44 }),
+  spin: f({ outer: .3, middle: -.42, centre: .18 }), // rad/s; the inner orbit and knot turn against the outer orbits
   sprite: f({ sizes: f([128, 256, 512]), over: 1.25 }), // sprite px per seal diameter on screen (times `over`, to the next bucket)
-  line: f({ outer: .022, band: .012, chord: .014, rune: .012, centre: .026 }), // stroke widths as shares of the radius
+  line: f({ outer: .02, orbit: .011, ribbon: .018, dust: .009 }), // stroke widths as shares of the radius
 });
 const G = TRANSPOSE_SIGIL, TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- the paths (shared by the sprites and the direct fallback)
-// Each paints its layer centred at (0, 0) with radius R in the current transform. `C`: { seal, sealCore }.
+// Each paints its layer centred at (0, 0) with radius R in the current transform. `C`: { seal, sealCore, sealDeep }.
+function body(ctx, R, a, r, size, C, dir) { // a planet or moon at angle a on orbit r: lit toward the core, a fading trail behind
+  const a0 = ctx.globalAlpha, T = G.trail; ctx.lineCap = "round";
+  for (let i = 0; i < T.steps; i++) { const k = 1 - i / T.steps; ctx.globalAlpha = a0 * .5 * k; ctx.lineWidth = Math.max(1, R * size * 1.1 * k); ctx.beginPath(); ctx.arc(0, 0, R * r, a - dir * T.span * (i + 1) / T.steps, a - dir * T.span * i / T.steps, dir < 0); ctx.stroke(); }
+  ctx.globalAlpha = a0; const x = Math.cos(a) * R * r, y = Math.sin(a) * R * r, q = R * size;
+  ctx.fillStyle = C.sealCore; ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.fill(); // the lit body
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.clip(); ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(x + Math.cos(a) * q * .55, y + Math.sin(a) * q * .55, q, 0, TAU); ctx.fill(); ctx.restore(); // its night side, away from the core
+  ctx.lineCap = "butt";
+}
 function paintOuter(ctx, R, C) {
   ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(1, R * G.line.outer); ctx.beginPath(); ctx.arc(0, 0, R * G.ring.outer, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = C.seal; ctx.lineWidth = Math.max(1, R * G.line.band); ctx.beginPath(); ctx.arc(0, 0, R * G.ring.band, 0, TAU); ctx.stroke();
-  // the ticks between the band's circles, gapped where the cartouches stand
-  ctx.beginPath(); const per = G.ticks / G.cartouches;
-  for (let i = 0; i < G.ticks; i++) { if (i % per === 0 || i % per === per - 1 || i % per === 1) continue; const a = i * TAU / G.ticks; ctx.moveTo(Math.cos(a) * R * .875, Math.sin(a) * R * .875); ctx.lineTo(Math.cos(a) * R * .95, Math.sin(a) * R * .95); }
-  ctx.stroke();
-  // the cartouches: rounded rooms along the band
-  ctx.lineWidth = Math.max(1, R * G.line.band);
-  for (let i = 0; i < G.cartouches; i++) {
-    const a = i * TAU / G.cartouches, r0 = R * (G.ring.cartouche - G.cartoucheDepth / 2), r1 = R * (G.ring.cartouche + G.cartoucheDepth / 2), h = G.cartoucheArc / 2 / G.ring.cartouche;
-    ctx.beginPath(); ctx.arc(0, 0, r1, a - h, a + h); ctx.arc(Math.cos(a + h) * R * G.ring.cartouche, Math.sin(a + h) * R * G.ring.cartouche, R * G.cartoucheDepth / 2, a + h, a + h + Math.PI);
-    ctx.arc(0, 0, r0, a + h, a - h, true); ctx.arc(Math.cos(a - h) * R * G.ring.cartouche, Math.sin(a - h) * R * G.ring.cartouche, R * G.cartoucheDepth / 2, a - h + Math.PI, a - h); ctx.closePath();
-    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * .35; ctx.fillStyle = C.sealDeep; ctx.fill(); ctx.globalAlpha = a0; ctx.stroke();
-  }
+  ctx.strokeStyle = C.seal; ctx.lineWidth = Math.max(1, R * G.line.orbit); ctx.beginPath(); ctx.arc(0, 0, R * G.ring.orbit, 0, TAU); ctx.stroke();
+  for (const [a, size] of G.planets) body(ctx, R, a, G.ring.orbit, size, C, 1);
 }
-function paintRunes(ctx, R, C) { // the secondary runes: one in each cartouche
-  ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(1, R * G.line.rune); ctx.lineCap = "round"; ctx.beginPath();
-  const sx = R * G.cartoucheArc * .34, sy = R * G.cartoucheDepth * .32;
-  for (let i = 0; i < G.cartouches; i++) {
-    const a = i * TAU / G.cartouches, cx = Math.cos(a) * R * G.ring.cartouche, cy = Math.sin(a) * R * G.ring.cartouche, tx = -Math.sin(a), ty = Math.cos(a), ox = Math.cos(a), oy = Math.sin(a);
-    for (const [x0, y0, x1, y1] of G.runes[i % G.runes.length]) { ctx.moveTo(cx + tx * x0 * sx + ox * y0 * sy, cy + ty * x0 * sx + oy * y0 * sy); ctx.lineTo(cx + tx * x1 * sx + ox * y1 * sy, cy + ty * x1 * sx + oy * y1 * sy); }
-  }
-  // the middle ring's rooms' marks (drawn with the runes: secondary detail)
-  for (let i = 0; i < G.rooms; i++) { const a = i * TAU / G.rooms, cx = Math.cos(a) * R * G.ring.middle, cy = Math.sin(a) * R * G.ring.middle, r = R * G.roomR * .45; ctx.moveTo(cx - Math.sin(a) * r, cy + Math.cos(a) * r); ctx.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); }
-  ctx.stroke(); ctx.lineCap = "butt";
+// star dust (a fixed seeded scatter) and tiny constellations: a few stars joined by short lines (secondary detail)
+function rand(seed) { let x = seed >>> 0; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; }; }
+function paintDust(ctx, R, C) {
+  const D = G.dust, r = rand(D.seed), a0 = ctx.globalAlpha; ctx.fillStyle = C.sealCore;
+  for (let i = 0; i < D.specks; i++) { const a = r() * TAU, d = R * (D.from + (D.to - D.from) * Math.sqrt(r())), q = Math.max(.6, R * (.004 + .008 * r())); ctx.globalAlpha = a0 * (.35 + .55 * r()); ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, q, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = a0 * .6; ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(.6, R * G.line.dust);
+  for (let i = 0; i < D.constellations; i++) { const a = (i + .5) * TAU / D.constellations + .4, d = R * (G.ring.inner + G.ring.orbit) / 2; let x = Math.cos(a) * d, y = Math.sin(a) * d; ctx.beginPath(); ctx.moveTo(x, y);
+    for (let j = 1; j < D.stars; j++) { const b = r() * TAU; x += Math.cos(b) * R * D.reach * (.5 + .5 * r()); y += Math.sin(b) * R * D.reach * (.5 + .5 * r()); ctx.lineTo(x, y); }
+    ctx.stroke(); }
+  ctx.globalAlpha = a0;
 }
-function paintMiddle(ctx, R, C) {
-  ctx.strokeStyle = C.seal; ctx.lineWidth = Math.max(1, R * G.line.band); ctx.beginPath(); ctx.arc(0, 0, R * G.ring.middle, 0, TAU); ctx.stroke();
-  ctx.lineWidth = Math.max(1, R * G.line.chord); ctx.beginPath(); // the inscribed square: four crossing chords (corners at the diagonals)
-  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, b = a + Math.PI / 2; ctx.moveTo(Math.cos(a) * R * G.ring.middle, Math.sin(a) * R * G.ring.middle); ctx.lineTo(Math.cos(b) * R * G.ring.middle, Math.sin(b) * R * G.ring.middle); }
-  ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, R * G.ring.inner, 0, TAU); ctx.stroke(); // tangent inside the square
-  for (let i = 0; i < G.rooms; i++) { const a = i * TAU / G.rooms; ctx.beginPath(); ctx.arc(Math.cos(a) * R * G.ring.middle, Math.sin(a) * R * G.ring.middle, R * G.roomR, 0, TAU); ctx.fillStyle = C.sealDeep; ctx.fill(); ctx.stroke(); } // round rooms at the quarters
+// the knot: two three-lobed ribbons half a lobe apart and the inner orbit, woven (each crossing: one over, alternately)
+const ribbonR = (k, t) => G.ribbon.base + G.ribbon.swing * Math.cos(G.ribbon.lobes * t + k * Math.PI / G.ribbon.lobes);
+const curveR = (k, t) => k < 2 ? ribbonR(k, t) : G.ring.inner; // 0, 1: the ribbons; 2: the orbit
+function strand(ctx, R, k, t0, t1, C, casing) { // part of curve k from angle t0 to t1, cased (the dark gap round a strand that passes over)
+  const n = Math.max(2, Math.ceil(Math.abs(t1 - t0) / TAU * G.ribbon.samples));
+  ctx.beginPath(); for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, r = R * curveR(k, t); i ? ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r) : ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r); }
+  const w = Math.max(1, R * (k < 2 ? G.line.ribbon : G.line.orbit));
+  if (casing) { ctx.strokeStyle = C.sealDeep; ctx.lineWidth = w * G.ribbon.casing; ctx.stroke(); }
+  ctx.strokeStyle = k < 2 ? C.sealCore : C.seal; ctx.lineWidth = w; ctx.stroke();
 }
-function paintCentre(ctx, R, C) { // the Transpose mark: a stave between two crescents turned away from each other (an exchange), in a faint ring
-  const a0 = ctx.globalAlpha; ctx.strokeStyle = C.seal; ctx.lineWidth = Math.max(1, R * G.line.band); ctx.globalAlpha = a0 * .6; ctx.beginPath(); ctx.arc(0, 0, R * G.ring.centre, 0, TAU); ctx.stroke(); ctx.globalAlpha = a0;
-  const w = Math.max(1, R * G.line.centre), r = R * .17, d = R * .2; ctx.strokeStyle = C.sealCore; ctx.lineWidth = w; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(0, -R * .25); ctx.lineTo(0, R * .25); ctx.moveTo(-R * .07, 0); ctx.lineTo(R * .07, 0); ctx.stroke(); // the stave and its crossbar
-  ctx.beginPath(); ctx.arc(d, 0, r, Math.PI * .62, Math.PI * 1.38); ctx.stroke(); // the right crescent, opening right
-  ctx.beginPath(); ctx.arc(-d, 0, r, -Math.PI * .38, Math.PI * .38); ctx.stroke(); // the left crescent, opening left
-  ctx.fillStyle = C.sealCore; ctx.beginPath(); ctx.arc(0, -R * .25, w * .9, 0, TAU); ctx.moveTo(w * .9, R * .25); ctx.arc(0, R * .25, w * .9, 0, TAU); ctx.fill(); ctx.lineCap = "butt"; // the stave's knots
+function paintWeave(ctx, R, C) {
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let k = 2; k >= 0; k--) strand(ctx, R, k, 0, TAU, C, false); // all three under, first
+  const N = G.ribbon.samples * 2, O = G.ribbon.over; let flip = 0;
+  for (let i = 0; i < N; i++) { const t0 = i * TAU / N, t1 = (i + 1) * TAU / N; // each crossing (a sign change between two curves): one strand redrawn over it
+    for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) { const d0 = curveR(a, t0) - curveR(b, t0), d1 = curveR(a, t1) - curveR(b, t1); if (d0 === 0 || d0 * d1 > 0) continue;
+      const tc = t0 + (t1 - t0) * d0 / (d0 - d1), top = flip++ % 2 ? a : b; strand(ctx, R, top, tc - O / 2, tc + O / 2, C, true); } }
+  ctx.lineCap = "butt";
+  for (const [a, size] of G.moons) body(ctx, R, a, G.ring.inner, size, C, -1);
 }
-const LAYERS = f([paintOuter, paintRunes, paintMiddle, paintCentre]); // the order they are drawn in
-const OUTER = 0, RUNES = 1, MIDDLE = 2, CENTRE = 3;
+function paintCore(ctx, R, C) { // the eclipsed sun: a soft corona, a dark disc with a bright rim, two faint spiral arms
+  const a0 = ctx.globalAlpha, g = typeof ctx.createRadialGradient === "function" ? ctx.createRadialGradient(0, 0, R * G.ring.core * .9, 0, 0, R * G.ring.corona) : null;
+  if (g) { g.addColorStop(0, C.sealCore); g.addColorStop(.35, C.seal); g.addColorStop(1, "rgba(184,150,207,0)"); }
+  ctx.globalAlpha = a0 * (g ? .75 : .3); ctx.fillStyle = g || C.seal; ctx.beginPath(); ctx.arc(0, 0, R * G.ring.corona, 0, TAU); ctx.fill(); // (no gradient to be had: a flat haze)
+  const S = G.spiral; ctx.globalAlpha = a0 * .55; ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(1, R * G.line.orbit); ctx.lineCap = "round";
+  for (let k = 0; k < S.arms; k++) { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, t = k * TAU / S.arms + u * S.turns * TAU, r = R * (S.from + (S.to - S.from) * u); i ? ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r) : ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r); } ctx.stroke(); }
+  ctx.globalAlpha = a0; ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(0, 0, R * G.ring.core, 0, TAU); ctx.fill(); // the dark disc
+  ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(1, R * G.line.outer); ctx.beginPath(); ctx.arc(0, 0, R * G.ring.core, 0, TAU); ctx.stroke(); // its bright rim
+  ctx.lineCap = "butt";
+}
+const LAYERS = f([paintOuter, paintDust, paintWeave, paintCore]); // the order they are drawn in
+const OUTER = 0, DUST = 1, MIDDLE = 2, CENTRE = 3, RUNES = DUST; // RUNES: the secondary layer (its first name), dropped on the low tier
 
 // ---------------------------------------------------------------- the sprites (one set, at one size bucket)
 const CACHE = { size: 0, layers: [null, null, null, null], colors: null, failed: false, builds: 0 };
@@ -106,7 +115,7 @@ function layer(ctx, L, i, x, y, R, a, C) {
 }
 
 // Draws the seal at screen (x, y), radius R px, `age` s since it was laid. `fade` 0..1, `buff`: the Wayfarer stands in it
-// (the band glows), `still`: reduced motion (no turning), `low`: the low tier (no secondary runes). `C`: WEAPON_ARTS.colors.
+// (the band glows), `still`: reduced motion (no turning), `low`: the low tier (no dust or constellations). `C`: WEAPON_ARTS.colors.
 // Returns the number of ring layers drawn (tests).
 export function drawTransposeSigil(ctx, x, y, R, age, fade, buff, still, low, C) {
   if (!(R > 0) || !(fade > 0)) return 0;
@@ -116,8 +125,8 @@ export function drawTransposeSigil(ctx, x, y, R, age, fade, buff, still, low, C)
     ctx.globalAlpha = .22 * fade; ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); // the ground under it
     ctx.globalAlpha = .9 * fade;
     for (let i = 0; i < LAYERS.length; i++) {
-      if (i === RUNES && low) continue;
-      layer(ctx, L, i, x, y, R, i === OUTER || i === RUNES ? spinO : i === MIDDLE ? spinM : spinC, C); n++;
+      if (i === DUST && low) continue;
+      layer(ctx, L, i, x, y, R, i === OUTER || i === DUST ? spinO : i === MIDDLE ? spinM : spinC, C); n++;
     }
     if (buff) { ctx.globalAlpha = (still ? .45 : .35 + .15 * Math.sin(t * 4)) * fade; ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(2, R * .045); ctx.beginPath(); ctx.arc(x, y, R * G.ring.outer, 0, TAU); ctx.stroke(); } // standing in it: the band glows
   } finally { ctx.restore(); }
@@ -125,4 +134,4 @@ export function drawTransposeSigil(ctx, x, y, R, age, fade, buff, still, low, C)
 }
 // For tests: paints one layer directly (no sprite) into `ctx` at (0, 0) radius R.
 export const paintSigilLayer = (ctx, i, R, C) => LAYERS[i](ctx, R, C);
-export const SIGIL_LAYERS = f({ OUTER, RUNES, MIDDLE, CENTRE, count: LAYERS.length });
+export const SIGIL_LAYERS = f({ OUTER, DUST, RUNES, MIDDLE, CENTRE, count: LAYERS.length });
