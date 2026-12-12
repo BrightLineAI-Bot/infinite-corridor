@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { MOONBEAM } from '../src/moonbeam.ts';
-import { MOONBEAM_CLOSE_CUTS, MOONBEAM_GARDE_POSE, MOONBEAM_SHOULDER_POSE, applyMoonbeamCut, moonbeamCloseCut, sampleMoonbeamPose } from '../src/moonbeam-view.ts';
+import { MOONBEAM_CLOSE_CUTS, MOONBEAM_GARDE_POSE, MOONBEAM_SHOULDER_POSE, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, sampleMoonbeamPose } from '../src/moonbeam-view.ts';
 import { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from '../src/close-view-hero.ts';
 
 // Moon Phase Close View cuts (Tim, 2026-12-11: "the full step and follow-through you'd be looking for in an actual sword
@@ -93,10 +93,19 @@ const heroAt = (form: string, move: string, ms: number, D: number, contact: numb
   const g = state.global, J = (n: number) => [g[n * 16 + 12], g[n * 16 + 13], g[n * 16 + 14]];
   return { state, J, grip: state.primaryGripResidual };
 };
+// Where the cut comes to rest: the record's end, or (the light step's tail, MOONBEAM_TAIL, 2026-12-12) the first frame once
+// its recovery has run on past the record, sampled on one state as the game does.
+const restAfter = (form: string, move: string, D: number, contact: number) => {
+  const tail = moonbeamTail(move, form); if (!tail) return heroAt(form, move, D, D, contact);
+  const state = createHeroPoseState(asset), frame = createHeroFrame(asset), held = form === 'base' ? 'moonbeam' : 'moonphase';
+  for (const [nowMs, action] of [[1000, { kind: 'melee', profile: 'melee', phase: 1, durationMs: D, moonbeamMove: move, moonbeamContact: contact }], [1000 + tail, null]] as const)
+    sampleCloseViewHero(asset, state, { heldProfile: held, handProfile: 'moonbeam', nowMs, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: 1.38, speed: 0, gaitPhase: 0, alpha: 1, tint: [1, 1, 1], action }, frame);
+  const g = state.global; return { state, J: (n: number) => [g[n * 16 + 12], g[n * 16 + 13], g[n * 16 + 14]], grip: state.primaryGripResidual };
+};
 
 test('the Wayfarer steps into the cut on the lead foot and turns the hips into it; reduced motion halves the body, not the blade', () => {
   for (const { form, move, D, hits } of CASES) {
-    const contact = hits[0] / D, rest = heroAt(form, move, 0, D, contact), hit = heroAt(form, move, hits.at(-1)!, D, contact), end = heroAt(form, move, D, D, contact);
+    const contact = hits[0] / D, rest = heroAt(form, move, 0, D, contact), hit = heroAt(form, move, hits.at(-1)!, D, contact), end = restAfter(form, move, D, contact);
     // The lead (left) foot is source Foot.R (node 36, the sword side's mirror); +z is forward.
     const lead = hit.J(36)[2] - rest.J(36)[2], back = hit.J(1)[2] - rest.J(1)[2], pelvis = hit.J(33)[2] - rest.J(33)[2];
     assert.ok(lead > .04, `${form} ${move}: the lead foot steps forward (${lead.toFixed(3)})`);

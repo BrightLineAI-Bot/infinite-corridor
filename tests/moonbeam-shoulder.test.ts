@@ -72,11 +72,11 @@ function originalNativeVertices(out:Float32Array){
 test('two-handed thrust and committed attack poses preserve every original native vertex and imported pose',()=>{
  const cases=[
   ['medium',0,0,'2470a5ab515ad4f580a368df6e01424c9cd660573840115e0bc43cec0e2c8e58','4deafea34b0155c3d55316eb870b592c91d6a282c1c4e3f84cf88ca702ce8477'],
-  ['medium',.3,0,'155bab736f1c46a8e0a70c5ca9d2962d9172f1b456e57e155eea80401d0786a3','e17c09a842b600b58e2e67d641d5b7513d0ae8a54a097feac2502731cb782927'],
-  ['medium',.6,0,'9062b0a7c5c302dce54e27cbe055bc3d944fde96ed0854e6f9377cd75673e77b','6c540a1d2c2db07ac02cf0814a9890f15e2c12be354c4ab98372bb4cbcea5367'],
+  ['medium',.3,0,'155bab736f1c46a8e0a70c5ca9d2962d9172f1b456e57e155eea80401d0786a3','f71f3ffa1804aaad35859787ffb8adb13fbd02871d92923327f4bbb7836d9a66'],
+  ['medium',.6,0,'9062b0a7c5c302dce54e27cbe055bc3d944fde96ed0854e6f9377cd75673e77b','7efdc34d83af8436ff6416dc3994e8c66d9e90a9078b2365b73972f63c8dfb0d'],
   ['guard',.3,.3,'d1c24ab1f115e54663021f42aea3240804492d8963f5ee4c0a7e1f97e70cf1fe','3996afb7fae26dac796b961c0cb69038d6fc641c0f6c5324faba174db00c6b6d'],
   ['full',.3,.3,'03b798419d70b3b7f765c9f80b5e1b428b3d270777455d6473c2d1c028069719','7406f4c528c7c9bcc2c153965b7350154c27c0e4e7b9d16aa7ff377a39c17648'],
-  ['light',.3,.3,'4a4bb1d114210cf7c1da928e3d73bffae96a73c86f1af38d550924d9a40ec706','7035324ecb5ab0575e0050e0c3a0a948b7808b703b0dd86dae78ae0f849a7b6b'],
+  ['light',.3,.3,'4a4bb1d114210cf7c1da928e3d73bffae96a73c86f1af38d550924d9a40ec706','32009fbb0676b5bf680126dfa1d00a8d26258c51218ae8b57357e52fab1966b5'],
  ] as const;
  // 2026-12-09 (Moon Phase effects): Tim replaced the empowered dash with the two-handed charged thrust (both hands on the
  // hilt, lunge held through the glide), and full/light are now swung two-handed, so those imported hashes and the medium
@@ -84,6 +84,9 @@ test('two-handed thrust and committed attack poses preserve every original nativ
  // ahead of a centred, forward grip that the IK reaches.
  // 2026-12-11 (Close View cuts): the light step's imported pose is now a stepped, two-handed cut (moonbeam-view.ts
  // applyMoonbeamCut, tests/moonbeam-close-cuts.test.ts), so its imported hash is re-pinned; its native body is unchanged.
+ // 2026-12-12 (Close View polish): the dash holds its keyed lunge to .85 of the move over its record and swings back after it
+ // (moonbeam-view.ts MOONBEAM_TAIL.medium), and a cut's strike is one stroke (cutSweep), so the medium .3 and .6 and the light
+ // imported hashes are re-pinned; medium 0 and every native body are unchanged.
  for(const phase of [0,.3,.6]){const {state,frame}=imported({action:{kind:'melee',profile:'melee',phase,moonbeamMove:'medium',moonbeamContact:0}}),s=frame.rightSocket,l=Math.hypot(s[0],s[1],s[2]);assert.ok(-s[0]/l>.95,'thrust blade leads straight ahead');assert.ok(s[12]>.3&&Math.abs(s[13])<.06,'thrust grip is forward and centred');assert.ok(state.primaryGripResidual<1e-5);}
  for(const [move,phase,contact,nativeHash,heroHash] of cases){
   assert.equal(sampleMoonbeamPose(move,'empowered',phase,contact).carry,0);
