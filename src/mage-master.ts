@@ -18,22 +18,28 @@
 //      bursts into a ring of energy expanding all round (`wave`), `big.min` → `big.max` × the mage power by how far through the
 //      band she held. With no mage out, she launches one great orb herself (Tim, 2026-12-12).
 //    - FULL, from `bands.full`: released (or held to `bands.max`, the cap: it releases itself) it summons a mage where she
-//      stands for one pip. No pip: it fizzles with a grey puff and a line, and the stored charge is kept.
+//      stands for one pip. No pip: it fizzles with a grey puff and a line, and the stored charge is kept. With no mage out
+//      (Tim, 2026-12-12) the switch `noMageFull` decides: "pips" (default): an empty meter fills `noMage.pips` pips and summons
+//      nothing (a pip in hand summons as ever); "two" summons `noMage.mages` mages at once for at most `noMage.cost` pip.
 //    Gathered Breath (game.chargeQuicken(`breath.span`) = k ≤ 1) brings both thresholds to k × and holds the full band open
 //    min(`breath.longCap`, 1 / k) × as long, so the maximum hold is longer.
 // 3. THE BLACK MAGES. Up to `mages.cap`; a new one takes the oldest's place. Each stands where it was summoned for `mages.life`
 //    s (never extended), rising for `mages.rise` s, and every `mages.cadence` s casts a magic orb at the Wayfarer's lock if in
-//    its `range`, else the nearest foe. Each is a small Transpose pylon: standing within `pylon.radius` gives +`pylon.spellDamage`
-//    Spell Damage and +`pylon.damageTaken` damage taken (lingering `pylon.linger` s); never on top of the seal's own buff.
+//    its `range`, else the nearest foe. Each is a small Transpose pylon: standing within `pylon.radius` of N mages gives
+//    +N × `pylon.spellDamage` Spell Damage (at most `pylon.cap`) and +`pylon.damageTaken` damage taken; N follows her each frame,
+//    and once none is near the last N lingers `pylon.linger` s. Never on top of the seal's own buff.
 // 4. EMPOWERED. A mage standing within the Transpose seal's normal radius (WEAPON_ARTS.arts.transpose.radius; summoned in it or
 //    the seal set over it) is empowered: its orbs, touch and rings deal `empowered.damage` ×, build Encumbered (their damage ×
 //    `empowered.encumber` fills the meter, hit-cast-passives.ts ENCUMBERED) and pull foes `empowered.pull` tiles toward the mage.
 //    The seal grows `seal.grow` tiles of radius for each (weapon-arts.ts sealRadius reads seal.grow; eased at `seal.rate`), and
 //    its buff rises `seal.perMage` Spell Damage each, at most `seal.cap` more.
+// 5. ECHO (Tim, 2026-12-12). Echo glyphs in the Salvage Blade: every mage orb and every great orb (a mage's or her own) is
+//    followed by the blade's Echo copies (glyphs.ts echoPlan, melee host: delays in ms, shares), fired from where its caster stood
+//    at its foe (else, a great orb, where the first landed). Pending copies sit in a fixed `echo.pool`; copies make no copies.
 //
 // Bounded: fixed pools made once (`mages.cap` mages, `orb.pool` orbs, `big.pool` great orbs, `wave.pool` rings each with a
-// `wave.hits` hit list, `view.flashes` flashes); nothing is allocated per frame. Runtime game.mageMaster; the mages and the buff
-// are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings and flashes in flight are not (a reload ends
+// `wave.hits` hit list, `echo.pool` pending Echo copies, `view.flashes` flashes); nothing is allocated per frame. Runtime game.mageMaster; the mages and the buff
+// are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
 // them). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
 import { unharmablePerson } from "./townsfolk.ts";
@@ -49,23 +55,37 @@ export const MAGE_MASTER = f({
   // magic bonus) × SPELL_POWER.scale × the Salvage Blade's glyph damage × Spell Damage (the seal, the Mage buff, meals...).
   power: f({ base: 3, focus: 1 }),
   mages: f({ cap: 3, life: 20, rise: .45, fade: 1, cadence: .7, /* Tim, 2026-12-12: faster (was 1.2) */ first: .5, range: 7, castPose: .35 }),
-  orb: f({ pool: 12, speed: 8, radius: .22, range: 9, turn: 5, share: 1, stun: .08, lift: .62 }),
-  pylon: f({ radius: 2, spellDamage: .1, cap: .3, damageTaken: .02, linger: .5 }), // Tim, 2026-12-12: +10% per mage she stands near, up to +30% (radius 1.2 → 2 so three can be near)
+  orb: f({ pool: 24, /* Echo copies too (was 12) */ speed: 8, radius: .22, range: 9, turn: 5, share: 1, stun: .08, lift: .62 }),
+  // Tim, 2026-12-12: +10% per mage she stands near, up to +30% (radius 1.2 → 2 so three can be near); the count follows her each
+  // frame while any is near, and lingers `linger` s (at the last count) once none is.
+  pylon: f({ radius: 2, spellDamage: .1, cap: .3, damageTaken: .02, linger: .5 }),
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
   small: f({ radius: 2.2, share: 1.4, stun: .2 }),
   buff: f({ seconds: 5, spellDamage: .15, transpose: .3, mages: .25 }),
   touch: f({ radius: .85, tick: .3, share: .25 }),
-  big: f({ pool: 3, speed: 7, range: 8, ahead: 3, peak: 1.6, radius: .4, min: 1.2, max: 3.2 }),
-  wave: f({ pool: 6, radius: 3.2, time: .7, tail: .35, hits: 16, stun: .3 }),
+  big: f({ pool: 9, /* three mages, each with two Echo copies (was 3) */ speed: 7, range: 8, ahead: 3, peak: 1.6, radius: .4, min: 1.2, max: 3.2 }),
+  wave: f({ pool: 12, /* (was 6) */ radius: 3.2, time: .7, tail: .35, hits: 16, stun: .3 }),
   empowered: f({ damage: 1.5, encumber: 2, pull: .35, pullMin: .8 }),
   seal: f({ grow: .5, rate: 2.5, perMage: .1, cap: .3 }),
+  // Echo glyphs in the Salvage Blade (Tim, 2026-12-12): every orb and great orb (a mage's, or her own) is followed by the blade's
+  // Echo copies, at the melee Echo's delays and shares (glyphs.ts echoPlan through game.ts mageEchoPlan). `pool` pending copies at
+  // most (a copy with no slot is dropped); a copy fires as an orb (orb pool) or a great orb (big pool) and makes no copies itself.
+  echo: f({ pool: 16 }),
+  // A full charge with no mage out (Tim, 2026-12-12: "a full charge with no mages out gives you two mage charges"). One switch:
+  // "pips" (Tim confirmed): with the meter empty it fills `noMage.pips` Mage meter pips (to the meter's cap) and summons nothing,
+  //   in place of the fizzle; with a pip in hand it summons as ever. From empty: 1st full charge 0 → 2 pips, 2nd summons (2 → 1),
+  //   3rd summons the second mage (1 → 0).
+  // "two": it summons `noMage.mages` mages at once (side by side, `noMage.spread` tiles apart) for at most `noMage.cost` pip (none
+  //   needed). Any other value reads as "pips".
+  noMageFull: "pips",
+  noMage: f({ pips: 2, mages: 2, cost: 1, spread: .8 }),
   view: f({ flashes: 8, flashLife: .45, lives: f({ summon: .8, vanish: .75, land: .5, fizzle: .6 }), bandFlash: .35, growFlash: .6, ring: WEAPON_ARTS.view.ring, outline: "#05030a", tether: "#e6c8ff",
     robe: "#2b2346", robeLit: "#3f3468", trim: "#d9b45a", hood: "#1b1530", hoodRim: "#6a58a0", face: "#06040b", eyes: "#ffd35a",
     staff: "#5a3e2b", crystal: "#c9a6ff", crystalCore: "#fff4ff", glow: "#9d7bff", charge: "#ffe3a0", seal: "#d6a8ff", shadow: "#0a0614",
     orb: "#7d54e0", orbCore: "#f3e9ff", wave: "#a98bff", waveCore: "#efe4ff", fizzle: "#8c8796",
     track: "#2a2040", small: "#c9b6ff", medium: "#8f6bff", full: "#ffd86a", fill: "#fff6e0", pip: "#b48cff", pipEmpty: "#3a3150" }),
-  messages: f({ selfOrb: "You hurl a great orb of mage-fire.", summon: "A black mage answers your call.", replace: "A black mage answers; your oldest fades.", fizzle: "The Mage meter is empty: the summoning fizzles.",
+  messages: f({ gather: "Two mage charges gather.", summonTwo: "Two black mages answer your call.", selfOrb: "You hurl a great orb of mage-fire.", summon: "A black mage answers your call.", replace: "A black mage answers; your oldest fades.", fizzle: "The Mage meter is empty: the summoning fizzles.",
     burst: "Mage Master: a burst of magic, and your magic swells.", seal: "Mage Master: the seal is set, and your magic swells.", waves: "Mage Master: your mages loose their great orbs!" }),
 });
 const M = MAGE_MASTER, T = WEAPON_ARTS.arts.transpose;
@@ -125,9 +145,12 @@ const extra = (e) => Math.max(0, enemyBodyRadius(e) - .38);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
 function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, seq: 0, spec: null }; }
-function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, spec: null }; }
-function makeBig() { return { on: false, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, lift: 0, t: 0, dur: 1, power: 0, emp: false, mx: 0, my: 0, spec: null }; }
-function makeWave() { return { on: false, x: 0, y: 0, age: 0, power: 0, emp: false, mx: 0, my: 0, n: 0, hit: Array.from({ length: M.wave.hits }, () => null) }; }
+function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, echo: false, spec: null }; }
+function makeBig() { return { on: false, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, lift: 0, t: 0, dur: 1, power: 0, emp: false, mx: 0, my: 0, echo: false, spec: null }; }
+function makeWave() { return { on: false, x: 0, y: 0, age: 0, power: 0, emp: false, mx: 0, my: 0, echo: false, n: 0, hit: Array.from({ length: M.wave.hits }, () => null) }; }
+// A pending Echo copy: `big` a great orb (else an orb), `left` s until it fires from (x, y) (where its caster stood) at `foe`
+// (else, for a great orb, where the first landed: tx, ty), with `power` already the copy's share.
+function makeEcho() { return { on: false, big: false, left: 0, x: 0, y: 0, dx: 1, dy: 0, foe: null, tx: 0, ty: 0, power: 0, emp: false }; }
 export function mageState(game) {
   return (game.mageMaster ||= {
     where: typeof game.orreryWhere === "function" ? game.orreryWhere() : "",
@@ -135,21 +158,23 @@ export function mageState(game) {
     orbs: Array.from({ length: M.orb.pool }, makeOrb),
     bigs: Array.from({ length: M.big.pool }, makeBig),
     waves: Array.from({ length: M.wave.pool }, makeWave),
+    echoes: Array.from({ length: M.echo.pool }, makeEcho),
     flashes: Array.from({ length: M.view.flashes }, () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, r: 0 })),
-    buff: 0, buffAmt: 0, pylon: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
-    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0 }, // running counts (tests; never saved)
+    buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
+    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0 }, // running counts (tests; never saved)
   });
 }
 export function clearMageMaster(game) {
   const K = game.mageMaster; if (!K) return;
   for (const m of K.mages) m.on = false; for (const o of K.orbs) { o.on = false; o.foe = null; } for (const b of K.bigs) b.on = false;
   for (const w of K.waves) { w.on = false; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null; } for (const q of K.flashes) q.life = 0;
-  K.charging = false; K.chargeK = 0; K.pylon = 0; K.empowered = 0;
+  for (const c of K.echoes) { c.on = false; c.foe = null; }
+  K.charging = false; K.chargeK = 0; K.pylon = 0; K.pylonN = 0; K.empowered = 0;
 }
 function flash(K, kind, x, y, r) { let q = K.flashes[0]; for (const z of K.flashes) { if (!(z.life > 0)) { q = z; break; } if (z.life < q.life) q = z; } const life = M.view.lives[kind] || M.view.flashLife; q.life = life; q.max = life; q.kind = kind; q.x = x; q.y = y; q.r = r; }
 export function liveMages(game) {
-  const K = game.mageMaster, n = { mages: 0, orbs: 0, bigs: 0, waves: 0, flashes: 0 }; if (!K) return n;
-  for (const m of K.mages) if (m.on) n.mages++; for (const o of K.orbs) if (o.on) n.orbs++; for (const b of K.bigs) if (b.on) n.bigs++; for (const w of K.waves) if (w.on) n.waves++; for (const q of K.flashes) if (q.life > 0) n.flashes++;
+  const K = game.mageMaster, n = { mages: 0, orbs: 0, bigs: 0, waves: 0, flashes: 0, echoes: 0 }; if (!K) return n;
+  for (const c of K.echoes) if (c.on) n.echoes++; for (const m of K.mages) if (m.on) n.mages++; for (const o of K.orbs) if (o.on) n.orbs++; for (const b of K.bigs) if (b.on) n.bigs++; for (const w of K.waves) if (w.on) n.waves++; for (const q of K.flashes) if (q.life > 0) n.flashes++;
   return n;
 }
 
@@ -188,10 +213,11 @@ function target(game, x, y, range) {
 // Each frame of a held charge: true once it is held to the cap (it releases itself).
 export function mageHoldTick(game, dt, now, heldFor) { mageState(game); void dt; void now; return (Number(heldFor) || 0) >= mageBands(breathK(game)).max; }
 // The release after `heldFor` s past the grace. True: the stored charge is spent; false: kept (a fizzle).
-export function mageRelease(game, now, heldFor) {
+// `mode` the no-mage full charge's switch (MAGE_MASTER.noMageFull; tests pass either).
+export function mageRelease(game, now, heldFor, mode = M.noMageFull) {
   const K = mageState(game), k = breathK(game), band = mageBand(heldFor, k);
   K.charging = false; K.chargeK = 0; K.band = "";
-  if (band === "full") return summon(game, K, now);
+  if (band === "full") return anyMage(K) ? summon(game, K, now) : noMageFull(game, K, now, mode);
   if (band === "medium") { let n = 0; const share = bigShare(heldFor, k); for (const m of K.mages) if (m.on && m.age >= M.mages.rise && launchBig(game, K, m, share)) n++; if (n) { game.message = M.messages.waves; return true; }
     // Tim, 2026-12-12: with no mage out, the Wayfarer launches the great orb herself
     const p = game.player, a = game.artAim?.(null) || p.lastMoveVector || { x: 1, y: 0 }; SELF.x = p.x + .5; SELF.y = p.y + .45; SELF.dx = Number(a.x) || 1; SELF.dy = Number(a.y) || 0; SELF.emp = false; SELF.cast = 0;
@@ -207,33 +233,75 @@ function smallRelease(game, K, now) {
   game.artVisual?.(now, game.artAim?.(null) || { x: 1, y: 0 }, "transpose", T.poseMs);
   return true;
 }
+const anyMage = (K) => { for (const m of K.mages) if (m.on) return true; return false; };
+// One mage at (x, y) facing d: a free slot, else the oldest gives way. True if one gave way.
+function placeMage(K, x, y, d) {
+  let m = null, oldest = null; for (const q of K.mages) { if (!q.on) { m = q; break; } if (!oldest || q.age > oldest.age) oldest = q; }
+  const replaced = !m; if (!m) m = oldest;
+  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.seq = ++K.seq;
+  K.stats.summons++; return replaced;
+}
 function summon(game, K, now) {
   const save = game.save, m0 = meter(save), p = game.player, cx = p.x + .5, cy = p.y + .45;
   if (!(m0.pips > 0)) { flash(K, "fizzle", cx, cy, .9); game.message = M.messages.fizzle; K.stats.fizzles++; return false; }
-  let m = null, oldest = null; for (const q of K.mages) { if (!q.on) { m = q; break; } if (!oldest || q.age > oldest.age) oldest = q; }
-  const replaced = !m; if (!m) m = oldest;
   m0.pips = Math.max(0, m0.pips - 1);
-  const d = game.artAim?.(null) || { x: 1, y: 0 };
-  m.on = true; m.x = cx; m.y = cy; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.seq = ++K.seq;
-  flash(K, "summon", cx, cy, 1.1); game.message = replaced ? M.messages.replace : M.messages.summon; K.stats.summons++;
+  const d = game.artAim?.(null) || { x: 1, y: 0 }, replaced = placeMage(K, cx, cy, d);
+  flash(K, "summon", cx, cy, 1.1); game.message = replaced ? M.messages.replace : M.messages.summon;
   game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
 }
-const SELF = { x: 0, y: 0, dx: 1, dy: 0, emp: false, cast: 0 }; // the Wayfarer as the caster of a great orb when no mage is out (one object, reused)
-function launchBig(game, K, m, share) {
-  let b = null; for (const q of K.bigs) if (!q.on) { b = q; break; } if (!b) { b = K.bigs[0]; for (const q of K.bigs) if (q.t / q.dur > b.t / b.dur) b = q; }
-  const e = target(game, m.x, m.y, M.big.range); let x1, y1;
-  if (e) { x1 = fx(e); y1 = fy(e); } else { const a = game.artAim?.(null) || { x: m.dx, y: m.dy }; x1 = m.x + (Number(a.x) || 0) * M.big.ahead; y1 = m.y + (Number(a.y) || 0) * M.big.ahead; }
-  const d = Math.hypot(x1 - m.x, y1 - m.y); if (d > 1e-3) { m.dx = (x1 - m.x) / d; m.dy = (y1 - m.y) / d; }
-  b.on = true; b.x0 = m.x; b.y0 = m.y; b.x1 = x1; b.y1 = y1; b.x = m.x; b.y = m.y; b.lift = 0; b.t = 0; b.dur = Math.max(.25, d / M.big.speed);
-  b.power = power(game) * share * mageScale(K, m); b.emp = m.emp; b.mx = m.x; b.my = m.y; m.cast = M.mages.castPose; K.stats.bigs++;
+// A full charge with no mage out (MAGE_MASTER.noMageFull). Always spends the charge.
+function noMageFull(game, K, now, mode) {
+  const m0 = meter(game.save), p = game.player, cx = p.x + .5, cy = p.y + .45, N = M.noMage;
+  if (mode !== "two") { // "pips": an empty meter gathers two mage charges; a pip in hand summons as ever
+    if (whole(m0.pips, M.meter.pips) > 0) return summon(game, K, now);
+    m0.pips = Math.min(M.meter.pips, whole(m0.pips, M.meter.pips) + N.pips); m0.hits = m0.pips >= M.meter.pips ? 0 : m0.hits; K.pipFlash = 1; K.stats.gathers++;
+    flash(K, "buff", cx, cy, 1.1); game.message = M.messages.gather; return true;
+  }
+  // "two": two mages side by side across her aim, for at most one pip
+  m0.pips = Math.max(0, whole(m0.pips, M.meter.pips) - N.cost);
+  const d = game.artAim?.(null) || { x: 1, y: 0 }, dx = Number(d.x) || 1, dy = Number(d.y) || 0, dl = Math.hypot(dx, dy) || 1, ox = -dy / dl, oy = dx / dl;
+  for (let i = 0; i < N.mages; i++) { const off = (i - (N.mages - 1) / 2) * N.spread; let x = cx + ox * off, y = cy + oy * off;
+    if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = cx; y = cy; } // a wall beside her: it stands where she does
+    placeMage(K, x, y, d); flash(K, "summon", x, y, 1.1); }
+  game.message = M.messages.summonTwo; game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
 }
-function castOrb(game, K, m, e) {
+const SELF = { x: 0, y: 0, dx: 1, dy: 0, emp: false, cast: 0 }; // the Wayfarer as the caster of a great orb when no mage is out (one object, reused)
+// A great orb from caster `m` (a mage, SELF or ECHO). An Echo copy (`copy`) passes its power and its foe or landing point
+// (`foe`, else tx, ty) and queues nothing; a first orb queues the blade's Echo copies.
+function launchBig(game, K, m, share, copy = null) {
+  let b = null; for (const q of K.bigs) if (!q.on) { b = q; break; } if (!b) { b = K.bigs[0]; for (const q of K.bigs) if (q.t / q.dur > b.t / b.dur) b = q; }
+  const e = copy ? (copy.foe && hittable(copy.foe) ? copy.foe : null) : target(game, m.x, m.y, M.big.range); let x1, y1;
+  if (e) { x1 = fx(e); y1 = fy(e); } else if (copy) { x1 = copy.tx; y1 = copy.ty; } else { const a = game.artAim?.(null) || { x: m.dx, y: m.dy }; x1 = m.x + (Number(a.x) || 0) * M.big.ahead; y1 = m.y + (Number(a.y) || 0) * M.big.ahead; }
+  const d = Math.hypot(x1 - m.x, y1 - m.y); if (d > 1e-3) { m.dx = (x1 - m.x) / d; m.dy = (y1 - m.y) / d; }
+  b.on = true; b.x0 = m.x; b.y0 = m.y; b.x1 = x1; b.y1 = y1; b.x = m.x; b.y = m.y; b.lift = 0; b.t = 0; b.dur = Math.max(.25, d / M.big.speed);
+  b.power = copy ? copy.power : power(game) * share * mageScale(K, m); b.emp = m.emp; b.mx = m.x; b.my = m.y; b.echo = !!copy; m.cast = M.mages.castPose; K.stats.bigs++;
+  if (!copy) queueEchoes(game, K, true, m, e, x1, y1, b.power);
+  return true;
+}
+function castOrb(game, K, m, e, copy = null) {
   let o = null; for (const q of K.orbs) { if (!q.on) { o = q; break; } if (!o || q.age > o.age) o = q; } // full: the oldest gives way
   const d = Math.hypot(fx(e) - m.x, fy(e) - m.y) || 1; m.dx = (fx(e) - m.x) / d; m.dy = (fy(e) - m.y) / d;
   o.on = true; o.x = m.x + m.dx * .3; o.y = m.y + m.dy * .3; o.dx = m.dx; o.dy = m.dy; o.left = M.orb.range; o.age = 0; o.foe = e;
-  o.power = power(game) * M.orb.share * mageScale(K, m); o.emp = m.emp; o.mx = m.x; o.my = m.y; m.cast = M.mages.castPose; K.stats.orbs++;
+  o.power = copy ? copy.power : power(game) * M.orb.share * mageScale(K, m); o.emp = m.emp; o.mx = m.x; o.my = m.y; o.echo = !!copy; m.cast = M.mages.castPose; K.stats.orbs++;
+  if (!copy) queueEchoes(game, K, false, m, e, fx(e), fy(e), o.power);
+}
+// ---------------------------------------------------------------- Echo copies (glyphs.ts echoPlan via game.mageEchoPlan)
+const ECHO = { x: 0, y: 0, dx: 1, dy: 0, emp: false, cast: 0 }; // the caster of a copy (one object, reused)
+function queueEchoes(game, K, big, m, foe, tx, ty, pw) {
+  const plan = typeof game.mageEchoPlan === "function" ? game.mageEchoPlan() : null; if (!plan || !plan.copies) return;
+  for (const c of plan.copies) {
+    let q = null; for (const z of K.echoes) if (!z.on) { q = z; break; } if (!q) { K.stats.echoDrops++; continue; } // bounded: no slot, no copy
+    q.on = true; q.big = big; q.left = Math.max(0, Number(c.delay) || 0) / 1000; // echoPlan's delays are in milliseconds
+    q.x = m.x; q.y = m.y; q.dx = m.dx; q.dy = m.dy; q.foe = foe || null; q.tx = tx; q.ty = ty; q.power = pw * Math.max(0, Number(c.share) || 0); q.emp = !!m.emp;
+  }
+}
+function fireEcho(game, K, q) {
+  q.on = false; ECHO.x = q.x; ECHO.y = q.y; ECHO.dx = q.dx; ECHO.dy = q.dy; ECHO.emp = q.emp; ECHO.cast = 0;
+  if (q.big) { launchBig(game, K, ECHO, 0, q); K.stats.echoes++; }
+  else { const e = q.foe && hittable(q.foe) ? q.foe : target(game, q.x, q.y, M.mages.range); if (e) { castOrb(game, K, ECHO, e, q); K.stats.echoes++; } } // its foe gone: the nearest, else nothing
+  q.foe = null;
 }
 
 // ---------------------------------------------------------------- the frame
@@ -260,7 +328,7 @@ function tickBig(K, b, dt) {
   b.x = b.x0 + (b.x1 - b.x0) * k; b.y = b.y0 + (b.y1 - b.y0) * k; b.lift = .6 + 4 * M.big.peak * k * (1 - k) * (1 - .35 * k);
   if (k < 1) return;
   b.on = false; let w = null; for (const q of K.waves) { if (!q.on) { w = q; break; } if (!w || q.age > w.age) w = q; }
-  w.on = true; w.x = b.x1; w.y = b.y1; w.age = 0; w.power = b.power; w.emp = b.emp; w.mx = b.mx; w.my = b.my; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null;
+  w.on = true; w.x = b.x1; w.y = b.y1; w.age = 0; w.power = b.power; w.emp = b.emp; w.echo = b.echo; w.mx = b.mx; w.my = b.my; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null;
   flash(K, "land", b.x1, b.y1, .9);
 }
 export const waveRadius = (age) => { const k = Math.min(1, Math.max(0, age) / M.wave.time); return M.wave.radius * (1 - (1 - k) * (1 - k)); }; // ease out: quick, then slowing to its edge
@@ -283,6 +351,7 @@ export function tickMageMaster(game, dt, now) {
   if (K.bandFlash > 0) K.bandFlash = Math.max(0, K.bandFlash - dt / M.view.bandFlash);
   if (K.growFlash > 0) K.growFlash = Math.max(0, K.growFlash - dt / M.view.growFlash);
   if (K.buff > 0) K.buff = Math.max(0, K.buff - dt);
+  for (const q of K.echoes) if (q.on && (q.left -= dt) <= 0) fireEcho(game, K, q); // Echo copies due (before the mages: a copy queued this frame waits its whole delay)
   // the charge: the band she holds in (weapon-arts.ts runs the hold; a cancelled or released one is simply over)
   const k = breathK(game), holding = on && !!H?.on, band = holding ? mageBand(H.held, k) : "";
   if (band && band !== K.band && K.band) K.bandFlash = 1; // a band crossed: the ring flashes (presentation)

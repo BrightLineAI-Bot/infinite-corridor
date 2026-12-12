@@ -24,10 +24,11 @@ const WEAPONS: any = {
   blade: () => ({ id: 'primary-sb-test', name: 'Salvage Blade', slot: 'primary', power: 10, property: 'steady', tier: 'rare', affixes: [] }),
   cleaver: () => ({ id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] }),
 };
-function arena({ foes = [[3, 0]] as any[], passives = ['field:mage-master'], weapon = 'blade', breath = 0, pips = 0 } = {}) {
+function arena({ foes = [[3, 0]] as any[], passives = ['field:mage-master'], weapon = 'blade', breath = 0, pips = 0, echo = 0 } = {}) {
   const s: any = freshSave(); s.seed = 'MAGE-MASTER'; s.level = 15; s.equipment.primary = WEAPONS[weapon]();
   s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s); s.lattice.passives = passives;
   if (breath) { s.equipment.primary = normalizeSockets(s.equipment.primary); s.glyphs['gathered-breath'] = breath; for (let i = 0; i < breath; i++) assert.equal(socketGlyph(s, 'melee', i, 'gathered-breath').ok, true); }
+  if (echo) { s.equipment.primary = normalizeSockets(s.equipment.primary); s.glyphs.echo = echo; for (let i = 0; i < echo; i++) assert.equal(socketGlyph(s, 'melee', breath + i, 'echo').ok, true); }
   s.mageMeter.pips = pips;
   const g: any = new Game(s, 0);
   g.map = { ...g.map, width: 32, height: 32, exits: null, objects: [], enemySpawns: [], tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: 'ash', blocked: false })) };
@@ -97,7 +98,8 @@ test('small band, no Transpose: a burst of magic round her and the 5 s Mage buff
   assert.ok(near(log[0].amount / g.magePower(), M.small.share, .25), 'the burst is small.share of the mage power (the buff raised the power since)');
   assert.equal(g.weaponArts.armed, false, 'the charge is spent'); assert.equal(g.weaponArts.seal.on, false, 'no seal without Transpose');
   assert.ok(K.buff > M.buff.seconds - .1); assert.ok(near(mageBonus(s).spellDamage, M.buff.spellDamage, 1e-9));
-  const m = summonAt(g, clock, 13.5, 10); idle(g, clock, M.mages.rise + .05); // out of the pylon's reach (radius 2) log.length = 0; for (let i = 0; i < 200 && !log.length; i++) frame(g, clock);
+  const m = summonAt(g, clock, 13.5, 10); idle(g, clock, M.mages.rise + .05); // out of the pylon's reach (radius 2)
+  log.length = 0; for (let i = 0; i < 200 && !log.length; i++) frame(g, clock);
   assert.ok(log.length >= 1); assert.ok(near(log[0].amount / g.magePower(), M.orb.share * (1 + M.buff.mages), 1e-6), 'the buff strengthens the mages');
   void m; idle(g, clock, M.buff.seconds); assert.equal(K.buff, 0); assert.equal(mageBonus(s), null, 'after 5 s it is gone');
 });
@@ -269,5 +271,105 @@ test('the pylon stacks: +10% per mage she stands near, up to +30% (Tim, 2026-12-
   assert.equal(M.mages.cadence, .7); assert.equal(M.pylon.cap, .3);
   const { s, g, clock } = arena({ foes: [] }); summonAt(g, clock, 10.5, 10.45); summonAt(g, clock, 11.3, 10.45); summonAt(g, clock, 10.5, 11.3); Object.assign(g.player, { x: 10.2, y: 10.4 }); frame(g, clock);
   assert.ok(near(mageBonus(s).spellDamage, .3, 1e-9), `three near: +30% (${mageBonus(s).spellDamage})`);
-  Object.assign(g.player, { x: 8.3, y: 10 }); frame(g, clock); const got = mageBonus(s)?.spellDamage, d = g.mageMaster.mages.filter((m: any) => m.on).map((m: any) => Math.hypot(g.player.x + .5 - m.x, g.player.y + .45 - m.y).toFixed(2)); assert.ok(typeof got === 'number', `${got} ${d}`); assert.ok(mageBonus(s).spellDamage < .3 - 1e-9 && mageBonus(s).spellDamage >= .1 - 1e-9, `fewer near, less: ${got} ${d}`);
+  // the count follows her each frame while any is near (no linger at the old count)
+  const nearCount = () => g.mageMaster.mages.filter((m: any) => m.on && Math.hypot(g.player.x + .5 - m.x, g.player.y + .45 - m.y) <= M.pylon.radius).length;
+  Object.assign(g.player, { x: 9.2, y: 10.45 }); frame(g, clock); assert.equal(nearCount(), 2);
+  assert.ok(near(mageBonus(s).spellDamage, 2 * M.pylon.spellDamage, 1e-9), `two near: +20% at once (${mageBonus(s).spellDamage})`);
+  Object.assign(g.player, { x: 13.2, y: 10.45 }); frame(g, clock); assert.equal(nearCount(), 1); assert.ok(near(mageBonus(s).spellDamage, M.pylon.spellDamage, 1e-9), 'one near: +10%');
+  // none near: the last count lingers `linger` s, then it is gone
+  Object.assign(g.player, { x: 18, y: 10 }); frame(g, clock); assert.equal(nearCount(), 0); assert.ok(near(mageBonus(s).spellDamage, M.pylon.spellDamage, 1e-9), 'lingering');
+  idle(g, clock, M.pylon.linger + .05); assert.equal(mageBonus(s), null); assert.equal(g.mageMaster.pylonN, 0);
+});
+
+// ---------------------------------------------------------------- the tuning pass (Tim, 2026-12-12): Echo glyphs, the no-mage full charge
+// Frames until `cond` (at most `max` s); returns the seconds it took.
+function until(g: any, clock: any, cond: () => boolean, max = 3, held = false) { let n = 0; while (!cond() && n * DT < max) { frame(g, clock, held); n++; } assert.ok(cond(), 'reached'); return n * DT; }
+
+test('Echo glyphs in the blade: each mage orb is followed by the Echo copies, at the melee delays (ms → s) and shares; none without', () => {
+  const echoDelay = 250 / 1000, share1 = .5, share2 = .25; // glyphs.ts GLYPHS.echo: melee [250 ms, 50%], a third at 25% (500 ms) with two
+  for (const n of [0, 1, 2]) {
+    const { g, clock } = arena({ foes: [[4, 0]], echo: n }); summonAt(g, clock, 10, 10); const K = g.mageMaster;
+    until(g, clock, () => K.stats.orbs >= 1); const first = K.orbs.find((o: any) => o.on && !o.echo); assert.ok(first, 'the first orb');
+    const p0 = first.power; assert.equal(liveMages(g).echoes, n, `${n} Echo copies pending`);
+    if (!n) { idle(g, clock, .6); assert.equal(K.stats.echoes, 0, 'no glyph, no copy'); continue; }
+    const t1 = until(g, clock, () => K.stats.echoes >= 1, 1); assert.ok(t1 >= echoDelay - DT - 1e-9 && t1 <= echoDelay + DT + 1e-9, `the first copy after ${echoDelay} s (${t1})`);
+    const c1 = K.orbs.find((o: any) => o.on && o.echo); assert.ok(c1 && near(c1.power, p0 * share1, 1e-6), 'at the Echo share');
+    assert.ok(near(c1.mx, first.mx, 1e-9) && near(c1.my, first.my, 1e-9), 'from where the mage stood');
+    if (n === 2) { const t2 = until(g, clock, () => K.stats.echoes >= 2, 1); assert.ok(near(t1 + t2, 2 * echoDelay, DT + 1e-9), `the third at twice the delay (${t1 + t2})`);
+      const c2 = K.orbs.filter((o: any) => o.on && o.echo).find((o: any) => near(o.power, p0 * share2, 1e-6)); assert.ok(c2, 'the third at 25%'); }
+    assert.ok(K.stats.echoes <= n, 'copies make no copies'); const hits = K.stats.orbHits; idle(g, clock, 1.2); assert.ok(K.stats.orbHits > hits, 'the copies strike');
+  }
+});
+
+test('Echo glyphs: every great orb (each mage\'s, and her own medium release) is followed by its copies', () => {
+  // two mages: two great orbs, then two copies (one Echo)
+  const { g, clock } = arena({ foes: [[5, 0], [6, 2]], echo: 1 }); arm(g, clock);
+  summonAt(g, clock, 11, 10); summonAt(g, clock, 11, 12); idle(g, clock, M.mages.rise + .05); const K = g.mageMaster;
+  const bigs0 = K.stats.bigs, e0 = K.stats.echoes; hold(g, clock, (B.small + B.full) / 2); assert.equal(K.stats.bigs - bigs0, 2, 'two great orbs');
+  const firstPowers = K.bigs.filter((b: any) => b.on && !b.echo).map((b: any) => b.power).sort();
+  idle(g, clock, .25 + DT); assert.equal(K.stats.bigs - bigs0, 4, 'and two Echo copies'); assert.ok(K.stats.echoes - e0 >= 2); void e0;
+  const copies = K.bigs.filter((b: any) => b.on && b.echo).map((b: any) => b.power).sort(); assert.equal(copies.length, 2);
+  copies.forEach((p: number, i: number) => assert.ok(near(p, firstPowers[i] * .5, 1e-6), 'at 50%'));
+  idle(g, clock, 2); assert.equal(liveMages(g).waves, 0); assert.equal(liveMages(g).bigs, 0);
+  // no mage out: her own great orb, then its copy, landing where the first did
+  const lone = arena({ foes: [[3, 0]], echo: 1 }); arm(lone.g, lone.clock); hold(lone.g, lone.clock, (B.small + B.full) / 2); const L = lone.g.mageMaster;
+  assert.equal(L.stats.bigs, 1); assert.equal(lone.g.message, M.messages.selfOrb); const own = L.bigs.find((b: any) => b.on);
+  idle(lone.g, lone.clock, .25 + DT); assert.equal(L.stats.bigs, 2, 'her great orb echoes'); const copy = L.bigs.find((b: any) => b.on && b.echo);
+  assert.ok(copy && near(copy.power, own.power * .5, 1e-6) && near(copy.x1, own.x1, .05) && near(copy.x0, own.x0, 1e-9), 'at 50%, from where she stood, at her foe');
+});
+
+test('a full charge with no mage out, "pips" (the default): an empty meter gathers two pips, nothing summoned; a pip in hand summons as ever', () => {
+  assert.equal(M.noMageFull, 'pips'); assert.equal(M.noMage.pips, 2);
+  // Tim's sequence (confirmed 2026-12-12): from an empty meter and no mages, three full charges
+  const { s, g, clock } = arena({ foes: [[6, 0]], pips: 0 }); const K = () => g.mageMaster;
+  arm(g, clock); hold(g, clock, B.full + .2);
+  assert.equal(s.mageMeter.pips, 2, '1st: two mage charges'); assert.equal(liveMages(g).mages, 0, '1st: no summon'); assert.equal(g.message, M.messages.gather);
+  assert.equal(g.weaponArts.armed, false, 'the charge is spent'); assert.equal(K().stats.fizzles, 0, 'no fizzle'); assert.equal(K().stats.gathers, 1);
+  arm(g, clock); hold(g, clock, B.full + .2);
+  assert.equal(liveMages(g).mages, 1, '2nd: the first mage'); assert.equal(s.mageMeter.pips, 1, '2nd: pips 2 → 1'); assert.equal(g.message, M.messages.summon);
+  arm(g, clock); hold(g, clock, B.full + .2);
+  assert.equal(liveMages(g).mages, 2, '3rd: the second mage'); assert.equal(s.mageMeter.pips, 0, '3rd: pips 1 → 0'); assert.equal(K().stats.gathers, 1, 'gathered once');
+  // a mage out and the meter empty: the fizzle as ever (the charge kept)
+  arm(g, clock); hold(g, clock, B.full + .2); assert.equal(liveMages(g).mages, 2); assert.equal(g.message, M.messages.fizzle); assert.equal(g.weaponArts.armed, true);
+  // the cap: gathering never passes the meter (any unknown switch value reads as "pips")
+  const odd = arena({ foes: [], pips: 0 }); assert.equal(mageRelease(odd.g, odd.clock.t, B.full + .1, 'nonsense' as any), true); assert.equal(odd.s.mageMeter.pips, Math.min(M.meter.pips, M.noMage.pips)); assert.equal(liveMages(odd.g).mages, 0);
+});
+
+test('a full charge with no mage out, "two": two mages at once, side by side, for at most one pip (none needed); with a mage out, one as ever', () => {
+  for (const pips of [2, 0]) {
+    const { s, g, clock } = arena({ foes: [], pips }); assert.equal(mageRelease(g, clock.t, B.full + .1, 'two'), true);
+    const on = g.mageMaster.mages.filter((m: any) => m.on); assert.equal(on.length, M.noMage.mages, 'two mages'); assert.equal(s.mageMeter.pips, Math.max(0, pips - M.noMage.cost), `pips ${pips}: at most one spent`);
+    assert.equal(g.message, M.messages.summonTwo); assert.ok(near(Math.hypot(on[0].x - on[1].x, on[0].y - on[1].y), M.noMage.spread, 1e-6), 'side by side');
+    assert.ok(near((on[0].x + on[1].x) / 2, 10.5, 1e-6) && near((on[0].y + on[1].y) / 2, 10.45, 1e-6), 'either side of her');
+    // a mage out: the full charge is the plain summon (a pip, else a fizzle)
+    const before = liveMages(g).mages, p = s.mageMeter.pips, ok = mageRelease(g, clock.t, B.full + .1, 'two');
+    if (p > 0) { assert.equal(ok, true); assert.equal(liveMages(g).mages, before + 1); assert.equal(s.mageMeter.pips, p - 1); } else { assert.equal(ok, false, 'no pip: a fizzle'); assert.equal(liveMages(g).mages, before); }
+  }
+});
+
+test('bounded with Echo: 60 s of three mages, two Echo glyphs and every release re-armed each frame: no pool grows, no NaN, pending copies capped', () => {
+  const foes: any[] = []; for (let i = 0; i < 12; i++) foes.push([(i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 1.5]);
+  const { s, g, clock } = arena({ foes, passives: ['field:mage-master', 'field:transpose'], pips: 3, echo: 2 }); arm(g, clock);
+  const K = () => g.mageMaster; summonAt(g, clock, 10, 10); summonAt(g, clock, 11, 10); summonAt(g, clock, 10, 11);
+  const sizes = () => [K().mages.length, K().orbs.length, K().bigs.length, K().waves.length, K().echoes.length, K().flashes.length]; const first = sizes();
+  for (let i = 0; i < Math.round(60 / DT); i++) {
+    s.mageMeter.pips = 3; g.weaponArts.armed = true; g.weaponArts.presses = WEAPON_ARTS.arm.presses;
+    for (const m of K().mages) if (m.on && m.cool > 0) m.cool = 0; // cooldowns wiped every frame
+    const phase = i % 100; if (phase === 0) press(g, clock); const band = Math.floor(i / 100) % 3, len = band === 0 ? .3 : band === 1 ? 1.4 : 2.3;
+    frame(g, clock, phase * DT < G + len);
+    for (const e of g.enemies) { if (e.hp < 1e5) e.hp = 1e6; e.dead = false; }
+    const L = liveMages(g); assert.ok(L.mages <= M.mages.cap && L.orbs <= M.orb.pool && L.bigs <= M.big.pool && L.waves <= M.wave.pool && L.echoes <= M.echo.pool && L.flashes <= M.view.flashes);
+    if (i % 25 === 0) for (const list of [K().mages, K().orbs, K().bigs, K().waves, K().echoes]) for (const q of list) for (const v of Object.values(q)) if (typeof v === 'number') assert.ok(Number.isFinite(v), `finite (${v})`);
+  }
+  assert.deepEqual(sizes(), first, 'the pools never grow'); assert.ok(K().stats.echoes > 20, JSON.stringify(K().stats));
+  assert.ok(Number.isFinite(mageBonus(s)?.spellDamage ?? 0) && (mageBonus(s)?.spellDamage ?? 0) >= 0);
+  // pending copies are not saved: a resume starts with none
+  const r: any = new Game(deserializeSave(serializeSave(g.exportSnapshot(clock.t))), clock.t + 10); assert.equal(liveMages(r).echoes, 0); assert.ok(liveMages(r).mages >= 1);
+});
+
+test('the spider and the Lattice text know the tuning: cadence, the stacking pylon, the self orb, Echo and the no-mage full charge', () => {
+  const F: any = rowFacts(ROW_BY_ID['field:mage-master']);
+  assert.match(F.mages.casts, /every 0\.7 s/); assert.match(F.mages.pylon, /for each mage/); assert.match(F.mages.pylon, /\+30%/);
+  assert.match(F.charge.medium, /hurl one great orb yourself/); assert.match(F.charge.fullWithNoMageOut, /empty Mage meter it fills 2 pips/); assert.match(F.withEcho, /Echo copies/);
+  const text = TOOL_FORMS['mage-master'].text; assert.match(text, /hurl one yourself/); assert.match(text, /gathers 2 pips/); assert.match(text, /Echo glyphs/);
 });
