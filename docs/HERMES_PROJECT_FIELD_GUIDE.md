@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Extinction
+## Release 1284 — Extinction
 
 Tim, 2026-12-12: the Driver's Whip "is pretty much a necromancer". A Lattice tool-form passive for the whip only (`field:extinction`), found in a reliquary from the seeded pool (Classic: a Lattice pick). Tim's clarification the same day: every band of the ladder spends the stored charge, so the player chooses; three presses re-arm it.
 
