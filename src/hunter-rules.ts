@@ -24,6 +24,9 @@ import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./l
 import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its facts come from its table
 import { MAGE_MASTER, mageBands } from "./mage-master.ts"; // Mage Master (2026-12-12): its facts come from its table
 import { WEAPON_ARTS } from "./weapon-arts.ts"; // Transpose's seal radius (Mage Master's empowered mages)
+import { EXTINCTION, extinctionBands } from "./extinction.ts"; // Extinction (2026-12-12): its facts come from its table
+import { CRIPPLE } from "./cripple.ts"; // the Cripple cap and tick Extinction changes
+import { BREACH } from "./drivers-whip.ts"; // Breach, Extinction's full band
 import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts";
@@ -315,6 +318,34 @@ function mageMasterPair(other) {
   if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Mage Master does nothing with the ${other.name}; it needs the ${M.weaponName}.` };
   return null;
 }
+// Extinction (extinction.ts EXTINCTION): what it needs, the doubled cap, its ladder and its numbers, straight from the tables.
+export function extinctionFacts() {
+  const E = EXTINCTION, B = E.bands, L = E.lunge, W = E.wraiths, q = Math.max(CHARGE_GLYPH.per, CHARGE_GLYPH.floor / E.breath.span), one = { ...extinctionBands(q) };
+  return {
+    weapon: `${E.weaponName} only: nothing with any other weapon`,
+    crippleCap: { multiplier: E.capMul, ordinary: CRIPPLE.stacks.ordinary * E.capMul, elite: CRIPPLE.stacks.elite * E.capMul, boss: CRIPPLE.stacks.boss * E.capMul, without: CRIPPLE.stacks.ordinary,
+      text: `while it is held with the ${E.weaponName} in hand, a foe carries up to ${E.capMul}x the Cripple stacks (every source: lashes, Cripple clones, Kneecapper, Cripple Vortex, mites)` },
+    charge: { arm: "three Attack presses arm it (one charge kept), as every weapon art; then hold Attack", secondsAfterGrace: { small: [0, B.small], medium: [B.small, B.full], full: [B.full, B.max] },
+      small: `Wraith Lunge: a wraith bursts from you and dashes ${L.range} tiles along your aim (walls stop it), chopping the first foe it meets, or the nearest within ${L.chop} tile where it ends, for ${L.share}x a hit of the whip and ${L.stacks} Cripple stacks`,
+      medium: `Wraith Mode for ${E.mode.seconds} s: every foe's Cripple ticks ${E.mode.tickRate}x as often (every ${CRIPPLE.tick / E.mode.tickRate} s in place of ${CRIPPLE.tick} s); it cannot be extended while it lasts, and entering it again refreshes it to ${E.mode.seconds} s`,
+      full: `from ${B.full} s (it releases itself at ${B.max} s): Breach the Multiverse fires as its own art does (the perfect release's ${E.full.share}x), and ${W.count} wraiths fly out of the burst; each slashes ${W.slashes} different foes in turn (the nearest it has not struck) for ${Math.round(W.share * 100)}% of a hit and ${W.stacks} Cripple stacks a slash, then dissipates. Nothing crippled near and no foe to hunt: the charge is kept` },
+    wraiths: { most: E.pool, saved: false, wraithMode: { seconds: E.mode.seconds, tickRate: E.mode.tickRate, extendable: false, saved: true } },
+    withGatheredBreath: { bands: `each band comes sooner (one glyph: medium from ${r2(one.small)} s, full at ${r2(one.full)} s)` },
+    damage: "physical: grows with Finesse, as the whip; the stacks are the whip's own strength",
+  };
+}
+const EXT_PAIRS = f({ "field:breach": "breach", "spell:cripple-vortex": "vortex", "field:aura-shards": "shards", "spell:kneecapper": "cripple", "awakened:cripple-clones": "cripple", "gear:drivers-whip": "weapon", "glyph:gathered-breath": "breath" });
+function extinctionPair(other) {
+  const E = EXTINCTION, why = EXT_PAIRS[other.id];
+  if (why === "breach") return { verdict: "yes", text: `Yes: Extinction's full charge fires ${BREACH.name} (held or not) and looses ${E.wraiths.count} wraiths that spread Cripple; with twice the stacks to cash in, each Breach blast is bigger (its blast grows with every stack it spends).` };
+  if (why === "vortex") return { verdict: "yes", text: `Yes: Cripple Vortex's stacks count toward Extinction's doubled cap, and in Wraith Mode their Cripple ticks ${E.mode.tickRate}x as often, so its leech feeds faster. Its damage softening is unchanged (it is full at the plain cap).` };
+  if (why === "shards") return { verdict: "unrelated", text: "Wraith Mode is not a spell and not an aura spell: Aura Shards does not make it a field. Cripple Vortex, with Aura Shards, is one, and its stacks still stack to Extinction's doubled cap." };
+  if (why === "cripple") return { verdict: "yes", text: `Yes: its Cripple stacks count toward Extinction's doubled cap (${CRIPPLE.stacks.ordinary * E.capMul}) while the ${E.weaponName} is in hand, and tick ${E.mode.tickRate}x as fast in Wraith Mode.` };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Extinction works only with the ${E.weaponName}; its charge looses the wraiths.` };
+  if (why === "breath") return { verdict: "yes", text: "Yes: Gathered Breath brings Extinction's charge bands sooner." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Extinction does nothing with the ${other.name}; it needs the ${E.weaponName}.` };
+  return null;
+}
 // Double Major (lattice-fields.ts DOUBLE_MAJOR; constellation.ts makeRoomForSkill, settleDoubleMajor): its rules, from the table.
 export function doubleMajorFacts() {
   const D = DOUBLE_MAJOR;
@@ -337,6 +368,7 @@ export function rowFacts(row, save = null) { // save: what the player has in vie
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
   if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (row.id === MAGE_MASTER.field) return mageMasterFacts();
+  if (row.id === EXTINCTION.field) return extinctionFacts();
   if (row.id === AURA_KEY) return auraShardsFacts();
   if (kind === "spell") return spellFacts(a, save);
   if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key, save);
@@ -349,6 +381,7 @@ export function pairVerdict(a, b, save = null) {
   { const sh = [a, b].find((r) => r.id === AURA_KEY), other = sh === a ? b : a; if (sh && other !== sh) { const v = auraShardsPair(other, save); if (v) return v; } }
   { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   { const mm = [a, b].find((r) => r.id === MAGE_MASTER.field), other = mm === a ? b : a; if (mm && other !== mm) { const v = mageMasterPair(other); if (v) return v; } }
+  { const ex = [a, b].find((r) => r.id === EXTINCTION.field), other = ex === a ? b : a; if (ex && other !== ex) { const v = extinctionPair(other); if (v) return v; } }
   { const dm = [a, b].find((r) => r.id === DOUBLE_MAJOR.field), other = dm === a ? b : a; if (dm && other !== dm) { const v = doubleMajorPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
