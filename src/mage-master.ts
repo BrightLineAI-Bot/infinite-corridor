@@ -16,7 +16,7 @@
 //    - MEDIUM, from `bands.small` to `bands.full`: every mage glows and charges with her; a foe touching a charging mage
 //      (`touch.radius`) takes `touch.share` every `touch.tick` s. Released, each mage lobs a great orb at its foe that lands and
 //      bursts into a ring of energy expanding all round (`wave`), `big.min` → `big.max` × the mage power by how far through the
-//      band she held. With no mage out, a medium release is the small one.
+//      band she held. With no mage out, she launches one great orb herself (Tim, 2026-12-12).
 //    - FULL, from `bands.full`: released (or held to `bands.max`, the cap: it releases itself) it summons a mage where she
 //      stands for one pip. No pip: it fizzles with a grey puff and a line, and the stored charge is kept.
 //    Gathered Breath (game.chargeQuicken(`breath.span`) = k ≤ 1) brings both thresholds to k × and holds the full band open
@@ -48,9 +48,9 @@ export const MAGE_MASTER = f({
   // The mage power (game.ts magePower): (base × SPELL_POWER.base + `focus` × SPELL_POWER.focus a Focus rank past the first + the
   // magic bonus) × SPELL_POWER.scale × the Salvage Blade's glyph damage × Spell Damage (the seal, the Mage buff, meals...).
   power: f({ base: 3, focus: 1 }),
-  mages: f({ cap: 3, life: 20, rise: .45, fade: 1, cadence: 1.2, first: .5, range: 7, castPose: .35 }),
+  mages: f({ cap: 3, life: 20, rise: .45, fade: 1, cadence: .7, /* Tim, 2026-12-12: faster (was 1.2) */ first: .5, range: 7, castPose: .35 }),
   orb: f({ pool: 12, speed: 8, radius: .22, range: 9, turn: 5, share: 1, stun: .08, lift: .62 }),
-  pylon: f({ radius: 1.2, spellDamage: .1, damageTaken: .02, linger: .5 }),
+  pylon: f({ radius: 2, spellDamage: .1, cap: .3, damageTaken: .02, linger: .5 }), // Tim, 2026-12-12: +10% per mage she stands near, up to +30% (radius 1.2 → 2 so three can be near)
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
   small: f({ radius: 2.2, share: 1.4, stun: .2 }),
@@ -65,7 +65,7 @@ export const MAGE_MASTER = f({
     staff: "#5a3e2b", crystal: "#c9a6ff", crystalCore: "#fff4ff", glow: "#9d7bff", charge: "#ffe3a0", seal: "#d6a8ff", shadow: "#0a0614",
     orb: "#7d54e0", orbCore: "#f3e9ff", wave: "#a98bff", waveCore: "#efe4ff", fizzle: "#8c8796",
     track: "#2a2040", small: "#c9b6ff", medium: "#8f6bff", full: "#ffd86a", fill: "#fff6e0", pip: "#b48cff", pipEmpty: "#3a3150" }),
-  messages: f({ summon: "A black mage answers your call.", replace: "A black mage answers; your oldest fades.", fizzle: "The Mage meter is empty: the summoning fizzles.",
+  messages: f({ selfOrb: "You hurl a great orb of mage-fire.", summon: "A black mage answers your call.", replace: "A black mage answers; your oldest fades.", fizzle: "The Mage meter is empty: the summoning fizzles.",
     burst: "Mage Master: a burst of magic, and your magic swells.", seal: "Mage Master: the seal is set, and your magic swells.", waves: "Mage Master: your mages loose their great orbs!" }),
 });
 const M = MAGE_MASTER, T = WEAPON_ARTS.arts.transpose;
@@ -192,7 +192,10 @@ export function mageRelease(game, now, heldFor) {
   const K = mageState(game), k = breathK(game), band = mageBand(heldFor, k);
   K.charging = false; K.chargeK = 0; K.band = "";
   if (band === "full") return summon(game, K, now);
-  if (band === "medium") { let n = 0; const share = bigShare(heldFor, k); for (const m of K.mages) if (m.on && m.age >= M.mages.rise && launchBig(game, K, m, share)) n++; if (n) { game.message = M.messages.waves; return true; } }
+  if (band === "medium") { let n = 0; const share = bigShare(heldFor, k); for (const m of K.mages) if (m.on && m.age >= M.mages.rise && launchBig(game, K, m, share)) n++; if (n) { game.message = M.messages.waves; return true; }
+    // Tim, 2026-12-12: with no mage out, the Wayfarer launches the great orb herself
+    const p = game.player, a = game.artAim?.(null) || p.lastMoveVector || { x: 1, y: 0 }; SELF.x = p.x + .5; SELF.y = p.y + .45; SELF.dx = Number(a.x) || 1; SELF.dy = Number(a.y) || 0; SELF.emp = false; SELF.cast = 0;
+    if (launchBig(game, K, SELF, share)) { game.message = M.messages.selfOrb; return true; } }
   return smallRelease(game, K, now);
 }
 function smallRelease(game, K, now) {
@@ -216,6 +219,7 @@ function summon(game, K, now) {
   game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
 }
+const SELF = { x: 0, y: 0, dx: 1, dy: 0, emp: false, cast: 0 }; // the Wayfarer as the caster of a great orb when no mage is out (one object, reused)
 function launchBig(game, K, m, share) {
   let b = null; for (const q of K.bigs) if (!q.on) { b = q; break; } if (!b) { b = K.bigs[0]; for (const q of K.bigs) if (q.t / q.dur > b.t / b.dur) b = q; }
   const e = target(game, m.x, m.y, M.big.range); let x1, y1;
@@ -284,14 +288,14 @@ export function tickMageMaster(game, dt, now) {
   if (band && band !== K.band && K.band) K.bandFlash = 1; // a band crossed: the ring flashes (presentation)
   K.band = band; K.charging = band === "medium"; K.chargeK = K.charging ? mediumFrac(H.held, k) : 0;
   // the mages
-  const sealOn = !!S?.on; let emp = 0, near = false;
+  const sealOn = !!S?.on; let emp = 0, nearN = 0;
   for (const m of K.mages) {
     if (!m.on) continue;
     m.age += dt; m.left -= dt; if (m.left <= 0) { m.on = false; m.left = 0; flash(K, "vanish", m.x, m.y, .8); continue; } // its time is fixed: nothing extends it
     m.emp = sealOn && Math.hypot(m.x - S.x, m.y - S.y) <= T.radius; if (m.emp) emp++;
     m.glow += ((K.charging ? 1 : 0) - m.glow) * Math.min(1, dt * 8);
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt);
-    if (Math.hypot(px - m.x, py - m.y) <= M.pylon.radius) near = true;
+    if (Math.hypot(px - m.x, py - m.y) <= M.pylon.radius) nearN++;
     if (m.age < M.mages.rise || K.charging || !on) continue; // rising, charging with her, or the passive set aside: no casting
     if ((m.cool -= dt) > 0) continue;
     const e = target(game, m.x, m.y, M.mages.range);
@@ -311,9 +315,9 @@ export function tickMageMaster(game, dt, now) {
   // the seal grows for each empowered mage in it (weapon-arts.ts sealRadius), eased so it visibly spreads
   if (S) { const want = sealOn ? emp * M.seal.grow : 0, g = Number(S.grow) || 0, step = M.seal.rate * dt; S.grow = sealOn ? (Math.abs(want - g) <= step ? want : g + Math.sign(want - g) * step) : 0; }
   // the buffs: the Mage buff, the empowered seal's rise, a mage's pylon (never on top of the seal's own buff)
-  K.pylon = near ? M.pylon.linger : Math.max(0, K.pylon - dt);
+  if (nearN) { K.pylon = M.pylon.linger; K.pylonN = nearN; } else { K.pylon = Math.max(0, K.pylon - dt); if (K.pylon <= 0) K.pylonN = 0; }
   const sealBuff = !!A?.buff, pyl = K.pylon > 0 && !sealBuff;
-  const sd = (K.buff > 0 ? K.buffAmt : 0) + (sealBuff ? Math.min(M.seal.cap, emp * M.seal.perMage) : 0) + (pyl ? M.pylon.spellDamage : 0);
+  const sd = (K.buff > 0 ? K.buffAmt : 0) + (sealBuff ? Math.min(M.seal.cap, emp * M.seal.perMage) : 0) + (pyl ? Math.min(M.pylon.cap, (K.pylonN || 1) * M.pylon.spellDamage) : 0);
   setBonus(save, sd, pyl ? M.pylon.damageTaken : 0);
 }
 // The seal's buff rise now (tests, the spider): `perMage` an empowered mage, at most `cap`.

@@ -97,7 +97,7 @@ test('small band, no Transpose: a burst of magic round her and the 5 s Mage buff
   assert.ok(near(log[0].amount / g.magePower(), M.small.share, .25), 'the burst is small.share of the mage power (the buff raised the power since)');
   assert.equal(g.weaponArts.armed, false, 'the charge is spent'); assert.equal(g.weaponArts.seal.on, false, 'no seal without Transpose');
   assert.ok(K.buff > M.buff.seconds - .1); assert.ok(near(mageBonus(s).spellDamage, M.buff.spellDamage, 1e-9));
-  const m = summonAt(g, clock, 12, 10); idle(g, clock, M.mages.rise + .05); log.length = 0; for (let i = 0; i < 200 && !log.length; i++) frame(g, clock);
+  const m = summonAt(g, clock, 13.5, 10); idle(g, clock, M.mages.rise + .05); // out of the pylon's reach (radius 2) log.length = 0; for (let i = 0; i < 200 && !log.length; i++) frame(g, clock);
   assert.ok(log.length >= 1); assert.ok(near(log[0].amount / g.magePower(), M.orb.share * (1 + M.buff.mages), 1e-6), 'the buff strengthens the mages');
   void m; idle(g, clock, M.buff.seconds); assert.equal(K.buff, 0); assert.equal(mageBonus(s), null, 'after 5 s it is gone');
 });
@@ -123,9 +123,9 @@ test('medium band: the mages glow and charge, a foe touching one is struck; rele
   log.length = 0; idle(g, clock, 2); assert.equal(liveMages(g).waves, 0, 'the rings ran out');
   assert.ok(K.stats.waveHits >= 2, 'both rings strike'); assert.ok(K.stats.waveHits <= 2 * g.enemies.length, 'each ring strikes a foe once at most (two rings may cross one)');
   assert.ok(waveRadius(M.wave.time) === M.wave.radius && waveRadius(0) === 0); void orbs0;
-  // no mage out: the medium release is the small one
-  const lone = arena({ foes: [[1, 0]] }); arm(lone.g, lone.clock); const l2 = spyBlows(lone.g); hold(lone.g, lone.clock, (B.small + B.full) / 2);
-  assert.equal(l2.length, 1, 'the burst'); assert.ok(lone.g.mageMaster.buff > 0);
+  // no mage out: the Wayfarer launches one great orb herself (Tim, 2026-12-12), no burst and no buff
+  const lone = arena({ foes: [[1, 0]] }); arm(lone.g, lone.clock); hold(lone.g, lone.clock, (B.small + B.full) / 2);
+  assert.equal(lone.g.mageMaster.stats.bigs, 1, 'her own great orb'); assert.equal(lone.g.mageMaster.buff, 0, 'not the small release');
 });
 
 test('the hold is capped: held to the end it summons itself; Gathered Breath holds the end open longer and reaches each band sooner', () => {
@@ -263,4 +263,11 @@ test('the spider: lookup_rules knows Mage Master through the tables (and its pai
   const out: any = lookupRules(s, { name: 'Mage Master', against: 'Transpose' }); const text = JSON.stringify(out);
   assert.ok(text.includes('Mage Master'));
   if (out.matches[0].known) { assert.ok(out.matches[0].facts?.mages); assert.match(out.matches[0].text, /With the Salvage Blade/); }
+});
+
+test('the pylon stacks: +10% per mage she stands near, up to +30% (Tim, 2026-12-12); mages cast every 0.7 s', () => {
+  assert.equal(M.mages.cadence, .7); assert.equal(M.pylon.cap, .3);
+  const { s, g, clock } = arena({ foes: [] }); summonAt(g, clock, 10.5, 10.45); summonAt(g, clock, 11.3, 10.45); summonAt(g, clock, 10.5, 11.3); Object.assign(g.player, { x: 10.2, y: 10.4 }); frame(g, clock);
+  assert.ok(near(mageBonus(s).spellDamage, .3, 1e-9), `three near: +30% (${mageBonus(s).spellDamage})`);
+  Object.assign(g.player, { x: 8.3, y: 10 }); frame(g, clock); const got = mageBonus(s)?.spellDamage, d = g.mageMaster.mages.filter((m: any) => m.on).map((m: any) => Math.hypot(g.player.x + .5 - m.x, g.player.y + .45 - m.y).toFixed(2)); assert.ok(typeof got === 'number', `${got} ${d}`); assert.ok(mageBonus(s).spellDamage < .3 - 1e-9 && mageBonus(s).spellDamage >= .1 - 1e-9, `fewer near, less: ${got} ${d}`);
 });
