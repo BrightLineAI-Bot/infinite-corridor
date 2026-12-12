@@ -10846,7 +10846,8 @@ export class Game {
   greatbowAim(direction) { return this.gourdAim(direction); }
   greatbowOpen(x, y) { return this.quandrixOpen(x, y); }
   greatbowEligible(e) { return this.moonbeamEligible(e); }
-  greatbowEchoPlan() { return echoPlan(this.glyphLoadout("melee")); }
+  // greatbow.ts reads an Echo copy's delay in seconds (clamped to 5), as moonbeam.ts does; echoPlan gives milliseconds (see moonbeamEchoPlan).
+  greatbowEchoPlan() { return this.moonbeamEchoPlan(); }
   // The lock when it is within reach; otherwise greatbow.ts picks (undefined).
   greatbowTarget(reach) { const t = this.reachLock(), p = this.player; if (t && !t.dead && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= reach + 1) return t; return undefined; }
   greatbowIgnite(e, dps, seconds, now) { const b = e.glyphBurn; e.glyphBurn = { until: Math.max(b?.until || 0, now + seconds * 1000), dps: Math.max(b?.dps || 0, Math.max(1, Math.round(dps))), tick: b?.tick || 0 }; } // the game's own burning (glyphs.ts)

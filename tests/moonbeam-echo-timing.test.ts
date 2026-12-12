@@ -55,3 +55,9 @@ for (const [form, uses] of [['Moonbeam', 10], ['rapier', 0]] as const) test(`${f
   assert.ok(r.taps.filter((t: number) => t > stop).length <= 1, 'at most one press survives the lock');
   assert.ok(r.taps.length - before <= 2, `twelve presses during a step gave ${r.taps.length - before} taps`);
 });
+
+test('the Greatbow gets the same plan in seconds (its echo arrows landed five seconds late for the same reason)', () => {
+  const g = room({ echoes: 2 }).g; const [ms] = GLYPHS.echo.echo.melee;
+  assert.deepEqual(g.greatbowEchoPlan().copies.map((c: any) => c.delay), [ms / 1000, 2 * ms / 1000]);
+  assert.equal(room({ echoes: 0 }).g.greatbowEchoPlan(), null);
+});
