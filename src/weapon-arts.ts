@@ -117,7 +117,7 @@ export const AWAKENED_ARTS = Object.freeze({
     // A crack runs `length` tiles along the aim from `start` ahead (walls stop it) and erupts `delay` s later on every foe within
     // `width` of it. Up: the eruption leaves a lava crack `life` s that strikes foes on it every `tick` s for `share`.
     fissure: Object.freeze({ weapon: "verge-cleaver", passive: "lava-slash", name: "Fissure", text: "every third swing cracks the ground ahead, and it erupts a beat later", share: .3, start: .5, length: 4, width: .55, delay: .3, stun: .3, knock: .25, poseMs: 420,
-      up: Object.freeze({ life: 6, tick: .5, share: .04 }) }), // Tim, 2026-12-12: the lava crack lingers 6 s (was 3), up to 4 at once (pools.fissures)
+      up: Object.freeze({ life: 4, tick: .5, share: .04 }) }), // Tim, 2026-12-12: the lava crack lingers 4 s (was 3; 6 was too long), up to 4 at once (pools.fissures); each tick keeps its full share
     // The pair flies `range` tiles at `speed` and back to the Wayfarer's hand; each foe is cut once going out and once coming
     // back, `share` each (walls turn it back; on the way home a wall ends it). Up: Blade Stream's release also throws `count`
     // single blades out in a ring `range` tiles and home again, `share` a cut.
