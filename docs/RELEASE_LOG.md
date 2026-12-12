@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1261 (this merge, #936); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1262 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1262 | Claude | claude/moon-close-polish / #PRNUM | Moon Phase in Close View: clean sweeps, smooth handovers, crescents and trail on the blade | Merged (#PRNUM); preview follows. |
 | 1261 | Claude | claude/moonbeam-runaway / #936 | Moon Phase and Greatbow Echo copies at the glyph's delay, not five seconds late | Merged (#936); preview follows. |
 | 1260 | Claude | claude/hunter-talk-key / #935 | The Relic Hunter's key and connection test (Talk phase 2) | Merged (#935); preview follows. |
 | 1259 | Claude | claude/moon-close-anim / #934 | Moon Phase in Close View: stepped, weighted cuts for the taps and light step | Merged (#934); preview follows. |
