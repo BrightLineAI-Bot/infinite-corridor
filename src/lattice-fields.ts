@@ -26,6 +26,12 @@ export const FIELD = { minLife: 1 };
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
 // so"): a field passive asks for one to stand in, and a quick spell leaves none. Named in the texts below.
 export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint, or the vortex a perfect Orbit Volley leaves; quick spells such as Cinder Dart, Fire Burst, Kneecapper and Orbit Volley's burst leave none)";
+// Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
+// general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
+// it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
+// most it supports). The rules are constellation.ts's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
+  text: "Two skills can be active at once. Using a third ends the older of the two; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
   sanctum: { name: "Sanctum", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, you take 20% less damage and mend 2% of your health each second.`, guard: .2, mend: .02 },
   wellspring: { name: "Wellspring Ground", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, your spells, Aperture skills and tools recover 30% faster.`, rate: .3 },
@@ -37,6 +43,7 @@ export const FIELD_PASSIVES = {
   shatterpoint: { name: "Shatterpoint", text: PASSIVE_TEXT.shatterpoint, rules: SHATTERPOINT },
   // The Aegis's perfect parry (Tim, 2026-11-19; hit-cast-passives.ts POWER_AEGIS, game.ts perfectParry): a spell's passive.
   "power-aegis": { name: "Power Aegis", text: PASSIVE_TEXT["power-aegis"], rules: POWER_AEGIS },
+  "double-major": { name: DOUBLE_MAJOR.name, text: DOUBLE_MAJOR.text, rules: DOUBLE_MAJOR }, // Double Major (2026-12-12): two skills at once
 };
 // Release 533 (tool-forms.ts): tool forms, Lattice-only passives that change how a tool works. Held like the field passives
 // (keys `field:<id>`), listed apart from them.

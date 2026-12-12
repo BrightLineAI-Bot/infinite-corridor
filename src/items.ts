@@ -317,6 +317,12 @@ export function upgradeEquipment(save,slot){const item=save?.equipment?.[slot];i
  save.equipment[slot]=upgradedItem(normalized,save);return{ok:true,item:save.equipment[slot],cost,message:`${normalized.name} ${cost.refine?'refined':'strengthened'} to +${normalized.upgradeRank+1}${cost.refine?` (${cost.amount} Divine Viscera; ${visceraHeld(save)} left)`:''}${cost.ascent?` (${cost.amount.toLocaleString('en-US')} cinder iron; power ${save.equipment[slot].power})`:''}.${save.equipment[slot].name!==normalized.name?` It is a ${save.equipment[slot].name} now: three shots at once.`:''}`}}
 export function apertureBand(value){const n=Math.max(0,Number(value)||0);return[...APERTURE_BANDS].reverse().find(b=>n>=b.threshold)||APERTURE_BANDS[0]}
 export function availableApertureSkills(value){return Object.values(APERTURE_SKILLS).filter(s=>Number(value)>=s.threshold)}
+// Double Major (2026-12-12; lattice-fields.ts DOUBLE_MAJOR, constellation.ts makeRoomForSkill): two active-skill slots,
+// magicSkills.active (the newer, the only one without Double Major) and magicSkills.active2 (the older). activeSkill: the running
+// record of skill `id` in either slot, or null; liveSkill: the running record in slot `i` (0 the newer, 1 the older), or null.
+// Pure, no allocation: every "while <skill> holds" check reads these.
+export function activeSkill(save,id){const m=save?.magicSkills;if(!m)return null;const a=m.active;if(a&&a.id===id&&Number(a.remaining)>0)return a;const b=m.active2;return b&&b.id===id&&Number(b.remaining)>0?b:null}
+export function liveSkill(save,i){const m=save?.magicSkills,a=m?(i===0?m.active:i===1?m.active2:null):null;return a&&Number(a.remaining)>0?a:null}
 export function skillRank(save,id){return Math.max(0,Math.min(APERTURE_SKILLS[id]?.maxRank||0,Number(save?.magicSkills?.learned?.[id])||0))}
 export function learnApertureSkill(save,id){const skill=APERTURE_SKILLS[id];if(!skill)return{ok:false,message:'That Aperture discipline is unknown.'};if((save.perception?.aperture||0)<skill.threshold)return{ok:false,message:`Aperture ${skill.threshold} is required.`};save.magicSkills||={schema:1,learned:{},selected:null,active:null,cooldowns:{},lastSafe:null};const rank=skillRank(save,id);if(rank>=skill.maxRank)return{ok:false,message:`${skill.name} is fully learned.`};save.magicSkills.learned[id]=rank+1;save.magicSkills.selected=id;return{ok:true,rank:rank+1,message:`${skill.name} rank ${rank+1} learned.`}}
 // Release 395: one affix of `id` rolled for a tier index (the smith's reforge uses the same numbers as loot).

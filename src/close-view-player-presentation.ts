@@ -1,4 +1,5 @@
 // Pure player form facts and read-only selection. No mesh, Game or renderer dependencies.
+import { activeSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.ts';
 import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.ts';
 import { WHIP_MOTION } from './drivers-whip.ts'; // the whip's Close View clock (its cock, crack and follow-through shares)
@@ -461,7 +462,7 @@ const CANONICAL_TOOL_FORM_PROFILE = Object.freeze({
 });
 export function playerFormPresentation(game) {
   const save=game?.save||{},mech=typeof game?.mechUp==='function'?game.mechUp():save.mech?.active===true&&save.mech.mode!=='drone'&&!save.boat?.aboard;
-  const fists=!!game?.fistsEquipped?.(),active=save.magicSkills?.active,ember=active?.id==='ember-form'&&active.remaining>0;
+  const fists=!!game?.fistsEquipped?.(),active=activeSkill(save,'ember-form'),ember=!!active;/* Ember Form's record, either slot (Double Major) */
   const kind=mech?save.mech?.empowered===true?'playerPowerSuit':'playerRobot':ember?'playerEmberForm':fists?'playerIronFists':null;
   if(!kind)return null;
   const profile=CLOSE_VIEW_PLAYER_FORM_PROFILES[kind];

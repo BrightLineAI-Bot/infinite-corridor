@@ -11,12 +11,12 @@
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { GREATBOW } from "./greatbow.ts"; // the Greatbow's awakening (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.ts";
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.ts";
 import { HAMMER_CLAP } from "./brawler-spells.ts"; // the awakened Hammerfall's clap (2026-11-14)
 import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.ts";
 import { pairingMods } from "./spell-slots.ts";
 import { latticePassives, toggleLatticeSlot } from "./transit-lattice.ts";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.ts";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.ts";
 import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.ts"; // awakened arts: each primary's own move (2026-11-13)
 import { TESSERACTS } from "./tesseracts.ts";
 import { PASSIVE_TEXT } from "./hit-cast-passives.ts"; // the on-cast nodes (Tim, 2026-11-19)
@@ -49,7 +49,7 @@ export const SANCTUARY = { leech: .12 };
 export const SKILL_MELEE = { "ember-form": { reach: [.12, .06] }, "force-channel": { melee: [0, 2] } };
 export const EMBER_FORM_MELEE = Object.freeze({ base: .08, perRank: .03 });
 export function emberMeleeScale(save) {
-  const a = save?.magicSkills?.active; if (!a || a.id !== "ember-form" || !(Number(a.remaining) > 0)) return 1;
+  if (!activeSkill(save, "ember-form")) return 1; // either active slot (Double Major)
   const rank = Math.max(1, Math.min(APERTURE_SKILLS["ember-form"].maxRank, skillRank(save, "ember-form") || 1));
   return 1 + EMBER_FORM_MELEE.base + EMBER_FORM_MELEE.perRank * rank;
 }
@@ -276,13 +276,38 @@ export function respec(save) {
   if (pointsSpent(save) === 0) return { ok: false, message: "Nothing to unlearn." };
   if (dust < cost) return { ok: false, message: `Respec needs ${cost} lumen dust (you have ${dust}).` };
   save.materials.lumenDust = dust - cost;
-  save.magicSkills.learned = {}; save.magicSkills.selected = null; save.magicSkills.active = null;
+  save.magicSkills.learned = {}; save.magicSkills.selected = null; save.magicSkills.active = null; save.magicSkills.active2 = null;
   save.constellation.mods = {}; save.constellation.caps = {}; save.constellation.caps2 = {}; delete save.constellation.alt; delete save.constellation.aerial;
   return { ok: true, message: `The shrine takes ${cost} lumen dust. Your constellation is unwritten.` };
 }
 
 // ---------------------------------------------------------------- runtime hooks (called by Game)
-const activeIs = (save, id) => save.magicSkills?.active?.id === id && save.magicSkills.active.remaining > 0;
+// Double Major (Tim, 2026-12-12; lattice-fields.ts DOUBLE_MAJOR): the skills active. magicSkills.active is the newer (the only one
+// without Double Major, as ever); magicSkills.active2 the older, held only while Double Major is (null otherwise). Each record
+// keeps its own id, rank, remaining, duration and fields (Aerial Step's hold, Kindling's kindled, Mirror Veil's mirrored, Pocket
+// Time's pocket); cooldowns are kept per id already. Every "while <skill> holds" rule reads activeSkill, so it holds in either slot.
+export const doubleMajorHeld = (save) => latticePassives(save).includes(DOUBLE_MAJOR.field);
+export const maxActiveSkills = (save) => (doubleMajorHeld(save) ? DOUBLE_MAJOR.maxActive : 1);
+export { activeSkill, liveSkill }; // items.ts (beside skillRank, so the readers need no new import cycle): either slot's running record
+// Called as skill `id` is used, before its new record is set as magicSkills.active (spell-skills.ts activateApertureSkillEffect).
+// Without Double Major: nothing (the new record replaces the old one, as ever). With it: the running other skill moves to the
+// older slot; a third gives way (the older of the two, replaced as one skill always replaced another: its timer simply ends).
+// Recasting either of the two refreshes it and keeps the other. Returns the id that gave way, or null.
+export function makeRoomForSkill(save, id) {
+  const m = save?.magicSkills; if (!m) return null;
+  if (maxActiveSkills(save) < 2) { if (m.active2) m.active2 = null; return null; }
+  const newer = liveSkill(save, 0), older = liveSkill(save, 1);
+  const keep = newer && newer.id !== id ? newer : older && older.id !== id ? older : null;
+  const gone = newer && newer.id !== id && older && older.id !== id ? older.id : null;
+  m.active2 = keep; return gone;
+}
+// Each frame (game.ts, the skill tick): Double Major set aside while two hold ends the newer one; the older stays as the one.
+// Returns the id that ended (game.ts runs its ending), or null.
+export function settleDoubleMajor(save) {
+  const m = save?.magicSkills; if (!m?.active2 || doubleMajorHeld(save)) return null;
+  const ended = m.active?.id || null; m.active = m.active2; m.active2 = null; return ended;
+}
+const activeIs = (save, id) => activeSkill(save, id) !== null;
 // Sanctuary holds (SANCTUARY): Veil Guard active and the node working. A save that took it before simply gets the new effect.
 export const sanctuaryOn = (save) => activeIs(save, "veil-guard") && nodeOn(save, "sanctuary");
 export function skillDurationScale(save, id) {
@@ -306,8 +331,8 @@ export function onConstellationMelee(game, e, now) {
   if (activeIs(game.save, "ember-form") && nodeOn(game.save, "ember-skin")) e.glyphBurn = { until: Math.max(e.glyphBurn?.until || 0, now + 2500), dps: Math.max(e.glyphBurn?.dps || 0, 3 + Math.round((game.save.level || 1) * .5)), tick: e.glyphBurn?.tick || 0 };
 }
 export function onConstellationKill(game) {
-  const st = game.save.magicSkills;
-  if (activeIs(game.save, "force-channel") && nodeOn(game.save, "resonant-force")) st.active.remaining = Math.min(st.active.remaining + 1, 20);
+  const fc = activeSkill(game.save, "force-channel"); // either slot (Double Major)
+  if (fc && nodeOn(game.save, "resonant-force")) fc.remaining = Math.min(fc.remaining + 1, 20);
   if (activeIs(game.save, "force-channel") && altOn(game.save, "resonant-force") && game.player.hp > 0) game.player.hp = Math.min(game.save.maxHp, game.player.hp + ALT_PASSIVES["resonant-force"].heal); // release 359: Harvest
 }
 export function onSkillEnded(game, id, now) {
@@ -318,7 +343,7 @@ export function tickConstellation(game, dt, now) {
   const s = game.save, p = game.player, lost = game._cLastHp !== undefined ? game._cLastHp - p.hp : 0;
   const near = (r) => game.enemies.filter((e) => !e.dead && !e.untargetable && !unharmablePerson(e) && Math.hypot(e.x - p.x, e.y - p.y) < r);
   if (activeIs(s, "ember-form")) { // release 359: Kindling (when it begins), Ember Ward, Ember Mend
-    const st = s.magicSkills.active;
+    const st = activeSkill(s, "ember-form");
     if (altOn(s, "cinder-heart") && !st.kindled) { st.kindled = true; const A = ALT_PASSIVES["cinder-heart"]; game.glyphWorld(now).blast(p.x + .5, p.y + .45, A.radius, A.damage + A.perLevel * (s.level || 1)); }
     if (lost > 0 && p.hp > 0 && altOn(s, "ember-skin")) { const A = ALT_PASSIVES["ember-skin"], foe = near(A.reach).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (foe) foe.glyphBurn = { until: Math.max(foe.glyphBurn?.until || 0, now + A.burnMs), dps: Math.max(foe.glyphBurn?.dps || 0, A.burnDps + Math.round((s.level || 1) * A.burnPerLevel)), tick: foe.glyphBurn?.tick || 0 }; }
     if (altOn(s, "colossus")) { const skill = APERTURE_SKILLS["ember-form"], span = (skill.duration + Math.max(0, skillRank(s, "ember-form") - 1)) * ALT_PASSIVES.colossus.duration; game._cEmber = (game._cEmber || 0) + s.maxHp * ALT_PASSIVES.colossus.mend / span * dt; const whole = Math.floor(game._cEmber); if (whole) { game._cEmber -= whole; p.hp = Math.min(s.maxHp, p.hp + whole); } }
@@ -326,7 +351,7 @@ export function tickConstellation(game, dt, now) {
   if (activeIs(s, "veil-guard")) {
     if (lost > 0 && p.hp > 0) {
       if (altOn(s, "thorned-veil")) { const A = ALT_PASSIVES["thorned-veil"]; for (const foe of near(A.reach)) game.glyphWorld(now).damage(foe, Math.max(1, Math.round(lost * A.share))); } // release 359: Veil Pulse
-      if (nodeOn(s, "mirror-veil") && !s.magicSkills.active.mirrored) { s.magicSkills.active.mirrored = true; p.hp += lost; game.message = "Mirror Veil turns the blow aside."; }
+      if (nodeOn(s, "mirror-veil") && !activeSkill(s, "veil-guard").mirrored) { activeSkill(s, "veil-guard").mirrored = true; p.hp += lost; game.message = "Mirror Veil turns the blow aside."; }
       else if (nodeOn(s, "thorned-veil")) { const foe = game.enemies.filter((e) => !e.dead && !e.untargetable && !unharmablePerson(e)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (foe && Math.hypot(foe.x - p.x, foe.y - p.y) < 3) game.glyphWorld(now).damage(foe, Math.max(2, Math.round(lost * .3))); }
     }
   }

@@ -14,7 +14,7 @@ import { journalOnce } from "./interactions.ts";
 import { setCompassChoice } from "./types.ts";
 import { mapWidth } from "./tool-kit.ts";
 import { hashSeed } from "./random.ts";
-import { APERTURE_BANDS, apertureBand } from "./items.ts";
+import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.ts"; // activeSkill: Double Major's either slot
 import { QUESTS, QUEST_RUN_IDS, questDue, questOpen, questState } from "./quests.ts";
 import { ROW_BY_ID, stateV0 } from "./progression.ts";
 import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.ts";
@@ -136,7 +136,7 @@ export function questWhere(game) {
 // A foe felled: a quest's step may count it, or lay what it leaves (a heart, a sigil) where it fell.
 export function questKill(game, e) {
   if (!e || e.summonedBy || e.illusion || e.astralCompanionOf || !QUEST_RUN_IDS.some((id) => questOpen(game.save, id))) return;
-  const at = game.questSection(), r = questEvent(game.save, { on: "kill", kind: e.kind, where: game.questWhere(), far: Math.hypot(at.rx, at.ry), aegis: !!e.aegisTurned, force: game.save.magicSkills?.active?.id === "force-channel",
+  const at = game.questSection(), r = questEvent(game.save, { on: "kill", kind: e.kind, where: game.questWhere(), far: Math.hypot(at.rx, at.ry), aegis: !!e.aegisTurned, force: game.save.magicSkills?.active?.id === "force-channel" || !!activeSkill(game.save, "force-channel"),
     areaId: String(game.areaId()), x: e.x, y: e.y, rx: at.rx, ry: at.ry, at: Math.floor(Number(game.save.playSeconds) || 0) });
   for (const o of r.lay) { (game.map.objects ||= []).push(o); game.message = `${o.name} lies where it fell. Act to collect it.`; }
   game.questDone(r.done);
