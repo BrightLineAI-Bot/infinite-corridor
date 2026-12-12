@@ -309,6 +309,10 @@ const ECHO_HINTS = {
   sunTitan: "Nova Lion: now and then, while you move, a lion's flame pours from you at the nearest foe and sets it burning.",
   mimicEye: "Mimicry: now and then your tool fires the tool of your other preset too.",
   triceratops: "Triceratops Chop: every third melee attack, two horn spikes chop down on your target.",
+  // The lesser beasts' passives (Tim, 2026-12-12; beast-passives.ts): their beasts' Echoes, so the table and the spider know them.
+  landCrab: "Electroshock: every dodge leaves crackling patches that shock foes; Soaked ones are Shocked.",
+  mireCroc: "Mire Walk: the Aegis sends you under the ground instead, untouchable, under ordinary walls.",
+  ironCroc: "Auger Leap: with Aerial Step slotted, jump again in the air for one of its charges.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;

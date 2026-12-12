@@ -1,4 +1,5 @@
 import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.ts'; // the Greatbow (2026-12-09)
+import { mireUnder } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd } from './items.ts';
@@ -4898,7 +4899,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     state.admitted.add(it);
     if (who !== player) noteSolidity(who, 'model', actor.alpha);
   };
-  const admit = (it, who, kind) => { const from = offset; admitBody(it, who, kind); if (offset > from && (who === player || closeViewSilhouetteAllowed(who, g))) { markSil(from, offset); if (who !== player) GLF.silFoes++; } };
+  const admit = (it, who, kind) => { if (who === player && mireUnder(g)) return; /* Mire Walk (beast-passive-run.ts): under the ground only her wake shows */ const from = offset; admitBody(it, who, kind); if (offset > from && (who === player || closeViewSilhouetteAllowed(who, g))) { markSil(from, offset); if (who !== player) GLF.silFoes++; } };
   for (let oi = n - 1; oi >= 0 && count < limit; oi--) {
     const it = order[oi];
     if (itemKind[it] === 1 && draws[itemRef[it]] === capturedPlayer) {
