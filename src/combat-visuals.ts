@@ -31,6 +31,7 @@ import { drawStormWinder } from "./storm-winder.ts"; // the Storm Winder (2026-1
 import { drawWeaponArts } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
 import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13)
+import { drawPyromancer } from "./pyromancer.ts"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
 export function triceratopsHornFrame(shot) {
@@ -136,6 +137,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawWeaponArts(ctx, game, toScreen, s, t); // weapon arts: the armed glint, the charge ring, eruptions, streams, the javelin, ki and the seal
   drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
+  drawPyromancer(ctx, game, toScreen, s, t, projectedShots); // Pyromancer: the burning swathes, eruptions and the fire clones (Close View: the clones lifted as fire-tinted Wayfarers)
   drawPlagueMines(ctx, game, toScreen, s, t, projectedShots);
   drawStormWinder(ctx, game, toScreen, s, t, projectedShots); // the Storm Winder: portals on the ground, the teleport's bolt and Mystical Armor's mantle
   drawAsceticEffects(ctx, game, toScreen, s, t, projectedShots); // the Ascetic's Headdress: Tainted Ground under, the Wave, eruptions, the gauge ring

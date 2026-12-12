@@ -19,6 +19,7 @@
 import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.ts";
 import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.ts";
 import { FIELD, FIELD_PASSIVES } from "./lattice-fields.ts";
+import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its facts come from its table
 import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts";
@@ -204,8 +205,34 @@ function spellFacts(id) {
   if (id === "orbit-volley") out.why = "Only the vortex a perfect launch leaves is a lingering field (an effect ending in -vortex); the gathering orbs and the burst count as a spell running only.";
   return out;
 }
+// Pyromancer (pyromancer.ts PYROMANCER): what it needs and its numbers, straight from the table.
+export function pyromancerFacts() {
+  const P = PYROMANCER, W = P.swathe, E = P.eruption, C = P.clones;
+  return {
+    weapon: `${P.weaponName} only: nothing with any other weapon`,
+    swathes: { needs: `Pyromancer held and the ${P.weaponName} in hand`, laidBy: "every swing at its contact (not Echo copies or the Shadow Clone's)", seconds: W.life, maxAtOnce: W.pool,
+      tick: `${Math.round(W.share * 100)}% of a normal hit every ${W.tick} s to each foe standing in it (once a tick however many overlap)`, burn: `the game's Burn: ${Math.round(P.burn.share * 100)}% of the tick each second for ${P.burn.seconds} s` },
+    eruption: { needs: `Pyromancer and ${P.slamPassive.name} both held, the ${P.weaponName} in hand, and a jump-attack slam landing within ${E.near} tiles of burning ground`, fireThatCounts: "Pyromancer's swathes and the awakened Fissure's lava crack while it burns",
+      radius: E.radius, share: `${E.share}x a normal hit, +${E.perSwathe} for each more piece of fire within the radius, at most ${E.maxShare}x`, consumes: `the fire within ${E.consumeRadius} tiles of the landing` },
+    clones: { first: C.branching[0], perFoeInFire: C.branching.slice(1), generations: C.depth, cap: C.cap, share: `${Math.round(C.share * 100)}% of a normal hit, then ${C.genShare.map((g) => `${Math.round(g * 100)}%`).join(", ")} of that by generation`,
+      range: C.range, cooldownSeconds: C.cooldown, consumption: P.consume === "every" ? "each clone hit that branches also consumes the fire round its foe" : "only the Wayfarer's slam consumes fire; clone hits do not",
+      targeting: "the Wayfarer's locked target first, then the nearest foe not yet struck by the wave, then the nearest at all (a lone boss is struck again); with none, a clone slams where it stands",
+      branching: "a foe struck while standing in fire sends the next generation once per generation" },
+  };
+}
+const PYRO_PAIRS = f({ [`echo:${PYROMANCER.slamPassive.id}`]: "slam", "gear:verge-cleaver": "weapon", "awakened:fissure": "crack", "field:lava-slash": "lava-slash" });
+function pyromancerPair(other) {
+  const P = PYROMANCER, why = PYRO_PAIRS[other.id];
+  if (why === "slam") return { verdict: "yes", text: `Yes: with both held and the ${P.weaponName} in hand, a jump-attack slam on or near burning ground erupts and raises ${P.clones.branching[0]} fire clones (a wave of up to ${P.clones.depth} generations).` };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Pyromancer works only with the ${P.weaponName}; every swing lays burning ground.` };
+  if (why === "crack") return { verdict: "yes", text: "Yes: the awakened Fissure's lava crack counts as burning ground for the eruption and the clones' waves, and is consumed whole when its fire is consumed." };
+  if (why === "lava-slash") return { verdict: "unrelated", text: "Lava Slash is unchanged by Pyromancer; its eruption lays no burning ground." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Pyromancer does nothing with the ${other.name}; it needs the ${P.weaponName}.` };
+  return null;
+}
 export function rowFacts(row) {
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
+  if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (kind === "spell") return spellFacts(a);
   if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key);
   if (kind === "node" || kind === "alt") return nodeFacts(row);
@@ -213,6 +240,7 @@ export function rowFacts(row) {
 }
 // The verdict for a pair, from the structured facts: { verdict: "yes" | "no" | "unrelated" | "unknown", text }.
 export function pairVerdict(a, b) {
+  { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
   const id = spell.own[1], P = spellPresence()[id], S = spell.name, [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");

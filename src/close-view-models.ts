@@ -1671,7 +1671,7 @@ export function writeCloseViewModel(out, offset, actor) {
     V.nativeJump = nativeJump; V.nativeJumpBaseline = nativeJumpBaseline; V.nativePike = nativePike; V.cleaverRig = cleaverRig;
     V.hammerStomp = kind === 'playerHammerStomp'; V.progress = progress; V.hammerWeight = hammerWeight;
     V.poison = actor.poison ? .55 : 0; V.foundry = foundry ? foundryPaletteIndex(actor.palette) : -1; V.paletteMap = actor.paletteMap || null;
-    V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
+    V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.fireTint = actor.fire === true; /* Pyromancer's fire clones (pyromancer.ts) */ V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
   }
   // and the actor's values each part reads, once (the actor's shape varies with its caller: one load per part was a megamorphic lookup)
   // The Strider Rig's burst dodge (close-view.ts sets actor.gather from strider-rig.ts striderBoost): its legs (swings 80-82)
@@ -1797,7 +1797,7 @@ const PART_VX = {
   // the actor (once per model)
   x: 0, y: 0, z: 0, size: 1, cy: 1, sy: 0, cp: 1, sp: 0, shift: 0, base: 0, root: false, rootSquash: 1, rootLift: 0, ground: 0,
   rollOn: false, rollC: 1, rollS: 0, bend: false, nativeJump: 0, nativeJumpBaseline: false, nativePike: false, cleaverRig: null,
-  hammerStomp: false, progress: 0, hammerWeight: 0, poison: 0, foundry: -1, paletteMap: null, shadowTint: false, tint: 0, flashK: 0,
+  hammerStomp: false, progress: 0, hammerWeight: 0, poison: 0, foundry: -1, paletteMap: null, shadowTint: false, fireTint: false, tint: 0, flashK: 0,
   gloomgorge: false, drawnAlpha: 1, lit: 0,
   // the part (once per part)
   mirroredArm: false, axialSpin: false, spinC: 1, spinS: 0, levelC: 1, levelS: 0, heldTool: null, c: 1, s: 0, px: 0, pz: 0, coilSway: 0,
@@ -1824,7 +1824,7 @@ function writePartVertices(out, offset, mesh, V) {
   const root = V.root, rootSquash = V.rootSquash, rootLift = V.rootLift, ground = V.ground, rollOn = V.rollOn, rollC = V.rollC, rollS = V.rollS;
   const nativeJump = V.nativeJump, nativeJumpBaseline = V.nativeJumpBaseline, nativePike = V.nativePike, cleaverRig = V.cleaverRig;
   const hammerStomp = V.hammerStomp, progress = V.progress, hammerWeight = V.hammerWeight;
-  const poison = V.poison, paletteMap = V.paletteMap, shadowTint = V.shadowTint, tint = V.tint, flashK = V.flashK, gloomgorge = V.gloomgorge, drawnAlpha = V.drawnAlpha;
+  const poison = V.poison, paletteMap = V.paletteMap, shadowTint = V.shadowTint, fireTint = V.fireTint, tint = V.tint, flashK = V.flashK, gloomgorge = V.gloomgorge, drawnAlpha = V.drawnAlpha;
   const mirroredArm = V.mirroredArm, axialSpin = V.axialSpin, spinC = V.spinC, spinS = V.spinS, levelC = V.levelC, levelS = V.levelS, heldTool = V.heldTool, litAdd = V.lit;
   const c = V.c, s = V.s, px = V.px, pz = V.pz, coilSway = V.coilSway, pivotY = V.pivotY, cc = V.cc, sc = V.sc;
   const jumpPart = V.jumpPart, pikeArm = V.pikeArm, pikeWeapon = V.pikeWeapon, cleaverArm = V.cleaverArm, cleaverWeapon = V.cleaverWeapon;
@@ -1967,6 +1967,7 @@ function writePartVertices(out, offset, mesh, V) {
     else{sourceRed=mesh[i+6];sourceGreen=mesh[i+7];sourceBlue=mesh[i+8];}
     if(paletteMap!==null){const mapped=paletteMap[rgb24(sourceRed,sourceGreen,sourceBlue)];if(Number.isInteger(mapped)){sourceRed=(mapped>>16)/255;sourceGreen=((mapped>>8)&255)/255;sourceBlue=(mapped&255)/255;}}
     if(shadowTint){const eye=Math.abs(sourceRed-0xc7/255)<.001&&Math.abs(sourceGreen-0xe6/255)<.001;sourceRed=(eye?0xb4:0x1b)/255;sourceGreen=(eye?0x8c:0x10)/255;sourceBlue=(eye?0xff:0x30)/255;}
+    else if(fireTint){const l=(sourceRed+sourceGreen+sourceBlue)/3;sourceRed=Math.min(1,.88+.3*l);sourceGreen=Math.min(1,.36+.55*l);sourceBlue=.06+.25*l;} // Pyromancer's fire clones: the Wayfarer in flame (bright parts burn yellow-white)
     if(plain){out[o+6]=sourceRed;out[o+7]=sourceGreen;out[o+8]=sourceBlue;continue;}
     const red = sourceRed + (.32 - sourceRed) * poison;
     const green = sourceGreen + (.82 - sourceGreen) * poison;
