@@ -10,16 +10,16 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1259-0ebd96c6974d";
-import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1259-0ebd96c6974d";
-import { hashSeed, byHash } from "./random.js?v=r1259-0ebd96c6974d";
-import { placeDock } from "./boats.js?v=r1259-0ebd96c6974d";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1259-0ebd96c6974d";
-import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1259-0ebd96c6974d";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1259-0ebd96c6974d";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1259-0ebd96c6974d";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1259-0ebd96c6974d";
-import { castleQuarterMay } from "./castles.js?v=r1259-0ebd96c6974d";
+import { farCivAt } from "./far-realms.js?v=r1260-f7d77a813800";
+import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1260-f7d77a813800";
+import { hashSeed, byHash } from "./random.js?v=r1260-f7d77a813800";
+import { placeDock } from "./boats.js?v=r1260-f7d77a813800";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1260-f7d77a813800";
+import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1260-f7d77a813800";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1260-f7d77a813800";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1260-f7d77a813800";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1260-f7d77a813800";
+import { castleQuarterMay } from "./castles.js?v=r1260-f7d77a813800";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
@@ -113,7 +113,7 @@ export const KARST_BLOCKED = ["jungleRiver", "cenoteWater", "karstSpire", "stran
 export const WARDS_WALKABLE = ["cityCobble", "cityFlags", "cityGrass", "cityBloom", "canalBridge", "cityTower", "cityTerrace", "cityRoof", "citySkyBridge"];
 export const WARDS_BLOCKED = ["canalWater", "cityFountain", "cityLamp"];
 // The Machine Homeworld (version 35): its kinds are machine-homeworld.ts HOMEWORLD_WALKABLE and HOMEWORLD_BLOCKED (applyHomeworld).
-export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1259-0ebd96c6974d";
+export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1260-f7d77a813800";
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)

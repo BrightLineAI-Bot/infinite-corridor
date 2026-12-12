@@ -1,6 +1,6 @@
 // The Atlas Stone (Tim, 2026-12-03): a Might primary, a great round stone about the Wayfarer's height across. It is never held:
 // equipped, it rolls along behind her wherever she goes (no chain), and Attack bowls it out. This module holds its numbers (ATLAS),
-// its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1259-0ebd96c6974d's shared tiered-find helpers), the stone's runtime (the follow,
+// its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1260-f7d77a813800's shared tiered-find helpers), the stone's runtime (the follow,
 // the roll, the moon, the rings, the shards, Titan's Hunger), its saved runtime and the drawings; game.ts, weapon-arts.ts (Titan's
 // Hunger is the stone's weapon art), awakened-arts.ts (the ring volley) and the renderers call it.
 //
@@ -54,9 +54,9 @@
 // the rings, every shard, volley ring and meteor in flight, the hunger and a consume under way, in its own area, so a reload
 // resumes mid-roll or mid-consume exactly. Bounds: one runtime record per Game, fixed pools made once (shards, flying rings,
 // meteors, flashes, hit lists), reused. No per-frame allocation.
-import { hashSeed } from "./random.js?v=r1259-0ebd96c6974d";
-import { SWEEP_FREEZE } from "./great-sweep.js?v=r1259-0ebd96c6974d"; // the rings' ice: the Great Sweep's own freeze build-up (Tim, 2026-12-03)
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1259-0ebd96c6974d";
+import { hashSeed } from "./random.js?v=r1260-f7d77a813800";
+import { SWEEP_FREEZE } from "./great-sweep.js?v=r1260-f7d77a813800"; // the rings' ice: the Great Sweep's own freeze build-up (Tim, 2026-12-03)
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1260-f7d77a813800";
 
 export const ATLAS = Object.freeze({
   name: "Atlas Stone", key: "primary-atlas-stone", property: "titan",
@@ -175,7 +175,7 @@ export const ATLAS_VIEW = Object.freeze({
   hungerArc: 1.15,
 });
 
-// The rare finds: sky-hammer.js?v=r1259-0ebd96c6974d's tiered-find rules on their own versioned key and ring (a new placement rule takes a new key).
+// The rare finds: sky-hammer.js?v=r1260-f7d77a813800's tiered-find rules on their own versioned key and ring (a new placement rule takes a new key).
 export const ATLAS_FIND = Object.freeze({
   v: 1, key: "atlas-stone-find:v1", kind: "titanPlinth", tiers: 40,
   ring: Object.freeze({ min: 4, max: 11, perTier: 1, perTier2: 2, cap: 60 }),
@@ -279,7 +279,7 @@ function blast(game, K, x, y, r, amount, now, stun, kind = "plain") {
 // A pulse's glyph and on-hit procs on foe `e` (game.ts atlasBlow asks): at most one each `icd` s a foe, `perSecond` in all.
 // The foe's last proc lives in a WeakMap (nothing kept for a foe that is gone; never saved: a reload starts its `icd` afresh).
 const PROC_AT = new WeakMap();
-export const pulseProc = (game, e, now) => pulseGate(game?.atlas, ATLAS.pulse, PROC_AT, e, now); // sky-hammer.js?v=r1259-0ebd96c6974d's shared gate (the Sky Crash's novas use it too)
+export const pulseProc = (game, e, now) => pulseGate(game?.atlas, ATLAS.pulse, PROC_AT, e, now); // sky-hammer.js?v=r1260-f7d77a813800's shared gate (the Sky Crash's novas use it too)
 // Burst scale (Charged Air, armour burst radius: game.ts atlasBurstScale) and the Volatile burst a moon's or shard's burst throws.
 const burstScale = (game, now) => Math.max(.5, Math.min(3, Number(typeof game.atlasBurstScale === "function" ? game.atlasBurstScale(now) : 1) || 1));
 function volatileBurst(game, x, y, amount, now) {

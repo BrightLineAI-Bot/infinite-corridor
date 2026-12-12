@@ -8,9 +8,9 @@
 // follows the pose contract (croc-burrow.ts: crocState, crocPose, crocJaw, crocAir, crocFold, crocWalk, crocDisguise, crocRoll,
 // crocHeading); nothing here reads attack timing or changes the game. The thrust, the laser and bursts stand up as cards
 // (drawCrocCloseFx). No per-frame closures or allocation: scratch at module scope.
-import { CROC_ART, CROC_NODES, CROC_FORM, crocNodes, crocLegJoints, crocAirFor, crocBlink } from "./croc-render.js?v=r1259-0ebd96c6974d";
-import { IRON_KIND, crocHeading, crocSinkOf, crocBellyOf } from "./croc-burrow.js?v=r1259-0ebd96c6974d";
-import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, writeSkin, solveTwoBone, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1259-0ebd96c6974d";
+import { CROC_ART, CROC_NODES, CROC_FORM, crocNodes, crocLegJoints, crocAirFor, crocBlink } from "./croc-render.js?v=r1260-f7d77a813800";
+import { IRON_KIND, crocHeading, crocSinkOf, crocBellyOf } from "./croc-burrow.js?v=r1260-f7d77a813800";
+import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, writeSkin, solveTwoBone, meshBuilder, clamp01, smooth, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1260-f7d77a813800";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const AM = CROC_ART.mire, AI = CROC_ART.iron;

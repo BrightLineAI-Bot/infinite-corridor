@@ -1,8 +1,8 @@
 // Moonbeam presentation only: bake-once solid meshes, fixed effect slots, accepted-action clocks.
-import { MOONBEAM } from './moonbeam.js?v=r1259-0ebd96c6974d';
-import { part, curvedTube, ellipsoid, block } from './close-view-mesh.js?v=r1259-0ebd96c6974d';
-import { sampleSwing, swingTimes, damageAngle, drawSwingSweep, strikeCurve } from './melee-swing.js?v=r1259-0ebd96c6974d';
-import { cleaverSlashBlade } from './close-view-player-presentation.js?v=r1259-0ebd96c6974d';
+import { MOONBEAM } from './moonbeam.js?v=r1260-f7d77a813800';
+import { part, curvedTube, ellipsoid, block } from './close-view-mesh.js?v=r1260-f7d77a813800';
+import { sampleSwing, swingTimes, damageAngle, drawSwingSweep, strikeCurve } from './melee-swing.js?v=r1260-f7d77a813800';
+import { cleaverSlashBlade } from './close-view-player-presentation.js?v=r1260-f7d77a813800';
 export const MOONBEAM_LOOK = Object.freeze({ blade:0xcceef0, hilt:0xd9b45c, teal:0x29d5ce, edge:0x90ffff, spine:0x101a22, white:0xf1ffff, base:.89, tip:2.15, phaseTip:2.65, spineShare:.8 });
 const C=MOONBEAM_LOOK;
 const tube=(pts,color,sides=4)=>part(curvedTube(pts,sides),0,0,0,1,1,1,color);

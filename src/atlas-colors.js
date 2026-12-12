@@ -1,6 +1,6 @@
-import { DOMAIN_ATLAS } from "./domain-looks.js?v=r1259-0ebd96c6974d";
-import { HOMEWORLD_ATLAS } from "./machine-homeworld.js?v=r1259-0ebd96c6974d"; // version 35: the Machine Homeworld
-import { bizarroTint } from "./strange.js?v=r1259-0ebd96c6974d"; // the bizarro pockets: the Atlas shows them as off as they look
+import { DOMAIN_ATLAS } from "./domain-looks.js?v=r1260-f7d77a813800";
+import { HOMEWORLD_ATLAS } from "./machine-homeworld.js?v=r1260-f7d77a813800"; // version 35: the Machine Homeworld
+import { bizarroTint } from "./strange.js?v=r1260-f7d77a813800"; // the bizarro pockets: the Atlas shows them as off as they look
 // Atlas colours (release 559; Tim, 2026-10-29: "the colors on the atlas. When you zoom out, they don't correspond to the
 // tiles that you actually visited... I want to see the world that I actually am exploring not like some fake picture...
 // those places will actually look like what they actually look like").

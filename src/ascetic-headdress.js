@@ -1,6 +1,6 @@
 // The Ascetic's Headdress (Tim, 2026-11-30; the tuned "T7" numbers): a primary with no basic attack. Worn in the weapon slot it
 // gives no swing, no weapon art and no Transpose seal: Attack does nothing until the Viscera gauge is full. This module holds its
-// numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1259-0ebd96c6974d's shared tiered-find helpers), the gauge, the Wave,
+// numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1260-f7d77a813800's shared tiered-find helpers), the gauge, the Wave,
 // Tainted Ground and its awakened eruptions, the per-foe marks the hit rules read, the saved runtime and the drawings; game.ts,
 // hit-cast-passives.ts (the damage-taken and damage-dealt multiples), cosmetics.ts (the body while worn) and the renderers call it.
 //
@@ -32,7 +32,7 @@
 // game.ts asceticAnchored, the weapon arts' rule), and a Viscera Eruption bursts every `every` s at a random foe inside: `secs` s
 // of the snapshotted rate (with the ground's `taken`), magic, shared among the foes within `radius` of it.
 //
-// FINDS (ASCETIC_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches, through sky-hammer.js?v=r1259-0ebd96c6974d's tiered-find
+// FINDS (ASCETIC_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches, through sky-hammer.js?v=r1260-f7d77a813800's tiered-find
 // helpers (save.asceticHeaddress = { v: 1, unlocked, finds: [...] }); never a milestone, never forged, never given. Once one is
 // taken it joins the drops (items.ts FOUND_LOOT, share .1).
 //
@@ -40,8 +40,8 @@
 // playerRuntime.ascetic (savedAscetic / restoreAscetic): the gauge, the rate, the calm clock and Tainted Ground under way (in its
 // own area), so a reload resumes mid-zone exactly. Bounds: one runtime record per Game, a fixed pool of eruption flashes, one
 // wave flash; per-foe records live in a WeakMap (never on the foe, never saved). No per-frame allocation.
-import { hashSeed } from "./random.js?v=r1259-0ebd96c6974d";
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1259-0ebd96c6974d";
+import { hashSeed } from "./random.js?v=r1260-f7d77a813800";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1260-f7d77a813800";
 
 export const ASCETIC = Object.freeze({
   name: "Ascetic's Headdress", key: "primary-ascetic-headdress", property: "ascetic",
@@ -67,13 +67,13 @@ export const ASCETIC = Object.freeze({
 // become a gold ceremonial mask with a serene face under a crown of gold rays. Read through cosmetics.ts bodyLook, so both views
 // and the Wardrobe draw it as they draw a body skin, only while the Headdress is equipped. `kit`: close-view-player-forms.ts
 // CLOSE_VIEW_ASCETIC_KIT (his) and CLOSE_VIEW_ASCETIC_KIT_F (hers, with the chest wrap); `shade` 3: the hero shader's gaunt skin
-// and gold (close-view-hero-gl.ts u_body 3) and close-view-hero.js?v=r1259-0ebd96c6974d's gaunt fit; `std.ascetic`: Standard View's colours
+// and gold (close-view-hero-gl.ts u_body 3) and close-view-hero.js?v=r1260-f7d77a813800's gaunt fit; `std.ascetic`: Standard View's colours
 // (renderer.ts drawAsceticStd).
 export const ASCETIC_BODY = Object.freeze({ skin: "ascetic-headdress", kit: Object.freeze({ male: "ascetic", female: "asceticF" }), shade: 3,
   std: Object.freeze({ ascetic: Object.freeze({ skin: "#c09a74", skinLit: "#dcbb92", skinDark: "#866249", rib: "#74513b", rag: "#9a8562", ragDark: "#62513a", ragLit: "#bba882", band: "#5a4430",
     gold: "#e0ad3c", goldLit: "#ffe08a", goldDark: "#8a5a12", lid: "#7a4d10", mark: "#a3122e", hair: "#d8d4c8", foot: "#6e5a48" }) }) });
 
-// The rare finds: sky-hammer.js?v=r1259-0ebd96c6974d's tiered-find rules on their own versioned key (a new placement rule takes a new key).
+// The rare finds: sky-hammer.js?v=r1260-f7d77a813800's tiered-find rules on their own versioned key (a new placement rule takes a new key).
 export const ASCETIC_FIND = Object.freeze({
   v: 1, key: "ascetic-headdress-find:v1", kind: "hermitShrine", tiers: 40,
   ring: Object.freeze({ min: 4, max: 10, perTier: 1, perTier2: 2, cap: 60 }),

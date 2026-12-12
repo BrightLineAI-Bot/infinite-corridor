@@ -5,10 +5,10 @@
 // and flashes on the floor; a bolt briefly widens the torch (cloudfront.ts cloudLight). Reduced motion and safe mode tone the
 // flashes down and hold the rolling still. Presentation only: nothing here changes a rule. No allocation per frame: one scratch
 // array for the bolts' jags, the pools' own records for the captures.
-import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked, sampleCloudDance } from "./cloudfront.js?v=r1259-0ebd96c6974d";
-import { liftedView } from "./sky-hammer.js?v=r1259-0ebd96c6974d";
-import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1259-0ebd96c6974d"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
-import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1259-0ebd96c6974d";
+import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked, sampleCloudDance } from "./cloudfront.js?v=r1260-f7d77a813800";
+import { liftedView } from "./sky-hammer.js?v=r1260-f7d77a813800";
+import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1260-f7d77a813800"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1260-f7d77a813800";
 
 const L = CLOUDFRONT.look, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
