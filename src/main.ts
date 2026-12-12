@@ -33,6 +33,7 @@ import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; /
 import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
 import { RELIC_HUNTER, RELIC_LEADS, hunterProgress } from "./relic-hunter.ts";import { regionStatus } from "./region-leads.ts"; // Region Leads: the gauge and the live lead on the Relic Hunter's row (2026-12-11) // the Relic Hunter: its card and its Pack row (2026-12-09)
+import { stopSpiderVoice } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
 import { watchHunter, companionRows, momentsRow } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { redactTalkKey } from "./hunter-link.ts"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
 import { calcineLeads, calcineKey } from "./calcine.ts"; // the Calcine's outer quests: the Journal's lead and the compass
@@ -1717,6 +1718,7 @@ function pause(show = true, urgent = false) {
   if (show) { overlayPause = false; closeViewLookSet(game, false, true); } // the pause menu ends Look mode; a talk, a shop or another panel over the world keeps it
   if (show) closeCompassMenu(false); // 2026-11-19: the pause menu closes the compass's quick menu (it stays paused under the menu)
   game.setPaused(true, performance.now());
+  stopSpiderVoice(); // only if the spider was speaking (hunter-voice.ts)
   input.reset();
   persist(urgent);
   if (show && !pausePanel.open) pausePanel.showModal();

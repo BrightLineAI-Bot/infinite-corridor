@@ -3,7 +3,8 @@
 Tim, 2026-12-11 (plan approved in chat): the brass clockwork spider is his buddy on the road through the Corridor, the way a dog is
 on a long journey. In time he can talk with it through the Claude API, on his own key, on his own device. Each phase is a small
 release; phase 1 is offline only. Phase 2 (built) adds the key and one connection test. Phase 3 (built) adds the chat with read-only
-game tools, answered first from the spider's own memory.
+game tools, answered first from the spider's own memory. Phase 6, the voice (built ahead of 4 and 5), adds spoken replies and hold
+to talk with the device's own speech.
 
 Lore note (Tim, 2026-12-11): the Wayfarer knew the Corridor existed but could not bring the tools needed. Ember Refuge is the
 landing place, where you get your legs, perhaps built from the Wayfarer's own intention and memories of home; the spider is that
@@ -45,16 +46,18 @@ release, and nothing runs without a key and a button press.
    it costs no API. It tells the story so far of finished and in-progress quests. Quests without one get an authored narrative
    backdrop (written content, in the game's tables) as the foundation, which the AI then embellishes and discusses without
    contradicting it.
-6. **Voice.** Pick a voice, push-to-talk, spoken replies (device speech where it is good enough). The spider's own learned notes
-   about Tim (capped, editable) and conversations counting toward the friendship join here or earlier, as the chat settles.
+6. **Voice** (built 2026-12-12, ahead of 4 and 5; `src/hunter-voice.ts`; see "Voice as built" below). Pick a voice, hold to talk,
+   spoken replies with the device's own speech. Still to come: Tim's own "lilting lady" voice profile (from his PC), and the
+   spider's learned notes about Tim (capped, editable) and conversations counting toward the friendship, as the chat settles.
 7. **Activation by holding a button.** Proposal: a long-press on Pack opens the spider (the compass and the Oculus buttons are
    taken). **Confirm the button with Tim before building it.**
 
 Also still planned, placed when the chat exists: outings and tales (`HUNTER_TALK.outings`), compaction of long conversations, and a
 field report (what happened, what it saw) in Copy diagnostics, with the key redacted.
 
-**Proposed order:** chat with game tools (3), then damage tests and saved builds (4), then storytelling and quest backdrops (5), then
-voice (6). Activation (7) can land with any of them once Tim picks the button.
+**Proposed order:** chat with game tools (3, built), then voice (6, built ahead at Tim's request), then damage tests and saved builds
+(4), then storytelling and quest backdrops (5). Activation (7) can land with any of them once Tim picks the button; it is not part of
+the voice phase.
 
 ### Phase 3 as built (Tim, 2026-12-12)
 
@@ -74,6 +77,24 @@ voice (6). Activation (7) can land with any of them once Tim picks the button.
   `capCheck` before each, each `usage` in the ledger, the refusal fallback on Opus 5.5 only. The log: 60 lines in
   `ic-hunter-chat-v1`, outside the save, the key redacted. "Watches" in `my_progress` are what the compass, a pin or the
   spider's hunt are set on (there is no separate watch list in the save).
+
+### Voice as built (Tim, 2026-12-12: "we'll just go with what we got")
+
+- **Options → Companion**, once the spider is owned, no key needed: Spider voice (off by default), Voice (Device default and the
+  phone's `speechSynthesis.getVoices()`, refilled on `voiceschanged`; an empty list or a saved voice the phone lacks falls back to
+  the default voice, with a note), Pitch, Rate and Hear it (a short in-character line). Kept in `localStorage` under
+  `ic-hunter-voice-v1` (`{ v, on, voiceURI, pitch, rate }`), never in the save. With no `speechSynthesis`, one short note instead.
+- **Spoken replies.** With the voice on, every spider reply the Talk panel adds is spoken: memory answers, the offer, "My vision is
+  occluded." (its hint is not), and a star-charts reply once its stream has ended (robust: no half sentences). The text is cleaned
+  of markdown and symbols and queued sentence by sentence. Speech stops on a new question or a consult, when the panel closes, when
+  the page hides (`visibilitychange`, `pagehide`) and on any game pause (`main.ts` `pause()`); the panel's head has a Voice on/off
+  toggle.
+- **Hold to talk.** A "Hold to talk" button in the panel (only where `SpeechRecognition`/`webkitSpeechRecognition` exists): press
+  and hold to listen (the words appear in the input as they come), release to send them as the question through `firstReply`, so
+  memory answers cost nothing and the star charts still need a press. The browser asks for the microphone on the first press.
+  Offline, a denied microphone or a recognition error: "My vision is occluded." and a plain hint ("Voice input needs a
+  connection."). Recognition is the browser's own (on Android Chrome it usually needs a connection) and never uses the key. The
+  listening pulse is still under reduced motion.
 
 ## Decisions
 
@@ -104,6 +125,7 @@ voice (6). Activation (7) can land with any of them once Tim picks the button.
 | `src/hunter-lore.ts` | `PERSONA`, `LORE_PACK`, `HUNTER_GLOSSARY`, `LORE_PACK_VERSION`, `LORE_BIBLE_HASH` |
 | `src/hunter-rules.ts` | phase 3: `HUNTER_TOOLS`, `lookupRules`, `myBuild`, `myProgress`, `knownLore`, `spellPresence`, `pairVerdict`, `localAnswer` |
 | `src/hunter-chat.ts` | phase 3: `HUNTER_CHAT`, `CHAT_SYSTEM`, `buildChatRequest`, the SSE parser, `askStarCharts`, `firstReply`, the log, `openHunterChat` |
+| `src/hunter-voice.ts` | phase 6 (voice): `HUNTER_VOICE`, `readVoice`/`writeVoice`, `pickVoice`, `speakableText`, `speechChunks`, `speakText`, `stopSpiderVoice`, `chatVoice`, `holdToTalk`, `voiceRows` |
 | `src/hunter-link.ts` | phase 2: `HUNTER_LINK`, the key record (`readLink`, `saveKey`, `removeKey`, `setTalkModel`), the ledger (`spentNow`, `recordSpend`), `buildTestRequest`, `testConnection`, `runConnectionTest`, `redactTalkKey`, `talkLinkRows` |
 
 Moments (kind: weight): met 10, a world beast slain 4 (its first kill 10), escaped 2, a close call 3 (below 10% health, back above
