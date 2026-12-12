@@ -248,6 +248,7 @@ function nodeFacts(row) {
   // Overflow and its secondary form Wellspring (constellation.ts tickConstellation): what each speeds.
   if (id === "overflow") Object.assign(out, alt ? { speeds: `your Aperture skills' recovery (not spells, not ${skill} itself)`, rate: `${Math.round(ALT_PASSIVES.overflow.rate * 100)}% faster`, readsSpells: false } : { speeds: "your spells' recovery", rate: "25% faster", readsSpells: false });
   else out.readsSpells = !!(eff.spells || NODE_EFFECTS[id]?.spells);
+  if (id === "glyph-mine" && !alt) out.placement = "the sigil goes where the spell lands (a placed or targeted spell's landing point, e.g. Ember Ring or Grave Sun on the target, Kneecapper's ball); a spell centred on you or with no landing point (Fire Burst, the Aegis, Orbit Volley's gathering) leaves it at your feet, as does a landing point you could not stand on (a wall, chasm, water or lava)";
   return out;
 }
 function spellFacts(id, save = null) {
@@ -350,7 +351,7 @@ export function doubleMajorFacts() {
   const D = DOUBLE_MAJOR;
   return {
     maxActive: D.maxActive, withoutIt: 1, skills: `Aperture skills (${Object.values(APERTURE_SKILLS).filter((k) => k.duration > 0).map((k) => k.name).join(", ")}); spells are not skills and are unchanged`,
-    third: "using a third skill while two hold ends the older of the two (its timer simply ends, as one skill always replaced another); recasting either of the two refreshes it and keeps the other",
+    third: "using a third skill while two hold ends the older of the two (it ends as if its time had run out: its end effects fire, such as Ember Form's Cinder Heart blast); recasting either of the two refreshes it and keeps the other",
     independent: "each skill keeps its own timer, rank, cooldown and cost; their bonuses add",
     whilePassives: "a constellation passive that works while a skill holds (Wellspring and Overflow while Force Channel holds, Ember Skin, Sanctuary and the rest) works when that skill is either of the two",
     setAside: "set Double Major aside while two hold and the newer one ends; the older stays",
