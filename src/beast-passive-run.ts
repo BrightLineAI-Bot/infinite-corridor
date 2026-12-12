@@ -155,8 +155,10 @@ function tickDive(game, R, dt, now, x, y) {
   if (mag > .15 && D.moved < M.tiles) {
     const k = Math.min(1, mag), step = Math.min(M.speed * dt * k, M.tiles - D.moved), dx = x / mag * step, dy = y / mag * step;
     const bx = p.x, by = p.y;
-    if (underOk(game, m, w, h, Math.floor(p.x + dx + .5), Math.floor(p.y + .75), D.level)) p.x += dx;
-    if (underOk(game, m, w, h, Math.floor(p.x + .5), Math.floor(p.y + dy + .75), D.level)) p.y += dy;
+    // Never onto lethal ground by the footing the walk's hazard check reads (game.ts footprintHazard, its .72 row): the tile test
+    // above reads the .75 row, and north of a canyon, river or lava edge the two can disagree (release review, 2026-12-12).
+    if (underOk(game, m, w, h, Math.floor(p.x + dx + .5), Math.floor(p.y + .75), D.level) && !MIRE_GROUND.hazard(m, w, p.x + dx, p.y)) p.x += dx;
+    if (underOk(game, m, w, h, Math.floor(p.x + .5), Math.floor(p.y + dy + .75), D.level) && !MIRE_GROUND.hazard(m, w, p.x, p.y + dy)) p.y += dy;
     const moved = Math.hypot(p.x - bx, p.y - by); D.moved += moved;
     if (moved > 1e-4) { const v = p.lastMoveVector; if (v) { v.x = (p.x - bx) / moved; v.y = (p.y - by) / moved; } D.left -= dt; R.wakeT -= dt; if (R.wakeT <= 0) { R.wakeT = M.wakeEvery; layWake(R, p, Math.atan2(p.y - by, p.x - bx)); } }
     else if (D.still > 0) D.still = Math.max(0, D.still - dt); else D.left -= dt;
