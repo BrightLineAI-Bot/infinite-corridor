@@ -182,7 +182,7 @@ form("rift-wake", ["blade"], W("R", null, "X", "A reliquary, from the seeded poo
 form("fold", ["blade"], W("V", "R5", "D", "Divine Viscera"), "Quick Fold: Rift Step recovers faster.");
 form("anchor", ["blade"], W("c", "Under", "D", "Clear 10 Deep floors"), "Rift Echo: Rift Step leaves a burst where you stood.");
 
-// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (8) and the Arcana passives (3)
+// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (9: Aura Shards, 2026-12-12) and the Arcana passives (3)
 const LT = ["a", "A Transit Lattice pick: Infinite III and one Listener felled", { tier: TRANSIT_LATTICE.openTier, listeners: TRANSIT_LATTICE.openListeners }];
 const field = (id, arch, v1, hint) => add("lattice", `field:${id}`, FIELD_PASSIVES[id]?.name, arch, LT, v1, hint, LATTICE, "Drawn into the Transit Lattice once it opened.", ["field", id]);
 field("sanctum", ["warden"], W("a", "R4", "D", "Free when the Lattice opens"), "Sanctum: inside your own lingering spell, take less and mend.");
@@ -193,6 +193,9 @@ field("drift-field", ["caster"], W("c", "Sky", "D", "Glide 1,000 tiles"), "Drift
 field("tempo", ["blade"], W("b", "Sky", "D", "Climb a Sky Stair at least 50 sections out, wind the metronome on its first island, then clear the Skyland on its beat (moved from an Ember Foundry Pentagon, a theme not in the world)"), "Tempo: every 5th hit on one foe opens a window. Hit it again, now.");
 field("shatterpoint", ["blade", "brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Shatterpoint: break a foe's poise and the next blows land heavier.");
 field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from the Ember Refuge, use Aegis to turn a Gate Revenant's blow, then defeat it"), "Power Aegis: a perfect Aegis parry strikes back.");
+// Aura Shards (Tim, 2026-12-12; lattice-fields.ts AURA_SHARDS): found as Fire Lord and Mage Master are (Exploration: a reliquary's,
+// from the seeded pool, world-routes.ts RELIQUARY.pool, so the Relic Hunter leads to it; Classic: a Lattice pick as the others).
+field("aura-shards", ["caster", "warden", "spellblade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Aura Shards: your auras (Cripple Vortex, Shadow Boxing, Essence Walk, Imbue Weapon) count as lingering spells.");
 // Double Major (Tim, 2026-12-12; lattice-fields.ts DOUBLE_MAJOR): two skills active at once. Found as Mage Master is: a reliquary's,
 // from the seeded pool (world-routes.ts RELIQUARY.pool); Classic: a Lattice pick as the others.
 field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A reliquary, from the seeded pool"), "Double Major: two Aperture skills can be active at once; a third ends the older.");

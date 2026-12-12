@@ -16,9 +16,11 @@
 // SPELLS, the runtime its cast leaves (the same shapes spell-cast.ts and game.ts push: a placed effect, a blast, the Shadow Clone, the
 // Cripple Vortex aura and its pulses, Orbit Volley's orbs, burst and perfect vortex, the brawler windows) and asks the game's own
 // functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
+// Each phase is judged twice: as it is, and with Aura Shards held (lattice-fields.ts AURA_SHARDS: an aura counts as a field and a
+// spell running), so a verdict can say "yes, with Aura Shards" once the player knows of it.
 import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.ts";
 import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.ts";
-import { FIELD, FIELD_PASSIVES, DOUBLE_MAJOR } from "./lattice-fields.ts"; // DOUBLE_MAJOR (2026-12-12): its facts come from its table
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.ts"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
 import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its facts come from its table
 import { MAGE_MASTER, mageBands } from "./mage-master.ts"; // Mage Master (2026-12-12): its facts come from its table
 import { WEAPON_ARTS } from "./weapon-arts.ts"; // Transpose's seal radius (Mage Master's empowered mages)
@@ -26,7 +28,7 @@ import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts";
 import { ORBIT } from "./orbit-volley.ts";
-import { latticePassives } from "./transit-lattice.ts";
+import { latticePassives, TRANSIT_LATTICE } from "./transit-lattice.ts";
 import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.ts";
 import { GLYPHS, CHARGE_GLYPH } from "./glyphs.ts";
 import { QUESTS, QUEST_IDS, farthest, stepPlace } from "./quests.ts";
@@ -153,19 +155,25 @@ function castPhases(id) {
     { what: "a pulse of the aura", state: { crippleVortex: { left: CRIPPLE_VORTEX.duration, radius: CRIPPLE_VORTEX.radius }, effects: [fx({ kind: "cripple-vortex", vortexPulse: true, life: CRIPPLE_VORTEX.trickle.life, radius: CRIPPLE_VORTEX.radius })] } }];
   return [{ what: `the ${S.name} itself, where it lands`, state: { effects: [fx({})] } }];
 }
-function judge(state) {
-  const g = { effects: [], player: { x: 0, y: 0, hp: 1 }, lastUpdateNow: 0, aegisUntil: 0, boxingUntil: 0, orbit: null, shadowClone: null, ...state };
+// Aura Shards held (lattice-fields.ts AURA_SHARDS): the scratch Game's save, a Lattice open (transit-lattice.ts latticeOpen) that holds
+// it, so spell-clone.ts ownAura answers as it would in play. Built once, frozen; it is never the player's save.
+const AURA_KEY = `field:${AURA_SHARDS.id}`;
+const AURA_SAVE = f({ perception: f({ aperture: APERTURE_BANDS[TRANSIT_LATTICE.openTier].threshold }), farArray: f({ listeners: TRANSIT_LATTICE.openListeners }), lattice: f({ passives: f([AURA_KEY]) }) });
+function judge(state, shards = false) {
+  const g = { effects: [], player: { x: 0, y: 0, hp: 1 }, lastUpdateNow: 0, aegisUntil: 0, boxingUntil: 0, orbit: null, shadowClone: null, ...state, save: shards ? AURA_SAVE : null };
   g.ownSpellFx = (lingering = false) => ownSpellFx(g, lingering); g.shadowCloneActive = (now) => shadowCloneActive(g, now);
   return { field: inOwnField(g), running: spellRunning(g, 0) };
 }
 let PRESENCE = null;
-// { [spellId]: { name, lifetime, field (some phase is a lingering field), running (some phase counts as a spell running), phases } }
+// { [spellId]: { name, lifetime, field (some phase is a lingering field), running (some phase counts as a spell running), phases,
+//   aura (an Aura Shards aura), fieldWithAuraShards, runningWithAuraShards (the same, judged with Aura Shards held) } }
 export function spellPresence() {
   if (PRESENCE) return PRESENCE;
   const out = {};
   for (const id of Object.keys(SPELLS)) {
-    const phases = castPhases(id).map((p) => f({ what: p.what, ...judge(p.state) }));
-    out[id] = f({ id, name: SPELLS[id].name, lifetime: SPELLS[id].lifetime, field: phases.some((p) => p.field), running: phases.some((p) => p.running), phases: f(phases) });
+    const phases = castPhases(id).map((p) => { const w = judge(p.state, true); return f({ what: p.what, ...judge(p.state), fieldWithAuraShards: w.field, runningWithAuraShards: w.running }); });
+    out[id] = f({ id, name: SPELLS[id].name, lifetime: SPELLS[id].lifetime, field: phases.some((p) => p.field), running: phases.some((p) => p.running), phases: f(phases),
+      aura: Object.hasOwn(AURA_SHARDS.auras, id), fieldWithAuraShards: phases.some((p) => p.fieldWithAuraShards), runningWithAuraShards: phases.some((p) => p.runningWithAuraShards) });
   }
   return (PRESENCE = f(out));
 }
@@ -175,16 +183,56 @@ export const PASSIVE_NEEDS = f({
   sanctum: "field", wellspring: "field", "drift-field": "field", "charged-air": "running", spellblade: "running",
 });
 const NEED_TEXT = f({ field: "you standing inside one of your own lingering spell fields", running: "one of your spells running (in play)" });
+// Aura Shards: the passives an aura satisfies with it held. Drift Field drags placed fields (game.ts reads ownSpellFx(true), not
+// inOwnField): an aura already goes with her, so it gains nothing there.
+const AURA_SKIPS = f(["drift-field"]);
+const auraCounts = (P, key) => !AURA_SKIPS.includes(key) && !!P[`${PASSIVE_NEEDS[key]}WithAuraShards`];
+// Whether the player has Aura Shards in view (the compendium shows it: owned or open), and whether it is held now. Never a spoiler:
+// a fact or verdict names Aura Shards only when it is known.
+const auraKnown = (save) => !!save && KNOWN.has(progressionState(save, ROW_BY_ID[AURA_KEY]));
+const auraHeld = (save) => latticePassives(save).includes(AURA_KEY);
+const AURA_MAKES = f({ field: "one of your own lingering spells, centred on you (you are always inside it)", running: "a spell running while it lasts" });
 // What Wellspring Ground speeds (game.ts, the Wellspring Ground tick): every spell and Aperture skill cooldown, the weapon's and
 // the tool's readiness and the Corridor Golem's.
 const SPEEDS = f({ wellspring: "your spells' and Aperture skills' recovery, your weapon's and tool's readiness, and the Corridor Golem's" });
-function fieldFacts(key) {
+function fieldFacts(key, save = null) {
   const P = FIELD_PASSIVES[key], need = PASSIVE_NEEDS[key]; if (!P) return null;
   if (!need) return { needs: "nothing in play: it works in every fight" };
   const pres = Object.values(spellPresence()), yes = pres.filter((s) => s[need]).map((s) => s.name), no = pres.filter((s) => !s[need]).map((s) => s.name);
   const partial = pres.filter((s) => s[need] && s.phases.some((p) => !p[need])).map((s) => `${s.name}: only ${s.phases.filter((p) => p[need]).map((p) => p.what).join(", ")}`);
   return { needs: NEED_TEXT[need], ...(need === "field" ? { minLifetimeSeconds: FIELD.minLife } : {}), spellsThatCount: yes, spellsThatDoNot: no, ...(partial.length ? { onlyPartly: partial } : {}),
-    ...(P.rate ? { rate: `${Math.round(P.rate * 100)}% faster`, speeds: SPEEDS[key] || "" } : {}) };
+    ...(P.rate ? { rate: `${Math.round(P.rate * 100)}% faster`, speeds: SPEEDS[key] || "" } : {}),
+    ...(auraKnown(save) ? { withAuraShards: AURA_SKIPS.includes(key) ? `nothing more: ${P.name} drags placed fields, and an aura already goes with you` : { alsoCount: pres.filter((s) => !s[need] && auraCounts(s, key)).map((s) => s.name), held: auraHeld(save) } } : {}) };
+}
+// Aura Shards (lattice-fields.ts AURA_SHARDS): what counts as an aura and what it changes, from its table and the presence table.
+export function auraShardsFacts() {
+  const pres = spellPresence(), name = (id) => SPELLS[id]?.name || id;
+  return {
+    needs: "nothing in play itself: it changes what counts as one of your lingering spells and as a spell running",
+    auras: Object.entries(AURA_SHARDS.auras).map(([id, A]) => ({ name: name(id), why: A.why, fieldRadiusTiles: A.radius })),
+    notAuras: Object.entries(AURA_SHARDS.notAuras).map(([id, why]) => `${name(id)}: ${why}`),
+    asField: `while it lasts, each aura is one of your own lingering spells centred on you, so you always stand inside it: ${Object.keys(PASSIVE_NEEDS).filter((k) => PASSIVE_NEEDS[k] === "field" && !AURA_SKIPS.includes(k)).map((k) => FIELD_PASSIVES[k].name).join(" and ")} work with it`,
+    asSpellRunning: `while it lasts, each aura counts as a spell running: ${Object.keys(PASSIVE_NEEDS).filter((k) => PASSIVE_NEEDS[k] === "running").map((k) => FIELD_PASSIVES[k].name).join(" and ")} work with it`,
+    driftField: "unchanged: it drags placed fields, and an aura already goes with you",
+    pulses: "no passive adds pulses or Echoes to lingering spells, so there is nothing more to pass on; Cripple Vortex's pulses already take the Echo glyphs in its own sockets",
+    spellsThatGainAField: Object.values(pres).filter((s) => !s.field && s.fieldWithAuraShards).map((s) => s.name),
+    spellsThatGainSpellRunning: Object.values(pres).filter((s) => !s.running && s.runningWithAuraShards).map((s) => s.name),
+  };
+}
+function auraShardsPair(other, save) {
+  const [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");
+  if (ok === "spell") {
+    const P = spellPresence()[ak], S = other.name; if (!P) return null;
+    if (P.aura) return { verdict: "yes", text: `Yes: ${S} is an aura (${AURA_SHARDS.auras[ak].why}); with Aura Shards held it counts as ${AURA_MAKES.field} and as ${AURA_MAKES.running}.${auraHeld(save) ? " You hold Aura Shards now." : ""}` };
+    const why = AURA_SHARDS.notAuras[ak];
+    return { verdict: "no", text: `No: ${S} is not an aura${why ? ` (${why})` : P.field ? ": it is placed where it lands, and already a lingering field on its own" : ": it is placed where it lands, and too quick to linger"}; Aura Shards leaves it as it is.` };
+  }
+  if (ok === "field" && PASSIVE_NEEDS[key]) {
+    const name = FIELD_PASSIVES[key].name;
+    if (AURA_SKIPS.includes(key)) return { verdict: "no", text: `No: ${name} drags your nearest placed lingering spell; an aura already goes with you, so Aura Shards gives it nothing to drag.` };
+    return { verdict: "yes", text: `Yes: ${name} needs ${NEED_TEXT[PASSIVE_NEEDS[key]]}; with Aura Shards held, your auras (${auraNames()}) count as ${AURA_MAKES[PASSIVE_NEEDS[key]]}.` };
+  }
+  return null;
 }
 const branchOfNode = (id) => Object.entries(BRANCHES).find(([, b]) => [b.mod, ...b.caps, ...(b.extras || [])].some((n) => n.id === id))?.[1] || null;
 function nodeFacts(row) {
@@ -199,12 +247,14 @@ function nodeFacts(row) {
   else out.readsSpells = !!(eff.spells || NODE_EFFECTS[id]?.spells);
   return out;
 }
-function spellFacts(id) {
+function spellFacts(id, save = null) {
   const P = spellPresence()[id]; if (!P) return null;
   const out = { leavesLingeringField: P.field, countsAsSpellRunning: P.running, inPlay: P.phases.map((p) => `${p.what}: ${p.field ? "a lingering field" : "not a lingering field"}, ${p.running ? "counts as a spell running" : "does not count as a spell running"}`) };
   out.withFieldPassives = Object.keys(PASSIVE_NEEDS).filter((k) => FIELD_PASSIVES[k]).map((k) => `${FIELD_PASSIVES[k].name}: ${P[PASSIVE_NEEDS[k]] ? "yes" : "no"}`);
   if (id === "cripple-vortex") out.why = "The aura is not an effect in play: it moves with you (game.crippleVortex), and its pulses are flagged vortexPulse, which the field and spell-running checks leave out (spell-clone.ts ownSpellFx).";
   if (id === "orbit-volley") out.why = "Only the vortex a perfect launch leaves is a lingering field (an effect ending in -vortex); the gathering orbs and the burst count as a spell running only.";
+  if (P.aura && auraKnown(save)) out.withAuraShards = { held: auraHeld(save), aura: AURA_SHARDS.auras[id].why, leavesLingeringField: P.fieldWithAuraShards, countsAsSpellRunning: P.runningWithAuraShards,
+    withFieldPassives: Object.keys(PASSIVE_NEEDS).filter((k) => FIELD_PASSIVES[k]).map((k) => `${FIELD_PASSIVES[k].name}: ${P[PASSIVE_NEEDS[k]] || auraCounts(P, k) ? "yes" : "no"}`) };
   return out;
 }
 // Pyromancer (pyromancer.ts PYROMANCER): what it needs and its numbers, straight from the table.
@@ -281,18 +331,21 @@ function doubleMajorPair(other) {
   if (other.own[0] === "skill" && APERTURE_SKILLS[other.own[1]]?.duration > 0) return { verdict: "yes", text: `Yes: with Double Major ${other.name} can hold beside one other skill (${DOUBLE_MAJOR.maxActive} at once).` };
   return null;
 }
-export function rowFacts(row) {
+export function rowFacts(row, save = null) { // save: what the player has in view (Aura Shards is named only once known)
   if (row.id === DOUBLE_MAJOR.field) return doubleMajorFacts();
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
   if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (row.id === MAGE_MASTER.field) return mageMasterFacts();
-  if (kind === "spell") return spellFacts(a);
-  if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key);
+  if (row.id === AURA_KEY) return auraShardsFacts();
+  if (kind === "spell") return spellFacts(a, save);
+  if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key, save);
   if (kind === "node" || kind === "alt") return nodeFacts(row);
   return null;
 }
 // The verdict for a pair, from the structured facts: { verdict: "yes" | "no" | "unrelated" | "unknown", text }.
-export function pairVerdict(a, b) {
+// `save` (optional): with Aura Shards known, a spell that counts only with it gets "yes, with Aura Shards" (or "yes" while held).
+export function pairVerdict(a, b, save = null) {
+  { const sh = [a, b].find((r) => r.id === AURA_KEY), other = sh === a ? b : a; if (sh && other !== sh) { const v = auraShardsPair(other, save); if (v) return v; } }
   { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   { const mm = [a, b].find((r) => r.id === MAGE_MASTER.field), other = mm === a ? b : a; if (mm && other !== mm) { const v = mageMasterPair(other); if (v) return v; } }
   { const dm = [a, b].find((r) => r.id === DOUBLE_MAJOR.field), other = dm === a ? b : a; if (dm && other !== dm) { const v = doubleMajorPair(other); if (v) return v; } }
@@ -302,6 +355,11 @@ export function pairVerdict(a, b) {
   if (!P) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
   if (ok === "field" && PASSIVE_NEEDS[key]) {
     const need = PASSIVE_NEEDS[key], yes = P[need], name = FIELD_PASSIVES[key].name;
+    if (!yes && auraCounts(P, key) && auraKnown(save)) { // Aura Shards (lattice-fields.ts AURA_SHARDS): the aura counts with it held
+      const how = `${S} is an aura, and Aura Shards makes it count as ${AURA_MAKES[need]}`;
+      if (auraHeld(save)) return { verdict: "yes", text: `Yes: ${name} needs ${NEED_TEXT[need]}; ${how}, and you hold Aura Shards.` };
+      return { verdict: "yes, with Aura Shards", text: `Yes, with Aura Shards: ${name} needs ${NEED_TEXT[need]}; ${how}. Without it, no: ${id === "cripple-vortex" ? (need === "field" ? `${S} is an aura that moves with you, not a field, and its pulses do not count.` : `${S}'s aura moves with you and is not counted as a spell in play, nor are its pulses.`) : need === "field" ? `${S} leaves no field.` : `${S} does not count as a spell in play.`}` };
+    }
     const why = need === "field"
       ? yes ? `${S} leaves a lingering field (${P.phases.filter((p) => p.field).map((p) => p.what).join("; ")}); stand inside it.` : id === "cripple-vortex" ? `${S} is an aura that moves with you, not a field, and its pulses do not count.` : `${S} is too quick to leave a field (it must hold at least ${FIELD.minLife} s).`
       : yes ? `${S} counts as a spell running (${P.phases.filter((p) => p.running).map((p) => p.what).join("; ")}).` : id === "cripple-vortex" ? `${S}'s aura moves with you and is not counted as a spell in play, nor are its pulses.` : `${S} does not count as a spell in play.`;
@@ -326,7 +384,7 @@ function entryOf(save, row) {
   if (!KNOWN.has(state)) return { name: row.name, known: false, note: "Not found yet: Tim has not come across it. Answer only: My vision is occluded. Never say what it does." };
   const page = howToPage(save, row.id), out = { name: row.name, kind: page?.group || row.group, known: true, yours: state === "owned" };
   for (const [title, text] of page?.sections || []) out[title === "What it does" ? "text" : title === "Controls" ? "controls" : "obtained"] = text;
-  const facts = rowFacts(row); if (facts) out.facts = facts;
+  const facts = rowFacts(row, save); if (facts) out.facts = facts;
   return out;
 }
 export function lookupRules(save, input = {}) {
@@ -338,7 +396,7 @@ export function lookupRules(save, input = {}) {
     if (!other.length) out.pair = { note: `Nothing in the game's tables is called "${clip(input.against, 60)}".` };
     else out.pair = other.map((o) => found.slice(0, 2).map((m) => {
       const known = KNOWN.has(progressionState(save, m.row)) && KNOWN.has(progressionState(save, o.row));
-      return known ? { a: m.row.name, b: o.row.name, ...pairVerdict(m.row, o.row) } : { a: m.row.name, b: o.row.name, verdict: "unknown", text: "One of these is not found yet." };
+      return known ? { a: m.row.name, b: o.row.name, ...pairVerdict(m.row, o.row, save) } : { a: m.row.name, b: o.row.name, verdict: "unknown", text: "One of these is not found yet." };
     })).flat();
   }
   return out;
@@ -483,7 +541,7 @@ function answerPair(save, a, b) {
   const ys = strong(B).map((m) => m.row), known = ys.filter((y) => KNOWN.has(progressionState(save, y)));
   if (!known.length) return VOICE.unknown(ys[0].name); // only readings of the name Tim has found are spoken of
   const lines = [];
-  for (const y of known) { const v = pairVerdict(x, y); if (v.verdict === "unknown") return null; lines.push(v.text); }
+  for (const y of known) { const v = pairVerdict(x, y, save); if (v.verdict === "unknown") return null; lines.push(v.text); }
   return lines.join(" ");
 }
 function answerWhat(save, name) {

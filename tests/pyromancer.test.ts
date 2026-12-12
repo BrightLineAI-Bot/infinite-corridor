@@ -62,7 +62,7 @@ test('the table: one data table, Tim\'s numbers, the Lattice text, the build lis
 test('obtained: a reliquary\'s, from the seeded pool (the spider senses reliquaries); the other eight keep their order for every seed', () => {
   assert.ok(RELIQUARY.pool.includes('field:pyromancer')); assert.ok(WORLD_WITHHELD.includes('field:pyromancer'));
   const row = ROW_BY_ID['field:pyromancer']; assert.equal(row.v1.route, 'R'); assert.equal(row.group, 'arts'); assert.equal(row.name, 'Fire Lord');
-  for (const seed of ['A', 'B', 'POOL-A', 'SEED-7', 'x1']) { const order = reliquaryOrder(seed).filter((id) => id !== 'field:pyromancer' && id !== 'field:mage-master' && id !== 'field:double-major' /* 2026-12-12: Double Major joins too */), was = [...order].sort((a, b) => order.indexOf(a) - order.indexOf(b)); assert.equal(order.length, 8); /* 2026-12-12: Mage Master joined after (filtered too) */ assert.deepEqual(order, was); }
+  for (const seed of ['A', 'B', 'POOL-A', 'SEED-7', 'x1']) { const order = reliquaryOrder(seed).filter((id) => id !== 'field:pyromancer' && id !== 'field:mage-master' && id !== 'field:aura-shards' && id !== 'field:double-major'), was = [...order].sort((a, b) => order.indexOf(a) - order.indexOf(b)); assert.equal(order.length, 8); /* 2026-12-12: Mage Master, then Aura Shards, joined after (filtered too) */ assert.deepEqual(order, was); }
 });
 
 test('swathes: each Verge Cleaver swing lays one along its arc, for 2.5 s; the pool holds at most 12', () => {
