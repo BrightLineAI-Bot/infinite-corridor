@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1280 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1280 (this merge, #955); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1280 | Claude | claude/double-major / #PRNUM | Double Major: two skills active at once | Merged (#PRNUM); preview follows. |
+| 1280 | Claude | claude/double-major / #955 | Double Major: two skills active at once | Merged (#955); preview follows. |
 | 1279 | Claude | claude/aura-shards / #954 | Aura Shards: auras count as lingering spells | Merged (#954); preview follows. |
 | 1278 | Claude | claude/transpose-look / #953 | Transpose burns foes inside; the cosmic sigil; Fire Lord and its flame clones | Merged (#953); preview follows. |
 | 1277 | Claude | claude/mage-tune / #952 | Mage Master tuning: faster mages, stacking pylons, her own great orb, Echo copies, two charges from empty | Merged (#952); preview follows. |
