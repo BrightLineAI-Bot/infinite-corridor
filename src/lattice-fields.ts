@@ -8,6 +8,8 @@
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
 import { latticePassives } from "./transit-lattice.ts";
+import { SPELLS } from "./items.ts"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.ts"; // the Cripple Vortex aura's radius (Aura Shards)
 import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.ts";
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
@@ -23,9 +25,42 @@ import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) 
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
+// Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
+// lingering spells. With Aura Shards held, they count as lingering spells / spell fields"). An aura is a spell that lives on or
+// round the Wayfarer for a time and goes where she goes, never placed on the ground. With `field:aura-shards` held, each aura
+// while it lasts is one of her own lingering spell fields, centred on her (she is always inside it: Sanctum, Wellspring Ground),
+// and a spell running (Charged Air, Spellblade). Drift Field drags placed fields only: an aura already moves with her.
+// Without the passive nothing changes (spell-clone.ts ownAura answers null). spell-clone.ts reads this table; hunter-rules.ts
+// computes its verdicts from it through the same functions.
+//   auras: spell id -> where the Game keeps it: `clock` the Game field; `record` true for an object with `left` seconds
+//          (Cripple Vortex: game.crippleVortex), else a timestamp in ms it lasts until; `radius` tiles round her centre
+//          (`record`: the live record's own radius, Pierce included, else this), `why` the reason it counts (said to the
+//          player: the Relic Hunter's lookup_rules reads it; no numbers, which live in the spells' own tables).
+//   notAuras: the spells that live on or near her and do not count, with the reason (none of them is changed by the passive).
+const AURA_BODY = 1; // tiles: the field an aura with no area of its own (a buff worn on her) gives, round her centre
+export const AURA_SHARDS = Object.freeze({
+  id: "aura-shards", name: "Aura Shards",
+  auras: Object.freeze({
+    "cripple-vortex": Object.freeze({ clock: "crippleVortex", record: true, radius: CRIPPLE_VORTEX.radius, why: "an aura of rot round you that goes where you go and pulses as it turns" }),
+    "shadow-boxing": Object.freeze({ clock: "boxingUntil", record: false, radius: AURA_BODY, why: "worn on you: your blows follow your foe and heal you, and you take less" }),
+    "essence-walk": Object.freeze({ clock: "essenceUntil", record: false, radius: AURA_BODY, why: "worn on you: your recovering spells cast for stamina" }),
+    "imbue-weapon": Object.freeze({ clock: "imbueUntil", record: false, radius: AURA_BODY, why: "magic held in the weapon in your hand: every melee hit carries it" }),
+  }),
+  notAuras: Object.freeze({
+    aegis: "a parry ward for a moment: it turns blows aside, it does not work over time (it already counts as a spell running)",
+    "shadow-clone": "a body standing apart from you (sent up to 5 tiles off, stepped into): not on you (it already counts as a spell running)",
+    "orbit-volley": "the orbs gather round you only until launched; the burst and the perfect vortex are placed where the ball lands",
+  }),
+});
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
 // so"): a field passive asks for one to stand in, and a quick spell leaves none. Named in the texts below.
 export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint, or the vortex a perfect Orbit Volley leaves; quick spells such as Cinder Dart, Fire Burst, Kneecapper and Orbit Volley's burst leave none)";
+// Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
+// general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
+// it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
+// most it supports). The rules are constellation.ts's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
+  text: "Two skills can be active at once. Using a third ends the older of the two; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
   sanctum: { name: "Sanctum", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, you take 20% less damage and mend 2% of your health each second.`, guard: .2, mend: .02 },
   wellspring: { name: "Wellspring Ground", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, your spells, Aperture skills and tools recover 30% faster.`, rate: .3 },
@@ -37,7 +72,12 @@ export const FIELD_PASSIVES = {
   shatterpoint: { name: "Shatterpoint", text: PASSIVE_TEXT.shatterpoint, rules: SHATTERPOINT },
   // The Aegis's perfect parry (Tim, 2026-11-19; hit-cast-passives.ts POWER_AEGIS, game.ts perfectParry): a spell's passive.
   "power-aegis": { name: "Power Aegis", text: PASSIVE_TEXT["power-aegis"], rules: POWER_AEGIS },
+  // Aura Shards (Tim, 2026-12-12; AURA_SHARDS above). A getter: the spell names are read from items.ts SPELLS when the text is.
+  "aura-shards": { name: AURA_SHARDS.name, rules: AURA_SHARDS, get text() { return `Your auras (${auraNames()}) count as lingering spells while they last: centred on you, so you always stand inside them, and each counts as a spell running. Every passive that works inside or with your lingering spells works with them (Sanctum, Wellspring Ground, Charged Air, Spellblade); Drift Field has nothing to drag, as an aura already goes where you go.`; } },
+  "double-major": { name: DOUBLE_MAJOR.name, text: DOUBLE_MAJOR.text, rules: DOUBLE_MAJOR }, // Double Major (2026-12-12): two skills at once
 };
+// The auras' names, in AURA_SHARDS order ("A, B, C and D").
+export function auraNames() { const n = Object.keys(AURA_SHARDS.auras).map((id) => SPELLS[id]?.name || id); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join(""); }
 // Release 533 (tool-forms.ts): tool forms, Lattice-only passives that change how a tool works. Held like the field passives
 // (keys `field:<id>`), listed apart from them.
 export const TOOL_FORMS = {

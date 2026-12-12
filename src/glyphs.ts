@@ -160,7 +160,10 @@ export function skillGlyphMods(save, id) {
 export function skillInfusion(save) {
   const ms = save?.magicSkills; if (!ms) return [];
   const id = ms.active?.remaining > 0 ? ms.active.id : (ms.riftInfuse > 0 ? "rift-step" : null);
-  return id ? skillGlyphs(save, id).filter((g) => SKILL_GLYPHS[g]?.infuse) : [];
+  const out = id ? skillGlyphs(save, id).filter((g) => SKILL_GLYPHS[g]?.infuse) : [];
+  // Double Major (2026-12-12): the older of two active skills infuses too (a glyph socketed in both rides once).
+  if (id && ms.active?.remaining > 0 && ms.active2?.remaining > 0) for (const g of skillGlyphs(save, ms.active2.id)) if (SKILL_GLYPHS[g]?.infuse && !out.includes(g)) out.push(g);
+  return out;
 }
 export const ARMOR_GLYPH_CAP = { move: .24, defense: .15, hp: .3, spellDuration: .6, spellCooldown: .36, attackSpeed: .36, staminaRegen: .75, dodgeCost: .6, spellDamage: .36, attackDamage: .3, burstRadius: .6, burstChain: .6 }; // release 481: dodge-burst radius and chain (Tim: "increase the radius... if it hits one enemy... a burst explodes around... that enemy")
 for (const [id, a] of Object.entries(ARMOR_GLYPHS)) GLYPHS[id].text.armor = a.text; // Gathered Breath keeps its own (no armor stat: it works on charges)

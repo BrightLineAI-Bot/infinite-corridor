@@ -18,6 +18,7 @@ import { queenEtchScale } from "./machine-queen.ts"; // the Machine Queen's Echo
 import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.ts"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
+import { liveSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { ARCANA_PASSIVES, arcanaHas } from "./lore.ts"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
 import { CRIPPLE, crippleStacks } from "./cripple.ts"; // the overhead marks (FOE_MARKS): Cripple's stack pip
 import { freezeRow } from "./great-sweep.ts"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
@@ -282,8 +283,8 @@ function tempoCount(e, now) {
 const POCKET_SPELLS = Object.entries(POCKET_TIME.spells);
 function pocket(game, S, now) {
   const P = POCKET_TIME; if (now - S.pocketAt < P.gapMs) return; S.pocketAt = now;
-  const a = game.save.magicSkills?.active;
-  if (a && a.remaining > 0) { const had = Number(a.pocket) || 0, add = Math.min(P.step, Math.max(0, P.cap - had)); if (add > 0) { a.remaining += add; a.pocket = had + add; } }
+  for (let i = 0; i < 2; i++) { const a = liveSkill(game.save, i); // each running skill, either slot (Double Major), on its own cap
+    if (a) { const had = Number(a.pocket) || 0, add = Math.min(P.step, Math.max(0, P.cap - had)); if (add > 0) { a.remaining += add; a.pocket = had + add; } } }
   for (let i = 0; i < POCKET_SPELLS.length; i++) {
     const field = POCKET_SPELLS[i][1], until = Number(game[field]) || 0; if (!(until > now)) continue;
     const q = S.pocketSpells[field] ||= { until: -1, added: 0 };
