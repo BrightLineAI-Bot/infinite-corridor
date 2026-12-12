@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Lava crack at 4 s
+## Release 1271 — Lava crack at 4 s
 
 **CODE:** `src/weapon-arts.ts` `AWAKENED_ARTS.moves.fissure.up.life` 6 → 4 (Tim, 2026-12-12: "six seconds is too much"); `pools.fissures` stays 4 and the share per tick (.04) is unchanged. `tests/awakened-arts.test.ts`: the small-bonus cap returns to .4 (a crack is .32 of a hit in all) and the test title names 4 s.
 
