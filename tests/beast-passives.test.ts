@@ -199,3 +199,15 @@ test('stress: every passive held and pressed every frame for 60 s: bounded pools
   }
   assert.ok((g.glyphVisuals || []).length < 400, `${(g.glyphVisuals || []).length}`);
 });
+
+test('Mire Walk: moving north toward a canyon, river or lava edge never drops her into it; nothing is reached from below (release review, 2026-12-12)', () => {
+  for (const kind of ['canyon', 'river', 'lava']) {
+    const { g, c } = dive([8, 12], (gg) => { for (const t of gg.map.tiles) if (t.y === 10 && t.x >= 2 && t.x <= 18 && t.x !== 10) Object.assign(t, { kind, blocked: false }); });
+    assert.ok(mireUnder(g), kind);
+    // the band where her own tile row (.75) is still floor but the walk's hazard row (.72) is the edge: never a death while under
+    g.player.y = 10.26; for (let i = 0; i < 30 && mireUnder(g); i++) { run(g, c, DT, 0, -1); assert.ok(!/Lost|Felled/.test(g.message || ''), `${kind}: ${g.message}`); }
+    const { g: g2, c: c2 } = dive([8, 12], (gg) => { for (const t of gg.map.tiles) if (t.y === 10 && t.x >= 2 && t.x <= 18 && t.x !== 10) Object.assign(t, { kind, blocked: false }); });
+    for (let i = 0; i < 400 && mireUnder(g2); i++) { run(g2, c2, DT, 0, -1); assert.ok(!/Lost|Felled/.test(g2.message || ''), `${kind}: ${g2.message}`); assert.ok(Math.floor(g2.player.y + .72) !== 10, `${kind}: off the edge row (${g2.player.y})`); }
+  }
+  const { g } = dive([8, 12]); assert.ok(mireUnder(g)); const r = g.interact(); assert.equal(r?.ok, false, 'no interact from under the ground');
+});

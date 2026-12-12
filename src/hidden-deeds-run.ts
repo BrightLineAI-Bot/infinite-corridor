@@ -9,17 +9,17 @@
 // glint, its eye turned toward the first step's place; Reduced Motion: the glint only, relic-hunter-render.ts), the deed named
 // under the Journal's "Deeds", the quest's own Journal line, and the compass offered on the spider's card ("Follow it").
 import { APERTURE_BANDS, apertureBand } from "./items.ts";
-import { QUESTS, questState, questFollowId, stepPlace, storyWithheld } from "./quests.ts";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questFollowId, stepPlace, storyWithheld } from "./quests.ts";
 import { exploring, progressionKept } from "./journey-start.ts";
 import { ROW_BY_ID, stateV0 } from "./progression.ts";
-import { openQuest } from "./quest-places.ts";
+import { openQuest, questCarry, stepText } from "./quest-places.ts";
 import { journalOnce } from "./interactions.ts";
 import { compassChoiceIs } from "./types.ts";
 import { familyAt, notableFoe } from "./region-leads.ts";
 import { aboard, sailable } from "./boats.ts";
 import { mapWidth } from "./tool-kit.ts";
 import { relicRuntime } from "./relic-hunter-run.ts";
-import { HIDDEN_DEEDS, DEED_IDS, DEED_WORDS, deedRecord, deedPicks, deedTally, deedFeel, deedDue, deedDone, deedOpened, deedMarkOpened, deedWords, deedVoice } from "./hidden-deeds.ts";
+import { HIDDEN_DEEDS, DEED_IDS, DEED_WORDS, deedRecord, deedPicks, deedTally, deedFeel, deedDue, deedDone, deedOpened, deedMarkOpened, deedWords, deedVoice, deedCarryWords } from "./hidden-deeds.ts";
 
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const spiderOwned = (game) => !!game.save?.relicHunt?.spider?.owned;
@@ -38,11 +38,12 @@ function waits(save, on) {
   for (const id of DEED_IDS) if (picks[id]?.on === on && !has(D.done, id)) return true;
   return false;
 }
-// The section a deed counts for: in a crossing, the one its door opens from (quest-run.ts questSection, without the object).
-function familyHere(game) {
+// The section a deed counts for: in a crossing, the one its door opens from (quest-run.ts questSection).
+function hereOf(game) {
   const r = game.area === "dungeon" ? game.save.session?.dungeonReturn : null;
-  return familyAt(game.save, Number.isInteger(r?.rx) ? r.rx : game.rx, Number.isInteger(r?.ry) ? r.ry : game.ry);
+  return { rx: Number.isInteger(r?.rx) ? r.rx : game.rx, ry: Number.isInteger(r?.ry) ? r.ry : game.ry };
 }
+function familyHere(game) { const h = hereOf(game); return familyAt(game.save, h.rx, h.ry); }
 
 // ---------------------------------------------------------------- the events
 // One event `on` (hidden-deeds.ts DEED_ONS) where the Wayfarer is (or in `family`). Returns what moved.
@@ -101,18 +102,39 @@ function feltNotice(game, id) {
   journalOnce(game.save, `deed:${id}`, `${w.name}. ${w.text}`, DEED_WORDS.journal);
   announce(game, id, DEED_WORDS.stirs, spiderOwned(game) ? `the Relic Hunter feels it in ${w.land} · not yet` : `${w.land} · not yet`, V.felt, false);
 }
-// Opens quest `id` by its deed: the quest's record (quest-places.ts openQuest, its places resolved as for a giver's), `by: "deed"`
-// (the giver's later words know it), the banner, the spider, the Journal and the compass offered.
+// Opens quest `id` by its deed: the quest's record (quest-places.ts openQuest), `by: "deed"` (the giver's later words know it) and
+// `from` the section the Wayfarer stands in now (deed leads: its places are found near here, by the same finders and rules as a
+// giver's; a far step keeps its far centre), the banner, the spider, the Journal and the compass offered; then a step at the giver
+// with nothing before it (the meal) is carried at once (deedCarry).
 export function openByDeed(game, id, ready = false) {
   const save = game.save, Q = QUESTS[id], w = deedWords(save, id); if (!Q || !w) return null;
-  const q = openQuest(save, id, { giverAt: game.questGiverAt?.(Q) || null }); if (!q) return null;
+  const q = openQuest(save, id, { giverAt: game.questGiverAt?.(Q) || null, from: hereOf(game), by: "deed" }); if (!q) return null;
   q.by = "deed"; deedMarkOpened(save, id);
   journalOnce(save, `deed:${id}`, `${w.name}. ${w.text}`, DEED_WORDS.journal);
-  journalOnce(save, `quest:${id}:open`, `${Q.title}. Uncovered by a deed in ${w.land}, not by any errand${Q.giver ? `; ${Q.giverName} will hear of it` : ""}. ${Q.steps.map((s) => s.text).join(" ")}`, "Quests"); // the giver's own opening line shares this key: never written twice
+  journalOnce(save, `quest:${id}:open`, `${Q.title}. Uncovered by a deed in ${w.land}, not by any errand${Q.giver ? `; ${Q.giverName} will hear of it` : ""}. ${Q.steps.map((s) => stepText(save, id, s)).join(" ")}`, "Quests"); // the giver's own opening line shares this key: never written twice
   const V = deedVoice(w.family); announce(game, id, DEED_WORDS.banner, `${w.name} · ${Q.title} · Journal → Leads`, ready ? V.ready : V.found);
   const follow = { kind: "quest", id: questFollowId(id) };
   if (!compassChoiceIs(save.guidance, { follow })) game.relicOffer = { follow, title: DEED_WORDS.banner, detail: Q.title, text: `${Q.title}: the first step waits. Point the compass at it?`, button: DEED_WORDS.follow, at: null };
+  carryOne(game, id);
   return q;
+}
+// Deed leads: the giver's steps of deed-opened quests done in the field (quest-places.ts questCarry), each told with a banner and
+// the spider's line (the land's own before it wakes). Runs on quest events only (quest-run.ts questDone, settleQuests), never per
+// frame. Returns the quests it completed (quest-run.ts questDone grants them).
+export function deedCarry(game) {
+  const save = game?.save, open = save?.quests?.open; if (!open) return [];
+  let out = null;
+  for (const id of QUEST_RUN_IDS) if (open[id]?.by === "deed" && open[id].state === "open" && carryOne(game, id) && !questOpen(save, id)) (out ||= []).push(id);
+  return out || [];
+}
+function carryOne(game, id) {
+  const keys = questCarry(game.save, id); if (!keys.length) return false;
+  const C = deedCarryWords(id), owned = spiderOwned(game), line = owned ? C.spider : C.alone;
+  (game.questNotices ||= []).push({ title: DEED_WORDS.carried, detail: `${QUESTS[id].title} · ${owned ? "the Relic Hunter" : "the land"} takes it to ${QUESTS[id].giverName}`, kind: "deed", ...(owned ? { say: line } : {}) });
+  game.message = owned ? DEED_WORDS.says(line) : line;
+  if (owned) { const S = relicRuntime(game); S.glow = 1; }
+  journalOnce(game.save, `quest:${id}:carried`, line, "Quests");
+  return true;
 }
 // The banner, the spider's line (spoken when its voice is on), and its beat. Before the spider wakes, the land speaks for itself.
 function announce(game, id, title, detail, line, beat = true) {
