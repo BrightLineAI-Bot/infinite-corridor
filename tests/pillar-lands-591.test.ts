@@ -14,7 +14,7 @@ const make = (x, y, version = 8) => { const m = generateRegion(SEED, x, y); appl
 const at = (m, x, y) => m.tiles[y * 32 + x];
 
 test('version 8 turns some still-wild regions into pillar lands; every other region keeps its version 7 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 36); const types = new Set();
+  assert.equal(LANDSCAPE_VERSION, 37); const types = new Set();
   for (let x = 14; x < 120; x += 2) for (let y = 14; y < 120; y += 2) {
     const a = sectionRegion(SEED, x, y, 7), b = sectionRegion(SEED, x, y, 8); types.add(b.type);
     assert.equal(a.id, b.id); if (a.type !== 'wild') assert.equal(b.type, a.type); else assert.ok(['wild', 'pillars'].includes(b.type));
@@ -41,7 +41,7 @@ test('a mesa stands on stone, with a stair of pillars each one level lower and a
 });
 
 test('every step of the stair is one jump up; creatures cannot climb; the drop from the top is not fatal', () => {
-  const [x, y] = sections(20).find(([a, b]) => make(a, b).mesas), m = make(x, y), raised = m.tiles.filter((t) => t.mesa);
+  const [x, y] = sections(20).find(([a, b]) => make(a, b).mesas && sectionRegion(SEED, a, b, LANDSCAPE_VERSION).type === 'pillars'), m = make(x, y) /* landscape 37: some far pillar lands are Painted Hills on new ground */, raised = m.tiles.filter((t) => t.mesa);
   for (const t of raised) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
     const n = at(m, t.x + dx, t.y + dy); if (!n || n.mesa) continue;
     assert.equal(canStep({ isPlayer: false }, m, 32, n.x, n.y, t.x, t.y), (n.elev || 0) >= t.elev, 'a creature cannot climb on');

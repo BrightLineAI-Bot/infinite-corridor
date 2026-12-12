@@ -130,6 +130,11 @@ export const OUTDOOR = f({
     porcelain: f({ zenith: [176, 188, 206], horizon: [246, 238, 234], haze: [238, 222, 222], ridge: [214, 204, 204], ridgeH: .11, rough: .22, // version 35: the Machine Homeworld (pale silver sky, a faint red haze low down, a pale skyline)
       sun: [255, 246, 240], sunAz: 220, sunEl: 38, sunK: .78, ambient: [.64, .6, .62], clouds: .12, grade: [1.03, .99, .99, 1.02],
       crown: [200, 64, 72], bark: [228, 222, 216], frost: 0 }),
+    // the Painted Hills (landscape 37): a hot, clear high-desert afternoon, deep blue overhead and warm pale toward the horizon, a strong
+    // white-gold sun, and a low rounded far line of banded hills in rust
+    painted: f({ zenith: [58, 112, 196], horizon: [238, 214, 186], haze: [228, 200, 176], ridge: [176, 104, 84], ridgeH: .06, rough: .45,
+      sun: [255, 244, 222], sunAz: 220, sunEl: 34, sunK: .8, ambient: [.6, .54, .52], clouds: .12, grade: [1.03, 1, .97, 1.03],
+      crown: [112, 124, 90], bark: [104, 86, 66], frost: 0 }),
     lantern: f({ stars: .45, zenith: [42, 36, 92], horizon: [246, 178, 132], haze: [204, 140, 140], ridge: [76, 44, 66], ridgeH: .14, rough: 1,
       sun: [255, 196, 170], sunAz: 200, sunEl: 12, sunK: .55, ambient: [.58, .5, .6], clouds: .2, grade: [1.04, .98, 1.02, 1.03],
       crown: [56, 104, 60], bark: [86, 60, 50], frost: 0 }),
@@ -137,7 +142,7 @@ export const OUTDOOR = f({
   // which sky a section's ground takes (its landscape biome or region ground; else its most common tile)
   skyOf: f({ desert: "desert", mountains: "cold", frost: "cold", coast: "sea", sea: "sea", isles: "sea", lake: "temperate", swamp: "fen", blight: "fen",
     alien: "wild", castle: "temperate", forest: "temperate", jungle: "temperate", savanna: "desert", salt: "desert", pillars: "desert", lunar: "moon",
-    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", wards: "lantern", homeworld: "porcelain", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
+    volcanic: "fire", obsidian: "fire", amber: "fire", terraces: "spring", reckoning: "rule", glacier: "cold", regolith: "airless", marrow: "marrow", magma: "magma", oasis: "desert", strata: "painted", fells: "fells", ranges: "ranges", floes: "polar", karst: "rainforest", wards: "lantern", homeworld: "porcelain", fog: "fen", fungal: "wild", crystal: "wild", biomech: "waste",
     petrified: "waste", reef: "sea", snowField: "cold", glass: "waste", ash: "waste", ember: "waste" }),
   // Sky moods (Tim, 2026-11-11: "We can have sunset, we can have sunrise, we can have night sky, we can have clouds. We can have
   // stormy, overcast."). A mood is laid over the region's sky, not instead of it: each biome colour is scaled by `light` and
@@ -198,6 +203,7 @@ export const OUTDOOR = f({
     f({ test: /^stranglerFig$/, h: 1.9, jitter: .4, mat: 5, inset: .26, taper: .25 }), // and a strangler fig's cage of roots
     f({ test: /^cityLamp$/, h: 1.7, jitter: .1, mat: 1, inset: .38, taper: .2 }), // the Lantern Wards: a lantern on its post
     f({ test: /^cityFountain$/, h: .45, jitter: .05, mat: 1, inset: .04, taper: .05 }), // and a fountain's basin
+    f({ test: /^strataSpire$/, h: 1.9, jitter: .6, perLevel: .1, mat: 0, inset: .18, taper: .45 }), // the Painted Hills: a banded hoodoo under its cap rock
     f({ test: /Spire$|Cluster$|Stack$/, h: 2.1, jitter: .8, mat: 2, inset: .14, taper: .7 }),
     f({ test: /^fallenMonolith$/, h: .7, jitter: .1, mat: 3, inset: .1, taper: .05 }),
     f({ test: /Monolith$/, h: 2.8, jitter: .2, mat: 3, inset: .12, taper: .08 }),

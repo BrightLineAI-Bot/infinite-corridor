@@ -46,7 +46,7 @@ const cheb = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy));
 // The families. `regions`: region types (landscape.ts REGIONS.types and the versioned region grounds); `biomes`: biomeFor's
 // biomes, read where the region says nothing (wild ground) and, for open water, before the region.
 export const REGION_FAMILIES = f({
-  desert: f({ name: "the deserts", regions: f(["desert", "oasis", "savanna", "salt", "pillars"]), biomes: f(["desert"]) }),
+  desert: f({ name: "the deserts", regions: f(["desert", "oasis", "savanna", "salt", "pillars", "strata"]), biomes: f(["desert"]) }),
   peaks: f({ name: "the peaks", regions: f(["mountains", "ranges", "fells"]), biomes: f(["mountains"]) }),
   water: f({ name: "the waters", regions: f(["sea", "isles", "lakes", "reef", "terraces"]), biomes: f(["sea", "isles", "lake", "coast"]) }),
   frost: f({ name: "the frost", regions: f(["frost", "glacier", "floes"]), biomes: f([]) }),
