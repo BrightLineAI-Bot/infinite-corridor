@@ -155,7 +155,9 @@ export function sampleMoonbeamPose(move='slash1',form='base',phase=0,contact=.3,
 // over the lead foot (source units at full step), `over` lifts the blade (radians) through a wind-up or a recovery that must carry it over the head
 // (Moonbeam's shoulder rest lies back over the shoulder: a cut leaves it and returns to it over the top, never through the body).
 const V3=(a,b,c)=>Object.freeze([a,b,c]),P2=(a,b)=>Object.freeze([a,b]);
-const cut=o=>{const st={from:o.from??0,to:o.to??0,cock:o.cock??0},k=o.thrust?.86:(0-(st.from+st.cock))/((st.to-(st.from+st.cock))||1);let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(strikeCurve(m)<k)lo=m;else hi=m;}
+// A jab's point is this share of the way from its draw to full reach at the contact time.
+const THRUST_AT=.86;
+const cut=o=>{const st={from:o.from??0,to:o.to??0,cock:o.cock??0},k=o.thrust?THRUST_AT:(0-(st.from+st.cock))/((st.to-(st.from+st.cock))||1);let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(strikeCurve(m)<k)lo=m;else hi=m;}
  // One literal, every field in one order: every cut shares one hidden class, so reading its numbers never boxes them.
  return Object.freeze({from:st.from,to:st.to,cock:st.cock,overshoot:o.overshoot??0,thrust:!!o.thrust,draw:o.draw??1,roll:o.roll??1.5,over:o.over??0,stride:o.stride??1,shift:o.shift??0,
   pivot:o.pivot,hand:o.hand,ref:o.ref??V3(0,0,1),travel:o.travel??V3(-1,0,0),edge:1,twist:o.twist,hip:o.hip,lean:o.lean,free:o.free,aimU:(lo+hi)/2,
@@ -167,6 +169,7 @@ export const MOONBEAM_CLOSE_CUTS=Object.freeze({
  // step's last cut, which lands late in its record and needs the time to settle); `minWind` the shortest wind-up as a
  // share of the contact time (the rapier's contact is 60 ms: its wind-up is short, its follow-through and recovery long).
  strike:Object.freeze({base:64,empowered:110}),light:Object.freeze({base:46,empowered:56}),holdShare:.3,followShare:.55,lightFollowShare:.3,minWind:.42,tight:120,
+
  moves:Object.freeze(['slash1','slash2','thrust','light']),
  base:Object.freeze({
   // 1: a forehand from the sword side (the aim's left) across to the right, a little downward, stepping in on the left foot.
@@ -207,8 +210,9 @@ export const MOONBEAM_CLOSE_CUTS=Object.freeze({
 });
 // Cut channels, in this order in the scratch rows: side up forward yaw pitch roll twist hip lean free lunge stride shift.
 // Scratch (no allocation per frame): two swing steps and samples (the cut being swung and, in the light step, the one before).
-// CUT_K holds the record's numbers for cutStep (D, c, gap, strike ms, the cut's start), so no double crosses a call boxed.
-const CUT_ST=[{},{}],CUT_S=[{times:{}},{times:{}}],CUT_T=[{},{}],CUT_A=new Float64Array(13),CUT_B=new Float64Array(13),CUT_C=new Float64Array(13),CUT_K=new Float64Array(5);
+// CUT_K holds the record's numbers for cutStep and cutSweep (D, c, gap, strike ms, the cut's start, the tail ms, the time
+// now), so no double crosses a call boxed.
+const CUT_ST=[{},{}],CUT_S=[{times:{}},{times:{}}],CUT_T=[{},{}],CUT_A=new Float64Array(13),CUT_B=new Float64Array(13),CUT_C=new Float64Array(13),CUT_K=new Float64Array(7);
 // The melee-swing.ts step of cut `i` of a move (single cuts: i 0, contact c), timed so its strike crosses the aim at c.
 function cutStep(spec,i,n,out){
  const K=CUT_K,D=K[0],c=K[1],startMs=K[4],at=c+i*K[2],wMin=i===0?at*MOONBEAM_CLOSE_CUTS.minWind:startMs+Math.max(8,(at-startMs)*.35);let active=K[3],wind=at-spec.aimU*active;
@@ -216,10 +220,40 @@ function cutStep(spec,i,n,out){
  const T=MOONBEAM_CLOSE_CUTS,ae=Math.min(D,wind+active);
  out.from=spec.from;out.to=spec.to;out.cock=spec.cock;out.overshoot=spec.overshoot;out.thrust=spec.thrust;out.draw=spec.draw;out.chainMs=null;
  // The light step's last cut lands late in its record (Moonbeam's level cut 280 ms into 350): with little time left, its
- // overshoot and follow-through shrink so the recovery to the carry still has most of what remains (`tight` ms).
- const left=D-ae,tight=i>0&&i===n-1&&left<T.tight?left/T.tight:1;out.overshoot=spec.overshoot*tight;
+ // overshoot and follow-through shrink so the recovery to the carry still has most of what remains (`tight` ms). The last
+ // cut's recovery may run `tail` ms (K[5]) past the record's end (MOONBEAM_CLOSE_CUTS.tail).
+ const last=i===n-1,R=last?D+K[5]:D,left=R-ae,tight=i>0&&last&&left<T.tight?left/T.tight:1;out.overshoot=spec.overshoot*tight;
  out.windupMs=wind;out.holdMs=wind*(i===0?T.holdShare:.2);out.activeMs=Math.max(1,ae-wind);
- out.followEndMs=i<n-1?D:ae+left*(n>1?T.lightFollowShare:T.followShare)*tight;out.recoveryMs=D;return out;}
+ out.followEndMs=last?ae+left*(n>1?T.lightFollowShare:T.followShare)*tight:D;out.recoveryMs=R;return out;}
+// Moon Phase's strike as one stroke (2026-12-12; Tim, r1260: "the blade kind of wobbles around a little bit instead of being
+// a clean sweep"). melee-swing.ts's strike eases to a dead stop at `to` (strikeCurve's speed is 0 at its end), its speed halves
+// in one step halfway through, and the follow-through sets off again from rest, overshoots and swings back to settle: in
+// Close View the blade surged, stopped, drifted on, swung back and stopped again before the recovery. Here the angle is one
+// cubic Hermite stroke from the cock (at rest) through the aim exactly at contact and through `to` at the strike's end,
+// easing on to rest at the full overshoot as the follow-through ends, where the recovery takes it back to the carry. Its
+// tangents are chosen so the speed has one peak (at or just before contact) and only falls after it: the speed's slope
+// at each end of each piece has the right sign, so there is no stop, no reversal and no kink (with the Fritsch-Carlson
+// tangents, still monotone, if those bounds ever cross). A jab's point does the same from its draw, through THRUST_AT of
+// the way at contact, to full reach. Overwrites the sample's angle, sweep and reach; the phases, weight and lunge stay melee-swing's.
+// Only objects and a small integer cross the call; every double stays local (no allocation).
+function cutSweep(st,T,s,i){
+ const ph=s.phase,thr=st.thrust,cocked=st.from+st.cock,over=st.to+st.overshoot;
+ if(ph==='recover'||ph==='done'){if(!thr){s.angle=over;s.sweep=1;}return;} // the recovery leaves from where the stroke came to rest
+ if(ph!=='active'&&(ph!=='follow'||thr))return;
+ const K=CUT_K,x0=T.windEnd,x1=K[1]+i*K[2],x2=T.activeEnd;
+ const y0=thr?st.draw:cocked,y1=thr?st.draw+(1-st.draw)*THRUST_AT:0,y2=thr?1:st.to,y3=thr?1:over;
+ // the follow-through's end (a jab holds full reach through it: its stroke ends with the strike)
+ const x3=thr?x2+1:Math.max(x2+1,T.followEnd),h0=x1-x0,h1=x2-x1,h2=x3-x2;if(!(h0>.5&&h1>.5))return; // contact outside the strike: leave melee-swing's
+ const d0=(y1-y0)/h0,d1=(y2-y1)/h1,d2=thr?0:(y3-y2)/h2;
+ // the follow-through eases out (its speed falls all the way: 1.5 d2 <= m2 <= 3 d2); the strike past contact only slows
+ // (1.5 d1 - m2/2 <= m1 <= 3 d1 - 2 m2) and the strike into contact rises from rest (m1 <= 3 d0), peaking at contact if it can (1.5 d0)
+ let m2=Math.min(2*d2,d1),m1=Math.max(1.5*d1-.5*m2,Math.min(3*d0,3*d1-2*m2,1.5*d0));
+ if(!(d0>0&&d1>0&&d2>=0&&m1<=Math.min(3*d0,3*d1-2*m2)+1e-9&&m2>=1.5*d2-1e-9)){ // Fritsch-Carlson (monotone, the speed may dip)
+  let w1=2*h1+h0,w2=h1+2*h0;m1=d0*d1>0?(w1+w2)/(w1/d0+w2/d1):0;w1=2*h2+h1;w2=h2+2*h1;m2=d1*d2>0?(w1+w2)/(w1/d1+w2/d2):0;}
+ const e=K[6];let a,b,ya,yb,ma,mb,h;
+ if(e<x1){a=x0;h=h0;ya=y0;yb=y1;ma=0;mb=m1;}else if(e<x2){a=x1;h=h1;ya=y1;yb=y2;ma=m1;mb=m2;}else{a=x2;h=h2;ya=y2;yb=y3;ma=m2;mb=0;}
+ b=Math.max(0,Math.min(1,(e-a)/h));const u2=b*b,u3=u2*b,v=(2*u3-3*u2+1)*ya+(u3-2*u2+b)*h*ma+(-2*u3+3*u2)*yb+(u3-u2)*h*mb;
+ if(thr)s.reach=v;else{s.angle=v;s.sweep=(v-cocked)/((over-cocked)||1);}}
 // The pose channels of one cut at its sample (full weight: the cut itself, before the carry blend).
 function cutChannels(spec,s,out){
  const a=spec.thrust?0:s.angle*Math.PI/180,B=spec.basis,ca=Math.cos(a),sa=Math.sin(a); // the blade in the cut's plane (cleaverSlashBlade's)
@@ -230,21 +264,37 @@ function cutChannels(spec,s,out){
  out[6]=spec.twist[0]+(spec.twist[1]-spec.twist[0])*k;out[7]=spec.hip[0]+(spec.hip[1]-spec.hip[0])*k;out[8]=spec.lean[0]+(spec.lean[1]-spec.lean[0])*k;out[9]=spec.free[0]+(spec.free[1]-spec.free[0])*k;
  out[10]=s.lunge;out[11]=spec.stride;out[12]=spec.shift*s.lunge;return out;}
 export const moonbeamCloseCut=move=>MOONBEAM_CLOSE_CUTS.moves.includes(ALIAS[move]||move);
+// Moon Phase across records in Close View (2026-12-12), presentation only (close-view-hero.ts moonbeamHandover). A record that
+// starts or ends while the last frame's pose was still out (a quick tap cutting a recovery short, a charge let go into its
+// thrust, the spin flowing into the dash, a tail cut off by the next action, a change of form) blends in from
+// that frame's pose over `ms` instead of jumping; a cut's blend ends by the time it first reaches its cock (so its strike and
+// contact are its own). `still`: a weight below this is the carry (nothing to blend from); `gap` (ms): frames further apart
+// than this (or out of order) are not one motion.
+export const MOONBEAM_HANDOVER=Object.freeze({ms:70,still:.02,gap:250});
+// Recoveries that run on past their record's end in Close View (2026-12-12), ms per form; the record, its clock and its hits
+// are unchanged (close-view-hero.ts moonbeamPose keeps sampling the move once the record is over). `light`: the light step's
+// last cut (applyMoonbeamCut): Moonbeam's level cut lands 280 ms into a 350 ms record and its 250-degree return to the
+// shoulder had 40 ms, so the blade snapped back. `medium`: the dash, keyed: it holds its lunge to `keep` of the move as the
+// record ends (where the glide stops) and swings back to the shoulder after, where the last 56 ms of the record had it.
+export const MOONBEAM_TAIL=Object.freeze({light:Object.freeze({base:0,empowered:200}),medium:Object.freeze({base:0,empowered:150,keep:.85})});
+export const moonbeamTail=(move,form)=>{const T=MOONBEAM_TAIL[ALIAS[move]||move];return T?T[form==='empowered'?'empowered':'base']:0;};
 // Close View: turns `P` (sampleMoonbeamPose's carry for this move, sampled at phase 0, walking blended in) into the cut at record
 // progress `phase` of a `durationMs` record with contact share `contact`. Writes P's channels and its `w`, `weight`, `two`,
-// `carry`, plus `hip`, `shift`, `cut` (the cut being swung), `cutPhase` and `angle` (radians in the cut's plane). No allocation.
+// `carry`, plus `hip`, `shift`, `cut` (the cut being swung), `cutPhase`, `angle` (radians in the cut's plane) and `cutReady`
+// (ms into the record when the first cut is fully cocked). No allocation. With `tail` the light step's last cut recovers
+// MOONBEAM_TAIL.light ms past the record's end, and `phase` may run on past 1 to its end.
 // Returns false (P untouched) for a move that is not a Close View cut.
-export function applyMoonbeamCut(P,move,form,phase,durationMs,contact){
+export function applyMoonbeamCut(P,move,form,phase,durationMs,contact,tail=false){
  move=ALIAS[move]||move;if(move!=='slash1'&&move!=='slash2'&&move!=='thrust'&&move!=='light')return false;
  const emp=form==='empowered',F=emp?'empowered':'base',T=MOONBEAM_CLOSE_CUTS,specs=T[F][move],multi=move==='light',n=multi?specs.length:1;
- const D=Math.max(80,Number(durationMs)||0),c=Math.max(1,Math.min(D*.85,(Number.isFinite(contact)?contact:.3)*D)),e=Math.max(0,Math.min(1,Number(phase)||0))*D,gap=multi?(emp?MOONBEAM.great.crossGap:MOONBEAM.light.gap)*1000:0,act=multi?T.light[F]:T.strike[F];
+ const D=Math.max(80,Number(durationMs)||0),R=D+(tail&&multi?MOONBEAM_TAIL.light[F]:0),c=Math.max(1,Math.min(D*.85,(Number.isFinite(contact)?contact:.3)*D)),e=Math.max(0,Math.min(R,(Number(phase)||0)*D)),gap=multi?(emp?MOONBEAM.great.crossGap:MOONBEAM.light.gap)*1000:0,act=multi?T.light[F]:T.strike[F];
  // The cut now: the last one whose wind-up has begun (a cut's wind-up starts as the one before finishes its strike).
- const K=CUT_K;K[0]=D;K[1]=c;K[2]=gap;K[3]=act;K[4]=0;
- let i=0,prevEnd=0;const st0=cutStep(multi?specs[0]:specs,0,n,CUT_ST[0]);let ae=st0.windupMs+st0.activeMs;
+ const K=CUT_K;K[0]=D;K[1]=c;K[2]=gap;K[3]=act;K[4]=0;K[5]=R-D;K[6]=e;
+ let i=0,prevEnd=0;const st0=cutStep(multi?specs[0]:specs,0,n,CUT_ST[0]),ready=st0.windupMs-st0.holdMs;let ae=st0.windupMs+st0.activeMs;
  for(let j=1;j<n;j++){if(e<ae)break;K[4]=ae;const st=cutStep(specs[j],j,n,CUT_ST[j&1]);i=j;prevEnd=ae;ae=st.windupMs+st.activeMs;}
- const spec=multi?specs[i]:specs,st=i===0?st0:CUT_ST[i&1],s=sampleSwing(st,e,1,CUT_S[i&1],swingTimes(st,1,CUT_T[i&1]));cutChannels(spec,s,CUT_A);
+ const spec=multi?specs[i]:specs,st=i===0?st0:CUT_ST[i&1],s=sampleSwing(st,e,1,CUT_S[i&1],swingTimes(st,1,CUT_T[i&1]));cutSweep(st,CUT_T[i&1],s,i);cutChannels(spec,s,CUT_A);
  // In the light step the blade flows out of the last cut's strike into this one's cock (the blade stays out between cuts).
- if(i>0){const j=i-1,pst=j===0?st0:CUT_ST[j&1],q=sampleSwing(pst,e,1,CUT_S[j&1],swingTimes(pst,1,CUT_T[j&1]));cutChannels(specs[j],q,CUT_B);
+ if(i>0){const j=i-1,pst=j===0?st0:CUT_ST[j&1],q=sampleSwing(pst,e,1,CUT_S[j&1],swingTimes(pst,1,CUT_T[j&1]));cutSweep(pst,CUT_T[j&1],q,j);cutChannels(specs[j],q,CUT_B);
   // (the helpers written out: past V8's inlining budget here a call would box its numbers every frame)
   let u=Math.max(0,Math.min(1,(e-prevEnd)/Math.max(1,st.windupMs-prevEnd)));u=u*u*(3-2*u);
   let dy=(CUT_A[3]-CUT_B[3])%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;else if(dy<=-Math.PI)dy+=2*Math.PI;CUT_A[3]=CUT_B[3]+dy; // the shorter way round
@@ -260,7 +310,7 @@ export function applyMoonbeamCut(P,move,form,phase,durationMs,contact){
  P.side=C[0];P.up=C[1];P.forward=C[2];P.yaw=C[3];P.pitch=C[4];P.roll=C[5];P.twist=C[6];P.hip=C[7];P.lean=C[8];P.free=C[9];P.lunge=C[10];P.stride=C[11];P.shift=C[12];
  P.w=w;P.weight=w;P.aim=0;P.wide=0;P.spin=0;P.carry=emp?1-w:0;
  const T2=MOONBEAM_TWO_HAND;let two=Math.max(0,Math.min(1,(w-T2.from)/(T2.to-T2.from)));two=two*two*(3-2*two);P.two=emp?two:0;
- P.cut=i;P.cutPhase=s.phase;P.angle=spec.thrust?0:s.angle*Math.PI/180;return true;}
+ P.cut=i;P.cutPhase=s.phase;P.angle=spec.thrust?0:s.angle*Math.PI/180;P.cutReady=ready;return true;}
 export const moonbeamEmpowered=game=>(Number(game?.save?.moonbeam?.uses)>0||game?.moonbeam?.action?.form==='great');
 export function moonbeamHeldProfile(game,record,active=false){return(active?record?.moonbeamForm==='empowered':moonbeamEmpowered(game))?'moonphase':'moonbeam';}
 // Effects (2026-12-09 effects pass, presentation only). Every form is a closed or two-sided shaped mesh baked once, with a
@@ -273,8 +323,10 @@ const rgb=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 export const MOONBEAM_FX=Object.freeze({
  core:0xf1ffff,edge:0x90ffff,teal:0x29d5ce,deep:0x1f9fae,
  // Crescents: open over `grow` s, fade over the last `fade` of their range, drawn up to `lead` tiles ahead (where the blade
- // is at contact) and `lift` higher, both settling onto the true path over `settle` tiles; returning copies at `ghost` alpha.
- wave:Object.freeze({grow:.12,fade:.3,lead:.9,lift:.3,settle:2.5,alpha:1,ghost:.5,size:1.15}),
+ // is at contact) and `lift` higher (`liftVertical` for the overhead cut's upright one), both settling onto the true path over
+ // `settle` tiles; returning copies at `ghost` alpha. The lifts put each launch at the Close View blade's own height at
+ // contact (2026-12-12: 1.00 for the level cuts and 1.06 for the overhead one; they were drawn 5 and 14 cm above it).
+ wave:Object.freeze({grow:.12,fade:.3,lead:.9,lift:.25,liftVertical:.16,settle:2.5,alpha:1,ghost:.5,size:1.15}),
  beam:Object.freeze({reveal:.22,bloom:.18,sheath:1.7,z:.9}), // counter beam: reach revealed over .22 of its life, sheath peak
  blast:Object.freeze({ring:1.2,dome:.55,peak:.25,solid:.35,share:.85,lead:.7}), // shock ring to 1.2x radius share; a solid (undithered) flash dome blooms to .55
                                                               // at t .25, stays solid to .35, then collapses and fades; the dash's endpoint blast is drawn `lead` tiles ahead, where
@@ -357,7 +409,7 @@ export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){
  // Projectiles (fixed pool of 48): crescents and crossed cuts, the auger, thrown daggers and falling swords.
  if(Array.isArray(K.shots))for(let i=0;i<Math.min(K.shots.length,48);i++){const q=K.shots[i];if(!q?.on||!Number.isFinite(q.x+q.y))continue;const waiting=Number(q.wait)>0;if(waiting&&q.kind!=='sword')continue;const yaw=Math.atan2(q.dy||0,q.dx||1),age=Number.isFinite(q.age)?q.age:FX.wave.grow*2,ret=!!q.returning;
   if(q.kind==='wave'||q.kind==='cross'){const W=FX.wave,vertical=q.kind==='cross'&&q.plane==='vertical',gone=Math.max(0,age*(Number(q.speed)||7)),settle=ret?0:1-ease(gone/W.settle),fade=Number.isFinite(q.left)?clamp(q.left/(Math.max(.5,(Number(MOONBEAM.great?.waveRange)||7)*W.fade))):1,
-   S=put('crescent',q.x+Math.cos(yaw)*W.lead*settle,q.y+Math.sin(yaw)*W.lead*settle,(vertical?.9:.75)+W.lift*settle);if(!S)continue;S.flat=1;S.yaw=yaw;S.roll=vertical?Math.PI/2:0;S.age=age;S.scale=(q.kind==='cross'?1:Math.max(.35,Math.min(4,(Number(q.width)||1)*W.size)))*(.55+.45*ease(age/W.grow));S.sx=q.kind==='cross'?1:S.scale;S.alpha=(ret?W.ghost:W.alpha)*(.25+.75*fade);}
+   S=put('crescent',q.x+Math.cos(yaw)*W.lead*settle,q.y+Math.sin(yaw)*W.lead*settle,vertical?.9+W.liftVertical*settle:.75+W.lift*settle);if(!S)continue;S.flat=1;S.yaw=yaw;S.roll=vertical?Math.PI/2:0;S.age=age;S.scale=(q.kind==='cross'?1:Math.max(.35,Math.min(4,(Number(q.width)||1)*W.size)))*(.55+.45*ease(age/W.grow));S.sx=q.kind==='cross'?1:S.scale;S.alpha=(ret?W.ghost:W.alpha)*(.25+.75*fade);}
   else if(q.kind==='auger'){const S=put('auger',q.x,q.y,.75);if(!S)continue;S.yaw=yaw;S.scale=FX.auger.scale;S.roll=reduce?0:age*FX.auger.spin;S.age=age;S.alpha=ret?.5:.85;}
   else if(q.kind==='dagger'){const S=put('dagger',q.x,q.y,.9);if(!S)continue;S.yaw=yaw;S.alpha=ret?.5:.9;S.age=age;}
   else if(q.kind==='sword'){const w=Math.max(0,Number(q.wait)||0),S=put('sword',q.x,q.y,Math.min(FX.sword.top,.05+FX.sword.drop*w*w));if(!S)continue;S.yaw=yaw;S.alpha=.9;S.t=0;}}
@@ -402,18 +454,24 @@ export function writeMoonbeamEffectSlot(out,offset,end,S){
 export const MOONBEAM_CLOSE_VIEW_DY=.37;
 export const MOONBEAM_TRAIL_TRIANGLES=(FX.trail.samples-1)*4;
 const TRAIL_MOVES=Object.freeze(['slash1','slash2','thrust','normal','light','medium','full','counter','auger']);
-export function createMoonbeamTrail(){return{n:0,head:0,at:new Float64Array(FX.trail.samples),p:new Float64Array(FX.trail.samples*6),ms:FX.trail.ms.base,last:-1};}
-// Whether a pose frame of this move should lay trail: from late windup through the follow-through after contact.
-export function moonbeamTrailActive(move,phase,contact){move=ALIAS[move]||move;if(!TRAIL_MOVES.includes(move))return false;const p=clamp(phase),c=Number.isFinite(contact)?Math.max(0,Math.min(.85,contact)):.3;return move==='full'||(c<=0?p<.85:p>=c*.55&&p<=c+(1-c)*.5);}
+// `cut` marks a sample that starts a new strand (no ribbon joins it to the one before: the light step's cuts are separate
+// strokes, 2026-12-12); `gap` that the trail was idle since the last sample.
+export function createMoonbeamTrail(){return{n:0,head:0,at:new Float64Array(FX.trail.samples),p:new Float64Array(FX.trail.samples*6),cut:new Uint8Array(FX.trail.samples),gap:true,ms:FX.trail.ms.base,last:-1};}
+// Whether a pose frame of this move should lay trail. A Close View cut (the taps and the light step) lays it exactly while its
+// blade strikes and follows through (`cutPhase`, the hero's applyMoonbeamCut phase: 2026-12-12, the old share of the record
+// drew the light step's turn between its cuts and missed Moonbeam's level cut); the keyed moves from late windup through
+// the follow-through after contact.
+export function moonbeamTrailActive(move,phase,contact,cutPhase=''){move=ALIAS[move]||move;if(!TRAIL_MOVES.includes(move))return false;
+ if(cutPhase&&moonbeamCloseCut(move))return cutPhase==='active'||cutPhase==='follow';const p=clamp(phase),c=Number.isFinite(contact)?Math.max(0,Math.min(.85,contact)):.3;return move==='full'||(c<=0?p<.85:p>=c*.55&&p<=c+(1-c)*.5);}
 export function recordMoonbeamTrail(T,now,socket,empowered,active){
- if(!T)return;if(!active||!socket||!Number.isFinite(now)){if(T.n&&now-T.at[(T.head+FX.trail.samples-1)%FX.trail.samples]>T.ms)T.n=0;return;}
+ if(!T)return;if(!active||!socket||!Number.isFinite(now)){if(T.n&&now-T.at[(T.head+FX.trail.samples-1)%FX.trail.samples]>T.ms)T.n=0;if(now!==T.last)T.gap=true;return;}
  const ax=Math.hypot(socket[0],socket[1],socket[2]);if(!(ax>1e-6))return;const tip=(.79-(empowered?C.phaseTip:C.tip))*.82,base=(.79-(C.base+((empowered?C.phaseTip:C.tip)-C.base)*FX.trail.from))*.82;
- if(now===T.last)return;T.last=now;T.ms=empowered?FX.trail.ms.empowered:FX.trail.ms.base;const N=FX.trail.samples,o=T.head*6;T.at[T.head]=now;
+ if(now===T.last)return;T.last=now;T.ms=empowered?FX.trail.ms.empowered:FX.trail.ms.base;const N=FX.trail.samples,o=T.head*6;T.at[T.head]=now;if(T.cut){T.cut[T.head]=T.gap?1:0;T.gap=false;}
  for(let k=0;k<3;k++){T.p[o+k]=socket[12+k]+socket[k]/ax*base;T.p[o+3+k]=socket[12+k]+socket[k]/ax*tip;}T.head=(T.head+1)%N;T.n=Math.min(N,T.n+1);}
 export function writeMoonbeamTrail(out,offset,end,T,now,reduce=false){
  if(!T||T.n<2||!Number.isSafeInteger(offset)||offset<0)return offset;const N=FX.trail.samples,cap=Math.min(end,out.length);let prev=-1;
  for(let k=T.n-1;k>=0;k--){const idx=(T.head-1-k+N*2)%N,age=now-T.at[idx];if(!(age>=0&&age<=T.ms)){prev=-1;continue;}
-  if(prev>=0){if(offset+12*10>cap)return offset;const a=prev*6,b=idx*6;let ok=true;for(let k=0;k<6;k++)if(!Number.isFinite(T.p[a+k]+T.p[b+k]))ok=false;if(!ok)return offset;
+  if(prev>=0&&!T.cut?.[idx]){if(offset+12*10>cap)return offset;const a=prev*6,b=idx*6;let ok=true;for(let k=0;k<6;k++)if(!Number.isFinite(T.p[a+k]+T.p[b+k]))ok=false;if(!ok)return offset;
    const fa=Math.pow(1-clamp((now-T.at[prev])/T.ms),1.5)*FX.trail.alpha*(reduce?.6:1),fb=Math.pow(1-clamp(age/T.ms),1.5)*FX.trail.alpha*(reduce?.6:1);
    offset=trailQuad(out,offset,T.p,a,b,fa,fb);}prev=idx;}
  return offset;}
