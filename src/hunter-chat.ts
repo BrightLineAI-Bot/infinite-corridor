@@ -20,10 +20,15 @@
 //   - the tools set `eager_input_streaming`; each parsed input is checked against its schema before the tool runs.
 // The chat log (what the panel shows) lives in localStorage under HUNTER_CHAT.logKey, outside the save, at most HUNTER_CHAT.logMax
 // entries, the key redacted from every line. Never imported by the Proving Ground.
+// The voice (hunter-voice.ts): with Spider voice on, every spider reply the panel says is spoken once it is complete (a star-charts
+// reply when its stream has ended), cleaned of markdown and queued sentence by sentence. Speech stops when the panel closes, the page
+// hides or a new question is sent (main.ts pause() stops it too). The hold-to-talk button (shown only where the browser has speech
+// recognition) sends what was heard through firstReply like typed text.
 import { HUNTER_TALK, talkCost, capCheck } from "./hunter-talk.ts";
 import { PERSONA, LORE_PACK, HUNTER_GLOSSARY } from "./hunter-lore.ts";
 import { HUNTER_LINK, readLink, writeLink, recordSpend, spentNow, redactTalkKey, usdText, capFail, offlineFail, networkFail, timeoutFail, httpFail } from "./hunter-link.ts";
 import { HUNTER_TOOLS, validateToolInput, runHunterTool, localAnswer, LOCAL_VOICE } from "./hunter-rules.ts";
+import { chatVoice, holdToTalk, recognitionOf } from "./hunter-voice.ts"; // the spider's voice: spoken replies and hold to talk (device speech)
 
 const f = Object.freeze;
 export const HUNTER_CHAT = f({
@@ -245,12 +250,16 @@ const DARK = new Set(["nokey", "offline", "network", "timeout"]); // no key, off
 export function openHunterChat(ctx, store) {
   if (OPEN?.isConnected) { OPEN.close(); }
   const dlg = el("dialog", "hunter-chat"); dlg.setAttribute("aria-label", "Talk with the brass spider");
+  const voice = chatVoice({ store });
   const head = el("div", "hunter-chat-head"), title = el("strong", "", "The brass spider"), close = btn("✕", () => dlg.close(), "close");
-  close.setAttribute("aria-label", "Close"); head.append(title, close);
+  close.setAttribute("aria-label", "Close");
+  const mute = btn("", () => { voice.set(!voice.on()); refresh(); }, "hunter-voice-toggle"); mute.hidden = !voice.supported();
+  head.append(title, el("span", "hunter-chat-spacer"), mute, close);
   const meta = el("small", "hunter-chat-meta"), log = el("div", "hunter-chat-log"); log.setAttribute("aria-live", "polite");
   const form = el("form", "hunter-chat-form"), input = el("input"), send = el("button", "", "Send");
   input.type = "text"; input.maxLength = HUNTER_CHAT.inputMax; input.placeholder = "Ask the spider…"; input.autocomplete = "off"; input.setAttribute("aria-label", "Your question"); send.type = "submit";
-  form.append(input, send);
+  const Rec = recognitionOf(), mic = Rec ? el("button", "hunter-mic", "Hold to talk") : null;
+  if (mic) { mic.type = "button"; mic.setAttribute("aria-label", "Hold to talk"); form.append(input, mic, send); } else form.append(input, send);
   const foot = el("div", "hunter-chat-foot"), clear = btn("Clear", () => { clearLog(store); log.textContent = ""; refresh(); });
   foot.append(clear, el("small", "", "Kept only on this device, never in your save."));
   dlg.append(head, meta, log, form, foot);
@@ -259,7 +268,8 @@ export function openHunterChat(ctx, store) {
   const refresh = () => {
     const rec = readLink(store), s = spentNow(rec), M = HUNTER_TALK.models[rec.model];
     meta.textContent = `${rec.key ? `${(M?.name || rec.model).replace(/^Claude /, "")}` : "No key"} · ${online() ? "online" : "offline"} · this talk ${usdText(CONVO.now.usd)} · ${allowanceText(s)}`;
-    send.disabled = busy; input.disabled = busy;
+    send.disabled = busy; input.disabled = busy; if (mic) mic.disabled = busy;
+    const v = voice.on(); mute.textContent = v ? "Voice on" : "Voice off"; mute.setAttribute("aria-pressed", String(v)); mute.title = v ? "Mute the spider" : "Let the spider speak";
   };
   const show = (e) => {
     const d = el("div", `hunter-msg ${e.who}`), p = el("p", "", e.text); d.append(p);
@@ -267,9 +277,9 @@ export function openHunterChat(ctx, store) {
     if (e.who === "spider" && e.from) d.append(el("small", "hunter-msg-tag", e.from === "memory" ? "answered from memory, no cost" : `from the star charts · ${usdText(e.usd || 0)}`));
     log.append(d); log.scrollTop = log.scrollHeight; return d;
   };
-  const say = (entry) => show({ ...entry, text: redactTalkKey(appendLog(entry, store).at(-1)?.text ?? entry.text) });
+  const say = (entry) => { const text = redactTalkKey(appendLog(entry, store).at(-1)?.text ?? entry.text); if (entry.who === "spider") voice.say(text); return show({ ...entry, text }); };
   const consult = async (question, offerRow) => {
-    if (busy) return; busy = true; offerRow?.remove(); refresh();
+    if (busy) return; busy = true; offerRow?.remove(); voice.cancel(); refresh();
     const live = show({ who: "spider", text: LOCAL_VOICE.reading }), p = live.querySelector("p"); live.classList.add("pending");
     ctl = new AbortController(); const rec = readLink(store);
     let out; try { out = await askStarCharts({ key: rec.key, model: rec.model, question, memory: ctx.memory?.() || null, save: ctx.save, online: online(), signal: ctl.signal, onText: (t) => { p.textContent = t; log.scrollTop = log.scrollHeight; } }, store); }
@@ -279,18 +289,43 @@ export function openHunterChat(ctx, store) {
       else say({ who: "note", text: out.message }); }
     refresh(); if (dlg.open) input.focus();
   };
-  form.onsubmit = (ev) => {
-    ev.preventDefault(); const q = input.value.trim(); if (!q || busy) return; input.value = "";
-    say({ who: "you", text: q });
+  const ask = (q) => {
+    q = String(q || "").trim().slice(0, HUNTER_CHAT.inputMax); if (!q || busy) return; input.value = "";
+    voice.cancel(); say({ who: "you", text: q });
     const rec = readLink(store), r = firstReply(ctx.save, q, { hasKey: !!rec.key, online: online() });
     if (r.kind === "memory") say({ who: "spider", text: r.text, from: "memory" });
     else if (r.kind === "offer") { say({ who: "spider", text: r.text }); const row = el("div", "hunter-chat-offer"); row.append(btn("Consult the star charts", () => consult(q, row))); log.append(row); log.scrollTop = log.scrollHeight; }
     else say({ who: "spider", text: r.text, hint: r.hint });
     refresh();
   };
+  form.onsubmit = (ev) => { ev.preventDefault(); ask(input.value); };
+  // Hold to talk: press and hold to listen (interim words shown in the input), release to send. The browser asks for the microphone
+  // on the first press; offline, a denied microphone or a recognition error gets "My vision is occluded." and a plain hint.
+  let hold = null;
+  const micOff = () => { if (mic) { mic.classList.remove("listening"); mic.textContent = "Hold to talk"; } input.placeholder = "Ask the spider…"; };
+  const micStart = (ev) => {
+    ev?.preventDefault?.(); if (!mic || busy || hold) return;
+    voice.cancel(); const typed = input.value;
+    hold = holdToTalk({ online: online(), lang: (typeof navigator !== "undefined" && navigator.language) || "en-US",
+      onInterim: (t) => { input.value = t; },
+      onDone: (t) => { hold = null; micOff(); ask(t); },
+      onFail: (hint) => { hold?.abort?.(); hold = null; micOff(); input.value = typed; say({ who: "spider", text: LOCAL_VOICE.dark, hint }); },
+      onEnd: () => { hold = null; micOff(); },
+    });
+    if (hold?.started) { mic.classList.add("listening"); mic.textContent = "Listening…"; input.value = ""; input.placeholder = "Listening…"; } else hold = null;
+  };
+  const micStop = (ev) => { ev?.preventDefault?.(); hold?.stop(); };
+  if (mic) {
+    mic.addEventListener("pointerdown", (ev) => { try { mic.setPointerCapture?.(ev.pointerId); } catch { /* not a pointer we own */ } micStart(ev); });
+    for (const t of ["pointerup", "pointercancel"]) mic.addEventListener(t, micStop);
+    mic.addEventListener("keydown", (ev) => { if ((ev.key === " " || ev.key === "Enter") && !ev.repeat) micStart(ev); });
+    mic.addEventListener("keyup", (ev) => { if (ev.key === " " || ev.key === "Enter") micStop(ev); });
+    mic.addEventListener("contextmenu", (ev) => ev.preventDefault()); // a long press would open the browser's menu
+  }
+  const onHide = () => { voice.cancel(); hold?.abort(); }, onVisible = () => { if (document.hidden) onHide(); };
   const onNet = () => refresh();
-  addEventListener("online", onNet); addEventListener("offline", onNet);
-  dlg.addEventListener("close", () => { ctl?.abort(); removeEventListener("online", onNet); removeEventListener("offline", onNet); dlg.remove(); if (OPEN === dlg) OPEN = null; });
+  addEventListener("online", onNet); addEventListener("offline", onNet); addEventListener("pagehide", onHide); document.addEventListener?.("visibilitychange", onVisible);
+  dlg.addEventListener("close", () => { ctl?.abort(); voice.cancel(); hold?.abort(); removeEventListener("online", onNet); removeEventListener("offline", onNet); removeEventListener("pagehide", onHide); document.removeEventListener?.("visibilitychange", onVisible); dlg.remove(); if (OPEN === dlg) OPEN = null; });
   for (const e of readLog(store)) show(e);
   if (!log.childElementCount) show({ who: "spider", text: "I'm here. Ask me what something does, whether two things work together, about your build, your quests or what we have found. What I don't know from memory, I can read in the star charts." });
   refresh(); document.body.append(dlg); OPEN = dlg;
