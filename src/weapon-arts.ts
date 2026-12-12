@@ -117,7 +117,7 @@ export const AWAKENED_ARTS = Object.freeze({
     // A crack runs `length` tiles along the aim from `start` ahead (walls stop it) and erupts `delay` s later on every foe within
     // `width` of it. Up: the eruption leaves a lava crack `life` s that strikes foes on it every `tick` s for `share`.
     fissure: Object.freeze({ weapon: "verge-cleaver", passive: "lava-slash", name: "Fissure", text: "every third swing cracks the ground ahead, and it erupts a beat later", share: .3, start: .5, length: 4, width: .55, delay: .3, stun: .3, knock: .25, poseMs: 420,
-      up: Object.freeze({ life: 3, tick: .5, share: .04 }) }),
+      up: Object.freeze({ life: 6, tick: .5, share: .04 }) }), // Tim, 2026-12-12: the lava crack lingers 6 s (was 3), up to 4 at once (pools.fissures)
     // The pair flies `range` tiles at `speed` and back to the Wayfarer's hand; each foe is cut once going out and once coming
     // back, `share` each (walls turn it back; on the way home a wall ends it). Up: Blade Stream's release also throws `count`
     // single blades out in a ring `range` tiles and home again, `share` a cut.
@@ -161,7 +161,7 @@ export const AWAKENED_ARTS = Object.freeze({
     "ring-volley": Object.freeze({ weapon: "atlas-stone", passive: "titans-hunger", name: "Ring volley", text: "every launch throws two extra rings off in two directions, growing as they fly from you until they dissipate; the stone keeps its own rings (and your own ring stays)", share: ATLAS.volley.share, everyChop: true,
       up: ATLAS.volley.up }),
   }),
-  pools: Object.freeze({ fissures: 3, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
+  pools: Object.freeze({ fissures: 4, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
   flash: Object.freeze({ life: .4 }),
   colors: Object.freeze({ crack: "#2a1a12", fissure: "#ff8a3d", fissureCore: "#ffe0a0", blade: "#e8f6ff", bladeEdge: "#9fd8ff", lance: "#ff8a3d", lanceCore: "#fff0c8",
     rune: "#c9a6ff", runeCore: "#f6eeff", kick: "#9ff0ff", kickCore: "#ffffff", pulse: "#b896cf" }),
