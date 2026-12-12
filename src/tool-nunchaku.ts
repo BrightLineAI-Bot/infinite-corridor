@@ -93,7 +93,7 @@ const whereOf = (game) => `${game.area}:${game.areaId?.() ?? ""}`;
 export function nunchakuState(game) {
   if (game.nunchaku) return game.nunchaku;
   const P = NUNCHAKU.pools;
-  return game.nunchaku = { links: 0, idle: 0, last: "", since: 99, el: 0, hits: 0, side: 1, seq: 0, buffered: false, where: whereOf(game), // made where it is first used
+  return game.nunchaku = { links: 0, idle: 0, last: "", since: 99, el: 0, hits: 0, side: 1, contactMs: 0 /* drawing only: the last press's Close View contact (close-view-hero.ts nunchakuStrikePose) */, seq: 0, buffered: false, where: whereOf(game), // made where it is first used
     queued: { on: false, wait: 0, x: 0, y: 0, dir: false, holdOnly: false },
     hold: { on: false, t: 0, scale: 1, dx: 1, dy: 0 },
     strikes: Array.from({ length: P.strikes }, freshStrike), crescents: Array.from({ length: NUNCHAKU.crescent.pool }, freshCrescent),
@@ -162,7 +162,7 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
   const tier = fists ? linkTier(N.links) : 0, el = tier > 0 ? N.el % 3 : -1; if (tier > 0) N.el = (N.el + 1) % 3;
   const base = Math.max(1, Math.round(game.toolPower() * S.share * (onBeat ? IRON_FISTS.beatShare : 1) * (1 + (boxing?.damage || 0)) * (blade ? 1 + SB.damage : 1)));
   const imbue = game.imbueBonus(now), heal = boxing?.heal || 0, contact = game.closeViewActionEligible() ? S.contactMs / 1000 : 0;
-  N.side = N.side > 0 ? -1 : 1;
+  N.side = N.side > 0 ? -1 : 1; N.contactMs = contact * 1000;
   queueStrike(game, N, now, contact, d, N.side, base, base, imbue, heal, false, 1, true, onBeat, el, tier, far, fists);
   const plan = echoPlan(game.glyphLoadout("tool")); // the backswing: the tool's Echo copies, mirrored
   if (plan) for (const c of plan.copies) queueStrike(game, N, now, contact + c.delay / 1000, d, -N.side, Math.max(1, Math.round(base * c.share)), base, imbue * c.share, heal, true, c.share, false, false, el, tier, far, fists);
@@ -423,7 +423,19 @@ export function openNunchakuRack(save, o, store) {
 const swooshStyle = (glow, body, core, hot, extra) => Object.freeze({ glow, body, core, hot, ...extra });
 export const NUNCHAKU_VIEW = Object.freeze({
   swing: Object.freeze({ ms: 240, from: 80, to: 35, whip: 130, lead: .5, hand: .12, held: .28, chain: .12, free: .34, wood: "#7a4e2c", grain: "#b88552", outline: "#2a1a0e", cap: "#d8d2c4", link: "#9aa0a2" }),
-  trail: Object.freeze({ radius: 1, width: .28, alpha: .78, echo: .45 }), // tiles from her centre; the slash still reaches NUNCHAKU.slash.far
+  trail: Object.freeze({ radius: 1, width: .28, alpha: .78, echo: .45 }), // Close View's stood-up slash card (slashCard): its radius (tiles, x1.3) and width
+  // Standard View's sweep (the triple-A pass, 2026-12-11; Tim: "a triple-A pass like the Verge Cleaver's"): the slash laid on the
+  // floor at its real size: a faint footprint of the hit capsule (NUNCHAKU.slash `near` to the reach it struck, cut at a wall,
+  // `half` to either side) under a crescent whose outer edge runs from `near` to that reach, bowed `half` out on the side the
+  // swing began, its head racing out to the reach in `growMs` (eased out), held `holdMs`, then fading over the slash's life.
+  // `width` the crescent's band (tiles); `foot` the footprint's alpha. Reduced motion or Safe mode: drawn whole, still.
+  sweep: Object.freeze({ growMs: 70, holdMs: 50, width: .34, alpha: .82, echo: .45, foot: .16, footEcho: .07 }),
+  // The pair's overshoot (Standard View): flung `over`° past `swing.to` at the end of the whip, then settled back over `settleMs`.
+  pair: Object.freeze({ over: 24, settleMs: 80, reach: .26, follow: .55 }), // reach: the hand's distance out from her centre (tiles) along `follow` of the pair's angle
+  // Her body and arm (Standard View): the sprite leans `lean` rad toward the aim's sideways share as the blow lands (in by
+  // `inMs`, held to `holdMs`, upright again by the press visual's end); the stick arm drawn from the shoulder (`shoulder` tiles
+  // out to the stick side, `rise` up) to the hand. Reduced motion or Safe mode: no lean (the swing is drawn at its end).
+  body: Object.freeze({ lean: .2, inMs: 36, holdMs: 120, shoulder: .06, rise: .06, skin: "#d9a477", sleeve: "#3b3046" }),
   crescent: Object.freeze({ radius: 1, back: .66, arc: 1.12, width: .5, fadeIn: .05, fadeOut: .7, echo: .5 }), // radius/width in tiles; arc: half its sweep (rad)
   swoosh: Object.freeze({ seg: 15, lowSeg: 12, tail: .03, grow: 1.7, cap: .75, spiral: .14 }), // spiral: the tail sits this share nearer the centre than the head
   card: Object.freeze({ scale: 1, height: 1.2, lift: .9, reach: 1.4, radius: .85 }), // Close View: the card's size (x the actor sprite box, 2.1 tiles wide: the swoosh fits unclipped), the swoosh's height, the slash card's distance ahead, the crescent's radius there
@@ -443,6 +455,55 @@ const screenOf = (toScreen, x, y) => { AT.x = x; AT.y = y; return toScreen(AT); 
 export function swingAngle(aim, side, elapsed, still = false) {
   const W = NUNCHAKU_VIEW.swing, k = still ? 1 : Math.max(0, Math.min(1, (Number(elapsed) || 0) / W.whip)), e = 1 - (1 - k) * (1 - k) * (1 - k);
   return aim + side * (-W.from + (W.from + W.to) * e) * DEG;
+}
+// The pair's angle in hand (Standard View): swingAngle's whip, flung NUNCHAKU_VIEW.pair.over° past its end and settled back.
+export function pairAngle(aim, side, elapsed, still = false) {
+  const W = NUNCHAKU_VIEW.swing, P = NUNCHAKU_VIEW.pair, e = Math.max(0, Number(elapsed) || 0);
+  if (still || e >= W.whip + P.settleMs) return swingAngle(aim, side, W.whip);
+  if (e <= W.whip) { const k = e / W.whip, q = 1 - (1 - k) * (1 - k) * (1 - k); return aim + side * (-W.from + (W.from + W.to + P.over) * q) * DEG; }
+  const u = (e - W.whip) / P.settleMs; return aim + side * (W.to + P.over * (1 - u * u * (3 - 2 * u))) * DEG;
+}
+// Her lean toward the aim (Standard View, rad; positive tips her head toward +x on screen): `aimX` the aim's x share, `elapsed`
+// ms since the press, `ms` the press visual's length. Zero at both ends; zero under reduced motion.
+export function nunchakuStdLean(aimX, elapsed, still = false, ms = NUNCHAKU_VIEW.swing.ms) {
+  const B = NUNCHAKU_VIEW.body, e = Number(elapsed), x = Math.max(-1, Math.min(1, Number(aimX) || 0));
+  if (still || !(e >= 0) || !(e < ms)) return 0;
+  const env = e < B.inMs ? smooth01(e / B.inMs) : e <= B.holdMs ? 1 : 1 - smooth01((e - B.holdMs) / Math.max(1, ms - B.holdMs));
+  return B.lean * x * env;
+}
+// renderer.ts: her lean now (0 unless a nunchaku press's visual is running; `still` Reduced motion or Safe mode).
+export function nunchakuStdLeanOf(game, now) {
+  const p = game?.player, v = p?.attackVisual; if (v?.toolAppearance?.kind !== "nunchaku" || !isNunchaku(game.save?.equipment?.secondary)) return 0;
+  const until = Math.max(p.attackUntil || 0, p.actionVisualUntil || 0), W = NUNCHAKU_VIEW.swing; if (!(now < until)) return 0;
+  const a = v.aim || game.save?.lastAim, l = a ? Math.hypot(a.x, a.y) : 0;
+  return nunchakuStdLean(l > .01 ? a.x / l : 0, W.ms - (until - now), !!(game.presentation?.reduceMotion || game.presentation?.safeMode));
+}
+const smooth01 = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+// The sweep laid on the floor for slash record `v` (pure; writes `out`, tiles from her centre along the aim): `near`/`far` the
+// capsule's ends (far: the reach it struck), `half` its half width, `bow` the side the crescent bows to (-v.side: where the swing
+// began), `R` and `off` the crescent's circle (radius; its centre `mid` along the aim and `off` sideways), `grow` 0..1 the head
+// out to `far`, `alpha`. Still: whole and constant.
+export function nunchakuSweep(v, still = false, out = {}) {
+  const S = NUNCHAKU.slash, SW = NUNCHAKU_VIEW.sweep, e = (S.life - Math.max(0, Number(v?.life) || 0)) * 1000;
+  const near = S.near, far = Math.max(near + .05, Number(v?.far) || S.far), half = S.half, L = far - near, R = (L * L / 4 + half * half) / (2 * half), bow = (v?.side || 1) > 0 ? -1 : 1;
+  const k = still ? 1 : Math.max(0, Math.min(1, e / SW.growMs)), grow = 1 - (1 - k) * (1 - k) * (1 - k), t0 = SW.growMs + SW.holdMs, life = S.life * 1000;
+  out.near = near; out.far = far; out.half = half; out.bow = bow; out.R = R; out.mid = (near + far) / 2; out.off = -bow * (R - half); out.grow = grow;
+  out.alpha = still || e <= t0 ? 1 : Math.max(0, 1 - (e - t0) / Math.max(1, life - t0));
+  return out;
+}
+const SWEEP = {}; // nunchakuSweep's scratch (drawing only)
+// One slash's sweep on Standard View's floor: the footprint, then the crescent (drawSwoosh) out to the reach.
+function drawSweep(ctx, toScreen, s, v, t, still, low) {
+  const Q = nunchakuSweep(v, still, SWEEP), SW = NUNCHAKU_VIEW.sweep, dx = v.dx, dy = v.dy, nx = -dy, ny = dx, a = Q.alpha;
+  if (!(a > .01)) return;
+  const [x0, y0] = screenOf(toScreen, v.x, v.y), reach = Q.near + (Q.far - Q.near) * Q.grow, hw = Q.half * s; // the footprint: the hit capsule as far as the head has reached
+  ctx.globalAlpha = a * (v.echo ? SW.footEcho : SW.foot); ctx.fillStyle = elColor(v.el);
+  ctx.beginPath(); ctx.moveTo(x0 + (dx * Q.near) * s + nx * hw, y0 + (dy * Q.near) * s + ny * hw); ctx.lineTo(x0 + dx * reach * s + nx * hw, y0 + dy * reach * s + ny * hw);
+  ctx.lineTo(x0 + dx * reach * s - nx * hw, y0 + dy * reach * s - ny * hw); ctx.lineTo(x0 + dx * Q.near * s - nx * hw, y0 + dy * Q.near * s - ny * hw); ctx.closePath(); ctx.fill();
+  const cx = x0 + (dx * Q.mid + nx * Q.off) * s, cy = y0 + (dy * Q.mid + ny * Q.off) * s; // the crescent's circle
+  const aN = Math.atan2(y0 + dy * Q.near * s - cy, x0 + dx * Q.near * s - cx), aF0 = Math.atan2(y0 + dy * Q.far * s - cy, x0 + dx * Q.far * s - cx);
+  let dA = aF0 - aN; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI; // the short way round, through the bow
+  drawSwoosh(ctx, v.el, v.echo, cx, cy, Q.R * s, aN, aN + dA * Math.max(.08, Q.grow), SW.width * s, (v.echo ? SW.echo : SW.alpha) * a, t, still, low);
 }
 // The swoosh buffer: the leading (outer) edge then the trailing (inner) edge, x/y pairs; one buffer for every swoosh drawn.
 const SW_MAX = 16, SW = new Float64Array(4 * (SW_MAX + 1)), SW_CAP = { x: 0, y: 0, n: 0 };
@@ -535,12 +596,10 @@ export function drawNunchaku(ctx, game, toScreen, s, t = 0, capture = null) {
   const N = game?.nunchaku; if (!N) return;
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), low = lowTier(game), S = NUNCHAKU.slash, V = NUNCHAKU_VIEW, cap = capture?.captureActor;
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const v of N.slashes) { // the trail behind the swinging pair: a short, wide arc (Close View: the slash stood up)
+  for (const v of N.slashes) { // the slash's sweep on the floor, sized to what it struck (Close View: the slash stood up)
     if (!v.on) continue;
     if (cap && !v.echo) { const c = cardOf(v, true); c.x = v.x + v.dx * V.card.reach; c.y = v.y + v.dy * V.card.reach; c.t = t; c.still = still; c.low = low; if (cap(c)) continue; }
-    const e = (S.life - Math.max(0, v.life)) * 1000, aim = Math.atan2(v.dy, v.dx), a0 = swingAngle(aim, v.side, 0, false), a1 = swingAngle(aim, v.side, e, still);
-    const fade = still ? 1 : e <= V.swing.whip ? 1 : Math.max(0, 1 - (e - V.swing.whip) / Math.max(1, S.life * 1000 - V.swing.whip)), [x, y] = screenOf(toScreen, v.x, v.y);
-    drawSwoosh(ctx, v.el, v.echo, x, y, V.trail.radius * s, a0, a1, V.trail.width * s, (v.echo ? V.trail.echo : V.trail.alpha) * fade, t, still, low);
+    drawSweep(ctx, toScreen, s, v, t, still, low);
   }
   for (const c of N.crescents) {
     if (!c.on) continue;
@@ -570,7 +629,12 @@ export function drawNunchakuStd(ctx, cx, cy, s, facing, swinging = false, aim = 
   const al = swinging && aim ? Math.hypot(aim.x, aim.y) : 0, ax = al > .01 ? aim.x / al : f[0], ay = al > .01 ? aim.y / al : f[1];
   ctx.save(); ctx.lineCap = "round";
   if (swinging && leftMs >= 0) {
-    const sd = side < 0 ? -1 : 1, th = swingAngle(Math.atan2(ay, ax), sd, Wv.ms - leftMs, still), lead = th + sd * Wv.lead, px = cx + ax * s * Wv.hand, py = cy + ay * s * Wv.hand * .6 + s * .08;
+    const V = NUNCHAKU_VIEW, P = V.pair, B = V.body, e = Wv.ms - leftMs, aim = Math.atan2(ay, ax), sd = side < 0 ? -1 : 1, th = pairAngle(aim, sd, e, still), lead = th + sd * Wv.lead;
+    const lean = nunchakuStdLean(ax, e, still), pv = cy + s * .45; if (lean) { ctx.translate(cx, pv); ctx.rotate(lean); ctx.translate(-cx, -pv); } // leaning with her body (renderer.ts tips the sprite the same way)
+    const ha = aim + (th - aim) * P.follow, px = cx + Math.cos(ha) * s * P.reach, py = cy + Math.sin(ha) * s * P.reach * .6 + s * .08; // the hand carried round with the swing
+    const sx = cx + Math.cos(ha) * s * B.shoulder, sy = cy + Math.sin(ha) * s * B.shoulder * .6 - s * B.rise; // her shoulder, turned toward the blow
+    ctx.strokeStyle = Wv.outline; ctx.lineWidth = Math.max(3, s * .1); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(px, py); ctx.stroke(); // the arm thrown out
+    ctx.strokeStyle = B.sleeve; ctx.lineWidth = Math.max(2, s * .075); ctx.stroke(); ctx.fillStyle = B.skin; ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, s * .045), 0, 7); ctx.fill(); // the fist on the stave
     const ex = px + Math.cos(lead) * s * Wv.held, ey = py + Math.sin(lead) * s * Wv.held, bx = ex + Math.cos(th) * s * Wv.chain, by = ey + Math.sin(th) * s * Wv.chain, tx = bx + Math.cos(th) * s * Wv.free, ty = by + Math.sin(th) * s * Wv.free;
     stave(ctx, s, px, py, ex, ey);
     ctx.strokeStyle = Wv.link; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(bx, by); ctx.stroke(); // the chain

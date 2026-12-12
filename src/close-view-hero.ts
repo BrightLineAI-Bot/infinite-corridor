@@ -14,6 +14,7 @@ import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.ts'; // the Car
 import { sampleSweepPose } from './great-sweep.ts'; // the Great Sweep's 360° swing clock (2026-11-14)
 import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.ts';
 import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.ts';
+import { sampleNunchakuStrike } from './close-view-player-presentation.ts'; // the Nunchaku's strike (nunchakuStrikePose)
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -1657,6 +1658,27 @@ function whipLashPose(asset,state,pose,step,p,reducedMotion){
   t[0]=g[s+12]+R*m*H[0];t[1]=g[s+13]+R*H[1];t[2]=g[s+14]+R*H[2];
   state.primaryGripResidual=solveArm(state,state.other,A.left,t,m*W.yaw,W.pitch);blend(pose,state.other,w);
 }
+// The Nunchaku's strike (close-view-player-presentation.ts CLOSE_VIEW_NUNCHAKU_STRIKES, sampleNunchakuStrike; 2026-12-11) in
+// place of the generic braced tool raise: the stick hand (the displayed right) cocked back with the chest wound away, snapped
+// through the contact, flung past it and settled into a high guard, the knees giving into the blow and the free hand swinging
+// the other way for balance. `side` alternates each press (tool-nunchaku.ts N.side: +1 forehand, -1 backhand); `contactMs` the
+// press's contact (N.contactMs: where the blow lands at the press the wind-up is cut short). Solved on the
+// scratch pose and blended in by the strike's weight, so both ends are the carry; reduced motion keeps the arm's arc and takes
+// `reducedBody` of the body's. No allocation (NUNCHAKU_STRIKE_SAMPLE is made once; the pose state keeps its shape).
+const NUNCHAKU_STRIKE_SAMPLE={hand:new Float64Array(3),yaw:0,pitch:0,twist:0,lean:0,dip:0,weight:0,arc:0,body:1,side:1,phase:'',name:''};
+function nunchakuStrikePose(asset,state,pose,side,p,durationMs,contactMs,reducedMotion){
+  const W=sampleNunchakuStrike(side,p,NUNCHAKU_STRIKE_SAMPLE,reducedMotion,durationMs,contactMs),w=W.weight;
+  state.clip=side<0?'derived-nunchaku-backhand':'derived-nunchaku-forehand';state.clipTime=p;
+  if(!(w>0))return;
+  const A=heldArm('nunchaku'),m=A.sign,body=W.body*w,tw=W.twist*body,ln=W.lean*body;
+  if(W.dip>0)plantedCrouch(asset,state,pose,w,W.dip*W.body);
+  rotateY(pose,28,m*tw*.3);rotateY(pose,27,m*tw*.7);rotateY(pose,4,-m*tw*.45);rotateX(pose,24,ln);rotateX(pose,4,-ln*.5);
+  rotateX(pose,A.free,.4*tw-.15*ln);
+  state.other.set(pose);build(asset,state,state.other);
+  const g=state.global,s=A.shoulder*16,t=state.primaryTarget,H=W.hand,R=fistReach(state,A);
+  t[0]=g[s+12]+R*m*H[0];t[1]=g[s+13]+R*H[1];t[2]=g[s+14]+R*H[2];
+  state.primaryGripResidual=solveArm(state,state.other,A.left,t,m*W.yaw,W.pitch);blend(pose,state.other,w);
+}
 // Fourfold Daggers (CLOSE_VIEW_DAGGER_CUTS): a dagger in each hand. The cutting hand runs a level arc in front of the chest
 // around its own shoulder, the blade heading at the sampled angle (source +x is the displayed right, so the hit's angle is the
 // grip yaw); the other hand holds its dagger up at guard; a paired step cuts with both, mirrored. Solved on the scratch pose
@@ -2148,6 +2170,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
       // The simple shooting tools (Spark Coil, Needle Caster: profile 'emitter') aim forward from a
       // braced chest-height hold like the named tools, rather than pointing at the ceiling.
       else if (kind === 'ranged' && profile === 'emitter' && carbineHeld) state.clip='derived-carbine-shoulder'; // the Carbine: shouldered below, not raised
+      else if (kind === 'ranged' && profile === 'emitter' && (action.nunchaku === 1 || action.nunchaku === -1)) nunchakuStrikePose(asset,state,state.pose,action.nunchaku,p,action.durationMs,action.nunchakuContact,input.reducedMotion); // tool-nunchaku.ts: the stick's strike, forehand or backhand
       else if (kind === 'ranged' && profile === 'emitter') { toolPose(state,state.pose,profile,p,weight,action); state.clip='derived-ranged'; }
       else if (kind === 'ranged') { const A=heldArm(profile); rotateX(state.pose, A.shoulder, -.8 * weight); rotateX(state.pose, A.elbow, -.4 * weight - .15 * pulse); }
       else if (kind === 'cast') {
