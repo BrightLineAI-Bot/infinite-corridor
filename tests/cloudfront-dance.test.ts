@@ -2,7 +2,7 @@
 // CLOUD_DANCE_POSE, close-view-sweep-gear.ts HERO_CLOUD_REMOTE). Each tool press that
 // splits or pops strikes a pose (split 1 -> 3: both arms to her upper left; 3 -> 6: upper right; the pop: straight up), held
 // and eased back; a refused press or the wave alone strikes none; Attack never touches the tool. She holds a small black remote
-// with four blue jewels in her right hand. Close View only (Standard View unchanged); presentation only: never saved.
+// with four blue jewels in her right hand. Standard View draws it too since the weight pass (2026-12-11); presentation only: never saved.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -110,8 +110,10 @@ test('Close View: the remote is a black bar with four blue jewels near its far e
   assert.equal(end, CLOUD_REMOTE_TRIANGLES * 3 * 10); for (let i = 0; i < end; i++) assert.ok(Number.isFinite(out[i]));
 });
 
-test('Standard View is unchanged: no dance and no remote there (Close View only)', () => {
-  for (const f of ['src/renderer.ts', 'src/cloudfront-view.ts']) assert.equal(/sampleCloudDance|cloudDance|Remote/.test(fs.readFileSync(f, 'utf8')), false, f);
+test('Standard View draws the dance too now (Tim, 2026-12-11: the weight pass; r1152 kept it Close View only): her arms and the remote, from the same sampler', () => {
+  const r = fs.readFileSync('src/renderer.ts', 'utf8'), v = fs.readFileSync('src/cloudfront-view.ts', 'utf8');
+  assert.match(r, /cloudDanceStdBody\(g, stdQuiet, p\.facing\)/, 'renderer.ts asks for her body\'s share'); assert.match(r, /drawCloudDanceStd\(ctx,/, 'and draws the arms');
+  assert.match(v, /sampleCloudDance\(game, STD_DANCE, still\)/, 'the same sampler as Close View (its beats, reduced motion)');
 });
 
 test('Attack never touches the Cloudfront: game.ts refuses Attack\'s press before cloudPress', () => {

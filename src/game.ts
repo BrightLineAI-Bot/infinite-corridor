@@ -10517,10 +10517,10 @@ export class Game {
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
     if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; }
     if (!committed&&this.atlasOn()) { if (!echo) this.atlasPress(now, _direction); return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
-    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
+    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
     if (!committed && this.moonbeamEquipped()) { if (!echo) moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
-    if (!committed&&this.gourdEquipped()) { if (!echo) gourdPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
-    if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.lockSeenDirection() || this.player.meleeAim || this.save.lastAim, this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
+    if (!committed&&this.gourdEquipped()) { if (!echo) gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
+    if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
     const swingCall=echo?.swing||null,swingKind=!echo?this.swingWeaponKind():null; // melee-swing.ts: a weighted swing (the Verge Cleaver) runs its own clock
     if(swingKind&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now))return[];
     const glyphs = this.glyphLoadout("melee");
@@ -10744,9 +10744,12 @@ export class Game {
   moonbeamOpen(x, y) { return this.quandrixOpen(x, y); }
   moonbeamMoveAim(input) { const x = Number(input?.state?.x) || 0, y = Number(input?.state?.y) || 0, n = Math.hypot(x, y); return n > .15 ? { x: x / n, y: y / n } : null; }
   moonbeamMove(dx, dy) { const p = this.player, x = p.x + dx, y = p.y + dy, ok = this.glyphWorld(this.lastUpdateNow || 0).canStand(x, y) && this.moveGuardedCombatStep(x, y); const n = Math.hypot(dx, dy); if (ok && n > 1e-9) p.lastMoveVector = { x: dx / n, y: dy / n }; return ok; } // a step or dash is her last movement: a dodge with the stick at rest follows it, not the walk before it
-  // The Moon Phase's aim now (moonbeam.ts: a press, and a charge as it is let go): the lock (or where it was last seen), else the
-  // stick's last direction, which a lock also steers each frame (lastAim).
-  moonbeamAimNow() { return this.lockSeenDirection() || this.save.lastAim; }
+  // The Moon Phase's aim now (moonbeam.ts: a press, and a charge as it is let go): pressAimNow.
+  moonbeamAimNow() { return this.pressAimNow(); }
+  // A held-weapon press's aim (the Greatbow, the Moon Phase, the Bender's Gourd, the Quandrix Staff; 2026-12-11): the lock (or where
+  // it was last seen), else the stick's last direction, which a lock also steers each frame (lastAim). Never player.meleeAim, a
+  // swing's record that these weapons do not own (it could hold another weapon's last swing).
+  pressAimNow() { return this.lockSeenDirection() || this.save.lastAim; }
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
   moonbeamStun(e, seconds) { if (this.moonbeamEligible(e)) e.hitStun = Math.max(e.hitStun || 0, seconds * (staggerClass(e) ? MOONBEAM.counter.resistantStunShare : 1)); }

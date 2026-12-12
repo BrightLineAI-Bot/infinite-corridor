@@ -2271,6 +2271,20 @@ function deckSurfaceZ(map, x, y) { const d = roofDeckAt(map, x, y); return d ? o
 const DECK_Z = { map: null, z: NaN };
 const HERO_FEET = { z: NaN }; // the last frame's drawn feet height (renderCloseView), for tests
 export const closeViewHeroFeetZ = () => HERO_FEET.z;
+// Orbs that circle the Wayfarer ride at her waist (Tim, 2026-12-11: "the aether or its... floating orbs just lay on the floor or
+// rotate around you on the floor; they should be around waist height"). A captured actor whose sample carries `waist` is placed
+// by orbWaistZ: "hero", `share` of her drawn height (`height`, a form's own drawn head) over her body as drawn this frame, so a
+// slope, a jump, the water, the Strider Rig, the robot and the power suit carry it; riding a mount, `seated` over its saddle
+// (MOUNT_BEASTS seat); "here", a standing Wayfarer's waist over the ground under the orb (an orb round the Shadow Clone, or one
+// loosed from the ring). Presentation only: where the orbs are and what they touch never change.
+export const CLOSE_VIEW_ORB_WAIST = Object.freeze({ share: .55, height: 1.68 * .82, seated: .2 });
+function orbWaistZ(g, state, player, form, now, mode, support) {
+  const W = CLOSE_VIEW_ORB_WAIST, tall = Number(form?.head) || W.height;
+  if (mode !== "hero") return support + W.share * W.height;
+  const t = state.tracks.get(player); if (t?.actor && t.at === now) return t.actor.z + W.share * tall;
+  const seat = Number(MOUNT_BEASTS[g.mountRide?.()?.beast]?.seat) || 0, feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(g.map, footX(player), footY(player));
+  return feet + (seat > 0 ? seat + W.seated : W.share * tall);
+}
 function deckFeetLift(g, d) {
   if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
   const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
@@ -4465,6 +4479,7 @@ function admitFolk(g, draws, n, Q, now, reduce) {
   closeViewGLStats.folk = Fk.count;
 }
 export const closeViewFolk = () => MODEL_STATE.folk;
+export const closeViewAuxActor = (source) => MODEL_STATE.tracks.get(source)?.actor || null; // for tests: a captured actor as last drawn (read only)
 // Read-only, for tests and the lab: this frame's admitted beast frames and their render tracks.
 export const closeViewBeasts = () => MODEL_STATE.beasts;
 // A soft contact shadow under each admitted beast and a darker print under each planted foot, on the ground layer.
@@ -4779,12 +4794,12 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         // Empty gear retains Hammerfall carry; accepted tools retain their flattened base pose.
         input.heldProfile=visualProfile==='hammer'?(g.save.activeWeaponSlot==='secondary'?'emitter':currentPrimary):acceptedTool==='great-sweep'?'great-sweep':acceptedTool&&visualRecord?.toolMotion?.v===1?visualRecord.toolMotion.baseKind:held;
         input.heldTool=offhandTool||(heldSweep||acceptedTool==='great-sweep'?'great-sweep':null); // the sweep returns to its carry, never to the primary; the Orrery floats over the open palm
-        input.primaryCarryStage=primaryStage;input.handProfile=held;input.cleaverFrame=cleaverFrame;input.artCharge=weaponArtCharge(g);/* weapon-arts.ts: a charge held */input.shieldThrow=who===player&&closeViewHeldToolKind(g.save)==='storm-winder'?sampleShieldThrow(g,state.shieldThrow||(state.shieldThrow={cock:0,release:0,follow:0,catch:0,weight:0,aim:0}),reduce):null;/* storm-winder.ts: the shield's throw (close-view-hero.ts shieldThrowPose) */input.cloudDance=who===player?sampleCloudDance(g,state.cloudDance||(state.cloudDance={key:'',weight:0}),reduce):null;/* cloudfront.ts: the Cloudfront's dance (close-view-hero.ts cloudDancePose) */
+        input.primaryCarryStage=primaryStage;input.handProfile=held;input.cleaverFrame=cleaverFrame;input.artCharge=weaponArtCharge(g);/* weapon-arts.ts: a charge held */input.shieldThrow=who===player&&closeViewHeldToolKind(g.save)==='storm-winder'?sampleShieldThrow(g,state.shieldThrow||(state.shieldThrow={cock:0,release:0,follow:0,catch:0,weight:0,aim:0}),reduce):null;/* storm-winder.ts: the shield's throw (close-view-hero.ts shieldThrowPose) */input.cloudDance=who===player?sampleCloudDance(g,state.cloudDance||(state.cloudDance={key:'',weight:0,antic:0,over:0,breath:0,land:0}),reduce):null;/* cloudfront.ts: the Cloudfront's dance (close-view-hero.ts cloudDancePose) */
         input.alpha = actor.alpha * heroFadeIn(state, now, reduce); input.hitFlash = hit;
         input.tint[0] = actor.poison ? .72 : 1; input.tint[1] = 1; input.tint[2] = actor.poison ? .65 : 1;
         if (wraith > 0) for (let k = 0; k < 3; k++) input.tint[k] *= 1 - (1 - CLOSE_VIEW_SHADOW_FORMS.wraith.tint[k]) * wraith;
         action.moonbeamMove=visualRecord?.moonbeamMove;action.moonbeamContact=visualRecord?.moonbeamContactMs/(visualRecord?.durationMs||1);
-        action.kind = ''; action.profile = acceptedTool || (visualProfile === 'melee' && ['cinder-pike','verge-cleaver'].includes(held) ? held : visualProfile || held); action.phase = amount; action.poseMs = undefined; action.primaryStep = visualRecord?.primaryStep; action.primaryMotion=visualRecord?.primaryMotion; action.fistStep = undefined; action.fistLead = undefined; action.fistCharge = undefined; action.fistChain = undefined; action.gourdMove = undefined; action.gourdLead = undefined; action.gourdWard = 0; action.gourdGather = 0; action.gourdChurn = 0; action.gourdSpin = 0; action.toolKind=visualRecord?.toolKind;action.toolMotion=visualRecord?.toolMotion;action.toolUse=visualRecord?.toolUse;action.sweepSwing=visualRecord?.sweepSwing;/* great-sweep.ts: the 360° swing's own clock */action.weaponArt=attack&&typeof visualRecord?.weaponArt==='string'?visualRecord.weaponArt:undefined;action.awakenedArt=attack&&typeof visualRecord?.awakenedArt==='string'?visualRecord.awakenedArt:undefined/* awakened-arts.ts: the awakened move's pose */;action.cycloneWindup=attack?visualRecord?.cycloneWindup:undefined;action.cycloneRecover=attack?visualRecord?.cycloneRecover:undefined;action.cycloneEnter=attack?visualRecord?.cycloneEnter:undefined;/* the Cyclone Heel's phases (action-motion.ts sampleCycloneMotion) *//* weapon-arts.ts */
+        action.kind = ''; action.profile = acceptedTool || (visualProfile === 'melee' && ['cinder-pike','verge-cleaver'].includes(held) ? held : visualProfile || held); action.phase = amount; action.poseMs = undefined; action.primaryStep = visualRecord?.primaryStep; action.primaryMotion=visualRecord?.primaryMotion; action.fistStep = undefined; action.fistLead = undefined; action.fistCharge = undefined; action.fistChain = undefined; action.gourdMove = undefined; action.gourdLead = undefined; action.gourdWard = 0; action.gourdGather = 0; action.gourdChurn = 0; action.gourdSpin = 0; action.toolKind=visualRecord?.toolKind;action.nunchaku=visualRecord?.toolAppearance?.kind==='nunchaku'?(g.nunchaku?.side<0?-1:1):0;action.nunchakuContact=Number(g.nunchaku?.contactMs)||0;/* tool-nunchaku.ts: this strike's side (close-view-hero.ts nunchakuStrikePose) */action.toolMotion=visualRecord?.toolMotion;action.toolUse=visualRecord?.toolUse;action.sweepSwing=visualRecord?.sweepSwing;/* great-sweep.ts: the 360° swing's own clock */action.weaponArt=attack&&typeof visualRecord?.weaponArt==='string'?visualRecord.weaponArt:undefined;action.awakenedArt=attack&&typeof visualRecord?.awakenedArt==='string'?visualRecord.awakenedArt:undefined/* awakened-arts.ts: the awakened move's pose */;action.cycloneWindup=attack?visualRecord?.cycloneWindup:undefined;action.cycloneRecover=attack?visualRecord?.cycloneRecover:undefined;action.cycloneEnter=attack?visualRecord?.cycloneEnter:undefined;/* the Cyclone Heel's phases (action-motion.ts sampleCycloneMotion) *//* weapon-arts.ts */
         action.durationMs = visualRecord?.durationMs || (tool ? MODEL_TIMING.toolMs : ACTION_MOTION.meleeMs); action.yaw = actor.yaw;
         action.primaryStage = primaryStage; action.jumpAir = null;
         if (defeat) { action.kind = 'death'; action.profile = 'death'; action.phase = defeat.amount; action.durationMs = defeat.durationMs; }
@@ -4955,9 +4970,10 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const pace=elapsed>0&&dist<3?Math.min(1,dist/elapsed/MODEL_TIMING.strideSpeed):0;
     if(a.kind==='playerShadow'&&Number.isFinite(source?.until)){a.alpha=shadowCloneAlpha(source.until,now,reduce);if(!reduce&&!Number.isFinite(a.phase))a.phase=track.phase+now/450;} // the wraith clone: stronger, its wisps drifting (close-view-shadow-forms.ts)
     const handSeq=a.kind==='quandrixHand'||a.kind==='quandrixFist'||a.kind==='quandrixSlam'?Number(source?.seq)||0:-1,support=handSeq>=0?closeViewShotSupport(g,source,a.supportX??x,a.supportY??y,handSeq):surfaceZ(g.map,a.supportX??x,a.supportY??y); // a Quandrix hand loosed on a skyway keeps its footing (CLOSE_VIEW_SKY_SHOTS)
-    const actor={x,y,z:support+(a.lift||0),yaw:Number.isFinite(a.yaw)?a.yaw:track.yaw,
+    const z=a.waist?orbWaistZ(g,state,player,form,now,a.waist,support):support+(a.lift||0); // CLOSE_VIEW_ORB_WAIST: an orb round her, at her waist
+    const actor={x,y,z,yaw:Number.isFinite(a.yaw)?a.yaw:track.yaw,
       phase:track.phase,pace,amount:0,reduceMotion:reduce,effectTime:now,...a,pace:Number.isFinite(a.pace)?a.pace:pace,pose:a.pose||(pace>.01?'walk':'idle'),yaw:Number.isFinite(a.yaw)?a.yaw:track.yaw,
-      z:support+(a.lift||0),alpha:Math.max(0,Math.min(1,(a.alpha??1)*boardB[it])),camYaw:CAM.yaw/* a model may face the camera (the Mirage blades' tilt) */};
+      z,alpha:Math.max(0,Math.min(1,(a.alpha??1)*boardB[it])),camYaw:CAM.yaw/* a model may face the camera (the Mirage blades' tilt) */};
     const a0=offset;if(!append(actor))return;markSil(a0,offset);Object.assign(track,{x,y,at:now,actor});state.tracks.set(source,track);state.admitted.add(it);
     closeViewGLStats.auxModels=(closeViewGLStats.auxModels||0)+1;closeViewGLStats.auxKinds[a.kind]=(closeViewGLStats.auxKinds[a.kind]||0)+1;
   };
@@ -5259,7 +5275,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   if (air || flatWorld || !ROOM_FRAME.kind) F.amb.set(air?.ambient || tg.amb); else { const m = Math.max(1e-4, tg.ambMean), k = (1 - interiorDarkness(m, ROOM_FRAME.kind, ROOM_FRAME.s)) / m; F.amb[0] = tg.amb[0] * k; F.amb[1] = tg.amb[1] * k; F.amb[2] = tg.amb[2] * k; } F.torch.set(tg.torch); F.torchP[0] = Lth.reach * shrink; F.torchP[1] = Lth.strength; F.torchP[2] = Lth.height + surfaceZ(g.map, footX(p), footY(p)); F.torchP[3] = .3;
   F.grade[0] = th.grade[0]; F.grade[1] = th.grade[1]; F.grade[2] = th.grade[2]; F.grade[3] = 1 / th.grade[3]; F.finish[0] = Q.vignette ? th.vignette : th.vignette * .6; F.finish[1] = .2; F.finish[2] = Q.relief ? 1 : 0; // finish: vignette, the haze's glow, fine detail (off on the low tier)
   { const S2 = At.silhouette, S3 = At.silhouetteFoe; F.sil[0] = S2[0] / 255; F.sil[1] = S2[1] / 255; F.sil[2] = S2[2] / 255; F.silFoe[0] = S3[0] / 255; F.silFoe[1] = S3[1] / 255; F.silFoe[2] = S3[2] / 255; }
-  F.time = reduce ? 0 : now; F.gmapK = s * ts; F.gmapX = Tx * ts + gox; F.gmapY = Ty * ts + goy; F.atlasY = GROUND.atlasY; F.mip = Q.mip !== false; F.aniso = Q.aniso || 1; F.ceilH = hallHeight(g.map); F.terrain = interiorTerrain(g.map);
+  F.time = reduce ? 0 : now; F.gmapK = s * ts; F.gmapX = Tx * ts + gox; F.gmapY = Ty * ts + goy; F.atlasY = GROUND.atlasY; F.groundRows = GROUND.atlasY + SPRITES.used; /* the rows drawSceneGL uploads (packBillboards cleared the rest) */ F.mip = Q.mip !== false; F.aniso = Q.aniso || 1; F.ceilH = hallHeight(g.map); F.terrain = interiorTerrain(g.map);
   UNI.hall = g.map.hall?.tall ? g.map.hall : null; UNI.space = g.map?.seedRealm?.realm === "ship";
   UNI.openArena = stillworks || outdoor;
   UNI.worldCapture = flatWorld;

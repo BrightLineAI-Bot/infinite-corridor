@@ -257,6 +257,57 @@ export function sampleWhipThrow(step, p, out = { hand: [0, 0, 0] }) {
   out.weight = w; out.phase = q < T.cock ? 'cock' : q < T.crack ? 'throw' : q <= T.follow ? 'follow-through' : 'recovery'; out.name = S.name;
   return out;
 }
+// The Nunchaku's strike (tool-nunchaku.ts; the triple-A pass, 2026-12-11): the stick hand cocked back with the chest wound
+// away from it, a snap that gathers speed into the contact (NUNCHAKU.slash.contactMs after the press, where Close View's blow
+// lands), an overshoot past it, a settle back into a high guard, then the carry. Each press alternates: `forehand` (side +1)
+// cocks out on the stick's own side and snaps across the body; `backhand` (side -1) cocks across the chest and snaps out.
+// Times are ms from the press at the record's own length (`recordMs`, tool-nunchaku.ts NUNCHAKU_VIEW.swing.ms; tests pin both).
+// Each key: `hand` the stick hand's target from its shoulder in arm reaches [out (toward its own side; negative crosses the
+// body), up, forward]; `yaw`/`pitch` the grip's turn (rad, mirrored onto the right hand by the arm's sign); `twist` the chest's
+// turn toward the stick side, `lean` forward, `dip` the knees' give (rad of the hips' pitch). Reduced motion swings the same
+// arm arc with `reducedBody` of the body's share, as the whip's lash does. Presentation only: the hit is NUNCHAKU.slash's.
+const nunKey = (hand, yaw, pitch, twist, lean, dip) => Object.freeze({ hand: Object.freeze(hand), yaw, pitch, twist, lean, dip });
+export const CLOSE_VIEW_NUNCHAKU_STRIKES = Object.freeze({
+  recordMs: 240, contactMs: 90, // pinned to NUNCHAKU_VIEW.swing.ms and NUNCHAKU.slash.contactMs (tests/nunchaku-strike-pose.test.ts)
+  inMs: 34, cockMs: 58, overMs: 126, guardMs: 176, outMs: 190, // weight in by inMs; cocked at cockMs; snap to contactMs; overshoot to overMs; settle to guardMs; the guard held to outMs, then home
+  // Where the blow lands at the press (NUNCHAKU press `contact` 0: Close View outside a building interior, where no action is
+  // delayed), the wind-up is cut short so the snap meets the slash card as it sweeps out: in by `inMs`, cocked by `cockMs`, the
+  // snap's peak at `contactMs` (the overshoot, settle and guard keep their times).
+  quick: Object.freeze({ inMs: 14, cockMs: 22, contactMs: 48 }),
+  overArc: .35, // `arc` past the contact at the overshoot's peak (a share of the cock-to-contact swing)
+  reducedBody: .55,
+  steps: Object.freeze([
+    Object.freeze({ name: 'forehand', side: 1,
+      cock: nunKey([.5, .55, -.18], 2.6, 1.2, .6, -.1, .04),
+      snap: nunKey([.08, .1, .98], .1, -.35, -.2, .18, .1),
+      over: nunKey([-.58, -.3, .56], -1.6, -.9, -.55, .24, .12),
+      guard: nunKey([.28, .36, .46], 2.0, .9, -.12, .08, .04) }),
+    Object.freeze({ name: 'backhand', side: -1,
+      cock: nunKey([-.45, .42, .22], -2.4, 1.0, -.55, -.08, .04),
+      snap: nunKey([.22, .08, .98], -.1, -.35, .2, .18, .1),
+      over: nunKey([.86, -.2, .4], 1.6, -.8, .55, .22, .12),
+      guard: nunKey([.3, .36, .46], 2.0, .9, .12, .08, .04) }),
+  ]),
+});
+const NUN_FIELDS = Object.freeze(['yaw', 'pitch', 'twist', 'lean', 'dip']);
+// The stick hand at record progress `p` (0..1, of `durationMs`) of a strike on `side` (+1 forehand, -1 backhand), the blow
+// landing `contactMs` after the press (the table's own; under half of it, the `quick` wind-up): `out` gets hand [3], yaw, pitch,
+// twist, lean, dip, `weight` (0 at both ends: the carry), `arc` (0 cocked .. 1 at contact .. 1 + overArc at the overshoot ..
+// back to 1 in the guard: the swing's own progress), `body` (1, or reducedBody) and `phase`. Pure; writes `out`.
+export function sampleNunchakuStrike(side, p, out = { hand: [0, 0, 0] }, reducedMotion = false, durationMs = CLOSE_VIEW_NUNCHAKU_STRIKES.recordMs, contactMs = CLOSE_VIEW_NUNCHAKU_STRIKES.contactMs) {
+  const T = CLOSE_VIEW_NUNCHAKU_STRIKES, S = T.steps[side < 0 ? 1 : 0], dur = Number(durationMs) > 0 ? Number(durationMs) : T.recordMs, e = unit(p) * dur;
+  const Q = Number(contactMs) >= T.contactMs / 2 ? T : T.quick, inMs = Q.inMs, cockMs = Q.cockMs, hitMs = Q.contactMs;
+  const w = e < inMs ? cutSmooth(e / inMs) : e <= T.outMs ? 1 : 1 - cutSmooth((e - T.outMs) / Math.max(1, dur - T.outMs));
+  let a = S.cock, b = S.cock, k = 0, phase = 'windup', arc = 0;
+  if (e < cockMs) { k = 1 - (1 - e / cockMs) * (1 - e / cockMs); a = b = S.cock; } // into the cock (the weight carries it from the carry)
+  else if (e < hitMs) { const u = (e - cockMs) / (hitMs - cockMs); k = u * u * u; a = S.cock; b = S.snap; phase = 'snap'; arc = k; } // the snap gathers speed into the contact
+  else if (e < T.overMs) { const u = (e - hitMs) / (T.overMs - hitMs); k = 1 - (1 - u) * (1 - u); a = S.snap; b = S.over; phase = 'overshoot'; arc = 1 + k * T.overArc; } // flung on past it
+  else { const u = Math.min(1, (e - T.overMs) / (T.guardMs - T.overMs)); k = cutSmooth(u); a = S.over; b = S.guard; phase = e < T.guardMs ? 'settle' : e <= T.outMs ? 'guard' : 'recovery'; arc = 1 + (1 - k) * T.overArc; } // caught and settled into the guard
+  out.hand ||= [0, 0, 0]; for (let i = 0; i < 3; i++) out.hand[i] = a.hand[i] + (b.hand[i] - a.hand[i]) * k;
+  for (let i = 0; i < NUN_FIELDS.length; i++) { const f = NUN_FIELDS[i]; out[f] = a[f] + (b[f] - a[f]) * k; }
+  out.weight = w; out.arc = arc; out.phase = phase; out.name = S.name; out.side = S.side; out.body = reducedMotion ? T.reducedBody : 1;
+  return out;
+}
 export const CLOSE_VIEW_DAGGER_CUTS = Object.freeze({
   pivot: Object.freeze([-.12, -.30, .26]), hand: .44, pitch: .10,
   guard: Object.freeze({ hand: Object.freeze([-.06, -.26, .36]), yaw: -.12, pitch: .55 }),
