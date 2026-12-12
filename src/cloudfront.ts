@@ -38,9 +38,10 @@
 // revised: "it is a tool, not a weapon"; game.ts fireSecondary refuses Attack's press before cloudPress).
 // THE DANCE (CLOUD_VIEW.dance; presentation only, never saved): each press that splits or pops strikes a pose, held and eased
 // back: the first split both arms up to her upper left, the second to her upper right, the pop both straight up. A refused press
-// strikes none; the wave alone strikes none. Close View only (Tim, 2026-12-04): the hero is posed (close-view-hero.ts
+// strikes none; the wave alone strikes none. Close View (Tim, 2026-12-04): the hero is posed (close-view-hero.ts
 // cloudDancePose) and holds a small black remote with four blue jewels in her right hand (close-view-sweep-gear.ts
-// HERO_CLOUD_REMOTE). Standard View is unchanged: the Wayfarer holds nothing for it and the cloud floats above.
+// HERO_CLOUD_REMOTE). Standard View (the weight pass, 2026-12-11) draws her arms and the remote through the dance only
+// (cloudfront-view.ts CLOUD_DANCE_STD); otherwise she holds nothing for it there and the cloud floats above.
 //
 // AWAKENED: the original cloud rains (CLOUDFRONT.rain); the extras never do. Foes under it (within `radius`) or standing in a
 // puddle are Soaked (`soak` s). A bolt on a Soaked foe hits `soaked.damage` times harder and chains `soaked.range` times farther.
@@ -135,7 +136,14 @@ export const CLOUD_VIEW = Object.freeze({
   // did: the first split (to steps[0]) both arms up-left (`nw`), the second (to steps[1]) up-right (`ne`), the pop straight up
   // (`up`). `rise` s in, `hold` s held, `fall` s back; reduced motion `still`: no ease, the hold alone (shorter). Close View only:
   // the hands, in arm reaches from each shoulder, are close-view-hero.ts CLOUD_DANCE_POSE.
-  dance: Object.freeze({ poses: Object.freeze(["nw", "ne"]), pop: "up", rise: .1, hold: .45, fall: .25, still: Object.freeze({ hold: .35 }) }),
+  // The weight pass (Tim, 2026-12-11: "a triple-A pass like the Verge Cleaver's"): `rise` now opens with `beat.antic` s of
+  // anticipation (the arms dip and wind the other way while the knees give: the `antic` share, the pose's weight still 0), then
+  // snaps out past the pose (the `over` share, peaking as the rise ends) and settles onto it over `beat.settle` s; the hold
+  // breathes (`breath`, -1..1 at `beat.breathHz`, eased in and out); the return lands with a small give of the knees over the
+  // last `beat.land` of the fall (`land`). Standard View draws it too now (cloudfront-view.ts CLOUD_DANCE_STD): the arms and the
+  // remote. Reduced motion (`still`): none of these, the pose held and released as before.
+  dance: Object.freeze({ poses: Object.freeze(["nw", "ne"]), pop: "up", rise: .17, hold: .45, fall: .28, still: Object.freeze({ hold: .35 }),
+    beat: Object.freeze({ antic: .07, settle: .14, breathHz: 1.5, land: .45 }) }),
   // An echo bolt (CLOUDFRONT.echo) is drawn as a bolt, thinner (`width` of a bolt's strokes) and fainter (`alpha`), with no fork,
   // a smaller impact (`impact` of a bolt's) and flash (`flash` s on the cloud, `light` of the torch's widening), in the Echo
   // violet (CLOUDFRONT.look echoCore / echoGlow / echoDeep); Close View its own slimmer violet-white models (cloudfront-view.ts
@@ -244,15 +252,28 @@ export function cloudPress(game, now, dir = null) {
 }
 // The dance's pose for a split to `to` clouds (0: the pop): restarted on every press that splits or pops.
 function strikePose(K, to) { const D = CLOUD_VIEW.dance, i = CLOUDFRONT.split.steps.indexOf(to); (K.dance ||= freshDance()).key = to ? D.poses[i] || D.poses[D.poses.length - 1] : D.pop; K.dance.age = 0; }
-// The dance's pose now (Close View reads it; presentation only): `out.key` "nw", "ne", "up" or "" and
-// `out.weight` 0..1 (eased in, held, eased out; `still`, reduced motion: the shorter hold alone, no ease). No allocation.
+// The dance's pose now (Close View and Standard View read it; presentation only): `out.key` "nw", "ne", "up" or "" and
+// `out.weight` 0..1 (after the anticipation eased in, held, eased out; `still`, reduced motion: the shorter hold alone, no ease),
+// with the beats' shares (CLOUD_VIEW.dance.beat): `antic` 0..1, `over` 0..1, `breath` -1..1, `land` 0..1, all 0 when `still`.
+// No allocation.
 export function sampleCloudDance(game, out, still = false) {
-  out.key = ""; out.weight = 0; const d = game?.cloudfront?.dance; if (!d || !d.key || !cloudWorn(game.save)) return out;
-  const D = CLOUD_VIEW.dance, a = Number(d.age) || 0;
-  if (still) { if (a < D.still.hold) { out.key = d.key; out.weight = 1; } return out; }
-  const end = D.rise + D.hold + D.fall; if (!(a < end)) return out;
-  const u = a < D.rise ? a / D.rise : a < D.rise + D.hold ? 1 : (end - a) / D.fall;
-  out.key = d.key; out.weight = u * u * (3 - 2 * u); return out;
+  out.key = ""; out.weight = 0; out.antic = 0; out.over = 0; out.breath = 0; out.land = 0; const d = game?.cloudfront?.dance; if (!d || !d.key || !cloudWorn(game.save)) return out;
+  return cloudDanceAt(Number(d.age) || 0, d.key, out, still);
+}
+// The dance at `a` s since the press (pure: tests and both views).
+export function cloudDanceAt(a, key, out, still = false) {
+  const D = CLOUD_VIEW.dance, B = D.beat, ease = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
+  out.key = ""; out.weight = 0; out.antic = 0; out.over = 0; out.breath = 0; out.land = 0;
+  if (still) { if (a >= 0 && a < D.still.hold) { out.key = key; out.weight = 1; } return out; }
+  const end = D.rise + D.hold + D.fall; if (!(a >= 0 && a < end)) return out;
+  const snap = D.rise - B.antic, top = D.rise + B.settle, back = D.rise + D.hold;
+  out.key = key;
+  if (a < B.antic) out.antic = ease(a / B.antic); // the wind-up: the arms dip, the knees give
+  else if (a < D.rise) { const u = (a - B.antic) / snap; out.antic = 1 - ease(u * 1.5); out.weight = ease(u); out.over = out.weight; } // the snap out, past the pose
+  else if (a < back) { out.weight = 1; out.over = a < top ? 1 - ease((a - D.rise) / B.settle) : 0; // the settle onto it, then the breathing hold
+    const env = Math.min(ease((a - D.rise) / B.settle), ease((back - a) / .08)); out.breath = env * Math.sin(2 * Math.PI * B.breathHz * (a - D.rise)); }
+  else { const u = (end - a) / D.fall; out.weight = ease(u); const l = 1 - u, L = B.land; out.land = l > 1 - L ? Math.sin(Math.PI * (l - (1 - L)) / L) : 0; } // the return, landing with a give
+  return out;
 }
 const cooldownScale = (game) => Math.max(.25, Math.min(4, Number(typeof game.toolCooldownScale === "function" ? game.toolCooldownScale() : 1) || 1));
 function ensureOriginal(game, K) { const c = K.clouds[0], p = game.player; if (c.on) return; c.on = true; c.mode = "home"; homeOf(K, c, p); c.x = c.hx; c.y = c.hy; c.z = liftOf(c); c.t = 0; c.born = CLOUDFRONT.cloud.born; c.foe = null; }
