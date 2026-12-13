@@ -20,13 +20,14 @@ import { zipItem } from "./zipcaster.ts";
 import { atlasItem } from "./atlas-stone.ts";
 import { cloudItem } from "./cloudfront.ts";
 import { greatbowItem } from "./greatbow-find.ts";
+import { compassItem } from "./architects-compass-find.ts"; // the Architect's Compass (2026-12-12)
 import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.ts"; // Region Leads (2026-12-11)
 import { apertureTier } from "./world.ts";
 import { mapWidth } from "./tool-kit.ts";
 import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.ts";
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
-installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem } });
+installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
 const rec = (game) => (game.save?.relicHunt?.spider ? game.save.relicHunt : ensureRelicHunt(game.save));
 const say = (game, title, detail) => { (game.questNotices ||= []).push({ title, detail, kind: "discovery" }); };
 // A banner told while the journey is still opening (the Game made, no frame played yet) waits RELIC_LEADS.startDelay seconds of

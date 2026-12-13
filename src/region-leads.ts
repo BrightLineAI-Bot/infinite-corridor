@@ -87,7 +87,7 @@ export const TRIANGULATION = f({
 // shrine, registered below). `copy`: how to make the item a relic-tier copy is cut from, once the original is held.
 export const REGION_CATALOGUE = f({
   water: f(["bendersGourd", "stormWinder"]),
-  peaks: f(["cloudfront", "asceticHeaddress", "atlasStone"]),
+  peaks: f(["cloudfront", "asceticHeaddress", "atlasStone", "architectsCompass"]), // the Architect's Compass's cairn (2026-12-12)
   desert: f(["driversWhip", "zipcaster"]),
   fen: f(["plagueMines"]),
   forest: f(["greatbow", "infectorMite"]),
@@ -118,6 +118,7 @@ export const REGION_WORDS = f({
 
 // The Greatbow's shrine joins the finds the spider senses and leads can point at (no placement changes), and the caches.
 registerRelicSource({ kind: "greatbowShrine", cls: "relic", field: "greatbow", site: "a hunter's shrine" });
+registerRelicSource({ kind: "compassCairn", cls: "relic", field: "architectsCompass", site: "an architect's cairn" }); // the Architect's Compass (2026-12-12)
 registerRelicSource({ kind: REGION_CACHE.kind, cls: "relic", field: REGION_CACHE.field, tiered: true, site: REGION_CACHE.site, get: (save) => (plain(save?.relicHunt?.region) ? save.relicHunt.region : null), key: "sites", noLead: true });
 
 // ---------------------------------------------------------------- families
@@ -261,6 +262,7 @@ function hostable(save, rx, ry, family) {
 function anyFindAt(save, rx, ry) {
   for (const R of RELIC_RECORDS) { const rec = save?.[R.field]; if (!plain(rec)) continue; const list = Array.isArray(rec.finds) ? rec.finds : [rec.find]; for (const q of list) if (waitingRec(q) && q.rx === rx && q.ry === ry) return true; }
   if (waitingRec(save?.greatbow?.find) && save.greatbow.find.rx === rx && save.greatbow.find.ry === ry) return true;
+  if (waitingRec(save?.architectsCompass?.find) && save.architectsCompass.find.rx === rx && save.architectsCompass.find.ry === ry) return true;
   return (regionRecord(save)?.sites || []).some((q) => q.state === "waiting" && q.rx === rx && q.ry === ry);
 }
 // The first candidate from index `from` for each family wanted (one pass over the rings), stopping early once `families[0]` (the

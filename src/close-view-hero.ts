@@ -1,5 +1,6 @@
 import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.ts';
-import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts'; // the Greatbow's draw (2026-12-09)
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts';
+import { compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
@@ -901,6 +902,24 @@ function carbineHoldPose(state,pose,recoil){
 // The Greatbow (greatbow-view.ts GREATBOW_LOOK.arms): `raise` 0..1 brings the bow from its low carry up onto the aim, upright;
 // `draw` 0..1 turns the chest side-on and brings the other hand back to the string's nock (the drawn gear's V); `snap` 1..0 is the
 // string hand's flick back after a loose. Solved last over the gait, from the posed shoulders, so it is the same every frame.
+// The Architect's Compass (architects-compass-view.ts COMPASS_LOOK.moves): the weapon hand on the move's key poses (a backhand on
+// a figure-eight resolving into the upward raise, the volley's fling, the heave and the full sweep), the other hand joining for
+// the two-handed moves, over a planted crouch and the chest's lean. Solved last over the gait, like greatbowPose; no state of its own.
+const COMPASS_CLIPS=Object.freeze({'tap-a':'derived-compass-tap-a','tap-b':'derived-compass-tap-b',volley:'derived-compass-volley',spire:'derived-compass-spire',full:'derived-compass-full',charge:'derived-compass-charge'});
+function compassPose(state,pose,move,u,charge,reducedMotion){
+  const P=compassPoseAt(move,u,charge);if(!P.on)return;
+  const A=heldArm('architects-compass'),m=A.sign,k=reducedMotion?.6:1,t=state.primaryTarget;
+  if(P.crouch>0)plantedCrouch(state.asset,state,pose,P.crouch*k,LAND_POSE.drop*1.6);
+  if(P.lean)rotateX(pose,27,P.lean*k);
+  build(state.asset,state,pose);
+  const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14];
+  const R=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const n=Math.hypot(P.side,P.up,P.fwd)||1,c=Math.min(1,.98/n); // inside the arm's reach
+  t[0]=sx+R*P.side*c*m;t[1]=sy+R*P.up*c;t[2]=sz+R*P.fwd*c;
+  state.primaryGripResidual=solveArm(state,pose,A.left,t,-m*.35,.4+.9*Math.max(0,P.up));
+  if(P.two>0){t[0]-=m*.14*R;state.other.set(pose);solveArm(state,state.other,!A.left,t,m*.35,.4+.9*Math.max(0,P.up));blend(pose,state.other,P.two);}
+  state.clip=COMPASS_CLIPS[move]||'derived-compass';state.clipTime=u;
+}
 function greatbowPose(state,pose,raise,draw,snap,reducedMotion){
   const P=GREATBOW_LOOK.arms,A=heldArm('greatbow'),m=A.sign,w=clamp(Number(raise)||0),d=clamp(Number(draw)||0),k=clamp(Number(snap)||0)*(reducedMotion?.5:1),t=state.primaryTarget;
   if(d>0){rotateY(pose,27,m*P.turn*d);rotateY(pose,4,-m*P.turn*.8*d);rotateX(pose,24,P.lean*d);} // side-on to the aim, the head kept on it
@@ -2178,7 +2197,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   let sweepPosed=false;
   if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'||action.profile==='gourd'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
-    if (kind === 'melee') { if (moonHeld || bowHeld || whipAction || hammerHeld) clip = null; /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
+    if (kind === 'melee') { if (moonHeld || bowHeld || whipAction || hammerHeld || input.heldProfile === 'architects-compass') clip = null; /* the compass: its own key poses (compassPose) */ /* the whip's throw, the hammer's slam: their own poses above */ /* the whip's own throw above */ else if (profile === 'fist' || profile === 'fistCharge' || profile === 'unarmed') clip = asset.clips.Punch; else if (profile === 'melee' || profile === 'blade' || profile === 'sweep' || profile === 'mirage' || profile === 'orrery' || profile === 'orrery-tap' || profile === 'orrery-release') clip = asset.clips.Dagger_Attack; }
     else if (kind === 'hit'&&!knocked) clip = asset.clips.RecieveHit; else if (kind === 'death') clip = asset.clips.Death; else if (kind === 'interact'&&profile!=='cache-pickup'&&!chestOpening&&!shovelDigging&&!placingStone) clip = asset.clips.PickUp;
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;
@@ -2273,6 +2292,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(!sweepPosed&&input.heldTool==='great-sweep'&&!knocked&&action?.kind!=='death')greatSweepPose(state,state.pose,null,input.reducedMotion);
   if(input.shieldThrow&&input.shieldThrow.weight>0&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge')shieldThrowPose(state,state.pose,input.shieldThrow,input.reducedMotion); // the Storm Winder's throw (SHIELD_THROW_POSE), over the gait and the tool record
   if(input.cloudDance&&(input.cloudDance.weight>0||input.cloudDance.antic>0||input.cloudDance.land>0)&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')cloudDancePose(state,state.pose,input.cloudDance,input.reducedMotion); // the Cloudfront's dance (CLOUD_DANCE_POSE): yields to a flinch, a dodge, a knockdown and defeat
+  if(input.heldProfile==='architects-compass'&&input.compassMove&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'&&action?.kind!=='hit')compassPose(state,state.pose,input.compassMove,input.compassU,input.compassCharge,input.reducedMotion); // the Architect's Compass's key poses (COMPASS_LOOK.moves)
   if(bowHeld)greatbowPose(state,state.pose,input.greatbowRaise,input.greatbowDraw,input.greatbowSnap,input.reducedMotion); // the Greatbow carried low, raised on the aim and drawn (GREATBOW_LOOK.arms)
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm

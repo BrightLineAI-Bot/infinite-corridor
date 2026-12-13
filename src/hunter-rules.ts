@@ -25,7 +25,8 @@ import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its fa
 import { MAGE_MASTER, mageBands } from "./mage-master.ts"; // Mage Master (2026-12-12): its facts come from its table
 import { WEAPON_ARTS } from "./weapon-arts.ts"; // Transpose's seal radius (Mage Master's empowered mages)
 import { EXTINCTION, extinctionBands } from "./extinction.ts"; // Extinction (2026-12-12): its facts come from its table
-import { CRIPPLE } from "./cripple.ts"; // the Cripple cap and tick Extinction changes
+import { CRIPPLE } from "./cripple.ts";
+import { ARCHITECTS_COMPASS, compassBands } from "./architects-compass.ts"; // the Architect's Compass and Earth Mother (2026-12-12): their facts come from the table // the Cripple cap and tick Extinction changes
 import { BREACH } from "./drivers-whip.ts"; // Breach, Extinction's full band
 import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
@@ -346,6 +347,42 @@ function extinctionPair(other) {
   if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Extinction does nothing with the ${other.name}; it needs the ${E.weaponName}.` };
   return null;
 }
+// The Architect's Compass and Earth Mother (architects-compass.ts ARCHITECTS_COMPASS): the weapon's ladder and the passive's
+// changes, straight from the table.
+export function compassFacts() {
+  const C = ARCHITECTS_COMPASS, q = Math.max(CHARGE_GLYPH.per, CHARGE_GLYPH.floor / C.breath.span), one = { ...compassBands(q) }, B = C.bands, W = C.worm;
+  return {
+    scaling: "Focus + Finesse", damage: "physical (stone)",
+    tap: `Raise: a stone block bursts up under your target (${C.tap.share}x a hit, ${C.tap.splash}x splash within ${C.tap.splashRadius} tiles) and the compass slashes in front of you (${C.tap.slash}x). Blocks stand ${C.block.life} s, at most ${C.block.cap} (the oldest sinks first)`,
+    standing: `blocks are raised ground one level up: jump onto one, walk across them; a jump onto a Great Spire rides it up ${C.spire.height} levels. When one sinks under you, or you step off, you are lowered gently: never fall damage, never a death`,
+    charge: { arm: `small and medium need no arming; only the full band does: ${C.arm.presses} taps arm it (one charge kept), and a full release spends it. Unarmed, the hold stays in the medium band`, secondsAfterGrace: { small: [0, B.small], medium: [B.small, B.full], full: [B.full, B.max] },
+      small: `Tile Volley: the top tile of every standing block flies at your target, piercing (${C.volley.share}x each, once a foe a tile); the blocks stay`,
+      medium: `Great Spire: a ${C.spire.height}-block spire under your target (${C.spire.share}x), pulsing ${C.spire.pulse.share}x within ${C.spire.pulse.radius} tiles every ${C.spire.pulse.every} s for ${C.spire.life} s; at most ${C.spire.cap}`,
+      full: `Upheaval and the Engine Worm: the ground heaves (${C.upheaval.share}x within ${C.upheaval.radius} tiles), a worm thrashes (${W.thrashShare}x every ${W.thrashTick} s), rears and sweeps a beam (${W.beamShare}x every ${W.beamTick} s, ${W.beamRange} tiles), then collapses and ${W.cables} cables whip outward (${W.cableShare}x each foe they cross). At most ${W.cap} worms` },
+    awakened: `every ${C.awakened.every}rd tap the blocks' top tiles spin ${C.awakened.seconds} s, grinding ${C.awakened.share}x every ${C.awakened.tick} s within ${C.awakened.radius} tiles`,
+    withGatheredBreath: { bands: `each band comes sooner (one glyph: medium from ${r2(one.small)} s, full at ${r2(one.full)} s)` },
+    saved: "nothing it raises is saved: blocks, spires and worms are gone on a reload or a new area",
+  };
+}
+export function earthMotherFacts() {
+  const C = ARCHITECTS_COMPASS, E = C.earthMother;
+  return {
+    weapon: `${C.name} only: nothing with any other weapon`,
+    spire: `the Great Spire is a great tree; for ${E.seeds.seconds} s it rains seeds (one every ${E.seeds.every} s within ${E.seeds.radius} tiles) that burst for ${E.seeds.share}x within ${E.seeds.burst} tile, beside its pulse`,
+    awakened: `the spinning tiles fling ${E.rocks.count} rocks in a ring every ${E.rocks.every} s (${E.rocks.share}x the first foe each meets, ${E.rocks.range} tiles)`,
+    worm: `the Engine Worm is overgrown; its collapse bursts ${E.roots.count} thorned roots with the cables (${E.roots.share}x), each leaving a briar patch where it ends: ${E.briars.share}x every ${E.briars.tick} s and slowed to ${Math.round(E.briars.slow * 100)}% for ${E.briars.life} s`,
+    tileVolley: "unchanged",
+  };
+}
+const COMPASS_PAIRS = f({ "gear:architects-compass": "weapon", "glyph:gathered-breath": "breath", "awakened:grinding-tiles": "awake" });
+function earthMotherPair(other) {
+  const C = ARCHITECTS_COMPASS, why = COMPASS_PAIRS[other.id];
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Earth Mother works only with the ${C.name}: its spire becomes a seed-raining tree and its worm takes root.` };
+  if (why === "awake") return { verdict: "yes", text: "Yes: with Earth Mother the awakened spinning tiles also fling rocks in a ring." };
+  if (why === "breath") return { verdict: "unrelated", text: "Gathered Breath brings the compass's bands sooner; Earth Mother is unchanged by it." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Earth Mother does nothing with the ${other.name}; it needs the ${C.name}.` };
+  return null;
+}
 // Double Major (lattice-fields.ts DOUBLE_MAJOR; constellation.ts makeRoomForSkill, settleDoubleMajor): its rules, from the table.
 export function doubleMajorFacts() {
   const D = DOUBLE_MAJOR;
@@ -369,6 +406,8 @@ export function rowFacts(row, save = null) { // save: what the player has in vie
   if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (row.id === MAGE_MASTER.field) return mageMasterFacts();
   if (row.id === EXTINCTION.field) return extinctionFacts();
+  if (row.id === ARCHITECTS_COMPASS.field) return earthMotherFacts();
+  if (row.id === "gear:architects-compass") return compassFacts();
   if (row.id === AURA_KEY) return auraShardsFacts();
   if (kind === "spell") return spellFacts(a, save);
   if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key, save);
@@ -382,6 +421,7 @@ export function pairVerdict(a, b, save = null) {
   { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   { const mm = [a, b].find((r) => r.id === MAGE_MASTER.field), other = mm === a ? b : a; if (mm && other !== mm) { const v = mageMasterPair(other); if (v) return v; } }
   { const ex = [a, b].find((r) => r.id === EXTINCTION.field), other = ex === a ? b : a; if (ex && other !== ex) { const v = extinctionPair(other); if (v) return v; } }
+  { const em = [a, b].find((r) => r.id === ARCHITECTS_COMPASS.field), other = em === a ? b : a; if (em && other !== em) { const v = earthMotherPair(other); if (v) return v; } }
   { const dm = [a, b].find((r) => r.id === DOUBLE_MAJOR.field), other = dm === a ? b : a; if (dm && other !== dm) { const v = doubleMajorPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
