@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1287 (this merge, #962); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1288 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1288 | Claude | claude/robot-bruisers | The Foundry Bailiffs: robot bruiser trio (guns, grenades, one sentry, grab and shock, Swat Relay, squad tactics) and their Echo, Closed Circuit; save.bruisers additive; Close View held lift for Bailiffs, crab and crocodiles; new modules bruisers, bruiser-squad, bruiser-moves, bruiser-hooks, bruiser-echo, bruiser-rig, bruiser-render, close-view-beast-bruiser; echoes test list gains foundryBailiffs (Tim approved) | In flight. |
 | 1287 | Claude | claude/night-hawk / #962 | Night Hawk: the daggers' blackbirds | Merged (#962); preview follows. |
 | 1286 | Claude | claude/perf-audit / #961 | Phone performance audit: Close View garbage cut in half | Merged (#961); preview follows. |
 | 1285 | Claude | claude/spider-small / #960 | A smaller spider on the pack, with a Close View model | Merged (#960); preview follows. |
