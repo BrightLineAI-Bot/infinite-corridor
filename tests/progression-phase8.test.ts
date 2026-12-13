@@ -397,14 +397,17 @@ function cadence(seed) {
   return got;
 }
 test('the cadence (2.7), simulated now that every route is live: the numbers, against the design\'s bands', () => {
+  // The world's abilities: 36 by quests, milestones, threads and Viscera, plus the Reliquary pool (8 when this was written; the
+  // new reliquary passives since, Fire Lord, Mage Master, Aura Shards, Double Major, Extinction, Night Hawk, Earth Mother, grow it).
+  const CAP = 36 + RELIQUARY.pool.length;
   const HOURS = [1, 5, 10, 20, 40, 80, 150], BANDS = { 1: [0, 1], 5: [1, 3], 10: [3, 5], 20: [7, 10], 40: [12, 16], 80: [24, 30], 150: [36, 44] }, N = 60, runs = [];
   for (let i = 0; i < N; i++) runs.push(cadence(`PACE-${i}`));
   const at = (h) => runs.map((g) => g.filter(([t]) => t <= h).length).sort((a, b) => a - b), med = (a) => a[Math.floor(a.length / 2)];
   const rows = HOURS.map((h) => { const a = at(h); return { hours: h, sections: h * MODEL.sectionsPerHour, low: a[Math.floor(a.length * .1)], median: med(a), high: a[Math.floor(a.length * .9)], band: BANDS[h].join('-'), inBand: med(a) >= BANDS[h][0] && med(a) <= BANDS[h][1] }; });
   const by40 = {}; for (const k of ['b', 'c', 'd', 'R', 'V']) by40[k] = med(runs.map((g) => g.filter(([t, q]) => t <= 40 && q === k).length).sort((a, b) => a - b));
-  console.log('Cadence (world abilities of 44, median and 10th-90th percentile over', N, 'journeys):'); for (const q of rows) console.log(`  ${q.hours} h (~${q.sections} sections): ${q.median} [${q.low}-${q.high}] · design ${q.band}${q.inBand ? '' : ' · OUTSIDE'}`);
+  console.log(`Cadence (world abilities of ${CAP}, median and 10th-90th percentile over`, N, 'journeys):'); for (const q of rows) console.log(`  ${q.hours} h (~${q.sections} sections): ${q.median} [${q.low}-${q.high}] · design ${q.band}${q.inBand ? '' : ' · OUTSIDE'}`);
   console.log('  by route at 40 h (median):', JSON.stringify(by40), '· design b 5, c 3, d 3, R 3, V 0');
-  for (const g of runs) { assert.ok(g.length <= 44); assert.equal(g.filter(([t, q]) => q === 'V' && t < 1000 / MODEL.outPerHour).length, 0, 'no Viscera before 1,000 sections'); }
+  for (const g of runs) { assert.ok(g.length <= CAP, `${g.length} of ${CAP}`); assert.equal(g.filter(([t, q]) => q === 'V' && t < 1000 / MODEL.outPerHour).length, 0, 'no Viscera before 1,000 sections'); }
   assert.equal(by40.V, 0); assert.ok(rows.every((q, i) => !i || q.median >= rows[i - 1].median), 'it only grows');
 });
 
