@@ -1,6 +1,6 @@
 // The Storm Winder (Tim, 2026-11-30): a Might + Focus tool, a round Viking-style shield (iron-rimmed planks, an iron boss) with a
 // storm wound into it, carried on the arm; every use is a throw of it (STORM_WINDER.throw: presentation only). This
-// module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1281-e1972131df5f's tiered-find helpers), the
+// module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1290-0578e083852c's tiered-find helpers), the
 // portals' fixed pool, the hold's teleport, Mystical Armor and the drawings; game.ts calls it.
 //
 // TAP (STORM_WINDER.tap): a short-lived portal snaps open under a foe: the locked target, else the nearest foe within `range`
@@ -28,7 +28,7 @@
 //   { v: 1, finds: [{ t, i, rx, ry, state, x?, y? }] } (one a tier, as the Sky Crash's). Exact resume (playerRuntime.stormWinder):
 //   the hold's cooldown, Mystical Armor's time left and a lasting portal in its area; tap portals, flashes and a hold under way are dropped.
 // Bounds: the portals and the flashes are fixed pools made once per Game and reused; no per-frame allocation.
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.js?v=r1281-e1972131df5f";
+import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.js?v=r1290-0578e083852c";
 
 export const STORM_WINDER = Object.freeze({
   name: "Storm Winder", key: "secondary-storm-winder", property: "storm",
@@ -193,7 +193,7 @@ export function winderTeleport(game, now) {
   if (now < K.cdUntil) { game.message = M.wait(Math.ceil((K.cdUntil - now) / 1000)); return { ok: false, why: "cooldown" }; }
   if (typeof game.winderBlinkBlocked === "function" && game.winderBlinkBlocked(now)) { game.message = M.blocked; return { ok: false, why: "blocked" }; }
   const foe = holdTarget(game); if (!foe) { game.message = M.none; return { ok: false, why: "none" }; }
-  const fromLevel = typeof game.playerLevel === "function" ? Number(game.playerLevel()) || 0 : 0, ox = p.x + .5, oy = p.y + .45, ex = fx(foe), ey = fy(foe);
+  const fromLevel = typeof game.playerLevel === "function" ? Number(game.playerLevel(true)) || 0 : 0, /* not from a compass spire */ ox = p.x + .5, oy = p.y + .45, ex = fx(foe), ey = fy(foe);
   const base = Math.atan2(oy - ey, ox - ex); let best = null, why = "footing";
   for (let r = 0; r < H.rings && !best; r++) {
     const R = bodyR(foe) + H.stop + r * H.ring; let bd = Infinity;

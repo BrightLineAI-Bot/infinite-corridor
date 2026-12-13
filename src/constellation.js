@@ -8,20 +8,21 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1281-e1972131df5f"; // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1281-e1972131df5f"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1281-e1972131df5f";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1281-e1972131df5f"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1281-e1972131df5f";
-import { pairingMods } from "./spell-slots.js?v=r1281-e1972131df5f";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1281-e1972131df5f";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1281-e1972131df5f";
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1281-e1972131df5f"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1281-e1972131df5f";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1281-e1972131df5f"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1281-e1972131df5f"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1281-e1972131df5f"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1290-0578e083852c";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1290-0578e083852c"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1290-0578e083852c"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1290-0578e083852c";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1290-0578e083852c"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1290-0578e083852c";
+import { pairingMods } from "./spell-slots.js?v=r1290-0578e083852c";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1290-0578e083852c";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1290-0578e083852c";
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1290-0578e083852c"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1290-0578e083852c";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1290-0578e083852c"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1290-0578e083852c"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1290-0578e083852c"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -93,7 +94,7 @@ export const NODE_EFFECTS = {
   overflow: { kind: "while", spells: "Spells recover 25% faster." }, amplifier: { kind: "while", spells: "Echo and glyph strikes (your spells' glyphs too) deal 50% more; not Echoes that add to your own hit." }, "resonant-force": { kind: "changes" },
   "rift-wake": { kind: "changes" }, fold: { kind: "changes" }, anchor: { kind: "changes" },
   "arcane-edge": { kind: "always", spells: "Each spell (or skill) empowers your next three melee attacks." }, "casting-wind": { kind: "always", spells: "Each spell gives back stamina." }, "pocket-time": { kind: "always" },
-  "echoing-cast": { kind: "always", spells: "Every fourth spell repeats at half power." }, "glyph-mine": { kind: "always", spells: "Each spell leaves a sigil that bursts on a foe, in time, or when your next spell goes off; Rift Steps leave mines that link into a wounding void." },
+  "echoing-cast": { kind: "always", spells: "Every fourth spell repeats at half power." }, "glyph-mine": { kind: "always", spells: "Each spell leaves a sigil where it lands (at your feet for a spell centred on you) that bursts on a foe, in time, or when your next spell goes off; Rift Steps leave mines that link into a wounding void." },
 };
 
 // Secondary passives (release 359; Tim, 2026-10-23: "develop an additional passive for each one that you can select...
@@ -291,8 +292,9 @@ export const maxActiveSkills = (save) => (doubleMajorHeld(save) ? DOUBLE_MAJOR.m
 export { activeSkill, liveSkill }; // items.ts (beside skillRank, so the readers need no new import cycle): either slot's running record
 // Called as skill `id` is used, before its new record is set as magicSkills.active (spell-skills.ts activateApertureSkillEffect).
 // Without Double Major: nothing (the new record replaces the old one, as ever). With it: the running other skill moves to the
-// older slot; a third gives way (the older of the two, replaced as one skill always replaced another: its timer simply ends).
-// Recasting either of the two refreshes it and keeps the other. Returns the id that gave way, or null.
+// older slot; a third gives way (the older of the two). Recasting either of the two refreshes it and keeps the other. Returns
+// the id that gave way, or null; its caller ends it through game.ts skillEnded (Tim, 2026-12-12: its end effects fire, as when
+// its time runs out: Ember Form's Cinder Heart bursts). Without Double Major the replaced skill still fires none, as ever.
 export function makeRoomForSkill(save, id) {
   const m = save?.magicSkills; if (!m) return null;
   if (maxActiveSkills(save) < 2) { if (m.active2) m.active2 = null; return null; }
@@ -383,7 +385,7 @@ export function riftStepReady(game) { return !!riftReady(game); }
 export function riftReachOf(save) { const rank = skillRank(save, "rift-step"); return rank ? RIFT.reach + rank + (nodeOn(save, "anchor") ? RIFT.longStep : 0) + skillGlyphMods(save, "rift-step").reach : 0; }
 // The height a step leaves from: the roof stood on, a hop's held height, or the ground (levels).
 function riftFrom(game) {
-  const p = game.player, ground = game.elevationHere ? game.elevationHere(p.x, p.y) : 0, level = game.playerLevel ? game.playerLevel() : ground;
+  const p = game.player, ground = game.elevationHere ? game.elevationHere(p.x, p.y) : 0, level = game.playerLevel ? game.playerLevel(true) : ground; /* never from the compass's spire (release review 2026-12-13) */
   return Math.max(Number.isFinite(level) ? level : ground, game.skyAir != null && game.jumpUntil > (game.lastUpdateNow || 0) ? game.skyAir : -Infinity);
 }
 // Where the step stands at (x, y) arriving from `level` (game.blinkFooting: roofs too), or the plain rule without it.
@@ -555,10 +557,12 @@ function awakenedToolText(item, sentence = false) {
 // other primary has its own move (weapon-arts.ts AWAKENED_ARTS, run by awakened-arts.ts), found by the weapon it belongs to.
 // The Bender's Gourd's awakening is its own too (benders-gourd.ts BENDERS_GOURD.crash): Tide Crash, run by its own press.
 const GOURD_AWAKE = Object.freeze({ name: "Tide Crash", text: `every ${BENDERS_GOURD.crash.every}rd fist is brought down by both hands, striking all within ${BENDERS_GOURD.crash.radius} tiles and leaving a tide pool that Soaks; Slipstream grows faster (+${Math.round(BENDERS_GOURD.slipstream.awakenedPer * 100)}% a stack)` });
+// The Architect's Compass's awakening is its own (architects-compass.ts ARCHITECTS_COMPASS.awakened): Grinding Tiles.
+const COMPASS_AWAKE = Object.freeze({ name: "Grinding Tiles", get text() { const A = ARCHITECTS_COMPASS.awakened; return `every third Raise sets the top tiles of your blocks spinning in place for ${A.seconds} s, grinding foes within ${A.radius} tiles`; } });
 // The Greatbow's awakening is its own (greatbow.ts GREATBOW.awakened): Spiral Volley, run by its full draw.
 const BOW_AWAKE = Object.freeze({ name: "Spiral Volley", get text() { return `the full draw's side arrows spiral around the great arrow, cutting what they pass (up to ${GREATBOW.awakened.cap} times a foe), then drill the foe it stops on`; } });
 function awakenedMove(item) {
-  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; if (key === "greatbow") return BOW_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
+  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; if (key === "greatbow") return BOW_AWAKE; if (key === "architects-compass") return COMPASS_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
 export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";

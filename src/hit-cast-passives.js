@@ -11,17 +11,17 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { greatbowMarkBonus } from "./greatbow.js?v=r1281-e1972131df5f"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
-import { takeShock } from "./cloudfront.js?v=r1281-e1972131df5f"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1281-e1972131df5f";
-import { queenEtchScale } from "./machine-queen.js?v=r1281-e1972131df5f"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1281-e1972131df5f"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1281-e1972131df5f";
-import { liveSkill } from "./items.js?v=r1281-e1972131df5f"; // Double Major (2026-12-12): either active-skill slot
-import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1281-e1972131df5f"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1281-e1972131df5f"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1281-e1972131df5f"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { greatbowMarkBonus } from "./greatbow.js?v=r1290-0578e083852c"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
+import { takeShock } from "./cloudfront.js?v=r1290-0578e083852c"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1290-0578e083852c";
+import { queenEtchScale } from "./machine-queen.js?v=r1290-0578e083852c"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1290-0578e083852c"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1290-0578e083852c";
+import { liveSkill } from "./items.js?v=r1290-0578e083852c"; // Double Major (2026-12-12): either active-skill slot
+import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1290-0578e083852c"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1290-0578e083852c"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1290-0578e083852c"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -102,7 +102,7 @@ export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: {
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
 // Echoing Cast: every `every`th spell cast repeats `delayMs` later at `share` power: its pulses and shots again, free and with no
 // cooldown. The repeat is an Echo copy (no on-hit, never counted). A cast with nothing to strike (a buff) repeats nothing.
-import { riptideBonus } from "./benders-gourd.js?v=r1281-e1972131df5f"; // the Bender's Gourd's Riptide (2026-12-08)
+import { riptideBonus } from "./benders-gourd.js?v=r1290-0578e083852c"; // the Bender's Gourd's Riptide (2026-12-08)
 export const ECHOING_CAST = { every: 4, share: .5, delayMs: 400 };
 // Rapid Reload: every `shots`th charged release that hits gives back `share` of maximum stamina. One counter for every charged
 // release (the Carbine's charged beam, the Aether Orrery's great orb, a charged or perfect Iron Fists punch, a weapon art, the
@@ -161,7 +161,7 @@ export const PASSIVE_TEXT = {
   "pocket-time": `Each melee hit while a timed skill holds (Veil Guard, Ember Form, Quickening, Force Channel, Aerial Step, Imbue Weapon, Shadow Boxing, Essence Walk) lengthens it ${POCKET_TIME.step} s, up to ${POCKET_TIME.cap} s a use.`,
   "echoing-cast": `Every ${ECHOING_CAST.every}th spell repeats ${ECHOING_CAST.delayMs / 1000} s later at ${pct(ECHOING_CAST.share)} power, free.`,
   "power-aegis": `Cast the Aegis just as a blow lands (within ${POWER_AEGIS.windowMs / 1000} s) to parry it: Perfect! The attacker staggers (bosses and elites briefly), the Aegis is ready again at once, the blow goes back (a shot turns round and flies at its shooter; a blow, roar, beam or blast lands on its maker; it counts as your own hit), its burn, poison or slow never takes hold, and for ${POWER_AEGIS.buffMs / 1000} s your melee attacks deal ${pct(POWER_AEGIS.bonus)} more (tool shots ${pct(POWER_AEGIS.toolBonus)}). Command grabs cannot be parried. Later in the ward it blocks as always.`,
-  "glyph-mine": `Each spell leaves a sigil at your feet; it bursts on the first foe to step in, after ${GLYPH_MINE.lifeMs / 1000} s, or the moment your next spell goes off. A Rift Step leaves a mine where you stood and where you land; once your steps are spent (or ${RIFT_MINE.graceMs / 1000} s after the last) they link into inky void (2 mines a line, 3 a triangle) that wounds every foe inside for ${RIFT_MINE.voidMs / 1000} s.`,
+  "glyph-mine": `Each spell leaves a sigil where it lands (a spell centred on you, at your feet); it bursts on the first foe to step in, after ${GLYPH_MINE.lifeMs / 1000} s, or the moment your next spell goes off. A Rift Step leaves a mine where you stood and where you land; once your steps are spent (or ${RIFT_MINE.graceMs / 1000} s after the last) they link into inky void (2 mines a line, 3 a triangle) that wounds every foe inside for ${RIFT_MINE.voidMs / 1000} s.`,
 };
 
 // ---------------------------------------------------------------- who has what
@@ -327,7 +327,10 @@ export function edgeArm(game, attr) {
 }
 // Arcane Edge: charges left and their element (for views and tests).
 export const edgeCharges = (game) => { const E = game?._hcp?.edge; return E && E.n > 0 ? { n: E.n, el: E.el } : null; };
-export function passiveCast(game, now, attr = null, essence = 0) {
+// `at` (Tim, 2026-12-12): where a placed or targeted spell lands (its effect's centre: castSpellEffect's x/y, Kneecapper's
+// landing); null for a spell centred on her or with no landing point. Glyph Mine's sigil goes there when it is ground she
+// could stand on (glyphWorld canStand: open, no chasm, water or lava), else at her feet, as before.
+export function passiveCast(game, now, attr = null, essence = 0, at = null) {
   const s = game.save, S = state(game), p = game.player;
   edgeArm(game, attr);
   if (castNodeOn(s, "glyph-mine")) {
@@ -335,7 +338,8 @@ export function passiveCast(game, now, attr = null, essence = 0) {
     // Recast (Tim, 2026-12-02): every sigil already lying here bursts now; one left elsewhere is the frame's to drop.
     for (let i = 0; i < list.length; i++) if (list[i].where === where) { const m = list[i]; list.splice(i--, 1); burstGlyphMine(game, m, now); }
     if (list.length >= G.max) list.shift();
-    list.push({ x: p.x + .5, y: p.y + .45, born: now, until: now + G.lifeMs, where });
+    const ax = Number(at?.x), ay = Number(at?.y), there = Number.isFinite(ax) && Number.isFinite(ay) && !!game.glyphWorld?.(now)?.canStand?.(ax - .5, ay - .45);
+    list.push({ x: there ? ax : p.x + .5, y: there ? ay : p.y + .45, born: now, until: now + G.lifeMs, where });
   }
   if (castNodeOn(s, "casting-wind") && p.hp > 0) {
     const C = CASTING_WIND, max = Number(s.maxStamina) || 0, want = max * C.share;

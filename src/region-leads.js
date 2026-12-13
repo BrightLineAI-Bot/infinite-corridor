@@ -29,11 +29,11 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
-import { hashSeed } from "./random.js?v=r1281-e1972131df5f";
-import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1281-e1972131df5f";
-import { guideHostable } from "./waymark-guides.js?v=r1281-e1972131df5f";
-import { townAt } from "./hometowns.js?v=r1281-e1972131df5f";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1281-e1972131df5f";
+import { hashSeed } from "./random.js?v=r1290-0578e083852c";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1290-0578e083852c";
+import { guideHostable } from "./waymark-guides.js?v=r1290-0578e083852c";
+import { townAt } from "./hometowns.js?v=r1290-0578e083852c";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1290-0578e083852c";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -87,7 +87,7 @@ export const TRIANGULATION = f({
 // shrine, registered below). `copy`: how to make the item a relic-tier copy is cut from, once the original is held.
 export const REGION_CATALOGUE = f({
   water: f(["bendersGourd", "stormWinder"]),
-  peaks: f(["cloudfront", "asceticHeaddress", "atlasStone"]),
+  peaks: f(["cloudfront", "asceticHeaddress", "atlasStone", "architectsCompass"]), // the Architect's Compass's cairn (2026-12-12)
   desert: f(["driversWhip", "zipcaster"]),
   fen: f(["plagueMines"]),
   forest: f(["greatbow", "infectorMite"]),
@@ -118,6 +118,7 @@ export const REGION_WORDS = f({
 
 // The Greatbow's shrine joins the finds the spider senses and leads can point at (no placement changes), and the caches.
 registerRelicSource({ kind: "greatbowShrine", cls: "relic", field: "greatbow", site: "a hunter's shrine" });
+registerRelicSource({ kind: "compassCairn", cls: "relic", field: "architectsCompass", site: "an architect's cairn" }); // the Architect's Compass (2026-12-12)
 registerRelicSource({ kind: REGION_CACHE.kind, cls: "relic", field: REGION_CACHE.field, tiered: true, site: REGION_CACHE.site, get: (save) => (plain(save?.relicHunt?.region) ? save.relicHunt.region : null), key: "sites", noLead: true });
 
 // ---------------------------------------------------------------- families
@@ -261,6 +262,7 @@ function hostable(save, rx, ry, family) {
 function anyFindAt(save, rx, ry) {
   for (const R of RELIC_RECORDS) { const rec = save?.[R.field]; if (!plain(rec)) continue; const list = Array.isArray(rec.finds) ? rec.finds : [rec.find]; for (const q of list) if (waitingRec(q) && q.rx === rx && q.ry === ry) return true; }
   if (waitingRec(save?.greatbow?.find) && save.greatbow.find.rx === rx && save.greatbow.find.ry === ry) return true;
+  if (waitingRec(save?.architectsCompass?.find) && save.architectsCompass.find.rx === rx && save.architectsCompass.find.ry === ry) return true;
   return (regionRecord(save)?.sites || []).some((q) => q.state === "waiting" && q.rx === rx && q.ry === ry);
 }
 // The first candidate from index `from` for each family wanted (one pass over the rings), stopping early once `families[0]` (the

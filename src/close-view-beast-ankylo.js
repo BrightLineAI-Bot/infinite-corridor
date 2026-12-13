@@ -9,12 +9,12 @@
 // standard view's own pose table (ANKYLO_POSES), crossfading between acts with the shared blendActs (ACT_BLEND.shared); nothing here
 // reads attack timing or changes the game. No per-frame closures or allocation: scratch buffers at module scope, table reads hoisted.
 // Its rocks in the air, falling stones, shards and the confusion tell of its Echo stand up as cards (drawAnkyloCloseFx).
-import { ANKYLO_ART, ANKYLO_POSES, ankyloPoseName } from "./ankylo-render.js?v=r1281-e1972131df5f";
-import { ANKYLO } from "./ankylo.js?v=r1281-e1972131df5f";
+import { ANKYLO_ART, ANKYLO_POSES, ankyloPoseName } from "./ankylo-render.js?v=r1290-0578e083852c";
+import { ANKYLO } from "./ankylo.js?v=r1290-0578e083852c";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1281-e1972131df5f";
+} from "./close-view-beast-rig.js?v=r1290-0578e083852c";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const ANKYLO_RIG = Object.freeze({

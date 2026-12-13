@@ -1,7 +1,7 @@
 // Sinter's heart (docs/machine-homeworld-story.md Act II, the story goals inside; Machine Homeworld phase 3b). Pure data: the Gallery of
 // Kept Faces in the Kept Streets, the Assayer and the Mitre Seal in the Assay, the Great Kiln's heat and sentinels, the bridge to the
-// White Mitre's foot, the rooftop kestrels, and the words for them. The ground is sinter.js?v=r1281-e1972131df5f's (halls, the Kiln, the bridge); the run
-// time sinter-heart-run.js?v=r1281-e1972131df5f's; the Assayer's moves monster-pack.js?v=r1281-e1972131df5f's (it reads `SINTER_HEART.assayer`).
+// White Mitre's foot, the rooftop kestrels, and the words for them. The ground is sinter.js?v=r1290-0578e083852c's (halls, the Kiln, the bridge); the run
+// time sinter-heart-run.js?v=r1290-0578e083852c's; the Assayer's moves monster-pack.js?v=r1290-0578e083852c's (it reads `SINTER_HEART.assayer`).
 //
 // The goals come one at a time: find Amos's face in the Gallery (a Saggar child in the Glaze Market knows the way), then the Assayer
 // stands in its hall and holds the Seal; with the Seal the Kiln Door opens, and the bridge runs over the heat to the Mitre's foot. The

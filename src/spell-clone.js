@@ -9,25 +9,30 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1281-e1972131df5f";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1281-e1972131df5f";
-import { SPELLS } from "./items.js?v=r1281-e1972131df5f";
-import { echoEvent } from "./echoes.js?v=r1281-e1972131df5f";
-import { imbueSpark } from "./brawler-spells.js?v=r1281-e1972131df5f";
-import { mapWidth } from "./tool-kit.js?v=r1281-e1972131df5f";
-import { pairingMods } from "./spell-slots.js?v=r1281-e1972131df5f";
-import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f";
-import { wayfarerDamage } from "./combat.js?v=r1281-e1972131df5f";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1281-e1972131df5f";
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1290-0578e083852c";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1290-0578e083852c";
+import { SPELLS } from "./items.js?v=r1290-0578e083852c";
+import { echoEvent } from "./echoes.js?v=r1290-0578e083852c";
+import { imbueSpark } from "./brawler-spells.js?v=r1290-0578e083852c";
+import { mapWidth } from "./tool-kit.js?v=r1290-0578e083852c";
+import { pairingMods } from "./spell-slots.js?v=r1290-0578e083852c";
+import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c";
+import { wayfarerDamage } from "./combat.js?v=r1290-0578e083852c";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1290-0578e083852c";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 
 // Release 365 (late-spells.ts): the Shadow Clone. A press deploys it; a press while it lasts carries you to it.
 export function shadowCloneActive(game, now = game.lastUpdateNow || 0) { return !!game.shadowClone && now < game.shadowClone.until; }
 // Release 515 (lattice-fields.ts): your own spells in play, and the lingering ones (fields) you stand in.
-export function ownSpellFx(game, lingering = false) { return (game.effects || []).filter((e) => e.glyphHost === "spell" && !e.hostile && !e.vortexPulse /* a Cripple Vortex pulse: the aura's blow, not a field (spell-cast.ts vortexPulse) */ && !(e.delay > 0) && e.life > 0 && (!lingering || (e.radius > 0 && ((SPELLS[e.glyphSpell]?.lifetime || 0) >= FIELD.minLife || String(e.id).endsWith("-vortex"))))); }
-export function spellRunning(game, now = game.lastUpdateNow || 0) { return now < (game.aegisUntil || 0) || now < (game.boxingUntil || 0) || !!game.orbit || (game.shadowCloneActive(now) && !game.shadowClone.marginalia && !game.shadowClone.boxing) || ownAura(game, now) !== null /* Aura Shards: an aura counts (checked before the list ownSpellFx builds) */ || game.ownSpellFx().length > 0; }
-export function inOwnField(game) { if (ownAura(game) !== null) return true; /* Aura Shards: an aura is a field centred on her */ const p = game.player, x = p.x + .5, y = p.y + .45; return game.ownSpellFx(true).some((e) => Math.hypot(e.x - x, e.y - y) <= e.radius); }
+// Phone performance audit (2026-12-12): one test per effect (ownFx), so spellRunning and inOwnField walk the list without building
+// one (they run every frame with Wellspring or Sanctum held, and on every shot with Charged Air); ownSpellFx still returns the list.
+function ownFx(e, lingering) { return e.glyphHost === "spell" && !e.hostile && !e.vortexPulse /* a Cripple Vortex pulse: the aura's blow, not a field (spell-cast.ts vortexPulse) */ && !(e.delay > 0) && e.life > 0 && (!lingering || (e.radius > 0 && ((SPELLS[e.glyphSpell]?.lifetime || 0) >= FIELD.minLife || String(e.id).endsWith("-vortex")))); }
+export function ownSpellFx(game, lingering = false) { return (game.effects || []).filter((e) => ownFx(e, lingering)); }
+export function spellRunning(game, now = game.lastUpdateNow || 0) { return now < (game.aegisUntil || 0) || now < (game.boxingUntil || 0) || !!game.orbit || (game.shadowCloneActive(now) && !game.shadowClone.marginalia && !game.shadowClone.boxing) || ownAura(game, now) !== null /* Aura Shards: an aura counts */ || anyOwnFx(game); }
+export function inOwnField(game) { if (ownAura(game) !== null) return true; /* Aura Shards: an aura is a field centred on her */ const p = game.player, x = p.x + .5, y = p.y + .45, L = game.effects; if (!L) return false; for (let i = 0; i < L.length; i++) { const e = L[i]; if (ownFx(e, true) && Math.hypot(e.x - x, e.y - y) <= e.radius) return true; } return false; }
+// Is any of her own spells in play (ownSpellFx().length > 0, without the list)?
+function anyOwnFx(game) { const L = game.effects; if (!L) return false; for (let i = 0; i < L.length; i++) if (ownFx(L[i], false)) return true; return false; }
 // Aura Shards (lattice-fields.ts AURA_SHARDS; Tim, 2026-12-12): with `field:aura-shards` held, the first aura of hers still lasting
 // (its spell id), else null; always null without the passive. An aura counts as one of her own lingering spell fields, centred on
 // her (inOwnField: she is always inside it) and as a spell running (spellRunning). Drift Field reads ownSpellFx(true), placed

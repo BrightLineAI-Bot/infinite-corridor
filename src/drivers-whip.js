@@ -35,10 +35,10 @@
 // read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
 // samples in preallocated typed arrays and at most `lash.maxHits` foes; the Shadow Clone's (game.cloneLashes) a second fixed pool
 // of `lash.clonePool`, ended too when the clone goes; runtime only, never saved: a reload, a new area or a death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
-import { hashSeed } from "./random.js?v=r1281-e1972131df5f";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1281-e1972131df5f"; // where a find may stand (reachable ground)
-import { crippleStacks, clearCripple } from "./cripple.js?v=r1281-e1972131df5f";
-import { shakeQuiet } from "./spino-rex.js?v=r1281-e1972131df5f"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
+import { hashSeed } from "./random.js?v=r1290-0578e083852c";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1290-0578e083852c"; // where a find may stand (reachable ground)
+import { crippleStacks, clearCripple } from "./cripple.js?v=r1290-0578e083852c";
+import { shakeQuiet } from "./spino-rex.js?v=r1290-0578e083852c"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
@@ -263,7 +263,7 @@ export function friendlySummons(game, now = game?.lastUpdateNow || 0) {
   if (typeof game?.shadowCloneActive === "function" && game.shadowCloneActive(now)) n++;
   return n;
 }
-// Ember Form's running record in either active slot (Double Major, 2026-12-12; as items.js?v=r1281-e1972131df5f's helper, restated: items.ts imports this module).
+// Ember Form's running record in either active slot (Double Major, 2026-12-12; as items.js?v=r1290-0578e083852c's helper, restated: items.ts imports this module).
 const emberRec = (save) => { const m = save?.magicSkills, a = m?.active, b = m?.active2; return a?.id === "ember-form" && Number(a.remaining) > 0 ? a : b?.id === "ember-form" && Number(b.remaining) > 0 ? b : null; };
 const emberOn = (save) => !!emberRec(save);
 // Ember Form's boost on a clone's lash (1 when it does not hold).
@@ -542,7 +542,7 @@ export function lashHideSpan(age, still = false) {
   const S = DRIVERS_WHIP.lash, B = WHIP_MOTION.back; SPAN.out = still ? 1 : Math.min(1, Math.max(0, age) / S.unfurl); SPAN.keep = 1 - smooth((age - B[0]) / (B[1] - B[0]));
   return SPAN;
 }
-// One lash's S on the floor (main.js?v=r1281-e1972131df5f's combat overlay, both views: Close View draws it on its floor), from its record: the band
+// One lash's S on the floor (main.js?v=r1290-0578e083852c's combat overlay, both views: Close View draws it on its floor), from its record: the band
 // is the area it strikes (the same samples and widths lashTouches reads) with a lit scar down its centre line, the hide runs
 // along that line, tapering from the hand to the tip, unfurling over `lash.unfurl` s with a glowing loop at its front, the
 // cracker's snap at the tip, then the hide drawn back to the hand (WHIP_MOTION) while the band and the scar linger and fade.
@@ -608,7 +608,7 @@ function drawCrackBurst(ctx, L, sx, sy, s, a, still) {
     const py = Y - s * (.45 + .35 * c); if (typeof ctx.strokeText === "function") ctx.strokeText("CRACK", X, py); ctx.fillText("CRACK", X, py); }
   ctx.globalAlpha = 1;
 }
-// Every live lash (main.js?v=r1281-e1972131df5f's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
+// Every live lash (main.js?v=r1290-0578e083852c's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
 export function drawWhipLashes(ctx, game, sx, sy, s, floor = false) {
   const K = game?.whipLashes, C = game?.cloneLashes; if (!K && !C) return;
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
@@ -704,7 +704,8 @@ const BREACH_VIEW = Object.freeze({ mark: .34, tether: .35, tear: .55, wave: 1.4
 export function drawCrippleClones(ctx, game, toScreen, s, t, capture = null) {
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), low = game.presentation?.effectiveQuality === "low", C = CRIPPLE_CLONE.colors, B = BREACH.colors, V = BREACH_VIEW;
   const H = game.weaponArts?.hold, p = game.player;
-  if (H?.on && game.weaponArts.art === "breach" && p) { // the charge: the foes it will blow, marked
+  const ext = typeof game.extinctionLadder === "function" && !!game.extinctionLadder(); // Extinction (extinction.ts): the whip's charge is its ladder; Breach is its full band
+  if (H?.on && p && (ext ? game.extinction?.band === "full" : game.weaponArts.art === "breach")) { // the charge: the foes it will blow, marked
     const fill = Math.max(.1, Math.min(1, (Number(H.held) || 0) / 1.2)); let n = 0; ctx.save(); ctx.lineCap = "round";
     for (const e of game.enemies || []) { if (n >= BREACH.maxBlasts) break; const k = crippleStacks(e); if (!(k > 0) || !foeOk(game, e) || Math.hypot(e.x - p.x, e.y - p.y) > BREACH.reach + bodyR(e)) continue; n++;
       PT.x = e.x + .5; PT.y = e.y + .45; const [x, y] = toScreen(PT), pulse = still ? 1 : .8 + .2 * Math.sin(t * 9 + n), R = s * V.mark * (.6 + .4 * fill) * pulse;

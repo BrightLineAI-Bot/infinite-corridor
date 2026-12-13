@@ -7,15 +7,16 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1281-e1972131df5f"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1281-e1972131df5f"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1281-e1972131df5f"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1281-e1972131df5f"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1281-e1972131df5f";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1281-e1972131df5f";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1281-e1972131df5f"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1281-e1972131df5f"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1290-0578e083852c"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1290-0578e083852c"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1290-0578e083852c"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1290-0578e083852c"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1290-0578e083852c";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1290-0578e083852c";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1290-0578e083852c"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1290-0578e083852c"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1290-0578e083852c"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -36,6 +37,7 @@ export function grantSlainEchoes(save) {
   // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
   // save.crocs.slain: each id carries its spawn table's key).
   for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
+  slain.push([CIRCUIT_ECHO_ID, Array.isArray(save.bruisers?.paid) ? save.bruisers.paid.length : 0]); // the Foundry Bailiffs: a trio paid (save.bruisers.paid) whose Echo was never set down
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);
   for (const id of granted) save.echoes.owned[id] = true;
   return granted;
@@ -179,6 +181,9 @@ export const ECHOES = {
 };
 // The lesser world beasts' passives (Tim, 2026-12-12; beast-passives.ts): Electroshock, Mire Walk and Auger Leap, each its beast's Echo,
 // certain on the first kill (beast-passive-run.ts grantBeastPassive) or on load for a beast slain before (grantSlainEchoes).
+// The Foundry Bailiffs (Tim, 2026-12-12; bruisers.ts CLOSED_CIRCUIT, bruiser-echo.ts): an on-hit Echo, melee hits only; given when the last of a
+// trio falls (bruiser-hooks.ts bruiserSlain), or on load for a trio paid before (grantSlainEchoes).
+ECHOES[CIRCUIT_ECHO_ID] = { ...CIRCUIT_ECHO };
 for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.name, cost: P.cost, trigger: P.trigger, module: P.key, creature: P.creature, passive: true, text: BEAST_PASSIVE_TEXT[id] };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as
@@ -490,7 +495,7 @@ export function chopHornVerts(P, rx, ry, yo = 0, out = new Float32Array(48)) {
 
 export function echoEvent(game, event, now, data = {}) {
   if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
-  if (event === "spell") game.passiveCast?.(now); // hit-cast-passives.ts: Arcane Edge, Glyph Mine, Casting Wind, Echoing Cast (with or without Echoes set)
+  if (event === "spell") game.passiveCast?.(now, data.at); // hit-cast-passives.ts: Arcane Edge, Glyph Mine, Casting Wind, Echoing Cast (with or without Echoes set); `at`: where a placed spell lands (Glyph Mine's sigil goes there)
   const save = game.save, p = game.player, eq = activeEchoes(save), world = game.glyphWorld(now), dmg = echoDamage(save), me = centre(p);
   if (!eq.length) return;
   if (event === "dodge") {

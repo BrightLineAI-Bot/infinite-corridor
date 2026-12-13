@@ -1,21 +1,22 @@
-import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.js?v=r1281-e1972131df5f'; // the Greatbow (2026-12-09)
-import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1281-e1972131df5f';
+import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.js?v=r1290-0578e083852c';
+import { COMPASS_HERO_GEAR, COMPASS_CAIRN_MODEL } from './architects-compass-view.js?v=r1290-0578e083852c'; // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
+import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1290-0578e083852c';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
-import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1281-e1972131df5f';
-import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1281-e1972131df5f';
-import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1281-e1972131df5f';
-import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1281-e1972131df5f';
-import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1281-e1972131df5f'; // adventure creatures
-import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_LIKENESS_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1281-e1972131df5f';
-import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1281-e1972131df5f';
-import { STRIDER_RIG } from './strider-rig.js?v=r1281-e1972131df5f';
-import { SIGIL_CELLS } from './watcher.js?v=r1281-e1972131df5f'; // the Watcher's sigil, for the treasure annexes' coffin doors // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
-import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1281-e1972131df5f';
-import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1281-e1972131df5f';
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1281-e1972131df5f';
-import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1281-e1972131df5f'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
-import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1281-e1972131df5f'; import { skinnedGearParts } from './close-view-skins.js?v=r1281-e1972131df5f'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
-export { MESH_FLOATS } from './close-view-mesh.js?v=r1281-e1972131df5f';
+import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block, hypot2, hypot3 } from './close-view-mesh.js?v=r1290-0578e083852c';
+import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1290-0578e083852c';
+import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1290-0578e083852c';
+import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1290-0578e083852c';
+import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1290-0578e083852c'; // adventure creatures
+import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_LIKENESS_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1290-0578e083852c';
+import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1290-0578e083852c';
+import { STRIDER_RIG } from './strider-rig.js?v=r1290-0578e083852c';
+import { SIGIL_CELLS } from './watcher.js?v=r1290-0578e083852c'; // the Watcher's sigil, for the treasure annexes' coffin doors // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
+import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1290-0578e083852c';
+import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1290-0578e083852c';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1290-0578e083852c';
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1290-0578e083852c'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1290-0578e083852c'; import { skinnedGearParts } from './close-view-skins.js?v=r1290-0578e083852c'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
+export { MESH_FLOATS } from './close-view-mesh.js?v=r1290-0578e083852c';
 export const MODEL_FLOATS = 10;
 const DRINK_POSE={weight:0,sip:0,arm:0,head:0};
 const cloth = 0x64786b, leather = 0x303934, bronze = 0xbf9a64, visor = 0xc7e6c6;
@@ -247,14 +248,14 @@ function heldPart(tris, color) {
   const mesh = new Float32Array(tris.length * 3 * MESH_FLOATS), [r, g, b] = RGB(color);
   let k = 0;
   for (const tri of tris) for (const [p, n] of tri) {
-    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    const l = hypot3(n[0], n[1], n[2]) || 1;
     mesh[k++] = p[0]; mesh[k++] = p[1]; mesh[k++] = p[2] - 1.19; mesh[k++] = n[0] / l; mesh[k++] = n[1] / l; mesh[k++] = n[2] / l; mesh[k++] = r; mesh[k++] = g; mesh[k++] = b;
   }
   return { mesh, swing: -2, px: 0, pz: 1.19 };
 }
 const v3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s],
   dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  unit: a => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; } };
+  unit: a => { const l = hypot3(a[0], a[1], a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; } };
 // A smooth tube along an authored path of [x, y, z, radiusA, radiusB?] rings. radiusA lies along
 // `ref` (projected off the path), radiusB across it. A zero-radius ring is a point (a cone tip,
 // one triangle per side). caps: 1 closes the first ring, 2 the last, 3 both. Outward wound.
@@ -520,7 +521,7 @@ const PHASED_TOOL_EMISSION=new Set(['rift-bombard','blunderbuss','lumen-spindle'
 export const closeViewHeldMuzzleLocal=(profile)=>Object.hasOwn(TOOL_MUZZLE_LOCAL,profile)?TOOL_MUZZLE_LOCAL[profile]:null;
 // Uses the exact recipe grip, normalized socket axes and the .82 x held-scale conversion of
 // writeCloseViewHeroGear, so the point is the drawn muzzle on the posed socket.
-export function closeViewHeldMuzzlePoint(out,profile,m){const p=closeViewHeldMuzzleLocal(profile);if(!out||out.length<3||!p||!m||m.length!==16)return null;const ax=Math.hypot(m[0],m[1],m[2]),ay=Math.hypot(m[4],m[5],m[6]),az=Math.hypot(m[8],m[9],m[10]);if(Math.min(ax,ay,az)<1e-6)return null;const k=.82*closeViewHeldScale(profile),x=(p[2]-.79)*k,y=-(p[0]-.17)*k,z=-(p[1]+.25)*k;out[0]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;out[1]=m[13]+m[1]/ax*x+m[5]/ay*y+m[9]/az*z;out[2]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;return Number.isFinite(out[0]+out[1]+out[2])?out:null;}
+export function closeViewHeldMuzzlePoint(out,profile,m){const p=closeViewHeldMuzzleLocal(profile);if(!out||out.length<3||!p||!m||m.length!==16)return null;const ax=hypot3(m[0],m[1],m[2]),ay=hypot3(m[4],m[5],m[6]),az=hypot3(m[8],m[9],m[10]);if(Math.min(ax,ay,az)<1e-6)return null;const k=.82*closeViewHeldScale(profile),x=(p[2]-.79)*k,y=-(p[0]-.17)*k,z=-(p[1]+.25)*k;out[0]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;out[1]=m[13]+m[1]/ax*x+m[5]/ay*y+m[9]/az*z;out[2]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;return Number.isFinite(out[0]+out[1]+out[2])?out:null;}
 // The accepted release cue keeps its phased-tool contract (simple tools have no cue).
 export function closeViewToolEmissionPoint(out,profile,m){return PHASED_TOOL_EMISSION.has(profile)?closeViewHeldMuzzlePoint(out,profile,m):null;}
 // Compact tapered cuff and inward thumb/knuckle cover; the final sockets keep each shell on its own hand.
@@ -696,7 +697,7 @@ const corridorDrone=[part(ellipsoid(8,2),0,0,0,.34,.26,.20,0xb9c2ca,0,0,0,0,true
 for(const side of [-1,1])corridorDrone.push(part(ellipsoid(6,1),0,side*.53,.15,.24,.08,.025,0xd8e6ee,0,0,0,0,true),block(0,side*.53,.11,.04,.04,.06,0x3a4048));
 for(const side of [-1,1])corridorDrone.push({...part(curvedTube([[0,side*.17,-.18,.02],[0,side*.32,-.54,.02],[.02,side*.24,-.70,.02]],4),0,0,0,1,1,1,0x6f7880),carryingOnly:true});
 for(const y of [-.085,0,.085])corridorDrone.push(part(ellipsoid(4,1),-.10,y,-.20,.05,.04,.045,0xe0623c,0,0,0,0,true));
-const elderParts=CLOSE_VIEW_COMPANION_MODELS.elderWanderer.slice(0,6).map((p,index)=>{const mesh=Float32Array.from(p.mesh),mapZ=z=>index===0?.924+(z-.68)*(2.2-.924)/1.14:index===1?z+.34:z*.924/.76,pz=mapZ(p.pz);for(let i=0;i<mesh.length;i+=MESH_FLOATS){mesh[i+2]=mapZ(mesh[i+2]+p.pz)-pz;const zScale=index===0?(2.2-.924)/1.14:index===1?1:.924/.76,nz=mesh[i+5]/zScale,n=Math.hypot(mesh[i+3],mesh[i+4],nz)||1;mesh[i+3]/=n;mesh[i+4]/=n;mesh[i+5]=nz/n;}return {...p,mesh,pz};});
+const elderParts=CLOSE_VIEW_COMPANION_MODELS.elderWanderer.slice(0,6).map((p,index)=>{const mesh=Float32Array.from(p.mesh),mapZ=z=>index===0?.924+(z-.68)*(2.2-.924)/1.14:index===1?z+.34:z*.924/.76,pz=mapZ(p.pz);for(let i=0;i<mesh.length;i+=MESH_FLOATS){mesh[i+2]=mapZ(mesh[i+2]+p.pz)-pz;const zScale=index===0?(2.2-.924)/1.14:index===1?1:.924/.76,nz=mesh[i+5]/zScale,n=hypot3(mesh[i+3],mesh[i+4],nz)||1;mesh[i+3]/=n;mesh[i+4]/=n;mesh[i+5]=nz/n;}return {...p,mesh,pz};});
 const companions={...CLOSE_VIEW_COMPANION_MODELS,elderWanderer:elderParts};
 const reciterBase=CLOSE_VIEW_COMPANION_MODELS.dungeonReciter;
 for(const look of ['pilgrim','mercenary','minstrel','scholar','traveler','cartographer']){
@@ -747,7 +748,7 @@ function annexCoffinModel() {
   const M = ANNEX_COFFIN_MODEL, H = M.height, d = M.depth, outline = [[-M.foot, 0], [-M.shoulder, H * M.shoulderAt], [-M.head, H], [M.head, H], [M.shoulder, H * M.shoulderAt], [M.foot, 0]];
   const quad = (a, b, c, e) => [[a, b, c], [a, c, e]], faces = [], lining = [], light = [];
   // the rim: a slab along each edge of the outline but the foot (open: it is walked through), `rim` thick toward the inside
-  for (let k = 0; k < 5; k++) { const [y0, z0] = outline[k], [y1, z1] = outline[k + 1], ly = y1 - y0, lz = z1 - z0, L = Math.hypot(ly, lz), ny = lz / L, nz = -ly / L, sgn = (0 - y0) * ny + (H * .5 - z0) * nz > 0 ? 1 : -1, iy = ny * sgn * M.rim, iz = nz * sgn * M.rim;
+  for (let k = 0; k < 5; k++) { const [y0, z0] = outline[k], [y1, z1] = outline[k + 1], ly = y1 - y0, lz = z1 - z0, L = hypot2(ly, lz), ny = lz / L, nz = -ly / L, sgn = (0 - y0) * ny + (H * .5 - z0) * nz > 0 ? 1 : -1, iy = ny * sgn * M.rim, iz = nz * sgn * M.rim;
     const P = (x, y, z) => [x, y, z], lap = (y, z, k) => [y + ly * k, Math.max(0, Math.min(H, z + lz * k))], o0 = lap(y0, z0, k === 0 ? 0 : -.04), o1 = lap(y1, z1, k === 4 ? 0 : .04); // overlapped at the joins, cut at the floor and the head
     const A = P(-d, o0[0], o0[1]), B = P(-d, o1[0], o1[1]), C = P(-d, o1[0] + iy, o1[1] + iz), D = P(-d, o0[0] + iy, o0[1] + iz), E = P(d, o0[0], o0[1]), F = P(d, o1[0], o1[1]), G = P(d, o1[0] + iy, o1[1] + iz), I = P(d, o0[0] + iy, o0[1] + iz);
     faces.push(...quad(A, B, C, D), ...quad(E, I, G, F), ...quad(A, E, F, B)); lining.push(...quad(D, C, G, I)); // the front, the back, the outside; and the inside face
@@ -756,7 +757,7 @@ function annexCoffinModel() {
   const c = M.cell, zc = H * .55;
   for (const [dy, a, b] of SIGIL_RUNS) light.push(...quad([M.back, -(a - .5) * c, zc - (dy - .5) * c], [M.back, -(b + .5) * c, zc - (dy - .5) * c], [M.back, -(b + .5) * c, zc - (dy + .5) * c], [M.back, -(a - .5) * c, zc - (dy + .5) * c]));
   // a small sigil on the inner face of each lower side, read from inside the case
-  for (const side of [-1, 1]) { const [y0, z0] = outline[side < 0 ? 0 : 5], [y1, z1] = outline[side < 0 ? 1 : 4], ly = y1 - y0, lz = z1 - z0, L = Math.hypot(ly, lz), uy = ly / L, uz = lz / L, inset = M.rim + .006, s2 = M.sideCell, mid = .55;
+  for (const side of [-1, 1]) { const [y0, z0] = outline[side < 0 ? 0 : 5], [y1, z1] = outline[side < 0 ? 1 : 4], ly = y1 - y0, lz = z1 - z0, L = hypot2(ly, lz), uy = ly / L, uz = lz / L, inset = M.rim + .006, s2 = M.sideCell, mid = .55;
     const at = (dx, dy) => { const u = mid * L - dy * s2; return [dx * s2 * -side, y0 + uy * u - side * inset * Math.abs(uz), z0 + uz * u]; };
     for (const [dy, a, b] of SIGIL_RUNS) light.push(...quad(at(a - .5, dy - .5), at(b + .5, dy - .5), at(b + .5, dy + .5), at(a - .5, dy + .5))); }
   // the lid, the outline itself, swung open on the left front edge (hinged at y = shoulder) toward the way in, a little past square
@@ -810,7 +811,7 @@ function annexEyeWallModel(lit) {
   const M = ANNEX_EYE_MODEL, x = M.face + M.proud, R = M.radius, out = [];
   const P = (u, v) => [x, -u * R, M.high - v * R]; // the glyph's (u right, v down, in R) on the wall: right is -y, up is +z
   const tri = (a, b, c) => { const cr = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]); out.push(cr >= 0 ? [a, b, c] : [a, c, b]); }; // wound as necroQuad's
-  const strip = (pts) => { const h = M.line / R / 2; for (let i = 0; i + 1 < pts.length; i++) { const [u0, v0] = pts[i], [u1, v1] = pts[i + 1], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L * h, nv = (u1 - u0) / L * h;
+  const strip = (pts) => { const h = M.line / R / 2; for (let i = 0; i + 1 < pts.length; i++) { const [u0, v0] = pts[i], [u1, v1] = pts[i + 1], L = hypot2(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L * h, nv = (u1 - u0) / L * h;
     const a = P(u0 + nu, v0 + nv), b = P(u1 + nu, v1 + nv), c = P(u1 - nu, v1 - nv), d = P(u0 - nu, v0 - nv); tri(a, b, c); tri(a, c, d); } };
   const disc = (u, v, r, n = 8) => { for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; tri(P(u, v), P(u + Math.cos(a0) * r, v + Math.sin(a0) * r), P(u + Math.cos(a1) * r, v + Math.sin(a1) * r)); } };
   const arc = (rx, ry, rot, a0, a1, n) => { const pts = []; for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; pts.push([ex * Math.cos(rot) - ey * Math.sin(rot), ex * Math.sin(rot) + ey * Math.cos(rot)]); } return pts; };
@@ -834,14 +835,14 @@ function moonShoulderSleeve(p){
   for(let side=0;side<6;side++){
     const at=side*54,a=Array.from(m.slice(at,at+9)),b=Array.from(m.slice(at+9,at+18)),c=Array.from(m.slice(at+18,at+27)),d=Array.from(m.slice(at+45,at+54));
     const midA=a.map((n,i)=>(n+d[i])*.5),midB=b.map((n,i)=>(n+c[i])*.5);
-    for(const mid of [midA,midB]){const n=Math.hypot(mid[3],mid[4],mid[5])||1;for(let j=3;j<6;j++)mid[j]/=n;}
+    for(const mid of [midA,midB]){const n=hypot3(mid[3],mid[4],mid[5])||1;for(let j=3;j<6;j++)mid[j]/=n;}
     for(const v of [a,b,midB,a,midB,midA,midA,midB,c,midA,c,d])out.push(...v);
   }
   out.push(...m.slice(6*54));return {...p,mesh:Float32Array.from(out)};
 }
 const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
 const NATIVE_MOON_POSE={};
-const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
@@ -951,7 +952,7 @@ const heroDriversWhip = (() => {
   const F = DRIVERS_WHIP_FORM, C = DRIVERS_WHIP_COLOURS, X = .17, Y = -.25, K = F.coil, pts = [[X, Y, F.grip[1], K.hide]];
   for (let i = 1; i <= K.points; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 * K.turns / K.points, u = i / K.points; pts.push([X + K.r * Math.cos(a), Y + K.step * (u - .5) * 2, K.z + K.r * Math.sin(a) + .03 * u, K.hide * (1 - .3 * u)]); }
   for (const q of F.tail) pts.push([...q]);
-  const last = pts.at(-1), prev = pts.at(-2), dx = last[0] - prev[0], dy = last[1] - prev[1], dz = last[2] - prev[2], m = Math.hypot(dx, dy, dz) || 1;
+  const last = pts.at(-1), prev = pts.at(-2), dx = last[0] - prev[0], dy = last[1] - prev[1], dz = last[2] - prev[2], m = hypot3(dx, dy, dz) || 1;
   return Object.freeze([
     heldTube([[X, Y, F.knob, 0], [X, Y, F.knob + .02, F.knobRadius], [X, Y, F.grip[0], F.knobRadius * .8]], 4, C.band), // the knob (12)
     heldTube([[X, Y, F.grip[0], F.gripRadius], [X, Y, F.grip[1], F.gripRadius * .9]], 4, C.grip), // the wrapped grip (8)
@@ -1064,7 +1065,7 @@ const heroSkyHammer = (() => {
 // The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
 // carried as on the off arm, in the hand while it is thrown.
 const heroStormWinder = HERO_STORM_SHIELD;
-const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_HERO_GEAR,moonphase:MOONPHASE_HERO_GEAR,greatbow:GREATBOW_HERO_GEAR,'greatbow-drawn':GREATBOW_DRAWN_GEAR/* greatbow-view.ts: braced and drawn */,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
+const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_HERO_GEAR,moonphase:MOONPHASE_HERO_GEAR,greatbow:GREATBOW_HERO_GEAR,'greatbow-drawn':GREATBOW_DRAWN_GEAR/* greatbow-view.ts: braced and drawn */,'architects-compass':COMPASS_HERO_GEAR/* architects-compass-view.ts: reverse grip */,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.
@@ -1087,9 +1088,9 @@ const HERO_DRINK_VIAL=part(prism(7,.55),0,0,.075,.034,.034,.075,0x52d9bd).mesh;
 function writeHeroDrinkVial(out,offset,gear) {
   const m=gear?.vialSocket;if(!m||m.length!==16)return offset;
   for(let i=0;i<16;i++)if(!Number.isFinite(m[i]))return offset;
-  const ax=Math.hypot(m[0],m[1],m[2]),ay=Math.hypot(m[4],m[5],m[6]),az=Math.hypot(m[8],m[9],m[10]);if(Math.min(ax,ay,az)<1e-6)return offset;
+  const ax=hypot3(m[0],m[1],m[2]),ay=hypot3(m[4],m[5],m[6]),az=hypot3(m[8],m[9],m[10]);if(Math.min(ax,ay,az)<1e-6)return offset;
   const alpha=(Number.isFinite(gear.alpha)?Math.max(0,Math.min(1,gear.alpha)):1)*Math.max(0,Math.min(1,Number(gear.vialWeight)||0));
-  for(let i=0;i<HERO_DRINK_VIAL.length;i+=MESH_FLOATS){const a=HERO_DRINK_VIAL,x=a[i],y=a[i+1],z=a[i+2];out[offset++]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;out[offset++]=m[13]+m[1]/ax*x+m[5]/ay*y+m[9]/az*z;out[offset++]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;let nx=m[0]/ax*a[i+3]+m[4]/ay*a[i+4]+m[8]/az*a[i+5],ny=m[1]/ax*a[i+3]+m[5]/ay*a[i+4]+m[9]/az*a[i+5],nz=m[2]/ax*a[i+3]+m[6]/ay*a[i+4]+m[10]/az*a[i+5],n=Math.hypot(nx,ny,nz)||1;out[offset++]=nx/n;out[offset++]=ny/n;out[offset++]=nz/n;out[offset++]=a[i+6];out[offset++]=a[i+7];out[offset++]=a[i+8];out[offset++]=alpha;}
+  for(let i=0;i<HERO_DRINK_VIAL.length;i+=MESH_FLOATS){const a=HERO_DRINK_VIAL,x=a[i],y=a[i+1],z=a[i+2];out[offset++]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;out[offset++]=m[13]+m[1]/ax*x+m[5]/ay*y+m[9]/az*z;out[offset++]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;let nx=m[0]/ax*a[i+3]+m[4]/ay*a[i+4]+m[8]/az*a[i+5],ny=m[1]/ax*a[i+3]+m[5]/ay*a[i+4]+m[9]/az*a[i+5],nz=m[2]/ax*a[i+3]+m[6]/ay*a[i+4]+m[10]/az*a[i+5],n=hypot3(nx,ny,nz)||1;out[offset++]=nx/n;out[offset++]=ny/n;out[offset++]=nz/n;out[offset++]=a[i+6];out[offset++]=a[i+7];out[offset++]=a[i+8];out[offset++]=alpha;}
   return offset;
 }
 export function writeCloseViewHeroGear(out,offset,gear) {
@@ -1100,21 +1101,21 @@ export function writeCloseViewHeroGear(out,offset,gear) {
   // Two of the gear, one on each hand socket: the gauntlets (their own frame) and the paired daggers (the blade frame).
   const bilateral=gear.profile==='fist'||gear.profile==='fistCharge',paired=gear.profile==='fourfold-daggers',twin=(bilateral||paired)&&gear.single!==true/* 2026-11-14: one in the left hand while the right holds a tool (close-view-sweep-gear.ts) */,left=gear.leftSocket;
   if(twin&&(!left||left.length!==16))return offset;
-  let vertices=0;for(const p of parts)vertices+=p.mesh.length/MESH_FLOATS;vertices*=twin?2:1;
+  let vertices=0;for(let pi=0;pi<parts.length;pi++)vertices+=parts[pi].mesh.length/MESH_FLOATS;vertices*=twin?2:1;
   if(vertices>256*3||offset+vertices*MODEL_FLOATS>out.length)return offset;
-  for(let pass=0;pass<(twin?2:1);pass++){const socket=twin&&pass===0?left:m;for(let i=0;i<16;i++)if(!Number.isFinite(socket[i]))return offset;const ax=Math.hypot(socket[0],socket[1],socket[2]),ay=Math.hypot(socket[4],socket[5],socket[6]),az=Math.hypot(socket[8],socket[9],socket[10]);if(Math.min(ax,ay,az)<1e-6)return offset;}
+  for(let pass=0;pass<(twin?2:1);pass++){const socket=twin&&pass===0?left:m;for(let i=0;i<16;i++)if(!Number.isFinite(socket[i]))return offset;const ax=hypot3(socket[0],socket[1],socket[2]),ay=hypot3(socket[4],socket[5],socket[6]),az=hypot3(socket[8],socket[9],socket[10]);if(Math.min(ax,ay,az)<1e-6)return offset;}
   const alpha=Number.isFinite(gear.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear.hitFlash)||0));
   const tr=Number.isFinite(gear.tint?.[0])?gear.tint[0]:1,tg=Number.isFinite(gear.tint?.[1])?gear.tint[1]:1,tb=Number.isFinite(gear.tint?.[2])?gear.tint[2]:1;
-  for(let pass=0;pass<(twin?2:1);pass++){const m=twin&&pass===0?left:gear[gripKey],ax=Math.hypot(m[0],m[1],m[2]),ay=Math.hypot(m[4],m[5],m[6]),az=Math.hypot(m[8],m[9],m[10]);
+  for(let pass=0;pass<(twin?2:1);pass++){const m=twin&&pass===0?left:gear[gripKey],ax=hypot3(m[0],m[1],m[2]),ay=hypot3(m[4],m[5],m[6]),az=hypot3(m[8],m[9],m[10]);
   const veins=gear.profile==='sky-hammer'&&Number.isFinite(gear.veinGlow)?veinRgb(gear.veinGlow,Number(gear.veinWrath)||0):null,seam=SKY_HAMMER_COLOURS.seam,KC=SKY_HAMMER_CRACKS;
   if(veins!==null){SKY_HAMMER_VEIN_UNIFORM[0]=veins[0];SKY_HAMMER_VEIN_UNIFORM[1]=veins[1];SKY_HAMMER_VEIN_UNIFORM[2]=veins[2];SKY_HAMMER_VEIN_UNIFORM[3]=Math.max(0,Math.min(1,gear.veinGlow));} // the cracks' light this frame (close-view-gl.ts u_vein)
-  for(const p of parts){const shell=veins!==null&&!bilateral?SKY_HAMMER_SHELLS.get(p)||0:0,vein=veins!==null&&Math.abs(p.mesh[6]*255-(seam>>16))<.5&&Math.abs(p.mesh[7]*255-((seam>>8)&255))<.5&&Math.abs(p.mesh[8]*255-(seam&255))<.5;for(let i=0;i<p.mesh.length;i+=MESH_FLOATS){const a=p.mesh;
+  for(let pi=0;pi<parts.length;pi++){const p=parts[pi],shell=veins!==null&&!bilateral?SKY_HAMMER_SHELLS.get(p)||0:0,vein=veins!==null&&Math.abs(p.mesh[6]*255-(seam>>16))<.5&&Math.abs(p.mesh[7]*255-((seam>>8)&255))<.5&&Math.abs(p.mesh[8]*255-(seam&255))<.5;for(let i=0;i<p.mesh.length;i+=MESH_FLOATS){const a=p.mesh;
     // Recipe grip (.17,-.25,.79), canonical blade +Z -> the source weapon socket +X.
     const x=bilateral?(a[i]+p.px)*.62:(a[i+2]+p.pz-.79)*k,y=bilateral?(a[i+1]+(p.py||0))*.62:-(a[i]+p.px-.17)*k,z=bilateral?(a[i+2]+p.pz)*.62:-(a[i+1]+.25)*k;
     out[offset++]=m[12]+m[0]/ax*x+m[4]/ay*y+m[8]/az*z;
     out[offset++]=m[13]+m[1]/ax*x+m[5]/ay*y+m[9]/az*z;
     out[offset++]=m[14]+m[2]/ax*x+m[6]/ay*y+m[10]/az*z;
-    const nx=bilateral?a[i+3]:a[i+5],ny=bilateral?a[i+4]:-a[i+3],nz=bilateral?a[i+5]:-a[i+4];let qx=m[0]/ax*nx+m[4]/ay*ny+m[8]/az*nz,qy=m[1]/ax*nx+m[5]/ay*ny+m[9]/az*nz,qz=m[2]/ax*nx+m[6]/ay*ny+m[10]/az*nz;const len=Math.hypot(qx,qy,qz)||1;
+    const nx=bilateral?a[i+3]:a[i+5],ny=bilateral?a[i+4]:-a[i+3],nz=bilateral?a[i+5]:-a[i+4];let qx=m[0]/ax*nx+m[4]/ay*ny+m[8]/az*nz,qy=m[1]/ax*nx+m[5]/ay*ny+m[9]/az*nz,qz=m[2]/ax*nx+m[6]/ay*ny+m[10]/az*nz;const len=hypot3(qx,qy,qz)||1;
     out[offset++]=qx/len;out[offset++]=qy/len;out[offset++]=qz/len;
     if(shell){out[offset++]=.5+(a[i]+p.px-KC.centre[0])/KC.span*.5;out[offset++]=.5+(a[i+1]+(p.py||0)-KC.centre[1])/KC.span*.5;out[offset++]=.5+(a[i+2]+p.pz-KC.centre[2])/KC.span*.5;out[offset++]=alpha+shell;continue;} // a rock shell: its place in the head, for the cracks the model program cuts through it
     if(vein){out[offset++]=veins[0];out[offset++]=veins[1];out[offset++]=veins[2];out[offset++]=alpha+LIT_ALPHA;continue;} // the veins: their heat this frame, lit from within
@@ -1125,13 +1126,13 @@ export function writeCloseViewHeroGear(out,offset,gear) {
 
 export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
   const armored=frame?.powerSuit===true,armorVertices=armored?frame.suitVertexCount:0,parts=heroGearParts(gear?.profile,gear?.skin);
-  let gearVertices=0;if(parts)for(const p of parts)gearVertices+=p.mesh.length/MESH_FLOATS;
+  let gearVertices=0;if(parts)for(let pi=0;pi<parts.length;pi++)gearVertices+=parts[pi].mesh.length/MESH_FLOATS;
   if((gear?.profile==='fist'||gear?.profile==='fistCharge'||gear?.profile==='fourfold-daggers')&&gear.single!==true)gearVertices*=2;
   if(!Number.isSafeInteger(offset)||offset<0||armorVertices!==(armored?CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES*3:0)||(armorVertices+gearVertices)/3>HERO_EQUIPMENT_MAX_TRIANGLES||offset+(armorVertices+gearVertices)*MODEL_FLOATS>out.length)return offset;
   const vialRequested=gear?.drinkVial===true&&!armored&&Number(gear.vialWeight)>0,vialVertices=HERO_DRINK_VIAL_TRIANGLES*3;
   const vialFits=vialRequested&&(armorVertices+gearVertices+vialVertices)/3<=HERO_EQUIPMENT_MAX_TRIANGLES&&offset+(armorVertices+gearVertices+vialVertices)*MODEL_FLOATS<=out.length;
   const start=offset,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),tr=Number.isFinite(gear?.tint?.[0])?gear.tint[0]:1,tg=Number.isFinite(gear?.tint?.[1])?gear.tint[1]:1,tb=Number.isFinite(gear?.tint?.[2])?gear.tint[2]:1;
-  if(armored){let v=0;for(const part of CLOSE_VIEW_POWER_SUIT_ARMOR)for(let i=0;i<part.vertices.length;i++,v++){const s=v*6;for(let k=0;k<6;k++)out[offset++]=frame.suitPositionsNormals[s+k];const c=part.color,r=(c>>16)/255,g=((c>>8)&255)/255,b=(c&255)/255;out[offset++]=r*tr*(1-hit*.6)+.96*hit*.6;out[offset++]=g*tg*(1-hit*.6)+.34*hit*.6;out[offset++]=b*tb*(1-hit*.6)+.23*hit*.6;out[offset++]=alpha;}}
+  if(armored){let v=0;for(let pi=0;pi<CLOSE_VIEW_POWER_SUIT_ARMOR.length;pi++){const part=CLOSE_VIEW_POWER_SUIT_ARMOR[pi];for(let i=0;i<part.vertices.length;i++,v++){const s=v*6;for(let k=0;k<6;k++)out[offset++]=frame.suitPositionsNormals[s+k];const c=part.color,r=(c>>16)/255,g=((c>>8)&255)/255,b=(c&255)/255;out[offset++]=r*tr*(1-hit*.6)+.96*hit*.6;out[offset++]=g*tg*(1-hit*.6)+.34*hit*.6;out[offset++]=b*tb*(1-hit*.6)+.23*hit*.6;out[offset++]=alpha;}}}
   const end=writeCloseViewHeroGear(out,offset,gear);
   if(parts&&end===offset)return start;
   return vialFits?writeHeroDrinkVial(out,end,gear):end;
@@ -1173,13 +1174,13 @@ export function writeCloseViewHeroKit(out,offset,gear,frame) {
 const HAMMER_FRAMES=new Float64Array(12*12),HAMMER_JOINTS=new Float64Array(18);
 const hammerSmooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 function hammerJoint(out,o,ax,ay,az,bx,by,bz,length,poleX,poleY,poleZ){
-  const rx=bx-ax,ry=by-ay,rz=bz-az,raw=Math.hypot(rx,ry,rz)||1,d=Math.min(length*2-1e-6,raw),dx=rx/raw,dy=ry/raw,dz=rz/raw;
-  const dot=poleX*dx+poleY*dy+poleZ*dz;let px=poleX-dot*dx,py=poleY-dot*dy,pz=poleZ-dot*dz,l=Math.hypot(px,py,pz)||1;
+  const rx=bx-ax,ry=by-ay,rz=bz-az,raw=hypot3(rx,ry,rz)||1,d=Math.min(length*2-1e-6,raw),dx=rx/raw,dy=ry/raw,dz=rz/raw;
+  const dot=poleX*dx+poleY*dy+poleZ*dz;let px=poleX-dot*dx,py=poleY-dot*dy,pz=poleZ-dot*dz,l=hypot3(px,py,pz)||1;
   const h=Math.sqrt(Math.max(0,length*length-d*d/4));out[o]=ax+dx*d/2+px/l*h;out[o+1]=ay+dy*d/2+py/l*h;out[o+2]=az+dz*d/2+pz/l*h;
 }
 function hammerSegment(i,ax,ay,az,bx,by,bz){
-  const o=i*12,rx=bx-ax,ry=by-ay,rz=bz-az,l=Math.hypot(rx,ry,rz)||1,zx=rx/l,zy=ry/l,zz=rz/l;
-  let xx=1-zx*zx,xy=-zx*zy,xz=-zx*zz,xl=Math.hypot(xx,xy,xz);if(xl<1e-6){xx=0;xy=zz;xz=-zy;xl=1;}
+  const o=i*12,rx=bx-ax,ry=by-ay,rz=bz-az,l=hypot3(rx,ry,rz)||1,zx=rx/l,zy=ry/l,zz=rz/l;
+  let xx=1-zx*zx,xy=-zx*zy,xz=-zx*zz,xl=hypot3(xx,xy,xz);if(xl<1e-6){xx=0;xy=zz;xz=-zy;xl=1;}
   xx/=xl;xy/=xl;xz/=xl;HAMMER_FRAMES[o]=xx;HAMMER_FRAMES[o+1]=xy;HAMMER_FRAMES[o+2]=xz;HAMMER_FRAMES[o+3]=zy*xz-zz*xy;HAMMER_FRAMES[o+4]=zz*xx-zx*xz;HAMMER_FRAMES[o+5]=zx*xy-zy*xx;HAMMER_FRAMES[o+6]=rx;HAMMER_FRAMES[o+7]=ry;HAMMER_FRAMES[o+8]=rz;HAMMER_FRAMES[o+9]=(ax+bx)/2;HAMMER_FRAMES[o+10]=(ay+by)/2;HAMMER_FRAMES[o+11]=(az+bz)/2;
 }
 function hammerBox(i,x,y,z){const o=i*12;HAMMER_FRAMES.fill(0,o,o+12);HAMMER_FRAMES[o]=HAMMER_FRAMES[o+4]=HAMMER_FRAMES[o+8]=1;HAMMER_FRAMES[o+9]=x;HAMMER_FRAMES[o+10]=y;HAMMER_FRAMES[o+11]=z;}
@@ -1206,12 +1207,12 @@ function hammerFrames(progress,cz=0,tk=0){
 const PIKE_FRAME=new Float64Array(15),PIKE_ARMS=new Float64Array(2*60*6),PIKE_RINGS=new Float64Array(36),PIKE_ELBOW=new Float64Array(3);
 function pikeTriangle(offset,a,b,c){
   const r=PIKE_RINGS,o=PIKE_ARMS,ax=r[b]-r[a],ay=r[b+1]-r[a+1],az=r[b+2]-r[a+2],bx=r[c]-r[a],by=r[c+1]-r[a+1],bz=r[c+2]-r[a+2];
-  let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+  let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=hypot3(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
   for(let k=0;k<3;k++){const v=k===0?a:k===1?b:c;o[offset++]=r[v];o[offset++]=r[v+1];o[offset++]=r[v+2];o[offset++]=nx;o[offset++]=ny;o[offset++]=nz;}return offset;
 }
 function pikeArmRing(ring,x,y,z,dx,dy,dz,radius){
-  const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
-  let xx=1-dx*dx,xy=-dx*dy,xz=-dx*dz,xl=Math.hypot(xx,xy,xz);if(xl<1e-6){xx=0;xy=dz;xz=-dy;xl=1;}xx/=xl;xy/=xl;xz/=xl;
+  const l=hypot3(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
+  let xx=1-dx*dx,xy=-dx*dy,xz=-dx*dz,xl=hypot3(xx,xy,xz);if(xl<1e-6){xx=0;xy=dz;xz=-dy;xl=1;}xx/=xl;xy/=xl;xz/=xl;
   const yx=dy*xz-dz*xy,yy=dz*xx-dx*xz,yz=dx*xy-dy*xx;
   for(let i=0;i<4;i++){const a=(i+.5)*Math.PI/2,c=Math.cos(a)*radius,s=Math.sin(a)*radius,o=ring*12+i*3;PIKE_RINGS[o]=x+xx*c+yx*s;PIKE_RINGS[o+1]=y+xy*c+yy*s;PIKE_RINGS[o+2]=z+xz*c+yz*s;}
 }
@@ -1252,12 +1253,12 @@ function ordinaryNativeJump(actor){
 }
 function jumpTriangle(offset,a,b,c){
   const r=JUMP_RING,o=JUMP_LEGS,ax=r[b]-r[a],ay=r[b+1]-r[a+1],az=r[b+2]-r[a+2],bx=r[c]-r[a],by=r[c+1]-r[a+1],bz=r[c+2]-r[a+2];
-  let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+  let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=hypot3(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
   for(let k=0;k<3;k++){const v=k===0?a:k===1?b:c;o[offset++]=r[v];o[offset++]=r[v+1];o[offset++]=r[v+2];o[offset++]=nx;o[offset++]=ny;o[offset++]=nz;}return offset;
 }
 function jumpRing(ring,x,y,z,dx,dy,dz,radius){
-  const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
-  let xx=1-dx*dx,xy=-dx*dy,xz=-dx*dz,xl=Math.hypot(xx,xy,xz);if(xl<1e-6){xx=0;xy=dz;xz=-dy;xl=1;}xx/=xl;xy/=xl;xz/=xl;
+  const l=hypot3(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
+  let xx=1-dx*dx,xy=-dx*dy,xz=-dx*dz,xl=hypot3(xx,xy,xz);if(xl<1e-6){xx=0;xy=dz;xz=-dy;xl=1;}xx/=xl;xy/=xl;xz/=xl;
   const yx=dy*xz-dz*xy,yy=dz*xx-dx*xz,yz=dx*xy-dy*xx;
   for(let i=0;i<4;i++){const a=(i+.5)*Math.PI/2,c=Math.cos(a)*radius,s=Math.sin(a)*radius,o=ring*12+i*3;JUMP_RING[o]=x+xx*c+yx*s;JUMP_RING[o+1]=y+xy*c+yy*s;JUMP_RING[o+2]=z+xz*c+yz*s;}
 }
@@ -1284,7 +1285,7 @@ function nativeCleaverBone(start, end) {
   const delta = end.map((value, i) => value - start[i]);
   const length = Math.hypot(...delta);
   const axis = length > 1e-6 ? delta.map(value => value / length) : [0, 0, -1];
-  const bend = Math.hypot(axis[0], axis[2]);
+  const bend = hypot2(axis[0], axis[2]);
   const x = bend > 1e-6 ? [-axis[2] / bend, 0, axis[0] / bend] : [1, 0, 0];
   const y = [-x[2] * axis[1], x[2] * axis[0] - x[0] * axis[2], x[0] * axis[1]];
   return { start, delta, axis, x, y };
@@ -1685,7 +1686,7 @@ export function writeCloseViewModel(out, offset, actor) {
     V.nativeJump = nativeJump; V.nativeJumpBaseline = nativeJumpBaseline; V.nativePike = nativePike; V.cleaverRig = cleaverRig;
     V.hammerStomp = kind === 'playerHammerStomp'; V.progress = progress; V.hammerWeight = hammerWeight;
     V.poison = actor.poison ? .55 : 0; V.foundry = foundry ? foundryPaletteIndex(actor.palette) : -1; V.paletteMap = actor.paletteMap || null;
-    V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.fireTint = actor.fire === true; /* Pyromancer's fire clones (pyromancer.ts) */ V.fireCz = fireCz; { const cyw = Number.isFinite(actor.camYaw) ? actor.camYaw : NaN, cu = CLOSE_VIEW_FIRE_CLONE.camUp, cl = Math.hypot(1, cu); V.fireEye = V.fireTint && Number.isFinite(cyw); V.fireEX = -Math.cos(cyw) / cl; V.fireEY = -Math.sin(cyw) / cl; V.fireEZ = cu / cl; } V.fireT = V.fireTint && !actor.reduceMotion ? (Number(actor.effectTime) || 0) / 1000 : 0; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
+    V.shadowTint = !!actor.shadow && kind !== 'playerShadow'; V.fireTint = actor.fire === true; /* Pyromancer's fire clones (pyromancer.ts) */ V.fireCz = fireCz; { const cyw = Number.isFinite(actor.camYaw) ? actor.camYaw : NaN, cu = CLOSE_VIEW_FIRE_CLONE.camUp, cl = hypot2(1, cu); V.fireEye = V.fireTint && Number.isFinite(cyw); V.fireEX = -Math.cos(cyw) / cl; V.fireEY = -Math.sin(cyw) / cl; V.fireEZ = cu / cl; } V.fireT = V.fireTint && !actor.reduceMotion ? (Number(actor.effectTime) || 0) / 1000 : 0; V.tint = tint; V.flashK = flashK; V.gloomgorge = kind === 'gloomgorge'; V.drawnAlpha = drawnAlpha;
   }
   // and the actor's values each part reads, once (the actor's shape varies with its caller: one load per part was a megamorphic lookup)
   // The Strider Rig's burst dodge (close-view.ts sets actor.gather from strider-rig.ts striderBoost): its legs (swings 80-82)
@@ -1893,7 +1894,7 @@ function writePartVertices(out, offset, mesh, V) {
       a=u;b=v;d=w;na=nu;nb=nv;nd=normalZ*c-mesh[i+3]*s;rigged=true;
       if(jumpPart.foot){const k=jumpPart.side*3;a+=JUMP_DELTA[k]*nativeJump;b+=JUMP_DELTA[k+1]*nativeJump;d+=JUMP_DELTA[k+2]*nativeJump;}
       else if(nativeJumpBaseline){const k=jumpPart.side*360+i/MESH_FLOATS*6;a=JUMP_LEGS[k];b=JUMP_LEGS[k+1];d=JUMP_LEGS[k+2];na=JUMP_LEGS[k+3];nb=JUMP_LEGS[k+4];nd=JUMP_LEGS[k+5];}
-      else{const k=jumpPart.side*360+i/MESH_FLOATS*6;a+=(JUMP_LEGS[k]-a)*nativeJump;b+=(JUMP_LEGS[k+1]-b)*nativeJump;d+=(JUMP_LEGS[k+2]-d)*nativeJump;na+=(JUMP_LEGS[k+3]-na)*nativeJump;nb+=(JUMP_LEGS[k+4]-nb)*nativeJump;nd+=(JUMP_LEGS[k+5]-nd)*nativeJump;const nl=Math.hypot(na,nb,nd)||1;na/=nl;nb/=nl;nd/=nl;}
+      else{const k=jumpPart.side*360+i/MESH_FLOATS*6;a+=(JUMP_LEGS[k]-a)*nativeJump;b+=(JUMP_LEGS[k+1]-b)*nativeJump;d+=(JUMP_LEGS[k+2]-d)*nativeJump;na+=(JUMP_LEGS[k+3]-na)*nativeJump;nb+=(JUMP_LEGS[k+4]-nb)*nativeJump;nd+=(JUMP_LEGS[k+5]-nd)*nativeJump;const nl=hypot3(na,nb,nd)||1;na/=nl;nb/=nl;nd/=nl;}
     }
     if(nativePike&&(pikeArm>=0||pikeWeapon)){
       rigged=true;
@@ -1942,7 +1943,7 @@ function writePartVertices(out, offset, mesh, V) {
     }
     if(rigged){f=a*cp+d*sp+shift;worldY=b;worldZ=base+d*cp-a*sp;nf=na*cp+nd*sp;nv=nb;nw=nd*cp-na*sp;}
     if(hammerPart>=0){
-      const o=hammerPart*12,m=HAMMER_FRAMES,mx=mesh[i],my=mesh[i+1],mz=mesh[i+2],nx=mesh[i+3],ny=mesh[i+4],nz=mesh[i+5],zl=Math.hypot(m[o+6],m[o+7],m[o+8])||1;
+      const o=hammerPart*12,m=HAMMER_FRAMES,mx=mesh[i],my=mesh[i+1],mz=mesh[i+2],nx=mesh[i+3],ny=mesh[i+4],nz=mesh[i+5],zl=hypot3(m[o+6],m[o+7],m[o+8])||1;
       f=m[o]*mx+m[o+3]*my+m[o+6]*mz+m[o+9];worldY=m[o+1]*mx+m[o+4]*my+m[o+7]*mz+m[o+10];worldZ=m[o+2]*mx+m[o+5]*my+m[o+8]*mz+m[o+11];
       nf=m[o]*nx+m[o+3]*ny+m[o+6]/zl*nz;nv=m[o+1]*nx+m[o+4]*ny+m[o+7]/zl*nz;nw=m[o+2]*nx+m[o+5]*ny+m[o+8]/zl*nz;
     }else if(hammerStomp){worldZ-=.04*hammerSmooth((progress*570-240)/80)*hammerWeight+base*hammerWeight;if(fireCz)worldZ-=fireCz;}
@@ -1971,7 +1972,7 @@ function writePartVertices(out, offset, mesh, V) {
       b=-b;nb=-nb;
       f+=(a*cp+d*sp+shift-f)*moonCarry;worldY+=(b-worldY)*moonCarry;worldZ+=(base+d*cp-a*sp-worldZ)*moonCarry;
       nf+=(na*cp+nd*sp-nf)*moonCarry;nv+=(nb-nv)*moonCarry;nw+=(nd*cp-na*sp-nw)*moonCarry;
-      const normalLength=Math.hypot(nf,nv,nw)||1;nf/=normalLength;nv/=normalLength;nw/=normalLength;
+      const normalLength=hypot3(nf,nv,nw)||1;nf/=normalLength;nv/=normalLength;nw/=normalLength;
     }
     const o=offset;offset+=MODEL_FLOATS;
     out[o]=x+(f*cy-worldY*sy)*size;out[o+1]=y+(f*sy+worldY*cy)*size;out[o+2]=root?z+worldZ*rootSquash*size+rootLift-ground:z+worldZ*size;
@@ -1985,7 +1986,7 @@ function writePartVertices(out, offset, mesh, V) {
     if(shadowTint){const eye=Math.abs(sourceRed-0xc7/255)<.001&&Math.abs(sourceGreen-0xe6/255)<.001;sourceRed=(eye?0xb4:0x1b)/255;sourceGreen=(eye?0x8c:0x10)/255;sourceBlue=(eye?0xff:0x30)/255;}
     else if(fireTint){ // Pyromancer's fire clones: the Wayfarer as spectral flame, lit from within; white-gold at her core, deep orange at her edges, the heat flickering through her
       // `face`: how squarely this face meets the camera (her silhouette's middle burns white-gold, its edge deep red); with no camera, nearness to her axis
-      const l=(sourceRed+sourceGreen+sourceBlue)/3,face=fireEye?Math.max(0,Math.min(1,Math.abs(out[o+3]*fireEX+out[o+4]*fireEY+out[o+5]*fireEZ))):Math.max(0,1-Math.hypot(f,worldY)/FC.core),wave=fireT?Math.sin(fireT*FC.flickHz+worldZ*FC.flickZ+f*5.3+worldY*7.1):0;
+      const l=(sourceRed+sourceGreen+sourceBlue)/3,face=fireEye?Math.max(0,Math.min(1,Math.abs(out[o+3]*fireEX+out[o+4]*fireEY+out[o+5]*fireEZ))):Math.max(0,1-hypot2(f,worldY)/FC.core),wave=fireT?Math.sin(fireT*FC.flickHz+worldZ*FC.flickZ+f*5.3+worldY*7.1):0;
       const h=Math.max(0,Math.min(1,FC.base+FC.coreHeat*face*face+FC.chest*face*Math.max(0,1-Math.abs(worldZ-FC.chestZ)/FC.chestSpan)+FC.detail*(l-.5)+FC.flick*wave-FC.cool*Math.max(0,worldZ-FC.coolFrom)));
       const D=FC.deep,M=FC.mid,H=FC.hot;if(h<.5){const k=h*2;sourceRed=D[0]+(M[0]-D[0])*k;sourceGreen=D[1]+(M[1]-D[1])*k;sourceBlue=D[2]+(M[2]-D[2])*k;}else{const k=h*2-1;sourceRed=M[0]+(H[0]-M[0])*k;sourceGreen=M[1]+(H[1]-M[1])*k;sourceBlue=M[2]+(H[2]-M[2])*k;}
       if(fireEye){const e=FC.edge*Math.max(0,Math.min(1,1-face*1.6)),R=FC.rim;sourceRed+=(R[0]-sourceRed)*e;sourceGreen+=(R[1]-sourceGreen)*e;sourceBlue+=(R[2]-sourceBlue)*e;} // edge-on to the camera: her silhouette's deep-red rim
@@ -2114,7 +2115,7 @@ function writeAttachment(out, offset, attachment, alpha, scale) {
   const triangles = [];
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; triangles.push([top,ring[i],ring[j]],[bottom,ring[j],ring[i]]); }
   for (const tri of triangles) {
-    const [a,b,c] = tri, ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,n=Math.hypot(nx,ny,nz)||1;
+    const [a,b,c] = tri, ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,n=hypot3(nx,ny,nz)||1;
     for (const p of tri) { out[offset++]=attachment.x+p[0];out[offset++]=attachment.y+p[1];out[offset++]=attachment.z+p[2];out[offset++]=nx/n;out[offset++]=ny/n;out[offset++]=nz/n;out[offset++]=(color>>16)/255;out[offset++]=((color>>8)&255)/255;out[offset++]=(color&255)/255;out[offset++]=alpha; }
   }
   return offset;

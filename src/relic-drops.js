@@ -15,9 +15,9 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1281-e1972131df5f';
-import { normalizeSockets } from './glyphs.js?v=r1281-e1972131df5f';
-import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1281-e1972131df5f';
+import { rng } from './random.js?v=r1290-0578e083852c';
+import { normalizeSockets } from './glyphs.js?v=r1290-0578e083852c';
+import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1290-0578e083852c';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -53,7 +53,7 @@ export const RELIC_DROPS = f({
 // The relic-class pieces that can drop: the save field of each one's find record (relic-hunter.ts RELIC_RECORDS and the
 // Greatbow's registered shrine). relic-drops-run.ts holds each one's maker. Not here: the Infector Mite (a supply) and the
 // Strider Rig (a ridden machine), which are relic-class finds but no weapon or tool.
-export const RELIC_DROP_FIELDS = f(['moonbeam', 'greatbow', 'driversWhip', 'plagueMines', 'nunchaku', 'bendersGourd', 'skyHammer', 'stormWinder', 'asceticHeaddress', 'sentinelRig', 'zipcaster', 'atlasStone', 'cloudfront']);
+export const RELIC_DROP_FIELDS = f(['moonbeam', 'greatbow', 'driversWhip', 'plagueMines', 'nunchaku', 'bendersGourd', 'skyHammer', 'stormWinder', 'asceticHeaddress', 'sentinelRig', 'zipcaster', 'atlasStone', 'cloudfront', 'architectsCompass']); // the Architect's Compass (2026-12-12) appended: a journey without it unlocked rolls exactly as before
 export const RELIC_DROP_CLASSES = f(['ordinary', 'elite', 'rift', 'boss', 'worldBeast']);
 
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

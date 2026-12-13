@@ -1,6 +1,6 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
-import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1281-e1972131df5f';
+import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1290-0578e083852c';
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -183,6 +183,11 @@ kitBox(24,KIT.leather,0,1.885,-.285,.162,.045,.092,['front','bottom']);
   for(let i=1;i<4;i++)roll.push(L[0],L[i],L[i+1],R[0],R[i+1],R[i]);
   kitAdd(24,KIT.roll,[cx,cy,cz],roll);
 }
+// The Relic Hunter's perch (relic-spider-view.ts; Tim, 2026-12-12): on top of the pack at the end away from its lantern (source
+// -X, her left), bind-space on the pack's own bone, the point its feet grip: the bedroll's end on the standard pack (and on the
+// kits that keep it), the life-support pack's top corner on the power suit, away from its amber light. close-view-hero.ts
+// poses it each frame into the hero frame's `packSocket`, so it follows her pose.
+export const CLOSE_VIEW_PACK_PERCH = Object.freeze({ node: 24, standard: Object.freeze([-.13, 2.05, -.29]), suit: Object.freeze([-.085, 1.89, -.29]) });
 // A small lit storm-lantern glass hung on the pack's right side (the Wayfarer's Lantern motif).
 {const x=.178,y=1.60,z=-.29,h=.032,w=.031;kitAdd(24,KIT.light,[x,y,z],[[x-w,y-h,z],[x+w,y-h,z],[x+w,y+h,z],[x,y-h,z-w],[x,y-h,z+w],[x,y+h,z+w]],KIT.lightGlow);}
 for(const side of [-1,1]){
@@ -524,7 +529,7 @@ export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerEmberForm: emberForm,
 });
 
-export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1281-e1972131df5f';
+export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1290-0578e083852c';
 // The Ascetic's Headdress kits (his, and hers with the chest wrap): one bone a piece, as the crystal kit.
 export const CLOSE_VIEW_ASCETIC_KIT = Object.freeze(asceticKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_ASCETIC_KIT_TRIANGLES = asceticKit.reduce((n,p)=>n+p.vertices.length/3,0);

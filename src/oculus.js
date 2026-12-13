@@ -9,9 +9,9 @@
 // blend (close-view.ts closeViewFrame) is the warp, with a short flash in the HUD; both are skipped under Reduced Motion.
 // The dais is presentation and a toggle only: no combat effect. It lives on the Game as runtime state (`game.oculus`), is
 // never saved, and is dropped on a change of map or when a pause outlasts it.
-import { buildSpot } from "./building.js?v=r1281-e1972131df5f";
-import { CLOSE_VIEW_HOOKS, CLOSE_VIEW_PLACES, closeViewPlaceAllowed, interiorMap, overworldCloseViewApplies, closeViewWanted } from "./close-view.js?v=r1281-e1972131df5f";
-import { closeViewGLStats } from "./close-view-gl.js?v=r1281-e1972131df5f";
+import { buildSpot } from "./building.js?v=r1290-0578e083852c";
+import { CLOSE_VIEW_HOOKS, CLOSE_VIEW_PLACES, closeViewPlaceAllowed, interiorMap, overworldCloseViewApplies, closeViewWanted } from "./close-view.js?v=r1290-0578e083852c";
+import { closeViewGLStats } from "./close-view-gl.js?v=r1290-0578e083852c";
 
 export const OCULUS = Object.freeze({
   seconds: 5, // the dais stands this long, then it is gone

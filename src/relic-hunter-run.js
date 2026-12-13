@@ -3,30 +3,31 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1281-e1972131df5f";
-import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1281-e1972131df5f";
-import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1281-e1972131df5f";
-import { nextFromPool, grantWorld } from "./world-finds.js?v=r1281-e1972131df5f";
-import { ownedV0 } from "./progression.js?v=r1281-e1972131df5f";
-import { whipItem } from "./drivers-whip.js?v=r1281-e1972131df5f";
-import { minesItem } from "./plague-mines.js?v=r1281-e1972131df5f";
-import { nunchakuItem } from "./tool-nunchaku.js?v=r1281-e1972131df5f";
-import { gourdItem } from "./benders-gourd.js?v=r1281-e1972131df5f";
-import { skyHammerItem } from "./sky-hammer.js?v=r1281-e1972131df5f";
-import { stormWinderItem } from "./storm-winder.js?v=r1281-e1972131df5f";
-import { asceticItem } from "./ascetic-headdress.js?v=r1281-e1972131df5f";
-import { sentinelItem } from "./sentinel-rig.js?v=r1281-e1972131df5f";
-import { zipItem } from "./zipcaster.js?v=r1281-e1972131df5f";
-import { atlasItem } from "./atlas-stone.js?v=r1281-e1972131df5f";
-import { cloudItem } from "./cloudfront.js?v=r1281-e1972131df5f";
-import { greatbowItem } from "./greatbow-find.js?v=r1281-e1972131df5f";
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1281-e1972131df5f"; // Region Leads (2026-12-11)
-import { apertureTier } from "./world.js?v=r1281-e1972131df5f";
-import { mapWidth } from "./tool-kit.js?v=r1281-e1972131df5f";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1281-e1972131df5f";
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1290-0578e083852c";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1290-0578e083852c";
+import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1290-0578e083852c";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1290-0578e083852c";
+import { ownedV0 } from "./progression.js?v=r1290-0578e083852c";
+import { whipItem } from "./drivers-whip.js?v=r1290-0578e083852c";
+import { minesItem } from "./plague-mines.js?v=r1290-0578e083852c";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1290-0578e083852c";
+import { gourdItem } from "./benders-gourd.js?v=r1290-0578e083852c";
+import { skyHammerItem } from "./sky-hammer.js?v=r1290-0578e083852c";
+import { stormWinderItem } from "./storm-winder.js?v=r1290-0578e083852c";
+import { asceticItem } from "./ascetic-headdress.js?v=r1290-0578e083852c";
+import { sentinelItem } from "./sentinel-rig.js?v=r1290-0578e083852c";
+import { zipItem } from "./zipcaster.js?v=r1290-0578e083852c";
+import { atlasItem } from "./atlas-stone.js?v=r1290-0578e083852c";
+import { cloudItem } from "./cloudfront.js?v=r1290-0578e083852c";
+import { greatbowItem } from "./greatbow-find.js?v=r1290-0578e083852c";
+import { compassItem } from "./architects-compass-find.js?v=r1290-0578e083852c"; // the Architect's Compass (2026-12-12)
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1290-0578e083852c"; // Region Leads (2026-12-11)
+import { apertureTier } from "./world.js?v=r1290-0578e083852c";
+import { mapWidth } from "./tool-kit.js?v=r1290-0578e083852c";
+import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1290-0578e083852c";
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
-installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem } });
+installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
 const rec = (game) => (game.save?.relicHunt?.spider ? game.save.relicHunt : ensureRelicHunt(game.save));
 const say = (game, title, detail) => { (game.questNotices ||= []).push({ title, detail, kind: "discovery" }); };
 // A banner told while the journey is still opening (the Game made, no frame played yet) waits RELIC_LEADS.startDelay seconds of
@@ -50,7 +51,7 @@ export function relicAreaLoaded(game, area) {
   if (area !== "overworld") return null;
   // Region Leads (Tim, 2026-12-11): the spider comes from Sela's first errand (quests.ts "relic-hunter"); the first relic opened
   // still wakes it, as before, on a journey that never ran the errand.
-  if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined; } // the old first-find wake: a fallback only
+  if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), RELIC_HUNTER.text.joinedBanner); game.message = `${R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined} ${RELIC_HUNTER.text.holdHint}`; } // the old first-find wake: a fallback only
   if (fresh) relicExplore(game, "section", familyAt(save, game.rx, game.ry));
   layRegionSites(game.map, save, game.rx, game.ry, first); // a lead's cache, the section's last object, on ground first seen
   followLeads(game);
@@ -117,7 +118,7 @@ export function tryRegionLead(game) {
 export function tickRelicHunter(game, dt, now) {
   const save = game.save, R = save?.relicHunt, sp = R?.spider, S = relicRuntime(game); if (!sp || !(dt > 0)) return;
   if (!S.played) { S.heldIn -= dt; if (S.heldIn <= 0 || !S.held.length) { S.played = true; for (const h of S.held) say(game, h.title, h.detail); S.held.length = 0; } }
-  if (!sp.owned) { S.wake -= dt; if (S.wake <= 0) { S.wake = 2; if (relicFindsTick(save) === "joined") { say(game, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = RELIC_HUNTER.text.joined; } } return; }
+  if (!sp.owned) { S.wake -= dt; if (S.wake <= 0) { S.wake = 2; if (relicFindsTick(save) === "joined") { say(game, RELIC_HUNTER.name.toUpperCase(), RELIC_HUNTER.text.joinedBanner); game.message = `${RELIC_HUNTER.text.joined} ${RELIC_HUNTER.text.holdHint}`; } } return; }
   if (!game.map) { S.mode = "perch"; return; }
   const p = game.player, fv = facingOf(p), st = hunterStats(sp.level);
   S.glow = Math.max(0, (S.glow || 0) - dt); S.hop = Math.max(0, (S.hop || 0) - dt); S.timer -= dt;

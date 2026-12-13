@@ -5,9 +5,9 @@
 // cables. Every danger mark uses the shared danger colours (monster-pack.ts DANGER) and stands for the whole windup. Drawn from paths
 // only: no gradients, nothing allocated a frame. The art reads only the pose contract and the creatures' kept state (never timing but the
 // windup share). `quiet` (reduced motion) stills sway and flicker.
-import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1281-e1972131df5f";
-import { DANGER } from "./monster-pack.js?v=r1281-e1972131df5f";
-import { MITRE_GENERALS, generalWindup } from "./mitre-generals.js?v=r1281-e1972131df5f";
+import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1290-0578e083852c";
+import { DANGER } from "./monster-pack.js?v=r1290-0578e083852c";
+import { MITRE_GENERALS, generalWindup } from "./mitre-generals.js?v=r1290-0578e083852c";
 
 const TAU = Math.PI * 2, GL = MITRE_GENERALS.glazier, CO = MITRE_GENERALS.concord, LI = MITRE_GENERALS.ligature;
 const GREEN = "#5d7154", GREEN_DARK = "#3f4f3a", BRONZE = "#a7793f", CLOUD = "#eef0f4", CLOUD_DEEP = "#cfd5de", EMBER = "#ff8a3d";

@@ -29,16 +29,16 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1281-e1972131df5f"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1281-e1972131df5f";
-import { weaponKey } from "./items.js?v=r1281-e1972131df5f";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1281-e1972131df5f"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1281-e1972131df5f";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1281-e1972131df5f"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1281-e1972131df5f"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1281-e1972131df5f"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1281-e1972131df5f"; // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1281-e1972131df5f"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1290-0578e083852c";
+import { weaponKey } from "./items.js?v=r1290-0578e083852c";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1290-0578e083852c"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1290-0578e083852c";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1290-0578e083852c"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1290-0578e083852c"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1290-0578e083852c"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1290-0578e083852c"; // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1290-0578e083852c"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -217,7 +217,18 @@ export function artFor(save) {
 // Transpose held, else MAGE_ART. Without Mage Master nothing here changes. artFor stays Transpose's own (spell runes read it).
 export const MAGE_ART = "mage-master";
 const ladderOn = (game) => typeof game?.mageLadder === "function" && !!game.mageLadder();
-const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : null);
+// Extinction (extinction.ts; Tim, 2026-12-12): with it held and the Driver's Whip in hand, the whip's charge runs its ladder (game.ts
+// extinctionLadder / extinctionHoldTick / extinctionRelease) whether Breach is held too or not; the art id is "breach" with Breach
+// held, else EXTINCTION_ART. Without Extinction nothing here changes.
+export const EXTINCTION_ART = "extinction";
+const extOn = (game) => typeof game?.extinctionLadder === "function" && !!game.extinctionLadder();
+// Night Hawk (night-hawk.ts; Tim, 2026-12-12): with it held and the Fourfold Daggers in hand, the daggers' charge runs its ladder
+// (game.ts nightHawkLadder / nightHawkHoldTick / nightHawkRelease) whether Blade Stream is held too or not; the art id is
+// "blade-stream" with Blade Stream held, else NIGHT_HAWK_ART. Without Night Hawk nothing here changes. Each weapon's ladder hands
+// off on its own: the whip to Extinction, the daggers to Night Hawk, the Salvage Blade to Mage Master.
+export const NIGHT_HAWK_ART = "night-hawk";
+const hawkOn = (game) => typeof game?.nightHawkLadder === "function" && !!game.nightHawkLadder();
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : null);
 // Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
 export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
@@ -234,7 +245,7 @@ export function weaponArtsState(game) {
     windup: { on: false, left: 0, dx: 1, dy: 0, power: 0 },
     seal: { on: false, x: 0, y: 0, left: 0, age: 0, grow: 0, power: 0, tick: 0 }, // power, tick: its burn (transpose.burn)
     shots: Array.from({ length: WEAPON_ARTS.pools.shots }, newShot),
-    streams: Array.from({ length: WEAPON_ARTS.pools.streams }, () => ({ on: false, n: 0, tick: 0, every: 0, power: 0, age: 0 })),
+    streams: Array.from({ length: WEAPON_ARTS.pools.streams }, () => ({ on: false, n: 0, tick: 0, every: 0, power: 0, age: 0, grow: 0 })), // grow: Night Hawk's tornado widens it
     flashes: Array.from({ length: WEAPON_ARTS.pools.flashes }, newFlash),
   });
 }
@@ -350,6 +361,14 @@ function burst(game, x, y, r, amount, stun, knock, now) {
 function release(game, now, held) {
   const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, w = artWindow(held, wd), share = artShare(held, wd), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
+  if (extOn(game)) { // Extinction's ladder (extinction.ts extinctionRelease): false keeps the charge stored (nothing near)
+    if (game.artBlocked(now) || !game.extinctionRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
+  if (hawkOn(game)) { // Night Hawk's ladder (night-hawk.ts nightHawkRelease): every band spends the stored charge
+    if (game.artBlocked(now) || !game.nightHawkRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
   if (ladderOn(game)) { // Mage Master's ladder (mage-master.ts mageRelease): false keeps the charge stored (a fizzle)
     if (game.artBlocked(now) || !game.mageRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
@@ -364,10 +383,7 @@ function release(game, now, held) {
     const c0 = centre(game), d = game.artRushBegin(now, A.dash, A.stop, power);
     if (d) landLavaSlash(game, now, d, power, c0.x, c0.y);
   } else if (id === "blade-stream") {
-    let slot = K.streams[0]; for (const s of K.streams) { if (!s.on) { slot = s; break; } if (s.age > slot.age) slot = s; }
-    slot.on = true; slot.n = A.hits; slot.every = A.span / A.hits; slot.tick = 0; slot.power = power / A.hits; slot.age = 0;
-    const d = game.artAim(null); game.artVisual(now, d, id, A.poseMs);
-    game.awakenedRelease?.(id, now, false); // awakened-arts.ts: awakened Fourfold Daggers also throw a ring of blades
+    startBladeStream(game, now, power);
   } else if (id === "cinder-javelin") {
     const d = game.artAim(null), W = K.windup; W.on = true; W.left = A.windup; W.dx = d.x; W.dy = d.y; W.power = power;
     game.artVisual(now, d, id, A.poseMs); K.pikeOut = true; K.artRecord = game.player.attackVisual || null; // thrown: out of her hands until it is home or she cancels the throw
@@ -384,6 +400,16 @@ function release(game, now, held) {
   if (w === "perfect") game.message = `${A.name}: ${WEAPON_ARTS.messages.perfect}`;
   else if (w === "overcharge") game.message = `${A.name}: ${WEAPON_ARTS.messages.overcharge}`;
   return true;
+}
+// Blade Stream's storm round the Wayfarer with `power` in all (the oldest stream gives way when the pool is full). Night Hawk's
+// full release starts it through here too (night-hawk.ts), with `grow` tiles more radius while its tornado flock circles.
+export function startBladeStream(game, now, power, grow = 0) {
+  const K = weaponArtsState(game), A = WEAPON_ARTS.arts["blade-stream"];
+  let slot = K.streams[0]; for (const s of K.streams) { if (!s.on) { slot = s; break; } if (s.age > slot.age) slot = s; }
+  slot.on = true; slot.n = A.hits; slot.every = A.span / A.hits; slot.tick = 0; slot.power = power / A.hits; slot.age = 0; slot.grow = Math.max(0, Number(grow) || 0);
+  const d = game.artAim(null); game.artVisual(now, d, "blade-stream", A.poseMs);
+  game.awakenedRelease?.("blade-stream", now, false); // awakened-arts.ts: awakened Fourfold Daggers also throw a ring of blades
+  return slot;
 }
 // Transpose's seal set round the Wayfarer by a release in window `w` (a new seal replaces the old). Mage Master's small band
 // sets it through here too (mage-master.ts).
@@ -482,7 +508,7 @@ function end(game, s, now) {
 function tickStream(game, st, dt, now) {
   const A = WEAPON_ARTS.arts["blade-stream"]; st.age += dt; st.tick -= dt;
   while (st.on && st.tick <= 0) {
-    const c = centre(game); burst(game, c.x, c.y, A.radius, st.power, A.stun, 0, now);
+    const c = centre(game); burst(game, c.x, c.y, A.radius + (st.grow || 0), st.power, A.stun, 0, now);
     st.tick += st.every; if (--st.n <= 0) st.on = false;
   }
 }
@@ -525,6 +551,8 @@ export function tickWeaponArts(game, dt, now, held) {
     if (F.on) { F.held += dt; if (F.held >= G) { F.on = false; // held past the grace: the held Cyclone Heel (game.ts cycloneHoldBegin); blocked, the punch it would have been
       if (typeof game.cycloneHoldBegin === "function" && game.cycloneHoldBegin(now, { x: F.dx, y: F.dy }, F.action)) { K.armed = false; K.presses = 0; K.latch = true; K.rr = 0; }
       else { K.latch = true; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } } }
+    else if (H.on && extOn(game)) { H.held += dt; if (game.extinctionHoldTick(dt, now, H.held)) release(game, now, H.held); } // Extinction's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
+    else if (H.on && hawkOn(game)) { H.held += dt; if (game.nightHawkHoldTick(dt, now, H.held)) release(game, now, H.held); } // Night Hawk's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && ladderOn(game)) { H.held += dt; if (game.mageHoldTick(dt, now, H.held)) release(game, now, H.held); } // Mage Master's ladder: real seconds (its bands take Gathered Breath); held to its cap it releases itself
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)
@@ -574,7 +602,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       if (f.kind === "eruption") { ctx.strokeStyle = C.ember; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7 + .4; ctx.moveTo(x + Math.cos(a) * R * .15, y + Math.sin(a) * R * .15); ctx.lineTo(x + Math.cos(a) * R * .9, y + Math.sin(a) * R * .9); } ctx.stroke(); // the cracks
         ctx.fillStyle = C.lavaCore; for (let i = 0; i < 6; i++) { const a = i * 1.05, h = (1 - k) * s * (.6 + .3 * (i % 3)); ctx.fillRect(x + Math.cos(a) * R * .5 - s * .04, y + Math.sin(a) * R * .5 - h - s * .04, s * .08, s * .08); } } // flung embers
     }
-    for (const st of K.streams) { if (!st.on) continue; const [x, y] = toScreen(centre(game)), R = WEAPON_ARTS.arts["blade-stream"].radius * s, a0 = still ? st.n : st.age * 22;
+    for (const st of K.streams) { if (!st.on) continue; const [x, y] = toScreen(centre(game)), R = (WEAPON_ARTS.arts["blade-stream"].radius + (st.grow || 0)) * s, a0 = still ? st.n : st.age * 22;
       ctx.lineCap = "round"; for (let i = 0; i < 5; i++) { const a = a0 + i * 2 * Math.PI / 5, r = R * (.45 + .45 * ((i * 37 + st.n * 11) % 10) / 10); ctx.globalAlpha = .85; ctx.strokeStyle = i % 2 ? C.stream : C.streamCore; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.arc(x, y, r, a, a + .9); ctx.stroke(); }
       ctx.globalAlpha = .18; ctx.fillStyle = C.streamCore; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); }
     const W = K.windup;
@@ -588,7 +616,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       else { const r = s * WEAPON_ARTS.kiShot.radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
     }
     const [px, py] = toScreen(centre(game));
-    if (K.hold.on) { if (ladderOn(game)) { /* Mage Master's ladder draws its own ring (mage-master.ts drawMageMaster) */ } else { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
+    if (K.hold.on) { if (ladderOn(game) || extOn(game) || hawkOn(game)) { /* Mage Master's, Extinction's and Night Hawk's ladders draw their own rings (mage-master.ts drawMageMaster, extinction.ts drawExtinction, night-hawk.ts drawNightHawk) */ } else { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
       if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
       ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); } }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand

@@ -1,26 +1,27 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
-import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1281-e1972131df5f';
-import { moonbeamItem } from './moonbeam-find.js?v=r1281-e1972131df5f';
-import { greatbowItem } from './greatbow-find.js?v=r1281-e1972131df5f';
-import { whipItem } from './drivers-whip.js?v=r1281-e1972131df5f';
-import { minesItem } from './plague-mines.js?v=r1281-e1972131df5f';
-import { nunchakuItem } from './tool-nunchaku.js?v=r1281-e1972131df5f';
-import { gourdItem } from './benders-gourd.js?v=r1281-e1972131df5f';
-import { skyHammerItem } from './sky-hammer.js?v=r1281-e1972131df5f';
-import { stormWinderItem } from './storm-winder.js?v=r1281-e1972131df5f';
-import { asceticItem } from './ascetic-headdress.js?v=r1281-e1972131df5f';
-import { sentinelItem } from './sentinel-rig.js?v=r1281-e1972131df5f';
-import { zipItem } from './zipcaster.js?v=r1281-e1972131df5f';
-import { atlasItem } from './atlas-stone.js?v=r1281-e1972131df5f';
-import { cloudItem } from './cloudfront.js?v=r1281-e1972131df5f';
+import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1290-0578e083852c';
+import { moonbeamItem } from './moonbeam-find.js?v=r1290-0578e083852c';
+import { greatbowItem } from './greatbow-find.js?v=r1290-0578e083852c';
+import { whipItem } from './drivers-whip.js?v=r1290-0578e083852c';
+import { minesItem } from './plague-mines.js?v=r1290-0578e083852c';
+import { nunchakuItem } from './tool-nunchaku.js?v=r1290-0578e083852c';
+import { gourdItem } from './benders-gourd.js?v=r1290-0578e083852c';
+import { skyHammerItem } from './sky-hammer.js?v=r1290-0578e083852c';
+import { stormWinderItem } from './storm-winder.js?v=r1290-0578e083852c';
+import { asceticItem } from './ascetic-headdress.js?v=r1290-0578e083852c';
+import { sentinelItem } from './sentinel-rig.js?v=r1290-0578e083852c';
+import { zipItem } from './zipcaster.js?v=r1290-0578e083852c';
+import { atlasItem } from './atlas-stone.js?v=r1290-0578e083852c';
+import { cloudItem } from './cloudfront.js?v=r1290-0578e083852c';
+import { compassItem } from './architects-compass-find.js?v=r1290-0578e083852c';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
 export const RELIC_DROP_MAKERS = Object.freeze({
   moonbeam: (save) => moonbeamItem(save, false), greatbow: (save) => greatbowItem(save, false), driversWhip: (save) => whipItem(save, false),
   plagueMines: (save) => minesItem(save, false), nunchaku: (save) => nunchakuItem(save, false), bendersGourd: (save) => gourdItem(save, false),
   skyHammer: (save) => skyHammerItem(save, 0), stormWinder: (save) => stormWinderItem(save, 0), asceticHeaddress: (save) => asceticItem(save, 0),
-  sentinelRig: (save) => sentinelItem(save, 0), zipcaster: (save) => zipItem(save, 0), atlasStone: (save) => atlasItem(save, 0), cloudfront: (save) => cloudItem(save, 0),
+  sentinelRig: (save) => sentinelItem(save, 0), zipcaster: (save) => zipItem(save, 0), atlasStone: (save) => atlasItem(save, 0), cloudfront: (save) => cloudItem(save, 0), architectsCompass: (save) => compassItem(save, false),
 });
 
 // A rewarded kill: roll, and on a drop store it (`store(item)`: game.ts storeInventoryItem, so a spare is salvaged as any drop's)

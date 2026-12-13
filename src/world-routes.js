@@ -14,7 +14,7 @@
 // first count. Thresholds are data, set so each comes from playing the matching build.
 //
 // The Reliquary (route R): a reliquary is laid over the completion room (an object in save.feats.reliquary.sites, laid as the area
-// loads, never a generator change), and opening it gives the next ability of the journey's seeded pool of 10 (8, and Pyromancer and Mage Master from 2026-12-12; its order: a hash of
+// loads, never a generator change), and opening it gives the next ability of the journey's seeded pool of 13 (8, and Pyromancer, Mage Master, Aura Shards, Double Major and Extinction from 2026-12-12; its order: a hash of
 // the seed and RELIQUARY.stream). Certain: the first Revenant horde cleared (a taste horde counts), the first Pentagon heart (the
 // Regent's fall), the first seed-realm heart, the first Shell-Labyrinth vault. One in ten (a seeded roll per site): any other Deep
 // floor's first clear, a Deep crossing cleared, a labyrinth vault (a Shell-Labyrinth's after the first), a Great Keep's crown
@@ -22,9 +22,9 @@
 //
 // Pity (G3): a lead, never an ability. After PITY.sections new sections explored with nothing gained, the next rumour is a strong
 // one (world-finds.ts pityLead): a directed lead to the nearest place that holds a world ability within PITY.radius sections.
-import { hashSeed, rng } from "./random.js?v=r1281-e1972131df5f";
-import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1281-e1972131df5f";
-import { storyWithheld } from "./quests.js?v=r1281-e1972131df5f"; // Phase 7: the quest (b) and thread (d) abilities built then
+import { hashSeed, rng } from "./random.js?v=r1290-0578e083852c";
+import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1290-0578e083852c";
+import { storyWithheld } from "./quests.js?v=r1290-0578e083852c"; // Phase 7: the quest (b) and thread (d) abilities built then
 
 // ---------------------------------------------------------------- milestones (route c): design section 3
 //   key      the counter (save.feats.counts), or `derived` (read from the save)
@@ -67,7 +67,7 @@ export const RELIQUARY = Object.freeze({
   version: 1,
   stream: "progression:v3:reliquary", // the pool's order: hash(seed : progression : v3 : reliquary : id)
   pool: Object.freeze(["cinder-heart:alt", "slipstream:alt", "sanctuary:alt", "rift-wake:alt", "field:shatterpoint", "field:cluster-shell", "field:lumen-sunburst", "field:nanoknives",
-    "field:pyromancer", "field:mage-master", "field:aura-shards", "field:double-major"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, join (each id's place is its own hash, so the others keep their order for every seed)
+    "field:pyromancer", "field:mage-master", "field:aura-shards", "field:double-major", "field:extinction", "field:night-hawk", "field:earth-mother"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Extinction, then Night Hawk, join (each id's place is its own hash, so the others keep their order for every seed) // then Earth Mother (the Architect's Compass's) joins last
   certain: Object.freeze(["horde", "pentagon", "seedRealm", "shellVault"]), // the first of each kind is certain
   chance: Object.freeze({ deep: .1, labyrinth: .1, keep: .1, castle: .1 }), // any other end: a seeded roll per site
   later: Object.freeze({ shellVault: "labyrinth" }), // after the first, a Shell-Labyrinth's vault is a labyrinth vault

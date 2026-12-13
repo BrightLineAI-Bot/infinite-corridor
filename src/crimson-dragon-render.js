@@ -1,7 +1,7 @@
 // The Crimson Tyrant's body and effects (release 709). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). An original red dragon: four
 // legs, two great membrane wings, a long horned head on an S-curved neck, a heavy tail that is never still.
-import { DRAGON, DANGER } from "./monster-pack.js?v=r1281-e1972131df5f";
+import { DRAGON, DANGER } from "./monster-pack.js?v=r1290-0578e083852c";
 
 const TAU = Math.PI * 2;
 export const DRAGON_ART = {

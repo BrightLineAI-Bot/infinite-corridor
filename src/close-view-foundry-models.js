@@ -1,9 +1,9 @@
 // Authored Foundry morphology recipes. These registry assets do not admit a creature to Close View;
 // presentation integration selects one only after the production Foundry candidate has been validated.
-import { prism, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part } from './close-view-mesh.js?v=r1281-e1972131df5f';
+import { prism, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part } from './close-view-mesh.js?v=r1290-0578e083852c';
 
-import { FOUNDRY_MODEL_KEYS, FOUNDRY_PALETTES } from './close-view-foundry-presentation.js?v=r1281-e1972131df5f';
-export { FOUNDRY_MODEL_KEYS, FOUNDRY_MODEL_METADATA, FOUNDRY_PALETTES, foundryPaletteIndex, foundryPaletteColor } from './close-view-foundry-presentation.js?v=r1281-e1972131df5f';
+import { FOUNDRY_MODEL_KEYS, FOUNDRY_PALETTES } from './close-view-foundry-presentation.js?v=r1290-0578e083852c';
+export { FOUNDRY_MODEL_KEYS, FOUNDRY_MODEL_METADATA, FOUNDRY_PALETTES, foundryPaletteIndex, foundryPaletteColor } from './close-view-foundry-presentation.js?v=r1290-0578e083852c';
 const [primary, shadow, accent] = FOUNDRY_PALETTES[0];
 
 // Low, muscular quadruped: a lofted body (deep chest, narrow waist, heavy haunch), a wedge head with lit eye slits, three

@@ -9,11 +9,11 @@
 // hold lifts the head with the jaws open on the prey (the game draws the prey), spinoDig buries the snout, and the fossil's rib
 // spears grow out of the ribcage to the sides and thrust together ahead of it. Nothing here changes timing, damage, reach or
 // targeting.
-import { SPINO_ART, SPINO_POSE_KEYS, spinoPoseVector, spinoStrike, spinoFossilShare } from "./spino-render.js?v=r1281-e1972131df5f";
+import { SPINO_ART, SPINO_POSE_KEYS, spinoPoseVector, spinoStrike, spinoFossilShare } from "./spino-render.js?v=r1290-0578e083852c";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1281-e1972131df5f";
+} from "./close-view-beast-rig.js?v=r1290-0578e083852c";
 
 export const SPINO_RIG = Object.freeze({
   // the beasts share the Giant's Close View size (Tim, 2026-11-11)
