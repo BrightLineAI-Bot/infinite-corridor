@@ -14,7 +14,7 @@
 // first count. Thresholds are data, set so each comes from playing the matching build.
 //
 // The Reliquary (route R): a reliquary is laid over the completion room (an object in save.feats.reliquary.sites, laid as the area
-// loads, never a generator change), and opening it gives the next ability of the journey's seeded pool of 10 (8, and Pyromancer and Mage Master from 2026-12-12; its order: a hash of
+// loads, never a generator change), and opening it gives the next ability of the journey's seeded pool of 13 (8, and Pyromancer, Mage Master, Aura Shards, Double Major and Extinction from 2026-12-12; its order: a hash of
 // the seed and RELIQUARY.stream). Certain: the first Revenant horde cleared (a taste horde counts), the first Pentagon heart (the
 // Regent's fall), the first seed-realm heart, the first Shell-Labyrinth vault. One in ten (a seeded roll per site): any other Deep
 // floor's first clear, a Deep crossing cleared, a labyrinth vault (a Shell-Labyrinth's after the first), a Great Keep's crown
@@ -67,7 +67,7 @@ export const RELIQUARY = Object.freeze({
   version: 1,
   stream: "progression:v3:reliquary", // the pool's order: hash(seed : progression : v3 : reliquary : id)
   pool: Object.freeze(["cinder-heart:alt", "slipstream:alt", "sanctuary:alt", "rift-wake:alt", "field:shatterpoint", "field:cluster-shell", "field:lumen-sunburst", "field:nanoknives",
-    "field:pyromancer", "field:mage-master", "field:aura-shards", "field:double-major"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, join (each id's place is its own hash, so the others keep their order for every seed)
+    "field:pyromancer", "field:mage-master", "field:aura-shards", "field:double-major", "field:extinction"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Extinction, join (each id's place is its own hash, so the others keep their order for every seed)
   certain: Object.freeze(["horde", "pentagon", "seedRealm", "shellVault"]), // the first of each kind is certain
   chance: Object.freeze({ deep: .1, labyrinth: .1, keep: .1, castle: .1 }), // any other end: a seeded roll per site
   later: Object.freeze({ shellVault: "labyrinth" }), // after the first, a Shell-Labyrinth's vault is a labyrinth vault

@@ -108,7 +108,7 @@ export function castSpellEffect(game, spellId = null) {
   if (plan) game.effects.push({ ...cast, id: cast.id + "-echo", hits: {}, delay: spell.lifetime, damage: Math.max(1, Math.round(cast.damage * plan.share)), echo: true });
   const cooldown = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   cds[key] = cooldown; if (!spellId) game.spellCooldownRemaining = cooldown;
-  echoEvent(game, "spell", game.lastUpdateNow || 0);
+  echoEvent(game, "spell", game.lastUpdateNow || 0, { at: cast }); // Glyph Mine (Tim, 2026-12-12): its sigil where the spell lands (cast.x, cast.y)
   game.message = `${spell.name} answers.`;
   return true;
 }
@@ -203,7 +203,8 @@ export function castKneecapper(game, spell, cds, key, now = game.lastUpdateNow |
   const power = game.spellPower(spell, "stamina") * game.spellMul(spell);
   game.projectiles.push({ id: `kneecapper-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, x: cx, y: cy, dx: d.x, dy: d.y, speed: dist / flight, life: flight, lobSpan: flight, damage: Math.max(1, Math.round(power)), damageType: "magic", path: "grenade", lob: true, age: 0, hits: {}, blastRadius: K.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, kneecap: { stacks: K.stacks, power: Math.min(CRIPPLE.maxPower, power * K.perStack) } });
   echoSpellShots(game, glyphs, game.projectiles.length - 1, now); // Echo (spell fixes, 2026-12-05): the ball again once it has burst
-  cds[key] = game.spellCooldownFor(spell); echoEvent(game, "spell", now); game.message = `${spell.name}!`;
+  const land = { x: cx + d.x * dist, y: cy + d.y * dist }; // where the lobbed ball comes down (Glyph Mine's sigil goes there)
+  cds[key] = game.spellCooldownFor(spell); echoEvent(game, "spell", now, { at: land }); game.message = `${spell.name}!`;
   return true;
 }
 // Release 487 (orbit-volley.ts): the first press gathers the orbs, the second launches them; left alone they go by

@@ -2,7 +2,7 @@ import { hypot2, hypot3, hypot4 } from './close-view-mesh.ts'; // Math.hypot wit
 import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.ts';
 import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -1069,7 +1069,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   clipPose(asset, asset.clips.Roll, .08, s.other); build(asset, s, s.other); const b = asset.meta.reference.bodyNode * 16; s.rollX = s.global[b + 12]; s.rollZ = s.global[b + 14];
   return s;
 }
-export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', bodyShade: 0,
+export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), packSocket: new Float32Array(16), packReady: false, powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', bodyShade: 0,
   // Shadow Boxing afterimages: the same posed body drawn again, offset [dx, dy, dz, alpha] each (close-view-shadow-forms.ts).
   ghosts: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.max * 4), ghostCount: 0, ghostTint: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.tint), ready: false }; }
 
@@ -1764,6 +1764,16 @@ function weightedMeleeLoad(pose, motion) {
 function socket(out, g, o, scale, cy, sy, input, dx, dz, floor) {
   for (let c = 0; c < 4; c++) { const k = o + c * 4, x = g[k] + (c === 3 ? dx : 0), y = g[k + 1] - (c === 3 ? floor : 0), z = g[k + 2] + (c === 3 ? dz : 0); out[c * 4] = (z * cy - x * sy) * scale + (c === 3 ? input.x : 0); out[c * 4 + 1] = (z * sy + x * cy) * scale + (c === 3 ? input.y : 0); out[c * 4 + 2] = y * scale + (c === 3 ? input.groundZ + input.liftZ : 0); out[c * 4 + 3] = c === 3 ? 1 : 0; }
 }
+// The pack's perch (close-view-player-forms.ts CLOSE_VIEW_PACK_PERCH) posed into `out` like a hand's socket: columns 0-2 the pack
+// bone's source X (her right), Y (up) and Z (forward) in the world (unit length times the bone's own scale), column 3 the perch
+// point, skinned by the pack's bone as the kit is. False (and nothing written) when the skin has no such bone.
+function packSocket(out, asset, state, input, scale, cy, sy, dx, dz, suit) {
+  const joint = asset.skins[0]?.joints.indexOf(CLOSE_VIEW_PACK_PERCH.node) ?? -1; if (joint < 0) return false;
+  const m = state.skinMatrices[0], o = joint * 16, P = suit ? CLOSE_VIEW_PACK_PERCH.suit : CLOSE_VIEW_PACK_PERCH.standard;
+  for (let c = 0; c < 3; c++) { const k = o + c * 4, x = m[k], y = m[k + 1], z = m[k + 2], l = Math.hypot(x, y, z) || 1; out[c * 4] = (z * cy - x * sy) / l; out[c * 4 + 1] = (z * sy + x * cy) / l; out[c * 4 + 2] = y / l; out[c * 4 + 3] = 0; }
+  const x = m[o] * P[0] + m[o + 4] * P[1] + m[o + 8] * P[2] + m[o + 12] + dx, y = m[o + 1] * P[0] + m[o + 5] * P[1] + m[o + 9] * P[2] + m[o + 13], z = m[o + 2] * P[0] + m[o + 6] * P[1] + m[o + 10] * P[2] + m[o + 14] + dz;
+  out[12] = input.x + (z * cy - x * sy) * scale; out[13] = input.y + (z * sy + x * cy) * scale; out[14] = input.groundZ + input.liftZ + (y - state.drawFloor) * scale; out[15] = 1; return true;
+}
 function knockdownSocket(m,input,cy,sy,c,s,lift) {
   for(let column=0;column<4;column++) { const o=column*4,point=column===3;
     const x=m[o]-(point?input.x:0),y=m[o+1]-(point?input.y:0),z=m[o+2]-(point?input.groundZ+input.liftZ:0),f=x*cy+y*sy,l=-x*sy+y*cy,forward=f*c-z*s;
@@ -1780,7 +1790,7 @@ function applyKnockdown(out,input,cy,sy,amount,clearance) {
     const nf=a[o+3]*cy+a[o+4]*sy,nl=-a[o+3]*sy+a[o+4]*cy,nz=a[o+5],ff=nf*c-nz*s;
     a[o+3]=ff*cy-nl*sy;a[o+4]=ff*sy+nl*cy;a[o+5]=nz*c+nf*s;
   }
-  knockdownSocket(out.leftSocket,input,cy,sy,c,s,lift);knockdownSocket(out.rightSocket,input,cy,sy,c,s,lift);
+  knockdownSocket(out.leftSocket,input,cy,sy,c,s,lift);knockdownSocket(out.rightSocket,input,cy,sy,c,s,lift);if(out.packReady)knockdownSocket(out.packSocket,input,cy,sy,c,s,lift);
 }
 // Bind-space overlays (suit armor, standard kit) follow the deforming skin one bone per piece.
 // Returns the written vertex count, or -1 when a piece names a bone outside the skin.
@@ -2110,7 +2120,7 @@ function placeVertices(v, dst, ix, iy, iz, dx, dz, floor, cy, sy, scale) {
   for (let i = 0; i < v.length; i += 6) { const x = v[i] + dx, y = v[i + 1] - floor, z = v[i + 2] + dz; dst[i] = ix + (z * cy - x * sy) * scale; dst[i + 1] = iy + (z * sy + x * cy) * scale; dst[i + 2] = iz + y * scale; dst[i + 3] = v[i + 5] * cy - v[i + 3] * sy; dst[i + 4] = v[i + 5] * sy + v[i + 3] * cy; dst[i + 5] = v[i + 4]; }
 }
 export function sampleCloseViewHero(asset, state, input, out) {
-  out.ready = false;out.ghostCount=0;state.sweepSpin=0;out.powerSuit=false;out.suitVertexCount=0;out.kitVertexCount=0;out.kitSet='';out.bodyShade=0;state.worldScale=input.height/state.referenceHeight;
+  out.ready = false;out.packReady = false;out.ghostCount=0;state.sweepSpin=0;out.powerSuit=false;out.suitVertexCount=0;out.kitVertexCount=0;out.kitSet='';out.bodyShade=0;state.worldScale=input.height/state.referenceHeight;
   if (out.asset !== asset || !Number.isFinite(input.nowMs) || !Number.isFinite(input.x) || !Number.isFinite(input.y) || !Number.isFinite(input.groundZ) || !Number.isFinite(input.liftZ) || !Number.isFinite(input.yaw) || !(input.height > 0) || !Number.isFinite(input.height)) return false;
   // Input speed is tiles/second; the existing gait phase is already distance-driven radians.
   const speed = Math.max(0,Number(input.speed)||0), phase = ((Number(input.gaitPhase) || 0) / TAU % 1 + 1) % 1;
@@ -2287,6 +2297,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // Source +Z faces forward, source Y is up. The cyclic permutation preserves handedness.
   placeVertices(v, dst, input.x, input.y, input.groundZ + input.liftZ, dx, dz, floor, cy, sy, scale);
   socket(out.leftSocket, state.global, asset.meta.sockets.left.node * 16, scale, cy, sy, input, dx, dz, floor); socket(out.rightSocket, state.global, asset.meta.sockets.right.node * 16, scale, cy, sy, input, dx, dz, floor);
+  out.packReady = !!out.packSocket && packSocket(out.packSocket, asset, state, input, scale, cy, sy, dx, dz, input.powerSuit === true); // the Relic Hunter's perch on the pack (relic-spider-view.ts)
   if(input.powerSuit===true){if(!samplePowerSuitArmor(asset,state,input,out,scale,cy,sy,dx,dz,knocked,p))return false;out.powerSuit=true;}
   // The kit is opt-in per caller: the standard Wayfarer kit, or on the suit its helmet and pack
   // (never the standard kit over the suit armor). A bad piece only drops the kit.

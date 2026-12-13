@@ -50,7 +50,7 @@ export function relicAreaLoaded(game, area) {
   if (area !== "overworld") return null;
   // Region Leads (Tim, 2026-12-11): the spider comes from Sela's first errand (quests.ts "relic-hunter"); the first relic opened
   // still wakes it, as before, on a journey that never ran the errand.
-  if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined; } // the old first-find wake: a fallback only
+  if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), RELIC_HUNTER.text.joinedBanner); game.message = `${R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined} ${RELIC_HUNTER.text.holdHint}`; } // the old first-find wake: a fallback only
   if (fresh) relicExplore(game, "section", familyAt(save, game.rx, game.ry));
   layRegionSites(game.map, save, game.rx, game.ry, first); // a lead's cache, the section's last object, on ground first seen
   followLeads(game);
@@ -117,7 +117,7 @@ export function tryRegionLead(game) {
 export function tickRelicHunter(game, dt, now) {
   const save = game.save, R = save?.relicHunt, sp = R?.spider, S = relicRuntime(game); if (!sp || !(dt > 0)) return;
   if (!S.played) { S.heldIn -= dt; if (S.heldIn <= 0 || !S.held.length) { S.played = true; for (const h of S.held) say(game, h.title, h.detail); S.held.length = 0; } }
-  if (!sp.owned) { S.wake -= dt; if (S.wake <= 0) { S.wake = 2; if (relicFindsTick(save) === "joined") { say(game, RELIC_HUNTER.name.toUpperCase(), "a clockwork spider rides on your shoulder · Pack → Supplies"); game.message = RELIC_HUNTER.text.joined; } } return; }
+  if (!sp.owned) { S.wake -= dt; if (S.wake <= 0) { S.wake = 2; if (relicFindsTick(save) === "joined") { say(game, RELIC_HUNTER.name.toUpperCase(), RELIC_HUNTER.text.joinedBanner); game.message = `${RELIC_HUNTER.text.joined} ${RELIC_HUNTER.text.holdHint}`; } } return; }
   if (!game.map) { S.mode = "perch"; return; }
   const p = game.player, fv = facingOf(p), st = hunterStats(sp.level);
   S.glow = Math.max(0, (S.glow || 0) - dt); S.hop = Math.max(0, (S.hop || 0) - dt); S.timer -= dt;

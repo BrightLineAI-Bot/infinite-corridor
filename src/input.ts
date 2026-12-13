@@ -46,6 +46,14 @@ export function createInput(root, host = globalThis, options = {}) {
     canvas = root.querySelector("#game");
   let movementPointer = null;
   const pointers = new Map();
+  // Hold-or-tap buttons (Tim, 2026-12-12: hold Pack to talk to the spider; holdOrTap below). While a hold's `active()` says yes,
+  // its button no longer latches on the press: a release under `ms` latches the button's own action (the tap, made on the
+  // release), a press held `ms` latches `hold` instead (made in update() the frame it falls due, or on a late release). One record
+  // per action, reused; the press's closures are made once a press, never a frame. While `active()` says no, nothing changes.
+  const holds = {};
+  const holdEnd = (H) => { H.id = null; H.key = null; H.el?.classList?.remove("holding"); };
+  const holdFire = (H) => { H.fired = true; H.el?.classList?.remove("holding"); latch.add(H.hold); try { H.buzz?.(); } catch { /* no buzz */ } };
+  const holdFor = (a) => { const H = a && holds[a]; return H && H.active() ? H : null; };
   const actions = {
     j: "attack",
     q: "tool",
@@ -78,14 +86,22 @@ export function createInput(root, host = globalThis, options = {}) {
     latch.clear();
     heldButtons.clear();
     for (const k in drags) drags[k].on = false;
+    for (const k in holds) { holds[k].seq++; holdEnd(holds[k]); } // a press under way makes nothing (its later release is ignored)
     clearPointer();
     state.x = state.y = 0;
     for (const k in state) if (k !== "x" && k !== "y") state[k] = false;
   }
   function keydown(e) {
+    // A key typed into a text field (the spider's Talk box, a name) is the field's, never a game action or a step (2026-12-12:
+    // typing "i" into the Talk panel opened the Pack over it, and Escape there resumed the game under it).
+    if (typing(e.target)) return;
     const k = e.key.toLowerCase();
     keys.add(k);
-    if (actions[k] && !e.repeat) latch.add(actions[k]);
+    if (actions[k] && !e.repeat) {
+      const H = holdFor(actions[k]);
+      if (!H) latch.add(actions[k]);
+      else if (H.id === null && H.key === null) { H.seq++; H.key = k; H.at = performance.now(); H.fired = false; H.el = H.button; H.el?.classList?.add("holding"); }
+    }
     if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
       e.preventDefault();
   }
@@ -143,12 +159,17 @@ export function createInput(root, host = globalThis, options = {}) {
   // button or a finger resting on the game opens no context menu, callout, selection or drag; text fields keep theirs. With
   // styles.css (touch-action, user-select, -webkit-touch-callout, -webkit-user-drag none) the charge keeps its pointer.
   const textField = (t) => !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable === true);
+  const NOT_TYPED = new Set(["checkbox", "radio", "range", "button", "submit", "reset", "color", "file", "image"]);
+  const typing = (t) => textField(t) && !(t.tagName === "INPUT" && NOT_TYPED.has(String(t.type || "").toLowerCase())); // a box that takes typed text
   const noMenu = (e) => { if (!textField(e.target)) e.preventDefault(); };
   root.addEventListener?.("contextmenu", noMenu);
   root.addEventListener?.("dragstart", noMenu);
   canvas.oncontextmenu = (e) => e.preventDefault();
   host.addEventListener?.("keydown", keydown);
-  host.addEventListener?.("keyup", (e) => keys.delete(e.key.toLowerCase()));
+  host.addEventListener?.("keyup", (e) => {
+    const k = e.key.toLowerCase(); keys.delete(k);
+    for (const a in holds) { const H = holds[a]; if (H.key !== k) continue; const fired = H.fired; holdEnd(H); if (fired) continue; if (performance.now() - H.at >= H.ms) holdFire(H); else latch.add(a); }
+  });
   host.addEventListener?.("blur", reset);
   root.addEventListener?.("visibilitychange", () => {
     if (root.hidden) reset();
@@ -159,6 +180,8 @@ export function createInput(root, host = globalThis, options = {}) {
   let actionTap = null;
   const HOLD_ENDS = ["pointerup", "pointercancel"];
   const press = (b, e) => {
+    const H = holdFor(b.dataset.action);
+    if (H) return pressHold(H, b, e);
     e.preventDefault();
     actionTap = { button: b, pointerId: e.pointerId, until: performance.now() + 1500 };
     latch.add(b.dataset.action);
@@ -181,6 +204,32 @@ export function createInput(root, host = globalThis, options = {}) {
     const up = (q) => { if (q?.pointerId != null && id != null && q.pointerId !== id) return; heldButtons.delete(b.dataset.action); if (D.id === id) D.on = false; for (const t of HOLD_ENDS) { source.removeEventListener(t, up); host.removeEventListener?.(t, up); } source.removeEventListener("pointermove", drag); host.removeEventListener?.("pointermove", drag); };
     for (const t of HOLD_ENDS) { source.addEventListener(t, up); host.addEventListener?.(t, up); }
     source.addEventListener("pointermove", drag); host.addEventListener?.("pointermove", drag);
+  };
+  // A hold-or-tap press: one pointer at a time (a second finger on the same button does nothing: no double open); the press keeps
+  // its pointer, and a finger that slides off the button (past `slop` px of its edge) cancels it, tap and hold alike, as does a
+  // pointercancel. Other fingers (the stick, other buttons) are never looked at.
+  const pressHold = (H, b, e) => {
+    e.preventDefault?.();
+    if (H.id !== null || H.key !== null) return;
+    const source = e.currentTarget || b, id = e.pointerId ?? "pointer", seq = ++H.seq, r = b.getBoundingClientRect?.();
+    if (e.pointerId != null) try { source.setPointerCapture?.(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+    H.id = id; H.at = performance.now(); H.fired = false; H.el = b;
+    const box = r && r.width > 0 ? { l: r.left - H.slop, r: r.right + H.slop, t: r.top - H.slop, b: r.bottom + H.slop } : null;
+    b.classList?.add("pressed"); clearTimeout(b.pressedTimer); b.pressedTimer = setTimeout(() => b.classList?.remove("pressed"), 160);
+    b.classList?.add("holding");
+    const mine = (q) => H.seq === seq && H.id === id && (q?.pointerId == null || q.pointerId === e.pointerId);
+    const off = () => { for (const t of HOLD_ENDS) { source.removeEventListener(t, end); host.removeEventListener?.(t, end); } source.removeEventListener("pointermove", slide); host.removeEventListener?.("pointermove", slide); };
+    const slide = (q) => { if (!mine(q) || !box) return; const x = Number(q.clientX), y = Number(q.clientY); if (x < box.l || x > box.r || y < box.t || y > box.b) { off(); holdEnd(H); } };
+    const end = (q) => {
+      if (H.seq !== seq || H.id !== id) { off(); return; } // reset, or slid off: nothing
+      if (!mine(q)) return; // another finger's release
+      off(); const fired = H.fired; holdEnd(H);
+      if (fired || q.type === "pointercancel") return; // the hold already made its own; the browser took the finger: nothing
+      if (performance.now() - H.at >= H.ms) holdFire(H); // a busy frame let the release beat update(): still the hold
+      else latch.add(b.dataset.action); // the tap, on the release
+    };
+    for (const t of HOLD_ENDS) { source.addEventListener(t, end); host.addEventListener?.(t, end); }
+    source.addEventListener("pointermove", slide); host.addEventListener?.("pointermove", slide);
   };
   root.querySelectorAll("[data-action]").forEach((b) => (b.onpointerdown = (e) => press(b, e)));
   // Release 179 (Tim's probe, 2026-10-18): a thumb that lands in the gap between action buttons pressed nothing; his
@@ -223,9 +272,20 @@ export function createInput(root, host = globalThis, options = {}) {
       const response = Math.max(10, Math.min(60, Number(options.controlSmoothing) || 30));
       state.x = smoothAxis(state.x, target.x, dt, response);
       state.y = smoothAxis(state.y, target.y, dt, response);
+      for (const a in holds) { const H = holds[a]; if ((H.id !== null || H.key !== null) && !H.fired && performance.now() - H.at >= H.ms) holdFire(H); }
       for (const a of latch) state[a] = true;
       latch.clear();
     },
+    // Makes `action`'s button (and its key) a hold-or-tap while `spec.active()` is true: { hold: the action a hold latches,
+    // ms, slop (CSS px past the button's edge before a slide cancels), active(), buzz() (called once when a hold is made) }.
+    // The button wears the class "holding" while a press that could become the hold is under way.
+    holdOrTap(action, spec) {
+      if (!(spec?.hold in state)) state[spec.hold] = false;
+      holds[action] = { hold: spec.hold, ms: Math.max(1, Number(spec.ms) || 450), slop: Math.max(0, Number(spec.slop) || 0), active: spec.active || (() => false), buzz: spec.buzz || null,
+        button: root.querySelector?.(`[data-action="${action}"]`) || null, el: null, id: null, key: null, at: 0, fired: false, seq: 0 };
+    },
+    // True while a hold-or-tap press of `action` is under way (pointer or key), not yet made.
+    holding(action) { const H = holds[action]; return !!H && (H.id !== null || H.key !== null) && !H.fired; },
     // Look mode's pinch (close-view.ts mountCloseViewControls): a finger that began on the joystick and is then joined by a
     // second for a pinch stops moving the Wayfarer; its later moves and its release are ignored (no step, no world tap).
     releasePointer(id) {

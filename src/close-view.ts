@@ -45,6 +45,7 @@ import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SL
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
+import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.ts'; // the Relic Hunter's small model (2026-12-12)
 import { drawQueenCloseFx } from "./close-view-beast-queen.ts"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
 import { drawCrabCloseFx } from "./close-view-beast-crab.ts"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
@@ -4150,7 +4151,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
@@ -4955,6 +4956,12 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       k.x = a.x; k.y = a.y; k.yaw = a.yaw; k.reduceMotion = reduce; k.alpha = a.alpha ?? 1;
       k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true) + (closeViewStriding(g) ? closeViewStriderGait(g, wearer, now, reduce).bob + striderSettle(g) + striderBoost(g).lift + (STRIDER_RIG.view.ember.sink - STRIDER_RIG.view.seat) * striderMorph(g).m : 0); // riding the Strider
       for (const kind of GOURD_CLOSE_KINDS) { k.kind = kind; const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); } } }
+  // The Relic Hunter (relic-spider-view.ts): its small model on her pack (the hero frame's packSocket, posed with her) or walking on
+  // the floor beside her, outside the actor cap; drawn, its card is left out (admitted). No allocation.
+  { const rider = state.tracks.get(player), a = rider?.actor && rider.at === now ? rider.actor : null, S = g.relicHunt, sx = (Number(S?.x) || 0) + .5, sy = (Number(S?.y) || 0) + .75;
+    if (S && relicSpiderCloseFrame(g, state.hero?.packReady ? state.hero.packSocket : null, a, surfaceZ(g.map, sx, sy), now, reduce, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', a ? a.alpha ?? 1 : 1)) {
+      const k0 = offset; offset = writeRelicSpiderModel(state.vertices, offset); markSil(k0, offset);
+      if (offset > k0) for (let it = 0; it < n; it++) if (itemKind[it] === 1 && draws[itemRef[it]]?.relicHunter) { state.admitted.add(it); break; } } }
   // The gourd's water (benders-gourd-view.ts GOURD_LOOK.water): the fists on their columns, the Tide Fist and its crown, the clap's
   // palms, the vortex, the ward's ring, the pools and Slipstream's wake as small models from a fixed pool of slots, written into
   // their own reserved room (GOURD_WATER_TRIANGLES) up to this tier's budget; never in the actor cap, never past the buffer.
@@ -5452,6 +5459,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     }
     break;
   }
+  relicSpiderDecals(room, DV, RX, RY, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now); // the Relic Hunter's lens, its ring and the deed's bloom (relic-spider-view.ts)
   if (MODEL_STATE.fire.n) { const D = FIRE_DECALS; D.card = card; D.vertex = DV; D.room = room; D.rx = RX; D.ry = RY; fireCloneDecals(MODEL_STATE.fire, D); } // Fire Lord's flame clones: halo, tongues, wings, embers, the slam's flash (fire-clone-hero.ts)
   for (let oi = 0; oi < n; oi++) { const it = order[oi]; const foe = boardFoe[it]; if (itemKind[it] !== 1 || (!boardPW[it] && !MODEL_STATE.admitted.has(it)) || !foe || !foeCueing(foe)) continue;
     const sc = boardScale[it], X = boardWX[it], Y = boardWY[it], b = Math.max(0, Math.min(1, boardB[it])) * (MODEL_STATE.admitted.has(it) ? closeViewCreatureIntrinsicAlpha(foe) : 1), pulse = reduce ? .5 : .5 + .5 * Math.sin(now / Cu.pulseMs * 6.2832), a = (Cu.glow + (Cu.glowPeak - Cu.glow) * pulse) * b, hs = A.halfWidth * sc * 1.1, zc = A.height * .45 * sc;

@@ -15,6 +15,8 @@ import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
 import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
 import { BREACH } from "./drivers-whip.ts"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.ts"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.ts"; // the Cripple stack cap Extinction doubles
 import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30)
 import { BROIL } from "./sentinel-rig.ts";
 import { GREATBOW } from "./greatbow.ts"; // the Greatbow's passive (2026-12-09)
@@ -60,7 +62,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
 // most it supports). The rules are constellation.ts's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
-  text: "Two skills can be active at once. Using a third ends the older of the two; set Double Major aside and the newer one ends." });
+  text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
   sanctum: { name: "Sanctum", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, you take 20% less damage and mend 2% of your health each second.`, guard: .2, mend: .02 },
   wellspring: { name: "Wellspring Ground", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, your spells, Aperture skills and tools recover 30% faster.`, rate: .3 },
@@ -127,6 +129,10 @@ TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-r
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
 // Guiding Moonlight (Tim, 2026-12-09): the id `rephrase` is historical (the working name), kept because saves and lists store `field:rephrase`.
 TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
+
+// Extinction (Tim, 2026-12-12; extinction.ts EXTINCTION): the Driver's Whip's necromancer passive. A getter, as Mage Master's.
+TOOL_FORMS.extinction = { name: "Extinction", get text() { const E = EXTINCTION, B = E.bands, L = E.lunge, W = E.wraiths;
+  return `With the Driver's Whip: a foe carries up to ${E.capMul}x the Cripple stacks (${CRIPPLE.stacks.ordinary} become ${CRIPPLE.stacks.ordinary * E.capMul}). ${ARM.split(";")[0]}; then hold Attack. Let go before ${B.small} s: a wraith bursts from you and lunges ${L.range} tiles along your aim, chopping the first foe it meets (or the nearest where it ends) for ${L.share}x a hit and ${L.stacks} Cripple stacks. Let go between ${B.small} s and ${B.full} s: Wraith Mode for ${E.mode.seconds} s, every foe's Cripple ticking ${E.mode.tickRate}x as fast (entering it again refreshes it; it never runs longer). Hold to ${B.full} s and let go (or hold to ${B.max} s): Breach the Multiverse fires, and ${W.count} wraiths fly out of the burst, each slashing ${W.slashes} different foes in turn for ${Math.round(W.share * 100)}% of a hit and ${W.stacks} Cripple stacks a slash. Gathered Breath reaches each band sooner. Nothing with any other weapon. Scales with Finesse.`; } };
 
 export const TOOL_FORM_KEYS = Object.keys(TOOL_FORMS).map((id) => `field:${id}`);
 export function fieldForm(key) {
