@@ -59,7 +59,7 @@ function makeSlot(asset, i) {
     input: { nowMs: 0, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: H.height, speed: 0, gaitPhase: 0, action: null,
       heldProfile: 'verge-cleaver', handProfile: 'verge-cleaver', primaryCarryStage: undefined, cleaverFrame: null, artCharge: 0, heldTool: null,
       wayfarerKit: true, powerSuit: false, bodyKit: '', bodyShade: 0, seat: 0, swim: null, charge: 0, rushGrip: 0, landing: NaN, turn: 0, accel: 0,
-      hurtFront: NaN, hurtSide: NaN, carbineHold: false, carbineRecoil: 0, shieldThrow: null, cloudDance: null, greatbowDraw: 0, greatbowSnap: 0, greatbowRaise: 0,
+      hurtFront: NaN, hurtSide: NaN, carbineHold: false, carbineRecoil: 0, shieldThrow: null, cloudDance: null, greatbowDraw: 0, greatbowSnap: 0, greatbowRaise: 0, compassMove: '', compassU: 0, compassCharge: 0,
       alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, fireClone: { crouch: 0, tuck: 0, raise: 0, slam: 0 } },
     gear: { profile: 'verge-cleaver', skin: '', offhandSkin: '', leftSocket: frame.leftSocket, rightSocket: frame.rightSocket, primaryStage: undefined, vialSocket: null, drinkVial: false, vialWeight: 0, alpha: 1, tint: null, hitFlash: 0, packOff: true }, // no pack: a flame clone carries only her blade
     extras: 0, blade: 0, // extra vertices written (the blade first, then the kit), at slot i's room in pool.extras; the blade's share

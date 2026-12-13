@@ -19,6 +19,7 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   moonbeam: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   greatbow: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Greatbow (2026-12-09): in the displayed left hand, the right draws (greatbow-view.ts)
   'greatbow-drawn': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
+  'architects-compass': Object.freeze({ hand: 'right', scale: 1, grip: 'one' }), // the Architect's Compass (2026-12-12): reverse grip, like a karambit (architects-compass-view.ts)
   moonphase: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   melee: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   ascetic: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),

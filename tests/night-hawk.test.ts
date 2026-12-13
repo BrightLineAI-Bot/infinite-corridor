@@ -57,11 +57,11 @@ test('the table: one data table, Tim\'s numbers, the Lattice text, the build lis
 });
 
 test('obtained: a reliquary\'s, appended to the seeded pool; the others keep their order for every seed', () => {
-  assert.equal(RELIQUARY.pool[RELIQUARY.pool.length - 1], 'field:night-hawk'); assert.ok(WORLD_WITHHELD.includes('field:night-hawk'));
+  assert.equal(RELIQUARY.pool[RELIQUARY.pool.length - 2], 'field:night-hawk'); assert.equal(RELIQUARY.pool[RELIQUARY.pool.length - 1], 'field:earth-mother', 'Earth Mother joined after it (2026-12-12)'); assert.ok(WORLD_WITHHELD.includes('field:night-hawk'));
   const row = ROW_BY_ID['field:night-hawk']; assert.equal(row.v1.route, 'R'); assert.equal(row.group, 'arts'); assert.equal(row.name, 'Night Hawk');
   for (const seed of ['A', 'B', 'POOL-A', 'SEED-7', 'x1']) {
-    const before = RELIQUARY.pool.filter((id: string) => id !== 'field:night-hawk'), was = [...before].sort((a, b) => hashSeed(`${seed}:${RELIQUARY.stream}:${a}`) - hashSeed(`${seed}:${RELIQUARY.stream}:${b}`) || (a < b ? -1 : 1));
-    assert.deepEqual(reliquaryOrder(seed).filter((id: string) => id !== 'field:night-hawk'), was); }
+    const before = RELIQUARY.pool.filter((id: string) => id !== 'field:night-hawk' && id !== 'field:earth-mother'), was = [...before].sort((a, b) => hashSeed(`${seed}:${RELIQUARY.stream}:${a}`) - hashSeed(`${seed}:${RELIQUARY.stream}:${b}`) || (a < b ? -1 : 1));
+    assert.deepEqual(reliquaryOrder(seed).filter((id: string) => id !== 'field:night-hawk' && id !== 'field:earth-mother'), was); }
 });
 
 // Each swing step's contact: the blades it cuts with (the daggers' quick cuts one, the cross both hands).
