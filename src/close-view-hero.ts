@@ -906,11 +906,12 @@ function carbineHoldPose(state,pose,recoil){
 // The Architect's Compass (architects-compass-view.ts COMPASS_LOOK.moves): the weapon hand on the move's key poses (a backhand on
 // a figure-eight resolving into the upward raise, the volley's fling, the heave and the full sweep), the other hand joining for
 // the two-handed moves, over a planted crouch and the chest's lean. Solved last over the gait, like greatbowPose; no state of its own.
+const COMPASS_CROUCH_DROP=3.2; // the heave's and the full release's crouch: this many times a landing's drop (LAND_POSE.drop)
 const COMPASS_CLIPS=Object.freeze({'tap-a':'derived-compass-tap-a','tap-b':'derived-compass-tap-b',volley:'derived-compass-volley',spire:'derived-compass-spire',full:'derived-compass-full',charge:'derived-compass-charge'});
 function compassPose(state,pose,move,u,charge,reducedMotion){
   const P=compassPoseAt(move,u,charge);if(!P.on)return;
   const A=heldArm('architects-compass'),m=A.sign,k=reducedMotion?.6:1,t=state.primaryTarget;
-  if(P.crouch>0)plantedCrouch(state.asset,state,pose,P.crouch*k,LAND_POSE.drop*1.6);
+  if(P.crouch>0)plantedCrouch(state.asset,state,pose,Math.min(1,P.crouch*k*1.4),LAND_POSE.drop*COMPASS_CROUCH_DROP); // a real crouch, deeper than a landing's absorb
   if(P.lean)rotateX(pose,27,P.lean*k);
   build(state.asset,state,pose);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14];
