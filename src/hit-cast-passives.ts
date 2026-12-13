@@ -18,6 +18,7 @@ import { queenEtchScale } from "./machine-queen.ts"; // the Machine Queen's Echo
 import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.ts"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { latticePassives } from "./transit-lattice.ts";
+import { liveSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { ARCANA_PASSIVES, arcanaHas } from "./lore.ts"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
 import { CRIPPLE, crippleStacks } from "./cripple.ts"; // the overhead marks (FOE_MARKS): Cripple's stack pip
 import { freezeRow } from "./great-sweep.ts"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
@@ -160,7 +161,7 @@ export const PASSIVE_TEXT = {
   "pocket-time": `Each melee hit while a timed skill holds (Veil Guard, Ember Form, Quickening, Force Channel, Aerial Step, Imbue Weapon, Shadow Boxing, Essence Walk) lengthens it ${POCKET_TIME.step} s, up to ${POCKET_TIME.cap} s a use.`,
   "echoing-cast": `Every ${ECHOING_CAST.every}th spell repeats ${ECHOING_CAST.delayMs / 1000} s later at ${pct(ECHOING_CAST.share)} power, free.`,
   "power-aegis": `Cast the Aegis just as a blow lands (within ${POWER_AEGIS.windowMs / 1000} s) to parry it: Perfect! The attacker staggers (bosses and elites briefly), the Aegis is ready again at once, the blow goes back (a shot turns round and flies at its shooter; a blow, roar, beam or blast lands on its maker; it counts as your own hit), its burn, poison or slow never takes hold, and for ${POWER_AEGIS.buffMs / 1000} s your melee attacks deal ${pct(POWER_AEGIS.bonus)} more (tool shots ${pct(POWER_AEGIS.toolBonus)}). Command grabs cannot be parried. Later in the ward it blocks as always.`,
-  "glyph-mine": `Each spell leaves a sigil at your feet; it bursts on the first foe to step in, after ${GLYPH_MINE.lifeMs / 1000} s, or the moment your next spell goes off. A Rift Step leaves a mine where you stood and where you land; once your steps are spent (or ${RIFT_MINE.graceMs / 1000} s after the last) they link into inky void (2 mines a line, 3 a triangle) that wounds every foe inside for ${RIFT_MINE.voidMs / 1000} s.`,
+  "glyph-mine": `Each spell leaves a sigil where it lands (a spell centred on you, at your feet); it bursts on the first foe to step in, after ${GLYPH_MINE.lifeMs / 1000} s, or the moment your next spell goes off. A Rift Step leaves a mine where you stood and where you land; once your steps are spent (or ${RIFT_MINE.graceMs / 1000} s after the last) they link into inky void (2 mines a line, 3 a triangle) that wounds every foe inside for ${RIFT_MINE.voidMs / 1000} s.`,
 };
 
 // ---------------------------------------------------------------- who has what
@@ -282,8 +283,8 @@ function tempoCount(e, now) {
 const POCKET_SPELLS = Object.entries(POCKET_TIME.spells);
 function pocket(game, S, now) {
   const P = POCKET_TIME; if (now - S.pocketAt < P.gapMs) return; S.pocketAt = now;
-  const a = game.save.magicSkills?.active;
-  if (a && a.remaining > 0) { const had = Number(a.pocket) || 0, add = Math.min(P.step, Math.max(0, P.cap - had)); if (add > 0) { a.remaining += add; a.pocket = had + add; } }
+  for (let i = 0; i < 2; i++) { const a = liveSkill(game.save, i); // each running skill, either slot (Double Major), on its own cap
+    if (a) { const had = Number(a.pocket) || 0, add = Math.min(P.step, Math.max(0, P.cap - had)); if (add > 0) { a.remaining += add; a.pocket = had + add; } } }
   for (let i = 0; i < POCKET_SPELLS.length; i++) {
     const field = POCKET_SPELLS[i][1], until = Number(game[field]) || 0; if (!(until > now)) continue;
     const q = S.pocketSpells[field] ||= { until: -1, added: 0 };
@@ -326,7 +327,10 @@ export function edgeArm(game, attr) {
 }
 // Arcane Edge: charges left and their element (for views and tests).
 export const edgeCharges = (game) => { const E = game?._hcp?.edge; return E && E.n > 0 ? { n: E.n, el: E.el } : null; };
-export function passiveCast(game, now, attr = null, essence = 0) {
+// `at` (Tim, 2026-12-12): where a placed or targeted spell lands (its effect's centre: castSpellEffect's x/y, Kneecapper's
+// landing); null for a spell centred on her or with no landing point. Glyph Mine's sigil goes there when it is ground she
+// could stand on (glyphWorld canStand: open, no chasm, water or lava), else at her feet, as before.
+export function passiveCast(game, now, attr = null, essence = 0, at = null) {
   const s = game.save, S = state(game), p = game.player;
   edgeArm(game, attr);
   if (castNodeOn(s, "glyph-mine")) {
@@ -334,7 +338,8 @@ export function passiveCast(game, now, attr = null, essence = 0) {
     // Recast (Tim, 2026-12-02): every sigil already lying here bursts now; one left elsewhere is the frame's to drop.
     for (let i = 0; i < list.length; i++) if (list[i].where === where) { const m = list[i]; list.splice(i--, 1); burstGlyphMine(game, m, now); }
     if (list.length >= G.max) list.shift();
-    list.push({ x: p.x + .5, y: p.y + .45, born: now, until: now + G.lifeMs, where });
+    const ax = Number(at?.x), ay = Number(at?.y), there = Number.isFinite(ax) && Number.isFinite(ay) && !!game.glyphWorld?.(now)?.canStand?.(ax - .5, ay - .45);
+    list.push({ x: there ? ax : p.x + .5, y: there ? ay : p.y + .45, born: now, until: now + G.lifeMs, where });
   }
   if (castNodeOn(s, "casting-wind") && p.hp > 0) {
     const C = CASTING_WIND, max = Number(s.maxStamina) || 0, want = max * C.share;

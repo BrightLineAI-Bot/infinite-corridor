@@ -1,20 +1,22 @@
-// Pyromancer's fire clones, drawn (Tim, 2026-12-12: "the flame clones look bad"). Each clone is the Wayfarer herself, her own
-// body as the player is drawn, rendered as a spectral flame: translucent orange-gold with a hot core, flame tongues licking off
-// her outline, and a small pair of stylised flame wings. It leaps along the clone's own arc (pyromancer.ts: rise, leap, slam,
-// fade; counts, timing and damage are pyromancer.ts's and unchanged): a crouch-rise as it climbs out of the fire, the push-off,
-// a tuck in the air with the blow raised, the slam pose at the landing (Close View: the Wayfarer's own hammer-stomp pose) and a
-// white-hot flash as it strikes.
+// Pyromancer's fire clones, drawn (Tim, 2026-12-12: "the flame clones look bad"; then "take the Wayfarer's model exactly, the
+// same one the player is drawn with, then make it translucent and fiery"). Each clone is the Wayfarer herself, her own body as the
+// player is drawn, as living flame. It leaps along the clone's own arc (pyromancer.ts: rise, leap, slam, fade; counts, timing and
+// damage are pyromancer.ts's and unchanged): a crouch-rise as it climbs out of the fire, the push-off, a tuck in the air with the
+// blade raised, the slam bringing it down as it lands with a white-hot flash, then it burns away into embers. flameClonePose
+// gives both views the same channels (crouch, tuck, raise, slam, flash, burn, wings).
 //
 // Standard View: her sprite (renderer.ts drawWayfarerSprite, handed over as FLAME_BODY.draw so this leaf never imports the
-// renderer) is painted once into a sprite and turned to flame there (a radial heat gradient over her shape, a halo from offset
-// copies), then drawn each frame with one transform; the wings and tongues are small cached sprites. The sprites are rebuilt
-// only when her look changes (her body, primary or armour), at most every `refresh` s. Close View: the clone is the Wayfarer's
-// hammer-stomp model through captureActor (close-view-models.ts: `fire` lights it from within with a hot core, flickering
-// heat and licking upper edges; `crouch` and `tuck` bend its legs), and its card carries the wings and tongues (decorate).
+// renderer) at the clone's facing, painted once a facing into a sprite and gradient-mapped to flame there (her own light and dark
+// as heat, her core hotter, her outline a hot rim; `map`, `ramp`), drawn translucent and lit from within with one transform, with
+// its halo, flame tongues licking up behind her outline, small flame wings and rising ember sparks; the wings and tongues are small
+// cached sprites. The sprites are rebuilt only when her look changes (her body, primary or armour), at most every `refresh` s.
+// Close View: the clone is her real hero model as translucent flame (fire-clone-hero.ts); without it, the old lit hammer-stomp
+// model through captureActor (close-view-models.ts `fire`) with the wings and tongues on its card (drawFlameCloneCard).
 //
-// Budget: at most PYROMANCER.clones.pool (10) clones. Per clone a frame: one save/restore, the body, its halo, two wings and
-// `tongues` tongues as drawImage calls; no allocation (the pose is one shared record). Low tier: no halo and no tongues.
-// Reduced motion and safe mode: the flames hold still (no flicker, no flapping); the leap itself is gameplay and still drawn.
+// Budget: at most PYROMANCER.clones.pool (10) clones. Per clone a frame: one save/restore, the body twice (translucent, then
+// lit), its halo, two wings, the tongues and a few embers as drawImage and fillRect calls; no allocation (the pose is one shared
+// record). Low tier: no halo, tongues or embers. Reduced motion and safe mode: the flames hold still (no flicker, flapping or
+// rising embers); the leap itself is gameplay and still drawn.
 import { makeCanvas } from "./glimpse-paint.ts";
 import { PLUNGE_AFTERIMAGE_VIEW, drawAfterimageBody } from "./brawler-spells.ts";
 
@@ -25,19 +27,24 @@ export const FLAME_CLONE_VIEW = f({
   colors: f({ hot: "#fff6d6", core: "#ffd27a", mid: "#ff9a3a", edge: "#ff5a1e", deep: "#a8260c", glow: "#ff7a2a", body: "#ff9a4acc" }),
   // her sprite in flame (second pass): her own lightness kept under the flame's hue (`color` blend), lifted by `lift` of the
   // mid flame and a white-gold core (`core` share of the radial heat), all clipped back to her sprite's own shape
-  lift: .5, core: .62,
-  bodyAlpha: .94, // near solid: she is fire, not glass
-  halo: f({ copies: 12, spread: .085, alpha: .7 }),
+  lift: .5, core: .62, // (no pixel access) the old tint: the mid flame's lift and the core's share
+  // the gradient map (second pass, Tim: "it doesn't look like they use the character model"): heat = base + her lightness x light +
+  // her core x core (an ellipse `coreW` x `coreH` tiles, `coreAt` above her feet); her outline at least `rim`; the ramp's stops
+  ramp: f([f([140, 24, 8]), f([230, 80, 14]), f([255, 150, 40]), f([255, 212, 112]), f([255, 248, 222])]),
+  map: f({ base: .2, light: .82, core: .18, coreAt: .55, coreW: .32, coreH: .5, rim: .55 }),
+  bodyAlpha: .8, bodyGlow: .28, // translucent, then lit from within (added in light)
+  halo: f({ copies: 12, spread: .07, alpha: .5 }),
   glow: f({ w: 1.5, h: 2.1, at: -.62, alpha: .75 }), // the soft glow ring round her (tiles; centre above the feet)
   // Close View's card: the lit model stands taller than the sprite (`scale` on heights) and is lowered by its crouch (`crouch`
   // tiles at full) and its sink
   card: f({ scale: 1.38, crouch: .17 }),
   // tongues off her outline: [x, y above the feet (tiles), size, phase]
-  tongues: f([f([0, -.98, 1, 0]), f([-.2, -.66, .8, 1.7]), f([.2, -.66, .8, 3.1]), f([-.27, -.4, .65, 4.4]), f([.27, -.4, .65, 2.4]), f([-.15, -.12, .55, 5.3]), f([.15, -.12, .55, .8])]),
+  tongues: f([f([0, -.9, .8, 0]), f([-.21, -.62, .5, 1.7]), f([.21, -.62, .5, 3.1]), f([-.13, -.04, .5, 5.3]), f([.13, -.04, .5, .8])]), // her head, shoulders and feet
+  embers: f({ count: 5, burst: 12, size: .035, rise: 1.4, height: 1.1, spread: .6 }),
   tongue: f({ w: .25, h: .48, hz: 13, sway: .04 }),
   wing: f({ at: -.58, root: .06, span: .52, height: .44, hz: 7, flap: .22, fold: .3 }),
   // the leap's shape (shares of each pyromancer.ts phase)
-  pose: f({ riseSink: .55, melt: 1.9, meltFrom: .3, crouch: .72, push: f([0, .1, .12, .3]), tuck: f([.12, .38, .66, .86]), slam: f([.72, 1]), lean: .28, slamLean: .32, impact: .3, flash: .35,
+  pose: f({ riseSink: .55, melt: 1.9, meltFrom: .3, raise: f([.06, .32]), burn: f([.22, 1.15]), crouch: .72, push: f([0, .1, .12, .3]), tuck: f([.12, .38, .66, .86]), slam: f([.72, 1]), lean: .28, slamLean: .32, impact: .3, flash: .35,
     stretch: .14, squash: .2, slamStretch: .2, landSquash: .22, landWide: .15 }),
 });
 const V = FLAME_CLONE_VIEW, U = V.unit;
@@ -50,10 +57,10 @@ const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a
 // radians (signed to the leap's heading); reveal: how much of her stands above the ground (climbing out); sink: Close View's
 // drop below the floor while she climbs out (tiles); wings 0..1 open; flash 0..1 white-hot; alpha; crouch, tuck: Close View's
 // legs; amount: Close View's hammer-stomp progress (PLUNGE_AFTERIMAGE_VIEW.strikeAt is the stomp landing).
-const POSE = { sx: 1, sy: 1, tilt: 0, reveal: 1, sink: 0, wings: 0, flash: 0, alpha: 0, crouch: 0, tuck: 0, amount: 0 };
+const POSE = { sx: 1, sy: 1, tilt: 0, reveal: 1, sink: 0, wings: 0, flash: 0, alpha: 0, crouch: 0, tuck: 0, amount: 0, raise: 0, slam: 0, burn: 0 };
 export function flameClonePose(c, C) {
   const P = POSE, Q = V.pose, at = PLUNGE_AFTERIMAGE_VIEW.strikeAt, dir = c.ax < 0 ? -1 : 1;
-  P.sx = 1; P.sy = 1; P.tilt = 0; P.reveal = 1; P.sink = 0; P.wings = 0; P.flash = 0; P.crouch = 0; P.tuck = 0; P.amount = 0; P.alpha = 0;
+  P.sx = 1; P.sy = 1; P.tilt = 0; P.reveal = 1; P.sink = 0; P.wings = 0; P.flash = 0; P.crouch = 0; P.tuck = 0; P.amount = 0; P.alpha = 0; P.raise = 0; P.slam = 0; P.burn = 0;
   if (!c?.on) return P;
   if (c.phase === 0) { // climbing out of the fire, crouched, rising
     const k = Math.min(1, Math.max(0, c.t / C.rise)), e = smooth(0, 1, k);
@@ -65,21 +72,21 @@ export function flameClonePose(c, C) {
       tuck = smooth(Q.tuck[0], Q.tuck[1], k) * (1 - smooth(Q.tuck[2], Q.tuck[3], k)), slam = smooth(Q.slam[0], Q.slam[1], k);
     P.sy = 1 + Q.stretch * push - Q.squash * tuck + Q.slamStretch * slam; P.sx = 1 - .07 * push + .06 * tuck - .1 * slam;
     P.tilt = dir * (-Q.lean * tuck + Q.slamLean * slam); P.wings = .45 + .55 * smooth(.04, .3, k) * (1 - .5 * slam);
-    P.crouch = Q.crouch * .8 * (1 - smooth(0, .16, k)); P.tuck = tuck;
+    P.crouch = Q.crouch * .8 * (1 - smooth(0, .16, k)); P.tuck = tuck; P.raise = smooth(Q.raise[0], Q.raise[1], k); P.slam = slam;
     P.amount = k < .25 ? .25 * smooth(0, .25, k) : k < .78 ? .25 + .11 * smooth(.25, .78, k) : .36 + (at - .36) * smooth(.78, 1, k);
     P.alpha = .85; return P;
   }
   const j = Math.min(1, Math.max(0, c.t / C.fade)), imp = 1 - smooth(0, Q.impact, j); // landed: the impact, the flash, the fade
   P.sy = 1 - Q.landSquash * imp; P.sx = 1 + Q.landWide * imp; P.tilt = dir * .5 * Q.slamLean * imp; P.wings = .5 * (1 - j);
-  P.flash = 1 - smooth(0, Q.flash, j); P.crouch = .55 * imp; P.amount = at + (1 - at) * j; P.alpha = .85 * (1 - j);
+  P.flash = 1 - smooth(0, Q.flash, j); P.crouch = .55 * imp; P.amount = at + (1 - at) * j; P.alpha = .85 * (1 - j); P.raise = 1; P.slam = 1; P.burn = Q.burn[1] * smooth(Q.burn[0], 1, j);
   const melt = smooth(Q.meltFrom, 1, j); P.sink = Q.melt * melt; P.reveal = 1 - .75 * melt; return P; // she melts back down into the fire
 }
 
 // ---------------------------------------------------------------- the sprites
 const BW = Math.round(1.6 * U), BH = Math.round(1.8 * U), FY = Math.round(1.6 * U); // the body sprite; her feet at (BW / 2, FY)
 const TW = Math.round(V.tongue.w * U), TH = Math.round(V.tongue.h * U), WW = Math.round(V.wing.span * U), WH = Math.round(V.wing.height * U);
-const GW = 128; const SPR = { body: null, halo: null, tongue: null, wing: null, glow: null, failed: false, save: null, primary: undefined, armor: undefined, shape: undefined, at: -Infinity, builds: 0 };
-export const flameCloneSprites = () => ({ body: !!SPR.body, wing: !!SPR.wing, tongue: !!SPR.tongue, builds: SPR.builds, failed: SPR.failed }); // tests
+const GW = 128; const SPR = { bodies: [null, null, null, null], halos: [null, null, null, null], tongue: null, wing: null, glow: null, failed: false, save: null, primary: undefined, armor: undefined, shape: undefined, at: -Infinity, builds: 0 };
+export const flameCloneSprites = () => ({ body: SPR.bodies.some(Boolean), wing: !!SPR.wing, tongue: !!SPR.tongue, builds: SPR.builds, failed: SPR.failed }); // tests
 function canvas(w, h) { let c = null; try { c = makeCanvas(w, h); } catch { c = null; } const g = c?.getContext?.("2d"); return g ? { c, g } : null; }
 function heat(g, x, y, r) { const C = V.colors, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, C.hot); gr.addColorStop(.28, C.core); gr.addColorStop(.55, C.mid); gr.addColorStop(.8, C.edge); gr.addColorStop(1, C.deep); return gr; }
 function buildFixed() { // the tongue and the wing: once
@@ -97,29 +104,50 @@ function buildFixed() { // the tongue and the wing: once
     G.g.fillStyle = gr; G.g.fillRect(0, 0, GW, GW); SPR.glow = G.c; } // the soft glow round her
   SPR.tongue = T.c; SPR.wing = W.c; return true;
 }
-function buildBody(save) { // her own sprite, turned to flame (her lightness kept, clipped to her shape), and its halo
+// Her sprite for a leap heading (dx, dy): in profile when it runs across the screen, her back or front when it runs up or down.
+const FACINGS = f(["down", "up", "left", "right"]);
+export const flameCloneFacing = (dx, dy) => Math.abs(dx) >= Math.abs(dy) * .6 ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0;
+const rampAt = (t, k) => { const R = V.ramp, x = Math.max(0, Math.min(1, t)) * (R.length - 1), i = Math.min(R.length - 2, Math.floor(x)), u = x - i; return R[i][k] + (R[i + 1][k] - R[i][k]) * u; };
+// Her own sprite (renderer.ts drawWayfarerSprite at `facing`), turned to flame by a gradient map: each pixel's own lightness is its
+// heat (her dark visor and leathers deep red, her cloth orange, her hair and blade gold to white-hot), hotter toward her core,
+// her outline a hot rim, her own alpha kept; and its halo. Built once a facing (and again only when her look changes).
+function buildBody(save, fi) {
   const S = canvas(BW, BH), B = canvas(BW, BH), H = canvas(BW, BH); if (!S || !B || !H) return false;
-  const g = S.g, x0 = BW / 2 / U - .5, y0 = FY / U - .82, C = V.colors;
-  try { if (typeof FLAME_BODY.draw === "function") FLAME_BODY.draw(g, save, U, x0, y0); else drawAfterimageBody(g, BW / 2, FY - .34 * U, U, 0, 1, "#808080"); }
+  const g = S.g, x0 = BW / 2 / U - .5, y0 = FY / U - .82, C = V.colors, M = V.map;
+  try { if (typeof FLAME_BODY.draw === "function") FLAME_BODY.draw(g, save, U, x0, y0, false, FACINGS[fi]); else drawAfterimageBody(g, BW / 2, FY - .34 * U, U, 0, 1, "#808080"); }
   catch { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, BW, BH); drawAfterimageBody(g, BW / 2, FY - .34 * U, U, 0, 1, "#808080"); }
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const b = B.g; b.drawImage(S.c, 0, 0);
-  b.globalCompositeOperation = "color"; b.fillStyle = heat(b, BW / 2, FY - .5 * U, .85 * U); b.fillRect(0, 0, BW, BH); // the flame's hue over her own light and dark
-  b.globalCompositeOperation = "screen"; b.globalAlpha = V.lift; b.fillStyle = C.mid; b.fillRect(0, 0, BW, BH); // lit from within
-  b.globalAlpha = V.core; b.fillStyle = heat(b, BW / 2, FY - .5 * U, .5 * U); b.fillRect(0, 0, BW, BH); // the white-gold core
-  b.globalAlpha = 1; b.globalCompositeOperation = "destination-in"; b.drawImage(S.c, 0, 0); b.globalCompositeOperation = "source-over"; // her shape, exactly
-  const h = H.g, Hh = V.halo, d = Hh.spread * U; h.globalAlpha = .32;
-  for (let i = 0; i < Hh.copies; i++) { const a = i * Math.PI * 2 / Hh.copies; h.drawImage(S.c, Math.cos(a) * d, Math.sin(a) * d - d * .6); }
+  const b = B.g; b.drawImage(S.c, 0, 0); let mapped = false;
+  try {
+    const img = b.getImageData(0, 0, BW, BH), d = img.data, A = new Uint8Array(BW * BH), cx = BW / 2, cy = FY - M.coreAt * U; // build time only
+    let lo = 1, hi = 0; for (let i = 0; i < A.length; i++) { A[i] = d[i * 4 + 3]; if (A[i] >= 128) { const l = (.2126 * d[i * 4] + .7152 * d[i * 4 + 1] + .0722 * d[i * 4 + 2]) / 255; if (l < lo) lo = l; if (l > hi) hi = l; } }
+    const span = Math.max(.05, hi - lo); // her own range of light and dark, stretched over the whole ramp (she is mostly dark cloth)
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
+      const i = y * BW + x, a = A[i]; if (!a) continue;
+      const o = i * 4, l = Math.max(0, ((.2126 * d[o] + .7152 * d[o + 1] + .0722 * d[o + 2]) / 255 - lo) / span), core = Math.max(0, 1 - Math.hypot((x - cx) / (M.coreW * U), (y - cy) / (M.coreH * U)));
+      const edge = x === 0 || x === BW - 1 || y === 0 || y === BH - 1 || A[i - 1] < 96 || A[i + 1] < 96 || A[i - BW] < 96 || A[i + BW] < 96;
+      let t = M.base + l * M.light + core * M.core; if (edge) t = Math.max(t, M.rim);
+      d[o] = rampAt(t, 0); d[o + 1] = rampAt(t, 1); d[o + 2] = rampAt(t, 2);
+    }
+    b.putImageData(img, 0, 0); mapped = true;
+  } catch { mapped = false; }
+  if (!mapped) { // no pixel access: the flame's hue over her own light and dark, lit from within, clipped to her shape
+    b.globalCompositeOperation = "color"; b.fillStyle = heat(b, BW / 2, FY - .5 * U, .85 * U); b.fillRect(0, 0, BW, BH);
+    b.globalCompositeOperation = "screen"; b.globalAlpha = V.lift; b.fillStyle = C.mid; b.fillRect(0, 0, BW, BH);
+    b.globalAlpha = V.core; b.fillStyle = heat(b, BW / 2, FY - .5 * U, .5 * U); b.fillRect(0, 0, BW, BH);
+    b.globalAlpha = 1; b.globalCompositeOperation = "destination-in"; b.drawImage(S.c, 0, 0); b.globalCompositeOperation = "source-over"; }
+  const h = H.g, Hh = V.halo, dd = Hh.spread * U; h.globalAlpha = .32;
+  for (let i = 0; i < Hh.copies; i++) { const a = i * Math.PI * 2 / Hh.copies; h.drawImage(S.c, Math.cos(a) * dd, Math.sin(a) * dd - dd * .6); }
   h.globalAlpha = 1; h.globalCompositeOperation = "source-in"; h.fillStyle = C.glow; h.fillRect(0, 0, BW, BH); h.globalCompositeOperation = "source-over";
-  SPR.body = B.c; SPR.halo = H.c; SPR.builds++; return true;
+  SPR.bodies[fi] = B.c; SPR.halos[fi] = H.c; SPR.builds++; return true;
 }
-function sprites(save, now) {
+function sprites(save, now, fi = 0) {
   if (SPR.failed) return false;
   if (!SPR.tongue && !buildFixed()) { SPR.failed = true; return false; }
-  const e = save?.equipment, shape = save?.wayfarer?.body;
-  if (SPR.body && SPR.save === save && SPR.primary === e?.primary && SPR.armor === e?.armor && SPR.shape === shape) return true;
-  if (SPR.body && now - SPR.at < V.refresh) return true; // a change of look: picked up within `refresh` s
-  if (!buildBody(save)) { SPR.failed = true; return false; }
+  const e = save?.equipment, shape = save?.wayfarer?.body, same = SPR.save === save && SPR.primary === e?.primary && SPR.armor === e?.armor && SPR.shape === shape;
+  if (!same && SPR.bodies[fi] && now - SPR.at >= V.refresh) { SPR.bodies.fill(null); SPR.halos.fill(null); } // a change of look: picked up within `refresh` s
+  if (SPR.bodies[fi]) return true;
+  if (!buildBody(save, fi)) { SPR.failed = true; return false; }
   SPR.save = save; SPR.primary = e?.primary; SPR.armor = e?.armor; SPR.shape = shape; SPR.at = now; return true;
 }
 
@@ -136,18 +164,28 @@ function tongues(ctx, s, t, still, a, ky) {
 }
 // The parts that stand round her (the glow, the wings, the halo, the tongues): Standard View draws them with her body; Close View
 // on her card beside the lit model (`ky`: its taller heights). (x, y): her feet on screen.
-function parts(ctx, P, x, y, s, t, still, low, body, ky = 1) {
+function parts(ctx, P, x, y, s, t, still, low, body, ky = 1, fi = 0) {
   ctx.translate(x, y); ctx.rotate(P.tilt); ctx.scale(P.sx, P.sy);
   const G = V.glow, pulse = still ? 1 : .9 + .1 * Math.sin(t * 11);
   ctx.globalAlpha = P.alpha * G.alpha * pulse; ctx.globalCompositeOperation = "lighter"; ctx.drawImage(SPR.glow, -G.w / 2 * s, (G.at * ky - G.h / 2) * s, G.w * s, G.h * s * ky); // the glow round her
   if (P.wings > 0) { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = P.alpha * .75; wings(ctx, s, P.wings, t, still, ky); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = P.alpha * .5; wings(ctx, s, P.wings, t, still, ky); } // solid enough to read, then lit
-  if (!low && body) { ctx.globalAlpha = P.alpha * V.halo.alpha * (still ? 1 : .85 + .15 * Math.sin(t * 17)); ctx.drawImage(SPR.halo, -BW / 2 / U * s, -FY / U * s, BW / U * s, BH / U * s); }
+  const lit = Math.min(1, P.alpha / .85);
+  if (!low && body) { ctx.globalAlpha = P.alpha * V.halo.alpha * (still ? 1 : .85 + .15 * Math.sin(t * 17)); ctx.drawImage(SPR.halos[fi], -BW / 2 / U * s, -FY / U * s, BW / U * s, BH / U * s); }
+  if (!low && body) tongues(ctx, s, t, still, lit * P.reveal, ky); // licking up behind her outline (her own shape stays readable over them)
   ctx.globalCompositeOperation = "source-over";
-  if (body) { const k = s / U; ctx.globalAlpha = Math.min(1, P.alpha / .85) * V.bodyAlpha;
-    if (P.reveal < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-BW / 2 * k, -BH * k, BW * k, BH * k); ctx.clip(); ctx.drawImage(SPR.body, -BW / 2 * k, (-FY + (1 - P.reveal) * FY) * k, BW * k, BH * k); ctx.restore(); } // climbing out or melting back: the floor line cuts her
-    else ctx.drawImage(SPR.body, -BW / 2 * k, -FY * k, BW * k, BH * k);
-    if (P.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = P.flash; ctx.drawImage(SPR.body, -BW / 2 * k, -FY * k, BW * k, BH * k); ctx.globalCompositeOperation = "source-over"; } } // the strike: white-hot
-  if (!low) { ctx.globalCompositeOperation = "lighter"; tongues(ctx, s, t, still, Math.min(1, P.alpha * 1.1) * P.reveal, ky); ctx.globalCompositeOperation = "source-over"; }
+  if (body) { const k = s / U, B = SPR.bodies[fi]; ctx.globalAlpha = lit * V.bodyAlpha; // translucent: the floor shows through her
+    if (P.reveal < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-BW / 2 * k, -BH * k, BW * k, BH * k); ctx.clip(); ctx.drawImage(B, -BW / 2 * k, (-FY + (1 - P.reveal) * FY) * k, BW * k, BH * k); ctx.restore(); } // climbing out or melting back: the floor line cuts her
+    else ctx.drawImage(B, -BW / 2 * k, -FY * k, BW * k, BH * k);
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, lit * V.bodyGlow + P.flash); ctx.drawImage(B, -BW / 2 * k, (-FY + (1 - P.reveal) * FY) * k, BW * k, BH * k * P.reveal); ctx.globalCompositeOperation = "source-over"; } // lit from within; the strike white-hot
+  else if (!low) { ctx.globalCompositeOperation = "lighter"; tongues(ctx, s, t, still, lit * P.reveal, ky); ctx.globalCompositeOperation = "source-over"; }
+  if (!low && body) embers(ctx, P, s, t, still); // sparks rising off her
+}
+// A few sparks rising off her (in her frame: feet at (0, 0)), more as she burns away.
+function embers(ctx, P, s, t, still) {
+  const E = V.embers, n = Math.round(E.count + (E.burst - E.count) * P.burn), q = Math.max(1, E.size * s); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = V.colors.core;
+  for (let i = 0; i < n; i++) { const h1 = ((i * 0.618034 + .13) % 1), h2 = ((i * 0.381966 + .57) % 1), life = still ? h2 : (t * E.rise * (.7 + .6 * h1) + h2) % 1;
+    ctx.globalAlpha = Math.min(1, P.alpha * 1.2) * Math.sin(Math.PI * life); ctx.fillRect((h1 - .5) * E.spread * s * (1 + P.burn) - q / 2, -(.1 + life * E.height) * s - q / 2, q, q); }
+  ctx.globalCompositeOperation = "source-over";
 }
 // Standard View: one clone at screen (x, y) (its point, pyromancer.ts c.x/c.y; feet `.37` tiles below it), lifted `lift` px.
 // Returns false when it drew nothing (faded out).
@@ -156,7 +194,7 @@ export function drawFlameClone(ctx, c, C, save, x, y, s, t, still, low) {
   const fy = y + .37 * s - (Number(c.lift) || 0) * s;
   ctx.save();
   try {
-    if (sprites(save, t)) parts(ctx, P, x, fy, s, still ? 0 : t, still, low, true);
+    const fi = flameCloneFacing(c.ax, c.ay); if (sprites(save, t, fi)) parts(ctx, P, x, fy, s, still ? 0 : t, still, low, true, 1, fi);
     else { ctx.translate(x, fy); ctx.rotate(P.tilt); ctx.scale(P.sx, P.sy); drawAfterimageBody(ctx, 0, -.34 * s, s, P.amount, P.alpha, V.colors.body); } // no canvas: the plain figure in flame
   } finally { ctx.restore(); }
   return true;

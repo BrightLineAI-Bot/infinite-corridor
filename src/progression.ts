@@ -196,6 +196,9 @@ field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from th
 // Aura Shards (Tim, 2026-12-12; lattice-fields.ts AURA_SHARDS): found as Fire Lord and Mage Master are (Exploration: a reliquary's,
 // from the seeded pool, world-routes.ts RELIQUARY.pool, so the Relic Hunter leads to it; Classic: a Lattice pick as the others).
 field("aura-shards", ["caster", "warden", "spellblade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Aura Shards: your auras (Cripple Vortex, Shadow Boxing, Essence Walk, Imbue Weapon) count as lingering spells.");
+// Double Major (Tim, 2026-12-12; lattice-fields.ts DOUBLE_MAJOR): two skills active at once. Found as Mage Master is: a reliquary's,
+// from the seeded pool (world-routes.ts RELIQUARY.pool); Classic: a Lattice pick as the others.
+field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A reliquary, from the seeded pool"), "Double Major: two Aperture skills can be active at once; a third ends the older.");
 const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");
@@ -228,6 +231,10 @@ art("nanoknives", FORM("Great Sweep"), ["brawler"], W("R", null, "X", "A reliqua
 // (world-routes.ts RELIQUARY.pool), so the Relic Hunter leads to it; Classic: a Lattice pick as the others.
 // Mage Master (Tim, 2026-12-12; mage-master.ts): the Salvage Blade's mage passive, found the same way (a reliquary's; Classic: a Lattice pick).
 art("mage-master", "Set it in a Transit Lattice passive slot and equip the Salvage Blade: land swings [J] to fill the Mage meter; Attack three times to arm the charge, then hold Attack: let go early for a burst (or Transpose's seal), in the middle for your mages' great orbs, or at the end to summon a black mage.", ["spellblade", "caster"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mage Master: summon black mages that cast orbs; the Salvage Blade's charge commands them.");
+// Extinction (Tim, 2026-12-12; extinction.ts): the Driver's Whip's necromancer passive, found the same way (a reliquary's; Classic: a Lattice pick).
+art("extinction", "Set it in a Transit Lattice passive slot and equip the Driver's Whip: foes carry twice the Cripple stacks; Attack three times to arm the charge, then hold Attack: let go early for a wraith's lunge, in the middle for Wraith Mode (Cripple ticks faster), or at the end for Breach and two slashing wraiths.", ["blade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Extinction: the whip's charge looses wraiths; Cripple stacks twice as high.");
+// Night Hawk (Tim, 2026-12-12; night-hawk.ts): the Fourfold Daggers' blackbird passive, found the same way (a reliquary's; Classic: a Lattice pick).
+art("night-hawk", "Set it in a Transit Lattice passive slot and equip the Fourfold Daggers: every cut [J] sends a blackbird; Attack three times to arm the charge, then hold Attack: let go early for the Wind Vortex, in the middle for a volley of birds, or at the end for the Tornado Flock.", ["blade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Night Hawk: blackbirds dive with every dagger cut; the charge shields, volleys or raises a tornado flock.");
 art("pyromancer", "Set it in a Transit Lattice passive slot and equip the Verge Cleaver: swing [J] to lay burning ground; with Spinosaur's Echo worn, jump [K] and Attack [J] in the air to slam down on the fire.", ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Fire Lord: Verge Cleaver swings leave burning ground; a jump-attack slam on it erupts and raises fire clones.");
 
 // ---------------------------------------------------------------- 1.6 Awakening and awakened moves

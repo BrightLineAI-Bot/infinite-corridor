@@ -1,6 +1,46 @@
 // Dependency-free, bake-once primitives for Close View actors. Raw meshes are position, normal, RGB.
 export const MESH_FLOATS = 9;
 
+// Phone performance audit (2026-12-12): Math.hypot without its garbage. V8's builtin copies its arguments into a fresh array on
+// every call (16-48 bytes each), and the Close View hero sampler, the held gear's normals and the frame's light and camera maths
+// call it thousands of times a frame (about 400 KB of garbage a frame with Fire Lord's clones out). These are the same IEEE
+// steps as V8's own (the largest magnitude, Kahan summation of the scaled squares in argument order, sqrt times the largest;
+// Infinity before NaN), so in Chrome they return exactly what Math.hypot returns, bit for bit (tests/phone-perf-audit.test.ts);
+// no allocation, and about twice as fast. Presentation code only.
+export function hypot2(a, b) {
+  a = Math.abs(a); b = Math.abs(b); let max = 0, nan = false;
+  if (a !== a) nan = true; else if (a > max) max = a;
+  if (b !== b) nan = true; else if (b > max) max = b;
+  if (max === Infinity) return Infinity; if (nan) return NaN; if (max === 0) return 0;
+  let sum = 0, comp = 0, n = a / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p;
+  n = b / max; s = n * n - comp; p = sum + s; sum = p;
+  return Math.sqrt(sum) * max;
+}
+export function hypot3(a, b, c) {
+  a = Math.abs(a); b = Math.abs(b); c = Math.abs(c); let max = 0, nan = false;
+  if (a !== a) nan = true; else if (a > max) max = a;
+  if (b !== b) nan = true; else if (b > max) max = b;
+  if (c !== c) nan = true; else if (c > max) max = c;
+  if (max === Infinity) return Infinity; if (nan) return NaN; if (max === 0) return 0;
+  let sum = 0, comp = 0, n = a / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p;
+  n = b / max; s = n * n - comp; p = sum + s; comp = (p - sum) - s; sum = p;
+  n = c / max; s = n * n - comp; p = sum + s; sum = p;
+  return Math.sqrt(sum) * max;
+}
+export function hypot4(a, b, c, d) {
+  a = Math.abs(a); b = Math.abs(b); c = Math.abs(c); d = Math.abs(d); let max = 0, nan = false;
+  if (a !== a) nan = true; else if (a > max) max = a;
+  if (b !== b) nan = true; else if (b > max) max = b;
+  if (c !== c) nan = true; else if (c > max) max = c;
+  if (d !== d) nan = true; else if (d > max) max = d;
+  if (max === Infinity) return Infinity; if (nan) return NaN; if (max === 0) return 0;
+  let sum = 0, comp = 0, n = a / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p;
+  n = b / max; s = n * n - comp; p = sum + s; comp = (p - sum) - s; sum = p;
+  n = c / max; s = n * n - comp; p = sum + s; comp = (p - sum) - s; sum = p;
+  n = d / max; s = n * n - comp; p = sum + s; sum = p;
+  return Math.sqrt(sum) * max;
+}
+
 export function prism(sides, taper = 1) {
   const low = [], high = [], faces = [];
   for (let i = 0; i < sides; i++) {

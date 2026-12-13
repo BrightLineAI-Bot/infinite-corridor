@@ -39,6 +39,7 @@
 // and save.consumables.striderRig (rigs kept). Exact resume: riding and the dodge count are durable; the salvo clock, the burst's
 // cooldown and a burst dodge under way are playerRuntime.striderRig; shots in flight are runtime only (dropped on reload, as the
 // Ki Blast's shot is).
+import { activeSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { hashSeed } from "./random.ts";
 
 export const STRIDER_RIG = Object.freeze({
@@ -421,8 +422,8 @@ export function striderStdGait(game, now) {
 // Ember Form (constellation.ts APERTURE_SKILLS['ember-form']) on the Wayfarer herself (not the robot or the power suit, which
 // keep their own look in both views): the rig's mech, and her growth factor, the one both views grow her by.
 const ease = (k) => { const t = Math.max(0, Math.min(1, k)); return t * t * (3 - 2 * t); };
-const emberRider = (game) => { const a = game?.save?.magicSkills?.active; return a?.id === "ember-form" && Number(a.remaining) > 0 && !(typeof game.mechUp === "function" ? game.mechUp() : game.save?.mech?.active === true); };
-export const emberScale = (save) => { const E = STRIDER_RIG.view.ember; return E.base + E.rank * Math.max(1, Math.min(3, Math.floor(Number(save?.magicSkills?.active?.rank) || 1))); };
+const emberRider = (game) => { const a = activeSkill(game?.save, "ember-form"); return !!a && !(typeof game.mechUp === "function" ? game.mechUp() : game.save?.mech?.active === true); };
+export const emberScale = (save) => { const E = STRIDER_RIG.view.ember; return E.base + E.rank * Math.max(1, Math.min(3, Math.floor(Number(activeSkill(save, "ember-form")?.rank ?? save?.magicSkills?.active?.rank) || 1))); };
 // The mech's look this frame: `m` 0..1 (the change, eased) and `scale` (the rig's growth, 1 to Ember Form's factor with it).
 // One record, reused (no allocation).
 const MORPH = { m: 0, scale: 1 };

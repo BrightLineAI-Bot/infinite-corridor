@@ -295,7 +295,7 @@ test('Standard View draws the hooded robe for both bodies (no braid), the hands 
     assert.ok(top1 >= top0 - Math.round(STD_WRAITH.peak[1] * size) - 1 && bottom1 <= bottom0, `${body}: the hood's point above the head, nothing below the feet`);
     assert.equal(wayfarerArmourGlobal(), null, 'restored after the preview draw');
   }
-  assert.match(read('../src/renderer.ts'), /STD_ARMOUR = mech \|\| g\.save\.magicSkills\?\.active\?\.id === "ember-form" \? null : bodyLook\(g\.save\)\.std;/);
+  assert.match(read('../src/renderer.ts'), /STD_ARMOUR = mech \|\| activeSkill\(g\.save, "ember-form"\) \? null : bodyLook\(g\.save\)\.std;/);
   assert.match(read('../src/renderer.ts'), /if \(STD_ARMOUR\?\.robe\) drawWraithStd\(rect, STD_ARMOUR\.robe, STD_BODY === "female" \? STD_WRAITH\.female : STD_WRAITH\.male, facing\);/);
 });
 

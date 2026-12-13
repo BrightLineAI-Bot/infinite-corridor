@@ -91,6 +91,7 @@ import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, mo
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
+import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
 import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
@@ -112,7 +113,7 @@ import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPha
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
-import { emberMeleeScale } from "./constellation.ts"; // Ember Form's share on melee blows (2026-11-29)
+import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
 import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
@@ -178,7 +179,8 @@ import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserR
 import { ironMachineGround } from "./iron-croc.ts"; // machine ground (the Augerjaw's rule): the Foundry Bailiffs are far commoner there
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
-import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts";
+import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
@@ -1411,7 +1413,7 @@ export const threatHealth = (step) => 1 + THREAT_SIGIL.health * Math.max(0, step
 // The skill layer: every Aperture skill guard holding now, summed, capped at DAMAGE_LAYERS.skillCap. `foeCut`: a guard against
 // this one foe's blow, summed in under the same cap (Cripple Vortex: game.vortexCut, cripple-spells.ts CRIPPLE_VORTEX.cut).
 export function skillReduction(save, foeCut = 0) {
-  const veil = save?.magicSkills?.active?.id === "veil-guard" ? VEIL_GUARD.base + VEIL_GUARD.perRank * skillRank(save, "veil-guard") : 0, cut = Math.max(0, Number(foeCut) || 0);
+  const veil = save?.magicSkills?.active?.id === "veil-guard" || activeSkill(save, "veil-guard") ? VEIL_GUARD.base + VEIL_GUARD.perRank * skillRank(save, "veil-guard") : 0, cut = Math.max(0, Number(foeCut) || 0);
   return Math.max(0, Math.min(DAMAGE_LAYERS.skillCap, extraReduction(save) + veil + cut));
 }
 // The share of a foe's blow that lands (see DAMAGE_LAYERS). `guarded`: a ward guard holds and this blow is one it takes.
@@ -1506,6 +1508,8 @@ export function characterStats(save) {
     charm = save.equipment?.charm,
     active=save.magicSkills?.active?.remaining>0?save.magicSkills.active:null,
     rank=active?skillRank(save,active.id):0,
+    older=liveSkill(save,1),rank2=older?skillRank(save,older.id):0, // Double Major: the older of two active skills adds its own part
+
     // Aperture Resonance (release 136): every Aperture band past Resonant strengthens the Wayfarer.
     resonance=apertureResonance(save),
     boons=crownBoonAdd(boonTotals(save),save), // Far Gate boons (release 138), and the Queen's boon (crown-finale.ts)
@@ -1523,19 +1527,19 @@ export function characterStats(save) {
       (Number(save.weaponLevel) || 0) * 3 +
       Math.floor((level - 1) * 0.6) +
       Math.floor((isAscetic(primary) ? 0 : Number(primary?.power) || 0) * 0.7) + // the Ascetic's Headdress has no attack: its power feeds no blow (ascetic-headdress.ts)
-      affixValue(primary, "attack")+skillMeleeBonus(active,rank)/* constellation.ts SKILL_MELEE: Ember Form, Force Channel */ + resonance * APERTURE_RESONANCE.melee + boons.melee)),
+      affixValue(primary, "attack")+skillMeleeBonus(active,rank)+skillMeleeBonus(older,rank2)/* constellation.ts SKILL_MELEE: Ember Form, Force Channel */ + resonance * APERTURE_RESONANCE.melee + boons.melee)),
     magicBonus: Math.round(( // release 335: armor Ignite now scales whole spells and magic shots
       focus * SCALING_STRENGTH.magic + // items.ts SCALING_STRENGTH (1 a rank)
       Math.floor((level - 1) * 0.45) +
       Math.floor((Number(secondary?.power) || 0) * 0.55) +
-      affixValue(secondary, "attack")+(active?.id==='force-channel'?rank*3:0) + resonance * APERTURE_RESONANCE.magic + boons.magic)),
+      affixValue(secondary, "attack")+(active?.id==='force-channel'?rank*3:0)+(older?.id==='force-channel'?rank2*3:0) + resonance * APERTURE_RESONANCE.magic + boons.magic)),
     // Tim (2026-11-12): the melee bonus as the equipped weapon reads it (its scaling stat in place of Might; scaledBonus).
     // The boss references (world beasts, the Far Array, Gate Revenants, the Skylands) tune to this blow.
     get weaponBonus() { return scaledBonus(save, weaponScaling(primary), "melee", this); },
-    attackReach: affixValue(primary, "reach") + affixValue(secondary, "reach") + affixValue(charm, "reach")+skillReachBonus(active,rank)/* SKILL_MELEE: Ember Form */+(ag.reach||0)/* release 461: Long Arm */,
+    attackReach: affixValue(primary, "reach") + affixValue(secondary, "reach") + affixValue(charm, "reach")+skillReachBonus(active,rank)+skillReachBonus(older,rank2)/* SKILL_MELEE: Ember Form */+(ag.reach||0)/* release 461: Long Arm */,
     // The skills' melee parts of the two above (constellation.ts SKILL_MELEE): skillReach also stretches a punch, Hammerfall and the Great Sweep.
-    skillMelee: skillMeleeBonus(active,rank), skillReach: skillReachBonus(active,rank),
-    moveSpeed: affixValue(armor, "movement") + affixValue(charm, "movement")+(active?.id==='quickening'?.12+.08*rank:0)+pairingMods(save).speed+boons.speed+ag.move+edgeMoveBonus(save)/* Arcane Edge: Wind */,
+    skillMelee: skillMeleeBonus(active,rank)+skillMeleeBonus(older,rank2), skillReach: skillReachBonus(active,rank)+skillReachBonus(older,rank2),
+    moveSpeed: affixValue(armor, "movement") + affixValue(charm, "movement")+(active?.id==='quickening'?.12+.08*rank:0)+(older?.id==='quickening'?.12+.08*rank2:0)+pairingMods(save).speed+boons.speed+ag.move+edgeMoveBonus(save)/* Arcane Edge: Wind */,
     armorPower,
     charmPower,
   };
@@ -3534,7 +3538,9 @@ export class Game {
     if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
     if (s.playerRuntime.beastPassives || this.beastPass) restoreBeastPassives(this, s.playerRuntime.beastPassives); // the lesser beasts' passives: the patches resume in their area
     if (s.playerRuntime.pyromancer) restorePyromancer(this, s.playerRuntime.pyromancer); // pyromancer.ts: the swathes resume where they were laid
+    if (s.playerRuntime.nightHawk) restoreNightHawk(this, s.playerRuntime.nightHawk); // night-hawk.ts: the Wind Vortex resumes with its time and store (birds in flight ended)
     if (s.playerRuntime.mageMaster) restoreMageMaster(this, s.playerRuntime.mageMaster); // mage-master.ts: the black mages resume where they stand, the Mage buff with its time left
+    if (s.playerRuntime.extinction) restoreExtinction(this, s.playerRuntime.extinction); // extinction.ts: Wraith Mode resumes with its time left (wraiths in flight ended)
     if (s.playerRuntime.cloudfront || this.cloudfront) restoreCloudfront(this, s.playerRuntime.cloudfront, now); // the Cloudfront: mid-split, mid-rain and mid-wave resume (the clouds re-form hovering)
     if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
@@ -3635,7 +3641,7 @@ export class Game {
       const hpBeforeInstalledTraps=this.player.hp;
       updateTraps(this.map.objects, this.player, dt, now < this.jumpUntil, this.save.maxHp, this.save.level, this.trapRing(), this.trapSigil());
       if (this.area === "overworld" && this.map.rockslides) this.tickRockslides(dt, now); // the Great Ranges' rockslides (landscape.ts RANGES.rockslide)
-      if (this.area === "dungeon") tickNewTraps(this.map.objects, { player: this.player, level: this.save.level, maxHp: this.save.maxHp, ring: this.trapRing() /* their hits then land as a creature's (the defence layers, the Threat Sigil) */, airborne: now < (this.jumpUntil || 0) || this.mechBoosting === true || (this.save.magicSkills?.active?.id === 'aerial-step' && this.save.magicSkills.active.remaining > 0) /* release 527 */, pull: (dx, dy) => this.moveGrounded(this.player, dx, dy), fall: () => { if (this.player.hp > 0 && now > (this.player.invulnerableUntil || 0)) { this.player.hp = 0; this.message = "The floor gives way, and the Wayfarer falls into the dark."; } }, now, projectiles: this.projectiles, effects: this.effects, seeds: (this.trapSeeds ||= []), open: (x, y) => { const w = mapWidth(this.map, this.area), q = this.map.tiles[Math.floor(y) * w + Math.floor(x)]; return !!q && !q.blocked && !(this.map.tiles.length && Math.floor(x) >= w); } }, dt); // release 523
+      if (this.area === "dungeon") tickNewTraps(this.map.objects, { player: this.player, level: this.save.level, maxHp: this.save.maxHp, ring: this.trapRing() /* their hits then land as a creature's (the defence layers, the Threat Sigil) */, airborne: now < (this.jumpUntil || 0) || this.mechBoosting === true || !!activeSkill(this.save, 'aerial-step') /* release 527; either slot (Double Major) */, pull: (dx, dy) => this.moveGrounded(this.player, dx, dy), fall: () => { if (this.player.hp > 0 && now > (this.player.invulnerableUntil || 0)) { this.player.hp = 0; this.message = "The floor gives way, and the Wayfarer falls into the dark."; } }, now, projectiles: this.projectiles, effects: this.effects, seeds: (this.trapSeeds ||= []), open: (x, y) => { const w = mapWidth(this.map, this.area), q = this.map.tiles[Math.floor(y) * w + Math.floor(x)]; return !!q && !q.blocked && !(this.map.tiles.length && Math.floor(x) >= w); } }, dt); // release 523
       if(this.player.hp<hpBeforeInstalledTraps)this.cancelConsumeVisual(this.player.hp<=0?'death':'hurt');
       if (this.player.hp <= 0 || this.area !== "dungeon") this.traversal = null;
     };
@@ -4135,6 +4141,7 @@ export class Game {
     this.droneLift = null; // release 647: a booster lift never carries over a change of area or section
     this.shadowClone = null; this.cloneAim = false; // release 365: a shadow stays in the place it was cast
     clearCrippleClones(this); // the Driver's Whip's Cripple clones go as the Shadow Clone does (runtime only)
+    clearExtinctionWraiths(this); // and Extinction's wraiths (Wraith Mode is hers and goes with her)
     clearWhipLashes(this); // and its lashes' lingering S (runtime only)
     clearPlagueMines(this); // Plague Mines lie where they were laid: a new area clears them (and their gas)
     this.builds = []; // release 265: builds belong to the map they stand on
@@ -4779,7 +4786,9 @@ export class Game {
         plagueMines:savedPlagueMines(this), // Plague Mines (plague-mines.ts): the mines out and the gas, exactly resumed in their area
         ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
         pyromancer:savedPyromancer(this), // pyromancer.ts: the burning swathes (in their area) and the clone cooldown; clones in flight end
+        nightHawk:savedNightHawk(this), // night-hawk.ts: the Wind Vortex's time left and store; birds and the flock in flight end
         mageMaster:savedMageMaster(this), // mage-master.ts: the black mages (in their area) and the Mage buff; orbs and rings in flight end
+        extinction:savedExtinction(this), // extinction.ts: Wraith Mode's time left; the wraiths in flight end
         beastPassives:savedBeastPassives(this), // the lesser beasts' passives (beast-passive-run.ts): Electroshock's patches and Auger Leap's spent second jump, in their area
         cloudfront:savedCloudfront(this, clock), // the Cloudfront (cloudfront.ts): the waits, the extras, puddles, waves and Soaked foes, in their area
         atlasStone:savedAtlas(this, clock), // the Atlas Stone (atlas-stone.ts): the stone mid-roll, its moon, rings, shards, meteors, the hunger and a consume, in its area
@@ -5023,7 +5032,7 @@ export class Game {
     p.sailVx = p.sailVy = 0;
     // Stegosaur's Grip: the wall held, a kick in the air and the holds taken since the feet last touched ground.
     this.wallCling = null; this.wallKick = null; this.wallHolds = 0; this.rigClimbT = 0;
-    this.aerialCasts = 0; this.aerialAloft = false; { const a = this.save.magicSkills?.active; if (a && a.id === "aerial-step") delete a.hold; } // AERIAL: a new airtime; the held height belonged to where it was cast
+    this.aerialCasts = 0; this.aerialAloft = false; { const m = this.save.magicSkills, a = m?.active, b = m?.active2; if (a && a.id === "aerial-step") delete a.hold; if (b && b.id === "aerial-step") delete b.hold; /* either slot (Double Major) */ } // AERIAL: a new airtime; the held height belonged to where it was cast
     this.crownHold = false; p.crownHold = false; p.footLevel = null; // GREAT_CROWN
     this.glide = null; this.glideHome = null; this.crownFoot = null; this.droneLift = null; this.fall = null; this.fallLanded = null; this.swimming = false; this.skyAir = null; this.roofDeck = null; this.deckHop = false; this.riftAim = null; this.riftAimMark = null; this.riftPress = null; this.jumpHold = false; this.keelLine = null; this.ledgeHint = null; this.poisonSoak = 0;
     this.clearCurses(); // release 737: the haunt curses (FRAIL gives its health back)
@@ -5136,11 +5145,14 @@ export class Game {
   }
   // AERIAL: is Aerial Step holding? The held height of a fall (set on its first frame under Aerial Step: the cast height, or the
   // fall's own if lower), or null; a hold that no longer applies is let go (its fall then counts from the held height).
-  aerialActive() { const a = this.save.magicSkills?.active; return a?.id === "aerial-step" && a.remaining > 0; }
+  // An Aperture skill's ending (its timer out, or Double Major set aside while two held): Ember Form's Cinder Heart, and Aerial
+  // Step's: the held height is let go, and over a hazard it falls or returns to stable ground (moved from the skill tick unchanged).
+  skillEnded(ended, now, skillState = this.save.magicSkills) {onSkillEnded(this,ended,now);const air=ended==='aerial-step'&&this.fall&&this.fallApplies()?this.fall:null;if(air&&Number.isFinite(air.hold))this.releaseAerialHold(air);/* AERIAL: the fall goes on from the held height */if(ended==='aerial-step'&&!(air&&air.z-this.elevationHere(this.player.x,this.player.y)>FALL.minDrop)/* AERIAL: over empty space it falls; on the level it is the old crossing */&&footprintHazard(this.map,mapWidth(this.map,this.area),this.player.x,this.player.y)&&!this.swimsHere(footprintHazard(this.map,mapWidth(this.map,this.area),this.player.x,this.player.y))){const safe=skillState.lastSafe;if(safe&&safe.area===this.area&&safe.areaId===this.areaId()){this.player.x=safe.x;this.player.y=safe.y}else relocateIfStranded(this.player,this.map,mapWidth(this.map,this.area));this.fall=null;this.message='Aerial Step closes and returns you to stable ground.'}}
+  aerialActive() { return !!activeSkill(this.save, "aerial-step"); } // either slot (Double Major)
   aerialHold(f = this.fall) {
     if (!f) return null;
     if (!this.aerialActive() || !this.fallApplies()) { if (Number.isFinite(f.hold)) this.releaseAerialHold(f); return null; }
-    if (!Number.isFinite(f.hold)) { const h = Number(this.save.magicSkills.active.hold); f.hold = Number.isFinite(h) ? Math.min(f.z, h) : f.z; }
+    if (!Number.isFinite(f.hold)) { const h = Number(activeSkill(this.save, "aerial-step")?.hold); f.hold = Number.isFinite(h) ? Math.min(f.z, h) : f.z; }
     return f.hold;
   }
   releaseAerialHold(f) { if (f.z <= f.hold + 1e-6) { f.from = f.z; f.vz = 0; f.t = 0; delete f.rollT; } delete f.hold; }
@@ -5558,7 +5570,7 @@ export class Game {
   }
   bodyReach(e) { return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
   // Cripple damage (cripple.ts): every source lays stacks through here (its strength from the source's Finesse bonus, miteBonus).
-  crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e)); }
+  crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e), extinctionCapMul(this.save)); } // Extinction held with the whip: the cap doubled (extinction.ts)
   crippleStacksOf(e) { return crippleStacks(e); }
   // The Driver's Whip (drivers-whip.ts): its stacks' strength (DRIVERS_WHIP.cripple of a Finesse source's), a clone's lash, and the
   // found or forged whip put in the pack (kept: never salvaged as a spare on the way in).
@@ -5863,9 +5875,10 @@ export class Game {
   }
   // Cripple's ticks (in tickGlyphs, after the burns): the Wayfarer's damage, so WAYFARER_DAMAGE.scale and Tempo's window apply.
   tickCripples(dt, now) {
+    const rate = extinctionTickRate(this), mul = extinctionCapMul(this.save); // Extinction (extinction.ts): Wraith Mode's faster ticks; the cap it doubles
     for (const e of this.enemies) {
       if (!e.cripple) { if (e._crippleDealt) e._crippleDealt = 0; continue; }
-      const due = tickCripple(e, dt, WAYFARER_DAMAGE.scale * vulnScale(e, now)); e._crippleDealt = 0; if (!(due > 0) || e.dead) continue;
+      const due = tickCripple(e, dt, WAYFARER_DAMAGE.scale * vulnScale(e, now), rate, mul); e._crippleDealt = 0; if (!(due > 0) || e.dead) continue;
       const before = Math.max(0, e.hp); e.hp -= due; const actual = Math.max(0, before - Math.max(0, e.hp)); e._crippleDealt = actual; this.astralPlayerHit(e, actual); e.hitFlash = Math.max(e.hitFlash || 0, .05);
       if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     }
@@ -7551,6 +7564,7 @@ export class Game {
     clearStrider(this); dismountStrider(this); // the Strider Rig: a death puts her off it and ends its shots
     clearSentinel(this); clearZipcaster(this); // the Sentinel Rig's pulses, slashes and Broil; the Zipcaster's rockets and rain
     clearCrippleClones(this); // and the Cripple clones
+    clearExtinctionWraiths(this, true); // and Extinction's wraiths and Wraith Mode
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
     clearGreatbow(this); // death lets the draw down and clears the arrows, rain, fire, marks and bleeds
     clearMoonbeam(this); // death cancels Moonbeam actions and effects, retaining its durable gauge and uses
@@ -10137,7 +10151,7 @@ export class Game {
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
   chargedRelease(cost = 0) { return chargedRelease(this, cost); }
-  passiveCast(now = this.lastUpdateNow || 0) { passiveCast(this, now, CASTABLES[`spell:${this.save.equippedSpell}`]?.attr || null, Number(this._essencePaying) || 0); if (this.glide || this.aerialHeld()) this.worldFeat("airCasts"); } // Phase 6: Casting Wind's milestone
+  passiveCast(now = this.lastUpdateNow || 0, at = null) { passiveCast(this, now, CASTABLES[`spell:${this.save.equippedSpell}`]?.attr || null, Number(this._essencePaying) || 0, at); if (this.glide || this.aerialHeld()) this.worldFeat("airCasts"); } // Phase 6: Casting Wind's milestone
   // Encumbered (hit-cast-passives.ts ENCUMBERED): damage a pull dealt fills the foe's meter (its class sets the threshold).
   pullBuild(e, amount, now = this.lastUpdateNow || 0) { return pullBuild(this, e, amount, now, staggerClass(e)); }
   // Glyph Mine × Rift Step (hit-cast-passives.ts RIFT_MINE): a step taken from `from` to `to`, `charges` left (constellation.ts riftCommit).
@@ -10366,9 +10380,8 @@ export class Game {
   attackBufferBase(now = 0) { return !this.fistsEquipped() && this.save.activeWeaponSlot !== "secondary" && !this.cursed("attack", now) && !this.penned(now); }
   attackBufferEligible(now = 0) { return this.attackBufferBase(now) && !this.moonbeamEquipped() && !this.greatbowEquipped() && !this.gourdEquipped() && (!this.quandrixEquipped() || this.closeViewActionEligible()); }
   ordinaryCloseViewBody() {
-    const active = this.save.magicSkills?.active;
     return this.closeViewActionEligible() && !this.mechUp() && !this.mountRide() && !aboard(this.save)
-      && !(active?.id === 'ember-form' && active.remaining > 0);
+      && !activeSkill(this.save, 'ember-form'); // either slot (Double Major)
   }
   noteHurtVisualImpact() {
     if (this._hurtVisualWitness === false && this.ordinaryCloseViewBody()) this._hurtVisualWitness = true;
@@ -10467,7 +10480,7 @@ export class Game {
           if(q.hits.length<64)q.hits.push(id+key);hits.push(e);if(inBubble)bubble.push(e);};
         for(const e of this.enemies)if(!e.dead&&!e.untargetable&&!unharmablePerson(e)&&this.bodyReach(e))test(e,String(e.id)); // Tim 2026-11-20: never a person
         if(hits.length||contact&&first_){
-          const dealt=this.primaryStrike(now,q.aim,{committed:q.payload,swing:{kind:q.weapon,hits,bubble:b===0?bubble:[],share:st.share,contact:contact&&first_,aim:q.aim}});first_=false;
+          const dealt=this.primaryStrike(now,q.aim,{committed:q.payload,swing:{kind:q.weapon,hits,bubble:b===0?bubble:[],share:st.share,contact:contact&&first_,aim:q.aim,blade:b,blades}});first_=false;
           this.recordPrimaryConsequences(dealt||[]);
           if(hits.some(e=>!unharmablePerson(e)))struck=true;
           for(const e of hits)if(!e.dead&&!unharmablePerson(e)&&!struckFoes.includes(e))struckFoes.push(e); // hit-stop: every foe the swing strikes pauses (hitstop-actors.ts)
@@ -10644,6 +10657,10 @@ export class Game {
     }
     if (whipS) whipS.hit = strike;
     for (const e of hits) this.meleeHitFoe(e, strike, now);
+    if (daggerKind && nightHawkOn(this.save) && (swingCall || daggers)) { // night-hawk.ts: each cut sends a blackbird (a swing step: one a blade, sent at its contact; an Echo copy's cuts too); her own cuts channel the Wind Vortex's store
+      if (swingCall) nightHawkCut(this, now, hits, swingBase, swingCall.aim?.x ?? geometry.dx, swingCall.aim?.y ?? geometry.dy, swingCall.contact ? Math.max(1, Number(swingCall.blades) || 1) : 0, hits.length > 0 && hawkFirstStrike(committed, Number(swingCall.blade) || 0));
+      else nightHawkCut(this, now, hits, swingBase, geometry.dx, geometry.dy, 1, !isEcho);
+    }
     if (!isEcho && !followCut && contact) { let struck = null; for (const e of hits) if (!unharmablePerson(e) && !e.dead) { struck = e; break; } chopSwing(this, now, struck, swingBase, geometry.dx, geometry.dy); } // Triceratops Chop: once a swing, at its contact (echoes.ts)
     if (daggers && !followCut) (this.glyphTimers ||= []).push({ at: now + FOURFOLD_DAGGERS.gapMs, kind: "daggerCut", aim: { x: geometry.dx, y: geometry.dy }, share: isEcho ? echo.share : 1, echoed: isEcho, areaId: this.areaId() }); // the second cut ("//")
     if (!isEcho && !followCut && contact) this.cloneSwing(profile, { x: geometry.dx, y: geometry.dy }, now, extra, false, glyphs.mods.damage); // release 365: the Shadow Clone swings too
@@ -11010,6 +11027,24 @@ export class Game {
   // weapon-arts.ts MAGIC_DAMAGE_SOURCES["mage-master"]). A blow is magic, as the Sky Crash's light spears: the foe's damage-taken
   // multiple, a light stagger, no on-hit procs (nothing chains).
   mageLadder() { return mageOn(this.save); }
+  // Extinction (extinction.ts EXTINCTION): the Driver's Whip's charge ladder while it is held, as Mage Master's is the Salvage Blade's.
+  extinctionLadder() { return extinctionOn(this.save); }
+  extinctionHoldTick(dt, now, held) { return extinctionHoldTick(this, dt, now, held); }
+  extinctionRelease(now, held) { return extinctionRelease(this, now, held); }
+  // Night Hawk (night-hawk.ts NIGHT_HAWK): the Fourfold Daggers' charge ladder while it is held, as Mage Master's is the Salvage
+  // Blade's. A bird's blow is physical, as a Triceratops Chop spike: the Wayfarer's damage scale and the foe's damage-taken
+  // multiple, a light stagger, kill credit; never a hit (no on-hit procs, glyphs or Tesseract heal), so nothing chains.
+  nightHawkLadder() { return nightHawkOn(this.save); }
+  nightHawkHoldTick(dt, now, held) { return nightHawkHoldTick(this, dt, now, held); }
+  nightHawkRelease(now, held) { return nightHawkRelease(this, now, held); }
+  hawkBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
   mageHoldTick(dt, now, held) { return mageHoldTick(this, dt, now, held); }
   mageRelease(now, held) { return mageRelease(this, now, held); }
   mageEchoPlan() { return echoPlan(this.glyphLoadout("melee")); } // Echo glyphs in the Salvage Blade: each orb's copies (delays in ms; mage-master.ts converts)
@@ -12170,7 +12205,7 @@ export class Game {
   buildingFall() {
     const B = this.map.building, w = this.map.width, px = Math.floor(this.player.x + .5), py = Math.floor(this.player.y + .5), t = this.map.tiles[py * w + px];
     if (!t?.hole || (B.floor <= 1 && !B.fallTo)) return false;
-    if (this.player.hp <= 0 || this.save.session.holeDeath || this.mechBoosting === true || (this.save.magicSkills?.active?.id === "aerial-step" && this.save.magicSkills.active.remaining > 0)) return false; // carried over it (the robot's boost, Aerial Step), as over any drop
+    if (this.player.hp <= 0 || this.save.session.holeDeath || this.mechBoosting === true || !!activeSkill(this.save, "aerial-step")) return false; // carried over it (the robot's boost, Aerial Step), as over any drop
     if (B.labyrinth) { const fx = this.player.x + .5 - px, fy = this.player.y + .5 - py, E = LABYRINTHS.edge, lip = (dx, dy) => { const n = this.map.tiles[(py + dy) * w + px + dx]; return n && !n.blocked && !n.hole; }; if ((fx < E && lip(-1, 0)) || (fx > 1 - E && lip(1, 0)) || (fy < E && lip(0, -1)) || (fy > 1 - E && lip(0, 1))) return false; } // a gallery's lip: a running jump has room
     if (!safeDropAt(this.map, px, py)) return this.holeDeath(); // HOLE_DROPS: most holes are a death; only a floor's few safe drops (a green rim, close up) fall through
     const below = B.fallTo ? B.fallTo.id : this.areaId().replace(/:f\d+$/, `:f${B.floor - 1}`), hurt = Math.max(1, Math.round(this.save.maxHp * BUILDINGS.fall)), to = B.fallTo ? { x: B.fallTo.x, y: B.fallTo.y } : { x: px, y: py }; // a labyrinth's gallery drops you into a cellar somewhere else
@@ -13008,7 +13043,7 @@ export class Game {
     const p = this.player; if (!heldToolKind(p)) return false;
     const tool = rangedWeapon(this.save.equipment?.secondary)?.brawlerTool;
     if (now < (p.castUntil || 0) || this.fistCharge || tool !== 'great-sweep' || fieldOn(this.save, 'nanoknives') || !(p.hp > 0) || this.fallen ||
-        this.mechUp() || this.mountRide() || aboard(this.save) || this.save.magicSkills?.active?.id === 'ember-form' && this.save.magicSkills.active.remaining > 0)
+        this.mechUp() || this.mountRide() || aboard(this.save) || !!activeSkill(this.save, 'ember-form'))
       return stowHeldTool(p);
     return false;
   }
@@ -13183,7 +13218,7 @@ export class Game {
     this.spellCooldownRemaining = Math.max(0, this.spellCooldownRemaining - dt);
     if (this.driftField && now >= this.driftField.at) { const f = this.effects.find((e) => e.id === this.driftField.id && e.life > 0); if (f) { f.x = this.player.x + .5; f.y = this.player.y + .45; } this.driftField = null; } // release 515: Drift Field settles where you land
     if (fieldOn(this.save, "wellspring") && this.inOwnField()) { const x = dt * FIELD_PASSIVES.wellspring.rate, cds = this.save.magicSkills?.cooldowns || {}; this.spellCooldownRemaining = Math.max(0, this.spellCooldownRemaining - x); for (const id of Object.keys(cds)) cds[id] = Math.max(0, cds[id] - x); if (this.player.attackReadyAt) this.player.attackReadyAt -= x * 1000; if (this.toolReadyAt) this.toolReadyAt -= x * 1000; if (this.golemReadyAt) this.golemReadyAt -= x * 1000; /* release 539: the golem's too */ } // release 515: Wellspring Ground
-    const skillState=this.save.magicSkills;if(skillState){if(skillState.riftInfuse>0)skillState.riftInfuse=Math.max(0,skillState.riftInfuse-dt);/* release 297 */for(const id of Object.keys(skillState.cooldowns||{}))skillState.cooldowns[id]=Math.max(0,skillState.cooldowns[id]-dt);tickRiftCharges(this.save);if(skillState.active){skillState.active.remaining=Math.max(0,skillState.active.remaining-dt);if(skillState.active.remaining===0){const ended=skillState.active.id;skillState.active=null;onSkillEnded(this,ended,now);const air=ended==='aerial-step'&&this.fall&&this.fallApplies()?this.fall:null;if(air&&Number.isFinite(air.hold))this.releaseAerialHold(air);/* AERIAL: the fall goes on from the held height */if(ended==='aerial-step'&&!(air&&air.z-this.elevationHere(this.player.x,this.player.y)>FALL.minDrop)/* AERIAL: over empty space it falls; on the level it is the old crossing */&&footprintHazard(this.map,mapWidth(this.map,this.area),this.player.x,this.player.y)&&!this.swimsHere(footprintHazard(this.map,mapWidth(this.map,this.area),this.player.x,this.player.y))){const safe=skillState.lastSafe;if(safe&&safe.area===this.area&&safe.areaId===this.areaId()){this.player.x=safe.x;this.player.y=safe.y}else relocateIfStranded(this.player,this.map,mapWidth(this.map,this.area));this.fall=null;this.message='Aerial Step closes and returns you to stable ground.'}}}tickAerialCharges(this.save,skillRank(this.save,'aerial-step')?this.skillCooldown('aerial-step'):0)}
+    const skillState=this.save.magicSkills;if(skillState){if(skillState.riftInfuse>0)skillState.riftInfuse=Math.max(0,skillState.riftInfuse-dt);/* release 297 */for(const id of Object.keys(skillState.cooldowns||{}))skillState.cooldowns[id]=Math.max(0,skillState.cooldowns[id]-dt);tickRiftCharges(this.save);const settled=settleDoubleMajor(this.save);if(settled){this.skillEnded(settled,now,skillState);this.message=`${APERTURE_SKILLS[settled]?.name||settled} ends: without Double Major one skill holds.`}/* Double Major set aside while two hold: the newer ends (constellation.ts) */if(skillState.active2){skillState.active2.remaining=Math.max(0,skillState.active2.remaining-dt);if(skillState.active2.remaining===0){const ended=skillState.active2.id;skillState.active2=null;this.skillEnded(ended,now,skillState)}}/* Double Major: the older skill's own timer */if(skillState.active){skillState.active.remaining=Math.max(0,skillState.active.remaining-dt);if(skillState.active.remaining===0){const ended=skillState.active.id;skillState.active=skillState.active2||null;if(skillState.active2)skillState.active2=null;/* Double Major: the older one, still running, is the one now */this.skillEnded(ended,now,skillState)}}tickAerialCharges(this.save,skillRank(this.save,'aerial-step')?this.skillCooldown('aerial-step'):0)}
     if (this.reticle) this.reticle.life -= dt;
     if (this.riftAim && (this.riftAim.left -= dt) <= 0) this.riftAim = null; // RIFT_AIM.window: the armed aim lapses (only while the game runs)
     if (this.riftAimMark && (this.riftAimMark.life -= dt) <= 0) this.riftAimMark = null;
@@ -13236,6 +13271,7 @@ export class Game {
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
+    if (this.nightHawk) tickNightHawk(this, dt, now); // night-hawk.ts: the blackbirds, the Wind Vortex's clock, the volley and the tornado flock
     if (this.mageMaster) tickMageMaster(this, dt, now); // mage-master.ts: the black mages, their orbs, the great orbs' rings, the pylons and the Mage buff
     if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
     if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
@@ -13243,6 +13279,7 @@ export class Game {
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
+    if (this.extinction) tickExtinction(this, dt, now); // extinction.ts: the wraiths and Wraith Mode's clock
     if (this.sentinel) tickSentinel(this, dt, now, !!input.held?.("attack"), now < (this.essenceUntil || 0)); // sentinel-rig.ts: the cannon's pulses, Technomancer's Broil (held while Attack is) and Edge's slashes
     if (this.zipcaster) tickZipcaster(this, dt, now); // zipcaster.ts: the rockets and Rocket Rain
     if (this.cloudfront || this.cloudOn()) tickCloudfront(this, dt, now); // cloudfront.ts: the clouds, bolts, rain, puddles and waves
@@ -13462,7 +13499,7 @@ export class Game {
     let terrainHazard=gliding||intoAir||this.mountLeap(now)||mireUnder(this)?null:/* Mire Walk: under the ground nothing on the surface is stepped into */this.hazardWhereMoved(p,dx,dy,nx,ny,width,now);/* release 748: a mount's leap carries over the chasm; where it lands is checked */const raftNow=this.map?.movers?.length?platformUnder(this.map,nx,ny,ps):null,raftWasZ=raft?platformPos(raft,ps-dt).z:0;this.raftZ=raftNow?platformPos(raftNow,ps).z:0;if(terrainHazard&&raftNow)terrainHazard=null;/* release 613: on a raft over the drop */
     // Release 615: stepping off a raft below the level is a step into nothing; off one above it, a fall by its height.
     if(raft&&!raftNow&&raftWasZ< -.5){terrainHazard=terrainHazard||"abyss";this.message="Below the level there is nothing to step onto.";}
-    else if(raft&&!raftNow&&raftWasZ>.5&&!terrainHazard){const hurt=fallDamage(Math.round(raftWasZ),this.save.maxHp);if(hurt===Infinity){p.hp=0;this._fatalFallPending=true;}else if(hurt>0){p.hp=Math.max(0,p.hp-hurt);this.message=`You drop ${Math.round(raftWasZ)} level${Math.round(raftWasZ)>1?"s":""} off the raft.`;}}const aerial=this.save.magicSkills?.active?.id==='aerial-step'&&this.save.magicSkills.active.remaining>0||this.mechBoosting===true||(this.area==='dungeon'&&interiorTerrain(this.map)&&!!this.droneLift);/* release 317: the robot's boost carries over hazards */
+    else if(raft&&!raftNow&&raftWasZ>.5&&!terrainHazard){const hurt=fallDamage(Math.round(raftWasZ),this.save.maxHp);if(hurt===Infinity){p.hp=0;this._fatalFallPending=true;}else if(hurt>0){p.hp=Math.max(0,p.hp-hurt);this.message=`You drop ${Math.round(raftWasZ)} level${Math.round(raftWasZ)>1?"s":""} off the raft.`;}}const aerial=!!activeSkill(this.save,'aerial-step')||this.mechBoosting===true||(this.area==='dungeon'&&interiorTerrain(this.map)&&!!this.droneLift);/* release 317: the robot's boost carries over hazards */
     // Pits, lava and deep water are lethal to walk into (operator, release 101: the r97 brink guard is removed; rims,
     // fog hatching and level marks keep them readable instead).
     // Release 102: the Tidemantle lets the Wayfarer swim on surface water (stage one of the water traversal plan).
@@ -13934,6 +13971,7 @@ export class Game {
     if (p.hp < hpStart || p.hp < (this._consumeVisualAcceptedHp ?? -Infinity)) this.cancelConsumeVisual('hurt');
     // Release 515: Sanctum, inside your own lingering spell: less damage, and a steady mend.
     if (fieldOn(this.save, "sanctum") && p.hp > 0 && this.inOwnField()) { const S = FIELD_PASSIVES.sanctum; if (p.hp < hpStart && !fellIntoHazard) p.hp = hpStart - (hpStart - p.hp) * (1 - S.guard); p.hp = Math.min(this.save.maxHp, p.hp + this.save.maxHp * S.mend * dt); }
+    if (this.nightHawk && p.hp < hpStart && !fellIntoHazard && !(now < (this.aegisUntil || 0))) p.hp = nightHawkHurt(this, hpStart, p.hp); // night-hawk.ts: the Wind Vortex takes its share off and stores it
     if (this.weaponArts?.hold?.on && !fellIntoHazard && !(now < (this.aegisUntil || 0))) noteArtHurt(this, Math.max(0, hpStart - p.hp) + soaked); // Impact Crater: damage taken while it charges (after mitigation) stores wrath
     this.tickHotSprings(dt, p.hp < hpStart || !!fellIntoHazard, now); // the healing hot springs (HOT_SPRINGS): after every blow and guard of the frame
     const hurtVisualAccepted = !!this._hurtVisualWitness && p.hp > 0 && p.hp < hpStart && !fellIntoHazard && !this.fallen && !(now < (p.stunnedUntil || 0));

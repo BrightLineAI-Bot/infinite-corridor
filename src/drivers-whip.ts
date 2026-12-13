@@ -263,11 +263,13 @@ export function friendlySummons(game, now = game?.lastUpdateNow || 0) {
   if (typeof game?.shadowCloneActive === "function" && game.shadowCloneActive(now)) n++;
   return n;
 }
-const emberOn = (save) => save?.magicSkills?.active?.id === "ember-form" && Number(save.magicSkills.active.remaining) > 0;
+// Ember Form's running record in either active slot (Double Major, 2026-12-12; as items.ts's helper, restated: items.ts imports this module).
+const emberRec = (save) => { const m = save?.magicSkills, a = m?.active, b = m?.active2; return a?.id === "ember-form" && Number(a.remaining) > 0 ? a : b?.id === "ember-form" && Number(b.remaining) > 0 ? b : null; };
+const emberOn = (save) => !!emberRec(save);
 // Ember Form's boost on a clone's lash (1 when it does not hold).
 export function cloneEmberScale(save) {
   if (!emberOn(save)) return 1;
-  const rank = Math.max(1, Math.min(3, Math.floor(Number(save.magicSkills.active.rank) || Number(save.magicSkills?.learned?.["ember-form"]) || 1)));
+  const rank = Math.max(1, Math.min(3, Math.floor(Number(emberRec(save).rank) || Number(save.magicSkills?.learned?.["ember-form"]) || 1)));
   return 1 + CRIPPLE_CLONE.ember.base + CRIPPLE_CLONE.ember.perRank * rank;
 }
 // One lash's damage: `power` (the hit the clone was called with) on a foe carrying `stacks`, with Ember Form's `ember` scale.
@@ -702,7 +704,8 @@ const BREACH_VIEW = Object.freeze({ mark: .34, tether: .35, tear: .55, wave: 1.4
 export function drawCrippleClones(ctx, game, toScreen, s, t, capture = null) {
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), low = game.presentation?.effectiveQuality === "low", C = CRIPPLE_CLONE.colors, B = BREACH.colors, V = BREACH_VIEW;
   const H = game.weaponArts?.hold, p = game.player;
-  if (H?.on && game.weaponArts.art === "breach" && p) { // the charge: the foes it will blow, marked
+  const ext = typeof game.extinctionLadder === "function" && !!game.extinctionLadder(); // Extinction (extinction.ts): the whip's charge is its ladder; Breach is its full band
+  if (H?.on && p && (ext ? game.extinction?.band === "full" : game.weaponArts.art === "breach")) { // the charge: the foes it will blow, marked
     const fill = Math.max(.1, Math.min(1, (Number(H.held) || 0) / 1.2)); let n = 0; ctx.save(); ctx.lineCap = "round";
     for (const e of game.enemies || []) { if (n >= BREACH.maxBlasts) break; const k = crippleStacks(e); if (!(k > 0) || !foeOk(game, e) || Math.hypot(e.x - p.x, e.y - p.y) > BREACH.reach + bodyR(e)) continue; n++;
       PT.x = e.x + .5; PT.y = e.y + .45; const [x, y] = toScreen(PT), pulse = still ? 1 : .8 + .2 * Math.sin(t * 9 + n), R = s * V.mark * (.6 + .4 * fill) * pulse;

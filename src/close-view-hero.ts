@@ -1,7 +1,8 @@
+import { hypot2, hypot3, hypot4 } from './close-view-mesh.ts'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
 import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.ts';
 import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts'; // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT } from './close-view-player-forms.ts';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -107,7 +108,7 @@ function sculptVertex(S, p, n, o, scratch) {
   const a0 = J[3], a1 = J[4], a2 = J[5], b0 = J[6], b1 = J[7], b2 = J[8], c0 = J[9], c1 = J[10], c2 = J[11], nx = n[o], ny = n[o + 1], nz = n[o + 2];
   const rx = (b1 * c2 - b2 * c1) * nx + (c1 * a2 - c2 * a1) * ny + (a1 * b2 - a2 * b1) * nz;
   const ry = (b2 * c0 - b0 * c2) * nx + (c2 * a0 - c0 * a2) * ny + (a2 * b0 - a0 * b2) * nz;
-  const rz = (b0 * c1 - b1 * c0) * nx + (c0 * a1 - c1 * a0) * ny + (a0 * b1 - a1 * b0) * nz, l = Math.hypot(rx, ry, rz) || 1;
+  const rz = (b0 * c1 - b1 * c0) * nx + (c0 * a1 - c1 * a0) * ny + (a0 * b1 - a1 * b0) * nz, l = hypot3(rx, ry, rz) || 1;
   n[o] = rx / l; n[o + 1] = ry / l; n[o + 2] = rz / l;
 }
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -242,16 +243,16 @@ function fitProportions(asset,proportions,sculpt=null) {
   for(const mesh of asset.meta.meshes){if(mesh.node===asset.meta.headAttachment.node||mesh.procedural)continue;
     if(mesh.skin<0){inverseAffine(invNew,0,fitted,mesh.node*16);for(let c=0;c<4;c++){const o=mesh.node*16+c*4;scaled[c*4]=original[o]*width;scaled[c*4+1]=original[o+1];scaled[c*4+2]=original[o+2]*depth;scaled[c*4+3]=original[o+3];}multiply(transform,0,invNew,0,scaled,0);normalMatrix(norm,0,transform,0);}
     for(let v=mesh.firstVertex;v<mesh.firstVertex+mesh.vertexCount;v++){const o=v*3,x=positions[o],y=positions[o+1],z=positions[o+2],nx=normals[o],ny=normals[o+1],nz=normals[o+2];
-      if(mesh.skin>=0){positions[o]=x*width;positions[o+2]=z*depth;normals[o]=nx/width;normals[o+2]=nz/depth;if(S){const l=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;normals[o]/=l;normals[o+1]/=l;normals[o+2]/=l;sculptVertex(S,positions,normals,o,J);}}
+      if(mesh.skin>=0){positions[o]=x*width;positions[o+2]=z*depth;normals[o]=nx/width;normals[o+2]=nz/depth;if(S){const l=hypot3(normals[o],normals[o+1],normals[o+2])||1;normals[o]/=l;normals[o+1]/=l;normals[o+2]/=l;sculptVertex(S,positions,normals,o,J);}}
       else if(S){ // rigid parts (belt, pouch, guard, laces): through the sculpt in fitted space, then back into the node
         const sx=scaled,gx=scaled[0]*x+scaled[4]*y+scaled[8]*z+scaled[12],gy=scaled[1]*x+scaled[5]*y+scaled[9]*z+scaled[13],gz=scaled[2]*x+scaled[6]*y+scaled[10]*z+scaled[14];
         positions[o]=gx;positions[o+1]=gy;positions[o+2]=gz;normals[o]=(sx[0]*nx+sx[4]*ny+sx[8]*nz)/(width*width);normals[o+1]=sx[1]*nx+sx[5]*ny+sx[9]*nz;normals[o+2]=(sx[2]*nx+sx[6]*ny+sx[10]*nz)/(depth*depth);
-        const l=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;normals[o]/=l;normals[o+1]/=l;normals[o+2]/=l;sculptVertex(S,positions,normals,o,J);
+        const l=hypot3(normals[o],normals[o+1],normals[o+2])||1;normals[o]/=l;normals[o+1]/=l;normals[o+2]/=l;sculptVertex(S,positions,normals,o,J);
         const qx=positions[o],qy=positions[o+1],qz=positions[o+2],mx=normals[o],my=normals[o+1],mz=normals[o+2];
         positions[o]=invNew[0]*qx+invNew[4]*qy+invNew[8]*qz+invNew[12];positions[o+1]=invNew[1]*qx+invNew[5]*qy+invNew[9]*qz+invNew[13];positions[o+2]=invNew[2]*qx+invNew[6]*qy+invNew[10]*qz+invNew[14];
         normals[o]=invNew[0]*mx+invNew[4]*my+invNew[8]*mz;normals[o+1]=invNew[1]*mx+invNew[5]*my+invNew[9]*mz;normals[o+2]=invNew[2]*mx+invNew[6]*my+invNew[10]*mz;}
       else{positions[o]=transform[0]*x+transform[4]*y+transform[8]*z+transform[12];positions[o+1]=transform[1]*x+transform[5]*y+transform[9]*z+transform[13];positions[o+2]=transform[2]*x+transform[6]*y+transform[10]*z+transform[14];normals[o]=norm[0]*nx+norm[3]*ny+norm[6]*nz;normals[o+1]=norm[1]*nx+norm[4]*ny+norm[7]*nz;normals[o+2]=norm[2]*nx+norm[5]*ny+norm[8]*nz;}
-      const length=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;normals[o]/=length;normals[o+1]/=length;normals[o+2]/=length;
+      const length=hypot3(normals[o],normals[o+1],normals[o+2])||1;normals[o]/=length;normals[o+1]/=length;normals[o+2]/=length;
     }
   }
   return{positions,normals,offsets,inverseBinds};
@@ -278,16 +279,16 @@ function blend(out, other, t) { for (let i = 0; i < out.length; i += 10) { for (
 function smoothstep(t){t=clamp(t);return t*t*(3-2*t);}
 function loopPose(asset,clip,phase,out,scratch){const q=((phase%1)+1)%1;clipPose(asset,clip,q*clip.duration,out);if(q>.9){clipPose(asset,clip,0,scratch);blend(out,scratch,smoothstep((q-.9)/.1));}}
 function alignJoint(state,pose,node,effector,tx,ty,tz){
-  const j=node*16,e=effector*16,jx=state.global[j+12],jy=state.global[j+13],jz=state.global[j+14],ax=state.global[e+12]-jx,ay=state.global[e+13]-jy,az=state.global[e+14]-jz,bx=tx-jx,by=ty-jy,bz=tz-jz,al=Math.hypot(ax,ay,az),bl=Math.hypot(bx,by,bz);if(al<1e-7||bl<1e-7)return;
-  const ux=ax/al,uy=ay/al,uz=az/al,vx=bx/bl,vy=by/bl,vz=bz/bl,cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,cl=Math.hypot(cx,cy,cz),dot=clamp(ux*vx+uy*vy+uz*vz,-1,1);if(cl<1e-8)return;
-  const parent=state.asset.meta.nodes[node].parent,pm=parent*16,wx=cx/cl,wy=cy/cl,wz=cz/cl,c0=Math.hypot(state.global[pm],state.global[pm+1],state.global[pm+2])||1,c1=Math.hypot(state.global[pm+4],state.global[pm+5],state.global[pm+6])||1,c2=Math.hypot(state.global[pm+8],state.global[pm+9],state.global[pm+10])||1,lx=(wx*state.global[pm]+wy*state.global[pm+1]+wz*state.global[pm+2])/c0,ly=(wx*state.global[pm+4]+wy*state.global[pm+5]+wz*state.global[pm+6])/c1,lz=(wx*state.global[pm+8]+wy*state.global[pm+9]+wz*state.global[pm+10])/c2,ll=Math.hypot(lx,ly,lz)||1,angle=Math.acos(dot),s=Math.sin(angle/2)/ll,dw=Math.cos(angle/2),dx=lx*s,dy=ly*s,dz=lz*s,o=node*10+3,x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];
+  const j=node*16,e=effector*16,jx=state.global[j+12],jy=state.global[j+13],jz=state.global[j+14],ax=state.global[e+12]-jx,ay=state.global[e+13]-jy,az=state.global[e+14]-jz,bx=tx-jx,by=ty-jy,bz=tz-jz,al=hypot3(ax,ay,az),bl=hypot3(bx,by,bz);if(al<1e-7||bl<1e-7)return;
+  const ux=ax/al,uy=ay/al,uz=az/al,vx=bx/bl,vy=by/bl,vz=bz/bl,cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,cl=hypot3(cx,cy,cz),dot=clamp(ux*vx+uy*vy+uz*vz,-1,1);if(cl<1e-8)return;
+  const parent=state.asset.meta.nodes[node].parent,pm=parent*16,wx=cx/cl,wy=cy/cl,wz=cz/cl,c0=hypot3(state.global[pm],state.global[pm+1],state.global[pm+2])||1,c1=hypot3(state.global[pm+4],state.global[pm+5],state.global[pm+6])||1,c2=hypot3(state.global[pm+8],state.global[pm+9],state.global[pm+10])||1,lx=(wx*state.global[pm]+wy*state.global[pm+1]+wz*state.global[pm+2])/c0,ly=(wx*state.global[pm+4]+wy*state.global[pm+5]+wz*state.global[pm+6])/c1,lz=(wx*state.global[pm+8]+wy*state.global[pm+9]+wz*state.global[pm+10])/c2,ll=hypot3(lx,ly,lz)||1,angle=Math.acos(dot),s=Math.sin(angle/2)/ll,dw=Math.cos(angle/2),dx=lx*s,dy=ly*s,dz=lz*s,o=node*10+3,x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];
   pose[o]=dw*x+dx*w+dy*z-dz*y;pose[o+1]=dw*y-dx*z+dy*w+dz*x;pose[o+2]=dw*z+dx*y-dy*x+dz*w;pose[o+3]=dw*w-dx*x-dy*y-dz*z;
 }
-function qmul(out,o,a,x,b,y){const ax=a[x],ay=a[x+1],az=a[x+2],aw=a[x+3],bx=b[y],by=b[y+1],bz=b[y+2],bw=b[y+3];out[o]=aw*bx+ax*bw+ay*bz-az*by;out[o+1]=aw*by-ax*bz+ay*bw+az*bx;out[o+2]=aw*bz+ax*by-ay*bx+az*bw;out[o+3]=aw*bw-ax*bx-ay*by-az*bz;const l=Math.hypot(out[o],out[o+1],out[o+2],out[o+3])||1;out[o]/=l;out[o+1]/=l;out[o+2]/=l;out[o+3]/=l;}
+function qmul(out,o,a,x,b,y){const ax=a[x],ay=a[x+1],az=a[x+2],aw=a[x+3],bx=b[y],by=b[y+1],bz=b[y+2],bw=b[y+3];out[o]=aw*bx+ax*bw+ay*bz-az*by;out[o+1]=aw*by-ax*bz+ay*bw+az*bx;out[o+2]=aw*bz+ax*by-ay*bx+az*bw;out[o+3]=aw*bw-ax*bx-ay*by-az*bz;const l=hypot4(out[o],out[o+1],out[o+2],out[o+3])||1;out[o]/=l;out[o+1]/=l;out[o+2]/=l;out[o+3]/=l;}
 function qinv(out,o,a,x){out[o]=-a[x];out[o+1]=-a[x+1];out[o+2]=-a[x+2];out[o+3]=a[x+3];}
 function qrot(out,o,q,x,vx,vy,vz){const qx=q[x],qy=q[x+1],qz=q[x+2],qw=q[x+3],tx=2*(qy*vz-qz*vy),ty=2*(qz*vx-qx*vz),tz=2*(qx*vy-qy*vx);out[o]=vx+qw*tx+qy*tz-qz*ty;out[o+1]=vy+qw*ty+qz*tx-qx*tz;out[o+2]=vz+qw*tz+qx*ty-qy*tx;}
-function matrixQuat(out,o,m,x){const l0=Math.hypot(m[x],m[x+1],m[x+2])||1,l1=Math.hypot(m[x+4],m[x+5],m[x+6])||1,l2=Math.hypot(m[x+8],m[x+9],m[x+10])||1,a=m[x]/l0,b=m[x+1]/l0,c=m[x+2]/l0,d=m[x+4]/l1,e=m[x+5]/l1,f=m[x+6]/l1,g=m[x+8]/l2,h=m[x+9]/l2,i=m[x+10]/l2,trace=a+e+i;let qx,qy,qz,qw;if(trace>0){const s=Math.sqrt(trace+1)*2;qw=s/4;qx=(f-h)/s;qy=(g-c)/s;qz=(b-d)/s;}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;qw=(f-h)/s;qx=s/4;qy=(d+b)/s;qz=(g+c)/s;}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;qw=(g-c)/s;qx=(d+b)/s;qy=s/4;qz=(h+f)/s;}else{const s=Math.sqrt(1+i-a-e)*2;qw=(b-d)/s;qx=(g+c)/s;qy=(h+f)/s;qz=s/4;}const l=Math.hypot(qx,qy,qz,qw)||1;out[o]=qx/l;out[o+1]=qy/l;out[o+2]=qz/l;out[o+3]=qw/l;}
-function solveArmLegacy(state,pose,left,target,frameYaw=0){const upper=left?12:22,lower=left?11:21,wrist=left?7:18,thumb=left?9:20,grip=left?6:16,side=left?1:-1,q=state.primaryScratch,so=upper*16,eo=lower*16,wo=wrist*16,go=grip*16;build(state.asset,state,pose);matrixQuat(q,0,state.global,wo);matrixQuat(q,4,state.global,go);qinv(q,8,q,0);qmul(q,12,q,8,q,4);qinv(q,16,q,12);const half=(frameYaw-Math.PI/2)/2;q[20]=0;q[21]=Math.sin(half);q[22]=0;q[23]=Math.cos(half);qmul(q,24,q,20,q,16);qrot(q,28,q,8,state.global[go+12]-state.global[wo+12],state.global[go+13]-state.global[wo+13],state.global[go+14]-state.global[wo+14]);qrot(q,32,q,24,q[28],q[29],q[30]);const tx=target[0]-q[32],ty=target[1]-q[33],tz=target[2]-q[34],sx=state.global[so+12],sy=state.global[so+13],sz=state.global[so+14],ex=state.global[eo+12],ey=state.global[eo+13],ez=state.global[eo+14],wx=state.global[wo+12],wy=state.global[wo+13],wz=state.global[wo+14],a=Math.hypot(ex-sx,ey-sy,ez-sz),b=Math.hypot(wx-ex,wy-ey,wz-ez),rx=tx-sx,ry=ty-sy,rz=tz-sz,raw=Math.hypot(rx,ry,rz)||1,d=Math.max(Math.abs(a-b)+1e-4,Math.min(a+b-1e-4,raw)),dx=rx/raw,dy=ry/raw,dz=rz/raw;let px=side,py=-.45,pz=0,pdot=px*dx+py*dy+pz*dz;px-=pdot*dx;py-=pdot*dy;pz-=pdot*dz;let pl=Math.hypot(px,py,pz);if(pl<1e-5){px=0;py=-dz;pz=dy;pl=Math.hypot(px,py,pz)||1;}px/=pl;py/=pl;pz/=pl;const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along)),jx=sx+dx*along+px*height,jy=sy+dy*along+py*height,jz=sz+dz*along+pz*height;alignJoint(state,pose,upper,lower,jx,jy,jz);build(state.asset,state,pose);alignJoint(state,pose,lower,wrist,tx,ty,tz);build(state.asset,state,pose);matrixQuat(q,36,state.global,eo);qinv(q,40,q,36);qmul(q,44,q,40,q,24);const po=wrist*10+3,to=thumb*10+3;qinv(q,48,pose,po);qmul(q,52,q,44,q,48);qmul(q,56,q,52,pose,to);for(let k=0;k<4;k++){pose[po+k]=q[44+k];pose[to+k]=q[56+k];}build(state.asset,state,pose);return Math.hypot(state.global[go+12]-target[0],state.global[go+13]-target[1],state.global[go+14]-target[2]);}
+function matrixQuat(out,o,m,x){const l0=hypot3(m[x],m[x+1],m[x+2])||1,l1=hypot3(m[x+4],m[x+5],m[x+6])||1,l2=hypot3(m[x+8],m[x+9],m[x+10])||1,a=m[x]/l0,b=m[x+1]/l0,c=m[x+2]/l0,d=m[x+4]/l1,e=m[x+5]/l1,f=m[x+6]/l1,g=m[x+8]/l2,h=m[x+9]/l2,i=m[x+10]/l2,trace=a+e+i;let qx,qy,qz,qw;if(trace>0){const s=Math.sqrt(trace+1)*2;qw=s/4;qx=(f-h)/s;qy=(g-c)/s;qz=(b-d)/s;}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;qw=(f-h)/s;qx=s/4;qy=(d+b)/s;qz=(g+c)/s;}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;qw=(g-c)/s;qx=(d+b)/s;qy=s/4;qz=(h+f)/s;}else{const s=Math.sqrt(1+i-a-e)*2;qw=(b-d)/s;qx=(g+c)/s;qy=(h+f)/s;qz=s/4;}const l=hypot4(qx,qy,qz,qw)||1;out[o]=qx/l;out[o+1]=qy/l;out[o+2]=qz/l;out[o+3]=qw/l;}
+function solveArmLegacy(state,pose,left,target,frameYaw=0){const upper=left?12:22,lower=left?11:21,wrist=left?7:18,thumb=left?9:20,grip=left?6:16,side=left?1:-1,q=state.primaryScratch,so=upper*16,eo=lower*16,wo=wrist*16,go=grip*16;build(state.asset,state,pose);matrixQuat(q,0,state.global,wo);matrixQuat(q,4,state.global,go);qinv(q,8,q,0);qmul(q,12,q,8,q,4);qinv(q,16,q,12);const half=(frameYaw-Math.PI/2)/2;q[20]=0;q[21]=Math.sin(half);q[22]=0;q[23]=Math.cos(half);qmul(q,24,q,20,q,16);qrot(q,28,q,8,state.global[go+12]-state.global[wo+12],state.global[go+13]-state.global[wo+13],state.global[go+14]-state.global[wo+14]);qrot(q,32,q,24,q[28],q[29],q[30]);const tx=target[0]-q[32],ty=target[1]-q[33],tz=target[2]-q[34],sx=state.global[so+12],sy=state.global[so+13],sz=state.global[so+14],ex=state.global[eo+12],ey=state.global[eo+13],ez=state.global[eo+14],wx=state.global[wo+12],wy=state.global[wo+13],wz=state.global[wo+14],a=hypot3(ex-sx,ey-sy,ez-sz),b=hypot3(wx-ex,wy-ey,wz-ez),rx=tx-sx,ry=ty-sy,rz=tz-sz,raw=hypot3(rx,ry,rz)||1,d=Math.max(Math.abs(a-b)+1e-4,Math.min(a+b-1e-4,raw)),dx=rx/raw,dy=ry/raw,dz=rz/raw;let px=side,py=-.45,pz=0,pdot=px*dx+py*dy+pz*dz;px-=pdot*dx;py-=pdot*dy;pz-=pdot*dz;let pl=hypot3(px,py,pz);if(pl<1e-5){px=0;py=-dz;pz=dy;pl=hypot3(px,py,pz)||1;}px/=pl;py/=pl;pz/=pl;const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along)),jx=sx+dx*along+px*height,jy=sy+dy*along+py*height,jz=sz+dz*along+pz*height;alignJoint(state,pose,upper,lower,jx,jy,jz);build(state.asset,state,pose);alignJoint(state,pose,lower,wrist,tx,ty,tz);build(state.asset,state,pose);matrixQuat(q,36,state.global,eo);qinv(q,40,q,36);qmul(q,44,q,40,q,24);const po=wrist*10+3,to=thumb*10+3;qinv(q,48,pose,po);qmul(q,52,q,44,q,48);qmul(q,56,q,52,pose,to);for(let k=0;k<4;k++){pose[po+k]=q[44+k];pose[to+k]=q[56+k];}build(state.asset,state,pose);return hypot3(state.global[go+12]-target[0],state.global[go+13]-target[1],state.global[go+14]-target[2]);}
 function primaryPoseLegacy(state,pose,profile,p){return profile&&p;}
 function toolPoseLegacy(state,pose,profile,p,weight){
   state.other.set(pose);build(state.asset,state,state.other);const shoulder=22*16,target=state.primaryTarget;
@@ -305,20 +306,20 @@ function toolPoseLegacy(state,pose,profile,p,weight){
 }
 function anklePoint(state,left,out){const lower=left?29:31,o=lower*16,k=left?0:3,g=state.global,a=state.ankleLocal,x=a[k],y=a[k+1],z=a[k+2];out[0]=g[o]*x+g[o+4]*y+g[o+8]*z+g[o+12];out[1]=g[o+1]*x+g[o+5]*y+g[o+9]*z+g[o+13];out[2]=g[o+2]*x+g[o+6]*y+g[o+10]*z+g[o+14];return out;}
 function alignJointPoint(state,pose,node,point,tx,ty,tz){
-  const j=node*16,jx=state.global[j+12],jy=state.global[j+13],jz=state.global[j+14],ax=point[0]-jx,ay=point[1]-jy,az=point[2]-jz,bx=tx-jx,by=ty-jy,bz=tz-jz,al=Math.hypot(ax,ay,az),bl=Math.hypot(bx,by,bz);if(al<1e-7||bl<1e-7)return;
-  const ux=ax/al,uy=ay/al,uz=az/al,vx=bx/bl,vy=by/bl,vz=bz/bl,cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,cl=Math.hypot(cx,cy,cz),dot=clamp(ux*vx+uy*vy+uz*vz,-1,1);if(cl<1e-8)return;
-  const parent=state.asset.meta.nodes[node].parent,pm=parent*16,wx=cx/cl,wy=cy/cl,wz=cz/cl,c0=Math.hypot(state.global[pm],state.global[pm+1],state.global[pm+2])||1,c1=Math.hypot(state.global[pm+4],state.global[pm+5],state.global[pm+6])||1,c2=Math.hypot(state.global[pm+8],state.global[pm+9],state.global[pm+10])||1,lx=(wx*state.global[pm]+wy*state.global[pm+1]+wz*state.global[pm+2])/c0,ly=(wx*state.global[pm+4]+wy*state.global[pm+5]+wz*state.global[pm+6])/c1,lz=(wx*state.global[pm+8]+wy*state.global[pm+9]+wz*state.global[pm+10])/c2,ll=Math.hypot(lx,ly,lz)||1,angle=Math.acos(dot),s=Math.sin(angle/2)/ll,dw=Math.cos(angle/2),dx=lx*s,dy=ly*s,dz=lz*s,o=node*10+3,x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=dw*x+dx*w+dy*z-dz*y;pose[o+1]=dw*y-dx*z+dy*w+dz*x;pose[o+2]=dw*z+dx*y-dy*x+dz*w;pose[o+3]=dw*w-dx*x-dy*y-dz*z;
+  const j=node*16,jx=state.global[j+12],jy=state.global[j+13],jz=state.global[j+14],ax=point[0]-jx,ay=point[1]-jy,az=point[2]-jz,bx=tx-jx,by=ty-jy,bz=tz-jz,al=hypot3(ax,ay,az),bl=hypot3(bx,by,bz);if(al<1e-7||bl<1e-7)return;
+  const ux=ax/al,uy=ay/al,uz=az/al,vx=bx/bl,vy=by/bl,vz=bz/bl,cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,cl=hypot3(cx,cy,cz),dot=clamp(ux*vx+uy*vy+uz*vz,-1,1);if(cl<1e-8)return;
+  const parent=state.asset.meta.nodes[node].parent,pm=parent*16,wx=cx/cl,wy=cy/cl,wz=cz/cl,c0=hypot3(state.global[pm],state.global[pm+1],state.global[pm+2])||1,c1=hypot3(state.global[pm+4],state.global[pm+5],state.global[pm+6])||1,c2=hypot3(state.global[pm+8],state.global[pm+9],state.global[pm+10])||1,lx=(wx*state.global[pm]+wy*state.global[pm+1]+wz*state.global[pm+2])/c0,ly=(wx*state.global[pm+4]+wy*state.global[pm+5]+wz*state.global[pm+6])/c1,lz=(wx*state.global[pm+8]+wy*state.global[pm+9]+wz*state.global[pm+10])/c2,ll=hypot3(lx,ly,lz)||1,angle=Math.acos(dot),s=Math.sin(angle/2)/ll,dw=Math.cos(angle/2),dx=lx*s,dy=ly*s,dz=lz*s,o=node*10+3,x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=dw*x+dx*w+dy*z-dz*y;pose[o+1]=dw*y-dx*z+dy*w+dz*x;pose[o+2]=dw*z+dx*y-dy*x+dz*w;pose[o+3]=dw*w-dx*x-dy*y-dz*z;
 }
 function solveLeg(state,pose,left,target,weight,data) {
   const upper=left?30:32,lower=left?29:31,foot=left?1:36,g=state.global,ho=upper*16,ko=lower*16,ankle=state.anklePoint;
   build(state.asset,state,pose);anklePoint(state,left,ankle);
   const hx=g[ho+12],hy=g[ho+13],hz=g[ho+14],kx=g[ko+12],ky=g[ko+13],kz=g[ko+14];
-  const a=Math.hypot(kx-hx,ky-hy,kz-hz),b=Math.hypot(ankle[0]-kx,ankle[1]-ky,ankle[2]-kz),rx=target[0]-hx,ry=target[1]-hy,rz=target[2]-hz;
-  const raw=Math.hypot(rx,ry,rz)||1,d=clamp(raw,Math.abs(a-b)+1e-5,a+b-1e-5),dx=rx/raw,dy=ry/raw,dz=rz/raw;
+  const a=hypot3(kx-hx,ky-hy,kz-hz),b=hypot3(ankle[0]-kx,ankle[1]-ky,ankle[2]-kz),rx=target[0]-hx,ry=target[1]-hy,rz=target[2]-hz;
+  const raw=hypot3(rx,ry,rz)||1,d=clamp(raw,Math.abs(a-b)+1e-5,a+b-1e-5),dx=rx/raw,dy=ry/raw,dz=rz/raw;
   // Approach the source knee plane continuously, then use a forward knee pole at full weight.
   let px=(kx-hx)*(1-weight),py=(ky-hy)*(1-weight),pz=(kz-hz)*(1-weight)+weight;
   const dot=px*dx+py*dy+pz*dz;px-=dot*dx;py-=dot*dy;pz-=dot*dz;
-  const plen=Math.hypot(px,py,pz)||1;px/=plen;py/=plen;pz/=plen;
+  const plen=hypot3(px,py,pz)||1;px/=plen;py/=plen;pz/=plen;
   const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along));
   alignJoint(state,pose,upper,lower,hx+dx*along+px*height,hy+dy*along+py*height,hz+dz*along+pz*height);
   build(state.asset,state,pose);anklePoint(state,left,ankle);alignJointPoint(state,pose,lower,ankle,hx+dx*d,hy+dy*d,hz+dz*d);
@@ -377,10 +378,10 @@ function fallArms(asset,state,pose,raise,loop,ph){
   const F=FALL_POSE,g=state.global;build(asset,state,pose);const cx=g[27*16+12];
   for(let k=0;k<2;k++){
     const shoulder=k?22:12,elbow=k?21:11,so=shoulder*16,eo=elbow*16,sx=g[so+12],sy=g[so+13],sz=g[so+14];
-    let rx=g[eo+12]-sx,ry=g[eo+13]-sy,rz=g[eo+14]-sz;const len=Math.hypot(rx,ry,rz);if(!(len>1e-6))continue;rx/=len;ry/=len;rz/=len;
+    let rx=g[eo+12]-sx,ry=g[eo+13]-sy,rz=g[eo+14]-sz;const len=hypot3(rx,ry,rz);if(!(len>1e-6))continue;rx/=len;ry/=len;rz/=len;
     const side=sx>=cx?1:-1,w=ph+k*Math.PI,a=F.armOut+F.armRise*loop+F.armWheelOut*loop*Math.cos(w),c=F.armSwing*loop*Math.sin(w),sa=Math.sin(a),ca=Math.cos(a);
-    let dx=side*sa*Math.cos(c),dy=-ca*Math.cos(F.armFwd),dz=sa*Math.sin(c)+Math.abs(ca)*Math.sin(F.armFwd);const dl=Math.hypot(dx,dy,dz)||1;
-    dx=rx+(dx/dl-rx)*raise;dy=ry+(dy/dl-ry)*raise;dz=rz+(dz/dl-rz)*raise;const bl=Math.hypot(dx,dy,dz)||1;
+    let dx=side*sa*Math.cos(c),dy=-ca*Math.cos(F.armFwd),dz=sa*Math.sin(c)+Math.abs(ca)*Math.sin(F.armFwd);const dl=hypot3(dx,dy,dz)||1;
+    dx=rx+(dx/dl-rx)*raise;dy=ry+(dy/dl-ry)*raise;dz=rz+(dz/dl-rz)*raise;const bl=hypot3(dx,dy,dz)||1;
     alignJoint(state,pose,shoulder,elbow,sx+dx/bl*len,sy+dy/bl*len,sz+dz/bl*len);
     rotateX(pose,elbow,-F.elbow*raise-F.elbowCycle*loop*(.5+.5*Math.sin(w-F.elbowLag))); // the forearm trails the upper arm
   }
@@ -435,7 +436,7 @@ function hammerPose(asset,state,pose,p) {
   const midX=(g[12*16+12]+g[22*16+12])/2,midY=(g[12*16+13]+g[22*16+13])/2,midZ=(g[12*16+14]+g[22*16+14])/2;
   for(let side=0;side<2;side++){
     const left=side===0,sign=left?1:-1,shoulder=left?12:22,elbow=left?11:21,wrist=left?7:18;
-    build(asset,state,layer);const reach=Math.hypot(g[elbow*16+12]-g[shoulder*16+12],g[elbow*16+13]-g[shoulder*16+13],g[elbow*16+14]-g[shoulder*16+14])+Math.hypot(g[wrist*16+12]-g[elbow*16+12],g[wrist*16+13]-g[elbow*16+13],g[wrist*16+14]-g[elbow*16+14]);
+    build(asset,state,layer);const reach=hypot3(g[elbow*16+12]-g[shoulder*16+12],g[elbow*16+13]-g[shoulder*16+13],g[elbow*16+14]-g[shoulder*16+14])+hypot3(g[wrist*16+12]-g[elbow*16+12],g[wrist*16+13]-g[elbow*16+13],g[wrist*16+14]-g[elbow*16+14]);
     const crossX=midX-sign*.08,crossY=midY-(left?.20:.15),crossZ=midZ+(left?.34:.23);
     target[0]=crossX+(g[shoulder*16+12]+sign*.04-crossX)*descent;
     target[1]=crossY+(g[shoulder*16+13]-.65*reach-crossY)*descent;
@@ -461,7 +462,7 @@ function hammerPose(asset,state,pose,p) {
 // Grip frame from yaw/pitch: Ry(yaw - 90deg) * Rz(pitch); socket +X is the held item axis.
 function solveArm(state,pose,left,target,frameYaw=0,framePitch=0){const q=state.primaryScratch,half=(frameYaw-Math.PI/2)/2,qs=Math.sin(half),qc=Math.cos(half),sp=Math.sin(framePitch/2),cp=Math.cos(framePitch/2);q[20]=qs*sp;q[21]=qs*cp;q[22]=qc*sp;q[23]=qc*cp;return solveArmFrame(state,pose,left,target);}
 // Solves the arm so the grip reaches `target` with the source-space grip orientation held in primaryScratch[20..23].
-function solveArmFrame(state,pose,left,target){const upper=left?12:22,lower=left?11:21,wrist=left?7:18,thumb=left?9:20,grip=left?6:16,side=left?1:-1,q=state.primaryScratch,so=upper*16,eo=lower*16,wo=wrist*16,go=grip*16;build(state.asset,state,pose);matrixQuat(q,0,state.global,wo);matrixQuat(q,4,state.global,go);qinv(q,8,q,0);qmul(q,12,q,8,q,4);qinv(q,16,q,12);qmul(q,24,q,20,q,16);qrot(q,28,q,8,state.global[go+12]-state.global[wo+12],state.global[go+13]-state.global[wo+13],state.global[go+14]-state.global[wo+14]);qrot(q,32,q,24,q[28],q[29],q[30]);const tx=target[0]-q[32],ty=target[1]-q[33],tz=target[2]-q[34],sx=state.global[so+12],sy=state.global[so+13],sz=state.global[so+14],ex=state.global[eo+12],ey=state.global[eo+13],ez=state.global[eo+14],wx=state.global[wo+12],wy=state.global[wo+13],wz=state.global[wo+14],a=Math.hypot(ex-sx,ey-sy,ez-sz),b=Math.hypot(wx-ex,wy-ey,wz-ez),rx=tx-sx,ry=ty-sy,rz=tz-sz,raw=Math.hypot(rx,ry,rz)||1,d=Math.max(Math.abs(a-b)+1e-4,Math.min(a+b-1e-4,raw)),dx=rx/raw,dy=ry/raw,dz=rz/raw;let px=side,py=-.45,pz=0,pdot=px*dx+py*dy+pz*dz;px-=pdot*dx;py-=pdot*dy;pz-=pdot*dz;let pl=Math.hypot(px,py,pz);if(pl<1e-5){px=0;py=-dz;pz=dy;pl=Math.hypot(px,py,pz)||1;}px/=pl;py/=pl;pz/=pl;const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along)),jx=sx+dx*along+px*height,jy=sy+dy*along+py*height,jz=sz+dz*along+pz*height;alignJoint(state,pose,upper,lower,jx,jy,jz);build(state.asset,state,pose);alignJoint(state,pose,lower,wrist,tx,ty,tz);build(state.asset,state,pose);matrixQuat(q,36,state.global,eo);qinv(q,40,q,36);qmul(q,44,q,40,q,24);const po=wrist*10+3,to=thumb*10+3;qinv(q,48,pose,po);qmul(q,52,q,44,q,48);qmul(q,56,q,52,pose,to);for(let k=0;k<4;k++){pose[po+k]=q[44+k];pose[to+k]=q[56+k];}build(state.asset,state,pose);return Math.hypot(state.global[go+12]-target[0],state.global[go+13]-target[1],state.global[go+14]-target[2]);}
+function solveArmFrame(state,pose,left,target){const upper=left?12:22,lower=left?11:21,wrist=left?7:18,thumb=left?9:20,grip=left?6:16,side=left?1:-1,q=state.primaryScratch,so=upper*16,eo=lower*16,wo=wrist*16,go=grip*16;build(state.asset,state,pose);matrixQuat(q,0,state.global,wo);matrixQuat(q,4,state.global,go);qinv(q,8,q,0);qmul(q,12,q,8,q,4);qinv(q,16,q,12);qmul(q,24,q,20,q,16);qrot(q,28,q,8,state.global[go+12]-state.global[wo+12],state.global[go+13]-state.global[wo+13],state.global[go+14]-state.global[wo+14]);qrot(q,32,q,24,q[28],q[29],q[30]);const tx=target[0]-q[32],ty=target[1]-q[33],tz=target[2]-q[34],sx=state.global[so+12],sy=state.global[so+13],sz=state.global[so+14],ex=state.global[eo+12],ey=state.global[eo+13],ez=state.global[eo+14],wx=state.global[wo+12],wy=state.global[wo+13],wz=state.global[wo+14],a=hypot3(ex-sx,ey-sy,ez-sz),b=hypot3(wx-ex,wy-ey,wz-ez),rx=tx-sx,ry=ty-sy,rz=tz-sz,raw=hypot3(rx,ry,rz)||1,d=Math.max(Math.abs(a-b)+1e-4,Math.min(a+b-1e-4,raw)),dx=rx/raw,dy=ry/raw,dz=rz/raw;let px=side,py=-.45,pz=0,pdot=px*dx+py*dy+pz*dz;px-=pdot*dx;py-=pdot*dy;pz-=pdot*dz;let pl=hypot3(px,py,pz);if(pl<1e-5){px=0;py=-dz;pz=dy;pl=hypot3(px,py,pz)||1;}px/=pl;py/=pl;pz/=pl;const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along)),jx=sx+dx*along+px*height,jy=sy+dy*along+py*height,jz=sz+dz*along+pz*height;alignJoint(state,pose,upper,lower,jx,jy,jz);build(state.asset,state,pose);alignJoint(state,pose,lower,wrist,tx,ty,tz);build(state.asset,state,pose);matrixQuat(q,36,state.global,eo);qinv(q,40,q,36);qmul(q,44,q,40,q,24);const po=wrist*10+3,to=thumb*10+3;qinv(q,48,pose,po);qmul(q,52,q,44,q,48);qmul(q,56,q,52,pose,to);for(let k=0;k<4;k++){pose[po+k]=q[44+k];pose[to+k]=q[56+k];}build(state.asset,state,pose);return hypot3(state.global[go+12]-target[0],state.global[go+13]-target[1],state.global[go+14]-target[2]);}
 // Presentation stages never own hit events. All three return to the same carry pose.
 const PRIMARY_CUTS = Object.freeze([
   Object.freeze({ yawA:.55, yawB:1.15, pitchA:.22, pitchB:.58, side:.10, twist:.18 }),
@@ -530,13 +531,13 @@ const MOONBEAM_SUPPORT_FIST=Object.freeze([7,18,9,20,5,14,6,17,8,19]);
 // projections onto the two arms' reach), weighted by the two-handed share so the one-handed carry is never moved.
 function moonbeamTwoHandReach(state,A,R,two){
  const g=state.global,q=state.primaryScratch,t=state.primaryTarget,G=MOONBEAM_SUPPORT_GRIP.at,fs=A.free*16,fe=A.freeElbow*16,fw=(A.left?18:7)*16,sh=A.shoulder*16;
- const Rf=Math.hypot(g[fe+12]-g[fs+12],g[fe+13]-g[fs+13],g[fe+14]-g[fs+14])+Math.hypot(g[fw+12]-g[fe+12],g[fw+13]-g[fe+13],g[fw+14]-g[fe+14]);
+ const Rf=hypot3(g[fe+12]-g[fs+12],g[fe+13]-g[fs+13],g[fe+14]-g[fs+14])+hypot3(g[fw+12]-g[fe+12],g[fw+13]-g[fe+13],g[fw+14]-g[fe+14]);
  qrot(q,56,q,20,G[0],G[1],G[2]); // the pommel offset turned by the wanted grip frame (q[20..23], set by the caller)
  const ws=state.worldScale>0?state.worldScale:1,ox=q[56]/ws,oy=q[57]/ws,oz=q[58]/ws,x0=t[0],y0=t[1],z0=t[2];
  for(let it=0;it<4;it++){
-  let dx=t[0]+ox-g[fs+12],dy=t[1]+oy-g[fs+13],dz=t[2]+oz-g[fs+14],d=Math.hypot(dx,dy,dz),lim=Rf*.97;
+  let dx=t[0]+ox-g[fs+12],dy=t[1]+oy-g[fs+13],dz=t[2]+oz-g[fs+14],d=hypot3(dx,dy,dz),lim=Rf*.97;
   if(d>lim){const k=lim/d-1;t[0]+=dx*k;t[1]+=dy*k;t[2]+=dz*k;}
-  dx=t[0]-g[sh+12];dy=t[1]-g[sh+13];dz=t[2]-g[sh+14];d=Math.hypot(dx,dy,dz);lim=R*.985;
+  dx=t[0]-g[sh+12];dy=t[1]-g[sh+13];dz=t[2]-g[sh+14];d=hypot3(dx,dy,dz);lim=R*.985;
   if(d>lim){const k=lim/d-1;t[0]+=dx*k;t[1]+=dy*k;t[2]+=dz*k;}
  }
  t[0]=x0+(t[0]-x0)*two;t[1]=y0+(t[1]-y0)*two;t[2]=z0+(t[2]-z0)*two;
@@ -547,7 +548,7 @@ function moonbeamSupportSolve(asset,state,pose){
  const o=state.other,g=state.global,F=state.sweepScratch,q=state.primaryScratch,t=state.primaryTarget,S=MOONBEAM_SUPPORT_GRIP,M=MOONBEAM_SUPPORT_FIST,w=16*16,rest=asset.rest;
  o.set(pose);
  for(let i=0;i<M.length;i+=2){const a=M[i]*10+3,b=M[i+1]*10+3;o[a]=rest[b];o[a+1]=-rest[b+1];o[a+2]=-rest[b+2];o[a+3]=rest[b+3];}
- const l0=Math.hypot(g[w],g[w+1],g[w+2])||1,l1=Math.hypot(g[w+4],g[w+5],g[w+6])||1,l2=Math.hypot(g[w+8],g[w+9],g[w+10])||1,ws=state.worldScale>0?state.worldScale:1;
+ const l0=hypot3(g[w],g[w+1],g[w+2])||1,l1=hypot3(g[w+4],g[w+5],g[w+6])||1,l2=hypot3(g[w+8],g[w+9],g[w+10])||1,ws=state.worldScale>0?state.worldScale:1;
  for(let j=0;j<3;j++)for(let c=0;c<3;c++)F[j*4+c]=g[w+c]/l0*S.rot[j]+g[w+4+c]/l1*S.rot[3+j]+g[w+8+c]/l2*S.rot[6+j];
  matrixQuat(q,20,F,0);
  for(let c=0;c<3;c++)t[c]=g[w+12+c]+(g[w+c]/l0*S.at[0]+g[w+4+c]/l1*S.at[1]+g[w+8+c]/l2*S.at[2])/ws;
@@ -556,7 +557,7 @@ function moonbeamSupportSolve(asset,state,pose){
 // The rapier's charge: the right arm reaches forward to aim (MOONBEAM_AIM_HAND), blended by its share.
 function moonbeamAimHand(asset,state,pose,A,share){
  const o=state.other,g=state.global,t=state.primaryTarget,H=MOONBEAM_AIM_HAND,fs=A.free*16,fe=A.freeElbow*16,fw=(A.left?18:7)*16;
- const Rf=Math.hypot(g[fe+12]-g[fs+12],g[fe+13]-g[fs+13],g[fe+14]-g[fs+14])+Math.hypot(g[fw+12]-g[fe+12],g[fw+13]-g[fe+13],g[fw+14]-g[fe+14]);
+ const Rf=hypot3(g[fe+12]-g[fs+12],g[fe+13]-g[fs+13],g[fe+14]-g[fs+14])+hypot3(g[fw+12]-g[fe+12],g[fw+13]-g[fe+13],g[fw+14]-g[fe+14]);
  t[0]=g[fs+12]-A.sign*Rf*H.side;t[1]=g[fs+13]+Rf*H.up;t[2]=g[fs+14]+Rf*H.forward;
  o.set(pose);solveArm(state,o,!A.left,t,-A.sign*H.yaw,H.pitch);blend(pose,o,share);build(asset,state,pose);
 }
@@ -584,7 +585,7 @@ function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0,no
  rotateY(pose,27,-P.twist*m*body);rotateX(pose,24,P.lean*body); // twist + brings the sword shoulder forward
  if(P.free){rotateX(pose,A.free,P.free*body);rotateZ(pose,A.free,-.35*P.free*m*body);rotateX(pose,A.freeElbow,-.5*P.free*body);}
  build(asset,state,pose);
- const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget,R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
+ const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget,R=hypot3(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+hypot3(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
  t[0]=g[sh+12]+R*P.side*m;t[1]=g[sh+13]+R*P.up;t[2]=g[sh+14]+R*P.forward;
  // Blade frame Ry(yaw-90deg)*Rz(pitch)*Rx(roll), then the grip's half turn about socket Y: socket -X runs up the blade.
  const q=state.primaryScratch,h=(P.yaw*m-Math.PI/2)/2,hs=Math.sin(h),hc=Math.cos(h),ps=Math.sin(P.pitch/2),pc=Math.cos(P.pitch/2),rs=Math.sin(P.roll*m/2),rc=Math.cos(P.roll*m/2);
@@ -600,7 +601,7 @@ function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0,no
   t[0]=W[16];t[1]=W[17];t[2]=W[18];for(let k=0;k<4;k++)q[20+k]=W[12+k];
   r=solveArmFrame(state,pose,A.left,t);
   if(r>2e-3){ // past full reach: draw the point back along the shoulder line by the miss, so the grip lands on it
-   const dx=t[0]-g[sh+12],dy=t[1]-g[sh+13],dz=t[2]-g[sh+14],k=Math.max(0,1-r/(Math.hypot(dx,dy,dz)||1));
+   const dx=t[0]-g[sh+12],dy=t[1]-g[sh+13],dz=t[2]-g[sh+14],k=Math.max(0,1-r/(hypot3(dx,dy,dz)||1));
    t[0]=g[sh+12]+dx*k;t[1]=g[sh+13]+dy*k;t[2]=g[sh+14]+dz*k;r=solveArmFrame(state,pose,A.left,t);}
   if(!(two>0))break;
   const r2=moonbeamSupportSolve(asset,state,pose);
@@ -619,8 +620,8 @@ function primaryPose(state,pose,profile,p,step=1){
   if(commit>0){if(pike){const L=PIKE_LUNGE,T=PIKE_THRUST[step-1],k=commit*(.55+.45*smoothstep((p-.14)/.16));lungeStance(state,pose,commit,T.lunge);rotateY(pose,27,L.turn*commit);const u=commit*state.standShare,S=HERO_STAND;rotateX(pose,27,L.lean*k+S.spine*u);rotateX(pose,24,L.chest*k+S.chest*u);rotateX(pose,4,-L.look*k+S.neck*u);}else{rotateY(pose,27,cut.twist*commit);rotateX(pose,24,(step===3?.15:.07)*commit);rotateX(pose,4,-.05*commit);rotateX(pose,12,-.28*commit);rotateZ(pose,12,-cut.twist*.4*commit);}}
   build(state.asset,state,pose);
   const t=state.primaryTarget,g=state.global,ls=12*16,le=11*16,lw=7*16,rs=22*16,re=21*16,rw=18*16,rg=16*16;
-  const leftReach=Math.hypot(g[le+12]-g[ls+12],g[le+13]-g[ls+13],g[le+14]-g[ls+14])+Math.hypot(g[lw+12]-g[le+12],g[lw+13]-g[le+13],g[lw+14]-g[le+14]);
-  const rightReach=Math.hypot(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+Math.hypot(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]);
+  const leftReach=hypot3(g[le+12]-g[ls+12],g[le+13]-g[ls+13],g[le+14]-g[ls+14])+hypot3(g[lw+12]-g[le+12],g[lw+13]-g[le+13],g[lw+14]-g[le+14]);
+  const rightReach=hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]);
   const reach=Math.min(leftReach,rightReach),cx=(g[ls+12]+g[rs+12])/2,cy=(g[ls+13]+g[rs+13])/2,cz=(g[ls+14]+g[rs+14])/2;
   if(pike){
     // A single raised diagonal shaft joins both hands across the torso (the carry). Each accepted
@@ -653,7 +654,7 @@ function cleaverFourPose(state,pose,p,stage){
   if(w>0){rotateY(pose,27,m*cut.twist);rotateX(pose,24,(.10-.05*cut.rise)*w);rotateX(pose,4,-.045*w);rotateX(pose,A.free,-.28*w);rotateZ(pose,A.free,m*cut.twist*.4);}
   build(state.asset,state,pose);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,grip=A.grip*16,t=state.primaryTarget;
-  const reach=Math.hypot(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   const carryX=g[s+12]+m*.08,carryY=Math.max(g[s+13]-reach*.80,state.minY+state.referenceHeight*.52),carryZ=g[s+14]+.06+.04*Math.tanh((g[grip+14]-g[s+14])*3);
   t[0]=carryX+(g[s+12]+m*cut.side-carryX)*w;
   t[1]=carryY+(g[s+13]-reach*(.58-.36*cut.rise)-carryY)*w;
@@ -671,12 +672,12 @@ function choreographedCleaverPose(state, pose, frame, reducedMotion) {
   rotateX(pose, A.free, -frame.lean * .65 * load);
   build(state.asset, state, pose);
   const g = state.global, shoulder = A.shoulder * 16, elbow = A.elbow * 16, wrist = A.wrist * 16, grip = A.grip * 16, target = state.primaryTarget;
-  const reach = Math.hypot(g[elbow+12]-g[shoulder+12],g[elbow+13]-g[shoulder+13],g[elbow+14]-g[shoulder+14]) +
-    Math.hypot(g[wrist+12]-g[elbow+12],g[wrist+13]-g[elbow+13],g[wrist+14]-g[elbow+14]);
+  const reach = hypot3(g[elbow+12]-g[shoulder+12],g[elbow+13]-g[shoulder+13],g[elbow+14]-g[shoulder+14]) +
+    hypot3(g[wrist+12]-g[elbow+12],g[wrist+13]-g[elbow+13],g[wrist+14]-g[elbow+14]);
   // Start at the existing gait-driven carry. Blend the rig-specific offset away
   // as the hand leaves the hip, so the authored endpoints keep their full reach.
   const carry = cleaverCarryFrame();
-  const leaveCarry = smoothstep(Math.hypot(frame.side - carry.side, frame.up - carry.up, frame.forward - carry.forward) / .45);
+  const leaveCarry = smoothstep(hypot3(frame.side - carry.side, frame.up - carry.up, frame.forward - carry.forward) / .45);
   const carryX = g[shoulder+12] + m * .08;
   const carryY = Math.max(g[shoulder+13] - reach * .80, state.minY + state.referenceHeight * .52);
   const carryZ = g[shoulder+14] + .06 + .04 * Math.tanh((g[grip+14] - g[shoulder+14]) * 3);
@@ -825,8 +826,8 @@ function toolPose(state,pose,profile,p,weight,action){
 // The arc is anchored at the shoulder before the body load, so the twist never bends the blade path.
 // `sample` null is the carry alone. No allocation: scratch lives on the pose state.
 function greatSweepFrame(F,o,dx,dy,dz,ex,ey,ez){
-  const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;const along=ex*dx+ey*dy+ez*dz;ex-=along*dx;ey-=along*dy;ez-=along*dz;
-  let el=Math.hypot(ex,ey,ez);if(el<1e-6){ex=-dz;ey=0;ez=dx;el=Math.hypot(ex,ey,ez)||1;}ex/=el;ey/=el;ez/=el;
+  const dl=hypot3(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;const along=ex*dx+ey*dy+ez*dz;ex-=along*dx;ey-=along*dy;ez-=along*dz;
+  let el=hypot3(ex,ey,ez);if(el<1e-6){ex=-dz;ey=0;ez=dx;el=hypot3(ex,ey,ez)||1;}ex/=el;ey/=el;ez/=el;
   F[32]=dx;F[33]=dy;F[34]=dz;F[36]=ey*dz-ez*dy;F[37]=ez*dx-ex*dz;F[38]=ex*dy-ey*dx;F[40]=ex;F[41]=ey;F[42]=ez;matrixQuat(F,o,F,32);
 }
 // The accepted record's clock: the stored startup is the release; a record without a receipt uses the
@@ -842,7 +843,7 @@ function greatSweepPose(state,pose,sample,reducedMotion){
   const S=CLOSE_VIEW_GREAT_SWEEP,C=S.carry,A=heldArm('great-sweep'),m=A.sign,w=sample?clamp(Number(sample.weight)||0):0,F=state.sweepScratch,q=state.primaryScratch,t=state.primaryTarget;
   build(state.asset,state,pose);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14];
-  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   // Carry: low at the sweep hip; the floor bound keeps the long blade's hand clear of a deep crouch.
   greatSweepFrame(F,0,m*C.blade[0],C.blade[1],C.blade[2],m*C.edge[0],C.edge[1],C.edge[2]);
   t[0]=sx+reach*m*C.hand[0];t[1]=Math.max(sy+reach*C.hand[1],state.minY+state.referenceHeight*.42);t[2]=sz+reach*C.hand[2];
@@ -867,7 +868,7 @@ function orreryPalmPose(state,pose){
   const P=CLOSE_VIEW_ORRERY_PALM,A=heldArm('orrery-tap'),m=A.sign,F=state.sweepScratch,q=state.primaryScratch,t=state.primaryTarget;
   build(state.asset,state,pose);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14];
-  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   greatSweepFrame(F,0,m*P.thumb[0],P.thumb[1],P.thumb[2],m*P.face[0],P.face[1],P.face[2]);for(let k=0;k<4;k++)q[20+k]=F[k];
   t[0]=sx+reach*m*P.hand[0];t[1]=sy+reach*P.hand[1];t[2]=sz+reach*P.hand[2];
   state.primaryGripResidual=solveArmFrame(state,pose,A.left,t);
@@ -875,7 +876,7 @@ function orreryPalmPose(state,pose){
 }
 function rifleSupportHand(state,pose,profile,rifle,A,weight){
   build(state.asset,state,pose);
-  const g=state.global,o=state.asset.meta.sockets[A.left?'left':'right'].node*16,ax=Math.hypot(g[o],g[o+1],g[o+2]),scale=state.worldScale>0?state.worldScale:1;
+  const g=state.global,o=state.asset.meta.sockets[A.left?'left':'right'].node*16,ax=hypot3(g[o],g[o+1],g[o+2]),scale=state.worldScale>0?state.worldScale:1;
   if(!(ax>1e-6))return;
   const along=(rifle.support[0]-.79)*.82*closeViewHeldScale(profile)/scale,t=state.primaryTarget;
   // Socket +X is the barrel. The hand sits under it (source +Y is up).
@@ -889,7 +890,7 @@ function carbineHoldPose(state,pose,recoil){
   rotateZ(pose,4,-m*H.head.roll);rotateX(pose,4,H.head.nod+HERO_STAND.neck*state.standShare);rotateY(pose,4,m*H.head.turn); // the cheek down on the stock: HERO_STAND's head-up is given back
   build(state.asset,state,pose);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14],scale=state.worldScale>0?state.worldScale:1;
-  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   const yaw=-m*H.yaw,pitch=H.pitch+H.recoil.rise*k,dx=Math.sin(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=Math.cos(yaw)*Math.cos(pitch);
   const pull=(.79-F.stock[0])*.82*closeViewHeldScale('carbine')/scale,back=H.recoil.back*k*reach;
   t[0]=sx+reach*m*H.butt[0]+dx*pull;t[1]=sy+reach*H.butt[1]+dy*pull;t[2]=sz+reach*H.butt[2]+dz*pull-back;
@@ -906,7 +907,7 @@ function greatbowPose(state,pose,raise,draw,snap,reducedMotion){
   if(d>0){rotateY(pose,27,m*P.turn*d);rotateY(pose,4,-m*P.turn*.8*d);rotateX(pose,24,P.lean*d);} // side-on to the aim, the head kept on it
   build(state.asset,state,pose);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[s+12],sy=g[s+13],sz=g[s+14],scale=state.worldScale>0?state.worldScale:1;
-  const R=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]),q=(i)=>P.rest[i]+(P.aim[i]-P.rest[i])*w;
+  const R=hypot3(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]),q=(i)=>P.rest[i]+(P.aim[i]-P.rest[i])*w;
   // The bow arm (source +Z is the aim: the body's root faces it; only the chest turned).
   t[0]=sx+R*q(0)*m;t[1]=sy+R*q(1);t[2]=sz+R*q(2);
   state.primaryGripResidual=solveArm(state,pose,A.left,t,-m*q(3),q(4));
@@ -985,7 +986,7 @@ function gauntFit(asset, state) {
   const soft = (r, cap) => cap * Math.tanh(r * G.limb / cap);
   // the nearest point on segment p-q to (x, y, z), its parameter, into Q
   const Q = [0, 0, 0, 0], near = (p, q, x, y, z) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((x - p[0]) * dx + (y - p[1]) * dy + (z - p[2]) * dz) / l2); Q[0] = p[0] + dx * t; Q[1] = p[1] + dy * t; Q[2] = p[2] + dz * t; Q[3] = t; return Q; };
-  const toLine = (o, x, y, z, cap) => { const rx = x - Q[0], ry = y - Q[1], rz = z - Q[2], r = Math.hypot(rx, ry, rz); if (r < 1e-9) { o[0] = x; o[1] = y; o[2] = z; return o; } const k = soft(r, cap) / r; o[0] = Q[0] + rx * k; o[1] = Q[1] + ry * k; o[2] = Q[2] + rz * k; return o; };
+  const toLine = (o, x, y, z, cap) => { const rx = x - Q[0], ry = y - Q[1], rz = z - Q[2], r = hypot3(rx, ry, rz); if (r < 1e-9) { o[0] = x; o[1] = y; o[2] = z; return o; } const k = soft(r, cap) / r; o[0] = Q[0] + rx * k; o[1] = Q[1] + ry * k; o[2] = Q[2] + rz * k; return o; };
   const spineZ = (y) => { for (let i = 0; i < spine.length - 1; i++) if (y <= spine[i + 1][1] || i === spine.length - 2) { const t = clamp((y - spine[i][1]) / (spine[i + 1][1] - spine[i][1])); return spine[i][2] + (spine[i + 1][2] - spine[i][2]) * t; } return 0; };
   // kind: 1 leg, 2 arm, 3 trunk, 0 kept; sg its side
   const shape = (x, y, z, kind, sg, o) => {
@@ -1009,7 +1010,7 @@ function gauntFit(asset, state) {
       for (let d = 0; d < 3; d++) { shape(x + (d === 0 ? h : 0), y + (d === 1 ? h : 0), z + (d === 2 ? h : 0), kind, sg, J); J[3 + d * 3] = (J[0] - px) / h; J[4 + d * 3] = (J[1] - py) / h; J[5 + d * 3] = (J[2] - pz) / h; }
       positions[o] = px; positions[o + 1] = py; positions[o + 2] = pz;
       const a0 = J[3], a1 = J[4], a2 = J[5], b0 = J[6], b1 = J[7], b2 = J[8], c0 = J[9], c1 = J[10], c2 = J[11], nx = N0[o], ny = N0[o + 1], nz = N0[o + 2];
-      const rx = (b1 * c2 - b2 * c1) * nx + (c1 * a2 - c2 * a1) * ny + (a1 * b2 - a2 * b1) * nz, ry = (b2 * c0 - b0 * c2) * nx + (c2 * a0 - c0 * a2) * ny + (a2 * b0 - a0 * b2) * nz, rz = (b0 * c1 - b1 * c0) * nx + (c0 * a1 - c1 * a0) * ny + (a0 * b1 - a1 * b0) * nz, l = Math.hypot(rx, ry, rz) || 1;
+      const rx = (b1 * c2 - b2 * c1) * nx + (c1 * a2 - c2 * a1) * ny + (a1 * b2 - a2 * b1) * nz, ry = (b2 * c0 - b0 * c2) * nx + (c2 * a0 - c0 * a2) * ny + (a2 * b0 - a0 * b2) * nz, rz = (b0 * c1 - b1 * c0) * nx + (c0 * a1 - c1 * a0) * ny + (a0 * b1 - a1 * b0) * nz, l = hypot3(rx, ry, rz) || 1;
       normals[o] = rx / l; normals[o + 1] = ry / l; normals[o + 2] = rz / l; } }
   const head = asset.meta.headAttachment.node; // the outfit's rigid pieces folded away (the head and its mask kept)
   for (const m of asset.meta.meshes) if (m.skin < 0 && !m.procedural && m.node !== head) { const o0 = m.firstVertex * 3; for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { positions[v * 3] = P0[o0]; positions[v * 3 + 1] = P0[o0 + 1]; positions[v * 3 + 2] = P0[o0 + 2]; } }
@@ -1043,7 +1044,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   const ankleLocal=(out)=>{const inv=s.primaryScratch;for(const [side,lower,foot] of [[0,29,1],[1,31,36]]){inverseAffine(inv,0,s.global,lower*16);const x=s.global[foot*16+12],y=s.global[foot*16+13],z=s.global[foot*16+14],o=side*3;out[o]=inv[0]*x+inv[4]*y+inv[8]*z+inv[12];out[o+1]=inv[1]*x+inv[5]*y+inv[9]*z+inv[13];out[o+2]=inv[2]*x+inv[6]*y+inv[10]*z+inv[14];}};
   ankleLocal(s.ankleLocal);
   {const fit=s.fit;s.sourceFit={offsets:new Float64Array(n*3),inverseBinds:fit.inverseBinds};s.fit=s.sourceFit;build(asset,s,s.pose);ankleLocal(s.sourceAnkle);s.fit=fit;build(asset,s,s.pose);}
-  {const q=s.fistScratch,a=new Float64Array(9),b=new Float64Array(9);for(let node=0;node<n;node++){qmat(s.fistBindLocal,node*9,asset.rest,node*10+3);matrixQuat(q,0,s.global,node*16);qmat(s.fistBindGlobal,node*9,q,0);}for(const [l,r] of FIST_PAIRS)for(const [target,source] of [[l,r],[r,l]]){const tp=asset.meta.nodes[target].parent,sp=asset.meta.nodes[source].parent;m3transpose(a,0,s.fistBindGlobal,tp*9);for(let k=0;k<9;k++)b[k]=s.fistBindGlobal[sp*9+k];b[0]*=-1;b[3]*=-1;b[6]*=-1;m3mul(s.fistMirrorC,(target*n+source)*9,a,0,b,0);}s.fistSource.set(asset.rest);s.other.set(asset.rest);s.fistMirrorRestError=0;for(const [l,r] of FIST_PAIRS)for(const [target,source] of [[l,r],[r,l]]){fistMirroredRotation(s,target,source);const o=target*10+3,d=Math.min(Math.hypot(s.other[o]-asset.rest[o],s.other[o+1]-asset.rest[o+1],s.other[o+2]-asset.rest[o+2],s.other[o+3]-asset.rest[o+3]),Math.hypot(s.other[o]+asset.rest[o],s.other[o+1]+asset.rest[o+1],s.other[o+2]+asset.rest[o+2],s.other[o+3]+asset.rest[o+3]));s.fistMirrorRestError=Math.max(s.fistMirrorRestError,d);}}
+  {const q=s.fistScratch,a=new Float64Array(9),b=new Float64Array(9);for(let node=0;node<n;node++){qmat(s.fistBindLocal,node*9,asset.rest,node*10+3);matrixQuat(q,0,s.global,node*16);qmat(s.fistBindGlobal,node*9,q,0);}for(const [l,r] of FIST_PAIRS)for(const [target,source] of [[l,r],[r,l]]){const tp=asset.meta.nodes[target].parent,sp=asset.meta.nodes[source].parent;m3transpose(a,0,s.fistBindGlobal,tp*9);for(let k=0;k<9;k++)b[k]=s.fistBindGlobal[sp*9+k];b[0]*=-1;b[3]*=-1;b[6]*=-1;m3mul(s.fistMirrorC,(target*n+source)*9,a,0,b,0);}s.fistSource.set(asset.rest);s.other.set(asset.rest);s.fistMirrorRestError=0;for(const [l,r] of FIST_PAIRS)for(const [target,source] of [[l,r],[r,l]]){fistMirroredRotation(s,target,source);const o=target*10+3,d=Math.min(hypot4(s.other[o]-asset.rest[o],s.other[o+1]-asset.rest[o+1],s.other[o+2]-asset.rest[o+2],s.other[o+3]-asset.rest[o+3]),hypot4(s.other[o]+asset.rest[o],s.other[o+1]+asset.rest[o+1],s.other[o+2]+asset.rest[o+2],s.other[o+3]+asset.rest[o+3]));s.fistMirrorRestError=Math.max(s.fistMirrorRestError,d);}}
   let collar = Infinity, head = Infinity; for (const v of asset.meta.headAttachment.collarVertexIndices) collar = Math.min(collar, s.vertices[v * 6 + 1]);
   for (const m of asset.meta.meshes) if (m.node === asset.meta.headAttachment.node) for (let i = m.firstVertex; i < m.firstVertex + m.vertexCount; i++) head = Math.min(head, s.vertices[i * 6 + 1]);
   const axis = s.global[asset.meta.headAttachment.parent * 16 + 5]; if (!Number.isFinite(head) || Math.abs(axis) < .1) throw new Error('Invalid hero head seating');
@@ -1068,7 +1069,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   clipPose(asset, asset.clips.Roll, .08, s.other); build(asset, s, s.other); const b = asset.meta.reference.bodyNode * 16; s.rollX = s.global[b + 12]; s.rollZ = s.global[b + 14];
   return s;
 }
-export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', bodyShade: 0,
+export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), packSocket: new Float32Array(16), packReady: false, powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', bodyShade: 0,
   // Shadow Boxing afterimages: the same posed body drawn again, offset [dx, dy, dz, alpha] each (close-view-shadow-forms.ts).
   ghosts: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.max * 4), ghostCount: 0, ghostTint: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.tint), ready: false }; }
 
@@ -1165,7 +1166,7 @@ function refineHeroBody(asset) {
   const mid = (p, q) => {
     const v = pos.length / 3;
     for (let k = 0; k < 3; k++) { pos.push((pos[p * 3 + k] + pos[q * 3 + k]) / 2); nor.push(nor[p * 3 + k] + nor[q * 3 + k]); }
-    const l = Math.hypot(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nor[v * 3 + k] /= l;
+    const l = hypot3(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nor[v * 3 + k] /= l;
     uv.push((uv[p * 2] + uv[q * 2]) / 2, (uv[p * 2 + 1] + uv[q * 2 + 1]) / 2);
     const w = new Map(); for (const s of [p, q]) for (let k = 0; k < 4; k++) if (wt[s * 4 + k] > 0) w.set(jn[s * 4 + k], (w.get(jn[s * 4 + k]) || 0) + wt[s * 4 + k] / 2);
     const top = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((t, e) => t + e[1], 0) || 1;
@@ -1263,13 +1264,13 @@ function braidStep(asset, s, input, yaw, scale) {
   const B = HERO_BRAID, F = B.profile, b = s.braid, P = b.points, Q = b.prev, g = s.global, t = 24 * 16, q = b.scratch, n = B.segments + 1, L = b.segment;
   const radius = B.radius * B.flat + B.gap, d = b.dir;
   braidRoot(s, q);
-  const dt = input ? (input.nowMs - b.lastMs) / 1000 : NaN, moved = input ? Math.hypot(input.x - b.lastX, input.y - b.lastY) : 0;
+  const dt = input ? (input.nowMs - b.lastMs) / 1000 : NaN, moved = input ? hypot2(input.x - b.lastX, input.y - b.lastY) : 0;
   const rest = !input || input.reducedMotion || !b.ready || !(dt >= 0) || dt > B.resetDt || moved > B.teleport;
   if (rest) { P[0] = q[0]; P[1] = q[1]; P[2] = q[2]; for (let i = 1; i < n; i++) { braidRestDir(s, i - 1); P[i * 3] = P[i * 3 - 3] + d[0] * L; P[i * 3 + 1] = P[i * 3 - 2] + d[1] * L; P[i * 3 + 2] = P[i * 3 - 1] + d[2] * L; } }
   else if (dt > 0) {
     const h = Math.min(dt, B.maxDt), damp = Math.pow(B.damping, h * 60), cy = Math.cos(yaw), sy = Math.sin(yaw);
     // travel and turning: the world-fixed air the braid hangs in, seen from the body
-    let wx = input.x - b.lastX, wy = input.y - b.lastY, mz = (wx * cy + wy * sy) / scale * B.drag, mx = (-wx * sy + wy * cy) / scale * B.drag; const ml = Math.hypot(mx, mz); if (ml > B.dragMax) { mx *= B.dragMax / ml; mz *= B.dragMax / ml; }
+    let wx = input.x - b.lastX, wy = input.y - b.lastY, mz = (wx * cy + wy * sy) / scale * B.drag, mx = (-wx * sy + wy * cy) / scale * B.drag; const ml = hypot2(mx, mz); if (ml > B.dragMax) { mx *= B.dragMax / ml; mz *= B.dragMax / ml; }
     let turn = yaw - b.lastYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * B.turnLag; const tc = Math.cos(turn), ts = Math.sin(turn);
     for (let i = 1; i < n * 2; i++) { if (i === n) continue; const A = i < n ? P : Q, o = (i % n) * 3, x = A[o] - q[0], z = A[o + 2] - q[2]; A[o] = q[0] + (-z * ts + x * tc) - mx; A[o + 2] = q[2] + (z * tc + x * ts) - mz; }
     for (let i = 1; i < n; i++) { const o = i * 3; for (let k = 0; k < 3; k++) { const v = (P[o + k] - Q[o + k]) * damp; Q[o + k] = P[o + k]; P[o + k] += v + (k === 1 ? -B.gravity * h * h : 0); } }
@@ -1333,7 +1334,7 @@ const FIST_PAIRS=[[13,23],[12,22],[11,21],[7,18]],FIST_ARMS=[13,23,12,22,11,21,7
 function qmat(out,o,q,k){const x=q[k],y=q[k+1],z=q[k+2],w=q[k+3];out[o]=1-2*(y*y+z*z);out[o+1]=2*(x*y+z*w);out[o+2]=2*(x*z-y*w);out[o+3]=2*(x*y-z*w);out[o+4]=1-2*(x*x+z*z);out[o+5]=2*(y*z+x*w);out[o+6]=2*(x*z+y*w);out[o+7]=2*(y*z-x*w);out[o+8]=1-2*(x*x+y*y);}
 function m3mul(out,o,a,x,b,y){for(let c=0;c<3;c++)for(let r=0;r<3;r++)out[o+c*3+r]=a[x+r]*b[y+c*3]+a[x+3+r]*b[y+c*3+1]+a[x+6+r]*b[y+c*3+2];}
 function m3transpose(out,o,a,x){for(let c=0;c<3;c++)for(let r=0;r<3;r++)out[o+c*3+r]=a[x+r*3+c];}
-function m3quat(out,o,m,k){const a=m[k],b=m[k+1],c=m[k+2],d=m[k+3],e=m[k+4],f=m[k+5],g=m[k+6],h=m[k+7],i=m[k+8],tr=a+e+i;let x,y,z,w;if(tr>0){const s=Math.sqrt(tr+1)*2;w=s/4;x=(f-h)/s;y=(g-c)/s;z=(b-d)/s;}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;w=(f-h)/s;x=s/4;y=(d+b)/s;z=(g+c)/s;}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;w=(g-c)/s;x=(d+b)/s;y=s/4;z=(h+f)/s;}else{const s=Math.sqrt(1+i-a-e)*2;w=(b-d)/s;x=(g+c)/s;y=(h+f)/s;z=s/4;}const l=Math.hypot(x,y,z,w)||1;out[o]=x/l;out[o+1]=y/l;out[o+2]=z/l;out[o+3]=w/l;}
+function m3quat(out,o,m,k){const a=m[k],b=m[k+1],c=m[k+2],d=m[k+3],e=m[k+4],f=m[k+5],g=m[k+6],h=m[k+7],i=m[k+8],tr=a+e+i;let x,y,z,w;if(tr>0){const s=Math.sqrt(tr+1)*2;w=s/4;x=(f-h)/s;y=(g-c)/s;z=(b-d)/s;}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;w=(f-h)/s;x=s/4;y=(d+b)/s;z=(g+c)/s;}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;w=(g-c)/s;x=(d+b)/s;y=s/4;z=(h+f)/s;}else{const s=Math.sqrt(1+i-a-e)*2;w=(b-d)/s;x=(g+c)/s;y=(h+f)/s;z=s/4;}const l=hypot4(x,y,z,w)||1;out[o]=x/l;out[o+1]=y/l;out[o+2]=z/l;out[o+3]=w/l;}
 function fistMirroredRotation(state,target,source){const s=state.fistScratch,bo=source*9,co=(target*state.asset.meta.nodes.length+source)*9,so=source*10+3,to=target*10+3;qmat(s,0,state.fistSource,so);m3transpose(s,9,state.fistBindLocal,bo);m3mul(s,18,s,0,s,9);m3mul(s,27,state.fistMirrorC,co,s,18);m3transpose(s,36,state.fistMirrorC,co);m3mul(s,45,s,27,s,36);m3mul(s,54,s,45,state.fistBindLocal,target*9);m3quat(state.other,to,s,54);}
 function fistPose(asset,state,time,lead){clipPose(asset,asset.clips.Punch,time,state.fistSource);state.other.set(state.pose);for(const node of FIST_OWN)for(let k=0;k<4;k++)state.other[node*10+3+k]=state.fistSource[node*10+3+k];if(lead==='left'){for(const [l,r] of FIST_PAIRS){fistMirroredRotation(state,l,r);fistMirroredRotation(state,r,l);}}else for(const node of FIST_ARMS)for(let k=0;k<4;k++)state.other[node*10+3+k]=state.fistSource[node*10+3+k];}
 function fistLayer(pose,step,lead,amount){const opening=lead==='left'?'left':'right',hand=step===2?(opening==='left'?'right':'left'):opening,left=hand==='left',upper=left?12:22,lower=left?11:21,other=left?22:12,side=left?-1:1,w=clamp(amount);
@@ -1381,7 +1382,7 @@ function fistChainSample(S,p,c,chained,fromCharge,out){
 }
 const FIST_SAMPLE={aim:new Float64Array(3),load:0,drive:0,weight:0};
 function fistArmTarget(state,arm,R,off,t){const g=state.global,s=arm.shoulder*16;t[0]=g[s+12]+arm.sign*off[0]*R;t[1]=g[s+13]+off[1]*R;t[2]=g[s+14]+off[2]*R;}
-function fistReach(state,arm){const g=state.global,s=arm.shoulder*16,e=arm.elbow*16,h=arm.wrist*16;return Math.hypot(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);}
+function fistReach(state,arm){const g=state.global,s=arm.shoulder*16,e=arm.elbow*16,h=arm.wrist*16;return hypot3(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);}
 // Both hands to the guard, and the striking one along its path; the body loads and drives. `charge` > 0: held at the chamber,
 // tightening (a charge in progress, or the entry of a charged release).
 function fistChainPose(asset,state,pose,move,p,contact,lead,chained=false,fromCharge=false,held=0,reducedMotion=false){
@@ -1549,10 +1550,10 @@ function cleaverSlashPose(asset,state,pose,motion,reducedMotion){
   const A=CLEAVER_ARM,m=A.sign,g=state.global,F=state.slashFrame,M=state.slashMatrix,b=state.slashBlade,t=state.primaryTarget,q=state.primaryScratch;
   build(asset,state,pose);
   const s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,grip=A.grip*16;
-  const reach=Math.hypot(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   matrixQuat(F,0,g,grip);
   // Guard blade direction in the character frame; wind-up and recovery turn in the slash plane from it.
-  const ax=Math.hypot(g[grip],g[grip+1],g[grip+2])||1,guard=cleaverSlashAngle(spec,m*g[grip]/ax,g[grip+1]/ax,g[grip+2]/ax);
+  const ax=hypot3(g[grip],g[grip+1],g[grip+2])||1,guard=cleaverSlashAngle(spec,m*g[grip]/ax,g[grip+1]/ax,g[grip+2]/ax);
   // The grip frame is the slash-plane frame times the guard's small offset from it, which fades
   // out by the weight; the large turn is always the in-plane angle, so it never flips or spins.
   slashPlaneFrame(spec,guard,m,b,M,F,8);qinv(F,12,F,8);qmul(F,12,F,12,F,0);F[16]=F[17]=F[18]=0;F[19]=1;quaternion(F,12,F,12,F,16,w);
@@ -1601,7 +1602,7 @@ function skyHammerPose(asset,state,pose,k,raise,reducedMotion){
   else if(lo>0){rotateX(pose,27,-S.arch*lo*body);rotateX(pose,4,-.08*lo*body);}
   build(asset,state,pose);
   const g=state.global,sh=A.shoulder*16,e=A.elbow*16,w=A.wrist*16,t=state.primaryTarget;
-  const R=Math.hypot(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+Math.hypot(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
+  const R=hypot3(g[e+12]-g[sh+12],g[e+13]-g[sh+13],g[e+14]-g[sh+14])+hypot3(g[w+12]-g[e+12],g[w+13]-g[e+13],g[w+14]-g[e+14]);
   for(let i=0;i<3;i++){const a=u<=1?H.carry[i]+(H.over[i]-H.carry[i])*lo:H.over[i]+(H.strike[i]-H.over[i])*hi;t[i]=g[sh+12+i]+R*a*(i===0?m:1);}
   state.primaryGripResidual=solveArm(state,pose,A.left,t,Math.PI,pitch);
   state.clip=hi>0?'derived-sky-hammer-slam':lo>0?'derived-sky-hammer-raise':'derived-sky-hammer-carry';state.clipTime=k>=0?k:raise;
@@ -1625,7 +1626,7 @@ function shieldThrowPose(state,pose,T,reducedMotion){
   tw*=body;ln*=body;rotateY(pose,28,m*tw*.35);rotateY(pose,27,m*tw*.65);rotateY(pose,4,-m*tw*.45);rotateX(pose,24,ln);rotateX(pose,4,-ln*.5);
   build(state.asset,state,pose);
   const g=state.global,sh=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[sh+12],sy=g[sh+13],sz=g[sh+14],grip=(A.left?6:16)*16;
-  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   matrixQuat(q,20,g,grip); // the grip keeps the turn the pose gave it
   t[0]=g[h+12]*(1-w);t[1]=g[h+13]*(1-w);t[2]=g[h+14]*(1-w);
   for(const k of S.keys){const v=clamp(Number(T[k])||0);if(!(v>0))continue;const H=S[k].hand;t[0]+=(sx+reach*m*H[0])*v;t[1]+=(sy+reach*H[1])*v;t[2]+=(sz+reach*H[2])*v;}
@@ -1659,7 +1660,7 @@ export const CLOUD_DANCE_POSE = Object.freeze({
 function cloudDanceArm(state,pose,A,K,side,w,an,ov,br){
   build(state.asset,state,pose);
   const g=state.global,m=A.sign,sh=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,sx=g[sh+12],sy=g[sh+13],sz=g[sh+14],t=state.primaryTarget;
-  const reach=Math.hypot(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const reach=hypot3(g[e+12]-sx,g[e+13]-sy,g[e+14]-sz)+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   matrixQuat(state.primaryScratch,20,g,A.grip*16); // the grip keeps the turn the pose gave it
   const H=K[side],Ha=K.antic[side],Ho=K.over[side],sum=w+an,n=sum>1?1/sum:1,ww=w*n,aa=an*n,rest=1-Math.min(1,sum),bh=CLOUD_DANCE_POSE.body.breathHand*br;
   for(let i=0;i<3;i++){const d=(H[i]+Ho[i]*ov+(i===1?bh:0))*ww+Ha[i]*aa;t[i]=g[h+12+i]*rest+(i===0?sx:i===1?sy:sz)*(ww+aa)+reach*(i===0?m:1)*d;}
@@ -1688,7 +1689,7 @@ function whipLashPose(asset,state,pose,step,p,reducedMotion){
   rotateX(pose,A.free,.35*tw*m*(W.name==='overhead crack'?0:1)-.2*ln);
   state.other.set(pose);build(asset,state,state.other);
   const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,t=state.primaryTarget,H=W.hand;
-  const R=Math.hypot(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+Math.hypot(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
+  const R=hypot3(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]);
   t[0]=g[s+12]+R*m*H[0];t[1]=g[s+13]+R*H[1];t[2]=g[s+14]+R*H[2];
   state.primaryGripResidual=solveArm(state,state.other,A.left,t,m*W.yaw,W.pitch);blend(pose,state.other,w);
 }
@@ -1763,6 +1764,16 @@ function weightedMeleeLoad(pose, motion) {
 function socket(out, g, o, scale, cy, sy, input, dx, dz, floor) {
   for (let c = 0; c < 4; c++) { const k = o + c * 4, x = g[k] + (c === 3 ? dx : 0), y = g[k + 1] - (c === 3 ? floor : 0), z = g[k + 2] + (c === 3 ? dz : 0); out[c * 4] = (z * cy - x * sy) * scale + (c === 3 ? input.x : 0); out[c * 4 + 1] = (z * sy + x * cy) * scale + (c === 3 ? input.y : 0); out[c * 4 + 2] = y * scale + (c === 3 ? input.groundZ + input.liftZ : 0); out[c * 4 + 3] = c === 3 ? 1 : 0; }
 }
+// The pack's perch (close-view-player-forms.ts CLOSE_VIEW_PACK_PERCH) posed into `out` like a hand's socket: columns 0-2 the pack
+// bone's source X (her right), Y (up) and Z (forward) in the world (unit length times the bone's own scale), column 3 the perch
+// point, skinned by the pack's bone as the kit is. False (and nothing written) when the skin has no such bone.
+function packSocket(out, asset, state, input, scale, cy, sy, dx, dz, suit) {
+  const joint = asset.skins[0]?.joints.indexOf(CLOSE_VIEW_PACK_PERCH.node) ?? -1; if (joint < 0) return false;
+  const m = state.skinMatrices[0], o = joint * 16, P = suit ? CLOSE_VIEW_PACK_PERCH.suit : CLOSE_VIEW_PACK_PERCH.standard;
+  for (let c = 0; c < 3; c++) { const k = o + c * 4, x = m[k], y = m[k + 1], z = m[k + 2], l = hypot3(x, y, z) || 1; out[c * 4] = (z * cy - x * sy) / l; out[c * 4 + 1] = (z * sy + x * cy) / l; out[c * 4 + 2] = y / l; out[c * 4 + 3] = 0; }
+  const x = m[o] * P[0] + m[o + 4] * P[1] + m[o + 8] * P[2] + m[o + 12] + dx, y = m[o + 1] * P[0] + m[o + 5] * P[1] + m[o + 9] * P[2] + m[o + 13], z = m[o + 2] * P[0] + m[o + 6] * P[1] + m[o + 10] * P[2] + m[o + 14] + dz;
+  out[12] = input.x + (z * cy - x * sy) * scale; out[13] = input.y + (z * sy + x * cy) * scale; out[14] = input.groundZ + input.liftZ + (y - state.drawFloor) * scale; out[15] = 1; return true;
+}
 function knockdownSocket(m,input,cy,sy,c,s,lift) {
   for(let column=0;column<4;column++) { const o=column*4,point=column===3;
     const x=m[o]-(point?input.x:0),y=m[o+1]-(point?input.y:0),z=m[o+2]-(point?input.groundZ+input.liftZ:0),f=x*cy+y*sy,l=-x*sy+y*cy,forward=f*c-z*s;
@@ -1779,7 +1790,7 @@ function applyKnockdown(out,input,cy,sy,amount,clearance) {
     const nf=a[o+3]*cy+a[o+4]*sy,nl=-a[o+3]*sy+a[o+4]*cy,nz=a[o+5],ff=nf*c-nz*s;
     a[o+3]=ff*cy-nl*sy;a[o+4]=ff*sy+nl*cy;a[o+5]=nz*c+nf*s;
   }
-  knockdownSocket(out.leftSocket,input,cy,sy,c,s,lift);knockdownSocket(out.rightSocket,input,cy,sy,c,s,lift);
+  knockdownSocket(out.leftSocket,input,cy,sy,c,s,lift);knockdownSocket(out.rightSocket,input,cy,sy,c,s,lift);if(out.packReady)knockdownSocket(out.packSocket,input,cy,sy,c,s,lift);
 }
 // Bind-space overlays (suit armor, standard kit) follow the deforming skin one bone per piece.
 // Returns the written vertex count, or -1 when a piece names a bone outside the skin.
@@ -1796,19 +1807,19 @@ function wraithCoatFit(asset,state){
   C.rows.forEach(([y],r)=>{const slice=[],hi=r?(y+C.rows[r-1][0])/2:y+F.band,lo=r<C.rows.length-1?(y+C.rows[r+1][0])/2:y-F.band;let z0=Infinity,z1=-Infinity; // the skin from halfway to the row above to halfway to the one below
     for(const v of skinned){const py=P[v*3+1];if(py>hi||py<lo||Math.abs(P[v*3])>.6)continue;slice.push(v);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
     const cz=slice.length?(z0+z1)/2:0;centre.push(cz);
-    C.columns.forEach((deg,k)=>{let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,Math.hypot(dx,dz));}
+    C.columns.forEach((deg,k)=>{let far=0;for(const v of slice){const dx=P[v*3],dz=P[v*3+2]-cz,d=Math.abs(((Math.atan2(dx,dz)*180/Math.PI-deg)%360+540)%360-180);if(d<=F.sector)far=Math.max(far,hypot2(dx,dz));}
       R[r][k]=far>0?far+F.gap[r]+F.back[r]*Math.max(0,-Math.cos(deg*Math.PI/180))+F.front[r]*Math.max(0,Math.cos(deg*Math.PI/180)):0;});});
   for(let r=0;r<C.rows.length;r++)for(let k=0;k<R[r].length;k++){const above=r?R[r-1][k]:0;R[r][k]=Math.max(R[r][k],above*(r===R.length-1?F.flare:F.fall));}
   // the panels between rows clear the skin too (her seat between the waist and the thigh): where the straight line from one row to
   // the next would pass inside the skin, the row nearer that skin moves out, so the coat slopes smoothly over it from the waist
   for(let r=0;r+1<C.rows.length;r++){const y0=C.rows[r][0],y1=C.rows[r+1][0];
-    for(let pass=0;pass<2;pass++)for(const v of skinned){const py=P[v*3+1];if(py>=y0||py<=y1||Math.abs(P[v*3])>.6)continue;const t=(y0-py)/(y0-y1),cz=centre[r]+(centre[r+1]-centre[r])*t,dx=P[v*3],dz=P[v*3+2]-cz,a=Math.atan2(dx,dz)*180/Math.PI,need=Math.hypot(dx,dz)+F.gap[r]+(F.gap[r+1]-F.gap[r])*t;
+    for(let pass=0;pass<2;pass++)for(const v of skinned){const py=P[v*3+1];if(py>=y0||py<=y1||Math.abs(P[v*3])>.6)continue;const t=(y0-py)/(y0-y1),cz=centre[r]+(centre[r+1]-centre[r])*t,dx=P[v*3],dz=P[v*3+2]-cz,a=Math.atan2(dx,dz)*180/Math.PI,need=hypot2(dx,dz)+F.gap[r]+(F.gap[r+1]-F.gap[r])*t;
       C.columns.forEach((deg,k)=>{if(Math.abs(((a-deg)%360+540)%360-180)>F.sector)return;const have=R[r][k]*(1-t)+R[r+1][k]*t;if(have>=need)return;if(t<F.pivot)R[r][k]+=(need-have)/(1-t);else R[r+1][k]+=(need-have)/t;});}}
   // the cloak (CLOSE_VIEW_WRAITH_ARMOR.coat.cloak): its top is the hood's drape ring exactly as this body draws it (her head is
   // smaller: the hood's fitted points); its shoulder-blade row stands `gap` off the back (arms left out), clears the skin between
   // it and the neck and the waist, and bulges a little past the straight line from the neck to the waist, so the back falls in
   // one convex curve from the hood to the coat
-  const K=C.cloak,M=C.rows.length,dist=(x,z,cz)=>Math.hypot(x,z-cz),wrap=d=>((d%360)+540)%360-180,hood=CLOSE_VIEW_WRAITH_KIT.find(p=>p.node===3),hoodAt=state.overlayParts?.get(hood),top=K.top.map((deg,i)=>{
+  const K=C.cloak,M=C.rows.length,dist=(x,z,cz)=>hypot2(x,z-cz),wrap=d=>((d%360)+540)%360-180,hood=CLOSE_VIEW_WRAITH_KIT.find(p=>p.node===3),hoodAt=state.overlayParts?.get(hood),top=K.top.map((deg,i)=>{
     if(typeof deg!=='number'){if(!state.sculpt)return[deg[0],deg[1],deg[2]];const q=new Float64Array(3);sculptHeroPoint(state.sculpt,deg[0],deg[1],deg[2]*state.proportions.depth/HERO_PROPORTIONS.depth,q);return[q[0],q[1],q[2]];} // a shoulder point (her shoulders: through her sculpt)
     const D=CLOSE_VIEW_WRAITH_ARMOR.hood.drape.ring,a=deg*Math.PI/180,x=Math.sin(a)*D[1],z=D[3]+Math.cos(a)*D[2],at=hood.vertices.findIndex(v=>Math.abs(v[0]-x)<1e-9&&Math.abs(v[1]-D[0])<1e-9&&Math.abs(v[2]-z)<1e-9);
     return at>=0&&hoodAt?hoodAt[at]:[x,D[0],z];});
@@ -1852,7 +1863,7 @@ function smoothCoatNormals(dst){
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
   const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
   let o=0;
-  for(const part of parts) {
+  for(let pi=0;pi<parts.length;pi++) {const part=parts[pi]; // indexed (phone performance audit, 2026-12-12: an array iterator a part and a vertex was the frame's largest garbage)
     // A two-bone part (the Wraith armour's coat and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex
     // [x, y, z, boneA, boneB, weightB] is blended between its two bones (looked up once per part and skin, overlayBlend).
     if(part.blend){const B=overlayBlend(part,skin);if(!B)return -1;const verts=coat?.get(part)||state.overlayParts?.get(part)||part.vertices,A=B.a,Bb=B.b,W=B.w;
@@ -1865,7 +1876,7 @@ function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knoc
         o+=3;} // normals: recomputed below from the skinned face
       continue;}
     const joint=skin.joints.indexOf(part.node);if(joint<0)return -1;const m=joint*16,n=joint*9;
-    for(const v of state.overlayParts?.get(part)||part.vertices){const x=v[0],y=v[1],z=v[2],px=matrices[m]*x+matrices[m+4]*y+matrices[m+8]*z+matrices[m+12]+dx,py=matrices[m+1]*x+matrices[m+5]*y+matrices[m+9]*z+matrices[m+13],pz=matrices[m+2]*x+matrices[m+6]*y+matrices[m+10]*z+matrices[m+14]+dz;
+    const verts=state.overlayParts?.get(part)||part.vertices;for(let vi=0;vi<verts.length;vi++){const v=verts[vi],x=v[0],y=v[1],z=v[2],px=matrices[m]*x+matrices[m+4]*y+matrices[m+8]*z+matrices[m+12]+dx,py=matrices[m+1]*x+matrices[m+5]*y+matrices[m+9]*z+matrices[m+13],pz=matrices[m+2]*x+matrices[m+6]*y+matrices[m+10]*z+matrices[m+14]+dz;
       // Recipe faces are deliberately outward-wound; transform their bind-space face normal below.
       dst[o++]=input.x+(pz*cy-px*sy)*scale;dst[o++]=input.y+(pz*sy+px*cy)*scale;dst[o++]=input.groundZ+input.liftZ+(py-state.drawFloor)*scale;
       // Filled after each triangle so the same skinned face normal is shared by its three vertices.
@@ -1873,7 +1884,7 @@ function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knoc
     }
   }
   // Recompute geometric normals after skinning; this also validates every authored plate face.
-  for(let i=0;i<o;i+=18){const ax=dst[i],ay=dst[i+1],az=dst[i+2],ux=dst[i+6]-ax,uy=dst[i+7]-ay,uz=dst[i+8]-az,vx=dst[i+12]-ax,vy=dst[i+13]-ay,vz=dst[i+14]-az,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz);if(!(len>1e-8))return -1;for(let k=0;k<3;k++){dst[i+k*6+3]=nx/len;dst[i+k*6+4]=ny/len;dst[i+k*6+5]=nz/len;}}
+  for(let i=0;i<o;i+=18){const ax=dst[i],ay=dst[i+1],az=dst[i+2],ux=dst[i+6]-ax,uy=dst[i+7]-ay,uz=dst[i+8]-az,vx=dst[i+12]-ax,vy=dst[i+13]-ay,vz=dst[i+14]-az,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=hypot3(nx,ny,nz);if(!(len>1e-8))return -1;for(let k=0;k<3;k++){dst[i+k*6+3]=nx/len;dst[i+k*6+4]=ny/len;dst[i+k*6+5]=nz/len;}}
   if(coat)smoothCoatNormals(dst); // the coat's soft folds: one normal per point of its grid, shared by the strips that meet there
   if(knocked&&p>0){const c=Math.cos(p*Math.PI/2),s=Math.sin(p*Math.PI/2),lift=state.downClearance*scale*s;for(let i=0;i<o;i+=6){const x=dst[i]-input.x,y=dst[i+1]-input.y,z=dst[i+2]-input.groundZ-input.liftZ,f=x*cy+y*sy,l=-x*sy+y*cy,forward=f*c-z*s;dst[i]=input.x+forward*cy-l*sy;dst[i+1]=input.y+forward*sy+l*cy;dst[i+2]=input.groundZ+input.liftZ+z*c+f*s+lift;const nf=dst[i+3]*cy+dst[i+4]*sy,nl=-dst[i+3]*sy+dst[i+4]*cy,nz=dst[i+5],ff=nf*c-nz*s;dst[i+3]=ff*cy-nl*sy;dst[i+4]=ff*sy+nl*cy;dst[i+5]=nz*c+nf*s;}}
   return o/6;
@@ -2064,14 +2075,42 @@ function standPose(asset,state,pose){
   let rise=Infinity;
   for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,ho=(left?30:32)*16,ko=(left?29:31)*16,o=side*10;anklePoint(state,left,target);
     for(let c=0;c<3;c++){data[o+c]=target[c];data[o+3+c]=g[foot*16+12+c]-target[c];}matrixQuat(data,o+6,g,foot*16);
-    const a=Math.hypot(g[ko+12]-g[ho+12],g[ko+13]-g[ho+13],g[ko+14]-g[ho+14]),b=Math.hypot(target[0]-g[ko+12],target[1]-g[ko+13],target[2]-g[ko+14]);
-    const hx=g[ho+12]-target[0],hy=g[ho+13]-target[1],hz=g[ho+14]-target[2],d=Math.hypot(hx,hy,hz),want=d+Math.max(0,a+b-d)*S.legs;
+    const a=hypot3(g[ko+12]-g[ho+12],g[ko+13]-g[ho+13],g[ko+14]-g[ho+14]),b=hypot3(target[0]-g[ko+12],target[1]-g[ko+13],target[2]-g[ko+14]);
+    const hx=g[ho+12]-target[0],hy=g[ho+13]-target[1],hz=g[ho+14]-target[2],d=hypot3(hx,hy,hz),want=d+Math.max(0,a+b-d)*S.legs;
     rise=Math.min(rise,Math.sqrt(Math.max(0,want*want-hx*hx-hz*hz))-hy);}
   // the hips' rise in model space, into the Root's frame (the Body's parent)
   inverseAffine(q,0,g,38*16);const o=33*10;pose[o]+=q[4]*rise;pose[o+1]+=q[5]*rise;pose[o+2]+=q[6]*rise;
   for(let side=0;side<2;side++){const o2=side*10;target[0]=data[o2];target[1]=data[o2+1];target[2]=data[o2+2];solveLeg(state,pose,side===0,target,0,state.hammerLegSides[side]);}
   for(let i=0;i<10;i++){pose[10+i]=feet[i];pose[360+i]=feet[10+i];}state.fit=fit;state.ankleLocal=ankles;
   rotateX(pose,27,-S.spine);rotateX(pose,24,-S.chest);rotateX(pose,4,-S.neck);build(asset,state,pose);
+}
+// Fire Lord's flame clones (pyromancer.ts; flame-clone-view.ts flameClonePose; Tim, 2026-12-12: "take the Wayfarer's model
+// exactly"): her own body in the leap-slam, from her own pose channels. input.fireClone (0..1 each): `crouch` the pelvis sinks
+// with the soles planted (climbing out of the fire; the landing), `tuck` both feet drawn up under her in the air, `raise` the
+// Verge Cleaver lifted overhead (the free arm thrown out for balance, the back arched), `slam` the blade brought down in front of
+// her with the body pitched into it. Arm targets are from her blade shoulder in arm reaches (side +out, up, forward), with the
+// blade's yaw and pitch for solveArm; leg heights in reference heights. No state is added (hammerLayer, hammerLegData and
+// primaryTarget are the shared scratch every derived pose uses).
+export const FIRE_CLONE_POSE = Object.freeze({ drop: .36, tuck: .32, tuckBack: -.05, tuckLean: .2, spread: .04, lean: .3, arch: .2, slamLean: .42, slamChest: .26, look: .22,
+  raised: Object.freeze([-.08, .8, -.25, .1, 2.2]), slammed: Object.freeze([-.25, -.68, .74, .05, -1.15]),
+  freeUp: 1.1, freeOut: 1.0, freeBack: .7, freeElbow: .55 });
+function fireClonePose(asset,state,pose,F){
+  const P=FIRE_CLONE_POSE,A=CLEAVER_ARM,crouch=clamp(Number(F.crouch)||0),tuck=clamp(Number(F.tuck)||0),raise=clamp(Number(F.raise)||0),slam=clamp(Number(F.slam)||0),up=raise*(1-slam);
+  rotateX(pose,27,P.lean*crouch+P.tuckLean*tuck-P.arch*up+P.slamLean*slam);rotateX(pose,24,P.slamChest*slam-.5*P.arch*up);rotateX(pose,4,-P.look*(up+.5*slam));
+  // the free arm: up and out for balance in the leap, swept back behind her in the slam
+  rotateX(pose,A.free,-P.freeUp*up+P.freeBack*slam);rotateZ(pose,A.free,A.sign*P.freeOut*(up+slam));rotateX(pose,A.freeElbow,-P.freeElbow*(up+slam));
+  // the blade arm: from where the carry left the grip, to overhead, to the slam
+  if(raise>0||slam>0){build(asset,state,pose);const g=state.global,s=A.shoulder*16,e=A.elbow*16,h=A.wrist*16,gr=A.grip*16,t=state.primaryTarget,m=A.sign,R=P.raised,S=P.slammed;
+    const reach=hypot3(g[e+12]-g[s+12],g[e+13]-g[s+13],g[e+14]-g[s+14])+hypot3(g[h+12]-g[e+12],g[h+13]-g[e+13],g[h+14]-g[e+14]),w=Math.max(raise,slam);
+    const ux=R[0]+(S[0]-R[0])*slam,uy=R[1]+(S[1]-R[1])*slam,uz=R[2]+(S[2]-R[2])*slam,yaw=R[3]+(S[3]-R[3])*slam,pitch=R[4]+(S[4]-R[4])*slam;
+    t[0]=g[gr+12]+(g[s+12]+m*ux*reach-g[gr+12])*w;t[1]=g[gr+13]+(g[s+13]+uy*reach-g[gr+13])*w;t[2]=g[gr+14]+(g[s+14]+uz*reach-g[gr+14])*w;
+    state.primaryGripResidual=solveArm(state,pose,A.left,t,m*(.20+(yaw-.20)*w),-.70+(pitch+.70)*w);}
+  if(crouch>0)plantedCrouch(asset,state,pose,crouch,P.drop);
+  if(tuck>0){const layer=state.hammerLayer,data=state.hammerLegData,g=state.global,target=state.primaryTarget,H=state.referenceHeight;layer.set(pose);build(asset,state,pose);
+    for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=side*10;anklePoint(state,left,target);for(let k=0;k<3;k++){data[o+k]=target[k];data[o+3+k]=g[foot*16+12+k]-target[k];}matrixQuat(data,o+6,g,foot*16);}
+    for(let side=0;side<2;side++){const left=side===0,o=side*10,lead=left?1:.8;target[0]=data[o]+(left?P.spread:-P.spread)*H*tuck;target[1]=data[o+1]+P.tuck*H*tuck*lead;target[2]=data[o+2]-P.tuckBack*H*tuck;solveLeg(state,layer,left,target,1,state.hammerLegSides[side]);}
+    pose.set(layer);}
+  state.clip='derived-fire-clone';state.clipTime=slam>0?.5+.5*slam:.5*Math.max(raise,tuck);
 }
 const PICKUP_POSE = Object.freeze({ drop: .36, chestDrop: .17, bend: .46, upper: .22, reach: .30 });
 const DRINK_LIFE = Object.freeze({ tilt: .26, arch: .10, shoulder: .08 });
@@ -2081,7 +2120,7 @@ function placeVertices(v, dst, ix, iy, iz, dx, dz, floor, cy, sy, scale) {
   for (let i = 0; i < v.length; i += 6) { const x = v[i] + dx, y = v[i + 1] - floor, z = v[i + 2] + dz; dst[i] = ix + (z * cy - x * sy) * scale; dst[i + 1] = iy + (z * sy + x * cy) * scale; dst[i + 2] = iz + y * scale; dst[i + 3] = v[i + 5] * cy - v[i + 3] * sy; dst[i + 4] = v[i + 5] * sy + v[i + 3] * cy; dst[i + 5] = v[i + 4]; }
 }
 export function sampleCloseViewHero(asset, state, input, out) {
-  out.ready = false;out.ghostCount=0;state.sweepSpin=0;out.powerSuit=false;out.suitVertexCount=0;out.kitVertexCount=0;out.kitSet='';out.bodyShade=0;state.worldScale=input.height/state.referenceHeight;
+  out.ready = false;out.packReady = false;out.ghostCount=0;state.sweepSpin=0;out.powerSuit=false;out.suitVertexCount=0;out.kitVertexCount=0;out.kitSet='';out.bodyShade=0;state.worldScale=input.height/state.referenceHeight;
   if (out.asset !== asset || !Number.isFinite(input.nowMs) || !Number.isFinite(input.x) || !Number.isFinite(input.y) || !Number.isFinite(input.groundZ) || !Number.isFinite(input.liftZ) || !Number.isFinite(input.yaw) || !(input.height > 0) || !Number.isFinite(input.height)) return false;
   // Input speed is tiles/second; the existing gait phase is already distance-driven radians.
   const speed = Math.max(0,Number(input.speed)||0), phase = ((Number(input.gaitPhase) || 0) / TAU % 1 + 1) % 1;
@@ -2145,7 +2184,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
     weight = kind === 'death' ? 1 : Math.min(1, p / .08, (1 - p) / .12);
     if (kind === 'hit' && profile === 'hurt' && input.reducedMotion) weight *= .65;
     if(kind==='dodge') {
-      const yaw=Number.isFinite(action.yaw)?action.yaw:input.yaw,mx=Number(action.moveX)||0,my=Number(action.moveY)||0,ml=Math.hypot(mx,my)||1,forward=(mx*Math.cos(yaw)+my*Math.sin(yaw))/ml,side=(-mx*Math.sin(yaw)+my*Math.cos(yaw))/ml;
+      const yaw=Number.isFinite(action.yaw)?action.yaw:input.yaw,mx=Number(action.moveX)||0,my=Number(action.moveY)||0,ml=hypot2(mx,my)||1,forward=(mx*Math.cos(yaw)+my*Math.sin(yaw))/ml,side=(-mx*Math.sin(yaw)+my*Math.cos(yaw))/ml;
       const envelope=p<.18?smoothstep(p/.18):p<.68?1:1-smoothstep((p-.68)/.32),drive=p<.34?smoothstep(p/.34):p<.68?1:1-smoothstep((p-.68)/.32),source=forward<-.35?.18-drive*.01:.08+drive*.10,forwardLean=forward<0?-forward*.5:forward;
       if(envelope>0){clipPose(asset,asset.clips.Roll,source,state.other);blend(state.pose,state.other,envelope);
         rotateX(state.pose,27,(.03+.22*forwardLean)*envelope);rotateX(state.pose,24,.14*forwardLean*envelope);rotateX(state.pose,4,-.08*forwardLean*envelope);rotateZ(state.pose,27,-.18*side*envelope);rotateZ(state.pose,24,-.14*side*envelope);rotateZ(state.pose,4,.08*side*envelope);}
@@ -2239,6 +2278,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   if(carbineHeld)carbineHoldPose(state,state.pose,input.carbineRecoil); // the Carbine shouldered (CARBINE_HOLD), over the gait and any carbine record
   if(input.heldTool==='orrery'&&!knocked&&action?.kind!=='death'&&action?.kind!=='cast')orreryPalmPose(state,state.pose); // the Orrery floats over the open right palm
   if(!action&&Number.isFinite(input.landing))landingAbsorbPose(asset,state,state.pose,clamp(Number(input.landing)),input.reducedMotion);
+  if(!action&&input.fireClone)fireClonePose(asset,state,state.pose,input.fireClone); // Fire Lord's flame clones (FIRE_CLONE_POSE)
   if(!knocked&&action?.kind!=='death')aerialCastLayer(state,state.pose,aerialCast,p,input.nowMs,input.reducedMotion,0); else state.aerialW=0; // AERIAL_CAST_POSE (eases out when cut short); AERIAL_HANDS_FREE: the weapon is put away for it, so both arms sweep whatever is carried
   // Shadow Boxing charge (close-view-shadow-forms.ts): a forward lean over whatever the swing is doing, head up on the
   // foe, the free arm swept back. Presentation weight only; zero leaves the pose untouched.
@@ -2257,6 +2297,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // Source +Z faces forward, source Y is up. The cyclic permutation preserves handedness.
   placeVertices(v, dst, input.x, input.y, input.groundZ + input.liftZ, dx, dz, floor, cy, sy, scale);
   socket(out.leftSocket, state.global, asset.meta.sockets.left.node * 16, scale, cy, sy, input, dx, dz, floor); socket(out.rightSocket, state.global, asset.meta.sockets.right.node * 16, scale, cy, sy, input, dx, dz, floor);
+  out.packReady = !!out.packSocket && packSocket(out.packSocket, asset, state, input, scale, cy, sy, dx, dz, input.powerSuit === true); // the Relic Hunter's perch on the pack (relic-spider-view.ts)
   if(input.powerSuit===true){if(!samplePowerSuitArmor(asset,state,input,out,scale,cy,sy,dx,dz,knocked,p))return false;out.powerSuit=true;}
   // The kit is opt-in per caller: the standard Wayfarer kit, or on the suit its helmet and pack
   // (never the standard kit over the suit armor). A bad piece only drops the kit.

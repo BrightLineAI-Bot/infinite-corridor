@@ -15,12 +15,20 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1279 (this merge, #954); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1287 (this merge, #962); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1287 | Claude | claude/night-hawk / #962 | Night Hawk: the daggers' blackbirds | Merged (#962); preview follows. |
+| 1286 | Claude | claude/perf-audit / #961 | Phone performance audit: Close View garbage cut in half | Merged (#961); preview follows. |
+| 1285 | Claude | claude/spider-small / #960 | A smaller spider on the pack, with a Close View model | Merged (#960); preview follows. |
+| 1284 | Claude | claude/extinction / #959 | Extinction: the Driver's Whip's wraiths | Merged (#959); preview follows. |
+| 1283 | Claude | claude/pack-hold-talk / #958 | Hold Pack to talk to the spider | Merged (#958); preview follows. |
+| 1282 | Claude | claude/dm-end-glyph-mine / #957 | Double Major endings fire; Glyph Mine where the spell lands | Merged (#957); preview follows. |
+| 1281 | Claude | claude/fire-clones-model / #956 | Fire Lord clones on the Wayfarer's own model | Merged (#956); preview follows. |
+| 1280 | Claude | claude/double-major / #955 | Double Major: two skills active at once | Merged (#955); preview follows. |
 | 1279 | Claude | claude/aura-shards / #954 | Aura Shards: auras count as lingering spells | Merged (#954); preview follows. |
 | 1278 | Claude | claude/transpose-look / #953 | Transpose burns foes inside; the cosmic sigil; Fire Lord and its flame clones | Merged (#953); preview follows. |
 | 1277 | Claude | claude/mage-tune / #952 | Mage Master tuning: faster mages, stacking pylons, her own great orb, Echo copies, two charges from empty | Merged (#952); preview follows. |

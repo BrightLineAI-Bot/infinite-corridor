@@ -15,11 +15,14 @@ import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
 import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
 import { BREACH } from "./drivers-whip.ts"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.ts"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.ts"; // the Cripple stack cap Extinction doubles
 import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30)
 import { BROIL } from "./sentinel-rig.ts";
 import { GREATBOW } from "./greatbow.ts"; // the Greatbow's passive (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
 import { PYROMANCER } from "./pyromancer.ts";
+import { NIGHT_HAWK } from "./night-hawk.ts"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
 import { MAGE_MASTER } from "./mage-master.ts"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
@@ -55,6 +58,12 @@ export const AURA_SHARDS = Object.freeze({
 // Which spells leave a field (spell fixes, Tim 2026-12-05: "Wellspring does nothing for short-lived spells... make the text say
 // so"): a field passive asks for one to stand in, and a quick spell leaves none. Named in the texts below.
 export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint, or the vortex a perfect Orbit Volley leaves; quick spells such as Cinder Dart, Fire Burst, Kneecapper and Orbit Volley's burst leave none)";
+// Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
+// general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
+// it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
+// most it supports). The rules are constellation.ts's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
+  text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
   sanctum: { name: "Sanctum", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, you take 20% less damage and mend 2% of your health each second.`, guard: .2, mend: .02 },
   wellspring: { name: "Wellspring Ground", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, your spells, Aperture skills and tools recover 30% faster.`, rate: .3 },
@@ -68,6 +77,7 @@ export const FIELD_PASSIVES = {
   "power-aegis": { name: "Power Aegis", text: PASSIVE_TEXT["power-aegis"], rules: POWER_AEGIS },
   // Aura Shards (Tim, 2026-12-12; AURA_SHARDS above). A getter: the spell names are read from items.ts SPELLS when the text is.
   "aura-shards": { name: AURA_SHARDS.name, rules: AURA_SHARDS, get text() { return `Your auras (${auraNames()}) count as lingering spells while they last: centred on you, so you always stand inside them, and each counts as a spell running. Every passive that works inside or with your lingering spells works with them (Sanctum, Wellspring Ground, Charged Air, Spellblade); Drift Field has nothing to drag, as an aura already goes where you go.`; } },
+  "double-major": { name: DOUBLE_MAJOR.name, text: DOUBLE_MAJOR.text, rules: DOUBLE_MAJOR }, // Double Major (2026-12-12): two skills at once
 };
 // The auras' names, in AURA_SHARDS order ("A, B, C and D").
 export function auraNames() { const n = Object.keys(AURA_SHARDS.auras).map((id) => SPELLS[id]?.name || id); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join(""); }
@@ -115,11 +125,18 @@ TOOL_FORMS.pyromancer = { name: PYROMANCER_NAME, get text() { const P = PYROMANC
 // Mage Master (Tim, 2026-12-12; mage-master.ts MAGE_MASTER): the Salvage Blade's mage passive. A getter, as Pyromancer's.
 TOOL_FORMS["mage-master"] = { name: "Mage Master", get text() { const M = MAGE_MASTER, B = M.bands, E = M.empowered;
   return `With the Salvage Blade: every ${M.meter.hitsPerPip} swings that land fill a pip of the Mage meter (${M.meter.pips} pips). ${ARM.split(";")[0]}; then hold Attack. Let go early: with Transpose held its seal is set, else a burst of magic round you; either way your magic damage rises ${Math.round(M.buff.spellDamage * 100)}% for ${M.buff.seconds} s (${Math.round(M.buff.transpose * 100)}% with Transpose), and your mages' with it. Hold on past ${B.small} s and your mages glow and charge with you, scorching any foe that touches them; let go and each lobs a great orb that bursts into a ring of energy, harder the longer you held (with no mage out you hurl one yourself). Hold to ${B.full} s and let go (or hold to ${B.max} s) to spend a pip and summon a black mage where you stand: it casts magic orbs at your target for ${M.mages.life} s (up to ${M.mages.cap}; a new one replaces the oldest), and standing near them gives a small share of Transpose's buff for each (at most +${Math.round(M.pylon.cap * 100)}% magic damage). ${M.noMageFull === "two" ? `With no mage out, a full charge summons ${M.noMage.mages} at once.` : `With no mage out and an empty meter, a full charge gathers ${M.noMage.pips} pips instead.`} Echo glyphs in the blade echo every orb. A mage in Transpose's seal is empowered: its hits deal ${E.damage}x, build Encumbered and pull foes toward it, the seal grows, and its buff rises ${Math.round(M.seal.perMage * 100)}% for each (at most +${Math.round(M.seal.cap * 100)}%). Gathered Breath reaches each band sooner and holds the last longer. Nothing with any other weapon. Grows with Focus.`; } };
+// Night Hawk (Tim, 2026-12-12; night-hawk.ts NIGHT_HAWK): the Fourfold Daggers' blackbird passive. A getter, as Mage Master's.
+TOOL_FORMS["night-hawk"] = { name: "Night Hawk", get text() { const H = NIGHT_HAWK, B = H.bands, S = H.shield, V = H.volley, T = H.tornado;
+  return `With the Fourfold Daggers: every cut sends a blackbird diving on what you strike (${Math.round(H.dive.share * 100)}% of the cut; Echo copies send theirs too; up to ${H.dive.cap} diving at once). ${ARM.split(";")[0]}; then hold Attack. Every release spends the charge. Let go before ${B.small} s for the Wind Vortex: for ${S.seconds} s you take ${Math.round(S.reduction * 100)}% less damage, and it stores what it stops and ${Math.round(S.through * 100)}% of what gets through (up to ${Math.round(S.storeCap * 100)}% of your maximum health); each cut that strikes channels ${Math.round(S.channel.share * 100)}% of the store into the foe (at most ${S.channel.cap}x the cut). Let go from ${B.small} s for the Blackbird Volley: ${V.count} birds in a staggered rank ${V.width} tiles wide fly ${V.range} tiles, piercing every foe (${V.min}x to ${V.max}x a hit, the longer you held). Hold to ${B.full} s (it releases itself at ${B.max} s) for the Tornado Flock: ${T.birds} blackbirds sweep in from four sides and circle ${T.radius + T.grow} tiles round you, striking every foe inside every ${T.tick} s, then scatter outward through your foes; with Blade Stream held its blade storm fires too, ${T.grow} tile wider. With the Wind Vortex up the flock follows you for ${T.shielded.linger} s, ${T.shielded.damage}x harder. Gathered Breath reaches each band sooner. Nothing with any other weapon. Scales with Might.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
 // Guiding Moonlight (Tim, 2026-12-09): the id `rephrase` is historical (the working name), kept because saves and lists store `field:rephrase`.
 TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
+
+// Extinction (Tim, 2026-12-12; extinction.ts EXTINCTION): the Driver's Whip's necromancer passive. A getter, as Mage Master's.
+TOOL_FORMS.extinction = { name: "Extinction", get text() { const E = EXTINCTION, B = E.bands, L = E.lunge, W = E.wraiths;
+  return `With the Driver's Whip: a foe carries up to ${E.capMul}x the Cripple stacks (${CRIPPLE.stacks.ordinary} become ${CRIPPLE.stacks.ordinary * E.capMul}). ${ARM.split(";")[0]}; then hold Attack. Let go before ${B.small} s: a wraith bursts from you and lunges ${L.range} tiles along your aim, chopping the first foe it meets (or the nearest where it ends) for ${L.share}x a hit and ${L.stacks} Cripple stacks. Let go between ${B.small} s and ${B.full} s: Wraith Mode for ${E.mode.seconds} s, every foe's Cripple ticking ${E.mode.tickRate}x as fast (entering it again refreshes it; it never runs longer). Hold to ${B.full} s and let go (or hold to ${B.max} s): Breach the Multiverse fires, and ${W.count} wraiths fly out of the burst, each slashing ${W.slashes} different foes in turn for ${Math.round(W.share * 100)}% of a hit and ${W.stacks} Cripple stacks a slash. Gathered Breath reaches each band sooner. Nothing with any other weapon. Scales with Finesse.`; } };
 
 export const TOOL_FORM_KEYS = Object.keys(TOOL_FORMS).map((id) => `field:${id}`);
 export function fieldForm(key) {

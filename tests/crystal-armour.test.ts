@@ -164,7 +164,7 @@ test('Standard View draws crystal forearms, hands and shoulder marks for both bo
     assert.equal(wayfarerArmourGlobal(), null, 'restored after the preview draw');
   }
   assert.ok(STD_CRYSTAL_ARMOUR.female.x < STD_CRYSTAL_ARMOUR.male.x);
-  assert.match(read('../src/renderer.ts'), /STD_ARMOUR = mech \|\| g\.save\.magicSkills\?\.active\?\.id === "ember-form" \? null : bodyLook\(g\.save\)\.std;/);
+  assert.match(read('../src/renderer.ts'), /STD_ARMOUR = mech \|\| activeSkill\(g\.save, "ember-form"\) \? null : bodyLook\(g\.save\)\.std;/);
 });
 
 test('the Wardrobe: an Armour row with Default, nothing to try on, and the preview wears it at once', () => {

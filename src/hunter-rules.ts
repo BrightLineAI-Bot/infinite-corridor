@@ -20,10 +20,14 @@
 // spell running), so a verdict can say "yes, with Aura Shards" once the player knows of it.
 import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.ts";
 import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.ts";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames } from "./lattice-fields.ts"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.ts"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
 import { PYROMANCER } from "./pyromancer.ts"; // Pyromancer (2026-12-12): its facts come from its table
+import { NIGHT_HAWK, hawkBands } from "./night-hawk.ts"; // Night Hawk (2026-12-12): its facts come from its table
 import { MAGE_MASTER, mageBands } from "./mage-master.ts"; // Mage Master (2026-12-12): its facts come from its table
 import { WEAPON_ARTS } from "./weapon-arts.ts"; // Transpose's seal radius (Mage Master's empowered mages)
+import { EXTINCTION, extinctionBands } from "./extinction.ts"; // Extinction (2026-12-12): its facts come from its table
+import { CRIPPLE } from "./cripple.ts"; // the Cripple cap and tick Extinction changes
+import { BREACH } from "./drivers-whip.ts"; // Breach, Extinction's full band
 import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.ts";
 import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.ts";
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts";
@@ -245,6 +249,7 @@ function nodeFacts(row) {
   // Overflow and its secondary form Wellspring (constellation.ts tickConstellation): what each speeds.
   if (id === "overflow") Object.assign(out, alt ? { speeds: `your Aperture skills' recovery (not spells, not ${skill} itself)`, rate: `${Math.round(ALT_PASSIVES.overflow.rate * 100)}% faster`, readsSpells: false } : { speeds: "your spells' recovery", rate: "25% faster", readsSpells: false });
   else out.readsSpells = !!(eff.spells || NODE_EFFECTS[id]?.spells);
+  if (id === "glyph-mine" && !alt) out.placement = "the sigil goes where the spell lands (a placed or targeted spell's landing point, e.g. Ember Ring or Grave Sun on the target, Kneecapper's ball); a spell centred on you or with no landing point (Fire Burst, the Aegis, Orbit Volley's gathering) leaves it at your feet, as does a landing point you could not stand on (a wall, chasm, water or lava)";
   return out;
 }
 function spellFacts(id, save = null) {
@@ -314,10 +319,88 @@ function mageMasterPair(other) {
   if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Mage Master does nothing with the ${other.name}; it needs the ${M.weaponName}.` };
   return null;
 }
+// Extinction (extinction.ts EXTINCTION): what it needs, the doubled cap, its ladder and its numbers, straight from the tables.
+export function extinctionFacts() {
+  const E = EXTINCTION, B = E.bands, L = E.lunge, W = E.wraiths, q = Math.max(CHARGE_GLYPH.per, CHARGE_GLYPH.floor / E.breath.span), one = { ...extinctionBands(q) };
+  return {
+    weapon: `${E.weaponName} only: nothing with any other weapon`,
+    crippleCap: { multiplier: E.capMul, ordinary: CRIPPLE.stacks.ordinary * E.capMul, elite: CRIPPLE.stacks.elite * E.capMul, boss: CRIPPLE.stacks.boss * E.capMul, without: CRIPPLE.stacks.ordinary,
+      text: `while it is held with the ${E.weaponName} in hand, a foe carries up to ${E.capMul}x the Cripple stacks (every source: lashes, Cripple clones, Kneecapper, Cripple Vortex, mites)` },
+    charge: { arm: "three Attack presses arm it (one charge kept), as every weapon art; then hold Attack", secondsAfterGrace: { small: [0, B.small], medium: [B.small, B.full], full: [B.full, B.max] },
+      small: `Wraith Lunge: a wraith bursts from you and dashes ${L.range} tiles along your aim (walls stop it), chopping the first foe it meets, or the nearest within ${L.chop} tile where it ends, for ${L.share}x a hit of the whip and ${L.stacks} Cripple stacks`,
+      medium: `Wraith Mode for ${E.mode.seconds} s: every foe's Cripple ticks ${E.mode.tickRate}x as often (every ${CRIPPLE.tick / E.mode.tickRate} s in place of ${CRIPPLE.tick} s); it cannot be extended while it lasts, and entering it again refreshes it to ${E.mode.seconds} s`,
+      full: `from ${B.full} s (it releases itself at ${B.max} s): Breach the Multiverse fires as its own art does (the perfect release's ${E.full.share}x), and ${W.count} wraiths fly out of the burst; each slashes ${W.slashes} different foes in turn (the nearest it has not struck) for ${Math.round(W.share * 100)}% of a hit and ${W.stacks} Cripple stacks a slash, then dissipates. Nothing crippled near and no foe to hunt: the charge is kept` },
+    wraiths: { most: E.pool, saved: false, wraithMode: { seconds: E.mode.seconds, tickRate: E.mode.tickRate, extendable: false, saved: true } },
+    withGatheredBreath: { bands: `each band comes sooner (one glyph: medium from ${r2(one.small)} s, full at ${r2(one.full)} s)` },
+    damage: "physical: grows with Finesse, as the whip; the stacks are the whip's own strength",
+  };
+}
+const EXT_PAIRS = f({ "field:breach": "breach", "spell:cripple-vortex": "vortex", "field:aura-shards": "shards", "spell:kneecapper": "cripple", "awakened:cripple-clones": "cripple", "gear:drivers-whip": "weapon", "glyph:gathered-breath": "breath" });
+function extinctionPair(other) {
+  const E = EXTINCTION, why = EXT_PAIRS[other.id];
+  if (why === "breach") return { verdict: "yes", text: `Yes: Extinction's full charge fires ${BREACH.name} (held or not) and looses ${E.wraiths.count} wraiths that spread Cripple; with twice the stacks to cash in, each Breach blast is bigger (its blast grows with every stack it spends).` };
+  if (why === "vortex") return { verdict: "yes", text: `Yes: Cripple Vortex's stacks count toward Extinction's doubled cap, and in Wraith Mode their Cripple ticks ${E.mode.tickRate}x as often, so its leech feeds faster. Its damage softening is unchanged (it is full at the plain cap).` };
+  if (why === "shards") return { verdict: "unrelated", text: "Wraith Mode is not a spell and not an aura spell: Aura Shards does not make it a field. Cripple Vortex, with Aura Shards, is one, and its stacks still stack to Extinction's doubled cap." };
+  if (why === "cripple") return { verdict: "yes", text: `Yes: its Cripple stacks count toward Extinction's doubled cap (${CRIPPLE.stacks.ordinary * E.capMul}) while the ${E.weaponName} is in hand, and tick ${E.mode.tickRate}x as fast in Wraith Mode.` };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Extinction works only with the ${E.weaponName}; its charge looses the wraiths.` };
+  if (why === "breath") return { verdict: "yes", text: "Yes: Gathered Breath brings Extinction's charge bands sooner." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Extinction does nothing with the ${other.name}; it needs the ${E.weaponName}.` };
+  return null;
+}
+// Night Hawk (night-hawk.ts NIGHT_HAWK): what it needs, its birds, its ladder and its numbers, straight from the table.
+export function nightHawkFacts() {
+  const H = NIGHT_HAWK, B = H.bands, S = H.shield, V = H.volley, T = H.tornado, q = Math.max(CHARGE_GLYPH.per, CHARGE_GLYPH.floor / H.breath.span), one = { ...hawkBands(q) };
+  return {
+    weapon: `${H.weaponName} only: nothing with any other weapon`,
+    blackbirds: { perCut: 1, share: `${Math.round(H.dive.share * 100)}% of the cut`, inFlight: H.dive.cap, target: `the first foe the cut strikes, else your locked target within ${H.dive.range} tiles, else the nearest foe ahead within it`,
+      echo: "an Echo copy's cuts each send a bird too, at the copy's share (a copy lands as its own attack); the Shadow Clone's swings send none" },
+    charge: { arm: "three Attack presses arm it (one charge kept), as every weapon art; then hold Attack", spends: "every band spends the stored charge: re-arm between releases",
+      secondsAfterGrace: { small: [0, B.small], medium: [B.small, B.full], full: [B.full, B.max] },
+      small: `the Wind Vortex for ${S.seconds} s: ${Math.round(S.reduction * 100)}% less damage taken`,
+      medium: `the Blackbird Volley: ${V.count} birds in a staggered rank ${V.width} tiles wide, ${V.range} tiles forward, piercing every foe (each once a bird), ${V.min}x to ${V.max}x a hit by how far through the band`,
+      full: `the Tornado Flock: ${T.birds} birds from four directions circle ${T.radius + T.grow} tiles round you for ${T.linger} s, striking every foe inside for ${Math.round(T.share * 100)}% of a hit every ${T.tick} s, then scatter outward (${Math.round(T.scatter.share * 100)}% of a hit on each foe a bird passes); with Blade Stream held its storm fires as ever, ${T.grow} tile wider, else the flock circles where you stand` },
+    windVortex: { seconds: S.seconds, reduction: S.reduction, store: `everything it prevents and ${Math.round(S.through * 100)}% of what still lands, at most ${Math.round(S.storeCap * 100)}% of your maximum health`,
+      channel: `each of your own dagger cuts that strikes channels ${Math.round(S.channel.share * 100)}% of the store into the foe as bonus damage, at most ${S.channel.cap}x that cut, draining the store (Echo copies do not)`, saved: true },
+    withWindVortex: `a full release while the Wind Vortex is up: the flock follows you for ${T.shielded.linger} s and strikes ${T.shielded.damage}x harder (its scatter too)`,
+    withBladeStream: "the full band fires Blade Stream's storm (a perfect release's share), widened while the flock circles; awakened daggers throw their ring of blades",
+    withGatheredBreath: { bands: `each band comes sooner (one glyph: small to ${r2(one.small)} s, full at ${r2(one.full)} s)` },
+    damage: "physical: grows with Might, as the daggers' hits do",
+  };
+}
+const HAWK_PAIRS = f({ "field:blade-stream": "stream", "glyph:gathered-breath": "breath", "gear:fourfold-daggers": "weapon", "glyph:echo": "echo" });
+function nightHawkPair(other) {
+  const H = NIGHT_HAWK, why = HAWK_PAIRS[other.id];
+  if (why === "stream") return { verdict: "yes", text: `Yes: with Blade Stream held, Night Hawk's full release fires the blade storm and the tornado flock circles it, ${H.tornado.grow} tile wider.` };
+  if (why === "breath") return { verdict: "yes", text: "Yes: Gathered Breath brings Night Hawk's charge bands sooner and holds the full band open longer." };
+  if (why === "weapon") return { verdict: "yes", text: `Yes: Night Hawk works only with the ${H.weaponName}; each cut sends a blackbird and its charge runs the ladder.` };
+  if (why === "echo") return { verdict: "yes", text: "Yes: each Echo copy of a dagger swing sends its own blackbirds, at the copy's share." };
+  if (other.own[0] === "gear" && other.own[1] === "primary") return { verdict: "no", text: `No: Night Hawk does nothing with the ${other.name}; it needs the ${H.weaponName}.` };
+  return null;
+}
+// Double Major (lattice-fields.ts DOUBLE_MAJOR; constellation.ts makeRoomForSkill, settleDoubleMajor): its rules, from the table.
+export function doubleMajorFacts() {
+  const D = DOUBLE_MAJOR;
+  return {
+    maxActive: D.maxActive, withoutIt: 1, skills: `Aperture skills (${Object.values(APERTURE_SKILLS).filter((k) => k.duration > 0).map((k) => k.name).join(", ")}); spells are not skills and are unchanged`,
+    third: "using a third skill while two hold ends the older of the two (it ends as if its time had run out: its end effects fire, such as Ember Form's Cinder Heart blast); recasting either of the two refreshes it and keeps the other",
+    independent: "each skill keeps its own timer, rank, cooldown and cost; their bonuses add",
+    whilePassives: "a constellation passive that works while a skill holds (Wellspring and Overflow while Force Channel holds, Ember Skin, Sanctuary and the rest) works when that skill is either of the two",
+    setAside: "set Double Major aside while two hold and the newer one ends; the older stays",
+  };
+}
+const whileNode = (row) => (row.own[0] === "node" || row.own[0] === "alt") && (row.own[0] === "alt" ? ALT_PASSIVES[row.own[1]] : NODE_EFFECTS[row.own[1]])?.kind === "while";
+function doubleMajorPair(other) {
+  if (whileNode(other)) { const B = branchOfNode(other.own[1]), skill = APERTURE_SKILLS[B?.active]?.name || "its skill"; return { verdict: "yes", text: `Yes: ${other.name} works while ${skill} holds, and with Double Major ${skill} may be either of your two active skills.` }; }
+  if (other.own[0] === "skill" && APERTURE_SKILLS[other.own[1]]?.duration > 0) return { verdict: "yes", text: `Yes: with Double Major ${other.name} can hold beside one other skill (${DOUBLE_MAJOR.maxActive} at once).` };
+  return null;
+}
 export function rowFacts(row, save = null) { // save: what the player has in view (Aura Shards is named only once known)
+  if (row.id === DOUBLE_MAJOR.field) return doubleMajorFacts();
   const [kind, a] = row.own, key = row.id.split(":").slice(1).join(":");
   if (row.id === PYROMANCER.field) return pyromancerFacts();
   if (row.id === MAGE_MASTER.field) return mageMasterFacts();
+  if (row.id === EXTINCTION.field) return extinctionFacts();
+  if (row.id === NIGHT_HAWK.field) return nightHawkFacts();
   if (row.id === AURA_KEY) return auraShardsFacts();
   if (kind === "spell") return spellFacts(a, save);
   if (kind === "field" && FIELD_PASSIVES[key]) return fieldFacts(key, save);
@@ -330,6 +413,9 @@ export function pairVerdict(a, b, save = null) {
   { const sh = [a, b].find((r) => r.id === AURA_KEY), other = sh === a ? b : a; if (sh && other !== sh) { const v = auraShardsPair(other, save); if (v) return v; } }
   { const pyro = [a, b].find((r) => r.id === PYROMANCER.field), other = pyro === a ? b : a; if (pyro && other !== pyro) { const v = pyromancerPair(other); if (v) return v; } }
   { const mm = [a, b].find((r) => r.id === MAGE_MASTER.field), other = mm === a ? b : a; if (mm && other !== mm) { const v = mageMasterPair(other); if (v) return v; } }
+  { const ex = [a, b].find((r) => r.id === EXTINCTION.field), other = ex === a ? b : a; if (ex && other !== ex) { const v = extinctionPair(other); if (v) return v; } }
+  { const nh = [a, b].find((r) => r.id === NIGHT_HAWK.field), other = nh === a ? b : a; if (nh && other !== nh) { const v = nightHawkPair(other); if (v) return v; } }
+  { const dm = [a, b].find((r) => r.id === DOUBLE_MAJOR.field), other = dm === a ? b : a; if (dm && other !== dm) { const v = doubleMajorPair(other); if (v) return v; } }
   const spell = [a, b].find((r) => r.own[0] === "spell"), other = spell === a ? b : a;
   if (!spell || other === spell) return { verdict: "unknown", text: "No rule in the tables links these two directly." };
   const id = spell.own[1], P = spellPresence()[id], S = spell.name, [ok, ak] = other.own, key = other.id.split(":").slice(1).join(":");
