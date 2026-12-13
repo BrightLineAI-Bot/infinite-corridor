@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1285 (this merge, #960); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1286 (this merge, #961); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1286 | Claude | claude/perf-audit / #961 | Phone performance audit: Close View garbage cut in half | Merged (#961); preview follows. |
 | 1285 | Claude | claude/spider-small / #960 | A smaller spider on the pack, with a Close View model | Merged (#960); preview follows. |
 | 1284 | Claude | claude/extinction / #959 | Extinction: the Driver's Whip's wraiths | Merged (#959); preview follows. |
 | 1283 | Claude | claude/pack-hold-talk / #958 | Hold Pack to talk to the spider | Merged (#958); preview follows. |
