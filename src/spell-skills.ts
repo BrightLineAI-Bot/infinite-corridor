@@ -27,7 +27,7 @@ export function aerialCast(game) {
   const a = game.save.magicSkills.active; game.aerialCasts = (game.aerialCasts || 0) + 1;
   { const gl = game.glide; if (gl && game.area === "overworld" && game.fallApplies() && Number.isFinite(gl.z)) { game.glide = null; game.fall = { z: gl.z, vz: 0, from: gl.z, scale: tileLiftScale({ canopy: !!game.map?.canopy }), t: 0 }; } } // a great tree's freefall (or glide) is caught too: the held air takes over from it (glideHome stays: it ends when the feet touch ground)
   const f = game.fall && game.fallApplies() ? game.fall : null;
-  if (f) { f.hold = f.z; f.vz = 0; f.from = f.z; f.t = 0; delete f.rollT; a.hold = f.z; } else a.hold = game.playerLevel();
+  if (f) { f.hold = f.z; f.vz = 0; f.from = f.z; f.t = 0; delete f.rollT; a.hold = f.z; } else a.hold = game.playerLevel(true); /* not a compass spire's height */
 }
 export function armRiftAim(game, now = game.lastUpdateNow || 0) {
   if (game.riftAimArmed()) { const P = game.riftAimPreview(now, true); game.riftAim = null; const ok = P?.ok ? riftStepAimed(game, now, P, P.air) : riftStep(game, now); if (ok) game.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move

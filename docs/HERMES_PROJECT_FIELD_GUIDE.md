@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1290 — Steps off the compass's spire
+
+**CODE:** `src/game.ts` `playerLevel(noCompass = false)`: with `noCompass` it skips the Architect's Compass footing (terrain, decks, lifts and holds only). `src/constellation.ts` `riftFrom`, `src/storm-winder.ts` (the blink's `fromLevel`) and `src/spell-skills.ts` (Aerial Step's hold) call `playerLevel(true)`. `tests/compass-rift.test.ts` steps off a spire onto level, lower and higher ground.
+
+**BOUNDARY:** only those three readers change; every other `playerLevel()` reader (melee reach, doors, ledges) still sees the spire's height. No save change.
+
 ## Release 1289 — The Architect's Compass
 
 Tim, 2026-12-12: a new primary, the Architect's Compass (Focus + Finesse), and its Lattice passive Earth Mother. Taps raise stone blocks under the target that the Wayfarer can stand on; the charge ladder flings their tops (Tile Volley), raises a Great Spire, or, armed by three taps, tears the ground open for the Engine Worm. Art direction: held reverse-grip like a karambit; taps are backhand draws on a figure-eight that always resolve into an upward slicing raise; the spire is a two-handed heave, the full release a deep crouch and a whole-body upward sweep, the volley an outward backhand fling.
