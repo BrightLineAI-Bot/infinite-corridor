@@ -91,6 +91,7 @@ import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, mo
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
+import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
 import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
@@ -3530,6 +3531,7 @@ export class Game {
     if (s.playerRuntime.ascetic || this.ascetic) restoreAscetic(this, s.playerRuntime.ascetic); // the Ascetic's Headdress: the gauge and Tainted Ground resume exactly
     if (s.playerRuntime.beastPassives || this.beastPass) restoreBeastPassives(this, s.playerRuntime.beastPassives); // the lesser beasts' passives: the patches resume in their area
     if (s.playerRuntime.pyromancer) restorePyromancer(this, s.playerRuntime.pyromancer); // pyromancer.ts: the swathes resume where they were laid
+    if (s.playerRuntime.nightHawk) restoreNightHawk(this, s.playerRuntime.nightHawk); // night-hawk.ts: the Wind Vortex resumes with its time and store (birds in flight ended)
     if (s.playerRuntime.mageMaster) restoreMageMaster(this, s.playerRuntime.mageMaster); // mage-master.ts: the black mages resume where they stand, the Mage buff with its time left
     if (s.playerRuntime.cloudfront || this.cloudfront) restoreCloudfront(this, s.playerRuntime.cloudfront, now); // the Cloudfront: mid-split, mid-rain and mid-wave resume (the clouds re-form hovering)
     if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
@@ -4772,6 +4774,7 @@ export class Game {
         plagueMines:savedPlagueMines(this), // Plague Mines (plague-mines.ts): the mines out and the gas, exactly resumed in their area
         ascetic:savedAscetic(this), // the Ascetic's Headdress (ascetic-headdress.ts): the gauge, its rate and Tainted Ground under way, in its area
         pyromancer:savedPyromancer(this), // pyromancer.ts: the burning swathes (in their area) and the clone cooldown; clones in flight end
+        nightHawk:savedNightHawk(this), // night-hawk.ts: the Wind Vortex's time left and store; birds and the flock in flight end
         mageMaster:savedMageMaster(this), // mage-master.ts: the black mages (in their area) and the Mage buff; orbs and rings in flight end
         beastPassives:savedBeastPassives(this), // the lesser beasts' passives (beast-passive-run.ts): Electroshock's patches and Auger Leap's spent second jump, in their area
         cloudfront:savedCloudfront(this, clock), // the Cloudfront (cloudfront.ts): the waits, the extras, puddles, waves and Soaked foes, in their area
@@ -10457,7 +10460,7 @@ export class Game {
           if(q.hits.length<64)q.hits.push(id+key);hits.push(e);if(inBubble)bubble.push(e);};
         for(const e of this.enemies)if(!e.dead&&!e.untargetable&&!unharmablePerson(e)&&this.bodyReach(e))test(e,String(e.id)); // Tim 2026-11-20: never a person
         if(hits.length||contact&&first_){
-          const dealt=this.primaryStrike(now,q.aim,{committed:q.payload,swing:{kind:q.weapon,hits,bubble:b===0?bubble:[],share:st.share,contact:contact&&first_,aim:q.aim}});first_=false;
+          const dealt=this.primaryStrike(now,q.aim,{committed:q.payload,swing:{kind:q.weapon,hits,bubble:b===0?bubble:[],share:st.share,contact:contact&&first_,aim:q.aim,blade:b,blades}});first_=false;
           this.recordPrimaryConsequences(dealt||[]);
           if(hits.some(e=>!unharmablePerson(e)))struck=true;
           for(const e of hits)if(!e.dead&&!unharmablePerson(e)&&!struckFoes.includes(e))struckFoes.push(e); // hit-stop: every foe the swing strikes pauses (hitstop-actors.ts)
@@ -10634,6 +10637,10 @@ export class Game {
     }
     if (whipS) whipS.hit = strike;
     for (const e of hits) this.meleeHitFoe(e, strike, now);
+    if (daggerKind && nightHawkOn(this.save) && (swingCall || daggers)) { // night-hawk.ts: each cut sends a blackbird (a swing step: one a blade, sent at its contact; an Echo copy's cuts too); her own cuts channel the Wind Vortex's store
+      if (swingCall) nightHawkCut(this, now, hits, swingBase, swingCall.aim?.x ?? geometry.dx, swingCall.aim?.y ?? geometry.dy, swingCall.contact ? Math.max(1, Number(swingCall.blades) || 1) : 0, hits.length > 0 && hawkFirstStrike(committed, Number(swingCall.blade) || 0));
+      else nightHawkCut(this, now, hits, swingBase, geometry.dx, geometry.dy, 1, !isEcho);
+    }
     if (!isEcho && !followCut && contact) { let struck = null; for (const e of hits) if (!unharmablePerson(e) && !e.dead) { struck = e; break; } chopSwing(this, now, struck, swingBase, geometry.dx, geometry.dy); } // Triceratops Chop: once a swing, at its contact (echoes.ts)
     if (daggers && !followCut) (this.glyphTimers ||= []).push({ at: now + FOURFOLD_DAGGERS.gapMs, kind: "daggerCut", aim: { x: geometry.dx, y: geometry.dy }, share: isEcho ? echo.share : 1, echoed: isEcho, areaId: this.areaId() }); // the second cut ("//")
     if (!isEcho && !followCut && contact) this.cloneSwing(profile, { x: geometry.dx, y: geometry.dy }, now, extra, false, glyphs.mods.damage); // release 365: the Shadow Clone swings too
@@ -11000,6 +11007,20 @@ export class Game {
   // weapon-arts.ts MAGIC_DAMAGE_SOURCES["mage-master"]). A blow is magic, as the Sky Crash's light spears: the foe's damage-taken
   // multiple, a light stagger, no on-hit procs (nothing chains).
   mageLadder() { return mageOn(this.save); }
+  // Night Hawk (night-hawk.ts NIGHT_HAWK): the Fourfold Daggers' charge ladder while it is held, as Mage Master's is the Salvage
+  // Blade's. A bird's blow is physical, as a Triceratops Chop spike: the Wayfarer's damage scale and the foe's damage-taken
+  // multiple, a light stagger, kill credit; never a hit (no on-hit procs, glyphs or Tesseract heal), so nothing chains.
+  nightHawkLadder() { return nightHawkOn(this.save); }
+  nightHawkHoldTick(dt, now, held) { return nightHawkHoldTick(this, dt, now, held); }
+  nightHawkRelease(now, held) { return nightHawkRelease(this, now, held); }
+  hawkBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
   mageHoldTick(dt, now, held) { return mageHoldTick(this, dt, now, held); }
   mageRelease(now, held) { return mageRelease(this, now, held); }
   mageEchoPlan() { return echoPlan(this.glyphLoadout("melee")); } // Echo glyphs in the Salvage Blade: each orb's copies (delays in ms; mage-master.ts converts)
@@ -13225,6 +13246,7 @@ export class Game {
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
+    if (this.nightHawk) tickNightHawk(this, dt, now); // night-hawk.ts: the blackbirds, the Wind Vortex's clock, the volley and the tornado flock
     if (this.mageMaster) tickMageMaster(this, dt, now); // mage-master.ts: the black mages, their orbs, the great orbs' rings, the pylons and the Mage buff
     if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
     if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
@@ -13923,6 +13945,7 @@ export class Game {
     if (p.hp < hpStart || p.hp < (this._consumeVisualAcceptedHp ?? -Infinity)) this.cancelConsumeVisual('hurt');
     // Release 515: Sanctum, inside your own lingering spell: less damage, and a steady mend.
     if (fieldOn(this.save, "sanctum") && p.hp > 0 && this.inOwnField()) { const S = FIELD_PASSIVES.sanctum; if (p.hp < hpStart && !fellIntoHazard) p.hp = hpStart - (hpStart - p.hp) * (1 - S.guard); p.hp = Math.min(this.save.maxHp, p.hp + this.save.maxHp * S.mend * dt); }
+    if (this.nightHawk && p.hp < hpStart && !fellIntoHazard && !(now < (this.aegisUntil || 0))) p.hp = nightHawkHurt(this, hpStart, p.hp); // night-hawk.ts: the Wind Vortex takes its share off and stores it
     if (this.weaponArts?.hold?.on && !fellIntoHazard && !(now < (this.aegisUntil || 0))) noteArtHurt(this, Math.max(0, hpStart - p.hp) + soaked); // Impact Crater: damage taken while it charges (after mitigation) stores wrath
     this.tickHotSprings(dt, p.hp < hpStart || !!fellIntoHazard, now); // the healing hot springs (HOT_SPRINGS): after every blow and guard of the frame
     const hurtVisualAccepted = !!this._hurtVisualWitness && p.hp > 0 && p.hp < hpStart && !fellIntoHazard && !this.fallen && !(now < (p.stunnedUntil || 0));
