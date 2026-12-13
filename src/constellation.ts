@@ -385,7 +385,7 @@ export function riftStepReady(game) { return !!riftReady(game); }
 export function riftReachOf(save) { const rank = skillRank(save, "rift-step"); return rank ? RIFT.reach + rank + (nodeOn(save, "anchor") ? RIFT.longStep : 0) + skillGlyphMods(save, "rift-step").reach : 0; }
 // The height a step leaves from: the roof stood on, a hop's held height, or the ground (levels).
 function riftFrom(game) {
-  const p = game.player, ground = game.elevationHere ? game.elevationHere(p.x, p.y) : 0, level = game.playerLevel ? game.playerLevel() : ground;
+  const p = game.player, ground = game.elevationHere ? game.elevationHere(p.x, p.y) : 0, level = game.playerLevel ? game.playerLevel(true) : ground; /* never from the compass's spire (release review 2026-12-13) */
   return Math.max(Number.isFinite(level) ? level : ground, game.skyAir != null && game.jumpUntil > (game.lastUpdateNow || 0) ? game.skyAir : -Infinity);
 }
 // Where the step stands at (x, y) arriving from `level` (game.blinkFooting: roofs too), or the plain rule without it.

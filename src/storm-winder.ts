@@ -193,7 +193,7 @@ export function winderTeleport(game, now) {
   if (now < K.cdUntil) { game.message = M.wait(Math.ceil((K.cdUntil - now) / 1000)); return { ok: false, why: "cooldown" }; }
   if (typeof game.winderBlinkBlocked === "function" && game.winderBlinkBlocked(now)) { game.message = M.blocked; return { ok: false, why: "blocked" }; }
   const foe = holdTarget(game); if (!foe) { game.message = M.none; return { ok: false, why: "none" }; }
-  const fromLevel = typeof game.playerLevel === "function" ? Number(game.playerLevel()) || 0 : 0, ox = p.x + .5, oy = p.y + .45, ex = fx(foe), ey = fy(foe);
+  const fromLevel = typeof game.playerLevel === "function" ? Number(game.playerLevel(true)) || 0 : 0, /* not from a compass spire */ ox = p.x + .5, oy = p.y + .45, ex = fx(foe), ey = fy(foe);
   const base = Math.atan2(oy - ey, ox - ex); let best = null, why = "footing";
   for (let r = 0; r < H.rings && !best; r++) {
     const R = bodyR(foe) + H.stop + r * H.ring; let bd = Infinity;
