@@ -177,7 +177,7 @@ export function compassEffectPlan(game, reduce = false, tier = 'balanced', unit 
   for (const q of k.tiles) { if (!q.on) continue; const S = put('tile', q.x, q.y, (q.z || 0) * Math.max(.6, unit * 2)); if (!S) break; S.yaw = reduce ? 0 : q.spin; S.roll = reduce ? 0 : q.spin * .5; }
   for (const q of k.cables) { if (!q.on) continue; const segs = L.fx.cableSegs, fade = q.s >= q.range ? 1 - q.linger / C.worm.linger : 1;
     for (let i = 0; i < segs; i++) { const s0 = q.s * i / segs, s1 = q.s * (i + 1) / segs; if (s1 - s0 < .02) break; cablePoint(q, s0, Q); cablePoint(q, s1, Q2);
-      const S = put(q.root ? 'root' : 'cable', Q.x, Q.y, .08); if (!S) break; S.yaw = Math.atan2(Q2.y - Q.y, Q2.x - Q.x); S.sx = Math.hypot(Q2.x - Q.x, Q2.y - Q.y) + .04; S.alpha = clamp(fade); } }
+      const S = put(q.root ? 'root' : 'cable', Q.x, Q.y, .08); if (!S) break; S.yaw = Math.atan2(Q2.y - Q.y, Q2.x - Q.x); S.sx = Math.sqrt((Q2.x - Q.x) * (Q2.x - Q.x) + (Q2.y - Q.y) * (Q2.y - Q.y)) + .04; S.alpha = clamp(fade); } }
   for (const q of k.briars) { if (!q.on) continue; const S = put('briar', q.x, q.y, 0); if (!S) break; S.scale = C.earthMother.briars.radius; S.sx = S.scale; S.yaw = q.x * 2.1; S.alpha = clamp(q.life / .6); S.ground = true; }
   for (const q of k.seeds) { if (!q.on) continue; const S = put('seed', q.x, q.y, (1 - q.t) * 2.4 + .05); if (!S) break; S.yaw = reduce ? 0 : now * 6 + q.x; }
   for (const q of k.rocks) { if (!q.on) continue; const S = put('rock', q.x, q.y, .45); if (!S) break; S.yaw = q.x * 3; }

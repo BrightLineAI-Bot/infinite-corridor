@@ -1,5 +1,6 @@
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
+import { hypot2, hypot3 } from './close-view-mesh.ts'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
 import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.ts'; // the Greatbow (2026-12-09)
 import { mireUnder } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
@@ -1336,7 +1337,7 @@ function ensureCam(g) {
   CAM.zA = NaN; CAM.zAV = CAM.tRise = CAM.tRiseV = CAM.tRiseFor = CAM.tKeepV = CAM.tKeepFor = 0; CAM.tKeep = 1;
   CAM.map = g.map; CAM.drawn = false; CAM.dist = CAM.shown = boomReach(g); CAM.shoulder = 0; CAM.distV = CAM.shoulderV = CAM.craneV = 0; CAM.crane = closeViewPreset(g).height; CAM.turnHeld = 0; CAM.yawV = 0; CAM.headX = CAM.headY = 0; CAM.bodyYaw = CAM.bodyDesiredYaw = FACING_YAW[g.player.facing] ?? NaN; CAM.bodyTransient = false; CAM.bodyRevision = CAM.targetRevision = 0; CAM.targetRecentre = false; CAM.lostFor = 0; CAM.lastX = g.player.x; CAM.lastY = g.player.y; CAM.lastNow = 0; CAM.fpx = CAM.fpy = NaN; CAM.fvx = CAM.fvy = 0; CAM.shoulderRoom = CAM.shoulderClearFor = 0; CAM.pausedAt = NaN;
   CAM.pausedTotal = Number(g.presentationPausedMs) || 0;
-  const entry = g.map.entry, arena = stillworksCloseView(g.map) && entry && Math.hypot(g.player.x - entry.x, g.player.y - entry.y) <= 1.25 ? g.map.stillworks : null;
+  const entry = g.map.entry, arena = stillworksCloseView(g.map) && entry && hypot2(g.player.x - entry.x, g.player.y - entry.y) <= 1.25 ? g.map.stillworks : null;
   if (Number.isFinite(travel)) CAM.bodyYaw = CAM.bodyDesiredYaw = travel;
   const facing = arena ? Math.atan2(arena.cy - footY(g.player), arena.cx - footX(g.player)) : Number.isFinite(travel) ? travel : FACING_YAW[g.player.facing] ?? -Math.PI / 2, open = (a) => { let t = 0; while (t < 12 && !camWall(g.map, footX(g.player) + Math.cos(a) * (t + .5), footY(g.player) + Math.sin(a) * (t + .5))) t += .5; return t; }; // past an open section's edge is open ground (camWall), as for the boom
   CAM.rigActive = false; CAM.rigIndex = CAM.rigPending = CAM.rigHold = CAM.rigOffset = CAM.rigOffsetV = 0; CAM.centeredRear = false; CAM.recentre = NaN;
@@ -1397,7 +1398,7 @@ function boomReach(g) { const P = closeViewPreset(g); return (CAM.outdoorBoom &&
 export function closeViewThreatWant(g) {
   const T = CLOSE_VIEW.camera.threat, p = g?.player, list = g?.enemies; if (!p || !Array.isArray(list)) return 0; const px = footX(p), py = footY(p); let want = 0;
   for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.dead || !(e.hp > 0) || e.hidden || !e.aggro || e.ambient || e.astralAllyOf) continue;
-    const sc = Number(e.scale) || 0, known = Object.hasOwn(T.heads, e.kind) ? T.heads[e.kind] : 0; if (sc < T.minScale && !known) continue; const d = Math.hypot(e.x + .5 - px, e.y + .75 - py); if (d >= T.range || !creatureInSight(g, e)) continue; // a threat out of sight asks nothing (it would give it away)
+    const sc = Number(e.scale) || 0, known = Object.hasOwn(T.heads, e.kind) ? T.heads[e.kind] : 0; if (sc < T.minScale && !known) continue; const d = hypot2(e.x + .5 - px, e.y + .75 - py); if (d >= T.range || !creatureInSight(g, e)) continue; // a threat out of sight asks nothing (it would give it away)
     const near = Math.min(1, (T.range - d) / Math.max(1e-3, T.band)), tall = Math.max(0, Math.min(1, (Math.max(known, sc * T.headPerScale) - T.fits) / Math.max(1e-3, T.tall - T.fits)));
     if (near * tall > want) want = near * tall; }
   return want;
@@ -1406,9 +1407,9 @@ export function closeViewThreatWant(g) {
 export function closeViewDuelPull(g) {
   const D = CLOSE_VIEW.camera.threat.duel, p = g?.player, list = g?.enemies; if (!p || !Array.isArray(list)) return 0; const px = footX(p), py = footY(p); let far = -1;
   for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.dead || !(e.hp > 0) || !e.dinoDuel || typeof e.dinoDuel.foe !== "string") continue;
-    const d = Math.hypot(e.x + .5 - px, e.y + .75 - py); if (d >= D.range) continue;
+    const d = hypot2(e.x + .5 - px, e.y + .75 - py); if (d >= D.range) continue;
     let foe = null; for (let j = 0; j < list.length; j++) if (list[j]?.id === e.dinoDuel.foe) { foe = list[j]; break; }
-    if (!foe || foe.dead || !(foe.hp > 0)) continue; far = Math.max(far, d, Math.hypot(foe.x + .5 - px, foe.y + .75 - py)); }
+    if (!foe || foe.dead || !(foe.hp > 0)) continue; far = Math.max(far, d, hypot2(foe.x + .5 - px, foe.y + .75 - py)); }
   return far < 0 ? 0 : Math.max(.001, Math.min(D.pull, (far - D.fits) * D.perTile));
 }
 // Eases the share toward what is asked (in at once when more is wanted, out only after `hold`); paused, it holds. A dino duel asks
@@ -1448,9 +1449,9 @@ function turnCamera(g, now) {
     // the body and the view chased each other for good. Now a held stick keeps its latched basis (closeViewSteer) and, with
     // nothing locked, the swing goes to where it is walking (CAM.stickYaw, world space, fixed while the stick is held): one
     // bounded swing to behind the Wayfarer, then the walk carries straight on. Idle, or locked, it is the body's yaw as before.
-    const walking = !target && Math.hypot(CAM.sx, CAM.sy) >= CLOSE_VIEW.input.idle && Number.isFinite(CAM.stickYaw);
+    const walking = !target && hypot2(CAM.sx, CAM.sy) >= CLOSE_VIEW.input.idle && Number.isFinite(CAM.stickYaw);
     const goal = walking ? CAM.stickYaw : Number.isFinite(CAM.bodyYaw) ? CAM.bodyYaw : CAM.recentre, diff = wrap(goal - CAM.yaw), step = recentreStep(REC, diff, dt); // the polish pass: eased in and out (CLOSE_VIEW_POLISH.recentre), was a constant recentreRate
-    CAM.yaw = wrap(CAM.yaw + step); if (Math.hypot(CAM.sx, CAM.sy) < CLOSE_VIEW.input.idle) CAM.inputYaw = CAM.yaw;
+    CAM.yaw = wrap(CAM.yaw + step); if (hypot2(CAM.sx, CAM.sy) < CLOSE_VIEW.input.idle) CAM.inputYaw = CAM.yaw;
     CAM.yawV = 0; CAM.pitchUser *= Math.exp(-6 * dt);
     const bodySettled = Number.isFinite(CAM.bodyDesiredYaw) && Math.abs(wrap(CAM.bodyYaw - CAM.bodyDesiredYaw)) < .01;
     if (CAM.bodyRevision > CAM.targetRevision && Math.abs(diff) < .01 && (walking || bodySettled && !CAM.bodyTransient)) { CAM.targetRecentre = false; CAM.recentre = NaN; CAM.basisFollow = false; } // settled: a held basis stays where it is
@@ -1458,7 +1459,7 @@ function turnCamera(g, now) {
   }
   if (target) { // locked: the view swings to keep the foe framed beyond the Wayfarer
     // within `near` tiles the swing fades out, so a foe at arm's length (or slipping past) never whips the view round
-    const L = CLOSE_VIEW.lock, d = Math.hypot(target.x - p.x, target.y - p.y), near = Math.max(L.nearScale, Math.min(1, (d - L.near * .5) / (L.near * .5)));
+    const L = CLOSE_VIEW.lock, d = hypot2(target.x - p.x, target.y - p.y), near = Math.max(L.nearScale, Math.min(1, (d - L.near * .5) / (L.near * .5)));
     if (d < .05) { CAM.yawV = 0; return; } // overlapping feet have no useful bearing; retain the lock without choosing an arbitrary yaw
     const T = CLOSE_VIEW.targetMode, rate = CAM.targetMode ? T.rate : L.rate, cap = CAM.targetMode ? T.maxRate : L.maxRate;
     CAM.recentre = NaN; lockSpring(Math.atan2(target.y - p.y, target.x - p.x), rate * slow * near, cap * DEG * slow, L.accel * DEG * slow, L.reverse * DEG * slow, dt, now); return; }
@@ -1472,7 +1473,7 @@ function turnCamera(g, now) {
   if (CAM.targetMode) { targetFollow(now, dt, reduce); return; } // target mode, nothing locked: the view eases round behind the walk
   const A = CLOSE_VIEW.assist; if (g.save?.closeViewAutoFollow === false) { CAM.yawV = 0; return; } // the view moves only when the player moves it
   const since = (now - CAM.panAt) / 1000; if (since < A.delay) { CAM.yawV = 0; return; } // the crescent was touched lately: the view stays where it was put
-  const speed = Math.hypot(CAM.headX, CAM.headY); if (speed < A.minHead) { CAM.yawV *= Math.exp(-4 * dt); return; } // no steady travel: nothing to follow
+  const speed = hypot2(CAM.headX, CAM.headY); if (speed < A.minHead) { CAM.yawV *= Math.exp(-4 * dt); return; } // no steady travel: nothing to follow
   const head = Math.atan2(CAM.headY, CAM.headX), diff = wrap(head - CAM.yaw);
   if (Math.abs(diff) > A.cone * DEG || Math.abs(diff) < A.deadband * DEG) { CAM.yawV *= Math.exp(-4 * dt); return; } // toward the camera, or near enough straight on
   const ease = CAM.panAt > -1e8 ? Math.min(1, (since - A.delay) / A.ramp) : 1;
@@ -1485,7 +1486,7 @@ function targetFollow(now, dt, reduce) {
   const F = CLOSE_VIEW.targetFollow, slow = reduce ? F.reducedScale : 1, settle = () => { CAM.yawV *= Math.exp(-F.settle * dt); };
   if (LOOK.on) { CAM.yawV = 0; return; }
   const since = (now - CAM.panAt) / 1000; if (since < F.delay) { CAM.yawV = 0; return; } // the player's own turn stands
-  if (Math.hypot(CAM.headX, CAM.headY) < F.minHead) { settle(); return; } // not travelling: nothing to follow
+  if (hypot2(CAM.headX, CAM.headY) < F.minHead) { settle(); return; } // not travelling: nothing to follow
   const head = Math.atan2(CAM.headY, CAM.headX), diff = wrap(head - CAM.yaw);
   if (Math.abs(diff) > F.cone * DEG || Math.abs(diff) < F.deadband * DEG) { settle(); return; } // walking at the camera, or behind already
   const ease = CAM.panAt > -1e8 ? Math.min(1, (since - F.delay) / F.ramp) : 1;
@@ -1556,12 +1557,12 @@ export function closeViewRecentre(g, now = 0, { centered = false } = {}) {
 // toward the camera. closeViewQuickTurn starts the swing: the view goes round to face the way the Wayfarer is being walked
 // (straight back from the old view), they turn to face it, the tilt is let go; the walk's basis is left latched, so the held
 // stick keeps them walking the same way throughout. Returns true when it started.
-export function closeViewStickBack(sx = CAM.sx, sy = CAM.sy) { const Q = CLOSE_VIEW.quickTurn, m = Math.hypot(sx, sy); return m >= Q.stickMin && Math.abs(Math.atan2(sx, sy)) <= Q.stickCone * DEG; }
+export function closeViewStickBack(sx = CAM.sx, sy = CAM.sy) { const Q = CLOSE_VIEW.quickTurn, m = hypot2(sx, sy); return m >= Q.stickMin && Math.abs(Math.atan2(sx, sy)) <= Q.stickCone * DEG; }
 export function closeViewQuickTurn(g, now = 0) {
   const Q = CLOSE_VIEW.quickTurn; if (!g?.player || CAM.qtT0 >= 0 || now - CAM.qtAt < Q.cooldown * 1000) return false;
   if (g.lockedTarget?.()) { g.lockTarget(null); CAM.lockId = null; CAM.lostFor = 0; } // locked: the turn breaks the lock
   CAM.targetMode = false; // and leaves target mode: an auto-lock would swing the view straight back round
-  CAM.basisFollow = false; CAM.basisHold = Math.hypot(CAM.sx, CAM.sy) >= CLOSE_VIEW.input.idle; // the held stick keeps walking the same way until it is let go
+  CAM.basisFollow = false; CAM.basisHold = hypot2(CAM.sx, CAM.sy) >= CLOSE_VIEW.input.idle; // the held stick keeps walking the same way until it is let go
   const reduce = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), to = wrap(CAM.yaw + Math.PI);
   CAM.qtFrom = CAM.yaw; CAM.qtTo = to; CAM.qtT0 = now; CAM.qtAt = now; CAM.qtDur = reduce ? Q.reducedSeconds : Q.seconds; CAM.recentre = NaN; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.yawV = 0; CAM.panAt = now + CAM.qtDur * 1000;
   const fx = Math.cos(to), fy = Math.sin(to); g.player.facing = Math.abs(fx) >= Math.abs(fy) ? (fx >= 0 ? "right" : "left") : (fy >= 0 ? "down" : "up");
@@ -1571,7 +1572,7 @@ export function closeViewQuickTurn(g, now = 0) {
 export const closeViewTurning = () => CAM.qtT0 >= 0;
 // ------------------------------------------------------------------------------------------------ lock-on
 // Can the Wayfarer see (x, y)? No wall tile on the straight line between (a tile walk in quarter-tile steps).
-function sightTo(map, ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d * 4); for (let i = 1; i < n; i++) { const t = i / n; if (wallAt(map, ax + (bx - ax) * t, ay + (by - ay) * t)) return false; } return true; }
+function sightTo(map, ax, ay, bx, by) { const d = hypot2(bx - ax, by - ay), n = Math.ceil(d * 4); for (let i = 1; i < n; i++) { const t = i / n; if (wallAt(map, ax + (bx - ax) * t, ay + (by - ay) * t)) return false; } return true; }
 // Lock-on sees what the Wayfarer sees (2026-11-18, labyrinths.ts sight lines): a foe within sight's reach with no wall between (or one an
 // announcing system shows on purpose). An already locked foe keeps the lock while briefly behind cover (lock.lostSec).
 const lockSees = (g, e) => sightExempt(g, e) || sightLineTo(g, e.x + .5, e.y + .75, closeViewSectionBeast(e));
@@ -1585,10 +1586,10 @@ function lockOnScreen(g, e) {
 }
 export function closeViewLockCandidate(g, { yaw = CAM.yaw, cone = CLOSE_VIEW.lock.cone, range = CLOSE_VIEW.lock.range, ox = null, oy = null, skip = null, screen = true } = {}) {
   const L = CLOSE_VIEW.lock, p = g.player, px = footX(p), py = footY(p), cx = ox ?? px, cy = oy ?? py; let best = null, bestS = Infinity, bestVisible = false;
-  for (const e of g.enemies || []) { if (!lockable(e) || e.id === skip || e.farBelow && !g.reachesBelow?.()) continue; /* game.ts VERTICAL_SEPARATION: far below, only the Carbine locks */ const ex = e.x + .5, ey = e.y + .75, d = Math.hypot(ex - cx, ey - cy); if (d > range) continue;
+  for (const e of g.enemies || []) { if (!lockable(e) || e.id === skip || e.farBelow && !g.reachesBelow?.()) continue; /* game.ts VERTICAL_SEPARATION: far below, only the Carbine locks */ const ex = e.x + .5, ey = e.y + .75, d = hypot2(ex - cx, ey - cy); if (d > range) continue;
     const a = Math.abs(wrap(Math.atan2(ey - py, ex - px) - yaw)) / DEG, visible = screen && lockOnScreen(g, e);
     if (a > (screen ? Math.max(cone, L.fallbackCone) : cone)) continue;
-    if (screen && !visible && (a > L.fallbackCone || Math.hypot(ex - px, ey - py) > L.fallbackRange)) continue;
+    if (screen && !visible && (a > L.fallbackCone || hypot2(ex - px, ey - py) > L.fallbackRange)) continue;
     if (!lockSees(g, e)) continue;
     const sc = L.wAngle * a / cone + L.wDist * d / range; if ((visible && !bestVisible) || (visible === bestVisible && sc < bestS)) { bestS = sc; best = e; bestVisible = visible; } }
   return best;
@@ -1633,11 +1634,11 @@ function targetScore(e, d, off) {
   const L = CLOSE_VIEW.lock, T = CLOSE_VIEW.targetMode;
   return T.wDist * d / L.range + T.wAngle * off / Math.PI - T.wClose * Math.max(0, 1 - d / T.threatRange) - (e.aggro ? T.wAggro : 0) - (foeWindingUp(e) ? T.wWindup : 0);
 }
-export function closeViewTargetScore(g, e) { const p = g.player, ex = e.x + .5, ey = e.y + .75; return targetScore(e, Math.hypot(ex - footX(p), ey - footY(p)), Math.abs(wrap(Math.atan2(ey - footY(p), ex - footX(p)) - CAM.yaw))); }
+export function closeViewTargetScore(g, e) { const p = g.player, ex = e.x + .5, ey = e.y + .75; return targetScore(e, hypot2(ex - footX(p), ey - footY(p)), Math.abs(wrap(Math.atan2(ey - footY(p), ex - footX(p)) - CAM.yaw))); }
 function targetModeScan(g, skip) {
   const L = CLOSE_VIEW.lock, T = CLOSE_VIEW.targetMode, p = g.player, px = footX(p), py = footY(p), reduce = !!(g.presentation?.reduceMotion || g.presentation?.safeMode); let bestS = Infinity;
   TM_SCAN.best = TM_SCAN.near = null; TM_SCAN.nearD = TM_SCAN.bestS = Infinity;
-  for (const e of g.enemies || []) { if (!lockable(e) || e.id === skip || e.farBelow && !g.reachesBelow?.()) continue; /* game.ts VERTICAL_SEPARATION */ const ex = e.x + .5, ey = e.y + .75, d = Math.hypot(ex - px, ey - py); if (d > L.range) continue;
+  for (const e of g.enemies || []) { if (!lockable(e) || e.id === skip || e.farBelow && !g.reachesBelow?.()) continue; /* game.ts VERTICAL_SEPARATION */ const ex = e.x + .5, ey = e.y + .75, d = hypot2(ex - px, ey - py); if (d > L.range) continue;
     const off = Math.abs(wrap(Math.atan2(ey - py, ex - px) - CAM.yaw)); if (reduce && off > L.cone * DEG) continue; // reduced motion: never an automatic swing round behind
     const sc = targetScore(e, d, off), beats = sc < bestS, nearer = d <= T.threatRange && d < TM_SCAN.nearD;
     if (!(beats || nearer) || !lockSees(g, e)) continue;
@@ -1647,9 +1648,9 @@ function targetModeScan(g, skip) {
 // A swipe along the crescent while locked: the next foe to the right (dir 1) or left (-1) of the locked one, as the camera sees them.
 export function closeViewLockSwitch(g, dir) {
   const t = g?.lockedTarget?.(); if (!t) return null; const L = CLOSE_VIEW.lock, p = g.player, px = footX(p), py = footY(p), bt = Math.atan2(t.y + .75 - py, t.x + .5 - px); let best = null, bestA = Infinity, bestVisible = false;
-  for (const e of g.enemies || []) { if (!lockable(e) || e.id === t.id) continue; const ex = e.x + .5, ey = e.y + .75; if (Math.hypot(ex - px, ey - py) > L.range) continue;
+  for (const e of g.enemies || []) { if (!lockable(e) || e.id === t.id) continue; const ex = e.x + .5, ey = e.y + .75; if (hypot2(ex - px, ey - py) > L.range) continue;
     const be = Math.atan2(ey - py, ex - px); if (Math.abs(wrap(be - CAM.yaw)) > L.switchCone * DEG) continue; const rel = wrap(be - bt) * Math.sign(dir || 1); if (rel <= 0) continue; if (!lockSees(g, e)) continue;
-    const visible = lockOnScreen(g, e); if (!visible && Math.hypot(ex - px, ey - py) > L.fallbackRange) continue;
+    const visible = lockOnScreen(g, e); if (!visible && hypot2(ex - px, ey - py) > L.fallbackRange) continue;
     if ((visible && !bestVisible) || (visible === bestVisible && rel < bestA)) { bestA = rel; best = e; bestVisible = visible; } }
   if (best) { g.lockTarget(best.id); CAM.lockId = best.id; CAM.lostFor = 0; CAM.tmHeld = 0; CAM.tmManual = true; } return best; // a chosen foe is not overridden at once by a nearer threat
 }
@@ -1667,7 +1668,7 @@ function lockTick(g, dt) {
   if (!t) { if (CAM.tmScan > 0) return null; CAM.tmScan = T.scanSec; const next = targetModeScan(g, null); return next ? takeLock(g, next) : null; }
   const hold = CAM.tmManual ? T.switchHold : Math.min(T.switchHold, T.reachHold);
   if (CAM.tmScan > 0 || CAM.tmHeld < hold) return t; CAM.tmScan = T.scanSec;
-  targetModeScan(g, t.id); const n = TM_SCAN.near, d = Math.hypot(t.x + .5 - footX(p), t.y + .75 - footY(p));
+  targetModeScan(g, t.id); const n = TM_SCAN.near, d = hypot2(t.x + .5 - footX(p), t.y + .75 - footY(p));
   if (n && TM_SCAN.nearD <= T.reach && d > T.reach && TM_SCAN.nearD + T.nearerBy < d) return takeLock(g, n); // a foe in reach while the lock is not
   if (CAM.tmHeld >= T.switchHold && TM_SCAN.best && TM_SCAN.bestS + T.switchMargin < closeViewTargetScore(g, t)) return takeLock(g, TM_SCAN.best);
   return t;
@@ -1679,7 +1680,7 @@ function lockKeep(g, dt) {
   if (t && !lockable(t)) { g.lockTarget(null, { keepSeen: !t.dead }); CAM.lockId = null; CAM.lostFor = 0; return null; } // a foe that hid: its last seen spot stays the shots' aim a moment (game.ts AIM_RESOLVE)
   CAM.lockId = t ? t.id : null; if (!t) { CAM.lostFor = 0; return null; }
   const p = g.player, px = footX(p), py = footY(p), ex = t.x + .5, ey = t.y + .75;
-  if (Math.hypot(ex - px, ey - py) > L.range + L.slack) { g.lockTarget(null); CAM.lockId = null; return null; }
+  if (hypot2(ex - px, ey - py) > L.range + L.slack) { g.lockTarget(null); CAM.lockId = null; return null; }
   CAM.lostFor = lockSees(g, t) ? 0 : CAM.lostFor + dt; if (CAM.lostFor > (CAM.targetMode ? CLOSE_VIEW.targetMode.lostSec : L.lostSec)) { g.lockTarget(null); CAM.lockId = null; CAM.lostFor = 0; return null; }
   return CAM.lostFor > 0 ? null : t;
 }
@@ -1693,7 +1694,7 @@ export function closeViewIdleLockAim(g, now) {
 // Version 5: how much of the line from (ax, ay) to (bx, by) is clear of walls, `pad` tiles to either side (sampled every
 // `step` tiles): 1 all of it, else the share up to `pad` short of the first wall.
 function sightClear(map, ax, ay, bx, by, step, pad) {
-  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 1e-4) return 1; const nx = -dy / L * pad, ny = dx / L * pad, n = Math.ceil(L / step);
+  const dx = bx - ax, dy = by - ay, L = hypot2(dx, dy); if (L < 1e-4) return 1; const nx = -dy / L * pad, ny = dx / L * pad, n = Math.ceil(L / step);
   for (let i = 1; i <= n; i++) { const t = i / n, x = ax + dx * t, y = ay + dy * t; if (camWall(map, x, y) || (t * L > .4 && (camWall(map, x + nx, y + ny) || camWall(map, x - nx, y - ny)))) return Math.max(0, (t * L - step - pad) / L); } // beside the feet themselves a wall the Wayfarer leans on is no matter
   return 1;
 }
@@ -1736,16 +1737,16 @@ const OCC = { on: false, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0, solid: 0, ter
 // The window's opacity at the point (x, y, z): 1 outside the cone, down to `keep` at its core. The JS twin of close-view-gl.ts
 // occlude() (the GPU dithers by it); for tests and for the creatures' share.
 export function closeViewOccluderAlpha(x, y, z) {
-  if (!OCC.on) return 1; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = Math.hypot(dx, dy, dz); if (L < 1e-3) return 1;
+  if (!OCC.on) return 1; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = hypot3(dx, dy, dz); if (L < 1e-3) return 1;
   const s = ((x - OCC.ex) * dx + (y - OCC.ey) * dy + (z - OCC.ez) * dz) / L; if (s <= 0 || s >= L - O.stop) return 1;
-  const r = Math.max(O.eye, O.radius * s / L), k = s / L, e = Math.hypot(x - OCC.ex - dx * k, y - OCC.ey - dy * k, z - OCC.ez - dz * k); if (e >= r) return 1;
+  const r = Math.max(O.eye, O.radius * s / L), k = s / L, e = hypot3(x - OCC.ex - dx * k, y - OCC.ey - dy * k, z - OCC.ez - dz * k); if (e >= r) return 1;
   const a = Math.max(0, Math.min(1, (e - r * O.soft) / (r - r * O.soft))); return O.keep + (1 - O.keep) * a * a * (3 - 2 * a);
 }
 export const closeViewOccluder = () => ({ on: OCC.on, eye: [OCC.ex, OCC.ey, OCC.ez], body: [OCC.tx, OCC.ty, OCC.tz], solid: OCC.solid, terrain: OCC.terrain }); // for tests
 // Is anything inside the cone this frame? `samples` fixed points along it, three across each (its middle and either side): the
 // solids' tops by tile, and the heightfield. Sets OCC.solid / OCC.terrain (the GPU then draws those with the cutting programs).
 function occluderProbe(map, tops, w, h, relief) {
-  OCC.solid = OCC.terrain = 0; if (!OCC.on) return; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = Math.hypot(dx, dy, dz), hl = Math.hypot(dx, dy);
+  OCC.solid = OCC.terrain = 0; if (!OCC.on) return; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = hypot3(dx, dy, dz), hl = hypot2(dx, dy);
   if (L < 1e-3 || hl < 1e-4) return; const ux = -dy / hl, uy = dx / hl, end = Math.max(0, 1 - O.stop / L);
   for (let i = 0; i < O.samples; i++) { const t = end * (i + .5) / O.samples, x = OCC.ex + dx * t, y = OCC.ey + dy * t, z = OCC.ez + dz * t, r = Math.max(O.eye, O.radius * t);
     for (let k = -1; k <= 1; k++) { const X = x + ux * r * k, Y = y + uy * r * k, tx = Math.floor(X), ty = Math.floor(Y);
@@ -1755,9 +1756,9 @@ function occluderProbe(map, tops, w, h, relief) {
 // A creature's share of the window (CLOSE_VIEW.camera.occlude.creature): its body (a column `height` tall, `radius` wide, its
 // feet at (x, y, z)) crossing the cone between the eye and the Wayfarer. 1 when it does not.
 function creatureOccluded(x, y, z, height, radius) {
-  if (!OCC.on) return 1; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, h2 = dx * dx + dy * dy, L = Math.hypot(dx, dy, dz); if (h2 < 1e-6) return 1;
+  if (!OCC.on) return 1; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, h2 = dx * dx + dy * dy, L = hypot3(dx, dy, dz); if (h2 < 1e-6) return 1;
   const t = ((x - OCC.ex) * dx + (y - OCC.ey) * dy) / h2; if (t <= 0 || t >= 1 - O.stop / L) return 1;
-  const r = Math.max(O.eye, O.radius * t), lz = OCC.ez + dz * t, e = Math.hypot(x - OCC.ex - dx * t, y - OCC.ey - dy * t);
+  const r = Math.max(O.eye, O.radius * t), lz = OCC.ez + dz * t, e = hypot2(x - OCC.ex - dx * t, y - OCC.ey - dy * t);
   return e < r + radius && z < lz + r && z + height > lz - r ? O.creature : 1;
 }
 // A small fixed lateral rig search, before shortening. Each sample clears the full
@@ -1822,7 +1823,7 @@ export function closeViewSteer(g, state, now = NaN) {
   // main keeps sampling input during pause but skips rendering. Remember that pause here too, so the
   // first resumed render can preserve the camera's timers even when there were no paused frames.
   if (g.paused) { if (!Number.isFinite(CAM.pausedAt)) CAM.pausedAt = Number.isFinite(g.pauseStarted) ? g.pauseStarted : CAM.lastNow; CAM.dt = 0; return false; }
-  const sx = Number(state.x) || 0, sy = Number(state.y) || 0, mag = Math.hypot(sx, sy), idle = mag < CLOSE_VIEW.input.idle;
+  const sx = Number(state.x) || 0, sy = Number(state.y) || 0, mag = hypot2(sx, sy), idle = mag < CLOSE_VIEW.input.idle;
   // Tim 2026-11-19 (the spin loop): a stick already held keeps its basis through a Target recenter, whose swing goes to where it
   // walks (CAM.stickYaw); following that swing frame by frame fed the view back into the walk. Idle, or pushed afresh, it reads
   // the view as it is. A double-tap recenter (a fixed goal) still turns a held basis with it.
@@ -1844,7 +1845,7 @@ export function closeViewSteer(g, state, now = NaN) {
     } }
   // locked: the stick is target-relative (up walks at the foe, sideways circles it)
   let pull = 0;
-  { const t = CAM.lockId && g.lockedTarget?.(); if (lockable(t) && CAM.lostFor === 0) { const T = CLOSE_VIEW.targetMode, dx = t.x + .5 - footX(g.player), dy = t.y + .75 - footY(g.player), d = Math.hypot(dx, dy);
+  { const t = CAM.lockId && g.lockedTarget?.(); if (lockable(t) && CAM.lostFor === 0) { const T = CLOSE_VIEW.targetMode, dx = t.x + .5 - footX(g.player), dy = t.y + .75 - footY(g.player), d = hypot2(dx, dy);
     CAM.inputYaw = Math.atan2(dy, dx);
     // strafe: mostly sideways, hold the distance the strafe began at (a straight sideways step drifts outward each frame)
     if (idle || d < .05 || Math.abs(sy) / mag > T.strafeForward || CAM.strafeId !== t.id || !Number.isFinite(CAM.strafeR)) { CAM.strafeR = d; CAM.strafeId = t.id; }
@@ -1852,7 +1853,7 @@ export function closeViewSteer(g, state, now = NaN) {
     else CAM.strafeId = null; }
   const fx = Math.cos(CAM.inputYaw), fy = Math.sin(CAM.inputYaw), rx = -fy, ry = fx;
   let wx = rx * sx - fx * sy, wy = ry * sx - fy * sy;
-  if (pull) { wx += fx * pull * mag; wy += fy * pull * mag; const k = mag / Math.hypot(wx, wy); wx *= k; wy *= k; } // same speed, bent toward (or away from) the foe
+  if (pull) { wx += fx * pull * mag; wy += fy * pull * mag; const k = mag / hypot2(wx, wy); wx *= k; wy *= k; } // same speed, bent toward (or away from) the foe
   CAM.sx = sx; CAM.sy = sy; CAM.stickYaw = idle ? NaN : Math.atan2(wy, wx); state.x = wx; state.y = wy; CAM.steered = true; return true;
 }
 export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; }
@@ -1954,7 +1955,7 @@ function lookFrame(g, dt, reduce) {
 }
 // The nearest open point to (x, y) on the way to (towardX, towardY), at most two tiles on: into LO. Pure, no allocation.
 const LO = { x: 0, y: 0 };
-function lookOpen(map, x, y, towardX, towardY) { const d = Math.hypot(towardX - x, towardY - y), n = Math.min(20, Math.ceil(d / .1)); LO.x = x; LO.y = y;
+function lookOpen(map, x, y, towardX, towardY) { const d = hypot2(towardX - x, towardY - y), n = Math.min(20, Math.ceil(d / .1)); LO.x = x; LO.y = y;
   for (let i = 1; i <= n; i++) { const t = i / n, X = x + (towardX - x) * t, Y = y + (towardY - y) * t; if (!wallAt(map, X, Y)) { LO.x = X; LO.y = Y; return; } } }
 // (x, y) moved off any wall face within `m` along each axis, where the far side is open: into LO. No allocation.
 function lookInset(map, x, y, m) { LO.x = x; LO.y = y; if (wallAt(map, x - m, y) && !wallAt(map, x + m, y)) x = Math.max(x, Math.floor(x - m) + 1 + m); else if (wallAt(map, x + m, y) && !wallAt(map, x - m, y)) x = Math.min(x, Math.floor(x + m) - m);
@@ -1996,7 +1997,7 @@ function lookPick(g, draws, player) {
   const L = CLOSE_VIEW.camera.look, p = g.player, px = footX(p), py = footY(p), fx = Math.cos(CAM.yaw), fy = Math.sin(CAM.yaw), cone = Math.cos(L.cone * DEG), sCone = Math.cos(L.sceneryCone * DEG), held = LOOK.pinned || LOOK.s > L.lockShare && LOOK.chosen; // the Wayfarer, once chosen, is kept as surely as anyone
   { const T = L.hero; LM.top = CLOSE_VIEW.camera.framing.bodyHeight; LM.rad = .35; LM.mid = T.mid; LM.face = T.face; LM.near = T.near; lookRemember(null, LOOK_HERO, px, py, Number.isFinite(CAM.zA) ? CAM.zA : surfaceZ(g.map, px, py)); } // the Wayfarer: a tap on her returns to her
   let best = -1, bestD = Infinity, found = LOOK.key === LOOK_PLACE_KEY, keepD = LOOK.pinned ? L.tapKeep : Math.max(L.keep, lookReach(LOOK.nSize, 1)), lostFar = false;
-  if (found && Math.hypot(LOOK.nx - px, LOOK.ny - py) > keepD) { found = false; lostFar = true; }
+  if (found && hypot2(LOOK.nx - px, LOOK.ny - py) > keepD) { found = false; lostFar = true; }
   for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!d || d === player || !Number.isFinite(d.x)) continue;
     const foe = d.enemy && typeof d.enemy === "object" ? d.enemy : null, o = d.object && typeof d.object === "object" ? d.object : null, aux = !o && d.nativeAux && typeof d.nativeAux.source === "object" ? d.nativeAux.source : null, key = foe || o || aux; if (!key) continue;
     let kind;
@@ -2006,7 +2007,7 @@ function lookPick(g, draws, player) {
     else if (L.props && outdoorPropObject(o)) kind = LOOK_THING;
     else if (o.kind === "tree") kind = LOOK_TREE;
     else kind = LOOK_SCENERY;
-    const x = d.x + .5, y = d.y + .82 - (kind === LOOK_FOLK ? .07 : 0), dx = x - px, dy = y - py, dist = Math.hypot(dx, dy);
+    const x = d.x + .5, y = d.y + .82 - (kind === LOOK_FOLK ? .07 : 0), dx = x - px, dy = y - py, dist = hypot2(dx, dy);
     lookMeasure(g, d, kind, foe, o); const z = surfaceZ(g.map, d.nativeSupportX ?? x, d.nativeSupportY ?? y);
     const kept = lookRemember(key, kind, x, y, z);
     if (key === LOOK.key) { if (dist <= keepD) { found = true; LOOK.lost = 0; } else lostFar = true;
@@ -2028,7 +2029,7 @@ const RAY = { hit: 0, x: 0, y: 0, z: 0, base: 0, top: 0, dist: 0, tile: null };
 function lookRay(g, sx, sy) {
   const L = CLOSE_VIEW.camera.look, map = g.map; RAY.hit = 0; RAY.tile = null;
   const b = (sx - CAM.ppx) / CAM.F, a = (CAM.ppy - sy) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
-  const len = Math.hypot(dx, dy, dz) || 1, step = L.rayStep / len, n = Math.ceil(L.rayFar / L.rayStep), w = Math.max(1, Number(map.width) || 32), h = Math.max(1, Math.floor(map.tiles.length / w));
+  const len = hypot3(dx, dy, dz) || 1, step = L.rayStep / len, n = Math.ceil(L.rayFar / L.rayStep), w = Math.max(1, Number(map.width) || 32), h = Math.max(1, Math.floor(map.tiles.length / w));
   const tops = CAM.solidMap === map ? CAM.solidTop : null, scene = tops && g.area === "overworld" ? outdoorScene(map, RELIEF.map === map) : null, roofs = scene?.houses?.roofs || null;
   let lx = CAM.cx, ly = CAM.cy, roof = null, roofId = null, leading = wallAt(map, CAM.cx, CAM.cy); // leading: still inside the wall the eye stands in (unseen from within)
   for (let i = 1; i <= n; i++) { const t = i * step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, tx = Math.floor(X), ty = Math.floor(Y);
@@ -2042,8 +2043,8 @@ function lookRay(g, sx, sy) {
       if (roof && Z <= outdoorRoofTopAt(roof, X, Y) && Z >= (Number(roof.base) || 0)) { RAY.hit = 3; RAY.top = outdoorRoofTopAt(roof, (roof.x0 + roof.x1) / 2, (roof.y0 + roof.y1) / 2); RAY.tile = tile; } }
     if (!RAY.hit && Z <= surfaceZ(map, X, Y) && !(CUT.below && dz > 0)) { // the ground: refined to where the ray meets it (never from under the floor, the orbit's)
       let lo = t - step, hi = t; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (CAM.hc + dz * m > surfaceZ(map, CAM.cx + dx * m, CAM.cy + dy * m)) lo = m; else hi = m; }
-      RAY.hit = 1; RAY.x = CAM.cx + dx * hi; RAY.y = CAM.cy + dy * hi; RAY.z = CAM.hc + dz * hi; RAY.base = RAY.z; RAY.top = RAY.z; RAY.tile = tile; RAY.dist = Math.hypot(RAY.x - CAM.cx, RAY.y - CAM.cy); return RAY; }
-    if (RAY.hit) { RAY.x = lx; RAY.y = ly; RAY.z = Z; RAY.base = Math.min(Z, surfaceZ(map, lx, ly)); if (RAY.hit === 3) RAY.base = Math.max(RAY.base, Number(roof.base) || 0); RAY.dist = Math.hypot(X - CAM.cx, Y - CAM.cy); return RAY; }
+      RAY.hit = 1; RAY.x = CAM.cx + dx * hi; RAY.y = CAM.cy + dy * hi; RAY.z = CAM.hc + dz * hi; RAY.base = RAY.z; RAY.top = RAY.z; RAY.tile = tile; RAY.dist = hypot2(RAY.x - CAM.cx, RAY.y - CAM.cy); return RAY; }
+    if (RAY.hit) { RAY.x = lx; RAY.y = ly; RAY.z = Z; RAY.base = Math.min(Z, surfaceZ(map, lx, ly)); if (RAY.hit === 3) RAY.base = Math.max(RAY.base, Number(roof.base) || 0); RAY.dist = hypot2(X - CAM.cx, Y - CAM.cy); return RAY; }
     lx = X; ly = Y; }
   return RAY;
 }
@@ -2056,7 +2057,7 @@ export function closeViewLookTap(g, w, h, sx, sy) {
   for (let i = 0; i < LC.n; i++) { const X = LC.x[i], Y = LC.y[i], Z = LC.z[i], q = project(X, Y, Z); if (!q) continue;
     const by = q.sy, bx = q.sx, k = CAM.F / q.depth, t = project(X, Y, Z + LC.top[i]), topY = t ? t.sy : -Infinity, hw = LC.rad[i] * k + L.tapPad;
     if (sx < bx - hw || sx > bx + hw || sy < topY - L.tapPad || sy > by + L.tapPad * .6) continue;
-    const d = Math.hypot(X - CAM.cx, Y - CAM.cy) - (LC.kind[i] === LOOK_HERO ? .3 : 0); // the nearest drawn thing under the finger (the Wayfarer by a hair)
+    const d = hypot2(X - CAM.cx, Y - CAM.cy) - (LC.kind[i] === LOOK_HERO ? .3 : 0); // the nearest drawn thing under the finger (the Wayfarer by a hair)
     if (d < bestD) { bestD = d; best = i; } }
   const r = lookRay(g, sx, sy);
   if (best >= 0 && !(r.hit > 1 && r.dist < bestD - .5)) { lookAdopt(best); }
@@ -2080,7 +2081,7 @@ export function createLookHold(L = CLOSE_VIEW.camera.look) {
   const st = { id: null, x: 0, y: 0, at: 0, fired: false, swallow: false };
   return {
     down(id, x, y, t) { st.id = id; st.x = x; st.y = y; st.at = t; st.fired = false; st.swallow = false; },
-    move(id, x, y) { if (id === st.id && Math.hypot(x - st.x, y - st.y) > L.holdSlop) st.id = null; },
+    move(id, x, y) { if (id === st.id && hypot2(x - st.x, y - st.y) > L.holdSlop) st.id = null; },
     // true once, when the press still held has lasted holdMs
     due(t) { if (st.id === null || st.fired || t - st.at < L.holdMs) return false; st.fired = true; return true; },
     hold() { st.swallow = true; }, // the hold did something: swallow its click
@@ -2101,9 +2102,9 @@ function lookRig(g, ex, ey, ez, pitch, fx, fy, capAt) {
   if (!(k0 > 0) || !Number.isFinite(LOOK.tx)) return false;
   const k = k0 * k0 * (3 - 2 * k0), tx = LOOK.tx, ty = LOOK.ty, tz = LOOK.tz, C = CLOSE_VIEW.camera;
   // the direction from the subject back to the eye: from the normal eye's at 0 to straight back along the view at 1
-  let bx = ex - tx, by = ey - ty; const bl = Math.hypot(bx, by), from = Math.hypot(bl, ez - tz);
+  let bx = ex - tx, by = ey - ty; const bl = hypot2(bx, by), from = hypot2(bl, ez - tz);
   if (bl > 1e-3) { bx /= bl; by /= bl; } else { bx = -fx; by = -fy; }
-  let ux = lerp(bx, -fx, k), uy = lerp(by, -fy, k); { const ul = Math.hypot(ux, uy); if (ul < 1e-3) { ux = -fx; uy = -fy; } else { ux /= ul; uy /= ul; } }
+  let ux = lerp(bx, -fx, k), uy = lerp(by, -fy, k); { const ul = hypot2(ux, uy); if (ul < 1e-3) { ux = -fx; uy = -fy; } else { ux /= ul; uy /= ul; } }
   // the distance: from the normal eye's in to the subject's `near`; a subject too big for the normal eye's distance first backs
   // the eye off to frame it whole (`fit`, at most `standOff`: a very big one stands partly in frame), then closes on it
   const ORB = orbitOn(), Ob = C.orbit, pitchO = ORB ? Math.max(Ob.minElevation * DEG, Math.min(Ob.maxElevation * DEG, L.pitch * DEG + CAM.pitchUser)) : L.pitch * DEG + CAM.pitchUser, far = Math.min(LOOK.fit, Math.max(from, L.standOff)), kf = L.fitAt;
@@ -2127,7 +2128,7 @@ function lookHeroAlpha(g, base) {
   if (!(LOOK.k > 0)) return base; const L = CLOSE_VIEW.camera.look;
   if (!LOOK.key) return lerp(base, 1, LOOK.k);
   const px = footX(g.player), py = footY(g.player), between = (px - LOOK.eyeX) * (LOOK.tx - LOOK.eyeX) + (py - LOOK.eyeY) * (LOOK.ty - LOOK.eyeY) > 0
-    && segDist2(px, py, px, py, LOOK.eyeX, LOOK.eyeY, LOOK.tx, LOOK.ty) < L.heroClear * L.heroClear || Math.hypot(px - LOOK.eyeX, py - LOOK.eyeY) < L.heroClear;
+    && segDist2(px, py, px, py, LOOK.eyeX, LOOK.eyeY, LOOK.tx, LOOK.ty) < L.heroClear * L.heroClear || hypot2(px - LOOK.eyeX, py - LOOK.eyeY) < L.heroClear;
   return between ? lerp(base, Math.min(base, L.heroFade), LOOK.k) : base;
 }
 globalThis.__closeViewCam = { get: () => closeViewCamera(), pan: (dx, dy) => closeViewPan(dx, dy, 0), reset: () => resetCloseViewCamera(), stats: closeViewStats, cutout: () => ({ ...CUT }), gl: () => ({ props: GLF.props, terrain: GLF.terrain, cut: [...GLF.cut], cutB: [...GLF.cutB], cutC: [...GLF.cutC], cutZ: [...GLF.cutZ], near: GLF.cutNear }) }; // read by the browser harness and the lab's console (diagnostics only)
@@ -2222,7 +2223,7 @@ export function closeViewScreenToWorld(g, w, h, x, y) {
   for (const e of g.enemies || []) { if (e.dead || e.hidden || e.ambient || e.astralAllyOf) continue; const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75)); if (!q || (q.sx - CAM.ppx) * 0 !== 0) continue;
     const sc = actorScale(e), k = CAM.F / q.depth, hw = K.bodyWidth * .5 * sc * k + K.pad, top = q.sy - K.bodyTop * sc * k - K.pad, bottom = q.sy + K.pad * .6, cy = q.sy - K.bodyTop * .5 * sc * k;
     if (x < q.sx - hw || x > q.sx + hw || y < top || y > bottom) continue;
-    const d = Math.hypot(x - q.sx, y - cy); if (d < bestD) { best = e; bestD = d; } }
+    const d = hypot2(x - q.sx, y - cy); if (d < bestD) { best = e; bestD = d; } }
   if (best) return { x: best.x + .5, y: best.y + .4, enemyId: best.id };
   if (interiorTerrain(g.map) || hasStoneBuilds(g.map)) return terrainFloorRay(g.map, x, y) || { x: footX(g.player), y: footY(g.player) };
   let a = (CAM.ppy - y) / CAM.F; const horizon = CAM.sinP / CAM.cosP; if (a > horizon - .02) a = horizon - .02;
@@ -2324,7 +2325,7 @@ export function closeViewAimPick(g, w, h, x, y, reach = 0) {
   const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
   const fx = footX(g.player), fy = footY(g.player), unit = map === RELIEF.map ? (map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, R = Math.max(.5, Number(reach) || 0);
   let px = NaN, py = NaN, pz = NaN, away = false;
-  for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, d = Math.hypot(X - fx, Y - fy);
+  for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, d = hypot2(X - fx, Y - fy);
     if (wallAt(map, X, Y)) break; // a wall's face: the last point in front of it
     px = X; py = Y; pz = Z; if (d <= R) away = true; else if (away || d > R + CAM.shown + 1) break; } // out past the reach (the ray starts behind the Wayfarer)
   if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
@@ -2468,14 +2469,14 @@ function orbitFrame(g, Cp, outdoor, w, h) {
   const D0 = CAM.outdoorBoom && Number.isFinite(Cp.outdoorDistance) ? Cp.outdoorDistance : indoor && Number.isFinite(Cp.orbitDistance) ? Cp.orbitDistance : Cp.distance;
   const H0 = outdoor && Number.isFinite(Cp.outdoorHeight) ? outdoorCrane(Cp, w, h) : indoor && Number.isFinite(Cp.orbitHeight) ? Cp.orbitHeight : Cp.height;
   const Fr = CLOSE_VIEW.camera.framing, focal = Math.max((w / 2) / Math.tan(Cp.fov * DEG / 2), (h / 2) / Math.tan(CLOSE_VIEW.fov.verticalMax * DEG / 2));
-  const R00 = Math.max(1e-3, Math.hypot(D0, H0 - O.focus)), fitK = Math.max(1, (indoor && O.fit > 0 ? Fr.bodyHeight * focal / Math.max(1, (1 - 2 * Fr.margin) * h) * O.fit : 0) / R00); // a short screen: farther, the body whole
+  const R00 = Math.max(1e-3, hypot2(D0, H0 - O.focus)), fitK = Math.max(1, (indoor && O.fit > 0 ? Fr.bodyHeight * focal / Math.max(1, (1 - 2 * Fr.margin) * h) * O.fit : 0) / R00); // a short screen: farther, the body whole
   const lift = (H0 - O.focus) * fitK, R0 = R00 * fitK, want = Math.pow(2, -homeZoomEased(g) * Z.perUnit), scale = Math.max(Z.minRadius / R0, Math.min((indoor ? Z.indoorMaxRadius : Z.maxRadius) / R0, want));
   ORBIT_FRAME.scale = scale; ORBIT_FRAME.indoor = indoor; ORBIT_FRAME.r0 = R0 * scale;
   ORBIT_FRAME.d = D0 * fitK * scale + CAM.threatPull + lookOut() + mountCameraPull(g); ORBIT_FRAME.h = O.focus + lift * scale;
   return ORBIT_FRAME;
 }
 function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, ry, useGL, F, w, h) {
-  const O = CLOSE_VIEW.camera.orbit, lift = camH - O.focus, R = Math.hypot(camD, lift), base = Math.atan2(lift, Math.max(1e-3, camD));
+  const O = CLOSE_VIEW.camera.orbit, lift = camH - O.focus, R = hypot2(camD, lift), base = Math.atan2(lift, Math.max(1e-3, camD));
   CAM.orbitBase = base; CAM.orbitR = R;
   const el = Math.max(O.minElevation * DEG, Math.min(O.maxElevation * DEG, base + CAM.pitchUser * mix)); CAM.orbitElev = el;
   const ce = Math.cos(el), hd = R * ce, sh = CAM.centeredRear ? 0 : Cp.shoulder * mix * Math.max(0, ce); // the shoulder fades toward either pole
@@ -2550,7 +2551,7 @@ function framingFit(z, playerZ, bodyForward, side, F, w, h, free = false) { // f
   // to keep each endpoint inside the horizontal frame and outside the near plane.
   const minBodyDepth = Math.max(CLOSE_VIEW.near + .01, F * Math.abs(side) / (w * (.5 - framing.margin)));
   for (let end = 0; end < 2; end++) {
-    const dz = z - playerZ - end * framing.bodyHeight, range = Math.hypot(bodyForward, dz);
+    const dz = z - playerZ - end * framing.bodyHeight, range = hypot2(bodyForward, dz);
     if (range < minBodyDepth && !free) { high = low - 1; break; }
     // the orbit (free): no jump where the body comes nearer than minBodyDepth. Its room shrinks to nothing continuously
     // (acos(1) = 0) and the window narrows to the endpoint's own angle, so the pitch held to it never leaps (the polish pass, 2026-11-19)
@@ -2644,9 +2645,9 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   const lk = lightR / Lt.radius; gc.translate(fxp, fyp); gc.scale(lk, lk); gc.translate(-fxp, -fyp); gc.fillStyle = GROUND.torch; gc.fillRect(fxp - W / lk, fyp - H / lk, 2 * W / lk, 2 * H / lk); gc.setTransform(ts, 0, 0, ts, gox, goy); }
   // the camera for this frame. Version 4: the boom hangs from the follow point (CLOSE_VIEW.camera.follow), not the feet
   let fx = Math.cos(CAM.yaw), fy = Math.sin(CAM.yaw), rx = -fy, ry = fx; const dt = CAM.valid ? CAM.dt : 1; let followSnapped = false;
-  { const tx = footX(p), ty = footY(p), off = Math.hypot(tx - CAM.fpx, ty - CAM.fpy);
+  { const tx = footX(p), ty = footY(p), off = hypot2(tx - CAM.fpx, ty - CAM.fpy);
     if (!Number.isFinite(off) || off > C.followSnap || !CAM.valid) { CAM.fpx = tx; CAM.fpy = ty; CAM.fvx = CAM.fvy = 0; followSnapped = true; }
-    else if (CAM.dt > 0) { spring(CAM, "fpx", "fvx", tx, C.follow, CAM.dt); spring(CAM, "fpy", "fvy", ty, C.follow, CAM.dt); const ex = CAM.fpx - tx, ey = CAM.fpy - ty, el = Math.hypot(ex, ey); if (el > C.followMax) { CAM.fpx = tx + ex / el * C.followMax; CAM.fpy = ty + ey / el * C.followMax; } }
+    else if (CAM.dt > 0) { spring(CAM, "fpx", "fvx", tx, C.follow, CAM.dt); spring(CAM, "fpy", "fvy", ty, C.follow, CAM.dt); const ex = CAM.fpx - tx, ey = CAM.fpy - ty, el = hypot2(ex, ey); if (el > C.followMax) { CAM.fpx = tx + ex / el * C.followMax; CAM.fpy = ty + ey / el * C.followMax; } }
     if (camWall(g.map, CAM.fpx, CAM.fpy) || !sightTo(g.map, tx, ty, CAM.fpx, CAM.fpy)) { CAM.fpx = tx; CAM.fpy = ty; CAM.fvx = CAM.fvy = 0; } }
   if (followSnapped && camWasValid) xfadeBegin(ctx, now, CLOSE_VIEW_POLISH.crossfade.transitionSec); // a teleport on the floor: cross-faded, not cut
   // The fixed-distance orbit (Tim, 2026-11-18; CLOSE_VIEW.camera.orbit): the camera keeps the chosen distance from the Wayfarer
@@ -2660,7 +2661,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
     // portrait viewport. Center that component with compression, retaining the longitudinal follow spring.
     const sideLag = ((CAM.fpx - footX(p)) * rx + (CAM.fpy - footY(p)) * ry) * (CAM.centeredRear ? 1 : 1 - followShare);
     ax = CAM.fpx - rx * sideLag; ay = CAM.fpy - ry * sideLag;
-    let want = Math.min(camD, boomLength(g, fx, fy, ax, ay), feetBoom + Math.hypot(ax - footX(p), ay - footY(p)));
+    let want = Math.min(camD, boomLength(g, fx, fy, ax, ay), feetBoom + hypot2(ax - footX(p), ay - footY(p)));
     // Probe the requested centered rig, not last frame's shortened eye. Feedback from the latter alternated
     // between "clear" and "blocked" at stationary corners, repeatedly extending and cutting the boom.
     want *= sightClear(g.map, footX(p), footY(p), ax - fx * want, ay - fy * want, C.sightStep, C.sightPad);
@@ -2699,7 +2700,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
     // point and from their feet; if a corner still cuts the line from their feet to the camera (the shoulder, a turn in a narrow
     // way), the camera is drawn in along that line at once, to where it clears by `hardPad`.
     { const tx = footX(p), ty = footY(p), k = sightClear(g.map, tx, ty, CAM.cx, CAM.cy, C.sightStep, C.hardPad);
-      if (k < 1 && !CAM.seeThrough) { CAM.cx = tx + (CAM.cx - tx) * k; CAM.cy = ty + (CAM.cy - ty) * k; CAM.shoulder = CAM.shoulderV = 0; CAM.dist = Math.max(.03, Math.hypot(CAM.cx - ax, CAM.cy - ay)); CAM.distV = 0; closeViewStats.sightCuts++; }
+      if (k < 1 && !CAM.seeThrough) { CAM.cx = tx + (CAM.cx - tx) * k; CAM.cy = ty + (CAM.cy - ty) * k; CAM.shoulder = CAM.shoulderV = 0; CAM.dist = Math.max(.03, hypot2(CAM.cx - ax, CAM.cy - ay)); CAM.distV = 0; closeViewStats.sightCuts++; }
     }
   } else {
     const baseF = Math.max((w / 2) / Math.tan(Cp.fov * DEG / 2), (h / 2) / Math.tan(CLOSE_VIEW.fov.verticalMax * DEG / 2));
@@ -2729,7 +2730,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
       if (dx * dx + dy * dy > 1e-6) for (let i = 1; i <= O.samples; i++) {
         const k = i / O.samples, kk = (i === 1 ? .5 : i - 1) / O.samples, gz = surfaceZ(g.map, px + dx * k, py + dy * k) + O.clear, req = chestZ + (gz - chestZ) / kk; if (req > need) need = req;
         if (gz > chestZ) { const f = gz >= top ? kk : (top - chestZ) * kk / (gz - chestZ); if (f < keep) keep = f; } }
-      const L0 = Math.hypot(dx, dy), rise = Math.max(0, Math.min(O.riseMax, need - base)); keep = Math.max(Math.min(1, (CAM.seeThrough && C.limits.terrain ? C.limits.minBoom : C.closest) / Math.max(1e-3, L0)), Math.min(1, keep)); // limits.terrain: the ground between is faded instead
+      const L0 = hypot2(dx, dy), rise = Math.max(0, Math.min(O.riseMax, need - base)); keep = Math.max(Math.min(1, (CAM.seeThrough && C.limits.terrain ? C.limits.minBoom : C.closest) / Math.max(1e-3, L0)), Math.min(1, keep)); // limits.terrain: the ground between is faded instead
       if (!CAM.valid || followSnapped) { CAM.tRise = rise; CAM.tKeep = keep; CAM.tRiseV = CAM.tKeepV = CAM.tRiseFor = CAM.tKeepFor = 0; }
       else {
         if (rise >= CAM.tRise) { CAM.tRiseFor = 0; spring(CAM, "tRise", "tRiseV", rise, O.riseRate, dt); }
@@ -2740,16 +2741,16 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
       }
       if (CAM.tKeep < 1) { CAM.cx = px + dx * CAM.tKeep; CAM.cy = py + dy * CAM.tKeep; closeViewStats.terrainPulls++; }
       terrainCameraZ = Math.max(surfaceZ(g.map, CAM.cx, CAM.cy) + O.clear, base + CAM.tRise); // the eye itself is never under the ground
-      CAM.shown = CAM.tKeep < 1 ? Math.hypot(CAM.cx - ax, CAM.cy - ay) : CAM.dist;
+      CAM.shown = CAM.tKeep < 1 ? hypot2(CAM.cx - ax, CAM.cy - ay) : CAM.dist;
     } else {
       if (interiorTerrain(g.map) || hasStoneBuilds(g.map)) { // the camera's line to the Wayfarer never dips under the ground
-        const dx = CAM.cx - footX(p), dy = CAM.cy - footY(p), steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .08));
+        const dx = CAM.cx - footX(p), dy = CAM.cy - footY(p), steps = Math.max(1, Math.ceil(hypot2(dx, dy) / .08));
         for (let i = 1; i <= steps; i++) {
           const k = i / steps, x = footX(p) + dx * k, y = footY(p) + dy * k, z = playerZ + .6 + (terrainCameraZ - playerZ - .6) * k;
           if (z < surfaceZ(g.map, x, y) + .12 || z > cap(x, y)) {
             const keep = Math.max(0, (i - 1) / steps);
             CAM.cx = footX(p) + dx * keep; CAM.cy = footY(p) + dy * keep;
-            CAM.dist = Math.hypot(CAM.cx - ax, CAM.cy - ay); CAM.distV = 0;
+            CAM.dist = hypot2(CAM.cx - ax, CAM.cy - ay); CAM.distV = 0;
             terrainCameraZ = Math.min(anchorZ + craneUp, cap(CAM.cx, CAM.cy)); break;
           }
         }
@@ -2758,7 +2759,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
       CAM.shown = CAM.dist;
     }
     const eyeDX = footX(p) - CAM.cx, eyeDY = footY(p) - CAM.cy;
-    const compression = Math.min(1, Math.hypot(eyeDX, eyeDY) / Math.max(.15, camD));
+    const compression = Math.min(1, hypot2(eyeDX, eyeDY) / Math.max(.15, camD));
     const ahead = Math.max(.15, lerp(E.lookAhead, Cp.lookAhead, mix) * compression);
     const forward = Math.max(.03, eyeDX * fx + eyeDY * fy);
     // Use the same foot anchor as the visible model, slightly beyond the movement foot.
@@ -2864,9 +2865,9 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
       if (n >= N) grow();
       // each quad overlaps its neighbours by `seam` px along the wall's run, so a straight wall reads as one surface (the
       // antialiased seams between separately filled quads showed as hairlines that shimmered as the view moved)
-      const sm = CLOSE_VIEW.edges.seam, bl = Math.hypot(s1x - s0x, s1y - s0y) || 1, tl = Math.hypot(s2x - s3x, s2y - s3y) || 1, bux = (s1x - s0x) / bl * sm, buy = (s1y - s0y) / bl * sm, tux = (s2x - s3x) / tl * sm, tuy = (s2y - s3y) / tl * sm;
+      const sm = CLOSE_VIEW.edges.seam, bl = hypot2(s1x - s0x, s1y - s0y) || 1, tl = hypot2(s2x - s3x, s2y - s3y) || 1, bux = (s1x - s0x) / bl * sm, buy = (s1y - s0y) / bl * sm, tux = (s2x - s3x) / tl * sm, tuy = (s2y - s3y) / tl * sm;
       const fo = n * 8; faceXY[fo] = s0x - bux; faceXY[fo + 1] = s0y - buy; faceXY[fo + 2] = s1x + bux; faceXY[fo + 3] = s1y + buy; faceXY[fo + 4] = s2x + tux; faceXY[fo + 5] = s2y + tuy; faceXY[fo + 6] = s3x - tux; faceXY[fo + 7] = s3y - tuy;
-      const dl = Math.hypot(mx - ox, my - oy) / lightR, depthMid = (d0 + d1) / 2, lit = (1 - Math.min(1, Math.max(0, (dl - Lt.inner) / (1 - Lt.inner)))) * (1 - amb) + amb, fog = Math.min(1, Math.max(0, (depthMid - fogNear) / (fogFar - fogNear)));
+      const dl = hypot2(mx - ox, my - oy) / lightR, depthMid = (d0 + d1) / 2, lit = (1 - Math.min(1, Math.max(0, (dl - Lt.inner) / (1 - Lt.inner)))) * (1 - amb) + amb, fog = Math.min(1, Math.max(0, (depthMid - fogNear) / (fogFar - fogNear)));
       faceLevel[n] = Math.round(Math.pow(Math.max(0, lit * (1 - fog)), Fg.gamma) * (L - 1)); faceStyle[n] = faces[o + 8]; faceOrient[n] = nx !== 0 ? 0 : 1; faceLow[n] = faces[o + 9]; faceGeo[n] = fi; faceU0[n] = u0; faceU1[n] = u1;
       // the cut-away: only a face across (or within cutPad of) the line from the camera to the Wayfarer. It used to be any face
       // nearer than the Wayfarer whose screen box overlapped theirs: close to a wall that ghosted whole runs of the walls
@@ -2893,7 +2894,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
       q.sx = sx; q.sy = sy; q.depth = dep; } // project() reuses one record
     if (off) continue;
     if (n >= N) grow();
-    const dl = Math.hypot(bxw - ox, byw - oy) / lightR, lit = (1 - Math.min(1, Math.max(0, (dl - Lt.inner) / (1 - Lt.inner)))) * (1 - amb) + amb, fog = Math.min(1, Math.max(0, (q.depth - fogNear) / (fogFar - fogNear)));
+    const dl = hypot2(bxw - ox, byw - oy) / lightR, lit = (1 - Math.min(1, Math.max(0, (dl - Lt.inner) / (1 - Lt.inner)))) * (1 - amb) + amb, fog = Math.min(1, Math.max(0, (q.depth - fogNear) / (fogFar - fogNear)));
     boardX[n] = q.sx; boardY[n] = q.sy; boardK[n] = k; const solid = d.enemy || (useGL && (closeViewFolkKind(d.object, g) || d.nativeAux?.solid === true)); // a townsperson's body stands solid like a creature's (lit by the scene, not faded by the torch); so does a lifted model that asks to (`solid` on its view: the Atlas Stone, its moon and rings; never dithered by the fog either, it takes the fog's colour as a live creature does), though it still thins where it stands between the camera and the Wayfarer
     boardB[n] = d === capturedPlayer ? (LOOK.heroAlpha = lookHeroAlpha(g, q.depth < C.nearFade[0] ? C.nearFade[1] + (1 - C.nearFade[1]) * Math.max(0, (q.depth - .6) / (C.nearFade[0] - .6)) : 1)) : closeViewActorEnvironmentAlpha(solid && !d.enemy ? FOLK_SOLID : d, lit, solid ? (kept || d.nativeAux?.solid === true ? 0 : closeViewCreatureEdge(d.enemy, g, q.depth, fogNear, fogFar)) : fog, q.depth < pDepth - .05 && segDist2(bxw, byw, bxw, byw, CAM.cx, CAM.cy, ox, oy) < (.35 + .3 * sc) ** 2 && !(LOOK.k > 0 && LOOK.key && (LOOK.key === d.object || LOOK.key === d.enemy || LOOK.key === d.nativeAux?.source))); /* Look mode: its subject is never faded as an occluder */ if (d.enemy && d.sightFade < 1) boardB[n] *= Math.max(0, d.sightFade); /* the polish pass: coming into or leaving sight, faded */ boardScale[n] = sc; // version 3: to nothing at the fog's far edge, where it leaves the view (it was a tenth there, then gone)
     boardWX[n] = bxw; boardWY[n] = byw; boardOcc[n] = 0; boardFade[n] = 1; swapCard[n] = 0;
@@ -2984,7 +2985,7 @@ const BAND = new Float64Array(16);
 // One floor triangle (three of BAND's corners): the ground texture mapped exactly at its corners (an affine map solved from
 // the three pairs), clipped to the triangle grown by `FLOOR_GROW` px so neighbouring triangles overlap and no seam shows.
 const FLOOR_GROW = 1.5;
-function grownTo(ctx, q, mx, my) { const dx = BAND[q] - mx, dy = BAND[q + 1] - my, l = Math.hypot(dx, dy) || 1; ctx.lineTo(BAND[q] + dx / l * FLOOR_GROW, BAND[q + 1] + dy / l * FLOOR_GROW); }
+function grownTo(ctx, q, mx, my) { const dx = BAND[q] - mx, dy = BAND[q + 1] - my, l = hypot2(dx, dy) || 1; ctx.lineTo(BAND[q] + dx / l * FLOOR_GROW, BAND[q + 1] + dy / l * FLOOR_GROW); }
 function floorTriangle(ctx, img, i, j, k) {
   const a = i * 4, b = j * 4, c = k * 4, Sx0 = BAND[a], Sy0 = BAND[a + 1], Tx0 = BAND[a + 2], Ty0 = BAND[a + 3];
   const u1x = BAND[b + 2] - Tx0, u1y = BAND[b + 3] - Ty0, u2x = BAND[c + 2] - Tx0, u2y = BAND[c + 3] - Ty0, det = u1x * u2y - u2x * u1y; if (!(Math.abs(det) > 1e-9)) return;
@@ -3073,7 +3074,7 @@ const HAZARD_EDGES = Object.freeze([[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1
 // the camera's when standing, else the walk's). Drawn into the ground texture, so it lies in perspective on the floor.
 function aimChevron(gc, g, s, ts, W, H, gox = 0, goy = 0) {
   const M = CLOSE_VIEW.aim, p = g.player, t = g.lockedTarget?.(), a = t && !t.gloomVeil ? { x: t.x - p.x, y: t.y - p.y } : g.save?.lastAim; if (!a) return;
-  const m = Math.hypot(a.x, a.y); if (!(m > 1e-6)) return; const ux = a.x / m, uy = a.y / m, Tx = Math.round(W / 2 - p.x * s), Ty = Math.round(H / 2 - p.y * s);
+  const m = hypot2(a.x, a.y); if (!(m > 1e-6)) return; const ux = a.x / m, uy = a.y / m, Tx = Math.round(W / 2 - p.x * s), Ty = Math.round(H / 2 - p.y * s);
   const cx = Tx + (footX(p) + ux * M.ahead) * s, cy = Ty + (footY(p) + uy * M.ahead) * s, r = M.size * s;
   gc.setTransform(ts, 0, 0, ts, gox, goy); gc.fillStyle = M.color; gc.beginPath(); gc.moveTo(cx + ux * r, cy + uy * r); gc.lineTo(cx - ux * r * .6 - uy * r, cy - uy * r * .6 + ux * r); gc.lineTo(cx - ux * r * .15, cy - uy * r * .15); gc.lineTo(cx - ux * r * .6 + uy * r, cy - uy * r * .6 - ux * r); gc.closePath(); gc.fill();
 }
@@ -3204,16 +3205,16 @@ export const CLOSE_VIEW_VISIBILITY = Object.freeze({
 // Whether a creature may show its silhouette through a wall this frame (CLOSE_VIEW_VISIBILITY.silhouette). Pure; no allocation.
 export function closeViewSilhouetteAllowed(e, g) {
   if (!e || typeof e !== "object" || e.dead || !((Number(e.hp) || 0) > 0) || !g?.player) return false;
-  const d = Math.hypot((Number(e.x) || 0) - (Number(g.player.x) || 0), (Number(e.y) || 0) - (Number(g.player.y) || 0));
+  const d = hypot2((Number(e.x) || 0) - (Number(g.player.x) || 0), (Number(e.y) || 0) - (Number(g.player.y) || 0));
   return d > CLOSE_VIEW_VISIBILITY.silhouette.near && !foeEngaging(e, g);
 }
 // The floor's light at (X, Y, Z) as close-view-gl.ts lightsAt() gives it with the up normal (the floor's own shading), as one
 // level (the channels' mean, as lightLevel). A creature card takes exactly this: no floor, no boost. Exported for tests.
 export function closeViewFloorLight(F, X, Y, Z) {
-  let l = lumOf(F.amb); const tx = F.px - X, ty = F.py - Y, tz = F.torchP[2] - Z, td = Math.max(1e-3, Math.hypot(tx, ty, tz)), w = F.torchP[3];
+  let l = lumOf(F.amb); const tx = F.px - X, ty = F.py - Y, tz = F.torchP[2] - Z, td = Math.max(1e-3, hypot3(tx, ty, tz)), w = F.torchP[3];
   l += lumOf(F.torch) * falloff(td, F.torchP[0]) * F.torchP[1] * Math.max(0, Math.min(1, (tz / td + w) / (1 + w)));
   l += lumOf(F.sunC) * Math.max(0, Math.min(1, ((F.sun[2] || 0) + .12) / 1.12));
-  for (let i = 0; i < F.nl; i++) { const o = i * 4, qz = F.lp[o + 2] - Z, q = Math.max(1e-3, Math.hypot(F.lp[o] - X, F.lp[o + 1] - Y, qz)), k = falloff(q, F.lp[o + 3]) * F.lc[o + 3];
+  for (let i = 0; i < F.nl; i++) { const o = i * 4, qz = F.lp[o + 2] - Z, q = Math.max(1e-3, hypot3(F.lp[o] - X, F.lp[o + 1] - Y, qz)), k = falloff(q, F.lp[o + 3]) * F.lc[o + 3];
     if (k > 0) l += (F.lc[o] + F.lc[o + 1] + F.lc[o + 2]) / 3 * k * Math.max(0, Math.min(1, (qz / q + .25) / 1.25)); }
   return Math.max(0, l);
 }
@@ -3243,7 +3244,7 @@ function modelRank(foe) {
 }
 export function closeViewCreatureSolidNear(e, g) {
   if (!e || typeof e !== "object" || !g?.player) return false; const S = CLOSE_VIEW.creatures.solid, r = solidityOf(e), p = g.player;
-  const d = Math.hypot((Number(e.x) || 0) - (Number(p.x) || 0), (Number(e.y) || 0) - (Number(p.y) || 0)), hold = r.near ? S.hold : 0;
+  const d = hypot2((Number(e.x) || 0) - (Number(p.x) || 0), (Number(e.y) || 0) - (Number(p.y) || 0)), hold = r.near ? S.hold : 0;
   r.engaging = !!e.aggro && d <= S.engage + hold && foeEngaging(e, g); r.d = d;
   r.near = d <= S.near + hold || r.engaging; return r.near;
 }
@@ -3381,21 +3382,23 @@ function featureFloor(g, gc, s, ts, gox, goy, Tx, Ty, R) {
 // Pure admission/geometry seam used by the GPU frame and focused regression tests. Echo ribbons are raised through
 // the air; unlike the 2D fallback they never enter the floor overlay. The callback receives one depth-tested kind-11
 // triangle vertex at a time: X, Y, absolute Z, local X/Y, alpha, packed RGB and trail flag.
+const NO_VISUALS = Object.freeze([]), RIBBON_A = { x: 0, y: 0, z: 0, nx: 0, ny: 0 }, RIBBON_B = { x: 0, y: 0, z: 0, nx: 0, ny: 0 };
 export function closeViewEchoRibbons(g, map, quality = "balanced", reduce = false, emit = null) {
   if (typeof emit !== "function") return { paths: 0, vertices: 0 };
-  const K = CLOSE_VIEW.echoRibbon, cap = K.cap[quality] || K.cap.balanced, list = (g?.glyphVisuals || []).filter(v => v?.kind === "primaryEcho" && Number(v.life) > 0 && Number(v.max) > 0).slice(-cap);
+  const K = CLOSE_VIEW.echoRibbon, cap = K.cap[quality] || K.cap.balanced, GV = g?.glyphVisuals || NO_VISUALS, isEcho = v => v?.kind === "primaryEcho" && Number(v.life) > 0 && Number(v.max) > 0;
+  let skip = -cap; for (let i = 0; i < GV.length; i++) if (isEcho(GV[i])) skip++; // the last `cap` echoes, in order, counted rather than copied into a list (phone performance audit, 2026-12-12)
   let paths = 0, vertices = 0;
-  const valid = q => q && [q.x,q.y,q.dx,q.dy,q.range].every(Number.isFinite) && q.range > 0 && Math.hypot(q.dx,q.dy) > 1e-4 && (q.shape === "thrust" || q.shape === "arc" || q.shape === "cone");
-  const different = (m,q) => valid(m) && (Math.hypot(m.x-q.x,m.y-q.y)>.08 || Math.hypot(m.dx-q.dx,m.dy-q.dy)>.08 || m.shape!==q.shape || Math.abs(m.range-q.range)>.08 || (m.weaponKind==='verge-cleaver'&&(primaryVisualStage(m)?.kind==='cleaver-four'||m.primaryStep!==3)));
+  const valid = q => q && Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.dx) && Number.isFinite(q.dy) && Number.isFinite(q.range) && q.range > 0 && hypot2(q.dx,q.dy) > 1e-4 && (q.shape === "thrust" || q.shape === "arc" || q.shape === "cone");
+  const different = (m,q) => valid(m) && (hypot2(m.x-q.x,m.y-q.y)>.08 || hypot2(m.dx-q.dx,m.dy-q.dy)>.08 || m.shape!==q.shape || Math.abs(m.range-q.range)>.08 || (m.weaponKind==='verge-cleaver'&&(primaryVisualStage(m)?.kind==='cleaver-four'||m.primaryStep!==3)));
   const path = (q, memory, fade) => {
     if (!valid(q)) return;
-    const d=Math.hypot(q.dx,q.dy),dx=q.dx/d,dy=q.dy/d,n=K.segments,shape=q.shape==='thrust'?'thrust':'sweep',half=(Number(q.arc)||100)*Math.PI/360;
+    const d=hypot2(q.dx,q.dy),dx=q.dx/d,dy=q.dy/d,n=K.segments,shape=q.shape==='thrust'?'thrust':'sweep',half=(Number(q.arc)||100)*Math.PI/360;
     const stage=memory?primaryVisualStage(q):null,step=stage?.step||(memory&&q.primaryMotion==null?Math.max(1,Math.min(3,Number(q.primaryStep)||1)):0),offset=stage?.kind==='cleaver-four'?(stage.direction>0?-.28:.28):step===1?-.28:step===2?.28:0,angle=Math.atan2(dy,dx),start=angle-half+offset,end=angle+half+offset;
     const ground=Number.isFinite(q.support)?q.support*(RELIEF.map===map?(RELIEF.R?.tower?.level?.[Math.floor(q.y)*(map.width||32)+Math.floor(q.x)]||OUTDOOR.terrain.level):LIFT_PER_LEVEL):surfaceZ(map,q.x,q.y), width=(shape==='thrust'?K.width.thrust:K.width.sweep)*(memory ? .7 : 1), spec=memory?K.memory:K.actual;
-    const point = i => { const t=i/n,b=shape==='thrust'?angle:start+(end-start)*t,r=shape==='thrust'?.18+(q.range-.18)*t:q.range,x=q.x+Math.cos(b)*r,y=q.y+Math.sin(b)*r,z=ground+K.height[0]+(K.height[1]-K.height[0])*Math.sin(Math.PI*t),tx=shape==='thrust'?dx:-Math.sin(b),ty=shape==='thrust'?dy:Math.cos(b),w=width*(shape==='thrust'?(1-t*.82):(.72+.28*Math.sin(Math.PI*t))); return {x,y,z,nx:-ty*w,ny:tx*w}; };
-    let a=point(0); for(let i=1;i<=n;i++){const b=point(i),alpha=Math.max(0,Math.min(1,fade))*spec.alpha; emit(a.x+a.nx,a.y+a.ny,a.z,-1,-1,alpha,spec.color,1);emit(b.x+b.nx,b.y+b.ny,b.z,1,-1,alpha,spec.color,1);emit(b.x-b.nx,b.y-b.ny,b.z,1,1,alpha,spec.color,1);emit(a.x+a.nx,a.y+a.ny,a.z,-1,-1,alpha,spec.color,1);emit(b.x-b.nx,b.y-b.ny,b.z,1,1,alpha,spec.color,1);emit(a.x-a.nx,a.y-a.ny,a.z,-1,1,alpha,spec.color,1);vertices+=6;a=b;} paths++;
+    const point = (i, o) => { const t=i/n,b=shape==='thrust'?angle:start+(end-start)*t,r=shape==='thrust'?.18+(q.range-.18)*t:q.range,x=q.x+Math.cos(b)*r,y=q.y+Math.sin(b)*r,z=ground+K.height[0]+(K.height[1]-K.height[0])*Math.sin(Math.PI*t),tx=shape==='thrust'?dx:-Math.sin(b),ty=shape==='thrust'?dy:Math.cos(b),w=width*(shape==='thrust'?(1-t*.82):(.72+.28*Math.sin(Math.PI*t))); o.x=x;o.y=y;o.z=z;o.nx=-ty*w;o.ny=tx*w;return o; }; // into one of two reused points
+    let a=point(0,RIBBON_A),b=RIBBON_B; for(let i=1;i<=n;i++){b=point(i,b);const alpha=Math.max(0,Math.min(1,fade))*spec.alpha; emit(a.x+a.nx,a.y+a.ny,a.z,-1,-1,alpha,spec.color,1);emit(b.x+b.nx,b.y+b.ny,b.z,1,-1,alpha,spec.color,1);emit(b.x-b.nx,b.y-b.ny,b.z,1,1,alpha,spec.color,1);emit(a.x+a.nx,a.y+a.ny,a.z,-1,-1,alpha,spec.color,1);emit(b.x-b.nx,b.y-b.ny,b.z,1,1,alpha,spec.color,1);emit(a.x-a.nx,a.y-a.ny,a.z,-1,1,alpha,spec.color,1);vertices+=6;const was=a;a=b;b=was;} paths++;
   };
-  for(const v of list){if(!valid(v.actual))continue;const fade=Math.max(0,Number(v.life)/Number(v.max));path(v.actual,false,fade);if(!reduce&&different(v.memory,v.actual))path(v.memory,true,fade);}
+  for(let i=0;i<GV.length;i++){const v=GV[i];if(!isEcho(v)||skip-->0)continue;if(!valid(v.actual))continue;const fade=Math.max(0,Number(v.life)/Number(v.max));path(v.actual,false,fade);if(!reduce&&different(v.memory,v.actual))path(v.memory,true,fade);}
   return { paths, vertices };
 }
 
@@ -3470,7 +3473,7 @@ export function closeViewCreatureSight(g, e) {
   if (sightFieldAt(F, Math.floor(Number(e.x) + .5), Math.floor(Number(e.y) + .82))) return 2;
   if (closeViewSectionBeast(e) && creatureInSight(g, e)) return 2;
   const p = g.player, I = SIGHT_LINES.indoor, lr = Number(g.map?.lightRadius), near = Math.min(I.hideNear, lr > 0 ? Math.max(I.range, lr) : I.range); // the field is indoors only (sightRule's indoor rule, unallocated)
-  return near > 0 && p && Math.hypot(Number(e.x) - p.x, Number(e.y) - p.y) <= near ? 0 : 1;
+  return near > 0 && p && hypot2(Number(e.x) - p.x, Number(e.y) - p.y) <= near ? 0 : 1;
 }
 // A creature coming into or leaving sight in Close View fades (CLOSE_VIEW_POLISH.fade.creatureSec) instead of popping: the
 // renderer's capture asks each frame (once per creature in the camera) and draws it while the returned alpha is above 0; the
@@ -3568,7 +3571,7 @@ function buildStatic(map, geo, th) {
     const rect = (u, v, a, b, color, depth = 0) => stamp([[u - a, v - b], [u + a, v - b], [u + a, v + b], [u - a, v + b]], color, depth);
     const path = (points, color, weight = .018) => {
       for (let i = 1; i < points.length; i++) {
-        const [a, b] = points[i - 1], [c, d] = points[i], length = Math.hypot(c - a, d - b);
+        const [a, b] = points[i - 1], [c, d] = points[i], length = hypot2(c - a, d - b);
         if (!length) continue;
         const p = (b - d) * weight / length, q = (c - a) * weight / length;
         stamp([[a + p, b + q], [c + p, d + q], [c - p, d - q], [a - p, b - q]], color, horizontal ? -.013 : .013);
@@ -3780,12 +3783,12 @@ function buildStatic(map, geo, th) {
     if (!front) continue;
     // a placed light: a sconce on the wall (on a bracket), a pod in a hive's wall, a lamp in a machine's
     let lit = false;
-    if (rnd(tx, ty, side, 1) < src.share && deco !== 3) { const lx = mx + nx * .2, ly = my + ny * .2; let ok = true; for (let k = 0; k < lights.length && ok; k += LIGHT_FLOATS) ok = Math.hypot(lights[k] - lx, lights[k + 1] - ly) >= src.spacing;
+    if (rnd(tx, ty, side, 1) < src.share && deco !== 3) { const lx = mx + nx * .2, ly = my + ny * .2; let ok = true; for (let k = 0; k < lights.length && ok; k += LIGHT_FLOATS) ok = hypot2(lights[k] - lx, lights[k + 1] - ly) >= src.spacing;
       if (ok) { const hue = rnd(tx, ty, side, 2) < src.ghost ? 2 : src.hue, lz = hue === 5 ? .42 : hue === 1 ? .7 + rnd(tx, ty, side, 3) * .6 : mat === 3 || mat === 6 ? 1.95 : 1.55; lights.push(lx, ly, lz, src.reach, src.strength, hue, rnd(tx, ty, side, 4) * 6.283, 0); lit = true;
         if (hue === 5 && th.growth) growths.push(mx, my, nx, ny, side, tx, ty); // 2026-11-11: the light is a cluster of glowing growth at the wall's foot
         if (hue !== 1 && hue < 4) { flames.push(lx, ly, lz + .1, 1, hue, rnd(tx, ty, side, 5) * 6.283); const bhx = ny !== 0 ? .035 : .1, bhy = ny !== 0 ? .1 : .035; box(mx + nx * .1, my + ny * .1, bhx, bhy, lz - .12, lz - .04, 6, 0, iron, hsh, fx, fy); box(lx, ly, .04, .04, lz - .04, lz + .02, 6, 0, iron, hsh, fx, fy); } } }
     // candles in an inside corner, on the floor
-    if ((ab & 1) && src.candles > 0 && rnd(tx, ty, side, 6) < src.candles) { const ux = Math.sign(dx), uy = Math.sign(dy), cx = x0 + ux * .2 + nx * .2, cy = y0 + uy * .2 + ny * .2; let ok = true; for (let k = 0; k < lights.length && ok; k += LIGHT_FLOATS) ok = Math.hypot(lights[k] - cx, lights[k + 1] - cy) >= src.spacing * .5;
+    if ((ab & 1) && src.candles > 0 && rnd(tx, ty, side, 6) < src.candles) { const ux = Math.sign(dx), uy = Math.sign(dy), cx = x0 + ux * .2 + nx * .2, cy = y0 + uy * .2 + ny * .2; let ok = true; for (let k = 0; k < lights.length && ok; k += LIGHT_FLOATS) ok = hypot2(lights[k] - cx, lights[k + 1] - cy) >= src.spacing * .5;
       if (ok) { lights.push(cx, cy, .35, src.reach * .7, src.strength * .7, 0, rnd(tx, ty, side, 7) * 6.283, 1);
         for (let k = 0; k < 3; k++) { const ox = cx + (rnd(tx, ty, k, 11) - .5) * .2, oy = cy + (rnd(tx, ty, k, 12) - .5) * .2, ch = .1 + rnd(tx, ty, k, 13) * .14; box(ox, oy, .022, .022, 0, ch, 8, 0, wax, hsh, fx, fy); flames.push(ox, oy, ch + .035, .45, 0, rnd(tx, ty, k, 14) * 6.283); } } }
     // props along the wall
@@ -3991,8 +3994,8 @@ export function prewarmCloseViewGL() { if (CLOSE_VIEW_HOOKS.gl === false) return
 // frame's placed lights.
 const falloff = (d, R) => { const x = d / R, k = Math.max(0, 1 - x * x); return k * k / (1 + 2.5 * x * x); }; // as the shader's
 const lumOf = (c) => (c[0] + c[1] + c[2]) / 3;
-function lightLevel(F, X, Y, Z) { let l = lumOf(F.amb) + lumOf(F.torch) * F.torchP[1] * falloff(Math.hypot(X - F.px, Y - F.py, Z - F.torchP[2]), F.torchP[0]);
-  for (let i = 0; i < F.nl; i++) l += (F.lc[i * 4] + F.lc[i * 4 + 1] + F.lc[i * 4 + 2]) / 3 * F.lc[i * 4 + 3] * falloff(Math.hypot(X - F.lp[i * 4], Y - F.lp[i * 4 + 1], Z - F.lp[i * 4 + 2]), F.lp[i * 4 + 3]); return l; }
+function lightLevel(F, X, Y, Z) { let l = lumOf(F.amb) + lumOf(F.torch) * F.torchP[1] * falloff(hypot3(X - F.px, Y - F.py, Z - F.torchP[2]), F.torchP[0]);
+  for (let i = 0; i < F.nl; i++) l += (F.lc[i * 4] + F.lc[i * 4 + 1] + F.lc[i * 4 + 2]) / 3 * F.lc[i * 4 + 3] * falloff(hypot3(X - F.lp[i * 4], Y - F.lp[i * 4 + 1], Z - F.lp[i * 4 + 2]), F.lp[i * 4 + 3]); return l; }
 const SHOT_DRAW = Object.freeze({ low: 12, balanced: 20, full: 28, maxRange: 14, beamRange: CARBINE.range + 2, beamTrail: CARBINE.range + 1, height: .66,
   minSize: .075, magicSize: .12, maxTrail: .9, trailSeconds: .058, trailAlpha: .46, headAlpha: .95 });
 const CONTACT_GLINT = Object.freeze({ max: 8, height: .84, radius: .08, spread: .17, front: .28, alpha: .9, color: 0xffbd7e });
@@ -4016,19 +4019,19 @@ export function selectProjectedShots(g, q, reduce = false) {
   for (const p of g.projectiles || []) {
     if (PROJECTED_SHOTS.size === limit) break;
     if (!p.dead && standardProjectile(p) && (p.path !== "grenade" || !!readProjectileVisualFlight(p.visualFlight)) &&
-        Math.hypot(p.x - g.player.x, p.y - g.player.y) < (p.carbine === true ? SHOT_DRAW.beamRange : SHOT_DRAW.maxRange) &&
+        hypot2(p.x - g.player.x, p.y - g.player.y) < (p.carbine === true ? SHOT_DRAW.beamRange : SHOT_DRAW.maxRange) &&
         dungeonPointDiscovered(g.map, p)) admit("projectile", p, p.triceratopsHorn || !reduce ? 12 : 6);
   }
   for (const p of g.projectiles || []) {
     if (PROJECTED_ENTRIES.length === limit) break;
-    if (validFire(p) && Math.hypot(p.x-g.player.x,p.y-g.player.y)<SHOT_DRAW.maxRange && dungeonPointDiscovered(g.map,p)) {
-      const z=surfaceZ(g.map,p.x,p.y)+SHOT_DRAW.height;if(!finite(z))continue;const geom={x:p.x,y:p.y,z,tail:null},d=Math.hypot(p.dx,p.dy),trailTime=Math.min(SHOT_DRAW.trailSeconds,p.age),length=Math.min(SHOT_DRAW.maxTrail,p.speed*trailTime);
+    if (validFire(p) && hypot2(p.x-g.player.x,p.y-g.player.y)<SHOT_DRAW.maxRange && dungeonPointDiscovered(g.map,p)) {
+      const z=surfaceZ(g.map,p.x,p.y)+SHOT_DRAW.height;if(!finite(z))continue;const geom={x:p.x,y:p.y,z,tail:null},d=hypot2(p.dx,p.dy),trailTime=Math.min(SHOT_DRAW.trailSeconds,p.age),length=Math.min(SHOT_DRAW.maxTrail,p.speed*trailTime);
       if(!reduce&&d>1e-4&&length>0){const x=p.x-p.dx*length/d,y=p.y-p.dy*length/d,tz=surfaceZ(g.map,x,y)+SHOT_DRAW.height;if(finite(x)&&finite(y)&&finite(tz)&&toolCueSegmentOpen(g.map,p.x,p.y,x,y))geom.tail={x,y,z:tz};}
       admit("fire",p,geom.tail?12:6,geom);
     }
   }
   const orbit=g.orbit?.flight;
-  if(PROJECTED_ENTRIES.length<limit&&validOrbit(g,orbit)&&Math.hypot(orbit.x-g.player.x,orbit.y-g.player.y)<SHOT_DRAW.maxRange&&dungeonPointDiscovered(g.map,orbit)){const z=surfaceZ(g.map,orbit.x,orbit.y)+SHOT_DRAW.height;if(finite(z))admit("orbit",orbit,6,{x:orbit.x,y:orbit.y,z});}
+  if(PROJECTED_ENTRIES.length<limit&&validOrbit(g,orbit)&&hypot2(orbit.x-g.player.x,orbit.y-g.player.y)<SHOT_DRAW.maxRange&&dungeonPointDiscovered(g.map,orbit)){const z=surfaceZ(g.map,orbit.x,orbit.y)+SHOT_DRAW.height;if(finite(z))admit("orbit",orbit,6,{x:orbit.x,y:orbit.y,z});}
   PROJECTED_SHOTS.entries = PROJECTED_ENTRIES;
   PROJECTED_SHOTS.orbit = PROJECTED_ENTRIES.some(e=>e.kind==="orbit") ? orbit : null;
   return PROJECTED_SHOTS;
@@ -4051,7 +4054,7 @@ export function closeViewSkyFooting(g) {
 export function closeViewShotSupport(g, src, x, y, seq = 0) {
   const ground = surfaceZ(g.map, x, y); if (!src || typeof src !== "object" || src.hostile) return ground;
   let r = SKY_SHOT.get(src);
-  if (!r || r[0] !== seq) { const S = CLOSE_VIEW_SKY_SHOTS, p = g.player, age = Number(src.age) || 0, fresh = age <= S.launchAge && Math.hypot(x - footX(p), y - footY(p)) <= S.near;
+  if (!r || r[0] !== seq) { const S = CLOSE_VIEW_SKY_SHOTS, p = g.player, age = Number(src.age) || 0, fresh = age <= S.launchAge && hypot2(x - footX(p), y - footY(p)) <= S.near;
     if (!r) { r = new Float64Array(2); SKY_SHOT.set(src, r); } r[0] = seq; r[1] = fresh ? closeViewSkyFooting(g) : NaN; }
   return r[1] > ground ? r[1] : ground;
 }
@@ -4065,11 +4068,11 @@ export const closeViewMuzzleShot = (shot) => !!shot && !shot.hostile && !shot.de
 export function closeViewMuzzleWeight(age, settle = CLOSE_VIEW_SHOT_MUZZLE.settle) { const t = Math.max(0, Math.min(1, (Number(age) || 0) / settle)); return 1 - t * t * (3 - 2 * t); }
 // Spawn-to-muzzle offset (out[0..2]) for a straight launch seen `age` seconds after spawn.
 export function closeViewMuzzleOffset(out, shot, muzzle, support = 0) {
-  const d = Math.hypot(shot?.dx, shot?.dy), age = Math.max(0, Number(shot?.age) || 0);
+  const d = hypot2(shot?.dx, shot?.dy), age = Math.max(0, Number(shot?.age) || 0);
   if (!(d > 1e-6) || !finite(shot.speed) || !finite(shot.x) || !finite(shot.y)) return null;
   const back = shot.speed * age, sx = shot.x - shot.dx / d * back, sy = shot.y - shot.dy / d * back;
   out[0] = muzzle[0] - sx; out[1] = muzzle[1] - sy; out[2] = muzzle[2] - (support + shotVisualHeight(shot, 0));
-  return finite(out[0] + out[1] + out[2]) && Math.hypot(out[0], out[1], out[2]) <= CLOSE_VIEW_SHOT_MUZZLE.maxOffset ? out : null;
+  return finite(out[0] + out[1] + out[2]) && hypot3(out[0], out[1], out[2]) <= CLOSE_VIEW_SHOT_MUZZLE.maxOffset ? out : null;
 }
 // Returns the current ease weight (0 when the shot has no muzzle latch) and fills MUZZLE_OFF.
 function shotMuzzleWeight(g, shot) {
@@ -4080,7 +4083,7 @@ function shotMuzzleWeight(g, shot) {
     if (!MODEL_STATE.muzzleReady) return 0;
     for (let i = 0; i < S.slots; i++) { const q = R.refs[i]; if (!q || q.dead || !(q.age < S.settle)) { R.refs[i] = null; if (slot < 0) slot = i; } }
     if (slot < 0) return 0;
-    const back = shot.speed * age, d = Math.hypot(shot.dx, shot.dy) || 1;
+    const back = shot.speed * age, d = hypot2(shot.dx, shot.dy) || 1;
     if (!closeViewMuzzleOffset(MUZZLE_OFF, shot, MODEL_STATE.muzzle, closeViewShotSupport(g, shot, shot.x - shot.dx / d * back, shot.y - shot.dy / d * back))) return 0;
     R.refs[slot] = shot; R.offset[slot * 3] = MUZZLE_OFF[0]; R.offset[slot * 3 + 1] = MUZZLE_OFF[1]; R.offset[slot * 3 + 2] = MUZZLE_OFF[2];
   }
@@ -4128,7 +4131,7 @@ const toolCueSegmentOpen=closeViewCueSegmentOpen;
 const KNOWN_PLAYER_VISUAL = new Set(ATTACK_VISUAL_PROFILES);
 const KNOWN_TOOL_VISUAL = new Set(TOOL_VISUAL_KINDS);
 export const closeViewToolCueOwnsAction=(acceptedTool,inputAction,selectedAction)=>!!acceptedTool&&inputAction===selectedAction&&['ranged','melee','cast'].includes(selectedAction?.kind);
-export function closeViewToolConnectorWithin(muzzle,head,aim){const dx=head.x-muzzle[0],dy=head.y-muzzle[1],dz=head.z-muzzle[2];return dx*(aim?.x||0)+dy*(aim?.y||0)>0&&Math.hypot(dx,dy,dz)<=.9;}
+export function closeViewToolConnectorWithin(muzzle,head,aim){const dx=head.x-muzzle[0],dy=head.y-muzzle[1],dz=head.z-muzzle[2];return dx*(aim?.x||0)+dy*(aim?.y||0)>0&&hypot3(dx,dy,dz)<=.9;}
 // The Close View model of each primary (items.ts PRIMARY_CARRY_MODEL / primaryCarryKind): no unknown primary becomes the salvage blade.
 export const CLOSE_VIEW_PRIMARY_MODEL = PRIMARY_CARRY_MODEL;
 // An accepted tool use keeps the primary carried when it was accepted (toolMotion.carry, stamped by the Game), whatever is equipped
@@ -4183,7 +4186,7 @@ export const closeViewShadowDash = () => MODEL_STATE.shadowDash; // for tests: t
 // Each sample is the rendered blade's inner and outer points plus its logical time.
 // Three samples give at most two quads, with no extra rig samples or draw pass.
 function sampleCleaverTrail(trail, owner, socket, now, alpha) {
-  const axis = Math.hypot(socket[0], socket[1], socket[2]);
+  const axis = hypot3(socket[0], socket[1], socket[2]);
   if (!Number.isFinite(axis) || axis < 1e-6) return;
   const samples = trail.samples;
   if (trail.owner !== owner || (trail.count && now < samples[(trail.count - 1) * 7 + 6])) {
@@ -4213,7 +4216,7 @@ export function stillworksWalkerRigPose(map, walker) {
   if (pack.attack !== 'voidHand' || !['windup', 'recover'].includes(pack.phase)
       || !Number.isFinite(pack.t) || pack.t < 0 || !Number.isSafeInteger(pack.seq) || pack.seq < 1) return null;
   const aim = pack.data?.aim;
-  if (!Number.isFinite(aim?.x) || !Number.isFinite(aim?.y) || Math.hypot(aim.x, aim.y) < .01) return null;
+  if (!Number.isFinite(aim?.x) || !Number.isFinite(aim?.y) || hypot2(aim.x, aim.y) < .01) return null;
   const action = ATTACK_MODULES.voidHand;
   const duration = pack.phase === 'windup' ? action.windup * (pack.paced ? BOSS_PACE.windup : 1) : action.recover;
   const remaining = Math.min(1, pack.t / duration);
@@ -4269,7 +4272,7 @@ export function closeViewMonsterAction(who, kind, windupDuration = null, now = 0
   const packRecovery = kind === "pallidCrawler" && pack?.phase === "recover" &&
     (pack.attack === "bite" || pack.attack === "leapSlam");
   const winding = foeWindingUp(who);
-  const strikeAim = Math.hypot(who.strikeGeometry?.dx || 0, who.strikeGeometry?.dy || 0) > .01
+  const strikeAim = hypot2(who.strikeGeometry?.dx || 0, who.strikeGeometry?.dy || 0) > .01
     ? who.strikeGeometry : who.attackAim;
   const aim = ordinaryStrike ? strikeAim
     : winding ? who.meleePhase?.aim || pack?.data?.aim || who.attackAim
@@ -4325,7 +4328,7 @@ export function closeViewToolFacingYaw(track, action) {
   if (!action?.active || !KNOWN_TOOL_VISUAL.has(v?.toolKind) || use?.v !== 1 ||
       (use.phase !== 'startup' && use.phase !== 'released') || !Number.isFinite(use.startupMs) || use.startupMs <= 0 ||
       !Number.isFinite(action.amount) || !Number.isFinite(v.durationMs) || v.durationMs <= 0 ||
-      !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y) || !Math.hypot(aim.x, aim.y)) return NaN;
+      !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y) || !hypot2(aim.x, aim.y)) return NaN;
   const goal = Math.atan2(aim.y, aim.x);
   if (!track || !Number.isFinite(track.yaw)) return goal;
   if (track.toolFacingId !== use.id) { track.toolFacingId = use.id; track.toolFacingEntry = track.yaw; }
@@ -4410,7 +4413,7 @@ function admitRiddenTriceratops(g, Q, now, reduce, tier) {
   // its heading: the accepted aim of a horn or drill pose, else the way it walks, else the Wayfarer's facing
   if (drill) RIDDEN.yaw = Math.atan2(drill.y, drill.x) + Math.PI; // the Silly Goose drills tail first (as the standard view's composite)
   else if (horn) RIDDEN.yaw = Math.atan2(horn.y, horn.x);
-  else if (Number.isFinite(RIDDEN.x) && Math.hypot(x - RIDDEN.x, y - RIDDEN.y) > .004) RIDDEN.yaw = Math.atan2(y - RIDDEN.y, x - RIDDEN.x);
+  else if (Number.isFinite(RIDDEN.x) && hypot2(x - RIDDEN.x, y - RIDDEN.y) > .004) RIDDEN.yaw = Math.atan2(y - RIDDEN.y, x - RIDDEN.x);
   else if (!Number.isFinite(RIDDEN.yaw)) RIDDEN.yaw = RIDDEN_FACING_YAW[p.facing] ?? 0;
   RIDDEN.x = x; RIDDEN.y = y;
   const q = g.triceratopsJump, T = TRICERATOPS_DRILL_POSE;
@@ -4562,7 +4565,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       hitAt: -Infinity, hp: who.hp, deathAt: null, actor: null, winding: false, attacking: false,
       // creature motion (creature-motion.ts): a stable seed for its idle rhythms, and its continuity state (made once per creature)
       seed: who === player ? 0 : hashSeed(who.id ?? `${who.kind}:${Math.round(who.x * 8)}:${Math.round(who.y * 8)}`) % 100000, motion: who === player ? null : new Float32Array(MOTION_STATE_FLOATS) };
-    const dx = who.x - track.x, dy = who.y - track.y, dist = Math.hypot(dx, dy);
+    const dx = who.x - track.x, dy = who.y - track.y, dist = hypot2(dx, dy);
     const layered = who !== player && !!creaturePoseFamily(presentation?.modelKey || kind); // an ordinary 3D creature on the shared motion layers
     const elapsed = Math.max(0, Math.min(.1, (now - track.at) / 1000));
     const visualProfile = visualAttack ? visualRecord.profile : null;
@@ -4586,7 +4589,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     if (layered && dist <= .005 && (who.alert > 0 || who.guard > 0 || who.arrive > 0)) targetYaw = Math.atan2(player.y - who.y, player.x - who.x);
     const committedAim = walkerRig?.aim || aim;
     const ax = committedAim?.dx ?? committedAim?.x, ay = committedAim?.dy ?? committedAim?.y;
-    if (!stunned && Math.hypot(ax || 0, ay || 0) > .01) targetYaw = Math.atan2(ay, ax);
+    if (!stunned && hypot2(ax || 0, ay || 0) > .01) targetYaw = Math.atan2(ay, ax);
     const yawDelta = Math.atan2(Math.sin(targetYaw - track.yaw), Math.cos(targetYaw - track.yaw));
     const turn = Math.max(-1, Math.min(1, yawDelta));
     if (who === player) {
@@ -4726,7 +4729,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const formKind = who === player && form ? (form.kind === 'playerRobot' && closeViewStriding(g) ? 'striderDome' /* the robot rides the rig as a capsule dome */ : playerFormModelKey(form, visualProfile==='hammer'?'hammer':held)) : null;
     // creature motion (creature-motion.ts): the enemy-behaviour.ts flags, the push of the last blow (from the Wayfarer), the
     // sidestep's side, the heavy blow's punish window, the combo step, its rhythm seed and continuity state. Read-only.
-    const bhv = layered ? who.bhv : null, pushL = layered ? Math.hypot(who.x - player.x, who.y - player.y) : 0, cyaw = Math.cos(track.yaw), syaw = Math.sin(track.yaw);
+    const bhv = layered ? who.bhv : null, pushL = layered ? hypot2(who.x - player.x, who.y - player.y) : 0, cyaw = Math.cos(track.yaw), syaw = Math.sin(track.yaw);
     const stepSide = bhv && (bhv.side > 0 || bhv.dodge > 0) ? (-(Number(bhv.sx) || 0) * syaw + (Number(bhv.sy) || 0) * cyaw < 0 ? -1 : 1) : 1;
     const spent = !layered || who.heavy !== true ? 0 : pack ? (pack.attack && pack.phase === 'recover' ? 1 - (monsterAction?.semantic?.progress ?? 1) : 0) : who.telegraph > 0 ? 0 : Math.min(1, (Number(who.cooldown) || 0) / CREATURE_MOTION.heavy.spent.window);
     const actor = { kind: (pose==='shovelDig'?'playerShovel':formKind) || activeKind || (tool || (who === player && g.save.activeWeaponSlot === "secondary" && !attack && !cast) ? "playerTool" : presentation?.modelKey || kind),
@@ -4878,10 +4881,10 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
           if(actor.alpha>0&&closeViewHeldMuzzlePoint(state.muzzle,gear.profile,right))state.muzzleReady=true;
           // Only the final selected tool action owns its cue. The validated authored muzzles extend .611–.652 tiles from this bounded socket.
           // A hit still hides the transient muzzle cues even when the accepted tool owns the body pose.
-          if(!hit&&closeViewToolCueOwnsAction(acceptedTool,input.action,action)&&Number.isFinite(rx)&&Number.isFinite(ry)&&Number.isFinite(rz)&&Math.hypot(rx-(who.x+.5),ry-(who.y+.45))<=.9&&closeViewToolEmissionPoint(state.toolEmission,acceptedTool,right)&&toolCueSegmentOpen(g.map,who.x+.5,who.y+.45,state.toolEmission[0],state.toolEmission[1])){state.toolEmissionReady=true;state.toolRelease=visualRecord;state.toolAlpha=actor.alpha;}
+          if(!hit&&closeViewToolCueOwnsAction(acceptedTool,input.action,action)&&Number.isFinite(rx)&&Number.isFinite(ry)&&Number.isFinite(rz)&&hypot2(rx-(who.x+.5),ry-(who.y+.45))<=.9&&closeViewToolEmissionPoint(state.toolEmission,acceptedTool,right)&&toolCueSegmentOpen(g.map,who.x+.5,who.y+.45,state.toolEmission[0],state.toolEmission[1])){state.toolEmissionReady=true;state.toolRelease=visualRecord;state.toolAlpha=actor.alpha;}
           const spellProfile=action.kind==='cast'&&cast&&['fan-release','orbit-launch'].includes(action.profile)?action.profile:null,left=state.heroFrame[cleaverHandRoles(held,primaryStage).free];
           const lx=left?.[12],ly=left?.[13],lz=left?.[14];
-          if(spellProfile&&left?.length>=16&&finite(lx)&&finite(ly)&&finite(lz)&&actor.alpha>0&&Math.hypot(lx-(who.x+.5),ly-(who.y+.45))<=.9&&toolCueSegmentOpen(g.map,who.x+.5,who.y+.45,lx,ly)){
+          if(spellProfile&&left?.length>=16&&finite(lx)&&finite(ly)&&finite(lz)&&actor.alpha>0&&hypot2(lx-(who.x+.5),ly-(who.y+.45))<=.9&&toolCueSegmentOpen(g.map,who.x+.5,who.y+.45,lx,ly)){
             const fire=spellProfile==='fan-release'&&castRecord?.spellKind==='fire-burst'&&castRecord?.variant==='cast'&&typeof castRecord.sourceId==='string'&&castRecord.sourceId.length<=160&&finite(castRecord.aim?.x)&&finite(castRecord.aim?.y);
             const orbit=spellProfile==='orbit-launch'&&castRecord?.spellKind==='orbit-volley'&&castRecord?.variant==='launch'&&validOrbit(g,g.orbit?.flight);
             if(fire||orbit){state.spellEmission[0]=lx;state.spellEmission[1]=ly;state.spellEmission[2]=lz;state.spellEmissionReady=true;state.spellRelease=castRecord;state.spellAlpha=actor.alpha;}
@@ -4991,7 +4994,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const x=Number.isFinite(a.x)?a.x:boardWX[it],y=Number.isFinite(a.y)?a.y:boardWY[it],source=spec.source;
     if(!Number.isFinite(x)||!Number.isFinite(y))return;
     let track=state.tracks.get(source); if(!track)track={x,y,yaw:Number.isFinite(a.yaw)?a.yaw:CAM.yaw,phase:0,at:now};
-    const dx=x-track.x,dy=y-track.y,dist=Math.hypot(dx,dy),elapsed=Math.max(0,Math.min(.1,(now-track.at)/1000));
+    const dx=x-track.x,dy=y-track.y,dist=hypot2(dx,dy),elapsed=Math.max(0,Math.min(.1,(now-track.at)/1000));
     if(dist>.002&&dist<3){track.phase=(track.phase+dist*MODEL_TIMING.walkRadians)%(Math.PI*2);track.yaw=Math.atan2(dy,dx);}
     const pace=elapsed>0&&dist<3?Math.min(1,dist/elapsed/MODEL_TIMING.strideSpeed):0;
     if(a.kind==='playerShadow'&&Number.isFinite(source?.until)){a.alpha=shadowCloneAlpha(source.until,now,reduce);if(!reduce&&!Number.isFinite(a.phase))a.phase=track.phase+now/450;} // the wraith clone: stronger, its wisps drifting (close-view-shadow-forms.ts)
@@ -5087,7 +5090,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         for (let o = offset, k = 0; o + 3 * MODEL_FLOATS <= next; o += 3 * MODEL_FLOATS, k++) {
           const a = o, b = o + MODEL_FLOATS, c = b + MODEL_FLOATS, gx = (V[a] + V[b] + V[c]) / 3, gy = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, gz = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
           const h = Math.sin((k * 12.9898 + sd) % 6283.1853) * 43758.5453, r1 = h - Math.floor(h), r2 = (r1 * 7.31) % 1; // deterministic per piece
-          let dx = gx - cx0, dy = gy - cy0; const dl = Math.hypot(dx, dy) || 1, ang = (r2 - .5) * P.turn; dx /= dl; dy /= dl; const ux = dx * Math.cos(ang) - dy * Math.sin(ang), uy = dx * Math.sin(ang) + dy * Math.cos(ang);
+          let dx = gx - cx0, dy = gy - cy0; const dl = hypot2(dx, dy) || 1, ang = (r2 - .5) * P.turn; dx /= dl; dy /= dl; const ux = dx * Math.cos(ang) - dy * Math.sin(ang), uy = dx * Math.sin(ang) + dy * Math.cos(ang);
           const push = out * (.35 + .65 * r1), nx = gx + ux * push, ny = gy + uy * push, lu = Math.max(0, Math.min(1, (dk - P.late) / (1 - P.late))), nz = body.z + (gz - body.z) * (1 - settle) + P.rest * keep * (1 - settle * .5) - Dd.sink * sc * lu * lu * (3 - 2 * lu);
           for (let v = a; v <= c; v += MODEL_FLOATS) { V[v] = nx + (V[v] - gx) * keep; V[v + 1] = ny + (V[v + 1] - gy) * keep; V[v + 2] = nz + (V[v + 2] - gz) * keep; } } }
       offset = next; dying++;
@@ -5119,7 +5122,7 @@ export function nearestPlacedSpellLight(effects, map, px, py, reach, seen = null
     if(x<0||x>=width||y<0||y>=(map?.height||Math.ceil((map?.tiles?.length||0)/width))||!tile||tile.blocked||tile.environment||tile.chasm||tile.hole||
       (seen&&!seen(x,y)))continue;
     const hazard=closeViewHazardCode(tile);if(hazard!==0&&hazard!==4)continue;
-    const d=Math.hypot(fx.x-px,fx.y-py);
+    const d=hypot2(fx.x-px,fx.y-py);
     if(d>reach+Math.min(4,fx.radius)||d>=bestDistance)continue;
     best=fx;bestDistance=d;
   }
@@ -5178,7 +5181,7 @@ function nearbyDoorTorches(g,px,py,reach,seen,limit){
   const list=[];
   for(const door of doors){
     if(door.mark==="known"||seen&&!seen(door.x,door.y))continue;
-    const p=closeViewDoorTorchPosition(g.map,door),dist=Math.hypot(p.x-px,p.y-py);
+    const p=closeViewDoorTorchPosition(g.map,door),dist=hypot2(p.x-px,p.y-py);
     if(dist>reach+1.8)continue;
     list.push({...p,dist,arrival:door.mark==="arrival"});
   }
@@ -5247,7 +5250,7 @@ export function presentLeap(g, now, d) {
   const K = CLOSE_VIEW_LEAP, p = g.player, fx = footX(p), fy = footY(p), ground = surfaceZ(g.map, fx, fy), clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, L = OUTDOOR.terrain.level;
   const lifted = g.area === "overworld" ? g.droneLift && Number.isFinite(g.droneLift.z) ? g.droneLift : g.glide && Number.isFinite(g.glide.z) ? g.glide : null : null; // the drone's lift and the glider: drawn at Close View's own level height, as a fall is
   const special = !!(g.droneLift && !lifted || g.mechBoosting && !(lifted && lifted === g.droneLift) || g.glide && !lifted || g.swimming || g.save?.boat?.aboard || g.mountRide?.() || g.skyAir != null && !g.fall && (g.deckHop || !(clock < (g.jumpUntil || 0))));
-  if (LEAP.map !== g.map || !Number.isFinite(LEAP.x) || Math.hypot(fx - LEAP.x, fy - LEAP.y) > K.reset || special) { LEAP.base = LEAP.from = LEAP.z = ground; LEAP.air = LEAP.settle = false; LEAP.v = LEAP.bv = 0; LEAP.vx = LEAP.vy = 0; LEAP.t = clock; LEAP.fall = null; }
+  if (LEAP.map !== g.map || !Number.isFinite(LEAP.x) || hypot2(fx - LEAP.x, fy - LEAP.y) > K.reset || special) { LEAP.base = LEAP.from = LEAP.z = ground; LEAP.air = LEAP.settle = false; LEAP.v = LEAP.bv = 0; LEAP.vx = LEAP.vy = 0; LEAP.t = clock; LEAP.fall = null; }
   const dt = Math.max(0, Math.min(.1, (clock - LEAP.t) / 1000));
   if (dt > 0) { const k = Math.min(1, dt * 12); LEAP.vx += ((fx - LEAP.x) / dt - LEAP.vx) * k; LEAP.vy += ((fy - LEAP.y) / dt - LEAP.vy) * k; }
   LEAP.map = g.map; LEAP.t = clock; LEAP.x = fx; LEAP.y = fy; if (special) return;
@@ -5354,7 +5357,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   const torchLights=nearbyDoorTorches(g,px,py,F.reach,seen,Math.min(2,K-(spellLight?1:0)));
   const glintSlot=MODEL_STATE.glintOn&&models&&K>2?1:0; // 2026-11-11: one slot for the nearest glowing prop
   const staticLimit=K-(spellLight?1:0)-torchLights.length-glintSlot;let nk = 0;
-  for (let i = 0; i < st.nLights; i++) { const o = i * LIGHT_FLOATS, d = Math.hypot(L[o] - px, L[o + 1] - py); if (d > F.reach + L[o + 3]) continue; if (seen && !seen(Math.floor(L[o]), Math.floor(L[o + 1]))) continue;
+  for (let i = 0; i < st.nLights; i++) { const o = i * LIGHT_FLOATS, d = hypot2(L[o] - px, L[o + 1] - py); if (d > F.reach + L[o + 3]) continue; if (seen && !seen(Math.floor(L[o]), Math.floor(L[o + 1]))) continue;
     if (nk < staticLimit) { PICK.idx[nk] = i; PICK.d[nk] = d; nk++; } else if(staticLimit>0) { let wi = 0; for (let j = 1; j < nk; j++) if (PICK.d[j] > PICK.d[wi]) wi = j; if (d < PICK.d[wi]) { PICK.idx[wi] = i; PICK.d[wi] = d; } } }
   for (let i = 1; i < nk; i++) { const di = PICK.d[i], ii = PICK.idx[i]; let j = i - 1; while (j >= 0 && PICK.d[j] > di) { PICK.d[j + 1] = PICK.d[j]; PICK.idx[j + 1] = PICK.idx[j]; j--; } PICK.d[j + 1] = di; PICK.idx[j + 1] = ii; } // nearest first (the shader's highlights take the first two)
   const famp = At.flicker[0], fper = At.flicker[1];
@@ -5383,11 +5386,11 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   const shadow = (X, Y, sc, opacity = 1) => {
     let lx = px, ly = py, best = lightLevel(F, X, Y, .4);
     for (let i = 0; i < F.nl; i++) {
-      const j = i * 4, distance = Math.hypot(X - F.lp[j], Y - F.lp[j + 1], F.lp[j + 2] - .4);
+      const j = i * 4, distance = hypot3(X - F.lp[j], Y - F.lp[j + 1], F.lp[j + 2] - .4);
       const score = F.lc[j + 3] * falloff(distance, F.lp[j + 3]);
       if (score > best * .35) { best = score / .35; lx = F.lp[j]; ly = F.lp[j + 1]; }
     }
-    const dx = X - lx, dy = Y - ly, distance = Math.hypot(dx, dy);
+    const dx = X - lx, dy = Y - ly, distance = hypot2(dx, dy);
     if (distance < .12) return;
     const along = Math.min(MODEL_SHADOW.max, MODEL_SHADOW.length + distance * .12) * sc;
     const ux = dx / distance, uy = dy / distance, wx = -uy * MODEL_SHADOW.width * sc, wy = ux * MODEL_SHADOW.width * sc;
@@ -5434,13 +5437,13 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     if (!reduce) for (let i = 0; i < 3; i++) { const ph = (t / 1.6 + i / 3) % 1; ring(R[2] * (1.05 + 1.1 * ph), .3 * wake * (1 - ph) * (1 - ph), .045, i + 3); } } }
   // outdoors: a soft shadow under each standing tree near the Wayfarer, cast a little away from the sun
   if (F.outdoor) { const Ts = OUTDOOR.treeShadow; for (const o of g.map.objects || []) { if (!outdoorTreeObject(o)) continue; const X = Number(o.x) + .5 - F.sun[0] * .35, Y = Number(o.y) + .72 - F.sun[1] * .35;
-    if (Math.hypot(X - px, Y - py) > F.reach) continue; flatD(X, Y, Ts.r * OUTDOOR.trees[o.vegetationForm].r / OUTDOOR.trees.canopy.r + .15, 0, Ts.alpha, 0); } }
+    if (hypot2(X - px, Y - py) > F.reach) continue; flatD(X, Y, Ts.r * OUTDOOR.trees[o.vegetationForm].r / OUTDOOR.trees.canopy.r + .15, 0, Ts.alpha, 0); } }
   // a soft shadow under each prop drawn as a solid (OUTDOOR.props), a little away from the sun outdoors
   if (F.outdoor || F.props) { const Ps = OUTDOOR.props.shadow, list = (F.outdoor ? openWorld?.props : propScene(g.map, propZ, seen)?.props)?.objects; if (list) for (const o of list) {
-    const X = Number(o.x) + .5 - (F.outdoor ? F.sun[0] * .2 : 0), Y = Number(o.y) + .62 - (F.outdoor ? F.sun[1] * .2 : 0); if (Math.hypot(X - px, Y - py) > F.reach) continue; flatD(X, Y, Ps.r, 0, Ps.alpha, 0); } }
+    const X = Number(o.x) + .5 - (F.outdoor ? F.sun[0] * .2 : 0), Y = Number(o.y) + .62 - (F.outdoor ? F.sun[1] * .2 : 0); if (hypot2(X - px, Y - py) > F.reach) continue; flatD(X, Y, Ps.r, 0, Ps.alpha, 0); } }
   // card props near the Wayfarer: cobwebs, chains, bones (the nearest `cards`), and the spikes of traps that are up
   { const P = At.props, C2 = st.cards, cap = Q.cards ?? P.cards; let used = 0; const H0 = Wl.height;
-    for (let i = 0; i < st.nCards && used < cap; i++) { const o = i * CARD_FLOATS, X = C2[o + 1], Y = C2[o + 2]; if (Math.hypot(X - px, Y - py) > P.reach || Math.hypot(X - CAM.cx, Y - CAM.cy) < P.nearCam) continue;
+    for (let i = 0; i < st.nCards && used < cap; i++) { const o = i * CARD_FLOATS, X = C2[o + 1], Y = C2[o + 2]; if (hypot2(X - px, Y - py) > P.reach || hypot2(X - CAM.cx, Y - CAM.cy) < P.nearCam) continue;
       const fa = fieldFade(st, FIELD_FADE.card, i, !VIS.field || sightFieldAt(VIS.field, Math.floor(X), Math.floor(Y)), CLOSE_VIEW_POLISH.fade.cardSec, g.paused); if (!(fa > 0)) continue; // the polish pass: into and out of sight, faded // out of sight (the field); never a card right at the lens if (seen && !seen(Math.floor(X + (C2[o] === 4 ? C2[o + 5] * .5 : 0)), Math.floor(Y + (C2[o] === 4 ? C2[o + 6] * .5 : 0)))) continue; used++;
       const kind = C2[o];
       if (kind === 4) { const ux = C2[o + 3], uy = C2[o + 4], nx = C2[o + 5], ny = C2[o + 6], sz = C2[o + 7], cxp = X + (ux + nx) * .05, cyp = Y + (uy + ny) * .05, li = Math.max(.25, lightLevel(F, X, Y, H0 - .3));
@@ -5448,7 +5451,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       else if (kind === 5) { const len = C2[o + 3]; card(X, Y, H0 - len, H0, .045, 5, fa, len, Math.max(.2, lightLevel(F, X, Y, H0 - len * .5))); }
       else if (kind === 8) flatD(X, Y, .3, 8, fa, C2[o + 3], Math.max(.2, lightLevel(F, X, Y, .05))); }
     for (const o of g.map.objects || []) { if (o.kind !== "trap" || o.gas || (o.trapType && o.trapType !== "spikes") || (o.phase !== "active" && o.phase !== "warning")) continue;
-      const ox = Number(o.x), oy = Number(o.y); if (Math.hypot(ox + .5 - px, oy + .5 - py) > P.reach || (vseen && !vseen(Math.floor(ox), Math.floor(oy)))) continue; const hgt = o.phase === "active" ? .26 : .07, li = Math.max(.3, lightLevel(F, ox + .5, oy + .5, .1));
+      const ox = Number(o.x), oy = Number(o.y); if (hypot2(ox + .5 - px, oy + .5 - py) > P.reach || (vseen && !vseen(Math.floor(ox), Math.floor(oy)))) continue; const hgt = o.phase === "active" ? .26 : .07, li = Math.max(.3, lightLevel(F, ox + .5, oy + .5, .1));
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) card(ox + .2 + i * .3, oy + .2 + j * .3, 0, hgt, .035, 7, 1, 0, li); } }
   GLB.nGlowStart = dv;
   // added in light: wind-up glows, the flames of the lights in reach, their halos, and dust drifting near them (full tier)
@@ -5473,7 +5476,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     room(6); DV(X - RX * hs, Y - RY * hs, zc - hs, -1, -1, 2, a, 0, 1); DV(X + RX * hs, Y + RY * hs, zc - hs, 1, -1, 2, a, 0, 1); DV(X + RX * hs, Y + RY * hs, zc + hs, 1, 1, 2, a, 0, 1);
     DV(X - RX * hs, Y - RY * hs, zc - hs, -1, -1, 2, a, 0, 1); DV(X + RX * hs, Y + RY * hs, zc + hs, 1, 1, 2, a, 0, 1); DV(X - RX * hs, Y - RY * hs, zc + hs, -1, 1, 2, a, 0, 1); }
   { const fw = At.flame[0], fh = At.flame[1], halo = At.flame[2], Fl = st.flames;
-    for (let i = 0; i < st.nFlames; i++) { const o = i * FLAME_FLOATS, X = Fl[o], Y = Fl[o + 1]; if (Math.hypot(X - px, Y - py) > F.reach) continue; if (vseen && !vseen(Math.floor(X), Math.floor(Y))) continue;
+    for (let i = 0; i < st.nFlames; i++) { const o = i * FLAME_FLOATS, X = Fl[o], Y = Fl[o + 1]; if (hypot2(X - px, Y - py) > F.reach) continue; if (vseen && !vseen(Math.floor(X), Math.floor(Y))) continue;
       const k = Fl[o + 3], wob = reduce ? 1 : 1 + .12 * Math.sin(now / 90 + Fl[o + 5]) + .06 * Math.sin(now / 37 + Fl[o + 5] * 2); card(X, Y, Fl[o + 2] - fh * k * .5, Fl[o + 2] + fh * k * wob, fw * k, 3, 1, Fl[o + 4], 1, true); }
     for (let j = 0; j < nk; j++) { const o = PICK.idx[j] * LIGHT_FLOATS, ha = fieldFade(st, FIELD_FADE.halo, PICK.idx[j], !VIS.field || sightFieldAt(VIS.field, Math.floor(L[o]), Math.floor(L[o + 1])), CLOSE_VIEW_POLISH.fade.haloSec, g.paused); if (!(ha > 0)) continue; const r = halo * (L[o + 7] === 1 ? .7 : 1) * (L[o + 5] === 1 ? 1.6 : 1); card(L[o], L[o + 1], L[o + 2] - r, L[o + 2] + r, r, 9, .3 * ha * Math.min(1.4, F.lc[j * 4 + 3]), L[o + 5], 1, true); } // a halo into or out of sight: faded (the polish pass)
     if (Q.motes) { const M = At.motes, t = reduce ? 0 : now / 1000; for (let j = 0; j < Math.min(nk, M.of); j++) { const o = PICK.idx[j] * LIGHT_FLOATS;
@@ -5507,7 +5510,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     for (let start = 0; start < latest; start += 7) {
       const end = start + 7, age = logicalNow - sample[start + 6];
       if (age < 0 || age > 70) continue;
-      if (Math.hypot(sample[start + 3] - sample[end + 3], sample[start + 4] - sample[end + 4], sample[start + 5] - sample[end + 5]) > .8) continue;
+      if (hypot3(sample[start + 3] - sample[end + 3], sample[start + 4] - sample[end + 4], sample[start + 5] - sample[end + 5]) > .8) continue;
       if (!toolCueSegmentOpen(g.map, sample[start + 3], sample[start + 4], sample[end + 3], sample[end + 4])) continue;
       const alpha = trail.alpha * .36 * (1 - age / 70);
       room(6);
@@ -5547,7 +5550,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   // immutable accepted central source; Orbit deliberately has no connector.
   if(!MODEL_STATE.toolEmissionReady&&MODEL_STATE.spellEmissionReady&&MODEL_STATE.spellRelease){const release=MODEL_STATE.spellRelease,at=MODEL_STATE.spellEmission,releaseNow=g.paused&&finite(g.pauseStarted)?g.pauseStarted:now,duration=release.durationMs||MODEL_TIMING.castMs,age=Math.max(0,duration-Math.max(0,(g.player.castUntil||0)-releaseNow));
     if(age<=58){const a=(1-age/58)*(reduce?.42:.82)*MODEL_STATE.spellAlpha,r=.045;room(6);card(at[0],at[1],at[2]-r,at[2]+r,r,11,a,release.profile==='orbit-launch'?0xb48cff:0xff7a2a,0,true);}
-    if(!reduce&&release.profile==='fan-release'&&age<=120){let shot=null;for(const e of shots?.entries||[])if(e.kind==='fire'&&e.source.id===release.sourceId){shot=e.source;break;}if(shot&&!shot.dead&&!shot.impact&&!shot.returning&&!shot.shadow&&!shot.echo){const X=shot.x,Y=shot.y,Z=surfaceZ(g.map,X,Y)+SHOT_DRAW.height,dx=X-at[0],dy=Y-at[1],dz=Z-at[2],forward=dx*release.aim.x+dy*release.aim.y;if(forward>0&&Math.hypot(dx,dy)<=.9&&Math.hypot(dx,dy,dz)<=.9&&toolCueSegmentOpen(g.map,at[0],at[1],X,Y)){const r=.014,a=.45*(1-age/120)*MODEL_STATE.spellAlpha;room(6);DV(at[0],at[1],at[2]-r,-1,-1,11,a,0xff9a4a,1,true);DV(X,Y,Z-r,1,-1,11,a,0xff9a4a,1,true);DV(X,Y,Z+r,1,1,11,a,0xff9a4a,1,true);DV(at[0],at[1],at[2]-r,-1,-1,11,a,0xff9a4a,1,true);DV(X,Y,Z+r,1,1,11,a,0xff9a4a,1,true);DV(at[0],at[1],at[2]+r,-1,1,11,a,0xff9a4a,1,true);}}}
+    if(!reduce&&release.profile==='fan-release'&&age<=120){let shot=null;for(const e of shots?.entries||[])if(e.kind==='fire'&&e.source.id===release.sourceId){shot=e.source;break;}if(shot&&!shot.dead&&!shot.impact&&!shot.returning&&!shot.shadow&&!shot.echo){const X=shot.x,Y=shot.y,Z=surfaceZ(g.map,X,Y)+SHOT_DRAW.height,dx=X-at[0],dy=Y-at[1],dz=Z-at[2],forward=dx*release.aim.x+dy*release.aim.y;if(forward>0&&hypot2(dx,dy)<=.9&&hypot3(dx,dy,dz)<=.9&&toolCueSegmentOpen(g.map,at[0],at[1],X,Y)){const r=.014,a=.45*(1-age/120)*MODEL_STATE.spellAlpha;room(6);DV(at[0],at[1],at[2]-r,-1,-1,11,a,0xff9a4a,1,true);DV(X,Y,Z-r,1,-1,11,a,0xff9a4a,1,true);DV(X,Y,Z+r,1,1,11,a,0xff9a4a,1,true);DV(at[0],at[1],at[2]-r,-1,-1,11,a,0xff9a4a,1,true);DV(X,Y,Z+r,1,1,11,a,0xff9a4a,1,true);DV(at[0],at[1],at[2]+r,-1,1,11,a,0xff9a4a,1,true);}}}
   }
   // Project a latched launch offset, when present, into the same depth-tested flame batch. Physics stays untouched.
   // Triceratops Chop (echoes.ts TRICERATOPS_CHOP): each spike a pale horn hanging beside its target on the camera's left or right,
@@ -5579,7 +5582,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       // Existing RGB projectile material, sampled at its solid centre; retain depth, fog and discovery masking.
       for (let i = 0; i < 36; i += 3) DV(vertices[i], vertices[i + 1], vertices[i + 2], 0, 0, 11, SHOT_DRAW.headAlpha * .5, color, 0, true);
       // its trail: two crossed ribbons fading back along its flight from the horn's base; and the flash it leaves the horns with
-      { const T = TRICERATOPS_HORN_TRAIL, n = Math.hypot(shot.dx, shot.dy) || 1, fx = shot.dx / n, fy = shot.dy / n, age = Number(shot.age) || 0, L = T.length * Math.min(1, age / T.flashAge + .25), w = T.width;
+      { const T = TRICERATOPS_HORN_TRAIL, n = hypot2(shot.dx, shot.dy) || 1, fx = shot.dx / n, fy = shot.dy / n, age = Number(shot.age) || 0, L = T.length * Math.min(1, age / T.flashAge + .25), w = T.width;
         const bx = X - fx * .18, by = Y - fy * .18, ex = bx - fx * L, ey = by - fy * L, a0 = SHOT_DRAW.headAlpha * .45; room(12);
         for (const [sx, sy, sz] of [[0, 0, w], [-fy * w, fx * w, 0]]) { DV(bx - sx, by - sy, z - sz, 0, 0, 11, a0, HORN_TRAIL_COLOR, 0, true); DV(bx + sx, by + sy, z + sz, 0, 0, 11, a0, HORN_TRAIL_COLOR, 0, true); DV(ex, ey, z, 0, 0, 11, 0, HORN_TRAIL_COLOR, 0, true);
           DV(bx - sx, by - sy, z - sz, 0, 0, 11, a0, HORN_TRAIL_COLOR, 0, true); DV(ex, ey, z, 0, 0, 11, 0, HORN_TRAIL_COLOR, 0, true); DV(bx + sx, by + sy, z + sz, 0, 0, 11, a0, HORN_TRAIL_COLOR, 0, true); }
@@ -5587,11 +5590,11 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       continue;
     }
     if (!reduce) {
-      const d = Math.hypot(shot.dx, shot.dy);
+      const d = hypot2(shot.dx, shot.dy);
       if (d > 1e-4) {
         const beam = !fire && shot.carbine === true && finite(shot.bx) && finite(shot.by); // the Carbine: a beam from where it left the muzzle
         const trailTime = beam ? Math.max(0, shot.age || 0) : Math.min(SHOT_DRAW.trailSeconds, Math.max(0, shot.age || 0));
-        const length = beam ? Math.min(SHOT_DRAW.beamTrail, Math.hypot(shot.x - shot.bx, shot.y - shot.by)) : Math.min(SHOT_DRAW.maxTrail, Math.max(0, shot.speed || 0) * trailTime);
+        const length = beam ? Math.min(SHOT_DRAW.beamTrail, hypot2(shot.x - shot.bx, shot.y - shot.by)) : Math.min(SHOT_DRAW.maxTrail, Math.max(0, shot.speed || 0) * trailTime);
         const px=shot.x-shot.dx*length/d,py=shot.y-shot.dy*length/d;if(!fire||entry.geom.tail){const tail=fire?entry.geom.tail:projectileVisualPoint(shot,closeViewShotSupport(g,shot,px,py),px,py,Math.max(0,(shot.age||0)-trailTime)),tw=mw>0?closeViewMuzzleWeight((shot.age||0)-trailTime):0,tx=tail.x+MUZZLE_OFF[0]*tw,ty=tail.y+MUZZLE_OFF[1]*tw,tz=tail.z+MUZZLE_OFF[2]*tw,r = size * .75;
         room(6);
         DV(tx, ty, tz - r, -1, -1, 11, SHOT_DRAW.trailAlpha, color, 1, true);
@@ -5708,7 +5711,7 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
     if (Number.isFinite(O0) && O0 - O1 >= K.step) { outer.setAttribute("d", arcPath(R + K.band + K.reach / 2, O0, O1)); svg.setAttribute("data-outer", `${O0} ${O1}`); } else { outer.setAttribute("d", ""); svg.setAttribute("data-outer", ""); }
     { const c = cluster.getBoundingClientRect?.() || { left: cx - w / 2, top: cy - h / 2, width: w, height: h }, a = actions.getBoundingClientRect?.() || { left: 0, top: 0 }, L0 = lockRect(c.left + c.width / 2, c.top + c.height / 2, host.innerWidth);
       Object.assign(lock.style, { left: `${L0.left - a.left}px`, top: `${L0.top - a.top}px` }); } laidAt = now(); };
-  const polar = (e) => { const b = svg.getBoundingClientRect(), x = e.clientX - (b.left + b.width / 2), y = e.clientY - (b.top + b.height / 2); return [Math.atan2(y, x), Math.hypot(x, y)]; };
+  const polar = (e) => { const b = svg.getBoundingClientRect(), x = e.clientX - (b.left + b.width / 2), y = e.clientY - (b.top + b.height / 2); return [Math.atan2(y, x), hypot2(x, y)]; };
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
   // version 4: the finger's own travel round the cluster (at its own radius, never less than the arc's) turns the view, faster
   // for a quick swipe; both bands (the arc's and the wider one beyond it) answer the same way
@@ -5738,7 +5741,7 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
         if (fromDrag || fromMove) {
           e.stopImmediatePropagation?.(); e.preventDefault?.();
           PINCH.a = fromDrag ? dragId : moveId; PINCH.ax = fromDrag ? dragX : moveX; PINCH.ay = fromDrag ? dragY : moveY; PINCH.b = e.pointerId; PINCH.bx = e.clientX; PINCH.by = e.clientY;
-          PINCH.d0 = Math.max(8, Math.hypot(PINCH.bx - PINCH.ax, PINCH.by - PINCH.ay)); PINCH.s0 = closeViewLookZoomNow();
+          PINCH.d0 = Math.max(8, hypot2(PINCH.bx - PINCH.ax, PINCH.by - PINCH.ay)); PINCH.s0 = closeViewLookZoomNow();
           if (fromDrag) { dragId = null; PEND.dx = PEND.dy = 0; } else { opts.releaseMovement?.(moveId); clearMovePad(); }
           try { canvas.setPointerCapture?.(e.pointerId); } catch { /* a synthetic pointer has nothing to capture */ }
           return;
@@ -5748,7 +5751,7 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
       if (e.pointerType === "touch") {
         const pad = movePad.getBoundingClientRect();
         const radius = Math.min(pad.width, pad.height) / 2;
-        const inside = radius > 0 && Math.hypot(e.clientX - pad.left - pad.width / 2, e.clientY - pad.top - pad.height / 2) <= radius;
+        const inside = radius > 0 && hypot2(e.clientX - pad.left - pad.width / 2, e.clientY - pad.top - pad.height / 2) <= radius;
         if (inside && moveId === null) {
           moveId = e.pointerId; moveAt = now(); moveX = e.clientX; moveY = e.clientY;
           movePad.setAttribute("data-active", "true");
@@ -5764,9 +5767,9 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
       if (e.pointerId === moveId) { moveX = e.clientX; moveY = e.clientY; }
       if (e.pointerId === PINCH.spent) { e.stopImmediatePropagation?.(); return; }
       if (pinchOf(e)) { e.stopImmediatePropagation?.(); if (e.pointerId === PINCH.a) { PINCH.ax = e.clientX; PINCH.ay = e.clientY; } else { PINCH.bx = e.clientX; PINCH.by = e.clientY; }
-        closeViewLookZoomTo(closeViewPinchZoom(PINCH.s0, PINCH.d0, Math.hypot(PINCH.bx - PINCH.ax, PINCH.by - PINCH.ay))); return; }
-      if (!dragging(e)) return; e.stopImmediatePropagation?.(); const dx = e.clientX - dragX, dy = e.clientY - dragY, t = now(); dragX = e.clientX; dragY = e.clientY; dragMoved = Math.max(dragMoved, Math.hypot(e.clientX - dragX0, e.clientY - dragY0));
-      const g = getGame(); if (!g || mode !== "drag") return; const k = sens() * accelOf(Math.hypot(dx, dy), t - dragAt, D.accel, D.accelFrom, D.accelTo); dragAt = t;
+        closeViewLookZoomTo(closeViewPinchZoom(PINCH.s0, PINCH.d0, hypot2(PINCH.bx - PINCH.ax, PINCH.by - PINCH.ay))); return; }
+      if (!dragging(e)) return; e.stopImmediatePropagation?.(); const dx = e.clientX - dragX, dy = e.clientY - dragY, t = now(); dragX = e.clientX; dragY = e.clientY; dragMoved = Math.max(dragMoved, hypot2(e.clientX - dragX0, e.clientY - dragY0));
+      const g = getGame(); if (!g || mode !== "drag") return; const k = sens() * accelOf(hypot2(dx, dy), t - dragAt, D.accel, D.accelFrom, D.accelTo); dragAt = t;
       if (stroke(g, e.clientX, e.clientY, t, dy) || closeViewTurning()) return; // the turnaround owns the view while it swings
       { const DP = CLOSE_VIEW_POLISH.drag, sec = Math.max(1e-3, (t - VEL.at) / 1000), keep = VEL.at < -1e8 || sec > DP.idleMs / 1000 ? 0 : Math.exp(-sec / DP.sampleTau), yr = dx * k * D.yaw / sec, pr = dy * k * DP.pitch / sec;
         VEL.yaw = VEL.yaw * keep + yr * (1 - keep); VEL.pitch = VEL.pitch * keep + pr * (1 - keep); VEL.at = t; INERT.yaw = INERT.pitch = 0; }
@@ -5807,10 +5810,10 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
     if (e.pointerId === id || lockId !== null) return;
     lockId = e.pointerId; lockX = e.clientX; lockY = e.clientY; lockMoved = false; lock.setPointerCapture?.(lockId);
   });
-  lock.addEventListener("pointermove", (e) => { if (e.pointerId === lockId && Math.hypot(e.clientX - lockX, e.clientY - lockY) > K.lockTapMove) lockMoved = true; });
+  lock.addEventListener("pointermove", (e) => { if (e.pointerId === lockId && hypot2(e.clientX - lockX, e.clientY - lockY) > K.lockTapMove) lockMoved = true; });
   lock.addEventListener("pointerup", (e) => {
     if (e.pointerId !== lockId) return; stop(e); lockId = null;
-    if (lockMoved || Math.hypot(e.clientX - lockX, e.clientY - lockY) > K.lockTapMove) return;
+    if (lockMoved || hypot2(e.clientX - lockX, e.clientY - lockY) > K.lockTapMove) return;
     activateLock();
   });
   for (const t of ["pointercancel", "lostpointercapture"]) lock.addEventListener(t, (e) => { if (e.pointerId === lockId) lockId = null; });

@@ -109,7 +109,7 @@ export function admitFireClone(pool, asset, spec, a, support, now, save) {
     F.crouch = Number(a.crouch) || 0; F.tuck = Number(a.tuck) || 0; F.raise = Number(a.raise) || 0; F.slam = Number(a.slam) || 0;
     const B = bodyLook(save); inp.bodyKit = typeof B?.kit === 'string' ? B.kit : ''; inp.bodyShade = Number(B?.shade) || 0; // her body skin, as the player wears it
     if (!sampleCloseViewHero(asset, slot.state, inp, slot.frame) || !slot.frame.ready) { slot.ready = false; return false; }
-    const gear = slot.gear; gear.skin = heroGearSkin(save, gear.profile) || ''; // the blade's skin, as hers gear.leftSocket = slot.frame.leftSocket; gear.rightSocket = slot.frame.rightSocket;
+    const gear = slot.gear; gear.skin = heroGearSkin(save, gear.profile) || ''; // the blade's skin, as hers (gear's sockets are slot.frame's own fixed arrays, bound once in makeSlot)
     const at = slot.i * FIRE_CLONE_EXTRA_VERTICES * MODEL_FLOATS; // its own room: the kit and the largest gear fit (FIRE_CLONE_EXTRA_VERTICES)
     let o = writeCloseViewHeroEquipment(pool.extras, at, gear, slot.frame); slot.blade = (o - at) / MODEL_FLOATS; o = writeCloseViewHeroKit(pool.extras, o, gear, slot.frame);
     slot.extras = (o - at) / MODEL_FLOATS;

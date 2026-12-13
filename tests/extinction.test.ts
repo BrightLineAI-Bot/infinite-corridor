@@ -225,12 +225,12 @@ test('the spider: lookup_rules knows Extinction and its pairings (Cripple, Breac
 });
 
 test('obtained: a reliquary\'s, from the seeded pool, added at the end; the others keep their order for every seed; a Lattice pick in Classic', () => {
-  assert.equal(RELIQUARY.pool[RELIQUARY.pool.length - 2], 'field:extinction', 'added at the end (2026-12-12: Earth Mother joined after it)'); assert.ok(WORLD_WITHHELD.includes('field:extinction'));
+  assert.deepEqual(RELIQUARY.pool.slice(-3), ['field:extinction', 'field:night-hawk', 'field:earth-mother'], 'added at the end (Night Hawk, then Earth Mother, joined after it, 2026-12-12)'); assert.ok(WORLD_WITHHELD.includes('field:extinction'));
   const row = ROW_BY_ID['field:extinction']; assert.equal(row.v1.route, 'R'); assert.equal(row.group, 'arts'); assert.equal(row.name, 'Extinction'); assert.deepEqual(row.own, ['field', 'extinction']);
-  const before = RELIQUARY.pool.filter((id: string) => id !== 'field:extinction' && id !== 'field:earth-mother'); assert.equal(before.length, 12);
+  const before = RELIQUARY.pool.filter((id: string) => id !== 'field:extinction' && id !== 'field:night-hawk' && id !== 'field:earth-mother' /* joined after */); assert.equal(before.length, 12);
   for (const seed of ['A', 'B', 'POOL-A', 'SEED-7', 'x1']) {
     const was = [...before].sort((a, b) => hashSeed(`${seed}:${RELIQUARY.stream}:${a}`) - hashSeed(`${seed}:${RELIQUARY.stream}:${b}`) || (a < b ? -1 : 1));
-    assert.deepEqual(reliquaryOrder(seed).filter((id: string) => id !== 'field:extinction' && id !== 'field:earth-mother'), was); }
+    assert.deepEqual(reliquaryOrder(seed).filter((id: string) => id !== 'field:extinction' && id !== 'field:night-hawk' && id !== 'field:earth-mother'), was); }
 });
 
 test('every band spends the stored charge (Tim, 2026-12-12): no chaining Wraith Mode then Breach off one charge; three presses re-arm', () => {
