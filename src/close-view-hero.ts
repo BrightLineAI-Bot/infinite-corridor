@@ -1770,7 +1770,7 @@ function socket(out, g, o, scale, cy, sy, input, dx, dz, floor) {
 function packSocket(out, asset, state, input, scale, cy, sy, dx, dz, suit) {
   const joint = asset.skins[0]?.joints.indexOf(CLOSE_VIEW_PACK_PERCH.node) ?? -1; if (joint < 0) return false;
   const m = state.skinMatrices[0], o = joint * 16, P = suit ? CLOSE_VIEW_PACK_PERCH.suit : CLOSE_VIEW_PACK_PERCH.standard;
-  for (let c = 0; c < 3; c++) { const k = o + c * 4, x = m[k], y = m[k + 1], z = m[k + 2], l = Math.hypot(x, y, z) || 1; out[c * 4] = (z * cy - x * sy) / l; out[c * 4 + 1] = (z * sy + x * cy) / l; out[c * 4 + 2] = y / l; out[c * 4 + 3] = 0; }
+  for (let c = 0; c < 3; c++) { const k = o + c * 4, x = m[k], y = m[k + 1], z = m[k + 2], l = hypot3(x, y, z) || 1; out[c * 4] = (z * cy - x * sy) / l; out[c * 4 + 1] = (z * sy + x * cy) / l; out[c * 4 + 2] = y / l; out[c * 4 + 3] = 0; }
   const x = m[o] * P[0] + m[o + 4] * P[1] + m[o + 8] * P[2] + m[o + 12] + dx, y = m[o + 1] * P[0] + m[o + 5] * P[1] + m[o + 9] * P[2] + m[o + 13], z = m[o + 2] * P[0] + m[o + 6] * P[1] + m[o + 10] * P[2] + m[o + 14] + dz;
   out[12] = input.x + (z * cy - x * sy) * scale; out[13] = input.y + (z * sy + x * cy) * scale; out[14] = input.groundZ + input.liftZ + (y - state.drawFloor) * scale; out[15] = 1; return true;
 }
