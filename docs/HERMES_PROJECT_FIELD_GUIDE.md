@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Night Hawk
+## Release 1287 — Night Hawk
 
 Tim, 2026-12-12: a Fourfold Daggers passive. "Each of her attacks summons a blackbird"; the charge ladder's small band is a damage shield that stores what it prevents and channels it into her attacks, the medium band "a flock of blackbirds cast forward... like throwing several daggers at once", the full band Blade Stream with a tornado flock round it. Follow-ups the same day: without Blade Stream the flock circles where she stands; with the shield up it follows her 5 s and hits harder; the birds are black with restrained red accents, red feet and beak, blue eyes.
 
