@@ -41,6 +41,7 @@ import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.ts";
 import { robotHeld } from "./crater-gate.ts";
 import { deedsKnown, deedCarryWords } from "./hidden-deeds.ts"; // Hidden Deeds: only the deeds done are ever told; deed leads: the field words
 import { READINGS, READING_ORDER } from "./lore.ts";
+import { watcherKnown } from "./watcher-arc.ts"; // the Watcher's arc (2026-12-13): only the beats met, only the scenes witnessed
 import { WORLD_BEASTS } from "./world-beasts.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
 import { relaysAwayOf } from "./far-array.ts";
@@ -75,7 +76,7 @@ export const HUNTER_TOOLS = f([
     description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record; quest lines still to come within reach (who gives each and what opens it), threads under way with a nudge, and the hidden deeds already done (never one not yet done).",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
   f({ name: "known_lore", eager_input_streaming: true,
-    description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met. Optional `topic` filters by name or words. Only what he has already found.",
+    description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met, and what is written under The Watcher (its Journal lines and the scenes he has seen). Optional `topic` filters by name or words. Only what he has already found.",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({ topic: f({ type: "string", minLength: 1, maxLength: 80, description: "Optional: a name or words to filter by." }) }) }) }),
 ]);
 const TOOL_BY_NAME = f(Object.fromEntries(HUNTER_TOOLS.map((t) => [t.name, t])));
@@ -606,9 +607,11 @@ export function knownLore(save, input = {}) {
   for (const id of sortedKeys(wb)) { const B = WORLD_BEASTS[id], q = wb[id]; if (!B || !plain(q)) continue; const s = whole(q.slain), e = whole(q.escaped), met = s || e || whole(q.active?.tries) > 0; if (!met || !hit(B.name)) continue; beasts.push({ name: B.name, slain: s, escaped: e }); }
   const creatures = [], cc = save?.codex?.creatures;
   for (const k of sortedKeys(cc)) { if (!cc[k]) continue; const M = MONSTER_PACK[k], name = creatureName(k); if (!hit(name, M?.epithet, M?.lore)) continue; creatures.push(M ? { name, epithet: M.epithet, lore: clip(M.lore, HUNTER_RULES.loreChars) } : { name }); }
+  const watcher = [];
+  for (const q of watcherKnown(save)) if (hit(q.title, q.journal, q.scene, "watcher")) watcher.push({ title: q.title, ...(q.journal ? { journal: clip(q.journal, HUNTER_RULES.loreChars) } : {}), ...(q.scene ? { scene: clip(q.scene, HUNTER_RULES.loreChars) } : {}) });
   const L = HUNTER_RULES.lists;
-  return { topic: input.topic || null, threads: threads.slice(0, L), readings: readings.slice(0, L), worldBeastsMet: beasts.slice(0, L), creaturesMet: creatures.slice(0, L),
-    ...(threads.length + readings.length + beasts.length + creatures.length === 0 ? { note: input.topic ? "Nothing Tim has found matches that topic." : "Tim has found no lore yet." } : {}) };
+  return { topic: input.topic || null, threads: threads.slice(0, L), readings: readings.slice(0, L), worldBeastsMet: beasts.slice(0, L), creaturesMet: creatures.slice(0, L), ...(watcher.length ? { watcher: watcher.slice(0, L) } : {}),
+    ...(threads.length + readings.length + beasts.length + creatures.length + watcher.length === 0 ? { note: input.topic ? "Nothing Tim has found matches that topic." : "Tim has found no lore yet." } : {}) };
 }
 // Runs a tool by name. The input must already have passed validateToolInput. Returns the result as JSON text, bounded.
 export function runHunterTool(save, name, input = {}) {

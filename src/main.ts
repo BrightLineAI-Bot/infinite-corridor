@@ -92,7 +92,8 @@ import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
 import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.ts";
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.ts";
-import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene } from "./scenes.ts";
+import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene,sceneDefinition } from "./scenes.ts";
+import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
 import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
@@ -1836,6 +1837,16 @@ function drawGate(canvas,f){const ctx=canvas.getContext("2d"),w=canvas.width,h=c
     if(lit){const am=(a0+a1)/2;ctx.fillStyle="#fff8";ctx.beginPath();ctx.arc(cx+Math.cos(am)*R*.86,cy+Math.sin(am)*R*.86,3,0,7);ctx.fill()}}
   ctx.beginPath();ctx.arc(cx,cy,R*.62,0,7);ctx.fillStyle=open?`rgba(201,166,255,${.35+.15*Math.sin(t*3)})`:"#120f18";ctx.fill();ctx.strokeStyle="#6b5a8a";ctx.stroke();
   ctx.fillStyle=open?"#f3eaff":"#8f86a6";ctx.font="bold 15px monospace";ctx.textAlign="center";ctx.fillText(`GATE ${f.gate}`,cx,cy-4);ctx.font="12px monospace";ctx.fillText(f.quiet?(f.moves?"UNLOCKED":"AWAY"):open?"IT WAITS":`seals ${f.pieces} / ${seals}`,cx,cy+14)}
+// The Watcher (the Watcher's arc, step 1; docs/narrative-bible.md section 9): the Journal lines written under it, in order, the
+// arc's scenes witnessed (each replays), and any beat this journey passed before its scene existed, offered to watch once.
+function renderWatcher(out){
+  const h=document.createElement("h3");h.textContent=WATCHER_ARC.heading;out.append(h);
+  const entries=watcherEntries(save);
+  if(!entries.length){const p=document.createElement("p");p.className="options-note";p.textContent="Nothing written here yet.";out.append(p)}
+  for(const e of entries){const article=document.createElement("article"),p=document.createElement("p");article.className="item";p.textContent=String(e.text||"");article.append(p);out.append(article)}
+  const seen=watcherScenesWitnessed(save);if(seen.length){const sh=document.createElement("h3");sh.textContent="Witnessed scenes";out.append(sh);for(const sc of seen){const b=uiButton(`Replay · ${sc.title}`,()=>{journal.close();startScene(sc.id,{replay:true})});b.className="journal-replay";out.append(b)}}
+  const owed=watcherBeatsOwed(save);if(owed.length){const sh=document.createElement("h3");sh.textContent="Not yet seen";out.append(sh);for(const beat of owed){const def=sceneDefinition(beat.scene);const b=uiButton(`Watch · ${def?.title||beat.id}`,()=>{watcherBeat(save,beat.id);journal.close();const p=save.scenes?.pending;if(p)startScene(p.sceneId)});b.className="journal-replay";out.append(b)}}
+}
 function renderFarGate(out){
   const f=ensureFarArray(save),h=document.createElement("h3"),p=document.createElement("p");h.textContent="The Far Gate";p.className="options-note";out.append(h,p);
   if(!save.relayNetwork?.coordinate){p.textContent=`No Mouth coordinate yet: the relay line has not answered. Answer five relays (restore or sever them) and the network will give you the Listener's Mouth. Gate pieces: ${f.toNext||0}/${piecesToUnlock(f.gate)}.`;return}
@@ -2985,7 +2996,7 @@ function openJournal(mode = "chronicle") {
   const out = $("#journalBody");
   out.replaceChildren();
   const nav=document.createElement("div");nav.className="codex-tabs";
-  for(const [id,label] of [["chronicle","Chronicle"],["quests","Leads"],["dungeons","Deep expeditions"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["arcana","Arcana"],["tome","Reciter's Tome"],["gate","The Far Gate"]]){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
+  for(const [id,label] of [["chronicle","Chronicle"],["quests","Leads"],["dungeons","Deep expeditions"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["arcana","Arcana"],["tome","Reciter's Tome"],["gate","The Far Gate"],...(watcherTabShown(save)?[["watcher",WATCHER_ARC.heading]]:[])]){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
   out.append(nav);
   if(mode!=="chronicle"){
     if(mode==="quests"){renderQuests(out);if(!journal.open)journal.showModal();return;}
@@ -2994,6 +3005,7 @@ function openJournal(mode = "chronicle") {
     if(mode.startsWith("howto:")){renderHowTo(out,mode.slice(6));if(!journal.open)journal.showModal();return;} // Phase 4: an ability's how-to page
     if(mode==="arcana"){renderArcana(out);if(!journal.open)journal.showModal();return;}
     if(mode==="gate"){renderFarGate(out);if(!journal.open)journal.showModal();return;}
+    if(mode==="watcher"){renderWatcher(out);if(!journal.open)journal.showModal();return;}
     if(mode==="dungeons"){
       const heading=document.createElement("h3");heading.textContent="Deep expeditions";out.append(heading);
       const records=Object.entries(save.consequences?.dungeons||{}).filter(([,h])=>h.deep?.name);

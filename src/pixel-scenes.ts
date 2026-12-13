@@ -356,6 +356,13 @@ export const GAME_STORY_SCENES = {
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
   relayBeacon: { title: "The Relay Beacon", spec: { setting: "ruin", time: "dusk", sky: "clouds", landmark: "bellTower", mood: "warm", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] } },
   apertureRite: { title: "The Aperture", spec: { setting: "moor", time: "night", sky: "aurora", landmark: "standingStone", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }, { id: "witness", who: "stranger", action: "cue", to: "right" }] } },
+  // The Watcher's arc, step 1 (2026-12-13; scenes.ts "watcher-*"): one painting for each beat already in the game.
+  watcherEyeTomb: { title: "The Eye That Does Not Close", spec: { setting: "ruin", time: "night", sky: "aurora", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] } },
+  listenerFallen: { title: "What Answered", spec: { setting: "moor", time: "night", sky: "stars", landmark: "standingStone", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] } },
+  bellDoor: { title: "Seven at the Door", spec: { setting: "town", time: "dusk", sky: "clouds", landmark: "bellTower", mood: "warm", figures: [{ id: "daughter", who: "stranger", action: "stand", to: "right" }] } },
+  lastMap: { title: "The Last Map", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "standingStone", mood: "calm", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] } },
+  lastBook: { title: "The Last Book", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "centre" }] } },
+  foldedSuit: { title: "The Folded Suit", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
 };
 const STORY_CACHE = new Map();
 // The painting for a story scene and variant (cached: the same object each time, so the engine's caches hold).
