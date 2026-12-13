@@ -62,10 +62,10 @@ test('the table: one data table, Tim\'s numbers, the Lattice text, the build lis
 test('obtained: a reliquary\'s, from the seeded pool (the spider can lead to it); the others keep their order for every seed', () => {
   assert.ok(RELIQUARY.pool.includes('field:mage-master')); assert.ok(WORLD_WITHHELD.includes('field:mage-master'));
   const row = ROW_BY_ID['field:mage-master']; assert.equal(row.v1.route, 'R'); assert.equal(row.group, 'arts'); assert.equal(row.name, 'Mage Master');
-  const before = RELIQUARY.pool.filter((id: string) => id !== 'field:mage-master' && id !== 'field:aura-shards' && id !== 'field:double-major' && id !== 'field:night-hawk' /* 2026-12-12: joined after */); assert.equal(before.length, 9);
+  const before = RELIQUARY.pool.filter((id: string) => id !== 'field:mage-master' && id !== 'field:aura-shards' && id !== 'field:double-major' && id !== 'field:extinction' && id !== 'field:night-hawk' /* 2026-12-12: joined after */); assert.equal(before.length, 9);
   for (const seed of ['A', 'B', 'POOL-A', 'SEED-7', 'x1']) { // the pool of nine as it was ordered before Mage Master joined
     const was = [...before].sort((a, b) => hashSeed(`${seed}:${RELIQUARY.stream}:${a}`) - hashSeed(`${seed}:${RELIQUARY.stream}:${b}`) || (a < b ? -1 : 1));
-    assert.deepEqual(reliquaryOrder(seed).filter((id: string) => id !== 'field:mage-master' && id !== 'field:aura-shards' && id !== 'field:double-major' && id !== 'field:night-hawk'), was); }
+    assert.deepEqual(reliquaryOrder(seed).filter((id: string) => id !== 'field:mage-master' && id !== 'field:aura-shards' && id !== 'field:double-major' && id !== 'field:extinction' && id !== 'field:night-hawk'), was); }
 });
 
 test('the meter: a pip every third landed swing, three at most, a miss counts nothing; saved additively', () => {

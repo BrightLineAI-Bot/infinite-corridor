@@ -176,7 +176,8 @@ import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, 
 import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
-import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts"; // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts";
+import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
@@ -3533,6 +3534,7 @@ export class Game {
     if (s.playerRuntime.pyromancer) restorePyromancer(this, s.playerRuntime.pyromancer); // pyromancer.ts: the swathes resume where they were laid
     if (s.playerRuntime.nightHawk) restoreNightHawk(this, s.playerRuntime.nightHawk); // night-hawk.ts: the Wind Vortex resumes with its time and store (birds in flight ended)
     if (s.playerRuntime.mageMaster) restoreMageMaster(this, s.playerRuntime.mageMaster); // mage-master.ts: the black mages resume where they stand, the Mage buff with its time left
+    if (s.playerRuntime.extinction) restoreExtinction(this, s.playerRuntime.extinction); // extinction.ts: Wraith Mode resumes with its time left (wraiths in flight ended)
     if (s.playerRuntime.cloudfront || this.cloudfront) restoreCloudfront(this, s.playerRuntime.cloudfront, now); // the Cloudfront: mid-split, mid-rain and mid-wave resume (the clouds re-form hovering)
     if (s.playerRuntime.atlasStone || this.atlas) restoreAtlas(this, this.player.hp > 0 ? s.playerRuntime.atlasStone : null, now); // the Atlas Stone: mid-roll, mid-consume, the hunger and the perfect stacks resume exactly
     if (s.playerRuntime.skyHammer || this.skyHammer) restoreSkyHammer(this, s.playerRuntime.skyHammer); // the Sky Crash: Heightened Senses resume
@@ -4133,6 +4135,7 @@ export class Game {
     this.droneLift = null; // release 647: a booster lift never carries over a change of area or section
     this.shadowClone = null; this.cloneAim = false; // release 365: a shadow stays in the place it was cast
     clearCrippleClones(this); // the Driver's Whip's Cripple clones go as the Shadow Clone does (runtime only)
+    clearExtinctionWraiths(this); // and Extinction's wraiths (Wraith Mode is hers and goes with her)
     clearWhipLashes(this); // and its lashes' lingering S (runtime only)
     clearPlagueMines(this); // Plague Mines lie where they were laid: a new area clears them (and their gas)
     this.builds = []; // release 265: builds belong to the map they stand on
@@ -4776,6 +4779,7 @@ export class Game {
         pyromancer:savedPyromancer(this), // pyromancer.ts: the burning swathes (in their area) and the clone cooldown; clones in flight end
         nightHawk:savedNightHawk(this), // night-hawk.ts: the Wind Vortex's time left and store; birds and the flock in flight end
         mageMaster:savedMageMaster(this), // mage-master.ts: the black mages (in their area) and the Mage buff; orbs and rings in flight end
+        extinction:savedExtinction(this), // extinction.ts: Wraith Mode's time left; the wraiths in flight end
         beastPassives:savedBeastPassives(this), // the lesser beasts' passives (beast-passive-run.ts): Electroshock's patches and Auger Leap's spent second jump, in their area
         cloudfront:savedCloudfront(this, clock), // the Cloudfront (cloudfront.ts): the waits, the extras, puddles, waves and Soaked foes, in their area
         atlasStone:savedAtlas(this, clock), // the Atlas Stone (atlas-stone.ts): the stone mid-roll, its moon, rings, shards, meteors, the hunger and a consume, in its area
@@ -5557,7 +5561,7 @@ export class Game {
   }
   bodyReach(e) { return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
   // Cripple damage (cripple.ts): every source lays stacks through here (its strength from the source's Finesse bonus, miteBonus).
-  crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e)); }
+  crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e), extinctionCapMul(this.save)); } // Extinction held with the whip: the cap doubled (extinction.ts)
   crippleStacksOf(e) { return crippleStacks(e); }
   // The Driver's Whip (drivers-whip.ts): its stacks' strength (DRIVERS_WHIP.cripple of a Finesse source's), a clone's lash, and the
   // found or forged whip put in the pack (kept: never salvaged as a spare on the way in).
@@ -5862,9 +5866,10 @@ export class Game {
   }
   // Cripple's ticks (in tickGlyphs, after the burns): the Wayfarer's damage, so WAYFARER_DAMAGE.scale and Tempo's window apply.
   tickCripples(dt, now) {
+    const rate = extinctionTickRate(this), mul = extinctionCapMul(this.save); // Extinction (extinction.ts): Wraith Mode's faster ticks; the cap it doubles
     for (const e of this.enemies) {
       if (!e.cripple) { if (e._crippleDealt) e._crippleDealt = 0; continue; }
-      const due = tickCripple(e, dt, WAYFARER_DAMAGE.scale * vulnScale(e, now)); e._crippleDealt = 0; if (!(due > 0) || e.dead) continue;
+      const due = tickCripple(e, dt, WAYFARER_DAMAGE.scale * vulnScale(e, now), rate, mul); e._crippleDealt = 0; if (!(due > 0) || e.dead) continue;
       const before = Math.max(0, e.hp); e.hp -= due; const actual = Math.max(0, before - Math.max(0, e.hp)); e._crippleDealt = actual; this.astralPlayerHit(e, actual); e.hitFlash = Math.max(e.hitFlash || 0, .05);
       if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     }
@@ -7549,6 +7554,7 @@ export class Game {
     clearStrider(this); dismountStrider(this); // the Strider Rig: a death puts her off it and ends its shots
     clearSentinel(this); clearZipcaster(this); // the Sentinel Rig's pulses, slashes and Broil; the Zipcaster's rockets and rain
     clearCrippleClones(this); // and the Cripple clones
+    clearExtinctionWraiths(this, true); // and Extinction's wraiths and Wraith Mode
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
     clearGreatbow(this); // death lets the draw down and clears the arrows, rain, fire, marks and bleeds
     clearMoonbeam(this); // death cancels Moonbeam actions and effects, retaining its durable gauge and uses
@@ -11007,6 +11013,10 @@ export class Game {
   // weapon-arts.ts MAGIC_DAMAGE_SOURCES["mage-master"]). A blow is magic, as the Sky Crash's light spears: the foe's damage-taken
   // multiple, a light stagger, no on-hit procs (nothing chains).
   mageLadder() { return mageOn(this.save); }
+  // Extinction (extinction.ts EXTINCTION): the Driver's Whip's charge ladder while it is held, as Mage Master's is the Salvage Blade's.
+  extinctionLadder() { return extinctionOn(this.save); }
+  extinctionHoldTick(dt, now, held) { return extinctionHoldTick(this, dt, now, held); }
+  extinctionRelease(now, held) { return extinctionRelease(this, now, held); }
   // Night Hawk (night-hawk.ts NIGHT_HAWK): the Fourfold Daggers' charge ladder while it is held, as Mage Master's is the Salvage
   // Blade's. A bird's blow is physical, as a Triceratops Chop spike: the Wayfarer's damage scale and the foe's damage-taken
   // multiple, a light stagger, kill credit; never a hit (no on-hit procs, glyphs or Tesseract heal), so nothing chains.
@@ -13254,6 +13264,7 @@ export class Game {
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
+    if (this.extinction) tickExtinction(this, dt, now); // extinction.ts: the wraiths and Wraith Mode's clock
     if (this.sentinel) tickSentinel(this, dt, now, !!input.held?.("attack"), now < (this.essenceUntil || 0)); // sentinel-rig.ts: the cannon's pulses, Technomancer's Broil (held while Attack is) and Edge's slashes
     if (this.zipcaster) tickZipcaster(this, dt, now); // zipcaster.ts: the rockets and Rocket Rain
     if (this.cloudfront || this.cloudOn()) tickCloudfront(this, dt, now); // cloudfront.ts: the clouds, bolts, rain, puddles and waves

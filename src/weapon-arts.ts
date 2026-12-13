@@ -217,12 +217,18 @@ export function artFor(save) {
 // Transpose held, else MAGE_ART. Without Mage Master nothing here changes. artFor stays Transpose's own (spell runes read it).
 export const MAGE_ART = "mage-master";
 const ladderOn = (game) => typeof game?.mageLadder === "function" && !!game.mageLadder();
+// Extinction (extinction.ts; Tim, 2026-12-12): with it held and the Driver's Whip in hand, the whip's charge runs its ladder (game.ts
+// extinctionLadder / extinctionHoldTick / extinctionRelease) whether Breach is held too or not; the art id is "breach" with Breach
+// held, else EXTINCTION_ART. Without Extinction nothing here changes.
+export const EXTINCTION_ART = "extinction";
+const extOn = (game) => typeof game?.extinctionLadder === "function" && !!game.extinctionLadder();
 // Night Hawk (night-hawk.ts; Tim, 2026-12-12): with it held and the Fourfold Daggers in hand, the daggers' charge runs its ladder
 // (game.ts nightHawkLadder / nightHawkHoldTick / nightHawkRelease) whether Blade Stream is held too or not; the art id is
-// "blade-stream" with Blade Stream held, else NIGHT_HAWK_ART. Without Night Hawk nothing here changes.
+// "blade-stream" with Blade Stream held, else NIGHT_HAWK_ART. Without Night Hawk nothing here changes. Each weapon's ladder hands
+// off on its own: the whip to Extinction, the daggers to Night Hawk, the Salvage Blade to Mage Master.
 export const NIGHT_HAWK_ART = "night-hawk";
 const hawkOn = (game) => typeof game?.nightHawkLadder === "function" && !!game.nightHawkLadder();
-const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : hawkOn(game) ? NIGHT_HAWK_ART : null);
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : null);
 // Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
 export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
@@ -355,6 +361,10 @@ function burst(game, x, y, r, amount, stun, knock, now) {
 function release(game, now, held) {
   const K = game.weaponArts, id = K.art, A = WEAPON_ARTS.arts[id], H = K.hold, wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, w = artWindow(held, wd), share = artShare(held, wd), wrath = id === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) : 0;
   const dx = H.dx, dy = H.dy, fistStep = H.step; endHold(K); K.latch = true;
+  if (extOn(game)) { // Extinction's ladder (extinction.ts extinctionRelease): false keeps the charge stored (nothing near)
+    if (game.artBlocked(now) || !game.extinctionRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
   if (hawkOn(game)) { // Night Hawk's ladder (night-hawk.ts nightHawkRelease): every band spends the stored charge
     if (game.artBlocked(now) || !game.nightHawkRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
@@ -541,6 +551,7 @@ export function tickWeaponArts(game, dt, now, held) {
     if (F.on) { F.held += dt; if (F.held >= G) { F.on = false; // held past the grace: the held Cyclone Heel (game.ts cycloneHoldBegin); blocked, the punch it would have been
       if (typeof game.cycloneHoldBegin === "function" && game.cycloneHoldBegin(now, { x: F.dx, y: F.dy }, F.action)) { K.armed = false; K.presses = 0; K.latch = true; K.rr = 0; }
       else { K.latch = true; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } } }
+    else if (H.on && extOn(game)) { H.held += dt; if (game.extinctionHoldTick(dt, now, H.held)) release(game, now, H.held); } // Extinction's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && hawkOn(game)) { H.held += dt; if (game.nightHawkHoldTick(dt, now, H.held)) release(game, now, H.held); } // Night Hawk's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && ladderOn(game)) { H.held += dt; if (game.mageHoldTick(dt, now, H.held)) release(game, now, H.held); } // Mage Master's ladder: real seconds (its bands take Gathered Breath); held to its cap it releases itself
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
@@ -605,7 +616,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       else { const r = s * WEAPON_ARTS.kiShot.radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
     }
     const [px, py] = toScreen(centre(game));
-    if (K.hold.on) { if (ladderOn(game) || hawkOn(game)) { /* Mage Master's and Night Hawk's ladders draw their own rings (mage-master.ts drawMageMaster, night-hawk.ts drawNightHawk) */ } else { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
+    if (K.hold.on) { if (ladderOn(game) || extOn(game) || hawkOn(game)) { /* Mage Master's, Extinction's and Night Hawk's ladders draw their own rings (mage-master.ts drawMageMaster, extinction.ts drawExtinction, night-hawk.ts drawNightHawk) */ } else { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
       if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
       ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); } }
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand

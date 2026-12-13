@@ -118,7 +118,7 @@ export function questPlaceCleared(game, place, at = {}) { game.questDone(questCl
 export function questDone(game, ids) {
   ids = [...(ids || [])]; for (const id of deedCarry(game)) if (!ids.includes(id)) ids.push(id); // deed leads: a giver's step the spider carried
   for (const id of ids) { const Q = QUESTS[id], n = Q.ability ? grantWorld(game.save, Q.ability, "b", id) : null;
-    if (Q.wakes === "relic-hunter" && wakeRelicHunter(game.save)) (game.questNotices ||= []).push({ title: RELIC_HUNTER.name.toUpperCase(), detail: "a clockwork spider rides on your shoulder · Pack → Supplies", kind: "discovery" }); // Region Leads: Sela's errand
+    if (Q.wakes === "relic-hunter" && wakeRelicHunter(game.save)) { (game.questNotices ||= []).push({ title: RELIC_HUNTER.name.toUpperCase(), detail: RELIC_HUNTER.text.joinedBanner, kind: "discovery" }); game.message ||= RELIC_HUNTER.text.holdHint; } // Region Leads: Sela's errand
     (game.questNotices ||= []).push({ title: QUEST_WORDS.done, detail: Q.title, kind: "quest" }); journalOnce(game.save, `quest:${id}:done`, Q.done, "Quests"); if (n) game.worldNotices([n]); }
 }
 // ---------------------------------------------------------------- progression Phase 8 (quests.ts, quest-places.ts)

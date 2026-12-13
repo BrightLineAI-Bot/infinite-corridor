@@ -60,7 +60,7 @@ test('save.feats: additive at schema 14, normalised by freshSave and migrateSave
 test('Exploration withholds exactly the milestone (c) and reliquary (R) abilities, and nothing else', () => {
   const cR = PROGRESSION_ROWS.filter((r) => ['c', 'R'].includes(r.v1.route)).map((r) => r.id).sort();
   assert.deepEqual([...WORLD_WITHHELD].sort(), cR, 'the withheld set is the design\'s c and R rows');
-  assert.equal(cR.length, 23); assert.equal(MILESTONES.length, 10); assert.equal(RELIQUARY.pool.length, 13); // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Night Hawk (22 and 12 before it), join the Reliquary's pool (18 and 8 before; 19 and 9 with Pyromancer alone; 20 and 10 with Mage Master; 21 and 11 with Aura Shards)
+  assert.equal(cR.length, 24); assert.equal(MILESTONES.length, 10); assert.equal(RELIQUARY.pool.length, 14); // 2026-12-12: then Night Hawk (23 and 13 before it); Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Extinction (22 and 12 before it), join the Reliquary's pool (18 and 8 before; 19 and 9 with Pyromancer alone; 20 and 10 with Mage Master; 21 and 11 with Aura Shards)
   for (const id of RELIQUARY.pool) assert.equal(ROW_BY_ID[id].v1.route, 'R', id);
   for (const m of MILESTONES) assert.equal(ROW_BY_ID[m.ability].v1.route, 'c', m.ability);
   assert.ok(EXPLORATION.table >= 3); // Phase 7 moved it to 4 (quests and threads: tests/progression-phase7.test.ts)
@@ -136,18 +136,18 @@ test('the Reliquary: one in ten at other dungeon ends, seeded per site', () => {
   assert.ok(due > 150 && due < 250, `deep floors: ${due}/2000`);
 });
 
-test('the pool: 13 abilities in a seeded order, the same for a seed, given in that order', () => { // 2026-12-12: 9 with Pyromancer (was 8), 10 with Mage Master, 11 with Aura Shards, 12 with Double Major, 13 with Night Hawk
+test('the pool: 14 abilities in a seeded order, the same for a seed, given in that order', () => { // 2026-12-12: 9 with Pyromancer (was 8), 10 with Mage Master, 11 with Aura Shards, 12 with Double Major, 13 with Extinction
   const a = reliquaryOrder('POOL-A');
   assert.deepEqual([...a].sort(), [...RELIQUARY.pool].sort()); assert.deepEqual(reliquaryOrder('POOL-A'), a);
   const orders = new Set(['POOL-A', 'POOL-B', 'POOL-C', 'POOL-D', 'POOL-E', 'POOL-F'].map((q) => reliquaryOrder(q).join()));
   assert.ok(orders.size >= 4, 'seeds differ');
   const s = rich(v1Save('POOL-A')), map = generateDungeon('POOL-A'), got = [];
-  for (let i = 0; i < 14; i++) { // 2026-12-12: 10 with Mage Master (was 9), 11 with Aura Shards, 12 with Double Major, 13 with Night Hawk
+  for (let i = 0; i < 15; i++) { // 2026-12-12: 10 with Mage Master (was 9), 11 with Aura Shards, 12 with Double Major, 13 with Extinction, 14 with Night Hawk
     const o = reliquaryEnd(s, map, 'deep', `forced:${i}`, 'a', { x: 5, y: 5 }) || (s.feats.reliquary.sites[`forced:${i}`] = { kind: 'deep', area: 'a', x: 1, y: 1, state: 'waiting' }, { kind: 'reliquary', site: `forced:${i}` });
     const r = openReliquary(s, o); assert.ok(r.ok && r.first); got.push(r.notice?.id || null);
     assert.deepEqual(openReliquary(s, o).first, false, 'opened once');
   }
-  assert.deepEqual(got.slice(0, 13), [...a], 'in the seed\'s order'); assert.equal(got[13], null, 'the fourteenth: nothing left');
+  assert.deepEqual(got.slice(0, 14), [...a], 'in the seed\'s order'); assert.equal(got[14], null, 'the fifteenth: nothing left');
   for (const id of RELIQUARY.pool) { assert.equal(ownership(s)[id], 'owned', id); assert.match(compendium(s).groups.flatMap((g) => g.entries).find((e) => e.id === id).obtained, /Found in a reliquary/); }
   // Exploration skips what is already kept
   const k = v1Save('POOL-A'); k.progression.kept.push(a[0]); assert.equal(nextFromPool(k), a[1]);

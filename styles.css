@@ -1418,3 +1418,13 @@ dialog.hunter-chat[open]{animation:hunter-in .2s cubic-bezier(.2,.8,.3,1) both}
 body.reduce-motion dialog.hunter-chat[open],body.reduce-motion .hunter-msg.enter,body.reduce-motion .hunter-chat-offer.enter,body.reduce-motion .hunter-msg.spider.pending p,body.reduce-motion .hunter-msg.spider.streaming p::after{animation:none}
 body.reduce-motion .hunter-chat-form .hunter-mic.listening::after{display:none}
 @media (prefers-reduced-motion: reduce){dialog.hunter-chat[open],.hunter-msg.enter,.hunter-chat-offer.enter,.hunter-msg.spider.pending p,.hunter-msg.spider.streaming p::after{animation:none}.hunter-chat-form .hunter-mic.listening::after{display:none}}
+
+/* Hold Pack to talk (Tim, 2026-12-12; main.ts input.holdOrTap, hunter-watch.ts PACK_HOLD). With the spider owned, a press on Pack
+   wears .holding until it is a tap (released sooner) or the hold (PACK_HOLD.ms, set as --pack-hold-ms): a gold bar fills along the
+   button's foot and the border turns gold. Reduced Motion (the setting or the device's): the bar shows at once, unanimated. */
+@keyframes pack-hold-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.utility-buttons button.pack-hold { position: relative; overflow: hidden; }
+.utility-buttons button.pack-hold.holding { border-color: #f0c86a; color: #f6e2b0; }
+.utility-buttons button.pack-hold.holding::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #f0c86a; transform-origin: left center; transform: scaleX(0); pointer-events: none; animation: pack-hold-fill var(--pack-hold-ms, 450ms) linear forwards; }
+body.reduce-motion .utility-buttons button.pack-hold.holding::before { animation: none; transform: scaleX(1); opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .utility-buttons button.pack-hold.holding::before { animation: none; transform: scaleX(1); opacity: .7; } }
