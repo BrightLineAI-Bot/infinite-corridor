@@ -33,6 +33,7 @@ import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red erupt
 import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11-13)
 import { drawPyromancer } from "./pyromancer.ts"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
 import { drawExtinction } from "./extinction.ts"; // Extinction (2026-12-12): the whip's wraiths, Wraith Mode's aura and its ladder ring
+import { drawNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the blackbirds, the Wind Vortex, the volley, the tornado flock and its ladder ring
 import { drawMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the black mages, their orbs and rings, the ladder ring and the Mage meter
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
@@ -140,6 +141,7 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
   drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
   drawPyromancer(ctx, game, toScreen, s, t, projectedShots); // Pyromancer: the burning swathes, eruptions and the fire clones (Close View: the clones lifted as fire-tinted Wayfarers)
+  drawNightHawk(ctx, game, toScreen, s, t, projectedShots); // Night Hawk: shadows and the tornado's floor, the Wind Vortex, the birds (Close View: lifted as cards), feathers, the ladder ring
   drawMageMaster(ctx, game, toScreen, s, t, projectedShots); // Mage Master: rings on the floor, the mages and orbs (Close View: lifted as cards), the ladder ring and the meter pips
   drawPlagueMines(ctx, game, toScreen, s, t, projectedShots);
   drawStormWinder(ctx, game, toScreen, s, t, projectedShots); // the Storm Winder: portals on the ground, the teleport's bolt and Mystical Armor's mantle
