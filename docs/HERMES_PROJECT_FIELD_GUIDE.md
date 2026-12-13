@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Steps off the compass's spire
+## Release 1290 — Steps off the compass's spire
 
 **CODE:** `src/game.ts` `playerLevel(noCompass = false)`: with `noCompass` it skips the Architect's Compass footing (terrain, decks, lifts and holds only). `src/constellation.ts` `riftFrom`, `src/storm-winder.ts` (the blink's `fromLevel`) and `src/spell-skills.ts` (Aerial Step's hold) call `playerLevel(true)`. `tests/compass-rift.test.ts` steps off a spire onto level, lower and higher ground.
 
