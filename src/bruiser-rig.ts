@@ -17,7 +17,12 @@ export const BRU_BODY = Object.freeze({
   hip: .58, hipW: .14, thigh: .3, shin: .29, // the pelvis stands `hip` up at rest, legs `thigh` + `shin` long
   chest: .32, shoulderZ: .5, shoulderW: .31, neck: .52, headUp: .13, // chest centre, shoulder line and neck base over the pelvis
   upper: .26, fore: .25, // arm segments
-  head: Object.freeze({ screen: .17, skull: .15, cone: .38 }), // head centre to its top
+  head: Object.freeze({ screen: .17, skull: .17, cone: .28 }), // head centre to its top (the spindle: to its crown, along its tilted axis)
+  // Spindle's head (Tim, 2026-12-12, second look): an elongated faceted spindle whose long axis leans back `tilt` degrees from upright,
+  // its chin jutting forward and down, its crown back and up, the neck joining under its middle; `half` its half length, `girth` its
+  // half width at the waist (`flat` × that front to back), `band` the sensor band's half height along the axis.
+  spindle: Object.freeze({ tilt: 42, half: .28, girth: .14, flat: .9, band: .03, facets: 8 }),
+  neckUp: Object.freeze({ screen: .13, skull: .13, cone: .2 }), // the neck's top to the head's centre, by look (the spindle sits up out of its collar)
   weapon: Object.freeze({ sword: .78, axe: .7, claw: .2 }), gun: Object.freeze({ rifle: .56, cannon: .34, pistol: .24 }),
   gait: 7.5, stride: .16, lift: .07, stance: .06,
 });
@@ -77,6 +82,10 @@ export const BRU_POSES = Object.freeze({
   dead: [V({}), V({ crouch: .34, lean: 62, rSp: 40, lSp: 40, rSa: 30, lSa: 30, rEl: 20, lEl: 20, kneel: 1, headPitch: 30 })],
 });
 export const BRU_POSE_NAMES = Object.freeze(Object.keys(BRU_POSES));
+// Reactions and gait (presentation only): `flash` the game's hitFlash at a full flinch, `flinch` [lean, twist, crouch, head] degrees and
+// tiles, `stun` s of hitStun that read as a stagger, `scan` degrees of Spindle's idle head scan; the walk's `swing` (degrees of arm swing),
+// `bob` (tiles), `lean` (degrees forward at a run).
+export const BRU_REACT = Object.freeze({ flash: .18, flinch: Object.freeze([-14, 10, .05, -12]), stun: .3, scan: 9, swing: 22, bob: .018, lean: 7 });
 const ease = (x) => x * x * (3 - 2 * x);
 const POST = new Float64Array(NK);
 // The posture now (into `out`): its move's pose at e.bruK, the rest when it has none, the death's slump over `deathK`.
@@ -89,6 +98,12 @@ export function bruPosture(e, t = 0, deathK = 0, out = POST) {
   if (name === "shock") out[1] += Math.sin(t * 40) * 4;
   if (name === "rest") { out[0] += Math.sin(t * 1.6) * 1.2; out[4] += Math.sin(t * 1.6 + 1) * 2; }
   const aim = Math.max(0, Math.min(1, Number(e?.bruAim) || 0)); if (name === "rest" && aim > 0) for (const [k2, v] of Object.entries(AIM)) { const i = POSTURE_KEYS.indexOf(k2); out[i] += (v - out[i]) * aim; }
+  // reactions over any pose (BRU_REACT): a flinch on a blow landing (the game's hitFlash), a stagger while its poise is broken or it is
+  // hard-stunned, Spindle's head scanning slowly at rest
+  const R = BRU_REACT, hit = Math.max(0, Math.min(1, (Number(e?.hitFlash) || 0) / R.flash)), stag = (Number(e?.poiseBreak) || 0) > 0 || (Number(e?.hitStun) || 0) > R.stun ? 1 : 0;
+  if (hit > 0) { out[0] += R.flinch[0] * hit; out[1] += R.flinch[1] * hit * (((e?.id?.length || 0) & 1) ? 1 : -1); out[2] += R.flinch[2] * hit; out[3] += R.flinch[3] * hit; }
+  if (stag) { const [S0] = BRU_POSES.stagger, w = .5 + .5 * Math.sin(t * 7); for (let i = 0; i < NK; i++) out[i] += (S0[i] - out[i]) * (.55 + .2 * w); }
+  if (name === "rest" && e?.kind === "bruiserCone") out[3] += Math.sin(t * .7) * R.scan;
   if (deathK > 0) { const [, D] = BRU_POSES.dead, d = ease(Math.min(1, deathK)); for (let i = 0; i < NK; i++) out[i] += (D[i] - out[i]) * d; }
   return out;
 }
@@ -119,11 +134,15 @@ function leg(o, hi, ki, fi, tf, tr, tu) {
 // into `out`. `walk` 0 .. 1 how much it is walking (its gait), `t` the clock (s), `deathK` its slump.
 export function bruiserJoints(e, t = 0, walk = 0, deathK = 0, out = J, post = null) {
   const B = BRU_BODY, R = BRUISERS[e?.kind] || BRUISERS.bruiserScreen, P = post || bruPosture(e, t, deathK), air = Math.max(0, Number(e?.bruAir) || 0);
-  TL = P[0] * DEG; TW = P[1] * DEG; PX = 0; PZ = B.hip - P[2] + air;
+  const wk = Math.max(0, Math.min(1, walk)), ph0 = (Number(e?.bruWalk) || 0) * B.gait, free = !e?.bruPose || e.bruPose === "aim"; // its gait: a lean, a bob, arms swinging when they are free
+  if (wk > 0 && post === null) { P[0] += BRU_REACT.lean * wk; if (free) { P[4] += Math.sin(ph0) * BRU_REACT.swing * wk; if (!(Number(e?.bruAim) > .5)) P[8] -= Math.sin(ph0) * BRU_REACT.swing * wk; } }
+  TL = P[0] * DEG; TW = P[1] * DEG; PX = 0; PZ = B.hip - P[2] + air - (wk > 0 ? Math.abs(Math.sin(ph0)) * BRU_REACT.bob * wk : 0);
   set(out, 0, 0, 0, PZ);
   torso(out, 1, 0, 0, B.chest); torso(out, 2, 0, 0, B.neck);
-  { const hp = (P[3] + Math.min(0, P[0] * .5)) * DEG, up = B.headUp, ch = Math.cos(hp), sh = Math.sin(hp); // the head on its neck, pitched
-    ARM[0] = sh; ARM[1] = 0; ARM[2] = ch; torsoDir(out, 3, 2, up, ARM); torsoDir(out, 18, 3, B.head[R.look] ?? .16, ARM); }
+  { const hp = (P[3] + Math.min(0, P[0] * .5)) * DEG, up = B.neckUp[R.look] ?? B.headUp, ch = Math.cos(hp), sh = Math.sin(hp); // the head on its neck, pitched
+    ARM[0] = sh; ARM[1] = 0; ARM[2] = ch; torsoDir(out, 3, 2, up, ARM);
+    if (R.look === "cone") { const a = hp - B.spindle.tilt * DEG; ARM[0] = Math.sin(a); ARM[2] = Math.cos(a); } // the crown, back along the spindle's lean
+    torsoDir(out, 18, 3, B.head[R.look] ?? .16, ARM); }
   torso(out, 4, 0, -B.shoulderW, B.shoulderZ); torso(out, 7, 0, B.shoulderW, B.shoulderZ);
   // arms: right (the melee weapon) and left (the gun)
   torsoDir(out, 8, 7, B.upper, armDir(P[4] * DEG, P[5] * DEG, 1)); torsoDir(out, 9, 8, B.fore, armDir((P[4] + P[6]) * DEG, P[5] * DEG, 1));
@@ -147,3 +166,13 @@ export const BRUISER_PISTON = .95; // tiles the claw shoots out on its piston at
 export function turretJoints(e, out = TJ) { const T = .18, pitch = 0; set(out, 0, 0, 0, 0); set(out, 1, 0, 0, T); set(out, 2, .22 * Math.cos(pitch), 0, T + .03); return out; }
 const TJ = new Float64Array(9);
 export const isTurret = isBruiserTurret;
+// Spindle's head in its own frame (f, r, u from the head joint; the torso's axes): [0] the chin, [1] the crown, then the sensor band's two
+// rings of `facets` corners each (lower ring first), around the spindle's waist. Its long axis leans back `tilt` from upright, so the
+// chin juts forward and down and the crown sits back and up; the neck (below the head joint) meets it under its middle. Pure, made once.
+export const SPINDLE_POINTS = (() => {
+  const S = BRU_BODY.spindle, n = S.facets, t = S.tilt * DEG, ax = [-Math.sin(t), 0, Math.cos(t)], side = [0, 1, 0], fwd = [Math.cos(t), 0, Math.sin(t)]; // (fwd ⟂ ax, in the f-u plane, pointing forward)
+  const out = new Float64Array((2 + 2 * n) * 3), put = (i, a, f, r) => { out[i * 3] = ax[0] * a + fwd[0] * f + side[0] * r; out[i * 3 + 1] = ax[1] * a + fwd[1] * f + side[1] * r; out[i * 3 + 2] = ax[2] * a + fwd[2] * f + side[2] * r; };
+  put(0, -S.half, .02, 0); put(1, S.half, -.01, 0); // the chin a little forward of the axis, the crown a little behind: a faint hook, not a face
+  for (let ring = 0; ring < 2; ring++) for (let k = 0; k < n; k++) { const th = (k + .5) / n * Math.PI * 2; put(2 + ring * n + k, (ring ? 1 : -1) * S.band, Math.cos(th) * S.girth * S.flat, Math.sin(th) * S.girth); }
+  return out;
+})();

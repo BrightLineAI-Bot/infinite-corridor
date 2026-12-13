@@ -73,7 +73,7 @@ export const BRUISER = Object.freeze({
   // The turret (bruTurret): set down `ahead` tiles toward her over the wind-up (a kneel); `life` s, then it powers down; it fires
   // bursts (bruTurretBurst) at her. ONE for the whole trio at a time. Its rounds: `rounds` a burst `gap` s apart along a lane marked
   // through its `warn`; `range` tiles at most.
-  turret: Object.freeze({ ahead: 1.1, life: 22, range: 8.5, rounds: 3, gap: .16, speed: 9, r: .16, roundLife: 1, scale: 1, radius: .34 }),
+  turret: Object.freeze({ ahead: 1.1, life: 22, range: 8.5, rounds: 3, gap: .16, speed: 9, r: .16, roundLife: 1, scale: 1.3, radius: .4 }),
   // Melee: the sword
   slash: Object.freeze({ radius: 1.9, arc: 140, push: .6 }),
   lunge: Object.freeze({ dist: 3.2, width: .55, time: .28, hitR: .55 }),
@@ -91,7 +91,8 @@ export const BRUISER = Object.freeze({
   // charge lane marked from the start, and the catchers walking (never teleporting) to their marked catch spots. The charge runs
   // `charge` s along its lane (`width` either side). Struck, she flies `flight` s (`arc` tiles high) to land `catchGap` tiles before
   // the next robot, who swats her on (or slams her, the last), if it stood within `catchTol` of its marked spot and `catchRange` of
-  // her; else the chain ends there (one robot: a swat knockback of `knock` tiles). Every link is a short pause (`beat` s) before the
+  // her; else the chain ends there (one robot: a swat knockback of `knock` tiles). A catcher walks at `walk` × `catchSpeed` × its pace and is
+  // given the catch only if it can reach its spot (`reachK` of the time to spare) before she does; the spots turn to the side nearer them. Every link is a short pause (`beat` s) before the
   // next blow. Damage (Tim's target: a full-health Wayfarer at par gear survives the full combo with about 20–35% left, `target`):
   // each blow takes `swat` (the opening and the second swat) or `slam` of a PAR build's toughness at her stat points (stages.ts
   // beastThreatReference: health ÷ (1 − guard), so after her guard a par Wayfarer loses exactly that share of her health; better
@@ -99,9 +100,9 @@ export const BRUISER = Object.freeze({
   // headless world) each blow is `fallback` × its share of bruSwat's damage. Shared cooldown `cooldown` s across the trio (the first
   // not before `first` s of fighting); never chained into a grab (`grabAfter` s none after).
   relay: Object.freeze({ windup: 1.15, charge: .42, width: .62, flight: .5, arc: 1.4, catchGap: .85, catchTol: .9, catchRange: Object.freeze([1.2, 5.6]), catchAhead: 3.1, catchTurn: .55,
-    catchSpeed: 1.55, beat: .12, knock: 2.2, swat: .2, slam: .32, fallback: 3, cooldown: 28, first: 9, grabAfter: 5, target: Object.freeze([.2, .35]), stun: .7 }),
+    catchSpeed: 1.75, walk: 2.1, reachK: 1, beat: .12, knock: 2.2, swat: .2, slam: .32, fallback: 3, cooldown: 28, first: 9, grabAfter: 5, target: Object.freeze([.2, .35]), stun: .7 }),
   // Separation: robots closer than `apart` tiles step apart at `push` × their pace.
-  apart: 1.25, push: .9,
+  apart: 1.25, push: .9, kinStop: .8, // a dash stops short when a kinsman stands this close ahead (it never runs through its own)
   text: Object.freeze({
     arrive: "Three heavy figures in blue plate turn as one. The Foundry Bailiffs have found you.",
     grab: "It seizes you and hauls you off your feet!",

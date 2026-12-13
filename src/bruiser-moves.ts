@@ -161,6 +161,9 @@ export function bruTick(e, s, w, p) {
   return false;
 }
 
+// A landing spot kept off its kin: an ally within `apart` of it moves the spot aside (along (px, py)), where the ground is open.
+function clearOfKin(e, w, spot, px, py) { const b = boardOf(e); if (!b) return; for (const m of b.members) { if (!m || m === e || m.dead) continue; if (hyp(m.x - spot.x, m.y - spot.y) >= BRUISER.apart) continue;
+  for (const sg of [1, -1]) { const x = spot.x + px * sg * BRUISER.apart, y = spot.y + py * sg * BRUISER.apart; if ((!w.open || w.open(x, y)) && hyp(m.x - x, m.y - y) >= BRUISER.apart) { spot.x = x; spot.y = y; return; } } } }
 // ---------------------------------------------------------------- the moves
 const lane = (e, s, dir, len, width) => { s.tele = { type: "lane", aim: { x: dir.x, y: dir.y }, length: len + bruRadius(e) * .5, width }; };
 // Fire: the gun raised, a lane marked along each round's line for the wind-up; then the rounds (a rifle burst, the cannon's slugs, the
@@ -190,7 +193,7 @@ export const BRUISER_START = {
   bruSlash(e, s) { const d = s.data, h = bruHeading(e); bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + BRUISER.slash.radius, arc: BRUISER.slash.arc }; pose(e, "slashWind", 0); },
   bruLunge(e, s, w) { const d = s.data, L = BRUISER.lunge; bruFace(e, d.aim.x, d.aim.y); d.len = Math.min(L.dist, ray(w, e, d.aim, L.dist)); d.left = 0; d.hit = false; s.windupTotal = s.t; lane(e, s, d.aim, d.len, L.width); pose(e, "lungeWind", 0); },
   bruCleave(e, s, w) { const d = s.data, C = BRUISER.cleave, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1, ux = dx / m, uy = dy / m, len = Math.min(C.range, m, ray(w, e, { x: ux, y: uy }, C.range));
-    bruFace(e, ux, uy); d.from = { x: e.x, y: e.y }; d.spot = { x: e.x + ux * Math.max(0, len - .2), y: e.y + uy * Math.max(0, len - .2) }; d.k = 0; s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: C.r }; pose(e, "cleaveWind", 0); },
+    bruFace(e, ux, uy); d.from = { x: e.x, y: e.y }; d.spot = { x: e.x + ux * Math.max(0, len - .2), y: e.y + uy * Math.max(0, len - .2) }; d.k = 0; clearOfKin(e, w, d.spot, -uy, ux); s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: C.r }; pose(e, "cleaveWind", 0); },
   // the axe
   bruHew(e, s) { const d = s.data, H = BRUISER.hew; bruFace(e, d.aim.x, d.aim.y); const f = bruRadius(e) + H.reach * .7; d.spot = { x: e.x + d.aim.x * f, y: e.y + d.aim.y * f }; s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: H.r }; pose(e, "hewWind", 0); },
   bruSpin(e, s) { s.windupTotal = s.t; s.data.hit = false; s.tele = { type: "circle", x: e.x, y: e.y, radius: BRUISER.spin.r + bruRadius(e) * .5 }; pose(e, "spinWind", 0); },
@@ -290,10 +293,11 @@ export const BRUISER_RUN = {
 function dashRun(e, s, w, L, id, name) { const d = s.data, p = w.player, A = A_(id);
   if (s.phase === "windup") { wind(e, s, name + "Wind"); if (s.t <= 0) { s.tele = null; d.left = L.time; pose(e, name, 0); toPhase(s, "active", A.active); } return; }
   if (s.phase === "recover") { if (s.t <= 0) pose(e, null, 0); return; }
-  if (d.left > 0) { d.left -= w.dt; const ok = lurch(e, w, d.aim.x, d.aim.y, d.len / L.time * w.dt); pose(e, name, 1 - Math.max(0, d.left) / L.time);
+  if (d.left > 0) { d.left -= w.dt; const step = d.len / L.time * w.dt, blocked = kinAhead(e, d.aim.x, d.aim.y, step), ok = !blocked && lurch(e, w, d.aim.x, d.aim.y, step); pose(e, name, 1 - Math.max(0, d.left) / L.time);
     if (!d.hit && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= bruRadius(e) + L.hitR + .35) { d.hit = true; if (bruHit(e, w, bruDmg(e, id), id)) bruBurst(e, p.x, p.y, .45, 0, .25); }
     if (!ok) d.left = 0; }
   if (s.t <= 0) { pose(e, null, 0); toPhase(s, "recover", A.recover); } }
+function kinAhead(e, ux, uy, step = 0) { const b = boardOf(e); if (!b) return false; for (const m of b.members) { if (!m || m === e || m.dead) continue; const dx = m.x - e.x, dy = m.y - e.y; if (dx * ux + dy * uy > 0 && hyp(dx, dy) < BRUISER.kinStop + step) return true; } return false; }
 // The claw on its piston: the body stays, the claw shoots out along the lane and back.
 function pierceRun(e, s, w) { const d = s.data, L = BRUISER.pierce, p = w.player, A = A_("bruPierce");
   if (s.phase === "windup") { wind(e, s, "pierceWind"); if (s.t <= 0) { d.k = 0; toPhase(s, "active", A.active); } return; }
@@ -306,7 +310,7 @@ function grabRun(e, s, w) {
   if (s.phase === "windup") { wind(e, s, "grabWind"); if (s.t <= 0) { s.tele = null; pose(e, "grabRun", 0); toPhase(s, "active", A.active); } return; }
   if (s.phase === "recover") { if (s.t <= 0) pose(e, null, 0); return; }
   if (!d.caught) {
-    d.run += w.dt; const step = G.reach / G.run * w.dt; if (d.run <= G.run) lurch(e, w, d.aim.x, d.aim.y, step); pose(e, "grabRun", Math.min(1, d.run / G.run));
+    d.run += w.dt; const step = G.reach / G.run * w.dt; if (d.run <= G.run && !kinAhead(e, d.aim.x, d.aim.y, step)) lurch(e, w, d.aim.x, d.aim.y, step); pose(e, "grabRun", Math.min(1, d.run / G.run));
     const busy = !!(b && b.holder && b.holder !== e);
     if (!busy && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= bruRadius(e) + G.width + .25 && w.spinoHold?.(e, grabHold(G) + G.guard)) {
       d.caught = true; d.t = 0; e.bruGrabLeft = e.bruGrabTotal = grabHold(G); e.bruMash = 0; e.bruHolding = true; if (b) b.holder = e; pose(e, "grabHold", 0); w.say?.(BRUISER.text.grab); w.shake?.(.1, .15); return; }
@@ -340,13 +344,17 @@ function relayStart(e, s, w) {
   lane(e, s, d.aim, dist, R.width); pose(e, "swatWind", 0);
   if (!b) return;
   b.relayAt = b.clock + R.cooldown; // (a relay begun, whatever comes of it, waits its whole cooldown)
-  const side = hashSeed(`${e.id}:relay:${s.seq}`) % 2 ? 1 : -1, ex = e.x + d.aim.x * dist, ey = e.y + d.aim.y * dist;
+  const first = hashSeed(`${e.id}:relay:${s.seq}`) % 2 ? 1 : -1, ex = e.x + d.aim.x * dist, ey = e.y + d.aim.y * dist;
   const turn = (ux, uy, a) => { const c = Math.cos(a), sn = Math.sin(a); return { x: ux * c - uy * sn, y: ux * sn + uy * c }; };
-  const d1 = turn(d.aim.x, d.aim.y, side * R.catchTurn), s1 = RELAY_SPOT(ex + d1.x * R.catchAhead, ey + d1.y * R.catchAhead), d2 = turn(d1.x, d1.y, -side * R.catchTurn * 2), s2 = RELAY_SPOT(s1.x + d2.x * R.catchAhead, s1.y + d2.y * R.catchAhead);
   const free = b.members.filter((m) => m && m !== e && !m.dead && !m.pack?.attack && !(m.hitStun > 0)); // at most two
-  free.sort((a, c) => hyp(a.x - s1.x, a.y - s1.y) - hyp(c.x - s1.x, c.y - s1.y) || BRUISERS[a.kind].index - BRUISERS[c.kind].index);
-  const catchers = [], spots = [];
-  for (const [m, q] of [[free[0], s1], [free[1], s2]]) { if (!m || (w.open && !w.open(q.x, q.y))) break; catchers.push(m); spots.push(q); }
+  // A catcher must walk to its spot before she gets there (its walking pace × the time until she lands there, `reachK` of it to spare);
+  // the spots turn to whichever side asks the shorter walk. With no one able to reach the first spot, it is a lone swat.
+  const pace = (m) => (Number(m.bruBaseSpeed) || 1) * R.walk * R.catchSpeed, until = (k) => s.t + R.charge + (k + 1) * (R.flight + R.beat);
+  let catchers = [], spots = [], bestCost = Infinity;
+  for (const side of [first, -first]) { const d1 = turn(d.aim.x, d.aim.y, side * R.catchTurn), s1 = RELAY_SPOT(ex + d1.x * R.catchAhead, ey + d1.y * R.catchAhead), d2 = turn(d1.x, d1.y, -side * R.catchTurn * 2), s2 = RELAY_SPOT(s1.x + d2.x * R.catchAhead, s1.y + d2.y * R.catchAhead);
+    for (const order of [[0, 1], [1, 0]]) { const cs = [], sp = []; let cost = 0;
+      for (const [k, q] of [[0, s1], [1, s2]]) { const m = free[order[k]]; if (!m || (w.open && !w.open(q.x, q.y))) break; const walk = hyp(m.x - q.x, m.y - q.y); if (walk > pace(m) * until(k) * R.reachK) break; cs.push(m); sp.push(q); cost += walk; }
+      const score = -cs.length * 100 + cost; if (cs.length && score < bestCost) { bestCost = score; catchers = cs; spots = sp; } } }
   b.relay = { stage: "wind", swatter: e, holder: null, catchers, spots, hop: -1, t: 0, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, lift: 0, seq: s.seq, dir: { x: d.aim.x, y: d.aim.y } };
   for (let i = 0; i < catchers.length; i++) { const m = catchers[i]; if (K?.beginAttack && m.pack) { K.beginAttack(m, m.pack, "bruCatch", w); m.pack.data.spot = spots[i]; m.pack.data.relay = s.seq; m.pack.data.order = i; } bruHazard(e, "catch", spots[i].x, spots[i].y, { r: R.catchTol, warn: 0, life: R.windup + R.charge + 3, src: "bruCatch" }); }
 }
@@ -375,13 +383,14 @@ function knockback(e, w, dir) { const R = BRUISER.relay; w.throwPlayer?.(e, dir,
 // `striking`: she has landed before it (within catchGap and a little); else she is about to be sent to it (within catchRange).
 function catcherReady(r, i, w, striking = false) {
   const R = BRUISER.relay, m = r.catchers[i], q = r.spots[i], p = w.player; if (!m || m.dead || !(m.hp > 0) || m.pack?.attack !== "bruCatch" || m.pack?.data?.relay !== r.seq || m.pack?.data?.done) return false;
-  if (hyp(m.x - q.x, m.y - q.y) > R.catchTol) return false; const dd = hyp(p.x - m.x, p.y - m.y);
-  return striking ? dd <= R.catchGap + .6 : dd >= R.catchRange[0] && dd <= R.catchRange[1];
+  if (striking) return hyp(m.x - q.x, m.y - q.y) <= R.catchTol && hyp(p.x - m.x, p.y - m.y) <= R.catchGap + .6; // there, beside her, at the blow
+  const dd = hyp(p.x - q.x, p.y - q.y); // sending her: its mark in range of her, and it can be on the mark by the time she lands
+  return dd >= R.catchRange[0] && dd <= R.catchRange[1] && hyp(m.x - q.x, m.y - q.y) <= R.catchTol + (Number(m.bruBaseSpeed) || 1) * R.walk * R.catchSpeed * (R.flight + R.beat);
 }
-// She flies toward catcher `i` (its own place now: never a catch by teleport), landing `catchGap` before it. False when the landing is
-// not open ground (a wall, the void, a pit: the chain ends there).
+// She flies toward catcher `i`'s marked spot, landing `catchGap` before it; the catcher must truly stand there when the blow comes (the
+// strike's check: never a catch by teleport). False when the landing is not open ground (a wall, the void, a pit: the chain ends there).
 function launch(b, r, w, by, i) {
-  const R = BRUISER.relay, m = r.catchers[i], p = w.player, dx = m.x - p.x, dy = m.y - p.y, dd = hyp(dx, dy) || 1, lx = m.x - dx / dd * R.catchGap, ly = m.y - dy / dd * R.catchGap;
+  const R = BRUISER.relay, m = r.catchers[i], q = r.spots[i], p = w.player, dx = q.x - p.x, dy = q.y - p.y, dd = hyp(dx, dy) || 1, lx = q.x - dx / dd * R.catchGap, ly = q.y - dy / dd * R.catchGap;
   if (w.open && !w.open(lx, ly)) return false; if (w.bruSafe && !w.bruSafe(lx, ly)) return false;
   if (!w.spinoHold?.(by, R.flight + R.beat + .4)) return false;
   r.holder = by; r.stage = "fly"; r.hop = i; r.t = 0; r.from.x = p.x; r.from.y = p.y; r.to.x = lx; r.to.y = ly; r.lift = 0; bruFace(m, -dx, -dy); return true;
@@ -417,7 +426,7 @@ function catchRun(e, s, w) {
   if (d.done || !b?.relay || b.relay.seq !== d.relay) { if (d.struck || e.bruStrike) { pose(e, e.bruStrike === "slam" ? "slam" : "swat", 1); } toPhase(s, "recover", A.recover); return; }
   if (e.bruStrike) { d.k = (Number(d.k) || 0) + w.dt; pose(e, e.bruStrike === "slam" ? "slam" : "swat", Math.min(1, .45 + d.k / .3)); if (d.k > .35 && e.bruStrike === "swat") { e.bruStrike = null; d.k = 0; } return; }
   const q = d.spot, dx = q.x - e.x, dy = q.y - e.y, dd = hyp(dx, dy);
-  if (dd > .12) { const step = Math.min(dd, (Number(e.bruBaseSpeed) || 1) * 2.1 * R.catchSpeed * w.dt); lurch(e, w, dx / dd, dy / dd, step); }
+  if (dd > .12) { const step = Math.min(dd, (Number(e.bruBaseSpeed) || 1) * R.walk * R.catchSpeed * w.dt); lurch(e, w, dx / dd, dy / dd, step); }
   const p = w.player; bruFace(e, p.x - e.x, p.y - e.y); pose(e, dd > .4 ? "catchWind" : "catchReady", Math.min(1, b.relay.t / .3));
   if (s.phase === "windup" && s.t <= 0) { toPhase(s, "recover", A.recover); }
 }

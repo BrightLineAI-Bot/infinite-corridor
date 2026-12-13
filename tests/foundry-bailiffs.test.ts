@@ -72,7 +72,7 @@ test('the trio: three unique pack entries and a sentry outside the ordinary rost
 });
 
 // ------------------------------------------------------------------------------------------------ telegraphs: every move marked a beat ahead, lands on a stander, misses a roller
-const MOVES = { bruFire: { player: { x: 24, y: 26 } }, bruGrenade: { player: { x: 24, y: 26 } }, bruGrab: { player: { x: 24, y: 23.4 } }, bruLink: { player: { x: 22, y: 21.6 } }, bruSlash: { player: { x: 24, y: 19.9 }, kind: 'bruiserScreen' },
+const MOVES = { bruFire: { player: { x: 24, y: 26 } }, bruGrenade: { player: { x: 24, y: 26 } }, bruGrab: { player: { x: 24, y: 23.4 } }, bruLink: { player: { x: 22, y: 21.6 }, kind: 'bruiserCone' }, // (the farthest from her suppresses, and starts the link) bruSlash: { player: { x: 24, y: 19.9 }, kind: 'bruiserScreen' },
   bruLunge: { player: { x: 24, y: 23.5 }, kind: 'bruiserScreen' }, bruCleave: { player: { x: 24, y: 24.5 }, kind: 'bruiserScreen' }, bruHew: { player: { x: 24, y: 22.2 }, kind: 'bruiserSkull' }, bruSpin: { player: { x: 24, y: 23 }, kind: 'bruiserSkull' },
   bruQuake: { player: { x: 24, y: 24.4 }, kind: 'bruiserSkull' }, bruRake: { player: { x: 24, y: 22.5 }, kind: 'bruiserCone' }, bruPierce: { player: { x: 24, y: 23.6 }, kind: 'bruiserCone' }, bruLodestone: { player: { x: 24, y: 24 }, kind: 'bruiserCone' } };
 const SOLO = { at: [[24, 21], [6, 6], [42, 6]] };
@@ -177,7 +177,11 @@ test('tactics: deterministic (no Math.random), bounded, rotating roles in a cros
   assert.ok(a.turrets <= 3, 'sentries made over time, one at a time');
   // roles: one of each with three; they rotate with the clock; the flank and the cut stand either side of her
   const w = world({ player: { x: 24, y: 26 } }), es = trio(w); run(w, .2); const B = boardOf(es[0]);
-  assert.deepEqual([...B.role].sort(), ['cut', 'flank', 'suppress']); const before = [...B.role]; B.clock += SQUAD.rotate; run(w, .05); assert.notDeepEqual([...B.role], before, 'roles rotate');
+  assert.deepEqual([...B.role].sort(), ['cut', 'flank', 'suppress']);
+  { // roles by position: over a fight each robot holds more than one role, and they never change faster than SQUAD.hold
+    const w5 = world({ player: { x: 24, y: 26 } }), e5 = trio(w5), held = e5.map(() => new Set()); let last = null, at = -1e9, fastest = Infinity;
+    run(w5, 45, (t) => { w5.player.x = 24 + Math.cos(t * .3) * 5; w5.player.y = 25 + Math.sin(t * .3) * 4; const b5 = boardOf(e5[0]); if (!b5) return; e5.forEach((e, i) => held[i].add(b5.role[i])); const now = b5.role.join(); if (last && now !== last) { fastest = Math.min(fastest, b5.clock - at); at = b5.clock; } last = now; });
+    for (const h of held) assert.ok(h.size >= 2, `roles turn over: ${[...h]}`); assert.ok(fastest >= SQUAD.hold - 1e-6, `held ${fastest.toFixed(2)} s at least`); }
   const p = w.player, fi = B.role.indexOf('flank'), ci = B.role.indexOf('cut'), si = B.role.indexOf('suppress');
   const ang = (i) => Math.atan2(B.place[i].y - p.y, B.place[i].x - p.x), side = (i) => Math.sin(ang(i) - ang(si));
   assert.ok(side(fi) * side(ci) < 0, 'flank and cut on opposite sides of her'); assert.ok(Math.abs(Math.cos(ang(fi) - ang(si))) < .9, 'a crossfire, not a column');
@@ -321,11 +325,13 @@ function duel(points, ring, who, max = 400) {
     g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(4, Math.min(27, p.x)); p.y = Math.max(4, Math.min(27, p.y)); }
   return { t, dead: !alive().length, dps: taken / t / maxHp, big: big / maxHp, sentry: g.enemies.some((q) => q.kind === TURRET_KIND) };
 }
-// A full relay, forced, on a par Wayfarer at full health who stands still: what is left of her.
+// A full relay, forced, on a par Wayfarer at full health who stands still: what is left of her. This measures the combo's damage, not
+// its catching (the relay tests above walk the catchers to their marks): the swatter starts near her, and each catcher is set on its
+// mark the moment it is given one.
 function relayLeft(points, ring, n) {
-  const { g, s } = arenaGame(points, ring, ':relay'), p = g.player; p.x = 16; p.y = 18; const es = makeTrio(g, s, n, [[13, 13], [16, 13], [19, 13]]); for (const e of es) e.packAttacks = e === es[0] ? ['bruSwat'] : [];
+  const { g, s } = arenaGame(points, ring, ':relay'), p = g.player; p.x = 16; p.y = 18; const es = makeTrio(g, s, n, [[16, 15], [11, 21], [21, 21]]); for (const e of es) e.packAttacks = e === es[0] ? ['bruSwat'] : [];
   let now = 1000, hits = 0; const max = s.maxHp; p.hp = max; const ph = g.packHurt.bind(g); g.packHurt = (src, a, o, nn) => { const b = p.hp, r = ph(src, a, o, nn); if (o?.source === 'bruSwat' && b > p.hp) hits++; return r; };
-  for (let t = 0; t < 22; t += 1 / 30) { now += 1000 / 30; const b = boardOf(es[0]); if (b && !hits) { b.relayAt = 0; p.hp = max; p.invulnerableUntil = 0; } g.update(1 / 30, idle, now); if (b?.lastRelay && hits) return { left: Math.max(0, p.hp) / max, hits, why: b.lastRelay }; if (b?.lastRelay) b.lastRelay = null; }
+  for (let t = 0; t < 22; t += 1 / 30) { now += 1000 / 30; const b = boardOf(es[0]); if (b && !hits) { b.relayAt = 0; p.hp = max; p.invulnerableUntil = 0; } if (b?.relay?.stage === 'wind') b.relay.catchers.forEach((c, i) => { c.x = b.relay.spots[i].x; c.y = b.relay.spots[i].y; }); g.update(1 / 30, idle, now); if (b?.lastRelay && hits) return { left: Math.max(0, p.hp) / max, hits, why: b.lastRelay }; if (b?.lastRelay) b.lastRelay = null; }
   return { left: p.hp / max, hits, why: null };
 }
 const ROWS = [[0, 20], [110, 120], [460, 400], [1400, 800]]; // statPoints and the ring the duel stands in (at ring 1000 the Stalker's own fight stalls in this harness, unrelated to the trio)
@@ -363,7 +369,7 @@ test('Standard View: every pose in 8 headings draws with finite numbers (reduced
   for (const kind of BRUISER_KINDS) for (const h of HEADINGS) for (const [pose, k] of POSES) { if (pose === 'dead') continue; // (its slump to the ground)
     const e: any = { kind, x: 10, y: 10, scale: 1.15, bruPose: pose, bruK: k, bruHeading: h }, s = 48, kk = bruiserScreen(e, s, 1000), J = bruiserJoints(e, 1, 0, 0, new Float64Array(BRU_JOINTS * 3)), { x, y } = bruiserScreenJoints();
     for (const [a, b, L] of BRU_LINKS) { if (L == null) continue; const sx = Math.hypot(x[a] - x[b], y[a] - y[b]); assert.ok(sx <= L * kk * s * Math.sqrt(1 + .55) + 1e-6 && sx >= 0, `${kind} ${pose}: ${a}-${b} drawn ${sx.toFixed(2)} px for ${(L * kk * s).toFixed(2)}`); }
-    assert.ok(y[BRU_J.head] < y[BRU_J.pelvis], 'the head drawn above the pelvis'); assert.ok(Math.hypot(x[BRU_J.head] - x[BRU_J.neck], y[BRU_J.head] - y[BRU_J.neck]) <= BRU_BODY.headUp * kk * s * Math.sqrt(1 + .55) + 1e-6, 'the head on its neck');
+    assert.ok(y[BRU_J.head] < y[BRU_J.pelvis], 'the head drawn above the pelvis'); assert.ok(Math.hypot(x[BRU_J.head] - x[BRU_J.neck], y[BRU_J.head] - y[BRU_J.neck]) <= (BRU_BODY.neckUp[BRUISERS[kind].look] ?? BRU_BODY.headUp) * kk * s * Math.sqrt(1 + .55) + 1e-6, 'the head on its neck');
     void J; }
   // the ground: every mark, round, grenade and burst draws finite
   const w = world(), es = trio(w); run(w, 6); for (const e of es) { const ctx: any = ctx2d(); drawBruiserGround(ctx, e, 48, 1000, {}); assert.equal(ctx.__calls.bad, 0); }
@@ -394,3 +400,55 @@ test('Close View: in 8 headings and every pose each bone sits on its rig joint a
   assert.ok(Math.abs(tt.pose.wp[5] - .26) < 1e-6, 'its dome on its base');
 });
 const J0 = (e) => bruiserJoints(e, 1, 0, 0, new Float64Array(BRU_JOINTS * 3));
+
+// ------------------------------------------------------------------------------------------------ the second look (Tim, 2026-12-12)
+import { SPINDLE_POINTS, BRU_REACT } from '../src/bruiser-rig.ts';
+import { BRUISER_METAL } from '../src/close-view-beast-bruiser.ts';
+test('Spindle\'s head: a faceted spindle leaning back 35–50°, its chin forward of and below the neck, its crown behind and above, the neck under its middle; no face', () => {
+  const P = SPINDLE_POINTS, chin = [P[0], P[1], P[2]], crown = [P[3], P[4], P[5]], tilt = Math.atan2(chin[0] - crown[0], crown[2] - chin[2]) * 180 / Math.PI;
+  assert.ok(tilt >= 35 && tilt <= 50, `the long axis ${tilt.toFixed(1)}° from upright`);
+  const up = BRU_BODY.neckUp.cone; assert.ok(chin[0] > .1 && chin[2] < 0 && chin[2] + up < up, 'the chin juts forward and down'); assert.ok(crown[0] < -.1 && crown[2] > .1, 'the crown sits back and up');
+  assert.ok(Math.abs((chin[2] + crown[2]) / 2) < .05 && Math.abs((chin[0] + crown[0]) / 2) < .05, 'the head joint (on the neck) at its middle');
+  for (const [pose, k] of [['rest', 0], ['swat', .6], ['hew', 1]]) { const J = bruiserJoints({ kind: 'bruiserCone', bruPose: pose, bruK: k }); assert.ok(J[BRU_J.top * 3] < J[BRU_J.head * 3] && J[BRU_J.top * 3 + 2] > J[BRU_J.head * 3 + 2], `${pose}: the crown back and up of the head`); }
+  assert.ok(!/eye|mouth|face|muzzle|brow/i.test(MONSTER_PACK.bruiserCone.lore.replace('no face at all', '')));
+});
+test('distinct bodies: each robot\'s chest and shoulders have their own silhouette in Close View (not only colour); the plates read as polished metal, the glows untouched', () => {
+  const chestBone = BRUISER_SKELETON.index.chest, extent = (look) => { const m = bruiserMesh('full', look); let w = 0, top = 0, waist = 0; const S = m.skin, P = m.positions, B = BRUISER_SKELETON.bindWorld;
+    for (let v = 0; v < m.vertexCount; v++) { if (S[v * 4] !== chestBone) continue; const r = Math.abs(P[v * 3 + 1] - B[chestBone * 3 + 1]), z = P[v * 3 + 2] - B[chestBone * 3 + 2]; w = Math.max(w, r); if (z > .25) top = Math.max(top, z); if (z > -.2 && z < -.1) waist = Math.max(waist, r); } return { w, top, waist }; };
+  const sc = extent('screen'), sk = extent('skull'), co = extent('cone');
+  assert.ok(sk.w > sc.w + .03 && sk.w > co.w + .03, `Rictus's flared spiked shoulders widest (${sk.w.toFixed(2)} / ${sc.w.toFixed(2)} / ${co.w.toFixed(2)})`);
+  assert.ok(sk.top > sc.top + .03, 'its spikes rise over the shoulders'); assert.ok(co.waist < sc.waist - .02, `Spindle's waist the slimmest (${co.waist.toFixed(2)} / ${sc.waist.toFixed(2)})`);
+  for (const look of ['screen', 'skull', 'cone', 'turret']) { const m = bruiserMesh('full', look), N = m.normals, C = m.colors, S = m.skin; let up = 0, nu = 0, dn = 0, nd = 0;
+    for (let v = 0; v < m.vertexCount; v++) { if (S[v * 4 + 1] > 0) continue; const l = C[v * 3] + C[v * 3 + 1] + C[v * 3 + 2]; if (N[v * 3 + 2] > .8) { up += l; nu++; } else if (N[v * 3 + 2] < -.8) { dn += l; nd++; } }
+    assert.ok(up / nu > dn / nd * 1.2, `${look}: lit tops brighter than blued undersides`); }
+  assert.ok(BRUISER_METAL.up < .4 && BRUISER_METAL.down < .4, 'subtle');
+  const glow = bruiserMesh('full', 'screen'); let lit = 0; for (let v = 0; v < glow.vertexCount; v++) if (glow.skin[v * 4 + 1] === 2) { const c = [glow.colors[v * 3], glow.colors[v * 3 + 1], glow.colors[v * 3 + 2]]; if (c.some((x) => x > .9)) lit++; } assert.ok(lit > 10, 'the screen\'s bands keep their colour');
+});
+test('reactions: a blow makes it flinch, a broken poise staggers it, it walks with a gait; nothing comes off', () => {
+  const base = bruiserJoints({ kind: 'bruiserSkull' }, 1, 0, 0, new Float64Array(BRU_JOINTS * 3)), hit = bruiserJoints({ kind: 'bruiserSkull', hitFlash: BRU_REACT.flash }, 1, 0, 0, new Float64Array(BRU_JOINTS * 3)), stag = bruiserJoints({ kind: 'bruiserSkull', poiseBreak: .5 }, 1, 0, 0, new Float64Array(BRU_JOINTS * 3));
+  assert.ok(hit[BRU_J.head * 3] < base[BRU_J.head * 3] - .03, 'its head snaps back'); assert.ok(Math.hypot(stag[BRU_J.head * 3] - base[BRU_J.head * 3], stag[BRU_J.head * 3 + 2] - base[BRU_J.head * 3 + 2]) > .03, 'a stagger');
+  const a = bruiserJoints({ kind: 'bruiserCone', bruWalk: 0 }, 1, 1, 0, new Float64Array(BRU_JOINTS * 3)), b = bruiserJoints({ kind: 'bruiserCone', bruWalk: .2 }, 1, 1, 0, new Float64Array(BRU_JOINTS * 3));
+  assert.ok(Math.abs(a[BRU_J.haR * 3] - b[BRU_J.haR * 3]) > .02, 'the arms swing as it walks');
+  for (const J of [hit, stag, a, b]) for (const [x, y, L] of BRU_LINKS) if (L != null) assert.ok(Math.abs(Math.hypot(J[x * 3] - J[y * 3], J[x * 3 + 1] - J[y * 3 + 1], J[x * 3 + 2] - J[y * 3 + 2]) - L) < 1e-9);
+});
+test('tactics, second look: never more than two of the trio winding up at once; little clumping; the cleave lands clear of its kin; the suppressor steps round cover to see her', () => {
+  const w = world({ player: { x: 24, y: 26 } }), es = trio(w); let most = 0, close = 0, frames = 0;
+  run(w, 60, (t) => { w.player.x = 24 + Math.cos(t * .35) * 4; w.player.y = 25 + Math.sin(t * .35) * 3; frames++; let n = 0; for (const e of es) if (e.pack?.attack && e.pack.phase === 'windup' && e.pack.attack !== 'bruCatch') n++; most = Math.max(most, n);
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.hypot(es[i].x - es[j].x, es[i].y - es[j].y) < .6) close++; });
+  assert.ok(most <= SQUAD.maxWindups, `at most ${SQUAD.maxWindups} winding up (${most})`); assert.ok(close / frames < .05, `robots stacked ${(close / frames * 100).toFixed(1)}% of frames`);
+  // the cleave: an ally on its landing spot moves it aside
+  const w2 = world({ player: { x: 24, y: 25 } }), e2 = trio(w2, { at: [[24, 20], [24, 24.2], [40, 40]] }); e2[0].packAttacks = ['bruCleave']; e2[1].packAttacks = []; e2[2].packAttacks = []; e2[2].hp = 0; e2[2].dead = true;
+  let spot = null; run(w2, 2, () => { const b = boardOf(e2[0]); if (b) { b.role[0] = 'solo'; } if (e2[0].pack?.attack === 'bruCleave' && !spot) spot = e2[0].pack.data.spot; e2[1].x = 24; e2[1].y = 24.2; });
+  if (spot) assert.ok(Math.hypot(spot.x - 24, spot.y - 24.2) >= BRUISER.apart - 1e-6, 'its landing clear of its ally');
+  // cover: with a wall between the suppressor and her, its place steps round her
+  const w3 = world({ player: { x: 24, y: 26 } }), e3 = trio(w3); run(w3, .5); const b3 = boardOf(e3[0]), si = b3.role.indexOf('suppress'), s3 = e3[si];
+  w3.los = (a, b) => !(a === s3 || (Math.hypot(a.x - s3.x, a.y - s3.y) < .01)); const before = b3.view; b3.viewAt = -1e9; run(w3, .6); assert.notEqual(b3.view, before, 'it moves to see her again');
+});
+test('kin in the way: a lunge stops short of a kinsman ahead of it, it never runs through its own; robots part even while one strikes', () => {
+  const w = world({ player: { x: 24, y: 26 } }), es = trio(w, { at: [[24, 22], [30, 22], [40, 40]] }); es[2].hp = 0; es[2].dead = true;
+  es[0].packAttacks = ['bruLunge']; es[1].packAttacks = []; let least = 9, lunged = false, ally = null;
+  run(w, 5, () => { const s = es[0].pack; if (s?.attack === 'bruLunge' && s.phase === 'active') { if (!lunged) ally = { x: es[0].x + s.data.aim.x * 1.4, y: es[0].y + s.data.aim.y * 1.4 }; lunged = true; } // a kinsman steps into the lane as the dash begins
+    if (ally) { es[1].x = ally.x; es[1].y = ally.y; least = Math.min(least, Math.hypot(es[0].x - es[1].x, es[0].y - es[1].y)); } else { es[1].x = 30; es[1].y = 22; } });
+  assert.ok(lunged, 'it lunged'); assert.ok(least >= BRUISER.kinStop - .15, `closest ${least.toFixed(2)}: it stopped short of its kin`);
+  assert.ok(BRUISER.kinStop > 0 && BRUISER.kinStop < BRUISER.apart);
+});

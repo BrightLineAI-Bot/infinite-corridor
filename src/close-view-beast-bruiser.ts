@@ -8,13 +8,13 @@
 // the minion allowance. Meshes are built once per look and tier and cached; a frame writes only the bones. No allocation per frame.
 import { BRUISERS, isBruiserTurret } from "./bruisers.ts";
 import { bruHeading } from "./bruiser-moves.ts";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, BRUISER_PISTON } from "./bruiser-rig.ts";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, BRUISER_PISTON, SPINDLE_POINTS } from "./bruiser-rig.ts";
 import { BRUISER_ART } from "./bruiser-render.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = BRUISER_ART;
-const COL = Object.freeze({ plate: hex(A.plate), plateLight: hex(A.plateLight), plateDark: hex(A.plateDark), plateDeep: hex(A.plateDeep), chrome: hex(A.chrome), chromeDark: hex(A.chromeDark), seam: hex(A.seam), joint: hex(A.joint), core: hex(A.core),
+const COL = Object.freeze({ plate: hex(A.plate), plateLight: hex(A.plateLight), plateDark: hex(A.plateDark), plateDeep: hex(A.plateDeep), plateHi: hex(A.plateHi), blued: hex(A.blued), chrome: hex(A.chrome), chromeDark: hex(A.chromeDark), seam: hex(A.seam), joint: hex(A.joint), core: hex(A.core),
   steel: hex(A.steel), steelDark: hex(A.steelDark), edge: hex(A.edge), haft: hex(A.haft), trim: hex(A.trim), eye: hex(A.eye), screen: hex(A.screen), bezel: hex(A.bezel), cone: hex(A.cone), coneLight: hex(A.coneLight), band: hex(A.band), slit: hex(A.slit), tip: hex(A.tip),
   gun: hex(A.gun), gunLight: hex(A.gunLight), muzzle: hex(A.muzzle), bars: Object.freeze(A.bars.map(hex)) });
 // Emissive channels: 1 the core and seams, 2 the face (the screen's bands, the skull's eyes, the cone's slits), 3 the cone's tip and the
@@ -22,7 +22,7 @@ const COL = Object.freeze({ plate: hex(A.plate), plateLight: hex(A.plateLight), 
 const E_CORE = 1, E_FACE = 2, E_TIP = 3, E_FLASH = 4;
 export const BRUISER_RIG = Object.freeze({ closeViewScale: 1, turn: 8, deathMs: 1800, hitMs: 240, rodLen: BRU_BODY.weapon.claw + BRUISER_PISTON, talon: .13, talonOpen: .75, ringSpin: .9,
   // the sentry
-  turret: Object.freeze({ closeViewScale: 1 }) });
+  turret: Object.freeze({ closeViewScale: 1.4 }) });
 const RG = BRUISER_RIG;
 
 // ---------------------------------------------------------------- the skeleton: every bone a root, laid on the rig's joints each frame
@@ -39,55 +39,99 @@ const AIM_AT = Object.freeze({ upperL: 5, foreL: 6, handL: 17, upperR: 8, foreR:
 // ---------------------------------------------------------------- the meshes (authored along each bone's +f; units: tiles at scale 1)
 const MESHES = new Map();
 const LOOK_OF = Object.freeze({ bruiserScreen: "screen", bruiserSkull: "skull", bruiserCone: "cone" });
-function limbLathe(M, bone, len, r0, r1, col, seg) { M.bone(bone).color(col).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[-r0 * .3, 0], [-r0 * .2, r0 * .85], [0, r0], [len, r1], [len + r1 * .2, r1 * .8], [len + r1 * .3, 0]], seg, minSeg: 5 }); }
+// A limb along its bone's +f: a sculpted plate shell (a raised band near each end, a lighter ridge on top) over a blued core.
+function limbShell(M, bone, len, r0, r1, col, seg, ridge = true) {
+  if (seg <= 6) { M.bone(bone).color(col).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[-r0 * .2, 0], [0, r0], [len * .5, (r0 + r1) * .55], [len, r1], [len + r1 * .3, 0]], seg, minSeg: 5 }); return; } // the low tier: the shell alone
+  M.bone(bone).color(COL.blued).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[-r0 * .3, 0], [-r0 * .2, r0 * .8], [0, r0 * .9], [len, r1 * .9], [len + r1 * .2, r1 * .75], [len + r1 * .3, 0]], seg, minSeg: 5 });
+  M.color(col).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[len * .08, r0 * .95], [len * .14, r0 * 1.1], [len * .5, (r0 + r1) * .55], [len * .86, r1 * 1.1], [len * .92, r1 * .95]], seg, minSeg: 5, caps: false });
+  if (ridge && seg >= 8) M.color(COL.plateLight).box({ at: [len * .5, 0, (r0 + r1) * .55], size: [len * .3, .016, .012], bevel: .4 });
+}
+// The metal bake (presentation, once a mesh): the shared beast shader has one specular for every beast, so polished blue steel is
+// painted into the vertex colours the way the other machine beasts paint their plates' light (close-view-beast-knight.ts `tone`): faces
+// turned up lifted toward a cool sheen, faces turned down darkened toward blued shadow, bevel facets (between two axes) given a bright
+// edge, a faint glint where a face turns up and forward. Glows (emissive channels) are left alone. Subtle by design (BRUISER_METAL).
+export const BRUISER_METAL = Object.freeze({ up: .26, down: .3, edge: .5, edgeFrom: .12, glint: .22, glintPow: 6, sheen: Object.freeze([.62, .78, 1]), shade: Object.freeze([.05, .08, .2]) });
+function metalBake(mesh) {
+  const C = mesh.colors, N = mesh.normals, S = mesh.skin, T = BRUISER_METAL;
+  for (let v = 0; v < mesh.vertexCount; v++) { if (S[v * 4 + 1] > 0) continue; const nx = N[v * 3], ny = N[v * 3 + 1], nz = N[v * 3 + 2], o = v * 3;
+    const up = Math.max(0, nz), dn = Math.max(0, -nz), edge = Math.max(0, Math.min(1, (1 - Math.max(Math.abs(nx), Math.abs(ny), Math.abs(nz)) - T.edgeFrom) * 3.5)), glint = Math.pow(Math.max(0, .6 * nz + .45 * nx + .2 * ny), T.glintPow);
+    const lift = up * T.up + edge * T.edge + glint * T.glint;
+    for (let k = 0; k < 3; k++) { let c = C[o + k]; c = c * (1 - dn * T.down) + T.shade[k] * dn * T.down; c = c + (T.sheen[k] - c) * Math.min(.7, lift * .55) + c * lift * .25; C[o + k] = Math.max(0, Math.min(1, c)); } }
+  return mesh;
+}
 function buildBody(look, tier) {
-  const M = meshBuilder(BRUISER_SKELETON, TIER_DETAIL[tier]), C = COL, low = tier === "low", seg = low ? 6 : tier === "full" ? 10 : 8, R = BRUISERS[Object.keys(LOOK_OF).find((k) => LOOK_OF[k] === look)], Bd = BRU_BODY;
-  // pelvis and belt
-  M.bone("pelvis").color(C.plateDark).box({ at: [0, 0, -.02], size: [.14, .18, .07], bevel: .2 }); M.color(C.chromeDark).box({ at: [.02, 0, .045], size: [.12, .16, .02] });
-  // the chest: a heavy plate box, the breastplate, the core light, the seams, the belly, the back's vents, the collar, the pauldrons
-  M.bone("chest").color(C.plate).box({ at: [.01, 0, .04], size: [.21, .28, .2], bevel: .18, taper: .06 });
-  M.color(C.plateLight).box({ at: [.2, 0, .07], size: [.03, .2, .13], bevel: .3 });
-  if (look === "skull") M.color(C.trim).box({ at: [.225, 0, -.02], size: [.012, .12, .012] }); else M.color(C.chromeDark).box({ at: [.225, 0, -.02], size: [.012, .12, .012] });
-  M.color(C.core, E_CORE).ellipsoid({ at: [.235, 0, .07], radius: [.03, .045, .045], rings: low ? 3 : 4, seg: low ? 6 : 8 });
-  for (const s of [-1, 1]) M.color(C.seam, E_CORE).box({ at: [.232, s * .09, .1], size: [.008, .07, .008], F: [0, s * .5, -1] });
-  M.color(C.plateDark).box({ at: [0, 0, -.16], size: [.15, .18, .09], bevel: .2 });
-  M.color(C.joint); for (let i = 0; i < 3; i++) M.box({ at: [.152, 0, -.12 - i * .045], size: [.01, .1, .012] });
-  M.color(C.plateDeep); for (let i = 0; i < 3; i++) M.box({ at: [-.215, 0, .1 - i * .06], size: [.01, .12, .018] });
-  M.color(C.chrome).box({ at: [0, 0, .25], size: [.12, .14, .025], bevel: .3 });
-  for (const s of [-1, 1]) { M.color(C.plate).ellipsoid({ at: [0, s * Bd.shoulderW, Bd.shoulderZ - Bd.chest + .02], radius: [.16, .14, .13], rings: low ? 3 : 5, seg: low ? 6 : 10 });
-    M.color(C.plateLight).ellipsoid({ at: [.02, s * (Bd.shoulderW + .02), Bd.shoulderZ - Bd.chest + .09], radius: [.1, .08, .05], rings: low ? 2 : 3, seg: low ? 5 : 7 });
-    M.color(look === "skull" ? C.trim : C.chrome).box({ at: [0, s * (Bd.shoulderW + .13), Bd.shoulderZ - Bd.chest], size: [.11, .012, .025] }); }
-  // the head (on the head bone at its centre; the cone's slit lights on the ring bone, which turns)
-  M.bone("head").color(C.joint).lathe({ at: [0, 0, -Bd.headUp], F: [0, 0, 1], rings: [[0, .065], [Bd.headUp * .8, .06]], seg: low ? 5 : 7 });
-  if (look === "screen") {
-    M.color(C.plateDark).box({ at: [0, 0, .03], size: [.12, .2, .16], bevel: .15 }); M.color(C.plate).box({ at: [-.02, 0, .19], size: [.1, .18, .012] });
-    M.color(C.bezel).box({ at: [.122, 0, .04], size: [.008, .17, .12] }); M.color(C.screen).box({ at: [.128, 0, .04], size: [.006, .15, .105] });
-    const bars = C.bars, n = low ? 4 : bars.length; for (let i = 0; i < n; i++) { const y = -.135 + .27 * (i + .5) / n; M.color(bars[i % bars.length], E_FACE).box({ at: [.135, y, .06], size: [.004, .27 / n / 2, .07] }); }
-    M.color(0x141420).box({ at: [.134, 0, -.04], size: [.004, .135, .02] });
-    M.color(C.chromeDark); for (let i = 0; i < (low ? 2 : 4); i++) M.box({ at: [-.122, 0, -.04 + i * .04], size: [.006, .13, .008] });
-    M.color(C.eye, E_FACE).box({ at: [.125, .16, -.08], size: [.006, .012, .012] });
-  } else if (look === "skull") {
-    M.color(C.chrome).ellipsoid({ at: [0, 0, .02], radius: [.16, .155, .18], rings: low ? 4 : 7, seg: low ? 7 : 12 });
-    M.color(C.chromeDark).ellipsoid({ at: [.07, 0, -.1], radius: [.09, .12, .06], rings: low ? 2 : 4, seg: low ? 6 : 9 });
-    for (const s of [-1, 1]) { M.color(0x10121a).ellipsoid({ at: [.12, s * .06, .03], radius: [.04, .045, .04], rings: 3, seg: low ? 5 : 7 }); M.color(C.eye, E_FACE).ellipsoid({ at: [.15, s * .06, .03], radius: [.018, .022, .02], rings: 2, seg: low ? 4 : 6 }); }
-    M.color(0x10121a).box({ at: [.15, 0, -.03], size: [.01, .02, .025] });
-    M.color(0x10121a).box({ at: [.13, 0, -.1], size: [.02, .085, .03] }); M.color(C.chrome); for (let i = 0; i < (low ? 3 : 5); i++) M.box({ at: [.145, -.06 + i * (.12 / ((low ? 3 : 5) - 1)), -.1], size: [.008, .01, .022] });
-    M.color(C.trim).lathe({ at: [0, 0, -.06], F: [0, 0, 1], rings: [[0, .165], [.025, .165]], seg: low ? 8 : 14, rs: 1, caps: false });
-  } else { // the cone: a smooth seamed spire on a collar, a dark sensor band; its tip glows
-    M.color(C.chromeDark).lathe({ at: [0, 0, -.06], F: [0, 0, 1], rings: [[0, .13], [.03, .15]], seg: low ? 8 : 14 }); // the collar
-    M.color(C.cone).lathe({ at: [0, 0, -.03], F: [0, 0, 1], rings: [[0, 0], [0, .15], [.05, .15], [.14, .12], [.26, .075], [.36, .03], [.41, 0]], seg: low ? 8 : 14 });
-    M.color(C.chromeDark).lathe({ at: [0, 0, -.015], F: [0, 0, 1], rings: [[0, .157], [.025, .155]], seg: low ? 8 : 14, caps: false });
-    if (!low) M.color(C.coneLight).lathe({ at: [0, 0, .11], F: [0, 0, 1], rings: [[0, .132], [.012, .13]], seg: 14, caps: false }); // a seam ring part way up
-    M.color(C.tip, E_TIP).ellipsoid({ at: [0, 0, .38], radius: [.028, .028, .028], rings: 3, seg: low ? 5 : 7 });
-    M.bone("ring").color(C.slit, E_FACE); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; M.box({ at: [Math.cos(a) * .158, Math.sin(a) * .158, -.003], size: [.006, .016, .006], F: [Math.cos(a), Math.sin(a), 0] }); } // eight small slits all round: no face
+  const M = meshBuilder(BRUISER_SKELETON, TIER_DETAIL[tier]), C = COL, low = tier === "low", full = tier === "full", seg = low ? 6 : full ? 10 : 8, R = BRUISERS[Object.keys(LOOK_OF).find((k) => LOOK_OF[k] === look)], Bd = BRU_BODY;
+  const sh = Bd.shoulderZ - Bd.chest; // the shoulders' height over the chest joint
+  // pelvis: a bevelled plate, its belt, a hip skirt plate each side
+  M.bone("pelvis").color(C.plateDark).box({ at: [0, 0, -.02], size: [.14, .18, .07], bevel: .3 }); M.color(C.chromeDark).box({ at: [.02, 0, .045], size: [.13, .17, .018], bevel: .3 });
+  for (const s of [-1, 1]) M.color(C.plate).box({ at: [.02, s * .17, -.06], size: [.1, .035, .08], bevel: .3, F: [1, 0, 0], U: [0, s * .25, 1] });
+  // the abdomen: stacked rings (a jointed waist), on the chest bone below its plate
+  M.bone("chest"); for (let i = 0; i < (low ? 1 : 3); i++) M.color(i % 2 ? C.blued : C.joint).lathe({ at: [0, 0, -.25 + i * .05], F: [0, 0, 1], rings: [[0, .12 - i * .01], [.035, .135 - i * .01]], seg, rs: 1.2 });
+  if (look === "screen") { // Rasterjack: a boxy chest, a vented panel with wiring, round shoulder domes
+    M.color(C.plate).box({ at: [.01, 0, .04], size: [.21, .29, .21], bevel: .22 });
+    M.color(C.plateHi).box({ at: [.02, 0, .23], size: [.18, .25, .02], bevel: .35 }); // the top plate
+    M.color(C.chromeDark).box({ at: [.215, 0, .03], size: [.012, .2, .14], bevel: .3 }); M.color(C.plateDeep).box({ at: [.222, 0, .03], size: [.008, .17, .11] }); // the vented panel's frame and well
+    for (let i = 0; i < (low ? 3 : 6); i++) M.color(C.blued).box({ at: [.232, 0, .12 - i * (low ? .07 : .036)], size: [.006, .155, .008] }); // its slats
+    M.color(C.core, E_CORE).box({ at: [.232, .13, .14], size: [.006, .02, .02] }); M.color(C.eye, E_FACE).box({ at: [.232, .13, .1], size: [.006, .012, .012] }); // status lights
+    if (!low) for (const s of [-1, 1]) { const col = s < 0 ? 0xc8402a : 0xe8a43a; for (let i = 0; i < 4; i++) M.color(col).box({ at: [.18 - i * .1, s * (.28 + .015 * Math.sin(i)), .1 - i * .035], size: [.055, .013, .013], F: [1, 0, -.35] }); } // wiring looping round its flanks to the back
+    M.color(C.plateDark).box({ at: [-.22, 0, .05], size: [.04, .2, .16], bevel: .3 }); M.color(C.chromeDark); for (let i = 0; i < 3; i++) M.box({ at: [-.262, 0, .12 - i * .06], size: [.008, .15, .016] }); // the backpack's vents
+    for (const s of [-1, 1]) { M.color(C.plate).ellipsoid({ at: [0, s * Bd.shoulderW, sh + .02], radius: [.165, .15, .145], rings: low ? 3 : 6, seg: low ? 7 : 12 });
+      M.color(C.chrome).lathe({ at: [0, s * Bd.shoulderW, sh - .045], F: [0, 0, 1], rings: [[0, .158], [.025, .16]], seg: low ? 8 : 14, caps: false, rs: 1.08 });
+      M.color(C.plateHi).ellipsoid({ at: [.03, s * (Bd.shoulderW + .02), sh + .1], radius: [.08, .07, .04], rings: 2, seg: low ? 5 : 8 }); }
+  } else if (look === "skull") { // Rictus: an angular V chest, a glowing arc band, flared spiked pauldrons, orange trim
+    M.color(C.plate).slab({ at: [.02, 0, .02], F: [0, 1, 0], U: [0, 0, 1], thick: .38, bevel: .025, points: [[-.33, .22], [.33, .22], [.3, .1], [.11, -.17], [-.11, -.17], [-.3, .1]] });
+    M.color(C.plateHi).slab({ at: [.215, 0, .05], F: [0, 1, 0], U: [0, 0, 1], thick: .03, bevel: .01, points: [[-.25, .16], [.25, .16], [.09, -.12], [-.09, -.12]] });
+    for (let i = 0; i < (low ? 5 : 9); i++) { const n = low ? 5 : 9, a = (i / (n - 1) - .5) * 1.6, y = Math.sin(a) * .17, z = .12 - (1 - Math.cos(a)) * .16; M.color(0xffa04a, E_CORE).box({ at: [.235, y, z], size: [.008, .02, .011], F: [1, 0, 0], U: [0, Math.sin(a) * .6, 1] }); } // the arc band
+    M.color(C.trim).box({ at: [.232, 0, -.1], size: [.01, .09, .012] }); for (const s of [-1, 1]) M.color(C.trim).box({ at: [.22, s * .23, .08], size: [.012, .012, .1], F: [1, 0, 0], U: [0, s * -.75, 1] }); // the V's orange edges
+    M.color(C.plateDark).box({ at: [-.2, 0, .05], size: [.035, .2, .14], bevel: .3 });
+    for (const s of [-1, 1]) { M.color(C.plate).ellipsoid({ at: [0, s * (Bd.shoulderW + .06), sh + .03], radius: [.17, .22, .09], rings: low ? 3 : 5, seg: low ? 7 : 11 }); // flared: wide and low
+      M.color(C.trim).lathe({ at: [0, s * (Bd.shoulderW + .06), sh - .015], F: [0, 0, 1], rings: [[0, .19], [.018, .192]], rs: 1.12, seg: low ? 8 : 12, caps: false });
+      for (let k = 0; k < (low ? 2 : 3); k++) { const a = (k - 1) * .55; M.color(C.chrome).lathe({ at: [Math.sin(a) * .07, s * (Bd.shoulderW + .13), sh + .09], F: [Math.sin(a) * .3, s * .7, 1], rings: [[0, .035], [.16 - Math.abs(k - 1) * .04, 0]], seg: low ? 4 : 6 }); } } // the spikes, up and out
+  } else { // Spindle: a sleek tapered chest of layered faceted plates, small faceted shoulders stacked in plates
+    M.color(C.plate).lathe({ at: [.01, 0, -.17], F: [0, 0, 1], rings: [[0, .13], [.12, .2], [.3, .26], [.4, .22], [.43, .12]], seg: 8, smooth: false, rs: 1.15, us: .8 });
+    for (let i = 0; i < (low ? 1 : 3); i++) M.color(i === 1 ? C.plateHi : C.plateLight).lathe({ at: [.02, 0, .02 + i * .07], F: [0, 0, 1], rings: [[0, .23 - i * .02], [.035, .245 - i * .02]], seg: 8, smooth: false, rs: 1.15, us: .8, caps: false }); // the overlapping plates
+    M.color(C.core, E_CORE).lathe({ at: [.215, 0, .04], F: [1, 0, 0], rings: [[0, .035], [.01, .03], [.012, 0]], seg: 6, smooth: false }); // a faceted core
+    for (const s of [-1, 1]) M.color(C.seam, E_CORE).box({ at: [.2, s * .1, .14], size: [.006, .05, .006], F: [1, 0, 0], U: [0, s * .45, 1] });
+    for (const s of [-1, 1]) for (let k = 0; k < (low ? 1 : 2); k++) M.color(k ? C.plateLight : C.plate).lathe({ at: [0, s * (Bd.shoulderW - .02), sh - .04 + k * .06], F: [0, 0, 1], rings: [[0, .12 - k * .03], [.05, .13 - k * .03], [.08, .07 - k * .02]], seg: 6, smooth: false });
   }
-  // the arms (each segment along its bone's +f), the hands
-  for (const s of ["L", "R"]) { limbLathe(M, "upper" + s, Bd.upper, .085, .08, C.plate, seg); M.color(C.joint).ellipsoid({ at: [Bd.upper, 0, 0], radius: [.075, .075, .075], rings: 3, seg: low ? 5 : 8 });
-    limbLathe(M, "fore" + s, Bd.fore, .09, .11, C.plateLight, seg); M.color(C.chromeDark).lathe({ at: [Bd.fore * .82, 0, 0], F: [1, 0, 0], rings: [[0, .117], [.04, .117]], seg, caps: false });
-    M.bone("hand" + s).color(C.chromeDark).box({ at: [.03, 0, 0], size: [.05, .055, .05], bevel: .25 }); }
+  // the head (its centre at the head bone; the spindle's slit lights follow its facets)
+  { const nu = Bd.neckUp[look] ?? Bd.headUp; M.bone("head").color(C.joint).lathe({ at: [0, 0, -nu], F: [0, 0, 1], rings: [[0, .07], [nu * .5, .06], [nu * .8, .055]], seg: low ? 5 : 8 }); if (look === "cone") M.color(C.blued).lathe({ at: [0, 0, -nu * .55], F: [0, 0, 1], rings: [[0, .085], [.03, .09], [.05, .06]], seg: low ? 6 : 8, smooth: false }); } // a faceted collar ring on the spindle's neck
+  if (look === "screen") {
+    M.color(C.plateDark).box({ at: [0, 0, .03], size: [.125, .205, .165], bevel: .2 }); M.color(C.plateHi).box({ at: [-.02, 0, .195], size: [.1, .18, .014], bevel: .4 });
+    M.color(C.bezel).box({ at: [.124, 0, .04], size: [.008, .172, .122] }); M.color(C.screen).box({ at: [.13, 0, .04], size: [.006, .152, .107] });
+    const bars = C.bars, n = low ? 4 : bars.length; for (let i = 0; i < n; i++) { const y = -.135 + .27 * (i + .5) / n; M.color(bars[i % bars.length], E_FACE).box({ at: [.137, y, .06], size: [.004, .27 / n / 2, .07] }); }
+    M.color(0x141420).box({ at: [.136, 0, -.04], size: [.004, .135, .02] });
+    M.color(C.chromeDark); for (let i = 0; i < (low ? 2 : 4); i++) M.box({ at: [-.124, 0, -.04 + i * .04], size: [.006, .13, .008] });
+    for (const s of [-1, 1]) M.color(C.chromeDark).box({ at: [0, s * .21, .03], size: [.09, .008, .12], bevel: .3 }); // the casing's side ribs
+    M.color(C.eye, E_FACE).box({ at: [.127, .16, -.08], size: [.006, .012, .012] });
+  } else if (look === "skull") { // a chrome faceplate under a blue armoured cranium: deep red-lit sockets, cheek plates, a jaw of teeth, orange trim on top
+    M.color(C.chrome).ellipsoid({ at: [.02, 0, .0], radius: [.155, .15, .17], rings: low ? 4 : 7, seg: low ? 7 : 12 });
+    M.color(C.plate).ellipsoid({ at: [-.1, 0, .04], radius: [.115, .16, .14], rings: low ? 3 : 6, seg: low ? 7 : 12 }); // the cranium plate over the back only: from above the chrome skull shows
+    M.color(C.trim).box({ at: [-.015, 0, .163], size: [.09, .016, .012], bevel: .4, F: [1, 0, .05] }); // its orange crest down the skull's crown (seen from above)
+    M.color(C.trim).lathe({ at: [-.07, 0, .04], F: [-1, 0, .35], rings: [[0, .145], [.014, .147]], seg: low ? 8 : 14, caps: false, rs: 1.1 }); // the trim round the cranium plate's front edge
+    for (const s of [-1, 1]) { M.color(0x08090f).ellipsoid({ at: [.115, s * .062, .045], radius: [.06, .05, .06], rings: 3, seg: low ? 5 : 8 }); // deep sockets, open to the brow so they read from above
+      M.color(C.eye, E_FACE).ellipsoid({ at: [.162, s * .062, .04], radius: [.024, .032, .034], rings: 2, seg: low ? 4 : 6 });
+      M.color(C.chromeDark).box({ at: [.08, s * .135, -.06], size: [.07, .02, .05], bevel: .3, F: [1, 0, 0], U: [0, s * .3, 1] }); M.color(C.trim).box({ at: [.13, s * .13, -.03], size: [.03, .012, .01] }); } // cheek plates, orange-edged
+    M.color(0x08090f).box({ at: [.162, 0, -.03], size: [.01, .02, .026] }); // the nose
+    M.color(C.chromeDark).box({ at: [.11, 0, -.12], size: [.06, .1, .04], bevel: .3 }); M.color(0x08090f).box({ at: [.15, 0, -.11], size: [.02, .09, .028] }); // the jaw and its mouth
+    M.color(C.chrome); for (let i = 0; i < (low ? 3 : 6); i++) { const n = low ? 3 : 6; M.box({ at: [.168, -.075 + i * (.15 / (n - 1)), -.11], size: [.008, .009, .022] }); } // its teeth
+  } else { // the spindle: two faceted points about a sensor band, the chin forward and down, the crown back and up; slits on the band's facets
+    const P = SPINDLE_POINTS, n = Bd.spindle.facets, v = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+    for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, lo0 = v(2 + k), lo1 = v(2 + k2), hi0 = v(2 + n + k), hi1 = v(2 + n + k2);
+      M.color(k % 2 ? C.cone : C.coneLight).poly([v(0), lo1, lo0]); // the lower point (to the chin)
+      M.color(k % 2 ? C.coneLight : C.cone).poly([v(1), hi0, hi1]); // the upper point (to the crown)
+      M.color(C.chromeDark).poly([lo0, lo1, hi1, hi0]); // the band
+      if (!low || k % 2 === 0) { const c = [(lo0[0] + lo1[0] + hi0[0] + hi1[0]) / 4, (lo0[1] + lo1[1] + hi0[1] + hi1[1]) / 4, (lo0[2] + lo1[2] + hi0[2] + hi1[2]) / 4], nm = Math.hypot(c[0], c[1], c[2] * .1) || 1;
+        M.color(C.slit, E_FACE).box({ at: [c[0] * 1.03, c[1] * 1.03, c[2]], size: [.004, .02, .006], F: [c[0] / nm, c[1] / nm, 0] }); } }
+    const cr = v(1); M.color(C.tip, E_TIP).ellipsoid({ at: cr, radius: [.026, .026, .026], rings: 2, seg: low ? 4 : 6 }); // the crown's glow
+  }
+  // the arms (each segment along its bone's +f), the elbows in blued steel, the hands
+  for (const s of ["L", "R"]) { limbShell(M, "upper" + s, Bd.upper, .085, .08, look === "cone" ? C.plateLight : C.plate, seg); M.color(C.blued).ellipsoid({ at: [Bd.upper, 0, 0], radius: [.078, .078, .078], rings: 3, seg: low ? 5 : 8 });
+    limbShell(M, "fore" + s, Bd.fore, .09, look === "skull" ? .125 : .11, C.plateLight, seg); M.color(look === "skull" ? C.trim : C.chromeDark).lathe({ at: [Bd.fore * .8, 0, 0], F: [1, 0, 0], rings: [[0, .118], [.035, .12]], seg, caps: false });
+    M.bone("hand" + s).color(C.chromeDark).box({ at: [.03, 0, 0], size: [.05, .058, .052], bevel: .3 }); M.color(C.blued).box({ at: [.07, 0, .02], size: [.02, .05, .02], bevel: .3 }); }
   // the weapon, on the right hand (+f its blade, haft, or the claw's rod)
-  if (R.weapon === "sword") { M.bone("handR").color(C.chrome).box({ at: [.07, 0, 0], size: [.015, .11, .02] }); M.color(C.steel).box({ at: [.42, 0, 0], size: [.35, .055, .011], taper: 0 });
-    M.color(C.steel).poly([[.77, -.055, 0], [.84, 0, 0], [.77, .055, 0]]); M.color(C.steel).poly([[.77, .055, 0], [.84, 0, 0], [.77, -.055, 0]]);
+  if (R.weapon === "sword") { M.bone("handR").color(C.chrome).box({ at: [.07, 0, 0], size: [.016, .115, .022], bevel: .3 }); M.color(C.steel).slab({ at: [.08, 0, 0], F: [1, 0, 0], U: [0, 1, 0], thick: .018, bevel: .005, points: [[0, -.055], [.68, -.055], [.77, 0], [.68, .055], [0, .055]] });
+    M.color(C.steelDark).box({ at: [.4, 0, 0], size: [.3, .012, .011] }); // the fuller
     M.color(C.edge, E_CORE).box({ at: [.42, .057, 0], size: [.34, .004, .006] }); M.color(C.edge, E_CORE).box({ at: [.42, -.057, 0], size: [.34, .004, .006] }); }
   else if (R.weapon === "axe") { M.bone("handR").color(C.haft).lathe({ at: [-.08, 0, 0], F: [1, 0, 0], rings: [[0, .022], [Bd.weapon.axe + .08, .02]], seg: low ? 5 : 7 });
     M.color(C.steel).slab({ at: [Bd.weapon.axe - .04, 0, 0], F: [1, 0, 0], U: [0, 1, 0], thick: .03, bevel: .006, points: [[-.12, .02], [.12, .02], [.16, .2], [0, .24], [-.16, .2]] });
@@ -96,14 +140,15 @@ function buildBody(look, tier) {
     M.bone("claw").color(C.chromeDark).ellipsoid({ at: [0, 0, 0], radius: [.05, .06, .06], rings: 3, seg: low ? 6 : 8 }); M.color(C.core, E_TIP).ellipsoid({ at: [.04, 0, 0], radius: [.015, .02, .02], rings: 2, seg: 5 });
     for (let i = 0; i < 3; i++) { M.bone("talon" + i).color(C.steel).box({ at: [RG.talon * .45, 0, 0], size: [RG.talon * .5, .014, .02], taper: .4 }); M.color(C.steel).poly([[RG.talon * .9, -.014, 0], [RG.talon * 1.2, 0, -.03], [RG.talon * .9, .014, 0]]); } }
   // the gun, on the left hand
-  if (R.gun === "rifle") { M.bone("handL").color(C.gun).box({ at: [Bd.gun.rifle * .45, 0, 0], size: [Bd.gun.rifle * .55, .025, .035] }); M.color(C.gunLight).box({ at: [.1, 0, .05], size: [.06, .012, .012] }); M.color(C.gun).box({ at: [-.06, 0, -.02], size: [.07, .025, .045] }); M.color(C.muzzle, E_FLASH).ellipsoid({ at: [Bd.gun.rifle + .04, 0, 0], radius: [.04, .03, .03], rings: 2, seg: 5 }); }
+  if (R.gun === "rifle") { M.bone("handL").color(C.gun).box({ at: [Bd.gun.rifle * .45, 0, 0], size: [Bd.gun.rifle * .55, .025, .035], bevel: .3 }); M.color(C.gunLight).box({ at: [.1, 0, .05], size: [.06, .012, .012] }); M.color(C.gun).box({ at: [-.06, 0, -.02], size: [.07, .025, .045] }); M.color(C.muzzle, E_FLASH).ellipsoid({ at: [Bd.gun.rifle + .04, 0, 0], radius: [.04, .03, .03], rings: 2, seg: 5 }); }
   else if (R.gun === "cannon") { M.bone("handL").color(C.gun).lathe({ at: [-.04, 0, 0], F: [1, 0, 0], rings: [[0, .05], [Bd.gun.cannon + .04, .055], [Bd.gun.cannon + .04, 0]], seg: low ? 6 : 9 }); M.color(C.trim).lathe({ at: [Bd.gun.cannon - .02, 0, 0], F: [1, 0, 0], rings: [[0, .062], [.04, .062]], seg: low ? 6 : 9 }); M.color(C.muzzle, E_FLASH).ellipsoid({ at: [Bd.gun.cannon + .07, 0, 0], radius: [.05, .05, .05], rings: 2, seg: 5 }); }
-  else { M.bone("handL").color(C.gun).box({ at: [Bd.gun.pistol * .5, 0, .01], size: [Bd.gun.pistol * .5, .022, .03] }); M.color(C.gunLight).box({ at: [Bd.gun.pistol * .8, 0, .01], size: [.02, .03, .036] }); M.color(C.muzzle, E_FLASH).ellipsoid({ at: [Bd.gun.pistol + .04, 0, 0], radius: [.035, .03, .03], rings: 2, seg: 5 }); }
-  // the legs, the boots (on the foot bones, flat along the heading)
-  for (const s of ["L", "R"]) { limbLathe(M, "thigh" + s, Bd.thigh, .1, .095, C.plate, seg); M.color(C.chrome).ellipsoid({ at: [Bd.thigh, 0, .02], radius: [.06, .08, .08], rings: 3, seg: low ? 5 : 8 });
-    limbLathe(M, "shin" + s, Bd.shin, .09, .105, C.plateLight, seg);
-    M.bone("foot" + s).color(C.plateDark).box({ at: [.04, 0, -.02], size: [.14, .09, .055], bevel: .2, taper: .2 }); M.color(C.chromeDark).box({ at: [.12, 0, -.05], size: [.06, .085, .02] }); }
-  return M.done();
+  else { M.bone("handL").color(C.gun).box({ at: [Bd.gun.pistol * .5, 0, .01], size: [Bd.gun.pistol * .5, .022, .03], bevel: .3 }); M.color(C.gunLight).box({ at: [Bd.gun.pistol * .8, 0, .01], size: [.02, .03, .036] }); M.color(C.muzzle, E_FLASH).ellipsoid({ at: [Bd.gun.pistol + .04, 0, 0], radius: [.035, .03, .03], rings: 2, seg: 5 }); }
+  // the legs: sculpted thigh and shin plates, chrome knee guards, heavy boots with a toe plate
+  for (const s of ["L", "R"]) { limbShell(M, "thigh" + s, Bd.thigh, .1, .095, C.plate, seg); M.color(C.chrome).ellipsoid({ at: [Bd.thigh, 0, .03], radius: [.065, .085, .085], rings: 3, seg: low ? 5 : 8 });
+    limbShell(M, "shin" + s, Bd.shin, .09, .108, look === "skull" ? C.plate : C.plateLight, seg);
+    M.bone("foot" + s).color(C.plateDark).box({ at: [.04, 0, -.02], size: [.15, .095, .055], bevel: .3, taper: .2 }); M.color(C.chromeDark).box({ at: [.13, 0, -.05], size: [.06, .09, .02], bevel: .3 });
+    if (!low) M.color(look === "skull" ? C.trim : C.plateHi).box({ at: [.1, 0, .03], size: [.05, .07, .012], bevel: .4 }); }
+  return metalBake(M.done());
 }
 function buildTurret(tier) {
   const M = meshBuilder(TURRET_SKELETON, TIER_DETAIL[tier]), C = COL, low = tier === "low";
@@ -113,7 +158,7 @@ function buildTurret(tier) {
   for (const s of [-1, 1]) M.color(C.gunLight).lathe({ at: [.1, s * .05, -.01], F: [1, 0, 0], rings: [[0, .025], [.25, .022]], seg: low ? 5 : 7 });
   M.color(hex(A.turretEye), E_FACE).ellipsoid({ at: [.17, 0, .04], radius: [.025, .025, .025], rings: 2, seg: 5 }); M.color(C.seam, E_CORE).ellipsoid({ at: [0, 0, .13], radius: [.02, .02, .02], rings: 2, seg: 5 });
   M.color(C.muzzle, E_FLASH).ellipsoid({ at: [.38, 0, -.01], radius: [.04, .06, .04], rings: 2, seg: 5 });
-  return M.done();
+  return metalBake(M.done());
 }
 export const TURRET_SKELETON = defineSkeleton([{ name: "base", parent: null, at: [0, 0, 0] }, { name: "dome", parent: null, at: [0, 0, .26] }]); // both roots, laid each frame
 export function bruiserMesh(tier = "full", look = "screen") { const key = `${look}:${tier}`; let m = MESHES.get(key); if (!m) { m = look === "turret" ? buildTurret(tier) : buildBody(look, tier); MESHES.set(key, m); } return m; }
