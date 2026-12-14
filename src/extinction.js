@@ -33,9 +33,9 @@
 // end on a reload). Everything runs on the update's dt (a pause or a background stops it). A new area or a death ends the wraiths.
 // Presentation: reduced motion and safe mode hold every sway and flutter still and draw no afterimages or smoke; the low quality
 // tier draws no smoke and a single streak in place of afterimages.
-import { latticePassives } from "./transit-lattice.js?v=r1290-0578e083852c";
-import { isDriversWhip, BREACH, breachRelease } from "./drivers-whip.js?v=r1290-0578e083852c";
-import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c";
+import { latticePassives } from "./transit-lattice.js?v=r1291-3a97bf4b09ec";
+import { isDriversWhip, BREACH, breachRelease } from "./drivers-whip.js?v=r1291-3a97bf4b09ec";
+import { unharmablePerson } from "./townsfolk.js?v=r1291-3a97bf4b09ec";
 
 const f = Object.freeze;
 export const EXTINCTION = f({

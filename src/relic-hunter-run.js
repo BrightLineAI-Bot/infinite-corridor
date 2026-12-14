@@ -3,28 +3,28 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1290-0578e083852c";
-import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1290-0578e083852c";
-import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1290-0578e083852c";
-import { nextFromPool, grantWorld } from "./world-finds.js?v=r1290-0578e083852c";
-import { ownedV0 } from "./progression.js?v=r1290-0578e083852c";
-import { whipItem } from "./drivers-whip.js?v=r1290-0578e083852c";
-import { minesItem } from "./plague-mines.js?v=r1290-0578e083852c";
-import { nunchakuItem } from "./tool-nunchaku.js?v=r1290-0578e083852c";
-import { gourdItem } from "./benders-gourd.js?v=r1290-0578e083852c";
-import { skyHammerItem } from "./sky-hammer.js?v=r1290-0578e083852c";
-import { stormWinderItem } from "./storm-winder.js?v=r1290-0578e083852c";
-import { asceticItem } from "./ascetic-headdress.js?v=r1290-0578e083852c";
-import { sentinelItem } from "./sentinel-rig.js?v=r1290-0578e083852c";
-import { zipItem } from "./zipcaster.js?v=r1290-0578e083852c";
-import { atlasItem } from "./atlas-stone.js?v=r1290-0578e083852c";
-import { cloudItem } from "./cloudfront.js?v=r1290-0578e083852c";
-import { greatbowItem } from "./greatbow-find.js?v=r1290-0578e083852c";
-import { compassItem } from "./architects-compass-find.js?v=r1290-0578e083852c"; // the Architect's Compass (2026-12-12)
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1290-0578e083852c"; // Region Leads (2026-12-11)
-import { apertureTier } from "./world.js?v=r1290-0578e083852c";
-import { mapWidth } from "./tool-kit.js?v=r1290-0578e083852c";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1290-0578e083852c";
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1291-3a97bf4b09ec";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1291-3a97bf4b09ec";
+import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.js?v=r1291-3a97bf4b09ec";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1291-3a97bf4b09ec";
+import { ownedV0 } from "./progression.js?v=r1291-3a97bf4b09ec";
+import { whipItem } from "./drivers-whip.js?v=r1291-3a97bf4b09ec";
+import { minesItem } from "./plague-mines.js?v=r1291-3a97bf4b09ec";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1291-3a97bf4b09ec";
+import { gourdItem } from "./benders-gourd.js?v=r1291-3a97bf4b09ec";
+import { skyHammerItem } from "./sky-hammer.js?v=r1291-3a97bf4b09ec";
+import { stormWinderItem } from "./storm-winder.js?v=r1291-3a97bf4b09ec";
+import { asceticItem } from "./ascetic-headdress.js?v=r1291-3a97bf4b09ec";
+import { sentinelItem } from "./sentinel-rig.js?v=r1291-3a97bf4b09ec";
+import { zipItem } from "./zipcaster.js?v=r1291-3a97bf4b09ec";
+import { atlasItem } from "./atlas-stone.js?v=r1291-3a97bf4b09ec";
+import { cloudItem } from "./cloudfront.js?v=r1291-3a97bf4b09ec";
+import { greatbowItem } from "./greatbow-find.js?v=r1291-3a97bf4b09ec";
+import { compassItem } from "./architects-compass-find.js?v=r1291-3a97bf4b09ec"; // the Architect's Compass (2026-12-12)
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.js?v=r1291-3a97bf4b09ec"; // Region Leads (2026-12-11)
+import { apertureTier } from "./world.js?v=r1291-3a97bf4b09ec";
+import { mapWidth } from "./tool-kit.js?v=r1291-3a97bf4b09ec";
+import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord } from "./relic-hunter.js?v=r1291-3a97bf4b09ec";
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
 installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });

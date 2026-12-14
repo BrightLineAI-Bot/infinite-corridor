@@ -42,10 +42,10 @@
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
 // them). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
-import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c";
-import { weaponKey } from "./items.js?v=r1290-0578e083852c";
-import { latticePassives } from "./transit-lattice.js?v=r1290-0578e083852c";
-import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1290-0578e083852c";
+import { unharmablePerson } from "./townsfolk.js?v=r1291-3a97bf4b09ec";
+import { weaponKey } from "./items.js?v=r1291-3a97bf4b09ec";
+import { latticePassives } from "./transit-lattice.js?v=r1291-3a97bf4b09ec";
+import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1291-3a97bf4b09ec";
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({

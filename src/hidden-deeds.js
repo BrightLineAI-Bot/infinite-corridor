@@ -30,9 +30,9 @@
 //   save.deeds = { v: 1, picks: { questId: { on, family, n } } | null (made on first read, from the seed), counts: { questId: n },
 //                  hints: { questId: murmurs said (0 to 2) }, felt: { questId: play seconds }, done: { questId: play seconds },
 //                  opened: { questId: play seconds } }
-import { hashSeed } from "./random.js?v=r1290-0578e083852c";
-import { QUESTS, questDue } from "./quests.js?v=r1290-0578e083852c";
-import { REGION_FAMILIES, FAMILY_IDS } from "./region-leads.js?v=r1290-0578e083852c";
+import { hashSeed } from "./random.js?v=r1291-3a97bf4b09ec";
+import { QUESTS, questDue } from "./quests.js?v=r1291-3a97bf4b09ec";
+import { REGION_FAMILIES, FAMILY_IDS } from "./region-leads.js?v=r1291-3a97bf4b09ec";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);

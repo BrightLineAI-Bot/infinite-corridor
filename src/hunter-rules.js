@@ -18,33 +18,34 @@
 // functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
 // Each phase is judged twice: as it is, and with Aura Shards held (lattice-fields.ts AURA_SHARDS: an aura counts as a field and a
 // spell running), so a verdict can say "yes, with Aura Shards" once the player knows of it.
-import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.js?v=r1290-0578e083852c";
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.js?v=r1290-0578e083852c";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1290-0578e083852c"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
-import { PYROMANCER } from "./pyromancer.js?v=r1290-0578e083852c"; // Pyromancer (2026-12-12): its facts come from its table
-import { NIGHT_HAWK, hawkBands } from "./night-hawk.js?v=r1290-0578e083852c"; // Night Hawk (2026-12-12): its facts come from its table
-import { MAGE_MASTER, mageBands } from "./mage-master.js?v=r1290-0578e083852c"; // Mage Master (2026-12-12): its facts come from its table
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1290-0578e083852c"; // Transpose's seal radius (Mage Master's empowered mages)
-import { EXTINCTION, extinctionBands } from "./extinction.js?v=r1290-0578e083852c"; // Extinction (2026-12-12): its facts come from its table
-import { CRIPPLE } from "./cripple.js?v=r1290-0578e083852c";
-import { ARCHITECTS_COMPASS, compassBands } from "./architects-compass.js?v=r1290-0578e083852c"; // the Architect's Compass and Earth Mother (2026-12-12): their facts come from the table // the Cripple cap and tick Extinction changes
-import { BREACH } from "./drivers-whip.js?v=r1290-0578e083852c"; // Breach, Extinction's full band
-import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1290-0578e083852c";
-import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1290-0578e083852c";
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1290-0578e083852c";
-import { ORBIT } from "./orbit-volley.js?v=r1290-0578e083852c";
-import { latticePassives, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1290-0578e083852c";
-import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1290-0578e083852c";
-import { GLYPHS, CHARGE_GLYPH } from "./glyphs.js?v=r1290-0578e083852c";
-import { QUESTS, QUEST_IDS, farthest, stepPlace } from "./quests.js?v=r1290-0578e083852c";
-import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.js?v=r1290-0578e083852c";
-import { robotHeld } from "./crater-gate.js?v=r1290-0578e083852c";
-import { deedsKnown, deedCarryWords } from "./hidden-deeds.js?v=r1290-0578e083852c"; // Hidden Deeds: only the deeds done are ever told; deed leads: the field words
-import { READINGS, READING_ORDER } from "./lore.js?v=r1290-0578e083852c";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1290-0578e083852c";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1290-0578e083852c";
-import { relaysAwayOf } from "./far-array.js?v=r1290-0578e083852c";
-import { milestonesUnderWay } from "./world-routes.js?v=r1290-0578e083852c";
+import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.js?v=r1291-3a97bf4b09ec";
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.js?v=r1291-3a97bf4b09ec";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1291-3a97bf4b09ec"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
+import { PYROMANCER } from "./pyromancer.js?v=r1291-3a97bf4b09ec"; // Pyromancer (2026-12-12): its facts come from its table
+import { NIGHT_HAWK, hawkBands } from "./night-hawk.js?v=r1291-3a97bf4b09ec"; // Night Hawk (2026-12-12): its facts come from its table
+import { MAGE_MASTER, mageBands } from "./mage-master.js?v=r1291-3a97bf4b09ec"; // Mage Master (2026-12-12): its facts come from its table
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1291-3a97bf4b09ec"; // Transpose's seal radius (Mage Master's empowered mages)
+import { EXTINCTION, extinctionBands } from "./extinction.js?v=r1291-3a97bf4b09ec"; // Extinction (2026-12-12): its facts come from its table
+import { CRIPPLE } from "./cripple.js?v=r1291-3a97bf4b09ec";
+import { ARCHITECTS_COMPASS, compassBands } from "./architects-compass.js?v=r1291-3a97bf4b09ec"; // the Architect's Compass and Earth Mother (2026-12-12): their facts come from the table // the Cripple cap and tick Extinction changes
+import { BREACH } from "./drivers-whip.js?v=r1291-3a97bf4b09ec"; // Breach, Extinction's full band
+import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1291-3a97bf4b09ec";
+import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1291-3a97bf4b09ec";
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1291-3a97bf4b09ec";
+import { ORBIT } from "./orbit-volley.js?v=r1291-3a97bf4b09ec";
+import { latticePassives, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1291-3a97bf4b09ec";
+import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1291-3a97bf4b09ec";
+import { GLYPHS, CHARGE_GLYPH } from "./glyphs.js?v=r1291-3a97bf4b09ec";
+import { QUESTS, QUEST_IDS, farthest, stepPlace } from "./quests.js?v=r1291-3a97bf4b09ec";
+import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.js?v=r1291-3a97bf4b09ec";
+import { robotHeld } from "./crater-gate.js?v=r1291-3a97bf4b09ec";
+import { deedsKnown, deedCarryWords } from "./hidden-deeds.js?v=r1291-3a97bf4b09ec"; // Hidden Deeds: only the deeds done are ever told; deed leads: the field words
+import { READINGS, READING_ORDER } from "./lore.js?v=r1291-3a97bf4b09ec";
+import { watcherKnown } from "./watcher-arc.js?v=r1291-3a97bf4b09ec"; // the Watcher's arc (2026-12-13): only the beats met, only the scenes witnessed
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1291-3a97bf4b09ec";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1291-3a97bf4b09ec";
+import { relaysAwayOf } from "./far-array.js?v=r1291-3a97bf4b09ec";
+import { milestonesUnderWay } from "./world-routes.js?v=r1291-3a97bf4b09ec";
 
 const f = Object.freeze;
 export const HUNTER_RULES = f({
@@ -75,7 +76,7 @@ export const HUNTER_TOOLS = f([
     description: "Tim's progress: open quests with their current step, what the compass is set on (his watches), milestones under way, the Far Array (relays left before the Listener returns or the Mouth moves; only once he has been there), sections explored, crossings cleared, the Deep's record; quest lines still to come within reach (who gives each and what opens it), threads under way with a nudge, and the hidden deeds already done (never one not yet done).",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({}) }) }),
   f({ name: "known_lore", eager_input_streaming: true,
-    description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met. Optional `topic` filters by name or words. Only what he has already found.",
+    description: "What Tim has read and met: thread pieces read (their text), readings entered, world beasts and creatures met, and what is written under The Watcher (its Journal lines and the scenes he has seen). Optional `topic` filters by name or words. Only what he has already found.",
     input_schema: f({ type: "object", additionalProperties: false, properties: f({ topic: f({ type: "string", minLength: 1, maxLength: 80, description: "Optional: a name or words to filter by." }) }) }) }),
 ]);
 const TOOL_BY_NAME = f(Object.fromEntries(HUNTER_TOOLS.map((t) => [t.name, t])));
@@ -606,9 +607,11 @@ export function knownLore(save, input = {}) {
   for (const id of sortedKeys(wb)) { const B = WORLD_BEASTS[id], q = wb[id]; if (!B || !plain(q)) continue; const s = whole(q.slain), e = whole(q.escaped), met = s || e || whole(q.active?.tries) > 0; if (!met || !hit(B.name)) continue; beasts.push({ name: B.name, slain: s, escaped: e }); }
   const creatures = [], cc = save?.codex?.creatures;
   for (const k of sortedKeys(cc)) { if (!cc[k]) continue; const M = MONSTER_PACK[k], name = creatureName(k); if (!hit(name, M?.epithet, M?.lore)) continue; creatures.push(M ? { name, epithet: M.epithet, lore: clip(M.lore, HUNTER_RULES.loreChars) } : { name }); }
+  const watcher = [];
+  for (const q of watcherKnown(save)) if (hit(q.title, q.journal, q.scene, "watcher")) watcher.push({ title: q.title, ...(q.journal ? { journal: clip(q.journal, HUNTER_RULES.loreChars) } : {}), ...(q.scene ? { scene: clip(q.scene, HUNTER_RULES.loreChars) } : {}) });
   const L = HUNTER_RULES.lists;
-  return { topic: input.topic || null, threads: threads.slice(0, L), readings: readings.slice(0, L), worldBeastsMet: beasts.slice(0, L), creaturesMet: creatures.slice(0, L),
-    ...(threads.length + readings.length + beasts.length + creatures.length === 0 ? { note: input.topic ? "Nothing Tim has found matches that topic." : "Tim has found no lore yet." } : {}) };
+  return { topic: input.topic || null, threads: threads.slice(0, L), readings: readings.slice(0, L), worldBeastsMet: beasts.slice(0, L), creaturesMet: creatures.slice(0, L), ...(watcher.length ? { watcher: watcher.slice(0, L) } : {}),
+    ...(threads.length + readings.length + beasts.length + creatures.length + watcher.length === 0 ? { note: input.topic ? "Nothing Tim has found matches that topic." : "Tim has found no lore yet." } : {}) };
 }
 // Runs a tool by name. The input must already have passed validateToolInput. Returns the result as JSON text, bounded.
 export function runHunterTool(save, name, input = {}) {

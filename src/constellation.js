@@ -8,21 +8,21 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1290-0578e083852c"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1290-0578e083852c";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1290-0578e083852c"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1290-0578e083852c"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1290-0578e083852c";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1290-0578e083852c"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1290-0578e083852c";
-import { pairingMods } from "./spell-slots.js?v=r1290-0578e083852c";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1290-0578e083852c";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1290-0578e083852c";
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1290-0578e083852c"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1290-0578e083852c";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1290-0578e083852c"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1290-0578e083852c"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1290-0578e083852c"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1291-3a97bf4b09ec"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1291-3a97bf4b09ec";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1291-3a97bf4b09ec"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1291-3a97bf4b09ec"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1291-3a97bf4b09ec";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1291-3a97bf4b09ec"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1291-3a97bf4b09ec";
+import { pairingMods } from "./spell-slots.js?v=r1291-3a97bf4b09ec";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1291-3a97bf4b09ec";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1291-3a97bf4b09ec";
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1291-3a97bf4b09ec"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1291-3a97bf4b09ec";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1291-3a97bf4b09ec"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1291-3a97bf4b09ec"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1291-3a97bf4b09ec"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 

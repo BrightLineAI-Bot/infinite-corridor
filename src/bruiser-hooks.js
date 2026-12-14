@@ -1,10 +1,10 @@
 // The Foundry Bailiffs' hooks into the game (Tim, 2026-12-12): game.ts, renderer.ts and monster-pack.ts call only these, each one line.
 // Everything else is bruisers.ts (data, save, spawner, power), bruiser-squad.ts (the squad), bruiser-moves.ts (the runtime) and
 // bruiser-echo.ts (Closed Circuit). This module never imports game.ts.
-import { BRUISER, CIRCUIT_ECHO_ID, CIRCUIT_ECHO, TRIO_NAME, isBruiser, isBruiserTurret, noteBruiserSlain, trioFallen, trioPaid, noteTrioPaid, trioOf } from "./bruisers.js?v=r1290-0578e083852c";
-import { boardOf } from "./bruiser-squad.js?v=r1290-0578e083852c";
-import { relayLift, relayEnd, endTurret, resetBruiserRuntime } from "./bruiser-moves.js?v=r1290-0578e083852c";
-import { circuitHit } from "./bruiser-echo.js?v=r1290-0578e083852c";
+import { BRUISER, CIRCUIT_ECHO_ID, CIRCUIT_ECHO, TRIO_NAME, isBruiser, isBruiserTurret, noteBruiserSlain, trioFallen, trioPaid, noteTrioPaid, trioOf } from "./bruisers.js?v=r1291-3a97bf4b09ec";
+import { boardOf } from "./bruiser-squad.js?v=r1291-3a97bf4b09ec";
+import { relayLift, relayEnd, endTurret, resetBruiserRuntime } from "./bruiser-moves.js?v=r1291-3a97bf4b09ec";
+import { circuitHit } from "./bruiser-echo.js?v=r1291-3a97bf4b09ec";
 
 const byId = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && isBruiser(e)) return e; return null; };
 // The pack world's entries (game.ts packWorld spreads them in): ground she may be swatted onto (open, no lethal hazard). One object

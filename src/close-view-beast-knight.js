@@ -9,12 +9,12 @@
 //
 // Body units are the standard view's (a tile times the actor's scale). monster-pack.ts reaches close-view.ts, which loads this
 // module before monster-pack.ts has finished loading, so its tables are read lazily (never at module load).
-import { ATTACK_MODULES, packWindupScale, KNIGHT } from "./monster-pack.js?v=r1290-0578e083852c";
+import { ATTACK_MODULES, packWindupScale, KNIGHT } from "./monster-pack.js?v=r1291-3a97bf4b09ec";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1290-0578e083852c";
-import { KNIGHT_BODY } from "./close-view-beast-knight-body.js?v=r1290-0578e083852c";
+} from "./close-view-beast-rig.js?v=r1291-3a97bf4b09ec";
+import { KNIGHT_BODY } from "./close-view-beast-knight-body.js?v=r1291-3a97bf4b09ec";
 
 function knightJoints() {
   const J = KNIGHT_BODY.joints, d = (a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);

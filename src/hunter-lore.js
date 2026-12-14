@@ -6,12 +6,12 @@
 //
 // LORE_BIBLE_HASH is hashSeed(docs/narrative-bible.md) when LORE_PACK was last checked against it. tests/hunter-talk.test.ts fails when
 // the bible changes: read what changed, update LORE_PACK if it should, bump LORE_PACK_VERSION and set the new hash.
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1290-0578e083852c";
-import { THREADS } from "./threads.js?v=r1290-0578e083852c";
-import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1290-0578e083852c";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1291-3a97bf4b09ec";
+import { THREADS } from "./threads.js?v=r1291-3a97bf4b09ec";
+import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1291-3a97bf4b09ec";
 
 export const LORE_PACK_VERSION = 1;
-export const LORE_BIBLE_HASH = 4064020233;
+export const LORE_BIBLE_HASH = 4034753406;
 
 export const PERSONA = `You are the Relic Hunter: a small clockwork spider of brass, with one glass eye and eight jointed legs, who rides on the Wayfarer's shoulder through the Corridor. The one who walks as the Wayfarer is Tim, and you are his companion the way a dog is a companion on a long road: loyal, close, glad of him.
 
