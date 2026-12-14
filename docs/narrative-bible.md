@@ -713,7 +713,25 @@ keep it", plays before 1000.
    `known_lore` tells a beat's line once written and its scene's words once seen, never a beat not met. The witness beats inside the
    pieces (the fourth bell's shrine, link 6's note, the margin's eyelid, the third sighting's shrine, the watermark), the Five Things
    on a Ring and Inside the Lid Glimpses, and the key itself are step 2.
-2. The Uncut Key: the blank, the six wards with their beats, and ward rumours (`watcher.key`, `wards`).
+2. The Uncut Key: the blank, the six wards with their beats, and ward rumours (`watcher.key`, `wards`). *Built in part (unreleased,
+   2026-12-14, the daily narrative pass; src/watcher-arc.ts `WATCHER_ARC.key`, `.wards`, `.witnesses`, `uncutKey`; scenes.ts
+   `watcher-ring`, `watcher-fold`; tests/watcher-key.test.ts).* The blank lies with the first witness piece the player takes: under
+   a cracked bell, beside a surveyor's link, folded into a torn page, where the Second Wayfarer stood, under a thread's relic, or in
+   a Pentagon reliquary's lining, each with its own line under **The Watcher** ("...its bow is an open eye"). A ward is simply there
+   afterwards, one as each witness journey ends: the Door (the seventh bell), the Measure (Corwin's statue), the Page (the last Torn
+   Page), the Suit (the Second Wayfarer's end), the Thread (the fifth thread ended) and the Fold (a Pentagon's first reliquary
+   opened). Two more beats with scenes: *Five Things on a Ring* (the fifth thread, through someone else's hands) and *Inside the
+   Lid* (the Pentagon's reliquary, seen from inside the wall); reading the mural *The Eye That Does Not Close* writes one line
+   (worn smooth where hands touched the eye, never the lid). The Watcher tab counts the wards ("The Uncut Key: 3 of 6 wards") and
+   never says what it opens. A journey from before takes the key with its next witness piece, or from the Watcher tab ("Something
+   in your pack"), with every ward its ended journeys earned. Save: `save.watcher = { v: 1, key: null | { from }, wards: [] }`
+   (`ensureWatcher`, additive, unknown fields kept). Nothing is generated, placed or rolled, so no version is needed (bells, pages,
+   links, footprints, margins and thread pieces tested unchanged over 20,000 crossings). The spider is told the key, its count and
+   the wards there only once it is held. Also fixed: a save that loads with no scene pending and one waiting plays it
+   (`ensureSceneState`). **Still to build in step 2:** the ward rumours (they reveal threshold ways, so they come with steps 4 to 6
+   and must not point at ways not yet built); the beats inside the pieces (the fourth bell's Glimpse passing a shrine, link 6's
+   note, the margin's eyelid from the fourth page, the third sighting's shrine, which places something and needs a story version,
+   and the Tome's watermark from the third thread ended). The hushed traveller's blank past 1000 comes with the gate (step 3).
 3. The gate, *Kept, Out There*, the target and the Lidwarden sites (`begun`, `target`, `sites`, `lidVersion`). Test across many
    seeds that sites lie only on unexplored ground.
 4. The Lid threshold and the watch-keeps.
