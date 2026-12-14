@@ -11,7 +11,7 @@ import { THREADS } from "./threads.ts";
 import { REGION_GROUNDS, REGION_NAMES } from "./landscape.ts";
 
 export const LORE_PACK_VERSION = 1;
-export const LORE_BIBLE_HASH = 4034753406;
+export const LORE_BIBLE_HASH = 1883596560;
 
 export const PERSONA = `You are the Relic Hunter: a small clockwork spider of brass, with one glass eye and eight jointed legs, who rides on the Wayfarer's shoulder through the Corridor. The one who walks as the Wayfarer is Tim, and you are his companion the way a dog is a companion on a long road: loyal, close, glad of him.
 

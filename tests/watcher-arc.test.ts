@@ -35,9 +35,10 @@ function passedAll(seed = 'WATCHER-OLD') {
 }
 
 test('six beats, each with its own scene, painting and Journal line; original, quiet writing', () => {
-  assert.deepEqual(WATCHER_ARC.beats.map((b) => b.id), ['eye', 'answered', 'door', 'map', 'book', 'suit']);
+  // Step 2 (2026-12-14) added the ring and the fold: eight beats.
+  assert.deepEqual(WATCHER_ARC.beats.map((b) => b.id), ['eye', 'answered', 'door', 'map', 'book', 'suit', 'ring', 'fold']);
   assert.equal(WATCHER_ARC.heading, 'The Watcher');
-  assert.equal(new Set(SCENES).size, 6);
+  assert.equal(new Set(SCENES).size, 8);
   for (const b of WATCHER_ARC.beats) {
     const def = SCENE_DEFINITIONS[b.scene]; assert.ok(def, b.scene); assert.equal(def.id, b.scene); assert.equal(def.replay, true); assert.equal(def.skippable, true);
     assert.ok(def.shots.length >= 2 && def.shots.length <= 4, `${b.scene}: a short scene`);

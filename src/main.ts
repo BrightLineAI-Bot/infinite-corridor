@@ -93,7 +93,7 @@ import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-networ
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.ts";
 import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene,sceneDefinition } from "./scenes.ts";
-import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
+import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown, watcherKeyStatus, watcherKeyOwed, uncutKey } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
 import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
@@ -1841,6 +1841,8 @@ function drawGate(canvas,f){const ctx=canvas.getContext("2d"),w=canvas.width,h=c
 // arc's scenes witnessed (each replays), and any beat this journey passed before its scene existed, offered to watch once.
 function renderWatcher(out){
   const h=document.createElement("h3");h.textContent=WATCHER_ARC.heading;out.append(h);
+  const key=watcherKeyStatus(save);if(key){const p=document.createElement("p");p.className="options-note";p.textContent=`${key.title}: ${key.cut} of ${key.of} wards.`;out.append(p)} // step 2 (2026-12-14): the Journal counts the wards, never says what it opens
+  else if(watcherKeyOwed(save)){const b=uiButton("Something in your pack",()=>{uncutKey(save);persist();openJournal("watcher")});b.className="journal-replay";out.append(b)} // a journey from before: the key lay with a piece already taken
   const entries=watcherEntries(save);
   if(!entries.length){const p=document.createElement("p");p.className="options-note";p.textContent="Nothing written here yet.";out.append(p)}
   for(const e of entries){const article=document.createElement("article"),p=document.createElement("p");article.className="item";p.textContent=String(e.text||"");article.append(p);out.append(article)}
