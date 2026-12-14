@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1291 (this merge, #967); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1292 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1292 | Claude | claude/narrative-uncut-key / #PRNUM | The Watcher's arc, step 2: the Uncut Key | Merged (#PRNUM); preview follows. |
 | 1291 | Claude | claude/narrative-watcher-scenes / #967 | The Watcher's arc, step 1: scenes for the existing beats | Merged (#967); preview follows. |
 | 1290 | Claude | claude/spire-rift-fix / #966 | Steps off the compass's spire measure from real ground | Merged (#966); preview follows. |
 | 1289 | Claude | claude/architects-compass / #964 | The Architect's Compass and Earth Mother | Merged (#964); preview follows. |
