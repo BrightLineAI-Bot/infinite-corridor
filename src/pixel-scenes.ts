@@ -366,6 +366,35 @@ function keptExtras(sc) {
   const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist"; // over the horizon mist, so the fires show through it
   return { after: mist ? mist.id : "far1", layers: [...fire(far, 5, [.3, .5], [5, 13], 2), ...fire(near, 9, [.35, .6, .8], [7, 19], 4)] };
 }
+// The Lid (the Watcher's arc, step 4): the line of fires out to the eye. Fires on the moor from near the frame's foot out to a
+// vanishing point on the horizon, each smaller, fainter and flickering out of step with the last; where the line ends no fire
+// burns, only a pale breath of light on the horizon, wide and low, as if something were looking up over the edge of the world.
+const KEPT_INTO = ["fa0", "fa1", "fa2", "fa3", "sky2", "sky3", "sky4", "sky5", "sky6", "md0", "md1", "md2", "md3", "md4"];
+function lidFire(p, r, tall, k, i, amounts) {
+  return [
+    { id: `lidFire${i}`, kind: "glow", x: p.x, y: p.y - 1, r, squash: .7, tint: "am3", amounts, into: KEPT_INTO, falloff: 1.8, dither: 1, flicker: .5, flickerK: k },
+    { kind: "mass", points: [[p.x - tall / 2, p.y + 1], [p.x, p.y - tall], [p.x + tall / 2, p.y + 1]], ramp: ["am2", "am3", "am4"], value: .8, texture: 0, lit: 0, jag: 0, seed: 931 + i },
+  ];
+}
+function lidLineExtras(sc, n = 6, faint = 1) {
+  const { w, h } = sc, near = { x: w * .8, y: h * .8 }, end = { x: w * .36, y: h * .605 }, layers = [];
+  for (let i = 0; i < n; i++) { const t = Math.pow(i / n, .7), x = R(near.x + (end.x - near.x) * t), y = R(near.y + (end.y - near.y) * t), s = 1 - t * .85;
+    layers.push(...lidFire({ x, y }, Math.max(3, R(10 * s)), Math.max(1, R(4 * s)), [5 + i * 2, 13 + i * 3], i, [.3 * faint * s + .1, .55 * faint * s + .1].map((v) => Math.min(.85, v)))); }
+  layers.push({ id: "lidEyeLight", kind: "glow", x: R(end.x - w * .04), y: R(end.y - 2), r: R(w * .2), squash: .22, tint: "lu3", amounts: [.08 * faint, .16 * faint], into: KEPT_INTO, falloff: 1.4, dither: 1 });
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist";
+  return { after: mist ? mist.id : "far1", layers };
+}
+// Under the shrine: a ceiling of earth and roots over the frame's top, ragged where it was cut, and in the far wall a pale line.
+function lidTunnelExtras(sc) {
+  const { w, h } = sc, edge = []; for (let k = 0; k <= 12; k++) edge.push([R(w * k / 12), R(h * (.4 + .05 * Math.sin(k * 1.9) + (k % 3 ? .02 : -.02)))]);
+  const roof = [[-2, -2], [w + 2, -2], ...edge.slice().reverse()];
+  const cx = R(w * .56), cy = R(h * .5), cut = [[cx - 1, cy - 26], [cx + 1, cy - 26], [cx + 1, cy + 8], [cx - 1, cy + 8]];
+  return { after: "far1", layers: [
+    { id: "lidEarth", kind: "mass", points: roof, ramp: ["md0", "md1", "nr0"], value: .2, texture: .3, texScale: [3, 5], lit: .2, light: [0, 1], jag: .5, seed: 941 },
+    { id: "lidCut", kind: "mass", points: cut, ramp: ["gl0", "gl1", "lu3"], value: .6, texture: .2, texScale: [1, 3], lit: 0, jag: 0, seed: 942 },
+    { kind: "glow", x: cx, y: cy - 9, r: 14, squash: 1.6, tint: "lu3", amounts: [.12, .22], into: KEPT_INTO, falloff: 1.5, dither: 1, flicker: .2, flickerK: [9, 23] },
+  ] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -382,6 +411,12 @@ export const GAME_STORY_SCENES = {
   keyRing: { title: "Five Things on a Ring", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "warm", figures: [{ id: "hands", who: "stranger", action: "kneel", to: "centre" }] } },
   // Step 3 (2026-12-15): the gate, Kept, Out There: two fires on the far ridges, the nearer answered by the farther (keptExtras).
   keptFires: { title: "Kept, Out There", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: keptExtras },
+  // Step 4 (2026-12-15): the Lid threshold, each way (scenes.ts watcher-lid-*), and the line of fires they all show.
+  lidCrypt: { title: "The Lid", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
+  lidTunnel: { title: "The Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: lidTunnelExtras },
+  lidKeep: { title: "The Lid", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: keptExtras },
+  lidLens: { title: "The Lid", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: (sc) => lidLineExtras(sc, 4, .6) },
+  lidLine: { title: "The Lid", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [] }, extras: (sc) => lidLineExtras(sc) },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();

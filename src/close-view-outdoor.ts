@@ -234,6 +234,9 @@ export const OUTDOOR = f({
   // bounds: at most this many solids in a section (the buffer never grows past it)
   maxOutcrops: 1600, maxTrees: 160,
   towerDoor: f({ width: .62, height: .95, frame: .1, proud: .012, stone: f([.55, .52, .47]), wood: f([.13, .1, .08]), trim: f([.66, .57, .42]) }), // tall towers' doors (outdoorMesh)
+  // The watch-keep's fire (watcher-lid.ts; outdoorMesh): an iron brazier on four short legs in the middle of the crown, and in it a
+  // fire of lit tongues (mat 9, which carries its own light), tallest in the middle; drawn only on a keep (`watchKeep`).
+  keepFire: f({ bowl: .34, rim: .42, legs: .2, depth: .16, iron: f([.16, .14, .13]), ember: f([1, .42, .12]), flame: f([1, .72, .3]), core: f([1, .93, .7]), tongues: 7, height: .62 }),
   // The heightfield (version 2, Tim 2026-11-11: "it doesn't show the different heights of things... the depths of holes in
   // canyons, chasms... Everything just looks kind of flat"). Every walkable tile stands at its level's height (the ordinary
   // view's LIFT_PER_LEVEL, a great tree's levels taller), a ramp tile slopes between its neighbours, a level's edge is a
@@ -385,6 +388,7 @@ export function outdoorSkyId(map) {
 // weighed by the section's weather. Pure and cached per map; nothing generated or saved changes.
 const MOOD_OF = new WeakMap(), MOOD_IDS = Object.keys(OUTDOOR.moods);
 export function outdoorMoodId(map) {
+  if (map && typeof map.skyMood === "string" && Object.hasOwn(OUTDOOR.moods, map.skyMood)) return map.skyMood; // a section that keeps its own sky (watcher-lid.ts: always night over the watch-keep)
   const known = map && typeof map === "object" ? MOOD_OF.get(map) : null; if (known && known.weather === map.weather) return known.id;
   const id = moodFor(map?.seed, map?.rx, map?.ry, map?.weather); if (map && typeof map === "object") MOOD_OF.set(map, { weather: map.weather, id }); return id;
 }
@@ -478,7 +482,8 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
   const trees = (map?.objects || []).filter(outdoorTreeObject).slice(0, OUTDOOR.maxTrees), Mn = OUTDOOR.towering.merlon;
   const towers = (map?.objects || []).filter((o) => o?.kind === "tallTower" && o.bounds && o.door).slice(0, 2); // tall towers: the door on the face (tall-towers.ts)
   const HW = map?.homeworld ? homeworldSolidVerts(map, relief, OUTDOOR.terrain.level) : 0; // version 35: the Machine Homeworld's forms and plants
-  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + HW) * OUTDOOR_FLOATS); let n = 0;
+  const keeps = towers.filter((o) => o.watchKeep && o.fire); // the watch-keep's fire on its crown (OUTDOOR.keepFire)
+  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW) * OUTDOOR_FLOATS); let n = 0;
   const frost = sky?.frost || 0;
   // Rough outcrops (rock, rubble) are faceted mounds: each tile a ring of eight points round its peak, the points shared with
   // a rough neighbour at the heights both compute alike (so a run of rubble is one lumpy ridge, with no seams), the open
@@ -561,6 +566,20 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
     face(x0 - D.frame, x1 + D.frame, base, base + D.height + D.frame, fy, D.stone);
     face(x0, x1, base, base + D.height, fy + (south ? D.proud : -D.proud), D.wood);
     face(x0 - D.frame * 1.6, x1 + D.frame * 1.6, base + D.height, base + D.height + D.frame * 1.3, fy + (south ? 2 * D.proud : -2 * D.proud), D.trim); }
+  // the watch-keep's fire: on the crown's drawn top (the highest of its footprint's columns), a brazier and its tongues of fire
+  for (const o of keeps) { const K = OUTDOOR.keepFire, b = o.bounds, cx = b.x + b.w / 2, cy = b.y + b.h / 2; let top = 0;
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (x >= 0 && y >= 0 && x < w && y < h) top = Math.max(top, heights[y * w + x]);
+    if (!(top > 0)) continue;
+    const ring = (r, z, k = 8, ph = 0) => { const out = []; for (let i = 0; i < k; i++) { const a = ph + i / k * 6.283; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]); } return out; };
+    const band = (A, B, col, mat) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; n = pushQuad(V, n, A[i], A[j], B[j], B[i], col, mat); } };
+    const z0 = top + K.legs, z1 = z0 + K.depth; centre(cx, cy, z0);
+    for (let i = 0; i < 4; i++) { const a = .785 + i * 1.571, lx = cx + Math.cos(a) * K.bowl * .7, ly = cy + Math.sin(a) * K.bowl * .7; n = pushQuad(V, n, [lx - .03, ly, top], [lx + .03, ly, top], [lx + .03, ly, z0], [lx - .03, ly, z0], K.iron, 8); }
+    const foot = ring(K.bowl * .55, z0), lip = ring(K.rim, z1), coals = ring(K.rim * .9, z1 - .02);
+    band(foot, lip, K.iron, 8); for (let i = 0; i < 8; i++) n = pushTri(V, n, coals[i], coals[(i + 1) % 8], [cx, cy, z1 - .01], K.ember, 9);
+    centre(cx, cy, z1 + K.height * .5);
+    for (let i = 0; i < K.tongues; i++) { const a = i / K.tongues * 6.283 + outdoorHash(b.x, b.y, 41 + i), r = K.rim * (.25 + .5 * outdoorHash(b.x, b.y, 51 + i)), tx = cx + Math.cos(a) * r, ty = cy + Math.sin(a) * r;
+      const hh = K.height * (.45 + .55 * (1 - r / K.rim)) * (.8 + .4 * outdoorHash(b.x, b.y, 61 + i)), wd = .07 + .05 * outdoorHash(b.x, b.y, 71 + i), col = i % 3 === 0 ? K.core : K.flame;
+      n = pushTri(V, n, [tx - wd, ty, z1], [tx + wd, ty, z1], [tx, ty, z1 + hh], col, 9); n = pushTri(V, n, [tx, ty - wd, z1], [tx, ty + wd, z1], [tx, ty, z1 + hh], col, 9); } }
   if (HW) n = homeworldSolids(V, n, map, relief, OUTDOOR.terrain.level);
   return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, outcrops, trees: trees.length, merlons };
 }
