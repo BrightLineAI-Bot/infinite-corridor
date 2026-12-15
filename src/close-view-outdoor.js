@@ -18,10 +18,10 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1291-3a97bf4b09ec"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1291-3a97bf4b09ec";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1291-3a97bf4b09ec";
-import { hashSeed } from "./random.js?v=r1291-3a97bf4b09ec";
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1292-ccd8f81f983d"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1292-ccd8f81f983d";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1292-ccd8f81f983d";
+import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
 
 const f = Object.freeze;
 export const OUTDOOR = f({

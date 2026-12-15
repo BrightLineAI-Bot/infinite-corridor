@@ -6,11 +6,11 @@
 // here reads attack timing or changes the game.
 //
 // Body units u are the standard view's (a tile times the actor's scale); the root carries S = e.scale x closeViewScale.
-import { STEGO_ART, STEGO_POSES } from "./wild-stego-render.js?v=r1291-3a97bf4b09ec";
+import { STEGO_ART, STEGO_POSES } from "./wild-stego-render.js?v=r1292-ccd8f81f983d";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1291-3a97bf4b09ec";
+} from "./close-view-beast-rig.js?v=r1292-ccd8f81f983d";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const STEGO_RIG = Object.freeze({

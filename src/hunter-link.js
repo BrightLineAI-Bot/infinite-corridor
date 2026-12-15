@@ -2,8 +2,8 @@
 // request. The key lives only in localStorage under HUNTER_TALK.api.storageKey (with the chosen model and a tiny spend ledger), never
 // in the save, the settings, an export or Copy diagnostics (redactTalkKey). Nothing here runs at load: the one fetch happens only when
 // Tim presses "Test connection". Raw fetch, no SDK. Never imported by the Proving Ground (tests/hunter-talk.test.ts walks its imports).
-import { HUNTER_TALK, talkCost, capCheck } from "./hunter-talk.js?v=r1291-3a97bf4b09ec";
-import { PERSONA } from "./hunter-lore.js?v=r1291-3a97bf4b09ec";
+import { HUNTER_TALK, talkCost, capCheck } from "./hunter-talk.js?v=r1292-ccd8f81f983d";
+import { PERSONA } from "./hunter-lore.js?v=r1292-ccd8f81f983d";
 
 const f = Object.freeze;
 export const HUNTER_LINK = f({

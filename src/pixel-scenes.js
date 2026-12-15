@@ -37,8 +37,8 @@
 //
 // Captions are drawn in the pixel font (capitals, 7 pixels tall) and wrap to the frame. Every scene, story and
 // Glimpse here is listed in the Scene Theatre, so a new one can be watched in the game as soon as it is added.
-import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1291-3a97bf4b09ec";
-import { timePalette, composeScene } from "./pixel-compose.js?v=r1291-3a97bf4b09ec";
+import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1292-ccd8f81f983d";
+import { timePalette, composeScene } from "./pixel-compose.js?v=r1292-ccd8f81f983d";
 
 // One palette for the night scenes: sky, aurora, slate, moss, pale shrine stone, water, lantern amber.
 export const NIGHT_PALETTE = {
@@ -363,6 +363,9 @@ export const GAME_STORY_SCENES = {
   lastMap: { title: "The Last Map", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "standingStone", mood: "calm", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] } },
   lastBook: { title: "The Last Book", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "centre" }] } },
   foldedSuit: { title: "The Folded Suit", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
+  // Step 2 (2026-12-14): the two witness beats that had no scene, both through other eyes.
+  keyRing: { title: "Five Things on a Ring", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "warm", figures: [{ id: "hands", who: "stranger", action: "kneel", to: "centre" }] } },
+  insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();
 // The painting for a story scene and variant (cached: the same object each time, so the engine's caches hold).

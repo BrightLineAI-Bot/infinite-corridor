@@ -23,7 +23,7 @@
 // Angles are degrees relative to the aim, positive clockwise on screen (from +x toward +y, y down), as melee-swing.ts. The
 // Wayfarer holds the sweep in the right hand (CLOSE_VIEW_HELD_GEAR), so the forehand starts on the aim's right (+90) and turns
 // counter-clockwise (`turn` -360); the next press within its visual alternates (direction -1: mirrored, from -90, +360).
-import { circleTouchesSector } from './melee-swing.js?v=r1291-3a97bf4b09ec';
+import { circleTouchesSector } from './melee-swing.js?v=r1292-ccd8f81f983d';
 
 export const GREAT_SWEEP_SWING = Object.freeze({
   hilt: .3, // the blade's inner radius (tiles); the tip is BRAWLER['great-sweep'].radius (with Spellblade and Charged Air)

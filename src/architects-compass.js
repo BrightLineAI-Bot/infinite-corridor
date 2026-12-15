@@ -37,7 +37,7 @@
 // Bounded: blocks, spires, tiles, worms, cables, seeds, rocks, briars and flashes are fixed pools made once (game.compass);
 // nothing is allocated per frame. NOT SAVED: a reload, an area change or death clears them all, the hold and the armed charge
 // (as weapon arts' charges). Durable: save.architectsCompass (items.ts ensureArchitectsCompass: the find and forge record only).
-import { COMPASS_ITEM } from './items.js?v=r1291-3a97bf4b09ec';
+import { COMPASS_ITEM } from './items.js?v=r1292-ccd8f81f983d';
 
 const f = Object.freeze;
 export const ARCHITECTS_COMPASS = f({
