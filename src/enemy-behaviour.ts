@@ -297,7 +297,7 @@ export function behaviourGate(e, b, B, board, dropAttack) {
 // or out of time, or far enough away, it comes on as before. Runtime only (`e.bhv`), never saved.
 function dreadNotice(e, b, board) {
   const D = board.wayfarerDread; if (board.now < (D.next || 0)) return;
-  const c = cowerRoll(e, D.level, true); if (!c) return;
+  const c = cowerRoll(e, D.level, true, D.watched === true); if (!c) return; // step 8: raised on ground first seen after the Watcher's ending (D.watched)
   b.cower = c.time; b.cowerMode = c.mode; D.next = board.now + WAYFARER_DREAD.cower.cooldown * 1000;
 }
 function cowerStep(e, b, board) {

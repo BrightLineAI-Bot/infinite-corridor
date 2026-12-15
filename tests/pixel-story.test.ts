@@ -119,7 +119,7 @@ test('the story painter is driven by its caller: no timers, 15 steps a second, o
 });
 
 test('the Sky Glimpse alone is drawn by the engine: same trigger data, a pixel flag, keyframes at its reduced stills', () => {
-  const flagged = Object.keys(GLIMPSES).filter((id) => GLIMPSES[id].pixel);
+  const flagged = Object.keys(GLIMPSES).filter((id) => GLIMPSES[id].pixel && !GLIMPSES[id].place); // the Watcher's arc, step 8: the returning Glimpses (placed) are pixel-drawn too (tests/watcher-after.test.ts)
   assert.deepEqual(flagged, ['theSky']);
   const g = GLIMPSES.theSky, seq = PIXEL_SEQUENCES[g.pixel], st = sequenceStats(seq);
   assert.ok(seq, 'the flag names a sequence');

@@ -383,7 +383,7 @@ function drawRule(ctx, t, w, h, state) {
   vignette(ctx, w, h, .8);
 }
 const DRAW = { wagonAtDusk: drawWagon, lanternFaceted: drawLantern, theRule: drawRule, ...SCENES, ...HORROR, ...LEGEND };
-export function hasGlimpseRenderer(id) { return typeof DRAW[id] === "function"; }
+export function hasGlimpseRenderer(id) { return typeof DRAW[id] === "function" || !!(GLIMPSES[id]?.pixel); } // a painted renderer, or the pixel engine's (the returning Glimpses have only that)
 export function drawGlimpse(ctx, id, t, w, h, state) {
   state.rand ||= seeded(5);
   ctx.save(); DRAW[id](ctx, clamp(t), w, h, state); ctx.restore();

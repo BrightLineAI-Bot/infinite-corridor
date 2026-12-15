@@ -322,6 +322,12 @@ You almost never see the same Glimpse twice. A Glimpse is offered only while uns
 25. **The Eye Within.** Something with eyes at every scale: the view falls endlessly into its own eye.
 26. **Inside the Wall** (built; `insideTheWall`, placed: it surfaces only in a Pentagon, sometimes, the first time marks in a wall are read). No eyes, only pressure and warmth. You are the wall: two beds of stone that were never meant to touch, pressed together at a buckled seam that is faintly warm, where small pale things cling and feed. Something warm and heavy comes along the outside of you, one step at a time. The pale things scatter. The seam leans toward it, and the stone begins, very slowly, to bend round it. The intrusion is the Wayfarer.
 27. **The Shutter** (built; `theShutter`, placed: offered only on entering a crossing where the Wayfarer's dread is live, after the Wayfarer has died a few times; section 1). You stand at a shutter at night and look down a road. Far off a Wayglass brightens, and a figure stands up out of its light and comes this way. Your hand, grey and too long in the finger, draws the shutter to a slit, and the view trembles. The figure passes close: a covered face, a muted green cloak, a glint of bronze at the clasp. Then only the road, and the lit glass.
+28. **The Road Back**, 29. **The Tideline**, 30. **The Lamp Put Out** (built; `watchedRoad`, `watchedShore`, `watchedLamp`, placed
+    "watched": offered in order on entering a crossing on ground first seen after the Watcher's ending; section 9, "After either
+    ending"). Wordless, through the eyes of the Corridor's own, each watching a figure come back from out where the eye was. From a
+    doorway at dusk, the figure small on the far road, walking in, and far beyond it on the horizon a thin pale line like an eye shut.
+    At dawn on a beach, from behind someone standing at the tideline: farther along it the figure stands with its back to the sea and
+    the same line on the sea's edge. At night across a lane: the figure passes under a lit window, and the lamp in it goes out.
 
 ### How they are drawn: free, in the browser
 
@@ -697,6 +703,25 @@ Ground seen before keeps exactly what it had. The eye opens again farther out, a
 time on unexplored ground with new Lidwarden sites, one stage higher. A deep-reaches lead-in, one hushed line about "the ones who
 keep it", plays before 1000.
 
+**As built (step 8, 2026-12-15; src/watcher-after.ts `WATCHER_AFTER`).** Choices where the design left gaps:
+- *Which ground.* A section first seen once the Watcher has fallen (or, from step 9, once the Wayfarer has gone through the gate)
+  carries atlas `watcherVersion` 2 and `wayfarerDreadVersion` 2; a crossing first entered then carries the dread's 2 on its history.
+  Everything seen before keeps the pins it had. Nothing new is laid anywhere; the changes are in how what is already there stands
+  and behaves.
+- *Opened shrines.* Every Watcher's tomb above ground (a shrine's or a shelter's) on such ground stands open when first seen: the
+  same tomb in the same place, its lid pushed back and the halo gone, as a touched tomb looks. It still folds the Wayfarer, every
+  touch, with its own word ("The lid is already back, and the eye under it is open."). The first one seen writes one line under The
+  Watcher: the shrines stand open, the stone inside clean and dry, "as if nothing had ever lain in it". A crypt's tomb, below ground,
+  is left as it was.
+- *The after-hushed lines.* People there hush about twice as often (`WAYFARER_DREAD.watched.speech`, still under one in twenty), from a
+  pool of their own, twelve lines (lore.ts `HUSHED_AFTER_LINES`, "They kept it shut for a reason."; the wardens two of theirs), none
+  naming the Wayfarer, the eye or the lid; none repeats until all are heard (`save.lore.hushedAfter`).
+- *Dread up.* Lesser creatures there cower half as readily again (`WAYFARER_DREAD.watched.cower`, 1.5); the cap of one at a time and
+  the cooldown are unchanged.
+- *The returning Glimpses.* Three (section 5, catalogue 28 to 30), offered in order on entering a crossing on such ground at 0.2,
+  hashed per crossing and Glimpse, each seen once. No deaths are needed. The Shutter stays as it was.
+- The eye's own section, the arena and the Refuge are unchanged; step 10 builds the reopening.
+
 ### Key scenes (scenes.ts; each plays once and replays from the Journal)
 
 | Beat | Scene |
@@ -872,7 +897,7 @@ keep it", plays before 1000.
    every other section, crossing and journey is byte for byte as before (swept). The spider is told the lines once written and the
    scenes' words once seen, never a way not taken, never a site's place.
 7. The fight, the Lid ending, the Watcher boon and waking at the Refuge (`felled`, `boons`, `at`). Prove mid-fight exact resume.
-   *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-fight.ts `WATCHER_FIGHT`, src/watcher-fight-render.ts;
+   *Built (release 1298, 2026-12-15, the daily narrative pass; src/watcher-fight.ts `WATCHER_FIGHT`, src/watcher-fight-render.ts;
    scenes.ts `watcher-seen`, `watcher-lid-down`, `watcher-own-eyes`; pixel-scenes.ts `watcherSeen`, `lidDown`, `ownEyes`;
    tests/watcher-fight.test.ts).* Past the Tools, walking into the eye's section brings the Wayfarer into the eye's arena
    (`watcher-eye:<seed>:<rx>:<ry>:<n>`, laid from its id alone; above, "As built"), and the first time *The Watcher Seen* plays
@@ -888,6 +913,14 @@ keep it", plays before 1000.
    reflections). Nothing is generated anywhere else: every section, the eye's own included, is byte for byte as before (swept).
    The spider is told the lines once written and the scenes' words once seen.
 8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
+   *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-after.ts `WATCHER_AFTER`; lore.ts `WAYFARER_DREAD.watched`,
+   `HUSHED_AFTER_LINES`; glimpses.ts `watchedRoad`, `watchedShore`, `watchedLamp`; pixel-scenes.ts `glimpseWatched*`;
+   tests/watcher-after.test.ts).* Above, "As built (step 8)". Save: `save.lore.hushedAfter` (additive, a bitset like `hushed`, normalised
+   only when present) and one Journal line; the pins are Atlas and crossing-history fields. Proved against the commit before it over
+   12,000 sections in four journeys (near the Refuge, out to 1500): every section first seen with no ending, and every section first
+   seen before an ending and walked again after it, regenerates byte for byte (tiles, objects, foes and its Atlas entry); a section
+   first seen after an ending differs only in its tombs' state and name and its two pins. The spider is told the shrine line once
+   written.
 9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
 10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
 11. Later, and only when asked: the second way to the secret (section 1).
@@ -912,8 +945,9 @@ keep it", plays before 1000.
   the Folded Seam; dig, the skiff over thin water, the Unseen Crossing door; ward rumour for the Thread. The compass then leads to
   the target (release 1297).
 - [x] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
-  Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume (unreleased).
-- [ ] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses).
+  Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume (release 1298).
+- [x] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses)
+  (unreleased).
 - [ ] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`).
 - [ ] 10. The Watcher's Mantle (`mantle`); the eye reopening at 2500 and 4000 with new sites.
 - [ ] 11. Only when Tim asks: the second way to the secret.
