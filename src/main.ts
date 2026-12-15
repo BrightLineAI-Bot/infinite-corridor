@@ -93,7 +93,7 @@ import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-networ
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.ts";
 import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene,sceneDefinition } from "./scenes.ts";
-import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown, watcherKeyStatus, watcherKeyOwed, uncutKey } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
+import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown, watcherKeyStatus, watcherKeyOwed, uncutKey, watcherWatermarked } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
 import { watcherLead, watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
 import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
@@ -335,7 +335,7 @@ import {
 } from "./world.ts";
 import { warmWayfindingSignals, keptSectionSignals } from "./world.ts";
 import { bellsRung, BELLS, BELL_GLIMPSES, BELL_FINAL } from "./bells.ts"; // release 431
-import { pagesFound, PAGE_TEXT, PAGES_FINAL, TORN_PAGES } from "./torn-pages.ts"; // release 595
+import { pagesFound, PAGE_TEXT, PAGES_FINAL, TORN_PAGES, PAGE_EYELID } from "./torn-pages.ts"; // release 595
 import { THREADS, THREAD_ORDER, threadsStarted, threadFound, arcanaProgress, arcanaUnlockFrom } from "./threads.ts"; // release 627; arcana regions (2026-11-11)
 import { trailLeads } from "./thread-trails.ts"; // 2026-11-21: a thread the compass can follow once begun (the Washing at Sallowby)
 import { SECOND_WAYFARER, SECOND_SIGHTINGS, SECOND_ENDING, SECOND_FOOTPRINTS, secondBegun, secondFound, secondNext, secondTraceText } from "./second-wayfarer.ts"; // the Second Wayfarer
@@ -1977,6 +1977,9 @@ function renderHowTo(out,id){
   if(offer){const box=document.createElement("div"),note=document.createElement("p"),status=document.createElement("p");box.className="howto-try";note.className="options-note";note.textContent=`${TRAINING_YARD.practice}. ${TRAINING_YARD.name}: ${yardSetup(offer.id).text}`;status.className="options-note";status.setAttribute("role","status");
     const b=uiButton(TRAINING_YARD.button,()=>{try{handOverJourney(b,{yard:yardRequest(save,offer.id),say:(text)=>{status.textContent=text},place:`the ${TRAINING_YARD.name}`})}catch(error){status.textContent=error?.message||String(error)}});b.id="howtoTryIt";box.append(b,note,status);out.append(box)}
 }
+// The Watcher's sigil as a watermark (the Watcher's arc, step 3b): the closed lid, the open eye, the stroke across and the tools
+// below, drawn faint in the paper's own colour, a little darker, behind the words of a thread's book ended third or later.
+const TOME_WATERMARK=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -70 120 160" fill="none" stroke="#8a7a62" stroke-opacity=".16" stroke-width="3.2" stroke-linecap="round"><path d="M-22 -52 Q0 -64 22 -52"/><circle r="30"/><path d="M-22 0 Q0 -16 22 0 Q0 16 -22 0Z"/><circle r="5" fill="#8a7a62" fill-opacity=".16"/><path d="M-50 30 L50 -30"/><path d="M-10 52 L10 62 L0 80 M10 42 L10 48"/></svg>')}")`;
 function renderTome(out){
   ensureReciters(save);const rerender=()=>openJournal("tome");
   const h=document.createElement("h3"),intro=document.createElement("p"),status=document.createElement("p");h.textContent="The Reciter's Tome";
@@ -1990,12 +1993,13 @@ function renderTome(out){
   out.append(books);
   // Release 595: the Torn Pages, once one is found: each page read so far; with all of them, the last book fills with the Journal.
   {const found=pagesFound(save);if(found.length){const ps=document.createElement("section"),ph=document.createElement("h3");ps.className="library-book";ph.textContent=TORN_PAGES.title;ps.append(ph);
-    for(const id of found){const p=document.createElement("p");p.className="options-note";p.textContent=`"${PAGE_TEXT[id]}…"`;ps.append(p)}
+    found.forEach((id,i)=>{const p=document.createElement("p");p.className="options-note";p.textContent=`"${PAGE_TEXT[id]}…"`;ps.append(p);if(i+1>=PAGE_EYELID.from){const m=document.createElement("p");m.className="options-note tome-margin";m.textContent=PAGE_EYELID.line;ps.append(m)}}); /* the Watcher's arc, step 3b: from the fourth page, the eyelid in the margin */
     if(found.length>=READING_ORDER.length){const last=document.createElement("p"),fill=document.createElement("p");last.className="lore-book mastered";last.textContent=PAGES_FINAL;fill.className="options-note";const lines=(save.narrative?.journal||[]).slice(-6).map((j)=>j.text||j.title).filter(Boolean);fill.textContent=lines.length?lines.join(" · "):"…";ps.append(last,fill)}
     out.append(ps)}}
   // The marks read in the Pentagons' walls, once any is: their words only, never a count (Tim, 2026-11-04: "it shouldn't be overdone").
   {const marks=inscriptionsRead(save);if(marks.length){const ms=document.createElement("section"),mh=document.createElement("h3");ms.className="library-book";mh.textContent=PENTAGON_LORE.title;ms.append(mh);for(const q of marks){const p=document.createElement("p");p.className="options-note";p.textContent=q.text;ms.append(p)}out.append(ms)}}
-  for(const id of threadsStarted(save)){const T=THREADS[id],found=threadFound(save,id),ts=document.createElement("section"),th=document.createElement("h3");ts.className="library-book";th.textContent=`${T.title} (${Math.min(found.length,T.pieces.length)} of ${T.pieces.length})`;ts.append(th); /* release 627: the threads */
+  const marked=watcherWatermarked(save); /* the Watcher's arc, step 3b: from the third thread ended, its book carries the sigil as a watermark */
+  for(const id of threadsStarted(save)){const T=THREADS[id],found=threadFound(save,id),ts=document.createElement("section"),th=document.createElement("h3");ts.className="library-book";if(marked.has(id)){ts.classList.add("watermarked");ts.title="A watermark shows through the paper.";Object.assign(ts.style,{backgroundImage:TOME_WATERMARK,backgroundRepeat:"no-repeat",backgroundPosition:"center 60%",backgroundSize:"auto 78%"})}th.textContent=`${T.title} (${Math.min(found.length,T.pieces.length)} of ${T.pieces.length})`;ts.append(th); /* release 627: the threads */
     for(let i=0;i<Math.min(found.length,T.pieces.length);i++){const p=document.createElement("p");p.className="options-note";p.textContent=T.pieces[i];ts.append(p)}
     if(found.length>=T.pieces.length){const e=document.createElement("p");e.className="lore-book mastered";e.textContent=T.ending;ts.append(e)}
     out.append(ts)}

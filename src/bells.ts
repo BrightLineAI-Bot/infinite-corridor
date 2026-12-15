@@ -27,6 +27,9 @@ export const BELL_GLIMPSES = {
   6: { who: "a ferrywoman", lines: ["A woman walks along a river with a pole across her shoulders, and no boat. Every so often she stops and pushes the pole into the bank, out of habit, and the river does not move."] },
   7: { who: "the bell-founder's apprentice", lines: ["A young man walks with a bell clapper wrapped in cloth, carrying it like something asleep. He is the last of them. Behind him the road is empty; ahead of him, a light in a window."] },
 };
+// The Watcher's arc, step 3b (docs/narrative-bible.md section 9, the Door's beat): the fourth bell rung (whichever it is) ends its
+// Glimpse with the walker passing a Watcher's shrine without looking at it. Only the Glimpse's last words are added; no bell moves.
+export const BELL_SHRINE = { at: 4, line: "At a bend in the road they pass a shrine with an eye cut in its lid, and do not turn their head to it. No one on that road ever does." };
 export const BELL_FINAL = "Seven figures come up a lane at dusk and stop at a door. The Bell-founder's Daughter opens it. None of them have faces. She looks at each in turn for a long moment, then stands aside and lets them in anyway, and closes the door on the cold.";
 
 // The bells rung, as a sorted string of digits ("" when none).
@@ -69,5 +72,5 @@ export function ringBell(save, o) {
   if (!first) return { ok: true, first: false, message: `The bell for ${g.who} has already rung. It hangs quiet, and a little warm.` };
   save.lore.bells = bellsRung({ lore: { bells: before + o.bell } }); if (o.dungeonId) (save.lore.bellAt ||= {})[o.bell] = o.dungeonId; o.state = "rung"; o.name = "A rung bell"; o.actions = ["inspect"];
   const n = save.lore.bells.length, done = n >= BELLS.count;
-  return { ok: true, first: true, done, message: `The cracked bell gives one low note, and for a moment you see ${g.who} on a road, walking home. ${g.lines.join(" ")}${done ? ` ${BELL_FINAL}` : ` (${n} of ${BELLS.count} bells rung.)`}` };
+  return { ok: true, first: true, done, shrine: n === BELL_SHRINE.at, message: `The cracked bell gives one low note, and for a moment you see ${g.who} on a road, walking home. ${g.lines.join(" ")}${n === BELL_SHRINE.at ? ` ${BELL_SHRINE.line}` : ""}${done ? ` ${BELL_FINAL}` : ` (${n} of ${BELLS.count} bells rung.)`}` };
 }

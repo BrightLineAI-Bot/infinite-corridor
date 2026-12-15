@@ -732,6 +732,17 @@ keep it", plays before 1000.
    and must not point at ways not yet built); the beats inside the pieces (the fourth bell's Glimpse passing a shrine, link 6's
    note, the margin's eyelid from the fourth page, the third sighting's shrine, which places something and needs a story version,
    and the Tome's watermark from the third thread ended). The hushed traveller's blank past 1000 comes with the gate (step 3).
+   *Step 2's beats inside the pieces, built (unreleased, 2026-12-15; src/watcher-arc.ts `WATCHER_PIECES`; tests/watcher-pieces.test.ts).*
+   Each writes one line under **The Watcher** the first time it holds (with the next witness piece taken, never on load): the
+   fourth bell rung, whichever it is, ends its Glimpse at a bend in the road where the walker passes a shrine with an eye cut in
+   its lid and does not look at it (bells.ts `BELL_SHRINE`); with the sixth link, a second slip in Corwin's hand, "Measured out
+   past the last cairn, to an eye. It measured back." (surveyor.ts `SURVEYOR_SIXTH`; his note itself unchanged); from the fourth
+   torn page found, an eye drawn shut in the margin (torn-pages.ts `PAGE_EYELID`; shown in the Tome from the fourth page listed);
+   from the third thread ended, its book in the Tome carries the sigil as a faint watermark (`watcherWatermarked`, in the order
+   the ends were written); and the third sighting stands at a Watcher's Shrine: story version 2 of the trail's sightings
+   (second-wayfarer.ts `SECOND_WAYFARER.shrine`), a shrine forced in that section when it is first seen while that sighting waits,
+   pinned (atlas `secondShrine` 1), what she left at its foot, "their back to it"; a section seen before keeps what it had, and
+   where the shrine has no dry ground at its foot she is seen where she always was (its line is then not written).
 3. The gate, *Kept, Out There*, the target and the Lidwarden sites (`begun`, `target`, `sites`, `lidVersion`). Test across many
    seeds that sites lie only on unexplored ground. *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-gate.ts
    `WATCHER_GATE`; scenes.ts `watcher-kept`, pixel-scenes.ts `keptFires`; tests/watcher-gate.test.ts).* Past 1000 sections a
@@ -797,9 +808,9 @@ keep it", plays before 1000.
 - [x] 2. The Uncut Key, its six wards, *Five Things on a Ring*, *Inside the Lid*, the mural line (release 1292).
 - [x] 3. The gate: the blank given past 1000, *Kept, Out There*, the target, the four sites, the Lidwardens' shrine at the lid
   site, the lead-in line, the compass and Leads (unreleased).
-- [ ] 3b. Step 2's beats inside the pieces: the fourth bell's Glimpse passing a shrine, link 6's note (a new Journal line, not an
+- [x] 3b. Step 2's beats inside the pieces: the fourth bell's Glimpse passing a shrine, link 6's note (a new Journal line, not an
   edit), the margin's eyelid from the fourth page, the Tome's watermark from the third thread ended; and the third sighting's
-  shrine (a placement: a new second-wayfarer story version, new sightings only).
+  shrine (a placement: a new second-wayfarer story version, new sightings only) (unreleased).
 - [x] 4. The Lid threshold (`ways.lid`, scene *The Lid*): Way 1, a key on a skeleton in a bone crypt with a bearing note; Way 2,
   the shovel under the lid site's shrine into a tunnel cut with the bearing; Way 3, a watch-keep (a new compact tower that fits far
   ground, placed beside the lid site on unexplored ground) climbed at night to read the fires, signal fires drawn in both views; the

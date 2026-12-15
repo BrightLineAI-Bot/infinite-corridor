@@ -231,6 +231,38 @@ export function giveUncutKey(save, given) {
   writeLine(save, KEY_ID, `${given} ${WATCHER_ARC.key.blank}`);
   return { found: true, wards: cutWatcherWards(save), ...watcherKeyStatus(save) };
 }
+// ------------------------------------------------------------------------------------------------ the beats inside the pieces (step 3b)
+// Each witness journey shows the sigil inside its own pieces once, partway (docs/narrative-bible.md section 9, the table's middle
+// column): the fourth bell's Glimpse ends at a shrine (bells.ts BELL_SHRINE), link six carries a second slip (surveyor.ts
+// SURVEYOR_SIXTH), from the fourth torn page an eyelid is drawn in the margin (torn-pages.ts PAGE_EYELID), the third sighting stands
+// at a Watcher's Shrine (second-wayfarer.ts SECOND_WAYFARER.shrine; only where that section was first seen with it), and from the
+// third thread ended the Tome's new book carries the sigil as a watermark (watcherWatermarked). Each writes one line under The
+// Watcher the first time it holds (read from state the game keeps; the game calls watcherPieces after every witness piece).
+export const WATCHER_PIECES = Object.freeze([
+  Object.freeze({ id: "bell", witness: "bells", line: "The fourth bell: on the road home the walker passed a shrine with an eye cut in its lid, and did not look at it. No one on that road ever does.",
+    passed: (save) => bellsRung(save).length >= 4 }),
+  Object.freeze({ id: "link", witness: "chain", line: "Folded inside the sixth page of Corwin's notes, a second slip in the same cramped hand: \"Measured out past the last cairn, to an eye. It measured back.\"",
+    passed: (save) => Array.isArray(save?.lore?.surveyor?.links) && new Set(save.lore.surveyor.links).size >= 6 }),
+  Object.freeze({ id: "page", witness: "pages", line: "From the fourth torn page on, someone has drawn in the margin, small and careful, an eye with its lid shut.",
+    passed: (save) => pagesFound(save).length >= 4 }),
+  Object.freeze({ id: "sighting", witness: "second", line: "The third time you saw her she stood by a Watcher's shrine with her back to it, the way people stand by a wall they have always known.",
+    passed: (save) => save?.lore?.second?.shrine === true && secondFound(save) >= 3 }),
+  Object.freeze({ id: "watermark", witness: "threads", line: "Held to the light, the Tome's newest book shows a watermark through its paper: a lid, an eye, a stroke across, and small tools below. The paper was plain before.",
+    passed: (save) => threadsDone(save).length >= WATCHER_PIECE_RULES.watermarkFrom }),
+]);
+export const WATCHER_PIECE_RULES = Object.freeze({ watermarkFrom: 3, prefix: "watcher-piece:" });
+// Writes the line of every piece beat that holds and is not yet written, in table order. Returns their ids.
+export function watcherPieces(save) {
+  if (!save?.narrative) return [];
+  const out = []; for (const p of WATCHER_PIECES) if (p.passed(save) && writeLine(save, `${WATCHER_PIECE_RULES.prefix}${p.id}`, p.line)) out.push(p.id);
+  return out;
+}
+// The threads whose book carries the watermark: those ended third or later, in the order their ends were written (the Journal's
+// `thread:<id>:end` lines). Read only (main.ts renderTome).
+export function watcherWatermarked(save) {
+  const ends = (Array.isArray(save?.narrative?.journal) ? save.narrative.journal : []).map((j) => /^thread:([^:]+):end$/.exec(String(j?.recordId || ""))?.[1]).filter(Boolean);
+  return new Set([...new Set(ends)].slice(WATCHER_PIECE_RULES.watermarkFrom - 1));
+}
 // The Pentagon mural The Eye That Does Not Close (pentagon-halls.ts unclosingEye), read: one line under The Watcher, once.
 export const WATCHER_MURAL_LINE = "In a Pentagon's hall the sigil is laid in small stones. Those of the eye are worn smooth, as if by many hands. No one has touched the lid.";
 export function watcherMural(save) { return !!save?.narrative && writeLine(save, MURAL_ID, WATCHER_MURAL_LINE); }

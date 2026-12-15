@@ -28,6 +28,9 @@ export const SURVEYOR_NOTES = [
   "Eighty-seven. I have drawn every crossing I mapped onto one sheet, the way a surveyor should. The sheet is the shape of something. I will not write down what.",
   "Ninety-eight. The last link, and the last length. I measured the ground I came in by, the first section at the Refuge cairn, and found it exactly as long as everything I have measured since, put together. Lay the links end to end, whoever you are, and look at what they draw.",
 ];
+// The Watcher's arc, step 3b (the Measure's beat): with the sixth link, a second slip folded inside its page. Corwin's notes are
+// never changed; the slip is its own line, under The Watcher.
+export const SURVEYOR_SIXTH = { at: 6, slip: "Folded inside the page, a second slip in the same cramped hand: \"Measured out past the last cairn, to an eye. It measured back.\"" };
 export const SURVEYOR_LENGTHS = [32, 33, 35, 38, 42, 47, 53, 60, 68, 77, 87, 98];
 
 export function ensureSurveyor(save) {
